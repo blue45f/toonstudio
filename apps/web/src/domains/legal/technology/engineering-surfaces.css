@@ -290,6 +290,44 @@
   .eng-dia:not([data-fixed]) .eng-dia__list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
+/* 첫 화면 요약(brief): 이름과 화살표만. 나머지 글은 크게 보기에서 읽는다. */
+.eng-dia[data-brief] .eng-dia__node-sub,
+.eng-dia[data-brief] .eng-dia__chip,
+.eng-dia[data-brief] .eng-dia__chip-text,
+.eng-dia[data-brief] .eng-dia__edge-label,
+.eng-dia[data-brief] .eng-dia__group-label,
+.eng-dia[data-brief] .eng-dia__bracket { display: none; }
+.eng-dia[data-brief] .eng-dia__node-label { transform: translateY(8px); }
+/* 좁은 폭의 요약과 층 도식의 요약은 이름 타일로 보여 준다. */
+@container eng-dia (width < 560px) {
+  .eng-dia[data-brief]:not([data-kind="layers"]) .eng-dia__list-alt,
+  .eng-dia[data-brief]:not([data-kind="layers"]) .eng-dia__list-edges,
+  .eng-dia[data-brief]:not([data-kind="layers"]) .eng-dia__list span { display: none !important; }
+}
+.eng-dia[data-brief][data-kind="layers"] .eng-dia__svg,
+.eng-dia[data-brief][data-kind="layers"] .eng-dia__list-alt,
+.eng-dia[data-brief][data-kind="layers"] .eng-dia__list span { display: none !important; }
+.eng-dia[data-brief][data-kind="layers"] .eng-dia__list { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+.eng-dia[data-brief] .eng-dia__list ol { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 8px; }
+.eng-dia[data-brief] .eng-dia__list li {
+  place-items: center;
+  min-height: 5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 45%, var(--color-line));
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--color-accent) 8%, var(--color-card));
+  text-align: center;
+}
+
+.eng-dia[data-brief][data-kind="layers"] .eng-dia__list li { min-height: 5.5rem; }
+@container eng-dia (width < 560px) {
+  .eng-dia[data-brief][data-kind="layers"] .eng-dia__list ol { grid-template-columns: minmax(0, 1fr); }
+}
+@container eng-dia (width >= 560px) {
+  .eng-dia[data-brief][data-kind="layers"] .eng-dia__list ol { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+  .eng-dia[data-brief][data-kind="layers"] .eng-dia__list li { min-height: 9.5rem; }
+}
+
 @media (forced-colors: active) {
   .eng-dia__shape, .eng-dia__group-frame, .eng-dia__chip { fill: Canvas; stroke: CanvasText; }
   .eng-dia__node-label, .eng-dia__node-sub, .eng-dia__group-label, .eng-dia__chip-text, .eng-dia__bracket-label { fill: CanvasText; }
@@ -327,8 +365,12 @@
 }
 /* 좁은 화면에서는 도식이 목록으로 바뀌므로(위 eng-dia 컨테이너 규칙과 같은 기준) 확대 버튼도 감춘다. */
 @container eng-dia-frame (width < 560px) {
-  .eng-dia-frame__zoom { display: none; }
+  .eng-dia-frame:not([data-brief]) .eng-dia-frame__zoom { display: none; }
 }
+/* 요약 도식의 크게 보기는 아이콘만. 좁은 화면에서도 전체 글을 볼 수 있게 남긴다. */
+.eng-dia-frame[data-brief] { padding-top: 3rem; }
+.eng-dia-frame[data-brief] .eng-dia-frame__zoom { justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; }
+.eng-dia-frame[data-brief] .eng-dia-frame__zoom-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .eng-dia-frame__zoom:focus-visible,
 .eng-dia-zoom__close:focus-visible {
   outline: 2px solid var(--color-accent);

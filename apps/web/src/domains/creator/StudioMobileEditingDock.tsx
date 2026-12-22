@@ -50,10 +50,8 @@ import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-touch-ges
 import type { StudioAppSettings } from "./studio-app-settings";
 import { StudioToolArtwork } from "./tool-artwork/StudioToolArtwork";
 import { STUDIO_DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
-import {
-  STUDIO_BRUSH_OPACITY_RANGE,
-  STUDIO_BRUSH_SIZE_RANGE,
-} from "./brush/studio-draw-ux";
+import { StudioMobileQuickSwatches } from "./color/StudioMobileQuickSwatches";
+import { StudioMobileBrushTuning } from "./studio-cuttoon-editor/StudioMobileBrushTuning";
 import { resolveStudioBrushPresetOperation } from "./brush/brush";
 import {
   StudioContextActionButton,
@@ -345,6 +343,8 @@ export interface StudioMobileEditingDockProps {
   velocitySensitivity: number;
   workspaceState: StudioWorkspaceState;
   zoom: number;
+  /** 화면에 보이는 원고 배율(맞춤 배율 × 확대). 굵기 미리보기를 실제 크기로 그린다. */
+  viewScale?: number;
   stableHandlers: StudioMobileEditingDockHandlers;
 }
 
@@ -440,6 +440,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   velocitySensitivity,
   workspaceState,
   zoom,
+  viewScale = 1,
   stableHandlers,
 }: StudioMobileEditingDockProps) {
   const {
@@ -953,7 +954,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 sheetRef={drawSheetRef}
                 snap={drawSheetSnap}
               />
-              <div className="flex min-h-12 items-center justify-between">
+              <div className="pointer-events-none relative -mt-5 flex min-h-12 items-center justify-between [&>button]:pointer-events-auto">
                 <p className="text-sm font-semibold text-fg">
                   {drawMode === "eraser"
                     ? bt(`${eraserPresetActive ? activeCatalogBrushName : "지우개"} 설정`, `${eraserPresetActive ? studioEraserDisplayName(brush, activeCatalogBrushName, bt) : "Eraser"} settings`)
@@ -975,96 +976,12 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             <div data-studio-mobile-draw-scroll="true" className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1">
             {/* 굵기·색이 시트의 첫 화면에 오도록 유지한다. 이 둘은 캔버스를 보면서 조절하는 값이라
                 프리셋·선 보정보다 먼저 와야 compact 스냅에서도 스크롤 없이 손이 닿는다. */}
-            {/* 굵기 + 투명도 — 큰 터치 슬라이더 */}
-            <div className="mb-2.5 space-y-2.5">
-              {drawMode !== "pixel" ? <div>
-                <span className="mb-1 flex items-center justify-between text-xs font-medium text-fg-3">
-                  <span>{drawMode === "eraser" ? "지우개 굵기" : "굵기"}</span>
-                  <span className="tabular-nums text-fg-2">{strokeWidth}px</span>
-                </span>
-                <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-2">
-                  <input
-                    type="range"
-                    min={STUDIO_BRUSH_SIZE_RANGE.min}
-                    max={STUDIO_BRUSH_SIZE_RANGE.max}
-                    value={strokeWidth}
-                    onChange={(e) => setStrokeWidth(Number(e.target.value))}
-                    className="h-11 w-full accent-accent"
-                    aria-label="브러시 굵기 슬라이더" aria-valuetext={`${strokeWidth}px`}
-                  />
-                  <label className="sr-only" htmlFor="mobile-brush-width">브러시 굵기 숫자</label>
-                  <input
-                    id="mobile-brush-width"
-                    type="number"
-                    min={STUDIO_BRUSH_SIZE_RANGE.min}
-                    max={STUDIO_BRUSH_SIZE_RANGE.max}
-                    inputMode="numeric"
-                    value={strokeWidth}
-                    onChange={(event) =>
-                      setStrokeWidth(
-                        Math.min(
-                          STUDIO_BRUSH_SIZE_RANGE.max,
-                          Math.max(
-                            STUDIO_BRUSH_SIZE_RANGE.min,
-                            Number(event.target.value) || STUDIO_BRUSH_SIZE_RANGE.min
-                          )
-                        )
-                      )
-                    }
-                    className="min-h-11 w-full rounded-lg border border-line bg-card px-2 text-center text-xs tabular-nums text-fg outline-none focus:border-accent"
-                  />
-                </div>
-              </div> : null}
-              {(drawMode !== "eraser" || eraserPresetActive) && (
-                <div>
-                  <span className="mb-1 flex items-center justify-between text-xs font-medium text-fg-3">
-                    <span>{drawMode === "eraser" ? "지우기 강도" : "불투명도"}</span>
-                    <span className="tabular-nums text-fg-2">{Math.round(brushOpacity * 100)}%</span>
-                  </span>
-                  <div className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-2">
-                    <input
-                      type="range"
-                      min={STUDIO_BRUSH_OPACITY_RANGE.min * 100}
-                      max={STUDIO_BRUSH_OPACITY_RANGE.max * 100}
-                      step={1}
-                      value={Math.round(brushOpacity * 100)}
-                      onChange={(e) => setBrushOpacity(Number(e.target.value) / 100)}
-                      className="h-11 w-full accent-accent"
-                      aria-label={drawMode === "eraser" ? "지우기 강도 슬라이더" : "브러시 불투명도 슬라이더"} aria-valuetext={`${Math.round(brushOpacity * 100)}%`}
-                    />
-                    <label className="sr-only" htmlFor="mobile-brush-opacity">
-                      {drawMode === "eraser" ? "지우기 강도 숫자" : "브러시 불투명도 숫자"}
-                    </label>
-                    <input
-                      id="mobile-brush-opacity"
-                      type="number"
-                      min={STUDIO_BRUSH_OPACITY_RANGE.min * 100}
-                      max={STUDIO_BRUSH_OPACITY_RANGE.max * 100}
-                      step={1}
-                      inputMode="numeric"
-                      value={Math.round(brushOpacity * 100)}
-                      onChange={(event) =>
-                        setBrushOpacity(
-                          Math.min(
-                            STUDIO_BRUSH_OPACITY_RANGE.max * 100,
-                            Math.max(
-                              STUDIO_BRUSH_OPACITY_RANGE.min * 100,
-                              Number(event.target.value) || STUDIO_BRUSH_OPACITY_RANGE.min * 100
-                            )
-                          ) / 100
-                        )
-                      }
-                      className="min-h-11 w-full rounded-lg border border-line bg-card px-2 text-center text-xs tabular-nums text-fg outline-none focus:border-accent"
-                    />
-                  </div>
-                  {drawMode !== "eraser" ? (
-                    <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                      100%는 색이 가장 또렷하고, 낮을수록 아래 색이 비쳐요.
-                    </p>
-                  ) : null}
-                </div>
-              )}
-            </div>
+            {/* 지금 획 + 굵기 + 투명도 — 큰 터치 슬라이더 */}
+            <StudioMobileBrushTuning
+              drawMode={drawMode} color={color} strokeWidth={strokeWidth} brushOpacity={brushOpacity} viewScale={viewScale}
+              opacityAvailable={drawMode !== "eraser" || eraserPresetActive}
+              onStrokeWidth={setStrokeWidth} onOpacity={setBrushOpacity}
+            />
 
             {drawMode !== "eraser" ? <button type="button" className="mb-3 flex min-h-11 w-full items-center gap-2 rounded-lg border border-line px-3 text-sm"
               onClick={() => { setMobileSheet(null); setWorkspaceDockExpanded(false); setColorToolsOpen(true); }}>
@@ -1542,6 +1459,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <StudioDualColorWell compact primary={color} secondary={colorWorkspace?.secondary} className="justify-center border-0! bg-transparent! p-0! [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
                 onPrimaryChange={setColor} onSecondaryChange={colorWorkspace?.onSecondaryChange}
                 onSwap={colorWorkspace ? () => { colorWorkspace.onPrimaryChange(colorWorkspace.secondary); colorWorkspace.onSecondaryChange(colorWorkspace.primary); } : undefined} />
+              {colorToolsOpen ? <StudioMobileQuickSwatches color={color} onPick={setColor} /> : null}
             </section>
             <section id={MOBILE_WORKSPACE_TOOLS_ID} ref={workspacePanelRef} hidden={!workspaceDockExpanded}
               aria-label={label.workspaceToggle} aria-hidden={!workspaceDockExpanded} data-studio-mobile-workspace-menu="true"

@@ -292,7 +292,7 @@ export const CREATOR_STUDIO_PIPELINE_STEPS: readonly CreatorStudioPipelineStep[]
     toonstudioHref: "/community/promote",
     koTitle: "06 · 연재 배포 · 독자 홍보",
     enTitle: "06 · Publish & Reader Spotlight",
-    koSummary: "신작·작가 홍보 게시판과 창작 갤러리에 공개하고 독자 피드백을 받아요.",
+    koSummary: "작품 홍보와 창작 갤러리에 공개하고 독자 피드백을 받아요.",
     enSummary: "Share on the Creator Promo Board and gather reader feedback.",
   },
 ]);
@@ -441,7 +441,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     items: [
       { id: "promo-library", href: "/promo-library", koLabel: "홍보 영상 자료실 (219편)", enLabel: "Promo Video Library (219)", badge: "SHORT-VOD", exact: true },
       { id: "showcase-promo", href: "/showcase/promo", koLabel: "홍보 영상 스튜디오", enLabel: "Promo Video Studio", badge: "AI STUDIO" },
-      { id: "community-promote", href: "/community/promote", koLabel: "신작·작가 홍보 게시판", enLabel: "Creator Promo Board", badge: "UP" },
+      { id: "community-promote", href: "/community/promote", koLabel: "작품 홍보", enLabel: "Promote", badge: "UP" },
       { id: "cuts-feed", href: "/cuts", koLabel: "숏폼 컷츠 피드", enLabel: "Short-form Cuts", badge: "NEW", exact: true },
       { id: "cuts-studio", href: "/cuts/studio", koLabel: "컷츠 스튜디오", enLabel: "Cuts Studio" },
       { id: "brand-film", href: "/brand-film", koLabel: "브랜드 필름", enLabel: "Brand Film" },

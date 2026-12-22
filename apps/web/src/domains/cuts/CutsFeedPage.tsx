@@ -8,13 +8,14 @@
  */
 
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
-import { BookOpen, ChevronDown, Clapperboard, Coins, Eye, Heart, Share2, Shuffle } from "lucide-react";
+import { BookOpen, Clapperboard, Coins, Eye, Film, Heart, Lightbulb, Settings2, Share2, Shuffle, SmilePlus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -85,6 +86,7 @@ function CutsFeedItem({
     }
   }, [clip.id, actorId, toggleLike]);
 
+  const [reactionsOpen, setReactionsOpen] = useState(false);
   const [shareNotice, setShareNotice] = useState<"copied" | "failed" | null>(null);
   const shareTimerRef = useRef<number | null>(null);
 
@@ -136,11 +138,7 @@ function CutsFeedItem({
     <div className="cuts-item__overlay">
       <div className="cuts-item__meta">
         <div className="cuts-item__title-row">
-          <h2>
-            <Link href={titleHref} className="cuts-item__title-link">
-              {clip.title}
-            </Link>
-          </h2>
+          <h2>{clip.title}</h2>
           {clip.remix ? <CutsRemixBadge clip={clip} /> : null}
           {isDemoSample ? (
             <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs font-semibold text-fg-2">
@@ -168,7 +166,7 @@ function CutsFeedItem({
             </Link>
           ) : null}
         </div>
-        <CutsReactionBurstRail clipId={clip.id} />
+        {reactionsOpen ? <CutsReactionBurstRail clipId={clip.id} /> : null}
       </div>
       <div className="cuts-item__actions">
         <button
@@ -181,40 +179,24 @@ function CutsFeedItem({
           <span className="cuts-action__icon"><Heart size={22} aria-hidden="true" fill={liked ? "currentColor" : "none"} /></span>
           {isDemoSample ? t("좋아요", "Like") : formatCutsCount(clip.likes)}
         </button>
-        <button
-          type="button"
-          className="cuts-action"
-          onClick={handleShare}
-          aria-label={t("공유하기", "Share")}
-        >
-          <span className="cuts-action__icon"><Share2 size={22} aria-hidden="true" /></span>
-          {t("공유", "Share")}
-        </button>
         {shareNotice ? (
           <span role="status" className="cuts-action__notice">
             {shareNotice === "copied" ? t("링크를 복사했어요", "Link copied") : t("공유하지 못했어요", "Couldn't share")}
           </span>
         ) : null}
-        {clip.remix ? (
-          <Link
-            href={clip.remix.originalHref}
-            className="cuts-action"
-            aria-label={t("원작 보러 가기", "View the original work")}
-          >
-            <span className="cuts-action__icon"><BookOpen size={22} aria-hidden="true" /></span>
-            {t("원작", "Original")}
-          </Link>
-        ) : null}
-        {remixAllowed ? (
-          <Link
-            href={`/cuts/studio?remixOf=${clip.titleId}:${clip.episodeNumber}`}
-            className="cuts-action"
-            aria-label={t("이 작품으로 리믹스 만들기", "Create a remix of this title")}
-          >
-            <span className="cuts-action__icon"><Shuffle size={22} aria-hidden="true" /></span>
-            {t("리믹스", "Remix")}
-          </Link>
-        ) : null}
+        <MoreMenu
+          label={t("이 클립 더보기", "More for this clip")}
+          className="cuts-action-more"
+          items={[
+            isDemoSample
+              ? { id: "title", label: t("이 회차로 만들기", "Make from this"), icon: Clapperboard, to: titleHref }
+              : { id: "title", label: t("작품 보기", "View title"), icon: BookOpen, to: titleHref },
+            { id: "react", label: t("감상 반응 고르기", "Pick a reaction"), icon: SmilePlus, active: reactionsOpen, onSelect: () => setReactionsOpen((open) => !open) },
+            { id: "share", label: t("공유하기", "Share"), icon: Share2, onSelect: () => void handleShare() },
+            ...(clip.remix ? [{ id: "original", label: t("원작 보러 가기", "View the original work"), icon: BookOpen, to: clip.remix.originalHref }] : []),
+            ...(remixAllowed ? [{ id: "remix", label: t("이 작품으로 리믹스 만들기", "Create a remix of this title"), icon: Shuffle, to: `/cuts/studio?remixOf=${clip.titleId}:${clip.episodeNumber}` }] : []),
+          ]}
+        />
       </div>
     </div>
   );
@@ -263,6 +245,9 @@ export function CutsFeedPage() {
   // 작품별 팬 리믹스 목록 필터 (?fanOf={titleId}) — 원작자 작품에서 들어오는 동선.
   const fanOf = searchParams.get("fanOf");
   const [feedCategory, setFeedCategory] = useState<"all" | "reward" | "remixable" | "popular">("all");
+  // 피드 위에 펼치는 보조 판. 한 번에 하나만 연다.
+  const [openPanel, setOpenPanel] = useState<"suggest" | "playback" | null>(null);
+  const togglePanel = (panel: "suggest" | "playback") => setOpenPanel((current) => (current === panel ? null : panel));
   const [motionEngine, setMotionEngine] = useState<CutsMotionEngineMode>("rive-statemachine");
   const [dubbingMode, setDubbingMode] = useState<CutsDubbingMode>("rask-heygen-130lang");
   const visibleClips = useMemo(() => {
@@ -360,7 +345,8 @@ export function CutsFeedPage() {
     );
     itemRefs.current.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [visibleClips]);
+    // 다시 온 사람은 클립이 이미 저장돼 있어 목록이 나중에 그려진다. 준비가 끝난 뒤 다시 붙인다.
+  }, [visibleClips, feedReady]);
 
   // 공유 링크(?clip=<id>)로 들어오면 해당 클립으로 바로 이동한다.
   const sharedClipId = searchParams.get("clip");
@@ -462,154 +448,126 @@ export function CutsFeedPage() {
     return () => window.removeEventListener("keydown", handleKey);
   }, [scrollToClip, toggleMute]);
 
+  const feedFilters = [
+    { id: "all", label: t("전체 클립", "All clips") },
+    { id: "reward", label: t("리워드 대상", "Reward eligible") },
+    { id: "remixable", label: t("리믹스 가능", "Remixable") },
+    { id: "popular", label: t("인기순", "Popular") },
+  ] as const;
+
   return (
     <div className="cuts-feed-shell" data-spectrum-domain="draw">
       <header className="cuts-feed__header">
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          <h1 className="cuts-feed__title shrink-0">{t("컷츠", "Cuts")}</h1>
-          <div
-            role="group"
-            aria-label={t("피드 필터", "Feed filter")}
-            className="flex min-w-0 flex-wrap items-center gap-2"
-          >
-            {(
-              [
-                { id: "all", label: t("전체 클립", "All clips") },
-                { id: "reward", label: t("리워드 대상", "Reward eligible") },
-                { id: "remixable", label: t("리믹스 가능", "Remixable") },
-                { id: "popular", label: t("인기순", "Popular") },
-              ] as const
-            ).map((chip) => (
-              <button
-                key={chip.id}
-                type="button"
-                aria-pressed={feedCategory === chip.id}
-                onClick={() => setFeedCategory(chip.id)}
-                className={`cuts-filter-chip inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full px-3.5 text-xs font-bold transition-colors ${
-                  feedCategory === chip.id ? "cuts-filter-chip--active" : ""
-                }`}
-              >
-                {chip.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <h1 className="cuts-feed__title">{t("컷츠", "Cuts")}</h1>
+        <SiteContextualSubNav pathnameOverride="/cuts" />
+        {feedCategory !== "all" ? (
+          <button type="button" className="cuts-feed__filter-chip" onClick={() => setFeedCategory("all")} aria-label={t("필터 풀기", "Clear filter")}>
+            {feedFilters.find((item) => item.id === feedCategory)?.label}<X size={16} aria-hidden="true" />
+          </button>
+        ) : null}
         <div className="cuts-feed__header-actions">
-          <span className="cuts-feed__shortcut-hint hidden rounded-full px-2.5 py-1 text-xs font-medium md:inline-block">
-            {t("↑/↓ 클립 이동 · M 음소거 토글", "↑/↓ move · M toggle mute")}
-          </span>
-          <Link href="/showcase/promo" className="cuts-feed__rewards inline-flex min-h-11 items-center whitespace-nowrap">
-            {t("예고편 스튜디오", "Promo studio")}
-          </Link>
-          <Link href="/cuts/rewards" className="cuts-feed__rewards inline-flex min-h-11 items-center whitespace-nowrap">
-            <Coins size={15} aria-hidden="true" />
-            {t("리워드", "Rewards")}
-          </Link>
-          <Link href="/cuts/studio" className="cuts-feed__make inline-flex min-h-11 items-center whitespace-nowrap">
-            <Clapperboard size={16} aria-hidden="true" />
-            {t("클립 만들기", "Create clip")}
-          </Link>
+          <MoreMenu
+            label={t("더보기", "More")}
+            items={[
+              { id: "make", label: t("만들기", "Create"), icon: Clapperboard, to: "/cuts/studio" },
+              ...feedFilters.map((item) => ({
+                id: `filter-${item.id}`, label: item.label, active: feedCategory === item.id, onSelect: () => setFeedCategory(item.id),
+              })),
+              { id: "rewards", label: t("리워드", "Rewards"), icon: Coins, to: "/cuts/rewards" },
+              { id: "promo", label: t("예고편 스튜디오", "Promo studio"), icon: Film, to: "/showcase/promo" },
+              { id: "suggest", label: t("다음 연출 고르기", "Suggest next cut"), icon: Lightbulb, active: openPanel === "suggest", onSelect: () => togglePanel("suggest") },
+              { id: "playback", label: t("재생·음성 옵션", "Playback & voice"), icon: Settings2, active: openPanel === "playback", onSelect: () => togglePanel("playback") },
+            ]}
+          />
         </div>
       </header>
-      <div className="cuts-feed__toolbar-strip">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-1.5">
-          <SiteContextualSubNav pathnameOverride="/cuts" />
-          <div className="flex flex-wrap items-center gap-2">
-            <details className="cuts-aux-disclosure group/cuts-vote rounded-xl text-xs">
-              <summary className="cuts-aux-summary flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-                <span>{t("연출 제안 참여", "Suggest next cut")}</span>
-                <ChevronDown size={15} aria-hidden="true" className="shrink-0 opacity-70 transition-transform duration-150 group-open/cuts-vote:rotate-180 motion-reduce:transition-none" />
-              </summary>
-              <div className="cuts-aux-popover px-3 pb-3 pt-1">
-                <CutsFandomCoCreationBar />
-              </div>
-            </details>
-            <details className="cuts-aux-disclosure group/cuts-aux rounded-xl text-xs">
-              <summary className="cuts-aux-summary flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-                <span>{t("재생·음성 보조 옵션", "Playback & voice options")}</span>
-                <ChevronDown size={15} aria-hidden="true" className="shrink-0 opacity-70 transition-transform duration-150 group-open/cuts-aux:rotate-180 motion-reduce:transition-none" />
-              </summary>
-              <section
-                data-testid="cuts-rea-interactive-motion-dub-bar"
-                aria-label={t("재생·음성 보조 옵션 설정", "Playback & voice options configuration")}
-                className="cuts-aux-section break-keep [overflow-wrap:break-word] px-3.5 py-3"
+      {openPanel ? (
+        <div className="cuts-feed__toolbar-strip">
+          <button type="button" className="cuts-feed__panel-close" onClick={() => setOpenPanel(null)} aria-label={t("닫기", "Close")}>
+            <X size={18} aria-hidden="true" />
+          </button>
+          {openPanel === "suggest" ? <CutsFandomCoCreationBar /> : (
+          <section
+            data-testid="cuts-rea-interactive-motion-dub-bar"
+            aria-label={t("재생·음성 보조 옵션 설정", "Playback & voice options configuration")}
+            className="cuts-aux-section break-keep [overflow-wrap:break-word] px-3.5 py-3"
+          >
+            <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between">
+              <div
+                className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
+                role="group"
+                aria-label={t("모션 방식 선택", "Motion mode selection")}
               >
-                <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:items-center md:justify-between">
-                  <div
-                    className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
-                    role="group"
-                    aria-label={t("모션 방식 선택", "Motion mode selection")}
+                <span className="shrink-0 whitespace-nowrap pr-1 font-semibold opacity-75">{t("모션", "Motion")}</span>
+                {([
+                  { id: "rive-statemachine", ko: "인터랙티브 모션", en: "Interactive motion" },
+                  { id: "kling-pikaframes", ko: "카메라 움직임", en: "Camera motion" },
+                  { id: "tooncrafter-cacani", ko: "중간 프레임 보간", en: "Frame interpolation" },
+                ] as const).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`cuts-rea-motion-${item.id}`}
+                    aria-pressed={motionEngine === item.id}
+                    onClick={() => setMotionEngine(item.id)}
+                    className={`cuts-aux-btn inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors duration-150 ${
+                      motionEngine === item.id ? "cuts-aux-btn--active" : ""
+                    }`}
                   >
-                    <span className="shrink-0 whitespace-nowrap pr-1 font-semibold opacity-75">{t("모션", "Motion")}</span>
-                    {([
-                      { id: "rive-statemachine", ko: "인터랙티브 모션", en: "Interactive motion" },
-                      { id: "kling-pikaframes", ko: "카메라 움직임", en: "Camera motion" },
-                      { id: "tooncrafter-cacani", ko: "중간 프레임 보간", en: "Frame interpolation" },
-                    ] as const).map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-testid={`cuts-rea-motion-${item.id}`}
-                        aria-pressed={motionEngine === item.id}
-                        onClick={() => setMotionEngine(item.id)}
-                        className={`cuts-aux-btn inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors duration-150 ${
-                          motionEngine === item.id ? "cuts-aux-btn--active" : ""
-                        }`}
-                      >
-                        {t(item.ko, item.en)}
-                      </button>
-                    ))}
-                  </div>
-                  <div
-                    className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
-                    role="group"
-                    aria-label={t("음성·음향 보조 선택", "Voice & audio options")}
+                    {t(item.ko, item.en)}
+                  </button>
+                ))}
+              </div>
+              <div
+                className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap sm:overflow-visible sm:pb-0"
+                role="group"
+                aria-label={t("음성·음향 보조 선택", "Voice & audio options")}
+              >
+                <span className="shrink-0 whitespace-nowrap pr-1 font-semibold opacity-75">{t("음성·음향", "Audio")}</span>
+                {([
+                  { id: "rask-heygen-130lang", ko: "다국어 더빙", en: "Multilingual dubbing" },
+                  { id: "audio2face-rhubarb", ko: "입모양 맞춤", en: "Lip-sync match" },
+                  { id: "lufs14-ducking", ko: "배경음 자동 조절", en: "Auto background volume" },
+                ] as const).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`cuts-rea-dub-${item.id}`}
+                    aria-pressed={dubbingMode === item.id}
+                    onClick={() => setDubbingMode(item.id)}
+                    className={`cuts-aux-btn inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors duration-150 ${
+                      dubbingMode === item.id ? "cuts-aux-btn--active" : ""
+                    }`}
                   >
-                    <span className="shrink-0 whitespace-nowrap pr-1 font-semibold opacity-75">{t("음성·음향", "Audio")}</span>
-                    {([
-                      { id: "rask-heygen-130lang", ko: "다국어 더빙", en: "Multilingual dubbing" },
-                      { id: "audio2face-rhubarb", ko: "입모양 맞춤", en: "Lip-sync match" },
-                      { id: "lufs14-ducking", ko: "배경음 자동 조절", en: "Auto background volume" },
-                    ] as const).map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        data-testid={`cuts-rea-dub-${item.id}`}
-                        aria-pressed={dubbingMode === item.id}
-                        onClick={() => setDubbingMode(item.id)}
-                        className={`cuts-aux-btn inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors duration-150 ${
-                          dubbingMode === item.id ? "cuts-aux-btn--active" : ""
-                        }`}
-                      >
-                        {t(item.ko, item.en)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <p data-testid="cuts-rea-active-engine-summary" className="mt-2 text-xs leading-relaxed opacity-80">
-                  {t(
-                    `선택한 보조 설정: ${motionEngine === "rive-statemachine" ? "인터랙티브 모션" : motionEngine === "kling-pikaframes" ? "카메라 움직임" : "중간 프레임 보간"} · ${dubbingMode === "rask-heygen-130lang" ? "다국어 더빙" : dubbingMode === "audio2face-rhubarb" ? "입모양 맞춤" : "배경음 자동 조절"}`,
-                    `Selected options: ${motionEngine === "rive-statemachine" ? "Interactive motion" : motionEngine === "kling-pikaframes" ? "Camera motion" : "Frame interpolation"} · ${dubbingMode === "rask-heygen-130lang" ? "Multilingual dubbing" : dubbingMode === "audio2face-rhubarb" ? "Lip-sync match" : "Auto background volume"}`,
-                  )}
-                </p>
-                <SurfaceTelemetryAudioHud
-                  testId="cuts-feed-telemetry-hud"
-                  audioButtonTestId="cuts-feed-audio-btn"
-                  locale={t("ko", "en") === "en" ? "en" : "ko"}
-                  className="mt-3"
-                  title={t("컷츠 피드 클립 구성", "Cuts feed clip split")}
-                  summaryBadge={t(`${visibleClips.length}편 표시`, `${visibleClips.length} clips`)}
-                  segments={[
-                    { id: "reward", label: t("리워드 적격", "Reward ready"), value: visibleClips.filter((c) => isRewardEligibleClip(c)).length, tone: "good" },
-                    { id: "remix", label: t("리믹스 허용", "Remix open"), value: visibleClips.filter((c) => isClipRemixAllowed(c, DEMO_EPISODES, remixPolicyOverrides)).length, tone: "accent" },
-                    { id: "total", label: t("전체 보관", "Stored total"), value: clips.length, tone: "cool" },
-                  ]}
-                />
-              </section>
-            </details>
-          </div>
+                    {t(item.ko, item.en)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p className="mt-2 text-xs opacity-80">{t("↑/↓ 클립 이동 · M 음소거", "↑/↓ move · M mute")}</p>
+            <p data-testid="cuts-rea-active-engine-summary" className="mt-2 text-xs leading-relaxed opacity-80">
+              {t(
+                `선택한 보조 설정: ${motionEngine === "rive-statemachine" ? "인터랙티브 모션" : motionEngine === "kling-pikaframes" ? "카메라 움직임" : "중간 프레임 보간"} · ${dubbingMode === "rask-heygen-130lang" ? "다국어 더빙" : dubbingMode === "audio2face-rhubarb" ? "입모양 맞춤" : "배경음 자동 조절"}`,
+                `Selected options: ${motionEngine === "rive-statemachine" ? "Interactive motion" : motionEngine === "kling-pikaframes" ? "Camera motion" : "Frame interpolation"} · ${dubbingMode === "rask-heygen-130lang" ? "Multilingual dubbing" : dubbingMode === "audio2face-rhubarb" ? "Lip-sync match" : "Auto background volume"}`,
+              )}
+            </p>
+            <SurfaceTelemetryAudioHud
+              testId="cuts-feed-telemetry-hud"
+              audioButtonTestId="cuts-feed-audio-btn"
+              locale={t("ko", "en") === "en" ? "en" : "ko"}
+              className="mt-3"
+              title={t("컷츠 피드 클립 구성", "Cuts feed clip split")}
+              summaryBadge={t(`${visibleClips.length}편 표시`, `${visibleClips.length} clips`)}
+              segments={[
+                { id: "reward", label: t("리워드 적격", "Reward ready"), value: visibleClips.filter((c) => isRewardEligibleClip(c)).length, tone: "good" },
+                { id: "remix", label: t("리믹스 허용", "Remix open"), value: visibleClips.filter((c) => isClipRemixAllowed(c, DEMO_EPISODES, remixPolicyOverrides)).length, tone: "accent" },
+                { id: "total", label: t("전체 보관", "Stored total"), value: clips.length, tone: "cool" },
+              ]}
+            />
+          </section>
+          )}
         </div>
-      </div>
+      ) : null}
       <div className="cuts-feed" ref={containerRef} aria-label={t("컷츠 피드", "Cuts feed")}>
       {fanOf ? (
         <div className="cuts-feed__filter" role="status">

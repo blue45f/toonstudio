@@ -91,6 +91,10 @@ describe("CreateChallengesPage 주제 검색 URL 동기화 및 일정 CSV 내보
       </MemoryRouter>,
     );
 
+    // 챌린지가 적을 때는 검색란을 접어 두고 더보기에서 연다.
+    fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.queryByTestId("challenge-theme-search")).toBeNull();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "챌린지 찾기" }));
     const searchInput = await screen.findByTestId("challenge-theme-search");
     fireEvent.change(searchInput, { target: { value: "눈꽃" } });
     expect(screen.getByTestId("challenge-route").textContent).toBe("/showcase/challenges?c=autumn&q=%EB%88%88%EA%BD%83");
@@ -100,9 +104,8 @@ describe("CreateChallengesPage 주제 검색 URL 동기화 및 일정 CSV 내보
     fireEvent.click(screen.getByTestId("challenge-search-reset"));
     expect(screen.getByTestId("challenge-route").textContent).toBe("/showcase/challenges?c=autumn");
 
-    const csvBtn = screen.getByTestId("challenges-export-csv");
-    expect(csvBtn.className).toContain("min-h-11");
-    fireEvent.click(csvBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "챌린지 일정 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

@@ -1,7 +1,8 @@
-import { AlertCircle, Check, CheckCircle2, Circle, Eye, EyeOff, FileSpreadsheet, KeyRound, Loader2 } from "lucide-react";
+import { AlertCircle, Check, Circle, Eye, EyeOff, FileSpreadsheet, KeyRound, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { api, apiPath } from "@/platform/api";
 
@@ -154,13 +155,11 @@ function ResetPasswordForm({ token }: { readonly token: string }) {
 
   return (
     <AuthSplitLayout>
-      <span className="grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2">
-        {complete ? (
-          <CheckCircle2 className="size-6 text-good" aria-hidden />
-        ) : (
+      {complete || linkRejected ? <StatePicture className="mx-0 justify-items-start" art={complete ? "stamp" : "key"} /> : (
+        <span className="grid size-12 place-items-center rounded-xl border border-line bg-panel text-fg-2">
           <KeyRound className="size-6" aria-hidden />
-        )}
-      </span>
+        </span>
+      )}
       <h1 className="mt-5 font-display text-[1.65rem] font-bold leading-snug tracking-[-0.025em] text-fg">
         {t("비밀번호 재설정", "Reset your password")}
       </h1>

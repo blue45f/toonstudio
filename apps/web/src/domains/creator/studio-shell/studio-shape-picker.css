@@ -199,23 +199,23 @@
 }
 .studio-shape-error a { color: var(--color-accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
-/* 데스크톱: 다섯 장을 한 바닥선에 나란히 세운다. */
+/* 데스크톱: 세로 웹툰은 두 줄을 길게 쓰고 나머지 넷이 곁을 채운다. */
 @media (min-width: 48rem) {
-  .studio-shape-page { gap: 1.5rem; padding-block: 2rem 3rem; }
+  .studio-shape-page { gap: 1.25rem; padding-block: 1.5rem 2rem; }
   .studio-shape-stage {
-    grid-template-columns: 1.1fr 1fr 1.2fr 0.9fr 1fr;
-    grid-auto-rows: clamp(18rem, calc(100svh - 17rem), 30rem);
+    --shape-row: clamp(14rem, calc((100svh - 15rem) / 2), 22rem);
+    grid-template-columns: 0.8fr 1fr 1fr;
     gap: 1rem;
   }
-  .studio-shape[data-shape="vertical-webtoon"] { grid-row: auto; }
-  .studio-shape { padding: 1.25rem 1rem 1rem; border-radius: 1.25rem; }
+  .studio-shape { padding: 1rem 1rem 0.875rem; border-radius: 1.25rem; }
   .studio-shape__label { font-size: 1.0625rem; }
   /* 넓은 화면에서는 종이를 칸에 맞춰 크게 세운다. 비율은 그대로다. */
-  .studio-shape-paper[data-paper="vertical"] { inline-size: min(50cqw, 10rem); }
-  .studio-shape-cards { inline-size: min(88cqw, 70cqh, 17rem); }
-  .studio-shape-paper[data-paper="page"] { inline-size: min(47cqw, calc(84cqh * 2 / 3), 13rem); }
-  .studio-shape-paper[data-paper="motion"] { inline-size: min(76cqw, calc(92cqh * 9 / 16), 14rem); }
-  .studio-shape-paper[data-paper="sheet"] { inline-size: min(86cqw, calc(84cqh * 0.8), 17rem); }
+  .studio-shape-paper[data-paper="vertical"] { inline-size: min(56cqw, 11rem); }
+  /* 카드 네 장은 넘겨 보는 순서대로 한 줄에 놓는다. */
+  .studio-shape-cards { grid-template-columns: repeat(4, 1fr); gap: 2.5%; inline-size: min(94cqw, 300cqh); aspect-ratio: auto; margin-block: auto; }
+  .studio-shape-paper[data-paper="page"] { inline-size: min(44cqw, calc(92cqh * 2 / 3), 15rem); }
+  .studio-shape-paper[data-paper="motion"] { inline-size: min(76cqw, calc(94cqh * 9 / 16), 14rem); }
+  .studio-shape-paper[data-paper="sheet"] { inline-size: min(86cqw, calc(92cqh * 0.8), 17rem); }
 }
 
 @media (hover: hover) and (pointer: fine) {

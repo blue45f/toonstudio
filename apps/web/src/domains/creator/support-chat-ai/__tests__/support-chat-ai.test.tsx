@@ -249,7 +249,7 @@ describe("StudioAiSupportCenterChat UI · 멀티턴·빠른 칩·티켓 자동�
   it("상단 6종 원클릭 빠른 질문 칩과 초기 환영 메시지를 렌더링한다", () => {
     renderChat();
 
-    expect(screen.getByRole("heading", { name: /AI 고객센터 · 1:1 실시간 채팅상담/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "무엇이 막혔나요?" })).toBeTruthy();
     for (const chip of SUPPORT_AI_QUICK_PROMPTS) {
       expect(screen.getByRole("button", { name: chip.label })).toBeTruthy();
     }

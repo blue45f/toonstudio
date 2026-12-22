@@ -87,16 +87,15 @@ describe("MembershipPolicyPage ?plan= deep-link filter & policy CSV export", () 
     expect(proChip.getAttribute("aria-pressed")).toBe("true");
     expect(proChip.className).toContain("min-h-11");
 
-    const copyBtn = screen.getByTestId("membership-copy-link");
-    const exportBtn = screen.getByTestId("membership-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    const openMoreItem = (name: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      return screen.getByRole("menuitem", { name });
+    };
+    fireEvent.click(openMoreItem("주소 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("plan=pro");
 
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("정책 기준표 CSV"));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

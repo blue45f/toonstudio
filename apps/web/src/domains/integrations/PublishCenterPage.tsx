@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronDown, Circle, Download, FileCheck2, Rss } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronDown, Circle, Download, FileCheck2, ListChecks, Rss } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
@@ -7,12 +7,14 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useApp } from "@/shared/lib/store";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/container";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PublishSurfaceGuide } from "@/shared/components/publish-surface-guide";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { EpisodeStageStepper } from "@/shared/components/episode-stage-stepper";
 import { representativeEpisodeStage, type RepresentativeEpisodeStage } from "@/domains/creator/public/episode-stage";
 import { getProductionProject } from "@/domains/creator/public/production-projects";
 
+import { IntegrationSceneHead } from "./IntegrationSceneHead";
 import { IntegrationError, IntegrationLoading } from "./IntegrationUi";
 import { INTEGRATION_PROVIDER_STATUS_LABELS } from "./integration-platform-copy";
 import { integrationPlatformClient } from "./integration-platform-client";
@@ -225,16 +227,9 @@ function PublishCenterSession() {
   const fieldError = validationField ? (ko ? "필수 정보를 확인해 주세요. 입력한 내용은 유지돼요." : "Check the required information. Your input is retained.") : null;
 
   return <Container size="standard" className="publish-center py-6 sm:py-8 [word-break:keep-all]" style={{ maxWidth: "74rem" }}>
-    <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-[length:var(--site-task-heading-size)] font-bold leading-[1.2] tracking-[-0.025em] text-fg">
-        {ko ? "게시 정보 파일 준비" : "Prepare publication information"}
-      </h1>
-      <span className="rounded-full border border-line bg-panel px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2">
-        {ko ? `${stepIndex + 1} / 3 단계` : `Step ${stepIndex + 1} / 3`}
-      </span>
-    </header>
+    <IntegrationSceneHead scene="paste" size="strip" title={ko ? "게시 준비" : "Publication prep"} />
 
-    <div className="mb-5">
+    <div data-route-ready="publish-center">
       <AtelierPageVisualHero
         imageSrc="/brand/atelier-page-heroes/hero-publish-center.webp"
         imageAlt={ko ? "햇빛이 비치는 창가 작업대에 리본으로 묶은 원고와 봉인 도장이 놓인 출고 준비 일러스트" : "Illustration of ribbon-tied manuscript bundles, wax seals, and comic pages on a sunlit window desk"}
@@ -260,7 +255,7 @@ function PublishCenterSession() {
       </AtelierPageVisualHero>
     </div>
 
-    <nav aria-label={ko ? "게시 정보 준비 단계" : "Publication preparation steps"} className="publish-center__steps mb-5">
+    <nav aria-label={ko ? "게시 정보 준비 단계" : "Publication preparation steps"} className="publish-center__steps mb-5 mt-5">
       {STEPS.map((item, index) => {
         const stepDisabledReason = busy
           ? (ko ? "작업을 처리하는 중이에요." : "Processing your request.")
@@ -279,7 +274,7 @@ function PublishCenterSession() {
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.85fr)]">
       <div className="publish-center__body min-w-0 rounded-2xl border border-line bg-panel p-4 sm:p-5">
         <section hidden={step !== "project"} aria-labelledby="publish-step-heading-project">
-          <h2 id="publish-step-heading-project" tabIndex={-1} className="text-lg font-bold text-fg">{ko ? "어떤 작품의 정보를 준비할까요?" : "Which work should the file describe?"}</h2>
+          <h2 id="publish-step-heading-project" tabIndex={-1} className="sr-only">{ko ? "어떤 작품의 정보를 준비할까요?" : "Which work should the file describe?"}</h2>
           {projectVerified ? <div className="mt-4 flex items-center gap-3 rounded-xl border border-line bg-card p-4"><CheckCircle2 size={20} aria-hidden className="shrink-0 text-cool" /><div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2"><strong className="break-words font-bold text-fg">{projectTitle}</strong><span className="rounded-full border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-accent">{ko ? "확인됨" : "Verified"}</span></div></div> : null}
           <details
             id="publish-project-selection"
@@ -302,10 +297,9 @@ function PublishCenterSession() {
               const detailsParams = new URLSearchParams(projectParams); detailsParams.set("step", "details");
               setPreparationSearch(detailsParams);
             }} /></div></details>
-          {!projectId ? <details className="mt-4 rounded-xl border border-line bg-card/70 px-3" role="status"><summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2">{ko ? "작품 선택 안내" : "Project selection note"}<ChevronDown size={14} aria-hidden /></summary><p className="pb-3 text-xs leading-5 text-fg-2">{ko ? "작품을 고르면 게시 정보를 입력할 수 있어요." : "Choose a work to continue with its publication details."}</p></details> : null}
         </section>
         <section hidden={step !== "details"} aria-labelledby="publish-step-heading-details">
-          <h2 id="publish-step-heading-details" tabIndex={-1} className="text-lg font-bold text-fg">{ko ? "정보와 채널 확인" : "Check details and channels"}</h2>
+          <h2 id="publish-step-heading-details" tabIndex={-1} className="sr-only">{ko ? "정보와 채널 확인" : "Check details and channels"}</h2>
           {projectTitle ? (
             <span className="mt-2 inline-flex rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">{projectTitle}</span>
           ) : (
@@ -344,18 +338,17 @@ function PublishCenterSession() {
           </details>
         </section>
         <section hidden={step !== "files"} aria-labelledby="publish-step-heading-files">
-          <h2 id="publish-step-heading-files" tabIndex={-1} className="mb-4 text-lg font-bold text-fg">{ko ? "파일 결과를 확인하세요" : "Check the prepared files"}</h2>
+          <h2 id="publish-step-heading-files" tabIndex={-1} className="sr-only">{ko ? "파일 결과를 확인하세요" : "Check the prepared files"}</h2>
           <PublishPreparedFiles ko={ko} result={result} feedResult={feedResult} />
         </section>
       </div>
       <aside className="min-w-0 space-y-4" aria-label={ko ? "준비 중인 내용" : "Preparation summary"}>
-        <div data-testid="publish-readiness-checklist" className="rounded-2xl border border-line bg-panel p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="break-keep text-base font-bold text-fg sm:text-lg">{ko ? "준비 중인 내용" : "Preparation summary"}</h2>
-            <span data-testid="publish-readiness-progress" className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold tabular-nums text-accent">
-              {ko ? `${completedReadinessCount} / 4 준비 완료` : `${completedReadinessCount} / 4 ready`}
-            </span>
-          </div>
+        <SiteDisclosure
+          title={ko ? "준비" : "Ready"}
+          icon={ListChecks}
+          badge={<span data-testid="publish-readiness-progress" className="tabular-nums">{completedReadinessCount} / 4</span>}
+        >
+        <div data-testid="publish-readiness-checklist">
           <PublishReadinessVisualHud
             gates={[
               { id: "project", shortKo: "작품", shortEn: "Work", done: projectVerified },
@@ -389,6 +382,7 @@ function PublishCenterSession() {
             </button>
           ) : null}
         </div>
+        </SiteDisclosure>
         {step !== "project" ? <details className="rounded-xl border border-line bg-panel px-4"><summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-fg-2">{ko ? "다른 전달 형식 · 피드 파일" : "Other handoff formats · feed files"}<ChevronDown size={15} aria-hidden /></summary><div className="space-y-3 border-t border-line pb-4 pt-3"><p className="text-sm leading-6 text-fg-2">{ko ? "RSS · JSON Feed · ActivityPub 파일 내용을 준비해요. 구독 주소의 게시·호스팅은 별도로 진행하세요." : "Prepare RSS, JSON Feed and ActivityPub file contents. Publish and host the subscription address separately."}</p><button type="button" disabled={busy || !projectVerified} onClick={() => void buildFeeds()} className={quietButton}><Rss size={15} aria-hidden />{ko ? "피드 파일 미리보기" : "Preview feed files"}</button></div></details> : null}
         <Link to={projectVerified ? `/production/projects/${encodeURIComponent(projectId)}/overview` : "/production/projects"} className="inline-flex min-h-12 items-center gap-2 text-sm font-semibold text-accent hover:underline"><ArrowLeft size={15} aria-hidden />{projectVerified ? (ko ? "선택한 프로젝트로 돌아가기" : "Return to this project") : (ko ? "제작 프로젝트 목록으로" : "Production projects")}</Link>
         {projectVerified && stage && stageCurrent ? <details className="rounded-xl border border-line bg-panel px-4"><summary className="flex min-h-12 cursor-pointer items-center text-sm font-semibold text-fg-2">{ko ? "선택한 작품의 제작 단계" : "Production stage for this work"}</summary><div className="pb-4"><EpisodeStageStepper states={stage.states} variant="compact" /></div></details> : null}

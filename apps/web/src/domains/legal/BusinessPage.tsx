@@ -29,7 +29,6 @@ import {
   parseBusinessQueryParam,
 } from "./business-inquiry-csv";
 import { DocumentToneSurface } from "./document-tone-surface";
-import "./legal-story-hero.css";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -228,9 +227,9 @@ export function BusinessPage() {
 
   return (
     <DocumentToneSurface kind="explanation">
-      <Container size="wide" className="legal-story-hero-page py-8 sm:py-12 lg:py-16">
+      <Container size="wide" className="py-8 sm:py-12 lg:py-16">
         <SceneHead
-          scene="baton"
+          scene="press"
           title={bi("함께하기", "Partner")}
           titleId="business-title"
           action={{ label: bi("문의", "Inquire"), href: "#business-inquiry-form", icon: Send }}

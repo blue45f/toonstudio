@@ -105,13 +105,15 @@ describe("StudioPinnedReviewShowcasePage search, URL sync & CSV export", () => {
     expect(screen.getByRole("heading", { name: "승인된 1화 스페셜" })).toBeTruthy();
     expect(screen.getByTestId("loc-probe").textContent).toContain("q=");
 
-    fireEvent.click(screen.getByRole("button", { name: "검수 뷰 링크 복사" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "검수 뷰 링크 복사" }));
     await waitFor(() => {
       expect(mocks.copyText).toHaveBeenCalledOnce();
     });
-    expect(screen.getByRole("button", { name: "검수 뷰 링크 복사됨" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "검수 뷰 링크 복사됨" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "승인본 목록 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "승인본 목록 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

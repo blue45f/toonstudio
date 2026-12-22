@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EngineeringFieldNotesPage } from "./EngineeringFieldNotesPage";
 import { EngineeringGuidesPage } from "./EngineeringGuidesPage";
@@ -11,11 +11,16 @@ import { EngineeringReferencesPage } from "./EngineeringReferencesPage";
 import { EngineeringStoryPage } from "./EngineeringStoryPage";
 import { EngineeringVideosPage } from "./EngineeringVideosPage";
 import { ENGINEERING_FIELD_NOTES, ENGINEERING_TROUBLESHOOTING_CASES as FIELD_INCIDENTS } from "./engineering-field-notes-content";
+import { openDocumentSwitch, openFilters } from "./engineering-page-test-helpers";
 import { ENGINEERING_REUSE_BLUEPRINTS } from "./engineering-playbook-content";
 import { ENGINEERING_TROUBLESHOOTING_CASES as ARCHIVE_INCIDENTS } from "./engineering-story-deep-dive-content";
 import { PUBLISHED_ENGINEERING_CHAPTERS, PUBLISHED_ENGINEERING_GUIDES } from "./engineering-story-published-content";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
 
 afterEach(() => {
   cleanup();
@@ -46,16 +51,11 @@ function expectTocTargetsExist(toc: HTMLElement): number {
 }
 
 function expectCurrentTechPage(label: RegExp): void {
-  const menu = document.querySelector<HTMLDetailsElement>("[data-engineering-catalog-menu]");
-  const summary = menu?.querySelector("summary");
-  if (!menu || !summary) throw new Error("기술 문서 메뉴 진입점이 없습니다.");
-  expect(menu.open).toBe(false);
-  fireEvent.click(summary);
-  expect(menu.open).toBe(true);
-  const techNav = within(menu).getByRole("navigation", { name: /기술 문서 목차|Engineering document index/u });
-  expect(within(techNav).getByRole("link", { name: label }).getAttribute("aria-current")).toBe("page");
-  const aboutNav = screen.getByRole("navigation", { name: /ToonStudio 소개 메뉴|ToonStudio introduction/u });
-  expect(within(aboutNav).getByRole("link", { name: /기술과 신뢰|Technology & trust/u }).getAttribute("aria-current")).toBe("location");
+  const menu = openDocumentSwitch();
+  expect(within(menu).getByRole("menuitem", { name: label }).getAttribute("aria-current")).toBe("page");
+  expect(menu.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+  fireEvent.keyDown(menu, { key: "Escape" });
+  expect(screen.queryByRole("menu")).toBeNull();
 }
 
 describe("제작 스토리", () => {
@@ -68,16 +68,8 @@ describe("제작 스토리", () => {
     expect(document.querySelectorAll("article[id]")).toHaveLength(PUBLISHED_ENGINEERING_CHAPTERS.length);
     expect(expectTocTargetsExist(firstToc(/기술 스토리 목차|Engineering story table of contents/u))).toBe(PUBLISHED_ENGINEERING_CHAPTERS.length);
 
-    // 접힌 문서 안내를 열면 페이지에 매핑된 기존 브랜드 아트(create)가 보인다.
-    const imageGuideSummary = screen.getByText(/^(문서 안내와 예시 이미지|Document guide and concept image)$/u);
-    const imageGuide = imageGuideSummary.closest("details");
-    if (!imageGuide) throw new Error("문서 안내와 예시 이미지 펼치기가 없습니다.");
-    expect(imageGuide.open).toBe(false);
-    expect(imageGuideSummary.tagName).toBe("SUMMARY");
-    fireEvent.click(imageGuideSummary);
-    expect(imageGuide.open).toBe(true);
-    const heroArt = within(imageGuide).getByRole("img", { name: /^(붓이 먹을 튀기며 원고 세 칸을 채우는 장면|A brush splashing ink to fill three panels)$/u });
-    expect(heroArt.getAttribute("src")).toBe("/brand/manuscript-cards/create-wide.svg");
+    // 머리에는 그림 하나만 있고, 긴 소개는 귀퉁이 단추 안에 있다.
+    expect(document.querySelectorAll("header.scene-head")).toHaveLength(1);
 
     const pager = screen.getByRole("navigation", { name: /기술 문서 이어보기|Continue through/u });
     expect(within(pager).getByRole("link", { name: /다음 글.*플레이북|Next article.*Playbook/u }).getAttribute("href"))
@@ -91,7 +83,7 @@ describe("제작 스토리", () => {
 
   it("세부 내용은 접혀 있고 모두 펼치기·모두 접기로 한 번에 바꾼다", () => {
     renderAt("/about/technology/story", <EngineeringStoryPage />);
-    const disclosures = [...document.querySelectorAll<HTMLDetailsElement>("details[data-eng-disclosure]")];
+    const disclosures = [...document.querySelectorAll<HTMLDetailsElement>("article[id] details[data-site-disclosure]")];
     expect(disclosures).toHaveLength(PUBLISHED_ENGINEERING_CHAPTERS.length);
     expect(disclosures.every((element) => !element.open)).toBe(true);
 
@@ -108,8 +100,8 @@ describe("제작 스토리", () => {
 
   it("챕터 링크로 들어오면 해당 챕터의 근거를 펼쳐 둔다", () => {
     renderAt("/about/technology/story#brush-engine", <EngineeringStoryPage />);
-    expect(document.querySelector<HTMLDetailsElement>("#brush-engine details[data-eng-disclosure]")?.open).toBe(true);
-    expect(document.querySelector<HTMLDetailsElement>("#architecture details[data-eng-disclosure]")?.open).toBe(false);
+    expect(document.querySelector<HTMLDetailsElement>("#brush-engine details[data-site-disclosure]")?.open).toBe(true);
+    expect(document.querySelector<HTMLDetailsElement>("#architecture details[data-site-disclosure]")?.open).toBe(false);
   });
 });
 
@@ -124,7 +116,7 @@ describe("적용 가이드", () => {
     expect(screen.getByRole("heading", { name: /Toss 인증|Toss authentication/u })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /CI와 선택형 Testifly 포털|CI with an optional Testifly portal/u })).toBeTruthy();
 
-    const liveFilter = screen.getByRole("button", { name: /^운영$|^Live$/u });
+    const liveFilter = screen.getByRole("button", { name: /(운영|Live)[^\d]*\d+$/u });
     fireEvent.click(liveFilter);
     expect(liveFilter.getAttribute("aria-pressed")).toBe("true");
     const live = PUBLISHED_ENGINEERING_GUIDES.filter((guide) => guide.status === "live");
@@ -143,8 +135,8 @@ describe("심화 노트", () => {
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
     expectCurrentTechPage(/심화 노트|Field notes/u);
     expect(document.querySelectorAll("[data-engineering-field-note]")).toHaveLength(ENGINEERING_FIELD_NOTES.length);
-    expect(screen.getByRole("heading", { name: /Open API마다|Rights, provenance/u })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /실패를 숨기지 않고|Failures converted/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^Open API (어댑터|adapters)/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^(장애와 교훈|Incidents and lessons)/u })).toBeTruthy();
     const incidents = [...document.querySelectorAll("#incidents details[data-eng-disclosure]")];
     expect(incidents).toHaveLength(FIELD_INCIDENTS.length + ARCHIVE_INCIDENTS.length);
     expect(new Set(incidents.map((incident) => incident.id)).size).toBe(incidents.length);
@@ -152,14 +144,15 @@ describe("심화 노트", () => {
     expect(screen.getByRole("link", { name: /참고한 제품 보기|See reference products/u }).getAttribute("href"))
       .toBe("/about/technology/references#reference-products");
 
-    const threeDFilter = screen.getByRole("button", { name: /^Blender · 3D$/u });
+    openFilters();
+    const threeDFilter = screen.getByRole("button", { name: /^Blender · 3D\s*\d*$/u });
     fireEvent.click(threeDFilter);
     expect(threeDFilter.getAttribute("aria-pressed")).toBe("true");
     const threeD = ENGINEERING_FIELD_NOTES.filter((note) => note.category === "three-d-dcc").length;
     expect(document.querySelectorAll('[data-engineering-field-note="three-d-dcc"]')).toHaveLength(threeD);
     expect(document.querySelectorAll("[data-engineering-field-note]")).toHaveLength(threeD);
 
-    fireEvent.click(screen.getByRole("button", { name: /^전체$|^All$/u }));
+    fireEvent.click(screen.getByRole("button", { name: /^(전체|All)\s*\d*$/u }));
     fireEvent.change(screen.getByRole("searchbox", { name: /기술 노트 검색|Search field notes/u }), { target: { value: "MediaPipe" } });
     expect(document.querySelectorAll('[data-engineering-field-note-id="browser-local-ai"]')).toHaveLength(1);
     expect(document.querySelectorAll("[data-engineering-field-note]")).toHaveLength(1);
@@ -180,7 +173,7 @@ describe("참고 자료", () => {
     expectCurrentTechPage(/참고 자료|References/u);
     expect(document.querySelectorAll("[data-reference-card]").length).toBeGreaterThanOrEqual(10);
     expect(document.getElementById("reference-products")).not.toBeNull();
-    expect(screen.getByRole("heading", { name: /참고한 제품과 실제로 채택한 패턴|Reference products, applied patterns/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^(참고한 제품|Reference products)/u })).toBeTruthy();
     expect(screen.getByRole("link", { name: /심화 노트의 장애 기록|field-notes incident log/u }).getAttribute("href"))
       .toBe("/about/technology/field-notes#incidents");
 
@@ -194,9 +187,9 @@ describe("영상·라이선스", () => {
   it("영상 페이지는 같은 장면 원본과 영상 구성안을 함께 보여준다", () => {
     renderAt("/about/technology/videos", <EngineeringVideosPage />);
     expectCurrentTechPage(/영상|Video/u);
-    expect(screen.getByRole("heading", { level: 1, name: /서비스 설명, 발표 화면|Service copy, presentation screens/u })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /검토 가능한 렌더 파이프라인|Reviewable render pipeline/u })).toBeTruthy();
-    expect(document.querySelector('[aria-labelledby="storyboard-title"] ol')?.children).toHaveLength(12);
+    expect(screen.getByRole("heading", { level: 1, name: /^(영상|Videos?)$/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^(만드는 과정|Render pipeline)/u })).toBeTruthy();
+    expect(document.querySelector("#storyboard ol")?.children).toHaveLength(12);
     const treatments = document.getElementById("film-treatments");
     if (!treatments) throw new Error("film treatments section is missing");
     expect(within(treatments).getAllByRole("heading", { level: 3 })).toHaveLength(4);
@@ -205,7 +198,7 @@ describe("영상·라이선스", () => {
   it("라이선스 페이지는 사용 기술과 권리 계층을 보여준다", () => {
     renderAt("/about/technology/licenses", <EngineeringLicensesPage />);
     expectCurrentTechPage(/라이선스|Licenses/u);
-    expect(screen.getByRole("heading", { level: 1, name: /라이선스|Licensing/u })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /사용한 기술|Document what each technology/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: /^(라이선스|Licenses)$/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /^(설치한 라이브러리|Installed libraries)/u })).toBeTruthy();
   });
 });

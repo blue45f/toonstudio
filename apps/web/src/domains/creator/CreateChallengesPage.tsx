@@ -1,6 +1,6 @@
 // 창작 챌린지 — 진행 중 주제 카드(D-day) + 챌린지별 참여작 그리드 + 참여 3단계 안내.
-import { ArrowLeft, CalendarClock, ChevronDown, FileSpreadsheet, LayoutGrid, Lightbulb, PenLine, Search, Share2, Trophy, Users } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { CalendarClock, ChevronDown, FileSpreadsheet, LayoutGrid, Lightbulb, PenLine, Search, Share2, Trophy } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { buildChallengesScheduleCsv } from "./challenges/challenge-schedule-csv";
@@ -9,7 +9,6 @@ import { CreateChallengesAudioVisualHero } from "./challenges/CreateChallengesAu
 import { WorkGridSkeleton } from "./creator-community-ui";
 import { buildStudioHref } from "./creator-studio-links";
 import { ChallengeSparkRemixBar } from "./editorial-remix/pacing/ChallengeSparkRemixBar";
-import { StudioPageIntro } from "./page-intro/StudioPageIntro";
 import {
   buildThreeCutStoryboardSeedPacket,
   deconstructFreshIdeasThesis,
@@ -19,6 +18,7 @@ import {
   type SparkToFreshIdeasHandoffPacket,
   type StoryboardCutCountOption,
 } from "./public/editorial-remix-bridges";
+import { challengeScene } from "./publishing/challenge-scenes";
 import { SHOWCASE_HOME_PATH, showcaseChallengeHref } from "./publishing/showcase-links";
 import { ShowcaseRail } from "./publishing/ShowcaseRail";
 import {
@@ -31,10 +31,14 @@ import { ShowcaseWorkGrid } from "./publishing/ShowcaseWorkGrid";
 import { useShowcaseResource } from "./publishing/use-showcase-resource";
 
 import { CountUp } from "@/shared/components/count-up";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureTile } from "@/shared/components/scene/PictureTile";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SharePageButton } from "@/shared/components/share-page-button";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { cn, formatCount } from "@/shared/lib/utils";
+import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -48,6 +52,8 @@ import {
 
 const URGENT_DDAY = 3;
 const ONGOING_CARD_LIMIT = 4;
+/** 이보다 많을 때만 검색란을 처음부터 보인다. 적을 때는 더보기의 "챌린지 찾기"로 연다. */
+const SEARCH_FROM = 8;
 const CHALLENGE_RAIL_ITEM = "w-[78%] min-[480px]:w-[46%]";
 const CHALLENGE_RAIL_GRID = "sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4";
 
@@ -97,9 +103,8 @@ function ChallengePeriodLine({ challenge }: { challenge: ChallengeSummary }) {
         ? bt(`마감 ${end}`, `Ends ${end}`)
         : bt(`${start}부터 시작`, `Starts ${start}`);
   return (
-    <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-fg-3">
-      <CalendarClock size={11} aria-hidden />
-      {bt("기간", "Period")} {label}
+    <span className="numeral text-xs text-fg-3 tabular-nums">
+      <span className="sr-only">{bt("기간", "Period")} </span>{label}
     </span>
   );
 }
@@ -114,34 +119,22 @@ function ChallengeCard({
   onSelect: () => void;
 }) {
   const bt = useBilingual("CreateChallengesPage");
+  const dday = challengeDday(challenge.endsAt);
+  const note = dday == null
+    ? bt("상시", "Always open")
+    : dday < 0
+      ? bt("종료", "Ended")
+      : dday === 0
+        ? bt("오늘 마감", "Ends today")
+        : `D-${dday}`;
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-pressed={active}
-      className={cn(
-        "group relative flex h-full min-h-11 w-full flex-col rounded-2xl border p-4 text-left transition-[background-color,border-color,transform] duration-150 enabled:active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:transform-none",
-        active
-          ? "border-accent bg-accent-soft/55"
-          : "border-line bg-card/70 hover:border-accent/45 hover:bg-panel/60",
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent">
-          <Trophy size={12} aria-hidden />
-          {challenge.state === "ended" ? bt("지난 챌린지", "Past challenge") : bt("주간 챌린지", "Weekly challenge")}
-        </span>
-        <DdayChip endsAt={challenge.endsAt} />
-      </div>
-      <h3 className="mt-2 text-lg font-bold leading-tight text-fg [word-break:keep-all] transition-colors group-hover:text-accent">{challenge.title}</h3>
-      <span className="mt-1.5 line-clamp-2 block break-keep text-sm leading-relaxed text-fg-2">{challenge.theme}</span>
-      <ChallengePeriodLine challenge={challenge} />
-      <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs text-fg-2">
-        <Users size={12} aria-hidden />
-        {bt("참여작", "Entries")} <span className="numeral font-semibold tabular-nums">{formatCount(challenge.entries)}</span>
-      </span>
-      {active ? <span className="sr-only">{bt("선택됨", "Selected")}</span> : null}
-    </button>
+    <PictureTile
+      scene={challengeScene(challenge)}
+      label={challenge.title}
+      note={note}
+      selected={active}
+      onSelect={onSelect}
+    />
   );
 }
 
@@ -149,11 +142,9 @@ function ChallengeListSkeleton() {
   return (
     <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4" aria-hidden>
       {Array.from({ length: ONGOING_CARD_LIMIT }, (_, index) => (
-        <div key={index} className="rounded-2xl border border-line bg-panel/30 p-4">
-          <span className="skeleton block h-4 w-1/2" />
-          <span className="skeleton mt-3 block h-6 w-3/4" />
-          <span className="skeleton mt-2 block h-3 w-full" />
-          <span className="skeleton mt-3 block h-3 w-1/3" />
+        <div key={index}>
+          <span className="skeleton block aspect-[4/3] w-full rounded-xl" />
+          <span className="skeleton mt-3 block h-5 w-2/3" />
         </div>
       ))}
     </div>
@@ -225,20 +216,13 @@ function stageChallengeFallbackScriptSeed(
   });
 }
 
-function JoinFromStudioLink({
-  challenge,
-  onBeforeJoin,
-}: {
-  challenge: ChallengeSummary;
-  onBeforeJoin?: () => void;
-}) {
+function JoinFromStudioLink({ challenge }: { readonly challenge: ChallengeSummary }) {
   const bt = useBilingual("CreateChallengesPage");
   return (
     <Link
       href={buildStudioHref({ challengeId: challenge.id })}
       data-no-sfx
-      onClick={onBeforeJoin}
-      className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}
+      className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
     >
       <PenLine size={14} aria-hidden />
       {bt("스튜디오에서 참여하기", "Join from Studio")}
@@ -268,9 +252,8 @@ function ChallengeEntries({ challenge }: { challenge: ChallengeSummary }) {
   if (entries.data.length === 0) {
     return (
       <ShowcaseEmptyState
-        icon={PenLine}
+        scene="draw"
         title={bt("아직 참여작이 없어요.", "No entries yet.")}
-        description={bt("첫 번째 참여자가 되어 보세요. 스튜디오에서 만든 작품은 챌린지에 자동으로 연결돼요.", "Be the first to join. Works made from the Studio are linked to the challenge automatically.")}
         action={challenge.state === "ended" ? undefined : <JoinFromStudioLink challenge={challenge} />}
       />
     );
@@ -325,6 +308,7 @@ export function CreateChallengesPage() {
     ?? ongoing[0]
     ?? filteredChallenges[0]
     ?? null;
+  const openChallenge = selected && selected.state !== "ended" ? selected : null;
   const stagedSparkKeyRef = useRef<string | null>(null);
   const sparkContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -365,6 +349,14 @@ export function CreateChallengesPage() {
     setSearchParams(params, { replace: true });
   };
 
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const searchShown = searchOpen || themeQuery !== "" || challenges.length > SEARCH_FROM;
+  const openSearch = () => {
+    setSearchOpen(true);
+    // 메뉴가 닫히며 초점을 되돌린 다음에 입력란으로 옮긴다.
+    window.setTimeout(() => searchRef.current?.focus(), 0);
+  };
   const updateThemeQuery = (nextQ: string) => {
     const params = new URLSearchParams(searchParams);
     if (!nextQ.trim()) params.delete("q");
@@ -389,53 +381,35 @@ export function CreateChallengesPage() {
   };
 
   return (
-    <Container size="wide" className="py-10">
-      <Link
-        href={SHOWCASE_HOME_PATH}
-        className="mb-5 inline-flex min-h-11 items-center gap-1.5 text-sm text-fg-2 transition-colors hover:text-fg"
-      >
-        <ArrowLeft size={15} aria-hidden />
-        {bt("창작 갤러리", "Creator gallery")}
-      </Link>
-
-      <header className="mb-5 rounded-2xl border border-line bg-panel/50 p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="block text-xs font-semibold text-accent">
-              {bt("주간 창작 주제", "Weekly theme")}
-            </span>
-            <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-              {bt("창작 챌린지", "Creator challenges")}
-            </h1>
-            <StudioPageIntro motif="cards" className="mt-1" />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {challenges.length > 0 ? (
-              <button
-                type="button"
-                data-testid="challenges-export-csv"
-                onClick={handleExportCsv}
-                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
-              >
-                <FileSpreadsheet size={14} aria-hidden />
-                {bt("챌린지 일정 CSV", "Schedule CSV")}
-              </button>
-            ) : null}
-            <Link href={SHOWCASE_HOME_PATH} className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}>
-              <LayoutGrid size={14} aria-hidden />
-              {bt("갤러리에서 작품 보기", "Browse the gallery")}
-            </Link>
-          </div>
-        </div>
-      </header>
+    <Container size="wide" className="space-y-4 py-4 sm:space-y-5 sm:py-6">
+      <SceneHead
+        scene="champion"
+        size="strip"
+        title={bt("창작 챌린지", "Challenges")}
+        action={openChallenge ? {
+          label: bt("스튜디오에서 참여하기", "Join from Studio"),
+          icon: PenLine,
+          to: buildStudioHref({ challengeId: openChallenge.id }),
+          onSelect: () => handleBeforeJoinFromStudio(openChallenge),
+        } : undefined}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { id: "gallery", label: bt("창작 갤러리", "Creator gallery"), icon: LayoutGrid, to: SHOWCASE_HOME_PATH },
+          ...(challenges.length > 0
+            ? [{ id: "find", label: bt("챌린지 찾기", "Find a challenge"), icon: Search, onSelect: openSearch },
+              { id: "csv", label: bt("챌린지 일정 CSV", "Schedule CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv }]
+            : []),
+        ]}
+      />
 
       <CreateChallengesAudioVisualHero
         ongoingCount={ongoing.length}
         totalEntries={challenges.reduce((sum, item) => sum + Math.max(0, item.entries), 0)}
         activeChallengeTitle={selected?.title ?? null}
       />
-
-      <ShowcaseStepStrip label={bt("챌린지 참여 방법", "How to join a challenge")} steps={steps} className="mb-8" />
+      <PageExtra>
+        <ShowcaseStepStrip label={bt("챌린지 참여 방법", "How to join a challenge")} steps={steps} />
+      </PageExtra>
 
       {challengesResource.status === "error" ? (
         <ShowcaseUnavailableState
@@ -443,25 +417,18 @@ export function CreateChallengesPage() {
           detail={challengesResource.error}
           onRetry={challengesResource.reload}
           actions={
-            <>
               <Link href="/studio" className={buttonClass({ size: "md", variant: "outline", className: "min-h-11 gap-1.5" })}>
                 <PenLine size={15} aria-hidden />
                 {bt("웹툰 그리기", "Draw a webtoon")}
               </Link>
-              <Link href={SHOWCASE_HOME_PATH} className={buttonClass({ size: "md", variant: "outline", className: "min-h-11 gap-1.5" })}>
-                <LayoutGrid size={15} aria-hidden />
-                {bt("창작 갤러리", "Creator gallery")}
-              </Link>
-            </>
           }
         />
       ) : challengesResource.status !== "ready" ? (
         <ChallengeListSkeleton />
       ) : challenges.length === 0 ? (
         <ShowcaseEmptyState
-          icon={Trophy}
+          scene="calendar"
           title={bt("진행 중인 챌린지가 없어요.", "No ongoing challenges.")}
-          description={bt("새 주간 챌린지가 곧 열려요. 그동안 자유 주제로 작품을 만들어 갤러리에 공개해 보세요.", "A new weekly challenge opens soon. Meanwhile, publish a free-theme work to the gallery.")}
           action={
             <Link href="/studio" className={buttonClass({ size: "md", variant: "solid", className: "min-h-11 gap-1.5" })}>
               <PenLine size={15} aria-hidden />
@@ -471,11 +438,12 @@ export function CreateChallengesPage() {
         />
       ) : (
         <>
-          <ChallengeArenaVisualHud challenges={challenges} />
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="relative w-full sm:w-72">
+          <PageExtra><ChallengeArenaVisualHud challenges={challenges} /></PageExtra>
+          {searchShown ? (
+            <div className="relative mb-4 w-full sm:w-72">
               <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
               <input
+                ref={searchRef}
                 type="search"
                 data-testid="challenge-theme-search"
                 aria-label={bt("챌린지 제목·주제 검색", "Search challenge title or theme")}
@@ -485,22 +453,19 @@ export function CreateChallengesPage() {
                 className="min-h-11 w-full rounded-xl border border-line bg-panel pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
             </div>
-          </div>
+          ) : null}
 
           {filteredChallenges.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line bg-panel/40 p-8 text-center">
-              <div className="text-sm font-bold text-fg">
-                {bt("검색어와 일치하는 챌린지가 없어요.", "No challenges match your search.")}
-              </div>
+            <SceneEmpty scene="seek" text={bt("검색어와 일치하는 챌린지가 없어요.", "No challenges match your search.")}>
               <button
                 type="button"
                 data-testid="challenge-search-reset"
                 onClick={() => updateThemeQuery("")}
-                className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 min-h-11" })}
+                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11" })}
               >
                 {bt("검색 초기화", "Reset search")}
               </button>
-            </div>
+            </SceneEmpty>
           ) : (
             <>
               {ongoing.length === 0 ? (
@@ -539,6 +504,7 @@ export function CreateChallengesPage() {
                       />
                     </h2>
                     <DdayChip endsAt={selected.endsAt} />
+                    <ChallengePeriodLine challenge={selected} />
                     <span className="ml-auto flex flex-wrap items-center gap-2">
                       <SharePageButton
                         path={showcaseChallengeHref(selected.slug)}
@@ -548,24 +514,10 @@ export function CreateChallengesPage() {
                         actionLabel={bt("챌린지 보기", "View the challenge")}
                         className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
                       />
-                      {selected.state === "ended" ? null : (
-                        <JoinFromStudioLink
-                          challenge={selected}
-                          onBeforeJoin={() => handleBeforeJoinFromStudio(selected)}
-                        />
-                      )}
                     </span>
                   </div>
                   {selected.theme ? (
-                    <details className="group mb-4 rounded-xl border border-line bg-card/50 px-3.5 py-1">
-                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                        <span>{bt("선택한 챌린지 주제 설명 보기", "Selected challenge theme details")}</span>
-                        <ChevronDown size={15} aria-hidden className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-                      </summary>
-                      <p className="m-0 border-t border-line/70 py-2.5 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-                        {selected.theme}
-                      </p>
-                    </details>
+                    <p className="m-0 mb-4 max-w-[60ch] text-pretty text-sm text-fg-2 [word-break:keep-all]">{selected.theme}</p>
                   ) : null}
                   {selected.state !== "ended" ? (
                     <div ref={sparkContainerRef}>

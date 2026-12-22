@@ -1,184 +1,199 @@
-/* Calm Atelier 기술 자료 · 글로벌 분산 인프라 구성도 전용 스코프 스타일
-   팔레트: Alabaster(#FAF8F3) -> Warm Linen(#F3F0E8) -> Pure Card(#FFFFFF)
-   보더: rgba(34, 62, 48, 0.12) · 주 액센트: Botanical Forest(#1F4435)
-   Anti-AI-Slop: 보라/파랑 네온 그라디언트, 글로우 오브, 전역 all 트랜지션 금지 */
+/* 인프라 구성도. 색은 의미 토큰만 써서 밝은 화면과 어두운 화면을 같이 따른다. */
 
 .infra-atelier {
-  color-scheme: light;
-  --infra-alabaster: #faf8f3;
-  --infra-linen: #f3f0e8;
-  --infra-card: #ffffff;
-  --infra-border: rgba(34, 62, 48, 0.12);
-  --infra-border-strong: rgba(34, 62, 48, 0.24);
-  --infra-forest: #1f4435;
-  --infra-forest-soft: #e7f0eb;
-  --infra-forest-ink: #173428;
-  --infra-ink: #17241d;
-  --infra-ink-2: #384a40;
-  --infra-ink-3: #495c52;
-  --infra-amber: #7d4e10;
-  --infra-amber-bg: #fbf1df;
-  --infra-amber-border: rgba(125, 78, 16, 0.24);
-  --infra-crimson: #8f2424;
-  --infra-crimson-bg: #fbeaea;
-  --infra-crimson-border: rgba(143, 36, 36, 0.24);
-  --infra-burst: #5c3a21;
-  --infra-burst-bg: #f6ebe3;
-  --infra-burst-border: rgba(92, 58, 33, 0.24);
-  --infra-shadow: 0 10px 28px -18px rgba(23, 36, 29, 0.16);
-
   min-width: 0;
-  max-width: 100%;
-  accent-color: var(--infra-forest);
-  background-color: var(--infra-alabaster);
-  color: var(--infra-ink);
-  border-radius: 1.5rem;
-  border: 1px solid var(--infra-border);
-  box-shadow: var(--infra-shadow);
+  word-break: keep-all;
+  accent-color: var(--color-accent);
 }
 
-/* 상위 다크 테마·문서 색상이 Alabaster/Linen 내부 텍스트에 누수되지 않도록 기본 잉크 고정 */
-:where(.infra-atelier) :where(h1, h2, h3, h4, dt, dd, summary, strong, p, li) {
-  color: var(--infra-ink);
+/* 첫 화면: 구성도와 고른 칸 */
+.infra-stage { display: grid; min-width: 0; align-items: start; gap: 1.25rem; }
+.infra-stage__map { display: grid; min-width: 0; justify-items: start; gap: 0.75rem; }
+
+@media (min-width: 48rem) {
+  .infra-stage { grid-template-columns: minmax(0, 1fr) 17rem; gap: 2rem; }
+  .infra-node { margin-block-start: 4.125rem; }
 }
 
-.infra-atelier__surface-linen {
-  min-width: 0;
-  background-color: var(--infra-linen);
-  color: var(--infra-ink);
-  border: 1px solid var(--infra-border);
+.infra-map {
+  --map-row: 5.75rem;
+  position: relative;
+  display: grid;
+  overflow: clip;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--map-rows), var(--map-row));
+  inline-size: 100%;
 }
 
-.infra-atelier__card {
-  min-width: 0;
-  background-color: var(--infra-card);
-  color: var(--infra-ink);
-  border: 1px solid var(--infra-border);
-  box-shadow: 0 4px 16px -12px rgba(23, 36, 29, 0.14);
+@media (min-width: 48rem) {
+  .infra-map { --map-row: 7.25rem; }
 }
 
-.infra-atelier__eyebrow {
-  color: var(--infra-forest);
-  letter-spacing: 0.08em;
+.infra-map__lines { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.infra-map__lines polyline { fill: none; stroke: var(--color-line-strong); stroke-width: 2; }
+.infra-map__lines polyline[data-live="true"] { stroke: var(--color-accent); stroke-width: 3; }
+.infra-map__lines polyline[data-live="true"][data-accent="guard"] { stroke: var(--color-warn); }
+
+.infra-map__head {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  margin: -0.3125rem 0 0 -0.25rem;
+  border-block: 0.3125rem solid transparent;
+  border-inline-start: 0.5rem solid var(--color-line-strong);
+}
+.infra-map__head[data-live="true"] { border-inline-start-color: var(--color-accent); }
+.infra-map__head[data-live="true"][data-accent="guard"] { border-inline-start-color: var(--color-warn); }
+
+/* 판과 같은 크기의 투명한 겹이라 퍼센트 이동이 그대로 모눈 자리가 된다. */
+.infra-map__flow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  animation: infra-map-flow calc(var(--motion-base) * 9) linear 3;
+}
+.infra-map__flow::before {
+  content: "";
+  position: absolute;
+  inset: -0.3125rem auto auto -0.3125rem;
+  inline-size: 0.625rem;
+  block-size: 0.625rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+.infra-map__flow[data-accent="guard"]::before { background: var(--color-warn); }
+
+@keyframes infra-map-flow {
+  from { opacity: 1; transform: translate(var(--flow-from)); }
+  50% { opacity: 1; transform: translate(var(--flow-middle)); }
+  to { opacity: 1; transform: translate(var(--flow-to)); }
 }
 
-.infra-atelier__muted {
-  color: var(--infra-ink-2);
+.infra-map__node {
+  position: relative;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  place-self: center;
+  gap: 0.375rem;
+  inline-size: min(100% - 0.875rem, 7rem);
+  block-size: calc(100% - 1.25rem);
+  padding: 0;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.875rem;
+  background: var(--color-card);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--motion-press) var(--ease-out);
+}
+.infra-map__node > svg { color: var(--kind); }
+.infra-map__node:active { transform: scale(0.96); }
+.infra-map__node:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+.infra-map__node[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background: color-mix(in oklab, var(--color-accent) 16%, var(--color-card)); }
+
+@media (hover: hover) and (pointer: fine) {
+  .infra-map__node:not([aria-pressed="true"]):hover { background: var(--color-raised); }
+}
+@media (min-width: 48rem) {
+  .infra-map__node { font-size: 0.9375rem; }
 }
 
-.infra-atelier__subtle {
-  color: var(--infra-ink-3);
+:is(.infra-map__node, .infra-node__icon, .infra-badge) { --kind: var(--color-accent); }
+:is(.infra-map__node, .infra-node__icon, .infra-badge)[data-kind="hard-cap-free"] { --kind: var(--color-good); }
+:is(.infra-map__node, .infra-node__icon, .infra-badge)[data-kind="card-guarded-free"] { --kind: var(--color-warn); }
+:is(.infra-map__node, .infra-node__icon, .infra-badge)[data-kind="hard-stop-gate"] { --kind: var(--color-bad); }
+
+.infra-node { display: grid; min-width: 0; gap: 1rem; }
+.infra-node__say { display: grid; gap: 0.5rem; }
+.infra-node__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border-radius: 0.875rem;
+  background: color-mix(in oklab, var(--kind) 14%, var(--color-card));
+  color: var(--kind);
 }
 
-.infra-atelier__tab {
-  min-width: 44px;
-  min-height: 46px;
-  max-width: 100%;
-  background-color: var(--infra-card);
-  color: var(--infra-ink-2);
-  border: 1px solid var(--infra-border);
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    transform 150ms ease;
+/* 폰: 고른 칸이 아래에서 올라온다. 더보기 시트와 같은 층에 둔다. */
+.infra-sheet__scrim { position: fixed; inset: 0; z-index: 184; background: color-mix(in oklch, var(--color-scrim) 58%, transparent); animation: infra-sheet-fade var(--motion-base) var(--ease-out); }
+.infra-sheet {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 185;
+  display: grid;
+  gap: 0.875rem;
+  max-block-size: 80svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  border-block-start: 1px solid var(--color-line);
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  word-break: keep-all;
+  animation: infra-sheet-rise var(--motion-sheet, var(--motion-base)) var(--ease-out);
 }
+.infra-sheet__close { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 0; border-radius: 999px; background: transparent; color: var(--color-fg); cursor: pointer; }
+.infra-sheet__close:focus-visible { outline: 3px solid var(--color-accent); }
+@keyframes infra-sheet-fade { from { opacity: 0; } }
+@keyframes infra-sheet-rise { from { transform: translateY(100%); } }
 
-.infra-atelier__tab:hover {
-  border-color: var(--infra-border-strong);
-  color: var(--infra-ink);
+/* 접기 안의 자료: 상자를 겹치지 않고 가는 줄로만 나눈다. */
+.infra-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.infra-rows > li { display: grid; gap: 0.375rem; min-width: 0; padding-block: 0.875rem; border-block-start: 1px solid var(--color-line); }
+.infra-rows > li:first-child { border-block-start: 0; padding-block-start: 0; }
+.infra-rows p { margin: 0; color: var(--color-fg-2); font-size: 0.875rem; line-height: 1.6; }
+.infra-rows strong { color: var(--color-fg); }
+
+.infra-chip {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.625rem;
+  background: var(--color-card);
+  color: var(--color-fg-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+  transition: transform var(--motion-press) var(--ease-out);
 }
+.infra-chip:active { transform: scale(0.98); }
+.infra-chip:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+.infra-chip[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent-soft); color: var(--color-fg); }
 
-.infra-atelier__tab:active {
-  transform: scale(0.98);
-}
-
-.infra-atelier__tab[aria-selected="true"],
-.infra-atelier__tab[aria-pressed="true"] {
-  background-color: var(--infra-forest);
-  border-color: var(--infra-forest);
-  color: #ffffff;
-}
-
-.infra-atelier__tab:focus-visible,
-.infra-atelier__btn:focus-visible,
-.infra-atelier__svg-node:focus-visible {
-  outline: 2px solid var(--infra-forest);
-  outline-offset: 2px;
-}
-
-.infra-atelier__btn {
-  min-width: 0;
-  max-width: 100%;
-  background-color: var(--infra-card);
-  color: var(--infra-ink);
-  border: 1px solid var(--infra-border-strong);
-  text-decoration: none;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease,
-    transform 150ms ease;
-}
-
-.infra-atelier__btn:hover {
-  background-color: var(--infra-forest-soft);
-  border-color: var(--infra-forest);
-  color: var(--infra-forest-ink);
-}
-
-.infra-atelier__btn:active {
-  transform: scale(0.98);
-}
-
-/* 배지 시스템 — 카드 불필요 하드캡 / 카드 연동 85% 차단 / 크레딧 버스트 / 로컬 / 하드차단 */
 .infra-badge {
   display: inline-flex;
   align-items: center;
+  justify-self: start;
   gap: 0.35rem;
   max-width: 100%;
-  border-radius: 999px;
-  padding: 0.25rem 0.7rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid color-mix(in oklab, var(--kind) 40%, var(--color-line));
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--kind) 12%, var(--color-card));
+  color: var(--color-fg);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.3;
-  white-space: normal;
-  word-break: keep-all;
-  overflow-wrap: break-word;
-  text-align: left;
-}
-
-.infra-badge[data-kind="hard-cap-free"],
-.infra-badge[data-kind="local-device"] {
-  background-color: var(--infra-forest-soft);
-  color: var(--infra-forest-ink);
-  border: 1px solid rgba(31, 68, 53, 0.22);
-}
-
-.infra-badge[data-kind="card-guarded-free"] {
-  background-color: var(--infra-amber-bg);
-  color: var(--infra-amber);
-  border: 1px solid var(--infra-amber-border);
-}
-
-.infra-badge[data-kind="credit-burst-only"] {
-  background-color: var(--infra-burst-bg);
-  color: var(--infra-burst);
-  border: 1px solid var(--infra-burst-border);
-}
-
-.infra-badge[data-kind="hard-stop-gate"] {
-  background-color: var(--infra-crimson-bg);
-  color: var(--infra-crimson);
-  border: 1px solid var(--infra-crimson-border);
 }
 
 /* SVG 다이어그램 뷰포트 & 벡터 스타일 */
 .infra-svg-viewport {
   min-width: 0;
   max-width: 100%;
-  background-color: var(--infra-alabaster);
-  border: 1px solid var(--infra-border);
+  background-color: var(--color-panel);
+  border: 1px solid var(--color-line);
 }
 
 .infra-svg {
@@ -189,17 +204,17 @@
   max-width: none;
   max-inline-size: none;
   height: auto;
-  background-color: var(--infra-alabaster);
+  background-color: var(--color-panel);
 }
 
 .infra-svg__zone {
-  fill: var(--infra-linen);
-  stroke: var(--infra-border);
+  fill: var(--color-raised);
+  stroke: var(--color-line);
   stroke-width: 1.25;
 }
 
 .infra-svg__zone-label {
-  fill: var(--infra-forest);
+  fill: var(--color-accent);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -207,28 +222,28 @@
 
 .infra-svg__edge {
   fill: none;
-  stroke: var(--infra-ink-3);
+  stroke: var(--color-fg-3);
   stroke-width: 1.75;
 }
 
 .infra-svg__edge[data-accent="primary"] {
-  stroke: var(--infra-forest);
+  stroke: var(--color-accent);
   stroke-width: 2.1;
 }
 
 .infra-svg__edge[data-accent="guard"] {
-  stroke: var(--infra-crimson);
+  stroke: var(--color-bad);
   stroke-width: 1.9;
 }
 
 .infra-svg__edge-label-bg {
-  fill: var(--infra-card);
-  stroke: var(--infra-border-strong);
+  fill: var(--color-card);
+  stroke: var(--color-line-strong);
   stroke-width: 0.9;
 }
 
 .infra-svg__edge-label {
-  fill: var(--infra-ink);
+  fill: var(--color-fg);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -238,111 +253,102 @@
 }
 
 .infra-svg__node-rect {
-  fill: var(--infra-card);
-  stroke: var(--infra-border-strong);
+  fill: var(--color-card);
+  stroke: var(--color-line-strong);
   stroke-width: 1.35;
-  transition:
-    stroke 150ms ease,
-    stroke-width 150ms ease,
-    fill 150ms ease;
 }
 
 .infra-atelier__svg-node:hover .infra-svg__node-rect {
-  stroke: var(--infra-forest);
+  stroke: var(--color-accent);
   stroke-width: 2;
 }
 
 .infra-atelier__svg-node[data-selected="true"] .infra-svg__node-rect {
-  fill: var(--infra-forest-soft);
-  stroke: var(--infra-forest);
+  fill: var(--color-accent-soft);
+  stroke: var(--color-accent);
   stroke-width: 2.4;
 }
 
 .infra-atelier__svg-node[data-badge="hard-stop-gate"][data-selected="true"] .infra-svg__node-rect {
-  fill: var(--infra-crimson-bg);
-  stroke: var(--infra-crimson);
+  fill: color-mix(in oklab, var(--color-bad) 12%, var(--color-card));
+  stroke: var(--color-bad);
 }
 
 .infra-atelier__svg-node[data-badge="card-guarded-free"][data-selected="true"] .infra-svg__node-rect {
-  fill: var(--infra-amber-bg);
-  stroke: var(--infra-amber);
+  fill: color-mix(in oklab, var(--color-warn) 12%, var(--color-card));
+  stroke: var(--color-warn);
 }
 
 .infra-svg__node-title {
-  fill: var(--infra-ink);
+  fill: var(--color-fg);
   font-size: 12.5px;
   font-weight: 800;
 }
 
 .infra-svg__node-sub {
-  fill: var(--infra-ink-2);
+  fill: var(--color-fg-2);
   font-size: 0.75rem;
   font-weight: 500;
 }
 
 .infra-svg__pill-bg {
-  fill: var(--infra-linen);
-  stroke: var(--infra-border);
+  fill: var(--color-raised);
+  stroke: var(--color-line);
   stroke-width: 1;
 }
 
 .infra-svg__pill-bg[data-badge="hard-cap-free"],
 .infra-svg__pill-bg[data-badge="local-device"] {
-  fill: var(--infra-forest-soft);
+  fill: var(--color-accent-soft);
 }
 
 .infra-svg__pill-bg[data-badge="card-guarded-free"] {
-  fill: var(--infra-amber-bg);
+  fill: color-mix(in oklab, var(--color-warn) 12%, var(--color-card));
 }
 
 .infra-svg__pill-bg[data-badge="credit-burst-only"] {
-  fill: var(--infra-burst-bg);
+  fill: color-mix(in oklab, var(--color-accent-2) 12%, var(--color-card));
 }
 
 .infra-svg__pill-bg[data-badge="hard-stop-gate"] {
-  fill: var(--infra-crimson-bg);
+  fill: color-mix(in oklab, var(--color-bad) 12%, var(--color-card));
 }
 
 .infra-svg__pill-text {
-  fill: var(--infra-ink);
+  fill: var(--color-fg);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
 .infra-svg__metric-text {
-  fill: var(--infra-forest-ink);
+  fill: var(--color-fg);
   font-size: 0.75rem;
   font-weight: 800;
 }
 
 .infra-svg__bar-track {
-  fill: rgba(34, 62, 48, 0.14);
+  fill: var(--color-line);
 }
 
 .infra-svg__bar-fill {
-  fill: var(--infra-forest);
+  fill: var(--color-accent);
 }
 
+.infra-atelier__svg-node:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+
 @media (prefers-reduced-motion: reduce) {
-  .infra-atelier__tab,
-  .infra-atelier__btn,
-  .infra-svg__node-rect {
-    transition: none;
-    transform: none;
-  }
+  .infra-map__flow { display: none; }
+  .infra-map__node,
+  .infra-chip { transition: none; }
+  .infra-sheet,
+  .infra-sheet__scrim { animation: none; }
 }
 
 @media (forced-colors: active) {
-  .infra-atelier,
-  .infra-atelier__surface-linen,
-  .infra-atelier__card,
-  .infra-atelier__tab,
-  .infra-atelier__btn,
-  .infra-badge,
-  .infra-svg-viewport {
-    forced-color-adjust: auto;
-    border: 1px solid CanvasText;
-  }
+  .infra-map__node[aria-pressed="true"],
+  .infra-chip[aria-pressed="true"] { border: 3px solid Highlight; }
+  .infra-map__lines polyline,
+  .infra-svg__edge { stroke: CanvasText; }
 
   .infra-svg__node-rect,
   .infra-svg__zone,
@@ -358,9 +364,5 @@
   .infra-svg__pill-text,
   .infra-svg__metric-text {
     fill: CanvasText;
-  }
-
-  .infra-svg__edge {
-    stroke: CanvasText;
   }
 }

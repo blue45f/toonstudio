@@ -67,7 +67,7 @@ export function BoardColumn({
       data-production-lane={laneId ?? undefined}
       data-drop-active={drop ? (drop.allowed ? "allowed" : "denied") : undefined}
       className={cn(
-        "production-board-column min-h-40 min-w-0 rounded-2xl border p-3 transition-colors motion-reduce:transition-none",
+        "production-board-column group/column min-h-40 min-w-0 rounded-2xl border p-3 transition-colors motion-reduce:transition-none",
         drop
           ? drop.allowed
             ? "border-accent bg-accent-soft ring-2 ring-accent/30"
@@ -91,7 +91,7 @@ export function BoardColumn({
               aria-label={hidden ? bt("열 펼치기", "Expand column") : bt("열 접기", "Collapse column")}
               disabled={dragging}
               onClick={onToggleCollapsed}
-              className={cn(buttonClass({ variant: "ghost", size: "icon" }), "min-h-11 min-w-11 text-fg-3")}
+              className={cn(buttonClass({ variant: "ghost", size: "icon" }), "min-h-11 min-w-11 text-fg-3", !hidden && "opacity-0 focus-visible:opacity-100 group-hover/column:opacity-100 pointer-coarse:opacity-100")}
             >
               {hidden ? <ChevronsRight size={16} aria-hidden="true" /> : <ChevronsLeft size={16} aria-hidden="true" />}
             </button>

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Link } from "react-router-dom";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -93,10 +94,10 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
     <section ref={root} className={["manuscript-wall", className].filter(Boolean).join(" ")} aria-label={bt("이번 주 원고 벽", "This week's manuscript wall")}
       data-example={example || undefined} data-dragging={drag ? "true" : undefined}>
       {example ? (
-        <p className="manuscript-wall__example">
+        <PageExtra><p className="manuscript-wall__example">
           <b>{bt("예시 일정이에요.", "This is a sample schedule.")}</b>{" "}
           {bt("원고를 끌어 요일을 옮겨 보세요. 새로고침하면 처음으로 돌아가요.", "Drag a page to another day. It resets when you reload.")}
-        </p>
+        </p></PageExtra>
       ) : null}
       <div className="manuscript-wall__scroller">
         <ScenePanel scene="harbor" ratio="fill" decorative className="manuscript-wall__scene" />

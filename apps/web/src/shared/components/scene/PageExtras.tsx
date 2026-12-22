@@ -1,5 +1,5 @@
 import { Info, X } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -47,12 +47,27 @@ export function PageExtrasDock({ rank = "head", children }: PageExtrasDockProps)
   const bt = useBilingual("PageExtrasDock");
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [count, setCount] = useState(0);
   const [open, setOpen] = useState(false);
   const filled = count > 0 || Boolean(children);
   const shown = open && filled;
 
   useLayoutEffect(() => (panel.current ? openPageExtras(panel.current, rank, setCount) : undefined), [rank]);
+
+  useEffect(() => {
+    if (!shown) return undefined;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      const focused = document.activeElement;
+      const mine = focused === trigger.current || panel.current?.contains(focused);
+      if (event.key !== "Escape" || event.defaultPrevented || !mine) return;
+      hush(panel.current);
+      setOpen(false);
+      trigger.current?.focus();
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [shown]);
 
   const toggle = () => {
     if (shown) hush(panel.current);
@@ -63,6 +78,7 @@ export function PageExtrasDock({ rank = "head", children }: PageExtrasDockProps)
     <>
       {filled ? (
         <button
+          ref={trigger}
           type="button"
           className="page-extras__trigger"
           aria-expanded={shown}

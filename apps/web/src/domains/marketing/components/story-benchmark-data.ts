@@ -10,10 +10,6 @@ export const STORY_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/story-benchmarks",
   routeSlug: "story-benchmarks",
   testIdPrefix: "story-peer",
-  eyebrow: {
-    ko: "STORY PLANNING, WORLD BIBLE & STORYBOARD · PEER-TO-PEER",
-    en: "STORY PLANNING, WORLD BIBLE & STORYBOARD · PEER-TO-PEER",
-  },
   title: {
     ko: "스토리 기획 · 세계관 바이블 · 콘티 서비스 9종 상호 비교",
     en: "9 Story Planning, World Bible & Storyboard Tools Peer Benchmark",
@@ -45,49 +41,49 @@ export const STORY_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "beat-timeline",
       label: { ko: "비트시트·플롯 타임라인", en: "Beat Sheet & Plot Timeline" },
-      shortLabel: { ko: "비트·타임라인", en: "Beat Timeline" },
+      shortLabel: { ko: "타임라인", en: "Timeline" },
       description: { ko: "시즌·회차별 다중 서사선과 사건 순서 시각화 깊이", en: "Multi-arc season and episode beat timeline clarity" },
     },
     {
       id: "world-bible",
       label: { ko: "세계관·인물 바이블", en: "World & Character Bible" },
-      shortLabel: { ko: "세계관 바이블", en: "World Bible" },
+      shortLabel: { ko: "세계관", en: "World" },
       description: { ko: "캐릭터, 장소, 세력, 관계도 등 장기 설정 구조화 범위", en: "Structured profiles for characters, factions, locations and links" },
     },
     {
       id: "continuity-check",
       label: { ko: "설정 충돌·개연성 점검", en: "Continuity & Plausibility QA" },
-      shortLabel: { ko: "개연성·복선 점검", en: "Continuity QA" },
+      shortLabel: { ko: "개연성", en: "Logic" },
       description: { ko: "회차 간 설정 모순, 미회수 복선, 인물 등장 이력 추적", en: "Detecting canon conflicts, open foreshadowing and appearance gaps" },
     },
     {
       id: "visual-storyboard",
       label: { ko: "시각 콘티·컷 배분", en: "Visual Storyboard & Cuts" },
-      shortLabel: { ko: "시각 콘티", en: "Storyboard" },
+      shortLabel: { ko: "콘티", en: "Boards" },
       description: { ko: "대본을 실제 컷·구도·연출 썸네일로 옮기는 작업성", en: "Translating scripts into visual frames, thumbnails and notes" },
     },
     {
       id: "korean-webtoon-flow",
       label: { ko: "세로 웹툰·회차 호흡", en: "Vertical Webtoon Pacing" },
-      shortLabel: { ko: "웹툰 회차 호흡", en: "Webtoon Pacing" },
+      shortLabel: { ko: "호흡", en: "Pacing" },
       description: { ko: "한국 세로 스크롤 컷 리듬, 클리프행어, 화수 관리 적합도", en: "Fit for vertical-scroll rhythm, cliffhangers and weekly cadence" },
     },
     {
       id: "canvas-handoff",
       label: { ko: "작화 캔버스 직접 연결", en: "Direct Canvas Handoff" },
-      shortLabel: { ko: "캔버스 직결", en: "Canvas Handoff" },
+      shortLabel: { ko: "캔버스", en: "Canvas" },
       description: { ko: "대본·콘티·캐릭터 시트가 작화·말풍선 캔버스로 이어지는 속도", en: "Zero-retype handoff from beat/script into live art panels" },
     },
     {
       id: "local-ownership",
       label: { ko: "로컬 저장·오프라인 안전", en: "Local & Offline Ownership" },
-      shortLabel: { ko: "로컬·오프라인", en: "Local Offline" },
+      shortLabel: { ko: "오프라인", en: "Offline" },
       description: { ko: "인터넷 없이 집필하고 원본 데이터를 내 기기에 보관하는 힘", en: "Offline drafting durability and creator-held local files" },
     },
     {
       id: "team-writer-pd",
       label: { ko: "글·그림·PD 협업 흐름", en: "Writer, Artist & PD Sync" },
-      shortLabel: { ko: "글·그림·PD 협업", en: "Team Sync" },
+      shortLabel: { ko: "협업", en: "Team" },
       description: { ko: "글 작가, 작화가, 편집자 간 설정 변경 영향 공유 편의성", en: "Sharing canon updates and episode reviews across story roles" },
     },
   ],
@@ -119,10 +115,6 @@ export const STORY_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "story-core-four",
-  selfPositionHeading: {
-    ko: "스토리·세계관 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in Story & Worldbuilding",
-  },
   selfPositionIntro: {
     ko: "글 작가의 설정집과 작화가의 캔버스가 서로 다른 문서에 흩어져 설정 오류가 생기는 문제를 줄이는 데 초점을 맞췄습니다.",
     en: "Focused on closing the canon gap between separate lore spreadsheets and the live drawing canvas where continuity slips happen.",
@@ -165,10 +157,6 @@ export const STORY_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "스토리·콘티 서비스 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From Story & Worldbuilding Peers",
-  },
   insights: [
     {
       id: "insight-beat-timeline",

@@ -1,4 +1,7 @@
 import { engagementStatusText } from "./engagement-status-i18n";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { SceneAction } from "@/shared/components/scene/SceneAction";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { apiFetch } from "@/platform/api";
 import { ArrowLeft, ArrowRight, Download, RotateCcw, Search, ShieldCheck, Wand2 } from "lucide-react";
@@ -17,6 +20,7 @@ import {
 import type { Title } from "@/shared/lib/types";
 
 import { MiniPoster } from "@/shared/components/rank-row";
+import { GenrePictures } from "@/domains/catalog/public/genre-pictures";
 import { ONBOARDING_GENRES } from "@/shared/components/recommend-view-types";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
@@ -24,7 +28,6 @@ import { ErrorState } from "@/shared/components/feedback/error-state";
 import { PageIntro } from "@/shared/components/page-intro";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
-import { genreColor, genreTint } from "@/shared/lib/genre-color";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
@@ -42,9 +45,9 @@ const TASTE_CODE_OPTIONS = [
 ] as const;
 
 const TASTE_QUICK_PRESETS = [
-  { id: "fantasy-action", testId: "taste-preset-fantasy-action", label: "판타지·액션 사이다", genres: ["판타지", "액션"], codes: ["regression", "catharsis"] },
-  { id: "romance-drama", testId: "taste-preset-romance-drama", label: "로맨스·로판 감성", genres: ["로맨스", "로판", "드라마"], codes: ["healing"] },
-  { id: "healing", testId: "taste-preset-healing", label: "드라마·코미디 힐링", genres: ["드라마", "코미디"], codes: ["healing", "academy"] },
+  { id: "fantasy-action", label: "판타지·액션 사이다", genres: ["판타지", "액션"], codes: ["regression", "catharsis"] },
+  { id: "romance-drama", label: "로맨스·로판 감성", genres: ["로맨스", "로판", "드라마"], codes: ["healing"] },
+  { id: "healing", label: "드라마·코미디 힐링", genres: ["드라마", "코미디"], codes: ["healing", "academy"] },
 ] as const;
 
 const INTENSITY: readonly {
@@ -276,38 +279,35 @@ export function TasteOnboardingPage() {
     selectedGenres.length > 0 || selectedCodes.length > 0 || selectedTitles.length > 0;
 
   return (
-    <Container size="wide" className="py-8 sm:py-12">
-      <figure className="relative mx-auto mb-8 max-w-3xl overflow-hidden rounded-3xl border border-line bg-panel">
-        <img
-          src="/images/onboarding-taste-spectrum.webp"
-          alt=""
-          loading="lazy"
-          decoding="async"
-          width={1920}
-          height={822}
-          onError={(event) => { event.currentTarget.style.display = "none"; }}
-          className="aspect-[21/9] w-full object-cover"
-        />
-        <figcaption className="absolute bottom-3 left-3 rounded-full border border-line bg-canvas/90 px-3 py-1.5 text-xs font-bold text-fg [word-break:keep-all]">
-          장르를 고를 때마다 아래 스펙트럼이 색으로 채워져요
-        </figcaption>
-      </figure>
+    <Container size="wide" className="py-5 sm:py-7">
       <PageIntro variant="unfold">
-      <SceneHead scene="cards" title="취향" titleId="taste-title" />
+      <SceneHead
+        scene="cards"
+        size="strip"
+        title="취향"
+        titleId="taste-title"
+        moreLabel="더보기"
+        more={[
+          ...TASTE_QUICK_PRESETS.map((preset) => ({
+            id: preset.id,
+            label: preset.label,
+            active:
+              preset.genres.every((genre) => selectedGenres.includes(genre)) &&
+              preset.codes.every((code) => selectedCodes.includes(code)),
+            disabled: step !== 1,
+            onSelect: () => applyPreset(preset.genres, preset.codes),
+          })),
+          { id: "reset", label: "선택 초기화", icon: RotateCcw, disabled: step !== 1 || !hasAnyStep1Selection, onSelect: resetSelections },
+        ]}
+      >
+        {/* 머리 줄이 없는 화면이라 나갈 길을 여기 하나 둔다. */}
+        <SceneAction tone="line" label="나중에" to="/" />
+      </SceneHead>
 
-      {error ? (
-        <ErrorState
-          className="mx-auto mt-5 max-w-2xl"
-          title={engagementStatusText("engagement.status.taste.popularLoadFailedTitle", "인기 작품 목록을 불러오지 못했어요")}
-          message="장르와 형식만 선택해도 취향 설정을 완료할 수 있어요."
-          onRetry={() => setLoadTick((tick) => tick + 1)}
-        />
-      ) : null}
-
-      <section className="mx-auto mt-8 max-w-3xl rounded-3xl border border-line bg-card p-5 sm:p-6" aria-label="취향 스펙트럼 단계">
+      <section className="mt-5" aria-label="취향 스펙트럼 단계">
         {/* 단계 표시 + 실시간 스펙트럼 바 — 어느 단계에서도 선택이 바로 색으로 채워진다 */}
         <div className="flex items-center justify-between gap-3 text-xs">
-          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1" aria-label="진행 단계">
+          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 max-sm:sr-only" aria-label="진행 단계">
             {STEPS.map((item, index) => (
               <li key={item.id} className="flex items-center gap-2">
                 {index > 0 ? <span aria-hidden="true" className="text-fg-3">→</span> : null}
@@ -321,6 +321,7 @@ export function TasteOnboardingPage() {
         </div>
         <div className="mt-4 space-y-3">
           <TasteSpectrumBar genres={selectedGenres} />
+          <PageExtra>
           <SurfaceTelemetryAudioHud
             testId="taste-onboarding-telemetry-hud"
             title="취향 스펙트럼 구성 현황"
@@ -332,92 +333,26 @@ export function TasteOnboardingPage() {
               { id: "avoid", label: "회피 태그", value: avoidTags.length, unit: "개", tone: avoidTags.length > 0 ? "warn" : "muted" },
             ]}
           />
+          </PageExtra>
         </div>
 
         {step === 1 ? (
           <div className="mt-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-panel/70 p-3">
-              <div role="group" aria-label="빠른 취향 프리셋" className="flex flex-wrap items-center gap-2">
-                {TASTE_QUICK_PRESETS.map((preset) => {
-                  const active =
-                    preset.genres.every((genre) => selectedGenres.includes(genre)) &&
-                    preset.codes.every((code) => selectedCodes.includes(code));
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      data-testid={preset.testId}
-                      aria-pressed={active}
-                      onClick={() => applyPreset(preset.genres, preset.codes)}
-                      style={{ minHeight: "44px" }}
-                      className={cn(
-                        "inline-flex min-h-11 items-center rounded-xl border px-3 text-xs font-bold transition-colors break-keep",
-                        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                        active
-                          ? "border-accent bg-accent-soft text-accent"
-                          : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-                      )}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                data-testid="taste-reset-selections"
-                disabled={!hasAnyStep1Selection}
-                onClick={resetSelections}
-                style={{ minHeight: "44px" }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40 break-keep"
-              >
-                <RotateCcw size={13} aria-hidden="true" />
-                선택 초기화
-              </button>
-            </div>
-
-            <h2 className="font-bold text-fg [word-break:keep-all]">좋아하는 장르를 2개 이상 골라 주세요</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-3 [word-break:keep-all]">고르는 대로 위 스펙트럼 바가 장르 색으로 채워져요.</p>
-            <div role="group" aria-label="선호 장르" className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {ONBOARDING_GENRES.map((genre) => {
-                const selected = selectedGenres.includes(genre);
-                const color = genreColor(genre);
-                return (
-                  <button
-                    key={genre}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      touch();
-                      setSelectedGenres((current) =>
-                        selected ? current.filter((value) => value !== genre) : [...current, genre],
-                      );
-                    }}
-                    style={{
-                      minHeight: "44px",
-                      borderColor: selected ? color : undefined,
-                      backgroundColor: selected ? genreTint(genre, 0.14) : undefined,
-                    }}
-                    className={cn(
-                      "flex h-12 min-h-11 items-center justify-center rounded-xl border text-sm transition-colors",
-                      "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                      selected
-                        ? "border-line bg-panel font-bold text-fg"
-                        : "border-line bg-panel font-semibold text-fg-2 hover:border-line-strong",
-                    )}
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <span className="size-1.5 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-                      {genre}
-                    </span>
-                  </button>
+            <h2 className="font-bold text-fg [word-break:keep-all]">좋아하는 장르 2개</h2>
+            <GenrePictures
+              className="mt-4"
+              genres={ONBOARDING_GENRES}
+              label="선호 장르"
+              selected={selectedGenres}
+              onToggle={(genre) => {
+                touch();
+                setSelectedGenres((current) =>
+                  current.includes(genre) ? current.filter((value) => value !== genre) : [...current, genre],
                 );
-              })}
-            </div>
+              }}
+            />
 
-            <h3 className="mt-6 text-sm font-bold text-fg [word-break:keep-all]">
-              선호 전개·코드가 있다면 골라 주세요 <span className="font-semibold text-fg-3">(1단계 · 선택)</span>
-            </h3>
+            <SiteDisclosure title="좋아하는 전개" badge={selectedCodes.length > 0 ? `${selectedCodes.length}개` : "선택"} className="mt-6">
             <div role="group" aria-label="선호 전개 코드" className="mt-2.5 flex flex-wrap gap-2">
               {TASTE_CODE_OPTIONS.map((code) => {
                 const selected = selectedCodes.includes(code.id);
@@ -445,10 +380,18 @@ export function TasteOnboardingPage() {
               })}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-fg">
-                재미있게 본 작품이 있으면 골라 주세요 <span className="font-semibold text-fg-3">(선택)</span>
-              </h3>
+            </SiteDisclosure>
+
+            <SiteDisclosure title="재미있게 본 작품" badge={selectedTitles.length > 0 ? `${selectedTitles.length}편` : "선택"} className="mt-3">
+      {error ? (
+        <ErrorState
+          className="mb-3"
+          title={engagementStatusText("engagement.status.taste.popularLoadFailedTitle", "인기 작품 목록을 불러오지 못했어요")}
+          message="장르와 형식만 선택해도 취향 설정을 완료할 수 있어요."
+          onRetry={() => setLoadTick((tick) => tick + 1)}
+        />
+      ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2">
               {popular.length > 0 ? (
                 <div className="relative w-full sm:w-56">
                   <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden="true" />
@@ -527,6 +470,7 @@ export function TasteOnboardingPage() {
                 {error ? engagementStatusText("engagement.status.taste.listLoadFailedSkip", "작품 목록을 불러오지 못해 건너뛰어요. 장르만 골라도 완료할 수 있어요.") : engagementStatusText("engagement.status.taste.popularEmpty", "지금은 보여 줄 인기 작품이 없어요. 장르만 골라도 취향을 완성할 수 있어요.")}
               </p>
             )}
+            </SiteDisclosure>
           </div>
         ) : null}
 
@@ -717,7 +661,7 @@ export function TasteOnboardingPage() {
         ) : null}
 
         {/* 단계 이동 */}
-        <div className="mt-7 flex items-center justify-between gap-3 border-t border-line/60 pt-5">
+        <div className="mt-7 flex items-center justify-between gap-3">
           {step > 1 ? (
             <button
               type="button"

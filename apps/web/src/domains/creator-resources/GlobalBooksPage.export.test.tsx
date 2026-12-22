@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GlobalBooksPage } from "./GlobalBooksPage";
+import { lastToast, pickMore } from "./scene-test-helpers";
 import {
   buildGlobalBooksBibliographyCsv,
   filterBookResourcesByProvider,
@@ -125,12 +126,12 @@ describe("글로벌 도서 제공처 필터 및 서지 CSV 내보내기", () => 
     expect(screen.getByRole("heading", { name: "Google Books Manga" })).toBeTruthy();
     expect(screen.getByTestId("books-location").textContent).toContain("provider=googlebooks");
 
-    fireEvent.click(screen.getByRole("button", { name: "검색 링크 복사" }));
+    pickMore("검색 링크 복사");
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(clipboardWrite.mock.calls[0]![0]).toContain("provider=googlebooks");
-    expect(screen.getByRole("button", { name: "검색 링크 복사됨" })).toBeTruthy();
+    await waitFor(() => expect(lastToast()).toEqual({ message: "검색 링크를 복사했어요.", tone: "success" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "서지 CSV 내보내기" }));
+    pickMore("서지 CSV 내보내기");
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-global-books-bibliography.csv");
 

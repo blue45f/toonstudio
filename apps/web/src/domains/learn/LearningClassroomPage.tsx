@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, Download, Link2, ListPlus } from "lucide-react";
+import { ChevronDown, Download, FileDown, ListPlus, Search, Telescope, Upload } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -7,9 +7,10 @@ import { SiteRail } from "@/domains/legal/public/site-rail";
 import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabs } from "@/domains/legal/public/site-tabs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
-import { copyText } from "@/shared/lib/copy-text";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { MotionTimeline, MotionReveal } from "@/shared/motion-assets";
 import { ClassroomProgressVisualHud } from "./ClassroomProgressVisualHud";
+import { LearnSceneHead } from "./LearnSceneHead";
 import { LearnUnderlineTabs, type LearnUnderlineTabItem } from "./LearnUnderlineTabs";
 import { LESSONS } from "./learning-content";
 import {
@@ -75,7 +76,6 @@ export function LearningClassroomPage() {
   const [assignmentFilter, setAssignmentFilter] = useState<ClassroomAssignmentFilter>(() =>
     parseClassroomAssignmentFilterParam(searchParams.get("assignmentStatus")),
   );
-  const [copiedClassroomUrl, setCopiedClassroomUrl] = useState(false);
   const [plan, setPlan] = useState<ClassroomPlan>(() => loadClassroomPlan(browserStorage()));
   const learningStore = useLearningProgress();
   const [warning, setWarning] = useState("");
@@ -95,7 +95,6 @@ export function LearningClassroomPage() {
 
   const selectAssignmentFilter = (nextFilter: ClassroomAssignmentFilter) => {
     setAssignmentFilter(nextFilter);
-    setCopiedClassroomUrl(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -105,12 +104,6 @@ export function LearningClassroomPage() {
       },
       { replace: true },
     );
-  };
-
-  const handleCopyClassroomUrl = async () => {
-    const query = searchParams.toString();
-    const ok = await copyText(`${window.location.origin}/learn/classroom${query ? `?${query}` : ""}`);
-    setCopiedClassroomUrl(ok);
   };
 
   const handleExportClassroomCsv = () => {
@@ -291,19 +284,27 @@ export function LearningClassroomPage() {
 
   return (
     <div className="learn-page academy-classroom-page" lang="ko">
-      <header className="academy-page-hero academy-classroom-hero [word-break:keep-all]">
-        <div>
-          <span className="learn-eyebrow">교육기관용 클래스룸</span>
-          <h1>강의를 모으는 데서 끝내지 않고,<br />수업과 과제로 연결해요</h1>
-          <div className="academy-hero-actions">
-            <Link className="learn-primary ink-arrow min-h-11" to="/learn/resources">강좌·자료 찾기 <ArrowRight size={16} aria-hidden="true" /></Link>
-            <Link className="learn-secondary ink-arrow min-h-11" to="/research">리서치 데스크 <ArrowRight size={15} aria-hidden="true" /></Link>
-          </div>
-        </div>
-      </header>
+      <LearnSceneHead
+        scene="wall"
+        title="클래스룸"
+        action={{ label: "강좌 찾기", icon: Search, to: "/learn/resources" }}
+        more={[
+          { id: "classroom-import", label: "JSON 가져오기", icon: Upload, onSelect: () => importInputRef.current?.click() },
+          { id: "classroom-export", label: "JSON 내보내기", icon: FileDown, onSelect: exportPlan },
+          { id: "classroom-csv", label: "커리큘럼·과제 CSV", icon: Download, onSelect: handleExportClassroomCsv },
+          { id: "classroom-research", label: "리서치 데스크", icon: Telescope, to: "/research" },
+        ]}
+      />
+      <input
+        ref={importInputRef}
+        className="academy-hidden-file-input"
+        type="file"
+        accept="application/json,.json"
+        aria-label="수업 계획 JSON 가져오기"
+        onChange={(event) => void importPlan(event)}
+      />
 
-      <div className="my-5">
-        <AtelierPageVisualHero
+      <AtelierPageVisualHero
           testId="learning-classroom-visual-hero"
           imageSrc="/brand/atelier-page-heroes/hero-learn-classroom.webp"
           imageAlt="주차별 웹툰 수업 커리큘럼과 과제를 정리하는 클래스룸 일러스트"
@@ -320,14 +321,11 @@ export function LearningClassroomPage() {
         >
           <p className="m-0">강좌와 외부 공식 자료를 주차별로 엮고, 학생이 툰스튜디오에서 바로 실습하게 만드는 교육기관용 파일럿이에요.</p>
           <p className="m-0">기기 자동 저장 · 기관 반 서버 공유 지원(외부 LMS 연동 준비 중).</p>
-        </AtelierPageVisualHero>
-      </div>
+      </AtelierPageVisualHero>
 
-      <ClassroomProgressVisualHud
-        weeks={plan.weeks}
-        assignments={plan.assignments}
-        templateTitle={template.title}
-      />
+      <PageExtra>
+        <ClassroomProgressVisualHud weeks={plan.weeks} assignments={plan.assignments} templateTitle={template.title} />
+      </PageExtra>
 
       {warning && <p className="learn-caution" role="status">{warning}</p>}
 
@@ -338,25 +336,7 @@ export function LearningClassroomPage() {
           <div className={activeTab === "curriculum" ? "ink-cascade" : undefined}>
           <section className="academy-template-picker" aria-labelledby="academy-template-title">
             <div className="learn-section-heading">
-              <div><span className="learn-eyebrow">수업 템플릿</span><h2 id="academy-template-title">수업 목적에 맞는 시작점을 고르세요</h2></div>
-              <div className="academy-plan-file-actions flex flex-wrap items-center gap-2">
-                <button type="button" className="min-h-11" onClick={() => void handleCopyClassroomUrl()}>
-                  <Link2 size={14} aria-hidden="true" /> {copiedClassroomUrl ? "클래스룸 주소 복사됨" : "클래스룸 주소 복사"}
-                </button>
-                <button type="button" className="min-h-11" onClick={handleExportClassroomCsv}>
-                  <Download size={14} aria-hidden="true" /> 커리큘럼·과제 CSV
-                </button>
-                <button type="button" className="min-h-11" onClick={() => importInputRef.current?.click()}>JSON 가져오기</button>
-                <button type="button" className="min-h-11" onClick={exportPlan}>JSON 내보내기</button>
-                <input
-                  ref={importInputRef}
-                  className="academy-hidden-file-input"
-                  type="file"
-                  accept="application/json,.json"
-                  aria-label="수업 계획 JSON 가져오기"
-                  onChange={(event) => void importPlan(event)}
-                />
-              </div>
+              <div><h2 id="academy-template-title">수업 고르기</h2></div>
             </div>
             <SiteRail label="수업 템플릿" className="academy-template-rail" columns="sm:grid-cols-3" itemClassName="w-[min(78vw,17rem)]">
               {CLASSROOM_TEMPLATES.map((item) => (
@@ -398,13 +378,12 @@ export function LearningClassroomPage() {
 
           <section className="academy-week-section" aria-labelledby="academy-week-title">
             <div className="learn-section-heading">
-              <div><span className="learn-eyebrow">주차별 커리큘럼</span><h2 id="academy-week-title">강의 → 참고자료 → 실습의 한 흐름</h2></div>
+              <div><h2 id="academy-week-title">주차별 흐름</h2></div>
               <div className="academy-week-heading-actions">
                 <button type="button" className="min-h-11" onClick={addWeek} disabled={plan.weeks.length >= MAX_WEEKS}>주차 추가</button>
                 <button type="button" className="min-h-11" onClick={() => setOpenWeeks(allWeeksOpen ? new Set() : new Set(plan.weeks.map((item) => item.week)))}>
                   {allWeeksOpen ? "모두 접기" : "모두 펼치기"}
                 </button>
-                <Link className="ink-arrow inline-flex min-h-11 items-center" to="/learn/resources">강좌·자료 더 찾기 <ArrowRight size={14} aria-hidden="true" /></Link>
               </div>
             </div>
             <SiteDisclosure
@@ -491,7 +470,7 @@ export function LearningClassroomPage() {
           <div className={activeTab === "assignments" ? "ink-cascade" : undefined}>
           <section className="academy-assignment-section" aria-labelledby="academy-assignment-title">
             <div className="learn-section-heading">
-              <div><span className="learn-eyebrow">실습 과제</span><h2 id="academy-assignment-title">배운 내용을 바로 과제로 바꾸세요</h2></div>
+              <div><h2 id="academy-assignment-title">과제</h2></div>
               <p className="learn-small tabular-nums">현재 기기에 자동 저장돼요 · 완료 {assignmentsDone}/{plan.assignments.length}</p>
             </div>
             {plan.assignments.length > 0 && (
@@ -591,7 +570,7 @@ export function LearningClassroomPage() {
           <div className={activeTab === "roadmap" ? "ink-cascade" : undefined}>
           <MotionReveal>
             <section className="academy-institution-roadmap" aria-labelledby="academy-institution-title">
-              <div><span className="learn-eyebrow">기관 연동 로드맵</span><h2 id="academy-institution-title">교육기관으로 넓혀 갈 다음 연결점</h2></div>
+              <div><h2 id="academy-institution-title">기관 연동</h2></div>
               <details className="group mt-4 rounded-xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   <span className="inline-flex items-center gap-2">
@@ -637,20 +616,6 @@ export function LearningClassroomPage() {
         </div>
       </details>
 
-      <section className="learn-banner [word-break:keep-all]">
-        <div>
-          <span className="learn-eyebrow">강좌·자료 연결</span>
-          <h2>수업에 넣을 자료가 더 필요하신가요</h2>
-          <details className="group mt-1">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
-              <span>자료 라이브러리·리서치 연계 안내</span>
-              <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-            </summary>
-            <p className="m-0 text-sm text-fg-2">자체 실습 강좌와 공식 외부 교육 자료를 직군·제작 단계별로 찾아보세요. 장면 근거가 필요하면 리서치 데스크가 이어져요.</p>
-          </details>
-        </div>
-        <Link className="learn-secondary ink-arrow inline-flex min-h-11 items-center" to="/learn/resources">강좌·자료 라이브러리 <ArrowRight size={15} aria-hidden="true" /></Link>
-      </section>
     </div>
   );
 }

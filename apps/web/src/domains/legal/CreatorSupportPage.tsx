@@ -331,7 +331,7 @@ export function CreatorSupportPage() {
   return (
     <Container size="wide" className="py-4 sm:py-6">
       <SceneHead
-        scene="ring"
+        scene="assist"
         size="hero"
         title={en ? "Creator aid" : "작가 지원"}
         titleId="creator-support-title"

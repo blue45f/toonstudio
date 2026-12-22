@@ -20,6 +20,8 @@ export interface MoreItem {
   readonly to?: string;
   readonly href?: string;
   readonly onSelect?: () => void;
+  /** 고르면 다른 창이 열린다. 초점이 단추로 되돌아가지 않도록 메뉴가 사라진 뒤에 연다. */
+  readonly opensPanel?: boolean;
   /** 현재 켜진 선택. */
   readonly active?: boolean;
   readonly danger?: boolean;
@@ -39,6 +41,37 @@ export interface MoreMenuProps {
 
 /** 이만큼 끌어내리면 닫힌다. */
 const CLOSE_DRAG = 72;
+
+/**
+ * 창을 여는 항목을 바로 부르면, 닫히는 메뉴가 초점을 단추로 되가져가 새 창이 Esc를 듣지 못한다.
+ * 같은 쪽 안으로 가는 항목(#…)도 마찬가지라, 메뉴가 사라진 뒤 도착한 칸에 초점을 준다.
+ */
+function usePanelHandoff() {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pending = useRef<(() => void) | null>(null);
+  const anchor = useRef<string | null>(null);
+  const choose = (item: MoreItem) => {
+    anchor.current = item.href?.startsWith("#") ? decodeURIComponent(item.href.slice(1)) : null;
+    if (item.opensPanel && item.onSelect) pending.current = item.onSelect;
+    else item.onSelect?.();
+  };
+  const onCloseAutoFocus = (event: Event) => {
+    const open = pending.current;
+    const target = anchor.current ? document.getElementById(anchor.current) : null;
+    anchor.current = null;
+    if (!open) {
+      target?.focus({ preventScroll: true });
+      if (target && document.activeElement === target) event.preventDefault();
+      return;
+    }
+    pending.current = null;
+    event.preventDefault();
+    // 새 창이 열리기 전에 초점을 단추에 둔다. 창은 닫힐 때 이 자리로 초점을 돌려준다.
+    trigger.current?.focus({ preventScroll: true });
+    open();
+  };
+  return { trigger, choose, onCloseAutoFocus };
+}
 
 function ItemBody({ item }: { readonly item: MoreItem }) {
   const Icon = item.icon;
@@ -68,6 +101,7 @@ interface ControlledMoreMenuProps extends MoreMenuProps {
 function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: ControlledMoreMenuProps) {
   const [drag, setDrag] = useState(0);
   const startY = useRef<number | null>(null);
+  const handoff = usePanelHandoff();
 
   const onDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     startY.current = event.clientY;
@@ -85,7 +119,7 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>
-        <button type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={label}>
+        <button ref={handoff.trigger} type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={label}>
           <TriggerBody icon={icon} text={text} />
         </button>
       </Dialog.Trigger>
@@ -94,6 +128,7 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
         <Dialog.Content
           className="more-menu__sheet"
           aria-describedby={undefined}
+          onCloseAutoFocus={handoff.onCloseAutoFocus}
           data-dragging={drag > 0}
           style={drag > 0 ? { transform: `translateY(${drag}px)` } : undefined}
         >
@@ -104,7 +139,7 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
           <ul className="more-menu__list">
             {items.map((item) => {
               const shared = { className: "more-menu__item", "data-active": item.active, "data-danger": item.danger } as const;
-              const choose = () => { onOpenChange(false); item.onSelect?.(); };
+              const choose = () => { onOpenChange(false); handoff.choose(item); };
               return (
                 <li key={item.id ?? item.label}>
                   {item.to && !item.disabled ? <Link href={item.to} {...shared} aria-current={item.active ? "page" : undefined} onClick={choose}><ItemBody item={item} /></Link>
@@ -122,26 +157,27 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
 }
 
 function MorePopover({ label, items, icon, text, className, open, onOpenChange }: ControlledMoreMenuProps) {
+  const handoff = usePanelHandoff();
   return (
     <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={label}>
+        <button ref={handoff.trigger} type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={label}>
           <TriggerBody icon={icon} text={text} />
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className="more-menu__popover" align={text ? "start" : "end"} sideOffset={8} collisionPadding={12}>
+        <DropdownMenu.Content className="more-menu__popover" align={text ? "start" : "end"} sideOffset={8} collisionPadding={12} onCloseAutoFocus={handoff.onCloseAutoFocus}>
           {items.map((item) => {
             const shared = { className: "more-menu__item", "data-active": item.active, "data-danger": item.danger } as const;
             if (item.active !== undefined && !item.to && !item.href) {
               return (
-                <DropdownMenu.CheckboxItem key={item.id ?? item.label} asChild checked={item.active} disabled={item.disabled} onSelect={item.onSelect}>
+                <DropdownMenu.CheckboxItem key={item.id ?? item.label} asChild checked={item.active} disabled={item.disabled} onSelect={() => handoff.choose(item)}>
                   <button type="button" {...shared}><ItemBody item={item} /></button>
                 </DropdownMenu.CheckboxItem>
               );
             }
             return (
-              <DropdownMenu.Item key={item.id ?? item.label} asChild disabled={item.disabled} onSelect={item.onSelect}>
+              <DropdownMenu.Item key={item.id ?? item.label} asChild disabled={item.disabled} onSelect={() => handoff.choose(item)}>
                 {item.to ? <Link href={item.to} {...shared} aria-current={item.active ? "page" : undefined}><ItemBody item={item} /></Link>
                   : item.href ? <a href={item.href} {...shared}><ItemBody item={item} /></a>
                     : <button type="button" {...shared}><ItemBody item={item} /></button>}

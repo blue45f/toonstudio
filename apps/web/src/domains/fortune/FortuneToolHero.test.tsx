@@ -102,7 +102,7 @@ describe("FortuneToolHero", () => {
     expect(screen.getByText(/두 사람의 생년월일이 저장돼 있어요/)).not.toBeNull();
   });
 
-  it("관측소 연결: 도구 하위 경로에서는 본문 위에 도구 히어로가 먼저 온다", () => {
+  it("관측소 연결: 도구 하위 경로에서는 고르는 본문이 먼저 오고 도구 설명은 아래에 접혀 있다", () => {
     render(
       <MemoryRouter initialEntries={["/fortune/saju"]}>
         <FortuneObservatory characterContent={<div>캐릭터 본문</div>} forceCharacter />
@@ -110,7 +110,10 @@ describe("FortuneToolHero", () => {
     );
     const heading = screen.getByRole("heading", { name: "루나 · 사주팔자" });
     const body = screen.getByText("캐릭터 본문");
-    expect(heading.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(body.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const disclosure = heading.closest("details");
+    expect(disclosure?.open).toBe(false);
+    expect(disclosure?.querySelector("summary")?.textContent).toContain("이 운세 알아보기");
   });
 
   it("관측소 연결: 착지에서 캐릭터 운세를 열면 도구 히어로가 붙지 않는다", () => {

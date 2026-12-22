@@ -1,5 +1,5 @@
-import { Check, Coins, Database, Download, Link2, ScrollText, UserRound } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Coins, Database, Download, Link2, ScrollText, UserRound } from "lucide-react";
+import { useMemo } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import {
@@ -9,12 +9,14 @@ import {
 } from "@toonstudio/contracts/membership-wallet";
 
 import { Container } from "@/shared/components/container";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { normalizeLocaleCode, useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { useApp } from "@/shared/lib/store";
+import { toast } from "@/shared/lib/toast-store";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 
@@ -51,7 +53,6 @@ export function MembershipPolicyPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const planFilter = parseMembershipPlanFilterParam(searchParams.get("plan"));
-  const [copiedLink, setCopiedLink] = useState(false);
   const language = useI18n((state) => state.lang);
   const isEnglish = (normalizeLocaleCode(language) ?? "").startsWith("en");
   const pageLang = isEnglish ? "en" : "ko";
@@ -103,10 +104,9 @@ export function MembershipPolicyPage() {
       await navigator.clipboard?.writeText(
         `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
       );
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 1800);
+      toast(isEnglish ? "Link copied" : "주소를 복사했어요", { tone: "success" });
     } catch {
-      setCopiedLink(false);
+      toast(isEnglish ? "Copy it from the address bar" : "주소 표시줄에서 복사하세요", { tone: "error" });
     }
   }
 
@@ -124,42 +124,29 @@ export function MembershipPolicyPage() {
     <div lang={pageLang} className="min-h-[calc(100dvh-var(--site-header-height,4.25rem))] bg-canvas py-5 sm:py-8 lg:py-10">
       <Container size="wide">
         <SceneHead
-          scene="shells"
+          scene="badge"
           title={isEnglish ? "Membership" : "멤버십"}
           titleId="membership-title"
           action={{ label: isEnglish ? "Start" : "시작", to: "/pricing" }}
-          more={[{ label: t(TAB_COPY.heroPrimary), to: "/pricing" }, { label: t(COPY.linkEvents), to: "/events" }] satisfies MoreItem[]}
+          more={[
+            { label: t(TAB_COPY.heroPrimary), to: "/pricing" },
+            { label: t(COPY.linkEvents), to: "/events" },
+            { label: isEnglish ? "Creator membership settings" : "작가 후원 멤버십 설정", to: "/creator/membership" },
+            { label: isEnglish ? "Copy link" : "주소 복사", icon: Link2, onSelect: () => void handleCopyPolicyLink() },
+            { label: isEnglish ? "Export policy CSV" : "정책 기준표 CSV", icon: Download, onSelect: handleExportPolicyCsv },
+          ] satisfies MoreItem[]}
           moreLabel={isEnglish ? "More" : "더보기"}
         />
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <ul className="flex flex-wrap gap-2 text-xs font-bold">
-            {[COPY.chipNoPayment, COPY.chipNotCash, COPY.chipFairUse].map((chip) => (
-              <li key={chip} className="rounded-full border border-line bg-card px-3 py-2">{t(chip)}</li>
-            ))}
+        <PageExtra>
+          <ul>
+            {[COPY.chipNoPayment, COPY.chipNotCash, COPY.chipFairUse].map((chip) => <li key={chip}>{t(chip)}</li>)}
+            <li>
+              {isEnglish
+                ? "Covers beta benefit grades & AI credits (Free–Team), separate from subscription pricing."
+                : "베타 혜택 등급(Free~Team)·무료 AI 크레딧 정책이며 정식 구독 요금과는 별개예요."}
+            </li>
           </ul>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="membership-copy-link"
-              onClick={() => void handleCopyPolicyLink()}
-              className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-            >
-              {copiedLink ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Link2 className="size-3.5" aria-hidden="true" />}
-              {copiedLink
-                ? (isEnglish ? "Policy link copied" : "정책 주소 복사됨")
-                : (isEnglish ? "Copy policy link" : "정책 주소 복사")}
-            </button>
-            <button
-              type="button"
-              data-testid="membership-export-csv"
-              onClick={handleExportPolicyCsv}
-              className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-            >
-              <Download className="size-3.5" aria-hidden="true" />
-              {isEnglish ? "Export policy CSV" : "정책 기준표 CSV"}
-            </button>
-          </div>
-        </div>
+        </PageExtra>
 
         {/* 첫 화면에서 정책의 실제 규모가 읽히게 — 수치는 탭 안쪽과 같은 정책 소스에서만 가져온다. */}
         <section aria-label={t(COPY.summaryLabel)} className="mt-5 rounded-2xl border border-line bg-card p-4 sm:p-5">
@@ -199,23 +186,6 @@ export function MembershipPolicyPage() {
         />
 
         <MembershipCreditGatePanel formatter={formatter} />
-
-        <div
-          data-testid="membership-route-scope-callout"
-          className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-panel/75 px-4 py-3 text-xs text-fg-2 [word-break:keep-all]"
-        >
-          <span>
-            {isEnglish
-              ? "Covers beta benefit grades & AI credits (Free–Team), separate from subscription pricing."
-              : "베타 혜택 등급(Free~Team)·무료 AI 크레딧 정책이며 정식 구독 요금과는 별개예요."}
-          </span>
-          <Link
-            href="/creator/membership"
-            className="inline-flex min-h-11 shrink-0 items-center font-bold text-accent hover:underline"
-          >
-            {isEnglish ? "Go to Creator Membership (/creator/membership) →" : "작가 후원 멤버십 설정(/creator/membership) →"}
-          </Link>
-        </div>
 
         <CloudCreditHubDisclosure dataTestId="membership-cloud-credit-hub" className="mt-3" />
 

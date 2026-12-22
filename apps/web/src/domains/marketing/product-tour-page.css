@@ -1,63 +1,10 @@
 /* /product-tour — 시네마-퍼스트 1행 압축 · marketing-page.css의 --mk-* 토큰만 사용한다. */
-.product-tour__hero {
-  position: relative;
-  display: grid;
-  padding-block: clamp(12px, 1.8vw, 22px) clamp(8px, 1.2vw, 14px);
-}
-
-.product-tour__hero-copy {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  min-width: 0;
-}
-
-.product-tour__hero-copy .mk-title { max-width: 24ch; font-size: clamp(28px, 3.4vw, 44px); }
-.product-tour__hero-copy .mk-lead { max-width: 56ch; font-size: clamp(14px, 1.1vw, 16px); line-height: 1.65; }
-
-@media (min-width: 1024px) {
-  .product-tour__hero-copy {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 8px 24px;
-  }
-  .product-tour__hero-copy .mk-title,
-  .product-tour__hero-copy .mk-lead {
-    grid-column: 1;
-  }
-  .product-tour__hero-copy .mk-actions {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    justify-self: end;
-    align-self: end;
-  }
-  .product-tour__hero-copy .product-tour__facts {
-    grid-column: 1 / -1;
-  }
-}
 
 /* 영상 아래 보조 탭(챕터별 기능·역할별 시작·새로 더해진 기능)과 마무리 */
 .product-tour__more { padding-block: clamp(20px, 3.4vw, 44px) 0; }
-.product-tour__downloads { padding-block: clamp(24px, 3.6vw, 44px) 0; }
 .product-tour__more-head { display: grid; gap: 8px; margin-bottom: 14px; }
 .product-tour__more-head .mk-h2 { font-size: clamp(22px, 2.4vw, 32px); }
 .product-tour__note { max-width: 70ch; margin-bottom: 14px; font-size: 14px; line-height: 1.7; }
-.product-tour__next { display: grid; gap: 10px; padding-block: clamp(20px, 3vw, 36px) 0; }
-.product-tour__next-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  padding-top: 10px;
-  border-top: 1px solid var(--mk-line);
-}
-.product-tour__next-links .mk-link {
-  color: var(--mk-fg-2);
-  font-size: 13px;
-  font-weight: 600;
-}
-.product-tour__next-links .mk-link:hover {
-  color: var(--mk-fg);
-}
 
 /* 영상 속 기능 바로 열기 */
 .product-tour-page__journey-grid {
@@ -549,4 +496,34 @@
   .product-tour__feature figcaption,
   .product-tour__visual-badge { background: Canvas; color: CanvasText; -webkit-backdrop-filter: none; backdrop-filter: none; }
   .product-tour__visual-badge { border: 2px solid CanvasText; }
+}
+
+.product-tour__folds { margin-top: 20px; }
+.product-tour__player-fold { display: flex; justify-content: flex-end; }
+
+/* 장면 그림: 넓은 화면은 다섯 칸 두 줄, 폰은 옆으로 넘겨 본다. */
+.product-tour__scenes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.product-tour__scenes > li { min-width: 0; }
+
+@media (max-width: 720px) {
+  .product-tour__scenes {
+    grid-template-columns: repeat(5, 42%);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 6px;
+    scrollbar-width: none;
+    /* 초점 테두리가 잘리지 않을 만큼만 안쪽으로 비운다. */
+    margin: 10px -6px 0;
+    padding: 6px;
+  }
+
+  .product-tour__scenes::-webkit-scrollbar { display: none; }
+  .product-tour__scenes > li { scroll-snap-align: start; }
 }

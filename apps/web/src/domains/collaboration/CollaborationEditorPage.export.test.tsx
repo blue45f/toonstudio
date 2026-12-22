@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -97,9 +97,12 @@ describe("CollaborationEditorPage query prefill and draft spec CSV export", () =
     useApp.setState({ userId: "author-1", sessionToken: "token-1" });
     renderEditorRoute("/collaborate/new?role=background&workMode=hybrid");
 
-    const roleSelect = screen.getByRole("combobox", { name: /작업 분야/u }) as HTMLSelectElement;
+    const roles = within(screen.getByRole("group", { name: "작업 분야" }));
+    expect(roles.getByRole("button", { name: "배경" }).getAttribute("aria-pressed")).toBe("true");
+    expect(roles.getAllByRole("button", { pressed: true })).toHaveLength(1);
+    fireEvent.keyDown(screen.getByRole("button", { name: /^작성 단계/u }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "일정" }));
     const modeSelect = screen.getByRole("combobox", { name: /작업 방식/u }) as HTMLSelectElement;
-    expect(roleSelect.value).toBe("background");
     expect(modeSelect.value).toBe("hybrid");
 
     fireEvent.click(screen.getByTestId("collab-editor-copy-template-link"));

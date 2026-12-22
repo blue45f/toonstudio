@@ -208,7 +208,7 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
   const savedPartnerBirthDate = useFortuneStore((s) => s.partnerBirthDate);
 
   const scrollToToolStart = () => {
-    const next = sectionRef.current?.nextElementSibling;
+    const next = document.getElementById("fortune-character-picker") ?? sectionRef.current?.nextElementSibling;
     if (!next || typeof next.scrollIntoView !== "function") return;
     const reduceMotion =
       typeof window !== "undefined" &&

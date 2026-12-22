@@ -310,8 +310,7 @@ try {
         await spaceButton.click();
         await page.locator(".campus-room").waitFor({ timeout: 30000 });
       }
-      if (path === "/fortune") await page.locator(".fortune-campus-directory h1").waitFor({ timeout: 60000 });
-      else if (path === "/market/browse") await page.locator(".market-browse-masthead h1").waitFor({ timeout: 60000 });
+      if (path === "/market/browse") await page.locator(".market-browse-masthead h1").waitFor({ timeout: 60000 });
       else await page.locator("main h1").first().waitFor({ timeout: 60000 });
       await page.waitForTimeout(500);
       const measurement = await page.evaluate(() => {

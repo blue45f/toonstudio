@@ -1,7 +1,8 @@
 import { copyText } from "@/shared/lib/copy-text";
 import {
   ArrowRight,
-  Check,
+  Compass,
+  CreditCard,
   FileSpreadsheet,
   Headphones,
   Link2,
@@ -9,6 +10,7 @@ import {
   RefreshCw,
   Search,
   SearchX,
+  SlidersHorizontal,
   X,
   Zap,
 } from "lucide-react";
@@ -20,17 +22,19 @@ import {
   ATELIER_ECOSYSTEM_SHOWCASE_8,
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/container";
-import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { useI18n } from "@/shared/lib/i18n";
+import { toast } from "@/shared/lib/toast-store";
 
 import {
   IntegrationError,
   IntegrationLoading,
   ProviderCard,
 } from "./IntegrationUi";
+import { IntegrationSceneHead } from "./IntegrationSceneHead";
 import { categoryKeys, useIntegrationCopy } from "./integration-center-i18n";
 import { IntegrationArtistGuide } from "./IntegrationArtistGuide";
 import { IntegrationProviderVisualHud } from "./IntegrationProviderVisualHud";
@@ -86,8 +90,6 @@ export function IntegrationCenterPage() {
   );
   const [status, setStatus] = useState<StatusFilter>(() => parseStatusFilter(searchParams.get("status")));
   const [execOnly, setExecOnly] = useState(() => searchParams.get("execOnly") === "1");
-  const [linkCopied, setLinkCopied] = useState(false);
-  const [linkCopyFailed, setLinkCopyFailed] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
 
   useEffect(() => {
@@ -160,11 +162,12 @@ export function IntegrationCenterPage() {
     syncFilterUrl({ q: "", category: ALL, status: ALL, execOnly: false });
   };
 
+  const conditionCount = [category !== ALL, status !== ALL, execOnly].filter(Boolean).length;
+
   const copyFilteredLink = async () => {
     const copied = await copyText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
-    setLinkCopied(copied);
-    setLinkCopyFailed(!copied);
-    if (copied) window.setTimeout(() => setLinkCopied(false), 1800);
+    if (copied) toast(text("copiedLink"), { tone: "success" });
+    else toast(text("manualLink"), { tone: "error" });
   };
 
   const exportCsv = () => {
@@ -183,15 +186,23 @@ export function IntegrationCenterPage() {
 
   return (
     <Container size="standard" className="integration-desk">
-      <header className="integration-desk-header" data-site-page-header-size="default">
-        <h1>{text("title")}</h1>
-        <TaskScreenNavigation label={text("toolMenu")} activeScreen={activeScreen} defaultScreen="providers" items={[
+      <IntegrationSceneHead
+        scene="plug"
+        title={text("title")}
+        screens={[
           { id: "providers", label: text("services") },
           { id: "guide", label: text("guide") },
           { id: "runtime", label: text("runtime") },
           { id: "content", label: text("content") },
-        ]} />
-      </header>
+        ]}
+        activeScreen={activeScreen}
+        action={activeScreen === "providers" ? { label: text("guide"), icon: Compass, onSelect: () => navigateScreen("guide") } : undefined}
+        more={[
+          { id: "integration-refresh", label: text("refresh"), icon: RefreshCw, onSelect: refresh },
+          { id: "integration-copy", label: text("copyLink"), icon: Link2, onSelect: () => void copyFilteredLink() },
+          { id: "integration-csv", label: text("csv"), icon: FileSpreadsheet, disabled: visibleProviders.length === 0, onSelect: exportCsv },
+        ]}
+      />
       {activeScreen === "guide" && (
         <IntegrationArtistGuide status={
           loading ? <IntegrationLoading message={text("loading")} /> :
@@ -215,16 +226,7 @@ export function IntegrationCenterPage() {
       <div hidden={activeScreen !== "providers"}>
         {activeScreen === "providers" && (
           <>
-            <button className="integration-desk-preview" type="button" onClick={() => navigateScreen("guide")}>
-              <img src="/brand/ink-tide/storyboard-small.jpg" width={768} height={512} alt="" decoding="async" />
-              <img src="/brand/ink-tide/sunset-small.jpg" width={768} height={512} alt="" decoding="async" />
-              <span>
-                <strong>Google Flow · Google AI Studio</strong>
-                <span>{text("teaser")}</span>
-              </span>
-              <ArrowRight size={21} aria-hidden />
-            </button>
-            <div className="mb-4">
+            <div>
               <AtelierPageVisualHero
                 testId="integration-center-atelier-visual-hero"
                 imageSrc={INTEGRATION_HERO.src}
@@ -327,6 +329,14 @@ export function IntegrationCenterPage() {
                 className="integration-desk-query"
               />
             </label>
+          </div>
+          <SiteDisclosure
+            title={ko ? "조건" : "Filters"}
+            icon={SlidersHorizontal}
+            badge={conditionCount > 0 ? <span className="tabular-nums">{conditionCount}</span> : undefined}
+            defaultOpen={conditionCount > 0}
+          >
+            <div className="flex flex-wrap items-center gap-2">
             <select
               value={category}
               onChange={(event) => {
@@ -360,16 +370,6 @@ export function IntegrationCenterPage() {
             </select>
             <button
               type="button"
-              onClick={refresh}
-              className="integration-desk-button"
-            >
-              <RefreshCw size={16} aria-hidden /> {text("refresh")}
-            </button>
-          </div>
-
-          <div className="integration-desk-tools">
-            <button
-              type="button"
               data-testid="integration-exec-only-toggle"
               aria-pressed={execOnly}
               onClick={() => {
@@ -382,33 +382,8 @@ export function IntegrationCenterPage() {
               <Zap size={13} aria-hidden />
               {text("execution")}
             </button>
-            <div className="integration-desk-export">
-              <button
-                type="button"
-                data-testid="integration-copy-link"
-                onClick={() => void copyFilteredLink()}
-                className="integration-desk-button"
-              >
-                {linkCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
-                {text(linkCopied ? "copiedLink" : "copyLink")}
-              </button>
-              {linkCopyFailed ? (
-                <span role="status" className="text-xs text-fg-2">
-                  {text("manualLink")}
-                </span>
-              ) : null}
-              <button
-                type="button"
-                data-testid="integration-export-csv"
-                disabled={visibleProviders.length === 0}
-                onClick={exportCsv}
-                className="integration-desk-button"
-              >
-                <FileSpreadsheet size={14} aria-hidden />
-                {text("csv")}
-              </button>
             </div>
-          </div>
+          </SiteDisclosure>
         </section>
 
         {loading ? <IntegrationLoading message={text("loading")} /> : null}
@@ -447,40 +422,39 @@ export function IntegrationCenterPage() {
       <section hidden={activeScreen !== "content"} aria-label={text("contentRegion")}>
         <IpfsContentAddressPanel />
       </section>
-      <section
-        data-testid="integration-gemini-subscription-banner"
-        aria-labelledby="integration-gemini-subscription-heading"
-        className="mt-6 flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 sm:flex-row sm:items-center sm:justify-between [word-break:keep-all]"
-      >
-        <div className="min-w-0 space-y-1">
-          <h2 id="integration-gemini-subscription-heading" className="text-sm font-bold text-fg">
-            {ko ? "Gemini · Google AI 구독 제작 연결" : "Gemini & Google AI Subscription Workflow"}
-          </h2>
-          <p className="text-xs leading-5 text-fg-2">
-            {ko
-              ? "구독 한도를 직접 확인하고 체크리스트·Flow 제작 팩으로 이어가세요(계정 잔액이나 결제 설정을 조회하지 않아요)."
-              : "Check your subscription allowances directly and continue with the checklist and Flow pack (does not query balances or billing settings)."}
-          </p>
+      <SiteDisclosure className="mt-6" title={ko ? "Gemini · Google AI 구독" : "Gemini & Google AI subscription"} icon={CreditCard}>
+        <div
+          data-testid="integration-gemini-subscription-banner"
+         
+          className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between [word-break:keep-all]"
+        >
+          <div className="min-w-0 space-y-1">
+            <p className="text-xs leading-5 text-fg-2">
+              {ko
+                ? "구독 한도를 직접 확인하고 체크리스트·Flow 제작 팩으로 이어가세요(계정 잔액이나 결제 설정을 조회하지 않아요)."
+                : "Check your subscription allowances directly and continue with the checklist and Flow pack (does not query balances or billing settings)."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/studio/ai-lab#ai-credit-playbook"
+              data-testid="integration-credit-playbook-link"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
+            >
+              <span>{ko ? "구독 혜택 활용 체크리스트" : "Subscription benefit checklist"}</span>
+              <ArrowRight size={14} aria-hidden />
+            </Link>
+            <Link
+              to="/showcase/promo"
+              data-testid="integration-flow-pack-link"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent-soft px-3.5 text-xs font-bold text-accent transition-[background-color,border-color,color,transform] duration-150 hover:bg-accent-soft/80 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
+            >
+              <span>{ko ? "Google Flow 제작 팩" : "Google Flow production pack"}</span>
+              <ArrowRight size={14} aria-hidden />
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/studio/ai-lab#ai-credit-playbook"
-            data-testid="integration-credit-playbook-link"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
-          >
-            <span>{ko ? "구독 혜택 활용 체크리스트" : "Subscription benefit checklist"}</span>
-            <ArrowRight size={14} aria-hidden />
-          </Link>
-          <Link
-            to="/showcase/promo"
-            data-testid="integration-flow-pack-link"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent-soft px-3.5 text-xs font-bold text-accent transition-[background-color,border-color,color,transform] duration-150 hover:bg-accent-soft/80 active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none [word-break:keep-all]"
-          >
-            <span>{ko ? "Google Flow 제작 팩" : "Google Flow production pack"}</span>
-            <ArrowRight size={14} aria-hidden />
-          </Link>
-        </div>
-      </section>
+      </SiteDisclosure>
       <nav aria-label={text("others")} className="integration-desk-related">
         <Link to="/automation">{text("automate")}</Link>
         <Link to="/publish">{text("publish")}</Link>

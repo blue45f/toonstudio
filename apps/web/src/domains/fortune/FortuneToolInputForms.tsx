@@ -1,23 +1,27 @@
-import { ArrowRight, Calendar, Clock, Compass, User } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 
+import { TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
+import { buttonClass } from "@/shared/components/ui/button-utils";
+import { getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { FortuneBirthProfileFields } from "./FortuneBirthProfileFields";
+import { FortuneFold } from "./FortuneFold";
 import { TarotSpreadPicker } from "./TarotSpreadPicker";
 
+import { TAROT_SPREADS } from "@toonstudio/contracts/fortune";
 import type { TarotSpreadId } from "@toonstudio/contracts/fortune";
-import type { Character, FortuneTab } from "./fortune-page-data";
+import type { FortuneTab } from "./fortune-page-data";
 
 /**
  * 운세 도구별 입력 폼 및 타로 셔플·드로우 인터랙션 뷰 —
  * 오늘의 운세, 별자리, 독서 처방전, 인연 궁합, 사주팔자(성별 토글 group/aria-pressed 포함), 타로.
- * FortunePage에서 표현 계층을 분리한 순수 프레젠테이션 컴포넌트(동작·마크업 변경 없음).
+ * 꼭 필요한 입력 하나와 단추 하나만 먼저 보이고, 나머지 입력은 접어 둔다.
  */
 export interface FortuneToolInputFormsProps {
   activeTab: FortuneTab;
-  selectedChar: Character;
   birthDate: string;
   birthTime: string;
   gender: string;
@@ -46,9 +50,24 @@ export interface FortuneToolInputFormsProps {
   tx: (source: string) => string;
 }
 
+const FIELD = "min-h-12 w-full rounded-lg border border-line bg-card px-3 text-base text-fg focus:border-accent focus:outline-none";
+const LABEL = "text-sm font-semibold text-fg-2";
+const SUBMIT = buttonClass({ className: "min-h-12 w-full gap-2" });
+const FORM = "mx-auto w-full max-w-md space-y-4 text-left";
+
+function BirthInput({ id, label, type = "date", value, required, onChange }: {
+  id: string; label: string; type?: "date" | "time"; value: string; required?: boolean; onChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className={LABEL}>{label}</label>
+      <input id={id} type={type} required={required} value={value} onChange={(e) => onChange(e.target.value)} className={FIELD} />
+    </div>
+  );
+}
+
 export function FortuneToolInputForms({
   activeTab,
-  selectedChar,
   birthDate,
   birthTime,
   gender,
@@ -78,17 +97,8 @@ export function FortuneToolInputForms({
 }: FortuneToolInputFormsProps) {
   return (
     <>
-      {/* 입력 폼: 오늘의 운세 */}
       {activeTab === "today" && (
-        <div className="space-y-6 text-center max-w-md mx-auto w-full py-4">
-          <div className="space-y-2">
-            <h3 className="text-lg font-bold text-fg">{tx("오늘 하루는 어떨까요?")}</h3>
-            <p className="text-xs text-fg-2 leading-relaxed">
-              생년월일을 입력하면 {selectedChar.name}가 내 사주 오행으로 <strong className="text-fg-2">개인화된</strong> 오늘의 운세를 풀어드려요. 같은 날에는 결과가 바뀌지 않아요.
-            </p>
-          </div>
-
-          {/* 생년월일 입력 (선택) — 입력 시 사주 기반 개인화 + 저장 고지·삭제 동선 */}
+        <div className={FORM}>
           <FortuneBirthProfileFields
             birthDate={birthDate}
             birthTime={birthTime}
@@ -98,210 +108,78 @@ export function FortuneToolInputForms({
             onGenderChange={onGenderChange}
             hasSavedBirthProfile={hasSavedBirthProfile}
             onClearBirthProfile={onClearBirthProfile}
+            action={(
+              <button type="button" onClick={onAnalyzeToday} className={SUBMIT}>
+                {birthDate ? tx("내 사주로 오늘의 운세 보기") : tx("오늘의 운세 확인하기")}
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            )}
             tx={tx}
           />
-
-          <button
-            type="button"
-            onClick={onAnalyzeToday}
-            className="w-full rounded-lg bg-accent py-3.5 text-xs font-bold text-on-accent hover:bg-accent-2 transition-colors flex items-center justify-center gap-2"
-          >
-            <span>{birthDate ? tx("내 사주로 오늘의 운세 보기") : tx("오늘의 운세 확인하기")}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
         </div>
       )}
 
-      {/* 입력 폼: 별자리 (생일의 월/일만 사용) */}
       {activeTab === "zodiac" && (
-        <div className="space-y-6 text-center max-w-md mx-auto w-full py-4">
-          <div className="space-y-2">
-            <h3 className="text-lg font-bold text-fg">{tx("생일로 보는 별자리 운세")}</h3>
-            <p className="text-xs text-fg-2 leading-relaxed">
-              생년월일만 입력하면 {selectedChar.name}가 내 별자리와 오늘의 별빛 흐름을 풀어 드려요. (월·일만 사용)
-            </p>
-          </div>
-          <div className="rounded-xl bg-raised/65 p-4 text-left space-y-2">
-            <label htmlFor="zodiac-birth-date" className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
-              <Calendar className="h-3.5 w-3.5 text-fg-3" /> 생년월일
-            </label>
-            <input
-              id="zodiac-birth-date"
-              type="date"
-              value={birthDate}
-              onChange={(e) => onBirthDateChange(e.target.value)}
-              className="w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={onAnalyzeZodiac}
-            disabled={!birthDate}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-accent py-3.5 text-xs font-bold text-on-accent transition-colors hover:bg-accent-2 disabled:opacity-50"
-          >
-            <span>{selectedChar.name}{tx("에게 별자리 운세 보기")}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+        <div className={FORM}>
+          <BirthInput id="zodiac-birth-date" label={tx("생년월일")} value={birthDate} onChange={onBirthDateChange} />
+          <button type="button" onClick={onAnalyzeZodiac} disabled={!birthDate} className={SUBMIT}>
+            {tx("내 별자리 보기")}
+            <ArrowRight size={18} aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* 입력 폼: 독서 처방전 */}
       {activeTab === "prescription" && (
-        <form onSubmit={onAnalyzePrescription} className="space-y-5 max-w-md mx-auto w-full text-left">
-          <div className="text-center mb-6">
-            <h3 className="text-lg font-bold text-fg">{tx("아라의 가상 서재: AI 독서 처방전")}</h3>
-            <p className="text-xs text-fg-3 mt-1">오늘 지친 마음이나 보고 싶은 분위기를 적어 보세요.</p>
-          </div>
-
-          <div className="space-y-2">
-            <label htmlFor="prescription-query" className="text-xs font-semibold text-fg-2 flex items-center gap-1.5">
-              <Compass className="h-3.5 w-3.5 text-accent-soft" /> 어떤 이야기가 필요한가요?
-            </label>
+        <form onSubmit={onAnalyzePrescription} className={FORM}>
+          <div className="space-y-1.5">
+            <label htmlFor="prescription-query" className={LABEL}>{tx("지금 기분은 어때요?")}</label>
             <textarea
               id="prescription-query"
               required
-              rows={4}
+              rows={3}
               value={prescriptionQuery}
               onChange={(e) => onPrescriptionQueryChange(e.target.value)}
-              placeholder={tx("예: 오늘 회사에서 너무 힘든 일이 있어서 완전 시원하고 통쾌한 사이다 웹툰을 읽으며 스트레스 날려버리고 싶어!")}
-              className="w-full rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none resize-none leading-relaxed"
+              placeholder={tx("예: 지쳤어요. 시원하게 웃고 싶어요.")}
+              className={cn(FIELD, "resize-none py-3 leading-relaxed placeholder:text-fg-3")}
             />
           </div>
-
-          <button
-            type="submit"
-            className="w-full mt-4 rounded-lg bg-accent py-3.5 text-xs font-bold text-on-accent hover:bg-accent-2 transition-colors flex items-center justify-center gap-2"
-          >
-            <span>{selectedChar.name}{tx("에게 도서 추천받기")}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+          <button type="submit" className={SUBMIT}>
+            {tx("책 추천받기")}
+            <ArrowRight size={18} aria-hidden="true" />
           </button>
         </form>
       )}
 
-      {/* 입력 폼: 궁합 */}
       {activeTab === "compatibility" && (
-        <form onSubmit={onAnalyzeCompatibility} className="space-y-5 max-w-md mx-auto w-full text-left">
-          <div className="text-center mb-6">
-            <h3 className="text-lg font-bold text-fg">{tx("두 사람의 궁합 분석 정보 입력")}</h3>
-            <p className="text-xs text-fg-3 mt-1">상대방과의 궁합을 웹툰 콘티 연출 형태로 보여 드려요.</p>
+        <form onSubmit={onAnalyzeCompatibility} className={FORM}>
+          <div className="grid grid-cols-2 gap-3">
+            <BirthInput id="my-birth-date" label={tx("내 생일")} required value={birthDate} onChange={onBirthDateChange} />
+            <BirthInput id="partner-birth-date" label={tx("상대 생일")} required value={partnerBirthDate} onChange={onPartnerBirthDateChange} />
           </div>
-
-          {/* 본인 정보 */}
-          <div className="rounded-xl bg-raised/65 p-4 space-y-3">
-            <span className="text-xs font-bold text-accent uppercase tracking-wider">나의 생년월일시</span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label htmlFor="my-birth-date" className="text-xs font-semibold text-fg-2">{tx("생년월일")} *</label>
-                <input
-                  id="my-birth-date"
-                  type="date"
-                  required
-                  value={birthDate}
-                  onChange={(e) => onBirthDateChange(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg focus:border-accent focus:outline-none"
-                />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="my-birth-time" className="text-xs font-semibold text-fg-2">{tx("태어난 시간")}</label>
-                <input
-                  id="my-birth-time"
-                  type="time"
-                  value={birthTime}
-                  onChange={(e) => onBirthTimeChange(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg focus:border-accent focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* 상대방 정보 */}
-          <div className="rounded-xl bg-raised/65 p-4 space-y-3">
-            <span className="text-xs font-bold text-accent uppercase tracking-wider">상대방의 생년월일시</span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label htmlFor="partner-birth-date" className="text-xs font-semibold text-fg-2">{tx("생년월일")} *</label>
-                <input
-                  id="partner-birth-date"
-                  type="date"
-                  required
-                  value={partnerBirthDate}
-                  onChange={(e) => onPartnerBirthDateChange(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg focus:border-accent focus:outline-none"
-                />
-              </div>
-              <div className="space-y-1">
-                <label htmlFor="partner-birth-time" className="text-xs font-semibold text-fg-2">{tx("태어난 시간")}</label>
-                <input
-                  id="partner-birth-time"
-                  type="time"
-                  value={partnerBirthTime}
-                  onChange={(e) => onPartnerBirthTimeChange(e.target.value)}
-                  className="w-full rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-fg focus:border-accent focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full mt-6 rounded-lg bg-accent py-3.5 text-xs font-bold text-on-accent hover:bg-accent-2 transition-colors flex items-center justify-center gap-2"
-          >
-            <span>{selectedChar.name}{tx("에게 궁합 풀이받기 (웹툰 연출형)")}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
+          <button type="submit" className={SUBMIT}>
+            {tx("궁합 보기")}
+            <ArrowRight size={18} aria-hidden="true" />
           </button>
+          {/* 생일을 적기 전에는 머리의 더보기에서 연다. */}
+          <FortuneFold id="fortune-pair-time" title={tx("태어난 시간")} className={birthDate || partnerBirthDate || birthTime || partnerBirthTime ? undefined : TUCKED_FOLD}>
+            <div className="grid grid-cols-2 gap-3">
+              <BirthInput id="my-birth-time" type="time" label={tx("나")} value={birthTime} onChange={onBirthTimeChange} />
+              <BirthInput id="partner-birth-time" type="time" label={tx("상대")} value={partnerBirthTime} onChange={onPartnerBirthTimeChange} />
+            </div>
+          </FortuneFold>
         </form>
       )}
 
-      {/* 입력 폼: 사주 */}
       {activeTab === "saju" && (
-        <form onSubmit={onAnalyzeSaju} className="space-y-5 max-w-md mx-auto w-full text-left">
-          <div className="text-center mb-6">
-            <h3 className="text-lg font-bold text-fg">{tx("사주팔자 분석 정보 입력")}</h3>
-            <p className="text-xs text-fg-3 mt-1">정확한 연산을 위해 생년월일시를 입력하세요.</p>
-            <p className="text-xs leading-relaxed text-fg-3 mt-2">
-              {tx("이 화면의 사주는 입력한 날짜를 양력으로 해석해요. 음력 생일이거나 윤달·자시(23:00) 경계로 계산하려면 ")}
-              <button
-                type="button"
-                onClick={onNavigateObservatorySaju}
-                className="font-semibold text-accent underline underline-offset-2 hover:text-accent-2"
-              >
-                {tx("관측소 사주")}
-              </button>
-              {tx("를 이용해 주세요.")}
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="birth-date" className="text-xs font-semibold text-fg-2 flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5 text-fg-3" /> 생년월일 (양력 기준)
-            </label>
-            <input
-              id="birth-date"
-              type="date"
-              required
-              value={birthDate}
-              onChange={(e) => onBirthDateChange(e.target.value)}
-              className="w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="birth-time" className="text-xs font-semibold text-fg-2 flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5 text-fg-3" /> {tx("태어난 시간")} (선택사항)
-            </label>
-            <input
-              id="birth-time"
-              type="time"
-              value={birthTime}
-              onChange={(e) => onBirthTimeChange(e.target.value)}
-              className="w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <div id="fortune-saju-gender-label" className="text-xs font-semibold text-fg-2 flex items-center gap-1">
-              <User className="h-3.5 w-3.5 text-fg-3" /> 성별 (선택사항)
-            </div>
+        <form onSubmit={onAnalyzeSaju} className={FORM}>
+          <BirthInput id="birth-date" label={tx("생년월일 (양력)")} required value={birthDate} onChange={onBirthDateChange} />
+          <button type="submit" className={SUBMIT}>
+            {tx("사주 보기")}
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+          <FortuneFold title={tx("시간·성별·음력")}>
+            <BirthInput id="birth-time" type="time" label={tx("태어난 시간")} value={birthTime} onChange={onBirthTimeChange} />
+            <div id="fortune-saju-gender-label" className={LABEL}>{tx("성별")}</div>
             <div role="group" aria-labelledby="fortune-saju-gender-label" aria-label={tx("성별 선택")} className="flex gap-2">
               {["none", "male", "female"].map((g) => (
                 <button
@@ -318,41 +196,41 @@ export function FortuneToolInputForms({
                 </button>
               ))}
             </div>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full mt-6 rounded-lg bg-accent py-3 text-xs font-bold text-on-accent hover:bg-accent-2 transition-colors flex items-center justify-center gap-2"
-          >
-            <span>{selectedChar.name}{tx("에게 사주 풀이받기")}</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </button>
+            <p className="text-sm leading-relaxed text-fg-3">
+              {tx("음력 생일이거나 윤달·자시(23:00) 경계라면 ")}
+              <button type="button" onClick={onNavigateObservatorySaju} className="font-semibold text-accent underline underline-offset-2 hover:text-accent-2">
+                {tx("관측소 사주")}
+              </button>
+              {tx("에서 계산해 주세요.")}
+            </p>
+          </FortuneFold>
         </form>
       )}
 
       {/* 인터랙션: 타로 */}
       {activeTab === "tarot" && (
-        <div className="space-y-6 text-center max-w-lg mx-auto w-full">
+        <div className="mx-auto w-full max-w-md space-y-4 text-center">
           {tarotStep === "idle" && (
-            <div className="py-10 space-y-4">
-              <h3 className="text-lg font-bold text-fg">{tx("오늘의 타로 리딩")}</h3>
-              <p className="text-xs text-fg-3 max-w-sm mx-auto leading-relaxed">
-                정신을 집중하고 카드를 섞은 뒤, 오늘의 조언을 줄 카드를 직접 뽑아보세요.
-              </p>
-              {/* 스프레드 선택 — 카드 배치 도식으로 한눈에 */}
-              <TarotSpreadPicker value={tarotSpread} onChange={onTarotSpreadChange} />
-              <button
-                onClick={onStartTarotShuffle}
-                className="rounded-lg bg-accent px-6 py-2.5 text-xs font-bold text-on-accent hover:bg-accent-2 transition-colors"
-              >
-                타로 카드 섞기 시작
-              </button>
-            </div>
+            <>
+              <div className="flex justify-center pt-2" aria-hidden="true">
+                {[-1, 0, 1].map((turn) => (
+                  <span
+                    key={turn}
+                    className="-mx-3 aspect-[2/3] w-24 rounded-xl border border-warn/20 bg-cover bg-center shadow-md"
+                    style={{ backgroundImage: `url('${resolveAssetUrl("/images/tarot/tarot-back.jpg")}')`, transform: `translateY(${Math.abs(turn) * 6}px) rotate(${turn * 9}deg)` }}
+                  />
+                ))}
+              </div>
+              <button type="button" onClick={onStartTarotShuffle} className={SUBMIT}>{tx("카드 섞기")}</button>
+              <FortuneFold title={`${tx("펼치는 방법")} · ${getCurrentUiLocale().startsWith("ko") ? TAROT_SPREADS[tarotSpread].ko : TAROT_SPREADS[tarotSpread].en}`}>
+                <TarotSpreadPicker value={tarotSpread} onChange={onTarotSpreadChange} />
+              </FortuneFold>
+            </>
           )}
 
           {/* 셔플링 애니메이션 */}
           {tarotStep === "shuffling" && (
-            <div className="py-16 space-y-6">
+            <div className="py-6 space-y-4">
               <div className="flex justify-center items-center gap-3">
                 {[0, 1, 2].map((i) => (
                   <motion.div
@@ -373,14 +251,14 @@ export function FortuneToolInputForms({
                   />
                 ))}
               </div>
-              <p className="text-xs text-fg-3">카드를 정성껏 섞고 있어요...</p>
+              <p className="text-xs text-fg-3">카드를 섞는 중</p>
             </div>
           )}
 
           {/* 카드 드로우 선택 단계 */}
           {tarotStep === "spread" && (
-            <div className="py-8 space-y-6">
-              <h3 className="text-sm font-bold text-fg-2">오늘의 대답을 전해줄 카드를 한 장 터치하세요.</h3>
+            <div className="space-y-4">
+              <h3 className="text-sm font-bold text-fg-2">한 장 고르세요</h3>
               <div className="flex justify-center gap-4">
                 {[0, 1, 2].map((idx) => (
                   <motion.button

@@ -42,7 +42,7 @@ function renderWithTooltips(children: ReactNode) {
 
 function revealByHover(target: HTMLElement): HTMLElement {
   fireEvent.pointerOver(target, { pointerType: "mouse" });
-  act(() => vi.advanceTimersByTime(360));
+  act(() => vi.advanceTimersByTime(400));
   return screen.getByRole("tooltip");
 }
 

@@ -1,26 +1,25 @@
 import { defineBilingualText, translateParallelBilingualCopy, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { SITE_URL } from "@toonstudio/contracts/business";
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUpRight,
   Check,
-  ChevronDown,
   Clapperboard,
   Download,
   Film,
+  Info,
+  Library,
   Link2,
+  Megaphone,
   MonitorPlay,
-  Pause,
-  Play,
+  PenLine,
   Ratio,
+  Send,
   Subtitles,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { useReducedMotion } from "motion/react";
+import { useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
-import { BRAND_FILM_CLOSING_CLIP } from "./brand-clips";
 import {
   buildBrandFilmSpecsCsv,
   downloadBrandFilmCsv,
@@ -28,16 +27,16 @@ import {
   parseBrandFilmEditionParam,
   type BrandFilmEditionId,
 } from "./brand-film-csv";
-import { BrandFilmStoryboard } from "./BrandFilmStoryboard";
 import { CreatorBrandFilm } from "./CreatorBrandFilm";
+import type { CreatorBrandFilmStageController } from "./CreatorBrandFilm";
 import { CREATOR_FILM, HOME_COPY, creatorHomeLocale } from "./creator-home-content";
-import type { CreatorBrandFilmController } from "./creator-film-playback";
 import { PRODUCT_TOUR, formatProductTourDuration } from "./product-tour-content";
-import "./public/intro-panels.css";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import Link from "@/shared/navigation/router-link";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import {
@@ -65,10 +64,9 @@ const PAGE_COPY = {
     intro:
       "아이디어가 첫 장면이 되고, 장면이 한 편의 이야기로 이어지는 순간을 짧은 브랜드 필름에 담았어요. 장면마다 실제 기능으로 바로 이어져요.",
     watch: "브랜드 필름 재생",
-    start: "새 작품 시작하기",
+    start: "새 작품",
     factsLabel: "영상 제작 정보",
     facts: ["24초", "Remotion 모션", "16:9 · 9:16 · 1:1", "한·영 자막"],
-    productionEyebrow: "MADE WITH REMOTION",
     productionTitle: "한 번의 구성으로, 모든 화면에 맞게.",
     productionBody:
       "React 기반 Remotion 컴포지션에서 장면과 글자, 전환을 프레임 단위로 구성하고 웹용 영상으로 렌더링했어요.",
@@ -80,12 +78,7 @@ const PAGE_COPY = {
       ["세 가지 배포 비율", "가로형, 세로형, 정사각형 영상을 따로 렌더링해 웹과 소셜 채널에 바로 쓸 수 있어요."],
       ["자막과 대본", "한국어와 영어 WebVTT 자막, 장면별 이동, 읽을 수 있는 대본을 함께 제공해요."],
     ],
-    closingEyebrow: "CREATE YOUR NEXT STORY",
-    closingTitle: "이제 내 장면을 시작해 보세요.",
-    closingBody:
-      "웹툰 기획부터 드로잉, 3D 장면, 협업, 연재와 운영까지 하나의 제작 흐름으로 이어져요.",
-    backdropBadge: "생성형 AI 배경 영상",
-    promo: "내 작품 홍보 영상 만들기",
+    promo: "홍보 영상 만들기",
   },
   en: {
     pageTitle: "ToonStudio brand film",
@@ -101,7 +94,6 @@ const PAGE_COPY = {
     start: "Start a new work",
     factsLabel: "Film production details",
     facts: ["24 seconds", "Remotion motion", "16:9 · 9:16 · 1:1", "KO · EN captions"],
-    productionEyebrow: "MADE WITH REMOTION",
     productionTitle: "One composition, ready for every screen.",
     productionBody:
       "Scenes, typography and transitions are composed frame by frame in React-based Remotion, then rendered into web-ready video.",
@@ -113,11 +105,6 @@ const PAGE_COPY = {
       ["Three delivery ratios", "Landscape, portrait and square editions are rendered for the web and social channels."],
       ["Captions and transcript", "Korean and English WebVTT captions, chapter navigation and a readable transcript are included."],
     ],
-    closingEyebrow: "CREATE YOUR NEXT STORY",
-    closingTitle: "Start your next scene.",
-    closingBody:
-      "Connect planning, drawing, 3D scenes, collaboration, publishing and series operations in one production flow.",
-    backdropBadge: "AI-generated backdrop",
     promo: "Create a promo for my work",
   },
 } as const;
@@ -137,6 +124,8 @@ export function BrandFilmPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const editionFilter = parseBrandFilmEditionParam(searchParams.get("edition"));
+  // 접기는 들어온 주소로 한 번만 정한다. 안에서 거르기를 바꿔 주소가 달라져도 저절로 닫히지 않는다.
+  const [infoOpen] = useState(() => searchParams.has("edition"));
   const [copiedLink, setCopiedLink] = useState(false);
   const language = useI18n((state) => state.lang);
   const locale = creatorHomeLocale(language);
@@ -144,37 +133,11 @@ export function BrandFilmPage() {
   const documentLocale = normalizeLocaleCode(language) || "en";
   const copy = translateParallelBilingualCopy(t, "brandFilmPage", PAGE_COPY);
   const filmCopy = bi(HOME_COPY.ko, HOME_COPY.en);
-  const filmController = useRef<CreatorBrandFilmController>(null);
-  const reducedMotion = useReducedMotion();
-  const [closingVideoPaused, setClosingVideoPaused] = useState(false);
-  const closingVideoRef = useRef<HTMLVideoElement | null>(null);
-  const isClosingVideoPaused = Boolean(reducedMotion) || closingVideoPaused;
-
-  useEffect(() => {
-    const video = closingVideoRef.current;
-    if (!video) return;
-    if (isClosingVideoPaused) {
-      video.pause();
-    } else {
-      const playPromise = video.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        void playPromise.catch(() => undefined);
-      }
-    }
-  }, [isClosingVideoPaused]);
+  const filmController = useRef<CreatorBrandFilmStageController>(null);
   const visibleSpecs = useMemo(
     () => filterBrandFilmEditionSpecs(editionFilter),
     [editionFilter],
   );
-
-  /** 히어로 버튼도 포스터와 같은 사용자 입력 경로로 바로 재생한다(재생 전에는 영상을 받지 않는다). */
-  const playFilm = (event: MouseEvent<HTMLAnchorElement>) => {
-    const controller = filmController.current;
-    if (!controller || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-    event.preventDefault();
-    document.getElementById("creator-film")?.scrollIntoView({ block: "start" });
-    controller.playFrom(0);
-  };
 
   const editionOptions: readonly { id: BrandFilmEditionId; label: string }[] = [
     { id: "all", label: bi("전체 비율", "All editions") },
@@ -241,13 +204,23 @@ export function BrandFilmPage() {
           title={bi("브랜드 필름", "Brand film")}
           titleId="brand-film-title"
           corner={<SiteContextualSubNav />}
-          action={{ label: bi("재생", "Play"), icon: MonitorPlay, onSelect: () => playFilm({ preventDefault() {} } as unknown as MouseEvent<HTMLAnchorElement>) }}
-          more={[{ label: t(FULL_TOUR_KEY), to: "/product-tour", icon: ArrowRight }] satisfies MoreItem[]}
+          action={{ label: bi("재생", "Play"), icon: MonitorPlay, onSelect: () => filmController.current?.playFrom(0) }}
+          more={[
+            { id: "film-downloads", label: bi("영상 받기", "Download the film"), icon: Download, opensPanel: true, onSelect: () => filmController.current?.showDownloads() },
+            { id: "film-tour", label: t(FULL_TOUR_KEY), icon: ArrowRight, to: "/product-tour" },
+            { id: "film-start", label: copy.start, icon: PenLine, to: "/create" },
+            { id: "film-publish", label: bi("연재 준비", "Prepare to publish"), icon: Send, to: "/studio/publish" },
+            { id: "film-promo", label: copy.promo, icon: Film, to: "/showcase/promo" },
+            { id: "film-library", label: bi("홍보 영상 자료실 219편", "Promo video library (219 clips)"), icon: Library, to: "/promo-library" },
+            { id: "film-promote", label: bi("작품 홍보", "Promote"), icon: Megaphone, to: "/community/promote" },
+            { id: "film-about", label: copy.back, icon: Info, to: "/about" },
+          ] satisfies MoreItem[]}
           moreLabel={bi("더보기", "More")}
         />
-      </div>
-
-      <div className="mk-shell mt-3">
+        <PageExtra>
+          <p>{copy.intro}</p>
+          <p>{copy.facts.join(" · ")}</p>
+        </PageExtra>
         <SurfaceTelemetryAudioHud
           testId="brand-film-telemetry-hud"
           locale={isKo ? "ko" : "en"}
@@ -261,15 +234,25 @@ export function BrandFilmPage() {
         />
       </div>
 
-      <section className="mk-shell brand-film-page__film-shell" aria-label={copy.watch}>
-        <CreatorBrandFilm copy={filmCopy} locale={locale} hideHeading controllerRef={filmController} />
-      </section>
+      <div className="mk-shell brand-film-page__film-shell">
+        <CreatorBrandFilm
+          key={location.hash}
+          copy={filmCopy}
+          locale={locale}
+          hideHeading
+          folded={location.hash !== "#creator-film"}
+          controllerRef={filmController}
+        />
+      </div>
 
-      <BrandFilmStoryboard />
-
-      <details className="mk-shell intro-more brand-film-page__tools">
-        <summary>{bi("비율·사양", "Ratios & specs")}</summary>
-        <div className="intro-more__body">
+      <div className="mk-shell brand-film-page__more">
+        <SiteDisclosure
+          title={bi("제작 정보", "About the film")}
+          icon={Clapperboard}
+          defaultOpen={infoOpen}
+          className="brand-film-page__production"
+          bodyClassName="brand-film-page__production-body"
+        >
           <ul className="mk-chip-list mk-chip-list--rail" aria-label={copy.factsLabel}>
             {copy.facts.map((fact) => <li key={fact} className="mk-chip">{fact}</li>)}
           </ul>
@@ -322,20 +305,8 @@ export function BrandFilmPage() {
               {bi("제작 사양 CSV 받기", "Export specs CSV")}
             </button>
           </div>
-        </div>
-      </details>
-
-      {/* 영상을 어떻게 만들었는지는 궁금한 사람만 펼쳐 본다. */}
-      <div className="mk-shell brand-film-page__more">
-        <details className="mk-fold brand-film-page__production">
-          <summary className="min-h-11">
-            <span className="mk-fold__text">
-              <span className="mk-eyebrow">{copy.productionEyebrow}</span>
-              <span id="brand-film-production-title" className="mk-fold__title">{copy.productionTitle}</span>
-            </span>
-            <ChevronDown size={18} aria-hidden="true" />
-          </summary>
-          <p className="mk-body brand-film-page__production-body">{copy.productionBody}</p>
+          <h2 className="brand-film-page__production-title">{copy.productionTitle}</h2>
+          <p className="mk-body">{copy.productionBody}</p>
           <p className="mk-body brand-film-page__production-note">{copy.productionNote}</p>
           <div className="brand-film-page__production-links">
             <Link href="/about/technology/videos" className="mk-link inline-flex min-h-11 items-center">
@@ -359,74 +330,8 @@ export function BrandFilmPage() {
               );
             })}
           </div>
-        </details>
-
-        <section className="mk-closing brand-film-page__closing" aria-labelledby="brand-film-closing-title">
-          <div className="brand-film-page__closing-media" aria-hidden="true">
-            <video
-              ref={closingVideoRef}
-              autoPlay={!isClosingVideoPaused}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              tabIndex={-1}
-              src={BRAND_FILM_CLOSING_CLIP.src}
-              width={BRAND_FILM_CLOSING_CLIP.width}
-              height={BRAND_FILM_CLOSING_CLIP.height}
-            />
-          </div>
-          <div>
-            <p className="mk-eyebrow">{copy.closingEyebrow}</p>
-            <h2 id="brand-film-closing-title" className="mk-h2">{copy.closingTitle}</h2>
-            <p className="mk-body">{copy.closingBody}</p>
-            <span className="brand-film-page__clip-badge">
-              <Film size={13} aria-hidden="true" />
-              {copy.backdropBadge}
-            </span>
-            {!reducedMotion ? (
-              <button
-                type="button"
-                className="brand-film-page__clip-badge min-h-11"
-                aria-pressed={closingVideoPaused}
-                onClick={() => setClosingVideoPaused((prev) => !prev)}
-              >
-                {closingVideoPaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
-                <span>{closingVideoPaused ? bi("배경 영상 재생", "Play backdrop video") : bi("배경 영상 일시정지", "Pause backdrop video")}</span>
-              </button>
-            ) : null}
-          </div>
-          <div className="mk-actions">
-            <Link href="/create" className="mk-button mk-button--primary min-h-11">
-              {copy.start}
-              <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-            <Link href="/showcase/promo" className="mk-button min-h-11">
-              {copy.promo}
-            </Link>
-            <Link href="/promo-library" className="mk-button min-h-11">
-              {bi("홍보 영상 자료실 219편", "Promo video library (219 clips)")}
-            </Link>
-            <Link href="/community/promote" className="mk-button min-h-11">
-              {bi("신작·작가 홍보 게시판", "Creator promotion board")}
-            </Link>
-          </div>
-        </section>
-
-        <div className="brand-film-page__back">
-          <Link href="/about" className="mk-back inline-flex min-h-11 items-center">
-            <ArrowLeft size={16} aria-hidden="true" />
-            {copy.back}
-          </Link>
-        </div>
-
-        <details className="mk-fold">
-          <summary className="min-h-11">
-            <span className="mk-fold__text"><span className="mk-fold__title">{bi("기술·발표 자료 이어 보기", "Continue with the engineering and presentation material")}</span></span>
-            <ChevronDown size={18} aria-hidden="true" />
-          </summary>
-          <ServiceStoryJourney current="brand" className="brand-film-page__journey" />
-        </details>
+          <ServiceStoryJourney current="brand" />
+        </SiteDisclosure>
       </div>
     </div>
   );

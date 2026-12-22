@@ -64,10 +64,16 @@ function renderPage(entry = "/studio/ai-lab") {
   );
 }
 
-function runtimeDisclosure(): HTMLDetailsElement {
-  const element = document.querySelector("details[data-ai-runtime-disclosure]");
-  if (!(element instanceof HTMLDetailsElement)) throw new Error("내 AI 런타임 접이식이 없습니다");
-  return element;
+function runtimeGroup(): HTMLElement {
+  const group = document.querySelector<HTMLElement>("[data-ai-runtime-group]");
+  if (!group) throw new Error("영상·3D 갈래가 없습니다");
+  return group;
+}
+
+/** 갈래를 고른 뒤에는 그림 타일 대신 머리의 이름표에서 바꾼다. */
+function switchGroup(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /, AI 도구 갈래$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
 }
 
 beforeEach(() => {
@@ -89,63 +95,82 @@ afterEach(() => {
 });
 
 describe("PersonalInferencePage AI hub", () => {
-  it("starts with Luna's suggestions and compares every AI entry before the runtime", () => {
+  it("starts with Luna's suggestions and compares every AI entry before the runtime", async () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { level: 1, name: "AI와 함께, 아이디어를 장면으로" })).toBeTruthy();
-    const nav = screen.getByRole("navigation", { name: "AI 도구 이동" });
-    expect(within(nav).getByRole("link", { name: /AI 크리에이티브 디렉터/u }).getAttribute("aria-current")).toBe("page");
-    expect(within(nav).getByRole("link", { name: /생성 실험실/u }).getAttribute("href")).toBe("/studio/generate");
-    expect(screen.getByRole("list", { name: "제안 목록" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "AI 도우미" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect((await screen.findByRole("menuitem", { name: /AI 크리에이티브 디렉터/u })).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("menuitem", { name: /생성 실험실/u }).getAttribute("href")).toBe("/studio/generate");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+    // 갈래는 고른 것 하나만 보인다.
+    expect(screen.queryByRole("button", { name: /, 제안 목록$/u })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "아이디어 받기" }));
+    expect(screen.getByRole("button", { name: /, 제안 목록$/u })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "AI로 할 수 있는 일" }));
     expect(screen.getByRole("heading", { name: "AI로 할 수 있는 일 · 사용 조건" })).toBeTruthy();
-    expect(screen.getByText("AI 창작 허브")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /, 제안 목록$/u })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    // 갈래를 고르면 그림 타일은 물러나고, 이름표의 "모두 보기"로 돌아온다.
+    expect(screen.queryByRole("group", { name: "AI 도구 갈래" })).toBeNull();
+    switchGroup("모두 보기");
+    expect(screen.getByRole("group", { name: "AI 도구 갈래" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "글·코믹" }));
     const creation = screen.getByRole("region", { name: "집필에서 코믹 제작까지" });
     expect(within(creation).getByRole("link", { name: /집필 도구 75개 열기/u }).getAttribute("href")).toBe("/studio/story-tools");
     expect(within(creation).getByRole("link", { name: /코믹 제작 시작/u }).getAttribute("href")).toBe("/studio/compose/new");
-    expect(screen.getByText("단계별 AI 보조 도구")).toBeTruthy();
-    expect(screen.getByText("지원 범위와 조건")).toBeTruthy();
+    switchGroup("단계별");
+    expect(screen.getByRole("heading", { name: "단계별 AI 도구" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "집필에서 코믹 제작까지" })).toBeNull();
     expect(screen.queryByText("AI Creative Hub")).toBeNull();
     expect(screen.queryByText("SMART AI ASSIST BY STAGE")).toBeNull();
     expect(screen.queryByText("What AI can do")).toBeNull();
-    const step6Ctas = screen.getAllByRole("link", { name: /연재 관리 열기/u });
+    const step6Ctas = screen.getAllByRole("link", { name: /마감 검수.*연재 관리 열기/u });
     expect(step6Ctas.length).toBeGreaterThanOrEqual(1);
     for (const cta of step6Ctas) expect(cta.getAttribute("href")).toBe("/production");
     expect(document.querySelector('a[href="/studio/ops"]')).toBeNull();
-    // 고급 기능인 내 AI 런타임은 접어 두되, 기능과 주소(#ai-runtime)는 그대로 있다.
-    const disclosure = runtimeDisclosure();
-    expect(disclosure.open).toBe(false);
-    expect(within(disclosure).getByText("내 AI 런타임 · 고급")).toBeTruthy();
-    expect(within(disclosure).getByRole("heading", { name: "내 AI 런타임으로 영상·3D 변환", hidden: true })).toBeTruthy();
+    // 내 컴퓨터로 만드는 갈래는 고르기 전까지 감춰 두되, 기능과 주소(#ai-runtime)는 그대로 있다.
+    const group = runtimeGroup();
+    expect(group.hidden).toBe(true);
+    expect(within(group).getByRole("heading", { name: "내 컴퓨터로 만들기", hidden: true })).toBeTruthy();
     expect(document.getElementById("ai-runtime")).toBeTruthy();
   });
 
   it("opens the advanced runtime when the visitor comes for it or already connected one", () => {
     renderPage("/studio/ai-lab#ai-runtime");
-    expect(runtimeDisclosure().open).toBe(true);
+    expect(runtimeGroup().hidden).toBe(false);
     cleanup();
 
     renderPage("/studio/ai-lab#ai-generation-settings");
-    expect(runtimeDisclosure().open).toBe(true);
+    expect(runtimeGroup().hidden).toBe(false);
     cleanup();
 
     renderPage("/studio/ai-lab#ai-tools");
-    expect(runtimeDisclosure().open).toBe(false);
+    expect(runtimeGroup().hidden).toBe(true);
     cleanup();
 
     mocks.configured = true;
     renderPage();
-    expect(runtimeDisclosure().open).toBe(true);
+    expect(runtimeGroup().hidden).toBe(false);
   });
 });
 
 describe("PersonalInferencePage empty workflow", () => {
   it("turns an unconfigured runtime into a direct setup and diagnostics path", () => {
-    renderPage();
+    renderPage("/studio/ai-lab#ai-runtime");
 
-    expect(screen.getByRole("heading", { name: "런타임을 연결하면 작업 기록이 여기에 모여요", hidden: true })).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: /클라우드 런타임 연결|클라우드 런타임 설정/, hidden: true })
-      .some((link) => link.getAttribute("href") === "/settings/ai")).toBe(true);
-    expect(screen.getByRole("link", { name: "연결 문제 진단", hidden: true }).getAttribute("href")).toBe("/help");
+    expect(screen.getByRole("heading", { name: "내 컴퓨터를 연결하면 시작해요" })).toBeTruthy();
+    // 비용과 필요한 것은 접지 않고 보인다.
+    expect(screen.getByText("내 비용만")).toBeTruthy();
+    expect(screen.getByText("주소와 암호")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "컴퓨터 연결" }).getAttribute("href")).toBe("/settings/ai?source=inference&section=advanced");
+    fireEvent.keyDown(screen.getByRole("button", { name: "컴퓨터 연결 더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "연결 문제 풀기" }).getAttribute("href")).toBe("/help");
+    expect(screen.getByRole("menuitem", { name: "내 기기 점검" }).getAttribute("href")).toBe("/devices");
+    expect(screen.getByRole("menuitem", { name: "Ollama 연결 안내" }).getAttribute("href")).toBe("/integrations");
     expect(screen.queryByText("아직 작업이 없습니다.")).toBeNull();
     expect(mocks.capabilities).not.toHaveBeenCalled();
     expect(mocks.jobs).not.toHaveBeenCalled();
@@ -156,10 +181,9 @@ describe("PersonalInferencePage empty workflow", () => {
 
     renderPage();
 
-    expect(await screen.findByRole("heading", { name: "첫 변환 작업을 시작하세요" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "생성 설정으로 이동" }).getAttribute("href")).toBe(
-      "/studio/ai-lab#ai-generation-settings",
-    );
+    expect(await screen.findByRole("heading", { name: "그림을 고르고 만들기를 눌러요" })).toBeTruthy();
+    expect(screen.getByLabelText("원본 파일")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "만들기" }) as HTMLButtonElement).disabled).toBe(true);
     expect(document.getElementById("ai-generation-settings")).toBeTruthy();
     expect(mocks.capabilities).toHaveBeenCalledOnce();
     expect(mocks.jobs).toHaveBeenCalledOnce();

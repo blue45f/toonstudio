@@ -1,4 +1,4 @@
-import { ChevronDown, Link2, Gift } from "lucide-react";
+import { Bookmark, ChevronDown, Link2, Gift } from "lucide-react";
 import React from "react";
 
 import {
@@ -61,6 +61,8 @@ export interface SearchFacetPanelProps {
   setFreeOnly: React.Dispatch<React.SetStateAction<boolean>>;
   adaptedOnly: boolean;
   setAdaptedOnly: React.Dispatch<React.SetStateAction<boolean>>;
+  savedOnly: boolean;
+  setSavedOnly: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export function SearchFacetPanel({
@@ -88,6 +90,8 @@ export function SearchFacetPanel({
   setFreeOnly,
   adaptedOnly,
   setAdaptedOnly,
+  savedOnly,
+  setSavedOnly,
 }: SearchFacetPanelProps) {
   return (
     <div className="flex flex-col">
@@ -258,6 +262,20 @@ export function SearchFacetPanel({
           >
             <Link2 size={15} />
             {t("search.explorer.option.adapted")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSavedOnly((current) => !current)}
+            className={cn(
+              "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors max-lg:min-h-11 pointer-coarse:min-h-11",
+              savedOnly
+                ? "border-accent/55 bg-accent-soft text-accent border"
+                : "border-line bg-card text-fg-2 hover:text-fg"
+            )}
+            aria-pressed={savedOnly}
+          >
+            <Bookmark size={15} className={savedOnly ? "fill-current" : ""} />
+            {t("search.explorer.savedOnly")}
           </button>
         </div>
       </FacetGroup>

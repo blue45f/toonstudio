@@ -110,12 +110,8 @@ describe("MotionWebtoonPage rig query sync, share link, and cue-sheet CSV", () =
       screen.getByTestId("mw-aspect-preset-9x16").getAttribute("aria-pressed"),
     ).toBe("true");
 
-    const copyBtn = screen.getByTestId("motion-webtoon-copy-share-link");
-    const exportBtn = screen.getByTestId("motion-webtoon-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "회차 공유 링크 복사" }));
     await waitFor(() =>
       expect(copyText).toHaveBeenCalledWith(
         expect.stringContaining("aspect=9%3A16#motion-episode="),
@@ -124,7 +120,9 @@ describe("MotionWebtoonPage rig query sync, share link, and cue-sheet CSV", () =
 
     const createObjectURL = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:motion-csv");
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "공유 링크 복사됨" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "연출 큐시트 CSV" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
 
     act(() => {

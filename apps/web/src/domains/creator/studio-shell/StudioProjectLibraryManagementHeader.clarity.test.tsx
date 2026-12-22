@@ -40,16 +40,14 @@ afterEach(() => {
 });
 
 describe("작업 홈의 첫 행동과 상태 안내", () => {
-  it("빈 작업 목록은 시작 일러스트와 그리기·파일 열기·샘플 경로를 제공한다", () => {
+  it("빈 작업 목록은 장면 하나와 그리기를 보여 주고 파일 열기·샘플은 ⋯에 둔다", () => {
     showHeader("/studio", true);
     const first = screen.getByRole("region", { name: "첫 원고" });
-    const visual = first.querySelector("img");
-    expect(visual?.getAttribute("src")).toBe("/brand/page-guides/studio-library-start.webp");
-    expect(visual?.getAttribute("alt")).toBe("");
+    expect(first.querySelectorAll(".scene-panel")).toHaveLength(1);
     expect(within(first).getByRole("link", { name: "그리기" }).getAttribute("href")).toBe("/create");
-    expect(within(first).getByRole("link", { name: "파일 열기" }).getAttribute("href")).toBe("/studio/import");
     const more = within(first).getByRole("button", { name: "다른 시작" });
     fireEvent.keyDown(more, { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "파일 열기" }).getAttribute("href")).toBe("/studio/import");
     expect(screen.getByRole("menuitem", { name: "샘플 제작 흐름 보기" }).getAttribute("href")).toBe(
       "/production/projects/sample-project/overview",
     );
@@ -75,8 +73,9 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
   });
 
   it("작업이 없어도 통합 검색을 상단에서 열 수 있는 진입점을 제공한다", () => {
-    showHeader();
-    fireEvent.click(screen.getByRole("button", { name: "작품·도구 검색" }));
+    showHeader("/studio", true);
+    fireEvent.keyDown(screen.getByRole("button", { name: "다른 시작" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "작품·도구 검색" }));
     expect(useUi.getState().commandPaletteOpen).toBe(true);
   });
 
@@ -97,10 +96,10 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(within(recovery).getByRole("link", { name: "새 작업 시작" }).getAttribute("href")).toBe("/create");
   });
 
-  it("빈 목록의 머리는 제목과 관리 ⋯뿐이고, 시작은 본문의 '그리기' 장면이 맡는다", () => {
+  it("빈 목록의 쪽 머리는 본문의 장면 하나이고 제목도 하나뿐이다", () => {
     // 첫 방문: 머리의 '새 작업'·'파일 가져오기'·안내 문장은 본문 첫 작품 블록과 겹치므로 그리지 않는다.
-    const header = showHeader();
-    expect(screen.getByRole("heading", { level: 1, name: "내 작업" })).toBeTruthy();
+    const header = showHeader("/studio", true);
+    expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["내 작업"]);
     expect(screen.queryByRole("link", { name: "새 작업" })).toBeNull();
     expect(screen.queryByRole("link", { name: "파일 가져오기" })).toBeNull();
     expect(screen.queryByText("새 작업을 시작하거나 원고 파일을 가져오세요.")).toBeNull();
@@ -121,10 +120,11 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     // 형식 카드·'바로 작업 시작하기' 상자·샘플 접이는 그리지 않는다. 같은 시작 방법이 /create와 /studio/new에 있다.
     const firstWork = screen.getByRole("region", { name: "첫 원고" });
     expect(within(firstWork).getByRole("link", { name: "그리기" }).getAttribute("href")).toBe("/create");
-    expect(within(firstWork).getByRole("link", { name: "파일 열기" }).getAttribute("href")).toBe("/studio/import");
+    expect(within(firstWork).getAllByRole("link")).toHaveLength(1);
     expect(firstWork.querySelector(".studio-vivid-eyebrow")).toBeNull();
-    expect(within(firstWork).getAllByRole("heading")).toHaveLength(1);
+    expect(within(firstWork).getAllByRole("heading").map((heading) => heading.textContent)).toEqual(["첫 원고", "내 작업"]);
     fireEvent.keyDown(within(firstWork).getByRole("button", { name: "다른 시작" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "파일 열기" }).getAttribute("href")).toBe("/studio/import");
     expect(screen.getByRole("menuitem", { name: "시작 방법 모두 보기" }).getAttribute("href")).toBe("/create");
     expect(screen.getByRole("menuitem", { name: "실습 과정으로 배우기" }).getAttribute("href")).toBe("/learn/studio");
     expect(screen.queryByText("바로 작업 시작하기")).toBeNull();
@@ -134,8 +134,9 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
   });
 
   it("머리의 ⋯는 보관함·휴지통을 두 번 안에 열고, 첫 방문에는 파일 가져오기를 겹쳐 두지 않는다", () => {
-    showHeader();
-    fireEvent.keyDown(screen.getByRole("button", { name: "작업 관리" }), { key: "Enter" });
+    showHeader("/studio", true);
+    expect(screen.queryByRole("button", { name: "작업 관리" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "다른 시작" }), { key: "Enter" });
     expect(screen.getByRole("menuitem", { name: "보관함" }).getAttribute("href")).toBe("/studio?view=archived");
     expect(screen.getByRole("menuitem", { name: "휴지통" }).getAttribute("href")).toBe("/studio?view=trash");
     expect(screen.queryByRole("menuitem", { name: "파일 가져오기" })).toBeNull();
@@ -170,7 +171,7 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(quickStart.querySelector(".studio-vivid-eyebrow")).toBeNull();
     const startRoutes = within(quickStart).getByRole("navigation", { name: "작업 시작 방식" });
     expect(within(startRoutes).getAllByRole("link")).toHaveLength(4);
-    expect(within(startRoutes).getByRole("link", { name: /원고 파일 불러오기/u }).getAttribute("href"))
+    expect(within(startRoutes).getByRole("link", { name: /^파일 열기\. /u }).getAttribute("href"))
       .toBe("/studio/import");
     expect(startRoutes.closest("details")).toBe(toolbox);
     const sampleDetails = quickStart.querySelector<HTMLDetailsElement>('[data-studio-dialogue-sample-disclosure="true"]');

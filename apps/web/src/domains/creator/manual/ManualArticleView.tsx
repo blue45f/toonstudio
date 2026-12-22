@@ -1,29 +1,29 @@
-import { ArrowLeft, ArrowRight, Check, Copy, Info, Link2, Printer, RotateCcw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, Link2, RotateCcw } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { manualLeadSection, manualStepScene, splitManualStep } from "./manual-article-scenes";
 import { manualArticleScreen, manualSectionTool, manualStepRegions, type ManualArticleScreen } from "./manual-article-screens";
-import { manualSectionToolHref, manualWorkspaceHref } from "./manual-deep-link";
+import { manualSectionToolHref } from "./manual-deep-link";
 import { manualRegionCopy, manualRegionNumber } from "./manual-screen-map";
 import { ManualArticleAudioReader } from "./ManualArticleAudioReader";
-import { ManualCategoryIcon } from "./ManualCategoryIcon";
 import { ManualCrossToolTranslator, ManualExportSpecSimulator } from "./ManualInteractiveWorkbench";
 import { ManualArticleStageBridge } from "./ManualPipelineCompassSection";
 import { ManualScreenMap } from "./ManualScreenMap";
 import { preserveManualReturnQuery } from "./manual-workbench-model";
-import { MANUAL_SHORTCUTS, MANUAL_UPDATED, MANUAL_WORKSPACE_LABELS, type ManualArticle } from "./studio-manual-data";
+import { MANUAL_SHORTCUTS, MANUAL_UPDATED, type ManualArticle, type ManualSection } from "./studio-manual-data";
 import {
   adjacentManualArticles,
   findManualArticle,
-  findManualCategory,
   manualArticleHref,
   manualReadingMinutes,
 } from "./studio-manual-search";
 
-const ART_ROOT = "/brand/illustrated-20260928";
 const ARTICLE_STEP_STORAGE_PREFIX = "toonstudio-manual-article-steps:";
 
 function loadArticleStepProgress(articleId: string): Record<string, boolean> {
@@ -102,7 +102,7 @@ function SectionAnchorCopyButton({ sectionId, sectionTitle }: { readonly section
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // 클립보드 미지원 환경에서는 상단 주소 복사 버튼이 폴백을 제공한다.
+      // 클립보드 미지원 환경에서는 쪽 머리 더보기의 주소 복사가 폴백을 제공한다.
     }
   }
 
@@ -119,38 +119,6 @@ function SectionAnchorCopyButton({ sectionId, sectionTitle }: { readonly section
   );
 }
 
-function ManualCopyButton() {
-  const bt = useBilingual("StudioManualPage.copy");
-  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
-  const [fallback, setFallback] = useState("");
-  async function copyAddress() {
-    try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
-      await navigator.clipboard.writeText(window.location.href);
-      setStatus("copied");
-    } catch {
-      setFallback(window.location.href);
-      setStatus("failed");
-    }
-  }
-  return (
-    <div className="manual-copy">
-      <button type="button" onClick={() => { void copyAddress(); }}>
-        {status === "copied" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-        {bt("주소 복사", "Copy link")}
-      </button>
-      <span role="status" className="manual-copy-status">
-        {status === "copied"
-          ? bt("주소를 복사했어요.", "Link copied.")
-          : status === "failed"
-            ? bt("클립보드 권한이 없어 복사하지 못했어요. 아래 주소를 선택해 직접 복사하세요.", "Clipboard blocked. Select the address below to copy it.")
-            : ""}
-      </span>
-      {status === "failed" && <input aria-label={bt("직접 복사할 매뉴얼 주소", "Manual address to copy")} readOnly value={fallback} onFocus={(event) => event.currentTarget.select()} />}
-    </div>
-  );
-}
-
 function useScrollToKnownAnchor(article: ManualArticle) {
   const { hash } = useLocation();
   useEffect(() => {
@@ -164,17 +132,109 @@ function useScrollToKnownAnchor(article: ManualArticle) {
       || (article.id === "shortcuts" && (anchor === "shortcut-table" || anchor === "manual-translator-title"));
     if (!knownAnchor) return;
     const frame = requestAnimationFrame(() => {
-      document.getElementById(anchor)?.scrollIntoView({ block: "start" });
+      const target = document.getElementById(anchor);
+      // 접힌 섹션을 가리키는 주소면 먼저 편다.
+      const fold = target?.closest("details");
+      if (fold) fold.open = true;
+      target?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
   }, [article, hash]);
 }
 
-/** 문서 한 편: 머리말·공정 브리지·목차·따라하기 체크 단계·규격 시뮬레이터·관련 도구 바로가기·이전/다음 문서. */
+/** 인쇄할 때는 접어 둔 섹션까지 모두 종이에 싣고, 끝나면 되돌린다. */
+function useOpenFoldsForPrint() {
+  const body = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let opened: HTMLDetailsElement[] = [];
+    const open = () => {
+      opened = [...(body.current?.querySelectorAll<HTMLDetailsElement>("details:not([open])") ?? [])];
+      opened.forEach((fold) => { fold.open = true; });
+    };
+    const restore = () => {
+      opened.forEach((fold) => { fold.open = false; });
+      opened = [];
+    };
+    window.addEventListener("beforeprint", open);
+    window.addEventListener("afterprint", restore);
+    return () => {
+      window.removeEventListener("beforeprint", open);
+      window.removeEventListener("afterprint", restore);
+    };
+  }, []);
+  return body;
+}
+
+/** 섹션 하나. 먼저 볼 섹션은 펼쳐 두고, 나머지는 제목 한 줄로 접는다. */
+function SectionShell({ id, title, lead, children }: { readonly id: string; readonly title: string; readonly lead: boolean; readonly children: ReactNode }) {
+  const body = (
+    <>
+      {children}
+      <SectionAnchorCopyButton sectionId={id} sectionTitle={title} />
+    </>
+  );
+  return (
+    <section className="manual-section" data-lead={lead ? "true" : undefined} aria-labelledby={id}>
+      {lead ? <><h2 id={id}>{title}</h2>{body}</> : (
+        <details className="manual-fold">
+          <summary><h2 id={id}>{title}</h2></summary>
+          {body}
+        </details>
+      )}
+    </section>
+  );
+}
+
+/** 단계마다 움직이는 그림 한 장과 한 줄. 그림을 누르면 "했어요" 표시가 된다. */
+function StepPictures({ articleId, section, doneSteps, onToggle }: {
+  readonly articleId: string;
+  readonly section: ManualSection;
+  readonly doneSteps: Readonly<Record<string, boolean>>;
+  readonly onToggle: (stepKey: string) => void;
+}) {
+  const bt = useBilingual("StudioManualPage.article");
+  const screen = manualArticleScreen(articleId);
+  const regions = manualStepRegions(screen, section.id);
+  return (
+    <ol className="manual-step-pictures">
+      {section.steps?.map((text, index) => {
+        const stepKey = `${section.id}:${index}`;
+        const done = Boolean(doneSteps[stepKey]);
+        const scene = manualStepScene(articleId, section.id, index);
+        const region = regions[index];
+        const { name, body } = splitManualStep(text);
+        return (
+          <li key={text} data-done={done ? "true" : "false"}>
+            <button
+              type="button"
+              className="manual-step-picture"
+              aria-pressed={done}
+              aria-label={bt(
+                `${section.title} ${index + 1}번 단계 완료 표시`,
+                `Mark ${section.title} step ${index + 1} complete`,
+              )}
+              onClick={() => onToggle(stepKey)}
+            >
+              {scene ? <ScenePanel scene={scene} ratio="photo" playback="hover" decorative /> : null}
+              <span className="manual-step-count" aria-hidden="true">{done ? <Check size={18} strokeWidth={3} /> : index + 1}</span>
+            </button>
+            <span className="manual-step-text">
+              <span>{name ? <><strong>{name}</strong>: </> : null}{body}</span>
+              {screen && region ? <StepLocation screen={screen} region={region} /> : null}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** 문서 한 편: 따라 하기 그림을 먼저 펼치고, 설명 섹션은 접어 둔다. 요약·듣기·공정·목차는 쪽 머리의 ⓘ로 간다. */
 export function ManualArticleView({ article }: { readonly article: ManualArticle }) {
   const bt = useBilingual("StudioManualPage.article");
   const location = useLocation();
   useScrollToKnownAnchor(article);
+  const printBody = useOpenFoldsForPrint();
   const [doneSteps, setDoneSteps] = useState<Record<string, boolean>>(() =>
     loadArticleStepProgress(article.id),
   );
@@ -183,14 +243,11 @@ export function ManualArticleView({ article }: { readonly article: ManualArticle
     setDoneSteps(loadArticleStepProgress(article.id));
   }, [article.id]);
 
-  const category = findManualCategory(article.category);
   const { previous, next } = adjacentManualArticles(article.id);
-  const workspace = MANUAL_WORKSPACE_LABELS[article.workspace];
-  // 매뉴얼 딥링크(S2-9): 도착 표면이 맥락 배너·복귀 행동을 제공하도록 복귀 맥락 계약을 실어 보낸다.
-  const workspaceHref = manualWorkspaceHref(article);
-  const workspaceLabel = workspace ? bt(workspace.ko, workspace.en) : bt("관련 작업 공간 열기", "Open the related workspace");
   const minutes = manualReadingMinutes(article);
   const screen = manualArticleScreen(article.id);
+  const lead = manualLeadSection(article);
+  const sections = lead ? [lead, ...article.sections.filter((section) => section !== lead)] : article.sections;
   const contents = [
     ...article.sections.map((section) => ({ id: section.id, title: section.title })),
     ...(article.id === "shortcuts" ? [{ id: "shortcut-table", title: "기본 단축키 표" }] : []),
@@ -215,183 +272,103 @@ export function ManualArticleView({ article }: { readonly article: ManualArticle
     saveArticleStepProgress(article.id, {});
   }
 
+  const progressLabel = bt(
+    `따라하기 체크 ${completedStepCount}/${allStepKeys.length}단계`,
+    `Follow-along ${completedStepCount}/${allStepKeys.length} steps`,
+  );
+
   return (
     <>
-      <header className="manual-article-head">
-        <p className="manual-article-category">
-          <ManualCategoryIcon categoryId={article.category} size={15} />
-          {category ? bt(category.title, category.titleEn) : article.category}
-        </p>
-        <h1 id="manual-title" lang="ko">{article.title}</h1>
+      <PageExtra>
         <p className="manual-summary" lang="ko">{article.summary}</p>
         <p className="manual-meta">
           {bt(`읽는 시간 약 ${minutes}분`, `About ${minutes} min read`)} · <time dateTime={MANUAL_UPDATED}>{bt(`${MANUAL_UPDATED.replaceAll("-", ".")} 업데이트`, `Updated ${MANUAL_UPDATED}`)}</time>
         </p>
-        <div className="manual-actions manual-no-print">
-          <Link className="manual-primary" to={workspaceHref}>
-            {workspaceLabel}
-            <ArrowRight size={15} aria-hidden="true" />
-          </Link>
-          <ManualCopyButton key={article.id} />
-          <button type="button" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />{bt("인쇄", "Print")}</button>
-        </div>
-      </header>
-
-      <ManualArticleStageBridge article={article} currentSearch={location.search} />
-
-      {category && !screen ? (
-        <figure className="manual-figure">
-          <img
-            src={`${ART_ROOT}/${category.art}-640.webp`}
-            srcSet={`${ART_ROOT}/${category.art}-320.webp 320w, ${ART_ROOT}/${category.art}-640.webp 640w`}
-            sizes="(min-width: 960px) 44rem, 92vw"
-            width={640}
-            height={637}
-            loading="lazy"
-            decoding="async"
-            alt={bt(`${category.title} 예시 일러스트`, `${category.titleEn} example illustration`)}
-          />
-          <figcaption>
-            <Info size={14} aria-hidden="true" />
-            {bt("예시 일러스트예요. 실제 화면은 스튜디오에서 확인하세요.", "Example illustration. Check the real screen in Studio.")}
-          </figcaption>
-        </figure>
-      ) : null}
-
-      <div className="manual-article-layout">
-        <nav className="manual-toc manual-no-print" aria-label={bt("문서 내 목차", "On this page")}>
-          <p className="manual-toc-title">{bt("이 문서의 목차", "On this page")}</p>
+        <p className="manual-meta">{bt("작업 공간이나 기기, 사용자 설정에 따라 쓸 수 있는 기능이 다를 수 있어요.", "Available features depend on the workspace, device and settings.")}</p>
+        <nav className="manual-toc" aria-label={bt("문서 내 목차", "On this page")}>
           <ol>
             {contents.map((entry, index) => (
               <li key={entry.id}><a href={`#${entry.id}`} lang="ko"><span aria-hidden="true">{index + 1}</span>{entry.title}</a></li>
             ))}
           </ol>
         </nav>
+        <ManualArticleAudioReader
+          article={article}
+          completedStepCount={completedStepCount}
+          totalSteps={allStepKeys.length}
+          doneSteps={doneSteps}
+          minutes={minutes}
+        />
+        <ManualArticleStageBridge article={article} currentSearch={location.search} />
+      </PageExtra>
 
-        <div className="manual-article-body">
-          <ManualArticleAudioReader
-            article={article}
-            completedStepCount={completedStepCount}
-            totalSteps={allStepKeys.length}
-            doneSteps={doneSteps}
-            minutes={minutes}
-          />
-          {screen ? <ManualScreenMap screen={screen} /> : null}
-          {allStepKeys.length > 0 ? (
-            <div className="manual-follow-progress manual-no-print" data-testid="manual-article-step-progress">
-              <span>
-                {bt(
-                  `따라하기 체크 ${completedStepCount}/${allStepKeys.length}단계`,
-                  `Follow-along ${completedStepCount}/${allStepKeys.length} steps`,
-                )}
-              </span>
-              {completedStepCount > 0 ? (
-                <button type="button" onClick={resetAllSteps} className="manual-pipeline-reset">
-                  <RotateCcw size={13} aria-hidden="true" />
-                  {bt("체크 초기화", "Reset steps")}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-          <div lang="ko">
-            {article.sections.map((section) => {
-              const regions = manualStepRegions(screen, section.id);
-              return (
-                <section className="manual-section" key={section.id} aria-labelledby={section.id}>
-                  <div className="manual-section-head">
-                    <h2 id={section.id}><a href={`#${section.id}`}>{section.title}</a></h2>
-                    <SectionAnchorCopyButton sectionId={section.id} sectionTitle={section.title} />
-                  </div>
-                  {section.paragraphs.map((text) => <p key={text}>{text}</p>)}
-                  {section.steps ? (
-                    <ol className="manual-step-list">
-                      {section.steps.map((text, index) => {
-                        const region = regions[index];
-                        const stepKey = `${section.id}:${index}`;
-                        const isStepDone = Boolean(doneSteps[stepKey]);
-                        return (
-                          <li key={text} data-done={isStepDone ? "true" : "false"}>
-                            <button
-                              type="button"
-                              className="manual-step-count"
-                              aria-pressed={isStepDone}
-                              aria-label={bt(
-                                `${section.title} ${index + 1}번 단계 완료 표시`,
-                                `Mark ${section.title} step ${index + 1} complete`,
-                              )}
-                              onClick={() => toggleStep(stepKey)}
-                            >
-                              {isStepDone ? <Check size={15} aria-hidden="true" /> : index + 1}
-                            </button>
-                            <span className="manual-step-text">
-                              {text}
-                              {screen && region ? <StepLocation screen={screen} region={region} /> : null}
-                            </span>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                  ) : null}
-                  {section.note ? <aside className="manual-note"><strong>{bt("확인하세요", "Good to know")}</strong><p>{section.note}</p></aside> : null}
-                  <SectionToolLink articleId={article.id} sectionId={section.id} />
-                  {article.id === "export" && section.id === "platform-slicer-rights-bom" ? (
-                    <ManualExportSpecSimulator />
-                  ) : null}
-                </section>
-              );
-            })}
-            {article.id === "shortcuts" ? (
-              <>
-                <section className="manual-section" aria-labelledby="shortcut-table">
-                  <div className="manual-section-head">
-                    <h2 id="shortcut-table">기본 단축키 표</h2>
-                    <SectionAnchorCopyButton sectionId="shortcut-table" sectionTitle="기본 단축키 표" />
-                  </div>
-                  <div className="manual-table-wrap">
-                    <table>
-                      <caption>스튜디오 기본 단축키 일부. 사용자 지정 키맵은 스튜디오의 단축키 도움말에서 확인하세요.</caption>
-                      <thead><tr><th scope="col">키</th><th scope="col">동작</th></tr></thead>
-                      <tbody>{MANUAL_SHORTCUTS.map((row) => <tr key={row.keys}><th scope="row"><kbd>{row.keys}</kbd></th><td>{row.action}</td></tr>)}</tbody>
-                    </table>
-                  </div>
-                </section>
-                <ManualCrossToolTranslator
-                  currentSearch={location.search}
-                  onNavigate={() => undefined}
-                />
-              </>
+      <div ref={printBody} className="manual-article-body">
+        {allStepKeys.length > 0 ? (
+          <div className="manual-follow-progress manual-no-print" data-testid="manual-article-step-progress">
+            <span className="manual-sr-only">{progressLabel}</span>
+            <span className="manual-follow-dots" aria-hidden="true">
+              {allStepKeys.map((key) => <span key={key} data-done={doneSteps[key] ? "true" : undefined} />)}
+            </span>
+            {completedStepCount > 0 ? (
+              <button type="button" onClick={resetAllSteps} className="manual-pipeline-reset">
+                <RotateCcw size={13} aria-hidden="true" />
+                {bt("체크 초기화", "Reset steps")}
+              </button>
             ) : null}
           </div>
+        ) : null}
+        <div lang="ko">
+          {sections.map((section) => (
+            <SectionShell key={section.id} id={section.id} title={section.title} lead={section === lead}>
+              {section.paragraphs.map((text) => <p key={text}>{text}</p>)}
+              {section.steps ? <StepPictures articleId={article.id} section={section} doneSteps={doneSteps} onToggle={toggleStep} /> : null}
+              {section.note ? <aside className="manual-note"><strong>{bt("확인하세요", "Good to know")}</strong><p>{section.note}</p></aside> : null}
+              <SectionToolLink articleId={article.id} sectionId={section.id} />
+              {article.id === "export" && section.id === "platform-slicer-rights-bom" ? (
+                <ManualExportSpecSimulator />
+              ) : null}
+            </SectionShell>
+          ))}
+          {article.id === "shortcuts" ? (
+            <>
+              <SectionShell id="shortcut-table" title="기본 단축키 표" lead={false}>
+                <div className="manual-table-wrap">
+                  <table>
+                    <caption>스튜디오 기본 단축키 일부. 사용자 지정 키맵은 스튜디오의 단축키 도움말에서 확인하세요.</caption>
+                    <thead><tr><th scope="col">키</th><th scope="col">동작</th></tr></thead>
+                    <tbody>{MANUAL_SHORTCUTS.map((row) => <tr key={row.keys}><th scope="row"><kbd>{row.keys}</kbd></th><td>{row.action}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              </SectionShell>
+              <ManualCrossToolTranslator
+                currentSearch={location.search}
+                onNavigate={() => undefined}
+              />
+            </>
+          ) : null}
         </div>
+        {screen ? (
+          <details className="manual-fold">
+            <summary><strong>{bt("화면 어디에 있나요?", "Where is it on screen?")}</strong></summary>
+            <ManualScreenMap screen={screen} />
+          </details>
+        ) : null}
+        <details className="manual-fold manual-no-print">
+          <summary><strong>{bt("함께 보면 좋은 문서", "Related articles")}</strong></summary>
+          <div className="manual-tags">{article.related.map((id) => {
+            const related = findManualArticle(id);
+            return related ? (
+              <Link
+                key={id}
+                to={preserveManualReturnQuery(manualArticleHref(id), location.search)}
+                lang="ko"
+              >
+                {related.title}<ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            ) : null;
+          })}</div>
+        </details>
       </div>
-
-      <section className="manual-tool-cta manual-no-print" aria-labelledby="manual-tool-cta-title">
-        <div>
-          <span className="manual-eyebrow">{bt("실전 적용", "Try in Studio")}</span>
-          <h2 id="manual-tool-cta-title">{bt("읽은 기능을 바로 써 보세요", "Try what you just read")}</h2>
-          <p>{bt("작업 공간으로 바로 이동해 따라 하고, 상단 복귀 버튼으로 언제든 이 매뉴얼로 돌아올 수 있어요.", "Open the workspace in this tab and use the return bar anytime to jump back here.")}</p>
-        </div>
-        <Link className="manual-primary" to={workspaceHref}>
-          {workspaceLabel}
-          <ArrowRight size={15} aria-hidden="true" />
-        </Link>
-      </section>
-
-      <section className="manual-related manual-no-print" aria-labelledby="manual-related-title">
-        <h2 id="manual-related-title">{bt("함께 보면 좋은 문서", "Related articles")}</h2>
-        <div className="manual-tags">{article.related.map((id) => {
-          const related = findManualArticle(id);
-          return related ? (
-            <Link
-              key={id}
-              to={preserveManualReturnQuery(manualArticleHref(id), location.search)}
-              lang="ko"
-            >
-              {related.title}<ArrowRight size={13} aria-hidden="true" />
-            </Link>
-          ) : null;
-        })}</div>
-      </section>
       <nav className="manual-pagination manual-no-print" aria-label={bt("이전 다음 문서", "Previous and next articles")}>
         <div>
           {previous ? (

@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
@@ -41,6 +44,22 @@ describe("example project page content", () => {
     const bubble = page.elements.find((element) => element.type === "bubble");
     expect(bubble?.type === "bubble" ? bubble.text : "").toContain("첫 컷");
     expect(bubble?.type === "bubble" ? bubble.variant : null).toBe("speech");
+  });
+
+  it("layers real art files under strokes and shapes a beginner can erase and recolour", () => {
+    const { elements } = buildExampleProjectPage();
+    const images = elements.filter((element) => element.type === "image");
+    expect(images.map((image) => image.id)).toEqual(["example-colour-art", "example-ink-art"]);
+    for (const image of images) {
+      const file = resolve(import.meta.dirname, "../../../../public", image.src.slice(1));
+      expect(existsSync(file), image.src).toBe(true);
+    }
+    const order = (id: string) => elements.findIndex((element) => element.id === id);
+    // 고칠 획과 도형은 두 그림보다 앞에 있어야 눌렀을 때 그림 대신 잡힌다.
+    const editable = elements.filter((element) => element.type === "draw");
+    expect(editable.filter((element) => element.kind === "freehand" && !element.fill).length).toBeGreaterThanOrEqual(3);
+    expect(editable.filter((element) => element.fill).length).toBeGreaterThanOrEqual(1);
+    for (const element of editable) expect(order(element.id)).toBeGreaterThan(order("example-ink-art"));
   });
 
   it("keeps element ids unique and every element inside the canvas", () => {

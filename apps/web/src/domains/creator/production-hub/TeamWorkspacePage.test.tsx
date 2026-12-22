@@ -9,6 +9,10 @@ import { TeamWorkspaceJoinPage } from "./TeamWorkspaceJoinPage";
 import { saveCollaborationOnboarding } from "@/shared/lib/collaboration-onboarding";
 import { useI18n } from "@/shared/lib/i18n";
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 const mocks = vi.hoisted(() => ({ userId: "owner" as string | null,
   list: vi.fn(), detail: vi.fn(), usage: vi.fn(), create: vi.fn(), command: vi.fn(), accept: vi.fn(), preview: vi.fn(), projects: vi.fn(), operation: vi.fn(), projectInvite: vi.fn(), team: vi.fn() }));
 vi.mock("@/shared/lib/store", () => ({ useApp: () => mocks.userId }));
@@ -54,12 +58,13 @@ afterEach(() => { cleanup(); sessionStorage.clear(); window.history.replaceState
 describe("free team workspace UI", () => {
   it("does not fetch private team data when signed out", () => {
     mocks.userId = null; render(<App />);
-    expect(screen.getByRole("heading", { name: "로그인하면 팀을 만들고 사람을 초대할 수 있어요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "로그인하면 팀을 만들 수 있어요" })).toBeTruthy();
     // 로그인 전에도 역할을 사람의 말로 설명하고 초대 코드·샘플로 이어 준다.
     expect(screen.getByRole("heading", { name: "역할별로 할 수 있는 일" })).toBeTruthy();
     expect(screen.getByText("팀 소속만으로는 원고를 열 수 없어요")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "초대 코드로 참여" }).getAttribute("href")).toBe("/team/people/join");
-    expect(screen.getByRole("link", { name: "샘플 팀 권한 둘러보기" }).getAttribute("href")).toBe("/production/projects/sample-project/settings");
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "초대 코드로 참여" }).getAttribute("href")).toBe("/team/people/join");
+    expect(screen.getByRole("menuitem", { name: "샘플 팀 권한 둘러보기" }).getAttribute("href")).toBe("/production/projects/sample-project/settings");
     expect(mocks.list).not.toHaveBeenCalled();
   });
   it("creates a real team through the API without a checkout step", async () => {
@@ -268,7 +273,7 @@ describe("free team workspace UI", () => {
     mocks.userId = null;
     const view = render(<App />);
     expect(screen.getByRole("heading", { name: "People & access" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sign in to create a team" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeTruthy();
     // 협업 영역 탭(TeamAreaNavigation)은 공용 셸 몫이라 이 화면 본문만 본다.
     const nav = view.container.querySelector('nav[aria-label="협업 영역"]');
     const body = [...(view.container.querySelector("[data-creator-workflow]")?.children[0]?.children ?? [])].filter((node) => node !== nav);

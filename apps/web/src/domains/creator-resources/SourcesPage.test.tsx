@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { SourcesPage } from "./SourcesPage";
+import { isIntroShown, moreItem, openIntro } from "./scene-test-helpers";
 import { RESOURCE_SOURCES } from "./sources";
 
 function renderPage() {
@@ -71,32 +72,31 @@ describe("resource source cost visibility", () => {
     expect(screen.queryByRole("heading", { name: "The Met" })).toBeNull();
   });
 
-  it("실제 경로(/about/data)에서는 전용 전폭 마스트헤드 아트를 보여 준다", () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={["/about/data"]}>
-        <SourcesPage />
-      </MemoryRouter>,
-    );
-    // 웨이브 10: 작은 정체성 키트 썸네일(materials)을 전용 장면 아트 전폭 마스트헤드로 교체했다.
-    const art = container.querySelector<HTMLImageElement>("figure img");
-    expect(art?.getAttribute("src")).toBe("/brand/hero/about-data-archive-1680.webp");
-    expect(art?.getAttribute("srcset")).toContain("/brand/hero/about-data-archive-960.webp 960w");
-    expect(container.querySelector<HTMLImageElement>(".resource-masthead-image")).toBeNull();
+  it("두 경로 모두 그림 한 장과 제목 하나로 시작하고 소개는 닫혀 있다", () => {
+    for (const path of ["/about/data", "/insights/resources"]) {
+      const { container } = render(<MemoryRouter initialEntries={[path]}><SourcesPage /></MemoryRouter>);
+      expect(container.querySelectorAll(".scene-head")).toHaveLength(1);
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("자료 출처");
+      expect(isIntroShown(container.querySelector("[data-sources-overview]"))).toBe(false);
+      cleanup();
+    }
   });
 
-  it("머리말에서 제공처 규모와 수집-판정-활용 흐름을 먼저 읽을 수 있다", () => {
+  it("소개를 열면 제공처 규모와 수집-판정-활용 흐름을 읽을 수 있다", () => {
     const { container } = renderPage();
-    const masthead = container.querySelector(".resource-masthead");
-    expect(masthead).not.toBeNull();
-    const scoped = within(masthead as HTMLElement);
+    const overview = container.querySelector<HTMLElement>("[data-sources-overview]");
+    expect(overview).not.toBeNull();
+    openIntro();
+    expect(isIntroShown(overview)).toBe(true);
+    const scoped = within(overview as HTMLElement);
     expect(scoped.getByText(new RegExp(`제공처 ${RESOURCE_SOURCES.length}곳`))).toBeTruthy();
     expect(scoped.getByRole("heading", { name: "모으기" })).toBeTruthy();
     expect(scoped.getByRole("heading", { name: "판정하기" })).toBeTruthy();
     expect(scoped.getByRole("heading", { name: "쓰기" })).toBeTruthy();
-    expect(scoped.getByRole("link", { name: "수집 정책" }).getAttribute("href")).toBe("/about/crawler");
+    expect(moreItem("수집 정책").getAttribute("href")).toBe("/about/crawler");
   });
 
-  it("/about/data에서는 권리 판정 분포와 검토 기준을 담은 투명성 밴드가 첫 화면에 있다", () => {
+  it("/about/data에서는 권리 판정 분포와 검토 기준을 담은 투명성 소개와 분포 막대가 있다", () => {
     render(
       <MemoryRouter initialEntries={["/about/data"]}>
         <SourcesPage />
@@ -106,12 +106,15 @@ describe("resource source cost visibility", () => {
     expect(band).not.toBeNull();
     const scoped = within(band as HTMLElement);
     const coreCount = RESOURCE_SOURCES.filter((source) => source.commercial === "상업 핵심 후보").length;
-    expect(scoped.getByText(`상업 핵심 후보 ${coreCount}곳`)).toBeTruthy();
+    // 분포는 글이 아니라 막대 하나로 보이고, 숫자는 막대의 이름에 남는다.
+    const chart = screen.getByRole("img", { name: /상업 이용 판정 분포/u });
+    expect(chart.getAttribute("aria-label")).toContain(`상업 핵심 후보 ${coreCount}곳`);
     const reviewed = RESOURCE_SOURCES.filter((source) => source.termsReviewedAt);
     const latest = reviewed.map((source) => source.termsReviewedAt!).sort().at(-1);
     expect(scoped.getByText(new RegExp(`약관·기술 검토를 마친 제공처 ${reviewed.length}곳 · 가장 최근 검토일 ${latest}`))).toBeTruthy();
-    expect(scoped.getByRole("link", { name: "저작권 안내" }).getAttribute("href")).toBe("/copyright");
-    expect(scoped.getByRole("link", { name: "서비스 소개" }).getAttribute("href")).toBe("/about");
+    expect(isIntroShown(band)).toBe(false);
+    expect(moreItem("저작권 안내").getAttribute("href")).toBe("/copyright");
+    expect(moreItem("서비스 소개").getAttribute("href")).toBe("/about");
   });
 
   it("/insights/resources에서는 소개용 투명성 밴드를 보여 주지 않는다", () => {
@@ -119,31 +122,23 @@ describe("resource source cost visibility", () => {
     expect(screen.queryByRole("heading", { name: "데이터 출처와 권리 판정을 그대로 공개해요" })).toBeNull();
   });
 
-  it("/insights/resources에서는 웨이브 10 전폭 마스트헤드를 보여 주지 않는다", () => {
+  it("리서치 데스크 변형의 소개에는 연결된 제공처의 표지 여섯 장이 있다", () => {
     const { container } = renderPage();
-    expect(container.querySelector("figure img")).toBeNull();
-  });
-
-  it("리서치 데스크 변형에서는 마스트헤드에 연결된 제공처의 키트 표지 그리드를 보여 준다 (디자인 웨이브 13)", () => {
-    const { container } = renderPage();
-    const masthead = container.querySelector(".resource-masthead");
-    const gridSrcs = [...(masthead?.querySelectorAll("img") ?? [])].map((img) => img.getAttribute("src"));
-    // 범용 일러스트가 아니라 실제 연결된 소스들의 표지(장면·브랜드 아트)가 첫 화면에 닿는다.
+    const gridSrcs = [...container.querySelectorAll("[data-sources-overview] img")].map((img) => img.getAttribute("src"));
     expect(gridSrcs).toContain("/brand/research-sources-20261008/nasa.webp");
     expect(gridSrcs).toContain("/brand/research-sources-20261008/ambientcg.webp");
     expect(gridSrcs).not.toContain("/brand/illustrated-20260928/storyboard.webp");
     expect(gridSrcs.length).toBe(6);
   });
 
-  it("/about/data에서는 키트 표지 그리드를 보여 주지 않는다 (전용 마스트헤드 유지)", () => {
+  it("/about/data 소개에는 제공처 표지를 싣지 않는다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/about/data"]}>
         <SourcesPage />
       </MemoryRouter>,
     );
-    const masthead = container.querySelector(".resource-masthead");
-    const mastheadSrcs = [...(masthead?.querySelectorAll("img") ?? [])].map((img) => img.getAttribute("src"));
-    expect(mastheadSrcs).not.toContain("/brand/research-sources-20261008/nasa.webp");
+    expect(container.querySelector("[data-sources-overview]")).not.toBeNull();
+    expect(container.querySelectorAll("[data-sources-overview] img")).toHaveLength(0);
   });
 
   it("바인딩된 디렉터리 카드는 키트 커버 밴드를 달고, 미연결 행은 달지 않는다 (디자인 웨이브 13)", () => {

@@ -154,11 +154,25 @@ async function layered() {
   await visible(button(scope, "새 레이어"), "새 레이어");
   try {
     await page.waitForFunction(() => [...document.querySelectorAll("[data-layered-stage-workbench] button")]
-      .some((element) => element.textContent.trim() === "새 레이어" && !element.disabled), undefined, { timeout: 15000 });
+      .some((element) => element.getAttribute("aria-label") === "새 레이어" && !element.disabled), undefined, { timeout: 15000 });
   } catch (error) {
     throw new Blocked(`레이어 편집 준비를 기다린 뒤에도 잠겨 있습니다: ${await scope.getByRole("status", { name: "원고 저장 상태" }).innerText()}`, { cause: error });
   }
   return scope;
+}
+// 만들기 방식은 머리의 이름표로 고른다. 이름표가 지금 방식을 알리고, 같은 이름의 영역이 열린다.
+const workspaceSwitch = () => page.getByRole("button", { name: /, 만들기 방식$/u });
+const workspacePanel = (name) => page.locator(`[data-ai-hub="generate"] [role="region"][aria-label="${name}"][id$="-panel"]`);
+async function chooseWorkspace(name) {
+  await click(workspaceSwitch(), `만들기 방식 열기 (${name})`);
+  await click(menuItem(name), name);
+  await expectedValue(() => workspaceSwitch().innerText(), name, `${name} 이름표`);
+  await visible(workspacePanel(name), `${name} 영역`);
+}
+const menuItem = (name) => page.locator(".more-menu__item").filter({ hasText: new RegExp(`^${name}$`, "u") });
+async function chooseMenu(trigger, name) {
+  await click(trigger, `${name} 메뉴 열기`);
+  await click(menuItem(name), name);
 }
 async function scenario() {
   await go(scenarioRoute);
@@ -171,9 +185,9 @@ async function scenario() {
 }
 async function freshEditor() {
   await go("/create");
-  const start = button(page, "바로 그리기");
+  const start = page.getByRole("main").getByRole("button", { name: "그리기", exact: true });
   await visible(start, "실제 새 원고 시작", 30000);
-  await click(start, "바로 그리기");
+  await click(start, "그리기");
   try { await page.waitForURL((url) => /\/studio\/(p\/[^/]+\/d\/[^/]+|work\/[^/]+\/canvas)/u.test(url.pathname), { timeout: 30000 }); }
   catch (error) { throw new Blocked(`실제 원고 생성/이동이 완료되지 않았습니다: ${error.message.slice(0, 250)}`, { cause: error }); }
   await visible(page.locator("[data-studio-editor='true']").first(), "새 원고 편집기", 30000);
@@ -211,6 +225,7 @@ async function publish() {
       await visible(more, "하단 원고 도구의 실제 포털 진입 준비", 30000);
       await click(more, "모바일 원고 도구 열기");
       await visible(page.locator("dialog#studio-drawing-clarity-mobile-menu[open][data-studio-drawing-task='tools']"), "실제 원고 도구 대화상자");
+      await click(page.locator("details.studio-drawing-all-tools:not([open]) > summary"), "모든 원고 도구 펼치기");
       await click(page.locator("[data-drawing-task-category='workspace']"), "화면과 도움말 분류");
       await click(page.locator("[data-studio-clarity-action='windows']"), "프로젝트·창 도구");
       await visible(page.locator("[data-studio-drawing-project-tools='true']"), "실제 프로젝트 메뉴");
@@ -249,36 +264,31 @@ async function open3d() {
 const handlers = {
   async E01() {
     await layered();
-    const tabs = page.getByRole("tablist", { name: "만들기 방식" });
-    const layers = tabs.getByRole("tab", { name: "레이어 작화", exact: true });
-    const media = tabs.getByRole("tab", { name: "이미지로 만들기", exact: true });
-    check(await layers.getAttribute("aria-selected") === "true", "레이어 기본 선택");
+    check(await workspaceSwitch().innerText() === "레이어 작화", "레이어 기본 선택");
     await snapshot("layers", page.locator("[data-layered-stage-workbench]"));
-    await click(media, "이미지로 만들기");
+    await chooseWorkspace("이미지로 만들기");
     const input = page.getByRole("textbox", { name: "연출·표현 설명", exact: true });
     await fill(input, "QA 보존할 연출 설명", "연출 설명");
-    const workspaceState = () => page.evaluate(() => ({ url: location.href, focusId: document.activeElement?.id, tabs: [...document.querySelectorAll("[role='tab']")].map((element) => ({ id: element.id, label: element.textContent?.trim(), selected: element.getAttribute("aria-selected") })), fields: [...document.querySelectorAll("textarea")].map((element) => ({ id: element.id, value: element.value })) }));
+    const workspaceState = () => page.evaluate(() => ({ url: location.href, focusId: document.activeElement?.id, focusLabel: document.activeElement?.getAttribute("aria-label"), panels: [...document.querySelectorAll("[data-ai-hub='generate'] [role='region'][id$='-panel']")].map((element) => ({ id: element.id, label: element.getAttribute("aria-label"), visible: !element.hidden })), fields: [...document.querySelectorAll("textarea")].map((element) => ({ id: element.id, value: element.value })) }));
     activeResult.workspaceStates = [{ stage: "after-fill", ...await workspaceState() }];
-    await press(media, "Home", "작업 목적 탭");
-    await expectedValue(() => layers.getAttribute("aria-selected"), "true", "Home은 작화 선택");
-    await settled();
-    check(await layers.evaluate((element) => document.activeElement === element), "Home 뒤 선택한 작화 탭 초점 유지");
-    activeResult.workspaceStates.push({ stage: "after-home", ...await workspaceState() });
-    await press(layers, "End", "작업 목적 탭");
-    await expectedValue(() => media.getAttribute("aria-selected"), "true", "End는 미디어 선택");
-    await settled();
-    check(await media.evaluate((element) => document.activeElement === element), "End 뒤 선택한 미디어 탭 초점 유지");
-    activeResult.workspaceStates.push({ stage: "after-end", ...await workspaceState() });
+    for (const [stage, name, other] of [["after-layers", "레이어 작화", "이미지로 만들기"], ["after-media", "이미지로 만들기", "레이어 작화"]]) {
+      await press(workspaceSwitch(), "Enter", "만들기 방식 이름표");
+      await press(menuItem(name), "Enter", name);
+      await expectedValue(() => workspaceSwitch().innerText(), name, `키보드로 ${name} 선택`);
+      await settled();
+      check(await workspacePanel(name).isVisible() && !await workspacePanel(other).isVisible(), `${name} 영역만 표시`);
+      check(await workspaceSwitch().evaluate((element) => document.activeElement === element), `${name} 선택 뒤 이름표 초점 유지`);
+      activeResult.workspaceStates.push({ stage, ...await workspaceState() });
+    }
     const restoredPrompt = await input.inputValue();
-    check(restoredPrompt === "QA 보존할 연출 설명", "탭 전환 후 입력 유지", restoredPrompt);
+    check(restoredPrompt === "QA 보존할 연출 설명", "방식 전환 후 입력 유지", restoredPrompt);
     check(!new URL(page.url()).searchParams.has("workspace"), "편집기 workspace 매개변수 미침범");
-    await snapshot("media", page.getByRole("tabpanel", { name: "이미지로 만들기", exact: true }));
+    await snapshot("media", workspacePanel("이미지로 만들기"));
   },
   async E02() {
     await go(`${layerRoute}?mode=image-to-3d&aspect=portrait`);
-    const media = page.getByRole("tab", { name: "이미지로 만들기", exact: true });
-    await visible(media, "기존 공유 주소");
-    check(await media.getAttribute("aria-selected") === "true", "기존 mode 주소는 미디어 작업으로 열림");
+    await visible(workspacePanel("이미지로 만들기"), "기존 공유 주소");
+    check(await workspaceSwitch().innerText() === "이미지로 만들기", "기존 mode 주소는 미디어 작업으로 열림");
     const group = page.getByRole("group", { name: "변환 방식", exact: true });
     const modes = group.getByRole("button");
     check(await modes.count() === 3, "세 변환 방식 보존");
@@ -287,7 +297,7 @@ const handlers = {
       check(await modes.nth(i).getAttribute("aria-pressed") === "true", `방식 ${i + 1} 선택`);
       check(await button(page, "생성 시작").isDisabled(), "준비되지 않은 서버/입력에서 생성 비활성");
     }
-    await snapshot("unavailable-media", page.getByRole("tabpanel", { name: "이미지로 만들기", exact: true }));
+    await snapshot("unavailable-media", workspacePanel("이미지로 만들기"));
   },
   async E03() {
     const scope = await layered();
@@ -366,7 +376,7 @@ const handlers = {
   },
   async E06() {
     const scope = await layered();
-    await details(scope, "내보내기", true);
+    await chooseMenu(button(scope, "원고 더보기"), "내보내기·원고 되살리기");
     for (const name of ["레이어 PSD", "PSB 저장", "PNG 저장"]) check(await button(scope, name).isVisible(), `${name} 접근 보존`);
     const { bytes } = await download(button(scope, "PNG 저장"), "PNG 저장", "artwork");
     check(bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), "실제 PNG signature");
@@ -530,20 +540,29 @@ const handlers = {
   },
   async E18() {
     await go("/production/projects/sample-project/overview");
-    const header = page.locator("header.creator-workflow-topbar");
+    const header = page.locator("header").filter({ has: page.getByRole("button", { name: "작품 메뉴", exact: true }) });
     await visible(header, "공식 샘플 프로젝트 헤더", 30000);
-    await details(header, "보기", true);
-    await select(header.getByRole("combobox", { name: "내 역할", exact: true }), "art", "그림 작가");
-    await select(header.getByRole("combobox", { name: "내 공정", exact: true }), "line-art", "선화");
-    await details(header, "보기", false);
-    check((await summary(header, "보기").innerText()).includes("그림 작가 · 선화"), "닫힌 보기의 현재 필터");
+    const view = page.getByRole("dialog", { name: "보기·권한", exact: true });
+    const role = view.getByRole("combobox", { name: "내 역할", exact: true });
+    const processLens = view.getByRole("combobox", { name: "내 공정", exact: true });
+    const openView = async () => { await chooseMenu(button(header, "작품 메뉴"), "보기·권한"); await visible(view, "보기·권한 판"); };
+    const closeView = async () => { await press(processLens, "Escape", "보기·권한 판"); await expectedValue(() => view.count(), 0, "보기·권한 판 닫힘"); };
+    await openView();
+    await select(role, "art", "그림 작가");
+    await select(processLens, "line-art", "선화");
+    await closeView();
+    check((await header.innerText()).includes("선화"), "판을 닫아도 머리에 현재 공정 표시");
     await snapshot("project-view", header);
+    await openView();
+    check(await role.inputValue() === "art" && await processLens.inputValue() === "line-art", "다시 연 판에 역할·공정 선택 유지");
+    await closeView();
     await action("navigation-reload", "프로젝트 선택 복원", () => page.reload({ waitUntil: "domcontentloaded" }));
     await visible(header, "프로젝트 다시 열림");
-    await details(header, "보기", true);
-    await expectedValue(() => header.getByRole("combobox", { name: "내 역할", exact: true }).inputValue(), "producer", "게스트 역할은 새 mount의 기본 역할");
-    await expectedValue(() => header.getByRole("combobox", { name: "내 공정", exact: true }).inputValue(), "line-art", "프로젝트별 공정은 새로고침 뒤 보존");
-    await details(header, "보기", false);
+    check((await header.innerText()).includes("선화"), "새로고침 뒤에도 머리에 공정 표시");
+    await openView();
+    await expectedValue(() => role.inputValue(), "producer", "게스트 역할은 새 mount의 기본 역할");
+    await expectedValue(() => processLens.inputValue(), "line-art", "프로젝트별 공정은 새로고침 뒤 보존");
+    await closeView();
   },
   async E19() {
     await freshEditor();

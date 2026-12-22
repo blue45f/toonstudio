@@ -5,7 +5,7 @@
  * 고정돼 렌더·반환 시점의 로케일을 반영할 수 없으므로, 상수 3종
  * (StudioLeftToolRail의 REVIEW_LOCK_REASON·IMAGE_EDIT_LOCK_REASON·
  * RASTER_RETOUCH_AUTO_TARGET_UNAVAILABLE_REASON)과 동종 모듈 상수인
- * useCharacterShaperBinding의 PREVIEW_LOCK_REASON을 이 모듈의 리졸버
+ * useCharacterSculptBinding의 PREVIEW_LOCK_REASON을 이 모듈의 리졸버
  * 함수로 교체한다. 표시 문구 자체는 바꾸지 않는다 — ko 값은 이관 전
  * 원문 그대로, en은 충실 번역이며, 호출 지점에서는 ko 원문을 폴백으로
  * 함께 넘겨 등록 모듈이 로드되지 않은 표면에서도 원문이 깨지지 않는다.
@@ -68,7 +68,7 @@ export function rasterRetouchAutoTargetUnavailableReason(): string {
   );
 }
 
-/** 구 PREVIEW_LOCK_REASON (useCharacterShaperBinding) — 미리보기 확정 전 편집 불가 사유. */
+/** 구 PREVIEW_LOCK_REASON (useCharacterSculptBinding) — 미리보기 확정 전 편집 불가 사유. */
 export function shaperPreviewLockReason(): string {
   return lockReasonText(
     "studio.lockReason.shaperPreview",

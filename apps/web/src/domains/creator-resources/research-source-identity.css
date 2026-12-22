@@ -40,9 +40,6 @@
 .research-source--openbd { --source-accent: oklch(0.72 0.15 48); --source-accent-deep: oklch(0.42 0.13 48); }
 
 /* 마스트헤드 테두리에 소스 색을 섞어, 첫 화면의 프레임부터 소스가 읽히게 한다. */
-.research-source .resource-masthead {
-  border-color: color-mix(in srgb, var(--source-accent) 42%, var(--color-line));
-}
 
 /* 정체성 칩의 점 — 소스 색을 점으로만 쓰고 글자는 본문 토큰을 유지해 대비를 지킨다. */
 .resource-source-dot {

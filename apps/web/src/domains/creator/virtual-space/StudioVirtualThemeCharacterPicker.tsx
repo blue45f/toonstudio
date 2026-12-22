@@ -1,6 +1,7 @@
 import { Check, Search, Compass } from "lucide-react";
 import { useState } from "react";
 
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { StudioVirtualCharacterPortrait } from "./StudioVirtualCharacterPreview";
@@ -22,7 +23,7 @@ const THEME_CHARACTERS = CHARACTERS.filter(({ skin }) => skin.selectionOnly && s
  * - all: 기본·테마 캐릭터를 한 격자에 모으고 스타일 필터 칩으로 좁힌다. 로비와 꾸미기 탭이 같은 선택기를 쓴다.
  * 선택은 사용자의 명시적 클릭만 onSelect(avatarIndex)로 알린다.
  */
-export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageKind, identity = "preview", avatarIndex, onSelect, mode = "theme", includeAuto = false }: {
+export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageKind, identity = "preview", avatarIndex, onSelect, mode = "theme", includeAuto = false, compactFilters = false }: {
   readonly artStyle: StudioVirtualArtStyleKey;
   readonly spaceTheme?: StudioSpaceThemeKey;
   readonly stageKind?: StudioVirtualStageKind;
@@ -32,6 +33,8 @@ export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageK
   readonly mode?: "theme" | "all";
   /** 접속 이름으로 캐릭터를 자동 배정하는 선택지를 함께 보여 준다. */
   readonly includeAuto?: boolean;
+  /** 스타일 필터 칩을 이름표 하나로 접는다. */
+  readonly compactFilters?: boolean;
 }) {
   const bt = useBilingual("StudioVirtualThemeCharacterPicker");
   const [query, setQuery] = useState("");
@@ -72,17 +75,23 @@ export function StudioVirtualThemeCharacterPicker({ artStyle, spaceTheme, stageK
       : filter === "base" ? !skin.nativeArtStyle : skin.nativeArtStyle === filter))
     .filter(({ skin }) => `${skin.labelKo} ${skin.labelEn}`.normalize("NFKC").toLowerCase().includes(term));
   return <fieldset className="studio-vspace-character-picker">
-    <legend>{bt("내 캐릭터", "My character")}</legend>
+    <legend className={compactFilters ? "sr-only" : undefined}>{bt("내 캐릭터", "My character")}</legend>
+    <div className="studio-vspace-character-picker__tools" data-compact={compactFilters || undefined}>
     <label className="studio-vspace-character-picker__search">
       <Search size={16} aria-hidden />
       <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
         aria-label={bt("캐릭터 이름 또는 직무 검색", "Search characters by name or role")}
         placeholder={bt("이름 또는 직무 검색", "Search name or role")} />
     </label>
-    <div className="studio-vspace-character-picker__filters" role="group" aria-label={bt("캐릭터 스타일", "Character style")}>
+    {compactFilters ? <MoreMenu label={bt("캐릭터 스타일", "Character style")} text={(() => {
+      const current = filters.find((item) => item.id === filter);
+      return current ? bt(current.ko, current.en) : bt("전체", "All");
+    })()} items={filters.map((item) => ({ id: item.id, label: bt(item.ko, item.en), active: filter === item.id, onSelect: () => setFilter(item.id) }))} />
+    : <div className="studio-vspace-character-picker__filters" role="group" aria-label={bt("캐릭터 스타일", "Character style")}>
       {filters.map((item) => <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>
         {bt(item.ko, item.en)}
       </button>)}
+    </div>}
     </div>
     <div className="studio-vspace-character-picker__grid">
       {includeAuto && filter === "all" && !term ? <button type="button" className="studio-vspace-character-picker__item" data-auto="true"

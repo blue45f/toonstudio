@@ -437,7 +437,7 @@ function DirectorWorkspace({ resolution, draft }: StudioAiComicDirectorRouteProp
       <div className="mx-auto max-w-[90rem]">
         <header className="creator-workflow-topbar flex flex-wrap items-center gap-3 border-b border-line pb-4">
           <span className="grid size-11 place-items-center rounded-xl bg-accent text-on-accent">
-            <img className="creator-workflow-director-avatar" src="/brand/illustrated-20260928/luna.webp" alt="" aria-hidden="true" width={44} height={44} decoding="async" />
+            <img className="creator-workflow-director-avatar" src="/brand/ink-tide/jobs/storyboard.webp" alt="" aria-hidden="true" width={44} height={44} decoding="async" />
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-accent">

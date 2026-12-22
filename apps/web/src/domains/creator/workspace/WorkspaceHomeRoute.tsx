@@ -148,6 +148,7 @@ export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode 
   return (
     <section
       aria-labelledby="workspace-gate-title"
+      data-route-ready="workspace-gate"
       // 폰에서는 단추가 엄지 닿는 화면 아래에 오고, 넓은 화면에서는 장면을 왼쪽에 크게, 할 일을 오른쪽 아래에 둔다.
       className="grid min-h-dvh items-end justify-items-center bg-canvas px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 sm:items-center sm:px-5 sm:py-12 lg:px-10"
     >

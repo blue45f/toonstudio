@@ -14,6 +14,12 @@
   max-block-size: min(16rem, 32dvh);
 }
 
+/* 긴 세로 원고는 실처럼 가늘어지지 않게 폭을 지키고 안에서 굴려 본다. */
+.studio-export-live-preview [data-expanded="true"] [data-tall="true"] [data-testid="studio-export-preview-canvas"] {
+  max-block-size: none;
+  block-size: auto;
+}
+
 .studio-export-format-art {
   display: block;
   inline-size: 3rem;

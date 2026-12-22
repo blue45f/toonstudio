@@ -58,7 +58,7 @@ describe("mobile route density contract", () => {
     const shell = source("./public-site-shell.css");
     const mobileNavigation = source("./site-header-mobile-nav.tsx");
     const menuDestinations = source("./SiteMenuDestinations.tsx");
-    const menuStyles = source("./site-menu.css");
+    const menuStyles = `${source("./site-menu.css")}\n${source("./site-menu-progressive.css")}`;
     const scene = source("./route-purpose-scene.css");
     const workspace = source("./workspace/workspace-appearance.css");
     const workspaceNavigation = source("./workspace/WorkspaceNavigation.tsx");
@@ -92,7 +92,8 @@ describe("mobile route density contract", () => {
     expect(source("./site-header-mobile-tabs.ts")).toContain("SITE_NAVIGATION_ITEMS.allMenu");
     expect(SITE_NAVIGATION_ITEMS.allMenu.href).toBe("/sitemap");
     // 2026-11-18 메뉴 개편은 목적 행과 검색 결과를 분리했다. 각 행과 모바일 바로가기의 터치 크기를 고정한다.
-    expect(menuStyles).toMatch(/\.site-menu-task\s*\{[^}]*min-height:\s*48px/u);
+    expect(menuStyles).toMatch(/\.site-menu-dock__item\s*\{[^}]*min-height:\s*56px/u);
+    expect(menuStyles).toMatch(/\.site-menu-group__head button\s*\{[^}]*min-height:\s*48px/u);
     expect(menuStyles).toMatch(/\.site-menu-results a\s*\{[^}]*min-height:\s*56px/u);
     expect(menuStyles).toMatch(/@media \(max-width: 767px\)\s*\{[\s\S]*?\.site-menu-task__sublink\s*\{\s*min-height:\s*44px/u);
     expect(menuStyles).toMatch(/\.site-menu-search__field button\s*\{[^}]*min-height:\s*44px/u);

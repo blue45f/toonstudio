@@ -12,6 +12,35 @@ const stops = [
   ["연재 관리", "publish", "/production"],
 ];
 
+/** 연재 관리의 원고 벽에 붙은 실습 팀의 회차. */
+export const SAMPLE_WALL_PAGE = 'a.wall-page[href^="/production/projects/sample-project/episodes/"]';
+
+/** 작업실 소개의 여섯 컷과 번호 그림은 '연습·도움'을 펼치면 나온다. */
+export async function openStudioPractice(page, origin) {
+  await page.goto(origin + "/about/studio", { waitUntil: "domcontentloaded" });
+  const practice = page.locator("main summary").filter({ hasText: /^연습·도움/u });
+  await expect(practice).toBeVisible({ timeout: 25000 });
+  await practice.press("Enter");
+  await expect(practice).toBeFocused();
+}
+
+export async function checkShelfActions(scope, width) {
+  const actions = scope.locator(".workspace-current-actions a");
+  await expect(actions).toHaveCount(2);
+  await expect(actions.last()).toHaveAttribute("href", "/studio");
+  if (width <= 760) {
+    const [first, last] = await actions.evaluateAll((links) =>
+      links.map((item) => item.getBoundingClientRect().toJSON()));
+    assert(last.top >= first.bottom, "작은 화면의 내 작품 전체는 첫 작업 아래에 있어야 한다");
+  }
+  for (const link of await actions.all()) {
+    await link.evaluate((item) => item.scrollIntoView({ block: "center", behavior: "instant" }));
+    await link.click({ trial: true, timeout: 5000 });
+    await link.focus();
+    await expect(link).toBeFocused();
+  }
+}
+
 export async function checkFileChoice({ page, open, measure, output, width, projectPath }) {
   assert.ok(projectPath, "새 원고의 프로젝트가 필요함");
   const picker = await open("/studio/publish", "[data-file-export-choice]");
@@ -65,14 +94,16 @@ export async function checkWebtoonSteps({ page, open, measure, output, width }) 
   await more.press("Enter");
   await expect(nav.locator("[data-handoff-optional]").first()).toBeHidden();
   await links.last().press("Enter");
-  await expect(page.locator(".production-front-intro .series-week")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(SAMPLE_WALL_PAGE).first()).toBeVisible({ timeout: 30000 });
   await page.goBack();
   await expect(steps).toBeVisible({ timeout: 25000 });
 }
 
 /** 도식 위 숫자와 이름표가 한 링크를 공유하며 화면 폭이 달라져도 어긋나지 않는다. */
-export async function checkDrawingDesk({ page, open, width, height }) {
-  const figure = await open("/about/studio", "#creator-bridge .ps-proof");
+export async function checkDrawingDesk({ page, origin, width, height }) {
+  await openStudioPractice(page, origin);
+  const figure = page.locator("#creator-bridge .ps-proof");
+  await expect(figure).toBeVisible({ timeout: 25000 });
   const links = figure.getByRole("link");
   await expect(links).toHaveCount(5);
   const destinations = ["/studio/canvas", "/studio/assets/characters/new", "/production", "/studio/space", "/studio/ai-lab"];
@@ -100,9 +131,9 @@ export async function checkDrawingDesk({ page, open, width, height }) {
     await page.keyboard.press("Tab");
     await expect(links.nth(1)).toBeFocused();
     await links.nth(2).locator(".ps-proof__hit").click();
-    await expect(page.locator(".production-front-intro")).toBeVisible({ timeout: 30000 });
+    await expect(page.locator(SAMPLE_WALL_PAGE).first()).toBeVisible({ timeout: 30000 });
     await page.goBack();
-    await expect(figure).toBeVisible({ timeout: 25000 });
+    await expect(page.locator("main summary").filter({ hasText: /^연습·도움/u })).toBeVisible({ timeout: 25000 });
   } finally {
     await page.setViewportSize({ width, height });
   }
@@ -110,20 +141,12 @@ export async function checkDrawingDesk({ page, open, width, height }) {
 
 /** 실습용 11·13화의 기록을 확인한 다음 12화 원고로 넘어간다. 실제 작품은 전혀 열지 않는다. */
 export async function checkSeriesReturn({ page, open, measure, output, width }) {
-  const home = await open("/production", '.series-week[data-week-team="sample"]');
-  const selected = home.locator(".series-week__open");
+  await open("/production", `${SAMPLE_WALL_PAGE} >> nth=0`);
   for (const n of [11, 13]) {
-    const issue = home.locator(".series-week__issues button").nth(n - 11);
-    await issue.press("Enter");
-    await expect(issue).toHaveAttribute("aria-pressed", "true");
-    await expect(selected).toContainText(`${n}화 열기`);
-    const scene = `/brand/ink-tide/night-mail-${n}.jpg`;
-    const preview = home.locator(".series-week__art img");
-    await expect(preview).toHaveAttribute("src", scene);
-    await preview.scrollIntoViewIfNeeded();
-    await expect(preview).toHaveJSProperty("naturalWidth", 946);
     const destination = `/production/projects/sample-project/episodes/episode-${n}`;
-    await expect(selected).toHaveAttribute("href", destination);
+    const selected = page.locator(`${SAMPLE_WALL_PAGE}[href="${destination}"]`);
+    await expect(selected).toHaveAccessibleName(new RegExp(`^밤의 우편배달부 ${n}화`, "u"));
+    const scene = `/brand/ink-tide/night-mail-${n}.jpg`;
     await selected.press("Enter");
     const story = page.locator(`[data-sample-episode="episode-${n}"]`);
     await expect(story).toBeVisible({ timeout: 30000 });
@@ -154,8 +177,6 @@ export async function checkSeriesReturn({ page, open, measure, output, width }) 
     await measure(page, story, output, `episode-${n}-${width}`, "a, summary");
     await page.goBack();
     await expect(selected).toBeVisible({ timeout: 30000 });
-    await expect(issue).toHaveAttribute("aria-pressed", "true");
-    await expect(selected).toHaveAttribute("href", destination);
   }
 }
 

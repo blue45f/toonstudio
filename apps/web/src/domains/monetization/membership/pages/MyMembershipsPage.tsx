@@ -6,12 +6,14 @@
  */
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import "../../monetization-i18n";
-import { Crown, FileSpreadsheet, Search } from "lucide-react";
+import { Crown, FileSpreadsheet, LogIn, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { defineBilingualText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -20,15 +22,11 @@ import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { buttonClass } from "@/shared/components/ui/button-utils";
 import { Container } from "@/shared/components/section";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { formatMembershipKrw, type MembershipSubscription, type SubscriptionStatus } from "../models/membership-model";
-import {
-  listSubscriptionsByMember,
-  subscribeMembershipStore,
-} from "../models/membership-store";
+import { listSubscriptionsByMember, subscribeMembershipStore } from "../models/membership-store";
 import { MyMembershipCard } from "../components/MyMembershipCard";
 import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav";
 import { buildMyMembershipsCsv } from "./membership-subscriptions-csv";
@@ -126,12 +124,15 @@ export function MyMembershipsPage() {
 
   if (!authenticated) {
     return (
-      <Container className="py-10 [word-break:keep-all]">
-        <CreatorMonetizationNav current="/memberships" />
-        <header className="mb-4 flex items-center gap-2">
-          <Crown className="h-6 w-6 text-accent" aria-hidden />
-          <h1 className="m-0 text-2xl font-bold text-fg">{t("membership.myPage.title")}</h1>
-        </header>
+      <Container className="py-4 sm:py-6 [word-break:keep-all]">
+        <SceneHead
+          scene="relay"
+          size="strip"
+          title={t("membership.myPage.title")}
+          corner={<CreatorMonetizationNav current="/memberships" />}
+          action={{ label: t("membership.myPage.login"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "my-memberships", mode: "login" }) }}
+        />
+        <StatePicture className="mt-8" art="key" title={bt("로그인하면 내 구독이 보여요", "Sign in to see your subscriptions")} />
         <AtelierPageVisualHero
           testId="my-memberships-visual-hero"
           imageSrc={MY_MEMBERSHIPS_HERO.src}
@@ -140,15 +141,6 @@ export function MyMembershipsPage() {
           title={bt(MY_MEMBERSHIPS_HERO.titleKo, MY_MEMBERSHIPS_HERO.titleEn)}
           subtitle={bt(MY_MEMBERSHIPS_HERO.subtitleKo, MY_MEMBERSHIPS_HERO.subtitleEn)}
           chips={heroChips}
-          primaryAction={
-            <button
-              type="button"
-              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "my-memberships", mode: "login" })}
-              className={cn(buttonClass({ variant: "solid" }), "min-h-11")}
-            >
-              {t("membership.myPage.login")}
-            </button>
-          }
           disclosureLabel={bt("이용·로그인 안내", "Sign-in guide")}
           disclosureCount={1}
         >
@@ -159,26 +151,17 @@ export function MyMembershipsPage() {
   }
 
   return (
-    <Container className="py-8 [word-break:keep-all]">
-      <CreatorMonetizationNav current="/memberships" />
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="m-0 flex items-center gap-2 text-2xl font-bold text-fg">
-          <Crown className="h-6 w-6 text-accent" aria-hidden />
-          {t("membership.myPage.title")}
-        </h1>
-        {subscriptions.length > 0 ? (
-          <button
-            type="button"
-            data-testid="my-memberships-export-csv"
-            disabled={filteredSubscriptions.length === 0}
-            onClick={handleExportCsv}
-            className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 text-xs" })}
-          >
-            <FileSpreadsheet className="h-4 w-4" aria-hidden />
-            {bt("구독 내역 CSV 저장", "Export CSV")}
-          </button>
-        ) : null}
-      </header>
+    <Container className="py-4 sm:py-6 [word-break:keep-all]">
+      <SceneHead
+        scene="relay"
+        size="strip"
+        title={t("membership.myPage.title")}
+        corner={<CreatorMonetizationNav current="/memberships" />}
+        moreLabel={bt("더보기", "More")}
+        more={subscriptions.length > 0
+          ? [{ id: "export-csv", label: bt("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredSubscriptions.length === 0 }]
+          : []}
+      />
 
       <div className="mt-5">
         <AtelierPageVisualHero

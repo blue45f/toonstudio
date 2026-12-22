@@ -1,4 +1,4 @@
-import { ChevronDown, Download, Link2 } from "lucide-react";
+import { Download, GraduationCap, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -6,9 +6,11 @@ import { useAccountGate } from "@/domains/auth/public/account-gate";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { computeBalance, useCurrentOwnerAssetPointEvents } from "@/domains/account/public/asset-points";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { copyText } from "@/shared/lib/copy-text";
 
+import { LearnFilterRow } from "./LearnFilterRow";
+import { LearnSceneHead } from "./LearnSceneHead";
 import { LESSONS } from "./learning-content";
 import {
   cancelClassEnrollment,
@@ -39,9 +41,9 @@ import { useLearningProgress, type LearningStore } from "./use-learning-progress
 import "./learning-classes.css";
 
 const LEVEL_LABELS: Readonly<Record<LearningLevel, string>> = {
-  starter: "처음 시작",
-  growing: "기초를 익힌 뒤",
-  advanced: "완성·게시 단계",
+  starter: "입문",
+  growing: "기초",
+  advanced: "완성",
 };
 
 function browserStorage(): Storage | null {
@@ -152,73 +154,40 @@ function ClassCard({
       </div>
       <h2 id={`class-${product.id}-title`}>{product.title}</h2>
 
-      <details className="group mt-3 rounded-xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <span className="inline-flex items-center gap-2">
-            <span>클래스 소개 · 기대 결과</span>
-            <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">
-              {product.outcomes.length}
-            </span>
-          </span>
-          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-        </summary>
-        <div className="grid gap-2 border-t border-line/70 py-3 text-sm leading-relaxed text-fg-2">
-          <p className="learn-class-summary">{product.summary}</p>
-          <h3 className="m-0 mt-1 text-sm font-bold text-fg">이 클래스를 마치면</h3>
-          <ul className="learn-class-outcomes">
-            {product.outcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}
-          </ul>
-        </div>
-      </details>
-
-      <h3 className="tabular-nums">커리큘럼 · {product.curriculum.length}주</h3>
-      <ol className="learn-class-curriculum">
-        {product.curriculum.map((week) => (
-          <li key={week.week}>
-            <span className="learn-class-week tabular-nums">W{String(week.week).padStart(2, "0")}</span>
-            <div>
-              <strong>{week.title}</strong>
-              <div className="learn-class-lessons">
-                {week.lessonIds.map((lessonId) => {
-                  const lesson = learningStore.progress.lessons[lessonId];
-                  const title = lessonTitle(lessonId);
-                  return title ? (
-                    <Link key={lessonId} className="inline-flex min-h-11 items-center" to={lessonUrl(lessonId)}>
-                      {title}{lesson?.completed ? " · 완료" : ""}
-                    </Link>
-                  ) : null;
-                })}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      <details className="group mt-3 rounded-xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <span className="inline-flex items-center gap-2">
-            <span>주차별 상세 설명 보기</span>
-            <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">
-              {product.curriculum.length}
-            </span>
-          </span>
-          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-        </summary>
-        <ul className="m-0 grid list-none gap-2 border-t border-line/70 py-3 p-0 text-xs leading-relaxed text-fg-2">
+      <SiteDisclosure
+        className="learn-class-details"
+        title="커리큘럼"
+        badge={<span className="learn-class-meta tabular-nums">{product.curriculum.length}주 · {lessonsDone}/{lessonIds.length}</span>}
+      >
+        <p className="learn-class-summary">{product.summary}</p>
+        <ol className="learn-class-curriculum">
           {product.curriculum.map((week) => (
-            <li key={week.week} className="grid gap-0.5">
-              <strong className="font-semibold text-fg tabular-nums">
-                W{String(week.week).padStart(2, "0")} · {week.title}
-              </strong>
-              <p className="m-0 text-fg-2">{week.summary}</p>
+            <li key={week.week}>
+              <span className="learn-class-week tabular-nums">W{String(week.week).padStart(2, "0")}</span>
+              <div>
+                <strong>{week.title}</strong>
+                <p>{week.summary}</p>
+                <div className="learn-class-lessons">
+                  {week.lessonIds.map((lessonId) => {
+                    const lesson = learningStore.progress.lessons[lessonId];
+                    const title = lessonTitle(lessonId);
+                    return title ? (
+                      <Link key={lessonId} className="inline-flex min-h-11 items-center" to={lessonUrl(lessonId)}>
+                        {title}{lesson?.completed ? " · 완료" : ""}
+                      </Link>
+                    ) : null;
+                  })}
+                </div>
+              </div>
             </li>
           ))}
+        </ol>
+        <h3>이 클래스를 마치면</h3>
+        <ul className="learn-class-outcomes">
+          {product.outcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}
         </ul>
-      </details>
-
-      <p className="learn-class-progress" role="status">
-        연결 강좌 {lessonsDone}/{lessonIds.length} 완료 — 등록 없이도 강좌와 실습 미션은 그대로 이용할 수 있어요.
-      </p>
+        <p className="learn-class-progress" role="status">연결 강좌 {lessonsDone}/{lessonIds.length} 완료</p>
+      </SiteDisclosure>
 
       <div className="learn-class-buybox">
         <div className="learn-class-price">
@@ -264,7 +233,7 @@ function ClassCard({
             </div>
           </div>
         ) : (
-          <button type="button" className="learn-primary min-h-11" disabled={submitting} onClick={beginEnroll}>
+          <button type="button" className="learn-secondary min-h-11" disabled={submitting} onClick={beginEnroll}>
             {submitting ? "등록 중…" : "수강 등록하기"}
           </button>
         )}
@@ -289,7 +258,6 @@ export function LearningClassesPage() {
   const [levelFilter, setLevelFilter] = useState<ClassLevelFilter>(() =>
     readInitialLevelFilter(searchParams),
   );
-  const [copiedClassesUrl, setCopiedClassesUrl] = useState(false);
 
   useEffect(() => {
     setEnrollments(loadClassEnrollments(browserStorage(), enrollmentOwnerKey));
@@ -302,7 +270,6 @@ export function LearningClassesPage() {
 
   const selectLevelFilter = (nextLevel: ClassLevelFilter) => {
     setLevelFilter(nextLevel);
-    setCopiedClassesUrl(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -318,13 +285,6 @@ export function LearningClassesPage() {
     levelFilter === "all"
       ? CLASS_PRODUCTS
       : CLASS_PRODUCTS.filter((product) => product.level === levelFilter);
-
-  const handleCopyClassesUrl = async () => {
-    const routerQuery = searchParams.toString();
-    const query = routerQuery ? `?${routerQuery}` : window.location.search;
-    const ok = await copyText(`${window.location.origin}/learn/classes${query}`);
-    setCopiedClassesUrl(ok);
-  };
 
   const handleExportClassesCsv = () => {
     const completedByClass: Record<string, number> = {};
@@ -377,46 +337,29 @@ export function LearningClassesPage() {
 
   return (
     <div className="learn-page learn-classes-page" lang="ko">
-      <header className="learn-lesson-header [word-break:keep-all]">
-        <h1>강좌에서 끝내지 않고,<br />완성까지 가는 클래스.</h1>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="클래스 단계 필터" className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { id: "all" as const, label: "전체 단계" },
-                { id: "starter" as const, label: LEVEL_LABELS.starter },
-                { id: "growing" as const, label: LEVEL_LABELS.growing },
-                { id: "advanced" as const, label: LEVEL_LABELS.advanced },
-              ]
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={levelFilter === opt.id}
-                onClick={() => selectLevelFilter(opt.id)}
-                className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
-                  levelFilter === opt.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => void handleCopyClassesUrl()} className="learn-secondary inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-semibold">
-              <Link2 className="size-4" aria-hidden="true" />
-              {copiedClassesUrl ? "클래스 주소 복사됨" : "클래스 주소 복사"}
-            </button>
-            <button type="button" onClick={handleExportClassesCsv} className="learn-secondary inline-flex min-h-11 items-center gap-1.5 px-3 text-xs font-semibold">
-              <Download className="size-4" aria-hidden="true" />
-              커리큘럼·수강 현황 CSV
-            </button>
-          </div>
-        </div>
-      </header>
+      <LearnSceneHead
+        scene="calendar"
+        title="클래스"
+        action={{ label: "무료 강좌", icon: Play, to: "/learn" }}
+        more={[
+          { id: "classes-csv", label: "커리큘럼·수강 현황 CSV", icon: Download, onSelect: handleExportClassesCsv },
+          { id: "classes-school", label: "교육기관용 클래스룸", icon: GraduationCap, to: "/learn/classroom" },
+        ]}
+      />
 
-      <div className="my-5">
-        <AtelierPageVisualHero
+      <LearnFilterRow
+        label="클래스 단계 필터"
+        value={levelFilter}
+        onChange={selectLevelFilter}
+        options={[
+          { id: "all", label: "전체" },
+          { id: "starter", label: "입문" },
+          { id: "growing", label: "기초" },
+          { id: "advanced", label: "완성" },
+        ]}
+      />
+
+      <AtelierPageVisualHero
           testId="learning-classes-visual-hero"
           imageSrc="/brand/atelier-page-heroes/hero-learn-classes.webp"
           imageAlt="주차별 웹툰 수업과 실습을 정리한 클래스 안내 일러스트"
@@ -432,7 +375,7 @@ export function LearningClassesPage() {
           disclosureCount={3}
         >
           <p className="m-0">
-            주차별 강좌와 실습 미션을 묶은 과정이며, 무료 또는 활동 포인트로 등록해요(현금 결제 없음·개별 강좌 상시 무료).
+            주차별 강좌와 실습 미션을 묶은 과정이며, 무료 또는 활동 포인트로 등록해요(현금 결제 없음·개별 강좌 상시 무료). 등록 없이도 강좌와 실습 미션은 그대로 이용할 수 있어요.
           </p>
           <p className="m-0">
             활동으로만 쌓이며 하루 첫 로그인 10P, 컷츠 클립 게시 30P처럼 모아 써요. 수강을 취소하면 그대로 돌려받아요.
@@ -441,8 +384,7 @@ export function LearningClassesPage() {
             개인 수강 과정이에요. 교육기관용 설계 도구는{" "}
             <Link className="inline-flex min-h-11 items-center underline underline-offset-4" to="/learn/classroom">클래스룸(교육기관)</Link>에서 열 수 있어요.
           </p>
-        </AtelierPageVisualHero>
-      </div>
+      </AtelierPageVisualHero>
 
       <SurfaceTelemetryAudioHud
         testId="learning-classes-telemetry-hud"
@@ -474,19 +416,6 @@ export function LearningClassesPage() {
         ))}
       </div>
 
-      <section className="learn-banner [word-break:keep-all]">
-        <div>
-          <h2>먼저 무료 강좌로 시작해 보세요.</h2>
-          <details className="group mt-1">
-            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
-              <span>무료 강좌 이용 안내</span>
-              <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-            </summary>
-            <p className="m-0 text-sm text-fg-2">클래스의 모든 연결 강좌는 무료로 열려 있어요. 진도를 쌓으며 포인트도 함께 모아 보세요.</p>
-          </details>
-        </div>
-        <Link className="learn-secondary inline-flex min-h-11 items-center" to="/learn">전체 강좌 보기 →</Link>
-      </section>
     </div>
   );
 }

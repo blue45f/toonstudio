@@ -30,10 +30,20 @@ type PulseState =
   | { kind: "online-hidden" }
   | { kind: "offline" }
   | { kind: "syncing"; done: number; total: number }
-  | { kind: "synced-toast"; report: PwaOutboxSyncReport }
+  | { kind: "synced-toast"; report: PwaOutboxSyncReport; unsent: number }
   | { kind: "sync-error" };
 
 const SYNCED_TOAST_MS = 4_500;
+
+/**
+ * 이 기기에 남아 다시 보내야 하는 건. 결과 보고의 failed와 remaining은 같은 건을 겹쳐 세므로 보관함을 직접 센다.
+ * 충돌한 건은 확인 창이 따로 맡는다.
+ */
+function countOutboxUnsent(): number {
+  return getBrowserPwaOfflineOutbox()
+    .list()
+    .filter((item) => item.status !== "synced" && item.status !== "conflicted").length;
+}
 
 function countOutboxConflicts(): number {
   return getBrowserPwaOfflineOutbox()
@@ -96,7 +106,7 @@ export function PwaConnectionPulse() {
       dispatchPwaOutboxSyncEvent("finished", { report });
       const liveConflicts = countOutboxConflicts();
       setUnresolvedConflicts(liveConflicts > 0 ? liveConflicts : report.conflicted);
-      setState({ kind: "synced-toast", report });
+      setState({ kind: "synced-toast", report, unsent: countOutboxUnsent() });
     } catch {
       dispatchPwaOutboxSyncEvent("finished");
       setState({ kind: "sync-error" });
@@ -153,7 +163,7 @@ export function PwaConnectionPulse() {
     clearToastTimer();
     if (state.kind !== "synced-toast") return;
     if (unresolvedConflicts > 0 || conflictOpen) return;
-    if (state.report.failed > 0 || state.report.remaining > 0) return;
+    if (state.unsent > 0) return;
     toastTimer.current = window.setTimeout(() => {
       setState({ kind: "online-hidden" });
       toastTimer.current = undefined;
@@ -201,24 +211,23 @@ export function PwaConnectionPulse() {
     );
   }
 
-  const { report } = state;
-  const hasConflicts = report.conflicted > 0 || unresolvedConflicts > 0 || conflictOpen;
-  const hasFailures = report.failed > 0 || report.remaining > 0;
-  const displayConflictCount = Math.max(report.conflicted, unresolvedConflicts);
-  return (
+  const { report, unsent } = state;
+  const hasConflicts = unresolvedConflicts > 0 || conflictOpen;
+  const hasFailures = unsent > 0;
+    return (
     <>
       <PulseBadge state="synced">
         <CheckCircle2 size={16} aria-hidden="true" />
         <span>
           {hasConflicts
             ? bi(
-                `연결됐어요 · ${report.synced}건 동기화, ${displayConflictCount}건 확인 필요`,
-                `Back online · ${report.synced} synced, ${displayConflictCount} need review`,
+                `연결됐어요 · ${report.synced}건 동기화, ${unresolvedConflicts}건 확인 필요`,
+                `Back online · ${report.synced} synced, ${unresolvedConflicts} need review`,
               )
             : hasFailures
               ? bi(
-                  `연결됐어요 · ${report.synced}건 동기화, ${report.failed + report.remaining}건 남았어요`,
-                  `Back online · ${report.synced} synced, ${report.failed + report.remaining} left`,
+                  `연결됐어요 · ${report.synced}건 동기화, ${unsent}건 남았어요`,
+                  `Back online · ${report.synced} synced, ${unsent} left`,
                 )
               : bi(`연결됐어요 · ${report.synced}건 동기화됨`, `Back online · ${report.synced} synced`)}
         </span>

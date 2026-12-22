@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_AUDIOVISUAL_PRESETS_6 } from "@/shared/audio/studio-audiovisual-packs";
 import { useI18n } from "@/shared/lib/i18n";
 
 import {
-  StudioMusicAudiovisualDeck,
   StudioMusicTempoArcPreview,
   StudioMusicVisualHero,
 } from "./StudioMusicAudiovisualDeck";
@@ -42,7 +40,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("StudioMusicAudiovisualDeck", () => {
+describe("StudioMusicVisualHero", () => {
   it("renders AtelierPageVisualHero with hero-studio-music.webp and folded toolkit disclosure", () => {
     const { container } = render(<StudioMusicVisualHero starterCount={7} />);
     const hero = screen.getByTestId("studio-music-visual-hero");
@@ -56,71 +54,14 @@ describe("StudioMusicAudiovisualDeck", () => {
     expect(hero.textContent ?? "").not.toMatch(BANNED_HYPE_RE);
   });
 
-  it("mounts zero audio/video tags on initial load, performs zero fetches/storage writes, and toggles -9 dB ducking on click", () => {
-    const fetchSpy = vi.fn();
-    vi.stubGlobal("fetch", fetchSpy);
-    const setItemSpy = vi.spyOn(Storage.prototype, "setItem");
-
-    const { container } = render(<StudioMusicAudiovisualDeck />);
-    const deck = screen.getByTestId("studio-music-audiovisual-deck");
-
-    expect(container.querySelectorAll("audio")).toHaveLength(0);
-    expect(container.querySelectorAll("video")).toHaveLength(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(setItemSpy).not.toHaveBeenCalled();
-    expect(deck.textContent ?? "").not.toMatch(BANNED_HYPE_RE);
-
-    for (const preset of STUDIO_AUDIOVISUAL_PRESETS_6) {
-      expect(screen.getByTestId(`music-av-preset-${preset.id}`).className).toContain("min-h-11");
-    }
-
-    // Click to mount <audio preload="none">
-    const auditionToggle = screen.getByTestId("music-av-audition-toggle");
-    fireEvent.click(auditionToggle);
-    const audio = screen.getByTestId("music-av-audition-audio") as HTMLAudioElement;
-    expect(audio.hasAttribute("controls")).toBe(true);
-    expect(audio.getAttribute("preload")).toBe("none");
-    expect(audio.getAttribute("src")).toBe(STUDIO_AUDIOVISUAL_PRESETS_6[0]?.audioSrc);
-    expect(audio.volume).toBeCloseTo(1.0, 2);
-    expect(audio.querySelector("track")?.getAttribute("kind")).toBe("captions");
-
-    // Toggle -9 dB ducking -> 35% volume
-    const duckToggle = screen.getByTestId("music-av-duck-toggle");
-    fireEvent.click(duckToggle);
-    expect(duckToggle.getAttribute("aria-pressed")).toBe("true");
-    expect(audio.volume).toBeCloseTo(0.35, 2);
-    expect(screen.getByTestId("music-av-duck-readout").textContent).toContain("-9 dB");
-
-    // Switch to a video-enabled preset and click to mount <video preload="none" playsInline>
-    fireEvent.click(screen.getByTestId("music-av-preset-preset-camera-dolly"));
-    expect(container.querySelectorAll("video")).toHaveLength(0);
-    fireEvent.click(screen.getByTestId("music-av-video-toggle"));
-    const video = screen.getByTestId("music-av-audition-video") as HTMLVideoElement;
-    expect(video.hasAttribute("controls")).toBe(true);
-    expect(video.getAttribute("preload")).toBe("none");
-    expect(video.hasAttribute("playsinline")).toBe(true);
-    expect(video.querySelector("track")?.getAttribute("kind")).toBe("captions");
-
-    // Close audition cleanly
-    fireEvent.click(auditionToggle);
-    expect(container.querySelectorAll("audio")).toHaveLength(0);
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(setItemSpy).not.toHaveBeenCalled();
-  });
-
-  it("renders strictly Hangul-free copy in EN mode across hero, audiovisual deck, and tempo preview", () => {
+  it("renders strictly Hangul-free copy in EN mode across hero and tempo preview", () => {
     useI18n.setState({ lang: "en" });
     const { container } = render(
       <>
         <StudioMusicVisualHero starterCount={7} />
-        <StudioMusicAudiovisualDeck />
         <StudioMusicTempoArcPreview bpm={138} seconds={30} arc="build" busy={false} />
       </>,
     );
-    fireEvent.click(screen.getByTestId("music-av-audition-toggle"));
-    fireEvent.click(screen.getByTestId("music-av-preset-preset-shortform-hook"));
-    fireEvent.click(screen.getByTestId("music-av-video-toggle"));
-
     expect(container.textContent ?? "").not.toMatch(HANGUL_RE);
     for (const el of container.querySelectorAll("[aria-label], img[alt], track")) {
       expect(el.getAttribute("aria-label") ?? "").not.toMatch(HANGUL_RE);

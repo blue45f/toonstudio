@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +21,7 @@ vi.mock("../brush/stroke-sandbox/StudioBrushProductCataloguePanel", () => ({
   StudioBrushProductCataloguePanel: () => <div data-testid="mock-brush-cat" />,
 }));
 vi.mock("./StudioFrontDoorPages", () => ({
-  StudioAssetsPage: () => <h1>소재 홈</h1>,
+  StudioAssetsPage: ({ children }: { children?: ReactNode }) => <><h1>소재 홈</h1>{children}</>,
 }));
 vi.mock("../character-platform/sculpt-workspace/character-sculpt-entry", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../character-platform/sculpt-workspace/character-sculpt-entry")>()),
@@ -59,7 +60,9 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
 
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-brush-lab");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/brushes.webp");
+    // 장면은 쪽 머리에 한 번만 있고, 소개 카드는 그림 귀퉁이 단추 안으로 들어간다.
+    expect(container.querySelector(`header.scene-head img[src*="/brand/ink-tide/scenes/brushes"]`)).not.toBeNull();
+    expect(hero.closest(".page-extras__panel")).not.toBeNull();
     expect(hero.querySelector("details")?.hasAttribute("open")).toBe(false);
     expect(container.querySelector('img[src="/brand/gemini-ultra-audiovisual/av-brush-pigment.webp"]')).not.toBeNull();
     expect(container.querySelector("video")).toBeNull();
@@ -82,7 +85,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
     expect(screen.getByTestId("brush-lab-pigment-hero-strip").textContent).not.toMatch(/[가-힣]/u);
   });
 
-  it("StudioTemplatesPage mounts hero-studio-templates, format tiles, click-to-mount video/audio, closed workbench disclosure, and zero Hangul in EN hero", () => {
+  it("StudioTemplatesPage mounts hero-studio-templates, click-to-mount video/audio, closed workbench disclosure, and zero Hangul in EN hero", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/studio/templates"]}>
         <StudioTemplatesPage />
@@ -91,14 +94,12 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
 
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-studio-templates");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/panel.webp");
+    expect(container.querySelector('header.scene-head img[src*="/brand/ink-tide/scenes/guide"]')).not.toBeNull();
+    expect(hero.closest(".page-extras__panel")).not.toBeNull();
     expect(hero.querySelector("details")?.hasAttribute("open")).toBe(false);
-    expect(screen.getByTestId("studio-templates-design-workbench-disclosure").hasAttribute("open")).toBe(false);
+    expect(screen.getByTestId("studio-templates-design-workbench-disclosure").querySelector("details")?.open).toBe(false);
     expect(container.querySelector("video")).toBeNull();
     expect(container.querySelector("audio")).toBeNull();
-
-    fireEvent.click(screen.getByTestId("template-visual-tile-webtoon-scroll"));
-    expect(screen.getByTestId("template-visual-tile-webtoon-scroll").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(screen.getByTestId("templates-clip-toggle"));
     expect(screen.getByTestId("templates-format-video").getAttribute("preload")).toBe("none");
@@ -156,7 +157,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
     expect(screen.getByTestId("studio-custom-hero-strip").textContent).not.toMatch(/[가-힣]/u);
   });
 
-  it("StudioAssetHubPage mounts hero-studio-asset-hub, 4 visual lanes, click-to-mount audio, folded MissingProjectView prose, and zero Hangul in EN", () => {
+  it("StudioAssetHubPage mounts hero-studio-asset-hub, click-to-mount audio, folded MissingProjectView prose, and zero Hangul in EN", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/studio/assets"]}>
         <StudioAssetHubPage />
@@ -181,7 +182,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
       </MemoryRouter>,
     );
     expect(missingProject.container.querySelectorAll("h1")).toHaveLength(1);
-    expect(missingProject.container.querySelector("details")?.hasAttribute("open")).toBe(false);
+    expect(screen.getByText("프로젝트 연결 안내").closest("details")?.open).toBe(false);
 
     cleanup();
     useI18n.setState({ lang: "en" });
@@ -202,7 +203,8 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
 
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-character-sculpt");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/figure.webp");
+    expect(container.querySelector('header.scene-head img[src*="/brand/ink-tide/scenes/turntable"]')).not.toBeNull();
+    expect(hero.closest(".page-extras__panel")).not.toBeNull();
     expect(container.querySelector("video")).toBeNull();
     expect(container.querySelector("audio")).toBeNull();
 
@@ -237,7 +239,9 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector('img[src*="/images/"]')).toBeNull();
     const hero = screen.getByTestId("hero-character-onboarding");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/alive.webp");
+    // 장면은 쪽 머리에 한 번만 있고, 소개 카드는 그림 귀퉁이 단추 안으로 들어간다.
+    expect(container.querySelector(`header.scene-head img[src*="/brand/ink-tide/scenes/alive"]`)).not.toBeNull();
+    expect(hero.closest(".page-extras__panel")).not.toBeNull();
     expect(container.querySelector("audio")).toBeNull();
 
     fireEvent.click(screen.getByTestId("onboarding-art-style-pastel"));

@@ -65,6 +65,7 @@ import {
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
 import "@/shared/components/scene/scene.css";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
@@ -595,7 +596,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
     : (
       <button type="button" className="scene-action" data-tone="fill"
         onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "production-landing", mode: "login" })}>
-        <LogIn size={20} aria-hidden="true" />{bt("로그인하고 내 작품 연결하기", "Sign in to connect my work")}
+        <LogIn size={20} aria-hidden="true" />{bt("로그인", "Sign in")}
       </button>
     );
 
@@ -617,7 +618,9 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
       <div className="production-home mx-auto max-w-[90rem] px-4 py-4 sm:px-6 lg:px-8">
         <header className="production-home__head">
           <h1 className="production-home__title">{directoryMode ? bt("팀 프로젝트", "Team projects") : bt("연재 관리", "Series")}</h1>
+          {wallIsExample ? <ProductionSampleBadge label={bt("예시", "Sample")} /> : null}
           <MoreMenu label={bt("더보기", "More")} items={more} icon={MoreHorizontal} />
+          <PageExtrasDock />
         </header>
         {/* 폰에서는 엄지가 닿도록 벽 아래로 내려간다. */}
         <div className="production-home__action">{action}</div>
@@ -629,7 +632,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           owner={hasProjects ? userId : null}
           className="production-home__wall"
         />
-        <div className="production-home__rest mt-5">
+        <div className="production-home__rest">
           <AtelierPageVisualHero
             testId="production-landing-visual-hero"
             imageSrc={PRODUCTION_HERO.src}

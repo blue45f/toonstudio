@@ -381,13 +381,20 @@ export function parsePanels(text: string, fallbackCharacterId: string): FortuneP
 
 /* ── 폴백 콘티(LLM 미사용 시) ───────────────────────────────────────────── */
 
+/** 받침에 맞는 조사를 붙인다. `토(土)`처럼 괄호로 끝나면 괄호 앞 글자를 본다. */
+export function withParticle(word: string, closed: string, open: string): string {
+  const syllable = word.replace(/\s*\([^)]*\)\s*$/u, "").slice(-1).charCodeAt(0) - 0xac00;
+  const hasFinalConsonant = syllable >= 0 && syllable < 11172 && syllable % 28 !== 0;
+  return `${word}${hasFinalConsonant ? closed : open}`;
+}
+
 export function getFallbackTarotSpread(cards: Array<TarotCard & { position: string }>, character: FortuneCharacter): string {
   const sn = character.name.split(" ").pop() ?? character.name;
   const line = (c: TarotCard & { position: string }) =>
     `${c.position}의 ${c.name}(${c.type === "upright" ? "정방향" : "역방향"}) — ${c.keywords.slice(0, 2).join(", ")}`;
   return (
-    `[1컷 - ${sn}이(가) 카드 세 장을 과거·현재·미래로 나란히 펼친다]\n` +
-    `${sn}: "세 장의 흐름을 읽어볼게요. 과거엔 ${cards[0].name}, 현재는 ${cards[1].name}, 미래엔 ${cards[2].name}이 놓였네요."\n` +
+    `[1컷 - ${withParticle(sn, "이", "가")} 카드 세 장을 과거·현재·미래로 나란히 펼친다]\n` +
+    `${sn}: "세 장의 흐름을 읽어볼게요. 과거엔 ${cards[0].name}, 현재는 ${cards[1].name}, 미래엔 ${withParticle(cards[2].name, "이", "가")} 놓였네요."\n` +
     `효과음: 차르륵\n\n` +
     `[2컷 - 과거 카드를 짚는 ${sn}]\n` +
     `${sn}: "${line(cards[0])}. 지나온 자리가 지금의 당신을 만들었어요."\n\n` +
@@ -463,7 +470,7 @@ export function getFallbackSajuInterpretation(saju: SajuResult, character: Fortu
       ? `기운이 강한 신강 사주라, 넘치는 힘을 ${analysis.usefulElement}(으)로 흘려보내면 더 빛나요`
       : analysis.strength === "신약"
         ? `기운을 도와줄 뿌리가 필요한 신약 사주라, ${analysis.usefulElement}의 기운으로 채우면 단단해져요`
-        : `오행이 비교적 고른 중화 사주라, 가장 옅은 ${analysis.usefulElement}을(를) 더하면 균형이 살아나요`;
+        : `오행이 비교적 고른 중화 사주라, 가장 옅은 ${withParticle(analysis.usefulElement, "을", "를")} 더하면 균형이 살아나요`;
 
   switch (character.id) {
     case "ara":
@@ -517,11 +524,11 @@ export function getFallbackSajuInterpretation(saju: SajuResult, character: Fortu
 export function getFallbackZodiacInterpretation(sign: ZodiacSign, score: number, luckyColor: string, character: FortuneCharacter): string {
   const sn = character.name.split(" ").pop() ?? character.name;
   const traits = sign.traits.join("·");
-  return `[1컷 - ${sn}이(가) 밤하늘에서 ${sign.ko}를 가리킨다]\n` +
+  return `[1컷 - ${withParticle(sn, "이", "가")} 밤하늘에서 ${sign.ko}를 가리킨다]\n` +
     `${sn}: "당신의 별자리는 ${sign.ko}(${sign.glyph}), ${sign.element}의 기운이에요. ${traits}의 빛을 타고났죠."\n` +
     `효과음: 반짝\n\n` +
     `[2컷 - 별의 흐름을 읽는 ${sn}]\n` +
-    `${sn}: "오늘 ${sign.ko}의 운세 지수는 ${score}%. 타고난 ${sign.traits[0]}이(가) 빛을 발하는 하루예요."\n\n` +
+    `${sn}: "오늘 ${sign.ko}의 운세 지수는 ${score}%. 타고난 ${withParticle(sign.traits[0], "이", "가")} 빛을 발하는 하루예요."\n\n` +
     `[3컷 - 다정하게 조언하는 ${sn}]\n` +
     `${sn}: "행운의 색 '${luckyColor}'을 곁에 두면, 별빛이 당신의 길을 한층 또렷이 밝혀줄 거예요."`;
 }
@@ -529,7 +536,7 @@ export function getFallbackZodiacInterpretation(sign: ZodiacSign, score: number,
 export function getFallbackTodayInterpretation(data: TodayFortuneResult, character: FortuneCharacter, iljin?: TodayIljinAnalysis | null): string {
   const sn = character.name.split(" ").pop() ?? character.name;
   const themeIntro = iljin
-    ? `[1컷 - ${sn}이(가) 오늘의 일진을 짚어준다]\n` +
+    ? `[1컷 - ${withParticle(sn, "이", "가")} 오늘의 일진을 짚어준다]\n` +
       `${sn}: "오늘은 ${iljin.todayPillar}일. 당신 일간과는 '${iljin.relationTenGod}' 관계라 ${iljin.themeName}이 드는 날이에요."\n` +
       `효과음: 반짝\n\n` +
       `[2컷 - 오늘의 핵심 조언을 건네는 ${sn}]\n` +
@@ -582,7 +589,7 @@ export function getFallbackTodayInterpretation(data: TodayFortuneResult, charact
 export function getFallbackCompatibilityInterpretation(score: number, character: FortuneCharacter, compat?: CompatibilityAnalysis): string {
   const sn = character.name.split(" ").pop() ?? character.name;
   const themeIntro = compat
-    ? `[1컷 - ${sn}이(가) 두 사람의 사주를 나란히 펼쳐 본다]\n` +
+    ? `[1컷 - ${withParticle(sn, "이", "가")} 두 사람의 사주를 나란히 펼쳐 본다]\n` +
       `${sn}: "두 분의 궁합은 ${score}%, '${compat.grade}'예요. ${compat.factors[0]}."\n` +
       `효과음: 두근\n\n` +
       (compat.factors[1]

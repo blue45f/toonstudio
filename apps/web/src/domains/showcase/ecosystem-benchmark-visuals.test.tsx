@@ -278,14 +278,18 @@ describe("ExclusiveCapabilitiesPage — 3상태 일관성 · 5계층 SVG 접근�
       EXCLUSIVE_ARCHITECTURE_LAYERS.length,
     );
 
-    // 빈 상태 진입 후 필터 초기화 클릭 시 첫 도메인 버튼으로 포커스 복구 + role=status 결과 수 알림
-    fireEvent.click(screen.getByTestId("exclusive-domain-engine-paint"));
-    fireEvent.click(screen.getByTestId("exclusive-status-target"));
+    // 빈 상태 진입 후 필터 초기화 클릭 시 첫 거르기 단추로 포커스 복구 + role=status 결과 수 알림
+    const choose = (trigger: string, item: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: trigger }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
+    };
+    choose("분야", "분광 엔진·로컬 정본");
+    choose("구현 상태", ECOSYSTEM_STATUS_LABELS.target.ko);
     expect(screen.getByTestId("exclusive-empty-state")).toBeTruthy();
     expect(screen.getByTestId("exclusive-result-status").textContent).toContain("0개");
 
     fireEvent.click(screen.getByTestId("exclusive-reset-filters"));
-    expect(document.activeElement).toBe(screen.getByTestId("exclusive-domain-all"));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "분야" }));
     expect(screen.getByTestId("exclusive-result-status").textContent).toContain(
       `${EXCLUSIVE_CAPABILITY_ITEMS.length}개`,
     );
@@ -297,7 +301,7 @@ describe("ExclusiveCapabilitiesPage — 3상태 일관성 · 5계층 SVG 접근�
     for (const dlItem of container.querySelectorAll("dl > div")) {
       expect(dlItem.firstElementChild?.tagName).toBe("DT");
     }
-    for (const el of container.querySelectorAll("button, a[href]")) {
+    for (const el of container.querySelectorAll("button:not(.more-menu__trigger):not([class*='scene-']):not([class*='page-extras']), a[href]")) {
       expect(el.className, el.textContent ?? "control").toContain("min-h-11");
     }
 

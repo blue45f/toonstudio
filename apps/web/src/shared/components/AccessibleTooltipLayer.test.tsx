@@ -174,7 +174,8 @@ describe("AccessibleTooltipLayer", () => {
     const tooltip = revealByHover(button);
 
     expect(tooltip.textContent).toContain("작업 메뉴");
-    expect(tooltip.textContent).toContain("누르면 관련 메뉴나 패널이 열려요.");
+    expect(tooltip.textContent).toContain("패널 열기");
+    expect(tooltip.textContent).not.toContain("누르면");
     expect(tooltip.textContent).toContain("Alt+M");
     expect(tooltip.getAttribute("data-positioned")).toBe("true");
     expect(button.getAttribute("aria-describedby")).toContain(tooltip.id);
@@ -438,5 +439,26 @@ describe("AccessibleTooltipLayer", () => {
     fireEvent.pointerOut(explore, { pointerType: "mouse", relatedTarget: ranking });
     fireEvent.pointerOver(ranking, { pointerType: "mouse", relatedTarget: explore });
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("누른 단추 위에서는 벗어났다 돌아올 때까지 설명을 다시 띄우지 않는다", () => {
+    vi.useFakeTimers();
+    renderLayer(
+      <button type="button" aria-label="소개" aria-expanded="false">
+        <svg data-testid="glyph" aria-hidden="true" />
+      </button>,
+    );
+    const button = screen.getByRole("button", { name: "소개" });
+    revealByHover(button);
+    fireEvent.pointerDown(button, { pointerType: "mouse" });
+    fireEvent.click(button, { detail: 1 });
+    act(() => vi.advanceTimersByTime(2_000));
+    // 아이콘이 바뀌며 같은 단추 안에서 진입 사건이 다시 온다.
+    fireEvent.pointerOver(screen.getByTestId("glyph"), { pointerType: "mouse" });
+    act(() => vi.advanceTimersByTime(2_000));
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    fireEvent.pointerOut(button, { pointerType: "mouse", relatedTarget: document.body });
+    expect(revealByHover(button).textContent).toContain("소개");
   });
 });

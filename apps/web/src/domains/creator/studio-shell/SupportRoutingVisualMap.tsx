@@ -2,6 +2,9 @@ import { Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type SupportVisualCategoryId =
@@ -13,7 +16,8 @@ export type SupportVisualCategoryId =
   | "environment";
 
 export interface SupportRoutingVisualMapProps {
-  readonly activeCategory: SupportVisualCategoryId;
+  /** 고른 갈래의 판이 열려 있을 때만 넘긴다. */
+  readonly activeCategory: SupportVisualCategoryId | null;
   readonly onSelectCategory: (category: SupportVisualCategoryId) => void;
   readonly onSpeakOverview: () => void;
 }
@@ -70,13 +74,14 @@ export function SupportRoutingVisualMap({
   const nodes: readonly {
     readonly id: SupportVisualCategoryId;
     readonly label: string;
+    readonly scene: SceneId;
   }[] = [
-    { id: "story", label: bt("1 · 기획", "1 · Story") },
-    { id: "production", label: bt("2 · 제작", "2 · Prod") },
-    { id: "staffing", label: bt("3 · 인력", "3 · Crew") },
-    { id: "rights", label: bt("4 · 판권", "4 · Rights") },
-    { id: "localization", label: bt("5 · 현지화", "5 · Global") },
-    { id: "environment", label: bt("6 · 환경", "6 · Setup") },
+    { id: "story", label: bt("이야기", "Story"), scene: "story" },
+    { id: "production", label: bt("제작", "Making"), scene: "desk" },
+    { id: "staffing", label: bt("도와줄 사람", "Helpers"), scene: "assist" },
+    { id: "rights", label: bt("판권", "Rights"), scene: "pact" },
+    { id: "localization", label: bt("번역", "Translation"), scene: "letters" },
+    { id: "environment", label: bt("기기", "Device"), scene: "devices" },
   ];
 
   const handleToggleGuide = () => {
@@ -102,23 +107,10 @@ export function SupportRoutingVisualMap({
   };
 
   return (
-    <div
-      data-testid="support-routing-visual-map"
-      className="mt-4 rounded-2xl border border-line bg-panel/65 p-3.5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-bold text-fg">
-          {bt("6단계 창작 지원 라우팅 맵 (클릭 시 브리프 자동 연결)", "6-stage creator support routing map")}
-        </span>
+    <div data-testid="support-routing-visual-map" className="mt-5">
+      <PageExtra>
         <div className="flex items-center gap-2">
-          <AudioSpectrumMeter
-            active={speaking}
-            pulseKey={pulseKey}
-            bpm={108}
-            bars={6}
-            mode="speech"
-            size="compact"
-          />
+          <AudioSpectrumMeter active={speaking} pulseKey={pulseKey} bpm={108} bars={6} mode="speech" size="compact" />
           <button
             type="button"
             data-testid="support-visual-voice-btn"
@@ -129,35 +121,25 @@ export function SupportRoutingVisualMap({
             {speaking ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
             {speaking
               ? bt("안내 정지", "Stop guide")
-              : bt("지원 경로 음성 브리핑", "Support audio guide")}
+              : bt("음성으로 듣기", "Listen to the guide")}
           </button>
         </div>
-      </div>
-
-      <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
-        {nodes.map((node) => {
-          const isCurrent = node.id === activeCategory;
-          return (
-            <button
-              key={node.id}
-              type="button"
-              aria-pressed={isCurrent}
-              onClick={() => {
-                playSupportNodeChime();
-                setPulseKey((prev) => prev + 1);
-                onSelectCategory(node.id);
-              }}
-              className={
-                isCurrent
-                  ? "flex min-h-11 items-center justify-center rounded-xl border border-accent bg-accent-soft px-2.5 py-1.5 text-xs font-bold text-fg transition-colors motion-reduce:transition-none"
-                  : "flex min-h-11 items-center justify-center rounded-xl border border-line bg-card px-2.5 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/45 hover:text-fg motion-reduce:transition-none"
-              }
-            >
-              {node.label}
-            </button>
-          );
-        })}
-      </div>
+      </PageExtra>
+      <PictureGrid label={bt("무엇을 도와드릴까요", "What do you need help with")} min="9rem">
+        {nodes.map((node) => (
+          <PictureTile
+            key={node.id}
+            label={node.label}
+            scene={node.scene}
+            {...(node.id === activeCategory ? { selected: true } : {})}
+            onSelect={() => {
+              playSupportNodeChime();
+              setPulseKey((prev) => prev + 1);
+              onSelectCategory(node.id);
+            }}
+          />
+        ))}
+      </PictureGrid>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
+import { openFoldsAround } from "./fixtures/open-folds";
 import { installGuestOfflineEnvironment, settleLayout } from "./helpers/studio-editor-a11y";
 
 async function auditCardSurface(
@@ -46,6 +47,13 @@ async function auditCardSurface(
     expect(geometry.overflow, `${label} (${theme}) horizontal overflow`).toBeLessThanOrEqual(1);
     expect(geometry.brokenImages, `${label} (${theme}) broken images`).toEqual([]);
 
+    // 테마를 바꾼 직후에는 색이 넘어가는 중이다. 전환이 끝난 실제 색으로 대비를 잰다.
+    // 화면 밖에서 멈춘 전환은 끝나지 않으므로 넉넉한 상한을 둔다.
+    await page.evaluate(() => Promise.race([
+      Promise.all(document.getAnimations().filter((animation) => animation instanceof CSSTransition)
+        .map((animation) => animation.finished.catch(() => undefined))),
+      new Promise((resolve) => setTimeout(resolve, 2_000)),
+    ]));
     const audit = await new AxeBuilder({ page })
       .include(selector)
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
@@ -88,7 +96,7 @@ for (const [width, height] of [
     await page.goto("/studio/story-tools", { waitUntil: "domcontentloaded" });
     const storySelector = '[data-testid="episode-format-compiler-card"]';
     const storyCard = page.locator(storySelector);
-    await storyCard.waitFor({ state: "visible", timeout: 60_000 });
+    await openFoldsAround(storyCard);
     if (!(await storyCard.evaluate((el) => el.hasAttribute("open")))) {
       await storyCard.locator(":scope > summary").click();
     }
@@ -100,7 +108,7 @@ for (const [width, height] of [
     await page.goto("/studio/generate?view=images", { waitUntil: "domcontentloaded" });
     const conceptSelector = '[data-testid="creative-concept-board-section"]';
     const conceptCard = page.locator(conceptSelector);
-    await conceptCard.waitFor({ state: "visible", timeout: 60_000 });
+    await openFoldsAround(conceptCard);
     if (!(await conceptCard.evaluate((el) => el.hasAttribute("open")))) {
       await conceptCard.locator(":scope > summary").click();
     }
@@ -112,7 +120,7 @@ for (const [width, height] of [
     await page.goto("/studio/generate?view=media", { waitUntil: "domcontentloaded" });
     const motionSelector = '[data-testid="motion-director-assistant-card"]';
     const motionCard = page.locator(motionSelector);
-    await motionCard.waitFor({ state: "visible", timeout: 60_000 });
+    await openFoldsAround(motionCard);
     if (!(await motionCard.evaluate((el) => el.hasAttribute("open")))) {
       await motionCard.locator(":scope > summary").click();
     }
@@ -125,12 +133,14 @@ for (const [width, height] of [
       waitUntil: "domcontentloaded",
     });
     const preflightDisclosure = page.getByTestId("studio-publishing-preflight-disclosure");
-    await preflightDisclosure.waitFor({ state: "visible", timeout: 60_000 });
+    // 납품 점검은 화면 아래 "제작 도구"를 펼친 뒤에 불러온다.
+    await page.getByTestId("production-tools").locator(":scope > summary").click();
+    await openFoldsAround(preflightDisclosure);
     await preflightDisclosure.locator(":scope > summary").click();
     const stitchSelector = '[data-testid="ppf-strip-stitch-provenance-card"]';
     const stitchCard = page.locator(stitchSelector);
     await stitchCard.waitFor({ state: "visible", timeout: 60_000 });
-    await page.getByTestId("ppf-stitch-preset-naver-standard-690").click();
+    await page.getByTestId("ppf-stitch-preset-kr-mobile-690").click();
     await auditCardSurface(page, stitchCard, stitchSelector, "strip-stitch-provenance", width, info);
 
     expect(pageErrors).toEqual([]);

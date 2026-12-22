@@ -97,15 +97,17 @@ describe("StudioPromoPage URL sync & timeline CSV export", () => {
       "/showcase/promo?hook=worldview-lore-reveal&quality=1080",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "훅·해상도 링크 복사" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "훅·해상도 링크 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/showcase/promo?hook=worldview-lore-reveal&quality=1080`,
       );
     });
-    expect(screen.getByRole("button", { name: "훅·해상도 링크 복사됨" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "훅·해상도 링크 복사됨" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "콘티 타임라인 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "콘티 타임라인 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

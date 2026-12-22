@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -166,22 +168,26 @@ export function StudioPinnedReviewShowcasePage() {
 
   return (
     <PageEntrance variant="rise">
-    <Container size="wide" className="py-8 sm:py-12">
-    <header data-own-control-size="" className="overflow-hidden rounded-2xl border border-line bg-card p-5 sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="max-w-3xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-accent/35 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent"><ShieldCheck className="size-4" aria-hidden="true" />{bt("승인본 공개 전시", "Approved review showcase")}</span>
-          <h1 className="mt-3 text-balance break-keep text-2xl font-semibold tracking-tight sm:text-3xl">{bt("작가가 공개를 따로 승인한 검수본", "Review snapshots creators chose to show")}</h1>
-        </div>
-        <Link href="/showcase" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}>{bt("일반 작품 전시로 돌아가기", "Back to the main showcase")}</Link>
-      </div>
-    </header>
+    <Container size="wide" className="py-4 sm:py-8">
+    <SceneHead
+      scene="dusk"
+      size="strip"
+      title={bt("공개 승인본", "Approved reviews")}
+      moreLabel={bt("더보기", "More")}
+      more={[
+        { id: "showcase", label: bt("일반 작품 전시로 돌아가기", "Back to the main showcase"), icon: Images, to: "/showcase" },
+        { id: "copy-link", label: copiedLink ? bt("검수 뷰 링크 복사됨", "Copied link") : bt("검수 뷰 링크 복사", "Copy review view link"), icon: Link2, onSelect: () => { void handleCopyReviewLink(); } },
+        { id: "export-csv", label: bt("승인본 목록 CSV", "Export snapshots CSV"), icon: Download, onSelect: handleExportShowcaseCsv },
+      ]}
+    />
+    <PageExtra>
+      <p className="m-0 inline-flex items-center gap-2 text-xs font-semibold text-accent"><ShieldCheck className="size-4" aria-hidden="true" />{bt("승인본 공개 전시", "Approved review showcase")}</p>
+      <p className="m-0 text-sm font-bold text-fg">{bt("작가가 공개를 따로 승인한 검수본", "Review snapshots creators chose to show")}</p>
+      
+    </PageExtra>
 
-    <div
-      data-own-control-size=""
-      className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-card p-3.5"
-    >
-      <label className="relative flex min-w-56 flex-1 items-center">
+    {items.length > 0 || query ? (
+      <label className="relative mt-4 flex max-w-xl items-center">
         <Search className="pointer-events-none absolute left-3 size-4 text-fg-3" aria-hidden="true" />
         <input
           type="search"
@@ -196,25 +202,7 @@ export function StudioPinnedReviewShowcasePage() {
           className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
       </label>
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => void handleCopyReviewLink()}
-          className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
-        >
-          <Link2 className="size-4" aria-hidden="true" />
-          {copiedLink ? bt("검수 뷰 링크 복사됨", "Copied link") : bt("검수 뷰 링크 복사", "Copy review view link")}
-        </button>
-        <button
-          type="button"
-          onClick={handleExportShowcaseCsv}
-          className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5" })}
-        >
-          <Download className="size-4" aria-hidden="true" />
-          {bt("승인본 목록 CSV", "Export snapshots CSV")}
-        </button>
-      </div>
-    </div>
+    ) : null}
 
     {loading ? <div className="mt-8 flex items-center justify-center gap-2 rounded-2xl border border-line bg-card p-8 text-sm" role="status"><LoaderCircle className="size-5 animate-spin text-accent motion-reduce:animate-none" aria-hidden="true" />{bt("공개 승인본을 확인하는 중…", "Checking approved snapshots…")}</div> : null}
     {error ? <section data-own-control-size="" className="mt-8 rounded-2xl border border-warn/35 bg-card p-6 sm:p-8" role="alert" aria-labelledby="showcase-reviews-unavailable">

@@ -113,7 +113,7 @@ describe("TitleReaderPage CSV & URL comfort override", () => {
     expect(root?.getAttribute("data-reader-theme")).toBe("sepia");
     expect(root?.getAttribute("data-reader-width")).toBe("wide");
 
-    fireEvent.click(screen.getByRole("button", { name: "보기 설정" }));
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
     const exportBtn = screen.getByTestId("title-reader-export-csv");
     const copyBtn = screen.getByTestId("title-reader-copy-link");
     expect(exportBtn.className).toMatch(/min-h-1[12]/);

@@ -116,9 +116,9 @@ describe("단일 창작 헤더", () => {
     const close = within(dialog).getByRole("button", { name: "전체 메뉴 닫기" });
     await waitFor(() => expect(document.activeElement).toBe(close));
     const search = await within(dialog).findByRole("searchbox");
-    const discoverGroup = dialog.querySelector<HTMLElement>('[data-menu-group="discover"] > summary');
-    expect(discoverGroup?.textContent).toContain("작품 찾기");
-    expect(discoverGroup?.getAttribute("aria-expanded")).toBe("false");
+    const discoverTile = dialog.querySelector<HTMLElement>('[data-menu-opener="discover"] button');
+    expect(discoverTile?.getAttribute("aria-label")).toContain("작품 찾기");
+    expect(dialog.querySelector<HTMLElement>('[data-menu-group="discover"]')?.hidden).toBe(true);
     fireEvent.change(search, { target: { value: "랭킹" } });
     const destination = within(dialog).getByRole("link", { name: "랭킹" });
     expect(destination.getAttribute("href")).toBe("/ranking");

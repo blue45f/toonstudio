@@ -43,10 +43,12 @@ for (const width of [390, 834, 1440]) {
     await expect(hero.getByRole("heading", { level: 1, name: title.title })).toBeVisible();
     const related = page.getByTestId("title-detail-related-tools");
     await expect(related).not.toHaveAttribute("open");
-    const synopsis = hero.locator("details");
+    // 줄거리는 회차 아래 "작품 소개" 접기에 있다.
+    const synopsis = page.locator("#title-introduction");
     for (let repeat = 0; repeat < 2; repeat += 1) {
       await synopsis.locator("summary").click();
       await expect(synopsis).toHaveAttribute("open");
+      await expect(synopsis.getByText(title.synopsis, { exact: true })).toBeVisible();
       await synopsis.locator("summary").click();
       await expect(synopsis).not.toHaveAttribute("open");
     }
@@ -56,12 +58,20 @@ for (const width of [390, 834, 1440]) {
     await saved.click();
     const save = hero.getByRole("button", { name: "서재에 담기", exact: true });
     await expect(save).toHaveAttribute("aria-pressed", "false");
-    await page.getByTestId("title-detail-section-nav").getByRole("link", { name: "완독률·지표", exact: true }).click();
-    await expect(related).toHaveAttribute("open");
-    await expect(page.locator("#metrics")).toBeInViewport();
+    // 작품 안 이동은 그림 머리의 ⋯ 메뉴가 맡는다. 고르면 그 접기가 열리고, 뒤로·앞으로도 같은 자리를 지킨다.
+    const tools = page.getByTestId("title-detail-secondary-tools");
+    await expect(tools).not.toHaveAttribute("open");
+    await hero.getByRole("button", { name: "더보기", exact: true }).click();
+    await page.locator(".more-menu__item").filter({ hasText: /^감상처·기록·창작$/u }).click();
+    await expect(page).toHaveURL(/#title-detail-secondary-tools$/);
+    await expect(tools).toHaveAttribute("open");
+    await expect(tools.locator(":scope > summary")).toBeInViewport();
     await page.goBack();
-    await expect(page).not.toHaveURL(/#metrics$/);
+    await expect(page).not.toHaveURL(/#title-detail-secondary-tools$/);
     await page.goForward();
+    await expect(tools.locator(":scope > summary")).toBeInViewport();
+    await page.goto(`${path}#metrics`);
+    await expect(related).toHaveAttribute("open");
     await expect(page.locator("#metrics")).toBeInViewport();
     await page.goto(`${path}#title-character-talk`);
     await expect(page.locator("#title-character-talk")).toBeInViewport();

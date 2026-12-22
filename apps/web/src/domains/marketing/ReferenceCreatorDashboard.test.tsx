@@ -106,6 +106,7 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
     expect(bands).toEqual(["hero", "start", "try", "finale"]);
     expect(root?.querySelectorAll("details")).toHaveLength(0);
     expect([...root?.querySelectorAll("p") ?? []].map((paragraph) => paragraph.textContent?.trim())).toEqual([
+      "웹툰을 그리고, 함께 고치고, 마감을 챙겨요.",
       "베타 운영 중 · 지금은 결제 없음 · 1인 개발",
     ]);
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["해보기", "연재"]);
@@ -153,6 +154,8 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
     const notPrevented = fireEvent.click(draw);
     expect(notPrevented).toBe(false);
     expect(scroll).toHaveBeenCalledWith({ behavior: "auto", block: "start" });
+    // 키보드로 눌렀을 때 초점이 뒤에 남지 않는다.
+    expect(document.getElementById("home-try")?.contains(document.activeElement)).toBe(true);
   });
 
   it("홈은 원화 장면만 받고 영상은 읽지 않는다", async () => {

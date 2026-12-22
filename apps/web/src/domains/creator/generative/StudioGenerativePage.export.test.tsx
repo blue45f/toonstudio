@@ -121,18 +121,22 @@ describe("StudioGenerativePage URL sync & CSV export", () => {
     const modes = screen.getByRole("group", { name: "변환 방식" });
     expect(within(modes).getByRole("button", { name: /2D → 3D 모델/u }).getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(within(modes).getByRole("button", { name: /3D.*2D/u }));
+    fireEvent.click(within(modes).getByRole("button", { name: /3D → 웹툰/u }));
     expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/generate?mode=render-to-2d");
 
-    fireEvent.click(screen.getByRole("button", { name: "모드 링크 복사" }));
+    const openMore = () => fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "대본으로 영상 만들기" }).getAttribute("href")).toBe("/studio/motion-webtoon#scenario-node-studio");
+    fireEvent.click(screen.getByRole("menuitem", { name: "모드 링크 복사" }));
     await waitFor(() => {
       expect(mocks.copyText).toHaveBeenCalledWith(
         `${window.location.origin}/studio/generate?mode=render-to-2d`,
       );
     });
-    expect(screen.getByRole("button", { name: "모드 링크 복사됨" })).toBeTruthy();
+    openMore();
+    expect(await screen.findByRole("menuitem", { name: "모드 링크 복사됨" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "작업·모드 현황 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "작업·모드 현황 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

@@ -10,6 +10,7 @@ import {
   parseInitialPptSlideIndex,
 } from "./tech-presentation-deck-csv";
 import { TECH_PRESENTATION_DECK_SLIDES } from "./tech-presentation-deck-data";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -44,8 +45,7 @@ describe("TechPresentationDeckPage URL Sync & CSV", () => {
 
     expect(screen.getByTestId("tech-ppt-slide-counter").textContent).toBe("04 / 10");
 
-    const exportBtn = screen.getByTestId("tech-ppt-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    const exportBtn = openMoreItem("덱 요약 CSV");
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);

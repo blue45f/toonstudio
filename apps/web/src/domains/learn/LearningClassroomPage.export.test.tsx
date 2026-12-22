@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +11,7 @@ import {
   escapeClassroomCsvCell,
   parseClassroomAssignmentFilterParam,
 } from "./learning-classroom-csv";
+import { openMoreItem } from "./learn-scene-head.test-support";
 
 afterEach(() => {
   cleanup();
@@ -43,9 +44,7 @@ describe("LearningClassroomPage assignment filter & curriculum CSV", () => {
       </MemoryRouter>,
     );
 
-    const exportBtn = screen.getByRole("button", { name: /커리큘럼·과제 CSV/u });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem(/커리큘럼·과제 CSV/u));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

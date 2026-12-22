@@ -64,7 +64,7 @@ describe("floating menu design contracts", () => {
     expect(sitewideCss).toContain("--site-float-top-bottom: calc(var(--site-float-voice-bottom) + var(--site-float-voice-slot));");
     // 활성 설정 묶음이 있으면 OST 알약을 따로 띄우지 않고, 비활성 fallback은 구분한다.
     expect(sitewideCss).toContain(':root:has([data-floating-controls="true"]:not([data-floating-controls-mobile="disabled"])) [data-site-ost-pill]');
-    expect(css).toContain(':root:not(:has([data-site-ost="mounted"])) [data-floating-ost-toggle]');
+    expect(css).toContain(':root:not(:has([data-site-ost="mounted"], [data-site-ost-entry="ready"])) [data-floating-ost-toggle]');
   });
 
   it("키보드 초점이 하단 탭과 떠 있는 열 밑에 가려지지 않도록 뷰포트에 스크롤 여백을 둔다", () => {
@@ -95,7 +95,8 @@ describe("floating menu design contracts", () => {
     for (const declarations of betaRules) {
       expect(declarations).not.toMatch(/max-height|overflow-y/u);
     }
-    expect(sitewideCss).toContain('[data-beta-open-prompt="engaged"] [data-beta-open-footer] > :nth-child(2)');
+    // 알약 한 줄로 줄인 뒤에는 옛 카드의 머리·설명·바닥 줄 규칙을 남기지 않는다.
+    expect(sitewideCss).not.toMatch(/data-beta-open-(?:header|icon|copy|footer)/u);
   });
 
   it("⚙ 묶음·OST 패널·음성 안내 자막이 열려 있는 동안 서로 겹칠 칸만 잠시 비운다", () => {

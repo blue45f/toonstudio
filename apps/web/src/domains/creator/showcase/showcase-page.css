@@ -1,20 +1,21 @@
 /* /showcase 전용 표면 마감 — 아트워크-퍼스트 1행 통합 툴바 + 표지 입체감·액센트 림·광택. */
 .showcase-controls-bar {
-  display: grid;
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.625rem;
 }
 
-@media (min-width: 1024px) {
-  .showcase-controls-bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 12px;
-  }
-
-  .showcase-controls-bar .showcase-search-form {
-    padding-top: 8px;
-  }
+.showcase-controls-bar .showcase-search-form {
+  flex: 1 1 10rem;
+  min-width: 0;
 }
+
+.showcase-controls-bar > .more-menu__trigger { min-block-size: 3rem; }
+
+/* 낮은 머리에서도 액자를 거는 얼굴이 잘리지 않게 한다. */
+.showcase-surface .scene-head .scene-panel__still,
+.showcase-surface .scene-head .scene-panel__clip { object-position: 50% 62%; }
 
 #main-content .showcase-surface [role="tablist"] {
   border-radius: 0.625rem;

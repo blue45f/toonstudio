@@ -41,9 +41,6 @@ vi.mock("./components/fan-cafe-panel", () => ({
 vi.mock("@/shared/components/share-page-button", () => ({
   SharePageButton: () => null,
 }));
-vi.mock("@/shared/motion-assets", () => ({
-  MotionIllustration: () => null,
-}));
 
 const publicCafeWithRules: CommunityCafe = {
   id: "cafe-rules-1",
@@ -88,6 +85,11 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
+
+async function chooseMore(name: string) {
+  fireEvent.keyDown(await screen.findByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}
 
 describe("CafeDetailPage discovery links, rules tools & share gating", () => {
   it("쿠키 인증 계정이 바뀌면 이전 그룹 정보를 지우고 권한을 다시 확인한다", async () => {
@@ -138,11 +140,11 @@ describe("CafeDetailPage discovery links, rules tools & share gating", () => {
     expect(String(writeText.mock.calls[0]?.[0])).toContain("[판타지 연출 연구소]");
     expect(String(writeText.mock.calls[0]?.[0])).toContain("5. 질문 게시판 활용");
 
-    fireEvent.click(screen.getByTestId("cafe-copy-link-btn"));
+    await chooseMore("커뮤니티 주소 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
     expect(String(writeText.mock.calls[1]?.[0])).toContain("/community/cafes/fantasy-writers");
 
-    fireEvent.click(screen.getByTestId("cafe-copy-invite-link-btn"));
+    await chooseMore("초대 코드 링크 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(3));
     expect(String(writeText.mock.calls[2]?.[0])).toContain("?invite=WELCOME7");
   });
@@ -163,7 +165,9 @@ describe("CafeDetailPage discovery links, rules tools & share gating", () => {
     );
 
     await screen.findByRole("heading", { level: 1 });
-    expect(screen.queryByTestId("cafe-copy-link-btn")).toBeNull();
-    expect(screen.queryByTestId("cafe-copy-invite-link-btn")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "탈퇴하기" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "커뮤니티 주소 복사" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "초대 코드 링크 복사" })).toBeNull();
   });
 });

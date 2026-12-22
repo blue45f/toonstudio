@@ -17,6 +17,7 @@ import type {
   CollectionOwnershipStatus,
   CollectionReadStatus,
 } from "@/shared/lib/types";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 
 const SCOPE = "domains.creator-ecosystem.ComicLibraryPage";
 
@@ -699,9 +700,7 @@ export function ComicLibraryPage() {
           </div>
           {!holdings.items.length ? (
             <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-dashed border-line bg-canvas/60 px-6 py-8 text-center">
-              <span className="grid size-12 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-on-accent">
-                <Search size={22} aria-hidden="true" />
-              </span>
+              <ScenePanel scene="shelf" playback="still" decorative className="w-full max-w-60" />
               <p className="text-sm leading-6 text-fg-2">{bt("현재 조건에서 소장 도서관을 확인하지 못했어요.", "No holding libraries found under the current conditions.")}</p>
               <a href={holdings.sourceUrl} target="_blank" rel="noopener noreferrer" className={`${BUTTON} border-accent text-accent`}>
                 {bt("도서관 정보나루에서 직접 확인", "Check on the national library service")}

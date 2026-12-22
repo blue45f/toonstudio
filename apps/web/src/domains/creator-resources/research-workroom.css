@@ -8,49 +8,18 @@
   font-family: var(--folio-face);
 }
 
-.resource-illustrated .resource-masthead--desk,
-.resource-illustrated .resource-search-header {
-  gap: clamp(.9rem, 2vw, 2rem);
-  padding: 0 0 1rem;
-  border-bottom: 1px solid var(--desk-fg);
-}
-
-.resource-illustrated :is(.resource-masthead-copy, .resource-search-header) > h1 {
-  font-weight: 760;
-  letter-spacing: -.045em;
-  color: var(--desk-fg);
-  text-wrap: balance;
-  line-height: 1.13;
-}
-
-.resource-illustrated .resource-masthead--desk h1 {
-  font-size: clamp(1.9rem, 3.5vw, 3.25rem);
-}
-
-.resource-illustrated :is(#research-command, .resource-search-header) :is(input, button),
-.resource-illustrated :is(.research-task-menu, .resource-search-tools) > summary,
-.resource-illustrated .resource-query-views a {
+.resource-illustrated #research-command :is(input, button) {
   border-radius: .25rem;
   min-block-size: 2.75rem;
 }
 
-.resource-illustrated :is(#research-command, .resource-search-submit) button[type="submit"] {
+.resource-illustrated #research-command button[type="submit"] {
   background: var(--desk-action);
   border-color: var(--desk-action);
   color: var(--folio-on-action, var(--color-on-accent));
   font-weight: 700;
 }
 
-.resource-illustrated .resource-search-header form {
-  padding: .875rem 0;
-  border: 0;
-  border-top: 1px solid var(--desk-rule);
-  background: transparent;
-  border-radius: 0;
-}
-
-.resource-illustrated .resource-query-views { gap: .375rem .65rem; }
-.resource-illustrated .resource-query-views a { color: var(--desk-action); }
 .resource-illustrated [data-resource-card] {
   border-width: 0 0 1px;
   border-color: var(--desk-rule);
@@ -64,12 +33,7 @@
 .resource-illustrated [data-resource-card] summary { display: list-item; padding-block: .65rem; }
 
 /* 버튼은 작은 화면에서도 현재 검색 범위를 밑줄과 굵기로 표시한다. */
-.resource-illustrated :is(
-  #research-command [role="group"],
-  .research-task-menu [role="group"],
-  .research-study-lenses,
-  .resource-query-views
-) > button[aria-pressed] {
+.resource-illustrated :is(#research-command [role="group"], .research-study-lenses) > button[aria-pressed] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -89,12 +53,7 @@
   white-space: normal;
 }
 
-.resource-illustrated :is(
-  #research-command [role="group"],
-  .research-task-menu [role="group"],
-  .research-study-lenses,
-  .resource-query-views
-) > button[aria-pressed]:is([aria-pressed="true"], :hover) {
+.resource-illustrated :is(#research-command [role="group"], .research-study-lenses) > button[aria-pressed]:is([aria-pressed="true"], :hover) {
   border-color: currentColor;
   color: var(--desk-action);
   font-weight: 750;
@@ -147,20 +106,10 @@
 
 .research-harbor[data-study-lens="object"] { --study-sun: var(--study-paper); }
 
-.resource-illustrated .research-first-steps > li {
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  border: 0;
-  border-radius: 0;
-  border-top: 1px solid var(--desk-fg);
-  padding: .75rem 0 0;
-  background: transparent;
-}
-
-.research-first-steps > li > p:first-child { font: 600 .875rem var(--folio-mono, monospace); }
-.research-first-steps > li > p:last-of-type { flex: 1; }
-.research-first-steps > li > button { color: var(--desk-action); font-weight: 700; }
+.research-first-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; counter-reset: research-step; }
+.research-first-steps > li { min-inline-size: 0; counter-increment: research-step; }
+.research-first-steps > li > p { margin: .5rem 0 0; font-size: .9375rem; font-weight: 650; word-break: keep-all; }
+.research-first-steps > li > p::before { content: counter(research-step) " "; color: var(--color-accent); }
 
 /* 20개 메뉴를 같은 자리에서 찾을 수 있게 한다. */
 .research-task-menu > nav { border: 0; border-radius: 0; padding: 0; background: transparent; }
@@ -203,13 +152,12 @@
 
 .research-finder-links > a > span { color: var(--desk-muted); font-size: .8125rem; font-weight: 400; line-height: 1.6; }
 .research-finder-links > a:is([aria-current], :hover) { color: var(--desk-action); text-decoration: underline; text-underline-offset: .22em; }
-.resource-illustrated :is(.research-task-menu, .research-first-steps, .research-scene-study) :is(button, a, input):focus-visible {
+.resource-illustrated .research-scene-study :is(button, a, input):focus-visible {
   outline: 2px solid var(--desk-action);
   outline-offset: 2px;
 }
 
 @media (width < 64rem) {
-  .resource-illustrated .resource-masthead--desk { grid-template-columns: minmax(0, 1fr); gap: .625rem; }
   .resource-illustrated .research-scene-study { max-width: none; justify-self: stretch; }
   .resource-illustrated .research-scene-study > h2 { display: none; }
   .research-study-toggle {

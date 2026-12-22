@@ -14,6 +14,22 @@ function LocationProbe() {
   return <output aria-label="location">{`${location.pathname}${location.search}`}</output>;
 }
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
+/** 지금 갈래 이름이 적힌 이름표를 연다. */
+function openStages() {
+  const stages = screen.getByRole("navigation", { name: "프로젝트 주요 단계" });
+  fireEvent.keyDown(within(stages).getByRole("button"), { key: "Enter" });
+}
+
+async function openEpisodes() {
+  openMore();
+  fireEvent.click(screen.getByRole("menuitem", { name: "회차 고르기" }));
+  return await screen.findByRole("dialog", { name: "회차" });
+}
+
 function renderReview(entry: string, publish: CampusObjectPublisher | null = null) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
@@ -50,7 +66,7 @@ afterEach(() => {
 });
 
 describe("StudioProjectShellPage integration", () => {
-  it("실제 원고 한 편에 가짜 최신화를 더하지 않고 현재 작업을 추천보다 먼저 연다", () => {
+  it("실제 원고 한 편에 가짜 최신화를 더하지 않고 현재 작업을 추천보다 먼저 연다", async () => {
     createStudioProject(window.localStorage, { id: "one-project", title: "단편", kind: "webtoon" });
     createStudioProjectDocument(window.localStorage, "one-project", {
       id: "one-doc", title: "마지막 배", kind: "webtoon",
@@ -70,9 +86,10 @@ describe("StudioProjectShellPage integration", () => {
     const next = container.querySelector("[data-studio-project-primary-action]");
     if (!next) throw new Error("다음 작업을 찾지 못했어요.");
     expect(task.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const choices = container.querySelectorAll<HTMLOptionElement>("[data-studio-episode-switcher] option");
+    const sheet = await openEpisodes();
+    const choices = sheet.querySelectorAll<HTMLOptionElement>("[data-studio-episode-switcher] option");
     expect(Array.from(choices, (option) => option.value)).toEqual(["one-doc"]);
-    expect(container.querySelector("[data-studio-episode-canvas-link]")?.getAttribute("href")).toContain("episode=one-doc");
+    expect(sheet.querySelector("[data-studio-episode-canvas-link]")?.getAttribute("href")).toContain("episode=one-doc");
   });
 
   it("질문형 시작에서 선택한 집중 화면을 대본·제작·원고 이동까지 유지한다", async () => {
@@ -90,12 +107,14 @@ describe("StudioProjectShellPage integration", () => {
     expect(continueLink.getAttribute("href")).toContain("uiMode=simple");
 
     expect(view.container.querySelector('[data-studio-project-shell="focused-script"]')).toBeTruthy();
-    expect(screen.getByRole("navigation", { name: /프로젝트 주요 단계|Main project stages/u }).closest("details")?.open).toBe(false);
-    fireEvent.click(screen.getByText(/프로젝트 메뉴|Project menu/u));
-    expect(screen.getByRole("link", { name: /전체 기획 도구 보기|Show all planning tools/u }).getAttribute("href"))
+    expect(continueLink.getAttribute("href")).toContain("startTool=draw");
+    expect(screen.queryByRole("menuitem", { name: "제작" })).toBeNull();
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "전체 기획 도구 보기" }).getAttribute("href"))
       .toBe("/studio/p/project-1/story?view=script&uiMode=full");
-    const navigation = screen.getByRole("navigation", { name: /프로젝트 주요 단계|Main project stages/u });
-    fireEvent.click(within(navigation).getByRole("link", { name: /제작|Production/u }));
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    openStages();
+    fireEvent.click(screen.getByRole("menuitem", { name: "제작" }));
     await waitFor(() => {
       expect(screen.getByLabelText("location").textContent).toBe(
         "/studio/p/project-1/production?uiMode=simple&view=board",
@@ -109,12 +128,12 @@ describe("StudioProjectShellPage integration", () => {
     const view = renderStory("/studio/p/project-1/story?view=references&uiMode=focus");
     expect(view.container.querySelector('[data-studio-project-shell="focused-board"]')).toBeTruthy();
     expect(view.container.querySelector('[data-studio-project-view="references"]')).toBeNull();
-    fireEvent.click(screen.getByText(/프로젝트 메뉴|Project menu/u));
-    const script = screen.getByRole("link", { name: /대본 열기|Open script/u });
+    openMore();
+    const script = screen.getByRole("menuitem", { name: "대본 열기" });
     expect(script.getAttribute("href")).toContain("/studio/p/project-1/story?");
     expect(script.getAttribute("href")).toContain("view=script");
     expect(script.getAttribute("href")).toContain("uiMode=focus");
-    fireEvent.click(screen.getByRole("link", { name: /전체 기획 도구 보기|Show all planning tools/u }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "전체 기획 도구 보기" }));
     await waitFor(() => expect(view.container.querySelector('[data-studio-project-view="references"]')).toBeTruthy());
     expect(view.container.querySelector('[data-studio-project-shell="focused-board"]')).toBeNull();
   });
@@ -123,38 +142,56 @@ describe("StudioProjectShellPage integration", () => {
     const view = renderReview("/studio/p/project-1/review?view=versions");
     expect(view.container.querySelector("[data-studio-project-view=versions]")).toBeTruthy();
 
-    fireEvent.click(screen.getByText(/다른 작업 3개|3 more actions/u));
+    fireEvent.click(screen.getByText("도구 더 보기"));
     const target = screen.getByRole("link", { name: /버전 비교|Version comparison/u });
     expect(target.getAttribute("href")).toBe("/studio/work/project-1/versions");
   });
 
-  it("keeps the default hierarchy focused on five stages and one next action", () => {
+  it("갈래에서는 이름표 하나로 일곱 갈래를 고르고 나머지 도구는 접어 둔다", () => {
     const view = renderReview("/studio/p/project-1/review?view=inbox");
-    const primarySections = view.container.querySelectorAll(
-      "[data-studio-project-primary-section]",
-    );
-
-    expect(primarySections).toHaveLength(5);
-    expect(Array.from(primarySections, (item) => item.textContent)).toEqual([
-      "홈",
-      "기획",
-      "제작",
-      "검토",
-      "배포",
+    openStages();
+    const stages = screen.getAllByRole("menuitem");
+    expect(stages.map((item) => [item.textContent, item.getAttribute("href")])).toEqual([
+      ["홈", "/studio/p/project-1/overview"],
+      ["기획", "/studio/p/project-1/story"],
+      ["제작", "/studio/p/project-1/production"],
+      ["검토", "/studio/p/project-1/review"],
+      ["배포", "/studio/p/project-1/export"],
+      ["소재", "/studio/p/project-1/assets"],
+      ["설정", "/studio/p/project-1/settings"],
     ]);
+    expect(view.container.querySelectorAll(".scene-action[data-tone=fill]")).toHaveLength(1);
     expect(view.container.querySelectorAll("[data-studio-project-primary-action]")).toHaveLength(1);
-    expect((view.container.querySelector(
-      "[data-studio-project-secondary-navigation]",
-    ) as HTMLDetailsElement).open).toBe(false);
-    expect((view.container.querySelector(
-      "[data-studio-project-view-picker]",
-    ) as HTMLDetailsElement).open).toBe(false);
-    expect((view.container.querySelector(
-      "[data-studio-project-more-actions]",
-    ) as HTMLDetailsElement).open).toBe(false);
-    expect((view.container.querySelector(
-      "[data-studio-project-health]",
-    ) as HTMLDetailsElement).open).toBe(false);
+    for (const inside of ["[data-studio-project-more-actions]", "[data-studio-project-health]"]) {
+      expect(view.container.querySelector(inside)?.closest("details")?.open).toBe(false);
+    }
+  });
+
+  it("작품의 집은 여섯 방을 그림 칸으로 보이고 나머지 화면은 더보기에서 연다", () => {
+    createStudioProject(window.localStorage, { id: "project-1", title: "나의 웹툰", kind: "webtoon" });
+    render(
+      <MemoryRouter initialEntries={["/studio/p/project-1/overview?view=summary"]}>
+        <CampusObjectPublisherContext.Provider value={null}>
+          <Routes>
+            <Route path="/studio/p/:projectId/overview" element={<StudioProjectShellPage section="overview" />} />
+          </Routes>
+        </CampusObjectPublisherContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(document.querySelector('[data-studio-project-thumbnail="cover"]')).toBeTruthy();
+    const rooms = screen.getByRole("navigation", { name: "프로젝트 주요 단계" });
+    expect(within(rooms).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["기획", "/studio/p/project-1/story"],
+      ["제작", "/studio/p/project-1/production"],
+      ["검토", "/studio/p/project-1/review"],
+      ["배포", "/studio/p/project-1/export"],
+      ["소재", "/studio/p/project-1/assets"],
+      ["설정", "/studio/p/project-1/settings"],
+    ]);
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "완성 준비" }).getAttribute("href"))
+      .toBe("/studio/p/project-1/overview?view=readiness");
+    expect(screen.getByRole("menuitem", { name: "팀 공간" }).getAttribute("href")).toBe("/studio/p/project-1/space");
   });
 
   it("canonicalizes missing view state instead of leaving an inert query", async () => {
@@ -189,32 +226,36 @@ describe("StudioProjectShellPage integration", () => {
     ]);
   });
 
-  it("shows the project title in the breadcrumb between My work and the section", () => {
+  it("작품 이름이 제목이고, 내 작업과 작품의 집으로 돌아갈 수 있다", () => {
     createStudioProject(window.localStorage, { id: "project-1", title: "나의 웹툰", kind: "webtoon" });
     renderReview("/studio/p/project-1/review?view=inbox");
 
-    const breadcrumb = screen.getByRole("navigation", { name: "현재 위치" });
-    expect(breadcrumb.textContent).toContain("내 작업");
-    const titleLink = within(breadcrumb).getByRole("link", { name: "나의 웹툰" });
-    expect(titleLink.getAttribute("href")).toBe("/studio/p/project-1/overview");
-    expect(within(breadcrumb).getByText("검토").getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("heading", { level: 1, name: "나의 웹툰" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "검토, 프로젝트 주요 단계" })).toBeTruthy();
+    openStages();
+    expect(screen.getByRole("menuitem", { name: "홈" }).getAttribute("href")).toBe("/studio/p/project-1/overview");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
   });
 
-  it("offers a two-click switch to another recent project in the same section", () => {
+  it("최근 작품으로 바꾸면 같은 갈래가 열린다", async () => {
     createStudioProject(window.localStorage, { id: "project-1", title: "나의 웹툰", kind: "webtoon" });
     createStudioProject(window.localStorage, { id: "project-2", title: "다음 회차", kind: "webtoon" });
     renderReview("/studio/p/project-1/review?view=inbox");
 
-    const switcher = document.querySelector('[data-studio-project-switcher="true"]');
-    expect(switcher).toBeTruthy();
-    fireEvent.click(within(switcher as HTMLElement).getByText("프로젝트 전환"));
-    const target = within(switcher as HTMLElement).getByRole("link", { name: "다음 회차" });
-    expect(target.getAttribute("href")).toBe("/studio/p/project-2/review");
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "작품 바꾸기" }));
+    const switcher = await screen.findByRole("dialog", { name: "작품 바꾸기" });
+    expect(within(switcher).getByRole("link", { name: "다음 회차" }).getAttribute("href")).toBe("/studio/p/project-2/review");
+    expect(within(switcher).getByRole("link", { name: "모든 작업 보기" }).getAttribute("href")).toBe("/studio");
   });
 
   it("hides the project switcher when there is no other active project", () => {
     renderReview("/studio/p/project-1/review?view=inbox");
-    expect(document.querySelector('[data-studio-project-switcher="true"]')).toBeNull();
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "내 작업" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "작품 바꾸기" })).toBeNull();
   });
 
   it("shows the header band with the real status, metrics and a continue-drawing action", () => {
@@ -263,9 +304,9 @@ describe("StudioProjectShellPage integration", () => {
 
     const band = view.container.querySelector("[data-studio-project-header-band]");
     expect(band).toBeTruthy();
-    const chip = view.container.querySelector("[data-studio-project-status-chip]");
-    expect(chip?.getAttribute("data-studio-project-status-chip")).toBe("active");
-    expect(chip?.textContent).toBe("작업 중");
+    // 작업 중은 평소 상태라 적지 않고, 기다리는 검토만 접힌 줄에 드러낸다.
+    expect(view.container.querySelector("[data-studio-project-status-chip]")).toBeNull();
+    expect(screen.getByText("검토 2")).toBeTruthy();
 
     const metrics = view.container.querySelector("[data-studio-project-header-metrics]");
     expect(metrics?.textContent).toContain("원고 1개");
@@ -276,7 +317,6 @@ describe("StudioProjectShellPage integration", () => {
     const continueLink = screen.getByRole("link", { name: /이어서 그리기|Continue drawing/u });
     expect(continueLink.getAttribute("href")).toContain("/studio/p/project-1/d/doc-1");
     expect(continueLink.getAttribute("href")).toContain("resume=latest");
-    // 헤더 1차 액션이 생겨도 기존 "다음 작업" 1차 액션 계약은 그대로다.
     expect(view.container.querySelectorAll("[data-studio-project-primary-action]")).toHaveLength(1);
   });
 
@@ -315,15 +355,16 @@ describe("StudioProjectShellPage integration", () => {
   it("switches episodes in the shell bar, updates the canvas deep link, and lazy-mounts StudioEpisodeStageComparePanel", async () => {
     const view = renderReview("/studio/p/project-1/review?view=inbox");
 
-    const switcher = view.container.querySelector('[data-studio-episode-switcher="true"]') as HTMLSelectElement;
+    const sheet = await openEpisodes();
+    const switcher = sheet.querySelector('[data-studio-episode-switcher="true"]') as HTMLSelectElement;
     expect(switcher).toBeTruthy();
     expect(view.container.querySelector('[data-episode-stage-compare-panel="true"]')).toBeNull();
 
     fireEvent.change(switcher, { target: { value: "project-1-ep-1" } });
-    const canvasLink = view.container.querySelector('[data-studio-episode-canvas-link="true"]');
+    const canvasLink = sheet.querySelector('[data-studio-episode-canvas-link="true"]');
     expect(canvasLink?.getAttribute("href")).toContain("/studio/canvas?episode=project-1-ep-1");
 
-    fireEvent.click(screen.getByRole("button", { name: /다단계 병렬 비교 · 핀 검수/u }));
+    fireEvent.click(screen.getByRole("button", { name: "단계 나란히 보기" }));
     const panel = await screen.findByRole("region", { name: /회차별 다단계 병렬 비교/u });
     expect(panel).toBeTruthy();
     expect((within(panel).getByLabelText("비교할 회차 선택") as HTMLSelectElement).value).toBe("project-1-ep-1");

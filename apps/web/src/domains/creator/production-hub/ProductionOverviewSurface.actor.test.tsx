@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProductionProjectAggregate, episodeScope, type ProductionProjectAggregate } from "@toonstudio/contracts/production";
 import { useApp } from "@/shared/lib/store";
+import { openProductionFold } from "./production-fold-test-utils";
 import { ProductionOverviewSurface } from "./ProductionOverviewSurface";
 import type { ProductionSurfaceProps } from "./production-surface-props";
 
@@ -57,6 +58,7 @@ async function openActualOverview(actorId: string | null) {
       isDemo={false} viewerUserId={actorId} viewerAssignmentIds={actorId === ACTOR_ID ? [ACTOR_ASSIGNMENT_ID] : []}
       access={{ view: true, comment: true, edit: true, manage: true, owner: true, role: "owner" }} />
   </MemoryRouter>);
+  await openProductionFold("production-dashboard-more");
   const details = screen.getByText("운영 자세히 보기").closest("details");
   if (!(details instanceof HTMLDetailsElement)) throw new Error("실제 개요의 운영 상세가 없습니다.");
   await act(async () => { details.open = true; fireEvent(details, new Event("toggle")); });

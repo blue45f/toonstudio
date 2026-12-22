@@ -10,7 +10,7 @@
   - [EngineeringTrackHub.tsx](../../apps/web/src/domains/legal/technology/EngineeringTrackHub.tsx)
   - [EngineeringReadingRoutes.tsx](../../apps/web/src/domains/legal/technology/EngineeringReadingRoutes.tsx)
   - [EngineeringStoryUi.tsx](../../apps/web/src/domains/legal/technology/EngineeringStoryUi.tsx)
-  - [EngineeringArchitectureNav.tsx](../../apps/web/src/domains/legal/technology/EngineeringArchitectureNav.tsx)
+  - `EngineeringArchitectureNav.tsx` (`retired`, 구간 목차는 [EngineeringLongform.tsx](../../apps/web/src/domains/legal/technology/EngineeringLongform.tsx)가 맡음)
   - [EngineeringHubStatusStrip.tsx](../../apps/web/src/domains/legal/technology/EngineeringHubStatusStrip.tsx)
   - [engineering-tech-pages.ts](../../apps/web/src/domains/legal/technology/engineering-tech-pages.ts)
 
@@ -142,7 +142,7 @@ pnpm exec eslint --max-warnings=0 \
   apps/web/src/domains/legal/technology/EngineeringTrackHub.test.tsx \
   apps/web/src/domains/legal/technology/EngineeringReadingRoutes.tsx \
   apps/web/src/domains/legal/technology/EngineeringStoryUi.tsx \
-  apps/web/src/domains/legal/technology/EngineeringArchitectureNav.tsx \
+  apps/web/src/domains/legal/technology/EngineeringLongform.tsx \
   apps/web/src/domains/legal/technology/EngineeringHubStatusStrip.tsx
 pnpm run check:unconnected-code:gate
 pnpm run validate:documentation

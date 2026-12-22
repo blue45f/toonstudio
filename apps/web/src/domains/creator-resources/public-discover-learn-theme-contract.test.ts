@@ -61,11 +61,12 @@ describe("공개·탐색·학습·컷츠·리소스·생태계 테마 일관성 
   });
 
   it("공개 홈 라이트 모드(/), 놀이터(/play), 아트 밴드 비율 및 오프라인 랭킹 표지 폴백 계약을 유지한다", () => {
-    const reelCss = read("apps/web/src/domains/marketing/home-scene-reel/home-scene-reel.css");
+    const coverCss = read("apps/web/src/domains/marketing/home-scene-reel/home-cover.css");
     const bandsCss = read("apps/web/src/domains/marketing/home-bands/home-bands.css");
     const hipCss = read("apps/web/src/domains/marketing/home-identity-proof/home-identity-proof.css");
-    expect(reelCss).toContain(':root[data-theme="light"] .home-reel');
-    expect(reelCss).toContain("--home-reel-shade: var(--color-canvas);");
+    // 첫 컷은 그림 위에 글자를 얹으므로 밝은 테마에서도 스크림 쌍을 쓴다.
+    expect(coverCss).toContain("--home-cover-ink: var(--color-scrim,");
+    expect(coverCss).toContain("--home-cover-paper: var(--color-on-scrim,");
     expect(bandsCss).toContain(".home-story");
     expect(bandsCss).toContain("background: var(--color-canvas);");
     expect(bandsCss).toContain("color: var(--color-fg);");
@@ -79,10 +80,11 @@ describe("공개·탐색·학습·컷츠·리소스·생태계 테마 일관성 
     expect(playCss).not.toContain("background-color: var(--color-scrim);");
     expect(playTsx).not.toContain("play-card-art bg-scrim");
 
-    const artBand = read("apps/web/src/domains/creator-resources/ArtBand.tsx");
-    expect(artBand).toContain("resolveArtBandSrc");
-    expect(artBand).not.toContain("/brand/illustrated-20260928/");
-    expect(artBand).toContain("onError");
+    for (const page of ["OpenCreationPage", "ContentPacksPage", "RecipesPage"]) {
+      const source = read(`apps/web/src/domains/creator-resources/${page}.tsx`);
+      expect(source, page).toMatch(/<PictureTile[\s\S]*?scene=\{/u);
+      expect(source, page).not.toMatch(/\/brand\/(?:illustrated-20260928|atelier-editorial)\//u);
+    }
 
     const fallback = read("apps/web/src/domains/catalog/local-catalog-fallback.ts");
     expect(fallback).toContain("stripOfflineRemoteProxyCovers");

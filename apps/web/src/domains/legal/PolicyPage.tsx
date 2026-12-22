@@ -1,14 +1,11 @@
 import {
-  CalendarDays,
   Check,
-  ChevronDown,
   Download,
   FileCheck2,
-  FileText,
   Link2,
+  ListTree,
   Printer,
   Search,
-  ShieldCheck,
 } from "lucide-react";
 import { Fragment, useState } from "react";
 
@@ -29,24 +26,25 @@ import {
   downloadPolicyClausesCsv,
   parsePolicyQuery,
 } from "./policy-page-csv";
+import { setAllPolicyClauses, usePolicyClauseDisclosure } from "./policy-clause-disclosure";
 import { DocumentToneSurface } from "./document-tone-surface";
+import "./legal-scene.css";
 import { DocumentReadingProgress, LegalRelatedDocs } from "./LegalDocTools";
 import { PrivacyPolicyLayout } from "./PrivacyPolicyLayout";
 import "./policy-page.css";
 
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
-import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { cn } from "@/shared/lib/utils";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { useI18n } from "@/shared/lib/i18n";
+import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { cn } from "@/shared/lib/utils";
-import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("PolicyPage", ko, en);
@@ -99,6 +97,18 @@ function InlineText({ text }: { text: string }) {
   );
 }
 
+/** ⋯ 안의 공통 항목: 모두 펼치기, 인쇄, 조항 바로가기. */
+function buildPolicyMoreItems(outline: readonly { id: string; label: string }[], extra: readonly MoreItem[], print = () => window.print()): MoreItem[] {
+  return [
+    { id: "expand", label: bi("모두 펼치기", "Expand all"), icon: ListTree, onSelect: () => setAllPolicyClauses(true) },
+    { id: "collapse", label: bi("모두 접기", "Collapse all"), onSelect: () => setAllPolicyClauses(false) },
+    { id: "print", label: bi("인쇄·PDF 저장", "Print / save as PDF"), icon: Printer, onSelect: print },
+    { id: "support", label: bi("문의 안내", "Support guide"), href: "/support" },
+    ...extra,
+    ...outline.map((item) => ({ id: item.id, label: item.label, href: `#${item.id}` })),
+  ];
+}
+
 function PolicyBlockView({ block }: { block: PolicyBlock }) {
   if (block.kind === "heading") {
     return <h2 className="mb-2 text-base font-bold text-fg">{block.text}</h2>;
@@ -127,13 +137,14 @@ export function PolicyArticle({
   filterQuery?: string;
 }) {
   useBilingualI18nRevision();
+  usePolicyClauseDisclosure();
   const sections = groupPolicySections(parsePolicyBlocks(doc.body));
   const effective = formatPolicyDate(doc.effectiveAt);
   const normalizedQuery = filterQuery.trim().toLowerCase();
 
   return (
     <>
-      <div className="policy-page__article space-y-3 text-sm leading-7 text-fg-2">
+      <div className="policy-page__article space-y-2 text-sm leading-7 text-fg-2">
         {sections.map((section, index) => {
           if (normalizedQuery) {
             const sectionText = [
@@ -145,39 +156,37 @@ export function PolicyArticle({
             if (!sectionText.includes(normalizedQuery)) return null;
           }
           const id = section.heading ? policySectionId(index) : undefined;
-          if (!section.heading) {
-            return (
-              <section key={`intro-${index}`} className="space-y-3">
-                {section.blocks.map((block, blockIndex) => <PolicyBlockView key={blockIndex} block={block} />)}
-              </section>
-            );
-          }
+          const blocks = section.blocks.map((block, blockIndex) => <PolicyBlockView key={blockIndex} block={block} />);
           return (
-            <details
-              key={`${section.heading}-${index}`}
-              id={id}
-              open={Boolean(normalizedQuery) || undefined}
-              tabIndex={focusableSections ? -1 : undefined}
-              className="policy-clause group scroll-mt-28 rounded-2xl border border-line bg-card/45 px-4 py-3"
-            >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-                <h2 className="min-w-0 text-base font-bold leading-7 text-fg sm:text-lg [word-break:keep-all]">
-                  {section.heading}
-                </h2>
-                <ChevronDown
-                  size={16}
-                  aria-hidden="true"
-                  className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-                />
-              </summary>
-              <div className="mt-3 space-y-3 border-t border-line/70 pt-3">
-                {section.blocks.map((block, blockIndex) => <PolicyBlockView key={blockIndex} block={block} />)}
-              </div>
-            </details>
+            <section key={`${section.heading ?? "intro"}-${index}`} id={id} tabIndex={focusableSections && section.heading ? -1 : undefined} className="scroll-mt-28">
+              {section.heading ? (
+                <details className="legal-fold policy-clause" open={normalizedQuery ? true : undefined}>
+                  <summary>
+                    <h2 className="min-w-0 text-base font-bold leading-7 text-fg">{section.heading}</h2>
+                  </summary>
+                  <div className="legal-doc-fold__body space-y-3">
+                    {blocks}
+                    <a
+                      href={`#${id}`}
+                      className="inline-grid size-11 place-items-center rounded-lg text-fg-3 hover:bg-panel hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                      aria-label={bi(`${section.heading} 조항 링크`, `Link to clause: ${section.heading}`)}
+                      title={bi("이 조항으로 연결", "Link to this clause")}
+                    >
+                      <Link2 size={14} aria-hidden="true" />
+                    </a>
+                  </div>
+                </details>
+              ) : (
+                <details className="legal-fold policy-clause" open={normalizedQuery ? true : undefined}>
+                  <summary>{bi("시행 안내", "About this version")}</summary>
+                  <div className="legal-doc-fold__body space-y-3">{blocks}</div>
+                </details>
+              )}
+            </section>
           );
         })}
       </div>
-      <footer className="mt-10 rounded-2xl border border-line/60 bg-card/30 p-4 text-xs leading-relaxed text-fg-3">
+      <footer className="mt-6 border-t border-line pt-4 text-xs leading-relaxed text-fg-3">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <FileCheck2 size={14} className="shrink-0 text-accent" aria-hidden="true" />
           <span className="font-medium text-fg-2">{bi("툰스튜디오 게시 정책", "ToonStudio published policy")}</span>
@@ -254,13 +263,14 @@ function PolicyPageShell({ slug, fallbackName }: { slug: PolicySlug; fallbackNam
     }
   };
 
+  // 찾기로 걸러 둔 채 인쇄하면 조항이 빠진다. 거르기를 풀고 전체를 인쇄한다.
   const handlePrint = () => {
-    if (query.trim()) {
-      updateQuery("");
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.print()));
-    } else {
+    if (!query.trim()) {
       window.print();
+      return;
     }
+    updateQuery("");
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => window.print()));
   };
 
   const handleExportCsv = () => {
@@ -270,54 +280,30 @@ function PolicyPageShell({ slug, fallbackName }: { slug: PolicySlug; fallbackNam
     );
   };
 
+  const more = buildPolicyMoreItems(outline, [
+    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("정책 주소 복사", "Copy policy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyPolicyLink() },
+    { id: "csv", label: bi("조항 목차 CSV", "Export clauses CSV"), icon: Download, onSelect: handleExportCsv },
+  ], handlePrint);
+
   return (
     <DocumentToneSurface kind="legal">
-      <Container size="wide" className="policy-page py-6 sm:py-10">
+      <div className="legal-scene policy-page">
         <DocumentReadingProgress />
-        <SceneHead
-          scene="record"
-          size="strip"
-          title={title}
-          action={{ label: bi("인쇄·PDF", "Print / PDF"), icon: Printer, onSelect: handlePrint }}
-          moreLabel={bi("더보기", "More")}
-          more={[
-            {
-              id: "copy-policy",
-              label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("정책 주소 복사", "Copy policy link"),
-              icon: copiedLink ? Check : Link2,
-              onSelect: () => void handleCopyPolicyLink(),
-            },
-            {
-              id: "export-csv",
-              label: bi("조항 목차 CSV", "Export clauses CSV"),
-              icon: Download,
-              onSelect: handleExportCsv,
-            },
-          ]}
-        />
-
-        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-fg-2">
-          {effective ? <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3"><CalendarDays size={13} aria-hidden="true" />{bi("시행일", "Effective")} {effective}</span> : null}
-          <span className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3"><FileText size={13} aria-hidden="true" />ID {shortContentHash(doc.contentHash)}</span>
-        </div>
-
-        <div className="mt-4 print:hidden">
-          <label className="relative flex items-center">
-            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+        <SceneHead scene="pact" size="strip" title={title} more={more} moreLabel={bi("더보기", "More")}>
+          <label className="legal-scene__search">
+            <Search size={18} aria-hidden="true" />
             <input
               type="search"
               data-testid="policy-clause-search"
               value={query}
               onChange={(event) => updateQuery(event.target.value)}
-              placeholder={bi("조항 검색 (저작권, 해지, 면책…)", "Search clauses")}
+              placeholder={bi("저작권, 해지, 면책", "Search clauses")}
               aria-label={bi("정책 조항 검색", "Search policy clauses")}
-              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
             />
           </label>
-        </div>
-
+        </SceneHead>
         <SurfaceTelemetryAudioHud
-          className="mt-4 print:hidden"
+          className="print:hidden"
           testId="policy-telemetry-hud"
           audioButtonTestId="policy-telemetry-audio-btn"
           locale={locale}
@@ -329,50 +315,33 @@ function PolicyPageShell({ slug, fallbackName }: { slug: PolicySlug; fallbackNam
             { id: "filter", label: bi("검색 필터", "Query filter"), value: query.trim() ? 1 : 0, tone: "cool" },
           ]}
         />
-
-        <section className="policy-page__summary mt-6 rounded-3xl border border-accent/25 bg-accent-soft/25 p-5 sm:p-6" aria-labelledby="policy-summary-title">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-accent/25 bg-card text-accent"><ShieldCheck size={19} aria-hidden="true" /></span>
-            <div>
-              <h2 id="policy-summary-title" className="font-display text-lg font-bold text-fg">{bi("먼저 보는 쉬운 말 요약", "A plain-language summary first")}</h2>
-              <p className="mt-1 text-xs leading-6 text-fg-3">{bi("권리와 의무는 아래 조항 본문을 기준으로 합니다.", "Binding rights and duties follow the full clauses below.")}</p>
-            </div>
-          </div>
-          <ul className="mt-4 grid gap-3 md:grid-cols-3">
-            {bi(POLICY_SUMMARIES[slug].ko, POLICY_SUMMARIES[slug].en).map((item, index) => (
-              <li key={item} className="rounded-2xl border border-line bg-card/80 p-4 text-sm leading-6 text-fg-2">
-                <strong className="mb-1.5 block font-display text-xs text-accent">0{index + 1}</strong>{item}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <div className="policy-page__layout mt-8 grid gap-8 lg:grid-cols-[14rem_minmax(0,48rem)] lg:items-start lg:justify-between">
-          <aside className="policy-page__toc print:hidden lg:sticky lg:top-24" aria-label={bi("정책 목차", "Policy outline")}>
-            <div className="rounded-2xl border border-line bg-panel/60 p-4">
-              <h2 className="font-display text-sm font-bold text-fg">{bi("문서 목차", "Contents")}</h2>
-              <nav className="mt-3 max-h-[58dvh] overflow-y-auto pr-1">
-                <ol className="space-y-1">
-                  {outline.map((item, index) => (
-                    <li key={item.id}>
-                      <a href={`#${item.id}`} className="flex min-h-11 items-start gap-2 rounded-lg px-2 py-2.5 text-xs leading-5 text-fg-3 hover:bg-card hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
-                        <span className="mt-px font-mono text-xs text-accent">{String(index + 1).padStart(2, "0")}</span>
-                        <span>{item.label}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-            </div>
-          </aside>
-          <article lang="ko" aria-label={bi(`${title} 전체 본문`, "Full policy text")} className="min-w-0 max-w-[48rem]">
-            <PolicyArticle doc={doc} filterQuery={query} />
-          </article>
-        </div>
-
+        <PolicySummary slug={slug} effective={effective} />
+        <article lang="ko" aria-label={bi(`${title} 전체 본문`, "Full policy text")} className="min-w-0">
+          <PolicyArticle doc={doc} filterQuery={query} />
+        </article>
         <div className="print:hidden"><LegalRelatedDocs currentHref={policyPublicUrl(slug)} /></div>
-      </Container>
+      </div>
     </DocumentToneSurface>
+  );
+}
+
+/** 쉬운 말 요약. 본문이 아니라 길잡이라 펼침 안에 둔다. 시행일은 접어도 보인다. */
+function PolicySummary({ slug, effective }: { slug: PolicySlug; effective: string | null }) {
+  useBilingualI18nRevision();
+  return (
+    <details className="legal-fold policy-page__summary">
+      <summary>
+        <span>{bi("쉬운 요약", "Summary")}</span>
+        {effective ? <span className="ml-auto text-xs font-normal text-fg-3">{bi("시행일", "Effective")} {effective}</span> : null}
+      </summary>
+      <section aria-labelledby="policy-summary-title" className="legal-doc-fold__body">
+        <h2 id="policy-summary-title" className="sr-only">{bi("먼저 보는 쉬운 말 요약", "A plain-language summary first")}</h2>
+        <ul className="space-y-2 pl-5 list-disc text-sm leading-6 text-fg-2">
+          {bi(POLICY_SUMMARIES[slug].ko, POLICY_SUMMARIES[slug].en).map((item) => <li key={item}>{item}</li>)}
+        </ul>
+        <p className="text-xs leading-6 text-fg-3">{bi("권리와 의무는 아래 조항 본문을 기준으로 합니다.", "Binding rights and duties follow the full clauses below.")}</p>
+      </section>
+    </details>
   );
 }
 
@@ -402,34 +371,19 @@ export function PrivacyPage() {
     }
   };
 
+  const more = buildPolicyMoreItems(outline, [
+    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("방침 주소 복사", "Copy privacy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyPrivacyLink() },
+    {
+      id: "csv",
+      label: bi("조항 목차 CSV", "Export clauses CSV"),
+      icon: Download,
+      onSelect: () => downloadPolicyClausesCsv(`toonstudio-privacy-policy-${locale}.csv`, buildPolicyClausesCsv(doc, locale)),
+    },
+  ]);
+
   return (
-    <>
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-end gap-2 px-4 pt-3 print:hidden">
-        <MoreMenu
-          label={bi("더보기", "More")}
-          items={[
-            {
-              id: "copy-privacy",
-              label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("방침 주소 복사", "Copy privacy link"),
-              icon: copiedLink ? Check : Link2,
-              onSelect: () => void handleCopyPrivacyLink(),
-            },
-            {
-              id: "export-privacy-csv",
-              label: bi("조항 목차 CSV", "Export clauses CSV"),
-              icon: Download,
-              onSelect: () =>
-                downloadPolicyClausesCsv(
-                  `toonstudio-privacy-policy-${locale}.csv`,
-                  buildPolicyClausesCsv(doc, locale),
-                ),
-            },
-          ]}
-        />
-      </div>
-      <PrivacyPolicyLayout doc={doc} outline={outline} summaries={POLICY_SUMMARIES["privacy-policy"]}>
-        <PolicyArticle doc={doc} focusableSections />
-      </PrivacyPolicyLayout>
-    </>
+    <PrivacyPolicyLayout doc={doc} more={more} summaries={POLICY_SUMMARIES["privacy-policy"]}>
+      <PolicyArticle doc={doc} focusableSections />
+    </PrivacyPolicyLayout>
   );
 }

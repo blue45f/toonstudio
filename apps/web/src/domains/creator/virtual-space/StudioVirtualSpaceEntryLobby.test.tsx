@@ -201,14 +201,16 @@ describe("StudioVirtualSpaceEntryLobby 배경과 첫 화면 순서", () => {
 });
 
 describe("캐릭터 온보딩 variant", () => {
-  it("무대에 배경 그림 없이 준비 상태와 무대 칩을 보여 준다", () => {
+  it("장면 머리 하나로 시작하고 준비 상태와 안내는 귀퉁이 단추에 담는다", () => {
     const props = { returning: false, projectName: "나의 창작 홈", onAvatarIndex: vi.fn(), onNickname: vi.fn(), onEnter: vi.fn() } as const;
     const view = render(<MemoryRouter><StudioVirtualSpaceEntryLobby variant="character-onboarding" avatarIndex={-1} nickname="" {...props} /></MemoryRouter>);
-    const stage = screen.getByRole("region", { name: "입장 미리보기" });
+    expect(screen.getAllByRole("heading", { level: 1 }).map((heading) => heading.textContent)).toEqual(["내 캐릭터"]);
     // 온보딩 무대에 깔던 생성형 일러스트(/images/onboarding-character-stage.webp)를 걷었다.
     expect(document.querySelector('img[src*="/images/"]')).toBeNull();
     expect(document.querySelector(".space-lobby__scene")).toBeNull();
-    expect(within(stage).getByText("나중에도 언제든 변경 가능")).toBeTruthy();
+    const extras = document.querySelector<HTMLElement>(".page-extras__panel")!;
+    expect(within(extras).getByText("나중에도 언제든 변경 가능")).toBeTruthy();
+    expect(within(extras).getByText("입장 전 조작법 미리보기")).toBeTruthy();
     const steps = screen.getByRole("list", { name: "시작 준비 상태" });
     expect(within(steps).getByText("아직 입력 전")).toBeTruthy();
     expect(within(steps).getByText("아직 선택 전")).toBeTruthy();

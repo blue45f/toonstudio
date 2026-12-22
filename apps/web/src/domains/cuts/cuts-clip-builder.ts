@@ -62,7 +62,7 @@ function buildShot(
   const segments = parseEmotionMarkup(panel.narration, NARRATOR_PRESET);
   const plain = ssmlToPlainText(buildSsml(segments));
   const durationMs = estimateShotDurationMs(plain, options.minShotMs, options.maxShotMs);
-  const imageUrl = panel.imageUrl ?? buildPanelArt({ seed: `${artSeed}:${index}`, label: panel.caption });
+  const imageUrl = panel.imageUrl ?? buildPanelArt({ seed: `${artSeed}:${index}` });
   return {
     id: `shot-${index + 1}`,
     imageUrl,

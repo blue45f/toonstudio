@@ -135,14 +135,16 @@ describe("집필 도구 실제 화면", () => {
   it("75개 도구·9분류·17출력 언어와 실제 이동 링크를 표시한다", async () => {
     const { runner } = fixture();
     show(runner);
-    await screen.findByText("저장된 생성 기록이 아직 없어요.");
-    expect(within(screen.getByLabelText(/집필 프리셋/)).getAllByRole("option")).toHaveLength(76);
+    await screen.findByText("아직 쓴 글이 없어요.");
+    expect(within(screen.getByLabelText("집필 프리셋")).getAllByRole("option")).toHaveLength(76);
     expect(within(screen.getByLabelText("작업 분류")).getAllByRole("option")).toHaveLength(10);
     expect(within(screen.getByLabelText("출력 언어")).getAllByRole("option")).toHaveLength(17);
-    expect(screen.getByRole("link", { name: "코믹 제작 열기" }).getAttribute("href")).toBe("/studio/compose/new");
-    expect(screen.getByRole("link", { name: "이미지·페이지 도구" }).getAttribute("href")).toBe("/studio/compose/new?tools=images");
+    fireEvent.keyDown(screen.getByRole("button", { name: "글 쓰기, 이야기 만들기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "코믹 제작 열기" }).getAttribute("href")).toBe("/studio/compose/new");
+    expect(screen.getByRole("menuitem", { name: "이미지·페이지 도구" }).getAttribute("href")).toBe("/studio/compose/new?tools=images");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     fireEvent.change(screen.getByLabelText("도구 검색"), { target: { value: "로맨스" } });
-    expect(within(screen.getByLabelText(/집필 프리셋/)).getAllByRole("option").length).toBeLessThan(10);
+    expect(within(screen.getByLabelText("집필 프리셋")).getAllByRole("option").length).toBeLessThan(10);
   });
 
   it("필수 줄거리와 긴 원문 오류를 표시하며 입력을 자동 절삭하지 않는다", async () => {
@@ -209,7 +211,7 @@ describe("집필 도구 실제 화면", () => {
     fireEvent.change(screen.getByLabelText("도구 검색"), { target: { value: "로맨스" } });
     fireEvent.change(screen.getByLabelText("작업 분류"), { target: { value: "titles" } });
     fireEvent.click(history);
-    expect((screen.getByLabelText(/집필 프리셋/) as HTMLSelectElement).value).toBe("comic-script");
+    expect((screen.getByLabelText("집필 프리셋") as HTMLSelectElement).value).toBe("comic-script");
     expect((screen.getByLabelText(/이야기 줄거리/) as HTMLTextAreaElement).value).toBe(savedScript.input.values.premise);
     expect((screen.getByLabelText(/^장르/) as HTMLInputElement).value).toBe("fantasy");
     expect((screen.getByLabelText(/컷 수/) as HTMLSelectElement).value).toBe("4");
@@ -225,7 +227,7 @@ describe("집필 도구 실제 화면", () => {
     expect(complete.mock.calls[0]?.[0]).toContain("Japanese (日本語)");
     expect(JSON.parse(complete.mock.calls[0]?.[1] ?? "{}")).toMatchObject({ source: savedScript.input.values });
     expect(runner.getSnapshot().result?.input).toEqual(savedScript.input);
-    fireEvent.change(screen.getByLabelText(/집필 프리셋/), { target: { value: "story-idea" } });
+    fireEvent.change(screen.getByLabelText("집필 프리셋"), { target: { value: "story-idea" } });
     expect((screen.getByLabelText(/주제나 시작점/) as HTMLTextAreaElement).value).toBe("아직 쓰는 다른 도구의 원고");
   });
 
@@ -237,7 +239,7 @@ describe("집필 도구 실제 화면", () => {
     fireEvent.change(screen.getByLabelText(/주제나 시작점/), { target: { value: "현재 입력 보존" } });
     current = false;
     fireEvent.click(history);
-    expect((screen.getByLabelText(/집필 프리셋/) as HTMLSelectElement).value).toBe("story-idea");
+    expect((screen.getByLabelText("집필 프리셋") as HTMLSelectElement).value).toBe("story-idea");
     expect((screen.getByLabelText(/주제나 시작점/) as HTMLTextAreaElement).value).toBe("현재 입력 보존");
     expect((screen.getByLabelText("출력 언어") as HTMLSelectElement).value).toBe("ko");
     expect(screen.queryByLabelText("생성 원문 · 편집 가능")).toBeNull();
@@ -259,7 +261,7 @@ describe("집필 도구 실제 화면", () => {
     const history = screen.getByRole("button", { name: /saved-script-model/ });
     expect((history as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(history);
-    expect((screen.getByLabelText(/집필 프리셋/) as HTMLSelectElement).value).toBe("story-idea");
+    expect((screen.getByLabelText("집필 프리셋") as HTMLSelectElement).value).toBe("story-idea");
     expect((screen.getByLabelText(/주제나 시작점/) as HTMLTextAreaElement).value).toBe("실행할 원래 입력");
     await act(async () => { finish(completion); });
     expect(runner.getSnapshot().result?.input.presetId).toBe("story-idea");
@@ -273,12 +275,12 @@ describe("집필 도구 실제 화면", () => {
       const onPreview = vi.fn();
       const { runner } = fixture();
       show(runner, "/studio/story-tools?view=automation", { embedded: true, currentDraftAction: { disabled: false, onPreview } });
-      await screen.findByText("저장된 생성 기록이 아직 없어요.");
+      await screen.findByText("아직 쓴 글이 없어요.");
       expect(screen.queryByRole("main")).toBeNull();
       expect(screen.getByRole("heading", { level: 3, name: "집필 도구" })).toBeTruthy();
-      expect(screen.queryByRole("navigation", { name: "집필 도구 이동" })).toBeNull();
+      expect(screen.queryByRole("navigation", { name: "이야기 만들기" })).toBeNull();
       expect(document.title).toBe("편집 중인 작품");
-      fireEvent.change(screen.getByLabelText(/집필 프리셋/), { target: { value: "comic-script" } });
+      fireEvent.change(screen.getByLabelText("집필 프리셋"), { target: { value: "comic-script" } });
       fireEvent.change(screen.getByLabelText(/이야기 줄거리/), { target: { value: "연구소를 탈출한 두 친구" } });
       expect(screen.getByTestId("story-tools-route").textContent).toBe("/studio/story-tools?view=automation");
       fireEvent.click(screen.getByRole("button", { name: "초안 생성" }));
@@ -290,8 +292,8 @@ describe("집필 도구 실제 화면", () => {
 
   it("AI 허브에 집필 도구와 기존 compose의 실제 링크를 노출한다", () => {
     render(<MemoryRouter><StudioStoryToolsHubLinks /></MemoryRouter>);
-    expect(screen.getByRole("link", { name: "집필 도구 75개 열기" }).getAttribute("href")).toBe("/studio/story-tools");
-    expect(screen.getByRole("link", { name: "이미지·페이지 도구" }).getAttribute("href")).toBe("/studio/compose/new?tools=images");
-    expect(screen.getByRole("link", { name: "코믹 제작 시작" }).getAttribute("href")).toBe("/studio/compose/new");
+    expect(screen.getByRole("link", { name: /집필 도구 75개 열기/u }).getAttribute("href")).toBe("/studio/story-tools");
+    expect(screen.getByRole("link", { name: /이미지·페이지 도구/u }).getAttribute("href")).toBe("/studio/compose/new?tools=images");
+    expect(screen.getByRole("link", { name: /코믹 제작 시작/u }).getAttribute("href")).toBe("/studio/compose/new");
   });
 });

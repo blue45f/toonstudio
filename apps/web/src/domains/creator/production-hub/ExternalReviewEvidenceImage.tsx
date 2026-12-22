@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
 
+import "./guest-page.css";
+
 export function EvidenceImage({ reference, index }: { reference: string; index: number }) {
   const t = useT();
   const [failed, setFailed] = useState(false);
@@ -16,9 +18,9 @@ export function EvidenceImage({ reference, index }: { reference: string; index: 
     <img
       src={reference}
       alt={t("extreview.evidence.alt", { n: index + 1 })}
-      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
-      className="aspect-video w-full object-cover transition-opacity group-hover:opacity-95"
+      className="guest-stage__image"
     />
   );
 }

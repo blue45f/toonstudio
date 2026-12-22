@@ -2,8 +2,7 @@ import { catalogStatusText } from "./catalog-status-i18n";
 import {
   ChevronLeft,
   ChevronRight,
-  ListOrdered,
-  SlidersHorizontal,
+  MoreHorizontal,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
@@ -29,7 +28,7 @@ import { TitleNotFound } from "./TitleNotFound";
 import { TitleReaderFocusRhythmBar } from "./TitleReaderFocusRhythmBar";
 import { TitleReaderImmersiveCreationBar } from "./TitleReaderImmersiveCreationBar";
 import { TitleReaderReaBridgeCard } from "./TitleReaderReaBridgeCard";
-import { ReaderPlatformNotice } from "./ReaderPlatformNotice";
+import { ReaderPlatformNote, ReaderPlatformNotice } from "./ReaderPlatformNotice";
 import { resolveExternalPlatformGuide } from "./title-episode-empty-guide";
 import { loadReaderFocusCalm, saveReaderFocusCalm } from "./title-reader-rhythm";
 import {
@@ -51,7 +50,6 @@ import {
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { PLATFORMS } from "@/shared/lib/platforms";
-import { STATUS_LABEL } from "@/shared/lib/taxonomy";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import Link from "@/shared/navigation/router-link";
@@ -145,7 +143,6 @@ function ReaderShell({
   const [chromeVisible, setChromeVisible] = useState(true);
   const [comfort, setComfort] = useState<ReaderComfortPrefs>(() => loadComfortPrefs(location.search));
   const [focusCalm, setFocusCalm] = useState<boolean>(() => loadReaderFocusCalm());
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [episodeDrawerOpen, setEpisodeDrawerOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -170,6 +167,8 @@ function ReaderShell({
     return intent?.readerHref === readerHref && intent.titleId === title.id ? intent : null;
   });
   const restoreDiary = returnIntent?.ownerId === ownerId ? returnIntent : null;
+  // 감상 일기에서 돌아오면 눌렀던 기록 링크가 더보기 안에 있으므로 펼친 채로 시작한다.
+  const [settingsOpen, setSettingsOpen] = useState(() => Boolean(restoreDiary));
 
   const openDiary = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (!ownerId || getAuthUserId() !== ownerId || useApp.getState().userId !== ownerId
@@ -341,121 +340,114 @@ function ReaderShell({
             <ChevronLeft size={20} className="shrink-0" aria-hidden />
             {returnEpisode !== null && <span className="max-w-[7rem] truncate min-[360px]:max-w-[9rem]">{exitLabel}</span>}
           </RouterLink>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight">{title.title}</p>
-            <p className="reader-ink-subtle truncate text-xs leading-tight">
-              {currentEpisodeConfirmed
-                ? formatI18nTemplate(bi("{v0}화", "Episode {v0}"), { v0: String(episode) })
-                : bi("공식 감상 안내", "Official reading guide")}
-              {currentEpisodeConfirmed && total != null &&
-                formatI18nTemplate(bi(" · 총 {v0}화", " · of {v0}"), { v0: String(total) })}
-            </p>
-          </div>
+          <span className="min-w-0 flex-1" />
           <button
             ref={settingsToggleRef}
             type="button"
             onClick={() => { setSettingsOpen((prev) => !prev); setEpisodeDrawerOpen(false); pokeChrome(); }}
             aria-expanded={settingsOpen}
-            aria-label={bi("보기 설정", "Reader settings")}
+            aria-label={bi("더보기", "More")}
             data-active={settingsOpen ? "true" : "false"}
-            className="reader-chip grid size-12 shrink-0 place-items-center rounded-full border"
+            className="reader-icon-btn grid size-12 shrink-0 place-items-center rounded-full"
           >
-            <SlidersHorizontal size={16} aria-hidden />
+            <MoreHorizontal size={22} aria-hidden />
           </button>
         </div>
 
-        {/* 보기 설정 패널 — 원고가 없으므로 자동 스크롤은 제공하지 않는다. */}
-        {settingsOpen && (
-          <section
-            aria-label={bi("뷰어 환경 설정", "Reader comfort settings")}
-            className={cn("reader-divider mx-auto border-t px-4 py-3 text-xs", WIDTH_CLASSES[comfort.width])}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bi("배경 톤", "Background tone")}>
-                <span className="reader-ink-muted mr-1 font-semibold">{bi("배경 톤", "Tone")}</span>
-                {([
-                  { id: "dark", label: bi("다크 기본", "Dark") },
-                  { id: "oled", label: bi("순수 블랙", "OLED Black") },
-                  { id: "sepia", label: bi("세피아", "Sepia") },
-                  { id: "paper", label: bi("소프트 종이", "Soft Paper") },
-                ] as const).map((item) => (
+        {/* 더보기: 감상 뒤 할 일, 보기 설정, 안내를 한곳에 둔다. 원고가 없으므로 자동 스크롤은 제공하지 않는다. */}
+        <div hidden={!settingsOpen} className={cn("reader-divider reader-more-panel mx-auto border-t px-4 py-3", WIDTH_CLASSES[comfort.width])}>
+          <nav aria-label={bi("작품으로", "Back to the title")} className="reader-more-links">
+            <RouterLink to={listPath} state={returnState}>{bi("회차 목록", "Episode list")}</RouterLink>
+            <RouterLink to={detailPath}>{bi("작품 상세로", "Title details")}</RouterLink>
+          </nav>
+          <TitleReaderFocusRhythmBar slug={title.slug} episode={episode} focusCalm={focusCalm} onToggleFocusCalm={toggleFocusCalm} />
+          <TitleReaderReaBridgeCard title={title} episode={episode} reopen={Boolean(restoreDiary)} onOpenDiary={openDiary} />
+          <TitleReaderImmersiveCreationBar refWork={title.slug} genre={title.genres[0]} />
+            <section
+              aria-label={bi("뷰어 환경 설정", "Reader comfort settings")}
+              className="reader-more-settings text-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bi("배경 톤", "Background tone")}>
+                  <span className="reader-ink-muted mr-1 font-semibold">{bi("배경 톤", "Tone")}</span>
+                  {([
+                    { id: "dark", label: bi("다크 기본", "Dark") },
+                    { id: "oled", label: bi("순수 블랙", "OLED Black") },
+                    { id: "sepia", label: bi("세피아", "Sepia") },
+                    { id: "paper", label: bi("소프트 종이", "Soft Paper") },
+                  ] as const).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={comfort.theme === item.id}
+                      data-active={comfort.theme === item.id ? "true" : "false"}
+                      onClick={() => updateComfort({ theme: item.id })}
+                      className={chipClass}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bi("원고 폭", "Canvas width")}>
+                  <span className="reader-ink-muted mr-1 font-semibold">{bi("원고 폭", "Width")}</span>
+                  {([
+                    { id: "narrow", label: bi("좁게 580px", "Narrow") },
+                    { id: "standard", label: bi("표준 720px", "Standard") },
+                    { id: "wide", label: bi("넓게 900px", "Wide") },
+                  ] as const).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-pressed={comfort.width === item.id}
+                      data-active={comfort.width === item.id ? "true" : "false"}
+                      onClick={() => updateComfort({ width: item.id })}
+                      className={chipClass}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bi("회차 공유 및 내보내기", "Share & export")}>
                   <button
-                    key={item.id}
                     type="button"
-                    aria-pressed={comfort.theme === item.id}
-                    data-active={comfort.theme === item.id ? "true" : "false"}
-                    onClick={() => updateComfort({ theme: item.id })}
+                    data-testid="title-reader-copy-link"
+                    onClick={copyEpisodeShareLink}
                     className={chipClass}
                   >
-                    {item.label}
+                    {copiedLink ? bi("회차 링크 복사됨", "Link copied") : bi("회차 링크 복사", "Copy episode link")}
                   </button>
-                ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bi("원고 폭", "Canvas width")}>
-                <span className="reader-ink-muted mr-1 font-semibold">{bi("원고 폭", "Width")}</span>
-                {([
-                  { id: "narrow", label: bi("좁게 580px", "Narrow") },
-                  { id: "standard", label: bi("표준 720px", "Standard") },
-                  { id: "wide", label: bi("넓게 900px", "Wide") },
-                ] as const).map((item) => (
                   <button
-                    key={item.id}
                     type="button"
-                    aria-pressed={comfort.width === item.id}
-                    data-active={comfort.width === item.id ? "true" : "false"}
-                    onClick={() => updateComfort({ width: item.id })}
+                    data-testid="title-reader-export-csv"
+                    onClick={() =>
+                      downloadTitleReaderEpisodesCsv({
+                        title,
+                        currentEpisode: episode,
+                        publishedEpisodes,
+                        theme: comfort.theme,
+                        width: comfort.width,
+                      })
+                    }
                     className={chipClass}
                   >
-                    {item.label}
+                    {bi("회차 목록 CSV", "Episode list CSV")}
                   </button>
-                ))}
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bi("회차 공유 및 내보내기", "Share & export")}>
-                <button
-                  type="button"
-                  data-testid="title-reader-copy-link"
-                  onClick={copyEpisodeShareLink}
-                  className={chipClass}
-                >
-                  {copiedLink ? bi("회차 링크 복사됨", "Link copied") : bi("회차 링크 복사", "Copy episode link")}
-                </button>
-                <button
-                  type="button"
-                  data-testid="title-reader-export-csv"
-                  onClick={() =>
-                    downloadTitleReaderEpisodesCsv({
-                      title,
-                      currentEpisode: episode,
-                      publishedEpisodes,
-                      theme: comfort.theme,
-                      width: comfort.width,
-                    })
-                  }
-                  className={chipClass}
-                >
-                  {bi("회차 목록 CSV", "Episode list CSV")}
-                </button>
-              </div>
-            </div>
-            <p className="reader-ink-subtle mt-3 leading-6 [word-break:keep-all]">
-              {bi("빈 곳을 탭하면 메뉴를 켜고 끌 수 있어요", "Tap an empty area to show or hide the menus")}
-            </p>
-          </section>
-        )}
+            </section>
+          <ReaderPlatformNote linked={platformLink !== null} />
+        </div>
       </header>
 
       <div onPointerDown={handleContentPointerDown} className={cn("reader-reference-body mx-auto w-full px-4 pb-[calc(9rem+max(0px,var(--service-status-overlay-clearance,0px)))] max-md:pb-[calc(9rem+max(var(--site-float-base),var(--service-status-overlay-clearance,0px)))]", WIDTH_CLASSES[comfort.width])}>
         <ReaderPlatformNotice title={title} platformLink={platformLink} detailPath={detailPath}>
           {/* 회차 제목·날짜는 계약에 없어 작품 실데이터만 간결하게 표시한다. */}
           <section aria-label={bi("회차 정보", "Episode info")} className="reader-episode-context">
-            <p className="reader-episode-context-number">
-              <strong>{currentEpisodeConfirmed
-                ? formatI18nTemplate(bi("{v0}화", "Episode {v0}"), { v0: String(episode) })
-                : bi("공식 감상 안내", "Official reading guide")}</strong>
-            </p>
-            <p className="reader-episode-context-title">{title.title}</p>
-            <p className="reader-episode-context-meta">{title.author}{" · "}{STATUS_LABEL[title.status]}
-              {title.updateDays && title.updateDays.length > 0 && ` · ${title.updateDays.join("·")} ${bi("연재", "serial")}`}
+            <h1>{title.title}</h1>
+            <p><strong>{currentEpisodeConfirmed
+              ? formatI18nTemplate(bi("{v0}화", "Episode {v0}"), { v0: String(episode) })
+              : bi("공식 감상 안내", "Official reading guide")}</strong>
+              {currentEpisodeConfirmed && total != null && formatI18nTemplate(bi(" · 총 {v0}화", " · of {v0}"), { v0: String(total) })}
             </p>
           </section>
         </ReaderPlatformNotice>
@@ -471,21 +463,10 @@ function ReaderShell({
             {bi("확인된 공개 회차 중 마지막 회차예요", "This is the latest confirmed published episode")}
           </p>
         )}
-
-        <TitleReaderFocusRhythmBar
-          slug={title.slug}
-          episode={episode}
-          focusCalm={focusCalm}
-          onToggleFocusCalm={toggleFocusCalm}
-        />
-
-        <TitleReaderReaBridgeCard title={title} episode={episode} reopen={Boolean(restoreDiary)} onOpenDiary={openDiary} />
-        <TitleReaderImmersiveCreationBar refWork={title.slug} genre={title.genres[0]} />
-
       </div>
 
-      {/* 하단 바 */}
-      <footer
+      {/* 하단 바 — 옮겨 갈 회차가 확인됐을 때만 둔다. */}
+      {quickEpisodes.length > 0 && <footer
         ref={footerRef}
         inert={!chromeVisible}
         aria-hidden={!chromeVisible}
@@ -525,15 +506,7 @@ function ReaderShell({
           </section>
         )}
         <div className={cn("reader-navigation-controls mx-auto flex min-h-16 w-full items-center gap-1.5 px-3 sm:gap-2 sm:px-4", WIDTH_CLASSES[comfort.width])}>
-          <RouterLink
-            to={listPath}
-            state={returnState}
-            aria-label={bi("회차 목록", "Episode list")}
-            className="reader-icon-btn grid size-12 shrink-0 place-items-center rounded-full"
-          >
-            <ListOrdered size={19} aria-hidden />
-          </RouterLink>
-          {quickEpisodes.length > 0 && <button
+          <button
             ref={episodeToggleRef}
             type="button"
             onClick={() => { setEpisodeDrawerOpen((prev) => !prev); setSettingsOpen(false); pokeChrome(); }}
@@ -543,7 +516,7 @@ function ReaderShell({
             className="reader-chip inline-flex min-h-12 [min-block-size:3rem]! shrink-0 items-center rounded-full border px-3 text-xs font-semibold [word-break:keep-all]"
           >
             {bi("회차 선택", "Episodes")}
-          </button>}
+          </button>
           {hasPrev ? (
             <RouterLink
               to={titleEpisodeGuideHref(title.slug, previousEpisode, returnSearch)}
@@ -553,7 +526,7 @@ function ReaderShell({
               <ChevronLeft size={17} aria-hidden />
               <span className="reader-episode-action-label">{bi("이전 화", "Prev")}</span>
             </RouterLink>
-          ) : quickEpisodes.length > 0 ? (
+          ) : (
             <span
               aria-disabled="true"
               className="reader-ink-disabled inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-sm font-medium"
@@ -561,7 +534,7 @@ function ReaderShell({
               <ChevronLeft size={17} aria-hidden />
               <span className="reader-episode-action-label">{bi("이전 화", "Prev")}</span>
             </span>
-          ) : null}
+          )}
           <span aria-hidden className="min-w-0 flex-1" />
           {hasNext ? (
             <RouterLink
@@ -572,7 +545,7 @@ function ReaderShell({
               <span className="reader-episode-action-label">{bi("다음 화", "Next")}</span>
               <ChevronRight size={17} aria-hidden />
             </RouterLink>
-          ) : quickEpisodes.length > 0 ? (
+          ) : (
             <span
               aria-disabled="true"
               className="reader-ink-disabled inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-1 rounded-full px-2.5 text-sm font-medium"
@@ -580,9 +553,9 @@ function ReaderShell({
               <span className="reader-episode-action-label">{bi("다음 화", "Next")}</span>
               <ChevronRight size={17} aria-hidden />
             </span>
-          ) : null}
+          )}
         </div>
-      </footer>
+      </footer>}
     </div>
   );
 }

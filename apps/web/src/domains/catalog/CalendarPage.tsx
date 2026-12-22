@@ -1,6 +1,6 @@
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import "./catalog-page-controls.css";
-import { BookmarkCheck, CalendarDays, CalendarPlus, Check, ChevronDown, Link2, RotateCcw } from "lucide-react";
+import { BookmarkCheck, CalendarDays, CalendarPlus, ChevronDown, Link2, RotateCcw } from "lucide-react";
 import { Suspense, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -13,8 +13,8 @@ import { CoverImage } from "@/shared/components/cover-image";
 import { EditorialCoverMotif } from "@/shared/components/editorial-cover-motif";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { MiniPoster } from "@/shared/components/rank-row";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
-import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
@@ -36,6 +36,7 @@ import {
   useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 import { cn, kstTodayIdx } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import {
@@ -43,9 +44,9 @@ import {
   runSameDocumentViewTransition,
   type CalendarBmFilterId,
 } from "@/shared/navigation/webtoon-platform-router-ux-model";
-import { ErrorState } from "@/shared/components/feedback/error-state";
 import { useApiResource } from "@/platform/use-api-resource";
 
+import { LoadErrorLine } from "@/shared/components/feedback/load-error-line";
 import { CalendarFilters } from "./CalendarFilters";
 import { useLocalCatalogFallback } from "./local-catalog-fallback";
 import { useWeekWallDrag } from "./use-week-wall-drag";
@@ -300,8 +301,6 @@ export function CalendarPage() {
   const countsReady = !loading && !error && !!data;
   const { filters, setFilters, remember, toggleRemember } = useRememberedFilters("calendar");
   const [todayPulseOpen, setTodayPulseOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
   const platformFilterActive = filters.platforms.length > 0;
 
   const dayTabsId = useId();
@@ -321,12 +320,6 @@ export function CalendarPage() {
     syncedBmRef.current = requestedBm;
     setFilters(buildBmFilterNextState(filters, requestedBm));
   }, [requestedBm, filters, setFilters]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   const selectDay = (index: number | null) => {
     const day = index === null ? null : CALENDAR_DAY_KEYS[index];
@@ -362,11 +355,9 @@ export function CalendarPage() {
     const url = `${window.location.origin}${pathname}${search}${hash}`;
     try {
       await navigator.clipboard.writeText(url);
-      setCopiedLink(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+      toast(bt("일정 링크를 복사했어요", "Schedule link copied"), { tone: "success" });
     } catch {
-      setCopiedLink(false);
+      toast(bt("주소창에서 직접 복사해 주세요", "Copy the link from the address bar"), { tone: "error" });
     }
   };
   const savedIds = useSavedTitleIds();
@@ -437,70 +428,33 @@ export function CalendarPage() {
     target?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "nearest", inline: "center" });
   };
 
+  const withCount = (label: string, count: number) => (count > 0 ? `${label} ${count.toLocaleString(locale)}` : label);
+  const savedOnlyLabel = withCount(bt("내 서재만", "My library only"), savedIds.size);
+  const exportLabel = withCount(bt("내보내기 (.ics)", "Export (.ics)"), exportable.size);
+
   return (
     <Container size="wide" className="calendar-page-layout py-5 sm:py-7">
-      <div className="calendar-page-heading-wrap mb-4 flex flex-wrap items-end justify-between gap-3">
-        <header className="min-w-0">
-          <h1 data-ink="line" className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
-            {bt("연재 캘린더", "Release Calendar")}
-          </h1>
-          <p className="mt-4 text-sm text-fg-2 [word-break:keep-all]">
-            {bt("오늘은", "Today is")} <span className="font-medium text-fg">{todayDateLabel} {todayLabel}</span>
-            {" · "}{bt("한국 시간 기준", "Korea time")}{" · "}
-            {loading
-              ? bt("연재 정보를 확인하고 있어요.", "Checking release information.")
-              : countsReady
-                ? <>{todayCount.toLocaleString(locale)}{bt("편의 새 회차", " stories with new episodes")}</>
-                : bt("연재 편수를 확인할 수 없어요.", "Release counts are unavailable.")}
-          </p>
-        </header>
+      <SceneHead
+        scene="calendar"
+        size="strip"
+        title={bt("연재 캘린더", "Release calendar")}
+        titleId="calendar-title"
+        corner={<DiscoverHubNavTabs current="calendar" />}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { id: "saved", label: savedOnlyLabel, icon: BookmarkCheck, active: filters.savedOnly, onSelect: () => setFilters({ ...filters, savedOnly: !filters.savedOnly }) },
+          { id: "today", label: bt("오늘 보기", "View today"), icon: CalendarDays, onSelect: jumpToToday },
+          { id: "copy", label: bt("일정 링크 복사", "Copy schedule link"), icon: Link2, onSelect: () => void copyShareLink() },
+          { id: "export", label: exportLabel, icon: CalendarPlus, disabled: loading || !!error || exportable.size === 0, onSelect: exportIcs },
+        ]}
+      />
+      <p className="m-0 mt-3 text-sm text-fg-2 [word-break:keep-all]">
+        {bt("오늘은", "Today is")} <span className="font-semibold text-fg">{todayDateLabel} {todayLabel}</span>
+        {countsReady ? <>{" · "}{todayCount.toLocaleString(locale)}{bt("편", " stories")}</> : null}
+        <span className="sr-only">{" · "}{bt("한국 시간 기준", "Korea time")}</span>
+      </p>
 
-        {!loading && !error && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              aria-pressed={filters.savedOnly}
-              onClick={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
-              className={cn(
-                "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 [word-break:keep-all] motion-reduce:transition-none",
-                filters.savedOnly
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-              )}
-            >
-              <BookmarkCheck size={14} strokeWidth={1.6} aria-hidden="true" />
-              <span>{bt("내 서재만", "My library only")}</span>
-              {savedIds.size > 0 && (
-                <span className="numeral text-xs tabular-nums text-fg-3">
-                  {savedIds.size.toLocaleString(locale)}
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={jumpToToday}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-line bg-panel px-3 text-xs font-medium text-accent transition-colors duration-150 hover:border-accent/50 hover:bg-accent-soft [word-break:keep-all] motion-reduce:transition-none"
-            >
-              {bt("오늘 보기", "View today")}
-            </button>
-            <button
-              type="button"
-              data-testid="calendar-copy-share-link"
-              onClick={() => void copyShareLink()}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg [word-break:keep-all] motion-reduce:transition-none"
-            >
-              {copiedLink ? <Check size={14} strokeWidth={1.7} aria-hidden="true" className="text-good" /> : <Link2 size={14} strokeWidth={1.6} aria-hidden="true" />}
-              <span>
-                {copiedLink
-                  ? bt("일정 링크 복사됨", "Schedule link copied")
-                  : bt("일정 링크 복사", "Copy schedule link")}
-              </span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      <CalendarFilters
+      {error ? null : <CalendarFilters
         filters={filters}
         onChange={setFilters}
         onPreset={applyBmPreset}
@@ -508,67 +462,11 @@ export function CalendarPage() {
         savedCount={savedIds.size}
         remember={remember}
         onToggleRemember={toggleRemember}
-        actions={
-          <button
-            type="button"
-            onClick={exportIcs}
-            disabled={loading || !!error || exportable.size === 0}
-            title={bt("현재 필터 기준 연재 일정을 캘린더 앱용 .ics 파일로 저장 (주간 반복 일정)", "Save the release schedule for the current filters as an .ics file for calendar apps (weekly repeating schedule)")}
-            className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 min-w-11 gap-1.5 rounded-lg" })}
-          >
-            <CalendarPlus size={14} strokeWidth={1.5} aria-hidden="true" />
-            {bt("내보내기 (.ics)", "Export (.ics)")}
-            {exportable.size > 0 && (
-              <span className="numeral text-xs tabular-nums text-fg-3">
-                {exportable.size.toLocaleString(locale)}
-              </span>
-            )}
-          </button>
-        }
-      />
+      />}
 
-      <DiscoverHubNavTabs current="calendar" className="mb-4" />
-
-      {!loading && !error ? (
-        <details
-          data-testid="calendar-today-pulse-disclosure"
-          className="group mb-4 rounded-xl border border-line bg-panel p-3"
-          onToggle={(event) => {
-            if (event.currentTarget.open) setTodayPulseOpen(true);
-          }}
-        >
-          <summary
-            onClick={() => setTodayPulseOpen(true)}
-            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden"
-          >
-            <span>{bt("오늘의 연재 펄스 · 7요일 컬러 리듬", "Today's release pulse · 7-day color rhythm")}</span>
-            <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-fg-3">
-              <span>{todayLabel} · {todayCount.toLocaleString(locale)}{bt("편", "")}</span>
-              <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-            </span>
-          </summary>
-          {todayPulseOpen ? (
-            <div className="mt-3 border-t border-line pt-3">
-              <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("오늘의 연재 현황을 여는 중…", "Opening today's release pulse…")}</p>}>
-                <LazyCalendarTodayPulseRibbon
-                  days={days}
-                  rawDays={rawDays}
-                  todayIdx={todayIdx}
-                  selectedDayIdx={selDay}
-                  savedIds={savedIds}
-                  savedOnly={filters.savedOnly}
-                  onSelectDay={(idx) => selectDay(idx)}
-                  onJumpToToday={jumpToToday}
-                  onToggleSavedOnly={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
-                />
-              </Suspense>
-            </div>
-          ) : null}
-        </details>
-      ) : null}
 
       {error ? (
-        <ErrorState title={bt("연재 캘린더를 불러오지 못했어요.", "Couldn't load the release calendar.")} message={error} onRetry={reload} />
+        <LoadErrorLine className="mt-5" title={bt("연재 캘린더를 불러오지 못했어요.", "Couldn't load the release calendar.")} detail={error} onRetry={reload} />
       ) : loading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
           {WEEK_DAYS.map((day) => (
@@ -628,7 +526,7 @@ export function CalendarPage() {
                       {isToday && <span aria-hidden="true" className="ml-1 align-top text-xs text-accent">●</span>}
                     </span>
                     <span className="week-wall__covers" aria-hidden="true">
-                      {items.slice(0, on ? 3 : 1).map((item) => (
+                      {items.slice(0, 3).map((item) => (
                         <span key={item.id} className="week-wall__cover">
                           {isRenderableCoverUrl(item.coverImage) && item.coverImage
                             ? <img src={item.coverImage} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
@@ -788,6 +686,44 @@ export function CalendarPage() {
           )}
         </div>
       )}
+
+      {!loading && !error ? (
+        <details
+          data-testid="calendar-today-pulse-disclosure"
+          className="group mt-6 rounded-xl border border-line bg-panel p-3"
+          onToggle={(event) => {
+            if (event.currentTarget.open) setTodayPulseOpen(true);
+          }}
+        >
+          <summary
+            onClick={() => setTodayPulseOpen(true)}
+            className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden"
+          >
+            <span>{bt("오늘의 연재 펄스 · 7요일 컬러 리듬", "Today's release pulse · 7-day color rhythm")}</span>
+            <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-fg-3">
+              <span>{todayLabel} · {todayCount.toLocaleString(locale)}{bt("편", "")}</span>
+              <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+            </span>
+          </summary>
+          {todayPulseOpen ? (
+            <div className="mt-3 border-t border-line pt-3">
+              <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("오늘의 연재 현황을 여는 중…", "Opening today's release pulse…")}</p>}>
+                <LazyCalendarTodayPulseRibbon
+                  days={days}
+                  rawDays={rawDays}
+                  todayIdx={todayIdx}
+                  selectedDayIdx={selDay}
+                  savedIds={savedIds}
+                  savedOnly={filters.savedOnly}
+                  onSelectDay={(idx) => selectDay(idx)}
+                  onJumpToToday={jumpToToday}
+                  onToggleSavedOnly={() => setFilters({ ...filters, savedOnly: !filters.savedOnly })}
+                />
+              </Suspense>
+            </div>
+          ) : null}
+        </details>
+      ) : null}
     </Container>
   );
 }

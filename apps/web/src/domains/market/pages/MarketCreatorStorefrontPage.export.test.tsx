@@ -71,9 +71,11 @@ describe("MarketCreatorStorefrontPage 카탈로그 CSV 내보내기 및 44px 터
       </MemoryRouter>,
     );
 
-    const csvBtn = screen.getByTestId("storefront-export-csv");
     const followBtn = screen.getByRole("button", { name: "배급자 팔로우" });
-    expect(csvBtn.className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const csvBtn = screen.getByRole("menuitem", { name: "카탈로그 CSV" });
+    // 메뉴 항목의 높이(44px 이상)는 공용 scene.css가 정한다.
+    expect(csvBtn.className).toContain("more-menu__item");
     expect(followBtn.className).toContain("min-h-11");
 
     fireEvent.click(csvBtn);

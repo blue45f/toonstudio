@@ -4,7 +4,7 @@
 
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,13 +36,14 @@ afterEach(() => {
 });
 
 describe("CharacterChatManagePage", () => {
-  it("내 캐릭터가 없으면 일러스트 빈 상태와 만들기 딥링크를 보여준다", () => {
+  it("내 캐릭터가 없으면 일러스트 빈 상태를 보여 주고 머리의 만들기로 편집기를 연다", () => {
     renderPage();
     expect(screen.getByText("아직 만든 캐릭터 챗이 없어요")).toBeTruthy();
-    const cta = screen.getByRole("link", { name: "새 캐릭터 챗 만들기" });
-    expect(cta.getAttribute("href")).toBe("/character-chat/manage?new=1");
+    expect(screen.getAllByRole("button", { name: "만들기" })).toHaveLength(1);
     // 편집기는 아직 열려 있지 않다.
     expect(screen.queryByRole("form", { name: "캐릭터 챗 설정 폼" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "만들기" }));
+    expect(screen.getByRole("form", { name: "캐릭터 챗 설정 폼" })).toBeTruthy();
   });
 
   it("?new=1로 들어오면 편집기가 바로 열린다", () => {

@@ -300,7 +300,7 @@ describe("NestJS 4xx/5xx message extraction & machine-token filtering", () => {
     await expect(api.get("/home", { retry: 0 })).rejects.toMatchObject({
       kind: "capability_unavailable",
       status: 502,
-      message: "일부 온라인 기능을 일시적으로 사용할 수 없어요.",
+      message: "일부 온라인 기능을 일시적으로 사용할 수 없어요. 잠시 뒤 다시 시도해 주세요. 탐색과 로컬 편집은 계속할 수 있어요.",
     });
 
     expect(resolveApiError({ error: "CORE_API_UPSTREAM_FAILED" }, "불러오지 못했어요."))

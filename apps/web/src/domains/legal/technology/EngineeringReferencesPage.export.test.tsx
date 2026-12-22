@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EngineeringReferencesPage } from "./EngineeringReferencesPage";
 import { buildEngineeringReferencesCsv, escapeEngineeringReferencesCsvCell } from "./engineering-references-csv";
 import { ENGINEERING_REFERENCES } from "./engineering-story-deep-dive-content";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -38,8 +39,7 @@ describe("EngineeringReferencesPage URL Sync & CSV", () => {
     const searchbox = screen.getByRole("searchbox") as HTMLInputElement;
     expect(searchbox.value).toBe("Blender");
 
-    const exportBtn = screen.getByTestId("references-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    const exportBtn = openMoreItem("CSV 받기");
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);

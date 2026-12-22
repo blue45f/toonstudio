@@ -1,17 +1,17 @@
-import { ArrowRight, GitCompareArrows, Layers, Store } from "lucide-react";
-import { useMemo } from "react";
+import { ArrowRight, GitCompareArrows } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { MARKET_COMPARE_MAX_ITEMS, useMarketCompare } from "../hooks/use-market-compare";
 import { scoreComplementarySceneKit } from "../models/market-complementary-kit";
 import { formatMarketByteSize } from "../models/market-kind";
 import { scoreSimilarMarketResources } from "../models/market-similar-resources";
 
+import { MarketCoverGrid, MarketCoverTile } from "./MarketCoverTile";
 import { MarketRecentlyViewedStrip } from "./MarketRecentlyViewedStrip";
-import { MarketResourceCard } from "./MarketResourceCard";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
-import { buttonClass } from "@/shared/components/ui/button-utils";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
@@ -59,107 +59,49 @@ export function MarketDetailRelatedShelves({
     }
   };
 
+  const shelves = [
+    { id: "similar", title: t("비슷한 소재", "Similar"), items: similarItems, href: `/market/browse?kind=${encodeURIComponent(record.kind)}`, more: t("더 보기", "More") },
+    { id: "kit", title: t("함께 쓰기", "Use together"), items: complementaryKit.companions },
+    { id: "publisher", title: t("같은 배급자", "Same publisher"), items: otherFromPublisher, href: `/market/creator/${encodeURIComponent(record.publisher.id)}`, more: t("배급자 스토어 전체 보기", "Visit creator storefront") },
+  ].filter((shelf) => shelf.items.length > 0);
+  const [picked, setPicked] = useState("similar");
+  const shelf = shelves.find((item) => item.id === picked) ?? shelves[0];
+
   return (
-    <div className="space-y-6">
-      {complementaryKit.companions.length > 0 ? (
-        <section
-          data-testid="market-complementary-kit-shelf"
-          aria-labelledby="market-complementary-kit-heading"
-          className="rounded-2xl border border-line bg-panel/60 p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2
-                id="market-complementary-kit-heading"
-                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-fg"
-              >
-                <Layers className="size-3.5 text-accent" aria-hidden="true" />
-                {t("함께 쓰면 좋은 장면 완성 조합", "Complementary scene production kit")}
-              </h2>
-              <p className="mt-1 text-xs text-fg-2 tabular-nums">
-                {t(
-                  `공정 커버리지 ${complementaryKit.readinessPercent}% · 합산 ${formatMarketByteSize(complementaryKit.totalManifestBytes)}`,
-                  `Stage coverage ${complementaryKit.readinessPercent}% · Total ${formatMarketByteSize(complementaryKit.totalManifestBytes)}`,
-                )}
-                {complementaryKit.allCommercialSafe
-                  ? t(" · 전 항목 상업 연재 가능", " · All commercial-ready")
-                  : ""}
-              </p>
-            </div>
-            {canCompareKit ? (
-              <button
-                type="button"
-                onClick={handleStageKitToCompare}
-                className={buttonClass({
-                  variant: "outline",
-                  size: "sm",
-                  className: "min-h-11 gap-1.5 rounded-[8px] text-xs",
-                })}
-              >
-                <GitCompareArrows className="size-3.5 text-accent" aria-hidden="true" />
-                {t("조합 일괄 비교 담기", "Compare kit together")}
+    <div className="market-related">
+      {shelf ? (
+        <section aria-labelledby="market-related-heading" data-testid={shelf.id === "kit" ? "market-complementary-kit-shelf" : undefined}>
+          <div className="market-related__head">
+            <h2 id="market-related-heading" className="sr-only">{shelf.title}</h2>
+            <MoreMenu
+              label={t(`소재 묶음: ${shelf.title}`, `Shelf: ${shelf.title}`)}
+              text={shelf.title}
+              items={shelves.map((item) => ({ id: item.id, label: item.title, active: item.id === shelf.id, onSelect: () => setPicked(item.id) }))}
+            />
+            {shelf.href ? (
+              <Link href={shelf.href} className="market-related__more" aria-label={shelf.more}>
+                <ArrowRight size={20} aria-hidden="true" />
+              </Link>
+            ) : null}
+            {shelf.id === "kit" && canCompareKit ? (
+              <button type="button" onClick={handleStageKitToCompare} className="market-related__more"
+                aria-label={t("조합 일괄 비교 담기", "Compare kit together")} title={t("조합 일괄 비교 담기", "Compare kit together")}>
+                <GitCompareArrows size={20} aria-hidden="true" />
               </button>
             ) : null}
           </div>
-          <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {complementaryKit.companions.map((item) => (
-              <li key={item.id}>
-                <MarketResourceCard record={item} className="h-full" />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {similarItems.length > 0 ? (
-        <section aria-labelledby="market-related-heading">
-          <div className="flex items-center justify-between gap-2">
-            <h2 id="market-related-heading" className="eyebrow text-fg-3">
-              {t("유사 소재 & 같은 종류 추천", "Similar & same-kind recommendations")}
-            </h2>
-            <Link
-              href={`/market/browse?kind=${encodeURIComponent(record.kind)}`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
-            >
-              {t("더 보기", "More")}
-              <ArrowRight className="size-3" aria-hidden="true" />
-            </Link>
-          </div>
-          <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {similarItems.map((item) => (
-              <li key={item.id}>
-                <MarketResourceCard record={item} className="h-full" />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {otherFromPublisher.length > 0 ? (
-        <section aria-labelledby="market-publisher-more-heading">
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              id="market-publisher-more-heading"
-              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-fg-3"
-            >
-              <Store className="size-3.5 text-accent" aria-hidden="true" />
-              {t(`${record.publisher.name} 배급자의 다른 소재`, `More from ${record.publisher.name}`)}
-            </h2>
-            <Link
-              href={`/market/creator/${encodeURIComponent(record.publisher.id)}`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline"
-            >
-              {t("배급자 스토어 전체 보기", "Visit creator storefront")}
-              <ArrowRight className="size-3" aria-hidden="true" />
-            </Link>
-          </div>
-          <ul className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            {otherFromPublisher.map((item) => (
-              <li key={item.id}>
-                <MarketResourceCard record={item} className="h-full" />
-              </li>
-            ))}
-          </ul>
+          {shelf.id === "kit" ? (
+            <p className="market-related__kit">
+              <meter min={0} max={100} value={complementaryKit.readinessPercent} aria-label={t("공정 커버리지", "Stage coverage")} />
+              <span>
+                {complementaryKit.readinessPercent}% · {formatMarketByteSize(complementaryKit.totalManifestBytes)}
+                {complementaryKit.allCommercialSafe ? t(" · 모두 상업 가능", " · All commercial-ready") : ""}
+              </span>
+            </p>
+          ) : null}
+          <MarketCoverGrid>
+            {shelf.items.map((item) => <li key={item.id}><MarketCoverTile record={item} /></li>)}
+          </MarketCoverGrid>
         </section>
       ) : null}
 

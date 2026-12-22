@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Play } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -70,13 +70,39 @@ describe("ScenePanel", () => {
     expect(container.querySelector(".scene-panel__still")?.getAttribute("src")).toBe(SCENES.draw.wide.src);
   });
 
-  it("정지로 두면 영상 자리도 멈춤 단추도 만들지 않는다", () => {
+  it("쪽 그림은 보이면 한 번만 움직이고 쉰다. 5초 안에 멈추므로 단추를 달지 않는다", async () => {
+    const seen: Array<(entries: Array<{ isIntersecting: boolean; intersectionRatio: number }>) => void> = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (typeof seen)[number]) { seen.push(callback); }
+      observe() {}
+      disconnect() {}
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const { container } = render(<ScenePanel scene="chase" />);
+    act(() => { for (const report of seen) report([{ isIntersecting: true, intersectionRatio: 1 }]); });
+    const video = container.querySelector("video");
+    if (!video) throw new Error("영상 자리가 없다");
+    await waitFor(() => expect(container.querySelector('[data-running="true"]')).not.toBeNull());
+    expect(screen.queryByRole("button")).toBeNull();
+    const started = play.mock.calls.length;
+    fireEvent.ended(video);
+    expect(container.querySelector('[data-running="false"]')).not.toBeNull();
+    expect(play.mock.calls.length).toBe(started);
+    const frame = container.querySelector(".scene-panel__frame");
+    if (!frame) throw new Error("그림 틀이 없다");
+    fireEvent.pointerEnter(frame);
+    await waitFor(() => expect(play.mock.calls.length).toBeGreaterThan(started));
+    vi.unstubAllGlobals();
+  });
+
+  it("정지로 두면 영상 자리도 단추도 만들지 않는다", () => {
     const { container } = render(<ScenePanel scene="chase" playback="still" />);
     expect(container.querySelector("video")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("가리키면 작은 영상이 붙고, 링크 안에는 멈춤 단추를 넣지 않는다", () => {
+  it("가리키면 작은 영상이 붙고, 링크 안에는 단추를 넣지 않는다", () => {
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
     render(<MemoryRouter><PictureTile to="/learn" scene="brush" label="붓" /></MemoryRouter>);
@@ -151,6 +177,19 @@ describe("MoreMenu", () => {
     expect(copy).toHaveBeenCalledTimes(1);
   });
 
+  it("같은 쪽 안으로 가는 항목은 닫힌 뒤 도착한 칸에 초점을 준다", async () => {
+    media(["max-width: 47.99rem"]);
+    render(
+      <>
+        <MoreMenu label="더보기" items={[{ label: "결과로", href: "#results" }]} />
+        <section id="results" tabIndex={-1}>결과</section>
+      </>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    fireEvent.click(await screen.findByText("결과로"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("results"));
+  });
+
   it("켜고 끄는 항목은 켜진 상태를 화면 읽기에 알린다", () => {
     render(<MemoryRouter><MoreMenu label="더보기" items={[{ label: "집중 보기", active: true, onSelect: () => undefined }]} /></MemoryRouter>);
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
@@ -160,6 +199,23 @@ describe("MoreMenu", () => {
   it("담을 것이 없으면 단추도 없다", () => {
     const { container } = render(<MoreMenu label="더보기" items={[]} />);
     expect(container.innerHTML).toBe("");
+  });
+
+  it.each([false, true])("창을 여는 항목은 메뉴가 닫힌 뒤에 열고 초점을 돌려받지 않는다 (narrow=%s)", async (narrow) => {
+    if (narrow) media(["max-width: 47.99rem"]);
+    const field = document.createElement("input");
+    document.body.append(field);
+    // 새 창은 열릴 때의 초점을 기억했다가 닫을 때 돌려준다. 그 자리는 사라진 항목이 아니라 단추여야 한다.
+    let focusedBeforeOpen: Element | null = null;
+    const openPanel = vi.fn(() => { focusedBeforeOpen = document.activeElement; field.focus(); });
+    render(<MemoryRouter><MoreMenu label="더보기" defaultOpen items={[{ label: "배경 음악", opensPanel: true, onSelect: openPanel }]} /></MemoryRouter>);
+    fireEvent.click(narrow ? screen.getByRole("button", { name: "배경 음악" }) : screen.getByRole("menuitem", { name: "배경 음악" }));
+    expect(openPanel).not.toHaveBeenCalled();
+    await waitFor(() => expect(openPanel).toHaveBeenCalledOnce());
+    expect(screen.queryByRole(narrow ? "dialog" : "menu")).toBeNull();
+    expect(focusedBeforeOpen).toBe(screen.getByRole("button", { name: "더보기" }));
+    expect(document.activeElement).toBe(field);
+    field.remove();
   });
 
   it.each([false, true])("빈 메뉴가 다시 나타나도 닫힌 상태를 유지한다 (narrow=%s)", (narrow) => {

@@ -288,7 +288,7 @@ export function DeckPresenterPanel({
         <button
           type="button"
           onClick={returnPoint.onReturn}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent/45 bg-accent-soft/25 px-3 text-sm font-bold text-accent hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-accent/45 bg-accent-soft/25 px-3 text-sm font-bold text-accent hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <Undo2 size={15} aria-hidden="true" />
           {returnPoint.label}

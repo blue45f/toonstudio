@@ -23,8 +23,9 @@ test.describe("public-route marketing ownership", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/about");
       await expect(page.locator("#main-content")).toBeVisible();
-      await expect(page.getByRole("heading", { level: 1, name: "한 화를 그리고, 다음 화를 준비하는 곳.", exact: true })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "ToonStudio 소개 메뉴", exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "툰스튜디오", exact: true })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "소개", exact: true })).toBeVisible();
+      await expect(page.getByRole("main").getByRole("link", { name: "그려 보기", exact: true })).toHaveAttribute("href", "/create");
       await expect(page.locator(gateSelector)).toHaveCount(0);
       expect(await page.evaluate((key) => localStorage.getItem(key), seenKey)).toBeNull();
     });
@@ -34,18 +35,23 @@ test.describe("public-route marketing ownership", () => {
     await page.goto("/events/beta-open");
     await expect(page.getByRole("heading", {
       level: 1,
-      name: "지금 가입하면 6개월 무료, 작품을 공개하면 1년까지.",
+      name: "베타 오픈",
       exact: true,
     })).toBeVisible();
     await expect(page.locator(gateSelector)).toHaveCount(0);
 
-    await page.getByRole("link", { name: "혜택 자세히 보기", exact: true }).click();
-    await expect(page).toHaveURL(/\/events\/beta-open#benefits$/u);
+    // 조건은 혜택마다 접어 둔다. 옛 #benefits 주소로 들어와도 같은 칸이 열리고, 펼치면 조건 전문을 읽는다.
+    await page.goto("/events/beta-open#benefits");
     const benefits = page.locator("#benefits");
-    await expect(benefits.getByRole("heading", { name: "베타 가입자는 가입일부터 6개월 무료", exact: true })).toBeVisible();
-    await expect(benefits.getByRole("heading", { name: "공개 창작자는 최대 1년 무료", exact: true })).toBeVisible();
+    await expect(benefits).toBeInViewport();
+    const joined = benefits.locator("summary").filter({ hasText: "베타 가입자는 가입일부터 6개월 무료" });
+    await joined.press("Enter");
+    await expect(joined).toBeFocused();
+    const published = benefits.locator("summary").filter({ hasText: "공개 창작자는 최대 1년 무료" });
+    await published.press("Enter");
     await expect(benefits.getByText(/1개 이상 등록해 30일 이상 공개 상태로 유지하면 가입일부터 최대 1년 무료/u)).toBeVisible();
-    await expect(page.getByText(/6개월 혜택과 1년 혜택은 합산되지 않으며/u)).toBeVisible();
+    await page.locator("summary").filter({ hasText: "운영 기준" }).press("Enter");
+    await expect(page.getByText(/6개월 \+ 1년을 합산하지 않아요/u)).toBeVisible();
     await expect(page.locator(gateSelector)).toHaveCount(0);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });

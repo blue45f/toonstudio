@@ -88,7 +88,7 @@ describe("CreatorGrowthLabPage 상태·검색 URL 필터 및 실험 CSV", () => 
 
     const searchInput = screen.getByTestId("growth-experiment-search");
     fireEvent.change(searchInput, { target: { value: "없는실험명" } });
-    expect(screen.getByText("선택한 상태·검색어와 일치하는 실험이 없어요")).toBeTruthy();
+    expect(screen.getByText("맞는 실험이 없어요")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("growth-filter-reset"));
     expect(screen.getByTestId("growth-route").textContent).toBe("/creator/growth?projectId=proj-1");
@@ -106,13 +106,33 @@ describe("CreatorGrowthLabPage 상태·검색 URL 필터 및 실험 CSV", () => 
       </MemoryRouter>,
     );
 
-    const exportBtn = screen.getByTestId("growth-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "CSV 받기" }));
 
     expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
     const blobArg = createObjectUrlSpy.mock.calls[0]?.[0] as Blob;
     expect(blobArg.type).toBe("text/csv;charset=utf-8;");
     expect(clickSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("새 실험은 단추를 눌러야 열리고, 이름만 적어도 기본값으로 만들어진다", () => {
+    render(
+      <MemoryRouter initialEntries={["/creator/growth?projectId=proj-2"]}>
+        <CreatorGrowthLabPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole("textbox", { name: "실험 이름" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "새 실험" }));
+    fireEvent.click(screen.getByRole("button", { name: "만들기" }));
+    expect(screen.getByTestId("growth-form-error").textContent).toContain("이름");
+
+    fireEvent.change(screen.getByRole("textbox", { name: "실험 이름" }), { target: { value: "2화 표지" } });
+    fireEvent.click(screen.getByRole("button", { name: "만들기" }));
+
+    const created = useEngagement.getState().growthExperiments.find((item) => item.name === "2화 표지");
+    expect(created).toMatchObject({ projectId: "proj-2", minimumSample: 100, primaryMetric: "open-rate" });
+    expect(screen.getByRole("heading", { name: "2화 표지" })).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "실험 이름" })).toBeNull();
   });
 });

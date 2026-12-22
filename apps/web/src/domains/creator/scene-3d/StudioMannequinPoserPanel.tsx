@@ -11,6 +11,8 @@ import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-manne
 import { StudioMannequinRotationControls, type StudioMannequinRotationCommand } from "./StudioMannequinRotationControls";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { Redo2, Undo2 } from "lucide-react";
+import { StudioPoserHistoryCorner, StudioPoserPageHeader, StudioPoserPageTools, StudioPoserSaveNotice } from "./StudioPoserPageHeader";
+import { isMannequinTab } from "./poser/studio-mannequin-poser-contracts";
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
@@ -117,7 +119,7 @@ export type { StudioMannequinCaptureResult } from "./studio-mannequin-scene";
 
 export function StudioMannequinPoserPanel({
   open, onClose, onInsert, initialPosePresetId, applyBodyRef, quickActionRef, renderPageQuickGizmoBar, showQuickGizmoBar = true, isKo = true,
-  captureTarget = "canvas", presentation = "modal", externalCameraRequest, externalSolverRequest, generationContextKey: requestedGenerationContextKey = "standalone-poser",
+  captureTarget = "canvas", presentation = "modal", externalCameraRequest, externalSolverRequest, pageChrome, generationContextKey: requestedGenerationContextKey = "standalone-poser",
 }: StudioMannequinPoserPanelProps): ReactElement | null {
   const dialogTitleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -155,6 +157,13 @@ export function StudioMannequinPoserPanel({
 
   const [poseCategory, setPoseCategory] = useState<StudioMannequinPoseCategory | "all">("all");
   const [tab, setTab] = useState<MannequinTabId>("pose");
+  // 이름표 줄이 있는 화면에서 지금 펼친 도구. 없으면 인형만 크게 보인다.
+  const [pageTool, setPageTool] = useState<string | null>(null);
+  const choosePageTool = (next: string | null) => {
+    setPageTool(next);
+    if (isMannequinTab(next)) setTab(next);
+  };
+  const asideOpen = !pageChrome || isMannequinTab(pageTool);
   const [selectedJointId, setSelectedJointId] = useState<StudioMannequinJointId | null>(null);
   const [projection, setProjection] = useState<StudioMannequinProjection>("perspective");
   const [quadView, setQuadView] = useState(false);
@@ -1456,6 +1465,7 @@ export function StudioMannequinPoserPanel({
       ? closeWithoutPersist
       : closeWithPersist;
 
+  const captureLocked = modelImporting || modelRestoring || (persistenceStatus !== "ready" || Boolean(sceneError) || !sceneReady || webglContextLost);
   const quickControls: Studio3dPoseQuickGizmoBarProps = {
     isKo, gizmoMode, onChangeGizmoMode: setGizmoMode, pins: editingPartner ? UNPINNED : pins,
     onTogglePin: (key) => setPins(prev => ({ ...prev, [key]: !prev[key] })),
@@ -1478,7 +1488,7 @@ export function StudioMannequinPoserPanel({
       data-studio-mannequin-dialog="true"
       data-studio-mannequin-presentation={presentation}
       data-studio-3d-reference="tooncraft"
-      className={presentation === "page"
+      className={pageChrome ? "relative isolate flex min-h-0 w-full flex-1 flex-col overflow-hidden text-fg" : presentation === "page"
         ? "relative isolate flex w-full flex-col text-fg md:min-h-0 md:flex-1 md:overflow-hidden"
         : "fixed inset-0 z-[80] isolate flex flex-col overflow-hidden overscroll-none bg-canvas/85 p-2 text-fg sm:p-4"}
       style={presentation === "page" ? undefined : { paddingTop: "max(0.5rem, env(safe-area-inset-top))", paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
@@ -1486,20 +1496,18 @@ export function StudioMannequinPoserPanel({
       <input ref={fileInputRef} type="file" accept=".mannequin,.json" className="hidden" onChange={handleImportJson} />
       <input ref={cspPepInputRef} type="file" accept=".pep,.xml" className="hidden" onChange={handleImportCspPep} />
       <input ref={csp3dpInputRef} type="file" accept=".3dp,.xml" className="hidden" onChange={handleImportCsp3dp} />
-      <div data-studio-mannequin-surface="true" className={presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-[clamp(28rem,calc(100dvh-18rem),42rem)] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel shadow-2xl"}>
+      <div data-studio-mannequin-surface="true" className={pageChrome ? "flex h-full w-full flex-col overflow-hidden bg-panel" : presentation === "page" ? "flex w-full flex-col rounded-[var(--atelier-radius-outer,14px)] border border-line bg-panel shadow-[var(--atelier-elevation-dock)] md:h-[clamp(28rem,calc(100dvh-18rem),42rem)] md:overflow-hidden" : "mx-auto flex h-full w-full max-w-6xl flex-col overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel shadow-2xl"}>
+        {pageChrome ? (
+          <StudioPoserPageHeader chrome={pageChrome} titleId={dialogTitleId} engineState={engineState} saveStatus={persistenceStatus} notice={captureNotice}
+            download={captureTarget === "download"} busy={capturing || captureLocked} copiedLink={copiedLink} isKo={isKo}
+            onCapture={handleCapture} onPhotoPose={() => choosePageTool("pose")} onExportJson={handleExportJson}
+            onImportJson={() => fileInputRef.current?.click()} onCopyLink={handleCopyShareLink} />
+        ) : (
         <header data-studio-mannequin-header="true" className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-line/70 px-3 py-1.5">
           <div className="flex min-w-0 items-center gap-2">
             <h2 id={dialogTitleId} className="flex shrink-0 items-center gap-1.5 text-sm font-bold tracking-tight"><StudioToolArtwork tool="mannequin" className="[--studio-tool-art-size:20px]" />3D 데생 인형</h2>
             <StudioMannequinEngineStatusBadge state={engineState} />
-            <span aria-live="polite" className={cn("sr-only max-w-[14rem] truncate whitespace-nowrap text-xs sm:not-sr-only sm:inline-block", persistenceStatus === "memory-only" ? "text-warn" : "text-fg-3")}>
-              {captureNotice ?? (persistenceStatus === "loading"
-                ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteLoading", "포즈 상태 불러오는 중")
-                : persistenceStatus === "saving"
-                  ? frozenStatus2Text("studio.frozenStatus2.mannequin.sqliteSaving", "포즈 상태 저장 중")
-                  : persistenceStatus === "memory-only"
-                    ? frozenStatus2Text("studio.frozenStatus2.mannequin.memoryOnlyTab", "현재 탭 메모리 임시")
-                    : "")}
-            </span>
+            <StudioPoserSaveNotice status={persistenceStatus} notice={captureNotice} />
               <StudioMannequinPoserHeaderActions onExportJson={handleExportJson} onImportJson={() => fileInputRef.current?.click()} onCopyShareLink={handleCopyShareLink} copiedLink={copiedLink} onOpenPhotoPose={() => setTab("pose")} />
           </div>
           <div className="flex min-w-0 items-center gap-1.5">
@@ -1513,15 +1521,16 @@ export function StudioMannequinPoserPanel({
             )}
           </div>
         </header>
+        )}
 
-        {showQuickGizmoBar && !pageTools ? (
+        {showQuickGizmoBar && !pageTools && !pageChrome ? (
           <div className="max-h-[clamp(8rem,30dvh,24rem)] shrink-0 overflow-y-auto overscroll-contain border-b border-line/70 px-3 py-2">
             <Studio3dPoseQuickGizmoBar {...quickControls} compact />
           </div>
         ) : null}
 
-        <div className={cn("flex flex-1 flex-col md:flex-row", presentation === "page" ? "min-h-0" : "min-h-[19rem] md:min-h-[11.5rem]")}>
-          <div data-studio-mannequin-stage="true" className={presentation === "page" ? "relative min-h-[16rem] w-full md:min-h-0 md:flex-1" : "relative min-h-[11.5rem] flex-1 basis-1/2"}>
+        <div className={cn("flex flex-1 flex-col md:flex-row", pageChrome ? "min-h-0 overflow-hidden" : presentation === "page" ? "min-h-0" : "min-h-[19rem] md:min-h-[11.5rem]")}>
+          <div data-studio-mannequin-stage="true" className={pageChrome ? "relative min-h-0 w-full flex-1" : presentation === "page" ? "relative min-h-[16rem] w-full md:min-h-0 md:flex-1" : "relative min-h-[11.5rem] flex-1 basis-1/2"}>
             {sceneError ? (
               <StudioMannequinSceneErrorStage message={sceneError} presentation={presentation} onRetry={() => { setSceneError(null); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnToStudio={closePanel} />
             ) : (
@@ -1533,13 +1542,14 @@ export function StudioMannequinPoserPanel({
                 {...viewportGestures.handlers}
               />
             )}
-            {sceneError ? null : <StudioMannequinRotationControls disabled={!selectedJointId || (!editingPartner && !!jointLocks[selectedJointId])} onRotate={handleRotateDirection} />}
+            {sceneError || (pageChrome && !selectedJointId) ? null : <StudioMannequinRotationControls disabled={!selectedJointId || (!editingPartner && !!jointLocks[selectedJointId])} onRotate={handleRotateDirection} />}
             {sceneError ? null : <StudioMannequinDuoFigureSwitch duo={duo} />}
+            {pageChrome && !asideOpen ? <StudioPoserHistoryCorner canUndo={poseHistoryDescription.canUndo} canRedo={poseHistoryDescription.canRedo} isKo={isKo} onStep={stepFigure} /> : null}
             <StudioMannequinViewportNotices error={error} webglContextLost={webglContextLost} sceneError={sceneError} onRetryWebgl={() => { setWebglContextLost(false); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnTo2d={closePanel} />
           </div>
 
-          <aside data-studio-mannequin-aside-scroll="true" className={presentation === "page" ? "flex w-full flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
-            <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-line/60 p-2" aria-label="데생 인형 설정 탭">
+          <aside data-studio-mannequin-aside-scroll="true" hidden={!asideOpen} className={pageChrome ? (asideOpen ? "flex max-h-[44%] w-full shrink-0 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:max-h-none md:w-[340px] md:border-l md:border-t-0" : "hidden") : presentation === "page" ? "flex w-full flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
+            {pageChrome ? null : <nav className="grid shrink-0 grid-cols-3 gap-1 border-b border-line/60 p-2" aria-label="데생 인형 설정 탭">
               {TABS.map((entry) => (
                 <button
                   key={entry.id}
@@ -1552,7 +1562,7 @@ export function StudioMannequinPoserPanel({
                   {entry.label}
                 </button>
               ))}
-            </nav>
+            </nav>}
 
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line/60 px-3 py-2" aria-label="포즈 변경 히스토리">
               <button
@@ -1690,7 +1700,7 @@ export function StudioMannequinPoserPanel({
                     selectedCameraAngle={selectedCameraAngle}
                     onResetCamera={() => { setSelectedCameraAngle(null); sceneRef.current?.resetCamera(); }}
                     onCapture={handleCapture} capturing={capturing} captureLabel={captureTarget === "download" ? "PNG로 저장" : "캔버스로 캡처"}
-                    captureDisabled={modelImporting || modelRestoring || (persistenceStatus !== "ready" || Boolean(sceneError) || !sceneReady || webglContextLost)}
+                    captureDisabled={captureLocked}
                     webcamActive={webcamActive} webcamLoadingStage={webcamLoadingStage} webcamError={webcamError}
                     onToggleWebcam={handleToggleWebcam} poseFrozen={poseFrozen} onTogglePoseFreeze={() => setPoseFrozen((prev) => !prev)}
                     mirrorMode={mirrorMode} onToggleMirrorMode={() => setMirrorMode((prev) => !prev)}
@@ -1726,8 +1736,9 @@ export function StudioMannequinPoserPanel({
             </div>
           </aside>
         </div>
+        {pageChrome ? <StudioPoserPageTools chrome={pageChrome} tool={pageTool} fallback={pageTools} isKo={isKo} onChoose={choosePageTool} /> : null}
       </div>
     </div>
   );
-  return presentation === "page" ? <>{panelContent}{pageTools}</> : createPortal(panelContent, document.body);
+  return presentation === "page" ? <>{panelContent}{pageChrome ? null : pageTools}</> : createPortal(panelContent, document.body);
 }

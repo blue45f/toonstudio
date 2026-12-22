@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { BookOpen, ChevronDown, Download, Link2, NotebookPen, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { CatalogResearchNotebook } from "./CatalogResearchNotebook";
@@ -6,6 +6,7 @@ import { buildCatalogFacetDistributionCsv } from "./catalog-facet-distribution-c
 import { downloadResearchFile, loadCatalogResearch } from "./catalog-research-data";
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 import { ResourceLayout } from "./ResourceLayout";
+import "./resource-search.css";
 import { countResearchFacets, readResearchFilters, readResearchSelection, RESEARCH_LIMIT, RESEARCH_PAGE_SIZE, RESEARCH_STATUSES, RESEARCH_STATUS_LABELS, researchCsv, selectResearchWorks } from "@/shared/lib/catalog-research";
 import {
   formatI18nTemplate,
@@ -17,10 +18,14 @@ import {
 import { MotionEmptyState } from "@/shared/motion-assets";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { GenreSpectrum } from "@/shared/components/ui/spectrum-bar";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import type { LoadedResearch } from "./catalog-research-data";
 import type { ResearchCount, ResearchWork } from "@/shared/lib/catalog-research";
 
@@ -70,10 +75,10 @@ function WorkCover({ work }: { work: ResearchWork }) {
   const seedGenres = work.genres.length ? work.genres : [work.type];
   const glyph = work.title.trim().charAt(0) || "툰";
   return (
-    <div aria-hidden="true" className="relative -mx-5 -mt-5 mb-5 overflow-hidden rounded-t-2xl bg-scrim sm:-mx-6 sm:-mt-6" style={{ backgroundImage: spectrumGradient(seedGenres, 135) }}>
+    <div aria-hidden="true" className="relative overflow-hidden rounded-xl bg-scrim" style={{ backgroundImage: spectrumGradient(seedGenres, 135) }}>
       <span className="absolute inset-0 bg-gradient-to-t from-scrim/60 via-scrim/10 to-transparent" />
       <span className="absolute -right-3 -top-8 select-none text-[5.5rem] font-bold leading-none text-on-scrim/25">{glyph}</span>
-      <div className="relative flex min-h-32 flex-col justify-end p-5">
+      <div className="relative flex aspect-[4/5] flex-col justify-end p-4">
         <p className="text-xs font-bold uppercase tracking-wide text-on-scrim/85">{work.genres.join(" · ") || (work.type === "webtoon" ? tx("웹툰") : tx("웹소설"))}</p>
         <p className="mt-1.5 line-clamp-2 text-[1.35rem] font-bold leading-tight text-on-scrim">{work.title}</p>
       </div>
@@ -132,7 +137,14 @@ export function CatalogResearchPage() {
       setMessage(tx("파일을 내보내지 못했어요. 일반 브라우저에서 다시 시도하세요."));
     }
   }
+  const activeFilters = [filters.genre, filters.platform, filters.type, filters.status, filters.tag, filters.mature, filters.sort === "year"].filter(Boolean).length;
+  const more: readonly MoreItem[] = snapshot ? [
+    { id: "copy-link", label: tx("검색·비교 링크 복사"), icon: Link2, onSelect: () => void share() },
+    { id: "export-csv", label: tx("비교 목록 CSV 내보내기"), icon: Download, disabled: !selected.length, onSelect: exportSelected },
+    ...(notebookView ? [] : [{ id: "export-facets", label: tx("분포 집계 CSV 내보내기"), icon: Download, onSelect: exportFacetDistribution }]),
+  ] : [];
   const suffix = params.size ? `?${params}` : "";
+  const notesLabel = `${bt("노트", "Notes")} ${selected.length}/${RESEARCH_LIMIT}`;
   const heroChips = snapshot
     ? [
         { label: tx("수록"), value: formatI18nTemplate(tx("{v0}편"), { v0: count(works.length) }) },
@@ -143,7 +155,7 @@ export function CatalogResearchPage() {
         { label: tx("비교"), value: `${selected.length}/${RESEARCH_LIMIT}` },
         { label: tx("저장"), value: tx("로컬 노트") },
       ];
-  return <ResourceLayout width="wide" compact title={notebookView ? tx("작품 비교·기획 노트") : tx("작품 리서치 랩")} intro={tx("수집된 작품 메타데이터에서 장르와 소재를 조사하고, 비교한 관찰을 나만의 첫 화 기획으로 연결하세요. 작품 본문이나 이미지를 복제하지 않아요.")}>
+  return <ResourceLayout width="wide" title={notebookView ? bt("기획 노트", "Planning notes") : bt("작품 비교", "Compare titles")} more={more} intro={tx("수집된 작품 메타데이터에서 장르와 소재를 조사하고, 비교한 관찰을 나만의 첫 화 기획으로 연결하세요. 작품 본문이나 이미지를 복제하지 않아요.")}>
     <AtelierPageVisualHero
       imageSrc="/brand/atelier-page-heroes/hero-catalog-research.webp"
       imageAlt={tx("장르 스펙트럼 카드와 기획 노트가 놓인 작품 리서치 작업대 일러스트")}
@@ -169,11 +181,20 @@ export function CatalogResearchPage() {
         </section>
       ) : null}
     </AtelierPageVisualHero>
-    <nav aria-label={tx("작품 리서치 도구")} className="flex flex-wrap gap-2"><Link to={`/research/catalog${suffix}`} aria-current={!notebookView ? "page" : undefined} className={RESOURCE_BUTTON}>{tx("작품 탐색·분포")}</Link>
-      <Link to={`/research/catalog/notebook${suffix}`} aria-current={notebookView ? "page" : undefined} className={RESOURCE_BUTTON}>{formatI18nTemplate(tx("비교·기획 노트 ({v0}/4)"), { v0: selected.length })}</Link></nav>
+    <nav aria-label={tx("작품 리서치 도구")}>
+      <MoreMenu
+        label={`${tx("작품 리서치 도구")}: ${notebookView ? notesLabel : bt("작품", "Titles")}`}
+        text={notebookView ? notesLabel : bt("작품", "Titles")}
+        items={[
+          { id: "titles", label: tx("작품 탐색·분포"), icon: BookOpen, to: `/research/catalog${suffix}`, active: !notebookView },
+          { id: "notes", label: formatI18nTemplate(tx("비교·기획 노트 ({v0}/4)"), { v0: selected.length }), icon: NotebookPen, to: `/research/catalog/notebook${suffix}`, active: notebookView },
+        ]}
+      />
+    </nav>
     {state.loading && <div className={BOX}><MotionEmptyState kind="loading" title={tx("작품 리서치 색인을 불러오고 있어요")} description={tx("수록 표본 색인을 읽는 중이에요.")} /></div>}
-    {state.error && <div role="alert" className={BOX}><p>{state.error}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} onClick={retry}>{tx("색인 다시 불러오기")}</button></div>}
+    {state.error && <div><MotionEmptyState kind="error" title={state.error} action={<button type="button" className={RESOURCE_BUTTON} onClick={retry}>{tx("색인 다시 불러오기")}</button>} /></div>}
     {snapshot && <>
+      <PageExtra>
       <SurfaceTelemetryAudioHud
         testId="catalog-research-telemetry-hud"
         audioButtonTestId="catalog-research-telemetry-audio-btn"
@@ -186,11 +207,13 @@ export function CatalogResearchPage() {
           { id: "platforms", label: bt("기록 플랫폼", "Platforms"), value: platforms.length, tone: "cool" },
         ]}
       />
+      </PageExtra>
       {!notebookView && <>
-        <section className={BOX} aria-label={tx("작품 검색 조건")}><form key={filters.q} className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); update("q", String(new FormData(event.currentTarget).get("q") ?? "").trim().slice(0, 100)); }}>
-          <label className="flex-1 text-sm font-semibold">{tx("작품명·작가·장르·태그 검색")}<input name="q" type="search" maxLength={100} defaultValue={filters.q} placeholder={tx("예: 회귀 학원, 작가명, 작품명")} className={`${RESOURCE_INPUT} mt-2`} /></label>
-          <button type="submit" className={`${RESOURCE_BUTTON} self-end bg-accent text-on-accent`}>{tx("작품 검색")}</button></form>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <section className="space-y-2" aria-label={tx("작품 검색 조건")}><form key={filters.q} role="search" className="open-material-search" onSubmit={(event) => { event.preventDefault(); update("q", String(new FormData(event.currentTarget).get("q") ?? "").trim().slice(0, 100)); }}>
+          <label className="min-w-0"><span className="sr-only">{tx("작품명·작가·장르·태그 검색")}</span><input name="q" type="search" maxLength={100} defaultValue={filters.q} placeholder={tx("예: 회귀 학원, 작가명, 작품명")} className={`${RESOURCE_INPUT} w-full`} /></label>
+          <button type="submit" className={RESOURCE_BUTTON} aria-label={tx("작품 검색")}><Search size={20} aria-hidden="true" /></button></form>
+          <details className="resource-refine"><summary>{bt("거르기", "Filter")}{activeFilters ? <span className="tabular-nums text-accent">{activeFilters}</span> : null}<ChevronDown size={16} aria-hidden="true" /></summary>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <label className="text-sm font-semibold">{tx("장르")}<select value={filters.genre} onChange={(event) => update("genre", event.target.value)} className={`${RESOURCE_INPUT} mt-2`}><option value="">{tx("모든 장르")}</option>{filters.genre && !allGenres.some((row) => row.name === filters.genre) && <option value={filters.genre}>{formatI18nTemplate(tx("{v0} (수록 없음)"), { v0: filters.genre })}</option>}{allGenres.map((row) => <option key={row.name}>{row.name}</option>)}</select></label>
             <label className="text-sm font-semibold">{tx("플랫폼")}<select value={filters.platform} onChange={(event) => update("platform", event.target.value)} className={`${RESOURCE_INPUT} mt-2`}><option value="">{tx("모든 플랫폼")}</option>{filters.platform && !allPlatforms.some((row) => row.name === filters.platform) && <option value={filters.platform}>{formatI18nTemplate(tx("{v0} (수록 없음)"), { v0: filters.platform })}</option>}{allPlatforms.map((row) => <option key={row.name} value={row.name}>{platformName(row.name)}</option>)}</select></label>
             <label className="text-sm font-semibold">{tx("작품 형식")}<select value={filters.type} onChange={(event) => update("type", event.target.value)} className={`${RESOURCE_INPUT} mt-2`}><option value="">{tx("전체 형식")}</option><option value="webtoon">{tx("웹툰")}</option><option value="webnovel">{tx("웹소설")}</option></select></label>
@@ -198,8 +221,27 @@ export function CatalogResearchPage() {
             <label className="text-sm font-semibold">{tx("정렬")}<select value={filters.sort} onChange={(event) => update("sort", event.target.value)} className={`${RESOURCE_INPUT} mt-2`}><option value="title">{tx("작품명 순")}</option><option value="year">{tx("기록 연도 내림차순")}</option></select></label>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-4"><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={filters.mature} onChange={(event) => update("mature", event.target.checked ? "true" : "")} />{tx("19세 작품 메타데이터 포함")}</label>
-            {filters.tag && <button type="button" className={RESOURCE_BUTTON} onClick={() => update("tag", "")}>{formatI18nTemplate(tx("태그: {v0} 해제"), { v0: filters.tag })}</button>}<button type="button" className={RESOURCE_BUTTON} onClick={() => setParams(ids.length ? { compare: ids.join(",") } : {})}>{tx("검색 조건 초기화")}</button><button type="button" data-testid="catalog-export-facets-csv" className={RESOURCE_BUTTON} onClick={exportFacetDistribution}>{tx("분포 집계 CSV 내보내기")}</button></div>
+            {filters.tag && <button type="button" className={RESOURCE_BUTTON} onClick={() => update("tag", "")}>{formatI18nTemplate(tx("태그: {v0} 해제"), { v0: filters.tag })}</button>}<button type="button" className={RESOURCE_BUTTON} onClick={() => setParams(ids.length ? { compare: ids.join(",") } : {})}>{tx("검색 조건 초기화")}</button></div>
+          </details>
         </section>
+        <section aria-labelledby="research-results-title"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="research-results-title" className="sr-only">{tx("비교할 작품 찾기")}</h2><p role="status" className="text-sm text-fg-2">{formatI18nTemplate(tx("{v0}편 · {v1}/{v2}페이지 · 최대 4편 비교"), { v0: count(filtered.length), v1: page, v2: pages })}</p></div>
+          {!displayed.length && <div className={BOX}><MotionEmptyState
+            kind="search"
+            title={tx("조건에 맞는 작품이 없어요")}
+            description={tx("검색어를 줄이거나 장르·태그 조건을 해제해 보세요.")}
+            action={<button type="button" className={RESOURCE_BUTTON} onClick={() => setParams(ids.length ? { compare: ids.join(",") } : {})}>{tx("검색어·조건 초기화")}</button>}
+          /></div>}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:grid-cols-3 xl:grid-cols-5">{displayed.map((work) => <article key={work.id} className="flex min-w-0 flex-col gap-2">
+            <h3 className="m-0"><Link to={`/title/${encodeURIComponent(work.slug)}`} aria-label={work.title} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><WorkCover work={work} /></Link></h3>
+            <details className="resource-refine"><summary aria-label={formatI18nTemplate(bt("{v0} 정보", "{v0} details"), { v0: work.title })}>{bt("정보", "Details")}<ChevronDown size={16} aria-hidden="true" /></summary>
+            <WorkMetadata work={work} />
+            <div className="my-3 flex flex-wrap gap-2">{work.tags.slice(0, 6).map((tag) => <button type="button" key={tag} className="fx-press min-h-11 rounded-lg border border-line px-3 text-xs hover:bg-raised" onClick={() => update("tag", tag)}>#{tag}</button>)}</div>
+            </details>
+            <button type="button" className={`${RESOURCE_BUTTON} mt-auto ${ids.includes(work.id) ? "bg-accent-soft text-accent" : ""}`} aria-label={formatI18nTemplate(tx("{v0} 비교 선택"), { v0: work.title })} aria-pressed={ids.includes(work.id)} onClick={() => toggle(work)} disabled={!ids.includes(work.id) && ids.length >= RESEARCH_LIMIT}>{tx(ids.includes(work.id) ? "비교에서 빼기" : "비교에 담기")}</button>
+          </article>)}</div>
+          <nav aria-label={tx("작품 결과 페이지")} className="mt-6 flex items-center justify-center gap-4"><button type="button" className={RESOURCE_BUTTON} disabled={page <= 1} onClick={() => update("page", String(page - 1))}>{tx("이전 결과")}</button><span className="text-sm">{formatI18nTemplate(tx("{v0} / {v1}"), { v0: page, v1: pages })}</span><button type="button" className={RESOURCE_BUTTON} disabled={page >= pages} onClick={() => update("page", String(page + 1))}>{tx("다음 결과")}</button></nav>
+        </section>
+        <SiteDisclosure title={bt("장르·플랫폼 분포", "Genre and platform mix")} badge={genres.length + platforms.length} bodyClassName="grid gap-4">
         <StaggerReveal as="section" aria-label={tx("검색 결과 요약")} variant="fade" className="grid grid-cols-2 gap-3 lg:grid-cols-4" itemClassName="h-full">{[
           [tx("현재 조건의 작품"), formatI18nTemplate(tx("{v0}편"), { v0: count(filtered.length) })], [tx("기록된 장르"), formatI18nTemplate(tx("{v0}개"), { v0: count(genres.length) })], [tx("기록된 플랫폼"), formatI18nTemplate(tx("{v0}개"), { v0: count(platforms.length) })], [tx("장르 정보 미상"), formatI18nTemplate(tx("{v0}편"), { v0: count(filtered.filter((work) => !work.genres.length).length) })],
         ].map(([label, value]) => <div key={label} className={`${BOX} h-full`}><p className="text-xs text-fg-3">{label}</p><p className="mt-3 text-2xl font-bold tabular-nums">{value}</p></div>)}</StaggerReveal>
@@ -211,21 +253,7 @@ export function CatalogResearchPage() {
             <p className="pb-3 text-sm leading-7 text-fg-2">{tx("현재 검색 결과에 기록된 태그예요. 실제 줄거리 분석이나 인기 순위가 아니에요. 상위 16개를 표시해요.")}</p>
           </details>
           <div className="mt-4 flex flex-wrap gap-2">{tags.slice(0, 16).map((tag) => <button type="button" key={tag.name} className={RESOURCE_BUTTON} onClick={() => update("tag", tag.name)}>{formatI18nTemplate(tx("{v0} · {v1}"), { v0: tag.name, v1: count(tag.count) })}</button>)}{!tags.length && <p className="text-sm text-fg-2">{tx("기록된 태그가 없어요.")}</p>}</div></section>
-        <section aria-labelledby="research-results-title"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="research-results-title" className="text-2xl font-bold">{tx("비교할 작품 찾기")}</h2><p role="status" className="text-sm text-fg-2">{formatI18nTemplate(tx("{v0}편 · {v1}/{v2}페이지 · 최대 4편 비교"), { v0: count(filtered.length), v1: page, v2: pages })}</p></div>
-          {!displayed.length && <div className={BOX}><MotionEmptyState
-            kind="search"
-            title={tx("조건에 맞는 작품이 없어요")}
-            description={tx("검색어를 줄이거나 장르·태그 조건을 해제해 보세요.")}
-            action={<button type="button" className={RESOURCE_BUTTON} onClick={() => setParams(ids.length ? { compare: ids.join(",") } : {})}>{tx("검색어·조건 초기화")}</button>}
-          /></div>}
-          <StaggerReveal className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" itemClassName="h-full">{displayed.map((work) => <article key={work.id} className={`${BOX} fx-lift flex h-full flex-col`}>
-            <WorkCover work={work} />
-            <h3 className="break-words text-lg font-bold"><Link to={`/title/${encodeURIComponent(work.slug)}`} className="inline-flex min-h-11 items-center hover:underline">{work.title}</Link></h3><WorkMetadata work={work} />
-            <div className="my-4 flex flex-wrap gap-2">{work.tags.slice(0, 6).map((tag) => <button type="button" key={tag} className="fx-press min-h-11 rounded-lg border border-line px-3 text-xs hover:bg-raised" onClick={() => update("tag", tag)}>#{tag}</button>)}</div>
-            <button type="button" className={`${RESOURCE_BUTTON} mt-auto ${ids.includes(work.id) ? "bg-accent-soft text-accent" : ""}`} aria-label={formatI18nTemplate(tx("{v0} 비교 선택"), { v0: work.title })} aria-pressed={ids.includes(work.id)} onClick={() => toggle(work)} disabled={!ids.includes(work.id) && ids.length >= RESEARCH_LIMIT}>{tx(ids.includes(work.id) ? "비교에서 빼기" : "비교에 담기")}</button>
-          </article>)}</StaggerReveal>
-          <nav aria-label={tx("작품 결과 페이지")} className="mt-6 flex items-center justify-center gap-4"><button type="button" className={RESOURCE_BUTTON} disabled={page <= 1} onClick={() => update("page", String(page - 1))}>{tx("이전 결과")}</button><span className="text-sm">{formatI18nTemplate(tx("{v0} / {v1}"), { v0: page, v1: pages })}</span><button type="button" className={RESOURCE_BUTTON} disabled={page >= pages} onClick={() => update("page", String(page + 1))}>{tx("다음 결과")}</button></nav>
-        </section>
+        </SiteDisclosure>
       </>}
       {notebookView ? (
       <section className={BOX} aria-labelledby="research-compare-title"><h2 id="research-compare-title" className="text-2xl font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>

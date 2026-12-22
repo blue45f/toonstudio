@@ -186,7 +186,8 @@ describe("NotificationCenterPage 직군 알림 설정 연동", () => {
     useEngagement.getState().archiveNotification(item.id);
 
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: /보관/ }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "알림 필터" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /^보관/ }));
 
     expect(screen.getByText("제작 알림 review")).toBeTruthy();
   });

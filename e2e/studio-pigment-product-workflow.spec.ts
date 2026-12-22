@@ -20,6 +20,7 @@ import {
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
 import { expect, test } from "./fixtures/non-studio-test";
+import { openFoldsAround } from "./fixtures/open-folds";
 import { waitForStudioCaptureDownload } from "./helpers/studio-capture-download";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 import { restoreIfPrompted, waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
@@ -140,6 +141,7 @@ async function closeExportPanel(page: Page): Promise<void> {
 async function downloadSvg(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   await openStudioExportPanel(page);
   const exchange = page.locator('[data-studio-export-section="exchange"]');
+  await openFoldsAround(exchange);
   await exchange.locator("summary").click();
   await expect(exchange).toHaveAttribute("open", "");
   const pending = page.waitForEvent("download");
@@ -162,6 +164,7 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
   await expect(summary.getByText("배경 유지", { exact: true })).toBeVisible();
   await expect(summary.getByText("서명 · 사용 안 함", { exact: true })).toBeVisible();
   const exchange = panel.locator('[data-studio-export-section="exchange"]');
+  await openFoldsAround(exchange);
   await exchange.locator("summary").click();
   await expect(exchange).toHaveAttribute("open", "");
 
@@ -801,6 +804,7 @@ async function verifyClipSemanticExportSettings(page: Page, scale: ClipSemanticS
   const panel = page.locator('[data-studio-export-menu-panel="true"]');
   const print = panel.locator('[data-studio-export-section="print"]');
   const openPrint = async () => {
+    await openFoldsAround(print);
     if (await print.getAttribute("open") === null) await print.locator("summary").click();
     await expect(print).toHaveAttribute("open", "");
   };
@@ -895,6 +899,7 @@ async function countClipSemanticPixels(page: Page, pngs: Record<ClipSemanticVari
 // 교차 시험의 기존 helper를 재사용하며 투명 배경도 공개 UI로만 선택한다.
 async function setClipSemanticTransparencyInPanel(panel: ReturnType<Page["locator"]>, transparent: boolean): Promise<void> {
   const appearance = panel.locator('[data-studio-export-section="appearance"]');
+  await openFoldsAround(appearance);
   if (await appearance.getAttribute("open") === null) await appearance.locator("summary").click();
   const checkbox = appearance.getByRole("checkbox", { name: "투명 배경 (PNG·WebP)", exact: true });
   await expect(checkbox).toBeEnabled();

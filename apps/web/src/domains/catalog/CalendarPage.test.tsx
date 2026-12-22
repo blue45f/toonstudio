@@ -97,6 +97,27 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+}
+function closeMenu() {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+}
+/** 이용권·연재 방식 메뉴에서 지금 체크된 이름. */
+function pickedPresets() {
+  openMenu("이용권·연재 방식");
+  const names = screen.getAllByRole("menuitemcheckbox", { hidden: true }).filter((item) => item.getAttribute("aria-checked") === "true").map((item) => item.textContent);
+  closeMenu();
+  return names;
+}
+/** 더보기 속 내보내기 항목이 막혀 있는지. */
+function exportDisabled() {
+  openMenu("더보기");
+  const disabled = screen.getByRole("menuitem", { name: /내보내기/, hidden: true }).getAttribute("aria-disabled") === "true";
+  closeMenu();
+  return disabled;
+}
+
 describe("연재 캘린더 오늘 표시", () => {
   it("데이터를 불러오지 못해도(오류) 오늘 요일은 실제 날짜를 표시한다", () => {
     mockResource({ error: "연결 실패" });
@@ -149,7 +170,7 @@ describe("API failure must not mean zero releases", () => {
     const lede = screen.getByText(/오늘은/u).closest("p");
     expect(lede?.textContent).not.toContain("0편");
     expect(screen.queryByText("전체 연재")).toBeNull();
-    expect(screen.getByRole("button", {name:/내보내기/}).hasAttribute("disabled")).toBe(true);
+    expect(exportDisabled()).toBe(true);
   });
 });
 
@@ -176,7 +197,8 @@ describe("캘린더 시안 적용 후 기능 보존", () => {
     snapshot.days[2].items.push(card("mon-1", "월요 연재작"));
     mockResource({ data: snapshot });
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: /내보내기/ }));
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitem", { name: /내보내기/ }));
     expect(resource.download).toHaveBeenCalledTimes(1);
     const [ics, filename] = resource.download.mock.calls[0];
     expect(filename).toBe("toonstudio-calendar.ics");
@@ -188,11 +210,11 @@ describe("캘린더 시안 적용 후 기능 보존", () => {
     localStorage.setItem("toonstudio-filters-remember", "1");
     localStorage.setItem("toonstudio-filters:calendar", JSON.stringify({ ...EMPTY_TITLE_FILTERS, pricing: ["wait-free"] }));
     renderPage();
-    expect(screen.getByRole("button", { name: "기다리면 무료" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: /내보내기/ }).hasAttribute("disabled")).toBe(true);
+    expect(pickedPresets()).toEqual(["기다리면 무료"]);
+    expect(exportDisabled()).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: /초기화/ }));
-    expect(screen.getByRole("button", { name: "전체 연재작" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: /내보내기/ }).hasAttribute("disabled")).toBe(false);
+    expect(pickedPresets()).toEqual(["전체 연재작"]);
+    expect(exportDisabled()).toBe(false);
     expect(JSON.parse(localStorage.getItem("toonstudio-filters:calendar") ?? "{}").pricing).toEqual([]);
   });
 
@@ -204,7 +226,7 @@ describe("캘린더 시안 적용 후 기능 보존", () => {
     mockResource({ data: staleSnapshot() });
     page.rerender(<MemoryRouter><CalendarPage /></MemoryRouter>);
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("button", { name: /내보내기/ }).hasAttribute("disabled")).toBe(false);
+    expect(exportDisabled()).toBe(false);
   });
 });
 
@@ -258,7 +280,8 @@ describe("캘린더 상세 방문 후 선택한 요일 복원", () => {
     Object.defineProperty(Element.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
     try {
       renderPage("/calendar?day=mon&utm_source=reading&x=1&x=2#weekly");
-      fireEvent.click(screen.getByRole("button", { name: "오늘 보기" }));
+      openMenu("더보기");
+      fireEvent.click(screen.getByRole("menuitem", { name: "오늘 보기" }));
       const parsed = new URL(screen.getByTestId("calendar-location").textContent ?? "", "http://localhost");
       expect(parsed.searchParams.has("day")).toBe(false);
       expect(parsed.searchParams.get("utm_source")).toBe("reading");
@@ -288,6 +311,18 @@ it("모바일 로딩은 선택한 하루만 보여 주고 데스크톱 7일 보�
   expect(columns.filter((column) => column.classList.contains("xl:block"))).toHaveLength(6);
 });
 
+it("요일 칸 하나가 단추 하나이고 겹친 표지는 장식으로만 보인다", () => {
+  renderPage("/calendar?day=wed");
+  const tabs = within(screen.getByRole("tablist", { name: "요일 선택" }));
+  expect(tabs.getAllByRole("tab")).toHaveLength(7);
+  expect(tabs.queryAllByRole("link")).toHaveLength(0);
+  const wednesday = tabs.getAllByRole("tab")[2];
+  expect(wednesday.querySelectorAll(".week-wall__cover")).toHaveLength(2);
+  expect(wednesday.querySelector(".week-wall__covers")?.getAttribute("aria-hidden")).toBe("true");
+  // 고른 요일의 작품은 아래 목록에서 연다.
+  expect(within(screen.getByRole("tabpanel")).getAllByRole("link")).toHaveLength(2);
+});
+
 it("상단 중복 펄스·하이라이트 배너 없이 필터 바로 아래에 요일 탭과 연재 그리드를 배치한다", () => {
   const { container } = renderPage();
   expect(screen.queryByTestId("calendar-today-pulse-ribbon")).toBeNull();
@@ -295,11 +330,13 @@ it("상단 중복 펄스·하이라이트 배너 없이 필터 바로 아래에 
   const filterBar = screen.getByTestId("calendar-bm-filter-bar");
   const tablist = screen.getByRole("tablist", { name: "요일 선택" });
   expect(filterBar.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  const savedOnlyButton = screen.getByRole("button", { name: /내 서재만/u });
-  expect(savedOnlyButton.getAttribute("aria-pressed")).toBe("false");
-  expect(savedOnlyButton.className).toContain("min-h-11");
-  fireEvent.click(savedOnlyButton);
-  expect(savedOnlyButton.getAttribute("aria-pressed")).toBe("true");
+  openMenu("더보기");
+  const savedOnly = () => screen.getByRole("menuitemcheckbox", { name: /^내 서재만/u });
+  expect(savedOnly().getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(savedOnly());
+  openMenu("더보기");
+  expect(savedOnly().getAttribute("aria-checked")).toBe("true");
+  closeMenu();
   expect(container.querySelector("details[data-site-disclosure]")).toBeNull();
   expect(container.querySelector("[data-contextual-subnav]")).toBeNull();
 });

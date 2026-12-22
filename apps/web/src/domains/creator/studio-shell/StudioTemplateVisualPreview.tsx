@@ -13,6 +13,7 @@ import type {
   StudioTemplateLayoutKind,
 } from "../project/template-system";
 
+import { SCENES } from "@/shared/components/scene/scene-media";
 import { useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
@@ -23,6 +24,8 @@ export interface StudioTemplateVisualPreviewProps {
   readonly template: StudioTemplateCatalogItem;
   readonly locale?: string;
   readonly compact?: boolean;
+  /** 그림 칸 안에 원고만 채운다. 이름과 쪽 수는 바깥 이름표가 맡는다. */
+  readonly bare?: boolean;
   readonly showNavigation?: boolean;
   readonly pageIndex?: number;
   readonly onPageIndexChange?: (index: number) => void;
@@ -43,20 +46,36 @@ function tone(hex: string, alpha: string): string {
   return /^#[0-9a-f]{6}$/iu.test(hex) ? `${hex}${alpha}` : hex;
 }
 
+/** 칸을 채우는 예시 그림. 파일은 화면 머리에 쓰는 장면의 작은 판을 돌려 쓴다. */
+const SAMPLE_CUTS = [SCENES.chase, SCENES.sunset, SCENES.courier, SCENES.harbor, SCENES.desk, SCENES.dusk] as const;
+
+function SampleCut({ index }: { readonly index: number }) {
+  const cut = SAMPLE_CUTS[index % SAMPLE_CUTS.length] ?? SAMPLE_CUTS[0];
+  return (
+    <img src={cut.wide.small} alt="" loading="lazy" decoding="async" draggable={false}
+      className="absolute inset-0 size-full object-cover" style={{ objectPosition: cut.wide.focus }} />
+  );
+}
+
+/** 같은 템플릿은 늘 같은 그림으로 시작하게 강조색에서 번호를 뽑는다. */
+function cutSeed(accent: string): number {
+  return Array.from(accent).reduce((total, letter) => total + letter.charCodeAt(0), 0);
+}
+
 function PlaceholderImage({ accent }: { readonly accent: string }) {
   useBilingualI18nRevision();
   return (
     <div
-      className="grid size-full place-items-center rounded-md border"
+      className="relative size-full overflow-hidden rounded-md border"
       style={{ borderColor: tone(accent, "55"), backgroundColor: tone(accent, "12") }}
     >
-      <ImageIcon size={18} style={{ color: accent }} aria-hidden />
+      <SampleCut index={cutSeed(accent)} />
     </div>
   );
 }
 
 /*
- * 템플릿 미니어처는 새 문서의 흰 원고 종이(bg-card)를 그대로 축소한 것이라 UI 테마를 따르지 않는다.
+ * 템플릿 미니어처는 새 문서의 흰 원고 종이(on-scrim은 어느 테마에서나 희다)를 그대로 축소한 것이라 UI 테마를 따르지 않는다.
  * 종이 위 칸·글줄·인물 자리는 검은 잉크의 투명도(black/N)로만 그려 어떤 테마에서도 같은 무채색 명도로
  * 보이게 한다(design-themes.css의 .appearance-preview-paper와 같은 원칙). 의미 토큰(panel·raised 등)은
  * 다크 테마에서 어두운 값으로 바뀌어 흰 종이 위 칸이 검게 반전되므로 여기서는 쓰지 않는다.
@@ -85,13 +104,14 @@ function VerticalStrip({
   useBilingualI18nRevision();
   const count = clampCount(page.panelCount, 8);
   return (
-    <div className="mx-auto flex h-full w-[58%] flex-col gap-1.5 rounded-md bg-card p-2 shadow-sm">
+    <div className="mx-auto flex h-full w-[58%] flex-col gap-1.5 rounded-md bg-on-scrim p-2 shadow-sm">
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
           className="relative min-h-0 flex-1 overflow-hidden rounded-sm border border-scrim/15 bg-scrim/5"
           style={{ flexGrow: index % 3 === 0 ? 1.45 : 1 }}
         >
+          <SampleCut index={cutSeed(accent) + index} />
           <span
             className="absolute inset-x-2 bottom-1 h-1 rounded-full"
             style={{ backgroundColor: tone(accent, index % 2 === 0 ? "77" : "33") }}
@@ -112,13 +132,14 @@ function PanelGrid({
   useBilingualI18nRevision();
   const count = clampCount(page.panelCount, 6);
   return (
-    <div className="grid size-full grid-cols-2 gap-2 rounded-md bg-card p-3 shadow-sm">
+    <div className="grid size-full grid-cols-2 gap-2 rounded-md bg-on-scrim p-3 shadow-sm">
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
           className="relative min-h-0 overflow-hidden rounded-sm border border-scrim/15 bg-scrim/5"
           style={index === 0 && count % 2 === 1 ? { gridColumn: "1 / -1" } : undefined}
         >
+          <SampleCut index={cutSeed(accent) + index} />
           <span className="absolute left-2 top-2 size-3 rounded-full" style={{ backgroundColor: tone(accent, "66") }} />
           <span className="absolute inset-x-2 bottom-2 h-1 rounded-full bg-scrim/15" />
         </div>
@@ -129,7 +150,7 @@ function PanelGrid({
 function CharacterSheet({ accent }: { readonly accent: string }) {
   useBilingualI18nRevision();
   return (
-    <div className="grid size-full grid-cols-[1fr_1fr_1fr_.7fr] gap-2 rounded-md bg-card p-3 shadow-sm">
+    <div className="grid size-full grid-cols-[1fr_1fr_1fr_.7fr] gap-2 rounded-md bg-on-scrim p-3 shadow-sm">
       {[0, 1, 2].map((index) => (
         <div key={index} className="flex min-h-0 flex-col items-center justify-end rounded border border-scrim/10 bg-scrim/3 p-1">
           <span className="mb-1 size-7 rounded-full" style={{ backgroundColor: tone(accent, "44") }} />
@@ -159,7 +180,7 @@ function ExpressionGrid({
   useBilingualI18nRevision();
   const count = clampCount(page.panelCount, 12);
   return (
-    <div className="grid size-full grid-cols-4 gap-2 rounded-md bg-card p-3 shadow-sm">
+    <div className="grid size-full grid-cols-4 gap-2 rounded-md bg-on-scrim p-3 shadow-sm">
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="grid min-h-0 place-items-center rounded border border-scrim/10 bg-scrim/3 p-1">
           <span className="relative block aspect-square w-[60%] rounded-full" style={{ backgroundColor: tone(accent, "33") }}>
@@ -175,12 +196,12 @@ function ExpressionGrid({
 function EnvironmentBoard({ accent }: { readonly accent: string }) {
   useBilingualI18nRevision();
   return (
-    <div className="grid size-full grid-cols-[1.6fr_.8fr] gap-2 rounded-md bg-card p-3 shadow-sm">
+    <div className="grid size-full grid-cols-[1.6fr_.8fr] gap-2 rounded-md bg-on-scrim p-3 shadow-sm">
       <div className="grid min-h-0 grid-rows-[1.4fr_.7fr] gap-2">
         <PlaceholderImage accent={accent} />
         <div className="grid grid-cols-3 gap-2">
           {[0, 1, 2].map((index) => (
-            <div key={index} className="rounded border border-scrim/10 bg-scrim/5" />
+            <div key={index} className="relative overflow-hidden rounded border border-scrim/10 bg-scrim/5"><SampleCut index={cutSeed(accent) + index + 1} /></div>
           ))}
         </div>
       </div>
@@ -200,7 +221,7 @@ function Poster({ accent }: { readonly accent: string }) {
   useBilingualI18nRevision();
   return (
     <div
-      className="relative size-full overflow-hidden rounded-md border bg-card p-4 shadow-sm"
+      className="relative size-full overflow-hidden rounded-md border bg-on-scrim p-4 shadow-sm"
       style={{ borderColor: tone(accent, "55") }}
     >
       <div className="absolute inset-0 opacity-20" style={{ backgroundColor: accent }} />
@@ -224,7 +245,7 @@ function Poster({ accent }: { readonly accent: string }) {
 function SocialCarousel({ accent }: { readonly accent: string }) {
   useBilingualI18nRevision();
   return (
-    <div className="grid size-full grid-cols-[1.05fr_.95fr] gap-3 rounded-md bg-card p-4 shadow-sm">
+    <div className="grid size-full grid-cols-[1.05fr_.95fr] gap-3 rounded-md bg-on-scrim p-4 shadow-sm">
       <PlaceholderImage accent={accent} />
       <div className="flex min-h-0 flex-col justify-between">
         <div>
@@ -246,7 +267,7 @@ function Slide({
   useBilingualI18nRevision();
   const columns = Math.max(1, Math.min(4, Math.ceil(page.panelCount / 2)));
   return (
-    <div className="grid size-full grid-rows-[auto_1fr_auto] gap-3 rounded-md bg-card p-4 shadow-sm">
+    <div className="grid size-full grid-rows-[auto_1fr_auto] gap-3 rounded-md bg-on-scrim p-4 shadow-sm">
       <div>
         <span className="block h-3 w-2/3 rounded-full" style={{ backgroundColor: accent }} />
         <span className="mt-2 block h-1.5 w-1/3 rounded-full bg-scrim/15" />
@@ -273,13 +294,14 @@ function Storyboard({
   useBilingualI18nRevision();
   const count = clampCount(page.panelCount, 6);
   return (
-    <div className="grid size-full grid-cols-2 gap-2 rounded-md bg-card p-3 shadow-sm">
+    <div className="grid size-full grid-cols-2 gap-2 rounded-md bg-on-scrim p-3 shadow-sm">
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="grid min-h-0 grid-rows-[1fr_auto] overflow-hidden rounded border border-scrim/15">
           <div className="relative bg-scrim/5">
+            <SampleCut index={cutSeed(accent) + index} />
             <span className="absolute left-2 top-2 grid size-5 place-items-center rounded-full text-xs font-bold text-on-scrim" style={{ backgroundColor: accent }}>{index + 1}</span>
           </div>
-          <div className="space-y-1 bg-card p-1.5"><TextLines count={2} /></div>
+          <div className="space-y-1 bg-on-scrim p-1.5"><TextLines count={2} /></div>
         </div>
       ))}
     </div>
@@ -317,6 +339,7 @@ export function StudioTemplateVisualPreview({
   template,
   locale: _locale,
   compact = false,
+  bare = false,
   showNavigation = false,
   pageIndex,
   onPageIndexChange,
@@ -356,6 +379,16 @@ export function StudioTemplateVisualPreview({
   const canvasStyle: CSSProperties = {
     aspectRatio: String(composition.aspectRatio),
   };
+  if (bare) {
+    return (
+      <span className={cn("absolute inset-0 grid place-items-center overflow-hidden p-2.5", className)}
+        data-studio-template-preview={template.id} data-template-page-id={activePage.id}>
+        <span className="block h-full max-w-full overflow-hidden rounded-md" style={canvasStyle}>
+          {renderLayout(activePage.layout, activePage, accent)}
+        </span>
+      </span>
+    );
+  }
   return (
     <figure
       className={cn(

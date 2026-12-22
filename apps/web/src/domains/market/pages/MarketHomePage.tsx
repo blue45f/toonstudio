@@ -554,7 +554,7 @@ export function MarketHomePage() {
 
                 {!latest.loading && latest.items.length === 0 ? (
                   <div className="market-home-recent__empty" data-testid="market-home-empty">
-                    <ScenePanel scene="drawer" ratio="wide" decorative />
+                    <ScenePanel scene="window" ratio="wide" decorative />
                     <SceneAction
                       label={t("무료 소재 쓰기", "Use free materials")}
                       to="/studio/assets?view=essentials"

@@ -1,7 +1,13 @@
-import { Award, BookOpen, Compass, Play } from "lucide-react";
+import { BookOpen, Compass, PenTool, Play, Star } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, Route, Routes, useLocation, useParams, useSearchParams } from "react-router-dom";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+
+import { LearnSceneHead } from "./LearnSceneHead";
+import { lessonArt } from "./lesson-art";
 import { LESSONS, TERMS } from "./learning-content";
 import { matchesSearch, type Lesson } from "./learning-model";
 import { glossaryInitial, GLOSSARY_INITIALS } from "./learning-glossary-index";
@@ -21,31 +27,19 @@ const INITIAL_VISIBLE = 24;
 const lessonUrl = (id: string) => `/learn/lessons/${encodeURIComponent(id)}`;
 const termUrl = (id: string) => `/learn/glossary?term=${encodeURIComponent(id)}`;
 
-function LessonCard({ lesson, store, index }: { lesson: Lesson; store: LearningStore; index: number }) {
-  const completed = store.progress.lessons[lesson.id]?.completed;
+function LessonTile({ lesson, store }: { lesson: Lesson; store: LearningStore }) {
+  const completed = Boolean(store.progress.lessons[lesson.id]?.completed);
+  const minutes = `약 ${lesson.minutes}분`;
   return (
-    <article className="learn-card">
-      <div className="learn-card-top">
-        <span className="learn-number">{String(index + 1).padStart(2, "0")}</span>
-        <span className="learn-tag inline-flex items-center gap-1.5">
-          {completed
-            ? <Award size={13} aria-hidden="true" />
-            : lesson.track === "studio"
-              ? <Compass size={13} aria-hidden="true" />
-              : <BookOpen size={13} aria-hidden="true" />}
-          {completed ? "학습 완료" : lesson.track === "studio" ? "툰스튜디오 실습" : "제작 기초"}
-        </span>
-      </div>
-      <h3><Link to={lessonUrl(lesson.id)}>{lesson.title}</Link></h3>
-      <p>{lesson.summary}</p>
-      <div className="learn-card-bottom">
-        <span>약 {lesson.minutes}분 · 실습 별도</span>
-        <Link to={lessonUrl(lesson.id)} aria-label={`${lesson.title} ${completed ? "복습" : "시작"}`}>
-          <Play size={13} aria-hidden="true" />
-          {completed ? "복습하기" : "배우기"} <span aria-hidden="true">↗</span>
-        </Link>
-      </div>
-    </article>
+    <PictureTile
+      to={lessonUrl(lesson.id)}
+      ratio="square"
+      art={<img src={lessonArt(lesson)} alt="" width={480} height={480} loading="lazy" decoding="async" />}
+      label={lesson.title.replace(/^툰스튜디오 실습 \S+ /u, "")}
+      note={minutes}
+      selected={completed}
+      description={`${minutes}${completed ? ", 완료" : ""}. ${lesson.summary}`}
+    />
   );
 }
 
@@ -153,7 +147,7 @@ function Curriculum({ store }: { store: LearningStore }) {
         </div>
         <p className="learn-small" role="status">검색 결과 {filtered.length}개</p>
         {filtered.length
-          ? <div className="learn-card-grid">{filtered.map((lesson) => <LessonCard key={lesson.id} lesson={lesson} store={store} index={LESSONS.indexOf(lesson)} />)}</div>
+          ? <PictureGrid label="강좌 목록">{filtered.map((lesson) => <LessonTile key={lesson.id} lesson={lesson} store={store} />)}</PictureGrid>
           : <div className="learn-empty"><h3>{learnStatusText("learn.status.content.lessonsEmpty", "일치하는 강좌가 없어요.")}</h3><p>다른 키워드 또는 전체 과정을 선택해 보세요.</p><button type="button" onClick={resetFilters}>검색 초기화</button></div>}
       </section>
       <section className="learn-banner">
@@ -208,11 +202,12 @@ function Glossary({ store }: { store: LearningStore }) {
 
   return (
     <>
-      <header className="learn-lesson-header">
-        <p className="learn-eyebrow">웹툰 용어 사전</p>
-        <h1>알면 더 잘 보이는<br />웹툰의 언어</h1>
-        <p className="learn-intro">뜻만 외우지 마세요. 쓰이는 장면과 헷갈리는 개념까지 함께 익혀 보세요.</p>
-      </header>
+      <LearnSceneHead
+        scene="types"
+        title="용어 사전"
+        more={[{ id: "glossary-saved", label: bookmarksOnly ? "전체 용어 보기" : `저장한 용어 ${store.progress.bookmarks.length}`, icon: Star, active: bookmarksOnly, onSelect: () => setFilter("saved", bookmarksOnly ? "" : "1") }]}
+      />
+      <PageExtra><p className="learn-intro">쓰이는 장면과 헷갈리는 개념까지 함께 익혀 보세요. 용어는 제작 맥락에서 풀어쓴 설명이라 도구별 기능과 메뉴 이름은 달라질 수 있어요.</p></PageExtra>
       <div className="learn-filters">
         <label className="learn-search-label" htmlFor="learn-term-search">용어 검색
           <input id="learn-term-search" type="search" maxLength={200} value={query} placeholder="소실점, clipping, 밑색…" onChange={(event) => setFilter("q", event.currentTarget.value)} />
@@ -223,7 +218,6 @@ function Glossary({ store }: { store: LearningStore }) {
             {categories.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
-        <button type="button" className="min-h-11 min-w-11" aria-pressed={bookmarksOnly} onClick={() => setFilter("saved", bookmarksOnly ? "" : "1")}>저장한 용어 {store.progress.bookmarks.length}</button>
       </div>
       <details className="learn-glossary-index" open={Boolean(initial)}>
         <summary>가나다순으로 찾기{initial ? ` · ${initial}` : ""}</summary>
@@ -232,7 +226,7 @@ function Glossary({ store }: { store: LearningStore }) {
           {GLOSSARY_INITIALS.filter((value) => TERMS.some((term) => glossaryInitial(term.name) === value)).map((value) => <button key={value} type="button" aria-pressed={initial === value} onClick={() => setFilter("initial", value)}>{value}</button>)}
         </div>
       </details>
-      <p className="learn-small" role="status">{visible.length}개 용어 · 한국어·영문·다른 이름으로 검색할 수 있어요.</p>
+      <p className="learn-small" role="status">{visible.length}개 용어</p>
       {selected && <p><Link className="learn-back" to="/learn/glossary">← 전체 용어 보기</Link></p>}
       {visible.length ? (
         <>
@@ -284,7 +278,6 @@ function Glossary({ store }: { store: LearningStore }) {
           <button type="button" onClick={resetFilters}>전체 용어 보기</button>
         </div>
       )}
-      <p className="learn-small">용어는 제작 맥락에서 풀어쓴 설명이에요. 도구별 기능과 메뉴 이름은 달라질 수 있어요.</p>
     </>
   );
 }
@@ -292,23 +285,23 @@ function Glossary({ store }: { store: LearningStore }) {
 function StudioCourses({ store }: { store: LearningStore }) {
   return (
     <>
-      <header className="learn-lesson-header">
-        <p className="learn-eyebrow">툰스튜디오 실습 과정</p>
-        <h1>배운 것을<br />내 작업으로 연결하기</h1>
-        <p className="learn-intro">툰스튜디오를 새 탭에 열어 따라 하는 자율 실습이에요.<br />종이 또는 다른 드로잉 도구에서도 기본 과제를 연습할 수 있어요.</p>
-      </header>
-      <div className="learn-card-grid">
-        {LESSONS.filter((lesson) => lesson.track === "studio").map((lesson) => (
-          <LessonCard key={lesson.id} lesson={lesson} store={store} index={LESSONS.indexOf(lesson)} />
-        ))}
-      </div>
-      <section className="learn-prose">
+      <LearnSceneHead
+        scene="desk"
+        title="스튜디오 실습"
+        action={{ label: "스튜디오 열기", icon: PenTool, to: "/studio" }}
+      />
+      <PageExtra><p className="learn-intro">툰스튜디오를 열어 따라 하는 자율 실습이에요. 종이 또는 다른 드로잉 도구에서도 기본 과제를 연습할 수 있어요.</p></PageExtra>
+      <PictureGrid label="스튜디오 실습 목록" className="mt-5 mb-6">
+        {LESSONS.filter((lesson) => lesson.track === "studio").map((lesson) => <LessonTile key={lesson.id} lesson={lesson} store={store} />)}
+      </PictureGrid>
+      <SiteDisclosure title="실습 과정 안내">
+        <div className="learn-prose">
         <h2>이번에 제공하는 것</h2>
         <p>세 컷 초안과 레이어 분리 실습, 원리 설명, 조절 가능한 도식, 체크리스트와 확인 퀴즈를 제공해요. 스튜디오의 기존 작업을 변경하지 않으며 학습 기록과 실제 작품은 별도로 관리돼요.</p>
         <h2>향후 확장할 과정</h2>
         <p>실제 앱 화면의 도구 하이라이트, 버전별 작업 단계 안내, 예제 프로젝트 불러오기, 3D·브러시 심화 과정과 Remotion 기반 영상 렌더링은 후속 확장 대상이에요. 현재 동작하는 기능으로 표시하거나 자동 실행하지 않아요.</p>
-        <a className="learn-secondary" href="/studio" target="_blank" rel="noopener noreferrer">툰스튜디오 열기 (새 탭) ↗</a>
-      </section>
+        </div>
+      </SiteDisclosure>
     </>
   );
 }

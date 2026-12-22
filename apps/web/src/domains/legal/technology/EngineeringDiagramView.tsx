@@ -37,6 +37,8 @@ export interface EngineeringDiagramViewProps {
   /** `contain`이면 부모 높이에 맞춰 축소한다(발표 슬라이드). */
   readonly fit?: "width" | "contain";
   readonly showCaption?: boolean;
+  /** 첫 화면용 요약: 이름만 남기고 보조 글·연결 이름을 감춘다. 전체는 크게 보기에서 읽는다. */
+  readonly brief?: boolean;
 }
 
 const BASELINE = 0.34;
@@ -258,7 +260,7 @@ function LayersSvg({ layout }: { readonly layout: LayersLayout }) {
   );
 }
 
-function TextAlternative({ diagram, text }: { readonly diagram: EngineeringDiagram; readonly text: (value: LocalizedText) => string }): ReactNode {
+function TextAlternative({ diagram, text, brief }: { readonly brief: boolean; readonly diagram: EngineeringDiagram; readonly text: (value: LocalizedText) => string }): ReactNode {
   if (diagram.kind === "graph") {
     const ordered = [...diagram.nodes].sort((a, b) => a.at[1] - b.at[1] || a.at[0] - b.at[0]);
     const labelOf = new Map(diagram.nodes.map((node) => [node.id, text(node.label)]));
@@ -300,7 +302,7 @@ function TextAlternative({ diagram, text }: { readonly diagram: EngineeringDiagr
     <ol aria-label={bi("계층(위에서 아래로)", "Layers (top to bottom)")}>
       {diagram.layers.map((layer) => (
         <li key={layer.id}>
-          <strong>{text(layer.label)}</strong>
+          <strong>{brief ? text(layer.label).replace(/^[\d·]+\s·\s/u, "") : text(layer.label)}</strong>
           <span>{[layer.sub ? text(layer.sub) : "", ...(layer.chips ?? [])].filter(Boolean).join(" · ")}</span>
         </li>
       ))}
@@ -309,7 +311,7 @@ function TextAlternative({ diagram, text }: { readonly diagram: EngineeringDiagr
 }
 
 /** 도식 명세를 접근성 SVG로 그린다. 좁은 컨테이너에서는 같은 내용을 목록으로 보여준다. */
-export function EngineeringDiagramView({ diagram, className, fixed = false, fit = "width", showCaption = true }: EngineeringDiagramViewProps) {
+export function EngineeringDiagramView({ diagram, className, fixed = false, fit = "width", showCaption = true, brief = false }: EngineeringDiagramViewProps) {
   useBilingualI18nRevision();
   const uid = useId().replace(/:/gu, "");
   const markerId = `eng-dia-arrow-${uid}`;
@@ -333,7 +335,7 @@ export function EngineeringDiagramView({ diagram, className, fixed = false, fit 
   }
 
   return (
-    <figure className={cx("eng-dia", className)} data-kind={diagram.kind} data-fixed={fixed ? "true" : undefined} data-fit={fit} data-diagram={diagram.id}>
+    <figure className={cx("eng-dia", className)} data-kind={diagram.kind} data-fixed={fixed ? "true" : undefined} data-fit={fit} data-brief={brief ? "true" : undefined} data-diagram={diagram.id}>
       <svg
         className="eng-dia__svg"
         style={fit === "width" ? { maxWidth: `${Math.round(viewBox[2] * 1.35)}px`, marginInline: "auto" } : undefined}
@@ -354,9 +356,9 @@ export function EngineeringDiagramView({ diagram, className, fixed = false, fit 
       </svg>
       <div className="eng-dia__list">
         <p className="eng-dia__list-alt">{text(diagram.alt)}</p>
-        <TextAlternative diagram={diagram} text={text} />
+        <TextAlternative diagram={diagram} text={text} brief={brief} />
       </div>
-      {showCaption ? (
+      {showCaption && !brief ? (
         <figcaption className="eng-dia__caption">
           <strong>{text(diagram.title)}</strong>
           <span>{text(diagram.caption)}</span>

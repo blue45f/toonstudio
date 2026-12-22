@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -76,6 +76,23 @@ function renderPage(next?: string) {
   );
 }
 
+/** 자세한 내용은 '더보기'에서 고른다. */
+async function openMore(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+  await screen.findByRole("dialog", { name });
+}
+
+function openVerdict() {
+  fireEvent.click(screen.getByRole("button", { name: /^(검수 남기기|이어서 검수하기)$/u }));
+}
+async function openResponses() {
+  fireEvent.click(await screen.findByRole("button", { name: /^응답 \d+건 보기$/u }));
+}
+function closeSheet() {
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "닫기" }));
+}
+
 describe("ProductionExternalReviewPage", () => {
   it("loads only the shared review package and records an approval", async () => {
     getProductionExternalReview.mockResolvedValue(reviewView);
@@ -100,6 +117,9 @@ describe("ProductionExternalReviewPage", () => {
     expect(screen.getByRole("link", { name: /검수 자료 이미지 1 원본 열기/u }).getAttribute("href")).toBe("https://example.test/review.png");
     expect(screen.getByAltText("검수 자료 이미지 1")).toBeTruthy();
 
+    // 원고 화면의 채운 단추는 판정 하나뿐이고, 폼은 눌러야 열린다.
+    expect(screen.queryByLabelText("검수자 이름")).toBeNull();
+    openVerdict();
     fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "외부 편집자" } });
     fireEvent.click(screen.getByLabelText("승인"));
     fireEvent.change(screen.getByLabelText("의견"), { target: { value: "최종 확인했습니다." } });
@@ -115,6 +135,7 @@ describe("ProductionExternalReviewPage", () => {
       }),
     ));
     expect(await screen.findByText("승인 의견을 안전하게 기록했어요.")).toBeTruthy();
+    await openResponses();
     expect(screen.getByText("외부 편집자")).toBeTruthy();
   });
 
@@ -149,8 +170,10 @@ describe("ProductionExternalReviewPage", () => {
     getProductionExternalReview.mockResolvedValueOnce(reviewView).mockRejectedValueOnce(new Error("검수 링크 없음"));
     renderPage("/production/review/project-2/review-2?token=" + "b".repeat(64));
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    openVerdict();
     fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "첫 검수자" } });
     fireEvent.change(screen.getByLabelText("의견"), { target: { value: "첫 검수 내용" } });
+    closeSheet();
     fireEvent.click(screen.getByRole("button", { name: "다른 검수 링크 열기" }));
 
     expect(await screen.findByRole("heading", { name: "검수 링크를 열 수 없어요" })).toBeTruthy();
@@ -166,6 +189,7 @@ describe("ProductionExternalReviewPage", () => {
     submitProductionExternalReview.mockRejectedValue(new AppApiError("검수 링크 회수", { kind: "not_found", status: 404 }));
     renderPage();
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    openVerdict();
     fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "검수자" } });
     fireEvent.change(screen.getByLabelText("의견"), { target: { value: "아직 저장되지 않은 의견" } });
     fireEvent.click(screen.getByRole("button", { name: "댓글 기록" }));
@@ -188,15 +212,18 @@ describe("ProductionExternalReviewPage", () => {
       completeSave = resolve;
     }));
     await act(async () => { renderPage(); });
+    fireEvent.click(screen.getByRole("button", { name: "응답 1건 보기" }));
     expect(screen.getByText("비공개 검수 의견")).toBeTruthy();
+    closeSheet();
     expect(screen.getByAltText("검수 자료 이미지 1")).toBeTruthy();
+    openVerdict();
     fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "검수자" } });
     fireEvent.change(screen.getByLabelText("의견"), { target: { value: "저장 확인 전 의견" } });
     fireEvent.click(screen.getByRole("button", { name: "댓글 기록" }));
     expect(submitProductionExternalReview).toHaveBeenCalledTimes(1);
 
     await act(async () => { await vi.advanceTimersByTimeAsync(999); });
-    expect(screen.getByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "편집부 최종 검수", hidden: true })).toBeTruthy();
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
     expect(screen.getByRole("heading", { name: "검수 링크를 열 수 없어요" })).toBeTruthy();
     expect(screen.queryByText("밤의 우편배달부")).toBeNull();
@@ -252,6 +279,7 @@ describe("ProductionExternalReviewPage", () => {
     getProductionExternalReview.mockResolvedValue(reviewView);
     renderPage();
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    await openMore("이 링크 안내");
     expect(screen.getByText(/권한 보기, 댓글, 승인/u)).toBeTruthy();
 
     cleanup();
@@ -262,6 +290,7 @@ describe("ProductionExternalReviewPage", () => {
     });
     renderPage();
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    await openMore("이 링크 안내");
     expect(screen.getByText(/권한 보기 전용/u)).toBeTruthy();
   });
 
@@ -280,6 +309,7 @@ describe("ProductionExternalReviewPage", () => {
     getProductionExternalReview.mockResolvedValue(reviewView);
     renderPage();
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    await openMore("이 링크 안내");
     expect(screen.getByText(/계정 가입이나 프로젝트 합류 없이/u)).toBeTruthy();
     expect(screen.getByText("이 링크의 권한 범위")).toBeTruthy();
     expect(screen.getByText("제출본 보기")).toBeTruthy();
@@ -301,8 +331,10 @@ describe("ProductionExternalReviewPage", () => {
       },
     });
     renderPage();
+    await openResponses();
     expect(await screen.findByText("김검수")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "#레이아웃" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "태그로 거르기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "#레이아웃" }));
     expect(screen.getByText("응답 1건 표시 중")).toBeTruthy();
     expect(screen.queryByText("Lee")).toBeNull();
     fireEvent.change(screen.getByPlaceholderText("이름, 내용, #태그로 검색"), { target: { value: "없는검색어" } });
@@ -314,11 +346,13 @@ describe("ProductionExternalReviewPage", () => {
     getProductionExternalReview.mockResolvedValue(reviewView);
     renderPage();
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    openVerdict();
     fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "임시 검수자" } });
-    fireEvent.change(screen.getByLabelText(/의견/u), { target: { value: "중간 의견" } });
+    fireEvent.change(screen.getByLabelText("의견"), { target: { value: "중간 의견" } });
     await waitFor(() => expect(window.localStorage.getItem("toonstudio.external-review-draft.review-1")).toBeTruthy());
     cleanup();
     renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "이어서 검수하기" }));
     expect(await screen.findByDisplayValue("임시 검수자")).toBeTruthy();
     expect(screen.getByDisplayValue("중간 의견")).toBeTruthy();
     window.localStorage.clear();
@@ -329,9 +363,13 @@ describe("ProductionExternalReviewPage", () => {
     try {
       getProductionExternalReview.mockResolvedValue(reviewView);
       renderPage();
-      expect(await screen.findByRole("heading", { name: "Leave your review" })).toBeTruthy();
-      expect(screen.getByText(/Permissions View · Comment · Approve/u)).toBeTruthy();
-      expect(screen.getByText("Approved")).toBeTruthy();
+      expect(await screen.findByText("Approved")).toBeTruthy();
+      fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitem", { name: "About this link" }));
+      expect(await screen.findByText(/Permissions View · Comment · Approve/u)).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      fireEvent.click(screen.getByRole("button", { name: "Leave review" }));
+      expect(screen.getByRole("heading", { name: "Leave your review" })).toBeTruthy();
       expect(screen.getByLabelText("Your name")).toBeTruthy();
       expect(screen.getByRole("button", { name: "Record Comment" })).toBeTruthy();
     } finally {
@@ -345,6 +383,7 @@ describe("ProductionExternalReviewPage", () => {
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
     const watermark = screen.getByTestId("extreview-dynamic-watermark");
     expect(watermark.textContent).toContain("REVIEW");
+    openVerdict();
     fireEvent.change(screen.getByLabelText("검수자 이름"), { target: { value: "외부PD_지민" } });
     expect(screen.getByTestId("extreview-dynamic-watermark").textContent).toContain("외부PD_지민");
   });
@@ -367,8 +406,10 @@ describe("ProductionExternalReviewPage", () => {
 
     renderPage();
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
+    await openMore("이 링크 안내");
     expect(screen.getByText("무좌석 게스트 검수 · 0석")).toBeTruthy();
     expect(screen.getByText(/팀 유료 좌석 0석 차감/u)).toBeTruthy();
+    closeSheet();
 
     fireEvent.click(screen.getByRole("button", { name: "이미지 1 핀 찍기" }));
     const pinSurface = screen.getByRole("button", { name: "이미지 1 핀 위치 선택. 방향키로 옮기고 Enter로 확정해요" });
@@ -399,6 +440,8 @@ describe("ProductionExternalReviewPage", () => {
         note: "[pin: img1 70%, 40%] 말풍선 간격을 넓혀 주세요",
       }),
     ));
+    await screen.findByText("댓글 의견을 안전하게 기록했어요.");
+    await openResponses();
     expect(await screen.findByText("X 70% · Y 40%")).toBeTruthy();
     expect(screen.getByText("말풍선 간격을 넓혀 주세요")).toBeTruthy();
   });
@@ -412,6 +455,22 @@ describe("ProductionExternalReviewPage", () => {
         </Routes>
       </MemoryRouter>,
     );
+    await screen.findByRole("heading", { name: "편집부 최종 검수" });
+    await openMore("이 링크 안내");
     expect(await screen.findByText("핀 코멘트 전용 · 무좌석 게스트 (0석)")).toBeTruthy();
+  });
+
+  it("여러 장이면 한 장씩 넘겨 보고, 핀은 지금 보이는 장에 찍는다", async () => {
+    getProductionExternalReview.mockResolvedValue({
+      ...reviewView,
+      submissions: [{ ...reviewView.submissions[0]!, evidenceRefs: ["https://example.test/1.png", "https://example.test/2.png"] }],
+    });
+    renderPage();
+    expect(await screen.findByAltText("검수 자료 이미지 1")).toBeTruthy();
+    expect(screen.queryByAltText("검수 자료 이미지 2")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "다음 장" }));
+    expect(screen.getByAltText("검수 자료 이미지 2")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "이미지 2 핀 찍기" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "다음 장" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -13,6 +13,10 @@ import {
 } from "./market-compare-csv";
 import { MarketComparePage } from "./MarketComparePage";
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 const comparison = vi.hoisted(() => ({
   items: [] as readonly CreatorMarketplaceResourceRecord[],
   removeCompare: vi.fn(),
@@ -102,16 +106,13 @@ describe("MarketComparePage ?diff & ?row deep-link sync + CSV export", () => {
     fireEvent.change(rowSearch, { target: { value: "라이선스" } });
     expect(screen.getByTestId("compare-loc").textContent).toContain("diff=1");
 
-    const copyBtn = screen.getByTestId("market-compare-copy-link");
-    const exportBtn = screen.getByTestId("market-compare-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "주소 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/market/compare");
 
-    fireEvent.click(exportBtn);
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "CSV 받기" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

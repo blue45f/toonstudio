@@ -13,6 +13,7 @@ import {
   escapeWebtoonCareerCsvCell,
   parseCareerGoalFilterParam,
 } from "./webtoon-career-csv";
+import { openMoreItem } from "./learn-scene-head.test-support";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -45,9 +46,7 @@ describe("WebtoonCareerPage goal/search deep-link & roles CSV", () => {
     expect(screen.getByRole("heading", { name: "웹툰 PD·제작 프로듀서" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "배경 담당" })).toBeNull();
 
-    const exportBtn = screen.getByRole("button", { name: "웹툰 직무·역량 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("웹툰 직무·역량 CSV"));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

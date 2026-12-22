@@ -47,6 +47,8 @@ const CONSUMERS = [
   "StudioWorkspaceInterchangeDialog.tsx",
   "StudioDialogueBatchPanel.tsx",
   "scene-3d/StudioMannequinPoserPanel.tsx",
+  // 포즈 화면의 머리 줄과 저장 알림을 패널에서 떼어 냈다(저장 상태 문구 키 3개가 함께 옮겨 감).
+  "scene-3d/StudioPoserPageHeader.tsx",
   // 2026-10-23: 포저 카메라·캡처 섹션을 패널에서 분리했다(손 추적 문구 키 2개가 함께 옮겨 감).
   "scene-3d/StudioMannequinCameraSection.tsx",
   "StudioPublishPackagePanel.tsx",
@@ -69,6 +71,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "StudioWorkspaceInterchangeDialog.tsx": 1240,
   "StudioDialogueBatchPanel.tsx": 1737,
   "scene-3d/StudioMannequinPoserPanel.tsx": 2226,
+  "scene-3d/StudioPoserPageHeader.tsx": 117,
   "scene-3d/StudioMannequinCameraSection.tsx": 262,
   "StudioPublishPackagePanel.tsx": 1120,
   "StudioPublishingCommandCenter.tsx": 2104,
@@ -96,6 +99,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "StudioWorkspaceInterchangeDialog.tsx": 0,
   "StudioDialogueBatchPanel.tsx": 0,
   "scene-3d/StudioMannequinPoserPanel.tsx": 0,
+  "scene-3d/StudioPoserPageHeader.tsx": 0,
   "scene-3d/StudioMannequinCameraSection.tsx": 0,
   "StudioPublishPackagePanel.tsx": 3,
   "StudioPublishingCommandCenter.tsx": 0,

@@ -39,17 +39,35 @@ async function openMenu() {
   return { trigger, menu };
 }
 
+function openFilters() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "알림 필터" }), { key: "Enter" });
+}
+
+async function pickedFilterLabel() {
+  openFilters();
+  return (await screen.findByRole("menuitemcheckbox", { checked: true })).textContent;
+}
+
+async function pickFilter(name: string) {
+  openFilters();
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+  // 메뉴가 닫히며 초점이 필터 단추로 돌아온 뒤에 다음 조작을 한다.
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "알림 필터" })));
+}
+
+function askClearArchived() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name: "보관 알림 비우기" }));
+}
+
 describe("알림 센터 조작과 모바일 레이아웃", () => {
-  it("모든 필터를 줄바꿈하고 입력 장치와 무관하게 44px 조작 영역을 확보한다", () => {
+  it("필터 여덟 개를 단추 하나에 담고 지금 고른 필터를 단추 글과 체크로 알린다", async () => {
     renderPage();
-    const filters = screen.getByRole("group", { name: "알림 필터" });
-    expect(filters.classList.contains("flex-wrap")).toBe(true);
-    expect(filters.classList.contains("overflow-x-auto")).toBe(false);
-    expect(within(filters).getAllByRole("button")).toHaveLength(8);
-    for (const button of within(filters).getAllByRole("button")) {
-      expect(button.classList.contains("min-h-11")).toBe(true);
-      expect(button.style.minBlockSize).toBe("var(--site-control-size, 2.75rem)");
-    }
+    const trigger = screen.getByRole("button", { name: "알림 필터" });
+    expect(trigger.textContent).toBe(await pickedFilterLabel());
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(8);
+    expect(screen.getAllByRole("menuitemcheckbox", { checked: true })).toHaveLength(1);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     expect(screen.getByRole("button", { name: "알림 옵션" }).classList.contains("size-11")).toBe(true);
   });
 
@@ -93,7 +111,7 @@ describe("알림 센터 조작과 모바일 레이아웃", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "보관" }));
     await waitFor(() => expect(screen.queryByRole("article", { name: "작업 알림" })).toBeNull());
     expect(useEngagement.getState().notifications[0]?.archivedAt).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "보관 1" }));
+    await pickFilter("보관 1");
     expect(screen.getByRole("article", { name: "작업 알림" })).toBeTruthy();
     const { menu } = await openMenu();
     expect(within(menu).getAllByRole("menuitem")).toHaveLength(1);
@@ -114,15 +132,15 @@ describe("알림 센터 조작과 모바일 레이아웃", () => {
   it("보관 알림 비우기는 확인 단계를 거쳐야 삭제되고 취소하면 유지된다", async () => {
     useEngagement.getState().archiveNotification("interaction-notice");
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "보관 1" }));
-    fireEvent.click(screen.getByTestId("notification-clear-archived-btn"));
+    await pickFilter("보관 1");
+    askClearArchived();
     expect(screen.getByTestId("notification-clear-archived-confirm")).toBeTruthy();
     expect(useEngagement.getState().notifications).toHaveLength(1);
 
     fireEvent.click(screen.getByTestId("notification-clear-archived-cancel"));
     expect(useEngagement.getState().notifications).toHaveLength(1);
 
-    fireEvent.click(screen.getByTestId("notification-clear-archived-btn"));
+    askClearArchived();
     fireEvent.click(screen.getByTestId("notification-clear-archived-submit"));
     await waitFor(() => expect(useEngagement.getState().notifications).toHaveLength(0));
   });

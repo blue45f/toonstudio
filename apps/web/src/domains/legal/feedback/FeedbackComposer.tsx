@@ -86,10 +86,9 @@ export function FeedbackComposer({ kind, onKindChange, userId, hydrated, apiRead
   if (!userId) return (
     <div className="fb-guest">
       <Globe2 size={26} aria-hidden="true" />
-      <h3>{bi("읽기는 누구나, 참여는 로그인 후에", "Anyone can read. Sign in to take part.")}</h3>
-      <p>{bi("상단의 로그인 버튼으로 로그인하면 제보, 공감, 댓글에 참여할 수 있어요.", "Sign in with the button above to post reports, vote and comment.")}</p>
-      <a href="/support" className="fb-button">{bi("로그인 없이 공개 문의", "Public inquiry without signing in")} <ArrowUpRight size={16} aria-hidden="true" /></a>
-      <p className="fb-caption">{bi("기존 공개 문의 게시판으로 이동해요. 개인정보와 미공개 작품은 남기지 마세요.", "This opens the public inquiry board. Don't leave personal details or unpublished work.")}</p>
+      <h3>{bi("로그인하면 보낼 수 있어요", "Sign in to send")}</h3>
+      <a href="/support" className="fb-button">{bi("로그인 없이 문의", "Ask without signing in")} <ArrowUpRight size={16} aria-hidden="true" /></a>
+      <p className="fb-caption">{bi("모두에게 보여요. 개인정보와 미공개 작품은 빼 주세요.", "Everyone can see it. Leave out personal details and unpublished work.")}</p>
     </div>
   );
   return (

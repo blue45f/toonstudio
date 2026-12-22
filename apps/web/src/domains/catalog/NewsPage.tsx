@@ -1,10 +1,12 @@
-import { BookOpen, CalendarClock, Check, Compass, ExternalLink, Film, Headphones, Link2, MessagesSquare, Newspaper, Play, Search, X } from "lucide-react";
+import { BookOpen, ExternalLink, Film, Headphones, Link2, Newspaper, Play, Search, X } from "lucide-react";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { SiteFilterChips, type SiteFilterChip } from "@/domains/legal/public/site-filter-chips";
-import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { SiteShowMoreButton } from "@/domains/legal/public/site-rail";
 import { useShowMore } from "@/domains/legal/public/site-show-more";
 import { useApiResource } from "@/platform/use-api-resource";
@@ -15,13 +17,14 @@ import {
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { ErrorState } from "@/shared/components/feedback/error-state";
+import { LoadErrorLine } from "@/shared/components/feedback/load-error-line";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { formatI18nTemplate, getCurrentUiLocale, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { relativeDate } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { copyText } from "@/shared/lib/copy-text";
+import { toast } from "@/shared/lib/toast-store";
 
 type NewsCategory = "industry" | "adaptation" | "event" | "novel" | "title";
 type CategoryFilter = NewsCategory | "all";
@@ -143,7 +146,6 @@ export function NewsPage() {
   const [tab, setTab] = useState<CategoryFilter>(() => urlTab);
   const [q, setQ] = useState(() => urlQuery);
   const [relatedOnly, setRelatedOnly] = useState<boolean>(() => urlRelatedOnly);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [heroVideoOpen, setHeroVideoOpen] = useState(false);
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
 
@@ -165,7 +167,6 @@ export function NewsPage() {
     if (patch.cat !== undefined) setTab(patch.cat);
     if (patch.q !== undefined) setQ(patch.q);
     if (patch.withWorks !== undefined) setRelatedOnly(patch.withWorks);
-    setCopiedLink(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -222,14 +223,30 @@ export function NewsPage() {
   const handleCopyNewsLink = async () => {
     const qs = searchParams.toString();
     const shareUrl = `${window.location.origin}/news${qs ? `?${qs}` : ""}`;
-    setCopiedLink(await copyText(shareUrl));
+    if (await copyText(shareUrl)) {
+      toast(bt("소식 링크를 복사했어요", "News link copied"), { tone: "success" });
+    } else {
+      toast(bt("주소창에서 직접 복사해 주세요", "Copy the link from the address bar"), { tone: "error" });
+    }
   };
 
-  const discoverStep = { href: "/discover", icon: Compass, title: bt("작품 탐색", "Discover stories"), body: bt("소식에 나온 작품을 검색하고 비슷한 작품을 찾아요.", "Search the stories in the news and find similar ones.") };
-  const opportunityStep = { href: "/opportunities", icon: CalendarClock, title: bt("작가 기회센터", "Creator opportunities"), body: bt("공모전·지원사업을 저장하고 접수를 준비해요.", "Save contests and grants and prepare your entry.") };
-  const communityStep = { href: "/community", icon: MessagesSquare, title: bt("커뮤니티", "Community"), body: bt("읽은 소식과 작품 이야기를 함께 나눠요.", "Talk about what you read with other fans and creators.") };
+  const discoverStep = { href: "/discover", scene: "cards", title: bt("작품 탐색", "Discover stories"), body: bt("소식에 나온 작품을 검색하고 비슷한 작품을 찾아요.", "Search the stories in the news and find similar ones.") } as const;
+  const opportunityStep = { href: "/opportunities", scene: "summit", title: bt("공모·지원", "Opportunities"), body: bt("공모전·지원사업을 저장하고 접수를 준비해요.", "Save contests and grants and prepare your entry.") } as const;
+  const communityStep = { href: "/community", scene: "together", title: bt("커뮤니티", "Community"), body: bt("읽은 소식과 작품 이야기를 함께 나눠요.", "Talk about what you read with other fans and creators.") } as const;
   const nextSteps = tab === "event" ? [opportunityStep, discoverStep, communityStep] : [discoverStep, opportunityStep, communityStep];
   const locale = getCurrentUiLocale();
+  const moreItems: MoreItem[] = [
+    ...(relatedMatchCount > 0 || relatedOnly
+      ? [{
+          id: "related-only",
+          label: bt("작품 소식만", "Story news only"),
+          icon: BookOpen,
+          active: relatedOnly,
+          onSelect: () => syncNewsParams({ withWorks: !relatedOnly }),
+        }]
+      : []),
+    { id: "copy-link", label: bt("링크 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyNewsLink() },
+  ];
 
   return (
     <Container size="wide" className="py-4 sm:py-6">
@@ -239,7 +256,11 @@ export function NewsPage() {
         title={bt("소식", "News")}
         titleId="news-title"
         corner={<SiteContextualSubNav pathnameOverride="/news" />}
-        action={{ label: bt("읽기", "Read"), icon: Newspaper, href: "#news-latest", disabled: items.length === 0 }}
+        action={items.length > 0 || loading
+          ? { label: bt("읽기", "Read"), icon: Newspaper, href: "#news-latest", disabled: items.length === 0 }
+          : undefined}
+        more={items.length > 0 ? moreItems : undefined}
+        moreLabel={bt("더보기", "More")}
       />
 
       <div className="mt-4">
@@ -346,6 +367,7 @@ export function NewsPage() {
 
       {!loading && !error && items.length > 0 ? (
         <div className="mt-5 flex flex-col gap-3" data-news-filters="">
+          <PageExtra>
           <SurfaceTelemetryAudioHud
             testId="news-telemetry-hud"
             audioButtonTestId="news-telemetry-audio-btn"
@@ -358,6 +380,7 @@ export function NewsPage() {
               { id: "visible", label: bt("현재 표시", "Visible now"), value: feed.visible, tone: "cool" },
             ]}
           />
+          </PageExtra>
           <SiteFilterChips
             chips={chips}
             value={tab}
@@ -379,37 +402,19 @@ export function NewsPage() {
               />
             </label>
 
-            {relatedMatchCount > 0 ? (
+            {relatedOnly ? (
               <button
                 type="button"
-                aria-pressed={relatedOnly}
-                data-testid="news-related-only-toggle"
-                onClick={() => syncNewsParams({ withWorks: !relatedOnly })}
-                className={
-                  relatedOnly
-                    ? "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/55 bg-accent-soft px-3.5 text-xs font-semibold text-accent"
-                    : "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-xs font-medium text-fg-2 hover:bg-raised"
-                }
+                data-testid="news-related-only-clear"
+                aria-label={bt("작품 소식만 보기 끄기", "Turn off story news only")}
+                onClick={() => syncNewsParams({ withWorks: false })}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-accent/55 bg-accent-soft px-3.5 text-sm font-semibold text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >
-                <BookOpen size={13} aria-hidden="true" />
-                <span>
-                  {formatI18nTemplate(
-                    bt("수록 작품 연결만 ({v0})", "Catalog-linked only ({v0})"),
-                    { v0: relatedMatchCount },
-                  )}
-                </span>
+                <BookOpen size={14} aria-hidden="true" />
+                {bt("작품 소식만", "Story news only")}
+                <X size={14} aria-hidden="true" />
               </button>
             ) : null}
-
-            <button
-              type="button"
-              data-testid="news-copy-filter-link"
-              onClick={() => void handleCopyNewsLink()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-card px-3.5 text-xs font-medium text-fg-2 hover:bg-raised"
-            >
-              {copiedLink ? <Check size={13} className="text-good" aria-hidden="true" /> : <Link2 size={13} aria-hidden="true" />}
-              <span>{copiedLink ? bt("링크 복사됨", "Link copied") : bt("소식 링크 복사", "Copy feed link")}</span>
-            </button>
           </div>
         </div>
       ) : null}
@@ -422,7 +427,7 @@ export function NewsPage() {
             ))}
           </ul>
         ) : error ? (
-          <ErrorState title={bt("뉴스를 불러오지 못했어요.", "Couldn't load the news.")} message={error} onRetry={reload} />
+          <LoadErrorLine title={bt("뉴스를 불러오지 못했어요.", "Couldn't load the news.")} detail={error} onRetry={reload} />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line bg-card/40 px-6 py-14 text-center">
             <span className="grid size-12 place-items-center rounded-2xl bg-raised text-fg-3"><Newspaper size={22} aria-hidden="true" /></span>
@@ -474,11 +479,11 @@ export function NewsPage() {
 
       <section className="mt-10 sm:mt-12" aria-labelledby="news-next-title">
         <h2 id="news-next-title" className="text-lg font-bold text-fg sm:text-xl">{bt("소식을 읽은 다음엔", "After the news")}</h2>
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
+        <PictureGrid className="mt-3 max-w-3xl grid-cols-3!">
           {nextSteps.map((step) => (
-            <SiteLinkCard key={step.href} layout="compact" href={step.href} icon={step.icon} title={step.title} description={step.body} />
+            <PictureTile key={step.href} to={step.href} scene={step.scene} label={step.title} description={step.body} />
           ))}
-        </div>
+        </PictureGrid>
       </section>
     </Container>
   );

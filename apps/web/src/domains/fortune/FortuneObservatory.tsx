@@ -1,12 +1,16 @@
 import { ComicDialogue } from "@/shared/components/comic/ComicCast";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { comicCast } from "@/shared/components/comic/comic-cast";
 import type { ComicCastId } from "@/shared/components/comic/comic-cast";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode, FormEvent } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { cn } from "@/shared/lib/utils";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
-import { ArrowRight, ArrowLeft, Search, Star, Compass, BookOpen, Trash2, BookmarkPlus } from "lucide-react";
+import { ArrowRight, ArrowLeft, Search, Star, Compass, BookOpen, Trash2, BookmarkPlus, Heart, Info } from "lucide-react";
 import { FORTUNE_EXPERIENCES, FORTUNE_GROUPS, FORTUNE_DISCLAIMER, buildFortuneReading, fortuneKstDate, fortuneReadingText } from "@toonstudio/contracts/fortune";
 import type { FortuneBirthInput, FortuneGroup, FortuneReading } from "@toonstudio/contracts/fortune";
 import { FortuneBirthFields } from "./FortuneBirthFields";
@@ -19,6 +23,7 @@ import { readFortunePreferences, writeFortunePreferences, clearFortunePreference
 import type { FortunePreferences } from "./fortune-observatory-storage";
 import { FortuneStoryPortal, FortuneJourney } from "./FortuneStoryPortal";
 import { FortuneLunaHero } from "./FortuneLunaHero";
+import { useFortuneTodayCards } from "./use-fortune-today-cards";
 import { FortuneToolHero } from "./FortuneToolHero";
 import { fortuneToolFromPathname } from "./fortune-tool-hero";
 import { FortuneInteractiveDeck } from "./FortuneInteractiveDeck";
@@ -27,6 +32,9 @@ import { fortuneSceneTheme, type FortuneSceneTheme } from "./fortune-cinematic-m
 import { FortuneAmbientLayer, FortuneExperienceArt } from "./FortuneVisuals";
 import "./fortune-observatory.css";
 import "./fortune-cinematic.css";
+
+/** 처음에 펼쳐 두는 운세 카드 수 */
+const CATALOG_FIRST = 6;
 
 /** 발견 무대의 장면 테마 — 그룹마다 관측소 장면의 빛을 바꾼다 (도구 히어로의 테마 문법과 같은 대응). */
 const DISCOVER_SCENE_THEMES: Record<FortuneGroup, FortuneSceneTheme> = {
@@ -47,7 +55,6 @@ export function FortuneObservatory({ characterContent, forceCharacter }: { chara
 /** Actor changes discard private inputs and select only this account’s device-local notes. */
 function FortuneObservatorySession({ characterContent, accountId, forceCharacter }: { characterContent?: ReactNode; accountId: string | null; forceCharacter?: boolean }) {
   const [params, setParams] = useSearchParams();
-  const routerNavigate = useNavigate();
   const location = useLocation();
   // 도구 하위 라우트(/fortune/<tool>)면 그 도구의 첫 장면 히어로를 본문 위에 얹는다.
   const toolTab = fortuneToolFromPathname(location.pathname);
@@ -67,6 +74,17 @@ function FortuneObservatorySession({ characterContent, accountId, forceCharacter
   const [reading, setReading] = useState<FortuneReading | null>(null), [running, setRunning] = useState(false);
   const [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [notebookOpen, setNotebookOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  // 분야 분포는 목록을 펼친 뒤에만 머리 안내에 싣는다.
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const toggleNotebook = () => {
+    setNotebookOpen(!notebookOpen);
+    if (!notebookOpen) requestAnimationFrame(() => {
+      const notebook = document.getElementById("fo-notebook");
+      notebook?.scrollIntoView({ block: "start" });
+      notebook?.focus({ preventScroll: true });
+    });
+  };
   const sequence = useRef(0), resultHeading = useRef<HTMLHeadingElement>(null), workHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { sequence.current += 1; setReading(null); setError(""); setRunning(false); setPick(null); if (requested) workHeading.current?.focus({ preventScroll: true }); return () => { sequence.current += 1; }; }, [requested]);
   useEffect(() => { if (reading) resultHeading.current?.focus({ preventScroll: true }); }, [reading]);
@@ -75,6 +93,7 @@ function FortuneObservatorySession({ characterContent, accountId, forceCharacter
   const favorite = (id: string) => persist({ ...preferences, favorites: preferences.favorites.includes(id) ? preferences.favorites.filter((v) => v !== id) : [...preferences.favorites, id] });
   const saveReading = () => { if (!reading) return; const entry = { id: `${reading.id}-${Date.now()}`, title: reading.title, text: fortuneReadingText(reading), savedAt: fortuneKstDate() }; const stored = persist({ ...preferences, notebook: [entry, ...preferences.notebook].slice(0, 12) }); if (stored) setNotice("생일·시간·꿈 원문을 제외한 해석을 이 브라우저의 보관함에 추가했어요."); };
   const saveTodayCards = (text: string) => { const entry = { id: `today-cards-${Date.now()}`, title: "오늘의 카드", text, savedAt: fortuneKstDate() }; const stored = persist({ ...preferences, notebook: [entry, ...preferences.notebook].slice(0, 12) }); if (stored) setNotice("오늘의 카드를 이 브라우저의 보관함에 추가했어요. 아래 ‘나의 보관함’에서 다시 볼 수 있어요."); };
+  const todayCards = useFortuneTodayCards(saveTodayCards);
   const invalidateReading = () => { sequence.current += 1; setReading(null); setRunning(false); setError(""); };
   const clearInputs = () => { sequence.current += 1; setBirth({ date: "", calendar: "solar" }); setPartner({ date: "", calendar: "solar" }); setQuestion(""); setPick(null); setReading(null); setError(""); setRunning(false); setNotice("현재 입력과 결과를 지웠어요."); };
   const clearSaved = () => { const ok = clearFortunePreferences(accountId); setPreferences({ favorites: [], notebook: [] }); setNotice(ok ? "관측소의 즐겨찾기와 보관함을 모두 지웠어요." : fortuneStatusText("fortune.status.observatory.storageClearFailed", "브라우저 저장소를 지울 수 없어요. 브라우저 설정에서 사이트 데이터를 확인해 주세요.")); };
@@ -96,13 +115,28 @@ function FortuneObservatorySession({ characterContent, accountId, forceCharacter
   const tarotSymbolCount = visible.filter((item) => item.group === "카드·상징").length;
   const creativeLifeCount = visible.filter((item) => item.group === "창작·일상").length;
   // 도구 하위 라우트(/fortune/<tool>)에서는 쿼리 파라미터와 무관하게 캐릭터 운세를 바로 연다.
-  if (requested === "character" || forceCharacter) return <div className="fortune-observatory fo-legacy"><button type="button" className="fo-button" onClick={() => (forceCharacter ? routerNavigate("/fortune") : navigate(""))}><ArrowLeft size={16} />운세 관측소로</button><p className="fo-safety text-xs">{FORTUNE_DISCLAIMER}</p>{toolTab && <FortuneToolHero tab={toolTab} />}{characterContent}</div>;
+  if (requested === "character" || forceCharacter) return <div className="fortune-observatory fo-legacy">{characterContent}
+    <div className="mx-auto w-full max-w-[1180px] px-4 pb-8 sm:px-6">
+      {toolTab && <SiteDisclosure id="fortune-tool-intro" title="이 운세 알아보기" className={cn("mt-4", TUCKED_FOLD)}><FortuneToolHero tab={toolTab} /></SiteDisclosure>}
+    </div>
+  </div>;
   return <div className="fortune-observatory" data-fortune-experience="cinematic-v2" data-campus-domain={campus ? "fortune" : undefined} data-fortune-room={fortuneCampusRoom(requested)?.id}>
     {!campus && <FortuneAmbientLayer theme={selected ? fortuneSceneTheme(selected.id) : "violet"} />}
-    {!campus && !selected && <FortuneLunaHero onSaveTodayCards={saveTodayCards} />}
-    {campus ? <FortuneCampusDirectory group={selected?.group ?? group} onSelect={(next) => { setGroup(next); setSearch(""); setFavoritesOnly(false); navigate(""); }} />
-      : <FortuneStoryPortal onNavigate={navigate} compact={Boolean(selected)} cast={cast} onCastChange={changeCast} />}
-    <p className="fo-safety text-xs">{FORTUNE_DISCLAIMER}</p>
+    <SceneHead
+      scene="fortune"
+      size="strip"
+      title="운세"
+      titleId="fortune-title"
+      moreLabel="더보기"
+      more={[
+        { id: "notebook", label: `나의 보관함 ${preferences.notebook.length}`, icon: BookOpen, active: notebookOpen, onSelect: toggleNotebook },
+        { id: "character", label: "캐릭터 웹툰 운세", icon: BookmarkPlus, onSelect: () => navigate("character") },
+        ...(selected ? [] : todayCards.actions),
+        { id: "mood", label: "마음으로 고르기", icon: Heart, opensPanel: true, onSelect: () => openTuckedFold("fortune-by-mood") },
+        { id: "criteria", label: "운세를 보는 기준", icon: Info, opensPanel: true, onSelect: () => openTuckedFold("fortune-criteria") },
+      ]}
+    />
+    {!selected && <FortuneLunaHero cards={todayCards.cards} />}
     {requested && !selected && <p role="status" className="fo-help">알 수 없는 콘텐츠 주소예요. 아래에서 원하는 운세를 선택해 주세요.</p>}
     {selected && <section className="fo-workbench" id="fortune-workbench" data-theme={fortuneSceneTheme(selected.id)} data-running={running} aria-labelledby="fortune-work-title">
       <div className="fo-work-head"><div className="fo-work-copy"><p className="fo-eyebrow">{selected.group} · {selected.tag}</p><h2 id="fortune-work-title" ref={workHeading} tabIndex={-1}>{selected.glyph} {selected.title}</h2><p>{selected.subtitle}</p></div><div className="fo-work-visual"><FortuneExperienceArt experience={selected} compact /></div><button type="button" className="fo-icon-button" onClick={() => navigate("")} aria-label="콘텐츠 선택으로 돌아가기"><ArrowLeft size={19} /></button></div>
@@ -156,10 +190,18 @@ function FortuneObservatorySession({ characterContent, accountId, forceCharacter
       </form>
       {reading && <div className="fo-result-wrap"><div className="fo-result-toolbar"><h2 ref={resultHeading} tabIndex={-1}>나의 해석 리포트</h2><button type="button" className="fo-button" onClick={saveReading}><BookmarkPlus size={16} />해석 보관</button></div><p className="fo-help">‘해석 보관’을 누를 때만 저장해요. 생일·시간·꿈 원문은 저장하지 않아요.</p><FortuneReadingView key={`${reading.id}-${reading.generatedFor}-${sequence.current}`} reading={reading} cast={cast} onCastChange={changeCast} /></div>}
     </section>}
-    <section className="fo-discover" aria-labelledby="fo-discover-title"><div className="fo-discover-stage bg-scrim text-on-scrim"><div className="fo-discover-scene" aria-hidden="true"><FortuneSceneArt theme={DISCOVER_SCENE_THEMES[group]} fill /></div><div className="fo-discover-head"><div><h2 id="fo-discover-title">오늘은 무엇이 궁금한가요?</h2><p>전통에서 일상까지, 나에게 맞는 발견을 골라 보세요.</p></div><button type="button" className="fo-button" onClick={() => { setNotebookOpen(!notebookOpen); if (!notebookOpen) requestAnimationFrame(() => { const notebook = document.getElementById("fo-notebook"); notebook?.scrollIntoView({ block: "start" }); notebook?.focus({ preventScroll: true }); }); }} aria-expanded={notebookOpen}><BookOpen size={16} />나의 보관함 {preferences.notebook.length}</button></div>
+    <SiteDisclosure title="다른 운세" badge={<span className="text-sm text-fg-2">{FORTUNE_EXPERIENCES.length}</span>} className="mt-8" defaultOpen={Boolean(requested && !selected)} onToggle={setCatalogOpen}>
+    <section className="fo-discover" aria-labelledby="fo-discover-title"><div className="fo-discover-stage bg-scrim text-on-scrim"><div className="fo-discover-scene" aria-hidden="true"><FortuneSceneArt theme={DISCOVER_SCENE_THEMES[group]} fill /></div><div className="fo-discover-head"><div><h2 id="fo-discover-title">오늘은 무엇이 궁금한가요?</h2></div></div>
       <div className="fo-search-row"><label className="fo-search bg-scrim/70 border-on-scrim/20 text-on-scrim"><Search size={18} aria-hidden="true" className="fo-search-icon" /><span className="sr-only">운세 콘텐츠 검색</span><input className="text-on-scrim placeholder:text-on-scrim/60" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="만세력, 궁합, 타로…" type="search" /></label><button type="button" className="fo-button" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}><Star size={16} />즐겨찾기 {preferences.favorites.length}</button></div>
-      <div className="fo-filters" aria-label="콘텐츠 카테고리">{FORTUNE_GROUPS.map((name) => <button type="button" key={name} aria-pressed={group === name} onClick={() => setGroup(name)}>{name}</button>)}</div></div>
-      <SurfaceTelemetryAudioHud
+      {campus
+        ? <FortuneCampusDirectory group={selected?.group ?? group} onSelect={(next) => { setGroup(next); setSearch(""); setFavoritesOnly(false); navigate(""); }} />
+        : <div className="fo-filters" aria-label="콘텐츠 카테고리">{FORTUNE_GROUPS.map((name) => <button type="button" key={name} aria-pressed={group === name} onClick={() => setGroup(name)}>{name}</button>)}</div>}</div>
+      <p className="fo-count" role="status">{visible.length}개의 콘텐츠</p>
+      {featuredExperience && <article className="fo-experience fo-experience-featured" data-group={featuredExperience.group}><div className="fo-card-header"><span className="fo-card-meta"><span className="fo-glyph" aria-hidden="true">{featuredExperience.glyph}</span><small>{featuredExperience.tag}</small></span><button type="button" className="fo-favorite" onClick={() => favorite(featuredExperience.id)} aria-pressed={preferences.favorites.includes(featuredExperience.id)} aria-label={`${featuredExperience.title} 즐겨찾기`}><Star size={16} fill={preferences.favorites.includes(featuredExperience.id) ? "currentColor" : "none"} /></button></div><button type="button" className="fo-experience-open" onClick={() => navigate(featuredExperience.id)}><span className="fo-featured-art"><FortuneExperienceArt experience={featuredExperience} /></span><span className="fo-featured-copy"><h3>{featuredExperience.title}</h3><p>{featuredExperience.subtitle}</p><span className="fo-card-bottom">{featuredExperience.group}<ArrowRight size={16} aria-hidden="true" /></span></span></button></article>}
+      <div className="fo-catalog">{(showAll ? catalogExperiences : catalogExperiences.slice(0, CATALOG_FIRST)).map((item, i) => <article key={item.id} className="fo-experience" data-group={item.group} style={{ animationDelay: `${Math.min(i + 1, 8) * 35}ms` }}><div className="fo-card-header"><span className="fo-card-meta"><span className="fo-glyph" aria-hidden="true">{item.glyph}</span><small>{item.tag}</small></span><button type="button" className="fo-favorite" onClick={() => favorite(item.id)} aria-pressed={preferences.favorites.includes(item.id)} aria-label={`${item.title} 즐겨찾기`}><Star size={16} fill={preferences.favorites.includes(item.id) ? "currentColor" : "none"} /></button></div><button type="button" className="fo-experience-open" onClick={() => navigate(item.id)}><FortuneExperienceArt experience={item} compact /><h3>{item.title}</h3><p>{item.subtitle}</p><span className="fo-card-bottom">{item.group}<ArrowRight size={16} aria-hidden="true" /></span></button></article>)}</div>
+      {!showAll && catalogExperiences.length > CATALOG_FIRST && <button type="button" className="fo-button mx-auto mt-4 flex min-h-11" onClick={() => setShowAll(true)}>운세 {catalogExperiences.length - CATALOG_FIRST}개 더보기</button>}
+      {!visible.length && <div className="fo-empty"><Compass size={28} /><h3>아직 찾지 못한 이야기</h3><p>다른 검색어나 카테고리로 살펴보세요.</p><button className="fo-button" type="button" onClick={() => { setSearch(""); setGroup("전체"); setFavoritesOnly(false); }}>전체 콘텐츠 보기</button></div>}
+      {catalogOpen ? <SurfaceTelemetryAudioHud
         testId="fortune-observatory-telemetry-hud"
         title="운세 관측소 분야 분포"
         summaryBadge={`표시 ${visible.length}종 · 보관 ${preferences.notebook.length}건`}
@@ -171,15 +213,15 @@ function FortuneObservatorySession({ characterContent, accountId, forceCharacter
           { id: "card", label: "타로·상징", value: tarotSymbolCount, unit: "종", tone: "cool" },
           { id: "life", label: "창작·일상", value: creativeLifeCount, unit: "종", tone: "good" },
         ]}
-      />
-      <p className="fo-count" role="status">{visible.length}개의 콘텐츠</p>
-      {featuredExperience && <article className="fo-experience fo-experience-featured" data-group={featuredExperience.group}><div className="fo-card-header"><span className="fo-card-meta"><span className="fo-glyph" aria-hidden="true">{featuredExperience.glyph}</span><small>{featuredExperience.tag}</small></span><button type="button" className="fo-favorite" onClick={() => favorite(featuredExperience.id)} aria-pressed={preferences.favorites.includes(featuredExperience.id)} aria-label={`${featuredExperience.title} 즐겨찾기`}><Star size={16} fill={preferences.favorites.includes(featuredExperience.id) ? "currentColor" : "none"} /></button></div><button type="button" className="fo-experience-open" onClick={() => navigate(featuredExperience.id)}><span className="fo-featured-art"><FortuneExperienceArt experience={featuredExperience} /></span><span className="fo-featured-copy"><h3>{featuredExperience.title}</h3><p>{featuredExperience.subtitle}</p><span className="fo-card-bottom">{featuredExperience.group}<ArrowRight size={16} aria-hidden="true" /></span></span></button></article>}
-      <div className="fo-catalog">{catalogExperiences.map((item, i) => <article key={item.id} className="fo-experience" data-group={item.group} style={{ animationDelay: `${Math.min(i + 1, 8) * 35}ms` }}><div className="fo-card-header"><span className="fo-card-meta"><span className="fo-glyph" aria-hidden="true">{item.glyph}</span><small>{item.tag}</small></span><button type="button" className="fo-favorite" onClick={() => favorite(item.id)} aria-pressed={preferences.favorites.includes(item.id)} aria-label={`${item.title} 즐겨찾기`}><Star size={16} fill={preferences.favorites.includes(item.id) ? "currentColor" : "none"} /></button></div><button type="button" className="fo-experience-open" onClick={() => navigate(item.id)}><FortuneExperienceArt experience={item} compact /><h3>{item.title}</h3><p>{item.subtitle}</p><span className="fo-card-bottom">{item.group}<ArrowRight size={16} aria-hidden="true" /></span></button></article>)}</div>
-      {!visible.length && <div className="fo-empty"><Compass size={28} /><h3>아직 찾지 못한 이야기</h3><p>다른 검색어나 카테고리로 살펴보세요.</p><button className="fo-button" type="button" onClick={() => { setSearch(""); setGroup("전체"); setFavoritesOnly(false); }}>전체 콘텐츠 보기</button></div>}
+      /> : null}
     </section>
+    </SiteDisclosure>
     {notebookOpen && <section className="fo-notebook" id="fo-notebook" tabIndex={-1} aria-label="나의 운세 보관함"><div className="fo-discover-head"><div><h2>나의 보관함</h2><p>{accountId ? "이 계정에서 이 브라우저에 보관한 해석 · 최근 12개 · 서버 동기화 없음" : "로그아웃 상태의 기기 공용 기록 · 최근 12개"}</p></div><button type="button" className="fo-button" onClick={clearSaved}><Trash2 size={15} />즐겨찾기·보관함 비우기</button></div>{preferences.notebook.length ? preferences.notebook.map((entry) => <details key={entry.id}><summary>{entry.title} · {entry.savedAt}</summary><pre>{entry.text}</pre><button type="button" className="fo-button" onClick={() => persist({ ...preferences, notebook: preferences.notebook.filter((n) => n.id !== entry.id) })}>이 기록 삭제</button></details>) : <p className="fo-help">결과에서 ‘해석 보관’을 누르면 이곳에 모여요. 저장은 선택이며 언제든 지울 수 있어요.</p>}</section>}
-    <section className="fo-character-callout"><div><h2>캐릭터가 읽어 주는 나의 이야기</h2><p>아라·단우·레오나·가온의 웹툰 해설, 타로와 독서 처방도 만나보세요.</p></div><button type="button" className="fo-button" onClick={() => navigate("character")}>캐릭터 웹툰 운세 <ArrowRight size={17} /></button></section>
+    <SiteDisclosure id="fortune-by-mood" title="마음으로 고르기" className={cn("mt-4", TUCKED_FOLD)}><FortuneStoryPortal onNavigate={navigate} compact={Boolean(selected)} cast={cast} onCastChange={changeCast} /></SiteDisclosure>
     <p className="fo-notice" role="status" aria-live="polite">{notice}</p>
-    <footer className="fo-footer"><strong>정해진 운명보다, 내가 만드는 다음 장면.</strong><p>브라우저 로컬 계산 · 한국 표준시(1900~2050년) 기준 창작·일상 참고 콘텐츠예요.</p></footer>
+    <SiteDisclosure id="fortune-criteria" title="운세를 보는 기준" className={cn("mt-4", TUCKED_FOLD)}>
+      <p className="fo-safety text-xs">{FORTUNE_DISCLAIMER}</p>
+      <p className="mt-2 text-xs text-fg-3">브라우저 로컬 계산 · 한국 표준시(1900~2050년) 기준 창작·일상 참고 콘텐츠예요. 생년월일은 서버로 보내지 않아요.</p>
+    </SiteDisclosure>
   </div>;
 }

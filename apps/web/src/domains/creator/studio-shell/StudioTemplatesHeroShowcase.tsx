@@ -7,51 +7,6 @@ import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 
-import type { TemplateSpecPreset } from "./studio-templates-csv";
-
-interface VisualFormatTile {
-  readonly spec: TemplateSpecPreset;
-  readonly imageSrc: string;
-  readonly labelKo: string;
-  readonly labelEn: string;
-  readonly ratioKo: string;
-  readonly ratioEn: string;
-}
-
-const VISUAL_FORMAT_TILES: readonly VisualFormatTile[] = Object.freeze([
-  {
-    spec: "webtoon-scroll",
-    imageSrc: "/brand/atelier-editorial/start-webtoon-vertical.webp",
-    labelKo: "세로 스크롤 판형",
-    labelEn: "Vertical scroll",
-    ratioKo: "800px · 연속 컷",
-    ratioEn: "800px · Scroll",
-  },
-  {
-    spec: "shortform-square",
-    imageSrc: "/brand/atelier-editorial/start-cut-storyboard.webp",
-    labelKo: "정사각 1:1 컷",
-    labelEn: "Square 1:1 cards",
-    ratioKo: "1080×1080 · SNS",
-    ratioEn: "1080×1080 · Social",
-  },
-  {
-    spec: "print-page",
-    imageSrc: "/brand/atelier-editorial/start-story-planning.webp",
-    labelKo: "출판 · 콘티 판형",
-    labelEn: "Print & storyboard",
-    ratioKo: "페이지 · 피칭",
-    ratioEn: "Pages · Pitch",
-  },
-  {
-    spec: "beginner",
-    imageSrc: "/brand/atelier-editorial/start-blank-atelier.webp",
-    labelKo: "입문 바로 시작",
-    labelEn: "Starter picks",
-    ratioKo: "기본 4레이어",
-    ratioEn: "4 starter layers",
-  },
-]);
 
 function buildCaptionDataUrl(title: string, note: string): string {
   return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:12.000\n${title} — ${note}\n`)}`;
@@ -59,12 +14,8 @@ function buildCaptionDataUrl(title: string, note: string): string {
 
 export function StudioTemplatesHeroShowcase({
   templateCount,
-  activeSpec,
-  onSelectSpec,
 }: {
   readonly templateCount: number;
-  readonly activeSpec: TemplateSpecPreset;
-  readonly onSelectSpec: (spec: TemplateSpecPreset) => void;
 }) {
   const bt = useBilingual("StudioTemplatesHeroShowcase");
   const isKo = useI18n((state) => state.lang).startsWith("ko");
@@ -81,7 +32,7 @@ export function StudioTemplatesHeroShowcase({
   );
 
   return (
-    <div className="mt-4 grid gap-3 [word-break:keep-all]" data-testid="studio-templates-hero-showcase">
+    <div className="[word-break:keep-all]" data-testid="studio-templates-hero-showcase">
       <AtelierPageVisualHero
         testId="hero-studio-templates"
         imageSrc="/brand/atelier-page-heroes/hero-studio-templates.webp"
@@ -108,8 +59,8 @@ export function StudioTemplatesHeroShowcase({
         </p>
         <p className="m-0">
           {bt(
-            "구조가 정해진 템플릿 없이 하얀 페이지에서 자유롭게 그리고 싶으면 목록 첫 카드의 빈 캔버스를 누르면 돼요.",
-            "If you prefer an open sheet without preset frames, pick the blank canvas card at the start of the grid.",
+            "구조가 정해진 템플릿 없이 하얀 페이지에서 자유롭게 그리고 싶으면 맨 위의 빈 캔버스로 시작을 누르면 돼요.",
+            "If you prefer an open sheet without preset frames, choose Start blank at the top.",
           )}
         </p>
         <p className="m-0">
@@ -119,47 +70,6 @@ export function StudioTemplatesHeroShowcase({
           )}
         </p>
       </AtelierPageVisualHero>
-
-      <section
-        aria-label={bt("판형 시각 프리셋과 작업실 오디오 미리보기", "Visual format presets and studio audio preview")}
-        className="grid gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4"
-      >
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          {VISUAL_FORMAT_TILES.map((tile) => {
-            const selected = activeSpec === tile.spec;
-            return (
-              <button
-                key={tile.spec}
-                type="button"
-                data-testid={`template-visual-tile-${tile.spec}`}
-                aria-pressed={selected}
-                onClick={() => onSelectSpec(selected ? "all" : tile.spec)}
-                className={`group flex min-h-11 flex-col overflow-hidden rounded-xl border text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                  selected
-                    ? "border-accent bg-accent-soft/40 text-fg"
-                    : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
-                }`}
-              >
-                <span className="block aspect-video w-full overflow-hidden border-b border-line/70 bg-canvas">
-                  <img
-                    src={tile.imageSrc}
-                    alt=""
-                    aria-hidden="true"
-                    width={480}
-                    height={270}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </span>
-                <span className="flex flex-col gap-0.5 px-3 py-2">
-                  <strong className="text-xs font-bold text-fg">{bt(tile.labelKo, tile.labelEn)}</strong>
-                  <span className="font-mono text-xs text-fg-3 tabular-nums">{bt(tile.ratioKo, tile.ratioEn)}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
 
         <PageExtra>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
@@ -235,7 +145,6 @@ export function StudioTemplatesHeroShowcase({
             </div>
           ) : null}
         </PageExtra>
-      </section>
     </div>
   );
 }

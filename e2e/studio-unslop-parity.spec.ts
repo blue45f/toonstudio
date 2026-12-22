@@ -104,7 +104,7 @@ async function probeWcag258SmallTargets(page: Page): Promise<SmallTargetViolatio
         // 스크린리더 전용(.sr-only) 스킵 링크·숨김 파일 입력은 포인터 타깃이 아니므로 제외한다.
         const rawRect = el.getBoundingClientRect();
         if (
-          el.classList.contains("sr-only") ||
+          el.closest(".sr-only") !== null ||
           style.clip === "rect(0px, 0px, 0px, 0px)" ||
           style.clipPath === "inset(50%)" ||
           (rawRect.width <= 1 && rawRect.height <= 1 && style.overflow === "hidden")
@@ -159,6 +159,9 @@ for (const vp of VIEWPORTS) {
       await page.goto("/studio", { waitUntil: "domcontentloaded" });
       const bento = page.locator('[data-studio-home-bento="true"]');
       await expect(bento).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("link", { name: "새 작업", exact: true })).toBeVisible();
+      // 형식별 시작은 "도구 모음"을 펼치면 나온다. 펼친 상태까지 누르는 면적을 잰다.
+      await page.getByText("도구 모음", { exact: true }).click();
       await expect(page.getByRole("navigation", { name: "작업 시작 방식" })).toBeVisible();
 
       const bentoBox = await bento.boundingBox();

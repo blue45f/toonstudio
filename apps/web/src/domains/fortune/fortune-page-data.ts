@@ -3,6 +3,7 @@
  * (2026-10-03 파일 크기 래칫 해소로 FortunePage에서 추출 — 동작 변경 없음.)
  */
 
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import type { TarotSpreadId } from "@toonstudio/contracts/fortune";
 
 import type { FortunePanel } from "./fortune-types";
@@ -144,6 +145,11 @@ export const FORTUNE_TAB_META: Record<FortuneTab, { labelKo: string; taglineKo: 
   compatibility: { labelKo: "인연 궁합", taglineKo: "두 사람의 기운 융합 및 매칭 스코어" },
   prescription: { labelKo: "독서 처방", taglineKo: "당신의 고민을 위로해 줄 맞춤 추천 책장" },
   tarot: { labelKo: "타로 리딩", taglineKo: "선택한 카드의 오늘 기운" },
+};
+/** 운세마다 쪽 머리에 거는 장면. */
+export const FORTUNE_TAB_SCENE: Record<FortuneTab, SceneId> = {
+  today: "fortune", monthly: "calendar", yearly: "wall", zodiac: "zodiac",
+  saju: "map", compatibility: "pair", prescription: "shelf", tarot: "fortune",
 };
 export const FORTUNE_TAB_ORDER: FortuneTab[] = ["today", "monthly", "yearly", "zodiac", "saju", "compatibility", "prescription", "tarot"];
 

@@ -13,6 +13,17 @@ vi.mock("@/shared/components/compare-view", () => ({
   ),
 }));
 
+function choose(menu: string, item: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: menu }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
+}
+function picked(menu: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: menu }), { key: "Enter" });
+  const names = screen.getAllByRole("menuitemcheckbox").filter((item) => item.getAttribute("aria-checked") === "true").map((item) => item.textContent);
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+  return names;
+}
+
 describe("ComparePage multi-axis comparison & cohort focus wiring", () => {
   beforeEach(() => {
     act(() => {
@@ -38,10 +49,8 @@ describe("ComparePage multi-axis comparison & cohort focus wiring", () => {
     expect(compareView.getAttribute("data-lens")).toBe("retention-completion");
     expect(compareView.getAttribute("data-cohort")).toBe("ep1-to-ep3");
 
-    const defaultLens = screen.getByTestId("compare-rea-lens-retention-completion");
-    const defaultCohort = screen.getByTestId("compare-rea-cohort-ep1-to-ep3");
-    expect(defaultLens.getAttribute("aria-pressed")).toBe("true");
-    expect(defaultCohort.getAttribute("aria-pressed")).toBe("true");
+    expect(picked("비교 관점")).toEqual(["완독률·잔존 구간"]);
+    expect(picked("회차별 구간")).toEqual(["1~3화 첫인상 도입"]);
 
     const status = screen.getByTestId("compare-rea-multi-axis-status");
     expect(status.textContent).toContain("네이버 웹툰");
@@ -51,15 +60,13 @@ describe("ComparePage multi-axis comparison & cohort focus wiring", () => {
     expect(status.textContent).toContain("망가업데이트");
     expect(status.textContent).toContain("타파스");
 
-    fireEvent.click(screen.getByTestId("compare-rea-lens-global-simulrelease"));
-    expect(screen.getByTestId("compare-rea-lens-global-simulrelease").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("compare-rea-lens-retention-completion").getAttribute("aria-pressed")).toBe("false");
+    choose("비교 관점", "글로벌 동시연재·DB 평점 편차");
+    expect(picked("비교 관점")).toEqual(["글로벌 동시연재·DB 평점 편차"]);
     expect(compareView.getAttribute("data-lens")).toBe("global-simulrelease");
     expect(status.textContent).toContain("애니리스트·망가업데이트");
 
-    fireEvent.click(screen.getByTestId("compare-rea-cohort-ep10-lock-in"));
-    expect(screen.getByTestId("compare-rea-cohort-ep10-lock-in").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("compare-rea-cohort-ep1-to-ep3").getAttribute("aria-pressed")).toBe("false");
+    choose("회차별 구간", "10화 유료 전환 구간");
+    expect(picked("회차별 구간")).toEqual(["10화 유료 전환 구간"]);
     expect(compareView.getAttribute("data-cohort")).toBe("ep10-lock-in");
     expect(status.textContent).toContain("10화 유료 전환 구간");
 
@@ -74,8 +81,8 @@ describe("ComparePage multi-axis comparison & cohort focus wiring", () => {
     expect(screen.getByTestId("compare-hub-link-studio-benchmark").getAttribute("href")).toBe("/compare/studio");
     expect(screen.getByTestId("compare-hub-link-tech-showcase").getAttribute("href")).toBe("/tech");
 
-    const bridge = screen.getByTestId("compare-tool-bridge-banner");
-    expect(bridge.querySelector('a[href="/compare/studio#ai-collab-compare"]')).toBeTruthy();
-    expect(bridge.querySelector('a[href="/about/compare#ai-collab-compare"]')).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((item) => item.getAttribute("href")))
+      .toEqual([null, "/about/compare#ai-collab-compare", "/compare/studio#ai-collab-compare"]);
   });
 });

@@ -85,7 +85,6 @@ describe("Studio front door UX contract", () => {
   it("keeps long labels and calls to action visible on narrow screens", () => {
     expect(source).toContain("min-w-0");
     expect(source).toContain("break-words");
-    expect(source).toContain("w-full min-w-0");
     expect(projectStartPanel).toContain("min-w-0");
     expect(projectStartPanel).toContain("break-words");
     expect(source).not.toContain("truncate text-sm");
@@ -104,11 +103,12 @@ describe("Studio front door UX contract", () => {
     expect(source).not.toContain("export function StudioNewPage");
     expect(source).toContain("export function StudioImportPage");
     expect(source).toContain("export function StudioAssetsPage");
-    // WCAG 2.5.8 / 터치 타깃: 브레드크럼 링크가 16px로 축소되지 않고 44×44px 히트 영역을 보장한다.
-    expect(source).toContain("min-h-11 min-w-11");
+    // 두 쪽 모두 머리는 장면 그림과 제목 하나뿐인 공용 머리다.
+    expect(source.match(/<SceneHead\b/gu)).toHaveLength(2);
+    expect(source).not.toMatch(/<h1\b/u);
   });
 
-  it("polishes /studio/import breadcrumb and 3 import cards without raw colors or transition-all", () => {
+  it("keeps the import and materials pages free of raw colors, transition-all and hover lifts", () => {
     // 원시 색 토큰 및 transition-all 0건
     expect(source).not.toMatch(/\btransition-all\b/u);
     expect(source).not.toMatch(
@@ -118,16 +118,9 @@ describe("Studio front door UX contract", () => {
     // 브레드크럼 span[aria-current="page"]에 왼쪽 주황 커서처럼 보이는 inset 2px 바가 붙지 않도록 링크/버튼에만 한정한다.
     expect(illustratedSurfaceCss).toContain('a[aria-current="page"], button[aria-current="page"]');
     expect(illustratedSurfaceCss).not.toMatch(/:where\(\[aria-current="page"\]/u);
-    expect(source).toContain('data-studio-import-breadcrumb="true"');
-    expect(source).toContain("select-none text-fg-3/60");
     expect(source).toContain("focus-visible:outline-accent");
-
-    // 가져오기 카드 3종: 평평한 면(떠오름·누름 축소 없음) · 중립 아이콘 · 강조색 없는 글자 링크 · 44px 터치 · 한글 어절 줄바꿈
-    expect(source).toContain('data-studio-import-card="true"');
-    expect(source).toContain("transition-[background-color,border-color,color] duration-150");
     expect(source).not.toMatch(/active:scale-|hover:-translate-y|group-hover:scale-/u);
     expect(source).not.toContain("bg-accent-soft text-accent");
-    expect(source).toContain("[word-break:keep-all]");
   });
 
   it("drops generated artwork and decorative glow from the import and materials pages", () => {

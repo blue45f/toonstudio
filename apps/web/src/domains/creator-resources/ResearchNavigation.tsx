@@ -1,9 +1,11 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, Search, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { RESOURCE_MENU_GROUPS, RESOURCE_PAGES, resourceMenuGroupPages } from "./navigation";
 
+import "@/shared/components/scene/scene.css";
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { resolveResearchPinboardFilter } from "@/shared/lib/unified-surface-governance";
 
@@ -11,29 +13,12 @@ function normalizeTerm(value: string) {
   return value.normalize("NFKC").toLowerCase().trim();
 }
 
-/** 자료를 찾는 본문 앞에는 현재 위치와 메뉴 진입점 하나만 둔다. */
+/** 그림 귀퉁이의 이름표 하나. 누르면 자료실의 모든 화면을 찾아 옮겨 갈 수 있다. */
 export function ResearchNavigation({ pathname }: { readonly pathname: string }) {
   const bt = useBilingual("ResearchNavigation");
-  const menu = useRef<HTMLDetailsElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  useEffect(() => {
-    const element = menu.current;
-    if (!element) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || !element.open || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
-      event.preventDefault();
-      event.stopPropagation();
-      if (event.target === field.current && field.current?.value) {
-        setQuery("");
-        return;
-      }
-      element.open = false;
-      element.querySelector("summary")?.focus({ preventScroll: true });
-    };
-    element.addEventListener("keydown", onKeyDown);
-    return () => element.removeEventListener("keydown", onKeyDown);
-  }, []);
   const tx = (value: string) => translateCurrentStaticSourceText("domains.creator.resources.ResourceLayout", "ko", value);
   const current = RESOURCE_PAGES.filter((page) => pathname === page.path || pathname.startsWith(`${page.path}/`))
     .sort((left, right) => right.path.length - left.path.length)[0];
@@ -50,19 +35,44 @@ export function ResearchNavigation({ pathname }: { readonly pathname: string }) 
       })
     : resourceMenuGroupPages(group);
 
+  const leave = () => setOpen(false);
+
   return (
-    <details ref={menu} className="research-task-menu group/research" data-research-task-menu data-resource-search-menu>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-        <span className="flex min-w-0 items-center gap-2"><Search size={17} aria-hidden="true" />{bt("리서치 메뉴", "Research menu")}</span>
-        <span className="ml-auto truncate text-xs font-medium text-fg-2">{current ? tx(current.title) : null}</span>
-        <ChevronDown size={16} className="shrink-0 transition-transform group-open/research:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-      </summary>
-      <nav aria-label={bt("창작 리서치 메뉴", "Creative research menu")} className="mt-2 rounded-xl border border-line bg-panel p-3">
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
+        <button
+          type="button"
+          className="more-menu__trigger scene-switch"
+          data-named="true"
+          data-research-task-menu=""
+          aria-label={bt("자료실, 다른 화면으로", "Library, go to another page")}
+        >
+          <span>{bt("자료실", "Library")}</span>
+          <ChevronDown size={16} strokeWidth={2.5} aria-hidden="true" />
+        </button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="more-menu__scrim" />
+        <Dialog.Content
+          className="research-menu-panel research-task-menu"
+          aria-describedby={undefined}
+          onEscapeKeyDown={(event) => {
+            // 한글 조합 중의 Escape는 입력기 몫이고, 찾는 말이 있으면 먼저 그 말만 지운다.
+            if (event.isComposing) event.preventDefault();
+            else if (query && event.target === field.current) {
+              event.preventDefault();
+              setQuery("");
+            }
+          }}
+        >
+          <Dialog.Title className="sr-only">{bt("자료실", "Library")}</Dialog.Title>
+      <nav aria-label={bt("창작 리서치 메뉴", "Creative research menu")}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Link to="/research" aria-current={pathname === "/research" ? "page" : undefined} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-accent hover:bg-accent-soft">{bt("리서치 데스크", "Research desk")}</Link>
+          <Link to="/research" onClick={leave} aria-current={pathname === "/research" ? "page" : undefined} className="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold text-accent hover:bg-accent-soft">{bt("리서치 데스크", "Research desk")}</Link>
           {pinboardProjection ? (
             <Link
               to={pinboardProjection.canonicalHref}
+              onClick={leave}
               data-testid="research-pinboard-projection-link"
               className="flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:border-accent/60 hover:text-accent"
             >
@@ -116,6 +126,7 @@ export function ResearchNavigation({ pathname }: { readonly pathname: string }) 
             <Link
               key={page.path}
               to={page.path}
+              onClick={leave}
               aria-current={current?.path === page.path ? "page" : undefined}
               aria-label={tx(page.title)}
             >
@@ -125,6 +136,9 @@ export function ResearchNavigation({ pathname }: { readonly pathname: string }) 
           ))}
         </div>
       </nav>
-    </details>
+          <Dialog.Close className="research-menu-panel__close" aria-label={bt("닫기", "Close")}><X size={20} aria-hidden="true" /></Dialog.Close>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

@@ -10,10 +10,6 @@ export const AUTOMATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/automation-benchmarks",
   routeSlug: "automation-benchmarks",
   testIdPrefix: "automation-peer",
-  eyebrow: {
-    ko: "CREATOR AUTOMATION & ZERO-FRICTION PIPELINE · PEER-TO-PEER",
-    en: "CREATOR AUTOMATION & ZERO-FRICTION PIPELINE · PEER-TO-PEER",
-  },
   title: {
     ko: "제작자 자동화 · 원클릭 파이프라인 · 오토파일럿 7종 비교",
     en: "7 Creator Automation & One-Click Production Pipeline Tools Benchmark",
@@ -44,49 +40,49 @@ export const AUTOMATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "script-to-storyboard",
       label: { ko: "대본→콘티·컷 배분 자동화", en: "Script-to-Storyboard Automation" },
-      shortLabel: { ko: "대본→콘티", en: "Script->Board" },
+      shortLabel: { ko: "콘티", en: "Boards" },
       description: { ko: "줄거리·대사에서 회차 컷 구성과 구도 초안을 빠르게 만드는 힘", en: "Turning scripts and beats into structured panel roughs quickly" },
     },
     {
       id: "staging-3d-auto",
       label: { ko: "3D 스테이징·6패스 선화 매크로", en: "3D Staging & 6-Pass Lineart Macros" },
-      shortLabel: { ko: "3D 스테이징 자동", en: "3D Macro" },
+      shortLabel: { ko: "3D", en: "3D" },
       description: { ko: "배경 3D 씬 배치, 카메라 프리셋, 선화·음영 패스 일괄 추출 자동화", en: "Batch 3D scene placement, camera shots and multi-pass lineart extraction" },
     },
     {
       id: "flatting-color-auto",
       label: { ko: "자동 밑색·채색 보조", en: "Auto-Flatting & Coloring Assist" },
-      shortLabel: { ko: "자동 밑색·채색", en: "Auto Flatting" },
+      shortLabel: { ko: "밑색", en: "Flats" },
       description: { ko: "닫힌 선화 영역 밑색 분리, 광원 동기화, 반복 채색 단축 수준", en: "Automated closed-region flatting, lighting sync and color pass assist" },
     },
     {
       id: "lettering-slice-auto",
       label: { ko: "자동 식자·다국어·안전 슬라이스", en: "Auto Lettering, L10n & Safe Slice" },
-      shortLabel: { ko: "식자·슬라이스 자동", en: "Letter & Slice" },
+      shortLabel: { ko: "식자", en: "Letters" },
       description: { ko: "대사 말풍선 배치, 다국어 리플로, 말풍선 회피 출고 분할 연결", en: "Automating dialogue placement, localization reflow and bubble-safe slicing" },
     },
     {
       id: "deterministic-macro",
       label: { ko: "조건부 배치·결정적 매크로", en: "Conditional & Deterministic Macros" },
-      shortLabel: { ko: "결정적 배치 매크로", en: "Batch Macros" },
+      shortLabel: { ko: "매크로", en: "Macros" },
       description: { ko: "확률적 생성 대신 100% 재현 가능한 규칙·조건 기반 에피소드 일괄 처리", en: "100% repeatable rule-based conditional batch pipelines across episodes" },
     },
     {
       id: "human-editability",
       label: { ko: "작가 선화 보존·비파괴 수정성", en: "Author Ink Preservation & Editability" },
-      shortLabel: { ko: "비파괴 수정성", en: "Editability" },
+      shortLabel: { ko: "수정", en: "Editing" },
       description: { ko: "자동화 결과물이 분리된 레이어·벡터로 남아 작가가 미세 수정 가능한 정도", en: "Keeping outputs as editable layers/vectors rather than flattened pixels" },
     },
     {
       id: "rights-zero-fee-safety",
       label: { ko: "저작권 안전·₩0 로컬 실행", en: "IP Safety & Zero-Fee Local Runs" },
-      shortLabel: { ko: "저작권·₩0 로컬", en: "IP & ₩0 Local" },
+      shortLabel: { ko: "권리", en: "Rights" },
       description: { ko: "학습 데이터 분쟁이나 크레딧 과금 없이 상업 연재에 안전하게 투입 가능", en: "Commercial safety and repeatable on-device execution without token burn" },
     },
     {
       id: "end-to-end-pipeline",
       label: { ko: "기획→3D→채색→출고 전 공정 연결", en: "End-to-End Multi-Stage Linkage" },
-      shortLabel: { ko: "전 공정 파이프라인", en: "Full Pipeline" },
+      shortLabel: { ko: "전 공정", en: "Pipeline" },
       description: { ko: "개별 단계를 넘어 콘티부터 출고 패키지까지 끊김 없이 이어지는 폭", en: "Connecting story, 3D staging, flatting, lettering and export in one flow" },
     },
   ],
@@ -118,10 +114,6 @@ export const AUTOMATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "automation-core-four",
-  selfPositionHeading: {
-    ko: "제작자 자동화 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in Creator Automation",
-  },
   selfPositionIntro: {
     ko: "작가의 화풍을 덮어쓰는 블랙박스 원클릭 생성 대신, 콘티→3D→밑색→식자→출고의 반복 노동을 결정적 파이프라인과 조건부 배치 매크로로 줄입니다.",
     en: "Replaces black-box one-click overrides with inspectable, non-destructive pipelines across storyboards, 3D macros, local flatting, lettering and export.",
@@ -164,10 +156,6 @@ export const AUTOMATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "제작자 자동화 서비스 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From Creator Automation Peers",
-  },
   insights: [
     {
       id: "insight-conditional-macro",

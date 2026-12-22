@@ -1,22 +1,6 @@
-import {
-  ArrowLeft,
-  Ban,
-  Check,
-  ChevronDown,
-  Clipboard,
-  Crown,
-  FileSpreadsheet,
-  Link2,
-  Save,
-  Search,
-  Settings,
-  ShieldCheck,
-  Trash2,
-  UserCog,
-  X,
-} from "lucide-react";
+import { ArrowLeft, Ban, Check, ChevronDown, Clipboard, Crown, FileSpreadsheet, Save, Search, Trash2, UserCog, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import {
   COMMUNITY_CAFE_KINDS,
@@ -38,6 +22,12 @@ import type {
 } from "@/shared/lib/types";
 
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { SceneEmpty } from "./public/SceneEmpty";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { ErrorState } from "@/shared/components/feedback/error-state";
@@ -66,6 +56,12 @@ import {
 } from "./cafe-manage-copy";
 import { buildCafeModerationLogsCsv } from "./cafe-moderation-log-csv";
 import { CafeModerationVisualHud } from "./CafeModerationVisualHud";
+
+const ROWS_SHOWN = 5;
+
+function ShowMore({ label, onClick }: { readonly label: string; readonly onClick: () => void }) {
+  return <button type="button" onClick={onClick} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line text-sm font-semibold text-fg-2 hover:text-fg sm:w-auto sm:px-5"><ChevronDown size={16} aria-hidden />{label}</button>;
+}
 
 export function CafeManagePage() {
   const { slug = "" } = useParams();
@@ -105,6 +101,9 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
   const [memberSearch, setMemberSearch] = useState("");
   const [memberRoleFilter, setMemberRoleFilter] = useState<MemberRoleFilter>("all");
   const [logSearch, setLogSearch] = useState("");
+  const [allMembers, setAllMembers] = useState(false);
+  const [allLogs, setAllLogs] = useState(false);
+  const { hash } = useLocation();
   const [refreshTick, setRefreshTick] = useState(0);
 
   const [name, setName] = useState("");
@@ -385,7 +384,7 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
   }
 
   if (!userId) {
-    return <Container size="wide" className="py-16"><p data-route-blocked="sign-in" className="rounded-2xl border border-line bg-card p-8 text-center text-sm text-fg-3">{t(COPY.signInRequired)}</p></Container>;
+    return <Container size="wide" className="py-10"><div data-route-blocked="sign-in"><SceneEmpty scene="key" text={t(COPY.signInRequired)} action={{ label: t(COPY.goBack), to: `/community/cafes/${encodeURIComponent(slug)}` }} /></div></Container>;
   }
   if (loading) {
     return <Container size="wide" className="py-10"><LoadingState /></Container>;
@@ -402,18 +401,37 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
   }
   if (!cafe) return null;
 
+  const moreLabel = (count: number) => pageLang === "ko" ? `${count}개 더 보기` : `${count} more`;
+  const sections = [
+    ...(canManage ? [
+      { id: "cafe-manage-settings", label: t(COPY.navSettings) },
+      { id: "cafe-manage-requests", label: `${t(COPY.navRequests)}${requests.length > 0 ? ` ${requests.length}` : ""}` },
+      { id: "cafe-manage-invites", label: t(COPY.navInvites) },
+    ] : []),
+    { id: "cafe-manage-members", label: canManage ? t(COPY.navMembersRoles) : t(COPY.navMembers) },
+    { id: "cafe-manage-bans", label: t(COPY.navBans) },
+    { id: "cafe-manage-logs", label: t(COPY.navLogs) },
+    ...(isOwner && cafe.status === "active" ? [{ id: "cafe-manage-danger", label: t(COPY.navDanger) }] : []),
+  ];
+  const wanted = hash.slice(1) || (canManage && requests.length > 0 ? "cafe-manage-requests" : "cafe-manage-members");
+  const section = sections.find((entry) => entry.id === wanted) ?? sections.find((entry) => entry.id === "cafe-manage-members");
+  const shownMembers = allMembers ? filteredMembers : filteredMembers.slice(0, ROWS_SHOWN);
+  const shownLogs = allLogs ? filteredLogs : filteredLogs.slice(0, ROWS_SHOWN);
+
   return (
     <div lang={pageLang}>
       <Container size="wide" className="py-8 lg:py-10 [word-break:keep-all]">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <Link href={`/community/cafes/${encodeURIComponent(slug)}`} className="inline-flex min-h-11 items-center gap-1 text-xs text-fg-3 hover:text-fg"><ArrowLeft size={13} />{t(COPY.backToCafe)}</Link>
-            <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold"><Settings size={21} className="text-accent" />{t(COPY.manageTitle, { name: cafe.name })}</h1>
-          </div>
-          <span className="rounded-full border border-line px-3 py-1 text-xs text-fg-3">{cafe.status === "archived" ? t(COPY.statusArchived) : t(COPY.statusActive)}</span>
-        </div>
+        <SceneHead
+          scene="crew"
+          size="strip"
+          title={t(COPY.manageTitle, { name: cafe.name })}
+          moreLabel={pageLang === "ko" ? "더보기" : "More"}
+          more={[
+            { label: t(COPY.backToCafe), icon: ArrowLeft, to: `/community/cafes/${encodeURIComponent(slug)}` },
+            ...(logs.length > 0 ? [{ label: t(COPY.exportLogsCsv), icon: FileSpreadsheet, disabled: filteredLogs.length === 0, onSelect: handleExportLogsCsv }] : []),
+          ]}
+        />
 
-        <div className="mb-5">
           <AtelierPageVisualHero
             testId="hero-cafe-manage"
             imageSrc="/brand/atelier-page-heroes/hero-cafe-manage.webp"
@@ -432,26 +450,8 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
             <p className="m-0">{t(COPY.myRole, { role: cafe.viewerRole ? t(CAFE_ROLE_LABEL_KEYS[cafe.viewerRole]) : t(COPY.roleNone) })}</p>
             <p className="m-0">{t(COPY.heroGuideNote)}</p>
           </AtelierPageVisualHero>
-        </div>
 
-        <nav aria-label={t(COPY.navAria)} className="mb-5 flex gap-2 overflow-x-auto pb-1">
-          {[
-            ...(canManage ? [
-              { id: "cafe-manage-settings", label: t(COPY.navSettings) },
-              { id: "cafe-manage-requests", label: `${t(COPY.navRequests)}${requests.length > 0 ? ` ${requests.length}` : ""}` },
-              { id: "cafe-manage-invites", label: t(COPY.navInvites) },
-            ] : []),
-            { id: "cafe-manage-members", label: canManage ? t(COPY.navMembersRoles) : t(COPY.navMembers) },
-            { id: "cafe-manage-bans", label: t(COPY.navBans) },
-            { id: "cafe-manage-logs", label: t(COPY.navLogs) },
-            ...(isOwner && cafe.status === "active" ? [{ id: "cafe-manage-danger", label: t(COPY.navDanger) }] : []),
-          ].map((entry) => (
-            <a key={entry.id} href={`#${entry.id}`} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-card/60 px-4 text-xs font-medium text-fg-2 transition-colors hover:border-accent/45 hover:text-fg">
-              {entry.label}
-            </a>
-          ))}
-        </nav>
-
+        <PageExtra>
         <CafeModerationVisualHud
           staffCount={members.filter((m) => m.role !== "member").length}
           regularMemberCount={members.filter((m) => m.role === "member").length}
@@ -459,18 +459,23 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
           activeInviteCount={listedInvites.length}
           banCount={bans.length}
         />
+        </PageExtra>
 
         {(notice || error) && <div role={error ? "alert" : "status"} className={`mb-5 rounded-xl border px-4 py-3 text-sm ${error ? "border-bad/30 bg-bad/10 text-bad" : "border-good/30 bg-good/10 text-good"}`}>{error ?? notice}</div>}
 
-        <div className="space-y-6">
+        <nav aria-label={t(COPY.navAria)} className="mb-4 mt-5">
+          <MoreMenu
+            label={t(COPY.navAria)}
+            text={section?.label}
+            items={sections.map((entry) => ({ id: entry.id, label: entry.label, to: `#${entry.id}`, active: entry.id === section?.id }))}
+          />
+        </nav>
+
+        <div>
           {canManage && (
-            <section id="cafe-manage-settings" className="scroll-mt-24 rounded-2xl border border-line bg-card/60 px-4 py-1 sm:px-5">
-              <details className="group">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-base font-semibold [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  <h2 className="m-0 flex items-center gap-2 text-base font-semibold"><Save size={16} className="text-accent" />{t(COPY.navSettings)}</h2>
-                  <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-                </summary>
-                <div className="border-t border-line/70 pb-4 pt-3">
+            <section id="cafe-manage-settings" hidden={section?.id !== "cafe-manage-settings"} aria-labelledby="cafe-manage-settings-title" className="scroll-mt-24">
+              <h2 id="cafe-manage-settings-title" className="sr-only">{t(COPY.navSettings)}</h2>
+                <div>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label className="text-xs text-fg-3">{t(COPY.formName)}<input value={name} onChange={(event) => setName(event.target.value)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg" /></label>
                     <label className="text-xs text-fg-3">{t(COPY.formKind)}<select value={kind} onChange={(event) => setKind(event.target.value as CommunityCafeKind)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg">{COMMUNITY_CAFE_KINDS.map((value) => <option key={value} value={value}>{t(CAFE_KIND_LABEL_KEYS[value])}</option>)}</select></label>
@@ -492,79 +497,81 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
                   </div>
                   <button type="button" onClick={() => void saveSettings()} disabled={Boolean(busyKey)} className="mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-on-accent disabled:opacity-45"><Save size={14} />{t(COPY.saveSettings)}</button>
                 </div>
-              </details>
             </section>
           )}
 
           {canManage && (
-            <section id="cafe-manage-requests" className="scroll-mt-24 rounded-2xl border border-line bg-card/60 px-4 py-1 sm:px-5">
-              <details className="group" open={requests.length > 0}>
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-base font-semibold [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  <h2 className="m-0 flex items-center gap-2 text-base font-semibold"><Check size={16} className="text-accent" />{t(COPY.navRequests)} <span className="text-xs font-normal text-fg-3 tabular-nums">{requests.length}</span></h2>
-                  <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-                </summary>
-                <div className="space-y-2 border-t border-line/70 pb-4 pt-3">
+            <section id="cafe-manage-requests" hidden={section?.id !== "cafe-manage-requests"} aria-labelledby="cafe-manage-requests-title" className="scroll-mt-24">
+              <h2 id="cafe-manage-requests-title" className="sr-only">{t(COPY.navRequests)}</h2>
+                <div className="space-y-2">
                   {requests.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.requestsNone)}</p> : requests.map((request) => (
-                    <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-canvas/50 p-3">
+                    <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 py-3">
                       <div><div className="text-sm font-medium">{request.userName}</div><p className="mt-1 mb-0 text-xs text-fg-3">{request.message || t(COPY.requestNoMessage)}</p></div>
-                      <div className="flex gap-2"><button type="button" onClick={() => void reviewRequest(request.id, "reject")} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs text-fg-3"><X size={13} />{t(COPY.reject)}</button><button type="button" onClick={() => void reviewRequest(request.id, "approve")} className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent"><Check size={13} />{t(COPY.approve)}</button></div>
+                      <div className="flex gap-2"><button type="button" onClick={() => void reviewRequest(request.id, "reject")} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-xs text-fg-3"><X size={13} />{t(COPY.reject)}</button><button type="button" onClick={() => void reviewRequest(request.id, "approve")} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/45 px-3 py-1.5 text-sm font-semibold text-accent"><Check size={13} />{t(COPY.approve)}</button></div>
                     </div>
                   ))}
                 </div>
-              </details>
             </section>
           )}
 
-          <section id="cafe-manage-members" className="scroll-mt-24 rounded-2xl border border-line bg-card/60 p-4 sm:p-5">
-            <h2 className="flex items-center gap-2 text-base font-semibold"><UserCog size={16} className="text-accent" />{canManage ? t(COPY.navMembersRoles) : t(COPY.navMembers)}</h2>
+          <section id="cafe-manage-members" hidden={section?.id !== "cafe-manage-members"} aria-labelledby="cafe-manage-members-title" className="scroll-mt-24">
+            <h2 id="cafe-manage-members-title" className="sr-only">{canManage ? t(COPY.navMembersRoles) : t(COPY.navMembers)}</h2>
             {members.length > 0 && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <label className="relative min-w-0 flex-1 sm:max-w-xs">
-                  <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
-                  <input
-                    type="search"
-                    data-testid="cafe-manage-member-search"
-                    value={memberSearch}
-                    onChange={(event) => setMemberSearch(event.target.value)}
-                    placeholder={t(COPY.memberSearchPlaceholder)}
-                    aria-label={t(COPY.memberSearchPlaceholder)}
-                    className="min-h-11 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-xs text-fg"
-                  />
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {([
-                    ["all", t(COPY.memberRoleAll)],
-                    ["staff", t(COPY.memberRoleStaff)],
-                    ["member", t(COPY.memberRoleRegular)],
-                  ] as const).map(([roleKey, label]) => (
-                    <button
-                      key={roleKey}
-                      type="button"
-                      data-testid={`cafe-manage-role-${roleKey}`}
-                      aria-pressed={memberRoleFilter === roleKey}
-                      onClick={() => setMemberRoleFilter(roleKey)}
-                      className={`min-h-11 rounded-full border px-3 text-xs font-medium transition-colors ${
-                        memberRoleFilter === roleKey
-                          ? "border-accent bg-accent text-on-accent"
-                          : "border-line bg-canvas text-fg-2 hover:border-accent/45"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
+              <details className="group">
+                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent"><Search size={16} aria-hidden />{t(COPY.memberSearchPlaceholder)}</summary>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <label className="relative min-w-0 flex-1 sm:max-w-xs">
+                    <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
+                    <input
+                      type="search"
+                      data-testid="cafe-manage-member-search"
+                      value={memberSearch}
+                      onChange={(event) => setMemberSearch(event.target.value)}
+                      placeholder={t(COPY.memberSearchPlaceholder)}
+                      aria-label={t(COPY.memberSearchPlaceholder)}
+                      className="min-h-11 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-xs text-fg"
+                    />
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {([
+                      ["all", t(COPY.memberRoleAll)],
+                      ["staff", t(COPY.memberRoleStaff)],
+                      ["member", t(COPY.memberRoleRegular)],
+                    ] as const).map(([roleKey, label]) => (
+                      <button
+                        key={roleKey}
+                        type="button"
+                        data-testid={`cafe-manage-role-${roleKey}`}
+                        aria-pressed={memberRoleFilter === roleKey}
+                        onClick={() => setMemberRoleFilter(roleKey)}
+                        className={`min-h-11 rounded-full border px-3 text-xs font-medium transition-colors ${
+                          memberRoleFilter === roleKey
+                            ? "border-accent bg-accent-soft text-accent"
+                            : "border-line bg-canvas text-fg-2 hover:border-accent/45"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              </details>
             )}
-            <label className="mt-3 block max-w-md text-xs text-fg-3">{t(COPY.banReasonLabel)}<input value={banReasonInput} onChange={(event) => setBanReasonInput(event.target.value)} placeholder={t(COPY.banReasonDefault)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg" /></label>
             <div className="mt-3 divide-y divide-line/70">
               {members.length === 0 ? (
                 <p className="py-4 text-xs text-fg-3">{t(COPY.membersNone)}</p>
               ) : filteredMembers.length === 0 ? (
                 <p className="py-4 text-xs text-fg-3">{t(COPY.membersFilteredNone)}</p>
-              ) : filteredMembers.map((member) => {
+              ) : shownMembers.map((member) => {
                 const outranksMember = communityCafeRoleRank(cafe.viewerRole) > communityCafeRoleRank(member.role);
                 const canChangeRole = canManage && outranksMember && member.role !== "owner" && member.userId !== userId;
                 const canBan = outranksMember && member.role !== "owner" && member.userId !== userId;
+                const roles: readonly CommunityCafeRole[] = isOwner ? ["member", "moderator", "admin"] : ["member", "moderator"];
+                const memberActions: MoreItem[] = [
+                  ...(canChangeRole ? roles.map((role) => ({ id: `role-${role}`, label: t(CAFE_ROLE_LABEL_KEYS[role]), icon: UserCog, active: member.role === role, disabled: member.role === role, onSelect: () => void updateRole(member, role) })) : []),
+                  ...(isOwner && member.role !== "owner" ? [{ id: "ownership", label: t(COPY.ownership), icon: Crown, onSelect: () => void transferOwnership(member) }] : []),
+                  ...(canBan ? [{ id: "ban", label: t(COPY.ban), icon: Ban, danger: true, onSelect: () => void banMember(member) }] : []),
+                ];
                 return (
                   <div key={member.userId} data-testid={`cafe-manage-member-${member.userId}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
@@ -576,59 +583,35 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
                       </div>
                       <span className="mt-1 block text-xs text-fg-3 tabular-nums">{t(COPY.joinedAt, { date: formatCafeDate(member.joinedAt) })}</span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {canChangeRole && <select aria-label={t(COPY.changeRoleAria, { name: member.name })} value={member.role} onChange={(event) => void updateRole(member, event.target.value as CommunityCafeRole)} className="min-h-11 rounded-lg border border-line bg-canvas px-2 py-1.5 text-xs text-fg"><option value="member">{t(CAFE_ROLE_LABEL_KEYS.member)}</option><option value="moderator">{t(CAFE_ROLE_LABEL_KEYS.moderator)}</option>{isOwner && <option value="admin">{t(CAFE_ROLE_LABEL_KEYS.admin)}</option>}</select>}
-                      {isOwner && member.role !== "owner" && <button type="button" onClick={() => void transferOwnership(member)} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-2.5 py-1.5 text-xs text-fg-2"><Crown size={12} />{t(COPY.ownership)}</button>}
-                      {canBan && <button type="button" onClick={() => void banMember(member)} className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-bad/30 px-2.5 py-1.5 text-xs text-bad"><Ban size={12} />{t(COPY.ban)}</button>}
-                    </div>
+                    {memberActions.length > 0 ? <MoreMenu label={t(COPY.changeRoleAria, { name: member.name })} items={memberActions} /> : null}
                   </div>
                 );
               })}
             </div>
+            {shownMembers.length < filteredMembers.length ? <ShowMore label={moreLabel(filteredMembers.length - shownMembers.length)} onClick={() => setAllMembers(true)} /> : null}
+            <SiteDisclosure icon={Ban} title={t(COPY.banReasonLabel)} className="mt-4">
+              <label className="block max-w-md text-xs text-fg-3"><span className="sr-only">{t(COPY.banReasonLabel)}</span><input value={banReasonInput} onChange={(event) => setBanReasonInput(event.target.value)} placeholder={t(COPY.banReasonDefault)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg" /></label>
+            </SiteDisclosure>
           </section>
 
           {canManage && (
-            <section id="cafe-manage-invites" className="scroll-mt-24 rounded-2xl border border-line bg-card/60 px-4 py-1 sm:px-5">
-              <details className="group" open={Boolean(createdInvite)}>
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-base font-semibold [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  <h2 className="m-0 flex items-center gap-2 text-base font-semibold"><Link2 size={16} className="text-accent" />{t(COPY.navInvites)} <span className="text-xs font-normal text-fg-3 tabular-nums">{listedInvites.length}</span></h2>
-                  <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-                </summary>
-                <div className="border-t border-line/70 pb-4 pt-3">
+            <section id="cafe-manage-invites" hidden={section?.id !== "cafe-manage-invites"} aria-labelledby="cafe-manage-invites-title" className="scroll-mt-24">
+              <h2 id="cafe-manage-invites-title" className="sr-only">{t(COPY.navInvites)}</h2>
+                <div>
                   <div className="flex flex-wrap items-end gap-2"><label className="text-xs text-fg-3">{t(COPY.inviteUses)}<input type="number" min={1} max={100} value={inviteUses} onChange={(event) => setInviteUses(Number(event.target.value))} className="mt-1 block min-h-11 w-24 rounded-lg border border-line bg-canvas px-2 py-2 text-sm text-fg" /></label><label className="text-xs text-fg-3">{t(COPY.inviteDays)}<input type="number" min={1} max={30} value={inviteDays} onChange={(event) => setInviteDays(Number(event.target.value))} className="mt-1 block min-h-11 w-24 rounded-lg border border-line bg-canvas px-2 py-2 text-sm text-fg" /></label><button type="button" onClick={() => void createInvite()} className="min-h-11 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-on-accent">{t(COPY.createInvite)}</button></div>
                   {createdInvite && <div className="mt-3 rounded-xl border border-accent/35 bg-accent-soft p-3"><p className="m-0 text-xs font-semibold text-accent">{t(COPY.inviteNewCode)}</p><code className="mt-1 block break-all text-xs text-fg">{createdInvite.code}</code><button type="button" onClick={() => void copyInvite()} className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/30 px-2.5 py-1 text-xs text-accent"><Clipboard size={12} />{t(COPY.copyLink)}</button></div>}
                   <div className="mt-3 space-y-2">{listedInvites.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.invitesNone)}</p> : listedInvites.map((invite) => <div key={invite.id} className="flex items-center justify-between gap-3 rounded-xl border border-line p-3 text-xs"><span>{t(COPY.inviteMeta, { used: invite.useCount, max: invite.maxUses, date: formatCafeDate(invite.expiresAt) })}</span><button type="button" onClick={() => void revokeInvite(invite.id)} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-2 text-bad"><Trash2 size={12} />{t(COPY.revoke)}</button></div>)}</div>
                 </div>
-              </details>
             </section>
           )}
 
-          <section id="cafe-manage-bans" className="scroll-mt-24 rounded-2xl border border-line bg-card/60 px-4 py-1 sm:px-5">
-            <details className="group" open={bans.length > 0}>
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-base font-semibold [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                <h2 className="m-0 flex items-center gap-2 text-base font-semibold"><Ban size={16} className="text-accent" />{t(COPY.navBans)} <span className="text-xs font-normal text-fg-3 tabular-nums">{bans.length}</span></h2>
-                <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-              </summary>
-              <div className="space-y-2 border-t border-line/70 pb-4 pt-3">{bans.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.bansNone)}</p> : bans.map((ban) => <div key={ban.userId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3"><div><div className="text-sm font-medium">{ban.userName}</div><p className="m-0 text-xs text-fg-3">{t(COPY.banMeta, { reason: ban.reason, date: formatCafeDate(ban.expiresAt) })}</p></div><button type="button" onClick={() => void unban(ban.userId)} className="min-h-11 rounded-lg border border-line px-2.5 py-1.5 text-xs text-fg-2">{t(COPY.unban)}</button></div>)}</div>
-            </details>
+          <section id="cafe-manage-bans" hidden={section?.id !== "cafe-manage-bans"} aria-labelledby="cafe-manage-bans-title" className="scroll-mt-24">
+              <h2 id="cafe-manage-bans-title" className="sr-only">{t(COPY.navBans)}</h2>
+              <div className="space-y-2">{bans.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.bansNone)}</p> : bans.map((ban) => <div key={ban.userId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3"><div><div className="text-sm font-medium">{ban.userName}</div><p className="m-0 text-xs text-fg-3">{t(COPY.banMeta, { reason: ban.reason, date: formatCafeDate(ban.expiresAt) })}</p></div><button type="button" onClick={() => void unban(ban.userId)} className="min-h-11 rounded-lg border border-line px-2.5 py-1.5 text-xs text-fg-2">{t(COPY.unban)}</button></div>)}</div>
           </section>
 
-          <section id="cafe-manage-logs" className="scroll-mt-24 rounded-2xl border border-line bg-card/60 p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-base font-semibold"><ShieldCheck size={16} className="text-accent" />{t(COPY.navLogs)}</h2>
-              {logs.length > 0 && (
-                <button
-                  type="button"
-                  data-testid="cafe-manage-export-logs-csv"
-                  disabled={filteredLogs.length === 0}
-                  onClick={handleExportLogsCsv}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-canvas px-3 text-xs font-medium text-fg-2 hover:border-accent/45 disabled:opacity-45"
-                >
-                  <FileSpreadsheet size={14} aria-hidden />
-                  {t(COPY.exportLogsCsv)}
-                </button>
-              )}
-            </div>
+          <section id="cafe-manage-logs" hidden={section?.id !== "cafe-manage-logs"} aria-labelledby="cafe-manage-logs-title" className="scroll-mt-24">
+            <h2 id="cafe-manage-logs-title" className="sr-only">{t(COPY.navLogs)}</h2>
             {logs.length > 0 && (
               <label className="relative mt-3 block max-w-xs">
                 <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
@@ -643,21 +626,17 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
                 />
               </label>
             )}
-            <div className="mt-3 space-y-2">{logs.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.logsNone)}</p> : filteredLogs.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.logsFilteredNone)}</p> : filteredLogs.map((log) => <div key={log.id} data-testid={`cafe-manage-log-${log.id}`} className="rounded-xl border border-line p-3"><div className="flex flex-wrap justify-between gap-2"><span className="text-xs font-semibold text-fg">{log.action}</span><time className="text-xs text-fg-3 tabular-nums">{formatCafeDate(log.createdAt)}</time></div><span className="mt-1 block text-xs text-fg-3">{log.actorName}{log.targetUserId ? ` → ${log.targetUserId}` : ""}</span></div>)}</div>
+            <div className="mt-3 space-y-2">{logs.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.logsNone)}</p> : filteredLogs.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.logsFilteredNone)}</p> : shownLogs.map((log) => <div key={log.id} data-testid={`cafe-manage-log-${log.id}`} className="border-b border-line/70 py-2"><div className="flex flex-wrap justify-between gap-2"><span className="text-xs font-semibold text-fg">{log.action}</span><time className="text-xs text-fg-3 tabular-nums">{formatCafeDate(log.createdAt)}</time></div><span className="mt-1 block text-xs text-fg-3">{log.actorName}{log.targetUserId ? ` → ${log.targetUserId}` : ""}</span></div>)}</div>
+            {shownLogs.length < filteredLogs.length ? <ShowMore label={moreLabel(filteredLogs.length - shownLogs.length)} onClick={() => setAllLogs(true)} /> : null}
           </section>
 
           {isOwner && cafe.status === "active" && (
-            <section id="cafe-manage-danger" className="scroll-mt-24 rounded-2xl border border-bad/25 bg-bad/5 px-4 py-1 sm:px-5">
-              <details className="group">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-base font-semibold text-bad [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                  <h2 className="m-0 text-base font-semibold text-bad">{t(COPY.navDanger)}</h2>
-                  <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-bad transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-                </summary>
-                <div className="border-t border-bad/20 pb-4 pt-3">
+            <section id="cafe-manage-danger" hidden={section?.id !== "cafe-manage-danger"} aria-labelledby="cafe-manage-danger-title" className="scroll-mt-24">
+              <h2 id="cafe-manage-danger-title" className="sr-only">{t(COPY.navDanger)}</h2>
+                <div>
                   <p className="m-0 text-xs text-fg-3">{t(COPY.dangerDescription)}</p>
                   <button type="button" onClick={() => void archiveCommunity()} className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-bad/35 px-3 py-2 text-xs font-semibold text-bad"><Trash2 size={13} />{t(COPY.archiveCafe)}</button>
                 </div>
-              </details>
             </section>
           )}
         </div>

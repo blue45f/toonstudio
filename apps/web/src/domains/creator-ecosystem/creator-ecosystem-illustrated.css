@@ -51,13 +51,3 @@
   box-shadow: 0 12px 32px color-mix(in oklch, var(--color-scrim) 18%, transparent);
   transform: rotate(-6deg);
 }
-
-/* 교육 카드 아트 헤더: 유형별 OKLCH 토큰 그라데이션 + 아이콘. */
-.creator-ecosystem-illustrated .edu-card-art { color: var(--color-on-accent); }
-.creator-ecosystem-illustrated .edu-card-art-icon { opacity: .94; }
-.creator-ecosystem-illustrated .edu-card-art-kind { font-size: 1.05rem; font-weight: 900; letter-spacing: -.01em; }
-.creator-ecosystem-illustrated .edu-card-art-spark { opacity: .65; }
-.creator-ecosystem-illustrated .edu-art-university { background: radial-gradient(circle at 15% 25%, color-mix(in oklch, var(--color-on-accent) 18%, transparent), transparent 55%), linear-gradient(135deg, var(--color-accent), var(--color-accent-2, var(--color-accent))); }
-.creator-ecosystem-illustrated .edu-art-academy { background: radial-gradient(circle at 85% 20%, color-mix(in oklch, var(--color-on-accent) 16%, transparent), transparent 55%), linear-gradient(120deg, var(--color-accent-2, var(--color-accent)), color-mix(in oklch, var(--color-accent) 72%, var(--color-canvas))); }
-.creator-ecosystem-illustrated .edu-art-public { background: radial-gradient(circle at 50% 115%, color-mix(in oklch, var(--color-on-accent) 18%, transparent), transparent 60%), linear-gradient(135deg, color-mix(in oklch, var(--color-accent) 76%, var(--color-canvas)), var(--color-accent-2, var(--color-accent))); }
-.creator-ecosystem-illustrated .edu-art-online { background: radial-gradient(circle at 80% 80%, color-mix(in oklch, var(--color-on-accent) 16%, transparent), transparent 55%), linear-gradient(140deg, var(--color-accent-2, var(--color-accent)), var(--color-accent)); }

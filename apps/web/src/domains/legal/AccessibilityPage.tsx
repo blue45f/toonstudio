@@ -119,7 +119,7 @@ export function AccessibilityPage() {
     <PageShell surfaceKind="legal">
       <div className="legal-scene !p-0">
         <SceneHead
-          scene="together"
+          scene="steady"
           size="hero"
           title={bi("접근성", "Accessibility")}
           action={{ label: copy.feedback, to: "/feedback?type=bug&tag=accessibility", icon: MessageSquarePlus }}

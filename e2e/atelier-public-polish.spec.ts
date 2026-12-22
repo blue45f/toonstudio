@@ -1,5 +1,7 @@
 import { expect, test } from "./fixtures/non-studio-test";
 
+import type { Page } from "@playwright/test";
+
 // API failures remain explicit; this suite verifies client-side interaction, not live writes.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -12,6 +14,16 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+/** 그림 머리의 ⋯. 좁은 화면에서는 아래 시트, 넓은 화면에서는 단추 곁의 목록으로 열린다. */
+async function openMore(page: Page, key: "Enter" | "Space" = "Enter") {
+  const trigger = page.getByRole("main").getByRole("button", { name: "더보기", exact: true });
+  await trigger.focus();
+  await page.keyboard.press(key);
+  const list = page.locator('.more-menu__popover[role="menu"], .more-menu__sheet[role="dialog"]');
+  await expect(list).toBeVisible();
+  return { trigger, list };
+}
+
 for (const width of [390, 1440]) {
   test(`${width}px community route keeps its current sections and real destinations usable`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -20,18 +32,25 @@ for (const width of [390, 1440]) {
     await page.goto("/community");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { level: 1, name: "커뮤니티", exact: true })).toBeVisible();
-    await expect(main.getByRole("group", { name: "커뮤니티 구역 보기 전환", exact: true })).toBeVisible();
-    // 본문 아래에는 '다음 작업' 글자 링크 한 줄만 남고 체험 데모·'창작 연결' 띠는 없다.
+    // 첫 화면의 갈래는 셋이고 모두 실제 화면으로 간다.
+    const branches = main.getByRole("group", { name: "커뮤니티 갈래", exact: true });
+    for (const [name, href] of [["대화", "/community/cafes"], ["홍보", "/community/promote/new"], ["구인", "/collaborate"]] as const) {
+      const branch = branches.getByRole("link", { name, exact: true });
+      await expect(branch).toHaveAttribute("href", href);
+      const box = await branch.boundingBox();
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0), name).toBeGreaterThanOrEqual(44);
+    }
+    // 본문 아래에 체험 데모·'창작 연결' 띠·'다음 작업' 줄을 덧붙이지 않는다.
     await expect(page.getByTestId("atelier-workbench")).toHaveCount(0);
-    await expect(page.locator(".site-creation-compass")).toHaveCount(0);
-    // 한 화면에 '다음 작업' 줄은 하나다. 본문 안 줄(data-site-shortcuts)은 아래 줄이 있으면 그 줄에 합쳐지고 따로 그리지 않는다.
-    await expect(main.getByRole("navigation", { name: "다음 작업", exact: true })).toHaveCount(1);
-    await expect(page.locator("[data-site-shortcuts]")).toHaveCount(0);
-    const participation = main.getByText("커뮤니티 종류 · 참여하기", { exact: true });
-    await participation.focus();
-    await page.keyboard.press("Enter");
-    await expect(participation).toBeFocused();
-    const gallery = main.getByRole("link", { name: "창작자 갤러리", exact: true });
+    await expect(page.locator(".site-creation-compass, [data-site-shortcuts]")).toHaveCount(0);
+    await expect(main.getByRole("navigation", { name: "다음 작업", exact: true })).toHaveCount(0);
+    // 나머지 길은 ⋯ 안에 있다. Escape로 닫으면 초점이 단추로 돌아온다.
+    const { trigger, list } = await openMore(page);
+    await page.keyboard.press("Escape");
+    await expect(list).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await openMore(page);
+    const gallery = list.locator("a").filter({ hasText: /^창작자 갤러리$/u });
     await expect(gallery).toBeVisible();
     await expect(gallery).toHaveAttribute("href", "/showcase");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
@@ -46,62 +65,50 @@ for (const width of [390, 1440]) {
 test("community section and guide controls remain keyboard-operable with reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/community");
-  const modes = page.getByRole("group", { name: "커뮤니티 구역 보기 전환", exact: true });
-  const all = modes.getByRole("button", { name: "전체 보기", exact: true });
+  const views = ["대화방 · 통합 피드", "승격 리그 · 활동", "작품 홍보 · 예고편", "전체 보기"];
   const league = page.getByRole("region", { name: "오픈 연재 승격 리그 및 창작자 성장 트랙", exact: true });
   const feed = page.getByRole("region", { name: "통합 커뮤니티 피드", exact: true });
-  const promotion = page.getByRole("heading", { name: "아마추어 작가의 첫 연재, 새로운 웹툰의 첫 독자", exact: true });
-  await expect(modes.getByRole("button")).toHaveCount(4);
-  await expect(modes.getByRole("button", { name: "대화방 · 통합 피드", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(all).toHaveAttribute("aria-pressed", "false");
-  // 기본 목적은 피드이며 전체 보기는 사용자가 별도로 선택한다.
-  await expect(league).toBeHidden();
+  const promotion = page.getByRole("region", { name: "작품 홍보 · 예고편", exact: true });
+  const checkedViews = async () => {
+    const { trigger, list } = await openMore(page);
+    const names = await list.locator('[role="menuitemcheckbox"][aria-checked="true"]').allInnerTexts();
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    return names.map((name) => name.trim()).filter((name) => views.includes(name));
+  };
+  // 기본 목적은 피드이며 다른 보기는 사용자가 ⋯에서 고른다.
+  expect(await checkedViews()).toEqual(["대화방 · 통합 피드"]);
   await expect(feed).toBeVisible();
+  await expect(league).toBeHidden();
   await expect(promotion).toBeHidden();
 
   for (const [name, key, visible, hidden] of [
-    ["승격 리그 · 활동", "Enter", league, [feed, promotion]],
-    ["대화방 · 통합 피드", "Space", feed, [league, promotion]],
-    ["작품 홍보 · 예고편", "Enter", promotion, [league, feed]],
+    ["승격 리그 · 활동", "Enter", [league], [feed, promotion]],
+    ["대화방 · 통합 피드", "Space", [feed], [league, promotion]],
+    ["작품 홍보 · 예고편", "Enter", [promotion], [league, feed]],
+    ["전체 보기", "Space", [feed, league, promotion], []],
   ] as const) {
-    const choice = modes.getByRole("button", { name, exact: true });
+    const { trigger, list } = await openMore(page, key);
+    const choice = list.getByRole("menuitemcheckbox", { name, exact: true });
     await choice.focus();
     await page.keyboard.press(key);
-    await expect(choice).toBeFocused();
-    await expect(choice).toHaveAttribute("aria-pressed", "true");
-    await expect(modes.locator('button[aria-pressed="true"]')).toHaveCount(1);
-    await expect(visible).toBeVisible();
+    await expect(list).toBeHidden();
+    await expect(trigger).toBeFocused();
+    for (const section of visible) await expect(section).toBeVisible();
     for (const section of hidden) await expect(section).toBeHidden();
+    expect(await checkedViews(), name).toEqual([name]);
   }
-  await all.focus();
-  await page.keyboard.press("Space");
-  await expect(all).toHaveAttribute("aria-pressed", "true");
-  // 전체 보기에서는 피드를 먼저 보여 주고 보조 구역은 기본 접힘으로 유지한다.
-  await expect(league).toBeHidden();
-  await expect(feed).toBeVisible();
-  await expect(promotion).toBeHidden();
-  for (const name of ["승격 리그 · 활동", "작품 홍보 · 예고편"]) {
-    const disclosure = page.locator("details.community-layout-disclosure").filter({ has: page.locator("summary", { hasText: name }) });
-    const toggle = disclosure.locator(":scope > summary");
-    await expect(disclosure).toHaveJSProperty("open", false);
-    await toggle.focus();
-    await page.keyboard.press("Enter");
-    await expect(disclosure).toHaveJSProperty("open", true);
-    await expect(toggle).toBeFocused();
-  }
-  await expect(league).toBeVisible();
-  await expect(promotion).toBeVisible();
+  // 전체 보기에서도 피드를 먼저 보여 준다.
+  const tops = await Promise.all([feed, league, promotion].map((section) => section.evaluate((element) => element.getBoundingClientRect().top)));
+  expect(tops[0]).toBeLessThan(tops[1]);
+  expect(tops[1]).toBeLessThan(tops[2]);
   await expect(page.locator("[data-site-shortcuts]")).toHaveCount(0);
 
-  // 본문 아래 '다음 작업' 글자 링크는 접지 않고 바로 키보드로 이동할 수 있다.
-  const next = page.getByRole("navigation", { name: "다음 작업", exact: true });
-  await expect(next).toHaveCount(1);
-  await expect(next.locator("img, button")).toHaveCount(0);
-  const resources = next.getByRole("link", { name: "소재 고르기", exact: true });
-  await expect(resources).toHaveAttribute("href", "/market/browse");
-  await resources.focus();
+  // 갈래 타일은 접지 않고 바로 키보드로 이동할 수 있다.
+  const chat = page.getByRole("group", { name: "커뮤니티 갈래", exact: true }).getByRole("link", { name: "대화", exact: true });
+  await chat.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/market\/browse$/u);
+  await expect(page).toHaveURL(/\/community\/cafes$/u);
   await expect(page.getByRole("main").getByRole("heading", { level: 1 }).first()).toBeVisible();
 });
 
@@ -114,13 +121,18 @@ test("artwork failures cannot block search in the current research workspace", a
     await route.fallback();
   });
   await page.goto("/research");
-  await expect(page.getByRole("heading", { level: 1, name: "창작 리서치 데스크", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "리서치", exact: true })).toBeVisible();
   const search = page.getByRole("region", { name: "리서치 통합 검색", exact: true });
   await expect(search).toBeVisible();
-  // 본문 아래에는 그림 없는 '다음 작업' 글자 링크만 있어 그림 실패와 무관하게 쓸 수 있다.
-  const next = page.getByRole("navigation", { name: "다음 작업", exact: true });
-  await expect(next.getByRole("link", { name: "배우기", exact: true })).toHaveAttribute("href", "/learn");
-  await expect(next.locator("img")).toHaveCount(0);
+  // 그림이 하나도 없어도 이름표와 ⋯ 안의 길은 그대로 쓸 수 있다.
+  const { list, trigger } = await openMore(page);
+  await expect(list.locator("a").filter({ hasText: /^제작 강좌$/u })).toHaveAttribute("href", "/learn");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  // 무엇을 찾을지는 검색창 아래 접힌 칸에서 고른다.
+  const scope = search.locator("details > summary").filter({ hasText: "시각 레퍼런스" });
+  await scope.press("Enter");
+  await expect(scope).toBeFocused();
   await search.getByRole("button", { name: /글로벌 판본/u }).click();
   await search.getByRole("searchbox", { name: "글로벌 판본 검색", exact: true }).fill("Alice in Wonderland");
   await search.getByRole("button", { name: "검색", exact: true }).click();
@@ -197,7 +209,8 @@ for (const mode of ["automatic scrolling", "keyboard fallback"] as const) {
     await expect(cards).toHaveCount(18);
     expect(await cardHrefs()).toEqual(tuesdayItems.slice(0, 18).map(({ slug }) => `/title/${slug}`));
     const downloading = page.waitForEvent("download");
-    await page.getByRole("button", { name: /내보내기/u }).click();
+    await page.locator("main .scene-head__more").click();
+    await page.locator(".more-menu__item").filter({ hasText: /^내보내기 \(\.ics\)/u }).click();
     const download = await downloading;
     await download.saveAs(info.outputPath("full-week-calendar.ics"));
     const content = await readFile(info.outputPath("full-week-calendar.ics"), "utf8");

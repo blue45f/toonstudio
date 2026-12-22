@@ -1,20 +1,20 @@
 import type { SceneId } from "@/shared/components/scene/scene-media";
 
-type Tool = { readonly scene: SceneId; readonly ko: string; readonly en: string; readonly howKo: string; readonly howEn: string };
+type Tool = { readonly scene: SceneId; readonly ko: string; readonly en: string; readonly howKo: string; readonly howEn: string; /** 자주 하는 일 열두 가지의 정물 그림. 있으면 첫 화면에 먼저 놓는다. */ readonly art?: string };
 
 /** 도구 하나에 장면 하나. 쓰는 법은 한 줄. */
 export const MANUAL_TOOLS: readonly Tool[] = [
-  { scene: "brush", ko: "붓", en: "Brush", howKo: "골라서 그어요", howEn: "Pick it and draw" },
-  { scene: "eraser", ko: "지우개", en: "Eraser", howKo: "지울 곳을 문질러요", howEn: "Rub what to erase" },
-  { scene: "fill", ko: "채우기", en: "Fill", howKo: "닫힌 칸을 눌러 채워요", howEn: "Tap a closed area to fill" },
-  { scene: "tone", ko: "톤", en: "Tone", howKo: "칸을 고르고 톤을 깔아요", howEn: "Pick an area, lay a tone" },
-  { scene: "balloon", ko: "말풍선", en: "Balloon", howKo: "끌어서 풍선을 놓아요", howEn: "Drag to place a balloon" },
-  { scene: "panel", ko: "칸", en: "Panel", howKo: "끌어서 칸을 나눠요", howEn: "Drag to split panels" },
+  { scene: "brush", art: "line", ko: "선 긋기", en: "Draw lines", howKo: "골라서 그어요", howEn: "Pick it and draw" },
+  { scene: "eraser", art: "erase", ko: "지우기", en: "Erase", howKo: "지울 곳을 문질러요", howEn: "Rub what to erase" },
+  { scene: "fill", art: "fill", ko: "채우기", en: "Fill", howKo: "닫힌 칸을 눌러 채워요", howEn: "Tap a closed area to fill" },
+  { scene: "tone", art: "tone", ko: "톤 깔기", en: "Lay tone", howKo: "칸을 고르고 톤을 깔아요", howEn: "Pick an area, lay a tone" },
+  { scene: "balloon", art: "balloon", ko: "말풍선", en: "Balloon", howKo: "끌어서 풍선을 놓아요", howEn: "Drag to place a balloon" },
+  { scene: "panel", art: "panels", ko: "칸 나누기", en: "Split panels", howKo: "끌어서 칸을 나눠요", howEn: "Drag to split panels" },
   { scene: "select", ko: "고르기", en: "Select", howKo: "둘러 그어 골라요", howEn: "Lasso to select" },
-  { scene: "layer", ko: "레이어", en: "Layer", howKo: "층을 끌어 순서를 바꿔요", howEn: "Drag layers to reorder" },
-  { scene: "move", ko: "옮기기", en: "Move", howKo: "골라서 끌어요", howEn: "Select, then drag" },
-  { scene: "color", ko: "색", en: "Color", howKo: "화면 색을 집어요", howEn: "Pick a color on canvas" },
-  { scene: "undo", ko: "되돌리기", en: "Undo", howKo: "한 단계 뒤로 가요", howEn: "Step back once" },
+  { scene: "layer", art: "layers", ko: "레이어", en: "Layers", howKo: "층을 끌어 순서를 바꿔요", howEn: "Drag layers to reorder" },
+  { scene: "move", art: "move", ko: "옮기기", en: "Move", howKo: "골라서 끌어요", howEn: "Select, then drag" },
+  { scene: "color", art: "color", ko: "색 고르기", en: "Pick a color", howKo: "화면 색을 집어요", howEn: "Pick a color on canvas" },
+  { scene: "undo", art: "rewind", ko: "되돌리기", en: "Undo", howKo: "한 단계 뒤로 가요", howEn: "Step back once" },
   { scene: "zoom", ko: "확대", en: "Zoom", howKo: "두 손가락으로 벌려요", howEn: "Pinch to zoom" },
   { scene: "steady", ko: "손떨림", en: "Steady", howKo: "보정 값을 올려요", howEn: "Raise stabilizer" },
   { scene: "mirror", ko: "대칭", en: "Mirror", howKo: "한쪽만 그려요", howEn: "Draw one side" },
@@ -26,7 +26,7 @@ export const MANUAL_TOOLS: readonly Tool[] = [
   { scene: "crop", ko: "자르기", en: "Crop", howKo: "틀을 끌어 잘라요", howEn: "Drag the frame" },
   { scene: "guide", ko: "안내선", en: "Guide", howKo: "자에서 끌어내요", howEn: "Drag from the ruler" },
   { scene: "stamp", ko: "도장", en: "Stamp", howKo: "눌러서 찍어요", howEn: "Tap to stamp" },
-  { scene: "pose", ko: "자세", en: "Pose", howKo: "관절을 끌어요", howEn: "Drag the joints" },
+  { scene: "pose", art: "pose", ko: "포즈 잡기", en: "Pose", howKo: "관절을 끌어요", howEn: "Drag the joints" },
   { scene: "model", ko: "3D", en: "3D", howKo: "돌려 보고 따라 그려요", howEn: "Orbit, then trace" },
   { scene: "trace", ko: "따라 그리기", en: "Trace", howKo: "밑그림을 흐리게", howEn: "Fade the underlay" },
   { scene: "lapse", ko: "과정 영상", en: "Timelapse", howKo: "그린 순서를 재생", howEn: "Replay your strokes" },
@@ -37,5 +37,5 @@ export const MANUAL_TOOLS: readonly Tool[] = [
   { scene: "burst", ko: "집중선", en: "Burst", howKo: "가운데를 찍어요", howEn: "Tap the center" },
   { scene: "slice", ko: "칸 자르기", en: "Slice", howKo: "선을 그어 나눠요", howEn: "Draw a line to split" },
   { scene: "speed", ko: "속도선", en: "Speed", howKo: "방향으로 그어요", howEn: "Stroke the direction" },
-  { scene: "share", ko: "내보내기", en: "Share", howKo: "크기를 고르고 받아요", howEn: "Pick a size, export" },
+  { scene: "share", art: "publish", ko: "내보내기", en: "Export", howKo: "크기를 고르고 받아요", howEn: "Pick a size, export" },
 ];

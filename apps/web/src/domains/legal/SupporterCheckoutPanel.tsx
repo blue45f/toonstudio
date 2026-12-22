@@ -28,6 +28,7 @@ import {
 
 import { getApiErrorMessage } from "@/platform/api";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const DEFAULT_AMOUNT = 5_000;
 const formatWon = (value: number) => `₩${value.toLocaleString("ko-KR")}`;
@@ -35,6 +36,7 @@ const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 export function SupporterCheckoutPanel() {
   const t = useT();
+  const bi = useBilingual("SupporterCheckoutPanel");
   const [searchParams, setSearchParams] = useSearchParams();
   const [config, setConfig] = useState<SupporterPaymentConfigResponse | null>(
     null,
@@ -212,23 +214,25 @@ export function SupporterCheckoutPanel() {
   return (
     <section
       id="supporter-checkout"
-      className="mt-6 rounded-3xl border border-accent/30 bg-card p-5 shadow-sm sm:p-7"
+      className="scroll-mt-24 rounded-lg border border-line bg-card p-4 sm:p-5"
       aria-labelledby="supporter-checkout-title"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold tracking-wide text-accent">
-            SECURE CHECKOUT
-          </p>
           <h2
             id="supporter-checkout-title"
-            className="mt-1 text-2xl font-bold text-fg"
+            className="text-xl font-bold text-fg"
           >
             {t("supportUs.checkout.title")}
           </h2>
-          <p className="mt-2 max-w-3xl text-sm leading-7 text-fg-2">
-            {t("supportUs.checkout.description")}
-          </p>
+          <details className="text-sm leading-7 text-fg-2">
+            <summary className="flex min-h-11 cursor-pointer items-center font-bold">{bi("결제 안내", "How payment works")}</summary>
+            <p className="max-w-3xl">{t("supportUs.checkout.description")}</p>
+            <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-fg-3">
+              <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+              {t("supportUs.checkout.security")}
+            </p>
+          </details>
         </div>
         {config?.mode === "test" ? (
           <span className="rounded-full border border-line bg-panel px-3 py-1 text-xs font-bold text-fg-2">
@@ -246,9 +250,9 @@ export function SupporterCheckoutPanel() {
             {error}
           </p>
         ) : (
-          <p className="mt-6 text-sm text-fg-3">
-            {t("supportUs.checkout.loading")}
-          </p>
+          <div role="status" className="mt-4 h-11 w-full max-w-xs animate-pulse rounded-xl bg-raised motion-reduce:animate-none">
+            <span className="sr-only">{t("supportUs.checkout.loading")}</span>
+          </div>
         )
       ) : !config.enabled ? (
         <div className="mt-6 rounded-2xl border border-line bg-panel/60 p-5">
@@ -340,6 +344,9 @@ export function SupporterCheckoutPanel() {
                 {formatWon(minAmount)} – {formatWon(maxAmount)}
               </p>
             </div>
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bi("이름·한마디 남기기", "Add a name or note")}</summary>
+              <div className="space-y-4 pt-2">
             <fieldset disabled={inputLocked}>
               <legend className="text-sm font-bold text-fg">
                 {t("supportUs.checkout.visibility")}
@@ -410,6 +417,8 @@ export function SupporterCheckoutPanel() {
                 className="mt-2 w-full resize-y rounded-xl border border-line bg-panel px-3 py-2 text-sm font-normal text-fg outline-none focus:border-accent"
               />
             </label>
+              </div>
+            </details>
 
             <label className="flex items-start gap-3 rounded-xl border border-line bg-panel/70 p-3 text-sm leading-6 text-fg-2">
               <input
@@ -501,10 +510,6 @@ export function SupporterCheckoutPanel() {
         </p>
       ) : null}
 
-      <p className="mt-5 flex items-start gap-2 text-xs leading-5 text-fg-3">
-        <ShieldCheck size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-        {t("supportUs.checkout.security")}
-      </p>
     </section>
   );
 }

@@ -7,17 +7,23 @@
  * 30%도 같은 내역에 구분돼 찍힌다.
  */
 
-import { ArrowLeft, Check, Clapperboard, Coins, Copy, FileSpreadsheet, RefreshCw } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Calculator, CalendarRange, Clapperboard, Coins, Copy, FileSpreadsheet, History, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import Link from "@/shared/navigation/router-link";
 import { ATELIER_HORIZON_PAGE_HEROES_24 } from "@/shared/audio/atelier-horizon-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { toast } from "@/shared/lib/toast-store";
+import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
+import { cn } from "@/shared/lib/utils";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
@@ -91,15 +97,6 @@ export function CutsRewardsPage() {
   const [recipientChoice, setRecipientChoice] = useState<string | null>(null);
   const [payoutModel, setPayoutModel] = useState<"toonstudio-70-30" | "tiktok-creator-rewards" | "youtube-shorts-rpm" | "webtoon-superlike">("toonstudio-70-30");
   const [retentionTier, setRetentionTier] = useState<"qualified-50" | "completion-75" | "loop-100">("qualified-50");
-  const [copiedSummary, setCopiedSummary] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
-
   useEffect(() => {
     const ensureSeeded = () => {
       if (useCutsStore.getState().clips.length === 0) {
@@ -230,33 +227,47 @@ export function CutsRewardsPage() {
     const summaryText = `[Cuts Rewards demo · no actual payout ${selectedPeriod.id}] ${mySettlement.displayName} · ${formatKrw(mySettlement.amountKrw)} (${formatCutsCount(mySettlement.qualifiedViews)} views)`;
     try {
       await navigator.clipboard.writeText(summaryText);
-      setCopiedSummary(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedSummary(false), 2200);
+      toast(t("정산 요약을 복사했어요", "Summary copied"), { tone: "success" });
     } catch {
-      setCopiedSummary(false);
+      toast(t("복사하지 못했어요", "Couldn't copy"), { tone: "error" });
     }
   };
 
+  const roleOptions = [
+    { id: "all", label: t("전체 구분", "All roles") },
+    { id: "original", label: t("내 작품", "My title") },
+    { id: "remix-original", label: t("팬 리믹스의 원작(30%)", "Original of remix (30%)") },
+    { id: "remix-creator", label: t("내가 만든 리믹스(70%)", "My remix (70%)") },
+  ] as const;
+
   return (
     <div className="cuts-rewards">
-      <SiteContextualSubNav pathnameOverride="/cuts/rewards" className="mb-4" />
-      <nav className="flex flex-wrap items-center gap-2" aria-label={t("컷츠 및 정산 이동", "Cuts and settlement navigation")}>
-        <Link href="/cuts" className="cuts-button cuts-button--ghost">
-          <ArrowLeft size={16} aria-hidden="true" /> {t("피드로 돌아가기", "Back to feed")}
-        </Link>
-        <Link href="/cuts/studio" className="cuts-button cuts-button--ghost">
-          <Clapperboard size={16} aria-hidden="true" /> {t("클립 만들기", "Create a clip")}
-        </Link>
-        <Link href="/creator/revenue" className="cuts-button cuts-button--ghost">
-          {t("창작자 수익·정산 대시보드", "Creator revenue dashboard")}
-        </Link>
-      </nav>
-      <h1 className="[word-break:keep-all]">
-        <Coins size={24} aria-hidden="true" /> {t("리워드 펀드 정산", "Reward fund settlement")}
-      </h1>
+      <SceneHead
+        scene="shells"
+        size="strip"
+        title={t("리워드", "Rewards")}
+        titleId="cuts-rewards-title"
+        corner={<SiteContextualSubNav pathnameOverride="/cuts/rewards" />}
+        action={actorId ? undefined : {
+          label: t("로그인", "Sign in"),
+          onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "cuts-rewards" }),
+        }}
+        moreLabel={t("더보기", "More")}
+        more={[
+          ...(loadState === "ready" && selectedPeriod && selectedSettlement ? [
+            { id: "scope", label: t("기간·받는 사람", "Period & recipient"), icon: CalendarRange, opensPanel: true, onSelect: () => openTuckedFold("cuts-rewards-scope") },
+            { id: "history", label: t("기간별 내역", "History by period"), icon: History, opensPanel: true, onSelect: () => openTuckedFold("cuts-rewards-history") },
+          ] : []),
+          { id: "split", label: t("분배 미리 계산", "Preview the split"), icon: Calculator, opensPanel: true, onSelect: () => openTuckedFold("cuts-rewards-split") },
+          { id: "feed", label: t("피드로 돌아가기", "Back to feed"), icon: ArrowLeft, to: "/cuts" },
+          { id: "studio", label: t("클립 만들기", "Create a clip"), icon: Clapperboard, to: "/cuts/studio" },
+          { id: "revenue", label: t("창작자 수익·정산", "Creator revenue"), icon: Coins, to: "/creator/revenue" },
+          { id: "csv", label: t("정산 명세 CSV 저장", "Export CSV"), icon: FileSpreadsheet, disabled: !mySettlement, onSelect: handleExportCsv },
+          { id: "copy", label: t("정산 요약 복사", "Copy summary"), icon: Copy, disabled: !mySettlement, onSelect: () => void handleCopySummary() },
+        ]}
+      />
 
-      <div className="my-4">
+      <div>
         <AtelierPageVisualHero
           testId="cuts-rewards-atelier-visual-hero"
           imageSrc={CUTS_REWARDS_HERO.src}
@@ -292,26 +303,6 @@ export function CutsRewardsPage() {
         </AtelierPageVisualHero>
       </div>
 
-      {!actorId ? (
-        <div className="cuts-studio__notice cuts-rewards__guest" role="note">
-          <p>
-            {t(
-              "지금은 게스트로 데모 정산을 보는 중이에요. 로그인하면 내 작품 정산으로 이어서 볼 수 있어요.",
-              "You're viewing a demo settlement as a guest. Sign in to see this connected to your own titles.",
-            )}
-          </p>
-          <button
-            type="button"
-            className="cuts-button cuts-button--primary min-h-11"
-            onClick={() =>
-              requestAuthModalOpen({ reason: "protected-action", source: "cuts-rewards" })
-            }
-          >
-            {t("로그인하기", "Sign in")}
-          </button>
-        </div>
-      ) : null}
-
       {loadState === "loading" ? (
         <div className="cuts-rewards__loading">
           <LoadingState
@@ -327,7 +318,7 @@ export function CutsRewardsPage() {
           <p>{t("정산을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.", "Couldn't load the settlement. Please try again in a moment.")}</p>
           <button
             type="button"
-            className="cuts-button cuts-button--primary min-h-11"
+            className="cuts-button cuts-button--ghost min-h-11"
             onClick={() => {
               setLoadState("loading");
               setReloadTick((tick) => tick + 1);
@@ -343,7 +334,7 @@ export function CutsRewardsPage() {
           <p>{t("새 정산을 불러오지 못해 이전에 계산한 정산을 그대로 보여주고 있어요.", "Couldn't refresh — showing the settlement calculated earlier.")}</p>
           <button
             type="button"
-            className="cuts-button cuts-button--primary min-h-11"
+            className="cuts-button cuts-button--ghost min-h-11"
             onClick={() => setReloadTick((tick) => tick + 1)}
           >
             <RefreshCw size={16} aria-hidden="true" /> {t("다시 시도", "Retry")}
@@ -365,6 +356,36 @@ export function CutsRewardsPage() {
 
       {loadState === "ready" && selectedPeriod && selectedSettlement ? (
         <>
+          <section className="cuts-rewards__summary" aria-label={t("정산 요약", "Settlement summary")}>
+            <svg viewBox="0 0 120 120" className="cuts-rewards__ring" role="img"
+              aria-label={t("전체 {{total}} 중 {{share}}", "{{share}} of {{total}} total")
+                .replace("{{total}}", formatCutsCount(selectedSettlement.totalQualifiedViews))
+                .replace("{{share}}", formatSharePercent(mySettlement?.shareRatio ?? 0))}>
+              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--color-line)" strokeWidth="14" />
+              <circle cx="60" cy="60" r="48" fill="none" stroke="var(--color-accent)" strokeWidth="14" pathLength={100}
+                strokeDasharray={`${(mySettlement?.shareRatio ?? 0) * 100} 100`} transform="rotate(-90 60 60)" />
+              <text x="60" y="67" textAnchor="middle" fill="var(--color-fg)" fontSize="20" fontWeight="800">
+                {formatSharePercent(mySettlement?.shareRatio ?? 0)}
+              </text>
+            </svg>
+            <div className="cuts-rewards__amount">
+              <span>
+                {selectedPeriod.status === "open"
+                  ? t("예상 정산액 (데모)", "Estimated payout (demo)")
+                  : t("예시 정산액 (데모)", "Example payout (demo)")}
+              </span>
+              <strong>{mySettlement ? formatKrw(mySettlement.amountKrw) : "—"}</strong>
+              <span>{periodLabel(selectedPeriod, t)}</span>
+            </div>
+          </section>
+
+          <div className="cuts-rewards__folds">
+          <SiteDisclosure id="cuts-rewards-scope" title={t("기간·받는 사람", "Period & recipient")} className={requestedPeriodParam || recipientChoice ? undefined : TUCKED_FOLD}>
+            {!actorId ? (
+              <p className="m-0 mb-3 text-sm text-fg-2 [word-break:keep-all]" role="note">
+                {t("게스트로 데모 정산을 보는 중", "Demo settlement for guests")}
+              </p>
+            ) : null}
           <div className="cuts-rewards__controls flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-wrap items-end gap-3">
               <label>
@@ -399,105 +420,45 @@ export function CutsRewardsPage() {
                 </select>
               </label>
             </div>
-            {mySettlement ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  data-testid="cuts-rewards-export-csv"
-                  onClick={handleExportCsv}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
-                >
-                  <FileSpreadsheet size={14} aria-hidden="true" />
-                  {t("정산 명세 CSV 저장", "Export CSV")}
-                </button>
-                <button
-                  type="button"
-                  data-testid="cuts-rewards-copy-summary"
-                  onClick={() => void handleCopySummary()}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
-                >
-                  {copiedSummary ? <Check size={14} aria-hidden="true" className="text-good" /> : <Copy size={14} aria-hidden="true" />}
-                  {copiedSummary ? t("정산 요약 복사됨", "Summary copied") : t("정산 요약 복사", "Copy summary")}
-                </button>
-              </div>
-            ) : null}
           </div>
-
-          <section
-            className="cuts-rewards__summary"
-            aria-label={t("정산 요약", "Settlement summary")}
-          >
-            <div className="cuts-rewards__card">
-              <span>
-                {selectedPeriod.status === "open"
-                  ? t("예상 정산액 (데모)", "Estimated payout (demo)")
-                   : t("예시 정산액 (데모)", "Example payout (demo)")}
-              </span>
-              <strong>{mySettlement ? formatKrw(mySettlement.amountKrw) : "—"}</strong>
-              <span>
-                {periodLabel(selectedPeriod, t)} ·{" "}
-                {!mySettlement
-                  ? t("이 기간에는 정산 내역이 없어요", "No settlement for this period")
-                  : selectedPeriod.status === "open"
-                    ? t("기간이 끝나면 확정돼요", "Finalized when the period closes")
-                    : t("정산 마감됨", "Period closed")}
-              </span>
-            </div>
-            <div className="cuts-rewards__card">
-              <span>{t("내 유효 조회", "My qualified views")}</span>
-              <strong>{mySettlement ? formatCutsCount(mySettlement.qualifiedViews) : "—"}</strong>
-              <span>
-                {t("전체 {{total}} 중 {{share}}", "{{share}} of {{total}} total")
-                  .replace("{{total}}", formatCutsCount(selectedSettlement.totalQualifiedViews))
-                  .replace("{{share}}", formatSharePercent(mySettlement?.shareRatio ?? 0))}
-              </span>
-            </div>
-            <div className="cuts-rewards__card">
-              <span>{t("이 기간 펀드 총액 (예시)", "Fund pool this period (example)")}</span>
-              <strong>{formatKrw(selectedPeriod.poolKrw)}</strong>
-              <span>
-                {selectedSettlement.unallocatedKrw > 0
-                  ? t("미배분 {{amount}}", "{{amount}} unallocated").replace(
-                      "{{amount}}",
-                      formatKrw(selectedSettlement.unallocatedKrw),
-                    )
-                   : t("예시 원장 기준 전액 배분", "Fully allocated in the demo ledger")}
-              </span>
-            </div>
-          </section>
+            <dl className="cuts-rewards__facts">
+              <div>
+                <dt>{t("상태", "Status")}</dt>
+                <dd>
+                  {!mySettlement
+                    ? t("이 기간에는 정산 내역이 없어요", "No settlement for this period")
+                    : selectedPeriod.status === "open"
+                      ? t("기간이 끝나면 확정돼요", "Finalized when the period closes")
+                      : t("정산 마감됨", "Period closed")}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("내 유효 조회", "My qualified views")}</dt>
+                <dd>{mySettlement ? formatCutsCount(mySettlement.qualifiedViews) : "—"} / {formatCutsCount(selectedSettlement.totalQualifiedViews)}</dd>
+              </div>
+              <div>
+                <dt>{t("이 기간 펀드 총액 (예시)", "Fund pool this period (example)")}</dt>
+                <dd>
+                  {formatKrw(selectedPeriod.poolKrw)} ·{" "}
+                  {selectedSettlement.unallocatedKrw > 0
+                    ? t("미배분 {{amount}}", "{{amount}} unallocated").replace("{{amount}}", formatKrw(selectedSettlement.unallocatedKrw))
+                    : t("예시 원장 기준 전액 배분", "Fully allocated in the demo ledger")}
+                </dd>
+              </div>
+            </dl>
+          </SiteDisclosure>
 
           {mySettlement ? (
+            <SiteDisclosure title={t("클립별 내역", "Per-clip breakdown")} badge={<span className="text-sm tabular-nums text-fg-2">{filteredClips.length}</span>}>
             <section aria-label={t("클립별 내역", "Per-clip breakdown")}>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2>{t("클립별 내역", "Per-clip breakdown")}</h2>
-                <div
-                  role="group"
-                  aria-label={t("정산 구분 필터", "Settlement role filter")}
-                  className="flex flex-wrap gap-1.5"
-                >
-                  {([
-                    ["all", t("전체 구분", "All roles")],
-                    ["original", t("내 작품", "My title")],
-                    ["remix-original", t("팬 리믹스의 원작(30%)", "Original of remix (30%)")],
-                    ["remix-creator", t("내가 만든 리믹스(70%)", "My remix (70%)")],
-                  ] as const).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      data-testid={`cuts-rewards-role-filter-${id}`}
-                      aria-pressed={roleFilter === id}
-                      onClick={() => selectRoleFilter(id)}
-                      className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors ${
-                        roleFilter === id
-                          ? "border-accent bg-accent-soft text-accent"
-                          : "border-line bg-card text-fg-2 hover:border-accent/45"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
+              <div className="mb-3 flex justify-end">
+                <MoreMenu
+                  label={t("정산 구분 필터", "Settlement role filter")}
+                  text={roleOptions.find((option) => option.id === roleFilter)?.label}
+                  items={roleOptions.map((option) => ({ ...option, active: roleFilter === option.id, onSelect: () => selectRoleFilter(option.id) }))}
+                />
               </div>
+              <PageExtra>
               <SurfaceTelemetryAudioHud
                 testId="cuts-rewards-telemetry-hud"
                 title={t("정산 구분별 유효 조회 분포", "Qualified views by settlement role")}
@@ -510,6 +471,7 @@ export function CutsRewardsPage() {
                   { id: "remix-fan", label: t("내 리믹스 70%", "My remix 70%"), value: remixCreatorViews, tone: "cool" },
                 ]}
               />
+              </PageExtra>
               {filteredClips.length === 0 ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-line bg-panel/45 px-4 py-4 text-xs text-fg-2">
                   <span>{t("선택한 구분에 해당하는 클립 내역이 없어요.", "No clips match the selected role filter.")}</span>
@@ -549,6 +511,7 @@ export function CutsRewardsPage() {
                 </div>
               )}
             </section>
+            </SiteDisclosure>
           ) : (
             <ActionableEmptyState
               icon={Clapperboard}
@@ -561,8 +524,8 @@ export function CutsRewardsPage() {
             />
           )}
 
+          <SiteDisclosure id="cuts-rewards-history" className={TUCKED_FOLD} title={t("기간별 내역", "History by period")} badge={<span className="text-sm tabular-nums text-fg-2">{periods.length}</span>}>
           <section aria-label={t("기간별 내역", "History by period")}>
-            <h2>{t("기간별 내역", "History by period")}</h2>
             <ul className="cuts-rewards__history">
               {periods.map((period) => {
                 const settlement = settlements.get(period.id);
@@ -597,18 +560,17 @@ export function CutsRewardsPage() {
               })}
             </ul>
           </section>
+          </SiteDisclosure>
+          </div>
         </>
       ) : null}
 
-      <details className="mt-6 rounded-2xl border border-line bg-panel p-4">
-        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
-          <span>{t("정산 방식·유지율 가중치 미리 계산해 보기", "Preview payout split & retention weights")}</span>
-          <span className="text-xs font-medium text-fg-3">{t("정책 미확정 · 예시 수치", "Policy undecided · example figures")}</span>
-        </summary>
+      <SiteDisclosure id="cuts-rewards-split" title={t("분배 미리 계산", "Preview the split")} className={cn("mt-3", TUCKED_FOLD)}>
+        <p className="m-0 text-xs text-fg-3">{t("정책 미확정 · 예시 수치", "Policy undecided · example figures")}</p>
         <section
           aria-label={t("숏폼 분배 기준 및 시청 유지율 시뮬레이터", "Short-form payout split and retention simulator")}
           data-testid="cuts-rewards-rea-rpm-simulator"
-          className="mt-3 border-t border-line/70 pt-3"
+          className="mt-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="break-keep text-xs font-bold text-fg">
@@ -697,7 +659,7 @@ export function CutsRewardsPage() {
             </div>
           </div>
         </section>
-      </details>
+      </SiteDisclosure>
     </div>
   );
 }

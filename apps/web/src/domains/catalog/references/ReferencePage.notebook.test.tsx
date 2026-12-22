@@ -29,6 +29,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+}
+
 describe("ReferencePage recent searches & notebook curation tools", () => {
   it("records recent searches in sessionStorage without breaking single searchbox/combobox invariants", () => {
     render(
@@ -39,9 +43,9 @@ describe("ReferencePage recent searches & notebook curation tools", () => {
 
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
     expect(screen.getAllByRole("combobox")).toHaveLength(1);
-    expect(screen.getByTestId("reference-fresh-ideas-link").getAttribute("href")).toBe(
-      "/studio?tool=fresh-ideas",
-    );
+    openMenu("더보기");
+    expect(screen.getAllByRole("menuitem").map((item) => item.getAttribute("href"))).toEqual(["/studio", "/studio?tool=fresh-ideas", null]);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.click(screen.getByRole("button", { name: /대원씨아이/ }));
     expect(screen.getByTestId("reference-recent-searches")).toBeTruthy();
@@ -106,16 +110,19 @@ describe("ReferencePage recent searches & notebook curation tools", () => {
     expect(initialArticles).toHaveLength(2);
     expect(initialArticles[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas:2");
 
-    fireEvent.click(screen.getByTestId("reference-notes-sort-title"));
+    openMenu("연구노트 정렬");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "제목순" }));
     const byTitle = screen.getAllByTestId(/reference-note-item-/);
     expect(byTitle[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas:2");
 
-    fireEvent.click(screen.getByTestId("reference-notes-genre-무협"));
+    openMenu("장르 필터");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "무협" }));
     const filteredArticles = screen.getAllByTestId(/reference-note-item-/);
     expect(filteredArticles).toHaveLength(1);
     expect(filteredArticles[0]?.getAttribute("data-testid")).toBe("reference-note-item-kmas:1");
 
-    fireEvent.click(screen.getByTestId("reference-copy-all-citations-btn"));
+    openMenu("노트 관리");
+    fireEvent.click(screen.getByRole("menuitem", { name: "일괄 출처 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("하늘의 검");
     expect(String(writeText.mock.calls[0]?.[0])).not.toContain("가을 골목길");

@@ -584,7 +584,14 @@
 
 @media (max-width: 44rem) {
   .mw-editor-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 폰에서는 결과(미리보기)를 먼저 보고, 그 아래에서 고친다. */
+  .mw-editor-right {
+    display: contents;
+  }
+  .mw-preview {
+    order: -1;
   }
   .mw-fieldrow {
     grid-template-columns: 1fr;
@@ -753,134 +760,6 @@
 
 /* ============ 히어로 ============ */
 
-.mw-hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: 1.25rem;
-  padding: 2.5rem 2rem 2.25rem;
-  margin-bottom: 1.5rem;
-  border: 1px solid var(--color-line);
-  background: var(--color-panel);
-  color: var(--color-fg);
-  text-align: center;
-}
-
-.mw-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--spectrum-pigment-draw, var(--color-accent)), var(--spectrum-pigment-3d, var(--color-cool)));
-}
-
-.mw-hero-inner {
-  position: relative;
-  z-index: 1;
-  max-width: 44rem;
-  margin-inline: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.mw-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  padding: 0.35rem 0.9rem;
-  border-radius: 9999px;
-  background: var(--spectrum-pigment-draw-soft, var(--color-accent-soft));
-  color: var(--spectrum-pigment-draw, var(--color-accent));
-}
-
-.mw-hero-title {
-  margin: 0;
-  font-size: clamp(1.9rem, 5vw, 3rem);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  color: var(--color-fg);
-  word-break: keep-all;
-  text-wrap: balance;
-}
-
-.mw-hero-subtitle {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.6;
-  color: var(--color-fg-2);
-  max-width: 36rem;
-  word-break: keep-all;
-}
-
-/* 핵심 액션 1개만 강조 — 드로잉 버밀리온 안료 기반 솔리드 CTA */
-.mw-cta-primary {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 48px;
-  font-size: 1rem;
-  font-weight: 700;
-  padding: 0.75rem 2rem;
-  border: none;
-  border-radius: 9999px;
-  color: var(--spectrum-pigment-draw-on, var(--color-on-accent));
-  background: var(--spectrum-pigment-draw, var(--color-accent));
-  cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.mw-cta-primary:hover {
-  opacity: 0.92;
-  transform: translateY(-1px);
-}
-
-.mw-cta-primary:active {
-  transform: scale(0.98);
-}
-
-.mw-cta-primary:focus-visible,
-.mw-hero-ghost:focus-visible,
-.mw-btn:focus-visible,
-.mw-empty-action:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
-
-.mw-cta-hint {
-  font-size: 0.8rem;
-  color: var(--color-fg-2);
-}
-
-.mw-hero-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-height: 44px;
-  background: var(--color-raised);
-  border: none;
-  color: var(--color-fg);
-  border-radius: 9999px;
-  padding: 0.5rem 1.2rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.15s ease;
-}
-
-.mw-hero-ghost:hover {
-  background: color-mix(in oklch, var(--color-raised) 82%, var(--color-fg) 18%);
-}
-
-/* ============ 3단계 안내 카드 ============ */
-
 .mw-steps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -983,14 +862,15 @@
   font-weight: 700;
   padding: 0.65rem 1.6rem;
   border-radius: 9999px;
-  border: none;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  min-height: 2.75rem;
+  border: 1px solid var(--color-line-strong);
+  background: transparent;
+  color: var(--color-fg);
   cursor: pointer;
 }
 
 .mw-empty-action:hover {
-  filter: brightness(1.08);
+  background: var(--color-raised);
 }
 
 /* ============ 고급 설정 접기 ============ */
@@ -1508,4 +1388,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
+}
+
+/* 접기 안에서는 테두리를 한 겹만 둔다. */
+.mw-fold {
+  margin-top: 0.75rem;
 }

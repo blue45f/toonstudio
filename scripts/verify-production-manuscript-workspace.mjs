@@ -277,6 +277,13 @@ async function assertTouchTargets(page, label) {
   assert.deepEqual(violations, [], `${label} has touch targets below 44px`);
 }
 
+/** 원고의 아홉 화면은 지금 화면 이름표를 눌러 여는 목록에 있다. */
+async function openManuscriptView(page, name) {
+  await page.getByRole("button", { name: /, 원고 운영 보기$/u }).click();
+  await page.locator(".more-menu__item").filter({ hasText: new RegExp(`^${name}$`, "u") }).click();
+  await expect(page.getByRole("button", { name: `${name}, 원고 운영 보기`, exact: true })).toBeVisible();
+}
+
 for (const fixture of [
   { width: 1440, height: 1100, touch: false, label: "desktop" },
   { width: 820, height: 1100, touch: true, label: "tablet" },
@@ -322,7 +329,7 @@ for (const fixture of [
       fullPage: true,
     });
 
-    await page.getByRole("tab", { name: "공정·원고" }).click();
+    await openManuscriptView(page, "공정·원고");
     await expect(page.getByRole("searchbox", { name: "원고·공정 검색" })).toBeVisible();
     await assertNoPageOverflow(page, fixture.width, `${fixture.label}-processes`);
     if (fixture.touch) await assertTouchTargets(page, `${fixture.label}-processes`);
@@ -341,18 +348,18 @@ for (const fixture of [
     });
     await expect(page.getByRole("heading", { name: "회차와 공정을 한 표에서 운영해요" })).toBeVisible();
 
-    await page.getByRole("button", { name: "필수 수정 확인", exact: true }).first().click();
+    await page.locator("button.production-row").filter({ hasText: "필수 수정 확인" }).first().click();
     await expect(page.getByRole("heading", { name: "필수 수정 2개를 처리하세요" })).toBeVisible();
     await assertNoPageOverflow(page, fixture.width, `${fixture.label}-unified-review`);
 
-    await page.getByRole("tab", { name: "전문 비교" }).click();
+    await openManuscriptView(page, "전문 비교");
     await expect(page.getByRole("heading", { name: "여러 공정·회차 원고를 한 작업대에서 비교해요" })).toBeVisible();
     await page.getByRole("button", { name: "4분할" }).click();
     await expect(page.getByLabel("4번 원고")).toBeVisible();
     await assertNoPageOverflow(page, fixture.width, `${fixture.label}-workbench`);
     if (fixture.touch) await assertTouchTargets(page, `${fixture.label}-workbench`);
 
-    await page.getByRole("tab", { name: "버전·비교" }).click();
+    await openManuscriptView(page, "버전·비교");
     await expect(page.getByRole("heading", { name: "수정한 페이지만 바꾸어 새 원고 버전을 구성해요" })).toBeVisible();
     await page.getByRole("button", { name: "전체 페이지 불러오기" }).click();
     await expect(page.getByRole("heading", { name: "새 페이지 구성 · 2장" })).toBeVisible();
@@ -360,11 +367,11 @@ for (const fixture of [
     await expect(page.getByLabel("페이지 구성 변경 요약")).toContainText("누락 0");
     await assertNoPageOverflow(page, fixture.width, `${fixture.label}-page-builder`);
 
-    await page.getByRole("tab", { name: "공유·내보내기" }).click();
+    await openManuscriptView(page, "공유·내보내기");
     await expect(page.getByRole("heading", { name: "원고 페이지를 바로 CBZ로 받아요" })).toBeVisible();
     await assertNoPageOverflow(page, fixture.width, `${fixture.label}-quick-export`);
 
-    await page.getByRole("tab", { name: "AI 도우미" }).click();
+    await openManuscriptView(page, "AI 도우미");
     await expect(page.getByRole("heading", { name: "선택 영역 음영·광원 보조를 끝까지 안내해요" })).toBeVisible();
     await expect(page.getByTestId("openai-assist-status-badge")).toHaveText("서버 OpenAI 키 확인 필요");
     await expect(page.getByTestId("openai-assist-key-notice")).toContainText("검수 fixture에는 서버 OpenAI 키가 없습니다.");
@@ -376,11 +383,11 @@ for (const fixture of [
     `${fixture.label}: 검수 중 AI 생성 요청이 발생했습니다. 상태 조회 fixture와 도우미 진입을 확인하세요.`);
     await assertNoPageOverflow(page, fixture.width, `${fixture.label}-focused-ai`);
 
-    await page.getByRole("tab", { name: "팀·권한" }).click();
+    await openManuscriptView(page, "팀·권한");
     await expect(page.getByRole("heading", { name: "역할 이름보다 실제 가능한 행동을 먼저 확인해요" })).toBeVisible();
     await assertNoPageOverflow(page, fixture.width, `${fixture.label}-role-presets`);
 
-    await page.getByRole("tab", { name: "시작 가이드" }).click();
+    await openManuscriptView(page, "시작 가이드");
     await expect(page.getByRole("heading", { name: "역할별 대표 과업을 실제 화면에서 완주해요" })).toBeVisible();
     await assertNoPageOverflow(page, fixture.width, `${fixture.label}-adoption`);
     if (fixture.touch) await assertTouchTargets(page, `${fixture.label}-adoption`);

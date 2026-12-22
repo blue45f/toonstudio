@@ -10,14 +10,16 @@ vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() })
 afterEach(cleanup);
 
 describe("EngineeringVideosPage 첫 화면", () => {
-  it("발표 · 영상 정체성 칩과 핵심 요약을 보여준다", () => {
+  it("실제 영상을 먼저 보이고 핵심 요약을 소개에 보여준다", () => {
     render(
       <MemoryRouter initialEntries={["/about/technology/videos"]}>
         <EngineeringVideosPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/발표 · 영상|Present · Video/u)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "영상" })).toBeTruthy();
+    expect(document.querySelector("video source[src='/brand/toonstudio-product-tour.mp4']")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "제품 투어" }).getAttribute("href")).toBe("/product-tour");
     expect(screen.getByRole("heading", { level: 2, name: /핵심 요약|Key summary/u })).toBeTruthy();
   });
 });

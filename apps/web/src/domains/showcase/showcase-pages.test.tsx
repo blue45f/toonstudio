@@ -399,16 +399,15 @@ describe("ToonStudioTechShowcasePage (/tech)", () => {
     expect(screen.getByTestId("research-paper-yata-yjs-2016")).toBeTruthy();
 
     // 고대비 토글
-    fireEvent.click(screen.getByText("비교·공유·화면 설정", { selector: "summary" }));
-    const hcButton = screen.getByTestId("tech-high-contrast-toggle");
-    fireEvent.click(hcButton);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(within(screen.getByRole("menu")).getByText("고대비로 보기"));
     expect(root.getAttribute("data-showcase-high-contrast")).toBe("true");
 
     // 영문 전환 시 전 탭 한글 잔류 0건
     act(() => {
       useI18n.getState().setLang("en");
     });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("The web technology behind ToonStudio");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Our technology");
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);
     fireEvent.click(screen.getByTestId("tech-tab-llm-mcp-api"));
     expect(root.textContent).not.toMatch(/[\uAC00-\uD7A3]/u);

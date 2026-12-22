@@ -4,6 +4,8 @@ import { decodeLayeredPsdOrPsb, encodeLayeredPsdOrPsb } from "@toonstudio/studio
 
 import { LAYERED_TEST_STATUS, layeredTestAsset, layeredTestResult } from "../tests/fixtures/layered-stage";
 
+import { chooseArtworkMenu, openArtworkFiles, openArtworkMenu } from "./fixtures/layered-stage-menu";
+
 const actor = { id: "layered-artist-a", name: "레이어 작가", email: "layered@example.test", image: null, role: "creator" };
 const emptyLibrary = { ratings: {}, reads: {}, subscriptions: {}, reviews: {}, likedReviews: {}, collections: [] };
 
@@ -51,9 +53,7 @@ async function bytesFromDownload(download: Download): Promise<Uint8Array> {
   return new Uint8Array(Buffer.concat(chunks));
 }
 async function showExportControls(workbench: Locator) {
-  const button = workbench.getByRole("button", { name: "레이어 PSD", exact: true });
-  if (!(await button.isVisible())) await workbench.getByText("내보내기", { exact: true }).click();
-  await expect(button).toBeVisible();
+  await openArtworkFiles(workbench);
 }
 async function overflow(page: Page) {
   expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
@@ -117,7 +117,7 @@ test("실제 이미지 계약과 브러시·PSD·PNG·계정 저장을 데스크
   expect(storedInk.length).toBeGreaterThan(0);
   expect(storedInk.every((pixel) => pixel.x >= strokeBounds.left && pixel.x <= strokeBounds.right
     && pixel.y >= strokeBounds.top && pixel.y <= strokeBounds.bottom)).toBe(true);
-  await workbench.getByRole("button", { name: "전후 비교", exact: true }).click();
+  await chooseArtworkMenu(workbench, "전후 비교");
   const [pngDownload] = await Promise.all([
     page.waitForEvent("download"), workbench.getByRole("button", { name: "PNG 저장", exact: true }).click(),
   ]);
@@ -165,7 +165,8 @@ test("가져온 폴더·가시성·순서는 화면과 다시 저장한 PSD에�
   const workbench = page.locator("[data-layered-stage-workbench]");
   await workbench.getByText("AI로 이어 그리기", { exact: true }).click();
   await expect(workbench.getByRole("button", { name: /선화\+채색 동시/u })).toBeDisabled();
-  await expect(workbench.getByRole("button", { name: "가져오기", exact: true })).toBeEnabled();
+  await expect(await openArtworkMenu(workbench, "가져오기")).toBeEnabled();
+  await page.keyboard.press("Escape");
   const input = encodeLayeredPsdOrPsb({ format: "psd", canvasWidth: 3, canvasHeight: 2, layers: [
     { kind: "folder", id: "folder", name: "숨김 스케치", visible: false, opacity: 0.5, children: [
       { kind: "raster", id: "inside", name: "폴더 안 선화", visible: true, opacity: 1, x: 1, y: 0, width: 1, height: 1,
@@ -175,7 +176,7 @@ test("가져온 폴더·가시성·순서는 화면과 다시 저장한 PSD에�
       rgba: Uint8Array.from([0, 0, 255, 255]) },
   ] });
   const [fileChooser] = await Promise.all([
-    page.waitForEvent("filechooser"), workbench.getByRole("button", { name: "가져오기", exact: true }).click(),
+    page.waitForEvent("filechooser"), chooseArtworkMenu(workbench, "가져오기"),
   ]);
   await fileChooser.setFiles({ name: "폴더-원고.psd", mimeType: "application/octet-stream", buffer: Buffer.from(input) });
   await expect(workbench.getByText("레이어 (2)")).toBeVisible();
@@ -207,8 +208,7 @@ test("기기 작화의 분리·명암 결과를 명시 적용한 뒤 개별 PNG�
   const apply = panel.getByRole("button", { name: "원고에 새 레이어로 적용", exact: true });
   const source = panel.getByRole("combobox", { name: "입력", exact: true });
   const exportArtwork = async (format: "PSD" | "PNG") => {
-    const menu = workbench.locator("summary").filter({ hasText: /^내보내기$/u });
-    if (await menu.locator("..").getAttribute("open") === null) await menu.click();
+    await openArtworkFiles(workbench);
     const button = workbench.getByRole("button", { name: format === "PSD" ? /^레이어 PSD/u : "PNG 저장" });
     const [download] = await Promise.all([page.waitForEvent("download"), button.click()]);
     return bytesFromDownload(download);
@@ -225,13 +225,13 @@ test("기기 작화의 분리·명암 결과를 명시 적용한 뒤 개별 PNG�
     { kind: "raster", id: "source", name: "작화 원본", visible: true, opacity: 1, x: 0, y: 0, width, height, rgba },
   ] });
   const [fileChooser] = await Promise.all([
-    page.waitForEvent("filechooser"), workbench.getByRole("button", { name: /^(원고·PSD 가져오기|가져오기)$/u }).click(),
+    page.waitForEvent("filechooser"), chooseArtworkMenu(workbench, "가져오기"),
   ]);
   await fileChooser.setFiles({ name: "작화-원본.psd", mimeType: "application/octet-stream", buffer: Buffer.from(input) });
   await expect(workbench.getByRole("heading", { name: "레이어 (1)", exact: true })).toBeVisible();
   await expect(saved).toContainText("자동 저장됨");
   const originalPng = await exportArtwork("PNG");
-  await workbench.getByRole("button", { name: "기기에서 작화", exact: true }).click();
+  await chooseArtworkMenu(workbench, "기기에서 작화");
   const split = panel.getByRole("checkbox", { name: "인물·배경 함께 분리" });
   await expect(split).not.toBeChecked();
   await preview.click();

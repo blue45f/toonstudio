@@ -143,7 +143,9 @@ test("AI 상담을 재전송하고 같은 대화로 상담원 답변을 받는�
   expect(state.sentIds.at(-1)).toBe(state.sentIds.at(-2));
 
   await chat.getByRole("button", { name: "이 대화로 운영자 연결", exact: true }).click();
-  await expect(chat.locator(".customer-support__badge")).toHaveText("운영자 답변 대기");
+  // 첫 이름표가 상담 상태, 둘째는 사람과 이어진 동안만 붙는 실시간 표시다.
+  await expect(chat.locator(".customer-support__badge").first()).toHaveText("운영자 답변 대기");
+  await expect(chat.locator('.customer-support__badge[data-status="live"]')).toBeVisible();
   // 긴 대화로 실제 스크롤 영역과 키보드 접근성을 확인한다.
   for (let index = 0; index < 8; index += 1) append("admin", `이전 상담원 안내 ${index + 1}`);
   append("admin", "상담원이 저장 내역을 확인했습니다.");
@@ -155,7 +157,8 @@ test("AI 상담을 재전송하고 같은 대화로 상담원 답변을 받는�
   expect(overflow.right).toBeLessThanOrEqual(overflow.width);
   expect(overflow.scroll).toBeLessThanOrEqual(overflow.client + 1);
   await chat.getByRole("button", { name: "문의 종료", exact: true }).click();
-  await expect(chat.locator(".customer-support__badge")).toHaveText("종료");
+  await expect(chat.locator(".customer-support__badge").first()).toHaveText("종료");
+  await expect(chat.locator('.customer-support__badge[data-status="live"]')).toHaveCount(0);
   await expect(chat.getByLabel("문의 내용", { exact: true })).toHaveCount(0);
 });
 

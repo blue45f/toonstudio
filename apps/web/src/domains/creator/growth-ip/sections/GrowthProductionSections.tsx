@@ -79,7 +79,6 @@ export function AssistantSourcingSection({ state, update, notify, notice }: Grow
     <GrowthSection
       id="assistants"
       icon={UsersRound}
-      eyebrow="GLOBAL ASSISTANT SOURCING"
       title={bi("해외 어시스트·업무보조 소싱 보드", "Global assistant sourcing board")}
       description={bi("국가·언어·역할·시간대 겹침·단가·포트폴리오·검증 여부를 비교해요. 플랫폼이 실제 고용주가 되거나 송금을 대행하는 것으로 오인되지 않도록 ‘후보 수집 → 검증 → 계약’ 단계를 분리해요.", "Compare region, language, role, time overlap, rate, portfolio and verification. Candidate collection, verification and contracting stay separate.")}
       notice={notice}
@@ -216,7 +215,6 @@ export function StoryAdaptationSection({ state, update, notify, notice }: Growth
     <GrowthSection
       id="story"
       icon={BookOpen}
-      eyebrow="SYNOPSIS · WEB NOVEL · ADAPTATION"
       title={bi("시놉시스와 웹소설 → 웹툰 각색 흐름", "Synopsis and web novel → webtoon adaptation")}
       description={bi("로그라인·기획의도·세계관·캐릭터·시즌 아크를 작품 기획으로 관리하고, 웹소설 회차를 웹툰 에피소드 묶음으로 변환하는 편집 가능한 각색 초안을 만들어요.", "Manage logline, premise, world, characters and season arc, then build editable webtoon episode groupings from novel chapters.")}
       notice={notice}
@@ -374,7 +372,6 @@ export function VoiceDialogueSection({ state, update, notify, notice, speechAdap
     <GrowthSection
       id="voice"
       icon={Mic2}
-      eyebrow="VOICE DIALOGUE"
       title={bi("웹툰 컷·말풍선 단위 음성 대사", "Panel and balloon-level voice dialogue")}
       description={bi("회차·컷·화자·언어 메타데이터를 저장하고 브라우저 TTS로 바로 검수하거나, 권리를 확보한 음성 파일을 현재 세션에 연결해 재생해요. 자동 재생은 기본으로 사용하지 않아요.", "Store episode, panel, speaker and locale metadata, proof with browser TTS, or attach owned voice audio for the current session. Autoplay stays off.")}
       notice={notice}

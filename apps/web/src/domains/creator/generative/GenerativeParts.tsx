@@ -1,15 +1,16 @@
-import { Box, Check, ChevronRight, CircleAlert, Film, ImagePlus, LoaderCircle, RotateCcw, Wand2 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Check, ChevronRight, CircleAlert, ImagePlus, LoaderCircle, RotateCcw } from "lucide-react";
 import { useId, useState } from "react";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 import { AiStudioConditionList } from "../ai/AiStudioSurfaceNav";
-import { AI_HUB_PATH, AI_RUNTIME_ANCHOR, LUNA_ART_BASE } from "../ai/ai-studio-hub";
+import { AI_HUB_PATH, AI_RUNTIME_ANCHOR } from "../ai/ai-studio-hub";
 import {
   GENERATIVE_MODES,
+  generativeMode,
   INFERENCE_STEPS,
   inferenceStepIndex,
   type GenerativeMode,
@@ -19,12 +20,13 @@ import {
 import type { InferenceJob, InferenceKind } from "./media-inference-client";
 import type { MediaServerProbe } from "./useMediaInference";
 
-const MODE_ICONS: Readonly<Record<InferenceKind, LucideIcon>> = {
-  "image-to-video": Film,
-  "image-to-3d": Box,
-  "render-to-2d": Wand2,
+const MODE_ART: Readonly<Record<InferenceKind, string>> = {
+  "image-to-video": "/brand/ink-tide/jobs/effect.webp",
+  "image-to-3d": "/brand/ink-tide/jobs/model.webp",
+  "render-to-2d": "/brand/ink-tide/jobs/line.webp",
 };
 
+/** 준비 상태는 점과 두세 글자로. 색만으로 알리지 않는다. */
 function ReadinessBadge({ readiness }: { readonly readiness: GenerativeModeReadiness }) {
   const bt = useBilingual("GenerativeParts.readiness");
   const label = readiness.state === "ready"
@@ -32,27 +34,20 @@ function ReadinessBadge({ readiness }: { readonly readiness: GenerativeModeReadi
     : readiness.state === "checking"
       ? bt("확인 중", "Checking")
       : readiness.state === "offline"
-        ? bt("서버 연결 안 됨", "Server offline")
-        : bt("모델 준비 필요", "Model setup needed");
+        ? bt("연결 안 됨", "Offline")
+        : bt("준비 전", "Not ready");
   return (
-    <span className={cn(
-      "inline-flex min-h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-bold",
-      readiness.state === "ready"
-        ? "border-good/45 bg-good/12 text-fg"
-        : readiness.state === "checking"
-          ? "border-line bg-raised text-fg-2"
-          : "border-warn/45 bg-warn/12 text-fg",
-    )}>
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-fg-2">
       <span aria-hidden="true" className={cn(
-        "size-1.5 rounded-full",
-        readiness.state === "ready" ? "bg-good" : readiness.state === "checking" ? "bg-fg-3" : "bg-warn",
+        "size-2 rounded-full",
+        readiness.state === "ready" ? "bg-good" : readiness.state === "checking" ? "bg-fg-3" : "border-2 border-warn",
       )} />
       {label}
     </span>
   );
 }
 
-/** Luna 말풍선과 함께 변환 방식을 고르는 시작 카드. */
+/** 변환 방식을 고르는 그림 세 장. 고른 그림에만 테두리를 두른다. */
 export function GenerativeModePicker({
   selected,
   readinessOf,
@@ -66,66 +61,41 @@ export function GenerativeModePicker({
 }) {
   const bt = useBilingual("GenerativeModePicker");
   const titleId = useId();
+  const current = generativeMode(selected);
   return (
-    <section
-      aria-labelledby={titleId}
-      className="relative overflow-hidden rounded-[2rem] border border-line bg-[radial-gradient(circle_at_0%_0%,color-mix(in_oklch,var(--color-accent)_20%,transparent),transparent_44%),var(--color-panel)] p-4 shadow-lg sm:p-6"
-    >
-      <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-stretch">
-        <div className="flex items-end gap-3 lg:flex-col lg:items-stretch">
-          <img
-            src={`${LUNA_ART_BASE}-320.webp`}
-            width={320}
-            height={319}
-            decoding="async"
-            alt=""
-            aria-hidden="true"
-            className="size-20 shrink-0 rounded-2xl border border-line bg-canvas object-cover object-[center_18%] lg:h-44 lg:w-full"
-          />
-          <div className="min-w-0 rounded-2xl border border-accent/35 bg-card/90 p-3 text-sm leading-6 text-fg-2 shadow-sm">
-            <strong className="block text-sm font-bold text-fg">Luna</strong>
-            {bt("무엇으로 바꿔 볼까요? 방식을 고르면 필요한 입력과 결과를 먼저 알려 드릴게요.", "What shall we transform? Pick a mode and I'll show the input it needs and what you'll get.")}
-          </div>
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wide text-accent">Step 1</p>
-          <h2 id={titleId} className="mt-1 text-2xl font-bold tracking-[-0.03em] text-fg">
-            {bt("무엇으로 바꿔 볼까요?", "What would you like to create?")}
-          </h2>
-          <div className="mt-4 grid gap-3 md:grid-cols-3" role="group" aria-label={bt("변환 방식", "Conversion mode")}>
-            {GENERATIVE_MODES.map((mode) => {
-              const Icon = MODE_ICONS[mode.kind];
-              const active = mode.kind === selected;
-              return (
-                <button
-                  key={mode.kind}
-                  type="button"
-                  aria-pressed={active}
-                  disabled={disabled}
-                  onClick={() => onSelect(mode)}
-                  className={cn(
-                    "flex h-full min-w-0 flex-col rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60",
-                    active ? "border-accent bg-accent-soft" : "border-line bg-card/85 hover:border-line-strong hover:bg-raised/60",
-                  )}
-                >
-                  <span className="flex items-start justify-between gap-2">
-                    <span className={cn("grid size-10 place-items-center rounded-xl", active ? "bg-accent text-on-accent" : "bg-panel text-accent")}>
-                      <Icon size={18} aria-hidden="true" />
-                    </span>
-                    <ReadinessBadge readiness={readinessOf(mode.kind)} />
-                  </span>
-                  <strong className="mt-3 block text-base font-bold text-fg">{bt(mode.title.ko, mode.title.en)}</strong>
-                  <span className="mt-1 block text-xs leading-5 text-fg-2">{bt(mode.summary.ko, mode.summary.en)}</span>
-                  <span className="mt-3 grid gap-1 border-t border-line pt-3 text-xs leading-5 text-fg-3">
-                    <span><b className="font-bold text-fg-2">{bt("입력", "Input")}</b> · {bt(mode.input.ko, mode.input.en)}</span>
-                    <span><b className="font-bold text-fg-2">{bt("결과", "Output")}</b> · {bt(mode.output.ko, mode.output.en)}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+    <section aria-labelledby={titleId}>
+      <h2 id={titleId} className="sr-only">{bt("무엇으로 바꿔 볼까요?", "What would you like to create?")}</h2>
+      <div className="grid grid-cols-3 gap-3 sm:max-w-2xl sm:gap-5" role="group" aria-label={bt("변환 방식", "Conversion mode")}>
+        {GENERATIVE_MODES.map((mode) => {
+          const active = mode.kind === selected;
+          return (
+            <button
+              key={mode.kind}
+              type="button"
+              aria-pressed={active}
+              disabled={disabled}
+              onClick={() => onSelect(mode)}
+              className="flex min-w-0 flex-col items-start text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              <img
+                src={MODE_ART[mode.kind]}
+                alt=""
+                width={480}
+                height={480}
+                decoding="async"
+                className={cn("aspect-[4/3] w-full object-cover", active && "outline-3 outline-accent")}
+              />
+              <strong className="mt-2 block text-sm font-bold text-fg">{bt(mode.title.ko, mode.title.en)}</strong>
+              <ReadinessBadge readiness={readinessOf(mode.kind)} />
+            </button>
+          );
+        })}
       </div>
+      <PageExtra>
+        <p className="m-0 text-sm leading-6 text-fg-2">{bt(current.summary.ko, current.summary.en)}</p>
+        <p className="m-0 text-sm leading-6 text-fg-2"><b>{bt("넣을 것", "Input")}</b> · {bt(current.input.ko, current.input.en)}</p>
+        <p className="m-0 text-sm leading-6 text-fg-2"><b>{bt("받는 것", "Output")}</b> · {bt(current.output.ko, current.output.en)}</p>
+      </PageExtra>
     </section>
   );
 }
@@ -145,79 +115,64 @@ export function MediaServerStatusCard({
   const bt = useBilingual("MediaServerStatusCard");
   const ready = readiness.state === "ready";
   const headline = probe.phase === "checking"
-    ? bt("ToonStudio 추론 서버 상태를 확인하고 있어요.", "Checking the ToonStudio inference server…")
+    ? bt("서버를 확인하고 있어요.", "Checking the ToonStudio inference server…")
     : probe.phase === "failed"
-      ? bt("추론 서버에 연결하지 못했어요.", "Couldn't reach the inference server.")
+      ? bt("서버에 연결하지 못했어요.", "Couldn't reach the inference server.")
       : ready
-        ? bt(`추론 서버 준비됨 · ${mode.title.ko} 실행 가능`, `Inference server ready · ${mode.title.en} available`)
-        : bt(`${mode.title.ko}에 필요한 모델이 아직 준비되지 않았어요.`, `The model for ${mode.title.en} isn't set up yet.`);
+        ? bt(`${mode.title.ko} 준비됨`, `${mode.title.en} ready`)
+        : bt("아직 준비 중인 방식이에요.", "This mode isn't ready yet.");
   return (
-    <section
-      aria-labelledby="generate-server-title"
-      className={cn(
-        "rounded-3xl border p-4 sm:p-5",
-        ready ? "border-good/40 bg-good/8" : probe.phase === "checking" ? "border-line bg-panel/70" : "border-warn/40 bg-warn/8",
-      )}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", ready ? "bg-good/20 text-good" : probe.phase === "checking" ? "bg-raised text-fg-2" : "bg-warn/20 text-warn")}>
-            {probe.phase === "checking"
-              ? <LoaderCircle size={18} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              : ready ? <Check size={18} aria-hidden="true" /> : <CircleAlert size={18} aria-hidden="true" />}
-          </span>
-          <div className="min-w-0">
-            <h2 id="generate-server-title" className="text-base font-bold text-fg" aria-live="polite">{headline}</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-2">
-              {probe.phase === "failed" && probe.detail
-                ? probe.detail
-                : bt("실제 모델이 설치되고 작업 저장소가 준비된 기능만 실행해요. 외부 유료 생성 서비스로 자동 전환하지 않고, 결과의 캐릭터 동일성·형태·권리는 사용 전에 확인해 주세요.", "Only modes with an installed model and job storage can run. We never switch to paid services automatically — check likeness, shape and rights before using a result.")}
-            </p>
-            {readiness.state === "missing" && readiness.missing.length > 0 ? (
-              <p className="mt-1 text-xs leading-5 text-fg-3">
-                {bt("준비가 필요한 항목", "Missing")}: {readiness.missing.join(", ")}
-              </p>
-            ) : null}
-          </div>
-        </div>
+    <section aria-labelledby="generate-server-title" className="space-y-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className={cn("shrink-0", ready ? "text-good" : probe.phase === "checking" ? "text-fg-2" : "text-warn")}>
+          {probe.phase === "checking"
+            ? <LoaderCircle size={20} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            : ready ? <Check size={20} aria-hidden="true" /> : <CircleAlert size={20} aria-hidden="true" />}
+        </span>
+        <h2 id="generate-server-title" className="mr-auto text-sm font-bold text-fg" aria-live="polite">{headline}</h2>
         {probe.phase !== "checking" ? (
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
+            aria-label={bt("다시 확인", "Check again")}
+            className="inline-flex size-11 items-center justify-center rounded-lg text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <RotateCcw size={14} aria-hidden="true" />
-            {bt("다시 확인", "Check again")}
+            <RotateCcw size={18} aria-hidden="true" />
           </button>
         ) : null}
       </div>
+      {probe.phase === "failed" && probe.detail ? <p className="m-0 text-sm text-fg-2">{probe.detail}</p> : null}
 
       {!ready && probe.phase !== "checking" ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          <span className="text-xs font-bold text-fg-2">{bt("지금 할 수 있는 대안", "What you can do now")}</span>
-          <Link
-            href={`${AI_HUB_PATH}#${AI_RUNTIME_ANCHOR}`}
-            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-accent/40 bg-card px-3 text-xs font-bold text-accent hover:bg-accent-soft"
-          >
-            {bt("내 AI 런타임에서 같은 변환 실행", "Run it on my AI runtime")}
-            <ChevronRight size={14} aria-hidden="true" />
-          </Link>
-          <Link
-            href={mode.alternative.href}
-            className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:text-fg"
-          >
-            {bt(mode.alternative.label.ko, mode.alternative.label.en)}
-            <ChevronRight size={14} aria-hidden="true" />
-          </Link>
-        </div>
+        <Link
+          href={mode.alternative.href}
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-accent underline underline-offset-4"
+        >
+          {bt(mode.alternative.label.ko, mode.alternative.label.en)}
+          <ChevronRight size={16} aria-hidden="true" />
+        </Link>
       ) : null}
 
-      <details className="group mt-4 rounded-2xl border border-line bg-card/60 px-3 py-1">
+      <details className="group border-y border-line">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
-          {bt("비용·로그인·데이터·결과 조건", "Cost, sign-in, data and output")}
+          {bt("비용·로그인·보내는 자료", "Cost, sign-in and data")}
           <ChevronRight size={16} className="transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
         </summary>
+        {readiness.state === "missing" && readiness.missing.length > 0 ? (
+          <p className="m-0 text-sm leading-6 text-fg-2">
+            {bt("준비가 필요한 항목", "Missing")}: {readiness.missing.join(", ")}
+          </p>
+        ) : null}
         <AiStudioConditionList surfaceId="generate" className="pb-3 pt-1" />
+        <p className="m-0 pb-3 text-sm leading-6 text-fg-2">
+          {bt("실제로 준비된 기능만 실행하고, 유료 서비스로 몰래 바꾸지 않아요. 캐릭터가 똑같이 나온다고 보장하지 않으니 결과를 확인하세요.", "Only features that are really ready run, and nothing silently switches to a paid service. Character likeness isn't guaranteed, so check the result.")}
+        </p>
+        {!ready && probe.phase !== "checking" ? (
+          <Link href={`${AI_HUB_PATH}#${AI_RUNTIME_ANCHOR}`} className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-accent underline underline-offset-4">
+            {bt("내 컴퓨터로 같은 변환 하기", "Run it on my computer")}
+            <ChevronRight size={16} aria-hidden="true" />
+          </Link>
+        ) : null}
       </details>
     </section>
   );

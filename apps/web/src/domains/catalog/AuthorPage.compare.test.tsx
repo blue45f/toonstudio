@@ -28,6 +28,12 @@ vi.mock("@/shared/components/title-card", () => ({
   ),
 }));
 
+/** 더보기나 고르개를 열고 항목을 돌려준다. */
+function menuItem(menu: string | RegExp, item: string | RegExp) {
+  fireEvent.keyDown(screen.getByRole("button", { name: menu }), { key: "Enter" });
+  return screen.getByRole("menuitem", { name: item });
+}
+
 function LocationProbe() {
   const loc = useLocation();
   return <output data-testid="author-location">{`${loc.pathname}${loc.search}`}</output>;
@@ -93,17 +99,33 @@ describe("AuthorPage 참여작 정렬·매체 필터·대표 2작 비교 브리�
       </MemoryRouter>,
     );
 
-    const compareLink = screen.getByTestId("author-compare-works-link");
-    expect(compareLink.className).toContain("min-h-11");
-    expect(compareLink.getAttribute("href")).toBe("/compare?a=beta-toon&b=alpha-novel");
+    expect(menuItem("더보기", "대표 2작 비교").getAttribute("href")).toBe("/compare?a=beta-toon&b=alpha-novel");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
-    fireEvent.click(screen.getByTestId("author-works-type-webtoon"));
+    const filter = screen.getByRole("button", { name: "참여작 거르기와 순서" });
+    expect(filter.textContent).toBe("전체 · 평점 높은 순");
+    fireEvent.keyDown(filter, { key: "Enter" });
+    expect(screen.getByRole("menuitemcheckbox", { name: "평점 높은 순" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "웹툰" }));
+    expect(filter.textContent).toBe("웹툰 · 평점 높은 순");
     expect(screen.queryByTestId("work-card-alpha-novel")).toBeNull();
     expect(screen.getByTestId("work-card-beta-toon")).toBeTruthy();
     expect(screen.getByTestId("author-location").textContent).toContain("type=webtoon");
 
-    fireEvent.click(screen.getByTestId("author-copy-view-link"));
+    fireEvent.click(menuItem("더보기", "주소 복사"));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText.mock.calls[0]?.[0]).toContain("sort=rating");
+  });
+
+  it("표지는 12편까지 먼저 보이고 더 보기로 나머지를 편다", () => {
+    const works = Array.from({ length: 15 }, (_, index) => ({ ...SAMPLE_WORKS[0], id: `many-${index}`, slug: `many-${index}`, title: `작품 ${index}` }));
+    resource.read.mockReturnValue({
+      data: { author: "윤작가", works, totalViews: 1, avg: 4, genres: [], generatedAt: "2026-11-01T00:00:00.000Z", source: "catalog" },
+      loading: false, error: null, notFound: false, reload: resource.reload,
+    });
+    render(<MemoryRouter initialEntries={["/author/a"]}><Routes><Route path="/author/:name" element={<AuthorPage />} /></Routes></MemoryRouter>);
+    expect(screen.getAllByTestId(/^work-card-/u)).toHaveLength(12);
+    fireEvent.click(screen.getByRole("button", { name: "작품 3편 더 보기" }));
+    expect(screen.getAllByTestId(/^work-card-/u)).toHaveLength(15);
   });
 });

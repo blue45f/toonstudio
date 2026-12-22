@@ -46,7 +46,7 @@ describe("보조 디바이스 6대 연동 기술 매뉴얼 섹션", () => {
   it("6대 보조 디바이스 매뉴얼·키보드 스크롤 가능 표·정직한 Safari/TTL 사실·정본 링크를 렌더링한다", () => {
     renderSection();
 
-    expect(screen.getByText("보조 디바이스 연동 매뉴얼")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "보조 기기 연결" })).toBeTruthy();
 
     const cards = [...document.querySelectorAll<HTMLElement>("[data-companion-manual-card]")];
     expect(cards).toHaveLength(6);
@@ -173,7 +173,7 @@ describe("보조 디바이스 6대 연동 기술 매뉴얼 섹션", () => {
     cleanup();
     useI18n.setState({ lang: "en" });
     renderSection();
-    expect(screen.getByText("COMPANION DEVICES MANUAL")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Companion devices" })).toBeTruthy();
     expect(document.body.textContent).toContain("≥ 82%");
     expect(document.body.textContent).not.toContain(">=");
     expect(document.body.textContent).not.toMatch(/[가-힣]/u);

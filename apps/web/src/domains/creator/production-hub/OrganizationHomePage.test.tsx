@@ -104,11 +104,17 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); window.localStorage.clear(); });
 
+/** 쪽 머리의 작업 이름표를 열어 다른 작업으로 간다. */
+function goTask(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /, 조직 작업 선택$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 describe("organization home (server contract)", () => {
   it("does not fetch organization or team data when signed out", () => {
     mocks.userId = null;
     render(<App />);
-    expect(screen.getByRole("heading", { name: "로그인하면 조직을 만들고 팀을 묶을 수 있어요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "로그인하면 팀을 조직으로 묶을 수 있어요" })).toBeTruthy();
     expect(mocks.listOrgs).not.toHaveBeenCalled();
     expect(mocks.listTeams).not.toHaveBeenCalled();
   });
@@ -116,11 +122,11 @@ describe("organization home (server contract)", () => {
   it("renders the server organization with members, invites and notices", async () => {
     render(<App />);
     expect(await screen.findByText("희준 스튜디오")).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "구성원·초대" }));
+    goTask("구성원·초대");
     // 구성원 목록은 서버 상세 응답에서 온다 — 로컬 모델에는 없던 데이터다.
     expect(screen.getByText("동료 작가")).toBeTruthy();
     expect(screen.getByText(/new@example\.com/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "공지" }));
+    goTask("공지");
     expect(screen.getByRole("heading", { name: "조직 공지" })).toBeTruthy();
     expect(screen.getByText("금주 휴재")).toBeTruthy();
     // 조직 상태는 더 이상 이 기기 localStorage에 저장되지 않는다.
@@ -157,7 +163,7 @@ describe("organization home (server contract)", () => {
     mocks.listOrgs.mockResolvedValue({ organizations: [serverDetail.organization] });
     render(<App />);
     await screen.findByText("동료 작가");
-    fireEvent.click(screen.getByRole("link", { name: "구성원·초대" }));
+    goTask("구성원·초대");
     expect(screen.queryByRole("button", { name: "프로필 편집" })).toBeNull();
     expect(screen.queryByRole("button", { name: "초대 만들기" })).toBeNull();
     expect(screen.queryByRole("button", { name: "공지 등록" })).toBeNull();
@@ -187,7 +193,7 @@ describe("organization home (server contract)", () => {
     });
     mocks.acceptOrg.mockResolvedValue({ organizationId: "org-9", revision: 1 });
     render(<App />);
-    fireEvent.click(screen.getByRole("link", { name: "초대 수락" }));
+    goTask("초대 수락");
     fireEvent.change(await screen.findByLabelText("초대 토큰"), { target: { value: token } });
     fireEvent.click(screen.getByRole("button", { name: "초대 확인" }));
     expect(await screen.findByText("초대받은 스튜디오")).toBeTruthy();
@@ -199,12 +205,12 @@ describe("organization home (server contract)", () => {
     render(<App />);
     await screen.findByText("희준 스튜디오");
     expect(screen.queryByRole("heading", { name: "조직 구성원" })).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "구성원·초대" }));
+    goTask("구성원·초대");
     const email = screen.getByLabelText("이메일로 초대");
     fireEvent.change(email, { target: { value: "draft@example.com" } });
-    fireEvent.click(screen.getByRole("link", { name: "공지" }));
+    goTask("공지");
     expect(screen.queryByRole("button", { name: "초대 만들기" })).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "구성원·초대" }));
+    goTask("구성원·초대");
     expect(screen.getByLabelText("이메일로 초대")).toBe(email);
     expect(email).toHaveProperty("value", "draft@example.com");
     expect(mocks.commandOrg).not.toHaveBeenCalled();
@@ -222,7 +228,7 @@ describe("organization home (server contract)", () => {
     serverDetail = detail({ linkedWorkspaceIds: ["team-a"] });
     mocks.listOrgs.mockResolvedValue({ organizations: [serverDetail.organization] });
     render(<App />);
-    fireEvent.click(screen.getByRole("link", { name: "프로필·백업" }));
+    goTask("프로필·백업");
     // 백업 카드가 서버 조직 홈에 실제로 붙어 있어야 한다 — 패널 파일만 있고
     // 마운트가 없던 상태(서버 계약 이관 때 소실)를 고정한다.
     expect(await screen.findByRole("heading", { name: "조직 백업·내보내기" })).toBeTruthy();
@@ -233,7 +239,7 @@ describe("organization home (server contract)", () => {
   it("states plainly that organization membership grants no manuscript access", async () => {
     render(<App />);
     expect(await screen.findByText(/조직에 소속돼도 원고 접근 권한은 생기지 않아요/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "프로필·백업" }));
+    goTask("프로필·백업");
     expect(screen.getByRole("heading", { name: "서버 작업이 더 필요한 조직 기능" })).toBeTruthy();
   });
 });

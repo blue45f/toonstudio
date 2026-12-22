@@ -16,41 +16,7 @@
   overflow-wrap: anywhere;
 }
 .collection-shelf { padding-block: clamp(1.25rem, 3vw, 2.75rem) 4rem; }
-.collection-shelf-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, auto);
-  gap: 1rem 2rem;
-  justify-content: space-between;
-  align-items: start;
-  margin-block-end: 1.5rem;
-}
-.collection-shelf-title {
-  display: flex;
-  align-items: flex-start;
-  gap: clamp(.75rem, 1.5vw, 1.25rem);
-}
-.collection-shelf-title > div { min-width: 0; }
-.collection-shelf-title h1 {
-  margin-block: .35rem .5rem;
-  font: 800 clamp(1.8rem, 3.25vw, 3rem)/1.17 var(--shelf-face);
-  letter-spacing: -.04em;
-  text-wrap: balance;
-}
-.collection-shelf-title p {
-  max-width: 62ch;
-  color: var(--shelf-muted);
-  line-height: 1.65;
-}
-.collection-shelf-title p:first-child {
-  font-size: .875rem;
-  line-height: 1.4;
-  font-weight: 700;
-}
-.collection-shelf-share { min-width: 0; max-width: 32rem; }
-.collection-shelf-actions,
 .collection-shelf-tools,
-.collection-shelf-tools [role="group"],
-.collection-shelf-progress > div:first-child,
 .collection-peek-bar,
 .collection-peek-steps,
 .collection-peek-meta {
@@ -59,10 +25,9 @@
   align-items: center;
   gap: .5rem;
 }
-.collection-shelf-actions { justify-content: flex-end; }
-.collection-shelf-actions button,
 .collection-shelf-empty button,
-.collection-shelf-tools button,
+.collection-shelf-search button,
+.collection-works-more,
 .collection-works-inspect,
 .collection-peek button,
 .collection-peek .collection-primary {
@@ -82,25 +47,12 @@
   line-height: 1.35;
   cursor: pointer;
 }
-.collection-shelf .collection-primary,
 .collection-peek .collection-primary {
   color: var(--shelf-label);
   background: var(--shelf-action);
   border-color: var(--shelf-action);
 }
-.collection-shelf-actions button:disabled { cursor: default; }
-.collection-shelf-actions button:disabled:not(.collection-primary) { opacity: .55; }
-.collection-shelf-share summary {
-  display: list-item;
-  width: fit-content;
-  min-height: 2.75rem;
-  margin-inline-start: auto;
-  padding-block: .75rem;
-  cursor: pointer;
-  color: var(--shelf-muted);
-  font-size: .875rem;
-  font-weight: 650;
-}
+.collection-shelf-share h2 { margin: 0; font-size: 1rem; font-weight: 700; }
 .collection-shelf-share :is(p, code),
 .collection-shelf-manual {
   display: block;
@@ -126,46 +78,41 @@
   border-radius: .4rem;
   font-size: 1rem;
 }
+.collection-shelf-tools {
+  margin-block: 1rem;
+  gap: .75rem 1rem;
+}
+/* 내가 이 목록을 얼마나 읽었는지는 막대 하나로 보인다. 자세한 수는 쪽 머리의 안내 단추에 있다. */
 .collection-shelf-progress {
-  padding-block-start: .85rem;
-  border-block-start: 1px solid var(--shelf-ink);
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex: 0 1 14rem;
+  min-width: 8rem;
+  margin-inline-start: auto;
   font-size: .9375rem;
   font-variant-numeric: tabular-nums;
 }
-.collection-shelf-progress > div:first-child {
-  justify-content: space-between;
-  gap: .35rem 1.5rem;
-}
-.collection-shelf-progress strong { display: inline-flex; align-items: center; gap: .5rem; }
-.collection-shelf-progress span { color: var(--shelf-muted); }
 .collection-shelf-progress [role="progressbar"] {
+  flex: 1;
   overflow: hidden;
-  height: .35rem;
-  margin-block-start: .85rem;
+  height: .5rem;
+  border-radius: 999px;
   background: var(--shelf-rule);
 }
 .collection-shelf-progress [role="progressbar"] > div {
   height: 100%;
-  background: var(--folio-signal, var(--shelf-action));
+  background: var(--shelf-action);
+  transform-origin: left center;
 }
-.collection-shelf-tools {
-  margin-block: 1.4rem 1rem;
-  justify-content: space-between;
-  gap: .8rem 1.5rem;
-}
-.collection-shelf-tools [role="group"] { gap: .35rem; }
-.collection-shelf-tools [role="group"] button { border-color: transparent; }
-.collection-shelf-tools [aria-pressed="true"] {
-  color: var(--shelf-paper);
-  background: var(--shelf-ink);
-}
+.collection-shelf-progress [role="progressbar"]:dir(rtl) > div { transform-origin: right center; }
 .collection-shelf-search {
-  flex: 1 1 17rem;
+  flex: 1 1 100%;
   display: flex;
   align-items: center;
   gap: .6rem;
   min-width: 0;
-  max-width: 24rem;
+  max-width: 26rem;
   padding-inline: .85rem 0;
   border: 1px solid var(--shelf-border);
   border-radius: .55rem;
@@ -200,14 +147,17 @@
   margin: 0;
   list-style: none;
 }
-.collection-works-grid > li { min-width: 0; }
+.collection-works-grid > li { position: relative; min-width: 0; container-type: inline-size; }
 .collection-works-inspect {
-  width: 100%;
-  margin-block-start: .5rem;
-  font-size: .875rem;
-  background: var(--shelf-tone);
-  border-color: transparent;
+  /* 표지(3:4) 오른쪽 아래 귀퉁이. */
+  position: absolute;
+  z-index: 3;
+  inset-block-start: calc(133.33cqi - 3.25rem);
+  inset-inline-end: .5rem;
+  padding: 0;
+  border-radius: 999px;
 }
+.collection-works-more { display: flex; width: min(100%, 20rem); margin: 1.75rem auto 0; }
 .collection-shelf-empty {
   display: grid;
   justify-items: center;
@@ -285,16 +235,16 @@
 .collection-peek-story { line-height: 1.75; }
 .collection-peek-info p + p { color: var(--shelf-muted); font-size: .9375rem; }
 .collection-peek-story { grid-area: story; white-space: pre-line; }
-.collection-shelf :is(.collection-shelf-share, .collection-shelf-tools, .collection-shelf-empty) :focus-visible,
+.collection-shelf :is(.collection-shelf-search, .collection-shelf-empty) :focus-visible,
+.collection-shelf .collection-works-more:focus-visible,
 .collection-shelf .collection-works-inspect:focus-visible,
 .collection-peek :is(button, a):focus-visible {
   outline: 3px solid var(--shelf-ink);
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  .collection-shelf :is(.collection-shelf-actions button, .collection-shelf-tools button, .collection-works-inspect, .collection-shelf-empty button):enabled:hover,
+  .collection-shelf :is(.collection-shelf-search button, .collection-works-inspect, .collection-works-more, .collection-shelf-empty button):enabled:hover,
   .collection-peek button:hover { border-color: var(--shelf-ink); }
-  .collection-shelf .collection-primary:enabled:hover,
   .collection-peek .collection-primary:hover {
     color: var(--shelf-paper);
     background: var(--shelf-ink);
@@ -302,7 +252,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .collection-shelf-progress [role="progressbar"] > div {
-    transition: width .25s var(--folio-ease, ease-out);
+    transition: transform .25s var(--folio-ease, ease-out);
   }
   .collection-peek-body { animation: collection-peek-in .18s var(--folio-ease, ease-out); }
   @keyframes collection-peek-in {
@@ -311,9 +261,6 @@
   }
 }
 @media (max-width: 68rem) {
-  .collection-shelf-head { grid-template-columns: minmax(0, 1fr); }
-  .collection-shelf-actions { justify-content: start; }
-  .collection-shelf-share summary { margin-inline-start: 0; }
   .collection-works-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 50rem) {
@@ -321,19 +268,6 @@
   .collection-shelf-search { max-width: none; }
 }
 @media (max-width: 38rem) {
-  .collection-shelf-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .collection-shelf-actions button { padding-inline: .5rem; font-size: .875rem; }
-  .collection-shelf-actions .collection-primary { grid-column: 1 / -1; }
-  .collection-shelf-tools [role="group"] {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: 100%;
-  }
-  .collection-shelf-tools [role="group"] button { padding-inline: .2rem; font-size: .875rem; }
-  .collection-shelf-search { flex-basis: 100%; }
   .collection-works-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .collection-peek,
   .collection-peek:dir(rtl) {
@@ -355,7 +289,6 @@
   .collection-peek-bar .collection-primary { padding-inline: .65rem; font-size: .875rem; }
 }
 @media (forced-colors: active) {
-  .collection-shelf-tools button[aria-pressed="true"] { outline: 2px solid Highlight; }
   .collection-shelf-progress [role="progressbar"] > div { background: Highlight; }
   .collection-peek { border-color: CanvasText; }
 }

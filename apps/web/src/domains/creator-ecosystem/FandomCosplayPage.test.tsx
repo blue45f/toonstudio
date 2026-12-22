@@ -27,7 +27,7 @@ afterEach(cleanup);
 describe("팬덤 · 코스프레 허브 페이지", () => {
   it("안전 가이드와 팬 피드를 함께 렌더링한다", () => {
     renderPage();
-    expect(screen.getByRole("heading", { name: "팬덤 · 코스프레 허브" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "팬덤" })).toBeTruthy();
     expect(screen.getByText("팬덤 문화를 지키는 세 가지 약속")).toBeTruthy();
     expect(screen.getByText("촬영 동의 우선")).toBeTruthy();
     expect(screen.getByText("개인정보 · 미성년자 보호")).toBeTruthy();
@@ -36,7 +36,7 @@ describe("팬덤 · 코스프레 허브 페이지", () => {
 
   it("행사 글 모아보기는 커뮤니티로 연결된다", () => {
     renderPage();
-    const link = screen.getByRole("link", { name: /행사 글 모아보기/ });
+    const link = screen.getByRole("link", { name: "행사 글 보기" });
     expect(link.getAttribute("href")).toBe("/community");
   });
 });

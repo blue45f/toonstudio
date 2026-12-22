@@ -106,7 +106,7 @@ describe("회차 목록으로 돌아가기", () => {
     fireEvent.keyDown(window, { key: "]" });
     expect(screen.getByTestId("reader-location").textContent).toContain("/title/fog-signal/read/3?");
     expect(screen.getByRole("link", { name: "1화 목록으로" }).getAttribute("href")).toBe(detail);
-    expect(screen.getByRole("link", { name: "회차 목록" }).getAttribute("href")).toBe(detail);
+    expect(screen.getByRole("link", { name: "회차 목록", hidden: true }).getAttribute("href")).toBe(detail);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.getByTestId("reader-location").textContent).toBe(detail);
     expect(screen.getByTestId("reader-location").getAttribute("data-return-episode")).toBe("1");
@@ -121,7 +121,7 @@ describe("회차 목록으로 돌아가기", () => {
     resource.data = { title: makeTitle(), episodes: [{ number: 1, status: "scheduled" }, { number: 2 }] };
     renderReader(path, titleEpisodeRowState("fog-signal", 1));
     expect(screen.getByRole("link", { name: "회차 목록으로 돌아가기" }).getAttribute("href")).toBe(`${detail}#episodes`);
-    fireEvent.click(screen.getByRole("link", { name: "회차 목록" }));
+    fireEvent.click(screen.getByRole("link", { name: "회차 목록", hidden: true }));
     expect(screen.getByTestId("reader-location").getAttribute("data-return-episode")).toBeNull();
   });
 });
@@ -148,7 +148,7 @@ describe("TitleReaderPage — 뷰어 셸", () => {
   it("공식 감상 안내·간결한 회차 정보·상하단 회차 동선을 그린다", () => {
     renderReader("/title/fog-signal/read/2");
     expect(within(screen.getByRole("region", { name: "회차 정보" })).getByText("2화")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1, name: "공식 플랫폼에서 작품을 감상하세요" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "안개 속의 신호" })).toBeTruthy();
     // 플랫폼 딥링크가 1차 동선이다
     const platform = screen.getByRole("link", { name: /에서 읽기/ });
     expect(platform.getAttribute("href")).toBe("/api/go/naver-webtoon?to=https%3A%2F%2Fcomic.naver.com%2Fexample");
@@ -156,7 +156,7 @@ describe("TitleReaderPage — 뷰어 셸", () => {
     expect(screen.getByRole("link", { name: "작품 상세로 나가기" }).getAttribute("href")).toBe(
       "/title/fog-signal",
     );
-    expect(screen.getByRole("link", { name: "회차 목록" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: "회차 목록", hidden: true }).getAttribute("href")).toBe(
       "/title/fog-signal#episodes",
     );
     // 이전/다음 회차 (하단 바 — 끝 카드의 "다음 화 N화"와 구분해 정확히 일치로 찾는다)
@@ -203,7 +203,7 @@ describe("TitleReaderPage — 뷰어 셸", () => {
 
   it("보기 설정 패널에서 배경 톤과 원고 폭을 바꾸고 로컬에 유지한다", () => {
     renderReader("/title/fog-signal/read/2");
-    fireEvent.click(screen.getByRole("button", { name: "보기 설정" }));
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
     expect(screen.getByRole("region", { name: "뷰어 환경 설정" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "세피아" }));
     fireEvent.click(screen.getByRole("button", { name: "넓게 900px" }));
@@ -270,7 +270,7 @@ describe("TitleReaderPage — 상태 구분", () => {
     appConfig.showAvailability = false;
     renderReader("/title/fog-signal/read/2");
     expect(screen.queryByRole("link", { name: /에서 읽기/u })).toBeNull();
-    expect(screen.getByRole("link", { name: "작품 상세로" }).getAttribute("href")).toBe("/title/fog-signal");
+    expect(screen.getByRole("link", { name: "감상 경로 찾기" }).getAttribute("href")).toBe("/title/fog-signal");
     cleanup();
     appConfig.showAvailability = true;
     resource.data = { title: makeTitle({ availability: [{ platformId: "naver-webtoon", pricing: "free", url: "javascript:alert(1)" }] }) };
@@ -420,7 +420,7 @@ it("원고 없는 안내에서는 보기 설정을 열어 둔 메뉴가 시간 �
   vi.useFakeTimers();
   try {
     renderReader("/title/fog-signal/read/2");
-    fireEvent.click(screen.getByRole("button", { name: "보기 설정" }));
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
     act(() => { vi.advanceTimersByTime(3000); });
     expect(screen.getByRole("banner").className).toContain("opacity-100");
     expect(screen.getByRole("region", { name: "뷰어 환경 설정" })).toBeTruthy();
@@ -430,7 +430,7 @@ it("원고 없는 안내에서는 보기 설정을 열어 둔 메뉴가 시간 �
 describe("TitleReaderPage — 페이지 소유 터치 크기 계약 (실측 아님)", () => {
   it("보기 설정·톤·폭 버튼에 48px 논리 최소크기를 명시한다", () => {
     renderReader("/title/fog-signal/read/2");
-    const settings = screen.getByRole("button", { name: "보기 설정" });
+    const settings = screen.getByRole("button", { name: "더보기" });
     expect(settings.classList.contains("size-12")).toBe(true);
     fireEvent.click(settings);
     for (const button of within(screen.getByRole("region", { name: "뷰어 환경 설정" })).getAllByRole("button")) {
@@ -457,6 +457,7 @@ describe("TitleReaderPage — 페이지 소유 터치 크기 계약 (실측 아�
 
   it("닫힌 후속 동선을 계속 접고 펼친 리뷰 액션에만 44px 최소높이를 둔다", () => {
     renderReader("/title/fog-signal/read/2");
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
     const bridge = screen.getByTestId("reader-rea-finish-bridge");
     expect(bridge.hasAttribute("open")).toBe(false);
     bridge.setAttribute("open", "");
@@ -475,7 +476,7 @@ describe("TitleReaderPage — 페이지 소유 터치 크기 계약 (실측 아�
 });
 
 describe("TitleReaderPage — 숨긴 메뉴와 Escape 초점", () => {
-  it.each(["보기 설정", "회차 빠른 이동"])("%s에 있던 초점을 M 숨김에서 root로 옮기고 복원한다", (name) => {
+  it.each(["더보기", "회차 빠른 이동"])("%s에 있던 초점을 M 숨김에서 root로 옮기고 복원한다", (name) => {
     const { container } = renderReader("/title/fog-signal/read/2");
     const toggle = screen.getByRole("button", { name });
     const root = container.querySelector("[data-reader-theme]");
@@ -498,7 +499,7 @@ describe("TitleReaderPage — 숨긴 메뉴와 Escape 초점", () => {
 
   it("설정을 열고 M을 반복해도 선택하던 칩 초점을 복원한다", () => {
     renderReader("/title/fog-signal/read/2");
-    fireEvent.click(screen.getByRole("button", { name: "보기 설정" }));
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
     const chip = screen.getByRole("button", { name: "세피아" });
     chip.focus();
     fireEvent.keyDown(chip, { key: "M" });
@@ -508,7 +509,7 @@ describe("TitleReaderPage — 숨긴 메뉴와 Escape 초점", () => {
   });
 
   it.each([
-    ["보기 설정", "뷰어 환경 설정", "세피아"],
+    ["더보기", "뷰어 환경 설정", "세피아"],
     ["회차 빠른 이동", "회차 빠른 이동 목록", null],
   ])("%s를 연 Escape는 패널만 닫고 토글로 복귀하며 다음 Escape만 상세로 간다", (toggleName, regionName, chipName) => {
     renderReader("/title/fog-signal/read/2");
@@ -528,7 +529,7 @@ describe("TitleReaderPage — 숨긴 메뉴와 Escape 초점", () => {
 
   it("패널을 연 채 M으로 숨긴 뒤 Escape해도 메뉴를 복원하고 토글에 초점을 둔다", () => {
     renderReader("/title/fog-signal/read/2");
-    const toggle = screen.getByRole("button", { name: "보기 설정" });
+    const toggle = screen.getByRole("button", { name: "더보기" });
     fireEvent.click(toggle);
     const chip = screen.getByRole("button", { name: "세피아" });
     chip.focus();
@@ -542,9 +543,9 @@ describe("TitleReaderPage — 숨긴 메뉴와 Escape 초점", () => {
 
   it("본문을 눌러 숨긴 경우도 메뉴 초점을 밖으로 옮기고 M으로 복원한다", () => {
     renderReader("/title/fog-signal/read/2");
-    const toggle = screen.getByRole("button", { name: "보기 설정" });
+    const toggle = screen.getByRole("button", { name: "더보기" });
     toggle.focus();
-    fireEvent.pointerDown(screen.getByRole("heading", { name: "공식 플랫폼에서 작품을 감상하세요" }));
+    fireEvent.pointerDown(screen.getByRole("heading", { name: "안개 속의 신호" }));
     expect(document.activeElement).not.toBe(toggle);
     fireEvent.keyDown(document.activeElement ?? window, { key: "m" });
     expect(document.activeElement).toBe(toggle);
@@ -578,11 +579,13 @@ describe("리더 시안의 공식 감상 동선", () => {
     resource.data = { title: makeTitle({ coverImage: "/real-catalog-cover.webp" }), episodes: [{ number: 2 }] };
     const view = renderReader("/title/fog-signal/read/2");
     const content = screen.getByRole("region", { name: "회차 내용" });
-    expect(within(content).getByRole("img", { name: "안개 속의 신호 표지" }).getAttribute("src")).toBe("/real-catalog-cover.webp");
+    // 바로 곁에 작품 이름이 있어 표지는 장식으로 읽는다.
+    const covers = Array.from(content.querySelectorAll("img"));
+    expect(covers.map((image) => [image.getAttribute("src"), image.getAttribute("alt")])).toEqual([["/real-catalog-cover.webp", ""]]);
     expect(within(content).getByRole("region", { name: "회차 정보" }).textContent).toContain("안개 속의 신호");
     resource.data = { title: makeTitle(), episodes: [{ number: 2 }] };
     view.rerender(readerElement("/title/fog-signal/read/2"));
-    expect(within(content).queryByRole("img")).toBeNull();
+    expect(content.querySelector('img[src="/real-catalog-cover.webp"]')).toBeNull();
     expect(content.querySelector(".reader-platform-cover")?.textContent).toContain("안개 속의 신호");
   });
 
@@ -601,13 +604,15 @@ describe("리더 시안의 공식 감상 동선", () => {
     renderReader("/title/fog-signal/read/2");
     const content = screen.getByRole("region", { name: "회차 내용" });
     const links = within(content).getAllByRole("link");
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(1);
     expect(links[0].getAttribute("href")).toBe("/api/go/naver-webtoon?to=https%3A%2F%2Fcomic.naver.com%2Fexample");
     expect(links[0].getAttribute("target")).toBe("_blank");
     expect(links[0].getAttribute("rel")).toBe("noopener noreferrer");
-    expect(links[1].getAttribute("href")).toBe("/title/fog-signal");
     expect(content.textContent).not.toContain("연결되면");
-    expect(content.textContent).toContain("읽기 진도를 기록하지 않아요");
+    // 상세로 가는 길과 진도를 적지 않는다는 안내는 더보기 안에 있다.
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+    expect(screen.getByRole("link", { name: "작품 상세로" }).getAttribute("href")).toBe("/title/fog-signal");
+    expect(screen.getByText(/읽기 진도를 기록하지 않아요/u).closest("[hidden]")).toBeNull();
     expect(screen.getAllByRole("link", { name: /^다음 화$/ })).toHaveLength(1);
   });
 
@@ -615,7 +620,8 @@ describe("리더 시안의 공식 감상 동선", () => {
     resource.data = { title: makeTitle({ availability: [{ platformId: "naver-webtoon", pricing: "free" }] }) };
     renderReader("/title/fog-signal/read/2");
     const content = screen.getByRole("region", { name: "회차 내용" });
-    expect(within(content).getByRole("heading", { name: "공식 감상 경로를 확인해 주세요" })).toBeTruthy();
+    expect(within(content).getByRole("link", { name: "감상 경로 찾기" })).toBeTruthy();
+    expect(screen.getByText(/작품 상세에서 공식 감상 경로를 확인해 주세요/u)).toBeTruthy();
     expect(within(content).getAllByRole("link")).toHaveLength(1);
     expect(within(content).getByRole("link").getAttribute("href")).toBe("/title/fog-signal");
   });
@@ -623,13 +629,14 @@ describe("리더 시안의 공식 감상 동선", () => {
   it("영문에서도 같은 공식 감상 경로와 진도 미기록 안내를 보존한다", () => {
     useI18n.setState({ lang: "en" });
     renderReader("/title/fog-signal/read/2");
-    expect(screen.getByRole("heading", { name: "Read this title on its official platform" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "안개 속의 신호" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Read on/ }).getAttribute("href")).toBe("/api/go/naver-webtoon?to=https%3A%2F%2Fcomic.naver.com%2Fexample");
-    expect(screen.getByText("Reading progress is not recorded because panels are not provided.")).toBeTruthy();
+    expect(screen.getByText(/Reading progress is not recorded because panels are not provided\./u)).toBeTruthy();
   });
 
   it("읽기 동선을 유지하며 부가 활동 3개를 한·영 접이식 메뉴로 제공한다", () => {
     renderReader("/title/fog-signal/read/2");
+    fireEvent.click(screen.getByRole("button", { name: "더보기" }));
     const bar = screen.getByTestId("reader-spatial-creation-bar");
     const summary = within(bar).getByText("창작·뷰어 체험", { selector: "summary" });
     expect(bar.tagName).toBe("DETAILS");
@@ -653,6 +660,7 @@ describe("리더 시안의 공식 감상 동선", () => {
     cleanup();
     useI18n.setState({ lang: "en" });
     renderReader("/title/fog-signal/read/2");
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
     const enBar = screen.getByTestId("reader-spatial-creation-bar");
     expect(enBar.textContent).not.toMatch(/[가-힣]/u);
     expect(enBar.hasAttribute("open")).toBe(false);
@@ -691,6 +699,7 @@ describe("회차 안내에서 감상 일기 열기", () => {
           <Route path="/library" element={<DiaryDestination />} />
         </Routes>
       </MemoryRouter>);
+      fireEvent.click(screen.getByRole("button", { name: "더보기" }));
       fireEvent.click(screen.getByText("감상 후 더 보기"));
       fireEvent.click(screen.getByRole("link", { name: /감상 기록 남기기/ }));
       expect((await screen.findByTestId("diary-context")).textContent).toBe("title-1:fog-signal:2");

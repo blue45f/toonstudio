@@ -7,7 +7,9 @@
 import { useMemo, useId } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { ANCHOR_LIMITS, isAnchorAngleId } from "../anchor-capture-spec";
 import type { AnchorCapturedFrame } from "../anchor-capture-session";
@@ -15,6 +17,7 @@ import { ANGLE_NAME_KEYS, SORT_MODES, SORT_MODE_KEYS, formatMegabytes, isAnchorS
 import { AnchorCandidateList } from "./AnchorCandidateList";
 import { AnchorCompareView } from "./AnchorCompareView";
 import { AnchorDropZone } from "./AnchorDropZone";
+import { AnchorScoreCaution } from "./AnchorLimitsNotice";
 import type { AnchorCandidates } from "./use-anchor-candidates";
 import { useObjectUrls } from "./use-object-urls";
 
@@ -30,6 +33,7 @@ const SELECT_CLASS =
 
 export function AnchorCandidatePanel({ candidates, frames, anchorPreviewUrls, rightsConfirmed }: AnchorCandidatePanelProps) {
   const t = useT();
+  const bt = useBilingual("AnchorCandidatePanel");
   const sortId = useId();
   const anchorSelectId = useId();
   const hasAnchors = frames.length > 0;
@@ -48,11 +52,9 @@ export function AnchorCandidatePanel({ candidates, frames, anchorPreviewUrls, ri
   const reason = !rightsConfirmed ? t("anchorLab.rights.locked") : !hasAnchors ? t("anchorLab.candidates.needAnchor") : undefined;
 
   return (
-    <section aria-labelledby="anchor-lab-candidates-title" className="space-y-4 rounded-3xl border border-line bg-panel p-4 sm:p-6">
-      <header className="space-y-1">
-        <h2 id="anchor-lab-candidates-title" className="text-xl font-bold text-fg">{t("anchorLab.candidates.title")}</h2>
-        <p className="text-sm leading-relaxed text-fg-2">{t("anchorLab.candidates.lead")}</p>
-      </header>
+    <section aria-labelledby="anchor-lab-candidates-title" className="space-y-4">
+      <h2 id="anchor-lab-candidates-title" className="sr-only">{bt("비교하기", "Compare")}</h2>
+      <AnchorScoreCaution />
 
       <AnchorDropZone
         multiple
@@ -84,7 +86,7 @@ export function AnchorCandidatePanel({ candidates, frames, anchorPreviewUrls, ri
       ) : null}
 
       {counts.total === 0 ? (
-        <p className="text-sm text-fg-3">{t("anchorLab.candidates.empty")}</p>
+        <SceneEmpty scene="twoframes" text={t("anchorLab.candidates.empty")} />
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-3">

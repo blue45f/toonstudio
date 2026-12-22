@@ -76,7 +76,7 @@ export function GrowthIpVisualJourneyBar({
               }
             >
               <span className="truncate">{bi(cluster.labelKo, cluster.labelEn)}</span>
-              <span className="shrink-0 rounded-full bg-panel px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums text-fg-2">
+              <span className="shrink-0 rounded-full bg-panel px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-fg-2">
                 {clusterCount > 0 ? clusterCount : `0${idx + 1}`}
               </span>
             </button>

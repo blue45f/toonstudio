@@ -100,7 +100,9 @@ import {
 } from "./publishing/studio-publishing-persistence-status";
 
 import { Container } from "@/shared/components/section";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
   createDefaultCreatorCommunityMetadata,
@@ -274,6 +276,7 @@ export function StudioPublishingCommandCenter({
   const [workRevision, setWorkRevision] = useState<number | undefined>();
   const [hydratedScope, setHydratedScope] = useState<StudioUploadPublishScope | null>(null);
   const [sharedMeta, setSharedMeta] = useState<StudioSharedDocumentMeta | null>(null);
+  const pickInputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(false);
   const currentScopeRef = useRef<StudioUploadCurrentScope>({ authUserId, workId });
   const committedScopeRef = useRef<StudioUploadCurrentScope>({ authUserId, workId });
@@ -1506,15 +1509,24 @@ export function StudioPublishingCommandCenter({
     };
   }, [publishContext.challenge, publishResult, receiptDetails.publishedAt]);
 
+  /** 아직 손대지 않은 빈 화면. 이때 저장 상태는 하단 도크만 알린다. */
+  const untouched = !workId && pages.length === 0 && !dirty && !saving;
+  const chooseManuscript = () => {
+    if (step === "content") pickInputRef.current?.click();
+    else setStep("content");
+  };
+
   return (
     <div data-creator-workflow="publish" data-route-ready="studio-publish">
       <Container size="wide" className={STUDIO_UPLOAD_CONTAINER_CLASS}>
       <SceneHead
-        scene="press"
+        scene="printing"
         size="strip"
         title={workId ? "작품 수정" : "연재"}
         titleId="studio-publish-title"
-        action={{ label: "올리기", icon: Send, onSelect: () => setStep(COMMAND_STEPS[COMMAND_STEPS.length - 1]?.id ?? step) }}
+        action={pages.length === 0
+          ? { label: "원고 고르기", icon: ImagePlus, disabled: mutationLocked, onSelect: chooseManuscript }
+          : { label: "올리기", icon: Send, onSelect: () => setStep(COMMAND_STEPS[COMMAND_STEPS.length - 1]?.id ?? step) }}
         moreLabel="더보기"
         more={[
           { label: "작업실로 돌아가기", icon: ArrowLeft, to: "/studio" },
@@ -1522,8 +1534,10 @@ export function StudioPublishingCommandCenter({
             ? [{ label: "컷툰 스튜디오로 전환", icon: PenLine, to: buildStudioHref({ seriesId: linkedSeriesId, challengeId: linkedChallengeId, titleId: linkedTitleId }) }]
             : []),
         ]}
-      >
-        <dl className="studio-publish-head-stats flex gap-3 text-sm text-on-scrim">
+      />
+
+      <PageExtra>
+        <dl className="studio-publish-head-stats flex gap-3 text-sm">
           <div className="flex items-baseline gap-1">
             <dt>페이지</dt>
             <dd className="numeral font-semibold">{pages.length}</dd>
@@ -1535,12 +1549,10 @@ export function StudioPublishingCommandCenter({
             </dd>
           </div>
         </dl>
-      </SceneHead>
-
-      <details className="mb-4 text-sm text-fg-2">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center">게시 안내</summary>
         <PublishSurfaceGuide surface="studio" />
-      </details>
+        {!loggedIn && <p className="m-0 text-sm text-fg-2">지금 준비하고, 저장·게시는 로그인 뒤에 해요.</p>}
+        <p className="m-0 text-xs text-fg-2">PNG·JPG·WebP, 최대 {MAX_PAGES}장 · 표지 페이지와 3:4 초점을 직접 고를 수 있어요.</p>
+      </PageExtra>
 
       <StudioPublishContextBanner context={publishContext} />
       {handoffLoading ? (
@@ -1594,11 +1606,6 @@ export function StudioPublishingCommandCenter({
         </div>
       ) : null}
 
-      {!loggedIn && (
-        <div className="mb-4 rounded-xl border border-line bg-card/60 px-3 py-2 text-sm text-fg-2">
-          지금 준비하고, 저장·게시는 로그인 뒤에 해요.
-        </div>
-      )}
       {error && (
         <div className="mb-4 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad" role="alert">
           {error}
@@ -1655,10 +1662,10 @@ export function StudioPublishingCommandCenter({
         </div>
       )}
 
-      {/* 진행 요약: 전체 단계 중 현재 위치와 저장 상태를 스텝퍼 바로 위에서 항상 보여준다.
-          단계·저장 상태의 원본은 아래 스텝퍼와 하단 액션 도크가 이미 쓰던 값(step·dirty·saving)이다. */}
+      {/* 단계·저장 상태의 원본은 스텝퍼와 하단 액션 도크가 쓰는 값(step·dirty·saving)이다. 같은 안내가 도크에도 있어 빈 화면에서는 감춘다. */}
       <div
         aria-label="게시 진행 요약"
+        hidden={untouched}
         className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-line bg-card/35 px-3 py-2.5 text-xs"
       >
         <span className="font-semibold text-fg tabular-nums">
@@ -1682,14 +1689,12 @@ export function StudioPublishingCommandCenter({
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
           <section className="rounded-2xl border border-line bg-panel/35 p-4 sm:p-5">
             <div className="flex flex-wrap items-center gap-2">
-              <div>
-                <h2 className="text-base font-bold text-fg">원고 이미지</h2>
-                <p className="mt-1 text-xs text-fg-3">PNG·JPG·WebP, 최대 {MAX_PAGES}장 · 표지 페이지와 3:4 초점을 직접 고를 수 있어요.</p>
-              </div>
-              <label className={cn(buttonClass({ size: "sm", variant: "outline", className: "ml-auto min-h-11 gap-1.5" }), mutationLocked && "pointer-events-none opacity-60")}>
+              <h2 className={pages.length === 0 ? "sr-only" : "text-base font-bold text-fg"}>원고 이미지</h2>
+              <label hidden={pages.length === 0} className={cn(pages.length > 0 && buttonClass({ size: "sm", variant: "outline", className: "ml-auto min-h-11 gap-1.5" }), mutationLocked && "pointer-events-none opacity-60")}>
                 {loadingFiles ? <StudioPublishBusyBar /> : <ImagePlus size={14} />}
                 이미지 추가
                 <input
+                  ref={pickInputRef}
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   multiple
@@ -1762,7 +1767,6 @@ export function StudioPublishingCommandCenter({
 
           <section className="rounded-2xl border border-line bg-panel/35 p-4 sm:p-5">
             <h2 className="text-base font-bold text-fg">작품 정보</h2>
-            <p className="mt-1 text-xs leading-relaxed text-fg-3">독자가 탐색 화면에서 작품을 이해하는 데 필요한 기본 정보를 적어요.</p>
             <div className="mt-4 space-y-3">
               <label className="block text-xs text-fg-2">
                 제목 <span className="text-bad">*</span>
@@ -1775,29 +1779,31 @@ export function StudioPublishingCommandCenter({
                   placeholder="작품 제목"
                 />
               </label>
-              <label className="block text-xs text-fg-2">
-                작품 소개
-                <textarea
-                  value={description}
-                  maxLength={1000}
-                  rows={5}
-                  disabled={mutationLocked}
-                  onChange={(event) => { setDescription(event.target.value); markChanged(); }}
-                  className="mt-1 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-fg outline-none focus:border-accent/55 focus-visible:ring-2 focus-visible:ring-accent/35 disabled:opacity-60"
-                  placeholder="장르, 분위기, 이번 화의 내용을 소개해 주세요."
-                />
-                <span className="numeral mt-1 block text-right text-xs text-fg-3">{description.length}/1000</span>
-              </label>
-              <label className="block text-xs text-fg-2">
-                태그 · 최대 8개
-                <input
-                  value={tagsText}
-                  disabled={mutationLocked}
-                  onChange={(event) => { setTagsText(event.target.value); markChanged(); }}
-                  className="mt-1 h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-fg outline-none focus:border-accent/55 focus-visible:ring-2 focus-visible:ring-accent/35 disabled:opacity-60"
-                  placeholder="일상, 코미디, 로맨스"
-                />
-              </label>
+              <SiteDisclosure title="소개·태그" bodyClassName="space-y-3">
+                <label className="block text-xs text-fg-2">
+                  작품 소개
+                  <textarea
+                    value={description}
+                    maxLength={1000}
+                    rows={5}
+                    disabled={mutationLocked}
+                    onChange={(event) => { setDescription(event.target.value); markChanged(); }}
+                    className="mt-1 w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-fg outline-none focus:border-accent/55 focus-visible:ring-2 focus-visible:ring-accent/35 disabled:opacity-60"
+                    placeholder="장르, 분위기, 이번 화의 내용을 소개해 주세요."
+                  />
+                  <span className="numeral mt-1 block text-right text-xs text-fg-3">{description.length}/1000</span>
+                </label>
+                <label className="block text-xs text-fg-2">
+                  태그 · 최대 8개
+                  <input
+                    value={tagsText}
+                    disabled={mutationLocked}
+                    onChange={(event) => { setTagsText(event.target.value); markChanged(); }}
+                    className="mt-1 h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-fg outline-none focus:border-accent/55 focus-visible:ring-2 focus-visible:ring-accent/35 disabled:opacity-60"
+                    placeholder="일상, 코미디, 로맨스"
+                  />
+                </label>
+              </SiteDisclosure>
             </div>
           </section>
         </div>

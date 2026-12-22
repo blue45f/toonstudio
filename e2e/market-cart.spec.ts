@@ -1,8 +1,9 @@
-import { ALICE, BOB, CART_KEY, cartRow, cartRows, expect, marketNavigation, openMarket, seedCarts, storedCart, test, waitForMarketSettled } from "./fixtures/market-cart-browser";
+import { ALICE, BOB, CART_KEY, cartRow, cartRows, expect, marketNavigation, openMarket, openMarketGet, openMarketSort, seedCarts, storedCart, test, waitForMarketSettled } from "./fixtures/market-cart-browser";
 
 test("실제 상세 담기와 내비 수량·제거·새로고침이 연결된다", async ({ page, market }) => {
   const record = market.records.oldRelease;
   await openMarket(page, `/market/resource/${record.id}`);
+  await openMarketGet(page);
   await page.getByRole("button", { name: `${record.name} 장바구니 담기`, exact: true }).click();
   const cartLink = marketNavigation(page).getByRole("link", { name: "장바구니 1", exact: true });
   await expect(cartLink).toBeVisible();
@@ -168,6 +169,7 @@ test("두 실제 탭의 storage 이벤트로 담기와 제거가 동기화된다
   await expect(page.getByRole("button", { name: "로그인하고 진행", exact: true })).toHaveCount(1);
   const other = await context.newPage();
   await openMarket(other, `/market/resource/${second.id}`);
+  await openMarketGet(other);
   await other.getByRole("button", { name: `${second.name} 장바구니 담기`, exact: true }).click();
   await expect(cartRows(page)).toHaveCount(2);
   await other.getByRole("link", { name: `${second.name} 담김 · 장바구니 보기`, exact: true }).click();
@@ -207,7 +209,7 @@ test("도움 반응 정렬은 URL·API·카드 순서에 반영되고 이전 커
   await expect(cards).toHaveCount(12);
   await page.locator('[data-infinite-scroll-sentinel="active"]').scrollIntoViewIfNeeded();
   await expect.poll(() => market.api.requests.some((request) => request.pathname === "/api/creator/marketplace/resources" && new URL(request.url).searchParams.has("cursor"))).toBe(true);
-  await page.getByRole("combobox", { name: "정렬 기준", exact: true }).selectOption("helpfulCount");
+  await (await openMarketSort(page)).selectOption("helpfulCount");
   await expect.poll(() => new URL(page.url()).searchParams.get("sort")).toBe("helpfulCount");
   expect(new URL(page.url()).searchParams.has("displaySort")).toBe(false);
   const sortedRequests = () => market.api.requests.filter((request) => request.pathname === "/api/creator/marketplace/resources"

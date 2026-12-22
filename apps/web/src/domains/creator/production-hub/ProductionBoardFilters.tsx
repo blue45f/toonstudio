@@ -1,7 +1,7 @@
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
 
 import { productionText, useProductionCopy } from "./production-workboard-copy";
-import { ChevronDown, Columns3, Filter, Keyboard, KanbanSquare, LayoutList, Rows3, Save, Search, X } from "lucide-react";
+import { ChevronDown, Columns3, Filter, KanbanSquare, LayoutList, Rows3, Save, Search, X } from "lucide-react";
 import { startTransition, useId, useMemo, useOptimistic, useState, type ReactNode, type RefObject } from "react";
 import {
   PRODUCTION_ROLE_LABELS,
@@ -42,11 +42,14 @@ interface Props {
   readonly roleDefaultActive?: boolean;
   /** 열 맞춤 설정처럼 보드 보기에서만 쓰는 도구를 툴바 한 줄에 함께 놓는다. */
   readonly viewTools?: ReactNode;
+  /** 네 단계 거르기 단추 묶음. */
+  readonly stageTools?: ReactNode;
+  /** 네 단계 거르기가 켜져 있는지. 접힌 채로도 켜진 필터 수에 넣는다. */
+  readonly stageActive?: boolean;
   readonly onFilter: (key: string, value: string) => void;
   readonly onClear: () => void;
   readonly onApplyView: (id: string) => void;
   readonly onSaveView: () => void;
-  readonly onShowShortcuts: () => void;
 }
 const FIELD =
   "min-h-11 min-w-0 rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -66,11 +69,12 @@ export function ProductionBoardFilters({
   total,
   roleDefaultActive = false,
   viewTools,
+  stageTools,
+  stageActive = false,
   onFilter,
   onClear,
   onApplyView,
   onSaveView,
-  onShowShortcuts,
 }: Props) {
   useProductionCopy();
   const bt = useBilingual("ProductionBoardFilters");
@@ -86,6 +90,7 @@ export function ProductionBoardFilters({
     filters.archived,
     filters.sort !== "priority",
   ].filter(Boolean).length;
+  const activeCount = advancedCount + (filters.focus !== "all" ? 1 : 0) + (stageActive ? 1 : 0);
   const [expanded, setExpanded] = useState(advancedCount > 0);
   const processes = [
     ...new Set([
@@ -118,7 +123,9 @@ export function ProductionBoardFilters({
       .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, "ko-KR"))
       .slice(0, MAX_AVATARS);
   }, [aggregate.assignments, aggregate.parties, aggregate.tasks, filters.assignment]);
-  const filtered = shown !== total || advancedCount > 0 || filters.focus !== "all" || filters.query !== "";
+  const filtered = shown !== total || activeCount > 0 || filters.query !== "";
+  // 정렬은 초기화 대상이 아니므로, 정렬만 바꾼 상태에서는 초기화 단추를 띄우지 않는다.
+  const resettable = activeCount - (filters.sort !== "priority" ? 1 : 0) > 0 || filters.query !== "" || searchDraft !== "";
   return (
     <section
       aria-label={productionText("작업 검색과 보기")}
@@ -150,140 +157,37 @@ export function ProductionBoardFilters({
             /
           </kbd>
         </label>
-        <div className="flex gap-1 rounded-xl border border-line p-1" role="group" aria-label={bt("보기 방식", "View")}>
-          <button
-            type="button"
-            aria-label={productionText("칸반 보기")}
-            aria-pressed={layout === "board"}
-            className={cn(buttonClass({ variant: layout === "board" ? "solid" : "ghost" }), "min-h-11 min-w-11 px-3")}
-            onClick={() => onFilter("boardLayout", "board")}
-          >
-            <KanbanSquare size={17} aria-hidden="true" />
-            <span className="hidden sm:inline">{productionText("보드")}</span>
-          </button>
-          <button
-            type="button"
-            aria-label={productionText("공정별 보기")}
-            aria-pressed={layout === "process"}
-            className={cn(buttonClass({ variant: layout === "process" ? "solid" : "ghost" }), "min-h-11 min-w-11 px-3")}
-            onClick={() => onFilter("boardLayout", "process")}
-          >
-            <Columns3 size={17} aria-hidden="true" />
-            <span className="hidden sm:inline">{productionText("공정별")}</span>
-          </button>
-          <button
-            type="button"
-            aria-label={productionText("목록 보기")}
-            aria-pressed={layout === "list"}
-            className={cn(buttonClass({ variant: layout === "list" ? "solid" : "ghost" }), "min-h-11 min-w-11 px-3")}
-            onClick={() => onFilter("boardLayout", "list")}
-          >
-            <LayoutList size={17} aria-hidden="true" />
-            <span className="hidden sm:inline">{productionText("목록")}</span>
-          </button>
-        </div>
-        {layout === "board" ? (
-          <label className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card pl-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent">
-            <Rows3 size={15} aria-hidden="true" className="shrink-0" />
-            <span className="sr-only sm:not-sr-only">{bt("묶어 보기", "Group by")}</span>
-            <select
-              aria-label={bt("스윔레인으로 묶어 보기", "Group into swimlanes")}
-              value={group}
-              onChange={(event) => onFilter("boardGroup", event.target.value === "none" ? "" : event.target.value)}
-              className="min-h-11 rounded-xl bg-transparent pr-2 text-sm font-semibold text-fg outline-none"
-            >
-              <option value="none">{bt("묶지 않음", "No grouping")}</option>
-              <option value="episode">{bt("회차별 줄", "By episode")}</option>
-              <option value="assignee">{bt("담당별 줄", "By assignee")}</option>
-            </select>
-          </label>
-        ) : null}
         <button
           type="button"
           aria-label={productionText("상세 필터와 팀 보기")}
           aria-expanded={expanded}
           aria-controls={regionId}
           className={cn(
-            buttonClass({ variant: expanded || advancedCount ? "outline" : "ghost" }),
+            buttonClass({ variant: expanded || activeCount ? "outline" : "ghost" }),
             "min-h-11 text-xs",
           )}
           onClick={() => setExpanded((value) => !value)}
         >
           <Filter size={15} aria-hidden="true" />
           {productionText("필터·팀 보기")}
-          {advancedCount ? (
-            <span className="rounded-full bg-accent-soft px-2 py-1 text-accent">{advancedCount}</span>
+          {activeCount ? (
+            <span className="rounded-full bg-accent-soft px-2 py-1 text-accent">{activeCount}</span>
           ) : null}
           <ChevronDown size={14} aria-hidden="true" className={expanded ? "rotate-180" : undefined} />
         </button>
-        {viewTools}
-        <button
-          type="button"
-          onClick={onShowShortcuts}
-          aria-label={bt("키보드 단축키 보기", "Show keyboard shortcuts")}
-          aria-keyshortcuts="Shift+/"
-          className={cn(buttonClass({ variant: "ghost" }), "min-h-11 min-w-11 px-3 text-xs")}
-        >
-          <Keyboard size={16} aria-hidden="true" />
-          <span className="hidden lg:inline">{bt("단축키", "Shortcuts")}</span>
-        </button>
-      </div>
-      <div data-scroll-chips className="production-board-chips -mx-3 mt-2 flex items-center gap-1.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-        {BOARD_FOCUS_OPTIONS.map(([key, label]) => (
+        {resettable ? (
           <button
             type="button"
-            key={key}
-            aria-pressed={filters.focus === key}
-            className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-accent",
-              filters.focus === key
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-line text-fg-2 hover:bg-raised",
-            )}
-            onClick={() => onFilter("boardFocus", key === "all" ? "" : key)}
-          >
-            {productionText(label)}
-            {key === "all" ? null : (
-              <span className={cn("min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs tabular-nums", filters.focus === key ? "bg-accent text-on-accent" : "bg-raised text-fg-2")}>
-                {focusCounts[key]}
-              </span>
-            )}
-          </button>
-        ))}
-        {people.length > 0 ? (
-          <span role="group" aria-label={bt("담당자별로 보기", "Filter by person")} className="ml-1 flex shrink-0 items-center border-l border-line pl-2">
-            {people.map((person) => {
-              const active = filters.assignment === person.id;
-              return (
-                <button
-                  type="button"
-                  key={person.id}
-                  aria-pressed={active}
-                  aria-label={formatI18nTemplate(bt("{v0} 카드만 보기 ({v1}장)", "Only {v0}'s cards ({v1})"), { v0: person.name, v1: person.count })}
-                  title={`${person.name} · ${person.count}`}
-                  onClick={() => onFilter("boardAssignment", active ? "" : person.id)}
-                  className={cn(
-                    "-ml-1 flex min-h-11 min-w-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                    active && "bg-accent-soft",
-                  )}
-                >
-                  <ProductionAvatar name={person.name} size="md" className={active ? "ring-accent" : undefined} />
-                </button>
-              );
+            className={cn(buttonClass({ variant: "ghost" }), "min-h-11 shrink-0 whitespace-nowrap text-xs")}
+            onClick={() => startTransition(() => {
+              setSearchDraft("");
+              onClear();
             })}
-          </span>
+          >
+            <X size={14} aria-hidden="true" />
+            {productionText("필터 초기화")}
+          </button>
         ) : null}
-        <button
-          type="button"
-          className={cn(buttonClass({ variant: "ghost" }), "min-h-11 shrink-0 whitespace-nowrap text-xs")}
-          onClick={() => startTransition(() => {
-            setSearchDraft("");
-            onClear();
-          })}
-        >
-          <X size={14} aria-hidden="true" />
-          {productionText("필터 초기화")}
-        </button>
         <span aria-live="polite" className="ml-auto shrink-0 whitespace-nowrap pl-2 text-xs tabular-nums text-fg-3">
           {filtered ? formatI18nTemplate(bt("{v0}/{v1}장 표시", "{v0} of {v1} shown"), { v0: shown, v1: total }) : formatI18nTemplate(bt("카드 {v0}장", "{v0} card(s)"), { v0: total })}
         </span>
@@ -291,13 +195,111 @@ export function ProductionBoardFilters({
       {roleDefaultActive ? (
         <p className="mt-1.5 text-xs leading-5 text-fg-3">
           {bt(
-            "내 직군 기본값으로 먼저 골라 둔 필터예요. 권한으로 숨긴 게 아니라 시작 선택일 뿐이니, 칩을 끄면 전체 작업이 보여요.",
-            "Pre-selected from your role preset. Nothing is hidden by permission — turn a chip off to see everything.",
+            "내 직군 기본값으로 먼저 골라 둔 필터예요. 권한으로 숨긴 게 아니라 시작 선택일 뿐이니, ‘필터 초기화’를 누르면 전체 작업이 보여요.",
+            "Pre-selected from your role preset. Nothing is hidden by permission — use Reset filters to see everything.",
           )}
         </p>
       ) : null}
       <div id={regionId} hidden={!expanded}>
-        <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          <div className="flex gap-1 rounded-xl border border-line p-1" role="group" aria-label={bt("보기 방식", "View")}>
+            <button
+              type="button"
+              aria-label={productionText("칸반 보기")}
+              aria-pressed={layout === "board"}
+              className={cn(buttonClass({ variant: layout === "board" ? "solid" : "ghost" }), "min-h-11 min-w-11 px-3")}
+              onClick={() => onFilter("boardLayout", "board")}
+            >
+              <KanbanSquare size={17} aria-hidden="true" />
+              <span className="hidden sm:inline">{productionText("보드")}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={productionText("공정별 보기")}
+              aria-pressed={layout === "process"}
+              className={cn(buttonClass({ variant: layout === "process" ? "solid" : "ghost" }), "min-h-11 min-w-11 px-3")}
+              onClick={() => onFilter("boardLayout", "process")}
+            >
+              <Columns3 size={17} aria-hidden="true" />
+              <span className="hidden sm:inline">{productionText("공정별")}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={productionText("목록 보기")}
+              aria-pressed={layout === "list"}
+              className={cn(buttonClass({ variant: layout === "list" ? "solid" : "ghost" }), "min-h-11 min-w-11 px-3")}
+              onClick={() => onFilter("boardLayout", "list")}
+            >
+              <LayoutList size={17} aria-hidden="true" />
+              <span className="hidden sm:inline">{productionText("목록")}</span>
+            </button>
+          </div>
+          {layout === "board" ? (
+            <label className="flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card pl-3 text-xs text-fg-2 focus-within:ring-2 focus-within:ring-accent">
+              <Rows3 size={15} aria-hidden="true" className="shrink-0" />
+              <span className="sr-only sm:not-sr-only">{bt("묶어 보기", "Group by")}</span>
+              <select
+                aria-label={bt("스윔레인으로 묶어 보기", "Group into swimlanes")}
+                value={group}
+                onChange={(event) => onFilter("boardGroup", event.target.value === "none" ? "" : event.target.value)}
+                className="min-h-11 rounded-xl bg-transparent pr-2 text-sm font-semibold text-fg outline-none"
+              >
+                <option value="none">{bt("묶지 않음", "No grouping")}</option>
+                <option value="episode">{bt("회차별 줄", "By episode")}</option>
+                <option value="assignee">{bt("담당별 줄", "By assignee")}</option>
+              </select>
+            </label>
+          ) : null}
+          {viewTools}
+          {stageTools}
+        </div>
+        <div data-scroll-chips className="production-board-chips -mx-3 mt-2 flex items-center gap-1.5 overflow-x-auto px-3 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+          {BOARD_FOCUS_OPTIONS.map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={filters.focus === key}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold focus-visible:ring-2 focus-visible:ring-accent",
+                filters.focus === key
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line text-fg-2 hover:bg-raised",
+              )}
+              onClick={() => onFilter("boardFocus", key === "all" ? "" : key)}
+            >
+              {productionText(label)}
+              {key === "all" ? null : (
+                <span className={cn("min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs tabular-nums", filters.focus === key ? "bg-accent text-on-accent" : "bg-raised text-fg-2")}>
+                  {focusCounts[key]}
+                </span>
+              )}
+            </button>
+          ))}
+          {people.length > 0 ? (
+            <span role="group" aria-label={bt("담당자별로 보기", "Filter by person")} className="ml-1 flex shrink-0 items-center border-l border-line pl-2">
+              {people.map((person) => {
+                const active = filters.assignment === person.id;
+                return (
+                  <button
+                    type="button"
+                    key={person.id}
+                    aria-pressed={active}
+                    aria-label={formatI18nTemplate(bt("{v0} 카드만 보기 ({v1}장)", "Only {v0}'s cards ({v1})"), { v0: person.name, v1: person.count })}
+                    title={`${person.name} · ${person.count}`}
+                    onClick={() => onFilter("boardAssignment", active ? "" : person.id)}
+                    className={cn(
+                      "-ml-1 flex min-h-11 min-w-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      active && "bg-accent-soft",
+                    )}
+                  >
+                    <ProductionAvatar name={person.name} size="md" className={active ? "ring-accent" : undefined} />
+                  </button>
+                );
+              })}
+            </span>
+          ) : null}
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
           <select
             aria-label={productionText("회차 필터")}
             value={filters.episode}

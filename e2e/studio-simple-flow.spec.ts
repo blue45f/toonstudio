@@ -41,24 +41,31 @@ for (const width of [320, 1280]) {
     await expect(page.locator(".workspace-sidebar, .campus-toolbar")).toHaveCount(0);
     await expect(page.getByTestId("site-background-music-player")).toHaveCount(0);
 
-    const mainStages = page.getByRole("navigation", { name: "프로젝트 주요 단계" });
-    await expect(mainStages.getByRole("link")).toHaveCount(5);
-    expect(await mainStages.getByRole("link").allTextContents()).toEqual([
-      "홈",
-      "기획",
-      "제작",
-      "검토",
-      "배포",
-    ]);
+    // 지금 단계 이름표 하나만 보이고, 누르면 다섯 단계가 펼쳐진다.
+    const stageTrigger = page.getByRole("navigation", { name: "프로젝트 주요 단계" }).getByRole("button");
+    await expect(stageTrigger).toHaveText("검토");
+    await stageTrigger.click();
+    const stages = page.locator("a.more-menu__item");
+    const names = (await stages.allTextContents()).map((name) => name.trim());
+    expect(names.slice(0, 5)).toEqual(["홈", "기획", "제작", "검토", "배포"]);
+    await expect(stages.filter({ hasText: /^검토$/u })).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("Escape");
+    await expect(stages).toHaveCount(0);
+    await expect(stageTrigger).toBeFocused();
+    await expect(page.locator('[data-studio-project-header-continue="true"]')).toBeVisible();
     await expect(page.locator('[data-studio-project-primary-action="true"]')).toHaveCount(1);
 
+    // 세부 화면은 이름표 메뉴로, 나머지 도구와 작품 상태는 접힌 채로 시작한다.
+    await expect(page.locator('[data-studio-project-view-picker="true"] nav button')).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("main .scene-head__more")).toHaveAttribute("aria-expanded", "false");
     for (const selector of [
-      '[data-studio-project-secondary-navigation="true"]',
-      '[data-studio-project-view-picker="true"]',
       '[data-studio-project-more-actions="true"]',
       '[data-studio-project-health="true"]',
     ]) {
-      await expect(page.locator(selector)).not.toHaveAttribute("open", "");
+      const fold = page.locator("details").filter({ has: page.locator(selector) });
+      await expect(fold).toHaveCount(1);
+      await expect(fold).not.toHaveAttribute("open", "");
+      await expect(page.locator(selector)).toBeHidden();
     }
 
     const hasNoHorizontalOverflow = await page.evaluate(

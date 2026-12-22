@@ -2,9 +2,11 @@
 // 문구는 usePanelT()(useT 를 감싼 훅)가 돌려주는 해소 함수 t 로 만든다. 같은 언어에서는 t 가 그대로라서 React Compiler 가 t 호출
 // 결과를 캐시하면, 나중에 도착하는 런타임 번역(번역 번들 갱신)이 열려 있는 화면에 반영되지 않는다. 그래서 이 화면의 컴포넌트 파일은 메모이제이션에서 뺀다.
 
-import { GalleryVertical, LayoutGrid, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Component, Suspense, lazy, useRef, useState, type ReactElement, type ReactNode } from "react";
 
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -47,21 +49,21 @@ class WorkbenchLoadBoundary extends Component<LoadBoundaryProps, { readonly fail
 
 const MODES: ReadonlyArray<{
   readonly mode: PanelImportMode;
-  readonly Icon: typeof LayoutGrid;
+  readonly scene: SceneId;
   readonly titleKey: string;
   readonly bodyKey: string;
   readonly actionKey: string;
 }> = [
   {
     mode: "reflow",
-    Icon: GalleryVertical,
+    scene: "chase",
     titleKey: "panelImport.mode.reflow.title",
     bodyKey: "panelImport.mode.reflow.body",
     actionKey: "panelImport.mode.reflow.action",
   },
   {
     mode: "cards",
-    Icon: LayoutGrid,
+    scene: "cards",
     titleKey: "panelImport.mode.cards.title",
     bodyKey: "panelImport.mode.cards.body",
     actionKey: "panelImport.mode.cards.action",
@@ -99,32 +101,22 @@ export function PanelImportEntry({ environment, loadWorkbench: loader = loadWork
       <h2 className="text-lg font-semibold text-fg [word-break:keep-all]">
         {t("panelImport.entry.title")}
       </h2>
-      <p className="mt-2 flex items-start gap-1.5 text-sm leading-6 text-fg-3">
-        <Lock size={15} className="mt-1 shrink-0" aria-hidden="true" />
-        <span>
-          {t("panelImport.entry.privacy")}
-        </span>
-      </p>
-
       {mode === null ? (
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
-          {MODES.map(({ mode: value, Icon, titleKey, bodyKey, actionKey }) => (
-            <article key={value} className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
-              <div className="flex items-center gap-2.5">
-                <Icon size={18} strokeWidth={1.75} className="shrink-0 text-fg-3" aria-hidden="true" />
-                <h3 className="text-base font-semibold text-fg">{t(titleKey)}</h3>
-              </div>
-              <p className="flex-1 text-sm leading-6 text-fg-3">{t(bodyKey)}</p>
-              <button
-                type="button"
-                onClick={() => open(value)}
-                className={cn(buttonClass({ variant: "outline", size: "md" }), "min-h-11 self-start rounded-lg", PANEL_FOCUS_RING)}
-              >
-                {t(actionKey)}
-              </button>
-            </article>
-          ))}
-        </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:max-w-2xl sm:gap-5">
+            {MODES.map(({ mode: value, scene, titleKey, actionKey }) => (
+              <article key={value} className="grid min-w-0 content-start gap-2">
+                <ScenePanel scene={scene} ratio="photo" playback="hover" decorative />
+                <h3 className="sr-only">{t(titleKey)}</h3>
+                <button
+                  type="button"
+                  onClick={() => open(value)}
+                  className={cn(buttonClass({ variant: "outline", size: "md" }), "min-h-11 w-full rounded-lg", PANEL_FOCUS_RING)}
+                >
+                  {t(actionKey)}
+                </button>
+              </article>
+            ))}
+          </div>
       ) : (
         <div className="mt-5">
           <WorkbenchLoadBoundary
@@ -158,6 +150,14 @@ export function PanelImportEntry({ environment, loadWorkbench: loader = loadWork
           </WorkbenchLoadBoundary>
         </div>
       )}
+      <details className="mt-3 text-sm leading-6 text-fg-2 sm:max-w-2xl">
+        <summary className={cn("flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold", PANEL_FOCUS_RING)}>
+          <Lock size={15} className="shrink-0" aria-hidden="true" />
+          {t("panelImport.entry.eyebrow")}
+        </summary>
+        {MODES.map(({ mode: value, bodyKey }) => <p key={value} className="m-0 mb-2">{t(bodyKey)}</p>)}
+        <p className="m-0">{t("panelImport.entry.privacy")}</p>
+      </details>
     </section>
   );
 }

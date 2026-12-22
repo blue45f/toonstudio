@@ -1,14 +1,11 @@
 /**
- * 벤치마크 허브 통합 커버리지 요약 스트립 + 창작자 직군 포커스 필터 + 11대 상호 비교 도메인 그리드.
+ * 서비스 비교 11종 그림판. 하는 일과 단계를 고르면 관계있는 칸만 또렷해진다.
  */
 
-import { ArrowRight, CheckCircle2, Compass, Layers3, Users, Workflow } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import {
   BENCHMARK_PEER_DOMAIN_CATALOG,
-  BENCHMARK_TOTAL_HUB_PAGES,
-  BENCHMARK_TOTAL_OVERVIEW_PAGES,
   CREATOR_BENCHMARK_ROLES,
   PRODUCTION_LIFECYCLE_STAGES,
   type CreatorBenchmarkRoleId,
@@ -16,341 +13,88 @@ import {
 } from "./benchmark-hub-roles-data";
 import { pickBenchmarkText, type BenchmarkLocale } from "./benchmark-types";
 
+import { DOMAIN_BENCHMARK_NAV_ITEMS } from "@/domains/marketing/public/benchmark-navigation";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { cn } from "@/shared/lib/utils";
-import Link from "@/shared/navigation/router-link";
 
 export interface BenchmarkHubRoleExplorerProps {
   readonly locale: BenchmarkLocale;
-  readonly granularSuiteCount: number;
   readonly selectedRoleId: CreatorBenchmarkRoleId;
   readonly onSelectRole: (roleId: CreatorBenchmarkRoleId) => void;
 }
 
 const COPY = {
-  ko: {
-    coverageAria: "벤치마크 전체 커버리지 요약",
-    covPeerDomains: "상호 비교 도메인",
-    covPeerProfiles: "비교 서비스 평가 프로필",
-    covGranular: "코드 실측 세부 스위트",
-    covTotalPages: "전용 벤치마크 페이지",
-    roleEyebrow: "CREATOR ROLE FOCUS FILTER",
-    roleTitle: "내 창작 직군에 가장 영향이 큰 벤치마크 먼저 보기",
-    roleSubtitle:
-      "직군을 고르면 아래 11대 서비스 상호 비교와 5대 코드 실측 카드에서 해당 역할에 핵심적인 벤치마크를 강조해 표시합니다.",
-    roleGroupAria: "창작자 직군 포커스 필터",
-    peerEyebrow: "11 PEER-TO-PEER DOMAIN BENCHMARKS",
-    peerTitle: "영역별 서비스 상호 비교 · 다축 레이더 대시보드 11종",
-    peerSubtitle:
-      "각 페이지에서 실제 경쟁 서비스 2~4종을 자유 조합해 다축 레이더 차트, 막대 그래프, 전체 축 매트릭스로 비교할 수 있습니다.",
-    roleMatchBadge: "직군 핵심 추천",
-    stageMatchBadge: "선택 공정",
-    lifecycleEyebrow: "7-STAGE FULL PRODUCTION LIFECYCLE MAP",
-    lifecycleTitle: "웹툰 전 프로덕션 라이프사이클 7대 공정별 벤치마크 지도",
-    lifecycleSubtitle:
-      "기획·대본부터 작화/3D, 실시간 광장·소싱, Rights BOM 검수, 식자·현지화, 납품·연재·이슈 관리, 운영·팬덤 분석·수익화·자동화까지 누락 없이 연결합니다.",
-    lifecycleAllBtn: "7대 공정 전체 보기",
-    servicesUnit: "종",
-    axesUnit: "축",
-    openPeer: "상호 비교 열기",
-  },
-  en: {
-    coverageAria: "Benchmark suite total coverage summary",
-    covPeerDomains: "Peer comparison domains",
-    covPeerProfiles: "Service profiles compared",
-    covGranular: "Granular code suites",
-    covTotalPages: "Dedicated benchmark pages",
-    roleEyebrow: "CREATOR ROLE FOCUS FILTER",
-    roleTitle: "Focus benchmarks by your creative role",
-    roleSubtitle:
-      "Pick a role to highlight the highest-impact peer comparisons and code-grounded suites across all 20 benchmark pages.",
-    roleGroupAria: "Creator role focus filter",
-    peerEyebrow: "11 PEER-TO-PEER DOMAIN BENCHMARKS",
-    peerTitle: "11 Interactive Multi-Axis Radar Peer Comparison Domains",
-    peerSubtitle:
-      "Mix and match 2 to 4 real services on each page with interactive OKLCH radar charts, grouped bars and candid Current vs Target boundaries.",
-    roleMatchBadge: "Role Top Pick",
-    stageMatchBadge: "Selected Stage",
-    lifecycleEyebrow: "7-STAGE FULL PRODUCTION LIFECYCLE MAP",
-    lifecycleTitle: "7-Stage End-to-End Webtoon Production Lifecycle Map",
-    lifecycleSubtitle:
-      "Covers every stage without gaps: Story/Script, Drawing & 3D, Collab Plaza & Global Sourcing, QA & Rights BOM, Lettering & L10n, Delivery/Serialization/Issue Ops, and Ops/Fandom Analytics/Monetization/Automation.",
-    lifecycleAllBtn: "Show all 7 stages",
-    servicesUnit: "peers",
-    axesUnit: "axes",
-    openPeer: "Open peer matrix",
-  },
+  ko: { grid: "서비스 비교", role: "하는 일", stage: "제작 단계", allStages: "모든 단계" },
+  en: { grid: "Service comparisons", role: "Your role", stage: "Stage", allStages: "All stages" },
 } as const;
 
-export function BenchmarkHubRoleExplorer(
-  props: BenchmarkHubRoleExplorerProps,
-): ReactElement {
-  const { locale, granularSuiteCount, selectedRoleId, onSelectRole } = props;
+export function BenchmarkHubRoleExplorer({ locale, selectedRoleId, onSelectRole }: BenchmarkHubRoleExplorerProps): ReactElement {
   const copy = COPY[locale];
-  const [selectedStageId, setSelectedStageId] = useState<ProductionLifecycleStageId | "all">("all");
-
-  const totalPeerDomains = BENCHMARK_PEER_DOMAIN_CATALOG.length;
-  const totalPeerProfiles = BENCHMARK_PEER_DOMAIN_CATALOG.reduce(
-    (sum, item) => sum + item.serviceCount,
-    0,
-  );
-  const totalBenchmarkPages =
-    BENCHMARK_TOTAL_HUB_PAGES +
-    totalPeerDomains +
-    granularSuiteCount +
-    BENCHMARK_TOTAL_OVERVIEW_PAGES;
-
-  const activeRole =
-    CREATOR_BENCHMARK_ROLES.find((role) => role.id === selectedRoleId) ??
-    CREATOR_BENCHMARK_ROLES[0];
+  const [stageId, setStageId] = useState<ProductionLifecycleStageId | "all">("all");
+  const role = CREATOR_BENCHMARK_ROLES.find((item) => item.id === selectedRoleId);
+  const stage = PRODUCTION_LIFECYCLE_STAGES.find((item) => item.id === stageId);
+  const status = [
+    role && role.id !== "all" ? pickBenchmarkText(role.summary, locale) : "",
+    stage ? pickBenchmarkText(stage.scope, locale) : "",
+  ].filter(Boolean).join(" ");
 
   return (
-    <div className="mt-8 space-y-8">
-      {/* 전체 벤치마크 커버리지 요약 스트립 (11대 상호 비교 · 94건 프로필 · 5종 코드 실측 · 20페이지) */}
-      <section
-        aria-label={copy.coverageAria}
-        data-testid="benchmark-total-coverage-strip"
-        className="rounded-3xl border border-line/80 bg-panel/85 p-5 shadow-sm sm:p-6"
-      >
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-2xl border border-line/75 bg-card px-4 py-3.5">
-            <dd className="font-display text-2xl font-bold tabular-nums text-fg sm:text-3xl">
-              {totalPeerDomains}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">
-              {copy.covPeerDomains}
-            </dt>
-          </div>
-          <div className="rounded-2xl border border-line/75 bg-card px-4 py-3.5">
-            <dd className="font-display text-2xl font-bold tabular-nums text-accent sm:text-3xl">
-              {totalPeerProfiles}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">
-              {copy.covPeerProfiles}
-            </dt>
-          </div>
-          <div className="rounded-2xl border border-line/75 bg-card px-4 py-3.5">
-            <dd className="font-display text-2xl font-bold tabular-nums text-fg sm:text-3xl">
-              {granularSuiteCount}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">
-              {copy.covGranular}
-            </dt>
-          </div>
-          <div className="rounded-2xl border border-line/75 bg-card px-4 py-3.5">
-            <dd className="font-display text-2xl font-bold tabular-nums text-good sm:text-3xl">
-              {totalBenchmarkPages}
-            </dd>
-            <dt className="mt-1 break-keep text-xs font-semibold text-fg-3">
-              {copy.covTotalPages}
-            </dt>
-          </div>
-        </dl>
-      </section>
+    <section aria-label={copy.grid} className="grid gap-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <MoreMenu
+          label={copy.role}
+          text={role && role.id !== "all" ? pickBenchmarkText(role.label, locale) : copy.role}
+          items={CREATOR_BENCHMARK_ROLES.map((item) => ({
+            id: item.id,
+            label: pickBenchmarkText(item.label, locale),
+            active: item.id === selectedRoleId,
+            onSelect: () => onSelectRole(item.id),
+          }))}
+        />
+        <MoreMenu
+          label={copy.stage}
+          text={stage ? `${stage.stepNumber}/${PRODUCTION_LIFECYCLE_STAGES.length}` : copy.stage}
+          items={[
+            { id: "all", label: copy.allStages, active: stageId === "all", onSelect: () => setStageId("all") },
+            ...PRODUCTION_LIFECYCLE_STAGES.map((item) => ({
+              id: item.id,
+              label: `${item.stepNumber}. ${pickBenchmarkText(item.label, locale)}`,
+              active: item.id === stageId,
+              onSelect: () => setStageId(item.id),
+            })),
+          ]}
+        />
+      </div>
+      <p role="status" aria-live="polite" data-testid="benchmark-role-status" className="max-w-3xl text-sm leading-6 text-fg-2 empty:hidden">{status}</p>
 
-      {/* 창작자 직군 포커스 필터 */}
-      <section
-        aria-labelledby="benchmark-role-focus-heading"
-        data-testid="benchmark-role-filter"
-        className="rounded-3xl border border-line/80 bg-card p-5 shadow-sm sm:p-6 space-y-4"
-      >
-        <div className="space-y-1.5">
-          <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.025em] text-accent">
-            <Users size={14} aria-hidden="true" />
-            <span>{copy.roleEyebrow}</span>
-          </p>
-          <h2 id="benchmark-role-focus-heading" className="break-keep text-xl font-bold text-fg sm:text-2xl">
-            {copy.roleTitle}
-          </h2>
-          <p className="max-w-3xl break-keep text-sm leading-6 text-fg-2">{copy.roleSubtitle}</p>
-        </div>
-
-        <div
-          role="group"
-          aria-label={copy.roleGroupAria}
-          className="flex flex-wrap gap-2"
-        >
-          {CREATOR_BENCHMARK_ROLES.map((role) => {
-            const isActive = role.id === selectedRoleId;
-            return (
-              <button
-                key={role.id}
-                type="button"
-                data-testid={`benchmark-role-btn-${role.id}`}
-                aria-pressed={isActive}
-                onClick={() => onSelectRole(role.id)}
-                className={cn(
-                  "inline-flex min-h-11 flex-col items-start justify-center rounded-xl border px-3.5 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                  isActive
-                    ? "border-accent bg-accent text-on-accent"
-                    : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-                )}
-              >
-                <span className="text-xs font-bold">{pickBenchmarkText(role.label, locale)}</span>
-                <span className={cn("text-xs", isActive ? "opacity-90" : "text-fg-3")}>
-                  {pickBenchmarkText(role.shortHint, locale)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <p
-          role="status"
-          aria-live="polite"
-          data-testid="benchmark-role-status"
-          className="rounded-xl border border-line/70 bg-panel/75 px-4 py-2.5 text-xs font-semibold text-fg-2 break-keep"
-        >
-          {pickBenchmarkText(activeRole.summary, locale)}
-        </p>
-      </section>
-
-      {/* 웹툰 전 프로덕션 7대 라이프사이클 공정 지도 */}
-      <section
-        aria-labelledby="benchmark-lifecycle-map-heading"
-        data-testid="benchmark-lifecycle-map"
-        className="rounded-3xl border border-line/80 bg-panel/80 p-5 shadow-sm sm:p-6 space-y-4"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1">
-            <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.025em] text-accent">
-              <Workflow size={14} aria-hidden="true" />
-              <span>{copy.lifecycleEyebrow}</span>
-            </p>
-            <h2 id="benchmark-lifecycle-map-heading" className="break-keep text-xl font-bold text-fg sm:text-2xl">
-              {copy.lifecycleTitle}
-            </h2>
-            <p className="max-w-3xl break-keep text-xs leading-5 text-fg-2 sm:text-sm">{copy.lifecycleSubtitle}</p>
-          </div>
-          {selectedStageId !== "all" ? (
-            <button
-              type="button"
-              data-testid="benchmark-lifecycle-reset"
-              onClick={() => setSelectedStageId("all")}
-              className="inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-card px-3.5 text-xs font-bold text-fg hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {copy.lifecycleAllBtn}
-            </button>
-          ) : null}
-        </div>
-
-        <ol className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-          {PRODUCTION_LIFECYCLE_STAGES.map((stage) => {
-            const isStageActive = selectedStageId === stage.id;
-            return (
-              <li key={stage.id} className="flex">
-                <button
-                  type="button"
-                  data-testid={`benchmark-lifecycle-stage-${stage.id}`}
-                  aria-pressed={isStageActive}
-                  onClick={() => setSelectedStageId((curr) => (curr === stage.id ? "all" : stage.id))}
-                  className={cn(
-                    "flex min-h-11 w-full flex-col justify-between gap-2 rounded-2xl border p-3.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                    isStageActive
-                      ? "border-accent bg-accent-soft text-fg ring-1 ring-accent/40"
-                      : "border-line/80 bg-card text-fg hover:border-line-strong",
-                  )}
-                >
-                  <div className="space-y-1">
-                    <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2 py-0.5 font-display text-xs font-bold tabular-nums text-accent">
-                      0{stage.stepNumber}
-                    </span>
-                    <p className="break-keep text-xs font-bold text-fg">
-                      {pickBenchmarkText(stage.label, locale)}
-                    </p>
-                    <p className="break-keep text-xs leading-4 text-fg-3">
-                      {pickBenchmarkText(stage.scope, locale)}
-                    </p>
-                  </div>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
-
-      {/* 11대 영역별 서비스 상호 비교 도메인 그리드 */}
-      <section aria-labelledby="benchmark-peer-domains-heading" className="space-y-4">
-        <div className="space-y-1">
-          <p className="inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-[0.025em] text-accent">
-            <Compass size={14} aria-hidden="true" />
-            <span>{copy.peerEyebrow}</span>
-          </p>
-          <h2 id="benchmark-peer-domains-heading" className="break-keep text-2xl font-bold text-fg sm:text-3xl">
-            {copy.peerTitle}
-          </h2>
-          <p className="max-w-3xl break-keep text-sm leading-6 text-fg-2">{copy.peerSubtitle}</p>
-        </div>
-
-        <ul
-          data-testid="benchmark-peer-domains-grid"
-          className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3"
-        >
+      <div data-testid="benchmark-peer-domains-grid">
+        <PictureGrid min="10rem" label={copy.grid}>
           {BENCHMARK_PEER_DOMAIN_CATALOG.map((domain) => {
-            const isRoleMatch =
-              selectedRoleId !== "all" && domain.roleIds.includes(selectedRoleId);
-            const isStageMatch =
-              selectedStageId !== "all" && domain.lifecycleStageIds.includes(selectedStageId);
-            const hasActiveFilter = selectedRoleId !== "all" || selectedStageId !== "all";
-            const isDimmed =
-              (selectedRoleId !== "all" && !isRoleMatch) ||
-              (selectedStageId !== "all" && !isStageMatch);
-            const isHighlighted = hasActiveFilter && !isDimmed;
-
+            const nav = DOMAIN_BENCHMARK_NAV_ITEMS.find((item) => item.id === domain.id);
+            const roleMatch = selectedRoleId !== "all" && domain.roleIds.includes(selectedRoleId);
+            const stageMatch = stageId !== "all" && domain.lifecycleStageIds.includes(stageId);
+            const dimmed = (selectedRoleId !== "all" && !roleMatch) || (stageId !== "all" && !stageMatch);
             return (
-              <li key={domain.id} className="flex">
-                <article
-                  data-testid={`benchmark-peer-domain-card-${domain.id}`}
-                  data-role-highlighted={isRoleMatch ? "true" : "false"}
-                  data-stage-highlighted={isStageMatch ? "true" : "false"}
-                  data-spectrum-domain={domain.spectrumDomain}
-                  className={cn(
-                    "spectrum-gallery-frame flex w-full flex-col justify-between gap-3.5 rounded-3xl border p-5 transition-[border-color,opacity,transform] duration-150 motion-reduce:transition-none",
-                    isHighlighted
-                      ? "border-accent bg-card ring-1 ring-accent/40"
-                      : "border-line/80 bg-card hover:border-line-strong",
-                    isDimmed && "opacity-55",
-                  )}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-bold tabular-nums text-fg-2">
-                        <Layers3 size={11} aria-hidden="true" />
-                        {domain.serviceCount} {copy.servicesUnit} · {domain.axisCount} {copy.axesUnit}
-                      </span>
-                      {isHighlighted ? (
-                        <span
-                          data-testid={`benchmark-peer-role-badge-${domain.id}`}
-                          className="inline-flex items-center gap-1 rounded-full border border-accent bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent"
-                        >
-                          <CheckCircle2 size={11} aria-hidden="true" />
-                          {isStageMatch ? copy.stageMatchBadge : copy.roleMatchBadge}
-                        </span>
-                      ) : null}
-                    </div>
-                    <h3 className="break-keep text-base font-bold text-fg">
-                      {pickBenchmarkText(domain.label, locale)}
-                    </h3>
-                    <p className="break-keep text-xs leading-5 text-fg-2">
-                      {pickBenchmarkText(domain.summary, locale)}
-                    </p>
-                    <p className="text-xs font-medium text-fg-3">{domain.samplePeers}</p>
-                  </div>
-
-                  <div className="flex items-center justify-end border-t border-line/60 pt-3">
-                    <Link
-                      href={domain.path}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-panel px-3.5 text-xs font-bold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    >
-                      <span>{copy.openPeer}</span>
-                      <ArrowRight size={13} aria-hidden="true" />
-                    </Link>
-                  </div>
-                </article>
-              </li>
+              <div
+                key={domain.id}
+                data-testid={`benchmark-peer-domain-card-${domain.id}`}
+                data-role-highlighted={roleMatch ? "true" : "false"}
+                data-stage-highlighted={stageMatch ? "true" : "false"}
+                className={cn("transition-opacity motion-reduce:transition-none", dimmed && "opacity-40")}
+              >
+                <PictureTile
+                  label={nav ? nav.label[locale] : pickBenchmarkText(domain.label, locale)}
+                  scene={nav?.scene ?? "podium"}
+                  to={domain.path}
+                  note={domain.serviceCount}
+                  description={pickBenchmarkText(domain.summary, locale)}
+                />
+              </div>
             );
           })}
-        </ul>
-      </section>
-    </div>
+        </PictureGrid>
+      </div>
+    </section>
   );
 }

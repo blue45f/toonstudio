@@ -21,8 +21,10 @@ describe("사업계획서 페이지 (/business-plan)", () => {
     expect(screen.getByText("590 통과 · 0 차단")).toBeTruthy();
 
     expect(screen.getByRole("button", { name: "PDF로 내려받기" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "DOCX로 내려받기" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "고대비 인쇄 (A4)" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "DOCX로 내려받기" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "고대비 인쇄 (A4)" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     // 라이브 7밴드 KM 분광 슬라이더 + 단위경제성 시뮬레이터 동작 확인
     const spectralSlider = screen.getByRole("slider", { name: "안료 혼색 비율 조절" });
@@ -53,11 +55,9 @@ describe("사업계획서 페이지 (/business-plan)", () => {
     expect(scope.getByText(/취약점 수와 권한 적용 범위는 최종 SHA에서 다시 확인/)).toBeTruthy();
     expect(scope.getByText(/실제 장면 적용·저장·권한 검증은 별도/)).toBeTruthy();
 
-    const compareLinks = screen.getAllByRole("link", { name: /제작 도구 비교 자료/ });
-    expect(compareLinks.length).toBeGreaterThanOrEqual(2);
-    for (const link of compareLinks) {
-      expect(link.getAttribute("href")).toBe("/compare/studio");
-    }
+    expect(scope.getByRole("link", { name: /제작 도구 비교 자료/ }).getAttribute("href")).toBe("/compare/studio");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "제작 도구 비교" }).getAttribute("href")).toBe("/compare/studio");
   });
   it("새 마일스톤은 계산 예제·합성 입력과 운영 검증의 경계를 밝힌다", () => {
     render(<BusinessPlanPage />);

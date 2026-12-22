@@ -1,5 +1,5 @@
 /**
- * motion-assets: Remotion 스타일 모션 그래픽 + SVG 일러스트 공용 에셋 라이브러리.
+ * motion-assets: Remotion 스타일 모션 그래픽 공용 에셋 라이브러리.
  * 다른 팀이 가져다 쓰는 공용 에셋 — 전부 SVG/CSS/Canvas 기반.
  */
 
@@ -24,14 +24,6 @@ export {
   type MotionAssetLabels,
   type MotionAssetLang,
 } from "./motion-assets-labels";
-
-export {
-  listMotionIllustrations,
-  MotionIllustration,
-  MOTION_ILLUSTRATION_NAMES,
-  type MotionIllustrationName,
-  type MotionIllustrationProps,
-} from "./motion-assets-illustrations";
 
 export {
   MotionCompareDiagram,

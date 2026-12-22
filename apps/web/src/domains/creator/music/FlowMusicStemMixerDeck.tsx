@@ -152,15 +152,15 @@ export function FlowMusicStemMixerDeck() {
   const packShortLabel = stripStemSuffix(t(selectedPack.labelKo, selectedPack.labelEn));
 
   return (
-    <div data-testid="flow-stem-mixer-deck" className="space-y-3 rounded-2xl border border-line bg-canvas p-3.5 sm:p-4">
-      <div role="group" aria-label={t("4스템 팩 선택", "Select 4-stem pack")} className="flex flex-wrap items-center gap-2">
+    <div data-testid="flow-stem-mixer-deck" className="space-y-4">
+      <div role="group" aria-label={t("곡 고르기", "Choose a track")} className="flex flex-wrap items-center gap-2">
         {FLOW_STEM_PACKS_4.map((pack) => {
           const active = pack.id === selectedPack.id;
           return (
             <button
               key={pack.id} type="button" data-testid={`flow-stem-pack-${pack.id}`} aria-pressed={active}
               onClick={() => setSelectedPackId(pack.id)}
-              className={`${pillCls} ${active ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent/50 hover:bg-raised"}`}
+              className={`${pillCls} ${active ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg hover:border-accent/50 hover:bg-raised"}`}
             >
               {stripStemSuffix(t(pack.labelKo, pack.labelEn))}
             </button>
@@ -168,14 +168,14 @@ export function FlowMusicStemMixerDeck() {
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel p-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button" data-testid="flow-stem-play-btn" aria-pressed={isPlaying} onClick={togglePlay}
             className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent bg-accent px-4 py-2 text-xs font-semibold text-on-accent [word-break:keep-all] hover:bg-accent/90 ${motionCls}`}
           >
             {isPlaying ? <Pause size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
-            <span>{isPlaying ? t("4스템 일시정지", "Pause 4 Stems") : t("4스템 동시 재생", "Play 4 Stems")}</span>
+            <span>{isPlaying ? t("멈추기", "Pause") : t("함께 재생", "Play together")}</span>
           </button>
           <button
             type="button" data-testid="flow-stem-duck-btn" aria-pressed={dialogueDucking}
@@ -183,7 +183,7 @@ export function FlowMusicStemMixerDeck() {
             className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold [word-break:keep-all] tabular-nums ${motionCls} ${dialogueDucking ? "border-accent bg-accent-soft text-accent" : "border-line bg-canvas text-fg hover:border-accent/60 hover:bg-raised"}`}
           >
             <Mic size={14} aria-hidden="true" />
-            <span>{t("대사 더킹 (-9 dB) 체감", "Dialogue Ducking (-9 dB)")}</span>
+            <span>{t("대사와 함께", "Under dialogue")}</span>
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-2">

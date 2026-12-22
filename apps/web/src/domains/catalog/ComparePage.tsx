@@ -1,26 +1,25 @@
-import { ArrowRight, Check, Link2, Scale, Swords } from "lucide-react";
+import { ArrowRight, Link2, Scale, Users } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
-import { sitePageHeaderArtFor, sitePageHeaderArtPlacementFor } from "@/domains/legal/public/site-page-header-art";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CompareView } from "@/shared/components/compare-view";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import Link from "@/shared/navigation/router-link";
 import {
-  translateCurrentStaticSourceText,
   useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { cn } from "@/shared/lib/utils";
+import { toast } from "@/shared/lib/toast-store";
 
 import { CompareAxisVisualRadar } from "./CompareAxisVisualRadar";
 
 const SCOPE = "domains.catalog.ComparePage";
-const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
 const COMPARE_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["compare-works"];
 
 const RADAR_MINI_POINTS: Record<(typeof COMPARE_RADAR_PRESETS)[number]["id"], string> = {
@@ -87,7 +86,8 @@ export function ComparePage() {
   const cohortWindow = parseCompareCohort(searchParams.get("cohort"));
   const [radarPresetId, setRadarPresetId] = useState<(typeof COMPARE_RADAR_PRESETS)[number]["id"] | undefined>(undefined);
   const [cohortWindowId, setCohortWindowId] = useState<(typeof COMPARE_COHORT_WINDOWS)[number]["id"]>("ep1-to-10");
-  const [shareCopied, setShareCopied] = useState<"idle" | "copied" | "unsupported">("idle");
+  // 두 작품을 고르기 전에는 비교 기준이 할 일이 아니므로 아래 접기 안에 둔다.
+  const [pairReady, setPairReady] = useState(false);
   const activePreset = COMPARE_RADAR_PRESETS.find((item) => item.id === radarPresetId) ?? COMPARE_RADAR_PRESETS[0];
   const activeRadarCohort = COMPARE_COHORT_WINDOWS.find((item) => item.id === cohortWindowId) ?? COMPARE_COHORT_WINDOWS[0];
 
@@ -95,7 +95,6 @@ export function ComparePage() {
     const next = new URLSearchParams(searchParams);
     next.set(key, value);
     setSearchParams(next, { replace: true });
-    setShareCopied("idle");
   };
 
   const handleCopyShareUrl = async () => {
@@ -107,14 +106,13 @@ export function ComparePage() {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       try {
         await navigator.clipboard.writeText(shareUrl);
-        setShareCopied("copied");
+        toast(bt("비교 주소를 복사했어요", "Comparison link copied"), { tone: "success" });
         return;
       } catch {
-        setShareCopied("unsupported");
-        return;
+        // 아래 안내로 이어진다.
       }
     }
-    setShareCopied("unsupported");
+    toast(bt("주소창에서 직접 복사해 주세요", "Copy the link from the address bar"), { tone: "error" });
   };
 
   const lensOptions: readonly {
@@ -190,20 +188,42 @@ export function ComparePage() {
   const activeLens = lensOptions.find((item) => item.id === compareLens) ?? lensOptions[0]!;
   const activeCohort = cohortOptions.find((item) => item.id === cohortWindow) ?? cohortOptions[0]!;
 
+  const axisBar = (
+    <div data-testid="compare-rea-multi-axis-bar" className="mb-5 mt-4 flex flex-wrap items-center gap-2">
+      <MoreMenu
+        label={bt("비교 관점", "Comparison lens")}
+        text={activeLens.label}
+        items={lensOptions.map((item) => ({
+          id: item.id, label: item.label, active: compareLens === item.id, onSelect: () => updateQueryAxis("lens", item.id),
+        }))}
+      />
+      <MoreMenu
+        label={bt("회차별 구간", "Episode window")}
+        text={activeCohort.label}
+        items={cohortOptions.map((item) => ({
+          id: item.id, label: item.label, active: cohortWindow === item.id, onSelect: () => updateQueryAxis("cohort", item.id),
+        }))}
+      />
+    </div>
+  );
+
   return (
     <Container size="wide" className="py-6 sm:py-10">
-      <SitePageHeader
-        className="mb-5 sm:mb-6"
-        icon={Swords}
-        eyebrow={bt("작품 비교", "COMPARE · STORY COMPARISON")}
-        title={tx("두 작품, 맞대보기")}
-        description={tx("고민되는 두 작품을 나란히 두고 별점, 조회, 관심, 완독률, 장르까지 비교해 보세요.")}
-        art={sitePageHeaderArtFor("/compare")}
-        artPlacement={sitePageHeaderArtPlacementFor("/compare")}
+      <SceneHead
+        scene="versus"
+        size="strip"
+        title={bt("작품 비교", "Compare titles")}
+        titleId="compare-title"
+        corner={<SiteContextualSubNav pathnameOverride="/compare" />}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { id: "copy", label: bt("비교 주소 복사", "Copy comparison link"), icon: Link2, onSelect: () => void handleCopyShareUrl() },
+          { id: "tools", label: bt("제작 도구 7종 비교", "Compare 7 tools"), icon: Scale, to: "/about/compare#ai-collab-compare" },
+          { id: "collab", label: bt("협업·승인 체험", "Collaboration demo"), icon: Users, to: "/compare/studio#ai-collab-compare" },
+        ]}
       />
-      <SiteContextualSubNav pathnameOverride="/compare" className="mb-5" />
 
-      <div className="mb-5">
+      <div>
         <AtelierPageVisualHero
           testId="compare-atelier-visual-hero"
           imageSrc={COMPARE_HERO.src}
@@ -233,149 +253,7 @@ export function ComparePage() {
         </AtelierPageVisualHero>
       </div>
 
-      <div
-        data-testid="compare-tool-bridge-banner"
-        className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/35 bg-card px-4 py-3 [word-break:keep-all]"
-      >
-        <p className="min-w-0 text-xs font-semibold text-fg sm:text-sm">
-          {bt("제작 도구 7종 비교나 협업·승인 체험을 찾으셨나요?", "Looking for the 7-tool benchmark or collaboration demo?")}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/compare/studio#ai-collab-compare"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-on-accent"
-          >
-            <span>{bt("AI 도구 대비 협업·승인 체험", "AI tools vs. collaboration demo")}</span>
-            <ArrowRight size={14} aria-hidden="true" />
-          </Link>
-          <Link
-            href="/about/compare#ai-collab-compare"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg hover:border-line-strong"
-          >
-            <Scale size={14} aria-hidden="true" />
-            <span>{bt("제작 도구 7종 비교", "Compare 7 tools")}</span>
-          </Link>
-        </div>
-      </div>
-
-      <section
-        data-testid="compare-rea-multi-axis-bar"
-        aria-label={bt("비교 기준과 구간 선택", "Comparison Focus & Window Controls")}
-        className="mb-6 rounded-2xl border border-line bg-panel p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="text-sm font-bold text-fg sm:text-base [word-break:keep-all]">
-              {bt("무엇을 중심으로 비교할까요?", "What would you like to prioritize?")}
-            </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="compare-copy-share-url"
-              onClick={() => void handleCopyShareUrl()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-accent/50 bg-card px-3.5 py-2 text-xs font-semibold text-accent transition-colors hover:border-accent hover:bg-accent/10 [word-break:keep-all]"
-            >
-              {shareCopied === "copied" ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-              {shareCopied === "copied"
-                ? bt("비교 주소 복사됨", "Comparison link copied")
-                : bt("비교 주소 복사", "Copy comparison link")}
-            </button>
-            {shareCopied !== "idle" ? (
-              <span
-                role="status"
-                data-testid="compare-copy-share-feedback"
-                className="text-xs font-medium text-fg-2 [word-break:keep-all]"
-              >
-                {shareCopied === "copied"
-                  ? bt("현재 비교 조건이 포함된 주소를 복사했어요.", "Copied link with active lens and cohort.")
-                  : bt("브라우저 주소창의 URL을 직접 복사해 공유할 수 있어요.", "Copy the browser address bar URL to share.")}
-              </span>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {bt("비교 관점", "Comparison Analysis Lens")}
-            </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("비교 관점", "Comparison Analysis Lens")}>
-              {lensOptions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-testid={`compare-rea-lens-${item.id}`}
-                  aria-pressed={compareLens === item.id}
-                  onClick={() => updateQueryAxis("lens", item.id)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
-                    compareLens === item.id
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <p className="mb-1.5 text-xs font-semibold text-fg-2">
-              {bt("회차별 구간", "Cohort Measurement Window")}
-            </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("회차별 구간", "Cohort Measurement Window")}>
-              {cohortOptions.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-testid={`compare-rea-cohort-${item.id}`}
-                  aria-pressed={cohortWindow === item.id}
-                  onClick={() => updateQueryAxis("cohort", item.id)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
-                    cohortWindow === item.id
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <CompareAxisVisualRadar
-          lens={compareLens}
-          cohort={cohortWindow}
-          lensLabel={activeLens.label}
-          cohortLabel={activeCohort.label}
-        />
-
-        <p
-          data-testid="compare-rea-multi-axis-status"
-          role="status"
-          className="mt-3 border-t border-line/70 pt-3 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
-        >
-          <span className="font-bold text-fg">{activeLens.label}</span>
-          {" · "}
-          <span>{activeLens.formula}</span>
-          {" | "}
-          <span className="font-semibold text-accent">{activeCohort.label}</span>
-          {" — "}
-          <span>{activeCohort.detail}</span>
-          {" ("}
-          <span>
-            {bt(
-              "참고 플랫폼: 네이버 웹툰, 카카오페이지, 픽코마, 애니리스트, 망가업데이트, 타파스",
-              "Reference platforms: Naver Webtoon, KakaoPage, Piccoma, AniList, MangaUpdates, Tapas",
-            )}
-          </span>
-          {")"}
-        </p>
-      </section>
+      {pairReady ? axisBar : null}
 
       <CompareView
         initialA={searchParams.get("a") ?? undefined}
@@ -383,9 +261,29 @@ export function ComparePage() {
         focusLens={compareLens}
         focusCohort={cohortWindow}
         radarPreset={radarPresetId}
+        onReadyChange={setPairReady}
       />
 
-      <details className="mt-8 rounded-2xl border border-line bg-panel/60 p-4">
+
+      <SiteDisclosure className="mt-8" title={bt("비교 기준", "How we compare")} badge={<span className="text-sm tabular-nums text-fg-3">2</span>}>
+        {pairReady ? null : axisBar}
+        <CompareAxisVisualRadar
+          lens={compareLens}
+          cohort={cohortWindow}
+          lensLabel={activeLens.label}
+          cohortLabel={activeCohort.label}
+        />
+        <dl data-testid="compare-rea-multi-axis-status" role="status" className="m-0 mt-4 grid gap-3 text-sm text-fg-2 [word-break:keep-all] sm:grid-cols-2">
+          <div><dt className="font-bold text-fg">{activeLens.label}</dt><dd className="m-0 mt-1">{activeLens.formula}</dd></div>
+          <div><dt className="font-bold text-fg">{activeCohort.label}</dt><dd className="m-0 mt-1">{activeCohort.detail}</dd></div>
+          <div className="sm:col-span-2">
+            <dt className="font-bold text-fg">{bt("참고 플랫폼", "Reference platforms")}</dt>
+            <dd className="m-0 mt-1">{bt("네이버 웹툰, 카카오페이지, 픽코마, 애니리스트, 망가업데이트, 타파스", "Naver Webtoon, KakaoPage, Piccoma, AniList, MangaUpdates, Tapas")}</dd>
+          </div>
+        </dl>
+      </SiteDisclosure>
+
+      <details className="mt-3 rounded-2xl border border-line bg-panel/60 p-4">
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-fg [word-break:keep-all]">
           <span>{bt("세부 비교 가중치 프리셋 · 제작 도구 비교 바로가기", "Detailed weight presets & creative tool comparisons")}</span>
           <span className="text-xs font-medium text-fg-3">{bt("펼쳐 보기", "Expand")}</span>

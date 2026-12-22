@@ -85,8 +85,9 @@ describe("VersionSharePage panel filter & manifest CSV", () => {
       </MemoryRouter>,
     );
 
-    const detailsTab = await screen.findByRole("button", { name: "버전 명세" });
-    expect(detailsTab.getAttribute("aria-pressed")).toBe("true");
+    // ?panel=details 주소는 버전 명세를 바로 연다.
+    expect(await screen.findByRole("dialog", { name: "버전 명세" })).toBeTruthy();
+    expect(screen.queryByTestId("version-share-brief-voice-card")).toBeNull();
     expect(screen.getByRole("region", { name: "공유된 버전 정보" })).toBeTruthy();
 
     const exportBtn = screen.getByRole("button", { name: "버전 명세 CSV" });
@@ -94,6 +95,14 @@ describe("VersionSharePage panel filter & manifest CSV", () => {
     fireEvent.click(exportBtn);
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("link", { name: "스튜디오에서 이 작품 열기" }).getAttribute("href")).toBe("/studio/p/work-1");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "연재 관리로 가기" }).getAttribute("href")).toBe("/production");
+    fireEvent.click(screen.getByRole("menuitem", { name: "음성 브리핑" }));
+    expect(await screen.findByTestId("version-share-brief-voice-card")).toBeTruthy();
 
     createObjectUrl.mockRestore();
     anchorClick.mockRestore();

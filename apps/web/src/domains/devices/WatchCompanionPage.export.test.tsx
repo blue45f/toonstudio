@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useToastStore } from "@/shared/lib/toast-store";
+
 import {
   buildWatchCompanionCsv,
   escapeWatchCompanionCsvCell,
@@ -66,18 +68,22 @@ describe("WatchCompanionPage URL sync & CSV export (router-less safe)", () => {
     expect(container.querySelector('[data-bezel-shape="circular"]')).not.toBeNull();
     expect(screen.getByText(/완료 컷 \+1/u)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "사각 화면" }));
+    const openMore = () => fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    openMore();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "사각 화면" }));
     expect(window.location.search).toBe("?panel=studio-status");
 
-    fireEvent.click(screen.getByRole("button", { name: "워치 뷰 링크 복사" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "주소 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/watch?panel=studio-status`,
       );
     });
-    expect(screen.getByRole("button", { name: "워치 뷰 링크 복사됨" })).toBeTruthy();
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)?.message).toBe("주소를 복사했어요"));
 
-    fireEvent.click(screen.getByRole("button", { name: "장면 메모·진행률 CSV" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "장면 메모·진행률 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

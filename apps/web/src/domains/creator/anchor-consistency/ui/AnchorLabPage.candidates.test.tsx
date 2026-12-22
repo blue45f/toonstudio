@@ -16,6 +16,7 @@ import {
   createFakeDecoder,
   createFakeExport,
   fillIdentity,
+  openStep,
   prepareFullSet,
   stubObjectUrls,
   tk,
@@ -72,6 +73,7 @@ const shownScores = (): Array<{ readonly name: string; readonly score: number | 
   });
 
 async function addCandidates(files: File[]): Promise<void> {
+  openStep("비교하기");
   fireEvent.change(candidateInput(), { target: { files } });
   await waitFor(() => { expect(cards()).toHaveLength(files.length); });
 }
@@ -306,6 +308,7 @@ describe("후보 비교 — 실패와 재시도", () => {
   it("분석 중에 취소하면 남은 후보가 취소 상태가 되고 끝난 후보는 그대로이며, 다시 시도하면 모두 끝난다", async () => {
     const decoder = renderPage();
     await prepareFullSet();
+    openStep("비교하기");
     decoder.hang(12);
     fireEvent.change(candidateInput(), {
       target: { files: [fakePngFile("a-first.png", 700, 1000, 11), fakePngFile("b-hang.png", 700, 1000, 12), fakePngFile("c-last.png", 700, 1000, 13)] },
@@ -324,6 +327,7 @@ describe("후보 비교 — 실패와 재시도", () => {
   it("후보는 최대 개수까지만 받고 넘친 장수를 알린다", async () => {
     renderPage();
     await prepareFullSet();
+    openStep("비교하기");
     const max = ANCHOR_CANDIDATE_LIMITS.maxCandidates;
     const files = Array.from({ length: max + 2 }, (_, index) => fakePngFile(`c-${index}.png`, 700, 1000, 11));
     fireEvent.change(candidateInput(), { target: { files } });

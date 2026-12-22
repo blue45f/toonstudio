@@ -16,28 +16,28 @@ const NAV_ITEMS = [
     label: "성장 · 교육",
     short: "성장",
     description: "학과·학원·교육·지원사업",
-    art: "character-blue",
+    art: "lesson",
   },
   {
     to: "/ecosystem/collaboration",
     label: "비즈니스 · 협업",
     short: "협업",
     description: "굿즈·영상·브랜드·IP 제안",
-    art: "project-romance",
+    art: "drying",
   },
   {
     to: "/ecosystem/fandom",
     label: "팬덤 · 코스프레",
     short: "팬덤",
     description: "코스프레·행사·팬 창작",
-    art: "character-pink",
+    art: "fest",
   },
   {
     to: "/ecosystem/library",
     label: "라이브러리",
     short: "서재",
     description: "소장·읽음·대여·도서관",
-    art: "canvas-noir",
+    art: "bookstacks",
   },
 ] as const;
 
@@ -46,6 +46,7 @@ export function CreatorEcosystemLayout({
   intro,
   action,
   more,
+  corner,
   children,
 }: {
   title: string;
@@ -53,12 +54,14 @@ export function CreatorEcosystemLayout({
   /** 이 갈래에서 할 일 하나. */
   action?: SceneActionSpec;
   more?: readonly MoreItem[];
+  /** 이 갈래 안에서 바꿔 보는 화면들. */
+  corner?: ReactNode;
   children: ReactNode;
 }) {
   const bt = useBilingual("CreatorEcosystemLayout");
   return (
     <div className="creator-ecosystem-illustrated mx-auto w-full max-w-7xl space-y-4 px-4 py-4 text-fg sm:px-6 sm:py-6">
-      <SceneHead scene="store" size="strip" title={title} action={action} more={more} moreLabel={bt("더보기", "More")} />
+      <SceneHead scene="store" size="strip" title={title} action={action} more={more} corner={corner} moreLabel={bt("더보기", "More")} />
       <nav aria-label="창작자 생태계 메뉴">
         <PictureGrid label={bt("창작 활동", "Creator activities")} flow="row" min="7.5rem" className="ecosystem-navigation">
           {NAV_ITEMS.map(({ to, label, short, description, art }) => (
@@ -69,7 +72,7 @@ export function CreatorEcosystemLayout({
               className="picture-tile ecosystem-navigation-card"
             >
               <span className="picture-tile__art" data-ratio="wide">
-                <img className="ecosystem-navigation-art" src={`/brand/illustrated-20260928/${art}.webp`} alt="" aria-hidden="true" width={120} height={140} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />
+                <img className="ecosystem-navigation-art" src={`/brand/ink-tide/scenes/${art}-small.webp`} alt="" aria-hidden="true" width={120} height={140} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />
               </span>
               <span className="picture-tile__label"><span>{short}</span></span>
             </NavLink>

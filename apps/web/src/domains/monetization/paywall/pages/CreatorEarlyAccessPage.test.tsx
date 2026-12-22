@@ -26,6 +26,8 @@ vi.mock("@/domains/auth/public/session/auth-modal-intent", () => ({
 vi.mock("@/shared/lib/i18n", () => ({
   useT: () => (key: string) => key,
   getLang: () => "ko",
+  registerI18nLocaleEntries: vi.fn(),
+  registerI18nEnglishSourceEntries: vi.fn(),
 }));
 
 vi.mock("@/shared/seo/use-document-title", () => ({

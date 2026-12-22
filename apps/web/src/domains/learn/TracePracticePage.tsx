@@ -1,14 +1,15 @@
-import { ArrowRight, Download, Eye, FlipHorizontal2, ImagePlus, Layers3, Link2, ShieldCheck } from "lucide-react";
+import { Download, Eye, FlaskConical, FlipHorizontal2, ImagePlus, Layers3, PenTool, ShieldCheck } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { Container } from "@/shared/components/section";
+import { useSearchParams } from "react-router-dom";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { buttonClass } from "@/shared/components/ui/button-utils";
-import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { MotionIllustration, MotionStepFlow, MotionReveal, type MotionIllustrationName } from "@/shared/motion-assets";
+import { MotionReveal } from "@/shared/motion-assets";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
+import { LearnSceneHead } from "./LearnSceneHead";
+import "./learn-filter-row.css";
 import {
   buildTracePracticeGuideCsv,
   downloadTracePracticeCsv,
@@ -34,28 +35,29 @@ const GUIDE_CHECKS = [
 
 const STEPS: readonly {
   readonly icon: typeof ImagePlus;
-  readonly illustration: MotionIllustrationName;
+  /** `/brand/ink-tide` 아래 그림 이름. */
+  readonly art: string;
   readonly title: string;
   readonly body: string;
   readonly bodyEn: string;
 }[] = [
   {
     icon: ImagePlus,
-    illustration: "camera",
+    art: "objects/glasses",
     title: "레퍼런스를 선택해 가이드 시작",
     body: "Studio 레퍼런스에서 이미지를 선택하고 ‘이 이미지로 따라 그리기’를 누르세요. 선택한 이미지는 참고용 가이드로 표시되며 내보내는 결과에는 포함되지 않아요.",
     bodyEn: "Choose an image in Studio references and select ‘Trace this image’. The image is displayed as a reference guide and is excluded from exports.",
   },
   {
     icon: Eye,
-    illustration: "eye",
+    art: "tools/layers",
     title: "겹쳐 보고 선을 익히기",
     body: "겹쳐 보기와 옆에 보기를 전환하고 불투명도·흑백·반전을 조절하세요. 잠긴 가이드는 펜 입력을 받지 않아 그대로 그릴 수 있어요.",
     bodyEn: "Switch between overlay and side-by-side views, and adjust opacity, grayscale, and flipping. A locked guide does not receive pen input, so you can draw over it.",
   },
   {
     icon: Layers3,
-    illustration: "drawing-hand",
+    art: "tools/line",
     title: "내 원고에서 직접 그리기",
     body: "실제 획은 현재 원고의 일반 드로잉 도구로 기록돼요. 참고판을 숨기거나 닫아도 원고 획은 그대로 유지돼요.",
     bodyEn: "Your strokes are recorded on the current manuscript using the normal drawing tools. Hiding or closing the reference keeps your manuscript strokes intact.",
@@ -71,7 +73,6 @@ export function TracePracticePage() {
   const [guideId, setGuideId] = useState<TraceGuideCheckId>(() =>
     parseTraceGuideCheckParam(searchParams.get("guide")),
   );
-  const [copiedTraceUrl, setCopiedTraceUrl] = useState(false);
   useDocumentTitle("따라 그리기 연습");
 
   const practiceFocus = PRACTICE_FOCUS.find((item) => item.id === focusId) ?? PRACTICE_FOCUS[0];
@@ -79,7 +80,6 @@ export function TracePracticePage() {
 
   const selectFocus = (nextFocus: TraceFocusId) => {
     setFocusId(nextFocus);
-    setCopiedTraceUrl(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -93,7 +93,6 @@ export function TracePracticePage() {
 
   const selectGuide = (nextGuide: TraceGuideCheckId) => {
     setGuideId(nextGuide);
-    setCopiedTraceUrl(false);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -105,56 +104,38 @@ export function TracePracticePage() {
     );
   };
 
-  const handleCopyTraceUrl = async () => {
-    const query = searchParams.toString();
-    const ok = await copyText(`${window.location.origin}/learn/trace${query ? `?${query}` : ""}`);
-    setCopiedTraceUrl(ok);
-  };
-
   const handleExportTraceCsv = () => {
     const csv = buildTracePracticeGuideCsv(PRACTICE_FOCUS, GUIDE_CHECKS, focusId, guideId);
     downloadTracePracticeCsv("toonstudio-trace-practice-guide.csv", csv);
   };
 
-  return <Container size="wide" className="py-7 sm:py-10 lg:py-12">
-    <header className="rounded-3xl border border-line bg-panel p-6 sm:p-8">
-      <h1 className="mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">참고 이미지는 가이드로, 내 선은 원고에.</h1>
-      <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2 sm:text-base">
+  return <div className="learn-page pb-10">
+    <LearnSceneHead
+      scene="trace"
+      title={t("따라 그리기", "Trace practice")}
+      action={{ label: t("따라 그리기", "Start tracing"), icon: PenTool, to: "/studio/canvas?practice=trace" }}
+      showProgress
+      more={[
+        { id: "trace-recipes", label: t("다른 실습 보기", "Other practice"), icon: FlaskConical, to: "/learn/recipes" },
+        { id: "trace-csv", label: t("따라 그리기 가이드 CSV", "Export trace guide CSV"), icon: Download, onSelect: handleExportTraceCsv },
+      ]}
+    />
+    <PageExtra>
+      <p className="text-sm leading-7 text-fg-2">
         {t("연습을 시작해 참고 이미지를 고른 뒤 ‘이 이미지로 따라 그리기’를 누르세요. 이미지를 가이드로 보며 내 원고에 직접 그릴 수 있어요.", "Start practicing, choose a reference image, then select ‘Trace this image’. Draw on your own manuscript while using the image as a guide.")}
       </p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link to="/studio/canvas?practice=trace" className={buttonClass({ size: "lg", className: "min-h-11" })}>
-          따라 그리기 시작 <ArrowRight className="size-4" aria-hidden="true" />
-        </Link>
-        <Link to="/learn/recipes" className={buttonClass({ size: "lg", variant: "outline", className: "min-h-11" })}>다른 실습 보기</Link>
-        <button
-          type="button"
-          onClick={() => void handleCopyTraceUrl()}
-          className={buttonClass({ size: "lg", variant: "outline", className: "min-h-11 gap-1.5" })}
-        >
-          <Link2 className="size-4" aria-hidden="true" />
-          {copiedTraceUrl ? t("실습 안내 주소 복사됨", "Copied link") : t("실습 안내 주소 복사", "Copy practice link")}
-        </button>
-        <button
-          type="button"
-          onClick={handleExportTraceCsv}
-          className={buttonClass({ size: "lg", variant: "outline", className: "min-h-11 gap-1.5" })}
-        >
-          <Download className="size-4" aria-hidden="true" />
-          {t("따라 그리기 가이드 CSV", "Export trace guide CSV")}
-        </button>
-      </div>
-    </header>
-    <TraceDirectionVisualStrip variant="trace" />
+      <TraceDirectionVisualStrip variant="trace" />
+    </PageExtra>
     <MotionReveal className="mt-6">
-      <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-label="따라 그리기 흐름 요약">
-        <MotionStepFlow
-          steps={STEPS.map((step, index) => ({
-            title: `STEP ${index + 1} · ${step.title}`,
-            description: t(step.body, step.bodyEn),
-            icon: <MotionIllustration name={step.illustration} size="lg" />,
-          }))}
-        />
+      <section aria-label={t("따라 그리기 흐름 요약", "How tracing works")}>
+        <ol className="learn-trace-steps">
+          {STEPS.map((step, index) => (
+            <li key={step.title}>
+              <img src={`/brand/ink-tide/${step.art}.webp`} alt="" width={480} height={480} loading="lazy" decoding="async" />
+              <span><span className="text-accent tabular-nums">{index + 1}</span> {step.title}</span>
+            </li>
+          ))}
+        </ol>
         <SurfaceTelemetryAudioHud
           testId="trace-practice-telemetry-hud"
           audioButtonTestId="trace-practice-audio-btn"
@@ -170,10 +151,7 @@ export function TracePracticePage() {
         />
       </section>
     </MotionReveal>
-    <details className="mt-6 rounded-2xl border border-line bg-panel p-5">
-      <summary className="min-h-11 cursor-pointer py-3 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        {t("연습 방법과 가이드 도구 알아보기", "Explore practice methods and guide tools")}
-      </summary>
+    <SiteDisclosure className="mt-6" title={t("연습 방법과 도구", "Practice methods and tools")} badge={<span className="text-sm text-fg-2 tabular-nums">{PRACTICE_FOCUS.length + GUIDE_CHECKS.length}</span>}>
       <section className="mt-4" aria-label={t("연습 방법 참고", "Practice suggestions")}>
         <p className="text-sm leading-7 text-fg-2">
           {t("아래 선택은 참고 설명만 바꿔요. Studio 설정은 자동으로 바뀌지 않으며, 타이머도 실행되지 않아요.", "These choices only change the suggestions below. They do not change Studio settings or start a timer.")}
@@ -199,10 +177,9 @@ export function TracePracticePage() {
       </section>
       <MotionReveal className="mt-6">
         <section className="grid gap-3 lg:grid-cols-3" aria-label="따라 그리기 흐름">
-          {STEPS.map(({ icon: Icon, illustration, title, body, bodyEn }, index) => <article key={title} className="rounded-2xl border border-line bg-card p-5">
+          {STEPS.map(({ icon: Icon, title, body, bodyEn }, index) => <article key={title} className="rounded-2xl border border-line bg-card p-5">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
-              <MotionIllustration name={illustration} size="md" animated={false} />
             </div>
             <p className="mt-4 text-xs font-bold tracking-wide text-fg-3">STEP {index + 1}</p>
             <h2 className="mt-2 text-lg font-bold text-fg">{title}</h2>
@@ -221,18 +198,15 @@ export function TracePracticePage() {
           </ul>
         </div>
       </section>
-    </details>
-    <section className="mt-6 rounded-2xl border border-line bg-panel p-5">
-      <div>
-        <h2 className="flex items-center gap-2 text-lg font-bold"><ShieldCheck size={18} className="text-accent" />공개·권리 확인</h2>
-        <p className="mt-3 text-sm leading-7 text-fg-2">
-          공개 전 원본 이용권을 확인하세요(이 실습은 참고 이미지를 자동 게시하거나 학습 데이터로 전송하지 않아요).
+    </SiteDisclosure>
+    <SiteDisclosure className="mt-3" icon={ShieldCheck} title={t("공개 전 확인", "Before you publish")}>
+      <div className="space-y-3 text-sm leading-7 text-fg-2">
+        <p>공개 전 원본 이용권을 확인하세요(이 실습은 참고 이미지를 자동 게시하거나 학습 데이터로 전송하지 않아요).</p>
+        <p>
+          화면 공유 중이라면 개인 사진이나 비공개 참고자료가 보이지 않는지 먼저 확인하세요.
+          브라우저가 운영체제 전체 화면 공유의 내용을 자동으로 숨겨준다고 가정하지 않아요.
         </p>
       </div>
-    </section>
-    <aside className="mt-6 rounded-2xl border border-warn/35 bg-warn/10 p-4 text-sm leading-7 text-fg-2">
-      화면 공유 중이라면 개인 사진이나 비공개 참고자료가 보이지 않는지 먼저 확인하세요.
-      브라우저가 운영체제 전체 화면 공유의 내용을 자동으로 숨겨준다고 가정하지 않아요.
-    </aside>
-  </Container>;
+    </SiteDisclosure>
+  </div>;
 }

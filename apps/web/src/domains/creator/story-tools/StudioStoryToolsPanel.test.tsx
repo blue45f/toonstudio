@@ -43,7 +43,7 @@ it("만화 도구의 입력을 해당 프리셋에서만 열고, 수정한 내�
       initialPresetId="comic-cast-extraction" initialValues={{ premise, ignored: "다른 도구의 값" }} />
   </MemoryRouter>;
   const view = render(panel("마지막 역에 도착한 은하"));
-  const select = screen.getByLabelText(/집필 프리셋/);
+  const select = screen.getByLabelText("집필 프리셋");
   expect(screen.getByDisplayValue("등장인물 추출")).toBe(select);
   fireEvent.change(screen.getByDisplayValue("마지막 역에 도착한 은하"), { target: { value: "다음 역에 도착한 별이" } });
   view.rerender(panel("새로 받은 값"));
@@ -59,7 +59,7 @@ it("만화 도구의 입력을 해당 프리셋에서만 열고, 수정한 내�
 
 it("75개 도구를 기존 원고 안에서 열고 명시 미리보기 뒤 추가·교체를 선택한다", async () => {
   const { onApply, session, complete, rerender } = show();
-  expect(within(screen.getByLabelText(/집필 프리셋/)).getAllByRole("option")).toHaveLength(76);
+  expect(within(screen.getByLabelText("집필 프리셋")).getAllByRole("option")).toHaveLength(76);
   const preview = await generateAndPreview();
   expect(onApply).not.toHaveBeenCalled(); expect(preview.textContent).toContain("새 대사");
   fireEvent.click(within(preview).getByRole("button", { name: "뒤에 추가" }));
@@ -112,7 +112,7 @@ it.each(["script", "scene", "document"])("생성 중 %s 변경에는 늦은 결�
   await act(async () => finish?.(response));
   expect((await screen.findByRole("button", { name: "현재 대본에 사용" })).hasAttribute("disabled")).toBe(true);
   expect(onApply).not.toHaveBeenCalled();
-  const history = screen.getByRole("region", { name: "최근 생성 기록 10개" });
+  const history = screen.getByRole("group", { name: "최근 쓴 글" });
   fireEvent.click(within(history).getAllByRole("button")[0] ?? history);
   fireEvent.click(screen.getByRole("button", { name: "현재 대본에 사용" }));
   fireEvent.click(screen.getByRole("button", { name: "뒤에 추가" }));

@@ -90,28 +90,30 @@ describe("StudioCharacterConversionPage URL sync & CSV export", () => {
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByRole("button", { name: "3D 모델 → 2D / AI 일러스트" }).getAttribute("aria-pressed"),
-    ).toBe("true");
+    const openMenu = (name: string) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+    openMenu("3D를 그림으로, 변환 방향");
+    expect(screen.getByRole("menuitemcheckbox", { name: "3D를 그림으로" }).getAttribute("aria-checked")).toBe("true");
     expect((screen.getByLabelText("품질") as HTMLSelectElement).value).toBe("detail");
 
-    fireEvent.click(screen.getByRole("button", { name: "2D 원화 → AI 3D" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "그림을 3D로" }));
     expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/character-convert?quality=detail");
 
-    fireEvent.change(screen.getByLabelText("AI 엔진"), { target: { value: "trellis" } });
+    fireEvent.change(screen.getByLabelText("AI 종류"), { target: { value: "trellis" } });
     expect(screen.getByTestId("loc-probe").textContent).toBe(
       "/studio/character-convert?quality=detail&engine=trellis",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "설정 링크 복사" }));
+    openMenu("더보기");
+    expect(screen.getByRole("menuitem", { name: "설치 없이 입체로 만들기" }).getAttribute("href")).toBe("/studio/lift3d");
+    fireEvent.click(screen.getByRole("menuitem", { name: "설정 링크 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/studio/character-convert?quality=detail&engine=trellis`,
       );
     });
-    expect(screen.getByRole("button", { name: "설정 링크 복사됨" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "변환 설정표 CSV" }));
+    openMenu("더보기");
+    expect(await screen.findByRole("menuitem", { name: "설정 링크 복사됨" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "변환 설정표 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

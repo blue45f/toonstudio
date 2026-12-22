@@ -18,7 +18,10 @@ function region(name: RegExp): HTMLElement {
   return screen.getByRole("region", { name });
 }
 
+/** 단계 고르개를 펼친 뒤 탭 줄을 돌려준다. 평소에는 지금 단계 이름만 보인다. */
 function stepTabs(): HTMLElement {
+  const picker = screen.getByRole("button", { name: /^단계 고르기/u });
+  if (picker.getAttribute("aria-expanded") === "false") fireEvent.click(picker);
   return screen.getByRole("tablist", { name: "작업대 단계" });
 }
 
@@ -43,7 +46,10 @@ afterEach(() => {
 describe("CreatorGrowthIpPage", () => {
   it("성장 여정 순서의 단계 탭을 보여 주고 한 번에 한 단계만 보인다", () => {
     renderPage();
-    expect(screen.getByRole("heading", { level: 1, name: "신인 발굴부터 연재·협업·판권 확장까지" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "작가 성장" })).toBeTruthy();
+    // 처음에는 지금 단계 하나만 보이고, 누르면 나머지가 펼쳐진다.
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("button", { name: "단계 고르기, 지금 연령 정책" }).getAttribute("aria-expanded")).toBe("false");
 
     const tabs = within(stepTabs()).getAllByRole("tab");
     expect(tabs).toHaveLength(9);

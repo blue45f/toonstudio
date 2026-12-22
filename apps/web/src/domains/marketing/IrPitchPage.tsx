@@ -24,7 +24,9 @@ import {
 import Link from "@/shared/navigation/router-link";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { toast } from "@/shared/lib/toast-store";
 import { Container } from "@/shared/components/section";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { IntroSectionHeading } from "@/domains/marketing/public/intro-primitives";
 import { INTRO_PAGE } from "@/domains/marketing/public/intro-tokens";
 
@@ -52,7 +54,6 @@ export function IrPitchPage() {
   const FILM_SCENE = 1;
   const [presenting, setPresenting] = useState(false);
   const [scene, setScene] = useState(() => parseIrPresentSceneParam(location.search, SCENE_COUNT));
-  const [copiedIrLink, setCopiedIrLink] = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const presentTriggerRef = useRef<HTMLElement | null>(null);
@@ -63,10 +64,9 @@ export function IrPitchPage() {
   const copyIrBriefLink = async () => {
     try {
       await navigator.clipboard?.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
-      setCopiedIrLink(true);
-      window.setTimeout(() => setCopiedIrLink(false), 1800);
+      toast(bi("주소를 복사했어요", "Link copied"), { tone: "success" });
     } catch {
-      setCopiedIrLink(false);
+      toast(bi("주소 표시줄에서 복사하세요", "Copy it from the address bar"), { tone: "error" });
     }
   };
 
@@ -362,12 +362,25 @@ export function IrPitchPage() {
 
   return (
     <Container size="wide" className={INTRO_PAGE}>
-      <IrBriefLayout onPresent={openPresentation}>
+      <IrBriefLayout
+        onPresent={openPresentation}
+        more={[
+          { id: "ir-copy", label: bi("주소 복사", "Copy link"), icon: Link2, onSelect: () => void copyIrBriefLink() },
+          { id: "ir-csv", label: bi("IR 요약 CSV", "IR summary CSV"), icon: Download, onSelect: exportIrSummaryCsv },
+          { id: "ir-compare", label: bi("제작 도구 비교", "Compare studio tools"), icon: ArrowRight, href: "/compare/studio" },
+        ]}
+      >
       {isOverview ? (
-        <div className="mb-5 grid gap-4">
-          <IrDecisionProofStage />
-          <IrVerifiedSnapshotStrip surface="site" lang={activeLang} />
-          {renderWaveMilestones(bi("2026-11-25 소스·예제 기록과 남은 검증", "Source examples and verification still required (2026-11-25)"))}
+        <div className="grid gap-2">
+          <SiteDisclosure title={bi("협업·승인 체험", "Try review and approval")}>
+            <IrDecisionProofStage />
+          </SiteDisclosure>
+          <SiteDisclosure title={bi("실측 요약", "Measured facts")}>
+            <IrVerifiedSnapshotStrip surface="site" lang={activeLang} />
+          </SiteDisclosure>
+          <SiteDisclosure title={bi("구현 기록", "Build records")} badge={<span className="text-sm tabular-nums text-fg-2">{WAVE_IMPLEMENTATION_MILESTONES.length}</span>}>
+            {renderWaveMilestones(bi("2026-11-25 소스·예제 기록과 남은 검증", "Source examples and verification still required (2026-11-25)"))}
+          </SiteDisclosure>
           <SurfaceTelemetryAudioHud
             testId="ir-pitch-telemetry-hud"
             locale={activeLang}
@@ -379,10 +392,6 @@ export function IrPitchPage() {
               { id: "goals", label: bi("검증 목표", "Validation goals"), value: VALIDATION_GOALS.length, tone: "cool" },
             ]}
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <button type="button" data-testid="ir-pitch-copy-link" onClick={() => void copyIrBriefLink()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg">{copiedIrLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}{copiedIrLink ? bi("IR 주소 복사됨", "IR link copied") : bi("IR 주소 복사", "Copy IR link")}</button>
-            <button type="button" data-testid="ir-pitch-export-csv" onClick={exportIrSummaryCsv} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"><Download size={14} aria-hidden="true" />{bi("IR 핵심지표 CSV", "Export IR metrics CSV")}</button>
-          </div>
         </div>
       ) : null}
       <IrBriefOverview />

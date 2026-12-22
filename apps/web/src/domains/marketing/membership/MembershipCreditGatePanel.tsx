@@ -208,16 +208,9 @@ export function MembershipCreditGatePanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-bold tracking-[0.06em] text-accent">
-            {creditPurchasesEnabled
-              ? "CREDIT SUBSCRIPTION & TOP-UP"
-              : paidOn
-                ? "CREDIT SUBSCRIPTION"
-                : "ACTIVITY CREDIT REWARDS"}
-          </p>
           <h2
             id="credit-billing-gate-heading"
-            className="mt-1 text-lg font-bold text-fg sm:text-xl [word-break:keep-all]"
+            className="text-lg font-bold text-fg sm:text-xl [word-break:keep-all]"
           >
             {creditPurchasesEnabled
               ? bi(

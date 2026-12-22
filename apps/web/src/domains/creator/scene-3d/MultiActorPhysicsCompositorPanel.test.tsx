@@ -8,11 +8,13 @@ import { SessionContext, type SessionContextValue } from "@/domains/auth/public/
 import { useI18n } from "@/shared/lib/i18n";
 
 import { MultiActorPhysicsCompositorPanel } from "./MultiActorPhysicsCompositorPanel";
+import type { StudioPoserPageChrome } from "./poser/studio-mannequin-poser-contracts";
 import { StudioPoserPage } from "./StudioPoserPage";
 
 vi.mock("./StudioMannequinPoserPanel", () => ({
-  StudioMannequinPoserPanel: () => (
+  StudioMannequinPoserPanel: ({ pageChrome }: { pageChrome: StudioPoserPageChrome }) => (
     <div data-testid="poser-panel">
+      {pageChrome.tools.map((tool) => <div key={tool.id}>{tool.lazy ? null : tool.content}</div>)}
       <span data-testid="studio-poser-engine-status" data-engine-state="ready" />
     </div>
   ),

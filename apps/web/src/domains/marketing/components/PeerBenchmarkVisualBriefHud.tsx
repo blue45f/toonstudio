@@ -168,6 +168,7 @@ export function PeerBenchmarkVisualBriefHud({
 
       <svg
         viewBox="0 0 360 10"
+        preserveAspectRatio="none"
         aria-hidden="true"
         className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-panel"
       >

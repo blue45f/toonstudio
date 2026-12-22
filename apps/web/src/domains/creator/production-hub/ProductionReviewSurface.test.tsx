@@ -10,6 +10,11 @@ import { productionSubmissionReviewFixture } from "./production-review-submissio
 
 afterEach(cleanup);
 
+function openTool(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: "도구" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 describe("작업 검수 링크와 운영·체험 경계", () => {
   it("주소의 작업·회차를 읽어 해당 작업의 현재 제출본을 검수 작업대에 연다", () => {
     const { aggregate, task, submission } = productionSubmissionReviewFixture("episode-13");
@@ -30,14 +35,16 @@ describe("작업 검수 링크와 운영·체험 경계", () => {
   it("명시적인 샘플에서만 기능 체험 입구를 제공하고 처음에는 예시 도구를 실행하지 않는다", () => {
     const { aggregate } = productionSubmissionReviewFixture();
     render(<MemoryRouter><ProductionReviewSurface aggregate={aggregate} isDemo canEdit roleLens="art" execute={vi.fn(async () => undefined)} /></MemoryRouter>);
-    const summary = screen.getByText("기능 체험 · 서버에 적용되지 않음");
-    expect(summary.closest("details")?.open).toBe(false);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: "도구" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "기능 체험" })).toBeTruthy();
     expect(screen.queryByText(/크리에이티브 합의/)).toBeNull();
   });
 });
 
 describe("회차 검수와 인계의 다음 행동", () => {
   function reviewCard() {
+    if (!screen.queryByRole("dialog")) fireEvent.click(screen.getByRole("button", { name: /^12화 ·/u }));
     return within(screen.getByRole("article", { name: /^12화 ·/u }));
   }
 
@@ -91,6 +98,7 @@ describe("회차 검수와 인계의 다음 행동", () => {
       <Route path="/production/projects/:projectId/handoff" element={<ProductionHandoffSurface aggregate={approved} canEdit roleLens="art" execute={execute} isDemo={false} />} />
     </Routes></MemoryRouter>);
     fireEvent.click(reviewCard().getByRole("link", { name: "이 회차 인계 확인" }));
+    fireEvent.click(screen.getByRole("button", { name: /^인계 준비도/u }));
     expect(screen.getByRole("heading", { name: "인계 준비도" })).toBeTruthy();
     expect(screen.queryByText("주소에 지정된 회차를 열 수 없어요")).toBeNull();
     expect(execute).not.toHaveBeenCalled();
@@ -115,6 +123,10 @@ describe("검수 기준이 없는 빈 상태와 품질 도구 연결", () => {
     expect(screen.getByText("검수 기준이 있는 회차가 없어요")).toBeTruthy();
     expect(screen.getByRole("link", { name: "검수 기준 정하러 가기" }).getAttribute("href"))
       .toBe("#production-review-policy");
+    window.location.hash = "#production-review-policy";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(screen.getByRole("dialog", { name: "검수 기준" })).toBeTruthy();
+    window.location.hash = "";
     expect(document.getElementById("production-review-policy")).toBeTruthy();
     rerender(<MemoryRouter><ProductionReviewSurface aggregate={empty} canEdit roleLens="art" execute={execute} /></MemoryRouter>);
     expect(screen.getByText(/검수 기준은 프로젝트 관리자가 정해요/u)).toBeTruthy();
@@ -123,9 +135,11 @@ describe("검수 기준이 없는 빈 상태와 품질 도구 연결", () => {
     expect(screen.queryByRole("link", { name: "검수 기준 정하러 가기" })).toBeNull();
   });
 
-  it("검수 화면에서 댓글 트리아지와 컷 대체텍스트로 갈 수 있다", () => {
+  it("검수 화면에서 댓글 트리아지와 컷 대체텍스트로 갈 수 있다", async () => {
     const { aggregate } = productionSubmissionReviewFixture();
     render(<MemoryRouter><ProductionReviewSurface aggregate={aggregate} canEdit roleLens="art" execute={vi.fn(async () => undefined)} /></MemoryRouter>);
+    openTool("댓글·대체텍스트 도구");
+    await screen.findByRole("dialog", { name: "댓글·대체텍스트 도구" });
     expect(screen.getByRole("link", { name: /댓글 트리아지/u }).getAttribute("href"))
       .toBe("/production#quality-comment-triage");
     expect(screen.getByRole("link", { name: /컷 대체텍스트/u }).getAttribute("href"))

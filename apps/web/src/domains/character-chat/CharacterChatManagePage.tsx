@@ -5,7 +5,10 @@ import { useSearchParams } from "react-router-dom";
 
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import Link from "@/shared/navigation/router-link";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -393,52 +396,17 @@ export function CharacterChatManagePage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-fg">
-            {t("캐릭터 챗 관리", "Manage Character Chats")}
-          </h1>
-          <p className="mt-2 max-w-xl text-sm leading-relaxed text-fg-2">
-            {t(
-              "저장한 승인 캐논만 팬 챗에 반영되며 금지 주제는 대화에서 자동 차단돼요.",
-              "Only saved canon powers fan chats, and off-limits topics are blocked automatically.",
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {(myProfiles.length > 0 || demoProfiles.length > 0) ? (
-            <button
-              type="button"
-              data-testid="char-manage-export-csv"
-              onClick={handleExportManageCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
-            >
-              <FileSpreadsheet size={14} aria-hidden />
-              {t("캐논·반응 요약 CSV", "Export canon summary CSV")}
-            </button>
-          ) : null}
-          <Link
-            href="/character-chat"
-            className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:border-accent/50 hover:text-accent"
-          >
-            {t("팬 화면 보기", "Fan view")}
-          </Link>
-          <button
-            type="button"
-            onClick={openNew}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent/90"
-          >
-            <Plus size={14} aria-hidden />
-            {t("새 캐릭터 챗", "New character chat")}
-          </button>
-        </div>
-      </header>
-
-      {!actorId ? (
-        <p className="mb-5 rounded-xl border border-line bg-panel px-4 py-3 text-xs leading-relaxed text-fg-2">
-          {t("게스트 프로필은 이 브라우저에만 저장되며 로그인 시 계정에 동기화돼요.", "Guest profiles stay in this browser; sign in to sync across devices.")}
-        </p>
-      ) : null}
+      <SceneHead scene="pair" size="strip" className="mb-5" title={t("내 캐릭터 챗", "My characters")}
+        action={{ label: t("만들기", "Create"), icon: Plus, onSelect: openNew }}
+        moreLabel={t("더보기", "More")}
+        more={[
+          { label: t("팬 화면 보기", "Fan view"), icon: Eye, to: "/character-chat" },
+          ...(myProfiles.length > 0 || demoProfiles.length > 0 ? [{ label: t("캐논·반응 요약 CSV", "Export canon summary CSV"), icon: FileSpreadsheet, onSelect: handleExportManageCsv }] : []),
+        ]} />
+      <PageExtra>
+        <p className="m-0">{t("저장한 승인 캐논만 팬 챗에 반영되며 금지 주제는 대화에서 자동 차단돼요.", "Only saved canon powers fan chats, and off-limits topics are blocked automatically.")}</p>
+        {actorId ? null : <p className="m-0">{t("게스트 프로필은 이 브라우저에만 저장되며 로그인 시 계정에 동기화돼요.", "Guest profiles stay in this browser; sign in to sync across devices.")}</p>}
+      </PageExtra>
 
       {status ? (
         <p role="status" className="mb-4 rounded-xl border border-good/40 bg-good/10 px-4 py-3 text-xs font-semibold text-good">
@@ -497,6 +465,32 @@ export function CharacterChatManagePage() {
                 className={inputClass}
               />
             </Field>
+            <div className="sm:col-span-2">
+              <Field label={t("성격 *", "Personality *")} hint={t("어떤 사람인지, 무엇을 소중히 여기는지.", "Who they are and what they value.")}>
+                <textarea
+                  value={draft.personality}
+                  onChange={(event) => setDraft({ ...draft, personality: event.target.value })}
+                  rows={3}
+                  maxLength={800}
+                  required
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <Field label={t("말투 *", "Speech style *")} hint={t("예: 짧은 반말, 조심스러운 존댓말, 사투리.", "e.g. blunt short sentences, careful honorifics, dialect.")}>
+                <textarea
+                  value={draft.speechStyle}
+                  onChange={(event) => setDraft({ ...draft, speechStyle: event.target.value })}
+                  rows={2}
+                  maxLength={400}
+                  required
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <SiteDisclosure title={t("더 적기", "Add more")} badge={10} defaultOpen={editingId !== null} bodyClassName="grid gap-4 sm:grid-cols-2">
             <Field
               label={t("작품 슬러그", "Work slug")}
               hint={t("작품 페이지 주소의 slug와 같으면 작품 페이지에서 바로 연결돼요.", "Match the work page URL slug to link from the work page.")}
@@ -522,30 +516,6 @@ export function CharacterChatManagePage() {
                   value={draft.description}
                   onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                   maxLength={160}
-                  className={inputClass}
-                />
-              </Field>
-            </div>
-            <div className="sm:col-span-2">
-              <Field label={t("성격 *", "Personality *")} hint={t("어떤 사람인지, 무엇을 소중히 여기는지.", "Who they are and what they value.")}>
-                <textarea
-                  value={draft.personality}
-                  onChange={(event) => setDraft({ ...draft, personality: event.target.value })}
-                  rows={3}
-                  maxLength={800}
-                  required
-                  className={inputClass}
-                />
-              </Field>
-            </div>
-            <div className="sm:col-span-2">
-              <Field label={t("말투 *", "Speech style *")} hint={t("예: 짧은 반말, 조심스러운 존댓말, 사투리.", "e.g. blunt short sentences, careful honorifics, dialect.")}>
-                <textarea
-                  value={draft.speechStyle}
-                  onChange={(event) => setDraft({ ...draft, speechStyle: event.target.value })}
-                  rows={2}
-                  maxLength={400}
-                  required
                   className={inputClass}
                 />
               </Field>
@@ -625,6 +595,8 @@ export function CharacterChatManagePage() {
                 className={inputClass}
               />
             </Field>
+              </SiteDisclosure>
+            </div>
             <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-fg-2 sm:col-span-2">
               <input
                 type="checkbox"
@@ -655,6 +627,7 @@ export function CharacterChatManagePage() {
       ) : null}
 
       {(myProfiles.length > 0 || demoProfiles.length > 0) ? (
+        <PageExtra>
         <SurfaceTelemetryAudioHud
           testId="character-chat-manage-telemetry-hud"
           audioButtonTestId="character-chat-manage-audio-btn"
@@ -668,12 +641,13 @@ export function CharacterChatManagePage() {
             { id: "demo", label: t("파일럿 샘플", "Pilot samples"), value: demoProfiles.length, tone: "cool" },
           ]}
         />
+        </PageExtra>
       ) : null}
 
-      {(myProfiles.length > 0 || demoProfiles.length > 0) ? (
+      {myProfiles.length > 0 || hasManageFilters ? (
         <section
           aria-label={t("캐릭터 챗 검색 및 공개 상태 필터", "Filter character chats")}
-          className="mb-5 grid gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-[minmax(0,1fr)_200px_auto] sm:items-end"
+          className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_200px_auto] sm:items-end"
         >
           <Field label={t("캐릭터·작품 검색", "Search character or work")}>
             <div className="relative">
@@ -720,22 +694,13 @@ export function CharacterChatManagePage() {
       ) : null}
 
       <section aria-label={t("내 캐릭터 챗", "My character chats")}>
-        <h2 className="mb-3 text-base font-bold text-fg">{t("내 캐릭터 챗", "My character chats")}</h2>
+        <h2 className="sr-only">{t("내 캐릭터 챗", "My character chats")}</h2>
         {!hydrated ? (
           <p role="status" className="text-sm text-fg-2">
             {t("캐릭터 챗을 불러오는 중이에요…", "Loading your character chats…")}
           </p>
         ) : myProfiles.length === 0 ? (
-          <ActionableEmptyState
-            art="generic"
-            icon={MessageCircle}
-            title={t("아직 만든 캐릭터 챗이 없어요", "You haven't created a character chat yet")}
-            description={t(
-              "캐릭터의 성격·말투·세계관을 저장하면 팬 챗의 근거가 돼요. 첫 캐릭터를 열어 보세요.",
-              "Save a character's personality, voice, and world — they become the ground truth for fan chats. Open your first character.",
-            )}
-            primary={{ href: "/character-chat/manage?new=1", label: t("새 캐릭터 챗 만들기", "Create a character chat") }}
-          />
+          <SceneEmpty scene="alive" text={t("아직 만든 캐릭터 챗이 없어요", "You haven't created a character chat yet")} />
         ) : visibleMyProfiles.length === 0 ? (
           <p role="status" className="rounded-xl border border-dashed border-line bg-card p-6 text-center text-xs text-fg-3">
             {t("현재 검색·공개 필터 조건에 맞는 내 캐릭터가 없어요.", "No characters match the current search and visibility filters.")}
@@ -746,16 +711,15 @@ export function CharacterChatManagePage() {
       </section>
 
       {demoProfiles.length > 0 ? (
-        <section aria-label={t("파일럿 데모 캐릭터", "Pilot demo characters")} className="mt-8">
-          <h2 className="mb-1 text-base font-bold text-fg">{t("파일럿 데모 캐릭터", "Pilot demo characters")}</h2>
-          <p className="mb-3 text-xs leading-relaxed text-fg-3">
+        <SiteDisclosure className="mt-8" title={t("파일럿 데모 캐릭터", "Pilot demo characters")} badge={demoProfiles.length} defaultOpen={hasManageFilters}>
+          <p className="mb-3 text-sm leading-relaxed text-fg-2">
             {t(
               "파일럿 확인용으로 넣어 둔 가상의 캐릭터예요. 감을 잡는 데 쓰고, 지워도 돼요.",
               "Fictional characters included to try the pilot. Get a feel, then delete them if you like.",
             )}
           </p>
           <ul className="flex flex-col gap-3">{visibleDemoProfiles.map(renderCard)}</ul>
-        </section>
+        </SiteDisclosure>
       ) : null}
     </div>
   );

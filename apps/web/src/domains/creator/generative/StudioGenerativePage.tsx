@@ -1,10 +1,14 @@
 import { Brush, Download, FileVideo, ImageIcon, Link2, LoaderCircle, Network, Play, SlidersHorizontal, X } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useUserAi } from "@/shared/ai/user-ai-store";
 import { Container } from "@/shared/components/section";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -12,7 +16,7 @@ import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-import { AiStudioPageHeader } from "../ai/AiStudioSurfaceNav";
+import { useAiStudioSurfaceItems } from "../ai/ai-studio-surface-items";
 import {
   stageStudioComfyLineartGuide,
   type StudioComfyLineartGuideOrigin,
@@ -91,6 +95,16 @@ function download(blob: Blob, name: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+type MediaToolPanel = "provider" | "motion" | "edit";
+const FOLD_SUMMARY = "flex min-h-12 cursor-pointer items-center text-base font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const WORKSPACE_ICONS: Readonly<Record<GenerativeWorkspace, LucideIcon>> = {
+  layers: Brush,
+  images: ImageIcon,
+  tools: SlidersHorizontal,
+  media: FileVideo,
+  creative: Network,
+};
+
 /**
  * `/studio/generate` — 생성 실험실.
  * 변환 방식 선택 → 서버 준비 상태·조건 확인 → 입력 준비 → 결과 확인 → 홍보 영상 잇기 순서로 구성한다.
@@ -119,6 +133,20 @@ export function StudioGenerativePage() {
   if (workspace === "creative" && !creativeVisited) setCreativeVisited(true);
   const selectWorkspace = (nextWorkspace: GenerativeWorkspace) => {
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.set("view", nextWorkspace); return next; }, { replace: true });
+  };
+  const switchRef = useRef<HTMLDivElement>(null);
+  const surfaceItems = useAiStudioSurfaceItems("generate");
+  /** 이미지로 만들기 아래의 이어지는 도구. 접어도 안의 입력과 작업은 그대로 있다. */
+  const [toolPanels, setToolPanels] = useState<Readonly<Record<MediaToolPanel, boolean>>>({ provider: false, motion: false, edit: false });
+  const openToolPanel = (panel: MediaToolPanel, open: boolean) => {
+    setToolPanels((current) => current[panel] === open ? current : { ...current, [panel]: open });
+  };
+  const workspaceLabels: Readonly<Record<GenerativeWorkspace, string>> = {
+    layers: bt("레이어 작화", "Draw with layers"),
+    images: bt("이미지 제작", "Create images"),
+    tools: bt("제작 도구", "Creative tools"),
+    media: bt("이미지로 만들기", "Create from an image"),
+    creative: bt("창작 작업실", "Creative workspace"),
   };
   const { configuration: userAiConfiguration } = useUserAi();
   const inference = useMediaInference(workspace === "media");
@@ -280,9 +308,9 @@ export function StudioGenerativePage() {
   const disabledReason = imageReading
     ? bt("새 입력 이미지를 확인하는 중이에요.", "Checking the new input image.")
     : readiness.state !== "ready"
-    ? bt("추론 서버가 이 방식을 실행할 준비가 되면 생성할 수 있어요.", "You can generate once the server is ready for this mode.")
+    ? bt("서버가 준비되면 만들 수 있어요.", "You can generate once the server is ready for this mode.")
     : !image
-      ? bt("입력 이미지를 넣으면 생성 버튼이 켜져요.", "Add an input image to enable generation.")
+      ? bt("그림을 넣으면 만들 수 있어요.", "Add an input image to enable generation.")
       : active
         ? bt("진행 중인 작업이 끝나면 새로 생성할 수 있어요.", "Wait for the current job to finish.")
         : "";
@@ -290,40 +318,35 @@ export function StudioGenerativePage() {
   return (
     <div data-ai-hub="generate" className="min-w-0 break-keep">
       <Container size="wide" className="space-y-6 py-7 sm:space-y-8 sm:py-10">
-        <AiStudioPageHeader
-          current="generate"
-          eyebrow="Generative lab"
-          introMotif="spark"
-          title={bt("그림에서 영상까지", "From artwork to motion")}
-          lede={bt("레이어 작화와 이미지·영상 제작을 이어가요.", "Connect layered artwork with image and video creation.")}
-        />
+        <div ref={switchRef}>
+          <SceneHead
+            scene="zoetrope"
+            size="strip"
+            title={bt("그림에서 영상까지", "From artwork to motion")}
+            corner={
+              <SceneSwitch
+                label={bt("만들기 방식", "Creation workspace")}
+                items={WORKSPACES.map((value) => ({
+                  id: value,
+                  label: workspaceLabels[value],
+                  icon: WORKSPACE_ICONS[value],
+                  active: workspace === value,
+                  onSelect: () => selectWorkspace(value),
+                }))}
+              />
+            }
+            moreLabel={bt("더보기", "More")}
+            more={[
+              { id: "script", label: bt("대본으로 영상 만들기", "Create motion from a script"), icon: Network, to: "/studio/motion-webtoon#scenario-node-studio" },
+              { id: "copy", label: copiedLink ? bt("모드 링크 복사됨", "Copied link") : bt("모드 링크 복사", "Copy mode link"), icon: Link2, onSelect: () => void copyModeLink() },
+              { id: "csv", label: bt("작업·모드 현황 CSV", "Export lab status CSV"), icon: Download, onSelect: exportGenerativeCsv },
+              ...surfaceItems,
+            ]}
+          />
+        </div>
 
         <GenerativeStageVisualStrip />
 
-        <div role="tablist" aria-label={bt("만들기 방식", "Creation workspace")} className="grid grid-cols-2 gap-2 rounded-2xl bg-panel p-2 sm:grid-cols-5">
-          {WORKSPACES.map((value, index) => {
-            const selected = workspace === value;
-            const Icon = value === "layers" ? Brush : value === "images" ? ImageIcon : value === "tools" ? SlidersHorizontal : value === "creative" ? Network : FileVideo;
-            return <button key={value} type="button" role="tab" id={`${formId}-${value}-tab`}
-              aria-selected={selected} aria-controls={`${formId}-${value}-panel`} tabIndex={selected ? 0 : -1}
-              onClick={() => selectWorkspace(value)}
-              onKeyDown={(event) => {
-                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-                event.preventDefault();
-                const next = event.key === "Home" ? "layers" : event.key === "End" ? "creative"
-                  : WORKSPACES[(index + (event.key === "ArrowRight" ? 1 : WORKSPACES.length - 1)) % WORKSPACES.length];
-                if (!next) return;
-                selectWorkspace(next);
-                document.getElementById(`${formId}-${next}-tab`)?.focus();
-              }}
-              className={cn("flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                selected ? "bg-card text-fg shadow-sm ring-1 ring-line" : "text-fg-2 hover:bg-raised")}>
-              <Icon size={20} aria-hidden="true" />
-              {value === "layers" ? bt("레이어 작화", "Draw with layers") : value === "images" ? bt("이미지 제작", "Create images")
-                : value === "tools" ? bt("제작 도구", "Creative tools") : value === "creative" ? bt("창작 작업실", "Creative workspace") : bt("이미지로 만들기", "Create from an image")}
-            </button>;
-          })}
-        </div>
         {workspace !== "media" && (Boolean(job) || exportProgress !== null) ? <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-accent-soft px-3 py-2 text-sm text-fg">
           <span>{exportProgress !== null ? bt(`영상 연결 중 ${Math.round(exportProgress * 100)}%`, `Stitching video ${Math.round(exportProgress * 100)}%`) : job ? bt(inferenceStateLabel(job.state).ko, inferenceStateLabel(job.state).en) : ""}</span>
           <button type="button" className={SECONDARY_BUTTON} onClick={() => selectWorkspace("media")}>{bt("생성 작업 보기", "View generation job")}</button>
@@ -338,24 +361,25 @@ export function StudioGenerativePage() {
           </div>
           <button type="button" className={SECONDARY_BUTTON} onClick={() => {
             selectWorkspace("layers");
-            document.getElementById(`${formId}-layers-tab`)?.focus();
+            switchRef.current?.querySelector<HTMLButtonElement>(".scene-switch")?.focus();
           }}>{bt("레이어 작화 보기", "View layered artwork")}</button>
         </div> : null}
         {localError || errorText ? (
           <p role="alert" className="rounded-2xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm leading-6 text-fg">{localError || errorText}</p>
         ) : null}
 
-        <div role="tabpanel" id={`${formId}-creative-panel`} aria-labelledby={`${formId}-creative-tab`} hidden={workspace !== "creative"} tabIndex={0}>
+        <div role="region" id={`${formId}-creative-panel`} aria-label={workspaceLabels.creative} hidden={workspace !== "creative"}>
           {creativeVisited || workspace === "creative" ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("창작 도구를 불러오는 중이에요.", "Loading creative tools.")}</p>}><StudioCreativeWorkspace key={mediaScope} scope={mediaProject}
             incomingImage={incomingBoard?.scope === mediaScope ? incomingBoard : undefined}
             onImageHandled={finishBoardImage} /></Suspense> : null}
         </div>
-        <div role="tabpanel" id={`${formId}-images-panel`} aria-labelledby={`${formId}-images-tab`} hidden={workspace !== "images"} tabIndex={0}>
+        <div role="region" id={`${formId}-images-panel`} aria-label={workspaceLabels.images} hidden={workspace !== "images"}>
           {imagesOpened || workspace === "images" ? <Suspense fallback={<p role="status">{bt("이미지 작업공간을 여는 중이에요.", "Opening the image workspace.")}</p>}>
             <StudioCreativeImageWorkspace ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} onUseBatch={(items) => {
               if (mediaScope !== currentMediaScope.current || active || inference.busy || imageReading) throw new Error(bt("진행 중인 작업이나 작품 전환이 끝난 뒤 다시 시도해 주세요.", "Finish the current task or project switch first."));
               const sources = creativeVideoStorySources(items);
               setPreparedShots({ scope: mediaScope, sources });
+              openToolPanel("provider", true);
               selectWorkspace("media");
               requestAnimationFrame(() => document.getElementById(formId + "-provider")?.focus());
             }} onUseForVideo={(result) => {
@@ -363,6 +387,7 @@ export function StudioGenerativePage() {
               setPreparedShots(null);
               const revision = ++imageSequence.current;
               setImage({ scope: mediaScope, source: result.dataUrl, name: "image-" + result.id, revision });
+              openToolPanel("motion", true);
               setMotionPreparation({ ...mediaProject, scope: mediaScope, id: "image-" + revision, operation: "image-to-video", prompt: (result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT) });
               setImageReading(false); setKind("image-to-video"); inference.clearResult();
               setPrompt((result.userPrompt ?? result.prompt).slice(0, PROMPT_LIMIT));
@@ -370,38 +395,14 @@ export function StudioGenerativePage() {
             }} />
           </Suspense> : null}
         </div>
-        <div role="tabpanel" id={`${formId}-layers-panel`} aria-labelledby={`${formId}-layers-tab`} hidden={workspace !== "layers"} tabIndex={0}>
+        <div role="region" id={`${formId}-layers-panel`} aria-label={workspaceLabels.layers} hidden={workspace !== "layers"}>
           {layersVisited ? <StudioLayeredStageWorkbench projectId={mediaProject.projectId} onActivityChange={setLayerActivity}
             incomingPsd={incomingPsd?.scope === mediaScope ? incomingPsd : undefined}
             onDismissPsd={(id) => setIncomingPsd((current) => current?.id === id ? undefined : current)} /> : null}
         </div>
-        <div role="tabpanel" id={`${formId}-media-panel`} aria-labelledby={`${formId}-media-tab`} hidden={workspace !== "media"} tabIndex={0} className="space-y-6">
+        <div role="region" id={`${formId}-media-panel`} aria-label={workspaceLabels.media} hidden={workspace !== "media"} className="space-y-6">
         {mediaVisited ? <>
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <button type="button" className={SECONDARY_BUTTON} onClick={() => void copyModeLink()}>
-            <Link2 size={14} aria-hidden="true" />
-            {copiedLink ? bt("모드 링크 복사됨", "Copied link") : bt("모드 링크 복사", "Copy mode link")}
-          </button>
-          <button type="button" className={SECONDARY_BUTTON} onClick={exportGenerativeCsv}>
-            <Download size={14} aria-hidden="true" />
-            {bt("작업·모드 현황 CSV", "Export lab status CSV")}
-          </button>
-        </div>
-
         <GenerativeModePicker selected={kind} readinessOf={readinessOf} disabled={inference.busy || active} onSelect={chooseMode} />
-
-        <CloudCreditPriorityPanel
-          manuscriptVisibility={manuscriptVisibility}
-          onPublicationChange={onPublicationChange}
-          kind={kind}
-          prompt={prompt}
-          negative={negative}
-          aspect={aspect}
-          frames={frames}
-          strength={strength}
-          hasUserApiKey={hasUserApiKey}
-          managedRuntimeReady={readiness.state === "ready"}
-        />
 
         <MediaServerStatusCard probe={inference.probe} mode={mode} readiness={readiness} onRetry={inference.retryStatus} />
 
@@ -427,12 +428,11 @@ export function StudioGenerativePage() {
               event.preventDefault();
               run();
             }}
-            className="min-w-0 rounded-3xl border border-line bg-card/85 p-4 sm:p-6"
+            className="min-w-0"
           >
-            <h2 id={`${formId}-input`} className="mt-1 text-xl font-bold text-fg">{bt("입력 준비", "Prepare the input")}</h2>
-            <p className="mt-1 text-sm leading-6 text-fg-2">{bt(mode.input.ko, mode.input.en)}</p>
+            <h2 id={`${formId}-input`} className="sr-only">{bt("입력 준비", "Prepare the input")}</h2>
 
-            <div className="mt-4 grid gap-4">
+            <div className="grid gap-4">
               {kind === "render-to-2d" ? (
                 <FileDropZone
                   label={bt("3D 캐릭터 GLB 선택", "Choose a 3D character GLB")}
@@ -502,16 +502,15 @@ export function StudioGenerativePage() {
                 {bt("연출·표현 설명", "Direction & description")}
                 <textarea className={cn(INPUT, "min-h-24 resize-y leading-6")} value={prompt} maxLength={PROMPT_LIMIT} rows={3} onChange={(event) => setPrompt(event.target.value)} />
               </label>
-              <label className="grid gap-1.5 text-sm font-bold text-fg">
-                {bt("피하고 싶은 표현 (선택)", "Things to avoid (optional)")}
-                <textarea className={cn(INPUT, "min-h-16 resize-y leading-6")} value={negative} maxLength={NEGATIVE_LIMIT} rows={2} onChange={(event) => setNegative(event.target.value)} />
-              </label>
-
-              <details className="rounded-2xl border border-line bg-panel/50 px-3">
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg">{bt("고급 설정 · 재현·길이·비율", "Advanced · seed, length, ratio")}</summary>
+              <details className="border-y border-line">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg">{bt("세부 조절", "Fine controls")}</summary>
                 <div className="grid gap-3 pb-3 sm:grid-cols-2">
+                  <label className="grid gap-1.5 text-sm font-bold text-fg sm:col-span-2">
+                    {bt("피하고 싶은 표현 (선택)", "Things to avoid (optional)")}
+                    <textarea className={cn(INPUT, "min-h-16 resize-y leading-6")} value={negative} maxLength={NEGATIVE_LIMIT} rows={2} onChange={(event) => setNegative(event.target.value)} />
+                  </label>
                   <label className="grid gap-1 text-xs font-bold text-fg-2">
-                    {bt("재현 시드", "Seed")}
+                    {bt("같은 결과 번호", "Seed")}
                     <input className={INPUT} type="number" min={0} max={MAX_SEED} value={seed} onChange={(event) => setSeed(Math.max(0, Math.min(MAX_SEED, Math.trunc(Number(event.target.value) || 0))))} />
                   </label>
                   {kind === "image-to-video" ? (
@@ -546,7 +545,7 @@ export function StudioGenerativePage() {
                 <p className="text-xs text-fg-3">{bt("Hunyuan3D GLB 메시 (리깅·PBR 제외)", "Hunyuan3D GLB mesh (no rigging/PBR)")}</p>
               ) : null}
 
-              <div className="flex flex-col gap-2 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-xs leading-5 text-fg-3" aria-live="polite">{disabledReason}</p>
                 <button
                   type="submit"
@@ -574,7 +573,7 @@ export function StudioGenerativePage() {
             onSelectJob={inference.selectJob}
             onDownloadResult={download}
             onAddVideoToEditor={(generated) =>
-              setIncomingClip({
+              { openToolPanel("edit", true); setIncomingClip({
                 id: crypto.randomUUID(),
                 blob: generated.blob,
                 name: generated.job.artifacts[0]?.name ?? "generated-video.webm",
@@ -585,7 +584,7 @@ export function StudioGenerativePage() {
                   provider: "toonstudio-media",
                   providerRequestId: generated.job.id,
                 },
-              })
+              }); }
             }
             onConvertModelTo2d={(generated) => {
               setGlb(new File([generated.blob], `${generated.job.id}.glb`, { type: generated.blob.type }));
@@ -596,19 +595,43 @@ export function StudioGenerativePage() {
           />
         </div>
 
+        <StudioDetailSection title={bt("무료 사용량으로 만들기", "Create with free usage")}>
+        <CloudCreditPriorityPanel
+          manuscriptVisibility={manuscriptVisibility}
+          onPublicationChange={onPublicationChange}
+          kind={kind}
+          prompt={prompt}
+          negative={negative}
+          aspect={aspect}
+          frames={frames}
+          strength={strength}
+          hasUserApiKey={hasUserApiKey}
+          managedRuntimeReady={readiness.state === "ready"}
+        />
+        </StudioDetailSection>
+
+        <details open={toolPanels.provider} onToggle={(event) => openToolPanel("provider", event.currentTarget.open)} className="border-t border-line">
+          <summary className={FOLD_SUMMARY}>{bt("다른 영상 엔진으로 만들기 · 유료 키", "Use another video engine · paid key")}</summary>
         <div id={formId + "-provider"} tabIndex={-1} className="scroll-mt-24 focus-visible:outline-accent">
         <GeneratedVideoProviderPanel key={`provider:${mediaScope}`}
           {...(shotSources ? { shots: shotSources, onClearShots: () => setPreparedShots(null) } : {})}
           {...(image && currentMotionPreparation?.id === "image-" + image.revision ? { imageDirection: currentMotionPreparation.prompt } : {})} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} onProjectChange={selectVideoProject} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
         </div>
+        </details>
+        <details open={toolPanels.motion} onToggle={(event) => openToolPanel("motion", event.currentTarget.open)} className="border-t border-line">
+          <summary className={FOLD_SUMMARY}>{bt("움직임 자세히 만들기", "Build detailed motion")}</summary>
         <Suspense fallback={<p role="status" className="text-sm text-fg-2">{bt("미디어 제작 도구를 여는 중이에요.", "Opening media production tools.")}</p>}>
           <MotionProductionWorkspace key={`motion:${mediaScope}`} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId} image={image?.source ?? null} preparation={currentMotionPreparation}
             onBoard={sendToBoard} boardPending={incomingBoard?.scope === mediaScope} onGenerated={(value) => setIncomingClip({ ...value, scope: mediaScope })} />
         </Suspense>
+        </details>
+        <details open={toolPanels.edit} onToggle={(event) => openToolPanel("edit", event.currentTarget.open)} className="border-y border-line">
+          <summary className={FOLD_SUMMARY}>{bt("영상 이어 붙이고 편집하기", "Join and edit clips")}</summary>
         <div id="creative-video-editor" className="scroll-mt-24"><GeneratedClipEditor key={mediaScope} scope={mediaProject} incoming={incomingClip?.scope === mediaScope ? incomingClip : undefined} onExportProgress={updateVideoExportProgress} /></div>
+        </details>
         </> : null}
         </div>
-        <div role="tabpanel" id={`${formId}-tools-panel`} aria-labelledby={`${formId}-tools-tab`} hidden={workspace !== "tools"} tabIndex={0}>
+        <div role="region" id={`${formId}-tools-panel`} aria-label={workspaceLabels.tools} hidden={workspace !== "tools"}>
           {toolsOpened ? <Suspense fallback={<p role="status" className="p-6 text-sm text-fg-2">{bt("제작 도구를 여는 중…", "Opening creative tools…")}</p>}>
             <CreativeMediaWorkbench key={mediaScope} ownerId={mediaProject.ownerId} projectId={mediaProject.projectId}
               onLayers={async (file, signal) => {
@@ -645,12 +668,10 @@ export function StudioGenerativePage() {
               }} />
           </Suspense> : null}
         </div>
-        <Link to="/studio/motion-webtoon#scenario-node-studio" data-testid="goto-scenario-node-studio-link" className={SECONDARY_BUTTON}>
-          <Network size={16} aria-hidden="true" />{bt("대본으로 영상 만들기", "Create motion from a script")}
-        </Link>
-        <StudioDetailSection title={bt("예시·사용 안내", "Examples and guidance")}>
+        <PageExtra>
+          <p className="m-0 text-sm text-fg-2">{bt("레이어 작화와 이미지·영상 제작을 이어가요.", "Connect layered artwork with image and video creation.")}</p>
           <SiteArtSurfaceSpotlight cardId="nb-spatial-stage" defaultLensId="workflow" compact />
-        </StudioDetailSection>
+        </PageExtra>
       </Container>
     </div>
   );

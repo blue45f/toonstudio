@@ -136,4 +136,13 @@ describe("IR 내레이션 문안 검증", () => {
     expect(container.querySelector(".scene.active")?.textContent).toBe("장면 1");
     input.remove();
   });
+
+  it("진행 막대를 끌어 원하는 장면으로 옮기고 지금 장면 이름을 읽어 준다", () => {
+    render(<IrPresentPage />);
+    const bar = screen.getByRole("slider", { name: "장면 고르기" });
+    expect(bar.getAttribute("max")).toBe(String(SCENE_META.length));
+    fireEvent.change(bar, { target: { value: "7" } });
+    expect(bar.getAttribute("aria-valuetext")).toBe(`7번 씬 — ${SCENE_META[6].title}`);
+    expect(document.querySelector(".scene.active")?.textContent).toBe("장면 7");
+  });
 });

@@ -64,8 +64,6 @@ function rankingMenuLink() {
   fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "랭킹" } });
   const link = dialog.querySelector<HTMLAnchorElement>('a[href="/ranking"]');
   if (!link) throw new Error("전체 메뉴의 랭킹 링크가 없습니다.");
-  const group = link.closest("details");
-  if (group) group.open = true;
   return link;
 }
 
@@ -77,12 +75,11 @@ describe("모바일 전체 메뉴", () => {
     expect(links).toHaveLength(new Set(links).size);
     expect(links.filter((href) => href === "/create")).toHaveLength(1);
     expect(links.filter((href) => href === "/studio")).toHaveLength(1);
-    const summaries = dialog.querySelectorAll<HTMLElement>(".site-menu-group > summary");
-    expect(summaries).toHaveLength(6);
-    for (const summary of summaries) { summary.focus(); expect(document.activeElement).toBe(summary); expect(summary.textContent).toBeTruthy(); }
-    expect(dialog.querySelectorAll(".site-menu-actions > a")).toHaveLength(2);
+    const tiles = dialog.querySelectorAll<HTMLElement>(".site-menu-tile button");
+    expect(tiles).toHaveLength(6);
+    for (const tile of tiles) { tile.focus(); expect(document.activeElement).toBe(tile); expect(tile.textContent).toBeTruthy(); }
+    expect(dialog.querySelectorAll("[data-menu-primary]")).toHaveLength(2);
     expect(dialog.querySelector(".site-menu-journey")).toBeNull();
-    expect(dialog.querySelectorAll(".site-menu-task")).toHaveLength(6);
     expect(links).toContain("/home");
     expect(links).toContain("/library");
     expect(links).toContain("/my");
@@ -127,12 +124,16 @@ describe("모바일 전체 메뉴", () => {
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
 
-  it("여섯 균형 목적을 접어서 보여 주고 현재 목적만 펼쳐 세부 기능으로 연결한다", async () => {
+  it("여섯 목적을 타일로만 보여 주고 안쪽 화면은 누르기 전까지 숨긴다", async () => {
     await renderReadyMenu();
     const dialog = screen.getByRole("dialog");
-    expect(dialog.querySelectorAll("details")).toHaveLength(6);
-    expect(dialog.querySelectorAll("details[open]")).toHaveLength(1);
-    expect([...dialog.querySelectorAll(".site-menu-group__all")].map((link) => link.getAttribute("href"))).toEqual([
+    expect(dialog.querySelectorAll(".site-menu-tile")).toHaveLength(6);
+    expect(dialog.querySelectorAll("[data-menu-group]")).toHaveLength(7);
+    expect(dialog.querySelectorAll("[data-menu-group]:not([hidden])")).toHaveLength(0);
+    // 첫 화면에서 누를 것은 열여섯 개를 넘지 않는다.
+    const pressable = [...dialog.querySelectorAll("a[href], button, input")].filter((element) => !element.closest("[hidden]"));
+    expect(pressable.length).toBeLessThanOrEqual(16);
+    expect([...dialog.querySelectorAll("a.site-menu-group__all")].map((link) => link.getAttribute("href"))).toEqual([
       "/sitemap/create", "/sitemap/stage3d", "/sitemap/publish", "/sitemap/grow",
       "/sitemap/discover", "/sitemap/connect",
     ]);
@@ -147,7 +148,7 @@ describe("모바일 전체 메뉴", () => {
     expect(within(navigation).getByRole("link", { name: "작품 시작하기" }).getAttribute("href")).toBe("/create");
     expect(within(navigation).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
     expect(within(navigation).getByRole("link", { name: "전체 기능" }).getAttribute("href")).toBe("/sitemap/all");
-    expect(navigation.querySelector('a[href="/help"]')).not.toBeNull();
+    expect(within(screen.getByRole("dialog")).getByRole("link", { name: "도움말" }).getAttribute("href")).toBe("/help");
   });
 
   it("모든 기존 목적지를 메뉴 이름 검색으로 직접 찾고 중복 결과를 만들지 않는다", async () => {
@@ -176,12 +177,36 @@ describe("모바일 전체 메뉴", () => {
   ])("%s에서 현재 목적 하나를 강조하고 해당 기능 페이지를 연다", async (pathname, groupLabel, href) => {
     await renderReadyMenu(true, vi.fn(), pathname);
     const dialog = screen.getByRole("dialog");
-    const highlighted = dialog.querySelectorAll('[data-current-journey="true"]');
+    const highlighted = dialog.querySelectorAll<HTMLElement>(".site-menu-tile[aria-current]");
     expect(highlighted).toHaveLength(1);
-    expect(highlighted[0]?.textContent).toContain(groupLabel);
-    expect(highlighted[0]?.getAttribute("aria-expanded")).toBe("true");
-    expect(highlighted[0]?.closest("details")?.querySelector(".site-menu-group__all")?.getAttribute("href")).toBe(href);
-    expect(dialog.querySelectorAll(".site-menu-task")).toHaveLength(6);
+    const tile = highlighted[0]?.querySelector("button");
+    if (!tile) throw new Error("현재 묶음 타일이 필요합니다.");
+    expect(tile.getAttribute("aria-label")).toContain(groupLabel);
+    fireEvent.click(tile);
+    const opened = within(dialog).getByRole("region", { name: groupLabel });
+    expect(opened.getAttribute("data-current-group")).toBe("true");
+    expect(within(opened).getByRole("link", { name: "전부 보기" }).getAttribute("href")).toBe(href);
+  });
+
+  it("Esc는 묶음 안에서 뒤로 가고 첫 화면에서 닫으며, 찾기 단축키는 묶음 안에서도 찾기 칸으로 데려간다", async () => {
+    const closeMenu = vi.fn();
+    await renderReadyMenu(true, closeMenu);
+    const dialog = screen.getByRole("dialog");
+    const tile = within(dialog).getByRole("button", { name: /^작품\./u });
+    fireEvent.click(tile);
+    const back = within(dialog).getByRole("button", { name: "뒤로" });
+    expect(document.activeElement).toBe(back);
+    fireEvent.keyDown(back, { key: "Escape" });
+    expect(closeMenu).not.toHaveBeenCalled();
+    expect(within(dialog).queryByRole("button", { name: "뒤로" })).toBeNull();
+    expect(document.activeElement).toBe(tile);
+
+    fireEvent.click(tile);
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: "k", metaKey: true });
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByRole("searchbox")));
+
+    fireEvent.keyDown(document.activeElement ?? dialog, { key: "Escape" });
+    expect(closeMenu).toHaveBeenCalledOnce();
   });
 
   it("키보드 포커스를 메뉴 안에 유지하고 닫힐 때 배경 조작을 복원한다", async () => {
@@ -193,12 +218,12 @@ describe("모바일 전체 메뉴", () => {
     expect(screen.getByTestId("page-action").hasAttribute("inert")).toBe(true);
     expect(document.body.style.overflow).toBe("hidden");
 
-    const links = within(dialog).getAllByRole("link");
-    const last = links[links.length - 1];
+    const first = within(dialog).getByRole("link", { name: "도움말" });
+    const last = within(dialog).getByRole("button", { name: "앱 설치" });
     last.focus();
     fireEvent.keyDown(last, { key: "Tab" });
-    expect(document.activeElement).toBe(close);
-    fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(first);
+    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(last);
     fireEvent.keyDown(last, { key: "Escape" });
     expect(closeMenu).toHaveBeenCalledOnce();
@@ -253,9 +278,9 @@ describe("모바일 전체 메뉴", () => {
 
     expect(dialog.querySelector('a[href="/notifications"]')).toBeNull();
     fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "내 공간" }));
     const notificationsLink = dialog.querySelector<HTMLAnchorElement>('a[href="/notifications"]');
-    const labelSpan = notificationsLink?.querySelector("span");
-    expect(labelSpan?.className).toContain("min-w-0");
+    const labelSpan = notificationsLink?.querySelector("span:last-child");
     expect(labelSpan?.className).not.toContain("truncate");
     expect(labelSpan?.textContent).toBe(notificationsLink?.getAttribute("aria-label"));
   });
@@ -357,6 +382,7 @@ describe("모바일의 공통 다섯 행동 현재 위치", () => {
   it("전체 메뉴에 베타 안내를 다시 여는 줄이 있다(BETA 칩이 없는 작업공간 머리에서도 닿는다)", async () => {
     await renderReadyMenu(true, vi.fn(), "/studio");
     const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "내 공간" }));
     const line = within(dialog).getByRole("button", { name: "베타 안내" });
     expect(line.getAttribute("data-site-menu-beta-notice")).toBe("true");
   });

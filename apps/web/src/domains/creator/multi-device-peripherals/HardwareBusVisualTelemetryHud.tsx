@@ -109,9 +109,9 @@ export function HardwareBusVisualTelemetryHud({
             </span>
           ) : null}
           <span className="hidden items-center gap-1 text-fg-3 sm:inline-flex">
-            <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px]">F13</kbd>
-            <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px]">F14</kbd>
-            <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[10px]">F15</kbd>
+            <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px]">F13</kbd>
+            <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px]">F14</kbd>
+            <kbd className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px]">F15</kbd>
           </span>
         </div>
 

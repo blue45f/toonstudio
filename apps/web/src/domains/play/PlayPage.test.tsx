@@ -15,13 +15,25 @@ afterEach(() => {
   cleanup();
 });
 
+/** 분류와 검색은 '놀이 찾기'를 눌러야 펼쳐진다. */
+async function openFinder() {
+  const more = screen.getByRole("button", { name: "더보기" });
+  expect(screen.queryByRole("group", { name: "콘텐츠 분류" })).toBeNull();
+  fireEvent.keyDown(more, { key: "Enter" });
+  const find = screen.getByRole("menuitemcheckbox", { name: "놀이 찾기" });
+  expect(find.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(find);
+  expect(await screen.findByRole("group", { name: "콘텐츠 분류" })).toBeTruthy();
+}
+
 describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role accessibility)", () => {
-  it("콘텐츠 분류 필터 바(.play-filter-tabs)에 role='group', aria-label='콘텐츠 분류', 8px 간격, 44px 터치 타깃 및 긴 한국어 줄바꿈 보호를 적용한다", () => {
+  it("콘텐츠 분류 필터 바(.play-filter-tabs)에 role='group', aria-label='콘텐츠 분류', 8px 간격, 44px 터치 타깃 및 긴 한국어 줄바꿈 보호를 적용한다", async () => {
     render(
       <MemoryRouter initialEntries={["/play"]}>
         <PlayPage />
       </MemoryRouter>,
     );
+    await openFinder();
 
     const filterGroup = screen.getByRole("group", { name: "콘텐츠 분류" });
     expect(filterGroup).toBeTruthy();
@@ -44,12 +56,13 @@ describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role acce
     expect(searchBox.style.minHeight).toBe("44px");
   });
 
-  it("분류 필터 칩 클릭 시 aria-pressed·data-state 선택 상태와 필터링 결과가 즉시 반영된다", () => {
+  it("분류 필터 칩 클릭 시 aria-pressed·data-state 선택 상태와 필터링 결과가 즉시 반영된다", async () => {
     render(
       <MemoryRouter initialEntries={["/play"]}>
         <PlayPage />
       </MemoryRouter>,
     );
+    await openFinder();
 
     const allChip = screen.getByTestId("play-filter-chip-all");
     const drawChip = screen.getByTestId("play-filter-chip-draw");
@@ -70,12 +83,13 @@ describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role acce
     expect(screen.getByText(/좋아하는 콘텐츠를 모아 보세요|No favorite items yet/i)).toBeTruthy();
   });
 
-  it("콘텐츠 분류 필터 그룹 내에서 키보드 화살표(ArrowRight/ArrowLeft/Home/End)로 칩 포커스가 순환 이동한다", () => {
+  it("콘텐츠 분류 필터 그룹 내에서 키보드 화살표(ArrowRight/ArrowLeft/Home/End)로 칩 포커스가 순환 이동한다", async () => {
     render(
       <MemoryRouter initialEntries={["/play"]}>
         <PlayPage />
       </MemoryRouter>,
     );
+    await openFinder();
 
     const allChip = screen.getByTestId("play-filter-chip-all");
     const drawChip = screen.getByTestId("play-filter-chip-draw");
@@ -100,12 +114,13 @@ describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role acce
     expect(document.activeElement).toBe(allChip);
   });
 
-  it("긴 한국어 검색어 입력 시 레이아웃 오류 없이 빈 상태 및 전체 복구 동선이 동작한다", () => {
+  it("긴 한국어 검색어 입력 시 레이아웃 오류 없이 빈 상태 및 전체 복구 동선이 동작한다", async () => {
     render(
       <MemoryRouter initialEntries={["/play"]}>
         <PlayPage />
       </MemoryRouter>,
     );
+    await openFinder();
 
     const searchBox = screen.getByRole("searchbox");
     fireEvent.change(searchBox, {
@@ -118,12 +133,13 @@ describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role acce
     expect(screen.getByTestId("play-filter-chip-all").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("초기 마운트 시 h1에 강제 포커스를 주지 않고, 검색어 지우기(X) 버튼으로 즉시 초기화할 수 있다", () => {
+  it("초기 마운트 시 h1에 강제 포커스를 주지 않고, 검색어 지우기(X) 버튼으로 즉시 초기화할 수 있다", async () => {
     render(
       <MemoryRouter initialEntries={["/play"]}>
         <PlayPage />
       </MemoryRouter>,
     );
+    await openFinder();
 
     const heading = screen.getByRole("heading", { level: 1 });
     expect(document.activeElement).not.toBe(heading);
@@ -150,7 +166,11 @@ describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role acce
     expect(container.querySelector(".play-local-badge")).toBeNull();
     expect(container.querySelector("#play-title em")).toBeNull();
     expect(container.textContent).not.toContain("운세를 읽던 캐릭터");
-    expect(screen.getByRole("heading", { level: 2, name: "캐릭터가 오늘의 놀이를 안내해요." })).toBeTruthy();
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    // 캐릭터 고르기는 접힌 칸 안에 그대로 있다.
+    const guide = screen.getByLabelText("캐릭터와 함께하는 창작 놀이터");
+    expect(guide.closest("details")?.open).toBe(false);
+    expect(within(guide).getAllByRole("link", { hidden: true }).map((link) => link.getAttribute("href"))).toContain("/studio");
   });
 
   it("분류 선택 표시는 강조색 채움이 아닌 중립 면이고, 히어로 뒤 격자는 없다", () => {

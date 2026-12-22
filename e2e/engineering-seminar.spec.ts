@@ -27,10 +27,10 @@ function pageSlideSelect(page: Page) {
   return page.locator("[data-engineering-deck-shell]").getByRole("combobox", { name: "발표 슬라이드 선택" });
 }
 
-/** 트랙 버튼에 적힌 "약 N분 · M장"에서 장수 M을 읽는다. 장수를 스펙에 적어 두면 덱이 바뀔 때마다 낡는다(15분 12장·30분 25장 → 11분 11장·30분 19장·45분 30장). */
+/** 트랙 버튼의 이름 뒤에 적힌 장수를 읽는다. 걸리는 시간은 버튼의 설명(title)에 있다. 장수를 스펙에 적어 두면 덱이 바뀔 때마다 낡는다(15분 12장·30분 25장 → 11분 11장·30분 19장·45분 30장). */
 async function slidesShownOn(button: Locator): Promise<number> {
   const shown = await button.textContent();
-  const slides = Number(shown?.match(/(\d+)\s*장/u)?.[1]);
+  const slides = Number(shown?.match(/(\d+)$/u)?.[1]);
   expect(slides, `${shown ?? ""}에서 읽은 장수`).toBeGreaterThan(0);
   return slides;
 }
@@ -51,7 +51,7 @@ test("발표 링크·트랙 구성·키보드·해시 이동을 복원한다", a
   await expect(tracks.getByRole("button")).toHaveCount(4);
   const talk = tracks.getByRole("button", { name: /세미나 발표/u });
   await expect(talk).toHaveAttribute("aria-pressed", "true");
-  await expect(talk).toContainText("약 30분");
+  await expect(talk).toHaveAttribute("title", "약 30분");
   const talkSlides = await slidesShownOn(talk);
   await expect(select.locator("option")).toHaveCount(talkSlides);
 
@@ -153,7 +153,9 @@ test("발표 백업은 네트워크 없이 열리고 키보드로 진행한다",
   await page.goto("/about/technology/deck?track=brief", { waitUntil: "domcontentloaded" });
   const slides = await slidesShownOn(page.getByRole("group", { name: "발표 트랙" }).getByRole("button", { pressed: true }));
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "오프라인 발표본", exact: true }).click();
+  // 인쇄·내려받기는 머리의 더보기에 모여 있다.
+  await page.locator("main .scene-head__more").click();
+  await page.locator(".more-menu__item").filter({ hasText: /^오프라인 발표본$/u }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe("toonstudio-brief-deck.html");
   const filename = test.info().outputPath("seminar-offline.html");
@@ -179,13 +181,20 @@ function tourChapterIndex(id: ProductTourChapterId): number {
   return PRODUCT_TOUR.chapters.indexOf(productTourChapterById(id));
 }
 
+/**
+ * 재생기 안의 `audio`는 BGM·내레이션 두 개에 더해, Remotion이 자동 재생 제한을 피하려고 미리 붙여 두는 무음 태그가 섞인다.
+ * 음원은 blob, 예비 태그는 data: 주소라서 주소로 가른다. 예비 태그가 울리고 있으면 어긋난 것으로 본다.
+ */
 async function expectTourSynchronized(page: Page, start: number): Promise<void> {
   await expect.poll(async () => page.locator(".product-tour-player").evaluate((section, { target, fps }) => {
     const frame = Number(section.getAttribute("data-current-frame"));
     const time = frame / fps;
-    const audio = Array.from(section.querySelectorAll("audio"));
-    return time >= target && time < target + 25 && audio.length === 2 && audio.every((media) =>
-      media.currentSrc.startsWith("blob:") && !media.paused && media.readyState >= 3 && !media.seeking && Math.abs(media.currentTime - time) < 0.8);
+    const tags = Array.from(section.querySelectorAll("audio"));
+    const audio = tags.filter((media) => media.currentSrc.startsWith("blob:"));
+    const spares = tags.filter((media) => !audio.includes(media));
+    return time >= target && time < target + 25 && audio.length === 2
+      && spares.every((media) => media.currentSrc.startsWith("data:audio/") && media.paused)
+      && audio.every((media) => !media.paused && media.readyState >= 3 && !media.seeking && Math.abs(media.currentTime - time) < 0.8);
   }, { target: start, fps: PRODUCT_TOUR.fps })).toBe(true);
 }
 
@@ -197,7 +206,10 @@ test("Range 없는 CDN에서 최초 중간 재생·앞뒤·연속 탐색의 화�
   const soundRecovery = page.locator(".product-tour-player__sound-recovery");
   if (await soundRecovery.isVisible()) await soundRecovery.click();
   await expect(page.locator("[data-player-engine=remotion]")).toHaveAttribute("data-player-muted", "false");
-  await expect.poll(async () => page.locator(".product-tour-player audio").evaluateAll((elements) => elements.length === 2 && elements.every((element) => !(element as HTMLAudioElement).muted && (element as HTMLAudioElement).volume > 0))).toBe(true);
+  await expect.poll(async () => page.locator(".product-tour-player audio").evaluateAll((elements) => {
+    const audio = (elements as HTMLAudioElement[]).filter((element) => element.currentSrc.startsWith("blob:"));
+    return audio.length === 2 && audio.every((element) => !element.muted && element.volume > 0);
+  })).toBe(true);
   const chapters = page.locator(".product-tour-player__chapter > button");
   const drawStart = productTourChapterById("draw").start;
   await chapters.nth(tourChapterIndex("draw")).click();

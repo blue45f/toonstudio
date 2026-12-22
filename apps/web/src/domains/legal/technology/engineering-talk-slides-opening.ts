@@ -106,8 +106,8 @@ export const OPENING_SLIDES = [
       t("운영 중·설정 필요·실험을 구분", "Live, configured and experimental kept apart"),
     ],
     art: {
-      src: "/brand/illustrated-20260928/hero-640.webp",
-      alt: t("브랜드 콘셉트 아트: 네온 도시의 웹툰 주인공", "Brand concept art: a webtoon heroine in a neon city"),
+      src: "/brand/ink-tide/scenes/desk.webp",
+      alt: t("브랜드 그림: 책상에서 원고를 그리는 웹툰 작가", "Brand art: a webtoon artist drawing at a desk"),
     },
     notes: t(
       "인사와 짧은 소개 뒤, 오늘의 약속 세 가지를 말합니다. 모든 주장은 저장소의 파일과 설정으로 확인했고, 운영 중·설정 필요·실험을 섞지 않으며, 질문은 마지막 QR로 기술 도감에서 이어 갑니다.\n비유: 레시피와 영수증을 함께 보여 주는 요리 시연입니다. 먼저 오늘의 순서입니다.",

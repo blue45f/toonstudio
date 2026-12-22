@@ -41,6 +41,7 @@ test("선택한 두 번째 컷에만 대사를 추가하고 원고 순서와 저
   const frameRow = page.locator("#studio-layer-second:visible");
   await frameRow.click({ position: { x: 12, y: 18 } });
   await expect(frameRow).toHaveAttribute("aria-selected", "true");
+  await page.locator('[data-studio-rail-tool-id="panel"]').click();
   await page.getByRole("button", { name: "말풍선", exact: true }).filter({ visible: true }).first().click();
   const panel = page.locator('[data-studio-tool-popover="bubble-menu"]:visible');
   const insert = panel.getByRole("button", { name: "선택한 컷에 대사 넣기" });
@@ -99,6 +100,7 @@ test.describe("터치 원고의 사선 컷", () => {
     await expect(frame).toHaveAttribute("aria-selected", "true");
     await page.getByRole("dialog", { name: "작업 패널" }).getByRole("button", { name: "설정 닫기" }).tap();
     await page.locator('[data-studio-clarity-more-trigger="true"]:visible').tap();
+    await page.locator("details.studio-drawing-all-tools:not([open]) > summary").tap();
     await page.locator('[data-drawing-task-category="drawing"]:visible').tap();
     await page.getByRole("button", { name: "말풍선·대사", exact: true }).tap();
     const panel = page.locator('[data-studio-tool-popover="bubble-menu"]:visible');

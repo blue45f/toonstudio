@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +25,8 @@ vi.mock("@/domains/market/public/market-owned-resources-page", () => ({
   MarketManagePage: () => <div>seller center content</div>,
 }));
 
+const openMenu = (name: RegExp) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+
 beforeEach(() => useI18n.getState().setLang("ko"));
 afterEach(cleanup);
 
@@ -45,11 +47,12 @@ describe("StudioAssetHubPage", () => {
 
     expect((await screen.findByText("cloud library content")).getAttribute("data-embedded")).toBe("true");
     expect(screen.getByText("프로젝트 project-12에 연결")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /마켓에서 찾기/u }).getAttribute("href"))
+    openMenu(/^내 소재, 소재 화면$/u);
+    expect(screen.getByRole("menuitem", { name: /마켓에서 찾기/u }).getAttribute("href"))
       .toBe("/studio/assets?project=project-12&view=market");
-    expect(screen.getByRole("link", { name: /내 소재/u }).getAttribute("aria-current"))
+    expect(screen.getByRole("menuitem", { name: /내 소재/u }).getAttribute("aria-current"))
       .toBe("page");
-    expect(screen.getByRole("link", { name: "Series Kit" }).getAttribute("href"))
+    expect(screen.getByRole("menuitem", { name: "Series Kit" }).getAttribute("href"))
       .toBe("/studio/assets?project=project-12&view=series-kit");
   });
 
@@ -71,7 +74,9 @@ describe("StudioAssetHubPage", () => {
     );
 
     expect(screen.getByText("프로젝트에서 Series Kit를 열어 주세요")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Series Kit" })).toBeNull();
+    openMenu(/소재 화면/u);
+    expect(screen.getAllByRole("menuitem").length).toBeGreaterThan(1);
+    expect(screen.queryByRole("menuitem", { name: "Series Kit" })).toBeNull();
   });
 
   it("renders seller capabilities without creating a second Studio asset route", async () => {
@@ -82,7 +87,8 @@ describe("StudioAssetHubPage", () => {
     );
 
     expect(await screen.findByText("seller center content")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /소재 홈/u }).getAttribute("href"))
+    openMenu(/^배포 관리, 소재 화면$/u);
+    expect(screen.getByRole("menuitem", { name: /소재 홈/u }).getAttribute("href"))
       .toBe("/studio/assets");
   });
 });

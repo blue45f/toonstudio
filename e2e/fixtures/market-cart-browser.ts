@@ -249,7 +249,7 @@ export function cartRow(page: Page, name: string): Locator {
 
 const MARKET_NAV_LABEL = "마켓";
 export const MARKET_NAV_SELECTOR = `nav[aria-label="${MARKET_NAV_LABEL}"]`;
-export const MARKET_CART_SCOPE = `[data-page-container]:has(> ${MARKET_NAV_SELECTOR})`;
+export const MARKET_CART_SCOPE = `[data-page-container]:has(${MARKET_NAV_SELECTOR})`;
 
 export function marketNavigation(page: Page): Locator {
   return page.getByRole("navigation", { name: MARKET_NAV_LABEL, exact: true });
@@ -258,10 +258,27 @@ export function marketNavigation(page: Page): Locator {
 export async function openMarket(page: Page, route: string) {
   await page.goto(route, { waitUntil: "domcontentloaded" });
   const ready = new URL(page.url()).pathname === "/market/browse"
-    ? page.getByRole("combobox", { name: "정렬 기준", exact: true })
+    ? page.locator(".market-browse-results > li").first()
     : marketNavigation(page);
   await ready.waitFor({ timeout: 120_000 });
   await waitForMarketSettled(page);
+}
+
+/** 소재 찾기의 정렬은 "필터"를 펼친 판에 있다. 닫혀 있으면 펴서 고르개를 돌려준다. */
+export async function openMarketSort(page: Page): Promise<Locator> {
+  const toggle = page.getByRole("button", { name: /^필터/u });
+  if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+  const sort = page.getByRole("region", { name: "소재 조건과 찾기 방법", exact: true })
+    .getByRole("combobox", { name: "정렬 기준", exact: true });
+  await expect(sort).toBeVisible();
+  return sort;
+}
+
+/** 소재 상세의 담기·보관은 "받기·보관" 한 줄에 접혀 있다. 키보드와 같은 summary로 편다. */
+export async function openMarketGet(page: Page) {
+  const fold = page.locator("details#market-get");
+  if (await fold.getAttribute("open") === null) await fold.locator(":scope > summary").click();
+  await expect(fold).toHaveAttribute("open");
 }
 
 /** 원본 UI의 렌더링·폰트·실제 터치 영역과 axe 결과를 이미지와 함께 남긴다. */

@@ -6,12 +6,25 @@
  */
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import "../../monetization-i18n";
-import { ChevronDown, Crown, Eye, FileSpreadsheet, Pencil, Plus, Search, Users } from "lucide-react";
+import {
+  ChartColumn,
+  ChevronDown,
+  Crown,
+  Eye,
+  FileSpreadsheet,
+  LogIn,
+  Pencil,
+  Plus,
+  Search,
+  Users,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -22,15 +35,8 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-import {
-  formatMembershipKrw,
-  sumMonthlyRecurring,
-  type MembershipTier,
-} from "../models/membership-model";
-import {
-  listTiersByCreator,
-  subscribeMembershipStore,
-} from "../models/membership-store";
+import { formatMembershipKrw, sumMonthlyRecurring, type MembershipTier } from "../models/membership-model";
+import { listTiersByCreator, subscribeMembershipStore } from "../models/membership-store";
 import { MembershipTierEditor } from "../components/MembershipTierEditor";
 import { MembershipTierCard } from "../components/MembershipTierCard";
 import { MembershipTierVisualLadder } from "../components/MembershipTierVisualLadder";
@@ -156,11 +162,15 @@ function CreatorMembershipPageContent({
 
   if (!authenticated) {
     return (
-      <Container className="py-10 [word-break:keep-all]">
-        <header className="mb-4 flex items-center gap-2">
-          <Crown className="h-6 w-6 text-accent" aria-hidden />
-          <h1 className="m-0 text-2xl font-bold text-fg">{t("membership.creatorPage.title")}</h1>
-        </header>
+      <Container className="py-4 sm:py-6 [word-break:keep-all]">
+        <SceneHead
+          scene="umbrella"
+          size="strip"
+          title={t("membership.creatorPage.title")}
+          corner={<CreatorMonetizationNav current="/creator/membership" />}
+          action={{ label: t("membership.creatorPage.login"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "creator-membership", mode: "login" }) }}
+        />
+        <StatePicture className="mt-8" art="key" title={pickLang("로그인하면 후원 등급을 만들 수 있어요", "Sign in to create tiers")} />
         <AtelierPageVisualHero
           imageSrc="/brand/atelier-page-heroes/hero-creator-membership.webp"
           imageAlt={pickLang(
@@ -177,23 +187,11 @@ function CreatorMembershipPageContent({
             { label: pickLang("용도", "Purpose"), value: pickLang("팬 후원", "Fan support") },
             { label: pickLang("정기 수익", "Recurring"), value: pickLang("월 단위", "Monthly") },
           ]}
-          primaryAction={
-            <button
-              type="button"
-              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "creator-membership", mode: "login" })}
-              className={cn(buttonClass({ variant: "solid" }), "min-h-11")}
-            >
-              {t("membership.creatorPage.login")}
-            </button>
-          }
           disclosureLabel={pickLang("이용·로그인 안내", "Sign-in guide")}
           disclosureCount={1}
         >
           <p className="m-0">{t("membership.creatorPage.loginRequired")}</p>
         </AtelierPageVisualHero>
-        <SiteDisclosure title={pickLang("수익화 메뉴", "Monetization menu")} className="mt-5">
-          <CreatorMonetizationNav current="/creator/membership" />
-        </SiteDisclosure>
       </Container>
     );
   }
@@ -206,41 +204,20 @@ function CreatorMembershipPageContent({
     : `${monthlyRecurring.toLocaleString("en-US")} KRW`;
 
   return (
-    <Container className="space-y-5 py-8 [word-break:keep-all]">
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="m-0 flex items-center gap-2 text-2xl font-bold text-fg">
-          <Crown className="h-6 w-6 text-accent" aria-hidden />
-          {t("membership.creatorPage.title")}
-        </h1>
-        <div className="flex flex-wrap gap-2">
-          {tiers.length > 0 && (
-            <button
-              type="button"
-              data-testid="creator-membership-export-csv"
-              disabled={filteredTiers.length === 0}
-              onClick={handleExportCsv}
-              className={cn(buttonClass({ variant: "outline" }), "min-h-11 gap-1.5 text-xs")}
-            >
-              <FileSpreadsheet className="h-4 w-4" aria-hidden />
-              {pickLang("후원 등급 내역 CSV 저장", "Export tiers CSV")}
-            </button>
-          )}
-          <a href="/creator/revenue" className={cn(buttonClass({ variant: "ghost" }), "min-h-11")}>
-            {t(REVENUE_CTA)}
-          </a>
-          <a href="/membership" data-testid="creator-membership-platform-link" className={cn(buttonClass({ variant: "outline" }), "min-h-11 text-xs")}>
-            {pickLang("플랫폼 작업 등급(Free~Team) · AI 크레딧", "Platform plans (Free–Team)")}
-          </a>
-          <button
-            type="button"
-            onClick={() => { setEditingTier(null); setShowEditor((v) => !v); }}
-            className={cn(buttonClass({ variant: "solid" }), "min-h-11 gap-1.5")}
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            {t("membership.creatorPage.newTier")}
-          </button>
-        </div>
-      </header>
+    <Container className="space-y-5 py-4 sm:py-6 [word-break:keep-all]">
+      <SceneHead
+        scene="umbrella"
+        size="strip"
+        title={t("membership.creatorPage.title")}
+        corner={<CreatorMonetizationNav current="/creator/membership" />}
+        action={{ label: t("membership.creatorPage.newTier"), icon: Plus, onSelect: () => { setEditingTier(null); setShowEditor((v) => !v); } }}
+        moreLabel={pickLang("더보기", "More")}
+        more={[
+          { label: t(REVENUE_CTA), icon: ChartColumn, to: "/creator/revenue" },
+          { label: pickLang("내 요금제", "My plan"), icon: Crown, to: "/membership" },
+          ...(tiers.length > 0 ? [{ id: "export-csv", label: pickLang("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredTiers.length === 0 }] : []),
+        ]}
+      />
 
       <AtelierPageVisualHero
         imageSrc="/brand/atelier-page-heroes/hero-creator-membership.webp"
@@ -353,8 +330,7 @@ function CreatorMembershipPageContent({
 
         {tiers.length === 0 && !showEditor ? (
           <div className="rounded-2xl border border-dashed border-line p-10 text-center">
-            <Users className="mx-auto h-8 w-8 text-fg-3/50" aria-hidden />
-            <p className="mt-2 text-sm font-semibold text-fg">{t("membership.creatorPage.emptyTitle")}</p>
+            <StatePicture art="table" title={t("membership.creatorPage.emptyTitle")} />
             <p className="mx-auto mt-1 max-w-md text-xs text-fg-3">
               {t("membership.creatorPage.emptyBody")}
             </p>

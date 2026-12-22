@@ -29,6 +29,10 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 describe("character-onboarding-csv", () => {
   it("prepends UTF-8 BOM, guards formula injection, and validates avatar/style params", () => {
     expect(escapeOnboardingCsvCell("+SUM(1,2)")).toBe('"\'+SUM(1,2)"');
@@ -77,15 +81,17 @@ describe("StudioCharacterOnboardingPage URL preset sync & CSV export", () => {
       "/onboarding/character?avatar=0&style=pastel&next=%2Fstudio%2Fspace",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "설정 링크 복사" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "설정 링크 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/onboarding/character?avatar=0&style=pastel&next=%2Fstudio%2Fspace`,
       );
     });
-    expect(screen.getByRole("button", { name: "설정 링크 복사됨" })).toBeTruthy();
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "설정 링크 복사됨" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "입장 프로필 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "입장 프로필 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 
@@ -104,7 +110,8 @@ describe("StudioCharacterOnboardingPage URL preset sync & CSV export", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "설정 링크 복사" }));
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "설정 링크 복사" }));
     await waitFor(() => {
       const notice = screen.getByText(/클립보드에 복사하지 못했어요/u);
       expect(notice.getAttribute("role")).toBe("status");

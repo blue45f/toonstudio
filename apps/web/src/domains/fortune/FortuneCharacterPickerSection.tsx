@@ -1,4 +1,4 @@
-import { ArrowRight, Compass, X } from "lucide-react";
+import { Compass, X } from "lucide-react";
 import { motion } from "motion/react";
 
 import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
@@ -39,15 +39,66 @@ export function FortuneCharacterPickerSection({
   tx,
 }: FortuneCharacterPickerSectionProps) {
   return (
-    <section className="mt-8">
-      {/* 1단계: 캐릭터 없이 바로 보는 오늘의 운세 — 입력 없이 첫 결과 도달 (D-11).
-          날짜만으로 산출되는 공통 결과를 앞단에 두고, 캐릭터 기반 상세 운세는
-          아래 2단계 피커로 이어진다. */}
-      <FortuneQuickToday onContinue={onContinueQuickToday} />
+    <section className="mt-5">
+      <h2 id="fortune-character-picker" className="mb-3 scroll-mt-6 text-base font-bold text-fg">
+        누가 읽어 줄까요?
+      </h2>
+      {charLoadFailed && characters.length === 0 && (
+        <div role="alert" className="mx-auto mb-6 max-w-md rounded-xl border border-bad/30 bg-bad/10 p-4 text-center">
+          <p className="text-sm text-fg-2">{tx("캐릭터를 불러오지 못했어요.")}</p>
+          <button
+            type="button"
+            onClick={onRetryLoadCharacters}
+            className="mt-3 rounded-lg bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:bg-accent-2"
+          >
+            다시 시도
+          </button>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {characters.map((char, idx) => (
+          <motion.button
+            key={char.id}
+            type="button"
+            aria-label={`${char.name} 고르기`}
+            onClick={() => onSelectCharacter(char)}
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.24, delay: idx * 0.04, ease: "easeOut" }}
+            whileTap={{ scale: 0.97 }}
+            className="group relative text-left w-full block cursor-pointer overflow-hidden rounded-2xl border border-line hover:border-line-strong"
+          >
+            {/* 캐릭터 아바타 이미지 (없을 경우 텍스트 fallback) */}
+            <div className="relative aspect-square w-full overflow-hidden bg-scrim flex items-center justify-center">
+              {char.avatarUrl ? (
+                <img
+                  src={resolveAssetUrl(char.avatarUrl)}
+                  alt={char.name}
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              ) : (
+                <span className="font-display text-4xl font-extrabold text-on-scrim/70 group-hover:scale-105 transition-transform duration-300">
+                  {char.name[0]}
+                </span>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/30 to-transparent" />
+              <div className="absolute bottom-3 left-3 text-left z-10">
+                <span className="text-xs text-on-scrim/80 font-semibold block">
+                  {char.origin}
+                </span>
+                <span className="text-base font-bold text-on-scrim">
+                  {char.name}
+                </span>
+              </div>
+            </div>
+
+          </motion.button>
+        ))}
+      </div>
 
       {/* {tx("최근 본 운세")} 보관함 — 클릭 시 그 결과로 복원 */}
       {history.length > 0 && (
-        <div className="mx-auto mb-8 max-w-3xl rounded-2xl border border-line bg-panel/30 p-4">
+        <div className="mx-auto mt-8 max-w-3xl rounded-2xl border border-line bg-panel/30 p-4">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-fg-3">
               <Compass className="h-3.5 w-3.5 text-accent" /> {tx("최근 본 운세")}
@@ -86,70 +137,8 @@ export function FortuneCharacterPickerSection({
         </div>
       )}
 
-      <p className="mb-2 text-center text-xs font-bold uppercase tracking-wider text-accent">
-        {tx("2단계 · 캐릭터로 더 자세히 보기")}
-      </p>
-      <h2 id="fortune-character-picker" className="mb-6 scroll-mt-6 text-center text-lg font-bold text-fg-2">
-        당신의 운세를 해석해줄 캐릭터 에이전트를 고르세요.
-      </h2>
-      {charLoadFailed && characters.length === 0 && (
-        <div role="alert" className="mx-auto mb-6 max-w-md rounded-xl border border-bad/30 bg-bad/10 p-4 text-center">
-          <p className="text-sm text-fg-2">{tx("캐릭터를 불러오지 못했어요.")}</p>
-          <button
-            type="button"
-            onClick={onRetryLoadCharacters}
-            className="mt-3 rounded-lg bg-accent px-4 py-2 text-xs font-bold text-on-accent hover:bg-accent-2"
-          >
-            다시 시도
-          </button>
-        </div>
-      )}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {characters.map((char, idx) => (
-          <motion.button
-            key={char.id}
-            type="button"
-            onClick={() => onSelectCharacter(char)}
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.45, delay: idx * 0.09, ease: "easeOut" }}
-            whileHover={{ y: -6, boxShadow: "0 18px 44px -14px oklch(0.72 0.185 42 / 0.5)" }}
-            whileTap={{ scale: 0.97 }}
-            className="group relative text-left w-full block cursor-pointer overflow-hidden rounded-2xl border border-line bg-card/65 p-4 hover:border-line-strong hover:bg-raised"
-          >
-            {/* 캐릭터 아바타 이미지 (없을 경우 텍스트 fallback) */}
-            <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-scrim flex items-center justify-center">
-              {char.avatarUrl ? (
-                <img
-                  src={resolveAssetUrl(char.avatarUrl)}
-                  alt={char.name}
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              ) : (
-                <span className="font-display text-4xl font-extrabold text-on-scrim/70 group-hover:scale-105 transition-transform duration-300">
-                  {char.name[0]}
-                </span>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-scrim/90 via-scrim/30 to-transparent" />
-              <div className="absolute bottom-3 left-3 text-left z-10">
-                <span className="text-xs text-on-scrim/80 font-semibold block">
-                  {char.origin}
-                </span>
-                <span className="text-base font-bold text-on-scrim">
-                  {char.name}
-                </span>
-              </div>
-            </div>
-
-            <p className="mt-3 text-xs leading-relaxed text-fg-3 line-clamp-2">
-              "{char.greeting}"
-            </p>
-            <div className="mt-3 flex items-center justify-end text-xs font-bold text-accent group-hover:translate-x-1 transition-transform">
-              선택하기 <ArrowRight className="ml-1 h-3 w-3" />
-            </div>
-          </motion.button>
-        ))}
-      </div>
+      {/* 캐릭터 없이 날짜만으로 바로 보는 오늘의 운세 */}
+      <FortuneQuickToday onContinue={onContinueQuickToday} />
     </section>
   );
 }

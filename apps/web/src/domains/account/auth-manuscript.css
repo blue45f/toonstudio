@@ -2,7 +2,7 @@
 /* 좁은 화면: 높이가 고정된 한 컷 띠. */
 .auth-manuscript {
   display: block;
-  block-size: min(30dvh, 15rem);
+  block-size: min(20dvh, 12rem);
   overflow: hidden;
   border-block-end: 1px solid var(--folio-rule);
   background-color: var(--color-panel);

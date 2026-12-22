@@ -1,10 +1,13 @@
-import { ArrowRight, BookOpen, Check, Play, Search } from "lucide-react";
+import { ArrowRight, BookOpen, Check, History, ListOrdered, MessagesSquare, Play, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import { LearnFilterMenu } from "../LearnFilterMenu";
+import { LearnSceneHead } from "../LearnSceneHead";
 import { matchesSearch } from "../learning-model";
 import { TraceDirectionVisualStrip } from "../TraceDirectionVisualStrip";
 import { useLearningProgress } from "../use-learning-progress";
@@ -49,7 +52,7 @@ export function DirectionLearningPage() {
   const store = useLearningProgress();
   const [params, setParams] = useSearchParams();
   const query = (params.get("q") ?? "").slice(0, 120);
-  const group = GROUPS.some((item) => item.id === params.get("group")) ? params.get("group") : "all";
+  const group = GROUPS.find((item) => item.id === params.get("group"))?.id ?? "all";
   const [lastMode] = useState(() => readDirectionResume(directionStorage()));
   const completed = DIRECTION_LESSONS.filter((lesson) => store.progress.lessons[lesson.id]?.completed).length;
   const next = lastMode ?? DIRECTION_MODES.find((mode) => !store.progress.lessons[`direction-${mode}`]?.completed) ?? "reading";
@@ -67,24 +70,27 @@ export function DirectionLearningPage() {
   };
 
   return <div className="direction-learning-page">
-    <header className="direction-hero">
-      <div className="direction-hero-copy">
-        <p className="direction-eyebrow">{t("연출 실습", "Direction practice")}</p>
-        <h1>{title}</h1>
-        <p>{t("한 장면을 움직여 보고, 내 컷에 적용하세요.", "Move one scene, then apply what you see to your own panels.")}</p>
-        <div className="direction-hero-actions"><Link className="direction-primary" to={directionLessonLink(next, true)}><Play size={17} aria-hidden="true" />{lastMode ? t("마지막 실습 이어보기", "Resume last practice") : t("첫 장면 움직여 보기", "Explore the first scene")}</Link><a className="direction-secondary" href="#direction-lessons">{t("14개 실습 보기", "Browse 14 practices")}</a></div>
-        <p className="direction-next-title">{nextLesson?.title}</p>
-      </div>
-      <div className="direction-hero-art" aria-hidden="true"><div><DirectionArt mood={4} light={2} /></div><div><DirectionArt mood={3} /></div><div><DirectionArt mood={0} light={0} /></div></div>
-    </header>
+    <LearnSceneHead
+      scene="leap"
+      title={t("컷 연출", "Panel direction")}
+      action={{ label: lastMode ? t("이어 하기", "Resume") : t("움직여 보기", "Try a scene"), icon: Play, to: directionLessonLink(next, true) }}
+      more={[
+        { id: "direction-path", label: t("순서대로 배우기", "Follow the course"), icon: ListOrdered, to: "/learn/paths/direction-practice" },
+        { id: "direction-terms", label: t("모르는 용어 찾아보기", "Look up a term"), icon: BookOpen, to: "/learn/glossary" },
+        { id: "direction-records", label: t("학습 기록", "Records"), icon: History, to: "/learn/records" },
+        { id: "direction-talk", label: t("독자·작가로 의견 나누기", "Share your view"), icon: MessagesSquare, to: "/community/participate" },
+      ]}
+    >
+      <span className="direction-head-progress" role="img" aria-label={t(`${DIRECTION_LESSONS.length}개 실습 중 ${completed}개 완료`, `${completed} of ${DIRECTION_LESSONS.length} practices done`)}>
+        {DIRECTION_LESSONS.map((lesson) => <span key={lesson.id} data-done={store.progress.lessons[lesson.id]?.completed ? "" : undefined} />)}
+      </span>
+    </LearnSceneHead>
 
-    <TraceDirectionVisualStrip
-      variant="direction"
-      completedCount={completed}
-      totalLessons={DIRECTION_LESSONS.length}
-    />
-
-    <div className="direction-progress-row"><span>{t("내 학습", "My progress")} <strong>{completed}/{DIRECTION_LESSONS.length}</strong></span><progress value={completed} max={DIRECTION_LESSONS.length} aria-label={t("연출 과정 완료", "Direction course completion")} /><Link to="/learn/records">{t("기록", "Records")}</Link></div>
+    <PageExtra>
+      <p>{t("한 장면을 움직여 보고, 내 컷에 적용하세요.", "Move one scene, then apply what you see to your own panels.")} {nextLesson?.title}</p>
+      <TraceDirectionVisualStrip variant="direction" completedCount={completed} totalLessons={DIRECTION_LESSONS.length} />
+      <p>{t("학습 기록은 이 브라우저에 저장되며 기록 화면에서 백업할 수 있어요.", "Records stay in this browser and can be backed up from Records.")}</p>
+    </PageExtra>
     <SurfaceTelemetryAudioHud
       testId="direction-learning-telemetry-hud"
       audioButtonTestId="direction-learning-audio-btn"
@@ -101,12 +107,14 @@ export function DirectionLearningPage() {
     {store.warning && <div className="direction-storage-warning" role="status"><p>{store.warning}</p><button type="button" onClick={store.retrySave}>{t("저장 다시 시도", "Retry saving")}</button></div>}
 
     <section id="direction-lessons" aria-labelledby="direction-lessons-title">
-      <div className="direction-section-heading"><h2 id="direction-lessons-title">{t("지금 바꿔 보고 싶은 것", "What would you like to change?")}</h2><Link to="/learn/paths/direction-practice">{t("순서대로 배우기", "Follow the course")} <ArrowRight size={16} aria-hidden="true" /></Link></div>
-      <div className="direction-filters"><div className="direction-group-filter" role="group" aria-label={t("실습 분류", "Practice category")}>
-        <button type="button" aria-pressed={group === "all"} onClick={() => setFilter("group", "all")}>{t("전체", "All")}</button>
-        {GROUPS.map((item) => <button key={item.id} type="button" aria-pressed={group === item.id} onClick={() => setFilter("group", item.id)}>{t(item.ko, item.en)}</button>)}
-      </div><label className="direction-search"><Search size={17} aria-hidden="true" /><span className="sr-only">{t("연출 실습 검색", "Search direction practice")}</span><input type="search" maxLength={120} value={query} onChange={(event) => setFilter("q", event.currentTarget.value)} placeholder={t("샷, 스크롤, 색…", "Shot, scroll, color…")} /></label></div>
-      <p className="direction-result-count" role="status">{t(`${filtered.length}개 실습`, `${filtered.length} practices`)}</p>
+      <h2 id="direction-lessons-title" className="sr-only">{t("지금 바꿔 보고 싶은 것", "What would you like to change?")}</h2>
+      <div className="learn-filter-bar"><LearnFilterMenu
+        label={t("실습 분류", "Practice category")}
+        value={group}
+        onChange={(value) => setFilter("group", value)}
+        options={[{ id: "all", label: t("전체", "All") }, ...GROUPS.map((item) => ({ id: item.id, label: t(item.ko, item.en) }))]}
+      /><label className="direction-search"><Search size={17} aria-hidden="true" /><span className="sr-only">{t("연출 실습 검색", "Search direction practice")}</span><input type="search" maxLength={120} value={query} onChange={(event) => setFilter("q", event.currentTarget.value)} placeholder={t("샷, 스크롤, 색…", "Shot, scroll, color…")} /></label></div>
+      <p className="direction-result-count sr-only" role="status">{t(`${filtered.length}개 실습`, `${filtered.length} practices`)}</p>
       <div className="direction-course-grid">{filtered.map((lesson) => {
         const index = DIRECTION_LESSONS.indexOf(lesson);
         const mode = DIRECTION_MODES[index];
@@ -114,7 +122,7 @@ export function DirectionLearningPage() {
         const done = store.progress.lessons[lesson.id]?.completed;
         return <Link className="direction-course-card" key={lesson.id} to={directionLessonLink(mode, true)}>
           <DirectionMiniature mode={mode} />
-          <div className="direction-course-card-copy"><div className="direction-course-number"><span>{String(index + 1).padStart(2, "0")}</span>{done && <span><Check size={15} aria-hidden="true" />{t("완료", "Complete")}</span>}</div><h3>{lesson.title}</h3><span className="direction-card-action">{t("움직여 보기", "Try it")} <ArrowRight size={16} aria-hidden="true" /></span></div>
+          <div className="direction-course-card-copy"><div className="direction-course-number"><span>{String(index + 1).padStart(2, "0")}</span>{done && <span><Check size={15} aria-hidden="true" />{t("완료", "Complete")}</span>}</div><h3>{lesson.title}</h3></div>
         </Link>;
       })}</div>
       {!filtered.length && <div className="direction-empty"><p>{t("다른 단어나 분류로 찾아보세요.", "Try another word or category.")}</p><button type="button" onClick={() => setParams({})}>{t("필터 초기화", "Reset filters")}</button></div>}
@@ -122,9 +130,6 @@ export function DirectionLearningPage() {
 
     <details className="direction-technique-map"><summary>{t("원하는 효과로 연출 찾기", "Find a technique by its effect")}</summary><table><caption className="sr-only">{t("연출 효과와 실습 연결", "Effects and practice links")}</caption><thead><tr><th scope="col">{t("장면의 목표", "Scene goal")}</th><th scope="col">{t("실험할 것", "Try changing")}</th></tr></thead><tbody>{EFFECTS.map((effect) => <tr key={effect.mode}><th scope="row">{t(effect.ko, effect.en)}</th><td><Link to={directionLessonLink(effect.mode, true)}>{t(effect.methodKo, effect.methodEn)} <ArrowRight size={14} aria-hidden="true" /></Link></td></tr>)}</tbody></table></details>
 
-    <div className="direction-next-links"><Link to="/learn/glossary"><BookOpen size={20} aria-hidden="true" /><span>{t("모르는 용어 찾아보기", "Look up a term")}</span><ArrowRight size={18} aria-hidden="true" /></Link><Link to="/learn/paths/direction-practice"><Play size={20} aria-hidden="true" /><span>{t("과제·퀴즈로 확인하기", "Review with tasks and quizzes")}</span><ArrowRight size={18} aria-hidden="true" /></Link></div>
-    <p className="direction-local-note">{t("학습 기록은 이 브라우저에 저장되며 기록 화면에서 백업할 수 있어요.", "Records stay in this browser and can be backed up from Records.")}</p>
-    <p className="direction-local-note"><Link to="/community/participate">{t("독자·작가로 의견 나누기", "Share your view as a reader or creator")} →</Link></p>
   </div>;
 }
 

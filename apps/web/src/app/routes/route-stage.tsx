@@ -1,4 +1,4 @@
-import { AlertTriangle, Home, RefreshCw, Rows3 } from "lucide-react";
+import { Home, Hourglass, RefreshCw, Rows3 } from "lucide-react";
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type ReactNode } from "react";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -178,36 +178,35 @@ export function RouteStage({ pathname, search, accessibleTitle, children }: Rout
         <section
           data-route-recovery=""
           role="alert"
-          className="mx-auto my-6 w-[min(92%,46rem)] rounded-2xl border border-line-strong bg-card p-5 sm:p-6"
+          className="mx-auto my-6 grid w-[min(92%,24rem)] justify-items-center gap-4 text-center"
           aria-labelledby="route-recovery-title"
         >
-          <div className="flex items-start gap-3">
-            <AlertTriangle size={20} aria-hidden="true" className="mt-1 shrink-0 text-warn" />
-            <div className="min-w-0">
-              <h2 id="route-recovery-title" className="font-display text-lg font-bold text-fg">
-                {bi("화면 표시가 예상보다 오래 걸리고 있어요.", "This page is taking longer than expected.")}
-              </h2>
-              {/* 내부 주소 대신 화면 이름을 보인다. 이름이 주소 꼴이면 문장만 남긴다. */}
-              {accessibleTitle && !accessibleTitle.startsWith("/") ? (
-                <p data-route-recovery-screen="" className="mt-1 text-sm font-semibold text-fg-2 [word-break:keep-all]">{accessibleTitle}</p>
-              ) : null}
-              <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-                {bi("조금 더 기다리거나 다시 불러와 주세요. 계속되면 전체 메뉴에서 다른 화면으로 갈 수 있어요.", "Keep waiting or reload the page. If it keeps happening, choose another page from the directory.")}
-              </p>
-            </div>
+          {/* 느린 연결에서는 그림도 늦는다. 그동안 빈 자리 대신 모래시계가 보인다. */}
+          <div className="relative grid aspect-square w-44 place-items-center overflow-hidden rounded-2xl bg-card text-fg-3">
+            <Hourglass size={44} aria-hidden="true" />
+            <img src="/brand/ink-tide/states/wait.webp" alt="" width={560} height={560} decoding="async" className="absolute inset-0 size-full object-cover" />
           </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={() => setRouteState("pending")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 py-2 text-sm font-bold text-fg-2 hover:text-accent">
-              <RefreshCw size={16} aria-hidden="true" />{bi("계속 기다리기", "Keep waiting")}
+          <div>
+            <h2 id="route-recovery-title" className="font-display text-lg font-bold text-fg [word-break:keep-all]">
+              {bi("조금 오래 걸려요", "This is taking a while")}
+            </h2>
+            {/* 내부 주소 대신 화면 이름을 보인다. 이름이 주소 꼴이면 문장만 남긴다. */}
+            {accessibleTitle && !accessibleTitle.startsWith("/") ? (
+              <p data-route-recovery-screen="" className="mt-1 text-sm text-fg-2 [word-break:keep-all]">{accessibleTitle}</p>
+            ) : null}
+          </div>
+          <button type="button" onClick={reload} className="inline-flex min-h-12 items-center gap-2 rounded-[0.625rem] bg-accent px-6 text-sm font-bold text-on-accent">
+            <RefreshCw size={16} aria-hidden="true" />{bi("다시 불러오기", "Reload")}
+          </button>
+          <div className="flex items-center justify-center gap-1 text-fg-2">
+            <button type="button" onClick={() => setRouteState("pending")} className="inline-flex min-h-11 items-center gap-1.5 rounded-[0.625rem] px-3 text-sm font-semibold hover:bg-card hover:text-fg">
+              <Hourglass size={16} aria-hidden="true" />{bi("더 기다리기", "Keep waiting")}
             </button>
-            <button type="button" onClick={reload} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-fg bg-fg px-4 py-2 text-sm font-bold text-canvas">
-              <RefreshCw size={16} aria-hidden="true" />{bi("다시 불러오기", "Reload")}
-            </button>
-            <a href="/sitemap" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 py-2 text-sm font-bold text-fg-2 hover:text-accent">
-              <Rows3 size={16} aria-hidden="true" />{bi("전체 메뉴", "Directory")}
+            <a href="/sitemap" aria-label={bi("전체 메뉴", "Directory")} title={bi("전체 메뉴", "Directory")} className="grid size-11 place-items-center rounded-[0.625rem] hover:bg-card hover:text-fg">
+              <Rows3 size={18} aria-hidden="true" />
             </a>
-            <a href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold text-fg-3 hover:text-fg">
-              <Home size={16} aria-hidden="true" />{bi("홈", "Home")}
+            <a href="/" aria-label={bi("홈", "Home")} title={bi("홈", "Home")} className="grid size-11 place-items-center rounded-[0.625rem] hover:bg-card hover:text-fg">
+              <Home size={18} aria-hidden="true" />
             </a>
           </div>
         </section>

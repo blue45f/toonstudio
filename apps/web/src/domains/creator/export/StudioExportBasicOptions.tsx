@@ -5,7 +5,9 @@ import { cx } from "@/shared/lib/cx";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { EXPORT_FORMATS, EXPORT_SCALES, canCopyImageToClipboard, exportFormatLabel } from "./studio-export";
 import { exportMenuText } from "./studio-export-menu-i18n";
-import { StudioExportOutputSummary } from "./StudioExportOutputSummary";
+import { StudioExportFormatArt } from "./StudioExportFormatArt";
+import { StudioExportMoreSection } from "./StudioExportMoreSection";
+import { StudioExportOutputDetails, StudioExportOutputSummary } from "./StudioExportOutputSummary";
 import { StudioExportAppearanceOptions } from "./StudioExportAppearanceOptions";
 import { StudioExportCompositePreview } from "./StudioExportCompositePreview";
 import type { StudioExportPreviewPageLike } from "./studio-export-composite-preview";
@@ -17,16 +19,19 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 
 // headingId: 시트 머리 제목(없으면 같은 이름을 접근성 이름으로만). downloadRef: 바닥 행동 줄의 내려받기 단추.
 type StudioExportBasicOptionsProps = Pick<StudioExportMenuPanelProps, "canvasWidth" | "canvasHeight" | "exportScale" | "exportFormat" | "exportTransparent" | "watermark" | "isExporting" | "setExportScale" | "setExportFormat" | "setExportTransparent" | "setExportPresetId" | "setWatermark" | "onCopyToClipboard">
-  & { busy: boolean; activePage?: StudioExportPreviewPageLike | null; headingId?: string; downloadRef?: RefObject<HTMLButtonElement | null>; quality?: number; children?: ReactNode };
+  & { busy: boolean; activePage?: StudioExportPreviewPageLike | null; headingId?: string; downloadRef?: RefObject<HTMLButtonElement | null>; quality?: number; children?: ReactNode;
+    /** 접지 않고 형식·크기 바로 뒤에 두는 내보내기(여러 페이지 작품의 전체 저장). */ front?: ReactNode;
+    /** `자세히` 안 다른 설정이 기본값과 다른지와, 처음부터 펼칠지. */ changedSettings?: readonly boolean[]; moreOpen?: boolean };
 
-/** 첫 화면: 내보낼 모습(접힘) · 형식 · 크기 · 요약 · 배경·서명 한 진입. 내려받기 단추는 시트 바닥 행동 줄에 있다. */
+/** 첫 화면: 내보낼 모습 · 형식 · 크기 · 요약. 나머지 설정은 `자세히` 하나에 모은다. 내려받기 단추는 시트 바닥 행동 줄에 있다. */
 export function StudioExportBasicOptions({
   canvasWidth, canvasHeight, exportScale, exportFormat, exportTransparent, watermark, isExporting, busy, activePage, headingId, downloadRef, quality,
-  setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard, children,
+  setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard, children, front, changedSettings = [], moreOpen,
 }: StudioExportBasicOptionsProps) {
   const instanceId = useId(), summaryId = `${instanceId}-output`, formatHelpId = `${instanceId}-format-help`, summaryRef = useRef<HTMLElement>(null);
   const busyHelpId = `${instanceId}-busy-help`, transparencyHelpId = `${instanceId}-transparency-help`, signatureHelpId = `${instanceId}-signature-help`;
   const locked = busy || isExporting;
+  const outputWidth = Math.round(canvasWidth * exportScale), outputHeight = Math.round(canvasHeight * exportScale);
   const formatHelp = exportMenuText(exportFormat === "png" ? "pngHelp" : exportFormat === "jpg" ? "jpgHelp" : "webpHelp");
 
   const returnToDownload = () => { const button = downloadRef?.current; if (button && !button.disabled) button.focus(); else summaryRef.current?.focus(); };
@@ -50,14 +55,7 @@ export function StudioExportBasicOptions({
                 "studio-export-format-choice min-h-11 min-w-11 rounded-xl border px-2 py-2 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50",
                 exportFormat === format ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised",
               )}>
-              <span aria-hidden="true" className="studio-export-format-art" data-format={format}>
-                <svg viewBox="0 0 64 42" focusable="false">
-                  <rect x="9" y="4" width="46" height="34" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
-                  <circle cx="42" cy="14" r="4" fill="currentColor" opacity="0.55" />
-                  <path d="m14 32 12-14 10 10 6-6 9 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  {format === "webp" ? <path d="M10 10h44" stroke="currentColor" strokeWidth="1.5" /> : null}
-                </svg>
-              </span>
+              <StudioExportFormatArt format={format} />
               <span className="flex items-center justify-center gap-1">
                 {exportFormatLabel(format)}
                 {exportFormat === format ? <Check size={12} aria-hidden="true" /> : null}
@@ -92,8 +90,11 @@ export function StudioExportBasicOptions({
         </div>
         </fieldset>
       </details>
-      <StudioExportOutputSummary format={exportFormat} width={Math.round(canvasWidth * exportScale)} height={Math.round(canvasHeight * exportScale)}
-        transparent={exportTransparent} watermark={watermark} summaryId={summaryId} summaryRef={summaryRef} quality={quality} />
+      <StudioExportOutputSummary format={exportFormat} width={outputWidth} height={outputHeight}
+        transparent={exportTransparent} watermark={watermark} summaryId={summaryId} summaryRef={summaryRef} />
+      {front}
+      <StudioExportMoreSection defaultOpen={moreOpen}
+        changedCount={[exportTransparent && exportFormat !== "jpg", watermark.enabled, ...changedSettings].filter(Boolean).length}>
       <StudioExportAppearanceOptions {...{ exportFormat, exportTransparent, watermark, locked, busyHelpId,
         transparencyHelpId, signatureHelpId, setExportTransparent, setWatermark, returnToDownload }} />
       {canCopyImageToClipboard() ? (
@@ -108,6 +109,8 @@ export function StudioExportBasicOptions({
       ) : null}
       {/* 취소·진행 동작을 잠그지 않도록 여러 페이지 내보내기는 disabled fieldset 밖에 둔다. */}
       {children}
+      <StudioExportOutputDetails format={exportFormat} width={outputWidth} height={outputHeight} transparent={exportTransparent} quality={quality} />
+      </StudioExportMoreSection>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { CalendarCheck2, ChevronRight, ExternalLink, LibraryBig, ListOrdered, MessageCircleQuestionMark, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { EngineeringFold } from "./EngineeringFold";
 import { findAtlasEntry } from "./engineering-atlas-content";
 import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 import { formatClock, type DeckTrackModel } from "./engineering-deck-model";
@@ -66,15 +67,9 @@ export function EngineeringSeminarPrep({
   };
 
   return (
-    <section aria-labelledby="seminar-prep-title" className="mt-10 grid gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="eyebrow text-accent">{bi("발표자 준비실", "SPEAKER PREP")}</p>
-          <h2 id="seminar-prep-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-            {bi("리허설에 필요한 세 가지", "Three things to rehearse")}
-          </h2>
-        </div>
-        <p className="max-w-xl text-sm leading-7 text-fg-2">
+    <EngineeringFold id="seminar-prep" titleId="seminar-prep-title" title={bi("발표 준비", "Speaker prep")} badge={3} icon={ListOrdered} bodyClassName="grid gap-6">
+      <div>
+        <p className="max-w-3xl text-sm leading-7 text-fg-2">
           {bi(
             "구간 시간표는 슬라이드별 계획 시간을 더한 값입니다. 발표 중에는 발표자 노트 패널이 예정보다 빠른지 늦은지를 알려 줍니다.",
             "The section schedule sums each slide's planned time. During the talk, the notes panel shows whether you are ahead of or behind plan.",
@@ -83,8 +78,8 @@ export function EngineeringSeminarPrep({
       </div>
 
       {/* 예상 질문이 길어도 시간표·체크리스트 카드가 빈 칸으로 늘어나지 않게, 넓은 화면에서는 왼쪽 열에 두 카드를 쌓고 질문 목록을 오른쪽 열에 둔다. */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] xl:grid-rows-[auto_1fr] xl:items-start">
-        <article className="rounded-3xl border border-line/70 bg-card/65 p-5 xl:col-start-1 xl:row-start-1">
+      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)] xl:grid-rows-[auto_1fr] xl:items-start">
+        <article className="min-w-0 xl:col-start-1 xl:row-start-1">
           <h3 className="flex items-center gap-2 text-base font-bold text-fg">
             <Timer size={17} className="text-accent" aria-hidden="true" />
             {formatI18nTemplate(String(bi("구간 시간표 · 총 {value0}", "Section schedule · {value0} total")), { value0: formatClock(model.totalSeconds) })}
@@ -118,7 +113,7 @@ export function EngineeringSeminarPrep({
           </ol>
         </article>
 
-        <article className="rounded-3xl border border-line/70 bg-card/65 p-5 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+        <article className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           <h3 className="flex items-center gap-2 text-base font-bold text-fg">
             <MessageCircleQuestionMark size={17} className="text-accent" aria-hidden="true" />
             {formatI18nTemplate(String(bi("예상 질문 {value0}개", "{value0} anticipated questions")), { value0: SEMINAR_PREP_QUESTIONS.length })}
@@ -182,7 +177,7 @@ export function EngineeringSeminarPrep({
           </div>
         </article>
 
-        <article className="rounded-3xl border border-line/70 bg-card/65 p-5 xl:col-start-1 xl:row-start-2">
+        <article className="min-w-0 xl:col-start-1 xl:row-start-2">
           <h3 className="flex items-center gap-2 text-base font-bold text-fg">
             <ListOrdered size={17} className="text-accent" aria-hidden="true" />
             {bi("리허설 체크리스트", "Rehearsal checklist")}
@@ -219,6 +214,6 @@ export function EngineeringSeminarPrep({
           </p>
         </article>
       </div>
-    </section>
+    </EngineeringFold>
   );
 }

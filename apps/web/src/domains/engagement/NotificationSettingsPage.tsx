@@ -1,6 +1,6 @@
 import { engagementStatusText } from "./engagement-status-i18n";
 import { r44EngagementStatusText } from "./r44-cat1-status-i18n";
-import { BellOff, FileSpreadsheet, Search, Compass } from "lucide-react";
+import { Bell, BellOff, BellRing, Compass, FileSpreadsheet, Search, Settings2 } from "lucide-react";
 import { useMemo, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -19,6 +19,9 @@ import Link from "@/shared/navigation/router-link";
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useI18n } from "@/shared/lib/i18n";
@@ -79,7 +82,7 @@ function CategorySwitch({
         <span className={cn("block text-sm font-bold", enabled ? "text-fg" : "text-fg-3")}>
           {meta.label}
         </span>
-        <span className="block text-xs leading-4 text-fg-3">{meta.description}</span>
+        <span className="block text-xs leading-4 text-fg-3 max-sm:sr-only">{meta.description}</span>
       </span>
       <SwitchIndicator checked={enabled} />
     </button>
@@ -120,10 +123,10 @@ function RoleNotificationSummary() {
   const enabledCount = ROLE_NOTIFICATION_EVENT_ORDER.length - disabledEvents.length;
 
   return (
-    <section aria-label="직군 알림 안내" className="mt-4 rounded-2xl border border-line bg-panel/60 p-4 sm:p-5">
+    <SiteDisclosure title="직군 알림" badge={settings ? `${enabledCount}/${ROLE_NOTIFICATION_EVENT_ORDER.length}` : undefined} className="mt-6">
+    <section aria-label="직군 알림 안내">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-bold text-fg">직군 알림 (제작 알림에 함께 적용)</h2>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3">
             종류별·직군 설정 중 한쪽이라도 끄면 목록과 뱃지에서 숨겨져요(저장 알림 유지).
           </p>
@@ -183,6 +186,7 @@ function RoleNotificationSummary() {
         </p>
       )}
     </section>
+    </SiteDisclosure>
   );
 }
 
@@ -247,32 +251,37 @@ export function NotificationSettingsPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 500);
   };
 
-  return (
-    <Container size="wide" className="py-8 sm:py-12">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-        <Link href="/notifications" className="inline-flex min-h-11 items-center text-sm font-bold text-accent">
-          ← 알림 센터
-        </Link>
-        <Link href="/settings" className="inline-flex min-h-11 items-center text-sm font-bold text-accent">
-          설정 홈
-        </Link>
-      </div>
-      <header className="mb-5 mt-3">
-        <div className="max-w-3xl">
-          <p className="eyebrow text-accent">알림 설정</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">알림 설정</h1>
-          <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            어떤 알림을 받을지 종류별로 정해요.
-          </p>
-        </div>
-      </header>
+  const enableAllCategories = () => {
+    for (const category of NOTIFICATION_CATEGORY_ORDER) setNotificationCategoryEnabled(category, true);
+  };
 
-      <div className="mb-6">
+  return (
+    <Container size="wide" className="py-5 sm:py-7">
+      <SceneHead
+        scene="bell"
+        size="strip"
+        title="알림 설정"
+        titleId="notification-settings-title"
+        moreLabel="더보기"
+        more={[
+          { id: "center", label: "알림 센터", icon: Bell, to: "/notifications" },
+          { id: "settings", label: "설정 홈", icon: Settings2, to: "/settings" },
+          { id: "all", label: "전부 켜기", icon: BellRing, disabled: !hydrated, onSelect: enableAllCategories },
+          { id: "essential", label: "핵심만 받기", icon: Compass, disabled: !hydrated, onSelect: applyEssentialPreset },
+          { id: "mute", label: "모두 끄기", icon: BellOff, disabled: !hydrated, onSelect: applyMuteAllPreset },
+          { id: "csv", label: "설정 CSV", icon: FileSpreadsheet, disabled: !hydrated, onSelect: exportCsv },
+        ]}
+      />
+
+      <div>
         <AtelierPageVisualHero
           {...heroCopy}
           testId="notification-settings-atelier-hero"
-          disclosureCount={2}
+          disclosureCount={3}
         >
+          <p className="m-0">
+            {isKo ? "어떤 알림을 받을지 종류별로 정해요." : "Choose which kinds of notifications you get."}
+          </p>
           <p className="m-0">
             {isKo
               ? "끈 종류는 목록·뱃지에서만 숨겨지며 기존 알림은 유지돼요."
@@ -286,65 +295,14 @@ export function NotificationSettingsPage() {
         </AtelierPageVisualHero>
       </div>
 
-      <section aria-label="알림 종류별 설정" className="rounded-2xl border border-line bg-panel/60 p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-bold text-fg">종류별 알림 받기</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-3">
-              끄면 해당 종류의 알림은 목록과 알림 뱃지에서 숨겨져요. 저장된 알림은 삭제되지 않아요.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {hydrated ? (
-              <p role="status" className="mr-1 text-xs font-bold text-fg-2">
-                {NOTIFICATION_CATEGORY_ORDER.length}개 중 {enabledCategoryCount}개 켜짐
-              </p>
-            ) : null}
-            <button
-              type="button"
-              disabled={!hydrated}
-              onClick={() => {
-                for (const category of NOTIFICATION_CATEGORY_ORDER) {
-                  setNotificationCategoryEnabled(category, true);
-                }
-              }}
-              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}
-            >
-              전부 켜기
-            </button>
-            <button
-              type="button"
-              data-testid="notification-preset-essential"
-              disabled={!hydrated}
-              onClick={applyEssentialPreset}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1" })}
-            >
-              <Compass size={13} aria-hidden="true" />
-              핵심만 받기
-            </button>
-            <button
-              type="button"
-              data-testid="notification-preset-mute-all"
-              disabled={!hydrated}
-              onClick={applyMuteAllPreset}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1" })}
-            >
-              <BellOff size={13} aria-hidden="true" />
-              모두 끄기
-            </button>
-            <button
-              type="button"
-              data-testid="notification-settings-export-csv"
-              disabled={!hydrated}
-              onClick={exportCsv}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1" })}
-            >
-              <FileSpreadsheet size={13} aria-hidden="true" />
-              설정 CSV
-            </button>
-          </div>
-        </div>
+      <section aria-label="알림 종류별 설정" className="mt-4">
+        {hydrated ? (
+          <p role="status" className="m-0 text-sm font-bold text-fg-2">
+            {NOTIFICATION_CATEGORY_ORDER.length}개 중 {enabledCategoryCount}개 켜짐
+          </p>
+        ) : null}
 
+        <PageExtra>
         <SurfaceTelemetryAudioHud
           testId="notification-settings-telemetry-hud"
           title="알림 수신 채널 분포"
@@ -357,21 +315,7 @@ export function NotificationSettingsPage() {
             { id: "off", label: "수신 꺼짐", value: disabledCategoryCount, unit: "종", tone: "muted" },
           ]}
         />
-
-        <div className="mt-3 max-w-xs">
-          <label className="relative block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
-            <input
-              type="search"
-              data-testid="notification-category-search"
-              value={categoryQuery}
-              onChange={(event) => updateQuery(event.target.value)}
-              placeholder="알림 종류·설명 검색"
-              aria-label="알림 종류·설명 검색"
-              className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
-            />
-          </label>
-        </div>
+        </PageExtra>
 
         {hydrated && enabledCategoryCount === 0 ? (
           <p role="alert" className="mt-3 text-xs leading-5 text-warn">
@@ -406,6 +350,20 @@ export function NotificationSettingsPage() {
             ))}
           </div>
         )}
+        <div className="mt-3 max-w-xs">
+          <label className="relative block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="notification-category-search"
+              value={categoryQuery}
+              onChange={(event) => updateQuery(event.target.value)}
+              placeholder="알림 종류·설명 검색"
+              aria-label="알림 종류·설명 검색"
+              className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+            />
+          </label>
+        </div>
       </section>
 
       <RoleNotificationSummary />

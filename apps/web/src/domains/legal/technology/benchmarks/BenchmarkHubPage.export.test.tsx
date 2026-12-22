@@ -38,11 +38,13 @@ describe("BenchmarkHubPage URL Sync & CSV", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId("benchmark-role-btn-pd-editor").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("button", { name: "하는 일" }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitemcheckbox", { checked: true })).toHaveLength(1);
+    expect(screen.getByRole("menuitemcheckbox", { checked: true }).textContent).toContain("PD");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
-    const exportBtn = screen.getByTestId("benchmark-hub-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "CSV 저장" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

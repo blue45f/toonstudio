@@ -33,6 +33,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+}
+
 describe("NotificationSettingsPage 종류별 알림 받기", () => {
   it("종류 6개의 스위치를 모두 켜진 상태로 렌더한다", () => {
     renderPage();
@@ -84,7 +88,8 @@ describe("NotificationSettingsPage 종류별 알림 받기", () => {
     useEngagement.getState().setNotificationCategoryEnabled("market", false);
 
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "전부 켜기" }));
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitem", { name: "전부 켜기" }));
 
     expect(useEngagement.getState().notificationCategorySettings.release).toBe(true);
     expect(useEngagement.getState().notificationCategorySettings.market).toBe(true);
@@ -115,13 +120,15 @@ describe("NotificationSettingsPage 종류별 알림 받기", () => {
   it("알림 센터로 돌아가는 링크를 제공한다", () => {
     renderPage();
 
-    expect(screen.getByRole("link", { name: /알림 센터/ }).getAttribute("href")).toBe("/notifications");
+    openMenu("더보기");
+    expect(screen.getByRole("menuitem", { name: "알림 센터" }).getAttribute("href")).toBe("/notifications");
   });
 
   it("설정 홈으로 돌아가는 링크도 제공한다", () => {
     renderPage();
 
-    expect(screen.getByRole("link", { name: "설정 홈" }).getAttribute("href")).toBe("/settings");
+    openMenu("더보기");
+    expect(screen.getByRole("menuitem", { name: "설정 홈" }).getAttribute("href")).toBe("/settings");
   });
 });
 

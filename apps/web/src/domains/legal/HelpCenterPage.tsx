@@ -174,7 +174,7 @@ export function HelpCenterPage() {
   return (
     <>
       <div className="help-page">
-      <SceneHead scene="story" size="strip" title={bt("도움말", "Help")} more={more} moreLabel={bt("더보기", "More")} />
+      <SceneHead scene="reading" size="strip" title={bt("도움말", "Help")} more={more} moreLabel={bt("더보기", "More")} />
 
       <div className="help-search" role="search">
         <Search size={22} className="help-search__icon" aria-hidden="true" />

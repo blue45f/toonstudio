@@ -19,10 +19,14 @@ function mount(initialEntry = "/research/open-data") {
 describe("OpenDataLabPage", () => {
   it("exposes all domestic and international creation workflows with explicit rights tier badges", () => {
     const { container } = mount();
-    expect(screen.getByRole("heading", { name: "공개 데이터 창작실" })).toBeTruthy();
-    expect(screen.getByText("8")).toBeTruthy();
-    expect(screen.getByText("6")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "검색 도구 열기" })).toHaveLength(14);
+    expect(screen.getByRole("heading", { level: 1, name: "공개 데이터" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "무키 즉시 연동 (8)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "서버 키 연동 (6)" })).toBeTruthy();
+    // 그림 타일 하나가 곧 그 제공처의 검색 도구다.
+    const tools = [...container.querySelectorAll<HTMLAnchorElement>("article.research-source a")];
+    expect(tools).toHaveLength(14);
+    expect(new Set(tools.map((tool) => tool.getAttribute("href"))).size).toBe(14);
+    for (const tool of tools) expect(tool.getAttribute("href")).toMatch(/^\/research\/open-data\/[a-z]+$/u);
     expect(screen.getAllByText(/국가유산청/u).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/NEIS/u).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/TourAPI/u).length).toBeGreaterThan(0);

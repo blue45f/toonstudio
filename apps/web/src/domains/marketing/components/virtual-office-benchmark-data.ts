@@ -12,10 +12,6 @@ export const VIRTUAL_OFFICE_BENCHMARK_DATASET: DomainBenchmarkDataset = {
   path: "/about/technology/virtual-office-benchmarks",
   routeSlug: "virtual-office-benchmarks",
   testIdPrefix: "office-peer",
-  eyebrow: {
-    ko: "VIRTUAL OFFICE & SPATIAL PRESENCE · PEER-TO-PEER",
-    en: "VIRTUAL OFFICE & SPATIAL PRESENCE · PEER-TO-PEER",
-  },
   title: {
     ko: "가상 오피스·공간 협업 서비스 6종 상호 비교",
     en: "6 Virtual Office & Spatial Collaboration Services Peer-to-Peer Benchmark",
@@ -45,49 +41,49 @@ export const VIRTUAL_OFFICE_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     {
       id: "spatial-presence",
       label: { ko: "공간 존재감·근접 오디오", en: "Spatial Presence & Proximity Audio" },
-      shortLabel: { ko: "공간 존재감·근접", en: "Spatial Presence" },
+      shortLabel: { ko: "존재감", en: "Presence" },
       description: { ko: "자리 착석·접근 시 자연스러운 대화 시작과 팀 현존감", en: "Natural proximity conversations and shared desk awareness" },
     },
     {
       id: "korean-community-fit",
       label: { ko: "한국어·창작 커뮤니티 친화", en: "Korean & Creative Community Fit" },
-      shortLabel: { ko: "한국어·커뮤니티", en: "Korean Fit" },
+      shortLabel: { ko: "한국어", en: "Korean" },
       description: { ko: "한국어 UI 완성도, 모각작(함께 그리기) 모임·행사 적합성", en: "Korean UI polish and suitability for co-drawing sessions" },
     },
     {
       id: "whiteboard-ideation",
       label: { ko: "화이트보드·공동 기획", en: "Whiteboarding & Ideation" },
-      shortLabel: { ko: "화이트보드·기획", en: "Whiteboarding" },
+      shortLabel: { ko: "화이트보드", en: "Board" },
       description: { ko: "포스트잇·플로우차트·레퍼런스 보드 공동 정리력", en: "Sticky notes, diagrams and collaborative reference boards" },
     },
     {
       id: "voice-screenshare",
       label: { ko: "음성·화면공유 저지연 안정성", en: "Low-Latency Voice & Screen Share" },
-      shortLabel: { ko: "음성·화면공유", en: "Voice & Screen" },
+      shortLabel: { ko: "음성", en: "Voice" },
       description: { ko: "장시간 작업 통화와 고해상도 캔버스 화면공유 안정성", en: "Reliable long-duration audio calls and crisp screen sharing" },
     },
     {
       id: "studio-canvas-link",
       label: { ko: "작업 캔버스·작품 직접 연결", en: "Direct Canvas & Episode Link" },
-      shortLabel: { ko: "작업실·작품 연결", en: "Studio Link" },
+      shortLabel: { ko: "작품 연결", en: "Studio" },
       description: { ko: "가상 책상에서 회차 원고·검수 핀·에셋으로 즉시 이동", en: "Jumping straight from a virtual desk into live episodes and pins" },
     },
     {
       id: "space-custom-npc",
       label: { ko: "공간 꾸미기·오브젝트/NPC", en: "Room Customization & Objects" },
-      shortLabel: { ko: "공간 꾸미기·NPC", en: "Customization" },
+      shortLabel: { ko: "꾸미기", en: "Decor" },
       description: { ko: "맵 배치, 인터랙티브 오브젝트, 갤러리 전시 연출 자유도", en: "Map editing, interactive props and gallery exhibition support" },
     },
     {
       id: "browser-lightweight",
       label: { ko: "브라우저 경량·모바일 접근", en: "Browser Weight & Mobile Access" },
-      shortLabel: { ko: "경량 실행·모바일", en: "Lightweight Web" },
+      shortLabel: { ko: "가벼움", en: "Light app" },
       description: { ko: "별도 설치 없는 웹 실행과 저사양·모바일 접속 편의", en: "Zero-install browser entry and mobile/low-spec accessibility" },
     },
     {
       id: "free-team-cost",
       label: { ko: "무료 티어·소규모 팀 비용", en: "Free Tier & Small-Team Cost" },
-      shortLabel: { ko: "무료·소규모 비용", en: "Small-Team Cost" },
+      shortLabel: { ko: "비용", en: "Cost" },
       description: { ko: "2~10인 웹툰 팀이나 독자 모각작 모임의 운영 비용 부담", en: "Affordability for 2–10 person teams or co-working rooms" },
     },
   ],
@@ -302,10 +298,6 @@ export const VIRTUAL_OFFICE_BENCHMARK_DATASET: DomainBenchmarkDataset = {
     },
   ],
   defaultPresetId: "office-core-four",
-  selfPositionHeading: {
-    ko: "가상 오피스 영역에서 ToonStudio의 현재 구현(Current)과 향후 목표(Target)",
-    en: "ToonStudio Current vs Target Boundary in Virtual Offices",
-  },
   selfPositionIntro: {
     ko: "단독 메타버스 채팅방이 아니라 실제 웹툰 원고·검수·갤러리와 이어지는 작업실 공간으로 설계했습니다.",
     en: "Built not as a detached chat map, but as a spatial studio layer directly wired into manuscripts, reviews and galleries.",
@@ -348,10 +340,6 @@ export const VIRTUAL_OFFICE_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
     },
   ],
-  insightsHeading: {
-    ko: "가상 오피스 비교에서 도출한 내재화 인사이트",
-    en: "Internalization Insights From Virtual Office Peers",
-  },
   insights: [
     {
       id: "insight-desk-pods",

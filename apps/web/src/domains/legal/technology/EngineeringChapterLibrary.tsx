@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { BLUEPRINT_GRID_STYLE } from "./engineering-blueprint";
 import {
   type EngineeringChapter,
+  type EngineeringStatus,
   type LocalizedText,
 } from "./engineering-story-content";
 import { ENGINEERING_STORY_GROUPS } from "./engineering-story-groups";
@@ -133,16 +134,25 @@ function ChapterCard({
  * 기술 소개 착지의 문서 도서관. 마흔 개 챕터를 주제 묶음별 카드 그리드로 한눈에 보여주고,
  * 카드를 열면 제작 스토리의 해당 챕터 본문(문제·선택·가치·대가와 근거)으로 이어진다.
  */
-export function EngineeringChapterLibrary() {
+export function EngineeringChapterLibrary({ status = "all" }: { readonly status?: "all" | EngineeringStatus }) {
   useBilingualI18nRevision();
   const chapters = usePublishedEngineeringChapters();
-  const librarySections = useMemo(() => buildLibrarySections(chapters), [chapters]);
+  // 상태로 걸러도 카드 번호는 전체 순서를 따른다.
+  const librarySections = useMemo(
+    () => buildLibrarySections(chapters)
+      .map((section) => ({
+        ...section,
+        chapters: status === "all" ? section.chapters : section.chapters.filter(({ chapter }) => chapter.status === status),
+      }))
+      .filter((section) => section.chapters.length > 0),
+    [chapters, status],
+  );
 
   return (
-    <section className="pt-12 sm:pt-14" aria-labelledby="engineering-library-title">
+    <section aria-labelledby="engineering-library-title">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div>
-          <h2 id="engineering-library-title" className="text-balance text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+          <h2 id="engineering-library-title" className="text-lg font-bold text-fg">
             {bi("기술 문서 도서관", "The engineering library")}
           </h2>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">
@@ -161,7 +171,7 @@ export function EngineeringChapterLibrary() {
       </div>
 
       {librarySections.map(({ group, chapters: sectionChapters }) => (
-        <div key={group.id} className="mt-11">
+        <div key={group.id} className="mt-8">
           <header className="flex flex-wrap items-end justify-between gap-2 border-b border-line/70 pb-3">
             <h3 className="text-xl font-bold tracking-tight text-fg">{bi(group.title.ko, group.title.en)}</h3>
             <p className="text-sm text-fg-3">

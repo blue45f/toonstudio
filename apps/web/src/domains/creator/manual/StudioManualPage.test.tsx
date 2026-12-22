@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioManualPage } from "./StudioManualPage";
 
@@ -129,8 +129,9 @@ describe("StudioManualPage", () => {
     expect(within(toc).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["#flow", "#import", "#limits"]);
     const flow = screen.getByRole("region", { name: "만드는 순서" });
     expect(within(flow).getAllByRole("listitem")).toHaveLength(6);
+    // 작업 공간으로 가는 단추는 쪽 머리에 하나만 둔다.
     const shortcuts = screen.getAllByRole("link", { name: /OST 만들기 열기/u });
-    expect(shortcuts.length).toBeGreaterThanOrEqual(2);
+    expect(shortcuts).toHaveLength(1);
     for (const link of shortcuts) {
       // S2-9: 작업 공간 도착 표면이 맥락 배너·복귀 행동을 제공하도록 복귀 맥락 계약을 싣는다.
       expect(link.getAttribute("href")).toBe(
@@ -138,12 +139,46 @@ describe("StudioManualPage", () => {
       );
       expect(link.getAttribute("target")).toBeNull();
     }
-    expect(screen.getByRole("link", { name: /스튜디오 열기/u }).getAttribute("href")).toBe(
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: /스튜디오 열기/u }).getAttribute("href")).toBe(
       "/studio?returnTo=%2Fstudio%2Fmanual%2Fmusic-ost&intent=manual-deep-link",
     );
+    expect(screen.getByRole("menuitem", { name: "인쇄" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
     // 화면 도식이 있는 문서에는 장식 일러스트 대신 "화면에서 찾기"를 둔다.
     expect(screen.queryByText("예시 일러스트예요. 실제 화면은 스튜디오에서 확인하세요.")).toBeNull();
     expect(screen.getByRole("navigation", { name: "이전 다음 문서" })).toBeTruthy();
+  });
+
+  it("단계마다 그림 한 장이 붙고, 설명 섹션은 접혀 있다가 목차 주소로 열린다", async () => {
+    // jsdom에는 스크롤이 없다.
+    const scrolled = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrolled;
+    renderManual("/studio/manual/music-ost#import");
+    const flow = screen.getByRole("region", { name: "만드는 순서" });
+    expect(flow.querySelectorAll(".manual-step-picture .scene-panel")).toHaveLength(6);
+    expect(flow.querySelector("details")).toBeNull();
+    const fold = (id: string) => document.getElementById(id)?.closest("details");
+    await waitFor(() => expect(fold("import")?.open).toBe(true));
+    expect(scrolled).toHaveBeenCalled();
+    expect(fold("limits")?.open).toBe(false);
+    window.dispatchEvent(new Event("beforeprint"));
+    expect(fold("limits")?.open).toBe(true);
+    window.dispatchEvent(new Event("afterprint"));
+    expect(fold("limits")?.open).toBe(false);
+    expect(fold("import")?.open).toBe(true);
+  });
+
+  it("목차·찾기는 이름표와 더보기에서 연다", async () => {
+    renderManual("/studio/manual/music-ost");
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("button", { name: /애니 OST·장면 BGM 만들기, 매뉴얼/u }), { key: "Enter" });
+    const items = screen.getAllByRole("menuitem");
+    expect(items.length + screen.queryAllByRole("menuitemcheckbox").length).toBeGreaterThanOrEqual(19);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "기능 찾기" }));
+    expect(await screen.findByRole("searchbox", { name: "매뉴얼 검색어" })).toBeTruthy();
   });
 
   it("shows where each step happens on a simplified screen map and says it is not a capture", () => {

@@ -398,6 +398,8 @@ describe("StudioMannequinPoserPanel", () => {
     const stage = document.querySelector<HTMLElement>('[data-studio-mannequin-stage="true"]');
     if (!stage) throw new Error("데생 인형 무대를 찾지 못했어요.");
     const partner = await within(stage).findByRole("button", { name: "상대" });
+    // 불러온 주인공 포즈가 무대에 닿은 뒤의 호출을 기준으로 잡아야, 상대를 고칠 때 주인공이 그대로인지 볼 수 있다.
+    await waitFor(() => expect(vi.mocked(sceneHandle.setPose).mock.lastCall?.[0]?.joints.head?.[0]).toBeCloseTo(0.2));
     const leadPose = vi.mocked(sceneHandle.setPose).mock.lastCall;
     const pin = screen.getByTestId("quick-pin-feet-btn");
     fireEvent.click(pin);

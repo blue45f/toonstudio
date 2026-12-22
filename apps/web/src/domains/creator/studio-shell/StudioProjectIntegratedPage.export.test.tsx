@@ -12,8 +12,10 @@ import {
 } from "./studio-project-integrated-csv";
 
 vi.mock("./StudioProjectShellPage", () => ({
-  StudioProjectShellPage: ({ primaryWorkflow }: { primaryWorkflow?: ReactNode }) =>
-    <div data-testid="mock-shell-page">{primaryWorkflow}</div>,
+  StudioProjectShellPage: ({ primaryWorkflow, moreTools }: { primaryWorkflow?: ReactNode; moreTools?: ReactNode }) => <>
+    <div data-testid="mock-shell-page">{primaryWorkflow}</div>
+    <div data-testid="mock-shell-tools">{moreTools}</div>
+  </>,
 }));
 vi.mock("./StudioReviewPanel", () => ({
   StudioReviewPanel: ({ projectId }: { projectId: string }) => <div data-testid="selected-review">{projectId}</div>,

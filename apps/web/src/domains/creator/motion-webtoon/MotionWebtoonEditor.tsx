@@ -1,9 +1,14 @@
 /** 모션 웹툰 에디터 — 컷·연출·카메라 시선 포커스·BGM·대사·숏폼 내보내기를 통합 편집한다. */
 
-import { Clapperboard, Film, Play } from "lucide-react";
-import type { JSX } from "react";
+import { Clapperboard, ClipboardCheck, Play, SlidersHorizontal } from "lucide-react";
+import type { JSX, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { VOICE_CHARACTER_PRESET_IDS, getVoiceCharacterPreset } from "@/shared/voice/voice-character-presets";
 
@@ -66,7 +71,6 @@ import {
 } from "./motion-webtoon-labels";
 import {
   DialogueEmptyIllustration,
-  EditorEmptyIllustration,
   StepCutIllustration,
   StepDirectIllustration,
   StepPreviewIllustration,
@@ -83,6 +87,10 @@ export interface MotionWebtoonEditorProps {
   readonly aspectRatio?: MotionAspectRatioId;
   readonly onAspectRatioChange?: (next: MotionAspectRatioId) => void;
   readonly onCueSheetSessionImport?: MotionWebtoonExportPanelProps["onCueSheetSessionImport"];
+  /** 쪽 머리 더보기에 덧붙일 할 일. */
+  readonly headMore?: readonly MoreItem[];
+  /** 쪽 머리 바로 아래에 보일 저장·복원 안내. */
+  readonly headNotice?: ReactNode;
 }
 
 const L = MOTION_WEBTOON_UI_LABELS;
@@ -111,6 +119,8 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
   const t = useBilingual("motion-webtoon");
   const voiceAudition = useMotionVoiceAudition();
   const [episode, setEpisode] = useState<MotionEpisode>(props.initialEpisode);
+  /** 손대기 전에는 컷이 있을 때만 편집 판을 펼친다. */
+  const [editOpen, setEditOpen] = useState<boolean | null>(null);
   const [selectedCutId, setSelectedCutId] = useState<string | null>(
     props.initialEpisode.cuts[0]?.id ?? null,
   );
@@ -223,6 +233,8 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
   };
 
   /** 히어로 핵심 액션: 컷이 없으면 샘플을 깔고 AI 연출까지 한 번에. */
+  const hasCuts = episode.cuts.length > 0;
+
   const handleHeroCta = () => {
     if (episode.cuts.length === 0) {
       const samples = sampleEpisode();
@@ -312,38 +324,32 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
 
   return (
     <div className="mw-editor">
-      {/* 히어로 — 핵심 액션 1개만 강조 */}
-      <header className="mw-hero">
-        <div className="mw-hero-inner">
-          <span className="mw-hero-badge">
-            <Film size={14} aria-hidden="true" />
-            {t(L.heroBadge.titleKo, L.heroBadge.titleEn)}
-          </span>
-          <h1 className="mw-hero-title">{t(L.heroTitle.titleKo, L.heroTitle.titleEn)}</h1>
-          <p className="mw-hero-subtitle">{t(L.heroSubtitle.titleKo, L.heroSubtitle.titleEn)}</p>
-          <button type="button" className="mw-cta-primary" onClick={handleHeroCta}>
-            <Clapperboard size={18} aria-hidden="true" />
-            <span>{t(L.heroCta.titleKo, L.heroCta.titleEn)}</span>
-          </button>
-          <span className="mw-cta-hint">{t(L.heroCtaHint.titleKo, L.heroCtaHint.titleEn)}</span>
-          <button type="button" className="mw-hero-ghost" onClick={loadSamples}>
-            <Play size={14} aria-hidden="true" />
-            <span>{t(L.heroSecondary.titleKo, L.heroSecondary.titleEn)}</span>
-          </button>
-        </div>
-      </header>
-
-      {/* 3단계 안내 — 도식 카드 */}
-      <ol className="mw-steps" aria-label={t("사용 방법", "How to use")}>
-        {steps.map(({ num, title, desc, Illustration }) => (
-          <li key={num} className="mw-step-card">
-            <span className="mw-step-num">{num}</span>
-            <Illustration />
-            <h2 className="mw-step-title">{t(title.titleKo, title.titleEn)}</h2>
-            <p className="mw-step-desc">{t(desc.titleKo, desc.titleEn)}</p>
-          </li>
-        ))}
-      </ol>
+      <SceneHead
+        scene="zoetrope"
+        size="strip"
+        title={t(L.heroTitle.titleKo, L.heroTitle.titleEn)}
+        action={{ label: t(L.heroCta.titleKo, L.heroCta.titleEn), icon: Clapperboard, onSelect: handleHeroCta }}
+        moreLabel={t("더보기", "More")}
+        more={[
+          { id: "samples", label: t(L.heroSecondary.titleKo, L.heroSecondary.titleEn), icon: Play, onSelect: loadSamples },
+          ...(props.headMore ?? []),
+        ]}
+      />
+      {props.headNotice}
+      <PageExtra>
+        <p className="m-0 text-sm leading-6 text-fg-2">{t(L.heroSubtitle.titleKo, L.heroSubtitle.titleEn)}</p>
+        <p className="m-0 text-sm leading-6 text-fg-2">{t(L.heroCtaHint.titleKo, L.heroCtaHint.titleEn)}</p>
+        <ol className="mw-steps" aria-label={t("사용 방법", "How to use")}>
+          {steps.map(({ num, title, desc, Illustration }) => (
+            <li key={num} className="mw-step-card">
+              <span className="mw-step-num">{num}</span>
+              <Illustration />
+              <h2 className="mw-step-title">{t(title.titleKo, title.titleEn)}</h2>
+              <p className="mw-step-desc">{t(desc.titleKo, desc.titleEn)}</p>
+            </li>
+          ))}
+        </ol>
+      </PageExtra>
 
       {aiNotice && (
         <p className="mw-ai-notice" role="status">
@@ -383,25 +389,15 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
         </div>
       )}
 
-      <MotionWebtoonStudioSeedBanner
-        pendingMotionSeed={pendingMotionSeed}
-        studioImportTitle={studioImportTitle}
-        studioImportJson={studioImportJson}
-        studioImportError={studioImportError}
-        studioImportNotice={studioImportNotice}
-        onChangeTitle={setStudioImportTitle}
-        onChangeJson={setStudioImportJson}
-        onImportPendingSeed={importPendingMotionSeed}
-        onImportStudioJson={importStudioCuts}
-      />
+      {hasCuts ? null : (
+        <StatePicture art="table" title={t(L.emptyEpisodeTitle.titleKo, L.emptyEpisodeTitle.titleEn)} className="my-6">
+          <button type="button" className="mw-empty-action" onClick={addCut}>
+            {t(L.emptyEpisodeAction.titleKo, L.emptyEpisodeAction.titleEn)}
+          </button>
+        </StatePicture>
+      )}
 
-      <MotionWebtoonEpisodeMasterQaBar
-        episode={episode}
-        selectedCutId={selectedCut?.id ?? null}
-        onSelectCut={setSelectedCutId}
-        onEpisodeChange={update}
-      />
-
+      <SiteDisclosure title={t("편집", "Edit")} icon={SlidersHorizontal} open={editOpen ?? hasCuts} onToggle={setEditOpen} className="mw-fold">
       <div className="mw-editor-grid">
         <div className="mw-editor-left">
           <section className="mw-panel" aria-label={t("회차 정보", "Episode info")}>
@@ -668,15 +664,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                 })
               )}
             </section>
-          ) : (
-            <div className="mw-empty">
-              <EditorEmptyIllustration />
-              <p className="mw-empty-title">{t(L.emptyEpisodeTitle.titleKo, L.emptyEpisodeTitle.titleEn)}</p>
-              <button type="button" className="mw-empty-action" onClick={addCut}>
-                {t(L.emptyEpisodeAction.titleKo, L.emptyEpisodeAction.titleEn)}
-              </button>
-            </div>
-          )}
+          ) : null}
 
           <section className="mw-panel" aria-label={t(L.timelineTitle.titleKo, L.timelineTitle.titleEn)}>
             <div className="mw-panel-head">
@@ -728,7 +716,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
         </div>
 
         <div className="mw-editor-right">
-          <section className="mw-panel" aria-label={t(L.previewTitle.titleKo, L.previewTitle.titleEn)}>
+          <section className="mw-panel mw-preview" aria-label={t(L.previewTitle.titleKo, L.previewTitle.titleEn)}>
             <div className="mw-panel-head">
               <h2>{t(L.previewTitle.titleKo, L.previewTitle.titleEn)}</h2>
             </div>
@@ -765,6 +753,28 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
           />
         </div>
       </div>
+      </SiteDisclosure>
+
+      <MotionWebtoonStudioSeedBanner
+        pendingMotionSeed={pendingMotionSeed}
+        studioImportTitle={studioImportTitle}
+        studioImportJson={studioImportJson}
+        studioImportError={studioImportError}
+        studioImportNotice={studioImportNotice}
+        onChangeTitle={setStudioImportTitle}
+        onChangeJson={setStudioImportJson}
+        onImportPendingSeed={importPendingMotionSeed}
+        onImportStudioJson={importStudioCuts}
+      />
+
+      <SiteDisclosure title={t("출고 점검", "Release check")} icon={ClipboardCheck} className="mw-fold">
+      <MotionWebtoonEpisodeMasterQaBar
+        episode={episode}
+        selectedCutId={selectedCut?.id ?? null}
+        onSelectCut={setSelectedCutId}
+        onEpisodeChange={update}
+      />
+      </SiteDisclosure>
     </div>
   );
 }

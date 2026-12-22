@@ -695,7 +695,6 @@ export function ProductionRoleWorkspace({
       {assignmentError ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-3 text-sm text-fg">{assignmentError}</p> : null}
       <section className="overflow-hidden rounded-3xl border border-line bg-card">
         <div className="relative p-5 sm:p-6">
-          <div className="pointer-events-none absolute -right-24 -top-24 size-64 rounded-full bg-accent/10 blur-3xl" />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-3xl">
               <div className="flex items-center gap-2 text-accent">

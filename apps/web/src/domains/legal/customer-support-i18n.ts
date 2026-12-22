@@ -4,11 +4,11 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "customerSupport.title": "AI 고객센터 · 1:1 채팅 문의",
-  "customerSupport.description": "사용 방법은 AI에게 물어보고, 해결되지 않으면 같은 대화에서 운영자에게 문의하세요.",
-  "customerSupport.private": "이 대화는 공개 게시판에 게시되지 않아요. AI 상담 내용은 답변 생성을 위해 AI 제공자에게 전송돼요. 비밀번호·API 키·결제 인증정보는 입력하지 마세요.",
-  "customerSupport.login": "로그인하고 상담 시작하기",
-  "customerSupport.loginHint": "대화 기록과 운영자 답변을 안전하게 확인하려면 로그인해 주세요.",
+  "customerSupport.title": "1:1 상담",
+  "customerSupport.description": "AI가 먼저 답하고, 막히면 운영자가 이어받아요.",
+  "customerSupport.private": "나만 보는 대화예요. AI 상담 내용은 AI 제공자에게 전송돼요. 비밀번호·API 키·결제 정보는 적지 마세요.",
+  "customerSupport.login": "로그인하고 상담",
+  "customerSupport.loginHint": "로그인하면 답변이 여기에 남아요.",
   "customerSupport.loading": "문의 내용을 불러오는 중…",
   "customerSupport.loadError": "문의 내용을 불러오지 못했어요. 다시 시도해 주세요.",
   "customerSupport.refresh": "새로고침",
@@ -58,11 +58,11 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nEnglishSourceEntries({
-  "customerSupport.title": "AI help center · Private support chat",
-  "customerSupport.description": "Ask AI about using ToonStudio, then continue the same conversation with an operator if you need more help.",
-  "customerSupport.private": "This conversation is not posted to the public board. AI chat content is sent to the AI provider to generate answers. Do not enter passwords, API keys or payment credentials.",
-  "customerSupport.login": "Sign in to start a conversation",
-  "customerSupport.loginHint": "Sign in to securely access your conversations and operator replies.",
+  "customerSupport.title": "Private support",
+  "customerSupport.description": "AI answers first. An operator takes over if you get stuck.",
+  "customerSupport.private": "Only you can see this chat. AI chat content is sent to the AI provider. Do not enter passwords, API keys or payment details.",
+  "customerSupport.login": "Sign in to chat",
+  "customerSupport.loginHint": "Sign in to keep the replies here.",
   "customerSupport.loading": "Loading your conversations…",
   "customerSupport.loadError": "Could not load your conversations. Please try again.",
   "customerSupport.refresh": "Refresh",

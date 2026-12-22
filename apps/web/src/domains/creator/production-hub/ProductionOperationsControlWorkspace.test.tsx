@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createProductionDemoProject } from "./production-demo";
@@ -24,36 +24,37 @@ function renderWorkspace() {
   return execute;
 }
 
-function openAdvancedOpsTabs(): HTMLDetailsElement {
-  const details = document.querySelector<HTMLDetailsElement>('[data-testid="production-ops-advanced-tabs"]')!;
-  if (!details.open) {
-    fireEvent.click(details.querySelector("summary")!);
-  }
-  return details;
+/** 운영 화면은 한 줄씩 놓이고, 누르면 판으로 열린다. 열려 있던 판은 먼저 닫는다. */
+function openView(label: string) {
+  const opened = screen.queryByRole("dialog");
+  if (opened) fireEvent.click(within(opened).getByRole("button", { name: "닫기" }));
+  const more = screen.queryByRole("button", { name: "더 보기" });
+  if (more) fireEvent.click(more);
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${label}`, "u") }));
+  return screen.getByRole("dialog", { name: label });
 }
 
 describe("ProductionOperationsControlWorkspace", () => {
-  it("exposes 5 core tabs directly and folds 4 advanced tabs into disclosure with active badge and Korean labels", () => {
+  it("lists 5 core views first, reveals 4 more on demand and opens each view with Korean labels", () => {
     renderWorkspace();
-    expect(screen.getByRole("heading", { name: "운영 센터" })).toBeTruthy();
-    expect(screen.getByText("제작 운영")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "운영 센터" })).toBeTruthy();
     expect(screen.queryByText("Production OS")).toBeNull();
 
     for (const label of ["일정 회복", "개인 작업함", "근무 캘린더", "컷 분배", "연재 계획"]) {
       expect(screen.getByRole("button", { name: new RegExp(label, "u") })).toBeTruthy();
     }
-    const advancedDetails = document.querySelector<HTMLDetailsElement>('[data-testid="production-ops-advanced-tabs"]')!;
-    expect(advancedDetails.open).toBe(false);
-    expect(screen.getByText("고급 운영 · 4개")).toBeTruthy();
+    const more = screen.getByRole("button", { name: "더 보기" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: /분석·예산/u })).toBeNull();
 
-    openAdvancedOpsTabs();
+    fireEvent.click(more);
     for (const label of ["외부 검수", "자동화·알림", "분석·예산", "저장된 보기"]) {
       expect(screen.getByRole("button", { name: new RegExp(label, "u") })).toBeTruthy();
     }
+    openView("일정 회복");
     expect(screen.getByRole("heading", { name: "일정 회복 계획" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "핵심 일정과 여유 시간" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /분석·예산/u }));
-    expect(advancedDetails.querySelector("summary")?.textContent).toContain("분석·예산");
+    openView("분석·예산");
     expect(screen.getByRole("heading", { name: "공정 병목 분석" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "예산·정산 전망" })).toBeTruthy();
   });
@@ -61,7 +62,7 @@ describe("ProductionOperationsControlWorkspace", () => {
   it("persists calendar, automation and saved-view records through guarded commands", async () => {
     const execute = renderWorkspace();
 
-    fireEvent.click(screen.getByRole("button", { name: /근무 캘린더/u }));
+    openView("근무 캘린더");
     fireEvent.change(screen.getByLabelText("주간 가용 시간"), { target: { value: "32" } });
     fireEvent.click(screen.getByRole("button", { name: "근무 캘린더 저장" }));
     await waitFor(() => expect(execute).toHaveBeenCalledWith(
@@ -72,8 +73,7 @@ describe("ProductionOperationsControlWorkspace", () => {
       expect.any(String),
     ));
 
-    openAdvancedOpsTabs();
-    fireEvent.click(screen.getByRole("button", { name: /자동화·알림/u }));
+    openView("자동화·알림");
     fireEvent.click(screen.getByRole("button", { name: "규칙 저장" }));
     await waitFor(() => expect(execute).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -83,7 +83,7 @@ describe("ProductionOperationsControlWorkspace", () => {
       expect.any(String),
     ));
 
-    fireEvent.click(screen.getByRole("button", { name: /저장된 보기/u }));
+    openView("저장된 보기");
     fireEvent.click(screen.getByRole("button", { name: "현재 보기 저장" }));
     await waitFor(() => expect(execute).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -103,10 +103,9 @@ describe("ProductionOperationsControlWorkspace", () => {
         canManage={false}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /근무 캘린더/u }));
+    openView("근무 캘린더");
     expect((screen.getByRole("button", { name: "근무 캘린더 저장" }) as HTMLButtonElement).disabled).toBe(true);
-    openAdvancedOpsTabs();
-    fireEvent.click(screen.getByRole("button", { name: /자동화·알림/u }));
+    openView("자동화·알림");
     expect((screen.getByRole("button", { name: "규칙 저장" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -145,8 +144,7 @@ describe("ProductionOperationsControlWorkspace", () => {
       />,
     );
 
-    openAdvancedOpsTabs();
-    fireEvent.click(screen.getByRole("button", { name: /자동화·알림/u }));
+    openView("자동화·알림");
     fireEvent.click(screen.getByRole("button", { name: "활성 규칙 실행" }));
     expect(execute).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("checkbox", { name: "표시된 업무와 알림만 저장하는 것을 확인했어요." }));
@@ -169,8 +167,7 @@ describe("ProductionOperationsControlWorkspace", () => {
   it("requires an explicit opt-in before exposing original review evidence links", async () => {
     const execute = renderWorkspace();
 
-    openAdvancedOpsTabs();
-    fireEvent.click(screen.getByRole("button", { name: /외부 검수/u }));
+    openView("외부 검수");
     const allowDownload = screen.getByLabelText(/원본 자료 링크 허용/u);
     expect((allowDownload as HTMLInputElement).checked).toBe(false);
     fireEvent.click(allowDownload);
@@ -193,8 +190,7 @@ describe("ProductionOperationsControlWorkspace", () => {
   it("creates a link with the chosen permission preset and expiry preset", async () => {
     const execute = renderWorkspace();
 
-    openAdvancedOpsTabs();
-    fireEvent.click(screen.getByRole("button", { name: /외부 검수/u }));
+    openView("외부 검수");
     const permissionSelects = screen.getAllByLabelText("권한");
     fireEvent.change(permissionSelects[0] as HTMLSelectElement, { target: { value: "viewer" } });
     fireEvent.click(screen.getByRole("button", { name: /^30일$/u }));
@@ -247,8 +243,7 @@ describe("ProductionOperationsControlWorkspace", () => {
       />,
     );
 
-    openAdvancedOpsTabs();
-    fireEvent.click(screen.getByRole("button", { name: /외부 검수/u }));
+    openView("외부 검수");
     expect(screen.getByText("편집부 최종 검수")).toBeTruthy();
     expect(screen.getByText("활성")).toBeTruthy();
     const permissionSelects = screen.getAllByLabelText("권한");
@@ -300,8 +295,7 @@ describe("ProductionOperationsControlWorkspace", () => {
       />,
     );
 
-    openAdvancedOpsTabs();
-    fireEvent.click(screen.getByRole("button", { name: /외부 검수/u }));
+    openView("외부 검수");
     fireEvent.click(screen.getByRole("button", { name: "접근 즉시 회수" }));
 
     await waitFor(() => expect(execute).toHaveBeenCalledWith(
@@ -338,6 +332,7 @@ describe("ProductionOperationsControlWorkspace", () => {
         canManage
       />,
     );
+    openView("일정 회복");
     const table = screen.getByRole("table");
     expect(table.textContent).toMatch(/콘티|선화|채색|배경/u);
     expect(table.textContent).not.toMatch(/line-art|storyboard|color|background/u);

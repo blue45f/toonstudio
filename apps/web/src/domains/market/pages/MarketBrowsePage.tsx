@@ -1,9 +1,27 @@
-import { AlertTriangle, Check, ChevronDown, Download, Link2, RefreshCw, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Box,
+  Brush,
+  Check,
+  ChevronDown,
+  Download,
+  GraduationCap,
+  Layers,
+  Link2,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 
 import { MarketBrowseAppliedFilterChips } from "../components/MarketBrowseAppliedFilterChips";
-import { MarketBrowseStagePresetsMenu, MarketBrowseSubcategorySection } from "../components/MarketBrowseCategoryAndStagePanel";
+import {
+  MarketBrowseStagePresetsMenu,
+  MarketBrowseSubcategorySection,
+} from "../components/MarketBrowseCategoryAndStagePanel";
 import { MarketBrowseEmptyState } from "../components/MarketBrowseEmptyState";
 import { MarketBrowseFacetBar } from "../components/MarketBrowseFacetBar";
 import { MarketBrowseQuickFilters } from "../components/MarketBrowseQuickFilters";
@@ -28,10 +46,19 @@ import { marketBrowseJsonLd } from "../models/market-jsonld";
 import { MARKET_LICENSE_GUIDE, marketKindMeta } from "../models/market-kind";
 import { marketResourceFamilyForKind, type MarketResourceFamily } from "../models/market-resource-taxonomy";
 import { parseMarketBrowseQuery, resolveMarketBrowseSort } from "../models/market-query";
-import { buildMarketEmptyRecoveryActions, extractMarketInlineOperators, filterVisibleMarketResources } from "../models/market-search-operators";
+import {
+  buildMarketEmptyRecoveryActions,
+  extractMarketInlineOperators,
+  filterVisibleMarketResources,
+} from "../models/market-search-operators";
 import { sortMarketResourcesForDisplay } from "../models/market-similar-resources";
 import { marketResultHref } from "../models/market-result-navigation";
-import { buildMarketBrowseResultsCsv, buildMarketBrowseShareSearch, downloadMarketBrowseCsv, parseMarketBrowseDisplaySortParam } from "./market-browse-csv";
+import {
+  buildMarketBrowseResultsCsv,
+  buildMarketBrowseShareSearch,
+  downloadMarketBrowseCsv,
+  parseMarketBrowseDisplaySortParam,
+} from "./market-browse-csv";
 
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
@@ -47,7 +74,11 @@ import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
-import { CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS, CreatorMarketplaceResourceSearchQuerySchema, type CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+import {
+  CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS,
+  CreatorMarketplaceResourceSearchQuerySchema,
+  type CreatorMarketplaceResourceRecord,
+} from "@/shared/lib/creator-marketplace-resource-contract";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useJsonLd, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
@@ -293,7 +324,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             <form
               role="search"
               aria-label={t("소재 검색", "Material search")}
-              className="market-browse-head-search grid min-w-0 flex-1 gap-1.5"
+              className="market-browse-head-search grid min-w-0 flex-1 gap-1.5 max-md:order-3 max-md:basis-full"
               onSubmit={(event) => {
                 event.preventDefault();
                 if (composingRef.current) return;
@@ -395,10 +426,16 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
           scene="stall"
           size="strip"
           title={pageTitle}
+          corner={<MarketNavHeader className="mb-0" />}
           moreLabel={t("더보기", "More")}
           more={[
             { id: "copy-link", label: copiedBrowseLink ? t("복사됨", "Copied") : t("주소 복사", "Copy link"), icon: copiedBrowseLink ? Check : Link2, onSelect: () => void handleCopyBrowseLink() },
             { id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: Download, onSelect: handleExportBrowseCsv, disabled: visibleItems.length === 0 },
+            { label: t("원고의 작품 재료", "Manuscript assets"), icon: Layers, to: "/studio/assets" },
+            { label: t("브러시 만들기", "Create brushes"), icon: Brush, to: "/studio/brushes" },
+            { label: t("리서치 데스크", "Research desk"), icon: Search, to: "/research" },
+            { label: t("무료 CC0 재료 찾기", "Find free CC0 materials"), icon: Box, to: "/research/3d-assets" },
+            { label: t("선화·채색 실습", "Line-art & coloring practice"), icon: GraduationCap, to: "/learn/paths/visual-finish" },
           ]}
         >
           {searchForm}
@@ -478,12 +515,12 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             <>
               <div
                 data-testid="market-primary-filter-strip"
-                className="flex flex-col gap-3 border-b border-line pb-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between"
+                className="flex items-center justify-between gap-2 border-b border-line pb-2"
               >
                 <div
                   aria-labelledby="market-work-family-title"
                   data-testid="market-work-family-strip"
-                  className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1"
+                  className="min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] [&_:is(ul,ol,nav,[role=group])]:flex-nowrap [&_button]:shrink-0 [&_button]:whitespace-nowrap"
                 >
                   <h2 id="market-work-family-title" className="sr-only">
                     {t("소재 종류 선택", "Choose material family")}
@@ -494,12 +531,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                     target={{ kind: "button", onSelect: selectFamily }}
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <MarketCatalogSortSelect
-                    sort={query.sort}
-                    hasSearch={Boolean(query.search)}
-                    onChange={(sort) => patchParams({ sort, displaySort: null })}
-                  />
+                <div className="flex shrink-0 items-center gap-2">
                   <button
                     ref={filterTrigger}
                     type="button"
@@ -516,7 +548,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                     })}
                   >
                     <SlidersHorizontal size={16} aria-hidden="true" />
-                    <span>{t("필터", "Filters")}</span>
+                    <span className="max-sm:sr-only">{t("필터", "Filters")}</span>
                     {activeFilterCount > 0 ? (
                       <span className="numeral tnum rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent tabular-nums">
                         {activeFilterCount}
@@ -524,11 +556,10 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                     ) : null}
                   </button>
                   {!hasInvalidQuery && !page.loading && !page.error ? (
-                    <p className="text-xs text-fg-3 tabular-nums" aria-live="polite">
+                    <p className="sr-only" aria-live="polite">
                       {t("현재", "Showing")} <span className="numeral tnum font-medium text-fg tabular-nums">{visibleItems.length}</span>{t("개 표시", " items")}
                     </p>
                   ) : null}
-                  <MarketViewToggle value={layout} onChange={(value) => patchParams({ layout: value })} />
                 </div>
               </div>
 
@@ -543,7 +574,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 className="market-browse-menu-body mt-3 space-y-4 rounded-[12px] border border-line bg-panel"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
-                  <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">{t("세부 필터", "Detailed filters")}</h2>
+                  <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">{t("필터", "Filters")} <span className="numeral tnum text-fg-3">{visibleItems.length}{t("개", " items")}</span></h2>
                   {hasActiveFilters ? (
                     <button
                       type="button"
@@ -556,6 +587,14 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                   ) : null}
                 </div>
 
+                <div className="flex flex-wrap items-center gap-2">
+                  <MarketCatalogSortSelect
+                    sort={query.sort}
+                    hasSearch={Boolean(query.search)}
+                    onChange={(sort) => patchParams({ sort, displaySort: null })}
+                  />
+                  <MarketViewToggle value={layout} onChange={(value) => patchParams({ layout: value })} />
+                </div>
                 <MarketBrowseQuickFilters query={parsedUrlQuery.values} displaySort={displaySort} onChange={patchParams} />
                 <div className="max-w-xs">
                   <label className="grid gap-1.5 text-sm font-medium text-fg">
@@ -702,21 +741,6 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
           </>
         )}
         </ListTemplate>
-        {!embedded ? (
-          <details className="market-browse-extra-menu mt-6" data-market-tools="">
-            <summary>{t("마켓 메뉴·제작 도구", "Market menu & creation tools")} <ChevronDown size={16} aria-hidden="true" /></summary>
-            <div className="market-browse-menu-body space-y-3">
-              <MarketNavHeader />
-              <nav aria-label={t("원고와 리서치 도구", "Manuscript and research tools")} className="flex flex-wrap gap-2">
-                <Link href="/studio/assets" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("원고의 작품 재료", "Manuscript assets")}</Link>
-                <Link href="/studio/brushes" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("브러시 만들기", "Create brushes")}</Link>
-                <Link href="/research" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("리서치 데스크", "Research desk")}</Link>
-                <Link href="/learn/paths/visual-finish" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("선화·채색 실습", "Line-art & coloring practice")}</Link>
-                <Link href="/research/3d-assets" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("무료 CC0 재료 찾기", "Find free CC0 materials")}</Link>
-              </nav>
-            </div>
-          </details>
-        ) : null}
         {!embedded ? (
           <MarketBrowseGuideSection locale={t("ko", "en") === "en" ? "en" : "ko"} t={t} />
         ) : null}

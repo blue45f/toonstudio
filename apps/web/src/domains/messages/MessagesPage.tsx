@@ -443,7 +443,7 @@ export function MessagesPage() {
     return (
       <Container size="wide" className="py-4 sm:py-8">
         {/* 손님: 바다를 건너는 원고 한 장, 이유 한 줄, 단추 하나. */}
-        <SceneHead scene="share" title={bt("메시지", "Messages")}
+        <SceneHead scene="balloon" title={bt("메시지", "Messages")}
           action={{ label: bt("로그인하기", "Log in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "messages", mode: "login" }) }}>
           <p className="text-sm font-semibold [word-break:keep-all]">{bt("로그인 후 메시지를 확인할 수 있어요.", "Log in to read your messages.")}</p>
         </SceneHead>

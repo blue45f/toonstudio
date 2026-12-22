@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEve
 import { Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
 import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -471,20 +472,10 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
       : Ban;
 
   return (
-    <section
-      className="mt-4 min-w-0 rounded-2xl border border-line bg-card p-4 sm:p-6"
-      aria-labelledby="studio-import-intake-title"
-    >
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        <div className="max-w-3xl">
-          <h2 id="studio-import-intake-title" className="text-xl font-bold text-fg">
-            {bi("프로젝트·이미지", "Projects & images")}
-          </h2>
-          <p id="studio-import-intake-help" className="mt-2 text-sm leading-6 text-fg-2">
-            {bi("ToonStudio 작업 파일, PSD·ORA 또는 이미지를 선택하세요.", "Choose a ToonStudio project, PSD, ORA or image.")}
-          </p>
-        </div>
-        <div className="flex w-full shrink-0 flex-col gap-2 sm:flex-row lg:w-auto">
+    <section className="mt-4 min-w-0" aria-labelledby="studio-import-intake-title">
+      <h2 id="studio-import-intake-title" className="sr-only">{bi("프로젝트·이미지", "Projects & images")}</h2>
+      <div className="grid gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           {canReturnToEditor ? (
             <button
               type="button"
@@ -500,7 +491,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
           <label className={buttonClass({
             variant: canContinue || importing ? "outline" : "solid",
             size: "lg",
-            className: "min-h-11 flex-1 cursor-pointer gap-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+            className: "min-h-14 flex-1 cursor-pointer gap-2 text-base sm:max-w-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
           })}>
             <FileUp size={17} aria-hidden="true" />
             {bi("파일 선택", "Choose file")}
@@ -516,6 +507,9 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
             />
           </label>
         </div>
+        <p id="studio-import-intake-help" className="m-0 text-center text-sm text-fg-2 sm:text-start">
+          {bi("원고 · PSD · ORA · 그림", "Projects, PSD, ORA, images")}
+        </p>
       </div>
 
       {receivedFiles.length > 0 ? (
@@ -566,15 +560,19 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
         </div>
       ) : null}
 
-      <ImportCompatibilityVisualBar
-        item={selection?.item ?? null}
-        rejected={selectionRejected}
-      />
+      {selection ? (
+        <ImportCompatibilityVisualBar
+          item={selection?.item ?? null}
+          rejected={selectionRejected}
+        />
+      ) : null}
 
-      <details className="mt-3 text-xs leading-5 text-fg-2">
-        <summary className="min-h-12 cursor-pointer content-center font-semibold">{bi("지원 파일 형식", "Supported file formats")}</summary>
-        <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시돼요. 기존 .clip 원고는 PSD나 PNG 사본으로 내보낸 뒤 선택해 주세요.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file. For .clip files, export a PSD or PNG copy first.")}</p>
-      </details>
+      <PageExtra>
+        <details className="mt-3 text-xs leading-5 text-fg-2">
+          <summary className="min-h-12 cursor-pointer content-center font-semibold">{bi("지원 파일 형식", "Supported file formats")}</summary>
+          <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시돼요. 기존 .clip 원고는 PSD나 PNG 사본으로 내보낸 뒤 선택해 주세요.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file. For .clip files, export a PSD or PNG copy first.")}</p>
+        </details>
+      </PageExtra>
 
       {selection ? (
         <article ref={reviewSummaryRef} tabIndex={selection.pwaScope ? -1 : undefined} className="mt-5 rounded-2xl border border-line bg-panel/55 p-4">

@@ -16,6 +16,7 @@ import { useSearchParams } from "react-router-dom";
 import "./service-status-page.css";
 
 import { DocumentToneSurface } from "./document-tone-surface";
+import { useFoldOpen } from "./use-fold-open";
 import "./legal-scene.css";
 import {
   buildServiceStatusCsv,
@@ -33,6 +34,7 @@ import {
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -251,6 +253,7 @@ export function ServiceStatusPage() {
       ]>
     : [];
 
+  const featureFold = useFoldOpen(stateFilter !== "all" || Boolean(query.trim()));
   const normalizedQuery = query.trim().toLowerCase();
   const visibleEntries = entries.filter(([key, capState]) => {
     if (stateFilter !== "all" && capState !== stateFilter) return false;
@@ -313,7 +316,7 @@ export function ServiceStatusPage() {
         <div className="legal-scene service-status-page">
           <div ref={headWrap}>
             <SceneHead
-              scene="bell"
+              scene="sky"
               size="strip"
               title={bi("서비스 상태", "Service status")}
               action={{
@@ -337,10 +340,9 @@ export function ServiceStatusPage() {
                 ? <AlertTriangle className="size-5" aria-hidden="true" />
                 : <CheckCircle2 className="size-5" aria-hidden="true" />}
             <strong>{statusSentence}</strong>
-            <span className="service-status-bar__badge">
-              {unknown ? bi("확인 전", "Unchecked") : degraded ? bi("일부 제한", "Partially limited") : bi("정상", "Operational")}
-            </span>
+            {unknown ? <span className="service-status-bar__badge">{bi("확인 전", "Unchecked")}</span> : null}
           </div>
+          <PageExtra>
           <dl className="service-status-page__reference text-xs">
             <div>
               <dt className="flex items-center gap-1.5 text-fg-3">
@@ -360,6 +362,7 @@ export function ServiceStatusPage() {
               </div>
             ) : null}
           </dl>
+          </PageExtra>
 
           <AtelierPageVisualHero
             {...statusHeroCopy}
@@ -442,7 +445,7 @@ export function ServiceStatusPage() {
                     >
                       <span className="legal-dots__dot" data-tone={LANE_TONE[laneState]} aria-hidden="true" />
                       <strong>{bi(lane.ko, lane.en)}</strong>
-                      <span className="service-status-lane__state">{bi(statusCopy.ko, statusCopy.en)}</span>
+                      <span className={laneState === "available" ? "sr-only" : "service-status-lane__state"}>{bi(statusCopy.ko, statusCopy.en)}</span>
                     </div>
                   );
                 })}
@@ -464,7 +467,12 @@ export function ServiceStatusPage() {
           ) : null}
 
           <section aria-labelledby="capability-status-title" className="service-status-features">
-            <h2 id="capability-status-title" className="sr-only">{bi("기능별 상태", "Status by feature")}</h2>
+            <details className="legal-fold" {...featureFold}>
+            <summary>
+              <h2 id="capability-status-title" className="text-base font-bold">{bi("기능별 상태", "Status by feature")}</h2>
+              <span className="legal-fold__count">{visibleEntries.length}</span>
+            </summary>
+            <div className="legal-doc-fold__body grid gap-3">
             <div className="service-status-filters" role="group" aria-label={bi("상태 거르기", "Filter by state")}>
               {([
                 ["all", bi("전체", "All")],
@@ -483,9 +491,6 @@ export function ServiceStatusPage() {
                 </button>
               ))}
             </div>
-            <details className="legal-fold" open={normalizedQuery ? true : undefined}>
-              <summary>{bi("기능 찾기", "Find")}</summary>
-              <div className="legal-doc-fold__body">
                 <label className="legal-scene__search">
                   <Search size={18} aria-hidden="true" />
                   <input
@@ -497,8 +502,6 @@ export function ServiceStatusPage() {
                     aria-label={bi("기능별 상태 검색", "Filter feature status")}
                   />
                 </label>
-              </div>
-            </details>
 
             {entries.length > 0 ? (
               <>
@@ -536,6 +539,8 @@ export function ServiceStatusPage() {
                 </p>
               </div>
             )}
+            </div>
+            </details>
           </section>
 
           <details className="legal-fold">

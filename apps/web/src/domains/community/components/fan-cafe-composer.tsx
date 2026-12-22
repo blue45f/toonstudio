@@ -9,15 +9,13 @@ import {
   Eye,
   ImagePlus,
   MessageCircle,
-  PenLine,
   Send,
   UsersRound,
   X,
 } from "lucide-react";
 import { useRef, type ReactNode } from "react";
 
-import { SceneAction } from "@/shared/components/scene/SceneAction";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { SceneEmpty } from "../public/SceneEmpty";
 
 import type { FanCafeComposerDraft } from "./fan-cafe-composer-draft";
 import {
@@ -330,7 +328,7 @@ export function FanCafeComposerColumn({
             <button
               type="button"
               onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "community-compose", mode: "login" })}
-              className="min-h-11 rounded-lg bg-accent px-3.5 py-2 text-xs font-medium text-on-accent transition-colors duration-150 hover:bg-accent-2 motion-reduce:transition-none"
+              className="min-h-11 rounded-lg border border-line px-3.5 py-2 text-sm font-medium text-fg transition-colors duration-150 hover:border-line-strong motion-reduce:transition-none"
             >
               {bi("로그인하고 글 쓰기", "Sign in to post")}
             </button>
@@ -376,17 +374,5 @@ export function FanCafeSpaceGuide() {
 
 /** 통합 피드 성공 빈 상태 — 가짜 사용자 글 대신 첫 대화 주제를 제시한다. */
 export function FanCafeStarterEmpty() {
-  return (
-    <div className="fan-cafe-starter-empty relative overflow-hidden rounded-2xl">
-      <p className="sr-only" role="status">{bi("아직 글이 없어요", "No posts yet")}</p>
-      <ScenePanel scene="harbor" ratio="wide" />
-      <SceneAction
-        to="/community/cafes?topic=work-checkin"
-        icon={PenLine}
-        label={bi("첫 글 쓰기", "Write first post")}
-        tone="line"
-        className="absolute bottom-4 left-1/2 -translate-x-1/2 !bg-canvas"
-      />
-    </div>
-  );
+  return <SceneEmpty scene="harbor" text={bi("아직 글이 없어요", "No posts yet")} />;
 }

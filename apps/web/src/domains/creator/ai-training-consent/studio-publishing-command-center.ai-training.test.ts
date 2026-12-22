@@ -18,7 +18,7 @@ describe("Studio publishing command center AI training label wiring", () => {
 
   it("projects the receipt community block through the contract-aware helper", () => {
     expect(source).toContain(
-      'import { projectStudioPublishReceiptCommunity } from "./studio-publish-receipt-data";',
+      'import { projectStudioPublishReceiptCommunity } from "./publishing/publish-receipt-data";',
     );
     expect(source).toContain("community: projectStudioPublishReceiptCommunity(communityMetadata)");
   });

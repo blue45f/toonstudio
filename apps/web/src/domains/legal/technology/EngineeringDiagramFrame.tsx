@@ -15,7 +15,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo => translateBilingualValueForActive
  * 네이티브 `<dialog>` 를 쓰므로 배경 비활성화·포커스 가둠·Esc 닫기·포커스 복귀를 브라우저가 처리한다.
  * 큰 도식은 열릴 때만 한 번 더 그려 카드 수만큼 SVG 가 늘어나지 않는다.
  */
-export function EngineeringDiagramFrame({ diagram, className }: { readonly diagram: EngineeringDiagram; readonly className?: string }) {
+export function EngineeringDiagramFrame({ diagram, className, brief = false }: { readonly diagram: EngineeringDiagram; readonly className?: string; readonly brief?: boolean }) {
   useBilingualI18nRevision();
   const [zoomed, setZoomed] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -41,11 +41,11 @@ export function EngineeringDiagramFrame({ diagram, className }: { readonly diagr
   };
 
   return (
-    <div className="eng-dia-frame">
-      <EngineeringDiagramView diagram={diagram} className={className} />
+    <div className="eng-dia-frame" data-brief={brief ? "true" : undefined}>
+      <EngineeringDiagramView diagram={diagram} className={className} brief={brief} />
       <button ref={triggerRef} type="button" className="eng-dia-frame__zoom" aria-haspopup="dialog" onClick={() => setZoomed(true)}>
         <Maximize2 size={13} aria-hidden="true" />
-        {bi("크게 보기", "Enlarge")}
+        <span className="eng-dia-frame__zoom-label">{bi("크게 보기", "Enlarge")}</span>
         <span className="sr-only"> · {title}</span>
       </button>
       {zoomed ? (

@@ -150,7 +150,8 @@ describe("비비드 OKLCH 안료 · 스페큘러 깊이 · 키네틱 모션 코�
     // backdrop-filter 1:1 -webkit-backdrop-filter 페어링
     const standardBackdropCount = (clean.match(/(?<![-\w])backdrop-filter\s*:/gu) ?? []).length;
     const webkitBackdropCount = (clean.match(/-webkit-backdrop-filter\s*:/gu) ?? []).length;
-    expect(standardBackdropCount).toBeGreaterThanOrEqual(4);
+    // 쓰지 않던 `.atelier-depth-glass-plinth`를 지운 뒤 남은 유리 면은 셋이다.
+    expect(standardBackdropCount).toBeGreaterThanOrEqual(3);
     expect(webkitBackdropCount).toBe(standardBackdropCount);
 
     // design-themes.css 중복 3종 제거(midnight만 유지)

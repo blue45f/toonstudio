@@ -267,8 +267,9 @@ describe("MarketOrdersPage", () => {
     );
 
     expect(
-      screen.getByRole("heading", { name: "로그인 후 주문·결제 내역을 확인할 수 있어요" }),
+      screen.getByRole("heading", { name: "로그인하면 주문과 영수증이 보여요" }),
     ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "로그인" })).toBeTruthy();
     expect(mocks.listMyCommerceOrders).not.toHaveBeenCalled();
   });
 });

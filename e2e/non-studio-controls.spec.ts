@@ -23,40 +23,39 @@ test("workspace primary controls keep their explicit foreground colors", async (
   await page.setViewportSize({ width: 1440, height: 1000 });
 
   await page.goto("/sitemap");
-  await expectReadableControl(page.getByRole("navigation", { name: "바로 시작", exact: true }).getByRole("link", { name: /^작품 시작하기/u }));
+  await expectReadableControl(page.getByRole("main").getByRole("link", { name: "작품 시작하기", exact: true }));
   await page.getByRole("link", { name: "전체 기능 목록 보기", exact: true }).click();
   await expect(page).toHaveURL(/\/sitemap\/all$/u);
   await expectReadableControl(page.getByRole("link", { name: "제보·제안", exact: true }));
 
   await page.goto("/events");
-  const eventAction = page.locator(".events-hub__hero a.mk-button--primary");
-  await expect(eventAction).toHaveAccessibleName(/\S/u);
+  const eventAction = page.getByRole("main").getByRole("link", { name: "참여", exact: true });
   await expect(eventAction).toHaveAttribute("href", /^\/(?:events\/[^/]+|community\/events)$/u);
   await expectReadableControl(eventAction);
 
   await page.goto("/events/beta-open");
   const signupButtons = page.getByRole("button", { name: "가입하고 6개월 무료 받기", exact: true });
-  await expect(signupButtons).toHaveCount(2);
-  await expectReadableControl(signupButtons.first());
-  await expectReadableControl(signupButtons.last());
+  await expect(signupButtons).toHaveCount(1);
+  await expectReadableControl(signupButtons);
 
   await page.goto("/membership/usage");
   await expectReadableControl(page.getByRole("button", { name: "로그인하기", exact: true }));
 
   await page.goto("/membership");
-  await expectReadableControl(page.getByRole("link", { name: "요금제 비교 보기", exact: true }));
+  await expectReadableControl(page.getByRole("main").getByRole("link", { name: "시작", exact: true }));
+  await expectReadableControl(page.getByRole("button", { name: "비교 요약 듣기", exact: true }));
 
   await page.goto("/about/workflow");
-  await expectReadableControl(page.getByRole("link", { name: "내 작업으로 이동", exact: true }));
+  await expectReadableControl(page.getByRole("main").getByRole("link", { name: "연재 열기", exact: true }));
 
   await page.goto("/accessibility");
   await expectReadableControl(page.getByRole("button", { name: "포커스 확인 버튼", exact: true }));
 
   await page.goto("/studio/engines");
-  await expectReadableControl(page.getByRole("link", { name: "작업 큐 열기", exact: true }));
+  await expectReadableControl(page.getByRole("main").getByRole("button", { name: "실행기 연결", exact: true }));
 
   await page.goto("/studio/toolchain");
-  await expectReadableControl(page.getByRole("link", { name: "제작 작업 시작", exact: true }));
+  await expectReadableControl(page.getByRole("main").getByRole("link", { name: "작업 시작", exact: true }));
 });
 
 test.describe("mobile campus map keyboard focus", () => {
@@ -66,14 +65,17 @@ test.describe("mobile campus map keyboard focus", () => {
 
   test("campus map opens, closes with Escape and restores keyboard focus", async ({ page }) => {
     await page.goto("/fortune?content=rest");
-    await expect(page.locator('[data-campus-controls="full"]')).toBeVisible();
     await expect(page.locator('[role="dialog"][aria-labelledby="beta-open-gate-title"]')).toHaveCount(0);
-    const trigger = page.getByRole("button", { name: /공간 지도 열기$/u });
-    const map = page.getByRole("dialog", { name: "창작 세계의 공간 지도", exact: true });
+    // 공간 지도는 작업공간 머리의 ⋯ 안에 있다.
+    const trigger = page.locator(".workspace-utilities").getByRole("button", { name: "더보기", exact: true });
+    const menu = page.locator('.more-menu__popover[role="menu"], .more-menu__sheet[role="dialog"]');
+    const map = page.getByRole("dialog", { name: "공간 지도", exact: true });
     await trigger.focus();
     await page.keyboard.press("Enter");
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(menu).toBeVisible();
+    await menu.locator("button, a").filter({ hasText: /^공간 지도$/u }).press("Enter");
     await expect(map).toBeVisible();
+    await expect(map.getByRole("navigation", { name: "모든 공간", exact: true }).getByRole("link")).toHaveCount(9);
     await page.keyboard.press("Escape");
     await expect(map).toBeHidden();
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -91,17 +93,19 @@ test("anonymous account gate opens and dismisses login without submitting creden
 
 test("settings preserve preferences and require explicit valid backup replacement", async ({ page }, testInfo) => {
   await page.goto("/settings");
-  await page.getByRole("link", { name: "설정 목록으로", exact: true }).click();
-  const settingsAreas = page.getByRole("navigation", { name: "바꾸려는 설정 선택", exact: true });
-  await settingsAreas.getByRole("link", { name: "화면·음성", exact: true }).click();
-  await expect.poll(() => new URL(page.url()).searchParams.get("view")).toBe("display");
+  // 다른 영역에 갔다가 '화면'으로 돌아와도 주소와 고른 탭이 맞는다.
+  const areas = page.getByRole("tablist", { name: "설정 영역", exact: true });
+  await areas.getByRole("tab", { name: "소리", exact: true }).click();
+  await expect(areas.getByRole("tab", { name: "소리", exact: true })).toHaveAttribute("aria-selected", "true");
+  await areas.getByRole("tab", { name: "화면", exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("view") ?? "display").toBe("display");
   const scale = page.getByRole("radiogroup", { name: "평점 표시 단위", exact: true });
   const hundred = scale.getByRole("radio", { name: "100점", exact: true });
   await hundred.click();
   await expect(hundred).toBeChecked();
   await page.reload();
   await expect(hundred).toBeChecked();
-  const dataTab = page.getByRole("tab", { name: "내 데이터", exact: true });
+  const dataTab = page.getByRole("tab", { name: "데이터", exact: true });
   await dataTab.click();
   await expect(dataTab).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("region", { name: "내 데이터", exact: true })).toBeVisible();
@@ -135,7 +139,7 @@ test("search supports mobile filters, saved-only and list controls during an out
   // Let the real query navigation settle before checking modal focus restoration.
   await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("두번째 검색");
   // 시트가 열려 배경이 inert 상태가 되어도 같은 호출 버튼의 펼침 상태를 읽는다.
-  const toggle = page.locator('button[aria-controls="search-mobile-filter-sheet"]');
+  const toggle = page.locator('button[aria-controls="search-filter-panel"]');
   await expect(toggle).toHaveAccessibleName("필터");
   const background = page.locator("#root");
   await expect(background).toHaveJSProperty("inert", false);
@@ -147,7 +151,7 @@ test("search supports mobile filters, saved-only and list controls during an out
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await toggle.click();
     await expect(filters).toBeVisible();
-    await expect(filters).toHaveAttribute("id", "search-mobile-filter-sheet");
+    await expect(filters).toHaveAttribute("id", "search-filter-panel");
     await expect(filters).toHaveAttribute("aria-modal", "true");
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await expect(background).toHaveJSProperty("inert", true);
@@ -163,13 +167,24 @@ test("search supports mobile filters, saved-only and list controls during an out
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(toggle).toBeFocused();
   }
-  const saved = page.getByRole("button", { name: "내 찜만", exact: true });
+  // 찜한 작품만 보기는 필터 시트의 '옵션' 묶음에 있다.
+  await toggle.click();
+  await filters.locator("summary").filter({ hasText: /^옵션/u }).press("Enter");
+  const saved = filters.getByRole("button", { name: "내 찜만", exact: true });
   await saved.click(); await expect(saved).toHaveAttribute("aria-pressed", "true");
   await saved.click(); await expect(saved).toHaveAttribute("aria-pressed", "false");
-  // Segmented exposes tabs, not buttons, to assistive technology.
-  const list = page.getByRole("tab", { name: "리스트 보기", exact: true });
+  await page.keyboard.press("Escape");
+  await expect(toggle).toBeFocused();
+  // 목록 보기는 화면 머리의 ⋯ 안에서 켜고 끈다. 다시 열면 켜진 표시가 남아 있다.
+  const more = page.locator("main .scene-head__more");
+  const list = page.locator(".more-menu__item").filter({ hasText: /^리스트 보기$/u });
+  await more.click();
   await list.click();
-  await expect(list).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/view=list/u);
+  await more.click();
+  await expect(list).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
   await expect(field).toHaveValue("두번째 검색");
 });
 
@@ -180,14 +195,18 @@ test("market kind, explicit search and sorting reach the API with the chosen con
     await route.fulfill({ status: 200, json: { items: [], limit: 12, hasMore: false, nextCursor: null } });
   });
   await page.goto("/market/browse");
-  const kind = page.getByTestId("market-work-family-strip").getByRole("button", { name: "브러시", exact: true });
-  await kind.click();
-  await expect(kind).toHaveAttribute("aria-pressed", "true");
+  const family = page.getByTestId("market-work-family-strip");
+  await family.getByRole("button", { name: "소재 종류: 전체", exact: true }).click();
+  await page.locator('.more-menu__popover[role="menu"], .more-menu__sheet[role="dialog"]').getByText("브러시", { exact: true }).click();
+  await expect(family.getByRole("button", { name: "소재 종류: 브러시", exact: true })).toBeFocused();
   await expect(page).toHaveURL(/kind=brush/u);
   const field = page.getByRole("search", { name: "소재 검색", exact: true })
     .getByRole("searchbox", { name: "어떤 소재가 필요한가요?", exact: true });
   await field.fill("잉크"); await field.press("Enter");
   await expect.poll(() => new URL(page.url()).searchParams.get("q")).toBe("잉크");
+  const filterToggle = page.getByTestId("market-primary-filter-strip").getByRole("button", { name: /^필터/u });
+  await filterToggle.press("Enter");
+  await expect(filterToggle).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("combobox", { name: "정렬 기준" }).selectOption("newest");
   await expect.poll(() => requests.some((url) => url.searchParams.get("kind") === "brush" && url.searchParams.get("search") === "잉크" && url.searchParams.get("sort") === "newest")).toBe(true);
 });
@@ -201,7 +220,7 @@ test("reference search, detail, notebook persistence and actual export remain co
     await route.fulfill({ status: 200, json: { source: "kmas", items: [reference], total: 1, hasNext: false, cached: false, fetchedAt: "2026-09-06T00:00:00Z", query: { field: url.searchParams.get("field"), q: url.searchParams.get("q"), page: 1 } } });
   });
   await page.goto("/references");
-  await expect(page.locator(".ref-start")).toBeVisible();
+  await expect(page.getByRole("region", { name: "무엇에서 영감을 찾고 있나요?", exact: true })).toBeVisible();
   expect(requests).toBe(0);
   await page.locator('input[name="q"]').fill("검증용");
   expect(requests).toBe(0);
@@ -224,7 +243,8 @@ test("reference search, detail, notebook persistence and actual export remain co
   await page.reload();
   await expect(page.locator(".ref-note-preview")).toHaveText("격리 브라우저 검증 메모");
   const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "노트 내보내기", exact: true }).click();
+  await page.getByRole("button", { name: "노트 관리", exact: true }).click();
+  await page.getByRole("menu", { name: "노트 관리", exact: true }).locator('[role="menuitem"]').filter({ hasText: /노트 내보내기|Markdown/u }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/\.md$/u);
   await download.saveAs(testInfo.outputPath("isolated-reference-note.md"));

@@ -1,28 +1,16 @@
-import {
-  BookOpenText,
-  Check,
-  Copy,
-  Download,
-  FilePlus2,
-  Headphones,
-  HeartHandshake,
-  LifeBuoy,
-  MonitorSmartphone,
-  PlayCircle,
-  Scale,
-  Trash2,
-  Users,
-  Volume2,
-} from "lucide-react";
-import React, { Suspense, useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, Copy, Download, FilePlus2, GraduationCap, LifeBuoy, MessageCircle, PlayCircle, Sprout, Trash2 } from "lucide-react";
+import React, { Suspense, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
 import { Container } from "@/shared/components/section";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { copyText } from "@/shared/lib/copy-text";
 
+import { WorkbenchSheet } from "./WorkbenchSheet";
 import { SupportRoutingVisualMap } from "./SupportRoutingVisualMap";
 
 export type SupportCategory =
@@ -66,18 +54,24 @@ export function StudioCreatorSupportPage() {
   const [saveFailed, setSaveFailed] = useState(false);
   const [markdownCopied, setMarkdownCopied] = useState(false);
   const [markdownCopyFailed, setMarkdownCopyFailed] = useState(false);
-  const brief = useRef<HTMLDetailsElement>(null), video = useRef<HTMLDetailsElement>(null);
+  const [sheet, setSheet] = useState<"brief" | "video" | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [asked, setAsked] = useState(false);
 
   useEffect(() => {
     const queryCat = new URLSearchParams(location.search).get("category");
     if (isSupportCategory(queryCat)) {
       setCategory(queryCat);
-      if (brief.current) brief.current.open = true;
+      setSheet("brief");
     }
   }, [location.search]);
 
   useEffect(() => {
-    const reveal = () => { const hash = window.location.hash || location.hash; const target = hash === "#support-request" ? brief.current : hash === "#product-tour" ? video.current : null; if (target) target.open = true; };
+    const reveal = () => {
+      const hash = window.location.hash || location.hash;
+      if (hash === "#support-request") setSheet("brief");
+      else if (hash === "#product-tour") setSheet("video");
+    };
     reveal(); window.addEventListener("hashchange", reveal); return () => window.removeEventListener("hashchange", reveal);
   }, [location.hash]);
 
@@ -195,100 +189,72 @@ export function StudioCreatorSupportPage() {
     window.speechSynthesis.speak(utterance);
   };
 
-  const cards = [
-    { icon: BookOpenText, title: bt("스토리·웹소설", "Story & web novel"), body: bt("시놉시스, 회차, 웹툰 전환, Writer Room까지 이어지는 창작 흐름", "Synopsis, chapters, webtoon adaptation and Writer Room workflow"), to: "/studio", action: bt("프로젝트 열기", "Open projects") },
-    { icon: Users, title: bt("제작·어시스트 인력", "Production staffing"), body: bt("역할·예산·지역·계약 조건을 기준으로 소싱 브리프와 후보군 매칭", "Build sourcing briefs and matching pools by role, budget, region and contract terms"), to: "/studio", action: bt("프로젝트 제작 화면", "Open production") },
-    { icon: Scale, title: bt("판권·영상화", "Rights & adaptation"), body: bt("권리 정본, 피치 자료, 영화·애니·게임 제안 문의 접수 절차", "Chain of title, pitch material and the film, animation and game inquiry intake process"), to: "/studio", action: bt("프로젝트 내보내기", "Open export") },
-    { icon: MonitorSmartphone, title: bt("사용 환경·앱 설치 진단", "Environment & App Install"), body: bt("실시간 화면·3D·펜·터치·저장소·앱 설치 및 오프라인 상태 진단", "Check live screen, 3D, pen/touch, storage, app install and offline readiness"), to: "/studio/environment", action: bt("환경 진단", "Run environment check") },
-    { icon: LifeBuoy, title: bt("AI 제작 보조", "AI production assist"), body: bt("대사·구도·배경·캐릭터·색상 작업을 원본을 덮지 않는 제안 방식으로 지원", "Assist dialogue, composition, backgrounds, characters and palettes without overwriting originals"), to: "/settings/ai?source=studio", action: bt("AI 설정", "AI settings") },
-    { icon: HeartHandshake, title: bt("제작 생태계", "Creator ecosystem"), body: bt("번역 승인, 공개 검토, 제작 과정 공유와 공동 창작 흐름", "Translation approval, release review, process sharing and co-creation workflows"), to: "/studio/ecosystem", action: bt("생태계 열기", "Open ecosystem") },
-  ] as const;
+  const next: Record<SupportCategory, { readonly to: string; readonly label: string }> = {
+    story: { to: "/studio", label: bt("작품 열기", "Open projects") },
+    production: { to: "/settings/ai?source=studio", label: bt("AI 설정", "AI settings") },
+    staffing: { to: "/studio", label: bt("제작 화면", "Open production") },
+    rights: { to: "/studio", label: bt("작품 내보내기", "Open export") },
+    localization: { to: "/studio/ecosystem", label: bt("함께 만들기", "Open ecosystem") },
+    environment: { to: "/studio/environment", label: bt("기기 진단", "Check this device") },
+  };
+  const names: Record<SupportCategory, string> = {
+    story: bt("이야기", "Story"), production: bt("제작", "Making"), staffing: bt("도와줄 사람", "Helpers"),
+    rights: bt("판권", "Rights"), localization: bt("번역", "Translation"), environment: bt("기기", "Device"),
+  };
 
   return (
-    <div className="min-h-dvh bg-canvas py-8 sm:py-12">
+    <div className="min-h-dvh bg-canvas py-5 sm:py-8">
       <Container size="wide">
-        <section className="overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
-          <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,.8fr)] lg:items-center">
-            <div>
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-accent"><HeartHandshake size={16} /> CREATOR SUPPORT</p>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-fg [word-break:keep-all] sm:text-4xl">{bt("창작부터 계약 준비까지 지원 흐름을 한곳에", "Creator support from drafting to deal readiness")}</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2 [word-break:keep-all]">{bt("지금 막힌 작업 단계에 맞춰 환경 진단, 제작·인력 소싱, 판권 준비로 바로 이어 드려요.", "Jump straight from your current bottleneck to diagnostics, production, staffing, or IP readiness.")}</p>
-              <SupportRoutingVisualMap
-                activeCategory={category}
-                onSelectCategory={(cat) => {
-                  setCategory(cat);
-                  clearSaveStatus();
-                  if (brief.current) brief.current.open = true;
-                }}
-                onSpeakOverview={speakIntro}
-              />
-              <div className="mt-5 flex flex-wrap gap-2">
-                <a href="#support-request" onClick={() => { if (brief.current) brief.current.open = true; }} className={buttonClass({ className: "min-h-11 gap-2" })}><Download size={16} aria-hidden="true" /> {bt("지원 브리프 작성", "Create a support brief")}</a>
-                <a href="#product-tour" onClick={() => { if (video.current) video.current.open = true; }} className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2" })}><PlayCircle size={16} /> {bt("영상 가이드", "Video guide")}</a>
-              </div><details className="mt-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg-2">{bt("추가 도움 경로", "More support options")}</summary><div className="flex flex-wrap gap-2">
-                <button type="button" onClick={speakIntro} className={buttonClass({ variant: "outline", className: "min-h-11 gap-2" })}><Volume2 size={16} /> {bt("음성으로 안내 듣기", "Listen to overview")}</button>
-                <Link to="/creator-support" className={buttonClass({ variant: "outline", className: "min-h-11 gap-2" })}>{bt("신인·학생 창작자 지원 안내", "New & student creator support")}</Link>
-                <Link to="/studio/growth-ip" className={buttonClass({ variant: "outline", className: "min-h-11 gap-2" })}>{bt("작가 성장·IP 확장 작업대", "Growth & IP workbench")}</Link>
-                <Link to="/help" className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2" })}>{bt("도움말 센터", "Help center")}</Link>
-              </div></details>
-            </div>
-            <div className="flex flex-col gap-4">
-              <details className="rounded-2xl border border-accent/25 bg-accent-soft/20 p-5"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("화면별 도움 안내", "Help inside each workspace")}</summary>
-                <Headphones className="size-8 text-accent" />
-                <h2 className="mt-3 text-lg font-bold text-fg">{bt("페이지별 설명도 작업 흐름 안에서", "Contextual help inside every project section")}</h2>
-                <p className="mt-2 text-xs leading-6 text-fg-2">{bt("프로젝트의 Story, Production, Export 등 각 화면 하단에서 현재 화면을 음성으로 듣거나 제품 투어로 이동할 수 있어요. 자동 재생은 하지 않아요.", "Story, Production, Export and other project sections now offer optional voice guidance and a link to the product tour. Nothing auto-plays.")}</p>
-              </details>
-            </div>
-          </div>
-        </section>
-
-        <Suspense
-          fallback={(
-            <section
-              aria-label={bt("AI 고객센터 불러오는 중", "Loading AI support center")}
-              className="mt-5 rounded-3xl border border-line bg-card p-6 text-sm text-fg-2 shadow-sm"
-            >
-              {bt("AI 고객센터 · 1:1 실시간 채팅상담실을 준비하고 있어요…", "Preparing AI support center live chat…")}
-            </section>
-          )}
-        >
-          <StudioAiSupportCenterChat
-            onApplyToBrief={(payload) => {
-              setCategory(payload.category);
-              setSummary(payload.summary.slice(0, 6000));
-              if (payload.contact) setContact(payload.contact.slice(0, 500));
-              clearSaveStatus();
-              if (brief.current) brief.current.open = true;
-            }}
+        <SceneHead scene="ring" size="strip" title={bt("도움 받기", "Get help")}
+          action={{ label: asking ? bt("돌아가기", "Back") : bt("물어보기", "Ask"), icon: asking ? ArrowLeft : MessageCircle, onSelect: () => { setAsking(!asking); setAsked(true); } }}
+          moreLabel={bt("더보기", "More")}
+          more={[
+            { label: bt("요청서 쓰기", "Write a request"), icon: Download, opensPanel: true, onSelect: () => setSheet("brief") },
+            { label: bt("제작 영상", "Watch the tour"), icon: PlayCircle, opensPanel: true, onSelect: () => setSheet("video") },
+            { label: bt("신인·학생 지원", "New & student creators"), icon: GraduationCap, to: "/creator-support" },
+            { label: bt("작가 성장", "Creator growth"), icon: Sprout, to: "/studio/growth-ip" },
+            { label: bt("도움말", "Help center"), icon: LifeBuoy, to: "/help" },
+          ]} />
+        <PageExtra>
+          <p className="m-0 text-sm text-fg-2">{bt("작품 화면마다 아래쪽에서 음성 설명을 들을 수 있어요. 저절로 재생되지 않아요.", "Every project screen has a spoken guide at the bottom. It never plays by itself.")}</p>
+        </PageExtra>
+        {asking ? null : (
+          <SupportRoutingVisualMap
+            activeCategory={sheet === "brief" ? category : null}
+            onSelectCategory={(cat) => { setCategory(cat); clearSaveStatus(); setSheet("brief"); }}
+            onSpeakOverview={speakIntro}
           />
-        </Suspense>
+        )}
+        {/* 나눈 이야기는 그림 칸으로 돌아가도 남는다. */}
+        {asked ? (
+          <div hidden={!asking}>
+            <Suspense fallback={<p role="status" className="mt-5 text-center text-sm text-fg-2">{bt("여는 중…", "Opening…")}</p>}>
+              <StudioAiSupportCenterChat
+                onApplyToBrief={(payload) => {
+                  setCategory(payload.category);
+                  setSummary(payload.summary.slice(0, 6000));
+                  if (payload.contact) setContact(payload.contact.slice(0, 500));
+                  clearSaveStatus();
+                  setSheet("brief");
+                }}
+              />
+            </Suspense>
+          </div>
+        ) : null}
 
-        <section className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label={bt("지원 영역", "Support areas")}>
-          {cards.map(({ icon: Icon, title, body, to, action }) => (
-            <article key={title} className="flex flex-col rounded-3xl border border-line bg-card p-5 shadow-sm">
-              <span className="grid size-11 place-items-center rounded-2xl bg-accent-soft text-accent"><Icon size={20} /></span>
-              <h2 className="mt-4 text-lg font-bold text-fg">{title}</h2>
-              <p className="mt-2 flex-1 text-xs leading-6 text-fg-2">{body}</p>
-              <Link to={to} className={buttonClass({ variant: "outline", className: "mt-4 min-h-11 w-full" })}>{action}</Link>
-            </article>
-          ))}
-        </section>
-
-        <details ref={video} className="mt-5 rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6"><summary className="min-h-12 cursor-pointer py-3 font-semibold text-fg">{bt("영상으로 제작 흐름 보기", "Watch the workflow guide")}</summary><section id="product-tour">
-          <p className="text-xs font-bold uppercase tracking-wide text-accent">PRODUCT TOUR</p>
-          <h2 className="mt-2 text-2xl font-bold text-fg">{bt("영상으로 전체 제작 흐름 보기", "Watch the full production workflow")}</h2>
-          <p className="mt-2 text-sm leading-6 text-fg-2">{bt("기존 Remotion 제품 투어 렌더를 재사용해요. 모바일에서는 전체 화면으로 열어 단계별 흐름을 확인할 수 있어요.", "Reuses the existing Remotion product-tour render. On mobile, open it full-screen to follow the workflow.")}</p>
-          <video className="mt-4 aspect-video w-full rounded-2xl border border-line bg-panel object-contain" controls preload="metadata" poster="/brand/toonstudio-product-tour-poster.jpg">
+        <WorkbenchSheet wide title={bt("제작 영상", "Workflow tour")} open={sheet === "video"} onClose={() => setSheet(null)}>
+          <video className="aspect-video w-full rounded-2xl border border-line bg-panel object-contain" controls preload="metadata" poster="/brand/toonstudio-product-tour-poster.jpg">
             <source src="/brand/toonstudio-product-tour.mp4" type="video/mp4" />
             <track kind="captions" src="/brand/toonstudio-product-tour.ko.vtt" srcLang="ko" label="한국어" default />
             <track kind="captions" src="/brand/toonstudio-product-tour.en.vtt" srcLang="en" label="English" />
           </video>
-        </section></details>
+        </WorkbenchSheet>
 
-        <details ref={brief} className="mt-5 rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-6"><summary className="min-h-12 cursor-pointer py-3 font-semibold text-fg">{bt("지원 브리프 작성", "Create a support brief")}</summary><section id="support-request" className="scroll-mt-24" aria-labelledby="support-request-title">
-          <p className="text-xs font-bold uppercase tracking-wide text-accent">SUPPORT BRIEF</p>
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="support-request-title" tabIndex={-1} className="text-xl font-bold text-fg">{bt("지원 요청 브리프 만들기", "Create a support request brief")}</h2>
+        <WorkbenchSheet wide title={bt(`${names[category]} 도움`, `${names[category]} help`)} open={sheet === "brief"} onClose={() => setSheet(null)}>
+          <Link to={next[category].to} className={buttonClass({ variant: "outline", className: "mb-4 min-h-12 w-full justify-between gap-2" })}>
+            {next[category].label}<ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               data-testid="support-insert-template-btn"
@@ -296,12 +262,8 @@ export function StudioCreatorSupportPage() {
               className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 text-xs" })}
             >
               <FilePlus2 size={14} aria-hidden="true" />
-              {bt("유형별 질문 템플릿 채우기", "Insert checklist template")}
+              {bt("질문 틀 채우기", "Insert checklist template")}
             </button>
-          </div>
-          <div id="support-request-privacy" className="mt-4 rounded-2xl border border-line bg-panel p-4 text-sm leading-6 text-fg-2">
-            <p className="font-bold text-fg">{bt("이 브라우저에 저장 · 파일로 내보내기", "Save in this browser · export a file")}</p>
-            <p className="mt-1">{bt("상담 접수나 전송은 되지 않아요. 작성한 내용과 연락 방법은 저장 버튼을 누르면 이 브라우저와 내보낸 JSON 파일에 보관돼요. 공용 기기에서는 개인정보를 입력하지 마세요.", "This does not submit or send a support ticket. Saving keeps your brief and contact details in this browser and the exported JSON file. Do not enter personal information on a shared device.")}</p>
           </div>
           <div className="mt-4 grid gap-3 lg:grid-cols-[14rem_minmax(0,1fr)]">
             <label className="text-xs font-bold text-fg-2">{bt("지원 유형", "Support type")}<select className="mt-1 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" value={category} onChange={(event) => { setCategory(event.target.value as SupportCategory); clearSaveStatus(); }}><option value="story">{bt("스토리/시놉시스", "Story / synopsis")}</option><option value="production">{bt("제작 운영", "Production")}</option><option value="staffing">{bt("인력 소싱", "Staffing")}</option><option value="rights">{bt("판권/계약 준비", "Rights / deal prep")}</option><option value="localization">{bt("번역/현지화", "Localization")}</option><option value="environment">{bt("기술/환경", "Technical setup")}</option></select></label>
@@ -313,7 +275,7 @@ export function StudioCreatorSupportPage() {
             <p id="support-request-count" className="shrink-0 tabular-nums">{summary.length.toLocaleString()} / 6,000{bt("자", " characters")}</p>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" disabled={!summary.trim()} onClick={saveRequest} className={buttonClass({ className: "min-h-11 gap-2" })}><Download size={16} /> {bt("요청 브리프 저장·내보내기", "Save & export request")}</button>
+            <button type="button" disabled={!summary.trim()} onClick={saveRequest} className={buttonClass({ className: "min-h-11 gap-2" })}><Download size={16} /> {bt("저장하고 내려받기", "Save & export request")}</button>
             <button
               type="button"
               data-testid="support-copy-markdown-btn"
@@ -322,7 +284,7 @@ export function StudioCreatorSupportPage() {
               className={buttonClass({ variant: "outline", className: "min-h-11 gap-2" })}
             >
               {markdownCopied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-              {markdownCopied ? bt("마크다운 복사됨", "Markdown copied") : bt("마크다운으로 복사", "Copy as Markdown")}
+              {markdownCopied ? bt("복사했어요", "Markdown copied") : bt("글로 복사", "Copy as Markdown")}
             </button>
             {(summary.trim().length > 0 || contact.trim().length > 0) && (
               <button
@@ -332,18 +294,19 @@ export function StudioCreatorSupportPage() {
                 className={buttonClass({ variant: "quiet", className: "min-h-11 gap-1.5" })}
               >
                 <Trash2 size={15} aria-hidden="true" />
-                {bt("작성 내용·초안 비우기", "Clear local draft")}
+                {bt("비우기", "Clear local draft")}
               </button>
             )}
             {markdownCopyFailed ? (
               <span role="alert" className="text-xs font-bold text-warning">
-                {bt("복사하지 못했어요. 요청 브리프를 JSON 파일로 내보낼 수 있어요.", "Could not copy. You can export the request as a JSON file instead.")}
+                {bt("복사하지 못했어요. 파일로 내려받을 수 있어요.", "Could not copy. You can export the request as a JSON file instead.")}
               </span>
             ) : null}
             {saved ? <span role="status" className="text-xs font-bold text-success">{bt("브라우저에 초안을 저장했어요.", "Draft saved in this browser.")}</span> : null}
             {saveFailed ? <span role="alert" className="text-xs font-bold text-warning">{bt("브라우저에 초안을 저장하지 못했어요. 내보낸 파일을 보관해 주세요.", "Could not save the browser draft. Keep the exported file.")}</span> : null}
           </div>
-        </section></details>
+          <p id="support-request-privacy" className="mb-0 mt-4 text-xs leading-5 text-fg-2">{bt("상담 접수나 전송은 되지 않아요. 이 브라우저와 내려받는 파일에만 남아요. 공용 기기에서는 개인정보를 적지 마세요.", "This does not submit or send a ticket. It stays in this browser and the file you download. Do not enter personal data on a shared device.")}</p>
+        </WorkbenchSheet>
       </Container>
     </div>
   );

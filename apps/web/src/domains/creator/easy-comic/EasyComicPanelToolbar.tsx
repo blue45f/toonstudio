@@ -1,24 +1,25 @@
 import {
-  ChevronLeft,
-  ChevronRight,
-  CopyPlus,
-  LayoutGrid,
-  Plus,
-  Rows3,
-  Square,
-  Trash2,
-  Volume2,
+  ArrowLeft, ArrowRight, CopyPlus, LayoutGrid, Plus, Redo2, Rows3, Square, Trash2, Undo2, Volume2,
 } from "lucide-react";
 
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+const BUTTON = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg hover:bg-raised disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export interface EasyComicPanelToolbarProps {
+  readonly editing: boolean;
   readonly panelCount: number;
   readonly maxPanels: number;
   readonly safeSelectedIndex: number;
   readonly rehearsing: boolean;
   readonly rehearsalPulse: number;
   readonly previewMode: "grid" | "vertical";
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly onUndo: () => void;
+  readonly onRedo: () => void;
   readonly onToggleCutRehearsal: () => void;
   readonly onAddPanel: () => void;
   readonly onDuplicatePanel: () => void;
@@ -28,159 +29,50 @@ export interface EasyComicPanelToolbarProps {
   readonly onSelectPreviewMode: (mode: "grid" | "vertical") => void;
 }
 
-/**
- * 쉬운 웹툰 제작실 컷 순서·리허설·배치 조절 도구 막대 순수 UI 슬라이스.
- */
+/** 컷 위의 한 줄. 고칠 때만 컷 단추가 나오고, 되돌리기와 듣기 멈춤은 쓸 수 있을 때 늘 보인다. */
 export function EasyComicPanelToolbar({
-  panelCount,
-  maxPanels,
-  safeSelectedIndex,
-  rehearsing,
-  rehearsalPulse,
-  previewMode,
-  onToggleCutRehearsal,
-  onAddPanel,
-  onDuplicatePanel,
-  onSplitVerticalPanel,
-  onMovePanel,
-  onRemovePanel,
-  onSelectPreviewMode,
+  editing, panelCount, maxPanels, safeSelectedIndex, rehearsing, rehearsalPulse, previewMode, canUndo, canRedo,
+  onUndo, onRedo, onToggleCutRehearsal, onAddPanel, onDuplicatePanel, onSplitVerticalPanel, onMovePanel, onRemovePanel, onSelectPreviewMode,
 }: EasyComicPanelToolbarProps) {
+  const bt = useBilingual("EasyComicPanelToolbar");
+  if (!editing && !rehearsing && !canUndo && !canRedo) return null;
+  const full = panelCount >= maxPanels;
   return (
-    <div
-      className="atelier-surface-card flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line px-3 py-2.5"
-      aria-label="컷 순서 및 보기 조절"
-    >
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="inline-flex items-center gap-2 rounded-lg bg-raised px-2.5 py-1 text-xs font-semibold tabular-nums text-fg">
-          <span aria-hidden="true" className="inline-flex items-center gap-0.5">
-            {Array.from({ length: maxPanels }, (_, idx) => (
-              <span
-                key={idx}
-                className={`h-2.5 w-1.5 rounded-sm ${
-                  idx === safeSelectedIndex
-                    ? "bg-accent"
-                    : idx < panelCount
-                      ? "bg-fg-2"
-                      : "bg-line"
-                }`}
-              />
-            ))}
-          </span>
-          <span>
-            {panelCount} / {maxPanels}컷
-          </span>
+    <div role="group" className="flex flex-wrap items-center gap-2" aria-label={bt("컷 순서 및 보기 조절", "Panel order and view")}>
+      {editing ? (
+        <span className="mr-auto inline-flex items-center gap-1" role="img" aria-label={bt(`${panelCount} / ${maxPanels}컷`, `${panelCount} of ${maxPanels} panels`)}>
+          {Array.from({ length: maxPanels }, (_, index) => (
+            <span key={index} className={`h-3 w-2 rounded-sm ${index === safeSelectedIndex ? "bg-accent" : index < panelCount ? "bg-fg-2" : "bg-line"}`} />
+          ))}
         </span>
-        <button
-          type="button"
-          data-testid="easy-comic-rehearsal-btn"
-          aria-pressed={rehearsing}
-          onClick={onToggleCutRehearsal}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-            rehearsing
-              ? "border-accent bg-accent-soft text-accent"
-              : "border-line bg-panel text-fg hover:border-line-strong"
-          }`}
-        >
-          {rehearsing ? (
-            <Square size={12} aria-hidden="true" />
-          ) : (
-            <Volume2 size={14} aria-hidden="true" />
-          )}
-          <span>{rehearsing ? "리허설 정지" : "대사 듣기"}</span>
-          <AudioSpectrumMeter
-            mode="speech"
-            size="compact"
-            bars={4}
-            active={rehearsing}
-            pulseKey={rehearsalPulse}
-          />
+      ) : null}
+      {rehearsing ? (
+        <button type="button" data-testid="easy-comic-rehearsal-btn" aria-pressed onClick={onToggleCutRehearsal} className={BUTTON}>
+          <Square size={14} aria-hidden="true" />{bt("리허설 정지", "Stop")}
+          <AudioSpectrumMeter mode="speech" size="compact" bars={4} active pulseKey={rehearsalPulse} />
         </button>
-        <button
-          type="button"
-          onClick={onAddPanel}
-          disabled={panelCount >= maxPanels}
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-line-strong disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Plus size={14} aria-hidden="true" />
-          컷 추가
-        </button>
-        <button
-          type="button"
-          onClick={onDuplicatePanel}
-          disabled={panelCount >= maxPanels}
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <CopyPlus size={14} aria-hidden="true" />
-          복제
-        </button>
-        <button
-          type="button"
-          data-testid="easy-comic-split-vertical-btn"
-          onClick={onSplitVerticalPanel}
-          disabled={panelCount >= maxPanels}
-          className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Rows3 size={14} aria-hidden="true" />
-          세로 2분할
-        </button>
-        <button
-          type="button"
-          aria-label="선택한 컷 앞으로 이동"
-          onClick={() => onMovePanel(-1)}
-          disabled={safeSelectedIndex === 0}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <ChevronLeft size={16} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label="선택한 컷 뒤로 이동"
-          onClick={() => onMovePanel(1)}
-          disabled={safeSelectedIndex >= panelCount - 1}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          aria-label="선택한 컷 삭제"
-          onClick={onRemovePanel}
-          disabled={panelCount <= 1}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Trash2 size={15} aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="inline-flex items-center gap-1" role="group" aria-label="미리보기 배치">
-        <button
-          type="button"
-          aria-pressed={previewMode === "grid"}
-          onClick={() => onSelectPreviewMode("grid")}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-            previewMode === "grid"
-              ? "border-accent bg-accent/15 text-accent"
-              : "border-line bg-panel text-fg-2 hover:text-fg"
-          }`}
-        >
-          <LayoutGrid size={14} aria-hidden="true" />
-          격자 보기
-        </button>
-        <button
-          type="button"
-          aria-pressed={previewMode === "vertical"}
-          onClick={() => onSelectPreviewMode("vertical")}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-            previewMode === "vertical"
-              ? "border-accent bg-accent/15 text-accent"
-              : "border-line bg-panel text-fg-2 hover:text-fg"
-          }`}
-        >
-          <Rows3 size={14} aria-hidden="true" />
-          세로 스크롤
-        </button>
-      </div>
+      ) : null}
+      {canUndo || canRedo ? (
+        <>
+          <button type="button" className={BUTTON} disabled={!canUndo} onClick={onUndo} aria-label={bt("실행 취소", "Undo")}><Undo2 size={18} aria-hidden="true" /></button>
+          <button type="button" className={BUTTON} disabled={!canRedo} onClick={onRedo} aria-label={bt("다시 실행", "Redo")}><Redo2 size={18} aria-hidden="true" /></button>
+        </>
+      ) : null}
+      {editing ? (
+        <>
+          <button type="button" onClick={onAddPanel} disabled={full} className={BUTTON}><Plus size={18} aria-hidden="true" />{bt("컷 추가", "Add panel")}</button>
+          <MoreMenu label={bt("컷 더보기", "More for panels")} items={[
+            { label: bt("앞으로 옮기기", "Move earlier"), icon: ArrowLeft, onSelect: () => onMovePanel(-1), disabled: safeSelectedIndex === 0 },
+            { label: bt("뒤로 옮기기", "Move later"), icon: ArrowRight, onSelect: () => onMovePanel(1), disabled: safeSelectedIndex >= panelCount - 1 },
+            { label: bt("복제", "Duplicate"), icon: CopyPlus, onSelect: onDuplicatePanel, disabled: full },
+            { label: bt("세로로 나누기", "Split vertically"), icon: Rows3, onSelect: onSplitVerticalPanel, disabled: full },
+            ...(rehearsing ? [] : [{ label: bt("대사 듣기", "Hear the lines"), icon: Volume2, onSelect: onToggleCutRehearsal }]),
+            { label: bt("격자로 보기", "Grid view"), icon: LayoutGrid, active: previewMode === "grid", onSelect: () => onSelectPreviewMode("grid") },
+            { label: bt("세로로 보기", "Scroll view"), icon: Rows3, active: previewMode === "vertical", onSelect: () => onSelectPreviewMode("vertical") },
+            { label: bt("선택한 컷 삭제", "Delete this panel"), icon: Trash2, danger: true, onSelect: onRemovePanel, disabled: panelCount <= 1 },
+          ]} />
+        </>
+      ) : null}
     </div>
   );
 }

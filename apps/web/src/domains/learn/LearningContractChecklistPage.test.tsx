@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { LearnPage } from "./LearnPage";
+import { currentHrefs, openLearnNeighbors, openMoreItem } from "./learn-scene-head.test-support";
 
 afterEach(() => {
   cleanup();
@@ -13,13 +14,12 @@ afterEach(() => {
 describe("웹툰 계약서 검토 체크리스트 학습 화면", () => {
   it("/learn/contract-checklist 는 학습 셸 안에서 열리고 내비의 현재 위치가 계약서 검토 하나다", async () => {
     render(<MemoryRouter initialEntries={["/learn/contract-checklist"]}><LearnPage /></MemoryRouter>);
-    expect(screen.getByRole("heading", { level: 1, name: "웹툰 계약서 검토 체크리스트" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "계약 점검" })).toBeTruthy();
 
-    const navigation = screen.getByRole("navigation", { name: "배우기 영역" });
-    const currents = within(navigation).getAllByRole("link")
-      .filter((link) => link.getAttribute("aria-current") === "page");
-    expect(currents.map((link) => link.getAttribute("href"))).toEqual(["/learn/contract-checklist"]);
-    expect(currents[0]?.textContent).toContain("계약서 검토");
+    const neighbors = openLearnNeighbors();
+    expect(currentHrefs(neighbors)).toEqual(["/learn/contract-checklist"]);
+    expect(neighbors.getByRole("menuitem", { name: "계약서 검토" }).getAttribute("aria-current")).toBe("page");
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     // 본문은 화면에 들어올 때 불러온다 — 불러오는 동안 상태를 알리고, 이후 질문 목록이 나타난다.
     expect(await screen.findByRole("radiogroup", { name: /지체상금/u }, { timeout: 15_000 })).toBeTruthy();
@@ -36,11 +36,9 @@ describe("웹툰 계약서 검토 체크리스트 학습 화면", () => {
     render(<MemoryRouter initialEntries={["/learn?view=today"]}><LearnPage /></MemoryRouter>);
     const navigation = screen.getByRole("navigation", { name: "배우기 영역" });
     fireEvent.click(within(navigation).getByRole("link", { name: /계약서 검토/u }));
-    expect(screen.getByRole("heading", { level: 1, name: "웹툰 계약서 검토 체크리스트" })).toBeTruthy();
-    const projectsLink = screen.getByRole("link", { name: "제작 프로젝트 보기" });
-    expect(projectsLink.getAttribute("href")).toBe("/production/projects");
-    expect(projectsLink.className).toContain("min-h-11");
-    expect(projectsLink.className).toContain("focus-visible:outline-2");
+    expect(screen.getByRole("heading", { level: 1, name: "계약 점검" })).toBeTruthy();
+    expect(openMoreItem("제작 프로젝트 보기").getAttribute("href")).toBe("/production/projects");
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     const simulator = screen.getByTestId("contract-rea-mg-rs-simulator");
     expect(simulator.hasAttribute("data-own-control-size")).toBe(true);
@@ -54,7 +52,7 @@ describe("웹툰 계약서 검토 체크리스트 학습 화면", () => {
       expect(btn.className).not.toContain("text-white");
     }
     expect(clauseButtons[0]?.getAttribute("aria-pressed")).toBe("true");
-    expect(clauseButtons[0]?.className).toContain("text-on-accent");
+    expect(clauseButtons[0]?.className).toContain("bg-accent-soft text-fg");
 
     const rsGroup = within(simulator).getByRole("group", { name: "RS 배분 비율" });
     const rsButtons = within(rsGroup).getAllByRole("button");

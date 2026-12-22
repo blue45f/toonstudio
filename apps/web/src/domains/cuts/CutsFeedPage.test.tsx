@@ -6,12 +6,13 @@
  */
 import "fake-indexeddb/auto";
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { IDBFactory } from "fake-indexeddb";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CutsFeedPage } from "./CutsFeedPage";
+import { buildSeedClips } from "./cuts-seed";
 import { useCutsStore } from "./cuts-store";
 
 class NoopIntersectionObserver {
@@ -51,7 +52,36 @@ function controlHydration() {
   };
 }
 
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+}
+
 describe("CutsFeedPage 준비 상태", () => {
+  it("클립이 이미 저장돼 있어도 목록이 그려진 뒤 관찰을 붙여 첫 클립을 재생 상태로 연다", async () => {
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(private readonly report: (entries: { target: Element; intersectionRatio: number }[]) => void) {}
+      observe(target: Element) {
+        if (target === document.querySelector(".cuts-feed__item")) queueMicrotask(() => act(() => this.report([{ target, intersectionRatio: 1 }])));
+      }
+      unobserve() {}
+      disconnect() {}
+    });
+    useCutsStore.setState({ clips: buildSeedClips() });
+    const hydration = controlHydration();
+    render(
+      <MemoryRouter initialEntries={["/cuts"]}>
+        <CutsFeedPage />
+      </MemoryRouter>,
+    );
+    expect(document.querySelectorAll(".cuts-feed__item")).toHaveLength(0);
+    act(() => hydration.finish());
+
+    // 조작은 지금 보는 클립에만 있다.
+    const slider = await screen.findByRole("slider", { name: "컷 고르기" });
+    expect(slider.closest(".cuts-feed__item")).toBe(document.querySelector(".cuts-feed__item"));
+    expect(screen.getAllByRole("button", { name: "소리 켜기" })).toHaveLength(1);
+  });
+
   it("하이드레이션 전에는 빈 상태 대신 로딩을 보여주고, 준비 후 시드 피드가 열린다", async () => {
     const hydration = controlHydration();
     render(
@@ -75,16 +105,19 @@ describe("CutsFeedPage 준비 상태", () => {
     expect(screen.queryByText("클립을 불러오는 중…")).toBeNull();
     expect(screen.queryByText("아직 공개된 클립이 없어요.")).toBeNull();
 
-    // 피드 필터 칩과 단축키 안내가 상단에 44px 터치 타깃으로 노출된다.
-    const filterGroup = screen.getByRole("group", { name: "피드 필터" });
-    expect(filterGroup).toBeTruthy();
-    expect(screen.getByRole("button", { name: "리워드 대상" }).className).toContain("min-h-11");
-    expect(screen.getByRole("button", { name: "리믹스 가능" }).className).toContain("min-h-11");
-    expect(screen.getByRole("button", { name: "인기순" }).className).toContain("min-h-11");
-    const auxBar = screen.getByTestId("cuts-rea-interactive-motion-dub-bar");
-    expect(auxBar).toBeTruthy();
-    expect(auxBar.closest("details")?.open).toBe(false);
-    expect(screen.getByText("재생·음성 보조 옵션")).toBeTruthy();
+    // 피드 필터 네 가지는 더보기 맨 위에 있고, 지금 고른 것을 체크로 알린다.
+    openMenu("더보기");
+    expect(screen.getAllByRole("menuitemcheckbox").slice(0, 4).map((item) => [item.textContent, item.getAttribute("aria-checked")])).toEqual([
+      ["전체 클립", "true"], ["리워드 대상", "false"], ["리믹스 가능", "false"], ["인기순", "false"],
+    ]);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+    // 재생·음성 옵션은 더보기에서 부를 때만 판이 열리고, 닫기 단추로 거둔다.
+    expect(screen.queryByTestId("cuts-rea-interactive-motion-dub-bar")).toBeNull();
+    openMenu("더보기");
+    expect(screen.getByRole("menuitem", { name: "리워드" }).getAttribute("href")).toBe("/cuts/rewards");
+    expect(screen.getByRole("menuitem", { name: "예고편 스튜디오" }).getAttribute("href")).toBe("/showcase/promo");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "재생·음성 옵션" }));
+    expect(screen.getByTestId("cuts-rea-interactive-motion-dub-bar")).toBeTruthy();
     expect(screen.getByTestId("cuts-rea-motion-rive-statemachine").className).toContain("min-h-11");
     expect(screen.getByTestId("cuts-rea-motion-rive-statemachine").textContent).toBe("인터랙티브 모션");
     expect(screen.getByTestId("cuts-rea-dub-rask-heygen-130lang").className).toContain("min-h-11");
@@ -92,6 +125,8 @@ describe("CutsFeedPage 준비 상태", () => {
     expect(screen.getByTestId("cuts-rea-active-engine-summary").textContent).toContain(
       "선택한 보조 설정: 인터랙티브 모션 · 다국어 더빙",
     );
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByTestId("cuts-rea-interactive-motion-dub-bar")).toBeNull();
   });
 
   it("하이드레이션 전에 언마운트하면 늦은 완료 통지가 시드를 만들지 않는다", () => {
@@ -149,10 +184,13 @@ describe("CutsFeedPage 준비 상태", () => {
     await waitFor(() => {
       expect(document.querySelectorAll(".cuts-feed__item").length).toBeGreaterThan(0);
     });
-    const titleLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>(".cuts-item__title-link"));
-    expect(titleLinks.length).toBeGreaterThan(0);
-    for (const link of titleLinks) {
+    const clipMenus = screen.getAllByRole("button", { name: "이 클립 더보기" });
+    expect(clipMenus.length).toBe(document.querySelectorAll(".cuts-feed__item").length);
+    for (const menu of clipMenus) {
+      fireEvent.keyDown(menu, { key: "Enter" });
+      const link = screen.getByRole("menuitem", { name: "이 회차로 만들기" });
       expect(link.getAttribute("href")).toContain("/cuts/studio?fromTitle=");
+      fireEvent.keyDown(link, { key: "Escape" });
     }
 
     // 리워드 대상 0건 상태로 만든 뒤 필터 클릭 시 올바른 빈 상태와 초기화 버튼을 제공한다.
@@ -161,11 +199,32 @@ describe("CutsFeedPage 준비 상태", () => {
         clips: useCutsStore.getState().clips.map((clip) => ({ ...clip, publishedAt: "" })),
       });
     });
-    fireEvent.click(screen.getByRole("button", { name: "리워드 대상" }));
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "리워드 대상" }));
     expect(screen.getByText("선택한 필터에 맞는 클립이 없어요.")).toBeTruthy();
+    // 걸린 필터는 머리에 이름표로 남고, 푸는 길이 둘이다.
+    expect(screen.getByRole("button", { name: "필터 풀기" }).textContent).toBe("리워드 대상");
     fireEvent.click(screen.getByTestId("cuts-empty-reset-filter"));
+    expect(screen.queryByRole("button", { name: "필터 풀기" })).toBeNull();
     await waitFor(() => {
       expect(document.querySelectorAll(".cuts-feed__item").length).toBeGreaterThan(0);
     });
+  });
+
+  it("클립의 반응·공유·리믹스는 클립마다 하나씩 있는 더보기에 모여 있다", () => {
+    render(
+      <MemoryRouter initialEntries={["/cuts"]}>
+        <CutsFeedPage />
+      </MemoryRouter>,
+    );
+    const item = document.querySelector<HTMLElement>(".cuts-feed__item");
+    if (!item) throw new Error("시드 클립이 없습니다.");
+    const more = within(item).getByRole("button", { name: "이 클립 더보기" });
+    fireEvent.keyDown(more, { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "공유하기" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "이 작품으로 리믹스 만들기" }).getAttribute("href")).toContain("/cuts/studio?remixOf=");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "감상 반응 고르기" }));
+    fireEvent.keyDown(more, { key: "Enter" });
+    expect(screen.getByRole("menuitemcheckbox", { name: "감상 반응 고르기" }).getAttribute("aria-checked")).toBe("true");
   });
 });

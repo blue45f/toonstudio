@@ -471,8 +471,8 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like printing both a compact web engine (301.37 KiB) and a native macOS engine (542.72 KiB) from one verified blueprint so both produce identical 0-diff outputs.",
     ),
     inToonstudio: t(
-      "crates/studio-wasm64-drawing-core가 확장 WASM 301.37 KiB(62 exports·SIMD 4,145개)와 ARM64 .dylib 542.72 KiB(61 심볼·NEON 6,332개)를 빌드합니다. M2 Max 실측에서 벡터 15.32×/6.96×·블러 7.98×/4.07×·오디오 DSP 2.41×(0-diff)를 확인했습니다.",
-      "crates/studio-wasm64-drawing-core builds a 301.37 KiB WASM (62 exports, 4,145 SIMD) and a 542.72 KiB ARM64 .dylib (61 symbols, 6,332 NEON). M2 Max 0-diff benchmarks hit 15.32x/6.96x vector, 7.98x/4.07x blur and 2.41x Audio DSP.",
+      "crates/studio-wasm64-drawing-core가 확장 WASM 301.37 KiB(62 exports·SIMD 4,145개)와 ARM64 .dylib 542.72 KiB(61 심볼·NEON 6,332개)를 빌드했습니다(2026-11-26 실측). M2 Max 실측에서 벡터 15.32×/6.96×·블러 7.98×/4.07×·오디오 DSP 2.41×(0-diff)를 확인했습니다.",
+      "crates/studio-wasm64-drawing-core builds a 301.37 KiB WASM (62 exports, 4,145 SIMD) and a 542.72 KiB ARM64 .dylib (61 symbols, 6,332 NEON), measured on 2026-11-26. M2 Max 0-diff benchmarks hit 15.32x/6.96x vector, 7.98x/4.07x blur and 2.41x Audio DSP.",
     ),
     chapters: ["wasm-fixed-simd", "performance"],
     atlasIds: ["rust-wave23-native-wasm64-kernels", "wasm64-drawing-core-extended-suite"],

@@ -1,6 +1,6 @@
-import { ArrowRight, CalendarDays, Camera, Check, Compass, FileSpreadsheet, Headphones, Link2, MapPin, Play, Shield, UsersRound, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { Camera, Compass, FileSpreadsheet, Headphones, Link2, MapPin, Play, Shield, UsersRound, X } from "lucide-react";
+import { useState } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { toast } from "@/shared/lib/toast-store";
 import { copyText } from "@/shared/lib/copy-text";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -36,13 +37,7 @@ export function FandomCosplayPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const checklistScope: FandomChecklistScope = parseFandomChecklistScope(searchParams.get("scope"));
   const [workTag, setWorkTag] = useState(() => searchParams.get("tag") ?? "");
-  const [copyFandomState, setCopyFandomState] = useState<"idle" | "copied" | "failed">("idle");
   const [heroAudioOpen, setHeroAudioOpen] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => () => {
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-  }, []);
 
   const updateFandomScope = (nextScope: FandomChecklistScope, nextTag = workTag) => {
     setWorkTag(nextTag);
@@ -58,9 +53,8 @@ export function FandomCosplayPage() {
     const next = new URLSearchParams(searchParams);
     const qs = next.toString();
     const ok = await copyText(`${window.location.origin}${pathname}${qs ? `?${qs}` : ""}${hash}`);
-    setCopyFandomState(ok ? "copied" : "failed");
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopyFandomState("idle"), 2400);
+    if (ok) toast(bt("주소를 복사했어요", "Link copied"), { tone: "success" });
+    else toast(bt("주소 표시줄에서 복사하세요", "Copy it from the address bar"), { tone: "error" });
   };
 
   const handleExportChecklistCsv = () => {
@@ -108,11 +102,17 @@ export function FandomCosplayPage() {
 
   return (
     <CreatorEcosystemLayout
-      title={bt("팬덤 · 코스프레 허브", "Fandom · cosplay hub")}
+      title={bt("팬덤", "Fandom")}
       intro={bt(
         "팬아트 커뮤니티의 이미지 첨부, 댓글, 검색, 신고 기능을 그대로 써서 코스프레와 행사 정보를 작품 팬덤 안에서 나눠요.",
         "Uses the existing fan-art community's image, comment, search, and report features to connect cosplay and event info inside each fandom.",
       )}
+      action={{ label: bt("행사 글 보기", "Event posts"), to: "/community", icon: MapPin }}
+      more={[
+        { id: "fandom-guide", label: bt("참여 안내", "Participation guide"), icon: Compass, href: "#fandom-guide" },
+        { id: "fandom-copy", label: bt("주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyFandomLink() },
+        { id: "fandom-csv", label: bt("동의·크레딧 점검표 CSV", "Export consent CSV"), icon: FileSpreadsheet, onSelect: handleExportChecklistCsv },
+      ]}
     >
       <AtelierPageVisualHero
         testId="fandom-cosplay-atelier-hero"
@@ -185,45 +185,8 @@ export function FandomCosplayPage() {
         ) : null}
       </AtelierPageVisualHero>
 
-      <section id="fandom-feed" aria-labelledby="fandom-feed-title" className="rounded-2xl border border-line bg-panel p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Compass size={20} className="text-accent" aria-hidden="true" />
-            <h2 id="fandom-feed-title" className="break-keep text-xl font-bold">
-              {bt("코스프레 피드", "Cosplay feed")}
-            </h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="fandom-copy-link"
-              onClick={() => { void handleCopyFandomLink(); }}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-bold text-fg-2 hover:bg-raised"
-            >
-              {copyFandomState === "copied" ? <Check size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-              {copyFandomState === "copied"
-                ? bt("허브 주소 복사됨", "Hub link copied")
-                : copyFandomState === "failed"
-                  ? bt("주소창에서 복사해 주세요", "Copy URL from address bar")
-                  : bt("허브 주소 복사", "Copy hub link")}
-            </button>
-            <button
-              type="button"
-              data-testid="fandom-export-checklist-csv"
-              onClick={handleExportChecklistCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3.5 text-xs font-bold text-fg-2 hover:bg-raised"
-            >
-              <FileSpreadsheet size={14} aria-hidden="true" />
-              {bt("동의·크레딧 점검표 CSV", "Export consent CSV")}
-            </button>
-            <Link
-              to="/community"
-              className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold hover:bg-raised"
-            >
-              {bt("전체 팬 커뮤니티", "All fan communities")}
-            </Link>
-          </div>
-        </div>
+      <section id="fandom-feed" aria-labelledby="fandom-feed-title">
+        <h2 id="fandom-feed-title" className="sr-only">{bt("코스프레 피드", "Cosplay feed")}</h2>
         <SurfaceTelemetryAudioHud
           testId="fandom-cosplay-telemetry-hud"
           audioButtonTestId="fandom-cosplay-audio-btn"
@@ -245,19 +208,11 @@ export function FandomCosplayPage() {
         targetLabel={bt("코스프레 · 팬덤", "Cosplay · fandom")}
         initialKind="cosplay"
         emptyGuide={{
-          icon: Camera,
+          scene: "pinboard",
           title: bt("아직 올라온 코스프레가 없어요", "No cosplay posts yet"),
-          description: bt(
-            "첫 코스프레 사진을 올려 팬덤을 깨워 보세요. 촬영 동의와 크레딧 표시만 잊지 마세요.",
-            "Wake up the fandom with the first cosplay photo. Just remember consent and credits.",
-          ),
           primary: {
             href: "/community",
             label: bt("팬 커뮤니티에서 글 쓰기", "Write in the fan community"),
-          },
-          secondary: {
-            href: "#fandom-guide",
-            label: bt("가이드 다시 보기", "Re-read the guide"),
           },
         }}
       />
@@ -265,7 +220,6 @@ export function FandomCosplayPage() {
       <section id="fandom-guide-content" aria-labelledby="fandom-guide-title">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="eyebrow text-accent">{bt("팬덤 이용 안내", "FANDOM GUIDE")}</p>
             <h2 id="fandom-guide-title" className="mt-2 text-xl font-bold">
               {bt("팬덤 문화를 지키는 세 가지 약속", "Three promises that keep fandom culture healthy")}
             </h2>
@@ -303,10 +257,6 @@ export function FandomCosplayPage() {
         <div className="fandom-event-backdrop" aria-hidden="true" />
         <div className="relative flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-2xl">
-            <div className="flex items-center gap-2 text-accent">
-              <CalendarDays size={20} aria-hidden="true" />
-              <p className="eyebrow">{bt("행사 · 모임 찾기", "EVENT · MEETUP")}</p>
-            </div>
             <h2 id="fandom-event-title" className="mt-3 text-2xl font-bold tracking-tight">
               {bt("코스프레 행사, 같이 갈 동료를 찾아보세요", "Going to a cosplay event? Find company")}
             </h2>
@@ -316,21 +266,6 @@ export function FandomCosplayPage() {
                 "Tag event name, date, and venue to find company, and keep offline meetups in public venues.",
               )}
             </p>
-            <div className="mt-5 flex flex-wrap gap-3">
-              <Link
-                to="/community"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-5 text-sm font-bold text-on-accent transition-colors hover:brightness-110"
-              >
-                <MapPin size={16} aria-hidden="true" />
-                {bt("행사 글 모아보기", "Browse event posts")}
-              </Link>
-              <a
-                href="#fandom-feed"
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-5 text-sm font-bold hover:bg-raised"
-              >
-                {bt("피드로 이동", "Go to feed")} <ArrowRight size={16} aria-hidden="true" />
-              </a>
-            </div>
           </div>
           <div className="fandom-event-art" aria-hidden="true">
             <Camera size={56} strokeWidth={1.2} />

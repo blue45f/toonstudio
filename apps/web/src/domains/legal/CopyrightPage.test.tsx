@@ -18,8 +18,10 @@ describe("CopyrightPage 읽기 도구", () => {
     );
 
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
-    const hrefs = screen
-      .getAllByRole("menuitem")
+    // 삭제·정정 요청은 ⋯ 밖의 주 단추로 바로 보인다.
+    const primary = document.querySelector('header a[href="#copyright-section-takedown"]');
+    expect(primary?.textContent).toBe("삭제·정정 요청");
+    const hrefs = [primary as HTMLElement, ...screen.getAllByRole("menuitem")]
       .map((item) => item.getAttribute("href"))
       .filter((href): href is string => !!href && href.startsWith("#copyright-section-"));
     expect(hrefs.length).toBeGreaterThanOrEqual(6);

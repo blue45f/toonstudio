@@ -26,16 +26,9 @@
 
 ## 2. 저장소 수록 자산 목록 및 배선 경로
 
-### 2.1 빈 상태 아틀리에 일러스트 (`apps/web/public/brand/empty-states/`, 6종)
+### 2.1 빈 상태 그림 (`apps/web/public/brand/ink-tide/states/`)
 
-`800×800` WebP, 따뜻한 자연광·크림 종이·소나무 그린·오크 우드 톤, 무문자 원칙 검수 통과. 정본 매핑은 `apps/web/src/shared/components/actionable-empty-state-art.ts`이며 `<ActionableEmptyState>`를 통해 전 화면에 배선된다.
-
-- `empty-generic.webp` — 일반 빈 상태
-- `empty-search.webp` — 검색 결과 없음
-- `empty-library.webp` — 서재·라이브러리 비어 있음
-- `empty-team-collab.webp` — 협업 공고·이력서 빈 상태(`CollaborationBoardPage.tsx`, `HiringWorkspacePage.tsx`)
-- `empty-market.webp` — 소재 마켓 비어 있음
-- `empty-notifications.webp` — 알림 비어 있음
+빈 자리·잠김·끊김·오류 그림은 `4.15`의 먹선 장면 묶음으로 바꾸었다. 예전 `apps/web/public/brand/empty-states/` 6종은 화풍이 달라 저장소에서 지웠다(되살리려면 이 문서의 이전 판과 그 커밋을 본다). 정본 매핑은 `apps/web/src/shared/components/actionable-empty-state-art.ts`이며 `<ActionableEmptyState>`가 쓴다.
 
 ### 2.2 제작·마켓·팀 6장면 에디토리얼 정지이미지 (`apps/web/public/brand/atelier-editorial/`)
 
@@ -141,7 +134,7 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | Flow Music 16종 표준 큐 | `apps/web/public/audio/flow-cues/*.mp3`, `manifest.json` | 16트랙 (`8.58 MiB`) | `www.flowmusic.app` (`Lyria 4`, 시작 `30,530` → `30,385` → 종료 `30,375` cr, 순소진 `155` cr, 추가 결제 `$0`). 2-pass FFmpeg `-14 LUFS` (`TP=-1.0`, `LRA=11`, `48 kHz` 스테레오 `128 kbps` MP3, 16개 고유 SHA-256). 기존 `playlist.json`(15곡)은 무수정 보존. `/studio/motion-webtoon`, `/settings/integrations?view=guide#google-ultra-hub`, `/music`, `/showcase/promo` 4대 음악 표면에 클릭 지연 `<audio>` 미리듣기·적용 배선. |
 | Flow Music 클라우드 확장 아카이브 | Flow Music 클라우드 라이브러리 (Git 비추적) | 장편 OST 8스위트 포함 표시 77트랙 | 2분 30초 분량 웹툰 장편 OST 스위트 8편(`suite-01-hanok-palace`..`suite-08-fantasy-overture`) 등 클라우드 보관(추가 결제 `$0`, 잔액 `30,375` cr 유지). |
 | 웹툰 배경·조명 레퍼런스 24선 | `apps/web/public/brand/atelier-reference-pack/ref-01..24.webp` | 24파일 (`1.88 MiB`) | `Nano Banana 3` 0크레딧 소진 원본(`2K` 북촌 한옥 6종 + `1K` 북카페 6종·한강 다리 6종·온실/부산 해안 철길 6종)을 `720×450` WebP로 인코딩. `/research/assets` (`AtelierReferenceMoodboardGallery.tsx`) 4개 필터·원클릭 저장·프롬프트 복사·`/studio/bg3d` 이동 배선. |
-| 미참조 공개 에셋 7종 라이브 배선 | `vibrant-sprites/beginner-1..4.webp`, `atelier-scenes/icon-nav-{discover-cuts,learn-collab}.webp`, `atelier-scenes/scene-hero-living-atelier.webp` | 7파일 (고아 0건) | `BeginnerInstantComicWizard.tsx`, `SiteMenuDestinations.tsx`, `CommunityPlazaHeroStage.tsx`에 전량 연결해 미참조 생성 에셋 0건 달성. |
+| 미참조 공개 에셋 7종 라이브 배선 | `vibrant-sprites/beginner-1..4.webp`, `atelier-scenes/icon-nav-{discover-cuts,learn-collab}.webp`, `atelier-scenes/scene-hero-living-atelier.webp` | 7파일 (고아 0건) | `BeginnerInstantComicWizard.tsx`, `SiteMenuDestinations.tsx`, `CommunityPlazaHeroStage.tsx`에 전량 연결해 미참조 생성 에셋 0건 달성. 커뮤니티 머리가 새 장면으로 바뀌어(2026-12-22) `scene-hero-living-atelier.webp`는 지금 쓰는 화면이 없다. |
 | 럭셔리 3D 주얼 투명 아이콘 + 6종 스프라이트 시트 | `brand/toonstudio-premium-icons/*.webp`(14), `brand/atelier-scenes/icon-*.webp`(6), `assets/atelier/jewels/jewel-*.webp`(6), `assets/studio/vibrant-sprites/*.webp`(52 + 6시트) | 78아이콘 + 6시트 = 84파일 (`2.99 MiB`) | 당일 `flow.google.com`의 `Nano Banana 3`가 823장 소진으로 24시간 일일 한도에 도달함에 따라, Antigravity 내장 `Nano Banana`(`image-generator`, 추가 결제 `$0`)로 `1024×1024` 순백(`#FFFFFF`) 고립 3D 주얼 미니어처 78종을 생성 후 코너 BFS 알파 매팅 + 2링 화이트 헤일로 제거로 `yuva420p` 투명 WebP(`512`/`384`/`320px`) 인코딩 및 6종 스프라이트 시트 재조립 완료(`ffprobe` 84/84 `yuva420p`, `#161A22` 다크 배경 육안 검수 통과). |
 
 ### 4.5 `2026-12-21` Flow Music 잔여 크레딧 전량 소진 (`30,375` → `0` cr) 및 5대 다각화 미디어 팩 배선
@@ -263,3 +256,22 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | 1. 장면 정지 그림 73종 | `apps/web/public/brand/ink-tide/scenes/<이름>.webp`, `<이름>-small.webp` | `1280×720` 73장 + `640×360` 73장, WebP | Flow `Nano Banana 3`. 이름표를 붙인 밀착 시트로 장면마다 한 장을 골랐다. `apps/web/src/shared/components/scene/scene-media.ts`에서 이름으로 부른다. |
 | 2. 장면 영상 73종 | `apps/web/public/brand/ink-tide/scenes/<이름>-small.mp4`, `<이름>.mp4` | 소리 없는 H.264 `12fps`, 작은 영상 73편 + 넓은 영상 58편 | Flow `Omni 1.2 Flash`. 도구 장면 15종은 타일에만 쓰므로 작은 영상만 둔다. 데이터 절약, 움직임 줄이기, 차분한 화면에서는 내려받지 않는다. |
 | 3. 파일 목록 | `apps/web/public/brand/ink-tide/scenes/manifest.json` | 새 파일 277개, 합계 `71.1 MB` | 파일마다 크기와 SHA-256을 적었다. 목록에 적힌 파일이 모두 있는지는 `scene-kit.test.tsx`가 검사한다. |
+
+### 4.15 2026-12-22 작은 먹선 그림 73종과 넓은 장면 16종, 연습 원고 컷 4종 — 글 대신 보이는 그림
+
+`2026-12-22`에 Gemini 앱(Google AI Ultra 구독에 포함)의 `Nano Banana 3`으로 만들었다. 추가로 결제한 금액은 없다. 한 번에 여러 칸짜리 밀착 시트를 받아 칸마다 잘라 WebP로 바꾸었다. 인물은 모두 장면 묶음(`4.14`)의 어른 주인공과 같은 가상 인물이고, 실제 제품 화면으로 쓰지 않는다.
+
+주문서 뼈대: `a sheet in exactly the same style: a perfectly regular grid of N columns by M rows, straight pure white gutters, white outer margin. Bold black brush outlines, light hatching, flat gouache colours, ultramarine, vermilion and cream. Absolutely no text, letters, numbers, captions, logos or watermark anywhere.` 뒤에 칸마다 그릴 물건이나 동작을 한 줄씩 적었다.
+
+| 묶음 | 저장 경로 | 규격 / 수량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 장르 | `apps/web/public/brand/ink-tide/genres/` | `480×480` WebP 18장 | `shared/lib/genre-art.ts` |
+| 2. 빈 자리·잠김·오류 | `apps/web/public/brand/ink-tide/states/` | `560×560` WebP 14장 | `shared/components/actionable-empty-state-art.ts`, `shared/components/feedback/error-state.tsx`, 로그인·지우기 확인 창 |
+| 3. 원고 모양 | `apps/web/public/brand/ink-tide/formats/` | `560×560` WebP 4장 | `/studio/new` 고르기 칸 |
+| 4. 도구 | `apps/web/public/brand/ink-tide/tools/` | `480×480` WebP 12장 | 도움말·배우기·기술 화면의 도구 타일 |
+| 5. 맡은 일 | `apps/web/public/brand/ink-tide/jobs/` | `480×480` WebP 13장 | `shared/lib/job-art.ts` |
+| 6. 설정·계정 물건 | `apps/web/public/brand/ink-tide/objects/` | `480×480` WebP 12장 | 설정·계정 화면 타일 |
+| 7. 넓은 장면 | `apps/web/public/brand/ink-tide/scenes/{seal,pact,assist,shelter,plug,build,grow,portrait,seat,mail,window,warm,paste,chest,bonfire,versus,flyers,badge,noticeboard,twobrushes,seachart,filming,wristwatch,stairs,jars,paperboats,townmap,gathering,threeboats,unveil,boathouse,sailscreen,crate,minitown,cabin,drying,champion,devices,bookstacks,crossroads,armor,robe,teacup,bronze,lantern,archbridge,peony,breaker,snowpath,motif,potter,ballroom,pier,train,attic,puppets,scales,twoframes,printing,cabinet,reading,signboard,planes,islandmap,booklet,bindery,zoetrope,goggles,soundmix,engineroom,surveyor,tent,lanternstairs,greenhouse,compartment,vaultdoor,planboard,handshake,slidesort,bicycle,drawerwall,bigcamera,parcels,nightgarden,bigbrush,nightboat,magnify,rooftop,swatchwall,cablecar,pagecircle,turntable,longroll,printvan,lamproom}.webp`, `-small.webp` | `1280×720` 95장 + `640×360` 95장 | `shared/components/scene/scene-media.ts`, 크기와 SHA-256은 `scenes/manifest.json` |
+| 8. 연습 원고 컷 | `apps/web/public/assets/studio/samples/{rain-harbour,rain-letter,reply}-{colour,ink,sketch}.webp`, `first-panel-{colour,ink}.webp` | 컷 3종 × 색판·먹선·밑그림 + 첫 컷 색판·먹선 = 11장 | `domains/creator/workspace/{example-project-content,sample-manuscript-content}.ts`. 받은 그림을 컷마다 잘라 밝기로 나누어 층을 만들었다 |
+
+여덟 묶음의 파일은 274개다. 저장된 크기는 앞의 일곱 묶음이 `20.4 MB`, 연습 원고 컷이 `1.0 MB`쯤이다.

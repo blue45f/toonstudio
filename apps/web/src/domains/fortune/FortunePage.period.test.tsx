@@ -122,10 +122,7 @@ function renderFortuneTool(tool: "today" | "monthly" | "yearly" | "saju") {
 }
 
 function selectFirstCharacter() {
-  const cta = screen.getAllByText(/선택하기/)[0];
-  const button = cta.closest("button");
-  if (!button) throw new Error("캐릭터 선택 버튼을 찾지 못했어요");
-  fireEvent.click(button);
+  fireEvent.click(screen.getAllByRole("button", { name: /고르기$/ })[0]);
 }
 
 function resetFortuneStore() {
@@ -153,36 +150,38 @@ afterEach(() => {
 });
 
 describe("FortunePage 월간/연간 기간 패널 (F-B10-2)", () => {
-  it("월간: 캐릭터 선택 후 게이트에 생년월일을 입력하면 결과 패널이 렌더된다", () => {
+  it("월간: 캐릭터를 고르고 생년월일을 넣어 단추를 누르면 결과 패널이 렌더된다", () => {
     renderFortuneTool("monthly");
     selectFirstCharacter();
 
     // 게이트가 먼저 보인다
-    expect(screen.getByText("이번 달의 흐름을 읽어드릴게요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "이번 달 보기" })).toBeTruthy();
     const dateInput = document.querySelector('input[type="date"]');
     if (!dateInput) throw new Error("게이트 생년월일 입력란을 찾지 못했어요");
 
     fireEvent.change(dateInput, { target: { value: "1990-06-15" } });
+    fireEvent.click(screen.getByRole("button", { name: /^(이번 달|올해) 보기$/ }));
 
     // 게이트가 사라지고 기간 결과 패널이 마운트돼야 한다
-    expect(screen.queryByText("이번 달의 흐름을 읽어드릴게요")).toBeNull();
+    expect(screen.queryByRole("button", { name: "이번 달 보기" })).toBeNull();
     const reveal = screen.getByTestId("fortune-reveal");
     expect(reveal.getAttribute("aria-label")).toContain("이달의 운세 지수");
     expect(screen.getByText(/애정운/)).toBeTruthy();
     expect(screen.getByText(/금전운/)).toBeTruthy();
   });
 
-  it("연간: 캐릭터 선택 후 게이트에 생년월일을 입력하면 결과 패널이 렌더된다", () => {
+  it("연간: 캐릭터를 고르고 생년월일을 넣어 단추를 누르면 결과 패널이 렌더된다", () => {
     renderFortuneTool("yearly");
     selectFirstCharacter();
 
-    expect(screen.getByText("올해의 큰 흐름을 보여드릴게요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "올해 보기" })).toBeTruthy();
     const dateInput = document.querySelector('input[type="date"]');
     if (!dateInput) throw new Error("게이트 생년월일 입력란을 찾지 못했어요");
 
     fireEvent.change(dateInput, { target: { value: "1990-06-15" } });
+    fireEvent.click(screen.getByRole("button", { name: /^(이번 달|올해) 보기$/ }));
 
-    expect(screen.queryByText("올해의 큰 흐름을 보여드릴게요")).toBeNull();
+    expect(screen.queryByRole("button", { name: "올해 보기" })).toBeNull();
     const reveal = screen.getByTestId("fortune-reveal");
     expect(reveal.getAttribute("aria-label")).toContain("올해의 운세 지수");
     expect(screen.getByText(/월별 흐름/)).toBeTruthy();
@@ -195,6 +194,7 @@ describe("FortunePage 월간/연간 기간 패널 (F-B10-2)", () => {
     const dateInput = document.querySelector('input[type="date"]');
     if (!dateInput) throw new Error("게이트 생년월일 입력란을 찾지 못했어요");
     fireEvent.change(dateInput, { target: { value: "1990-06-15" } });
+    fireEvent.click(screen.getByRole("button", { name: /^(이번 달|올해) 보기$/ }));
 
     // 로컬 프로필 정책: 서버가 아니라 이 기기 localStorage에만 남는다
     expect(useFortuneStore.getState().birthDate).toBe("1990-06-15");
@@ -204,56 +204,48 @@ describe("FortunePage 월간/연간 기간 패널 (F-B10-2)", () => {
     // 재방문(리로드 상당): 캐릭터만 고르면 재입력 없이 패널이 열린다
     renderFortuneTool("monthly");
     selectFirstCharacter();
-    expect(screen.queryByText("이번 달의 흐름을 읽어드릴게요")).toBeNull();
+    expect(screen.queryByRole("button", { name: "이번 달 보기" })).toBeNull();
     expect(screen.getByTestId("fortune-reveal").getAttribute("aria-label")).toContain("이달의 운세 지수");
   });
 });
 
 describe("FortunePage / FortuneShareModal 접근성 회귀 (GAP-R4-02)", () => {
-  it("운세 tablist는 화살표 키·Home·End 이동과 role=tabpanel 연결 및 선택 상태를 유지한다", () => {
+  it("운세 종류는 이름표 하나로 고르고, 지금 종류와 결과 자리의 이름이 함께 바뀐다", async () => {
     renderFortuneTool("today");
-    selectFirstCharacter();
+    const names = ["오늘의 운세", "월간 운세", "연간 운세", "별자리", "사주팔자", "인연 궁합", "독서 처방", "타로 리딩"];
+    const open = (current: string) => fireEvent.keyDown(screen.getByRole("button", { name: `${current}, 운세 종류` }), { key: "Enter" });
+    const items = () => screen.getAllByRole("menuitemcheckbox");
 
-    const tablist = screen.getByRole("tablist", { name: "운세 종류" });
-    expect(tablist).toBeTruthy();
+    expect(screen.getByRole("region", { name: "오늘의 운세 풀이" }).id).toBe("fortune-panel-today");
+    open("오늘의 운세");
+    expect(items().map((item) => item.textContent)).toEqual(names);
+    expect(items().map((item) => item.getAttribute("aria-checked"))).toEqual(names.map((name) => String(name === "오늘의 운세")));
 
-    const todayTab = screen.getByRole("tab", { name: "오늘의 운세" });
-    const monthlyTab = screen.getByRole("tab", { name: "월간 운세" });
-    const tarotTab = screen.getByRole("tab", { name: "타로 리딩" });
+    // 화살표·End·Home으로 옮겨 다닌다.
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "End" });
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("타로 리딩"));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Home" });
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("오늘의 운세"));
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "ArrowDown" });
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("월간 운세"));
 
-    expect(todayTab.getAttribute("aria-selected")).toBe("true");
-    expect(todayTab.getAttribute("tabindex")).toBe("0");
-    expect(todayTab.getAttribute("aria-controls")).toBe("fortune-tabpanel-today");
-    expect(monthlyTab.getAttribute("aria-selected")).toBe("false");
-    expect(monthlyTab.getAttribute("tabindex")).toBe("-1");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "월간 운세" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("월간 운세");
+    expect(screen.getByRole("region", { name: "월간 운세 풀이" }).id).toBe("fortune-panel-monthly");
+    expect(screen.queryByRole("region", { name: "오늘의 운세 풀이" })).toBeNull();
 
-    const tabpanel = screen.getByRole("tabpanel");
-    expect(tabpanel.getAttribute("id")).toBe("fortune-tabpanel-today");
-    expect(tabpanel.getAttribute("aria-labelledby")).toBe("fortune-tab-today");
+    open("월간 운세");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "타로 리딩" }));
+    expect(screen.getByRole("region", { name: "타로 리딩 풀이" }).id).toBe("fortune-panel-tarot");
+    expect(screen.getByRole("button", { name: "카드 섞기" })).toBeTruthy();
+  });
 
-    todayTab.focus();
-    fireEvent.keyDown(todayTab, { key: "ArrowRight" });
-    expect(monthlyTab.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(monthlyTab);
-    expect(screen.getByRole("tabpanel").getAttribute("id")).toBe("fortune-tabpanel-monthly");
-    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe("fortune-tab-monthly");
-
-    fireEvent.keyDown(monthlyTab, { key: "End" });
-    expect(tarotTab.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tarotTab);
-    expect(screen.getByRole("tabpanel").getAttribute("id")).toBe("fortune-tabpanel-tarot");
-
-    fireEvent.keyDown(tarotTab, { key: "ArrowRight" });
-    expect(todayTab.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(todayTab);
-
-    fireEvent.keyDown(todayTab, { key: "ArrowLeft" });
-    expect(tarotTab.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tarotTab);
-
-    fireEvent.keyDown(tarotTab, { key: "Home" });
-    expect(todayTab.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(todayTab);
+  it("캐릭터를 고르지 않아도 바로 시작하고, 지난번 캐릭터를 잇는다", () => {
+    const [, second] = getCharacters();
+    useFortuneStore.setState({ lastCharacterId: second.id });
+    renderFortuneTool("today");
+    expect(screen.getByRole("button", { name: /오늘의 운세 확인하기/ })).toBeTruthy();
+    expect(document.querySelector("#fortune-reader > summary")?.textContent).toContain(second.name);
   });
 
   it("사주 성별 토글은 role=group과 aria-pressed 상태를 제공한다", () => {
@@ -355,7 +347,7 @@ describe("FortunePage 화면별 표현 컴포넌트 분리 경계 (Round 6)", ()
     );
 
     expect(document.getElementById("fortune-character-picker")?.textContent).toContain(
-      "당신의 운세를 해석해줄 캐릭터 에이전트를 고르세요"
+      "누가 읽어 줄까요?"
     );
     expect(screen.getByText("행운 가득한 하루")).toBeTruthy();
     // 캐릭터 카드의 출처 표기는 대문자 변환 없이 원래 표기 그대로 보인다.
@@ -365,10 +357,7 @@ describe("FortunePage 화면별 표현 컴포넌트 분리 경계 (Round 6)", ()
     fireEvent.click(screen.getByRole("button", { name: "이 운세 기록 삭제" }));
     expect(onRemoveFromHistory).toHaveBeenCalledWith("hist-1");
 
-    const charButtons = screen.getAllByRole("button");
-    const selectCharBtn = charButtons.find((btn) => btn.textContent?.includes("선택하기"));
-    if (!selectCharBtn) throw new Error("캐릭터 카드 버튼을 찾지 못했어요");
-    fireEvent.click(selectCharBtn);
+    fireEvent.click(screen.getByRole("button", { name: `${sampleChar.name} 고르기` }));
     expect(onSelect).toHaveBeenCalledWith(sampleChar);
 
     rerender(
@@ -388,34 +377,16 @@ describe("FortunePage 화면별 표현 컴포넌트 분리 경계 (Round 6)", ()
     expect(screen.getByRole("alert").textContent).toContain("캐릭터를 불러오지 못했어요");
   });
 
-  it("FortuneCharacterSidebar: 선택된 캐릭터 프로필·연속 출석 배지·음성 상태·캐릭터 변경 액션을 독립 렌더링한다", () => {
+  it("FortuneCharacterSidebar: 이름·한마디·연속 출석·캐릭터 변경을 한 자리에 보여 주고 재생 단추는 두지 않는다", () => {
     const onReset = vi.fn();
-    const onTogglePlay = vi.fn();
-    render(
-      <FortuneCharacterSidebar
-        selectedChar={sampleChar}
-        streak={3}
-        hasPanels={true}
-        playback={{
-          supported: true,
-          status: "playing",
-          activeStep: 1,
-          steps: [
-            { panel: 0, line: 0, text: "1컷", characterId: null },
-            { panel: 1, line: 0, text: "2컷", characterId: null },
-          ],
-        }}
-        onTogglePlay={onTogglePlay}
-        onResetCharacter={onReset}
-        tx={identityTx}
-      />
-    );
+    render(<FortuneCharacterSidebar selectedChar={sampleChar} streak={3} onResetCharacter={onReset} tx={identityTx} />);
 
     expect(screen.getByText(sampleChar.name)).toBeTruthy();
-    expect(screen.getByText(/3일 연속 출석/)).toBeTruthy();
-    expect(screen.getByText(/2 \/ 2 컷 상영 중/)).toBeTruthy();
+    expect(screen.getByText(sampleChar.greeting)).toBeTruthy();
+    expect(screen.getByRole("img", { name: "3일 연속 출석" }).textContent).toBe("3");
+    expect(screen.queryByRole("button", { name: /재생|일시정지/ })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /다른 캐릭터 선택/ }));
+    fireEvent.click(screen.getByRole("button", { name: /다른 캐릭터/ }));
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
@@ -427,7 +398,6 @@ describe("FortunePage 화면별 표현 컴포넌트 분리 경계 (Round 6)", ()
     const { rerender } = render(
       <FortuneToolInputForms
         activeTab="saju"
-        selectedChar={sampleChar}
         birthDate="1995-03-21"
         birthTime="09:30"
         gender="female"
@@ -466,7 +436,6 @@ describe("FortunePage 화면별 표현 컴포넌트 분리 경계 (Round 6)", ()
     rerender(
       <FortuneToolInputForms
         activeTab="prescription"
-        selectedChar={sampleChar}
         birthDate=""
         birthTime=""
         gender="none"
@@ -548,6 +517,8 @@ describe("FortunePage 화면별 표현 컴포넌트 분리 경계 (Round 6)", ()
     // 결과 머리는 영어 대문자 머리표 대신 도구의 한국어 이름(번역 함수 경유)이다.
     expect(headingRef.current?.textContent).toBe("독서 처방");
     expect(headingRef.current?.className).not.toContain("uppercase");
+    // 화면 머리의 h1과 겹치지 않도록 읽기 도구에만 들린다.
+    expect(headingRef.current?.className).toContain("sr-only");
     expect(document.body.textContent).not.toContain("Prescribed by");
     expect(screen.getByText(/불안과 조급함/)).toBeTruthy();
 

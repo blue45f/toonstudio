@@ -13,6 +13,7 @@ import {
   createFakeDecoder,
   createFakeExport,
   fillIdentity,
+  openStep,
   prepareFullSet,
   stubObjectUrls,
   tk,
@@ -46,6 +47,7 @@ describe("내려받기와 참조 팩", () => {
   it("세트가 갖춰지면 참조 팩 미리보기와 내려받기 버튼이 켜진다", async () => {
     renderPage();
     await prepareFullSet();
+    openStep("내려받기");
     expect(zipButton().disabled).toBe(false);
     expect(screen.getByText(tk("pack.usage", { character: 6, method: 0, total: 6, max: 16 }))).toBeTruthy();
     expect(screen.queryByText(tk("export.needIdentity"))).toBeNull();
@@ -54,6 +56,7 @@ describe("내려받기와 참조 팩", () => {
   it("ZIP 을 만들어 내려받고 완료를 알린다. ZIP 에는 이미지와 안내 파일이 들어 있다", async () => {
     const { exporter } = renderPage();
     await prepareFullSet();
+    openStep("내려받기");
     fireEvent.click(zipButton());
     await waitFor(() => { expect(screen.getByText(tk("export.done", { count: 10 }))).toBeTruthy(); });
     expect(exporter.buildZip).toHaveBeenCalledTimes(1);
@@ -72,6 +75,7 @@ describe("내려받기와 참조 팩", () => {
   it("ZIP 을 만들지 못하면 다음 행동을 알리고 다시 시도할 수 있다", async () => {
     const { exporter } = renderPage();
     await prepareFullSet();
+    openStep("내려받기");
     exporter.buildZip.mockRejectedValueOnce(new Error("디스크 가득"));
     fireEvent.click(zipButton());
     await waitFor(() => { expect(screen.getByRole("alert").textContent).toBe(tk("export.error")); });
@@ -84,6 +88,7 @@ describe("내려받기와 참조 팩", () => {
   it("만드는 중에 취소하면 취소했다고 알리고 내려받지 않는다", async () => {
     const { exporter } = renderPage();
     await prepareFullSet();
+    openStep("내려받기");
     exporter.buildZip.mockImplementationOnce((_input, options) => new Promise((_resolve, reject) => {
       options?.signal?.addEventListener("abort", () => { reject(new DOMException("중단", "AbortError")); });
     }));
@@ -115,6 +120,7 @@ describe("샷 포즈·구도 이미지", () => {
   it("샷 id 를 입력하기 전에는 이미지를 받지 않는다", async () => {
     renderPage();
     await prepareFullSet();
+    openStep("내려받기");
     expect((screen.getByLabelText(tk("shot.inputLabel", { kind: tk("shot.pose") })) as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText(tk("shot.needId"))).toBeTruthy();
   });
@@ -122,6 +128,7 @@ describe("샷 포즈·구도 이미지", () => {
   it("올바르지 않은 샷 id 는 이유를 알린다", async () => {
     renderPage();
     await prepareFullSet();
+    openStep("내려받기");
     const input = screen.getByLabelText(tk("shot.id.label")) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "../s1" } });
     expect(screen.getByRole("alert").textContent).toBe(tk("shot.id.error"));
@@ -132,6 +139,7 @@ describe("샷 포즈·구도 이미지", () => {
   it("포즈·구도 이미지를 method 참조로 더하고 ZIP 의 shots 에 담는다", async () => {
     const { exporter } = renderPage();
     await prepareFullSet();
+    openStep("내려받기");
     fireEvent.change(screen.getByLabelText(tk("shot.id.label")), { target: { value: "s1" } });
     fireEvent.change(screen.getByLabelText(tk("shot.inputLabel", { kind: tk("shot.pose") })), {
       target: { files: [fakePngFile("pose.png", 1024, 1024, 31)] },
@@ -153,6 +161,7 @@ describe("샷 포즈·구도 이미지", () => {
   it("읽지 못한 샷 이미지는 이유를 알리고 비울 수 있다", async () => {
     renderPage();
     await prepareFullSet();
+    openStep("내려받기");
     fireEvent.change(screen.getByLabelText(tk("shot.id.label")), { target: { value: "s1" } });
     fireEvent.change(screen.getByLabelText(tk("shot.inputLabel", { kind: tk("shot.pose") })), {
       target: { files: [new File([new Uint8Array(40)], "pose.png", { type: "image/png" })] },

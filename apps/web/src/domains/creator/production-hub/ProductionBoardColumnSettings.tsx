@@ -27,7 +27,7 @@ export function ProductionBoardColumnSettings({ order, collapsed, busy, onChange
       <PanelsTopLeft size={16} className="shrink-0" aria-hidden="true" />
       <span className="max-sm:sr-only">{bt("보드 열 맞춤 설정", "Customize board columns")}</span>
     </summary>
-    <div className="fixed inset-x-3 z-30 mt-2 rounded-2xl border border-line bg-card p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:w-[40rem] sm:max-w-[calc(100vw-3rem)]">
+    <div className="fixed inset-x-3 z-30 mt-2 rounded-2xl border border-line bg-card p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:w-[36rem] sm:max-w-[calc(100vw-3rem)]">
       <p className="mb-3 text-xs leading-6 text-fg-2">
         {bt("열을 끌거나 화살표로 순서를 바꾸고 접을 수 있어요. 상태와 승인 규칙은 유지되며, 팀 보기 저장에 함께 포함돼요.", "Reorder and collapse columns. Status and approval rules stay unchanged. Team views include this layout.")}
       </p>

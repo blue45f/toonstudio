@@ -66,7 +66,7 @@ function ShotSlotCard({
             type="button"
             disabled={!enabled}
             onClick={() => inputRef.current?.click()}
-            className={buttonClass({ variant: filled ? "outline" : "solid", size: "sm" })}
+            className={buttonClass({ variant: "outline", size: "sm" })}
           >
             {filled ? t("anchorLab.shot.replace") : t("anchorLab.shot.choose")}
           </button>
@@ -112,7 +112,7 @@ export function AnchorShotPanel({ shots, rightsConfirmed }: { readonly shots: An
   );
   const previewUrls = useObjectUrls(previewEntries);
   return (
-    <section aria-labelledby={`${baseInputId}-title`} className="space-y-3 rounded-2xl border border-line bg-card p-4">
+    <section aria-labelledby={`${baseInputId}-title`} className="space-y-3">
       <div>
         <h3 id={`${baseInputId}-title`} className="font-semibold text-fg">{t("anchorLab.shot.title")}</h3>
         <p className="text-sm text-fg-2">{t("anchorLab.shot.lead")}</p>

@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { hasContiguousLayerGroups } from "../layer/layers";
@@ -10,14 +13,17 @@ import {
   buildSampleManuscriptPages,
 } from "../workspace/sample-manuscript-content";
 
+const PUBLIC_DIR = resolve(import.meta.dirname, "../../../../public");
+
 describe("sample manuscript content", () => {
   it("is an original two-page manuscript with a fixed editor href", () => {
     const pages = buildSampleManuscriptPages();
     expect(pages.map((page) => page.id)).toEqual([...SAMPLE_PAGE_IDS]);
     expect(pages.every((page) => page.canvasH === 1200)).toBe(true);
     expect(SAMPLE_EDITOR_HREF).toBe("/studio/p/sample-manuscript-trace/d/sample-manuscript-ep01?workspace=comic");
-    // 외부 작품이 아니라 자체 제작본임을 명시한다.
-    expect(SAMPLE_MANUSCRIPT_LICENSE_NOTICE).toContain("자체 제작");
+    // 누가 만들었고 그림을 무엇으로 그렸는지 사실대로 밝힌다.
+    expect(SAMPLE_MANUSCRIPT_LICENSE_NOTICE).toContain("ToonStudio가 연습용으로 만든");
+    expect(SAMPLE_MANUSCRIPT_LICENSE_NOTICE).toContain("이미지 생성 도구로 그려");
   });
 
   it("separates every page into the six structural layer groups, back to front", () => {
@@ -58,8 +64,66 @@ describe("sample manuscript content", () => {
       // 밑그림은 완성 선화와 구분되게 연하게 깔린다.
       expect(byGroup("sample-g-sketch").every((element) => (element.opacity ?? 1) < 1)).toBe(true);
       expect(byGroup("sample-g-ink").length).toBeGreaterThanOrEqual(8);
-      expect(byGroup("sample-g-color").length).toBeGreaterThanOrEqual(5);
     }
+  });
+
+  it("stacks sketch, colour and ink art of the same cut exactly on every panel", () => {
+    const cuts = buildSampleManuscriptPages().flatMap((page) => {
+      const images = page.elements.filter((element) => element.type === "image");
+      const frames = page.elements.filter((element) => element.type === "frame");
+      // 남는 그림도, 그림이 빠진 컷도 없다.
+      expect(images).toHaveLength(frames.length * 3);
+      return frames.map((frame) => {
+        const layers = images.filter((image) => image.rotation === 0
+          && image.y >= frame.y && image.y + image.height <= frame.y + frame.height);
+        expect(layers.map((image) => image.groupId))
+          .toEqual(["sample-g-sketch", "sample-g-color", "sample-g-ink"]);
+        // 세 겹은 완전히 같은 자리이고, 테두리(굵기의 절반)만 그림 밖으로 보인다.
+        const border = (frame.strokeWidth ?? 0) / 2;
+        expect(border).toBeGreaterThan(0);
+        for (const image of layers) {
+          expect([image.x, image.y, image.width, image.height])
+            .toEqual([frame.x + border, frame.y + border, frame.width - border * 2, frame.height - border * 2]);
+        }
+        const cut = layers[0]!.src.replace(/-sketch\.webp$/u, "");
+        expect(layers.map((image) => image.src))
+          .toEqual([`${cut}-sketch.webp`, `${cut}-colour.webp`, `${cut}-ink.webp`]);
+        for (const image of layers) {
+          expect(existsSync(resolve(PUBLIC_DIR, image.src.slice(1))), image.src).toBe(true);
+        }
+        return cut;
+      });
+    });
+    expect(new Set(cuts).size).toBe(3);
+  });
+
+  it("keeps balloons, lettering and tone off the faces and hands", () => {
+    // 그림에서 잰 얼굴·손 자리(캔버스 좌표).
+    const keepClear = [
+      [{ x: 280, y: 120, w: 65, h: 75 }, { x: 290, y: 215, w: 110, h: 65 },
+        { x: 215, y: 730, w: 150, h: 165 }, { x: 290, y: 900, w: 180, h: 160 }],
+      [{ x: 250, y: 520, w: 210, h: 200 }, { x: 310, y: 800, w: 270, h: 160 }],
+    ];
+    buildSampleManuscriptPages().forEach((page, index) => {
+      const covering = page.elements.filter((element) =>
+        element.groupId === "sample-g-letter" || element.groupId === "sample-g-tone");
+      expect(covering.length).toBeGreaterThan(0);
+      for (const element of covering) {
+        const box = element.type === "draw"
+          ? { x: element.points[0]!, y: element.points[1]!, w: element.points[2]! - element.points[0]!, h: element.points[3]! - element.points[1]! }
+          : element.type === "bubble"
+            ? { x: element.x, y: element.y, w: element.width, h: element.height }
+            : element.type === "text"
+              ? { x: element.x, y: element.y, w: element.width, h: element.fontSize * 1.3 }
+              : null;
+        expect(box, element.id).not.toBeNull();
+        for (const area of keepClear[index]!) {
+          const overlaps = box!.x < area.x + area.w && area.x < box!.x + box!.w
+            && box!.y < area.y + area.h && area.y < box!.y + box!.h;
+          expect(overlaps, `${element.id} ↔ ${JSON.stringify(area)}`).toBe(false);
+        }
+      }
+    });
   });
 
   it("keeps every element inside the 720x1200 page", () => {

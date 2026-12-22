@@ -1,9 +1,10 @@
-import { ArrowUpRight, Check, FileSpreadsheet, Headphones, Link2, Play, X } from "lucide-react";
+import { ArrowLeft, Bot, Check, Coins, FileSpreadsheet, Headphones, KeyRound, Link2, Play, X } from "lucide-react";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { UnifiedAiSettings } from "@/shared/ai/UnifiedAiSettings";
+import { useUnifiedAiSettingsViews } from "@/shared/ai/UnifiedAiSettingsViews";
 import { AssistConnectionCard } from "@/shared/ai/assist/AssistConnectionCard";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
@@ -12,12 +13,14 @@ import {
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "./ai-settings-page.css";
-import "./account-workspace.css";
-import { type AiSettingsSectionId, buildAiSettingsChecklistCsv } from "./ai-settings-checklist-csv";
+import { AI_SETTINGS_SECTIONS, type AiSettingsSectionId, buildAiSettingsChecklistCsv } from "./ai-settings-checklist-csv";
 
 const AI_SETTINGS_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["ai-settings"];
 const AI_GUARDRAIL_ART = ATELIER_ECOSYSTEM_SHOWCASE_8.find(
@@ -30,36 +33,7 @@ const AUDIO_TOGGLE_BTN_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 function parseAiSection(raw: string | null): AiSettingsSectionId {
-  return raw === "assist" ? "assist" : "unified";
-}
-
-function focusAiSection(section: AiSettingsSectionId) {
-  const target = document.getElementById(`ai-${section}-section`);
-  target?.focus({ preventScroll: true });
-  target?.scrollIntoView?.({ block: "start" });
-}
-
-// Run after the controls actually mount, including direct links opened during Suspense.
-function AiSettingsSections({ section }: { section: AiSettingsSectionId }) {
-  const t = useBilingual("AiSettingsPage");
-  const previous = useRef<AiSettingsSectionId>("unified");
-  useEffect(() => {
-    if (section !== previous.current) focusAiSection(section);
-    previous.current = section;
-  }, [section]);
-
-  return (
-    <>
-      <section id="ai-unified-section" className="scroll-mt-20" tabIndex={-1}
-        aria-label={t("모델과 API 키 관리", "Manage models and API keys")}>
-        <UnifiedAiSettings />
-      </section>
-      <section id="ai-assist-section" className="scroll-mt-20" tabIndex={-1}
-        aria-label={t("어시스턴트 연결 관리", "Manage assistant connection")}>
-        <AssistConnectionCard />
-      </section>
-    </>
-  );
+  return AI_SETTINGS_SECTIONS.find((section) => section === raw) ?? "unified";
 }
 
 export function AiSettingsPage() {
@@ -71,7 +45,6 @@ export function AiSettingsPage() {
   const activeSection = parseAiSection(searchParams.get("section"));
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [audioOpen, setAudioOpen] = useState(false);
-  const copiedLink = copyState === "copied";
   const isKo = t("ko", "en") !== "en";
   const copyTimerRef = useRef<number | undefined>(undefined);
 
@@ -83,21 +56,22 @@ export function AiSettingsPage() {
       ? "/studio"
       : "/settings";
   const backLabel = source === "inference"
-    ? t("AI 런타임", "AI runtime")
+    ? t("영상·3D 만들기", "Video and 3D")
     : source === "studio"
-      ? "ToonStudio"
+      ? t("스튜디오", "Studio")
       : t("설정", "Settings");
 
-  const jumpToSection = useCallback(
+  const showSection = useCallback(
     (section: AiSettingsSectionId) => {
       const next = new URLSearchParams(searchParams);
       if (section === "unified") next.delete("section");
       else next.set("section", section);
-      if (section === activeSection) focusAiSection(section);
       setSearchParams(next, { replace: true, preventScrollReset: true });
     },
-    [activeSection, searchParams, setSearchParams],
+    [searchParams, setSearchParams],
   );
+  const viewItems = useUnifiedAiSettingsViews();
+  const activeView = activeSection === "unified" || activeSection === "assist" ? "home" : activeSection;
 
   const handleCopyLink = useCallback(async () => {
     const shareUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
@@ -134,92 +108,39 @@ export function AiSettingsPage() {
 
   return (
     <Container size="wide" className="ai-settings-page py-2 sm:py-3">
-      <div
-        data-own-control-size=""
-        className="account-ai-heading mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line pb-2.5"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={backHref}
-            className="inline-flex min-h-11 min-w-11 items-center rounded-lg px-2 text-sm font-semibold text-accent transition-colors hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-          >
-            ← {backLabel}
-          </Link>
-          <h1 className="text-lg font-bold tracking-tight text-fg sm:text-xl [word-break:keep-all]">
-            {t("AI 설정", "AI settings")}
-          </h1>
-        </div>
-        <div className="account-ai-tools flex flex-wrap items-center gap-1.5" role="group"
-          aria-label={t("AI 설정 바로가기", "AI settings shortcuts")}>
-          <button
-            type="button"
-            data-testid="ai-settings-jump-unified"
-            aria-controls="ai-unified-section"
-            aria-pressed={activeSection === "unified"}
-            onClick={() => jumpToSection("unified")}
-            className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors [word-break:keep-all] ${
-              activeSection === "unified"
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"
-            }`}
-          >
-            {t("모델·API 키", "Models & API keys")}
-          </button>
-          <button
-            type="button"
-            data-testid="ai-settings-jump-assist"
-            aria-controls="ai-assist-section"
-            aria-pressed={activeSection === "assist"}
-            onClick={() => jumpToSection("assist")}
-            className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-xs font-semibold transition-colors [word-break:keep-all] ${
-              activeSection === "assist"
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"
-            }`}
-          >
-            {t("어시스턴트 연결", "Assistant bridge")}
-          </button>
-          <button
-            type="button"
-            data-testid="ai-settings-copy-link"
-            aria-live="polite"
-            onClick={handleCopyLink}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg [word-break:keep-all]"
-          >
-            {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-            {copiedLink ? t("주소 복사됨", "Link copied") : t("화면 주소 복사", "Copy view link")}
-          </button>
-          <button
-            type="button"
-            data-testid="ai-settings-export-csv"
-            onClick={handleExportCsv}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-line-strong hover:text-fg [word-break:keep-all]"
-          >
-            <FileSpreadsheet size={14} aria-hidden="true" />
-            {t("연결 점검표 CSV", "Checklist CSV")}
-          </button>
-          {copyState === "failed" && (
-            <p role="status" className="account-copy-error">
-              {t("주소를 복사할 수 없어요. 브라우저 주소창에서 복사해 주세요.", "Copy failed. Copy the link from your address bar.")}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="account-ai-intro">
-        <p>
-          {t(
-            "자동 무료 AI와 내 API 키, 기능별 사용 순서를 한곳에서 연결하고 관리해요.",
-            "Connect and manage automatic free AI, your API keys, and per-feature usage order in one place.",
-          )}
+      <SceneHead
+        scene="key"
+        size="strip"
+        title={t("AI 설정", "AI settings")}
+        corner={
+          <SceneSwitch
+            label={t("AI 설정 화면", "AI settings screens")}
+            items={[
+              ...viewItems.map((item) => {
+                const section: AiSettingsSectionId = item.id === "home" ? "unified" : item.id;
+                return { ...item, active: activeSection === section, onSelect: () => showSection(section) };
+              }),
+              { id: "assist", label: t("어시스턴트 연결", "Assistant connection"), icon: Bot, active: activeSection === "assist", onSelect: () => showSection("assist") },
+            ]}
+          />
+        }
+        {...(activeSection === "unified" ? { action: { label: t("내 키 넣기", "Add my key"), icon: KeyRound, onSelect: () => showSection("keys") } } : {})}
+        more={[
+          { id: "back", label: backLabel, icon: ArrowLeft, to: backHref },
+          { id: "pricing", label: t("구독과 요금 안내", "Subscriptions and pricing"), icon: Coins, to: "/settings/integrations?view=guide" },
+          { id: "copy", label: t("화면 주소 복사", "Copy view link"), icon: Link2, onSelect: () => void handleCopyLink() },
+          { id: "csv", label: t("연결 점검표 CSV", "Checklist CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv },
+        ]}
+      />
+      {copyState === "idle" ? null : (
+        <p role="status" className="my-2 flex items-center gap-1.5 text-sm font-semibold text-fg-2">
+          {copyState === "copied" ? <Check size={16} className="text-good" aria-hidden="true" /> : null}
+          {copyState === "copied"
+            ? t("주소 복사됨", "Link copied")
+            : t("주소를 복사할 수 없어요. 브라우저 주소창에서 복사해 주세요.", "Copy failed. Copy the link from your address bar.")}
         </p>
-        <div>
-          <Link to="/settings/integrations?view=guide">
-            {t("웹 구독과 API 요금 안내", "Web subscriptions and API pricing")}
-            <ArrowUpRight size={16} aria-hidden />
-          </Link>
-        </div>
-      </div>
-      <div className="mb-3">
+      )}
+      <div className="empty:hidden">
         <AtelierPageVisualHero
           testId="ai-settings-atelier-visual-hero"
           imageSrc={AI_SETTINGS_HERO.src}
@@ -304,6 +225,7 @@ export function AiSettingsPage() {
           ) : null}
         </AtelierPageVisualHero>
       </div>
+      <PageExtra>
       <SurfaceTelemetryAudioHud
         testId="ai-settings-telemetry-hud"
         audioButtonTestId="ai-settings-audio-btn"
@@ -312,11 +234,12 @@ export function AiSettingsPage() {
         title={t("AI 설정 구역 현황", "AI configuration focus")}
         summaryBadge={activeSection === "assist" ? t("어시스턴트", "Assistant") : t("모델·키", "Models & keys")}
         segments={[
-          { id: "unified", label: t("모델·키 구역", "Models & keys"), value: activeSection === "unified" ? 1 : 0, tone: "good" },
+          { id: "unified", label: t("모델·키 구역", "Models & keys"), value: activeSection === "assist" ? 0 : 1, tone: "good" },
           { id: "assist", label: t("어시스턴트 구역", "Assistant bridge"), value: activeSection === "assist" ? 1 : 0, tone: "accent" },
           { id: "return", label: t("복귀 연결", "Return target"), value: 1, tone: "cool" },
         ]}
       />
+      </PageExtra>
       <Suspense
         fallback={
           <LoadingState
@@ -326,7 +249,14 @@ export function AiSettingsPage() {
           />
         }
       >
-        <AiSettingsSections section={activeSection} />
+        <section id="ai-unified-section" className="mt-6" hidden={activeSection === "assist"}
+          aria-label={t("모델과 API 키 관리", "Manage models and API keys")}>
+          <UnifiedAiSettings view={activeView} onViewChange={(view) => showSection(view === "home" ? "unified" : view)} />
+        </section>
+        <section id="ai-assist-section" hidden={activeSection !== "assist"}
+          aria-label={t("어시스턴트 연결 관리", "Manage assistant connection")}>
+          <AssistConnectionCard />
+        </section>
       </Suspense>
     </Container>
   );

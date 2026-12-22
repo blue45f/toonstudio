@@ -1,14 +1,17 @@
-import { ArrowLeft, SearchX } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { ArrowLeft, MonitorCheck, Route, SearchX } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 
+import { MarketDetailFold } from "../components/MarketDetailFold";
 import { MarketDetailHead } from "../components/MarketDetailHead";
 import { MarketProductionFitWorkbench } from "../components/MarketProductionFitWorkbench";
+import { MarketResourceCover } from "../components/MarketResourceCover";
 import { MarketResourceDetailArticle } from "../components/MarketResourceDetailArticle";
 import { MarketSceneCompletionJourney } from "../components/MarketSceneCompletionJourney";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketResources } from "../hooks/use-market-resources";
 import { marketResourceJsonLd } from "../models/market-jsonld";
+import { resolveMarketTurntableSource } from "../models/market-turntable-source";
 import { resolveMarketReturn } from "../models/market-result-navigation";
 import "../components/market-sheets.css";
 import {
@@ -89,13 +92,7 @@ export function MarketResourceDetailPage() {
     record ? { publisher: record.publisher.id, limit: 5, sort: "newest" } : null,
   );
   const publisherItems = publisherMore.items.filter((item) => item.id !== record?.id).slice(0, 4);
-  const supports3dTurntable = Boolean(
-    record &&
-      (record.kind === "3d-asset" ||
-        record.kind === "3d-preset" ||
-        record.compatibility?.engines?.includes("three") ||
-        record.compatibility?.engines?.includes("webgpu")),
-  );
+  const turntable = useMemo(() => record?.kind.startsWith("3d") ? resolveMarketTurntableSource(record) : null, [record]);
 
   const returnLabel = returnTo.split("?")[0] === "/market"
     ? t("선택한 소재 목록으로 돌아가기", "Back to selected materials")
@@ -141,8 +138,37 @@ export function MarketResourceDetailPage() {
     downloadMarketResourceDetailCsv(`market-resource-${record.id}.csv`, csv);
   }
 
+  const cover = record ? (
+    <div className="market-detail-head__cover" role="img" aria-label={record.name}>
+      <MarketResourceCover record={record} />
+    </div>
+  ) : null;
+  const numbers = record ? (
+    <SurfaceTelemetryAudioHud
+      testId="market-resource-detail-telemetry-hud"
+      locale={isKo ? "ko" : "en"}
+      title={t("함께 볼 소재", "Related materials")}
+      summaryBadge={record.license}
+      segments={[
+        { id: "tags", label: t("태그", "Tags"), value: record.tags?.length ?? 0, tone: "accent" },
+        { id: "related", label: t("유사 소재", "Related"), value: relatedItems.length, tone: "good" },
+        { id: "publisher", label: t("같은 배급자", "Same publisher"), value: publisherItems.length, tone: "cool" },
+      ]}
+    />
+  ) : null;
+  const fitFold = record ? (
+    <MarketDetailFold title={t("내 기기에서 되나요", "Works on my device")} icon={MonitorCheck} defaultOpen={focusTab === "fit"}>
+      <MarketProductionFitWorkbench record={record} />
+    </MarketDetailFold>
+  ) : null;
+  const journeyFold = record ? (
+    <MarketDetailFold title={t("다음 재료", "What to add next")} icon={Route} defaultOpen={focusTab === "journey"}>
+      <MarketSceneCompletionJourney record={record} />
+    </MarketDetailFold>
+  ) : null;
+
   return (
-    <Container size="wide" className="market-sheet-detail py-7 sm:py-10">
+    <Container size="wide" className="market-sheet-detail py-2 sm:py-5">
       {loading || notFound || error || !record ? (
         <Link
           href={returnTo}
@@ -184,7 +210,7 @@ export function MarketResourceDetailPage() {
           onRetry={reload}
         />
       ) : (
-        <div className="mt-2 space-y-6">
+        <div className="market-detail-page">
           <MarketDetailHead
             record={record}
             returnTo={returnTo}
@@ -197,35 +223,13 @@ export function MarketResourceDetailPage() {
             copied={copiedLink}
             onCopy={() => void handleCopyDetailLink()}
             onExport={handleExportDetailCsv}
-          />
-          <SurfaceTelemetryAudioHud
-            testId="market-resource-detail-telemetry-hud"
-            locale={isKo ? "ko" : "en"}
-            title={t("리소스 연관 소재·호환 구성", "Resource related assets & compatibility")}
-            summaryBadge={record.license}
-            segments={[
-              { id: "tags", label: t("태그", "Tags"), value: record.tags?.length ?? 0, tone: "accent" },
-              { id: "related", label: t("유사 소재", "Related"), value: relatedItems.length, tone: "good" },
-              { id: "publisher", label: t("같은 배급자", "Same publisher"), value: publisherItems.length, tone: "cool" },
-            ]}
-          />
-          {supports3dTurntable ? (
-            <Suspense
-              fallback={
-                <div
-                  role="status"
-                  className="rounded-2xl border border-line bg-card p-5 text-xs font-semibold text-fg-2"
-                >
-                  {t("3D 턴테이블 프리뷰를 불러오는 중이에요…", "Loading 3D turntable preview…")}
-                </div>
-              }
-            >
-              <Market3dTurntablePreviewCard record={record} />
-            </Suspense>
-          ) : null}
-          {focusTab === "all" || focusTab === "fit" ? (
-            <MarketProductionFitWorkbench record={record} />
-          ) : null}
+          >
+            {turntable ? (
+              <Suspense fallback={cover}>
+                <Market3dTurntablePreviewCard name={record.name} source={turntable} fallback={cover} />
+              </Suspense>
+            ) : cover}
+          </MarketDetailHead>
           {showArticle ? (
             <MarketResourceDetailArticle
               headingId="market-detail-name"
@@ -234,11 +238,15 @@ export function MarketResourceDetailPage() {
               publisherItems={publisherItems}
               staleSavedAt={staleSavedAt}
               onRetry={reload}
-            />
-          ) : null}
-          {focusTab === "all" || focusTab === "journey" ? (
-            <MarketSceneCompletionJourney record={record} />
-          ) : null}
+              about={numbers}
+            >
+              {focusTab === "all" ? <>{fitFold}{journeyFold}</> : null}
+            </MarketResourceDetailArticle>
+          ) : (
+            <div className="market-detail-folds">
+              {focusTab === "fit" ? fitFold : journeyFold}
+            </div>
+          )}
         </div>
       )}
     </Container>

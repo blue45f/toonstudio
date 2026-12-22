@@ -53,7 +53,7 @@ vi.mock("./PersonalRuntimeWorkspace", () => ({
 }));
 
 vi.mock("./AiStudioSurfaceNav", () => ({
-  AiStudioPageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
+  AiStudioSurfaceSwitch: () => <nav />,
   AiStudioSurfaceCards: () => <div data-testid="surface-cards-stub" />,
 }));
 
@@ -104,6 +104,10 @@ describe("personal-inference-csv", () => {
   });
 });
 
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+}
+
 describe("PersonalInferencePage stage URL sync & CSV export", () => {
   it("syncs ?stage= query parameter, copies deep link, and downloads stage CSV", async () => {
     const createObjectUrlSpy = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:ai-stage");
@@ -126,19 +130,23 @@ describe("PersonalInferencePage stage URL sync & CSV export", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("button", { name: "3D · 구도 변환" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "3D · 구도 변환, 창작 공정 필터" })).toBeTruthy();
     expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/ai-lab?stage=spatial");
 
-    fireEvent.click(screen.getByRole("button", { name: "검수 · 예고편" }));
+    openMenu("3D · 구도 변환, 창작 공정 필터");
+    expect(screen.getByRole("menuitemcheckbox", { name: "3D · 구도 변환" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "검수 · 예고편" }));
     expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/ai-lab?stage=review");
 
-    fireEvent.click(screen.getByRole("button", { name: "공정 링크 복사" }));
+    openMenu("공정 더보기");
+    fireEvent.click(screen.getByRole("menuitem", { name: "공정 링크 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(`${window.location.origin}/studio/ai-lab?stage=review`);
     });
-    expect(screen.getByRole("button", { name: "공정 링크 복사됨" })).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: "AI 공정표 CSV" }));
+    expect(await screen.findByText("공정 링크를 복사했어요.")).toBeTruthy();
+    openMenu("공정 더보기");
+    expect(screen.getByRole("menuitem", { name: "공정 링크 복사됨" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: "AI 공정표 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

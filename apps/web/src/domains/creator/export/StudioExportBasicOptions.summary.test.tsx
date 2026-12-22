@@ -201,10 +201,16 @@ describe("모바일에서도 예측할 수 있는 이미지 내려받기", () =>
     const { container } = render(<Sheet {...props(configuration)} />);
     const output = summary(container);
     expect(output.textContent).toContain(dimensions);
-    expect(output.textContent).toContain("이미지 크기 안내");
-    expect(output.textContent).toContain(large
+    // 큰 이미지 경고는 접지 않은 요약에, 평소 안내는 `자세히` 안 출력 정보에 있다.
+    const details = container.querySelector<HTMLElement>('[data-studio-export-more="true"] [data-studio-export-output-details="true"]');
+    if (!details) throw new Error("출력 정보 누락");
+    const guidance = container.querySelectorAll('[data-studio-export-size-guidance="true"]');
+    expect(guidance).toHaveLength(1);
+    expect((large ? output : details).contains(guidance[0] ?? null)).toBe(true);
+    expect(guidance[0]?.textContent).toContain("이미지 크기 안내");
+    expect(guidance[0]?.textContent).toContain(large
       ? "큰 이미지예요. 제출처의 가로·세로 제한을 확인하세요."
       : "선택한 이미지 크기예요.");
-    expect(output.textContent).not.toMatch(/Rights BOM|규격 적합|자동 점검|자동 슬라이스/u);
+    expect(`${output.textContent} ${details.textContent}`).not.toMatch(/Rights BOM|규격 적합|자동 점검|자동 슬라이스/u);
   });
 });

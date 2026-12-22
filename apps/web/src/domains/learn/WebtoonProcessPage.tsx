@@ -1,10 +1,9 @@
-import { ArrowRight, CalendarClock, CheckCircle2, ChevronDown, ClipboardCheck, Compass, Download, Layers3, Link2, ShieldCheck, Users, Workflow, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, ChevronDown, ClipboardCheck, Compass, Download, Layers3, Route, ShieldCheck, Users, Workflow, type LucideIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 
-import { copyText } from "@/shared/lib/copy-text";
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -17,6 +16,8 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { LearnSceneHead } from "./LearnSceneHead";
 import { LearningReferenceLayout } from "./LearningReferenceLayout";
 import { buildWebtoonProcessCsv, downloadWebtoonProcessCsv, parseProcessGuideViewParam, parseProductionModelParam, type ProcessGuideView } from "./webtoon-process-csv";
 import { WebtoonProcessToolchain } from "./WebtoonProcessToolchain";
@@ -40,7 +41,6 @@ function guideViewFromLocationHash(): ProcessGuideView {
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70";
 const pressMotion = "transition-colors enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 const primaryBtnClass = cn("inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:bg-accent-2", pressMotion, focusRing);
-const secondaryBtnClass = cn("inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-bold text-fg hover:bg-raised", pressMotion, focusRing);
 
 const GUIDE_VIEWS: readonly { id: ProcessGuideView; label: string; caption: string; icon: LucideIcon }[] = [
   { id: "lifecycle", label: "작품 생애주기", caption: "권리 확인부터 완결 이후까지", icon: Workflow },
@@ -141,7 +141,7 @@ function ProductionModelSelector({ selected, onSelect }: { readonly selected: We
   const current = WEBTOON_PRODUCTION_MODELS.find((model) => model.id === selected) ?? WEBTOON_PRODUCTION_MODELS[0];
   return (
     <section id="production-models" className="scroll-mt-24 rounded-3xl border border-line bg-panel p-5 sm:p-6" aria-labelledby="production-model-title">
-      <SectionHeading eyebrow="PRODUCTION MODEL" title="제작 조직에 맞춰 역할과 잠금 시점을 고르세요." caption="조직 형태별 검수·인계 기준을 한눈에 비교해요." />
+      <SectionHeading title="누구와 만드나요?" caption="조직 형태별 검수·인계 기준을 한눈에 비교해요." />
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4" role="group" aria-label="웹툰 제작 방식">
         {WEBTOON_PRODUCTION_MODELS.map((model) => {
           const active = model.id === selected;
@@ -310,7 +310,7 @@ function RollingPipelineGuide({ defaultOpen }: { readonly defaultOpen: boolean }
           : ["border-line bg-canvas text-fg", "정상 흐름"];
   return (
     <section id="rolling-pipeline" className="scroll-mt-24" aria-labelledby="rolling-pipeline-title">
-      <SectionHeading id="rolling-pipeline-title" title="실제 연재는 한 회차가 아니라 여러 회차가 동시에 흘러요." />
+      <SectionHeading id="rolling-pipeline-title" title="여러 회차 함께 굴리기" />
       <Disclosure
         open={defaultOpen || undefined}
         className="mt-4 rounded-3xl bg-panel p-4 sm:p-5"
@@ -391,7 +391,7 @@ function OnboardingGuide({ selection, onChange }: { readonly selection: WebtoonO
   const href = useMemo(() => webtoonOnboardingStartHref(selection), [selection]);
   return (
     <section id="production-onboarding" className="scroll-mt-24" aria-labelledby="production-onboarding-title">
-      <SectionHeading eyebrow="PRODUCTION ONBOARDING" title="현재 가진 자료에서 첫 산출물까지 바로 연결해요." caption="자료·목표·인원·주기를 고르면 시작 체크리스트를 만들어요." />
+      <SectionHeading title="내 제작 트랙" caption="자료·목표·인원·주기를 고르면 시작 체크리스트를 만들어요." />
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(20rem,.85fr)]">
         <div className="grid gap-3.5 rounded-3xl border border-line bg-panel p-4 sm:p-5">
           <ChoiceGroup<WebtoonStartingPointId> id="webtoon-start" title="1. 지금 가지고 있는 자료" items={WEBTOON_STARTING_POINTS} value={selection.startingPoint} onChange={(startingPoint) => onChange({ ...selection, startingPoint })} />
@@ -427,10 +427,8 @@ export function WebtoonProcessPage() {
   const [activeView, setActiveView] = useState<ProcessGuideView>(() => parseProcessGuideViewParam(searchParams.get("view"), guideViewFromLocationHash()));
   const [productionModel, setProductionModel] = useState<WebtoonProductionModelId>(() => parseProductionModelParam(searchParams.get("model")));
   const [selection, setSelection] = useState<WebtoonOnboardingSelection>(DEFAULT_WEBTOON_ONBOARDING_SELECTION);
-  const [copiedProcessUrl, setCopiedProcessUrl] = useState(false);
 
   const initialHash = routerHash || locationHash();
-  const industryHashOpen = initialHash === "#industry-flow";
   const lifecycleHashOpen = initialHash === "#lifecycle" || initialHash.startsWith("#lifecycle-");
   const episodeHashOpen = initialHash === "#episode-pipeline" || initialHash.startsWith("#episode-stage-");
   const rollingHashOpen = initialHash === "#rolling-pipeline";
@@ -440,7 +438,6 @@ export function WebtoonProcessPage() {
   useDocumentTitle("실제 웹툰 제작 과정 · 툰스튜디오");
 
   const updateParam = (key: string, value: string, defaultValue: string) => {
-    setCopiedProcessUrl(false);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (value === defaultValue) next.delete(key);
@@ -454,31 +451,26 @@ export function WebtoonProcessPage() {
     selectGuideView(view);
     window.requestAnimationFrame(() => document.getElementById("guide-workspace")?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" }));
   };
-  const handleCopyProcessUrl = async () => {
-    const query = searchParams.toString();
-    setCopiedProcessUrl(await copyText(`${window.location.origin}/learn/process${query ? `?${query}` : ""}`));
-  };
   const handleExportProcessCsv = () => {
     downloadWebtoonProcessCsv("toonstudio-webtoon-process.csv", buildWebtoonProcessCsv(productionModel, activeView));
   };
 
   return (
     <LearningReferenceLayout
-      eyebrow="WEBTOON PRODUCTION SYSTEM"
-      title="기획부터 계약·제작·연재 운영까지"
-      intro="생애주기·회차 공정·병렬 운영을 한눈에 보고 시작 트랙을 고르세요."
-      actions={(
-        <>
-          <button type="button" className={primaryBtnClass} onClick={() => jumpToView("onboarding")}>내 제작 트랙 만들기<ArrowRight size={16} aria-hidden="true" /></button>
-          <Link className={secondaryBtnClass} to="/learn/careers"><Users size={16} aria-hidden="true" />직무별 역할</Link>
-          <button type="button" onClick={() => void handleCopyProcessUrl()} className={secondaryBtnClass}>
-            <Link2 size={16} aria-hidden="true" />{copiedProcessUrl ? "제작 과정 주소 복사됨" : "제작 과정 주소 복사"}
-          </button>
-          <button type="button" onClick={handleExportProcessCsv} className={secondaryBtnClass}>
-            <Download size={16} aria-hidden="true" />생애주기·회차 공정 CSV
-          </button>
-        </>
+      title="제작 과정"
+      head={(
+        <LearnSceneHead
+          scene="map"
+          title="제작 과정"
+          action={{ label: "내 트랙 만들기", icon: Route, onSelect: () => jumpToView("onboarding") }}
+          showProgress
+          more={[
+            { id: "process-careers", label: "직무별 역할", icon: Users, to: "/learn/careers" },
+            { id: "process-csv", label: "생애주기·회차 공정 CSV", icon: Download, onSelect: handleExportProcessCsv },
+          ]}
+        />
       )}
+      intro="생애주기·회차 공정·병렬 운영을 한눈에 보고 시작 트랙을 고르세요."
     >
       <AtelierPageVisualHero
         imageSrc="/brand/atelier-page-heroes/hero-webtoon-process.webp"
@@ -498,27 +490,24 @@ export function WebtoonProcessPage() {
       </AtelierPageVisualHero>
 
       <section id="industry-flow" className="scroll-mt-24" aria-labelledby="industry-flow-title">
-        <SectionHeading id="industry-flow-title" title="한눈에 보는 웹툰 제작 5단계" />
-        <Disclosure
-          open={industryHashOpen || undefined}
-          className="mt-4 rounded-3xl bg-panel p-4 sm:p-5"
-          summary={<span><strong className="block text-sm font-bold text-fg [word-break:keep-all]">5단계 제작 흐름 갤러리 펼치기</strong><span className="mt-0.5 block text-xs text-fg-2 [word-break:keep-all]">단계를 누르면 아래 상세 공정 보기로 바로 이동해요.</span></span>}
-          contentClassName="pt-4"
-        >
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {STAGE_GALLERY.map((stage) => (
-              <button key={stage.step} type="button" onClick={() => jumpToView(stage.view)} className={cn("flex min-h-11 flex-col rounded-2xl border border-line bg-canvas p-3 text-left hover:border-accent/45 hover:bg-raised", pressMotion, focusRing)}>
-                <ArtStrip src={stage.art} />
-                <span className="text-xs font-bold text-accent tabular-nums">STEP {stage.step}</span>
-                <strong className="mt-0.5 text-sm font-bold text-fg [word-break:keep-all]">{stage.title}</strong>
-                <span className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">{stage.goal}</span>
-                <span className="mt-2.5 flex flex-wrap gap-1">
-                  {stage.chips.map((chip) => <span key={chip} className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2">{chip}</span>)}
+        <h2 id="industry-flow-title" className="sr-only">한눈에 보는 웹툰 제작 5단계</h2>
+        <ol className="grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-5">
+          {STAGE_GALLERY.map((stage) => (
+            <li key={stage.step}>
+              <button type="button" onClick={() => jumpToView(stage.view)} aria-label={`${stage.title}. ${stage.goal}`} className={cn("group block w-full text-left", pressMotion, focusRing)}>
+                <span aria-hidden="true" className="block aspect-[4/3] w-full rounded-2xl border border-line bg-raised bg-cover bg-center" style={{ backgroundImage: `url("${stage.art}")` }} />
+                <span className="mt-2 flex items-center gap-2 text-sm font-bold [word-break:keep-all]">
+                  <span className="text-accent tabular-nums">{stage.step}</span>{stage.title}
                 </span>
               </button>
-            ))}
-          </div>
-        </Disclosure>
+            </li>
+          ))}
+        </ol>
+        <PageExtra headOnly>
+          <ul className="grid gap-1.5 text-sm text-fg-2">
+            {STAGE_GALLERY.map((stage) => <li key={stage.step}><strong className="text-fg">{stage.title}</strong> {stage.goal} ({stage.chips.join(" · ")})</li>)}
+          </ul>
+        </PageExtra>
       </section>
 
       <SurfaceTelemetryAudioHud
@@ -580,7 +569,6 @@ export function WebtoonProcessPage() {
           <span className="flex items-center gap-3.5">
             <span aria-hidden="true" className="hidden h-14 w-24 shrink-0 rounded-xl border border-line bg-raised bg-cover bg-center sm:block" style={{ backgroundImage: 'url("/brand/atelier-editorial/guide-integrations-mcp.webp")' }} />
             <span>
-              <span className="block text-xs font-bold text-accent">PROCESS TOOLCHAIN</span>
               <strong className="mt-0.5 block text-base font-bold [word-break:keep-all]">공정별 외부 도구 · 내장 기능 13단계 비교</strong>
               <span className="mt-0.5 block text-xs text-fg-2 [word-break:keep-all]">각 단계 도구 목록과 연습 랩을 펼쳐 확인해요.</span>
             </span>
@@ -595,7 +583,7 @@ export function WebtoonProcessPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-bold text-accent"><ShieldCheck size={16} aria-hidden="true" />지속 가능한 연재</p>
-            <h2 id="sustainable-title" className="mt-1 text-xl font-bold [word-break:keep-all]">마감 관리는 속도가 아니라 지속 가능한 시스템이에요.</h2>
+            <h2 id="sustainable-title" className="mt-1 text-xl font-bold [word-break:keep-all]">오래 가는 연재</h2>
           </div>
           <button type="button" onClick={() => jumpToView("onboarding")} className={cn(primaryBtnClass, "w-full shrink-0 lg:w-auto")}>
             시작 안내 설정하기<ClipboardCheck size={17} aria-hidden="true" />

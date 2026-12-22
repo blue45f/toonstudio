@@ -40,12 +40,12 @@ const SLOW_IMPORT = { timeout: 20_000 } as const;
 describe("EngineeringArchitecturePage", () => {
   it("한 장 지도·원칙·읽는 법과 모든 구간을 번호 순서대로 그린다", () => {
     const { container } = renderPage();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/한 장으로 보는 ToonStudio 구조/u);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^아키텍처$/u);
 
     const overview = container.querySelector("#architecture-overview") as HTMLElement;
     expect(overview).toBeTruthy();
     expect(overview.querySelector(`figure[data-diagram="${ARCHITECTURE_GUIDE_OVERVIEW.diagram.id}"]`)).toBeTruthy();
-    const principles = within(overview).getByRole("heading", { level: 3, name: /원칙/u }).parentElement as HTMLElement;
+    const principles = within(overview).getByRole("heading", { level: 2, name: /원칙/u }).closest("section") as HTMLElement;
     expect(principles.querySelectorAll("li")).toHaveLength(ARCHITECTURE_GUIDE_OVERVIEW.principles.length);
     expect(overview.querySelector(".eng-legend")).toBeTruthy();
 
@@ -135,19 +135,20 @@ describe("EngineeringArchitecturePage", () => {
 
   it("구간 이동 띠는 구간마다 링크를 두고, 모두 펼치기·접기가 접힌 상세를 한꺼번에 바꾼다", () => {
     const { container } = renderPage();
-    const strip = screen.getByRole("navigation", { name: "구간 이동" });
-    const links = within(strip).getAllByRole("link");
+    const strip = screen.getByRole("navigation", { name: "구간 이동", hidden: true });
+    const links = within(strip).getAllByRole("link", { hidden: true });
     expect(links.map((link) => link.getAttribute("href"))).toEqual(ARCHITECTURE_GUIDE_SECTIONS.map((section) => `#${section.id}`));
     for (const [index, link] of links.entries()) {
       const section = ARCHITECTURE_GUIDE_SECTIONS[index];
-      expect(link.getAttribute("aria-label")).toBe(`${section?.number}. ${section?.title.ko}`);
+      expect(link.textContent).toContain(String(section?.number));
+      expect(link.textContent).toContain(section?.title.ko);
     }
 
     const all = () => [...container.querySelectorAll<HTMLDetailsElement>("#engineering-architecture-body details[data-eng-disclosure]")];
     expect(all().length).toBe(ARCHITECTURE_GUIDE_SECTIONS.length * 3);
-    fireEvent.click(within(strip).getByRole("button", { name: "모두 펼치기" }));
+    fireEvent.click(within(strip).getByRole("button", { name: "모두 펼치기", hidden: true }));
     expect(all().every((item) => item.open)).toBe(true);
-    fireEvent.click(within(strip).getByRole("button", { name: "모두 접기" }));
+    fireEvent.click(within(strip).getByRole("button", { name: "모두 접기", hidden: true }));
     expect(all().every((item) => !item.open)).toBe(true);
   });
 
@@ -161,17 +162,17 @@ describe("EngineeringArchitecturePage", () => {
     }
   });
 
-  it("구간 바로가기 목록은 묶음 이름과 구간의 질문을 보여 준다", () => {
-    renderPage();
-    const map = screen.getAllByRole("navigation", { name: "구간 바로가기" })[0] as HTMLElement;
+  it("목차는 묶음 이름과 구간 제목을 보여 주고, 구간의 질문은 본문에 있다", () => {
+    const { container } = renderPage();
+    const toc = screen.getByRole("navigation", { name: "구간 이동", hidden: true });
     for (const group of ARCHITECTURE_GUIDE_GROUPS) {
-      if (ARCHITECTURE_GUIDE_SECTIONS.some((section) => section.group === group.id)) expect(map.textContent).toContain(group.label.ko);
+      if (ARCHITECTURE_GUIDE_SECTIONS.some((section) => section.group === group.id)) expect(toc.textContent).toContain(group.label.ko);
     }
     for (const section of ARCHITECTURE_GUIDE_SECTIONS) {
-      const link = map.querySelector(`a[href="#${section.id}"]`) as HTMLElement;
+      const link = toc.querySelector(`a[href="#${section.id}"]`) as HTMLElement;
       expect(link, section.id).toBeTruthy();
       expect(link.textContent).toContain(section.title.ko);
-      expect(link.textContent).toContain(section.question.ko);
+      expect(container.querySelector(`#${section.id}`)?.textContent, section.id).toContain(section.question.ko);
     }
   });
 
@@ -189,7 +190,7 @@ describe("EngineeringArchitecturePage", () => {
   it("영어 화면에서는 본문(한 장 지도와 모든 구간)에 한글이 섞이지 않는다", { timeout: 40_000 }, async () => {
     useI18n.getState().setLang("en");
     const { container } = renderPage();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/ToonStudio's structure on one page/u);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Architecture$/u);
     for (const element of container.querySelectorAll<HTMLElement>("#architecture-overview, #engineering-architecture-body")) {
       for (const details of element.querySelectorAll<HTMLDetailsElement>("details[data-eng-disclosure]")) details.open = true;
     }

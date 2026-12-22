@@ -42,7 +42,10 @@ export function StudioDrawingRailPanelTools({
   const choose = (run: (trigger: HTMLElement) => void) => {
     setOpen(false);
     const trigger = triggerRef.current;
-    if (trigger) run(trigger);
+    if (!trigger) return;
+    // 고른 단추는 접히면서 사라진다. 초점을 칸에 먼저 돌려놓아야 열리는 창이 초점을 받고, 닫힐 때 이 칸으로 돌려준다.
+    trigger.focus({ preventScroll: true });
+    run(trigger);
   };
 
   const onChoiceKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {

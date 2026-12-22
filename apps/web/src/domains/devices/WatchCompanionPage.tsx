@@ -8,8 +8,10 @@
 
 import {
   CheckCircle2,
+  Circle,
   Clock,
   Download,
+  House,
   Laptop,
   Link2,
   Mic,
@@ -21,6 +23,7 @@ import {
   RotateCcw,
   Save,
   Smartphone,
+  Square,
   Trash2,
   Undo2,
   Wifi,
@@ -30,8 +33,11 @@ import { useEffect, useId, useState, useSyncExternalStore, type FormEvent, type 
 import { useInRouterContext } from "react-router-dom";
 
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
+import { toast } from "@/shared/lib/toast-store";
 import {
   getCreatorContinuityServerSnapshot,
   getCreatorContinuitySnapshot,
@@ -152,7 +158,6 @@ export function WatchCompanionPage(): ReactElement {
   );
   const [bezelShape, setBezelShape] = useState<WatchBezelShape>(initialUrlState.bezel);
   const [activePanel, setActivePanel] = useState<WatchPanelId>(initialUrlState.panel);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [cutProgress, setCutProgress] = useState<WatchCutProgress>(() => readWatchCutProgress());
   const [notes, setNotes] = useState<readonly WatchQuickNote[]>(() => readWatchQuickNotes());
   const [selectedTag, setSelectedTag] = useState<WatchNoteTag>("대사");
@@ -170,20 +175,19 @@ export function WatchCompanionPage(): ReactElement {
 
   const selectBezelShape = (nextBezel: WatchBezelShape): void => {
     setBezelShape(nextBezel);
-    setCopiedLink(false);
     syncWatchCompanionUrlState({ bezel: nextBezel, panel: activePanel });
   };
 
   const selectActivePanel = (nextPanel: WatchPanelId): void => {
     setActivePanel(nextPanel);
-    setCopiedLink(false);
     syncWatchCompanionUrlState({ bezel: bezelShape, panel: nextPanel });
   };
 
   const handleCopyWatchLink = async (): Promise<void> => {
     const url = syncWatchCompanionUrlState({ bezel: bezelShape, panel: activePanel });
     const ok = await copyText(url || window.location.href);
-    setCopiedLink(ok);
+    if (ok) toast(bi("주소를 복사했어요", "Link copied"), { tone: "success" });
+    else toast(bi("주소 표시줄에서 복사하세요", "Copy it from the address bar"), { tone: "error" });
   };
 
   const handleExportWatchCsv = (): void => {
@@ -294,49 +298,34 @@ export function WatchCompanionPage(): ReactElement {
 
   return (
     <div className="watch-companion-stage" data-watch-companion="true" data-watch-surface="true">
+      <div className="watch-companion-preview-chrome watch-companion-head">
+        <SceneHead
+          scene="wristwatch"
+          title={bi("스마트워치", "Smartwatch")}
+          titleId={`${uid}-watch-title`}
+          moreLabel={bi("더보기", "More")}
+          more={[
+            { id: "watch-square", label: bi("사각 화면", "Square face"), icon: Square, active: bezelShape === "rounded-square", onSelect: () => selectBezelShape("rounded-square") },
+            { id: "watch-round", label: bi("원형 화면", "Round face"), icon: Circle, active: bezelShape === "circular", onSelect: () => selectBezelShape("circular") },
+            { id: "watch-studio", label: bi("스튜디오에서 이어하기", "Continue in Studio"), icon: Laptop, href: "/studio" },
+            { id: "watch-devices", label: bi("보조 기기 연결", "Companion devices"), icon: Smartphone, href: "/devices" },
+            { id: "watch-home", label: bi("내 홈", "My home"), icon: House, href: "/home" },
+            { id: "watch-copy", label: bi("주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyWatchLink() },
+            { id: "watch-csv", label: bi("장면 메모·진행률 CSV", "Export watch notes CSV"), icon: Download, onSelect: handleExportWatchCsv },
+          ]}
+        />
+        <PageExtra>
+          <p>
+            {bi(
+              "Apple Watch, Wear OS, Galaxy Watch에서 장면 메모를 남기고 25분 집중 타이머를 써요. 워치에서 열면 테두리 없이 화면 전체로 보여요.",
+              "Leave scene notes and run a 25-minute focus timer on Apple Watch, Wear OS or Galaxy Watch. On a watch, it fills the whole screen.",
+            )}
+          </p>
+          <p>{bi("워치 메모는 이 브라우저에 보관되어 스튜디오에서 바로 이어 확인해요.", "Watch notes stay in this browser so you can continue directly in Studio.")}</p>
+        </PageExtra>
+      </div>
       <div className="watch-companion-layout">
         <section aria-labelledby={`${uid}-watch-title`}>
-          <header className="watch-companion-preview-header watch-companion-preview-chrome">
-            <h1 id={`${uid}-watch-title`} className="text-2xl font-bold tracking-tight text-fg sm:text-3xl [text-wrap:balance] [word-break:keep-all]">
-              {bi("스마트워치 연결", "Smartwatch")}
-            </h1>
-            <p className="text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-              {bi(
-                "Apple Watch, Wear OS, Galaxy Watch에서 장면 메모를 남기고 25분 집중 타이머를 써요. 워치에서 열면 테두리 없이 화면 전체로 보여요.",
-                "Leave scene notes and run a 25-minute focus timer on Apple Watch, Wear OS or Galaxy Watch. On a watch, it fills the whole screen.",
-              )}
-            </p>
-            <div className="watch-companion-bezel-controls" role="group" aria-label="워치 화면 모양 미리보기">
-              <button
-                type="button"
-                className="watch-companion-bezel-btn"
-                aria-pressed={bezelShape === "rounded-square"}
-                onClick={() => selectBezelShape("rounded-square")}
-              >
-                <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                  <rect x="4" y="4" width="12" height="12" rx="3.5" />
-                  <path d="M8 2h4M8 18h4" strokeLinecap="round" opacity="0.65" />
-                </svg>
-                <span>사각 화면</span>
-              </button>
-              <button
-                type="button"
-                className="watch-companion-bezel-btn"
-                aria-pressed={bezelShape === "circular"}
-                onClick={() => selectBezelShape("circular")}
-              >
-                <svg viewBox="0 0 20 20" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true">
-                  <circle cx="10" cy="10" r="6" />
-                  <path d="M8 2h4M8 18h4" strokeLinecap="round" opacity="0.65" />
-                </svg>
-                <span>원형 화면</span>
-              </button>
-              <SafeAppLink href="/devices" className="watch-companion-bezel-btn">
-                <Smartphone size={16} aria-hidden="true" />
-                <span>{bi("보조 기기 연결", "Companion devices")}</span>
-              </SafeAppLink>
-            </div>
-          </header>
 
           <div className="watch-companion-bezel-wrap">
             <div className="watch-companion-bezel" data-bezel-shape={bezelShape} data-watch-surface="true">
@@ -545,23 +534,10 @@ export function WatchCompanionPage(): ReactElement {
         </section>
 
         <aside aria-labelledby={`${uid}-inbox-title`} className="watch-companion-inbox-card">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 id={`${uid}-inbox-title`} className="text-lg font-bold text-fg [word-break:keep-all]">
-                워치에서 보낸 빠른 장면 메모
-              </h2>
-            </div>
-            <span className="rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2">
-              {notes.length}건 보관 중
-            </span>
-          </div>
-
-          <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            {bi(
-              "워치 메모는 이 브라우저에 보관되어 스튜디오에서 바로 이어 확인해요.",
-              "Watch notes stay in this browser so you can continue directly in Studio.",
-            )}
-          </p>
+          <h2 id={`${uid}-inbox-title`} className="flex items-center gap-2 text-lg font-bold text-fg">
+            {bi("보낸 메모", "Sent notes")}
+            <span className="text-sm font-semibold tabular-nums text-fg-2">{notes.length}</span>
+          </h2>
 
           <SurfaceTelemetryAudioHud
             testId="watch-companion-telemetry-hud"
@@ -576,28 +552,9 @@ export function WatchCompanionPage(): ReactElement {
             ]}
           />
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void handleCopyWatchLink()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Link2 size={14} aria-hidden="true" />
-              <span>{copiedLink ? bi("워치 뷰 링크 복사됨", "Copied link") : bi("워치 뷰 링크 복사", "Copy watch link")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleExportWatchCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Download size={14} aria-hidden="true" />
-              <span>{bi("장면 메모·진행률 CSV", "Export watch notes CSV")}</span>
-            </button>
-          </div>
-
           {notes.length === 0 ? (
             <div className="rounded-xl bg-raised/65 p-4 text-xs text-fg-2 [word-break:keep-all]">
-              아직 기록된 워치 메모가 없습니다. 워치 화면에서 태그를 고르고 &ldquo;메모 저장&rdquo;을 눌러 보세요.
+              {bi("아직 메모가 없어요", "No notes yet")}
             </div>
           ) : (
             <ul className="space-y-2" aria-label="저장된 워치 장면 메모 목록">
@@ -621,22 +578,6 @@ export function WatchCompanionPage(): ReactElement {
               ))}
             </ul>
           )}
-
-          <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-            <SafeAppLink
-              href="/studio"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-accent bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-[background-color,transform] duration-150 hover:bg-accent-2 active:scale-[0.98]"
-            >
-              <Laptop size={15} aria-hidden="true" />
-              <span>스튜디오에서 원고 이어하기</span>
-            </SafeAppLink>
-            <SafeAppLink
-              href="/home"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-4 py-2 text-xs font-semibold text-fg transition-[border-color,background-color] duration-150 hover:border-line-strong hover:bg-raised"
-            >
-              <span>내 홈으로 이동</span>
-            </SafeAppLink>
-          </div>
         </aside>
       </div>
     </div>

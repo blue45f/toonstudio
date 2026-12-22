@@ -16,6 +16,7 @@ import type { CharacterSurfaceInkRuntimeState, CharacterSurfaceInkTool } from ".
 import type { CharacterSurfaceInkColorSource } from "../../contracts/character-document/character-surface-ink-schema";
 import type { KeyboardEvent, ReactNode } from "react";
 
+import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 
@@ -89,10 +90,7 @@ function InkSwitch({ label, description, checked, onChange }: {
       <button type="button" role="switch" aria-checked={checked} aria-describedby={descriptionId} onClick={() => onChange(!checked)}
         className={cn(CHOICE, "w-full justify-between", checked ? CHOICE_ON : CHOICE_OFF)}>
         <span>{label}</span>
-        <span aria-hidden className={cn("flex h-5 w-9 shrink-0 items-center rounded-full border p-0.5 transition-colors motion-reduce:transition-none",
-          checked ? "justify-end border-accent/60 bg-accent" : "justify-start border-line bg-raised")}>
-          <span className={cn("size-3.5 rounded-full", checked ? "bg-on-accent" : "bg-fg-3")} />
-        </span>
+        <SwitchIndicator checked={checked} />
       </button>
       <p id={descriptionId} className="text-xs leading-relaxed text-fg-3">{description}</p>
     </div>

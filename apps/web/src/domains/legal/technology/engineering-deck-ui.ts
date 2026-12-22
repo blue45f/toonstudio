@@ -8,7 +8,7 @@ export const DECK_PAGE_I18N_SCOPE = "EngineeringDeckPage";
 export const deckPageBi = <TKo, TEn>(ko: TKo, en: TEn): TKo => translateBilingualValueForActiveLocale(DECK_PAGE_I18N_SCOPE, ko, en);
 
 export const CONTROL_BUTTON =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 /** 도감 부록 카드를 열었다가 원래 발표 위치로 돌아가는 동작. */
 export interface DeckReturnPoint {

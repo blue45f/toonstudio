@@ -25,8 +25,7 @@ it("권리 문의 안내에서 해당 절차와 로그인 전 비공개 문의 �
       </MemoryRouter>,
     );
 
-    const procedure = screen.getByRole("navigation", { name: "권리 문의 안내" });
-    const shortcut = within(procedure).getByRole("link", { name: "삭제·정정 요청 안내" });
+    const shortcut = screen.getByRole("link", { name: "삭제·정정 요청" });
     expect(shortcut.getAttribute("href")).toBe("/copyright#copyright-section-takedown");
     fireEvent.click(shortcut);
     const requestSection = document.getElementById("copyright-section-takedown");
@@ -37,10 +36,10 @@ it("권리 문의 안내에서 해당 절차와 로그인 전 비공개 문의 �
     const privateSupport = within(requestSection).getByRole("link", { name: "비공개 문의 열기" });
     expect(privateSupport.getAttribute("href")).toBe("/support#support-chat");
     fireEvent.click(privateSupport);
-    const supportSection = screen.getByRole("region", { name: "AI 고객센터 · 1:1 채팅 문의" });
+    const supportSection = screen.getByRole("region", { name: "1:1 상담" });
     expect(document.activeElement).toBe(supportSection);
     expect(supportSection.getAttribute("tabindex")).toBe("-1");
-    expect(within(supportSection).getByRole("link", { name: "로그인하고 상담 시작하기" }).getAttribute("href")).toBe("/auth/login");
+    expect(within(supportSection).getByRole("link", { name: "로그인하고 상담" }).getAttribute("href")).toBe("/auth/login");
   } finally {
     cleanup();
     if (originalScrollIntoView) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", originalScrollIntoView);

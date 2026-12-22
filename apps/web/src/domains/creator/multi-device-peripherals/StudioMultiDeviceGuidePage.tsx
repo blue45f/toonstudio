@@ -443,7 +443,7 @@ export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDevi
     <div data-route-ready="true" className="min-h-dvh bg-canvas py-3 text-fg sm:py-5">
       <Container className="space-y-3 sm:space-y-4">
         <SceneHead
-          scene="screens"
+          scene="devices"
           size="hero"
           title={bi("기기", "Devices")}
           titleId={`${uid}-hero-title`}
@@ -452,7 +452,7 @@ export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDevi
           moreLabel={bi("더보기", "More")}
         >
           <p data-devices-capability-card="true" className="devices-status">
-            <strong>{report.headlineSummaryKo}</strong>
+            <strong>{bi(report.headlineSummaryKo, report.headlineSummaryEn)}</strong>
           </p>
         </SceneHead>
 

@@ -37,6 +37,7 @@ import {
   StudioSliderRow,
 } from "./studio-panel-ui";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import type { SpecialRulerKind } from "./ruler/studio-figure-ellipse-ruler";
@@ -164,6 +165,7 @@ export function StudioAdvancedRulerPanel({
   vectorStrokes,
   onVectorStrokesChange,
 }: StudioAdvancedRulerPanelProps): ReactElement {
+  const bt = useBilingual("StudioAdvancedRulerPanel");
   const [proRulersOpened, setProRulersOpened] = useState(false);
   const selected = selectedRuler(document);
   const atLimit = document.rulers.length >= STUDIO_ADVANCED_RULER_MAX_COUNT;
@@ -578,7 +580,7 @@ export function StudioAdvancedRulerPanel({
           <span className="tabular-nums text-xs text-fg-3">1·2·3·5점</span>
         </summary>
         {proRulersOpened ? (
-          <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">미리보기를 불러오는 중이에요.</p>}>
+          <Suspense fallback={<p role="status" className="px-2 py-2 text-xs text-fg-3">{bt("미리보기를 불러오는 중이에요.", "Loading the preview.")}</p>}>
             <LazyMangaRulersEffectLinesPanel
               defaultTab="rulers-snap"
               canvasWidth={canvasWidth}

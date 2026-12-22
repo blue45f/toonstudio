@@ -1,6 +1,9 @@
 import { useState } from "react";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureTile } from "@/shared/components/scene/PictureTile";
 import { TypographicCover } from "@/shared/components/typographic-cover";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 interface WeatherLightPanel {
   readonly id: string;
@@ -46,45 +49,46 @@ const WEATHER_LIGHT_PANELS: readonly WeatherLightPanel[] = [
   },
 ];
 
-function WeatherLightPanelCard({ panel }: { panel: WeatherLightPanel }) {
+function WeatherLightPanelCard({ panel, selected, onSelect }: { panel: WeatherLightPanel; selected: boolean; onSelect: () => void }) {
   const [imageFailed, setImageFailed] = useState(false);
   return (
-    <figure className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-panel">
-      <div className="relative aspect-square w-full overflow-hidden bg-raised">
-        {imageFailed
-          ? <TypographicCover title={panel.label} seed={`weather-light-${panel.id}`} className="absolute inset-0" />
-          : <img src={panel.art} alt={panel.alt} loading="lazy" decoding="async" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" />}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-scrim/55 via-scrim/25 to-transparent p-3 pt-8">
-          <span className="rounded-full bg-scrim/55 px-2.5 py-1 text-xs font-bold text-on-scrim">{panel.label}</span>
-        </div>
-      </div>
-      <figcaption className="flex flex-1 flex-col p-4">
-        <p className="text-sm leading-6 text-fg-2">{panel.note}</p>
-      </figcaption>
-    </figure>
+    <PictureTile
+      label={panel.label}
+      ratio="square"
+      selected={selected}
+      onSelect={onSelect}
+      art={imageFailed
+        ? <TypographicCover title={panel.label} seed={`weather-light-${panel.id}`} className="absolute inset-0" />
+        : <img src={panel.art} alt={panel.alt} loading="lazy" decoding="async" onError={() => setImageFailed(true)} className="absolute inset-0 h-full w-full object-cover" />}
+    />
   );
 }
 
 /**
- * 날씨·빛 참고판 — /research/weather-light(날씨·빛 연출 도우미)의 본체.
- * 같은 거리 일러스트 4종을 나란히 놓고 빛의 성격만 비교하는 창작 참고용 정적 보드다.
- * 실시간 날씨·예보 데이터가 아니며, 아래 위치 예보 검색(MET Norway)과 섞지 않는다.
- * featured 큐레이션(실검색 타일)과도 별개다 — 이 보드는 검색과 무관하게 항상 놓인다.
+ * 날씨·빛 참고판 — 같은 거리 그림 넷을 나란히 두고, 누른 그림의 빛 읽기만 한 줄로 보여 준다.
+ * 실시간 날씨·예보 데이터가 아니며, 위의 위치 예보 검색(MET Norway)과 섞지 않는다.
  */
 export function WeatherLightBoard() {
+  const bt = useBilingual("WeatherLightBoard");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = WEATHER_LIGHT_PANELS.find((panel) => panel.id === selectedId);
   return (
-    <section aria-labelledby="weather-light-board-heading" className="space-y-3">
-      <div>
-        <h2 id="weather-light-board-heading" className="text-lg font-bold">같은 거리, 네 가지 빛</h2>
-        <p className="mt-1 text-sm leading-6 text-fg-2">
+    <section aria-labelledby="weather-light-board-heading" className="grid gap-4">
+      <h2 id="weather-light-board-heading" className="text-lg font-bold">{bt("같은 거리, 네 가지 빛", "One street, four lights")}</h2>
+      <PageExtra>
+        <p className="m-0 max-w-[60ch] text-sm leading-6 text-fg-2">
           같은 거리 풍경을 맑음·흐림·비·노을로 바꿔 그린 창작 참고용 일러스트 보드예요.
           장면의 날씨를 정할 때 그림자 방향·색온도·반사가 어떻게 달라지는지 비교하세요.
-          실시간 날씨나 예보 자료가 아니며, 위치 예보 검색은 아래에서 이용해요.
+          실시간 날씨나 예보 자료가 아니며, 위치 예보는 검색 칸에서 찾아요.
         </p>
+      </PageExtra>
+      <div className="weather-light-grid">
+        {WEATHER_LIGHT_PANELS.map((panel) => (
+          <WeatherLightPanelCard key={panel.id} panel={panel} selected={panel.id === selectedId}
+            onSelect={() => setSelectedId((current) => current === panel.id ? null : panel.id)} />
+        ))}
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {WEATHER_LIGHT_PANELS.map((panel) => <WeatherLightPanelCard key={panel.id} panel={panel} />)}
-      </div>
+      <p role="status" className="m-0 max-w-[60ch] text-sm leading-6 text-fg-2 empty:hidden">{selected?.note}</p>
     </section>
   );
 }

@@ -1,4 +1,3 @@
-import { Pause, Play } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
@@ -48,8 +47,7 @@ export function ScenePanel({
   const upright = narrow && (ratio === "tall" || ratio === "fill");
   const picture = upright && media.tall ? media.tall : media.wide;
   const file = clipFile(media, upright, narrow || playback === "hover" || ratio === "square");
-  // 이름도 멈춤 단추도 없는 장식 그림은 한 번(5초)만 움직이고 쉰다.
-  const state = useScenePlayback(file !== undefined, playback, decorative ? 1 : undefined);
+  const state = useScenePlayback(file !== undefined, playback);
 
   return (
     <div className={cn("scene-panel", className)} data-ratio={ratio} data-running={state.running} style={cropStyle(picture)}>
@@ -86,16 +84,6 @@ export function ScenePanel({
         ) : null}
       </div>
       {children}
-      {state.attached && playback === "view" && !decorative ? (
-        <button
-          type="button"
-          className="scene-panel__toggle"
-          onClick={state.toggle}
-          aria-label={state.running ? bt("장면 멈춤", "Pause scene") : bt("장면 재생", "Play scene")}
-        >
-          {state.running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
-        </button>
-      ) : null}
     </div>
   );
 }

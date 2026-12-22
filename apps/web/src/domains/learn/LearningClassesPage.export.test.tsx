@@ -11,6 +11,7 @@ import {
   escapeLearningClassesCsvCell,
   parseClassLevelFilterParam,
 } from "./learning-classes-csv";
+import { openMoreItem } from "./learn-scene-head.test-support";
 
 afterEach(() => {
   cleanup();
@@ -41,12 +42,10 @@ describe("LearningClassesPage level filter & curriculum CSV", () => {
       </MemoryRouter>,
     );
 
-    const starterBtn = screen.getByRole("button", { name: "처음 시작" });
+    const starterBtn = screen.getByRole("button", { name: "입문" });
     expect(starterBtn.getAttribute("aria-pressed")).toBe("true");
 
-    const exportBtn = screen.getByRole("button", { name: "커리큘럼·수강 현황 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("커리큘럼·수강 현황 CSV"));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

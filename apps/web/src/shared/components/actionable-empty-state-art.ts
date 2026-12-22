@@ -5,10 +5,10 @@ export type ActionableEmptyStateArt = "search" | "library" | "notifications" | "
 export type ActionableEmptyStateArtOption = ActionableEmptyStateArt | "none";
 
 export const ACTIONABLE_EMPTY_STATE_ART: Readonly<Record<ActionableEmptyStateArt, string>> = {
-  search: "/brand/empty-states/empty-no-results.webp",
-  library: "/brand/empty-states/empty-library.webp",
-  notifications: "/brand/empty-states/empty-notifications.webp",
-  team: "/brand/empty-states/empty-team-collab.webp",
-  market: "/brand/empty-states/empty-market-shelf.webp",
-  generic: "/brand/empty-states/empty-no-works.webp",
+  search: "/brand/ink-tide/states/search.webp",
+  library: "/brand/ink-tide/states/shelf.webp",
+  notifications: "/brand/ink-tide/states/mailbox.webp",
+  team: "/brand/ink-tide/states/table.webp",
+  market: "/brand/ink-tide/states/basket.webp",
+  generic: "/brand/ink-tide/states/blank.webp",
 };

@@ -1,5 +1,6 @@
 import { ExternalLink, KeyRound, ShieldAlert } from "lucide-react";
 import { Link } from "react-router-dom";
+import { EngineeringFold } from "./EngineeringFold";
 import { externalLinkForName } from "./engineering-external-links";
 import {
   FREE_AI_TOKEN_CATEGORIES,
@@ -64,30 +65,24 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
     visibleCategories.length > 0 || routes.length > 0 || cautions.length > 0;
 
   return (
-    <section className="border-t border-line bg-canvas px-5 py-14 sm:px-10 lg:px-16">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-3xl">
-            <p className="flex items-center gap-2 text-xs font-bold tracking-[0.025em] text-accent">
-              <KeyRound aria-hidden="true" className="h-3.5 w-3.5" />
-              {tr("실전 정리 · 발표 자료", "Field guide · Seminar material")}
-            </p>
-            <h2 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-fg">
-              {tr("무료로 AI 토큰을 쓰는 방법", "How to use AI tokens for free")}
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-fg-2">
-              {tr(
-                "무료로 AI를 쓰는 길은 다섯 갈래로 나뉩니다. 제공자 무료 티어, 무료 모델 라우터, 본인 키를 등록하는 BYOK, 토큰 요금이 없는 로컬·온디바이스 추론, 그리고 기간이 정해진 체험 크레딧입니다. 아래 표의 수치와 상태는 각 제공자의 공식 요금·문서 페이지에서 확인한 것만 적었고, 종료된 무료 티어는 종료됐다고 그대로 표시했습니다.",
-                "There are five roads to free AI: provider free tiers, free-model routers, BYOK with your own key, local and on-device inference with no token bill, and time-boxed trial credits. Every figure and status below was checked on the provider's official pricing or docs pages, and ended free tiers are labelled as ended.",
-              )}
-            </p>
-          </div>
-          <p className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2">
-            {tr("공식 페이지 확인일", "Verified on official pages")}:{" "}
-            {FREE_AI_TOKEN_GUIDE_VERIFIED_ON}
-          </p>
-        </div>
-
+    <EngineeringFold
+      id="free-ai-tokens"
+      titleId="free-ai-tokens-title"
+      title={tr("무료로 AI 쓰는 법", "Using AI for free")}
+      badge={visibleCategories.reduce((sum, group) => sum + group.methods.length, 0)}
+      icon={KeyRound}
+      open={normalizedQuery !== "" && hasAnyContent}
+    >
+      <p className="text-sm leading-7 text-fg-2">
+        {tr(
+          "무료로 AI를 쓰는 길은 다섯 갈래로 나뉩니다. 제공자 무료 티어, 무료 모델 라우터, 본인 키를 등록하는 BYOK, 토큰 요금이 없는 로컬·온디바이스 추론, 그리고 기간이 정해진 체험 크레딧입니다. 아래 표의 수치와 상태는 각 제공자의 공식 요금·문서 페이지에서 확인한 것만 적었고, 종료된 무료 티어는 종료됐다고 그대로 표시했습니다.",
+          "There are five roads to free AI: provider free tiers, free-model routers, BYOK with your own key, local and on-device inference with no token bill, and time-boxed trial credits. Every figure and status below was checked on the provider's official pricing or docs pages, and ended free tiers are labelled as ended.",
+        )}
+      </p>
+      <p className="mt-3 text-xs font-bold text-fg-3">
+        {tr("공식 페이지 확인일", "Verified on official pages")}: {FREE_AI_TOKEN_GUIDE_VERIFIED_ON}
+      </p>
+      <div>
         {!hasAnyContent && normalizedQuery ? (
           <p className="mt-8 rounded-2xl border border-dashed border-line bg-card px-4 py-5 text-sm text-fg-2">
             {tr(
@@ -98,8 +93,8 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
         ) : null}
 
         {visibleCategories.map(({ category, methods }) => (
-          <div className="mt-12" key={category.id}>
-            <h3 className="text-xl font-bold tracking-[-0.02em] text-fg">
+          <div className="mt-8" key={category.id}>
+            <h3 className="text-lg font-bold text-fg">
               {pickLocalized(category.title)}
             </h3>
             <p className="mt-1.5 max-w-3xl text-sm leading-6 text-fg-2">
@@ -112,7 +107,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
                   : undefined;
                 return (
                   <article
-                    className="flex flex-col rounded-[1.25rem] border border-line bg-card p-5"
+                    className="flex flex-col border-b border-line pb-5"
                     key={method.id}
                   >
                     <div className="flex flex-wrap items-center gap-2">
@@ -148,7 +143,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
                     <div className="mt-4 pt-1">
                       {externalUrl ? (
                         <a
-                          className="inline-flex items-center gap-1.5 text-sm font-bold text-accent underline decoration-accent/50 underline-offset-4 hover:text-accent"
+                          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-accent underline decoration-accent/50 underline-offset-4 hover:text-accent"
                           href={externalUrl}
                           rel="noreferrer"
                           target="_blank"
@@ -158,7 +153,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
                         </a>
                       ) : method.internalHref ? (
                         <Link
-                          className="inline-flex items-center gap-1.5 text-sm font-bold text-accent underline decoration-accent/50 underline-offset-4 hover:text-accent"
+                          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-accent underline decoration-accent/50 underline-offset-4 hover:text-accent"
                           to={method.internalHref}
                         >
                           {tr("툰스튜디오에서 열기", "Open in ToonStudio")}
@@ -173,8 +168,8 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
         ))}
 
         {routes.length > 0 ? (
-          <div className="mt-14">
-            <h3 className="text-xl font-bold tracking-[-0.02em] text-fg">
+          <div className="mt-8">
+            <h3 className="text-lg font-bold text-fg">
               {tr("툰스튜디오는 이렇게 씁니다", "How ToonStudio actually does it")}
             </h3>
             <p className="mt-1.5 max-w-3xl text-sm leading-6 text-fg-2">
@@ -186,7 +181,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               {routes.map((route) => (
                 <article
-                  className="rounded-[1.25rem] border border-line bg-card p-5"
+                  className="border-b border-line pb-5"
                   key={route.id}
                 >
                   <h4 className="text-base font-bold text-fg">
@@ -211,7 +206,7 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
         ) : null}
 
         {cautions.length > 0 ? (
-          <div className="mt-14 rounded-[1.25rem] border border-warn/30 bg-warn/5 p-5 sm:p-6">
+          <div className="mt-8">
             <h3 className="flex items-center gap-2 text-lg font-bold tracking-[-0.02em] text-warn">
               <ShieldAlert aria-hidden="true" className="h-5 w-5" />
               {tr("쓰기 전에 확인할 것", "Check before you rely on it")}
@@ -224,6 +219,6 @@ export function EngineeringFreeAiTokenGuide({ query = "" }: { query?: string }) 
           </div>
         ) : null}
       </div>
-    </section>
+    </EngineeringFold>
   );
 }

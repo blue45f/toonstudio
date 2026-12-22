@@ -31,6 +31,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+}
+
 describe("NotificationSettingsPage focus presets, URL search & CSV export", () => {
   it("applies essential-only and mute-all presets, syncs category search, and builds UTF-8 BOM CSV", () => {
     render(
@@ -40,7 +44,8 @@ describe("NotificationSettingsPage focus presets, URL search & CSV export", () =
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId("notification-preset-essential"));
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitem", { name: "핵심만 받기" }));
     const afterEssential = useEngagement.getState().notificationCategorySettings;
     expect(afterEssential.release).toBe(true);
     expect(afterEssential.production).toBe(true);
@@ -55,7 +60,8 @@ describe("NotificationSettingsPage focus presets, URL search & CSV export", () =
     expect(screen.getByTestId("notif-settings-url").textContent).toContain("q=");
     expect(screen.getAllByRole("switch")).toHaveLength(1);
 
-    fireEvent.click(screen.getByTestId("notification-preset-mute-all"));
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitem", { name: "모두 끄기" }));
     expect(useEngagement.getState().notificationCategorySettings.production).toBe(false);
 
     const csv = buildNotificationSettingsCsv(afterEssential);

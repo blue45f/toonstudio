@@ -101,7 +101,16 @@ describe("MarketHomePage", () => {
       ["3D", "/market/browse?kind=3d-asset"],
       ["소품", `/market/browse?kind=asset&tag=${encodeURIComponent("소품")}`],
     ]);
-    // 종류마다 장면 한 장. 이름은 그림 아래 이름표가 읽는다.
+    // 도구 그림 여섯 장은 저장소에 실제로 있는 파일이고, 소품만 장면을 쓴다.
+    expect([...container.querySelectorAll(".market-kind-tiles img.market-kind-art")].map((image) => [image.getAttribute("src"), image.getAttribute("alt")])).toEqual([
+      ["/brand/ink-tide/tools/line.webp", ""],
+      ["/brand/ink-tide/jobs/background.webp", ""],
+      ["/brand/ink-tide/tools/pose.webp", ""],
+      ["/brand/ink-tide/tools/tone.webp", ""],
+      ["/brand/ink-tide/tools/balloon.webp", ""],
+      ["/brand/ink-tide/formats/stage.webp", ""],
+    ]);
+    // 종류마다 그림 한 장. 이름은 그림 아래 이름표가 읽는다.
     expect(container.querySelectorAll(".market-kind-tiles .picture-tile__art")).toHaveLength(7);
     const recent = screen.getByRole("heading", { name: "최근" });
     expect(heading.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

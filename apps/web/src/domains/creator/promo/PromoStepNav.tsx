@@ -19,11 +19,30 @@ const STATE_ICON: Record<PromoStepState, LucideIcon> = {
   optional: Circle,
 };
 
+/** 접힌 단계 제목 옆의 진행 표시. 뜻은 화면 읽기에도 전달한다. */
+export function PromoStepMark({ step }: { step: PromoStepStatus | undefined }) {
+  const bt = useBilingual("StudioPromoPage");
+  if (!step || step.state === "optional") return null;
+  const Icon = STATE_ICON[step.state];
+  const label = step.state === "done" ? bt("완료", "Done") : step.state === "current" ? bt("지금 할 차례", "Up next") : bt("대기", "Waiting");
+  return (
+    <span className={step.state === "todo" ? "text-fg-3" : "text-accent"}>
+      <Icon size={18} aria-hidden />
+      <span className="promo-sr-only">{label}</span>
+    </span>
+  );
+}
+
 /**
  * 홍보영상 4단계 안내 — 지금 어디까지 했고 다음에 무엇을 하면 되는지 한 줄로 보여 주고,
  * 누르면 해당 카드로 이동한다. 상태는 아이콘·문구로도 전달해 색에만 의존하지 않는다.
  */
-export function PromoStepNav({ steps, panelCount }: { steps: readonly PromoStepStatus[]; panelCount: number }) {
+export function PromoStepNav({ steps, panelCount, onSelect }: {
+  steps: readonly PromoStepStatus[];
+  panelCount: number;
+  /** 접힌 단계를 펼치고 그 자리로 옮긴다. */
+  onSelect?: (id: PromoStepId) => void;
+}) {
   const bt = useBilingual("StudioPromoPage");
   const title: Record<PromoStepId, string> = {
     plan: bt("영상 기획", "Plan"),
@@ -63,6 +82,7 @@ export function PromoStepNav({ steps, panelCount }: { steps: readonly PromoStepS
               <a
                 href={`#${PROMO_STEP_ANCHOR[step.id]}`}
                 className={cn("promo-step-link", `promo-step-link--${step.state}`)}
+                onClick={onSelect ? (event) => { event.preventDefault(); onSelect(step.id); } : undefined}
                 aria-current={step.state === "current" ? "step" : undefined}
               >
                 <span className="promo-step-icon" aria-hidden>

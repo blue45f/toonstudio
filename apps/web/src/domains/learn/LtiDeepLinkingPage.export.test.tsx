@@ -24,7 +24,8 @@ vi.mock("@/platform/education-client", () => ({
   createEducationLtiDeepLinkingResponse: vi.fn(),
 }));
 
-vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
+vi.mock("@/shared/lib/i18n-bilingual-copy", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/lib/i18n-bilingual-copy")>()),
   useBilingual: () => mocks.koOnly,
 }));
 
