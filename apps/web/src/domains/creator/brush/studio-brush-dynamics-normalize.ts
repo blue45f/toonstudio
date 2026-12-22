@@ -42,6 +42,7 @@ import {
 import { normalizeStudioBrushScatterCountFields } from "./studio-brush-dynamics-scatter-count";
 import { studioBrushMotionFilterFields, studioBrushPressureSmoothingField } from "./studio-brush-pressure-smoothing";
 import { studioBrushStrokeFalloffField } from "./studio-brush-stroke-falloff";
+import { studioBrushDensityProfileField } from "./studio-brush-density-profile";
 import { studioCspBrushExtensionsField } from "./studio-brush-stroke-color-dynamics";
 import {
   normalizeStudioBrushDualBrushSettings,
@@ -526,6 +527,7 @@ export function normalizeStudioBrushDynamicsSettings(value?: unknown): Normalize
     ...studioBrushStrokeFalloffField(source.strokeFalloff),
     ...studioBrushPressureSmoothingField(source.pressureSmoothing), ...studioBrushMotionFilterFields(source),
     taper: normalizeTaper(source.taper),
+    ...studioBrushDensityProfileField(source.densityProfile),
     tip,
     colorDynamics: normalizeStudioBrushColorDynamicsSettings(source.colorDynamics),
     grain: normalizeStudioBrushGrainSettings(source.grain),

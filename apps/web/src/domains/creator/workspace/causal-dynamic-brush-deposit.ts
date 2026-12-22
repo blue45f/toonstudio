@@ -29,7 +29,7 @@ import {
 import { studioDabColorFields } from "../brush/studio-brush-stroke-color-dynamics";
 import { smoothStudioBrushSamplePressure } from "../brush/studio-brush-pressure-smoothing";
 import { filterStudioBrushSampleMotion } from "../brush/studio-brush-motion-filter";
-import { studioBrushStrokeFalloffOpacity } from "../brush/studio-brush-stroke-falloff";
+import { studioBrushStrokeDistanceOpacity } from "../brush/studio-brush-density-profile";
 import {
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_COORDINATE_ABS as MAX_COORDINATE_ABS,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_POINTER_SPEED as MAX_POINTER_SPEED,
@@ -412,7 +412,7 @@ function dabAt(
     4_096,
   );
   const opacity = clamp01(
-    recipe.opacity * taperOpacity * studioBrushStrokeFalloffOpacity(settings.strokeFalloff, cumulativeDistance),
+    recipe.opacity * taperOpacity * studioBrushStrokeDistanceOpacity(settings, cumulativeDistance, index, recipe, direction),
   );
   const spacingScale = settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4
     && settings.spacingRatio !== null && size < recipe.size
