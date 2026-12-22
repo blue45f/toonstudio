@@ -11,6 +11,13 @@
  */
 
 import {
+  createStudioWebGpuDispatchBufferScope,
+  readbackWebGpuBufferBytes,
+  resolveStudioWebGpuBufferUsage,
+  resolveStudioWebGpuComputePipeline,
+  writeAlignedWebGpuBuffer,
+} from "../scene-3d/core-runtime/studio-webgpu-compute-device-pool";
+import {
   collectWgslComputeEntryPoints,
   inspectWgslDelimiterBalance,
   scanWgslBindingDeclarations,
@@ -288,6 +295,7 @@ export interface StudioBg3dWebGpuCommandEncoderLike {
 export interface StudioBg3dWebGpuComputePipelineLike { getBindGroupLayout: (index: number) => unknown; }
 
 export interface StudioBg3dWebGpuComputeDeviceLike {
+  readonly lost?: Promise<unknown>;
   readonly limits?: StudioBg3dWebGpuLimitsLike;
   readonly queue: {
     writeBuffer: (
@@ -297,16 +305,24 @@ export interface StudioBg3dWebGpuComputeDeviceLike {
     submit: (commandBuffers: Iterable<unknown>) => void;
   };
   createShaderModule: (descriptor: { readonly label?: string; readonly code: string }) => unknown;
-  createComputePipeline: (descriptor: {
+  createComputePipeline?: (descriptor: {
     readonly label?: string;
     readonly layout: "auto" | unknown;
     readonly compute: { readonly module: unknown; readonly entryPoint: string };
   }) => StudioBg3dWebGpuComputePipelineLike;
+  createComputePipelineAsync?: (descriptor: {
+    readonly label?: string;
+    readonly layout: "auto" | unknown;
+    readonly compute: { readonly module: unknown; readonly entryPoint: string };
+  }) => Promise<StudioBg3dWebGpuComputePipelineLike>;
   createBuffer: (descriptor: { readonly label?: string; readonly size: number; readonly usage: number }) => StudioBg3dWebGpuBufferLike;
   createBindGroup: (descriptor: {
     readonly label?: string;
     readonly layout: unknown;
-    readonly entries: readonly { readonly binding: number; readonly resource: { readonly buffer: StudioBg3dWebGpuBufferLike } }[];
+    readonly entries: readonly {
+      readonly binding: number;
+      readonly resource: { readonly buffer: StudioBg3dWebGpuBufferLike; readonly offset?: number; readonly size?: number };
+    }[];
   }) => unknown;
   createCommandEncoder: (descriptor?: { readonly label?: string }) => StudioBg3dWebGpuCommandEncoderLike;
 }
@@ -339,6 +355,7 @@ export interface StudioBg3dLiveInkWebGpuComputeDispatchInput {
   readonly tone: StudioBg3dToneOutputSettings;
   readonly giFog?: StudioBg3dLiveInkGiFogHarmonyParams;
   readonly readback?: boolean;
+  readonly useDevicePool?: boolean;
   readonly label?: string;
 }
 
@@ -388,6 +405,8 @@ export type StudioBg3dLiveInkWebGpuDispatchResult =
       readonly toneRgba: Uint8ClampedArray | null;
       readonly giFogHarmonyRgba: Uint8ClampedArray | null;
       readonly readbackCompleted: boolean;
+      readonly warmPipelineHit: boolean;
+      readonly pooledBuffersReused: number;
       readonly autoFallbackOccurred: false;
     }
   | {
@@ -517,7 +536,7 @@ export function checkStudioBg3dLiveInkWebGpuCapability(
   if (!device) return failCapability("device-missing", "WebGPU 장치가 준비되지 않아 Live Ink 컴퓨트 패스를 실행할 수 없어요.");
   const hasApi =
     typeof device.createShaderModule === "function" &&
-    typeof device.createComputePipeline === "function" &&
+    (typeof device.createComputePipeline === "function" || typeof device.createComputePipelineAsync === "function") &&
     typeof device.createBuffer === "function" &&
     typeof device.createBindGroup === "function" &&
     typeof device.createCommandEncoder === "function" &&
@@ -552,44 +571,11 @@ export function checkStudioBg3dLiveInkWebGpuCapability(
   return { supported: true, reason: null, messageKo: "WebGPU Live Ink 컴퓨트 패스를 실행할 수 있어요.", workgroups: [wg.x, wg.y, 1] as const };
 }
 
-function resolveGpuBufferUsage() {
-  const host = globalThis as unknown as {
-    readonly GPUBufferUsage?: Record<"MAP_READ" | "COPY_SRC" | "COPY_DST" | "UNIFORM" | "STORAGE", number>;
-    readonly GPUMapMode?: { readonly READ: number };
-  };
-  return {
-    MAP_READ: host.GPUBufferUsage?.MAP_READ ?? 0x0001,
-    COPY_SRC: host.GPUBufferUsage?.COPY_SRC ?? 0x0004,
-    COPY_DST: host.GPUBufferUsage?.COPY_DST ?? 0x0008,
-    UNIFORM: host.GPUBufferUsage?.UNIFORM ?? 0x0040,
-    STORAGE: host.GPUBufferUsage?.STORAGE ?? 0x0080,
-    MAP_MODE_READ: host.GPUMapMode?.READ ?? 0x0001,
-  };
-}
-
 const unavailableResult = (
   reason: StudioBg3dLiveInkWebGpuUnavailableReason,
   messageKo: string,
 ): StudioBg3dLiveInkWebGpuDispatchResult =>
   Object.freeze({ status: "unavailable" as const, backend: "webgpu-compute" as const, reason, messageKo, autoFallbackOccurred: false as const });
-
-async function readbackRgbaBuffer(
-  staging: StudioBg3dWebGpuBufferLike,
-  pixelBytes: number,
-  mapReadMode: number,
-): Promise<Uint8ClampedArray> {
-  if (typeof staging.mapAsync !== "function" || typeof staging.getMappedRange !== "function") {
-    throw new Error("스테이징 버퍼에 mapAsync/getMappedRange가 구현되어 있지 않아요.");
-  }
-  await staging.mapAsync(mapReadMode, 0, pixelBytes);
-  try {
-    const out = new Uint8ClampedArray(pixelBytes);
-    out.set(new Uint8Array(staging.getMappedRange(0, pixelBytes), 0, pixelBytes));
-    return out;
-  } finally {
-    staging.unmap?.();
-  }
-}
 
 /**
  * G-Buffer(packed Color RGBA + normalized Depth + packed Normal RGBA)에서 단일 WebGPU 컴퓨트 패스로
@@ -617,58 +603,55 @@ export async function dispatchStudioBg3dLiveInkWebGpuCompute(
   }
 
   const label = input.label ?? "toonstudio-bg3d-live-ink-lt-compute";
-  const usage = resolveGpuBufferUsage();
+  const usePool = input.useDevicePool !== false;
+  const usage = resolveStudioWebGpuBufferUsage();
   const uniforms = packStudioBg3dLiveInkComputeUniforms({
     width: gbuffer.width, height: gbuffer.height, line, tone, giFog, window: gbuffer.window,
   });
   const wantReadback = input.readback !== false;
-  const allocatedBuffers: StudioBg3dWebGpuBufferLike[] = [];
-  const trackBuffer = (suffix: string, size: number, bufUsage: number) => {
-    const buffer = device.createBuffer({ label: `${label}:${suffix}`, size, usage: bufUsage });
-    allocatedBuffers.push(buffer);
-    return buffer;
-  };
+  const scope = createStudioWebGpuDispatchBufferScope(device, usePool, label);
 
   try {
-    const uniformBuf = trackBuffer("uniforms", uniforms.byteLength, usage.UNIFORM | usage.COPY_DST);
-    const colorBuf = trackBuffer("gbuf-color", pixelBytes, usage.STORAGE | usage.COPY_DST);
-    const depthBuf = trackBuffer("gbuf-depth", pixelBytes, usage.STORAGE | usage.COPY_DST);
-    const normalBuf = trackBuffer("gbuf-normal", pixelBytes, usage.STORAGE | usage.COPY_DST);
-    const outUsage = wantReadback ? usage.STORAGE | usage.COPY_SRC : usage.STORAGE;
-    const outLineBuf = trackBuffer("out-main-line", pixelBytes, outUsage);
-    const outToneBuf = trackBuffer("out-tone", pixelBytes, outUsage);
-    const outGiFogBuf = trackBuffer("out-gi-fog", pixelBytes, outUsage);
+    const pipelineRes = await resolveStudioWebGpuComputePipeline(device, usePool, "studio-bg3d-live-ink-lt", {
+      wgsl: WGSL_STUDIO_BG3D_LIVE_INK_COMPUTE,
+      entryPoint: STUDIO_BG3D_LIVE_INK_COMPUTE_ENTRY_POINT,
+      label: `${label}:pipeline`,
+    });
+    const inStorageUsage = usePool ? usage.STORAGE | usage.COPY_DST | usage.COPY_SRC : usage.STORAGE | usage.COPY_DST;
+    const outStorageUsage = usePool ? usage.STORAGE | usage.COPY_DST | usage.COPY_SRC : (wantReadback ? usage.STORAGE | usage.COPY_SRC : usage.STORAGE);
+    const uniformBuf = scope.temp(usage.UNIFORM | usage.COPY_DST, uniforms.byteLength, "uniforms");
+    const colorBuf = scope.temp(inStorageUsage, pixelBytes, "gbuf-color");
+    const depthBuf = scope.temp(inStorageUsage, pixelBytes, "gbuf-depth");
+    const normalBuf = scope.temp(inStorageUsage, pixelBytes, "gbuf-normal");
+    const outLineBuf = scope.temp(outStorageUsage, pixelBytes, "out-main-line");
+    const outToneBuf = scope.temp(outStorageUsage, pixelBytes, "out-tone");
+    const outGiFogBuf = scope.temp(outStorageUsage, pixelBytes, "out-gi-fog");
     const staging = wantReadback
       ? [
-          trackBuffer("readback-line", pixelBytes, usage.MAP_READ | usage.COPY_DST),
-          trackBuffer("readback-tone", pixelBytes, usage.MAP_READ | usage.COPY_DST),
-          trackBuffer("readback-gi-fog", pixelBytes, usage.MAP_READ | usage.COPY_DST),
+          scope.temp(usage.MAP_READ | usage.COPY_DST, pixelBytes, "readback-line"),
+          scope.temp(usage.MAP_READ | usage.COPY_DST, pixelBytes, "readback-tone"),
+          scope.temp(usage.MAP_READ | usage.COPY_DST, pixelBytes, "readback-gi-fog"),
         ] as const
       : null;
 
-    device.queue.writeBuffer(uniformBuf, 0, uniforms.buffer, 0, uniforms.byteLength);
-    device.queue.writeBuffer(colorBuf, 0, gbuffer.colorRgba.buffer, gbuffer.colorRgba.byteOffset, pixelBytes);
-    device.queue.writeBuffer(depthBuf, 0, gbuffer.depth.buffer, gbuffer.depth.byteOffset, pixelBytes);
-    device.queue.writeBuffer(normalBuf, 0, gbuffer.normalRgba.buffer, gbuffer.normalRgba.byteOffset, pixelBytes);
+    writeAlignedWebGpuBuffer(device.queue, uniformBuf, uniforms.buffer);
+    writeAlignedWebGpuBuffer(device.queue, colorBuf, gbuffer.colorRgba);
+    writeAlignedWebGpuBuffer(device.queue, depthBuf, gbuffer.depth);
+    writeAlignedWebGpuBuffer(device.queue, normalBuf, gbuffer.normalRgba);
 
-    const shaderModule = device.createShaderModule({ label: `${label}:shader`, code: WGSL_STUDIO_BG3D_LIVE_INK_COMPUTE });
-    const pipeline = device.createComputePipeline({
-      label: `${label}:pipeline`,
-      layout: "auto",
-      compute: { module: shaderModule, entryPoint: STUDIO_BG3D_LIVE_INK_COMPUTE_ENTRY_POINT },
-    });
+    const bindEntries: readonly (readonly [StudioBg3dWebGpuBufferLike, number])[] = [
+      [uniformBuf, uniforms.byteLength], [colorBuf, pixelBytes], [depthBuf, pixelBytes], [normalBuf, pixelBytes],
+      [outLineBuf, pixelBytes], [outToneBuf, pixelBytes], [outGiFogBuf, pixelBytes],
+    ];
     const bindGroup = device.createBindGroup({
       label: `${label}:bind-group`,
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [uniformBuf, colorBuf, depthBuf, normalBuf, outLineBuf, outToneBuf, outGiFogBuf].map((buffer, binding) => ({
-        binding,
-        resource: { buffer },
-      })),
+      layout: pipelineRes.pipeline.getBindGroupLayout(0),
+      entries: bindEntries.map(([buffer, size], binding) => ({ binding, resource: { buffer, offset: 0, size } })),
     });
 
     const encoder = device.createCommandEncoder({ label: `${label}:encoder` });
     const pass = encoder.beginComputePass({ label: `${label}:pass` });
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipelineRes.pipeline);
     pass.setBindGroup(0, bindGroup);
     pass.dispatchWorkgroups(capability.workgroups[0], capability.workgroups[1], capability.workgroups[2]);
     pass.end();
@@ -683,11 +666,14 @@ export async function dispatchStudioBg3dLiveInkWebGpuCompute(
     let toneRgba: Uint8ClampedArray | null = null;
     let giFogHarmonyRgba: Uint8ClampedArray | null = null;
     if (staging) {
-      [mainLineRgba, toneRgba, giFogHarmonyRgba] = await Promise.all([
-        readbackRgbaBuffer(staging[0], pixelBytes, usage.MAP_MODE_READ),
-        readbackRgbaBuffer(staging[1], pixelBytes, usage.MAP_MODE_READ),
-        readbackRgbaBuffer(staging[2], pixelBytes, usage.MAP_MODE_READ),
+      const [lineBytes, toneBytes, giBytes] = await Promise.all([
+        readbackWebGpuBufferBytes(staging[0], pixelBytes, usage.MAP_MODE_READ),
+        readbackWebGpuBufferBytes(staging[1], pixelBytes, usage.MAP_MODE_READ),
+        readbackWebGpuBufferBytes(staging[2], pixelBytes, usage.MAP_MODE_READ),
       ]);
+      mainLineRgba = new Uint8ClampedArray(lineBytes.buffer, lineBytes.byteOffset, lineBytes.byteLength);
+      toneRgba = new Uint8ClampedArray(toneBytes.buffer, toneBytes.byteOffset, toneBytes.byteLength);
+      giFogHarmonyRgba = new Uint8ClampedArray(giBytes.buffer, giBytes.byteOffset, giBytes.byteLength);
     }
 
     return Object.freeze({
@@ -698,14 +684,15 @@ export async function dispatchStudioBg3dLiveInkWebGpuCompute(
         uniform: uniforms.byteLength, colorRgba: pixelBytes, depth: pixelBytes, normalRgba: pixelBytes,
         outMainLineRgba: pixelBytes, outToneRgba: pixelBytes, outGiFogHarmonyRgba: pixelBytes,
       }),
-      mainLineRgba, toneRgba, giFogHarmonyRgba, readbackCompleted: staging !== null, autoFallbackOccurred: false as const,
+      mainLineRgba, toneRgba, giFogHarmonyRgba, readbackCompleted: staging !== null,
+      warmPipelineHit: pipelineRes.warmPipelineHit, pooledBuffersReused: scope.getReusedCount(),
+      autoFallbackOccurred: false as const,
     });
   } catch (error) {
+    scope.markFailed();
     const detail = error instanceof Error ? error.message : String(error);
     return unavailableResult("dispatch-failed", `WebGPU Live Ink 컴퓨트 패스 실행 중 오류가 발생했어요: ${detail}`);
   } finally {
-    for (const buffer of allocatedBuffers) {
-      try { buffer.destroy(); } catch { /* 이미 해제된 GPU 버퍼 정리 오류는 무시한다. */ }
-    }
+    scope.finish();
   }
 }

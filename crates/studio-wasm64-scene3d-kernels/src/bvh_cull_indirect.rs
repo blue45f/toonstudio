@@ -9,6 +9,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::simd_math::frustum_cull_and_dist_sq_4;
 use crate::{clamp01_f32, sqrt_f32, Scene3dKernelError};
 
 /// `cull_frustum_cutaway_and_pack_indirect` 플래그 비트.
@@ -171,33 +172,8 @@ pub fn cull_frustum_cutaway_and_pack_indirect(
     let mut visible_entries: Vec<(u32, u8, usize)> = Vec::with_capacity(object_count);
     let mut cutaway_count = 0usize;
 
-    for i in 0..object_count {
+    let mut classify_object = |i: usize, inside_frustum: bool, dist_sq: f32| {
         let b = i * CULL_BOUNDS_NORMAL_STRIDE;
-        let min = [
-            bounds_and_normals[b],
-            bounds_and_normals[b + 1],
-            bounds_and_normals[b + 2],
-        ];
-        let max = [
-            bounds_and_normals[b + 3],
-            bounds_and_normals[b + 4],
-            bounds_and_normals[b + 5],
-        ];
-        let normal = [
-            bounds_and_normals[b + 6],
-            bounds_and_normals[b + 7],
-            bounds_and_normals[b + 8],
-        ];
-        let role = roles_and_groups[i * CULL_ROLE_GROUP_STRIDE];
-        let group_id = roles_and_groups[i * CULL_ROLE_GROUP_STRIDE + 1];
-
-        let cx = (min[0] + max[0]) * 0.5;
-        let cy = (min[1] + max[1]) * 0.5;
-        let cz = (min[2] + max[2]) * 0.5;
-        let dx = cx - cam[0];
-        let dy = cy - cam[1];
-        let dz = cz - cam[2];
-        let dist_sq = dx * dx + dy * dy + dz * dz;
         let lod: u8 = if dist_sq <= lod0_sq {
             0
         } else if dist_sq <= lod1_sq {
@@ -208,12 +184,16 @@ pub fn cull_frustum_cutaway_and_pack_indirect(
             3
         };
         out_lod[i] = lod;
-
-        if !aabb_in_frustum(&planes, min, max) {
+        if !inside_frustum {
             out_visibility[i] = VIS_CULLED;
             out_opacity[i] = 0.0;
-            continue;
+            return;
         }
+        let cx = (bounds_and_normals[b] + bounds_and_normals[b + 3]) * 0.5;
+        let cy = (bounds_and_normals[b + 1] + bounds_and_normals[b + 4]) * 0.5;
+        let cz = (bounds_and_normals[b + 2] + bounds_and_normals[b + 5]) * 0.5;
+        let role = roles_and_groups[i * CULL_ROLE_GROUP_STRIDE];
+        let group_id = roles_and_groups[i * CULL_ROLE_GROUP_STRIDE + 1];
 
         let mut is_cutaway = false;
         if auto_cutaway {
@@ -225,28 +205,62 @@ pub fn cull_frustum_cutaway_and_pack_indirect(
                 || role == ARCH_ROLE_WALL_LEFT
                 || role == ARCH_ROLE_WALL_RIGHT
             {
-                let to_wall_dot = dx * view_dx + dz * view_dz;
-                let normal_dot = normal[0] * view_dx + normal[2] * view_dz;
+                let to_wall_dot = (cx - cam[0]) * view_dx + (cz - cam[2]) * view_dz;
+                let normal_dot =
+                    bounds_and_normals[b + 6] * view_dx + bounds_and_normals[b + 8] * view_dz;
                 if to_wall_dot > 0.0 && normal_dot > 0.0 {
                     is_cutaway = true;
                 }
             }
         }
-
         if is_cutaway {
             cutaway_count += 1;
             out_opacity[i] = cutaway_alpha;
             if cutaway_alpha <= 1e-4 {
                 out_visibility[i] = VIS_CULLED;
-                continue;
+                return;
             }
             out_visibility[i] = VIS_CUTAWAY_TRANSLUCENT;
         } else {
             out_visibility[i] = VIS_OPAQUE;
             out_opacity[i] = 1.0;
         }
-
         visible_entries.push((group_id, lod, i));
+    };
+
+    // 4-인스턴스 동시 f32x4 SIMD128 절두체 판정 + 거리 제곱 계산
+    let simd_groups = object_count / 4;
+    for g in 0..simd_groups {
+        let base_i = g * 4;
+        let mut min_x = [0.0f32; 4];
+        let mut min_y = [0.0f32; 4];
+        let mut min_z = [0.0f32; 4];
+        let mut max_x = [0.0f32; 4];
+        let mut max_y = [0.0f32; 4];
+        let mut max_z = [0.0f32; 4];
+        for lane in 0..4 {
+            let b = (base_i + lane) * CULL_BOUNDS_NORMAL_STRIDE;
+            min_x[lane] = bounds_and_normals[b];
+            min_y[lane] = bounds_and_normals[b + 1];
+            min_z[lane] = bounds_and_normals[b + 2];
+            max_x[lane] = bounds_and_normals[b + 3];
+            max_y[lane] = bounds_and_normals[b + 4];
+            max_z[lane] = bounds_and_normals[b + 5];
+        }
+        let (inside4, dist_sq4) =
+            frustum_cull_and_dist_sq_4(&planes, cam, min_x, min_y, min_z, max_x, max_y, max_z);
+        for lane in 0..4 {
+            classify_object(base_i + lane, inside4[lane], dist_sq4[lane]);
+        }
+    }
+    for i in (simd_groups * 4)..object_count {
+        let b = i * CULL_BOUNDS_NORMAL_STRIDE;
+        let min = [bounds_and_normals[b], bounds_and_normals[b + 1], bounds_and_normals[b + 2]];
+        let max = [bounds_and_normals[b + 3], bounds_and_normals[b + 4], bounds_and_normals[b + 5]];
+        let dx = (min[0] + max[0]) * 0.5 - cam[0];
+        let dy = (min[1] + max[1]) * 0.5 - cam[1];
+        let dz = (min[2] + max[2]) * 0.5 - cam[2];
+        classify_object(i, aabb_in_frustum(&planes, min, max), dx * dx + dy * dy + dz * dz);
     }
 
     // 재질 그룹 오름차순 → LOD 오름차순 → 원본 인덱스 순으로 안정 패킹

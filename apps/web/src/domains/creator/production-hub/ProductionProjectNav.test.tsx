@@ -138,4 +138,25 @@ describe("ProductionProjectNav (단계 그룹 내비)", () => {
       expect(within(nav).getAllByRole("group", { name: label })).toHaveLength(1);
     }
   });
+
+  it("데스크톱(min-width: 1024px)에서는 최상위 화면 전환 메뉴가 기본 펼쳐진 상태로 렌더링된다", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(min-width: 1024px)",
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    render(
+      <MemoryRouter>
+        <ProductionProjectNav projectId="p-1" surface="settings" />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation", { name: "프로젝트 메뉴" });
+    const menu = nav.querySelector<HTMLDetailsElement>("[data-production-task-menu]");
+    expect(menu?.open).toBe(true);
+  });
 });

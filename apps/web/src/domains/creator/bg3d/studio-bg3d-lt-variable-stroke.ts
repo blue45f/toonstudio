@@ -1,4 +1,14 @@
+import { tryWasmStrokeLtLineResponse } from "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { studioBg3dLtStrokeCoverage } from "./studio-bg3d-lt-line-stroke";
+
+export interface StudioBg3dLtVariableStrokeOptions {
+  /** 기본 경로는 복사 없는 V8 네이티브 루프를 사용한다. WASM 상주 파이프라인·패리티 검증 시에만 true로 지정한다. */
+  readonly preferWasm?: boolean;
+}
 
 /**
  * 중심선 표본별 폭을 칠한다. 영상 전체의 평균 폭을 쓰지 않으며, 입력·출력 타일 밖을 참조하지 않는다.
@@ -10,8 +20,43 @@ export function strokeStudioBg3dLtVariableResponse(
   height: number,
   widthAt: (index: number) => number,
   midpoints = true,
+  options: StudioBg3dLtVariableStrokeOptions = {},
 ): Uint8ClampedArray {
   if (source.length !== width * height) throw new RangeError("가변 선 입력의 크기가 맞지 않아요.");
+  if (source.length === 0) return new Uint8ClampedArray(0);
+
+  if (options.preferWasm) {
+    const kernel = getReadyScene3dWasmKernel();
+    if (kernel) {
+      const variableWidths = new Float32Array(source.length);
+      let activeCount = 0;
+      for (let index = 0; index < source.length; index += 1) {
+        if (!source[index]) continue;
+        const lineWidth = widthAt(index);
+        if (!Number.isFinite(lineWidth) || lineWidth <= 0 || lineWidth > 1024) {
+          throw new RangeError("가변 선 폭이 범위를 벗어났어요.");
+        }
+        variableWidths[index] = lineWidth;
+        activeCount += 1;
+      }
+      if (activeCount === 0) return new Uint8ClampedArray(source.length);
+      const wasmStroked = tryWasmStrokeLtLineResponse(
+        {
+          response: source,
+          width,
+          height,
+          widthPx: 1,
+          variableWidths,
+          diagonalMidpoints: midpoints,
+        },
+        kernel,
+      );
+      if (wasmStroked) return wasmStroked;
+    } else {
+      void preloadScene3dWasmKernel();
+    }
+  }
+
   const result = new Uint8ClampedArray(source.length);
   const paint = (cx: number, cy: number, value: number, lineWidth: number): void => {
     if (!Number.isFinite(lineWidth) || lineWidth <= 0 || lineWidth > 1024) throw new RangeError("가변 선 폭이 범위를 벗어났어요.");

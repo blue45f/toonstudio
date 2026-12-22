@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import {
+  loadScene3dWasmKernelFromBytes,
+  resetScene3dWasmKernelCache,
+  SCENE3D_WASM64_URL,
+  type Scene3dWasmKernel,
+} from "../../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { migrateCharacterPoseV2ToV3 } from "./character-pose-migrate";
 import { solveCharacterGroundBalance } from "./character-ground-balance-solver";
 import { limitCharacterSwingTwist } from "./character-swing-twist";
@@ -18,6 +26,8 @@ import {
   evaluatePoseKeypointConfidenceGate,
   mirrorPoseEffectorOffset,
   POSE_ESTIMATION_24_KEYPOINTS,
+  solveBatchRigTwoBoneIk,
+  solveBatchWeightedTwistSlerp,
   solveHalfAngleTwistSlerp,
 } from "./character-pose-rig-kinematics";
 
@@ -184,5 +194,111 @@ describe("character pose v3 foundation", () => {
     });
     expect(heatmap.amplifiedWeight).toBeCloseTo(0.49, 5);
     expect(heatmap.rgb).toEqual([1, 0.51, 0.51]);
+  });
+});
+
+describe("character-pose-rig-kinematics WASM64 배치 IK · 트위스트 패리티 검증", () => {
+  let kernel64: Scene3dWasmKernel | null = null;
+
+  beforeAll(async () => {
+    const wasmPath = path.join(
+      path.resolve(process.cwd()),
+      "apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm",
+    );
+    expect(existsSync(wasmPath)).toBe(true);
+    const raw = readFileSync(wasmPath);
+    const bytes = new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+    kernel64 = await loadScene3dWasmKernelFromBytes(bytes, {
+      expectMemory64: true,
+      resolvedUrl: SCENE3D_WASM64_URL,
+      registerReady: false,
+    });
+  });
+
+  afterAll(() => {
+    resetScene3dWasmKernelCache(null);
+    kernel64?.dispose();
+    kernel64 = null;
+  });
+
+  it("반각 및 가중 Slerp 트위스트 분배가 WASM64와 TS 폴백 사이 1e-4 이하 패리티를 만족한다", () => {
+    const items = [
+      { quat: [0, 0, Math.SQRT1_2, Math.SQRT1_2] as const, weight: 0.5 },
+      { quat: [0.25, -0.45, 0.15, -0.84] as const, weight: 0.5 },
+      { quat: [0.3, 0.4, -0.2, 0.84] as const, weight: 0.25 },
+      { quat: [-0.5, 0.1, 0.3, 0.8] as const, weight: 0.75 },
+      { quat: [0, 0, 0, 1] as const, weight: 0.4 },
+    ];
+    const tsBatch = solveBatchWeightedTwistSlerp(items, null);
+    const wasmBatch = solveBatchWeightedTwistSlerp(items, kernel64);
+    expect(tsBatch.backend).toBe("ts-fallback");
+    expect(wasmBatch.backend).toBe("wasm64");
+    for (let i = 0; i < items.length; i += 1) {
+      for (let k = 0; k < 4; k += 1) {
+        expect(Math.abs(wasmBatch.twistQuats[i]![k]! - tsBatch.twistQuats[i]![k]!)).toBeLessThanOrEqual(1e-4);
+      }
+    }
+
+    // 싱글턴 예열 상태에서도 solveHalfAngleTwistSlerp가 WASM64를 사용해 정밀도를 유지한다.
+    resetScene3dWasmKernelCache(kernel64);
+    const halfWasm = solveHalfAngleTwistSlerp([0, 0, Math.SQRT1_2, Math.SQRT1_2]);
+    resetScene3dWasmKernelCache(null);
+    const halfTs = solveHalfAngleTwistSlerp([0, 0, Math.SQRT1_2, Math.SQRT1_2]);
+    for (let k = 0; k < 4; k += 1) {
+      expect(Math.abs(halfWasm[k]! - halfTs[k]!)).toBeLessThanOrEqual(1e-4);
+    }
+  });
+
+  it("다중 사지 Two-Bone IK 배치(폴 롤 0/1/2·바닥 접지·소프트 신장)가 WASM64와 TS 사이 1e-4 이하 패리티를 만족한다", () => {
+    const limbs = Array.from({ length: 32 }, (_, idx) => {
+      const actor = Math.floor(idx / 4);
+      const limbSlot = idx % 4;
+      const side = limbSlot % 2 === 0 ? 1 : -1;
+      const isLeg = limbSlot >= 2;
+      return {
+        root: [actor * 1.4 + side * 0.12, isLeg ? 0.96 : 1.42, 0] as const,
+        pole: [actor * 1.4 + side * 0.18, isLeg ? 0.52 : 1.12, isLeg ? 0.45 : -0.35] as const,
+        target: [
+          actor * 1.4 + side * (0.16 + (actor % 3) * 0.04),
+          isLeg ? -0.05 + (actor % 2) * 0.15 : 1.08 + (actor % 3) * 0.06,
+          isLeg ? 0.12 : 0.34,
+        ] as const,
+        upperLen: isLeg ? 0.45 : 0.31,
+        lowerLen: isLeg ? 0.44 : 0.28,
+        poleRollMode: (idx % 3) as 0 | 1 | 2,
+        floorY: 0,
+        footSoleOffset: 0.08,
+        clampFloor: isLeg,
+        softExtensionRatio: 0.995,
+      };
+    });
+
+    const tsIk = solveBatchRigTwoBoneIk(limbs, null);
+    const wasmIk = solveBatchRigTwoBoneIk(limbs, kernel64);
+    expect(tsIk.backend).toBe("ts-fallback");
+    expect(wasmIk.backend).toBe("wasm64");
+    expect(wasmIk.limbs).toHaveLength(32);
+
+    for (let i = 0; i < limbs.length; i += 1) {
+      const w = wasmIk.limbs[i]!;
+      const t = tsIk.limbs[i]!;
+      expect(w.statusBits).toBe(t.statusBits);
+      expect(w.reachable).toBe(t.reachable);
+      expect(w.floorClamped).toBe(t.floorClamped);
+      expect(Math.abs(w.bendAngleRad - t.bendAngleRad)).toBeLessThanOrEqual(1e-4);
+      expect(Math.abs(w.targetError - t.targetError)).toBeLessThanOrEqual(1e-4);
+      expect(Math.abs(w.clampedTargetY - t.clampedTargetY)).toBeLessThanOrEqual(1e-4);
+      for (let a = 0; a < 3; a += 1) {
+        expect(Math.abs(w.mid[a]! - t.mid[a]!)).toBeLessThanOrEqual(1e-4);
+        expect(Math.abs(w.end[a]! - t.end[a]!)).toBeLessThanOrEqual(1e-4);
+      }
+      // q와 -q는 동일 회전을 나타내므로 부호를 정렬해 비교한다.
+      const uDot = w.upperQuat[0] * t.upperQuat[0] + w.upperQuat[1] * t.upperQuat[1]
+        + w.upperQuat[2] * t.upperQuat[2] + w.upperQuat[3] * t.upperQuat[3];
+      const lDot = w.lowerQuat[0] * t.lowerQuat[0] + w.lowerQuat[1] * t.lowerQuat[1]
+        + w.lowerQuat[2] * t.lowerQuat[2] + w.lowerQuat[3] * t.lowerQuat[3];
+      expect(Math.abs(uDot)).toBeGreaterThan(1 - 1e-4);
+      expect(Math.abs(lDot)).toBeGreaterThan(1 - 1e-4);
+    }
   });
 });
