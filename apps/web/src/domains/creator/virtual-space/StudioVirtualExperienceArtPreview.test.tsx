@@ -20,6 +20,16 @@ describe("StudioVirtualExperienceArtPreview", () => {
     expect(svg?.querySelector("clipPath rect")?.getAttribute("height")).toBe(String(frame?.height));
     expect(view.container.querySelector("img")).toBeNull();
   });
+  it("단추나 다른 SVG 안에 넣어도 대화형 요소와 글자를 품지 않는다", () => {
+    const button = render(<button type="button"><StudioVirtualExperienceArtPreview kind="landmarks" artStyle="ink" frame={0} /></button>).container.querySelector("button");
+    expect(button?.querySelector("details, summary, a, button, input, select, textarea")).toBeNull();
+    expect(button?.textContent).toBe("");
+    cleanup();
+    const nested = render(<svg><StudioVirtualExperienceArtPreview kind="furniture" artStyle="ink" frame={0} x={-20} y={-20} width={40} height={40} /></svg>).container;
+    expect(nested.querySelector("svg svg")).toBeTruthy();
+    expect(nested.querySelector("details, summary, a, button")).toBeNull();
+  });
+
   it("범위 밖 프레임을 전체 시트로 보여주지 않는다", () => {
     const view = render(<StudioVirtualExperienceArtPreview kind="furniture" artStyle="retro" frame={16} />);
     expect(view.container.querySelector("image, img")).toBeNull();
