@@ -44,7 +44,9 @@ function PinnedEditor() {
       <StudioColorEditor session={session} onChange={change} onGestureCommit={() => { commit(); }}
         onApplyRequest={() => { commit(); }} onCancelRequest={cancel} recentColors={history.colors}
         documentColors={workspace.documentColors} error={message} historyStatus={history.status} onRetryHistory={history.retry}
-        onRequestCanvasEyedropper={workspace.onRequestSample ? () => { cancel(); workspace.sampleColor(workspace.target); } : undefined} />
+        onRequestCanvasEyedropper={workspace.onRequestSample ? () => { cancel(); workspace.sampleColor(workspace.target); } : undefined}
+        onOpenManuscriptColors={workspace.manuscriptColorCheck
+          ? () => workspace.manuscriptColorCheck?.setOpen(true) : undefined} />
     </div>
   </section>;
 }

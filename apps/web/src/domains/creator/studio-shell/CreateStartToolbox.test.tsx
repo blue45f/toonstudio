@@ -20,16 +20,12 @@ vi.mock("../ai-quick-blueprint/AiQuickBlueprintComposer", () => ({
   AiQuickBlueprintComposer: ({ initialIdea }: { readonly initialIdea: string }) =>
     <section id="ai-composer"><textarea aria-label="콘티 입력" defaultValue={initialIdea} /></section>,
 }));
-vi.mock("../ai/StudioPersonalStyleQuickHub", () => ({
-  StudioPersonalStyleQuickHub: () => <input aria-label="화풍 입력" defaultValue="" />,
-}));
 
 const initialProps: ComponentProps<typeof CreateStartToolbox> = {
   storyHref: "/create?intent=my-story",
   initialIdea: "",
   requestComposer: false,
   composerAnchorRequested: false,
-  locale: "ko",
 };
 function LocationProbe() {
   const location = useLocation();
@@ -71,7 +67,6 @@ describe("CreateStartToolbox", () => {
     expect(screen.queryByTestId("create-atelier-disclosure")).toBeNull();
     expect(screen.queryByLabelText("가이드 메모")).toBeNull();
     expect(screen.queryByLabelText("콘티 입력")).toBeNull();
-    expect(screen.queryByLabelText("화풍 입력")).toBeNull();
   });
 
   it.each([

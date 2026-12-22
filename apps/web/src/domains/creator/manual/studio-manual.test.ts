@@ -12,6 +12,7 @@ import { STUDIO_VRM_EXPORT_LICENSE_URL } from "../vrm/studio-vrm-export-vrm-exte
 import { STUDIO_VRM_THUMBNAIL_MAX_BYTES, STUDIO_VRM_USAGE_PRESETS } from "../vrm/studio-vrm-generate-export-meta";
 import { STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS } from "../vrm/studio-vrm-generate-expressions";
 
+import { MANUAL_CROSS_TOOL_CONCEPTS, MANUAL_FIVE_STAGE_FLOW } from "./manual-workbench-model";
 import { MANUAL_ARTICLES, MANUAL_CATEGORIES, MANUAL_SHORTCUTS, MANUAL_UPDATED, MANUAL_WORKSPACE_LABELS } from "./studio-manual-data";
 import {
   adjacentManualArticles,
@@ -165,7 +166,7 @@ describe("Studio user manual content", () => {
   });
 
   it("documents 2026-12-07 WASM64 brushes, filters, layer tools, unified 3D props, AI DNA, and zero-credit workflow", () => {
-    expect(MANUAL_UPDATED).toBe("2026-12-17");
+    expect(MANUAL_UPDATED).toBe("2026-12-22");
     expect(searchManual("WASM64").map((article) => article.id)).toContain("brushes");
     expect(searchManual("감산 혼색").map((article) => article.id)).toContain("brushes");
     expect(searchManual("임파스토").map((article) => article.id)).toContain("brushes");
@@ -182,6 +183,16 @@ describe("Studio user manual content", () => {
     expect(searchManual("화풍 DNA").map((article) => article.id)).toContain("ai-director");
     expect(searchManual("15초 미리듣기").map((article) => article.id)).toContain("episode-flow");
     expect(searchManual("₩0").map((article) => article.id)).toContain("ai-director");
+    expect(searchManual("색 맞추기").map((article) => article.id)).toContain("ai-director");
+  });
+
+  it("캔버스에 없는 화풍 도구를 있는 것처럼 안내하지 않고, 원고에서 쓴 색을 여는 길을 알려 준다", () => {
+    const shown = JSON.stringify(MANUAL_ARTICLES.map(({ title, summary, sections }) => ({ title, summary, sections })));
+    expect(shown).not.toMatch(/화풍 DNA|나만의 화풍|Federated|연합 학습/u);
+    expect(JSON.stringify([MANUAL_CROSS_TOOL_CONCEPTS, MANUAL_FIVE_STAGE_FLOW, MANUAL_SUGGESTED_QUERIES])).not.toMatch(/화풍 DNA|Style DNA/iu);
+    const section = findManualArticle("ai-director")?.sections.find((entry) => entry.id === "style-habit-tone-automation");
+    const guide = section?.paragraphs.join("\n") ?? "";
+    for (const label of ["원고에서 쓴 색 보기", "원고 전체에서 쓴 색·붓 보기", "거의 같은 색", "실행 취소", "말투 점검 (존댓말·반말)"]) expect(guide).toContain(label);
   });
 });
 

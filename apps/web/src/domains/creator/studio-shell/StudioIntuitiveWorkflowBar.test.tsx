@@ -239,11 +239,8 @@ describe("StudioIntuitiveWorkflowBar", () => {
     if (!drawer || !projects) throw new Error("원고 목록과 제작 도구 서랍이 필요합니다.");
     expect(projects.compareDocumentPosition(drawer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const specialtyLaunch = activeView.container.querySelector('[data-studio-specialty-quick-launch="true"]');
-    const personalStyle = activeView.container.querySelector<HTMLDetailsElement>('[data-studio-personal-style-drawer="true"]');
-    if (!specialtyLaunch || !personalStyle) throw new Error("전문 작업실과 화풍 도구의 진입점이 필요합니다.");
+    if (!specialtyLaunch) throw new Error("전문 작업실의 진입점이 필요합니다.");
     expect(projects.compareDocumentPosition(specialtyLaunch) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(projects.compareDocumentPosition(personalStyle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(personalStyle.open).toBe(false);
     fireEvent.click(screen.getByText("제작 순서와 도구 찾기"));
     const bar = await screen.findByRole("region", { name: "어떤 도구가 필요하세요?" });
     expect(within(bar).getByRole("button", { name: "처음 시작" })).toBeTruthy();

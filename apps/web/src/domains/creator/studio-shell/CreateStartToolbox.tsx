@@ -15,10 +15,6 @@ const AiComposer = lazyRetry(
   () => import("../ai-quick-blueprint/AiQuickBlueprintComposer").then((module) => ({ default: module.AiQuickBlueprintComposer })),
   "AiQuickBlueprintComposer",
 );
-const PersonalStyle = lazyRetry(
-  () => import("../ai/StudioPersonalStyleQuickHub").then((module) => ({ default: module.StudioPersonalStyleQuickHub })),
-  "StudioPersonalStyleQuickHub",
-);
 
 /** 한 번 연 도구는 접어도 작성 상태와 진행 중인 작업을 유지한다. */
 function ToolSection({ title, kind, testId, children, requested = false, anchorRequested = false }: {
@@ -47,12 +43,11 @@ function ToolSection({ title, kind, testId, children, requested = false, anchorR
   </details>;
 }
 
-export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, composerAnchorRequested, locale, children }: {
+export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, composerAnchorRequested, children }: {
   readonly storyHref: string;
   readonly initialIdea: string;
   readonly requestComposer: boolean;
   readonly composerAnchorRequested: boolean;
-  readonly locale: "ko" | "en";
   readonly children?: ReactNode | ((open: boolean) => ReactNode);
 }) {
   const bt = useBilingual("CreateStartToolbox");
@@ -95,11 +90,6 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
         <ToolSection title={bt("AI 콘티", "AI storyboard")} kind="storyboard-preview" testId="create-ai-blueprint-disclosure" requested={requestComposer} anchorRequested={composerAnchorRequested}>
           <Suspense fallback={<LoadingState variant="skeleton" label={bt("콘티 도구 불러오는 중", "Loading storyboard tools")} />}>
             <AiComposer initialIdea={initialIdea} className="mt-0 border-0 bg-transparent p-0 shadow-none sm:p-0" />
-          </Suspense>
-        </ToolSection>
-        <ToolSection title={bt("나만의 화풍", "My art style")} kind="brushes" testId="create-personal-style-disclosure">
-          <Suspense fallback={<LoadingState variant="skeleton" label={bt("화풍 도구 불러오는 중", "Loading style tools")} />}>
-            <PersonalStyle locale={locale} />
           </Suspense>
         </ToolSection>
         </div>

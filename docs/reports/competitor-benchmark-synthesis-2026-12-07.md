@@ -15,5 +15,6 @@
 
 1. **초기 진입 & 데드엔드 제거 (`Track 1`)**: 전역 내비게이션·`/studio`·`/create`·`/studio/motion-webtoon`·`/studio/manual`을 단일 SPA 왕복 동선으로 연결해 도구 탐색 단계를 줄였습니다.
 2. **개인화 화풍 (`온디바이스 Style DNA · LoRA`) 전면화**: 5개 모듈(`StudioAtelierStyleOndevicePanel`, `StudioFederatedLoraStreamPanel`, `StudioAutoStyleDnaPipelinePanel`, `StudioGlobalReflowDnaPanel`, `StudioStyleShaderPackExchangePanel`)을 캔버스와 프로젝트 허브 앞단에 배치해 일관성 스트립과 바로 잇습니다.
+   - **정정(2026-12-22, REA 20회차)**: 캔버스와 프로젝트 허브 앞단에 둔 창은 예시 데이터만 계산했고 «화풍 적용 · 진단 실행»은 안내 문구만 띄웠습니다. 그 창을 걷어내고, 열려 있는 원고의 색과 붓을 실제로 모아 거의 같은 색을 맞추는 [StudioManuscriptColorCheck.tsx](../../apps/web/src/domains/creator/color/StudioManuscriptColorCheck.tsx)로 바꿨습니다. 위 다섯 모듈은 발표 자료 허브에 남아 있습니다.
 3. **조직·팀·작품 공유 + 회차별 전환**: 조직 세계관과 공유 라이브러리(`personal|work|team|organization`)를 [OrgWorldviewPanel.tsx](../../apps/web/src/domains/creator/production-hub/OrgWorldviewPanel.tsx)에서 직접 게시·연결하고, 연재 공정 5단계 병렬 비교·게스트 검수·회차 스위처를 통합합니다.
 4. **Rust WASM64 + WebGPU 로컬 가속 (`Track C`, `Track W`)**: 서버 GPU 과금 없이 12대 물리 브러시와 이미지·메시·SSIM·오디오 연산을 브라우저 로컬에서 60fps로 처리합니다.
