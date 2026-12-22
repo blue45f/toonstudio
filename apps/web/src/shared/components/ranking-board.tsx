@@ -587,8 +587,7 @@ export function RankingBoard({
                   <span className="block truncate text-sm font-medium text-fg group-hover:text-accent">
                     {r.title.title}
                   </span>
-                  <span className="mt-0.5 block truncate text-xs text-fg-3">{r.title.synopsis}</span>
-                  <span className="flex items-center gap-1.5">
+                  <span className="mt-1 flex items-center gap-1.5">
                     <RatingInline value={r.title.stats.ratingAvg} estimated={statsAreEstimated(r.title)} size="xs" />
                     <PlatformTags availability={r.title.availability} max={1} />
                   </span>

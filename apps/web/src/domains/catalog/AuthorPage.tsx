@@ -336,7 +336,7 @@ export function AuthorPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="author-works-title" className="text-xl font-bold tracking-tight text-fg">
             {translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "작품 목록")}
-            {!loading && !error && works.length > 0 ? <span className="numeral ml-2 text-base font-semibold text-fg-3">{filteredWorks.length}</span> : null}
+            {!loading && !error && works.length > 0 ? <span className="numeral ml-2 text-base font-semibold text-fg-3">{filteredWorks.length.toLocaleString(pickLang("ko-KR", "en-US"))}</span> : null}
           </h2>
           {canFilter ? (
             <MoreMenu

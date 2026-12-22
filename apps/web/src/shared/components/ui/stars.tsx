@@ -52,8 +52,9 @@ export function Stars({
   );
 }
 
-// 평점 + 숫자 묶음. estimated=합성 지표(카카오웹툰·웹소설)면 별점을 보여주지 않고
-// "별점 정보가 없어요"로 표기한다 — 합성값을 별점인 것처럼 내보내지 않는다.
+// 평점 + 숫자 묶음. estimated=합성 지표(카카오웹툰·웹소설)면 아무것도 그리지 않는다 —
+// 합성값을 별점인 것처럼 내보내지 않고, 없다는 말을 카드마다 되풀이하지도 않는다.
+// xs 는 목록·카드용이라 별 하나와 숫자만 쓴다.
 export function RatingInline({
   value,
   count,
@@ -68,17 +69,19 @@ export function RatingInline({
   className?: string;
 }) {
   const bt = useBilingual("shared-stars");
-  if (estimated) {
-    return (
-      <span className={cx("inline-flex items-center gap-1.5", className)}>
-        <span className="text-sm text-fg-3">{bt("별점 정보가 없어요", "No rating yet")}</span>
-      </span>
-    );
-  }
+  if (estimated) return null;
+  const compact = size === "xs";
   return (
-    <span className={cx("inline-flex items-center gap-1.5", className)}>
-      <Stars value={value} size={size} />
-      <span className="numeral text-sm text-fg">{value.toFixed(1)}</span>
+    <span className={cx("inline-flex shrink-0 items-center", compact ? "gap-1" : "gap-1.5", className)}>
+      {compact ? (
+        <>
+          <Star size={SIZES.xs} strokeWidth={1.55} aria-hidden className="shrink-0 fill-accent text-accent" />
+          <span className="sr-only">{bt("별점", "Rating")} </span>
+        </>
+      ) : (
+        <Stars value={value} size={size} />
+      )}
+      <span className={cx("numeral text-fg", compact ? "text-xs" : "text-sm")}>{value.toFixed(1)}</span>
       {count != null && (
         <span className="text-xs text-fg-3 tnum">({count.toLocaleString(bt("ko-KR", "en-US"))})</span>
       )}

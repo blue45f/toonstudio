@@ -547,7 +547,7 @@ export function DesignSystemPage() {
             <StateRow caption="Stars · 0.5 단위 / RatingInline">
               <Stars value={4.5} size="md" />
               <RatingInline value={4.7} count={1820} />
-              <RatingInline value={4.2} estimated />
+              <RatingInline value={4.7} size="xs" />
             </StateRow>
 
             <StateRow caption="Select · Radix 포털(오버플로 탈출)">
