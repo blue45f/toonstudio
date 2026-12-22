@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from "rea
 import { createPortal } from "react-dom";
 
 import { formatStudioShortcutChord, matchStudioShortcut } from "../studio-app-settings";
+import { planStudioTransparentColorToggle, setStudioTransparentColorActive } from "../brush/studio-transparent-color-store";
 import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
 import { resolveNextArtistLayerName } from "../layer/studio-drawing-layer-name";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
@@ -159,8 +160,14 @@ export function StudioRadialQuickDialTriggerAndHost({
           return;
         case "tool-fill":
         case "correct-current-stroke":
-        case "toggle-transparent-color":
           if (!blocked) s.activatePrimaryCanvasTool("draw", "pen");
+          return;
+        case "toggle-transparent-color":
+          if (!blocked) {
+            const transparent = planStudioTransparentColorToggle(s);
+            s.activatePrimaryCanvasTool("draw", "pen");
+            setStudioTransparentColorActive(transparent); // 펜으로 바꾸면 꺼지므로 바꾼 다음에 켠다.
+          }
           return;
         case "tool-eraser":
           if (!blocked) s.activatePrimaryCanvasTool("draw", "eraser");

@@ -86,6 +86,20 @@ describe("StudioDrawOptionsBar", () => {
     expect(onOpacity).toHaveBeenCalledExactlyOnceWith(0.43);
   });
 
+  it.each([["pen", 1], ["shape", 0], ["pixel", 0], ["eraser", 0]] as const)(
+    "offers erasing with the current brush in %s mode: %i button",
+    (drawMode, count) => {
+      render(
+        <StudioDrawOptionsBar
+          drawMode={drawMode} brushId="pen" strokeWidth={12} brushOpacity={0.8} stabilizer={4} color="#112233"
+          quickShapeActive={false} onSelectBrush={vi.fn()} onStrokeWidthChange={vi.fn()} onOpacityChange={vi.fn()}
+          onStabilizerChange={vi.fn()} onColorChange={vi.fn()} onToggleQuickShape={vi.fn()}
+        />,
+      );
+      expect(screen.queryAllByRole("button", { name: "투명색으로 칠하기" })).toHaveLength(count);
+    },
+  );
+
   it("offers named stabilizer strength presets and exact advanced input", () => {
     const onStabilizerChange = vi.fn();
     render(

@@ -255,7 +255,7 @@ export const RADIAL_DIAL_ACTION_CATALOG: readonly RadialDialActionDefinition[] =
     id: "toggle-transparent-color",
     labelKo: "투명색 그리기",
     shortLabelKo: "투명색",
-    hintKo: "현재 브러시 질감 그대로 지우개처럼 깎아내요.",
+    hintKo: "지금 브러시의 모양·질감 그대로 지워요. 다시 고르면 원래 색으로 돌아와요.",
     iconKey: "transparent",
     linkedShortcutActionId: "toggle-transparent-color",
     defaultShortcut: "Shift+C",

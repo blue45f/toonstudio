@@ -2,6 +2,7 @@ import { Redo2, Undo2 } from "lucide-react";
 import { useEffect, useId, useState, type ComponentProps, type PointerEvent as ReactPointerEvent } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
+import { StudioTransparentColorChipMark } from "../workspace/StudioTransparentColorToggle";
 import { drawingCommandShortcut, type DrawingCommandSettings } from "./studio-drawing-command-shortcut";
 import { StudioDrawingRailPanelTools } from "./StudioDrawingRailPanelTools";
 import type { StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
@@ -220,7 +221,9 @@ export function StudioDrawingClarityCoreTools({ session: s, onOpenLayers, v4Acti
       >
         <span className="studio-drawing-color-tool">
           <StudioToolArtwork tool="color" />
-          <span className="studio-drawing-clarity-swatch" style={{ backgroundColor: s.color }} aria-hidden />
+          <span className="studio-drawing-clarity-swatch" style={{ backgroundColor: s.color }} aria-hidden>
+            <StudioTransparentColorChipMark className="inset-0 rounded-full" />
+          </span>
         </span>
         <span className="studio-drawing-rail-label">{bt("색상", "Color")}</span>
       </button>}
