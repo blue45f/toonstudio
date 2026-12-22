@@ -24,20 +24,23 @@ import type { El } from "../studio-element-model";
 import type { StudioGradientSpec } from "./gradient-engine";
 import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
+import { clipColorPatchElement, coverClipArt, type ClipCoveredArt } from "./clip-art-cover";
+import { createClipCoverage, isClipLayerShown, type ClipFrameShape } from "./clip-coverage";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
 import { clipEnclosingFolders, clipFolderGroup, splitClipGroupRuns } from "./clip-folder-groups";
-import { clipFrameArt, clipFramePanel, type ClipFrameArt } from "./clip-frame-convert";
+import { clipFrameArt, clipFramePanel, clipFrameRing } from "./clip-frame-convert";
 import {
+  clipCoverMaskSrc,
   clipLayerImage,
-  clipLayerMaskSrc,
   clipLayerTransforms,
   type ClipImageContext,
   type StudioClipLayerMedia,
   type StudioClipRgbaEncoder,
 } from "./clip-image-convert";
+import { multiplyClipPlanes, type ClipCover, type ClipPlane } from "./clip-plane";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipTimelineNotes } from "./clip-timeline-convert";
-import { clipInkElement, convertClipVectorLists, type ClipVectorContext } from "./clip-vector-convert";
+import { clipArtElement, clipLinePieces, clipVectorArt, type ClipArtPiece, type ClipVectorContext } from "./clip-vector-convert";
 
 export interface StudioClipConvertSkipEntry {
   /** 건너뛴 레이어 이름(없으면 종류로 표기). */
@@ -158,10 +161,18 @@ function clipGradientToStudioSpec(
   return { spec, notes: ["채움 그라데이션의 보간 곡선은 Studio 근사로 적용돼요."] };
 }
 
-/** 컷 틀 폴더에서 나온 컷과 테두리. */
+/** 컷 틀 폴더에서 나온 컷과, 페이지에서의 모양. */
 interface ClipFrame {
   readonly panel: El;
-  readonly borders: ClipFrameArt["borders"];
+  readonly shape: ClipFrameShape;
+}
+
+/** 이어지고 있는 클리핑 묶음. */
+interface ClipRun {
+  /** 기준 레이어의 순번. */
+  readonly base: number;
+  /** 기준 위에 쌓은 클리핑된 요소의 수. */
+  readonly size: number;
 }
 
 /**
@@ -185,7 +196,11 @@ export async function convertClipDocumentToStudioElements(
   // 컷 틀 폴더 순번 → 컷. 내용이 ID로 가리키므로 본 변환보다 먼저 모두 만든다.
   const frames = new Map<number, ClipFrame>();
   const placedFrames = new Set<number>();
+  // 벡터 레이어 순번 → 옮긴 그림. 다른 레이어를 자르는 데 쓰는 레이어만 담는다.
+  const arts = new Map<number, readonly ClipArtPiece[]>();
   const elements: El[] = [];
+  /** Studio의 클리핑으로 이을 수 있는 묶음. 기준에서 요소가 하나만 나왔고 그 위에 클리핑된 요소만 쌓였을 때만 있다. */
+  let clipRun: ClipRun | null = null;
   // `metadata()`는 한 레이어에서 여러 번 불릴 수 있어(픽셀 폴백 등) 합성 모드
   // 건너뜀을 레이어당 한 번만 기록한다.
   const blendModeReported = new Set<number>();
@@ -228,6 +243,55 @@ export async function convertClipDocumentToStudioElements(
     pace,
   });
 
+  const coverage = createClipCoverage({
+    layers: document.layers,
+    canvas: document.canvas,
+    scale,
+    mediaByLayerIndex: options.mediaByLayerIndex,
+    artOf: (index) => arts.get(index),
+    frameOf: (index) => frames.get(index)?.shape,
+    pace,
+  });
+
+  /**
+   * 레이어에서 나올 요소 `count`개를 Studio의 클리핑으로 자를 수 있는지. Studio는 같은 그룹에서 바로 아래로 이어진 클리핑 묶음의 맨 아래 요소 하나를
+   * 기준으로 삼는다. 이렇게 자른 레이어는 기준을 가리는 폴더의 마스크까지 기준에서 물려받는다. `directly`면 기준 바로 위일 때만 참이다.
+   */
+  const canClip = (layer: ClipLayer, count: number, directly = false): boolean =>
+    count === 1 && clipRun !== null && layer.clipBase === clipRun.base && (!directly || clipRun.size === 0);
+
+  /** 레이어의 요소들을 앞에 쌓는다. */
+  const place = (layer: ClipLayer, added: readonly El[]): void => {
+    elements.push(...added);
+    summary.converted += added.length;
+    if (added[0]?.clipBelow === true) clipRun = clipRun === null ? null : { ...clipRun, size: clipRun.size + 1 };
+    else if (added.length > 0) clipRun = added.length === 1 ? { base: layer.index, size: 0 } : null;
+  };
+
+  /** 클리핑의 기준은 있는데 그 모양을 몰라 자르지 못하면 알린다. */
+  const noteUnknownBase = (layer: ClipLayer, kind: string): void => {
+    const base = layer.clipBase === null ? undefined : document.layers[layer.clipBase];
+    if (base !== undefined && coverage.isShapeUnknown(base)) skip(layer, kind, "클리핑의 기준이 된 레이어의 모양을 알 수 없어 자르지 않고 가져왔어요.");
+  };
+
+  /** 도형과 선에서 `plane`이 가린 곳을 뺀다. */
+  const coverArt = (pieces: readonly ClipArtPiece[], plane: ClipPlane | null): Promise<ClipCoveredArt> | ClipCoveredArt =>
+    plane === null ? { pieces, notes: [] } : coverClipArt(pieces, { grid: coverage.grid, plane }, budget.erase, pace);
+
+  const artElements = async (pieces: ClipCoveredArt["pieces"], meta: ClipElementMeta): Promise<readonly El[]> => {
+    const made: El[] = [];
+    const factory = { createId: options.createId, meta };
+    for (const piece of pieces) made.push(piece.kind === "patch" ? await clipColorPatchElement(piece.patch, factory, options.encodeRgba) : clipArtElement(piece, factory));
+    return made;
+  };
+
+  /** 레이어를 가리는 모양 전부. 바깥에서 가리는 것이 없으면 null이고, 그때는 레이어 자신의 마스크만 있을 수 있다. */
+  const coverOf = async (layer: ClipLayer, clipped: boolean): Promise<ClipCover | null> => {
+    const outer = await coverage.surroundings(layer, clipped);
+    const plane = outer === null ? null : multiplyClipPlanes(outer, await coverage.ownMask(layer));
+    return plane === null ? null : { grid: coverage.grid, plane };
+  };
+
   /** 켜진 레이어 마스크가 조금이라도 가리는지. 마스크 값을 읽지 못했으면 가린다고 본다. */
   const isHiddenByMask = (layer: ClipLayer): boolean => {
     if (layer.mask === null || !layer.mask.enabled) return false;
@@ -236,15 +300,17 @@ export async function convertClipDocumentToStudioElements(
   };
 
   /**
-   * 레이어 하나에서 나온 편집 요소들을 넣는다. 레이어 마스크는 Studio에서 이미지 요소에만 적용되고, 클리핑은 바로 앞 요소 하나만 기준으로 삼아 요소가
-   * 여럿이면 서로를 자른다. 그래서 마스크는 붙이지 않고, 여럿일 때는 클리핑도 뺀다.
+   * 이미지가 아닌 요소들을 쌓는다. 마스크는 Studio에서 이미지 요소에만 적용되고, 클리핑은 바로 앞 요소 하나만 기준으로 삼아 요소가 여럿이면 서로를
+   * 자른다. 그래서 가리는 것을 적용하지 못하면 알린다.
    */
-  const pushLayerElements = (layer: ClipLayer, kind: string, added: readonly El[]): void => {
-    const unclip = layer.clipToBelow && added.length > 1;
-    if (unclip) skip(layer, kind, "아래 레이어에 맞춰 자르는 클리핑은 요소가 여러 개인 레이어에 적용할 수 없어 빼고 가져왔어요.");
-    if (added.length > 0 && isHiddenByMask(layer)) skip(layer, kind, "레이어 마스크는 편집 요소에 적용할 수 없어 가린 부분까지 가져왔어요.");
-    elements.push(...(unclip ? added.map((element): El => ({ ...element, clipBelow: undefined })) : added));
-    summary.converted += added.length;
+  const placeUnmasked = async (layer: ClipLayer, kind: string, added: readonly El[]): Promise<void> => {
+    if (added.length > 0) {
+      const clipped = added[0]?.clipBelow === true;
+      if (layer.clipBase !== null && !clipped) skip(layer, kind, "아래 레이어에 맞춰 자르는 클리핑은 이미지가 아닌 요소에 적용할 수 없어 빼고 가져왔어요.");
+      if (isHiddenByMask(layer)) skip(layer, kind, "레이어 마스크는 편집 요소에 적용할 수 없어 가린 부분까지 가져왔어요.");
+      if (!clipped && (await coverage.surroundings(layer, false)) !== null) skip(layer, kind, "폴더의 마스크와 클리핑은 편집 요소에 적용할 수 없어 가린 부분까지 가져왔어요.");
+    }
+    place(layer, added);
   };
 
   const groupOfFolder = (folder: ClipLayer): LayerGroup => {
@@ -266,7 +332,7 @@ export async function convertClipDocumentToStudioElements(
     return frames.size > 0 ? { noClip: true } : {};
   };
 
-  const metadata = (layer: ClipLayer, maskSrc?: string): ClipElementMeta => {
+  const metadata = (layer: ClipLayer, clipBelow = false): ClipElementMeta => {
     const folder = layer.parentIndex === null ? undefined : document.layers[layer.parentIndex];
     let blendMode: string | undefined;
     if (!layer.passThrough && layer.compositeMode !== null && layer.compositeMode !== "normal") {
@@ -282,28 +348,32 @@ export async function convertClipDocumentToStudioElements(
     const meta: ClipElementMeta = {
       name: displayName(layer),
       // 폴더의 숨김은 그룹에 적는다. 요소마다 적으면 폴더를 다시 켤 때 요소를 하나하나 켜야 한다.
-      hidden: !layer.visible || layer.timelineHidden ? true : undefined,
+      hidden: isClipLayerShown(document.layers, layer) ? undefined : true,
       locked: layer.editLocked ? true : undefined,
       opacity: layer.opacity < 1 ? layer.opacity : undefined,
       blendMode,
       groupId: folder === undefined ? undefined : groupOfFolder(folder).id,
       ...frameClip(layer),
-      clipBelow: layer.clipToBelow ? true : undefined,
+      clipBelow: clipBelow ? true : undefined,
       alphaLocked: layer.transparencyLocked ? true : undefined,
-      maskSrc,
-      maskEnabled: layer.mask !== null && !layer.mask.enabled ? false : undefined,
     };
     return meta;
   };
 
   const images: ClipImageContext = { layers: document.layers, scale, mediaByLayerIndex: options.mediaByLayerIndex, encodeRgba: options.encodeRgba };
 
-  const imageElementForLayer = async (layer: ClipLayer): Promise<El | null> => {
+  /** 레이어의 저장된 그림을 이미지 요소로 쌓는다. 그림이 없으면 false다. */
+  const placeImage = async (layer: ClipLayer): Promise<boolean> => {
     const notes = new Set<string>();
-    const image = await clipLayerImage(layer, images, notes);
-    if (image === null) return null;
+    const clipBelow = canClip(layer, 1);
+    const image = await clipLayerImage(layer, images, notes, async () => (clipBelow ? null : coverOf(layer, true)));
+    if (image === null) return false;
     for (const note of notes) skip(layer, "이미지", note);
-    return { id: options.createId(), type: "image", src: image.src, ...image.box, ...metadata(layer, image.maskSrc) } as El;
+    if (!clipBelow) noteUnknownBase(layer, "이미지");
+    const { src, maskSrc, maskEnabled, box } = image;
+    place(layer, [{ id: options.createId(), type: "image", src, ...box, ...metadata(layer, clipBelow), maskSrc, maskEnabled } as El]);
+    summary.raster += 1;
+    return true;
   };
 
   for (const layer of document.layers) {
@@ -321,7 +391,10 @@ export async function convertClipDocumentToStudioElements(
       continue;
     }
     if (framesAround(layer).length > 0) skip(layer, "컷 틀 폴더", "다른 컷 틀 안에 든 컷이라, 안쪽 내용은 안쪽 틀로만 잘랐어요.");
-    frames.set(layer.index, { panel: clipFramePanel(outline, options.createId(), { name: displayName(layer), groupId: groupOfFolder(layer).id }), borders });
+    frames.set(layer.index, {
+      panel: clipFramePanel(outline, options.createId(), { name: displayName(layer), groupId: groupOfFolder(layer).id }),
+      shape: { ring: clipFrameRing(outline), borders: clipLinePieces(borders) },
+    });
   }
 
   /** 레이어가 든 컷 가운데 아직 놓지 않은 것을 바깥 것부터 놓는다. 그래서 컷은 폴더의 맨 뒤에 온다. */
@@ -332,6 +405,7 @@ export async function convertClipDocumentToStudioElements(
       if (frame === undefined || placedFrames.has(index)) continue;
       placedFrames.add(index);
       elements.push(frame.panel);
+      clipRun = null;
       summary.converted += 1;
       summary.frame += 1;
     }
@@ -345,14 +419,18 @@ export async function convertClipDocumentToStudioElements(
     if (UNMOVED_KINDS.has(layer.kind) && clipLayerTransforms(document.layers, layer).length > 0) {
       skip(layer, "타임라인", "키프레임의 이동·크기·회전은 이미지로 가져온 레이어에만 적용돼서, 이 레이어는 변환 전 자리에 놓았어요.");
     }
+    if (coverage.hidingFolders.has(layer.index)) skip(layer, "폴더", "폴더의 마스크와 클리핑은 폴더에 남지 않고, 안에 든 이미지마다 마스크로 나눠 적었어요.");
     if (layer.kind === "folder") continue;
     if (layer.kind === "frame-folder") {
       // 폴더는 내용보다 뒤에 나오므로, 여기서 넣는 테두리는 내용 위에 온다.
       const frame = frames.get(layer.index);
       if (frame === undefined) continue;
       const meta: ClipElementMeta = { ...metadata(layer), name: `${displayName(layer)} 테두리`, groupId: groupOfFolder(layer).id };
-      for (const { ink, color, density } of frame.borders) elements.push(clipInkElement(ink, color, density, { createId: options.createId, meta }));
-      summary.converted += frame.borders.length;
+      const borders = await coverArt(frame.shape.borders, await coverage.surroundings(layer, true));
+      for (const note of borders.notes) skip(layer, "컷 틀 폴더", note);
+      elements.push(...(await artElements(borders.pieces, meta)));
+      clipRun = null;
+      summary.converted += borders.pieces.length;
       continue;
     }
     if (layer.kind === "paper") {
@@ -363,15 +441,12 @@ export async function convertClipDocumentToStudioElements(
       skip(layer, "작품 정보", "작품 정보 레이어는 메타데이터라 요소로 가져오지 않았어요.");
       continue;
     }
+    if (layer.kind === "audio") {
+      skip(layer, "오디오", "오디오 레이어의 소리는 가져오지 않았어요.");
+      continue;
+    }
     if (layer.kind === "other") {
-      const element = await imageElementForLayer(layer);
-      if (element !== null) {
-        elements.push(element);
-        summary.converted += 1;
-        summary.raster += 1;
-        continue;
-      }
-      skip(layer, "알 수 없는 레이어", "종류를 알 수 없는 레이어라 가져오지 않았어요.");
+      if (!(await placeImage(layer))) skip(layer, "알 수 없는 레이어", "종류를 알 수 없는 레이어라 가져오지 않았어요.");
       continue;
     }
 
@@ -401,7 +476,12 @@ export async function convertClipDocumentToStudioElements(
         skipped.push({ layerName: displayName(layer), kind: "색조 보정", reason: note });
         summary.skipped += 1;
       }
-      elements.push({
+      // Studio의 보정은 바로 아래 요소 하나에만 클리핑된다. 기준 위에 다른 요소가 쌓였으면 기준의 모양을 마스크로 적어 묶음 전체를 보정한다.
+      const clipBelow = canClip(layer, 1, true);
+      const masked = layer.clipBase !== null && !clipBelow;
+      const plane = multiplyClipPlanes(masked ? await coverage.surroundings(layer, true) : null, await coverage.ownMask(layer));
+      if (masked) noteUnknownBase(layer, "색조 보정");
+      place(layer, [{
         id: options.createId(),
         type: "adjustment",
         x: 0,
@@ -411,20 +491,20 @@ export async function convertClipDocumentToStudioElements(
         rotation: 0,
         adjustment: converted.adjustment.kind,
         parameters: converted.adjustment.parameters,
-        clipToBelow: layer.clipToBelow,
-        ...metadata(layer),
-      } as El);
-      summary.converted += 1;
+        clipToBelow: clipBelow,
+        ...metadata(layer, clipBelow),
+        // 보정의 마스크는 페이지 전체에 펼쳐진다.
+        maskSrc: plane === null ? undefined : await clipCoverMaskSrc({ x: 0, y: 0, width: canvasWidth, height: canvasHeight }, [], { grid: coverage.grid, plane }, options.encodeRgba),
+      } as El]);
       summary.adjustment += 1;
       continue;
     }
 
     if (layer.kind === "fill") {
-      const maskSrc = await clipLayerMaskSrc(layer, images);
-      const meta = metadata(layer, maskSrc);
+      const meta = metadata(layer, canClip(layer, 1));
       if (layer.gradient?.solidFill !== undefined && layer.gradient?.solidFill !== null) {
         const color = clipHexColor(layer.gradient.solidFill);
-        elements.push({
+        await placeUnmasked(layer, "채움", [{
           id: options.createId(),
           type: "draw",
           points: [0, 0, pageWidth, 0, pageWidth, pageHeight, 0, pageHeight, 0, 0],
@@ -432,14 +512,13 @@ export async function convertClipDocumentToStudioElements(
           strokeWidth: 1,
           fill: color,
           ...meta,
-        } as El);
-        summary.converted += 1;
+        } as El]);
         summary.fill += 1;
         continue;
       }
       const gradient = layer.gradient === null ? null : clipGradientToStudioSpec(layer.gradient);
       if (gradient !== null) {
-        elements.push({
+        await placeUnmasked(layer, "채움", [{
           id: options.createId(),
           type: "draw",
           points: [0, 0, pageWidth, 0, pageWidth, pageHeight, 0, pageHeight, 0, 0],
@@ -448,12 +527,11 @@ export async function convertClipDocumentToStudioElements(
           fill: gradient.spec.stops[0]?.color ?? "#000000",
           gradient: gradient.spec,
           ...meta,
-        } as El);
+        } as El]);
         for (const note of gradient.notes) {
           skipped.push({ layerName: displayName(layer), kind: "채움", reason: note });
           summary.skipped += 1;
         }
-        summary.converted += 1;
         summary.fill += 1;
         continue;
       }
@@ -462,22 +540,13 @@ export async function convertClipDocumentToStudioElements(
     }
 
     if (layer.kind === "text") {
-      const maskSrc = await clipLayerMaskSrc(layer, images);
-      const meta = metadata(layer, maskSrc);
       const groups = layer.text?.groups ?? [];
       if (groups.length === 0) {
-        const element = await imageElementForLayer(layer);
-        if (element !== null) {
-          elements.push(element);
-          skipped.push({ layerName: displayName(layer), kind: "텍스트", reason: "글자 내용을 읽지 못해 그린 글자 이미지로 가져왔어요." });
-          summary.skipped += 1;
-          summary.converted += 1;
-          summary.raster += 1;
-          continue;
-        }
-        skip(layer, "텍스트", "글자 내용을 읽지 못해 가져오지 않았어요.");
+        skip(layer, "텍스트", (await placeImage(layer)) ? "글자 내용을 읽지 못해 그린 글자 이미지로 가져왔어요." : "글자 내용을 읽지 못해 가져오지 않았어요.");
         continue;
       }
+      const meta = metadata(layer, canClip(layer, groups.filter(({ text }) => text.trim().length > 0).length));
+      const added: El[] = [];
       let colorNoted = false;
       for (const group of groups) {
         const text = group.text.trim();
@@ -509,7 +578,7 @@ export async function convertClipDocumentToStudioElements(
         const rotation = layout === null ? 0 : Math.round(layout.rotationDegrees);
         const skewX = layout === null ? undefined : clampInt(Math.round(layout.skewXDegrees), -60, 60);
         const skewY = layout === null ? undefined : clampInt(Math.round(layout.skewYDegrees), -60, 60);
-        elements.push({
+        added.push({
           id: options.createId(),
           type: "text",
           text,
@@ -546,39 +615,36 @@ export async function convertClipDocumentToStudioElements(
           skipped.push({ layerName: displayName(layer), kind: "텍스트", reason: "글자가 한도를 넘어 잘렸어요." });
           summary.skipped += 1;
         }
-        summary.converted += 1;
         summary.text += 1;
       }
+      await placeUnmasked(layer, "텍스트", added);
       continue;
     }
 
     if (layer.kind === "vector") {
       const lists = layer.vector?.lists ?? [];
       if (lists.length === 0) {
-        const element = await imageElementForLayer(layer);
-        if (element !== null) {
-          elements.push(element);
-          skip(layer, "벡터", "벡터 내용을 읽지 못해 그린 이미지로 가져왔어요.");
-          summary.converted += 1;
-          summary.raster += 1;
-          continue;
-        }
-        skip(layer, "벡터", "벡터 내용을 읽지 못해 가져오지 않았어요.");
+        skip(layer, "벡터", (await placeImage(layer)) ? "벡터 내용을 읽지 못해 그린 이미지로 가져왔어요." : "벡터 내용을 읽지 못해 가져오지 않았어요.");
         continue;
       }
       if (layer.vector?.listsTruncated === true) skip(layer, "벡터", "벡터 목록이 한도를 넘어 일부가 빠졌을 수 있어요.");
       if (lists.some((list) => list.truncated)) skip(layer, "벡터", "벡터 목록이 잘려 일부 획이 빠졌을 수 있어요.");
-      const converted = await convertClipVectorLists(lists, vectorContext(layer), { createId: options.createId, meta: metadata(layer) });
-      for (const note of converted.notes) skip(layer, "벡터", note);
-      pushLayerElements(layer, "벡터", converted.elements);
-      summary.vector += converted.elements.length;
+      const art = await clipVectorArt(lists, vectorContext(layer));
+      if (coverage.isWithinBase(layer)) arts.set(layer.index, art.pieces);
+      const mask = art.pieces.length === 0 ? null : await coverage.ownMask(layer);
+      let covered = await coverArt(art.pieces, mask);
+      const clipBelow = canClip(layer, covered.pieces.length);
+      const outer = clipBelow || art.pieces.length === 0 ? null : await coverage.surroundings(layer, true);
+      if (outer !== null) covered = await coverArt(art.pieces, multiplyClipPlanes(outer, mask));
+      for (const note of [...art.notes, ...covered.notes]) skip(layer, "벡터", note);
+      if (!clipBelow && art.pieces.length > 0) noteUnknownBase(layer, "벡터");
+      place(layer, await artElements(covered.pieces, metadata(layer, clipBelow)));
+      summary.vector += covered.pieces.length;
       continue;
     }
 
     // raster / model3d / image-material / keyframe: 저장된 픽셀을 이미지로 가져온다.
-    const element = await imageElementForLayer(layer);
-    if (element !== null) {
-      elements.push(element);
+    if (await placeImage(layer)) {
       if (layer.kind === "model3d" || layer.kind === "image-material") {
         skipped.push({ layerName: displayName(layer), kind: "3D·소재", reason: "3D 모델·이미지 소재는 편집 객체가 아니라 그린 이미지로 가져왔어요." });
         summary.skipped += 1;
@@ -587,8 +653,6 @@ export async function convertClipDocumentToStudioElements(
         skipped.push({ layerName: displayName(layer), kind: "표현색", reason: "그레이·모노크롬 표현색은 회색 이미지로 가져왔어요." });
         summary.skipped += 1;
       }
-      summary.converted += 1;
-      summary.raster += 1;
       continue;
     }
     skip(

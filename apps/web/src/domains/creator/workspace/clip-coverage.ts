@@ -1,0 +1,199 @@
+/**
+ * `.clip` 레이어를 가리는 모양을 구한다.
+ *
+ * CSP에서는 폴더도 마스크를 갖고 다른 레이어에 클리핑되며, 폴더·벡터·채움 레이어가 클리핑의 기준이 된다. Studio의 마스크는 이미지 요소 하나에만 걸리고
+ * 클리핑의 기준은 요소 하나뿐이라, 이 모듈이 그런 모양을 성긴 그림(`clip-plane.ts`)으로 그려 변환기가 레이어마다 마스크로 적게 한다.
+ *
+ * - 폴더 안의 레이어는 바깥 폴더마다 폴더의 마스크와, 폴더가 클리핑돼 있으면 그 기준에 가려진다.
+ * - 클리핑된 레이어는 기준이 덮은 곳에만, 기준의 불투명도만큼 보인다. 기준이 폴더면 안에 든 레이어를 모두 합친 모양이다. 빈 기준은 아무것도 덮지
+ *   않으므로 레이어가 보이지 않는다.
+ * - 클리핑된 레이어는 기준 안에만 그려지므로, 폴더가 덮는 모양에는 넣지 않는다.
+ */
+import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { invertClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
+import { clipEnclosingFolders } from "./clip-folder-groups";
+import { clipLayerTransforms, type StudioClipLayerMedia } from "./clip-image-convert";
+import {
+  clipImagePlane,
+  clipPlaneGrid,
+  fadeClipPlane,
+  layClipPlane,
+  multiplyClipPlanes,
+  paintClipInk,
+  paintClipRings,
+  type ClipPlane,
+  type ClipPlaneGrid,
+} from "./clip-plane";
+import type { ClipArtPiece } from "./clip-vector-convert";
+
+/** 컷 틀 폴더의 틀(페이지 px)과 테두리. */
+export interface ClipFrameShape {
+  readonly ring: readonly number[];
+  readonly borders: readonly ClipArtPiece[];
+}
+
+export interface ClipCoverageSource {
+  readonly layers: readonly ClipLayer[];
+  readonly canvas: { readonly width: number; readonly height: number };
+  /** 원본 1px이 페이지에서 차지하는 길이. */
+  readonly scale: number;
+  readonly mediaByLayerIndex: ReadonlyMap<number, StudioClipLayerMedia>;
+  /** 벡터 레이어의 그림. 요소로 옮기지 않은 레이어면 undefined이고, 저장된 그림을 쓴다. */
+  readonly artOf: (index: number) => readonly ClipArtPiece[] | undefined;
+  /** 컷으로 옮긴 폴더의 틀. */
+  readonly frameOf: (index: number) => ClipFrameShape | undefined;
+  readonly pace: () => Promise<void>;
+}
+
+export interface ClipCoverage {
+  readonly grid: ClipPlaneGrid;
+  /**
+   * 레이어를 밖에서 가리는 모양: 바깥 폴더들의 마스크와 클리핑, 그리고 `clipped`면 레이어 자신의 클리핑. 가리는 것이 없으면 null이다.
+   */
+  readonly surroundings: (layer: ClipLayer, clipped: boolean) => Promise<ClipPlane | null>;
+  /** 레이어 자신의 마스크. 없거나 꺼졌거나 아무것도 가리지 않으면 null이다. */
+  readonly ownMask: (layer: ClipLayer) => Promise<ClipPlane | null>;
+  /** 클리핑의 기준이 되거나 그런 폴더에 든 레이어인지. 이 레이어의 그림은 다른 레이어를 자르는 데 쓴다. */
+  readonly isWithinBase: (layer: ClipLayer) => boolean;
+  /** 모양을 알 수 없는 레이어(그림이 저장되지 않은 글자 따위). 자르는 기준으로 삼지 못한다. */
+  readonly isShapeUnknown: (layer: ClipLayer) => boolean;
+  /** 지금까지 물은 레이어를 자신의 마스크나 클리핑으로 가린 폴더의 순번. */
+  readonly hidingFolders: ReadonlySet<number>;
+}
+
+/** 들고 있는 그림의 최대 수. 폴더마다, 클리핑 기준마다 하나씩 든다. */
+const MAX_KEPT_PLANES = 8;
+
+/** 그림이 없어 다른 레이어를 가리지 못하는 종류. */
+const SHAPELESS_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["adjustment", "audio", "story-info"]);
+
+/** 폴더의 숨김을 뺀, 레이어 자신이 보이는지. 클리핑된 레이어는 기준이 숨으면 함께 숨는다. */
+export function isClipLayerShown(layers: readonly ClipLayer[], layer: ClipLayer): boolean {
+  const base = layer.clipBase === null ? undefined : layers[layer.clipBase];
+  return [layer, ...(base === undefined ? [] : [base])].every(({ visible, timelineHidden }) => visible && !timelineHidden);
+}
+
+/** 변환들을 되돌리는 식. 바깥 것부터 되돌린다. */
+function undoTransforms(transforms: readonly ClipTimelineTransform[]): ((point: ClipTimelinePoint) => ClipTimelinePoint) | null {
+  return transforms.length === 0 ? null : (point) => transforms.reduceRight((moved, transform) => invertClipTimelineTransform(transform, moved), point);
+}
+
+export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
+  const { layers, mediaByLayerIndex, pace } = source;
+  const grid = clipPlaneGrid(source.canvas, source.scale);
+  const bases = new Set(layers.flatMap(({ clipBase }) => clipBase ?? []));
+  const hidingFolders = new Set<number>();
+  const children = new Map<number, ClipLayer[]>();
+  for (const layer of layers) {
+    if (layer.parentIndex === null) continue;
+    const siblings = children.get(layer.parentIndex);
+    if (siblings === undefined) children.set(layer.parentIndex, [layer]);
+    else siblings.push(layer);
+  }
+
+  // 레이어를 뒤에서 앞으로 훑는 동안 같은 폴더와 같은 기준을 거듭 묻는다. 가장 오래 쓰지 않은 것부터 버린다.
+  const kept = new Map<string, ClipPlane | null>();
+  const keep = async (key: string, make: () => Promise<ClipPlane | null>): Promise<ClipPlane | null> => {
+    const known = kept.get(key);
+    const plane = known === undefined ? await make() : known;
+    kept.delete(key);
+    kept.set(key, plane);
+    let surplus = [...kept.values()].filter((value) => value !== null).length - MAX_KEPT_PLANES;
+    for (const [oldest, value] of kept) {
+      if (surplus <= 0) break;
+      if (value === null) continue;
+      kept.delete(oldest);
+      surplus -= 1;
+    }
+    return plane;
+  };
+
+  const pixelsOf = (layer: ClipLayer) =>
+    mediaByLayerIndex.get(layer.index)?.pixels ?? (layer.pixels === null || layer.extent === null ? undefined : { extent: layer.extent, data: layer.pixels });
+
+  const ownMask = async (layer: ClipLayer): Promise<ClipPlane | null> => {
+    const { mask } = layer;
+    if (mask === null || !mask.enabled) return null;
+    const media = mediaByLayerIndex.get(layer.index)?.mask ?? (mask.values === null ? undefined : { extent: mask.extent, data: mask.values });
+    if (media === undefined || (mask.defaultValue === 255 && media.data.every((value) => value === 255))) return null;
+    const outer = clipEnclosingFolders(layers, layer).flatMap(({ transform }) => transform ?? []);
+    const toMask = undoTransforms([...(layer.maskTransform === null ? [] : [layer.maskTransform]), ...outer]);
+    return clipImagePlane(grid, { ...media, stride: 1, channel: 0, outside: mask.defaultValue }, toMask, pace);
+  };
+
+  const isShapeUnknown = (layer: ClipLayer): boolean => {
+    if (SHAPELESS_KINDS.has(layer.kind) || ["paper", "fill", "folder", "frame-folder"].includes(layer.kind)) return false;
+    return source.artOf(layer.index) === undefined && pixelsOf(layer) === undefined && layer.storedBlocks !== 0;
+  };
+
+  /** 레이어가 덮는 모양. 레이어의 불투명도와 클리핑은 넣지 않는다. 모든 곳을 덮으면 null이다. */
+  const coverage = async (layer: ClipLayer): Promise<ClipPlane | null> => {
+    if (layer.kind === "paper") return null;
+    if (layer.kind === "fill") return ownMask(layer);
+    const plane = new Uint8Array(grid.width * grid.height);
+    if (layer.kind === "folder" || layer.kind === "frame-folder") {
+      for (const child of children.get(layer.index) ?? []) {
+        if (child.clipBase !== null || SHAPELESS_KINDS.has(child.kind) || !isClipLayerShown(layers, child)) continue;
+        const own = await coverage(child);
+        if (own === null) plane.fill(255);
+        else layClipPlane(plane, own, child.opacity);
+      }
+      const frame = source.frameOf(layer.index);
+      if (frame === undefined) return multiplyClipPlanes(plane, await ownMask(layer));
+      const panel = new Uint8Array(plane.length);
+      paintClipRings(panel, grid, [frame.ring], "nonzero", 1);
+      const framed = plane.map((value, index) => Math.round((value * panel[index]!) / 255));
+      for (const border of frame.borders) if (border.kind === "ink") paintClipInk(framed, grid, border.ink, border.opacity);
+      return framed;
+    }
+    const art = source.artOf(layer.index);
+    if (art === undefined) {
+      const pixels = pixelsOf(layer);
+      if (pixels === undefined) return plane;
+      const toImage = undoTransforms(clipLayerTransforms(layers, layer));
+      return multiplyClipPlanes(await clipImagePlane(grid, { ...pixels, stride: 4, channel: 3, outside: 0 }, toImage, pace), await ownMask(layer));
+    }
+    for (const piece of art) {
+      await pace();
+      if (piece.kind === "shape") paintClipRings(plane, grid, [piece.shape.points], "evenodd", piece.shape.opacity);
+      else paintClipInk(plane, grid, piece.ink, piece.opacity);
+    }
+    return multiplyClipPlanes(plane, await ownMask(layer));
+  };
+
+  /** 클리핑의 기준이 덮는 모양. 기준을 찾지 못했거나 모양을 모르면 자르지 않는다. */
+  const clipShape = async ({ clipBase }: ClipLayer): Promise<ClipPlane | null> => {
+    const base = clipBase === null ? undefined : layers[clipBase];
+    if (base === undefined || isShapeUnknown(base)) return null;
+    return keep(`base ${base.index}`, async () => {
+      const plane = await coverage(base);
+      return plane === null || base.opacity >= 1 ? plane : fadeClipPlane(plane, base.opacity);
+    });
+  };
+
+  /** 폴더 안의 모든 것을 가리는 모양. */
+  const folderShape = async (folder: ClipLayer): Promise<ClipPlane | null> =>
+    keep(`folder ${folder.index}`, async () => {
+      // 컷으로 옮긴 틀은 컷이 자른다.
+      const own = multiplyClipPlanes(await clipShape(folder), source.frameOf(folder.index) === undefined ? await ownMask(folder) : null);
+      if (own !== null) hidingFolders.add(folder.index);
+      return multiplyClipPlanes(await surroundings(folder, false), own);
+    });
+
+  const surroundings = async (layer: ClipLayer, clipped: boolean): Promise<ClipPlane | null> => {
+    const parent = layer.parentIndex === null ? undefined : layers[layer.parentIndex];
+    const outer = parent === undefined ? null : await folderShape(parent);
+    const clip = clipped ? await clipShape(layer) : null;
+    if (outer === null || clip === null) return outer ?? clip;
+    return keep(`folder ${layer.parentIndex} base ${layer.clipBase}`, async () => multiplyClipPlanes(outer, clip));
+  };
+
+  return {
+    grid,
+    surroundings,
+    ownMask,
+    isWithinBase: (layer) => [layer, ...clipEnclosingFolders(layers, layer)].some(({ index }) => bases.has(index)),
+    isShapeUnknown,
+    hidingFolders,
+  };
+}

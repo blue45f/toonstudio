@@ -53,6 +53,9 @@ const FINE_WIDTH = 1.5;
 const BROAD_WIDTH = 4;
 /** 가장 굵은 자리의 반지름이 이보다 작은 선은 보이지 않는다(페이지 px). */
 export const CLIP_INK_MIN_RADIUS = 0.02;
+/** 잘린 조각이 이보다 가늘거나 작으면 버린다(페이지 px, px²). */
+const MIN_PIECE_RADIUS = 0.1;
+const MIN_PIECE_AREA = 0.1;
 /** 옮긴 선이 원래 자리에서 벗어나도 되는 거리(페이지 px). 곡선을 나눌 때와 꼭짓점을 뺄 때에 같이 쓴다. */
 export const CLIP_PAGE_TOLERANCE = 0.05;
 /** 옮긴 선의 폭이 달라져도 되는 비율과 그 한도(페이지 px). */
@@ -99,6 +102,41 @@ export function clipInkStroke(line: ClipVectorStrokeLine, placement: ClipPagePla
     return fitted;
   });
   return widest >= CLIP_INK_MIN_RADIUS ? { ink: { ...clipPagePath(line, placement), radius }, density } : null;
+}
+
+export interface ClipInkBounds {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  /** 가장 굵은 자리의 반지름. */
+  readonly widest: number;
+}
+
+export function clipInkBounds({ x, y, radius }: ClipInk): ClipInkBounds {
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+  let widest = 0;
+  for (let index = 0; index < x.length; index += 1) {
+    const own = radius[index]!;
+    left = Math.min(left, x[index]! - own);
+    top = Math.min(top, y[index]! - own);
+    right = Math.max(right, x[index]! + own);
+    bottom = Math.max(bottom, y[index]! + own);
+    widest = Math.max(widest, own);
+  }
+  return { left, top, right, bottom, widest };
+}
+
+/** 지우개나 마스크로 잘린 조각이 눈에 보이는 크기인지. `widestBefore`는 자르기 전 선의 가장 굵은 반지름이다. */
+export function isClipInkPieceVisible({ x, y, radius }: ClipInk, widestBefore: number): boolean {
+  const widest = radius.reduce((most, value) => Math.max(most, value), 0);
+  if (widest < Math.max(CLIP_INK_MIN_RADIUS, Math.min(MIN_PIECE_RADIUS, widestBefore / 4))) return false;
+  let length = 2 * widest;
+  for (let index = 1; index < x.length; index += 1) length += Math.hypot(x[index]! - x[index - 1]!, y[index]! - y[index - 1]!);
+  return length * 2 * widest >= MIN_PIECE_AREA;
 }
 
 /** 꼭짓점 `from`과 `to`를 곧게 이은 선에서 `index`가 벗어난 정도(1이면 한도다). `tolerance`는 자리가 벗어나도 되는 거리다. */
