@@ -29,6 +29,7 @@ import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
 import { clipEnclosingFolders, clipFolderGroup, splitClipGroupRuns } from "./clip-folder-groups";
 import { clipFrameArt, clipFramePanel, type ClipFrameArt } from "./clip-frame-convert";
 import { createClipVectorBudget } from "./clip-stroke-convert";
+import { clipTimelineNotes } from "./clip-timeline-convert";
 import { clipInkElement, convertClipVectorLists, type ClipVectorContext } from "./clip-vector-convert";
 
 /** 변환기가 받는 레이어 하나의 픽셀·마스크 원본(가져오기 싱크가 모은 값). */
@@ -241,6 +242,11 @@ export async function convertClipDocumentToStudioElements(
     summary.skipped += 1;
   };
 
+  for (const reason of clipTimelineNotes(document)) {
+    skipped.push({ layerName: "타임라인", kind: "타임라인", reason });
+    summary.skipped += 1;
+  }
+
   const budget = createClipVectorBudget();
   const rest = createClipPacer(undefined);
   const pace = async (): Promise<void> => {
@@ -312,7 +318,7 @@ export async function convertClipDocumentToStudioElements(
     const meta: ClipElementMeta = {
       name: displayName(layer),
       // 폴더의 숨김은 그룹에 적는다. 요소마다 적으면 폴더를 다시 켤 때 요소를 하나하나 켜야 한다.
-      hidden: !layer.visible ? true : undefined,
+      hidden: !layer.visible || layer.timelineHidden ? true : undefined,
       locked: layer.editLocked ? true : undefined,
       opacity: layer.opacity < 1 ? layer.opacity : undefined,
       blendMode,
