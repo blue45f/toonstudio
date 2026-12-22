@@ -37,6 +37,7 @@ export const STUDIO_SELECTION_BORDER_DRAW_BROWSER_IO: StudioSelectionBorderDrawI
     const height = image.naturalHeight;
     const base = createStudioPixelEditCanvas(width, height);
     const top = createStudioPixelEditCanvas(width, height);
+    let encoded = false;
     try {
       if (!base || !top) throw new Error("선택 테두리를 그릴 캔버스를 만들지 못했어요.");
       base.ctx.drawImage(image, 0, 0);
@@ -44,9 +45,12 @@ export const STUDIO_SELECTION_BORDER_DRAW_BROWSER_IO: StudioSelectionBorderDrawI
       base.ctx.drawImage(top.canvas, 0, 0);
       await yieldStudioPixelEditMainThread();
       if (signal.aborted) throw new DOMException("선택 테두리 그리기를 취소했어요.", "AbortError");
-      return await encodeStudioPixelEditResultPng(base.canvas, signal);
+      const src = await encodeStudioPixelEditResultPng(base.canvas, signal);
+      encoded = true;
+      return src;
     } finally {
-      for (const surface of [base, top]) {
+      // 인코딩에 성공한 캔버스는 래스터 편집 표면 캐시가 이어서 그린다. 비우면 그림이 화면에서 사라진다.
+      for (const surface of encoded ? [top] : [base, top]) {
         if (!surface) continue;
         surface.canvas.width = 0;
         surface.canvas.height = 0;

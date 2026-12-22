@@ -13,8 +13,10 @@ const STUDIO_RASTER_SURFACE_CACHE_MAX_PIXELS = 24 * 1024 * 1024;
 const STUDIO_RASTER_SURFACE_CACHE_IDLE_MS = 45_000;
 
 interface StudioRasterEditSurfaceEntry {
+  readonly height: number;
   readonly pixels: number;
   readonly surface: HTMLCanvasElement;
+  readonly width: number;
 }
 
 const entries = new Map<string, StudioRasterEditSurfaceEntry>();
@@ -67,14 +69,26 @@ function trimStudioRasterEditSurfaceCache(): void {
   }
 }
 
+/**
+ * 등록한 뒤 크기가 바뀐 캔버스는 내용이 지워진 것이므로 항목을 버리고 없는 것으로 다룬다. 화면은 정본 PNG로
+ * 넘어간다. 렌더 도중에도 부르므로 구독자에게 알리지 않는다(다시 읽어도 결과는 같다).
+ */
+function readStudioRasterEditSurfaceEntry(src: string): StudioRasterEditSurfaceEntry | null {
+  const entry = entries.get(src);
+  if (!entry) return null;
+  if (entry.surface.width === entry.width && entry.surface.height === entry.height) return entry;
+  entries.delete(src);
+  return null;
+}
+
 /** Pure snapshot used by `useSyncExternalStore`; it deliberately does not mutate LRU order. */
 export function getStudioRasterEditSurfaceSnapshot(src: string): HTMLCanvasElement | null {
-  return entries.get(src)?.surface ?? null;
+  return readStudioRasterEditSurfaceEntry(src)?.surface ?? null;
 }
 
 /** Operation-time lookup. A hit refreshes the short idle lease and LRU order. */
 export function takeStudioRasterEditSurface(src: string): HTMLCanvasElement | null {
-  const entry = entries.get(src);
+  const entry = readStudioRasterEditSurfaceEntry(src);
   if (!entry) return null;
   touchStudioRasterEditSurfaceEntry(src, entry);
   return entry.surface;
@@ -102,12 +116,12 @@ export function rememberStudioRasterEditSurface(
   ) return;
 
   const current = entries.get(src);
-  if (current?.surface === surface) {
+  if (current?.surface === surface && current.width === width && current.height === height) {
     touchStudioRasterEditSurfaceEntry(src, current);
     return;
   }
   entries.delete(src);
-  entries.set(src, { pixels, surface });
+  entries.set(src, { height, pixels, surface, width });
   trimStudioRasterEditSurfaceCache();
   scheduleStudioRasterEditSurfaceIdleClear();
   notifyStudioRasterEditSurfaceListeners();

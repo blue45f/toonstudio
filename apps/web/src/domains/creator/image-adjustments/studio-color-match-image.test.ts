@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadPixelEditImage } from "../canvas/studio-canvas-image-io";
+import {
+  clearStudioRasterEditSurfaces,
+  getStudioRasterEditSurfaceSnapshot,
+  rememberStudioRasterEditSurface,
+} from "../render/studio-raster-edit-surface-cache";
 import { encodeStudioPixelEditResultPng } from "../studio-legacy-editor-runtime-helpers";
 import {
   encodeStudioColorMatchImage,
@@ -65,6 +70,7 @@ describe("색감 편집 원본 읽기와 PNG 기록", () => {
     vi.mocked(encodeStudioPixelEditResultPng).mockReset().mockResolvedValue("data:image/png;base64,cG5n");
   });
   afterEach(() => {
+    clearStudioRasterEditSurfaces();
     if (canvasDescriptor) Object.defineProperty(HTMLCanvasElement.prototype, "getContext", canvasDescriptor);
     vi.restoreAllMocks();
   });
@@ -116,13 +122,24 @@ describe("색감 편집 원본 읽기와 PNG 기록", () => {
     expect(canvases[0]?.height).toBe(0);
   });
 
-  it("원본 RGBA를 같은 크기로 기존 PNG 인코더에 전달하고 해제한다", async () => {
+  it("원본 RGBA를 같은 크기로 기존 PNG 인코더에 전달하고, 화면이 이어서 그릴 캔버스는 비우지 않는다", async () => {
+    // 실제 인코더는 성공한 캔버스를 래스터 편집 표면 캐시에 올리고, 화면은 그 캔버스를 그대로 그린다.
+    vi.mocked(encodeStudioPixelEditResultPng).mockImplementationOnce(async (canvas) => {
+      rememberStudioRasterEditSurface("data:image/png;base64,cG5n", canvas);
+      return "data:image/png;base64,cG5n";
+    });
     const result = await encodeStudioColorMatchImage({ width: 3, height: 2, data: input });
     expect(result).toBe("data:image/png;base64,cG5n");
     expect(written).toEqual(input);
     expect(encodeStudioPixelEditResultPng).toHaveBeenCalledTimes(1);
-    expect(canvases[0]?.width).toBe(0);
-    expect(canvases[0]?.height).toBe(0);
+    expect(getStudioRasterEditSurfaceSnapshot(result)).toBe(canvases[0]);
+    expect([canvases[0]?.width, canvases[0]?.height]).toEqual([3, 2]);
+  });
+
+  it("PNG 인코딩에 실패하면 캔버스를 비운다", async () => {
+    vi.mocked(encodeStudioPixelEditResultPng).mockRejectedValueOnce(new Error("encode"));
+    await expect(encodeStudioColorMatchImage({ width: 3, height: 2, data: input })).rejects.toThrow("encode");
+    expect([canvases[0]?.width, canvases[0]?.height]).toEqual([0, 0]);
   });
 
   it("PNG 인코딩 취소의 늦은 결과를 버리며 다른 인코더로 재시도하지 않는다", async () => {
