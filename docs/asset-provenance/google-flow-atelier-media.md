@@ -214,4 +214,19 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 
 교차 팩 물리 QC(Wave 8 포함 `95`개 검사 파일: 히어로 `59` + 스튜디오 공예 `8` + 스튜디오 시청각 인포그래픽 `5` + 만화·슬라이드 `11` + 한국어 오디오 가이드 `12`): 빈 파일 `0건`, 중복 SHA-256 `0건`, 연락 시트 3종 육안 검수 통과.
 
+### 4.11 2026-12-22 Wave 9 — 일일 충전 영상·음악 크레딧 전량 소진(`0 cr`) · 카탈로그·마켓·커뮤니티·학습 24개 화면 시청각 개편
+
+`2026-12-22` 8대 Google AI Ultra 표면 실시간 점검에서 일일 충전된 **Google Flow 영상 크레딧 `50 cr`**과 **Flow Music `30 cr` (`360 tokens`)**을 확인하고, 추가 결제 **`$0`** 원칙으로 두 지갑 모두 **`0 cr`**까지 전량 소진했다(Google One AI 크레딧 `0` 유지). 신규·확충 73개 파일 전량 빈 파일 `0건`, 중복 SHA-256 `0건`, 전 영상 H.264 TV-range `yuv420p` `+faststart` 및 콘택트 시트 4종 육안 검수를 통과했다.
+
+| 묶음 | 저장 경로 | 규격 / 수량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 카탈로그·마켓·커뮤니티·학습 전용 히어로 24종 | `apps/web/public/brand/atelier-page-heroes/*.webp` | `960×540` WebP 24종 (누적 `83종`) | Google Flow `Nano Banana 3`(`0 cr`) 12종 생성(이후 무료 속도 제한 도달 확인) + `image-generator` 12종 보완, 6×4 연락 시트 육안 검수 통과. `/search`, `/explore`, `/recommend`, `/library`, `/authors`, `/compare`, `/market`, `/market/browse`, `/market/library`, `/market/wishlist`, `/creator/revenue`, `/memberships`, `/community`, `/community/events`, `/community/share`, `/reviews`, `/community/promote`, `/collaborate/gallery`, `/learn/careers`, `/learn/resources`, `/learn/contract-checklist`, `/story-lab`, `/research/open-data`, `/compare/studio` 24개 라우트 마운트. |
+| 2. Google Flow `Veo 3.1 - Lite` 모션 릴 10편 | `apps/web/public/brand/flow-atelier-clips/*.{mp4,webp}` | `1280×720` `24fps` `yuv420p/tv` H.264 `+faststart` 무음 MP4 10편(`508 KB–1.84 MB`) + `960×540` WebP 포스터 10종 | **일일 영상 크레딧 `50 → 0 cr` 100% 소진**(`5 cr`/편 × 10편, 표준 우선순위 `x1`, `$0` 과금). 포스터 연락 시트 10/10 육안 검수 통과. `CreatorBriefingExtras.tsx` 및 탐색·서재·마켓·정산·커뮤니티·커리어·스토리·고증·비교 화면 클릭 마운트(`<video preload="none">`) 배선. |
+| 3. Flow Music 오리지널 작업실 BGM 6곡 | `apps/web/public/audio/flow-atelier-bgm/*.mp3` | 6곡(`75s`, `-14 LUFS`, `48 kHz` `128k` 오디오 전용 MP3, 각 `1.1 MB`, 고유 SHA-256 6개) | **일일 음악 크레딧 `30 cr (360 tokens) → 0 cr (0 tokens)` 100% 소진**(`$0` 과금). `CreatorBriefingExtras.tsx` 및 탐색·서재·마켓·정산·커뮤니티·커리어·스토리 화면 클릭 청음(`<audio preload="none">`) 배선. |
+| 4. NotebookLM `ULTRA` 한국어 동영상 개요 3편 · 심층 오디오 3편 · 인포그래픽 3종 · 슬라이드 표지 3종 | `brand/notebooklm-studio-videos/*.{mp4,webp}`, `audio/notebooklm-guides/guide-*.{mp3,vtt}`, `brand/notebooklm-studio-av/*.webp`, `brand/notebooklm-comics/slide-*-cover.webp` | 한국어 동영상 3편(`960×540` `24fps` `yuv420p/tv` AAC `96k`, `1:11–1:17`) + 포스터 3종, `-16 LUFS` 한국어 오디오 3편(`120s` + `.vtt`, 누적 `15편`), `1200×675` 인포그래픽 3종(누적 `14종`), 슬라이드 표지 3종(누적 `14종`) | 기존 3개 노트북(`foley-ducking`, `3d-poser-lift3d`, `mcp-print-preflight`) 동영상 개요 3편·누락 인포그래픽 1종과 신규 3개 노트북(`catalog-reading`, `market-revenue`, `community-career`) 오디오·인포그래픽·슬라이드 전량 수확(`12/12`), `atelier-saturation-media-packs.ts` + `CreatorBriefingExtras.tsx` 및 각 도메인 화면 배선. |
+| 5. Gemini Ultra 아틀리에 쇼케이스 8종 | `apps/web/public/brand/gemini-ultra-atelier-showcase/*.webp` | `800×600` WebP 8종 | Gemini Ultra 웹 앱(`gemini.google.com/app`, `이미지 생성하기`) 6종 + `image-generator` 2종(`showcase-genre-radar`, `showcase-critique-salon`), 연락 시트 8/8 육안 검수 통과. `atelier-saturation-media-packs.ts` 정본 수록. |
+
+물리 QC 합계(Wave 9 신규 73파일): 빈 파일 `0건`, 중복 SHA-256 `0건`, 전 MP4 `h264`/`yuv420p` 확인, 콘택트 시트 4종 육안 검수 통과.
+
+
 

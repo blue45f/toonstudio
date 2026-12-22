@@ -4,6 +4,8 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "@/platform/api";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -17,6 +19,7 @@ import type { IncomingFanCafeDraft } from "./components/fan-cafe-incoming-draft-
 import { clearPostedCreationShareDraft, readCreationShareDraft, type CreationShareDraft } from "./creation-share-draft";
 
 const bi = (ko: string, en: string) => translateBilingualValueForActiveLocale("creationShare", ko, en);
+const CREATION_SHARE_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["creation-share"];
 interface ShareCafe {
   readonly slug: string;
   readonly name: string;
@@ -106,8 +109,24 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
           {bi("그룹 둘러보기", "Browse groups")}
         </Link>
         <h1 className="text-2xl font-bold text-fg">{bi("그룹 보드로 공유", "Share to a group board")}</h1>
-        <p className="max-w-2xl text-sm leading-6 text-fg-2">{bi("그룹과 내용을 확인한 뒤 글 올리기를 눌러야 게시돼요.", "Pick a group and review your draft; nothing is sent until you press Post.")}</p>
       </header>
+      <AtelierPageVisualHero
+        testId="creation-share-visual-hero"
+        imageSrc={CREATION_SHARE_HERO.src}
+        imageAlt={bi(CREATION_SHARE_HERO.altKo, CREATION_SHARE_HERO.altEn)}
+        eyebrow={bi(CREATION_SHARE_HERO.eyebrowKo, CREATION_SHARE_HERO.eyebrowEn)}
+        title={bi(CREATION_SHARE_HERO.titleKo, CREATION_SHARE_HERO.titleEn)}
+        subtitle={bi(CREATION_SHARE_HERO.subtitleKo, CREATION_SHARE_HERO.subtitleEn)}
+        chips={CREATION_SHARE_HERO.chips.map((chip) => ({
+          label: bi(chip.labelKo, chip.labelEn),
+          value: bi(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={bi("공유 전 확인 · 초안 보존", "Before you post & draft safety")}
+        disclosureCount={2}
+      >
+        <p className="m-0">{bi("그룹과 내용을 확인한 뒤 글 올리기를 눌러야 게시돼요.", "Pick a group and review your draft; nothing is sent until you press Post.")}</p>
+        <p className="m-0">{bi("원본 작품과 작업 대화는 변경되지 않으며, 선택한 컷만 그룹 보드에 첨부돼요.", "Your original work and conversation stay untouched; only selected panels attach to the post.")}</p>
+      </AtelierPageVisualHero>
       {!ownerId ? (
         <section className="rounded-2xl border border-line bg-panel p-5">
           <p className="text-sm leading-6 text-fg">{bi("그룹에 공유하려면 로그인해 주세요. 로그인 후 원래 작업 화면에서 다시 보내면 해당 계정으로 초안을 준비할 수 있어요.", "Sign in to share with a group. Then send the result again from its original workspace to prepare a draft for that account.")}</p>

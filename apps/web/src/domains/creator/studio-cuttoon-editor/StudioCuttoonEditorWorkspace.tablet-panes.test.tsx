@@ -1,0 +1,149 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
+import { DrawingClarityContext, type DrawingClarityState, type StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
+
+import type { StudioMobileSheet } from "../StudioMobileEditingDock";
+import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+
+// 작업면이 두 칸에 "폰 시트로 그릴지, 화면 옆에 붙일지"를 어떻게 넘기는지만 본다. 무거운 자식은 받은 값을 적어 둔다.
+vi.mock("../project/page-modal-lazy-boundaries", () => ({
+  LazyStudioLeftToolRail: () => null,
+  LazyStudioPageListPane: (props: { isMobile: boolean; visibleLeftPanelOpen: boolean }) => (
+    <div data-testid="pages" data-as-sheet={String(props.isMobile)} data-open={String(props.visibleLeftPanelOpen)} />
+  ),
+}));
+vi.mock("./StudioCuttoonEditorInspectorColumn", () => ({
+  StudioCuttoonEditorInspectorColumn: (props: {
+    isMobile: boolean; inspectorAsSheet?: boolean; visibleRightPanelOpen: boolean; setRightPanelOpenWithOverride: (next: boolean) => void;
+  }) => (
+    <div data-testid="inspector" data-as-sheet={String(props.inspectorAsSheet ?? props.isMobile)}
+      data-narrow={String(props.isMobile)} data-open={String(props.visibleRightPanelOpen)}>
+      <button type="button" onClick={() => props.setRightPanelOpenWithOverride(true)}>패널 안 기능 찾기 결과</button>
+    </div>
+  ),
+}));
+vi.mock("./StudioDrawingClarityBar", () => ({
+  StudioDrawingClarityPaneHeading: () => null,
+  StudioDrawingClarityRail: () => null,
+}));
+vi.mock("../charm/StudioCharmBarSlotLazy", () => ({ StudioCharmBarSlotLazy: () => null }));
+vi.mock("../StudioWorkspaceArrangementToolbar", () => ({ StudioWorkspaceArrangementToolbar: () => null }));
+vi.mock("../editor-client/studio-left-tool-rail-client", () => ({ createStudioLeftToolRailRuntime: () => ({ update: vi.fn() }) }));
+vi.mock("./StudioCuttoonEditorCanvasColumn", () => ({ StudioCuttoonEditorCanvasColumn: () => null }));
+vi.mock("./StudioCuttoonEditorPanels", () => ({ StudioCuttoonEditorPanels: () => null }));
+vi.mock("./StudioCuttoonEditorSessionDialogs", () => ({ StudioCuttoonEditorSessionDialogs: () => null }));
+vi.mock("./StudioCommandSearchStandby", () => ({ StudioCommandSearchStandby: () => null }));
+vi.mock("./StudioUndoNotice", () => ({ default: () => null }));
+
+/** `(min-width: Npx)`·`(max-width: Npx)`·`(max-height: Npx)`를 실제 크기로 답한다. */
+function setScreen(width: number, height: number) {
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const matches = [...query.matchAll(/\((min|max)-(width|height):\s*(\d+)px\)/gu)].every(([, bound, axis, value]) => {
+      const size = axis === "width" ? width : height;
+      return bound === "min" ? size >= Number(value) : size <= Number(value);
+    });
+    return { matches, media: query, addEventListener: () => {}, removeEventListener: () => {} };
+  });
+}
+
+const revealedFrom = vi.fn<(panel: StudioDrawingClarityPanel, trigger: HTMLElement) => void>();
+
+function Editor({ narrow, clarityActive = true, startPanel = null, startSheet = null }: {
+  narrow: boolean; clarityActive?: boolean; startPanel?: StudioDrawingClarityPanel | null; startSheet?: StudioMobileSheet;
+}) {
+  const [mobileSheet, setMobileSheet] = useState<StudioMobileSheet>(startSheet);
+  const [panel, setPanel] = useState<StudioDrawingClarityPanel | null>(startPanel);
+  const clarity: DrawingClarityState = {
+    active: clarityActive, available: true, panel,
+    open: (next) => setPanel((now) => (now === next ? null : next)), reveal: (next, trigger) => { revealedFrom(next, trigger); setPanel(next); },
+    close: () => setPanel(null), chooseSimple: () => {}, showSavedLayout: () => {},
+  };
+  const session = {
+    isMobile: narrow, mobileSheet, setMobileSheet, modalMobileSheet: null,
+    studioRootRef: { current: null }, visibleLeftPanelOpen: true, visibleRightPanelOpen: true,
+    studioOptionsBarsDrawModel: { libraryDockOpen: false },
+  } as StudioCuttoonEditorViewSession;
+  return (
+    <DrawingClarityContext.Provider value={clarity}>
+      <StudioCuttoonEditorWorkspace {...session} />
+      {(["props", "pages"] as const).map((sheet) => <button key={sheet} type="button" onClick={() => setMobileSheet(sheet)}>시트 요청 {sheet}</button>)}
+      <button type="button" onClick={() => setPanel(null)}>칸 닫기</button>
+      <output>{mobileSheet ?? "시트 없음"}</output>
+    </DrawingClarityContext.Provider>
+  );
+}
+
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const openSheet = () => screen.getByRole("status").textContent;
+const pages = () => screen.findByTestId("pages");
+const inspector = () => screen.findByTestId("inspector");
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); revealedFrom.mockClear(); });
+
+describe("작업면이 페이지·속성 칸을 그리는 방식", () => {
+  it.each([[768, 1024], [820, 1180], [1023, 768]])("간결한 화면의 태블릿 %i×%i는 두 칸을 시트가 아니라 옆 칸으로 그린다", async (width, height) => {
+    setScreen(width, height);
+    render(<Editor narrow startPanel="layers" />);
+    expect((await pages()).dataset.asSheet).toBe("false");
+    const column = await inspector();
+    expect(column.dataset.asSheet).toBe("false");
+    // 좁은 화면이라는 사실은 그대로 넘긴다. 같은 열의 아래 작업 막대가 이 값으로 붙는다.
+    expect(column.dataset.narrow).toBe("true");
+    expect(column.dataset.open).toBe("true");
+  });
+
+  it.each([[375, 812], [844, 390]])("휴대전화 %i×%i는 지금처럼 시트로 그린다", async (width, height) => {
+    setScreen(width, height);
+    render(<Editor narrow />);
+    expect((await pages()).dataset.asSheet).toBe("true");
+    expect((await inspector()).dataset.asSheet).toBe("true");
+  });
+
+  it("간결한 화면이 꺼진 태블릿은 옆 칸이 없으므로 시트로 그린다", async () => {
+    setScreen(768, 1024);
+    render(<Editor narrow clarityActive={false} />);
+    expect((await pages()).dataset.asSheet).toBe("true");
+    expect((await inspector()).dataset.asSheet).toBe("true");
+  });
+
+  it("넓은 화면은 옆 칸으로 그린다", async () => {
+    setScreen(1280, 800);
+    render(<Editor narrow={false} startPanel="layers" />);
+    expect((await pages()).dataset.asSheet).toBe("false");
+    expect((await inspector()).dataset.asSheet).toBe("false");
+  });
+
+  it.each([["props", "inspector"], ["pages", "pages"]] as const)("태블릿에서 %s 시트를 열라는 요청은 같은 내용의 칸을 열고, 보이지 않는 시트를 남기지 않는다", async (sheet, pane) => {
+    setScreen(768, 1024);
+    render(<Editor narrow />);
+    await pages();
+    press(`시트 요청 ${sheet}`);
+    expect((await screen.findByTestId(pane)).dataset.open).toBe("true");
+    expect(openSheet()).toBe("시트 없음");
+  });
+
+  // 패널을 한 번 열면 기능 찾기를 패널 안의 창이 맡는다. 그 결과가 칸을 열 때 머리 줄에 없는 단추를 찾다 그만두면 아무 일도 일어나지 않는다.
+  it.each([[768, 1024], [1280, 800]])("%i×%i에서 닫힌 작업 패널은 패널 쪽 요청만으로 열리고, 닫을 때 돌아갈 단추를 함께 넘긴다", async (width, height) => {
+    setScreen(width, height);
+    render(<><button type="button" data-studio-clarity-layers-btn="true">레이어</button><Editor narrow={width < 1024} startPanel="layers" /></>);
+    await inspector();
+    press("칸 닫기");
+    expect((await inspector()).dataset.open).toBe("false");
+    // 닫힌 칸은 숨지만 그 안의 기능 찾기 창은 본문에 떠 있으므로, 숨은 칸 안에서 요청이 온다.
+    fireEvent.click(screen.getByRole("button", { name: "패널 안 기능 찾기 결과", hidden: true }));
+    expect((await inspector()).dataset.open).toBe("true");
+    expect(revealedFrom).toHaveBeenCalledExactlyOnceWith("layers", screen.getByRole("button", { name: "레이어" }));
+  });
+
+  it("휴대전화의 시트 요청은 옮기지 않는다", async () => {
+    setScreen(375, 812);
+    render(<Editor narrow />);
+    await pages();
+    press("시트 요청 props");
+    expect(openSheet()).toBe("props");
+  });
+});

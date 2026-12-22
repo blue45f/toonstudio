@@ -9,6 +9,7 @@ import {
   type StudioDestructiveActionRequest,
 } from "./workspace/destructive-action-preview";
 import { STUDIO_MOBILE_PAGES_SHEET_ID } from "./hardware/mobile-sheet-snap";
+import { saveStudioDetachablePanelState } from "./workspace/detachable-panels";
 import { createStudioUiPreferencesRepository } from "./studio-ui-preferences-sqlite";
 import {
   StudioPageListPane,
@@ -161,9 +162,20 @@ function createProps(
   };
 }
 
+/** 화면 폭 하나로 `(max-width: Npx)`·`(min-width: Npx)`에 답한다. */
+function setScreenWidth(width: number): void {
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const [, bound, limit] = /\((min|max)-width:\s*(\d+)px\)/u.exec(query) ?? [];
+    const matches = bound === "max" ? width <= Number(limit) : bound === "min" && width >= Number(limit);
+    return { matches, media: query, addEventListener: () => {}, removeEventListener: () => {} };
+  });
+}
+
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  window.sessionStorage.clear();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
   resetStudioDestructiveActionLedger();
 });
@@ -528,5 +540,35 @@ describe("StudioPageListPane", () => {
     expect(metaEdit.className).toContain("size-11");
     expect(metaEdit.className).not.toContain("lg:size-6");
     expect(metaEdit.className).not.toContain("lg:p-0.5");
+  });
+
+  it("태블릿에서 옆에 붙은 페이지 칸은 시트가 아니고, 할 일이 없는 단추를 보이지 않는다", () => {
+    setScreenWidth(768);
+    render(<StudioPageListPane {...createProps()} />);
+    const pane = document.querySelector<HTMLElement>('[data-studio-sheet-id="pages"]');
+
+    expect(pane?.hasAttribute("inert")).toBe(false);
+    expect(pane?.getAttribute("aria-hidden")).toBeNull();
+    expect(pane?.getAttribute("aria-modal")).toBeNull();
+    expect(screen.getByRole("button", { name: "새 페이지 추가" })).toBeTruthy();
+    // 닫을 시트도, 떠 있는 창을 놓을 자리도 없다.
+    expect(screen.queryByRole("button", { name: "페이지 시트 닫기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "페이지 목록을 창으로 분리" })).toBeNull();
+  });
+
+  it("넓은 화면에서 떼어 낸 페이지 칸은 좁아지면 붙고, 다시 넓어지면 떠 있다", () => {
+    saveStudioDetachablePanelState("page-list", true);
+    const floating = () => document.querySelector('[data-studio-detachable-surface="page-list"]');
+
+    setScreenWidth(834);
+    const portrait = render(<StudioPageListPane {...createProps()} />);
+    expect(floating()).toBeNull();
+    expect(document.querySelector('[data-studio-sheet-id="pages"]')?.getAttribute("data-studio-panel-detached")).toBeNull();
+    portrait.unmount();
+
+    setScreenWidth(1194);
+    render(<StudioPageListPane {...createProps()} />);
+    expect(floating()).not.toBeNull();
+    expect(screen.getByRole("button", { name: "페이지 목록을 왼쪽 패널에 붙이기" })).toBeTruthy();
   });
 });

@@ -7,9 +7,9 @@ import { useStudioRowPopoverDismiss } from "./use-studio-row-popover";
 import type { StudioRowPopoverAnchor } from "./use-studio-row-popover";
 
 /**
- * 데스크톱 `레이어·속성` 머리의 ⋯. 머리를 두 줄(제목+닫기 / 탭)로 줄이려고 작업 패널 자체 머리 줄
+ * 데스크톱·태블릿 `레이어·속성` 머리의 ⋯. 머리를 두 줄(제목+닫기 / 탭)로 줄이려고 작업 패널 자체 머리 줄
  * (현재 설정 열기·탭 고정·패널 구성)은 숨기고, 같은 단추를 이 목록에서 누른다(동작·상태는 패널 쪽 단추 하나가 정본).
- * 대상은 패널 안에 붙은 작업 패널(`#studio-inspector[role=region]`)뿐이다. 태블릿·폰처럼 작업 패널이 시트(dialog)로 뜨면
+ * 대상은 패널 안에 붙은 작업 패널(`#studio-inspector[role=region]`)뿐이다. 폰처럼 작업 패널이 시트(dialog)로 뜨면
  * 시트가 자기 머리 줄을 보이므로 ⋯는 그리지 않는다(StudioDrawingClarityBarLook.css).
  */
 const PANE_COMMANDS = [

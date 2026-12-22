@@ -4,6 +4,8 @@ import { useSearchParams } from "react-router-dom";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { sitePageHeaderArtFor, sitePageHeaderArtPlacementFor } from "@/domains/legal/public/site-page-header-art";
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CompareView } from "@/shared/components/compare-view";
 import { Container } from "@/shared/components/section";
 import Link from "@/shared/navigation/router-link";
@@ -19,6 +21,7 @@ import { CompareAxisVisualRadar } from "./CompareAxisVisualRadar";
 
 const SCOPE = "domains.catalog.ComparePage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
+const COMPARE_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["compare-works"];
 
 const RADAR_MINI_POINTS: Record<(typeof COMPARE_RADAR_PRESETS)[number]["id"], string> = {
   "binge-retention": "12,3 20,9 17,19 8,17 6,10",
@@ -200,18 +203,43 @@ export function ComparePage() {
       />
       <SiteContextualSubNav pathnameOverride="/compare" className="mb-5" />
 
+      <div className="mb-5">
+        <AtelierPageVisualHero
+          testId="compare-atelier-visual-hero"
+          imageSrc={COMPARE_HERO.src}
+          imageAlt={bt(COMPARE_HERO.altKo, COMPARE_HERO.altEn)}
+          eyebrow={bt(COMPARE_HERO.eyebrowKo, COMPARE_HERO.eyebrowEn)}
+          title={bt(COMPARE_HERO.titleKo, COMPARE_HERO.titleEn)}
+          subtitle={bt(COMPARE_HERO.subtitleKo, COMPARE_HERO.subtitleEn)}
+          chips={COMPARE_HERO.chips.map((chip) => ({
+            label: bt(chip.labelKo, chip.labelEn),
+            value: bt(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={bt("다축 지표 · 딥링크 공유 안내", "Multi-axis metrics & deep-link guide")}
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {bt(
+              "고른 기준에 맞춰 아래 비교표의 핵심 지표가 최상단으로 올라가고 강조돼요.",
+              "Selected criteria elevate and highlight the matching metrics in the comparison below.",
+            )}
+          </p>
+          <p className="m-0">
+            {bt(
+              "작품(a·b), 비교 관점(lens), 회차 구간(cohort)이 주소에 동기화돼 그대로 공유할 수 있어요.",
+              "Titles (a, b), comparison lens, and cohort window stay synced in the URL for sharing.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
+
       <div
         data-testid="compare-tool-bridge-banner"
         className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/35 bg-card px-4 py-3 [word-break:keep-all]"
       >
-        <div className="min-w-0">
-          <p className="text-xs font-bold text-fg sm:text-sm">
-            {bt("기존 AI·제작 도구와 툰스튜디오의 협업·승인 비교를 찾으셨나요?", "Looking to compare ToonStudio's collaboration & approval against existing AI and drawing tools?")}
-          </p>
-          <p className="mt-0.5 text-xs text-fg-2">
-            {bt("독자용 작품 비교 화면이에요 — 제작팀용 30초 협업·승인 체험과 7종 도구 비교로 바로 이동하세요.", "Reader story comparison — jump straight to the 30-second collaboration demo or 7-tool benchmark.")}
-          </p>
-        </div>
+        <p className="min-w-0 text-xs font-semibold text-fg sm:text-sm">
+          {bt("제작 도구 7종 비교나 협업·승인 체험을 찾으셨나요?", "Looking for the 7-tool benchmark or collaboration demo?")}
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/compare/studio#ai-collab-compare"
@@ -240,9 +268,6 @@ export function ComparePage() {
             <h2 className="text-sm font-bold text-fg sm:text-base [word-break:keep-all]">
               {bt("무엇을 중심으로 비교할까요?", "What would you like to prioritize?")}
             </h2>
-            <p className="mt-0.5 text-xs text-fg-3 [word-break:keep-all]">
-              {bt("고른 기준에 맞춰 아래 비교표의 핵심 지표가 최상단으로 올라가고 강조돼요.", "Selected criteria elevate and highlight the matching metrics in the comparison below.")}
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button

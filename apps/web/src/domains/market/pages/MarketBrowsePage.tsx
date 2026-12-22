@@ -1,23 +1,9 @@
-import {
-  AlertTriangle,
-  Check,
-  ChevronDown,
-  Download,
-  Link2,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  SlidersHorizontal,
-  X,
-} from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Download, Link2, RefreshCw, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 
 import { MarketBrowseAppliedFilterChips } from "../components/MarketBrowseAppliedFilterChips";
-import {
-  MarketBrowseStagePresetsMenu,
-  MarketBrowseSubcategorySection,
-} from "../components/MarketBrowseCategoryAndStagePanel";
+import { MarketBrowseStagePresetsMenu, MarketBrowseSubcategorySection } from "../components/MarketBrowseCategoryAndStagePanel";
 import { MarketBrowseEmptyState } from "../components/MarketBrowseEmptyState";
 import { MarketBrowseFacetBar } from "../components/MarketBrowseFacetBar";
 import { MarketBrowseQuickFilters } from "../components/MarketBrowseQuickFilters";
@@ -34,66 +20,44 @@ import { MarketAiRecommendations } from "../components/MarketAiRecommendations";
 import { MARKET_COMPARE_MAX_ITEMS, useMarketCompare } from "../hooks/use-market-compare";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketSearchHistory } from "../hooks/use-market-search-history";
-
-import { SceneHead } from "@/shared/components/scene/SceneHead";
-import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { MarketResourceCard } from "../components/MarketResourceCard";
 import { StaleNoticeBar } from "../components/StaleNoticeBar";
+import { MarketBrowseGuideSection } from "../components/MarketBrowseGuideSection";
 import { useMarketResources } from "../hooks/use-market-resources";
 import { marketBrowseJsonLd } from "../models/market-jsonld";
 import { MARKET_LICENSE_GUIDE, marketKindMeta } from "../models/market-kind";
-import {
-  marketResourceFamilyForKind,
-  type MarketResourceFamily,
-} from "../models/market-resource-taxonomy";
-import {
-  parseMarketBrowseQuery,
-  resolveMarketBrowseSort,
-} from "../models/market-query";
-import {
-  buildMarketEmptyRecoveryActions,
-  extractMarketInlineOperators,
-  filterVisibleMarketResources,
-} from "../models/market-search-operators";
+import { marketResourceFamilyForKind, type MarketResourceFamily } from "../models/market-resource-taxonomy";
+import { parseMarketBrowseQuery, resolveMarketBrowseSort } from "../models/market-query";
+import { buildMarketEmptyRecoveryActions, extractMarketInlineOperators, filterVisibleMarketResources } from "../models/market-search-operators";
 import { sortMarketResourcesForDisplay } from "../models/market-similar-resources";
 import { marketResultHref } from "../models/market-result-navigation";
-import {
-  buildMarketBrowseResultsCsv,
-  buildMarketBrowseShareSearch,
-  downloadMarketBrowseCsv,
-  parseMarketBrowseDisplaySortParam,
-} from "./market-browse-csv";
+import { buildMarketBrowseResultsCsv, buildMarketBrowseShareSearch, downloadMarketBrowseCsv, parseMarketBrowseDisplaySortParam } from "./market-browse-csv";
 
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { ListTemplate } from "@/shared/components/layout/ListTemplate";
-import { MarketBrowseGuideSection } from "../components/MarketBrowseGuideSection";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
-import {
-  CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS,
-  CreatorMarketplaceResourceSearchQuerySchema,
-  type CreatorMarketplaceResourceRecord,
-} from "@/shared/lib/creator-marketplace-resource-contract";
+import { CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS, CreatorMarketplaceResourceSearchQuerySchema, type CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
-import {
-  useDocumentTitle,
-  useJsonLd,
-  useMetaDescription,
-  usePageSocialMeta,
-} from "@/shared/seo/use-document-title";
+import { useDocumentTitle, useJsonLd, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 
 import "../components/market-atelier.css";
 import "./market-browse-search.css";
 import "../components/market-sheets.css";
 
 const PAGE_SIZE = 12;
+const MARKET_BROWSE_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["market-browse"];
 
 export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const t = useBilingual("MarketBrowsePage");
@@ -448,6 +412,25 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       ) : null}
 
       <Container size="wide" className="py-3 sm:py-6">
+        {!embedded ? (
+          <div className="mb-4">
+            <AtelierPageVisualHero
+              testId="market-browse-visual-hero"
+              imageSrc={MARKET_BROWSE_HERO.src}
+              imageAlt={t(MARKET_BROWSE_HERO.altKo, MARKET_BROWSE_HERO.altEn)}
+              eyebrow={t(MARKET_BROWSE_HERO.eyebrowKo, MARKET_BROWSE_HERO.eyebrowEn)}
+              title={t(MARKET_BROWSE_HERO.titleKo, MARKET_BROWSE_HERO.titleEn)}
+              subtitle={t(MARKET_BROWSE_HERO.subtitleKo, MARKET_BROWSE_HERO.subtitleEn)}
+              chips={MARKET_BROWSE_HERO.chips.map((c) => ({ label: t(c.labelKo, c.labelEn), value: t(c.valueKo, c.valueEn) }))}
+              disclosureLabel={t("무료·상업 이용 조건 안내", "Free vs. commercial license note")}
+              disclosureCount={1}
+            >
+              <p className="m-0">
+                {t("무료 여부와 상업 이용 조건은 달라요. 사용하기 전에 상세 화면에서 이용 조건을 확인하세요.", "Free materials can have different commercial-use terms. Check the usage terms on the detail page before using them.")}
+              </p>
+            </AtelierPageVisualHero>
+          </div>
+        ) : null}
         {!embedded && !hasInvalidQuery ? (
           <SurfaceTelemetryAudioHud
             testId="market-browse-telemetry-hud"
@@ -560,12 +543,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 className="market-browse-menu-body mt-3 space-y-4 rounded-[12px] border border-line bg-panel"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-3">
-                  <div>
-                    <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">{t("세부 필터", "Detailed filters")}</h2>
-                    <p className="mt-0.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-                      {t("무료 여부와 상업 이용 조건은 달라요. 사용하기 전에 상세 화면에서 이용 조건을 확인하세요.", "Free materials can have different commercial-use terms. Check the usage terms on the detail page before using them.")}
-                    </p>
-                  </div>
+                  <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">{t("세부 필터", "Detailed filters")}</h2>
                   {hasActiveFilters ? (
                     <button
                       type="button"
@@ -664,7 +642,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
           <div role="alert" className="mt-8 rounded-2xl border border-warn/30 bg-warn/5 p-8 text-center sm:p-12">
             <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-warn/10 text-warn"><AlertTriangle className="size-6" aria-hidden="true" /></div>
             <h2 className="mt-4 text-base font-bold text-fg">{t("리소스를 불러올 수 없어요", "Resources could not be loaded")}</h2>
-            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">{t("일시적인 네트워크 문제이거나 서버에 장애가 발생했을 수 있어요. 현재 조건은 유지되므로 다시 시도해도 돼요.", "This may be a temporary network issue or a server problem. Your current filters are kept, so feel free to try again.")}</p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">{t("현재 조건을 유지한 채 다시 불러올 수 있어요.", "Your filters stay intact—try reloading.")}</p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3"><button type="button" onClick={page.reload} className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}><RefreshCw className="mr-1.5 size-3.5" aria-hidden="true" />{t("다시 시도", "Try again")}</button><Link href="/studio" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>{t("Studio로 이동", "Go to Studio")}</Link></div>
           </div>
         ) : null}

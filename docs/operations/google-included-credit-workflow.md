@@ -176,5 +176,12 @@ API 모델 지원과 가격은 Flow 웹의 모델 목록과 따로 확인한다.
     - **NotebookLM (`ULTRA`):** Wave 7 야간 완료 오디오 3편과 신규 3개 노트북(`studio-3d-poser-lift3d`, `studio-mcp-print-preflight`, `studio-market-fit-collab`)의 심층 오디오 3편을 합쳐 한국어 오디오 브리핑 6편(`-16 LUFS`, 누적 `12편`), 인포그래픽 2종(누적 `11종`), 슬라이드 표지 3종(누적 만화·슬라이드 `11종`)을 전량 수확·수록했다.
     - **Gemini Ultra 웹 앱 (`gemini.google.com/app`):** `음악 만들기`(`♪ 음악`)는 180초 대기 및 사이드바 재조회 모두 오디오 출력 미생성 상태로 확인해 중단했고, `동영상 만들기` 1회 점검 역시 타임아웃으로 중단했다. 정상 동작한 `이미지 생성하기` 5종 + `image-generator` 3종으로 스튜디오 공예·디렉팅 원화 8종(`gemini-ultra-studio-craft/`, `788.9 KiB`)을 완성했다.
     - **Flow Music (`0` cr 유지):** `MEMBER` 로그인 세션을 확인하고 추가 충전 없이 기수록 `-14 LUFS` 포커스 라디오(`background-3d-ambient`, `storyboard-rain-piano`, `ink-lineart-lofi`)를 공간 리더·집필·트레이싱 오디션 스트립에 배선했다.
+  - **2026-12-22 Wave 9 (일일 충전 영상·음악 크레딧 전량 `0 cr` 소진 및 카탈로그·마켓·커뮤니티·학습 24개 화면 개편, `$0` 추가 과금):**
+    - **Google Flow 일일 영상 지갑 (`50 → 0 cr` 전량 소진):** `계정 세부정보` 팝오버에서 `2026-12-22` 일일 충전 `50 cr`을 실관측하고 `Veo 3.1 - Lite`(`5 cr`/편, `x1`, 표준 우선순위) `16:9` 아틀리에 모션 릴 10편을 생성해 정확히 **`0 cr`**까지 소진했다(`brand/flow-atelier-clips/`, 10/10 포스터 육안 검수 통과).
+    - **Flow Music 일일 음악 지갑 (`30 cr / 360 tokens → 0 cr / 0 tokens` 전량 소진):** 로그인 세션(`MEMBER`)에서 `30 cr` 충전을 실관측하고 오리지널 작업실 BGM 6곡을 생성·고유 SHA-256 음원 추출·`-14 LUFS` 오디오 전용 마스터링해 **`0 cr` (`tokens_remaining: 0`)**을 달성했다(`audio/flow-atelier-bgm/`).
+    - **Google Flow `Nano Banana 3` (`0 cr`):** 12종 페이지 히어로 생성 후 무료 속도 제한(연속 타임아웃) 도달을 확인해 중단하고, 나머지 12종은 구독 포함 `image-generator`로 보완해 24개 라우트 히어로(`atelier-page-heroes/` 누적 `83종`)를 완성했다.
+    - **NotebookLM (`ULTRA`):** 기존 3개 노트북에서 한국어 동영상 개요 3편(`.mp4`, `1:11–1:17`)과 누락 인포그래픽 1종을, 신규 3개 도메인 노트북(`catalog-reading`, `market-revenue`, `community-career`)에서 한국어 심층 오디오 3편(`-16 LUFS`, `manifest.json` 누적 `15편`)·인포그래픽 2종·슬라이드 표지 3종을 전량 수확(`12/12`)·마스터링했다.
+    - **Gemini Ultra 웹 앱 (`gemini.google.com/app`) & 기타 표면:** 모델 선택기가 `Neon` 단독 구성임을 확인하고 `음악 만들기`·`동영상 만들기` 미응답 시 즉시 중단했으며, `이미지 생성하기` 6종 + `image-generator` 2종으로 쇼케이스 8종(`gemini-ultra-atelier-showcase/`)을 수록했다. `Google One AI 크레딧`은 `0`, `MusicFX DJ`→`flowmusic.app`, `ImageFX`·`Whisk`→`flow.google.com` 리다이렉트를 확인했다.
+
 
 

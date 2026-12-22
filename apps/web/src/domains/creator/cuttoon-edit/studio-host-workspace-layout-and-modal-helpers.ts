@@ -12,6 +12,7 @@ import type { StudioWorkspacePersistenceRuntime } from "../project/workspace-sql
 import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
 import { acquireProductStudioUiPreferencesRepository } from "../studio-legacy-editor-runtime-helpers";
+import type { StudioBrushCatalogPlacement } from "../brush/StudioBrushLibrarySheet";
 import type { StudioDrawingPaletteLayout } from "../brush/studio-drawing-palettes";
 import {
   DEFAULT_STUDIO_PAPER_SURFACE,
@@ -349,6 +350,35 @@ export function runStudioCloseBuiltInBrushCatalog(input: {
       target.focus({ preventScroll: true });
     }
   });
+}
+
+/**
+ * 브러시 라이브러리를 시트로 열지, 떠 있는 창으로 열지.
+ * 태블릿은 작업 패널이 옆에 붙어 있으므로 데스크톱처럼 창으로 연다. 이미 시트 안에 있을 때만 폰과 같은 길을 쓴다.
+ */
+export function studioBrushCatalogOpensAsSheet(input: {
+  /** 1024px 미만인지(폰과 태블릿 모두). */
+  readonly isMobile: boolean;
+  readonly isTablet: boolean;
+  readonly mobileSheet: StudioMobileSheet;
+}): boolean {
+  return input.isMobile && !(input.isTablet && input.mobileSheet === null);
+}
+
+/**
+ * 열어 둔 브러시 라이브러리를 지금 화면에 그대로 둘 수 있는지.
+ * 떠 있는 창은 태블릿에도 들어간다. 태블릿까지 `isMobile`로 묶어 닫으면 상단 막대의 브러시 단추가 아무 일도 하지 않는다.
+ */
+export function studioBrushCatalogFitsScreen(input: {
+  readonly placement: StudioBrushCatalogPlacement;
+  readonly tool: string;
+  readonly mobileSheet: StudioMobileSheet;
+  readonly isMobile: boolean;
+  readonly isTablet: boolean;
+}): boolean {
+  return input.placement === "mobile-sheet"
+    ? input.isMobile && input.mobileSheet === "draw"
+    : input.tool === "draw" && (!input.isMobile || input.isTablet);
 }
 
 export function runStudioClearDrawingAssistPreviewEffect(input: {

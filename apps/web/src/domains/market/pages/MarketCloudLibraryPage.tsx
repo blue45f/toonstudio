@@ -27,6 +27,8 @@ import type {
 } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MySpaceModuleChrome } from "@/shared/components/my-space-module-chrome";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -42,6 +44,7 @@ import {
 } from "@/platform/creator-marketplace-client";
 
 const PAGE_SIZE = 50;
+const MARKET_CLOUD_LIBRARY_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["market-cloud-library"];
 type LoadState = "idle" | "loading" | "ready" | "error";
 
 function catalogMessage(
@@ -369,27 +372,15 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
             <Cloud className="size-5 text-accent" aria-hidden="true" />
             <h1 className="text-3xl font-bold tracking-tight text-fg sm:text-4xl">{t("내 소재", "My assets")}</h1>
           </div>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
-            {t("소장 소재를 정리하고 종류에 맞는 Studio 작업 공간에서 바로 여세요.", "Organize owned assets and open them straight in the matching Studio workspace.")}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {userId && visibleItems.length > 0 ? (
             <>
-              <button
-                type="button"
-                onClick={() => void handleCopyLibraryManifest()}
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-              >
+              <button type="button" onClick={() => void handleCopyLibraryManifest()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
                 {copiedCredits ? <Check className="size-3.5 text-good" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
                 {copiedCredits ? t("출처·명세서 복사됨", "Manifest copied") : t("보유 소재 출처·명세서 복사", "Copy owned material manifest")}
               </button>
-              <button
-                type="button"
-                data-testid="market-library-export-csv"
-                onClick={handleExportCsv}
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-              >
+              <button type="button" data-testid="market-library-export-csv" onClick={handleExportCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
                 <FileSpreadsheet className="size-3.5" aria-hidden="true" />
                 {t("보유 소재 CSV 저장", "Export owned CSV")}
               </button>
@@ -405,12 +396,25 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
           </Link>
         </div>
       </header>
-      <details className="market-library-explainer">
-        <summary>{t("소장 · 기기 설치 · 보관은 어떻게 다른가요?", "How do owning, device install, and archiving differ?")}</summary>
-        <div><p><strong>{t("소장", "Owning")}</strong>{t("은 로그인 계정에 저장된 권한이에요. 기기를 바꿔도 같은 계정에서 확인할 수 있어요.", " is a right stored on your login account. It stays available on the same account even if you change devices.")}</p>
-          <p><strong>{t("설치", "Install")}</strong>{t("는 이 기기·브라우저에서 확인해요. 계정의 과거 설치 이력만으로 현재 기기에 설치됐다고 표시하지 않아요.", " is confirmed on this device and browser. Past install history on the account alone does not mark it as installed on the current device.")}</p>
-          <p><strong>{t("보관", "Archiving")}</strong>{t("은 목록을 정리하는 기능이에요. 소장 권한이나 설치 파일을 삭제하지 않으며 언제든 복원할 수 있어요.", " only tidies up the list. It never deletes ownership rights or installed files and can be restored at any time.")}</p></div>
-      </details>
+      {!embedded ? (
+        <div className="mt-5 mb-5">
+          <AtelierPageVisualHero
+            testId="market-cloud-library-visual-hero"
+            imageSrc={MARKET_CLOUD_LIBRARY_HERO.src}
+            imageAlt={t(MARKET_CLOUD_LIBRARY_HERO.altKo, MARKET_CLOUD_LIBRARY_HERO.altEn)}
+            eyebrow={t(MARKET_CLOUD_LIBRARY_HERO.eyebrowKo, MARKET_CLOUD_LIBRARY_HERO.eyebrowEn)}
+            title={t(MARKET_CLOUD_LIBRARY_HERO.titleKo, MARKET_CLOUD_LIBRARY_HERO.titleEn)}
+            subtitle={t(MARKET_CLOUD_LIBRARY_HERO.subtitleKo, MARKET_CLOUD_LIBRARY_HERO.subtitleEn)}
+            chips={MARKET_CLOUD_LIBRARY_HERO.chips.map((c) => ({ label: t(c.labelKo, c.labelEn), value: t(c.valueKo, c.valueEn) }))}
+            disclosureLabel={t("소장 · 기기 설치 · 보관은 어떻게 다른가요?", "How do owning, device install, and archiving differ?")}
+            disclosureCount={3}
+          >
+            <p className="m-0"><strong>{t("소장", "Owning")}</strong>{t("은 로그인 계정에 저장된 권한이에요. 기기를 바꿔도 같은 계정에서 확인할 수 있어요.", " is a right stored on your login account. It stays available on the same account even if you change devices.")}</p>
+            <p className="m-0"><strong>{t("설치", "Install")}</strong>{t("는 이 기기·브라우저에서 확인해요. 계정의 과거 설치 이력만으로 현재 기기에 설치됐다고 표시하지 않아요.", " is confirmed on this device and browser. Past install history on the account alone does not mark it as installed on the current device.")}</p>
+            <p className="m-0"><strong>{t("보관", "Archiving")}</strong>{t("은 목록을 정리하는 기능이에요. 소장 권한이나 설치 파일을 삭제하지 않으며 언제든 복원할 수 있어요.", " only tidies up the list. It never deletes ownership rights or installed files and can be restored at any time.")}</p>
+          </AtelierPageVisualHero>
+        </div>
+      ) : null}
 
       {!ready ? (
         <StatusCard icon={LoaderCircle} spin text={t("로그인 세션 확인 중", "Checking login session")} />
@@ -419,7 +423,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
           <Cloud size={40} className="mx-auto text-fg-3" aria-hidden="true" />
           <h2 className="mt-3 text-base font-bold text-fg">{t("로그인 후 계정 라이브러리를 사용할 수 있어요", "Use your account library after logging in")}</h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
-            {t("이 화면에서 로그인하거나 회원가입한 뒤 소장한 소재를 확인하세요. 찜한 소재는 소장 권한과 따로 관리돼요.", "Log in or sign up here, then check your owned materials. The wishlist is managed separately from ownership.")}
+            {t("로그인 후 소장 소재를 확인해요. 찜 목록과는 별도로 관리돼요.", "Sign in to view owned assets. Saved wishlist items are managed separately.")}
           </p>
           <MarketAccountEntryActions source="market-library" />
           <Link href="/studio/assets?view=essentials" className="mt-3 inline-flex min-h-11 items-center text-sm text-accent underline underline-offset-4">{t("로그인 없이 무료 제작 소재 둘러보기", "Browse free creation materials without logging in")}</Link>

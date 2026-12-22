@@ -53,7 +53,7 @@ import {
   runStudioHandleBrushPackImportFromMenu
 } from "../../cuttoon-edit/studio-host-workspace-surface-helpers";
 import {
-  runStudioCloseBuiltInBrushCatalog
+  runStudioCloseBuiltInBrushCatalog, studioBrushCatalogFitsScreen
 } from "../../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { ArtboardMacroSlice } from "./useArtboardMacroSlice";
@@ -89,7 +89,7 @@ export function useBrushMenuAndSceneAdmissionSlice({
     canvasH, canvasW, hybridDccRouteRequested, characterShaperOpen, poserVrmOpen, mannequinPoserOpen,
     setBg3dOpen, bg3dOpen
   } = artboardMacroSlice;
-  const { isMobile, mobileSheet, studioRootRef, openBrushManager, openInspectorRoute } = workspacePanelsSlice;
+  const { isMobile, isTablet, mobileSheet, studioRootRef, openBrushManager, openInspectorRoute } = workspacePanelsSlice;
   const { tool } = workspacePersistenceSlice;
   const {
     announceDrawingShortcut, toolOperationMemoryTouchedRef, toolOperationMemoryRef, currentBrushSnapshotRef,
@@ -222,13 +222,11 @@ export function useBrushMenuAndSceneAdmissionSlice({
         drawMode === "eraser"
         && resolveStudioBrushPresetOperation(brush) === "erase"
       );
-    const wrongSurface = !brushCatalogModeAvailable || (
-      brushCatalogSession.placement === "mobile-sheet"
-        ? !isMobile || mobileSheet !== "draw"
-        : isMobile || tool !== "draw"
-    );
-    if (wrongSurface) setBrushCatalogSession(null);
-  }, [brush, brushCatalogSession, drawMode, isMobile, mobileSheet, setBrushCatalogSession, tool]);
+    const fitsScreen = studioBrushCatalogFitsScreen({
+      placement: brushCatalogSession.placement, tool, mobileSheet, isMobile, isTablet,
+    });
+    if (!brushCatalogModeAvailable || !fitsScreen) setBrushCatalogSession(null);
+  }, [brush, brushCatalogSession, drawMode, isMobile, isTablet, mobileSheet, setBrushCatalogSession, tool]);
 
   function applyBrushSlot(slot: StudioBrushSlot) {
     const snapshot = studioBrushSlotSelectionSnapshot(currentBrushSnapshot, slot);

@@ -6,6 +6,8 @@ import {
 } from "../assets/asset-favorites";
 import {
   runCommitStudioAssetFavoriteState,
+  studioBrushCatalogFitsScreen,
+  studioBrushCatalogOpensAsSheet,
   type StudioHostAssetFavoriteWorkspace,
 } from "./studio-host-workspace-layout-and-modal-helpers";
 
@@ -139,5 +141,40 @@ describe("studio-host-workspace-layout-and-modal-helpers", () => {
     failingWrite.reject(new Error("previous owner failure"));
     await flushMicrotasks();
     expect(setAppSettingsPersistenceState).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["폰은 시트", { isMobile: true, isTablet: false, mobileSheet: null }, true],
+    ["그리기 설정 시트를 연 폰도 시트", { isMobile: true, isTablet: false, mobileSheet: "draw" }, true],
+    ["작업 패널이 옆에 붙은 태블릿은 창", { isMobile: true, isTablet: true, mobileSheet: null }, false],
+    ["작업 패널을 시트로 연 태블릿은 시트", { isMobile: true, isTablet: true, mobileSheet: "props" }, true],
+    ["데스크톱은 창", { isMobile: false, isTablet: false, mobileSheet: null }, false],
+  ] as const)("브러시 라이브러리를 여는 모양: %s", (_screen, input, asSheet) => {
+    expect(studioBrushCatalogOpensAsSheet(input)).toBe(asSheet);
+  });
+
+  describe("브러시 라이브러리를 지금 화면에 둘 수 있는지", () => {
+    const desktop = { isMobile: false, isTablet: false };
+    const tablet = { isMobile: true, isTablet: true };
+    const phone = { isMobile: true, isTablet: false };
+
+    it("떠 있는 창은 데스크톱과 태블릿에서 그리기 도구를 쓰는 동안 열어 둔다", () => {
+      for (const screen of [desktop, tablet]) {
+        expect(studioBrushCatalogFitsScreen({ placement: "desktop-dock", tool: "draw", mobileSheet: null, ...screen })).toBe(true);
+        expect(studioBrushCatalogFitsScreen({ placement: "desktop-dock", tool: "select", mobileSheet: null, ...screen })).toBe(false);
+      }
+    });
+
+    it("떠 있는 창은 폰에서 닫는다", () => {
+      expect(studioBrushCatalogFitsScreen({ placement: "desktop-dock", tool: "draw", mobileSheet: null, ...phone })).toBe(false);
+    });
+
+    it("시트는 1024px 미만에서 그리기 설정 시트가 열린 동안만 둔다", () => {
+      for (const screen of [phone, tablet]) {
+        expect(studioBrushCatalogFitsScreen({ placement: "mobile-sheet", tool: "draw", mobileSheet: "draw", ...screen })).toBe(true);
+        expect(studioBrushCatalogFitsScreen({ placement: "mobile-sheet", tool: "draw", mobileSheet: null, ...screen })).toBe(false);
+      }
+      expect(studioBrushCatalogFitsScreen({ placement: "mobile-sheet", tool: "draw", mobileSheet: "draw", ...desktop })).toBe(false);
+    });
   });
 });

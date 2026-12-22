@@ -157,6 +157,19 @@ describe("exclusive panel mutex and responsive layout rules", () => {
     expect(viewSrc).not.toMatch(/\{clarityTablet \? <Suspense fallback=\{null\}><StudioDrawingTabletPenPrompt /u);
   });
 
+  it("태블릿 옆 칸의 페이지·작업 패널은 폰 시트 모양(화면 아래 고정·화면 밖으로 밀림)을 벗고 칸 안에 붙는다", () => {
+    const [, targets, docked] = /@media \(max-width: 1023px\) \{\s*:is\(([^{]+)\) \{([^}]+)\}/u.exec(tabletCss) ?? [];
+    // 폰 시트에는 닿지 않도록 두 규칙 모두 옆 칸 클래스 안에서만 켠다.
+    expect(targets).toBe('.studio-drawing-clarity-pane--pages [data-studio-sheet-id="pages"], .studio-drawing-clarity-pane--inspector [data-studio-sheet-id="props"]');
+    for (const declaration of ["position:static", "translate:none", "max-height:none", "border-radius:0", "box-shadow:none", "transition:none"]) {
+      expect(docked).toContain(`${declaration};`);
+    }
+    // 1024px 미만에는 폭 조절 손잡이가 없어, 저장된 데스크톱 폭을 따르면 칸 한쪽이 비고 넓힐 방법도 없다.
+    const [, inspector] = /#studio-app-shell \.studio-drawing-clarity-pane--inspector #studio-inspector \{([^}]+)\}/u.exec(tabletCss) ?? [];
+    expect(inspector).toContain("width:100%!important;");
+    expect(inspector).toContain("max-width:none!important;");
+  });
+
   it("태블릿 셸은 44px 조작을 지키고, 이상 없는 세션 진단·혼자일 때의 '함께 작업' 칩을 캔버스 위에 띄우지 않는다", () => {
     expect(tabletCss).toMatch(/\[data-studio-drawing-clarity-tablet=true\] :is\(\.studio-drawing-clarity-header,\.studio-drawing-clarity-context-row,\.studio-drawing-clarity-rail\) :is\(button,\[role=button\],summary,select\)\{\s*min-height:44px;\s*min-width:44px;/u);
     expect(tabletCss).toContain("[data-studio-drawing-clarity-tablet=true] [data-studio-endurance-guard][data-endurance-status=healthy]{display:none}");

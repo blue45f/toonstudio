@@ -122,8 +122,8 @@ describe("3D 펜선 캔버스 입력: 여러 손가락", () => {
     // 손가락 사이가 16 → 32 로 두 배가 되면 거리는 절반 가까이 준다.
     expect(f.view().distance).toBeLessThan(before.distance * 0.6);
 
-    // 첫 손가락은 카메라만 이어받는다. 누름을 다시 보내면 3D 장면의 손목 표식까지 눌러 포즈를 바꾼다.
-    expect(f.presses).toEqual([2]);
+    // 두 손가락 모두 카메라만 이어받는다. 누름이 3D 장면까지 올라가면 손목 표식까지 눌러 포즈를 바꾼다.
+    expect(f.presses).toEqual([]);
 
     // 모두 뗀 뒤에는 한 손가락으로 다시 그린다.
     f.touch("pointerdown", 3, 48);

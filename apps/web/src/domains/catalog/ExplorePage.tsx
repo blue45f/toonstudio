@@ -1,11 +1,13 @@
-import { ArrowRight, ChevronDown, LayoutGrid, RefreshCw, RotateCcw, Rows3, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, ChevronDown, Film, Headphones, LayoutGrid, RefreshCw, RotateCcw, Rows3, Search, Shuffle, SlidersHorizontal, X } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { SortKey } from "@/shared/lib/search";
 import type { PlatformId, Title, WorkType } from "@/shared/lib/types";
 
+import { ATELIER_DOMAIN_PAGE_HEROES_24, FLOW_ATELIER_BGM_6, FLOW_ATELIER_VIDEO_CLIPS_10 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AdSlot } from "@/shared/components/ad-slot";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { CountUp } from "@/shared/components/count-up";
@@ -18,10 +20,7 @@ import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { ExploreActiveFilters } from "./ExploreActiveFilters";
 import { ExploreReaDirectoryBar } from "./ExploreReaDirectoryBar";
 import { ExploreSpectrumVisualStrip } from "./ExploreSpectrumVisualStrip";
-import {
-  filterTitlesByTagTriggerFinder,
-  parseTagTriggerSearchParams,
-} from "./discover-tag-trigger-finder";
+import { filterTitlesByTagTriggerFinder, parseTagTriggerSearchParams } from "./discover-tag-trigger-finder";
 import { snapshotDateLabel } from "./discover-home";
 import { filterTitlesByLocalQuery, normalizePlatformId, useLocalCatalogFallback } from "./local-catalog-fallback";
 import { useInfiniteScrollSentinel } from "@/shared/hooks/use-infinite-scroll-sentinel";
@@ -58,6 +57,10 @@ const TYPES: { value: WorkType | "all"; label: readonly [string, string] }[] = [
 ];
 
 const FACETS = ["saved", "type", "genre", "status", "platform", "age", "pricing", "minRating", "year", "tag", "adapted"] as const;
+const EXPLORE_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["explore-genre"];
+const EXPLORE_BGM = FLOW_ATELIER_BGM_6[0];
+const EXPLORE_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[0];
+const CAPTION_TRACK_SRC = "data:text/vtt;charset=utf-8,WEBVTT";
 
 interface PlatformCoverage {
   id: PlatformId;
@@ -94,6 +97,8 @@ export function ExplorePage() {
   const localQueryRef = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
   const [showAllTags, setShowAllTags] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
+  const [heroVideoOpen, setHeroVideoOpen] = useState(false);
   const urlLocalQuery = searchParams.get("q") ?? "";
   const [localQuery, setLocalQuery] = useState(() => urlLocalQuery);
   const density = searchParams.get("density") === "compact" ? "compact" : "comfortable";
@@ -204,91 +209,50 @@ export function ExplorePage() {
     rawResource,
   );
   const rawResults = useMemo(() => data?.results ?? [], [data?.results]);
-  const activePlatforms = useMemo(
-    () =>
-      filters.platforms
-        .map((p) => normalizePlatformId(p))
-        .filter((p): p is PlatformId => p !== null),
-    [filters.platforms],
-  );
+  const activePlatforms = useMemo(() => filters.platforms.map((p) => normalizePlatformId(p)).filter((p): p is PlatformId => p !== null), [filters.platforms]);
   // 서버가 적용하지 못한 클라 전용 facet(가격 정밀·내 찜만·플랫폼 정합) 및 로컬 키워드 필터를 결과에 추가 적용.
-  const baseClientResults = useMemo(
-    () => applyClientOnlyFilters(rawResults, filters, savedIds),
-    [rawResults, filters, savedIds],
-  );
+  const baseClientResults = useMemo(() => applyClientOnlyFilters(rawResults, filters, savedIds), [rawResults, filters, savedIds]);
   const clientFilteredResults = useMemo(
-    () =>
-      activePlatforms.length === 0
-        ? baseClientResults
-        : baseClientResults.filter((title) =>
-            (title.availability ?? []).some((a) => {
-              const pid = normalizePlatformId(a?.platformId);
-              return pid !== null && activePlatforms.includes(pid);
-            }),
-          ),
+    () => activePlatforms.length === 0 ? baseClientResults : baseClientResults.filter((title) =>
+      (title.availability ?? []).some((a) => { const pid = normalizePlatformId(a?.platformId); return pid !== null && activePlatforms.includes(pid); })),
     [activePlatforms, baseClientResults],
   );
-  const tagTriggerParams = useMemo(
-    () => parseTagTriggerSearchParams(searchParams),
-    [searchParams],
-  );
+  const tagTriggerParams = useMemo(() => parseTagTriggerSearchParams(searchParams), [searchParams]);
   const removeFinder = (id: string, excluded: boolean) => {
     const key = excluded ? "excludeTriggers" : "finderTags";
-    const current = excluded ? tagTriggerParams.excludeTriggerIds : tagTriggerParams.includeTagIds;
-    const remaining = current.filter((entry) => entry !== id);
+    const remaining = (excluded ? tagTriggerParams.excludeTriggerIds : tagTriggerParams.includeTagIds).filter((entry) => entry !== id);
     const next = new URLSearchParams(searchParams);
-    if (remaining.length > 0) next.set(key, remaining.join(","));
-    else next.delete(key);
+    if (remaining.length > 0) next.set(key, remaining.join(",")); else next.delete(key);
     next.delete("show");
     setSearchParams(next, { replace: true, preventScrollReset: true });
   };
-  const tagTriggerFiltered = useMemo(
-    () => filterTitlesByTagTriggerFinder(clientFilteredResults, tagTriggerParams),
-    [clientFilteredResults, tagTriggerParams],
-  );
+  const tagTriggerFiltered = useMemo(() => filterTitlesByTagTriggerFinder(clientFilteredResults, tagTriggerParams), [clientFilteredResults, tagTriggerParams]);
   const deferredLocalQuery = useDeferredValue(localQuery);
   const trimmedLocalQuery = deferredLocalQuery.trim();
   const exploreCreateHref = useMemo(() => {
-    const exploreCreateParams = new URLSearchParams();
-    if (filters.genres[0]) exploreCreateParams.set("genre", filters.genres[0]);
-    if (trimmedLocalQuery) exploreCreateParams.set("q", trimmedLocalQuery);
-    const exploreCreateQs = exploreCreateParams.toString();
-    return exploreCreateQs ? `/create?${exploreCreateQs}` : "/create";
+    const params = new URLSearchParams();
+    if (filters.genres[0]) params.set("genre", filters.genres[0]);
+    if (trimmedLocalQuery) params.set("q", trimmedLocalQuery);
+    const qs = params.toString();
+    return qs ? `/create?${qs}` : "/create";
   }, [filters.genres, trimmedLocalQuery]);
-  const results = useMemo(
-    () =>
-      trimmedLocalQuery
-        ? filterTitlesByLocalQuery(tagTriggerFiltered, trimmedLocalQuery)
-        : tagTriggerFiltered,
-    [tagTriggerFiltered, trimmedLocalQuery],
-  );
+  const results = useMemo(() => (trimmedLocalQuery ? filterTitlesByLocalQuery(tagTriggerFiltered, trimmedLocalQuery) : tagTriggerFiltered), [tagTriggerFiltered, trimmedLocalQuery]);
   const showCount = data?.showCount ?? 40;
   const pageSize = data?.pageSize ?? 40;
   const shown = results.slice(0, showCount);
   const tags = data?.tags ?? [];
   const tagCount = new Map(tags.map((entry) => [entry.tag, entry.count]));
-  const visibleTags = showAllTags
-    ? tags
-    : [
-        ...new Map([
-          ...filters.tags.map(
-            (tag) => [tag, { tag, count: tagCount.get(tag) ?? 0 }] as const,
-          ),
-          ...tags.slice(0, 12).map((entry) => [entry.tag, entry] as const),
-        ]).values(),
-      ];
+  const visibleTags = showAllTags ? tags : [...new Map([
+    ...filters.tags.map((tag) => [tag, { tag, count: tagCount.get(tag) ?? 0 }] as const),
+    ...tags.slice(0, 12).map((entry) => [entry.tag, entry] as const),
+  ]).values()];
   const hiddenTagCount = Math.max(0, tags.length - visibleTags.length);
   // 데이터에 존재하는 유효 플랫폼만 정규화·중복 제거하여 노출(빈 배열이면 기본 플랫폼 목록 유지).
-  const rawCoverageIds = (data?.catalog?.platformCoverage ?? [])
-    .filter((entry) => Boolean(entry) && (entry.count ?? 1) > 0)
-    .map((entry) => normalizePlatformId(entry.id))
-    .filter((id): id is PlatformId => id !== null);
+  const rawCoverageIds = (data?.catalog?.platformCoverage ?? []).filter((entry) => Boolean(entry) && (entry.count ?? 1) > 0).map((entry) => normalizePlatformId(entry.id)).filter((id): id is PlatformId => id !== null);
   const mergedPlatformOptions = [...new Set([...rawCoverageIds, ...activePlatforms])];
   const platformOptions = mergedPlatformOptions.length > 0 ? mergedPlatformOptions : undefined;
-  const hasTagTriggerFilter =
-    tagTriggerParams.includeTagIds.length > 0 || tagTriggerParams.excludeTriggerIds.length > 0;
-  const hasFilter =
-    sortExplicit || activeFilters > 0 || trimmedLocalQuery.length > 0 || hasTagTriggerFilter;
+  const hasTagTriggerFilter = tagTriggerParams.includeTagIds.length > 0 || tagTriggerParams.excludeTriggerIds.length > 0;
+  const hasFilter = sortExplicit || activeFilters > 0 || trimmedLocalQuery.length > 0 || hasTagTriggerFilter;
 
   // 목록 끝과 하단 링크가 계속 밀리지 않도록 최초 한 묶음만 자동으로 잇는다.
   // 서버 연결이 끊기면 요청을 반복하지 않고 사용자가 더 보기를 누를 때만 다음 묶음을 연다.
@@ -328,6 +292,43 @@ export function ExplorePage() {
           </details>
         </div>
         <DiscoverHubNavTabs current="explore" className="mb-4" />
+        <AtelierPageVisualHero
+          testId="explore-atelier-visual-hero"
+          imageSrc={EXPLORE_HERO.src}
+          imageAlt={bt(EXPLORE_HERO.altKo, EXPLORE_HERO.altEn)}
+          eyebrow={bt(EXPLORE_HERO.eyebrowKo, EXPLORE_HERO.eyebrowEn)}
+          title={bt(EXPLORE_HERO.titleKo, EXPLORE_HERO.titleEn)}
+          subtitle={bt(EXPLORE_HERO.subtitleKo, EXPLORE_HERO.subtitleEn)}
+          chips={EXPLORE_HERO.chips.map((c) => ({ label: bt(c.labelKo, c.labelEn), value: bt(c.valueKo, c.valueEn) }))}
+          disclosureLabel={bt("탐색 사운드 · 모션 릴 미리보기", "Explore BGM & motion reel preview")}
+          disclosureCount={2}
+        >
+          <p className="m-0">{bt("장르·태그·완결·가격 필터를 조합하면 주소창에 즉시 동기화돼요.", "Genre, tag, status, and pricing filters sync directly into the URL.")}</p>
+          <div className="flex flex-wrap gap-2">
+            {EXPLORE_BGM && (
+              <button type="button" aria-pressed={heroAudioOpen} onClick={() => setHeroAudioOpen((v) => !v)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent motion-reduce:transition-none">
+                <Headphones size={14} aria-hidden="true" />
+                <span>{heroAudioOpen ? bt("탐색 BGM 닫기", "Close browse BGM") : bt(EXPLORE_BGM.titleKo, EXPLORE_BGM.titleEn)}</span>
+              </button>
+            )}
+            {EXPLORE_REEL && (
+              <button type="button" aria-pressed={heroVideoOpen} onClick={() => setHeroVideoOpen((v) => !v)} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent motion-reduce:transition-none">
+                <Film size={14} aria-hidden="true" />
+                <span>{heroVideoOpen ? bt("모션 릴 닫기", "Close motion reel") : bt(EXPLORE_REEL.titleKo, EXPLORE_REEL.titleEn)}</span>
+              </button>
+            )}
+          </div>
+          {heroAudioOpen && EXPLORE_BGM && (
+            <audio controls preload="none" src={EXPLORE_BGM.src} aria-label={bt(EXPLORE_BGM.titleKo, EXPLORE_BGM.titleEn)} className="w-full">
+              <track kind="captions" src={CAPTION_TRACK_SRC} srcLang="ko" label={bt("자막", "Captions")} />
+            </audio>
+          )}
+          {heroVideoOpen && EXPLORE_REEL && (
+            <video controls playsInline muted={EXPLORE_REEL.mutedDefault} preload="none" poster={EXPLORE_REEL.posterSrc} src={EXPLORE_REEL.videoSrc} aria-label={bt(EXPLORE_REEL.titleKo, EXPLORE_REEL.titleEn)} className="aspect-video w-full max-w-md rounded-lg border border-line bg-card">
+              <track kind="captions" src={CAPTION_TRACK_SRC} srcLang="ko" label={bt("자막", "Captions")} />
+            </video>
+          )}
+        </AtelierPageVisualHero>
         <div className="explore-page-tools">
           <div role="search" aria-label={bt("현재 목록에서 찾기", "Filter this list")} className="explore-page-local-search">
             <Search size={16} aria-hidden="true" />
@@ -377,40 +378,13 @@ export function ExplorePage() {
                   "--spectrum-domain-pigment-soft": genreTint(entry, 0.24),
                 } as CSSProperties;
                 return (
-                  <button
-                    key={entry}
-                    type="button"
-                    data-no-sfx
-                    onClick={() => {
-                      applyFilters({
-                        ...filters,
-                        genres: toggleValue(filters.genres, entry),
-                      });
-                    }}
-                    aria-pressed={active}
-                    style={chipStyle}
-                    className={cn(
-                      "atelier-kinetic-pill inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 text-xs [word-break:keep-all]",
-                      active ? "font-semibold" : "font-medium",
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: genreColor(entry, 0.68) }}
-                    />
+                  <button key={entry} type="button" data-no-sfx onClick={() => applyFilters({ ...filters, genres: toggleValue(filters.genres, entry) })} aria-pressed={active} style={chipStyle} className={cn("atelier-kinetic-pill inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 text-xs [word-break:keep-all]", active ? "font-semibold" : "font-medium")}>
+                    <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: genreColor(entry, 0.68) }} />
                     {entry}
                   </button>
                 );
               })}
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={panelOpen && panelView === "genres"}
-                aria-controls="explore-page-filter-panel"
-                onClick={(event) => openPanel("genres", event.currentTarget)}
-                className="atelier-kinetic-pill explore-page-all-genres inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3.5 text-xs font-medium [word-break:keep-all]"
-              >
+              <button type="button" aria-haspopup="dialog" aria-expanded={panelOpen && panelView === "genres"} aria-controls="explore-page-filter-panel" onClick={(event) => openPanel("genres", event.currentTarget)} className="atelier-kinetic-pill explore-page-all-genres inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3.5 text-xs font-medium [word-break:keep-all]">
                 <span aria-hidden="true" className="inline-flex items-center gap-0.5">
                   <span className="size-1.5 rounded-full bg-[var(--spectrum-pigment-draw)]" />
                   <span className="size-1.5 rounded-full bg-[var(--spectrum-pigment-3d)]" />
@@ -562,22 +536,12 @@ export function ExplorePage() {
                 {snapshotDateLabel(data.generatedAt) ? <>{snapshotDateLabel(data.generatedAt)} {bt("기준 공개 스냅샷", "public snapshot")}</> : bt("공개 카탈로그 스냅샷", "Public catalog snapshot")}
               </span>
             )}
-            <button
-              type="button"
-              onKeyDown={closeDisclosure}
-              onClick={reload}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-fg-3 transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
-            >
+            <button type="button" onKeyDown={closeDisclosure} onClick={reload} className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-fg-3 transition-colors duration-150 hover:text-accent motion-reduce:transition-none">
               <RefreshCw size={13} strokeWidth={1.5} aria-hidden="true" />
               {bt("갱신", "Refresh")}
             </button>
             {hasFilter && (
-              <Link
-                href="/explore"
-                onKeyDown={closeDisclosure}
-                onClick={() => setLocalQuery("")}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-fg-3 transition-colors duration-150 hover:text-accent motion-reduce:transition-none"
-              >
+              <Link href="/explore" onKeyDown={closeDisclosure} onClick={() => setLocalQuery("")} className="inline-flex min-h-11 items-center gap-1.5 rounded-md text-sm font-medium text-fg-3 transition-colors duration-150 hover:text-accent motion-reduce:transition-none">
                 <RotateCcw size={13} />
                 {bt("필터 초기화", "Reset filters")}
               </Link>
@@ -619,63 +583,26 @@ export function ExplorePage() {
                 />
               ))}
             </div>
-            <InfiniteScrollFooter
-              sentinelRef={autoExtend ? exploreSentinelRef : null}
-              hasMore={hasMore}
-              isLoading={loading}
-              isEnd={isExploreEnd}
-              onLoadMore={triggerExploreLoadMore}
-              loadMoreLabel={bt("더 보기", "Show more")}
-              shownCount={shown.length}
-              totalCount={results.length}
-              className="mt-10"
-            />
+            <InfiniteScrollFooter sentinelRef={autoExtend ? exploreSentinelRef : null} hasMore={hasMore} isLoading={loading} isEnd={isExploreEnd} onLoadMore={triggerExploreLoadMore} loadMoreLabel={bt("더 보기", "Show more")} shownCount={shown.length} totalCount={results.length} className="mt-10" />
           </>
         ) : (
           <VibrantVisualEmptyState
-            pageId="discover"
-            role="region"
-            headingLevel="h3"
-            compact
-            showStepHints
-            dataTestId="explore-visual-empty-state"
+            pageId="discover" role="region" headingLevel="h3" compact showStepHints dataTestId="explore-visual-empty-state"
             title={bt("조건에 맞는 작품이 없어요.", "No titles match these conditions.")}
-            description={
-              hasFilter
-                ? bt("필터를 조금 넓히거나 초기화해 보세요.", "Try widening or resetting the filters.")
-                : bt("다른 장르나 태그로 탐색해 보세요.", "Try exploring other genres or tags.")
-            }
-            primaryAction={
-              hasFilter
-                ? { label: bt("필터 초기화", "Reset filters"), href: "/explore" }
-                : { label: bt("다시 시도", "Try again"), onClick: reload }
-            }
-            secondaryAction={{
-              label: bt("작품 탐색 허브로 이동", "Go to Discover hub"),
-              href: "/discover",
-            }}
+            description={hasFilter ? bt("필터를 조금 넓히거나 초기화해 보세요.", "Try widening or resetting the filters.") : bt("다른 장르나 태그로 탐색해 보세요.", "Try exploring other genres or tags.")}
+            primaryAction={hasFilter ? { label: bt("필터 초기화", "Reset filters"), href: "/explore" } : { label: bt("다시 시도", "Try again"), onClick: reload }}
+            secondaryAction={{ label: bt("작품 탐색 허브로 이동", "Go to Discover hub"), href: "/discover" }}
           />
         )}
         </section>
 
-        <div
-          data-testid="explore-creation-bridge"
-          data-spectrum-domain="draw"
-          className="atelier-chromatic-card mt-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
-        >
+        <div data-testid="explore-creation-bridge" data-spectrum-domain="draw" className="atelier-chromatic-card mt-5 flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <p className="text-sm text-fg-2 [word-break:keep-all]">
             {filters.genres[0]
-              ? formatI18nTemplate(
-                  bt("지금 보고 있는 {v0} 결을 살려 내 이야기도 바로 시작해 볼까요?", "Turn this {v0} mood into a story of your own."),
-                  { v0: filters.genres[0] },
-                )
-              : bt("마음에 남은 결을 골라 바로 내 원고를 시작해 보세요.", "Pick up the mood you just explored and start your own manuscript.")}
+              ? formatI18nTemplate(bt("{v0} 결로 내 원고를 바로 시작할까요?", "Start your manuscript with this {v0} mood?"), { v0: filters.genres[0] })
+              : bt("마음에 든 결로 새 원고를 시작해 보세요.", "Start a new manuscript from this mood.")}
           </p>
-          <Link
-            href={exploreCreateHref}
-            data-testid="explore-create-bridge-link"
-            className="atelier-kinetic-pill ink-arrow min-h-11 px-3.5 text-sm font-semibold [word-break:keep-all]"
-          >
+          <Link href={exploreCreateHref} data-testid="explore-create-bridge-link" className="atelier-kinetic-pill ink-arrow min-h-11 px-3.5 text-sm font-semibold [word-break:keep-all]">
             {bt("이 결로 작품 만들기", "Create with this mood")}
           </Link>
         </div>
@@ -704,22 +631,9 @@ export function ExplorePage() {
                 ))}
               </div>
             </div>
-            <Link
-              href={
-                heroGenre
-                  ? `/random?genre=${encodeURIComponent(heroGenre)}`
-                  : "/random"
-              }
-              className="group mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-fg-3 transition-colors hover:text-accent motion-reduce:transition-none"
-            >
-              <Shuffle
-                size={13}
-                aria-hidden="true"
-                className="transition-transform duration-300 ease-out-expo group-hover:rotate-180 motion-reduce:transition-none motion-reduce:group-hover:rotate-0"
-              />
-              {heroGenre
-                ? formatI18nTemplate(bt("{v0}에서 즉흥으로 한 편", "One spontaneous pick from {v0}"), { v0: heroGenre })
-                : bt("조건은 됐고, 그냥 놀래켜줘", "Skip the filters — surprise me")}
+            <Link href={heroGenre ? `/random?genre=${encodeURIComponent(heroGenre)}` : "/random"} className="group mt-2 inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-fg-3 transition-colors hover:text-accent motion-reduce:transition-none">
+              <Shuffle size={13} aria-hidden="true" className="transition-transform duration-300 ease-out-expo group-hover:rotate-180 motion-reduce:transition-none motion-reduce:group-hover:rotate-0" />
+              {heroGenre ? formatI18nTemplate(bt("{v0}에서 즉흥으로 한 편", "One spontaneous pick from {v0}"), { v0: heroGenre }) : bt("조건은 됐고, 그냥 놀래켜줘", "Skip the filters — surprise me")}
             </Link>
             <ExploreReaDirectoryBar filters={filters} sort={sort} onApplyFilters={applyFilters} onChangeSort={changeSort} />
             <SiteArtSurfaceSpotlight cardId="nb-explore-spectrum" compact />

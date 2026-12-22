@@ -86,6 +86,7 @@ import type {
   SetStateAction,
 } from "react";
 
+import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 
 const LazyStudioMobileSheetHandle = lazy(() =>
@@ -460,7 +461,9 @@ export const StudioPageListPane = memo(function StudioPageListPane({
   const [detached, setDetached] = useState(() =>
     loadStudioDetachablePanelState("page-list")
   );
-  const desktopDetached = !isMobile && detached;
+  // 떠 있는 창은 1024px부터다. 태블릿에서는 떼어 둔 값을 지우지 않고 옆에 붙여 그린다.
+  const canFloat = !useIsMobile();
+  const desktopDetached = !isMobile && canFloat && detached;
   const setPageListDetached = (next: boolean): void => {
     setDetached(next);
     saveStudioDetachablePanelState("page-list", next);
@@ -571,7 +574,7 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                 </span>
               </span>
               <div className="flex shrink-0 items-center gap-1">
-                {!isMobile ? (
+                {!isMobile && canFloat ? (
                   <button
                     type="button"
                     onClick={() => setPageListDetached(!detached)}
@@ -585,15 +588,17 @@ export const StudioPageListPane = memo(function StudioPageListPane({
                     {detached ? <PanelLeft size={14} aria-hidden /> : <Move size={14} aria-hidden />}
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={() => setMobileSheet(null)}
-                  className="grid size-11 place-items-center rounded-xl text-fg-3 hover:bg-raised lg:hidden"
-                  aria-label="페이지 시트 닫기"
-                  data-autofocus
-                >
-                  <X size={16} aria-hidden />
-                </button>
+                {isMobile ? (
+                  <button
+                    type="button"
+                    onClick={() => setMobileSheet(null)}
+                    className="grid size-11 place-items-center rounded-xl text-fg-3 hover:bg-raised lg:hidden"
+                    aria-label="페이지 시트 닫기"
+                    data-autofocus
+                  >
+                    <X size={16} aria-hidden />
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   data-testid="studio-add-page"
