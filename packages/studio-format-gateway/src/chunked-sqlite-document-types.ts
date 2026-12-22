@@ -10,6 +10,7 @@
 import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
 import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 import type { ClipTextContent } from "./chunked-sqlite-text-types";
+import type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
 import type { ClipVectorContent } from "./chunked-sqlite-vector-types";
 import type { FormatIssue } from "./format-common";
 
@@ -308,9 +309,14 @@ export interface ClipLayer {
   readonly layerType: number;
   readonly name: string;
   readonly uuid: string | null;
+  /** `LayerVisibility`의 비트 0(레이어 팔레트의 눈 표시). 타임라인이 숨긴 레이어도 저장된 비트 그대로다. */
   readonly visible: boolean;
-  /** 자신과 모든 조상 폴더가 보이는지. */
+  /** 자신과 모든 조상 폴더가 보이고, 타임라인이 자신이나 조상을 숨기지 않는지(31차 개정). CSP가 현재 프레임에 그리는 레이어다. */
   readonly effectiveVisible: boolean;
+  /** 현재 타임라인에서 이 레이어의 상태(31차 개정). 타임라인이 없거나 꺼져 있거나 이 레이어의 항목이 없으면 null이다. */
+  readonly timeline: ClipTimelineItem | null;
+  /** 타임라인이 이 레이어를 숨기는지: 현재 프레임이 구간 밖이거나, 애니메이션 폴더에서 고르지 않은 셀이다. 조상이 숨은 것은 여기 싣지 않는다. */
+  readonly timelineHidden: boolean;
   /** `Layer.LayerVisibility` 원본 값(비트 0 표시, 비트 1 마스크 사용, 비트 2 자 표시. CSP 내부 함수). */
   readonly visibilityRaw: number;
   /** `LayerLock` 비트 0(편집 잠금, CSP 내부 함수). */
@@ -657,6 +663,9 @@ export type {
 } from "./chunked-sqlite-brush-types";
 // 채움 설정 타입은 `chunked-sqlite-fill-style.ts`에 있다(31차 개정).
 export type { ClipFillStyle } from "./chunked-sqlite-fill-style";
+// 타임라인 타입은 `chunked-sqlite-timeline.ts`와 `chunked-sqlite-motion.ts`에 있다(31차 개정).
+export type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
+export type { ClipMotionValue } from "./chunked-sqlite-motion";
 
 // 벡터 목록 타입은 `chunked-sqlite-vector-types.ts`에 있다(28차 개정에서 옮김).
 export type {
@@ -728,4 +737,6 @@ export interface ClipDocumentImportResult {
    * 못한 채움 객체와 말풍선 안쪽을 칠하지 않는다.
    */
   readonly fillStyles: ReadonlyMap<number, ClipFillStyle> | null;
+  /** 현재 타임라인과 현재 프레임(31차 개정). 타임라인이 없거나 꺼져 있으면 null이다. 레이어의 상태는 `ClipLayer.timeline`에 있다. */
+  readonly timeline: ClipTimeline | null;
 }

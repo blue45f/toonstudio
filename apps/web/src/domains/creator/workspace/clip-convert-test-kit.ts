@@ -86,6 +86,8 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
     effects: null,
     adjustment: null,
     gradient: null,
+    timeline: null,
+    timelineHidden: false,
     ...partial,
   };
 }
@@ -95,6 +97,7 @@ export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<
     format: "clip-document",
     specProfile: "clip-secondary-spec",
     canvas: CANVAS,
+    timeline: null,
     layers,
     previewPng: null,
     warnings: [],
