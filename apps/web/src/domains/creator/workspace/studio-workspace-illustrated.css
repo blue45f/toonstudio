@@ -27,7 +27,7 @@
 [data-studio-illustrated-workspace] .workspace-current-work--hero h2 { max-width: 22ch; font-size: clamp(1.55rem, 3vw, 2.25rem); line-height: 1.25; }
 [data-studio-illustrated-workspace] .workspace-heading h1 { font-size: clamp(1.5rem, 2.7vw, 2.1rem); }
 [data-studio-illustrated-workspace] :is(.workspace-topbar, .workspace-statusbar) { border-color: var(--workspace-illustrated-line); background: var(--workspace-illustrated-panel); }
-[data-studio-illustrated-workspace] :is(.workspace-link-list > a, .workspace-library-tools, .workspace-library-personalize) { border-color: var(--workspace-illustrated-line); border-radius: .625rem; background: var(--workspace-illustrated-panel); }
+[data-studio-illustrated-workspace] :is(.workspace-link-list > a, .workspace-library-personalize) { border-color: var(--workspace-illustrated-line); border-radius: .625rem; background: var(--workspace-illustrated-panel); }
 [data-studio-illustrated-workspace] .workspace-destination-list > a[data-workspace-primary-action="true"] {
   border-color: color-mix(in oklch, var(--color-accent) 55%, var(--color-line));
   background: color-mix(in oklch, var(--color-accent) 7%, var(--color-panel));
