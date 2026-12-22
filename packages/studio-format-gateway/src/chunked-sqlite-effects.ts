@@ -16,6 +16,9 @@
  *   맞춰 보았다. 선 추출은 켜짐만 읽는다(칸 이름은 설계 문서 3.11절).
  * - 19차 개정: 칸 이름을 CSP의 효과 객체 접근 함수 이름(R1의 이름 표)에 맞췄다. 텍스처의 +8은 강도(`EffectRate`), +12는 평균 농도다. 수채 경계
  *   절의 첫 칸은 켜짐이 아니라 테두리 효과의 종류(`EdgeType`)다. CSP는 테두리가 켜져 있을 때 종류가 1이면 수채 경계, 아니면 테두리를 그린다.
+ * - 31차 개정: 절 뒤에 이어지는 `u32` 칸을 남은 만큼 읽는다. 차례로 표현색을 효과보다 먼저 거는지, 테두리의 안티에일리어싱, 톤 계산의 판, 테두리가
+ *   그림의 불투명도를 따르는지, 효과의 판이다. CSP는 톤 절이 없어도 이 칸을 읽는다(R1). R0에서는 610바이트 BLOB이 앞의 셋을 갖고, 598바이트 BLOB에는
+ *   없다.
  */
 
 import { ClipDocumentError } from "./chunked-sqlite-document-types";
@@ -23,7 +26,8 @@ import { clipDiagnosticText } from "./chunked-sqlite-issues";
 import { readClipLayerCell } from "./chunked-sqlite-layer-cells";
 
 import type { ClipReaderContext } from "./chunked-sqlite-document-reader";
-import type { ClipLayerEffectKind, ClipLayerEffects, ClipSqliteValue } from "./chunked-sqlite-document-types";
+import type { ClipSqliteValue } from "./chunked-sqlite-document-types";
+import type { ClipLayerEffectKind, ClipLayerEffects } from "./chunked-sqlite-effect-types";
 import type { ClipIssueList } from "./chunked-sqlite-issues";
 
 /** 효과 설정 BLOB 하나의 상한. 실제 BLOB은 수백 바이트다(R0: 610바이트). 판독기에게는 이보다 1 큰 값을 요청한다. */
@@ -97,7 +101,7 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
     return true;
   };
   const enabled: ClipLayerEffectKind[] = [];
-  let edge: ClipLayerEffects["edge"] = null;
+  let edge: Pick<NonNullable<ClipLayerEffects["edge"]>, "enabled" | "width" | "color"> | null = null;
   let tone: ClipLayerEffects["tone"] = null;
   let textureMap: ClipLayerEffects["textureMap"] = null;
   let waterEdge: ClipLayerEffects["waterEdge"] = null;
@@ -155,9 +159,12 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
       posterize,
     };
   }
+  /** 절 뒤의 칸이 0이 아닌지. 칸이 없으면 `missing`이다. */
+  const isTailOn = (index: number, missing: boolean): boolean => (at + (index + 1) * 4 <= end ? view.getUint32(at + index * 4, false) !== 0 : missing);
+  const painting = { followsPreviewColor: isTailOn(0, false), antiAlias: isTailOn(1, true), followsOpacity: isTailOn(3, false) };
   // 테두리 효과는 켜짐과 종류로 하나만 정하고 절 순서대로 맨 앞에 둔다(R1: 효과 그리기 함수는 켜져 있을 때 종류가 1이면 수채 경계를 그린다).
   const kinds: ClipLayerEffectKind[] = edge?.enabled === true ? [edgeType === 1 ? "water-edge" : "edge", ...enabled] : enabled;
-  return { effects: { version, enabled: kinds, edge, tone, textureMap, waterEdge }, issue: null };
+  return { effects: { version, enabled: kinds, edge: edge === null ? null : { ...edge, ...painting }, tone, textureMap, waterEdge }, issue: null };
 }
 
 /**

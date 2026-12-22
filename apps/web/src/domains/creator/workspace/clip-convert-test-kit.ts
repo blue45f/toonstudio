@@ -17,6 +17,7 @@ import {
   type ClipDocumentImportResult,
   type ClipFillStyle,
   type ClipLayer,
+  type ClipLayerEffects,
   type ClipLayerKind,
   type ClipVectorList,
   type ClipVectorObject,
@@ -89,6 +90,7 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
     text: null,
     vector: null,
     effectsAttached: false,
+    masksBeforeEffects: false,
     effects: null,
     adjustment: null,
     gradient: null,
@@ -336,3 +338,16 @@ export const clipTextGroup = (text: string, overrides: Partial<ClipTextGroup> = 
 });
 
 export const clipFillStyle = (overrides: Partial<ClipFillStyle> = {}): ClipFillStyle => ({ id: 1, styleFlags: 0, antiAlias: 0, compositeMode: 0, textureDensity: 1, ...overrides });
+
+/** 켜진 테두리 효과 하나. 굵기 2, 검정에서 바꿀 값만 적는다. */
+export const clipEdgeEffects = (edge: Partial<NonNullable<ClipLayerEffects["edge"]>> = {}): { readonly effectsAttached: true; readonly effects: ClipLayerEffects } => ({
+  effectsAttached: true,
+  effects: {
+    version: 2,
+    enabled: ["edge"],
+    edge: { enabled: true, width: 2, color: { r: 0, g: 0, b: 0 }, antiAlias: true, followsOpacity: false, followsPreviewColor: false, ...edge },
+    tone: null,
+    textureMap: null,
+    waterEdge: null,
+  },
+});

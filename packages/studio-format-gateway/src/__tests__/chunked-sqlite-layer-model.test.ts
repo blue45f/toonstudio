@@ -60,6 +60,7 @@ function row(id: number, overrides: Partial<ClipLayerRow> = {}): ClipLayerRow {
     markers: NO_MARKERS,
     vectorManager: null,
     effectsAttached: false,
+    masksBeforeEffects: false,
     expressionColor: null,
     keyframeEnabled: false,
     original: { mipmap: 0, materialMipmap: 0, offsetX: 0, offsetY: 0, maskMipmap: 0, maskOffsetX: 0, maskOffsetY: 0 },
@@ -207,8 +208,8 @@ describe("CLIP_LAYER_COLUMNS", () => {
     expect(modes.get("MainId")).toBe("value");
     expect(modes.get("LayerName")).toBe("value");
     expect(modes.get("FirstLayerObject")).toBe("value");
-    expect(CLIP_LAYER_COLUMNS).toHaveLength(69);
-    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(69);
+    expect(CLIP_LAYER_COLUMNS).toHaveLength(70);
+    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(70);
     expect(modes.get("VoiceSpeakParam")).toBe("length");
     expect(modes.get("DrawToRenderOffscreenType")).toBe("value");
     expect(Object.isFrozen(CLIP_LAYER_COLUMNS)).toBe(true);
@@ -228,7 +229,7 @@ describe("CLIP_LAYER_COLUMNS", () => {
     // 정수 열은 수가 그대로 오고, 잘못 든 BLOB은 16바이트만, TEXT는 빈 글자로 온다(수만 읽으므로 결과는 같다).
     expect(clipNumberColumn("X")).toEqual({ name: "X", limit: 16, textLimit: 0 });
     const values = CLIP_LAYER_COLUMNS.filter((column) => column.mode === undefined && column.name !== "LayerName" && column.name !== "LayerUuid");
-    expect(values).toHaveLength(59);
+    expect(values).toHaveLength(60);
     expect(values.every((column) => column.limit === 16 && column.textLimit === 0)).toBe(true);
     expect(CLIP_ROW_ID_COLUMN).toEqual({ name: "_PW_ID", limit: 16, textLimit: 0 });
     // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다.
@@ -448,6 +449,12 @@ describe("projectClipLayerRow", () => {
     const attached = (value: ClipSqliteValue | undefined) => projectClipLayerRow(cellsOf(value === undefined ? { MainId: 1 } : { MainId: 1, LayerEffectAttached: value }), 100)!.effectsAttached;
 
     expect([1, BigInt(1), 0, 2, null, undefined, "1"].map(attached)).toEqual([true, true, false, false, false, false, false]);
+  });
+
+  it("EffectRangeType이 0이 아닐 때만 마스크로 자른 모양에 효과를 건다고 본다(31차 개정)", () => {
+    const masksFirst = (value: ClipSqliteValue | undefined) => projectClipLayerRow(cellsOf(value === undefined ? { MainId: 1 } : { MainId: 1, EffectRangeType: value }), 100)!.masksBeforeEffects;
+
+    expect([1, 2, 0, null, undefined, "1"].map(masksFirst)).toEqual([true, true, false, false, false, false]);
   });
 
   it("출력 속성은 OutputAttribute를 쓰고, 그 칸이 비었으면 DraftLayer가 0이 아닌지로 정한다(31차 개정)", () => {

@@ -636,6 +636,7 @@ function buildLayer(
     text: parts.text,
     vector: parts.vector,
     effectsAttached: row.effectsAttached,
+    masksBeforeEffects: row.masksBeforeEffects,
     effects: parts.effects,
     adjustment: parts.adjustment,
     gradient: parts.gradient,
