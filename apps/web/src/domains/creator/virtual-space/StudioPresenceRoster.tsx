@@ -57,20 +57,14 @@ export function StudioPresenceRoster({
     <details
       data-testid="studio-ai-qa-compliance-disclosure"
       className="group/ai-qa-compliance rounded-2xl border border-line bg-panel"
-      aria-label={bt(
-        "7대 웹툰 AI 자동 검수 · 심의, 말투, 시선, 픽셀, 라이선스 게이트",
-        "7-Suite Webtoon AI QA · Compliance, Register, Eyeline, Pixel & Rights Gate",
-      )}
+      aria-label={bt("대사 검수와 검수 예시 7종", "Dialogue check and seven review examples")}
       onToggle={(event) => setQaPanelOpen(event.currentTarget.open)}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 items-center gap-2.5">
           <ShieldCheck className="size-4 shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 [word-break:keep-all]">
-            {bt(
-              "7대 웹툰 AI 자동 검수 · 심의, 말투, 시선, 픽셀, 라이선스 게이트",
-              "7-Suite Webtoon AI QA · Compliance, Register, Eyeline, Pixel & Rights Gate",
-            )}
+            {bt("대사 검수와 검수 예시 7종", "Dialogue check and seven review examples")}
           </span>
         </span>
         <ChevronDown
@@ -84,8 +78,8 @@ export function StudioPresenceRoster({
             fallback={
               <div role="status" className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
                 {bt(
-                  "7대 웹툰 AI 자동 검수 관제판을 불러오는 중이에요.",
-                  "Loading 7-Suite Webtoon AI QA Compliance panel.",
+                  "대사 검수와 검수 예시를 불러오는 중이에요.",
+                  "Loading the dialogue check and review examples.",
                 )}
               </div>
             }

@@ -118,7 +118,7 @@ const QA_HUB_TABS: readonly {
   { id: "loomOfflinePreview", labelKo: "오프라인 복구·협업 동기화", labelEn: "Offline Recovery & Collaboration" },
   { id: "humanInkLedger", labelKo: "작화 출처·이력 원장", labelEn: "Stroke Provenance Ledger" },
   { id: "shaderWebCodecs", labelKo: "셰이더 준비·영상 인코딩 계획", labelEn: "Shader Preparation and Video Encoding Plans" },
-  { id: "aiQaCompliance", labelKo: "7대 AI 검수 · 글로벌 심의 컴플라이언스", labelEn: "7-Axis AI QA & Global Compliance" },
+  { id: "aiQaCompliance", labelKo: "대사 검수 · 검수 예시 7종", labelEn: "Dialogue Check · 7 Review Examples" },
   { id: "webrtcMirrorVoice", labelKo: "WebRTC 라이브 미러 · 음성 연출 디렉터", labelEn: "WebRTC Live Mirror & Voice Director" },
   { id: "liveLayerSeatDivision", labelKo: "실시간 레이어 좌석 분업 벤치", labelEn: "Live Layer Seat Division Bench" },
 ];
