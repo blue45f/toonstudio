@@ -78,7 +78,8 @@ describe("통합 랭킹 페이지", () => {
 
   it("산식 설명은 접어 두고, 접힌 줄에 관점 수를 알려 준다", () => {
     const { container } = renderPage();
-    const details = container.querySelector("details");
+    // 화면 위쪽의 "숫자로 보기" 묶음도 details라서, 산식 설명 묶음만 골라 본다.
+    const details = container.querySelector<HTMLDetailsElement>("details:not([data-surface-telemetry-fold])");
     expect(details?.open).toBe(false);
     expect(within(details as HTMLElement).getByText(new RegExp(`${RANK_AXES.length}가지 관점`, "u"))).toBeTruthy();
     expect(within(details as HTMLElement).getByText("산식 본문")).toBeTruthy();
