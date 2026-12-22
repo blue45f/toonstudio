@@ -20,6 +20,7 @@ import { buildMovieTimelineWebVtt } from "./story-localization-vtt-exporter";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import { buildMovieTimelineOpenTimelineIoJson } from "./story-nle-opentimelineio-exporter";
 import { buildMovieSubStationAlphaAss } from "./story-substation-alpha-karaoke";
+import { StoryMovieEarFatigueToolbar } from "./StoryMovieEarFatigueToolbar";
 import {
   StoryMovieLipSyncExportButtons,
   StoryMovieVisemeMonitorBadge,
@@ -421,6 +422,7 @@ export function StoryMovieLiveStage({
                 <span>OTIO(.otio)</span>
               </button>
               <StoryMovieLipSyncExportButtons projectTitle={projectTitle} timeline={timeline} document={storyDoc} totalSec={totalSec} disabled={disabled} onStatus={onStatus} />
+              <StoryMovieEarFatigueToolbar projectTitle={projectTitle} timeline={timeline} totalSec={totalSec} disabled={disabled} onStatus={onStatus} />
             </div>
           </details>
         </div>

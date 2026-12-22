@@ -1,11 +1,11 @@
 /**
- * ToonStudio MCP — SKR4+ v6.1 25-Format Universal Envelopes, 72-AST/48-Diag/52-CLI & Marginal-Gain DAG-Saturation LPT CPM WorkPacket Bridge.
+ * ToonStudio MCP — SKR4+ v6.3 29-Format Universal Envelopes, 80-AST/54-Diag/60-CLI & Realized-Save Idle-Slot LPT CPM WorkPacket Bridge.
  * 외부 AI 에이전트(Claude, Cursor, Gemini, Codex, Antigravity)가 단일·멀티턴 세션에서
- * 25종 구조화 봉투(Xcodebuild/Swift 빌드 로그·Lighthouse WebVitals JSON·Gradle/Maven·의존성 감사 JSON·Go Test/GolangCI-Lint·Apple Crash .ips·Pytest·Ruff/Mypy/Pyright·ESLint/Biome·TSC 로그·Vitest/Jest·Cargo/Rustc·Playwright·GitLab CI·GitHub Actions·OTel·JUnit/TAP·NDJSON·SARIF·HTTP·JSON·YAML·XML·체크리스트·대화록),
- * 아이스박스·선셋 브랜치·다크런치·목 바운더리·별도 PR 분리·컴플라이언스 홀드·카나리 동결·연쇄 이중 부정 필수 포함 가드,
+ * 29종 구조화 봉투(Kubernetes Kubectl/Helm·Terraform/OpenTofu IaC·Docker BuildKit·Sentry/Crashlytics·Xcodebuild/Swift·Lighthouse·Gradle/Maven·의존성 감사·Go Test/GolangCI·Apple .ips·Pytest·Ruff/Pyright·ESLint/Biome·TSC·Vitest/Jest·Cargo/Rustc·Playwright·GitLab CI·GitHub Actions·OTel·JUnit/TAP·NDJSON·SARIF·HTTP·JSON·YAML·XML·체크리스트·대화록),
+ * 링펜스·선셋 어댑터·트래픽 드레인·콜드 아카이브·스트랭글러 피그·피처 툼스톤·연쇄 이중 부정 필수 포함 가드,
  * 로드 스킬 중복 제외(`alreadyLoadedSkills`), 이전 턴 지시어 문맥 계승(`priorQuery`),
- * 72종 코드 AST·48종 런타임 진단·52종 CLI를 서브-100µs 단위로 라우팅하고
- * 한계 +1워커 절감초(`marginalAgentGainSec`)·상한 포화율(`dagSaturationPct`)·최적 워커 수(`recommendedParallelAgents`)·총 비임계 여유초(`totalSlackSec`) LPT DAG를 합성한다.
+ * 80종 코드 AST·54종 런타임 진단·60종 CLI를 서브-100µs 단위로 라우팅하고
+ * 실측 절감초(`realizedSaveSec`)·유휴 워커 슬롯초(`idleWorkerSlotSec`)·상한 격차초(`ceilingGapSec`)·병목 점유율(`bottleneckSharePct`) LPT DAG를 합성한다.
  */
 
 import { createRequire } from "node:module";
@@ -18,7 +18,7 @@ const MCP_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(MCP_DIR, "..", "..");
 const requireCjs = createRequire(import.meta.url);
 const ROUTER_ENTRY = resolve(REPO_ROOT, ".agents", "skills", "auto-skill-router", "scripts", "skill-router.cjs");
-const ENGINE_LABEL = "SKR4+ v6.2 27-Format-Envelopes + 76-AST/51-Diag/56-CLI + Ceiling-Gap Bottleneck-Share LPT CPM WorkPackets";
+const ENGINE_LABEL = "SKR4+ v6.3 29-Format-Envelopes + 80-AST/54-Diag/60-CLI + Realized-Save Idle-Slot LPT CPM WorkPackets";
 
 let cachedRouter = null;
 function getRouter() {
@@ -112,6 +112,8 @@ function sanitizeRoutePayload(rawOut, includePlan) {
         budgetUtilizationPct: bundle.budgetUtilizationPct ?? null,
         estimatedSequentialSec: bundle.estimatedSequentialSec ?? 0,
         estimatedWallClockSec: bundle.estimatedWallClockSec ?? 0,
+        realizedSaveSec: bundle.realizedSaveSec ?? 0,
+        idleWorkerSlotSec: bundle.idleWorkerSlotSec ?? 0,
         totalSlackSec: bundle.totalSlackSec ?? 0,
         criticalPathLanes: (bundle.criticalPathLanes || []).map((l) => redactSensitiveText(l)),
         readyLanes: (bundle.readyLanes || []).map((l) => redactSensitiveText(l)),
@@ -181,9 +183,9 @@ export function createSkillRouterMcpTools() {
     {
       name: "studio.skills.route",
       description:
-        "작업 요청(27종 구조화 봉투 Docker-BuildKit/Sentry-Crashlytics/Xcodebuild-Swift/Lighthouse-JSON/Gradle-Maven/Dep-Vuln-Audit/Go-Test-GolangCI/Apple-Crash-IPS/Pytest-Log/Ruff-Mypy-Pyright/ESLint-Biome-JSON/TSC-Compiler-Log/Vitest-Jest-JSON/Cargo-Rustc-JSON/Playwright-JSON/GitLab-CI/GitHub-Actions/OTel-Trace/JUnit-TAP/NDJSON/SARIF/HTTP/JSON/YAML/XML/체크리스트/대화록·스트랭글러 피그·피처 툼스톤·데드 패스·합성 카나리 게이트·56종 CLI·76종 코드 AST·51종 런타임 진단)과 활성 스킬 목록을 분석해 중복 없는 증분 직교 전문 스킬 1~5개와 상한 격차초(ceilingGapSec)·병목 점유율(bottleneckSharePct)·한계 +1워커 절감초(marginalAgentGainSec)·상한 포화율(dagSaturationPct) LPT 워커 패킷 DAG를 1ms 미만으로 라우팅합니다.",
+        "작업 요청(29종 구조화 봉투 Kubernetes-Kubectl-Events/Terraform-IaC-Plan/Docker-BuildKit/Sentry-Crashlytics/Xcodebuild-Swift/Lighthouse-JSON/Gradle-Maven/Dep-Vuln-Audit/Go-Test-GolangCI/Apple-Crash-IPS/Pytest-Log/Ruff-Mypy-Pyright/ESLint-Biome-JSON/TSC-Compiler-Log/Vitest-Jest-JSON/Cargo-Rustc-JSON/Playwright-JSON/GitLab-CI/GitHub-Actions/OTel-Trace/JUnit-TAP/NDJSON/SARIF/HTTP/JSON/YAML/XML/체크리스트/대화록·링펜스·선셋 어댑터·트래픽 드레인·콜드 아카이브 게이트·60종 CLI·80종 코드 AST·54종 런타임 진단)과 활성 스킬 목록을 분석해 중복 없는 증분 직교 전문 스킬 1~5개와 실측 절감초(realizedSaveSec)·유휴 워커 슬롯초(idleWorkerSlotSec)·상한 격차초(ceilingGapSec)·병목 점유율(bottleneckSharePct) LPT 워커 패킷 DAG를 1ms 미만으로 라우팅합니다.",
       annotations: {
-        title: "전문 에이전트 스킬 고속 라우팅 및 상한 격차초·병목 점유율·LPT 실행 DAG (SKR4+ v6.2)",
+        title: "전문 에이전트 스킬 고속 라우팅 및 실측 절감초·유휴 슬롯초·LPT 실행 DAG (SKR4+ v6.3)",
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
@@ -192,7 +194,7 @@ export function createSkillRouterMcpTools() {
       inputSchema: {
         type: "object",
         properties: {
-          query: { type: "string", description: "라우팅할 작업 요약, 27종 구조화 봉투(Docker BuildKit/Compose/Sentry·Crashlytics JSON/Xcodebuild/Swift/Lighthouse JSON/Gradle/Maven/의존성 감사 JSON/Go Test/GolangCI/Apple .ips/Pytest/Ruff/Pyright/ESLint/TSC/Vitest/Cargo/Playwright/GitLab CI/GitHub Actions/OTel/JUnit/TAP/NDJSON/SARIF/HTTP/JSON/YAML/XML 등), 코드 스니펫, Git Diff 또는 스택트레이스" },
+          query: { type: "string", description: "라우팅할 작업 요약, 29종 구조화 봉투(Kubernetes Kubectl/Helm/Terraform IaC/Docker BuildKit/Sentry·Crashlytics JSON/Xcodebuild/Swift/Lighthouse JSON/Gradle/Maven/의존성 감사 JSON/Go Test/GolangCI/Apple .ips/Pytest/Ruff/Pyright/ESLint/TSC/Vitest/Cargo/Playwright/GitLab CI/GitHub Actions/OTel/JUnit/TAP/NDJSON/SARIF/HTTP/JSON/YAML/XML 등), 코드 스니펫, Git Diff 또는 스택트레이스" },
           priorQuery: { type: "string", description: "멀티턴 대화에서 직전 턴 요청 문맥(생략형 후속 지시어 '거기에/방금/for it' 해석용, 선택)" },
           alreadyLoadedSkills: {
             oneOf: [{ type: "string" }, { type: "array", items: { type: "string" } }],

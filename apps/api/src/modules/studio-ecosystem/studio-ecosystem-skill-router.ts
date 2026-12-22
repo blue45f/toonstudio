@@ -112,6 +112,8 @@ export type StudioSkillEnvelopeFormat =
   | "lighthouse-webvitals-json"
   | "docker-buildkit-compose-log"
   | "sentry-crashlytics-event-json"
+  | "kubernetes-kubectl-events-log"
+  | "terraform-iac-plan-log"
   | null;
 
 export interface StudioSkillWorkPacket {
@@ -171,6 +173,8 @@ export interface StudioSkillActivationBundle {
   readonly budgetUtilizationPct: number | null;
   readonly estimatedSequentialSec: number;
   readonly estimatedWallClockSec: number;
+  readonly realizedSaveSec: number;
+  readonly idleWorkerSlotSec: number;
   readonly totalSlackSec: number;
   readonly criticalPathLanes: readonly string[];
   readonly readyLanes: readonly string[];
@@ -305,6 +309,8 @@ interface RawActivationBundle {
   readonly budgetUtilizationPct?: number | null;
   readonly estimatedSequentialSec?: number;
   readonly estimatedWallClockSec?: number;
+  readonly realizedSaveSec?: number;
+  readonly idleWorkerSlotSec?: number;
   readonly totalSlackSec?: number;
   readonly criticalPathLanes?: readonly string[];
   readonly readyLanes?: readonly string[];
@@ -577,6 +583,8 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
           budgetUtilizationPct: activationBundle.budgetUtilizationPct ?? null,
           estimatedSequentialSec: activationBundle.estimatedSequentialSec ?? 0,
           estimatedWallClockSec: activationBundle.estimatedWallClockSec ?? 0,
+          realizedSaveSec: activationBundle.realizedSaveSec ?? 0,
+          idleWorkerSlotSec: activationBundle.idleWorkerSlotSec ?? 0,
           totalSlackSec: activationBundle.totalSlackSec ?? 0,
           criticalPathLanes: (activationBundle.criticalPathLanes ?? []).map((l) => redactText(l)),
           readyLanes: (activationBundle.readyLanes ?? []).map((l) => redactText(l)),
@@ -616,7 +624,7 @@ export function executeStudioSkillRoute(input: StudioSkillRouteInput): StudioSki
       : undefined;
 
   return {
-    engine: "SKR4+ v6.2 27-Format-Envelopes + 76-AST/51-Diag/56-CLI + Ceiling-Gap Bottleneck-Share LPT CPM WorkPackets",
+    engine: "SKR4+ v6.3 29-Format-Envelopes + 80-AST/54-Diag/60-CLI + Realized-Save Idle-Slot LPT CPM WorkPackets",
     routeUs,
     inputRedacted,
     totalMatched: skills.length,

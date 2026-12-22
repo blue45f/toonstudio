@@ -25,7 +25,9 @@ import {
 } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
@@ -71,34 +73,14 @@ function LoadingRows() {
 
 export function MarketOwnedResourcesPage() {
   const t = useBilingual("MarketOwnedResourcesPage");
+  const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
   useDocumentTitle(t("판매자 센터 · 툰스튜디오 마켓", "Seller center · ToonStudio Assets"));
-  useMetaDescription(
-    t(
-      "서버에 게시한 immutable 소재 릴리스의 공개 상태와 버전 이력을 관리하세요.",
-      "Manage the listing status and version history of your immutable asset releases published to the server.",
-    ),
-  );
+  useMetaDescription(t("서버에 게시한 immutable 소재 릴리스의 공개 상태와 버전 이력을 관리하세요.", "Manage the listing status and version history of your immutable asset releases published to the server."));
 
   function statusFor(item: CreatorMarketplaceOwnedRelease) {
-    if (item.packageModeration.state === "hidden") {
-      return {
-        label: t("관리자 숨김", "Hidden by admin"),
-        className: "bg-bad/15 text-bad",
-        detail: t("관리자 검수로 공개 카탈로그와 Studio 진입이 차단되었어요.", "Blocked from the public catalog and Studio entry by admin review."),
-      };
-    }
-    if (item.delistedAt) {
-      return {
-        label: t("비공개", "Unlisted"),
-        className: "bg-warn/15 text-warn",
-        detail: t("제작자가 공개 목록에서 내린 상태예요.", "Delisted from the public list by the creator."),
-      };
-    }
-    return {
-      label: t("공개 중", "Listed"),
-      className: "bg-good/15 text-good",
-      detail: t("현재 패키지의 공개 head예요.", "The current package's public head."),
-    };
+    if (item.packageModeration.state === "hidden") return { label: t("관리자 숨김", "Hidden by admin"), className: "bg-bad/15 text-bad", detail: t("관리자 검수로 공개 카탈로그와 Studio 진입이 차단되었어요.", "Blocked from the public catalog and Studio entry by admin review.") };
+    if (item.delistedAt) return { label: t("비공개", "Unlisted"), className: "bg-warn/15 text-warn", detail: t("제작자가 공개 목록에서 내린 상태예요.", "Delisted from the public list by the creator.") };
+    return { label: t("공개 중", "Listed"), className: "bg-good/15 text-good", detail: t("현재 패키지의 공개 head예요.", "The current package's public head.") };
   }
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -446,6 +428,18 @@ export function MarketOwnedResourcesPage() {
 
           {visibleItems.length > 0 ? (
             <>
+              <SurfaceTelemetryAudioHud
+                testId="market-owned-telemetry-hud"
+                locale={isKo ? "ko" : "en"}
+                title={t("게시 패키지 공개 상태 분포", "Published package listing status mix")}
+                summaryBadge={t(`표시 ${filteredItems.length}/${visibleItems.length}개`, `${filteredItems.length}/${visibleItems.length} shown`)}
+                className="mt-4"
+                segments={[
+                  { id: "listed", label: t("공개 중", "Listed"), value: visibleItems.filter((i) => resolveListingStateKey(i) === "listed").length, tone: "good" },
+                  { id: "unlisted", label: t("비공개", "Unlisted"), value: visibleItems.filter((i) => resolveListingStateKey(i) === "unlisted").length, tone: "accent" },
+                  { id: "hidden", label: t("관리자 숨김", "Hidden"), value: visibleItems.filter((i) => resolveListingStateKey(i) === "hidden").length, tone: "warn" },
+                ]}
+              />
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2.5">
                 <div role="group" aria-label={t("공개 상태 필터", "Listing status filter")} className="flex flex-wrap gap-1.5">
                   {filterOptions.map((opt) => (

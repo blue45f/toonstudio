@@ -135,6 +135,11 @@ function resolvePropertyFast(
 ): number {
   let value = property.base;
   const mappings = property.mappings;
+  if (mappings.length === 0 && property.jitter === null) {
+    if (!Number.isFinite(value)) value = property.base;
+    if (isAngle) value = normalizeSignedDegrees(value);
+    return clamp(value, property.min, property.max);
+  }
   for (let mIdx = 0; mIdx < mappings.length; mIdx += 1) {
     const mapping = mappings[mIdx]!;
     const source = mapping.source;
@@ -207,14 +212,21 @@ function writeNormalizedStudioBrushDynamicsInto(
   const width = resolvePropertyFast(settings.width, PROPERTY_SALTS.width, false, sample, seed);
   const opacity = resolvePropertyFast(settings.opacity, PROPERTY_SALTS.opacity, false, sample, seed);
   const flow = resolvePropertyFast(settings.flow, PROPERTY_SALTS.flow, false, sample, seed);
-  const spacingProp = settings.spacingRatio !== null
-    ? ratioRebasedProperty(settings.spacing, width, settings.spacingRatio)
-    : settings.spacing;
-  const spacing = resolvePropertyFast(spacingProp, PROPERTY_SALTS.spacing, false, sample, seed);
-  const scatterProp = settings.scatterRatio !== null
-    ? ratioRebasedProperty(settings.scatter, width, settings.scatterRatio)
-    : settings.scatter;
-  const scatter = resolvePropertyFast(scatterProp, PROPERTY_SALTS.scatter, false, sample, seed);
+  const spacing = settings.spacingRatio !== null && settings.spacing.mappings.length === 0 && settings.spacing.jitter === null
+    ? clamp(width * settings.spacingRatio, settings.spacing.min, settings.spacing.max)
+    : resolvePropertyFast(
+        settings.spacingRatio !== null ? ratioRebasedProperty(settings.spacing, width, settings.spacingRatio) : settings.spacing,
+        PROPERTY_SALTS.spacing, false, sample, seed,
+      );
+  const scatterZero =
+    settings.scatter.mappings.length === 0 && settings.scatter.jitter === null && settings.scatter.min <= 0
+    && (settings.scatterRatio !== null ? settings.scatterRatio <= 0 : settings.scatter.base <= 0);
+  const scatter = scatterZero
+    ? 0
+    : resolvePropertyFast(
+        settings.scatterRatio !== null ? ratioRebasedProperty(settings.scatter, width, settings.scatterRatio) : settings.scatter,
+        PROPERTY_SALTS.scatter, false, sample, seed,
+      );
   const angle = resolvePropertyFast(settings.angle, PROPERTY_SALTS.angle, true, sample, seed);
   const roundness = resolvePropertyFast(settings.roundness, PROPERTY_SALTS.roundness, false, sample, seed);
   out.size = width;

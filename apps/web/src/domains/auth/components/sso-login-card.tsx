@@ -1,7 +1,10 @@
 import { useState } from "react";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { apiFetch, apiPath } from "@/platform/api";
+
 import type { OrganizationSsoDiscoverResult } from "@toonstudio/contracts/organization-sso";
+
+import { apiFetch, apiPath } from "@/platform/api";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 /**
  * 회사 계정(SSO) 로그인. 로그인 폼의 '회사 계정으로 로그인' 펼침 안에 그려져 제목은 펼침 줄이 맡는다. 회사 이메일로 SSO 제공자를 찾고,
@@ -9,14 +12,18 @@ import type { OrganizationSsoDiscoverResult } from "@toonstudio/contracts/organi
  */
 export function SsoLoginCard() {
   const bt = useBilingual("SsoLoginCard");
+  const locale = getCurrentUiLocale();
   const [email, setEmail] = useState("");
   const [providers, setProviders] = useState<readonly OrganizationSsoDiscoverResult[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const normalizedEmail = email.trim().toLowerCase();
+  const emailValid = Boolean(normalizedEmail && normalizedEmail.includes("@"));
+  const providerCount = providers?.length ?? 0;
+
   const discover = async () => {
-    const normalized = email.trim().toLowerCase();
-    if (!normalized || !normalized.includes("@")) {
+    if (!emailValid) {
       setError(bt("회사 이메일 주소를 입력해 주세요.", "Enter your work email address."));
       return;
     }
@@ -24,7 +31,7 @@ export function SsoLoginCard() {
     setError("");
     setProviders(null);
     try {
-      const response = await apiFetch(apiPath(`/auth/sso/discover?email=${encodeURIComponent(normalized)}`));
+      const response = await apiFetch(apiPath(`/auth/sso/discover?email=${encodeURIComponent(normalizedEmail)}`));
       if (!response.ok) throw new Error(`discover failed (${response.status})`);
       const result = (await response.json()) as { providers: readonly OrganizationSsoDiscoverResult[] };
       if (result.providers.length === 0) {
@@ -53,12 +60,25 @@ export function SsoLoginCard() {
     <section
       aria-label={bt("회사 계정으로 로그인", "Sign in with a company account")}
     >
-      <p className="text-xs leading-relaxed text-fg-3">
+      <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
         {bt(
-          "구글 워크스페이스·Entra ID 같은 회사 계정으로 로그인해요. 회사 이메일을 입력하면 로그인할 수 있는 회사 계정을 찾아요.",
-          "Sign in with Google Workspace, Entra ID, or another company account. Enter your work email to find it.",
+          "회사 이메일을 입력하면 Google Workspace·Entra ID SSO 제공자를 자동 탐색해요.",
+          "Enter your work email to discover Google Workspace or Entra ID SSO providers.",
         )}
       </p>
+      <SurfaceTelemetryAudioHud
+        className="mt-2.5"
+        testId="sso-login-telemetry-hud"
+        audioButtonTestId="sso-login-telemetry-audio-btn"
+        locale={locale === "en" ? "en" : "ko"}
+        title={bt("기업 SSO 연결 준비도", "Enterprise SSO readiness")}
+        summaryBadge={busy ? bt("탐색 중", "Checking") : emailValid ? bt("도메인 확인", "Domain valid") : bt("입력 대기", "Awaiting email")}
+        segments={[
+          { id: "domain", label: bt("이메일 형식", "Email check"), value: emailValid ? 1 : 0, tone: emailValid ? "good" : "muted" },
+          { id: "providers", label: bt("탐색 제공자", "Providers"), value: providerCount, tone: "accent" },
+          { id: "alerts", label: bt("확인 필요", "Alerts"), value: error ? 1 : 0, tone: error ? "warn" : "cool" },
+        ]}
+      />
       <div className="mt-3 flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="sso-login-email">
           {bt("회사 이메일", "Work email")}

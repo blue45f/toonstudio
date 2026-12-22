@@ -1,6 +1,6 @@
 'use strict';
 /**
- * skill-router-envelope.cjs: 27-Format Universal Structured Prompt & Telemetry Envelope Decoder with 16-Slot Ring Cache.
+ * skill-router-envelope.cjs: 29-Format Universal Structured Prompt & Telemetry Envelope Decoder with 16-Slot Ring Cache.
  * Unpacks:
  *   1.  `json-task`                     — Structured JSON Tasks, GitHub Issues, Webhooks & Generic Error Logs
  *   2.  `yaml-ticket`                   — YAML Frontmatter & Linear/Jira/GitHub Issue-Form YAML Tickets
@@ -29,6 +29,8 @@
  *   25. `lighthouse-webvitals-json`     — Google Lighthouse LHR JSON (`{ lighthouseVersion, audits }` / `{ lhr }`)
  *   26. `docker-buildkit-compose-log`   — Docker BuildKit / Buildx & Docker Compose CLI Logs (`#7 ERROR:`, `✘ Container ... Error`)
  *   27. `sentry-crashlytics-event-json` — Sentry Event/Issue JSON (`{ event_id, exception }`) & Firebase Crashlytics JSON
+ *   28. `kubernetes-kubectl-events-log` — Kubernetes `kubectl get pods` / `kubectl describe` Events & Helm Release Logs
+ *   29. `terraform-iac-plan-log`        — Terraform / OpenTofu `plan` / `apply` / `validate` Box-Drawing & JSON Logs
  */
 const path = require('node:path');
 const { CHECKLIST_COMPLETED_TECH_SIGNATURES } = require(path.join(__dirname, 'skill-router-lexicon.cjs'));
@@ -83,6 +85,14 @@ const {
   decodeDockerBuildkitComposeLogEnvelope,
   decodeSentryCrashlyticsJsonObjectEnvelope,
 } = require(path.join(__dirname, 'skill-router-envelope-cloud.cjs'));
+const {
+  KUBECTL_EVENTS_FAST_GUARD_RE,
+  TERRAFORM_PLAN_FAST_GUARD_RE,
+  decodeKubernetesKubectlEventsEnvelope,
+  decodeTerraformValidateJsonObjectEnvelope,
+  decodeTerraformJsonStreamEnvelope,
+  decodeTerraformPlanLogEnvelope,
+} = require(path.join(__dirname, 'skill-router-envelope-infra.cjs'));
 
 const CONTINUATION_ANAPHORA_RE = /(?:(?:^|\s)(?:거기에|거기다|여기에|여기다|그거|이거|저거|그것|이것|방금|아까|이어서|추가로|덧붙여|마저|위에서|앞에서)(?=\s|[은는을를이가도만]|$)|그\s*(?:위|다음|뒤|안|스키마|컴포넌트|셰이더|화면|코드|패치)에|\b(?:for|on|to|in)\s+(?:it|that|this|them)\b|\b(?:from\s+earlier|previous\s+(?:one|step|turn|schema|component|shader|file|patch)|also\s+(?:add|check|audit|optimize|verify|polish|run)|now\s+(?:add|check|audit|optimize|verify|polish|run))\b)/i;
 
@@ -159,6 +169,10 @@ function decodeStructuredJsonEnvelope(trimmed) {
   if (Array.isArray(obj.testResults)) {
     const vjEnv = decodeVitestJestJsonEnvelopeObject(obj, coerceCleanStringList, sanitizeEnvelopePaths);
     if (vjEnv) return vjEnv;
+  }
+  if (typeof obj.valid === 'boolean' && typeof obj.error_count === 'number' && Array.isArray(obj.diagnostics)) {
+    const tfValEnv = decodeTerraformValidateJsonObjectEnvelope(obj, coerceCleanStringList, sanitizeEnvelopePaths);
+    if (tfValEnv) return tfValEnv;
   }
   if (Array.isArray(obj.diagnostics)) {
     const biomeEnv = decodeBiomeJsonObjectEnvelope(obj, coerceCleanStringList, sanitizeEnvelopePaths);
@@ -449,11 +463,14 @@ function cacheEnvelopeResult(query, val) {
   return val;
 }
 
+const ENVELOPE_OUTER_FAST_GUARD_RE = /[{}[\]<>:#=*╷│✘✔/]|TAP version|1\.\.|(?:not\s+)?ok\s+1\b|Found 0 errors|FAILED |0 errors|Test Case |CompileSwift |Build complete!|BUILD |Container |RESTARTS|CrashLoopBackOff|ImagePullBackOff|ErrImagePull|OOMKilled|CreateContainerConfigError|Back-off restarting|kubelet|Planning failed\.|Your infrastructure|The configuration|Refreshing state/i;
+
 function analyzeStructuredPromptEnvelope(query) {
   if (!query) return null;
   for (let i = 0; i < 16; i += 1) {
     if (envelopeRingKeys[i] === query) return envelopeRingVals[i];
   }
+  if (!ENVELOPE_OUTER_FAST_GUARD_RE.test(query)) return cacheEnvelopeResult(query, null);
   const c0 = query.charCodeAt(0);
   const firstNonWs = c0 <= 32 ? query.trimStart().charCodeAt(0) : c0;
   const hasBrace = firstNonWs === 123;
@@ -469,7 +486,9 @@ function analyzeStructuredPromptEnvelope(query) {
   const hasGoTestCliCue = query.includes('--- FAIL:') || query.includes('--- PASS:') || query.includes('=== RUN ') || (query.includes('ok  ') && query.includes('/')) || (query.includes('FAIL\t') && query.includes('/'));
   const hasXcodeCue = query.includes('** BUILD ') || query.includes('** TEST ') || query.includes('** ARCHIVE ') || query.includes('Test Case ') || query.includes('CompileSwift ') || query.includes('Build complete!') || ((query.includes('.swift:') || query.includes('.pbxproj:')) && query.includes('error:')) || query.includes('✘ Test ') || query.includes('✔ Test ');
   const hasDockerCue = query.includes('[+] Building') || query.includes('[+] Running') || query.includes('failed to solve:') || query.includes('failed to compute cache key:') || query.includes('Container ') || (query.includes('#') && (query.includes('CACHED') || query.includes('DONE ') || query.includes('ERROR: ')));
-  const hasBracketOrColon = hasJsonArray || hasTscZeroCue || hasPytestBanner || hasPyStaticBanner || hasGoTestCliCue || hasXcodeCue || hasDockerCue || query.includes('[') || query.includes(':') || query.includes('BUILD ');
+  const hasK8sCue = query.includes('RESTARTS') || query.includes('CrashLoopBackOff') || query.includes('ImagePullBackOff') || query.includes('ErrImagePull') || query.includes('OOMKilled') || query.includes('CreateContainerConfigError') || query.includes('Back-off restarting') || query.includes('probe failed:') || query.includes('UPGRADE FAILED:') || query.includes('INSTALLATION FAILED:') || ((query.includes('Normal ') || query.includes('Warning ')) && query.includes('kubelet'));
+  const hasTfCue = query.includes('╷') || query.includes('│ Error:') || query.includes('Planning failed.') || query.includes('Your infrastructure matches the configuration.') || query.includes('The configuration is valid.') || query.includes('Apply complete! Resources:') || query.includes('Refreshing state...');
+  const hasBracketOrColon = hasJsonArray || hasTscZeroCue || hasPytestBanner || hasPyStaticBanner || hasGoTestCliCue || hasXcodeCue || hasDockerCue || hasK8sCue || hasTfCue || query.includes('[') || query.includes(':') || query.includes('BUILD ');
   if (!hasBrace && !hasAngle && !hasHttpWire && !hasTapCue && !hasBracketOrColon) return null;
   if (hasBrace) {
     const trimmed = (c0 === 123 && query.charCodeAt(query.length - 1) === 125) ? query : query.trim();
@@ -490,6 +509,10 @@ function analyzeStructuredPromptEnvelope(query) {
       if (trimmed.includes('"bug_type"') && (trimmed.includes('}\n') || trimmed.includes('}\r\n'))) {
         const ipsStreamEnv = decodeAppleIpsStreamOrJsonEnvelope(trimmed, coerceCleanStringList, sanitizeEnvelopePaths);
         if (ipsStreamEnv) return cacheEnvelopeResult(query, ipsStreamEnv);
+      }
+      if (trimmed.includes('"@level"') && (trimmed.includes('}\n') || trimmed.includes('}\r\n') || trimmed.includes('"diagnostic"'))) {
+        const tfJsonStreamEnv = decodeTerraformJsonStreamEnvelope(trimmed, sanitizeEnvelopePaths);
+        if (tfJsonStreamEnv) return cacheEnvelopeResult(query, tfJsonStreamEnv);
       }
       if (trimmed.includes('}\n') || trimmed.includes('}\r\n')) {
         const jsonlEnv = decodeJsonlLogStreamEnvelope(trimmed, sanitizeEnvelopePaths);
@@ -546,6 +569,14 @@ function analyzeStructuredPromptEnvelope(query) {
   if (hasDockerCue && DOCKER_BUILDKIT_COMPOSE_FAST_GUARD_RE.test(query)) {
     const dkEnv = decodeDockerBuildkitComposeLogEnvelope(query, sanitizeEnvelopePaths);
     if (dkEnv) return cacheEnvelopeResult(query, dkEnv);
+  }
+  if (hasK8sCue && KUBECTL_EVENTS_FAST_GUARD_RE.test(query)) {
+    const k8sEnv = decodeKubernetesKubectlEventsEnvelope(query, sanitizeEnvelopePaths);
+    if (k8sEnv) return cacheEnvelopeResult(query, k8sEnv);
+  }
+  if (hasTfCue && TERRAFORM_PLAN_FAST_GUARD_RE.test(query)) {
+    const tfEnv = decodeTerraformPlanLogEnvelope(query, sanitizeEnvelopePaths);
+    if (tfEnv) return cacheEnvelopeResult(query, tfEnv);
   }
   if (hasGoTestCliCue && GO_TEST_CLI_FAST_GUARD_RE.test(query)) {
     const goCliEnv = decodeGoTestCliLogEnvelope(query, sanitizeEnvelopePaths);

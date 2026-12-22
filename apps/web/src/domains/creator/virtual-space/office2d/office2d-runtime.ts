@@ -1,25 +1,13 @@
 /**
  * ToonOffice 2D 런타임: 입력 → 물리 → 배우·NPC·동료 → 엔진 이벤트(HUD 계약) → 카메라 → 렌더.
- *
- * React와 독립된 클래스라 가짜 시계·가짜 캔버스로 테스트한다. StudioOffice2dCanvas가 requestAnimationFrame으로
- * frame()·draw()를 부르고, 키·포인터 이벤트를 넘긴다. 엔진 이벤트 의미(구역 변경·근접 NPC·끼임·로컬 상태)는
- * 기존 Phaser·3D 스테이지와 같은 계약(StudioVirtualSpacePhaserCanvasProps)을 따른다.
  */
 import { StudioCameraPanRuntime } from "../studio-virtual-space-camera-pan";
 import { studioUserZoomEase } from "../studio-virtual-space-user-zoom";
 import type { StudioVirtualSpaceWalkResult } from "../studio-virtual-space-engine-bridge";
-import {
-  STUDIO_VIRTUAL_SPACE_NEARBY_NPC_LIMIT,
-  STUDIO_VIRTUAL_SPACE_NEARBY_NPC_RADIUS,
-  StudioStuckDetector,
-  StudioZoneChangeTracker,
-  studioNearbyNpcIdsKey,
-  type StudioVirtualSpaceNearbyNpc,
-} from "../studio-virtual-space-engine-events";
+import { StudioStuckDetector, StudioZoneChangeTracker } from "../studio-virtual-space-engine-events";
 import { STUDIO_INTERACT_KEY_CODES } from "../studio-virtual-space-interact-prompt";
 import type { StudioVirtualSpacePoint } from "../studio-virtual-space-model";
-import { studioNpcActivityLabel, studioNpcInteraction, studioNpcLabel } from "../studio-virtual-space-npc-director";
-import { nearestInteraction } from "../studio-virtual-space-phaser-canvas-model";
+import { studioNpcLabel } from "../studio-virtual-space-npc-director";
 import { studioPoseSeatAnchors } from "../studio-virtual-space-pose-controller";
 import type { StudioVirtualSpaceSnapshot } from "../studio-virtual-space-presence";
 import { findStudioWorldPath } from "../studio-virtual-space-world-pathfinding";
@@ -40,16 +28,38 @@ import { applyOffice2dActorEmote, office2dEmoteBurstLabel } from "./office2d-emo
 import { computeOffice2dCornerSlideVelocity, Office2dFootstepFx, resolveOffice2dFootstepSurface } from "./office2d-footstep-fx";
 import { createOffice2dNpc, stepOffice2dNpc, type Office2dNpcState } from "./office2d-npc";
 import { Office2dParticles } from "./office2d-particles";
+import { syncOffice2dRemotePeers } from "./office2d-peer-sync";
 import { OFFICE2D_CATEGORY, Office2dPhysicsWorld } from "./office2d-physics";
+import {
+  buildOffice2dRuntimeMetrics,
+  emitOffice2dDestinationTapParticles,
+  findNearestKickableOffice2dPropId,
+  isOffice2dDoubleTapSprint,
+  resolveOffice2dRuntimeHoverTarget,
+  resolveOffice2dSpatialMenuTargetAtWorld,
+  stepOffice2dAmbientParticles,
+} from "./office2d-pointer-interactions";
 import type { Office2dCanvas2D } from "./office2d-procedural-art";
 import { Office2dRenderer, type Office2dPropVisual } from "./office2d-renderer";
 import type { Office2dRuntimeOptions } from "./office2d-runtime-contract";
+import {
+  dispatchOffice2dSpatialMenuAction,
+  emitOffice2dRuntimeSignals,
+  type Office2dSignalTrackerState,
+} from "./office2d-runtime-signals";
 import { office2dSceneFor, type Office2dScene, type Office2dSeatVisual } from "./office2d-scene";
 import {
   assignRemotePeerSeat,
   resolveOffice2dTapTarget,
+  type Office2dHoverKind,
+  type Office2dHoverTarget,
 } from "./office2d-seat-selection";
 import { Office2dSelfPose } from "./office2d-self-pose";
+import type {
+  Office2dSpatialActionId,
+  Office2dSpatialMenuSnapshot,
+  Office2dSpatialMenuTarget,
+} from "./office2d-spatial-context-menu-model";
 import { studioUserStatusLabel } from "./office2d-status";
 import { readStudioWebtoonWorkStatus } from "../studio-virtual-space-work-status";
 import { Office2dTeleportVeil } from "./office2d-teleport-veil";
@@ -62,9 +72,7 @@ const SELF_BODY = "actor:self";
 const SELF_RADIUS = 12;
 const ACCELERATION = 1900;
 const DECELERATION = 2600;
-const LOCAL_STATE_INTERVAL_MS = 80;
 const METRICS_INTERVAL_MS = 1000;
-const PEER_INTERPOLATION = 11;
 
 function length(x: number, y: number): number {
   return Math.hypot(x, y);
@@ -96,10 +104,12 @@ export class Office2dRuntime {
   private stopRevision: number;
   private get destination(): StudioVirtualSpacePoint | null { return this.path.at(-1) ?? null; }
   private pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null = null;
-  private lastInteractionId: string | null | undefined = undefined;
-  private lastNpcKey: string | null = null;
-  private lastLocalStateAt = -Infinity;
-  private lastLocalKey = "";
+  private readonly signalTracker: Office2dSignalTrackerState = {
+    lastInteractionId: undefined,
+    lastNpcKey: null,
+    lastLocalStateAt: -Infinity,
+    lastLocalKey: "",
+  };
   private lastImpactAt = 0;
   private metricsFrames = 0;
   private metricsStartedAt = 0;
@@ -111,6 +121,10 @@ export class Office2dRuntime {
   private readonly teleportVeil = new Office2dTeleportVeil();
   private ambientTimer = 0;
   private started = false;
+  private hoveredTarget: Office2dHoverTarget | null = null;
+  private lastTapAt = -Infinity;
+  private lastTapWorld: StudioVirtualSpacePoint | null = null;
+  private pathSprintActive = false;
 
   constructor(private readonly options: Office2dRuntimeOptions) {
     const { manifest } = options;
@@ -170,7 +184,6 @@ export class Office2dRuntime {
     return this.physics.nearestFreePoint(candidate.x, candidate.y, SELF_RADIUS) ?? studioWorldSpawn(manifest).point;
   }
 
-  /** 이미지 로딩이 끝난 뒤 한 번. 첫 구역 이벤트를 보낸다. */
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -201,7 +214,6 @@ export class Office2dRuntime {
     }
   }
 
-  /** 근처 동적 물리 소품(짐볼·의자·카트·휴지통 등)에 방향 충격량과 오프센터 스핀 토크를 가한다. */
   private kickNearbyProp(): boolean {
     return kickOffice2dNearbyProp(this.self, this.physics, this.scene, this.particles, this.options.getReducedMotion());
   }
@@ -210,14 +222,105 @@ export class Office2dRuntime {
     this.keys.delete(code);
   }
 
-  /** 창이 초점을 잃으면 눌린 키를 모두 놓는다(계속 걷는 문제 방지). */
   releaseKeys(): void {
     this.keys.clear();
   }
 
-  /** 화면 탭/클릭(CSS px). 동료·NPC·작업대를 고르거나 그 지점으로 걸어간다. */
+  hover(screenX: number, screenY: number): Office2dHoverKind | null {
+    const world = this.camera.screenToWorld({ x: screenX, y: screenY });
+    const next = resolveOffice2dRuntimeHoverTarget({
+      world,
+      peers: this.peers,
+      npcs: this.npcs,
+      scene: this.scene,
+      interactions: this.interactions,
+      physics: this.physics,
+    });
+    this.hoveredTarget = next;
+    return next?.kind ?? null;
+  }
+
+  clearHover(): void {
+    this.hoveredTarget = null;
+  }
+
+  inspectSpatialMenu(screenX: number, screenY: number): {
+    readonly screenX: number;
+    readonly screenY: number;
+    readonly world: StudioVirtualSpacePoint;
+    readonly target: Office2dSpatialMenuTarget;
+    readonly canKickPropImmediately: boolean;
+  } {
+    const world = this.camera.screenToWorld({ x: screenX, y: screenY });
+    const resolved = resolveOffice2dSpatialMenuTargetAtWorld({
+      world,
+      selfPoint: this.self,
+      manifest: this.options.manifest,
+      peers: this.peers,
+      npcs: this.npcs,
+      scene: this.scene,
+      interactions: this.interactions,
+      physics: this.physics,
+    });
+    return { screenX, screenY, world, ...resolved };
+  }
+
+  inspectSpatialMenuAtFocus(): {
+    readonly screenX: number;
+    readonly screenY: number;
+    readonly world: StudioVirtualSpacePoint;
+    readonly target: Office2dSpatialMenuTarget;
+    readonly canKickPropImmediately: boolean;
+  } {
+    if (this.hoveredTarget) {
+      const world = { x: this.hoveredTarget.x, y: this.hoveredTarget.y };
+      const screen = this.camera.worldToScreen(world);
+      return {
+        screenX: screen.x,
+        screenY: screen.y - 24,
+        world,
+        target: this.hoveredTarget,
+        canKickPropImmediately:
+          this.hoveredTarget.kind === "prop" &&
+          Math.hypot(this.hoveredTarget.x - this.self.x, this.hoveredTarget.y - this.self.y) <= 76,
+      };
+    }
+    const world = { x: this.self.x, y: this.self.y };
+    const screen = this.camera.worldToScreen({ x: this.self.x, y: this.self.y - 36 });
+    const resolved = resolveOffice2dSpatialMenuTargetAtWorld({
+      world,
+      selfPoint: this.self,
+      manifest: this.options.manifest,
+      peers: this.peers,
+      npcs: this.npcs,
+      scene: this.scene,
+      interactions: this.interactions,
+      physics: this.physics,
+    });
+    return { screenX: screen.x, screenY: screen.y, world, ...resolved };
+  }
+
+  runSpatialMenuAction(actionId: Office2dSpatialActionId, snapshot: Office2dSpatialMenuSnapshot): void {
+    this.syncMovementStop();
+    dispatchOffice2dSpatialMenuAction({
+      actionId,
+      snapshot,
+      nowMs: this.now(),
+      reducedMotion: this.options.getReducedMotion(),
+      self: this.self,
+      scene: this.scene,
+      extensions: this.extensions,
+      particles: this.particles,
+      callbacks: this.options.getCallbacks(),
+      getDestination: () => this.destination,
+      approach: (pt, pending, sprint) => this.approach(pt, pending, sprint),
+      kickNearbyProp: () => this.kickNearbyProp(),
+    });
+  }
+
   tap(screenX: number, screenY: number): void {
     this.syncMovementStop();
+    const nowMs = this.now();
     const world = this.camera.screenToWorld({ x: screenX, y: screenY });
     for (const [sessionId, actor] of this.peers) {
       if (actor.leavingAt === null && office2dActorContainsPoint(actor, world)) {
@@ -227,20 +330,34 @@ export class Office2dRuntime {
     }
     for (const { state, actor } of this.npcs) {
       if (!office2dActorContainsPoint(actor, world)) continue;
-      this.approach({ x: state.x, y: state.y + 30 }, { kind: "npc", id: state.definition.id });
+      const isDoubleTap = isOffice2dDoubleTapSprint(nowMs, this.lastTapAt, world, this.lastTapWorld);
+      this.lastTapAt = nowMs;
+      this.lastTapWorld = world;
+      const res = this.approach({ x: state.x, y: state.y + 30 }, { kind: "npc", id: state.definition.id }, isDoubleTap);
+      emitOffice2dDestinationTapParticles({
+        result: res, sprintDash: isDoubleTap, reducedMotion: this.options.getReducedMotion(),
+        destination: this.destination, selfPoint: this.self, particles: this.particles,
+      });
       return;
     }
     const outcome = resolveOffice2dTapTarget(this.scene, this.interactions, this.peers, world);
     if (outcome.kind === "toggle-object") {
       const obj = outcome.object;
-      this.extensions.interactWithObject(obj.id, obj.sprite, obj.x, obj.y, this.now(), this.particles, this.options.getCallbacks().onObjectStateChange);
+      this.extensions.interactWithObject(obj.id, obj.sprite, obj.x, obj.y, nowMs, this.particles, this.options.getCallbacks().onObjectStateChange);
       return;
     }
     if (outcome.redirectedBanner) {
       const msg = this.options.getLanguage() === "en" ? outcome.redirectedBanner.en : outcome.redirectedBanner.ko;
-      this.extensions.pushComicBurst(msg, "#0f766e", outcome.redirectedBanner.point.x, outcome.redirectedBanner.point.y - 44, this.now());
+      this.extensions.pushComicBurst(msg, "#0f766e", outcome.redirectedBanner.point.x, outcome.redirectedBanner.point.y - 44, nowMs);
     }
-    this.approach(outcome.target, outcome.pending);
+    const isDoubleTap = isOffice2dDoubleTapSprint(nowMs, this.lastTapAt, world, this.lastTapWorld);
+    this.lastTapAt = nowMs;
+    this.lastTapWorld = world;
+    const res = this.approach(outcome.target, outcome.pending, isDoubleTap);
+    emitOffice2dDestinationTapParticles({
+      result: res, sprintDash: isDoubleTap, reducedMotion: this.options.getReducedMotion(),
+      destination: this.destination, selfPoint: this.self, particles: this.particles,
+    });
   }
 
   wheel(deltaY: number): void {
@@ -251,15 +368,20 @@ export class Office2dRuntime {
   private approach(
     target: StudioVirtualSpacePoint,
     pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null,
+    sprintDash = false,
   ): StudioVirtualSpaceWalkResult {
     this.coworkers.vacateNear(target, this.now());
     const free = this.physics.nearestFreePoint(target.x, target.y, SELF_RADIUS, 160);
-    if (!free) return "unreachable";
+    if (!free) {
+      this.pathSprintActive = false;
+      return "unreachable";
+    }
     if (this.options.bridge.getFollowingPeer()) this.options.getCallbacks().onCancelFollow();
     const start = this.physics.navigationStart(this.self, SELF_RADIUS);
     const route = start ? findStudioWorldPath(this.options.manifest, start, free, SELF_RADIUS) : [];
     this.path = route.filter((point) => length(point.x - this.self.x, point.y - this.self.y) > 6);
     this.pending = route.length ? pending : null;
+    this.pathSprintActive = sprintDash && this.path.length > 0;
     if (!route.length) return "unreachable";
     return this.path.length ? "walking" : "already-there";
   }
@@ -274,7 +396,6 @@ export class Office2dRuntime {
     if (this.keys.has("ArrowUp") || this.keys.has("KeyW")) y -= 1;
     if (this.keys.has("ArrowDown") || this.keys.has("KeyS")) y += 1;
     const magnitude = length(x, y);
-    // 대각선 정규화: 어느 방향이든 같은 속도(WorkAdventure의 √2배 문제를 피한다).
     return magnitude > 1 ? { x: x / magnitude, y: y / magnitude } : { x, y };
   }
 
@@ -284,9 +405,11 @@ export class Office2dRuntime {
     this.stopRevision = revision;
     this.path = [];
     this.pending = null;
+    this.pathSprintActive = false;
     this.keys.clear();
     this.physics.setVelocity(SELF_BODY, 0, 0);
   }
+
   private consumeBridge(nowMs: number): void {
     this.syncMovementStop();
     const { bridge, manifest } = this.options;
@@ -329,6 +452,7 @@ export class Office2dRuntime {
     this.options.bridge.updatePoseState({ position: free, moving: true, seatAnchors: [], openArea: true, now: this.now() });
     this.path = [];
     this.pending = null;
+    this.pathSprintActive = false;
     this.snapCamera = true;
     this.teleportVeil.trigger(this.now());
     this.particles.emit("ring", free.x, free.y, 1, 2);
@@ -342,7 +466,6 @@ export class Office2dRuntime {
     if (actor.id === this.self.id) this.footstepFx.onEmote(kind, this.options.getSoundMuted?.() === true);
   }
 
-  /** 한 프레임 진행(초 단위 경과). 0.05s 상한으로 프레임 드롭 시 워프를 방지한다. */
   frame(deltaSeconds: number): void {
     const dt = Math.min(0.05, Math.max(0, Number.isFinite(deltaSeconds) ? deltaSeconds : 0));
     const nowMs = this.now();
@@ -351,15 +474,16 @@ export class Office2dRuntime {
     const { bridge } = this.options;
     this.consumeBridge(nowMs);
 
-    // 1) 로컬 아바타 조작
     const input = this.inputVector();
     const directional = length(input.x, input.y) > 0.05;
-    if (directional && (this.path.length || this.pending)) {
+    if (directional && (this.path.length || this.pending || this.pathSprintActive)) {
       this.path = [];
       this.pending = null;
+      this.pathSprintActive = false;
     }
+    if (this.path.length === 0 && this.pathSprintActive) this.pathSprintActive = false;
     if (directional && bridge.getFollowingPeer()) callbacks.onCancelFollow();
-    const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
+    const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || (!directional && this.pathSprintActive);
     const speed = this.walkSpeed * (sprint ? this.sprintMultiplier : 1);
     let desiredX = 0;
     let desiredY = 0;
@@ -399,14 +523,12 @@ export class Office2dRuntime {
       this.physics.setCollisionMask(SELF_BODY, bridge.isGhostMode() ? OFFICE2D_CATEGORY.world : OFFICE2D_CATEGORY.world | OFFICE2D_CATEGORY.prop | OFFICE2D_CATEGORY.actor);
     }
 
-    // 2) NPC·동료 목표 갱신
     for (const { state } of this.npcs) {
       stepOffice2dNpc(state, this.self, dt, nowMs, this.options.manifest);
       this.physics.setKinematicTarget(`npc:${state.definition.id}`, state.x, state.y);
     }
     this.syncPeers(dt, nowMs);
 
-    // 3) 물리
     const report = this.physics.step(dt);
     for (const impact of report.impacts) {
       const involvesSelf = impact.a === SELF_BODY || impact.b === SELF_BODY;
@@ -440,7 +562,6 @@ export class Office2dRuntime {
       actor.mood = state.mood;
     }
 
-    // 4) 자세·좌석·상주 동료
     this.updateSeats(nowMs);
     this.updateCoworkers(dt, nowMs);
     this.self.name = this.options.getSelfName() || (this.options.getLanguage() === "en" ? "Me" : "나");
@@ -452,15 +573,43 @@ export class Office2dRuntime {
     this.self.mood = workStatus === "short-break" ? "coffee" : workStatus === "inking" || workStatus === "coloring-bg" ? "focus" : this.self.moving ? "sparkle" : "smile";
     this.self.status = studioUserStatusLabel(snapshot.self.userStatus, snapshot.self.activity, this.options.getLanguage(), workStatus);
 
-    // 5) 엔진 이벤트·스테이지 확장
     const stageProps = this.options.getStageProps?.();
     this.extensions.syncWaveActors(stageProps?.waveActorIds, this.self, this.peers, nowMs, (actor, kind, at) => this.showEmote(actor, kind, at));
     this.extensions.stepGuideTour(this.self, this.options.manifest, stageProps?.guideTourRequest, callbacks.onGuideTourChange, directional, nowMs, (pt) => this.approach(pt, null));
     this.extensions.stepTileEffects(this.self, stageProps?.tileEffects, this.particles, callbacks.onTileEffectTrigger);
     this.extensions.stepFloorInteractiveProps(this.self, this.scene.objects, this.particles, nowMs, (kind) => this.showEmote(this.self, kind, nowMs));
-    this.emitSignals(directional, nowMs);
+    emitOffice2dRuntimeSignals({
+      directional,
+      nowMs,
+      started: this.started,
+      language: this.options.getLanguage(),
+      soundMuted: muted,
+      manifest: this.options.manifest,
+      bridge,
+      callbacks,
+      self: this.self,
+      peers: this.peers,
+      npcs: this.npcs,
+      interactions: this.interactions,
+      portals: this.portals,
+      armedPortals: this.armedPortals,
+      scene: this.scene,
+      zoneTracker: this.zoneTracker,
+      stuck: this.stuck,
+      extensions: this.extensions,
+      particles: this.particles,
+      footstepFx: this.footstepFx,
+      tracker: this.signalTracker,
+      pending: this.pending,
+      pathLength: this.path.length,
+      destination: this.destination,
+      clearPendingAndPath: () => {
+        this.pending = null;
+        this.path = [];
+      },
+      showEmote: (actor, kind, at) => this.showEmote(actor, kind, at),
+    });
 
-    // 6) 카메라·파티클
     const conversation = bridge.getConversationFocus();
     const focus = conversation ? { x: (conversation.x + this.presentedSelf.x) / 2, y: (conversation.y + this.presentedSelf.y) / 2 } : this.presentedSelf;
     const viewport = this.camera.getViewport();
@@ -476,64 +625,38 @@ export class Office2dRuntime {
     const lead = body && !conversation && !pan.direct ? { x: body.vx * 0.12, y: body.vy * 0.1 } : { x: 0, y: 0 };
     this.camera.follow({ x: focus.x + pan.x, y: focus.y + pan.y }, dt, { zoom, leadX: lead.x, leadY: lead.y, snapPosition: this.snapCamera || pan.direct, snapZoom: this.snapCamera });
     this.snapCamera = false;
-    this.updateAmbient(dt);
+    if (!reduced) {
+      this.ambientTimer += dt;
+      if (this.ambientTimer >= 0.22) {
+        this.ambientTimer = 0;
+        stepOffice2dAmbientParticles({ scene: this.scene, camera: this.camera, particles: this.particles, self: this.self, daylight: this.daylight() });
+      }
+    }
     this.particles.update(dt);
     this.metricsFrames += 1;
-    if (nowMs - this.metricsStartedAt >= METRICS_INTERVAL_MS) this.emitMetrics(nowMs);
+    if (nowMs - this.metricsStartedAt >= METRICS_INTERVAL_MS) {
+      callbacks.onRuntimeMetrics?.(buildOffice2dRuntimeMetrics({
+        nowMs, metricsStartedAt: this.metricsStartedAt, metricsFrames: this.metricsFrames,
+        camera: this.camera, peers: this.peers, npcs: this.npcs, routeWaypoints: this.path.length,
+      }));
+      this.metricsFrames = 0;
+      this.metricsStartedAt = nowMs;
+    }
   }
 
   private syncPeers(dt: number, nowMs: number): void {
-    const snapshot = this.options.getSnapshot();
-    const live = new Set<string>();
-    const language = this.options.getLanguage();
-    for (const peer of snapshot.peers) {
-      const sessionId = peer.participant.sessionId;
-      live.add(sessionId);
-      let actor = this.peers.get(sessionId);
-      if (!actor) {
-        actor = createOffice2dActor({ id: `peer:${sessionId}`, kind: "peer", character: this.avatarCharacter(peer.state.avatarIndex, sessionId),
-          accent: office2dAccentFor(sessionId), name: peer.participant.displayName, x: peer.state.x, y: peer.state.y, facing: peer.state.facing, now: nowMs });
-        this.peers.set(sessionId, actor);
-        if (!this.physics.getBody(actor.id)) {
-          this.physics.addBody({ id: actor.id, kind: "kinematic", shape: { type: "circle", radius: 11 }, x: peer.state.x, y: peer.state.y, category: OFFICE2D_CATEGORY.actor });
-        }
-      }
-      actor.leavingAt = null;
-      actor.name = peer.participant.displayName;
-      actor.character = this.avatarCharacter(peer.state.avatarIndex, sessionId);
-      const bubble = snapshot.chatBubbles.find((item) => item.sessionId === sessionId && item.expiresAt > nowMs);
-      actor.bubble = bubble?.text ?? peer.state.bubble ?? null;
-      actor.typing = peer.state.typing === true || snapshot.peerTyping.some((item) => item.sessionId === sessionId && item.expiresAt > nowMs);
-      actor.status = studioUserStatusLabel(peer.state.userStatus, peer.state.activity, language);
-      const far = length(peer.state.x - actor.x, peer.state.y - actor.y) > 320;
-      const t = far ? 1 : 1 - Math.exp(-dt * PEER_INTERPOLATION);
-      const nextX = actor.x + (peer.state.x - actor.x) * t;
-      const nextY = actor.y + (peer.state.y - actor.y) * t;
-      if (far) this.physics.teleport(actor.id, nextX, nextY);
-      else this.physics.setKinematicTarget(actor.id, nextX, nextY);
-      advanceOffice2dActor(actor, nextX, nextY, dt);
-      if (!actor.moving) actor.facing = actor.seat ? actor.seat.facing : peer.state.facing;
-      if (peer.state.emote && (!actor.emote || actor.emote.kind !== peer.state.emote)) this.showEmote(actor, peer.state.emote, nowMs);
-    }
-    for (const reaction of snapshot.peerReactions) {
-      const key = `${reaction.sessionId}:${reaction.reaction}`;
-      if (this.seenReactions.get(key) === reaction.expiresAt) continue;
-      this.seenReactions.set(key, reaction.expiresAt);
-      const actor = this.peers.get(reaction.sessionId);
-      if (actor) this.showEmote(actor, reaction.reaction, nowMs);
-    }
-    for (const [sessionId, actor] of this.peers) {
-      if (live.has(sessionId)) continue;
-      if (actor.leavingAt === null) actor.leavingAt = nowMs;
-      else if (nowMs - actor.leavingAt > 480) {
-        this.peers.delete(sessionId);
-        this.physics.removeBody(actor.id);
-      }
-    }
-    for (const actor of [this.self, ...this.peers.values()]) {
-      if (actor.emote && actor.emote.until <= nowMs) actor.emote = null;
-      if (actor.gesture && (actor.gesture.until <= nowMs || actor.moving)) actor.gesture = null;
-    }
+    syncOffice2dRemotePeers({
+      dt,
+      nowMs,
+      snapshot: this.options.getSnapshot(),
+      language: this.options.getLanguage(),
+      self: this.self,
+      peers: this.peers,
+      seenReactions: this.seenReactions,
+      physics: this.physics,
+      avatarCharacter: (avatarIndex, identity) => this.avatarCharacter(avatarIndex, identity),
+      showEmote: (actor, kind, at) => this.showEmote(actor, kind, at),
+    });
   }
 
   private seatFor(point: StudioVirtualSpacePoint, maxDistance = 10): Office2dSeatVisual | null {
@@ -584,7 +707,6 @@ export class Office2dRuntime {
     }
   }
 
-  /** 상주 동료: 팀원 수만큼 줄이고, 누가 자리 가까이 오거나 앉으면 비켰다가 자리가 비면 돌아온다(office2d-coworkers). */
   private updateCoworkers(dt: number, nowMs: number): void {
     const people = [this.self, ...this.peers.values()];
     this.coworkers.update(dt, nowMs, {
@@ -596,157 +718,10 @@ export class Office2dRuntime {
     });
   }
 
-  private emitSignals(directional: boolean, nowMs: number): void {
-    const callbacks = this.options.getCallbacks();
-    const { manifest, bridge } = this.options;
-    const zone = this.zoneTracker.next(this.self);
-    if (zone && this.started) callbacks.onZoneChange?.(zone);
-
-    const nearbyNpcs: StudioVirtualSpaceNearbyNpc[] = [];
-    const language = this.options.getLanguage();
-    for (const { state, actor } of this.npcs) {
-      const distance = length(state.x - this.self.x, state.y - this.self.y);
-      actor.highlighted = distance <= STUDIO_VIRTUAL_SPACE_NEARBY_NPC_RADIUS * 0.5;
-      if (distance > STUDIO_VIRTUAL_SPACE_NEARBY_NPC_RADIUS) continue;
-      const label = studioNpcLabel(state.definition);
-      const activity = studioNpcActivityLabel(state.definition, state.moving ? "walk" : state.yielding ? "yield" : "work");
-      nearbyNpcs.push({ id: state.definition.id, npc: state.definition, labelKo: label.ko, labelEn: label.en, activityKo: activity.ko, activityEn: activity.en,
-        skinKey: state.definition.skinKey, distance, interaction: studioNpcInteraction(manifest, state.definition) });
-      actor.name = language === "en" ? label.en : label.ko;
-    }
-    nearbyNpcs.sort((left, right) => left.distance - right.distance);
-    const limited = nearbyNpcs.slice(0, STUDIO_VIRTUAL_SPACE_NEARBY_NPC_LIMIT);
-    const npcKey = studioNearbyNpcIdsKey(limited);
-    if (npcKey !== this.lastNpcKey) {
-      this.lastNpcKey = npcKey;
-      callbacks.onNearbyNpcsChange?.(limited);
-    }
-
-    const closest = nearestInteraction(this.interactions, this.self);
-    if ((closest?.id ?? null) !== this.lastInteractionId) {
-      this.lastInteractionId = closest?.id ?? null;
-      callbacks.onNearbyInteractionChange?.(closest);
-    }
-
-    if (this.pending) {
-      const pending = this.pending;
-      if (pending.kind === "interaction") {
-        const target = this.interactions.find((item) => item.id === pending.id);
-        const seat = target ? this.scene.seats.find((candidate) => candidate.id === `${target.id}-seat`) : undefined;
-        const reached = target
-          ? seat
-            ? length(seat.anchor.x - this.self.x, seat.anchor.y - this.self.y) <= 16 || this.path.length === 0
-            : length(target.point.x - this.self.x, target.point.y - this.self.y) <= target.radius + 12
-          : false;
-        if (target && reached) {
-          this.pending = null;
-          this.path = [];
-          const sceneObj = this.scene.objects.find((item) => item.interactionId === target.id);
-          this.extensions.interactWithObject(target.id, sceneObj?.sprite ?? null, target.point.x, target.point.y, nowMs, this.particles, callbacks.onObjectStateChange, {
-            triggerEmote: (kind) => this.showEmote(this.self, kind, nowMs),
-            syncGroupDance: () => {
-              for (const peerActor of this.peers.values()) {
-                if (length(peerActor.x - target.point.x, peerActor.y - target.point.y) <= 240) this.showEmote(peerActor, "dance-groove", nowMs);
-              }
-            },
-          });
-          callbacks.onInteract(target);
-        }
-      } else {
-        const npc = limited.find((item) => item.id === pending.id);
-        if (npc?.interaction && npc.distance <= 70) {
-          this.pending = null;
-          this.path = [];
-          callbacks.onNpcInteract?.(npc.interaction, npc.npc);
-        }
-      }
-    }
-
-    if (bridge.consumeInteract()) {
-      const npc = limited[0];
-      if (npc?.interaction && npc.distance <= 90) callbacks.onNpcInteract?.(npc.interaction, npc.npc);
-      else if (closest) {
-        const sceneObj = this.scene.objects.find((item) => item.interactionId === closest.id);
-        this.extensions.interactWithObject(closest.id, sceneObj?.sprite ?? null, closest.point.x, closest.point.y, nowMs, this.particles, callbacks.onObjectStateChange, {
-          triggerEmote: (kind) => this.showEmote(this.self, kind, nowMs),
-          syncGroupDance: () => {
-            for (const peerActor of this.peers.values()) {
-              if (length(peerActor.x - closest.point.x, peerActor.y - closest.point.y) <= 240) this.showEmote(peerActor, "dance-groove", nowMs);
-            }
-          },
-        });
-        callbacks.onInteract(closest);
-      } else {
-        const portal = this.portals.find((candidate) => length(candidate.point.x - this.self.x, candidate.point.y - this.self.y) <= candidate.radius + 16);
-        if (portal) callbacks.onPortal?.(portal);
-      }
-    }
-
-    for (const portal of this.portals) {
-      const inside = length(portal.point.x - this.self.x, portal.point.y - this.self.y) <= portal.radius;
-      if (!inside) this.armedPortals.set(portal.id, true);
-      else if (this.armedPortals.get(portal.id) && this.self.moving) {
-        this.armedPortals.set(portal.id, false);
-        this.footstepFx.onPortal(this.options.getSoundMuted?.() === true);
-        callbacks.onPortal?.(portal);
-      }
-    }
-
-    if (this.stuck.sample({ time: nowMs, directional, point: this.self })) callbacks.onStuckChange?.(this.stuck.value);
-
-    const point = { x: Math.round(this.self.x), y: Math.round(this.self.y) };
-    const destination = this.destination;
-    const pose = this.self.pose;
-    const key = `${point.x}:${point.y}:${this.self.facing}:${this.self.moving}:${pose}:${destination?.x ?? ""}:${destination?.y ?? ""}`;
-    if (key !== this.lastLocalKey && nowMs - this.lastLocalStateAt >= LOCAL_STATE_INTERVAL_MS) {
-      this.lastLocalKey = key;
-      this.lastLocalStateAt = nowMs;
-      callbacks.onLocalState({ point, destination, facing: this.self.facing, moving: this.self.moving, zoneId: studioWorldRoomAt(manifest, point), pose });
-    }
-  }
-
-  private updateAmbient(dt: number): void {
-    if (this.options.getReducedMotion()) return;
-    this.ambientTimer += dt;
-    if (this.ambientTimer < 0.22) return;
-    this.ambientTimer = 0;
-    const visible = this.camera.visibleRect();
-    for (const object of this.scene.objects) {
-      if (object.sprite !== "coffee-machine" || object.x < visible.minX || object.x > visible.maxX || object.y < visible.minY || object.y > visible.maxY + 80) continue;
-      this.particles.emit("steam", object.x - 22, object.y - 70, 1, 1);
-    }
-    if (this.self.seat && this.particles.count < 180) {
-      this.particles.emitTypingRipple(this.self.seat.anchor.x, this.self.seat.anchor.y);
-    }
-    if (this.daylight() > 0.5) {
-      for (const light of this.scene.lights) {
-        if (light.kind !== "window" || light.x < visible.minX || light.x > visible.maxX || light.y < visible.minY || light.y > visible.maxY) continue;
-        if (this.particles.count < 200) this.particles.emit("mote", light.x + 20, light.y + 40, 1, 1);
-      }
-    }
-  }
-
-  /** 0(밤)~1(낮). 주야 사이클이 켜져 있으면 가상 시계를, 아니면 이 기기 시계를 쓴다. 사무실 조명이 있어 밤에도 0.3 아래로 내려가지 않는다. */
   daylight(): number {
     return office2dDaylight(this.options.bridge.getDayNightCycle(), this.now());
   }
 
-  private emitMetrics(nowMs: number): void {
-    const seconds = Math.max(0.001, (nowMs - this.metricsStartedAt) / 1000);
-    const fps = Math.round(this.metricsFrames / seconds);
-    const visible = this.camera.visibleRect(40);
-    const isVisible = (actor: Office2dActor) => actor.x >= visible.minX && actor.x <= visible.maxX && actor.y >= visible.minY && actor.y <= visible.maxY;
-    this.options.getCallbacks().onRuntimeMetrics?.({
-      fps, frameTimeMs: fps > 0 ? Math.round(1000 / fps) : 0, qualityTier: fps >= 50 ? "high" : fps >= 30 ? "balanced" : "battery",
-      peerCount: this.peers.size, visiblePeerCount: [...this.peers.values()].filter(isVisible).length,
-      npcCount: this.npcs.length, visibleNpcCount: this.npcs.filter(({ actor }) => isVisible(actor)).length,
-      routeWaypoints: this.path.length, failedTextures: 0, updatedAt: nowMs,
-    });
-    this.metricsFrames = 0;
-    this.metricsStartedAt = nowMs;
-  }
-
-  /** 캔버스에 그린다. ctx는 장치 픽셀 크기 캔버스다. */
   draw(ctx: Office2dCanvas2D, pixelRatio: number): void {
     const props: Office2dPropVisual[] = this.scene.physicsProps.map((prop) => {
       const body = this.physics.getBody(`prop:${prop.id}`);
@@ -759,15 +734,20 @@ export class Office2dRuntime {
       };
     });
     const stageProps = this.options.getStageProps?.();
+    const nearbyPropId = findNearestKickableOffice2dPropId(this.self, this.physics, this.scene);
     this.renderer.render(ctx, {
       camera: this.camera, pixelRatio, time: this.elapsed, now: this.now(),
       actors: [{ ...this.self, ...this.presentedSelf }, ...this.npcs.map(({ actor }) => actor), ...this.peers.values(), ...this.coworkers.visibleActors()],
-      selfId: this.self.id, props, nearbyInteractionId: this.lastInteractionId ?? null, destination: this.destination, waypoints: this.path,
+      selfId: this.self.id, props, nearbyInteractionId: this.signalTracker.lastInteractionId ?? null, destination: this.destination, waypoints: this.path,
       locateTarget: this.locateTarget(), daylight: this.daylight(), reducedMotion: this.options.getReducedMotion(),
       language: this.options.getLanguage(), particles: this.particles, ghost: this.options.bridge.isGhostMode(),
       atmosphere: stageProps?.atmosphere, spaceTheme: stageProps?.spaceTheme, tileEffects: stageProps?.tileEffects,
       placedFixtures: stageProps?.placedFixtures, decorations: stageProps?.decorations,
-      activeObjectStates: this.extensions.activeObjectStates, extensions: this.extensions, viewVeil: this.teleportVeil.opacity(this.now(), this.options.getReducedMotion()),
+      activeObjectStates: this.extensions.activeObjectStates, extensions: this.extensions,
+      hoveredTarget: this.hoveredTarget,
+      pathSprintActive: this.pathSprintActive,
+      nearbyPropId,
+      viewVeil: this.teleportVeil.opacity(this.now(), this.options.getReducedMotion()),
     });
   }
 
@@ -778,10 +758,10 @@ export class Office2dRuntime {
     return this.options.bridge.getLocatePoint();
   }
 
-  /** 테스트·디버깅용 읽기 전용 상태. */
   debugState(): {
     readonly self: StudioVirtualSpacePoint; readonly facing: string; readonly moving: boolean; readonly seated: boolean; readonly seatId: string | null; readonly jumpHeight: number;
     readonly peers: number; readonly props: readonly StudioVirtualSpacePoint[]; readonly coworkers: readonly { readonly id: string; readonly alpha: number }[]; readonly gesture: string | null;
+    readonly hoveredKind: Office2dHoverKind | null; readonly pathSprintActive: boolean;
     readonly screenToWorld: (screenX: number, screenY: number) => StudioVirtualSpacePoint;
   } {
     return {
@@ -789,6 +769,8 @@ export class Office2dRuntime {
       seatId: this.self.seat?.id ?? null, jumpHeight: this.self.jumpHeight, peers: this.peers.size,
       coworkers: this.coworkers.visibleActors().map((actor) => ({ id: actor.id, alpha: actor.alpha })),
       gesture: this.self.gesture?.kind ?? null,
+      hoveredKind: this.hoveredTarget?.kind ?? null,
+      pathSprintActive: this.pathSprintActive,
       screenToWorld: (screenX: number, screenY: number) => this.camera.screenToWorld({ x: screenX, y: screenY }),
       props: this.scene.physicsProps.map((prop) => { const body = this.physics.getBody(`prop:${prop.id}`); return { x: body?.x ?? prop.x, y: body?.y ?? prop.y }; }),
     };

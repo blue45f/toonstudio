@@ -34,6 +34,8 @@ import {
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { HeroBlock } from "@/shared/components/layout";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { Container } from "@/shared/components/section";
 import {
   AboutJourneyPager,
@@ -254,27 +256,38 @@ export function ProductPrinciplesPage() {
               className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
             />
           </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="principles-copy-link"
-              onClick={() => void handleCopyLink()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-              {copiedLink ? bi("주소 복사됨", "Link copied") : bi("원칙 주소 복사", "Copy link")}
-            </button>
-            <button
-              type="button"
-              data-testid="principles-export-csv"
-              onClick={handleExportCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              <Download size={14} aria-hidden="true" />
-              {bi("12대 원칙 CSV", "Export 12 principles CSV")}
-            </button>
-          </div>
+          <MoreMenu
+            label={bi("더보기", "More")}
+            items={[
+              {
+                id: "copy-link",
+                label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("원칙 주소 복사", "Copy link"),
+                icon: copiedLink ? Check : Link2,
+                onSelect: () => void handleCopyLink(),
+              },
+              {
+                id: "export-csv",
+                label: bi("12대 원칙 CSV", "Export 12 principles CSV"),
+                icon: Download,
+                onSelect: handleExportCsv,
+              },
+            ]}
+          />
         </div>
+
+        <SurfaceTelemetryAudioHud
+          className="mt-4"
+          testId="product-principles-telemetry-hud"
+          audioButtonTestId="product-principles-telemetry-audio-btn"
+          locale={locale}
+          title={bi("제품 의사결정 원칙 구조", "Product decision principle architecture")}
+          summaryBadge={query.trim() ? bi("키워드 필터 활성", "Filtered") : bi("12대 원칙", "12 principles")}
+          segments={[
+            { id: "groups", label: bi("원칙 묶음", "Groups"), value: PRODUCT_PRINCIPLE_GROUPS.length, tone: "accent" },
+            { id: "principles", label: bi("세부 원칙", "Principles"), value: PRODUCT_PRINCIPLE_GROUPS.reduce((sum, g) => sum + g.principles.length, 0), tone: "good" },
+            { id: "gates", label: bi("통과 질문", "Decision gates"), value: checks.length, tone: "cool" },
+          ]}
+        />
 
         <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="principles-groups-title">
           <IntroSectionHeading

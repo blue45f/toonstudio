@@ -5,6 +5,7 @@
  * LRU 무손실 RLE 압축/회수 + 버퍼 재사용 풀로 메모리 누수 0 bytes와 < 2ms 커밋을 보장한다.
  */
 
+import { ColdRleReadRing, IS_LITTLE_ENDIAN_U32, resolveScaledSaTables } from "./paper-tooth-tile-cache.ts";
 import {
   isWasmKm16PigmentMixAvailable,
   mixPigmentsKubelkaMunkCompositePixelInto,
@@ -182,22 +183,31 @@ function ensureKmBatchCapacity(sampleCount: number): void {
   kmBatchMeta = nextMeta;
 }
 
+const tileU32ViewCache = new WeakMap<ArrayBufferLike, Uint32Array>();
+/** Pooled 256×256 RGBA 버퍼당 Uint32Array 뷰를 1회만 생성해 재사용한다(GC 할당 0회). */
+export function getAlignedTileUint32View(rgba: Uint8ClampedArray): Uint32Array | null {
+  if ((rgba.byteOffset & 3) !== 0 || rgba.byteLength < BAKER_TILE_BYTES) return null;
+  if (rgba.byteOffset === 0 && rgba.buffer.byteLength === BAKER_TILE_BYTES) {
+    let cached = tileU32ViewCache.get(rgba.buffer);
+    if (!cached) { cached = new Uint32Array(rgba.buffer, 0, BAKER_TILE_PIXELS); tileU32ViewCache.set(rgba.buffer, cached); }
+    return cached;
+  }
+  return new Uint32Array(rgba.buffer, rgba.byteOffset, BAKER_TILE_PIXELS);
+}
+
 /** 256×256 라이브 타일의 더티 영역만 대상 타일에 직접 합성한다(재래스터화 0회). */
 export function compositeTileSubRectInto(
   dstTile: Uint8ClampedArray, srcTile: Uint8ClampedArray, dirtyRect: LocalTileRect, options: TileCompositeOptions = {},
 ): void {
-  const minX = Math.max(0, Math.min(BAKER_TILE_SIZE, dirtyRect.minX | 0));
-  const minY = Math.max(0, Math.min(BAKER_TILE_SIZE, dirtyRect.minY | 0));
-  const maxX = Math.max(minX, Math.min(BAKER_TILE_SIZE, dirtyRect.maxX | 0));
-  const maxY = Math.max(minY, Math.min(BAKER_TILE_SIZE, dirtyRect.maxY | 0));
-  const mode = options.mode ?? "source-over";
-  const opacity = clamp01(options.opacity ?? 1);
+  const minX = Math.max(0, Math.min(BAKER_TILE_SIZE, dirtyRect.minX | 0)), minY = Math.max(0, Math.min(BAKER_TILE_SIZE, dirtyRect.minY | 0));
+  const maxX = Math.max(minX, Math.min(BAKER_TILE_SIZE, dirtyRect.maxX | 0)), maxY = Math.max(minY, Math.min(BAKER_TILE_SIZE, dirtyRect.maxY | 0));
+  const mode = options.mode ?? "source-over", opacity = clamp01(options.opacity ?? 1);
   if (opacity <= 0) return;
-  const srcU32 =
-    maxX - minX >= 16 && (srcTile.byteOffset & 3) === 0 && srcTile.byteLength >= BAKER_TILE_BYTES
-      ? new Uint32Array(srcTile.buffer, srcTile.byteOffset, BAKER_TILE_PIXELS)
-      : null;
+  const srcU32 = maxX - minX >= 8 ? getAlignedTileUint32View(srcTile) : null;
+  const dstU32 = IS_LITTLE_ENDIAN_U32 && srcU32 !== null ? getAlignedTileUint32View(dstTile) : null;
+  const { saUnit, saByte, saAlphaWord } = resolveScaledSaTables(opacity);
   if (mode === "source-over") {
+    const unitOp = opacity === 1;
     for (let ly = minY; ly < maxY; ly += 1) {
       let pxIdx = ly * BAKER_TILE_SIZE + minX, offset = pxIdx * 4;
       for (let lx = minX; lx < maxX; ) {
@@ -209,12 +219,12 @@ export function compositeTileSubRectInto(
         }
         const rawSa = srcTile[offset + 3]!;
         if (rawSa > 0) {
-          const sa = (rawSa * opacity) / 255;
+          const sa = saUnit[rawSa]!;
           if (sa > 0) {
             const daByte = dstTile[offset + 3]!;
-            if (daByte === 0) {
-              dstTile[offset] = srcTile[offset]!; dstTile[offset + 1] = srcTile[offset + 1]!;
-              dstTile[offset + 2] = srcTile[offset + 2]!; dstTile[offset + 3] = clampByte(sa * 255);
+            if (daByte === 0 || (unitOp && rawSa === 255)) {
+              if (dstU32 !== null && srcU32 !== null) dstU32[pxIdx] = unitOp ? srcU32[pxIdx]! : ((srcU32[pxIdx]! & 0x00ff_ffff) | saAlphaWord[rawSa]!);
+              else { dstTile[offset] = srcTile[offset]!; dstTile[offset + 1] = srcTile[offset + 1]!; dstTile[offset + 2] = srcTile[offset + 2]!; dstTile[offset + 3] = saByte[rawSa]!; }
             } else {
               const wDst = BYTE_TO_UNIT[daByte]! * (1 - sa), outA = sa + wDst;
               if (outA > 1e-6) {
@@ -246,10 +256,10 @@ export function compositeTileSubRectInto(
         if (rawSa > 0) {
           const daByte = dstTile[offset + 3]!;
           if (daByte > 0) {
-            const sa = (rawSa * opacity) / 255;
+            const sa = saUnit[rawSa]!;
             if (sa > 0) {
               const outAByte = clampByte(daByte * (1 - sa));
-              if (outAByte === 0) { dstTile[offset] = 0; dstTile[offset + 1] = 0; dstTile[offset + 2] = 0; dstTile[offset + 3] = 0; }
+              if (outAByte === 0) { if (dstU32 !== null) dstU32[pxIdx] = 0; else { dstTile[offset] = 0; dstTile[offset + 1] = 0; dstTile[offset + 2] = 0; dstTile[offset + 3] = 0; } }
               else dstTile[offset + 3] = outAByte;
             }
           }
@@ -271,19 +281,19 @@ export function compositeTileSubRectInto(
         }
         const rawSa = srcTile[offset + 3]!;
         if (rawSa > 0) {
-          const sa = (rawSa * opacity) / 255;
+          const sa = saUnit[rawSa]!;
           if (sa > 0) {
             const daByte = dstTile[offset + 3]!;
             if (daByte === 0) {
-              dstTile[offset] = srcTile[offset]!; dstTile[offset + 1] = srcTile[offset + 1]!;
-              dstTile[offset + 2] = srcTile[offset + 2]!; dstTile[offset + 3] = clampByte(sa * 255);
+              if (dstU32 !== null && srcU32 !== null) dstU32[pxIdx] = (srcU32[pxIdx]! & 0x00ff_ffff) | saAlphaWord[rawSa]!;
+              else { dstTile[offset] = srcTile[offset]!; dstTile[offset + 1] = srcTile[offset + 1]!; dstTile[offset + 2] = srcTile[offset + 2]!; dstTile[offset + 3] = saByte[rawSa]!; }
             } else {
               const da = BYTE_TO_UNIT[daByte]!, wDst = da * (1 - sa), outA = sa + wDst;
               if (outA > 1e-6) {
-                const invDenom = 1 / outA;
-                dstTile[offset] = clampByte((srcTile[offset]! * sa + dstTile[offset]! * wDst) * invDenom);
-                dstTile[offset + 1] = clampByte((srcTile[offset + 1]! * sa + dstTile[offset + 1]! * wDst) * invDenom);
-                dstTile[offset + 2] = clampByte((srcTile[offset + 2]! * sa + dstTile[offset + 2]! * wDst) * invDenom);
+                // 역수를 곱하면 반올림 경계에서 픽셀 단위 마커 합성과 달라진다.
+                dstTile[offset] = clampByte((srcTile[offset]! * sa + dstTile[offset]! * wDst) / outA);
+                dstTile[offset + 1] = clampByte((srcTile[offset + 1]! * sa + dstTile[offset + 1]! * wDst) / outA);
+                dstTile[offset + 2] = clampByte((srcTile[offset + 2]! * sa + dstTile[offset + 2]! * wDst) / outA);
                 dstTile[offset + 3] = clampByte(Math.max(sa, da) * 255);
               }
             }
@@ -309,11 +319,11 @@ export function compositeTileSubRectInto(
       }
       const rawSa = srcTile[offset + 3]!;
       if (rawSa > 0) {
-        const sa = (rawSa * opacity) / 255;
+        const sa = saUnit[rawSa]!;
         const daByte = dstTile[offset + 3]!;
         if (sa > 0 && daByte === 0) {
-          dstTile[offset] = srcTile[offset]!; dstTile[offset + 1] = srcTile[offset + 1]!;
-          dstTile[offset + 2] = srcTile[offset + 2]!; dstTile[offset + 3] = clampByte(sa * 255);
+          if (dstU32 !== null && srcU32 !== null) dstU32[pxIdx] = (srcU32[pxIdx]! & 0x00ff_ffff) | saAlphaWord[rawSa]!;
+          else { dstTile[offset] = srcTile[offset]!; dstTile[offset + 1] = srcTile[offset + 1]!; dstTile[offset + 2] = srcTile[offset + 2]!; dstTile[offset + 3] = saByte[rawSa]!; }
         } else if (sa > 0) {
           const da = BYTE_TO_UNIT[daByte]!, outA = sa + da * (1 - sa);
           if (outA > 1e-6) {
@@ -364,33 +374,27 @@ export function compositeTileSubRectInto(
 const RLE_MAX_WORDS = Math.floor((BAKER_TILE_BYTES * 0.75) / 8) * 2;
 const rleEncodeScratch = new Uint32Array(RLE_MAX_WORDS);
 
-/** 비활성 256×256 타일 무손실 32비트 RLE 압축(Uint32 뷰 + 재사용 스크래치로 GC 0회). */
+/** 비활성 256×256 타일 무손실 32비트 RLE 압축(캐시된 Uint32 뷰 + 재사용 스크래치로 GC 0회). */
 export function compressTileRgbaRle(rgba: Uint8ClampedArray): Uint32Array | null {
-  const u32 = new Uint32Array(rgba.buffer, rgba.byteOffset, BAKER_TILE_PIXELS);
-  let outIdx = 0;
-  let px = 0;
+  const u32 = getAlignedTileUint32View(rgba) ?? new Uint32Array(rgba.buffer, rgba.byteOffset, BAKER_TILE_PIXELS);
+  let outIdx = 0, px = 0;
   while (px < BAKER_TILE_PIXELS) {
     const packed = u32[px] ?? 0;
     let end = px + 1;
     while (end < BAKER_TILE_PIXELS && u32[end] === packed) end += 1;
     if (outIdx + 2 > RLE_MAX_WORDS) return null;
-    rleEncodeScratch[outIdx] = (end - px) >>> 0;
-    rleEncodeScratch[outIdx + 1] = packed >>> 0;
-    outIdx += 2;
-    px = end;
+    rleEncodeScratch[outIdx] = (end - px) >>> 0; rleEncodeScratch[outIdx + 1] = packed >>> 0;
+    outIdx += 2; px = end;
   }
   return rleEncodeScratch.slice(0, outIdx);
 }
 
 export function decompressTileRgbaRle(encoded: Uint32Array, out: Uint8ClampedArray): void {
-  const u32 = new Uint32Array(out.buffer, out.byteOffset, BAKER_TILE_PIXELS);
+  const u32 = getAlignedTileUint32View(out) ?? new Uint32Array(out.buffer, out.byteOffset, BAKER_TILE_PIXELS);
   let px = 0;
   for (let i = 0; i + 1 < encoded.length && px < BAKER_TILE_PIXELS; i += 2) {
-    const run = encoded[i] ?? 0;
-    const packed = encoded[i + 1] ?? 0;
-    const end = Math.min(BAKER_TILE_PIXELS, px + run);
-    u32.fill(packed, px, end);
-    px = end;
+    const end = Math.min(BAKER_TILE_PIXELS, px + (encoded[i] ?? 0));
+    u32.fill(encoded[i + 1] ?? 0, px, end); px = end;
   }
 }
 
@@ -443,17 +447,11 @@ export class LayerStrokeBitmapBaker {
   private readonly hotTiles = new Map<string, HotTileEntry>();
   private readonly compressedTiles = new Map<string, CompressedTileEntry>();
   private readonly layerStrokes = new Map<string, BakedStrokeMetadata[]>();
-  private compressedBytes = 0;
-  private peakMemoryBytes = 0;
-  private evictedTileCount = 0;
-  private compressionCount = 0;
-  private decompressionCount = 0;
-  private committedStrokeCount = 0;
-  private mruLayerId = "";
-  private mruTx = 0;
-  private mruTy = 0;
-  private mruHotKey = "";
-  private mruHotTile: HotTileEntry | null = null;
+  private readonly coldReadRing = new ColdRleReadRing();
+  private compressedBytes = 0; private peakMemoryBytes = 0; private evictedTileCount = 0;
+  private compressionCount = 0; private decompressionCount = 0; private committedStrokeCount = 0;
+  private mruLayerId = ""; private mruTx = 0; private mruTy = 0;
+  private mruHotKey = ""; private mruHotTile: HotTileEntry | null = null;
 
   constructor(options: LayerStrokeBitmapBakerOptions = {}) {
     this.maxMemoryBytes = Math.max(BAKER_TILE_BYTES * 2, options.maxMemoryBytes ?? DEFAULT_BAKER_MAX_MEMORY_BYTES);
@@ -649,14 +647,13 @@ export class LayerStrokeBitmapBaker {
 
   invalidateLayer(layerId: string): number {
     let count = 0;
-    for (const [key, entry] of [...this.hotTiles.entries()]) {
+    for (const [key, entry] of this.hotTiles) {
       if (entry.layerId !== layerId) continue;
-      this.hotTiles.delete(key);
-      this.clearMruHotIfMatches(key);
+      this.hotTiles.delete(key); this.clearMruHotIfMatches(key);
       if (this.getTrackedBytes() + BAKER_TILE_BYTES <= this.maxMemoryBytes) this.pool.release(entry.data);
       count += 1;
     }
-    for (const [key, entry] of [...this.compressedTiles.entries()]) {
+    for (const [key, entry] of this.compressedTiles) {
       if (entry.layerId !== layerId) continue;
       this.compressedTiles.delete(key);
       this.compressedBytes = Math.max(0, this.compressedBytes - entry.encoded.byteLength);
@@ -666,20 +663,19 @@ export class LayerStrokeBitmapBaker {
     return count;
   }
 
+  pruneLayerStrokeHistory(layerId: string, maxRetained: number): void {
+    const list = this.layerStrokes.get(layerId);
+    if (list && list.length > maxRetained) list.splice(0, list.length - Math.max(0, maxRetained));
+  }
+
   removeStrokeAndRebake(
-    layerId: string,
-    strokeId: string,
-    replayStroke: (remainingStrokeId: string, clipBounds: PixelBounds) => void,
+    layerId: string, strokeId: string, replayStroke: (remainingStrokeId: string, clipBounds: PixelBounds) => void,
   ): UndoResult {
     const list = this.layerStrokes.get(layerId);
     const idx = list ? list.findIndex((item) => item.strokeId === strokeId) : -1;
-    if (!list || idx < 0) {
-      return { removedStrokeId: null, invalidatedTileKeys: [], invalidatedCount: 0, replayedStrokeIds: [], rebakeClipBounds: null };
-    }
+    if (!list || idx < 0) return { removedStrokeId: null, invalidatedTileKeys: [], invalidatedCount: 0, replayedStrokeIds: [], rebakeClipBounds: null };
     const [removed] = list.splice(idx, 1);
-    if (!removed) {
-      return { removedStrokeId: null, invalidatedTileKeys: [], invalidatedCount: 0, replayedStrokeIds: [], rebakeClipBounds: null };
-    }
+    if (!removed) return { removedStrokeId: null, invalidatedTileKeys: [], invalidatedCount: 0, replayedStrokeIds: [], rebakeClipBounds: null };
     const inv = this.invalidateBounds(layerId, removed.bounds);
     const replayedStrokeIds: string[] = [];
     if (inv.rebakeClipBounds) {
@@ -700,10 +696,17 @@ export class LayerStrokeBitmapBaker {
   undoLastStroke(layerId: string, replayStroke: (remainingStrokeId: string, clipBounds: PixelBounds) => void): UndoResult {
     const list = this.layerStrokes.get(layerId);
     const last = list && list.length > 0 ? list[list.length - 1] : undefined;
-    if (!last) {
-      return { removedStrokeId: null, invalidatedTileKeys: [], invalidatedCount: 0, replayedStrokeIds: [], rebakeClipBounds: null };
-    }
+    if (!last) return { removedStrokeId: null, invalidatedTileKeys: [], invalidatedCount: 0, replayedStrokeIds: [], rebakeClipBounds: null };
     return this.removeStrokeAndRebake(layerId, last.strokeId, replayStroke);
+  }
+
+  private readTileReadonly(layerId: string, tx: number, ty: number): Uint8ClampedArray | null {
+    if (this.mruHotTile !== null && this.mruLayerId === layerId && this.mruTx === tx && this.mruTy === ty) return this.mruHotTile.data;
+    const key = makeBakerTileKey(layerId, tx, ty);
+    const hot = this.hotTiles.get(key);
+    if (hot) return hot.data;
+    const cold = this.compressedTiles.get(key);
+    return cold ? this.coldReadRing.read(cold.encoded, decompressTileRgbaRle) : null;
   }
 
   readTileSnapshot(layerId: string, tx: number, ty: number): Uint8ClampedArray | null {
@@ -718,31 +721,24 @@ export class LayerStrokeBitmapBaker {
   }
 
   readRegion(layerId: string, x: number, y: number, width: number, height: number, out?: Uint8ClampedArray): Uint8ClampedArray {
-    const w = Math.max(0, Math.floor(width));
-    const h = Math.max(0, Math.floor(height));
+    const w = Math.max(0, Math.floor(width)), h = Math.max(0, Math.floor(height));
     const result = out && out.length >= w * h * 4 ? out : new Uint8ClampedArray(w * h * 4);
     result.fill(0, 0, w * h * 4);
     if (w === 0 || h === 0) return result;
-    const x0 = Math.floor(x); const y0 = Math.floor(y);
-    const minTx = Math.floor(x0 / BAKER_TILE_SIZE); const minTy = Math.floor(y0 / BAKER_TILE_SIZE);
-    const maxTx = Math.floor((x0 + w - 1) / BAKER_TILE_SIZE); const maxTy = Math.floor((y0 + h - 1) / BAKER_TILE_SIZE);
-
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const minTx = Math.floor(x0 / BAKER_TILE_SIZE), minTy = Math.floor(y0 / BAKER_TILE_SIZE);
+    const maxTx = Math.floor((x0 + w - 1) / BAKER_TILE_SIZE), maxTy = Math.floor((y0 + h - 1) / BAKER_TILE_SIZE);
     for (let ty = minTy; ty <= maxTy; ty += 1) {
-      const originY = ty * BAKER_TILE_SIZE;
-      const copyMinY = Math.max(y0, originY);
-      const copyMaxY = Math.min(y0 + h, originY + BAKER_TILE_SIZE);
+      const originY = ty * BAKER_TILE_SIZE, copyMinY = Math.max(y0, originY), copyMaxY = Math.min(y0 + h, originY + BAKER_TILE_SIZE);
       for (let tx = minTx; tx <= maxTx; tx += 1) {
-        const tileData = this.readTileSnapshot(layerId, tx, ty);
+        const tileData = this.readTileReadonly(layerId, tx, ty);
         if (!tileData) continue;
-        const originX = tx * BAKER_TILE_SIZE;
-        const copyMinX = Math.max(x0, originX);
-        const copyMaxX = Math.min(x0 + w, originX + BAKER_TILE_SIZE);
+        const originX = tx * BAKER_TILE_SIZE, copyMinX = Math.max(x0, originX), copyMaxX = Math.min(x0 + w, originX + BAKER_TILE_SIZE);
         const rowPixels = copyMaxX - copyMinX;
         if (rowPixels <= 0) continue;
         for (let py = copyMinY; py < copyMaxY; py += 1) {
           const srcStart = ((py - originY) * BAKER_TILE_SIZE + (copyMinX - originX)) * 4;
-          const dstStart = ((py - y0) * w + (copyMinX - x0)) * 4;
-          result.set(tileData.subarray(srcStart, srcStart + rowPixels * 4), dstStart);
+          result.set(tileData.subarray(srcStart, srcStart + rowPixels * 4), ((py - y0) * w + (copyMinX - x0)) * 4);
         }
       }
     }
@@ -750,9 +746,9 @@ export class LayerStrokeBitmapBaker {
   }
 
   readPixel(layerId: string, x: number, y: number): [number, number, number, number] {
-    const px = Math.floor(x); const py = Math.floor(y);
-    const tx = Math.floor(px / BAKER_TILE_SIZE); const ty = Math.floor(py / BAKER_TILE_SIZE);
-    const tile = this.readTileSnapshot(layerId, tx, ty);
+    const px = Math.floor(x), py = Math.floor(y);
+    const tx = Math.floor(px / BAKER_TILE_SIZE), ty = Math.floor(py / BAKER_TILE_SIZE);
+    const tile = this.readTileReadonly(layerId, tx, ty);
     if (!tile) return [0, 0, 0, 0];
     const off = ((py - ty * BAKER_TILE_SIZE) * BAKER_TILE_SIZE + (px - tx * BAKER_TILE_SIZE)) * 4;
     return [tile[off] ?? 0, tile[off + 1] ?? 0, tile[off + 2] ?? 0, tile[off + 3] ?? 0];
@@ -783,11 +779,7 @@ export class LayerStrokeBitmapBaker {
   }
 
   dispose(): void {
-    this.hotTiles.clear();
-    this.clearMruHotIfMatches();
-    this.compressedTiles.clear();
-    this.layerStrokes.clear();
-    this.pool.clear();
-    this.compressedBytes = 0;
+    this.hotTiles.clear(); this.clearMruHotIfMatches(); this.compressedTiles.clear();
+    this.layerStrokes.clear(); this.pool.clear(); this.coldReadRing.clear(); this.compressedBytes = 0;
   }
 }

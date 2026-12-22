@@ -32,7 +32,9 @@ import {
   type CreatorMarketplaceResourceRecord,
   type CreatorMarketplaceResourceSort,
 } from "@/shared/lib/creator-marketplace-resource-contract";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -59,6 +61,7 @@ export function MarketCreatorStorefrontPage({
   onQuickPreview,
 }: MarketCreatorStorefrontPageProps = {}) {
   const t = useBilingual("MarketCreatorStorefrontPage");
+  const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
   const { publisherId: rawPublisherId } = useParams<{ publisherId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const parsedPublisher = useMemo(() => {
@@ -417,6 +420,18 @@ export function MarketCreatorStorefrontPage({
       </section>
 
       <Container size="wide" className="py-6 sm:py-8">
+        <SurfaceTelemetryAudioHud
+          testId="market-storefront-telemetry-hud"
+          locale={isKo ? "ko" : "en"}
+          title={t("배급자 패키지 라이선스·AI 공개 분포", "Publisher package license & AI disclosure mix")}
+          summaryBadge={t(`표시 ${displayedItems.length}건`, `${displayedItems.length} shown`)}
+          className="mb-4"
+          segments={[
+            { id: "commercial", label: t("상업 가능", "Commercial-ready"), value: stats.commercialCount, tone: "good" },
+            { id: "noai", label: t("AI 미포함", "No-AI"), value: stats.noAiCount, tone: "accent" },
+            { id: "shown", label: t("현재 표시", "Displayed"), value: displayedItems.length, tone: "cool" },
+          ]}
+        />
         <div className="rounded-2xl border border-line bg-panel p-3.5 space-y-3">
           <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <form

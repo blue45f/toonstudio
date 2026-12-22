@@ -22,15 +22,15 @@ describe("StudioMcpCliBridgePanel", () => {
     expect(screen.getByText(/"TOONSTUDIO_ZERO_BILL_GUARD": "1"/u)).toBeTruthy();
   });
 
-  it("studio.skills.route 선택 시 v6.2 27종 봉투·상한 격차·병목 점유율·LPT 실행 DAG를 표시한다", async () => {
+  it("studio.skills.route 선택 시 v6.3 29종 봉투·실측 절감초·유휴 슬롯초·LPT 실행 DAG를 표시한다", async () => {
     const routeSpy = vi.spyOn(studioEcosystemClient, "routeSkills").mockResolvedValueOnce({
-      engine: "SKR4+ v6.2 27-Format-Envelopes + 76-AST/51-Diag/56-CLI + Ceiling-Gap Bottleneck-Share LPT CPM WorkPackets",
+      engine: "SKR4+ v6.3 29-Format-Envelopes + 80-AST/54-Diag/60-CLI + Realized-Save Idle-Slot LPT CPM WorkPackets",
       routeUs: 36.4,
       inputRedacted: false,
       totalMatched: 2,
       collectiveCoveragePct: 100,
       uncoveredFacets: [],
-      envelopeFormatDetected: "docker-buildkit-compose-log",
+      envelopeFormatDetected: "kubernetes-kubectl-events-log",
       diagnosticsDetected: ["webgpu-device-lost-recovery-diag"],
       codeSignaturesDetected: ["ast-unified-git-diff", "ast-semgrep-sast-rule"],
       cliUrlSignalsDetected: ["cli-playwright-test"],
@@ -135,6 +135,8 @@ describe("StudioMcpCliBridgePanel", () => {
         budgetUtilizationPct: 78,
         estimatedSequentialSec: 230,
         estimatedWallClockSec: 165,
+        realizedSaveSec: 65,
+        idleWorkerSlotSec: 100,
         totalSlackSec: 15,
         criticalPathLanes: ["W1-A", "W2"],
         readyLanes: ["W1-A", "W1-B"],
@@ -209,6 +211,9 @@ describe("StudioMcpCliBridgePanel", () => {
     fireEvent.click(screen.getByRole("option", { name: /studio\.skills\.route/u }));
     expect(screen.getByTestId("skill-router-presets")).toBeTruthy();
 
+    fireEvent.click(screen.getByRole("button", { name: "K8s·Terraform·절감슬롯" }));
+    expect(screen.getAllByText(/opfs-sync\.ts/u).length).toBeGreaterThanOrEqual(2);
+
     fireEvent.click(screen.getByRole("button", { name: "Docker·Sentry·상한격차" }));
     expect(screen.getAllByText(/brush-pipeline\.ts/u).length).toBeGreaterThanOrEqual(2);
 
@@ -245,13 +250,13 @@ describe("StudioMcpCliBridgePanel", () => {
       expect(routeSpy).toHaveBeenCalledTimes(1);
       const preview = screen.getByTestId("skill-router-dag-preview");
       expect(preview.textContent).toContain("36.4 µs");
-      expect(preview.textContent).toContain("봉투 Docker BuildKit");
-      expect(preview.textContent).toContain("워커 활용 88% (불균형 24%)");
+      expect(preview.textContent).toContain("봉투 Kubernetes");
+      expect(preview.textContent).toContain("워커 활용 88% (불균형 24%) · 유휴슬롯 100s");
       expect(preview.textContent).toContain("병목 W2 (점유 39% · 직렬 48% · 임계작업 67% · 완화 -32s)");
       expect(preview.textContent).toContain("슬롯최대 ~720");
       expect(preview.textContent).toContain("슬롯 #2");
       expect(preview.textContent).toContain("슬롯 #1");
-      expect(preview.textContent).toContain("예상 ~165s (직렬 ~230s) · 총여유 15s");
+      expect(preview.textContent).toContain("예상 ~165s (직렬 ~230s · 절감 -65s) · 총여유 15s");
       expect(preview.textContent).toContain("임계 경로");
       expect(preview.textContent).toContain("여유 15s");
       expect(preview.textContent).toContain("0s→85s");

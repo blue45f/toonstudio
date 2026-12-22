@@ -17,6 +17,7 @@ import { CreatorRoleProfileEditor } from "./CreatorRoleProfileEditor";
 import { buildRoleProfileCsv } from "./role-profile-csv";
 
 import { PageIntro } from "@/shared/components/page-intro";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getMyProfile, updateMyProfile } from "@/platform/me-client";
@@ -278,6 +279,18 @@ function RoleProfileSettingsSection({ userId }: { readonly userId: string | null
 
   return (
     <div className="space-y-5">
+      <SurfaceTelemetryAudioHud
+        testId="role-workspace-telemetry-hud"
+        audioButtonTestId="role-workspace-telemetry-audio-btn"
+        locale={isKo ? "ko" : "en"}
+        title={bi("직군 프리셋 구성 분포", "Role preset composition")}
+        summaryBadge={dirty ? bi("변경 대기", "Modified") : bi("동기화됨", "Synced")}
+        segments={[
+          { id: "primary", label: bi("대표 직군", "Primary role"), value: value.primaryRole ? 1 : 0, tone: "good" },
+          { id: "secondary", label: bi("보조 직군", "Secondary roles"), value: value.secondaryRoles?.length ?? 0, tone: "accent" },
+          { id: "specialties", label: bi("전문 분야", "Specialties"), value: value.specialties?.length ?? 0, tone: "cool" },
+        ]}
+      />
       <CreatorRoleProfileEditor
         value={value}
         onChange={(next) => {

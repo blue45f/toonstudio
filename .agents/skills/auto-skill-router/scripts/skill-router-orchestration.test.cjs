@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const { routeInternal, loadBinaryIndex, handleMcpRequest, routeBatch } = require(path.join(__dirname, 'skill-router.cjs'));
 const { computeRecommendedParallelAgents, computeParallelScalingProfile } = require(path.join(__dirname, 'skill-router-plan-metrics.cjs'));
-const { ADVERSARIAL_636, runEvalSuite } = require(path.join(__dirname, 'skill-router-eval.cjs'));
+const { ADVERSARIAL_664, runEvalSuite } = require(path.join(__dirname, 'skill-router-eval.cjs'));
 
 test('structured JSON task/issue/Sentry envelopes unpack files, loadedSkills, exclusions, and diagnostics', () => {
   const issueJson = JSON.stringify({
@@ -75,7 +75,7 @@ test('76-domain ASTs (TanStack Form, Pacer, Atheris, Turnstile, Vercel AI SDK) a
   assert.equal(afOut.results[0].folder, 'alphafold-database-fetch-and-analyze');
 });
 
-test('subagent workPackets compute ceilingGapSec, bottleneckSharePct, marginalAgentGainSec, dagSaturationPct, and MCP v6.2.0 metadata', () => {
+test('subagent workPackets compute realizedSaveSec, idleWorkerSlotSec, ceilingGapSec, bottleneckSharePct, and MCP v6.3.0 metadata', () => {
   const cappedPlan = routeInternal('코드는 수정하지 말고 레드팀 적대적 검증, 서비스 완성도 게이트, 플레이라이트 접근성 감사만 수행해줘', {
     topK: 3,
     maxParallelAgents: 2,
@@ -86,6 +86,16 @@ test('subagent workPackets compute ceilingGapSec, bottleneckSharePct, marginalAg
   assert.equal(cappedPlan.activationBundle.concurrencyCapApplied, 2);
   assert.equal(cappedPlan.activationBundle.maxConcurrency, 2);
   assert.equal(cappedPlan.activationBundle.recommendedParallelAgents, 3);
+  assert.ok(cappedPlan.activationBundle.realizedSaveSec > 0);
+  assert.ok(cappedPlan.activationBundle.idleWorkerSlotSec > 0);
+  assert.equal(
+    cappedPlan.activationBundle.estimatedWallClockSec + cappedPlan.activationBundle.realizedSaveSec,
+    cappedPlan.activationBundle.estimatedSequentialSec,
+  );
+  assert.equal(
+    cappedPlan.activationBundle.estimatedSequentialSec + cappedPlan.activationBundle.idleWorkerSlotSec,
+    cappedPlan.activationBundle.maxConcurrency * cappedPlan.activationBundle.estimatedWallClockSec,
+  );
   assert.ok(cappedPlan.activationBundle.marginalAgentGainSec > 0);
   assert.equal(cappedPlan.activationBundle.ceilingGapSec, cappedPlan.activationBundle.marginalAgentGainSec);
   assert.ok(cappedPlan.activationBundle.bottleneckSharePct > 0 && cappedPlan.activationBundle.bottleneckSharePct < 100);
@@ -125,6 +135,8 @@ test('subagent workPackets compute ceilingGapSec, bottleneckSharePct, marginalAg
   assert.equal(multiWavePlan.activationBundle.recommendedParallelAgents, 1);
   assert.equal(multiWavePlan.activationBundle.marginalAgentGainSec, 0);
   assert.equal(multiWavePlan.activationBundle.ceilingGapSec, 0);
+  assert.equal(multiWavePlan.activationBundle.realizedSaveSec, 0);
+  assert.equal(multiWavePlan.activationBundle.idleWorkerSlotSec, 0);
   assert.ok(multiWavePlan.activationBundle.bottleneckSharePct > 0 && multiWavePlan.activationBundle.bottleneckSharePct < 100);
   assert.equal(multiWavePlan.activationBundle.dagSaturationPct, 100);
   assert.equal(multiWavePlan.activationBundle.totalSlackSec, 0);
@@ -137,7 +149,7 @@ test('subagent workPackets compute ceilingGapSec, bottleneckSharePct, marginalAg
 
   const idx = loadBinaryIndex();
   const initResp = handleMcpRequest({ jsonrpc: '2.0', id: 1, method: 'initialize' }, { idx, routeInternal, routeBatch });
-  assert.equal(initResp.result.serverInfo.version, '6.2.0');
+  assert.equal(initResp.result.serverInfo.version, '6.3.0');
 });
 
 test('27-format envelopes including Docker BuildKit/Compose, Sentry/Crashlytics JSON, Xcodebuild/Swift, and Lighthouse decode cleanly', () => {
@@ -182,16 +194,40 @@ test('27-format envelopes including Docker BuildKit/Compose, Sentry/Crashlytics 
   assert.equal(auditClean.results.length, 0);
   assert.equal(auditClean.activationBundle.ceilingGapSec, 0);
   assert.equal(auditClean.activationBundle.bottleneckSharePct, 0);
+  assert.equal(auditClean.activationBundle.realizedSaveSec, 0);
+  assert.equal(auditClean.activationBundle.idleWorkerSlotSec, 0);
+
+  const k8sOut = routeInternal(
+    [
+      'NAME                          READY   STATUS             RESTARTS   AGE',
+      'studio-sync-worker-7c9f8d-2k  0/1     CrashLoopBackOff   5          9m',
+      'Events:',
+      '  Warning  BackOff  12s  kubelet  SQLite WASM OPFS offline lock failure in apps/web/src/storage/opfs-sync.ts',
+    ].join('\n'),
+    { topK: 2, gemini: true, plan: true, noCache: true },
+  );
+  assert.equal(k8sOut.envelopeFormatDetected, 'kubernetes-kubectl-events-log');
+  assert.ok(k8sOut.inlineFilesDetected.includes('apps/web/src/storage/opfs-sync.ts'));
+
+  const tfOut = routeInternal(
+    [
+      '│ Error: Invalid PostgreSQL Row-Level Security policy expression',
+      '│   on infra/postgres_rls.tf line 28, in resource "postgresql_policy" "tenant_isolation":',
+    ].join('\n'),
+    { topK: 2, gemini: true, plan: true, noCache: true },
+  );
+  assert.equal(tfOut.envelopeFormatDetected, 'terraform-iac-plan-log');
+  assert.ok(tfOut.inlineFilesDetected.includes('infra/postgres_rls.tf'));
 });
 
-test('Adversarial-636 deterministic evaluation suite achieves 636/636 (100%)', () => {
-  assert.equal(ADVERSARIAL_636.length, 636);
+test('Adversarial-664 deterministic evaluation suite achieves 664/664 (100%)', () => {
+  assert.equal(ADVERSARIAL_664.length, 664);
   const summary = runEvalSuite({
     route: (q, o) => routeInternal(q, o).results,
     routeInternal,
     routeBatch,
   }, true);
-  assert.equal(summary.total, 636);
-  assert.equal(summary.passed, 636);
+  assert.equal(summary.total, 664);
+  assert.equal(summary.passed, 664);
   assert.equal(summary.failures.length, 0);
 });

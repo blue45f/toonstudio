@@ -31,12 +31,13 @@ import type {
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { VisualStepGuide } from "@/shared/components/VisualStepGuide";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useT } from "@/shared/lib/i18n";
+import { normalizeLocaleCode, useI18n, useT } from "@/shared/lib/i18n";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
@@ -75,6 +76,7 @@ function invalidateMarketSourceRequest(request: MarketSourceRequest): number {
 
 export function MarketPublishAuthorityPage() {
   const t = useBilingual("MarketPublishAuthorityPage");
+  const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
   const i18nT = useT();
   const authorityTranslate = useMemo(
     () => (key: string, fallback: string, values?: Readonly<Record<string, string | number>>) =>
@@ -291,6 +293,18 @@ export function MarketPublishAuthorityPage() {
           <p>{t("워크숍 초안과 소스 패키지는 공개 릴리스가 아니며, 서버 검증을 통과한 명세서만 공개돼요.", "Workshop drafts and source packages are not public releases — only server-verified manifests go public.")}</p>
         </AtelierPageVisualHero>
       </div>
+      <SurfaceTelemetryAudioHud
+        testId="market-publish-telemetry-hud"
+        locale={isKo ? "ko" : "en"}
+        title={t("소재 등록·검증 준비 현황", "Asset registration & verification readiness")}
+        summaryBadge={activeValidatorTrack.label}
+        className="mb-4"
+        segments={[
+          { id: "auth", label: t("계정 인증", "Account"), value: authenticated ? 1 : 0, tone: "good" },
+          { id: "manifest", label: t("명세서 검증", "Manifest valid"), value: parsed.state === "valid" ? 1 : 0, tone: parsed.state === "invalid" ? "warn" : "accent" },
+          { id: "published", label: t("서버 확정", "Published"), value: publishedRecord ? 1 : 0, tone: "cool" },
+        ]}
+      />
       <div role="group" aria-label={t("등록 작업 선택", "Choose a registration task")} className={section === "choose" ? "mb-4 grid gap-3 sm:grid-cols-2" : "mb-4 flex flex-wrap gap-2"}>
         {([ ["workshop", t("초안 만들기 · 이어서 편집", "Create or continue a draft")], ["publish", t("준비한 manifest 게시", "Publish a prepared manifest")] ] as const).map(([id, label]) => (
           <button key={id} type="button" aria-pressed={section === id} aria-controls={id === "workshop" ? "market-workshop-task" : "market-publish-task"} onClick={() => selectSection(id)} className={buttonClass({ variant: section === id ? "solid" : "outline", className: section === "choose" ? "h-auto min-h-20 justify-start whitespace-normal p-4 text-start" : "h-auto min-h-11 whitespace-normal" })}>{label}</button>
