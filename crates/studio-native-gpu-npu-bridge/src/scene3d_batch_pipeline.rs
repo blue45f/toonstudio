@@ -1,7 +1,9 @@
 //! 로컬 Native64 사이드카 전용 3D 멀티샷 G-Buffer LT 배치 베이커 및 대량 GLB 프리플라이트 파이프라인.
 //!
 //! - 외부 `crates.io` 의존성 0개, `#![deny(unsafe_code)]`, panic 없는 `Result` 기반 바이너리 파싱.
-//! - 멀티샷 G-Buffer 타일(RGBA + 깊이 + 법선 RGBA)에서 실루엣(은선 제거)·법선 크리즈·셀/망점 레이어를 추출하고
+//! - 멀티샷 G-Buffer 타일(RGBA + 깊이 + 법선 RGBA)에서 ToonStudio 정본 LT 알고리즘
+//!   (`lt_canonical_native`: 분리 박스 블러 + 4섹터 Canny NMS + 8이웃 은선 이동 + 원근 깊이 3채널 +
+//!   법선 크리즈 + 3px 윤곽 근접도 내부선 억제 + 연속 폭 원판 스트로크)과 셀/망점 레이어를 추출하고
 //!   네이티브 SIMD 타일 합성기(`composite_tile_native_simd`)로 일괄 합성한다.
 //! - GLB 바이너리 헤더·청크·glTF 2.0 JSON·BIN 정점 바운딩·바닥 접지(`|min_y| <= 1e-3`)·프로필 예산을 일괄 검증한다.
 
@@ -10,6 +12,7 @@
 use std::time::Instant;
 
 use crate::ipc_protocol::crc32_ieee;
+use crate::lt_canonical_native::{bake_canonical_lt_line_layer, CanonicalLtConfig};
 use crate::parallel_pool::{hardware_thread_count, parallel_map_deterministic};
 use crate::simd_compositor::{active_simd_backend_name, composite_tile_native_simd, NativeBlendMode};
 use crate::BridgeError;
@@ -268,23 +271,6 @@ fn mul255(ch: u8, alpha: u8) -> u8 {
     ((prod + (prod >> 8)) >> 8) as u8
 }
 
-#[inline]
-fn decode_unit_normal(normal_rgba: &[u8], pixel_index: usize) -> Option<[f32; 3]> {
-    let off = pixel_index * 4;
-    if normal_rgba[off + 3] == 0 {
-        return None;
-    }
-    let nx = (f32::from(normal_rgba[off]) / 255.0) * 2.0 - 1.0;
-    let ny = (f32::from(normal_rgba[off + 1]) / 255.0) * 2.0 - 1.0;
-    let nz = (f32::from(normal_rgba[off + 2]) / 255.0) * 2.0 - 1.0;
-    let len_sq = nx * nx + ny * ny + nz * nz;
-    if len_sq < 1e-6 {
-        return None;
-    }
-    let inv = len_sq.sqrt().recip();
-    Some([nx * inv, ny * inv, nz * inv])
-}
-
 pub(crate) fn validate_lt_shot_input(shot: &Batch3dLtShotInput) -> Result<usize, BridgeError> {
     if shot.shot_id.is_empty() || shot.shot_id.len() > 128 {
         return Err(bad_payload("shot_id", "shot_id는 1..=128 바이트 UTF-8이어야 합니다"));
@@ -339,16 +325,10 @@ fn bake_single_lt_shot(shot: &Batch3dLtShotInput) -> Result<Batch3dLtShotOutput,
     let mut tone_rgba = vec![0u8; byte_len];
     let mut composite_rgba = vec![0u8; byte_len];
 
-    let crease_cos = shot.crease_angle_deg.to_radians().cos();
     let angle_rad = shot.tone_angle_deg.to_radians();
     let (sin_a, cos_a) = (angle_rad.sin(), angle_rad.cos());
     let cell_px = (64.0 / shot.tone_frequency).max(2.0);
     let levels_m1 = f32::from(shot.tone_levels - 1);
-    let depth_t = shot.depth_threshold;
-    let depth_span = (depth_t * 1.5).max(1e-4);
-    let crease_denom = (1.0 - crease_cos).max(0.05);
-
-    let (mut active_ink_pixels, mut silhouette_pixels, mut crease_pixels) = (0u32, 0u32, 0u32);
 
     for y in 0..h {
         let row = y * w;
@@ -398,62 +378,22 @@ fn bake_single_lt_shot(shot: &Batch3dLtShotInput) -> Result<Batch3dLtShotOutput,
                     tone_rgba[off + 3] = ta;
                 }
             }
-
-            let d0 = shot.depth_f32[idx].clamp(0.0, 1.0);
-            let n0 = decode_unit_normal(&shot.normal_rgba, idx);
-            let (mut alpha_sil, mut max_depth_jump, mut occluded_far, mut min_dot) = (0.0f32, 0.0f32, false, 1.0f32);
-            let neighbors = [
-                x.checked_sub(1).map(|nx| row + nx),
-                (x + 1 < w).then_some(row + x + 1),
-                y.checked_sub(1).map(|ny| ny * w + x),
-                (y + 1 < h).then_some((y + 1) * w + x),
-            ];
-            for n_idx in neighbors.into_iter().flatten() {
-                if shot.color_rgba[n_idx * 4 + 3] == 0 {
-                    alpha_sil = 1.0;
-                    continue;
-                }
-                let diff = shot.depth_f32[n_idx].clamp(0.0, 1.0) - d0;
-                if shot.hidden_line_removal {
-                    if diff > depth_t {
-                        max_depth_jump = max_depth_jump.max(diff);
-                    } else if diff < -depth_t {
-                        occluded_far = true;
-                    }
-                } else if diff.abs() > depth_t {
-                    max_depth_jump = max_depth_jump.max(diff.abs());
-                }
-                if diff.abs() <= depth_t * 2.0 {
-                    if let (Some(a_n), Some(b_n)) = (n0, decode_unit_normal(&shot.normal_rgba, n_idx)) {
-                        let dot = (a_n[0] * b_n[0] + a_n[1] * b_n[1] + a_n[2] * b_n[2]).clamp(-1.0, 1.0);
-                        min_dot = min_dot.min(dot);
-                    }
-                }
-            }
-
-            let depth_sil = if max_depth_jump > depth_t {
-                ((max_depth_jump - depth_t) / depth_span).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            let sil_eff = alpha_sil.max(depth_sil) * shot.line_strength;
-            let crease_eff = if !occluded_far && min_dot < crease_cos {
-                ((crease_cos - min_dot) / crease_denom).clamp(0.0, 1.0) * shot.line_strength
-            } else {
-                0.0
-            };
-            if sil_eff > 0.05 { silhouette_pixels = silhouette_pixels.saturating_add(1); }
-            if crease_eff > 0.05 { crease_pixels = crease_pixels.saturating_add(1); }
-            let ink_a = (sil_eff.max(crease_eff).clamp(0.0, 1.0) * f32::from(a)).round().clamp(0.0, 255.0) as u8;
-            if ink_a > 0 {
-                active_ink_pixels = active_ink_pixels.saturating_add(1);
-                line_rgba[off] = mul255(shot.ink_color_rgb[0], ink_a);
-                line_rgba[off + 1] = mul255(shot.ink_color_rgb[1], ink_a);
-                line_rgba[off + 2] = mul255(shot.ink_color_rgb[2], ink_a);
-                line_rgba[off + 3] = ink_a;
-            }
         }
     }
+
+    let lt_cfg = CanonicalLtConfig::from_batch_shot(shot);
+    let lt_stats = bake_canonical_lt_line_layer(
+        &shot.color_rgba,
+        &shot.depth_f32,
+        &shot.normal_rgba,
+        &lt_cfg,
+        &mut line_rgba,
+    )?;
+    let (active_ink_pixels, silhouette_pixels, crease_pixels) = (
+        lt_stats.active_ink_pixels,
+        lt_stats.silhouette_pixels,
+        lt_stats.crease_pixels,
+    );
 
     if shot.tone_opacity_u8 > 0 {
         match shot.tone_mode {
