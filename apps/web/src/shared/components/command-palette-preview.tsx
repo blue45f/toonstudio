@@ -260,22 +260,6 @@ export function CommandPalettePreview({
               {cmd.description}
             </div>
           )}
-
-          {cmd.shortcut && (
-            <div className="flex items-center justify-between rounded-lg border border-line bg-panel px-3 py-2 text-xs">
-              <span className="text-fg-3">단축키</span>
-              <div className="flex items-center gap-1">
-                {cmd.shortcut.map((k) => (
-                  <kbd
-                    key={k}
-                    className="rounded border border-line-strong bg-raised px-2 py-0.5 font-mono text-xs font-semibold text-fg"
-                  >
-                    {k}
-                  </kbd>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         <button
@@ -313,9 +297,11 @@ export function CommandPalettePreview({
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
                   스튜디오 도구
                 </span>
-                <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-2">
-                  단축키: {tool.shortcutKey}
-                </span>
+                {tool.shortcutKey ? (
+                  <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-xs text-fg-2">
+                    단축키: {tool.shortcutKey}
+                  </span>
+                ) : null}
               </div>
               <h3 className="mt-1 text-base font-semibold leading-snug text-fg break-keep [overflow-wrap:anywhere]">{tool.name}</h3>
               <p className="text-xs text-fg-3">{tool.category}</p>

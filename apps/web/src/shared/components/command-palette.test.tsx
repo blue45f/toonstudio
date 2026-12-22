@@ -285,22 +285,23 @@ describe("CommandPalette", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/단축키 \(\d+\)/)).toBeDefined();
-      expect(screen.getAllByText("효과음(SFX) 켜고 끄기").length).toBeGreaterThan(0);
-      expect(screen.getByText("G펜 / 잉크 브러시")).toBeDefined();
-      expect(screen.getAllByText("내 작업").length).toBeGreaterThan(0);
+      expect(screen.getByText(/스튜디오 캔버스 단축키 \(\d+\)/)).toBeDefined();
+      expect(screen.getByRole("option", { name: /G펜 \/ 잉크 브러시.*B$/u })).toBeDefined();
     });
+    // 페이지 이동과 명령에는 받아 주는 키가 없으므로 단축키로 가르치지 않는다.
+    expect(screen.queryByRole("option", { name: /내 작업|효과음\(SFX\)/u })).toBeNull();
 
     const input = screen.getByRole("combobox");
     await act(async () => {
-      fireEvent.input(input, { target: { value: "?효과음" } });
-      fireEvent.change(input, { target: { value: "?효과음" } });
+      fireEvent.input(input, { target: { value: "?지우개" } });
+      fireEvent.change(input, { target: { value: "?지우개" } });
     });
 
     await waitFor(() => {
       const prefixPill = screen.getByText((_text, el) => el?.tagName === "SPAN" && el.textContent === "?단축키");
       expect(prefixPill).toBeDefined();
-      expect(screen.getAllByText("효과음(SFX) 켜고 끄기").length).toBeGreaterThan(0);
+      expect(screen.getByRole("option", { name: /^지우개.*E$/u })).toBeDefined();
+      expect(screen.queryByRole("option", { name: /G펜/u })).toBeNull();
     });
     expect(screen.queryByText("통합 검색 결과 열기")).toBeNull();
   });

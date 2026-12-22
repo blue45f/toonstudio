@@ -109,41 +109,53 @@ describe("predictable-action-previews 사전 및 순수 매처", () => {
   });
 
   it.each([
-    ["펜 · B", "pen-brush", "되돌리기 가능 (⌘Z)", true, undefined],
-    ["지우개", "eraser", "되돌리기 가능 (⌘Z)", true, "E"],
-    ["올가미 선택", "lasso", "되돌리기 가능 (⌘Z)", true, "L"],
-    ["마법봉", "magic-wand", "되돌리기 가능 (⌘Z)", true, "W"],
-    ["채우기·틈 닫기", "fill-bucket", "되돌리기 가능 (⌘Z)", true, "G"],
-    ["스포이트", "eyedropper", "원본 유지", false, "I"],
-    ["손바닥", "hand-pan", "원본 유지", false, "H"],
-    ["말풍선·대사", "text-bubble", "되돌리기 가능 (⌘Z)", true, "T"],
-    ["컷 분할·프레임", "shape-frame", "되돌리기 가능 (⌘Z)", true, "U"],
-    ["투시선 자", "ruler-perspective", "되돌리기 가능 (⌘Z)", true, "R"],
-    ["스크린톤 (만화망점)", "screentone", "되돌리기 가능 (⌘Z)", true, undefined],
-    ["벡터 선 수정", "vector-edit", "되돌리기 가능 (⌘Z)", true, undefined],
-    ["레이어·속성 패널 열기", "layers", "패널 열기", false, undefined],
-    ["실행 취소", "undo", "되돌리기 가능 (⌘Z)", true, "⌘Z"],
-    ["다시 · Ctrl/⌘+Shift+Z", "redo", "되돌리기 가능 (⌘Z)", true, undefined],
-    ["3D 배경·캐릭터 배치", "bg3d", "패널 열기", false, undefined],
-    ["3D 포즈 · VRM", "pose-vrm", "패널 열기", false, undefined],
-    ["스마트 필터", "smart-filter", "되돌리기 가능 (⌘Z)", true, undefined],
-    ["자동 저장", "save-local", "이 기기 저장", false, "⌘S"],
-    ["원본 다운로드", "export-work", "이 기기 저장", false, undefined],
-    ["오프라인·클라우드 동기화", "offline-sync", "이 기기 저장", false, undefined],
-    ["AI 도우미", "ai-assistant", "패널 열기", false, undefined],
-    ["검색 열기", "search", "패널 열기", false, "⌘K"],
-    ["새 작품 시작하기", "new-work", "화면 이동", false, undefined],
+    ["펜 · B", "pen-brush", "되돌리기 가능 (⌘Z)", true],
+    ["지우개", "eraser", "되돌리기 가능 (⌘Z)", true],
+    ["올가미 선택", "lasso", "되돌리기 가능 (⌘Z)", true],
+    ["마법봉", "magic-wand", "되돌리기 가능 (⌘Z)", true],
+    ["채우기·틈 닫기", "fill-bucket", "되돌리기 가능 (⌘Z)", true],
+    ["스포이트", "eyedropper", "원본 유지", false],
+    ["손바닥", "hand-pan", "원본 유지", false],
+    ["말풍선·대사", "text-bubble", "되돌리기 가능 (⌘Z)", true],
+    ["컷 분할·프레임", "shape-frame", "되돌리기 가능 (⌘Z)", true],
+    ["투시선 자", "ruler-perspective", "되돌리기 가능 (⌘Z)", true],
+    ["스크린톤 (만화망점)", "screentone", "되돌리기 가능 (⌘Z)", true],
+    ["벡터 선 수정", "vector-edit", "되돌리기 가능 (⌘Z)", true],
+    ["레이어·속성 패널 열기", "layers", "패널 열기", false],
+    ["실행 취소", "undo", "되돌리기 가능 (⌘Z)", true],
+    ["다시 · Ctrl/⌘+Shift+Z", "redo", "되돌리기 가능 (⌘Z)", true],
+    ["3D 배경·캐릭터 배치", "bg3d", "패널 열기", false],
+    ["3D 포즈 · VRM", "pose-vrm", "패널 열기", false],
+    ["스마트 필터", "smart-filter", "되돌리기 가능 (⌘Z)", true],
+    ["자동 저장", "save-local", "이 기기 저장", false],
+    ["원본 다운로드", "export-work", "이 기기 저장", false],
+    ["오프라인·클라우드 동기화", "offline-sync", "이 기기 저장", false],
+    ["AI 도우미", "ai-assistant", "패널 열기", false],
+    ["검색 열기", "search", "패널 열기", false],
+    ["새 작품 시작하기", "new-work", "화면 이동", false],
   ] as const)(
     "한글 제목 '%s'를 '%s'로 정확히 매칭하고 배지 '%s'를 보강한다(되돌릴 수 있는 동작은 배지 없음)",
-    (title, expectedId, expectedBadge, expectedReversible, expectedShortcut) => {
+    (title, expectedId, expectedBadge, expectedReversible) => {
       const button = document.createElement("button");
       const result = resolvePredictableActionPreview(button, { title, korean: true });
       expect(result.id).toBe(expectedId);
       expect(result.actionBadge).toBe(expectedReversible ? undefined : expectedBadge);
       expect(result.reversible).toBe(expectedReversible);
-      expect(result.shortcut).toBe(expectedShortcut);
+      // 요소가 스스로 밝히지 않은 단축키는 이름만 보고 짐작해 붙이지 않는다.
+      expect(result.shortcut).toBeUndefined();
     },
   );
+
+  it.each([
+    ["내 위치로 돌아오기 (L)", "L"], ["내 자리로 이동 · 앉은 좌석을 내 자리로 저장 (단축키 H)", "H"], ["핀 일시 숨기고 원본 확인 (단축키 H)", "H"],
+  ])("다른 화면에서 같은 글자 키를 쓰는 단추 '%s'를 그리기 도구로 설명하지 않는다", (title, shortcut) => {
+    const button = document.createElement("button");
+    button.setAttribute("aria-keyshortcuts", shortcut);
+    const result = resolvePredictableActionPreview(button, { title, shortcut, korean: true });
+    expect(result.shortcut).toBe(shortcut);
+    expect(result.id).toBeUndefined();
+    expect(result.description).toBeUndefined();
+  });
 
   it("충돌하기 쉬운 문구(이름 변경 취소·색상 선택·자동 저장)에서 오탐을 내지 않는다", () => {
     const cancelRename = document.createElement("button");
@@ -247,7 +259,7 @@ describe("AccessibleTooltipLayer 리치 액션 프리뷰 DOM 통합", () => {
     vi.useFakeTimers();
     renderWithTooltips(
       <div role="toolbar" aria-orientation="vertical">
-        <button type="button" data-studio-rail-tool-id="pen" aria-pressed="false" title="펜">
+        <button type="button" data-studio-rail-tool-id="pen" aria-pressed="false" aria-keyshortcuts="B" title="펜">
           펜
         </button>
         <a href="/create" title="새 작품 시작">

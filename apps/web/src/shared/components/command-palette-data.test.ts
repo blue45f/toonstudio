@@ -56,7 +56,7 @@ describe("메뉴와 명령 팔레트의 목적지 일치", () => {
     expect(palettePagesForLocale("ko-KR")).toBe(PALETTE_PAGES);
   });
 
-  it("별칭을 재노출하지 않고 기존 결과의 단축키·검색어를 유지한다", () => {
+  it("별칭을 재노출하지 않고 기존 결과의 검색어를 유지한다", () => {
     expect(new Set(PALETTE_PAGES.map((page) => page.href)).size).toBe(PALETTE_PAGES.length);
     expect(new Set(PALETTE_PAGES.map((page) => page.id)).size).toBe(PALETTE_PAGES.length);
     // 주소 부분은 정본이다(보관함·휴지통처럼 같은 화면의 보기를 가리키는 질의 문자열만 덧붙일 수 있다).
@@ -65,7 +65,10 @@ describe("메뉴와 명령 팔레트의 목적지 일치", () => {
       expect(canonicalSitePath(path), page.href).toBe(path);
       if (query !== undefined) expect(query, page.href).toMatch(/^view=(?:archived|trash)$/u);
     }
-    expect(PALETTE_PAGES.find((page) => page.id === "page-studio")?.shortcut).toEqual(["G", "S"]);
+  });
+
+  it("받아 주는 곳이 없는 단축키를 페이지와 명령에 적지 않는다", () => {
+    for (const item of [...PALETTE_PAGES, ...PALETTE_COMMANDS]) expect(item, item.id).not.toHaveProperty("shortcut");
   });
 
   it("내 작업 첫 화면에서 접어 둔 보관함·휴지통·전문 도구를 두 언어 이름으로 찾는다", () => {
@@ -186,21 +189,10 @@ describe("4대 경쟁 앱 용어 → ToonStudio 기능 최상단 매칭 (AC-008)
     expect(matched.map((cmd) => cmd.id)).toContain(commandId);
   });
 
-  it("인기 태그 Zero-Violet(hue 270~320 금지), 5축 이동 단축키(G S/M/D/C/L/P), /studio/new?preset=* 정본 경로를 유지한다", () => {
+  it("인기 태그 Zero-Violet(hue 270~320 금지), /studio/new?preset=* 정본 경로를 유지한다", () => {
     for (const tag of TRENDING_TAGS) {
       const hue = Number(/oklch\([^)]+\s+(\d+(?:\.\d+)?)\)/u.exec(tag.color)?.[1] ?? -1);
       expect(hue >= 270 && hue <= 320, `${tag.label} violet hue ${hue}`).toBe(false);
-    }
-    const shortcuts = [
-      ["/studio", ["G", "S"]],
-      ["/market", ["G", "M"]],
-      ["/discover", ["G", "D"]],
-      ["/community", ["G", "C"]],
-      ["/learn", ["G", "L"]],
-      ["/production", ["G", "P"]],
-    ] as const;
-    for (const [href, keys] of shortcuts) {
-      expect(PALETTE_PAGES.find((page) => page.href === href)?.shortcut, href).toEqual([...keys]);
     }
     const pushed: string[] = [];
     for (const [id, expectedHref] of [

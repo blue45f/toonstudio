@@ -94,6 +94,13 @@ function isEditingTarget(target: EventTarget | null): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
+/** 전역 명령 검색에서 고르면 키를 흉내 내거나 다른 명령을 부르지 않고 바로 열 인스펙터 탭. */
+const INSPECTOR_TAB_BY_PALETTE_TOOL: Readonly<Record<string, "layers" | "properties">> = {
+  "tool-layers": "layers",
+  "tool-alpha-lock": "layers",
+  "tool-work-panel": "properties",
+};
+
 /**
  * 지금 검색창을 띄운 호스트(useId). 간단 화면에서는 대기 호스트와 인스펙터 호스트가 함께 붙을 수 있으므로,
  * 한 호스트의 창이 열려 있는 동안 들어온 요청은 그 창이 받고 다른 호스트는 창을 겹쳐 열지 않는다.
@@ -219,14 +226,18 @@ export function StudioCommandSearchHost({
   });
   const inspectPaletteCommand = useEffectEvent(
     (request: { readonly commandId: string; readonly toolId?: string }) => {
+      const inspectorTab = INSPECTOR_TAB_BY_PALETTE_TOOL[request.toolId ?? ""];
+      if (inspectorTab && dialogProps.onNavigateInspector) {
+        return {
+          status: "executable" as const,
+          label: inspectorTab === "layers" ? bt("레이어 패널", "Layers panel") : bt("작업 패널", "Work panel"),
+        };
+      }
       const bindings = getStudioCommandExecutionBindings();
       const binding = bindings.get(request.commandId);
       if (binding) {
         if (!binding.disabled) {
           return { status: "executable" as const, label: binding.label };
-        }
-        if (request.toolId === "tool-alpha-lock" && dialogProps.onNavigateInspector) {
-          return { status: "executable" as const, label: bt("레이어 패널 (알파 잠금)", "Layers panel (alpha lock)") };
         }
         return {
           status: "disabled" as const,
@@ -242,14 +253,16 @@ export function StudioCommandSearchHost({
           return { status: "executable" as const, label: fallbackWarp.label };
         }
       }
-      if (request.commandId === "layer.mask" && dialogProps.onNavigateInspector) {
-        return { status: "executable" as const, label: bt("레이어 패널 (알파 잠금)", "Layers panel (alpha lock)") };
-      }
       return { status: "unbound" as const };
     },
   );
   const executePaletteCommand = useEffectEvent(
     (request: { readonly commandId: string; readonly toolId?: string }) => {
+      const inspectorTab = INSPECTOR_TAB_BY_PALETTE_TOOL[request.toolId ?? ""];
+      if (inspectorTab && dialogProps.onNavigateInspector) {
+        dialogProps.onNavigateInspector({ primary: inspectorTab });
+        return true;
+      }
       const bindings = getStudioCommandExecutionBindings();
       const binding = bindings.get(request.commandId);
       if (binding && !binding.disabled) {
@@ -267,13 +280,6 @@ export function StudioCommandSearchHost({
           fallbackWarp.execute();
           return true;
         }
-      }
-      if (
-        (request.commandId === "layer.mask" || request.toolId === "tool-alpha-lock")
-        && dialogProps.onNavigateInspector
-      ) {
-        dialogProps.onNavigateInspector({ primary: "layers" });
-        return true;
       }
       return false;
     },

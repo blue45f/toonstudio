@@ -50,6 +50,8 @@ export const EXISTING_TOOL_STUDIO_COMMAND_IDS: Readonly<Record<string, string>> 
   "tool-hand": "tool.hand",
   "tool-zoom": "tool.zoom",
   "tool-character-shaper": "insert.character-3d",
+  "tool-work-panel": "window.right-panel",
+  "tool-layers": "window.right-panel",
 });
 
 export const EXISTING_TOOL_COMPETITOR_ALIASES: Readonly<
@@ -126,7 +128,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-vector-eraser",
     name: "벡터 교점 지우개",
-    shortcutKey: "E",
+    shortcutKey: "",
     category: "draw",
     icon: Eraser,
     studioCommandId: "vector.erase-to-intersection",
@@ -142,7 +144,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-screentone",
     name: "스크린톤 / 망점 레이어",
-    shortcutKey: "Shift+O",
+    shortcutKey: "",
     category: "draw",
     icon: Grid,
     studioCommandId: "comic.tone",
@@ -298,7 +300,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-export-psd",
     name: "PSD 내보내기 (레이어 유지 저장)",
-    shortcutKey: "⇧⌘E",
+    shortcutKey: "",
     category: "canvas",
     icon: Download,
     studioCommandId: "file.export",
@@ -331,7 +333,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-flip-canvas",
     name: "캔버스 좌우 뒤집기",
-    shortcutKey: "Shift+H",
+    shortcutKey: "Alt+H",
     category: "canvas",
     icon: FlipHorizontal2,
     studioCommandId: "view.flip-horizontal",
@@ -435,7 +437,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-quick-menu",
     name: "퀵메뉴 / 빠른 도구 HUD",
-    shortcutKey: "Q",
+    shortcutKey: "Shift+Q",
     category: "panel",
     icon: Compass,
     studioCommandId: "window.quick-access-palette",
@@ -452,7 +454,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-quick-shape",
     name: "퀵셰이프 (스마트 도형 보정)",
-    shortcutKey: "U",
+    shortcutKey: "",
     category: "draw",
     icon: Shapes,
     studioCommandId: "tool.smart-shape",
@@ -468,7 +470,7 @@ export const COMPETITOR_PALETTE_STUDIO_TOOLS: readonly PaletteStudioTool[] = [
   {
     id: "tool-alpha-lock",
     name: "알파 잠금 (투명 픽셀 잠금)",
-    shortcutKey: "/",
+    shortcutKey: "",
     category: "edit",
     icon: Lock,
     studioCommandId: "layer.mask",

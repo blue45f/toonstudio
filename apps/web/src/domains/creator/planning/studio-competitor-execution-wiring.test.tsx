@@ -285,6 +285,26 @@ describe("경쟁 앱 27종 커맨드 팔레트 라이브 실행 바인딩 실측
     }
   });
 
+  it.each([
+    ["tool-layers", "layers"], ["tool-work-panel", "properties"], ["tool-alpha-lock", "layers"],
+  ])("%s는 단축키를 흉내 내거나 다른 명령을 부르지 않고 %s 패널을 바로 연다", (toolId, primary) => {
+    const mocks = createTrackedMocks();
+    const groups = buildStudioMainMenuGroups({ state: AVAILABLE_STATE, editor: mocks.editor, ui: mocks.ui, t: (_key, fallback) => fallback ?? _key });
+    const uninstall = installStudioCommandExecutionBindings(createStudioCommandExecutionBindings(groups));
+    try {
+      const onNavigateInspector = vi.fn();
+      render(<StudioCommandSearchHost hideTrigger onNavigateInspector={onNavigateInspector} />);
+      const tool = PALETTE_STUDIO_TOOLS.find((candidate) => candidate.id === toolId)!;
+      expect(tool.shortcutKey).toBe("");
+      const request = { commandId: tool.studioCommandId!, toolId, label: tool.name };
+      expect(inspectStudioCommandExecutionFromPalette(request).status).toBe("executable");
+      expect(requestStudioCommandExecutionFromPalette(request)).toBe(true);
+      expect(onNavigateInspector.mock.calls).toEqual([[{ primary }]]);
+    } finally {
+      uninstall();
+    }
+  });
+
   it("비활성(disabled) 상태인 필터 명령은 unavailableReason과 함께 실행을 거부한다", () => {
     const mocks = createTrackedMocks();
     const groups = buildStudioMainMenuGroups({
