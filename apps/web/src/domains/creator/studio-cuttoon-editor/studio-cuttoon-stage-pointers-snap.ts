@@ -326,6 +326,8 @@ export function bindStudioCuttoonStagePointersSnap(
     for (const el of elements) {
       if (excludeId && el.id === excludeId) continue;
       if (isEffectivelyHidden(el, groups)) continue;
+      // 지운 자리는 눈에 보이지 않으니 맞출 대상이 아니다.
+      if (el.type === "draw" && el.mode === "eraser") continue;
       const node = nodeRefsRef.current[el.id];
       if (node && mainLayerRef.current) {
         try {

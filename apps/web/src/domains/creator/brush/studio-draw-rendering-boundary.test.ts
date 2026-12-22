@@ -167,13 +167,18 @@ describe("studio draw rendering ownership boundary", () => {
     const stageHost = moduleEdges("../canvas/StudioCanvasViewportStageHost.tsx");
     const viewportTypes = moduleEdges("../canvas/StudioCanvasViewportTypes.ts");
     const drawNode = moduleEdges("./StudioDrawNode.tsx");
+    const drawElementNode = moduleEdges("./StudioDrawElementNode.tsx");
     const previewLayers = moduleEdges("../workspace/StudioDraftPreviewLayers.tsx");
     const previewStore = moduleEdges("../workspace/draft-preview-store.ts");
     const rendering = moduleEdges("./studio-draw-rendering.ts");
 
+    // 문서 레이어는 브러시로 지우는 획을 다루는 입구를 거쳐 하나뿐인 그리기 노드를 쓴다.
     expect(
-      documentLayer.valueImports.filter((specifier) => specifier === "../brush/StudioDrawNode"),
-    ).toEqual(["../brush/StudioDrawNode"]);
+      documentLayer.valueImports.filter((specifier) => specifier.startsWith("../brush/StudioDraw")),
+    ).toEqual(["../brush/StudioDrawElementNode"]);
+    expect(
+      drawElementNode.valueImports.filter((specifier) => specifier === "./StudioDrawNode"),
+    ).toEqual(["./StudioDrawNode"]);
     expect(page.source).not.toContain("const StudioDrawNode = memo(function StudioDrawNode(");
     expect(viewport.source).not.toContain("const StudioDrawNode = memo(function StudioDrawNode(");
     expect(drawNode.source).toContain(

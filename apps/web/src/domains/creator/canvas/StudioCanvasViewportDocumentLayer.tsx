@@ -1,5 +1,5 @@
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
-import { buildStudioLiveAdjustmentRenderTree, isStudioLiveAdjustment, studioElementComposite, studioLiveAdjustmentRenderRevision, studioLiveAdjustmentObjectRevision, type StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
+import { buildStudioLiveAdjustmentRenderTree, isStudioLiveAdjustment, studioDrawGroupComposite, studioElementComposite, studioLiveAdjustmentRenderRevision, studioLiveAdjustmentObjectRevision, type StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 import { resolveStudioCanvasRenderElements } from "../studio-blend-preview";
 import { isAdjustmentEl } from "../layer/studio-adjustment-element-guard";
 import { StudioAdjustmentElLazyBoundary } from "./StudioAdjustmentElLazyBoundary";
@@ -15,7 +15,7 @@ import {
 } from "../brush/studio-brush-alias-profile";
 import { getSymmetricPoints } from "../brush/studio-draw-rendering";
 import { normalizeShapeParams } from "../brush/studio-stroke-shapes";
-import { StudioDrawNode } from "../brush/StudioDrawNode";
+import { StudioDrawElementNode as StudioDrawNode } from "../brush/StudioDrawElementNode";
 import { reconcileStudioInkwashWashWithDocument } from "../brush/studio-wet-ink-brush-runtime";
 import { ClipMaskGroup } from "../workspace/ClipMaskGroup";
 import { shouldApplyLayerMask } from "../layer/studio-layer-mask";
@@ -500,7 +500,7 @@ export function StudioCanvasViewportDocumentLayer({
                       ref={setRef}
                       x={0}
                       y={0}
-                      globalCompositeOperation={el.mode === "eraser" ? (opts.compositeOverride as GlobalCompositeOperation | undefined) ?? "destination-out" : undefined}
+                      globalCompositeOperation={studioDrawGroupComposite(el, opts.compositeOverride)}
                       draggable={draggable}
                       dragBoundFunc={snapBoundFunc}
                       onMouseDown={onSelect}
@@ -571,6 +571,7 @@ export function StudioCanvasViewportDocumentLayer({
                         el={liveEl}
                         activeDraft={isLiveGesturePreview}
                         paperSurface={paperSurfaceForPreview}
+                        {...(opts.compositeOverride ? { pageWidth: studioPageCanvasWidth(activePage), pageHeight: activePage.canvasH } : undefined)}
                       />
                       {/* StudioDrawNode의 실제 페인트 노드는 드로잉 핫패스를 위해 listening=false다.
                           선택 도구일 때만 이 scene-less hit shape가 실제 polyline/도형 경로를 화면

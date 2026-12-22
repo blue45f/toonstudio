@@ -31,6 +31,7 @@ import {
   STUDIO_STAGE_CLIPPED_STYLE,
   STUDIO_STAGE_DOCUMENT_STYLE,
 } from "./studio-canvas-viewport-primitives";
+import { StudioBrushEraseLiveDraft } from "./StudioBrushEraseLiveDraft";
 import { StudioCanvasGuideUnderlay } from "./StudioCanvasGuideLayers";
 import { StudioDrawingPracticeGuide } from "./StudioDrawingPracticeGuide";
 import { StudioPanelPaperBackdrops } from "./StudioPanelPaperBackdrops";
@@ -40,9 +41,7 @@ import { StudioCanvasViewportDocumentLayer, type StudioCanvasViewportDocumentLay
 import { StudioCanvasViewportDomOverlays, type StudioCanvasViewportDomOverlaysProps } from "./StudioCanvasViewportDomOverlays";
 import { StudioCanvasViewportToolLayers, type StudioCanvasViewportToolLayersProps } from "./StudioCanvasViewportToolLayers";
 
-import type {
-  StudioCanvasViewportInteraction,
-} from "./studio-canvas-viewport-interaction";
+import type { StudioCanvasViewportInteraction } from "./studio-canvas-viewport-interaction";
 import type {
   StudioCanvasViewportLiveSurfaces,
 } from "./studio-canvas-viewport-live-surfaces";
@@ -740,6 +739,7 @@ export function StudioCanvasViewportStageHost({
                   <StudioCanvasViewportDocumentLayer {...documentLayerProps} />
                 ) : null}
               </Group>
+              {tool === "draw" ? <StudioBrushEraseLiveDraft store={viewport.draftPreviewStore} paperSurface={live.paperSurfaceForPreview} /> : null}
               {frameGraphOwnsDocumentPixels && tool === "select" ? (
                 <StudioSkiaDocumentHitLayer
                   elements={live.velloDocumentElements}
