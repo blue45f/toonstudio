@@ -13,6 +13,7 @@ import {
   importStudioClipBytes,
 } from "./clip-interchange";
 import type { StudioClipConvertResult } from "./clip-convert";
+import { summarizeStudioInterchangeLoss } from "./interchange-loss-preview";
 import { clipDocument, clipLayer, stubEncoder } from "./clip-convert-test-kit";
 
 const rasterLayer = (index: number): ClipLayer =>
@@ -122,5 +123,21 @@ describe("createStudioClipImportLossPreview", () => {
       maxEmbeddedBytes: 10,
     });
     expect(preview.constraints?.some((constraint) => constraint.gate === "blocking")).toBe(true);
+  });
+});
+
+describe("CLIP 요소 수 미리보기", () => {
+  it.each([9_999, 10_000, 10_001, 13_821])("%i개 요소의 저장 가능 여부를 확인 전에 표시한다", (count) => {
+    const elements = Array.from({ length: count }, (_, index) => ({
+      id: `clip-${index}`, type: "draw" as const, points: [0, 0, 10, 10],
+      stroke: "#000000", strokeWidth: 2, hidden: index % 2 === 0,
+    }));
+    const preview = createStudioClipImportLossPreview("작업.clip", stubDocument([rasterLayer(0)]), {
+      elements, skipped: [],
+      summary: { layers: 1, converted: count, skipped: 0, raster: 0, vector: 1, text: 0, adjustment: 0, fill: 0, frame: 0 },
+    }, { canvasWidth: 100, maxEmbeddedBytes: 128 * 1024 * 1024 });
+    expect(preview.result.layerCount).toBe(count);
+    expect(summarizeStudioInterchangeLoss(preview).canConfirm).toBe(count <= 10_000);
+    expect(preview.constraints?.some((constraint) => constraint.gate === "blocking")).toBe(count > 10_000);
   });
 });

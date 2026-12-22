@@ -37,7 +37,7 @@ import type {
   StudioInterchangeLossPreviewInput,
 } from "./interchange-loss-preview";
 import { encodeStudioLosslessCanvasSource } from "./lossless-canvas-source";
-import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT } from "../project/project-file";
+import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT, STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER } from "../project/project-file";
 
 export class StudioClipImportError extends Error {
   constructor(
@@ -223,6 +223,14 @@ export function createStudioClipImportLossPreview(
       category: "editability",
       gate: "blocking",
       message: `검증된 이미지 ${Math.ceil(embeddedBytes / 1024 / 1024)}MB가 이 기기의 프로젝트 포함 한도 ${Math.round(options.maxEmbeddedBytes / 1024 / 1024)}MB를 넘어요. 파일을 나누거나 이미지를 줄여 주세요.`,
+    });
+  }
+  // 숨겨진 애니메이션 셀도 저장 요소이므로 편집 가능한 요소 수 전체를 검사한다.
+  if (converted.elements.length > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER) {
+    constraints.push({
+      category: "editability",
+      gate: "blocking",
+      message: `변환된 요소 ${converted.elements.length.toLocaleString("ko-KR")}개가 페이지 저장 한도 ${STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER.toLocaleString("ko-KR")}개를 넘어요. 원본을 여러 파일로 나눠 가져와 주세요.`,
     });
   }
   if (displayedHeight > STUDIO_PROJECT_MAX_CANVAS_HEIGHT) {
