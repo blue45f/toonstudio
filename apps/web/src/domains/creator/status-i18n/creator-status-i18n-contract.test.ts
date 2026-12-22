@@ -96,6 +96,8 @@ import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n
  * 24차 등록 (REA 18 쉬운 웹툰 대사 번역, 2026-12-22): easy-comic/EasyComicDialogueTranslator 1파일. 문구는 useBilingual 쌍만 쓴다.
  * 25차 등록 (REA 19 내 대사 검사와 검수 예시, 2026-12-22): ai-qa-compliance/PastedDialogueQaSection·
  * StudioAiQaCompliancePanel·AiQaContinuityTabs·AiQaPixelLicenseVoiceTabs 4파일. 문구는 useBilingual 쌍만 쓴다.
+ * 26차 등록 (REA 20 제작 보조 결과 출처와 한 줄 연출 버튼, 2026-12-22): ai/StudioAssistResultSource·
+ * StudioOneClickDirectionBar 2파일. 문구는 useBilingual 쌍만 쓴다.
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -183,6 +185,8 @@ const GUARDED_FILES = [
   "ai/StudioProductionAssistWardrobeWeatherTabs.tsx",
   "ai/StudioStoryboardBorderGripStrip.tsx",
   "ai/StudioWebtoonProductionAssistPanel.tsx",
+  "ai/StudioAssistResultSource.tsx",
+  "ai/StudioOneClickDirectionBar.tsx",
   "StudioFileControlCenter.tsx",
   "StudioSharedWorksPanel.tsx",
   "StudioCommunityMarketplaceLifecycle.tsx",

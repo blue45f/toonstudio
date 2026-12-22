@@ -21,24 +21,6 @@ import { useMemo, useState, type ReactElement } from "react";
 import type { CharacterVoiceArchetype } from "../lettering/studio-dialogue-suggest";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
-import {
-  runAssist3dgsNerfControlnet4FacsSfx3dSaccadeDirector,
-  runAssistBangpaeyeonSsireumSatbaTaekkyeonMaedeupDirector,
-  runAssistCrossover1000EpParadoxWrinkleBakerSfxRedrawDirector,
-  runAssistDavyLampRickshawDivingDressSwitchboardSundialDirector,
-  runAssistEnigmaMorseDarkroomLetterpressPhonographDirector,
-  runAssistF1KerbWrcRollcageSkydivingSurfingYachtDirector,
-  runAssistGlassblowingLuthierDiamondLoupeShoemakerDirector,
-  runAssistHahoeMaskLianpuKabukiTogaThuribleDirector,
-  runAssistJangdokdaeKimjangHanjiOnggiNajeonchilgiDirector,
-  runAssistJongmyoGayageumGeomungoDaegeumJangguDirector,
-  runAssistMarshallerLighthouseAntarcticObservatoryClockDirector,
-  runAssistOceanLiner4FunnelStreetcarBiplaneSemaphoreDirector,
-  runAssistPipeOrganPedalHarpAccordionBagpipeDirector,
-  runAssistToonstudio1140HyperSynthesisLegalOstDirector,
-  runAssistToonstudio1200GrandMillenniumSimulpubChromaDirector,
-  runAssistWineBarriqueCheeseJamonChocolatePotStillDirector,
-} from "./assist/assist-localize";
 import { ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO } from "./assist/assist-alt-text";
 import {
   buildDeterministicHandPropGripLock,
@@ -59,6 +41,7 @@ import {
   artistStyleLabelCopy,
   type ArtistTrainingSampleShotType,
 } from "./studio-artist-style-dna";
+import { HERITAGE_DIRECTION_GROUP, PERIOD_PROP_DIRECTION_GROUP } from "./studio-one-click-directions";
 import {
   buildGlobalKWebtoonExportBundle,
   GENVAS_POSE_PRESETS,
@@ -71,8 +54,10 @@ import { StudioAiWebtoonEcosystemWorkbenchPanel } from "./StudioAiWebtoonEcosyst
 import { StudioAiWebtoonPlatformSuitePanel } from "./StudioAiWebtoonPlatformSuitePanel";
 import { StudioSerialStudioSuitePanel } from "./StudioSerialStudioSuitePanel";
 import { StudioCreatorPlusSuitePanel } from "./StudioCreatorPlusSuitePanel";
+import { StudioOneClickDirectionBar } from "./StudioOneClickDirectionBar";
 import { StudioStoryboardBorderGripStrip } from "./StudioStoryboardBorderGripStrip";
 import { StudioWebtoonProductionAssistPanel } from "./StudioWebtoonProductionAssistPanel";
+import { useAppendScriptLine } from "./use-append-script-line";
 
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
@@ -247,6 +232,11 @@ export function StudioWebtoonMasterPipelineCard({
   );
 
   const activeAiAssist = aiAssistOverride ?? defaultAiAssist;
+  const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
+  const directionInput = useMemo(
+    () => ({ scriptText: scriptInput, genre: storyGenre, coreConflict }),
+    [scriptInput, storyGenre, coreConflict],
+  );
 
   const handleRunClaudeStoryboardAssist = async (): Promise<void> => {
     setIsRunningAiAssist(true);
@@ -691,64 +681,16 @@ export function StudioWebtoonMasterPipelineCard({
           {activeAiAssist.globalLocalizationNotes[0] ?? "번역 팽창률 여유 확보"}
         </p>
         <StudioStoryboardBorderGripStrip borderGutterLock={borderGutterLock} handPropGripLock={handPropGripLock} />
-        <div
-          data-testid="wave57-59-domain-consistency-bar"
-          className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-xs"
-        >
-          <span className="font-semibold text-accent [word-break:keep-all]">
-            전통·공예·스포츠·특수 시설 고증 가이드:
-          </span>
-          {(
-            [
-              ["국악·종묘제례악", () => runAssistJongmyoGayageumGeomungoDaegeumJangguDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "국악" }).then((r) => onApplyScript(`${scriptInput}\n[국악고증] ${r.data.gayageum12AnjokAndGeomungoSuldaeKo}`))],
-              ["하회탈, 경극, 토가", () => runAssistHahoeMaskLianpuKabukiTogaThuribleDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "가면극" }).then((r) => onApplyScript(`${scriptInput}\n[가면/토가] ${r.data.hahoeSplitChinAndPekingLianpuColorKo}`))],
-              ["오르간, 하프, 백파이프", () => runAssistPipeOrganPedalHarpAccordionBagpipeDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "악기" }).then((r) => onApplyScript(`${scriptInput}\n[클래식악기] ${r.data.pedalHarp47StringRedCBlueFRightShoulderKo}`))],
-              ["F1, WRC, 서핑, 요트", () => runAssistF1KerbWrcRollcageSkydivingSurfingYachtDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "레이싱" }).then((r) => onApplyScript(`${scriptInput}\n[익스트림스포츠] ${r.data.f1ApexKerbTireCompoundAndWrcRollcageKo}`))],
-              ["마샬러, 등대, 시계탑", () => runAssistMarshallerLighthouseAntarcticObservatoryClockDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "등대" }).then((r) => onApplyScript(`${scriptInput}\n[특수시설] ${r.data.observatoryDomeSlitAndClockTowerEscapementKo}`))],
-              ["유리, 루시어, 보석루페", () => runAssistGlassblowingLuthierDiamondLoupeShoemakerDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "공예" }).then((r) => onApplyScript(`${scriptInput}\n[명장공예] ${r.data.gemologist10xLoupeAtEyeAndLockingTweezersKo}`))],
-              ["3DGS, NeRF, FACS, 시선", () => runAssist3dgsNerfControlnet4FacsSfx3dSaccadeDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "3DGS" }).then((r) => onApplyScript(`${scriptInput}\n[3DGS/FACS] ${r.data.controlnet4WayMixerAndFacsDuchenneSmileKo}`))],
-              ["계약·팬이벤트 고증", () => runAssistToonstudio1140HyperSynthesisLegalOstDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "계약" }).then((r) => onApplyScript(`${scriptInput}\n[계약/이벤트] ${r.data.unfairContractLegalScannerAndBirthdayCafeSpecKo}`))],
-            ] as const
-          ).map(([label, act]) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => void act()}
-              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 transition-colors hover:border-accent hover:text-accent [word-break:keep-all]"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div
-          data-testid="wave60-62-domain-consistency-bar"
-          className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-line pt-2 text-xs"
-        >
-          <span className="font-semibold text-accent [word-break:keep-all]">
-            근대 소품·전통 문화·연재 마감 고증 가이드:
-          </span>
-          {(
-            [
-              ["에니그마, 암실, 활판", () => runAssistEnigmaMorseDarkroomLetterpressPhonographDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "에니그마" }).then((r) => onApplyScript(`${scriptInput}\n[근대통신/인쇄] ${r.data.trenchPeriscopeAndEnigma3RotorPlugboardKo}`))],
-              ["4굴뚝여객선·복엽기", () => runAssistOceanLiner4FunnelStreetcarBiplaneSemaphoreDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "여객선" }).then((r) => onApplyScript(`${scriptInput}\n[근대교통] ${r.data.airshipMooringMastAndOceanLiner4thDummyFunnelKo}`))],
-              ["안전등, 인력거, 잠수모", () => runAssistDavyLampRickshawDivingDressSwitchboardSundialDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "탄광" }).then((r) => onApplyScript(`${scriptInput}\n[근대소품] ${r.data.divingDress12BoltSwitchboardPatchAndSundialGnomonKo}`))],
-              ["장독대, 한지, 나전칠기", () => runAssistJangdokdaeKimjangHanjiOnggiNajeonchilgiDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "전통공예" }).then((r) => onApplyScript(`${scriptInput}\n[전통발효/공예] ${r.data.jangdokdaeMejuStrawRopeAndKimjangBuriedOnggiKo}`))],
-              ["와인배럴, 하몽, 증류기", () => runAssistWineBarriqueCheeseJamonChocolatePotStillDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "양조" }).then((r) => onApplyScript(`${scriptInput}\n[미식/양조] ${r.data.oakWineBarrique225LAndParmigianoSoundingHammerKo}`))],
-              ["방패연, 씨름샅바, 택견", () => runAssistBangpaeyeonSsireumSatbaTaekkyeonMaedeupDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "민속" }).then((r) => onApplyScript(`${scriptInput}\n[민속/무예] ${r.data.danoSwingStandingWaitAndSsireumSatbaRightLoopKo}`))],
-              ["장편 연속성·효과음 복원", () => runAssistCrossover1000EpParadoxWrinkleBakerSfxRedrawDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "장편" }).then((r) => onApplyScript(`${scriptInput}\n[장편/SFX] ${r.data.multiStudioCrossoverBridgeAnd1000EpParadoxSolverKo}`))],
-              ["동시연재 정산·무손실 출력", () => runAssistToonstudio1200GrandMillenniumSimulpubChromaDirector({ episodeTitle: "1화", genre: storyGenre, scriptSummary: scriptInput || "연재" }).then((r) => onApplyScript(`${scriptInput}\n[동시연재] ${r.data.simulpub6PlatformRoyaltySplitAndChroma444LosslessKo}`))],
-            ] as const
-          ).map(([label, act]) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => void act()}
-              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2 transition-colors hover:border-accent hover:text-accent [word-break:keep-all]"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <StudioOneClickDirectionBar
+          group={HERITAGE_DIRECTION_GROUP}
+          assistInput={directionInput}
+          onAppendLine={appendScriptLine}
+        />
+        <StudioOneClickDirectionBar
+          group={PERIOD_PROP_DIRECTION_GROUP}
+          assistInput={directionInput}
+          onAppendLine={appendScriptLine}
+        />
       </div>
 
       <StudioWebtoonProductionAssistPanel

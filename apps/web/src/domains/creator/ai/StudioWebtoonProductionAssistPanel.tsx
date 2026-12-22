@@ -20,20 +20,6 @@ import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import {
-  buildLocalCollarTieLapelNecklineLockReport,
-  buildLocalCompanionFamiliarScaleLockReport,
-  buildLocalInteriorRoomGeographyLockReport,
-  buildLocalScrollPaceSilentBeatRhythmReport,
-  buildLocalSubsurfaceScatteringTearSpecularLockReport,
-  buildLocalTattooStigmaUvTopologyLockReport,
-  runAssistCollarTieLapelNecklineLockDirector,
-  runAssistCompanionFamiliarScaleLockDirector,
-  runAssistInteriorRoomGeographyLockDirector,
-  runAssistScrollPaceSilentBeatRhythmDirector,
-  runAssistSubsurfaceScatteringTearSpecularLockDirector,
-  runAssistTattooStigmaUvTopologyLockDirector,
-} from "./assist/assist-ecosystem-suite";
-import {
   appendStageDirectionToCut,
   buildDeterministicActingSfxReport,
   buildDeterministicColorScriptReport,
@@ -56,6 +42,7 @@ import {
   type WebtoonProductionAssistInput,
   type WebtoonProductionAssistMode,
 } from "./assist/ai-webtoon-production-assist";
+import { SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
 import {
   evaluateWebtoonAiCompetitorParity,
   WEBTOON_AI_SERVICE_BENCHMARK_MATRIX,
@@ -65,8 +52,10 @@ import type {
   GenvasPosePresetId,
 } from "./studio-webtoon-storyboard-pipeline";
 import { StudioCompetitorFullSuitePanel } from "./StudioCompetitorFullSuitePanel";
+import { StudioOneClickDirectionBar } from "./StudioOneClickDirectionBar";
 import { ProductionAssistWardrobeTab, ProductionAssistWeatherTab } from "./StudioProductionAssistWardrobeWeatherTabs";
 import { StudioWebtoonEpisodicDoctorPanel } from "./StudioWebtoonEpisodicDoctorPanel";
+import { useAppendScriptLine } from "./use-append-script-line";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -152,6 +141,7 @@ export function StudioWebtoonProductionAssistPanel({
   // 탭마다 마지막 실시간 감수가 AI 결과 대신 기본 템플릿을 돌려준 입력(그 입력일 때만 알림을 보이고, AI 결과를 받으면 null).
   const [liveFailedInputIds, setLiveFailedInputIds] = useState<Partial<Record<WebtoonProductionAssistMode, string | null>>>({});
   const t = useT();
+  const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
 
   const assistInput: WebtoonProductionAssistInput = useMemo(
     () => ({
@@ -335,8 +325,7 @@ export function StudioWebtoonProductionAssistPanel({
         currentWeatherView.cutWeatherLocks[0]?.readyWeatherStageLine ??
         currentWeatherView.atmosphericArcSummaryKo;
     }
-    const nextScript = scriptInput.trim() ? `${scriptInput.trim()}\n${stageLine}` : stageLine;
-    onApplyScript(nextScript);
+    appendScriptLine(stageLine);
   };
 
   return (
@@ -652,109 +641,15 @@ export function StudioWebtoonProductionAssistPanel({
       {activeMode === "multi-character-wardrobe-lock" ? <ProductionAssistWardrobeTab view={currentWardrobeView} /> : null}
       {activeMode === "weather-time-progression-lock" ? <ProductionAssistWeatherTab view={currentWeatherView} /> : null}
 
-      <div
-        data-testid="wave15-17-consistency-quick-bar"
-        className="flex flex-col gap-2 rounded-lg border border-accent/25 bg-raised/40 p-2.5 text-xs"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <span className="font-bold text-fg [word-break:keep-all]">
-            6대 초정밀 작붕 방지 가드 (단추/칼라 · 성흔 UV · 소환수 비례 · 실내 평면도 · 무대사 호흡 · 역광 SSS)
-          </span>
-          <span className="rounded bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">
-            세부 작붕 점검
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            data-testid="wave15-collar-tie-lock-btn"
-            onClick={async () => {
-              const env = await runAssistCollarTieLapelNecklineLockDirector(assistInput);
-              const line = env.report.readyNecklineGuardLine || buildLocalCollarTieLapelNecklineLockReport(assistInput).readyNecklineGuardLine;
-              onApplyScript(scriptInput.trim() ? `${scriptInput.trim()}\n${line}` : line);
-            }}
-            className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:bg-raised [word-break:keep-all]", STUDIO_EASE, STUDIO_FOCUS_RING)}
-          >
-            칼라, 단추, 크라바트 잠금
-          </button>
-          <button
-            type="button"
-            data-testid="wave15-tattoo-stigma-uv-btn"
-            onClick={async () => {
-              const env = await runAssistTattooStigmaUvTopologyLockDirector(assistInput);
-              const line = env.report.readyStigmaUvGuardLine || buildLocalTattooStigmaUvTopologyLockReport(assistInput).readyStigmaUvGuardLine;
-              onApplyScript(scriptInput.trim() ? `${scriptInput.trim()}\n${line}` : line);
-            }}
-            className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:bg-raised [word-break:keep-all]", STUDIO_EASE, STUDIO_FOCUS_RING)}
-          >
-            문신·성흔 UV 곡면 잠금
-          </button>
-          <button
-            type="button"
-            data-testid="wave15-companion-scale-btn"
-            onClick={async () => {
-              const env = await runAssistCompanionFamiliarScaleLockDirector(assistInput);
-              const line = env.report.readyCompanionGuardLine || buildLocalCompanionFamiliarScaleLockReport(assistInput).readyCompanionGuardLine;
-              onApplyScript(scriptInput.trim() ? `${scriptInput.trim()}\n${line}` : line);
-            }}
-            className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:bg-raised [word-break:keep-all]", STUDIO_EASE, STUDIO_FOCUS_RING)}
-          >
-            소환수·신수 체구/뿔 잠금
-          </button>
-          <button
-            type="button"
-            data-testid="wave15-interior-geography-btn"
-            onClick={async () => {
-              const env = await runAssistInteriorRoomGeographyLockDirector(assistInput);
-              const line = env.report.readyRoomGeographyGuardLine || buildLocalInteriorRoomGeographyLockReport(assistInput).readyRoomGeographyGuardLine;
-              onApplyScript(scriptInput.trim() ? `${scriptInput.trim()}\n${line}` : line);
-            }}
-            className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:bg-raised [word-break:keep-all]", STUDIO_EASE, STUDIO_FOCUS_RING)}
-          >
-            실내 평면도·문 경첩 잠금
-          </button>
-          <button
-            type="button"
-            data-testid="wave15-silent-beat-rhythm-btn"
-            onClick={async () => {
-              const env = await runAssistScrollPaceSilentBeatRhythmDirector(assistInput);
-              const line = env.report.readySilentBeatGuardLine || buildLocalScrollPaceSilentBeatRhythmReport(assistInput).readySilentBeatGuardLine;
-              onApplyScript(scriptInput.trim() ? `${scriptInput.trim()}\n${line}` : line);
-            }}
-            className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:bg-raised [word-break:keep-all]", STUDIO_EASE, STUDIO_FOCUS_RING)}
-          >
-            무대사 여운 픽셀 호흡
-          </button>
-          <button
-            type="button"
-            data-testid="wave15-sss-tear-specular-btn"
-            onClick={async () => {
-              const env = await runAssistSubsurfaceScatteringTearSpecularLockDirector(assistInput);
-              const line = env.report.readySssTearGuardLine || buildLocalSubsurfaceScatteringTearSpecularLockReport(assistInput).readySssTearGuardLine;
-              onApplyScript(scriptInput.trim() ? `${scriptInput.trim()}\n${line}` : line);
-            }}
-            className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-2 hover:bg-raised [word-break:keep-all]", STUDIO_EASE, STUDIO_FOCUS_RING)}
-          >
-            역광 피하산란(SSS)·눈물 굴절
-          </button>
-        </div>
-      </div>
-
-      <StudioWebtoonEpisodicDoctorPanel
+      <StudioOneClickDirectionBar
+        group={SCENE_DIRECTION_GROUP}
         assistInput={assistInput}
-        onAppendDirectionLine={(line) => {
-          const nextScript = scriptInput.trim() ? `${scriptInput.trim()}\n${line}` : line;
-          onApplyScript(nextScript);
-        }}
+        onAppendLine={appendScriptLine}
       />
 
-      <StudioCompetitorFullSuitePanel
-        assistInput={assistInput}
-        onAppendDirectionLine={(line) => {
-          const nextScript = scriptInput.trim() ? `${scriptInput.trim()}\n${line}` : line;
-          onApplyScript(nextScript);
-        }}
-      />
+      <StudioWebtoonEpisodicDoctorPanel assistInput={assistInput} onAppendDirectionLine={appendScriptLine} />
+
+      <StudioCompetitorFullSuitePanel assistInput={assistInput} onAppendDirectionLine={appendScriptLine} />
     </div>
   );
 }

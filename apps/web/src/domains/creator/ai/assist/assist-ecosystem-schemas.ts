@@ -61,8 +61,6 @@ export const NovelAiLorebookTriggerSchema = z.object({
 
 export const NovelAiMultiCharVibeReportSchema = z.object({
   sceneCompositionSummaryKo: z.string(),
-  attributeBleedingZeroGuarantee: z.boolean(),
-  spatialOverlapRatioPct: z.number(),
   characterRegions: z.array(NovelAiCharacterRegionSchema),
   vibeTransfer: NovelAiVibeTransferSpecSchema,
   lorebookTriggers: z.array(NovelAiLorebookTriggerSchema),
@@ -75,21 +73,12 @@ export type NovelAiMultiCharVibeReport = z.infer<typeof NovelAiMultiCharVibeRepo
 export type NovelAiMultiCharVibeEnvelope = Phase6EcosystemEnvelope<NovelAiMultiCharVibeReport>;
 
 /* ------------------------------------------------------------------ */
-/* 2. MangaFlow Studio & DiffSensei — 캐릭터 동일성(ArcFace) & 말풍선 꼬리 */
+/* 2. MangaFlow Studio & DiffSensei — 캐릭터 외형 유지 & 말풍선 꼬리 */
 /* ------------------------------------------------------------------ */
 
 export const MangaFlowCutIdentityAuditSchema = z.object({
   cutNumber: z.number(),
   speakerName: z.string(),
-  groundingDinoFaceBox: z.object({
-    x: z.number(),
-    y: z.number(),
-    w: z.number(),
-    h: z.number(),
-  }),
-  arcFaceSimilarityScore: z.number(),
-  mllmIdentityAdapterWeight: z.number(),
-  outfitContinuityPass: z.boolean(),
   balloonAnchorXY: z.object({
     x: z.number(),
     y: z.number(),
@@ -102,9 +91,7 @@ export const MangaFlowCutIdentityAuditSchema = z.object({
 });
 
 export const MangaFlowIdentityVerificationReportSchema = z.object({
-  averageArcFaceScore: z.number(),
-  identityPassRatePct: z.number(),
-  diffSenseiAdapterSummaryKo: z.string(),
+  identityGuideKo: z.string(),
   cutAudits: z.array(MangaFlowCutIdentityAuditSchema),
 });
 
@@ -131,12 +118,10 @@ export const GlimnaviColorHintStrokeSchema = z.object({
     endX: z.number(),
     endY: z.number(),
   }),
-  leakPreventionConfidence: z.number(),
 });
 
 export const GlimnaviColorHintReportSchema = z.object({
   closeGapTolerancePx: z.number(),
-  coloringTimeSavedEstPct: z.number(),
   humanInTheLoopGuideKo: z.string(),
   hintStrokes: z.array(GlimnaviColorHintStrokeSchema),
 });
@@ -159,8 +144,7 @@ export const SnaptoonTimePresetSchema = z.enum([
 
 export const SnaptoonCutEnvironmentSpecSchema = z.object({
   cutNumber: z.number(),
-  acon3dAssetPackKo: z.string(),
-  savedCameraBookmarkId: z.string(),
+  backgroundSearchKo: z.string(),
   timeOfDayPreset: SnaptoonTimePresetSchema,
   sunAzimuthDeg: z.number(),
   sunElevationDeg: z.number(),
@@ -187,7 +171,7 @@ export type Snaptoon3dEnvironmentShaderEnvelope =
   Phase6EcosystemEnvelope<Snaptoon3dEnvironmentShaderReport>;
 
 /* ------------------------------------------------------------------ */
-/* 5. 더컬쳐툰·마이닝5000·Storyflow — 웹소설 각색 & 2차 IP OSMU 스코어카드 */
+/* 5. 더컬쳐툰·마이닝5000·Storyflow — 웹소설 각색 & 다른 매체로 옮기기 */
 /* ------------------------------------------------------------------ */
 
 export const StoryArchetypeKindSchema = z.enum([
@@ -203,11 +187,10 @@ export const NovelToWebtoonBeatAdaptationSchema = z.object({
   originalProseSummaryKo: z.string(),
   visualShowDontTellActionKo: z.string(),
   adaptedBubbleDialogueKo: z.string(),
-  monologueCompressionPct: z.number(),
   recommendedScrollGapPx: z.number(),
 });
 
-export const OsmuMediaFormatScoreSchema = z.object({
+export const OsmuMediaNoteSchema = z.object({
   mediaFormat: z.enum([
     "k-drama-series",
     "ott-animation",
@@ -215,22 +198,20 @@ export const OsmuMediaFormatScoreSchema = z.object({
     "short-form-reels",
     "character-game",
   ]),
-  readinessScore: z.number(),
   keySellingPointKo: z.string(),
   adaptationBottleneckKo: z.string(),
 });
 
 export const NovelAdaptationAndIpExpansionReportSchema = z.object({
   storyArchetype: StoryArchetypeKindSchema,
-  overallProseCompressionPct: z.number(),
   narrativePacingVerdictKo: z.string(),
   adaptedBeats: z.array(NovelToWebtoonBeatAdaptationSchema),
-  osmuExpansionScores: z.array(OsmuMediaFormatScoreSchema),
+  osmuNotes: z.array(OsmuMediaNoteSchema),
 });
 
 export type StoryArchetypeKind = z.infer<typeof StoryArchetypeKindSchema>;
 export type NovelToWebtoonBeatAdaptation = z.infer<typeof NovelToWebtoonBeatAdaptationSchema>;
-export type OsmuMediaFormatScore = z.infer<typeof OsmuMediaFormatScoreSchema>;
+export type OsmuMediaNote = z.infer<typeof OsmuMediaNoteSchema>;
 export type NovelAdaptationAndIpExpansionReport = z.infer<
   typeof NovelAdaptationAndIpExpansionReportSchema
 >;
@@ -255,13 +236,11 @@ export const KritaComistitchSliceSpecSchema = z.object({
   sliceIndex: z.number(),
   startYPx: z.number(),
   endYPx: z.number(),
-  safeSplitInGutterConfirmed: z.boolean(),
   kritaOutpaintTransitionPromptKo: z.string(),
 });
 
 export const ToonCrafterInbetweenAndStitchReportSchema = z.object({
   totalStitchedHeightPx: z.number(),
-  zeroBubbleSliceGuarantee: z.boolean(),
   productionSummaryKo: z.string(),
   inbetweenBridges: z.array(ToonCrafterKeyframeBridgeSchema),
   comistitchSlices: z.array(KritaComistitchSliceSpecSchema),
@@ -301,8 +280,6 @@ export const AsymmetricCostumePropWoundItemSchema = z.object({
 });
 
 export const AsymmetricCostumePropWoundLedgerReportSchema = z.object({
-  chiralityConsistencyScore: z.number(),
-  zeroMirrorFlipGuarantee: z.boolean(),
   ledgerSummaryKo: z.string(),
   ledgerItems: z.array(AsymmetricCostumePropWoundItemSchema),
 });
@@ -325,7 +302,6 @@ export const CameraAxisCutSpecSchema = z.object({
   cameraSideOfAxis: z.enum(["axis-side-A-standard", "intentional-axis-bridge"]),
   leftScreenCharacter: z.string(),
   rightScreenCharacter: z.string(),
-  eyelineVectorMatchPass: z.boolean(),
   heightDeltaApparentCm: z.number(),
   horizonLineRatioY: z.number(),
   spatialCorrectionGuideKo: z.string(),
@@ -333,7 +309,6 @@ export const CameraAxisCutSpecSchema = z.object({
 
 export const CameraAxisEyelineHeightLockReportSchema = z.object({
   canonicalHeightDeltaCm: z.number(),
-  axis180ViolationCount: z.number(),
   spatialContinuitySummaryKo: z.string(),
   cutAxisAudits: z.array(CameraAxisCutSpecSchema),
 });
@@ -360,8 +335,6 @@ export const CrossCutColorSwatchLockSchema = z.object({
 });
 
 export const CrossCutColorScriptAlbedoLockReportSchema = z.object({
-  maxDeltaEDrift: z.number(),
-  albedoConsistencyPass: z.boolean(),
   sceneLightingKelvinsSummaryKo: z.string(),
   colorLocks: z.array(CrossCutColorSwatchLockSchema),
 });
@@ -389,8 +362,6 @@ export const MicroExpressionBeatTransitionSchema = z.object({
 });
 
 export const MicroExpressionActingContinuityReportSchema = z.object({
-  emotionalContinuityScore: z.number(),
-  zeroWhiplashGuarantee: z.boolean(),
   actingArcSummaryKo: z.string(),
   microExpressionBeats: z.array(MicroExpressionBeatTransitionSchema),
 });
@@ -409,7 +380,6 @@ export type MicroExpressionActingContinuityEnvelope =
 /* ------------------------------------------------------------------ */
 
 export const CollarTieLapelNecklineLockReportSchema = z.object({
-  necklineConsistencyScore: z.number(),
   unbuttonedTopButtonCount: z.number(),
   collarAndLapelSpecKo: z.string(),
   tieCravatBroochRuleKo: z.string(),
@@ -427,7 +397,6 @@ export type CollarTieLapelNecklineLockEnvelope =
 /* ------------------------------------------------------------------ */
 
 export const TattooStigmaUvTopologyLockReportSchema = z.object({
-  uvTopologyLockScore: z.number(),
   anatomicalUvZoneKo: z.string(),
   foreshorteningWarpRuleKo: z.string(),
   emissionStageAndHexKo: z.string(),
@@ -445,7 +414,6 @@ export type TattooStigmaUvTopologyLockEnvelope =
 /* ------------------------------------------------------------------ */
 
 export const CompanionFamiliarScaleLockReportSchema = z.object({
-  companionScaleScore: z.number(),
   bodyLengthCm: z.number(),
   hornWingTailCountRuleKo: z.string(),
   shoulderPalmPerchSpecKo: z.string(),
@@ -463,7 +431,6 @@ export type CompanionFamiliarScaleLockEnvelope =
 /* ------------------------------------------------------------------ */
 
 export const InteriorRoomGeographyLockReportSchema = z.object({
-  roomGeographyScore: z.number(),
   windowWallCompassDirection: z.string(),
   doorHingeSideAndSwingRuleKo: z.string(),
   furnitureCoordinateGridKo: z.string(),
@@ -481,7 +448,6 @@ export type InteriorRoomGeographyLockEnvelope =
 /* ------------------------------------------------------------------ */
 
 export const ScrollPaceSilentBeatRhythmReportSchema = z.object({
-  silentPacingScore: z.number(),
   silentBeatGutterHeightPx: z.number(),
   gradientFadeTransitionKo: z.string(),
   eyeContactHoldDurationSec: z.number(),
@@ -499,7 +465,6 @@ export type ScrollPaceSilentBeatRhythmEnvelope =
 /* ------------------------------------------------------------------ */
 
 export const SubsurfaceScatteringTearSpecularLockReportSchema = z.object({
-  sssAndSpecularScore: z.number(),
   earFingertipSssHex: z.string(),
   tearSweatRefractionRuleKo: z.string(),
   catchlightPositionSpecKo: z.string(),

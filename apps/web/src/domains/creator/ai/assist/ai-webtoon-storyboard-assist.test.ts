@@ -16,11 +16,11 @@ import {
   evaluateLocalizeWebtoonBubbleHealth,
   mapArtDirectorIssuesToProductionLayers,
   normalizeAiStoryboardAssist,
-  numberedScriptCuts,
   runAssistHandPropGripAnatomyDirector,
   runAssistPanelBorderGutterTensionDirector,
   runAiWebtoonStoryboardAssist,
 } from "./ai-webtoon-storyboard-assist";
+import { numberedScriptCuts } from "./assist-script-context";
 
 const { assistParseMock } = vi.hoisted(() => ({
   assistParseMock: vi.fn(),
@@ -180,13 +180,15 @@ describe("ai-webtoon-storyboard-assist (Claude API 및 보조 기능 통합 검�
   it("컷 번호는 앱의 컷 나누기(줄바꿈만 기준)와 같고, 대본이 길면 가운데를 생략해 끝부분(엔딩)과 전체 컷 수를 남긴다", () => {
     // 줄 구분자(U+2028)는 앱에서 한 컷 안의 글자이고, 보이지 않는 문자(U+200B)만 있는 줄도 앱에서는 한 컷이다.
     expect(numberedScriptCuts("가\u2028나\r\n\u200b\n다", 600)).toEqual(["1. 가 나", "2. (빈 컷)", "3. 다"]);
-    const sixtyCuts = Array.from({ length: 60 }, (_, index) => `컷${index + 1}`).join("\n");
-    const numbered = numberedScriptCuts(sixtyCuts, 600);
-    expect(numbered).toHaveLength(53);
-    expect(numbered[39]).toBe("40. 컷40");
-    expect(numbered[40]).toBe("(41~48번 컷 8개는 길이 제한으로 생략, 전체 60컷)");
-    expect(numbered[41]).toBe("49. 컷49");
-    expect(numbered.at(-1)).toBe("60. 컷60");
+    const shortCuts = (count: number) => Array.from({ length: count }, (_, index) => `컷${index + 1}`).join("\n");
+    // 한 화 분량은 모두 보낸다.
+    expect(numberedScriptCuts(shortCuts(160))).toHaveLength(160);
+    const numbered = numberedScriptCuts(shortCuts(200));
+    expect(numbered).toHaveLength(161);
+    expect(numbered[119]).toBe("120. 컷120");
+    expect(numbered[120]).toBe("(121~160번 컷 40개는 길이 제한으로 생략, 전체 200컷)");
+    expect(numbered[121]).toBe("161. 컷161");
+    expect(numbered.at(-1)).toBe("200. 컷200");
     // 글자 예산을 넘는 긴 회차도 마지막 컷과 전체 컷 수가 남는다.
     const longCuts = Array.from({ length: 30 }, (_, index) => `${index + 1}번 컷 ${"대사".repeat(13)}`).join("\n");
     const clipped = numberedScriptCuts(longCuts, 500);

@@ -19,6 +19,7 @@ import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
 
+import { describeAssistCast, describeAssistScript } from "./assist-script-context";
 import { resolveCreatorTaskModelRoute } from "./assist-creator-model-router";
 import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
 import {
@@ -76,18 +77,15 @@ function buildEpisodicContextPrompt(
   const conflict =
     cleanSingleLineText(input.coreConflict ?? "봉인된 기억의 각성과 세계의 균열", 160) ||
     "봉인된 기억의 각성과 세계의 균열";
-  const protagonist = cleanSingleLineText(input.protagonistName ?? "서진", 30) || "서진";
-  const partner = cleanSingleLineText(input.partnerName ?? "하윤", 30) || "하윤";
   const artistLabel = cleanSingleLineText(input.artistLabel ?? "K-웹툰 마스터 화풍", 60);
-  const scriptSnippet = cleanSingleLineText(input.scriptText ?? "", 600);
 
   return [
     `장르: ${genre}`,
     `핵심 갈등: ${conflict}`,
-    `주요 인물: ${protagonist}, ${partner} (관계성: ${input.relationshipDynamic ?? "fated-rivals"})`,
+    describeAssistCast(input),
     `작가 화풍: ${artistLabel}`,
     `타깃 로케일: ${input.targetLocale ?? "ko"}`,
-    ...(scriptSnippet ? [`현재 대본 초안: ${scriptSnippet}`] : []),
+    ...describeAssistScript(input.scriptText),
     "",
     directiveKo,
   ].join("\n");
