@@ -1,4 +1,4 @@
-/* 7대 웹툰 AI 자동 검수(QA) · 글로벌 심의 · 라이선스 게이트 관제판
+/* 내 대사 검사 · 예시로 보는 검수 7종
  * OKLCH 스펙트럼 계층 · >= 44x44px 터치 타겟 · 명시적 속성 전이 전용 */
 
 .qa-shell {
@@ -379,6 +379,8 @@
 
 .qa-input {
   flex: 1 1 14rem;
+  /* 입력칸의 기본 너비 때문에 휴대폰 폭에서 패널 밖으로 밀려나지 않게 한다. */
+  min-width: 0;
   min-height: 2.75rem;
   border-radius: 0.75rem;
   border: 1px solid var(--color-line);
@@ -386,6 +388,106 @@
   color: var(--color-fg);
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
+}
+
+.qa-pasted {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.qa-pasted > :is(.qa-title, .qa-subtitle, .qa-item-meta) {
+  margin: 0;
+}
+
+.qa-pasted-options {
+  display: grid;
+  /* 서랍 안처럼 좁은 곳에서는 고른 값이 잘리지 않게 한 줄에 하나씩 놓는다. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .qa-pasted-options {
+    max-width: 26rem;
+  }
+}
+
+.qa-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* 16px보다 작으면 iOS 사파리가 입력할 때 화면을 확대한다. */
+.qa-select,
+.qa-textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-line);
+  background-color: var(--color-canvas);
+  color: var(--color-fg);
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.qa-textarea {
+  min-height: 9rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.qa-select:focus-visible,
+.qa-textarea:focus-visible {
+  outline: 2px solid var(--qa-accent);
+  outline-offset: 2px;
+}
+
+.qa-pasted-summary {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.qa-hit-line {
+  margin: 0.375rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.qa-pasted :is(del, ins) {
+  color: var(--color-fg);
+}
+
+.qa-pasted ins {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.qa-sample {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--color-line);
+  padding-top: 1.25rem;
+}
+
+.qa-sample-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.qa-sample-notice > :last-child {
+  flex: 1 1 16rem;
 }
 
 .qa-wipe-stage {
@@ -441,7 +543,8 @@
 :root[data-design-theme="contrast"] .qa-shell,
 :root[data-design-theme="contrast"] .qa-card,
 :root[data-design-theme="contrast"] .qa-kpi-card,
-:root[data-design-theme="contrast"] .qa-item {
+:root[data-design-theme="contrast"] .qa-item,
+:root[data-design-theme="contrast"] :is(.qa-select, .qa-textarea) {
   border-color: var(--color-line-strong);
 }
 

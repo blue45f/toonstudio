@@ -173,7 +173,7 @@ export function formatStoryboardDirectionMarkdown(
   genre: string,
 ): string {
   const header = [
-    `# 웹툰 세로 스크롤 콘티 연출표 (${genre})`,
+    `# 웹툰 세로 스크롤 콘티 연출표${genre ? ` (${genre})` : ""}`,
     "",
     `- 총 컷 수: ${result.totalCuts}컷`,
     `- 예상 모바일 완독 시간: 약 ${result.estimatedEpisodeReadingSec}초`,

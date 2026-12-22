@@ -13,6 +13,7 @@ import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
 
+import { describeAssistScript, describeAssistStory } from "./assist-script-context";
 import {
   resolveCreatorTaskModelRoute,
   type AssistCreatorTaskId,
@@ -39,21 +40,9 @@ function buildRea15PromptContext(
   input: WebtoonProductionAssistInput,
   directiveKo: string,
 ): string {
-  const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
-  const conflict =
-    cleanSingleLineText(input.coreConflict ?? "봉인된 고대 유물의 각성과 두 주인공의 숙명적 대립", 160) ||
-    "봉인된 고대 유물의 각성과 두 주인공의 숙명적 대립";
-  const protagonist = cleanSingleLineText(input.protagonistName ?? "서진", 30) || "서진";
-  const partner = cleanSingleLineText(input.partnerName ?? "하윤", 30) || "하윤";
-  const artistLabel = cleanSingleLineText(input.artistLabel ?? "K-웹툰 마스터 화풍", 60);
-  const scriptSnippet = cleanSingleLineText(input.scriptText ?? "", 600);
-
   return [
-    `장르: ${genre}`,
-    `핵심 갈등: ${conflict}`,
-    `주요 인물: ${protagonist}, ${partner} (관계성: ${input.relationshipDynamic ?? "fated-rivals"})`,
-    `작가 화풍: ${artistLabel} (트리거: ${input.triggerWord ?? "ts_signature_webtoon"})`,
-    ...(scriptSnippet ? [`현재 원고 대본: ${scriptSnippet}`] : []),
+    ...describeAssistStory(input),
+    ...describeAssistScript(input.scriptText),
     "",
     directiveKo,
   ].join("\n");

@@ -63,7 +63,6 @@ const TEST_ROUTE = {
 describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 AI 생태계 6대 엔진)", () => {
   it("1. NovelAI V4.5/V5 다중 캐릭터 X/Y 공간 좌표 분리 & Vibe Transfer 로컬·Claude 실행을 검증한다", async () => {
     const local = buildLocalNovelAiMultiCharVibeReport(SAMPLE_INPUT);
-    expect(local.attributeBleedingZeroGuarantee).toBe(true);
     expect(local.characterRegions).toHaveLength(2);
     expect(local.characterRegions[0]?.bboxNormalized.xMax).toBeLessThanOrEqual(
       local.characterRegions[1]!.bboxNormalized.xMin,
@@ -86,9 +85,8 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     expect(live.report.characterRegions).toHaveLength(2);
   });
 
-  it("2. MangaFlow Studio & DiffSensei 캐릭터 동일성(ArcFace) & 말풍선 꼬리 벡터 디렉터를 검증한다", async () => {
+  it("2. MangaFlow Studio & DiffSensei 캐릭터 외형 유지 & 말풍선 꼬리 디렉터를 검증한다", async () => {
     const local = buildLocalMangaFlowIdentityVerificationReport(SAMPLE_INPUT);
-    expect(local.averageArcFaceScore).toBeGreaterThanOrEqual(0.9);
     expect(local.cutAudits.length).toBeGreaterThanOrEqual(3);
 
     vi.mocked(assistParse).mockResolvedValueOnce({
@@ -104,7 +102,7 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     });
     expect(live.source).toBe("claude-live");
     expect(live.taskProfile).toBe("creative-production");
-    expect(live.report.identityPassRatePct).toBe(100);
+    expect(live.report.identityGuideKo).toBe(local.identityGuideKo);
   });
 
   it("3. 그림나비(Glimnavi) 브러시 컬러 힌트 스트로크 자동 채색 디렉터(Haiku 5.5 라우팅)를 검증한다", async () => {
@@ -126,11 +124,11 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     expect(live.source).toBe("claude-live");
     expect(live.taskProfile).toBe("fast-inline");
     expect(live.routedModel).toBe("claude-haiku-5-5");
-    expect(live.report.coloringTimeSavedEstPct).toBeGreaterThanOrEqual(70);
+    expect(live.report.hintStrokes).toHaveLength(local.hintStrokes.length);
   });
 
   it("4. 스냅툰(Snaptoon) & 에이콘3D(ACON3D) 3D 배경 툰셰이더·환경광 디렉터(Haiku 5.5 라우팅)를 검증한다", async () => {
-    const local = buildLocalSnaptoon3dEnvironmentShaderReport(SAMPLE_INPUT);
+    const local = buildLocalSnaptoon3dEnvironmentShaderReport();
     expect(local.cutEnvironments.length).toBeGreaterThanOrEqual(2);
 
     vi.mocked(assistParse).mockResolvedValueOnce({
@@ -150,10 +148,10 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     expect(live.report.cutEnvironments[0]?.windowGlowIntensity).toBeGreaterThan(0);
   });
 
-  it("5. 더컬쳐툰·마이닝5000·Storyflow 웹소설 각색 & 2차 IP OSMU 스코어카드(Opus 5.5 라우팅)를 검증한다", async () => {
+  it("5. 더컬쳐툰·마이닝5000·Storyflow 웹소설 각색 & 매체별 메모(Opus 5.5 라우팅)를 검증한다", async () => {
     const local = buildLocalNovelAdaptationAndIpExpansionReport(SAMPLE_INPUT);
-    expect(local.overallProseCompressionPct).toBeGreaterThanOrEqual(65);
-    expect(local.osmuExpansionScores.length).toBeGreaterThanOrEqual(3);
+    expect(local.adaptedBeats.length).toBeGreaterThanOrEqual(2);
+    expect(local.osmuNotes.length).toBeGreaterThanOrEqual(3);
 
     vi.mocked(assistParse).mockResolvedValueOnce({
       message: {
@@ -172,11 +170,10 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     expect(live.report.storyArchetype).toBe("regression-revenge");
   });
 
-  it("6. ToonCrafter/AniDoc 인비트윈 동화 보간 & Krita/Comistitch 안전 분할 디렉터를 검증한다", async () => {
+  it("6. ToonCrafter/AniDoc 인비트윈 동화 보간 & Krita/Comistitch 세로 분할 디렉터를 검증한다", async () => {
     const local = buildLocalToonCrafterInbetweenAndStitchReport(SAMPLE_INPUT);
-    expect(local.zeroBubbleSliceGuarantee).toBe(true);
     expect(local.inbetweenBridges.length).toBeGreaterThanOrEqual(2);
-    expect(local.comistitchSlices.every((s) => s.safeSplitInGutterConfirmed)).toBe(true);
+    expect(local.comistitchSlices.at(-1)?.endYPx).toBe(local.totalStitchedHeightPx);
 
     vi.mocked(assistParse).mockResolvedValueOnce({
       message: {
@@ -191,13 +188,11 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     });
     expect(live.source).toBe("claude-live");
     expect(live.taskProfile).toBe("creative-production");
-    expect(live.report.zeroBubbleSliceGuarantee).toBe(true);
+    expect(live.report.inbetweenBridges).toHaveLength(local.inbetweenBridges.length);
   });
 
   it("7. 비대칭 복식·흉터·무기 파지 비례·부상 누적 연속성 원장 디렉터(Sonnet 5.5)를 검증한다", async () => {
     const local = buildLocalAsymmetricCostumePropWoundLedgerReport(SAMPLE_INPUT);
-    expect(local.zeroMirrorFlipGuarantee).toBe(true);
-    expect(local.chiralityConsistencyScore).toBeGreaterThanOrEqual(95);
     expect(local.ledgerItems.length).toBeGreaterThanOrEqual(3);
 
     vi.mocked(assistParse).mockResolvedValueOnce({
@@ -214,14 +209,13 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     expect(live.source).toBe("claude-live");
     expect(live.taskProfile).toBe("creative-production");
     expect(live.routedModel).toBe("claude-sonnet-5-5");
-    expect(live.report.zeroMirrorFlipGuarantee).toBe(true);
+    expect(live.report.ledgerItems).toHaveLength(local.ledgerItems.length);
   });
 
   it("8. 180도 시선 축(180° Rule)·다중 인물 키 차이·원근 소실점 일관성 감독(Opus 5.5)을 검증한다", async () => {
     const local = buildLocalCameraAxisEyelineHeightLockReport(SAMPLE_INPUT);
-    expect(local.axis180ViolationCount).toBe(0);
     expect(local.canonicalHeightDeltaCm).toBe(16);
-    expect(local.cutAxisAudits.every((c) => c.eyelineVectorMatchPass)).toBe(true);
+    expect(local.cutAxisAudits.length).toBeGreaterThanOrEqual(2);
 
     vi.mocked(assistParse).mockResolvedValueOnce({
       message: {
@@ -237,13 +231,11 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     expect(live.source).toBe("claude-live");
     expect(live.taskProfile).toBe("deep-architecture");
     expect(live.routedModel).toBe("claude-opus-5-5");
-    expect(live.report.axis180ViolationCount).toBe(0);
+    expect(live.report.canonicalHeightDeltaCm).toBe(16);
   });
 
   it("9. 컷간 피부톤·의상 고유색(Albedo) 드리프트 방지 고정기(Haiku 5.5)를 검증한다", async () => {
     const local = buildLocalCrossCutColorScriptAlbedoLockReport(SAMPLE_INPUT);
-    expect(local.albedoConsistencyPass).toBe(true);
-    expect(local.maxDeltaEDrift).toBeLessThanOrEqual(2.0);
     expect(local.colorLocks.length).toBeGreaterThanOrEqual(2);
 
     vi.mocked(assistParse).mockResolvedValueOnce({
@@ -260,13 +252,11 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     expect(live.source).toBe("claude-live");
     expect(live.taskProfile).toBe("fast-inline");
     expect(live.routedModel).toBe("claude-haiku-5-5");
-    expect(live.report.albedoConsistencyPass).toBe(true);
+    expect(live.report.colorLocks).toHaveLength(local.colorLocks.length);
   });
 
   it("10. 컷간 미세 표정(FACS 근육)·시선 궤적·호흡 감정선 연속성 디렉터(Sonnet 5.5)를 검증한다", async () => {
     const local = buildLocalMicroExpressionActingContinuityReport(SAMPLE_INPUT);
-    expect(local.zeroWhiplashGuarantee).toBe(true);
-    expect(local.emotionalContinuityScore).toBeGreaterThanOrEqual(95);
     expect(local.microExpressionBeats.length).toBeGreaterThanOrEqual(2);
 
     vi.mocked(assistParse).mockResolvedValueOnce({
@@ -283,14 +273,14 @@ describe("assist-phase6-ecosystem-suite (Phase 6 글로벌·국내 20대 웹툰 
     expect(live.source).toBe("claude-live");
     expect(live.taskProfile).toBe("creative-production");
     expect(live.routedModel).toBe("claude-sonnet-5-5");
-    expect(live.report.zeroWhiplashGuarantee).toBe(true);
+    expect(live.report.microExpressionBeats).toHaveLength(local.microExpressionBeats.length);
   });
 
   it("11~16. Wave 15~17 6대 초정밀 웹툰 일관성 엔진(칼라/단추·성흔 UV·소환수 비례·실내 평면도·무대사 호흡·역광 SSS)을 검증한다", async () => {
     expect(buildLocalCollarTieLapelNecklineLockReport(SAMPLE_INPUT).unbuttonedTopButtonCount).toBe(2);
-    expect(buildLocalTattooStigmaUvTopologyLockReport(SAMPLE_INPUT).uvTopologyLockScore).toBe(99);
+    expect(buildLocalTattooStigmaUvTopologyLockReport(SAMPLE_INPUT).anatomicalUvZoneKo).toContain("서진");
     expect(buildLocalCompanionFamiliarScaleLockReport(SAMPLE_INPUT).bodyLengthCm).toBe(26);
-    expect(buildLocalInteriorRoomGeographyLockReport(SAMPLE_INPUT).roomGeographyScore).toBe(99);
+    expect(buildLocalInteriorRoomGeographyLockReport(SAMPLE_INPUT).windowWallCompassDirection).toContain("북측");
     expect(buildLocalScrollPaceSilentBeatRhythmReport(SAMPLE_INPUT).silentBeatGutterHeightPx).toBe(1380);
     expect(buildLocalSubsurfaceScatteringTearSpecularLockReport(SAMPLE_INPUT).earFingertipSssHex).toBe("#FF6B6B");
 

@@ -134,6 +134,8 @@ export const STUDIO_AI_PANEL_CONNECTION_REGISTRY: readonly StudioAiPanelConnecti
       "호스트가 studio-ai-client.suggestColorPalette 호출. configured=false면 비활성 + not_configured 고지"),
     E("dialogue-translate", "대사 번역·식자 보조", "StudioDialogueTranslatePanel", "provider",
       "호스트가 studio-ai-client 번역(BYOK) 호출. configured=false면 비활성 + not_configured 고지"),
+    E("easy-comic-translation", "쉬운 웹툰 대사 번역", "EasyComicDialogueTranslator", "provider",
+      "버튼을 누르면 easy-comic-dialogue-translation이 completeStudioServerText(translation)를 호출. 내 키·무료 서버 AI 순서로 쓰고, 로그인 전·한도 소진·읽을 수 없는 답이면 대사를 바꾸지 않고 이유를 보여 줌"),
     E("anime-style", "애니풍 변환", "StudioOnnxAnimeStylePanel", "local-and-optional-provider",
       "기기 경로: studio-onnx-anime-style.convertToAnimeStyleOnDevice(AnimeGANv2 ONNX, 로컬). 클라우드 경로: studio-ai-client.convertImageToAnimeStyle(BYOK), cloudConfigured=false면 그 버튼만 비활성"),
     E("shading-assist", "자동 명암(평면·실루엣·AI 입체)", "shading/StudioShadingAssistWiredPanel", "local",

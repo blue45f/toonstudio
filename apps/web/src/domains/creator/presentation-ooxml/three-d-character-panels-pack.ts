@@ -1,6 +1,9 @@
 /**
  * 프로 작화·3D 캐릭터·식자·조명 허브 지연 로드 통합 패널·진단 팩.
- * - 기본 탭(`PuppetWarpStudioPanel`)을 제외한 모든 서브 패널 및 스컬프트/변형 진단을 단일 지연 청크로 묶는다.
+ * - 기본 탭(`PuppetWarpStudioPanel`)과 자기 청크를 따로 두는 `StudioVisualAi4SuitesPanel`을 제외한
+ *   모든 서브 패널 및 스컬프트/변형 진단을 단일 지연 청크로 묶는다.
+ * - 허브가 여기 있는 패널을 `lazy`로 감싸므로 이 파일은 `lazy` 컴포넌트를 내보내지 않는다.
+ *   두 번 감싸면 React가 그리지 못해 작업실 화면 전체가 오류 화면으로 바뀐다.
  */
 import "../action-fx-procedural";
 import "../camera-framing-continuity-coach";
@@ -17,7 +20,6 @@ import "../scene-lighting-atmosphere-advisor";
 import "../scene-3d/lighting-rig";
 
 import { StudioActionFxLabPanel } from "../action-fx-procedural/StudioActionFxLabPanel";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioAtelierCastPanel } from "../character-platform/cast-customizer";
 import { StudioAtelierOpticalFilterPanel } from "../filter/optical-filters";
 import { StudioAtelierSolidCadProPanel } from "../parametric-solid-cad";
@@ -47,11 +49,8 @@ import { StudioSfxHarmonizerFlipbookPanel } from "../sfx-harmonizer-flipbook";
 import * as deformMod from "../studio-weighted-deformation-worker-client";
 import { StudioStyleSpectrumGuardianPanel } from "../style-spectrum-guardian";
 
-const StudioVisualAi4SuitesPanel = lazyRetry(() => import("../ai-creative-suites/StudioVisualAi4SuitesPanel").then(module => ({ default: module.StudioVisualAi4SuitesPanel })), "StudioVisualAi4SuitesPanel");
-
 export const THREE_D_CHARACTER_PANELS = {
   StudioActionFxLabPanel,
-  StudioVisualAi4SuitesPanel,
   StudioAtelierCastPanel,
   StudioAtelierOpticalFilterPanel,
   StudioAtelierSolidCadProPanel,
@@ -82,7 +81,6 @@ export const THREE_D_CHARACTER_PANELS = {
 
 export {
   StudioActionFxLabPanel,
-  StudioVisualAi4SuitesPanel,
   StudioAtelierCastPanel,
   StudioAtelierOpticalFilterPanel,
   StudioAtelierSolidCadProPanel,

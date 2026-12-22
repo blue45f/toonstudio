@@ -27,6 +27,7 @@ import {
 } from "./assist-alt-text";
 import { resolveCreatorTaskModelRoute, type AssistCreatorTaskId } from "./assist-creator-model-router";
 import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
+import { describeAssistScript, SCRIPT_ONLY_RULE } from "./assist-script-context";
 
 import type { ArtDirectorImageInput } from "./assist-art-director";
 import type Anthropic from "@anthropic-ai/sdk";
@@ -120,10 +121,14 @@ async function executeWave57AltTextDirector<TSchema extends z.ZodTypeAny, TOut>(
   const request: Anthropic.MessageCreateParamsNonStreaming = {
     model: requestedModel,
     max_tokens: 1_600,
-    system: [{ type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } }],
+    system: [{ type: "text", text: `${systemPrompt}\n\n${SCRIPT_ONLY_RULE}`, cache_control: { type: "ephemeral" } }],
     messages: [{
       role: "user",
-      content: `${cleanSingleLineText(input.episodeTitle, 100)} (${cleanSingleLineText(input.genre, 60)})\n장면: ${cleanSingleLineText(input.scriptSummary, 400)}\n${userInstruction}`,
+      content: [
+        `${cleanSingleLineText(input.episodeTitle, 100)} (${cleanSingleLineText(input.genre, 60)})`,
+        ...describeAssistScript(input.scriptSummary),
+        userInstruction,
+      ].join("\n"),
     }],
     ...(assistModelSupportsEffort(requestedModel) ? { output_config: { effort: "low" as const } } : {}),
   };

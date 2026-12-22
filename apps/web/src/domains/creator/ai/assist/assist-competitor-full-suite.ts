@@ -28,6 +28,7 @@ import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
 
+import { describeAssistScript, describeAssistStory, readCutNumber } from "./assist-script-context";
 import {
   buildLocal3dHandHeadPoseAndLtRig,
   buildLocalActionWeaponMotionArcSmearLock,
@@ -103,21 +104,9 @@ function buildCompetitorPromptContext(
   input: WebtoonProductionAssistInput,
   directiveKo: string,
 ): string {
-  const genre = cleanSingleLineText(input.genre ?? "판타지", 40) || "판타지";
-  const conflict =
-    cleanSingleLineText(input.coreConflict ?? "봉인된 기억의 각성과 세계의 균열", 160) ||
-    "봉인된 기억의 각성과 세계의 균열";
-  const protagonist = cleanSingleLineText(input.protagonistName ?? "서진", 30) || "서진";
-  const partner = cleanSingleLineText(input.partnerName ?? "하윤", 30) || "하윤";
-  const artistLabel = cleanSingleLineText(input.artistLabel ?? "K-웹툰 마스터 화풍", 60);
-  const scriptSnippet = cleanSingleLineText(input.scriptText ?? "", 600);
-
   return [
-    `장르: ${genre}`,
-    `핵심 갈등: ${conflict}`,
-    `주요 인물: ${protagonist}, ${partner} (관계성: ${input.relationshipDynamic ?? "fated-rivals"})`,
-    `작가 화풍: ${artistLabel} (트리거: ${input.triggerWord ?? "ts_signature_webtoon"})`,
-    ...(scriptSnippet ? [`현재 원고 대본: ${scriptSnippet}`] : []),
+    ...describeAssistStory(input),
+    ...describeAssistScript(input.scriptText),
     "",
     directiveKo,
   ].join("\n");
@@ -226,7 +215,7 @@ export async function runAssistSketchToLineartLayerSplitter(
       cutSpecs:
         parsed.cutSpecs.length > 0
           ? parsed.cutSpecs.slice(0, 6).map((c, idx) => ({
-              cutNumber: clampInt(c.cutNumber, 1, 50, idx + 1),
+              cutNumber: readCutNumber(c.cutNumber, idx + 1),
               outerSilhouetteStrokeMm:
                 Math.round(Math.min(3.0, Math.max(0.15, Number(c.outerSilhouetteStrokeMm) || 0.55)) * 100) /
                 100,
@@ -277,7 +266,7 @@ export async function runAssistStyleTransferAndRelightingDirector(
       cutDirectives:
         parsed.cutDirectives.length > 0
           ? parsed.cutDirectives.slice(0, 6).map((d, idx) => ({
-              cutNumber: clampInt(d.cutNumber, 1, 50, idx + 1),
+              cutNumber: readCutNumber(d.cutNumber, idx + 1),
               stylePresetId: d.stylePresetId,
               lineartPreservationPct: clampPercent(d.lineartPreservationPct, 94),
               keyLightAzimuthDeg: clampInt(d.keyLightAzimuthDeg, 0, 360, 45),
@@ -319,7 +308,7 @@ export async function runAssistSakugaMotionAndFacialMatrixDirector(
       keyframes:
         parsed.keyframes.length > 0
           ? parsed.keyframes.slice(0, 6).map((k, idx) => ({
-              cutNumber: clampInt(k.cutNumber, 1, 50, idx + 1),
+              cutNumber: readCutNumber(k.cutNumber, idx + 1),
               expressionMatrixCode: cleanSingleLineText(k.expressionMatrixCode, 48) || `EXP-0${idx + 1}`,
               facsActionUnitsKo: cleanSingleLineText(k.facsActionUnitsKo, 180),
               pupilConstrictionPct: clampPercent(k.pupilConstrictionPct, 65),
@@ -355,7 +344,7 @@ export async function runAssist3dHandHeadPoseAndLtRigDirector(
       cutRigs:
         parsed.cutRigs.length > 0
           ? parsed.cutRigs.slice(0, 6).map((r, idx) => ({
-              cutNumber: clampInt(r.cutNumber, 1, 50, idx + 1),
+              cutNumber: readCutNumber(r.cutNumber, idx + 1),
               handPosePresetKo: cleanSingleLineText(r.handPosePresetKo, 150),
               headPitchDeg: clampInt(r.headPitchDeg, -75, 75, 12),
               headYawDeg: clampInt(r.headYawDeg, -90, 90, 24),
@@ -397,7 +386,7 @@ export async function runAssistScreenplayBeatAndLoraLockBridge(
       actionBeats:
         parsed.actionBeats.length > 0
           ? parsed.actionBeats.slice(0, 6).map((b, idx) => ({
-              beatIndex: clampInt(b.beatIndex, 1, 50, idx + 1),
+              beatIndex: readCutNumber(b.beatIndex, idx + 1),
               panelGridTemplate: b.panelGridTemplate,
               actionBeatSummaryKo: cleanSingleLineText(b.actionBeatSummaryKo, 220),
               castAngleLockSpecKo: cleanSingleLineText(b.castAngleLockSpecKo, 180),
@@ -481,7 +470,7 @@ export async function runAssistBackgroundPerspectivePropScaleDirector(
       cutLocks:
         parsed.cutLocks.length > 0
           ? parsed.cutLocks.slice(0, 6).map((c, idx) => ({
-              cutNumber: clampInt(c.cutNumber, 1, 50, idx + 1),
+              cutNumber: readCutNumber(c.cutNumber, idx + 1),
               vanishingPointMode: c.vanishingPointMode,
               horizonLineYRatioPct: clampPercent(c.horizonLineYRatioPct, 46),
               cameraFovMm: clampInt(c.cameraFovMm, 14, 120, 35),
@@ -518,7 +507,7 @@ export async function runAssistSpeechBubbleTailOcclusionDirector(
       cutBubbleLocks:
         parsed.cutBubbleLocks.length > 0
           ? parsed.cutBubbleLocks.slice(0, 6).map((b, idx) => ({
-              cutNumber: clampInt(b.cutNumber, 1, 50, idx + 1),
+              cutNumber: readCutNumber(b.cutNumber, idx + 1),
               speakerName: cleanSingleLineText(b.speakerName, 40) || "서진",
               safeAnchorZone: b.safeAnchorZone,
               faceAndEyeOcclusionPct: clampInt(b.faceAndEyeOcclusionPct, 0, 15, 0),
@@ -555,7 +544,7 @@ export async function runAssistActionWeaponMotionArcDirector(
       cutArcs:
         parsed.cutArcs.length > 0
           ? parsed.cutArcs.slice(0, 6).map((a, idx) => ({
-              cutNumber: clampInt(a.cutNumber, 1, 50, idx + 1),
+              cutNumber: readCutNumber(a.cutNumber, idx + 1),
               actionPhase: a.actionPhase,
               entryVectorAngleDeg: clampInt(a.entryVectorAngleDeg, -180, 180, -45),
               exitVectorAngleDeg: clampInt(a.exitVectorAngleDeg, -180, 180, 135),

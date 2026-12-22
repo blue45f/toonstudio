@@ -563,7 +563,7 @@ export function buildDeterministicBg3dLightingAssetReport(
     model: "local-example",
     spatialSceneSummaryKo:
       "리얼드로우·클립스튜디오 3D 카메라 기준 광각(18~24mm) 공간 압도 컷과 망원(85mm) 아웃포커스 인물 감정 컷을 교차 배치했어요.",
-    recommendedAssetPackKo: `${input.genre ?? "판타지"} 시네마틱 모듈형 3D 배경 키트 + 볼류메트릭 안개/빛기둥(God-Ray) 브러시 세트`,
+    recommendedAssetPackKo: `${input.genre ? `${input.genre} ` : ""}시네마틱 모듈형 3D 배경 키트 + 볼류메트릭 안개/빛기둥(God-Ray) 브러시 세트`,
     cut3dSpecs: Object.freeze(cut3dSpecs),
     usage: EMPTY_ASSIST_TOKEN_USAGE,
     estimatedUsd: null,

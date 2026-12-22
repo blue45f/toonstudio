@@ -90,8 +90,10 @@ export function StudioAiStoryboardDirectorSection({
   const [sketchNote, setSketchNote] = useState("");
   const [creatorLevel, setCreatorLevel] = useState<"aspiring" | "pro">("aspiring");
   const [targetLocale, setTargetLocale] = useState<"ko" | "en" | "ja" | "es">("ko");
-  const [storyGenre, setStoryGenre] = useState("판타지");
-  const [coreConflict, setCoreConflict] = useState("봉인된 유적의 비밀과 동료의 배신");
+  // 장르를 고르기 전에도 추천 목록은 보여 주지만, 그 견본 장르를 작가의 장르로 AI에 보내거나 내보내지는 않는다.
+  const [chosenGenre, setChosenGenre] = useState("");
+  const recommendedGenre = chosenGenre || STORYLINE_GENRES[0];
+  const [coreConflict, setCoreConflict] = useState("");
   const [expandedCutDialogueNum, setExpandedCutDialogueNum] = useState<number | null>(null);
 
   const primaryArtistStyle = useMemo(
@@ -163,14 +165,14 @@ export function StudioAiStoryboardDirectorSection({
       .map((l) => l.trim())
       .filter(Boolean);
     return recommendStorylineAndDialogues(
-      { genre: storyGenre, turningPoints: currentLines.slice(0, 4), coreConflict },
+      { genre: recommendedGenre, turningPoints: currentLines.slice(0, 4), coreConflict },
       { limit: 2 },
     );
-  }, [storyGenre, scriptInput, coreConflict]);
+  }, [recommendedGenre, scriptInput, coreConflict]);
 
   const episodeArc = useMemo(
-    () => generateEpisodeStorylineArc({ genre: storyGenre, coreConflict, turningPoints: [] }),
-    [storyGenre, coreConflict],
+    () => generateEpisodeStorylineArc({ genre: recommendedGenre, coreConflict, turningPoints: [] }),
+    [recommendedGenre, coreConflict],
   );
 
   const scriptReady = storyboardResult.totalCuts > 0;
@@ -327,8 +329,8 @@ export function StudioAiStoryboardDirectorSection({
           </span>
           <div className="flex flex-wrap gap-1" role="group" aria-label="스토리라인 추천 장르">
             {STORYLINE_GENRES.map((g) => (
-              <button key={g} type="button" aria-pressed={storyGenre === g} onClick={() => setStoryGenre(g)}
-                className={cn("rounded border px-2 py-0.5 text-xs font-bold", STUDIO_EASE, STUDIO_FOCUS_RING, storyGenre === g ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised")}>{g}</button>
+              <button key={g} type="button" aria-pressed={recommendedGenre === g} onClick={() => setChosenGenre(g)}
+                className={cn("rounded border px-2 py-0.5 text-xs font-bold", STUDIO_EASE, STUDIO_FOCUS_RING, recommendedGenre === g ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised")}>{g}</button>
             ))}
           </div>
         </div>
@@ -529,7 +531,7 @@ export function StudioAiStoryboardDirectorSection({
       <StudioWebtoonMasterPipelineCard
         workspaceId={workspaceId} onOpenScenes={onOpenScenes} onGenerateStory={onGenerateStory}
         scriptInput={scriptInput}
-        storyGenre={storyGenre}
+        storyGenre={chosenGenre}
         coreConflict={coreConflict}
         creatorLevel={creatorLevel}
         targetLocale={targetLocale}
@@ -565,7 +567,7 @@ export function StudioAiStoryboardDirectorSection({
       {scriptReady ? (
         <>
           <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} scriptInput={scriptInput} onApplyRefinedScript={onScriptInputChange} />
-          <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={storyGenre} statusForCopy={statusForCopy} onCopy={onCopy} />
+          <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={chosenGenre} statusForCopy={statusForCopy} onCopy={onCopy} />
         </>
       ) : null}
 

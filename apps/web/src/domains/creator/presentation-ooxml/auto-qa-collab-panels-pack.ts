@@ -1,6 +1,9 @@
 /**
  * 자동 QA·결재·협업·연출 허브 지연 로드 통합 패널 팩.
- * - 기본 탭(`AutoQaPixelScannerPanel`)을 제외한 모든 서브 패널을 단일 지연 청크로 묶는다.
+ * - 기본 탭(`AutoQaPixelScannerPanel`)과 자기 청크를 따로 두는 `StudioAiQaCompliancePanel`을 제외한
+ *   모든 서브 패널을 단일 지연 청크로 묶는다.
+ * - 허브가 여기 있는 패널을 `lazy`로 감싸므로 이 파일은 `lazy` 컴포넌트를 내보내지 않는다.
+ *   두 번 감싸면 React가 그리지 못해 작업실 화면 전체가 오류 화면으로 바뀐다.
  */
 import "../balloon-sfx-placement-proposer";
 import "../color-script-accessibility";
@@ -16,7 +19,6 @@ import "../webtoon-audio-cue-director";
 import "../webtoon-cinematography-director";
 import "../webtoon-panel-rhythm-studio";
 
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { AutoQaContinuityPanel } from "../auto-qa-continuity/AutoQaContinuityPanel";
 import { AutoQaLayoutSpecPanel } from "../auto-qa-layout-spec/AutoQaLayoutSpecPanel";
 import { StudioBalloonSfxProposerPanel } from "../balloon-sfx-placement-proposer/StudioBalloonSfxProposerPanel";
@@ -42,10 +44,7 @@ import { StudioWebtoonAudioCuePanel } from "../webtoon-audio-cue-director/Studio
 import { StudioCinematographyDirectorPanel } from "../webtoon-cinematography-director/StudioCinematographyDirectorPanel";
 import { StudioWebtoonPanelRhythmPanel } from "../webtoon-panel-rhythm-studio/StudioWebtoonPanelRhythmPanel";
 
-const StudioAiQaCompliancePanel = lazyRetry(() => import("../ai-qa-compliance/StudioAiQaCompliancePanel").then(module => ({ default: module.StudioAiQaCompliancePanel })), "StudioAiQaCompliancePanel");
-
 export const AUTO_QA_COLLAB_PANELS = {
-  StudioAiQaCompliancePanel,
   AutoQaContinuityPanel,
   AutoQaLayoutSpecPanel,
   StudioBalloonSfxProposerPanel,
@@ -73,7 +72,6 @@ export const AUTO_QA_COLLAB_PANELS = {
 } as const;
 
 export {
-  StudioAiQaCompliancePanel,
   AutoQaContinuityPanel,
   AutoQaLayoutSpecPanel,
   StudioBalloonSfxProposerPanel,

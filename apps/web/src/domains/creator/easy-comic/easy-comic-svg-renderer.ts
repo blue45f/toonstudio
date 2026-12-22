@@ -38,6 +38,8 @@ export interface SmartBubbleLayout {
   readonly fontSize: number;
   readonly lineHeight: number;
   readonly lines: readonly string[];
+  /** 그림에 들어가는 줄 수로 자르기 전의 전체 줄 수. `lines`보다 많으면 뒷부분이 그림에서 잘린다. */
+  readonly fullLineCount: number;
   readonly mouthAnchor: Point2D;
   readonly tailTip: Point2D;
   readonly tailBaseLeft: Point2D;
@@ -76,52 +78,112 @@ export function computeSpeakerMouthAnchor(
   };
 }
 
+/** 말풍선 그림에 들어가는 최대 줄 수. 넘는 줄은 그리지 않는다. */
+const MAX_BUBBLE_LINES = 5;
+/** 말풍선 위아래 여백을 더한 값. 말풍선 높이는 줄 수 × 줄 높이 + 이 값이다. */
+const BUBBLE_PADDING_Y = 26;
+/** 외침 말풍선 테두리에서 안쪽으로 가장 파고든 꼭짓점의 위치(말풍선 폭·높이 절반에 대한 비율). */
+const BURST_INNER_X = 0.9;
+const BURST_INNER_Y = 0.88;
+const LATIN_DIALOGUE = /^(?=[\s\S]*\p{Script=Latin})[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+$/u;
+
+type GlyphWidth = (char: string) => number;
+
+/** 한글 한 글자를 1로 본 로마자 글자 폭. 굵은 고딕 글꼴 몇 벌에서 잰 값보다 조금 넉넉하게 잡는다. */
+function latinGlyphWidth(char: string): number {
+  if (/\p{M}/u.test(char)) return 0;
+  if (char.length > 1) return 1.4;
+  if (/\s/u.test(char)) return 0.3;
+  if (/[.,:;!¡'‘’"“”()|\-iljftrI]/u.test(char)) return 0.4;
+  if (/[mwMW…—@%&]/u.test(char) || char >= "\u2E80") return 1;
+  return /\p{Lu}/u.test(char) ? 0.75 : 0.62;
+}
+
 /**
- * 한국어 어절 경계를 우선 보존해 말풍선 폭에 맞게 줄을 나눈다.
- * 한 어절이 줄 최대 글자 수를 넘을 때만 안전하게 분할한다.
+ * 대사 한 편의 글자 폭을 재는 함수를 고른다. 로마자로만 쓴 대사는 글자마다 폭이 달라 따로 재고,
+ * 한글·한자·가나가 하나라도 있으면 글자마다 한 칸으로 세어 저장한 작품의 줄 나눔을 그대로 둔다.
  */
-export function wrapKoreanDialogue(text: string, maxCharsPerLine: number): string[] {
+function dialogueGlyphWidth(text: string): GlyphWidth {
+  return LATIN_DIALOGUE.test(text) ? latinGlyphWidth : (char) => char.length;
+}
+
+function measureDialogue(text: string, glyphWidth: GlyphWidth): number {
+  let width = 0;
+  for (const char of text) width += glyphWidth(char);
+  return width;
+}
+
+/** 어절 경계를 우선 보존해 대사 전체를 줄로 나눈다. 한 어절이 한 줄보다 길 때만 글자 사이에서 나눈다. */
+function wrapAllDialogueLines(text: string, limitAt: (lineIndex: number) => number): string[] {
   const cleaned = text.replace(/\r\n?/gu, "\n").trim();
   if (!cleaned) return ["대사를 입력해 보세요"];
-  const limit = Math.max(6, Math.floor(maxCharsPerLine));
+  const glyphWidth = dialogueGlyphWidth(cleaned);
   const lines: string[] = [];
 
   for (const paragraph of cleaned.split("\n")) {
-    const words = paragraph.trim().split(/\s+/u).filter(Boolean);
-    if (words.length === 0) continue;
     let current = "";
-    for (const word of words) {
-      if (!current) {
-        if (word.length <= limit) {
-          current = word;
-        } else {
-          for (let index = 0; index < word.length; index += limit) {
-            const chunk = word.slice(index, index + limit);
-            if (index + limit < word.length) lines.push(chunk);
-            else current = chunk;
-          }
-        }
+    let used = 0;
+    for (const word of paragraph.trim().split(/\s+/u).filter(Boolean)) {
+      const joined = used + glyphWidth(" ") + measureDialogue(word, glyphWidth);
+      if (current && joined <= limitAt(lines.length)) {
+        current = `${current} ${word}`;
+        used = joined;
         continue;
       }
-      if (current.length + 1 + word.length <= limit) {
-        current = `${current} ${word}`;
-      } else {
-        lines.push(current);
-        if (word.length <= limit) {
-          current = word;
-        } else {
+      if (current) lines.push(current);
+      current = "";
+      used = 0;
+      for (const char of word) {
+        const width = glyphWidth(char);
+        if (current && used + width > limitAt(lines.length)) {
+          lines.push(current);
           current = "";
-          for (let index = 0; index < word.length; index += limit) {
-            const chunk = word.slice(index, index + limit);
-            if (index + limit < word.length) lines.push(chunk);
-            else current = chunk;
-          }
+          used = 0;
         }
+        current += char;
+        used += width;
       }
     }
     if (current) lines.push(current);
   }
-  return lines.slice(0, 5);
+  return lines;
+}
+
+/** 말풍선 폭(한글 글자 수 기준)에 맞게 줄을 나누고, 그림에 들어가는 줄까지만 돌려준다. */
+export function wrapKoreanDialogue(text: string, maxCharsPerLine: number): string[] {
+  const limit = Math.max(6, Math.floor(maxCharsPerLine));
+  return wrapAllDialogueLines(text, () => limit).slice(0, MAX_BUBBLE_LINES);
+}
+
+/**
+ * 외침 말풍선에 로마자 대사를 앉힌다. 뾰족한 테두리가 위아래로 갈수록 좁아지므로 줄마다 그 높이의 안쪽 폭만큼만 채우고,
+ * 단어를 끊지 않고 다 들어가는 가장 적은 줄 수를 고른다. 그런 배치가 없으면 덜 나쁜 쪽(단어 끊김 < 테두리 넘침 < 잘림)을 고른다.
+ */
+function fitLatinShout(text: string, fontSize: number, lineHeight: number, maxWidth: number): { lines: string[]; width: number } {
+  const unit = fontSize * 0.98;
+  const words = text.split(/\s+/u).join(" ");
+  // `count`줄짜리 말풍선에서 그 줄 높이에 글자를 놓을 수 있는 폭(말풍선 폭에 대한 비율).
+  const roomAt = (index: number, count: number) => {
+    const innerHalfHeight = ((count * lineHeight + BUBBLE_PADDING_Y) / 2) * BURST_INNER_Y;
+    const edge = Math.abs(index - (count - 1) / 2) * lineHeight + fontSize * 0.4;
+    return BURST_INNER_X * Math.sqrt(Math.max(0.05, 1 - (edge / innerHalfHeight) ** 2));
+  };
+  let best = { lines: [text], width: maxWidth, cost: Number.POSITIVE_INFINITY };
+  for (let count = 1; count <= MAX_BUBBLE_LINES; count += 1) {
+    // 가정한 줄 수보다 적게 나뉘면 말풍선 모양이 달라져 테두리를 넘을 수 있다. 줄 폭을 조금씩 좁혀 줄 수를 맞춘다.
+    for (const squeeze of [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7]) {
+      const lines = wrapAllDialogueLines(text, (index) => (maxWidth * squeeze * roomAt(index, count)) / unit);
+      const drawn = lines.slice(0, MAX_BUBBLE_LINES);
+      const width = Math.max(...drawn.map((line, index) => (measureDialogue(line, latinGlyphWidth) * unit) / roomAt(index, drawn.length)));
+      const cost = lines.length > MAX_BUBBLE_LINES ? 3e6 + lines.length
+        : width > maxWidth + 0.5 ? 2e6 + width
+          : lines.join(" ") === words ? 0 : 1e6;
+      if (cost < best.cost) best = { lines, width, cost };
+      if (cost === 0) return best;
+      if (lines.length >= count) break;
+    }
+  }
+  return best;
 }
 
 /**
@@ -135,7 +197,8 @@ export function computeSmartBubbleLayout(
   panelHeight: number,
 ): SmartBubbleLayout {
   const trimmed = bubble.text.trim();
-  const charCount = trimmed.length;
+  const glyphWidth = dialogueGlyphWidth(trimmed);
+  const charCount = measureDialogue(trimmed, glyphWidth);
   const fontSize = bubble.style === "shout"
     ? (charCount > 24 ? 15 : 17)
     : bubble.style === "whisper"
@@ -148,11 +211,15 @@ export function computeSmartBubbleLayout(
   const maxBubbleWidth = Math.round(panelWidth * (bubble.style === "narration" ? 0.78 : 0.64));
   const minBubbleWidth = Math.round(panelWidth * 0.36);
   const maxCharsPerLine = Math.max(8, Math.floor((maxBubbleWidth - 32) / (fontSize * 0.96)));
-  const lines = wrapKoreanDialogue(trimmed, maxCharsPerLine);
-  const longestLine = Math.max(...lines.map((line) => line.length), 6);
-  const width = Math.round(clampNumber(longestLine * fontSize * 0.98 + 38, minBubbleWidth, maxBubbleWidth));
   const lineHeight = Math.round(fontSize * 1.38);
-  const height = Math.round(clampNumber(lines.length * lineHeight + 26, 52, panelHeight * 0.42));
+  const latinShout = bubble.style === "shout" && glyphWidth === latinGlyphWidth
+    ? fitLatinShout(trimmed, fontSize, lineHeight, maxBubbleWidth)
+    : null;
+  const allLines = latinShout?.lines ?? wrapAllDialogueLines(trimmed, () => maxCharsPerLine);
+  const lines = allLines.slice(0, MAX_BUBBLE_LINES);
+  const longestLine = Math.max(...lines.map((line) => measureDialogue(line, glyphWidth)), 6);
+  const width = Math.round(clampNumber(latinShout?.width ?? longestLine * fontSize * 0.98 + 38, minBubbleWidth, maxBubbleWidth));
+  const height = Math.round(clampNumber(lines.length * lineHeight + BUBBLE_PADDING_Y, 52, panelHeight * 0.42));
 
   const mouthAnchor = computeSpeakerMouthAnchor(bubble.speakerSlot, shotAngle, panelWidth, panelHeight);
   const margin = 16;
@@ -209,6 +276,7 @@ export function computeSmartBubbleLayout(
     fontSize,
     lineHeight,
     lines,
+    fullLineCount: allLines.length,
     mouthAnchor,
     tailTip,
     tailBaseLeft,
@@ -561,8 +629,8 @@ function renderSpeechBubbleSvg(layout: SmartBubbleLayout, style: EasyComicBubble
     for (let index = 0; index < spikes * 2; index += 1) {
       const angle = (index / (spikes * 2)) * Math.PI * 2;
       const outer = index % 2 === 0;
-      const rx = (width / 2) * (outer ? 1.08 : 0.9);
-      const ry = (height / 2) * (outer ? 1.12 : 0.88);
+      const rx = (width / 2) * (outer ? 1.08 : BURST_INNER_X);
+      const ry = (height / 2) * (outer ? 1.12 : BURST_INNER_Y);
       points.push(`${Math.round(centerX + Math.cos(angle) * rx)},${Math.round(centerY + Math.sin(angle) * ry)}`);
     }
     parts.push(
