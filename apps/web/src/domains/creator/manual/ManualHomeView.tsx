@@ -1,5 +1,4 @@
-import { ArrowRight, ChevronDown, ChevronRight, MessageSquareText, PenLine, Rocket, Save, Search } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -8,6 +7,7 @@ import { ManualCategoryIcon } from "./ManualCategoryIcon";
 import { ManualCrossToolTranslator, ManualFiveStageCompass } from "./ManualInteractiveWorkbench";
 import { ManualPipelineCompassSection } from "./ManualPipelineCompassSection";
 import { ManualRolePlaybookAndXray } from "./ManualRolePlaybookAndXray";
+import { MANUAL_QUICK_START } from "./manual-quick-start";
 import { MANUAL_CROSS_TOOL_CONCEPTS, preserveManualReturnQuery } from "./manual-workbench-model";
 import { MANUAL_CATEGORIES, type ManualArticle } from "./studio-manual-data";
 import {
@@ -29,13 +29,6 @@ const CATEGORY_DOMAIN_PIGMENT: Readonly<Record<string, "draw" | "3d" | "characte
   output: "collab",
   help: "3d",
 };
-
-const QUICK_START: readonly { readonly id: string; readonly icon: LucideIcon; readonly ko: string; readonly en: string; readonly detailKo: string; readonly detailEn: string }[] = [
-  { id: "getting-started", icon: Rocket, ko: "작업 준비", en: "Set up", detailKo: "캔버스를 열고 연습 문서 만들기", detailEn: "Open a canvas and a practice file" },
-  { id: "brushes", icon: PenLine, ko: "그리기", en: "Draw", detailKo: "브러시 고르고 시험 획 긋기", detailEn: "Pick a brush and test strokes" },
-  { id: "lettering", icon: MessageSquareText, ko: "대사 넣기", en: "Add dialogue", detailKo: "말풍선과 읽기 순서 확인", detailEn: "Balloons and reading order" },
-  { id: "save-recovery", icon: Save, ko: "안전하게 보관", en: "Keep it safe", detailKo: "저장 상태와 백업 확인", detailEn: "Check saves and backups" },
-];
 
 function HighlightedText({ text, query }: { readonly text: string; readonly query: string }) {
   return (
@@ -151,7 +144,7 @@ export function ManualHomeView({
           <p>{bt("도구를 전부 외우기보다 작은 작업 하나를 순서대로 완성해 보세요.", "Instead of memorizing every tool, finish one small task step by step.")}</p>
         </div>
         <ol className="manual-steps">
-          {QUICK_START.map((step, index) => {
+          {MANUAL_QUICK_START.map((step, index) => {
             const Icon = step.icon;
             return (
               <li key={step.id}>

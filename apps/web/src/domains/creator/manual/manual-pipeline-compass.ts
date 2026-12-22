@@ -28,6 +28,8 @@ export interface ManualStageCheckItem {
 
 export interface ManualStageShortcut {
   readonly keys: string;
+  /** 키 표기에 한글이 섞였을 때의 영어 표기. 없으면 keys를 그대로 쓴다. */
+  readonly keysEn?: string;
   readonly label: ManualBilingualCopy;
 }
 
@@ -222,7 +224,7 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
       en: "Stuck on a blank page? Pick one of the 4 genre presets on /create and block just 3 panels first.",
     },
     shortcuts: [
-      { keys: "Space+드래그", label: { ko: "세로 원고 이동", en: "Pan canvas" } },
+      { keys: "Space+드래그", keysEn: "Space+drag", label: { ko: "세로 원고 이동", en: "Pan canvas" } },
       { keys: "Ctrl/⌘+0", label: { ko: "전체 컷 맞춤", en: "Fit page" } },
       { keys: "F1", label: { ko: "통합 기능 검색", en: "Command search" } },
     ],
@@ -259,7 +261,7 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
       en: "If an imported .skp looks tiny or huge, re-select meters/cm in the unit prompt and compare against a character.",
     },
     shortcuts: [
-      { keys: "방향키 ←↑→", label: { ko: "추론 축 잠금", en: "Lock inference axis" } },
+      { keys: "방향키 ←↑→", keysEn: "Arrow keys ←↑→", label: { ko: "추론 축 잠금", en: "Lock inference axis" } },
       { keys: "Shift", label: { ko: "현재 스냅 유지", en: "Hold snap" } },
       { keys: "Alt", label: { ko: "자동 스냅 끄기", en: "Suspend snap" } },
     ],

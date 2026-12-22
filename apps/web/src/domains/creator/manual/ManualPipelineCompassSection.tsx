@@ -302,7 +302,7 @@ export function ManualPipelineCompassSection({
             <dd className="manual-pipeline-shortcuts">
               {activeStage.shortcuts.map((sc) => (
                 <span key={`${activeStage.id}-${sc.keys}`} className="manual-pipeline-kbd-item">
-                  <kbd>{sc.keys}</kbd>
+                  <kbd>{bt(sc.keys, sc.keysEn ?? sc.keys)}</kbd>
                   <span>{bt(sc.label.ko, sc.label.en)}</span>
                 </span>
               ))}

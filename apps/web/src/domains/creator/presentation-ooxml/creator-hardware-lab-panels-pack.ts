@@ -25,7 +25,7 @@ import { StudioAppleGalaxyHardwarePanel } from "../apple-galaxy-hardware/StudioA
 import { StudioAtelierBrandRegistryPanel } from "../brand-token-registry";
 import { StudioAtelierCraftLauncherPanel } from "../tool-preset-launcher/StudioAtelierCraftLauncherPanel";
 import { StudioAtelierFoleyMixerPanel } from "../audio/foley-mixer/StudioAtelierFoleyMixerPanel";
-import { StudioAtelierManualOsPanel } from "../interactive-guide";
+import { ManualLearningOrder } from "../manual/ManualLearningOrder";
 import { StudioAtelierNavFlowPanel } from "../navigation-flow";
 import { StudioAtelierStageLivingPanel } from "../stage-ambient-ux";
 import { StudioImmersiveFeedbackHudPanel } from "../tactile-feedback-hud";
@@ -67,7 +67,7 @@ export const CREATOR_HARDWARE_LAB_PANELS = {
   StudioAtelierBrandRegistryPanel,
   StudioAtelierCraftLauncherPanel,
   StudioAtelierFoleyMixerPanel,
-  StudioAtelierManualOsPanel,
+  ManualLearningOrder,
   StudioAtelierNavFlowPanel,
   StudioAtelierStageLivingPanel,
   StudioImmersiveFeedbackHudPanel,
@@ -110,7 +110,7 @@ export {
   StudioAtelierBrandRegistryPanel,
   StudioAtelierCraftLauncherPanel,
   StudioAtelierFoleyMixerPanel,
-  StudioAtelierManualOsPanel,
+  ManualLearningOrder,
   StudioAtelierNavFlowPanel,
   StudioAtelierStageLivingPanel,
   StudioImmersiveFeedbackHudPanel,
