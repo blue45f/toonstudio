@@ -128,6 +128,18 @@ export {
   type ClipBrushTipChoice,
 } from "./chunked-sqlite-brush-stamp";
 export {
+  CLIP_FILL_COMPOSITE,
+  clipBalloonOutline,
+  clipBalloonOutlinePieces,
+  clipMainBalloons,
+  clipVectorFillComposite,
+  clipVectorFillPaint,
+  isClipBalloonStampVisible,
+  type ClipBalloonOutline,
+  type ClipBalloonOutlineOptions,
+  type ClipVectorFillPaint,
+} from "./chunked-sqlite-vector-paint";
+export {
   clipVectorFillPolygon,
   clipVectorPolyline,
   clipVectorSegmentCount,
