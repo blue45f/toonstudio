@@ -40,6 +40,7 @@ import {
   type ShapeEngine,
 } from "./conversion-contract";
 import { buildCharacterKit } from "./conversion-kit";
+import { CharacterConvertVisualStrip } from "./CharacterConvertVisualStrip";
 import { ConversionFilePicker } from "./ConversionFilePicker";
 
 const VIEW_LABELS_EN: Record<CharacterView, string> = { front: "Front", left: "Left", back: "Back", right: "Right" };
@@ -184,6 +185,7 @@ export function StudioCharacterConversionPage() {
         </div>
         <nav aria-label={bt("관련 스튜디오 도구", "Related studio tools")} className="flex flex-wrap gap-2"><Link className={BUTTON} to="/studio/lift3d">{bt("설치 없이 기하 입체화", "Lift 2D to 3D, no install")}</Link><Link className={BUTTON} to="/studio">{bt("스튜디오로", "To Studio")}</Link></nav>
       </header>
+      <CharacterConvertVisualStrip kind={kind} engine={engine} qualitySizePx={QUALITY_PROFILES[settings.quality].size} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div role="group" aria-label={bt("변환 방향", "Conversion direction")} className="flex flex-wrap gap-2">
           {([["shape", bt("2D 원화 → AI 3D", "2D art → AI 3D")], ["image", bt("3D 모델 → 2D / AI 일러스트", "3D model → 2D / AI illustration")]] as const).map(([value, label]) => <button key={value} type="button" disabled={busy} aria-pressed={kind === value} className={BUTTON} onClick={() => { setKind(value); syncUrlParams({ kind: value }); reset(); }}>{label}</button>)}

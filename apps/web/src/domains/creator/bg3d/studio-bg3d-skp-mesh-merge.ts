@@ -11,6 +11,14 @@
  * 정점 수를 넘으면 손상된 변환 결과이므로 skp-parse-failed 로 실패한다.
  */
 
+import {
+  tryWasmMergeSkpIndexedPrimitives,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+  type Scene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { StudioBg3dSkpParseError } from "./studio-bg3d-skp-contract";
 
 export interface StudioBg3dSkpPrimitive<Positions extends Float32Array | Float64Array = Float32Array> {
@@ -65,7 +73,39 @@ interface MaterialBucket {
   indexCount: number;
 }
 
-function concatenateBucket(bucket: MaterialBucket): StudioBg3dSkpPrimitive {
+function mergedGeomName(bucket: MaterialBucket): string {
+  const tagSlug = bucket.skpTag
+    ? bucket.skpTag.trim().replace(/[^a-zA-Z0-9가-힣_-]+/gu, "_").slice(0, 32)
+    : "";
+  return tagSlug
+    ? `merged_tag_${tagSlug}_mat_${bucket.materialIndex}`
+    : `merged_material_${bucket.materialIndex}`;
+}
+
+function concatenateBucket(
+  bucket: MaterialBucket,
+  kernel: Scene3dWasmKernel | null,
+): StudioBg3dSkpPrimitive {
+  const geomName = mergedGeomName(bucket);
+  if (kernel) {
+    const wasmMerged = tryWasmMergeSkpIndexedPrimitives(bucket.members, kernel);
+    if (
+      wasmMerged
+      && wasmMerged.vertexCount === bucket.vertexCount
+      && wasmMerged.indexCount === bucket.indexCount
+    ) {
+      return {
+        positions: wasmMerged.positions,
+        normals: wasmMerged.normals,
+        uvs: wasmMerged.uvs,
+        indices: wasmMerged.indices,
+        materialIndex: bucket.materialIndex,
+        geomName,
+        ...(bucket.skpTag ? { skpTag: bucket.skpTag } : {}),
+      };
+    }
+  }
+
   const positions = new Float32Array(bucket.vertexCount * 3);
   const normals = new Float32Array(bucket.vertexCount * 3);
   const uvs = new Float32Array(bucket.vertexCount * 2);
@@ -82,20 +122,23 @@ function concatenateBucket(bucket: MaterialBucket): StudioBg3dSkpPrimitive {
     vertexOffset += member.positions.length / 3;
     indexOffset += member.indices.length;
   }
-  const tagSlug = bucket.skpTag
-    ? bucket.skpTag.trim().replace(/[^a-zA-Z0-9가-힣_-]+/gu, "_").slice(0, 32)
-    : "";
   return {
     positions,
     normals,
     uvs,
     indices,
     materialIndex: bucket.materialIndex,
-    geomName: tagSlug
-      ? `merged_tag_${tagSlug}_mat_${bucket.materialIndex}`
-      : `merged_material_${bucket.materialIndex}`,
+    geomName,
     ...(bucket.skpTag ? { skpTag: bucket.skpTag } : {}),
   };
+}
+
+export interface StudioBg3dSkpMergeOptions {
+  /**
+   * `true`일 때 예열된 WASM64 `tryWasmMergeSkpIndexedPrimitives` 경로를 우선 사용한다.
+   * 기본값(`false`)은 V8 네이티브 1회 복사(`TypedArray.set()`)로 JS↔WASM 왕복 복사 오버헤드를 피한다.
+   */
+  readonly preferWasm?: boolean;
 }
 
 /**
@@ -104,6 +147,7 @@ function concatenateBucket(bucket: MaterialBucket): StudioBg3dSkpPrimitive {
  */
 export function mergeStudioBg3dSkpPrimitivesByMaterial(
   primitives: readonly StudioBg3dSkpPrimitive[],
+  options?: StudioBg3dSkpMergeOptions,
 ): readonly StudioBg3dSkpPrimitive[] {
   const buckets = new Map<string, MaterialBucket>();
   for (const primitive of primitives) {
@@ -129,8 +173,12 @@ export function mergeStudioBg3dSkpPrimitivesByMaterial(
     bucket.vertexCount += vertexCount;
     bucket.indexCount += primitive.indices.length;
   }
-  return [...buckets.values()].map((bucket) =>
-    bucket.members.length === 1 ? bucket.members[0]! : concatenateBucket(bucket));
+  const bucketList = [...buckets.values()];
+  const useWasm = Boolean(options?.preferWasm) && bucketList.some((bucket) => bucket.members.length > 1);
+  const kernel = useWasm ? getReadyScene3dWasmKernel() : null;
+  if (useWasm && !kernel) void preloadScene3dWasmKernel();
+  return bucketList.map((bucket) =>
+    bucket.members.length === 1 ? bucket.members[0]! : concatenateBucket(bucket, kernel));
 }
 
 /** SketchUp 숨김 태그 목록과 대소문자 무시 일치하는 프리미티브를 실시간으로 가린다. */

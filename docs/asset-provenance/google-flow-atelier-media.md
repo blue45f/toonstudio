@@ -203,3 +203,15 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 
 교차 팩 물리 QC(Wave 5+6+7): `84`개(히어로 41 + 공정 5 + 화보 4 + 시청각 8 + 인포그래픽 6 + 만화·슬라이드 8 + 영상 가이드 12) + 신규 스튜디오 시청각 인포그래픽 3종 모두 빈 파일 `0건`, 중복 SHA-256 `0건`, 연락 시트 육안 검수 통과.
 
+### 4.10 2026-12-22 Wave 8 — 3D·공간·AI·툴체인·마켓·협업·학습 24개 화면 시각화 및 NotebookLM 심층 오디오 6편 확장
+
+| 묶음 | 저장 경로 | 규격 / 수량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 3D·AI·툴체인·마켓·협업·학습 전용 히어로 18종 | `apps/web/public/brand/atelier-page-heroes/*.webp` + `manifest.json` | `960×540` WebP 18종 (`1.64 MiB`, 누적 `59종`) | Google Flow `Nano Banana 3`(`0 cr`, 유료 추가 과금 `0원`) 18/18 전량 직접 생성·연락 시트 육안 검수 통과. `/studio/poser`, `/studio/lift3d`, `/studio/character-convert`, `/read/spatial`, `/studio/easy-comic`, `/studio/pdf-workbench`, `/studio/story-tools`, `/studio/generate`, `/studio/ai-lab`, `/studio/analytics`, `/studio/growth-ip`, `/studio/environment`, `/studio/toolchain`, `/studio/mcp`, `/devices`, `/studio/manual`, `/studio/ecosystem`, `/market/fit`, `/market/seller`, `/collaborate`, `/team/recruiting`, `/learn/trace`, `/learn/direction`, `/research/materials` 24개 라우트 마운트. |
+| 2. 스튜디오 공예·디렉팅 원화 8종 | `apps/web/public/brand/gemini-ultra-studio-craft/*.webp` + `manifest.json` | `960×540` WebP 8종 (`788.9 KiB`) | Gemini Ultra 웹 앱(`이미지 생성하기`) 5종 + `image-generator` 3종(`craft-3d-poser-rig`, `craft-spatial-depth-scroll`, `craft-cmyk-print-bleed`). `studio-craft-visual-packs.ts` 정본을 통해 24개 라우트의 시각 히어로·오디오 청음 스트립(`preload="none"`)에 배선. |
+| 3. NotebookLM `ULTRA` 한국어 심층 오디오 브리핑 6편 | `apps/web/public/audio/notebooklm-guides/guide-*.{mp3,vtt}` + `manifest.json` | 6편(`120s`, `-16 LUFS`, `48 kHz` `96k` MP3 + 한국어 WebVTT 자막, 누적 `12편`) | Wave 7 야간 완료 3편(`guide-foley-ducking`, `guide-motion-camera`, `guide-brush-spatial`) + Wave 8 신규 3개 노트북 심층 분석 3편(`guide-3d-poser-lift3d`, `guide-mcp-print-preflight`, `guide-market-fit-collab`) 전량 수확·마스터링. `CreatorBriefingExtras.tsx` 및 `/studio/manual`·`/studio/mcp`·`/read/spatial`·`/collaborate` 클릭 청음 배선. |
+| 4. NotebookLM `ULTRA` 인포그래픽 2종 + 슬라이드 표지 3종 | `apps/web/public/brand/notebooklm-studio-av/*.webp`, `notebooklm-comics/slide-*-cover.webp` + `manifest.json` | `1200×675` WebP 5종(누적 인포그래픽 `11종`, 만화·슬라이드 표지 `11종`) | Wave 8 신규 노트북 인포그래픽 2종(`studio-mcp-print-preflight`, `studio-market-fit-collab`)과 슬라이드 PDF 3편(`3D 시네마틱 웹툰 연출 파이프라인`, `툰스튜디오 MCP 창작 파이프라인`, `모던 웹툰 스튜디오 오퍼레이션 플레이북`) 1쪽 추출·육안 검수 통과(`CreatorBriefingExtras.tsx` 배선; 원본 PDF는 Git 비추적). |
+
+교차 팩 물리 QC(Wave 8 포함 `95`개 검사 파일: 히어로 `59` + 스튜디오 공예 `8` + 스튜디오 시청각 인포그래픽 `5` + 만화·슬라이드 `11` + 한국어 오디오 가이드 `12`): 빈 파일 `0건`, 중복 SHA-256 `0건`, 연락 시트 3종 육안 검수 통과.
+
+

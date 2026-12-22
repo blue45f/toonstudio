@@ -15,6 +15,12 @@
  * 병렬로 놓이고, 타일 헤일로(12픽셀) 안에서 전체 프레임 결과와 같다.
  */
 
+import { tryWasmBuildLtOutlineProximity } from "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
+
 /** 윤곽 근접 대역 반폭(px). 출력 해상도와 무관한 고정값이라 타일 경계에서도 같은 결과를 낸다. */
 export const STUDIO_BG3D_LT_OUTLINE_BAND_PX = 3;
 
@@ -24,6 +30,11 @@ const WEIGHT_SCALE = 256;
 // 최상위 계산 호출을 피해 값을 적는다(번들러가 부수효과로 보아 쓰지 않는 번들에 남기는 것을 막는다). 시험이 위 식과 대조한다.
 export const STUDIO_BG3D_LT_OUTLINE_BAND_WEIGHTS: readonly number[] = [256, 192, 128, 64];
 
+export interface StudioBg3dLtOutlineProximityOptions {
+  /** 기본 경로는 복사 없는 V8 네이티브 루프를 사용한다. WASM 상주 파이프라인·패리티 검증 시에만 true로 지정한다. */
+  readonly preferWasm?: boolean;
+}
+
 /**
  * 윤곽 근거(0..255)를 밴드 안으로 번지게 해 근접도(0..255)를 만든다. 입력은 바꾸지 않는다.
  * 윤곽 픽셀의 근접도는 근거 값 그대로이고, 번진 값은 겹치면 최대값을 쓴다.
@@ -31,10 +42,20 @@ export const STUDIO_BG3D_LT_OUTLINE_BAND_WEIGHTS: readonly number[] = [256, 192,
 export function buildStudioBg3dLtOutlineProximity(
   evidence: Uint8ClampedArray,
   width: number,
-  height: number
+  height: number,
+  options: StudioBg3dLtOutlineProximityOptions = {}
 ): Uint8ClampedArray {
   if (evidence.length !== width * height) {
     throw new RangeError("LT outline evidence length must equal width * height.");
+  }
+  if (options.preferWasm && evidence.length > 0) {
+    const kernel = getReadyScene3dWasmKernel();
+    if (kernel) {
+      const wasmProximity = tryWasmBuildLtOutlineProximity(evidence, width, height, kernel);
+      if (wasmProximity) return wasmProximity;
+    } else {
+      void preloadScene3dWasmKernel();
+    }
   }
   const band = STUDIO_BG3D_LT_OUTLINE_BAND_PX;
   const horizontal = new Uint8ClampedArray(evidence.length);

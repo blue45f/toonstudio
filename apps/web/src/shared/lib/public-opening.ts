@@ -33,8 +33,9 @@ export function takePublicOpening(surface: PublicEntry, acceptQuery?: (value: st
       else if (active.tagName === "BUTTON") target = app.querySelector(".discover-hub-submit");
       else if (active.tagName === "A") {
         const href = active.getAttribute("href");
-        if (href === "/create") target = app.querySelector(".home-reel__start");
-        else if (surface === "home" && href === "/discover") target = app.querySelector(".home-reel__browse");
+        const homeAction = surface === "home" ? active.getAttribute("data-home-action") : null;
+        if (homeAction === "draw") target = app.querySelector('[data-home-action="draw"]');
+        else if (homeAction === "team") target = app.querySelector('[data-home-action="team"]');
         else if (surface === "discover" && active.closest(".opening-discover nav")) {
           const tabs = app.querySelectorAll<HTMLAnchorElement>('[data-testid="catalog-hub-nav"] a');
           target = Array.from(tabs).find((a) => a.getAttribute("href") === href) ?? null;

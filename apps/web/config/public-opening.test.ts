@@ -36,9 +36,11 @@ describe("공개 화면이 열리기 전의 작업", () => {
       const { early } = open("/", lang);
       expect(early?.querySelector("h1")?.textContent).toBe(PRODUCT_IDENTITY[lang].headline.join(" "));
       expect(early?.querySelector("form")).toBeNull();
-      expect(early?.querySelector("picture img")?.getAttribute("src")).toBe("/brand/ink-tide/courier.jpg");
-      expect(early?.querySelector("picture source")?.getAttribute("srcset")).toBe("/brand/ink-tide/courier-small.jpg");
-      expect(early?.querySelector(".opening-action")?.getAttribute("href")).toBe("/create");
+      expect(early?.querySelector(".home-cover__art")).not.toBeNull();
+      expect(Array.from(early?.querySelectorAll("picture source") ?? []).map((source) => source.getAttribute("srcset")))
+        .toEqual([expect.stringContaining("courier-cover-portrait-450.webp"), expect.stringContaining("courier-cover-1280.webp")]);
+      expect(early?.querySelector('[data-home-action="draw"]')?.getAttribute("href")).toBe("/create");
+      expect(early?.querySelector('[data-home-action="team"]')?.getAttribute("href")).toBe("/production");
       expect(early?.querySelector("a[href='/discover']")).toBeTruthy();
       expect(early?.querySelector("a[href='/production']")?.textContent).toBe(lang === "ko" ? "연재 관리" : "Series");
     }
@@ -53,12 +55,15 @@ describe("공개 화면이 열리기 전의 작업", () => {
     expect(open("/", "ja").early).toBeNull();
   });
 
-  it("탭으로 찾은 시작 버튼을 교체해도 초점과 열린 작품이 바뀌지 않는다", () => {
+  it.each([
+    ["draw", "/create", "그리기"],
+    ["team", "/production", "팀 협업·승인 시작"],
+  ])("%s 시작 동작을 인계할 때 초점이나 주소가 바뀌지 않는다", (action, href, label) => {
     const { root, early } = open("/");
-    early?.querySelector<HTMLElement>(".opening-action")?.focus();
-    root.innerHTML = '<a class="home-reel__start" href="/create">바로 그리기</a>';
+    early?.querySelector<HTMLElement>(`[data-home-action="${action}"]`)?.focus();
+    root.innerHTML = `<nav><a href="${href}">공통 메뉴</a></nav><a data-home-action="${action}" href="${href}">${label}</a>`;
     const close = takePublicOpening("home");
-    expect(document.activeElement).toBe(root.firstElementChild);
+    expect(document.activeElement).toBe(root.querySelector(`[data-home-action="${action}"]`));
     expect(early?.isConnected).toBe(false);
     expect(location.pathname).toBe("/");
     close?.();

@@ -12,9 +12,25 @@ use crate::live_ink_lt::{
     LiveInkGbufferConfig, LtScreentonePattern, LtToneMode, LtToneRenderConfig,
     DECODE_FLAG_FLIP_DEPTH_Y,
 };
+use crate::lt_canonical_stages::{
+    build_lt_outline_proximity, extract_lt_depth_edge_channels, extract_lt_normal_edges,
+    normalize_webgpu_rgba_readback, stroke_lt_line_response,
+};
 use crate::mesh_sculpt_and_skp::{
     recompute_area_weighted_normals_f32, sculpt_deform_symmetric_f32, skp_dedup_oriented_triangles,
     weld_quantized_vertices_f32, SculptDeformMode, SculptDeformParams,
+};
+use crate::pose_ik_kinematics::{
+    distribute_quat_twist_and_gaze_f32, solve_batch_two_bone_ik_f32, GAZE_OUT_STRIDE,
+    IK_FLAG_CLAMP_FLOOR, IK_LIMB_OUT_STRIDE, IK_STATUS_FLOOR_CLAMPED, IK_STATUS_REACHABLE,
+};
+use crate::simd_math::{
+    acos_f64, atan2_f64, decode_rec709_luma_4px, decode_three_rgba_depth_4px,
+    frustum_cull_and_dist_sq_4, sculpt_dist_sq_and_falloff_4, sqrt_f32, sqrt_f64,
+};
+use crate::skp_topology_and_hybrid_sculpt::{
+    analyze_skp_mesh_topology, build_sculpt_csr_adjacency, hybrid_sculpt_deform_f32,
+    merge_skp_indexed_primitives, HybridSculptBrushKind, HybridSculptParams,
 };
 use crate::tile_vram_budget::{
     plan_vram_residency_actions, stitch_halo_tile_rgba, VRAM_ACTION_COMPRESS_BC1,
@@ -28,7 +44,10 @@ use crate::wasm_ffi::{
     wasm_scene3d_kernels_abi_version, wasm_scene3d_kernels_capabilities,
     wasm_slab_arena_used_bytes,
 };
-use crate::{SCENE3D_KERNELS_ABI_VERSION, SCENE3D_KERNELS_CAPABILITIES};
+use crate::wasm_ffi_extended::wasm_scene3d_kernels_ext_capabilities;
+use crate::{
+    SCENE3D_KERNELS_ABI_VERSION, SCENE3D_KERNELS_CAPABILITIES, SCENE3D_KERNELS_EXT_CAPABILITIES,
+};
 
 #[test]
 fn skp_dedup_matches_contract_for_zero_bits_cyclic_shift_backface_degenerate_and_bucket_overflow() {
@@ -526,4 +545,189 @@ fn vram_residency_planner_and_halo_tile_stitching_and_ffi_metadata() {
     let resets = wasm_reset_slab_arena();
     assert!(resets >= 1);
     assert_eq!(wasm_slab_arena_used_bytes(), 0);
+    assert_eq!(wasm_scene3d_kernels_ext_capabilities(), SCENE3D_KERNELS_EXT_CAPABILITIES);
+    assert_eq!(wasm_scene3d_kernels_ext_capabilities(), 0x1F);
+}
+
+#[test]
+fn simd_math_and_canonical_lt_five_stages_and_readback_parity() {
+    assert!((sqrt_f64(2.0) - core::f64::consts::SQRT_2).abs() < 1e-14);
+    assert!((sqrt_f32(9.0) - 3.0).abs() < 1e-6);
+    assert!((acos_f64(0.5) - core::f64::consts::FRAC_PI_3).abs() < 1e-12);
+    assert!((atan2_f64(1.0, 1.0) - core::f64::consts::FRAC_PI_4).abs() < 1e-12);
+
+    let d_blk = [48u8, 114, 4, 32, 48, 116, 8, 32, 128, 0, 0, 0, 255, 255, 255, 255];
+    let d4 = decode_three_rgba_depth_4px(&d_blk);
+    let exp_d0 = (48.0 / 256.0 + 114.0 / 65_536.0 + 4.0 / 16_777_216.0 + 32.0 / (255.0 * 16_777_216.0)) as f32;
+    let exp_d1 = (48.0 / 256.0 + 116.0 / 65_536.0 + 8.0 / 16_777_216.0 + 32.0 / (255.0 * 16_777_216.0)) as f32;
+    assert_eq!(d4[0].to_bits(), exp_d0.to_bits());
+    assert_eq!(d4[1].to_bits(), exp_d1.to_bits());
+    assert_eq!(d4[2].to_bits(), 0.5f32.to_bits());
+    assert_eq!(d4[3].to_bits(), 1.0f32.to_bits());
+    let l_blk = [48u8, 113, 187, 255, 14, 15, 29, 255, 255, 255, 255, 255, 255, 0, 0, 255];
+    let l4 = decode_rec709_luma_4px(&l_blk);
+    let exp_l0 = ((48.0 * 0.2126 + 113.0 * 0.7152 + 187.0 * 0.0722) / 255.0) as f32;
+    let exp_l1 = ((14.0 * 0.2126 + 15.0 * 0.7152 + 29.0 * 0.0722) / 255.0) as f32;
+    assert_eq!(l4[0].to_bits(), exp_l0.to_bits());
+    assert_eq!(l4[1].to_bits(), exp_l1.to_bits());
+    assert_eq!(l4[2].to_bits(), 1.0f32.to_bits());
+
+    let planes = [[1.0f32, 0.0, 0.0, 10.0]; 6];
+    let (in4, dsq4) = frustum_cull_and_dist_sq_4(
+        &planes, [0.0; 3], [-1.0, -20.0, 0.0, 1.0], [0.0; 4], [0.0; 4],
+        [1.0, -15.0, 2.0, 3.0], [1.0; 4], [1.0; 4],
+    );
+    assert_eq!(in4, [true, false, true, true]);
+    assert!(dsq4[1] > dsq4[0]);
+    let (sc_d2, sc_f) = sculpt_dist_sq_and_falloff_4(
+        [0.0, 0.5, 1.0, 2.0], [0.0; 4], [0.0; 4], [0.0; 3], 1.0,
+    );
+    assert!(sc_d2[0] == 0.0 && (sc_f[0] - 1.0).abs() < 1e-6 && (sc_f[1] - 0.5).abs() < 1e-5 && sc_f[3] == 0.0);
+
+    // 1) 정본 깊이 3채널 + 2) 법선 에지 + 3) 윤곽 근접도 + 4) 고정/가변 선폭 스탬프 + 5) WebGPU 리드백
+    let (w, h) = (7usize, 7usize);
+    let mut depth = vec![0.8f32; w * h];
+    let mut normal_rgba = vec![0u8; w * h * 4];
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            if x < 3 {
+                depth[i] = 0.2;
+            }
+            let o = i * 4;
+            normal_rgba[o] = if y < 3 { 128 } else { 255 };
+            normal_rgba[o + 1] = 128;
+            normal_rgba[o + 2] = if y < 3 { 255 } else { 128 };
+            normal_rgba[o + 3] = 255;
+        }
+    }
+    let (mut c, mut cr, mut occ) = (vec![0u8; w * h], vec![0u8; w * h], vec![0u8; w * h]);
+    extract_lt_depth_edge_channels(w, h, &depth, None, true, &mut c, Some(&mut cr), Some(&mut occ))
+        .expect("depth channels ok");
+    assert!(c[3 * w + 2] > 180 && c[3 * w + 3] == 0, "전면 윤곽만 검출");
+    assert!(occ[3 * w + 3] > 100 && occ[3 * w + 2] == 0, "후면 차폐만 검출");
+
+    let mut n_edges = vec![0u8; w * h];
+    let n_cnt = extract_lt_normal_edges(w, h, &normal_rgba, &depth, None, 30.0, &mut n_edges)
+        .expect("normal edges ok");
+    assert!(n_cnt > 0 && n_edges[2 * w + 1] == 255);
+
+    let mut prox = vec![0u8; w * h];
+    build_lt_outline_proximity(&c, w, h, &mut prox).expect("proximity ok");
+    assert_eq!(prox[3 * w + 2], c[3 * w + 2]);
+    assert!(prox[3 * w + 3] > 0 && prox[3 * w + 3] < prox[3 * w + 2]);
+
+    let mut stroked = vec![0u8; w * h];
+    stroke_lt_line_response(&c, w, h, 2.5, None, true, &mut stroked).expect("const stroke ok");
+    assert!(stroked[3 * w + 3] > 0);
+    let var_w = vec![2.5f32; w * h];
+    let mut stroked_var = vec![0u8; w * h];
+    stroke_lt_line_response(&c, w, h, 2.5, Some(&var_w), true, &mut stroked_var)
+        .expect("var stroke ok");
+    assert!(stroked_var[3 * w + 2] == stroked[3 * w + 2]);
+
+    // WebGPU 256B 행 정렬 패딩 제거 + flip_y + 투명 RGB 0화
+    let mut padded = vec![0u8; 256 * 2];
+    padded[0..8].copy_from_slice(&[10, 20, 30, 0, 40, 50, 60, 255]); // bottom row
+    padded[256..264].copy_from_slice(&[70, 80, 90, 255, 11, 22, 33, 0]); // top row
+    let mut packed = vec![0u8; 16];
+    normalize_webgpu_rgba_readback(2, 2, &padded, 0, true, true, &mut packed).expect("readback ok");
+    assert_eq!(&packed[0..8], &[70, 80, 90, 255, 0, 0, 0, 0]);
+    assert_eq!(&packed[8..16], &[0, 0, 0, 0, 40, 50, 60, 255]);
+}
+
+#[test]
+fn skp_topology_merge_hybrid_8brush_sculpt_and_batch_ik_gaze() {
+    // 1) OpenSKP 토폴로지 분석(정방향 공유 + 충돌 + 비다양체) 및 프리미티브 병합
+    let pos = [
+        0.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0,
+        0.0, 0.0, 1.0,
+    ];
+    let idx = [
+        0u32, 1, 2, // t0: edge 1->2
+        1, 2, 3, // t1: same direction edge 1->2 => conflicting!
+        2, 1, 4, // t2: 3rd face on edge (1,2) => non-manifold!
+    ];
+    let topo = analyze_skp_mesh_topology(&pos, &idx, 100).expect("topo ok");
+    assert!(!topo.has_non_finite && topo.orientation_checked);
+    assert_eq!(topo.non_manifold_edges, 1);
+
+    let mut mp = vec![0.0f32; 6 * 3];
+    let mut mn = vec![0.0f32; 6 * 3];
+    let mut muv = vec![0.0f32; 6 * 2];
+    let mut mi = vec![0u32; 6];
+    let (mv, mc) = merge_skp_indexed_primitives(
+        &[3, 3], &[3, 3],
+        &[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 2.0, 0.0, 0.0, 3.0, 0.0, 0.0, 2.0, 1.0, 0.0],
+        &[0.0, 0.0, 1.0].repeat(6),
+        &[0.0, 0.0].repeat(6),
+        &[0, 1, 2, 0, 1, 2],
+        &mut mp, &mut mn, &mut muv, &mut mi,
+    ).expect("merge ok");
+    assert_eq!((mv, mc), (6, 6));
+    assert_eq!(&mi, &[0, 1, 2, 3, 4, 5]);
+
+    // 2) Hybrid 8브러시 + CSR 인접 + 마스크 + 대칭
+    let base_mesh = [
+        -1.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.2, 1.0,
+    ];
+    let mesh_idx = [0u32, 1, 2, 0, 3, 1, 1, 3, 2, 2, 3, 0];
+    let mut csr_off = vec![0u32; 5];
+    let mut csr_nbr = vec![0u32; mesh_idx.len() * 2];
+    let nbr_cnt = build_sculpt_csr_adjacency(&mesh_idx, 4, false, &mut csr_off, &mut csr_nbr)
+        .expect("csr ok");
+    assert!(nbr_cnt > 0 && csr_off[4] as usize == nbr_cnt);
+
+    for code in 0..8u32 {
+        let mut p = base_mesh.to_vec();
+        let mask = [1.0f32, 1.0, 0.0, 1.0]; // v2 고정
+        let cfg = HybridSculptParams {
+            brush: HybridSculptBrushKind::from_u32(code).expect("brush"),
+            symmetry_mask: 1,
+            center: [1.0, 0.0, 0.0],
+            direction: Some([0.0, 1.0, 0.0]),
+            radius: 1.5,
+            strength: 0.4,
+        };
+        let hits = hybrid_sculpt_deform_f32(
+            &mut p,
+            Some(&mesh_idx),
+            None,
+            Some(&mask),
+            Some(&csr_off),
+            Some(&csr_nbr[..nbr_cnt]),
+            &cfg,
+        )
+        .expect("hybrid brush ok");
+        assert!(hits > 0 || code == 6, "brush {} applied", code);
+        assert_eq!(p[6..9], base_mesh[6..9], "마스크 0 정점은 이동 금지");
+    }
+
+    // 3) 배치 Two-Bone IK (폴 롤 모드 0/1/2 + 발 접지 클램프) + 반각 트위스트 & 4분절 시선
+    let limbs_in = [
+        0.0f32, 1.0, 0.0, 0.0, 0.5, 1.0, 0.0, -0.2, 0.2, 0.5, 0.5, 0.0, 0.0, 0.05, IK_FLAG_CLAMP_FLOOR as f32, 0.999,
+        0.0, 1.0, 0.0, 0.0, 0.5, 1.0, 0.0, 0.2, 0.2, 0.5, 0.5, 1.0, 0.0, 0.0, 0.0, 0.999,
+    ];
+    let mut limbs_out = vec![0.0f32; 2 * IK_LIMB_OUT_STRIDE];
+    let solved = solve_batch_two_bone_ik_f32(&limbs_in, &mut limbs_out).expect("ik ok");
+    assert_eq!(solved, 2);
+    let st0 = limbs_out[17] as u32;
+    assert!((st0 & IK_STATUS_FLOOR_CLAMPED) != 0 && (st0 & IK_STATUS_REACHABLE) != 0);
+    assert!((limbs_out[4] - 0.05).abs() < 1e-4, "발 접지 클램프 Y=0.05");
+    let q0_len = (limbs_out[6].powi(2) + limbs_out[7].powi(2) + limbs_out[8].powi(2) + limbs_out[9].powi(2)).sqrt();
+    assert!((q0_len - 1.0).abs() < 1e-5, "단위 사원수 출력");
+
+    // 반각 트위스트(90° Y회전 → 45° Y회전) + 4분절 시선(45° yaw)
+    let s45 = (core::f32::consts::FRAC_PI_4).sin();
+    let twist_in = [0.0f32, s45, 0.0, s45, 0.5];
+    let mut twist_out = [0.0f32; 4];
+    let gaze_in = [0.0f32, 1.6, 0.0, 1.0, 1.6, 1.0];
+    let mut gaze_out = [0.0f32; GAZE_OUT_STRIDE];
+    let cnt = distribute_quat_twist_and_gaze_f32(
+        Some(&twist_in), Some(&mut twist_out), Some(&gaze_in), Some(&mut gaze_out),
+    ).expect("twist+gaze ok");
+    assert_eq!(cnt, 2);
+    assert!((twist_out[1] - (core::f32::consts::FRAC_PI_8).sin()).abs() < 1e-5);
+    assert!((gaze_out[0] - 45.0).abs() < 1e-3 && gaze_out[2] == 1.0);
+    assert!((gaze_out[3] - 45.0 * 0.15).abs() < 1e-3 && (gaze_out[7] - 45.0 * 0.35).abs() < 1e-3);
 }

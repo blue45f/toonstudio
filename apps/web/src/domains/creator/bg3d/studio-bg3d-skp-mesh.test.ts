@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import {
+  loadScene3dWasmKernelFromBytes,
+  resetScene3dWasmKernelCache,
+  SCENE3D_WASM64_URL,
+  type Scene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { StudioBg3dSkpConversionError } from "./studio-bg3d-skp-contract";
 import { analyzeStudioBg3dSkpMesh } from "./studio-bg3d-skp-mesh-analysis";
 import {
@@ -221,5 +229,109 @@ describe("analyzeStudioBg3dSkpMesh", () => {
     expect(stats.orientation.status).toBe("checked");
     expect(stats.orientation.conflictingEdges).toBe(0);
     expect(elapsed).toBeLessThan(5_000);
+  });
+});
+
+describe("OpenSKP WASM64 실배선 패리티 및 오류·예산 계약", () => {
+  let kernel64: Scene3dWasmKernel | null = null;
+
+  beforeAll(async () => {
+    const wasmPath = path.join(
+      path.resolve(process.cwd()),
+      "apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm",
+    );
+    expect(existsSync(wasmPath)).toBe(true);
+    const raw = readFileSync(wasmPath);
+    const bytes = new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+    kernel64 = await loadScene3dWasmKernelFromBytes(bytes, {
+      expectMemory64: true,
+      resolvedUrl: SCENE3D_WASM64_URL,
+      registerReady: false,
+    });
+  });
+
+  afterAll(() => {
+    resetScene3dWasmKernelCache(null);
+    kernel64?.dispose();
+    kernel64 = null;
+  });
+
+  it("WASM64 토폴로지 분석이 닫힌 상자·뒤집힌 면·공면 겹침·비다양체·퇴화·예산 초과에서 TS와 100% 일치한다", () => {
+    const zFightA = quad(0, 0, false);
+    const zFightB = {
+      ...quad(0, 1, false),
+      positions: new Float32Array([0.1, 0.1, 0, 0.9, 0.1, 0, 0.9, 0.9, 0, 0.1, 0.9, 0]),
+    };
+    const degenerate: StudioBg3dSkpPrimitive = {
+      positions: new Float32Array([0, 0, 0, 1, 0, 0, 2, 0, 0]),
+      normals: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]),
+      uvs: new Float32Array(6),
+      indices: new Uint32Array([0, 1, 2]),
+      materialIndex: 2,
+      geomName: "degenerate",
+    };
+    const cases: readonly { readonly prims: readonly StudioBg3dSkpPrimitive[]; readonly budget: number }[] = [
+      { prims: [createBoxPrimitive({ size: 2 })], budget: 1_000 },
+      { prims: [createBoxPrimitive({ reversedFaces: [2] })], budget: 1_000 },
+      { prims: [zFightA, zFightB, degenerate], budget: 1_000 },
+      { prims: [quad(0), quad(0), quad(0)], budget: 1_000 },
+      { prims: [createBoxPrimitive()], budget: 11 },
+      { prims: [createBoxPrimitive()], budget: 0 },
+      { prims: [degenerate], budget: 0 },
+      { prims: [], budget: 1_000 },
+    ];
+
+    for (const tc of cases) {
+      resetScene3dWasmKernelCache(null);
+      const tsStats = analyzeStudioBg3dSkpMesh(tc.prims, { orientationTriangleBudget: tc.budget });
+      resetScene3dWasmKernelCache(kernel64);
+      const wasmStats = analyzeStudioBg3dSkpMesh(tc.prims, { orientationTriangleBudget: tc.budget });
+      expect(wasmStats).toEqual(tsStats);
+    }
+
+    // NaN / Infinity 오류 계약은 WASM64 경로에서도 StudioBg3dSkpParseError로 유지된다.
+    resetScene3dWasmKernelCache(kernel64);
+    const broken = createBoxPrimitive();
+    broken.positions[4] = Number.NaN;
+    expect(failureOf(() => analyzeStudioBg3dSkpMesh([broken], BUDGET)).reason).toBe("invalid-geometry");
+    const infinite = createBoxPrimitive();
+    infinite.positions[0] = Number.POSITIVE_INFINITY;
+    expect(failureOf(() => analyzeStudioBg3dSkpMesh([infinite], BUDGET)).reason).toBe("invalid-geometry");
+    resetScene3dWasmKernelCache(null);
+  });
+
+  it("WASM64 프리미티브 병합이 재질·태그 분리 및 정점/법선/UV/인덱스를 TS와 비트 동일하게 병합한다", () => {
+    const inputs: StudioBg3dSkpPrimitive[] = [
+      { ...createBoxPrimitive({ origin: [0, 0, 0], materialIndex: 2 }), skpTag: "Walls" },
+      { ...createBoxPrimitive({ origin: [2, 0, 0], materialIndex: 2 }), skpTag: "Walls" },
+      { ...createBoxPrimitive({ origin: [4, 0, 0], materialIndex: 2 }), skpTag: "Roof" },
+      { ...createBoxPrimitive({ origin: [6, 0, 0], materialIndex: 5 }) },
+      { ...createBoxPrimitive({ origin: [8, 0, 0], materialIndex: 5 }) },
+    ];
+
+    resetScene3dWasmKernelCache(null);
+    const tsMerged = mergeStudioBg3dSkpPrimitivesByMaterial(inputs);
+    resetScene3dWasmKernelCache(kernel64);
+    const defaultMerged = mergeStudioBg3dSkpPrimitivesByMaterial(inputs);
+    const wasmMerged = mergeStudioBg3dSkpPrimitivesByMaterial(inputs, { preferWasm: true });
+    resetScene3dWasmKernelCache(null);
+
+    expect(defaultMerged).toHaveLength(tsMerged.length);
+    expect(wasmMerged).toHaveLength(tsMerged.length);
+    for (let i = 0; i < tsMerged.length; i += 1) {
+      expect(defaultMerged[i]!.materialIndex).toBe(tsMerged[i]!.materialIndex);
+      expect(Array.from(defaultMerged[i]!.positions)).toEqual(Array.from(tsMerged[i]!.positions));
+      expect(Array.from(defaultMerged[i]!.indices)).toEqual(Array.from(tsMerged[i]!.indices));
+      expect(wasmMerged[i]!.materialIndex).toBe(tsMerged[i]!.materialIndex);
+      expect(wasmMerged[i]!.geomName).toBe(tsMerged[i]!.geomName);
+      expect(wasmMerged[i]!.skpTag).toBe(tsMerged[i]!.skpTag);
+      expect(Array.from(wasmMerged[i]!.positions)).toEqual(Array.from(tsMerged[i]!.positions));
+      expect(Array.from(wasmMerged[i]!.normals)).toEqual(Array.from(tsMerged[i]!.normals));
+      expect(Array.from(wasmMerged[i]!.uvs)).toEqual(Array.from(tsMerged[i]!.uvs));
+      expect(Array.from(wasmMerged[i]!.indices)).toEqual(Array.from(tsMerged[i]!.indices));
+    }
+    // 단일 멤버 버킷(Roof)은 원본 객체 동일성을 유지한다.
+    expect(defaultMerged[1]).toBe(inputs[2]);
+    expect(wasmMerged[1]).toBe(inputs[2]);
   });
 });

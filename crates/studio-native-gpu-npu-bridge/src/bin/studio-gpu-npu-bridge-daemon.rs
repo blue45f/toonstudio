@@ -132,13 +132,7 @@ fn decision_wire_name(decision: FrameBudgetDecision) -> &'static str {
 
 fn sanitize_kv_value(raw: &str) -> String {
     raw.chars()
-        .map(|ch| {
-            if matches!(ch, ';' | '=' | '\n' | '\r') {
-                ' '
-            } else {
-                ch
-            }
-        })
+        .map(|ch| if matches!(ch, ';' | '=' | '\n' | '\r') { ' ' } else { ch })
         .collect::<String>()
         .trim()
         .to_string()
@@ -218,13 +212,7 @@ fn detect_real_host_probe() -> HostHardwareProbe {
     match os_const {
         "macos" => {
             let brand = run_command_trimmed("sysctl", &["-n", "machdep.cpu.brand_string"])
-                .unwrap_or_else(|| {
-                    if arch == "aarch64" {
-                        String::from("Apple Silicon")
-                    } else {
-                        format!("macOS {arch} CPU")
-                    }
-                });
+                .unwrap_or_else(|| if arch == "aarch64" { String::from("Apple Silicon") } else { format!("macOS {arch} CPU") });
             let mem_mb = run_command_trimmed("sysctl", &["-n", "hw.memsize"])
                 .and_then(|s| s.parse::<u64>().ok())
                 .map(|bytes| u32::try_from(bytes / (1024 * 1024)).unwrap_or(u32::MAX))
@@ -235,14 +223,8 @@ fn detect_real_host_probe() -> HostHardwareProbe {
             let apple = arch == "aarch64" || brand.contains("Apple");
             let mut probe = base_probe(
                 HostOs::MacOs,
-                if apple {
-                    GpuVendor::Apple
-                } else {
-                    GpuVendor::WebGpuFallback
-                },
-                brand,
-                driver,
-                mem_mb,
+                if apple { GpuVendor::Apple } else { GpuVendor::WebGpuFallback },
+                brand, driver, mem_mb,
             );
             probe.unified_memory = apple;
             probe.allow_multi_frame_gen = apple;
@@ -265,20 +247,8 @@ fn detect_real_host_probe() -> HostHardwareProbe {
             };
             base_probe(HostOs::Linux, vendor, name, driver, probe_linux_mem_mb())
         }
-        "windows" => base_probe(
-            HostOs::Windows,
-            GpuVendor::WebGpuFallback,
-            format!("Windows {arch} Adapter"),
-            String::from("Windows-unknown"),
-            8_192,
-        ),
-        _ => base_probe(
-            HostOs::BrowserSandbox,
-            GpuVendor::WebGpuFallback,
-            format!("{os_const} {arch} Fallback Adapter"),
-            String::from("0.0.0"),
-            2_048,
-        ),
+        "windows" => base_probe(HostOs::Windows, GpuVendor::WebGpuFallback, format!("Windows {arch} Adapter"), String::from("Windows-unknown"), 8_192),
+        _ => base_probe(HostOs::BrowserSandbox, GpuVendor::WebGpuFallback, format!("{os_const} {arch} Fallback Adapter"), String::from("0.0.0"), 2_048),
     }
 }
 
@@ -523,46 +493,22 @@ impl DaemonSessionState {
             }
             IpcPacketKind::Batch3dLtBakeRequest => {
                 let shots = decode_batch3d_lt_bake_request(&packet.payload)?;
-                let result = execute_batch3d_lt_bake(&shots)?;
-                let payload = encode_batch3d_lt_bake_response(&result)?;
-                let budget_us = if packet.frame_budget_us > 0 {
-                    packet.frame_budget_us
-                } else {
-                    self.active_plan.frame_budget_us
-                };
+                let payload = encode_batch3d_lt_bake_response(&execute_batch3d_lt_bake(&shots)?)?;
+                let budget_us = if packet.frame_budget_us > 0 { packet.frame_budget_us } else { self.active_plan.frame_budget_us };
                 let latency_us = elapsed_us();
-                let mut reply = self.reply_packet(
-                    IpcPacketKind::Batch3dLtBakeResponse,
-                    packet.sequence,
-                    latency_us,
-                    payload,
-                );
+                let mut reply = self.reply_packet(IpcPacketKind::Batch3dLtBakeResponse, packet.sequence, latency_us, payload);
                 reply.frame_budget_us = budget_us;
-                if budget_us > 0 && latency_us > budget_us {
-                    reply.flags |= FLAG_FALLBACK_WEBGPU;
-                }
+                if budget_us > 0 && latency_us > budget_us { reply.flags |= FLAG_FALLBACK_WEBGPU; }
                 Ok(reply)
             }
             IpcPacketKind::Batch3dGlbPreflightRequest => {
                 let items = decode_batch3d_glb_preflight_request(&packet.payload)?;
-                let result = execute_batch3d_glb_preflight(&items)?;
-                let payload = encode_batch3d_glb_preflight_response(&result)?;
-                let budget_us = if packet.frame_budget_us > 0 {
-                    packet.frame_budget_us
-                } else {
-                    self.active_plan.frame_budget_us
-                };
+                let payload = encode_batch3d_glb_preflight_response(&execute_batch3d_glb_preflight(&items)?)?;
+                let budget_us = if packet.frame_budget_us > 0 { packet.frame_budget_us } else { self.active_plan.frame_budget_us };
                 let latency_us = elapsed_us();
-                let mut reply = self.reply_packet(
-                    IpcPacketKind::Batch3dGlbPreflightResponse,
-                    packet.sequence,
-                    latency_us,
-                    payload,
-                );
+                let mut reply = self.reply_packet(IpcPacketKind::Batch3dGlbPreflightResponse, packet.sequence, latency_us, payload);
                 reply.frame_budget_us = budget_us;
-                if budget_us > 0 && latency_us > budget_us {
-                    reply.flags |= FLAG_FALLBACK_WEBGPU;
-                }
+                if budget_us > 0 && latency_us > budget_us { reply.flags |= FLAG_FALLBACK_WEBGPU; }
                 Ok(reply)
             }
             other => Ok(self.build_error_packet(
@@ -778,5 +724,12 @@ mod tests {
         assert!(json.contains("\"ok\":true"));
         assert!(json.contains("\"shot_count\":2"));
         assert!(json.contains("\"passed_count\":1,\"failed_count\":1"));
+        assert!(json.contains("\"multicore_benchmark\":{"));
+        assert!(json.contains("\"shot_count\":16,\"width\":256,\"height\":256"));
+        assert!(json.contains("\"hardware_threads\":"));
+        assert!(json.contains("\"single_thread_us\":"));
+        assert!(json.contains("\"parallel_us\":"));
+        assert!(json.contains("\"speedup_ratio\":"));
+        assert!(json.contains("\"crc32_parity\":true"));
     }
 }

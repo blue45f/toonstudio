@@ -16,13 +16,21 @@ mod allocator;
 
 pub mod bvh_cull_indirect;
 pub mod live_ink_lt;
+pub mod lt_canonical_stages;
 pub mod mesh_sculpt_and_skp;
+pub mod pose_ik_kinematics;
+pub mod simd_math;
+pub mod skp_topology_and_hybrid_sculpt;
 pub mod tile_vram_budget;
 pub mod vrm_springbone_morph;
 
 /// FFI 경계 모듈 (선형 메모리 포인터 검증·슬라이스 변환 전용 최소 `unsafe` 격리).
 #[allow(unsafe_code)]
 pub mod wasm_ffi;
+
+/// 확장 3D 커널 FFI 경계 모듈 (정본 LT 5종·SKP 토폴로지/병합·Hybrid 8브러시·배치 IK/시선).
+#[allow(unsafe_code)]
+pub mod wasm_ffi_extended;
 
 #[cfg(test)]
 mod tests;
@@ -41,6 +49,18 @@ pub const SCENE3D_KERNELS_CAPABILITIES: u32 = CAP_MESH_SCULPT_SKP
     | CAP_BVH_CULL_INDIRECT
     | CAP_VRM_SPRINGBONE_MORPH
     | CAP_TILE_VRAM_BUDGET;
+
+/// 확장 3D 커널 기능 비트마스크 (`0b1_1111 = 0x1F`).
+pub const EXT_CAP_SIMD128_ACCEL: u32 = 1 << 0;
+pub const EXT_CAP_LT_CANONICAL_STAGES: u32 = 1 << 1;
+pub const EXT_CAP_SKP_TOPOLOGY_MERGE: u32 = 1 << 2;
+pub const EXT_CAP_HYBRID_SCULPT_8BRUSH: u32 = 1 << 3;
+pub const EXT_CAP_POSE_IK_GAZE: u32 = 1 << 4;
+pub const SCENE3D_KERNELS_EXT_CAPABILITIES: u32 = EXT_CAP_SIMD128_ACCEL
+    | EXT_CAP_LT_CANONICAL_STAGES
+    | EXT_CAP_SKP_TOPOLOGY_MERGE
+    | EXT_CAP_HYBRID_SCULPT_8BRUSH
+    | EXT_CAP_POSE_IK_GAZE;
 
 /// FFI 오류 코드 규약 (음수는 오류, 0 이상은 정상 결과 수).
 pub const FFI_ERR_NULL_OR_ALIAS: i32 = -1;
@@ -73,33 +93,16 @@ pub(crate) const fn map_kernel_error(err: Scene3dKernelError) -> i32 {
     }
 }
 
-/// `#![no_std]` 결정론적 `f64` 제곱근 (전 양수 범위 IEEE-754 기계 정밀도 수렴).
+/// `#![no_std]` 하드웨어 SIMD128 `f64x2.sqrt` / 결정론 `f64` 제곱근.
 #[inline]
 pub(crate) fn sqrt_f64(x: f64) -> f64 {
-    if !x.is_finite() || x <= 0.0 {
-        return 0.0;
-    }
-    let guess_bits = (x.to_bits() >> 1).wrapping_add(0x1ff8_0000_0000_0000);
-    let mut y = f64::from_bits(guess_bits);
-    if !y.is_finite() || y <= 0.0 {
-        y = 1.0;
-    }
-    y = 0.5 * (y + x / y);
-    y = 0.5 * (y + x / y);
-    y = 0.5 * (y + x / y);
-    y = 0.5 * (y + x / y);
-    y = 0.5 * (y + x / y);
-    y = 0.5 * (y + x / y);
-    y
+    simd_math::sqrt_f64(x)
 }
 
-/// `#![no_std]` 결정론적 `f32` 제곱근 (`f64` 경로로 서브노멀 포함 전 범위 정밀도 보장).
+/// `#![no_std]` 하드웨어 SIMD128 `f32x4.sqrt` / 결정론 `f32` 제곱근.
 #[inline]
 pub(crate) fn sqrt_f32(x: f32) -> f32 {
-    if !x.is_finite() || x <= 0.0 {
-        return 0.0;
-    }
-    sqrt_f64(f64::from(x)) as f32
+    simd_math::sqrt_f32(x)
 }
 
 /// `#![no_std]` 결정론적 `floor(f64)`.

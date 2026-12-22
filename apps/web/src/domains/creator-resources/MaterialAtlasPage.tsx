@@ -35,6 +35,7 @@ import {
 import "./material-discovery/material-discovery.css";
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";
 import { AtelierScreentoneSwatchStrip } from "./AtelierScreentoneSwatchStrip";
+import { MaterialAtlasVisualStrip } from "./MaterialAtlasVisualStrip";
 import { r5ResourcesStatusText } from "./r5-cat1-status-i18n";
 import { resourceStatusText } from "./resource-status-i18n";
 import { ResourceLayout } from "./ResourceLayout";
@@ -259,6 +260,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
   const matchedHdriCount = results.filter((asset) => asset.kind === "hdri").length;
   return <ResourceLayout title="무료 배경·소품 소재 도감" intro="Poly Haven·ambientCG 공개 CC0 소재(재질·3D 소품·HDRI)를 한글로 찾고 장면별 출처 명세서로 정리하세요.">
     <MaterialAdvantageBanner assetCount={catalog.assets.length} providerCount={Object.keys(MATERIAL_PROVIDERS).length} />
+    <MaterialAtlasVisualStrip assetCount={catalog.assets.length} selectedCount={selected.length} />
     <section id="material-search" aria-labelledby="material-search-title" className="scroll-mt-24 space-y-4 rounded-2xl border border-line bg-panel p-5">
       <h2 id="material-search-title" className="break-keep text-xl font-bold">선별 카탈로그 검색</h2>
       <MaterialSearchAutocomplete value={query} assets={catalog.assets}

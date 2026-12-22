@@ -13,6 +13,7 @@ use std::fmt;
 
 pub mod cpu_isa;
 pub mod ipc_protocol;
+pub mod parallel_pool;
 pub mod scene3d_batch_pipeline;
 pub mod scheduler;
 pub mod simd_compositor;
@@ -27,18 +28,24 @@ pub use ipc_protocol::{
     IPC_HEADER_BYTES, IPC_MAGIC, IPC_MAX_BATCH3D_PAYLOAD_BYTES, IPC_MAX_PAYLOAD_BYTES,
     IPC_MIN_PACKET_BYTES, IPC_PROTOCOL_VERSION, IPC_TRAILER_BYTES,
 };
+pub use parallel_pool::{
+    hardware_thread_count, parallel_map_deterministic, parallel_map_deterministic_with_limit,
+    plan_parallel_dispatch, ParallelDispatchPlan,
+};
 pub use scene3d_batch_pipeline::{
     build_minimal_test_glb, decode_batch3d_glb_preflight_request,
     decode_batch3d_glb_preflight_response, decode_batch3d_lt_bake_request,
     decode_batch3d_lt_bake_response, encode_batch3d_glb_preflight_request,
     encode_batch3d_glb_preflight_response, encode_batch3d_lt_bake_request,
-    encode_batch3d_lt_bake_response, execute_batch3d_glb_preflight, execute_batch3d_lt_bake,
-    run_batch3d_ipc_self_test_json, Batch3dGlbPreflightBatchResult, Batch3dGlbPreflightBudget,
+    encode_batch3d_lt_bake_response, execute_batch3d_glb_preflight,
+    execute_batch3d_glb_preflight_serial, execute_batch3d_lt_bake,
+    execute_batch3d_lt_bake_serial, run_batch3d_ipc_self_test_json,
+    run_batch3d_multicore_lt_benchmark, Batch3dGlbPreflightBatchResult, Batch3dGlbPreflightBudget,
     Batch3dGlbPreflightItem, Batch3dGlbPreflightItemResult, Batch3dGlbPreflightProfile,
     Batch3dGlbPreflightViolationMask, Batch3dLtBakeBatchResult, Batch3dLtShotInput,
-    Batch3dLtShotOutput, Batch3dLtToneMode, BATCH3D_GLB_GROUND_Y_TOLERANCE_M,
-    BATCH3D_LT_OUTPUT_FLAG_COMPOSITE_RGBA, BATCH3D_LT_OUTPUT_FLAG_LINE_RGBA,
-    BATCH3D_LT_OUTPUT_FLAG_TONE_RGBA, BATCH3D_PAYLOAD_VERSION,
+    Batch3dLtShotOutput, Batch3dLtToneMode, Batch3dMulticoreBenchmarkReport,
+    BATCH3D_GLB_GROUND_Y_TOLERANCE_M, BATCH3D_LT_OUTPUT_FLAG_COMPOSITE_RGBA,
+    BATCH3D_LT_OUTPUT_FLAG_LINE_RGBA, BATCH3D_LT_OUTPUT_FLAG_TONE_RGBA, BATCH3D_PAYLOAD_VERSION,
 };
 pub use scheduler::{
     select_backend_priority_plan, BackendPriorityInput, BackendPriorityPlan, FrameCompletionReport,
@@ -60,55 +67,20 @@ pub use vendors::{
 /// 네이티브 GPU/NPU 브릿지의 panic 없는 오류 모델.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BridgeError {
-    InvalidProbeDescriptor {
-        field: String,
-        reason: String,
-    },
-    InvalidTargetFps {
-        fps: u32,
-    },
-    PacketTruncated {
-        min_bytes: usize,
-        actual_bytes: usize,
-    },
+    InvalidProbeDescriptor { field: String, reason: String },
+    InvalidTargetFps { fps: u32 },
+    PacketTruncated { min_bytes: usize, actual_bytes: usize },
     InvalidMagic,
-    UnsupportedProtocolVersion {
-        expected: u16,
-        actual: u16,
-    },
-    UnknownPacketKind {
-        wire_id: u8,
-    },
-    UnknownVendorId {
-        wire_id: u8,
-    },
-    InvalidSequenceNumber {
-        sequence: u64,
-    },
-    PayloadTooLarge {
-        max_bytes: usize,
-        actual_bytes: usize,
-    },
-    PacketLengthMismatch {
-        expected_bytes: usize,
-        actual_bytes: usize,
-    },
-    CrcMismatch {
-        expected: u32,
-        computed: u32,
-    },
-    InvalidSharedMemoryHandle {
-        handle_id: u64,
-        byte_length: u32,
-    },
-    SharedMemoryRangeOverflow {
-        byte_offset: u32,
-        byte_length: u32,
-    },
-    SequenceRegression {
-        last_sequence: u64,
-        received_sequence: u64,
-    },
+    UnsupportedProtocolVersion { expected: u16, actual: u16 },
+    UnknownPacketKind { wire_id: u8 },
+    UnknownVendorId { wire_id: u8 },
+    InvalidSequenceNumber { sequence: u64 },
+    PayloadTooLarge { max_bytes: usize, actual_bytes: usize },
+    PacketLengthMismatch { expected_bytes: usize, actual_bytes: usize },
+    CrcMismatch { expected: u32, computed: u32 },
+    InvalidSharedMemoryHandle { handle_id: u64, byte_length: u32 },
+    SharedMemoryRangeOverflow { byte_offset: u32, byte_length: u32 },
+    SequenceRegression { last_sequence: u64, received_sequence: u64 },
     InvalidFrameBudget { frame_budget_us: u32 },
     InvalidBatchPayload { field: &'static str, reason: String },
 }
@@ -116,94 +88,38 @@ pub enum BridgeError {
 impl fmt::Display for BridgeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidProbeDescriptor { field, reason } => {
-                write!(f, "하드웨어 프로브 서술자 오류({field}): {reason}")
-            }
-            Self::InvalidTargetFps { fps } => {
-                write!(f, "허용 범위(15..=480) 밖의 목표 FPS: {fps}")
-            }
-            Self::PacketTruncated {
-                min_bytes,
-                actual_bytes,
-            } => {
-                write!(
-                    f,
-                    "IPC 패킷 길이가 최소 크기({min_bytes}B)보다 짧습니다: {actual_bytes}B"
-                )
+            Self::InvalidProbeDescriptor { field, reason } => write!(f, "하드웨어 프로브 서술자 오류({field}): {reason}"),
+            Self::InvalidTargetFps { fps } => write!(f, "허용 범위(15..=480) 밖의 목표 FPS: {fps}"),
+            Self::PacketTruncated { min_bytes, actual_bytes } => {
+                write!(f, "IPC 패킷 길이가 최소 크기({min_bytes}B)보다 짧습니다: {actual_bytes}B")
             }
             Self::InvalidMagic => write!(f, "IPC 패킷 매직 바이트(TSNB)가 일치하지 않습니다"),
             Self::UnsupportedProtocolVersion { expected, actual } => {
-                write!(
-                    f,
-                    "지원하지 않는 IPC 프로토콜 버전(기대: {expected}, 실제: {actual})"
-                )
+                write!(f, "지원하지 않는 IPC 프로토콜 버전(기대: {expected}, 실제: {actual})")
             }
-            Self::UnknownPacketKind { wire_id } => {
-                write!(f, "알 수 없는 IPC 패킷 종류 ID: {wire_id}")
+            Self::UnknownPacketKind { wire_id } => write!(f, "알 수 없는 IPC 패킷 종류 ID: {wire_id}"),
+            Self::UnknownVendorId { wire_id } => write!(f, "알 수 없는 벤더 와이어 ID: {wire_id}"),
+            Self::InvalidSequenceNumber { sequence } => write!(f, "유효하지 않은 시퀀스 번호(>= 1 필요): {sequence}"),
+            Self::PayloadTooLarge { max_bytes, actual_bytes } => {
+                write!(f, "IPC 페이로드가 최대 크기({max_bytes}B)를 초과했습니다: {actual_bytes}B")
             }
-            Self::UnknownVendorId { wire_id } => {
-                write!(f, "알 수 없는 벤더 와이어 ID: {wire_id}")
-            }
-            Self::InvalidSequenceNumber { sequence } => {
-                write!(f, "유효하지 않은 시퀀스 번호(>= 1 필요): {sequence}")
-            }
-            Self::PayloadTooLarge {
-                max_bytes,
-                actual_bytes,
-            } => {
-                write!(
-                    f,
-                    "IPC 페이로드가 최대 크기({max_bytes}B)를 초과했습니다: {actual_bytes}B"
-                )
-            }
-            Self::PacketLengthMismatch {
-                expected_bytes,
-                actual_bytes,
-            } => {
-                write!(
-                    f,
-                    "IPC 패킷 총 길이 불일치(기대: {expected_bytes}B, 실제: {actual_bytes}B)"
-                )
+            Self::PacketLengthMismatch { expected_bytes, actual_bytes } => {
+                write!(f, "IPC 패킷 총 길이 불일치(기대: {expected_bytes}B, 실제: {actual_bytes}B)")
             }
             Self::CrcMismatch { expected, computed } => {
-                write!(
-                    f,
-                    "IPC 패킷 CRC-32 무결성 오류(헤더: 0x{expected:08x}, 계산: 0x{computed:08x})"
-                )
+                write!(f, "IPC 패킷 CRC-32 무결성 오류(헤더: 0x{expected:08x}, 계산: 0x{computed:08x})")
             }
-            Self::InvalidSharedMemoryHandle {
-                handle_id,
-                byte_length,
-            } => {
-                write!(
-                    f,
-                    "Zero-Copy 공유 메모리 핸들이 유효하지 않습니다(handle={handle_id}, len={byte_length})"
-                )
+            Self::InvalidSharedMemoryHandle { handle_id, byte_length } => {
+                write!(f, "Zero-Copy 공유 메모리 핸들이 유효하지 않습니다(handle={handle_id}, len={byte_length})")
             }
-            Self::SharedMemoryRangeOverflow {
-                byte_offset,
-                byte_length,
-            } => {
-                write!(
-                    f,
-                    "공유 메모리 오프셋({byte_offset}) + 길이({byte_length})가 u32 범위를 초과했습니다"
-                )
+            Self::SharedMemoryRangeOverflow { byte_offset, byte_length } => {
+                write!(f, "공유 메모리 오프셋({byte_offset}) + 길이({byte_length})가 u32 범위를 초과했습니다")
             }
-            Self::SequenceRegression {
-                last_sequence,
-                received_sequence,
-            } => {
-                write!(
-                    f,
-                    "시퀀스 단조성 위반(이전: {last_sequence}, 수신: {received_sequence})"
-                )
+            Self::SequenceRegression { last_sequence, received_sequence } => {
+                write!(f, "시퀀스 단조성 위반(이전: {last_sequence}, 수신: {received_sequence})")
             }
-            Self::InvalidFrameBudget { frame_budget_us } => {
-                write!(f, "프레임 지연 예산은 0보다 커야 합니다: {frame_budget_us}")
-            }
-            Self::InvalidBatchPayload { field, reason } => {
-                write!(f, "3D 배치 페이로드 오류({field}): {reason}")
-            }
+            Self::InvalidFrameBudget { frame_budget_us } => write!(f, "프레임 지연 예산은 0보다 커야 합니다: {frame_budget_us}"),
+            Self::InvalidBatchPayload { field, reason } => write!(f, "3D 배치 페이로드 오류({field}): {reason}"),
         }
     }
 }

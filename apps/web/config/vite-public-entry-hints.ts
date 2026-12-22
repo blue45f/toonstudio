@@ -30,11 +30,10 @@ export function attachPublicEntryHints(html: string, outputs: readonly string[])
 export function publicEntryHintsPlugin(webRoot: string): Plugin {
   return {
     name: "toonstudio-public-entry-hints",
-    apply: "build",
     transformIndexHtml: {
       order: "post",
       handler(html, context) {
-        return preparePublicOpening(attachPublicEntryHints(html, Object.keys(context.bundle ?? {})), webRoot);
+        return preparePublicOpening(attachPublicEntryHints(html, Object.keys(context.bundle ?? {})), webRoot, !context.server);
       },
     },
   };
