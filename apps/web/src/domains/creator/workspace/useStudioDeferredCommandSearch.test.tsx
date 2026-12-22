@@ -45,7 +45,7 @@ function MobileInspector({ loaded, onNavigateInspector }: {
   </>;
 }
 
-/** 태블릿 간단 화면: 대기 호스트(StudioInspectorFirstDisplay)와 인스펙터 열(시트 안 호스트)이 함께 있다. */
+/** 대기 호스트(StudioInspectorFirstDisplay)와 시트 안 인스펙터 호스트가 함께 있어도 창은 하나여야 한다. 태블릿 간단 화면은 이제 시트 대신 옆 칸을 쓴다. */
 function TabletEditor({ standby = true, standbyFirst = true, loaded, onNavigateInspector }: {
   standby?: boolean;
   standbyFirst?: boolean;

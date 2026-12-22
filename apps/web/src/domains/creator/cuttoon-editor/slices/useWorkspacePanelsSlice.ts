@@ -47,7 +47,7 @@ import type { StudioQuickAccessState } from "../../studio-quick-access";
 import { useStudioQuickAccessPersonalKitBridge } from "../../workspace/use-studio-quick-access-personal-kit";
 import type { StudioWorkspacePersistenceRuntime } from "../../project/workspace-sqlite-runtime";
 import type { StudioMobileSheet } from "../../StudioMobileEditingDock";
-import { useIsMobile } from "@/shared/hooks/use-media-query";
+import { useIsMobile, useIsTablet } from "@/shared/hooks/use-media-query";
 import { useResizable } from "@/shared/hooks/use-resizable";
 import { translateNow } from "@/shared/lib/i18n";
 import { runStudioToggleCanvasWideMode } from "../../cuttoon-edit/studio-host-workspace-helpers";
@@ -299,6 +299,7 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
   const [workspaceSyncRetryEpoch, setWorkspaceSyncRetryEpoch] = useState(0);
   // 모바일(<lg) 레이아웃: 양쪽 패널을 바텀시트로 띄워 캔버스를 화면 폭에 꽉 채운다.
   const isMobile = useIsMobile();
+  const isTablet = useIsTablet();
   const [mobileImmersiveEnabled, setMobileImmersiveEnabled] = useState(() =>
     shouldStartStudioMobileImmersive(studioMobileImmersiveSessionStorage())
   );
@@ -667,7 +668,7 @@ export function useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artb
     drawingPaletteLayout, setFocusBrushDockOwner, focusBrushDockOpen, drawingPaletteDragging,
     drawingPaletteDraggingRef, drawingPaletteCancelEpoch, pendingExternalWorkspaceSync,
     setPendingExternalWorkspaceSync, pendingExternalWorkspaceSyncRef, workspaceSyncBaseStateRef,
-    workspaceSyncSequenceRef, setWorkspaceSyncRetryEpoch, workspaceSyncRetryEpoch, isMobile,
+    workspaceSyncSequenceRef, setWorkspaceSyncRetryEpoch, workspaceSyncRetryEpoch, isMobile, isTablet,
     setMobileImmersiveEnabled, mobileImmersive, mobileKeyboardInset, mobileSheet, setMobileSheet,
     cancelPendingMobileSheet, mobileInspectorSnap, setMobileInspectorSnap, dismissActiveMobileSheet,
     setQuickActionsOpen, quickActionsOpen, setQuickActionsAnchor, quickActionsAnchor,

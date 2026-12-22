@@ -12,22 +12,10 @@ import { StudioCommandSearchHost } from "../StudioCommandSearchHost";
 import { getStudioCommandExecutionBindings } from "../hardware/command-execution-registry";
 import { deferStudioCommandSearchAction, openStudioHelpCenter } from "../studio-help-center-channel";
 import { openStudioHelpHub } from "../inspector/help-hub-channel";
+import { studioClarityPaneOpener } from "./studio-clarity-pane-opener";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 
 import type { StudioCommandSearchDeferredAction } from "../studio-help-center-channel";
-
-const LAYERS_TRIGGER_SELECTORS = [
-  "[data-studio-clarity-find-tools]",
-  '[data-studio-clarity-open="layers"]',
-] as const;
-
-function findLayersTrigger(): HTMLElement {
-  for (const selector of LAYERS_TRIGGER_SELECTORS) {
-    const found = document.querySelector<HTMLElement>(selector);
-    if (found) return found;
-  }
-  return document.body;
-}
 
 /** 튜토리얼 행: 원고의 '사용법 · 기능 튜토리얼' 명령(실행 시점에 찾는다), 없으면 도움말 허브의 배우기 탭. */
 function openTutorials(): void {
@@ -44,7 +32,7 @@ export function StudioCommandSearchStandby() {
   // 패널을 먼저 열고 이동을 맡긴다. 인스펙터 호스트가 이미 붙어 있으면 맡기는 순간 바로 꺼내 가므로,
   // 패널 열기가 그 이동을 덮지 않게 순서를 둔다.
   const handOff = (action: StudioCommandSearchDeferredAction) => {
-    clarity?.reveal("layers", findLayersTrigger());
+    clarity?.reveal("layers", studioClarityPaneOpener("layers"));
     deferStudioCommandSearchAction(action);
   };
   return (

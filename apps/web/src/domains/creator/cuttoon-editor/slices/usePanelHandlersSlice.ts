@@ -11,6 +11,7 @@ import {
 } from "../../studio-cuttoon-editor/runtime/useStudio3dToolMutationTickets";
 import { isEffectivelyLocked } from "../../layer/layers";
 import { useStudioStableHandlers } from "../../workspace/stable-handlers";
+import { studioBrushCatalogOpensAsSheet } from "../../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers";
 import type { StudioLazyPanelStackHandlers } from "../../StudioLazyPanelStack";
 import type { StudioToolBeltContentHandlers } from "../../StudioToolBeltContent";
 import type { StudioBg3dAiMethodReferenceCapture } from "../../scene-3d/studio-3d-ai-reference-handoff";
@@ -122,7 +123,7 @@ export function usePanelHandlersSlice({
     setTeamPanelOpen, bg3dOpen, setBg3dOpen, setStoryboardGridOpen, setTimelineOpen, setTimelinePlaying
   } = artboardMacroSlice;
   const {
-    refreshStudioTeamComments, setDrawingPaletteLayout, isMobile, setMobileSheet, mobileBrushDockButtonRef,
+    refreshStudioTeamComments, setDrawingPaletteLayout, isMobile, isTablet, mobileSheet, setMobileSheet, mobileBrushDockButtonRef,
     changeInspectorLayout, openInspectorRoute, setMenu, presentationPanelsHidden, visibleLeftPanelOpen,
     visibleRightPanelOpen, toggleCanvasWideMode, changeDrawingPaletteDragging
   } = workspacePanelsSlice;
@@ -304,7 +305,7 @@ export function usePanelHandlersSlice({
     changeDrawingPaletteLayout: setDrawingPaletteLayout,
     setDrawingPaletteDragging: changeDrawingPaletteDragging,
     openBrushCatalog: (trigger) => {
-      if (isMobile) {
+      if (studioBrushCatalogOpensAsSheet({ isMobile, isTablet, mobileSheet })) {
         setMobileSheet("draw");
         studioBrushCatalogHandlers.toggle(
           "mobile-sheet",

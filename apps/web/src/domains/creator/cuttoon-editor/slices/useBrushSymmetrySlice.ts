@@ -21,6 +21,7 @@ import { BRUSH_DELETE_UNDO_MS } from "../../project/page-editor-runtime-contract
 import {
   type ProductBrushLibraryRepository, loadStudioBrushLibrarySqliteRepository, readAllProductBrushes
 } from "../../project/page-editor-runtime-loaders";
+import { studioBrushCatalogOpensAsSheet } from "../../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers";
 import type { PendingBrushDelete } from "../../project/page-editor-ui-contracts";
 import {
   applyBrushPresetWithLocks, rememberRecentBrushId, rememberStudioBrushLibraryView
@@ -57,7 +58,7 @@ export function useBrushSymmetrySlice({
   editorNavigationCrdtSlice, workspacePanelsSlice, filterBrushStateSlice, forwardSlots
 }: BrushSymmetrySliceDeps) {
   const { location, t, setError } = editorNavigationCrdtSlice;
-  const { currentWorkspaceOwnerScope, isMobile, setMobileSheet, studioRootRef } = workspacePanelsSlice;
+  const { currentWorkspaceOwnerScope, isMobile, isTablet, mobileSheet, setMobileSheet, studioRootRef } = workspacePanelsSlice;
   const {
     announceDrawingShortcut, toolOperationMemoryState, initialToolOperationMemory, toolOperationMemoryRef,
     toolOperationMemoryTouchedRef, currentBrushSnapshotRef, applyToolOperationSnapshotRef, color, setColor,
@@ -439,7 +440,7 @@ export function useBrushSymmetrySlice({
 
   function openBrushCatalogFromHelp(trigger: HTMLButtonElement) {
     activatePrimaryCanvasTool("draw", "pen");
-    if (isMobile) {
+    if (studioBrushCatalogOpensAsSheet({ isMobile, isTablet, mobileSheet })) {
       setMobileSheet("draw");
       toggleBuiltInBrushCatalog("mobile-sheet", trigger);
       return;

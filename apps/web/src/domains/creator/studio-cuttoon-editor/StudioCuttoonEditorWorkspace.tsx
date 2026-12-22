@@ -21,6 +21,8 @@ import { StudioCuttoonEditorSessionDialogs } from "./StudioCuttoonEditorSessionD
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { useStudioCompactInspectorOpen } from "../inspector/studio-inspector-route-open";
+import { studioClarityPaneOpener } from "./studio-clarity-pane-opener";
+import { useStudioSheetRequestsAsPanes } from "./useStudioSheetRequestsAsPanes";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "./studio-cinematic-canvas.css";
@@ -38,7 +40,10 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
   const isTablet = useIsTablet();
   const phoneMobile = s.isMobile && !isTablet;
   const clarity = useStudioDrawingClarity(), compact = clarity?.active === true && !phoneMobile;
+  // 간결한 화면의 태블릿은 폰 시트가 아니라 옆 칸을 쓴다. 두 칸의 내용은 이 값만 보고 시트인지 정한다.
+  const panesAsSheets = s.isMobile && !compact;
   useStudioCompactInspectorOpen(s.studioRootRef, compact, clarity);
+  useStudioSheetRequestsAsPanes({ docked: s.isMobile && compact, mobileSheet: s.mobileSheet, setMobileSheet: s.setMobileSheet, clarity });
   const [pinnedToolHost, setPinnedToolHost] = useState<HTMLDivElement | null>(null);
   const compactViewport = useMediaQuery("(max-width: 1279px)");
   const [compactBrushPanelWidth, setCompactBrushPanelWidth] = useState(224);
@@ -54,8 +59,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
     if (!clarity) return;
     const shouldOpen = typeof next === "function" ? next(clarity.panel === panel) : next;
     if (!shouldOpen) { clarity.close(); return; }
-    const trigger = document.querySelector<HTMLElement>(panel === "layers" ? "[data-studio-clarity-find-tools]" : '[data-studio-clarity-open="pages"]');
-    if (trigger) clarity.reveal(panel, trigger);
+    clarity.reveal(panel, studioClarityPaneOpener(panel));
   };
   const {
     activeSurfaceReviewLocked,
@@ -286,7 +290,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
             collaborationLockMessage={collaborationLockMessage}
             composeWorkAssetPreviewPage={composeWorkAssetPreviewPage}
             currentPageId={currentPageId}
-            isMobile={isMobile}
+            isMobile={panesAsSheets}
             leftResize={leftResize}
             master={master}
             masterEditMode={masterEditMode}
@@ -452,7 +456,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
             </div>
           ) : (
             <StudioInspectorFirstDisplay compact={compact} layersOpen={clarity?.panel === "layers"}>
-            <StudioCuttoonEditorInspectorColumn {...s}
+            <StudioCuttoonEditorInspectorColumn {...s} inspectorAsSheet={panesAsSheets}
               presentationPanelsHidden={compact ? false : s.presentationPanelsHidden}
               visibleRightPanelOpen={compact ? clarity.panel === "layers" : s.visibleRightPanelOpen}
               setRightPanelOpenWithOverride={compact ? (next) => setClarityPanelOpen("layers", next) : s.setRightPanelOpenWithOverride} />
