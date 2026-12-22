@@ -242,6 +242,10 @@ export const SCENES = {
   pocketlight: scene("pocketlight", "still", "36% 40%", "작은 등대를 앞주머니에 넣는 작가", "An artist slipping a tiny lighthouse into a chest pocket"),
   patterntable: scene("patterntable", "still", "60% 24%", "재단대에서 빈 컷 본을 펼치는 작가", "An artist smoothing a pattern of empty panels on a cutting table"),
   sortdesk: scene("sortdesk", "still", "62% 30%", "초록 등 아래에서 편지를 가려 담는 작가", "An artist sorting letters into trays under a green lamp"),
+  loom: scene("loom", "still", "66% 26%", "베틀로 풍경 그림이 이어진 천을 짜는 작가", "An artist weaving a cloth of little landscapes on a loom"),
+  bookstall: scene("bookstall", "still", "52% 28%", "부둣가 헌책 노점에서 파란 책을 뽑는 작가", "An artist pulling a blue book from a quayside book stall"),
+  keysmith: scene("keysmith", "still", "50% 24%", "열쇠가 가득 걸린 벽 앞에서 새 열쇠를 깎는 작가", "An artist cutting a new key before a wall of keys"),
+  clockbird: scene("clockbird", "still", "56% 36%", "태엽 새의 태엽을 감아 날개를 펴게 하는 작가", "An artist winding a clockwork bird until it spreads its wings"),
   "feature-atelier": {
     ko: "작업대 위 만화 원고 사이를 가로지르는 주홍색 잉크",
     en: "A ribbon of vermilion ink sweeps across comic pages on a drawing desk",

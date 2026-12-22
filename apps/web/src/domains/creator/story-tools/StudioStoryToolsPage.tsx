@@ -118,7 +118,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
         <h3 className="m-0 text-lg font-bold text-fg">{bt("집필 도구", "Writing tools")}</h3>
         {costLink}
       </header> : <SceneHead
-        scene="types"
+        scene="loom"
         size="strip"
         title={bt("집필 도구", "Writing tools")}
         corner={<SceneSwitch label={bt("이야기 만들기", "Story making")} items={[

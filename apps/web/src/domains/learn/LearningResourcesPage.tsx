@@ -223,7 +223,7 @@ export function LearningResourcesPage() {
   return (
     <div className="learn-page academy-resources-page" data-own-control-size="" lang="ko">
       <LearnSceneHead
-        scene="shelf"
+        scene="bookstall"
         title={bt("강좌·자료", "Resources")}
         sharePath={sharePath}
         showProgress

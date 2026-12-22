@@ -109,7 +109,7 @@ export function AiSettingsPage() {
   return (
     <Container size="wide" className="ai-settings-page py-2 sm:py-3">
       <SceneHead
-        scene="key"
+        scene="keysmith"
         size="strip"
         title={t("AI 설정", "AI settings")}
         corner={

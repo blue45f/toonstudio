@@ -3,7 +3,7 @@
   "image_model": "Nano Banana 3",
   "video_model": "Omni 1.2 Flash",
   "created": "2026-12-17",
-  "note": "툰스튜디오 키아트를 화풍 기준으로 쓴 생성 그림과 영상이다. 실제 제품 화면이 아니다. seal·pact·assist·shelter·plug·build·grow·portrait·seat·mail·window·warm·paste·chest·bonfire·versus·flyers·badge·noticeboard·twobrushes·seachart·filming·wristwatch·stairs·jars·paperboats·townmap·gathering·threeboats·unveil·boathouse·sailscreen·crate·minitown·cabin·drying·champion·devices·bookstacks·crossroads·armor·robe·teacup·bronze·lantern·archbridge·peony·breaker·snowpath·motif·potter·ballroom·pier·train·attic·puppets·scales·twoframes·printing·cabinet·reading·signboard·planes·islandmap·booklet·bindery·zoetrope·goggles·soundmix·engineroom·surveyor·tent·lanternstairs·greenhouse·compartment·vaultdoor·planboard·handshake·slidesort·bicycle·drawerwall·bigcamera·parcels·nightgarden·bigbrush·nightboat·magnify·rooftop·swatchwall·cablecar·pagecircle·turntable·longroll·printvan·lamproom·aprons·awning·gangway·busts·threads·tophat·clocktower·revolving·switchboard·pocketlight·patterntable·sortdesk 107장은 2026-12-22에 Gemini 앱의 Nano Banana 3로 같은 화풍을 이어 만든 정지 그림이다.",
+  "note": "툰스튜디오 키아트를 화풍 기준으로 쓴 생성 그림과 영상이다. 실제 제품 화면이 아니다. seal·pact·assist·shelter·plug·build·grow·portrait·seat·mail·window·warm·paste·chest·bonfire·versus·flyers·badge·noticeboard·twobrushes·seachart·filming·wristwatch·stairs·jars·paperboats·townmap·gathering·threeboats·unveil·boathouse·sailscreen·crate·minitown·cabin·drying·champion·devices·bookstacks·crossroads·armor·robe·teacup·bronze·lantern·archbridge·peony·breaker·snowpath·motif·potter·ballroom·pier·train·attic·puppets·scales·twoframes·printing·cabinet·reading·signboard·planes·islandmap·booklet·bindery·zoetrope·goggles·soundmix·engineroom·surveyor·tent·lanternstairs·greenhouse·compartment·vaultdoor·planboard·handshake·slidesort·bicycle·drawerwall·bigcamera·parcels·nightgarden·bigbrush·nightboat·magnify·rooftop·swatchwall·cablecar·pagecircle·turntable·longroll·printvan·lamproom·aprons·awning·gangway·busts·threads·tophat·clocktower·revolving·switchboard·pocketlight·patterntable·sortdesk·loom·bookstall·keysmith·clockbird 111장은 2026-12-22에 Gemini 앱의 Nano Banana 3로 같은 화풍을 이어 만든 정지 그림이다.",
   "scenes": {
     "adjust": {
       "kind": "hero"
@@ -83,6 +83,9 @@
     "bookstacks": {
       "kind": "still"
     },
+    "bookstall": {
+      "kind": "still"
+    },
     "breaker": {
       "kind": "still"
     },
@@ -136,6 +139,9 @@
     },
     "cinema": {
       "kind": "page"
+    },
+    "clockbird": {
+      "kind": "still"
     },
     "clocktower": {
       "kind": "still"
@@ -278,6 +284,9 @@
     "key": {
       "kind": "page"
     },
+    "keysmith": {
+      "kind": "still"
+    },
     "kiosk": {
       "kind": "page"
     },
@@ -309,6 +318,9 @@
       "kind": "page"
     },
     "longroll": {
+      "kind": "still"
+    },
+    "loom": {
       "kind": "still"
     },
     "lost": {
@@ -944,6 +956,14 @@
       "bytes": 175212,
       "sha256": "f80a7385f327c10fc8ac21021b3f75d66e071702606971b7da440f40c97c39eb"
     },
+    "bookstall-small.webp": {
+      "bytes": 66832,
+      "sha256": "538c1794cab89346856c7e4c1eac7184ce6da36c1ac337bedf440c500f4e016f"
+    },
+    "bookstall.webp": {
+      "bytes": 179938,
+      "sha256": "447cb1172a09de16c8aaba2619c5ac2310b517d889cd2f41862894db3da4c521"
+    },
     "breaker-small.webp": {
       "bytes": 61982,
       "sha256": "364f5aff570a46f52aeb3914367539403ac685493cdf37c60803e2ad30b9f7b4"
@@ -1163,6 +1183,14 @@
     "cinema.webp": {
       "bytes": 206074,
       "sha256": "6646f760afa42ca3f1a2c7ac101d6a49e53a41afdd057f416deece3f51e412f3"
+    },
+    "clockbird-small.webp": {
+      "bytes": 73922,
+      "sha256": "317399824dca4a74ea23a4f93f2ba37fc5223d43a1b451762dfdd8112c11ccfa"
+    },
+    "clockbird.webp": {
+      "bytes": 200664,
+      "sha256": "27928e5accb45fecb77956e62405312403fe71330bbfbb4ec9fce0bc8b8f38d3"
     },
     "clocktower-small.webp": {
       "bytes": 63098,
@@ -1780,6 +1808,14 @@
       "bytes": 223590,
       "sha256": "67db51cf0b95e40433a4280e87e1249c7e099ef6a025e6596f7356e715bef7d8"
     },
+    "keysmith-small.webp": {
+      "bytes": 76442,
+      "sha256": "ee69f8fa65e270bf0c1c180fedbc7f1a58c35666b5a9c463a1480eab95f0a397"
+    },
+    "keysmith.webp": {
+      "bytes": 204718,
+      "sha256": "e4a928143e5e44e115cfbb182e8b7a73a2dc3271ff97fedceebbe5aafa6184d2"
+    },
     "kiosk-small.mp4": {
       "bytes": 221746,
       "sha256": "c2185037fba2da7f7df12a74da0972d044be0604727e71b1b3b6c55e24f43072"
@@ -1927,6 +1963,14 @@
     "longroll.webp": {
       "bytes": 168832,
       "sha256": "84452b504111e2e0155dcf88a2074e4526d44c7dd78274a89fbe95d35800ed2a"
+    },
+    "loom-small.webp": {
+      "bytes": 69372,
+      "sha256": "998830823d6524da29143ccf342afd0b3c7f06e64d4b3bed0f66756ffb116094"
+    },
+    "loom.webp": {
+      "bytes": 193964,
+      "sha256": "a76116964e53b632a8886eb8aaeadaef196434b0c352cf20248210bdc8030188"
     },
     "lost-small.mp4": {
       "bytes": 92567,

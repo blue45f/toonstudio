@@ -700,7 +700,7 @@ export function CharacterChatManagePage() {
             {t("캐릭터 챗을 불러오는 중이에요…", "Loading your character chats…")}
           </p>
         ) : myProfiles.length === 0 ? (
-          <SceneEmpty scene="alive" text={t("아직 만든 캐릭터 챗이 없어요", "You haven't created a character chat yet")} />
+          <SceneEmpty scene="clockbird" text={t("아직 만든 캐릭터 챗이 없어요", "You haven't created a character chat yet")} />
         ) : visibleMyProfiles.length === 0 ? (
           <p role="status" className="rounded-xl border border-dashed border-line bg-card p-6 text-center text-xs text-fg-3">
             {t("현재 검색·공개 필터 조건에 맞는 내 캐릭터가 없어요.", "No characters match the current search and visibility filters.")}

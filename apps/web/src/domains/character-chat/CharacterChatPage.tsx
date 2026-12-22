@@ -268,7 +268,7 @@ export function CharacterChatPage() {
       ) : null}
 
       {publicProfiles.length === 0 ? (
-        <SceneEmpty scene="alive" text={t("아직 열린 캐릭터 챗이 없어요", "No character chats are open yet")}
+        <SceneEmpty scene="clockbird" text={t("아직 열린 캐릭터 챗이 없어요", "No character chats are open yet")}
           action={{ label: t("내 캐릭터 열기", "Open my character"), to: "/character-chat/manage" }} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
