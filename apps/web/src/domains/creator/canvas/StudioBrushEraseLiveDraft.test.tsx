@@ -11,9 +11,9 @@ import { StudioBrushEraseLiveDraft } from "./StudioBrushEraseLiveDraft";
 
 import type { DrawEl } from "../studio-element-model";
 
-const drawn = vi.hoisted(() => ({ nodes: [] as Record<string, unknown>[] }));
+const drawn = vi.hoisted(() => ({ nodes: [] as { readonly el: DrawEl }[], drawMs: 0, now: 0 }));
 
-/** 획 그리기 부품 대역. 점마다 굵기만 한 네모를 찍는다. */
+/** 획 그리기 부품 대역. 점마다 굵기만 한 네모를 찍고, 찍는 데 `drawMs`가 걸린다. */
 vi.mock("../brush/StudioDrawNode", () => ({
   StudioDrawNode: (props: { readonly el: DrawEl }) => {
     drawn.nodes.push(props);
@@ -23,6 +23,7 @@ vi.mock("../brush/StudioDrawNode", () => ({
         listening={false}
         sceneFunc={(context) => {
           for (let i = 0; i < points.length; i += 2) context.fillRect(points[i]! - size / 2, points[i + 1]! - size / 2, size, size);
+          drawn.now += drawn.drawMs;
         }}
       />
     );
@@ -34,7 +35,9 @@ beforeEach(installStudioInkCanvas);
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.useRealTimers();
   drawn.nodes.length = 0;
+  drawn.drawMs = 0;
 });
 
 const PEN: DrawEl = {
@@ -84,5 +87,68 @@ describe("StudioBrushEraseLiveDraft", () => {
       expect(drawStudioInk()(10, 20)).toBe(1);
     }
     expect(drawn.nodes).toEqual([]);
+  });
+
+  describe("그리는 데 오래 걸리는 브러시", () => {
+    const reaching = (x: number): DrawEl => ({ ...ERASE, points: [...ERASE.points, x, 60] });
+    const drawnPoints = () => drawn.nodes.at(-1)?.el.points;
+    /** 한 번 그리는 데 `drawMs`가 걸리는 브러시로 첫 점을 찍는다. */
+    function startStroke(drawMs: number) {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      vi.spyOn(performance, "now").mockImplementation(() => drawn.now);
+      drawn.drawMs = drawMs;
+      const store = new StudioDraftPreviewStore();
+      const page = renderPage(store);
+      const show = (el: DrawEl | null) => act(() => store.setActive(el));
+      const wait = (ms: number) => act(() => {
+        drawn.now += ms;
+        vi.advanceTimersByTime(ms);
+      });
+      show(ERASE);
+      drawStudioInk();
+      return { page, show, wait };
+    }
+
+    it("쉬는 동안 들어온 점을 모았다가 마지막 모양으로 한 번 그린다", () => {
+      const { show, wait } = startStroke(100);
+      show(reaching(40));
+      show(reaching(50));
+      wait(135);
+      expect(drawnPoints()).toEqual(ERASE.points);
+      wait(1);
+      expect(drawnPoints()).toEqual(reaching(50).points);
+      expect(drawn.nodes).toHaveLength(2);
+
+      // 다 쉰 뒤에 들어온 점은 바로 그린다.
+      drawStudioInk();
+      wait(136);
+      show(reaching(60));
+      expect(drawnPoints()).toEqual(reaching(60).points);
+    });
+
+    it("화면 갱신을 밀리게 하지 않는 브러시는 쉬지 않는다", () => {
+      const { show } = startStroke(32);
+      show(reaching(40));
+      expect(drawnPoints()).toEqual(reaching(40).points);
+    });
+
+    it("쉬는 중에 펜을 떼면 바로 치우고, 다음 획도 바로 시작한다", () => {
+      const { show, wait } = startStroke(100);
+      show(reaching(50));
+      show(null);
+      expect(drawStudioInk()(10, 20)).toBe(1);
+      show({ ...ERASE, id: "next" });
+      expect(drawn.nodes.at(-1)?.el.id).toBe("next");
+      wait(500);
+      expect(drawn.nodes).toHaveLength(2);
+    });
+
+    it("화면에서 내려가면 미뤄 둔 그리기를 버린다", () => {
+      const { page, show } = startStroke(100);
+      show(reaching(50));
+      expect(vi.getTimerCount()).toBe(1);
+      page.unmount();
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });
