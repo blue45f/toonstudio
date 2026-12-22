@@ -199,13 +199,13 @@ export interface ClipDocumentImportOptions {
    */
   readonly pixelSink?: ClipPixelSink;
   /**
-   * 참이면 벡터 점의 나머지 칸(+40~+87)을 `ClipVectorPoints.details`에 싣는다(27차 개정). 기본은 false(null). 점 하나에 48바이트가 더 들고
-   * 객체마다 타입 배열 셋이 생긴다(설계 문서 5.3절).
+   * 참이면 벡터 점의 구간 사각형(+16~+31)과 나머지 칸(+40~+87)을 `ClipVectorPoints.details`에 싣는다(27차·30차 개정). 기본은
+   * false(null). 점 하나에 64바이트가 더 들고 객체마다 타입 배열 넷이 생긴다(설계 문서 5.3절).
    */
   readonly vectorPointDetails?: boolean;
   /**
-   * 참이면 벡터 객체가 가리키는 브러시 설정(`brushStyleId`와 `shapeBrushStyleIds`의 첫째)을 읽어 결과의 `brushStyles`에 싣는다(28차 개정, 설계
-   * 문서 3.13절). 기본은 false(null).
+   * 참이면 벡터 객체가 가리키는 브러시 설정(획과 말풍선 테두리의 `brushStyleId`)을 읽어 결과의 `brushStyles`에 싣는다(28차 개정, 설계 문서
+   * 3.13절). 기본은 false(null).
    */
   readonly vectorBrushStyles?: boolean;
 }
