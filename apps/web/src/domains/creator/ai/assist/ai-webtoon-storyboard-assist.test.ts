@@ -10,17 +10,15 @@ import { EMPTY_AI_CONFIGURATION, EMPTY_AI_CONNECTION } from "@/shared/ai/user-ai
 
 import {
   buildAiStoryboardAssistRequest,
-  buildDeterministicHandPropGripLock,
-  buildDeterministicPanelBorderGutterLock,
   buildDeterministicStoryboardAssistFallback,
   evaluateLocalizeWebtoonBubbleHealth,
   mapArtDirectorIssuesToProductionLayers,
   normalizeAiStoryboardAssist,
-  numberedScriptCuts,
   runAssistHandPropGripAnatomyDirector,
   runAssistPanelBorderGutterTensionDirector,
   runAiWebtoonStoryboardAssist,
 } from "./ai-webtoon-storyboard-assist";
+import { numberedScriptCuts } from "./assist-script-context";
 
 const { assistParseMock } = vi.hoisted(() => ({
   assistParseMock: vi.fn(),
@@ -180,13 +178,15 @@ describe("ai-webtoon-storyboard-assist (Claude API 및 보조 기능 통합 검�
   it("컷 번호는 앱의 컷 나누기(줄바꿈만 기준)와 같고, 대본이 길면 가운데를 생략해 끝부분(엔딩)과 전체 컷 수를 남긴다", () => {
     // 줄 구분자(U+2028)는 앱에서 한 컷 안의 글자이고, 보이지 않는 문자(U+200B)만 있는 줄도 앱에서는 한 컷이다.
     expect(numberedScriptCuts("가\u2028나\r\n\u200b\n다", 600)).toEqual(["1. 가 나", "2. (빈 컷)", "3. 다"]);
-    const sixtyCuts = Array.from({ length: 60 }, (_, index) => `컷${index + 1}`).join("\n");
-    const numbered = numberedScriptCuts(sixtyCuts, 600);
-    expect(numbered).toHaveLength(53);
-    expect(numbered[39]).toBe("40. 컷40");
-    expect(numbered[40]).toBe("(41~48번 컷 8개는 길이 제한으로 생략, 전체 60컷)");
-    expect(numbered[41]).toBe("49. 컷49");
-    expect(numbered.at(-1)).toBe("60. 컷60");
+    const shortCuts = (count: number) => Array.from({ length: count }, (_, index) => `컷${index + 1}`).join("\n");
+    // 한 화 분량은 모두 보낸다.
+    expect(numberedScriptCuts(shortCuts(160))).toHaveLength(160);
+    const numbered = numberedScriptCuts(shortCuts(200));
+    expect(numbered).toHaveLength(161);
+    expect(numbered[119]).toBe("120. 컷120");
+    expect(numbered[120]).toBe("(121~160번 컷 40개는 길이 제한으로 생략, 전체 200컷)");
+    expect(numbered[121]).toBe("161. 컷161");
+    expect(numbered.at(-1)).toBe("200. 컷200");
     // 글자 예산을 넘는 긴 회차도 마지막 컷과 전체 컷 수가 남는다.
     const longCuts = Array.from({ length: 30 }, (_, index) => `${index + 1}번 컷 ${"대사".repeat(13)}`).join("\n");
     const clipped = numberedScriptCuts(longCuts, 500);
@@ -293,61 +293,24 @@ describe("ai-webtoon-storyboard-assist (Claude API 및 보조 기능 통합 검�
     expect(health.readinessScore).toBe(50);
   });
 
-  it("컷 테두리·사선 프레임·여백(Gutter) 그라데이션 연속성 디렉터(Haiku 5.5)와 손가락 관절·소품 파지법 연속성 고정기(Sonnet 5.5)를 검증한다", async () => {
+  it.each([
+    ["컷 테두리·여백", runAssistPanelBorderGutterTensionDirector, { panelBorderSpecs: [] }],
+    ["손에 쥐는 물건", runAssistHandPropGripAnatomyDirector, { characterName: "민지", propNameKo: "", cutGripDirectives: [] }],
+  ])("%s 디렉터는 대본을 보내고, 답하지 못하면 예시로 채우지 않고 null을 준다", async (_label, run, parsed) => {
     connectAssist("claude-sonnet-5-5");
+    const input = { scriptText: "민지: 맵다!\n준호: 물 마셔." };
+    assistParseMock.mockResolvedValueOnce({ message: { model: "claude-sonnet-5-5" }, parsed });
+    await expect(run(input)).resolves.toEqual(parsed);
+    const request = assistParseMock.mock.calls.at(-1)?.[1] as { system: string; messages: { content: string }[] };
+    expect(request.messages[0]?.content).toContain("1. 민지: 맵다!\n2. 준호: 물 마셔.");
+    expect(request.system).toContain("그림은 받지 않았습니다");
 
-    const localBorder = buildDeterministicPanelBorderGutterLock({
-      sceneSummaryKo: "황태자 카시안의 결투 참격 시퀀스",
-      cutCount: 3,
-      peakTensionCutIndex: 2,
-      moodMode: "abyss-combat",
-    });
-    expect(localBorder.panelBorderSpecs).toHaveLength(3);
-    expect(localBorder.panelBorderSpecs[1]?.frameStyle).toBe("diagonal-slash-cut");
-    // 기본 템플릿은 장면을 분석하지 않으므로 점수를 지어내지 않는다(예전 고정 95점).
-    expect(localBorder.overallTensionCurveScore).toBeNull();
+    assistParseMock.mockRejectedValueOnce(new Error("사용량을 다 썼어요."));
+    await expect(run(input)).resolves.toBeNull();
 
-    assistParseMock.mockResolvedValueOnce({
-      message: {
-        model: "claude-haiku-4-5-20251001",
-        usage: { input_tokens: 180, output_tokens: 290 },
-      },
-      parsed: { ...localBorder, overallTensionCurveScore: 91 },
-    });
-
-    const liveBorder = await runAssistPanelBorderGutterTensionDirector({
-      sceneSummaryKo: "황태자 카시안의 결투 참격 시퀀스",
-      cutCount: 3,
-    });
-    expect(liveBorder.source).toBe("claude-live");
-    expect(liveBorder.taskId).toBe("production:panel-border-gutter-tension-lock");
-    expect(liveBorder.overallTensionCurveScore).toBe(91);
-
-    const localGrip = buildDeterministicHandPropGripLock({
-      characterName: "카시안",
-      propNameKo: "청류검(장검)",
-      dominantHand: "right-hand",
-    });
-    expect(localGrip.cutGripDirectives.length).toBeGreaterThanOrEqual(2);
-    expect(localGrip.cutGripDirectives[0]?.negativeAnatomyGuardPrompt).toContain("polydactyly");
-    // 기본 템플릿은 컷을 분석하지 않으므로 점수를 지어내지 않는다(예전 고정 97점).
-    expect(localGrip.anatomyConsistencyScore).toBeNull();
-
-    assistParseMock.mockResolvedValueOnce({
-      message: {
-        model: "claude-sonnet-4-6",
-        usage: { input_tokens: 210, output_tokens: 340 },
-      },
-      parsed: { ...localGrip, anatomyConsistencyScore: 93 },
-    });
-
-    const liveGrip = await runAssistHandPropGripAnatomyDirector({
-      characterName: "카시안",
-      propNameKo: "청류검(장검)",
-      dominantHand: "right-hand",
-    });
-    expect(liveGrip.source).toBe("claude-live");
-    expect(liveGrip.taskId).toBe("production:hand-prop-grip-anatomy-continuity-lock");
-    expect(liveGrip.anatomyConsistencyScore).toBe(93);
+    const controller = new AbortController();
+    controller.abort();
+    assistParseMock.mockRejectedValueOnce(new Error("멈췄어요."));
+    await expect(run(input, { signal: controller.signal })).rejects.toThrow("멈췄어요.");
   });
 });

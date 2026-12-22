@@ -747,6 +747,11 @@
       "import": "./src/studio-authoring-geometry.ts",
       "default": "./src/studio-authoring-geometry.ts"
     },
+    "./studio-clip-run": {
+      "types": "./src/studio-clip-run.ts",
+      "import": "./src/studio-clip-run.ts",
+      "default": "./src/studio-clip-run.ts"
+    },
     "./studio-authoring-reader": {
       "types": "./src/studio-authoring-reader.ts",
       "import": "./src/studio-authoring-reader.ts",

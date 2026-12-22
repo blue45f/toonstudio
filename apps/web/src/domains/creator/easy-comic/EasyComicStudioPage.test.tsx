@@ -12,11 +12,19 @@ import {
   studioRoutePath,
 } from "@/domains/creator/workspace/route-registry";
 import * as studioExport from "../export/studio-export";
-import { EasyComicStudioPage } from "./EasyComicStudioPage";
+import { EasyComicSavedWorkspace, EasyComicStudioPage } from "./EasyComicStudioPage";
+import { createEasyComicLibraryController } from "./easy-comic-project-controller";
 import type { EasyComicLibraryStorage } from "./easy-comic-project-library";
+
+const serverText = vi.hoisted(() => ({ complete: vi.fn() }));
+vi.mock("../workspace/server-ai-client", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../workspace/server-ai-client")>(),
+  completeStudioServerText: serverText.complete,
+}));
 
 let testStorage: EasyComicLibraryStorage;
 beforeEach(() => {
+  serverText.complete.mockReset();
   const data = new Map<string, string>();
   testStorage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => { data.set(key, value); } };
 });
@@ -178,7 +186,7 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", async () => {
     expect(screen.getByTestId("easy-comic-status").textContent).toContain("3번 컷 말풍선 위치를 다듬었어요");
   });
 
-  it("세로 2분할, 다국어 말풍선 인플레이스 재생성, 출연진 회차 간 캐논 고정이 동작한다", async () => {
+  it("세로 2분할, 출연진 회차 간 캐논 고정이 동작한다", async () => {
     window.localStorage.clear();
     render(
       <MemoryRouter initialEntries={["/studio/easy-comic"]}>
@@ -192,17 +200,60 @@ describe("EasyComicStudioPage (쉬운 웹툰 제작실)", async () => {
     expect(screen.getByTestId("easy-comic-panel-5")).toBeTruthy();
     expect(screen.getByTestId("easy-comic-status").textContent).toContain("세로 스크롤 2컷으로 나눴어요");
 
-    // 2. 다국어 말풍선 재생성 (원화 유지 + 겹침 회피)
-    fireEvent.click(screen.getByTestId("easy-comic-localize-bubble-btn"));
-    const dialogue = screen.getByLabelText("선택한 컷 대사 입력") as HTMLTextAreaElement;
-    expect(dialogue.value.length).toBeGreaterThan(0);
-
-    // 3. 출연진 외형 고정 저장 -> CharacterCanonSheet 기록
+    // 2. 출연진 외형 고정 저장 -> CharacterCanonSheet 기록
     const customizer = screen.getByTestId("easy-comic-character-customizer");
     fireEvent.click(within(customizer).getByText("캐릭터 외형 맞춤 (전 컷 일관 유지)"));
     fireEvent.click(screen.getByTestId("easy-comic-save-cast-canon-btn"));
     expect(screen.getByTestId("easy-comic-status").textContent).toContain("캐논 시트에 고정했어요");
     expect(window.localStorage.getItem("toonspectrum:studio-character-canon:v1")).toContain("하늘");
+  });
+
+  it("대사 번역은 서버가 돌려준 번역문으로만 바꾸고 실행 취소로 원문을 되돌린다", async () => {
+    serverText.complete.mockResolvedValueOnce({ ok: true, data: {
+      content: '[{"id":"line-1","text":"It was a really good day."}]', provider: "groq", model: "test", requestId: "r1",
+    } });
+    render(<MemoryRouter initialEntries={["/studio/easy-comic"]}><EasyComicStudioPage storage={testStorage} /></MemoryRouter>);
+    await screen.findByTestId("easy-comic-panel-1");
+    const dialogue = screen.getByLabelText<HTMLTextAreaElement>("선택한 컷 대사 입력");
+    fireEvent.change(dialogue, { target: { value: "진짜 좋은 하루였어." } });
+
+    fireEvent.click(screen.getByTestId("easy-comic-localize-bubble-btn"));
+    await waitFor(() => expect(dialogue.value).toBe("It was a really good day."));
+    expect(screen.getByTestId("easy-comic-translate-status").textContent).toContain("1번 컷 대사를 영어로 바꿨어요");
+    fireEvent.click(screen.getByRole("button", { name: "실행 취소" }));
+    expect(dialogue.value).toBe("진짜 좋은 하루였어.");
+
+    // 번역하지 못하면 미리 적어 둔 문장이나 "[EN]" 꼬리표로 덮어쓰지 않는다.
+    serverText.complete.mockResolvedValueOnce({ ok: false, code: "http_error", error: "AI가 답하지 않았어요." });
+    fireEvent.click(screen.getByTestId("easy-comic-localize-bubble-btn"));
+    await screen.findByText("AI가 답하지 않았어요.");
+    expect(dialogue.value).toBe("진짜 좋은 하루였어.");
+  });
+
+  it("번역하는 동안 고친 대사는 늦게 온 번역문이 덮어쓰지 않는다", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    serverText.complete.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+    render(<MemoryRouter initialEntries={["/studio/easy-comic"]}><EasyComicStudioPage storage={testStorage} /></MemoryRouter>);
+    await screen.findByTestId("easy-comic-panel-1");
+    const dialogue = screen.getByLabelText<HTMLTextAreaElement>("선택한 컷 대사 입력");
+    fireEvent.change(dialogue, { target: { value: "처음 대사" } });
+    fireEvent.click(screen.getByTestId("easy-comic-localize-bubble-btn"));
+    await waitFor(() => expect(serverText.complete).toHaveBeenCalledTimes(1));
+    fireEvent.change(dialogue, { target: { value: "고친 대사" } });
+    finish({ ok: true, data: { content: '[{"id":"line-1","text":"First line"}]', provider: "groq", model: "test", requestId: "r2" } });
+    await waitFor(() => expect(screen.getByTestId("easy-comic-translate-status").textContent).toContain("넣지 않았어요"));
+    expect(dialogue.value).toBe("고친 대사");
+  });
+
+  it("편집기가 변경을 받지 않으면 번역문을 넣었다고 말하지 않는다", async () => {
+    serverText.complete.mockResolvedValueOnce({ ok: true, data: { content: '[{"id":"line-1","text":"First line"}]', provider: "groq", model: "test", requestId: "r3" } });
+    const controller = createEasyComicLibraryController({ actorId: null, storage: testStorage, isCurrent: () => true });
+    render(<MemoryRouter><EasyComicSavedWorkspace controller={{ ...controller, editProject: () => undefined }} /></MemoryRouter>);
+    await screen.findByTestId("easy-comic-panel-1");
+    const before = screen.getByLabelText<HTMLTextAreaElement>("선택한 컷 대사 입력").value;
+    fireEvent.click(screen.getByTestId("easy-comic-localize-bubble-btn"));
+    await waitFor(() => expect(screen.getByTestId("easy-comic-translate-status").textContent).toContain("넣지 않았어요"));
+    expect(screen.getByLabelText<HTMLTextAreaElement>("선택한 컷 대사 입력").value).toBe(before);
   });
 
   it("제목·폴더를 저장하고 다시 열었을 때 원고와 실행 취소 동작을 보존한다", async () => {

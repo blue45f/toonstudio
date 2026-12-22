@@ -13,93 +13,20 @@ import {
   importStudioClipBytes,
 } from "./clip-interchange";
 import type { StudioClipConvertResult } from "./clip-convert";
+import { clipDocument, clipLayer, stubEncoder } from "./clip-convert-test-kit";
 
-function rasterLayer(index: number): ClipLayer {
-  return {
-    index,
-    id: index + 1,
-    parentIndex: null,
-    depth: 0,
-    kind: "raster",
-    layerType: 0,
-    name: `래스터 ${index + 1}`,
-    uuid: null,
-    visible: true,
-    effectiveVisible: true,
-    visibilityRaw: 1,
-    editLocked: false,
-    transparencyLocked: false,
-    positionLocked: false,
-    imageLocked: false,
-    lockRaw: 0,
-    clipToBelow: false,
-    folderFlags: 0,
-    folderCollapsed: false,
-    opacity: 1,
-    opacityRaw: 256,
-    compositeRaw: 0,
-    compositeMode: "normal",
-    passThrough: false,
-    placement: {
-      layerOffsetX: 0,
-      layerOffsetY: 0,
-      renderOffsetX: 0,
-      renderOffsetY: 0,
-      maskOffsetX: 0,
-      maskOffsetY: 0,
-      maskRenderOffsetX: 0,
-      maskRenderOffsetY: 0,
-      drawToRenderOffscreenType: null,
-    },
-    drawColor: null,
-    drawColorEnabled: false,
-    expressionColor: null,
-    extent: { x: 0, y: 0, width: 4, height: 4 },
-    colorMode: "color",
-    initialPixel: [0, 0, 0, 0],
-    pixels: null,
-    storedBlocks: 1,
-    mask: null,
-    text: null,
-    vector: null,
-    effectsAttached: false,
-    effects: null,
-    adjustment: null,
-    gradient: null,
-  };
-}
+const rasterLayer = (index: number): ClipLayer =>
+  clipLayer({ index, kind: "raster", name: `래스터 ${index + 1}`, extent: { x: 0, y: 0, width: 4, height: 4 }, colorMode: "color", initialPixel: [0, 0, 0, 0], storedBlocks: 1 });
 
 function stubDocument(layers: readonly ClipLayer[]): ClipDocumentImportResult {
+  const document = clipDocument(layers);
   return {
-    format: "clip-document",
-    specProfile: "clip-secondary-spec",
-    canvas: {
-      id: 1,
-      unit: "px",
-      unitCode: 0,
-      widthValue: 100,
-      heightValue: 80,
-      resolution: 72,
-      width: 100,
-      height: 80,
-      sizeSource: "pixel-unit",
-      rootFolderId: 1,
-      defaultColorType: 0,
-      channelBytes: 1,
-    },
-    layers,
-    previewPng: null,
+    ...document,
+    canvas: { ...document.canvas, widthValue: 100, heightValue: 80, width: 100, height: 80 },
     warnings: [{ code: "clip-canvas-resolution-default", message: "해상도가 없어 72dpi로 읽었어요.", scope: "metadata" }],
     unsupported: [{ code: "clip-layer-effect-not-applied", message: "레이어 효과를 적용하지 않았어요.", scope: "semantic" }],
-    diagnosticCounts: { warnings: { "clip-canvas-resolution-default": 1 }, unsupported: { "clip-layer-effect-not-applied": 1 } },
-    source: { byteLength: 100, sha256: "00".repeat(32) },
-    brushStyles: null,
-    fillStyles: null,
   };
 }
-
-const stubEncoder = async (rgba: Uint8Array, width: number, height: number): Promise<string> =>
-  `data:image/png;base64,STUB-${width}x${height}-${rgba.length}`;
 
 describe("importStudioClipBytes", () => {
   it("pixelSink으로 받은 픽셀을 이미지 요소로 바꾸고 손실 미리보기를 함께 돌려준다", async () => {
@@ -161,7 +88,7 @@ describe("createStudioClipImportLossPreview", () => {
     const converted: Pick<StudioClipConvertResult, "elements" | "skipped" | "summary"> = {
       elements: [],
       skipped: [{ layerName: "효과 레이어", kind: "레이어 효과", reason: "테두리 효과는 적용하지 않았어요." }],
-      summary: { layers: 1, converted: 0, skipped: 1, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0 },
+      summary: { layers: 1, converted: 0, skipped: 1, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 },
     };
     const preview = createStudioClipImportLossPreview("작업.clip", document, converted, {
       canvasWidth: 100,
@@ -183,7 +110,7 @@ describe("createStudioClipImportLossPreview", () => {
     const converted: Pick<StudioClipConvertResult, "elements" | "skipped" | "summary"> = {
       elements: [{ id: "id-1", type: "image", src: "x".repeat(100), x: 0, y: 0, width: 4, height: 4, rotation: 0 } as never],
       skipped: [],
-      summary: { layers: 1, converted: 1, skipped: 0, raster: 1, vector: 0, text: 0, adjustment: 0, fill: 0 },
+      summary: { layers: 1, converted: 1, skipped: 0, raster: 1, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 },
     };
     const preview = createStudioClipImportLossPreview("작업.clip", document, converted, {
       canvasWidth: 100,

@@ -1,6 +1,7 @@
 import { canonicalJson } from "@toonstudio/studio-project-model/digest";
 import { studioFrameClip } from "@toonstudio/studio-project-model/frame-clip";
 
+import { studioClipBaseIndexes } from "./studio-clip-run";
 import { studioCrdtProjectionGroupKey } from "./studio-crdt-authoring/group-key";
 
 import type { StudioScopedEntityKind, StudioScopedWriteContext, StudioScopedWriteTarget } from "./studio-scoped-write";
@@ -209,23 +210,31 @@ export function studioScopedEntityTouchesTarget(entity: StudioScopedEntityState,
     || (entity.kind !== "group" && matchesTarget(entity, target, state)));
 }
 
+/** 아래 요소의 알파로 잘리는 요소인지. 보정 레이어는 적용 범위가 바로 아래 하나일 때다. */
+function isClippedToBelow(value: Readonly<Record<string, unknown>>): boolean {
+  if (value.type === "adjustment") return value.clipToBelow === true;
+  return Boolean(value.clipBelow ?? (scopedRecord(value.adjustmentLayer)?.scope === "clip-previous"));
+}
+
 /** 페인터 순서에서 다른 객체의 알파·합성을 읽는 실제 의존성을 보존한다. */
 function renderDependencies(state: StudioScopedDocumentState): ReadonlyMap<string, readonly string[]> {
   const dependencies = new Map<string, readonly string[]>();
   for (const [orderKey, order] of state.entityOrder) {
     if (!orderKey.endsWith(":elements")) continue;
+    const clipBases = studioClipBaseIndexes(order.map((key) => {
+      const entity = state.entities.get(key);
+      return { clipped: entity !== undefined && isClippedToBelow(entity.value), groupId: entity?.layerId ?? null };
+    }));
     for (let index = 0; index < order.length; index += 1) {
       const key = order[index], element = key ? state.entities.get(key) : undefined;
       if (!key || !element) continue;
       const prefix = `@render-prefix:${orderKey}:${index}`, previousPrefix = `@render-prefix:${orderKey}:${index - 1}`;
       dependencies.set(prefix, index > 0 ? [previousPrefix, key] : [key]);
       const adjustment = element.value.type === "adjustment" || element.value.adjustmentLayer !== undefined;
+      const clipBase = clipBases[index];
       if (adjustment) {
-        const metadata = scopedRecord(element.value.adjustmentLayer);
-        const isolated = element.value.type === "adjustment" ? element.value.clipToBelow === true
-          : element.value.clipBelow ?? (metadata?.scope === "clip-previous");
-        dependencies.set(key, isolated ? order.slice(Math.max(0, index - 1), index) : index > 0 ? [previousPrefix] : []);
-      } else if (element.value.clipBelow === true) dependencies.set(key, order.slice(Math.max(0, index - 1), index));
+        dependencies.set(key, isClippedToBelow(element.value) ? order.slice(Math.max(0, index - 1), index) : index > 0 ? [previousPrefix] : []);
+      } else if (typeof clipBase === "number") dependencies.set(key, order.slice(clipBase, clipBase + 1));
     }
   }
   return dependencies;

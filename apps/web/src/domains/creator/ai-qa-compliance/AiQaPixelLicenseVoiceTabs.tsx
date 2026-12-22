@@ -1,4 +1,4 @@
-import { CheckCircle2, Globe2, Mic, Paintbrush2, ShieldCheck, ShieldX } from "lucide-react";
+import { CheckCircle2, Globe2, MapPin, Paintbrush2, ShieldCheck, ShieldX } from "lucide-react";
 
 import {
   SAMPLE_VOICE_FEEDBACK_PRESETS,
@@ -56,7 +56,7 @@ export function PixelHunterTabView({
           <div>
             <div className="qa-row">
               <Paintbrush2 size={16} aria-hidden />
-              <strong>{bt("4. 채색 빈틈 · 선 밖 넘침 · 지우개 잔여물 픽셀 헌터", "4. Pixel Artifact Hunter & Batch Cleanup")}</strong>
+              <strong>{bt("4. 채색 빈틈·선 밖 넘침·지우개 자국", "4. Coloring gaps, bleeds, and eraser marks")}</strong>
               <span
                 className="qa-badge"
                 data-testid="qa-pixel-verdict"
@@ -77,11 +77,11 @@ export function PixelHunterTabView({
               disabled={report.artifacts.length === 0}
               onClick={onRunCleanup}
             >
-              {bt("1클릭 일괄 클린업", "1-Click Batch Cleanup")}
+              {bt("예시 그림 정리해 보기", "Clean up the sample image")}
             </button>
             {isCleaned ? (
               <button type="button" className="qa-btn" onClick={onResetSample}>
-                {bt("원본 복원", "Restore sample")}
+                {bt("예시 되돌리기", "Restore sample")}
               </button>
             ) : null}
           </div>
@@ -102,7 +102,7 @@ export function PixelHunterTabView({
           <strong>{bt("좌표 핀 목록", "Detected Pin Coordinates")}</strong>
           <ul className="qa-list" style={{ marginTop: "0.625rem" }} data-testid="qa-pixel-artifact-list">
             {report.artifacts.length === 0 ? (
-              <li className="qa-item">{bt("모든 채색 빈틈, 넘침, 잔여물 픽셀이 정리됐어요.", "All pixel artifacts are cleaned.")}</li>
+              <li className="qa-item">{bt("예시 그림에 남은 결함이 없어요.", "No defects are left in the sample image.")}</li>
             ) : (
               report.artifacts.map((pin) => (
                 <li key={pin.id} className="qa-item">
@@ -209,7 +209,7 @@ export function MultilingualBalloonTabView({
 }
 
 /**
- * 탭 6: 출판 전 폰트·3D·브러시 상업 라이선스 차단 게이트 (Fail-Closed)
+ * 예시 6: 폰트·3D·브러시의 상업 이용 라이선스 확인
  */
 export function CommercialRightsGateTabView({
   report,
@@ -229,7 +229,7 @@ export function CommercialRightsGateTabView({
           <div>
             <div className="qa-row">
               {report.canPublish ? <ShieldCheck size={16} aria-hidden /> : <ShieldX size={16} aria-hidden />}
-              <strong>{bt("6. 출판 전 폰트, 3D, 브러시 상업 라이선스 게이트", "6. Pre-Publish Commercial Rights Gate")}</strong>
+              <strong>{bt("6. 폰트·3D·브러시의 상업 이용 라이선스", "6. Commercial licenses for fonts, 3D, and brushes")}</strong>
               <span
                 className="qa-badge"
                 data-testid="qa-rights-verdict"
@@ -240,8 +240,10 @@ export function CommercialRightsGateTabView({
             </div>
             <p className="qa-item-meta">
               {report.canPublish
-                ? bt("모든 폰트, 3D, 브러시의 상업 라이선스가 검증되어 출판 가능해요.", "All assets verified for commercial publishing.")
-                : `차단 소재 ${report.blockedCount}건(영향 컷: ${report.blockedCutNumbers.join(", ")}컷): Fail-Closed 정책으로 출판이 잠겨 있어요.`}
+                ? bt("예시 회차에 막힌 소재가 없는 상태예요. 내 작품의 라이선스는 확인하지 않아요.", "The sample episode has no blocked assets. This doesn't check the licenses in your own work.")
+                : bt("예시 회차에서 막힌 소재 {count}건 ({cuts}컷)", "{count} blocked assets in the sample episode (cuts {cuts})")
+                    .replace("{count}", String(report.blockedCount))
+                    .replace("{cuts}", report.blockedCutNumbers.join(", "))}
             </p>
           </div>
           {!report.canPublish ? (
@@ -252,7 +254,7 @@ export function CommercialRightsGateTabView({
               onClick={onSwapAllSafe}
             >
               <CheckCircle2 size={15} aria-hidden />
-              {bt("검증 CC0/상업 무료 소재 일괄 교체", "Swap all to verified CC0/free")}
+              {bt("예시 소재 모두 바꿔 보기", "Swap every blocked sample asset")}
             </button>
           ) : null}
         </div>
@@ -260,7 +262,7 @@ export function CommercialRightsGateTabView({
 
       <ul className="qa-list" data-testid="qa-rights-violations">
         {report.violations.length === 0 ? (
-          <li className="qa-item">{bt("출판 차단 소재가 없어요. 상업 연재 내보내기를 진행할 수 있어요.", "No blocked assets remaining.")}</li>
+          <li className="qa-item">{bt("예시 회차에 막힌 소재가 없어요.", "No blocked assets are left in the sample episode.")}</li>
         ) : (
           report.violations.map((v) => {
             const firstAlt = v.recommendedAlternatives[0];
@@ -282,7 +284,9 @@ export function CommercialRightsGateTabView({
                       data-testid={`qa-rights-swap-${v.assetId}`}
                       onClick={() => onSwapAsset(v.assetId, firstAlt.alternativeId)}
                     >
-                      {firstAlt.name} ({firstAlt.licenseBadge}) 교체
+                      {bt("{name} ({license})(으)로 바꿔 보기", "Try {name} ({license})")
+                        .replace("{name}", firstAlt.name)
+                        .replace("{license}", firstAlt.licenseBadge)}
                     </button>
                   ) : null}
                 </div>
@@ -297,7 +301,7 @@ export function CommercialRightsGateTabView({
 }
 
 /**
- * 탭 7: PD/AD 음성 피드백 → 컷 자동 핀 + 수정 전/후 와이프 비교 승인
+ * 예시 7: PD·AD 피드백 문장을 컷 핀으로 옮기고 수정 전후를 비교해 승인
  */
 export function VoicePinWipeTabView({
   transcriptInput,
@@ -329,12 +333,12 @@ export function VoicePinWipeTabView({
     <section className="qa-panel" data-testid="qa-panel-voice">
       <div className="qa-card">
         <div className="qa-row">
-          <Mic size={16} aria-hidden />
-          <strong>{bt("7. PD/AD 음성 피드백 → 컷 자동 핀 · Before/After 와이프 승인", "7. Voice QA Feedback to Cut Pin & Wipe Approval")}</strong>
+          <MapPin size={16} aria-hidden />
+          <strong>{bt("7. PD·AD 피드백 문장을 컷 핀으로 · 수정 전후 비교 승인", "7. PD/AD feedback to cut pins, with before/after approval")}</strong>
         </div>
         <div className="qa-row" style={{ marginTop: "0.75rem" }}>
           <label className="sr-only" htmlFor="qa-voice-transcript-input">
-            {bt("PD/AD 음성 피드백 입력", "Voice QA feedback input")}
+            {bt("PD·AD 피드백 문장", "PD/AD feedback")}
           </label>
           <input
             id="qa-voice-transcript-input"
@@ -351,7 +355,7 @@ export function VoicePinWipeTabView({
             data-testid="qa-voice-create-pin-btn"
             onClick={() => onCreatePinFromTranscript(transcriptInput, "PD")}
           >
-            {bt("컷 자동 핀 생성", "Parse & Create Pin")}
+            {bt("예시 목록에 핀 추가", "Add a pin to the sample list")}
           </button>
         </div>
         <div className="qa-row" style={{ marginTop: "0.5rem" }}>
@@ -370,7 +374,7 @@ export function VoicePinWipeTabView({
 
       <div className="qa-two-col">
         <div className="qa-card">
-          <strong>{bt("자동 생성 핀 티켓 목록", "Generated Pin Tickets")}</strong>
+          <strong>{bt("예시 핀 목록", "Sample pins")}</strong>
           <ul className="qa-list" style={{ marginTop: "0.625rem" }} data-testid="qa-voice-ticket-list">
             {tickets.map((ticket) => (
               <li key={ticket.ticketId} className="qa-item">
@@ -458,7 +462,7 @@ export function VoicePinWipeTabView({
                 data-testid="qa-voice-submit-fix-btn"
                 onClick={() => onSubmitFix(activeTicket.ticketId)}
               >
-                수정본 제출
+                {bt("수정본 제출해 보기", "Try submitting a revision")}
               </button>
               <button
                 type="button"
@@ -466,7 +470,7 @@ export function VoicePinWipeTabView({
                 data-testid="qa-voice-approve-btn"
                 onClick={() => onApproveTicket(activeTicket.ticketId)}
               >
-                와이프 비교 승인
+                {bt("승인해 보기", "Try approving")}
               </button>
               <button
                 type="button"
@@ -474,7 +478,7 @@ export function VoicePinWipeTabView({
                 data-testid="qa-voice-revision-btn"
                 onClick={() => onRequestRevision(activeTicket.ticketId)}
               >
-                재수정 요청
+                {bt("재수정 요청해 보기", "Try requesting changes")}
               </button>
             </div>
           </div>

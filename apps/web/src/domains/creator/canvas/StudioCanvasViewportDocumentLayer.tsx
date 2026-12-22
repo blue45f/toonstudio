@@ -1,5 +1,5 @@
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
-import { buildStudioLiveAdjustmentRenderTree, isStudioLiveAdjustment, studioLiveAdjustmentRenderRevision, studioLiveAdjustmentObjectRevision, type StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
+import { buildStudioLiveAdjustmentRenderTree, isStudioLiveAdjustment, studioElementComposite, studioLiveAdjustmentRenderRevision, studioLiveAdjustmentObjectRevision, type StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 import { resolveStudioCanvasRenderElements } from "../studio-blend-preview";
 import { isAdjustmentEl } from "../layer/studio-adjustment-element-guard";
 import { StudioAdjustmentElLazyBoundary } from "./StudioAdjustmentElLazyBoundary";
@@ -19,6 +19,8 @@ import { StudioDrawNode } from "../brush/StudioDrawNode";
 import { reconcileStudioInkwashWashWithDocument } from "../brush/studio-wet-ink-brush-runtime";
 import { ClipMaskGroup } from "../workspace/ClipMaskGroup";
 import { shouldApplyLayerMask } from "../layer/studio-layer-mask";
+import { studioLayerMaskElement } from "../layer/studio-layer-mask-element";
+import { createStudioClipBaseResolver } from "../layer/studio-clip-base";
 import { imageFilterCacheKey } from "../render/studio-konva-filter-fields";
 import { studioAdjustmentStackToFilterFields } from "../filter/adjustment-stack";
 import { resolveTimelineComposite, resolveTimelineTransforms } from "../timeline/anim-tracks";
@@ -755,6 +757,31 @@ export function StudioCanvasViewportDocumentLayer({
                       .map((pel, pIdx) => renderEl(pel, pIdx, { asMask: true }))}
                   </Group>
                 ) : null;
+                const clipBaseAt = createStudioClipBaseResolver(canvasRenderElements, (element) =>
+                  !isEffectivelyHidden(element, groups) && !localHiddenElementIds.has(element.id));
+                // 자기 완결형 마스크(maskSrc)가 있으면 그 알파로 자른 ClipMaskGroup으로 한 번 더 감싼다.
+                // clipBelow와는 별개 축이고 교집합이어야 하므로, 클리핑보다 먼저 적용한다.
+                const renderWithOwnMask = (el: El, idx: number, opts: { asMask?: boolean; compositeOverride?: string } = {}) => {
+                  if (el.type !== "image" || !el.maskSrc || !shouldApplyLayerMask(el)) return renderEl(el, idx, opts);
+                  // The sandwich content must composite `source-in` against its mask sibling — ALWAYS,
+                  // not only when the caller wanted source-in for the element itself. Passing it through
+                  // with `source-over` covered the mask instead of being clipped by it. The caller's
+                  // intent (the element's blend mode, or clipBelow's source-in) moves onto the cached
+                  // sandwich root, where it applies exactly once to the already-masked result.
+                  const mck = [
+                    el.id, "mask",
+                    studioLiveAdjustmentObjectRevision(el),
+                    studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(el.id) ?? "authoritative",
+                    el.maskSrc, JSON.stringify(elBounds(el)), el.rotation ?? 0,
+                  ].join("|");
+                  return (
+                    <ClipMaskGroup key={`${el.id}-mask`} layerMaskOwnerId={opts.asMask ? undefined : el.id} cacheKey={mck}
+                      composite={(opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation}>
+                      {renderEl(studioLayerMaskElement(el, el.maskSrc), idx, { asMask: true })}
+                      {renderEl(el, idx, { ...opts, compositeOverride: "source-in" })}
+                    </ClipMaskGroup>
+                  );
+                };
                 const renderDocumentElement = (el: El, idx: number, compositeOverride?: string,
                   asMask = false, clipBase?: StudioLiveAdjustmentRenderTree) => {
                   if (isEffectivelyHidden(el, groups) || localHiddenElementIds.has(el.id)) return null; // 숨긴 레이어/그룹 + "나만 숨기기"는 렌더·내보내기에서 제외
@@ -770,103 +797,28 @@ export function StudioCanvasViewportDocumentLayer({
                     el.id,
                     canonicalDryMediaHiddenElementId,
                   )) return null;
-                  const base = el.clipBelow && idx > 0 ? canvasRenderElements[idx - 1] : null;
-                  // 자기 완결형 마스크(el.maskSrc) — clipBelow와 별개 축, 교집합으로 합성해야 하므로
-                  // clipBelow보다 먼저 적용해 "이미 마스크 적용된 노드"를 만든다.
-                  const maskOn = el.type === "image" && shouldApplyLayerMask(el as ImageEl);
-                  // renderEl(el, idx, opts)를 그대로 호출하되, 마스크가 있으면 그 결과를 "자기 자신의
-                  // maskSrc로 자른 ClipMaskGroup"으로 한 번 더 감싼다. opts는 clipBelow 분기
-                  // (source-in override)와 평범한 분기(opts={}) 양쪽에서 재사용된다.
-                  const renderWithOwnMask = (opts: { compositeOverride?: string } = {}) => {
-                    if (!maskOn) return renderEl(el, idx, { ...opts, asMask });
-                    // The sandwich content must composite `source-in` against its mask sibling —
-                    // ALWAYS, not only when the caller wanted source-in for the element itself.
-                    // The plain branch used to pass the content through with `source-over`, which
-                    // covered the mask instead of being clipped by it: painting on the mask
-                    // measurably changed nothing. The caller's intent (the element's blend mode,
-                    // or clipBelow's source-in) moves onto the cached sandwich root instead, where
-                    // it applies exactly once to the flattened, already-masked result.
-                    const content = renderEl(el, idx, { ...opts, asMask, compositeOverride: "source-in" });
-                    const imgEl = el as ImageEl;
-                    const maskSrc = (el as El).maskSrc;
-                    // 마스크 노드는 최소 필드만 새로 구성한다(el 스프레드 후 필터 필드를 하나하나
-                    // undefined로 지우는 방식은 필드 하나만 빠뜨려도 마스크에 필터가 새어들어가는
-                    // 실수를 낳기 쉽다 — 순수 알파 스텐실 용도이므로 기하 정보만 필요).
-                    const maskEl = {
-                      id: `${el.id}__mask`,
-                      type: "image",
-                      src: maskSrc!,
-                      x: imgEl.x,
-                      y: imgEl.y,
-                      width: imgEl.width,
-                      height: imgEl.height,
-                      rotation: imgEl.rotation,
-                      flipped: imgEl.flipped,
-                      flippedY: imgEl.flippedY,
-                    } as ImageEl;
-                    const mck = [
-                      el.id, "mask",
-                      studioLiveAdjustmentObjectRevision(el),
-                      studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(el.id)
-                        ?? "authoritative",
-                      maskSrc,
-                      JSON.stringify(elBounds(el)),
-                      imgEl.rotation ?? 0,
-                    ].join("|");
-                    // What the caller wanted for the element — clipBelow's source-in, or the
-                    // element's own blend mode — now rides on the sandwich root. Without this the
-                    // nested clipBelow+mask case clipped by its own mask but no longer by the
-                    // layer below, and a masked layer's blend mode silently vanished.
-                    const sandwichComposite = (opts.compositeOverride ??
-                      (el.blendMode && el.blendMode !== "source-over" ? el.blendMode : undefined)) as
-                      | Konva.NodeConfig["globalCompositeOperation"]
-                      | undefined;
-                    return (
-                      <ClipMaskGroup
-                        key={`${el.id}-mask`}
-                        layerMaskOwnerId={el.id}
-                        cacheKey={mck}
-                        {...(sandwichComposite ? { composite: sandwichComposite } : {})}
-                      >
-                        {renderEl(maskEl, idx, { asMask: true })}
-                        {content}
-                      </ClipMaskGroup>
-                    );
-                  };
-                  if (clipBase) {
-                    return <ClipMaskGroup key={el.id}
-                      cacheKey={`${studioLiveAdjustmentObjectRevision(el)}:${studioLiveAdjustmentRenderRevision(clipBase)}:${adjustmentContextRevision}`}>
-                      {renderAdjustmentTree(clipBase, true, `${el.id}:clip-mask:`)}
-                      {renderWithOwnMask({ compositeOverride: "source-in" })}
-                    </ClipMaskGroup>;
-                  }
-                  if (base && !isEffectivelyHidden(base, groups) && !localHiddenElementIds.has(base.id)) {
-                    // 알파 정밀 클리핑: 베이스 사본(마스크) + 자식(source-in)을 캐시 그룹에 담아 베이스 알파로만 자른다.
-                    const ck = [
-                      el.id, base.id,
-                      studioLiveAdjustmentObjectRevision(el), studioLiveAdjustmentObjectRevision(base),
-                      nodeEditDraft && (nodeEditDraft.elId === el.id || nodeEditDraft.elId === base.id)
-                        ? studioLiveAdjustmentObjectRevision(nodeEditDraft) : "authoritative",
-                      studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(el.id)
-                        ?? "authoritative",
-                      studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(base.id)
-                        ?? "authoritative",
-                      imageFilterCacheKey(el as ImageEl), imageFilterCacheKey(base as ImageEl),
-                      (el as { src?: string }).src ?? "",
-                      (base as { src?: string }).src ?? "",
-                      JSON.stringify(elBounds(el)), JSON.stringify(elBounds(base)),
-                      (el as { rotation?: number }).rotation ?? 0,
-                      (base as { rotation?: number }).rotation ?? 0,
-                      maskOn ? ((el as El).maskSrc ?? "") : "", // 마스크가 캐시 키에도 반영되게.
-                    ].join("|");
-                    return (
-                      <ClipMaskGroup key={el.id} cacheKey={ck}>
-                        {renderEl(base, idx - 1, { asMask: true })}
-                        {renderWithOwnMask({ compositeOverride: "source-in" })}
-                      </ClipMaskGroup>
-                    );
-                  }
-                  return renderWithOwnMask({ compositeOverride });
+                  // 알파 정밀 클리핑: 기준 사본(마스크)과 자식(source-in)을 캐시 그룹에 담아 기준의 알파로만 자른다.
+                  const elementRevision = (target: El) => [
+                    target.id, studioLiveAdjustmentObjectRevision(target),
+                    nodeEditDraft?.elId === target.id ? studioLiveAdjustmentObjectRevision(nodeEditDraft) : "authoritative",
+                    studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(target.id) ?? "authoritative",
+                    imageFilterCacheKey(target as ImageEl), JSON.stringify(elBounds(target)),
+                  ].join("|");
+                  const base = clipBase ? null : clipBaseAt(idx);
+                  const mask = clipBase
+                    ? { revision: `${studioLiveAdjustmentRenderRevision(clipBase)}:${adjustmentContextRevision}`,
+                        node: renderAdjustmentTree(clipBase, true, `${el.id}:clip-mask:`) }
+                    : base && { revision: elementRevision(base.element),
+                        node: renderWithOwnMask(base.element, base.index, { asMask: true, compositeOverride: "source-over" }) };
+                  if (!mask) return renderWithOwnMask(el, idx, { asMask, compositeOverride });
+                  // 자식의 합성 모드는 바깥 그룹에 건다. 안쪽은 source-in이 차지하므로, 자른 결과를 페이지에 겹칠 때 한 번 쓴다.
+                  return (
+                    <ClipMaskGroup key={el.id} cacheKey={`${elementRevision(el)}:${mask.revision}`}
+                      composite={(compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation}>
+                      {mask.node}
+                      {renderWithOwnMask(el, idx, { asMask, compositeOverride: "source-in" })}
+                    </ClipMaskGroup>
+                  );
                 };
                 const adjustmentContextRevision = [
                   timelinePlayhead, timelinePreviewFrame,

@@ -112,19 +112,39 @@ interface SpacingEntry {
   readonly message: string;
 }
 
+/**
+ * '할·먹을·하실'처럼 의존명사 '수' 앞에 오는 관형형의 끝 글자. '실수·철수·별수'처럼 '수'가 앞말과 한 낱말인
+ * 명사를 갈라놓지 않도록 자주 쓰는 끝 글자만 둔다.
+ */
+const BEFORE_DEPENDENT_SU =
+  "할|갈|올|볼|줄|될|알|살|쓸|을|를|릴|킬|낼|들|날|울|칠|틸|딜|이길|(?<=[가-힣])일|(?<=[하가오보드주으되계])실";
+
+/** '이것·아무것'처럼 '것'까지가 한 낱말인 말. 앞을 띄우지 않는다. */
+const WORDS_BEFORE_GEOT = "이|그|저|요|아무|날|탈|들|별|새|헌|옛";
+
 const SPACING_PATTERNS: readonly SpacingEntry[] = [
   {
-    pattern: /것같(다|아|요|네|은|고|지)/g,
-    replacement: "것 같$1",
+    pattern: new RegExp(`(?<![가-힣])(?!(?:${WORDS_BEFORE_GEOT})것)([가-힣]+)것같(다|아|요|네|은|고|지)`, "g"),
+    replacement: "$1 것 같$2",
+    message: "'그런 것 같다'처럼 의존명사 '것'은 앞뒤를 모두 띄어 써요.",
+  },
+  {
+    pattern: new RegExp(`(?<![가-힣])((?:${WORDS_BEFORE_GEOT})?것)같(다|아|요|네|은|고|지)`, "g"),
+    replacement: "$1 같$2",
     message: "'것 같다'는 의존명사 '것'을 띄어 써요.",
   },
   {
-    pattern: /수있(다|어|는|을|고|네)/g,
+    pattern: new RegExp(`([가-힣]*(?:${BEFORE_DEPENDENT_SU}))수(있|없)`, "g"),
+    replacement: "$1 수 $2",
+    message: "'할 수 있다'처럼 의존명사 '수'는 앞뒤를 모두 띄어 써요.",
+  },
+  {
+    pattern: new RegExp(`(?<!${BEFORE_DEPENDENT_SU})수있(다|어|는|을|고|네)`, "g"),
     replacement: "수 있$1",
     message: "'할 수 있다'처럼 의존명사 '수'를 띄어 써요.",
   },
   {
-    pattern: /수없(다|어|는|을|고|네)/g,
+    pattern: new RegExp(`(?<!${BEFORE_DEPENDENT_SU})수없(다|어|는|을|고|네)`, "g"),
     replacement: "수 없$1",
     message: "'할 수 없다'처럼 의존명사 '수'를 띄어 써요.",
   },
@@ -229,20 +249,34 @@ export function checkDialogueSpelling(
 
     // 띄어쓰기 — 의존명사 붙음. 여러 규칙의 매치를 본문 순서대로 모은다.
     // 규칙별 순회 그대로 두면 규칙 순서(것→수)로 나와 읽기 순서와 어긋난다.
-    const spacingMatches: { readonly start: number; readonly text: string; readonly entry: SpacingEntry }[] = [];
+    const spacingMatches: { readonly start: number; readonly end: number; readonly entry: SpacingEntry }[] = [];
     for (const entry of SPACING_PATTERNS) {
       for (const match of text.matchAll(entry.pattern)) {
-        spacingMatches.push({ start: match.index ?? 0, text: match[0], entry });
+        const start = match.index ?? 0;
+        spacingMatches.push({ start, end: start + match[0].length, entry });
       }
     }
     spacingMatches.sort((left, right) => left.start - right.start);
-    for (const found of spacingMatches) {
-      push(item, "spacing-dependent-noun", "warning", found.entry.message, {
-        matchText: found.text,
+    // '할수있을것같아'처럼 겹치는 구간은 한 건으로 묶는다. 따로 두면 같은 자리에서 시작해 id가 겹치고,
+    // 하나만 적용했을 때 '할수있을 것 같아'처럼 덜 고친 대사가 남는다.
+    const spacingSpans: { start: number; end: number; entries: SpacingEntry[] }[] = [];
+    for (const { start, end, entry } of spacingMatches) {
+      const last = spacingSpans.at(-1);
+      if (last && start < last.end) {
+        last.end = Math.max(last.end, end);
+        last.entries.push(entry);
+      } else {
+        spacingSpans.push({ start, end, entries: [entry] });
+      }
+    }
+    for (const { start, end, entries } of spacingSpans) {
+      const matchText = text.slice(start, end);
+      push(item, "spacing-dependent-noun", "warning", [...new Set(entries.map((entry) => entry.message))].join(" "), {
+        matchText,
         fix: {
-          start: found.start,
-          end: found.start + found.text.length,
-          replacement: found.text.replace(found.entry.pattern, found.entry.replacement),
+          start,
+          end,
+          replacement: entries.reduce((fixed, entry) => fixed.replace(entry.pattern, entry.replacement), matchText),
         },
       });
     }

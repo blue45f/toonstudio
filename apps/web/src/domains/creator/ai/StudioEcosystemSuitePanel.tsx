@@ -1,13 +1,6 @@
 /**
- * StudioPhase6EcosystemSuitePanel.tsx
- *
- * Phase 6 글로벌·국내 20대 웹툰/만화 AI 경쟁사 생태계 내재화 워크벤치 (신규 6대 AI 엔진 + Task-Aware Smart Model Router 표시):
- * - 탭 1: NovelAI V4.5/V5 다중 캐릭터 X/Y 공간 좌표 분리 & Vibe Transfer 디렉터 (`claude-sonnet-5-5`)
- * - 탭 2: MangaFlow Studio & DiffSensei 캐릭터 동일성(ArcFace) & 말풍선 꼬리 벡터 디렉터 (`claude-sonnet-5-5`)
- * - 탭 3: 그림나비(Glimnavi) 휴먼인더루프 브러시 컬러 힌트 스트로크 자동 채색 디렉터 (`claude-haiku-5-5`)
- * - 탭 4: 스냅툰(Snaptoon) & 에이콘3D(ACON3D) 3D 배경 툰셰이더·환경광 디렉터 (`claude-haiku-5-5`)
- * - 탭 5: 더컬쳐툰·마이닝5000·Storyflow 웹소설→웹툰 각색 & 2차 IP OSMU 스코어카드 (`claude-opus-5-5`)
- * - 탭 6: ToonCrafter/AniDoc 인비트윈 동화 보간 & Krita/Comistitch 무한 캔버스 스티칭 (`claude-sonnet-5-5`)
+ * 컷 연출 지시 10가지. 대본 글을 AI에 보내 그릴 때 따를 지시를 받는다.
+ * 실행 전에는 예시 인물로 쓴 기본 템플릿을 보여 주고, 무엇을 보고 있는지는 StudioAssistResultSource가 늘 알린다.
  */
 
 import {
@@ -20,16 +13,16 @@ import {
   Layers,
   Palette,
   ShieldAlert,
-  ShieldCheck,
   SlidersHorizontal,
+  UserRound,
   Wand2,
+  type LucideIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { summarizeCreatorModelRouterCatalog } from "./assist/assist-creator-model-router";
 import {
   buildLocalAsymmetricCostumePropWoundLedgerReport,
   buildLocalCameraAxisEyelineHeightLockReport,
@@ -51,19 +44,12 @@ import {
   runAssistNovelAiMultiCharVibeDirector,
   runAssistSnaptoon3dEnvironmentShaderDirector,
   runAssistToonCrafterInbetweenAndStitchDirector,
-  type AsymmetricCostumePropWoundLedgerReport,
-  type CameraAxisEyelineHeightLockReport,
-  type CrossCutColorScriptAlbedoLockReport,
-  type GlimnaviColorHintReport,
-  type MangaFlowIdentityVerificationReport,
-  type MicroExpressionActingContinuityReport,
-  type NovelAdaptationAndIpExpansionReport,
-  type NovelAiMultiCharVibeReport,
-  type Phase6EcosystemEnvelope,
-  type Snaptoon3dEnvironmentShaderReport,
-  type ToonCrafterInbetweenAndStitchReport,
+  type OsmuMediaNote,
+  type StoryArchetypeKind,
 } from "./assist/assist-ecosystem-suite";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
+import { StudioAssistResultSource } from "./StudioAssistResultSource";
+import { useAssistTemplateRun, type AssistRunStatus } from "./use-assist-template-run";
 
 export type Phase6EcosystemTabId =
   | "novelai-multi-char-vibe"
@@ -86,69 +72,81 @@ const PHASE6_TABS: readonly {
   readonly id: Phase6EcosystemTabId;
   readonly labelKo: string;
   readonly badgeKo: string;
-  readonly tierBadgeKo: string;
 }[] = [
-  {
-    id: "novelai-multi-char-vibe",
-    labelKo: "다중 캐릭터 좌표 · Vibe Transfer",
-    badgeKo: "NovelAI V4.5/V5",
-    tierBadgeKo: "Sonnet 5.5",
-  },
-  {
-    id: "mangaflow-identity-audit",
-    labelKo: "ArcFace 동일성 · 말풍선 꼬리 벡터",
-    badgeKo: "MangaFlow · DiffSensei",
-    tierBadgeKo: "Sonnet 5.5",
-  },
-  {
-    id: "glimnavi-color-hint",
-    labelKo: "브러시 컬러 힌트 · Close-Gap 채색",
-    badgeKo: "그림나비(Glimnavi)",
-    tierBadgeKo: "Haiku 5.5",
-  },
-  {
-    id: "snaptoon-acon3d-shader",
-    labelKo: "3D 배경 툰셰이더 · 창문 발광",
-    badgeKo: "스냅툰 · ACON3D",
-    tierBadgeKo: "Haiku 5.5",
-  },
-  {
-    id: "culturetoon-osmu-adaptation",
-    labelKo: "웹소설 각색 · 2차 IP OSMU",
-    badgeKo: "더컬쳐툰 · 마이닝5000",
-    tierBadgeKo: "Opus 5.5",
-  },
-  {
-    id: "tooncrafter-krita-stitch",
-    labelKo: "인비트윈 동화 · Comistitch 분할",
-    badgeKo: "ToonCrafter · Krita",
-    tierBadgeKo: "Sonnet 5.5",
-  },
-  {
-    id: "asymmetric-costume-wound-ledger",
-    labelKo: "비대칭 복식·흉터·무기 비례·부상 원장",
-    badgeKo: "좌우반전 0% 일관성",
-    tierBadgeKo: "Sonnet 5.5",
-  },
-  {
-    id: "camera-axis-eyeline-height-lock",
-    labelKo: "180° 시선 축 · 다중 인물 키 차이 락",
-    badgeKo: "공간·신장 일관성",
-    tierBadgeKo: "Opus 5.5",
-  },
-  {
-    id: "cross-cut-color-albedo-lock",
-    labelKo: "컷간 피부·의상 고유색(Albedo) 고정기",
-    badgeKo: "Delta-E 컬러스크립트",
-    tierBadgeKo: "Haiku 5.5",
-  },
-  {
-    id: "micro-expression-acting-continuity",
-    labelKo: "FACS 미세 표정 · 시선 궤적 연속성",
-    badgeKo: "감정선 관성 액팅",
-    tierBadgeKo: "Sonnet 5.5",
-  },
+  { id: "novelai-multi-char-vibe", labelKo: "두 인물 배치 · 화풍 참고", badgeKo: "인물 영역 나누기" },
+  { id: "mangaflow-identity-audit", labelKo: "인물 외형 유지 · 말풍선 꼬리 방향", badgeKo: "컷마다 같은 인물" },
+  { id: "glimnavi-color-hint", labelKo: "색 힌트 · 끊긴 선 잇기", badgeKo: "부위별 색과 레이어" },
+  { id: "snaptoon-acon3d-shader", labelKo: "3D 배경 빛 · 카메라", badgeKo: "시간대별 조명" },
+  { id: "culturetoon-osmu-adaptation", labelKo: "웹소설 각색 · 다른 매체로 옮기기", badgeKo: "독백을 장면으로" },
+  { id: "tooncrafter-krita-stitch", labelKo: "동작 연결 · 세로 분할", badgeKo: "프레임 수와 자르는 위치" },
+  { id: "asymmetric-costume-wound-ledger", labelKo: "한쪽 특징 · 무기 크기 · 부상", badgeKo: "좌우 반전 방지" },
+  { id: "camera-axis-eyeline-height-lock", labelKo: "시선 방향 · 인물 키 차이", badgeKo: "마주 선 장면" },
+  { id: "cross-cut-color-albedo-lock", labelKo: "피부 · 머리 · 옷 기본색", badgeKo: "컷마다 같은 색" },
+  { id: "micro-expression-acting-continuity", labelKo: "표정 · 시선 이어 가기", badgeKo: "감정 흐름" },
 ];
+
+const STORY_ARCHETYPE_LABEL: Readonly<Record<StoryArchetypeKind, string>> = {
+  "heros-journey": "영웅의 여정",
+  "regression-revenge": "회귀·복수",
+  "contract-romance": "계약 로맨스",
+  "dungeon-awakening": "던전·각성",
+  "mystery-thriller": "미스터리·스릴러",
+};
+
+const MEDIA_FORMAT_LABEL: Readonly<Record<OsmuMediaNote["mediaFormat"], string>> = {
+  "k-drama-series": "드라마",
+  "ott-animation": "애니메이션",
+  "audio-drama": "오디오 드라마",
+  "short-form-reels": "숏폼 영상",
+  "character-game": "캐릭터 게임",
+};
+
+const CARD_CLASS = "rounded border border-line bg-panel/80 p-1.5";
+
+/** 탭 하나: 제목, 대본에 넣을 한 줄과 넣기 버튼, 컷별 카드. */
+function DirectionSection({
+  icon: Icon,
+  title,
+  linePrefix,
+  summary,
+  threeColumns = false,
+  onAppend,
+  children,
+}: {
+  readonly icon: LucideIcon;
+  readonly title: string;
+  readonly linePrefix: string;
+  readonly summary: string;
+  readonly threeColumns?: boolean;
+  readonly onAppend: (line: string) => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs [word-break:keep-all]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-semibold text-fg">
+          <Icon className="mr-1 inline size-3 text-accent" aria-hidden="true" />
+          {title}
+        </span>
+        <button
+          type="button"
+          onClick={() => onAppend(`[${linePrefix}] ${summary}`)}
+          className={cn(
+            "inline-flex min-h-11 shrink-0 items-center rounded border border-line bg-panel px-2 text-xs font-medium text-fg-2 hover:text-fg",
+            STUDIO_EASE,
+            STUDIO_FOCUS_RING,
+          )}
+        >
+          콘티 지시문에 추가
+        </button>
+      </div>
+      <p className="text-fg-2">{summary}</p>
+      <div className={cn("grid grid-cols-1 gap-1", threeColumns ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export function StudioPhase6EcosystemSuitePanel({
   assistInput,
@@ -157,120 +155,76 @@ export function StudioPhase6EcosystemSuitePanel({
   const [activeTab, setActiveTab] = useState<Phase6EcosystemTabId>("novelai-multi-char-vibe");
   const [isRunning, setIsRunning] = useState(false);
 
-  const [novelAiEnv, setNovelAiEnv] =
-    useState<Phase6EcosystemEnvelope<NovelAiMultiCharVibeReport> | null>(null);
-  const [mangaFlowEnv, setMangaFlowEnv] =
-    useState<Phase6EcosystemEnvelope<MangaFlowIdentityVerificationReport> | null>(null);
-  const [glimnaviEnv, setGlimnaviEnv] =
-    useState<Phase6EcosystemEnvelope<GlimnaviColorHintReport> | null>(null);
-  const [snaptoonEnv, setSnaptoonEnv] =
-    useState<Phase6EcosystemEnvelope<Snaptoon3dEnvironmentShaderReport> | null>(null);
-  const [adaptationEnv, setAdaptationEnv] =
-    useState<Phase6EcosystemEnvelope<NovelAdaptationAndIpExpansionReport> | null>(null);
-  const [toonCrafterEnv, setToonCrafterEnv] =
-    useState<Phase6EcosystemEnvelope<ToonCrafterInbetweenAndStitchReport> | null>(null);
-  const [asymLedgerEnv, setAsymLedgerEnv] =
-    useState<Phase6EcosystemEnvelope<AsymmetricCostumePropWoundLedgerReport> | null>(null);
-  const [cameraAxisEnv, setCameraAxisEnv] =
-    useState<Phase6EcosystemEnvelope<CameraAxisEyelineHeightLockReport> | null>(null);
-  const [colorAlbedoEnv, setColorAlbedoEnv] =
-    useState<Phase6EcosystemEnvelope<CrossCutColorScriptAlbedoLockReport> | null>(null);
-  const [microExprEnv, setMicroExprEnv] =
-    useState<Phase6EcosystemEnvelope<MicroExpressionActingContinuityReport> | null>(null);
-
-  const routerSummary = useMemo(() => summarizeCreatorModelRouterCatalog(), []);
-  const localNovelAi = useMemo(() => buildLocalNovelAiMultiCharVibeReport(assistInput), [assistInput]);
-  const localMangaFlow = useMemo(
-    () => buildLocalMangaFlowIdentityVerificationReport(assistInput),
-    [assistInput],
+  const placement = useAssistTemplateRun(
+    assistInput,
+    buildLocalNovelAiMultiCharVibeReport,
+    runAssistNovelAiMultiCharVibeDirector,
   );
-  const localGlimnavi = useMemo(() => buildLocalGlimnaviColorHintReport(assistInput), [assistInput]);
-  const localSnaptoon = useMemo(
-    () => buildLocalSnaptoon3dEnvironmentShaderReport(assistInput),
-    [assistInput],
+  const identity = useAssistTemplateRun(
+    assistInput,
+    buildLocalMangaFlowIdentityVerificationReport,
+    runAssistMangaFlowIdentityVerificationDirector,
   );
-  const localAdaptation = useMemo(
-    () => buildLocalNovelAdaptationAndIpExpansionReport(assistInput),
-    [assistInput],
+  const colorHint = useAssistTemplateRun(
+    assistInput,
+    buildLocalGlimnaviColorHintReport,
+    runAssistGlimnaviColorHintStrokeDirector,
   );
-  const localToonCrafter = useMemo(
-    () => buildLocalToonCrafterInbetweenAndStitchReport(assistInput),
-    [assistInput],
+  const background = useAssistTemplateRun(
+    assistInput,
+    buildLocalSnaptoon3dEnvironmentShaderReport,
+    runAssistSnaptoon3dEnvironmentShaderDirector,
   );
-  const localAsymLedger = useMemo(
-    () => buildLocalAsymmetricCostumePropWoundLedgerReport(assistInput),
-    [assistInput],
+  const adaptation = useAssistTemplateRun(
+    assistInput,
+    buildLocalNovelAdaptationAndIpExpansionReport,
+    runAssistNovelAdaptationAndIpExpansionDirector,
   );
-  const localCameraAxis = useMemo(
-    () => buildLocalCameraAxisEyelineHeightLockReport(assistInput),
-    [assistInput],
+  const motion = useAssistTemplateRun(
+    assistInput,
+    buildLocalToonCrafterInbetweenAndStitchReport,
+    runAssistToonCrafterInbetweenAndStitchDirector,
   );
-  const localColorAlbedo = useMemo(
-    () => buildLocalCrossCutColorScriptAlbedoLockReport(assistInput),
-    [assistInput],
+  const oneSided = useAssistTemplateRun(
+    assistInput,
+    buildLocalAsymmetricCostumePropWoundLedgerReport,
+    runAssistAsymmetricCostumePropWoundLedgerDirector,
   );
-  const localMicroExpr = useMemo(
-    () => buildLocalMicroExpressionActingContinuityReport(assistInput),
-    [assistInput],
+  const cameraAxis = useAssistTemplateRun(
+    assistInput,
+    buildLocalCameraAxisEyelineHeightLockReport,
+    runAssistCameraAxisEyelineHeightLockDirector,
+  );
+  const baseColor = useAssistTemplateRun(
+    assistInput,
+    buildLocalCrossCutColorScriptAlbedoLockReport,
+    runAssistCrossCutColorScriptAlbedoLockDirector,
+  );
+  const expression = useAssistTemplateRun(
+    assistInput,
+    buildLocalMicroExpressionActingContinuityReport,
+    runAssistMicroExpressionActingContinuityDirector,
   );
 
-  const activeNovelAi = novelAiEnv?.report ?? localNovelAi;
-  const activeMangaFlow = mangaFlowEnv?.report ?? localMangaFlow;
-  const activeGlimnavi = glimnaviEnv?.report ?? localGlimnavi;
-  const activeSnaptoon = snaptoonEnv?.report ?? localSnaptoon;
-  const activeAdaptation = adaptationEnv?.report ?? localAdaptation;
-  const activeToonCrafter = toonCrafterEnv?.report ?? localToonCrafter;
-  const activeAsymLedger = asymLedgerEnv?.report ?? localAsymLedger;
-  const activeCameraAxis = cameraAxisEnv?.report ?? localCameraAxis;
-  const activeColorAlbedo = colorAlbedoEnv?.report ?? localColorAlbedo;
-  const activeMicroExpr = microExprEnv?.report ?? localMicroExpr;
-
-  const activeEnvelope =
-    activeTab === "novelai-multi-char-vibe"
-      ? novelAiEnv
-      : activeTab === "mangaflow-identity-audit"
-        ? mangaFlowEnv
-        : activeTab === "glimnavi-color-hint"
-          ? glimnaviEnv
-          : activeTab === "snaptoon-acon3d-shader"
-            ? snaptoonEnv
-            : activeTab === "culturetoon-osmu-adaptation"
-              ? adaptationEnv
-              : activeTab === "tooncrafter-krita-stitch"
-                ? toonCrafterEnv
-                : activeTab === "asymmetric-costume-wound-ledger"
-                  ? asymLedgerEnv
-                  : activeTab === "camera-axis-eyeline-height-lock"
-                    ? cameraAxisEnv
-                    : activeTab === "cross-cut-color-albedo-lock"
-                      ? colorAlbedoEnv
-                      : microExprEnv;
+  const runs = {
+    "novelai-multi-char-vibe": placement,
+    "mangaflow-identity-audit": identity,
+    "glimnavi-color-hint": colorHint,
+    "snaptoon-acon3d-shader": background,
+    "culturetoon-osmu-adaptation": adaptation,
+    "tooncrafter-krita-stitch": motion,
+    "asymmetric-costume-wound-ledger": oneSided,
+    "camera-axis-eyeline-height-lock": cameraAxis,
+    "cross-cut-color-albedo-lock": baseColor,
+    "micro-expression-acting-continuity": expression,
+  } as const satisfies Record<Phase6EcosystemTabId, AssistRunStatus>;
+  const activeRun = runs[activeTab];
 
   async function handleRunCurrentEngine() {
     if (isRunning) return;
     setIsRunning(true);
     try {
-      if (activeTab === "novelai-multi-char-vibe") {
-        setNovelAiEnv(await runAssistNovelAiMultiCharVibeDirector(assistInput));
-      } else if (activeTab === "mangaflow-identity-audit") {
-        setMangaFlowEnv(await runAssistMangaFlowIdentityVerificationDirector(assistInput));
-      } else if (activeTab === "glimnavi-color-hint") {
-        setGlimnaviEnv(await runAssistGlimnaviColorHintStrokeDirector(assistInput));
-      } else if (activeTab === "snaptoon-acon3d-shader") {
-        setSnaptoonEnv(await runAssistSnaptoon3dEnvironmentShaderDirector(assistInput));
-      } else if (activeTab === "culturetoon-osmu-adaptation") {
-        setAdaptationEnv(await runAssistNovelAdaptationAndIpExpansionDirector(assistInput));
-      } else if (activeTab === "tooncrafter-krita-stitch") {
-        setToonCrafterEnv(await runAssistToonCrafterInbetweenAndStitchDirector(assistInput));
-      } else if (activeTab === "asymmetric-costume-wound-ledger") {
-        setAsymLedgerEnv(await runAssistAsymmetricCostumePropWoundLedgerDirector(assistInput));
-      } else if (activeTab === "camera-axis-eyeline-height-lock") {
-        setCameraAxisEnv(await runAssistCameraAxisEyelineHeightLockDirector(assistInput));
-      } else if (activeTab === "cross-cut-color-albedo-lock") {
-        setColorAlbedoEnv(await runAssistCrossCutColorScriptAlbedoLockDirector(assistInput));
-      } else {
-        setMicroExprEnv(await runAssistMicroExpressionActingContinuityDirector(assistInput));
-      }
+      await activeRun.run();
     } finally {
       setIsRunning(false);
     }
@@ -283,15 +237,8 @@ export function StudioPhase6EcosystemSuitePanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <SlidersHorizontal className="size-3.5 text-accent" />
-          <span className="text-xs font-semibold text-fg">
-            Phase 6 글로벌·국내 20대 웹툰 AI 생태계 확장 & 스마트 모델 라우터
-          </span>
-          <span className="rounded bg-accent/15 px-1.5 py-0.5 text-xs font-medium text-accent">
-            Haiku 5.5 ({routerSummary.byModel["claude-haiku-5-5"]}) · Sonnet 5.5 (
-            {routerSummary.byModel["claude-sonnet-5-5"]}) · Opus 5.5 (
-            {routerSummary.byModel["claude-opus-5-5"]})
-          </span>
+          <SlidersHorizontal className="size-3.5 text-accent" aria-hidden="true" />
+          <span className="text-xs font-semibold text-fg">컷 연출 지시 10가지</span>
         </div>
 
         <button
@@ -300,17 +247,16 @@ export function StudioPhase6EcosystemSuitePanel({
           disabled={isRunning}
           data-testid="phase6-ecosystem-run-claude-btn"
           className={cn(
-            "inline-flex items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent/25 disabled:opacity-50",
+            "inline-flex min-h-11 items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent/25 disabled:opacity-50",
             STUDIO_EASE,
             STUDIO_FOCUS_RING,
           )}
         >
-          <Wand2 className="size-3" />
-          {isRunning ? "최적 티어 모델 추론 중…" : "기능별 최적 모델로 Claude 실행"}
+          <Wand2 className="size-3" aria-hidden="true" />
+          {isRunning ? "AI가 쓰는 중…" : "내 대본으로 AI 실행"}
         </button>
       </div>
 
-      {/* 6개 생태계 엔진 탭 */}
       <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
         {PHASE6_TABS.map((tab) => {
           const isSelected = activeTab === tab.id;
@@ -318,10 +264,11 @@ export function StudioPhase6EcosystemSuitePanel({
             <button
               key={tab.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => setActiveTab(tab.id)}
               data-testid={`phase6-ecosystem-tab-${tab.id}`}
               className={cn(
-                "flex flex-col items-start gap-0.5 rounded border px-2 py-1 text-left transition-colors",
+                "flex min-h-11 flex-col items-start gap-0.5 rounded border px-2 py-1 text-left transition-colors [word-break:keep-all]",
                 isSelected
                   ? "border-accent bg-accent/15 text-fg"
                   : "border-line bg-card/60 text-fg-2 hover:bg-card",
@@ -330,436 +277,241 @@ export function StudioPhase6EcosystemSuitePanel({
               )}
             >
               <span className="text-xs font-semibold leading-tight">{tab.labelKo}</span>
-              <span className="text-xs text-fg-3">
-                {tab.badgeKo} · <strong className="text-accent">{tab.tierBadgeKo}</strong>
-              </span>
+              <span className="text-xs text-fg-3">{tab.badgeKo}</span>
             </button>
           );
         })}
       </div>
 
-      {activeEnvelope ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded border border-accent/30 bg-accent/5 px-2 py-1 text-xs text-fg-2">
-          <span>
-            실행 소스:{" "}
-            <strong className="text-fg">
-              {activeEnvelope.source === "claude-live" ? "AI 실시간" : "로컬 결정적 폴백"}
-            </strong>{" "}
-            · 프로필: <code>{activeEnvelope.taskProfile}</code> · 모델:{" "}
-            <code>{activeEnvelope.modelUsed}</code>
-          </span>
-          <span>
-            토큰:{" "}
-            {(
-              activeEnvelope.usage.inputTokens + activeEnvelope.usage.outputTokens
-            ).toLocaleString()}
-            tok · 추정 비용: ${activeEnvelope.estimatedCostUsd.toFixed(4)}
-          </span>
-        </div>
-      ) : null}
+      <StudioAssistResultSource status={activeRun} testId="phase6-ecosystem-result-source" />
 
-      {/* 탭 1: NovelAI V4.5/V5 */}
       {activeTab === "novelai-multi-char-vibe" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <Layers className="mr-1 inline size-3 text-accent" />
-              NovelAI V4.5/V5 다중 캐릭터 X/Y 공간 격리 (혼선 0% 보장:{" "}
-              {activeNovelAi.attributeBleedingZeroGuarantee ? "ON" : "OFF"})
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[NovelAI V4.5/V5 다중 캐릭터 좌표·Vibe] ${activeNovelAi.sceneCompositionSummaryKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
-            >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeNovelAi.sceneCompositionSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {activeNovelAi.characterRegions.map((region) => (
-              <div
-                key={region.characterName}
-                className="rounded border border-line bg-panel/80 p-1.5"
-              >
-                <div className="font-semibold text-fg">
-                  {region.characterName} ({region.roleLabelKo}) · X:[
-                  {region.bboxNormalized.xMin.toFixed(2)}~{region.bboxNormalized.xMax.toFixed(2)}]
-                </div>
-                <div className="text-fg-3">Positive: {region.positiveAppearanceTags}</div>
-                <div className="text-fg-3">Bleeding Guard: {region.negativeBleedingGuardTags}</div>
+        <DirectionSection
+          icon={Layers}
+          title="두 인물 배치와 섞임 방지"
+          linePrefix="두 인물 배치"
+          summary={placement.report.sceneCompositionSummaryKo}
+          onAppend={onAppendDirectionLine}
+        >
+          {placement.report.characterRegions.map((region) => (
+            <div key={region.characterName} className={CARD_CLASS}>
+              <div className="font-semibold text-fg">
+                {region.characterName} ({region.roleLabelKo}) · 화면 가로{" "}
+                {Math.round(region.bboxNormalized.xMin * 100)}~{Math.round(region.bboxNormalized.xMax * 100)}%
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="text-fg-3">넣을 태그: {region.positiveAppearanceTags}</div>
+              <div className="text-fg-3">뺄 태그: {region.negativeBleedingGuardTags}</div>
+            </div>
+          ))}
+        </DirectionSection>
       ) : null}
 
-      {/* 탭 2: MangaFlow & DiffSensei */}
       {activeTab === "mangaflow-identity-audit" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <ShieldCheck className="mr-1 inline size-3 text-accent" />
-              MangaFlow & DiffSensei 동일성 감사 (평균 ArcFace:{" "}
-              {(activeMangaFlow.averageArcFaceScore * 100).toFixed(1)}% · 통과율:{" "}
-              {activeMangaFlow.identityPassRatePct}%)
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[MangaFlow & DiffSensei 동일성] ${activeMangaFlow.diffSenseiAdapterSummaryKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
-            >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeMangaFlow.diffSenseiAdapterSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
-            {activeMangaFlow.cutAudits.map((audit) => (
-              <div
-                key={audit.cutNumber}
-                className="rounded border border-line bg-panel/80 p-1.5"
-              >
-                <div className="font-semibold text-fg">
-                  #{audit.cutNumber}컷 {audit.speakerName} · ArcFace{" "}
-                  {(audit.arcFaceSimilarityScore * 100).toFixed(0)}%
-                </div>
-                <div className="text-fg-3">
-                  말풍선({audit.balloonAnchorXY.x},{audit.balloonAnchorXY.y}) → 입(
-                  {audit.speakerMouthTargetXY.x},{audit.speakerMouthTargetXY.y})
-                </div>
+        <DirectionSection
+          icon={UserRound}
+          title="컷마다 같은 인물로 그리기"
+          linePrefix="인물 외형 유지"
+          summary={identity.report.identityGuideKo}
+          threeColumns
+          onAppend={onAppendDirectionLine}
+        >
+          {identity.report.cutAudits.map((audit) => (
+            <div key={audit.cutNumber} className={CARD_CLASS}>
+              <div className="font-semibold text-fg">
+                #{audit.cutNumber}컷 {audit.speakerName}
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="text-fg-2">{audit.correctivePromptKo}</div>
+              <div className="text-fg-3">
+                말풍선({audit.balloonAnchorXY.x}, {audit.balloonAnchorXY.y}) → 입(
+                {audit.speakerMouthTargetXY.x}, {audit.speakerMouthTargetXY.y})
+              </div>
+            </div>
+          ))}
+        </DirectionSection>
       ) : null}
 
-      {/* 탭 3: 그림나비 (Glimnavi) */}
       {activeTab === "glimnavi-color-hint" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <Brush className="mr-1 inline size-3 text-accent" />
-              그림나비(Glimnavi) 브러시 컬러 힌트 (Close-Gap: {activeGlimnavi.closeGapTolerancePx}px ·
-              시간 절감 {activeGlimnavi.coloringTimeSavedEstPct}%)
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[그림나비 컬러 힌트 채색] ${activeGlimnavi.humanInTheLoopGuideKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
-            >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeGlimnavi.humanInTheLoopGuideKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {activeGlimnavi.hintStrokes.map((stroke) => (
-              <div
-                key={stroke.strokeId}
-                className="flex items-center justify-between rounded border border-line bg-panel/80 p-1.5"
-              >
-                <div>
-                  <div className="font-semibold text-fg">{stroke.targetRegionLabelKo}</div>
-                  <div className="text-fg-3">
-                    레이어: {stroke.targetLayer} · 반경 {stroke.brushRadiusPx}px
-                  </div>
+        <DirectionSection
+          icon={Brush}
+          title={`색 힌트로 채색하기 (끊긴 선 ${colorHint.report.closeGapTolerancePx}px까지 잇기)`}
+          linePrefix="채색 힌트"
+          summary={colorHint.report.humanInTheLoopGuideKo}
+          onAppend={onAppendDirectionLine}
+        >
+          {colorHint.report.hintStrokes.map((stroke) => (
+            <div key={stroke.strokeId} className={cn("flex items-center justify-between", CARD_CLASS)}>
+              <div>
+                <div className="font-semibold text-fg">{stroke.targetRegionLabelKo}</div>
+                <div className="text-fg-3">
+                  레이어: {stroke.targetLayer} · 반경 {stroke.brushRadiusPx}px
                 </div>
-                <span className="rounded border border-line px-1.5 py-0.5 font-mono text-xs">
-                  {stroke.hexColor}
-                </span>
               </div>
-            ))}
-          </div>
-        </div>
+              <span className="rounded border border-line px-1.5 py-0.5 font-mono text-xs">{stroke.hexColor}</span>
+            </div>
+          ))}
+        </DirectionSection>
       ) : null}
 
-      {/* 탭 4: 스냅툰 & ACON3D */}
       {activeTab === "snaptoon-acon3d-shader" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <Box className="mr-1 inline size-3 text-accent" />
-              스냅툰(Snaptoon) & 에이콘3D 배경 툰셰이더·환경광 디렉터
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[스냅툰·ACON3D 배경] ${activeSnaptoon.masterEnvironmentSummaryKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
-            >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeSnaptoon.masterEnvironmentSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {activeSnaptoon.cutEnvironments.map((env) => (
-              <div
-                key={env.cutNumber}
-                className="rounded border border-line bg-panel/80 p-1.5"
-              >
-                <div className="font-semibold text-fg">
-                  #{env.cutNumber}컷 {env.acon3dAssetPackKo} ({env.timeOfDayPreset})
-                </div>
-                <div className="text-fg-3">
-                  태양광 {env.sunAzimuthDeg}°/{env.sunElevationDeg}° · 창문발광{" "}
-                  {env.windowGlowIntensity} · 신장 {env.characterHeadHeightMatchCm}cm
-                </div>
+        <DirectionSection
+          icon={Box}
+          title="3D 배경의 빛과 카메라 맞추기"
+          linePrefix="배경 조명"
+          summary={background.report.masterEnvironmentSummaryKo}
+          onAppend={onAppendDirectionLine}
+        >
+          {background.report.cutEnvironments.map((env) => (
+            <div key={env.cutNumber} className={CARD_CLASS}>
+              <div className="font-semibold text-fg">
+                #{env.cutNumber}컷 배경 검색어: {env.backgroundSearchKo} ({env.timeOfDayPreset})
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="text-fg-3">
+                태양광 {env.sunAzimuthDeg}°/{env.sunElevationDeg}° · 창문 빛 {env.windowGlowIntensity} · 인물 키{" "}
+                {env.characterHeadHeightMatchCm}cm
+              </div>
+            </div>
+          ))}
+        </DirectionSection>
       ) : null}
 
-      {/* 탭 5: 더컬쳐툰·마이닝5000·Storyflow */}
       {activeTab === "culturetoon-osmu-adaptation" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <BookOpen className="mr-1 inline size-3 text-accent" />
-              더컬쳐툰·마이닝5000 웹소설 각색 (독백 압축 {activeAdaptation.overallProseCompressionPct}
-              % · {activeAdaptation.storyArchetype})
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[웹소설 각색·OSMU] ${activeAdaptation.narrativePacingVerdictKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
-            >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeAdaptation.narrativePacingVerdictKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
-            {activeAdaptation.osmuExpansionScores.map((osmu) => (
-              <div
-                key={osmu.mediaFormat}
-                className="rounded border border-line bg-panel/80 p-1.5"
-              >
-                <div className="font-semibold text-fg">
-                  {osmu.mediaFormat} · 적합도 {osmu.readinessScore}점
-                </div>
-                <div className="text-fg-3">{osmu.keySellingPointKo}</div>
+        <DirectionSection
+          icon={BookOpen}
+          title={`웹소설을 컷으로 옮기기 (${STORY_ARCHETYPE_LABEL[adaptation.report.storyArchetype]})`}
+          linePrefix="각색"
+          summary={adaptation.report.narrativePacingVerdictKo}
+          onAppend={onAppendDirectionLine}
+        >
+          {adaptation.report.adaptedBeats.map((beat) => (
+            <div key={beat.beatNumber} className={CARD_CLASS}>
+              <div className="text-fg-3">원문: {beat.originalProseSummaryKo}</div>
+              <div className="font-semibold text-fg">장면: {beat.visualShowDontTellActionKo}</div>
+              <div className="text-fg-2">
+                말풍선: {beat.adaptedBubbleDialogueKo} · 아래 여백 {beat.recommendedScrollGapPx.toLocaleString()}px
               </div>
-            ))}
-          </div>
-        </div>
+            </div>
+          ))}
+          {adaptation.report.osmuNotes.map((note) => (
+            <div key={note.mediaFormat} className={CARD_CLASS}>
+              <div className="font-semibold text-fg">{MEDIA_FORMAT_LABEL[note.mediaFormat]}로 옮길 때</div>
+              <div className="text-fg-2">살릴 점: {note.keySellingPointKo}</div>
+              <div className="text-fg-3">손볼 점: {note.adaptationBottleneckKo}</div>
+            </div>
+          ))}
+        </DirectionSection>
       ) : null}
 
-      {/* 탭 6: ToonCrafter & Krita/Comistitch */}
       {activeTab === "tooncrafter-krita-stitch" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <Film className="mr-1 inline size-3 text-accent" />
-              ToonCrafter 인비트윈 동화 & Krita/Comistitch 안전 분할 (총 높이{" "}
-              {activeToonCrafter.totalStitchedHeightPx.toLocaleString()}px)
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[ToonCrafter·Comistitch] ${activeToonCrafter.productionSummaryKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
-            >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeToonCrafter.productionSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {activeToonCrafter.inbetweenBridges.map((bridge) => (
-              <div
-                key={bridge.bridgeId}
-                className="rounded border border-line bg-panel/80 p-1.5"
-              >
-                <div className="font-semibold text-fg">
-                  #{bridge.startKeyframeCut}→#{bridge.endKeyframeCut}컷 ({bridge.inbetweenFrameCount}
-                  프레임 · {bridge.motionCurveType})
-                </div>
-                <div className="text-fg-3">{bridge.occlusionRepairGuideKo}</div>
+        <DirectionSection
+          icon={Film}
+          title={`동작 연결과 세로 분할 (총 높이 ${motion.report.totalStitchedHeightPx.toLocaleString()}px)`}
+          linePrefix="동작 연결·분할"
+          summary={motion.report.productionSummaryKo}
+          onAppend={onAppendDirectionLine}
+        >
+          {motion.report.inbetweenBridges.map((bridge) => (
+            <div key={bridge.bridgeId} className={CARD_CLASS}>
+              <div className="font-semibold text-fg">
+                #{bridge.startKeyframeCut}→#{bridge.endKeyframeCut}컷 ({bridge.inbetweenFrameCount}프레임 ·{" "}
+                {bridge.motionCurveType})
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="text-fg-3">{bridge.occlusionRepairGuideKo}</div>
+            </div>
+          ))}
+        </DirectionSection>
       ) : null}
 
-      {/* 탭 7: 비대칭 복식·흉터·무기 파지 비례·부상 누적 연속성 원장 */}
       {activeTab === "asymmetric-costume-wound-ledger" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <ShieldAlert className="mr-1 inline size-3 text-accent" />
-              비대칭 복식·흉터·무기 비례·부상 원장 (좌우 일관성{" "}
-              {activeAsymLedger.chiralityConsistencyScore}% · 미러링 0% 보장:{" "}
-              {activeAsymLedger.zeroMirrorFlipGuarantee ? "ON" : "OFF"})
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[비대칭 복식·흉터·부상 락] ${activeAsymLedger.ledgerSummaryKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
-            >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeAsymLedger.ledgerSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
-            {activeAsymLedger.ledgerItems.map((item) => (
-              <div key={item.itemId} className="rounded border border-line bg-panel/80 p-1.5">
-                <div className="font-semibold text-fg">
-                  {item.characterName} ({item.anatomicalAnchorSide}) · {item.featureCategory}
-                </div>
-                <div className="text-fg-2">{item.canonicalSpecKo}</div>
-                <div className="text-fg-3">비례: {item.weaponToHandScaleRatio}</div>
-                <div className="font-mono text-xs text-accent">{item.persistencePromptLock}</div>
+        <DirectionSection
+          icon={ShieldAlert}
+          title="한쪽에만 있는 특징과 부상 기록"
+          linePrefix="한쪽 특징·부상 유지"
+          summary={oneSided.report.ledgerSummaryKo}
+          threeColumns
+          onAppend={onAppendDirectionLine}
+        >
+          {oneSided.report.ledgerItems.map((item) => (
+            <div key={item.itemId} className={CARD_CLASS}>
+              <div className="font-semibold text-fg">
+                {item.characterName} ({item.anatomicalAnchorSide}) · {item.featureCategory}
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="text-fg-2">{item.canonicalSpecKo}</div>
+              <div className="text-fg-3">비례: {item.weaponToHandScaleRatio}</div>
+              <div className="font-mono text-xs text-accent">{item.persistencePromptLock}</div>
+            </div>
+          ))}
+        </DirectionSection>
       ) : null}
 
-      {/* 탭 8: 180도 시선 축·다중 인물 키 차이·원근 소실점 일관성 감독 */}
       {activeTab === "camera-axis-eyeline-height-lock" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <Compass className="mr-1 inline size-3 text-accent" />
-              180° 시선 축 & 다중 인물 키 차이({activeCameraAxis.canonicalHeightDeltaCm}cm) 고정 (축
-              침범 {activeCameraAxis.axis180ViolationCount}건)
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[180° 카메라 축·신장비 락] ${activeCameraAxis.spatialContinuitySummaryKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
-            >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeCameraAxis.spatialContinuitySummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {activeCameraAxis.cutAxisAudits.map((audit) => (
-              <div key={audit.cutNumber} className="rounded border border-line bg-panel/80 p-1.5">
-                <div className="font-semibold text-fg">
-                  #{audit.cutNumber}컷 좌:{audit.leftScreenCharacter} / 우:
-                  {audit.rightScreenCharacter} · 체감 키차이 {audit.heightDeltaApparentCm}cm
-                </div>
-                <div className="text-fg-3">{audit.spatialCorrectionGuideKo}</div>
+        <DirectionSection
+          icon={Compass}
+          title={`시선 방향과 키 차이 (${cameraAxis.report.canonicalHeightDeltaCm}cm)`}
+          linePrefix="시선 방향·키 차이"
+          summary={cameraAxis.report.spatialContinuitySummaryKo}
+          onAppend={onAppendDirectionLine}
+        >
+          {cameraAxis.report.cutAxisAudits.map((audit) => (
+            <div key={audit.cutNumber} className={CARD_CLASS}>
+              <div className="font-semibold text-fg">
+                #{audit.cutNumber}컷 왼쪽 {audit.leftScreenCharacter} / 오른쪽 {audit.rightScreenCharacter} · 보이는 키
+                차이 {audit.heightDeltaApparentCm}cm
               </div>
-            ))}
-          </div>
-        </div>
+              <div className="text-fg-3">{audit.spatialCorrectionGuideKo}</div>
+            </div>
+          ))}
+        </DirectionSection>
       ) : null}
 
-      {/* 탭 9: 컷간 피부톤·의상 고유색(Albedo) 드리프트 방지 고정기 */}
       {activeTab === "cross-cut-color-albedo-lock" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <Palette className="mr-1 inline size-3 text-accent" />
-              컷간 피부톤·의상 고유색(Albedo) 드리프트 방지 (최대 Delta-E:{" "}
-              {activeColorAlbedo.maxDeltaEDrift})
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[컷간 고유색 Albedo 락] ${activeColorAlbedo.sceneLightingKelvinsSummaryKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
+        <DirectionSection
+          icon={Palette}
+          title="피부·머리·옷 기본색 정하기"
+          linePrefix="고유색 유지"
+          summary={baseColor.report.sceneLightingKelvinsSummaryKo}
+          onAppend={onAppendDirectionLine}
+        >
+          {baseColor.report.colorLocks.map((lock, idx) => (
+            <div
+              key={`${lock.characterOrPropName}-${idx}`}
+              className={cn("flex items-center justify-between", CARD_CLASS)}
             >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeColorAlbedo.sceneLightingKelvinsSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {activeColorAlbedo.colorLocks.map((lock, idx) => (
-              <div
-                key={`${lock.characterOrPropName}-${idx}`}
-                className="flex items-center justify-between rounded border border-line bg-panel/80 p-1.5"
-              >
-                <div>
-                  <div className="font-semibold text-fg">
-                    {lock.characterOrPropName} · {lock.partLabelKo}
-                  </div>
-                  <div className="text-fg-3">
-                    고유색 {lock.albedoBaseHex} · 그림자 {lock.shadowMultiplyHex} · 조명{" "}
-                    {lock.lightingKelvinK}K
-                  </div>
-                </div>
-                <span className="rounded border border-line px-1.5 py-0.5 font-mono text-xs">
-                  {lock.renderedApparentHex}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {/* 탭 10: 컷간 미세 표정(FACS 근육)·시선 궤적·호흡 감정선 연속성 디렉터 */}
-      {activeTab === "micro-expression-acting-continuity" ? (
-        <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="font-semibold text-fg">
-              <Eye className="mr-1 inline size-3 text-accent" />
-              컷간 미세 표정(FACS 근육)·시선 궤적 연속성 (감정 일관성{" "}
-              {activeMicroExpr.emotionalContinuityScore}% · 급발진 0% 보장)
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                onAppendDirectionLine(
-                  `[FACS 미세표정·시선 락] ${activeMicroExpr.actingArcSummaryKo}`,
-                )
-              }
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 hover:text-fg"
-            >
-              콘티 지시문에 추가
-            </button>
-          </div>
-          <p className="text-fg-2">{activeMicroExpr.actingArcSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {activeMicroExpr.microExpressionBeats.map((beat) => (
-              <div
-                key={`${beat.cutNumber}-${beat.characterName}`}
-                className="rounded border border-line bg-panel/80 p-1.5"
-              >
+              <div>
                 <div className="font-semibold text-fg">
-                  #{beat.cutNumber}컷 {beat.characterName} · {beat.facsActionUnits}
+                  {lock.characterOrPropName} · {lock.partLabelKo}
                 </div>
                 <div className="text-fg-3">
-                  동공: {beat.pupilConstrictionLevel} · 시선: {beat.gazeTrajectoryKo}
+                  기본색 {lock.albedoBaseHex} · 그림자 {lock.shadowMultiplyHex} · 조명 {lock.lightingKelvinK}K
                 </div>
-                <div className="font-mono text-xs text-accent">{beat.actingPromptLock}</div>
               </div>
-            ))}
-          </div>
-        </div>
+              <span className="rounded border border-line px-1.5 py-0.5 font-mono text-xs">
+                {lock.renderedApparentHex}
+              </span>
+            </div>
+          ))}
+        </DirectionSection>
+      ) : null}
+
+      {activeTab === "micro-expression-acting-continuity" ? (
+        <DirectionSection
+          icon={Eye}
+          title="표정과 시선 이어 가기"
+          linePrefix="표정 이어 가기"
+          summary={expression.report.actingArcSummaryKo}
+          onAppend={onAppendDirectionLine}
+        >
+          {expression.report.microExpressionBeats.map((beat) => (
+            <div key={`${beat.cutNumber}-${beat.characterName}`} className={CARD_CLASS}>
+              <div className="font-semibold text-fg">
+                #{beat.cutNumber}컷 {beat.characterName} · {beat.facsActionUnits}
+              </div>
+              <div className="text-fg-3">
+                동공: {beat.pupilConstrictionLevel} · 시선: {beat.gazeTrajectoryKo}
+              </div>
+              <div className="font-mono text-xs text-accent">{beat.actingPromptLock}</div>
+            </div>
+          ))}
+        </DirectionSection>
       ) : null}
     </div>
   );

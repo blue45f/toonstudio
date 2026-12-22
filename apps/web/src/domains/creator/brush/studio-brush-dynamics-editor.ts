@@ -20,6 +20,7 @@ import {
   normalizeStudioBrushTipSettings,
   type StudioBrushTipSettings,
 } from "./studio-brush-tip-stamp";
+import { normalizeStudioBrushDensityProfile, type StudioBrushDensityProfileSettings } from "./studio-brush-density-profile";
 
 export type StudioBrushDynamicsPropertyKey =
   | "width"
@@ -177,6 +178,18 @@ export function updateStudioBrushDynamicsTaper(
   return normalizeStudioBrushDynamicsSettings({
     ...normalized,
     taper: { ...normalized.taper, ...patch },
+  });
+}
+
+/** Patches the distance density curve; values stay while it is off (studio-brush-density-profile). */
+export function updateStudioBrushDynamicsDensityProfile(
+  settings: unknown,
+  patch: StudioBrushDensityProfileSettings,
+): NormalizedStudioBrushDynamicsSettings {
+  const normalized = normalizeStudioBrushDynamicsSettings(settings);
+  return normalizeStudioBrushDynamicsSettings({
+    ...normalized,
+    densityProfile: { ...normalizeStudioBrushDensityProfile(normalized.densityProfile), ...patch },
   });
 }
 

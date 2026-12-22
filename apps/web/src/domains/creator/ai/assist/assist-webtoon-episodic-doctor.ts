@@ -19,6 +19,7 @@ import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
 
+import { describeAssistScript, describeAssistStory, readCutNumber } from "./assist-script-context";
 import { resolveCreatorTaskModelRoute } from "./assist-creator-model-router";
 import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
 import {
@@ -72,22 +73,10 @@ function buildEpisodicContextPrompt(
   input: WebtoonProductionAssistInput,
   directiveKo: string,
 ): string {
-  const genre = cleanSingleLineText(input.genre ?? "판타지", 40) || "판타지";
-  const conflict =
-    cleanSingleLineText(input.coreConflict ?? "봉인된 기억의 각성과 세계의 균열", 160) ||
-    "봉인된 기억의 각성과 세계의 균열";
-  const protagonist = cleanSingleLineText(input.protagonistName ?? "서진", 30) || "서진";
-  const partner = cleanSingleLineText(input.partnerName ?? "하윤", 30) || "하윤";
-  const artistLabel = cleanSingleLineText(input.artistLabel ?? "K-웹툰 마스터 화풍", 60);
-  const scriptSnippet = cleanSingleLineText(input.scriptText ?? "", 600);
-
   return [
-    `장르: ${genre}`,
-    `핵심 갈등: ${conflict}`,
-    `주요 인물: ${protagonist}, ${partner} (관계성: ${input.relationshipDynamic ?? "fated-rivals"})`,
-    `작가 화풍: ${artistLabel}`,
+    ...describeAssistStory(input),
     `타깃 로케일: ${input.targetLocale ?? "ko"}`,
-    ...(scriptSnippet ? [`현재 대본 초안: ${scriptSnippet}`] : []),
+    ...describeAssistScript(input.scriptText),
     "",
     directiveKo,
   ].join("\n");
@@ -159,7 +148,7 @@ export async function runAssistReaderRetentionSimulator(
       cutRetentionCurve: Object.freeze(
         (parsed.cutRetentionCurve ?? []).slice(0, 4).map((item, idx) =>
           Object.freeze({
-            cutNumber: clampInt(item.cutNumber, 1, 50, idx + 1),
+            cutNumber: readCutNumber(item.cutNumber, idx + 1),
             dwellTimeSeconds: 0,
             dropOffRiskPct: 0,
             dropOffReasonKo: cleanSingleLineText(item.dropOffReasonKo, 180),
@@ -253,7 +242,7 @@ export async function runAssistCharacterOocRadar(
       dialogueAudits: Object.freeze(
         (parsed.dialogueAudits ?? []).slice(0, 4).map((d, idx) =>
           Object.freeze({
-            cutNumber: clampInt(d.cutNumber, 1, 50, idx + 1),
+            cutNumber: readCutNumber(d.cutNumber, idx + 1),
             speakerName: cleanSingleLineText(d.speakerName, 40) || "주인공",
             originalLine: cleanSingleLineText(d.originalLine, 140),
             oocRiskLevel: d.oocRiskLevel,
@@ -341,7 +330,7 @@ export async function runAssistBg3dLightingAssetDirector(
       cut3dSpecs: Object.freeze(
         (parsed.cut3dSpecs ?? []).slice(0, 4).map((c, idx) =>
           Object.freeze({
-            cutNumber: clampInt(c.cutNumber, 1, 50, idx + 1),
+            cutNumber: readCutNumber(c.cutNumber, idx + 1),
             spaceCategory: c.spaceCategory,
             cameraLensMm: clampInt(c.cameraLensMm, 14, 200, 35),
             cameraHeightCm: clampInt(c.cameraHeightCm, 10, 500, 140),
@@ -430,7 +419,7 @@ export async function runAssistBgmAudioToonCuesheet(
       audioCues: Object.freeze(
         (parsed.audioCues ?? []).slice(0, 4).map((c, idx) =>
           Object.freeze({
-            cutNumber: clampInt(c.cutNumber, 1, 50, idx + 1),
+            cutNumber: readCutNumber(c.cutNumber, idx + 1),
             scrollTriggerTiming: c.scrollTriggerTiming,
             bgmTrackStyleKo: cleanSingleLineText(c.bgmTrackStyleKo, 140),
             foleyAmbienceKo: cleanSingleLineText(c.foleyAmbienceKo, 140),

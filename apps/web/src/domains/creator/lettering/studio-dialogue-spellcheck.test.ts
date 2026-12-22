@@ -46,7 +46,52 @@ describe("checkDialogueSpelling", () => {
 
     const bad = checkDialogueSpelling([item({ id: "b2", text: "할수있어. 그럴 것같아." })]);
     const spacing = bad.filter((f) => f.ruleId === "spacing-dependent-noun");
-    expect(spacing.map((f) => f.fix?.replacement)).toEqual(["수 있어", "것 같아"]);
+    expect(spacing.map((f) => f.fix?.replacement)).toEqual(["할 수 있", "것 같아"]);
+  });
+
+  it("한 어절에 띄어쓰기가 여럿 틀리면 한 건으로 묶어 끝까지 고친다", () => {
+    const findings = checkDialogueSpelling([item({ id: "b1", text: "내가 할수있을것같아. 갈수없을것같네." })])
+      .filter((f) => f.ruleId === "spacing-dependent-noun");
+    expect(findings.map((f) => [f.matchText, f.fix?.replacement])).toEqual([
+      ["할수있을것같아", "할 수 있을 것 같아"],
+      ["갈수없을것같네", "갈 수 없을 것 같네"],
+    ]);
+    expect(findings[0]?.message).toContain("'것'");
+    expect(findings[0]?.message).toContain("'수'");
+  });
+
+  it.each(["할수있을것같아", "몇일걸릴것같아", "할수있고 갈수없고 그런것같아"])("%s: 찾은 항목마다 id가 다르다", (text) => {
+    const ids = checkDialogueSpelling([item({ id: "b1", text })]).map((f) => f.id);
+    expect(ids.length).toBeGreaterThan(0);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it.each([
+    ["할수있어", "할 수 있어"],
+    ["나도 먹을수있지!", "나도 먹을 수 있지!"],
+    ["하실수있습니다", "하실 수 있습니다"],
+    ["기다릴수없잖아", "기다릴 수 없잖아"],
+    ["알수없는 일", "알 수 없는 일"],
+    ["넌 날 이길수없어", "넌 날 이길 수 없어"],
+    ["사실일수있어", "사실일 수 있어"],
+    // '수'가 앞말과 한 낱말인 명사는 갈라놓지 않는다.
+    ["실수있어도 괜찮아", "실수 있어도 괜찮아"],
+    ["말실수없는 사람", "말실수 없는 사람"],
+    ["큰실수없는 하루", "큰실수 없는 하루"],
+    ["철수있어?", "철수 있어?"],
+    ["별수없네", "별수 없네"],
+    ["그런것같아", "그런 것 같아"],
+    ["비가 올것같네", "비가 올 것 같네"],
+    ["만들것같다", "만들 것 같다"],
+    ["그것같아", "그것 같아"],
+    ["아무것같지도 않아", "아무것 같지도 않아"],
+  ])("의존명사가 붙은 «%s»는 후보를 넣으면 «%s»가 된다", (text, expected) => {
+    const fixes = checkDialogueSpelling([item({ id: "b1", text })])
+      .filter((f) => f.ruleId === "spacing-dependent-noun")
+      .map((f) => f.fix);
+    expect(fixes).toHaveLength(1);
+    const [fix] = fixes;
+    expect(text.slice(0, fix?.start) + (fix?.replacement ?? "") + text.slice(fix?.end)).toBe(expected);
   });
 
   it("문장부호 앞 공백과 연속 공백을 잡는다", () => {

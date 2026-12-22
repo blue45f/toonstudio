@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { studioElementClipBases } from "../layer/studio-clip-base";
 import {
   applyStudioShadingCommit,
   composeStudioShadingBake,
@@ -87,18 +88,25 @@ describe("자동 명암 레이어 두 장 계획", () => {
     expect(light && "clipBelow" in light).toBe(false);
   });
 
-  it("대상에 이미 클리핑된 레이어가 있으면 그 묶음 위에 넣고, 그림자는 클리핑하지 않아 기존 클리핑 기준을 바꾸지 않는다", () => {
+  it("대상에 이미 클리핑된 레이어가 있으면 그 묶음 위에 넣고, 그림자도 묶음에 넣어 대상을 기준으로 자른다", () => {
     const base: El = { ...TARGET, flipped: undefined, flippedY: undefined };
-    const detail: El = { id: "detail", type: "image", src: "data:d", x: 10, y: 20, width: 300, height: 400, rotation: 0, clipBelow: true };
-    const detail2: El = { id: "detail2", type: "image", src: "data:d2", x: 10, y: 20, width: 300, height: 400, rotation: 0, clipBelow: true };
+    const detail: El = { id: "detail", type: "image", src: "data:d", x: 10, y: 20, width: 300, height: 400, rotation: 0, groupId: base.groupId, clipBelow: true };
+    const detail2: El = { ...detail, id: "detail2" };
     const plan = planStudioShadingCommit([BELOW, base, detail, detail2, ABOVE], layers(), { ...CONTEXT, newId: ids() });
     if (!plan.ok) throw new Error(plan.reason);
     expect(plan.elements.map((el) => el.id)).toEqual(["bg", "art", "detail", "detail2", "new-1", "new-2", "text"]);
-    // 캔버스 규칙: clipBelow는 바로 아래 하나를 기준으로 잘린다. 기존 클리핑 레이어의 기준은 그대로 대상 묶음이다.
-    const index = (id: string) => plan.elements.findIndex((el) => el.id === id);
-    expect(plan.elements[index("detail") - 1]?.id).toBe("art");
-    expect(plan.elements[index("new-1")]?.clipBelow).toBeUndefined();
-    expect(plan.elements[index("new-2")]?.clipBelow).toBeUndefined();
+    const target = plan.elements.findIndex((el) => el.id === "art");
+    expect(studioElementClipBases(plan.elements)).toEqual([null, null, target, target, target, null, null]);
+    expect(plan.elements.find((el) => el.id === "new-2")?.clipBelow).toBeUndefined();
+  });
+
+  it("묶음에 다른 그룹의 레이어가 끼어 있으면 그림자를 클리핑하지 않는다", () => {
+    const other: El = { id: "other", type: "image", src: "data:o", x: 10, y: 20, width: 300, height: 400, rotation: 0, clipBelow: true };
+    const plan = planStudioShadingCommit([TARGET, other, ABOVE], layers(), { ...CONTEXT, newId: ids() });
+    if (!plan.ok) throw new Error(plan.reason);
+    // 묶음은 그룹 경계를 넘지 않는다. 그림자를 클리핑하면 대상이 아니라 끼어 있는 레이어로 잘린다.
+    expect(plan.elements.map((el) => el.id)).toEqual(["art", "other", "new-1", "new-2", "text"]);
+    expect(plan.elements[2]?.clipBelow).toBeUndefined();
   });
 
   it("아래로 클리핑된 대상에는 두 레이어를 넣지 않고(clippedTarget), 대상의 레이어 마스크는 두 레이어에 복사한다", () => {

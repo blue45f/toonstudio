@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { StudioAiQaCompliancePanel } from "./StudioAiQaCompliancePanel";
@@ -481,7 +481,7 @@ describe("7. PD/AD 음성 피드백 → 컷 자동 핀 + 수정 전/후 와이�
 
 describe("8. StudioAiQaCompliancePanel UI 인터랙션 & StudioPresenceRoster 지연 마운트", () => {
   it("27. 관제판 탭 1(심의·상표)에서 국가/등급 전환과 1클릭 일괄 가림 레이어 적용이 동작한다", () => {
-    render(<StudioAiQaCompliancePanel episodeLabel="EP.07 시계탑" />);
+    render(<StudioAiQaCompliancePanel />);
     expect(screen.getByTestId("studio-ai-qa-compliance-panel")).toBeTruthy();
     expect(screen.getByTestId("qa-compliance-verdict").textContent).toBe("BLOCKED");
 
@@ -491,7 +491,7 @@ describe("8. StudioAiQaCompliancePanel UI 인터랙션 & StudioPresenceRoster �
 
     fireEvent.click(screen.getByTestId("qa-compliance-apply-all-btn"));
     expect(screen.getByTestId("qa-compliance-verdict").textContent).toBe("PASS");
-    expect(screen.getByTestId("qa-status-banner").textContent).toContain("일괄 적용");
+    expect(screen.getByTestId("qa-status-banner").textContent).toContain("실제 레이어는 만들지 않았어요");
   });
 
   it("28. 탭 2(맞춤법·말투)와 탭 3(시선·소품)에서 위반 목록과 교정 반영이 동작한다", () => {
@@ -499,7 +499,7 @@ describe("8. StudioAiQaCompliancePanel UI 인터랙션 & StudioPresenceRoster �
     fireEvent.click(screen.getByTestId("qa-tab-grammar"));
     expect(screen.getByTestId("qa-grammar-fixed-b-01").textContent).toContain("며칠");
     fireEvent.click(screen.getByTestId("qa-grammar-apply-all-btn"));
-    expect(screen.getByTestId("qa-status-banner").textContent).toContain("맞춤법·말투 교정안");
+    expect(screen.getByTestId("qa-status-banner").textContent).toContain("내 원고의 대사는 그대로예요");
 
     fireEvent.click(screen.getByTestId("qa-tab-continuity"));
     expect(screen.getByTestId("qa-continuity-verdict").textContent).toContain("BLOCKED");
@@ -573,12 +573,65 @@ describe("8. StudioAiQaCompliancePanel UI 인터랙션 & StudioPresenceRoster �
       "utf8",
     );
     expect(rosterSource).toContain('data-testid="studio-ai-qa-compliance-disclosure"');
-    expect(rosterSource).toContain("7대 웹툰 AI 자동 검수 · 심의, 말투, 시선, 픽셀, 라이선스 게이트");
+    expect(rosterSource).toContain("대사 검수와 검수 예시 7종");
+    expect(rosterSource).not.toContain("AI 자동 검수");
     expect(rosterSource).toMatch(/const StudioAiQaCompliancePanel = lazyRetry\(/u);
     expect(rosterSource).toContain('import("../ai-qa-compliance/StudioAiQaCompliancePanel")');
     expect(rosterSource).toContain("<Suspense");
     expect(rosterSource).toContain("qaPanelOpen ?");
     // Eager 번들 유입을 막기 위해 정적 import 구문이 없어야 한다
     expect(rosterSource).not.toMatch(/^import\s+.*ai-qa-compliance/mu);
+  });
+
+  const TAB_IDS = ["compliance", "grammar", "continuity", "pixel", "multilingual", "rights", "voice"] as const;
+
+  it.each(["ko", "en"] as const)("35. %s: 일곱 탭 어디서나 예시 결과이며 내 원고를 바꾸지 않는다고 보인다", (lang) => {
+    useI18n.getState().setLang(lang);
+    render(<StudioAiQaCompliancePanel />);
+    for (const tabId of TAB_IDS) {
+      fireEvent.click(screen.getByTestId(`qa-tab-${tabId}`));
+      const notice = within(screen.getByTestId("qa-sample-section")).getByTestId("qa-sample-notice");
+      expect(notice.textContent).toContain(lang === "ko" ? "예시 데이터" : "Sample data");
+      expect(notice.textContent).toContain(
+        lang === "ko" ? "내 원고나 레이어, 결재 상태는 바뀌지 않아요" : "don't change your manuscript",
+      );
+    }
+  });
+
+  it("36. 화면 제목과 안내가 예시 검수를 AI 자동 검수나 출판 판정으로 부르지 않는다", () => {
+    render(<StudioAiQaCompliancePanel />);
+    const panel = screen.getByTestId("studio-ai-qa-compliance-panel");
+    expect(panel.textContent).not.toMatch(/AI|자동 검수|게이트를 통과/u);
+    fireEvent.click(screen.getByTestId("qa-tab-rights"));
+    fireEvent.click(screen.getByTestId("qa-rights-swap-all-btn"));
+    expect(panel.textContent).not.toMatch(/출판 가능|내보내기를 진행/u);
+  });
+
+  it.each([
+    ["compliance", ["qa-compliance-apply-all-btn"]],
+    ["grammar", ["qa-grammar-apply-all-btn"]],
+    ["pixel", ["qa-pixel-cleanup-btn"]],
+    ["rights", ["qa-rights-swap-asset-font-nc"]],
+    ["rights", ["qa-rights-swap-all-btn"]],
+    ["voice", ["qa-voice-create-pin-btn"]],
+    ["voice", ["qa-voice-submit-fix-btn"]],
+    ["voice", ["qa-voice-submit-fix-btn", "qa-voice-approve-btn"]],
+    ["voice", ["qa-voice-revision-btn"]],
+  ] as const)("37. %s 탭의 버튼 %j 결과를 예시로만 알리고 실제로는 바뀐 것이 없다고 말한다", (tabId, buttonIds) => {
+    for (const lang of ["ko", "en"] as const) {
+      useI18n.getState().setLang(lang);
+      render(<StudioAiQaCompliancePanel />);
+      fireEvent.click(screen.getByTestId(`qa-tab-${tabId}`));
+      for (const buttonId of buttonIds) fireEvent.click(screen.getByTestId(buttonId));
+      const status = screen.getByTestId("qa-status-banner").textContent ?? "";
+      if (lang === "ko") {
+        expect(status).toMatch(/^예시/u);
+        expect(status).toMatch(/그대로예요|않았어요|않아요|아니에요/u);
+      } else {
+        expect(status).toMatch(/sample/iu);
+        expect(status).not.toMatch(/[가-힣]/u);
+      }
+      cleanup();
+    }
   });
 });

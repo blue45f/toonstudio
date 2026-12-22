@@ -660,13 +660,13 @@ export const CLIP_ATTRIBUTE_MAX_BYTES = 1_048_576;
 /** `Offscreen.BlockData`(외부 ID)에서 읽는 최대 길이. 정상 ID는 40자이고 이보다 긴 값은 어떤 외부 블록과도 맞지 않는다. */
 export const CLIP_EXTERNAL_ID_READ_LIMIT = 4096;
 /** 외부 ID 셀의 요청. 외부 ID는 ASCII라 TEXT도 같은 바이트 수(`CLIP_EXTERNAL_ID_READ_LIMIT`)까지만 받는다(TEXT는 `textLimit × 4`바이트). */
-const externalIdColumn = (name: string): ClipSqliteColumn => ({ name, limit: CLIP_EXTERNAL_ID_READ_LIMIT, textLimit: CLIP_EXTERNAL_ID_READ_LIMIT / 4 });
+export const clipExternalIdColumn = (name: string): ClipSqliteColumn => ({ name, limit: CLIP_EXTERNAL_ID_READ_LIMIT, textLimit: CLIP_EXTERNAL_ID_READ_LIMIT / 4 });
 
 /**
  * 외부 ID 칸(`Offscreen.BlockData`·`VectorObjectList.VectorData`)을 글자로 바꾼다. 글자는 그대로, BLOB은 latin1로 풀고 끝의 NUL을 뗀다.
  * NULL·빈 값은 저장된 데이터가 없다는 뜻이라 null이고, 숫자는 외부 ID 자리에 다른 종류의 값이 든 손상이라 `invalid`다.
  */
-function externalIdFromCell(value: ClipSqliteValue | undefined): { readonly externalId: string | null; readonly invalid: boolean } {
+export function readClipExternalId(value: ClipSqliteValue | undefined): { readonly externalId: string | null; readonly invalid: boolean } {
   let externalId: string | null = null;
   if (typeof value === "string") externalId = value;
   else if (value instanceof Uint8Array) externalId = LATIN1.decode(value);
@@ -701,7 +701,7 @@ export async function createClipOffscreenReader(ctx: ClipReaderContext): Promise
   return async (ids) => {
     const rows = await selectRows(ctx, {
       table: "Offscreen",
-      columns: [clipNumberColumn("MainId"), { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1, textLimit: 0 }, externalIdColumn("BlockData")],
+      columns: [clipNumberColumn("MainId"), { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1, textLimit: 0 }, clipExternalIdColumn("BlockData")],
       where: { column: "MainId", in: ids },
       orderBy: "MainId",
       limit: ids.length,
@@ -711,7 +711,7 @@ export async function createClipOffscreenReader(ctx: ClipReaderContext): Promise
       const id = readClipInteger(row[0]);
       if (id === null || byId.has(id)) continue;
       const attribute = row[1];
-      const { externalId, invalid } = externalIdFromCell(row[2]);
+      const { externalId, invalid } = readClipExternalId(row[2]);
       const oversized = attribute instanceof Uint8Array && attribute.byteLength > CLIP_ATTRIBUTE_MAX_BYTES;
       byId.set(id, {
         attribute: attribute instanceof Uint8Array && !oversized ? attribute : null,
