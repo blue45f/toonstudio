@@ -98,7 +98,7 @@ export function assertStudioLegacyPigmentArchiveElement(value: unknown): void {
   }
 }
 
-const STROKE_EXTENSION_KEYS = ["smartShape", "stamp", "stampPipeline", "watercolorPipeline", "name", "hidden", "locked", "noClip", "frameClipId", "lockAspect", "groupId", "clipBelow", "alphaLocked", "maskSrc", "maskEnabled", "layerRole", "layerColor", "emeresSourceId", "brushEnginePrograms", "legacyPigmentArchive", "pressureModel", "paperModel", "outlineStroke", "inkInput", "materialPressureModel", "materialMinimumDiameterRatio", "paintModel", "wetPaperEnvironment", ...STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS];
+const STROKE_EXTENSION_KEYS = ["smartShape", "stamp", "stampPipeline", "watercolorPipeline", "name", "hidden", "locked", "noClip", "frameClipId", "lockAspect", "groupId", "clipBelow", "alphaLocked", "maskSrc", "maskEnabled", "layerRole", "layerColor", "emeresSourceId", "brushEnginePrograms", "legacyPigmentArchive", "pressureModel", "paperModel", "outlineStroke", "inkInput", "materialPressureModel", "materialMinimumDiameterRatio", "paintModel", "wetPaperEnvironment", "eraseWithBrush", ...STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS];
 export function hasValidStudioLegacyPigmentArchiveStroke(payload: {
   version?: unknown; type?: unknown; kind?: unknown; mode?: unknown; extensions?: unknown;
 }): boolean {
