@@ -16,9 +16,31 @@ import {
   type StudioMeshVec3,
 } from "../studio-editable-half-edge-mesh";
 import { remapStudioMeshUvTriangleSoup } from "../mesh-uv/studio-mesh-uv-triangle-remap";
-import { recomputeSculptNormals } from "../studio-sculpt-mesh";
+import {
+  recomputeSculptNormals,
+  recomputeSculptNormalsFast,
+  type SculptMesh,
+} from "../studio-sculpt-mesh";
 import { planStudioMeshSurface } from "../mesh-surface/studio-mesh-surface-plan";
 import { projectStudioMeshSurfaceForRender, type StudioMeshSurfaceRenderProjection } from "../mesh-surface/studio-mesh-surface-render";
+import {
+  SCENE3D_HYBRID_SCULPT_BRUSH,
+  tryWasmBuildSculptCsrAdjacency,
+  tryWasmHybridSculptDeform,
+  type Scene3dHybridSculptBrushCode,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+  SCENE3D_SYMMETRY_AXIS,
+  type Scene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
+import {
+  createScene3dPersistentArena,
+  type Scene3dArenaSlot,
+  type Scene3dPersistentArena,
+  type Scene3dPersistentArenaStats,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-persistent-arena";
 
 export const STUDIO_SCULPT_KERNEL_REVISION = 2 as const;
 
@@ -50,6 +72,92 @@ export interface StudioSculptStroke {
 export type StudioSculptResult =
   | { readonly ok: true; readonly mesh: StudioEditableMesh }
   | { readonly ok: false; readonly detail: string };
+
+export interface StudioSculptSmoothAdjacency {
+  readonly offsets: Uint32Array;
+  readonly neighbors: Uint32Array;
+  readonly backend: "wasm64" | "wasm32" | "ts-fallback";
+}
+
+export interface StudioHybridSculptArenaStrokeResult {
+  readonly ok: true;
+  readonly affectedVertices: number;
+}
+
+export interface StudioHybridSculptArenaSession {
+  readonly backend: "wasm64-arena" | "wasm32-arena" | "ts-fallback";
+  readonly vertexCount: number;
+  readonly triangleCount: number;
+  readonly applyStroke: (
+    stroke: StudioSculptStroke,
+  ) => StudioHybridSculptArenaStrokeResult | { readonly ok: false; readonly detail: string };
+  readonly recomputeNormals: () => Float32Array;
+  readonly readPositionsView: () => Float32Array;
+  readonly commitToEditableMesh: () => StudioSculptResult;
+  readonly getArenaStats: () => Scene3dPersistentArenaStats | null;
+  readonly dispose: () => void;
+}
+
+export type StudioHybridSculptArenaSessionResult =
+  | { readonly ok: true; readonly session: StudioHybridSculptArenaSession }
+  | { readonly ok: false; readonly detail: string };
+
+const BRUSH_KIND_TO_WASM_CODE: Readonly<Record<StudioSculptBrushKind, Scene3dHybridSculptBrushCode>> = Object.freeze({
+  grab: SCENE3D_HYBRID_SCULPT_BRUSH.Grab,
+  smooth: SCENE3D_HYBRID_SCULPT_BRUSH.Smooth,
+  inflate: SCENE3D_HYBRID_SCULPT_BRUSH.Inflate,
+  clay: SCENE3D_HYBRID_SCULPT_BRUSH.Clay,
+  crease: SCENE3D_HYBRID_SCULPT_BRUSH.Crease,
+  flatten: SCENE3D_HYBRID_SCULPT_BRUSH.Flatten,
+  scrape: SCENE3D_HYBRID_SCULPT_BRUSH.Scrape,
+  snakeHook: SCENE3D_HYBRID_SCULPT_BRUSH.SnakeHook,
+});
+
+function symmetryToWasmMask(symmetry?: StudioSculptSymmetry): number {
+  if (!symmetry) return SCENE3D_SYMMETRY_AXIS.None;
+  return (
+    (symmetry.x ? SCENE3D_SYMMETRY_AXIS.X : 0)
+    | (symmetry.y ? SCENE3D_SYMMETRY_AXIS.Y : 0)
+    | (symmetry.z ? SCENE3D_SYMMETRY_AXIS.Z : 0)
+  );
+}
+
+function isF32Finite(value: number): boolean {
+  return Number.isFinite(Math.fround(value));
+}
+
+function canUseWasmStrokeParams(stroke: StudioSculptStroke): boolean {
+  const radF32 = Math.fround(stroke.radius);
+  const strF32 = Math.fround(stroke.strength);
+  if (!(radF32 > 0) || !Number.isFinite(radF32) || !Number.isFinite(strF32)) return false;
+  if (stroke.strength !== 0 && strF32 === 0) return false;
+  if (!isF32Finite(stroke.center.x) || !isF32Finite(stroke.center.y) || !isF32Finite(stroke.center.z)) {
+    return false;
+  }
+  if (stroke.direction) {
+    if (
+      !isF32Finite(stroke.direction.x)
+      || !isF32Finite(stroke.direction.y)
+      || !isF32Finite(stroke.direction.z)
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function normalizeMaskForWasm(
+  mask: Float32Array | null | undefined,
+  vertexCount: number,
+): Float32Array | null {
+  if (!mask) return null;
+  if (mask.length === vertexCount) return mask;
+  const padded = new Float32Array(vertexCount);
+  padded.fill(1);
+  const copyLen = Math.min(mask.length, vertexCount);
+  if (copyLen > 0) padded.set(mask.subarray(0, copyLen));
+  return padded;
+}
 
 function falloff(dist: number, radius: number): number {
   if (dist >= radius) return 0;
@@ -103,24 +211,75 @@ function smoothAdjacency(indices: Uint32Array, vertexCount: number) {
   return { offsets, neighbors };
 }
 
-export function applyStudioSculptStroke(
-  mesh: StudioEditableMesh,
+/** `studio-sculpt-mesh.ts`에 WASM64 법선 가속기를 주입해 법선을 재계산한다(미예열·Float64 시 결정적 TS 폴백). */
+export function recomputeStudioSculptNormalsWithWasm(
+  mesh: Omit<SculptMesh, "normals"> & { readonly normals: Float32Array | Float64Array },
+  kernelOverride?: Scene3dWasmKernel | null,
+): boolean {
+  const kernel = kernelOverride !== undefined ? kernelOverride : getReadyScene3dWasmKernel();
+  if (!kernel && kernelOverride === undefined) void preloadScene3dWasmKernel();
+  return recomputeSculptNormalsFast(
+    mesh,
+    kernel ? (positions, indices) => kernel.recomputeAreaWeightedNormals(positions, indices) : null,
+  );
+}
+
+/** Smooth/라플라시안 정점 인접 CSR을 구축한다(예열 시 Rust WASM64 우선, 미예열 시 결정적 TS 폴백). */
+export function buildStudioSculptSmoothAdjacency(
+  indices: Uint32Array,
+  vertexCount: number,
+  options?: { readonly dedupSorted?: boolean; readonly kernel?: Scene3dWasmKernel | null },
+): StudioSculptSmoothAdjacency {
+  const dedupSorted = options?.dedupSorted ?? false;
+  const kernel = options?.kernel !== undefined ? options.kernel : getReadyScene3dWasmKernel();
+  if (kernel) {
+    const wasmCsr = tryWasmBuildSculptCsrAdjacency(indices, vertexCount, { dedupSorted }, kernel);
+    if (wasmCsr) {
+      return {
+        offsets: wasmCsr.offsets,
+        neighbors: wasmCsr.neighbors,
+        backend: kernel.backend,
+      };
+    }
+  } else if (options?.kernel === undefined) {
+    void preloadScene3dWasmKernel();
+  }
+  const raw = smoothAdjacency(indices, vertexCount);
+  if (!dedupSorted) {
+    return { offsets: raw.offsets, neighbors: raw.neighbors, backend: "ts-fallback" };
+  }
+  const offsets = new Uint32Array(vertexCount + 1);
+  const deduped = new Uint32Array(raw.neighbors.length);
+  let write = 0;
+  for (let v = 0; v < vertexCount; v += 1) {
+    offsets[v] = write;
+    const slice = raw.neighbors.subarray(raw.offsets[v] ?? 0, raw.offsets[v + 1] ?? 0);
+    slice.sort();
+    let prev = -1;
+    for (let s = 0; s < slice.length; s += 1) {
+      const nbr = slice[s]!;
+      if (nbr === v || nbr === prev) continue;
+      deduped[write] = nbr;
+      write += 1;
+      prev = nbr;
+    }
+  }
+  offsets[vertexCount] = write;
+  return { offsets, neighbors: deduped.slice(0, write), backend: "ts-fallback" };
+}
+
+interface HybridSculptTsScratch {
+  smoothNeighborhood?: { readonly offsets: Uint32Array; readonly neighbors: Uint32Array };
+}
+
+function deformPositionsTs(
+  positions: Float32Array,
+  basePositions: Float32Array,
+  indices: Uint32Array,
   stroke: StudioSculptStroke,
-  mask?: Float32Array | null,
-): StudioSculptResult {
-  if (!(stroke.radius > 0) || !Number.isFinite(stroke.strength)) {
-    return { ok: false, detail: "invalid brush" };
-  }
-  if (mesh.uvLayer !== undefined) {
-    const valid = validateStudioEditableMeshSerializableAuthority(mesh);
-    if (!valid.ok) return { ok: false, detail: `UV 원본 메시를 확인할 수 없어요: ${valid.detail}` };
-  }
-  const surface = planStudioMeshSurface(mesh, undefined, { allowCreaseMetadata: true, topologyPolicy: "editable" });
-  if (!surface.ok) return { ok: false, detail: `Sculpt 원본 표면을 확인할 수 없어요: ${surface.issue.detail}` };
-  let soup: StudioMeshSurfaceRenderProjection;
-  try { soup = projectStudioMeshSurfaceForRender(mesh, surface.value); }
-  catch (error) { return { ok: false, detail: error instanceof Error ? error.message : "Sculpt 원본 표면을 표시할 수 없어요." }; }
-  const positions = new Float32Array(soup.positions);
+  mask: Float32Array | null | undefined,
+  scratch?: HybridSculptTsScratch,
+): { readonly ok: true; readonly affectedVertices: number } | { readonly ok: false; readonly detail: string } {
   const n = positions.length / 3;
   const cx = stroke.center.x;
   const cy = stroke.center.y;
@@ -134,16 +293,16 @@ export function applyStudioSculptStroke(
     vertexNormals = new Float64Array(positions.length);
     // 위치는 private scratch이고 indices는 검증된 surface의 읽기 전용 입력이다.
     recomputeSculptNormals({
-      positions, normals: vertexNormals, indices: soup.indices,
-      vertexCount: n, triangleCount: soup.indices.length / 3,
+      positions, normals: vertexNormals, indices,
+      vertexCount: n, triangleCount: indices.length / 3,
     });
   } else {
     // 다른 브러시의 기존 plane/grab fallback 의미는 유지한다.
     nx = 0; ny = 0; nz = 0;
-    for (let t = 0; t < soup.indices.length; t += 3) {
-      const ia = soup.indices[t]!;
-      const ib = soup.indices[t + 1]!;
-      const ic = soup.indices[t + 2]!;
+    for (let t = 0; t < indices.length; t += 3) {
+      const ia = indices[t]!;
+      const ib = indices[t + 1]!;
+      const ic = indices[t + 2]!;
       const ax = positions[ia * 3]!;
       const ay = positions[ia * 3 + 1]!;
       const az = positions[ia * 3 + 2]!;
@@ -167,7 +326,7 @@ export function applyStudioSculptStroke(
 
   const dir = stroke.direction ?? { x: nx, y: ny, z: nz };
   const dl = Math.hypot(dir.x, dir.y, dir.z) || 1;
-  let smoothNeighborhood: ReturnType<typeof smoothAdjacency> | undefined;
+  let smoothNeighborhood = scratch?.smoothNeighborhood;
 
   let mirrorSigns: Array<readonly [1 | -1, 1 | -1, 1 | -1]> = [[1, 1, 1]];
   if (stroke.symmetry?.x && Math.abs(cx) > 1e-6) {
@@ -179,7 +338,7 @@ export function applyStudioSculptStroke(
   if (stroke.symmetry?.z && Math.abs(cz) > 1e-6) {
     mirrorSigns = mirrorSigns.flatMap(([sx, sy, sz]) => [[sx, sy, sz], [sx, sy, -sz as 1 | -1]]);
   }
-  const sourcePositions = mirrorSigns.length > 1 ? soup.positions : positions;
+  const sourcePositions = mirrorSigns.length > 1 ? basePositions : positions;
   let primarySpatialMap: Map<string, number> | undefined;
   if (usesVertexNormals && mirrorSigns.length > 1) {
     primarySpatialMap = new Map<string, number>();
@@ -189,6 +348,7 @@ export function applyStudioSculptStroke(
     }
   }
 
+  let affectedVertices = 0;
   for (const [signX, signY, signZ] of mirrorSigns) {
     const dabCx = cx * signX;
     const dabCy = cy * signY;
@@ -214,6 +374,7 @@ export function applyStudioSculptStroke(
         positions[i * 3] = x + dabDirX * w;
         positions[i * 3 + 1] = y + dabDirY * w;
         positions[i * 3 + 2] = z + dabDirZ * w;
+        affectedVertices += 1;
       } else if (usesVertexNormals) {
         let normalX = vertexNormals?.[i * 3];
         let normalY = vertexNormals?.[i * 3 + 1];
@@ -234,6 +395,7 @@ export function applyStudioSculptStroke(
         positions[i * 3] = x + normalX * amount;
         positions[i * 3 + 1] = y + normalY * amount;
         positions[i * 3 + 2] = z + normalZ * amount;
+        affectedVertices += 1;
       } else if (stroke.kind === "flatten" || stroke.kind === "scrape") {
         // 가중 평균 평면 투영. scrape 는 방향 쪽으로 튀어나온 정점만 닦아내린다.
         // 평면 법선은 브러시 direction 을 따른다(닫힌 메시의 평균 법선은 0 으로 퇴화한다).
@@ -244,10 +406,14 @@ export function applyStudioSculptStroke(
           positions[i * 3] = x - dabDirX * step;
           positions[i * 3 + 1] = y - dabDirY * step;
           positions[i * 3 + 2] = z - dabDirZ * step;
+          affectedVertices += 1;
         }
       } else if (stroke.kind === "smooth") {
         // 첫 실제 smooth 영향에서만 구성한다. 단일 브러시는 이전과 같이 in-place 좌표를 읽는다.
-        smoothNeighborhood ??= smoothAdjacency(soup.indices, n);
+        if (!smoothNeighborhood) {
+          smoothNeighborhood = smoothAdjacency(indices, n);
+          if (scratch) scratch.smoothNeighborhood = smoothNeighborhood;
+        }
         let ax = 0;
         let ay = 0;
         let az = 0;
@@ -269,10 +435,19 @@ export function applyStudioSculptStroke(
           positions[i * 3] = x + (ax - sx) * w;
           positions[i * 3 + 1] = y + (ay - sy) * w;
           positions[i * 3 + 2] = z + (az - sz) * w;
+          affectedVertices += 1;
         }
       }
     }
   }
+  return { ok: true, affectedVertices };
+}
+
+function finalizeDeformedMesh(
+  mesh: StudioEditableMesh,
+  soup: StudioMeshSurfaceRenderProjection,
+  positions: Float32Array,
+): StudioSculptResult {
   // 실제 위치가 바뀌지 않았다면 원본 polygon·UV 보간·법선과 stable ID도 그대로 둔다.
   if (positions.every((value, index) => value === soup.positions[index])) return { ok: true, mesh };
   try {
@@ -284,6 +459,214 @@ export function applyStudioSculptStroke(
   } catch (error) {
     return { ok: false, detail: error instanceof Error ? error.message : "Sculpt UV 코너 대응을 확인할 수 없어요." };
   }
+}
+
+export function applyStudioSculptStroke(
+  mesh: StudioEditableMesh,
+  stroke: StudioSculptStroke,
+  mask?: Float32Array | null,
+): StudioSculptResult {
+  if (!(stroke.radius > 0) || !Number.isFinite(stroke.strength)) {
+    return { ok: false, detail: "invalid brush" };
+  }
+  if (mesh.uvLayer !== undefined) {
+    const valid = validateStudioEditableMeshSerializableAuthority(mesh);
+    if (!valid.ok) return { ok: false, detail: `UV 원본 메시를 확인할 수 없어요: ${valid.detail}` };
+  }
+  const surface = planStudioMeshSurface(mesh, undefined, { allowCreaseMetadata: true, topologyPolicy: "editable" });
+  if (!surface.ok) return { ok: false, detail: `Sculpt 원본 표면을 확인할 수 없어요: ${surface.issue.detail}` };
+  let soup: StudioMeshSurfaceRenderProjection;
+  try { soup = projectStudioMeshSurfaceForRender(mesh, surface.value); }
+  catch (error) { return { ok: false, detail: error instanceof Error ? error.message : "Sculpt 원본 표면을 표시할 수 없어요." }; }
+  const positions = new Float32Array(soup.positions);
+  const n = positions.length / 3;
+
+  const kernel = getReadyScene3dWasmKernel();
+  let deformedByWasm = false;
+  if (kernel && n > 0 && canUseWasmStrokeParams(stroke)) {
+    const wasmMask = normalizeMaskForWasm(mask, n);
+    const hits = tryWasmHybridSculptDeform({
+      positions,
+      indices: soup.indices,
+      mask: wasmMask,
+      brushKind: BRUSH_KIND_TO_WASM_CODE[stroke.kind],
+      symmetryMask: symmetryToWasmMask(stroke.symmetry),
+      center: [stroke.center.x, stroke.center.y, stroke.center.z],
+      direction: stroke.direction
+        ? [stroke.direction.x, stroke.direction.y, stroke.direction.z]
+        : null,
+      radius: stroke.radius,
+      strength: stroke.strength,
+    }, kernel);
+    if (hits !== null) deformedByWasm = true;
+  } else if (!kernel) {
+    void preloadScene3dWasmKernel();
+  }
+
+  if (!deformedByWasm) {
+    const tsOutcome = deformPositionsTs(positions, soup.positions, soup.indices, stroke, mask);
+    if (!tsOutcome.ok) return tsOutcome;
+  }
+  return finalizeDeformedMesh(mesh, soup, positions);
+}
+
+/**
+ * 반복 조형 스트로크용 Zero-Copy WASM64 상주 아레나 세션.
+ *
+ * - 시작 시 정점·인덱스·마스크·CSR 슬롯을 WASM 선형 메모리에 1회 상주시켜
+ *   연속 dab마다 힙 복사·GC 할당 없이 제자리 변형(`runHybridSculptInPlace`)을 실행한다.
+ * - WASM 미예열 시 결정적 TS 버퍼 세션으로 자동 폴백한다.
+ */
+export function createStudioHybridSculptArenaSession(
+  mesh: StudioEditableMesh,
+  options?: { readonly mask?: Float32Array | null; readonly kernel?: Scene3dWasmKernel | null },
+): StudioHybridSculptArenaSessionResult {
+  if (mesh.uvLayer !== undefined) {
+    const valid = validateStudioEditableMeshSerializableAuthority(mesh);
+    if (!valid.ok) return { ok: false, detail: `UV 원본 메시를 확인할 수 없어요: ${valid.detail}` };
+  }
+  const surface = planStudioMeshSurface(mesh, undefined, { allowCreaseMetadata: true, topologyPolicy: "editable" });
+  if (!surface.ok) return { ok: false, detail: `Sculpt 원본 표면을 확인할 수 없어요: ${surface.issue.detail}` };
+  let soup: StudioMeshSurfaceRenderProjection;
+  try { soup = projectStudioMeshSurfaceForRender(mesh, surface.value); }
+  catch (error) { return { ok: false, detail: error instanceof Error ? error.message : "Sculpt 원본 표면을 표시할 수 없어요." }; }
+
+  const vertexCount = soup.positions.length / 3;
+  const triangleCount = soup.indices.length / 3;
+  const normalizedMask = normalizeMaskForWasm(options?.mask, vertexCount);
+  const kernel = options?.kernel !== undefined ? options.kernel : getReadyScene3dWasmKernel();
+  if (!kernel && options?.kernel === undefined) void preloadScene3dWasmKernel();
+  const arena: Scene3dPersistentArena | null = kernel ? createScene3dPersistentArena(kernel) : null;
+
+  if (arena) {
+    const posSlot = arena.allocF32("hybrid_sculpt_positions", soup.positions.length);
+    const idxSlot = arena.allocU32("hybrid_sculpt_indices", soup.indices.length);
+    const nrmSlot = arena.allocF32("hybrid_sculpt_normals", soup.positions.length);
+    posSlot.getView().set(soup.positions);
+    idxSlot.getView().set(soup.indices);
+    let maskSlot: Scene3dArenaSlot<Float32Array> | null = null;
+    if (normalizedMask) {
+      maskSlot = arena.allocF32("hybrid_sculpt_mask", vertexCount);
+      maskSlot.getView().set(normalizedMask);
+    }
+    let csrOffSlot: Scene3dArenaSlot<Uint32Array> | null = null;
+    let csrNbrSlot: Scene3dArenaSlot<Uint32Array> | null = null;
+    let disposed = false;
+
+    const ensureCsrSlots = (): void => {
+      if (csrOffSlot && csrNbrSlot) return;
+      const csr = buildStudioSculptSmoothAdjacency(soup.indices, vertexCount, {
+        dedupSorted: false,
+        kernel: arena.kernel,
+      });
+      csrOffSlot = arena.allocU32("hybrid_sculpt_csr_offsets", csr.offsets.length);
+      csrNbrSlot = arena.allocU32("hybrid_sculpt_csr_neighbors", csr.neighbors.length);
+      csrOffSlot.getView().set(csr.offsets);
+      csrNbrSlot.getView().set(csr.neighbors);
+    };
+
+    return {
+      ok: true,
+      session: {
+        backend: arena.memory64Active ? "wasm64-arena" : "wasm32-arena",
+        vertexCount,
+        triangleCount,
+        applyStroke(stroke) {
+          if (disposed) return { ok: false, detail: "해제된 조형 아레나 세션이에요." };
+          if (!(stroke.radius > 0) || !Number.isFinite(stroke.strength)) {
+            return { ok: false, detail: "invalid brush" };
+          }
+          if (!canUseWasmStrokeParams(stroke)) {
+            const working = posSlot.getView().slice();
+            const baseSnap = working.slice();
+            const tsRes = deformPositionsTs(working, baseSnap, soup.indices, stroke, normalizedMask);
+            if (!tsRes.ok) return tsRes;
+            posSlot.getView().set(working);
+            return tsRes;
+          }
+          if (stroke.kind === "smooth") ensureCsrSlots();
+          try {
+            const affectedVertices = arena.runHybridSculptInPlace({
+              positions: posSlot,
+              indices: idxSlot,
+              mask: maskSlot,
+              csrOffsets: stroke.kind === "smooth" ? csrOffSlot : null,
+              csrNeighbors: stroke.kind === "smooth" ? csrNbrSlot : null,
+              vertexCount,
+              brushKind: BRUSH_KIND_TO_WASM_CODE[stroke.kind],
+              symmetryMask: symmetryToWasmMask(stroke.symmetry),
+              center: [stroke.center.x, stroke.center.y, stroke.center.z],
+              direction: stroke.direction
+                ? [stroke.direction.x, stroke.direction.y, stroke.direction.z]
+                : null,
+              radius: stroke.radius,
+              strength: stroke.strength,
+            });
+            return { ok: true, affectedVertices };
+          } catch (error) {
+            return { ok: false, detail: error instanceof Error ? error.message : "조형 아레나 실행에 실패했어요." };
+          }
+        },
+        recomputeNormals() {
+          if (disposed) return new Float32Array(0);
+          arena.runRecomputeNormalsInPlace(posSlot, idxSlot, nrmSlot, vertexCount, soup.indices.length);
+          return nrmSlot.getView();
+        },
+        readPositionsView: () => (disposed ? new Float32Array(0) : posSlot.getView()),
+        commitToEditableMesh() {
+          if (disposed) return { ok: false, detail: "해제된 조형 아레나 세션이에요." };
+          return finalizeDeformedMesh(mesh, soup, posSlot.getView().slice());
+        },
+        getArenaStats: () => arena.getStats(),
+        dispose() {
+          if (disposed) return;
+          disposed = true;
+          arena.dispose();
+        },
+      },
+    };
+  }
+
+  const fallbackPositions = new Float32Array(soup.positions);
+  const fallbackNormals = new Float32Array(soup.positions.length);
+  const scratch: HybridSculptTsScratch = {};
+  let disposed = false;
+
+  return {
+    ok: true,
+    session: {
+      backend: "ts-fallback",
+      vertexCount,
+      triangleCount,
+      applyStroke(stroke) {
+        if (disposed) return { ok: false, detail: "해제된 조형 세션이에요." };
+        if (!(stroke.radius > 0) || !Number.isFinite(stroke.strength)) {
+          return { ok: false, detail: "invalid brush" };
+        }
+        const snap = stroke.symmetry && (stroke.symmetry.x || stroke.symmetry.y || stroke.symmetry.z)
+          ? fallbackPositions.slice()
+          : fallbackPositions;
+        return deformPositionsTs(fallbackPositions, snap, soup.indices, stroke, normalizedMask, scratch);
+      },
+      recomputeNormals() {
+        recomputeStudioSculptNormalsWithWasm({
+          positions: fallbackPositions,
+          normals: fallbackNormals,
+          indices: soup.indices,
+          vertexCount,
+          triangleCount,
+        }, null);
+        return fallbackNormals;
+      },
+      readPositionsView: () => fallbackPositions,
+      commitToEditableMesh() {
+        if (disposed) return { ok: false, detail: "해제된 조형 세션이에요." };
+        return finalizeDeformedMesh(mesh, soup, fallbackPositions);
+      },
+      getArenaStats: () => null,
+      dispose() { disposed = true; },
+    },
+  };
 }
 
 export function createStudioSculptMask(

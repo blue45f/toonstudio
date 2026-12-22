@@ -48,12 +48,15 @@ function scanImports(fileName: string): ModuleImports {
   return { runtime, dynamic };
 }
 
-function resolveRelative(specifier: string): string {
-  const base = specifier.replace(/^\.\//u, "");
-  for (const candidate of [`${base}.ts`, `${base}.tsx`, base]) {
-    if (existsSync(path.join(DIRECTORY, candidate)) && /\.tsx?$/u.test(candidate)) return candidate;
+function resolveRelative(fromFile: string, specifier: string): string {
+  const fromDir = path.dirname(path.join(DIRECTORY, fromFile));
+  const targetBase = path.resolve(fromDir, specifier);
+  for (const candidate of [`${targetBase}.ts`, `${targetBase}.tsx`, targetBase]) {
+    if (existsSync(candidate) && /\.tsx?$/u.test(candidate)) {
+      return path.relative(DIRECTORY, candidate).replace(/\\/gu, "/");
+    }
   }
-  throw new Error(`해석할 수 없는 모듈: ${specifier}`);
+  throw new Error(`해석할 수 없는 모듈: ${specifier} (기준: ${fromFile})`);
 }
 
 /** Worker 진입점에서 정적으로 닿는 같은 디렉터리 모듈과, 그 모듈들이 정적으로 가져오는 바깥 패키지. */
@@ -67,7 +70,7 @@ function workerGraph(): { readonly files: string[]; readonly packages: string[] 
     files.push(current);
     const imports = scanImports(current);
     for (const specifier of [...imports.runtime, ...imports.dynamic.filter(name => name.startsWith("."))]) {
-      if (specifier.startsWith(".")) pending.push(resolveRelative(specifier));
+      if (specifier.startsWith(".")) pending.push(resolveRelative(current, specifier));
       else packages.add(specifier);
     }
   }
@@ -101,7 +104,8 @@ describe("SKP conversion Worker module graph", () => {
 
   it("lists exactly the modules it depends on, so a new dependency is a conscious choice", () => {
     expect(graph.files).toEqual([
-      // SKP 중복 삼각형 제거 가속용 순수 TS WASM64/WASM32 지연 로더(외부 런타임 의존성 0건).
+      // SKP 토폴로지·병합·중복 삼각형 제거 가속용 순수 TS WASM64/WASM32 확장 브리지·지연 로더(외부 런타임 의존성 0건).
+      "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops.ts",
       "../wasm64/scene3d-accelerator/scene3d-wasm64-loader.ts",
       "studio-bg3d-skp-contract.ts",
       "studio-bg3d-skp-conversion-core.ts",

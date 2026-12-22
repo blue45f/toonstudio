@@ -10,6 +10,13 @@
  * - 점검 비용은 삼각형 수에 비례하므로 예산을 넘으면 건너뛰고 skipped 로 보고한다.
  */
 
+import {
+  tryWasmAnalyzeSkpMeshTopology,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { StudioBg3dSkpParseError } from "./studio-bg3d-skp-contract";
 import {
   validateStudioBg3dSkpPrimitive,
@@ -415,6 +422,76 @@ export function analyzeStudioBg3dSkpMesh(
   primitives: readonly AnalysisPrimitive[],
   options: StudioBg3dSkpMeshAnalysisOptions,
 ): StudioBg3dSkpMeshStats {
+  let vertexCount = 0;
+  let triangleCount = 0;
+  let allPositionsF32 = true;
+  const materials = new Set<number>();
+  for (const primitive of primitives) {
+    vertexCount += validateStudioBg3dSkpPrimitive(primitive);
+    triangleCount += primitive.indices.length / 3;
+    materials.add(primitive.materialIndex);
+    if (!(primitive.positions instanceof Float32Array)) allPositionsF32 = false;
+  }
+  const shouldCheckTopology = triangleCount <= options.orientationTriangleBudget;
+
+  if (primitives.length > 0 && allPositionsF32) {
+    const kernel = getReadyScene3dWasmKernel();
+    if (kernel) {
+      // Rust 커널에서 budget=0은 무제한 검사를 뜻하므로 TS 예산 판정(shouldCheckTopology)을 그대로 전달한다.
+      const wasmBudget = shouldCheckTopology
+        ? 0
+        : Math.max(1, Math.min(Math.max(0, triangleCount - 1), 0xffff_ffff));
+      const wasmInput = primitives.length === 1
+        ? {
+            positions: primitives[0]!.positions,
+            indices: primitives[0]!.indices,
+            orientationTriangleBudget: wasmBudget,
+          }
+        : {
+            primitives,
+            orientationTriangleBudget: wasmBudget,
+          };
+      const wasmResult = tryWasmAnalyzeSkpMeshTopology(wasmInput, kernel);
+      if (wasmResult) {
+        if (wasmResult.hasNonFinite) throw nonFiniteGeometry();
+        const bounds: StudioBg3dSkpMeshBounds | null = wasmResult.boundsMin && wasmResult.boundsMax
+          ? { min: wasmResult.boundsMin, max: wasmResult.boundsMax }
+          : null;
+        const checked = shouldCheckTopology && wasmResult.orientationChecked;
+        const orientation: StudioBg3dSkpOrientationCheck = checked
+          ? {
+              status: "checked",
+              sharedEdges: wasmResult.sharedEdges,
+              conflictingEdges: wasmResult.conflictingEdges,
+            }
+          : { status: "skipped", sharedEdges: 0, conflictingEdges: 0 };
+        const floorMinYMeters = bounds ? bounds.min[1] : null;
+        const integrity: StudioBg3dSkpMeshIntegrity = {
+          status: checked ? "checked" : "skipped",
+          nonManifoldEdges: checked ? wasmResult.nonManifoldEdges : 0,
+          coplanarZFightingPairs: checked ? wasmResult.coplanarZFightingPairs : 0,
+          floorMinYMeters,
+          groundedAtY0: floorMinYMeters !== null && Math.abs(floorMinYMeters) <= 1e-4,
+        };
+        return {
+          primitiveCount: primitives.length,
+          materialCount: materials.size,
+          vertexCount,
+          triangleCount,
+          degenerateTriangles: wasmResult.degenerateTriangles,
+          bounds,
+          sizeMeters: bounds
+            ? [bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1], bounds.max[2] - bounds.min[2]]
+            : null,
+          orientation,
+          integrity,
+        };
+      }
+    } else {
+      void preloadScene3dWasmKernel();
+    }
+  }
+
   const acc: BoundsAccumulator = {
     minX: Number.POSITIVE_INFINITY,
     minY: Number.POSITIVE_INFINITY,
@@ -423,14 +500,8 @@ export function analyzeStudioBg3dSkpMesh(
     maxY: Number.NEGATIVE_INFINITY,
     maxZ: Number.NEGATIVE_INFINITY,
   };
-  let vertexCount = 0;
-  let triangleCount = 0;
   let degenerateTriangles = 0;
-  const materials = new Set<number>();
   for (const primitive of primitives) {
-    vertexCount += validateStudioBg3dSkpPrimitive(primitive);
-    triangleCount += primitive.indices.length / 3;
-    materials.add(primitive.materialIndex);
     accumulatePositions(primitive.positions, acc);
     degenerateTriangles += countDegenerateTriangles(primitive);
   }
@@ -438,7 +509,7 @@ export function analyzeStudioBg3dSkpMesh(
   const bounds: StudioBg3dSkpMeshBounds | null = hasVertices
     ? { min: [acc.minX, acc.minY, acc.minZ], max: [acc.maxX, acc.maxY, acc.maxZ] }
     : null;
-  const topology = triangleCount <= options.orientationTriangleBudget
+  const topology = shouldCheckTopology
     ? checkTopologyAndOrientation(primitives)
     : null;
   const orientation: StudioBg3dSkpOrientationCheck = topology
