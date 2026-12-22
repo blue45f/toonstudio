@@ -259,7 +259,7 @@ export function scanScriptCut(cut: string): readonly ScriptCutPart[] {
 
 const tidy = (text: string) => text.replace(/\s+/gu, " ").trim();
 /** 줄을 나누던 빗금과 짝이 맞지 않는 따옴표를 뗀다. */
-function tidyLine(text: string): string {
+export function tidyLine(text: string): string {
   const line = tidy(text).replace(/\s[/|]$/u, "");
   if (/^["“”]*$/u.test(line)) return "";
   return (line.match(/["“”]/gu)?.length ?? 0) % 2 === 0 ? line : line.replace(/^["“]|["”]$/u, "").trim();
@@ -269,6 +269,18 @@ function tidyScene(text: string): string {
   const scene = tidy(text).replace(/^[\s.,;:/|·—–-]+|[\s,;:/|·—–-]+$/gu, "");
   // 문장 부호나 '(E)' 같은 기호 하나만 남으면 그릴 글이 아니다.
   return /\p{L}/u.test(scene.replace(/(?<!\p{L})[A-Za-z](?!\p{L})/gu, "")) ? scene : "";
+}
+
+/** 조각에서 그림으로 그릴 글만 모은다. '민지(울면서):'나 '장면(밤):'처럼 이름표 옆에 적은 지문도 그릴 글이다. */
+export function joinScene(parts: readonly ScriptCutPart[]): string {
+  return tidyScene(
+    parts
+      .map(({ kind, text, note }) => {
+        const body = kind === "scene" ? text : " ";
+        return note ? ` ${note}${body.trim() ? `, ${body}` : " "}` : body;
+      })
+      .join(""),
+  );
 }
 
 /** 한 줄을 읽는다. */
@@ -285,6 +297,6 @@ export function readScriptCut(cut: string): ScriptCut {
     replies: [...replies].map(([speaker, dialogue]) => ({ speaker, dialogue: tidyLine(dialogue) })),
     narration: join("narration")?.replace(/^\(([^()]*)\)$/u, "$1"),
     sound: join("sound"),
-    scene: tidyScene(parts.map(({ kind, text, note }) => (note ? ` ${note} ` : kind === "scene" ? text : " ")).join("")),
+    scene: joinScene(parts),
   };
 }
