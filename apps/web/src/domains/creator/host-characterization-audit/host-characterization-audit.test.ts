@@ -27,14 +27,7 @@ const HOST_MONOLITH_PATH = resolve(
   WORKSPACE_ROOT,
   "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
 );
-const VERIFY_BRUSHES_SCRIPT_PATH = resolve(
-  WORKSPACE_ROOT,
-  "scripts/verify-studio-brushes.mts",
-);
-const VERIFY_3D_CONSOLE_SCRIPT_PATH = resolve(
-  WORKSPACE_ROOT,
-  "scripts/verify-studio-3d-console.mts",
-);
+const SCRIPTS_ROOT = resolve(WORKSPACE_ROOT, "scripts");
 
 const SOURCE_FILE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts"];
 
@@ -43,6 +36,16 @@ function hasSupportedSourceExtension(name: string): boolean {
     if (name.endsWith(ext)) return true;
   }
   return false;
+}
+
+/** 기능별 파일(`<name>.mts`, `<name>-*.mts`)로 나뉜 검증 스크립트를 한 모듈처럼 이어 붙인다. */
+function readSplitVerifierSource(name: string): string {
+  const files = readdirSync(SCRIPTS_ROOT)
+    .filter((file) => file === `${name}.mts` || (file.startsWith(`${name}-`) && file.endsWith(".mts")))
+    .sort();
+  const sources = files.map((file) => readFileSync(resolve(SCRIPTS_ROOT, file), "utf8"));
+  expect(Math.max(...sources.map(countSourceLines))).toBeLessThanOrEqual(800);
+  return sources.join("\n");
 }
 
 function loadWebPackageManifest(): { manifestPath: string; manifest: PackageManifestInput } {
@@ -100,12 +103,12 @@ beforeAll(() => {
 
   verifyBrushesReport = analyzeMonolithDecomposition({
     filePath: "scripts/verify-studio-brushes.mts",
-    sourceText: readFileSync(VERIFY_BRUSHES_SCRIPT_PATH, "utf8"),
+    sourceText: readSplitVerifierSource("verify-studio-brushes"),
   });
 
   verify3dConsoleReport = analyzeMonolithDecomposition({
     filePath: "scripts/verify-studio-3d-console.mts",
-    sourceText: readFileSync(VERIFY_3D_CONSOLE_SCRIPT_PATH, "utf8"),
+    sourceText: readSplitVerifierSource("verify-studio-3d-console"),
   });
 
   resolvedManifestInfo = loadWebPackageManifest();
