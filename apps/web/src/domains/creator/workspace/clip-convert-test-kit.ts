@@ -1,4 +1,5 @@
 /** `.clip` 변환기 시험들이 함께 쓰는 문서·레이어·벡터 객체 픽스처. */
+import type { ClipBrushTipImage, ClipBrushTips } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-tips";
 import {
   CLIP_BRUSH_EFFECTOR_COLUMNS,
   CLIP_BRUSH_EFFECTOR_FLAG,
@@ -100,7 +101,7 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
   };
 }
 
-export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<ClipDocumentImportResult, "brushStyles" | "fillStyles">> = {}): ClipDocumentImportResult {
+export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<ClipDocumentImportResult, "brushStyles" | "brushTips" | "fillStyles">> = {}): ClipDocumentImportResult {
   return {
     format: "clip-document",
     specProfile: "clip-secondary-spec",
@@ -113,6 +114,7 @@ export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<
     diagnosticCounts: { warnings: {}, unsupported: {} },
     source: { byteLength: 1234, sha256: "00".repeat(32) },
     brushStyles: null,
+    brushTips: null,
     fillStyles: null,
     ...styles,
   };
@@ -120,6 +122,9 @@ export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<
 
 export const stubEncoder = async (rgba: Uint8Array, width: number, height: number): Promise<string> =>
   `data:image/png;base64,STUB-${width}x${height}-${rgba.length}`;
+
+/** 획을 옮기는 문맥에서, 끝 모양 그림도 레이어의 색도 없는 칸들. */
+export const CLIP_PLAIN_PAINT = { brushTips: null, isAliased: false, isCoverageOnly: false, recolor: () => {} } as const;
 
 /** 부를 때마다 `id-1`, `id-2`, …를 준다. */
 export function clipIds(): () => string {
@@ -264,6 +269,18 @@ export function clipBrushStyle(
 /** 겹쳐 찍어도 진해지지 않는, 진하기가 `flow`인 설정. */
 export const clipFaintBrushStyle = (flow: number, integers: Partial<Record<ClipBrushIntegerColumn, number>> = {}): ClipBrushStyle =>
   clipBrushStyle({ StyleFlag: 0x1000, ...integers }, { FlowBase: flow }, { FlowEffector: CLIP_BASE_EFFECT });
+
+/** 모든 화소가 같은 끝 모양 그림. */
+export function clipTipImage(width: number, height: number, [gray, alpha]: readonly [gray: number, alpha: number] = [0, 255]): ClipBrushTipImage {
+  return { id: 1, width, height, data: Uint8Array.from({ length: width * height * 4 }, (_value, index) => (index % 4 === 3 ? alpha : gray)), isColored: false };
+}
+
+/** 1번 끝 모양 묶음 하나. 적힌 차례대로 되풀이해 쓴다. */
+export const clipBrushTips = (...images: readonly (ClipBrushTipImage | null)[]): ReadonlyMap<number, ClipBrushTips> => new Map([[1, { id: 1, order: 0, flips: 0, images }]]);
+
+/** 1번 끝 모양 묶음의 그림을 획을 따라 이어 붙이는 리본 설정. */
+export const clipRibbonStyle = (integers: Partial<Record<ClipBrushIntegerColumn, number>> = {}): ClipBrushStyle =>
+  clipBrushStyle({ StyleFlag: 0x30, PatternStyle: 1, AntiAlias: 1, ...integers }, { RotationBase: 0 });
 
 /** 기본 서식(검은 글자, `start` 맞춤, 줄 간격 0)에서 바꿀 값만 적는다. */
 export const clipTextFormat = ({ spans, ...overrides }: Partial<Omit<ClipTextFormat, "spans">> & { readonly spans?: Partial<ClipTextSpans> } = {}): ClipTextFormat => ({

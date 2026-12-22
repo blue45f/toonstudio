@@ -226,9 +226,12 @@ async function decodeOffscreen(setup: ClipPixelDecodeSetup, expect: "image" | "m
   }
 }
 
-/** 색·회색 오프스크린 행 하나를 푼다(글자 묶음 이미지, 22차 개정). 실패는 던지지 않고 결과로 돌려준다(`decodeOffscreen`과 같다). */
-export function decodeClipImageOffscreen(setup: ClipPixelDecodeSetup, row: ClipOffscreenRow): Promise<ClipOffscreenOutcome> {
-  return decodeOffscreen(setup, "image", row, null);
+/**
+ * 색·회색 오프스크린 행 하나를 푼다(글자 묶음 이미지, 22차 개정). `coverageGray`가 있으면 불투명도만 저장한 그림도 그 회색으로 펼친다(끝 모양 그림,
+ * 31차 개정). 실패는 던지지 않고 결과로 돌려준다(`decodeOffscreen`과 같다).
+ */
+export function decodeClipImageOffscreen(setup: ClipPixelDecodeSetup, row: ClipOffscreenRow, coverageGray: number | null = null): Promise<ClipOffscreenOutcome> {
+  return decodeOffscreen(setup, "image", row, coverageGray);
 }
 
 /** 새 출력 버퍼의 바이트를 출력 예산과 작업량에 잡는다. 넘으면 잡지 않고 그 문구를 돌려준다. */

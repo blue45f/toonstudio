@@ -12,6 +12,7 @@
  */
 
 import { applyClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "./chunked-sqlite-keyframe";
+import { halveClipPicture, type ClipPicture } from "./chunked-sqlite-picture";
 
 import type { ClipExtent, ClipLayer } from "./chunked-sqlite-document-types";
 import type { ClipMaterialInfo, ClipMaterialTile } from "./chunked-sqlite-material";
@@ -39,15 +40,8 @@ export interface ClipMaterialLayout {
   readonly corners: ClipMaterialCorners | null;
 }
 
-/** 직선 알파 RGBA8 그림. */
-export interface ClipMaterialPicture {
-  readonly width: number;
-  readonly height: number;
-  readonly data: Uint8Array;
-}
-
 export interface ClipMaterialPaintJob {
-  readonly picture: ClipMaterialPicture;
+  readonly picture: ClipPicture;
   readonly layout: ClipMaterialLayout;
   readonly tile: ClipMaterialTile | null;
   readonly qualityCode: number;
@@ -141,31 +135,15 @@ function span(from: number, to: number): Span {
 // 원본의 화소
 // ---------------------------------------------------------------------------
 
-/** 가로·세로를 반으로 줄인다. 색은 알파로 무게를 둔 평균이다. */
-function halve({ width, height, data }: ClipMaterialPicture): ClipMaterialPicture {
-  const [halfWidth, halfHeight, stride] = [width >> 1, height >> 1, width * 4];
-  const half = new Uint8Array(halfWidth * halfHeight * 4);
-  for (let y = 0, o = 0; y < halfHeight; y += 1) {
-    for (let x = 0, p = y * 2 * stride; x < halfWidth; x += 1, o += 4, p += 8) {
-      const [a, b, c, d] = [data[p + 3]!, data[p + 7]!, data[p + stride + 3]!, data[p + stride + 7]!];
-      const alpha = a + b + c + d;
-      if (alpha === 0) continue;
-      for (let k = 0; k < 3; k += 1) half[o + k] = Math.round((a * data[p + k]! + b * data[p + 4 + k]! + c * data[p + stride + k]! + d * data[p + stride + 4 + k]!) / alpha);
-      half[o + 3] = (alpha + 2) >> 2;
-    }
-  }
-  return { width: halfWidth, height: halfHeight, data: half };
-}
-
 /** 놓는 배율보다 작지 않은 가장 작은 단계로 줄인 원본. */
-function reduced({ picture, layout, tile, reducesPerspective }: ClipMaterialPaintJob): ClipMaterialPicture {
+function reduced({ picture, layout, tile, reducesPerspective }: ClipMaterialPaintJob): ClipPicture {
   if (layout.corners !== null && (tile !== null || !reducesPerspective)) return picture;
   const scale = Math.max(Math.abs(layout.transform.scaleX), Math.abs(layout.transform.scaleY));
   let level = picture;
   for (let step = 1; step <= MAX_REDUCTIONS && scale <= 2 ** -step; step += 1) {
     const [width, height] = [level.width >> 1, level.height >> 1];
     if (Math.max(width, height) < REDUCED_SIDE_MIN || Math.min(width, height) < (tile === null ? 1 : TILE_SIDE_MIN)) break;
-    level = halve(level);
+    level = halveClipPicture(level);
   }
   return level;
 }
@@ -182,7 +160,7 @@ function wrapping(size: number, repeats: boolean, folds: boolean, isFlipped: boo
   };
 }
 
-function wraps(tile: ClipMaterialTile | null, { width, height }: ClipMaterialPicture): readonly [across: Wrap, down: Wrap] {
+function wraps(tile: ClipMaterialTile | null, { width, height }: ClipPicture): readonly [across: Wrap, down: Wrap] {
   const folds = tile?.fold === true;
   return [wrapping(width, tile?.across === true, folds, tile?.flip === "horizontal"), wrapping(height, tile?.down === true, folds, tile?.flip === "vertical")];
 }
@@ -299,7 +277,7 @@ function repeatForward(data: Uint8Array, start: number, filled: number, length: 
 }
 
 /** 바로 놓은 그림. 가로와 세로를 따로 뽑고, 되풀이하는 방향으로는 한 번 되풀이할 만큼만 계산한다. */
-async function paintUpright({ picture, layout, tile, qualityCode, area }: ClipMaterialPaintJob, source: ClipMaterialPicture, data: Uint8Array, pace: () => Promise<void>): Promise<void> {
+async function paintUpright({ picture, layout, tile, qualityCode, area }: ClipMaterialPaintJob, source: ClipPicture, data: Uint8Array, pace: () => Promise<void>): Promise<void> {
   const [from, , , to] = placedCorners(layout, picture.width, picture.height);
   const [across, down] = [span(from.x, to.x), span(from.y, to.y)];
   if (across.size <= 0 || down.size <= 0) return;
@@ -325,7 +303,7 @@ async function paintUpright({ picture, layout, tile, qualityCode, area }: ClipMa
 
 type PaintRow = (y: number, data: Uint8Array, start: number) => void;
 
-function copiedRow({ width: stride, data: source }: ClipMaterialPicture, columns: Taps, rows: Taps, width: number): PaintRow {
+function copiedRow({ width: stride, data: source }: ClipPicture, columns: Taps, rows: Taps, width: number): PaintRow {
   return (y, data, start) => {
     const row = rows.indexes[y]!;
     if (row < 0) return;
@@ -342,7 +320,7 @@ function copiedRow({ width: stride, data: source }: ClipMaterialPicture, columns
 }
 
 /** 원본의 줄마다 가로로 섞은 것(알파를 곱한 값)을 만들어 두고, 그 줄들을 세로로 섞는다. */
-function mixedRow({ width: stride, data: source }: ClipMaterialPicture, columns: Taps, rows: Taps, width: number): PaintRow {
+function mixedRow({ width: stride, data: source }: ClipPicture, columns: Taps, rows: Taps, width: number): PaintRow {
   const lines = new Map<number, Float32Array>();
   const line = (row: number): Float32Array => {
     const kept = lines.get(row);
@@ -409,7 +387,7 @@ function backToSource([leftTop, rightTop, leftBottom, rightBottom]: ClipMaterial
 }
 
 /** 돌리거나 원근으로 놓은 그림. 칸마다 원본의 자리를 되짚어 뽑는다. */
-async function paintTurned({ picture, layout, tile, qualityCode, area }: ClipMaterialPaintJob, source: ClipMaterialPicture, data: Uint8Array, pace: () => Promise<void>): Promise<void> {
+async function paintTurned({ picture, layout, tile, qualityCode, area }: ClipMaterialPaintJob, source: ClipPicture, data: Uint8Array, pace: () => Promise<void>): Promise<void> {
   const back = backToSource(placedCorners(layout, picture.width, picture.height));
   if (back === null) return;
   const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = back as readonly [number, number, number, number, number, number, number, number, number];
