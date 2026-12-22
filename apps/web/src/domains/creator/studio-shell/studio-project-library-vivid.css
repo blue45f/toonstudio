@@ -291,8 +291,7 @@
   flex: none;
 }
 
-.studio-library-disclosure-count,
-.workspace-library-tools__count {
+.studio-library-disclosure-count {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
@@ -303,20 +302,6 @@
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
-}
-
-.workspace-library-tools {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-line);
-}
-
-.workspace-library-tools__summary {
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 [data-studio-library-vivid="true"] .studio-library-resume {

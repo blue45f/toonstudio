@@ -50,7 +50,7 @@ afterEach(() => {
 });
 
 describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
-  it("첫 방문은 한 줄 띠(아이콘·'베타 · 원고는 파일로도 저장'·확인)로 보이고, 뒤의 화면 조작을 막지 않는다", () => {
+  it("첫 방문은 한 줄 띠(아이콘·할 일 한 문장·확인)로 보이고, 뒤의 화면 조작을 막지 않는다", () => {
     const onCanvasAction = vi.fn();
     render(
       <Shell pathname="/studio">
@@ -60,9 +60,9 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
 
     const region = notice();
     expect(region).toBeTruthy();
-    expect(region?.querySelector(".site-beta-strip__text")?.firstChild?.textContent).toBe("베타 · 원고는 파일로도 저장");
-    // 지워질 수 있다는 까닭은 화면 읽기로만 이어 읽는다.
-    expect(region?.querySelector(".site-beta-strip__text .sr-only")?.textContent?.trim()).toBe("저장한 작업이 지워질 수 있어요.");
+    expect(region?.querySelector(".site-beta-strip__text")?.firstChild?.textContent).toBe("베타예요. 중요한 원고는 파일로도 저장해 두세요.");
+    // 지워질 수 있다는 까닭은 늘 이어 읽히고, 넓은 화면에서는 눈에도 보인다.
+    expect(region?.querySelector(".site-beta-strip__text .site-beta-strip__rest")?.textContent?.trim()).toBe("저장한 작업이 지워질 수 있어요.");
     expect(screen.getByRole("button", { name: "확인" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /자세히/u })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -96,7 +96,7 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     expect(slot.contains(notice())).toBe(true);
     expect(notice()?.dataset.placement).toBe("strip");
     expect(notice()?.style.top).toBe("");
-    expect(slot.textContent).toContain("베타 · 원고는 파일로도 저장");
+    expect(slot.textContent).toContain("베타예요. 중요한 원고는 파일로도 저장해 두세요.");
     // 다시 연 안내는 본문 띠가 아니라 머리에 뜨는 말풍선이고, 거기서 세 가지 주의사항을 본다.
     fireEvent.click(screen.getByRole("button", { name: "안내 다시 열기" }));
     expect(slot.childElementCount).toBe(0);
@@ -284,7 +284,7 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
 
     render(<Shell pathname="/studio" />);
     const region = screen.getByRole("region", { name: "ToonStudio is currently in beta testing" });
-    expect(region.textContent).toContain("Beta · Save pages to a file too");
+    expect(region.textContent).toContain("This is a beta. Save important pages to a file too.");
     expect(region.textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByRole("button", { name: "OK" })).toBeTruthy();
     act(() => requestSiteBetaNotice(null));

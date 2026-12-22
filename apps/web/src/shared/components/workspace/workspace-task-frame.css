@@ -45,6 +45,12 @@
 /* 첫 방문 베타 안내 한 줄이 들어오는 자리. 비어 있으면 높이가 없다. */
 .workspace-notice-slot:empty,.site-notice-slot:empty{display:none}
 .workspace-notice-slot{margin:-16px -24px 16px}
+/* 집중 화면은 본문 안쪽 여백이 없다. 음수 여백을 그대로 쓰면 안내가 옆으로 잘리고 가로 스크롤이 생긴다. */
+.workspace-focused-shell .workspace-notice-slot{margin:0}
+/* 안내 한 줄(52px와 밑줄 1px)이 셸 위에 놓이는 동안 셸을 그만큼 줄인다. 그대로 두면 쪽과 본문에 세로 스크롤이 두 겹으로 생긴다. */
+@media(min-width:768px) and (min-height:640px){
+ .site-notice-slot:not(:empty)~.workspace-shell,.site-notice-slot:not(:empty)~* .workspace-shell{height:calc(100dvh - 3.25rem - 1px);min-height:0}
+}
 @media(max-width:767px){
  .workspace-task-shell .workspace-topbar{flex-wrap:nowrap}
  .workspace-notice-slot{margin:-8px -12px 12px}

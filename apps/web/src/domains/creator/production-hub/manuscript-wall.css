@@ -27,28 +27,19 @@
   background: linear-gradient(180deg, color-mix(in oklch, var(--color-canvas) 22%, transparent), color-mix(in oklch, var(--color-canvas) 70%, transparent));
 }
 
+/* 처음 온 사람이 진짜 일정으로 알지 않게 벽 위 첫 줄에서 말한다. */
 .manuscript-wall__example {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin-inline-start: auto;
-  padding: 0.2rem 0.5rem 0.2rem 0.2rem;
-  border-radius: 0.4rem;
-  background: var(--wall-paper);
-  color: var(--wall-ink);
-  font-size: 0.75rem;
-  font-weight: 700;
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-panel);
+  color: var(--color-fg-2);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  word-break: keep-all;
 }
 
-.manuscript-wall__example b {
-  padding: 0.1rem 0.45rem;
-  border: 2px solid var(--wall-stamp);
-  border-radius: 0.3rem;
-  color: var(--wall-stamp);
-  font-size: 0.8125rem;
-  font-weight: 850;
-  transform: rotate(-4deg);
-}
+.manuscript-wall__example b { color: var(--color-fg); font-weight: 700; }
 
 .manuscript-wall__scroller { position: relative; }
 

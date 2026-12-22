@@ -30,6 +30,8 @@ const base = {
 
 const FLASH_DRAW = "현재 색으로 안쪽 플래시 그리기 (#7c5cfc)";
 const BORDER_DRAW = "선택 테두리를 현재 색 #7c5cfc로 그리기";
+const REROLL = "다른 모양 고르기 (무작위)";
+const RESET = "안쪽 플래시 설정을 기본값으로 되돌리기";
 
 function flashBox(container: HTMLElement) {
   const element = container.querySelector<HTMLElement>("[data-studio-selection-inner-flash]");
@@ -89,12 +91,28 @@ describe("안쪽 플래시 컨트롤", () => {
       expect.any(AbortSignal),
     );
     expect(screen.getByText("현재 색으로 안쪽 플래시를 그리고 있어요.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: BORDER_DRAW })).toHaveProperty("disabled", true);
-    expect(box.getByRole("button", { name: FLASH_DRAW })).toHaveProperty("disabled", true);
+    const lockedWhileDrawing = () => [
+      screen.getByRole("button", { name: BORDER_DRAW }),
+      box.getByRole("button", { name: FLASH_DRAW }),
+      box.getByRole("button", { name: REROLL }),
+      box.getByRole("button", { name: RESET }),
+      ...box.getAllByRole("slider"),
+    ];
+    for (const control of lockedWhileDrawing()) expect(control).toHaveProperty("disabled", true);
     await act(async () => draw.finish("applied"));
     expect(screen.getByText("안쪽 플래시(모양 1번)를 현재 색으로 그렸어요. 실행 취소로 되돌릴 수 있어요.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: BORDER_DRAW })).toHaveProperty("disabled", false);
+    for (const control of lockedWhileDrawing()) expect(control).toHaveProperty("disabled", false);
+  });
+
+  it("테두리를 그리는 동안에는 안쪽 플래시를 시작할 수 없다", async () => {
+    const draw = pendingDraw();
+    const { container } = render(<StudioSelectionWorkbenchPanel {...base} onDrawBorder={draw.onDrawBorder} drawColor="#7c5cfc" />);
+    const box = flashBox(container);
+    fireEvent.click(screen.getByRole("button", { name: BORDER_DRAW }));
+    expect(box.getByRole("button", { name: FLASH_DRAW })).toHaveProperty("disabled", true);
+    await act(async () => draw.finish("applied"));
     expect(box.getByRole("button", { name: FLASH_DRAW })).toHaveProperty("disabled", false);
+    expect(draw.onDrawBorder).toHaveBeenCalledTimes(1);
   });
 
   it("다른 모양은 모양 번호를 올리고, 기본값으로는 설정만 되돌리고 모양 번호는 둔다", async () => {
@@ -105,7 +123,7 @@ describe("안쪽 플래시 컨트롤", () => {
     const density = () => box.getByRole("slider", { name: /^밀도 \(/ });
     fireEvent.change(density(), { target: { value: "30" } });
     expect(box.getByText("모양 1번")).toBeTruthy();
-    fireEvent.click(box.getByRole("button", { name: "다른 무작위 모양 고르기" }));
+    fireEvent.click(box.getByRole("button", { name: REROLL }));
     expect(box.getByText("모양 2번")).toBeTruthy();
 
     fireEvent.click(box.getByRole("button", { name: FLASH_DRAW }));
@@ -116,7 +134,7 @@ describe("안쪽 플래시 컨트롤", () => {
     await act(async () => draw.finish("applied"));
     expect(screen.getByText("안쪽 플래시(모양 2번)를 현재 색으로 그렸어요. 실행 취소로 되돌릴 수 있어요.")).toBeTruthy();
 
-    fireEvent.click(box.getByRole("button", { name: "안쪽 플래시 설정을 기본값으로 되돌리기" }));
+    fireEvent.click(box.getByRole("button", { name: RESET }));
     expect(density()).toHaveProperty("value", "12");
     expect(box.getByText("모양 2번")).toBeTruthy();
   });
@@ -153,11 +171,44 @@ describe("안쪽 플래시 컨트롤", () => {
     expect(flashBox(container).getByRole("button", { name: FLASH_DRAW })).toHaveProperty("disabled", false);
   });
 
+  it("그림이 바뀌어도 취소하고, 취소한 뒤 늦게 온 결과나 오류는 알리지 않는다", async () => {
+    for (const [name, settle] of [
+      ["empty", (draw: ReturnType<typeof pendingDraw>) => draw.finish("empty")],
+      ["throw", (draw: ReturnType<typeof pendingDraw>) => draw.fail(new Error("Worker 가 멈췄어요"))],
+    ] as const) {
+      const draw = pendingDraw();
+      const panel = (imageSource: string) => (
+        <StudioSelectionWorkbenchPanel {...base} imageSource={imageSource} onDrawBorder={draw.onDrawBorder} drawColor="#7c5cfc" />
+      );
+      const { container, rerender, unmount } = render(panel(base.imageSource));
+      fireEvent.click(flashBox(container).getByRole("button", { name: FLASH_DRAW }));
+      rerender(panel("data:image/png;base64,BBB"));
+      expect(draw.signals[0].aborted, name).toBe(true);
+      expect(flashBox(container).getByRole("button", { name: FLASH_DRAW }), name).toHaveProperty("disabled", false);
+      await act(async () => settle(draw));
+      expect(screen.queryByText(/그릴 선이 없어요|그리지 못했어요/), name).toBeNull();
+      unmount();
+    }
+  });
+
   it("쓸 선택이나 그림이 없으면 그리기를 잠근다", () => {
     for (const props of [{ selection: null }, { imageSource: null }]) {
       const { container, unmount } = render(<StudioSelectionWorkbenchPanel {...base} {...props} onDrawBorder={vi.fn()} drawColor="#7c5cfc" />);
       expect(flashBox(container).getByRole("button", { name: FLASH_DRAW }), JSON.stringify(props)).toHaveProperty("disabled", true);
       unmount();
+    }
+  });
+
+  it("두 로케일 모두 단추의 읽는 이름이 보이는 문구를 담는다", () => {
+    for (const copy of [STUDIO_SELECTION_INNER_FLASH_I18N_KO, STUDIO_SELECTION_INNER_FLASH_I18N_EN]) {
+      for (const [label, name] of [
+        [copy["studio.selectionInnerFlash.settings"], copy["studio.selectionInnerFlash.settingsAria"]],
+        [copy["studio.selectionInnerFlash.reroll"], copy["studio.selectionInnerFlash.rerollAria"]],
+        [copy["studio.selectionInnerFlash.reset"], copy["studio.selectionInnerFlash.resetAria"]],
+        [copy["studio.selectionInnerFlash.draw"], copy["studio.selectionInnerFlash.drawAria"]],
+      ]) {
+        expect(name.toLowerCase()).toContain(label.toLowerCase());
+      }
     }
   });
 

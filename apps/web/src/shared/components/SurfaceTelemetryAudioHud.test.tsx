@@ -92,6 +92,27 @@ describe("SurfaceTelemetryAudioHud", () => {
     expect(screen.queryByTestId("surface-telemetry-audio-hud-spotlight")).toBeNull();
   });
 
+  it("처음에는 '숫자로 보기' 한 줄로 접혀 있고, 눌러야 막대와 음성 브리핑이 보인다", () => {
+    const { container } = render(
+      <SurfaceTelemetryAudioHud
+        title="학습 진도 분포"
+        className="mb-4"
+        segments={[{ id: "done", label: "완료", value: 6, tone: "good" }]}
+      />,
+    );
+    const fold = container.querySelector<HTMLDetailsElement>("[data-surface-telemetry-fold]");
+    const summary = fold?.querySelector("summary");
+    expect(fold?.open).toBe(false);
+    // 바깥 여백은 접힌 상자에 걸리고, 같은 이름이 여럿이어도 화면 읽기에서는 무엇의 숫자인지 구분된다.
+    expect(fold?.className).toContain("mb-4");
+    expect(summary?.textContent).toBe("숫자로 보기");
+    expect(summary?.getAttribute("aria-label")).toBe("숫자로 보기: 학습 진도 분포");
+    expect(summary?.className).toContain("min-h-11");
+    expect(fold?.contains(screen.getByTestId("surface-telemetry-audio-btn"))).toBe(true);
+    fireEvent.click(summary!);
+    expect(fold?.open).toBe(true);
+  });
+
   it("영문(en) 로케일과 0값 세그먼트에서도 한글 노출 및 NaN 없이 안전하게 렌더링한다", () => {
     render(
       <SurfaceTelemetryAudioHud

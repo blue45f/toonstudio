@@ -392,14 +392,6 @@ export function StudioPoserPage(): ReactElement {
           </div>
         </header>
 
-        <PoserLightingVisualStrip
-          activeLensMm={activeLens.lensMm}
-          activeSolverLabel={pickLang(activeSolver.shortKo, activeSolver.shortEn)}
-          lightingMoodId={lightingMoodRequest.moodId}
-          onSelectLightingMood={(moodId) =>
-            setLightingMoodRequest((prev) => ({ moodId, nonce: prev.nonce + 1 }))}
-        />
-
         {workbenchOpen ? (
           <aside
             aria-label={pickLang("체형·의상 정밀 워크벤치 및 웹툰 인물 외형 도구", "Body and outfit workbench with character appearance controls")}
@@ -603,6 +595,14 @@ export function StudioPoserPage(): ReactElement {
                 shoulderWidth: payload.shoulderWidth,
               });
             }}
+          />
+
+          <PoserLightingVisualStrip
+            activeLensMm={activeLens.lensMm}
+            activeSolverLabel={pickLang(activeSolver.shortKo, activeSolver.shortEn)}
+            lightingMoodId={lightingMoodRequest.moodId}
+            onSelectLightingMood={(moodId) =>
+              setLightingMoodRequest((prev) => ({ moodId, nonce: prev.nonce + 1 }))}
           />
 
           <details

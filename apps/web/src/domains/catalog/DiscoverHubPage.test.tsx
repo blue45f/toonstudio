@@ -123,7 +123,7 @@ describe("DiscoverHubPage", () => {
     expect(resource.read).toHaveBeenCalledWith("/data/home.json", expect.any(String));
     expect(screen.getByRole("heading", { level: 1, name: "작품 찾기" })).toBeTruthy();
     expect(await screen.findByRole("heading", { name: "오늘 업데이트되는 웹툰" }, { timeout: 4000 })).toBeTruthy();
-    expect(within(screen.getByRole("list", { name: "평점 랭킹 상위 작품" })).getByRole("link", { name: "작품-rated" })).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "평점 높은 작품" })).getByRole("link", { name: "작품-rated" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /무료 작품 더 보기/ }).getAttribute("href")).toBe("/search?pricing=free,wait-free&types=webtoon");
     await openDiscoveryTools();
     expect(screen.getByText("60,229")).toBeTruthy();

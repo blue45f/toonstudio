@@ -30,6 +30,20 @@ export const SCENE3D_ARCH_ROLE = Object.freeze({
   WallBack: 5, Floor: 6, DoorDynamic: 7, WindowDynamic: 8, Pillar: 9,
 } as const);
 export const SCENE3D_VRAM_ACTION = Object.freeze({ KeepFull: 0, CompressBc1: 1, DownsampleMip: 2, Evict: 3 } as const);
+export const SCENE3D_LT_FUSED_EXPORT_NAME = "studio_scene3d_lt_fused_line_responses";
+export const SCENE3D_LT_FUSED_PARAMS_LEN = 15 as const;
+export const SCENE3D_LT_FUSED_FLAG = Object.freeze({
+  Masked: 1 << 0,
+  ScaleAwareAccuracy: 1 << 1,
+  DepthEnabled: 1 << 2,
+  DepthOutlineOnly: 1 << 3,
+  HiddenLineRemoval: 1 << 4,
+  InteriorSuppression: 1 << 5,
+  TextureLineEnabled: 1 << 6,
+  OrthoProjection: 1 << 7,
+  HasDepthProjection: 1 << 8,
+  HasDistanceWidth: 1 << 9,
+} as const);
 
 export type Scene3dWasmBackend = "wasm64" | "wasm32";
 export type Scene3dSculptModeCode = (typeof SCENE3D_SCULPT_MODE)[keyof typeof SCENE3D_SCULPT_MODE];
@@ -240,11 +254,29 @@ export interface Scene3dStitchHaloTileInput {
   readonly dstY: number;
 }
 
+export interface Scene3dWasmRawAccess {
+  readonly memory: WebAssembly.Memory;
+  readonly exports: WebAssembly.Exports;
+  readonly memory64Active: boolean;
+  readonly extCapabilities: number;
+  readonly hasFusedLtLineResponses: boolean;
+  readonly nullPtr: number | bigint;
+  readonly toUsize: (n: number) => number | bigint;
+  readonly toOffset: (ptr: number | bigint) => number;
+  readonly alloc: (bytes: number, align?: number) => number | bigint;
+  readonly free: (ptr: number | bigint, bytes: number, align?: number) => void;
+  readonly allocSlab: (bytes: number, align?: number) => number | bigint;
+  readonly resetSlab: () => number;
+  readonly isDisposed: () => boolean;
+  readonly onDispose: (listener: () => void) => () => void;
+}
+
 export interface Scene3dWasmKernel {
   readonly backend: Scene3dWasmBackend;
   readonly addressBits: 64 | 32;
   readonly memory64Active: boolean;
   readonly getMetadata: () => Scene3dWasmKernelMetadata;
+  readonly getRawAccess: () => Scene3dWasmRawAccess;
   readonly getSlabUsedBytes: () => number;
   readonly resetSlabArena: () => number;
   readonly skpDedupOrientedTriangles: (
@@ -414,6 +446,7 @@ export async function loadScene3dWasmKernelFromBytes(
   };
 
   let disposed = false;
+  const disposeListeners = new Set<() => void>();
   const withFrame = <T>(fn: (s: FrameScope) => T): T => {
     if (disposed) throw new Error("해제된 scene3d WASM 커널은 호출할 수 없습니다.");
     const heapFallback: Array<{ readonly ptr: WasmPtr; readonly bytes: number; readonly align: number }> = [];
@@ -472,9 +505,28 @@ export async function loadScene3dWasmKernelFromBytes(
     wasmByteLength: bytes.byteLength, resolvedUrl: options.resolvedUrl ?? null,
   });
 
+  const extCapabilities = typeof ex.wasm_scene3d_kernels_ext_capabilities === "function"
+    ? Number((ex.wasm_scene3d_kernels_ext_capabilities as RawWasmFn)())
+    : 0;
+  const hasFusedLtLineResponses = typeof ex[SCENE3D_LT_FUSED_EXPORT_NAME] === "function";
+  const rawAccess: Scene3dWasmRawAccess = Object.freeze({
+    memory, exports: ex, memory64Active, extCapabilities, hasFusedLtLineResponses, nullPtr, toUsize, toOffset: toOff,
+    alloc: (bytesLen: number, align = 16) => rawAlloc(toUsize(bytesLen), toUsize(Math.max(16, align))) as WasmPtr,
+    free: (ptr: WasmPtr, bytesLen: number, align = 16) => { rawFree(ptr, toUsize(bytesLen), toUsize(Math.max(16, align))); },
+    allocSlab: (bytesLen: number, align = 16) => rawAllocSlab(bytesLen >>> 0, Math.max(16, align) >>> 0) as WasmPtr,
+    resetSlab: () => Number(rawResetSlab()),
+    isDisposed: () => disposed,
+    onDispose: (listener: () => void) => {
+      if (disposed) { listener(); return () => {}; }
+      disposeListeners.add(listener);
+      return () => { disposeListeners.delete(listener); };
+    },
+  });
+
   const kernel: Scene3dWasmKernel = {
     backend: metadata.backend, addressBits: metadata.addressBits, memory64Active,
     getMetadata: () => metadata,
+    getRawAccess: () => rawAccess,
     getSlabUsedBytes: () => Number(rawSlabUsed()),
     resetSlabArena: () => Number(rawResetSlab()),
 
@@ -654,6 +706,10 @@ export async function loadScene3dWasmKernelFromBytes(
 
     dispose() {
       if (!disposed) {
+        for (const listener of Array.from(disposeListeners)) {
+          try { listener(); } catch { /* ignore listener cleanup error */ }
+        }
+        disposeListeners.clear();
         disposed = true;
         rawResetSlab();
         if (readyKernelSingleton === kernel) readyKernelSingleton = null;

@@ -11,6 +11,7 @@
 
 use alloc::vec;
 
+use crate::simd_math::{decode_rec709_luma_4px, decode_three_rgba_depth_4px};
 use crate::{
     clamp01_f32, clamp01_f64, floor_f64, pow_unit_f64, round_clamp_u8_f64, round_js_f64,
     sin_cos_f64, sqrt_f32, sqrt_f64, Scene3dKernelError,
@@ -161,23 +162,51 @@ pub fn decode_three_rgba_depth_and_luma(
         let color_row = color_src_y * width;
 
         if let (Some(src), Some(dst)) = (depth_rgba, out_depth.as_deref_mut()) {
-            for x in 0..width {
-                let off = (depth_row + x) * 4;
-                let value = f64::from(src[off]) * THREE_RGBA_DEPTH_RED
-                    + f64::from(src[off + 1]) * THREE_RGBA_DEPTH_GREEN
-                    + f64::from(src[off + 2]) * THREE_RGBA_DEPTH_BLUE
-                    + f64::from(src[off + 3]) * THREE_RGBA_DEPTH_ALPHA;
-                dst[target_row + x] = clamp01_f64(value) as f32;
+            let src_row = &src[depth_row * 4..(depth_row + width) * 4];
+            let dst_row = &mut dst[target_row..target_row + width];
+            let simd_blocks = width / 4;
+            for b in 0..simd_blocks {
+                let s_off = b * 16;
+                let mut block = [0u8; 16];
+                block.copy_from_slice(&src_row[s_off..s_off + 16]);
+                let vals = decode_three_rgba_depth_4px(&block);
+                let d_off = b * 4;
+                dst_row[d_off] = vals[0];
+                dst_row[d_off + 1] = vals[1];
+                dst_row[d_off + 2] = vals[2];
+                dst_row[d_off + 3] = vals[3];
+            }
+            for (x, dst_px) in dst_row.iter_mut().enumerate().skip(simd_blocks * 4) {
+                let off = x * 4;
+                let value = f64::from(src_row[off]) * THREE_RGBA_DEPTH_RED
+                    + f64::from(src_row[off + 1]) * THREE_RGBA_DEPTH_GREEN
+                    + f64::from(src_row[off + 2]) * THREE_RGBA_DEPTH_BLUE
+                    + f64::from(src_row[off + 3]) * THREE_RGBA_DEPTH_ALPHA;
+                *dst_px = clamp01_f64(value) as f32;
             }
         }
         if let (Some(src), Some(dst)) = (color_rgba, out_luma.as_deref_mut()) {
-            for x in 0..width {
-                let off = (color_row + x) * 4;
-                let lum = (f64::from(src[off]) * 0.2126
-                    + f64::from(src[off + 1]) * 0.7152
-                    + f64::from(src[off + 2]) * 0.0722)
+            let src_row = &src[color_row * 4..(color_row + width) * 4];
+            let dst_row = &mut dst[target_row..target_row + width];
+            let simd_blocks = width / 4;
+            for b in 0..simd_blocks {
+                let s_off = b * 16;
+                let mut block = [0u8; 16];
+                block.copy_from_slice(&src_row[s_off..s_off + 16]);
+                let vals = decode_rec709_luma_4px(&block);
+                let d_off = b * 4;
+                dst_row[d_off] = vals[0];
+                dst_row[d_off + 1] = vals[1];
+                dst_row[d_off + 2] = vals[2];
+                dst_row[d_off + 3] = vals[3];
+            }
+            for (x, dst_px) in dst_row.iter_mut().enumerate().skip(simd_blocks * 4) {
+                let off = x * 4;
+                let lum = (f64::from(src_row[off]) * 0.2126
+                    + f64::from(src_row[off + 1]) * 0.7152
+                    + f64::from(src_row[off + 2]) * 0.0722)
                     / 255.0;
-                dst[target_row + x] = clamp01_f64(lum) as f32;
+                *dst_px = clamp01_f64(lum) as f32;
             }
         }
     }

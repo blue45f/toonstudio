@@ -191,8 +191,9 @@ describe("CreateStartContinueSection · 기존 작업 복귀 사용성 검증", 
     // ko-KR 로케일에서도 영어로 폴백되지 않고 한국어 작업 위치 요약을 표시한다.
     const canvasDest = screen.getByTestId("continue-destination-proj-canvas").textContent ?? "";
     expect(canvasDest).toContain("마지막 작업 위치:");
-    // 내부 페이지 ID를 이름으로 노출하지 않아도 복원할 위치와 배율·선택은 보존한다.
-    expect(canvasDest).toContain("최근 페이지 · 확대 125% · 선택 1개");
+    // 내부 페이지 ID나 배율 숫자 대신 문서 이름과 선택 개수로 말한다.
+    expect(canvasDest).toContain("1화 본편 원고 · 선택 1개");
+    expect(canvasDest).not.toMatch(/%/u);
     expect(canvasDest).not.toContain("2페이지");
 
     const canvasPrimary = screen.getByRole("link", { name: "방금 그리던 원고 이어서 작업" });

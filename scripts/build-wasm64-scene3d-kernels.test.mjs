@@ -6,6 +6,7 @@ import path from "node:path";
 import {
   EXPECTED_ABI_VERSION,
   EXPECTED_CAPABILITIES_MASK,
+  EXPECTED_EXT_CAPABILITIES_MASK,
   inspectWasmMemorySection,
   main,
   MAX_WASM_BYTE_LENGTH,
@@ -53,6 +54,7 @@ test("verifyScene3dKernelsBinary + main(--check): memory64/wasm32 V8 스모크 �
   assert.equal(reports.wasm64.pointerBits, 64);
   assert.equal(reports.wasm64.abiVersion, EXPECTED_ABI_VERSION);
   assert.equal(reports.wasm64.capabilities, EXPECTED_CAPABILITIES_MASK);
+  assert.equal(reports.wasm64.extCapabilities, EXPECTED_EXT_CAPABILITIES_MASK);
   assert.equal(reports.wasm64.exportCount, REQUIRED_WASM_EXPORTS.length);
 
   assert.equal(reports.wasm32.isMemory64, false);
@@ -60,6 +62,7 @@ test("verifyScene3dKernelsBinary + main(--check): memory64/wasm32 V8 스모크 �
   assert.equal(reports.wasm32.pointerBits, 32);
   assert.equal(reports.wasm32.abiVersion, EXPECTED_ABI_VERSION);
   assert.equal(reports.wasm32.capabilities, EXPECTED_CAPABILITIES_MASK);
+  assert.equal(reports.wasm32.extCapabilities, EXPECTED_EXT_CAPABILITIES_MASK);
   assert.equal(reports.wasm32.exportCount, REQUIRED_WASM_EXPORTS.length);
 
   await assert.rejects(

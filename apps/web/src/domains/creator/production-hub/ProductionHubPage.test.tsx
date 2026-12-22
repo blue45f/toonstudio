@@ -41,7 +41,7 @@ describe("webtoon production collaboration UI", () => {
     expect(within(wall).getAllByRole("listitem").filter((item) => item.hasAttribute("data-wall-day"))).toHaveLength(7);
     expect(wall.textContent).toContain("예시");
     // 데이터가 사라지는 일은 한 줄로 남긴다.
-    expect(wall.textContent).toContain("새로고침하면 초기화");
+    expect(wall.textContent).toContain("예시 일정이에요. 원고를 끌어 요일을 옮겨 보세요. 새로고침하면 처음으로 돌아가요.");
     const pages = within(wall).getAllByRole("link");
     expect(pages.map((page) => page.getAttribute("href"))).toEqual([
       "/production/projects/sample-project/episodes/episode-11",
@@ -55,7 +55,7 @@ describe("webtoon production collaboration UI", () => {
     expect(pages[2]?.getAttribute("data-stage")).toBe("blank");
     // 채운 단추는 하나, 설명문과 절차 목록은 첫 화면에 없다.
     expect(document.querySelectorAll(".scene-action[data-tone='fill']")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "내 작품 연결" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "로그인하고 내 작품 연결하기" })).toBeTruthy();
     expect(screen.queryByText(/회차마다 담당자와 마감을 정해요/u)).toBeNull();
     expect(screen.queryByText("100%")).toBeNull();
     // 설문은 쪽 안에 펼치지 않고 맨 아래 한 줄 링크로 간다. 쪽을 열 때 초점이 옮겨 가지 않는다.
@@ -101,7 +101,7 @@ describe("webtoon production collaboration UI", () => {
     expect(screen.getByTestId("grand-atelier-collab-hub")).toBeTruthy();
     expect(flowButton.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(within(extras).getByRole("button", { name: "검수" }));
-    expect(screen.getAllByText("예시").length).toBeGreaterThan(1);
+    expect(screen.getAllByText("예시").length).toBeGreaterThan(0);
   });
 
   it("핀 검수 주소로 들어오면 체험을 바로 펼친다", async () => {
@@ -119,7 +119,7 @@ describe("webtoon production collaboration UI", () => {
       const wall = screen.getByRole("region", { name: "This week's manuscript wall" });
       expect(wall.textContent).not.toMatch(/\p{Script=Hangul}/u);
       expect(wall.textContent).toContain("Ep 12");
-      expect(screen.getByRole("button", { name: "Connect my work" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Sign in to connect my work" })).toBeTruthy();
       expect(screen.getByRole("navigation", { name: "More" }).textContent).not.toMatch(/\p{Script=Hangul}/u);
     } finally {
       act(() => useI18n.setState({ lang: previousLanguage }));

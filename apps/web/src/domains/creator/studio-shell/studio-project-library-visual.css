@@ -321,6 +321,12 @@
 .studio-library-toolbox .studio-vivid-start-tile:is(:hover, :focus-visible) { border-color: var(--library-blue); }
 .studio-library-toolbox [data-studio-specialty-quick-launch] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); padding: 0; border: 0; }
 .studio-library-toolbox [data-studio-specialty-quick-launch] > a { justify-content: space-between; border-radius: 3px; }
+.studio-library-specialist-tools { display: grid; gap: 4px; padding-top: 12px; border-top: 1px solid var(--color-line); }
+.studio-library-specialist-tools > h2 { margin: 0; color: var(--color-fg); font-size: 0.875rem; font-weight: 600; }
+.studio-library-specialist-tools > nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.studio-library-specialist-tools a { display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; color: var(--color-fg-2); font-size: 0.875rem; word-break: keep-all; }
+.studio-library-specialist-tools a:hover { color: var(--color-fg); text-decoration: underline; text-underline-offset: 4px; }
+.studio-library-specialist-tools a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 @media (min-width: 768px) {
   .studio-library-workspace .studio-library-compact-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 20px; }
   .studio-library-shortcuts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -351,6 +357,11 @@
 @media (max-width: 767px) {
   /* 왼쪽 표지의 메뉴는 화면 안쪽으로 펼친다. 오른쪽 표지는 기존 오른쪽 정렬을 유지한다. */
   .studio-library-compact-grid > .studio-library-project-row:nth-child(odd) .studio-library-card-menu-panel { right: auto; left: 0; width: min(200px, calc(100vw - 132px)); }
+}
+/* 넓은 화면에는 같은 검색이 머리줄에 이미 있다. 폰에서는 머리줄 검색이 없어 이 단추가 맡는다. */
+@media (min-width: 768px) {
+  .studio-library-workspace .studio-library-global-search,
+  [data-studio-library-vivid="true"] .studio-library-global-search { display: none; }
 }
 @media (max-width: 639px) {
   .studio-library-global-search > span { display: none; }

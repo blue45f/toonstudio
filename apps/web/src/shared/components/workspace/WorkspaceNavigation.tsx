@@ -42,13 +42,13 @@ const MOBILE_TAB_LABELS: Readonly<Record<string, { readonly ko: string; readonly
   "all-menu": { ko: "더보기", en: "More" },
 };
 
-/** 넓은 화면 레일 다섯 칸. '전체'는 레일 아래(전체·설정)로 내려갔다. 이름은 짧게. */
+/** 넓은 화면 레일 다섯 칸. '전체'는 레일 아래(전체·설정)로 내려갔다. 이름은 폰 하단 탭·화면 제목과 같은 말로 쓴다. */
 const WORKSPACE_RAIL_ITEMS: readonly SiteNavigationItem[] = TOONSTUDIO_PRIMARY_NAVIGATION.filter((item) => item.id !== "all-menu");
 const RAIL_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
-  "workspace-home": { ko: "홈", en: "Home" },
+  "workspace-home": { ko: "작업 홈", en: "Work home" },
   studio: { ko: "내 작업", en: "My work" },
-  production: { ko: "연재", en: "Series" },
-  explore: { ko: "작품", en: "Works" },
+  production: { ko: "연재 관리", en: "Series" },
+  explore: { ko: "작품 찾기", en: "Discover" },
   community: { ko: "커뮤니티", en: "Community" },
 };
 

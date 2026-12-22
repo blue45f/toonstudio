@@ -1,19 +1,21 @@
 /**
  * @file chunked-sqlite-layer-cells.ts
- * @description `CSFCHUNK` 문서 DB의 `Layer`에서 레이어 속성 밖의 칸을 레이어 id 묶음으로 읽는다: 텍스트 칸 넷(설계 문서 3.8절)과 벡터 목록
- *              연결 열 셋(3.9절). 레이어 행(`readClipLayerRows`)을 알면 그 행을 다시 집어 칸을 읽는다. 읽는 방법과 알리는 경우는 설계 문서
- *              5.2절에 있다.
+ * @description `CSFCHUNK` 문서 DB의 `Layer`에서 레이어 속성 밖의 칸을 레이어 id 묶음으로 읽는다: 텍스트 칸 넷(설계 문서 3.8절)과 벡터
+ *              관리자 열·옛 벡터 목록 열(3.9절). 레이어 행(`readClipLayerRows`)을 알면 그 행을 다시 집어 칸을 읽는다. 읽는 방법과 알리는 경우는
+ *              설계 문서 5.2절에 있다.
  */
 
 import { chunkClipIds, selectRows, tableColumns, type ClipReaderContext } from "./chunked-sqlite-document-reader";
 import { CLIP_SQLITE_MAX_IN_VALUES, type ClipSqliteColumn, type ClipSqliteSelect, type ClipSqliteValue } from "./chunked-sqlite-document-types";
 import {
   CLIP_CANVAS_ID_COLUMN,
+  CLIP_LAYER_VECTOR_COLUMNS,
   CLIP_ROW_ID_COLUMN,
   clipNumberColumn,
+  projectClipVectorManager,
   readClipInteger,
   type ClipLayerRow,
-  type ClipLayerVectorLinks,
+  type ClipLayerVectorManager,
 } from "./chunked-sqlite-layer-model";
 
 /** 칸 조회의 `MainId`(정수만 쓴다). */
@@ -268,37 +270,34 @@ function deliverTextRows(
   }
 }
 
-
-const VECTOR_LINK_COLUMNS = ["VectorNormalStrokeIndex", "VectorNormalFillIndex", "VectorNormalBalloonIndex"] as const;
-
 /**
- * 대상 레이어의 벡터 목록 연결 열 셋. 레이어 행을 알면(`ctx.layerRows`) 레이어 속성과 같은 행에서 함께 읽은 값을 쓰고 조회하지 않는다.
- * 모르면 id마다 한 행(`selectLayerCells`)에서 읽는다. 정수만 연결로 보고, 수만 받도록 요청해(`clipNumberColumn`: 잘못 든 BLOB은
- * 16바이트, 글자는 옮기지 않는다) 큰 셀이 올라오지 않게 한 뒤 null로 읽는다. 없는 열은 null이다.
+ * 대상 레이어의 벡터 관리자(30차 개정, `ClipLayerRow.vectorManager`). 레이어 행을 알면(`ctx.layerRows`) 레이어 속성과 같은 행에서 함께 읽은 값을
+ * 쓰고 조회하지 않는다. 모르면 id마다 한 행(`selectLayerCells`)에서 관리자 열(`CLIP_LAYER_VECTOR_COLUMNS`)을 읽는다. 정수 열은 수만, 옛 BLOB
+ * 목록 열은 길이만 받으므로 큰 셀이 올라오지 않는다. 없는 열은 NULL로 본다. CSP가 벡터를 읽지 않는 레이어는 결과에 없다.
  */
-export async function readClipVectorLinks(ctx: ClipReaderContext, layerIds: readonly number[]): Promise<Map<number, ClipLayerVectorLinks>> {
-  const links = new Map<number, ClipLayerVectorLinks>();
-  if (layerIds.length === 0) return links;
+export async function readClipVectorManagers(ctx: ClipReaderContext, layerIds: readonly number[]): Promise<Map<number, ClipLayerVectorManager>> {
+  const managers = new Map<number, ClipLayerVectorManager>();
+  if (layerIds.length === 0) return managers;
   if (ctx.layerRows !== undefined) {
     for (const id of layerIds) {
-      const row = ctx.layerRows.get(id);
-      if (row !== undefined) links.set(id, row.vectorLinks);
+      const manager = ctx.layerRows.get(id)?.vectorManager;
+      if (manager !== undefined && manager !== null) managers.set(id, manager);
     }
-    return links;
+    return managers;
   }
   const columns = await tableColumns(ctx, "Layer");
-  const present = VECTOR_LINK_COLUMNS.filter((name) => columns?.has(name) === true);
-  if (present.length === 0) return links;
-  const requested = present.map((name) => clipNumberColumn(name));
+  const present = CLIP_LAYER_VECTOR_COLUMNS.filter((column) => columns?.has(column.name) === true);
+  // 관리자 표지가 없으면 CSP는 어느 레이어의 벡터도 읽지 않는다.
+  if (!present.some((column) => column.name === "VectorNormalType")) return managers;
   const query = layerRowQuery(ctx, columns);
   for (const batch of chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES)) {
-    for (const [id, row] of await selectLayerCells(ctx, "벡터 연결 열", requested, batch, query)) {
-      const value = (name: (typeof VECTOR_LINK_COLUMNS)[number]): number | null => {
-        const at = present.indexOf(name);
-        return at < 0 ? null : readClipInteger(row[at + 1]);
-      };
-      links.set(id, { stroke: value("VectorNormalStrokeIndex"), fill: value("VectorNormalFillIndex"), balloon: value("VectorNormalBalloonIndex") });
+    for (const [id, row] of await selectLayerCells(ctx, "벡터 관리자 열", present, batch, query)) {
+      const manager = projectClipVectorManager((name) => {
+        const at = present.findIndex((column) => column.name === name);
+        return at < 0 ? undefined : (row[at + 1] ?? null);
+      });
+      if (manager !== null) managers.set(id, manager);
     }
   }
-  return links;
+  return managers;
 }

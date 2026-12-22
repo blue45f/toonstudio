@@ -7,6 +7,12 @@
  *   고정하며, 실패한 WebGPU 경로 뒤에서 CPU/WASM으로 은밀히 재실행하지 않는다.
  */
 
+import {
+  createStudioWebGpuDispatchBufferScope,
+  resolveStudioWebGpuComputePipeline,
+  writeAlignedWebGpuBuffer,
+  type StudioWebGpuPoolLimitsLike,
+} from "../scene-3d/core-runtime/studio-webgpu-compute-device-pool";
 import { getReadyScene3dWasmKernel, type Scene3dWasmKernel } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 
 export const VRM_SKIN_MORPH_WORKGROUP_SIZE = 64 as const;
@@ -48,6 +54,8 @@ export interface VrmComputeGpuPipelineDescriptor {
   readonly compute: { readonly module: VrmComputeGpuShaderModuleLike; readonly entryPoint: string };
 }
 export interface VrmComputeGpuDeviceLike {
+  readonly lost?: Promise<unknown>;
+  readonly limits?: StudioWebGpuPoolLimitsLike;
   readonly queue: {
     writeBuffer(buffer: VrmComputeGpuBufferLike, bufferOffset: number, data: ArrayBufferLike | ArrayBufferView): void;
     submit(commandBuffers: readonly VrmComputeGpuCommandBufferLike[]): void;
@@ -100,7 +108,7 @@ fn apply_lbs_skin(pos: vec3<f32>, nrm: vec3<f32>, inf: VrmSkinInfluence) -> VrmV
     out_v.position = pos; out_v.normal = safe_normalize_vec3(nrm); return out_v;
   }
   let w = inf.weights * (1.0 / w_sum);
-  let max_b = params.bone_count - 1u;
+  let max_b = min(params.bone_count - 1u, max(arrayLength(&bone_matrices), 1u) - 1u);
   let m0 = bone_matrices[min(inf.joints.x, max_b)]; let m1 = bone_matrices[min(inf.joints.y, max_b)];
   let m2 = bone_matrices[min(inf.joints.z, max_b)]; let m3 = bone_matrices[min(inf.joints.w, max_b)];
   let p4 = vec4<f32>(pos, 1.0); let n4 = vec4<f32>(nrm, 0.0);
@@ -114,7 +122,7 @@ fn apply_dqs_skin(pos: vec3<f32>, nrm: vec3<f32>, inf: VrmSkinInfluence) -> VrmV
   if (params.bone_count == 0u || w_sum <= 1e-8) {
     out_v.position = pos; out_v.normal = safe_normalize_vec3(nrm); return out_v;
   }
-  let inv_w = 1.0 / w_sum; let max_b = params.bone_count - 1u;
+  let inv_w = 1.0 / w_sum; let max_b = min(params.bone_count - 1u, max(arrayLength(&bone_dual_quats), 1u) - 1u);
   let dq0 = bone_dual_quats[min(inf.joints.x, max_b)]; let dq1 = bone_dual_quats[min(inf.joints.y, max_b)];
   let dq2 = bone_dual_quats[min(inf.joints.z, max_b)]; let dq3 = bone_dual_quats[min(inf.joints.w, max_b)];
   var ref_q = dq0.real; var lead_w = inf.weights.x;
@@ -147,7 +155,10 @@ fn cs_vrm_sparse_morph_and_skin(@builtin(global_invocation_id) gid: vec3<u32>) {
   for (var m: u32 = 0u; m < params.active_morph_count; m = m + 1u) {
     let entry = active_morphs[m];
     if (abs(entry.weight) <= params.weight_eps) { continue; }
-    morphed_pos = morphed_pos + morph_deltas[entry.target_index * params.vertex_count + vid].xyz * entry.weight;
+    let delta_idx = entry.target_index * params.vertex_count + vid;
+    if (delta_idx < arrayLength(&morph_deltas)) {
+      morphed_pos = morphed_pos + morph_deltas[delta_idx].xyz * entry.weight;
+    }
   }
   let inf = skin_influences[vid];
   if (params.skin_mode == 1u) { out_vertices[vid] = apply_dqs_skin(morphed_pos, base.normal, inf); }
@@ -225,6 +236,7 @@ export interface VrmSkinMorphComputeInput {
   readonly requestedBackend?: VrmSkinMorphBackend | "auto";
   readonly device?: VrmComputeGpuDeviceLike | null;
   readonly kernel?: Scene3dWasmKernel | null;
+  readonly useDevicePool?: boolean;
   readonly label?: string;
 }
 
@@ -241,6 +253,8 @@ export interface VrmSkinMorphComputeResult {
   readonly positions: Float32Array | null;
   readonly normals: Float32Array | null;
   readonly gpuOutputBuffer: VrmComputeGpuBufferLike | null;
+  readonly warmPipelineHit: boolean;
+  readonly pooledBuffersReused: number;
 }
 
 function hasComputeCap(device: VrmComputeGpuDeviceLike | null | undefined): device is VrmComputeGpuDeviceLike {
@@ -388,7 +402,7 @@ function makeFailure(
   return {
     backend, wasmAddressBits: null, status, failureReasonKo, skinMode,
     vertexCount, totalMorphTargets, activeMorphTargets: 0, workgroupCountX: 0,
-    positions: null, normals: null, gpuOutputBuffer: null,
+    positions: null, normals: null, gpuOutputBuffer: null, warmPipelineHit: false, pooledBuffersReused: 0,
   };
 }
 
@@ -413,6 +427,7 @@ export function evaluateVrmSkinMorphCpu(
       backend: "wasm64-simd", wasmAddressBits: kernel.addressBits, status: "ok", failureReasonKo: null,
       skinMode, vertexCount, totalMorphTargets: input.morphWeights.length, activeMorphTargets: morph.activeTargets,
       workgroupCountX: 0, positions: skinned.positions, normals: skinned.normals, gpuOutputBuffer: null,
+      warmPipelineHit: false, pooledBuffersReused: 0,
     };
   }
 
@@ -422,6 +437,7 @@ export function evaluateVrmSkinMorphCpu(
     backend: "ts-reference", wasmAddressBits: null, status: "ok", failureReasonKo: null,
     skinMode, vertexCount, totalMorphTargets: input.morphWeights.length, activeMorphTargets: morph.activeTargets,
     workgroupCountX: 0, positions: skinned.positions, normals: skinned.normals, gpuOutputBuffer: null,
+    warmPipelineHit: false, pooledBuffersReused: 0,
   };
 }
 
@@ -491,47 +507,46 @@ export async function dispatchVrmSkinMorphCompute(input: VrmSkinMorphComputeInpu
   const matData = input.boneMatrices && input.boneMatrices.length >= 16 ? input.boneMatrices : new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
   const dqData = input.boneDualQuats && input.boneDualQuats.length >= 8 ? input.boneDualQuats : new Float32Array([0, 0, 0, 1, 0, 0, 0, 0]);
   const label = input.label ?? "studio-vrm-skin-morph-compute";
+  const usePool = input.useDevicePool !== false;
   const U = VRM_COMPUTE_BUFFER_USAGE;
-  const uploadBuf = (data: ArrayBufferLike | ArrayBufferView, usage: number, suffix: string) => {
-    const size = data instanceof ArrayBuffer ? data.byteLength : data.byteLength;
-    const buf = device.createBuffer({ size, usage, label: `${label}-${suffix}` });
-    device.queue.writeBuffer(buf, 0, data);
-    return buf;
-  };
-
-  const gpuUniform = uploadBuf(uniformBuf, U.UNIFORM | U.COPY_DST, "uniform");
-  const gpuBase = uploadBuf(baseVertsF32, U.STORAGE | U.COPY_DST, "base-vertices");
-  const gpuInf = uploadBuf(influenceBuf, U.STORAGE | U.COPY_DST, "influences");
-  const gpuDeltas = uploadBuf(morphVec4, U.STORAGE | U.COPY_DST, "morph-deltas");
-  const gpuActive = uploadBuf(activeBuf, U.STORAGE | U.COPY_DST, "active-morphs");
-  const gpuMats = uploadBuf(matData, U.STORAGE | U.COPY_DST, "bone-matrices");
-  const gpuDqs = uploadBuf(dqData, U.STORAGE | U.COPY_DST, "bone-dual-quats");
-  const gpuOut = device.createBuffer({
-    size: Math.max(VRM_SKIN_MORPH_VERTEX_STRIDE_BYTES, vertexCount * VRM_SKIN_MORPH_VERTEX_STRIDE_BYTES),
-    usage: U.STORAGE | U.COPY_SRC,
-    label: `${label}-out-vertices`,
-  });
-  const tempBuffers = [gpuUniform, gpuBase, gpuInf, gpuDeltas, gpuActive, gpuMats, gpuDqs];
+  const outBytes = Math.max(VRM_SKIN_MORPH_VERTEX_STRIDE_BYTES, vertexCount * VRM_SKIN_MORPH_VERTEX_STRIDE_BYTES);
+  const scope = createStudioWebGpuDispatchBufferScope(device, usePool, label);
 
   try {
-    const module = device.createShaderModule({ code: WGSL_VRM_SPARSE_MORPH_AND_SKIN, label: `${label}-wgsl` });
-    const desc: VrmComputeGpuPipelineDescriptor = { label: `${label}-pipeline`, layout: "auto", compute: { module, entryPoint: VRM_SKIN_MORPH_ENTRY_POINT } };
-    const pipeline = device.createComputePipelineAsync ? await device.createComputePipelineAsync(desc) : device.createComputePipeline?.(desc) ?? null;
-    if (!pipeline) {
-      gpuOut.destroy();
-      return makeFailure("webgpu-compute", "unavailable", "WebGPU 스키닝·모프 컴퓨트 파이프라인 생성에 실패했습니다(자동 폴백 금지).", skinMode, vertexCount, input.morphWeights.length);
-    }
+    const pipelineRes = await resolveStudioWebGpuComputePipeline(device, usePool, "studio-vrm-sparse-morph-skin", {
+      wgsl: WGSL_VRM_SPARSE_MORPH_AND_SKIN,
+      entryPoint: VRM_SKIN_MORPH_ENTRY_POINT,
+      label: `${label}-pipeline`,
+    });
+    const storageRw = usePool ? U.STORAGE | U.COPY_DST | U.COPY_SRC : U.STORAGE | U.COPY_DST;
+    const uploadBuf = (data: ArrayBuffer | ArrayBufferView, usage: number, suffix: string) => {
+      const buf = scope.temp(usage, data.byteLength, suffix);
+      writeAlignedWebGpuBuffer(device.queue, buf, data);
+      return buf;
+    };
 
+    const gpuUniform = uploadBuf(uniformBuf, U.UNIFORM | U.COPY_DST, "uniform");
+    const gpuBase = uploadBuf(baseVertsF32, storageRw, "base-vertices");
+    const gpuInf = uploadBuf(influenceBuf, storageRw, "influences");
+    const gpuDeltas = uploadBuf(morphVec4, storageRw, "morph-deltas");
+    const gpuActive = uploadBuf(activeBuf, storageRw, "active-morphs");
+    const gpuMats = uploadBuf(matData, storageRw, "bone-matrices");
+    const gpuDqs = uploadBuf(dqData, storageRw, "bone-dual-quats");
+    const gpuOut = scope.persistentOutput(`${label}:out-vertices`, usePool ? storageRw : U.STORAGE | U.COPY_SRC, outBytes, "out-vertices");
+
+    const bindEntries: readonly (readonly [VrmComputeGpuBufferLike, number])[] = [
+      [gpuUniform, uniformBuf.byteLength], [gpuBase, baseVertsF32.byteLength], [gpuInf, influenceBuf.byteLength],
+      [gpuDeltas, morphVec4.byteLength], [gpuActive, activeBuf.byteLength], [gpuMats, matData.byteLength],
+      [gpuDqs, dqData.byteLength], [gpuOut, outBytes],
+    ];
     const bindGroup = device.createBindGroup({
       label: `${label}-bind-group`,
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [gpuUniform, gpuBase, gpuInf, gpuDeltas, gpuActive, gpuMats, gpuDqs, gpuOut].map((buffer, binding) => ({
-        binding, resource: { buffer, offset: 0, size: buffer.size },
-      })),
+      layout: pipelineRes.pipeline.getBindGroupLayout(0),
+      entries: bindEntries.map(([buffer, size], binding) => ({ binding, resource: { buffer, offset: 0, size } })),
     });
     const encoder = device.createCommandEncoder({ label: `${label}-encoder` });
     const pass = encoder.beginComputePass({ label: `${label}-pass` });
-    pass.setPipeline(pipeline);
+    pass.setPipeline(pipelineRes.pipeline);
     pass.setBindGroup(0, bindGroup);
     if (workgroupCountX > 0) pass.dispatchWorkgroups(workgroupCountX, 1, 1);
     pass.end();
@@ -541,12 +556,13 @@ export async function dispatchVrmSkinMorphCompute(input: VrmSkinMorphComputeInpu
       backend: "webgpu-compute", wasmAddressBits: null, status: "ok", failureReasonKo: null,
       skinMode, vertexCount, totalMorphTargets: input.morphWeights.length, activeMorphTargets: activeMorphs.length,
       workgroupCountX, positions: null, normals: null, gpuOutputBuffer: gpuOut,
+      warmPipelineHit: pipelineRes.warmPipelineHit, pooledBuffersReused: scope.getReusedCount(),
     };
   } catch (error) {
-    gpuOut.destroy();
+    scope.markFailed();
     const detail = error instanceof Error ? error.message : String(error);
     return makeFailure("webgpu-compute", "failed", `WebGPU VRM 스키닝·모프 디스패치 실패(자동 폴백 금지): ${detail}`, skinMode, vertexCount, input.morphWeights.length);
   } finally {
-    for (const buf of tempBuffers) buf.destroy();
+    scope.finish();
   }
 }

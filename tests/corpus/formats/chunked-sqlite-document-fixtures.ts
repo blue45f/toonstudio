@@ -74,10 +74,16 @@ const LAYER_SCHEMA: ReadonlyArray<readonly [string, ColumnType]> = [
   ["FirstLayerObject", "INTEGER"],
   ["ResizableImageInfo", "BLOB"],
   ["ComicFrameLineMipmap", "INTEGER"],
+  // 벡터 관리자 표지(30차 개정). NULL이면 CSP는 이 레이어의 벡터를 읽지 않는다.
+  ["VectorNormalType", "INTEGER"],
   // S1 05·스키마 목록: `VectorObjectList.MainId`를 가리키는 정수 연결 열이다.
   ["VectorNormalStrokeIndex", "INTEGER"],
   ["VectorNormalFillIndex", "INTEGER"],
   ["VectorNormalBalloonIndex", "INTEGER"],
+  // 옛 목록 열(30차 개정): 연결 열이 모두 NULL이면 목록 데이터나 외부 ID를 이 칸에서 읽는다.
+  ["VectorNormalStroke", "BLOB"],
+  ["VectorNormalFill", "BLOB"],
+  ["VectorNormalBalloon", "BLOB"],
   // 읽기 코드가 무시해야 하는 열.
   ["LayerEffectInfo", "BLOB"],
   ["FutureColumn", "INTEGER"],
@@ -182,6 +188,7 @@ export interface FixtureDocumentSpec {
   readonly extraLayers?: readonly { readonly canvasId: number; readonly id: number; readonly name?: string }[];
   readonly omitTables?: readonly string[];
   readonly omitColumns?: Readonly<Record<string, readonly string[]>>;
+  /** 연결 열이 가리키지 않는 목록 행 둘을 넣을 레이어(벡터 종류 판정만 하는 시험용). */
   readonly vectorLayerIds?: readonly number[];
   /** `VectorObjectList` 행과 그 외부 청크. `data`를 빼면 외부 청크를 넣지 않는다(외부 블록이 없는 목록). */
   readonly vectorLists?: readonly FixtureVectorList[];
@@ -210,11 +217,43 @@ export const fixtureMipmapId = (layerId: number, role: "render" | "mask"): numbe
 export const fixtureMipmapInfoId = (layerId: number, role: "render" | "mask"): number => 2000 + layerId * 10 + rolePart(role);
 export const fixtureOffscreenId = (layerId: number, role: "render" | "mask"): number => 3000 + layerId * 10 + rolePart(role);
 
-/** 오프스크린 번호로 만든 결정적 외부 ID: `extrnlid` + 대문자 16진 32자리(S2가 측정한 파일의 글자 모양). */
+export type FixtureVectorRole = "stroke" | "fill" | "balloon";
+
+const VECTOR_ROLE_COLUMNS: Readonly<Record<FixtureVectorRole, { readonly index: string; readonly stored: string }>> = {
+  stroke: { index: "VectorNormalStrokeIndex", stored: "VectorNormalStroke" },
+  fill: { index: "VectorNormalFillIndex", stored: "VectorNormalFill" },
+  balloon: { index: "VectorNormalBalloonIndex", stored: "VectorNormalBalloon" },
+};
+
+/**
+ * 레이어의 벡터 열: `role`을 준 목록의 연결 열과 `overrides`의 벡터 열. `role`을 준 목록이 있는 레이어의 나머지 연결 열은 0이다(R0의 벡터
+ * 레이어는 모두 그렇다). `VectorNormalType`을 주지 않았으면 벡터 열에 값이 있는 레이어에만 넣는다(R0에 많은 값: 말풍선 목록만 있으면 1, 아니면
+ * 0). 벡터 열이 모두 NULL인 레이어는 NULL이다.
+ */
+function vectorColumns(layer: FixtureLayer, lists: readonly FixtureVectorList[]): Record<string, FixtureSqlValue> {
+  const values: Record<string, FixtureSqlValue> = {};
+  const linked = lists.filter((list) => list.layerId === layer.id && list.role !== undefined);
+  for (const { index, stored } of Object.values(VECTOR_ROLE_COLUMNS)) {
+    values[index] = linked.length === 0 ? null : 0;
+    values[stored] = null;
+  }
+  for (const list of linked) values[VECTOR_ROLE_COLUMNS[list.role!].index] = list.id;
+  for (const name of Object.keys(values)) if (layer.overrides?.[name] !== undefined) values[name] = layer.overrides[name]!;
+  const filled = Object.keys(values).filter((name) => values[name] !== null && values[name] !== 0);
+  const balloonOnly = filled.every((name) => name === VECTOR_ROLE_COLUMNS.balloon.index || name === VECTOR_ROLE_COLUMNS.balloon.stored);
+  const present = Object.values(values).some((value) => value !== null);
+  return { VectorNormalType: !present ? null : balloonOnly && filled.length > 0 ? 1 : 0, ...values };
+}
+
+/** 벡터 목록 하나: `VectorObjectList` 행과 그 외부 청크. */
 export interface FixtureVectorList {
   /** `VectorObjectList.MainId`. */
   readonly id: number;
   readonly layerId: number;
+  /** `VectorObjectList.CanvasId`(기본은 픽스처 캔버스). */
+  readonly canvasId?: number;
+  /** 주면 레이어의 그 연결 열(`VectorNormal*Index`)이 이 목록을 가리킨다. 레이어의 `overrides`에 같은 열이 있으면 그 값이 이긴다. */
+  readonly role?: FixtureVectorRole;
   /** 외부 청크의 데이터(`chunked-sqlite-vector-fixtures.ts`의 `encodeVectorData`). */
   readonly data?: Uint8Array;
   /** 외부 ID(기본은 목록 id에서 만든 값). */
@@ -233,6 +272,7 @@ export function fixtureVectorExternalId(listId: number): string {
   return `extrnlid${`f${listId.toString(16)}`.padEnd(32, "0")}`;
 }
 
+/** 오프스크린 번호로 만든 결정적 외부 ID: `extrnlid` + 대문자 16진 32자리(S2가 측정한 파일의 글자 모양). */
 export function fixtureExternalId(layerId: number, role: "render" | "mask"): string {
   return `extrnlid${(layerId * 10 + rolePart(role)).toString(16).toUpperCase().padStart(32, "0")}`;
 }
@@ -353,9 +393,7 @@ export function buildClipDocument(spec: FixtureDocumentSpec): BuiltClipDocument 
           FirstLayerObject: 0,
           ResizableImageInfo: null,
           ComicFrameLineMipmap: 0,
-          VectorNormalStrokeIndex: null,
-          VectorNormalFillIndex: null,
-          VectorNormalBalloonIndex: null,
+          ...vectorColumns(layer, spec.vectorLists ?? []),
           LayerEffectInfo: null,
           FutureColumn: 7,
           ...(layer.overrides ?? {}),
@@ -416,7 +454,7 @@ export function buildClipDocument(spec: FixtureDocumentSpec): BuiltClipDocument 
         const externalId = list.externalId ?? fixtureVectorExternalId(list.id);
         insert("VectorObjectList", {
           MainId: list.id,
-          CanvasId: FIXTURE_CANVAS_ID,
+          CanvasId: list.canvasId ?? FIXTURE_CANVAS_ID,
           LayerId: list.layerId,
           VectorData: list.vectorDataCell !== undefined ? list.vectorDataCell : new TextEncoder().encode(externalId),
         });

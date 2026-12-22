@@ -60,16 +60,6 @@ function matchesFilter(filter: TileFilter, lesson: Lesson, state: LessonState): 
   return true;
 }
 
-/** 걸리는 시간 점: 5분에 한 점. 숫자는 화면 읽기와 이름 풍선이 말한다. */
-function MinuteDots({ minutes, label }: { readonly minutes: number; readonly label: string }) {
-  const count = Math.min(5, Math.max(1, Math.round(minutes / 5)));
-  return (
-    <span className="learn-scene-dots" role="img" aria-label={label} title={label}>
-      {Array.from({ length: count }, (_, index) => <span key={index} />)}
-    </span>
-  );
-}
-
 /** 추천 경로의 컷이 하나씩 채워지는 진행 그림. */
 function PathCuts({ lessons, store, label }: { readonly lessons: readonly Lesson[]; readonly store: LearningStore; readonly label: string }) {
   const states = lessons.map((lesson) => getLessonState(store.progress, lesson.id));
@@ -150,8 +140,8 @@ export function LearnSceneHome({ store, nextLesson, nextState, nextHref, pathLes
       {share.failed ? <p className="learn-caution" role="status">{bt("복사하지 못했어요. 주소 표시줄에서 복사하세요.", "Couldn’t copy. Copy it from the address bar.")}</p> : null}
       <SceneHead
         scene="lesson"
-        title={resuming ? bt("이어 배우기", "Keep going") : bt("배우기", "Learn")}
-        action={{ label: resuming ? bt("이어서", "Continue") : bt("시작", "Start"), to: nextHref, icon: Play }}
+        title={bt("배우기", "Learn")}
+        action={{ label: resuming ? bt("이어서 배우기", "Continue") : bt("첫 강의 시작", "Start the first lesson"), to: nextHref, icon: Play }}
         more={more}
         moreLabel={bt("더보기", "More")}
       >
@@ -187,7 +177,7 @@ export function LearnSceneHome({ store, nextLesson, nextState, nextHref, pathLes
                   scene={lessonCoverScene(lesson)}
                   label={lesson.title}
                   selected={state === "completed"}
-                  note={<MinuteDots minutes={lesson.minutes} label={minutes} />}
+                  note={minutes}
                   description={`${minutes}${state === "completed" ? bt(", 완료", ", done") : state === "in-progress" ? bt(", 하는 중", ", in progress") : ""}`}
                 />
               );

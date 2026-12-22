@@ -20,6 +20,7 @@ import { StudioProjectLibraryCardActions, StudioProjectLibraryCompactCard } from
 import { useStudioProjectCardRename } from "./use-studio-project-card-rename";
 import { studioCanvasHref } from "../project/workspace-route";
 import { StudioProjectLibraryResumeCard } from "./StudioProjectLibraryResumeCard";
+import { StudioProjectLibrarySpecialistTools } from "./StudioProjectLibrarySpecialistTools";
 import { StudioProjectLibraryWorkflowDrawer } from "./StudioProjectLibraryWorkflowDrawer";
 import { StudioProjectLibraryFastStartStrip } from "./StudioProjectLibraryFastStartStrip";
 import { StudioEmptyEmblemLauncher, StudioStorageFlowStrip } from "./StudioFormatVisualCards";
@@ -65,15 +66,15 @@ function recentProjectLinks(projectId: string) {
 }
 
 // 서버 원고의 workId는 기기 프로젝트 ID와 다르므로 기기 원고에만 이 메뉴를 붙인다.
-// 단계 바로가기는 접어 두고 '단계' 그림 단추 하나만 보인다(펼치면 네 단계로 바로 간다).
+// 단계 바로가기는 접어 두고 '작품 단계로 이동' 단추 하나만 보인다(펼치면 네 단계로 바로 간다).
 function RecentProjectShortcuts({ project }: { readonly project: StudioProjectLibraryEntry }) {
   const targets = recentProjectLinks(project.id);
   if (!targets.length) return null;
   return (
     <details className="studio-library-shortcuts-fold">
-      <summary title={String(bi("작품 단계", "Project stages"))}>
+      <summary>
         <ListTree size={18} strokeWidth={1.7} aria-hidden="true" />
-        <span>{bi("단계", "Stages")}</span>
+        <span>{bi("작품 단계로 이동", "Go to a project stage")}</span>
         <ChevronDown size={16} strokeWidth={1.6} aria-hidden="true" />
       </summary>
       <nav
@@ -329,6 +330,7 @@ export function StudioProjectLibraryManagementContent({
         ) : null}
       </details>
       <StudioProjectLibraryWorkflowDrawer />
+      <StudioProjectLibrarySpecialistTools />
       </div>
     </details>
   );

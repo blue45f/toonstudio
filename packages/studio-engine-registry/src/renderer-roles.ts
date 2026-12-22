@@ -23,6 +23,8 @@
  * - `lab`       구현은 있으나 제품 호출부가 0건이다. 스캐너가 강제한다.
  */
 
+import { renderRendererRoleLedgerMarkdownDocument } from "./renderer-roles-markdown";
+
 export type RendererRole = "primary" | "provider" | "reference" | "lab";
 
 /**
@@ -142,7 +144,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
       moduleSpecifiers: Object.freeze([]),
       note:
         "fail-visible 종단 경로. pointer-down admission gate 는 living-ink → hokusai "
-        + "→ stamp → gpu → live-ink → wet-ink → dynamic → konva 순으로 레인을 고르고, "
+        + "→ stamp → gpu → live-ink → wet-ink → retained-media → dynamic → konva 순으로 레인을 고르고, "
         + "마지막 `konva` 레인이 Konva 호스트 위 Canvas2D 커밋이다. 획 시작 시 하나로 "
         + "고정되며(ADR-0018) 실패해도 다른 레인으로 넘기지 않는다.",
     }),
@@ -467,11 +469,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
 /* Invariants                                                          */
 /* ------------------------------------------------------------------ */
 
-const ROLES_WITHOUT_AUTHORITY: readonly RendererRole[] = Object.freeze([
-  "provider",
-  "reference",
-  "lab",
-]);
+const ROLES_WITHOUT_AUTHORITY: readonly RendererRole[] = Object.freeze(["provider", "reference", "lab"]);
 
 /**
  * 순수 검사기. 실패를 던지지 않고 사람이 읽을 수 있는 이슈 문자열 배열을 돌려준다.
@@ -594,28 +592,17 @@ export interface FindLabEngineProductImportsOptions {
   readonly listFiles: (root: string) => readonly string[];
 }
 
-const PRODUCT_SOURCE_EXTENSIONS: readonly string[] = Object.freeze([
-  ".ts",
-  ".tsx",
-  ".mts",
-]);
-
+const PRODUCT_SOURCE_EXTENSIONS: readonly string[] = Object.freeze([".ts", ".tsx", ".mts"]);
 const TEST_FILE_PATTERN = /\.(test|spec|stories)\.[cm]?tsx?$/;
 const TEST_DIRECTORY_PATTERN = /(^|[\\/])__tests__[\\/]/;
 
 /** 제품 소스 파일인지(테스트·스토리 제외). */
 export function isRendererRoleProductSourceFile(file: string): boolean {
-  if (!PRODUCT_SOURCE_EXTENSIONS.some((extension) => file.endsWith(extension))) {
-    return false;
-  }
-  if (TEST_DIRECTORY_PATTERN.test(file)) return false;
-  if (TEST_FILE_PATTERN.test(file)) return false;
-  return true;
+  if (!PRODUCT_SOURCE_EXTENSIONS.some((extension) => file.endsWith(extension))) return false;
+  return !TEST_DIRECTORY_PATTERN.test(file) && !TEST_FILE_PATTERN.test(file);
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function importPatternFor(specifier: string): RegExp {
   const escaped = escapeRegExp(specifier);
@@ -626,9 +613,7 @@ function importPatternFor(specifier: string): RegExp {
   );
 }
 
-function symbolPatternFor(symbol: string): RegExp {
-  return new RegExp(String.raw`\b${escapeRegExp(symbol)}\b`);
-}
+const symbolPatternFor = (symbol: string): RegExp => new RegExp(String.raw`\b${escapeRegExp(symbol)}\b`);
 
 /**
  * `lab` 항목의 제품 호출부를 찾는다. fs 를 주입받으므로 테스트에서 가짜
@@ -680,154 +665,16 @@ export function findLabEngineProductImports(
 /* Markdown rendering                                                  */
 /* ------------------------------------------------------------------ */
 
-const ROLE_ORDER: readonly RendererRole[] = Object.freeze([
-  "primary",
-  "provider",
-  "reference",
-  "lab",
-]);
+export {
+  RENDERER_ROLES_DOC_PATH,
+  RENDERER_ROLES_GENERATOR_PATH,
+  RENDERER_ROLES_LEDGER_PATH,
+} from "./renderer-roles-markdown";
 
-const ROLE_LABEL: Readonly<Record<RendererRole, string>> = Object.freeze({
-  primary: "primary (단독 소유)",
-  provider: "provider (명시 선택)",
-  reference: "reference (비교 전용)",
-  lab: "lab (제품 호출부 0)",
-});
-
-export const RENDERER_ROLES_DOC_PATH = "docs/engines/renderer-roles.md" as const;
-export const RENDERER_ROLES_GENERATOR_PATH =
-  "scripts/generate-studio-renderer-roles.mts" as const;
-export const RENDERER_ROLES_LEDGER_PATH =
-  "packages/studio-engine-registry/src/renderer-roles.ts" as const;
-
-function cell(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\r\n|[\r\n]/g, " ");
-}
-
-function codeList(values: readonly string[]): string {
-  if (values.length === 0) return "—";
-  return values.map((value) => `\`${cell(value)}\``).join("<br>");
-}
-
-function sortedLedger(
-  ledger: readonly RendererRoleEntry[],
-): readonly RendererRoleEntry[] {
-  return [...ledger].sort((a, b) => {
-    const roleDelta = ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role);
-    if (roleDelta !== 0) return roleDelta;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-  });
-}
-
-/**
- * 원장 → 문서 본문. 순수 함수이며 같은 입력에 항상 같은 문자열을 준다.
- * 날짜·환경·랜덤을 넣지 않는다(드리프트 가드가 이걸 비교한다).
- */
+/** 원장 → 문서 본문. 같은 입력에 항상 같은 문자열을 준다(드리프트 가드 비교 대상). */
 export function renderRendererRoleLedgerMarkdown(
   ledger: readonly RendererRoleEntry[] = STUDIO_RENDERER_ROLE_LEDGER,
-  authoritiesWithoutPrimary: readonly RendererAuthorityWithoutPrimary[] =
-    RENDERER_AUTHORITIES_WITHOUT_PRIMARY,
+  authoritiesWithoutPrimary: readonly RendererAuthorityWithoutPrimary[] = RENDERER_AUTHORITIES_WITHOUT_PRIMARY,
 ): string {
-  const lines: string[] = [];
-
-  lines.push(
-    `<!-- GENERATED FILE — DO NOT EDIT BY HAND. -->`,
-    `<!-- Source of truth: ${RENDERER_ROLES_LEDGER_PATH} (STUDIO_RENDERER_ROLE_LEDGER) -->`,
-    `<!-- Regenerate: pnpm generate:studio-renderer-roles -->`,
-    `<!-- Verify: pnpm verify:studio-renderer-roles -->`,
-    ``,
-    `# Studio 렌더러/엔진 역할 원장`,
-    ``,
-    `이 문서는 손으로 쓰지 않는다. \`${RENDERER_ROLES_LEDGER_PATH}\` 의`,
-    `\`STUDIO_RENDERER_ROLE_LEDGER\` 에서 \`${RENDERER_ROLES_GENERATOR_PATH}\` 가 생성하며,`,
-    `디스크 내용이 원장과 다르면 테스트가 깨진다. 엔진 역할을 바꾸려면 문서가 아니라`,
-    `원장을 고쳐야 한다.`,
-    ``,
-    `## 역할 정의`,
-    ``,
-    `| 역할 | 뜻 |`,
-    `| --- | --- |`,
-    `| \`primary\` | 제품 권위(authority)를 단독으로 소유한다. 오늘의 기본 엔진. |`,
-    `| \`provider\` | 제품에 배선돼 있지만 명시적으로 선택되는 게이트형 엔진. 단독 권위 없음. |`,
-    `| \`reference\` | 제품 픽셀 경로에 없다. parity/golden/비교 전용. |`,
-    `| \`lab\` | 구현은 있으나 제품 호출부가 0건이다. import 스캐너가 강제한다. |`,
-    ``,
-    `기계 검사 불변식:`,
-    ``,
-    `1. 모든 권위는 정확히 하나의 \`primary\` 소유자를 가진다(아래 "소유자 없는 권위" 예외).`,
-    `2. \`provider\`/\`reference\`/\`lab\` 은 권위를 가질 수 없다.`,
-    `3. \`lab\` 엔진의 모듈 지정자·심볼은 \`apps/web/src/\`, \`apps/\` 비테스트 소스에 0건이어야 한다.`,
-    `4. 모든 근거 경로는 디스크에 실제로 존재해야 한다.`,
-    ``,
-    `## 원장`,
-    ``,
-    `| id | 역할 | 목표 역할 | 권위 | 근거 경로 | 후보ID | 비고 |`,
-    `| --- | --- | --- | --- | --- | --- | --- |`,
-  );
-
-  for (const entry of sortedLedger(ledger)) {
-    lines.push(
-      `| \`${cell(entry.id)}\`<br>${cell(entry.displayName)} `
-      + `| ${ROLE_LABEL[entry.role]} `
-      + `| ${entry.targetRole === undefined ? "—" : ROLE_LABEL[entry.targetRole]} `
-      + `| ${codeList(entry.authorities)} `
-      + `| ${codeList(entry.evidence)} `
-      + `| ${entry.candidateId === undefined ? "—" : `\`${cell(entry.candidateId)}\``} `
-      + `| ${cell(entry.note)} |`,
-    );
-  }
-
-  lines.push(``, `## 권위별 단독 소유자`, ``, `| 권위 | primary 소유자 |`, `| --- | --- |`);
-  const unowned = new Map(
-    authoritiesWithoutPrimary.map((declaration) => [
-      declaration.authority,
-      declaration.reason,
-    ]),
-  );
-  for (const authority of RENDERER_AUTHORITIES) {
-    if (unowned.has(authority)) continue;
-    const owners = ledger
-      .filter(
-        (entry) => entry.role === "primary" && entry.authorities.includes(authority),
-      )
-      .map((entry) => `\`${cell(entry.id)}\``);
-    lines.push(
-      `| \`${cell(authority)}\` | ${owners.length === 0 ? "**없음(불변식 위반)**" : owners.join(", ")} |`,
-    );
-  }
-
-  lines.push(``, `## 소유자 없는 권위`, ``);
-  if (unowned.size === 0) {
-    lines.push(`없음. 모든 권위에 단독 \`primary\` 소유자가 있다.`);
-  } else {
-    lines.push(`| 권위 | 이유 |`, `| --- | --- |`);
-    for (const authority of RENDERER_AUTHORITIES) {
-      const reason = unowned.get(authority);
-      if (reason === undefined) continue;
-      lines.push(`| \`${cell(authority)}\` | ${cell(reason)} |`);
-    }
-  }
-
-  const labEntries = sortedLedger(ledger).filter((entry) => entry.role === "lab");
-  lines.push(``, `## lab 엔진 스캔 대상`, ``);
-  if (labEntries.length === 0) {
-    lines.push(`\`lab\` 엔진이 없다.`);
-  } else {
-    lines.push(
-      `아래 지정자·심볼은 \`apps/web/src/\`, \`apps/\` 의 비테스트 \`.ts\`/\`.tsx\`/\`.mts\` 에서`,
-      `0건이어야 한다. 위반은 테스트가 파일 단위로 보고한다.`,
-      ``,
-      `| id | 모듈 지정자 | 제품 심볼 |`,
-      `| --- | --- | --- |`,
-    );
-    for (const entry of labEntries) {
-      lines.push(
-        `| \`${cell(entry.id)}\` | ${codeList(entry.moduleSpecifiers)} `
-        + `| ${codeList(entry.productSymbols ?? [])} |`,
-      );
-    }
-  }
-
-  lines.push(``);
-  return lines.join("\n");
+  return renderRendererRoleLedgerMarkdownDocument(ledger, RENDERER_AUTHORITIES, authoritiesWithoutPrimary);
 }

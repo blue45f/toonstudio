@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { Studio3DSceneAutoCulling } from "../scene-3d/studio-3d-scene-auto-culling";
+import { disposeStudioWebGpuDevicePool } from "../scene-3d/core-runtime/studio-webgpu-compute-device-pool";
 import {
   loadScene3dWasmKernelFromBytes,
   resetScene3dWasmKernelCache,
@@ -46,6 +47,7 @@ function createMockWebGpuDevice(options: { readonly failPipeline?: boolean } = {
   const writes: Array<{ readonly byteLength: number }> = [];
   const dispatches: Array<readonly [number, number, number]> = [];
   let submitted = 0;
+  let pipelineCreations = 0;
 
   const device: GiGpuDeviceLike = {
     queue: {
@@ -70,6 +72,7 @@ function createMockWebGpuDevice(options: { readonly failPipeline?: boolean } = {
       };
     },
     async createComputePipelineAsync(desc) {
+      pipelineCreations += 1;
       if (options.failPipeline) throw new Error("mock pipeline compilation error");
       return {
         label: desc.label,
@@ -96,7 +99,7 @@ function createMockWebGpuDevice(options: { readonly failPipeline?: boolean } = {
     },
   };
 
-  return { device, createdBuffers, writes, dispatches, getSubmitted: () => submitted };
+  return { device, createdBuffers, writes, dispatches, getSubmitted: () => submitted, getPipelineCreations: () => pipelineCreations };
 }
 
 function makeSceneObjects(count: number): StudioBg3dVisibilityObject[] {
@@ -143,6 +146,7 @@ describe("BG3D WebGPU Compute Hi-Z/Frustum + Rust WASM64 SAH Flat-BVH 가시성 
   it("1. WGSL_HI_Z_FRUSTUM_CULL 셰이더 정적 검증과 WebGPU Compute 20B Indirect 디스패치를 검증한다", async () => {
     const validation = validateHiZFrustumCullWgsl(WGSL_HI_Z_FRUSTUM_CULL);
     expect(validation.valid).toBe(true);
+    expect(WGSL_HI_Z_FRUSTUM_CULL).not.toMatch(/\blet\s+meta\b/u);
     expect(validation.workgroupSize).toBe(HI_Z_CULL_WORKGROUP_SIZE);
     expect(validation.hasDrawIndirectStruct).toBe(true);
 
@@ -397,5 +401,64 @@ describe("BG3D WebGPU Compute Hi-Z/Frustum + Rust WASM64 SAH Flat-BVH 가시성 
     console.info(
       `[BENCH][gpu-visibility-culler] cull5k wasm64=${wasmCullMs.toFixed(2)}ms ts=${tsCullMs.toFixed(2)}ms | bvh2k wasm64=${wasmBvhMs.toFixed(2)}ms ts=${tsBvhMs.toFixed(2)}ms speedup=${(tsBvhMs / Math.max(0.01, wasmBvhMs)).toFixed(2)}x`,
     );
+  });
+
+  it("5. 영속 디바이스 풀 웜 히트(createPipeline=0, createBuffer=0)와 Blelloch Prefix-Sum 스트림 컴팩션 실연결을 검증한다", async () => {
+    const mock = createMockWebGpuDevice();
+    const vp = multiplyMat4(
+      createPerspectiveMatrixWebGpu(Math.PI / 3, 16 / 9, 0.1, 200),
+      createLookAtMatrix([0, 4, 12], [0, 1, -10]),
+    );
+    const hiz = buildHiZPyramid(new Float32Array(16).fill(0.95), 4, 4);
+    const culler = new StudioBg3dGpuVisibilityCuller();
+    const objects = makeSceneObjects(160);
+
+    // 콜드 프레임 1 (Hi-Z + Blelloch Prefix-Sum 컴팩션 통합)
+    const cold = await culler.cullAsync(objects, {
+      viewProjectionMatrix: vp,
+      cameraPosition: [0, 4, 12],
+      targetPosition: [0, 1, -10],
+      hiZPyramid: hiz,
+      requestedBackend: "webgpu-compute",
+      device: mock.device,
+      usePrefixSumCompaction: true,
+    });
+    expect(cold.status).toBe("ok");
+    expect(cold.warmPipelineHit).toBe(false);
+    expect(cold.gpuIndirectBuffer).not.toBeNull();
+    expect(cold.gpuCompactedIdsBuffer).not.toBeNull();
+    expect(cold.gpuIndirectBuffer!.usage & HI_Z_INDIRECT_BUFFER_USAGE.INDIRECT).toBe(HI_Z_INDIRECT_BUFFER_USAGE.INDIRECT);
+
+    const pipesAfterCold = mock.getPipelineCreations();
+    const bufsAfterCold = mock.createdBuffers.length;
+
+    // 웜 프레임 2: Hi-Z + Blelloch Prefix-Sum 모두 파이프라인·버퍼 생성 0회!
+    const warm = await culler.cullAsync(objects, {
+      viewProjectionMatrix: vp,
+      cameraPosition: [0, 4, 12],
+      targetPosition: [0, 1, -10],
+      hiZPyramid: hiz,
+      requestedBackend: "webgpu-compute",
+      device: mock.device,
+      usePrefixSumCompaction: true,
+    });
+    expect(warm.status).toBe("ok");
+    expect(warm.warmPipelineHit).toBe(true);
+    expect(warm.pooledBuffersReused).toBeGreaterThanOrEqual(17);
+    expect(mock.getPipelineCreations() - pipesAfterCold).toBe(0);
+    expect(mock.createdBuffers.length - bufsAfterCold).toBe(0);
+    expect(warm.gpuIndirectBuffer).toBe(cold.gpuIndirectBuffer);
+    expect(warm.gpuCompactedIdsBuffer).toBe(cold.gpuCompactedIdsBuffer);
+
+    // 직접 노출된 CPU/WebGPU 컴팩션 메서드 연결 확인
+    const cpuCompact = culler.compactVisibleStreamCpu(new Uint8Array([1, 0, 1, 1]), new Uint32Array([10, 20, 30, 40]), { indexCount: 36 });
+    expect(Array.from(cpuCompact.compactedInstanceIds)).toEqual([10, 30, 40]);
+    expect(cpuCompact.indirectArgsU32[1]).toBe(3);
+
+    const gpuCompact = await culler.compactVisibleStreamWebGpu(null, new Uint8Array([1, 0]), new Uint32Array([1, 2]), { indexCount: 36 });
+    expect(gpuCompact).toMatchObject({ status: "unavailable", reason: "device-missing", autoFallbackOccurred: false });
+
+    disposeStudioWebGpuDevicePool(mock.device);
+    expect(mock.createdBuffers.every((b) => b.destroyed)).toBe(true);
   });
 });

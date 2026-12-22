@@ -46,6 +46,28 @@
   word-break: keep-all;
 }
 
+.site-beta-strip__rest {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (min-width: 768px) {
+  .site-beta-strip[data-placement="strip"] .site-beta-strip__rest {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    color: var(--color-fg-2);
+    font-weight: 500;
+  }
+}
+
 .site-beta-strip__ok {
   display: inline-flex;
   flex: none;
@@ -85,7 +107,7 @@
     opacity: 0;
   }
   to {
-    max-height: 4rem;
+    max-height: 6rem;
     opacity: 1;
   }
 }

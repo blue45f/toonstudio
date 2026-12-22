@@ -267,6 +267,7 @@ export function SiteHeader({
               className="site-header__create hidden size-11 shrink-0 items-center justify-center rounded-full text-fg-2 outline-none transition-[background-color,color,transform] duration-150 hover:bg-raised hover:text-fg active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none sm:flex"
             >
               <SquarePen size={18} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+              <span className="site-header__create-label">{siteNavigationText(create.label, locale)}</span>
             </Link>}
 
             <span data-service-status-anchor="" className="contents" />

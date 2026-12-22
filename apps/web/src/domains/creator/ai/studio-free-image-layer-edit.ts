@@ -237,6 +237,7 @@ export async function eraseStudioFreeLayerOnDevice(input: {
   if (signal?.aborted) return { ok: false, code: "cancelled" };
   if (!image || !maskImage || image.naturalWidth < 1 || image.naturalHeight < 1) return { ok: false, code: "unreadable" };
   const { created, create } = trackedCanvasFactory(io);
+  let encoded: HTMLCanvasElement | null = null;
   try {
     const out = await bakeContentAwareFillToCanvasAsync(image, maskImage, image.naturalWidth, image.naturalHeight, {
       yieldControl: async () => {
@@ -249,11 +250,14 @@ export async function eraseStudioFreeLayerOnDevice(input: {
     await io.yieldControl();
     const src = await io.encodePng(canvas, signal);
     if (signal?.aborted) return { ok: false, code: "cancelled" };
-    return src.startsWith("data:image/") ? { ok: true, src } : { ok: false, code: "failed" };
+    if (!src.startsWith("data:image/")) return { ok: false, code: "failed" };
+    encoded = canvas;
+    return { ok: true, src };
   } catch {
     return { ok: false, code: signal?.aborted ? "cancelled" : "failed" };
   } finally {
-    release(created);
+    // 돌려준 그림의 캔버스는 래스터 편집 표면 캐시가 이어서 그린다. 비우면 그림이 화면에서 사라진다.
+    release(created.filter((candidate) => candidate !== encoded));
   }
 }
 

@@ -38,9 +38,9 @@ function group(overrides: Partial<ClipTextGroup> = {}): ClipTextGroup {
   };
 }
 
-/** 말풍선 목록 객체. 필요한 칸(도형 종류·외접 사각형)만 채운다. */
-function shape(shapeType: number | null, left: number, top: number, right: number, bottom: number): ClipVectorObject {
-  return { shapeType, bounds: { left, top, right, bottom } } as unknown as ClipVectorObject;
+/** 말풍선 목록 객체. 필요한 칸(말풍선 플래그·외접 사각형)만 채운다. */
+function shape(balloonFlags: number | null, left: number, top: number, right: number, bottom: number): ClipVectorObject {
+  return { balloonFlags, bounds: { left, top, right, bottom } } as unknown as ClipVectorObject;
 }
 
 const BALLOON = 0x130;
@@ -63,12 +63,13 @@ describe("placeClipTextImage: 글자 이미지의 자리(22차 개정, R1·R0)",
     expect(placeClipTextImage(group({ bounds: { left: 0, top: 0, right: 1, bottom: 1 }, balloonIndex: 1 }), [shape(BALLOON, -5, -7, 0, 0)], 0, 0)).toEqual({ placed: true, x: -3, y: -4, balloonMissing: false });
   });
 
-  it("말풍선은 꼬리(0x111·0x311)를 빼고 목록 순서로 센다", () => {
-    const balloons = [shape(BALLOON, 0, 0, 10, 10), shape(TAIL, 100, 100, 200, 200), shape(TAIL_LONG, 300, 300, 400, 400), shape(BALLOON, 20, 40, 30, 60), shape(null, 50, 50, 51, 51)];
+  it("말풍선은 꼬리(플래그 0x1이 있는 객체)를 빼고 목록 순서로 센다", () => {
+    // 꼬리인지는 0x1 비트만 본다(30차 개정). 다른 비트가 어떻든 0x1이 있으면 꼬리고 없으면 센다.
+    const balloons = [shape(BALLOON, 0, 0, 10, 10), shape(TAIL, 100, 100, 200, 200), shape(TAIL_LONG, 300, 300, 400, 400), shape(0x1, 500, 500, 600, 600), shape(0xfffffffe, 20, 40, 30, 60), shape(null, 50, 50, 51, 51)];
     const at = (number: number) => placeClipTextImage(group({ bounds: { left: 0, top: 0, right: 1, bottom: 1 }, balloonIndex: number }), balloons, 0, 0);
     expect(at(1)).toMatchObject({ x: 5, y: 5 });
     expect(at(2)).toMatchObject({ x: 25, y: 50 });
-    // 도형 종류가 없는 객체도 꼬리가 아니므로 센다(CSP의 기본 IsTailObject는 거짓이다).
+    // 말풍선 플래그가 없는 객체도 꼬리가 아니므로 센다.
     expect(at(3)).toMatchObject({ x: 50, y: 50 });
   });
 

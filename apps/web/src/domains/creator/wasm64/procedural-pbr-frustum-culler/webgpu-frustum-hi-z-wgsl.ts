@@ -106,10 +106,10 @@ fn test_aabb_frustum(bmin: vec3<f32>, bmax: vec3<f32>) -> bool {
   return true;
 }
 fn sample_hiz_mip(u: f32, v: f32, mip: u32) -> f32 {
-  let meta = hiz_mip_meta[mip];
-  let tx = u32(clamp(i32(floor(u * f32(meta.x))), 0, i32(meta.x) - 1));
-  let ty = u32(clamp(i32(floor(v * f32(meta.y))), 0, i32(meta.y) - 1));
-  return hiz_pyramid[meta.z + ty * meta.x + tx];
+  let mip_info = hiz_mip_meta[mip];
+  let tx = u32(clamp(i32(floor(u * f32(mip_info.x))), 0, i32(mip_info.x) - 1));
+  let ty = u32(clamp(i32(floor(v * f32(mip_info.y))), 0, i32(mip_info.y) - 1));
+  return hiz_pyramid[mip_info.z + ty * mip_info.x + tx];
 }
 fn test_aabb_hiz_visible(bmin: vec3<f32>, bmax: vec3<f32>) -> bool {
   let mip_count = params.hiz_dims_and_counts.z;
