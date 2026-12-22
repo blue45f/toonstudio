@@ -10,6 +10,7 @@ import {
   resolveStudioBrushDynamicsPresetId,
   resolveStudioCapturedBrushDynamicsPresetId,
 } from "../brush/studio-brush-dynamics";
+import { studioStrokeUsesBrushInput } from "../brush/studio-brush-erase-stroke";
 import { resolveStudioBrushReleasePressure } from "../brush/studio-brush-velocity-pressure";
 import { studioInkFallbackPressure } from "../brush/studio-ink-pressure-model";
 import {
@@ -77,13 +78,14 @@ export function planStudioPointerReleaseEndpoint(
     return { stroke, appended: false };
   }
 
+  const brushInput = studioStrokeUsesBrushInput(stroke);
   const previousPointCount = Math.floor(stroke.points.length / 2);
   const fallbackPressure = studioInkFallbackPressure(stroke.pressureModel);
   const lastPressure = stroke.pressures?.at(-1) ?? fallbackPressure;
   const pressure = pointer.pointerType === "pen"
     ? resolveStudioBrushReleasePressure({
         brushId: stroke.brush,
-        rawMaterialPressure: stroke.mode === "pen" && Boolean(stroke.brushEnginePrograms?.material),
+        rawMaterialPressure: brushInput && Boolean(stroke.brushEnginePrograms?.material),
         pointerType: "pen",
         rawPressure: pointer.pressure,
         lastContactPressure: lastPressure,
@@ -93,14 +95,14 @@ export function planStudioPointerReleaseEndpoint(
       })
     : lastPressure;
   const capturePointerDynamics =
-    stroke.mode === "pen"
+    brushInput
     && (resolveStudioBrushDynamicsPresetId(stroke.brush) !== null || resolveStudioCapturedBrushDynamicsPresetId(stroke) !== null);
   const captureInkSensorChannels =
-    stroke.mode === "pen" && stroke.inkInput !== undefined;
+    brushInput && stroke.inkInput !== undefined;
   const captureExtendedInkSensorChannels =
-    stroke.mode === "pen" && isStudioInkInputContractV2(stroke.inkInput);
+    brushInput && isStudioInkInputContractV2(stroke.inkInput);
   const captureStylus =
-    stroke.mode === "pen"
+    brushInput
     && (stroke.brush === "calligraphy" || capturePointerDynamics || captureInkSensorChannels);
   const stylus = captureStylus ? normalizeCalligraphyStylusInput(pointer) : null;
   const tangentialPressure =

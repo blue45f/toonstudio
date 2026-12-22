@@ -6,6 +6,7 @@ import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { studioUiDensityAllows } from "../studio-ui-density";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { StudioColorBlindFilterDefs } from "../color/StudioColorBlindPreview";
+import { useStudioSurfaceDrawMode } from "../brush/studio-transparent-color-store";
 
 import { StudioCanvasInputNotice } from "./StudioCanvasInputNotice";
 import { bindStudioCanvasContextRecovery } from "./studio-canvas-context-recovery";
@@ -66,7 +67,8 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
     return bindStudioCanvasContextRecovery(viewport, () => stageRef.current);
   }, [canvasViewportRef, stageRef]);
   const zoomHostNodeRef = zoomHostRef;
-  const live = useStudioCanvasViewportLiveSurfaces(props);
+  const surfaceDrawMode = useStudioSurfaceDrawMode(props.tool, props.drawMode);
+  const live = useStudioCanvasViewportLiveSurfaces({ ...props, drawMode: surfaceDrawMode });
   useStudioCanvasEyedropperSurface(props, live);
   /**
    * Ref identity, not memoisation.

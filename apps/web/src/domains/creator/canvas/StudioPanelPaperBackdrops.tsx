@@ -1,6 +1,8 @@
 import { Fragment, type ReactElement } from "react";
 import { Line, Rect } from "react-konva/lib/ReactKonvaCore";
 
+import { useStudioTransparentColorActive } from "../brush/studio-transparent-color-store";
+
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 
@@ -25,6 +27,7 @@ export function StudioPanelPaperBackdrops({
   localHiddenElementIds,
   activeEraserTool,
 }: StudioPanelPaperBackdropsProps): ReactElement | null {
+  const erasesWithBrush = useStudioTransparentColorActive();
   const allElements =
     masterElements && masterElements.length > 0
       ? [...masterElements, ...elements]
@@ -33,7 +36,7 @@ export function StudioPanelPaperBackdrops({
     !shouldPreserveStudioPanelPaperUnderEraser(
       allElements,
       groups,
-      activeEraserTool,
+      activeEraserTool || erasesWithBrush,
       localHiddenElementIds,
     )
   ) {

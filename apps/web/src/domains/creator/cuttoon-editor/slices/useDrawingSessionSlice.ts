@@ -19,6 +19,7 @@ import { executeStudioPrimaryCanvasToolTransition } from "../../workspace/primar
 import type { SelectionFrame } from "../../studio-selection-tools";
 import { EMPTY_FREEHAND_OBJECT_SNAP_LATCH } from "../../workspace/smart-guides";
 import { rememberStudioToolOperationSnapshot } from "../../workspace/tool-operation-memory";
+import { setStudioTransparentColorActive } from "../../brush/studio-transparent-color-store";
 import {
   materializeStudioAdvancedFillVectorTarget, planStudioAdvancedFillVectorTarget
 } from "../../drawing/vector-fill-reference";
@@ -470,6 +471,8 @@ export function useDrawingSessionSlice({
     // 기본 도구 전이의 단일 정본이므로, "무엇을 마지막으로 썼는가"의 기록도 여기 한 곳이다.
     primaryToolActivatedRef.current = true;
     if (source === "command") persistStudioPrimaryTool(nextTool);
+    // 도구 단추로 펜을 다시 고르면 원래 색으로 칠한다. 브러시만 바꿔 고를 때는 투명색을 그대로 둔다.
+    if (!selectionWillReplaceToolSnapshot) setStudioTransparentColorActive(false);
     const currentOperation = rememberedOperationForDrawMode(drawModeRef.current);
     const targetMode = nextTool === "draw"
       ? nextDrawMode ?? drawModeRef.current

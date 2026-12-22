@@ -52,6 +52,7 @@ describe("studio pointer-release endpoint planning ownership boundary", () => {
 
     expect(planner.imports).toEqual([
       "../brush/studio-brush-dynamics",
+      "../brush/studio-brush-erase-stroke",
       "../brush/studio-brush-velocity-pressure",
       "../brush/studio-ink-pressure-model",
       "../brush/brush",

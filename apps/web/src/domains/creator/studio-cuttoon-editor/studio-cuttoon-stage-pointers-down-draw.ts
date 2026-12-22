@@ -13,6 +13,7 @@ import {
   executeStudioDraftPreviewBackdropBoundary,
   planStudioDraftPreviewBackdropBoundary,
 } from "../brush/studio-draw-rendering";
+import { toStudioBrushEraseStroke } from "../brush/studio-brush-erase-stroke";
 import { planStudioDrawPointerStart } from "../brush/studio-draw-pointer-start-plan";
 import {
   resolveStudioPenContactDrawMode,
@@ -21,6 +22,7 @@ import {
 import { getStudioPenButtonPolicySnapshot } from "../brush/studio-pen-button-policy-store";
 import { beginStudioStrokePointerSession } from "../brush/studio-pen-pointer-session";
 import { getStudioStylusPressureProfileSnapshot } from "../brush/studio-stylus-pressure-profile-store";
+import { isStudioTransparentColorActive } from "../brush/studio-transparent-color-store";
 import { getStudioRebelleEnvironment } from "../brush/studio-rebelle-physics-store";
 import { resolveStudioWetPaperStrokeEnvironment } from "../brush/wet-paper/studio-watercolor-settled-surface";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
@@ -89,6 +91,8 @@ export function bindStudioCuttoonStagePointersDownDraw(
         penButtonPolicy,
       );
       const momentaryPenEraser = drawMode === "pen" && strokeDrawMode === "eraser";
+      // 투명색으로 칠하는 중이면 이 획은 지금 브러시 모양 그대로 지운다. 펜 뒤쪽 지우개는 여기 들지 않는다.
+      const erasesWithBrush = strokeDrawMode === "pen" && isStudioTransparentColorActive();
       const strokeInputWidth = resolveStudioPenContactStrokeWidth(
         strokeWidth,
         drawMode,
@@ -155,7 +159,9 @@ export function bindStudioCuttoonStagePointersDownDraw(
         return;
       }
       const backdropBoundary = planStudioDraftPreviewBackdropBoundary({
-        ...buildStudioDownDrawBackdropBoundaryInput(h, strokeDrawMode),
+        ...buildStudioDownDrawBackdropBoundaryInput(h, erasesWithBrush ? "eraser" : strokeDrawMode),
+        // 브러시로 지우는 획은 본문 레이어에서 그리므로, 떠 있는 앞 획을 덮개가 대신 지워 주지 못한다.
+        ...(erasesWithBrush ? { overlayOwnsPendingAndIncoming: false } : {}),
       });
       const backdropBoundaryExecution = executeStudioDraftPreviewBackdropBoundary({
         plan: backdropBoundary,
@@ -283,6 +289,8 @@ export function bindStudioCuttoonStagePointersDownDraw(
         strokeAdvancedRuler,
       );
       next = snappedOriginResult.element;
+      // 젖은 종이·자·붙이기까지 펜 획으로 정한 다음 바꿔야 같은 모양이 된다.
+      if (erasesWithBrush) next = toStudioBrushEraseStroke(next);
       const strokeOrigin = snappedOriginResult.strokeOrigin;
 
       if (strokeDrawMode === "pen") scheduleLiveDrawPressure(pressure);
@@ -403,7 +411,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
           })
           .catch(() => {});
       }
-      if (strokeDrawMode === "pen" && quickShapeActive) startQuickShapeTracking(strokeOrigin);
+      if (strokeDrawMode === "pen" && quickShapeActive && !erasesWithBrush) startQuickShapeTracking(strokeOrigin);
       else stopQuickShapeTracking();
       if (h.pendingStrokeAdmissionRef?.current?.has(next.id)) {
         startFixedRateStrokePump(pointerSample, pointerDownFrameTimeStamp);

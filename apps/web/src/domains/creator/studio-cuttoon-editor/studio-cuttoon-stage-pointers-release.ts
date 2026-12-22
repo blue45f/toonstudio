@@ -5,6 +5,7 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 
+import { studioStrokeUsesBrushInput } from "../brush/studio-brush-erase-stroke";
 import { resolveStudioBrushReleasePressure } from "../brush/studio-brush-velocity-pressure";
 import { studioInkFallbackPressure } from "../brush/studio-ink-pressure-model";
 import { transitionFixedRateStrokeFilter } from "../workspace/fixed-rate-stroke-filter";
@@ -146,7 +147,7 @@ export function bindStudioCuttoonStagePointersRelease(
       && stage
     ) {
       const rawMaterialPressure =
-        drawingRef.current.mode === "pen"
+        studioStrokeUsesBrushInput(drawingRef.current)
         && Boolean(drawingRef.current.brushEnginePrograms?.material);
       const guardedRawPressure = sanitizeStudioLiftReleaseRawPressure({
         pointerType: pointerEvent.pointerType,
