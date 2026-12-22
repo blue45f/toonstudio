@@ -5,7 +5,6 @@
  */
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
@@ -30,7 +29,6 @@ export interface AnchorExportPanelProps {
 
 export function AnchorExportPanel({ builder, shots, exporter }: AnchorExportPanelProps) {
   const t = useT();
-  const bt = useBilingual("AnchorExportPanel");
   const { state, plan } = exporter;
   const building = state.status === "building";
   const blocker = !builder.anchorIdValid || !builder.characterIdValid
@@ -45,7 +43,7 @@ export function AnchorExportPanel({ builder, shots, exporter }: AnchorExportPane
 
   return (
     <section aria-labelledby="anchor-lab-export-title" className="space-y-4">
-      <h2 id="anchor-lab-export-title" className="sr-only">{bt("내려받기", "Download")}</h2>
+      <h2 id="anchor-lab-export-title" className="sr-only">{t("anchorLab.export.title")}</h2>
       <AnchorIdentityPanel builder={builder} />
 
       <div className="space-y-2">
@@ -77,11 +75,11 @@ export function AnchorExportPanel({ builder, shots, exporter }: AnchorExportPane
         ) : null}
       </div>
 
-      <SiteDisclosure title={bt("포즈·구도 그림 더하기", "Add pose and composition pictures")} badge={<span className="text-sm font-semibold tabular-nums text-fg-2">{shots.frames.length}/2</span>}>
+      <SiteDisclosure title={t("anchorLab.shot.title")} badge={<span className="text-sm font-semibold tabular-nums text-fg-2">{shots.frames.length}/2</span>}>
         <AnchorShotPanel shots={shots} rightsConfirmed={builder.rightsConfirmed} />
       </SiteDisclosure>
 
-      <SiteDisclosure title={bt("들어가는 파일", "What is inside")}>
+      <SiteDisclosure title={t("anchorLab.export.inside")}>
         <div className="space-y-2 text-sm leading-relaxed text-fg-2">
           <p className="m-0">{t("anchorLab.export.lead")}</p>
           <p className="m-0 break-words">{t("anchorLab.export.contents")}</p>

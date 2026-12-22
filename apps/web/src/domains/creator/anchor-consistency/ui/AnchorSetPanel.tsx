@@ -9,7 +9,6 @@ import { useMemo } from "react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { ANCHOR_ANGLE_IDS, ANCHOR_CAPTURE_CONVENTION, ANCHOR_LIMITS, type AnchorAngleId } from "../anchor-capture-spec";
@@ -33,7 +32,6 @@ export interface AnchorSetPanelProps {
 
 export function AnchorSetPanel({ builder, previewUrls }: AnchorSetPanelProps) {
   const t = useT();
-  const bt = useBilingual("AnchorSetPanel");
   const { snapshot, summary, frames, completeness, running } = builder;
   const frameByAngle = useMemo(() => new Map(frames.map((frame) => [frame.angleId, frame] as const)), [frames]);
   const acceptsFiles = builder.canAcceptFiles;
@@ -58,7 +56,7 @@ export function AnchorSetPanel({ builder, previewUrls }: AnchorSetPanelProps) {
 
   return (
     <section aria-labelledby="anchor-lab-set-title" className="space-y-4">
-      <h2 id="anchor-lab-set-title" className="sr-only">{bt("기준 그림", "Reference pictures")}</h2>
+      <h2 id="anchor-lab-set-title" className="sr-only">{t("anchorLab.set.title")}</h2>
       <AnchorRightsCheck builder={builder} />
 
       <AnchorDropZone
@@ -130,7 +128,7 @@ export function AnchorSetPanel({ builder, previewUrls }: AnchorSetPanelProps) {
         })}
       </ul>
 
-      <SiteDisclosure title={bt("그림 준비하는 법", "How to prepare pictures")}>
+      <SiteDisclosure title={t("anchorLab.set.prepare")}>
         <div className="space-y-2 text-sm leading-relaxed text-fg-2">
           <p className="m-0">{t("anchorLab.set.lead")}</p>
           <p className="m-0">{t("anchorLab.set.dropAll.hint")}</p>

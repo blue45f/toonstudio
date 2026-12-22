@@ -434,7 +434,7 @@ describe("StudioCustomFontsPanel", () => {
       />,
     );
 
-    expect((await screen.findByRole("alert")).textContent).toMatch(/일부 항목을 표시하지 않았어요/u);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/저장한 글꼴 일부를 읽지 못했어요/u);
     expect(importInput().disabled).toBe(true);
     expect(screen.getByText(/저장소 무결성 확인 실패/u)).toBeTruthy();
   });
@@ -455,7 +455,7 @@ describe("StudioCustomFontsPanel", () => {
     );
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toMatch(/일부 항목을 표시하지 않았어요/u);
+    expect(alert.textContent).toMatch(/저장한 글꼴 일부를 읽지 못했어요/u);
     expect(alert.textContent).toContain("원인: 사용자 글꼴 CAS blob이 없거나 잘렸어요: font-9");
   });
 

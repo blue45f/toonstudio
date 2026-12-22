@@ -249,7 +249,7 @@ describe("ThreeDToolsBenchmarkPage — 상호 비교 인터랙션·접근성·�
     expect(screen.getByTestId("three-d-peer-live").textContent).toContain("DesignDoll");
 
     const category = THREE_D_SERVICE_CATEGORIES.find((item) => item.id === "ai-3d-factory");
-    fireEvent.keyDown(screen.getByRole("button", { name: "분류" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "모든 분류" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: category?.label.ko }));
     expect(screen.getByTestId("three-d-peer-catalog-status").textContent).toBe("19개 중 3개");
 

@@ -289,7 +289,7 @@ describe("ExclusiveCapabilitiesPage — 3상태 일관성 · 5계층 SVG 접근�
     expect(screen.getByTestId("exclusive-result-status").textContent).toContain("0개");
 
     fireEvent.click(screen.getByTestId("exclusive-reset-filters"));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "전체 분야" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "모든 분야" }));
     expect(screen.getByTestId("exclusive-result-status").textContent).toContain(
       `${EXCLUSIVE_CAPABILITY_ITEMS.length}개`,
     );

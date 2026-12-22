@@ -213,7 +213,7 @@ export function StudioCustomFontsPanel({
       setError(withFailureDetail(
         tText(
           t,
-          "사용자 글꼴 manifest 또는 OPFS blob의 무결성을 확인하지 못해 일부 항목을 표시하지 않았어요. 새로고침한 뒤 다시 시도해 주세요.",
+          "저장한 글꼴 일부를 읽지 못했어요. 새로고침한 뒤 다시 시도해 주세요.",
           "studio.customFonts.hydrationIntegrityFailed",
         ),
         detail,

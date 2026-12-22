@@ -6,7 +6,6 @@
  */
 import { Info } from "lucide-react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 
 import "../anchor-lab-i18n";
@@ -32,11 +31,11 @@ export function AnchorLimitsNotice() {
 
 /** 접히지 않는 한 줄. 점수를 판정으로 읽지 않게 하고, 그림이 기기를 떠나지 않는다는 것을 알린다. */
 export function AnchorScoreCaution() {
-  const bt = useBilingual("AnchorLimitsNotice");
+  const t = useT();
   return (
     <p className="flex items-center gap-2 text-sm font-medium text-fg-2">
       <Info size={16} aria-hidden="true" className="shrink-0 text-accent" />
-      {bt("참고 점수예요 · 이 기기 안에서만", "Reference scores · stays on this device")}
+      {t("anchorLab.limits.short")}
     </p>
   );
 }

@@ -71,9 +71,9 @@ describe("home creator funnel", () => {
   const home = readFileSync(join(process.cwd(), "apps/web/src/domains/marketing/home-scene-reel/HomeSceneReelHero.tsx"), "utf8");
 
   it("offers the creation link in the home hero and keeps discovery one step away on the home page", () => {
-    // 내 작업은 전체 메뉴에서 연다. 첫 컷은 바로 그리기 하나(스크립트가 없으면 /create)이고, 고정 주소 링크를 따로 두지 않는다.
-    const homeDestinations = [...home.matchAll(/\bhref="([^"]+)"/gu)].map((match) => match[1]);
-    expect(homeDestinations).toEqual([]);
+    // 표지에는 바로 그리기(스크립트가 없으면 /create)와 팀 작업, 두 갈래만 둔다. 내 작업은 전체 메뉴에서 연다.
+    const homeDestinations = [...home.matchAll(/<Link\b[^>]*\bhref="([^"]+)"/gu)].map((match) => match[1]);
+    expect(homeDestinations).toEqual(["/production"]);
     expect(home).toContain('const START_FALLBACK_HREF = "/create";');
     expect(home).toContain("href={START_FALLBACK_HREF}");
     // 둘러보기(작품 찾기)는 홈 마지막 컷의 ⋯에서 한 번 닿는다.

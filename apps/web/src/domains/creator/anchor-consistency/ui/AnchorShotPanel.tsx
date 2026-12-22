@@ -114,7 +114,7 @@ export function AnchorShotPanel({ shots, rightsConfirmed }: { readonly shots: An
   return (
     <section aria-labelledby={`${baseInputId}-title`} className="space-y-3">
       <div>
-        <h3 id={`${baseInputId}-title`} className="font-semibold text-fg">{t("anchorLab.shot.title")}</h3>
+        <h3 id={`${baseInputId}-title`} className="sr-only">{t("anchorLab.shot.title")}</h3>
         <p className="text-sm text-fg-2">{t("anchorLab.shot.lead")}</p>
       </div>
       <div className="max-w-sm space-y-1.5">

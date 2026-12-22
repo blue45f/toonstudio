@@ -9,7 +9,6 @@ import { useMemo, useId } from "react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { ANCHOR_LIMITS, isAnchorAngleId } from "../anchor-capture-spec";
 import type { AnchorCapturedFrame } from "../anchor-capture-session";
@@ -33,7 +32,6 @@ const SELECT_CLASS =
 
 export function AnchorCandidatePanel({ candidates, frames, anchorPreviewUrls, rightsConfirmed }: AnchorCandidatePanelProps) {
   const t = useT();
-  const bt = useBilingual("AnchorCandidatePanel");
   const sortId = useId();
   const anchorSelectId = useId();
   const hasAnchors = frames.length > 0;
@@ -53,7 +51,7 @@ export function AnchorCandidatePanel({ candidates, frames, anchorPreviewUrls, ri
 
   return (
     <section aria-labelledby="anchor-lab-candidates-title" className="space-y-4">
-      <h2 id="anchor-lab-candidates-title" className="sr-only">{bt("비교하기", "Compare")}</h2>
+      <h2 id="anchor-lab-candidates-title" className="sr-only">{t("anchorLab.candidates.title")}</h2>
       <AnchorScoreCaution />
 
       <AnchorDropZone
