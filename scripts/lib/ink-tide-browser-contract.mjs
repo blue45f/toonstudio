@@ -648,6 +648,7 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       }
       assert(await map.evaluate((node) => node.scrollWidth <= node.clientWidth + 1), "출력 순서 가로 넘침");
       await map.screenshot({ scale: "css", path: `${output}/folio-page-map-${width}.png`, animations: "disabled" });
+      await panel.locator("summary").filter({ hasText: /^다음 화/u }).press("Enter");
       const afterExport = panel.getByTestId("studio-export-next-episode");
       await measure(page, afterExport, output, `next-episode-${width}`, "a");
       const nextLinks = afterExport.locator("a");
