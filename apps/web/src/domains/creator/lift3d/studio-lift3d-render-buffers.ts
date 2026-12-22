@@ -6,6 +6,7 @@
  * 조용히 생긴다.
  */
 
+import { recomputeAreaWeightedNormalsFast } from "../mesh-topology/editable-mesh-fast-normals";
 import { studioEditableMeshToTriangleSoup } from "../studio-editable-half-edge-mesh";
 
 import type { StudioLift3dGeometry } from "./studio-lift3d-mesh";
@@ -25,44 +26,7 @@ export function computeStudioLift3dNormals(
   positions: Float32Array,
   indices: Uint32Array,
 ): Float32Array {
-  const normals = new Float32Array(positions.length);
-  for (let i = 0; i + 2 < indices.length; i += 3) {
-    const a = indices[i]! * 3;
-    const b = indices[i + 1]! * 3;
-    const c = indices[i + 2]! * 3;
-    const abx = positions[b]! - positions[a]!;
-    const aby = positions[b + 1]! - positions[a + 1]!;
-    const abz = positions[b + 2]! - positions[a + 2]!;
-    const acx = positions[c]! - positions[a]!;
-    const acy = positions[c + 1]! - positions[a + 1]!;
-    const acz = positions[c + 2]! - positions[a + 2]!;
-    // 정규화하지 않은 외적 = 면적×2 가중치.
-    const nx = aby * acz - abz * acy;
-    const ny = abz * acx - abx * acz;
-    const nz = abx * acy - aby * acx;
-    // 세 정점 누적을 펼쳐 쓴다. `for (const base of [a, b, c])` 는 삼각형마다 임시 배열을
-    // 하나씩 만드는데, 배경 프리셋이면 한 번 호출에 20만 개다.
-    normals[a] += nx;
-    normals[a + 1] += ny;
-    normals[a + 2] += nz;
-    normals[b] += nx;
-    normals[b + 1] += ny;
-    normals[b + 2] += nz;
-    normals[c] += nx;
-    normals[c + 1] += ny;
-    normals[c + 2] += nz;
-  }
-  for (let i = 0; i < normals.length; i += 3) {
-    const length = Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!);
-    if (length < 1e-12) {
-      normals[i + 2] = 1;
-      continue;
-    }
-    normals[i] /= length;
-    normals[i + 1] /= length;
-    normals[i + 2] /= length;
-  }
-  return normals;
+  return recomputeAreaWeightedNormalsFast(positions, indices);
 }
 
 export function buildStudioLift3dRenderBuffers(

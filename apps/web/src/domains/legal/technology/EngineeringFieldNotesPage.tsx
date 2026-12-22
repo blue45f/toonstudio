@@ -4,6 +4,7 @@ import {
   Boxes,
   Bug,
   Check,
+  ChevronDown,
   CloudCog,
   Code2,
   Download,
@@ -46,9 +47,7 @@ import {
 import { EngineeringIncidentCard } from "./EngineeringIncidents";
 import {
   EngineeringDisclosure,
-  EngineeringKeySummary,
   EngineeringLongformLayout,
-  EngineeringMetaChip,
   type EngineeringTocGroup,
 } from "./EngineeringLongform";
 import {
@@ -58,6 +57,7 @@ import {
 } from "./EngineeringStoryUi";
 
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { cx } from "@/shared/lib/cx";
@@ -166,45 +166,46 @@ function FieldNoteArticle({ note }: { readonly note: EngineeringFieldNote }) {
             <Icon size={20} aria-hidden="true" />
           </span>
           <div>
-            <p className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">{note.eyebrow}</p>
-            <p className="mt-1 text-xs text-fg-3">{bi(category.label.ko, category.label.en)}</p>
+            <span className="block font-display text-xs font-bold tracking-[0.025em] text-accent-2">{note.eyebrow}</span>
+            <span className="mt-1 block text-xs text-fg-3">{bi(category.label.ko, category.label.en)}</span>
           </div>
         </div>
         <EngineeringStatusBadge status={note.status} />
       </div>
 
       <h3 className="mt-5 max-w-5xl text-balance break-keep text-2xl font-bold tracking-tight text-fg">{bi(note.title.ko, note.title.en)}</h3>
-      <p className="mt-3 max-w-5xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">{bi(note.summary.ko, note.summary.en)}</p>
-
-      <dl className="mt-6 grid gap-3 lg:grid-cols-3">
-        {([
-          ["problem", bi("문제", "Problem"), "text-bad", note.problem],
-          ["pattern", bi("적용 패턴", "Pattern"), "text-accent", note.pattern],
-          ["boundary", bi("경계와 한계", "Boundary"), "text-warn", note.boundary],
-        ] as const).map(([key, label, tone, text]) => (
-          <div key={key} className="rounded-3xl border border-line/65 bg-card/65 p-5">
-            <dt className={`text-xs font-bold tracking-[0.025em] ${tone}`}>{label}</dt>
-            <dd className="mt-2 text-sm leading-7 text-fg-2">{bi(text.ko, text.en)}</dd>
-          </div>
-        ))}
-      </dl>
-
-      <ul className="mt-5 flex flex-wrap gap-2" aria-label={bi("관련 기술", "Related technologies")}>
-        {note.technologies.map((technology) => (
-          <li key={technology} className="rounded-full border border-line bg-card px-3 py-1.5 font-display text-xs font-semibold text-fg-2">{technology}</li>
-        ))}
-      </ul>
 
       <EngineeringDisclosure
-        className="mt-6"
+        className="mt-5"
         summary={(
           <>
             <Wrench size={16} className="shrink-0 text-accent" aria-hidden="true" />
-            <span>{bi("적용 순서·코드 근거·공식 자료", "Reuse steps, code evidence and official sources")}</span>
+            <span>{bi("요약·패턴·적용 순서·코드 근거", "Summary, pattern, reuse steps & evidence")}</span>
           </>
         )}
       >
-        <div className="grid gap-5 xl:grid-cols-2">
+        <p className="m-0 max-w-5xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">{bi(note.summary.ko, note.summary.en)}</p>
+
+        <dl className="mt-5 grid gap-3 lg:grid-cols-3">
+          {([
+            ["problem", bi("문제", "Problem"), "text-bad", note.problem],
+            ["pattern", bi("적용 패턴", "Pattern"), "text-accent", note.pattern],
+            ["boundary", bi("경계와 한계", "Boundary"), "text-warn", note.boundary],
+          ] as const).map(([key, label, tone, text]) => (
+            <div key={key} className="rounded-3xl border border-line/65 bg-card/65 p-5">
+              <dt className={`text-xs font-bold tracking-[0.025em] ${tone}`}>{label}</dt>
+              <dd className="mt-2 text-sm leading-7 text-fg-2">{bi(text.ko, text.en)}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <ul className="mt-4 flex flex-wrap gap-2" aria-label={bi("관련 기술", "Related technologies")}>
+          {note.technologies.map((technology) => (
+            <li key={technology} className="rounded-full border border-line bg-card px-3 py-1.5 font-display text-xs font-semibold text-fg-2">{technology}</li>
+          ))}
+        </ul>
+
+        <div className="mt-5 grid gap-5 xl:grid-cols-2">
           <section aria-labelledby={`${note.id}-reuse-title`}>
             <h4 id={`${note.id}-reuse-title`} className="text-sm font-bold text-fg">{bi("다른 프로젝트 적용 순서", "Reuse sequence")}</h4>
             <ol className="mt-3 grid gap-2.5">
@@ -387,16 +388,31 @@ export function EngineeringFieldNotesPage() {
 
   return (
     <EngineeringPageFrame pageId="field-notes">
+      <div className="[word-break:keep-all]">
       <EngineeringPageIntro
         pageId="field-notes"
         eyebrow={bi("엔지니어링 현장 노트", "ENGINEERING FIELD NOTES")}
         title={bi("실제 구현에서 남은 기술 판단과 실패 복구 과정을 더 깊게 공개합니다.", "Deeper implementation decisions and recovery lessons from the real product.")}
         description={bi(
-          "Worker·PWA, 무료 우선 AI·인프라, Blender·3D, Open API의 깊은 기술 노트와, 실제로 겪은 장애를 증상부터 재발 방지까지 기록했습니다.",
-          "Deep notes on Workers and PWA, free-first AI and infrastructure, Blender and 3D and Open APIs, plus real incidents traced from symptom to prevention.",
+          "구현 판단과 장애 복구 기록을 근거 경로와 함께 공개합니다.",
+          "Implementation decisions and incident recovery records published with evidence paths.",
         )}
-        aside={
-          <div className="flex flex-wrap gap-2 lg:flex-col">
+      />
+
+      <AtelierPageVisualHero
+        testId="hero-eng-field-notes"
+        imageSrc="/brand/atelier-page-heroes/hero-eng-field-notes.webp"
+        imageAlt={bi("구현 메모와 장애 복구 흐름도를 정리한 엔지니어링 노트 작업대 일러스트", "Illustration of an engineering desk organizing implementation notes and incident recovery flows")}
+        eyebrow={bi("엔지니어링 현장 노트", "ENGINEERING FIELD NOTES")}
+        title={bi("현장 기술 노트와 장애 교훈", "Field notes and incident lessons")}
+        subtitle={bi("실제 구현 판단과 장애 복구 과정을 한곳에 모았습니다.", "Implementation decisions and recovery lessons collected in one place.")}
+        chips={[
+          { label: bi("노트", "Notes"), value: String(fieldNotes.length) },
+          { label: bi("장애 기록", "Incidents"), value: String(incidents.length) },
+          { label: bi("검토일", "Reviewed"), value: implementationInventory.reviewedAt },
+        ]}
+        actions={(
+          <>
             <button
               type="button"
               data-testid="field-notes-copy-link"
@@ -415,41 +431,48 @@ export function EngineeringFieldNotesPage() {
               <Download size={14} aria-hidden="true" />
               {bi("심화 노트 CSV", "Export notes CSV")}
             </button>
-          </div>
-        }
-      />
-
-      <EngineeringKeySummary
-        points={[
-          bi("노트마다 문제, 적용 패턴, 경계와 한계를 차례로 적었고, 펼치면 다른 프로젝트에 적용하는 순서와 코드 근거가 나옵니다.", "Each note reads problem → pattern → boundary; expand it for reuse steps and code evidence."),
-          bi("장애 기록은 증상, 원인, 수정, 재발 방지까지 잇고, 일부는 잘못된 접근과 거기서 얻은 교훈도 남깁니다. 회귀 테스트 경로도 함께 적었습니다.", "Incidents connect symptom → cause → fix → prevention (or wrong turn → lesson) with regression-test paths."),
-          bi("구현 수치는 저장소를 직접 세어 확인하며, 값이 바뀌면 콘텐츠 계약 테스트가 실패합니다.", "Implementation figures are counted from the repository; content-contract tests fail when they drift."),
-          bi("무료 티어와 API 약관, 브라우저 지원은 바뀔 수 있으므로 도입할 때 공식 문서를 다시 확인해야 합니다.", "Free tiers, API terms and browser support change; recheck official docs before adopting."),
-        ]}
-        meta={(
-          <>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("노트 {value0}", "{value0} notes")), { value0: fieldNotes.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("장애 기록 {value0}", "{value0} incidents")), { value0: incidents.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("검토일 {value0}", "Reviewed {value0}")), { value0: implementationInventory.reviewedAt })}</EngineeringMetaChip>
           </>
         )}
-      />
-
-      <section className="mt-8" aria-labelledby="implementation-inventory-title">
-        <h2 id="implementation-inventory-title" className="sr-only">{bi("저장소로 검증한 구현 수치", "Repository-verified implementation figures")}</h2>
-        <ul className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          {inventoryCards.map((item) => {
-            const Icon = item.icon;
-            return (
-              <li key={item.label} className="rounded-3xl border border-line/70 bg-card/65 p-4 shadow-sm">
-                <Icon size={18} className="text-accent" aria-hidden="true" />
-                <p className="mt-3 font-display text-3xl font-bold tracking-tight text-fg">{item.value}</p>
-                <p className="mt-1 text-xs leading-5 text-fg-3">{item.label}</p>
-              </li>
-            );
-          })}
+        disclosureLabel={bi("작성 기준과 구현 지표 보기", "View note standards & repository metrics")}
+        disclosureCount={inventoryCards.length}
+      >
+        <p className="m-0 leading-relaxed text-fg-2">
+          {bi(
+            "Worker·PWA, 무료 우선 AI·인프라, Blender·3D, Open API의 깊은 기술 노트와, 실제로 겪은 장애를 증상부터 재발 방지까지 기록했습니다.",
+            "Deep notes on Workers and PWA, free-first AI and infrastructure, Blender and 3D and Open APIs, plus real incidents traced from symptom to prevention.",
+          )}
+        </p>
+        <ul className="m-0 grid list-none gap-1.5 pl-0 text-xs leading-6 text-fg-2">
+          {[
+            bi("노트마다 문제, 적용 패턴, 경계와 한계를 차례로 적었고, 펼치면 다른 프로젝트에 적용하는 순서와 코드 근거가 나옵니다.", "Each note reads problem → pattern → boundary; expand it for reuse steps and code evidence."),
+            bi("장애 기록은 증상, 원인, 수정, 재발 방지까지 잇고, 일부는 잘못된 접근과 거기서 얻은 교훈도 남깁니다. 회귀 테스트 경로도 함께 적었습니다.", "Incidents connect symptom → cause → fix → prevention (or wrong turn → lesson) with regression-test paths."),
+            bi("구현 수치는 저장소를 직접 세어 확인하며, 값이 바뀌면 콘텐츠 계약 테스트가 실패합니다.", "Implementation figures are counted from the repository; content-contract tests fail when they drift."),
+            bi("무료 티어와 API 약관, 브라우저 지원은 바뀔 수 있으므로 도입할 때 공식 문서를 다시 확인해야 합니다.", "Free tiers, API terms and browser support change; recheck official docs before adopting."),
+          ].map((point) => (
+            <li key={point} className="flex gap-2.5">
+              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent-2" aria-hidden="true" />
+              <span>{point}</span>
+            </li>
+          ))}
         </ul>
-      </section>
+        <section className="pt-2" aria-labelledby="implementation-inventory-title">
+          <h3 id="implementation-inventory-title" className="mb-2 text-xs font-bold text-fg">
+            {bi("저장소로 검증한 구현 수치", "Repository-verified implementation figures")}
+          </h3>
+          <ul className="m-0 grid list-none gap-2.5 pl-0 sm:grid-cols-3 xl:grid-cols-6">
+            {inventoryCards.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.label} className="rounded-2xl border border-line/70 bg-card p-3">
+                  <Icon size={16} className="text-accent" aria-hidden="true" />
+                  <p className="mt-2 font-display text-2xl font-bold tracking-tight text-fg tabular-nums">{item.value}</p>
+                  <p className="mt-0.5 text-xs leading-5 text-fg-3">{item.label}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </AtelierPageVisualHero>
 
       <EngineeringLongformLayout groups={tocGroups} bodyId={BODY_ID} tocLabel={bi("심화 노트 목차", "Field notes contents")}>
         <div className="grid gap-14">
@@ -469,7 +492,7 @@ export function EngineeringFieldNotesPage() {
                     className="min-h-11 w-full rounded-2xl border border-line bg-card py-2 pl-10 pr-4 text-sm text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
                   />
                 </div>
-                <p className="mt-2 px-1 text-xs text-fg-3" role="status">
+                <p className="mt-2 px-1 text-xs text-fg-3 tabular-nums" role="status">
                   {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 노트", "{value0} of {value1} notes")), { value0: notes.length, value1: fieldNotes.length })}
                 </p>
               </div>
@@ -519,93 +542,121 @@ export function EngineeringFieldNotesPage() {
 
           <section id="execution-blueprints" aria-labelledby="worker-pwa-pattern-title" className="grid gap-5">
             <header className="grid gap-3">
-              <p className="eyebrow text-accent">{bi("브라우저 실행 계층 설계", "BROWSER EXECUTION BLUEPRINTS")}</p>
+              <span className="eyebrow text-accent">{bi("브라우저 실행 계층 설계", "BROWSER EXECUTION BLUEPRINTS")}</span>
               <h2 id="worker-pwa-pattern-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("Worker와 PWA는 서로 다른 실패를 격리하는 두 개의 실행 계층입니다.", "Workers and PWA isolate two different classes of failure.")}
               </h2>
             </header>
-            <div className="grid gap-4 xl:grid-cols-2">
-              <ProcessRail
-                title={bi("무거운 계산의 Worker 경계", "Worker boundary for heavy compute")}
-                description={bi("메인 스레드의 포인터·캔버스 응답성을 지키면서도 계산 결과의 문서 commit 권위는 넘기지 않습니다.", "Protect main-thread pointer and canvas responsiveness without handing document commit authority to workers.")}
-                steps={WORKER_PIPELINE}
-                icon={Workflow}
-              />
-              <ProcessRail
-                title={bi("PWA 설치, 오프라인, 업데이트 경계", "PWA install, offline and update boundary")}
-                description={bi("설치 가능성과 캐시 편의보다 오래된 실행 코드가 작업 데이터를 손상시키지 않는 것을 우선합니다.", "Preventing stale runtime code from damaging work takes priority over install and cache convenience.")}
-                steps={PWA_PIPELINE}
-                icon={RefreshCw}
-              />
-            </div>
+            <details className="group rounded-2xl border border-line bg-panel/60 px-4 py-1">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <span className="inline-flex items-center gap-2">
+                  <span>{bi("Worker·PWA 실행 경계 12단계 보기", "View 12 Worker & PWA boundary steps")}</span>
+                  <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+                    {WORKER_PIPELINE.length + PWA_PIPELINE.length}
+                  </span>
+                </span>
+                <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="grid gap-4 border-t border-line/70 py-4 xl:grid-cols-2">
+                <ProcessRail
+                  title={bi("무거운 계산의 Worker 경계", "Worker boundary for heavy compute")}
+                  description={bi("메인 스레드의 포인터·캔버스 응답성을 지키면서도 계산 결과의 문서 commit 권위는 넘기지 않습니다.", "Protect main-thread pointer and canvas responsiveness without handing document commit authority to workers.")}
+                  steps={WORKER_PIPELINE}
+                  icon={Workflow}
+                />
+                <ProcessRail
+                  title={bi("PWA 설치, 오프라인, 업데이트 경계", "PWA install, offline and update boundary")}
+                  description={bi("설치 가능성과 캐시 편의보다 오래된 실행 코드가 작업 데이터를 손상시키지 않는 것을 우선합니다.", "Preventing stale runtime code from damaging work takes priority over install and cache convenience.")}
+                  steps={PWA_PIPELINE}
+                  icon={RefreshCw}
+                />
+              </div>
+            </details>
           </section>
 
           <section id="open-api" aria-labelledby="open-api-title" className="grid gap-5">
             <header className="grid gap-3">
-              <p className="eyebrow text-accent">{bi("외부 공개 자료 연결 규격", "OPEN API ADAPTER MAP")}</p>
+              <span className="eyebrow text-accent">{bi("외부 공개 자료 연결 규격", "OPEN API ADAPTER MAP")}</span>
               <h2 id="open-api-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("Open API마다 데이터보다 먼저 권리와 출처, 실패 규칙을 정했습니다.", "Rights, provenance and failure rules precede data for every Open API.")}
               </h2>
-              <p className="max-w-4xl text-sm leading-7 text-fg-2">
-                {bi("API가 공개되어 있다는 사실과 결과물을 다시 배포할 수 있다는 사실은 다릅니다. 제공처마다 다른 공개 이용 flag, 상세 조회, 이미지 호스트와 오류를 따로 검증합니다.", "Public API access does not automatically grant redistribution rights. Each adapter validates provider-specific rights flags, detail data, image hosts and errors independently.")}
-              </p>
             </header>
-            <div className="grid gap-4 lg:grid-cols-2">
-              {openApis.map((api) => (
-                <article key={api.id} className="rounded-section border border-line/70 bg-panel/60 p-5 shadow-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="flex items-center gap-2 text-lg font-bold text-fg">
-                      <PlugZap size={18} className="text-accent" aria-hidden="true" />
-                      {api.provider}
-                    </h3>
-                    <EngineeringStatusBadge status={api.status} />
-                  </div>
-                  <p className="mt-3 text-sm leading-7 text-fg-2">{bi(api.purpose.ko, api.purpose.en)}</p>
-                  <EngineeringDisclosure className="mt-4" summary={<span>{bi("접근 계약, 권리 확인, 실패 복구", "Access, rights gate and recovery")}</span>}>
-                    <dl className="grid gap-2.5 text-xs leading-6">
-                      {([
-                        [bi("접근 계약", "Access contract"), "text-fg", api.access],
-                        [bi("권리 확인", "Rights gate"), "text-good", api.rightsGate],
-                        [bi("실패·복구", "Failure and recovery"), "text-warn", api.resilience],
-                      ] as const).map(([term, tone, value]) => (
-                        <div key={term} className="rounded-2xl border border-line/65 bg-card/60 p-3.5">
-                          <dt className={`font-bold ${tone}`}>{term}</dt>
-                          <dd className="mt-1 text-fg-2">{bi(value.ko, value.en)}</dd>
+            <details className="group rounded-2xl border border-line bg-panel/60 px-4 py-1">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <span className="inline-flex items-center gap-2">
+                  <span>{bi("Open API 어댑터 카드 보기", "View Open API adapter cards")}</span>
+                  <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">{openApis.length}</span>
+                </span>
+                <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="grid gap-4 border-t border-line/70 py-4">
+                <p className="m-0 max-w-4xl text-sm leading-7 text-fg-2">
+                  {bi("API가 공개되어 있다는 사실과 결과물을 다시 배포할 수 있다는 사실은 다릅니다. 제공처마다 다른 공개 이용 flag, 상세 조회, 이미지 호스트와 오류를 따로 검증합니다.", "Public API access does not automatically grant redistribution rights. Each adapter validates provider-specific rights flags, detail data, image hosts and errors independently.")}
+                </p>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  {openApis.map((api) => (
+                    <article key={api.id} className="rounded-section border border-line/70 bg-card/80 p-5 shadow-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h3 className="flex items-center gap-2 text-lg font-bold text-fg">
+                          <PlugZap size={18} className="text-accent" aria-hidden="true" />
+                          {api.provider}
+                        </h3>
+                        <EngineeringStatusBadge status={api.status} />
+                      </div>
+                      <p className="mt-3 text-sm leading-7 text-fg-2">{bi(api.purpose.ko, api.purpose.en)}</p>
+                      <EngineeringDisclosure className="mt-4" summary={<span>{bi("접근 계약, 권리 확인, 실패 복구", "Access, rights gate and recovery")}</span>}>
+                        <dl className="grid gap-2.5 text-xs leading-6">
+                          {([
+                            [bi("접근 계약", "Access contract"), "text-fg", api.access],
+                            [bi("권리 확인", "Rights gate"), "text-good", api.rightsGate],
+                            [bi("실패·복구", "Failure and recovery"), "text-warn", api.resilience],
+                          ] as const).map(([term, tone, value]) => (
+                            <div key={term} className="rounded-2xl border border-line/65 bg-panel/60 p-3.5">
+                              <dt className={`font-bold ${tone}`}>{term}</dt>
+                              <dd className="mt-1 text-fg-2">{bi(value.ko, value.en)}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <div className="mt-3 grid gap-2">
+                          {api.evidence.map((item) => (
+                            <code key={item.path} className="eng-code block max-w-full break-all rounded-xl px-3 py-2 font-mono text-xs">{item.path}</code>
+                          ))}
                         </div>
-                      ))}
-                    </dl>
-                    <div className="mt-3 grid gap-2">
-                      {api.evidence.map((item) => (
-                        <code key={item.path} className="eng-code block max-w-full break-all rounded-xl px-3 py-2 font-mono text-xs">{item.path}</code>
-                      ))}
-                    </div>
-                  </EngineeringDisclosure>
-                  <a
-                    href={api.officialUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-card px-3 py-2 text-xs font-bold text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    {bi("공식 API 문서", "Official API documentation")}
-                    <ExternalLink size={13} aria-hidden="true" />
-                  </a>
-                </article>
-              ))}
-            </div>
+                      </EngineeringDisclosure>
+                      <a
+                        href={api.officialUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-panel px-3 py-2 text-xs font-bold text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      >
+                        {bi("공식 API 문서", "Official API documentation")}
+                        <ExternalLink size={13} aria-hidden="true" />
+                      </a>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </details>
           </section>
 
           <section id="incidents" aria-labelledby="troubleshooting-title" className="grid gap-5">
             <header className="grid gap-3">
-              <p className="eyebrow text-accent">{bi("장애 대응 · 회귀 방지 교훈", "INCIDENTS · LESSONS")}</p>
+              <span className="eyebrow text-accent">{bi("장애 대응 · 회귀 방지 교훈", "INCIDENTS · LESSONS")}</span>
               <h2 id="troubleshooting-title" className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
                 {bi("실패를 숨기지 않고 재현 가능한 회귀 계약으로 바꾼 사례", "Failures converted into reproducible regression contracts")}
               </h2>
-              <p className="max-w-4xl text-sm leading-7 text-fg-2">
-                {bi(
-                  "단순 해결 팁이 아니라 같은 장애가 다시 생기지 않게 만든 코드와 테스트까지 기록합니다. 일부 기록은 처음 세운 잘못된 가설과 거기서 얻은 교훈도 함께 남깁니다.",
-                  "Each record includes the code or test that keeps the incident from returning; some also keep the wrong first hypothesis and the lesson learned.",
-                )}
-              </p>
+              <details className="group max-w-4xl rounded-xl border border-line bg-panel/60 px-3 py-0.5">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                  <span>{bi("기록 원칙 안내", "Recording standard")}</span>
+                  <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <p className="m-0 border-t border-line/70 py-3 text-sm leading-7 text-fg-2">
+                  {bi(
+                    "단순 해결 팁이 아니라 같은 장애가 다시 생기지 않게 만든 코드와 테스트까지 기록합니다. 일부 기록은 처음 세운 잘못된 가설과 거기서 얻은 교훈도 함께 남깁니다.",
+                    "Each record includes the code or test that keeps the incident from returning; some also keep the wrong first hypothesis and the lesson learned.",
+                  )}
+                </p>
+              </details>
             </header>
             <div className="grid gap-3">
               {incidents.map((incident, index) => (
@@ -614,27 +665,36 @@ export function EngineeringFieldNotesPage() {
             </div>
           </section>
 
-          <aside className="flex items-start gap-4 rounded-4xl border border-accent/25 bg-accent-soft/20 p-6" role="note">
-            <ShieldCheck size={22} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-            <div>
-              <p className="font-bold text-fg">{bi("참고한 제품과 채택 경계는 참고 자료로 옮겼습니다.", "Reference products and adoption boundaries moved to References.")}</p>
-              <p className="mt-2 max-w-4xl text-sm leading-7 text-fg-2">
-                {formatI18nTemplate(String(bi(
-                  "이 페이지는 {value0} 저장소 구현과 공식 자료를 기준으로 합니다. 실제로 도입할 때는 공식 문서와 라이선스, 가격, 브라우저 호환성을 다시 확인해야 합니다.",
-                  "This page reflects repository implementation and official material reviewed on {value0}; recheck docs, licenses, pricing and compatibility before adopting.",
-                )), { value0: implementationInventory.reviewedAt })}
-              </p>
+          <aside className="flex flex-col gap-3 rounded-4xl border border-accent/25 bg-accent-soft/20 p-5 sm:p-6" role="note">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <ShieldCheck size={22} className="shrink-0 text-accent" aria-hidden="true" />
+                <strong className="text-sm font-bold text-fg">{bi("참고한 제품과 채택 경계는 참고 자료로 옮겼습니다.", "Reference products and adoption boundaries moved to References.")}</strong>
+              </div>
               <Link
                 href="/about/technology/references#reference-products"
-                className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent hover:underline"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent hover:underline"
               >
                 {bi("참고한 제품 보기", "See reference products")}
                 <ArrowRight size={14} aria-hidden="true" />
               </Link>
             </div>
+            <details className="group rounded-xl border border-line bg-card/70 px-3 py-0.5">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <span>{bi("기준일과 재확인 안내", "Review date & recheck notice")}</span>
+                <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <p className="m-0 border-t border-line/70 py-3 text-sm leading-7 text-fg-2">
+                {formatI18nTemplate(String(bi(
+                  "이 페이지는 {value0} 저장소 구현과 공식 자료를 기준으로 합니다. 실제로 도입할 때는 공식 문서와 라이선스, 가격, 브라우저 호환성을 다시 확인해야 합니다.",
+                  "This page reflects repository implementation and official material reviewed on {value0}; recheck docs, licenses, pricing and compatibility before adopting.",
+                )), { value0: implementationInventory.reviewedAt })}
+              </p>
+            </details>
           </aside>
         </div>
       </EngineeringLongformLayout>
+      </div>
     </EngineeringPageFrame>
   );
 }

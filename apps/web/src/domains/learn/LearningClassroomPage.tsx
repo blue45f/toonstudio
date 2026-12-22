@@ -1,4 +1,4 @@
-import { ArrowRight, Download, Link2, ListPlus } from "lucide-react";
+import { ArrowRight, ChevronDown, Download, Link2, ListPlus } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -6,6 +6,7 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SiteRail } from "@/domains/legal/public/site-rail";
 import { SiteTabPanel } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabs } from "@/domains/legal/public/site-tabs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { copyText } from "@/shared/lib/copy-text";
 import { MotionTimeline, MotionReveal } from "@/shared/motion-assets";
 import { ClassroomProgressVisualHud } from "./ClassroomProgressVisualHud";
@@ -290,22 +291,37 @@ export function LearningClassroomPage() {
 
   return (
     <div className="learn-page academy-classroom-page" lang="ko">
-      <header className="academy-page-hero academy-classroom-hero">
+      <header className="academy-page-hero academy-classroom-hero [word-break:keep-all]">
         <div>
-          <p className="learn-eyebrow">교육기관용 클래스룸</p>
+          <span className="learn-eyebrow">교육기관용 클래스룸</span>
           <h1>강의를 모으는 데서 끝내지 않고,<br />수업과 과제로 연결해요</h1>
-          <p className="learn-intro">강좌와 외부 공식 자료를 주차별로 엮고, 학생이 툰스튜디오에서 바로 실습하게 만드는 교육기관용 파일럿이에요.</p>
           <div className="academy-hero-actions">
             <Link className="learn-primary ink-arrow min-h-11" to="/learn/resources">강좌·자료 찾기 <ArrowRight size={16} aria-hidden="true" /></Link>
             <Link className="learn-secondary ink-arrow min-h-11" to="/research">리서치 데스크 <ArrowRight size={15} aria-hidden="true" /></Link>
           </div>
         </div>
-        <aside>
-          <strong className="tabular-nums">{plan.weeks.length}주</strong>
-          <span>{template.title}</span>
-          <p>기기 자동 저장 · 기관 반 서버 공유 지원(외부 LMS 연동 준비 중).</p>
-        </aside>
       </header>
+
+      <div className="my-5">
+        <AtelierPageVisualHero
+          testId="learning-classroom-visual-hero"
+          imageSrc="/brand/atelier-page-heroes/hero-learn-classroom.webp"
+          imageAlt="주차별 웹툰 수업 커리큘럼과 과제를 정리하는 클래스룸 일러스트"
+          eyebrow="교육기관용 클래스룸"
+          title="수업 설계부터 과제 실습까지"
+          subtitle="강좌·자료를 주차별로 묶고 바로 실습으로 이어가요."
+          chips={[
+            { label: "과정 길이", value: `${plan.weeks.length}주` },
+            { label: "과제 완료", value: `${assignmentsDone}/${plan.assignments.length}` },
+            { label: "선택 템플릿", value: template.title },
+          ]}
+          disclosureLabel="클래스룸 운영 안내"
+          disclosureCount={2}
+        >
+          <p className="m-0">강좌와 외부 공식 자료를 주차별로 엮고, 학생이 툰스튜디오에서 바로 실습하게 만드는 교육기관용 파일럿이에요.</p>
+          <p className="m-0">기기 자동 저장 · 기관 반 서버 공유 지원(외부 LMS 연동 준비 중).</p>
+        </AtelierPageVisualHero>
+      </div>
 
       <ClassroomProgressVisualHud
         weeks={plan.weeks}
@@ -322,7 +338,7 @@ export function LearningClassroomPage() {
           <div className={activeTab === "curriculum" ? "ink-cascade" : undefined}>
           <section className="academy-template-picker" aria-labelledby="academy-template-title">
             <div className="learn-section-heading">
-              <div><p className="learn-eyebrow">수업 템플릿</p><h2 id="academy-template-title">수업 목적에 맞는 시작점을 고르세요</h2></div>
+              <div><span className="learn-eyebrow">수업 템플릿</span><h2 id="academy-template-title">수업 목적에 맞는 시작점을 고르세요</h2></div>
               <div className="academy-plan-file-actions flex flex-wrap items-center gap-2">
                 <button type="button" className="min-h-11" onClick={() => void handleCopyClassroomUrl()}>
                   <Link2 size={14} aria-hidden="true" /> {copiedClassroomUrl ? "클래스룸 주소 복사됨" : "클래스룸 주소 복사"}
@@ -347,10 +363,28 @@ export function LearningClassroomPage() {
                 <button key={item.id} type="button" className="academy-template-card ink-frame min-h-11" aria-pressed={item.id === plan.templateId} onClick={() => applyTemplate(item.id)}>
                   <span className="tabular-nums">{item.weeks.length}주 과정</span>
                   <strong>{item.title}</strong>
-                  <p>{item.description}</p>
                 </button>
               ))}
             </SiteRail>
+            <details className="group mt-3 rounded-xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <span className="inline-flex items-center gap-2">
+                  <span>템플릿별 과정 설명 보기</span>
+                  <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">
+                    {CLASSROOM_TEMPLATES.length}
+                  </span>
+                </span>
+                <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <ul className="m-0 grid list-none gap-2 border-t border-line/70 py-3 p-0 text-xs leading-relaxed text-fg-2 sm:grid-cols-3">
+                {CLASSROOM_TEMPLATES.map((item) => (
+                  <li key={item.id} className="grid gap-0.5">
+                    <strong className="font-semibold text-fg tabular-nums">{item.title} · {item.weeks.length}주</strong>
+                    <p className="m-0 text-fg-2">{item.description}</p>
+                  </li>
+                ))}
+              </ul>
+            </details>
             <label className="academy-class-name" htmlFor="academy-class-name">수업 이름
               <input
                 id="academy-class-name"
@@ -364,7 +398,7 @@ export function LearningClassroomPage() {
 
           <section className="academy-week-section" aria-labelledby="academy-week-title">
             <div className="learn-section-heading">
-              <div><p className="learn-eyebrow">주차별 커리큘럼</p><h2 id="academy-week-title">강의 → 참고자료 → 실습의 한 흐름</h2></div>
+              <div><span className="learn-eyebrow">주차별 커리큘럼</span><h2 id="academy-week-title">강의 → 참고자료 → 실습의 한 흐름</h2></div>
               <div className="academy-week-heading-actions">
                 <button type="button" className="min-h-11" onClick={addWeek} disabled={plan.weeks.length >= MAX_WEEKS}>주차 추가</button>
                 <button type="button" className="min-h-11" onClick={() => setOpenWeeks(allWeeksOpen ? new Set() : new Set(plan.weeks.map((item) => item.week)))}>
@@ -457,7 +491,7 @@ export function LearningClassroomPage() {
           <div className={activeTab === "assignments" ? "ink-cascade" : undefined}>
           <section className="academy-assignment-section" aria-labelledby="academy-assignment-title">
             <div className="learn-section-heading">
-              <div><p className="learn-eyebrow">실습 과제</p><h2 id="academy-assignment-title">배운 내용을 바로 과제로 바꾸세요</h2></div>
+              <div><span className="learn-eyebrow">실습 과제</span><h2 id="academy-assignment-title">배운 내용을 바로 과제로 바꾸세요</h2></div>
               <p className="learn-small tabular-nums">현재 기기에 자동 저장돼요 · 완료 {assignmentsDone}/{plan.assignments.length}</p>
             </div>
             {plan.assignments.length > 0 && (
@@ -557,16 +591,26 @@ export function LearningClassroomPage() {
           <div className={activeTab === "roadmap" ? "ink-cascade" : undefined}>
           <MotionReveal>
             <section className="academy-institution-roadmap" aria-labelledby="academy-institution-title">
-              <div><p className="learn-eyebrow">기관 연동 로드맵</p><h2 id="academy-institution-title">교육기관으로 넓혀 갈 다음 연결점</h2></div>
-              <MotionTimeline
-                className="mt-6"
-                items={[
-                  { title: "학생·반 관리", description: "기관 반에서 학생·반·과제·성적을 서버로 관리해요. 아래 기관 반 관리에서 바로 시작할 수 있어요.", meta: "01" },
-                  { title: "Canvas 피드백", description: "제출본 위에 핀·화살표·드로오버·음성 피드백을 남기고 수정 이력을 비교해요.", meta: "02" },
-                  { title: "Rubric · 성적", description: "콘티·작화·채색 등 평가 기준을 템플릿화하고 과제별 평가 기록을 남겨요.", meta: "03" },
-                  { title: "LTI 1.3", description: "학교 LMS에서 수업을 열고 향후 과제·성적을 상호 연동할 수 있는 경계를 준비해요.", meta: "04" },
-                ]}
-              />
+              <div><span className="learn-eyebrow">기관 연동 로드맵</span><h2 id="academy-institution-title">교육기관으로 넓혀 갈 다음 연결점</h2></div>
+              <details className="group mt-4 rounded-xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  <span className="inline-flex items-center gap-2">
+                    <span>4단계 기관 연동 로드맵 보기</span>
+                    <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">4</span>
+                  </span>
+                  <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="border-t border-line/70 py-3">
+                  <MotionTimeline
+                    items={[
+                      { title: "학생·반 관리", description: "기관 반에서 학생·반·과제·성적을 서버로 관리해요. 아래 기관 반 관리에서 바로 시작할 수 있어요.", meta: "01" },
+                      { title: "Canvas 피드백", description: "제출본 위에 핀·화살표·드로오버·음성 피드백을 남기고 수정 이력을 비교해요.", meta: "02" },
+                      { title: "Rubric · 성적", description: "콘티·작화·채색 등 평가 기준을 템플릿화하고 과제별 평가 기록을 남겨요.", meta: "03" },
+                      { title: "LTI 1.3", description: "학교 LMS에서 수업을 열고 향후 과제·성적을 상호 연동할 수 있는 경계를 준비해요.", meta: "04" },
+                    ]}
+                  />
+                </div>
+              </details>
             </section>
           </MotionReveal>
           </div>
@@ -581,12 +625,30 @@ export function LearningClassroomPage() {
         <LazyClassroomCritiqueRubricPanel assignments={plan.assignments} classroomName={plan.name} />
       </Suspense>
 
-      <Suspense fallback={null}>
-        <LazyKaistoryLearningPlatformSection />
-      </Suspense>
+      <details className="group my-5 rounded-2xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span>학습 플랫폼 연계 구성 보기</span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="border-t border-line/70 py-3">
+          <Suspense fallback={null}>
+            <LazyKaistoryLearningPlatformSection />
+          </Suspense>
+        </div>
+      </details>
 
-      <section className="learn-banner">
-        <div><p className="learn-eyebrow">강좌·자료 연결</p><h2>수업에 넣을 자료가 더 필요하신가요</h2><p>자체 실습 강좌와 공식 외부 교육 자료를 직군·제작 단계별로 찾아보세요. 장면 근거가 필요하면 리서치 데스크가 이어져요.</p></div>
+      <section className="learn-banner [word-break:keep-all]">
+        <div>
+          <span className="learn-eyebrow">강좌·자료 연결</span>
+          <h2>수업에 넣을 자료가 더 필요하신가요</h2>
+          <details className="group mt-1">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+              <span>자료 라이브러리·리서치 연계 안내</span>
+              <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <p className="m-0 text-sm text-fg-2">자체 실습 강좌와 공식 외부 교육 자료를 직군·제작 단계별로 찾아보세요. 장면 근거가 필요하면 리서치 데스크가 이어져요.</p>
+          </details>
+        </div>
         <Link className="learn-secondary ink-arrow inline-flex min-h-11 items-center" to="/learn/resources">강좌·자료 라이브러리 <ArrowRight size={15} aria-hidden="true" /></Link>
       </section>
     </div>

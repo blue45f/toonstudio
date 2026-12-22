@@ -1,10 +1,18 @@
-import { ChevronDown, Download, Layers, Play, PlayCircle, X } from "lucide-react";
+import { BookOpen, ChevronDown, Download, Layers, LayoutGrid, Play, PlayCircle, X } from "lucide-react";
 import { useState } from "react";
 
 import {
+  GEMINI_ULTRA_COMMUNITY_4,
   GEMINI_ULTRA_PROCESS_STEPS_5,
+  NOTEBOOKLM_COMICS_AND_SLIDES_7,
+  NOTEBOOKLM_INFOGRAPHICS_6,
   NOTEBOOKLM_VIDEO_GUIDES_6,
 } from "@/shared/audio/google-ultra-media-packs";
+import {
+  NOTEBOOKLM_COMIC_CRDT_COLLAB,
+  NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3,
+} from "@/shared/audio/studio-audiovisual-packs";
+import { CreatorInteractiveQuizDeck } from "./CreatorInteractiveQuizDeck";
 
 export interface CreatorBriefingExtrasProps {
   readonly ko: boolean;
@@ -114,6 +122,79 @@ export function CreatorBriefingExtras({
           })}
         </div>
       </details>
+
+      <details data-testid="notebooklm-infographics-disclosure" className="group rounded-2xl border border-line bg-panel">
+        <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] ${focusClass}`}>
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <LayoutGrid size={15} aria-hidden="true" className="shrink-0 text-accent" />
+            <span>{t("제작·시청각 가이드 한눈에 보기 인포그래픽", "Visual Craft & Audio-Visual Infographics")}</span>
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
+              {NOTEBOOKLM_INFOGRAPHICS_6.length + NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3.length}
+            </span>
+          </span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="space-y-3 border-t border-line p-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[...NOTEBOOKLM_INFOGRAPHICS_6, ...NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3].map((sheet) => {
+              const title = ko ? sheet.titleKo : sheet.titleEn;
+              return (
+                <figure key={sheet.id} className="m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card">
+                  <img src={sheet.src} alt={title} loading="lazy" decoding="async" width={sheet.width} height={sheet.height} className="aspect-video w-full object-cover" />
+                  <figcaption className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs font-semibold text-fg [word-break:keep-all]">
+                    <span className="truncate">{title}</span>
+                    <a href={sheet.src} download={`${sheet.id}.webp`} className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg border border-line bg-panel text-fg hover:border-accent hover:text-accent" aria-label={`${title} ${t("저장", "save")}`}>
+                      <Download size={14} aria-hidden="true" />
+                    </a>
+                  </figcaption>
+                </figure>
+              );
+            })}
+          </div>
+          <p className="m-0 text-xs text-fg-2 [word-break:keep-all]">
+            {t("AI 요약으로 생성된 참고 시각 자료예요. 출고 규격과 수치는 공식 안내와 최신 문서를 기준으로 확인해요.", "AI-generated visual study summaries. Always check official platform guidelines for exact specs.")}
+          </p>
+        </div>
+      </details>
+
+      <details data-testid="notebooklm-comics-slides-disclosure" className="group rounded-2xl border border-line bg-panel">
+        <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] ${focusClass}`}>
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <BookOpen size={15} aria-hidden="true" className="shrink-0 text-accent" />
+            <span>{t("학습 만화·슬라이드·작업실 화보", "Study Comics, Slides & Atelier Art")}</span>
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
+              {NOTEBOOKLM_COMICS_AND_SLIDES_7.length + 1 + GEMINI_ULTRA_COMMUNITY_4.length}
+            </span>
+          </span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="grid grid-cols-1 gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[...NOTEBOOKLM_COMICS_AND_SLIDES_7, NOTEBOOKLM_COMIC_CRDT_COLLAB].map((item) => {
+            const title = ko ? item.titleKo : item.titleEn;
+            const badge = ko ? item.badgeKo : item.badgeEn;
+            return (
+              <figure key={item.id} className="m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card">
+                <img src={item.src} alt={title} loading="lazy" decoding="async" width={item.width} height={item.height} className="aspect-video w-full object-cover" />
+                <figcaption className="flex items-center justify-between gap-2 px-2.5 py-2 text-xs text-fg [word-break:keep-all]">
+                  <span className="truncate font-semibold">{title}</span>
+                  <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 font-medium text-accent">{badge}</span>
+                </figcaption>
+              </figure>
+            );
+          })}
+          {GEMINI_ULTRA_COMMUNITY_4.map((art) => {
+            const title = ko ? art.titleKo : art.titleEn;
+            return (
+              <figure key={art.id} className="m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card">
+                <img src={art.src} alt={title} loading="lazy" decoding="async" width={960} height={540} className="aspect-video w-full object-cover" />
+                <figcaption className="truncate px-2.5 py-2 text-xs font-semibold text-fg [word-break:keep-all]">{title}</figcaption>
+              </figure>
+            );
+          })}
+        </div>
+      </details>
+
+      <CreatorInteractiveQuizDeck defaultOpen={false} />
     </>
   );
 }

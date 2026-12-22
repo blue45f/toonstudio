@@ -1,3 +1,18 @@
+import {
+  dispatchStudioBg3dBatchToSidecar,
+  type StudioBg3dBatchExecutionLane,
+  type StudioBg3dNativeSidecarTransport,
+  type StudioBg3dSidecarBatchDispatchOptions,
+  type StudioBg3dSidecarBatchDispatchResult,
+  type StudioBg3dSidecarBatchRequest,
+  type StudioBg3dSidecarFallbackReason,
+  type StudioBg3dSidecarGlbPreflightBatchResult,
+  type StudioBg3dSidecarGlbPreflightItem,
+  type StudioBg3dSidecarGpuVendor,
+  type StudioBg3dSidecarLtBakeBatchResult,
+  type StudioBg3dSidecarLtShotInput,
+  type StudioBg3dSidecarNativeResultFor,
+} from "./studio-bg3d-native-sidecar-batch-bridge";
 import type { StudioBg3dShotBatchPlan } from "./studio-bg3d-shot-batch-plan";
 
 export type StudioBg3dShotBatchQueueStatus = "pending" | "running" | "succeeded" | "failed";
@@ -150,3 +165,131 @@ export function waitForStudioBg3dBatchDocumentVisible(
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
+
+export interface StudioBg3dShotBatchSidecarProvenance {
+  readonly resumeKey: string;
+  readonly requestKind: StudioBg3dSidecarBatchRequest["kind"];
+  readonly executionLane: StudioBg3dBatchExecutionLane;
+  readonly fallbackReason: StudioBg3dSidecarFallbackReason | null;
+  readonly fallbackDetail: string | null;
+  readonly sidecarVendor: StudioBg3dSidecarGpuVendor | null;
+  readonly sequence: bigint | null;
+  readonly roundTripUs: number;
+  readonly actualLatencyUs: number | null;
+  readonly frameBudgetUs: number;
+  readonly packetFlags: number;
+  readonly itemCount: number;
+}
+
+export interface StudioBg3dShotBatchSidecarHookOptions<
+  TReq extends StudioBg3dSidecarBatchRequest,
+  TFallback = StudioBg3dSidecarNativeResultFor<TReq>,
+> extends StudioBg3dSidecarBatchDispatchOptions<TReq, TFallback> {
+  /** `true`이면 LT 배치 완료 후 큐의 해당 샷 항목을 불변 상태 전이로 `succeeded` 처리한다. */
+  readonly advanceQueue?: boolean;
+  /** `lt-bake` 요청 샷 ID가 큐에 등록되어 있는지 사전 검증한다(기본 `true`). */
+  readonly validateQueueMembership?: boolean;
+}
+
+export interface StudioBg3dShotBatchSidecarHookResult<TNative, TFallback = TNative> {
+  readonly queue: StudioBg3dShotBatchQueue;
+  readonly dispatch: StudioBg3dSidecarBatchDispatchResult<TNative, TFallback>;
+  readonly provenance: StudioBg3dShotBatchSidecarProvenance;
+}
+
+function advanceQueueForCompletedLtShots(
+  queue: StudioBg3dShotBatchQueue,
+  shots: readonly StudioBg3dSidecarLtShotInput[],
+): StudioBg3dShotBatchQueue {
+  let nextQueue = queue;
+  for (const shot of shots) {
+    const current = nextQueue.items.find((item) => item.shotId === shot.shotId);
+    if (!current || current.status === "succeeded") continue;
+    if (current.status === "pending") {
+      const started = startStudioBg3dShotBatchQueueItem(nextQueue, shot.shotId);
+      if (!started) continue;
+      const completed = succeedStudioBg3dShotBatchQueueItem(started, shot.shotId);
+      if (completed) nextQueue = completed;
+    } else if (current.status === "running") {
+      const completed = succeedStudioBg3dShotBatchQueueItem(nextQueue, shot.shotId);
+      if (completed) nextQueue = completed;
+    }
+  }
+  return nextQueue;
+}
+
+/**
+ * 샷 배치 큐의 LT 베이크 또는 GLB 프리플라이트 작업을 로컬 Native64 사이드카로 오프로딩하고,
+ * 사이드카 미연결·예산 초과·타임아웃·CRC 오류 시 기존 브라우저 워커 경로로 명시적 출처(provenance)와 함께 폴백한다.
+ *
+ * 영속 복구 레코드의 엄격한 키 규약(`exactKeys`)을 지키기 위해 `StudioBg3dShotBatchQueue` 자체에는
+ * 추가 필드를 넣지 않고 실행 출처를 별도 `provenance` 객체로 반환한다.
+ */
+export async function dispatchStudioBg3dShotBatchQueueToSidecar<
+  TReq extends StudioBg3dSidecarBatchRequest,
+  TFallback = StudioBg3dSidecarNativeResultFor<TReq>,
+>(
+  queue: StudioBg3dShotBatchQueue,
+  request: TReq,
+  options: StudioBg3dShotBatchSidecarHookOptions<TReq, TFallback>,
+): Promise<StudioBg3dShotBatchSidecarHookResult<StudioBg3dSidecarNativeResultFor<TReq>, TFallback>> {
+  const validateMembership = options.validateQueueMembership ?? true;
+  if (request.kind === "lt-bake" && validateMembership) {
+    const registeredShotIds = new Set(queue.items.map((item) => item.shotId));
+    for (const shot of request.shots) {
+      if (!registeredShotIds.has(shot.shotId)) {
+        throw new RangeError(`샷 배치 큐(${queue.resumeKey})에 없는 shotId입니다: ${shot.shotId}`);
+      }
+    }
+  }
+
+  const dispatch = await dispatchStudioBg3dBatchToSidecar(request, options);
+  const nextQueue = options.advanceQueue && request.kind === "lt-bake"
+    ? advanceQueueForCompletedLtShots(queue, request.shots)
+    : queue;
+
+  const provenance: StudioBg3dShotBatchSidecarProvenance = Object.freeze({
+    resumeKey: queue.resumeKey,
+    requestKind: request.kind,
+    executionLane: dispatch.executionLane,
+    fallbackReason: dispatch.fallbackReason,
+    fallbackDetail: dispatch.fallbackDetail,
+    sidecarVendor: dispatch.sidecarVendor,
+    sequence: dispatch.sequence,
+    roundTripUs: dispatch.roundTripUs,
+    actualLatencyUs: dispatch.actualLatencyUs,
+    frameBudgetUs: dispatch.frameBudgetUs,
+    packetFlags: dispatch.packetFlags,
+    itemCount: request.kind === "lt-bake" ? request.shots.length : request.items.length,
+  });
+
+  return { queue: nextQueue, dispatch, provenance };
+}
+
+/** 샷 배치 큐의 멀티샷 LT 베이크를 Native64 사이드카 우선 경로로 실행한다. */
+export function offloadStudioBg3dShotBatchLtBake<TFallback = StudioBg3dSidecarLtBakeBatchResult>(
+  queue: StudioBg3dShotBatchQueue,
+  shots: readonly StudioBg3dSidecarLtShotInput[],
+  options: StudioBg3dShotBatchSidecarHookOptions<
+    { readonly kind: "lt-bake"; readonly shots: readonly StudioBg3dSidecarLtShotInput[] },
+    TFallback
+  >,
+): Promise<StudioBg3dShotBatchSidecarHookResult<StudioBg3dSidecarLtBakeBatchResult, TFallback>> {
+  return dispatchStudioBg3dShotBatchQueueToSidecar(queue, { kind: "lt-bake", shots }, options);
+}
+
+/** 샷 배치 큐와 연동된 대량 GLB 프리플라이트를 Native64 사이드카 우선 경로로 실행한다. */
+export function offloadStudioBg3dShotBatchGlbPreflight<
+  TFallback = StudioBg3dSidecarGlbPreflightBatchResult,
+>(
+  queue: StudioBg3dShotBatchQueue,
+  items: readonly StudioBg3dSidecarGlbPreflightItem[],
+  options: StudioBg3dShotBatchSidecarHookOptions<
+    { readonly kind: "glb-preflight"; readonly items: readonly StudioBg3dSidecarGlbPreflightItem[] },
+    TFallback
+  >,
+): Promise<StudioBg3dShotBatchSidecarHookResult<StudioBg3dSidecarGlbPreflightBatchResult, TFallback>> {
+  return dispatchStudioBg3dShotBatchQueueToSidecar(queue, { kind: "glb-preflight", items }, options);
+}
+
+export type { StudioBg3dNativeSidecarTransport };

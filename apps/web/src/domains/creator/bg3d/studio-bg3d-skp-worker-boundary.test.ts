@@ -101,6 +101,8 @@ describe("SKP conversion Worker module graph", () => {
 
   it("lists exactly the modules it depends on, so a new dependency is a conscious choice", () => {
     expect(graph.files).toEqual([
+      // SKP 중복 삼각형 제거 가속용 순수 TS WASM64/WASM32 지연 로더(외부 런타임 의존성 0건).
+      "../wasm64/scene3d-accelerator/scene3d-wasm64-loader.ts",
       "studio-bg3d-skp-contract.ts",
       "studio-bg3d-skp-conversion-core.ts",
       "studio-bg3d-skp-duplicate-triangles.ts",

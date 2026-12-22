@@ -11,6 +11,7 @@ members = [
     "studio-wasm-ffi-core",
     "studio-wasm64-drawing-core",
     "studio-wasm64-fast-kernels",
+    "studio-wasm64-scene3d-kernels",
     "studio-wasm64-workflow-kernels",
     "toonstudio-core-api",
     "toonstudio-rust-db",

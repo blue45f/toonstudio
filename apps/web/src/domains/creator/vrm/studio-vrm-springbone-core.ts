@@ -21,6 +21,11 @@
 import * as THREE from "three";
 
 import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
+import {
+  settleStudioVrmSpringBonesWithWasm,
+  trySettleStudioVrmSpringBonesWithReadyWasm,
+  type StudioVrmSpringBoneSettleBackend,
+} from "./studio-vrm-springbone-wasm-bridge";
 
 const _springScratch = STUDIO_VRM_MATH_SCRATCH_LANES.springboneCore;
 
@@ -582,9 +587,19 @@ export const SPRING_SETTLE_MAX_STEPS = 600;
 export function settleStudioVrmSpringBones(
   state: StudioVrmSpringBoneState,
   steps: number = SPRING_SETTLE_STEPS,
-  dt: number = SPRING_SETTLE_DT
+  dt: number = SPRING_SETTLE_DT,
+  backend: StudioVrmSpringBoneSettleBackend | "auto" = "auto"
 ): number {
   const safeSteps = Math.max(0, Math.floor(steps));
+  if (safeSteps > 0 && Number.isFinite(dt) && dt > 0) {
+    if (backend === "wasm64" || backend === "wasm32") {
+      return settleStudioVrmSpringBonesWithWasm(state, { dt, maxSteps: safeSteps, settleEps: 0 }).maxDelta;
+    }
+    if (backend === "auto" && safeSteps >= 2) {
+      const wasmRes = trySettleStudioVrmSpringBonesWithReadyWasm(state, { dt, maxSteps: safeSteps, settleEps: 0 });
+      if (wasmRes) return wasmRes.maxDelta;
+    }
+  }
   let last = state.lastMaxDelta;
   for (let i = 0; i < safeSteps; i += 1) {
     last = stepStudioVrmSpringBones(state, dt, state.stepIndex);
@@ -596,6 +611,7 @@ export interface SpringSettleUntilStableOptions {
   dt?: number;
   epsilon?: number;
   maxSteps?: number;
+  backend?: StudioVrmSpringBoneSettleBackend | "auto";
 }
 
 export interface SpringSettleReport {
@@ -615,6 +631,17 @@ export function settleStudioVrmSpringBonesUntilStable(
   const dt = options.dt ?? SPRING_SETTLE_DT;
   const epsilon = options.epsilon ?? SPRING_SETTLE_EPSILON;
   const maxSteps = Math.max(1, Math.floor(options.maxSteps ?? SPRING_SETTLE_MAX_STEPS));
+  const backend = options.backend ?? "auto";
+  if (Number.isFinite(dt) && dt > 0) {
+    if (backend === "wasm64" || backend === "wasm32") {
+      const res = settleStudioVrmSpringBonesWithWasm(state, { dt, maxSteps, settleEps: epsilon });
+      return { steps: res.steps, maxDelta: res.maxDelta, settled: res.settled };
+    }
+    if (backend === "auto") {
+      const res = trySettleStudioVrmSpringBonesWithReadyWasm(state, { dt, maxSteps, settleEps: epsilon });
+      if (res) return { steps: res.steps, maxDelta: res.maxDelta, settled: res.settled };
+    }
+  }
   let steps = 0;
   let maxDelta = Number.POSITIVE_INFINITY;
   while (steps < maxSteps) {

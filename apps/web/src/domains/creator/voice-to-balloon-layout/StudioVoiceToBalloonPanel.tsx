@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   Copy,
   Download,
-  MessageSquareText,
   Mic,
   Plus,
   RotateCcw,
@@ -20,9 +19,12 @@ import {
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
+import { useI18n } from "@/shared/lib/i18n";
+
+import { VoiceBalloonStripSvg } from "./VoiceBalloonStripSvg";
+import { VoiceBalloonVisualPresetStrip } from "./VoiceBalloonVisualPresetStrip";
+
 import type {
-  BalloonGeometryKind,
-  LaidOutSpeechBalloon,
   SpeakerAlignment,
   VoiceEmotionTag,
   VoiceProsodyCue,
@@ -35,7 +37,6 @@ import {
   MIN_CHARS_PER_LINE_LIMIT,
   VOICE_BALLOON_PRESETS,
   VOICE_EMOTION_LABELS_KO,
-  buildBalloonSvgPath,
   findVoiceBalloonPresetById,
   layoutVoiceToBalloons,
   serializeVoiceBalloonLayout,
@@ -70,26 +71,11 @@ const ALIGNMENT_LABELS_KO: Readonly<Record<SpeakerAlignment, string>> = {
   right: "우측 화자",
 };
 
-function balloonSvgClassName(geometry: BalloonGeometryKind, isSelected: boolean): string {
-  const strokeTone = isSelected
-    ? "stroke-accent"
-    : geometry === "shout-spike"
-      ? "stroke-bad"
-      : geometry === "whisper-dashed"
-        ? "stroke-cool"
-        : geometry === "narration-rect"
-          ? "stroke-line-strong"
-          : "stroke-fg";
-
-  const fillTone =
-    geometry === "narration-rect"
-      ? "fill-raised"
-      : geometry === "shout-spike"
-        ? "fill-card"
-        : "fill-panel";
-
-  return `${fillTone} ${strokeTone}`;
-}
+const ALIGNMENT_LABELS_EN: Readonly<Record<SpeakerAlignment, string>> = {
+  left: "Left Speaker",
+  center: "Centered",
+  right: "Right Speaker",
+};
 
 function downloadJsonFile(filename: string, content: string): void {
   if (
@@ -109,57 +95,14 @@ function downloadJsonFile(filename: string, content: string): void {
   URL.revokeObjectURL(url);
 }
 
-function renderBalloonTail(balloon: LaidOutSpeechBalloon, isSelected: boolean): ReactElement | null {
-  const strokeClass = isSelected ? "stroke-accent" : "stroke-fg";
-  const { x, y, width, height, tailDirection, geometry } = balloon;
-
-  if (tailDirection === "none") return null;
-
-  if (geometry === "thought-cloud") {
-    const baseX = tailDirection === "bottom-left" ? x + width * 0.24 : x + width * 0.76;
-    const stepX = tailDirection === "bottom-left" ? -12 : 12;
-    return (
-      <g aria-hidden="true">
-        <circle
-          cx={baseX}
-          cy={y + height + 10}
-          r={6}
-          className={`fill-panel ${strokeClass}`}
-          strokeWidth={2}
-        />
-        <circle
-          cx={baseX + stepX}
-          cy={y + height + 21}
-          r={3.5}
-          className={`fill-panel ${strokeClass}`}
-          strokeWidth={1.8}
-        />
-      </g>
-    );
-  }
-
-  const tipX = tailDirection === "bottom-left" ? x + width * 0.16 : x + width * 0.84;
-  const rootLeft = tailDirection === "bottom-left" ? x + width * 0.24 : x + width * 0.68;
-  const rootRight = tailDirection === "bottom-left" ? x + width * 0.34 : x + width * 0.78;
-  const rootY = y + height - 6;
-  const tipY = y + height + 18;
-
-  return (
-    <path
-      d={`M ${rootLeft} ${rootY} L ${tipX} ${tipY} L ${rootRight} ${rootY} Z`}
-      className={`fill-panel ${strokeClass}`}
-      strokeWidth={geometry === "shout-spike" ? 2.6 : 2}
-      strokeDasharray={geometry === "whisper-dashed" ? "5 4" : undefined}
-      aria-hidden="true"
-    />
-  );
-}
-
 export function StudioVoiceToBalloonPanel({
   initialPresetId,
   className,
 }: StudioVoiceToBalloonPanelProps = {}): ReactElement {
   const uid = useId();
+  const lang = useI18n((state) => state.lang);
+  const isEn = lang.toLowerCase().startsWith("en");
+  const pick = (ko: string, en: string): string => (isEn ? en : ko);
   const initialPreset = findVoiceBalloonPresetById(initialPresetId);
 
   const [selectedPresetId, setSelectedPresetId] = useState<string>(initialPreset.id);
@@ -195,7 +138,12 @@ export function StudioVoiceToBalloonPanel({
     setSelectedPresetId(next.id);
     setCues(next.cues);
     setSelectedCueId(next.cues[0]?.id ?? "");
-    setNoticeText(`"${next.nameKo}" 프리셋으로 전환했어요.`);
+    setNoticeText(
+      pick(
+        `"${next.nameKo}" 프리셋으로 전환했어요.`,
+        `Switched to the "${next.id}" preset.`,
+      ),
+    );
   };
 
   const handleResetPreset = (): void => {
@@ -204,7 +152,12 @@ export function StudioVoiceToBalloonPanel({
     setMaxCharsPerLine(DEFAULT_MAX_CHARS_PER_LINE);
     setMinVerticalGutterPx(DEFAULT_MIN_VERTICAL_GUTTER_PX);
     setIncludeSfx(true);
-    setNoticeText("프리셋 기본 운율과 조판 설정으로 복원했어요.");
+    setNoticeText(
+      pick(
+        "프리셋 기본 운율과 조판 설정으로 복원했어요.",
+        "Restored default prosody and layout settings.",
+      ),
+    );
   };
 
   const updateSelectedCue = (patch: Partial<VoiceProsodyCue>): void => {
@@ -230,7 +183,7 @@ export function StudioVoiceToBalloonPanel({
     };
     setCues((prev) => [...prev, nextCue]);
     setSelectedCueId(nextId);
-    setNoticeText(`대사 #${nextIndex}을 추가했어요.`);
+    setNoticeText(pick(`대사 #${nextIndex}을 추가했어요.`, `Added line #${nextIndex}.`));
   };
 
   const handleCopyLayoutJson = async (): Promise<void> => {
@@ -238,19 +191,34 @@ export function StudioVoiceToBalloonPanel({
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(serialized);
-        setNoticeText("800px 말풍선 조판 JSON을 클립보드에 복사했어요.");
+        setNoticeText(
+          pick(
+            "800px 말풍선 조판 JSON을 클립보드에 복사했어요.",
+            "Copied 800px balloon layout JSON to clipboard.",
+          ),
+        );
         return;
       }
     } catch {
       // 클립보드 권한이 없는 환경에서는 안내 메시지만 표시한다.
     }
-    setNoticeText("조판 JSON 생성이 완료됐어요. 다운로드 버튼으로 저장할 수 있어요.");
+    setNoticeText(
+      pick(
+        "조판 JSON 생성이 완료됐어요. 다운로드 버튼으로 저장할 수 있어요.",
+        "Layout JSON ready. Use the download button to save it.",
+      ),
+    );
   };
 
   const handleDownloadLayoutJson = (): void => {
     const serialized = serializeVoiceBalloonLayout(layout);
     downloadJsonFile(`voice-balloon-layout-${activePreset.id}.json`, serialized);
-    setNoticeText(`voice-balloon-layout-${activePreset.id}.json 파일을 내보냈어요.`);
+    setNoticeText(
+      pick(
+        `voice-balloon-layout-${activePreset.id}.json 파일을 내보냈어요.`,
+        `Exported voice-balloon-layout-${activePreset.id}.json.`,
+      ),
+    );
   };
 
   return (
@@ -262,18 +230,31 @@ export function StudioVoiceToBalloonPanel({
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-accent">
             <Mic className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>음성 운율 → 웹툰 말풍선 자동 조판기</span>
+            <span>{pick("음성 리듬 말풍선 조판", "Voice-to-Balloon Layout")}</span>
           </div>
           <h2
             id={`${uid}-heading`}
             className="text-base font-bold tracking-tight text-fg [word-break:keep-all] md:text-lg"
           >
-            음성 리듬·억양 기반 800px 세로 스크롤 말풍선 레이아웃
+            {pick(
+              "음성 리듬·억양 기반 800px 세로 스크롤 말풍선 레이아웃",
+              "800px Vertical Scroll Speech-Balloon Layout from Voice Prosody",
+            )}
           </h2>
-          <p className="max-w-2xl text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            침묵 간격(ms), 피크 음압(dB), 피치 기울기, 감정 태그를 로컬에서 분석해 모바일 최적
-            한 줄 {maxCharsPerLine}자 이내 어절 줄바꿈과 0겹침 여백, 키네틱 SFX 배치를 자동 계산해요.
-          </p>
+          <details
+            data-testid="voice-balloon-rules-disclosure"
+            className="max-w-2xl rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-fg-2 [word-break:keep-all]"
+          >
+            <summary className="cursor-pointer select-none font-semibold text-fg-2">
+              {pick("대사 강약·침묵 분석 기준 보기", "Prosody & gutter rules")}
+            </summary>
+            <span className="mt-1 block leading-relaxed text-fg-2">
+              {pick(
+                `침묵 간격(ms), 피크 음압(dB), 피치 기울기, 감정 태그를 로컬에서 분석해 모바일 최적 한 줄 ${maxCharsPerLine}자 이내 어절 줄바꿈과 0겹침 여백, 키네틱 SFX 배치를 자동 계산해요.`,
+                `Analyzes silence pauses (ms), peak loudness (dB), pitch slope, and emotion tags locally to compute ${maxCharsPerLine}-char mobile wrapping, zero-overlap gutters, and kinetic SFX.`,
+              )}
+            </span>
+          </details>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -285,66 +266,75 @@ export function StudioVoiceToBalloonPanel({
             className={BTN_OUTLINE}
           >
             <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>JSON 복사</span>
+            <span>{pick("JSON 복사", "Copy JSON")}</span>
           </button>
           <button type="button" onClick={handleDownloadLayoutJson} className={BTN_PRIMARY}>
             <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>조판 JSON 저장</span>
+            <span>{pick("조판 JSON 저장", "Save Layout JSON")}</span>
           </button>
           <button type="button" onClick={handleResetPreset} className={BTN_OUTLINE}>
             <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>초기화</span>
+            <span>{pick("초기화", "Reset")}</span>
           </button>
         </div>
       </header>
 
-      {/* 프리셋 선택 + KPI 요약 */}
-      <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div role="group" aria-label="음성 대본 시나리오 프리셋" className="flex flex-wrap gap-2">
-          {VOICE_BALLOON_PRESETS.map((preset) => {
-            const isActive = preset.id === activePreset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => handleSelectPreset(preset.id)}
-                className={isActive ? BTN_CHIP_ACTIVE : BTN_OUTLINE}
-              >
-                <MessageSquareText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{preset.nameKo}</span>
-              </button>
-            );
-          })}
+      <VoiceBalloonVisualPresetStrip
+        isEn={isEn}
+        presets={VOICE_BALLOON_PRESETS}
+        activePresetId={activePreset.id}
+        balloons={layout.balloons}
+        onSelectPreset={handleSelectPreset}
+      />
+
+      {/* 핵심 겹침 검사 KPI + 보조 지표 접이식 */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded-xl border border-line bg-card px-3 py-2">
+          <div className="text-xs text-fg-3">{pick("겹침 검사", "Overlap Check")}</div>
+          <div className="mt-0.5 flex items-center gap-1 text-xs font-bold tabular-nums text-good">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {isEn
+                ? `${layout.overlapCheck.overlapCount} (0 overlap)`
+                : `${layout.overlapCheck.overlapCount}건 (0겹침)`}
+            </span>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-xs text-fg-3">겹침 검사</div>
-            <div className="mt-0.5 flex items-center gap-1 text-xs font-bold tabular-nums text-good">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{layout.overlapCheck.overlapCount}건 (0겹침)</span>
+        <details className="flex-1 rounded-xl border border-line bg-card px-3 py-2 text-xs">
+          <summary className="cursor-pointer select-none font-semibold text-fg-2 tabular-nums">
+            {pick(
+              `조판 지표 상세 · 말풍선 ${layout.balloons.length}개 · ${layout.stripHeightPx}px`,
+              `Layout metrics · ${layout.balloons.length} balloons · ${layout.stripHeightPx}px`,
+            )}
+          </summary>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="rounded-lg border border-line bg-panel px-2.5 py-1.5">
+              <div className="text-xs text-fg-3">{pick("생성 말풍선 · SFX", "Balloons · SFX")}</div>
+              <div className="mt-0.5 font-bold tabular-nums text-fg">
+                {isEn
+                  ? `${layout.balloons.length} · ${layout.sfxCallouts.length}`
+                  : `${layout.balloons.length}개 · ${layout.sfxCallouts.length}개`}
+              </div>
+            </div>
+            <div className="rounded-lg border border-line bg-panel px-2.5 py-1.5">
+              <div className="text-xs text-fg-3">{pick("최대 줄 폭", "Max Line Width")}</div>
+              <div className="mt-0.5 font-bold tabular-nums text-fg">
+                {isEn
+                  ? `${layout.maxLineVisualCharsObserved} / ${layout.maxCharsPerLine} ch`
+                  : `${layout.maxLineVisualCharsObserved} / ${layout.maxCharsPerLine}자`}
+              </div>
+            </div>
+            <div className="rounded-lg border border-line bg-panel px-2.5 py-1.5">
+              <div className="text-xs text-fg-3">{pick("예상 읽기 · 높이", "Read Time · Height")}</div>
+              <div className="mt-0.5 font-bold tabular-nums text-fg">
+                {isEn
+                  ? `${layout.estimatedReadTimeSec}s · ${layout.stripHeightPx}px`
+                  : `${layout.estimatedReadTimeSec}초 · ${layout.stripHeightPx}px`}
+              </div>
             </div>
           </div>
-          <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-xs text-fg-3">생성 말풍선 · SFX</div>
-            <div className="mt-0.5 text-xs font-bold tabular-nums text-fg">
-              {layout.balloons.length}개 · {layout.sfxCallouts.length}개
-            </div>
-          </div>
-          <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-xs text-fg-3">최대 줄 폭</div>
-            <div className="mt-0.5 text-xs font-bold tabular-nums text-fg">
-              {layout.maxLineVisualCharsObserved} / {layout.maxCharsPerLine}자
-            </div>
-          </div>
-          <div className="rounded-xl border border-line bg-card px-3 py-2">
-            <div className="text-xs text-fg-3">예상 읽기 · 높이</div>
-            <div className="mt-0.5 text-xs font-bold tabular-nums text-fg">
-              {layout.estimatedReadTimeSec}초 · {layout.stripHeightPx}px
-            </div>
-          </div>
-        </div>
+        </details>
       </div>
 
       {noticeText ? (
@@ -365,7 +355,7 @@ export function StudioVoiceToBalloonPanel({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                <span>모바일 조판 규칙 (800px 스트립)</span>
+                <span>{pick("모바일 조판 규칙 (800px 스트립)", "Mobile Layout Rules (800px Strip)")}</span>
               </div>
               <button
                 type="button"
@@ -374,60 +364,76 @@ export function StudioVoiceToBalloonPanel({
                 className={includeSfx ? BTN_CHIP_ACTIVE : BTN_OUTLINE}
               >
                 <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>키네틱 SFX {includeSfx ? "켜짐" : "꺼짐"}</span>
+                <span>
+                  {isEn
+                    ? `Kinetic SFX ${includeSfx ? "On" : "Off"}`
+                    : `키네틱 SFX ${includeSfx ? "켜짐" : "꺼짐"}`}
+                </span>
               </button>
             </div>
 
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor={`${uid}-max-chars`} className="font-medium text-fg-2">
-                    줄당 최대 글자수
-                  </label>
-                  <span className="font-semibold tabular-nums text-fg">{maxCharsPerLine}자</span>
+            <details className="mt-2.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs">
+              <summary className="cursor-pointer select-none font-semibold text-fg-2 tabular-nums">
+                {pick(
+                  `줄 폭·여백 세부 조정 (${maxCharsPerLine}자 · ${minVerticalGutterPx}px)`,
+                  `Line width & gutter (${maxCharsPerLine} ch · ${minVerticalGutterPx}px)`,
+                )}
+              </summary>
+              <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <label htmlFor={`${uid}-max-chars`} className="font-medium text-fg-2">
+                      {pick("줄당 최대 글자수", "Max Chars / Line")}
+                    </label>
+                    <span className="font-semibold tabular-nums text-fg">
+                      {isEn ? `${maxCharsPerLine} ch` : `${maxCharsPerLine}자`}
+                    </span>
+                  </div>
+                  <input
+                    id={`${uid}-max-chars`}
+                    type="range"
+                    min={MIN_CHARS_PER_LINE_LIMIT}
+                    max={MAX_CHARS_PER_LINE_LIMIT}
+                    step={1}
+                    value={maxCharsPerLine}
+                    onChange={(event) => setMaxCharsPerLine(Number(event.target.value))}
+                    className="w-full accent-accent"
+                  />
                 </div>
-                <input
-                  id={`${uid}-max-chars`}
-                  type="range"
-                  min={MIN_CHARS_PER_LINE_LIMIT}
-                  max={MAX_CHARS_PER_LINE_LIMIT}
-                  step={1}
-                  value={maxCharsPerLine}
-                  onChange={(event) => setMaxCharsPerLine(Number(event.target.value))}
-                  className="w-full accent-accent"
-                />
-              </div>
 
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor={`${uid}-min-gutter`} className="font-medium text-fg-2">
-                    최소 세로 여백
-                  </label>
-                  <span className="font-semibold tabular-nums text-fg">{minVerticalGutterPx}px</span>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <label htmlFor={`${uid}-min-gutter`} className="font-medium text-fg-2">
+                      {pick("최소 세로 여백", "Min Vertical Gutter")}
+                    </label>
+                    <span className="font-semibold tabular-nums text-fg">{minVerticalGutterPx}px</span>
+                  </div>
+                  <input
+                    id={`${uid}-min-gutter`}
+                    type="range"
+                    min={22}
+                    max={72}
+                    step={2}
+                    value={minVerticalGutterPx}
+                    onChange={(event) => setMinVerticalGutterPx(Number(event.target.value))}
+                    className="w-full accent-accent"
+                  />
                 </div>
-                <input
-                  id={`${uid}-min-gutter`}
-                  type="range"
-                  min={22}
-                  max={72}
-                  step={2}
-                  value={minVerticalGutterPx}
-                  onChange={(event) => setMinVerticalGutterPx(Number(event.target.value))}
-                  className="w-full accent-accent"
-                />
               </div>
-            </div>
+            </details>
           </div>
 
           {/* 큐 리스트 */}
           <div className="rounded-xl border border-line bg-card p-3.5">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-xs font-semibold text-fg">
-                음성 트랜스크립트 큐 ({cues.length}건 · {activePreset.genreKo})
+                {isEn
+                  ? `Voice Transcript Cues (${cues.length})`
+                  : `음성 트랜스크립트 큐 (${cues.length}건 · ${activePreset.genreKo})`}
               </h3>
               <button type="button" onClick={handleAddCue} className={BTN_OUTLINE}>
                 <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>대사 추가</span>
+                <span>{pick("대사 추가", "Add Line")}</span>
               </button>
             </div>
 
@@ -465,7 +471,7 @@ export function StudioVoiceToBalloonPanel({
                         ) : null}
                       </div>
                     </div>
-                    <p className="text-xs leading-snug text-fg-2 [word-break:keep-all]">{cue.text}</p>
+                    <span className="text-xs leading-snug text-fg-2 [word-break:keep-all]">{cue.text}</span>
                   </button>
                 );
               })}
@@ -477,13 +483,15 @@ export function StudioVoiceToBalloonPanel({
             <div className="rounded-xl border border-line bg-card p-3.5">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                 <Volume2 className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-                <span>선택 대사 운율 조정 — {selectedCue.speaker}</span>
+                <span>
+                  {pick(`선택 대사 운율 조정 — ${selectedCue.speaker}`, `Cue Prosody Editor — ${selectedCue.speaker}`)}
+                </span>
               </div>
 
               <div className="mt-3 space-y-3">
                 <div className="space-y-1">
                   <label htmlFor={`${uid}-cue-text`} className="block text-xs font-medium text-fg-2">
-                    대사 내용 (한글 어절 유지 · 자동 분할)
+                    {pick("대사 내용 (한글 어절 유지 · 자동 분할)", "Dialogue Text (Auto Wrap & Split)")}
                   </label>
                   <textarea
                     id={`${uid}-cue-text`}
@@ -497,7 +505,7 @@ export function StudioVoiceToBalloonPanel({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1">
                     <label htmlFor={`${uid}-cue-emotion`} className="block text-xs font-medium text-fg-2">
-                      감정·발화 태그
+                      {pick("감정·발화 태그", "Emotion Tag")}
                     </label>
                     <select
                       id={`${uid}-cue-emotion`}
@@ -509,7 +517,7 @@ export function StudioVoiceToBalloonPanel({
                     >
                       {EMOTION_OPTIONS.map((tag) => (
                         <option key={tag} value={tag}>
-                          {VOICE_EMOTION_LABELS_KO[tag]}
+                          {isEn ? tag : VOICE_EMOTION_LABELS_KO[tag]}
                         </option>
                       ))}
                     </select>
@@ -517,7 +525,7 @@ export function StudioVoiceToBalloonPanel({
 
                   <div className="space-y-1">
                     <label htmlFor={`${uid}-cue-align`} className="block text-xs font-medium text-fg-2">
-                      화자 가로 정렬
+                      {pick("화자 가로 정렬", "Speaker Alignment")}
                     </label>
                     <select
                       id={`${uid}-cue-align`}
@@ -529,232 +537,102 @@ export function StudioVoiceToBalloonPanel({
                     >
                       {(["left", "center", "right"] as const).map((align) => (
                         <option key={align} value={align}>
-                          {ALIGNMENT_LABELS_KO[align]}
+                          {isEn ? ALIGNMENT_LABELS_EN[align] : ALIGNMENT_LABELS_KO[align]}
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <label htmlFor={`${uid}-cue-db`} className="text-fg-2">
-                        피크 음압
-                      </label>
-                      <span className="font-semibold tabular-nums text-fg">
-                        {selectedCue.peakDb.toFixed(1)}dB
-                      </span>
+                <details className="rounded-lg border border-line bg-panel px-3 py-2 text-xs">
+                  <summary className="cursor-pointer select-none font-semibold text-fg-2 tabular-nums">
+                    {pick(
+                      `세부 운율 슬라이더 (${selectedCue.peakDb.toFixed(1)}dB · ${selectedCue.pauseBeforeMs}ms)`,
+                      `Fine prosody sliders (${selectedCue.peakDb.toFixed(1)}dB · ${selectedCue.pauseBeforeMs}ms)`,
+                    )}
+                  </summary>
+                  <div className="mt-2.5 grid gap-3 sm:grid-cols-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <label htmlFor={`${uid}-cue-db`} className="text-fg-2">
+                          {pick("피크 음압", "Peak dB")}
+                        </label>
+                        <span className="font-semibold tabular-nums text-fg">
+                          {selectedCue.peakDb.toFixed(1)}dB
+                        </span>
+                      </div>
+                      <input
+                        id={`${uid}-cue-db`}
+                        type="range"
+                        min={-28}
+                        max={0}
+                        step={0.5}
+                        value={selectedCue.peakDb}
+                        onChange={(event) => updateSelectedCue({ peakDb: Number(event.target.value) })}
+                        className="w-full accent-accent"
+                      />
                     </div>
-                    <input
-                      id={`${uid}-cue-db`}
-                      type="range"
-                      min={-28}
-                      max={0}
-                      step={0.5}
-                      value={selectedCue.peakDb}
-                      onChange={(event) => updateSelectedCue({ peakDb: Number(event.target.value) })}
-                      className="w-full accent-accent"
-                    />
-                  </div>
 
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <label htmlFor={`${uid}-cue-pause`} className="text-fg-2">
-                        선행 침묵
-                      </label>
-                      <span className="font-semibold tabular-nums text-fg">
-                        {selectedCue.pauseBeforeMs}ms
-                      </span>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <label htmlFor={`${uid}-cue-pause`} className="text-fg-2">
+                          {pick("선행 침묵", "Pre-Pause")}
+                        </label>
+                        <span className="font-semibold tabular-nums text-fg">
+                          {selectedCue.pauseBeforeMs}ms
+                        </span>
+                      </div>
+                      <input
+                        id={`${uid}-cue-pause`}
+                        type="range"
+                        min={0}
+                        max={1800}
+                        step={40}
+                        value={selectedCue.pauseBeforeMs}
+                        onChange={(event) =>
+                          updateSelectedCue({ pauseBeforeMs: Number(event.target.value) })
+                        }
+                        className="w-full accent-accent"
+                      />
                     </div>
-                    <input
-                      id={`${uid}-cue-pause`}
-                      type="range"
-                      min={0}
-                      max={1800}
-                      step={40}
-                      value={selectedCue.pauseBeforeMs}
-                      onChange={(event) =>
-                        updateSelectedCue({ pauseBeforeMs: Number(event.target.value) })
-                      }
-                      className="w-full accent-accent"
-                    />
-                  </div>
 
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <label htmlFor={`${uid}-cue-pitch`} className="text-fg-2">
-                        피치 기울기
-                      </label>
-                      <span className="font-semibold tabular-nums text-fg">
-                        {selectedCue.pitchSlopeSemitones > 0 ? "+" : ""}
-                        {selectedCue.pitchSlopeSemitones.toFixed(1)}st
-                      </span>
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <label htmlFor={`${uid}-cue-pitch`} className="text-fg-2">
+                          {pick("피치 기울기", "Pitch Slope")}
+                        </label>
+                        <span className="font-semibold tabular-nums text-fg">
+                          {selectedCue.pitchSlopeSemitones > 0 ? "+" : ""}
+                          {selectedCue.pitchSlopeSemitones.toFixed(1)}st
+                        </span>
+                      </div>
+                      <input
+                        id={`${uid}-cue-pitch`}
+                        type="range"
+                        min={-6}
+                        max={9}
+                        step={0.2}
+                        value={selectedCue.pitchSlopeSemitones}
+                        onChange={(event) =>
+                          updateSelectedCue({ pitchSlopeSemitones: Number(event.target.value) })
+                        }
+                        className="w-full accent-accent"
+                      />
                     </div>
-                    <input
-                      id={`${uid}-cue-pitch`}
-                      type="range"
-                      min={-6}
-                      max={9}
-                      step={0.2}
-                      value={selectedCue.pitchSlopeSemitones}
-                      onChange={(event) =>
-                        updateSelectedCue({ pitchSlopeSemitones: Number(event.target.value) })
-                      }
-                      className="w-full accent-accent"
-                    />
                   </div>
-                </div>
+                </details>
               </div>
             </div>
           ) : null}
         </div>
 
         {/* 우측: 800px 세로 웹툰 스트립 SVG 실시간 프리뷰 */}
-        <div className="flex flex-col rounded-xl border border-line bg-canvas p-3">
-          <div className="mb-2 flex items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-fg">800px 세로 스트립 실시간 미리보기</span>
-            <span className="tabular-nums text-fg-3">
-              최소 간격 {layout.overlapCheck.minVerticalGapPx}px · 리듬 {layout.rhythmVarianceScore}점
-            </span>
-          </div>
-
-          <div className="max-h-[640px] overflow-y-auto rounded-lg border border-line bg-panel p-2">
-            <svg
-              role="img"
-              aria-label="800px 웹툰 세로 스크롤 말풍선 자동 조판 미리보기"
-              viewBox={`0 0 ${layout.stripWidthPx} ${layout.stripHeightPx}`}
-              className="mx-auto block h-auto w-full max-w-[380px]"
-            >
-              {/* 800px 캔버스 배경 및 안전 여백 가이드 */}
-              <rect
-                x={0}
-                y={0}
-                width={layout.stripWidthPx}
-                height={layout.stripHeightPx}
-                className="fill-canvas stroke-line"
-                strokeWidth={2}
-              />
-              <line
-                x1={44}
-                y1={0}
-                x2={44}
-                y2={layout.stripHeightPx}
-                className="stroke-line"
-                strokeDasharray="6 6"
-                strokeWidth={1.5}
-              />
-              <line
-                x1={layout.stripWidthPx - 44}
-                y1={0}
-                x2={layout.stripWidthPx - 44}
-                y2={layout.stripHeightPx}
-                className="stroke-line"
-                strokeDasharray="6 6"
-                strokeWidth={1.5}
-              />
-
-              {/* 말풍선 렌더링 */}
-              {layout.balloons.map((balloon) => {
-                const isSelected = balloon.sourceCueId === selectedCue?.id;
-                const dPath = buildBalloonSvgPath(balloon);
-                const centerX = balloon.x + balloon.width / 2;
-                const totalTextHeight = balloon.lines.length * balloon.lineHeightPx;
-                const startY =
-                  balloon.y +
-                  (balloon.height - totalTextHeight) / 2 +
-                  balloon.fontSizePx * 0.86;
-
-                return (
-                  <g key={balloon.id}>
-                    {balloon.pauseGutterPx > 0 ? (
-                      <text
-                        x={layout.stripWidthPx / 2}
-                        y={Math.max(18, balloon.y - 10)}
-                        textAnchor="middle"
-                        className="fill-fg-3 text-[13px] font-medium tabular-nums"
-                      >
-                        여백 +{balloon.pauseGutterPx}px
-                      </text>
-                    ) : null}
-
-                    {renderBalloonTail(balloon, isSelected)}
-
-                    <path
-                      d={dPath}
-                      className={`cursor-pointer ${balloonSvgClassName(balloon.geometry, isSelected)}`}
-                      strokeWidth={isSelected ? 4 : balloon.geometry === "shout-spike" ? 3.2 : 2.2}
-                      strokeDasharray={balloon.geometry === "whisper-dashed" ? "10 7" : undefined}
-                      onClick={() => setSelectedCueId(balloon.sourceCueId)}
-                    />
-
-                    {balloon.lines.map((lineText, lineIndex) => (
-                      <text
-                        key={`${balloon.id}-line-${lineIndex}`}
-                        x={centerX}
-                        y={startY + lineIndex * balloon.lineHeightPx}
-                        textAnchor="middle"
-                        fontSize={balloon.fontSizePx}
-                        fontWeight={balloon.fontWeight}
-                        className="pointer-events-none select-none fill-fg"
-                      >
-                        {lineText}
-                      </text>
-                    ))}
-
-                    <text
-                      x={balloon.x + 8}
-                      y={balloon.y - 6}
-                      className="fill-fg-3 text-[12px] font-semibold"
-                    >
-                      {balloon.speaker} · {BALLOON_GEOMETRY_META_KO[balloon.geometry].labelKo}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* 키네틱 SFX 콜아웃 렌더링 */}
-              {layout.sfxCallouts.map((sfx) => {
-                const cx = sfx.x + sfx.width / 2;
-                const cy = sfx.y + sfx.height / 2;
-                const toneClass =
-                  sfx.emphasis === "impact"
-                    ? "fill-bad"
-                    : sfx.emphasis === "freeze"
-                      ? "fill-cool"
-                      : "fill-accent";
-                return (
-                  <g
-                    key={sfx.id}
-                    transform={`rotate(${sfx.rotationDeg} ${cx} ${cy})`}
-                    aria-label={`효과음 ${sfx.text}`}
-                  >
-                    <rect
-                      x={sfx.x}
-                      y={sfx.y}
-                      width={sfx.width}
-                      height={sfx.height}
-                      rx={10}
-                      className="fill-raised stroke-line-strong"
-                      strokeDasharray="4 4"
-                      strokeWidth={1.5}
-                    />
-                    <text
-                      x={cx}
-                      y={cy + sfx.fontSizePx * 0.34}
-                      textAnchor="middle"
-                      fontSize={sfx.fontSizePx}
-                      fontWeight={800}
-                      className={toneClass}
-                    >
-                      {sfx.text}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-        </div>
+        <VoiceBalloonStripSvg
+          isEn={isEn}
+          layout={layout}
+          selectedCueId={selectedCue?.id}
+          onSelectCue={setSelectedCueId}
+        />
       </div>
     </section>
   );

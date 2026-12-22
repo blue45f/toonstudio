@@ -19,6 +19,7 @@ import { CharacterShaperLandingGuide } from "./character-platform/sculpt-workspa
 import { CharacterShaperLandingHero } from "./character-platform/sculpt-workspace/landing/CharacterSculptLandingHero";
 import { CharacterShaperLandingSteps } from "./character-platform/sculpt-workspace/landing/CharacterSculptLandingSteps";
 import { useCharacterShaperEditorEntry } from "./character-platform/sculpt-workspace/landing/use-character-sculpt-editor-entry";
+import { CharacterSculptCraftHeroStrip } from "./character-platform/CharacterSculptCraftHeroStrip";
 
 import "./scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 
@@ -136,6 +137,7 @@ export function CharacterShaperLandingPage() {
         editor={{ ...editor, webglBlocked: editor.webglBlocked || webglStatus === "unsupported", close: handleCloseEditor }}
       />
       <CharacterShaperLandingSteps />
+      <CharacterSculptCraftHeroStrip />
       <section className="mx-auto max-w-7xl space-y-4 px-4 pb-6 pt-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button

@@ -13,17 +13,32 @@ use std::fmt;
 
 pub mod cpu_isa;
 pub mod ipc_protocol;
+pub mod scene3d_batch_pipeline;
 pub mod scheduler;
 pub mod simd_compositor;
 pub mod vendors;
 
+pub use scene3d_batch_pipeline as batch3d_pipeline;
 pub use cpu_isa::{detect_host_cpu_isa, CpuIsaProfile};
 pub use ipc_protocol::{
     crc32_ieee, decode_ipc_packet, encode_ipc_packet, FrameBudgetDecision, FrameLatencyBudgetGuard,
     IpcFramePacket, IpcPacketKind, SharedMemoryHandleMeta, FLAG_FALLBACK_WEBGPU,
     FLAG_LOW_LATENCY_MARK, FLAG_MULTI_FRAME_GEN, FLAG_NPU_ASSISTED, FLAG_ZERO_COPY_SHM,
-    IPC_HEADER_BYTES, IPC_MAGIC, IPC_MAX_PAYLOAD_BYTES, IPC_MIN_PACKET_BYTES, IPC_PROTOCOL_VERSION,
-    IPC_TRAILER_BYTES,
+    IPC_HEADER_BYTES, IPC_MAGIC, IPC_MAX_BATCH3D_PAYLOAD_BYTES, IPC_MAX_PAYLOAD_BYTES,
+    IPC_MIN_PACKET_BYTES, IPC_PROTOCOL_VERSION, IPC_TRAILER_BYTES,
+};
+pub use scene3d_batch_pipeline::{
+    build_minimal_test_glb, decode_batch3d_glb_preflight_request,
+    decode_batch3d_glb_preflight_response, decode_batch3d_lt_bake_request,
+    decode_batch3d_lt_bake_response, encode_batch3d_glb_preflight_request,
+    encode_batch3d_glb_preflight_response, encode_batch3d_lt_bake_request,
+    encode_batch3d_lt_bake_response, execute_batch3d_glb_preflight, execute_batch3d_lt_bake,
+    run_batch3d_ipc_self_test_json, Batch3dGlbPreflightBatchResult, Batch3dGlbPreflightBudget,
+    Batch3dGlbPreflightItem, Batch3dGlbPreflightItemResult, Batch3dGlbPreflightProfile,
+    Batch3dGlbPreflightViolationMask, Batch3dLtBakeBatchResult, Batch3dLtShotInput,
+    Batch3dLtShotOutput, Batch3dLtToneMode, BATCH3D_GLB_GROUND_Y_TOLERANCE_M,
+    BATCH3D_LT_OUTPUT_FLAG_COMPOSITE_RGBA, BATCH3D_LT_OUTPUT_FLAG_LINE_RGBA,
+    BATCH3D_LT_OUTPUT_FLAG_TONE_RGBA, BATCH3D_PAYLOAD_VERSION,
 };
 pub use scheduler::{
     select_backend_priority_plan, BackendPriorityInput, BackendPriorityPlan, FrameCompletionReport,
@@ -94,9 +109,8 @@ pub enum BridgeError {
         last_sequence: u64,
         received_sequence: u64,
     },
-    InvalidFrameBudget {
-        frame_budget_us: u32,
-    },
+    InvalidFrameBudget { frame_budget_us: u32 },
+    InvalidBatchPayload { field: &'static str, reason: String },
 }
 
 impl fmt::Display for BridgeError {
@@ -186,6 +200,9 @@ impl fmt::Display for BridgeError {
             }
             Self::InvalidFrameBudget { frame_budget_us } => {
                 write!(f, "프레임 지연 예산은 0보다 커야 합니다: {frame_budget_us}")
+            }
+            Self::InvalidBatchPayload { field, reason } => {
+                write!(f, "3D 배치 페이로드 오류({field}): {reason}")
             }
         }
     }

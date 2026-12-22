@@ -13,16 +13,19 @@ use std::process::{Command, ExitCode};
 use std::time::Instant;
 
 use studio_native_gpu_npu_bridge::{
-    active_simd_backend_name, decode_ipc_packet, detect_host_cpu_isa, encode_ipc_packet,
-    format_host_probe_descriptor, negotiate_native_bridge_session, parse_host_probe_descriptor,
-    BridgeError, FrameBudgetDecision, FrameLatencyBudgetGuard, GpuVendor, GraphicsBackend,
-    HostHardwareProbe, HostOs, IpcFramePacket, IpcPacketKind, LowLatencyKind,
-    NativeBridgeSessionPlan, NpuBackend, SharedMemoryHandleMeta, UpscalerKind, ZeroCopyTransport,
-    FLAG_FALLBACK_WEBGPU, FLAG_ZERO_COPY_SHM, IPC_HEADER_BYTES, IPC_MAX_PAYLOAD_BYTES,
-    IPC_PROTOCOL_VERSION, IPC_TRAILER_BYTES,
+    active_simd_backend_name, decode_batch3d_glb_preflight_request, decode_batch3d_lt_bake_request,
+    decode_ipc_packet, detect_host_cpu_isa, encode_batch3d_glb_preflight_response,
+    encode_batch3d_lt_bake_response, encode_ipc_packet, execute_batch3d_glb_preflight,
+    execute_batch3d_lt_bake, format_host_probe_descriptor, negotiate_native_bridge_session,
+    parse_host_probe_descriptor, run_batch3d_ipc_self_test_json, BridgeError, FrameBudgetDecision,
+    FrameLatencyBudgetGuard, GpuVendor, GraphicsBackend, HostHardwareProbe, HostOs, IpcFramePacket,
+    IpcPacketKind, LowLatencyKind, NativeBridgeSessionPlan, NpuBackend, SharedMemoryHandleMeta,
+    UpscalerKind, ZeroCopyTransport, FLAG_FALLBACK_WEBGPU, FLAG_ZERO_COPY_SHM, IPC_HEADER_BYTES,
+    IPC_MAX_BATCH3D_PAYLOAD_BYTES, IPC_MAX_PAYLOAD_BYTES, IPC_PROTOCOL_VERSION, IPC_TRAILER_BYTES,
 };
 
-const MAX_FRAMED_PACKET_BYTES: usize = IPC_HEADER_BYTES + IPC_MAX_PAYLOAD_BYTES + IPC_TRAILER_BYTES;
+const MAX_FRAMED_PACKET_BYTES: usize =
+    IPC_HEADER_BYTES + IPC_MAX_BATCH3D_PAYLOAD_BYTES + IPC_TRAILER_BYTES;
 const DEFAULT_OVERRUN_FALLBACK_THRESHOLD: u32 = 3;
 
 fn run_command_trimmed(program: &str, args: &[&str]) -> Option<String> {
@@ -518,6 +521,50 @@ impl DaemonSessionState {
                     payload.into_bytes(),
                 ))
             }
+            IpcPacketKind::Batch3dLtBakeRequest => {
+                let shots = decode_batch3d_lt_bake_request(&packet.payload)?;
+                let result = execute_batch3d_lt_bake(&shots)?;
+                let payload = encode_batch3d_lt_bake_response(&result)?;
+                let budget_us = if packet.frame_budget_us > 0 {
+                    packet.frame_budget_us
+                } else {
+                    self.active_plan.frame_budget_us
+                };
+                let latency_us = elapsed_us();
+                let mut reply = self.reply_packet(
+                    IpcPacketKind::Batch3dLtBakeResponse,
+                    packet.sequence,
+                    latency_us,
+                    payload,
+                );
+                reply.frame_budget_us = budget_us;
+                if budget_us > 0 && latency_us > budget_us {
+                    reply.flags |= FLAG_FALLBACK_WEBGPU;
+                }
+                Ok(reply)
+            }
+            IpcPacketKind::Batch3dGlbPreflightRequest => {
+                let items = decode_batch3d_glb_preflight_request(&packet.payload)?;
+                let result = execute_batch3d_glb_preflight(&items)?;
+                let payload = encode_batch3d_glb_preflight_response(&result)?;
+                let budget_us = if packet.frame_budget_us > 0 {
+                    packet.frame_budget_us
+                } else {
+                    self.active_plan.frame_budget_us
+                };
+                let latency_us = elapsed_us();
+                let mut reply = self.reply_packet(
+                    IpcPacketKind::Batch3dGlbPreflightResponse,
+                    packet.sequence,
+                    latency_us,
+                    payload,
+                );
+                reply.frame_budget_us = budget_us;
+                if budget_us > 0 && latency_us > budget_us {
+                    reply.flags |= FLAG_FALLBACK_WEBGPU;
+                }
+                Ok(reply)
+            }
             other => Ok(self.build_error_packet(
                 Some(packet.sequence),
                 &format!("지원하지 않는 요청 패킷 종류: {other:?}"),
@@ -605,6 +652,17 @@ fn run_cli() -> Result<(), String> {
         let mut stdout = io::stdout().lock();
         writeln!(stdout, "{}", format_probe_host_json(&host_probe, &plan))
             .map_err(|e| format!("stdout 출력 실패: {e}"))?;
+        return stdout
+            .flush()
+            .map_err(|e| format!("stdout flush 실패: {e}"));
+    }
+    if env::args().skip(1).any(|arg| arg == "--batch3d-self-test") {
+        let mut state = DaemonSessionState::new(host_probe)
+            .map_err(|e| format!("데몬 세션 초기화 실패: {e}"))?;
+        let json = run_batch3d_ipc_self_test_json(|raw| state.process_raw_frame(raw))
+            .map_err(|e| format!("3D 배치 셀프 테스트 실패: {e}"))?;
+        let mut stdout = io::stdout().lock();
+        writeln!(stdout, "{json}").map_err(|e| format!("stdout 출력 실패: {e}"))?;
         return stdout
             .flush()
             .map_err(|e| format!("stdout flush 실패: {e}"));
@@ -710,5 +768,15 @@ mod tests {
         assert!(String::from_utf8_lossy(&resps[3].payload).contains("CRC-32"));
         assert_eq!(resps[4].kind, IpcPacketKind::Heartbeat);
         assert!(String::from_utf8_lossy(&resps[4].payload).contains("alive=true;frames=2"));
+    }
+
+    #[test]
+    fn batch3d_self_test_roundtrips_through_daemon_process_raw_frame() {
+        let mut state = DaemonSessionState::new(detect_real_host_probe()).expect("세션 초기화");
+        let json = run_batch3d_ipc_self_test_json(|raw| state.process_raw_frame(raw))
+            .expect("Batch3d 데몬 셀프 테스트 성공");
+        assert!(json.contains("\"ok\":true"));
+        assert!(json.contains("\"shot_count\":2"));
+        assert!(json.contains("\"passed_count\":1,\"failed_count\":1"));
     }
 }

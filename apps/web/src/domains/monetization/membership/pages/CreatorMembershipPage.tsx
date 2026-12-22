@@ -6,7 +6,7 @@
  */
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import "../../monetization-i18n";
-import { Crown, Eye, FileSpreadsheet, Pencil, Plus, Search, Users } from "lucide-react";
+import { ChevronDown, Crown, Eye, FileSpreadsheet, Pencil, Plus, Search, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useInRouterContext, useNavigate } from "react-router-dom";
 
@@ -15,6 +15,7 @@ import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-i
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -155,21 +156,41 @@ function CreatorMembershipPageContent({
 
   if (!authenticated) {
     return (
-      <Container className="py-10">
-        <div className="py-8 text-center">
-          <Crown className="mx-auto h-10 w-10 text-fg-3/50" aria-hidden />
-          <h1 className="mt-3 text-xl font-bold text-fg">{t("membership.creatorPage.title")}</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-fg-3">
-            {t("membership.creatorPage.loginRequired")}
-          </p>
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "creator-membership", mode: "login" })}
-            className={cn(buttonClass({ variant: "solid" }), "mt-4 min-h-11")}
-          >
-            {t("membership.creatorPage.login")}
-          </button>
-        </div>
+      <Container className="py-10 [word-break:keep-all]">
+        <header className="mb-4 flex items-center gap-2">
+          <Crown className="h-6 w-6 text-accent" aria-hidden />
+          <h1 className="m-0 text-2xl font-bold text-fg">{t("membership.creatorPage.title")}</h1>
+        </header>
+        <AtelierPageVisualHero
+          imageSrc="/brand/atelier-page-heroes/hero-creator-membership.webp"
+          imageAlt={pickLang(
+            "팬 후원 등급 카드와 정기 수익 흐름을 한눈에 정리한 창작자 멤버십 일러스트",
+            "Illustration of creator membership tier cards and monthly recurring revenue overview",
+          )}
+          eyebrow={pickLang("창작자 후원 · 정기 멤버십", "Creator membership · recurring")}
+          title={pickLang("후원 등급 한눈에 관리", "Manage supporter tiers clearly")}
+          subtitle={pickLang(
+            "팬 후원 등급을 만들고 월 정기 수익을 바로 확인해요.",
+            "Create fan supporter tiers and track monthly recurring revenue at a glance.",
+          )}
+          chips={[
+            { label: pickLang("용도", "Purpose"), value: pickLang("팬 후원", "Fan support") },
+            { label: pickLang("정기 수익", "Recurring"), value: pickLang("월 단위", "Monthly") },
+          ]}
+          actions={
+            <button
+              type="button"
+              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "creator-membership", mode: "login" })}
+              className={cn(buttonClass({ variant: "solid" }), "min-h-11")}
+            >
+              {t("membership.creatorPage.login")}
+            </button>
+          }
+          disclosureLabel={pickLang("이용·로그인 안내", "Sign-in guide")}
+          disclosureCount={1}
+        >
+          <p className="m-0">{t("membership.creatorPage.loginRequired")}</p>
+        </AtelierPageVisualHero>
         <SiteDisclosure title={pickLang("수익화 메뉴", "Monetization menu")} className="mt-5">
           <CreatorMonetizationNav current="/creator/membership" />
         </SiteDisclosure>
@@ -179,17 +200,18 @@ function CreatorMembershipPageContent({
 
   const monthlyRecurring = sumMonthlyRecurring(tiers);
   const annualRecurring = monthlyRecurring * 12;
+  const totalMembers = tiers.reduce((sum, tier) => sum + tier.memberCount, 0);
+  const formattedMonthly = isKo
+    ? formatMembershipKrw(monthlyRecurring)
+    : `${monthlyRecurring.toLocaleString("en-US")} KRW`;
 
   return (
-    <Container className="py-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-fg">
-            <Crown className="h-6 w-6 text-accent" aria-hidden />
-            {t("membership.creatorPage.title")}
-          </h1>
-          <p className="mt-1 text-sm text-fg-3">{t("membership.creatorPage.subtitle")}</p>
-        </div>
+    <Container className="space-y-5 py-8 [word-break:keep-all]">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="m-0 flex items-center gap-2 text-2xl font-bold text-fg">
+          <Crown className="h-6 w-6 text-accent" aria-hidden />
+          {t("membership.creatorPage.title")}
+        </h1>
         <div className="flex flex-wrap gap-2">
           {tiers.length > 0 && (
             <button
@@ -220,8 +242,46 @@ function CreatorMembershipPageContent({
         </div>
       </header>
 
+      <AtelierPageVisualHero
+        imageSrc="/brand/atelier-page-heroes/hero-creator-membership.webp"
+        imageAlt={pickLang(
+          "팬 후원 등급 카드와 정기 수익 흐름을 한눈에 정리한 창작자 멤버십 일러스트",
+          "Illustration of creator membership tier cards and monthly recurring revenue overview",
+        )}
+        eyebrow={pickLang("창작자 후원 · 정기 멤버십", "Creator membership · recurring")}
+        title={pickLang("후원 등급 한눈에 관리", "Manage supporter tiers clearly")}
+        subtitle={pickLang(
+          "팬 후원 등급을 만들고 월 정기 수익을 바로 확인해요.",
+          "Create fan supporter tiers and track monthly recurring revenue at a glance.",
+        )}
+        chips={
+          tiers.length > 0
+            ? [
+                { label: t("membership.creatorPage.statTiers"), value: String(tiers.length) },
+                { label: t("membership.creatorPage.statMembers"), value: String(totalMembers) },
+                { label: t("membership.creatorPage.statMonthly"), value: formattedMonthly },
+              ]
+            : [
+                { label: t("membership.creatorPage.statTiers"), value: "0" },
+                { label: pickLang("상태", "Status"), value: pickLang("준비 중", "Draft") },
+              ]
+        }
+        disclosureLabel={pickLang("운영·연간 환산 수익 안내", "Guide & annualized projection")}
+        disclosureCount={tiers.length > 0 ? 2 : 1}
+      >
+        <p className="m-0">{t("membership.creatorPage.subtitle")}</p>
+        {tiers.length > 0 && (
+          <p data-testid="creator-membership-annual-projection" className="m-0 font-semibold tabular-nums text-fg">
+            {pickLang(
+              `연간 환산 약 ${formatMembershipKrw(annualRecurring)}`,
+              `Annualized ~${annualRecurring.toLocaleString("en-US")} KRW`,
+            )}
+          </p>
+        )}
+      </AtelierPageVisualHero>
+
       {tiers.length > 0 && (
-        <p role="status" className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
             <Eye className="h-4 w-4 text-accent" aria-hidden />
             {t("membership.creatorPage.statusActive", { count: tiers.filter((tier) => tier.isActive).length })}
@@ -229,42 +289,7 @@ function CreatorMembershipPageContent({
           <a href="#creator-membership-preview" className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-accent hover:underline">
             {t("membership.creatorPage.previewTitle")}
           </a>
-        </p>
-      )}
-
-      {tiers.length > 0 && (
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-line p-4">
-            <p className="text-xs text-fg-3">{t("membership.creatorPage.statTiers")}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-fg">{tiers.length}</p>
-          </div>
-          <div className="rounded-2xl border border-line p-4">
-            <p className="text-xs text-fg-3">{t("membership.creatorPage.statMembers")}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-fg">
-              {tiers.reduce((sum, tier) => sum + tier.memberCount, 0)}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-line p-4">
-            <p className="text-xs text-fg-3">{t("membership.creatorPage.statMonthly")}</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-fg">
-              {isKo ? formatMembershipKrw(monthlyRecurring) : `${monthlyRecurring.toLocaleString("en-US")} KRW`}
-            </p>
-            <p data-testid="creator-membership-annual-projection" className="mt-1 text-xs tabular-nums text-fg-3">
-              {pickLang(
-                `연간 환산 약 ${formatMembershipKrw(annualRecurring)}`,
-                `Annualized ~${annualRecurring.toLocaleString("en-US")} KRW`,
-              )}
-            </p>
-          </div>
         </div>
-      )}
-
-      {tiers.length > 0 && (
-        <MembershipTierVisualLadder
-          tiers={tiers}
-          monthlyRecurring={monthlyRecurring}
-          isKo={isKo}
-        />
       )}
 
       {showEditor && creatorId && (
@@ -386,25 +411,58 @@ function CreatorMembershipPageContent({
       </section>
 
       {tiers.length > 0 && (
-        <section id="creator-membership-preview" aria-label={t("membership.creatorPage.previewTitle")} className="mt-10 scroll-mt-24">
-          <h2 className="flex items-center gap-2 text-base font-bold text-fg">
-            <Eye className="h-5 w-5 text-accent" aria-hidden />
-            {t("membership.creatorPage.previewTitle")}
-          </h2>
-          <p className="mt-1 text-sm text-fg-3">{t("membership.creatorPage.previewBody")}</p>
-          {tiers.some((tier) => tier.isActive) ? (
-            <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {tiers
-                .filter((tier) => tier.isActive)
-                .map((tier, index) => (
-                  <MembershipTierCard key={tier.id} tier={tier} index={index} />
-                ))}
+        <details className="group rounded-2xl border border-line bg-panel/60 px-3 py-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <span>
+              {pickLang("후원 등급 계단 · 수익 분포 도식", "Supporter tier staircase & contribution map")}
+            </span>
+            <ChevronDown
+              size={15}
+              aria-hidden="true"
+              className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="border-t border-line/70 pb-3">
+            <MembershipTierVisualLadder
+              tiers={tiers}
+              monthlyRecurring={monthlyRecurring}
+              isKo={isKo}
+            />
+          </div>
+        </details>
+      )}
+
+      {tiers.length > 0 && (
+        <section id="creator-membership-preview" aria-label={t("membership.creatorPage.previewTitle")} className="mt-6 scroll-mt-24">
+          <details className="group rounded-2xl border border-line bg-card px-4 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <span className="inline-flex items-center gap-2">
+                <Eye className="h-4 w-4 text-accent" aria-hidden />
+                {t("membership.creatorPage.previewTitle")}
+              </span>
+              <ChevronDown
+                size={15}
+                aria-hidden="true"
+                className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="border-t border-line/70 py-4">
+              <p className="m-0 text-sm text-fg-3">{t("membership.creatorPage.previewBody")}</p>
+              {tiers.some((tier) => tier.isActive) ? (
+                <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {tiers
+                    .filter((tier) => tier.isActive)
+                    .map((tier, index) => (
+                      <MembershipTierCard key={tier.id} tier={tier} index={index} />
+                    ))}
+                </div>
+              ) : (
+                <p className="mb-0 mt-4 rounded-2xl border border-dashed border-line p-6 text-center text-sm text-fg-3">
+                  {t("membership.creatorPage.previewEmpty")}
+                </p>
+              )}
             </div>
-          ) : (
-            <p className="mt-4 rounded-2xl border border-dashed border-line p-6 text-center text-sm text-fg-3">
-              {t("membership.creatorPage.previewEmpty")}
-            </p>
-          )}
+          </details>
         </section>
       )}
       <SiteDisclosure title={pickLang("수익화 메뉴", "Monetization menu")} className="mt-5">

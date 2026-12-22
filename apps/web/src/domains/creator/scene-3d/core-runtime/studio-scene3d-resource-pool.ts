@@ -1,4 +1,21 @@
 /** Runtime-only, bounded GPU resource reuse. Never persisted in a Scene3D document. */
+import {
+  STUDIO_BG3D_GLBFORGE_VRAM_PROFILES,
+  StudioBg3dTiledReadbackSlabPool,
+  StudioBg3dVramResidencyGovernor,
+  type StudioBg3dGlbForgeProfileId,
+  type StudioBg3dVramResidencyPlan,
+  type StudioBg3dVramResidencyPlanOptions,
+  type StudioBg3dVramTextureEntry,
+} from "../../bg3d/studio-bg3d-vram-residency-governor";
+
+export type {
+  StudioBg3dGlbForgeProfileId,
+  StudioBg3dVramResidencyPlan,
+  StudioBg3dVramResidencyPlanOptions,
+  StudioBg3dVramTextureEntry,
+};
+
 export interface StudioScene3dResourceLease<T> {
   readonly value: T;
   /** Discard a failed resource; otherwise return it only after the GPU fence has settled. */
@@ -25,6 +42,7 @@ export function createStudioScene3dResourcePool<T>(options: {
   readonly maxIdleBytes: number;
   readonly maxIdleEntries: number;
   readonly dispose: (value: T) => void;
+  readonly profileId?: StudioBg3dGlbForgeProfileId;
 }) {
   const validCount = (value: number) => Number.isSafeInteger(value) && value >= 0;
   if (!validCount(options.maxBytes) || options.maxBytes === 0
@@ -34,6 +52,7 @@ export function createStudioScene3dResourcePool<T>(options: {
   }
   const active = new Set<Entry<T>>();
   const idle: Entry<T>[] = [];
+  const vramGovernor = new StudioBg3dVramResidencyGovernor();
   let activeBytes = 0;
   let idleBytes = 0;
   let closed = false;
@@ -47,6 +66,19 @@ export function createStudioScene3dResourcePool<T>(options: {
     if (!entry) return;
     idleBytes -= entry.bytes;
     destroy(entry);
+  };
+  const evictIdleKeys = (keys: ReadonlySet<string>): number => {
+    if (keys.size === 0 || idle.length === 0) return 0;
+    let evicted = 0;
+    for (let i = idle.length - 1; i >= 0; i -= 1) {
+      const entry = idle[i]!;
+      if (!keys.has(entry.key)) continue;
+      idle.splice(i, 1);
+      idleBytes -= entry.bytes;
+      destroy(entry);
+      evicted += 1;
+    }
+    return evicted;
   };
 
   return Object.freeze({
@@ -102,6 +134,28 @@ export function createStudioScene3dResourcePool<T>(options: {
         },
       });
     },
+    evictIdleKeys,
+    /** `glbforge` 프로필 기반 VRAM 레지던시 계획을 수립하고, 요청 시 유휴 풀 항목을 즉시 퇴거한다. */
+    planVramResidency(
+      textures: readonly StudioBg3dVramTextureEntry[],
+      planOptions: Omit<StudioBg3dVramResidencyPlanOptions, "profileId"> & {
+        readonly profileId?: StudioBg3dGlbForgeProfileId;
+        readonly evictIdleOnPlan?: boolean;
+      },
+    ): StudioBg3dVramResidencyPlan {
+      const profileId = planOptions.profileId ?? options.profileId ?? "desktop-hero";
+      const budgetOverrideBytes = planOptions.budgetOverrideBytes
+        ?? Math.min(options.maxBytes, STUDIO_BG3D_GLBFORGE_VRAM_PROFILES[profileId].maxTextureVramBytes);
+      const plan = vramGovernor.plan(textures, {
+        ...planOptions,
+        profileId,
+        budgetOverrideBytes,
+      });
+      if (planOptions.evictIdleOnPlan && plan.evictIds.length > 0) {
+        evictIdleKeys(new Set(plan.evictIds));
+      }
+      return plan;
+    },
     snapshot(): StudioScene3dResourcePoolSnapshot {
       return Object.freeze({ activeBytes, idleBytes, activeCount: active.size,
         idleCount: idle.length, closed, disposalFailures });
@@ -112,5 +166,43 @@ export function createStudioScene3dResourcePool<T>(options: {
       while (idle.length) evictOldest();
       // In-flight GPU copies own active leases. They are destroyed by release(), not here.
     },
+  });
+}
+
+/** `glbforge` 4대 공식 프로필의 텍스처 VRAM 상한으로 바운드된 Scene3D 리소스 풀을 생성한다. */
+export function createStudioScene3dProfiledResourcePool<T>(
+  profileId: StudioBg3dGlbForgeProfileId,
+  options: {
+    readonly dispose: (value: T) => void;
+    readonly maxIdleEntries?: number;
+    readonly idleRatio?: number;
+  },
+) {
+  const profile = STUDIO_BG3D_GLBFORGE_VRAM_PROFILES[profileId];
+  const ratio = options.idleRatio ?? 0.5;
+  const clampedRatio = Number.isFinite(ratio) ? Math.min(1, Math.max(0, ratio)) : 0.5;
+  const maxBytes = profile.maxTextureVramBytes;
+  const maxIdleBytes = Math.floor(maxBytes * clampedRatio);
+  return createStudioScene3dResourcePool<T>({
+    maxBytes,
+    maxIdleBytes,
+    maxIdleEntries: options.maxIdleEntries ?? 16,
+    dispose: options.dispose,
+    profileId,
+  });
+}
+
+/** `glbforge` 프로필 예산 또는 지정 바이트 상한에 맞춘 4K 타일 리드백 슬랩 아레나 풀을 생성한다. */
+export function createStudioScene3dTiledReadbackSlabPool(options: {
+  readonly profileId?: StudioBg3dGlbForgeProfileId;
+  readonly maxBytes?: number;
+  readonly maxIdleEntries?: number;
+} = {}): StudioBg3dTiledReadbackSlabPool {
+  const profileBytes = options.profileId
+    ? STUDIO_BG3D_GLBFORGE_VRAM_PROFILES[options.profileId].maxTextureVramBytes
+    : undefined;
+  return new StudioBg3dTiledReadbackSlabPool({
+    maxBytes: options.maxBytes ?? profileBytes,
+    maxIdleEntries: options.maxIdleEntries,
   });
 }

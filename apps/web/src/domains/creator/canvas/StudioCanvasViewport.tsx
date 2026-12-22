@@ -1,4 +1,4 @@
-import { memo, Suspense, useCallback, useId } from "react";
+import { memo, Suspense, useCallback, useId, useLayoutEffect } from "react";
 import { StudioDocumentViewAreaGuide } from "../studio-page-lazy-ui";
 import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
 
@@ -8,6 +8,7 @@ import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingC
 import { StudioColorBlindFilterDefs } from "../color/StudioColorBlindPreview";
 
 import { StudioCanvasInputNotice } from "./StudioCanvasInputNotice";
+import { bindStudioCanvasContextRecovery } from "./studio-canvas-context-recovery";
 import { studioCanvasInputBusy } from "./studio-canvas-input-status";
 import { StudioCinematicCanvasWelcome } from "./StudioCinematicCanvasWelcome";
 import { shouldShowStudioCinematicCanvasWelcome } from "./studio-cinematic-canvas-welcome-visibility";
@@ -58,6 +59,12 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
   const clarity = useStudioDrawingClarity();
   const inputNoticeId = useId();
   const existingSourceNotice = props.sourceHydrationPending || props.collaborationDocumentUnavailable;
+  const { wrapRef: canvasViewportRef, stageRef } = props;
+  useLayoutEffect(() => {
+    const viewport = canvasViewportRef.current;
+    if (!viewport) return;
+    return bindStudioCanvasContextRecovery(viewport, () => stageRef.current);
+  }, [canvasViewportRef, stageRef]);
   const zoomHostNodeRef = zoomHostRef;
   const live = useStudioCanvasViewportLiveSurfaces(props);
   useStudioCanvasEyedropperSurface(props, live);

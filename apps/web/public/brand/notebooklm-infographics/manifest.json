@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "createdOn": "2026-12-22",
+  "generator": "NotebookLM ULTRA Infographic",
+  "totalBytes": 419586,
+  "assets": [
+    {
+      "id": "live-ink-pipeline",
+      "file": "live-ink-pipeline.webp",
+      "src": "/brand/notebooklm-infographics/live-ink-pipeline.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 80068,
+      "sha256": "667e4b2b3f957ab2d83fc587583d0987bfe559a85435acf19217f0fbcbeaa356",
+      "origSize": [
+        2720,
+        1530
+      ],
+      "generator": "NotebookLM ULTRA Infographic"
+    },
+    {
+      "id": "global-lettering",
+      "file": "global-lettering.webp",
+      "src": "/brand/notebooklm-infographics/global-lettering.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 60786,
+      "sha256": "2123f8c8dcfd33c309840c5532fbad6d903b104188aa639d4b0b37a642042c91",
+      "origSize": [
+        2720,
+        1530
+      ],
+      "generator": "NotebookLM ULTRA Infographic"
+    },
+    {
+      "id": "crdt-collab",
+      "file": "crdt-collab.webp",
+      "src": "/brand/notebooklm-infographics/crdt-collab.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 72070,
+      "sha256": "c4e264b738c8d26056f8ec33798fdda2cfa715cf62db9a0127f98a17e45d693c",
+      "origSize": [
+        2720,
+        1530
+      ],
+      "generator": "NotebookLM ULTRA Infographic"
+    },
+    {
+      "id": "rights-c2pa",
+      "file": "rights-c2pa.webp",
+      "src": "/brand/notebooklm-infographics/rights-c2pa.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 84802,
+      "sha256": "fe9ca8bda382117cb2ad6c7fc050ffcd71ac416c71d3b9040f417401c8bc4f64",
+      "origSize": [
+        2720,
+        1530
+      ],
+      "generator": "NotebookLM ULTRA Infographic"
+    },
+    {
+      "id": "platform-preflight",
+      "file": "platform-preflight.webp",
+      "src": "/brand/notebooklm-infographics/platform-preflight.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 59254,
+      "sha256": "949b820229744099e9ee2208121cb9a74529c4443675e5ef50e5cbde824ef9e3",
+      "origSize": [
+        2720,
+        1530
+      ],
+      "generator": "NotebookLM ULTRA Infographic"
+    },
+    {
+      "id": "storyboard-pacing",
+      "file": "storyboard-pacing.webp",
+      "src": "/brand/notebooklm-infographics/storyboard-pacing.webp",
+      "width": 1200,
+      "height": 675,
+      "bytes": 62606,
+      "sha256": "0a6632bb78f07f120ad66983d54047438efedd396680b0731556927ce227ad44",
+      "origSize": [
+        2720,
+        1530
+      ],
+      "generator": "NotebookLM ULTRA Infographic"
+    }
+  ]
+}

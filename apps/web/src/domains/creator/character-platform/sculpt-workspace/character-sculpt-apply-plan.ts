@@ -17,6 +17,12 @@ import {
   listCharacterSlotEntries,
 } from "./character-sculpt-catalog";
 import { shouldInheritOriginalHairColors } from "./character-sculpt-custom-quality";
+import {
+  deformCharacterSculptMeshFast,
+  type CharacterSculptDeformBackend,
+  type CharacterSculptDeformStroke,
+  type CharacterSculptSymmetryAxes,
+} from "./character-sculpt-wasm-deform";
 
 import type {
   CharacterApplyPlan,
@@ -383,5 +389,241 @@ export function planCharacterSlotRemove(
     label: `${characterSlotMeta(slot).label} 제거: ${entry.label}`,
     steps,
     availability: AVAILABLE,
+  });
+}
+
+export interface CharacterSculptMeshDeformTarget {
+  /** 제자리 변형할 캐릭터 메시 정점 위치 배열(`vertexCount * 3`). */
+  readonly positions: Float32Array;
+  readonly normals?: Float32Array;
+  readonly csrOffsets?: Uint32Array;
+  readonly csrNeighbors?: Uint32Array;
+}
+
+export interface CharacterSculptMeshPlanOptions {
+  /** 기본값은 좌우 대칭(`{ x: true }`). */
+  readonly symmetry?: CharacterSculptSymmetryAxes | number;
+  /** 얼굴 기준 중심 좌표(미터 단위, 기본값 `[0, 1.5, 0]`). */
+  readonly headCenter?: readonly [number, number, number];
+  /** 얼굴 기준 반경(미터 단위, 기본값 `0.14`). */
+  readonly headRadius?: number;
+  /** 프리셋 단계 뒤에 추가로 적용할 대화형 브러시 스트로크 목록. */
+  readonly extraStrokes?: readonly CharacterSculptDeformStroke[];
+}
+
+export interface CharacterSculptMeshPlanExecutionResult {
+  readonly appliedStrokeCount: number;
+  readonly totalModifiedHits: number;
+  readonly backend: CharacterSculptDeformBackend | "noop";
+  readonly usedWasm: boolean;
+  readonly strokes: readonly CharacterSculptDeformStroke[];
+}
+
+const DEFAULT_HEAD_CENTER: readonly [number, number, number] = [0, 1.5, 0];
+const DEFAULT_HEAD_RADIUS = 0.14;
+
+/**
+ * `CharacterApplyPlan`의 얼굴형(`forge-face`)·세부 모프(`semantic-morph`) 단계를
+ * 5모드 대칭 조형 스트로크 목록으로 변환한다.
+ */
+export function deriveCharacterSculptMeshStrokesFromPlan(
+  plan: CharacterApplyPlan,
+  options: CharacterSculptMeshPlanOptions = {},
+): readonly CharacterSculptDeformStroke[] {
+  if (plan.availability.status === "unavailable" || plan.steps.length === 0) {
+    return Object.freeze([...(options.extraStrokes ?? [])]);
+  }
+  const [hx, hy, hz] = options.headCenter ?? DEFAULT_HEAD_CENTER;
+  const headRadius = options.headRadius ?? DEFAULT_HEAD_RADIUS;
+  const symmetry = options.symmetry ?? { x: true };
+  const strokes: CharacterSculptDeformStroke[] = [];
+
+  for (const step of plan.steps) {
+    if (step.kind === "forge-face") {
+      const { headWidth, headHeight, headDepth, cheekVolume, chinLength } = step.face;
+      if (typeof headWidth === "number" && Math.abs(headWidth - 1) > 1e-4) {
+        strokes.push({
+          mode: "grab",
+          center: [hx + headRadius * 0.65, hy, hz],
+          delta: [(headWidth - 1) * headRadius * 0.4, 0, 0],
+          radius: headRadius * 0.75,
+          strength: 1,
+          symmetry,
+        });
+      }
+      if (typeof headHeight === "number" && Math.abs(headHeight - 1) > 1e-4) {
+        strokes.push({
+          mode: "grab",
+          center: [hx, hy + headRadius * 0.6, hz],
+          delta: [0, (headHeight - 1) * headRadius * 0.45, 0],
+          radius: headRadius * 0.85,
+          strength: 1,
+          symmetry: 0,
+        });
+      }
+      if (typeof headDepth === "number" && Math.abs(headDepth - 1) > 1e-4) {
+        strokes.push({
+          mode: "grab",
+          center: [hx, hy, hz + headRadius * 0.6],
+          delta: [0, 0, (headDepth - 1) * headRadius * 0.4],
+          radius: headRadius * 0.8,
+          strength: 1,
+          symmetry: 0,
+        });
+      }
+      if (typeof cheekVolume === "number" && Math.abs(cheekVolume) > 1e-4) {
+        strokes.push({
+          mode: "inflate",
+          center: [hx + headRadius * 0.45, hy - headRadius * 0.15, hz + headRadius * 0.55],
+          brushNormal: [0.5, -0.1, 0.85],
+          radius: headRadius * 0.45,
+          strength: cheekVolume * headRadius * 0.18,
+          symmetry,
+        });
+      }
+      if (typeof chinLength === "number" && Math.abs(chinLength - 1) > 1e-4) {
+        strokes.push({
+          mode: "grab",
+          center: [hx, hy - headRadius * 0.78, hz + headRadius * 0.35],
+          delta: [0, -(chinLength - 1) * headRadius * 0.35, 0],
+          radius: headRadius * 0.42,
+          strength: 1,
+          symmetry: 0,
+        });
+      }
+      continue;
+    }
+
+    if (step.kind === "semantic-morph") {
+      const m = step.morphs;
+      if (typeof m.eyeSize === "number" && Math.abs(m.eyeSize) > 1e-4) {
+        strokes.push({
+          mode: m.eyeSize > 0 ? "inflate" : "pinch",
+          center: [hx + headRadius * 0.32, hy + headRadius * 0.12, hz + headRadius * 0.72],
+          brushNormal: [0.15, 0, 1],
+          radius: headRadius * 0.28,
+          strength: Math.abs(m.eyeSize) * headRadius * 0.14,
+          symmetry,
+        });
+      }
+      if (typeof m.eyeSpacing === "number" && Math.abs(m.eyeSpacing) > 1e-4) {
+        strokes.push({
+          mode: "grab",
+          center: [hx + headRadius * 0.32, hy + headRadius * 0.12, hz + headRadius * 0.72],
+          delta: [m.eyeSpacing * headRadius * 0.15, 0, 0],
+          radius: headRadius * 0.3,
+          strength: 1,
+          symmetry,
+        });
+      }
+      if (typeof m.eyeTilt === "number" && Math.abs(m.eyeTilt) > 1e-4) {
+        strokes.push({
+          mode: "grab",
+          center: [hx + headRadius * 0.46, hy + headRadius * 0.14, hz + headRadius * 0.68],
+          delta: [0, m.eyeTilt * headRadius * 0.12, 0],
+          radius: headRadius * 0.24,
+          strength: 1,
+          symmetry,
+        });
+      }
+      if (typeof m.noseHeight === "number" && Math.abs(m.noseHeight) > 1e-4) {
+        strokes.push({
+          mode: m.noseHeight > 0 ? "inflate" : "flatten",
+          center: [hx, hy - headRadius * 0.05, hz + headRadius * 0.85],
+          brushNormal: [0, 0, 1],
+          radius: headRadius * 0.24,
+          strength: Math.abs(m.noseHeight) * (m.noseHeight > 0 ? headRadius * 0.14 : 0.45),
+          symmetry: 0,
+        });
+      }
+      if (typeof m.noseWidth === "number" && Math.abs(m.noseWidth) > 1e-4) {
+        strokes.push({
+          mode: m.noseWidth < 0 ? "pinch" : "grab",
+          center: [hx + headRadius * 0.12, hy - headRadius * 0.1, hz + headRadius * 0.82],
+          delta: [m.noseWidth * headRadius * 0.1, 0, 0],
+          radius: headRadius * 0.22,
+          strength: m.noseWidth < 0 ? Math.min(0.6, Math.abs(m.noseWidth) * 0.5) : 1,
+          symmetry,
+        });
+      }
+      if (typeof m.mouthWidth === "number" && Math.abs(m.mouthWidth) > 1e-4) {
+        strokes.push({
+          mode: "grab",
+          center: [hx + headRadius * 0.22, hy - headRadius * 0.42, hz + headRadius * 0.74],
+          delta: [m.mouthWidth * headRadius * 0.14, 0, 0],
+          radius: headRadius * 0.26,
+          strength: 1,
+          symmetry,
+        });
+      }
+      if (typeof m.lipFullness === "number" && Math.abs(m.lipFullness) > 1e-4) {
+        strokes.push({
+          mode: m.lipFullness > 0 ? "inflate" : "smooth",
+          center: [hx, hy - headRadius * 0.42, hz + headRadius * 0.78],
+          brushNormal: [0, 0, 1],
+          radius: headRadius * 0.24,
+          strength: Math.abs(m.lipFullness) * (m.lipFullness > 0 ? headRadius * 0.12 : 0.4),
+          symmetry: 0,
+        });
+      }
+      if (typeof m.earSize === "number" && Math.abs(m.earSize) > 1e-4) {
+        strokes.push({
+          mode: "inflate",
+          center: [hx + headRadius * 0.92, hy, hz - headRadius * 0.05],
+          brushNormal: [1, 0, 0],
+          radius: headRadius * 0.34,
+          strength: m.earSize * headRadius * 0.22,
+          symmetry,
+        });
+      }
+    }
+  }
+
+  if (options.extraStrokes) {
+    for (const stroke of options.extraStrokes) strokes.push(stroke);
+  }
+  return Object.freeze(strokes);
+}
+
+/**
+ * `CharacterApplyPlan`에서 도출한 대칭 조형 스트로크를 대상 정점 버퍼에 WASM64 우선으로 적용한다.
+ * WASM 커널 미예열 상태에서는 결정적 TypeScript 구현으로 즉시 실행하고 비동기 예열을 요청한다.
+ */
+export function executeCharacterSculptMeshDeformPlan(
+  plan: CharacterApplyPlan,
+  target: CharacterSculptMeshDeformTarget,
+  options: CharacterSculptMeshPlanOptions = {},
+): CharacterSculptMeshPlanExecutionResult {
+  const strokes = deriveCharacterSculptMeshStrokesFromPlan(plan, options);
+  if (strokes.length === 0) {
+    return Object.freeze({
+      appliedStrokeCount: 0,
+      totalModifiedHits: 0,
+      backend: "noop",
+      usedWasm: false,
+      strokes,
+    });
+  }
+
+  let totalModifiedHits = 0;
+  let lastBackend: CharacterSculptDeformBackend = "ts-fallback";
+  for (const stroke of strokes) {
+    const result = deformCharacterSculptMeshFast({
+      ...stroke,
+      positions: target.positions,
+      normals: target.normals,
+      csrOffsets: target.csrOffsets,
+      csrNeighbors: target.csrNeighbors,
+    });
+    totalModifiedHits += result.modifiedHits;
+    lastBackend = result.backend;
+  }
+
+  return Object.freeze({
+    appliedStrokeCount: strokes.length,
+    totalModifiedHits,
+    backend: lastBackend,
+    usedWasm: lastBackend === "wasm64" || lastBackend === "wasm32",
+    strokes,
   });
 }

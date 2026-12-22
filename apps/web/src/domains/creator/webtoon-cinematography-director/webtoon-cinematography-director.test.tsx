@@ -476,6 +476,21 @@ describe("5. StudioCinematographyDirectorPanel 2탭 인터랙티브 UI 및 엄�
     expect(screen.getByTestId("eyeflow-reverse-count").textContent).toContain("1");
   });
 
+  it("CinematographyVisualStudyStrip은 초기 video 0건을 유지하고 클릭 시 preload='none' playsInline Veo 클립과 렌즈 적용을 연결한다", () => {
+    render(<StudioCinematographyDirectorPanel />);
+    expect(screen.getByTestId("cinematography-visual-study-strip")).toBeTruthy();
+    expect(document.querySelectorAll("video")).toHaveLength(0);
+
+    fireEvent.click(screen.getByTestId("cinema-study-apply-dolly"));
+    expect(screen.getByTestId("cinema-study-apply-dolly").getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByTestId("cinema-veo-play-dolly"));
+    const video = screen.getByTestId("cinema-veo-video-dolly") as HTMLVideoElement;
+    expect(video.getAttribute("preload")).toBe("none");
+    expect(video.hasAttribute("playsinline")).toBe(true);
+    expect(video.hasAttribute("controls")).toBe(true);
+  });
+
   it("엄격 규칙(800줄 이하 · Storage/BigInt/private Map store/원시 색상/props={} 0건 · Calm Atelier 시맨틱 토큰)을 준수한다", () => {
     const dir = path.resolve(import.meta.dirname);
     const requiredFiles = [

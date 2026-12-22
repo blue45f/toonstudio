@@ -1,29 +1,31 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
-import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 // 연재 시리즈 상세 — 회차 목록(episodeNo 순) + 첫화부터/최신화 보기 + 소유자 관리.
 import {
   ArrowLeft,
+  ArrowUpDown,
   BookOpen,
+  Check,
+  ChevronDown,
   Eye,
+  FileSpreadsheet,
   Heart,
   Layers,
+  Link2,
   MessageCircle,
   Pencil,
   PenLine,
   Play,
-  SkipForward,
-  ArrowUpDown,
-  Check,
-  FileSpreadsheet,
-  Link2,
   RotateCcw,
   Search,
+  SkipForward,
   Trash2,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { AuthorAvatar, SeriesForm } from "./creator-community-ui";
+import { CreateSeriesAudioVisualHero } from "./workspace/CreateSeriesAudioVisualHero";
 import { StudioPageIntro } from "./page-intro/StudioPageIntro";
 import { SeriesEpisodeCadenceVisualHud } from "./publishing/SeriesEpisodeCadenceVisualHud";
 import { buildSeriesEpisodesCsv, parseSeriesEpisodeSortOrder, type SeriesEpisodeSortOrder } from "./publishing/series-episodes-csv";
@@ -34,7 +36,7 @@ import {
   SHOWCASE_HOME_PATH,
   showcaseGalleryHref,
 } from "./publishing/showcase-links";
-import { SERIES_STATUS_CLASS, SERIES_STATUS_LABEL } from "./workspace/creator-community-utils";
+import { SERIES_STATUS_CLASS } from "./workspace/creator-community-utils";
 import { buildStudioHref } from "./creator-studio-links";
 import { spatialShowcaseSeriesObjects } from "./workspace/spatial-showcase-placement";
 import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
@@ -80,6 +82,7 @@ const SERIES_LIST_HREF = showcaseGalleryHref({ tab: "series" });
 
 // 회차 행 — 목록형(웹툰 회차 리스트 스타일).
 function EpisodeRow({ episode }: { episode: WorkSummary }) {
+  const t = useBilingual("CreateSeriesPage");
   return (
     <Link
       href={creatorWorkHref(episode.id)}
@@ -103,24 +106,24 @@ function EpisodeRow({ episode }: { episode: WorkSummary }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-fg group-hover:text-accent">
           {episode.title}
-          {episode.status === "draft" && <span className="ml-1.5 text-xs text-warn">{translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "(초안)")}</span>}
+          {episode.status === "draft" && <span className="ml-1.5 text-xs text-warn">{t("(초안)", "(Draft)")}</span>}
         </span>
         <span className="mt-0.5 block text-xs text-fg-3">{relativeDate(episode.createdAt)}</span>
       </span>
       <span className="flex shrink-0 items-center gap-2.5 text-xs text-fg-3">
         <span className="inline-flex items-center gap-1">
           <Heart size={12} aria-hidden className={cn(episode.liked && "fill-accent text-accent")} />
-          <span className="sr-only">{translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "좋아요")}</span>
+          <span className="sr-only">{t("좋아요", "Likes")}</span>
           <span className="numeral">{formatCount(episode.likes)}</span>
         </span>
         <span className="hidden items-center gap-1 sm:inline-flex">
           <MessageCircle size={12} aria-hidden />
-          <span className="sr-only">{translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "댓글")}</span>
+          <span className="sr-only">{t("댓글", "Comments")}</span>
           <span className="numeral">{formatCount(episode.comments)}</span>
         </span>
         <span className="inline-flex items-center gap-1">
           <Eye size={12} aria-hidden />
-          <span className="sr-only">{translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "조회")}</span>
+          <span className="sr-only">{t("조회", "Views")}</span>
           <span className="numeral">{formatCount(episode.views)}</span>
         </span>
       </span>
@@ -129,6 +132,7 @@ function EpisodeRow({ episode }: { episode: WorkSummary }) {
 }
 
 export function CreateSeriesPage() {
+  const t = useBilingual("CreateSeriesPage");
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -150,20 +154,23 @@ export function CreateSeriesPage() {
   const publishedEpisodes = series?.episodeList.filter((episode) => episode.status === "published") ?? [];
   const shareable = canShareCreatorSeries(publishedEpisodes);
   const sharePath = series ? creatorSeriesHref(series.id) : SERIES_LIST_HREF;
-  const shareTitle = series ? `${series.title} · 연재 시리즈` : "연재 시리즈";
+  const shareTitle = series ? `${series.title} · ${t("연재 시리즈", "Webtoon series")}` : t("연재 시리즈", "Webtoon series");
   const shareDescription = compactPublicShareDescription(
     shareable ? series?.description : null,
     shareable && series
-      ? `${series.author.name} 작가의 ${series.title} 시리즈 ${publishedEpisodes.length}화를 감상해 보세요.`
-      : "툰스튜디오의 공개 연재 시리즈를 감상해 보세요.",
+      ? t(
+          `${series.author.name} 작가의 ${series.title} 시리즈 ${publishedEpisodes.length}화를 감상해 보세요.`,
+          `Read ${publishedEpisodes.length} episodes of ${series.title} by ${series.author.name}.`,
+        )
+      : t("툰스튜디오의 공개 연재 시리즈를 감상해 보세요.", "Explore public webtoon series on ToonStudio."),
   );
   const shareImage = publicShareImageUrl(shareable ? series?.cover : null);
 
-  useDocumentTitle(series ? `${series.title} · 연재 시리즈` : "연재 시리즈");
+  useDocumentTitle(shareTitle);
   useMetaDescription(series ? shareDescription : null);
   usePageSocialMeta({
     canonicalPath: sharePath,
-    title: shareable ? shareTitle : "연재 시리즈",
+    title: shareable ? shareTitle : t("연재 시리즈", "Webtoon series"),
     description: shareDescription,
     type: "website",
     image: shareImage,
@@ -244,7 +251,7 @@ export function CreateSeriesPage() {
     if (!series || deleting) return;
     if (
       !(await confirmStudioDestructiveAction(
-        studioDeleteSeriesRequest(series.title || "이 시리즈")
+        studioDeleteSeriesRequest(series.title || t("이 시리즈", "this series"))
       ))
     ) return;
     setDeleting(true);
@@ -280,7 +287,7 @@ export function CreateSeriesPage() {
     return (
       <Container size="wide" className="py-10">
         <ErrorState
-          title={translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "시리즈를 불러오지 못했어요.")}
+          title={r3c07StatusText("studio.panelStatus.r3c07.createSeries.loadFailed", "시리즈를 불러오지 못했어요.")}
           message={error}
           onRetry={() => setReloadKey((value) => value + 1)}
         />
@@ -293,6 +300,12 @@ export function CreateSeriesPage() {
   const firstEpisode = published[0] ?? null;
   const latestEpisode = published.length > 0 ? published[published.length - 1] : null;
   const hasEpisodeFilter = Boolean(episodeQuery.trim() || episodeOrder === "desc");
+  const statusLabel = series.status === "ongoing"
+    ? t("연재중", "Ongoing")
+    : series.status === "hiatus"
+      ? t("휴재", "On hiatus")
+      : t("완결", "Completed");
+  const seriesDetailCount = (series.description ? 1 : 0) + (series.tags.length > 0 ? 1 : 0) + 1;
 
   return (
     <Container size="wide" className="py-8 lg:py-10">
@@ -304,7 +317,8 @@ export function CreateSeriesPage() {
         className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-2 text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <ArrowLeft size={15} aria-hidden />
-        {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "시리즈 목록")}</Link>
+        {t("시리즈 목록", "Series list")}
+      </Link>
 
       <header className="overflow-hidden rounded-2xl border border-line bg-panel/45 p-5 surface-hl sm:p-6">
         <div className="flex flex-col gap-5 sm:flex-row">
@@ -328,11 +342,12 @@ export function CreateSeriesPage() {
                   SERIES_STATUS_CLASS[series.status]
                 )}
               >
-                {SERIES_STATUS_LABEL[series.status]}
+                {statusLabel}
               </span>
               <span className="inline-flex items-center gap-1 text-xs text-fg-3">
                 <Layers size={12} />
-                <span className="numeral">{series.episodes}</span>{translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "화")}</span>
+                <span className="numeral">{series.episodes}</span>{t("화", " eps")}
+              </span>
             </div>
             <h1 className="mt-2 text-pretty text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
               {series.title}
@@ -345,34 +360,6 @@ export function CreateSeriesPage() {
               <AuthorAvatar name={series.author.name} avatar={series.author.avatar} size="sm" />
               {series.author.name}
             </Link>
-            {series.description && (
-              <p className="mt-3 whitespace-pre-wrap text-pretty text-sm leading-relaxed text-fg-2">
-                {series.description}
-              </p>
-            )}
-            {series.tags.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {series.tags.map((tag) => (
-                  <Link
-                    key={tag}
-                    href={showcaseGalleryHref({ tag })}
-                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3.5 text-xs text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
-                  >
-                    #{tag}
-                  </Link>
-                ))}
-              </div>
-            )}
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-fg-3">
-              <span className="inline-flex items-center gap-1">
-                <Eye size={13} />
-                <span className="numeral">{formatCount(series.views)}</span> {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "조회")}</span>
-              <span className="inline-flex items-center gap-1">
-                <Heart size={13} />
-                <span className="numeral">{formatCount(series.likes)}</span> {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "좋아요")}</span>
-              {series.latestEpisodeAt && <span>{relativeDate(series.latestEpisodeAt)} {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "갱신")}</span>}
-            </div>
 
             <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
               {firstEpisode && (
@@ -381,7 +368,8 @@ export function CreateSeriesPage() {
                   className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}
                 >
                   <Play size={14} />
-                  {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "첫화부터 보기")}</Link>
+                  {t("첫화부터 보기", "Read from Ep. 1")}
+                </Link>
               )}
               {latestEpisode && latestEpisode.id !== firstEpisode?.id && (
                 <Link
@@ -389,7 +377,8 @@ export function CreateSeriesPage() {
                   className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
                 >
                   <SkipForward size={14} />
-                  {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "최신화 보기")}</Link>
+                  {t("최신화 보기", "Latest episode")}
+                </Link>
               )}
               {shareable && (
                 <Suspense fallback={null}>
@@ -398,8 +387,8 @@ export function CreateSeriesPage() {
                     text={shareTitle}
                     description={shareDescription}
                     imageUrl={shareImage}
-                    label="시리즈 공유"
-                    actionLabel="시리즈 감상하기"
+                    label={t("시리즈 공유", "Share series")}
+                    actionLabel={t("시리즈 감상하기", "Read series")}
                     className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
                   />
                 </Suspense>
@@ -411,9 +400,7 @@ export function CreateSeriesPage() {
                 className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
               >
                 {copiedSeriesLink ? <Check size={14} /> : <Link2 size={14} />}
-                {copiedSeriesLink
-                  ? translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "시리즈 주소 복사됨")
-                  : translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "시리즈 주소 복사")}
+                {copiedSeriesLink ? t("시리즈 주소 복사됨", "Series link copied") : t("시리즈 주소 복사", "Copy series link")}
               </button>
               <button
                 type="button"
@@ -422,7 +409,7 @@ export function CreateSeriesPage() {
                 className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
               >
                 <FileSpreadsheet size={14} />
-                {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "회차 목록 CSV")}
+                {t("회차 목록 CSV", "Episodes CSV")}
               </button>
               {series.isOwner && (
                 <Link
@@ -430,7 +417,8 @@ export function CreateSeriesPage() {
                   className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}
                 >
                   <PenLine size={14} />
-                  {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "다음화 만들기")}</Link>
+                  {t("다음화 만들기", "Create next episode")}
+                </Link>
               )}
               {series.isOwner && (
                 <div className="ml-auto flex items-center gap-2">
@@ -440,7 +428,8 @@ export function CreateSeriesPage() {
                     className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}
                   >
                     <Pencil size={14} />
-                    {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "정보 수정")}</button>
+                    {t("정보 수정", "Edit info")}
+                  </button>
                   <button
                     type="button"
                     onClick={onDelete}
@@ -452,11 +441,12 @@ export function CreateSeriesPage() {
                     })}
                   >
                     <Trash2 size={14} />
-                    {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "삭제")}</button>
+                    {t("삭제", "Delete")}
+                  </button>
                 </div>
               )}
             </div>
-            {actionError && <p className="mt-2 text-xs text-bad">{actionError}</p>}
+            {actionError && <div role="alert" className="mt-2 text-xs text-bad">{actionError}</div>}
           </div>
         </div>
 
@@ -487,28 +477,73 @@ export function CreateSeriesPage() {
         )}
       </header>
 
+      <CreateSeriesAudioVisualHero
+        seriesTitle={series.title}
+        episodeCount={series.episodes}
+        views={series.views}
+        likes={series.likes}
+        disclosureCount={seriesDetailCount}
+        disclosureBody={
+          <div className="space-y-3">
+            {series.description ? (
+              <p className="m-0 whitespace-pre-wrap text-pretty text-xs leading-relaxed text-fg-2">
+                {series.description}
+              </p>
+            ) : null}
+            {series.tags.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {series.tags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={showcaseGalleryHref({ tag })}
+                    className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-3.5 text-xs text-fg-2 transition-colors hover:border-accent/50 hover:text-accent"
+                  >
+                    #{tag}
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-fg-3">
+              <span className="inline-flex items-center gap-1">
+                <Eye size={13} />
+                <span className="numeral">{formatCount(series.views)}</span> {t("조회", "views")}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Heart size={13} />
+                <span className="numeral">{formatCount(series.likes)}</span> {t("좋아요", "likes")}
+              </span>
+              {series.latestEpisodeAt ? (
+                <span>{relativeDate(series.latestEpisodeAt)} {t("갱신", "updated")}</span>
+              ) : null}
+            </div>
+          </div>
+        }
+      />
+
       {transitionNoticeCreated && (
-        <p
+        <div
           role="status"
           className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-accent/40 bg-accent-soft/40 px-4 py-3 text-sm text-fg"
         >
-          {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "연재 상태가 바뀌어 공지 초안을 만들었어요. 내용을 확인하고 게시해 주세요.")}
+          {t("연재 상태가 바뀌어 공지 초안을 만들었어요. 내용을 확인하고 게시해 주세요.", "A status notice draft is ready. Review and publish it below.")}
           <a href="#author-notices" className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
-            {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "공지 보러 가기")}</a>
+            {t("공지 보러 가기", "View notices")}
+          </a>
           <button
             type="button"
             onClick={() => setTransitionNoticeCreated(false)}
             className="ml-auto inline-flex min-h-11 items-center px-2 text-xs font-medium text-fg-3 hover:text-fg"
           >
-            {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "닫기")}</button>
-        </p>
+            {t("닫기", "Close")}
+          </button>
+        </div>
       )}
 
       <section className="mt-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-1.5 text-sm font-bold text-fg">
             <Layers size={15} className="text-accent" />
-            {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "회차 목록")}<span className="numeral text-fg-3">{series.episodeList.length}</span>
+            {t("회차 목록", "Episodes")}<span className="numeral text-fg-3">{series.episodeList.length}</span>
           </h2>
           {series.episodeList.length > 0 && (
             <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 sm:max-w-xl">
@@ -519,8 +554,8 @@ export function CreateSeriesPage() {
                   data-testid="series-episode-search"
                   value={episodeQuery}
                   onChange={(event) => updateEpisodeParams(event.target.value, episodeOrder)}
-                  aria-label={translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "회차 제목 또는 번호 검색")}
-                  placeholder={translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "회차 제목 또는 번호 검색")}
+                  aria-label={t("회차 제목 또는 번호 검색", "Search episode title or number")}
+                  placeholder={t("회차 제목 또는 번호 검색", "Search episode title or number")}
                   className="min-h-11 w-full rounded-xl border border-line-strong bg-canvas pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
               </div>
@@ -531,9 +566,7 @@ export function CreateSeriesPage() {
                 className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
               >
                 <ArrowUpDown size={14} />
-                {episodeOrder === "desc"
-                  ? translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "최신화부터")
-                  : translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "1화부터")}
+                {episodeOrder === "desc" ? t("최신화부터", "Latest first") : t("1화부터", "From Ep. 1")}
               </button>
               {hasEpisodeFilter && (
                 <button
@@ -543,7 +576,7 @@ export function CreateSeriesPage() {
                   className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}
                 >
                   <RotateCcw size={14} />
-                  {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "조건 초기화")}
+                  {t("조건 초기화", "Reset filters")}
                 </button>
               )}
             </div>
@@ -558,27 +591,34 @@ export function CreateSeriesPage() {
         {series.episodeList.length === 0 ? (
           <div className="mt-3 rounded-2xl border border-dashed border-line bg-card/40 p-10 text-center">
             <PenLine size={24} className="mx-auto mb-2.5 text-fg-3" />
-            <p className="text-sm font-medium text-fg">{translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "아직 등록된 회차가 없어요.")}</p>
-            <p className="mt-1 text-xs text-fg-3">
-              {series.isOwner
-                ? translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "‘다음화 만들기’를 누르면 이 시리즈에 연결된 채로 스튜디오가 열려요.")
-                : translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "창작자가 첫 회차를 준비하고 있어요.")}
-            </p>
+            <div className="text-sm font-medium text-fg">{t("아직 등록된 회차가 없어요.", "No episodes published yet.")}</div>
+            <details className="group mx-auto mt-3 max-w-md rounded-xl border border-line bg-panel/70 px-3 py-1 text-left">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <span>{t("첫 회차 등록 안내 보기", "First episode guide")}</span>
+                <ChevronDown size={15} aria-hidden className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <p className="m-0 border-t border-line/70 py-2.5 text-xs text-fg-3">
+                {series.isOwner
+                  ? t("‘다음화 만들기’를 누르면 이 시리즈에 연결된 채로 스튜디오가 열려요.", "Selecting Create next episode opens Studio linked directly to this series.")
+                  : t("창작자가 첫 회차를 준비하고 있어요.", "The creator is preparing the first episode.")}
+              </p>
+            </details>
             {series.isOwner && (
               <Link
                 href={buildStudioHref({ seriesId: series.id })}
                 className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11 gap-1.5" })}
               >
                 <PenLine size={14} />
-                {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "1화 만들기")}</Link>
+                {t("1화 만들기", "Create Ep. 1")}
+              </Link>
             )}
           </div>
         ) : visibleEpisodes.length === 0 ? (
-          <p role="status" className="mt-3 rounded-2xl border border-dashed border-line bg-card/40 p-8 text-center text-sm text-fg-3">
-            {translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "입력한 검색 조건과 일치하는 회차가 없어요.")}
-          </p>
+          <div role="status" className="mt-3 rounded-2xl border border-dashed border-line bg-card/40 p-8 text-center text-sm text-fg-3">
+            {t("입력한 검색 조건과 일치하는 회차가 없어요.", "No episodes match your filter.")}
+          </div>
         ) : (
-          <ol className="mt-3 flex flex-col gap-2" aria-label={translateCurrentStaticSourceText("domains.creator.CreateSeriesPage", "ko", "회차 목록")}>
+          <ol className="mt-3 flex flex-col gap-2" aria-label={t("회차 목록", "Episode list")}>
             {visibleEpisodes.map((episode) => (
               <li key={episode.id}>
                 <EpisodeRow episode={episode} />
@@ -588,21 +628,30 @@ export function CreateSeriesPage() {
         )}
       </section>
 
-      <div id="author-notices" className="scroll-mt-24">
-        <AuthorNoticeSection
-          authorName={series.author.name}
-          workTitle={series.title}
-          className="mt-7"
-        />
-        {series.isOwner && actorId && (
-          <AuthorNoticeManager
+      <details
+        id="author-notices"
+        open={transitionNoticeCreated}
+        className="group mt-7 scroll-mt-24 rounded-2xl border border-line bg-panel/40 px-4 py-1"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span>{t("작가 공지", "Author notices")}</span>
+          <ChevronDown size={15} aria-hidden className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="border-t border-line/70 py-4">
+          <AuthorNoticeSection
             authorName={series.author.name}
-            actorId={actorId}
-            works={[{ id: series.id, title: series.title }]}
-            className="mt-7"
+            workTitle={series.title}
           />
-        )}
-      </div>
+          {series.isOwner && actorId && (
+            <AuthorNoticeManager
+              authorName={series.author.name}
+              actorId={actorId}
+              works={[{ id: series.id, title: series.title }]}
+              className="mt-5"
+            />
+          )}
+        </div>
+      </details>
     </Container>
   );
 }

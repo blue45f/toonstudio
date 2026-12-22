@@ -5,6 +5,7 @@
 
 import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -48,15 +49,39 @@ function inspectMemory64Section(buf) {
   return { flags: 0, isMemory64: false };
 }
 
-function runCargo(args, envOverrides = {}) {
-  execFileSync("cargo", args, {
-    cwd: REPO_ROOT,
-    stdio: "inherit",
+function buildCargoEnv(envOverrides = {}) {
+  const home = homedir();
+  const cargoHome = process.env.CARGO_HOME ?? path.join(home, ".cargo");
+  const preferredDirs = [
+    path.join(cargoHome, "bin"),
+    path.join(home, ".cargo", "bin"),
+  ];
+  const currentPath = (process.env.PATH ?? "").split(":").filter(Boolean);
+  for (const dir of [...preferredDirs].reverse()) {
+    if (existsSync(dir)) {
+      const idx = currentPath.indexOf(dir);
+      if (idx !== -1) currentPath.splice(idx, 1);
+      currentPath.unshift(dir);
+    }
+  }
+  const rustupCargo = path.join(cargoHome, "bin", "cargo");
+  return {
+    cargoBin: existsSync(rustupCargo) ? rustupCargo : "cargo",
     env: {
       ...process.env,
+      PATH: currentPath.join(":"),
       CARGO_TARGET_DIR: BUILD_SCRATCH_DIR,
       ...envOverrides,
     },
+  };
+}
+
+function runCargo(args, envOverrides = {}) {
+  const { cargoBin, env } = buildCargoEnv(envOverrides);
+  execFileSync(cargoBin, args, {
+    cwd: REPO_ROOT,
+    stdio: "inherit",
+    env,
   });
 }
 
@@ -97,6 +122,8 @@ for (const bin of nativeDaemons) {
   console.log(`  [Native64] ${bin}: ${(bytes / 1024).toFixed(1)} KiB`);
 }
 
+const WASM_SIMD_RUSTFLAGS = "-C target-feature=+simd128,+bulk-memory";
+
 console.log("\n=== [2/3] Building True 64-bit WebAssembly (wasm64-unknown-unknown, Memory64) ===");
 runCargo([
   "+nightly-aarch64-apple-darwin",
@@ -111,7 +138,9 @@ runCargo([
   "--offline",
   "-p",
   "studio-wasm64-fast-kernels",
-]);
+  "-p",
+  "studio-wasm64-scene3d-kernels",
+], { RUSTFLAGS: WASM_SIMD_RUSTFLAGS });
 
 runCargo([
   "+nightly-aarch64-apple-darwin",
@@ -151,6 +180,7 @@ runCargo([
 
 const wasmModules = [
   { srcSubpath: "studio_wasm64_fast_kernels.wasm", outName: "studio_wasm64_fast_kernels.wasm" },
+  { srcSubpath: "studio_wasm64_scene3d_kernels.wasm", outName: "studio_wasm64_scene3d_kernels.wasm" },
   { srcSubpath: "studio_wasm64_drawing_core.wasm", outName: "studio_wasm64_drawing_core.wasm" },
   { srcSubpath: "studio_llm_hybrid_store.wasm", outName: "studio_llm_hybrid_store.wasm" },
   { srcSubpath: "studio_crdt_sync_kernel.wasm", outName: "studio_crdt_sync_kernel.wasm" },
@@ -186,12 +216,14 @@ runCargo([
   "-p",
   "studio-wasm64-fast-kernels",
   "-p",
+  "studio-wasm64-scene3d-kernels",
+  "-p",
   "studio-wasm64-drawing-core",
   "-p",
   "studio-llm-hybrid-store",
   "-p",
   "studio-crdt-sync-kernel",
-]);
+], { RUSTFLAGS: WASM_SIMD_RUSTFLAGS });
 
 runCargo([
   "build",
