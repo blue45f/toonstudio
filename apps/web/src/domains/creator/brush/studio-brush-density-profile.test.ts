@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 
 import { exportPageToSvg, type SvgExportEl } from "../export/studio-svg-export";
+import { StudioCrdtDocument } from "../live/studio-crdt-document";
+import { studioCrdtStrokeToDrawElement, studioDrawElementToCrdtStroke } from "../live/studio-crdt-page-bridge";
 import { planStudioDynamicBrushRender } from "../studio-dynamic-brush-render-plan";
 import {
   appendStudioCausalDynamicBrushDepositsV3,
@@ -416,6 +418,27 @@ describe("거리 농도 곡선 · 렌더와 내보내기", () => {
     const plain = dabsOf(element()), faded = dabsOf(curved);
     expect(faded.map(place)).toEqual(plain.map(place));
     expect(faded.at(-1)!.opacity).toBeLessThan(plain.at(-1)!.opacity * 0.75);
+  });
+
+  it("협업 문서를 거쳐 다른 참가자에게 가도 곡선 값이 그대로다", () => {
+    for (const densityProfile of [{ enabled: true, end: 0.05, jitter: 1 }, { enabled: false, end: 0.4 }]) {
+      const brushDynamics = normalizeStudioBrushDynamicsSettings({ ...preset, densityProfile });
+      const author = new StudioCrdtDocument();
+      author.addStroke(studioDrawElementToCrdtStroke("page", {
+        id: "stroke", type: "draw", kind: "freehand", mode: "pen", points: [1, 2, 12, 8], pressures: [0.5, 0.8],
+        tiltXs: [0, 0], tiltYs: [0, 0], twists: [0, 0], speeds: [0, 0], tangentialPressures: [0, 0],
+        paintModel: "bounded-flow-v2", sampleSpacing: 0.25, stroke: "#285080", strokeWidth: 24, brush: "dry-media", brushDynamics,
+      }));
+      const peer = new StudioCrdtDocument(author.encodeStateAsUpdate());
+      const stroke = peer.getStroke("stroke");
+      if (!stroke) throw new Error("획이 다른 참가자에게 가지 않았다");
+      const received = normalizeStudioBrushDynamicsSettings(studioCrdtStrokeToDrawElement(stroke).brushDynamics);
+      expect(canonical(received)).toBe(canonical(brushDynamics));
+      expect(received.densityProfile).toEqual(brushDynamics.densityProfile);
+      expect(received.densityProfile?.end).toBe(densityProfile.end);
+      peer.destroy();
+      author.destroy();
+    }
   });
 
   it("SVG 내보내기도 곡선만큼 흐리고, 다시 내보내면 같은 파일이며, 꺼 둔 곡선은 없는 것과 같다", () => {
