@@ -614,6 +614,9 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       const panel = page.getByTestId("studio-export-panel");
       await expect(panel).toBeVisible({ timeout: 30000 });
       await expect(stage).toHaveText("배포");
+      const specs = panel.locator("summary").filter({ hasText: /^연재 규격과 순서/u });
+      await specs.press("Enter");
+      await expect(specs).toBeFocused();
       const route = panel.locator(".studio-export-route");
       const steps = route.locator("button");
       await expect(steps).toHaveCount(3);

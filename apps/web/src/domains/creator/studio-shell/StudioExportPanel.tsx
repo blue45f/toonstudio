@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { lazy, Suspense, useId, useMemo, useState, type MouseEvent } from "react";
+import { flushSync } from "react-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -432,8 +433,11 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
                   aria-current={currentStep === index ? "step" : undefined}
                   aria-controls={`${sectionId}-${id}`}
                   onClick={() => {
-                    if (id === "target") setTargetsOpen(true);
-                    if (id === "check") setChecksOpen(true);
+                    // 접힌 칸은 초점을 받지 못하므로 먼저 펴서 그린 뒤에 옮긴다.
+                    flushSync(() => {
+                      if (id === "target") setTargetsOpen(true);
+                      if (id === "check") setChecksOpen(true);
+                    });
                     const target = document.getElementById(`${sectionId}-${id}`);
                     target?.focus({ preventScroll: true });
                     target?.scrollIntoView?.({ block: "start", inline: "nearest" });

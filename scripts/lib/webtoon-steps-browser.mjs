@@ -139,6 +139,20 @@ export async function checkDrawingDesk({ page, origin, width, height }) {
   }
 }
 
+/** 체험 안내는 작품 메뉴의 '샘플 둘러보기' 판에 있다. 제목을 확인하고 판을 닫아 쪽을 되돌려 놓는다. */
+export async function checkSampleTour(page, title) {
+  const menu = page.getByRole("button", { name: "작품 메뉴" });
+  await expect(menu).toBeVisible({ timeout: 30000 });
+  await menu.press("Enter");
+  // 넓은 화면은 펼침 목록, 좁은 화면은 아래 판이라 줄의 역할이 다르다. 줄 자체로 찾는다.
+  await page.locator(".more-menu__item").filter({ hasText: /^샘플 둘러보기$/u }).press("Enter");
+  const tour = page.getByRole("dialog", { name: "샘플 둘러보기" });
+  await expect(tour.locator("#production-sample-journey-title")).toHaveText(title, { timeout: 30000 });
+  await page.keyboard.press("Escape");
+  await expect(tour).toHaveCount(0);
+  await expect(menu).toBeFocused();
+}
+
 /** 실습용 11·13화의 기록을 확인한 다음 12화 원고로 넘어간다. 실제 작품은 전혀 열지 않는다. */
 export async function checkSeriesReturn({ page, open, measure, output, width }) {
   await open("/production", `${SAMPLE_WALL_PAGE} >> nth=0`);
@@ -154,7 +168,7 @@ export async function checkSeriesReturn({ page, open, measure, output, width }) 
     await expect(still).toHaveAttribute("src", scene);
     await still.scrollIntoViewIfNeeded();
     await expect(still).toHaveJSProperty("naturalHeight", 440);
-    await expect(page.locator("#production-sample-journey-title")).toHaveText(`밤의 우편배달부 · ${n}화`);
+    await checkSampleTour(page, `밤의 우편배달부 · ${n}화`);
     await expect(page.getByText("예시 원고·코멘트", { exact: true })).toHaveCount(0);
     await expect(story.getByRole("link", { name: "12화 검수하기" }))
       .toHaveAttribute("href", "/production/projects/sample-project/episodes/episode-12");
@@ -162,6 +176,7 @@ export async function checkSeriesReturn({ page, open, measure, output, width }) 
       await story.locator("summary").press("Enter");
       await expect(story.getByText(/미래의 자신이 편지를 보냈다는 가설/u)).toBeVisible();
       const checks = page.locator("#production-episode-qc");
+      await page.getByTestId("episode-room-stages").locator("summary").press("Enter");
       const jump = page.locator('a[href="#production-episode-qc"]').first();
       await jump.press("Enter");
       await expect(checks).toBeFocused();
@@ -213,7 +228,7 @@ export async function checkNightMailReader({ page, open, measure, output, width 
   await expect(panels).toHaveCount(0);
   await handle.press("Enter");
   await review.press("Enter");
-  await expect(page.locator("#production-sample-journey-title")).toHaveText("밤의 우편배달부 · 12화", { timeout: 30000 });
+  await checkSampleTour(page, "밤의 우편배달부 · 12화");
   await page.goBack();
   await expect(page.locator("#discover-title")).toBeVisible({ timeout: 25000 });
 }

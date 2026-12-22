@@ -206,7 +206,9 @@ export async function assertHomeStoryJourney(page, { name, output, tour = true, 
   await expect(page.locator("main h1")).toBeVisible({ timeout: 30000 });
   await expect(page.locator("video")).toHaveCount(0);
   if (videoRequests) assert.equal(videoRequests.length, 0, "투어도 재생을 누르기 전에는 영상을 받지 않는다");
-  await page.locator("#product-tour-video").getByRole("button", { name: /제품 투어 재생|Play .*tour/iu }).press("Enter");
+  // 머리의 재생 하나가 접어 둔 재생 상자를 열고 바로 튼다.
+  await expect(page.locator("#product-tour-video")).toHaveCount(0);
+  await page.locator('main a[href="#product-tour-video"]').first().press("Enter");
   const player = page.locator("#product-tour-video");
   await expect(player).toHaveAttribute("data-player-started", "true", { timeout: 15000 });
   await expect(player.getByRole("button", { name: /^(?:자막|Captions)$/u })).toHaveAttribute("aria-pressed", "true");
