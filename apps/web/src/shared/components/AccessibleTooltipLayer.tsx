@@ -32,6 +32,9 @@ const EXIT_DURATION_MS = 100;
 const VIEWPORT_PADDING = 10;
 const TOUCH_HOLD_DELAY_MS = 520;
 const TOUCH_MOVE_TOLERANCE_PX = 10;
+/** 단축키가 이보다 길면 아래 줄에 둔다. 제목 옆에 두면 제목이 한 글자 폭으로 눌려 풍선이 세로로 길어진다. */
+const INLINE_SHORTCUT_MAX_LENGTH = 18;
+const ARROW_KEY_GLYPHS: Readonly<Record<string, string>> = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓" };
 const QUICK_ACCESS_DESKTOP_SELECTOR = '[data-studio-quick-access-surface="true"][data-mobile="false"]';
 const CANDIDATE_SELECTOR = [
   "[data-tooltip]", "[data-app-tooltip]", "[data-action-preview]", "[data-tooltip-outcome]", "[title]",
@@ -147,7 +150,7 @@ function tooltipSourceFromEventTarget(eventTarget: EventTarget | null): TooltipS
 
   const explicitShortcut = cleanCopy(
     target.getAttribute("data-tooltip-shortcut") ??
-      target.getAttribute("aria-keyshortcuts"),
+      target.getAttribute("aria-keyshortcuts")?.replace(/Arrow(?:Left|Right|Up|Down)/gu, (key) => ARROW_KEY_GLYPHS[key] ?? key),
   );
   const preview = resolvePredictableActionPreview(target, {
     title,
@@ -722,6 +725,7 @@ export function AccessibleTooltipLayer(): ReactElement | null {
     top: renderedPlacement.top,
     "--app-tooltip-arrow-offset": `${renderedPlacement.arrowOffset}px`,
   } as CSSProperties;
+  const shortcutBelowTitle = (active.shortcut?.length ?? 0) > INLINE_SHORTCUT_MAX_LENGTH;
 
   return createPortal(
     <aside aria-label={isKoreanDocument() ? "조작 도움말" : "Control help"}>
@@ -740,12 +744,12 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       style={style}
     >
       <span aria-hidden data-app-tooltip-arrow="true" style={tooltipArrowStyle(renderedPlacement)} />
-      <span className="flex min-w-0 items-start justify-between gap-3">
+      <span className={`flex min-w-0 items-start ${shortcutBelowTitle ? "flex-col gap-1" : "justify-between gap-3"}`}>
         <span className="min-w-0 text-[0.75rem] font-bold leading-snug text-fg">
           {active.title}
         </span>
         {active.shortcut ? (
-          <kbd className="shrink-0 rounded border border-line/70 bg-canvas/75 px-1.5 py-0.5 text-xs font-semibold text-fg-2">
+          <kbd className={`${shortcutBelowTitle ? "max-w-full" : "shrink-0"} rounded border border-line/70 bg-canvas/75 px-1.5 py-0.5 text-xs font-semibold text-fg-2`}>
             {active.shortcut}
           </kbd>
         ) : null}
