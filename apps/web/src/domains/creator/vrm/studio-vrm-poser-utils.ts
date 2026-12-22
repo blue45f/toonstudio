@@ -71,6 +71,8 @@ export type PosePreset = {
   tone: string;
   /** 뛰거나 나는 자세에서 몸의 가장 낮은 곳과 바닥 사이(m). 나머지 자세는 고를 때 캐릭터의 몸을 재서 바닥에 놓는다. */
   clearanceM?: number;
+  /** 엉덩이 · 무릎 · 등을 바닥에 대는 자세. 고를 때 두 발과 손 · 머리를 캐릭터의 몸이 놓인 높이에 맞춘다. */
+  bodyOnFloor?: boolean;
   bones: PoseBoneMap;
 };
 
@@ -552,21 +554,21 @@ export const POSE_PRESETS: PosePreset[] = [
     label: "쪼그림",
     tone: "웅크리기",
     bones: naturalPose({
-      hips: rotate([d(-15), 0, 0]),
-      spine: rotate([d(12), 0, 0]),
-      chest: rotate([d(5), 0, 0]),
-      neck: rotate([d(3), 0, 0]),
-      head: rotate([d(-5), 0, 0]),
-      leftUpperArm: aim(0.32, -0.63, 0.52),
-      leftLowerArm: aim(0.17, -0.28, 0.94),
-      rightUpperArm: aim(0.28, -0.67, 0.48),
-      rightLowerArm: aim(0.13, -0.32, 0.94),
-      leftUpperLeg: aim(0.14, -0.13, 0.98),
-      rightUpperLeg: aim(0.1, -0.17, 0.97),
-      leftLowerLeg: aim(0.06, -0.94, -0.33),
-      rightLowerLeg: aim(0.04, -0.96, -0.27),
-      leftFoot: rotate([d(-8), d(2), d(1)]),
-      rightFoot: rotate([d(-7), d(-3), d(-1)]),
+      hips: rotate([d(30), 0, 0]),
+      spine: rotate([d(15), 0, 0]),
+      chest: rotate([d(6), 0, 0]),
+      neck: rotate([d(-6), 0, 0]),
+      head: rotate([d(-10), 0, 0]),
+      leftUpperArm: aim(0.3, -0.78, 0.55),
+      leftLowerArm: aim(-0.5, -0.25, 0.83),
+      rightUpperArm: aim(0.27, -0.8, 0.53),
+      rightLowerArm: aim(-0.5, -0.28, 0.82),
+      leftUpperLeg: aim(0.3, 0.12, 0.95),
+      rightUpperLeg: aim(0.26, 0.14, 0.95),
+      leftLowerLeg: aim(0.05, -0.81, -0.58),
+      rightLowerLeg: aim(0.05, -0.81, -0.58),
+      leftFoot: rotate([d(-35.5), 0, 0]),
+      rightFoot: rotate([d(-35.5), 0, 0]),
     }),
   },
   {

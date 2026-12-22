@@ -309,16 +309,16 @@ function buildConstraints(
   return constraints;
 }
 
-/** 허벅지와 종아리가 움직인 뒤에도 발이 끌기 전에 바닥을 딛던 각도를 지키는 발목 회전. */
-function plantedFootRotation(before: PoseBoneMap, after: PoseBoneMap, foot: StudioVrmUserIkEffector): Vec3 {
-  const chain = STUDIO_VRM_USER_IK_CHAINS[foot];
+/** 팔다리가 `before`에서 `after`로 움직인 뒤에도 손바닥 · 발바닥이 향한 쪽을 지키는 손목 · 발목 회전. 모두 XYZ다. */
+export function keepStudioVrmLimbEndFacing(before: PoseBoneMap, after: PoseBoneMap, effector: StudioVrmUserIkEffector): Vec3 {
+  const chain = STUDIO_VRM_USER_IK_CHAINS[effector];
   const turnOf = (bones: PoseBoneMap, bone: VRMHumanBoneName) => {
     const [x, y, z] = bones[bone]?.rotation ?? [0, 0, 0];
     return new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, "XYZ"));
   };
-  const stood = turnOf(before, chain.upper).multiply(turnOf(before, chain.lower)).multiply(turnOf(before, chain.end));
-  const shin = turnOf(after, chain.upper).multiply(turnOf(after, chain.lower));
-  const { x, y, z } = new THREE.Euler().setFromQuaternion(shin.invert().multiply(stood), "XYZ");
+  const facing = turnOf(before, chain.upper).multiply(turnOf(before, chain.lower)).multiply(turnOf(before, chain.end));
+  const lower = turnOf(after, chain.upper).multiply(turnOf(after, chain.lower));
+  const { x, y, z } = new THREE.Euler().setFromQuaternion(lower.invert().multiply(facing), "XYZ");
   return [x, y, z];
 }
 
@@ -663,7 +663,7 @@ export function solveStudioVrmFullBodyIk(
         [chain.upper]: solved.bones[chain.upper],
         [chain.lower]: solved.bones[chain.lower],
       };
-      if (constraint.planted) bones[chain.end] = { rotation: plantedFootRotation(baked.bones, bones, constraint.effector) };
+      if (constraint.planted) bones[chain.end] = { rotation: keepStudioVrmLimbEndFacing(baked.bones, bones, constraint.effector) };
       const effectiveTarget = _fullScratch.vec3[2]!.set(...solved.effectiveTargetWorld).add(influence);
       const residual = effectiveTarget.distanceTo(constraint.target);
       if (!Number.isFinite(residual)) return null;

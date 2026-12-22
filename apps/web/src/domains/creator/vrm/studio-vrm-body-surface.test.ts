@@ -8,7 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import {
-  lowestStudioVrmBodyHeight, lowestStudioVrmBodyHeightInPose, sampleStudioVrmBodySurface, studioVrmSoleDrop,
+  lowestStudioVrmBodyHeight, lowestStudioVrmBodyHeightInPose, lowestStudioVrmBodyPointsInPose, sampleStudioVrmBodySurface,
+  studioVrmSoleDrop,
 } from "./studio-vrm-body-surface";
 import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
 import { solveStudioVrmFullBodyIk } from "./studio-vrm-full-body-ik";
@@ -29,8 +30,8 @@ function pose(vrm: VRM, id: string, lift = 0): void {
   applyPoserVisualState(vrm, { bones: retargetStudioVrmPresetPose(vrm, preset.bones), yOffset: lift });
 }
 
-/** 흔들리는 뼈를 뺀 모든 정점을 스키닝해 구한 가장 낮은 높이. 골라 둔 점으로 잰 값과 견준다. */
-function lowestOfAllVertices(vrm: VRM): number {
+/** 흔들리는 뼈를 뺀 모든 정점(또는 한 뼈에 가장 많이 묶인 정점)을 스키닝해 구한 가장 낮은 높이. 골라 둔 점으로 잰 값과 견준다. */
+function lowestOfAllVertices(vrm: VRM, only?: VRMHumanBoneName): number {
   const swinging = new Set([...vrm.springBoneManager?.joints ?? []].map((joint) => joint.bone));
   const human = new Set(Object.values(vrm.humanoid.rawHumanBones).map((bone) => bone.node));
   const point = new Vector3();
@@ -39,7 +40,7 @@ function lowestOfAllVertices(vrm: VRM): number {
     if (!(mesh instanceof SkinnedMesh)) return;
     const body = mesh.skeleton.bones.map((bone) => {
       for (let node: Group["parent"] = bone; node; node = node.parent) {
-        if (human.has(node)) return true;
+        if (human.has(node)) return !only || node === vrm.humanoid.getRawBoneNode(only);
         if (swinging.has(node)) return false;
       }
       return false;
@@ -71,6 +72,14 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"], ["머�
       return gap > 1 ? [`${id} ${gap.toFixed(1)}cm`] : [];
     });
     expect(off).toEqual([]);
+  });
+
+  it("무릎을 접어 밀려 나온 살이 바닥에 닿으면 그 살까지 잰다", () => {
+    pose(vrm, "xp_kneel_pray");
+    for (const side of SIDES) {
+      const knee = lowestStudioVrmBodyHeight(sampleStudioVrmBodySurface(vrm), `${side}LowerLeg`);
+      if (knee !== null) expect((knee - lowestOfAllVertices(vrm, `${side}LowerLeg`)) * 100, side).toBeLessThan(0.5);
+    }
   });
 
   /** 정강이를 늘이거나 되돌린다. 체형을 바꿀 때처럼 캐릭터를 처음 자리에 두고 원본 뼈를 옮긴 뒤 정규화 뼈대를 다시 만든다. */
@@ -171,6 +180,28 @@ describe("바닥을 딛는 몸으로 볼 것", () => {
     expect(lowestOfAllVertices(vrm)).toBeLessThan(lowest(vrm, "rightFoot") - 0.03);
     expect(lowest(vrm, "leftFoot")).toBeCloseTo(lowestOfAllVertices(vrm), 2);
     pose(vrm, "default");
+  });
+
+  // 두 캐릭터의 골반 · 어깨 · 허벅지에는 다른 뼈를 겨누거나 따라 도는 보조 뼈가 있다. 부모와 함께 옮기면 앉은 엉덩이가 10~24cm 어긋난다.
+  it.each(["sample.vrm", "Seed_san.vrm"])("보조 뼈가 살을 펴 주는 %s도 부위마다 실제로 놓일 높이를 미리 잰다", async (file) => {
+    const assisted = await loadBundledCharacter(file);
+    pose(assisted, "default");
+    const off: string[] = [];
+    for (const id of ["xp_sit_floor", "xp_sad_sit", "xp_kneel", "sit", "xp_lying_down", "xp_banzai", "default"]) {
+      const rig = createStudioVrmPoseEvaluationRig(assisted);
+      pose(rig, id);
+      const planned = lowestStudioVrmBodyPointsInPose(assisted, rig);
+      pose(assisted, id);
+      assisted.update(0); // 보조 뼈는 다음 프레임에 따라온다.
+      assisted.scene.updateMatrixWorld(true);
+      for (const [part, point] of planned) {
+        const gap = (point.y - lowest(assisted, part)) * 100;
+        if (Math.abs(gap) > 0.1) off.push(`${id} ${part} ${gap.toFixed(1)}cm`);
+      }
+      expect(planned.size, id).toBeGreaterThan(10);
+    }
+    expect(off).toEqual([]);
+    VRMUtils.deepDispose(assisted.scene);
   });
 
   it("신발이 발이 아니라 종아리에 묶인 캐릭터도 밑창을 찾는다", async () => {

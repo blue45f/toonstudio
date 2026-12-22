@@ -56,10 +56,32 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     expect(await choose(studio, () => studio.h().handlePoseSelect("xp_kneel"))).toBeCloseTo(0.2, 3);
   }, 60_000);
 
+  it("바닥 앉기를 고르면 엉덩이와 두 발이 함께 바닥에 닿고, 잠근 다리는 그대로 남는다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    const heights = () => {
+      const [hips, left, right, ...feet] = (["hips", "leftUpperLeg", "rightUpperLeg", "leftFoot", "rightFoot"] as const)
+        .map((part) => lowestShownHeight(studio.vrm, part));
+      return [Math.min(hips!, left!, right!), ...feet];
+    };
+    await choose(studio, () => studio.h().handlePoseSelect("xp_sit_floor"));
+    for (const height of heights()) expect(Math.abs(height)).toBeLessThan(0.01);
+    await studio.undo();
+    await studio.redo();
+    for (const height of heights()) expect(Math.abs(height), "다시 실행").toBeLessThan(0.01);
+
+    await choose(studio, () => studio.h().handlePoseSelect("xp_kneel"));
+    const leg = ["leftUpperLeg", "leftLowerLeg", "leftFoot"] as const;
+    const folded = leg.map((bone) => studio.h().customBones[bone]);
+    act(() => { studio.h().setLockedPoseBones([...leg]); });
+    await choose(studio, () => studio.h().handlePoseSelect("xp_sit_floor"));
+    expect(leg.map((bone) => studio.h().customBones[bone])).toEqual(folded);
+  }, 60_000);
+
   it("몸이 오르내리는 자세로 바꿔도 고정한 손은 새 높이에서 제자리를 짚는다", async () => {
     const studio = await openStudio({ withDocument: false, model });
     await choose(studio, () => studio.h().handlePoseSelect("xp_kneel"));
-    studio.moveLeftHand();
+    // 꿇어앉아 손을 들어도, 서서 손을 내려도 닿는 높이다.
+    studio.moveLeftHand([0.15, 0.95, 0.2]);
     await studio.settle();
     const steps: [name: string, run: () => void][] = [
       ["웹툰 포즈", () => studio.h().handleWebtoonPoseSelect("dialogue-explaining-gesture")],

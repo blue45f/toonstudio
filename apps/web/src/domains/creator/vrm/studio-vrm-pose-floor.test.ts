@@ -19,6 +19,11 @@ const IN_THE_AIR = [
   "jump", "flying", "xp_sprint", "xp_jump_joy", "xp_jump_pose", "xp_fly_pose", "action-jump", "action-fall",
 ];
 
+/** 엉덩이 · 무릎 · 등이 바닥에 닿는 자세. 쪼그리기는 두 발로 버티므로 넣지 않는다. */
+const BODY_ON_FLOOR = [
+  "xp_sit_floor", "xp_sad_sit", "xp_meditate", "xp_kneel", "xp_kneel_pray", "xp_propose_kneel", "xp_lying_down",
+];
+
 describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"], ["머리와 발이 큰", "Teddy.vrm"]])("%s 캐릭터가 고른 자세", (_kind, file) => {
   let vrm: VRM;
   beforeAll(async () => { vrm = await loadBundledCharacter(file); });
@@ -51,6 +56,10 @@ it("땅에서 떨어진 자세에만 띄울 높이를 적는다", () => {
     expect(preset.clearanceM, preset.id).toBeGreaterThanOrEqual(0.1);
     expect(preset.clearanceM, preset.id).toBeLessThanOrEqual(0.4);
   }
+});
+
+it("앉고 꿇고 눕는 자세에만 몸을 바닥에 댄다고 적는다", () => {
+  expect(PRESETS.filter((preset) => "bodyOnFloor" in preset && preset.bodyOnFloor).map((preset) => preset.id).sort()).toEqual([...BODY_ON_FLOOR].sort());
 });
 
 it("몸을 잴 수 없으면 캐릭터가 선 자리를 바닥으로 본다", () => {

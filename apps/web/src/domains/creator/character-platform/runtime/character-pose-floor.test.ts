@@ -54,6 +54,20 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     expect(lowest(choose("jump", mirror))).toBeCloseTo(0.27, 3);
   });
 
+  /** 엉덩이나 허벅지, 왼발, 오른발의 높이(cm). */
+  const seatAndFeet = () => {
+    const [hips, left, right, ...feet] = (["hips", "leftUpperLeg", "rightUpperLeg", "leftFoot", "rightFoot"] as const)
+      .map((part) => lowestShownHeight(vrm, part) * 100);
+    return [Math.min(hips!, left!, right!), ...feet];
+  };
+
+  it.each([false, true])("바닥에 앉으면 엉덩이와 두 발이 함께 바닥에 닿는다(좌우 반전 %s)", (mirror) => {
+    for (const id of ["xp_sit_floor", "xp_sad_sit", "xp_meditate"]) {
+      applyCharacterPoseRuntimeV3(vrm, choose(id, mirror));
+      for (const height of seatAndFeet()) expect(Math.abs(height), id).toBeLessThan(1);
+    }
+  });
+
   it("앉은 자세의 강도를 낮추거나 A·T-포즈로 펴도 바닥에 서 있고, 작가가 띄운 만큼은 남는다", () => {
     const sitting = choose("xp_chair_sit");
     for (const edit of [70, 30, 0, "a-pose", "t-pose", "reset"] as const) {
@@ -88,15 +102,23 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     expect(lowest(photo({ ...upperBody, hips: [0.2, 0, 0] }))).toBeCloseTo(0.12, 3);
   });
 
-  it("따로 여는 편집기의 좌우 반전 카드도 바닥에 놓는다", () => {
+  it("따로 여는 편집기의 좌우 반전 카드도 바닥에 놓고, 앉으면 엉덩이와 두 발을 함께 대되 잠근 다리는 두다", () => {
     let bones: PoseBoneMap = {};
     let yOffset = Number.NaN;
-    const host = vrmPoserHostFixture({
-      vrm, setActivePoseId: () => {}, setPoseTranslations: () => {},
-      setCustomBones: (next: PoseBoneMap) => { bones = next; }, setCustomYOffset: (next: number) => { yOffset = next; },
-    });
-    expect(applyMirroredHostPreset(host, "xp_propose_kneel", {})).toBeNull();
-    applyPoserVisualState(vrm, { bones, yOffset });
+    const mirrored = (id: string, lockedPoseBones: readonly string[] = [], previous: PoseBoneMap = {}) => {
+      const host = vrmPoserHostFixture({
+        vrm, lockedPoseBones, setActivePoseId: () => {}, setPoseTranslations: () => {},
+        setCustomBones: (next: PoseBoneMap) => { bones = next; }, setCustomYOffset: (next: number) => { yOffset = next; },
+      });
+      expect(applyMirroredHostPreset(host, id, previous)).toBeNull();
+      applyPoserVisualState(vrm, { bones, yOffset });
+    };
+    mirrored("xp_propose_kneel");
     expect(lowestShownHeight(vrm)).toBeCloseTo(0, 3);
+    mirrored("xp_sit_floor");
+    for (const height of seatAndFeet()) expect(Math.abs(height)).toBeLessThan(1);
+    const leg: PoseBoneMap = { leftUpperLeg: { rotation: [-1.2, 0, 0] }, leftLowerLeg: { rotation: [1.4, 0, 0] }, leftFoot: { rotation: [0, 0, 0] } };
+    mirrored("xp_sit_floor", Object.keys(leg), leg);
+    expect(bones).toMatchObject(leg);
   });
 });

@@ -1,5 +1,6 @@
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../studio-pose-presets";
 import { readStudioVrmPoserShaperSurface, type StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
+import { restStudioVrmBodyOnFloor } from "../../vrm/studio-vrm-body-on-floor";
 import { createStudioVrmPoseApplyPlan } from "../../vrm/studio-vrm-pose-apply";
 import { clampStudioVrmJointDegrees, mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
 import { studioVrmPoseHeightOnFloor } from "../../vrm/studio-vrm-pose-floor";
@@ -33,11 +34,12 @@ export function applyMirroredHostPreset(
   if (!plan.appliedBodyBones.length) {
     return translateBilingualPair("character.preset", "좌우 반전을 적용할 수 있는 관절이 없어요.", "No joints are available to mirror.");
   }
-  const bones: Record<string, unknown> = { ...retargetStudioVrmPresetPose(vrm, plan.bones) };
-  for (const name of locked) if (Object.hasOwn(previousBones, name)) bones[name] = previousBones[name];
+  const turned: Record<string, unknown> = { ...retargetStudioVrmPresetPose(vrm, plan.bones) };
+  for (const name of locked) if (Object.hasOwn(previousBones, name)) turned[name] = previousBones[name];
+  const bones = preset.bodyOnFloor ? restStudioVrmBodyOnFloor(vrm, { bones: turned as PoseBoneMap }, locked) : turned as PoseBoneMap;
   surface.setActivePoseId(preset.id);
   surface.setCustomBones(bones);
-  surface.setCustomYOffset(studioVrmPoseHeightOnFloor(vrm, { bones: bones as PoseBoneMap }, { clearanceM: preset.clearanceM }));
+  surface.setCustomYOffset(studioVrmPoseHeightOnFloor(vrm, { bones }, { clearanceM: preset.clearanceM }));
   surface.setPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
   host.invalidateViewport?.();
   return null;

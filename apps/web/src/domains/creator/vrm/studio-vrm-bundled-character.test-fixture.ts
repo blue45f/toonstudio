@@ -23,8 +23,10 @@ export async function loadBundledCharacter(file: string): Promise<VRM> {
   return vrm;
 }
 
-/** 지금 보이는 몸(또는 한 부위)에서 가장 낮은 점의 높이(m). */
+/** 화면에 그려진 몸(또는 한 부위)에서 가장 낮은 점의 높이(m). 다른 뼈를 따라 도는 보조 뼈는 다음 프레임에 자리를 잡는다. */
 export function lowestShownHeight(vrm: VRM, only?: VRMHumanBoneName): number {
+  vrm.scene.updateMatrixWorld(true);
+  vrm.update(0);
   vrm.scene.updateMatrixWorld(true);
   const lowest = lowestStudioVrmBodyHeight(sampleStudioVrmBodySurface(vrm), only);
   if (lowest === null) throw new Error("바닥에 닿을 몸이 없는 캐릭터입니다.");

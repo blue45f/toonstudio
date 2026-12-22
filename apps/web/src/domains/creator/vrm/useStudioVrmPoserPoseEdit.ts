@@ -21,6 +21,7 @@ import {
 import {
   parseAvatarForgeState,
 } from "./studio-vrm-avatar-forge";
+import { restStudioVrmBodyOnFloor } from "./studio-vrm-body-on-floor";
 import {
   applyStudioVrmCostumeState,
 } from "./studio-vrm-costume-runtime";
@@ -291,6 +292,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         : undefined,
     });
     const plan = { ...presetPlan, bones: retargetStudioVrmPresetPose(vrmRef.current, presetPlan.bones, presetPlan.appliedBodyBones) };
+    if (pose.bodyOnFloor) plan.bones = restStudioVrmBodyOnFloor(vrmRef.current, plan, lockedPoseBones);
     const nextYOffset = studioVrmPoseHeightOnFloor(vrmRef.current, plan, { floorHeight: rigFloorHeight, clearanceM: pose.clearanceM });
     const after = serializeFullVrmState({
       ...before,

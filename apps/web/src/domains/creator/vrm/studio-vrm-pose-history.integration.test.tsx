@@ -120,7 +120,7 @@ describe("눕거나 뒤로 돌아선 자세", () => {
   it("관절 안전 범위를 켜도 누워있기는 눕고 바닥 앉기는 끝까지 앉는다", async () => {
     const studio = await openStudio({ withDocument: false });
     expect(studio.h().jointLimitsEnabled).toBe(true);
-    for (const [pose, degrees] of [["xp_lying_down", 85], ["xp_sit_floor", 65]] as const) {
+    for (const [pose, degrees] of [["xp_lying_down", 90], ["xp_sit_floor", 14]] as const) {
       act(() => { studio.h().handlePoseSelect(pose); });
       await studio.settle();
       // 몸을 뒤로 눕힌 만큼 머리 쪽이 뒤(-Z)를 향한다.

@@ -1,9 +1,9 @@
-import { Matrix4, Mesh, SkinnedMesh, Vector3, type BufferGeometry, type Object3D } from "three";
+import { Matrix4, Mesh, Object3D, SkinnedMesh, Vector3, type BufferGeometry } from "three";
 
 import { visitStudioBg3dDrawnVertices } from "../bg3d/studio-bg3d-vrm-sole";
 import { isStudioAuthoredAttachment } from "./studio-vrm-authored-attachment";
 
-import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+import type { VRM, VRMHumanBoneName, VRMNodeConstraint } from "@pixiv/three-vrm";
 
 /**
  * 지금 자세에서 캐릭터 몸의 겉면이 어디에 있는지 잰다.
@@ -21,6 +21,7 @@ export interface StudioVrmBodySurfaceSource {
 export type StudioVrmBodySurface = ReadonlyMap<VRMHumanBoneName, readonly Vector3[]>;
 
 interface SurfaceVertex {
+  readonly part: VRMHumanBoneName;
   readonly mesh: Mesh;
   readonly index: number;
   readonly point: Vector3;
@@ -32,12 +33,15 @@ interface SurfaceCache {
   readonly parts: StudioVrmBodySurface;
 }
 
-/** 구를 고르게 덮는 방향. 64개면 83개 캐릭터 · 30개 자세에서 가장 낮은 점이 99% 0.3cm 안으로 맞는다. */
+/** 구를 고르게 덮는 방향. 64개면 83개 캐릭터의 앉고 꿇고 눕는 자세에서도 가장 낮은 점이 99% 0.4cm 안으로 맞는다. */
 const DIRECTIONS: readonly Vector3[] = Array.from({ length: 64 }, (_, index) => {
   const y = 1 - (2 * index + 1) / 64;
   const angle = index * Math.PI * (3 - Math.sqrt(5));
   return new Vector3(Math.cos(angle) * Math.sqrt(1 - y * y), y, Math.sin(angle) * Math.sqrt(1 - y * y));
 });
+
+/** 이웃 부위의 무게가 이보다 많이 섞인 정점은 이음매로 본다. */
+const SEAM_WEIGHT = 0.05;
 
 const cachedSurfaces = new WeakMap<Object3D, SurfaceCache>();
 
@@ -88,7 +92,7 @@ function createPartResolver(source: StudioVrmBodySurfaceSource) {
 
 function createSurface(source: StudioVrmBodySurfaceSource, drawn: SurfaceCache["drawn"]): SurfaceCache {
   const { resolve, roots } = createPartResolver(source);
-  const farthest = new Map<VRMHumanBoneName, ({ reach: number; mesh: Mesh; index: number } | null)[]>();
+  const farthest = new Map<string, { part: VRMHumanBoneName; best: ({ reach: number; mesh: Mesh; index: number } | null)[] }>();
   const inverses = new Map<VRMHumanBoneName, Matrix4>();
   /** 부위의 뼈를 기준으로 한 좌표로 옮기는 행렬. 메시가 달라도 같은 부위끼리 견줄 수 있다. */
   const toPart = (part: VRMHumanBoneName, world: Matrix4): Matrix4 | null => {
@@ -99,13 +103,14 @@ function createSurface(source: StudioVrmBodySurfaceSource, drawn: SurfaceCache["
     return world.premultiply(inverse);
   };
   const local = new Vector3();
-  const offer = (part: VRMHumanBoneName, mesh: Mesh, index: number) => {
-    let best = farthest.get(part);
-    if (!best) farthest.set(part, best = DIRECTIONS.map(() => null));
+  /** 무릎처럼 이웃 부위 `neighbor`와 이어지는 곳은 따로 고른다. 접으면 살이 밀려 부위의 끝점보다 더 튀어나온다. */
+  const offer = (part: VRMHumanBoneName, neighbor: VRMHumanBoneName | "", mesh: Mesh, index: number) => {
+    let found = farthest.get(`${part}|${neighbor}`);
+    if (!found) farthest.set(`${part}|${neighbor}`, found = { part, best: DIRECTIONS.map(() => null) });
     for (let slot = 0; slot < DIRECTIONS.length; slot += 1) {
       const reach = local.dot(DIRECTIONS[slot]!);
-      const current = best[slot];
-      if (!current || reach > current.reach) best[slot] = { reach, mesh, index };
+      const current = found.best[slot];
+      if (!current || reach > current.reach) found.best[slot] = { reach, mesh, index };
     }
   };
 
@@ -118,7 +123,7 @@ function createSurface(source: StudioVrmBodySurfaceSource, drawn: SurfaceCache["
       if (!part || !matrix) continue;
       visitStudioBg3dDrawnVertices(mesh, (index) => {
         local.fromBufferAttribute(position, index).applyMatrix4(matrix);
-        offer(part, mesh, index);
+        offer(part, "", mesh, index);
       });
       continue;
     }
@@ -139,24 +144,32 @@ function createSurface(source: StudioVrmBodySurfaceSource, drawn: SurfaceCache["
       }
       const owner = owners[joints.getComponent(index, heaviest)];
       if (!owner) return;
+      let neighbor: VRMHumanBoneName | "" = "";
+      let shared = SEAM_WEIGHT;
+      for (let slot = 0; slot < 4; slot += 1) {
+        const part = owners[joints.getComponent(index, slot)]?.part;
+        if (!part || part === owner.part || weights.getComponent(index, slot) <= shared) continue;
+        neighbor = part;
+        shared = weights.getComponent(index, slot);
+      }
       local.fromBufferAttribute(position, index).applyMatrix4(owner.matrix);
-      offer(owner.part, mesh, index);
+      offer(owner.part, neighbor, mesh, index);
     });
   }
 
   const vertices: SurfaceVertex[] = [];
   const parts = new Map<VRMHumanBoneName, Vector3[]>();
-  for (const [part, best] of farthest) {
+  for (const { part, best } of farthest.values()) {
     const seen = new Set<string>();
-    const points: Vector3[] = [];
     for (const found of best) {
       if (!found || !Number.isFinite(found.reach) || seen.has(`${found.mesh.id}:${found.index}`)) continue;
       seen.add(`${found.mesh.id}:${found.index}`);
-      const vertex = { mesh: found.mesh, index: found.index, point: new Vector3() };
+      const vertex = { part, mesh: found.mesh, index: found.index, point: new Vector3() };
       vertices.push(vertex);
-      points.push(vertex.point);
+      const points = parts.get(part);
+      if (points) points.push(vertex.point);
+      else parts.set(part, [vertex.point]);
     }
-    if (points.length > 0) parts.set(part, points);
   }
   return { drawn, vertices, parts };
 }
@@ -182,19 +195,42 @@ export function sampleStudioVrmBodySurface(source: StudioVrmBodySurfaceSource): 
   return surface.parts;
 }
 
-/** 원본 뼈마다, 그 뼈를 움직이는 사람 관절이 지금 자세에서 `posed`의 자세로 옮겨 가는 변환을 구한다. */
+/** 원본 뼈마다, 지금 자리에서 `posed`의 자세로 옮겨 가는 변환을 구한다. */
 function createPoseMover(vrm: VRM, posed: VRM) {
   const names = new Map(Object.entries(vrm.humanoid.rawHumanBones).map(([name, bone]) => [bone.node, name as VRMHumanBoneName]));
+  const helpers = new Map([...vrm.nodeConstraintManager?.constraints ?? []].map((constraint) => [constraint.destination, constraint]));
   const moves = new Map<Object3D, Matrix4>();
+  const placed = (node: Object3D | null) => (node ? node.matrixWorld.clone().premultiply(moveOf(node)) : new Matrix4());
+  /** 화면의 뼈와 이어지지 않은 사본을 옮겨 간 부모 아래에 세운다. */
+  const standIn = (node: Object3D, local: Matrix4): Object3D => {
+    const parent = new Object3D();
+    parent.matrixWorldAutoUpdate = false;
+    parent.matrixWorld.copy(placed(node.parent));
+    const copy = new Object3D();
+    local.decompose(copy.position, copy.quaternion, copy.scale);
+    parent.add(copy);
+    return copy;
+  };
+  /** 골반 · 어깨의 살을 펴 주는 보조 뼈는 다른 뼈를 겨누거나 따라 돈다. 같은 제약을 사본에서 풀어 놓일 자리를 구한다. */
+  const constrained = (constraint: VRMNodeConstraint): Matrix4 => {
+    const { destination, source } = constraint;
+    const helper = standIn(destination, destination.matrix);
+    const target = standIn(source, placed(source.parent).invert().multiply(placed(source)));
+    const solver: VRMNodeConstraint = Object.create(constraint, { destination: { value: helper }, source: { value: target } });
+    solver.update();
+    helper.updateWorldMatrix(true, false);
+    return destination.matrixWorld.clone().invert().premultiply(helper.matrixWorld);
+  };
   const moveOf = (node: Object3D): Matrix4 => {
     const found = moves.get(node);
     if (found) return found;
     const name = names.get(node);
+    const helper = helpers.get(node);
     const from = name ? vrm.humanoid.getNormalizedBoneNode(name) : node === vrm.scene ? vrm.scene : null;
     const to = name ? posed.humanoid.getNormalizedBoneNode(name) : node === vrm.scene ? posed.scene : null;
-    // 사람 관절이 아닌 뼈는 부모를 그대로 따라간다.
+    // 나머지 뼈는 부모를 그대로 따라간다.
     const move = from && to ? from.matrixWorld.clone().invert().premultiply(to.matrixWorld)
-      : node.parent ? moveOf(node.parent) : new Matrix4();
+      : helper ? constrained(helper) : node.parent ? moveOf(node.parent) : new Matrix4();
     moves.set(node, move);
     return move;
   };
@@ -202,10 +238,10 @@ function createPoseMover(vrm: VRM, posed: VRM) {
 }
 
 /**
- * 화면의 캐릭터를 움직이지 않고, 같은 캐릭터의 뼈대 `posed`가 취한 자세에서 몸의 가장 낮은 높이(m)를 잰다.
- * 잴 겉면이 없으면 null이다.
+ * 화면의 캐릭터를 움직이지 않고, 같은 캐릭터의 뼈대 `posed`가 취한 자세에서 부위마다 가장 낮은 겉면 점을 잰다.
+ * 잴 겉면이 없으면 비어 있다.
  */
-export function lowestStudioVrmBodyHeightInPose(vrm: VRM, posed: VRM): number | null {
+export function lowestStudioVrmBodyPointsInPose(vrm: VRM, posed: VRM): ReadonlyMap<VRMHumanBoneName, Vector3> {
   vrm.scene.updateMatrixWorld(true);
   posed.scene.updateMatrixWorld(true);
   const moveOf = createPoseMover(vrm, posed);
@@ -219,21 +255,28 @@ export function lowestStudioVrmBodyHeightInPose(vrm: VRM, posed: VRM): number | 
   };
   const rest = new Vector3();
   const point = new Vector3();
-  let lowest = Number.POSITIVE_INFINITY;
-  for (const { mesh, index } of surfaceOf(vrm).vertices) {
+  const pulled = new Vector3();
+  const lowest = new Map<VRMHumanBoneName, Vector3>();
+  for (const { part, mesh, index } of surfaceOf(vrm).vertices) {
     Mesh.prototype.getVertexPosition.call(mesh, index, rest);
-    if (!(mesh instanceof SkinnedMesh)) {
-      lowest = Math.min(lowest, rest.applyMatrix4(mesh.matrixWorld).applyMatrix4(moveOf(mesh)).y);
-      continue;
-    }
-    const { skinIndex, skinWeight } = mesh.geometry.attributes;
-    let height = 0;
-    for (let slot = 0; slot < 4; slot += 1) {
-      const weight = skinWeight!.getComponent(index, slot);
-      if (weight !== 0) height += weight * point.copy(rest).applyMatrix4(skinOf(mesh, skinIndex!.getComponent(index, slot))).y;
-    }
-    lowest = Math.min(lowest, height);
+    if (mesh instanceof SkinnedMesh) {
+      const { skinIndex, skinWeight } = mesh.geometry.attributes;
+      point.set(0, 0, 0);
+      for (let slot = 0; slot < 4; slot += 1) {
+        const weight = skinWeight!.getComponent(index, slot);
+        if (weight !== 0) point.addScaledVector(pulled.copy(rest).applyMatrix4(skinOf(mesh, skinIndex!.getComponent(index, slot))), weight);
+      }
+    } else point.copy(rest).applyMatrix4(mesh.matrixWorld).applyMatrix4(moveOf(mesh));
+    const found = lowest.get(part);
+    if (!found) lowest.set(part, point.clone());
+    else if (point.y < found.y) found.copy(point);
   }
+  return lowest;
+}
+
+/** `posed`의 자세에서 몸의 가장 낮은 높이(m). 잴 겉면이 없으면 null이다. */
+export function lowestStudioVrmBodyHeightInPose(vrm: VRM, posed: VRM): number | null {
+  const lowest = Math.min(...[...lowestStudioVrmBodyPointsInPose(vrm, posed).values()].map((point) => point.y));
   return Number.isFinite(lowest) ? lowest : null;
 }
 
