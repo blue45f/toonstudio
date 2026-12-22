@@ -1,17 +1,19 @@
 import { engagementStatusText } from "./engagement-status-i18n";
 import {
-  BarChart3,
   CheckCircle2,
   CirclePause,
   Eye,
   FileSpreadsheet,
   FlaskConical,
+  Headphones,
   Play,
   Plus,
   Search,
   Trash2,
   UserPlus,
   UsersRound,
+  Video,
+  X,
 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -29,12 +31,29 @@ import {
 } from "./engagement-model";
 import { useEngagement, useEngagementHydrated } from "./engagement-store";
 
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
+import { useI18n } from "@/shared/lib/i18n";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
+
+const GROWTH_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["creator-growth-lab"];
+const GROWTH_VIDEO_BRIEF = NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5.find(
+  (item) => item.id === "nbvid-motion-camera",
+);
+const GROWTH_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (item) => item.id === "guide-automation-developer-api",
+);
+const MEDIA_TOGGLE_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 const METRIC_LABELS: Record<GrowthExperiment["primaryMetric"], string> = {
   "open-rate": "상세 열기율",
@@ -176,8 +195,7 @@ function ProjectGrowthDashboard({ experiments }: { readonly experiments: readonl
         <div>
           <h2 className="text-lg font-bold text-fg">프로젝트 지표 요약</h2>
           <p className="mt-1 text-xs leading-5 text-fg-3">
-            현재 프로젝트의 실험 {summary.experimentCount.toLocaleString("ko-KR")}개를 합산한 조회·구독 지표예요.
-            {summary.experimentCount === 0 ? " 실험을 만들면 합계가 쌓여요." : null}
+            실험 {summary.experimentCount.toLocaleString("ko-KR")}개 합산
           </p>
         </div>
         <span className="text-xs text-fg-3">집계 데이터만 표시</span>
@@ -368,7 +386,11 @@ function ExperimentCard({ experiment }: { readonly experiment: GrowthExperiment 
 export function CreatorGrowthLabPage() {
   useDocumentTitle("Creator Growth Lab");
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
+  const isKo = useI18n((state) => state.lang.startsWith("ko"));
+  const pick = (koText: string, enText: string) => (isKo ? koText : enText);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [audioOpen, setAudioOpen] = useState(false);
   const linkedProjectId = searchParams.get("projectId")?.trim() || null;
   const projectId = linkedProjectId ?? "local-project";
   const statusFilter = parseGrowthStatusFilter(searchParams.get("status"));
@@ -462,10 +484,11 @@ export function CreatorGrowthLabPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl">성장 실험과 독자 전환 흐름</h1>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-              표본과 통계적 차이가 충분할 때만 방향성을 판정하며 이 브라우저에 저장돼요.
-              {linkedProjectId ? <> · 작품 <strong className="font-semibold text-fg">{linkedProjectId}</strong></> : null}
-            </p>
+            {linkedProjectId ? (
+              <p className="mt-1.5 text-xs text-fg-2">
+                작품 <strong className="font-semibold text-fg">{linkedProjectId}</strong>
+              </p>
+            ) : null}
           </div>
           {experiments.length > 0 ? (
             <button
@@ -485,6 +508,140 @@ export function CreatorGrowthLabPage() {
           ))}
         </nav>
       </header>
+
+      <div className="mt-5">
+        <AtelierPageVisualHero
+          testId="creator-growth-atelier-visual-hero"
+          imageSrc={GROWTH_HERO.src}
+          imageAlt={pick(GROWTH_HERO.altKo, GROWTH_HERO.altEn)}
+          eyebrow={pick(GROWTH_HERO.eyebrowKo, GROWTH_HERO.eyebrowEn)}
+          title={pick(GROWTH_HERO.titleKo, GROWTH_HERO.titleEn)}
+          subtitle={pick(GROWTH_HERO.subtitleKo, GROWTH_HERO.subtitleEn)}
+          chips={GROWTH_HERO.chips.map((chip) => ({
+            label: pick(chip.labelKo, chip.labelEn),
+            value: pick(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={pick("판정 원칙 · 동영상·오디오 브리핑", "Evaluation rules, video & audio briefings")}
+          disclosureCount={3}
+        >
+          <p className="m-0">
+            {pick(
+              "표본과 통계적 차이가 충분할 때만 방향성을 판정하며 이 브라우저에 저장돼요. 클릭률 단독 자동 채택 없이 완독·구독 흐름을 함께 비교해요.",
+              "Direction is called only once sample size and statistical contrast are sufficient, saved locally without CTR-only auto-selection.",
+            )}
+          </p>
+          <div className="grid gap-3 md:grid-cols-2">
+            {GROWTH_VIDEO_BRIEF ? (
+              <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+                <div className="overflow-hidden rounded-lg border border-line bg-canvas">
+                  {videoOpen ? (
+                    <video
+                      data-testid="creator-growth-video-player"
+                      controls
+                      preload="none"
+                      playsInline
+                      poster={GROWTH_VIDEO_BRIEF.posterSrc}
+                      src={GROWTH_VIDEO_BRIEF.videoSrc}
+                      aria-label={pick(GROWTH_VIDEO_BRIEF.titleKo, GROWTH_VIDEO_BRIEF.titleEn)}
+                      className="aspect-video w-full object-cover"
+                    >
+                      <track
+                        kind="captions"
+                        src="/audio/notebooklm-guides/guide-motion-camera.vtt"
+                        srcLang={isKo ? "ko" : "en"}
+                        label={pick("동영상 브리핑 자막", "Video briefing captions")}
+                        default
+                      />
+                    </video>
+                  ) : (
+                    <img
+                      src={GROWTH_VIDEO_BRIEF.posterSrc}
+                      alt={pick(GROWTH_VIDEO_BRIEF.titleKo, GROWTH_VIDEO_BRIEF.titleEn)}
+                      width={768}
+                      height={432}
+                      loading="lazy"
+                      decoding="async"
+                      className="aspect-video w-full object-cover"
+                    />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-fg">
+                    {pick(GROWTH_VIDEO_BRIEF.titleKo, GROWTH_VIDEO_BRIEF.titleEn)} ({GROWTH_VIDEO_BRIEF.durationLabel})
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="creator-growth-video-toggle"
+                    aria-pressed={videoOpen}
+                    onClick={() => setVideoOpen((open) => !open)}
+                    className={`${MEDIA_TOGGLE_BTN_CLASS} ${
+                      videoOpen
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    }`}
+                  >
+                    {videoOpen ? <X size={14} aria-hidden="true" /> : <Video size={14} aria-hidden="true" />}
+                    <span>{videoOpen ? pick("영상 닫기", "Close video") : pick("동영상 브리핑 재생", "Play video brief")}</span>
+                  </button>
+                </div>
+              </div>
+            ) : null}
+            {GROWTH_AUDIO_GUIDE ? (
+              <div className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-card p-3">
+                <div className="overflow-hidden rounded-lg border border-line bg-canvas">
+                  <img
+                    src={GROWTH_AUDIO_GUIDE.cover}
+                    alt={pick(GROWTH_AUDIO_GUIDE.titleKo, GROWTH_AUDIO_GUIDE.titleEn)}
+                    width={640}
+                    height={360}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-video w-full object-cover"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-fg">
+                    {pick(GROWTH_AUDIO_GUIDE.titleKo, GROWTH_AUDIO_GUIDE.titleEn)}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="creator-growth-audio-toggle"
+                    aria-pressed={audioOpen}
+                    onClick={() => setAudioOpen((open) => !open)}
+                    className={`${MEDIA_TOGGLE_BTN_CLASS} ${
+                      audioOpen
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    }`}
+                  >
+                    {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                    <Headphones size={14} aria-hidden="true" />
+                    <span>{audioOpen ? pick("오디오 닫기", "Close audio") : pick("오디오 가이드 듣기", "Listen to audio guide")}</span>
+                  </button>
+                </div>
+                {audioOpen ? (
+                  <audio
+                    data-testid="creator-growth-audio-player"
+                    controls
+                    preload="none"
+                    src={GROWTH_AUDIO_GUIDE.src}
+                    aria-label={pick(GROWTH_AUDIO_GUIDE.titleKo, GROWTH_AUDIO_GUIDE.titleEn)}
+                    className="w-full"
+                  >
+                    <track
+                      kind="captions"
+                      src={GROWTH_AUDIO_GUIDE.captionsSrc}
+                      srcLang={isKo ? "ko" : "en"}
+                      label={pick("오디오 가이드 자막", "Audio guide captions")}
+                      default
+                    />
+                  </audio>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </AtelierPageVisualHero>
+      </div>
 
       <SurfaceTelemetryAudioHud
         testId="creator-growth-telemetry-hud"
@@ -549,7 +706,7 @@ export function CreatorGrowthLabPage() {
         <form onSubmit={submit} className="rounded-3xl border border-line bg-card p-5 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)] xl:self-start">
           <div className="flex items-center gap-2">
             <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent"><FlaskConical size={17} aria-hidden="true" /></span>
-            <div><h2 className="font-bold text-fg">새 실험</h2><p className="text-xs text-fg-3">두 변형의 같은 지표를 비교해요.</p></div>
+            <h2 className="font-bold text-fg">새 실험</h2>
           </div>
           <label className="mt-5 block text-xs font-bold text-fg-2">실험 이름<input required value={name} onChange={(event) => { setName(event.target.value); if (formError) setFormError(null); }} maxLength={120} placeholder="예: 1화 썸네일" className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
           <label className="mt-3 block text-xs font-bold text-fg-2">가설<textarea value={hypothesis} onChange={(event) => setHypothesis(event.target.value)} maxLength={500} placeholder="캐릭터 얼굴을 크게 보여주면 상세 열기율이 높아질 것이다." className="mt-1.5 min-h-24 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm leading-6 text-fg" /></label>
@@ -561,7 +718,6 @@ export function CreatorGrowthLabPage() {
           <label className="mt-3 block text-xs font-bold text-fg-2">변형별 최소 노출<input type="number" required min="20" max="1000000" step="1" value={minimumSample} onChange={(event) => { setMinimumSample(event.target.value); if (formError) setFormError(null); }} className="mt-1.5 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg" /></label>
           {formError ? <p role="alert" data-testid="growth-form-error" className="mt-3 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-xs font-semibold text-bad [word-break:keep-all]">{formError}</p> : null}
           <button type="submit" className={buttonClass({ className: "mt-5 min-h-11 w-full gap-1.5" })}><Plus size={15} aria-hidden="true" /> 실험 만들기</button>
-          <p className="mt-3 flex items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-3"><BarChart3 className="size-3.5 shrink-0 text-accent" aria-hidden="true" />클릭률 단독 자동 채택 없음 · 완독·구독 동시 검토</p>
         </form>
 
         <div className="space-y-5">

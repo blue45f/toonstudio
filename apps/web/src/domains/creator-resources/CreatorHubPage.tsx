@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ChevronDown, Compass, Focus } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown, Compass, Focus, Headphones, Play, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { ChangeEvent, SyntheticEvent } from "react";
@@ -37,6 +37,11 @@ import { downloadText, useCreatorWorkspace } from "./workspace";
 import { SiteSectionTabs, SiteTabPanel, type SiteSectionTab } from "@/domains/legal/public/site-section-tabs";
 import { useSiteTabAnchors, useSiteTabs } from "@/domains/legal/public/site-tabs";
 import { SiteRail } from "@/domains/legal/public/site-rail";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useI18n } from "@/shared/lib/i18n";
 import {
@@ -68,6 +73,12 @@ const HASH_TABS: Readonly<Record<string, DeskTab>> = {
 };
 
 const STARTER_ART_SRC = "/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp";
+const RESEARCH_HUB_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["research-hub"];
+const ECOSYSTEM_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (guide) => guide.id === "guide-ecosystem-research-fandom",
+);
+const HERO_AUDIO_BTN =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export interface CreatorHubPageProps {
   /**
@@ -129,6 +140,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
   const [checksOpen, setChecksOpen] = useState(() => hash === "#research-coverage");
   // 첫 방문 안내는 작업 탭을 가리지 않도록 접고, 사용자가 펼친 선택은 유지한다.
   const [guideOpen, setGuideOpen] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const [starterArtFailed, setStarterArtFailed] = useState(false);
   const [restoreMode, setRestoreMode] = useState<"merge" | "replace">("merge");
   const [restoring, setRestoring] = useState(false);
@@ -202,6 +214,71 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
     heroAside={<ResearchSceneStudy />}
   >
     <LocalSaveNotice error={error} writable={writable} saving={saving} />
+
+    <AtelierPageVisualHero
+      testId="research-hub-atelier-hero"
+      imageSrc={RESEARCH_HUB_HERO.src}
+      imageAlt={bt(RESEARCH_HUB_HERO.altKo, RESEARCH_HUB_HERO.altEn)}
+      eyebrow={bt(RESEARCH_HUB_HERO.eyebrowKo, RESEARCH_HUB_HERO.eyebrowEn)}
+      title={bt(RESEARCH_HUB_HERO.titleKo, RESEARCH_HUB_HERO.titleEn)}
+      subtitle={bt(RESEARCH_HUB_HERO.subtitleKo, RESEARCH_HUB_HERO.subtitleEn)}
+      chips={RESEARCH_HUB_HERO.chips.map((chip) => ({
+        label: bt(chip.labelKo, chip.labelEn),
+        value: bt(chip.valueKo, chip.valueEn),
+      }))}
+      disclosureLabel={bt("리서치 데스크 오디오 브리핑 · 활용 안내", "Research desk audio briefing & guide")}
+      disclosureCount={1}
+    >
+      <p className="m-0">
+        {bt(
+          "장면 검색, 초점 고정, 판단 노트, 출처 보드를 브라우저 로컬 영역에서 이어 작업하고 마크다운 브리프로 내보낼 수 있어요.",
+          "Work across scene search, pinned focus, judgement notes, and source boards locally, then export a Markdown brief.",
+        )}
+      </p>
+      {ECOSYSTEM_AUDIO_GUIDE ? (
+        <div className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
+              <span className="text-xs font-semibold text-fg [word-break:keep-all]">
+                {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+              </span>
+              <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-accent">
+                {bt(ECOSYSTEM_AUDIO_GUIDE.badgeKo, ECOSYSTEM_AUDIO_GUIDE.badgeEn)}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="research-hub-audio-toggle"
+              aria-pressed={heroAudioOpen}
+              onClick={() => setHeroAudioOpen((prev) => !prev)}
+              className={`${HERO_AUDIO_BTN} ${heroAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+            >
+              {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+              <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
+            </button>
+          </div>
+          {heroAudioOpen ? (
+            <audio
+              data-testid="research-hub-guide-audio"
+              controls
+              preload="none"
+              src={ECOSYSTEM_AUDIO_GUIDE.src}
+              aria-label={bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={ECOSYSTEM_AUDIO_GUIDE.captionsSrc}
+                srcLang="ko"
+                label={bt("한국어 자막", "Korean captions")}
+                default
+              />
+            </audio>
+          ) : null}
+        </div>
+      ) : null}
+    </AtelierPageVisualHero>
 
     <section id="research-workspace" data-spectrum-domain="3d" className="scroll-mt-24 space-y-5" aria-labelledby="research-workspace-title">
       <h2 id="research-workspace-title" className="sr-only">{bt("내 리서치 작업공간", "My research workspace")}</h2>

@@ -1,12 +1,4 @@
-import {
-  ArrowUpRight,
-  Calculator,
-  FileSpreadsheet,
-  PackageCheck,
-  Search,
-  Store,
-  Wand2,
-} from "lucide-react";
+import { ArrowUpRight, Calculator, ChevronDown, FileSpreadsheet, Film, Headphones, PackageCheck, Search, Store, Wand2 } from "lucide-react";
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
@@ -23,18 +15,13 @@ import { MarketplaceSellerSettlementPanel } from "../components/MarketplaceSelle
 import { SellerSettlementVisualWaterfall } from "../components/SellerSettlementVisualWaterfall";
 import { useMarketGroupBuy } from "../hooks/use-market-group-buy";
 import { useMarketSeller } from "../hooks/use-market-seller";
-import {
-  MarketCreatorRevenueCalculator,
-  type CreatorTier,
-} from "../models/market-creator-revenue-calculator";
+import { MarketCreatorRevenueCalculator, type CreatorTier } from "../models/market-creator-revenue-calculator";
 import { buildSellerListingsCsv } from "../models/market-seller-listings-csv";
 import "../components/market-library-experience.css";
 
-import {
-  ownedResourceIds,
-  readCurrentOwnerAssetPointEvents,
-} from "@/domains/account/public/asset-points";
+import { ownedResourceIds, readCurrentOwnerAssetPointEvents } from "@/domains/account/public/asset-points";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { ATELIER_ECOSYSTEM_PAGE_HEROES_24, ATELIER_ECOSYSTEM_SHOWCASE_8, NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4, NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { NowCard } from "@/shared/components/layout/NowCard";
 import { deriveNowCard } from "@/shared/components/layout/now-card-model";
@@ -45,15 +32,25 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import Link from "@/shared/navigation/router-link";
-import {
-  useDocumentTitle,
-  useMetaDescription,
-} from "@/shared/seo/use-document-title";
+import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
 
 const LazyStudioMarketplaceSellerPanel = lazyRetry(
   () => import("@/domains/creator/public/marketplace-seller-panel").then((m) => ({ default: m.StudioMarketplaceSellerPanel })),
   "StudioMarketplaceSellerPanel",
 );
+const SELLER_HERO_PREVIEW = ATELIER_ECOSYSTEM_PAGE_HEROES_24["market-seller"];
+const SELLER_PACKAGING_ART =
+  ATELIER_ECOSYSTEM_SHOWCASE_8.find((item) => item.id === "ecosystem-seller-packaging") ??
+  ATELIER_ECOSYSTEM_SHOWCASE_8[3];
+const SELLER_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-production-serialization") ??
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const SELLER_VIDEO_OVERVIEW =
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5.find((item) => item.id === "nbvid-market-fit-collab") ??
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5[2];
+const SELLER_VIDEO_CAPTIONS_SRC = "/audio/notebooklm-guides/guide-market-fit-collab.vtt";
+const MEDIA_KIT_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 function daysUntilFromToday(iso: string): number {
   const target = new Date(iso);
@@ -124,6 +121,7 @@ export function MarketSellerPage() {
 
   const [revision, setRevision] = useState(0);
   const [studioDraftOpen, setStudioDraftOpen] = useState(false);
+  const [activeMediaKit, setActiveMediaKit] = useState<"video" | "audio" | null>(null);
   const [simPriceKrw, setSimPriceKrw] = useState(15_000);
   const [simTier, setSimTier] = useState<CreatorTier>("standard-creator");
   const [simBoostTipKrw, setSimBoostTipKrw] = useState(0);
@@ -246,9 +244,6 @@ export function MarketSellerPage() {
             {bt("판매자 센터", "Seller center")}
           </h1>
         </div>
-        <p className="mt-1 text-sm text-fg-2">
-          {bt("활동 포인트로 소재를 거래해요. 현금 결제·출금은 없어요.", "Trade materials with activity points. There are no cash payments or withdrawals.")}
-        </p>
       </header>
 
       <MarketFitVisualHeroStrip
@@ -256,6 +251,70 @@ export function MarketSellerPage() {
         totalCount={seller.allListings.length}
         openCampaignCount={groupBuy.openCampaigns.length}
       />
+
+      <details
+        data-testid="market-seller-media-kit"
+        className="group/media mb-5 rounded-2xl border border-line bg-panel/70 px-3 py-1 [word-break:keep-all]"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-2">
+            <span>{bt("판매자 패키징 미디어 키트 · 동영상·오디오 브리핑", "Seller packaging media kit · video & audio briefing")}</span>
+            <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">4</span>
+          </span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/media:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="grid gap-3 border-t border-line/70 py-3">
+          <div className="grid gap-3 md:grid-cols-2">
+            <figure className="m-0 grid gap-2 rounded-xl border border-line bg-card p-3">
+              <img src={SELLER_HERO_PREVIEW.src} alt={bt(SELLER_HERO_PREVIEW.altKo, SELLER_HERO_PREVIEW.altEn)} width={SELLER_HERO_PREVIEW.width} height={SELLER_HERO_PREVIEW.height} loading="lazy" decoding="async" className="aspect-video w-full rounded-lg bg-panel object-cover" />
+              <figcaption className="grid gap-1">
+                <span className="text-[11px] font-semibold text-accent">{bt(SELLER_HERO_PREVIEW.eyebrowKo, SELLER_HERO_PREVIEW.eyebrowEn)}</span>
+                <p className="m-0 text-xs font-semibold text-fg">{bt(SELLER_HERO_PREVIEW.titleKo, SELLER_HERO_PREVIEW.titleEn)}</p>
+                <p className="m-0 text-xs text-fg-2">{bt(SELLER_HERO_PREVIEW.subtitleKo, SELLER_HERO_PREVIEW.subtitleEn)}</p>
+              </figcaption>
+            </figure>
+            <figure className="m-0 grid gap-2 rounded-xl border border-line bg-card p-3">
+              <img src={SELLER_PACKAGING_ART.src} alt={bt(SELLER_PACKAGING_ART.titleKo, SELLER_PACKAGING_ART.titleEn)} width={SELLER_PACKAGING_ART.width} height={SELLER_PACKAGING_ART.height} loading="lazy" decoding="async" className="aspect-video w-full rounded-lg bg-panel object-cover" />
+              <figcaption className="grid gap-1">
+                <span className="text-[11px] font-semibold text-accent">{bt(SELLER_PACKAGING_ART.tagKo, SELLER_PACKAGING_ART.tagEn)}</span>
+                <p className="m-0 text-xs font-semibold text-fg">{bt(SELLER_PACKAGING_ART.titleKo, SELLER_PACKAGING_ART.titleEn)}</p>
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {SELLER_HERO_PREVIEW.chips.map((chip) => (
+                    <span key={chip.labelEn} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] text-fg-2">
+                      <span>{bt(chip.labelKo, chip.labelEn)}</span>
+                      <strong className="font-semibold text-fg">{bt(chip.valueKo, chip.valueEn)}</strong>
+                    </span>
+                  ))}
+                </div>
+              </figcaption>
+            </figure>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={activeMediaKit === "video"} onClick={() => setActiveMediaKit((prev) => (prev === "video" ? null : "video"))} className={`${MEDIA_KIT_BTN_CLASS} ${activeMediaKit === "video" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}>
+              <Film size={14} aria-hidden="true" />
+              <span>{bt(`${SELLER_VIDEO_OVERVIEW.titleKo} (${SELLER_VIDEO_OVERVIEW.durationLabel})`, `${SELLER_VIDEO_OVERVIEW.titleEn} (${SELLER_VIDEO_OVERVIEW.durationLabel})`)}</span>
+            </button>
+            <button type="button" aria-pressed={activeMediaKit === "audio"} onClick={() => setActiveMediaKit((prev) => (prev === "audio" ? null : "audio"))} className={`${MEDIA_KIT_BTN_CLASS} ${activeMediaKit === "audio" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}>
+              <Headphones size={14} aria-hidden="true" />
+              <span>{bt(SELLER_AUDIO_GUIDE.titleKo, SELLER_AUDIO_GUIDE.titleEn)}</span>
+            </button>
+          </div>
+          {activeMediaKit === "video" ? (
+            <div className="rounded-xl border border-line bg-card p-2.5">
+              <video controls playsInline preload="none" poster={SELLER_VIDEO_OVERVIEW.posterSrc} src={SELLER_VIDEO_OVERVIEW.videoSrc} aria-label={bt(SELLER_VIDEO_OVERVIEW.titleKo, SELLER_VIDEO_OVERVIEW.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
+                <track kind="captions" src={SELLER_VIDEO_CAPTIONS_SRC} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+              </video>
+            </div>
+          ) : null}
+          {activeMediaKit === "audio" ? (
+            <div className="rounded-xl border border-line bg-card p-2.5">
+              <audio controls preload="none" src={SELLER_AUDIO_GUIDE.src} aria-label={bt(SELLER_AUDIO_GUIDE.titleKo, SELLER_AUDIO_GUIDE.titleEn)} className="w-full">
+                <track kind="captions" src={SELLER_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+              </audio>
+            </div>
+          ) : null}
+        </div>
+      </details>
 
       <TaskScreenNavigation
         label={bt("판매자 작업 화면", "Seller task screen")}
@@ -637,11 +696,8 @@ export function MarketSellerPage() {
         <MarketNavHeader />
         <MarketSellerCenterTabs active="center" />
 
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
-          {bt(
-            "판매자 센터의 첫 탭이에요. 창작자가 이 브라우저에 직접 등록한 소재를 활동 포인트로 사고파는 판매대와 공동구매를 한곳에서 다뤄요. 서버에 게시하는 소재는 ‘소재 등록’과 ‘패키지 관리’ 탭에서 다뤄요. 현금 결제·출금은 없어요.",
-            "This is the first tab of the seller center: a counter where creators list materials directly in this browser and trade them for activity points, plus group buys. Assets published to the server live in the Register asset and Package management tabs. No cash payments or withdrawals.",
-          )}
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+          {bt("로컬 활동 포인트 판매대와 공동구매를 관리하며, 서버 게시 소재는 소재 등록·패키지 관리 탭에서 다뤄요.", "Manage local activity-point listings and group buys here, and server assets in Register asset and Package management.")}
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Link

@@ -2,7 +2,7 @@ import "./production-hub-i18n";
 import "../studio-shell/creator-workflow-surfaces.css";
 import "./production-front-door.css";
 import {
-  BarChart3, Bell, BookOpen, ChevronDown, ClipboardCheck, MapPin, Workflow, Columns2, Download, Link2, LogIn, MoreHorizontal, Plus, RefreshCw, SlidersHorizontal, Users,
+  BarChart3, Bell, BookOpen, ChevronDown, ClipboardCheck, Columns2, Download, Film, Headphones, Link2, LogIn, MapPin, MoreHorizontal, Plus, RefreshCw, SlidersHorizontal, Users, Workflow,
 } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -58,6 +58,12 @@ import {
 import { listStudioTeamComments } from "../workspace/team-comment-client";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import "@/shared/components/scene/scene.css";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -106,6 +112,17 @@ const MOVED_ANCHORS: Readonly<Record<string, string>> = {
   "#ai-collab-compare": "/compare/studio#ai-collab-compare",
   "#team-pilot-demand": "/community/participate#community-team-pilot-demand",
 };
+
+const PRODUCTION_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["production-landing"];
+const PRODUCTION_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-production-serialization") ??
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const PRODUCTION_VIDEO_OVERVIEW =
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5.find((item) => item.id === "nbvid-market-fit-collab") ??
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5[2];
+const PRODUCTION_VIDEO_CAPTIONS_SRC = "/audio/notebooklm-guides/guide-market-fit-collab.vtt";
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 interface Copy {
   readonly ko: string;
@@ -307,6 +324,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
   const [loadedAggregates, setLoadedAggregates] = useState<readonly ProductionProjectAggregate[]>([]);
   const [demoAggregate] = useState(() => openProductionDemoSession());
   const [projectsReloadToken, setProjectsReloadToken] = useState(0);
+  const [activeHeroMedia, setActiveHeroMedia] = useState<"audio" | "video" | null>(null);
   // 핀 검수 주소(?cut= 등)로 들어오면 그 체험을 바로 연다.
   const [openPanel, setOpenPanel] = useState<ExtraPanelId | null>(hasCollabDeepLink ? "pins" : qualityToolAnchorId !== null ? "quality" : null);
   // 품질 도구는 처음 열 때 그리고, 닫았다 열어도 쓰던 값이 남게 둔다.
@@ -611,6 +629,63 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
           owner={hasProjects ? userId : null}
           className="production-home__wall"
         />
+        <div className="production-home__rest mt-5">
+          <AtelierPageVisualHero
+            testId="production-landing-visual-hero"
+            imageSrc={PRODUCTION_HERO.src}
+            imageAlt={bt(PRODUCTION_HERO.altKo, PRODUCTION_HERO.altEn)}
+            eyebrow={bt(PRODUCTION_HERO.eyebrowKo, PRODUCTION_HERO.eyebrowEn)}
+            title={bt(PRODUCTION_HERO.titleKo, PRODUCTION_HERO.titleEn)}
+            subtitle={bt(PRODUCTION_HERO.subtitleKo, PRODUCTION_HERO.subtitleEn)}
+            chips={PRODUCTION_HERO.chips.map((chip) => ({
+              label: bt(chip.labelKo, chip.labelEn),
+              value: bt(chip.valueKo, chip.valueEn),
+            }))}
+            disclosureLabel={bt("연재 운영 오디오 · 팀 협업 동영상 브리핑", "Production audio & team video briefing")}
+            disclosureCount={2}
+          >
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                aria-pressed={activeHeroMedia === "audio"}
+                onClick={() => setActiveHeroMedia((prev) => (prev === "audio" ? null : "audio"))}
+                className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "audio" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+              >
+                <Headphones size={14} aria-hidden="true" />
+                <span>{bt(PRODUCTION_AUDIO_GUIDE.titleKo, PRODUCTION_AUDIO_GUIDE.titleEn)}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeHeroMedia === "video"}
+                onClick={() => setActiveHeroMedia((prev) => (prev === "video" ? null : "video"))}
+                className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "video" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+              >
+                <Film size={14} aria-hidden="true" />
+                <span>{bt(`${PRODUCTION_VIDEO_OVERVIEW.titleKo} (${PRODUCTION_VIDEO_OVERVIEW.durationLabel})`, `${PRODUCTION_VIDEO_OVERVIEW.titleEn} (${PRODUCTION_VIDEO_OVERVIEW.durationLabel})`)}</span>
+              </button>
+            </div>
+            {activeHeroMedia === "audio" ? (
+              <div className="rounded-xl border border-line bg-card p-2.5">
+                <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                  {bt(PRODUCTION_AUDIO_GUIDE.titleKo, PRODUCTION_AUDIO_GUIDE.titleEn)} · {bt(PRODUCTION_AUDIO_GUIDE.badgeKo, PRODUCTION_AUDIO_GUIDE.badgeEn)}
+                </p>
+                <audio controls preload="none" src={PRODUCTION_AUDIO_GUIDE.src} aria-label={bt(PRODUCTION_AUDIO_GUIDE.titleKo, PRODUCTION_AUDIO_GUIDE.titleEn)} className="w-full">
+                  <track kind="captions" src={PRODUCTION_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+                </audio>
+              </div>
+            ) : null}
+            {activeHeroMedia === "video" ? (
+              <div className="rounded-xl border border-line bg-card p-2.5">
+                <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                  {bt(PRODUCTION_VIDEO_OVERVIEW.titleKo, PRODUCTION_VIDEO_OVERVIEW.titleEn)} · {bt(PRODUCTION_VIDEO_OVERVIEW.badgeKo, PRODUCTION_VIDEO_OVERVIEW.badgeEn)}
+                </p>
+                <video controls playsInline preload="none" poster={PRODUCTION_VIDEO_OVERVIEW.posterSrc} src={PRODUCTION_VIDEO_OVERVIEW.videoSrc} aria-label={bt(PRODUCTION_VIDEO_OVERVIEW.titleKo, PRODUCTION_VIDEO_OVERVIEW.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
+                  <track kind="captions" src={PRODUCTION_VIDEO_CAPTIONS_SRC} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+                </video>
+              </div>
+            ) : null}
+          </AtelierPageVisualHero>
+        </div>
         {userId ? (
           <div className="production-home__rest"><PortfolioSection
             projects={projects}

@@ -1,3 +1,8 @@
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import {
@@ -7,10 +12,13 @@ import {
   Copy,
   Download,
   FileSpreadsheet,
+  Headphones,
   KeyRound,
+  Play,
   Rocket,
   Search,
   Webhook,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -27,6 +35,13 @@ import { integrationsStatusText } from "./integrations-status-i18n";
 import { integrationPlatformClient } from "./integration-platform-client";
 import { downloadIntegrationJson } from "./integration-platform-storage";
 import type { DeveloperManifestResponse } from "./integration-platform-types";
+
+const DEVELOPER_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["developer-platform"];
+const DEVELOPER_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (item) => item.id === "guide-automation-developer-api",
+);
+const AUDIO_TOGGLE_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 function TokenList({ values, emptyLabel }: { values: readonly string[]; emptyLabel: string }) {
   if (values.length === 0) {
@@ -202,6 +217,7 @@ export function DeveloperPlatformPage() {
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
   const [curlCopied, setCurlCopied] = useState(false);
+  const [audioOpen, setAudioOpen] = useState(false);
   const [webhookEvent, setWebhookEvent] = useState<WebhookEventId>("episode-published-hmac");
   const [sandboxScope, setSandboxScope] = useState<SandboxScopeId>("readonly-canvas-ast");
 
@@ -322,7 +338,7 @@ export function DeveloperPlatformPage() {
             decoding="async"
             className="block aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
           />
-          <figcaption className="absolute bottom-3 left-3 rounded-full border border-line bg-canvas/85 px-2.5 py-1 text-xs font-semibold text-fg backdrop-blur-sm">
+          <figcaption className="absolute bottom-3 left-3 rounded-full border border-line bg-canvas/95 px-2.5 py-1 text-xs font-semibold text-fg">
             {ko ? "개발자 SDK·웹훅 연동 아틀리에 일러스트" : "Developer SDK and webhook illustration"}
           </figcaption>
         </figure>
@@ -416,6 +432,71 @@ export function DeveloperPlatformPage() {
         </section>
       </div>
       <div hidden={activeScreen !== "contract"}>
+        <div className="mb-6">
+          <AtelierPageVisualHero
+            testId="developer-platform-atelier-visual-hero"
+            imageSrc={DEVELOPER_HERO.src}
+            imageAlt={pickLang(DEVELOPER_HERO.altKo, DEVELOPER_HERO.altEn)}
+            eyebrow={pickLang(DEVELOPER_HERO.eyebrowKo, DEVELOPER_HERO.eyebrowEn)}
+            title={pickLang(DEVELOPER_HERO.titleKo, DEVELOPER_HERO.titleEn)}
+            subtitle={pickLang(DEVELOPER_HERO.subtitleKo, DEVELOPER_HERO.subtitleEn)}
+            chips={DEVELOPER_HERO.chips.map((chip) => ({
+              label: pickLang(chip.labelKo, chip.labelEn),
+              value: pickLang(chip.valueKo, chip.valueEn),
+            }))}
+            disclosureLabel={pickLang("운영자 활성화 범위 · 오디오 가이드", "Operator activation scope & audio guide")}
+            disclosureCount={2}
+          >
+            <p className="m-0">
+              {pickLang(
+                "API 키 발급·OAuth 앱 심사·MCP 외부 공개는 운영자 활성화가 필요한 별도 단계예요. 이 화면은 현재 구현된 범위와 권한 계약을 숨기지 않고 공개해요.",
+                "API key issuance, OAuth app review and public MCP exposure remain explicit operator activation steps. This surface exposes the implemented contract without implying activation.",
+              )}
+            </p>
+            {DEVELOPER_AUDIO_GUIDE ? (
+              <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-fg">
+                    {pickLang(DEVELOPER_AUDIO_GUIDE.titleKo, DEVELOPER_AUDIO_GUIDE.titleEn)}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="developer-platform-guide-audio-toggle"
+                    aria-pressed={audioOpen}
+                    onClick={() => setAudioOpen((open) => !open)}
+                    className={`${AUDIO_TOGGLE_BTN_CLASS} ${
+                      audioOpen
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    }`}
+                  >
+                    {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                    <Headphones size={14} aria-hidden="true" />
+                    <span>{audioOpen ? pickLang("오디오 닫기", "Close audio") : pickLang("오디오 가이드 듣기", "Listen to audio guide")}</span>
+                  </button>
+                </div>
+                {audioOpen ? (
+                  <audio
+                    data-testid="developer-platform-guide-audio-player"
+                    controls
+                    preload="none"
+                    src={DEVELOPER_AUDIO_GUIDE.src}
+                    aria-label={pickLang(DEVELOPER_AUDIO_GUIDE.titleKo, DEVELOPER_AUDIO_GUIDE.titleEn)}
+                    className="w-full"
+                  >
+                    <track
+                      kind="captions"
+                      src={DEVELOPER_AUDIO_GUIDE.captionsSrc}
+                      srcLang={isKo ? "ko" : "en"}
+                      label={pickLang("오디오 가이드 자막", "Audio guide captions")}
+                      default
+                    />
+                  </audio>
+                ) : null}
+              </div>
+            ) : null}
+          </AtelierPageVisualHero>
+        </div>
         {!manifest && !error ? (
           <IntegrationLoading message={ko ? "개발자 계약을 불러오고 있어요." : "Loading developer contract."} />
         ) : null}
@@ -429,7 +510,7 @@ export function DeveloperPlatformPage() {
                     {ko ? `${manifest.providers}개 공급자 연동 계약` : `${manifest.providers} provider contracts`}
                   </p>
                   <details className="mt-1.5">
-                    <summary className="cursor-pointer text-xs font-semibold text-fg-3">
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-fg-3 [word-break:keep-all]">
                       {ko ? "개발자 상세 (계약 스키마 ID)" : "Developer details (Schema ID)"}
                     </summary>
                     <p className="mt-1 font-mono text-xs text-fg-3">{manifest.schema}</p>
@@ -498,7 +579,7 @@ export function DeveloperPlatformPage() {
                   <Webhook size={18} aria-hidden /> {ko ? "서명 웹훅 연동 규격" : "Webhook contract"}
                 </h2>
                 <details className="mt-3 rounded-xl border border-line bg-panel/50 px-3 py-2">
-                  <summary className="cursor-pointer text-xs font-semibold text-fg-2">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-fg-2 [word-break:keep-all]">
                     {ko ? "개발자 상세 (웹훅 계약 JSON)" : "Developer details (Webhook contract JSON)"}
                   </summary>
                   <figure className="mt-2 overflow-hidden rounded-xl border border-line bg-canvas">
@@ -541,11 +622,6 @@ export function DeveloperPlatformPage() {
                   </div>
                 ))}
               </dl>
-              <p className="mt-4 text-sm leading-6 text-fg-2">
-                {ko
-                  ? "API 키 발급·OAuth 앱 심사·MCP 외부 공개는 운영자 활성화가 필요한 별도 단계예요. 이 화면은 현재 구현된 범위와 권한 계약을 숨기지 않고 공개해요."
-                  : "API key issuance, OAuth app review and public MCP exposure remain explicit operator activation steps. This surface exposes the implemented contract without implying activation."}
-              </p>
             </section>
           </>
         ) : null}

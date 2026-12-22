@@ -182,6 +182,11 @@ API 모델 지원과 가격은 Flow 웹의 모델 목록과 따로 확인한다.
     - **Google Flow `Nano Banana 3` (`0 cr`):** 12종 페이지 히어로 생성 후 무료 속도 제한(연속 타임아웃) 도달을 확인해 중단하고, 나머지 12종은 구독 포함 `image-generator`로 보완해 24개 라우트 히어로(`atelier-page-heroes/` 누적 `83종`)를 완성했다.
     - **NotebookLM (`ULTRA`):** 기존 3개 노트북에서 한국어 동영상 개요 3편(`.mp4`, `1:11–1:17`)과 누락 인포그래픽 1종을, 신규 3개 도메인 노트북(`catalog-reading`, `market-revenue`, `community-career`)에서 한국어 심층 오디오 3편(`-16 LUFS`, `manifest.json` 누적 `15편`)·인포그래픽 2종·슬라이드 표지 3종을 전량 수확(`12/12`)·마스터링했다.
     - **Gemini Ultra 웹 앱 (`gemini.google.com/app`) & 기타 표면:** 모델 선택기가 `Neon` 단독 구성임을 확인하고 `음악 만들기`·`동영상 만들기` 미응답 시 즉시 중단했으며, `이미지 생성하기` 6종 + `image-generator` 2종으로 쇼케이스 8종(`gemini-ultra-atelier-showcase/`)을 수록했다. `Google One AI 크레딧`은 `0`, `MusicFX DJ`→`flowmusic.app`, `ImageFX`·`Whisk`→`flow.google.com` 리다이렉트를 확인했다.
+  - **2026-12-22 생태계 24개 정적 라우트 시청각 개편 및 24시간 롤링 `0 cr`·NotebookLM `ULTRA` 할당 소진 (`$0` 추가 과금):**
+    - **실시간 지갑 재확인 (`0 cr` 유지):** Google Flow 영상 지갑 `0 cr`, Flow Music `0 credits`(`MEMBER` 지갑), Google One AI 크레딧 `0`, Google AI Studio 무료 관측 전용(유료 호출 `0건`), Google Colab 유료 컴퓨팅 단위 `0`을 확인했다.
+    - **Google Flow 24시간 롤링 `Nano Banana 3` (`0 cr`):** 롤링 창구 재개방을 확인해 24개 신규 정적 라우트 히어로 중 23종을 직접 생성(`heroQuotaStop: false`)하고 1종(`my-space-hero.webp`)을 구독 포함 `image-generator`로 보완해 `atelier-page-heroes/`를 누적 `107종`으로 확장했다.
+    - **NotebookLM (`ULTRA`):** 기존 5개 노트북에서 한국어 동영상 개요 5편(`.mp4` + WebP 포스터 5종)을, 신규 4개 도메인 노트북에서 한국어 심층 오디오 브리핑 4편(`-16 LUFS`, `manifest.json` 누적 `19편`)·슬라이드 표지 4종·인포그래픽 2종(생성 직후 일일 `ULTRA` 인포그래픽 상한 도달 실측)을 수확·마스터링했다.
+    - **Gemini Ultra 웹 앱 (`gemini.google.com/app`):** `이미지 생성하기` 7종 + `image-generator` 1종으로 생태계 공예 원화 8종(`gemini-ultra-ecosystem-craft/`)을 완성해 분할 정적 카탈로그(`atelier-ecosystem-page-heroes.ts`, `atelier-ecosystem-media-packs.ts`)와 `CreatorBriefingExtras.tsx`, 24개 정적 라우트에 전량 배선했다.
 
 
 

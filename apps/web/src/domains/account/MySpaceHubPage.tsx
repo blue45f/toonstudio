@@ -1,8 +1,13 @@
-import { Compass, FileSpreadsheet, FolderInput, Link2, Play, Plus, Search } from "lucide-react";
+import { Compass, FileSpreadsheet, FolderInput, Headphones, Link2, Play, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
@@ -32,6 +37,13 @@ import {
 import type { MySpaceCategory } from "./my-space-destinations";
 import { buildMySpaceSummaryCsv } from "./my-space-summary-csv";
 import "./account-scene.css";
+
+const MY_SPACE_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["my-space"];
+const MY_SPACE_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (item) => item.id === "guide-automation-developer-api",
+);
+const AUDIO_TOGGLE_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 function visitTime(value: number, locale: "ko" | "en"): string | null {
   if (!Number.isFinite(value) || value <= 0) return null;
@@ -73,6 +85,7 @@ export function MySpaceHubPage() {
   const [finderOpen, setFinderOpen] = useState(() => Boolean(query) || (role !== "all" && role !== "choose"));
   const [finderFocus, setFinderFocus] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [audioOpen, setAudioOpen] = useState(false);
   const copyTimer = useRef<number | undefined>(undefined);
   const continuity = useSyncExternalStore(subscribeCreatorContinuity, getCreatorContinuitySnapshot, getCreatorContinuityServerSnapshot);
 
@@ -150,6 +163,8 @@ export function MySpaceHubPage() {
     { label: bt("기록 CSV", "Records CSV"), icon: FileSpreadsheet, onSelect: exportCsv },
   ];
 
+  const isKo = locale === "ko";
+  const pick = (koText: string, enText: string) => (isKo ? koText : enText);
   const when = recent ? visitTime(recent.visitedAt, locale) : null;
   const recentName = recent ? creatorDestinationLabel(recent.id, locale)?.trim() || bt("최근 화면", "Recent screen") : "";
   const creatorRecent = pulse.domains[1].count;
@@ -173,6 +188,72 @@ export function MySpaceHubPage() {
             </p>
           ) : null}
         </SceneHead>
+
+        <div className="my-4">
+          <AtelierPageVisualHero
+            testId="my-space-atelier-visual-hero"
+            imageSrc={MY_SPACE_HERO.src}
+            imageAlt={pick(MY_SPACE_HERO.altKo, MY_SPACE_HERO.altEn)}
+            eyebrow={pick(MY_SPACE_HERO.eyebrowKo, MY_SPACE_HERO.eyebrowEn)}
+            title={pick(MY_SPACE_HERO.titleKo, MY_SPACE_HERO.titleEn)}
+            subtitle={pick(MY_SPACE_HERO.subtitleKo, MY_SPACE_HERO.subtitleEn)}
+            chips={MY_SPACE_HERO.chips.map((chip) => ({
+              label: pick(chip.labelKo, chip.labelEn),
+              value: pick(chip.valueKo, chip.valueEn),
+            }))}
+            disclosureLabel={pick("오디오 가이드 · 로컬 보관 안내", "Audio guide & local storage notes")}
+            disclosureCount={2}
+          >
+            <p className="m-0">
+              {pick(
+                "최근 작업 동선과 감상 기록은 기기에 먼저 보관되며, 더보기 메뉴에서 언제든 주소 복사나 CSV 백업을 실행할 수 있어요.",
+                "Recent sessions and reading activity stay stored on this device first, with link copy and CSV backup available anytime in More.",
+              )}
+            </p>
+            {MY_SPACE_AUDIO_GUIDE ? (
+              <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-fg">
+                    {pick(MY_SPACE_AUDIO_GUIDE.titleKo, MY_SPACE_AUDIO_GUIDE.titleEn)}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="my-space-guide-audio-toggle"
+                    aria-pressed={audioOpen}
+                    onClick={() => setAudioOpen((open) => !open)}
+                    className={`${AUDIO_TOGGLE_BTN_CLASS} ${
+                      audioOpen
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    }`}
+                  >
+                    {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                    <Headphones size={14} aria-hidden="true" />
+                    <span>{audioOpen ? pick("오디오 닫기", "Close audio") : pick("오디오 가이드 듣기", "Listen to audio guide")}</span>
+                  </button>
+                </div>
+                {audioOpen ? (
+                  <audio
+                    data-testid="my-space-guide-audio-player"
+                    controls
+                    preload="none"
+                    src={MY_SPACE_AUDIO_GUIDE.src}
+                    aria-label={pick(MY_SPACE_AUDIO_GUIDE.titleKo, MY_SPACE_AUDIO_GUIDE.titleEn)}
+                    className="w-full"
+                  >
+                    <track
+                      kind="captions"
+                      src={MY_SPACE_AUDIO_GUIDE.captionsSrc}
+                      srcLang={isKo ? "ko" : "en"}
+                      label={pick("오디오 가이드 자막", "Audio guide captions")}
+                      default
+                    />
+                  </audio>
+                ) : null}
+              </div>
+            ) : null}
+          </AtelierPageVisualHero>
+        </div>
 
         {finderOpen ? (
           <MySpaceFinder
