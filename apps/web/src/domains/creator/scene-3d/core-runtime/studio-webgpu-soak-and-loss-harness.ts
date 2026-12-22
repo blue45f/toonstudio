@@ -10,8 +10,10 @@ import {
   STUDIO_WEBGPU_POOL_DEFAULT_MAX_IDLE_BYTES, disposeStudioWebGpuComputeDevicePool,
   getOrCreateStudioWebGpuComputeDevicePool, getStudioWebGpuDeviceLostDisposalCount,
   getStudioWebGpuDevicePoolStats, isStudioWebGpuDeviceLost,
+  readbackWebGpuBufferBytes, resolveStudioWebGpuBufferUsage, writeAlignedWebGpuBuffer,
   type StudioWebGpuDevicePoolConfig, type StudioWebGpuPoolBufferLike,
   type StudioWebGpuPoolLimitsLike, type StudioWebGpuPoolPipelineLike,
+  type StudioWebGpuPooledBufferLease,
 } from "./studio-webgpu-compute-device-pool";
 
 export const STUDIO_WEBGPU_SOAK_DEFAULT_FRAME_COUNT = 500 as const;
@@ -66,6 +68,8 @@ export interface StudioWebGpuSoakOptions {
   readonly device: StudioWebGpuSoakDeviceLike;
   readonly frameCount?: number;
   readonly frameSteps?: readonly StudioWebGpuSoakFrameStep[];
+  readonly includePathtraceStep?: boolean;
+  readonly includeVrmXpbdGarmentStep?: boolean;
   readonly maxPooledBytes?: number;
   readonly maxBuffersPerBucket?: number;
   readonly minBucketBytes?: number;
@@ -232,6 +236,179 @@ export async function createDefaultStudioWebGpuSoakSteps(options: { readonly rea
   ]);
 }
 
+/** 패스트레이서(`16×16 @ 2spp`) WebGPU `@compute` 풀 기반 Soak 검증 스텝을 생성한다. */
+export async function createPathtraceSoakStep(
+  options: {
+    readonly width?: number;
+    readonly height?: number;
+    readonly samplesPerPixel?: number;
+    readonly samplesPerBatch?: number;
+  } = {},
+): Promise<StudioWebGpuSoakFrameStep> {
+  const [gpuRendererMod, bvhMod, integMod, sceneMod, wgslMod] = await Promise.all([
+    import("../studio-pathtrace-gpu-renderer"),
+    import("../../studio-pathtrace-bvh"),
+    import("../../studio-pathtrace-integrator"),
+    import("../../studio-pathtrace-scene"),
+    import("../../studio-pathtrace-wgsl"),
+  ]);
+  const width = options.width ?? 16;
+  const height = options.height ?? 16;
+  const samplesPerPixel = options.samplesPerPixel ?? 2;
+  const samplesPerBatch = options.samplesPerBatch ?? samplesPerPixel;
+  const builder = sceneMod.createStudioPathtraceSceneBuilder();
+  sceneMod.appendStudioPathtraceTriangles(
+    builder,
+    [-2, 0, -2, 2, 0, -2, 2, 0, 2, -2, 0, 2],
+    [0, 1, 2, 0, 2, 3],
+    0,
+  );
+  const scene = sceneMod.finalizeStudioPathtraceScene(builder, {
+    materials: [sceneMod.createStudioPathtraceMaterial({ baseColorLinear: [0.75, 0.75, 0.75], roughness: 1, metallic: 0, ior: 1 })],
+    lights: [{ kind: "point", positionWorld: [0, 2, 0], intensityLinear: [8, 8, 8], radius: 0 }],
+    environment: { kind: "constant", radianceLinear: [0.2, 0.2, 0.2] },
+    camera: { position: [0, 1.5, 3], target: [0, 0, 0], up: [0, 1, 0], fovYRadians: Math.PI / 4 },
+  });
+  const bvh = bvhMod.buildStudioPathtraceBvh(scene.positions, scene.indices);
+  const ctx = integMod.createStudioPathtraceContext({ scene, bvh, width, height, options: { samplesPerPixel } });
+  const usage = resolveStudioWebGpuBufferUsage();
+  const shader = wgslMod.STUDIO_PATHTRACE_SHADER;
+
+  return {
+    name: `pathtrace-${width}x${height}-${samplesPerPixel}spp`,
+    async run({ device }) {
+      const pool = getOrCreateStudioWebGpuComputeDevicePool(device);
+      const leases: StudioWebGpuPooledBufferLease<StudioWebGpuPoolBufferLike>[] = [];
+      const track = (lease: StudioWebGpuPooledBufferLease<StudioWebGpuPoolBufferLike>): GPUBuffer => {
+        leases.push(lease);
+        return lease.buffer as unknown as GPUBuffer;
+      };
+      const acquired = await pool.acquirePipeline(device, `${shader.shaderId}::${shader.entryPoint}`, {
+        wgsl: shader.wgsl,
+        entryPoint: shader.entryPoint,
+        label: "soak-pathtrace",
+        shaderKey: shader.shaderId,
+      });
+      const runtime = {
+        device: device as unknown as GPUDevice,
+        get lost() { return isStudioWebGpuDeviceLost(device); },
+        getComputePipeline: () => acquired.pipeline as unknown as GPUComputePipeline,
+        createStorageBuffer(data: ArrayBufferView, label?: string) {
+          const lease = pool.acquireBuffer(device, usage.STORAGE | usage.COPY_DST, Math.max(4, data.byteLength), label ?? "pt-storage");
+          writeAlignedWebGpuBuffer(device.queue as unknown as Parameters<typeof writeAlignedWebGpuBuffer>[0], lease.buffer, data);
+          return track(lease);
+        },
+        createAccumBuffer(byteLength: number, label?: string) {
+          return track(pool.acquireBuffer(device, usage.STORAGE | usage.COPY_SRC | usage.COPY_DST, Math.max(4, byteLength), label ?? "pt-accum"));
+        },
+        createUniformBuffer(uniform: ArrayBuffer, label?: string) {
+          const lease = pool.acquireBuffer(device, usage.UNIFORM | usage.COPY_DST, Math.max(16, uniform.byteLength), label ?? "pt-uniform");
+          writeAlignedWebGpuBuffer(device.queue as unknown as Parameters<typeof writeAlignedWebGpuBuffer>[0], lease.buffer, uniform);
+          return track(lease);
+        },
+        writeUniform(target: GPUBuffer, uniform: ArrayBuffer) {
+          writeAlignedWebGpuBuffer(device.queue as unknown as Parameters<typeof writeAlignedWebGpuBuffer>[0], target as unknown as StudioWebGpuPoolBufferLike, uniform);
+        },
+        async readbackFloats(source: GPUBuffer, floatCount: number) {
+          const byteLength = Math.max(4, floatCount * 4);
+          const staging = pool.acquireBuffer(device, usage.MAP_READ | usage.COPY_DST, byteLength, "pt-readback");
+          try {
+            const encoder = device.createCommandEncoder({ label: "soak-pt-readback" });
+            encoder.copyBufferToBuffer(source as unknown as StudioWebGpuSoakBufferLike, 0, staging.buffer as StudioWebGpuSoakBufferLike, 0, byteLength);
+            device.queue.submit([encoder.finish()]);
+            const raw = await readbackWebGpuBufferBytes(staging.buffer, byteLength, usage.MAP_MODE_READ);
+            return new Float32Array(raw.buffer, raw.byteOffset, floatCount);
+          } finally {
+            staging.release(isStudioWebGpuDeviceLost(device));
+          }
+        },
+        dispose() { /* 풀과 디바이스 수명은 하네스가 소유한다. */ },
+      };
+      let failed = false;
+      try {
+        const res = await gpuRendererMod.renderStudioPathtraceGpu(ctx, {
+          runtime,
+          samplesPerPixel,
+          samplesPerBatch,
+          disposeBuffers: false,
+        });
+        if (res.status !== "completed") throw new Error(`pathtrace 실패: ${res.reason}`);
+        if (res.autoFallbackOccurred) throw new Error("pathtrace ADR-0018 자동 폴백 위반");
+      } catch (err) {
+        failed = true;
+        throw err;
+      } finally {
+        for (const lease of leases) lease.release(failed || isStudioWebGpuDeviceLost(device));
+      }
+    },
+  };
+}
+
+/** VRM XPBD 의상 포즈 베이크 WebGPU `@compute` 풀 기반 Soak 검증 스텝을 생성한다. */
+export async function createVrmXpbdGarmentSoakStep(
+  options: { readonly readback?: boolean } = {},
+): Promise<StudioWebGpuSoakFrameStep> {
+  const xpbdMod = await import("../../vrm/studio-vrm-webgpu-xpbd-garment-compute");
+  const cols = 8;
+  const rows = 8;
+  const particleCount = cols * rows;
+  const restPositions = new Float32Array(particleCount * 3);
+  const pairs: number[] = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const idx = r * cols + c;
+      restPositions.set([c * 0.05 - 0.175, 1.3 - r * 0.05, 0], idx * 3);
+      if (c + 1 < cols) pairs.push(idx, idx + 1);
+      if (r + 1 < rows) pairs.push(idx, idx + cols);
+    }
+  }
+  const simulation = {
+    restPositions,
+    structuralPairs: new Uint32Array(pairs),
+    fixedParticleIndices: Array.from({ length: cols }, (_, c) => c),
+    capsules: [{
+      id: "torso",
+      restHead: [0, 1.2, -0.15] as const,
+      restTail: [0, 0.9, -0.15] as const,
+      currentHead: [0, 1.2, -0.15] as const,
+      currentTail: [0, 0.9, -0.15] as const,
+      radius: 0.08,
+      friction: 0.35,
+    }],
+    substeps: 2,
+    iterations: 2,
+  };
+  const readback = options.readback === true;
+  return {
+    name: "vrm-xpbd-garment",
+    async run({ device }) {
+      const xpbdDevice = device as unknown as Parameters<typeof xpbdMod.dispatchStudioVrmXpbdGarmentWebGpu>[0]["device"];
+      const res = await xpbdMod.dispatchStudioVrmXpbdGarmentWebGpu({
+        device: xpbdDevice,
+        simulation,
+        readback,
+        useDevicePool: true,
+        label: "soak-vrm-xpbd-garment",
+      });
+      if (res.status !== "dispatched") throw new Error(`vrm-xpbd-garment 실패: ${res.messageKo}`);
+      if (res.autoFallbackOccurred) throw new Error("vrm-xpbd-garment ADR-0018 자동 폴백 위반");
+    },
+  };
+}
+
+/** 기본 4대 `@compute` 스텝에 선택적으로 패스트레이서·VRM XPBD 의상 베이크 스텝을 결합한다. */
+export async function createExtendedStudioWebGpuSoakSteps(options: {
+  readonly readback?: boolean;
+  readonly includePathtrace?: boolean;
+  readonly includeVrmXpbdGarment?: boolean;
+} = {}): Promise<readonly StudioWebGpuSoakFrameStep[]> {
+  const baseSteps = await createDefaultStudioWebGpuSoakSteps({ readback: options.readback });
+  const extraSteps: StudioWebGpuSoakFrameStep[] = [];
+  if (options.includePathtrace) extraSteps.push(await createPathtraceSoakStep());
+  if (options.includeVrmXpbdGarment) extraSteps.push(await createVrmXpbdGarmentSoakStep({ readback: options.readback }));
+  return Object.freeze([...baseSteps, ...extraSteps]);
+}
+
 function buildPoolConfig(options: StudioWebGpuSoakOptions, maxPooledBytes: number): StudioWebGpuDevicePoolConfig {
   return {
     maxIdleBytes: maxPooledBytes,
@@ -247,7 +424,15 @@ export async function runStudioWebGpuComputeSoakHarness(options: StudioWebGpuSoa
   const poolConfig = buildPoolConfig(options, maxPooledBytes);
   const now = options.now ?? (() => performance.now());
   const injectAt = options.injectDeviceLossAtFrame !== undefined ? Math.floor(options.injectDeviceLossAtFrame) : null;
-  const steps = options.frameSteps ?? await createDefaultStudioWebGpuSoakSteps({ readback: options.readback });
+  const steps = options.frameSteps ?? (
+    options.includePathtraceStep || options.includeVrmXpbdGarmentStep
+      ? await createExtendedStudioWebGpuSoakSteps({
+          readback: options.readback,
+          includePathtrace: options.includePathtraceStep,
+          includeVrmXpbdGarment: options.includeVrmXpbdGarmentStep,
+        })
+      : await createDefaultStudioWebGpuSoakSteps({ readback: options.readback })
+  );
 
   const rejectionTracker = createUnhandledRejectionTracker();
   const frameDurations: number[] = []; const errors: string[] = [];
