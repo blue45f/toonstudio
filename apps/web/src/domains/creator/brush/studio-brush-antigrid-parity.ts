@@ -147,6 +147,43 @@ export function computeStudioBrushAntiGridSampleJitter(
   };
 }
 
+/** Precompute stroke-invariant R2 torus origin `(u0, v0, w0)` once per `(seed, tipIndex)`. */
+export function resolveStudioBrushR2BlueNoiseOriginInto(
+  seed: number,
+  tipIndex: number,
+  out3: Float64Array,
+): void {
+  const safeSeed = Number.isFinite(seed) ? Math.trunc(seed) : 0;
+  const safeTip = Number.isFinite(tipIndex) ? Math.max(0, Math.trunc(tipIndex)) : 0;
+  out3[0] = hashSeedUint32(safeSeed, safeTip, 0x243f_6a88) / 0x1_0000_0000;
+  out3[1] = hashSeedUint32(safeSeed, safeTip, 0x85a3_08d3) / 0x1_0000_0000;
+  out3[2] = hashSeedUint32(safeSeed, safeTip, 0x1319_8a2e) / 0x1_0000_0000;
+}
+
+/** Zero-allocation 0-ULP anti-grid sample jitter evaluator using pre-seeded R2 origin and dab ceiling. */
+export function computeStudioBrushAntiGridSampleJitterFastInto(
+  u0: number,
+  v0: number,
+  w0: number,
+  safeDabOrdinal: number,
+  sampleOrdinal: number,
+  sampleRadius: number,
+  dabJitterCeiling: number,
+  out3: Float64Array,
+): void {
+  const step = safeDabOrdinal * R2_DAB_STRIDE + sampleOrdinal + 1;
+  const u = fract(u0 + STUDIO_BRUSH_R2_ALPHA_X * step);
+  const v = fract(v0 + STUDIO_BRUSH_R2_ALPHA_Y * step);
+  const w = fract(w0 + STUDIO_BRUSH_GOLDEN_RATIO_RECIPROCAL * step);
+  const maxJitter = Math.min(sampleRadius * 0.42, dabJitterCeiling);
+  const radial = Math.sqrt(u) * maxJitter;
+  const theta = v * Math.PI * 2;
+  const radiusScale = 0.94 + w * 0.12;
+  out3[0] = Math.cos(theta) * radial;
+  out3[1] = Math.sin(theta) * radial;
+  out3[2] = Math.max(0.2, sampleRadius * radiusScale);
+}
+
 export interface StudioBrushSubPixelGridDispersion {
   readonly sampleCount: number;
   readonly uniqueSubPixelBuckets: number;

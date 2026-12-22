@@ -15,6 +15,7 @@ import { tryWasmCompositeRgbaFixedSimd } from "../wasm64/runtime-bridge/studio-w
 
 export const DEFAULT_CUMULATIVE_HOT_STROKE_LIMIT = 24 as const;
 export const DEFAULT_INCREMENTAL_BAKE_BUDGET_MS = 4.5 as const;
+export const DEFAULT_MAX_BAKED_UNDO_RECORDS = 512 as const;
 const DEFAULT_CANVAS_EXTENT_PX = 2048;
 const SCRATCH_TILE_SIDE_PX = 256;
 const SCRATCH_TILE_FLOATS_OR_BYTES = SCRATCH_TILE_SIDE_PX * SCRATCH_TILE_SIDE_PX * 4;
@@ -38,6 +39,7 @@ export interface StudioCumulativeLayerBakeBridgeOptions extends LayerStrokeBitma
   readonly canvasWidth?: number;
   readonly canvasHeight?: number;
   readonly maxActiveHotStrokes?: number;
+  readonly maxBakedUndoRecords?: number;
   readonly scratchPoolSlots?: number;
   readonly frameBudgetMs?: number;
 }
@@ -75,8 +77,30 @@ export interface StudioCumulativeLayerStats {
 interface CumulativeLayerBucket {
   readonly hotQueue: StudioCumulativeStrokeRecord[];
   readonly pendingBakeQueue: StudioCumulativeStrokeRecord[];
+  pendingHead: number;
   readonly bakedRecords: Map<string, StudioCumulativeStrokeRecord>;
   bakedCount: number;
+}
+
+function dequeuePendingBake(bucket: CumulativeLayerBucket): StudioCumulativeStrokeRecord | undefined {
+  const q = bucket.pendingBakeQueue;
+  if (bucket.pendingHead >= q.length) {
+    if (q.length > 0) {
+      q.length = 0;
+      bucket.pendingHead = 0;
+    }
+    return undefined;
+  }
+  const item = q[bucket.pendingHead];
+  bucket.pendingHead += 1;
+  if (bucket.pendingHead >= q.length) {
+    q.length = 0;
+    bucket.pendingHead = 0;
+  } else if (bucket.pendingHead >= 64 && bucket.pendingHead * 2 >= q.length) {
+    q.splice(0, bucket.pendingHead);
+    bucket.pendingHead = 0;
+  }
+  return item;
 }
 
 /**
@@ -95,9 +119,28 @@ export function compositeTilePremulFast(
     const wasmCount = tryWasmCompositeRgbaFixedSimd(dstRgba, srcRgba, 0, op);
     if (wasmCount !== null) return wasmCount;
   }
-  for (let i = 0; i < len; i += 4) {
+  const srcU32 =
+    (srcRgba.byteOffset & 3) === 0 && len >= 64
+      ? new Uint32Array(srcRgba.buffer, srcRgba.byteOffset, len >>> 2)
+      : null;
+  for (let i = 0; i < len; ) {
+    if (srcU32 !== null) {
+      let px = i >>> 2;
+      const maxPx = len >>> 2;
+      while (
+        px + 4 <= maxPx &&
+        (srcU32[px]! | srcU32[px + 1]! | srcU32[px + 2]! | srcU32[px + 3]!) === 0
+      ) {
+        px += 4;
+      }
+      i = px << 2;
+      if (i >= len) break;
+    }
     const sa0 = srcRgba[i + 3]!;
-    if (sa0 === 0) continue;
+    if (sa0 === 0) {
+      i += 4;
+      continue;
+    }
     let sa = sa0;
     let sr = srcRgba[i]!;
     let sg = srcRgba[i + 1]!;
@@ -124,6 +167,7 @@ export function compositeTilePremulFast(
     dstRgba[i + 1] = Math.min(255, sg + ((tg + (tg >> 8)) >> 8));
     dstRgba[i + 2] = Math.min(255, sb + ((tb + (tb >> 8)) >> 8));
     dstRgba[i + 3] = Math.min(255, sa + ((ta + (ta >> 8)) >> 8));
+    i += 4;
   }
   return len >>> 2;
 }
@@ -135,6 +179,7 @@ export function compositeTilePremulFast(
  */
 export class StudioCumulativeLayerBakeBridge {
   private readonly maxActiveHotStrokes: number;
+  private readonly maxBakedUndoRecords: number;
   private readonly bakerOptions: LayerStrokeBitmapBakerOptions;
   private readonly canvasWidth: number;
   private readonly canvasHeight: number;
@@ -157,6 +202,10 @@ export class StudioCumulativeLayerBakeBridge {
     this.maxActiveHotStrokes = Math.max(
       1,
       Math.floor(options.maxActiveHotStrokes ?? DEFAULT_CUMULATIVE_HOT_STROKE_LIMIT),
+    );
+    this.maxBakedUndoRecords = Math.max(
+      32,
+      Math.floor(options.maxBakedUndoRecords ?? DEFAULT_MAX_BAKED_UNDO_RECORDS),
     );
     this.canvasWidth = Math.max(256, Math.round(options.canvasWidth ?? DEFAULT_CANVAS_EXTENT_PX));
     this.canvasHeight = Math.max(256, Math.round(options.canvasHeight ?? DEFAULT_CANVAS_EXTENT_PX));
@@ -232,20 +281,16 @@ export class StudioCumulativeLayerBakeBridge {
 
     let bakedThisStep = 0;
     let touchedTileCount = 0;
-    while (bucket.pendingBakeQueue.length > 0) {
-      const queued = bucket.pendingBakeQueue.shift();
+    while (bucket.pendingHead < bucket.pendingBakeQueue.length) {
+      const queued = dequeuePendingBake(bucket);
       if (!queued) break;
-      touchedTileCount += this.bakeRecord(queued, baker, compositor);
-      bucket.bakedRecords.set(queued.id, queued);
-      bucket.bakedCount += 1;
+      touchedTileCount += this.bakeAndRetainRecord(bucket, queued, baker, compositor);
       bakedThisStep += 1;
     }
     while (bucket.hotQueue.length > this.maxActiveHotStrokes) {
       const evicted = bucket.hotQueue.shift();
       if (!evicted) break;
-      touchedTileCount += this.bakeRecord(evicted, baker, compositor);
-      bucket.bakedRecords.set(evicted.id, evicted);
-      bucket.bakedCount += 1;
+      touchedTileCount += this.bakeAndRetainRecord(bucket, evicted, baker, compositor);
       bakedThisStep += 1;
     }
 
@@ -255,7 +300,7 @@ export class StudioCumulativeLayerBakeBridge {
       strokeId: stroke.id,
       hotStrokeCount: bucket.hotQueue.length,
       bakedStrokeCount: bucket.bakedCount,
-      pendingBakeCount: bucket.pendingBakeQueue.length,
+      pendingBakeCount: bucket.pendingBakeQueue.length - bucket.pendingHead,
       bakedThisStep,
       touchedTileCount,
       elapsedMs: performance.now() - t0,
@@ -296,7 +341,7 @@ export class StudioCumulativeLayerBakeBridge {
       strokeId: stroke.id,
       hotStrokeCount: bucket.hotQueue.length,
       bakedStrokeCount: bucket.bakedCount,
-      pendingBakeCount: bucket.pendingBakeQueue.length,
+      pendingBakeCount: bucket.pendingBakeQueue.length - bucket.pendingHead,
       bakedThisStep: drain.bakedThisStep,
       touchedTileCount: drain.touchedTileCount,
       elapsedMs: performance.now() - t0,
@@ -318,7 +363,7 @@ export class StudioCumulativeLayerBakeBridge {
     let bakedThisStep = 0;
     let touchedTileCount = 0;
     for (const bucket of this.layerBuckets.values()) {
-      while (bucket.pendingBakeQueue.length > 0) {
+      while (bucket.pendingHead < bucket.pendingBakeQueue.length) {
         if (bakedThisStep > 0 && performance.now() - startTimeMs >= budget) {
           return {
             bakedThisStep,
@@ -326,11 +371,9 @@ export class StudioCumulativeLayerBakeBridge {
             remainingQueueCount: this.getPendingBakeQueueCount(),
           };
         }
-        const queued = bucket.pendingBakeQueue.shift();
+        const queued = dequeuePendingBake(bucket);
         if (!queued) break;
-        touchedTileCount += this.bakeRecord(queued, baker, compositor);
-        bucket.bakedRecords.set(queued.id, queued);
-        bucket.bakedCount += 1;
+        touchedTileCount += this.bakeAndRetainRecord(bucket, queued, baker, compositor);
         bakedThisStep += 1;
         if (performance.now() - startTimeMs >= budget) {
           return {
@@ -371,12 +414,10 @@ export class StudioCumulativeLayerBakeBridge {
     if (!this.baker || !this.compositor || this.disposed) return 0;
     let total = 0;
     for (const bucket of this.layerBuckets.values()) {
-      while (bucket.pendingBakeQueue.length > 0) {
-        const queued = bucket.pendingBakeQueue.shift();
+      while (bucket.pendingHead < bucket.pendingBakeQueue.length) {
+        const queued = dequeuePendingBake(bucket);
         if (!queued) break;
-        this.bakeRecord(queued, this.baker, this.compositor);
-        bucket.bakedRecords.set(queued.id, queued);
-        bucket.bakedCount += 1;
+        this.bakeAndRetainRecord(bucket, queued, this.baker, this.compositor);
         total += 1;
       }
     }
@@ -386,7 +427,7 @@ export class StudioCumulativeLayerBakeBridge {
   getPendingBakeQueueCount(): number {
     let total = 0;
     for (const bucket of this.layerBuckets.values()) {
-      total += bucket.pendingBakeQueue.length;
+      total += bucket.pendingBakeQueue.length - bucket.pendingHead;
     }
     return total;
   }
@@ -461,10 +502,15 @@ export class StudioCumulativeLayerBakeBridge {
       bucket.hotQueue.splice(hotIndex, 1);
       return true;
     }
-    const pendingIndex = bucket.pendingBakeQueue.findIndex((item) => item.id === strokeId);
-    if (pendingIndex >= 0) {
-      bucket.pendingBakeQueue.splice(pendingIndex, 1);
-      return true;
+    for (let p = bucket.pendingHead; p < bucket.pendingBakeQueue.length; p += 1) {
+      if (bucket.pendingBakeQueue[p]?.id === strokeId) {
+        bucket.pendingBakeQueue.splice(p, 1);
+        if (bucket.pendingHead >= bucket.pendingBakeQueue.length) {
+          bucket.pendingBakeQueue.length = 0;
+          bucket.pendingHead = 0;
+        }
+        return true;
+      }
     }
     const baked = bucket.bakedRecords.get(strokeId);
     if (!baked || !this.baker || !this.compositor) return false;
@@ -514,7 +560,7 @@ export class StudioCumulativeLayerBakeBridge {
     const bucket = this.layerBuckets.get(layerId);
     return {
       hotStrokeCount: bucket?.hotQueue.length ?? 0,
-      pendingBakeCount: bucket?.pendingBakeQueue.length ?? 0,
+      pendingBakeCount: bucket ? bucket.pendingBakeQueue.length - bucket.pendingHead : 0,
       bakedStrokeCount: bucket?.bakedCount ?? 0,
       bakedIds: this.baker ? this.baker.getLayerStrokeIds(layerId) : [],
     };
@@ -548,13 +594,14 @@ export class StudioCumulativeLayerBakeBridge {
   private ensureBucket(layerId: string): CumulativeLayerBucket {
     let bucket = this.layerBuckets.get(layerId);
     if (!bucket) {
-      bucket = { hotQueue: [], pendingBakeQueue: [], bakedRecords: new Map(), bakedCount: 0 };
+      bucket = { hotQueue: [], pendingBakeQueue: [], pendingHead: 0, bakedRecords: new Map(), bakedCount: 0 };
       this.layerBuckets.set(layerId, bucket);
     }
     return bucket;
   }
 
-  private bakeRecord(
+  private bakeAndRetainRecord(
+    bucket: CumulativeLayerBucket,
     record: StudioCumulativeStrokeRecord,
     baker: LayerStrokeBitmapBaker,
     compositor: DirtyTileCompositor256,
@@ -568,6 +615,14 @@ export class StudioCumulativeLayerBakeBridge {
       record.compositeOptions,
       true,
     );
+    bucket.bakedRecords.set(record.id, record);
+    bucket.bakedCount += 1;
+    while (bucket.bakedRecords.size > this.maxBakedUndoRecords) {
+      const oldestId = bucket.bakedRecords.keys().next().value;
+      if (oldestId === undefined) break;
+      bucket.bakedRecords.delete(oldestId);
+    }
+    baker.pruneLayerStrokeHistory(record.layerId, this.maxBakedUndoRecords);
     const { minX, minY, maxX, maxY } = record.bounds;
     compositor.markDirtyRect(minX, minY, Math.max(1, maxX - minX), Math.max(1, maxY - minY));
     return receipt.touchedTileCount;

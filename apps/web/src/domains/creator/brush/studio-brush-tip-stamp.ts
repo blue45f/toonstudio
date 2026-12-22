@@ -191,15 +191,18 @@ const TIP_SAMPLE_RADIUS_VARIATION = 0.22;
  * this bounded by the alpha-map LRU avoids repeating the same bilinear 9×9 texture scan for every
  * dab in an active stroke.
  */
+export interface StudioBrushTipStampPackedUnitSamples {
+  readonly count: number;
+  readonly fallback: boolean;
+  /** Stride-4 packed `[localX, localY, alpha, radiusScale]` samples. */
+  readonly data: Float64Array;
+}
 interface StudioBrushTipStampUnitSampleCache {
   readonly revision: string | number;
   readonly samplesByGrid: Map<number, readonly StudioBrushTipStampUnitSample[]>;
+  readonly packedByGrid: Map<number, StudioBrushTipStampPackedUnitSamples>;
 }
-
-const tipStampUnitSampleCache = new WeakMap<
-  StudioBrushTipAlphaMap,
-  StudioBrushTipStampUnitSampleCache
->();
+const tipStampUnitSampleCache = new WeakMap<StudioBrushTipAlphaMap, StudioBrushTipStampUnitSampleCache>();
 
 function finiteNumber(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
@@ -286,6 +289,8 @@ export function isStudioBrushTipShapeId(value: unknown): value is StudioBrushTip
     && (STUDIO_BRUSH_TIP_SHAPE_IDS as readonly string[]).includes(value);
 }
 
+const canonicalBase64BytesCache = new Map<string, Uint8Array>();
+
 /** Encode raw alpha bytes (0..255) into a URL-safe-enough standard base64 payload. */
 export function encodeStudioBrushTipAlphaMapBase64(bytes: Uint8Array): string {
   let output = "";
@@ -298,6 +303,13 @@ export function encodeStudioBrushTipAlphaMapBase64(bytes: Uint8Array): string {
     output += BASE64_ALPHABET[(triple >> 12) & 63];
     output += index + 1 < bytes.length ? BASE64_ALPHABET[(triple >> 6) & 63] : "=";
     output += index + 2 < bytes.length ? BASE64_ALPHABET[triple & 63] : "=";
+  }
+  if (bytes.length > 0 && bytes.length <= STUDIO_BRUSH_TIP_ALPHA_MAP_MAX_BYTES && !canonicalBase64BytesCache.has(output)) {
+    if (canonicalBase64BytesCache.size >= STUDIO_BRUSH_TIP_ALPHA_MAP_CACHE_LIMIT) {
+      const oldest = canonicalBase64BytesCache.keys().next().value;
+      if (oldest !== undefined) canonicalBase64BytesCache.delete(oldest);
+    }
+    canonicalBase64BytesCache.set(output, bytes.slice());
   }
   return output;
 }
@@ -413,10 +425,12 @@ export function normalizeStudioBrushTipSettings(value?: unknown): NormalizedStud
   ));
   let alphaMapBase64: string | null = null;
   if (typeof source.alphaMapBase64 === "string" && source.alphaMapBase64.length > 0) {
-    const decoded = decodeStudioBrushTipAlphaMapBase64(source.alphaMapBase64);
     const expected = alphaMapSize * alphaMapSize;
-    if (decoded && decoded.length === expected) {
-      alphaMapBase64 = encodeStudioBrushTipAlphaMapBase64(decoded);
+    const known = canonicalBase64BytesCache.get(source.alphaMapBase64);
+    if (known && known.length === expected) alphaMapBase64 = source.alphaMapBase64;
+    else {
+      const decoded = decodeStudioBrushTipAlphaMapBase64(source.alphaMapBase64);
+      if (decoded && decoded.length === expected) alphaMapBase64 = encodeStudioBrushTipAlphaMapBase64(decoded);
     }
   } else if (source.alphaMapBase64 === null) {
     alphaMapBase64 = null;
@@ -567,18 +581,17 @@ export function sampleStudioBrushTipProceduralAlpha(
 }
 
 function buildProceduralAlphaMap(
-  shape: StudioBrushTipShapeId,
-  softness: number,
-  size: number,
-  parametric?: StudioBrushTipParametricSettings
+  shape: StudioBrushTipShapeId, softness: number, size: number, parametric?: StudioBrushTipParametricSettings,
 ): Float32Array {
-  const alphas = new Float32Array(size * size);
-  const centre = (size - 1) / 2;
+  const alphas = new Float32Array(size * size), centre = (size - 1) / 2, soft = clamp01(softness);
   const coords = new Float64Array(size);
   for (let i = 0; i < size; i += 1) coords[i] = centre === 0 ? 0 : (i - centre) / centre;
   const parametricField = isStudioBrushTipParametricShapeId(shape)
     ? createStudioProceduralTipFieldV1(shape, studioBrushTipParametricFieldOptions(normalizeStudioBrushTipParametricSettings(shape, parametric)!))
     : null;
+  const radialMode = parametricField ? 0 : shape === "round" ? 1 : shape === "soft" ? 2 : shape === "hard" ? 3 : 0;
+  const radialExp = radialMode === 1 ? 0.35 + soft * 1.8 : radialMode === 2 ? 1.4 + soft * 2.2 : 0;
+  const hardEdge = 0.04 + soft * 0.28, hardCore = 1 - hardEdge;
   const unitDiskBounded = !parametricField && shape !== "bristle" && shape !== "sumi" && shape !== "star";
   let peak = 0;
   for (let y = 0; y < size; y++) {
@@ -586,7 +599,14 @@ function buildProceduralAlphaMap(
     for (let x = 0; x < size; x++) {
       const nx = coords[x]!;
       if (unitDiskBounded && nx * nx + nySq > 1.000001) continue;
-      const alpha = parametricField ? clamp01(parametricField(nx, ny)) : sampleStudioBrushTipProceduralAlpha(shape, nx, ny, softness);
+      let alpha: number;
+      if (radialMode > 0) {
+        const r = Math.hypot(nx, ny);
+        if (r >= 1) continue;
+        alpha = radialMode === 3 ? (r <= hardCore ? 1 : clamp01((1 - r) / hardEdge)) : clamp01(Math.pow(1 - r, radialExp));
+      } else {
+        alpha = parametricField ? clamp01(parametricField(nx, ny)) : sampleStudioBrushTipProceduralAlpha(shape, nx, ny, softness);
+      }
       alphas[rowOff + x] = alpha;
       if (alpha > peak) peak = alpha;
     }
@@ -672,7 +692,7 @@ export function buildStudioBrushTipAlphaMap(value?: unknown): StudioBrushTipAlph
   const alphaMapSize = Math.trunc(clamp(finiteNumber(source.alphaMapSize, DEFAULT_TIP.alphaMapSize), STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE_RANGE.min, STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE_RANGE.max));
   let custom: Float32Array | null = null;
   if (typeof source.alphaMapBase64 === "string" && source.alphaMapBase64.length > 0) {
-    const decoded = decodeStudioBrushTipAlphaMapBase64(source.alphaMapBase64);
+    const decoded = canonicalBase64BytesCache.get(source.alphaMapBase64) ?? decodeStudioBrushTipAlphaMapBase64(source.alphaMapBase64);
     if (decoded && decoded.length === alphaMapSize * alphaMapSize) custom = buildCustomAlphaMapFromBytes(decoded, alphaMapSize, softness);
   }
   const parametric = normalizeStudioBrushTipParametricSettings(shape, source.parametric);
@@ -722,64 +742,50 @@ function normalizedStudioBrushTipStampGrid(value: unknown): number {
   return grid % 2 === 0 ? grid + 1 : grid;
 }
 
-function studioBrushTipStampUnitSamples(
-  map: StudioBrushTipAlphaMap,
-  grid: number
-): readonly StudioBrushTipStampUnitSample[] {
+function studioBrushTipStampUnitSamples(map: StudioBrushTipAlphaMap, grid: number): readonly StudioBrushTipStampUnitSample[] {
   const revision = map.revision;
   const cacheEntry = revision === undefined ? undefined : tipStampUnitSampleCache.get(map);
-  const cached = (
-    cacheEntry
-    && Object.is(cacheEntry.revision, revision)
-  )
-    ? cacheEntry.samplesByGrid.get(grid)
-    : undefined;
+  const validCache = cacheEntry && Object.is(cacheEntry.revision, revision) ? cacheEntry : undefined;
+  const cached = validCache?.samplesByGrid.get(grid);
   if (cached) return cached;
-  const half = (grid - 1) / 2;
+  const half = (grid - 1) / 2, spread = half === 0 ? 0 : Math.min(TIP_SAMPLE_JITTER_CELLS / half, TIP_SAMPLE_JITTER_MAX_RADII);
   const samples: StudioBrushTipStampUnitSample[] = [];
   for (let gy = -half; gy <= half; gy++) {
+    const nodeY = half === 0 ? 0 : gy / half;
     for (let gx = -half; gx <= half; gx++) {
       const nodeX = half === 0 ? 0 : gx / half;
-      const nodeY = half === 0 ? 0 : gy / half;
-      // Displace off the lattice node, then read the tip's alpha where the sub-dab actually lands
-      // rather than where its node was - otherwise the silhouette keeps the grid's own edge.
-      const spread = half === 0
-        ? 0
-        : Math.min(TIP_SAMPLE_JITTER_CELLS / half, TIP_SAMPLE_JITTER_MAX_RADII);
-      const localX = clamp(
-        nodeX + (hashUnit(gx, gy, 0x51ed_2701) - 0.5) * 2 * spread,
-        -1,
-        1,
-      );
-      const localY = clamp(
-        nodeY + (hashUnit(gx, gy, 0x1b87_3f09) - 0.5) * 2 * spread,
-        -1,
-        1,
-      );
-      const mapX = (localX * 0.5 + 0.5) * (map.size - 1);
-      const mapY = (localY * 0.5 + 0.5) * (map.size - 1);
-      const alpha = sampleStudioBrushTipAlphaMap(map, mapX, mapY);
+      const localX = clamp(nodeX + (hashUnit(gx, gy, 0x51ed_2701) - 0.5) * 2 * spread, -1, 1);
+      const localY = clamp(nodeY + (hashUnit(gx, gy, 0x1b87_3f09) - 0.5) * 2 * spread, -1, 1);
+      const alpha = sampleStudioBrushTipAlphaMap(map, (localX * 0.5 + 0.5) * (map.size - 1), (localY * 0.5 + 0.5) * (map.size - 1));
       if (alpha <= STUDIO_BRUSH_TIP_STAMP_ALPHA_THRESHOLD) continue;
-      const radiusScale = 1
-        + (hashUnit(gx, gy, 0x2f6d_9a13) - 0.5) * 2 * TIP_SAMPLE_RADIUS_VARIATION;
-      samples.push({ localX, localY, alpha, radiusScale });
+      samples.push({ localX, localY, alpha, radiusScale: 1 + (hashUnit(gx, gy, 0x2f6d_9a13) - 0.5) * 2 * TIP_SAMPLE_RADIUS_VARIATION });
     }
   }
-  // Degenerate empty tip: keep a single centre dab so strokes never vanish.
-  if (samples.length === 0) {
-    samples.push({ localX: 0, localY: 0, alpha: 1, radiusScale: 1, fallback: true });
-  }
+  if (samples.length === 0) samples.push({ localX: 0, localY: 0, alpha: 1, radiusScale: 1, fallback: true });
   if (revision !== undefined) {
-    const samplesByGrid = (
-      cacheEntry
-      && Object.is(cacheEntry.revision, revision)
-    )
-      ? cacheEntry.samplesByGrid
-      : new Map<number, readonly StudioBrushTipStampUnitSample[]>();
+    const samplesByGrid = validCache ? validCache.samplesByGrid : new Map<number, readonly StudioBrushTipStampUnitSample[]>();
+    const packedByGrid = validCache ? validCache.packedByGrid : new Map<number, StudioBrushTipStampPackedUnitSamples>();
     samplesByGrid.set(grid, samples);
-    tipStampUnitSampleCache.set(map, { revision, samplesByGrid });
+    tipStampUnitSampleCache.set(map, { revision, samplesByGrid, packedByGrid });
   }
   return samples;
+}
+
+/** Flat stride-4 `[localX, localY, alpha, radiusScale]` unit samples for zero-closure stamp loops. */
+export function resolveStudioBrushTipStampPackedUnitSamples(map: StudioBrushTipAlphaMap, rawGrid?: unknown): StudioBrushTipStampPackedUnitSamples {
+  const grid = normalizedStudioBrushTipStampGrid(rawGrid), revision = map.revision;
+  const cacheEntry = revision === undefined ? undefined : tipStampUnitSampleCache.get(map);
+  const validCache = cacheEntry && Object.is(cacheEntry.revision, revision) ? cacheEntry : undefined;
+  const hit = validCache?.packedByGrid.get(grid);
+  if (hit) return hit;
+  const samples = studioBrushTipStampUnitSamples(map, grid), count = samples.length, data = new Float64Array(count * 4);
+  for (let i = 0; i < count; i += 1) {
+    const s = samples[i]!, off = i * 4;
+    data[off] = s.localX; data[off + 1] = s.localY; data[off + 2] = s.alpha; data[off + 3] = s.radiusScale;
+  }
+  const packed: StudioBrushTipStampPackedUnitSamples = { count, fallback: count === 1 && samples[0]!.fallback === true, data };
+  if (revision !== undefined) tipStampUnitSampleCache.get(map)?.packedByGrid.set(grid, packed);
+  return packed;
 }
 
 /** Counts alpha-tip render marks without allocating the stamp geometry used by each live dab. */

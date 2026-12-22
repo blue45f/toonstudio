@@ -287,22 +287,25 @@ function frozenSegmentFrame(
 function segmentFrameFromDab(
   dab: StudioDynamicBrushDab,
 ): StudioDynamicBrushSegmentStartFrame {
-  return frozenSegmentFrame({
-    index: dab.index,
-    sourceX: dab.sourceX,
-    sourceY: dab.sourceY,
-    direction: dab.direction ?? dab.angle,
-    size: dab.size,
-    roundness: dab.roundness,
-    ...(dab.distanceFromStrokeStart === undefined
-      ? {}
-      : { distanceFromStrokeStart: dab.distanceFromStrokeStart }),
-    ...(dab.contactLoadFromStrokeStart === undefined
-      ? {}
-      : { contactLoadFromStrokeStart: dab.contactLoadFromStrokeStart }),
-    ...(dab.contactFactor === undefined
-      ? {}
-      : { contactFactor: dab.contactFactor }),
+  if (
+    dab.distanceFromStrokeStart !== undefined
+    && dab.contactLoadFromStrokeStart !== undefined
+    && dab.contactFactor !== undefined
+  ) {
+    return Object.freeze({
+      index: dab.index, sourceX: dab.sourceX, sourceY: dab.sourceY,
+      direction: dab.direction ?? dab.angle, size: dab.size, roundness: dab.roundness,
+      distanceFromStrokeStart: dab.distanceFromStrokeStart,
+      contactLoadFromStrokeStart: dab.contactLoadFromStrokeStart,
+      contactFactor: dab.contactFactor,
+    });
+  }
+  return Object.freeze({
+    index: dab.index, sourceX: dab.sourceX, sourceY: dab.sourceY,
+    direction: dab.direction ?? dab.angle, size: dab.size, roundness: dab.roundness,
+    ...(dab.distanceFromStrokeStart === undefined ? {} : { distanceFromStrokeStart: dab.distanceFromStrokeStart }),
+    ...(dab.contactLoadFromStrokeStart === undefined ? {} : { contactLoadFromStrokeStart: dab.contactLoadFromStrokeStart }),
+    ...(dab.contactFactor === undefined ? {} : { contactFactor: dab.contactFactor }),
   });
 }
 
@@ -874,24 +877,21 @@ export function planStudioCausalDynamicBrushDepositSegmentsV3(
   });
   if (!planned.ok) return planned;
 
-  const segments: StudioCausalDynamicBrushDepositSegmentV3[] = [];
-  for (
-    let firstDabIndex = 0, segmentIndex = 0;
-    firstDabIndex < planned.dabs.length;
-    firstDabIndex += STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS, segmentIndex += 1
-  ) {
-    const nextDabIndex = Math.min(
-      planned.dabs.length,
-      firstDabIndex + STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS,
-    );
-    segments.push(Object.freeze({
-      kind: "studio-causal-dynamic-brush-deposit-segment",
-      version: 3,
-      segmentIndex,
-      firstDabIndex,
-      nextDabIndex,
-      dabs: Object.freeze(planned.dabs.slice(firstDabIndex, nextDabIndex)),
-    }));
+  const totalDabs = planned.dabs.length;
+  const segments: StudioCausalDynamicBrushDepositSegmentV3[] = totalDabs > 0 && totalDabs <= STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS
+    ? [Object.freeze({
+        kind: "studio-causal-dynamic-brush-deposit-segment",
+        version: 3, segmentIndex: 0, firstDabIndex: 0, nextDabIndex: totalDabs, dabs: planned.dabs,
+      })]
+    : [];
+  if (totalDabs > STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS) {
+    for (let firstDabIndex = 0, segmentIndex = 0; firstDabIndex < totalDabs; firstDabIndex += STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS, segmentIndex += 1) {
+      const nextDabIndex = Math.min(totalDabs, firstDabIndex + STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS);
+      segments.push(Object.freeze({
+        kind: "studio-causal-dynamic-brush-deposit-segment",
+        version: 3, segmentIndex, firstDabIndex, nextDabIndex, dabs: Object.freeze(planned.dabs.slice(firstDabIndex, nextDabIndex)),
+      }));
+    }
   }
   return Object.freeze({
     ok: true,

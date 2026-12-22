@@ -20,12 +20,20 @@ import {
   TileBufferPool,
   compositeRgbaPixelInto,
   expandPixelBounds,
+  getAlignedTileUint32View,
   type LayerStrokeBitmapBaker,
   type LiveTilePatch,
   type PixelBounds,
   type TileCompositeMode,
   type TileCompositeOptions,
 } from "./layer-stroke-bitmap-baker.ts";
+import {
+  IS_LITTLE_ENDIAN_U32,
+  PAPER_TOOTH_BLOCK_MASK,
+  PAPER_TOOTH_BLOCK_SHIFT,
+  PaperToothTileCache,
+  type PaperToothTileSlot,
+} from "./paper-tooth-tile-cache.ts";
 
 export interface StrokePointerSample {
   readonly x: number;
@@ -107,14 +115,9 @@ const TIP_DEFAULTS: Record<RealMediaTipId, TipRuntimeDefaults> = {
 };
 
 interface LiveTileEntry {
-  readonly key: number;
-  readonly tx: number;
-  readonly ty: number;
-  readonly data: Uint8ClampedArray;
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
+  readonly key: number; readonly tx: number; readonly ty: number;
+  readonly data: Uint8ClampedArray; readonly u32: Uint32Array | null;
+  minX: number; minY: number; maxX: number; maxY: number;
 }
 
 export function studioLiveCompositeMode(
@@ -129,21 +132,8 @@ export function studioLiveCompositeMode(
 function clamp01(v: number): number { return v <= 0 ? 0 : v >= 1 ? 1 : v; }
 function clampByte(v: number): number { return v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v); }
 
-const INV_2_POW_32 = 1 / 4294967296;
 const PREV_ALPHA_COMPLEMENT = new Float64Array(256);
 for (let b = 0; b < 256; b += 1) PREV_ALPHA_COMPLEMENT[b] = 1 - b / 255;
-
-function paperHashWithSeedTerm(ix: number, iy: number, seedTerm: number): number {
-  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + seedTerm) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) * INV_2_POW_32;
-}
-
-function paperFineHashRow(wxInt: number, fineRowTerm: number): number {
-  let h = (Math.imul(wxInt, 374761393) + fineRowTerm) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) * INV_2_POW_32;
-}
 
 function packTileCoord(tx: number, ty: number): number {
   return ((tx & 0xffff) << 16) | (ty & 0xffff);
@@ -154,6 +144,7 @@ export class IncrementalDeltaStrokeBuffer {
   private readonly pool: TileBufferPool;
   private readonly liveTiles = new Map<number, LiveTileEntry>();
   private readonly touchedTileKeys = new Set<number>();
+  private readonly paperTileCache = new PaperToothTileCache();
   private lastLiveTileKey = 0x7fffffff;
   private lastLiveTile: LiveTileEntry | null = null;
   private kmPreviewInputs = new Float64Array(0);
@@ -211,25 +202,14 @@ export class IncrementalDeltaStrokeBuffer {
 
   private getOrCreateLiveTile(tx: number, ty: number): LiveTileEntry {
     const key = packTileCoord(tx, ty);
-    if (key === this.lastLiveTileKey && this.lastLiveTile !== null) {
-      return this.lastLiveTile;
-    }
+    if (key === this.lastLiveTileKey && this.lastLiveTile !== null) return this.lastLiveTile;
     let tile = this.liveTiles.get(key);
     if (!tile) {
-      tile = {
-        key,
-        tx,
-        ty,
-        data: this.pool.acquire(),
-        minX: BAKER_TILE_SIZE,
-        minY: BAKER_TILE_SIZE,
-        maxX: 0,
-        maxY: 0,
-      };
+      const data = this.pool.acquire();
+      tile = { key, tx, ty, data, u32: getAlignedTileUint32View(data), minX: BAKER_TILE_SIZE, minY: BAKER_TILE_SIZE, maxX: 0, maxY: 0 };
       this.liveTiles.set(key, tile);
     }
-    this.lastLiveTileKey = key;
-    this.lastLiveTile = tile;
+    this.lastLiveTileKey = key; this.lastLiveTile = tile;
     return tile;
   }
 
@@ -291,11 +271,12 @@ export class IncrementalDeltaStrokeBuffer {
     const grainSkipThreshold = maxPossibleDabA > 0 ? 0.4999 / maxPossibleDabA : 1e9;
     const mipShift = 31 - Math.clz32(mipSize);
     const grainStrength = clamp01(cfg.paperGrainStrength ?? defaults.paperGrain);
-    const useGrain = grainStrength > 0.005;
-    const grainPressureScale = 1.08 - 0.55 * p;
+    const useGrain = grainStrength > 0.005, grainPressureScale = 1.08 - 0.55 * p;
     const grainSeed = (cfg.seed ?? 20261123) ^ 0x51f23;
     const seedTerm = Math.imul(grainSeed, 1442695041), fineSeedTerm = Math.imul(grainSeed + 131, 1442695041);
     const sr = clampByte(cfg.color.r), sg = clampByte(cfg.color.g), sb = clampByte(cfg.color.b);
+    const rgbWord = (sr | (sg << 8) | (sb << 16)) >>> 0, satAlphaWord = (saturatingPrevAByte << 24) >>> 0;
+    const paperCache = this.paperTileCache;
 
     const dMinU = Math.max(-1, 2 * bounds.uMin - 1), dMaxU = Math.min(1, 2 * bounds.uMax - 1);
     const dMinV = Math.max(-1, 2 * bounds.vMin - 1), dMaxV = Math.min(1, 2 * bounds.vMax - 1);
@@ -322,7 +303,10 @@ export class IncrementalDeltaStrokeBuffer {
             const originX = tx * BAKER_TILE_SIZE;
             const pxStart = Math.max(effMinX, originX), pxEnd = Math.min(effMaxX, originX + BAKER_TILE_SIZE);
             const tile = this.getOrCreateLiveTile(tx, ty), tileData = tile.data;
+            const tileU32 = IS_LITTLE_ENDIAN_U32 ? tile.u32 : null;
             let wrote = false, wMinX: number = BAKER_TILE_SIZE, wMinY: number = BAKER_TILE_SIZE, wMaxX = 0, wMaxY = 0;
+            let curBx = 0x7fffffff, curBy = 0x7fffffff, curBlock: PaperToothTileSlot | null = null;
+            let bGen = 0, bStamp: Uint16Array | null = null, bOmt: Float64Array | null = null;
 
             if (isFixedRot) {
               const rowPxStart = Math.max(pxStart, fixedPxLo), rowPxEnd = Math.min(pxEnd, fixedPxHi);
@@ -332,15 +316,20 @@ export class IncrementalDeltaStrokeBuffer {
                   if (v < bounds.vMin || v > bounds.vMax) continue;
                   const fy = v * mipMax, iy0 = fy | 0, tyFrac = fy - iy0;
                   const r0 = iy0 << mipShift, r1 = iy0 < mipMax ? r0 + mipSize : r0;
-                  const rowBase = (py - originY) * BAKER_TILE_SIZE;
-                  const pyInt = py | 0, py011 = py * 0.11, py024 = py * 0.24;
-                  const fineRowTerm = (Math.imul(pyInt, 668265263) + fineSeedTerm) | 0;
-                  let prevIx = 0x7fffffff, prevIy = 0x7fffffff, cA = 0, cBA = 0, cC = 0, cDC = 0;
+                  const py011 = py * 0.11, py024 = py * 0.24;
+                  const fineRowTerm = useGrain ? (Math.imul(py | 0, 668265263) + fineSeedTerm) | 0 : 0;
+                  const by = py >> PAPER_TOOTH_BLOCK_SHIFT;
+                  const inBlockRow = (py & PAPER_TOOTH_BLOCK_MASK) << PAPER_TOOTH_BLOCK_SHIFT;
                   let rowFirstPx = -1, rowLastPx = -1;
-                  for (let px = rowPxStart; px < rowPxEnd; px += 1) {
-                    const off = (rowBase + (px - originX)) * 4;
-                    const prevAByte = tileData[off + 3]!;
-                    if (prevAByte >= saturatingPrevAByte) continue;
+                  let tIdx = (py - originY) * BAKER_TILE_SIZE + (rowPxStart - originX);
+                  for (let px = rowPxStart; px < rowPxEnd; px += 1, tIdx += 1) {
+                    const prevAByte = tileU32 !== null ? (tileU32[tIdx]! >>> 24) : tileData[(tIdx << 2) + 3]!;
+                    if (prevAByte >= saturatingPrevAByte) {
+                      if (tileU32 !== null) {
+                        while (px + 3 < rowPxEnd && tileU32[tIdx + 1]! >= satAlphaWord && tileU32[tIdx + 2]! >= satAlphaWord && tileU32[tIdx + 3]! >= satAlphaWord) { px += 3; tIdx += 3; }
+                      }
+                      continue;
+                    }
                     const dx = (px + 0.5 - cx) * invRadius, u = dx * 0.5 + 0.5;
                     if (u < 0 || u > 1) continue;
                     const fx = u * mipMax, ix0 = fx | 0, ix1 = ix0 < mipMax ? ix0 + 1 : ix0, txFrac = fx - ix0;
@@ -351,25 +340,22 @@ export class IncrementalDeltaStrokeBuffer {
                     if (maskVal <= 0.004) continue;
                     if (useGrain) {
                       if (prevAByte > 0 && (255 - prevAByte) * maskVal < grainSkipThreshold) continue;
-                      const rx = px * 0.24 + py011, ry = -px * 0.11 + py024;
-                      const gIx = Math.floor(rx), gIy = Math.floor(ry);
-                      if (gIx !== prevIx || gIy !== prevIy) {
-                        prevIx = gIx; prevIy = gIy;
-                        cA = paperHashWithSeedTerm(gIx, gIy, seedTerm);
-                        cBA = paperHashWithSeedTerm(gIx + 1, gIy, seedTerm) - cA;
-                        cC = paperHashWithSeedTerm(gIx, gIy + 1, seedTerm);
-                        cDC = paperHashWithSeedTerm(gIx + 1, gIy + 1, seedTerm) - cC;
+                      const bx = px >> PAPER_TOOTH_BLOCK_SHIFT;
+                      if (bx !== curBx || by !== curBy) {
+                        curBx = bx; curBy = by;
+                        curBlock = paperCache.acquireSlot(bx, by, grainSeed, seedTerm, fineSeedTerm);
+                        bGen = curBlock.gen; bStamp = curBlock.genStamp; bOmt = curBlock.oneMinusTooth;
                       }
-                      const gfx = rx - gIx, gfy = ry - gIy;
-                      const ux = gfx * gfx * (3 - 2 * gfx), uy = gfy * gfy * (3 - 2 * gfy);
-                      const tooth = ((cA + cBA * ux) * (1 - uy) + (cC + cDC * ux) * uy) * 0.68 + paperFineHashRow(px | 0, fineRowTerm) * 0.32;
-                      maskVal *= clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
+                      const bIdx = inBlockRow | (px & PAPER_TOOTH_BLOCK_MASK);
+                      const omt = bStamp![bIdx] === bGen ? bOmt![bIdx]! : paperCache.sampleOneMinusTooth(curBlock!, bIdx, px, py011, py024, fineRowTerm);
+                      maskVal *= clamp01(1 - grainStrength * omt * grainPressureScale);
                       if (maskVal <= 0.004) continue;
                     }
                     const dabA = clamp01(maskVal * flow);
                     const nextAByte = clampByte((1 - PREV_ALPHA_COMPLEMENT[prevAByte]! * (1 - dabA)) * 255);
                     if (nextAByte > prevAByte) {
-                      tileData[off] = sr; tileData[off + 1] = sg; tileData[off + 2] = sb; tileData[off + 3] = nextAByte;
+                      if (tileU32 !== null) tileU32[tIdx] = (rgbWord | (nextAByte << 24)) >>> 0;
+                      else { const off = tIdx << 2; tileData[off] = sr; tileData[off + 1] = sg; tileData[off + 2] = sb; tileData[off + 3] = nextAByte; }
                       if (rowFirstPx < 0) rowFirstPx = px;
                       rowLastPx = px;
                     }
@@ -379,8 +365,7 @@ export class IncrementalDeltaStrokeBuffer {
                     if (lx0 < wMinX) wMinX = lx0;
                     if (lx1 > wMaxX) wMaxX = lx1;
                     if (ly < wMinY) wMinY = ly;
-                    wMaxY = ly + 1;
-                    wrote = true;
+                    wMaxY = ly + 1; wrote = true;
                   }
                 }
               }
@@ -401,23 +386,27 @@ export class IncrementalDeltaStrokeBuffer {
                 const rowPxEnd = Math.min(pxEnd, Math.floor(cx + dxHi * dabRadius - 0.5 + 1e-7) + 1);
                 if (rowPxStart >= rowPxEnd) continue;
 
-                const rowBase = (py - originY) * BAKER_TILE_SIZE;
-                const pyInt = py | 0, py011 = py * 0.11, py024 = py * 0.24;
-                const fineRowTerm = (Math.imul(pyInt, 668265263) + fineSeedTerm) | 0;
-                let prevIx = 0x7fffffff, prevIy = 0x7fffffff, cA = 0, cBA = 0, cC = 0, cDC = 0;
+                const py011 = py * 0.11, py024 = py * 0.24;
+                const fineRowTerm = useGrain ? (Math.imul(py | 0, 668265263) + fineSeedTerm) | 0 : 0;
+                const by = py >> PAPER_TOOTH_BLOCK_SHIFT;
+                const inBlockRow = (py & PAPER_TOOTH_BLOCK_MASK) << PAPER_TOOTH_BLOCK_SHIFT;
                 let rowFirstPx = -1, rowLastPx = -1;
-                for (let px = rowPxStart; px < rowPxEnd; px += 1) {
-                  const off = (rowBase + (px - originX)) * 4;
-                  const prevAByte = tileData[off + 3]!;
-                  if (prevAByte >= saturatingPrevAByte) continue;
+                let tIdx = (py - originY) * BAKER_TILE_SIZE + (rowPxStart - originX);
+                for (let px = rowPxStart; px < rowPxEnd; px += 1, tIdx += 1) {
+                  const prevAByte = tileU32 !== null ? (tileU32[tIdx]! >>> 24) : tileData[(tIdx << 2) + 3]!;
+                  if (prevAByte >= saturatingPrevAByte) {
+                    if (tileU32 !== null) {
+                      while (px + 3 < rowPxEnd && tileU32[tIdx + 1]! >= satAlphaWord && tileU32[tIdx + 2]! >= satAlphaWord && tileU32[tIdx + 3]! >= satAlphaWord) { px += 3; tIdx += 3; }
+                    }
+                    continue;
+                  }
                   const dx = (px + 0.5 - cx) * invRadius;
                   const u = (dx * cosR - dySinR) * 0.5 + 0.5;
                   if (u < 0 || u > 1) continue;
                   const v = (dx * sinR + dyCosR) * 0.5 + 0.5;
                   if (v < 0 || v > 1) continue;
                   const fx = u * mipMax, fy = v * mipMax, ix0 = fx | 0, iy0 = fy | 0;
-                  const ix1 = ix0 < mipMax ? ix0 + 1 : ix0;
-                  const txFrac = fx - ix0, tyFrac = fy - iy0;
+                  const ix1 = ix0 < mipMax ? ix0 + 1 : ix0, txFrac = fx - ix0, tyFrac = fy - iy0;
                   const r0 = iy0 << mipShift, r1 = iy0 < mipMax ? r0 + mipSize : r0;
                   const m00 = mipData[r0 + ix0]!, m10 = mipData[r1 + ix0]!;
                   const top = m00 + (mipData[r0 + ix1]! - m00) * txFrac;
@@ -426,25 +415,22 @@ export class IncrementalDeltaStrokeBuffer {
                   if (maskVal <= 0.004) continue;
                   if (useGrain) {
                     if (prevAByte > 0 && (255 - prevAByte) * maskVal < grainSkipThreshold) continue;
-                    const rx = px * 0.24 + py011, ry = -px * 0.11 + py024;
-                    const gIx = Math.floor(rx), gIy = Math.floor(ry);
-                    if (gIx !== prevIx || gIy !== prevIy) {
-                      prevIx = gIx; prevIy = gIy;
-                      cA = paperHashWithSeedTerm(gIx, gIy, seedTerm);
-                      cBA = paperHashWithSeedTerm(gIx + 1, gIy, seedTerm) - cA;
-                      cC = paperHashWithSeedTerm(gIx, gIy + 1, seedTerm);
-                      cDC = paperHashWithSeedTerm(gIx + 1, gIy + 1, seedTerm) - cC;
+                    const bx = px >> PAPER_TOOTH_BLOCK_SHIFT;
+                    if (bx !== curBx || by !== curBy) {
+                      curBx = bx; curBy = by;
+                      curBlock = paperCache.acquireSlot(bx, by, grainSeed, seedTerm, fineSeedTerm);
+                      bGen = curBlock.gen; bStamp = curBlock.genStamp; bOmt = curBlock.oneMinusTooth;
                     }
-                    const gfx = rx - gIx, gfy = ry - gIy;
-                    const ux = gfx * gfx * (3 - 2 * gfx), uy = gfy * gfy * (3 - 2 * gfy);
-                    const tooth = ((cA + cBA * ux) * (1 - uy) + (cC + cDC * ux) * uy) * 0.68 + paperFineHashRow(px | 0, fineRowTerm) * 0.32;
-                    maskVal *= clamp01(1 - grainStrength * (1 - tooth) * grainPressureScale);
+                    const bIdx = inBlockRow | (px & PAPER_TOOTH_BLOCK_MASK);
+                    const omt = bStamp![bIdx] === bGen ? bOmt![bIdx]! : paperCache.sampleOneMinusTooth(curBlock!, bIdx, px, py011, py024, fineRowTerm);
+                    maskVal *= clamp01(1 - grainStrength * omt * grainPressureScale);
                     if (maskVal <= 0.004) continue;
                   }
                   const dabA = clamp01(maskVal * flow);
                   const nextAByte = clampByte((1 - PREV_ALPHA_COMPLEMENT[prevAByte]! * (1 - dabA)) * 255);
                   if (nextAByte > prevAByte) {
-                    tileData[off] = sr; tileData[off + 1] = sg; tileData[off + 2] = sb; tileData[off + 3] = nextAByte;
+                    if (tileU32 !== null) tileU32[tIdx] = (rgbWord | (nextAByte << 24)) >>> 0;
+                    else { const off = tIdx << 2; tileData[off] = sr; tileData[off + 1] = sg; tileData[off + 2] = sb; tileData[off + 3] = nextAByte; }
                     if (rowFirstPx < 0) rowFirstPx = px;
                     rowLastPx = px;
                   }
@@ -454,8 +440,7 @@ export class IncrementalDeltaStrokeBuffer {
                   if (lx0 < wMinX) wMinX = lx0;
                   if (lx1 > wMaxX) wMaxX = lx1;
                   if (ly < wMinY) wMinY = ly;
-                  wMaxY = ly + 1;
-                  wrote = true;
+                  wMaxY = ly + 1; wrote = true;
                 }
               }
             }
@@ -592,12 +577,17 @@ export class IncrementalDeltaStrokeBuffer {
       const maxPx = Math.min(x0 + w, originX + tile.maxX), maxPy = Math.min(y0 + h, originY + tile.maxY);
       if (minPx >= maxPx || minPy >= maxPy) continue;
 
-      const tileData = tile.data;
+      const tileData = tile.data, tileU32 = maxPx - minPx >= 8 ? tile.u32 : null;
       for (let py = minPy; py < maxPy; py += 1) {
         const ly = py - originY, dstRow = (py - y0) * w;
-        let srcOff = (ly * BAKER_TILE_SIZE + (minPx - originX)) * 4;
-        let dstOff = (dstRow + (minPx - x0)) * 4;
-        for (let px = minPx; px < maxPx; px += 1) {
+        let pxIdx = ly * BAKER_TILE_SIZE + (minPx - originX), srcOff = pxIdx * 4, dstOff = (dstRow + (minPx - x0)) * 4;
+        for (let px = minPx; px < maxPx; ) {
+          if (tileU32 !== null) {
+            while (px + 4 <= maxPx && (tileU32[pxIdx]! | tileU32[pxIdx + 1]! | tileU32[pxIdx + 2]! | tileU32[pxIdx + 3]!) === 0) {
+              px += 4; pxIdx += 4; srcOff += 16; dstOff += 16;
+            }
+            if (px >= maxPx) break;
+          }
           const rawSa = tileData[srcOff + 3]!;
           if (rawSa > 0) {
             if (!kmMode) {
@@ -631,6 +621,8 @@ export class IncrementalDeltaStrokeBuffer {
               }
             }
           }
+          px += 1;
+          pxIdx += 1;
           srcOff += 4;
           dstOff += 4;
         }
@@ -743,6 +735,7 @@ export class IncrementalDeltaStrokeBuffer {
   dispose(): void {
     this.cancelStroke();
     this.touchedTileKeys.clear();
+    this.paperTileCache.clear();
     this.kmPreviewInputs = new Float64Array(0);
     this.kmPreviewOutputs = new Float64Array(0);
     this.kmPreviewMeta = new Float64Array(0);

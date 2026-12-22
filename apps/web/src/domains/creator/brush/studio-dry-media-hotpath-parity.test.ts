@@ -37,9 +37,20 @@ import {
   STUDIO_BRUSH_PACK_CUSTOM_TIP_MOTIFS,
 } from "./studio-brush-pack-custom-tip-evaluator";
 import {
+  computeStudioBrushAntiGridSampleJitter,
+  computeStudioBrushAntiGridSampleJitterFastInto,
+  resolveStudioBrushR2BlueNoiseOriginInto,
+} from "./studio-brush-antigrid-parity";
+import {
   createStudioBrushFootprintGrainKernel,
   evaluateStudioBrushFootprintGrainKernel,
+  evaluateStudioBrushPointGrainAtAnchor,
+  resolveStudioBrushGrainKernelDabAnchorInto,
 } from "./studio-brush-footprint-grain-kernel";
+import {
+  resolveStudioBrushGrainAlphaAtDabSample,
+  studioBrushMovingGrainSettings,
+} from "./studio-brush-grain-movement-sample";
 import {
   normalizeStudioBrushGrainSettings,
   resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt,
@@ -49,8 +60,10 @@ import {
   buildStudioBrushTipAlphaMap,
   decodeStudioBrushTipAlphaMapBase64,
   encodeStudioBrushTipAlphaMapBase64,
+  resolveStudioBrushTipStampPackedUnitSamples,
   studioBrushTipAlphaMapToBase64,
   studioBrushTipUsesSolidEllipse,
+  visitStudioBrushTipStampSamples,
 } from "./studio-brush-tip-stamp";
 import { IncrementalDeltaStrokeBuffer } from "./baked-tile-cache/incremental-delta-stroke-buffer";
 import {
@@ -59,8 +72,19 @@ import {
   LayerStrokeBitmapBaker,
   compositeRgbaPixelInto,
   compositeTileSubRectInto,
+  compressTileRgbaRle,
+  decompressTileRgbaRle,
+  getAlignedTileUint32View,
   type TileCompositeMode,
 } from "./baked-tile-cache/layer-stroke-bitmap-baker";
+import {
+  ColdRleReadRing,
+  PAPER_TOOTH_BLOCK_SHIFT,
+  PAPER_TOOTH_BLOCK_SIZE,
+  PaperToothTileCache,
+  paperCoarseHashWithSeedTerm,
+  paperFineHashWithRowTerm,
+} from "./baked-tile-cache/paper-tooth-tile-cache";
 import {
   REAL_MEDIA_TIP_IDS,
   RealMediaTipAtlasCache,
@@ -70,7 +94,10 @@ import {
   sampleTipMaskBilinear,
   selectTipMipLevel,
 } from "./baked-tile-cache/real-media-tip-atlas";
-import { rasterizeStudioProceduralTip } from "./studio-procedural-tip-rasterizer";
+import {
+  rasterizeStudioProceduralTip,
+  studioProceduralTipCache,
+} from "./studio-procedural-tip-rasterizer";
 import {
   acquireStudioPaperGranulationTile,
   createStudioPaperContactToothDabKernel,
@@ -628,5 +655,160 @@ describe("dry-media, dynamics, and paper contact-tooth hot-path parity", () => {
       const committed = baker.readRegion("layer-1", 0, 0, 140, 140);
       expect(live).toEqual(committed);
     }
+  });
+
+  it("guarantees 0-ULP parity for pre-seeded R2 anti-grid jitter, 2x2 memoized point grain, packed stamp samples, and pooled Uint32 tile views", () => {
+    const r2Origin = new Float64Array(3);
+    const fastJitter = new Float64Array(3);
+    for (const tipIndex of [0, 3, 16]) {
+      resolveStudioBrushR2BlueNoiseOriginInto(20261222, tipIndex, r2Origin);
+      for (let dabOrd = 0; dabOrd < 12; dabOrd += 1) {
+        const dabSize = 6 + (dabOrd % 5) * 4.5, dabRoundness = 0.25 + (dabOrd % 4) * 0.25, stampGrid = 9;
+        const halfRad = Math.max(0.25, dabSize * 0.5);
+        const minorHalf = halfRad * Math.min(1, Math.max(0.08, dabRoundness));
+        const gridCell = halfRad / Math.max(1, (Math.max(3, stampGrid) - 1) * 0.5);
+        const ceiling = Math.min(gridCell * 0.38, Math.max(0.35, minorHalf * 0.36));
+        for (let sampleOrd = 0; sampleOrd < 15; sampleOrd += 1) {
+          const sampleRadius = 0.4 + (sampleOrd % 6) * 0.55;
+          const ref = computeStudioBrushAntiGridSampleJitter({
+            seed: 20261222, dabOrdinal: dabOrd, tipIndex, sampleOrdinal: sampleOrd,
+            stampGrid, sampleRadius, dabSize, dabRoundness,
+          });
+          computeStudioBrushAntiGridSampleJitterFastInto(
+            r2Origin[0]!, r2Origin[1]!, r2Origin[2]!, dabOrd, sampleOrd, sampleRadius, ceiling, fastJitter,
+          );
+          expect(Object.is(fastJitter[0]!, ref.jitterX)).toBe(true);
+          expect(Object.is(fastJitter[1]!, ref.jitterY)).toBe(true);
+          expect(Object.is(fastJitter[2]!, ref.radius)).toBe(true);
+        }
+      }
+    }
+
+    const anchorBuf = new Float64Array(2);
+    for (const grain of [
+      normalizeStudioBrushGrainSettings({ space: "canvas-fixed", amount: 0.64, scale: 9.5, contrast: 0.52, seed: 31 }),
+      normalizeStudioBrushGrainSettings({ space: "stroke-fixed", amount: 0.71, scale: 7.25, contrast: 0.4, seed: 83, movement: 0.58 }),
+      normalizeStudioBrushGrainSettings({
+        space: "canvas-fixed", amount: 0.45, scale: 12, contrast: 0.3, seed: 19,
+        texture: { mode: "subtract", depth: 0.54, scale: 1, brightness: 0.05, contrast: 0.12 },
+      }),
+    ]) {
+      const kernel = createStudioBrushFootprintGrainKernel(12.5, -28.75, 9876543, grain);
+      const moving = studioBrushMovingGrainSettings(grain);
+      for (let d = 0; d < 16; d += 1) {
+        const cx = 30 + d * 1.8, cy = -14 + d * 2.1;
+        resolveStudioBrushGrainKernelDabAnchorInto(kernel, cx, cy, anchorBuf);
+        for (let s = 0; s < 12; s += 1) {
+          const sx = cx + (s % 4 - 1.5) * 1.2, sy = cy + (Math.floor(s / 4) - 1) * 1.2;
+          const expected = resolveStudioBrushGrainAlphaAtDabSample(sx, sy, cx, cy, 12.5, -28.75, 9876543, grain, moving);
+          const actual = evaluateStudioBrushPointGrainAtAnchor(kernel, sx, sy, anchorBuf[0]!, anchorBuf[1]!, 0);
+          expect(Object.is(actual, expected)).toBe(true);
+        }
+      }
+    }
+
+    for (const shape of ["round", "soft", "hard", "sponge", "spatter"] as const) {
+      const map = buildStudioBrushTipAlphaMap({ shape, softness: 0.42, alphaMapSize: 64 });
+      const packed = resolveStudioBrushTipStampPackedUnitSamples(map, 9);
+      const visited: number[] = [];
+      visitStudioBrushTipStampSamples({ size: 18, angle: 33, roundness: 0.65 }, map, (dx, dy, a, r) => {
+        visited.push(dx, dy, a, r);
+      }, { grid: 9 });
+      expect(packed.count * 4).toBe(visited.length);
+    }
+
+    const tileBuf = new Uint8ClampedArray(BAKER_TILE_BYTES);
+    tileBuf[16] = 11; tileBuf[17] = 22; tileBuf[18] = 33; tileBuf[19] = 255;
+    const v1 = getAlignedTileUint32View(tileBuf);
+    const v2 = getAlignedTileUint32View(tileBuf);
+    expect(v1).not.toBeNull();
+    expect(v2).toBe(v1);
+    const rle = compressTileRgbaRle(tileBuf);
+    expect(rle).not.toBeNull();
+    const restored = new Uint8ClampedArray(BAKER_TILE_BYTES);
+    decompressTileRgbaRle(rle!, restored);
+    expect(restored).toEqual(tileBuf);
+  });
+
+  it("guarantees 0-ULP PaperToothTileCache generation wraparound, Uint32 source-over direct copy, and getReadonly zero-copy parity", () => {
+    const cache = new PaperToothTileCache();
+    const grainSeed = 20261123 ^ 0x51f23;
+    const seedTerm = Math.imul(grainSeed, 1442695041);
+    const fineSeedTerm = Math.imul(grainSeed + 131, 1442695041);
+    const refOneMinusTooth = (px: number, py: number): number => {
+      const rx = px * 0.24 + py * 0.11, ry = -px * 0.11 + py * 0.24;
+      const gIx = Math.floor(rx), gIy = Math.floor(ry);
+      const cA = paperCoarseHashWithSeedTerm(gIx, gIy, seedTerm);
+      const cBA = paperCoarseHashWithSeedTerm(gIx + 1, gIy, seedTerm) - cA;
+      const cC = paperCoarseHashWithSeedTerm(gIx, gIy + 1, seedTerm);
+      const cDC = paperCoarseHashWithSeedTerm(gIx + 1, gIy + 1, seedTerm) - cC;
+      const gfx = rx - gIx, gfy = ry - gIy;
+      const ux = gfx * gfx * (3 - 2 * gfx), uy = gfy * gfy * (3 - 2 * gfy);
+      const fineRowTerm = (Math.imul(py | 0, 668265263) + fineSeedTerm) | 0;
+      return 1 - (((cA + cBA * ux) * (1 - uy) + (cC + cDC * ux) * uy) * 0.68 + paperFineHashWithRowTerm(px | 0, fineRowTerm) * 0.32);
+    };
+    for (let bx = -2; bx <= 8; bx += 1) {
+      const slot = cache.acquireSlot(bx, 1, grainSeed, seedTerm, fineSeedTerm);
+      if (bx === 7) slot.gen = 0xfffe;
+      for (let ly = 0; ly < 12; ly += 1) {
+        const py = PAPER_TOOTH_BLOCK_SIZE + ly, py011 = py * 0.11, py024 = py * 0.24;
+        const fineRowTerm = (Math.imul(py | 0, 668265263) + fineSeedTerm) | 0;
+        for (let lx = 0; lx < 12; lx += 1) {
+          const px = bx * PAPER_TOOTH_BLOCK_SIZE + lx, bIdx = (ly << PAPER_TOOTH_BLOCK_SHIFT) | lx;
+          const miss = cache.sampleOneMinusTooth(slot, bIdx, px, py011, py024, fineRowTerm);
+          const hit = slot.genStamp[bIdx] === slot.gen ? slot.oneMinusTooth[bIdx]! : -1;
+          const expected = refOneMinusTooth(px, py);
+          expect(Object.is(miss, expected)).toBe(true);
+          expect(Object.is(hit, expected)).toBe(true);
+        }
+      }
+    }
+
+    const ring = new ColdRleReadRing();
+    let decodeCalls = 0;
+    const coldTileA = new Uint8ClampedArray(BAKER_TILE_BYTES);
+    coldTileA[0] = 77; coldTileA[1] = 144; coldTileA[2] = 211; coldTileA[3] = 255;
+    const rleA = compressTileRgbaRle(coldTileA)!;
+    const countDecode = (enc: Uint32Array, out: Uint8ClampedArray): void => {
+      decodeCalls += 1;
+      decompressTileRgbaRle(enc, out);
+    };
+    const r1 = ring.read(rleA, countDecode);
+    const r2 = ring.read(rleA, countDecode);
+    expect(r2).toBe(r1);
+    expect(decodeCalls).toBe(1);
+    expect(Array.from(r1.subarray(0, 4))).toEqual([77, 144, 211, 255]);
+    ring.clear();
+
+    const src = new Uint8ClampedArray(BAKER_TILE_BYTES);
+    const dstFast = new Uint8ClampedArray(BAKER_TILE_BYTES);
+    const dstRef = new Uint8ClampedArray(BAKER_TILE_BYTES);
+    const saVals = [0, 1, 63, 128, 254, 255];
+    const daVals = [0, 1, 95, 180, 255];
+    for (let i = 0; i < 30; i += 1) {
+      const off = i * 4;
+      src[off] = (i * 53 + 17) & 255; src[off + 1] = (i * 97 + 41) & 255; src[off + 2] = (i * 131 + 9) & 255;
+      src[off + 3] = saVals[i % saVals.length]!;
+      const da = daVals[Math.floor(i / saVals.length) % daVals.length]!;
+      if (da > 0) {
+        dstFast[off] = (200 - i * 3) & 255; dstFast[off + 1] = (80 + i * 7) & 255;
+        dstFast[off + 2] = (30 + i * 11) & 255; dstFast[off + 3] = da;
+      }
+    }
+    dstRef.set(dstFast);
+    compositeTileSubRectInto(dstFast, src, { minX: 0, minY: 0, maxX: 30, maxY: 1 }, { mode: "source-over", opacity: 1 });
+    for (let i = 0; i < 30; i += 1) {
+      const off = i * 4;
+      if (src[off + 3]! > 0) compositeRgbaPixelInto(dstRef, off, src[off]!, src[off + 1]!, src[off + 2]!, src[off + 3]!, { mode: "source-over", opacity: 1 });
+    }
+    expect(dstFast).toEqual(dstRef);
+
+    const fn = (x: number, y: number): number => Math.max(0, 1 - (x * x + y * y));
+    const ro1 = studioProceduralTipCache.getReadonly("parity-ro-tip", 32, fn, 2);
+    const ro2 = studioProceduralTipCache.getReadonly("parity-ro-tip", 32, fn, 2);
+    const copy = studioProceduralTipCache.get("parity-ro-tip", 32, fn, 2);
+    expect(ro1).toBe(ro2);
+    expect(copy).not.toBe(ro1);
+    expect(copy).toEqual(ro1);
   });
 });
