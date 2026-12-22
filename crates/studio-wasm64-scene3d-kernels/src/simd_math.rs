@@ -12,25 +12,27 @@ use crate::floor_f64;
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 use core::arch::wasm32::{
     f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul,
-    f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_extract_lane, f64x2_sqrt,
+    f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div, f64x2_extract_lane,
+    f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt,
 };
 
 #[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
 use core::arch::wasm64::{
     f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul,
-    f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_extract_lane, f64x2_sqrt,
+    f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div, f64x2_extract_lane,
+    f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt,
 };
 
-/// Three.js `RGBADepthPacking` `f32` 언팩 계수 (상위 3항은 2의 거듭제곱 정확 표현).
-const DEPTH_R_F32: f32 = 1.0 / 256.0;
-const DEPTH_G_F32: f32 = 1.0 / 65_536.0;
-const DEPTH_B_F32: f32 = 1.0 / 16_777_216.0;
-const DEPTH_A_F32: f32 = 1.0 / (255.0 * 16_777_216.0);
+/// Three.js `RGBADepthPacking` `f64` 언팩 계수 (`studio-bg3d-lt-render.ts` 0-ULP 비트 동등).
+const DEPTH_R_F64: f64 = 1.0 / 256.0;
+const DEPTH_G_F64: f64 = 1.0 / 65_536.0;
+const DEPTH_B_F64: f64 = 1.0 / 16_777_216.0;
+const DEPTH_A_F64: f64 = 1.0 / (255.0 * 16_777_216.0);
 
-/// Rec.709 휘도 `f32` 정규화 계수 (`[0.2126, 0.7152, 0.0722] / 255`).
-const LUMA_R_F32: f32 = 0.2126 / 255.0;
-const LUMA_G_F32: f32 = 0.7152 / 255.0;
-const LUMA_B_F32: f32 = 0.0722 / 255.0;
+/// Rec.709 휘도 `f64` 계수 (`(r*0.2126 + g*0.7152 + b*0.0722) / 255` 0-ULP 비트 동등).
+const LUMA_R_F64: f64 = 0.2126;
+const LUMA_G_F64: f64 = 0.7152;
+const LUMA_B_F64: f64 = 0.0722;
 
 /// 하드웨어 IEEE-754 `f64` 제곱근 (WASM SIMD128: 단일 `f64x2.sqrt` 명령).
 #[inline]
@@ -249,7 +251,7 @@ pub fn sqrt_f32x4(v: [f32; 4]) -> [f32; 4] {
     }
 }
 
-/// 4픽셀 Three `RGBADepthPacking` 언팩 (`16B RGBA -> 4 x f32 [0, 1]`).
+/// 4픽셀 Three `RGBADepthPacking` 언팩 (`16B RGBA -> 4 x f32 [0, 1]`, `f64x2` 0-ULP 동등).
 #[inline]
 pub fn decode_three_rgba_depth_4px(src: &[u8; 16]) -> [f32; 4] {
     #[cfg(all(
@@ -257,43 +259,40 @@ pub fn decode_three_rgba_depth_4px(src: &[u8; 16]) -> [f32; 4] {
         target_feature = "simd128"
     ))]
     {
-        let r = f32x4(
-            f32::from(src[0]),
-            f32::from(src[4]),
-            f32::from(src[8]),
-            f32::from(src[12]),
+        let vr = f64x2_splat(DEPTH_R_F64);
+        let vg = f64x2_splat(DEPTH_G_F64);
+        let vb = f64x2_splat(DEPTH_B_F64);
+        let va = f64x2_splat(DEPTH_A_F64);
+        let v0 = f64x2_splat(0.0);
+        let v1 = f64x2_splat(1.0);
+        // JS 좌→우 f64 가산 순서와 동일하게 계산한 뒤 최종 1회만 f32로 반올림해 0-ULP 일치 보장.
+        let s01 = f64x2_add(
+            f64x2_add(
+                f64x2_add(
+                    f64x2_mul(f64x2(f64::from(src[0]), f64::from(src[4])), vr),
+                    f64x2_mul(f64x2(f64::from(src[1]), f64::from(src[5])), vg),
+                ),
+                f64x2_mul(f64x2(f64::from(src[2]), f64::from(src[6])), vb),
+            ),
+            f64x2_mul(f64x2(f64::from(src[3]), f64::from(src[7])), va),
         );
-        let g = f32x4(
-            f32::from(src[1]),
-            f32::from(src[5]),
-            f32::from(src[9]),
-            f32::from(src[13]),
+        let c01 = f64x2_min(f64x2_max(s01, v0), v1);
+        let s23 = f64x2_add(
+            f64x2_add(
+                f64x2_add(
+                    f64x2_mul(f64x2(f64::from(src[8]), f64::from(src[12])), vr),
+                    f64x2_mul(f64x2(f64::from(src[9]), f64::from(src[13])), vg),
+                ),
+                f64x2_mul(f64x2(f64::from(src[10]), f64::from(src[14])), vb),
+            ),
+            f64x2_mul(f64x2(f64::from(src[11]), f64::from(src[15])), va),
         );
-        let b = f32x4(
-            f32::from(src[2]),
-            f32::from(src[6]),
-            f32::from(src[10]),
-            f32::from(src[14]),
-        );
-        let a = f32x4(
-            f32::from(src[3]),
-            f32::from(src[7]),
-            f32::from(src[11]),
-            f32::from(src[15]),
-        );
-        // 작은 항부터 합산해 f32 24비트 가수 정밀도를 보존한다.
-        let low = f32x4_add(
-            f32x4_mul(a, f32x4_splat(DEPTH_A_F32)),
-            f32x4_mul(b, f32x4_splat(DEPTH_B_F32)),
-        );
-        let mid = f32x4_add(low, f32x4_mul(g, f32x4_splat(DEPTH_G_F32)));
-        let sum = f32x4_add(mid, f32x4_mul(r, f32x4_splat(DEPTH_R_F32)));
-        let clamped = f32x4_min(f32x4_max(sum, f32x4_splat(0.0)), f32x4_splat(1.0));
+        let c23 = f64x2_min(f64x2_max(s23, v0), v1);
         [
-            f32x4_extract_lane::<0>(clamped),
-            f32x4_extract_lane::<1>(clamped),
-            f32x4_extract_lane::<2>(clamped),
-            f32x4_extract_lane::<3>(clamped),
+            f64x2_extract_lane::<0>(c01) as f32,
+            f64x2_extract_lane::<1>(c01) as f32,
+            f64x2_extract_lane::<0>(c23) as f32,
+            f64x2_extract_lane::<1>(c23) as f32,
         ]
     }
     #[cfg(not(all(
@@ -304,15 +303,17 @@ pub fn decode_three_rgba_depth_4px(src: &[u8; 16]) -> [f32; 4] {
         let mut out = [0.0f32; 4];
         for (i, slot) in out.iter_mut().enumerate() {
             let o = i * 4;
-            let low = f32::from(src[o + 3]) * DEPTH_A_F32 + f32::from(src[o + 2]) * DEPTH_B_F32;
-            let val = (low + f32::from(src[o + 1]) * DEPTH_G_F32) + f32::from(src[o]) * DEPTH_R_F32;
-            *slot = val.clamp(0.0, 1.0);
+            let val = f64::from(src[o]) * DEPTH_R_F64
+                + f64::from(src[o + 1]) * DEPTH_G_F64
+                + f64::from(src[o + 2]) * DEPTH_B_F64
+                + f64::from(src[o + 3]) * DEPTH_A_F64;
+            *slot = val.clamp(0.0, 1.0) as f32;
         }
         out
     }
 }
 
-/// 4픽셀 Rec.709 휘도 디코드 (`16B RGBA -> 4 x f32 [0, 1]`).
+/// 4픽셀 Rec.709 휘도 디코드 (`16B RGBA -> 4 x f32 [0, 1]`, `f64x2` 0-ULP 동등).
 #[inline]
 pub fn decode_rec709_luma_4px(src: &[u8; 16]) -> [f32; 4] {
     #[cfg(all(
@@ -320,37 +321,33 @@ pub fn decode_rec709_luma_4px(src: &[u8; 16]) -> [f32; 4] {
         target_feature = "simd128"
     ))]
     {
-        let r = f32x4(
-            f32::from(src[0]),
-            f32::from(src[4]),
-            f32::from(src[8]),
-            f32::from(src[12]),
-        );
-        let g = f32x4(
-            f32::from(src[1]),
-            f32::from(src[5]),
-            f32::from(src[9]),
-            f32::from(src[13]),
-        );
-        let b = f32x4(
-            f32::from(src[2]),
-            f32::from(src[6]),
-            f32::from(src[10]),
-            f32::from(src[14]),
-        );
-        let sum = f32x4_add(
-            f32x4_add(
-                f32x4_mul(r, f32x4_splat(LUMA_R_F32)),
-                f32x4_mul(g, f32x4_splat(LUMA_G_F32)),
+        let vr = f64x2_splat(LUMA_R_F64);
+        let vg = f64x2_splat(LUMA_G_F64);
+        let vb = f64x2_splat(LUMA_B_F64);
+        let v255 = f64x2_splat(255.0);
+        let v0 = f64x2_splat(0.0);
+        let v1 = f64x2_splat(1.0);
+        let n01 = f64x2_add(
+            f64x2_add(
+                f64x2_mul(f64x2(f64::from(src[0]), f64::from(src[4])), vr),
+                f64x2_mul(f64x2(f64::from(src[1]), f64::from(src[5])), vg),
             ),
-            f32x4_mul(b, f32x4_splat(LUMA_B_F32)),
+            f64x2_mul(f64x2(f64::from(src[2]), f64::from(src[6])), vb),
         );
-        let clamped = f32x4_min(f32x4_max(sum, f32x4_splat(0.0)), f32x4_splat(1.0));
+        let c01 = f64x2_min(f64x2_max(f64x2_div(n01, v255), v0), v1);
+        let n23 = f64x2_add(
+            f64x2_add(
+                f64x2_mul(f64x2(f64::from(src[8]), f64::from(src[12])), vr),
+                f64x2_mul(f64x2(f64::from(src[9]), f64::from(src[13])), vg),
+            ),
+            f64x2_mul(f64x2(f64::from(src[10]), f64::from(src[14])), vb),
+        );
+        let c23 = f64x2_min(f64x2_max(f64x2_div(n23, v255), v0), v1);
         [
-            f32x4_extract_lane::<0>(clamped),
-            f32x4_extract_lane::<1>(clamped),
-            f32x4_extract_lane::<2>(clamped),
-            f32x4_extract_lane::<3>(clamped),
+            f64x2_extract_lane::<0>(c01) as f32,
+            f64x2_extract_lane::<1>(c01) as f32,
+            f64x2_extract_lane::<0>(c23) as f32,
+            f64x2_extract_lane::<1>(c23) as f32,
         ]
     }
     #[cfg(not(all(
@@ -361,10 +358,11 @@ pub fn decode_rec709_luma_4px(src: &[u8; 16]) -> [f32; 4] {
         let mut out = [0.0f32; 4];
         for (i, slot) in out.iter_mut().enumerate() {
             let o = i * 4;
-            let lum = f32::from(src[o]) * LUMA_R_F32
-                + f32::from(src[o + 1]) * LUMA_G_F32
-                + f32::from(src[o + 2]) * LUMA_B_F32;
-            *slot = lum.clamp(0.0, 1.0);
+            let lum = (f64::from(src[o]) * LUMA_R_F64
+                + f64::from(src[o + 1]) * LUMA_G_F64
+                + f64::from(src[o + 2]) * LUMA_B_F64)
+                / 255.0;
+            *slot = lum.clamp(0.0, 1.0) as f32;
         }
         out
     }

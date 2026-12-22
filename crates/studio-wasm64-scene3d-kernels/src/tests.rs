@@ -556,12 +556,21 @@ fn simd_math_and_canonical_lt_five_stages_and_readback_parity() {
     assert!((acos_f64(0.5) - core::f64::consts::FRAC_PI_3).abs() < 1e-12);
     assert!((atan2_f64(1.0, 1.0) - core::f64::consts::FRAC_PI_4).abs() < 1e-12);
 
-    let d_blk = [128u8, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 64, 0, 0, 0];
+    let d_blk = [48u8, 114, 4, 32, 48, 116, 8, 32, 128, 0, 0, 0, 255, 255, 255, 255];
     let d4 = decode_three_rgba_depth_4px(&d_blk);
-    assert!((d4[0] - 0.5).abs() < 1e-5 && (d4[1] - 1.0).abs() < 1e-5 && (d4[3] - 0.25).abs() < 1e-5);
-    let l_blk = [255u8, 255, 255, 255, 255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255];
+    let exp_d0 = (48.0 / 256.0 + 114.0 / 65_536.0 + 4.0 / 16_777_216.0 + 32.0 / (255.0 * 16_777_216.0)) as f32;
+    let exp_d1 = (48.0 / 256.0 + 116.0 / 65_536.0 + 8.0 / 16_777_216.0 + 32.0 / (255.0 * 16_777_216.0)) as f32;
+    assert_eq!(d4[0].to_bits(), exp_d0.to_bits());
+    assert_eq!(d4[1].to_bits(), exp_d1.to_bits());
+    assert_eq!(d4[2].to_bits(), 0.5f32.to_bits());
+    assert_eq!(d4[3].to_bits(), 1.0f32.to_bits());
+    let l_blk = [48u8, 113, 187, 255, 14, 15, 29, 255, 255, 255, 255, 255, 255, 0, 0, 255];
     let l4 = decode_rec709_luma_4px(&l_blk);
-    assert!((l4[0] - 1.0).abs() < 1e-5 && (l4[1] - 0.2126).abs() < 1e-4);
+    let exp_l0 = ((48.0 * 0.2126 + 113.0 * 0.7152 + 187.0 * 0.0722) / 255.0) as f32;
+    let exp_l1 = ((14.0 * 0.2126 + 15.0 * 0.7152 + 29.0 * 0.0722) / 255.0) as f32;
+    assert_eq!(l4[0].to_bits(), exp_l0.to_bits());
+    assert_eq!(l4[1].to_bits(), exp_l1.to_bits());
+    assert_eq!(l4[2].to_bits(), 1.0f32.to_bits());
 
     let planes = [[1.0f32, 0.0, 0.0, 10.0]; 6];
     let (in4, dsq4) = frustum_cull_and_dist_sq_4(
