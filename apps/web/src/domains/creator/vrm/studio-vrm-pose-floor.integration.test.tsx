@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 /**
  * 고급 편집에서 자세를 고르면 캐릭터가 바닥에 놓이는지 확인한다.
- * 웹툰 · 사진 포즈에는 높이가 없어, 앞에서 고른 자세의 높이가 남으면 서 있는 캐릭터가 바닥에 묻힌다.
+ * 웹툰 · 사진 포즈와 모션 클립에는 높이가 없어, 앞에서 고른 자세의 높이가 남으면 서 있는 캐릭터가 바닥에 묻힌다.
  */
 import { act } from "@testing-library/react";
 import { MathUtils } from "three";
 import { describe, expect, it } from "vitest";
 
 import { lowestShownHeight } from "./studio-vrm-bundled-character.test-fixture";
+import { evaluateStudioVrmaPresetToPose } from "./studio-vrm-motion-clips";
 import { differences, openStudio, photoOf, type Studio } from "./studio-vrm-pose-history.test-fixture";
+import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
 const d = MathUtils.degToRad;
 /** 두 무릎을 살짝 굽히고 선 사진. */
@@ -18,6 +20,9 @@ const STANDING_PHOTO = photoOf({
 /** 다리가 나오지 않은 사진. 허리 위만 나오거나, 골반까지 나와 몸이 앞으로 기운다. */
 const UPPER_BODY = { chest: [d(5), 0, 0], leftUpperArm: [0, 0, -d(60)], rightUpperArm: [0, 0, d(60)] } as const;
 const PHOTOS_WITHOUT_LEGS = [photoOf({ ...UPPER_BODY }), photoOf({ ...UPPER_BODY, hips: [d(12), 0, 0] })];
+/** 모션 클립의 마지막 컷. */
+const lastCut = (clipId: string) => evaluateStudioVrmaPresetToPose({ clipId, cutIndex: 3 });
+const FEET = ["leftFoot", "rightFoot"] as const;
 
 describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s 캐릭터의 자세를 고르면", (_kind, model) => {
   const choose = async (studio: Studio, run: () => void) => {
@@ -34,13 +39,14 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
       ["누워있기", () => studio.h().handlePoseSelect("xp_lying_down")],
       ["사진 포즈", () => { expect(studio.h().handlePhotoPoseApply(STANDING_PHOTO)).toBe(true); }],
       ["의자 앉기", () => studio.h().handlePoseSelect("xp_chair_sit")],
+      ["모션 클립", () => studio.h().handleMotionClipSelect(lastCut("vrma-dramatic-turn"))],
       ["기본", () => studio.h().handlePoseSelect("default")],
     ];
     const { entries } = studio.history();
     for (const [name, run] of steps) expect(await choose(studio, run), name).toBeCloseTo(0, 3);
     expect(studio.history().entries, "고를 때마다 한 번씩 기록한다").toBe(entries + steps.length);
-    for (const [move, times] of [[studio.undo, 5], [studio.redo, 5]] as const) {
-      for (let step = 0; step < times; step += 1) {
+    for (const move of [studio.undo, studio.redo]) {
+      for (let step = 0; step < steps.length - 1; step += 1) {
         await move();
         expect(lowestShownHeight(studio.vrm), `${move.name} ${step + 1}`).toBeCloseTo(0, 3);
       }
@@ -51,6 +57,7 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     const studio = await openStudio({ withDocument: false, model });
     expect(await choose(studio, () => studio.h().handlePoseSelect("jump"))).toBeGreaterThan(0.1);
     expect(await choose(studio, () => studio.h().handleWebtoonPoseSelect("action-dynamic-jump-kick"))).toBeGreaterThan(0.1);
+    expect(await choose(studio, () => studio.h().handleMotionClipSelect(lastCut("vrma-cheer-jump")))).toBeGreaterThan(0.2);
     act(() => { studio.h().setRigFloorHeight(0.2); });
     expect(await choose(studio, () => { expect(studio.h().handlePhotoPoseApply(STANDING_PHOTO)).toBe(true); })).toBeCloseTo(0.2, 3);
     expect(await choose(studio, () => studio.h().handlePoseSelect("xp_kneel"))).toBeCloseTo(0.2, 3);
@@ -77,14 +84,17 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     expect(leg.map((bone) => studio.h().customBones[bone])).toEqual(folded);
   }, 60_000);
 
-  it("웹툰 포즈는 두 발을 함께 딛고, 앞 자세에서 잠근 관절만 남긴다", async () => {
+  it.each([
+    ["웹툰 포즈는", (studio: Studio) => studio.h().handleWebtoonPoseSelect("action-sword-slash")],
+    ["모션 클립은", (studio: Studio) => studio.h().handleMotionClipSelect(lastCut("vrma-sword-slash"))],
+  ])("%s 두 발을 함께 딛고, 앞 자세에서 잠근 관절만 남긴다", async (_name, select) => {
     const studio = await openStudio({ withDocument: false, model });
     const body = (name: string) => /Leg|Foot|Arm|Hand|Shoulder|hips|spine|hest|neck|head/u.test(name);
-    const slash = () => choose(studio, () => studio.h().handleWebtoonPoseSelect("action-sword-slash"));
+    const slash = () => choose(studio, () => select(studio));
     await slash();
-    for (const foot of ["leftFoot", "rightFoot"] as const) expect(Math.abs(lowestShownHeight(studio.vrm, foot)), foot).toBeLessThan(0.01);
+    for (const foot of FEET) expect(Math.abs(lowestShownHeight(studio.vrm, foot)), foot).toBeLessThan(0.01);
     const alone = studio.shown();
-    // 만세는 웹툰 포즈가 적지 않는 어깨까지 들어 올린다.
+    // 만세는 데생 인형에서 옮긴 자세가 적지 않는 어깨까지 들어 올린다.
     await choose(studio, () => studio.h().handlePoseSelect("xp_cheer_both"));
     await slash();
     expect(differences(alone, studio.shown(), body)).toEqual({});
@@ -97,6 +107,23 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     expect(studio.h().jointHandleStatus).toBe("잠긴 관절 3개는 유지하고 포즈를 적용했어요.");
     expect(arm.map((bone) => studio.h().customBones[bone])).toEqual(raised);
     expect(differences(alone, studio.shown(), (name) => body(name) && !(arm as readonly string[]).includes(name))).toEqual({});
+
+    // 발을 바닥에 맞출 때도 접어서 잠근 다리는 펴지 않는다.
+    await choose(studio, () => studio.h().handlePoseSelect("xp_kneel"));
+    const leg = ["leftUpperLeg", "leftLowerLeg", "leftFoot"] as const;
+    const folded = leg.map((bone) => studio.h().customBones[bone]);
+    act(() => { studio.h().setLockedPoseBones([...leg]); });
+    await slash();
+    expect(leg.map((bone) => studio.h().customBones[bone])).toEqual(folded);
+  }, 60_000);
+
+  it("한 발로 서거나 공중에 뜬 클립은 다리를 적힌 그대로 둔다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    for (const clipId of ["vrma-wall-lean", "vrma-cheer-jump"]) {
+      const cut = lastCut(clipId);
+      await choose(studio, () => studio.h().handleMotionClipSelect(cut));
+      expect(studio.h().customBones, clipId).toEqual(retargetStudioVrmPresetPose(studio.vrm, cut.bones));
+    }
   }, 60_000);
 
   it("몸이 오르내리는 자세로 바꿔도 고정한 손은 새 높이에서 제자리를 짚는다", async () => {
@@ -122,6 +149,7 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
       ["의자 앉기", () => studio.h().handlePoseSelect("xp_chair_sit")],
       ["점프", () => studio.h().handlePoseSelect("jump")],
       ["웹툰 날아차기", () => studio.h().handleWebtoonPoseSelect("action-dynamic-jump-kick")],
+      ["환호 도약 클립", () => studio.h().handleMotionClipSelect(lastCut("vrma-cheer-jump"))],
     ];
     for (const [name, run] of poses) {
       const placed = await choose(studio, run);
@@ -145,3 +173,15 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     }
   }, 60_000);
 });
+
+it.each([
+  ["손끝이 발보다 낮은", "Nightmare.vrm", [["vrma-cheer-jump", 0], ["vrma-dramatic-turn", 3]]],
+  ["골반이 넓고 다리가 짧은", "Teddy.vrm", [["vrma-greeting-wave", 3]]],
+] as const)("%s 캐릭터도 두 발로 서는 모션 클립에서는 두 발을 다 딛는다", async (_shape, model, cuts) => {
+  const studio = await openStudio({ withDocument: false, model });
+  for (const [clipId, cutIndex] of cuts) {
+    act(() => { studio.h().handleMotionClipSelect(evaluateStudioVrmaPresetToPose({ clipId, cutIndex })); });
+    await studio.settle();
+    for (const foot of FEET) expect(Math.abs(lowestShownHeight(studio.vrm, foot)), `${clipId} ${foot}`).toBeLessThan(0.01);
+  }
+}, 60_000);

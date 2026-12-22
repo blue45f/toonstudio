@@ -69,6 +69,11 @@ import {
 } from "./studio-vrm-pose-editing";
 import { movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import {
+  studioVrmaCutClearanceM,
+  studioVrmaCutPoseId,
+  type StudioVrmaMotionPoseResult,
+} from "./studio-vrm-motion-clips";
+import {
   naturalizeStudioVrmPose,
 } from "./studio-vrm-pose-naturalization";
 import {
@@ -338,32 +343,58 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     }
   }
 
-  // 웹툰 포즈 프리셋: 기존 프리셋과 같은 명령으로 VRM에 입힌다. 포즈가 정하지 않는 관절은 기본 자세로 되돌린다.
-  function handleWebtoonPoseSelect(presetId: string): void {
-    const preset = getWebtoonPosePresetById(presetId);
+  /** 데생 인형에서 옮긴 자세를 기존 프리셋과 같은 명령으로 VRM에 입힌다. 자세가 정하지 않는 관절은 기본 자세로 되돌린다. */
+  function selectMannequinPose({ poseId, incomingBones, clearanceM, fit }: {
+    readonly poseId: string;
+    readonly incomingBones: PoseBoneMap;
+    readonly clearanceM: number;
+    readonly fit: (vrm: VRM, pose: { readonly bones: PoseBoneMap; readonly fingerEdits: FingerRotationMap }) => PoseBoneMap;
+  }): void {
     const currentVrm = vrmRef.current ?? vrm;
-    if (!preset || !currentVrm) return;
+    if (!currentVrm) return;
     const before = captureFullState();
     const plan = createStudioVrmPoseApplyPlan({
       currentBones: Object.fromEntries(
         Object.entries(customBones).filter(([bone]) => (lockedPoseBones as readonly string[]).includes(bone)),
       ),
       currentFingerEdits: fingerEdits,
-      incomingBones: convertWebtoonPresetToVrmPoseBones(preset),
+      incomingBones,
       lockedBones: lockedPoseBones,
       isBoneAvailable: isPoseBoneAvailable,
     });
-    const bones = fitWebtoonPoseToStudioVrm(currentVrm, preset, {
+    const bones = fit(currentVrm, {
       bones: retargetStudioVrmPresetPose(currentVrm, plan.bones, plan.appliedBodyBones), fingerEdits,
-    }, lockedPoseBones);
-    const yOffset = studioVrmPoseHeightOnFloor(currentVrm, { bones, fingerEdits, poseTranslations: before.poseTranslations }, {
-      floorHeight: rigFloorHeight, clearanceM: webtoonPresetClearanceM(preset),
     });
-    commitStudioVrmPoseCommand(h, before, serializeFullVrmState({
-      ...before, poseId: `webtoon-${preset.id}`, bones, yOffset,
-    }), { releasesPins: true });
+    const yOffset = studioVrmPoseHeightOnFloor(currentVrm, { bones, fingerEdits, poseTranslations: before.poseTranslations }, {
+      floorHeight: rigFloorHeight, clearanceM,
+    });
+    commitStudioVrmPoseCommand(h, before, serializeFullVrmState({ ...before, poseId, bones, yOffset }), { releasesPins: true });
     setCustomYOffset(yOffset);
     reportSkippedPoseBones(plan);
+  }
+
+  function handleWebtoonPoseSelect(presetId: string): void {
+    const preset = getWebtoonPosePresetById(presetId);
+    if (!preset) return;
+    selectMannequinPose({
+      poseId: `webtoon-${preset.id}`,
+      incomingBones: convertWebtoonPresetToVrmPoseBones(preset),
+      clearanceM: webtoonPresetClearanceM(preset),
+      fit: (currentVrm, pose) => fitWebtoonPoseToStudioVrm(currentVrm, preset, pose, lockedPoseBones),
+    });
+  }
+
+  function handleMotionClipSelect({ clip, cutIndex, bones, clearanceM }: StudioVrmaMotionPoseResult): void {
+    selectMannequinPose({
+      poseId: studioVrmaCutPoseId(clip.id, cutIndex),
+      incomingBones: bones,
+      clearanceM,
+      fit: (currentVrm, pose) => (
+        clip.twoFooted && clearanceM === 0
+          ? restStudioVrmBodyOnFloor(currentVrm, pose, lockedPoseBones, { standing: true })
+          : pose.bones
+      ),
+    });
   }
 
   function handleResetActivePose(): void {
@@ -1295,7 +1326,9 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const shown = { bones: customBones, fingerEdits: effectiveFingerEdits };
     const yOffset = studioVrmPoseHeightOnFloor(vrmRef.current, shown, {
       floorHeight: rigFloorHeight,
-      clearanceM: findPoseById(activePoseId)?.clearanceM ?? webtoonPresetClearanceM({ id: activePoseId.replace(/^webtoon-/u, "") }),
+      clearanceM: findPoseById(activePoseId)?.clearanceM
+        ?? studioVrmaCutClearanceM(activePoseId)
+        ?? webtoonPresetClearanceM({ id: activePoseId.replace(/^webtoon-/u, "") }),
     });
     setPoseTranslations(cleared);
     setCustomYOffset(yOffset);
@@ -1426,6 +1459,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   return Object.assign(h, {
     handlePoseSelect,
     handleWebtoonPoseSelect,
+    handleMotionClipSelect,
     handleResetActivePose,
     rememberCharacterSelection,
     handlePhotoPoseApply,

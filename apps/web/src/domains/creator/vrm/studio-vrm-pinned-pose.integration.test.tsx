@@ -3,6 +3,7 @@ import { act } from "@testing-library/react";
 import { Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { evaluateStudioVrmaPresetToPose } from "./studio-vrm-motion-clips";
 import { differences, openStudio, photoOf, type Angles, type Studio } from "./studio-vrm-pose-history.test-fixture";
 
 import type { StudioPoseMaterial } from "../character-platform/pose-material";
@@ -119,6 +120,9 @@ describe("손을 고정한 채 쓰는 포즈 명령", () => {
     const commands: [name: string, run: () => void][] = [
       ["프리셋", () => act(() => { studio.h().handlePoseSelect("cheer"); })],
       ["웹툰 프리셋", () => act(() => { studio.h().handleWebtoonPoseSelect("dramatic-shock-stepback"); })],
+      ["모션 클립", () => act(() => {
+        studio.h().handleMotionClipSelect(evaluateStudioVrmaPresetToPose({ clipId: "vrma-dramatic-turn", cutIndex: 3 }));
+      })],
       ["내 포즈", () => act(() => { expect(studio.h().handleCustomPoseSelect(saved(ARMS_APART))).toBe(true); })],
       ["포즈 소재", () => act(() => {
         if (!material) throw new Error("포즈 소재를 만들지 못했습니다.");
