@@ -413,6 +413,9 @@ function brushSnapshot(
                     strength: 1,
                     curve: 1,
                     invert: false,
+                    // 도장마다 질감을 입히는 브러시만 도장의 펜 입력으로 깊이를 바꾼다. 획에 질감을 한 번 입히는
+                    // 브러시는 도장별 깊이가 없어 값만 보관한다.
+                    ...(brush.texture.textureEachTip ? { perDab: true } : {}),
                   },
                 }
               : {}),
