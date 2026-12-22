@@ -34,6 +34,7 @@ import {
   STUDIO_PATHTRACE_UNIFORM_OFFSETS,
   STUDIO_PATHTRACE_WGSL,
   STUDIO_PATHTRACE_WORKGROUP_SIZE,
+  buildStudioPathtraceWgsl,
   mergeStudioPathtraceGpuAccum,
   packStudioPathtraceLights,
   packStudioPathtraceMaterials,
@@ -49,7 +50,13 @@ describe("WGSL 구조 계약", () => {
     expect(STUDIO_PATHTRACE_WGSL).toContain(`fn ${STUDIO_PATHTRACE_ENTRY_POINT}(`);
     expect(STUDIO_PATHTRACE_SHADER.entryPoint).toBe(STUDIO_PATHTRACE_ENTRY_POINT);
     expect(STUDIO_PATHTRACE_SHADER.wgsl).toBe(STUDIO_PATHTRACE_WGSL);
+    expect(buildStudioPathtraceWgsl()).toBe(STUDIO_PATHTRACE_WGSL);
     expect(STUDIO_PATHTRACE_SHADER.shaderId).toMatch(/^studio-pathtrace-/);
+  });
+
+  it("WGSL 1.0 예약어 target 선언 대신 light_target 을 사용한다", () => {
+    expect(STUDIO_PATHTRACE_WGSL).toContain("var light_target: vec3<f32> = v0.xyz;");
+    expect(STUDIO_PATHTRACE_WGSL).not.toMatch(/\bvar\s+target\b/u);
   });
 
   it("모든 바인딩이 선언되어 있고 인덱스가 겹치지 않는다", () => {

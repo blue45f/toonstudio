@@ -705,3 +705,90 @@ describe("6패스 LT 워커 경계", () => {
     expect(workerFactory).not.toHaveBeenCalled();
   });
 });
+
+describe("WASM64 워커 사전 예열 및 keepAlive 재사용 경계", () => {
+  it("프로토콜이 keepAlive 불리언을 선택적으로 허용하고 단발 요청에서는 생략한다", async () => {
+    const worker = new FakeWorker();
+    const pending = renderStudioBg3dLtLayersInWorker(raster(2, 2), settings(), { workerFactory: () => worker });
+    const req = worker.requests[0]!;
+    expect(Object.keys(req)).not.toContain("keepAlive");
+    expect(isStudioBg3dLtRenderWorkerRequest({ ...req, keepAlive: true })).toBe(true);
+    expect(isStudioBg3dLtRenderWorkerRequest({ ...req, keepAlive: false })).toBe(true);
+    expect(isStudioBg3dLtRenderWorkerRequest({ ...req, keepAlive: "yes" })).toBe(false);
+    worker.emitMessage(responseFor(req));
+    await expect(pending).resolves.toMatchObject({ width: 2, height: 2 });
+  });
+
+  it("LT·타일 워커가 WASM64 예열을 선행하고 단발 consumed·keepAlive 재사용·busy 거부를 지킨다", async () => {
+    const mockLoader = (preload: ReturnType<typeof vi.fn>) => {
+      vi.doMock("../wasm64/scene3d-accelerator/scene3d-wasm64-loader", async (orig) => {
+        const actual = await orig<typeof import("../wasm64/scene3d-accelerator/scene3d-wasm64-loader")>();
+        return { ...actual, getReadyScene3dWasmKernel: () => null, preloadScene3dWasmKernel: preload };
+      });
+    };
+    const loadLtWorker = async (preloadImpl: () => Promise<null>) => {
+      vi.resetModules();
+      const posted: unknown[] = [];
+      let listener: ((event: { readonly data: unknown }) => void) | null = null;
+      const preload = vi.fn(preloadImpl);
+      vi.stubGlobal("self", {
+        addEventListener: (_t: string, fn: (e: { readonly data: unknown }) => void) => { listener = fn; },
+        postMessage: (msg: unknown) => { posted.push(msg); },
+      });
+      mockLoader(preload);
+      await import("./studio-bg3d-lt-render.worker");
+      return { posted, preload, send: (data: unknown) => listener?.({ data }) };
+    };
+    const makeReq = (requestId: number, keepAlive?: boolean): StudioBg3dLtRenderWorkerRequest => ({
+      version: STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION, kind: "render", requestId,
+      input: { width: 2, height: 2, rgbaBuffer: new Uint8Array(16).fill(255).buffer },
+      settings: {
+        line: { ...settings().line, enabled: false },
+        tone: { ...settings().tone, mode: "flat", type: "color", opacity: 1 },
+      },
+      ...(keepAlive !== undefined ? { keepAlive } : {}),
+    });
+    try {
+      const single = await loadLtWorker(() => Promise.reject(new Error("offline")));
+      single.send(makeReq(1)); single.send(makeReq(2));
+      await vi.waitFor(() => expect(single.posted).toHaveLength(1));
+      expect(single.preload).toHaveBeenCalledTimes(1);
+      expect(single.posted[0]).toMatchObject({ kind: "result", requestId: 1 });
+
+      let releaseWarmup!: () => void;
+      const pooled = await loadLtWorker(() => new Promise<null>((r) => { releaseWarmup = () => r(null); }));
+      pooled.send(makeReq(10, true));
+      await vi.waitFor(() => expect(pooled.preload).toHaveBeenCalledTimes(1));
+      releaseWarmup();
+      await vi.waitFor(() => expect(pooled.posted).toHaveLength(1));
+      pooled.send(makeReq(11, true));
+      await vi.waitFor(() => expect(pooled.posted).toHaveLength(2));
+      expect(pooled.preload).toHaveBeenCalledTimes(1);
+      expect(pooled.posted.map((m) => (m as { requestId: number }).requestId)).toEqual([10, 11]);
+
+      const busyCheck = await loadLtWorker(() => new Promise<null>(() => {}));
+      busyCheck.send(makeReq(20, true)); busyCheck.send(makeReq(21, true));
+      expect(busyCheck.posted[0]).toMatchObject({ kind: "error", requestId: 21, code: "protocol" });
+
+      vi.resetModules();
+      const tiledPosted: unknown[] = [];
+      const tiledPreload = vi.fn(() => Promise.reject(new Error("no fetch")));
+      const tiledScope: { onmessage: ((e: { readonly data: unknown }) => void) | null; postMessage: (m: unknown) => void } = {
+        onmessage: null, postMessage: (msg) => { tiledPosted.push(msg); },
+      };
+      vi.stubGlobal("self", tiledScope);
+      mockLoader(tiledPreload);
+      await import("./studio-bg3d-tiled-artifact.worker");
+      tiledScope.onmessage?.({
+        data: { version: 1, id: 7, kind: "init", options: { width: 16, height: 16, passes: ["beauty"], settings: settings() } },
+      });
+      await vi.waitFor(() => expect(tiledPosted).toHaveLength(1));
+      expect(tiledPreload).toHaveBeenCalledTimes(1);
+      expect(tiledPosted[0]).toEqual({ version: 1, kind: "ready", id: 7 });
+    } finally {
+      vi.doUnmock("../wasm64/scene3d-accelerator/scene3d-wasm64-loader");
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
+  });
+});

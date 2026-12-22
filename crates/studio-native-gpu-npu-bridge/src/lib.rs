@@ -13,6 +13,7 @@ use std::fmt;
 
 pub mod cpu_isa;
 pub mod ipc_protocol;
+pub mod lt_canonical_native;
 pub mod parallel_pool;
 pub mod scene3d_batch_pipeline;
 pub mod scheduler;
@@ -27,6 +28,14 @@ pub use ipc_protocol::{
     FLAG_LOW_LATENCY_MARK, FLAG_MULTI_FRAME_GEN, FLAG_NPU_ASSISTED, FLAG_ZERO_COPY_SHM,
     IPC_HEADER_BYTES, IPC_MAGIC, IPC_MAX_BATCH3D_PAYLOAD_BYTES, IPC_MAX_PAYLOAD_BYTES,
     IPC_MIN_PACKET_BYTES, IPC_PROTOCOL_VERSION, IPC_TRAILER_BYTES,
+};
+pub use lt_canonical_native::{
+    alpha_weighted_box_blur, bake_canonical_lt_line_layer, box_blur_separable,
+    build_outline_proximity_3px, compute_rec709_luminance, extract_depth_edge_channels,
+    extract_normal_crease_edges, extract_sobel_nms_ridge, relocate_occluded_ridges,
+    stroke_continuous_disc, CanonicalDepthChannels, CanonicalLtConfig, CanonicalLtLineStats,
+    LT_CANONICAL_INTERIOR_SUPPRESSION, LT_OUTLINE_BAND_PX, LT_OUTLINE_BAND_WEIGHTS,
+    NEIGHBOR_PRIORITY,
 };
 pub use parallel_pool::{
     hardware_thread_count, parallel_map_deterministic, parallel_map_deterministic_with_limit,

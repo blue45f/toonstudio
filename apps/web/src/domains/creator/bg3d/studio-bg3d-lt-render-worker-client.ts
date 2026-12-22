@@ -231,12 +231,12 @@ function allocateRequestId(): number {
   return requestId;
 }
 
-function boundedTimeout(value: number | undefined): number {
+export function resolveStudioBg3dLtWorkerTimeoutMs(value: number | undefined): number {
   if (!Number.isFinite(value)) return STUDIO_BG3D_LT_RENDER_WORKER_TIMEOUT_MS;
   return Math.max(100, Math.min(300_000, Math.floor(value ?? 0)));
 }
 
-function requestIdFrom(value: unknown): number | null {
+export function readStudioBg3dLtWorkerRequestId(value: unknown): number | null {
   try {
     if (typeof value !== "object" || value === null) return null;
     const requestId = Reflect.get(value, "requestId");
@@ -248,7 +248,7 @@ function requestIdFrom(value: unknown): number | null {
   }
 }
 
-function resultFromResponse(
+export function parseStudioBg3dLtWorkerResponse(
   response: Extract<
     StudioBg3dLtRenderWorkerResponse,
     { readonly kind: "result" }
@@ -296,6 +296,24 @@ function resultFromResponse(
   });
 }
 
+export function prepareStudioBg3dLtWorkerRequest(
+  input: StudioBg3dLtRasterInput,
+  settings: StudioBg3dLtRenderSettings,
+  keepAlive = false,
+): StudioBg3dLtRenderWorkerRequest | null {
+  const snapshot = snapshotPayload(input, settings);
+  if (!snapshot) return null;
+  const request: StudioBg3dLtRenderWorkerRequest = Object.freeze({
+    version: STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
+    kind: "render",
+    requestId: allocateRequestId(),
+    input: snapshot.input,
+    settings: snapshot.settings,
+    ...(keepAlive ? { keepAlive: true } : {}),
+  });
+  return isStudioBg3dLtRenderWorkerRequestEnvelope(request) ? request : null;
+}
+
 /**
  * Transfers one defensively snapshotted capture to one short-lived Worker. Caller buffers are never
  * detached; every success/failure path removes listeners and terminates the Worker.
@@ -308,20 +326,11 @@ export function renderStudioBg3dLtLayersInWorker(
   if (options.signal?.aborted) {
     return Promise.reject(new StudioBg3dLtRenderWorkerError("aborted"));
   }
-  const snapshot = snapshotPayload(input, settings);
-  if (!snapshot) {
+  const preparedRequest = prepareStudioBg3dLtWorkerRequest(input, settings, false);
+  if (!preparedRequest) {
     return Promise.reject(new StudioBg3dLtRenderWorkerError("invalid-request"));
   }
-  const request: StudioBg3dLtRenderWorkerRequest = Object.freeze({
-    version: STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
-    kind: "render",
-    requestId: allocateRequestId(),
-    input: snapshot.input,
-    settings: snapshot.settings,
-  });
-  if (!isStudioBg3dLtRenderWorkerRequestEnvelope(request)) {
-    return Promise.reject(new StudioBg3dLtRenderWorkerError("invalid-request"));
-  }
+  const request: StudioBg3dLtRenderWorkerRequest = preparedRequest;
   if (options.signal?.aborted) {
     return Promise.reject(new StudioBg3dLtRenderWorkerError("aborted"));
   }
@@ -363,7 +372,7 @@ export function renderStudioBg3dLtLayersInWorker(
       fail("worker-failed");
     }
     function handleMessage(event: WorkerMessageEventLike): void {
-      const responseRequestId = requestIdFrom(event.data);
+      const responseRequestId = readStudioBg3dLtWorkerRequestId(event.data);
       // One Worker serves one request; valid but stale IDs cannot affect this promise.
       if (responseRequestId !== null && responseRequestId !== request.requestId) return;
       if (!isStudioBg3dLtRenderWorkerResponse(event.data) || responseRequestId === null) {
@@ -374,7 +383,7 @@ export function renderStudioBg3dLtLayersInWorker(
         fail(event.data.code);
         return;
       }
-      const result = resultFromResponse(event.data, request);
+      const result = parseStudioBg3dLtWorkerResponse(event.data, request);
       if (!result) {
         fail("protocol");
         return;
@@ -401,7 +410,10 @@ export function renderStudioBg3dLtLayersInWorker(
       worker.addEventListener("message", handleMessage);
       worker.addEventListener("error", handleWorkerFailure);
       worker.addEventListener("messageerror", handleWorkerFailure);
-      timeout = setTimeout(() => fail("timeout"), boundedTimeout(options.timeoutMs));
+      timeout = setTimeout(
+        () => fail("timeout"),
+        resolveStudioBg3dLtWorkerTimeoutMs(options.timeoutMs),
+      );
       worker.postMessage(request, studioBg3dLtRenderWorkerRequestTransfers(request));
     } catch {
       fail("worker-failed");

@@ -10,7 +10,7 @@ import { studioBg3dLtInputFromCapture } from "./studio-bg3d-lt-capture-input";
  */
 
 import { createStudioBg3dDepthRasterLayer } from "./studio-bg3d-depth-pass";
-import { renderStudioBg3dLtLayersInWorker } from "./studio-bg3d-lt-render-worker-client";
+import { renderStudioBg3dLtLayersPooled } from "./studio-bg3d-lt-worker-pool";
 import { createStudioBg3dNormalRasterLayer } from "./studio-bg3d-normal-pass";
 import {
   STUDIO_BG3D_SHOT_BATCH_MAX_IMAGE_BYTES,
@@ -94,7 +94,7 @@ export interface StudioBg3dShotArtifactPipelineDependencies {
 }
 
 const DEFAULT_DEPENDENCIES: StudioBg3dShotArtifactPipelineDependencies = {
-  renderLtInWorker: renderStudioBg3dLtLayersInWorker,
+  renderLtInWorker: renderStudioBg3dLtLayersPooled,
   createDepthLayer: createStudioBg3dDepthRasterLayer,
   createNormalLayer: createStudioBg3dNormalRasterLayer,
   encodePngInWorker: (layers, options) => encodeStudioBg3dShotPngInWorker(layers, { ...options, shareStartupBudget: true }),

@@ -34,6 +34,8 @@ export interface StudioBg3dLtRenderWorkerRequest {
   readonly requestId: number;
   readonly input: StudioBg3dLtRenderWorkerInput;
   readonly settings: StudioBg3dLtRenderSettings;
+  /** true이면 단일 요청 후에도 워커와 WASM64 아레나를 재사용 대기 상태로 유지한다(기본 false). */
+  readonly keepAlive?: boolean;
 }
 
 export interface StudioBg3dLtRenderWorkerLayer {
@@ -65,6 +67,7 @@ export type StudioBg3dLtRenderWorkerResponse =
     };
 
 const REQUEST_KEYS = ["version", "kind", "requestId", "input", "settings"] as const;
+const REQUEST_OPTIONAL_KEYS = ["keepAlive"] as const;
 const INPUT_KEYS = ["width", "height", "rgbaBuffer"] as const;
 const INPUT_OPTIONAL_KEYS = ["depthProjection", "depthBuffer", "normalBuffer", "flatColorBuffer", "shadowBuffer", "linearDepthBuffer", "linearDepthNearMeters", "linearDepthFarMeters"] as const;
 const SETTINGS_KEYS = ["line", "tone"] as const;
@@ -247,10 +250,19 @@ function isWorkerRequest(
   value: unknown,
   validateDepthSamples: boolean,
 ): value is StudioBg3dLtRenderWorkerRequest {
-  return isRecord(value) && hasExactKeys(value, REQUEST_KEYS) &&
-    value.version === STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION &&
-    value.kind === "render" && isRequestId(value.requestId) &&
-    isWorkerInput(value.input, validateDepthSamples) && isSettings(value.settings)
+  if (
+    !isRecord(value) ||
+    !hasExactKeys(value, REQUEST_KEYS, REQUEST_OPTIONAL_KEYS) ||
+    value.version !== STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION ||
+    value.kind !== "render" ||
+    !isRequestId(value.requestId)
+  ) {
+    return false;
+  }
+  if (hasOwn(value, "keepAlive") && typeof value.keepAlive !== "boolean") {
+    return false;
+  }
+  return isWorkerInput(value.input, validateDepthSamples) && isSettings(value.settings)
     && isSixPassInput(value.input, value.settings.sixPassLt !== undefined, validateDepthSamples);
 }
 

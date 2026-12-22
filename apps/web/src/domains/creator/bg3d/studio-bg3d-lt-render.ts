@@ -41,7 +41,11 @@ import {
   tryWasmExtractPackedGbufferLiveInk,
   tryWasmRenderCelOrScreentone,
 } from "./studio-bg3d-lt-wasm-pass";
-import { assembleStudioBg3dSixPassLtLayers, assertStudioBg3dSixPassLtInput } from "./studio-bg3d-six-pass-lt-render";
+import {
+  assembleStudioBg3dSixPassLtLayers,
+  assertStudioBg3dSixPassLtInput,
+  multiplyStudioBg3dByteRounded,
+} from "./studio-bg3d-six-pass-lt-render";
 import type { StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 
 import type {
@@ -129,6 +133,7 @@ interface ValidatedRgbaShape {
 }
 
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/u;
+const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x01020304]).buffer)[0] === 0x04;
 const LINE_LAYER_TYPE_SET = new Set(["raster", "vector"]);
 const TONE_MODE_SET = new Set(["none", "flat", "cel", "screentone"]);
 const TONE_TYPE_SET = new Set(["color", "grayscale", "pattern"]);
@@ -371,17 +376,41 @@ function inkLayerFromResponse(
   input: ValidatedInput,
   color: readonly [number, number, number]
 ): StudioBg3dLtRasterLayer | null {
-  const data = new Uint8ClampedArray(input.pixelCount * 4);
+  const pixelCount = input.pixelCount;
+  const rgba = input.rgba;
+  const data = new Uint8ClampedArray(pixelCount * 4);
+  const red = color[0];
+  const green = color[1];
+  const blue = color[2];
   let hasInk = false;
-  for (let index = 0; index < input.pixelCount; index += 1) {
-    const alpha = Math.round((response[index] * byteAt(input.rgba, index, 3)) / 255);
-    if (alpha < 1) continue;
-    const offset = index * 4;
-    data[offset] = color[0];
-    data[offset + 1] = color[1];
-    data[offset + 2] = color[2];
-    data[offset + 3] = alpha;
-    hasInk = true;
+  if (IS_LITTLE_ENDIAN) {
+    const data32 = new Uint32Array(data.buffer);
+    const rgbPacked = red | (green << 8) | (blue << 16);
+    for (let index = 0; index < pixelCount; index += 1) {
+      const resp = response[index];
+      if (!resp) continue;
+      const sourceAlpha = rgba[index * 4 + 3];
+      if (!sourceAlpha) continue;
+      const alpha = multiplyStudioBg3dByteRounded(resp, sourceAlpha);
+      if (alpha === 0) continue;
+      data32[index] = (rgbPacked | (alpha << 24)) >>> 0;
+      hasInk = true;
+    }
+  } else {
+    for (let index = 0; index < pixelCount; index += 1) {
+      const resp = response[index];
+      if (!resp) continue;
+      const sourceAlpha = rgba[index * 4 + 3];
+      if (!sourceAlpha) continue;
+      const alpha = multiplyStudioBg3dByteRounded(resp, sourceAlpha);
+      if (alpha === 0) continue;
+      const offset = index * 4;
+      data[offset] = red;
+      data[offset + 1] = green;
+      data[offset + 2] = blue;
+      data[offset + 3] = alpha;
+      hasInk = true;
+    }
   }
   return hasInk ? { role, width: input.width, height: input.height, data } : null;
 }

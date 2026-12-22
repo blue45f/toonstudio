@@ -12,6 +12,7 @@ import {
   GPU_FRUSTUM_CULL_INDIRECT_WGSL,
   INSTANCED_LOOP_BLINN_OBJECT_WGSL,
 } from "../../render/webgpu-instanced-bvh/instanced-bvh-wgsl-shaders";
+import { STUDIO_PATHTRACE_ENTRY_POINT, STUDIO_PATHTRACE_WGSL } from "../../studio-pathtrace-wgsl";
 import { WGSL_VRM_SPARSE_MORPH_AND_SKIN } from "../../vrm/studio-vrm-webgpu-skin-morph-compute";
 import { buildBackgroundNprGiWgsl } from "../../wasm64/3d-background-npr-line-gi-bake-solver/background-npr-gi-wgsl";
 import { WGSL_HI_Z_FRUSTUM_CULL } from "../../wasm64/procedural-pbr-frustum-culler/webgpu-frustum-hi-z-wgsl";
@@ -66,6 +67,12 @@ const SCENE3D_WGSL_CORPUS: readonly Scene3dWgslCorpusEntry[] = Object.freeze([
     expectedBindings: 4,
   },
   { id: "crowd-instancing", source: CROWD_INSTANCING_WGSL, computeEntryPoints: ["reset_crowd_indirect", "cull_and_build_indirect"], expectedBindings: 5 },
+  {
+    id: "pathtrace-megakernel",
+    source: STUDIO_PATHTRACE_WGSL,
+    computeEntryPoints: [STUDIO_PATHTRACE_ENTRY_POINT],
+    expectedBindings: 10,
+  },
 ]);
 
 /** WGSL 1.0 예약어(Dawn/Tint 및 Naga 파서가 식별자 선언을 거부하는 집합). */
@@ -172,13 +179,16 @@ function resolveNagaBinary(): { readonly path: string | null; readonly explicit:
 
 describe("3D WGSL 코퍼스 정적 계약 및 WGSL 1.0 예약어 게이트", () => {
   it("모든 3D WGSL 셰이더에서 WGSL 1.0 예약어 충돌이 없고 괄호 균형을 만족한다", () => {
-    expect(SCENE3D_WGSL_CORPUS.length).toBeGreaterThanOrEqual(14);
+    expect(SCENE3D_WGSL_CORPUS.length).toBeGreaterThanOrEqual(15);
+    expect(WGSL_1_0_RESERVED_WORDS.has("target")).toBe(true);
     for (const entry of SCENE3D_WGSL_CORPUS) {
       expect(isDelimiterBalanced(stripWgslComments(entry.source)), `${entry.id}: 괄호 불균형`).toBe(true);
       expect(findReservedIdentifiers(entry.source), `${entry.id}: WGSL 1.0 예약어 충돌`).toEqual([]);
     }
     expect(WGSL_HI_Z_FRUSTUM_CULL).toContain("let mip_info = hiz_mip_meta[mip];");
     expect(WGSL_HI_Z_FRUSTUM_CULL).not.toMatch(/\blet\s+meta\b/u);
+    expect(STUDIO_PATHTRACE_WGSL).toContain("var light_target: vec3<f32> = v0.xyz;");
+    expect(STUDIO_PATHTRACE_WGSL).not.toMatch(/\bvar\s+target\b/u);
   });
 
   it("모든 3D WGSL 셰이더의 @compute 엔트리포인트·@workgroup_size(<=256)·@group/@binding 정합성을 만족한다", () => {
@@ -237,6 +247,12 @@ describe("3D WGSL 코퍼스 네이티브 naga 컴파일·검증 게이트", () =
       const negative = spawnSync(resolved.path, [invalidPath], { encoding: "utf8" });
       expect(negative.status).not.toBe(0);
       expect(`${negative.stderr}\n${negative.stdout}`).toMatch(/reserved keyword/iu);
+
+      const invalidTargetPath = join(tempDir, "reserved-target-negative.wgsl");
+      writeFileSync(invalidTargetPath, "@compute @workgroup_size(1) fn main() { var target: u32 = 1u; }\n", "utf8");
+      const negativeTarget = spawnSync(resolved.path, [invalidTargetPath], { encoding: "utf8" });
+      expect(negativeTarget.status).not.toBe(0);
+      expect(`${negativeTarget.stderr}\n${negativeTarget.stdout}`).toMatch(/reserved keyword/iu);
     } finally {
       rmSync(tempDir, { recursive: true, force: true });
     }
