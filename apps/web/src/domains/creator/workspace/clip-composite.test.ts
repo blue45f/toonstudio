@@ -111,12 +111,48 @@ describe("원본과 겹친 색이 다를 수 있는 폴더와 기준", () => {
   it("레이어와 바깥 폴더가 클리핑된 기준 가운데 불투명도나 합성 모드가 있는 것을 고른다", () => {
     const bases = (first: Partial<ClipLayer>, second: Partial<ClipLayer>, clipBase: number | null = 2): readonly number[] => {
       const layers = [folder(0, { clipToBelow: true, clipBase: 3 }), raster(1, inside(0, { clipToBelow: true, clipBase })), raster(2, inside(0, first)), raster(3, second)];
-      return createClipComposite(layers).spreadBases(layers[1]!).map(({ index }) => index);
+      return createClipComposite(layers).spreadBases(layers[1]!, () => false).map(({ index }) => index);
     };
     expect(bases({ opacity: 0.5 }, {})).toEqual([2]);
     expect(bases({}, { compositeMode: "multiply" })).toEqual([3]);
     expect(bases({ compositeMode: "screen" }, { opacity: 0.5 })).toEqual([2, 3]);
     expect(bases({ opacity: 0.5 }, {}, null)).toEqual([]);
     expect(bases({}, {})).toEqual([]);
+  });
+
+  it("레이어나 바깥 폴더를 기준에 이었으면 그 기준은 빼놓는다", () => {
+    const layers = [folder(0, { clipToBelow: true, clipBase: 3 }), raster(1, inside(0, { clipToBelow: true, clipBase: 2 })), raster(2, inside(0, { opacity: 0.5 })), raster(3, { opacity: 0.5 })];
+    const without = (joined: number): readonly number[] => createClipComposite(layers).spreadBases(layers[1]!, ({ index }) => index === joined).map(({ index }) => index);
+    expect([without(9), without(1), without(0)]).toEqual([[2, 3], [3], [2]]);
+  });
+});
+
+describe("한 장으로 합쳐 얹는 폴더", () => {
+  const FAINT = { opacity: 0.5 };
+
+  it("폴더가 자기 값과 바깥에서 받은 값을 지니고, 안의 레이어는 그 안에서만 나눠 받는다", () => {
+    const layers = [folder(0, FAINT), folder(1, inside(0, { opacity: 0.4 })), folder(2, inside(1, FAINT)), raster(3, inside(2, { opacity: 0.8 })), raster(4, inside(1))];
+    const { opacityOf } = createClipComposite(layers, new Set([1]));
+    expect(layers.map((layer) => opacityOf(layer, layer.opacity))).toEqual([0.5, 0.2, 0.5, 0.4, 1]);
+  });
+
+  it("안의 레이어는 폴더의 합성 모드를 받지 않는다. 합치지 않은 폴더의 것은 받는다", () => {
+    const layers = [folder(0, { compositeMode: "multiply" }), raster(1, inside(0)), folder(2, inside(0, { compositeMode: "screen" })), raster(3, inside(2)), raster(4, inside(0))];
+    const modesWith = (composed: readonly number[]) => layers.map((layer) => createClipComposite(layers, new Set(composed)).modeOf(layer));
+    expect(modesWith([])).toEqual(["multiply", "multiply", "screen", "screen", "multiply"]);
+    expect(modesWith([0])).toEqual(["multiply", null, "screen", "screen", null]);
+    expect(modesWith([0, 2])).toEqual(["multiply", null, "screen", null, null]);
+  });
+
+  it("한 장으로 합치는 통과 폴더에서도 맨 아래 레이어에는 섞일 바탕이 없다", () => {
+    const layers = [folder(0, { ...passing, ...FAINT }), raster(1, inside(0, { compositeMode: "multiply" })), raster(2)];
+    expect(createClipComposite(layers).modeOf(layers[1]!)).toBe("multiply");
+    expect(createClipComposite(layers, new Set([0])).modeOf(layers[1]!)).toBeNull();
+  });
+
+  it("합친 폴더의 색은 원본과 같으므로 알리지 않는다", () => {
+    const layers = [folder(0, FAINT), raster(1, inside(0)), raster(2, inside(0))];
+    expect(createClipComposite(layers).isSpread(layers[0]!)).toBe(true);
+    expect(createClipComposite(layers, new Set([0])).isSpread(layers[0]!)).toBe(false);
   });
 });

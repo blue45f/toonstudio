@@ -43,6 +43,9 @@ const NEAREST_MODES: Readonly<Record<string, { readonly label: string; readonly 
 /** 얹기 전에 바꿔 둘 색: 그대로, 뒤집은 색, 알파와 불투명도를 미리 곱해 불투명하게 만든 색. */
 export type ClipBlendColors = "kept" | "inverted" | "premultiplied";
 
+/** 레이어의 색을 바꿔 얹는 CSP 합성 모드. */
+export const CLIP_RECOLORED_MODES: ReadonlySet<string | null> = new Set(["divide", "subtract", "glow-dodge"]);
+
 export interface ClipBlendMode {
   /** 캔버스 합성 모드. 일반 합성이면 undefined다. */
   readonly canvas: string | undefined;
@@ -57,8 +60,8 @@ export interface ClipBlendImage {
   readonly pixels: Uint8Array;
   /** 레이어의 불투명도(0~1). */
   readonly opacity: number;
-  /** 다른 레이어를 자르는 모양으로 쓰는지. 그러면 알파를 색에 곱해 없앨 수 없다. */
-  readonly isClipBase: boolean;
+  /** 레이어의 알파로 다른 레이어를 자르는지. 그러면 알파를 색에 곱해 없앨 수 없다. */
+  readonly isShape: boolean;
 }
 
 /** 더하기를 견줄 바탕의 밝기와, 그림에서 볼 화소의 최대 수. */
@@ -99,7 +102,7 @@ export function clipBlendMode(mode: string | null, image?: ClipBlendImage): Clip
   if (mode === "divide") {
     return { canvas: "color-dodge", colors: "inverted", note: `합성 모드(나누기)는 Studio에 없어, 색을 뒤집으면 결과가 같은 '${studioStandardBlendModeLabel("color-dodge")}'로 가져왔어요.` };
   }
-  if (mode === "glow-dodge" && image !== undefined && !image.isClipBase) {
+  if (mode === "glow-dodge" && image !== undefined && !image.isShape) {
     return {
       canvas: "color-dodge",
       colors: "premultiplied",
@@ -115,17 +118,27 @@ export function clipBlendMode(mode: string | null, image?: ClipBlendImage): Clip
   };
 }
 
-/** 그림의 화소를 `colors`대로 바꾼다(받은 버퍼에 쓴다). 투명한 화소는 그대로 둔다. */
-export function applyClipBlendColors({ pixels, opacity }: Pick<ClipBlendImage, "pixels" | "opacity">, colors: ClipBlendColors): void {
+/**
+ * 그림의 화소를 `colors`대로 바꾼다(받은 버퍼에 쓴다). 투명한 화소는 그대로 둔다.
+ *
+ * 바꾼 색은 바탕과 섞여야 맞는 색이 된다. 한 장으로 합치는 폴더에는 아직 아무것도 그리지 않은 곳이 있고, 거기서는 섞지 않은 색이 그대로 보인다. `groundAt`은
+ * 화소가 놓일 곳에 이미 그린 것의 알파(0~255)를 주고, 없으면 모두 불투명한 것으로 본다. 투명한 곳에는 원래 색을 남기고, 그 사이는 잇는다.
+ *
+ * 알파를 색에 넣은 그림은 반투명한 바탕을 원본보다 진하게 만든다. 그래서 바탕이 거의 불투명할 때만 넣는다. 네제곱은 흰 바탕과 검은 바탕에서 난 차이의 합이
+ * 가장 작은 값에 가깝다.
+ */
+export function applyClipBlendColors({ pixels, opacity }: Pick<ClipBlendImage, "pixels" | "opacity">, colors: ClipBlendColors, groundAt?: (pixel: number) => number): void {
   if (colors === "kept") return;
   for (let index = 0; index + 3 < pixels.length; index += 4) {
     const alpha = pixels[index + 3] ?? 0;
     if (alpha === 0) continue;
-    const scale = (alpha * opacity) / 255;
+    const ground = groundAt === undefined ? 1 : groundAt(index / 4) / 255;
+    const drawn = (alpha * opacity) / 255;
+    const laid = drawn + ground ** 4 * (1 - drawn);
     for (let channel = index; channel < index + 3; channel += 1) {
       const value = pixels[channel] ?? 0;
-      pixels[channel] = colors === "inverted" ? 255 - value : Math.round(value * scale);
+      pixels[channel] = Math.round(colors === "inverted" ? value + (255 - 2 * value) * ground : (value * drawn) / laid);
     }
-    if (colors === "premultiplied") pixels[index + 3] = 255;
+    if (colors === "premultiplied") pixels[index + 3] = Math.round(laid * 255);
   }
 }

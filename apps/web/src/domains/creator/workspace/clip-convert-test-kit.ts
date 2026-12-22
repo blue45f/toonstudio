@@ -1,4 +1,6 @@
 /** `.clip` 변환기 시험들이 함께 쓰는 문서·레이어·벡터 객체 픽스처. */
+import { STUDIO_COMPOSITE_PATH_MAX_DEPTH, type StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
+
 import type { ClipBrushPictures, ClipBrushTipImage } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-tips";
 import {
   CLIP_BRUSH_EFFECTOR_COLUMNS,
@@ -23,6 +25,8 @@ import {
   type ClipVectorObject,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { ClipTextFormat, ClipTextGroup, ClipTextLayout, ClipTextSpans } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-text-types";
+import type { El } from "../studio-element-model";
+import type { StudioClipConvertResult } from "./clip-convert";
 
 const CANVAS = {
   id: 1,
@@ -101,6 +105,37 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
     maskTransform: null,
     ...partial,
   };
+}
+
+/** 더 겹칠 수 없는 만큼 겹친 합성 폴더에 하나씩 깔아 두는 그림의 이름. */
+export const CLIP_DEEP_GROUND = "바닥";
+
+/**
+ * 한 그룹에 적을 수 있는 만큼 겹친 합성 폴더의 맨 안쪽에 `layers`를 넣는다. 거기에 든 폴더와 레이어는 한 장으로 더 합칠 수 없다. 폴더는 저마다 불투명도가 있고,
+ * 맨 아래에 그림이 하나 깔려 있다.
+ */
+export function clipWithinDeepFolders(layers: readonly ClipLayer[]): readonly ClipLayer[] {
+  const depth = STUDIO_COMPOSITE_PATH_MAX_DEPTH;
+  const folders = Array.from({ length: depth }, (_value, index) => clipLayer({ index, kind: "folder", parentIndex: index === 0 ? null : index - 1, opacity: 0.5 }));
+  const inside = layers.map((layer) => ({
+    ...layer,
+    index: layer.index + depth,
+    parentIndex: layer.parentIndex === null ? depth - 1 : layer.parentIndex + depth,
+    clipBase: layer.clipBase === null ? null : layer.clipBase + depth,
+  }));
+  const grounds = folders.map((_folder, step) =>
+    clipLayer({ index: depth + layers.length + step, kind: "raster", name: CLIP_DEEP_GROUND, parentIndex: depth - 1 - step, extent: { x: 0, y: 0, width: 1, height: 1 }, pixels: Uint8Array.of(0, 0, 0, 255), storedBlocks: 1 }));
+  return [...folders, ...inside, ...grounds];
+}
+
+/** 요소가 든 그룹의 합성 폴더. 바깥부터 오고, ID는 뺀다. */
+export function clipCompositePathOf({ groups }: Pick<StudioClipConvertResult, "groups">, element: El | undefined): readonly Omit<StudioCompositeFolder, "id">[] {
+  const path = element === undefined ? undefined : groups.find(({ id }) => id === element.groupId)?.compositePath;
+  return (path ?? []).map(({ blendMode, opacity, clipBelow }) => ({
+    ...(blendMode === undefined ? {} : { blendMode }),
+    ...(opacity === undefined ? {} : { opacity }),
+    ...(clipBelow === undefined ? {} : { clipBelow }),
+  }));
 }
 
 export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<ClipDocumentImportResult, "brushStyles" | "brushPictures" | "fillStyles">> = {}): ClipDocumentImportResult {

@@ -4,7 +4,20 @@ import type { ClipLayer } from "../../../../../../packages/studio-format-gateway
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
 import type { ImageEl } from "../studio-element-model";
 import { convertClipDocumentToStudioElements, type StudioClipConvertResult } from "./clip-convert";
-import { clipBrushStyle, clipDocument, clipIds, clipLayer, clipRibbonStyle, clipStroke, clipTipImage, clipTipPictures, clipVectorList } from "./clip-convert-test-kit";
+import {
+  CLIP_DEEP_GROUND,
+  clipBrushStyle,
+  clipCompositePathOf,
+  clipDocument,
+  clipIds,
+  clipLayer,
+  clipRibbonStyle,
+  clipStroke,
+  clipTipImage,
+  clipTipPictures,
+  clipVectorList,
+  clipWithinDeepFolders,
+} from "./clip-convert-test-kit";
 
 /** 1번은 펜, 2번은 리본이다. 그림은 폭 4, 길이 10의 검은 네모라, 반지름 2로 그으면 화소 하나가 캔버스 1px이다. */
 const STYLES = { brushStyles: new Map([[1, clipBrushStyle()], [2, clipRibbonStyle()]]), brushPictures: clipTipPictures(clipTipImage(4, 10)) };
@@ -29,7 +42,9 @@ describe("리본 브러시의 획", () => {
     const placement = { ...clipLayer({ index: 0, kind: "vector" }).placement, layerOffsetX: 100, layerOffsetY: 60 };
     const result = await convert([vector(0, [pen(0), ribbon(50, 14, { opacity: 0.5 }), pen(9)], { name: "털", placement, opacity: 0.8, compositeMode: "multiply" })], 500);
     expect(result.elements.map(({ type }) => type)).toEqual(["draw", "image", "draw"]);
-    expect(images(result)[0]).toMatchObject({ x: 74, y: 30, width: 2, height: 5, rotation: 0, name: "털", opacity: 0.4, blendMode: "multiply" });
+    // 이미지에는 획의 불투명도만 있다. 레이어의 불투명도와 합성 모드는 획을 모두 합친 한 장에 건다.
+    expect(images(result)[0]).toMatchObject({ x: 74, y: 30, width: 2, height: 5, rotation: 0, name: "털", opacity: 0.5 });
+    expect(result.elements.map((element) => [element.blendMode, clipCompositePathOf(result, element)])).toEqual(Array.from({ length: 3 }, () => [undefined, [{ blendMode: "multiply", opacity: 0.8 }]]));
     expect(result.summary.vector).toBe(3);
   });
 
@@ -55,7 +70,8 @@ describe("리본 브러시의 획", () => {
   });
 
   it("묶는 획은 리본을 넘어 묶이지 않는다", async () => {
-    const result = await convert([vector(0, [pen(0), pen(20), ribbon(50, 14), pen(40), pen(60)], { compositeMode: "multiply" })]);
-    expect(result.elements.map(({ type }) => type)).toEqual(["draw", "image", "draw"]);
+    const result = await convert(clipWithinDeepFolders([vector(0, [pen(0), pen(20), ribbon(50, 14, { opacity: 0.5 }), pen(40), pen(60)], { compositeMode: "multiply", opacity: 0.8 })]));
+    const made = result.elements.filter(({ name }) => name !== CLIP_DEEP_GROUND);
+    expect(made.map(({ type, opacity, blendMode }) => [type, opacity, blendMode])).toEqual([["draw", 0.8, "multiply"], ["image", 0.4, "multiply"], ["draw", 0.8, "multiply"]]);
   });
 });

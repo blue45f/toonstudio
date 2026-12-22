@@ -7,6 +7,7 @@ import {
   clipBalloon,
   clipBox,
   clipBrushStyle,
+  clipCompositePathOf,
   clipDocument,
   clipEdgeEffects,
   clipFillStyle,
@@ -15,6 +16,7 @@ import {
   clipStroke,
   clipTextGroup,
   clipVectorList,
+  clipWithinDeepFolders,
 } from "./clip-convert-test-kit";
 import { CLIP_EDGE_NOTE } from "./clip-edge-convert";
 
@@ -65,6 +67,9 @@ const adjustment = (index: number, partial: Partial<ClipLayer> = {}): ClipLayer 
   clipLayer({ index, kind: "adjustment", adjustment: { typeCode: 6, kind: "invert", settings: null, parameters: { kind: "invert" } }, ...partial });
 
 const namesOf = ({ elements }: Converted): readonly (string | undefined)[] => elements.map(({ name }: El) => name);
+/** 요소마다 이름, 불투명도, 합성 모드. */
+const laidOf = ({ elements }: Converted) => elements.map(({ name, opacity, blendMode }) => [name, opacity, blendMode]);
+const indexOf = (result: Converted, name: string): number => namesOf(result).indexOf(name);
 const imageAt = ({ elements }: Converted, index: number): ImageEl => {
   const element = elements[index];
   if (element?.type !== "image") throw new Error(`이미지가 아니다: ${element?.type}`);
@@ -163,12 +168,28 @@ describe("획과 채움의 테두리", () => {
     expect(result.summary).toMatchObject({ converted: 2, vector: 1 });
   });
 
-  it("레이어의 불투명도·합성 모드·숨김을 획과 똑같이 적는다. 불투명도를 따르는 테두리에 합성 모드가 걸리면 알린다", async () => {
+  it("레이어의 불투명도·합성 모드·숨김을 획과 똑같이 적어 획과 하나씩 얹는다", async () => {
     const result = await convert([vector(0, [line(100)], { ...EDGE, opacity: 0.5, compositeMode: "multiply", visible: false, effectiveVisible: false })]);
     expect(result.elements.map(({ opacity, blendMode, hidden }) => [opacity, blendMode, hidden])).toEqual([[0.5, "multiply", true], [0.5, "multiply", true]]);
+    expect(result.groups).toEqual([]);
     expect(result.reasons).not.toContain(CLIP_EDGE_NOTE.blended);
-    const joined = await convert([vector(0, [line(100)], { ...clipEdgeEffects({ followsOpacity: true }), compositeMode: "multiply" })]);
-    expect(joined.reasons).toContain(CLIP_EDGE_NOTE.blended);
+  });
+
+  it("획이 여럿이면 획끼리만 한 장으로 합치고, 테두리는 그 아래에 따로 얹는다", async () => {
+    const result = await convert([vector(0, [line(100), line(104)], { ...EDGE, opacity: 0.5 })]);
+    expect(laidOf(result)).toEqual([["레이어 1 테두리", 0.5, undefined], ["레이어 1", undefined, undefined], ["레이어 1", undefined, undefined]]);
+    expect(result.elements.map((element) => clipCompositePathOf(result, element))).toEqual([[], [{ opacity: 0.5 }], [{ opacity: 0.5 }]]);
+  });
+
+  it("불투명도를 따르는 테두리는 획과 한 장으로 합쳐 얹는다", async () => {
+    const edge = clipEdgeEffects({ width: 4, color: RED, followsOpacity: true });
+    const result = await convert([vector(0, [line(100)], { ...edge, opacity: 0.5, compositeMode: "multiply" }), raster(1)]);
+    expect(laidOf(result)).toEqual([["레이어 2", undefined, undefined], ["레이어 1 테두리", undefined, undefined], ["레이어 1", undefined, undefined]]);
+    expect(result.elements.map((element) => clipCompositePathOf(result, element))).toEqual([[], [{ blendMode: "multiply", opacity: 0.5 }], [{ blendMode: "multiply", opacity: 0.5 }]]);
+    expect(result.groups).toHaveLength(1);
+    // 획에 덮인 테두리는 합친 그림에서 이미 가려져 비치지 않는다.
+    expect([100, 93].map((y) => pixelAt(result, imageAt(result, 1), 250, y)[3])).toEqual([255, 255]);
+    expect(result.reasons).not.toContain(CLIP_EDGE_NOTE.blended);
   });
 
   it("색을 뒤집어 옮기는 합성 모드에서는 테두리의 색도 뒤집는다", async () => {
@@ -177,28 +198,44 @@ describe("획과 채움의 테두리", () => {
     expect([...result.pictureOf(imageAt(result, 0).src).rgba]).toEqual([0, 255, 255, 255]);
   });
 
-  it("불투명도를 따르는 테두리는 획과 한 번에 얹은 것처럼, 옅은 획 아래에서 사라진다", async () => {
+  it("더 합칠 수 없는 깊이에서는, 한 번에 얹은 것처럼 옅은 획 아래의 테두리를 지운다. 합성 모드까지 걸렸으면 알린다", async () => {
+    const deep = (partial: Partial<ClipLayer>): Promise<Converted> => convert(clipWithinDeepFolders([vector(0, [line(100)], partial)]));
     const alphaAt = async (followsOpacity: boolean): Promise<readonly (number | undefined)[]> => {
-      const result = await convert([vector(0, [line(100)], { ...clipEdgeEffects({ width: 4, followsOpacity }), opacity: 0.5 })]);
-      return [100, 93].map((y) => pixelAt(result, imageAt(result, 0), 250, y)[3]);
+      const result = await deep({ ...clipEdgeEffects({ width: 4, followsOpacity }), opacity: 0.5 });
+      const edge = indexOf(result, "레이어 1 테두리");
+      expect(laidOf(result).slice(edge)).toEqual([["레이어 1 테두리", 0.5, undefined], ["레이어 1", 0.5, undefined]]);
+      return [100, 93].map((y) => pixelAt(result, imageAt(result, edge), 250, y)[3]);
     };
     expect(await alphaAt(false)).toEqual([255, 255]);
     expect(await alphaAt(true)).toEqual([0, 255]);
+    const blended = async (followsOpacity: boolean) => (await deep({ ...clipEdgeEffects({ followsOpacity }), compositeMode: "multiply" })).reasons.includes(CLIP_EDGE_NOTE.blended);
+    expect([await blended(false), await blended(true)]).toEqual([false, true]);
   });
 
   it("폴더의 불투명도에서도 테두리가 옅은 폴더에 비치지 않는다", async () => {
-    const result = await convert([clipLayer({ index: 0, kind: "folder", opacity: 0.5 }), vector(1, [line(100)], { ...EDGE, parentIndex: 0 })]);
-    expect(result.elements.map(({ opacity }) => opacity)).toEqual([0.5, 0.5]);
-    expect([100, 93].map((y) => pixelAt(result, imageAt(result, 0), 250, y)[3])).toEqual([0, 255]);
+    const layers = [clipLayer({ index: 0, kind: "folder", opacity: 0.5 }), vector(1, [line(100)], { ...EDGE, parentIndex: 0 })];
+    const result = await convert(layers);
+    expect(result.elements.map(({ opacity }) => opacity)).toEqual([undefined, undefined]);
+    expect(result.elements.map((element) => clipCompositePathOf(result, element))).toEqual([[{ opacity: 0.5 }], [{ opacity: 0.5 }]]);
+    expect([100, 93].map((y) => pixelAt(result, imageAt(result, 0), 250, y)[3])).toEqual([255, 255]);
+    // 더 합칠 수 없으면 폴더의 불투명도를 하나씩 건다. 그때는 획이 덮은 곳의 테두리를 지워 둔다.
+    const deep = await convert(clipWithinDeepFolders(layers));
+    const edge = indexOf(deep, "레이어 2 테두리");
+    expect(laidOf(deep).slice(edge)).toEqual([["레이어 2 테두리", 0.5, undefined], ["레이어 2", 0.5, undefined]]);
+    expect([100, 93].map((y) => pixelAt(deep, imageAt(deep, edge), 250, y)[3])).toEqual([0, 255]);
   });
 
-  it("다른 레이어를 자르는 획은 테두리까지 덮는 모양으로 자른다", async () => {
-    const result = await convert([raster(0, { extent: { x: 240, y: 86, width: 20, height: 10 }, clipToBelow: true, clipBase: 1 }), vector(1, [line(100)], EDGE)]);
+  it("다른 레이어를 자르는 획은 테두리까지 한 장으로 합쳐 기준으로 삼는다. 합칠 수 없으면 테두리까지 덮는 모양을 마스크로 적는다", async () => {
+    const layers = [raster(0, { extent: { x: 240, y: 86, width: 20, height: 10 }, clipToBelow: true, clipBase: 1 }), vector(1, [line(100)], EDGE)];
+    const result = await convert(layers);
     expect(namesOf(result)).toEqual(["레이어 2 테두리", "레이어 2", "레이어 1"]);
-    const clipped = imageAt(result, 2);
+    expect(result.elements.map((element) => clipCompositePathOf(result, element))).toEqual([[{}], [{}], []]);
+    expect(imageAt(result, 2)).toMatchObject({ clipBelow: true, maskSrc: undefined });
+    const deep = await convert(clipWithinDeepFolders(layers));
+    const clipped = imageAt(deep, indexOf(deep, "레이어 1"));
     expect(clipped.clipBelow).toBeUndefined();
     // 획은 95부터지만 테두리가 90.5부터 있다.
-    expect([87, 90, 93].map((y) => pixelAt(result, clipped, 250, y)[3])).toEqual([0, 127, 255]);
+    expect([87, 90, 93].map((y) => pixelAt(deep, clipped, 250, y)[3])).toEqual([0, 127, 255]);
   });
 
   it("클리핑된 획의 테두리는 획과 함께 기준에 잘린다", async () => {
@@ -301,9 +338,27 @@ describe("폴더의 테두리", () => {
     expect(result.elements.map(({ name, type }) => [name, type])).toEqual([["레이어 1 테두리", "image"], ["레이어 3", "image"], ["레이어 2", "adjustment"]]);
     expect(result.elements[0]!.groupId).toBeUndefined();
     expect(result.elements[1]!.groupId).toBeDefined();
-    // 보정이 이미 그룹 밖에 있으면 테두리는 폴더의 그룹에 남는다.
-    const nested = await convert([folder(0), adjustment(1, { parentIndex: 0 }), clipLayer({ index: 2, kind: "folder", parentIndex: 0 }), raster(3, { parentIndex: 2 })]);
-    expect(nested.elements.map(({ name, groupId }) => [name, groupId === undefined])).toEqual([["레이어 1 테두리", false], ["레이어 4", false], ["레이어 2", true]]);
+    // 보정이 안쪽 폴더의 것까지 바꾸면 폴더를 한 장으로 합친다. 그때도 테두리는 그 밖에 있다.
+    const nested = [folder(0), adjustment(1, { parentIndex: 0 }), clipLayer({ index: 2, kind: "folder", parentIndex: 0 }), raster(3, { parentIndex: 2 })];
+    const composed = await convert(nested);
+    expect(composed.elements.map((element) => [element.name, clipCompositePathOf(composed, element)])).toEqual([["레이어 1 테두리", []], ["레이어 4", [{}]], ["레이어 2", [{}]]]);
+    // 합칠 수 없으면 보정이 폴더의 그룹 밖에 놓인다. 그러면 테두리는 폴더의 그룹에 남는다.
+    const deep = await convert(clipWithinDeepFolders(nested));
+    const groupOf = (name: string) => deep.groups.find(({ id }) => id === deep.elements[indexOf(deep, name)]!.groupId)!.name.split(" / ").length;
+    expect([groupOf("레이어 1 테두리"), groupOf("레이어 4"), groupOf("레이어 2")]).toEqual([9, 10, 8]);
+  });
+
+  it("폴더를 한 장으로 합치면, 불투명도를 따르는 테두리는 그 안에 넣고 보통 테두리는 폴더와 똑같이 그 아래에 얹는다", async () => {
+    const two = [raster(1, { parentIndex: 0 }), raster(2, { parentIndex: 0 }), raster(3)];
+    const laid = { opacity: 0.5, compositeMode: "multiply" };
+    const own = { blendMode: "multiply", opacity: 0.5 };
+    const once = await convert([folder(0, { ...clipEdgeEffects({ followsOpacity: true }), ...laid }), ...two]);
+    expect(laidOf(once)).toEqual([["레이어 4", undefined, undefined], ["레이어 1 테두리", undefined, undefined], ["레이어 3", undefined, undefined], ["레이어 2", undefined, undefined]]);
+    expect(once.elements.map((element) => clipCompositePathOf(once, element))).toEqual([[], [own], [own], [own]]);
+    const apart = await convert([folder(0, laid), ...two]);
+    expect(laidOf(apart)).toEqual([["레이어 4", undefined, undefined], ["레이어 1 테두리", 0.5, "multiply"], ["레이어 3", undefined, undefined], ["레이어 2", undefined, undefined]]);
+    expect(apart.elements.map((element) => clipCompositePathOf(apart, element))).toEqual([[], [], [own], [own]]);
+    for (const { reasons } of [once, apart]) expect(reasons).not.toContain(CLIP_EDGE_NOTE.blended);
   });
 
   it("빈 폴더에는 두르지 않는다", async () => {

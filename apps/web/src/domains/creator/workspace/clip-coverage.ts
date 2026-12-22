@@ -14,8 +14,9 @@ import type { ClipLayer } from "../../../../../../packages/studio-format-gateway
 import { clipLayerEdge } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-edge-paint";
 import { invertClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipIsolatedFolder } from "./clip-adjustment-scope";
+import { CLIP_RECOLORED_MODES } from "./clip-blend-mode";
 import { clipEdgePlane } from "./clip-edge-convert";
-import { clipEnclosingFolders } from "./clip-folder-groups";
+import { clipEnclosingFolders, isClipFolder } from "./clip-folder-groups";
 import { clipFillPainter, clipFillPlane } from "./clip-fill-layer-convert";
 import { clipLayerTransforms } from "./clip-image-convert";
 import { clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
@@ -52,6 +53,10 @@ export interface ClipCoverageSource {
   readonly artOf: (index: number) => readonly ClipArtPiece[] | undefined;
   /** 컷으로 옮긴 폴더의 틀. */
   readonly frameOf: (index: number) => ClipFrameShape | undefined;
+  /** 레이어를 Studio의 클리핑으로 기준에 잇는지. 폴더를 통째로 이었으면 안에 든 것을 기준의 모양으로 다시 자르지 않는다. */
+  readonly isJoined: (layer: ClipLayer) => boolean;
+  /** 레이어를 담은 가장 안쪽의 합성 폴더. */
+  readonly homeOf: (layer: ClipLayer) => ClipLayer | undefined;
   readonly pace: () => Promise<void>;
 }
 
@@ -69,13 +74,20 @@ export interface ClipCoverage {
    */
   readonly adjusted: (adjustment: ClipLayer) => Promise<ClipPlane | null>;
   /**
+   * 한 장으로 합치는 폴더 안에 둔 보정이 걸릴 모양: 그 폴더와 보정 사이에 낀 폴더들의 마스크와 클리핑, 그리고 `clipped`면 보정 자신의 클리핑. 바깥에서 가리는 것은
+   * 폴더의 내용에 이미 걸려 있어 넣지 않는다.
+   */
+  readonly adjustedWithin: (adjustment: ClipLayer, folder: ClipLayer, clipped: boolean) => Promise<ClipPlane | null>;
+  /**
    * 레이어 아래에 따로 놓을 테두리와, 그 위에 올 레이어의 모양. 둘 다 바깥에서 가리는 것과 레이어 자신의 마스크로 자른 것이다. `clipped`면 레이어의
    * 클리핑으로도 자른다. `pieces`를 주면 레이어 전체가 아니라 그것들에만 두른다. 두를 것이 없으면 null이다.
    */
   readonly edgeBeneath: (layer: ClipLayer, clipped: boolean, pieces?: readonly ClipArtPiece[]) => Promise<{ readonly edge: ClipPlane; readonly content: ClipPlane | null } | null>;
-  /** 클리핑의 기준이 되거나 그런 폴더에 든 레이어인지. 이 레이어의 그림은 다른 레이어를 자르는 데 쓴다. */
+  /** 레이어와 섞일 것이 덮는 모양. 페이지나 클리핑의 기준에 얹으면 바탕이 불투명하므로 null이다. 합성 폴더에서는 폴더에서 먼저 그려진 것만 레이어와 섞인다. */
+  readonly groundOf: (layer: ClipLayer) => Promise<ClipPlane | null>;
+  /** 레이어의 알파가 다른 레이어를 자르는지: 클리핑의 기준이거나 그런 폴더에 들어 있다. 합성 폴더에 든 레이어는 그 폴더 안에서만 본다. */
   readonly isWithinBase: (layer: ClipLayer) => boolean;
-  /** 레이어의 모양을 나중에 다시 쓰는지: 다른 레이어를 자르거나, 테두리를 두른 폴더에 들어 있다. */
+  /** 레이어의 모양을 나중에 다시 쓰는지: 다른 레이어를 자르거나, 테두리를 두른 폴더에 들었거나, `groundOf`로 물을 레이어와 같은 합성 폴더에 들어 있다. */
   readonly isShapeUsed: (layer: ClipLayer) => boolean;
   /** 모양을 알 수 없는 레이어(그림이 저장되지 않은 글자 따위). 자르는 기준으로 삼지 못한다. */
   readonly isShapeUnknown: (layer: ClipLayer) => boolean;
@@ -95,8 +107,6 @@ export function isClipLayerShown(layers: readonly ClipLayer[], layer: ClipLayer)
   return [layer, ...(base === undefined ? [] : [base])].every(({ visible, timelineHidden }) => visible && !timelineHidden);
 }
 
-const isFolder = ({ kind }: ClipLayer): boolean => kind === "folder" || kind === "frame-folder";
-
 /** 변환들을 되돌리는 식. 바깥 것부터 되돌린다. */
 function undoTransforms(transforms: readonly ClipTimelineTransform[]): ((point: ClipTimelinePoint) => ClipTimelinePoint) | null {
   return transforms.length === 0 ? null : (point) => transforms.reduceRight((moved, transform) => invertClipTimelineTransform(transform, moved), point);
@@ -106,7 +116,11 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
   const { layers, pictures, mediaByLayerIndex, pace } = source;
   const grid = clipPlaneGrid(source.canvas, source.scale);
   const bases = new Set(layers.flatMap(({ clipBase }) => clipBase ?? []));
-  const edgedFolders = new Set(layers.filter((layer) => isFolder(layer) && clipLayerEdge(layer) !== null));
+  /** 든 레이어의 모양을 모두 다시 쓰는 폴더. */
+  const shapedFolders = new Set(layers.flatMap((layer) => [
+    ...(isClipFolder(layer) && (bases.has(layer.index) || clipLayerEdge(layer) !== null) ? [layer] : []),
+    ...(CLIP_RECOLORED_MODES.has(layer.compositeMode) ? [source.homeOf(layer)] : []),
+  ]));
   const hidingFolders = new Set<number>();
   const children = new Map<number, ClipLayer[]>();
   for (const layer of layers) {
@@ -193,7 +207,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
       const painter = clipFillPainter(layer);
       return painter === null ? null : clipFillPlane(painter, grid);
     }
-    if (isFolder(layer)) return contents(layer);
+    if (isClipFolder(layer)) return contents(layer);
     const plane = new Uint8Array(grid.width * grid.height);
     const art = source.artOf(layer.index);
     // 텍스트 레이어의 그림에는 글자만 있다. 말풍선은 도형과 선으로 더한다.
@@ -248,12 +262,18 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     });
   };
 
-  /** 폴더 안의 모든 것을 가리는 모양. */
+  /** 폴더가 안의 것을 가리는 모양: 폴더의 클리핑과 마스크. */
+  const folderCover = async (folder: ClipLayer): Promise<ClipPlane | null> => {
+    // 컷으로 옮긴 틀은 컷이 자른다.
+    const own = multiplyClipPlanes(source.isJoined(folder) ? null : await clipShape(folder), source.frameOf(folder.index) === undefined ? await ownMask(folder) : null);
+    if (own !== null) hidingFolders.add(folder.index);
+    return own;
+  };
+
+  /** 폴더 안의 모든 것을 가리는 모양. 바깥 폴더의 것까지 곱한다. */
   const folderShape = async (folder: ClipLayer): Promise<ClipPlane | null> =>
     keep(`folder ${folder.index}`, async () => {
-      // 컷으로 옮긴 틀은 컷이 자른다.
-      const own = multiplyClipPlanes(await clipShape(folder), source.frameOf(folder.index) === undefined ? await ownMask(folder) : null);
-      if (own !== null) hidingFolders.add(folder.index);
+      const own = await folderCover(folder);
       return multiplyClipPlanes(await surroundings(folder, false), own);
     });
 
@@ -276,16 +296,35 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     return plane;
   };
 
-  const isWithinBase = (layer: ClipLayer): boolean => [layer, ...clipEnclosingFolders(layers, layer)].some(({ index }) => bases.has(index));
+  const adjustedWithin: ClipCoverage["adjustedWithin"] = async (adjustment, folder, clipped) => {
+    let plane = clipped ? await clipShape(adjustment) : null;
+    const path = clipEnclosingFolders(layers, adjustment);
+    for (const step of path.slice(0, path.indexOf(folder))) {
+      const frame = source.frameOf(step.index);
+      plane = multiplyClipPlanes(plane, multiplyClipPlanes(await folderCover(step), frame === undefined ? null : panelPlane(frame)));
+    }
+    return plane;
+  };
+
+  const groundOf = async (layer: ClipLayer): Promise<ClipPlane | null> => {
+    const home = source.isJoined(layer) ? undefined : source.homeOf(layer);
+    return home === undefined ? null : contents(home, layer);
+  };
 
   return {
     grid,
     surroundings,
     ownMask,
     adjusted,
+    adjustedWithin,
     edgeBeneath,
-    isWithinBase,
-    isShapeUsed: (layer) => isWithinBase(layer) || clipEnclosingFolders(layers, layer).some((folder) => edgedFolders.has(folder)),
+    groundOf,
+    isWithinBase: (layer) => {
+      const path = [layer, ...clipEnclosingFolders(layers, layer)];
+      const home = source.homeOf(layer);
+      return path.slice(0, home === undefined ? path.length : path.indexOf(home)).some(({ index }) => bases.has(index));
+    },
+    isShapeUsed: (layer) => bases.has(layer.index) || clipEnclosingFolders(layers, layer).some((folder) => shapedFolders.has(folder)),
     isShapeUnknown,
     hidingFolders,
   };

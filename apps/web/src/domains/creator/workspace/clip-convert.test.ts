@@ -24,6 +24,7 @@ import {
   clipBalloon,
   clipBox,
   clipBrushStyle,
+  clipCompositePathOf,
   clipDocument,
   clipFill,
   clipFillStyle,
@@ -175,12 +176,13 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.elements[0]).toMatchObject({
       type: "draw",
       name: "선화",
-      opacity: 0.5,
       stroke: "#ff0000",
       strokeWidth: 40,
       pressureModel: STUDIO_INK_PRESSURE_MODEL_LINEAR_RESIDUAL_PATH_V3,
       outlineStroke: { version: 1 },
     });
+    // 획이 겹친 곳이 두 번 칠해지지 않게, 레이어의 불투명도는 획을 모두 합친 한 장에 건다.
+    expect(result.elements.map((element) => [element.opacity, clipCompositePathOf(result, element)])).toEqual([[undefined, [{ opacity: 0.5 }]], [undefined, [{ opacity: 0.5 }]]]);
     const [first] = result.elements as readonly DrawEl[];
     // 가운데 점의 폭은 필압 0.5와 폭 배율 0.5를 곱한 1/4이다.
     const middle = first!.points.findIndex((value, index) => index % 2 === 0 && value === 30 && first!.points[index + 1] === 60) / 2;

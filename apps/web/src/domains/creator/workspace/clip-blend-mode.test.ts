@@ -3,7 +3,7 @@ import { clipCompositeModeId } from "../../../../../../packages/studio-format-ga
 import { STUDIO_TO_PSD_BLEND_MODE } from "../export/studio-psd-blend-modes";
 import { applyClipBlendColors, clipBlendMode, type ClipBlendImage, type ClipBlendMode } from "./clip-blend-mode";
 
-const image = (pixels: readonly number[], partial: Partial<ClipBlendImage> = {}): ClipBlendImage => ({ pixels: Uint8Array.from(pixels), opacity: 1, isClipBase: false, ...partial });
+const image = (pixels: readonly number[], partial: Partial<ClipBlendImage> = {}): ClipBlendImage => ({ pixels: Uint8Array.from(pixels), opacity: 1, isShape: false, ...partial });
 const canvasOf = (mode: string | null, target?: ClipBlendImage): string | undefined => clipBlendMode(mode, target).canvas;
 
 /** 캔버스의 합성 식(0~1). 바탕은 불투명하다. */
@@ -48,7 +48,7 @@ describe("clipBlendMode", () => {
   it("큰 그림은 화소를 띄엄띄엄 보고 고른다", () => {
     const pixels = new Uint8Array(4 * 40_000);
     for (let index = 0; index < pixels.length; index += 4) pixels.set(index % 80 === 0 ? [255, 255, 255, 255] : [255, 255, 255, 60], index);
-    expect(canvasOf("add", { pixels, opacity: 1, isClipBase: false })).toBe("screen");
+    expect(canvasOf("add", { pixels, opacity: 1, isShape: false })).toBe("screen");
   });
 
   it("나누기는 색을 뒤집은 색상 닷지로 똑같이 얹는다", () => {
@@ -71,7 +71,7 @@ describe("clipBlendMode", () => {
 
   it("다른 레이어를 자르는 그림이나 그림이 아닌 레이어의 발광 닷지는 가장 가까운 것으로 둔다", () => {
     const nearest = { canvas: "color-dodge", colors: "kept", note: "합성 모드(발광 닷지)는 Studio에 없어 가장 가까운 '색상 닷지'로 가져왔어요." };
-    expect(clipBlendMode("glow-dodge", image([255, 255, 255, 90], { isClipBase: true }))).toEqual(nearest);
+    expect(clipBlendMode("glow-dodge", image([255, 255, 255, 90], { isShape: true }))).toEqual(nearest);
     expect(clipBlendMode("glow-dodge")).toEqual(nearest);
   });
 
@@ -105,5 +105,49 @@ describe("applyClipBlendColors", () => {
 
   it("미리 곱할 때는 알파와 불투명도를 색에 넣고 불투명하게 만든다", () => {
     expect(applied("premultiplied", 0.5)).toEqual([100, 50, 0, 255, 20, 10, 0, 255, 7, 8, 9, 0]);
+  });
+
+  describe("바탕이 다 차 있지 않은 그림에 얹을 때", () => {
+    /** 색이 (200, 100, 0)이고 알파가 `alpha`인 화소를 알파가 `ground`인 바탕에 맞춘 것. */
+    const on = (ground: number, colors: ClipBlendMode["colors"], alpha = 255, opacity = 0.5): readonly number[] => {
+      const pixels = Uint8Array.of(1, 1, 1, 0, 200, 100, 0, alpha);
+      const asked: number[] = [];
+      applyClipBlendColors({ pixels, opacity }, colors, (pixel) => {
+        asked.push(pixel);
+        return ground;
+      });
+      // 투명한 화소는 바탕을 묻지 않는다.
+      expect(asked).toEqual(colors === "kept" ? [] : [1]);
+      return [...pixels.subarray(4)];
+    };
+
+    it("투명한 곳에는 원래 색을 남기고 알파에만 불투명도를 넣는다", () => {
+      expect(on(0, "premultiplied")).toEqual([200, 100, 0, 128]);
+      expect(on(0, "premultiplied", 102)).toEqual([200, 100, 0, 51]);
+      expect(on(0, "inverted")).toEqual([200, 100, 0, 255]);
+      expect(on(0, "kept")).toEqual([200, 100, 0, 255]);
+    });
+
+    it("다 찬 곳에서는 바탕을 묻지 않을 때와 같다", () => {
+      expect(on(255, "premultiplied")).toEqual([100, 50, 0, 255]);
+      expect(on(255, "inverted")).toEqual([55, 155, 255, 255]);
+    });
+
+    it("반투명한 곳은 잇는다. 알파를 색에 넣는 몫은 바탕이 거의 찼을 때만 크다", () => {
+      expect(on(102, "inverted")).toEqual([142, 122, 102, 255]);
+      // 바탕의 알파 0.5의 네제곱은 1/16이다. 알파는 0.5 + 0.5/16, 색은 200 × 0.5/알파.
+      const [r, , , alpha] = on(127.5, "premultiplied");
+      expect(alpha).toBe(Math.round(255 * 0.53125));
+      expect(r).toBe(Math.round(100 / 0.53125));
+    });
+
+    it("반투명한 바탕에서도 합친 그림의 알파는 원본에서 크게 벗어나지 않는다", () => {
+      for (let ground = 0; ground <= 1; ground += 0.05) {
+        const drawn = 0.4;
+        const alpha = on(ground * 255, "premultiplied", 204)[3]! / 255;
+        const union = (own: number): number => own + ground * (1 - own);
+        expect(Math.abs(union(alpha) - union(drawn))).toBeLessThan(0.06);
+      }
+    });
   });
 });
