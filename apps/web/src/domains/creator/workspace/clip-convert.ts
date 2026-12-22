@@ -12,19 +12,22 @@
  *   (원본 유지: 래스터가 있으면 렌더 캐시 이미지로 남기고, 없으면 건너뜀으로 기록한다.)
  * - 합성 모드는 캔버스 합성 모드에 맞춘다. 없는 모드는 가장 가까운 것으로 바꾸고
  *   건너뜀으로 기록한다.
+ * - 레이어 효과는 테두리만 옮긴다(`clip-edge-convert.ts`).
  * - 순수 변환기: PNG 인코딩만 `encodeRgba`로 주입받는다(테스트에서 스텁으로 바꾼다).
  */
 import type { ClipDocumentImportResult, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { clipDrawnLimits, mapClipColor, recolorClipPixels, type ClipRgb } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
+import { clipLayerEdge } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-edge-paint";
 import { createClipPacer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-pacing";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
 import { clipIsolatedFolder, mustReachClipLayer, reachesFromClipGroup } from "./clip-adjustment-scope";
-import { clipColorPatchElement, clipRingVisibility, coverClipArt, type ClipCoveredArt, type ClipRingVisibility } from "./clip-art-cover";
+import { clipColorPatchElement, clipCutout, clipRingVisibility, coverClipArt, type ClipCoveredArt, type ClipRingVisibility } from "./clip-art-cover";
 import { applyClipBlendColors, clipBlendMode, type ClipBlendMode } from "./clip-blend-mode";
 import { createClipComposite } from "./clip-composite";
 import { createClipCoverage, isClipLayerShown, type ClipFrameShape } from "./clip-coverage";
+import { CLIP_EDGE_NOTE, clipEdgeReach, clipMissingEffectNote, clipShownEdge, dimClipEdgeUnder, isClipMaskedBeforeEdge } from "./clip-edge-convert";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
 import { clipFillArt, clipFillPainter } from "./clip-fill-layer-convert";
 import { clipEnclosingFolders, clipFolderGroup, splitClipGroupRuns } from "./clip-folder-groups";
@@ -88,6 +91,8 @@ export interface StudioClipConvertResult {
 
 /** 키프레임의 변환을 적용하지 못하는 종류. */
 const UNMOVED_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["vector", "text", "fill", "frame-folder"]);
+/** 요소로 옮기지 않는 종류. */
+const UNPLACED_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["paper", "story-info", "audio"]);
 
 function displayName(layer: ClipLayer): string {
   return layer.name.trim().length > 0 ? layer.name : `${layer.kind} 레이어`;
@@ -137,7 +142,7 @@ export async function convertClipDocumentToStudioElements(
   // 컷 틀 폴더 순번 → 컷. 내용이 ID로 가리키므로 본 변환보다 먼저 모두 만든다.
   const frames = new Map<number, ClipFrame>();
   const placedFrames = new Set<number>();
-  // 벡터·텍스트 레이어 순번 → 옮긴 그림. 다른 레이어를 자르는 데 쓰는 레이어만 담는다.
+  // 벡터·텍스트 레이어 순번 → 옮긴 그림. 다른 레이어를 자르거나 폴더의 테두리를 두르는 데 쓰는 레이어만 담는다.
   const arts = new Map<number, readonly ClipArtPiece[]>();
   const elements: El[] = [];
   /** 요소마다 그것이 나온 레이어. 자르기만 하는 컷은 넣지 않는다. */
@@ -188,18 +193,19 @@ export async function convertClipDocumentToStudioElements(
   const canClip = (layer: ClipLayer, directly = false): boolean =>
     clipRun !== null && layer.clipBase === clipRun.base && (!directly || clipRun.size === 0);
 
-  /** 레이어를 얹는 법. `pixels`는 레이어를 그림으로 옮길 때 화면에 보이는 화소다. */
-  const blendOf = (layer: ClipLayer, pixels?: Uint8Array): ClipBlendMode =>
-    clipBlendMode(composite.modeOf(layer, canClip(layer)), pixels === undefined ? undefined : { pixels, opacity: clipOwnOpacity(layer), isClipBase: coverage.isWithinBase(layer) });
+  /** 레이어를 얹는 법. `pixels`는 레이어를 그림으로 옮길 때 화면에 보이는 화소이고, `opacity`는 그것을 얹을 불투명도다. */
+  const blendOf = (layer: ClipLayer, pixels?: Uint8Array, opacity = clipOwnOpacity(layer)): ClipBlendMode =>
+    clipBlendMode(composite.modeOf(layer, canClip(layer)), pixels === undefined ? undefined : { pixels, opacity, isClipBase: coverage.isWithinBase(layer) });
+
+  /** 보이는 색을 레이어를 얹는 법에 맞춘다. */
+  const laidColorOf = (layer: ClipLayer): ((color: ClipRgb) => ClipRgb) =>
+    blendOf(layer).colors === "inverted" ? ({ r, g, b }) => ({ r: 255 - r, g: 255 - g, b: 255 - b }) : (color) => color;
 
   /** 레이어의 획·도형·글자에 쓸 색. 레이어 컬러와 표현색을 걸고, 얹는 법에 맞춘다. */
   const colorOf = (layer: ClipLayer): ((color: ClipRgb) => string) => {
     const colors = clipLayerColors(document.layers, layer, "drawn");
-    const isInverted = blendOf(layer).colors === "inverted";
-    return (color) => {
-      const { r, g, b } = mapClipColor(color, colors);
-      return clipHexColor(isInverted ? { r: 255 - r, g: 255 - g, b: 255 - b } : { r, g, b });
-    };
+    const laid = laidColorOf(layer);
+    return (color) => clipHexColor(laid(mapClipColor(color, colors)));
   };
   /** 획을 칠한 그림에 `colorOf`와 같은 색을 건다. */
   const recolorOf = (layer: ClipLayer): ((pixels: Uint8Array) => void) => {
@@ -296,7 +302,8 @@ export async function convertClipDocumentToStudioElements(
   /** 레이어를 가리는 모양 전부. 바깥에서 가리는 것이 없으면 null이고, 그때는 레이어 자신의 마스크만 있을 수 있다. */
   const coverOf = async (layer: ClipLayer, clipped: boolean): Promise<ClipCover | null> => {
     const outer = await coverage.surroundings(layer, clipped);
-    const plane = outer === null ? null : multiplyClipPlanes(outer, await coverage.ownMask(layer));
+    // 테두리를 두르기 전에 거는 마스크는 그림에 이미 걸려 있다.
+    const plane = outer === null ? null : multiplyClipPlanes(outer, isClipMaskedBeforeEdge(layer) ? null : await coverage.ownMask(layer));
     return plane === null ? null : { grid: coverage.grid, plane };
   };
 
@@ -319,13 +326,13 @@ export async function convertClipDocumentToStudioElements(
     return frames.size > 0 ? { noClip: true } : {};
   };
 
-  const metadata = (layer: ClipLayer, clipBelow = false, blend = blendOf(layer)): ClipElementMeta => {
+  /** `own`은 레이어 자신의 불투명도다. */
+  const metadata = (layer: ClipLayer, clipBelow = false, blend = blendOf(layer), own = blend.colors === "premultiplied" ? 1 : clipOwnOpacity(layer)): ClipElementMeta => {
     const folder = layer.parentIndex === null ? undefined : document.layers[layer.parentIndex];
     if (blend.note !== null && !blendModeReported.has(layer.index)) {
       blendModeReported.add(layer.index);
       skip(layer, "합성 모드", blend.note);
     }
-    const own = blend.colors === "premultiplied" ? 1 : clipOwnOpacity(layer);
     const opacity = clipBelow ? own : composite.opacityOf(layer, own);
     const meta: ClipElementMeta = {
       name: displayName(layer),
@@ -355,18 +362,64 @@ export async function convertClipDocumentToStudioElements(
     });
   };
 
-  const images: ClipImageContext = { layers: document.layers, scale, pictures, mediaByLayerIndex, encodeRgba: options.encodeRgba };
+  /**
+   * 테두리를 옮긴 방법을 알린다. CSP는 테두리가 그림의 불투명도를 따르면 둘을 합쳐 한 번에 얹고, 아니면 테두리와 그림을 하나씩 얹는다. 합성 모드가 걸린
+   * 레이어를 그와 다르게 얹으면 겹친 곳의 색이 달라진다.
+   */
+  const noteEdge = (layer: ClipLayer, how: "joined" | "beneath"): void => {
+    skip(layer, "레이어 효과", CLIP_EDGE_NOTE[how]);
+    const isJoined = clipLayerEdge(layer)?.followsOpacity === true;
+    if (composite.modeOf(layer, canClip(layer)) !== null && isJoined !== (how === "joined")) skip(layer, "레이어 효과", CLIP_EDGE_NOTE.blended);
+  };
+
+  /** 레이어 아래에 놓을 테두리. `pieces`를 주면 레이어 전체가 아니라 그것들에만 두른다. 두를 것이 없으면 비어 있다. */
+  const edgeElements = async (layer: ClipLayer, meta: ClipElementMeta, pieces?: readonly ClipArtPiece[]): Promise<readonly El[]> => {
+    const edge = clipShownEdge(document.layers, layer);
+    const isRun = meta.clipBelow === true;
+    const beneath = edge === null ? null : await coverage.edgeBeneath(layer, !isRun, pieces);
+    if (edge === null || beneath === null) return [];
+    const own = clipOwnOpacity(layer);
+    const outer = isRun ? 1 : composite.opacityOf(layer, 1);
+    const plane = dimClipEdgeUnder(beneath.edge, beneath.content, edge.followsOpacity ? { inner: 1, outer: own * outer } : { inner: own, outer });
+    const cutout = clipCutout({ grid: coverage.grid, plane });
+    if (cutout === null) return [];
+    noteEdge(layer, "beneath");
+    const factory = { createId: options.createId, meta: { ...meta, name: `${displayName(layer)} 테두리` } };
+    return [await clipColorPatchElement({ color: laidColorOf(layer)(edge.color), opacity: 1, cutout }, factory, options.encodeRgba)];
+  };
+
+  /** 폴더 순번 → 폴더의 내용에서 나온 첫 요소의 자리. */
+  const folderStarts = new Map<number, number>();
+  /** 폴더에서 나온 요소에 적을 것. 폴더의 숨김은 그룹에 있다. */
+  const folderMetadata = (folder: ClipLayer): ClipElementMeta => ({ ...metadata(folder), groupId: groupOfFolder(folder).id, hidden: undefined });
+
+  /** 폴더의 테두리를 폴더의 내용 아래에 끼워 넣는다. */
+  const placeFolderEdge = async (folder: ClipLayer): Promise<void> => {
+    const start = folderStarts.get(folder.index);
+    if (start === undefined || clipLayerEdge(folder) === null) return;
+    // 폴더 안의 보정은 폴더의 테두리에 걸리지 않는다. 같은 그룹에 보정이 있으면 테두리를 그룹 밖에 둔다.
+    const groupId = groupOfFolder(folder).id;
+    const isAdjusted = elements.slice(start).some((element) => element.type === "adjustment" && element.groupId === groupId);
+    const [edge] = await edgeElements(folder, isAdjusted ? metadata(folder) : folderMetadata(folder));
+    if (edge === undefined) return;
+    elements.splice(start, 0, edge);
+    owners.set(edge, folder);
+    summary.converted += 1;
+  };
+
+  const images: ClipImageContext = { layers: document.layers, scale, pictures, mediaByLayerIndex, encodeRgba: options.encodeRgba, pace };
 
   /** 레이어의 저장된 그림을 이미지 요소로 쌓는다. 그림이 없으면 false다. */
   const placeImage = async (layer: ClipLayer): Promise<boolean> => {
     const notes = new Set<string>();
     const clipBelow = canClip(layer);
-    const image = await clipLayerImage(layer, images, notes, { coverOf: async () => (clipBelow ? null : coverOf(layer, true)), blendOf: (pixels) => blendOf(layer, pixels) });
+    const image = await clipLayerImage(layer, images, notes, { coverOf: async () => (clipBelow ? null : coverOf(layer, true)), blendOf: (pixels, opacity) => blendOf(layer, pixels, opacity) });
     if (image === null) return false;
     for (const note of notes) skip(layer, "이미지", note);
+    if (image.isEdged) noteEdge(layer, "joined");
     if (!clipBelow) noteUnknownBase(layer, "이미지");
-    const { src, maskSrc, maskEnabled, box, blend } = image;
-    place(layer, [{ id: options.createId(), type: "image", src, ...box, ...metadata(layer, clipBelow, blend), maskSrc, maskEnabled } as El]);
+    const { src, maskSrc, maskEnabled, box, blend, opacity } = image;
+    place(layer, [{ id: options.createId(), type: "image", src, ...box, ...metadata(layer, clipBelow, blend, opacity), maskSrc, maskEnabled } as El]);
     summary.raster += 1;
     return true;
   };
@@ -410,6 +463,7 @@ export async function convertClipDocumentToStudioElements(
   const ordered = [...document.layers].reverse();
   for (const layer of ordered) {
     throwIfAborted(options.signal);
+    for (const { index } of clipEnclosingFolders(document.layers, layer)) if (!folderStarts.has(index)) folderStarts.set(index, elements.length);
     placeFrames(layer);
     if (UNMOVED_KINDS.has(layer.kind) && clipLayerTransforms(document.layers, layer).length > 0) {
       skip(layer, "타임라인", "키프레임의 이동·크기·회전은 이미지로 가져온 레이어에만 적용돼서, 이 레이어는 변환 전 자리에 놓았어요.");
@@ -423,12 +477,18 @@ export async function convertClipDocumentToStudioElements(
       skip(layer, "레이어 컬러", `레이어 컬러는 ${isFolder ? "폴더 안의 레이어" : "레이어"}에 입혀 가져왔어요. Studio에서는 끄거나 바꿀 수 없어요.`);
     }
     if (layer.outputAttribute === 1 && layer.effectiveVisible) skip(layer, "밑그림", "밑그림 레이어는 CSP에서 내보낼 때 빠지지만, Studio에서는 함께 내보내져요.");
-    if (layer.kind === "folder") continue;
+    const missingEffect = UNPLACED_KINDS.has(layer.kind) ? null : clipMissingEffectNote(layer);
+    if (missingEffect !== null) skip(layer, "레이어 효과", missingEffect);
+    if (layer.kind === "folder") {
+      await placeFolderEdge(layer);
+      continue;
+    }
     if (layer.kind === "frame-folder") {
-      // 폴더는 내용보다 뒤에 나오므로, 여기서 넣는 테두리는 내용 위에 온다.
+      await placeFolderEdge(layer);
+      // 폴더는 내용보다 뒤에 나오므로, 여기서 넣는 컷 테두리는 내용 위에 온다.
       const frame = frames.get(layer.index);
       if (frame === undefined) continue;
-      const meta: ClipElementMeta = { ...metadata(layer), name: `${displayName(layer)} 테두리`, groupId: groupOfFolder(layer).id };
+      const meta: ClipElementMeta = { ...folderMetadata(layer), name: `${displayName(layer)} 테두리` };
       const borders = await coverArt(frame.shape.borders, await coverage.surroundings(layer, true));
       for (const note of borders.notes) skip(layer, "컷 틀 폴더", note);
       push(layer, await artElements(borders.pieces, meta));
@@ -450,10 +510,6 @@ export async function convertClipDocumentToStudioElements(
     if (layer.kind === "other") {
       if (!(await placeImage(layer))) skip(layer, "알 수 없는 레이어", "종류를 알 수 없는 레이어라 가져오지 않았어요.");
       continue;
-    }
-
-    if (layer.effectsAttached) {
-      skip(layer, "레이어 효과", "테두리·톤·텍스처 같은 레이어 효과는 적용하지 않고 원본 픽셀로 가져왔어요.");
     }
 
     if (layer.kind === "adjustment") {
@@ -525,20 +581,28 @@ export async function convertClipDocumentToStudioElements(
       const { fields, note } = await clipFillArt(painter, { grid: coverage.grid, plane, scale, page: { width: pageWidth, height: pageHeight }, encodeRgba: options.encodeRgba });
       if (note !== null) skip(layer, "채움", note);
       if (!clipBelow) noteUnknownBase(layer, "채움");
-      place(layer, [{ id: options.createId(), ...fields, ...metadata(layer, clipBelow, blend) } as El]);
+      const meta = metadata(layer, clipBelow, blend);
+      place(layer, [...(await edgeElements(layer, meta)), { id: options.createId(), ...fields, ...meta } as El]);
       summary.fill += 1;
       continue;
     }
 
     if (layer.kind === "text") {
       const notes = new Set<string>();
-      const art = clipTextArt(layer, { ...vectorContext(layer), resolution: document.canvas.resolution, picture: mediaByLayerIndex.get(layer.index)?.pixels }, notes);
+      const edge = clipShownEdge(document.layers, layer);
+      const art = clipTextArt(layer, {
+        ...vectorContext(layer),
+        resolution: document.canvas.resolution,
+        picture: mediaByLayerIndex.get(layer.index)?.pixels,
+        edge: edge === null ? null : { width: clipEdgeReach(edge) * scale, color: clipHexColor(laidColorOf(layer)(edge.color)) },
+      }, notes);
       const isEmpty = countClipTextArt(art) === 0;
       if (isEmpty && (layer.text?.groups ?? []).length === 0) {
         skip(layer, "텍스트", (await placeImage(layer)) ? "글자 내용을 읽지 못해 그린 글자 이미지로 가져왔어요." : "글자 내용을 읽지 못해 가져오지 않았어요.");
         continue;
       }
-      if (coverage.isWithinBase(layer)) arts.set(layer.index, [...art.art, ...art.bubbles.flatMap((bubble) => bubble.art)]);
+      const balloons = [...art.art, ...art.bubbles.flatMap((bubble) => bubble.art)];
+      if (coverage.isShapeUsed(layer)) arts.set(layer.index, balloons);
       const clipBelow = canClip(layer);
       const plane = isEmpty ? null : multiplyClipPlanes(clipBelow ? null : await coverage.surroundings(layer, true), await coverage.ownMask(layer));
       const visibilityOf = (ring: readonly number[]): ClipRingVisibility => clipRingVisibility(ring, plane === null ? null : { grid: coverage.grid, plane });
@@ -551,7 +615,7 @@ export async function convertClipDocumentToStudioElements(
       if (!clipBelow && !isEmpty) noteUnknownBase(layer, "텍스트");
       const meta = metadata(layer, clipBelow);
       const written = lettering.map(({ fields, visibility }): El => ({ id: options.createId(), ...fields, ...meta, ...(visibility === "none" ? { hidden: true } : {}) }));
-      place(layer, [...(await artElements(covered.pieces, meta)), ...written]);
+      place(layer, [...(await edgeElements(layer, meta, balloons)), ...(await artElements(covered.pieces, meta)), ...written]);
       summary.text += lettering.length;
       continue;
     }
@@ -565,13 +629,14 @@ export async function convertClipDocumentToStudioElements(
       if (layer.vector?.listsTruncated === true) skip(layer, "벡터", "벡터 목록이 한도를 넘어 일부가 빠졌을 수 있어요.");
       if (lists.some((list) => list.truncated)) skip(layer, "벡터", "벡터 목록이 잘려 일부 획이 빠졌을 수 있어요.");
       const art = await clipVectorArt(lists, vectorContext(layer));
-      if (coverage.isWithinBase(layer)) arts.set(layer.index, art.pieces);
+      if (coverage.isShapeUsed(layer)) arts.set(layer.index, art.pieces);
       const clipBelow = canClip(layer);
       const plane = art.pieces.length === 0 ? null : multiplyClipPlanes(clipBelow ? null : await coverage.surroundings(layer, true), await coverage.ownMask(layer));
       const covered = await layArt(layer, art.pieces, plane);
       for (const note of [...art.notes, ...covered.notes]) skip(layer, "벡터", note);
       if (!clipBelow && art.pieces.length > 0) noteUnknownBase(layer, "벡터");
-      place(layer, await artElements(covered.pieces, metadata(layer, clipBelow)));
+      const meta = metadata(layer, clipBelow);
+      place(layer, [...(await edgeElements(layer, meta, art.pieces)), ...(await artElements(covered.pieces, meta))]);
       summary.vector += covered.pieces.length;
       if (covered.pieces.length < covered.separate) {
         bundled.strokes += covered.separate;

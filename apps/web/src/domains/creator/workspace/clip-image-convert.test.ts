@@ -3,7 +3,7 @@ import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-fo
 import { applyClipTimelineTransform, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipBlendMode } from "./clip-blend-mode";
 import { convertClipDocumentToStudioElements } from "./clip-convert";
-import { clipDocument, clipIds, clipLayer, stubEncoder } from "./clip-convert-test-kit";
+import { clipDocument, clipEdgeEffects, clipIds, clipLayer, stubEncoder } from "./clip-convert-test-kit";
 import { clipImageBox, clipLayerImage, clipLayerMaskSrc, clipLayerTransforms, clipMaskAlpha, type ClipImageBox, type ClipImageContext, type ClipImagePlan } from "./clip-image-convert";
 import { createClipPictures } from "./clip-layer-picture";
 import { skewDegToKonva } from "./skew";
@@ -140,6 +140,7 @@ describe("clipLayerImage", () => {
       encoded.push({ rgba, width, height });
       return `${width}x${height}:${rgba[0]}`;
     },
+    pace: async () => {},
   });
   const extent: ClipExtent = { x: 2, y: 4, width: 2, height: 1 };
   const pixels = new Uint8Array(8).fill(7);
@@ -148,7 +149,7 @@ describe("clipLayerImage", () => {
   it("레이어에 든 그림과 마스크를 같은 크기의 PNG로 만들고, 싱크로 받은 것이 있으면 그것을 쓴다", async () => {
     encoded.length = 0;
     const layer = clipLayer({ index: 0, kind: "raster", extent, pixels, mask });
-    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toEqual({ src: "2x1:7", maskSrc: "2x1:255", box: { x: 1, y: 2, width: 1, height: 0.5, rotation: 0 }, blend: clipBlendMode(null) });
+    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toEqual({ src: "2x1:7", maskSrc: "2x1:255", box: { x: 1, y: 2, width: 1, height: 0.5, rotation: 0 }, blend: clipBlendMode(null), opacity: 1, isEdged: false });
     expect(encoded.map(({ rgba }) => [...rgba])).toEqual([[...pixels], [255, 255, 255, 9, 255, 255, 255, 8]]);
 
     encoded.length = 0;
@@ -156,6 +157,13 @@ describe("clipLayerImage", () => {
     const media = new Map([[0, { pixels: { extent, data: new Uint8Array(8).fill(3) }, mask: { extent, data: new Uint8Array([1, 2]) } }]]);
     expect((await clipLayerImage(streamed, context([streamed], media), new Set(), PLAIN))?.src).toBe("2x1:3");
     expect([...encoded[1]!.rgba]).toEqual([255, 255, 255, 1, 255, 255, 255, 2]);
+  });
+
+  it("테두리를 두를 곳이 없는 그림은 불투명도를 요소에 남긴다", async () => {
+    const layer = clipLayer({ index: 0, kind: "raster", extent, pixels: new Uint8Array(8), opacity: 0.5, ...clipEdgeEffects() });
+    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toMatchObject({ opacity: 0.5, isEdged: false });
+    const drawn = { ...layer, pixels: new Uint8Array(8).fill(255) };
+    expect(await clipLayerImage(drawn, context([drawn]), new Set(), PLAIN)).toMatchObject({ opacity: 1, isEdged: true });
   });
 
   it("그림이나 마스크를 읽지 못했으면 만들지 않는다", async () => {

@@ -18,6 +18,7 @@ import {
   clipVectorList,
   stubEncoder,
 } from "./clip-convert-test-kit";
+import { CLIP_EDGE_NOTE } from "./clip-edge-convert";
 import { clipHexColor } from "./clip-element-meta";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipTextArt, countClipTextArt, splitClipBubbles, type ClipTextArt, type ClipTextContext } from "./clip-text-convert";
@@ -42,6 +43,7 @@ function read(groups: readonly ClipTextGroup[], objects: readonly ClipVectorObje
     colorOf: clipHexColor,
     resolution: 72,
     picture: undefined,
+    edge: null,
     ...overrides,
   };
   return { art: clipTextArt({ text: { groups }, vector: vectorOf(objects) }, context, notes), notes: [...notes] };
@@ -207,6 +209,10 @@ describe("clipTextArt: 글자", () => {
   it("글자 테두리는 바깥쪽만 보이게 두 배로 긋고, 구간 서식과 읽는 소리를 적는다", () => {
     const edge = clipTextFormat({ edge: { width: 2, unitCode: 0, color: { r: 255, g: 255, b: 255 } } });
     expect(labelOf(clipTextGroup("글", { format: edge })).fields).toMatchObject({ stroke: "#ffffff", strokeWidth: 4, paintOrder: "stroke" });
+    // 레이어의 테두리 효과는 자기 테두리가 없는 글자에만 걸고, 나머지는 알린다.
+    const { art, notes } = read([clipTextGroup("글", { format: edge }), clipTextGroup("쾅")], [], { edge: { width: 4.5, color: "#ff0000" } });
+    expect(art.labels.map(({ fields: { stroke, strokeWidth } }) => [stroke, strokeWidth])).toEqual([["#ffffff", 4], ["#ff0000", 9]]);
+    expect(notes).toEqual([CLIP_EDGE_NOTE.covered, CLIP_EDGE_NOTE.lettering]);
     const font = [{ start: 0, end: 1, value: { bold: true, italic: false, color: null, sizePt: null, name: null } }];
     expect(labelOf(clipTextGroup("가나다", { format: clipTextFormat({ spans: { font } }) })).fields.rangeFormats).toHaveLength(1);
     expect(labelOf(clipTextGroup("가나다", { format: clipTextFormat({ spans: { ruby: [{ start: 0, end: 1, value: "ㄱ" }] } }) })).fields.rubySpans).toEqual([{ start: 0, end: 1, ruby: "ㄱ" }]);
@@ -363,7 +369,7 @@ describe("clipTextArt: 말풍선", () => {
   it("말풍선 목록이 잘렸으면 알린다", () => {
     const notesOf = (vector: ClipLayer["vector"]): readonly string[] => {
       const notes = new Set<string>();
-      const context = { scale: 1, offsetX: 0, offsetY: 0, brushStyles: null, brushPictures: null, fillStyles: null, budget: createClipVectorBudget(), colorOf: clipHexColor, resolution: 72, picture: undefined };
+      const context = { scale: 1, offsetX: 0, offsetY: 0, brushStyles: null, brushPictures: null, fillStyles: null, budget: createClipVectorBudget(), colorOf: clipHexColor, resolution: 72, picture: undefined, edge: null };
       clipTextArt({ text: { groups: [] }, vector }, context, notes);
       return [...notes];
     };

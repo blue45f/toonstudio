@@ -8,10 +8,13 @@
  * - 클리핑된 레이어는 기준이 덮은 곳에만, 기준의 불투명도만큼 보인다. 기준이 폴더면 안에 든 레이어를 모두 합친 모양이다. 빈 기준은 아무것도 덮지
  *   않으므로 레이어가 보이지 않는다.
  * - 클리핑된 레이어는 기준 안에만 그려지므로, 폴더가 덮는 모양에는 넣지 않는다.
+ * - 레이어 효과의 테두리도 레이어가 덮는 모양에 든다(`clip-edge-convert.ts`).
  */
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { clipLayerEdge } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-edge-paint";
 import { invertClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipIsolatedFolder } from "./clip-adjustment-scope";
+import { clipEdgePlane } from "./clip-edge-convert";
 import { clipEnclosingFolders } from "./clip-folder-groups";
 import { clipFillPainter, clipFillPlane } from "./clip-fill-layer-convert";
 import { clipLayerTransforms } from "./clip-image-convert";
@@ -65,8 +68,15 @@ export interface ClipCoverage {
    * 보정 자신의 마스크는 넣지 않는다. 페이지 전체에 걸리면 null이다.
    */
   readonly adjusted: (adjustment: ClipLayer) => Promise<ClipPlane | null>;
+  /**
+   * 레이어 아래에 따로 놓을 테두리와, 그 위에 올 레이어의 모양. 둘 다 바깥에서 가리는 것과 레이어 자신의 마스크로 자른 것이다. `clipped`면 레이어의
+   * 클리핑으로도 자른다. `pieces`를 주면 레이어 전체가 아니라 그것들에만 두른다. 두를 것이 없으면 null이다.
+   */
+  readonly edgeBeneath: (layer: ClipLayer, clipped: boolean, pieces?: readonly ClipArtPiece[]) => Promise<{ readonly edge: ClipPlane; readonly content: ClipPlane | null } | null>;
   /** 클리핑의 기준이 되거나 그런 폴더에 든 레이어인지. 이 레이어의 그림은 다른 레이어를 자르는 데 쓴다. */
   readonly isWithinBase: (layer: ClipLayer) => boolean;
+  /** 레이어의 모양을 나중에 다시 쓰는지: 다른 레이어를 자르거나, 테두리를 두른 폴더에 들어 있다. */
+  readonly isShapeUsed: (layer: ClipLayer) => boolean;
   /** 모양을 알 수 없는 레이어(그림이 저장되지 않은 글자 따위). 자르는 기준으로 삼지 못한다. */
   readonly isShapeUnknown: (layer: ClipLayer) => boolean;
   /** 지금까지 물은 레이어를 자신의 마스크나 클리핑으로 가린 폴더의 순번. */
@@ -85,6 +95,8 @@ export function isClipLayerShown(layers: readonly ClipLayer[], layer: ClipLayer)
   return [layer, ...(base === undefined ? [] : [base])].every(({ visible, timelineHidden }) => visible && !timelineHidden);
 }
 
+const isFolder = ({ kind }: ClipLayer): boolean => kind === "folder" || kind === "frame-folder";
+
 /** 변환들을 되돌리는 식. 바깥 것부터 되돌린다. */
 function undoTransforms(transforms: readonly ClipTimelineTransform[]): ((point: ClipTimelinePoint) => ClipTimelinePoint) | null {
   return transforms.length === 0 ? null : (point) => transforms.reduceRight((moved, transform) => invertClipTimelineTransform(transform, moved), point);
@@ -94,6 +106,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
   const { layers, pictures, mediaByLayerIndex, pace } = source;
   const grid = clipPlaneGrid(source.canvas, source.scale);
   const bases = new Set(layers.flatMap(({ clipBase }) => clipBase ?? []));
+  const edgedFolders = new Set(layers.filter((layer) => isFolder(layer) && clipLayerEdge(layer) !== null));
   const hidingFolders = new Set<number>();
   const children = new Map<number, ClipLayer[]>();
   for (const layer of layers) {
@@ -157,22 +170,30 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     return panel;
   };
 
-  /** 레이어가 덮는 모양. 레이어의 불투명도와 클리핑은 넣지 않는다. 모든 곳을 덮으면 null이다. */
-  const coverage = async (layer: ClipLayer): Promise<ClipPlane | null> => {
-    if (layer.kind === "paper") return null;
+  /** 레이어 자신의 마스크. 컷으로 옮긴 폴더는 컷의 틀이 마스크다. */
+  const maskOf = async (layer: ClipLayer): Promise<ClipPlane | null> => {
+    const frame = source.frameOf(layer.index);
+    return frame === undefined ? ownMask(layer) : panelPlane(frame);
+  };
+
+  /** 도형과 선과 그림을 `plane`에 칠한다. */
+  const paintArt = async (plane: Uint8Array, pieces: readonly ClipArtPiece[]): Promise<Uint8Array> => {
+    for (const piece of pieces) {
+      await pace();
+      if (piece.kind === "shape") paintClipRings(plane, grid, [piece.shape.points], "evenodd", piece.shape.opacity);
+      else if (piece.kind === "picture") paintClipPicture(plane, grid, piece.picture, piece.opacity);
+      else paintClipInk(plane, grid, piece.ink, piece.opacity);
+    }
+    return plane;
+  };
+
+  /** 레이어가 그리는 모양. 마스크와 테두리는 넣지 않는다. 모든 곳을 덮으면 null이다. */
+  const drawn = async (layer: ClipLayer): Promise<ClipPlane | null> => {
     if (layer.kind === "fill") {
       const painter = clipFillPainter(layer);
-      return multiplyClipPlanes(painter === null ? null : clipFillPlane(painter, grid), await ownMask(layer));
+      return painter === null ? null : clipFillPlane(painter, grid);
     }
-    if (layer.kind === "folder" || layer.kind === "frame-folder") {
-      const plane = await contents(layer);
-      const frame = source.frameOf(layer.index);
-      if (frame === undefined) return multiplyClipPlanes(plane, await ownMask(layer));
-      const panel = panelPlane(frame);
-      const framed = plane.map((value, index) => Math.round((value * panel[index]!) / 255));
-      for (const border of frame.borders) if (border.kind === "ink") paintClipInk(framed, grid, border.ink, border.opacity);
-      return framed;
-    }
+    if (isFolder(layer)) return contents(layer);
     const plane = new Uint8Array(grid.width * grid.height);
     const art = source.artOf(layer.index);
     // 텍스트 레이어의 그림에는 글자만 있다. 말풍선은 도형과 선으로 더한다.
@@ -182,13 +203,38 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
       const shown = { extent: picture.extent, data: clipShownPixels(layer, picture.data) };
       plane.set(await clipImagePlane(grid, { ...shown, stride: 4, channel: 3, outside: 0 }, toImage, pace));
     }
-    for (const piece of art ?? []) {
-      await pace();
-      if (piece.kind === "shape") paintClipRings(plane, grid, [piece.shape.points], "evenodd", piece.shape.opacity);
-      else if (piece.kind === "picture") paintClipPicture(plane, grid, piece.picture, piece.opacity);
-      else paintClipInk(plane, grid, piece.ink, piece.opacity);
-    }
-    return multiplyClipPlanes(plane, await ownMask(layer));
+    return paintArt(plane, art ?? []);
+  };
+
+  /** 레이어가 그리는 모양 `shape`에 두른 테두리. 마스크로 자른 것이고, 두를 것이 없으면 null이다. */
+  const edgeAround = async (layer: ClipLayer, shape: ClipPlane | null, mask: ClipPlane | null): Promise<ClipPlane | null> => {
+    const edge = clipLayerEdge(layer);
+    const inside = layer.masksBeforeEffects ? multiplyClipPlanes(shape, mask) : shape;
+    const around = edge === null || inside === null ? null : await clipEdgePlane(inside, grid, edge, pace);
+    return around === null || layer.masksBeforeEffects ? around : multiplyClipPlanes(around, mask);
+  };
+
+  /** 레이어가 덮는 모양. 레이어의 불투명도와 클리핑은 넣지 않는다. 모든 곳을 덮으면 null이다. */
+  const coverage = async (layer: ClipLayer): Promise<ClipPlane | null> => {
+    if (layer.kind === "paper") return null;
+    const [shape, mask] = [await drawn(layer), await maskOf(layer)];
+    const inside = multiplyClipPlanes(shape, mask);
+    const plane = await edgeAround(layer, shape, mask);
+    if (plane !== null && inside !== null) layClipPlane(plane, inside, 1);
+    const covered = plane ?? inside;
+    // 컷의 테두리는 틀에 잘리지 않고 맨 위에 온다. 컷이면 `covered`는 틀을 곱한 새 그림이다.
+    for (const border of source.frameOf(layer.index)?.borders ?? []) if (covered !== null && border.kind === "ink") paintClipInk(covered, grid, border.ink, border.opacity);
+    return covered;
+  };
+
+  const edgeBeneath: ClipCoverage["edgeBeneath"] = async (layer, clipped, pieces) => {
+    if (clipLayerEdge(layer) === null) return null;
+    const shape = pieces === undefined ? await drawn(layer) : await paintArt(new Uint8Array(grid.width * grid.height), pieces);
+    const mask = await maskOf(layer);
+    const around = await edgeAround(layer, shape, mask);
+    if (around === null) return null;
+    const outer = await surroundings(layer, clipped);
+    return { edge: multiplyClipPlanes(around, outer), content: multiplyClipPlanes(multiplyClipPlanes(shape, mask), outer) };
   };
 
   /** 클리핑의 기준이 덮는 모양. 기준을 찾지 못했거나 모양을 모르면 자르지 않는다. */
@@ -230,12 +276,16 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     return plane;
   };
 
+  const isWithinBase = (layer: ClipLayer): boolean => [layer, ...clipEnclosingFolders(layers, layer)].some(({ index }) => bases.has(index));
+
   return {
     grid,
     surroundings,
     ownMask,
     adjusted,
-    isWithinBase: (layer) => [layer, ...clipEnclosingFolders(layers, layer)].some(({ index }) => bases.has(index)),
+    edgeBeneath,
+    isWithinBase,
+    isShapeUsed: (layer) => isWithinBase(layer) || clipEnclosingFolders(layers, layer).some((folder) => edgedFolders.has(folder)),
     isShapeUnknown,
     hidingFolders,
   };
