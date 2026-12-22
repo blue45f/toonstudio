@@ -145,7 +145,7 @@ describe("공개 화면의 첫 그림과 앱 시작 순서", () => {
 
   it.each(["keydown", "pointerdown", "error", "timeout"])("%s 시 지체 없이 한 번만 시작한다", (reason) => {
     const art = start("/");
-    expect(art?.className).toBe("opening-art");
+    expect(art?.classList.contains("opening-art")).toBe(true);
     expect(document.querySelector(".opening-pick")).toBeNull();
     expect(style()).toBeNull();
     if (reason === "timeout") vi.advanceTimersByTime(750);

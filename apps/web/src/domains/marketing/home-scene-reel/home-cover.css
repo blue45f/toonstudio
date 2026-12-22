@@ -1,80 +1,128 @@
-/* 홈 첫 컷: 화면을 꽉 채운 장면, 그 위에 걸친 내레이션 칸, 채운 단추 하나. */
+/* 첫 화면 HTML과 앱이 같은 배치 및 그림 크기를 쓴다. */
+html:has(.home-cover) { scrollbar-gutter: stable; }
+/* 같은 장면을 이어 그릴 때 공통 라우트의 등장 이동을 다시 재생하지 않는다. */
+.route-stage:has([data-home-cover]) { animation: none; }
+
 .home-cover {
-  --home-cover-header: var(--site-header-height, 60px);
+  --home-cover-header: max(61px, var(--site-header-height, 61px));
   --home-cover-tabbar: calc(4rem + env(safe-area-inset-bottom, 0px));
+  --home-cover-ink: var(--color-scrim, oklch(0.12 0.01 70));
+  --home-cover-paper: var(--color-on-scrim, oklch(0.97 0.008 85));
+  --home-cover-gutter: 1rem;
+  font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  align-content: space-between;
   justify-items: start;
-  row-gap: 1rem;
+  gap: 0.875rem;
   box-sizing: border-box;
-  padding: 1rem;
+  padding: 1rem var(--home-cover-gutter);
   inline-size: 100%;
-  block-size: calc(100svh - var(--home-cover-header) - var(--home-cover-tabbar));
-  min-block-size: 30rem;
-  background: var(--color-scrim);
+  min-block-size: max(30rem, calc(100svh - var(--home-cover-header) - var(--home-cover-tabbar)));
+  background: var(--home-cover-ink);
 }
 
-.home-cover__scene {
-  --scene-focus: 52% 42%;
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+.home-cover__scene,
+.home-cover__scene > img { position: absolute; inset: 0; }
+.home-cover__scene > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: var(--home-cover-focus, 52% 42%);
 }
 
-/* 만화의 내레이션 칸. 종이와 먹은 테마와 무관하게 원고 색을 쓴다. */
 .home-cover__narration {
-  position: relative;
   z-index: 1;
   grid-row: 1;
-  max-inline-size: 100%;
-  padding: 0.5rem 0.875rem 0.625rem;
-  border: 2px solid var(--color-scrim);
-  background: var(--color-on-scrim);
-  color: var(--color-scrim);
-  box-shadow: 5px 5px 0 0 var(--color-scrim);
-  transform: rotate(-1.2deg);
-  transform-origin: 0 0;
+  inline-size: min(100%, 32rem);
+  box-sizing: border-box;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--home-cover-ink);
+  border-radius: 0.75rem;
+  background: var(--home-cover-paper);
+  color: var(--home-cover-ink);
+  box-shadow: 0 3px 12px color-mix(in oklch, var(--home-cover-ink) 22%, transparent);
 }
 
-.home-cover__title {
+.home-cover .home-cover__title {
   margin: 0;
-  color: var(--color-scrim);
-  font-size: clamp(1.625rem, 8vw, 2.375rem);
+  color: inherit;
+  font-size: clamp(1.625rem, 7.4vw, 2.375rem);
   font-weight: 900;
   line-height: 1.12;
-  letter-spacing: -0.035em;
-  white-space: nowrap;
+  letter-spacing: -0.04em;
   word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-.home-cover__title[data-script="latin"] {
-  font-size: clamp(1.5rem, 7vw, 2.25rem);
-  white-space: normal;
-  text-wrap: balance;
+:is(#public-opening, #main-content[data-public-experience]) .home-cover .home-cover__narration > :is(p.home-cover__detail, p.home-cover__meta) {
+  margin: 0;
+  color: inherit;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:is(#public-opening, #main-content[data-public-experience]) .home-cover .home-cover__narration > p.home-cover__detail { font-size: 0.9375rem; line-height: 1.45; }
+:is(#public-opening, #main-content[data-public-experience]) .home-cover .home-cover__narration > p.home-cover__meta { font-size: 0.75rem; line-height: 1.4; }
+
+.home-cover__context {
+  z-index: 1;
+  grid-row: 2;
+  align-self: end;
+  inline-size: min(100%, 32rem);
 }
 
 .home-cover__dock {
-  position: relative;
   z-index: 1;
   grid-row: 3;
-  inline-size: 100%;
-  align-self: end;
+  inline-size: min(100%, 32rem);
   display: grid;
   gap: 0.625rem;
 }
 
-.home-cover__start { inline-size: 100%; min-block-size: 3.5rem; font-size: 1.125rem; }
-
-.home-cover__team {
-  border-color: var(--color-scrim);
-  background: var(--color-on-scrim);
-  color: var(--color-scrim);
+.home-cover :is(.home-cover__start, .home-cover__team) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-inline-size: 0;
+  min-block-size: 3.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--home-cover-ink);
+  border-radius: 0.625rem;
+  font-size: 1rem;
+  font-weight: 750;
+  line-height: 1.25;
+  text-decoration: none;
   white-space: normal;
+  word-break: keep-all;
   text-align: center;
+}
+
+.home-cover__icon {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 1.375rem;
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+}
+
+.home-cover__icon > svg { inline-size: 100%; block-size: 100%; }
+.home-cover .home-cover__start[data-tone="fill"] {
+  background: var(--color-accent, Highlight);
+  color: var(--color-on-accent, HighlightText);
+  box-shadow: none;
+}
+
+.home-cover .home-cover__team {
+  background: var(--home-cover-paper);
+  color: var(--home-cover-ink);
 }
 
 .home-cover .scene-action:focus-visible {
@@ -144,43 +192,34 @@
 .home-reel__release:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 
 @media (min-width: 48rem) {
-  .home-cover__scene { --scene-focus: 65% 48%; }
-
   .home-cover {
-    min-block-size: 34rem;
-    grid-template-rows: minmax(0, 1fr) auto auto;
-    row-gap: 1rem;
-    padding: 1rem clamp(1.5rem, 6vw, 6rem) calc(3rem + 4svh);
+    --home-cover-focus: 65% 46%;
+    --home-cover-gutter: clamp(1.5rem, 6vw, 6rem);
   }
-
-  .home-cover__narration {
-    grid-row: 2;
-    padding: 0.75rem 1.25rem 0.875rem;
-    box-shadow: 8px 8px 0 0 var(--color-scrim);
-  }
-
-  .home-cover__title { font-size: clamp(2.5rem, 4.6vw, 4.25rem); }
-  .home-cover__title[data-script="latin"] { max-inline-size: 12em; font-size: clamp(2.25rem, 4vw, 3.75rem); }
-
-  .home-cover__dock {
-    inline-size: min(24rem, 40vw);
-  }
-
-  .home-cover__notice { inset-inline: clamp(1.5rem, 6vw, 6rem) auto; inset-block-end: 1.25rem; max-inline-size: 30rem; }
 }
 
 @media (width >= 1024px) {
-  .home-cover { --home-cover-tabbar: 0px; }
-  .home-cover__dock {
-    grid-template-columns: minmax(10rem, 1fr) minmax(10rem, 1fr);
-    inline-size: min(32rem, 46vw);
+  .home-cover {
+    --home-cover-tabbar: 0px;
+    min-block-size: clamp(34rem, 74svh, 46rem);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    padding-block: 1rem clamp(1.5rem, 4svh, 3rem);
   }
-  .home-cover__dock .home-reel__resume { grid-column: 1 / -1; }
+
+  .home-cover__narration { grid-row: 2; padding: 1rem 1.25rem; }
+  .home-cover .home-cover__title { font-size: clamp(2.25rem, 3.2vw, 3.5rem); }
+  :is(#public-opening, #main-content[data-public-experience]) .home-cover .home-cover__narration > p.home-cover__detail { font-size: 1rem; }
+  .home-cover__context { grid-row: 1; }
+  .home-cover__dock { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .home-cover__notice { inset-inline: var(--home-cover-gutter) auto; max-inline-size: 30rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-cover .scene-action { transition: none; }
 }
 
 @media (forced-colors: active) {
   .home-cover__narration { border-color: CanvasText; background: Canvas; color: CanvasText; }
-  .home-cover__team { border-color: LinkText; background: Canvas; color: LinkText; }
+  .home-cover .home-cover__team { border-color: LinkText; background: Canvas; color: LinkText; }
   .home-cover .scene-action:focus-visible { outline-color: Highlight; }
-  .home-cover__title { color: CanvasText; }
 }

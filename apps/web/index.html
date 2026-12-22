@@ -189,9 +189,9 @@
           }
           #public-opening:not([data-delayed]) + #root:has([data-route-loading-fallback]), #public-opening[data-holding] + #root { display: none; }
           #public-opening :where(h1, figure, p) { margin: 0; }
-          #public-opening :where(a, button) { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; min-height: 2.75rem; font-weight: 700; color: inherit; }
+          #public-opening :where(a, button):not(:where(.home-cover a)) { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; min-height: 2.75rem; font-weight: 700; color: inherit; }
           #public-opening :focus-visible { outline: 3px solid var(--folio-action, Highlight); outline-offset: 4px; }
-          #public-opening header { border-bottom: 1px solid var(--color-line, GrayText); padding-inline: clamp(1rem, 6vw, 5.5rem); display: flex; gap: 1rem; justify-content: space-between; align-items: center; min-height: 3.75rem; }
+          #public-opening header { border-bottom: 1px solid var(--color-line, GrayText); padding-inline: clamp(1rem, 6vw, 5.5rem); display: flex; gap: 1rem; justify-content: space-between; align-items: center; min-height: 61px; }
           #public-opening header a { text-decoration: none; }
           #public-opening header a:first-child { margin-inline-end: auto; }
           #public-opening header a + a { font-size: .9375rem; }
@@ -199,19 +199,11 @@
             #public-opening header { gap: .65rem; padding-inline: .75rem; }
             #public-opening header a { gap: .375rem; font-size: .875rem; }
           }
+          #public-opening[data-surface="home"] header .opening-series,
+          #public-opening[data-surface="discover"] header .opening-browse { display: none; }
           #public-opening header img { width: 1.75rem; height: 1.75rem; }
-          #public-opening .opening-home { box-sizing: border-box; display: grid; margin-inline: auto; max-width: 94rem; padding: clamp(1.6rem, 5.8vw, 4.5rem) clamp(1rem, 4.25vw, 4rem); align-items: center; }
-          #public-opening .opening-art { display: block; width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; }
-          #public-opening figcaption { display: flex; justify-content: space-between; align-items: center; min-height: 3.15rem; margin-top: clamp(.9rem, 2vw, 1.4rem); color: var(--folio-muted, CanvasText); font-size: .875rem; border-bottom: 1px solid var(--color-line, GrayText); }
-          #public-opening .opening-copy { padding-block-start: 1.65rem; }
-          #public-opening h1 { font-size: clamp(2.9rem, 12.9vw, 4.65rem); line-height: 1.06; font-weight: 860; letter-spacing: -.066em; word-break: keep-all; }
-          #public-opening:lang(en) h1 { font-size: clamp(1.85rem, 9.8vw, 3.9rem); font-weight: 700; letter-spacing: -.052em; }
-          #public-opening h1 span { display: block; padding-bottom: .06em; }
-          #public-opening h1 span + span { color: var(--folio-action, LinkText); }
-          #public-opening p { min-height: 3em; color: var(--folio-muted, CanvasText); font-size: clamp(1rem, 1.05vw + .4rem, 1.25rem); letter-spacing: -.025em; margin-top: clamp(.8rem, 1.65vw, 1.4rem); }
-          #public-opening .opening-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .875rem clamp(1rem, 2.2vw, 2rem); margin-top: clamp(1.4rem, 3.1vw, 2.8rem); }
+          /* HOME_COVER_STYLES */
           #public-opening .opening-action { border: 0; border-radius: .25rem; font: inherit; font-weight: 760; min-height: 3rem; color: var(--color-on-accent, HighlightText); background: var(--color-accent, Highlight); padding-inline: clamp(.75rem, 2vw, 1.6rem); cursor: pointer; text-decoration: none; }
-          #public-opening .opening-home .opening-action { flex: 1 1 auto; min-height: 3.5rem; font-size: 1.125rem; }
           #public-opening .opening-discover { padding: 2rem 1rem; max-width: 80rem; margin-inline: auto; }
           #public-opening .opening-discover h1, #public-opening:lang(en) .opening-discover h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); letter-spacing: -.045em; line-height: 1.25; }
           #public-opening .opening-discover nav { display: flex; flex-wrap: wrap; gap: .25rem clamp(.25rem, 1.2vw, 1.25rem); border-block-end: 1px solid var(--color-line, GrayText); margin-block-end: .75rem; }
@@ -219,41 +211,29 @@
           #public-opening .opening-discover nav a:is([aria-current], :hover) { border-color: currentColor; color: var(--folio-action, LinkText); }
           #public-opening form { margin-block: 1.25rem; display: flex; align-items: stretch; gap: .5rem; max-width: 42rem; }
           #public-opening input { flex: 1 1 auto; min-width: 0; color: inherit; background: var(--color-card, Canvas); border: 1px solid var(--color-line-strong, GrayText); border-radius: .625rem; font: inherit; padding: .65rem; }
-          @media (min-width: 540px) { #public-opening .opening-home .opening-action { flex: none; } }
-          @media (min-width: 768px) {
-            #public-opening .opening-home { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); gap: clamp(2.25rem, 4.7vw, 4.75rem); padding-block: clamp(3rem, 6vw, 5.75rem); }
-            #public-opening figure { grid-area: 1 / 2; }
-            #public-opening .opening-copy { grid-row: 1; grid-column: 1; padding-block: 0 1.5rem; }
-            #public-opening h1 { font-size: clamp(3.25rem, 6.75vw, 4.25rem); }
-            #public-opening:lang(en) h1 { font-size: clamp(2.15rem, 4.7vw, 3.3rem); }
-          }
-          @media (min-width: 1024px) {
-            #public-opening h1 { font-size: clamp(2.75rem, 3.5vw + 2.2rem, 5.35rem); }
-            #public-opening:lang(en) h1 { font-size: clamp(2.625rem, 4.35vw, 4.15rem); }
-          }
         </style>
         <header>
           <a href="/"><img src="/brand/jewel-atelier-v1/favicon-32.png" width="28" height="28" alt="">ToonStudio</a>
           <a href="/studio" data-en="My work">내 작업</a>
-          <a href="/production" data-en="Series">연재 관리</a>
+          <a class="opening-browse" href="/discover" data-en="Discover">작품 찾기</a>
+          <a class="opening-series" href="/production" data-en="Series">연재 관리</a>
         </header>
-        <div class="opening-home">
-          <figure>
-            <picture>
-              <source media="(max-width: 480px)" srcset="/brand/ink-tide/courier-small.jpg">
-              <img class="opening-art" src="/brand/ink-tide/courier.jpg" srcset="/brand/ink-tide/courier-small.jpg 768w, /brand/ink-tide/courier.jpg 1536w" sizes="(max-width: 767px) 94vw, (max-width: 1536px) 55vw, 810px" width="1536" height="1024" fetchpriority="high" alt="">
-            </picture>
-            <figcaption aria-hidden="true"><span data-en="Draw">그리기</span><span data-en="Panels">컷·말풍선</span><span data-en="Review">팀 검수</span><span data-en="Schedule">연재 관리</span></figcaption>
-          </figure>
-          <div class="opening-copy">
-            <h1><span data-en="From sketch">첫 컷부터</span> <span data-en="to series.">연재까지.</span></h1>
-            <p data-en="Draw your webtoon, review it together and plan the next deadline.">웹툰을 그리고, 함께 고치고, 마감을 챙겨요.</p>
-            <div class="opening-actions">
-              <a class="opening-action" href="/create"><span data-en="Start drawing">바로 그리기</span><span aria-hidden="true">→</span></a>
-              <a href="/discover" data-en="Browse webtoons">작품 둘러보기</a>
-            </div>
+        <section class="opening-home home-cover" aria-labelledby="public-home-title">
+          <picture class="home-cover__scene">
+            <source media="(width &lt; 768px)" srcset="/brand/ink-tide/scenes/courier-cover-portrait-450.webp 450w, /brand/ink-tide/scenes/courier-cover-portrait-810.webp 810w, /brand/ink-tide/scenes/courier-cover-portrait-1422.webp 1422w" sizes="100vw" width="810" height="1440">
+            <source srcset="/brand/ink-tide/scenes/courier-cover-1280.webp 1280w, /brand/ink-tide/scenes/courier-cover-1920.webp 1920w, /brand/ink-tide/scenes/courier-cover-2720.webp 2720w" sizes="100vw" width="1280" height="720">
+            <img class="opening-art home-cover__art" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="1280" height="720" alt="" aria-hidden="true" fetchpriority="high">
+          </picture>
+          <div class="home-cover__narration">
+            <h1 id="public-home-title" class="home-cover__title" data-en="From sketch to series.">첫 컷부터 연재까지.</h1>
+            <p class="home-cover__detail" data-en="Draw your webtoon, review it together and plan the next deadline.">웹툰을 그리고, 함께 고치고, 마감을 챙겨요.</p>
+            <p class="home-cover__meta" data-en="In beta · no payment yet · built by one person">베타 운영 중 · 지금은 결제 없음 · 1인 개발</p>
           </div>
-        </div>
+          <div class="home-cover__dock">
+            <a class="scene-action home-cover__start" data-tone="fill" data-home-action="draw" href="/create"><span class="home-cover__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg></span><span data-en="Draw">그리기</span></a>
+            <a class="scene-action home-cover__team" data-home-action="team" href="/production"><span class="home-cover__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="7" r="3"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M17 4a3 3 0 0 1 0 6m5 11v-2a5 5 0 0 0-4-5"/></svg></span><span data-en="Start team review">팀 협업·승인 시작</span></a>
+          </div>
+        </section>
         <div class="opening-discover">
           <h1 data-en="Find your next story">다음 이야기를 찾아요</h1>
           <form role="search" action="/search" method="get">

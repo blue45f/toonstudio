@@ -48,12 +48,16 @@ export function stageAppResources(html: string, openingStyles: string, pick: str
     .replace(/<div class="opening-discover">[\s\S]*?<\/nav>/u, (nav) => nav + pick);
 }
 
-export function preparePublicOpening(html: string, root: string): string {
+export function preparePublicOpening(html: string, root: string, stage = true): string {
   if (!THEME.test(html)) return html;
   const styles = readFileSync(join(root, "src/app/styles/design-themes.css"), "utf8");
   const css = readFileSync(join(root, "config/public-opening.css"), "utf8");
+  const cover = readFileSync(join(root, "src/domains/marketing/home-scene-reel/home-cover.css"), "utf8");
+  const shared = html.replace("/* HOME_COVER_STYLES */", () => cover);
+  const palette = openingPalette(styles) + css;
+  if (!stage) return shared.replace(/(<section id="public-opening"[^>]*>\s*<style>)/u, (tag) => tag + palette);
   const snapshot = join(root, "public/data/home.json");
   // 카탈로그를 생략한 부분 빌드에도 검색과 바로가기는 그대로 남긴다.
   const pick = existsSync(snapshot) ? openingPick(JSON.parse(readFileSync(snapshot, "utf8"))) : "";
-  return stageAppResources(html, openingPalette(styles) + css, pick);
+  return stageAppResources(shared, palette, pick);
 }
