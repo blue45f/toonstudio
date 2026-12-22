@@ -22,11 +22,12 @@ type RouteCanvas = Pick<
   | "fillStyle"
   | "strokeStyle"
   | "font"
-  | "measureText"
   | "fillText"
   | "textAlign"
   | "textBaseline"
->;
+> & {
+  measureText(text: string): { readonly width: number };
+};
 
 export interface Office2dRouteGuideOptions {
   readonly sprinting?: boolean;
