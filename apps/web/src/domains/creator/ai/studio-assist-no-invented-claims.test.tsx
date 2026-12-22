@@ -439,6 +439,15 @@ describe("한 번에 대본에 넣는 연출 버튼", () => {
   });
 });
 
+it("다른 회사 이름을 붙인 도구 모음 대신 이 화로 만들 글을 고르게 한다", () => {
+  render(card(SCRIPT, () => {}));
+  const assist = screen.getByTestId("studio-webtoon-production-assist-panel");
+  expect(within(assist).getByTestId("studio-episode-materials-panel")).toBeTruthy();
+  // 예전 도구 모음은 AI가 답하지 못해도 다른 회사와 모델의 이름을 붙인 줄을 대본에 넣었다.
+  const borrowed = /REA|AST|브라우저 캡처|워크벤치|도파민|완독률|GlimNavi|그림나비|KAISTORY|Snaptoon|Komiko|TooToon|GenToon|Krea|Spline|Boords|Cotrans|VRoid|Civitai|Suno|ElevenLabs|Runway|Live2D|Recraft|Tapas|리디|Mixamo|Eagle|Haiku|Sonnet|Opus|Claude/u;
+  expect(visibleLines(assist).filter((line) => borrowed.test(line))).toEqual([]);
+});
+
 describe("AI를 기다리는 동안 고친 대본", () => {
   it("기다리는 동안 쓴 글이 사라지지 않는다", async () => {
     let settle: (value: ReturnType<typeof liveReply>) => void = () => {};

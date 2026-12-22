@@ -2,9 +2,11 @@ import type { ReactElement } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { AssistCopyStatus } from "./assist/AssistCopyStatus";
 import { findDialogueCut, readScriptNotes, replaceCutDialogue } from "./assist/script-cut-lines";
+import { useCopyFeedback } from "./assist/use-copy-feedback";
 
-import type { EpisodeCheckCard, EpisodeCheckDetail, EpisodeCheckReport } from "./assist/assist-webtoon-episodic-doctor";
+import type { EpisodeCard, EpisodeCopy, EpisodeDetail, EpisodeReport } from "./assist/episode-ai-task";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -17,17 +19,17 @@ interface ReportActions {
 }
 
 /** 누른 뒤에도 초점이 남도록 disabled 대신 aria-disabled로 끝난 일을 나타낸다. */
-function ScriptButton({ done, label, describedBy, onClick }: {
-  readonly done: boolean;
+function CardButton({ done = false, label, describedBy, onClick }: {
+  readonly done?: boolean;
   readonly label: string;
-  /** 같은 단추가 여럿일 때 무엇을 넣는 단추인지 이름 앞에 붙이는 말. */
+  /** 같은 단추가 여럿일 때 무엇에 쓰는 단추인지 이름 앞에 붙이는 말. */
   readonly describedBy?: string;
   readonly onClick: () => void;
 }): ReactElement {
   return (
     <button
       type="button"
-      aria-disabled={done}
+      aria-disabled={done || undefined}
       aria-label={describedBy ? `${describedBy}: ${label}` : undefined}
       onClick={done ? undefined : onClick}
       className={cn(
@@ -42,8 +44,8 @@ function ScriptButton({ done, label, describedBy, onClick }: {
   );
 }
 
-function Details({ details }: { readonly details: readonly EpisodeCheckDetail[] }): ReactElement | null {
-  const bt = useBilingual("StudioEpisodeCheckReport");
+function Details({ details }: { readonly details: readonly EpisodeDetail[] }): ReactElement | null {
+  const bt = useBilingual("StudioEpisodeReport");
   if (details.length === 0) return null;
   return (
     <dl className="flex flex-wrap gap-x-3 gap-y-0.5 leading-relaxed">
@@ -57,38 +59,56 @@ function Details({ details }: { readonly details: readonly EpisodeCheckDetail[] 
   );
 }
 
-function Card({ card, script, onAppendNote, onReplaceDialogue }: ReportActions & { readonly card: EpisodeCheckCard }): ReactElement {
-  const bt = useBilingual("StudioEpisodeCheckReport");
+/** 그대로 복사해 쓸 글과 복사 단추. */
+function CopyText({ text, title }: { readonly text: string; readonly title: string }): ReactElement {
+  const bt = useBilingual("StudioEpisodeReport");
+  const { canCopy, copy, copied, failed } = useCopyFeedback<"text">();
+  return (
+    <>
+      <p className="whitespace-pre-line rounded-lg bg-raised p-2 leading-relaxed text-fg">{text}</p>
+      {canCopy ? (
+        <CardButton describedBy={title} label={copied ? bt("복사했어요", "Copied") : bt("복사하기", "Copy")} onClick={() => copy("text", text)} />
+      ) : null}
+      <AssistCopyStatus copied={copied !== null} failed={failed} />
+    </>
+  );
+}
+
+function Card({ card, script, onAppendNote, onReplaceDialogue }: ReportActions & { readonly card: EpisodeCard }): ReactElement {
+  const bt = useBilingual("StudioEpisodeReport");
   const nameCut = (cut: number) => bt("컷 {cut}", "Cut {cut}").replace("{cut}", String(cut));
-  const { rewrites, originalLine = "", stageLine } = card;
+  const { cutNumber = 0, previousCutNumber, name, tag, text, rewrites, originalLine = "", stageLine } = card;
   // 한 대사를 바꾼 뒤에도 다른 표현으로 다시 바꿀 수 있도록 고쳐 쓴 대사로도 컷을 찾는다.
-  const dialogueCut = rewrites ? findDialogueCut(script, [originalLine, ...rewrites.map(({ text }) => text)], card.cutNumber) : null;
-  const cut = nameCut(dialogueCut ?? card.cutNumber);
-  const place = card.previousCutNumber ? `${nameCut(card.previousCutNumber)} → ${cut}` : cut;
+  const dialogueCut = rewrites ? findDialogueCut(script, [originalLine, ...rewrites.map((rewrite) => rewrite.text)], cutNumber) : null;
+  const cut = cutNumber ? nameCut(dialogueCut ?? cutNumber) : "";
+  const place = previousCutNumber ? `${nameCut(previousCutNumber)} → ${cut}` : cut;
+  const heading = [place, name].filter(Boolean).join(" · ");
+  const tagText = tag ? bt(...tag) : "";
   const note = stageLine ? `[${place}] ${stageLine}` : "";
   const isNoteAdded = readScriptNotes(script).includes(note);
 
   return (
     <li className="flex flex-col gap-1.5 rounded-lg border border-line bg-panel/80 p-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <strong className="text-fg">{card.speaker ? `${place} · ${card.speaker}` : place}</strong>
-        {card.tag ? <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-fg-2">{bt(...card.tag)}</span> : null}
+        <strong className="text-fg">{heading || tagText}</strong>
+        {heading && tagText ? <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-fg-2">{tagText}</span> : null}
       </div>
       {originalLine ? <p className="border-l-2 border-line pl-2 text-fg-2">“{originalLine}”</p> : null}
+      {text ? <CopyText text={text} title={heading || tagText} /> : null}
       <Details details={card.details} />
       {rewrites ? (
         <ul className="flex flex-col gap-1.5">
-          {rewrites.map(({ label, text }) => {
-            const isUsed = dialogueCut !== null && replaceCutDialogue(script, dialogueCut, text) === script;
+          {rewrites.map((rewrite) => {
+            const isUsed = dialogueCut !== null && replaceCutDialogue(script, dialogueCut, rewrite.text) === script;
             return (
-              <li key={label[0]} className="flex flex-col gap-1 rounded-lg bg-raised p-2">
-                <p><span className="font-semibold text-fg">{bt(...label)}: </span>“{text}”</p>
+              <li key={rewrite.label[0]} className="flex flex-col gap-1 rounded-lg bg-raised p-2">
+                <p><span className="font-semibold text-fg">{bt(...rewrite.label)}: </span>“{rewrite.text}”</p>
                 {dialogueCut === null ? null : (
-                  <ScriptButton
+                  <CardButton
                     done={isUsed}
-                    describedBy={bt(...label)}
+                    describedBy={bt(...rewrite.label)}
                     label={isUsed ? bt("대본에 넣었어요", "In the script") : bt("이 대사로 바꾸기", "Use this line")}
-                    onClick={() => onReplaceDialogue(dialogueCut, text)}
+                    onClick={() => onReplaceDialogue(dialogueCut, rewrite.text)}
                   />
                 )}
               </li>
@@ -107,7 +127,7 @@ function Card({ card, script, onAppendNote, onReplaceDialogue }: ReportActions &
       {note ? (
         <>
           <p className="text-fg-2"><span className="font-semibold text-fg">{bt("할 일", "To do")}: </span>{stageLine}</p>
-          <ScriptButton
+          <CardButton
             done={isNoteAdded}
             label={isNoteAdded ? bt("대본에 메모로 넣었어요", "Added to the script") : bt("대본에 메모로 넣기", "Add to script as a note")}
             onClick={() => onAppendNote(note)}
@@ -118,9 +138,12 @@ function Card({ card, script, onAppendNote, onReplaceDialogue }: ReportActions &
   );
 }
 
-/** 연재 점검 한 항목의 AI 결과: 요약, 화 전체에 걸리는 값, 손볼 컷. */
-export function StudioEpisodeCheckReport({ report, ...actions }: ReportActions & { readonly report: EpisodeCheckReport }): ReactElement {
-  const bt = useBilingual("StudioEpisodeCheckReport");
+/** 대본을 읽은 AI의 답: 요약, 화 전체에 걸리는 값, 컷이나 글마다 하나씩 둔 카드. */
+export function StudioEpisodeReport({ report, noCards, ...actions }: ReportActions & {
+  readonly report: EpisodeReport;
+  readonly noCards: EpisodeCopy;
+}): ReactElement {
+  const bt = useBilingual("StudioEpisodeReport");
   return (
     <div className="flex flex-col gap-2">
       {report.summary ? <p className="font-semibold leading-relaxed text-fg">{report.summary}</p> : null}
@@ -130,7 +153,7 @@ export function StudioEpisodeCheckReport({ report, ...actions }: ReportActions &
           {report.cards.map((card, index) => <Card key={index} card={card} {...actions} />)}
         </ul>
       ) : (
-        <p className="text-fg-2">{bt("AI 답에 손볼 컷이 없어요.", "The AI reply picked no cuts.")}</p>
+        <p className="text-fg-2">{bt(...noCards)}</p>
       )}
     </div>
   );

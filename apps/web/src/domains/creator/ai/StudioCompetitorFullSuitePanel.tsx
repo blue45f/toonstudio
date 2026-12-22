@@ -57,7 +57,6 @@ import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-produ
 import { DIRECTION_CARD_CLASS, StudioAssistDirectionSection } from "./StudioAssistDirectionSection";
 import { StudioAssistResultSource } from "./StudioAssistResultSource";
 import { StudioPhase6EcosystemSuitePanel } from "./StudioEcosystemSuitePanel";
-import { StudioRea15PlatformsWorkbenchPanel } from "./StudioRea15PlatformsWorkbenchPanel";
 import { useAssistTemplateRun, type AssistRunStatus } from "./use-assist-template-run";
 
 export type CompetitorSuiteTabId =
@@ -573,11 +572,6 @@ export function StudioCompetitorFullSuitePanel({
       </div>
 
       <StudioPhase6EcosystemSuitePanel
-        assistInput={assistInput}
-        onAppendDirectionLine={onAppendDirectionLine}
-      />
-
-      <StudioRea15PlatformsWorkbenchPanel
         assistInput={assistInput}
         onAppendDirectionLine={onAppendDirectionLine}
       />

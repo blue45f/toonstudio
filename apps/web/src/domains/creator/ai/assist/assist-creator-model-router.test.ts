@@ -84,9 +84,9 @@ describe("assist-creator-model-router (Task-Aware Smart Model Router)", () => {
 
   it("작업 목록의 개수와, 작업마다 고른 모델을 검증한다", () => {
     const summary = summarizeCreatorModelRouterCatalog();
-    expect(summary.totalTasks).toBe(148);
+    expect(summary.totalTasks).toBe(149);
     expect(summary.byProfile["fast-inline"]).toBe(38);
-    expect(summary.byProfile["creative-production"]).toBe(74);
+    expect(summary.byProfile["creative-production"]).toBe(75);
     expect(summary.byProfile["deep-architecture"]).toBe(36);
 
     expect(

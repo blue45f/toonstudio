@@ -50,6 +50,7 @@ import type {
   GenvasPosePresetId,
 } from "./studio-webtoon-storyboard-pipeline";
 import { StudioCompetitorFullSuitePanel } from "./StudioCompetitorFullSuitePanel";
+import { StudioEpisodeMaterialsPanel } from "./StudioEpisodeMaterialsPanel";
 import { StudioOneClickDirectionBar } from "./StudioOneClickDirectionBar";
 import { ProductionAssistWardrobeTab, ProductionAssistWeatherTab } from "./StudioProductionAssistWardrobeWeatherTabs";
 import { StudioWebtoonEpisodicDoctorPanel } from "./StudioWebtoonEpisodicDoctorPanel";
@@ -624,6 +625,8 @@ export function StudioWebtoonProductionAssistPanel({
         onAppendDirectionLine={appendScriptNote}
         onReplaceCutDialogue={(cutNumber, line) => onApplyScript(replaceCutDialogue(scriptInput, cutNumber, line))}
       />
+
+      <StudioEpisodeMaterialsPanel assistInput={assistInput} onAppendDirectionLine={appendScriptNote} />
 
       <StudioCompetitorFullSuitePanel assistInput={assistInput} onAppendDirectionLine={appendScriptNote} />
     </div>

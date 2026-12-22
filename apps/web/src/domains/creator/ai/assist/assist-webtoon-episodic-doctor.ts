@@ -1,35 +1,15 @@
 /**
  * 연재 점검. AI가 대본 글을 읽고, 고른 항목에서 손볼 컷과 할 일을 찾는다.
  *
- * - AI는 그림도 독자 자료도 받지 않는다. 그래서 점수나 독자 반응은 묻지 않고 컷마다 이유와 할 일만 받는다.
- * - AI가 답하기 전에 보여 줄 예시를 두지 않는다. 예시는 작가의 인물을 두고 내린 판정처럼 읽히고 대본에도 들어간다.
+ * AI는 그림도 독자 자료도 받지 않는다. 그래서 점수나 독자 반응은 묻지 않고 컷마다 이유와 할 일만 받는다.
  */
 import { z } from "zod";
 
-import {
-  ASSIST_DEFAULT_MODEL_ID,
-  assistModelInfo,
-  assistModelSupportsEffort,
-  estimateAssistCostUsd,
-  type AssistTokenUsage,
-} from "@/shared/ai/assist/assist-models";
-import { resolveAssistRequestModel } from "@/shared/ai/assist/assist-protocol";
-import { resolveAssistRoute } from "@/shared/ai/assist/assist-route";
 import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
-import { AssistBudgetError, assistParse } from "@/shared/ai/assist/assist-transport";
-import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
-import { UserAiTransportError } from "@/shared/ai/user-ai-transport-error";
 
-import { resolveCreatorTaskModelRoute, type AssistCreatorTaskId } from "./assist-creator-model-router";
-import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
-import { describeAssistScript, describeAssistStory, SCRIPT_ONLY_RULE } from "./assist-script-context";
-import { readScriptCuts, unwrapQuotes } from "./script-cut-lines";
-
-import type { WebtoonProductionAssistInput } from "./assist-webtoon-production-schemas";
-import type { AiRecoveryCode } from "@/shared/ai/ai-recovery-code";
-import type Anthropic from "@anthropic-ai/sdk";
-
-type Copy = readonly [ko: string, en: string];
+import { SCRIPT_ONLY_RULE } from "./assist-script-context";
+import { detail, episodeTaskFactory, MAX_EPISODE_TEXT_CHARS, measure, type EpisodeCopy, type EpisodeTask } from "./episode-ai-task";
+import { unwrapQuotes } from "./script-cut-lines";
 
 export type EpisodeCheckId =
   | "reading-flow"
@@ -42,159 +22,19 @@ export type EpisodeCheckId =
   | "shoes-ground"
   | "crowd-depth";
 
-export interface EpisodeCheckDetail {
-  readonly label: Copy;
-  readonly text: string;
-}
-
-export interface EpisodeCheckCard {
-  readonly cutNumber: number;
-  /** 두 컷을 견준 카드면 앞 컷 번호. */
-  readonly previousCutNumber?: number;
-  readonly speaker?: string;
-  readonly tag?: Copy;
-  readonly details: readonly EpisodeCheckDetail[];
-  /** 대본에 적힌 대사. 고쳐 쓴 대사를 넣을 컷을 찾는 데 쓴다. */
-  readonly originalLine?: string;
-  readonly rewrites?: readonly EpisodeCheckDetail[];
-  /** 대본에 메모로 넣을 할 일. 컷 번호는 화면이 붙인다. */
-  readonly stageLine?: string;
-}
-
-export interface EpisodeCheckReport {
-  readonly summary: string;
-  readonly details: readonly EpisodeCheckDetail[];
-  readonly cards: readonly EpisodeCheckCard[];
-}
-
-export interface EpisodeCheckResult {
-  readonly ok: true;
-  readonly report: EpisodeCheckReport;
-  readonly modelUsed: string;
-  readonly usage: AssistTokenUsage;
-  readonly estimatedCostUsd: number;
-}
-
-/** `message`는 앱이 쓴 설명일 때만 담는다. */
-export interface EpisodeCheckFailure {
-  readonly ok: false;
-  readonly code: AiRecoveryCode;
-  readonly message?: string;
-}
-
-export interface EpisodeCheck {
-  readonly id: EpisodeCheckId;
-  readonly label: Copy;
-  readonly note: Copy;
-  readonly about: Copy;
-  readonly run: (input: WebtoonProductionAssistInput, signal?: AbortSignal) => Promise<EpisodeCheckResult | EpisodeCheckFailure>;
-}
-
-interface CheckDefinition<T> extends Omit<EpisodeCheck, "run"> {
-  readonly task: AssistCreatorTaskId;
-  readonly role: string;
-  readonly ask: readonly string[];
-  readonly schema: z.ZodType<T>;
-  readonly read: (reply: T) => EpisodeCheckReport;
-}
-
-const MAX_OUTPUT_TOKENS = 4_000;
-const MAX_CARDS = 4;
-const MAX_TEXT_CHARS = 400;
-
 const REPLY_RULE = [
   "- items에는 가장 손볼 필요가 큰 컷부터 최대 4개만 적으세요. 해당하는 컷이 없으면 비우고 summaryKo에 이유를 적으세요.",
   "- summaryKo는 대본 전체를 읽은 결론 한 문장입니다.",
   "- stageLineKo는 작업하는 사람이 그 컷에서 할 일 한 문장입니다. 컷 번호는 앱이 붙이니 적지 마세요.",
 ].join("\n");
 
-const detail = (ko: string, en: string, text: string): EpisodeCheckDetail => ({ label: [ko, en], text });
-
-/** 숫자에 단위를 붙인다. 범위를 벗어난 값은 고쳐 쓰지 않고 뺀다. */
-function measure(value: number, min: number, max: number, unit = ""): string {
-  return value >= min && value <= max ? `${Math.round(value * 100) / 100}${unit}` : "";
-}
+const defineCheck = episodeTaskFactory<EpisodeCheckId>(`${REPLY_RULE}\n${SCRIPT_ONLY_RULE}`);
 
 /** 대사만 남긴다. AI가 이름이나 따옴표를 붙여 보내기도 한다. */
 function readSpokenText(line: string, speaker: string): string {
-  const text = cleanSingleLineText(line, MAX_TEXT_CHARS);
+  const text = cleanSingleLineText(line, MAX_EPISODE_TEXT_CHARS);
   const isNamed = speaker && [":", "："].some((colon) => text.startsWith(speaker + colon));
   return unwrapQuotes(isNamed ? text.slice(speaker.length + 1) : text);
-}
-
-function tidyDetails(details: readonly EpisodeCheckDetail[]): EpisodeCheckDetail[] {
-  return details
-    .map(({ label, text }) => ({ label, text: cleanSingleLineText(text, MAX_TEXT_CHARS) }))
-    .filter(({ text }) => text);
-}
-
-/** 화면에 쓸 만큼만 남긴다. 대본에 없는 컷을 가리킨 카드는 엉뚱한 컷에 메모를 붙이므로 뺀다. */
-function tidyReport(report: EpisodeCheckReport, cutCount: number): EpisodeCheckReport {
-  const isInScript = (cut: number) => Number.isInteger(cut) && cut >= 1 && cut <= cutCount;
-  return {
-    summary: cleanSingleLineText(report.summary, MAX_TEXT_CHARS),
-    details: tidyDetails(report.details),
-    cards: report.cards
-      .filter((card) => isInScript(card.cutNumber))
-      .slice(0, MAX_CARDS)
-      .map(({ previousCutNumber, ...card }) => ({
-        ...card,
-        ...(previousCutNumber && isInScript(previousCutNumber) && previousCutNumber < card.cutNumber ? { previousCutNumber } : {}),
-        details: tidyDetails(card.details),
-        ...(card.rewrites ? { rewrites: tidyDetails(card.rewrites) } : {}),
-        ...(card.stageLine === undefined ? {} : { stageLine: cleanSingleLineText(card.stageLine, MAX_TEXT_CHARS) }),
-      })),
-  };
-}
-
-function describeFailure(error: unknown, isManaged: boolean): EpisodeCheckFailure {
-  if (error instanceof AssistBudgetError) return { ok: false, code: "not_configured", message: error.message };
-  if (!(error instanceof UserAiTransportError)) return { ok: false, code: "network_error" };
-  // authentication은 ToonStudio AI에 로그인하지 않았을 때도, 내 키가 거절당했을 때도 온다.
-  const code = error.code === "authentication" ? (isManaged ? "login_required" : "not_configured")
-    : error.code === "all-free-exhausted" ? "free_exhausted"
-      : error.code === "not-configured" ? "not_configured" : "http_error";
-  return { ok: false, code, message: error.message };
-}
-
-async function requestCheck<T>(
-  check: CheckDefinition<T>,
-  input: WebtoonProductionAssistInput,
-  signal?: AbortSignal,
-): Promise<EpisodeCheckResult | EpisodeCheckFailure> {
-  const route = resolveAssistRoute();
-  const model = resolveAssistRequestModel(resolveCreatorTaskModelRoute(check.task).model, route.model || ASSIST_DEFAULT_MODEL_ID);
-  const request: Anthropic.MessageCreateParamsNonStreaming = {
-    model,
-    max_tokens: MAX_OUTPUT_TOKENS,
-    system: [{ type: "text", text: `${check.role}\n${REPLY_RULE}\n${SCRIPT_ONLY_RULE}`, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: [...describeAssistStory(input), ...describeAssistScript(input.scriptText), "", ...check.ask].join("\n") }],
-    ...(assistModelSupportsEffort(model) ? { output_config: { effort: "low" as const } } : {}),
-  };
-  try {
-    const { message, parsed } = await assistParse(route, request, check.schema, {
-      signal,
-      capUsd: estimateStructuredCostCapUsd({ model, request, schema: check.schema }),
-    });
-    const report = tidyReport(check.read(parsed), readScriptCuts(input.scriptText ?? "").length);
-    if (!report.summary && report.cards.length === 0) return { ok: false, code: "parse_error" };
-    const actualModel = message.model || model;
-    const usage = toAssistTokenUsage(message.usage);
-    return {
-      ok: true,
-      report,
-      modelUsed: assistModelInfo(actualModel)?.id ?? actualModel,
-      usage,
-      estimatedCostUsd: estimateAssistCostUsd(actualModel, usage)?.usd ?? 0,
-    };
-  } catch (error) {
-    return describeFailure(error, route.managed === true);
-  }
-}
-
-function defineCheck<T>(check: CheckDefinition<T>): EpisodeCheck {
-  const { id, label, note, about } = check;
-  return { id, label, note, about, run: (input, signal) => requestCheck(check, input, signal) };
 }
 
 const VOICE_FIT_LABELS = {
@@ -234,10 +74,10 @@ const REAL_DETAIL_LABELS = {
   writing: ["글자와 화면", "Writing and screens"],
 } as const;
 
-const keysOf = <K extends string>(labels: Readonly<Record<K, Copy>>) => Object.keys(labels) as [K, ...K[]];
+const keysOf = <K extends string>(labels: Readonly<Record<K, EpisodeCopy>>) => Object.keys(labels) as [K, ...K[]];
 const CUT_FIELDS = { cutNumber: z.number(), stageLineKo: z.string() };
 
-export const EPISODE_CHECKS: readonly EpisodeCheck[] = [
+export const EPISODE_CHECKS: readonly EpisodeTask<EpisodeCheckId>[] = [
   defineCheck({
     id: "reading-flow",
     label: ["읽는 흐름", "Reading flow"],
@@ -314,7 +154,7 @@ export const EPISODE_CHECKS: readonly EpisodeCheck[] = [
         const rewrite = (ko: string, en: string, line: string) => detail(ko, en, readSpokenText(line, speaker));
         return {
           cutNumber: item.cutNumber,
-          speaker,
+          name: speaker,
           tag: VOICE_FIT_LABELS[item.fit],
           details: [detail("이유", "Why", item.reasonKo), detail("말하지 않은 속마음", "What they leave unsaid", item.innerWishKo)],
           originalLine: readSpokenText(item.originalLineKo, speaker),
