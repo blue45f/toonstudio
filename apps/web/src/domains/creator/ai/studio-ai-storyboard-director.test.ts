@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { WebtoonScrollPacingSimulator } from "../assistant/webtoon-scroll-pacing-simulator";
 import { TENSION_MAP_CONFIG } from "../assistant/webtoon-tension-map";
 
 import { loadEffectiveStudioAiSettings } from "./studio-ai-settings";
@@ -241,6 +242,28 @@ describe("StudioAiStoryboardDirector", () => {
     const plan = director.toStudioStoryboardPlan(directed);
     expect(plan.shots.length).toBeGreaterThanOrEqual(3);
     expect(plan.shots[0]?.beatId).toBe("directed-beat-1");
+  });
+
+  it("컷 사이 여백은 시간이나 장소가 바뀌기 앞에서 가장 넓고, 앱의 스크롤 점검에서도 좁다는 말이 나오지 않는다", () => {
+    const directed = director.direct("민지가 창밖을 본다.\n준호가 주먹을 날린다!\n다음 날, 텅 빈 교실.\n문이 닫힌다.");
+    expect(directed.cuts.map(({ scrollGapAfterPx }) => scrollGapAfterPx)).toEqual([300, 600, 300, 400]);
+
+    let bottomY = 0;
+    const panels = director.toStudioStoryboardPlan(directed).shots.map((shot) => {
+      const topY = bottomY;
+      bottomY = topY + shot.estimatedHeightPx + shot.scrollGapAfterPx;
+      return { id: shot.id, topY, bottomY: topY + shot.estimatedHeightPx, heightPx: shot.estimatedHeightPx };
+    });
+    expect(new WebtoonScrollPacingSimulator().analyze(panels, bottomY).beats.map(({ beatType }) => beatType)).toEqual([
+      "dialogue-beat", "scene-transition", "dialogue-beat",
+    ]);
+  });
+
+  it("동작 컷의 조언은 콘티가 정한 여백과 반대로 말하지 않는다", () => {
+    const [punch, next] = director.direct("준호가 주먹을 날린다!\n민지가 쓰러진다.").cuts;
+    expect(punch!.scrollGapAfterPx).toBeLessThan(next!.scrollGapAfterPx);
+    expect(punch!.creatorCoachingTip).not.toMatch(/여백을 넓혀/u);
+    expect(punch!.creatorCoachingTip).toMatch(/가까이 붙여/u);
   });
 
   it("작화 계획의 컷 높이와 여백은 콘티가 정한 값을 따른다", () => {

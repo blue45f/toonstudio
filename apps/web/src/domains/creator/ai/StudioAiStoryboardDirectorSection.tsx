@@ -680,7 +680,7 @@ export function StudioAiStoryboardDirectorSection({
                     <p className="rounded bg-raised px-2 py-1 text-xs tabular-nums text-fg-2">
                       {cut.creatorCoachingTip} (말풍선 여백{" "}
                       {Math.round((cut.reserveDialogueAreaRatio ?? 0.15) * 100)}% · 스크롤 간격{" "}
-                      {cut.scrollGapAfterPx ?? 100}px)
+                      {cut.scrollGapAfterPx}px)
                     </p>
                   ) : null}
 

@@ -166,8 +166,8 @@ export function StudioContiScrollSimulatorStrip({
           </div>
           <p className="text-fg-3">
             {bt(
-              "틀 하나가 휴대폰 한 화면이에요. 컷 높이와 여백은 800px 폭 원고로 어림해 같은 비율로 줄였어요.",
-              "The frame is one phone screen. Panel heights and gaps are estimates for an 800px-wide page, all drawn at the same scale.",
+              "틀 하나가 휴대폰 한 화면이에요. 컷 높이와 여백은 800px 폭 원고로 어림해 같은 비율로 줄였어요. 여백은 WEBTOON CANVAS 안내서를 따라 최소 200px, 장면이 바뀌면 600px로 잡았어요.",
+              "The frame is one phone screen. Panel heights and gaps are estimates for an 800px-wide page, all drawn at the same scale. Following the WEBTOON CANVAS handbook, gaps are at least 200px, or 600px where the scene changes.",
             )}
           </p>
           {cutsBySpeaker.size > 0 ? (

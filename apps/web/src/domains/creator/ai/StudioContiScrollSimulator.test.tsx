@@ -74,6 +74,7 @@ describe("콘티 세로 스크롤 미리보기", () => {
     expect(ratios("[data-cut-frame]")).toEqual(plan.shots.map(({ estimatedHeightPx }) => `800 / ${estimatedHeightPx}`));
     expect(ratios("[data-cut-gap]")).toEqual(plan.shots.map(({ scrollGapAfterPx }) => `800 / ${scrollGapAfterPx}`));
     expect(cutRows()[0]!.textContent).toContain(`여백 ${plan.shots[0]!.scrollGapAfterPx}px`);
+    expect(screen.getByText(/최소 200px, 장면이 바뀌면 600px/u)).toBeTruthy();
   });
 
   it("샷과 앵글을 코드가 아니라 이름으로 적고, 장면과 말풍선을 따로 보여 준다", () => {

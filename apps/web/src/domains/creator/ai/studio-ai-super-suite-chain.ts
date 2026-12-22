@@ -197,7 +197,7 @@ export function formatStoryboardDirectionMarkdown(
     `- 장면 연출: ${cut.summary}`,
     ...readCutLines(cut).flatMap(formatLine),
     ...(cut.suggestedSfx ? [`- 추천 효과음: ${cut.suggestedSfx}`] : []),
-    `- 하단 스크롤 호흡 여백: ${cut.scrollGapAfterPx ?? 100}px`,
+    `- 하단 스크롤 호흡 여백: ${cut.scrollGapAfterPx}px`,
     `- 작화/배경 프롬프트: \`${cut.artistStylePrompt ?? cut.backgroundPrompt}\``,
     "",
   ]);

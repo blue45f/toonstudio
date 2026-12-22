@@ -17,6 +17,7 @@
 
 import {
   planStudioStoryboard,
+  studioCutGapPx,
   type StudioStoryboardPlan,
   type StudioStoryBeat,
   type StudioStoryBeatKind,
@@ -205,7 +206,7 @@ export interface StoryboardCutPlan {
   readonly compositionGuide?: string;
   readonly sketchIntentApplied?: boolean;
   readonly reserveDialogueAreaRatio?: number;
-  readonly scrollGapAfterPx?: number;
+  readonly scrollGapAfterPx: number;
   readonly creatorCoachingTip?: string;
   readonly panelHeightRatio: number;
 }
@@ -418,7 +419,7 @@ function buildCoachingTip(params: {
   const { cutNum, totalCuts, shotScale, cameraAngle, emotion, sketchApplied, creatorLevel } = params;
   const prefix = sketchApplied ? "[스케치 의도 반영] " : "";
   if (emotion === "rage") {
-    return `${prefix}${shotScale}·${cameraAngle} 구도로 동세 에너지를 살리고, 컷 아래 스크롤 여백을 넓혀 타격의 여운을 남기세요.`;
+    return `${prefix}${shotScale}·${cameraAngle} 구도로 동세 에너지를 살리고, 이어지는 동작 컷은 가까이 붙여 속도를 살리세요.`;
   }
   if (emotion === "shock") {
     return `${prefix}시선이 동공과 표정에 즉시 꽂히도록 배경 디테일을 덜어내고 말풍선은 컷 상단 가장자리에 비켜 배치하세요.`;
@@ -482,15 +483,17 @@ export class StudioAiStoryboardDirector {
       };
     }
 
-    const cuts: StoryboardCutPlan[] = [];
     let sketchMatchedCutCount = 0;
-    lines.forEach((line, index) => {
+    const analyzed = lines.map((line, index) => {
       const cutSketch = options.sketches?.[index] ?? options.defaultSketch ?? null;
       if (cutSketch) sketchMatchedCutCount += 1;
-      cuts.push(
-        this.analyzeLineDirectives(line, index + 1, lines.length, cutSketch, options),
-      );
+      return this.analyzeLineDirectives(line, index + 1, lines.length, cutSketch, options);
     });
+    // 시간이나 장소는 '다음 날' 같은 말이 적힌 컷에서 이미 바뀌어 있으므로, 넓은 여백은 그 앞에 둔다.
+    const cuts = analyzed.map((cut, index): StoryboardCutPlan => ({
+      ...cut,
+      scrollGapAfterPx: studioCutGapPx(cut.beatKind, analyzed[index + 1]?.beatKind === "transition"),
+    }));
 
     const pacingScore = Math.min(100, Math.max(50, 95 - Math.abs(cuts.length - 8) * 3));
 
@@ -550,16 +553,14 @@ export class StudioAiStoryboardDirector {
     );
   }
 
-  /** 디렉팅 결과에서 즉시 `StudioStoryboardPlan`을 생성한다. 컷 높이와 여백은 콘티가 정한 값을 쓴다. */
+  /** 디렉팅 결과에서 즉시 `StudioStoryboardPlan`을 생성한다. 컷 높이는 콘티가 정한 값을 쓴다. */
   public toStudioStoryboardPlan(
     result: StoryboardDirectingResult,
     options: { readonly episodeId?: string | null; readonly sceneId?: string } = {},
   ): StudioStoryboardPlan {
     const plan = planStudioStoryboard(this.toStudioStoryBeats(result, options));
-    const shots = plan.shots.map((shot, index) => {
-      const { panelHeightRatio, scrollGapAfterPx = shot.scrollGapAfterPx } = result.cuts[index]!;
-      return Object.freeze({ ...shot, scrollGapAfterPx, estimatedHeightPx: Math.round(panelHeightRatio * REFERENCE_CUT_HEIGHT_PX) });
-    });
+    const shots = plan.shots.map((shot, index) =>
+      Object.freeze({ ...shot, estimatedHeightPx: Math.round(result.cuts[index]!.panelHeightRatio * REFERENCE_CUT_HEIGHT_PX) }));
     return Object.freeze({
       ...plan,
       shots: Object.freeze(shots),
@@ -573,7 +574,7 @@ export class StudioAiStoryboardDirector {
     totalCuts: number,
     sketch: StoryboardRoughSketchInput | null,
     options: StoryboardDirectingOptions,
-  ): StoryboardCutPlan {
+  ): Omit<StoryboardCutPlan, "scrollGapAfterPx"> & { readonly beatKind: StudioStoryBeatKind } {
     let shotScale: StoryboardShotScale = "medium-shot";
     let cameraAngle: StoryboardCameraAngle = "eye-level";
     let emotion: CharacterEmotionalTone = "calm";
@@ -652,8 +653,6 @@ export class StudioAiStoryboardDirector {
           localeBoost,
       ).toFixed(2),
     );
-    const scrollGapAfterPx =
-      beatKind === "reveal" ? 180 : beatKind === "action" ? 60 : beatKind === "transition" ? 220 : 100;
 
     const staging = (scene || "character reaction and visual acting").slice(0, 80);
     const backgroundPrompt = `Webtoon panel staging for ${staging}, cinematic lighting, clean manhwa cel aesthetic, no speech bubbles, no readable text`;
@@ -691,7 +690,6 @@ export class StudioAiStoryboardDirector {
       compositionGuide,
       sketchIntentApplied: Boolean(sketchIntent),
       reserveDialogueAreaRatio,
-      scrollGapAfterPx,
       creatorCoachingTip,
       panelHeightRatio: heightRatio,
     };

@@ -63,6 +63,12 @@ describe("연재 점검이 AI에 묻는 것", () => {
     await checkOf("character-voice").run({ scriptText: "Minji: Keep your promise." });
     expect(JSON.stringify(parseMock.mock.calls[0]![1])).toContain("대본에 쓰인 언어");
   });
+
+  it("컷 사이 여백은 콘티와 같은 기준으로 묻는다", async () => {
+    replyWith(EPISODE_CHECK_REPLIES["frame-gutter"]);
+    await checkOf("frame-gutter").run(INPUT);
+    expect(JSON.stringify(parseMock.mock.calls[0]![1])).toContain("보통 200 이상, 시간이나 장소가 바뀌면 600~1000");
+  });
 });
 
 describe("연재 점검이 고증을 다루는 법", () => {

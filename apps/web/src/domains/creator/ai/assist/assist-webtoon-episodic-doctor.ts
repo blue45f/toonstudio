@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 
+import { CANVAS_MIN_GUTTER_PX, CANVAS_SCENE_TRANSITION_PX } from "../../assistant/webtoon-scroll-pacing-simulator";
 import { SCRIPT_ONLY_RULE } from "./assist-script-context";
 import { detail, episodeTaskFactory, MAX_EPISODE_TEXT_CHARS, measure, type EpisodeCopy, type EpisodeTask } from "./episode-ai-task";
 import { unwrapQuotes, writeScriptCut } from "./script-cut-lines";
@@ -246,7 +247,7 @@ export const EPISODE_CHECKS: readonly EpisodeTask<EpisodeCheckId>[] = [
       "- frame: 네모는 box, 비스듬한 네모는 slanted, 테두리 없이 화면 가득은 full-bleed, 큰 컷 안의 작은 컷은 inset, 깨지거나 찢긴 테두리는 broken",
       "- borderPx: 테두리 두께(px). 테두리가 없으면 0",
       "- tiltDeg: 컷을 기울일 각도(도). 오른쪽이 올라가면 양수, 내려가면 음수, 기울이지 않으면 0",
-      "- gapPx: 다음 컷까지의 거리(px). 가로 800px 캔버스 기준",
+      `- gapPx: 다음 컷까지의 거리(px). 가로 800px 캔버스 기준으로 보통 ${CANVAS_MIN_GUTTER_PX} 이상, 시간이나 장소가 바뀌면 ${CANVAS_SCENE_TRANSITION_PX.min}~${CANVAS_SCENE_TRANSITION_PX.max}`,
       "- gapColorKo: 다음 컷까지 여백에 칠할 색",
       "- breakOutKo: 컷 밖으로 튀어나오게 그릴 것. 없으면 비우세요.",
       "- reasonKo: 대본의 어떤 글 때문인지",
