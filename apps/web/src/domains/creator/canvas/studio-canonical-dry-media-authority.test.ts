@@ -220,10 +220,29 @@ describe("canonical dry-media renderer selection", () => {
     ["CSP sub colour", { cspBrushExtensions: { strokeColorAndScale: { subColorMixSource: "pressure", subColorMaxMix: 1 } } }, "unsupported-color-dynamics"],
     ["CSP per-stroke colour", { cspBrushExtensions: { strokeColorAndScale: { perStrokeColorJitter: true, strokeHueJitterDeg: 20 } } }, "unsupported-color-dynamics"],
     ["external grain", { grain: { source: { kind: "r8-texture-v1", asset: { assetId: "paper.test", encodedSha256: `sha256:${"a".repeat(64)}`, decodedSha256: `sha256:${"b".repeat(64)}`, byteLength: 2048, mediaType: "image/png", width: 32, height: 32, channel: "luminance", encoding: "r8-unorm" } } } }, "unsupported-grain-source"],
+    // The specialist shader multiplies paper into coverage and knows nothing else.
+    ["height texture", { grain: { amount: 0.6, texture: { mode: "height", depth: 0.6 } } }, "unsupported-grain-texture"],
+    ["texture levels", { grain: { amount: 0.6, texture: { mode: "multiply", depth: 0.6, brightness: 0.2 } } }, "unsupported-grain-texture"],
+    ["inverted texture", { grain: { amount: 0.6, texture: { mode: "multiply", depth: 0.6, invert: true } } }, "unsupported-grain-texture"],
+    ["soft texture", { grain: { amount: 0.6, texture: { mode: "multiply", depth: 0.6, soft: true } } }, "unsupported-grain-texture"],
+    ["texture depth jitter", { grain: { amount: 0.6, texture: { mode: "multiply", depth: 0.6, depthJitter: 0.4 } } }, "unsupported-grain-texture"],
   ])("retains the authored %s renderer without mounting the specialist", (_name, settings, reason) => {
     const authored = { ...dry, brushDynamics: normalizeStudioBrushDynamicsSettings(settings) };
     expect(classifyStudioCanonicalDryMediaElement(authored)).toMatchObject({ status: "ineligible", reason });
     expect(resolveStudioCanonicalDryMediaSelectedElement(authored, authored.id)).toBeNull();
+  });
+
+  it("keeps a multiplied paper texture on the specialist, with or without a pen-driven depth", () => {
+    const textures = [
+      { mode: "multiply", depth: 0.6 },
+      { mode: "multiply", depth: 0.6, depthControl: { source: "pressure", perDab: true } },
+      // Only an eraser stroke reads this switch, and eraser strokes never reach the specialist.
+      { mode: "multiply", depth: 0.6, invertForEraser: true },
+    ];
+    for (const texture of textures) {
+      const authored = { ...dry, brushDynamics: normalizeStudioBrushDynamicsSettings({ grain: { amount: 0.6, texture } }) };
+      expect(classifyStudioCanonicalDryMediaElement(authored).status).toBe("eligible");
+    }
   });
 
   it("only promotes the exact selected topmost eligible freehand and clears its old authority on deselection", () => {

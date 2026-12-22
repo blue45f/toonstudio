@@ -24,6 +24,7 @@ import {
   type StudioDryMediaDynamicDabVariation,
 } from "../brush/studio-dry-media-dynamic-bridge";
 import { STUDIO_STROKE_PAINT_MODEL_BOUNDED_FLOW_V2 } from "../brush/studio-stroke-paint-model";
+import { createStudioBrushDabGrainResolver } from "../brush/studio-brush-texture-pen-depth";
 import {
   classifyStudioCanonicalDryMediaElement,
   studioCanonicalDryMediaDynamicsIneligibilityReason,
@@ -352,6 +353,7 @@ function texturedDabsFromDynamicPlan(
   basePlan: StudioEngineWebGpuTexturedBrushPlan,
   element: DrawEl,
   dynamics: NormalizedStudioBrushDynamicsSettings,
+  strokeSeed: number,
   dabs: readonly StudioDynamicBrushDab[],
 ): readonly StudioEngineWebGpuTexturedBrushDab[] | null {
   if (
@@ -363,9 +365,12 @@ function texturedDabsFromDynamicPlan(
   const [red, green, blue, sourceAlpha] = canonical.color.components;
   const hardness = basePlan.dabs[0]?.tip.hardness ?? canonical.recipe.hardness;
   const grainDepth = basePlan.grain?.depth ?? 0;
+  // Pen-driven paper depth: the same per-dab grain the document renderer picks.
+  const grainForDab = createStudioBrushDabGrainResolver(dynamics.grain, strokeSeed);
   const result: StudioEngineWebGpuTexturedBrushDab[] = [];
   for (let index = 0; index < dabs.length; index += 1) {
     const dab = dabs[index]!;
+    const dabGrain = grainForDab(dab);
     const radius = dab.size / 2;
     const angleRadians = dab.angle * Math.PI / 180;
     const cosine = Math.cos(angleRadians);
@@ -403,7 +408,7 @@ function texturedDabsFromDynamicPlan(
       diameter: Math.fround(dab.size),
       opacity: Math.fround(opacity),
       flow: Math.fround(flow),
-      grainDepth: Math.fround(grainDepth),
+      grainDepth: Math.fround(dabGrain === dynamics.grain ? grainDepth : dabGrain.texture?.depth ?? grainDepth),
       color: Object.freeze({
         space: "linear-srgb",
         alphaMode: "straight",
@@ -564,6 +569,7 @@ export async function compileStudioCanonicalVNextDryMediaProductFrame(
     baseTextured.plan,
     element,
     dynamicPlan.dynamics,
+    dynamicPlan.seed,
     materialDabs,
   );
   if (!texturedDabs) return unavailableResult("textured-plan-rejected", "material-dabs");
