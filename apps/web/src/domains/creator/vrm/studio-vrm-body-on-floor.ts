@@ -1,11 +1,10 @@
 import { Euler, Quaternion, Vector3 } from "three";
 
 import { lowestStudioVrmBodyPointsInPose } from "./studio-vrm-body-surface";
-import { keepStudioVrmLimbEndFacing } from "./studio-vrm-full-body-ik";
-import { bakeStudioVrmRuntimePose, restoreStudioVrmBakedRotation } from "./studio-vrm-pose-bake";
+import { moveStudioVrmLimbEnd } from "./studio-vrm-limb-end";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
-import { solveStudioVrmUserIk, STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
+import { STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
 
 import type { FingerRotationMap, PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { StudioVrmUserIkEffector } from "./studio-vrm-user-ik";
@@ -19,22 +18,8 @@ const MAX_PASSES = 8;
 /** 머리가 큰 캐릭터가 누울 때 목을 더 굽히는 한계(라디안). */
 const MAX_NECK_BEND = 0.6;
 const UP = new Vector3(0, 1, 0);
-const END_EFFECTORS: readonly StudioVrmUserIkEffector[] = ["leftFoot", "rightFoot", "leftHand", "rightHand"];
-
-/** 손·발을 위로 `by`(m)만큼 옮긴다. 손바닥과 발바닥이 향한 쪽은 그대로다. */
-function raiseLimbEnd(rig: VRM, effector: StudioVrmUserIkEffector, by: number): PoseBoneMap {
-  const { upper, lower, end } = STUDIO_VRM_USER_IK_CHAINS[effector];
-  const target = rig.humanoid.getNormalizedBoneNode(end)?.getWorldPosition(new Vector3());
-  const bakedPose = bakeStudioVrmRuntimePose(rig);
-  if (!target || !bakedPose) return {};
-  target.y += by;
-  const solved = solveStudioVrmUserIk(rig, { effector, targetWorld: target, bakedPose })?.bones;
-  if (!solved) return {};
-  const turned = { ...solved, [end]: { rotation: keepStudioVrmLimbEndFacing(bakedPose.bones, solved, effector) } };
-  return Object.fromEntries([upper, lower, end].map((bone) => (
-    [bone, { rotation: restoreStudioVrmBakedRotation(bone, turned[bone]!.rotation!) }]
-  )));
-}
+const FEET: readonly StudioVrmUserIkEffector[] = ["leftFoot", "rightFoot"];
+const END_EFFECTORS: readonly StudioVrmUserIkEffector[] = [...FEET, "leftHand", "rightHand"];
 
 /** 머리의 가장 낮은 점 `lowest`가 `by`(m)만큼 올라오게 목을 굽힌다. `start`는 굽히기 전 목의 회전이다. */
 function bendNeck(neck: Object3D, lowest: Vector3, by: number, start: Quaternion): PoseBoneMap {
@@ -63,24 +48,32 @@ function partsOfEnd(rig: VRM, lowest: ReadonlyMap<VRMHumanBoneName, Vector3>, ef
   return shin && from(end) < from(lower) ? [end, lower] : [end];
 }
 
+export interface StudioVrmFloorContact {
+  /** 바닥에 붙일 발과 손. 적지 않으면 두 발이다. */
+  readonly ends?: readonly StudioVrmUserIkEffector[];
+  /** 서거나 의자에 앉은 자세. 몸이 아니라 `ends`에서 가장 낮은 곳이 바닥이다. */
+  readonly standing?: boolean;
+}
+
 /**
- * 엉덩이 · 무릎 · 등을 바닥에 대는 자세를 지금 캐릭터의 몸에 맞춘다.
+ * 엉덩이 · 무릎 · 등을 바닥에 대거나 두 발로 선 자세를 지금 캐릭터의 몸에 맞춘다.
  *
  * 팔다리 길이와 머리 크기는 캐릭터마다 달라서 같은 각도로는 엉덩이와 두 발이 함께 바닥에 닿지 않고, 팔이 길면 손끝으로 선다.
- * 몸통과 다리가 놓인 가장 낮은 높이를 바닥으로 보고 두 발을 그 높이에 붙이며, 손과 머리는 그 아래로 내려가지 않게 한다.
+ * 몸통과 다리가 놓인 가장 낮은 높이를 바닥으로 보고 `ends`의 발과 손을 그 높이에 붙이며, 나머지 손과 머리는 그 아래로 내려가지 않게 한다.
  * 잠근 팔다리와 목은 옮기지 않으므로 몸통처럼 바닥을 정하는 쪽에 넣는다.
  */
 export function restStudioVrmBodyOnFloor(
   vrm: VRM | null | undefined,
   { bones, fingerEdits }: { readonly bones: PoseBoneMap; readonly fingerEdits?: FingerRotationMap },
   lockedBones: readonly string[] = [],
+  { ends: standsOn = FEET, standing = false }: StudioVrmFloorContact = {},
 ): PoseBoneMap {
   if (!vrm?.scene) return bones;
   const rig = createStudioVrmPoseEvaluationRig(vrm);
-  const freeEnds = END_EFFECTORS.filter((effector) => {
+  const isFree = (effector: StudioVrmUserIkEffector) => {
     const { upper, lower, end } = STUDIO_VRM_USER_IK_CHAINS[effector];
     return ![upper, lower, end].some((bone) => lockedBones.includes(bone));
-  });
+  };
   const freeNeck = lockedBones.includes("neck") ? null : rig.humanoid.getNormalizedBoneNode("neck");
   const neckBefore = new Quaternion();
   let rested = bones;
@@ -89,17 +82,22 @@ export function restStudioVrmBodyOnFloor(
     if (pass === 0 && freeNeck) neckBefore.copy(freeNeck.quaternion);
     const lowest = lowestStudioVrmBodyPointsInPose(vrm, rig);
     const heightOf = (parts: readonly VRMHumanBoneName[]) => Math.min(...parts.flatMap((part) => lowest.get(part)?.y ?? []));
-    const ends = freeEnds.map((effector) => [effector, partsOfEnd(rig, lowest, effector)] as const);
-    const fitted = new Set<VRMHumanBoneName>([...ends.flatMap(([, parts]) => parts), ...(freeNeck ? ["head"] as const : [])]);
-    const floor = heightOf([...lowest.keys()].filter((part) => !fitted.has(part)));
+    const ends = END_EFFECTORS.map((effector) => [effector, partsOfEnd(rig, lowest, effector)] as const);
+    const freeEnds = ends.filter(([effector]) => isFree(effector));
+    const fitted = new Set<VRMHumanBoneName>([...freeEnds.flatMap(([, parts]) => parts), ...(freeNeck ? ["head"] as const : [])]);
+    const floor = heightOf(standing
+      ? ends.flatMap(([effector, parts]) => (standsOn.includes(effector) ? parts : []))
+      : [...lowest.keys()].filter((part) => !fitted.has(part)));
     // 메시가 없는 뼈대는 잴 몸이 없다.
     if (!Number.isFinite(floor)) break;
 
     const moved: PoseBoneMap = {};
-    for (const [effector, parts] of ends) {
+    for (const [effector, parts] of freeEnds) {
       const sunk = floor - heightOf(parts);
-      const isOff = STUDIO_VRM_USER_IK_CHAINS[effector].kind === "foot" ? Math.abs(sunk) >= TOUCHING : sunk >= TOUCHING;
-      if (isOff && Number.isFinite(sunk)) Object.assign(moved, raiseLimbEnd(rig, effector, sunk));
+      const isOff = standsOn.includes(effector) ? Math.abs(sunk) >= TOUCHING : sunk >= TOUCHING;
+      if (!isOff || !Number.isFinite(sunk)) continue;
+      const end = rig.humanoid.getNormalizedBoneNode(STUDIO_VRM_USER_IK_CHAINS[effector].end)!;
+      Object.assign(moved, moveStudioVrmLimbEnd(rig, effector, end.getWorldPosition(new Vector3()).addScaledVector(UP, sunk)));
     }
     const head = lowest.get("head");
     if (freeNeck && head && floor - head.y >= TOUCHING) Object.assign(moved, bendNeck(freeNeck, head, floor - head.y, neckBefore));

@@ -52,7 +52,7 @@ import {
   settleVrmPhysics,
   countSpringBoneJoints,
 } from "./studio-vrm-physics";
-import { createStudioVrmPoseApplyPlan } from "./studio-vrm-pose-apply";
+import { createStudioVrmPoseApplyPlan, type StudioVrmPoseApplyPlan } from "./studio-vrm-pose-apply";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import {
   STUDIO_VRM_DIRECT_EDIT_BONES,
@@ -133,7 +133,7 @@ import {
 import {
   mergeWardrobeCostumeVisibility,
 } from "./studio-vrm-wardrobe";
-import { convertWebtoonPresetToVrmPoseBones, webtoonPresetClearanceM } from "./studio-vrm-webtoon-preset-adapter";
+import { convertWebtoonPresetToVrmPoseBones, fitWebtoonPoseToStudioVrm, webtoonPresetClearanceM } from "./studio-vrm-webtoon-preset-adapter";
 import {
   listStudioVrmPhotoPoseLowConfidenceBones,
 } from "./studio-vrm-photo-pose-confidence";
@@ -266,6 +266,11 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (transaction) restoreViewportHandIkPreview(transaction);
   }, []);
 
+  function isPoseBoneAvailable(bone: VRMHumanBoneName): boolean {
+    const humanoid = vrmRef.current?.humanoid;
+    return !humanoid || Boolean(humanoid.getNormalizedBoneNode(bone));
+  }
+
   function handlePoseSelect(poseId: string) {
     const pose = findPose(poseId);
     const strippedBones = stripFingerBones(pose.bones);
@@ -278,11 +283,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       incomingBones: strippedBones,
       ...(Object.keys(poseFingers).length > 0 ? { incomingFingerEdits: poseFingers } : {}),
       lockedBones: lockedPoseBones,
-      isBoneAvailable: (bone) => {
-        const humanoid = vrmRef.current?.humanoid;
-        if (!humanoid) return true;
-        return Boolean(humanoid.getNormalizedBoneNode(bone));
-      },
+      isBoneAvailable: isPoseBoneAvailable,
       clampRotation: jointLimitsEnabled
         ? (bone, axisIndex, radians) => d(clampStudioVrmJointDegrees(
             bone,
@@ -321,6 +322,10 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         preserveExpression ? expressionWeights : {},
       );
     }
+    reportSkippedPoseBones(plan);
+  }
+
+  function reportSkippedPoseBones(plan: StudioVrmPoseApplyPlan): void {
     const appliedCount = plan.appliedBodyBones.length + plan.appliedFingerBones.length;
     if (plan.skippedLocked.length > 0) {
       setJointHandleStatus(
@@ -333,20 +338,32 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     }
   }
 
-  // 웹툰 포즈 프리셋: 기존 프리셋과 같은 명령으로 VRM에 입힌다.
+  // 웹툰 포즈 프리셋: 기존 프리셋과 같은 명령으로 VRM에 입힌다. 포즈가 정하지 않는 관절은 기본 자세로 되돌린다.
   function handleWebtoonPoseSelect(presetId: string): void {
     const preset = getWebtoonPosePresetById(presetId);
     const currentVrm = vrmRef.current ?? vrm;
     if (!preset || !currentVrm) return;
     const before = captureFullState();
-    const bones = convertWebtoonPresetToVrmPoseBones(preset, currentVrm);
-    const yOffset = studioVrmPoseHeightOnFloor(currentVrm, {
-      bones, fingerEdits: before.fingerOverrides, poseTranslations: before.poseTranslations,
-    }, { floorHeight: rigFloorHeight, clearanceM: webtoonPresetClearanceM(preset) });
+    const plan = createStudioVrmPoseApplyPlan({
+      currentBones: Object.fromEntries(
+        Object.entries(customBones).filter(([bone]) => (lockedPoseBones as readonly string[]).includes(bone)),
+      ),
+      currentFingerEdits: fingerEdits,
+      incomingBones: convertWebtoonPresetToVrmPoseBones(preset),
+      lockedBones: lockedPoseBones,
+      isBoneAvailable: isPoseBoneAvailable,
+    });
+    const bones = fitWebtoonPoseToStudioVrm(currentVrm, preset, {
+      bones: retargetStudioVrmPresetPose(currentVrm, plan.bones, plan.appliedBodyBones), fingerEdits,
+    }, lockedPoseBones);
+    const yOffset = studioVrmPoseHeightOnFloor(currentVrm, { bones, fingerEdits, poseTranslations: before.poseTranslations }, {
+      floorHeight: rigFloorHeight, clearanceM: webtoonPresetClearanceM(preset),
+    });
     commitStudioVrmPoseCommand(h, before, serializeFullVrmState({
       ...before, poseId: `webtoon-${preset.id}`, bones, yOffset,
     }), { releasesPins: true });
     setCustomYOffset(yOffset);
+    reportSkippedPoseBones(plan);
   }
 
   function handleResetActivePose(): void {
@@ -515,11 +532,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       incomingBones: mirroredBones,
       incomingFingerEdits: mirroredFingers,
       lockedBones: lockedPoseBones,
-      isBoneAvailable: (bone) => {
-        const humanoid = vrmRef.current?.humanoid;
-        if (!humanoid) return true;
-        return Boolean(humanoid.getNormalizedBoneNode(bone));
-      },
+      isBoneAvailable: isPoseBoneAvailable,
       clampRotation: jointLimitsEnabled
         ? (bone, axisIndex, radians) => d(clampStudioVrmJointDegrees(
             bone,
@@ -605,11 +618,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       currentFingerEdits: fingerEdits,
       incomingBones: straightenedBones,
       lockedBones: lockedPoseBones,
-      isBoneAvailable: (bone) => {
-        const humanoid = vrmRef.current?.humanoid;
-        if (!humanoid) return true;
-        return Boolean(humanoid.getNormalizedBoneNode(bone));
-      },
+      isBoneAvailable: isPoseBoneAvailable,
     });
     const after = serializeFullVrmState({
       ...before,

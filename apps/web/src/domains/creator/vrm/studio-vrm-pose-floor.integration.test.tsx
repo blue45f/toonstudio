@@ -8,7 +8,7 @@ import { MathUtils } from "three";
 import { describe, expect, it } from "vitest";
 
 import { lowestShownHeight } from "./studio-vrm-bundled-character.test-fixture";
-import { openStudio, photoOf, type Studio } from "./studio-vrm-pose-history.test-fixture";
+import { differences, openStudio, photoOf, type Studio } from "./studio-vrm-pose-history.test-fixture";
 
 const d = MathUtils.degToRad;
 /** 두 무릎을 살짝 굽히고 선 사진. */
@@ -75,6 +75,28 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     act(() => { studio.h().setLockedPoseBones([...leg]); });
     await choose(studio, () => studio.h().handlePoseSelect("xp_sit_floor"));
     expect(leg.map((bone) => studio.h().customBones[bone])).toEqual(folded);
+  }, 60_000);
+
+  it("웹툰 포즈는 두 발을 함께 딛고, 앞 자세에서 잠근 관절만 남긴다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    const body = (name: string) => /Leg|Foot|Arm|Hand|Shoulder|hips|spine|hest|neck|head/u.test(name);
+    const slash = () => choose(studio, () => studio.h().handleWebtoonPoseSelect("action-sword-slash"));
+    await slash();
+    for (const foot of ["leftFoot", "rightFoot"] as const) expect(Math.abs(lowestShownHeight(studio.vrm, foot)), foot).toBeLessThan(0.01);
+    const alone = studio.shown();
+    // 만세는 웹툰 포즈가 적지 않는 어깨까지 들어 올린다.
+    await choose(studio, () => studio.h().handlePoseSelect("xp_cheer_both"));
+    await slash();
+    expect(differences(alone, studio.shown(), body)).toEqual({});
+
+    await studio.undo();
+    const arm = ["leftUpperArm", "leftLowerArm", "leftHand"] as const;
+    const raised = arm.map((bone) => studio.h().customBones[bone]);
+    act(() => { studio.h().setLockedPoseBones([...arm]); });
+    await slash();
+    expect(studio.h().jointHandleStatus).toBe("잠긴 관절 3개는 유지하고 포즈를 적용했어요.");
+    expect(arm.map((bone) => studio.h().customBones[bone])).toEqual(raised);
+    expect(differences(alone, studio.shown(), (name) => body(name) && !(arm as readonly string[]).includes(name))).toEqual({});
   }, 60_000);
 
   it("몸이 오르내리는 자세로 바꿔도 고정한 손은 새 높이에서 제자리를 짚는다", async () => {

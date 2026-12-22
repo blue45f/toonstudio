@@ -157,6 +157,18 @@ describe("몸이 다른 캐릭터", () => {
     });
   });
 
+  it("의자에 앉은 자세는 팔이 길어도 손끝이 아니라 두 발로 바닥을 딛고, 다리를 펴지 않는다", async () => {
+    vrm = await loadBundledCharacter("Nightmare.vrm");
+    show(presetBones("sit"));
+    expect(heightOf(FEET), "각도만 입히면 손끝으로 버틴다").toBeGreaterThan(15);
+    const leg = () => at("leftUpperLeg").y - at("leftFoot").y;
+    const seat = leg();
+    show(restStudioVrmBodyOnFloor(vrm, { bones: presetBones("sit") }, [], { standing: true }));
+    for (const foot of FEET) expect(Math.abs(heightOf([foot])), foot).toBeLessThan(0.3);
+    expect(heightOf(HANDS)).toBeGreaterThan(-0.3);
+    expect(Math.abs(leg() - seat), "뜬 발만 조금 내린다").toBeLessThan(3);
+  });
+
   it("손끝 대신 손목이 바닥을 짚어도 팔을 올리고, 주먹을 쥐면 그만큼 덜 올린다", async () => {
     vrm = await loadBundledCharacter("CoolRamen.vrm");
     rest("xp_sad_sit");
