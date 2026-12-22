@@ -11,6 +11,7 @@ import { STUDIO_COMMAND_CATALOG } from "./studio-command-catalog";
 import { STUDIO_FEATURE_TUTORIALS } from "./workspace/feature-tutorials";
 import { studioInspectorActions } from "./studio-inspector-layout";
 import { STUDIO_SEARCH_CORPUS } from "./workspace/search-corpus";
+import { studioCommandPlace } from "./planning/studio-command-search-place";
 import {
   EXTRA_COMPETITOR_SEARCH_ENTRIES,
   mergeCompetitorAliases,
@@ -176,35 +177,6 @@ function koDescription(
   );
 }
 
-/**
- * Command namespaces are implementation-stable, while these breadcrumbs follow the
- * ten menu titles users actually see. Do not point at hidden catalogue groups.
- */
-export const STUDIO_COMMAND_CATEGORY_LOCATION: Readonly<Record<string, string>> =
-  Object.freeze({
-    file: "메뉴 › 파일",
-    edit: "메뉴 › 편집",
-    select: "메뉴 › 편집 › 선택 범위",
-    transform: "메뉴 › 편집 › 변형",
-    view: "메뉴 › 보기",
-    canvas: "메뉴 › 보기 › 캔버스",
-    window: "메뉴 › 보기 › 패널·작업공간",
-    insert: "메뉴 › 삽입",
-    text: "메뉴 › 삽입 › 글자·말풍선",
-    vector: "메뉴 › 삽입 › 도형·벡터",
-    "3d": "메뉴 › 삽입 › 3D",
-    layer: "메뉴 › 레이어",
-    tool: "도구막대",
-    brush: "메뉴 › 그리기",
-    color: "색상",
-    comic: "메뉴 › 만화",
-    animation: "메뉴 › 만화 › 애니메이션",
-    collaboration: "메뉴 › 파일 › 협업",
-    filter: "메뉴 › 효과",
-    ai: "메뉴 › AI",
-    help: "메뉴 › 도움말",
-  });
-
 function plainInspectorPath(path: string): string {
   return path
     .replace(/^대상(?:\s*›\s*)?/u, "선택 항목 › ")
@@ -225,7 +197,7 @@ export function buildStudioSearchIndex(
       id: command.id,
       kind: "command",
       label: koLabel(command.labels),
-      location: STUDIO_COMMAND_CATEGORY_LOCATION[command.category] ?? "스튜디오",
+      location: studioCommandPlace(command),
       aliases: mergeCompetitorAliases(command.id, command.aliases),
       keywords: [command.id, command.category],
       helpNodeId: command.helpNodeId,

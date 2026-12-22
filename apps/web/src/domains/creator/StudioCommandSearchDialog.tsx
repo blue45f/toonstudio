@@ -734,7 +734,8 @@ export function StudioCommandSearchDialog({
                                     </span>
                                   ) : null}
                                 </span>
-                                <span className="block truncate text-xs text-fg-3">
+                                {/* 휴대폰 도구 목록은 PC 메뉴와 묶음이 달라 명령의 메뉴 위치가 맞지 않는다. */}
+                                <span className={`block truncate text-xs text-fg-3 ${result.entry.kind === "command" ? "max-md:hidden" : ""}`}>
                                   {result.entry.location}
                                 </span>
                                 {unavailability ? (
