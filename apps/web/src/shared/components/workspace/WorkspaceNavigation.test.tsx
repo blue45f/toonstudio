@@ -50,15 +50,15 @@ describe("WorkspaceNavigation 좌측 메뉴", () => {
     expect(view.container.querySelector("[data-site-beta-entry]")).toBeNull();
   });
 
-  it("다섯 칸은 짧은 이름(홈·내 작업·연재·작품·커뮤니티)이고 음성 이름은 보이는 이름으로 시작한다", () => {
+  it("다섯 칸은 폰 탭·화면 제목과 같은 이름(작업 홈·내 작업·연재 관리·작품 찾기·커뮤니티)이고 음성 이름은 보이는 이름을 담는다", () => {
     renderAt("/home");
     const nav = screen.getByRole("navigation", { name: "주 메뉴" });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => [link.textContent?.trim(), link.getAttribute("href")])).toEqual([
-      ["홈", "/home"],
+      ["작업 홈", "/home"],
       ["내 작업", "/studio"],
-      ["연재", "/production"],
-      ["작품", "/discover"],
+      ["연재 관리", "/production"],
+      ["작품 찾기", "/discover"],
       ["커뮤니티", "/community"],
     ]);
     for (const link of links) {
