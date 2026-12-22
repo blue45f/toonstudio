@@ -223,9 +223,47 @@ fn catalog_endpoints_over_http() {
         "featured": true
     }))
     .expect("construct CatalogTitle");
-    app.state().catalog.seed_for_test(vec![sample_title]);
+    let genres = sample_title.genres.clone();
+    let mut titles = vec![sample_title.clone()];
+    // Cover both the initial visible section and the complete ordered results.
+    titles.extend((1..42).map(|i| {
+        let mut title = sample_title.clone();
+        title.id = format!("synthetic-{i}");
+        title.slug = format!("synthetic-{i}");
+        title
+    }));
+    app.state().catalog.seed_for_test(titles);
 
     let mut client = KeepAliveClient::connect(handle.addr());
+    let response = client.send(
+        "GET",
+        "/api/explore?genre=%EB%A1%9C%EB%A7%A8%EC%8A%A4",
+        &[],
+        &[],
+    );
+    assert_eq!(response.status, 200);
+    assert_eq!(
+        response.header("Cache-Control"),
+        Some("no-store, max-age=0")
+    );
+    assert_eq!(
+        response.header("Content-Type"),
+        Some("application/json; charset=utf-8")
+    );
+    let explore = response.json();
+    let results = explore["results"].as_array().expect("complete results");
+    assert_eq!(results.len(), 42);
+    assert_eq!(explore["shown"], json!(&results[..40]));
+    assert!(results.iter().all(|title| title["genres"] == json!(genres)));
+    assert_eq!(explore["hasMore"], true);
+    assert_eq!(explore["showCount"], 40);
+    assert_eq!(explore["pageSize"], 40);
+    assert_eq!(explore["filters"], json!({ "sort": "popular" }));
+    assert_eq!(explore["source"], "server-catalog");
+    assert_eq!(
+        explore["catalog"]["platformCoverage"],
+        explore["catalog"]["filteredPlatformCoverage"]
+    );
     for path in [
         "/api/config",
         "/api/titles",

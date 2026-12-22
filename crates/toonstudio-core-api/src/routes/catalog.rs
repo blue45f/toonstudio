@@ -687,6 +687,22 @@ fn get_home(
     res
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ExploreResponse<'a> {
+    filters: Value,
+    results: &'a [&'a CatalogTitle],
+    shown: &'a [&'a CatalogTitle],
+    has_more: bool,
+    show_count: usize,
+    page_size: usize,
+    tags: Vec<Value>,
+    genres: &'a [&'a str],
+    catalog: Value,
+    generated_at: String,
+    source: &'static str,
+}
+
 fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) -> HttpResponse {
     let sort = req.query_first("sort").unwrap_or("popular").to_string();
     let show = req
@@ -721,7 +737,7 @@ fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) ->
         free_only: req.query_first("freeOnly") == Some("true"),
         adapted_only: req.query_first("adaptedOnly") == Some("true"),
     };
-    let body = catalog.snapshot_read(file, |snap| {
+    catalog.snapshot_read(file, |snap| {
         let results = filter_catalog(snap, &params);
         let shown_count = show.min(results.len());
         let shown = &results[..shown_count];
@@ -732,22 +748,26 @@ fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) ->
             .take(18)
             .map(|(t, c)| json!({ "tag": t, "count": c }))
             .collect();
-        json!({
-            "filters": { "sort": sort },
-            "results": results,
-            "shown": shown,
-            "hasMore": results.len() > shown.len(),
-            "showCount": shown.len(),
-            "pageSize": 40,
-            "tags": tags,
-            "genres": GENRES,
-            "catalog": {
+        // Encode borrowed titles directly instead of duplicating the catalog
+        // in a temporary serde_json::Value tree for every explore request.
+        let body = ExploreResponse {
+            filters: json!({ "sort": sort }),
+            results: &results,
+            shown,
+            has_more: results.len() > shown.len(),
+            show_count: shown.len(),
+            page_size: 40,
+            tags,
+            genres: &GENRES,
+            catalog: json!({
                 "platformCoverage": platform_coverage(&all_refs),
                 "filteredPlatformCoverage": platform_coverage(&results),
-            },
-            "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-            "source": "server-catalog",
-        })
-    });
-    no_store_res(&body)
+            }),
+            generated_at: format_iso8601_utc(unix_timestamp_ms()),
+            source: "server-catalog",
+        };
+        let mut response = HttpResponse::serializable_json(200, &body);
+        response.set_header("Cache-Control", "no-store, max-age=0");
+        response
+    })
 }
