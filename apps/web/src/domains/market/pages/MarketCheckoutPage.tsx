@@ -423,9 +423,12 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
           <ArrowLeft size={20} aria-hidden="true" />
           <span aria-hidden="true">{t("소재", "Resource")}</span>
         </Link>
-        {copyLinkFailed ? (
+        {/* 결제는 보호 화면이라 알림 칸이 없다. 복사 결과를 머리 줄에 바로 적는다. */}
+        {copyLinkFailed || copiedLink ? (
           <span role="status" className="text-sm text-fg-2">
-            {t("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL from your browser.")}
+            {copiedLink
+              ? t("주소를 복사했어요", "The link is copied")
+              : t("복사하지 못했어요. 브라우저 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL from your browser.")}
           </span>
         ) : null}
         <MoreMenu label={t("더보기", "More")} items={more} />

@@ -10,6 +10,7 @@ import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { copyText } from "@/shared/lib/copy-text";
 import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 import {
   buildPinnedReviewShowcaseCsv,
   downloadPinnedReviewCsv,
@@ -120,6 +121,7 @@ export function StudioPinnedReviewShowcasePage() {
     const url = `${window.location.origin}/showcase/reviews${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
     setCopiedLink(ok);
+    toast(ok ? bt("링크를 복사했어요", "Link copied") : bt("링크를 복사하지 못했어요", "Couldn't copy the link"), { tone: ok ? "success" : "error" });
   };
 
   const handleExportShowcaseCsv = () => {

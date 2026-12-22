@@ -155,7 +155,7 @@ export function PersonalInferencePage() {
   useDocumentTitle(bt("AI 크리에이티브 디렉터 · ToonStudio", "AI creative director · ToonStudio"));
   useHashAnchorScroll(HUB_ANCHORS);
 
-  const { hash } = useLocation();
+  const { hash, key: locationKey } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const stageCategory = parseAiStageCategoryParam(searchParams.get("stage"));
   const aux = useUnifiedAiAuxSettings();
@@ -186,7 +186,8 @@ export function PersonalInferencePage() {
     const group = groupForHash(hash);
     if (group) setPicked(group);
     if (CREDIT_WORKBENCH_HASHES.includes(hash)) setCreditWorkbenchOpen(true);
-  }, [hash]);
+    // 같은 해시의 링크를 다시 눌러도 갈래가 열리게 이동마다 바뀌는 key도 함께 본다.
+  }, [hash, locationKey]);
 
   useEffect(() => {
     let active = true;

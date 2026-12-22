@@ -216,7 +216,7 @@ describe("TitleReaderPage — 뷰어 셸", () => {
 
   it("회차 빠른 이동 서랍을 열어 원하는 회차 링크를 바로 볼 수 있다", () => {
     renderReader("/title/fog-signal/read/2");
-    fireEvent.click(screen.getByRole("button", { name: "회차 빠른 이동" }));
+    fireEvent.click(screen.getByRole("button", { name: "회차 선택" }));
     const drawer = screen.getByRole("region", { name: "회차 빠른 이동 목록" });
     expect(within(drawer).getByRole("link", { name: "1화" }).getAttribute("href")).toBe(
       "/title/fog-signal/read/1",
@@ -232,7 +232,7 @@ describe("TitleReaderPage — 상태 구분", () => {
     resource.data = { title: makeTitle({ totalEpisodes }) };
     renderReader("/title/fog-signal/read/2");
     expect(screen.getByRole("link", { name: /에서 읽기.*새 탭/u }).getAttribute("href")).toBe("/api/go/naver-webtoon?to=https%3A%2F%2Fcomic.naver.com%2Fexample");
-    expect(screen.queryByRole("button", { name: "회차 빠른 이동" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "회차 선택" })).toBeNull();
     expect(screen.queryByRole("link", { name: "이전 화" })).toBeNull();
     expect(screen.queryByRole("link", { name: "다음 화" })).toBeNull();
     expect(screen.queryByText(/마지막 회차예요/u)).toBeNull();
@@ -245,7 +245,7 @@ describe("TitleReaderPage — 상태 구분", () => {
     renderReader("/title/fog-signal/read/4");
     expect(screen.getByRole("link", { name: "이전 화" }).getAttribute("href")).toBe("/title/fog-signal/read/1");
     expect(screen.getByRole("link", { name: "다음 화" }).getAttribute("href")).toBe("/title/fog-signal/read/8");
-    fireEvent.click(screen.getByRole("button", { name: "회차 빠른 이동" }));
+    fireEvent.click(screen.getByRole("button", { name: "회차 선택" }));
     const drawer = screen.getByRole("region", { name: "회차 빠른 이동 목록" });
     expect(within(drawer).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/title/fog-signal#episodes", "/title/fog-signal/read/1", "/title/fog-signal/read/4", "/title/fog-signal/read/8",
@@ -441,7 +441,7 @@ describe("TitleReaderPage — 페이지 소유 터치 크기 계약 (실측 아�
 
   it("회차 선택·서랍·가시 명칭이 있는 이전/다음에 48px 크기 의도를 둔다", () => {
     renderReader("/title/fog-signal/read/2");
-    const toggle = screen.getByRole("button", { name: "회차 빠른 이동" });
+    const toggle = screen.getByRole("button", { name: "회차 선택" });
     expect(toggle.classList.contains("[min-block-size:3rem]!")).toBe(true);
     for (const name of ["이전 화", "다음 화"]) {
       expect(screen.getByRole("link", { name }).classList.contains("min-w-12")).toBe(true);
@@ -476,7 +476,7 @@ describe("TitleReaderPage — 페이지 소유 터치 크기 계약 (실측 아�
 });
 
 describe("TitleReaderPage — 숨긴 메뉴와 Escape 초점", () => {
-  it.each(["더보기", "회차 빠른 이동"])("%s에 있던 초점을 M 숨김에서 root로 옮기고 복원한다", (name) => {
+  it.each(["더보기", "회차 선택"])("%s에 있던 초점을 M 숨김에서 root로 옮기고 복원한다", (name) => {
     const { container } = renderReader("/title/fog-signal/read/2");
     const toggle = screen.getByRole("button", { name });
     const root = container.querySelector("[data-reader-theme]");
@@ -510,7 +510,7 @@ describe("TitleReaderPage — 숨긴 메뉴와 Escape 초점", () => {
 
   it.each([
     ["더보기", "뷰어 환경 설정", "세피아"],
-    ["회차 빠른 이동", "회차 빠른 이동 목록", null],
+    ["회차 선택", "회차 빠른 이동 목록", null],
   ])("%s를 연 Escape는 패널만 닫고 토글로 복귀하며 다음 Escape만 상세로 간다", (toggleName, regionName, chipName) => {
     renderReader("/title/fog-signal/read/2");
     const toggle = screen.getByRole("button", { name: toggleName });

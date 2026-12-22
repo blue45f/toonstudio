@@ -31,6 +31,7 @@ function renderWithSession(session: SessionContextValue, entry: string) {
               </WorkspaceHomeRoute>
             }
           />
+          <Route path="/team" element={<WorkspaceHomeRoute gate="team"><h1>Team dashboard</h1></WorkspaceHomeRoute>} />
           <Route path="/" element={<p>Front door</p>} />
         </Routes>
       </MemoryRouter>
@@ -122,6 +123,21 @@ describe("WorkspaceHomeRoute", () => {
     expect(gate?.querySelector(".scene-panel__frame")?.getAttribute("aria-hidden")).toBe("true");
     expect(gate?.querySelectorAll("p")).toHaveLength(0);
     expect(gate?.textContent).not.toContain("TOONSTUDIO");
+  });
+
+  it("tells team visitors why they stopped: sign-in is primary and drawing steps back", async () => {
+    renderWithSession(visitorSession, "/team");
+    const gate = screen.getByRole("heading", { name: "팀은 로그인 후" }).closest("section");
+    const signIn = screen.getByRole("button", { name: "로그인" });
+    expect(signIn.className).toContain("bg-accent");
+    expect(gate?.querySelectorAll(".bg-accent")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "그리기" }).className).not.toContain("bg-accent");
+    expect(screen.getByRole("button", { name: "로그인 없이 둘러보기" })).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(signIn);
+      await vi.dynamicImportSettled();
+    });
+    expect(await screen.findByRole("dialog")).toBeTruthy();
   });
 
   it("lets guests straight into the workspace with a banner", () => {

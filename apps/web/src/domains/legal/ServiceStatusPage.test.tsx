@@ -64,6 +64,20 @@ afterEach(() => {
 });
 
 describe("ServiceStatusPage", () => {
+  it("서버가 정상이라고 답해도 막힌 기능이 있으면 정상이라고 말하지 않는다", () => {
+    mocks.state = {
+      status: "available",
+      checking: false,
+      report: { ...degradedReport(), status: "available", incidentId: null, retryAfterSeconds: null },
+      lastError: null,
+      nextProbeAt: null,
+      recoveredAt: null,
+    };
+    show();
+    expect(screen.queryByText("현재 주요 기능이 정상입니다.")).toBeNull();
+    expect(screen.getByText("일부 온라인 기능이 제한되어 있습니다.")).toBeTruthy();
+  });
+
   it("첫 확인 전에는 정상을 주장하지 않고 재확인과 제보 경로를 제공한다", () => {
     show();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("서비스 상태");

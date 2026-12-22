@@ -63,6 +63,8 @@ export function EngineeringVideosPage() {
   const { filmCuts } = useEngineeringPlaybookData();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedFormat, setSelectedFormat] = useState(() => searchParams.get("format") ?? "all");
+  // 접기는 주소로 형식을 받아 들어왔을 때만 펴 둔다. 고르고 푸는 동안 다시 접히지 않게 처음 값을 지킨다.
+  const [formatsOpen] = useState(() => selectedFormat !== "all");
   const [videoFailed, setVideoFailed] = useState(false);
 
   const selectFormat = (nextId: string) => {
@@ -166,7 +168,7 @@ export function EngineeringVideosPage() {
           title={bi("영상 형식", "Film formats")}
           badge={videoFormats.length}
           icon={FileVideo2}
-          open={selectedFormat !== "all"}
+          open={formatsOpen}
           bodyClassName="grid gap-6"
         >
           <div className="relative isolate aspect-video overflow-hidden rounded-2xl border border-line bg-panel p-6 text-fg sm:p-9">

@@ -1,5 +1,4 @@
 import {
-  Check,
   Download,
   GraduationCap,
   HandHeart,
@@ -44,6 +43,7 @@ import {
   parseCreatorSupportCategoryParam,
   parseCreatorSupportQueryParam,
 } from "./creator-support-csv";
+import { copyPageAddress } from "./copy-page-address";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -139,7 +139,6 @@ export function CreatorSupportPage() {
   const [searchQuery, setSearchQuery] = useState(() =>
     parseCreatorSupportQueryParam(searchParams.get("q")),
   );
-  const [copiedLink, setCopiedLink] = useState(false);
   const [projects, setProjects] = useState<CreatorSupportProject[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -192,14 +191,7 @@ export function CreatorSupportPage() {
     if (searchQuery.trim()) params.set("q", searchQuery.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportProjectsCsv = () => {
@@ -324,7 +316,7 @@ export function CreatorSupportPage() {
   const en = locale === "en";
   const more: MoreItem[] = [
     { id: "browse", label: t("creatorSupport.hero.browse"), href: "#creator-support-projects", icon: HandHeart },
-    { id: "copy", label: copiedLink ? (en ? "Link copied" : "주소 복사됨") : (en ? "Copy filter link" : "필터 주소 복사"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopySupportLink() },
+    { id: "copy", label: en ? "Copy filter link" : "필터 주소 복사", icon: Link2, onSelect: () => void handleCopySupportLink() },
     { id: "csv", label: en ? "Export projects CSV" : "공개 프로젝트 CSV", icon: Download, onSelect: handleExportProjectsCsv },
   ];
 

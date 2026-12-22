@@ -165,7 +165,7 @@ export const DOMAIN_BENCHMARK_ROUTE_BASE = "/about/technology";
 export const DOMAIN_BENCHMARK_NAV_ITEMS: readonly DomainBenchmarkNavItem[] = [
   { id: "hub", slug: "benchmarks", label: { ko: "비교", en: "Compare" }, scene: "paperboats" },
   { id: "3d", slug: "3d-benchmarks", label: { ko: "3D", en: "3D" }, scene: "model" },
-  { id: "ai", slug: "ai-benchmarks", label: { ko: "AI", en: "AI" }, scene: "engine" },
+  { id: "ai", slug: "ai-benchmarks", label: { ko: "AI", en: "AI" }, scene: "robotrace" },
   { id: "story", slug: "story-benchmarks", label: { ko: "스토리", en: "Story" }, scene: "puppets" },
   { id: "lettering", slug: "lettering-benchmarks", label: { ko: "식자", en: "Lettering" }, scene: "types" },
   { id: "collab", slug: "collab-benchmarks", label: { ko: "협업", en: "Teamwork" }, scene: "together" },

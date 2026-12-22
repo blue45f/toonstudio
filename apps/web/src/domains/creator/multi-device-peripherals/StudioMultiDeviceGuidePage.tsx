@@ -502,7 +502,7 @@ export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDevi
             </p>
             <div className="mt-2.5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {report.capabilityList.map((cap) => (
-                <div key={cap.id} data-capability-id={cap.id} className="rounded-lg border border-line bg-card p-3">
+                <div key={cap.id} data-capability-id={cap.id} className="border-t border-line pt-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-fg [word-break:keep-all]">{cap.labelKo}</span>
                     <span className={`shrink-0 rounded-md border px-2 py-0.5 text-xs font-semibold ${CAPABILITY_BADGE[cap.status] ?? CAPABILITY_BADGE_FALLBACK}`}>

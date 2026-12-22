@@ -16,6 +16,7 @@ import { FanCafePanel } from "./components/fan-cafe-panel";
 import { openFold } from "./public/open-fold";
 import { PostStage } from "./public/PostStage";
 import { SceneEmpty } from "./public/SceneEmpty";
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -276,7 +277,7 @@ function CafeDetailWorkspace({ slug }: { readonly slug: string }) {
   const joinDisabled = membershipBusy || (requiresInvite && !inviteCode.trim());
   const canJoin = Boolean(userId) && !isMember && !isPending && !isBanned;
   const working = tx("처리 중...");
-  const action: SceneActionSpec | undefined = !userId ? { label: bt("로그인하고 가입하기", "Sign in to join"), icon: LogIn, to: "/me" }
+  const action: SceneActionSpec | undefined = !userId ? { label: bt("로그인하고 가입하기", "Sign in to join"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "community-cafe-join", mode: "login" }) }
     : isBanned ? { label: tx("가입할 수 없는 커뮤니티예요."), disabled: true }
       : isPending ? { label: membershipBusy ? working : tx("가입 요청 취소"), icon: DoorOpen, disabled: membershipBusy, onSelect: () => void changeMembership("leave") }
         : canJoin ? { label: membershipBusy ? working : requiresApproval ? tx("가입 요청") : tx("가입하기"), icon: UserPlus, disabled: joinDisabled, onSelect: () => void changeMembership("join") }

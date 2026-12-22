@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  Check,
   CheckCircle2,
   Clock3,
   CloudOff,
@@ -25,6 +24,7 @@ import {
   parseServiceStatusQueryParam,
   type ServiceCapabilityFilterState,
 } from "./service-status-csv";
+import { copyPageAddress } from "./copy-page-address";
 
 import {
   requestServiceCapabilityRefresh,
@@ -208,7 +208,6 @@ export function ServiceStatusPage() {
     () => parseServiceStatusFilterParam(searchParams.get("state")),
   );
   const [query, setQuery] = useState(() => parseServiceStatusQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const state = useServiceCapabilityState();
   const headWrap = useRef<HTMLDivElement>(null);
@@ -245,7 +244,9 @@ export function ServiceStatusPage() {
 
   const report = state.report;
   const unknown = state.status === "unknown";
-  const degraded = state.status === "degraded";
+  /** 서버가 정상이라고 답해도 아래 다섯 줄 가운데 막힌 것이 있으면 정상이라고 말하지 않는다. */
+  const degraded = state.status === "degraded"
+    || (report !== null && CORE_LANES.some((lane) => aggregateLaneState(report.capabilities, lane.keys) !== "available"));
   const entries = report
     ? Object.entries(report.capabilities) as Array<[
         CapabilityKey,
@@ -274,14 +275,7 @@ export function ServiceStatusPage() {
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportStatusCsv = () => {
@@ -306,7 +300,7 @@ export function ServiceStatusPage() {
       : bi("현재 주요 기능이 정상입니다.", "Key features are currently operational.");
   const more: MoreItem[] = [
     { id: "report", label: bi("문제 제보하기", "Report a problem"), to: "/feedback", icon: MessageSquarePlus },
-    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("상태 주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyStatusLink() },
+    { id: "copy", label: bi("상태 주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyStatusLink() },
     { id: "csv", label: bi("상태 CSV", "Export CSV"), icon: Download, onSelect: handleExportStatusCsv },
   ];
 
@@ -316,7 +310,7 @@ export function ServiceStatusPage() {
         <div className="legal-scene service-status-page">
           <div ref={headWrap}>
             <SceneHead
-              scene="sky"
+              scene="signallamps"
               size="strip"
               title={bi("서비스 상태", "Service status")}
               action={{

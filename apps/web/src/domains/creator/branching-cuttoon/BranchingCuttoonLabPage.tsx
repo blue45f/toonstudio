@@ -80,9 +80,10 @@ export interface BranchingCuttoonLabPageProps {
   readonly storage?: StorageResolver;
 }
 
-/** 아무것도 만들지 않은 초안인지: 장면이 시작 하나뿐이고 컷·선택지가 없다. */
-function isPristine(graph: BranchingCuttoonGraph): boolean {
-  return graph.cuts.length === 0 && graph.nodes.length <= 1 && graph.nodes.every((node) => node.cutIds.length === 0 && node.choices.length === 0);
+/** 아무것도 만들지 않은 초안인지: 장면이 시작 하나뿐이고 컷·선택지가 없으며, 제목도 새 초안 그대로다. */
+function isPristine(graph: BranchingCuttoonGraph, blank: BranchingCuttoonGraph): boolean {
+  return graph.cuts.length === 0 && graph.nodes.length <= 1 && graph.title === blank.title
+    && graph.nodes.every((node) => node.cutIds.length === 0 && node.choices.length === 0 && node.title === blank.nodes[0]?.title);
 }
 
 /**
@@ -119,6 +120,8 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
   const [editorOpen, setEditorOpen] = useState(false);
   const report = useMemo(() => validateBranchingCuttoon(graph), [graph]);
 
+  const pristine = isPristine(graph, createBranchingGraph({ title: t("branchingCuttoon.page.newGraphTitle"), startTitle: t("branchingCuttoon.page.newStartTitle") }));
+
   const commitGraph = (next: BranchingCuttoonGraph): void => {
     setGraph(next);
     setSaveFailed(!writeDraft(resolve, next));
@@ -153,7 +156,7 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
 
   /** 지금 초안을 다른 그래프로 바꾼다. 만들어 둔 내용이 있으면 먼저 확인한다. */
   const requestReplace = (replacement: PendingReplace): void => {
-    if (isPristine(graph)) applyReplace(replacement);
+    if (pristine) applyReplace(replacement);
     else setPending(replacement);
   };
 
@@ -165,7 +168,6 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
   });
 
   // 아직 만든 것이 없으면 빈 지도 대신 샘플이 갈라지는 모습을 보여 주고, 누르면 그 샘플을 연다.
-  const pristine = isPristine(graph);
   const mapGraph = useMemo(() => (pristine ? createSampleBranchingGraph(t) : graph), [graph, pristine, t]);
   const mapReport = useMemo(() => (pristine ? validateBranchingCuttoon(mapGraph) : report), [mapGraph, pristine, report]);
 

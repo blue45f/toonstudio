@@ -206,6 +206,7 @@ export function EducationHubPage() {
 
   return (
     <CreatorEcosystemLayout
+      scene="artclass"
       title={bt("성장 · 교육", "Growth")}
       intro={bt(
         "대학·학원·공공 교육과 지원사업을 공식 출처 확인일 기준으로 한눈에 비교해요.",

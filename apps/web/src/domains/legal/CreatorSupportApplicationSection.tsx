@@ -63,7 +63,7 @@ export function CreatorSupportApplicationSection({
         <h2 id="creator-support-apply-title" className="text-2xl font-bold text-fg">
           {t("creatorSupport.apply.title")}
         </h2>
-        <details className="legal-fold mt-2">
+        <details className="legal-fold legal-fold--plain mt-1">
           <summary>{t("creatorSupport.apply.overviewSummary")}</summary>
           <p className="legal-doc-fold__body max-w-3xl text-sm leading-7 text-fg-2">
             {t("creatorSupport.apply.description")}
@@ -261,12 +261,12 @@ export function CreatorSupportApplicationSection({
             </div>
           </form>
         ) : sessionStatus === "unauthenticated" ? (
-          <div className="mt-6 rounded-2xl border border-line bg-panel/60 p-6">
+          <div className="mt-6 border-t border-line pt-6">
             <LogIn className="size-6 text-accent" aria-hidden="true" />
             <h3 className="mt-3 text-lg font-bold text-fg">
               {t("creatorSupport.apply.guestTitle")}
             </h3>
-            <details className="legal-fold mt-2">
+            <details className="legal-fold legal-fold--plain mt-1">
               <summary>{t("creatorSupport.apply.guestSummary")}</summary>
               <p className="legal-doc-fold__body max-w-2xl text-sm leading-6 text-fg-2">
                 {t("creatorSupport.apply.guestBody")}

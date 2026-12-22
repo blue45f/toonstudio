@@ -38,7 +38,7 @@ import { FortuneBirthGate } from "./FortuneBirthGate";
 
 import type { SavedFortune } from "./fortune-store";
 
-import { getCurrentUiLocale, translateAuthoredSourceText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, translateAuthoredSourceText, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   FORTUNE_TAB_META,
@@ -69,6 +69,7 @@ export type {
 function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   useBilingualI18nRevision();
   const locale = getCurrentUiLocale();
+  const bt = useBilingual("FortunePage");
   const tx = (source: string) => translateAuthoredSourceText(locale, "ko", "FortunePage", source);
 
   // 재방문 영속화 — 저장된 프로필로 입력 초기값을 채운다(재입력 제거)
@@ -513,27 +514,27 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
       <SceneHead
         scene={FORTUNE_TAB_SCENE[activeTab]}
         size="strip"
-        title={FORTUNE_TAB_META[activeTab].labelKo}
+        title={bt(FORTUNE_TAB_META[activeTab].labelKo, FORTUNE_TAB_META[activeTab].labelEn)}
         titleId="fortune-title"
         corner={(
           <SceneSwitch
-            label="운세 종류"
+            label={bt("운세 종류", "Reading")}
             items={FORTUNE_TAB_ORDER.map((key) => ({
               id: key,
-              label: FORTUNE_TAB_META[key].labelKo,
+              label: bt(FORTUNE_TAB_META[key].labelKo, FORTUNE_TAB_META[key].labelEn),
               active: activeTab === key,
               onSelect: () => { playback.stop(); setActiveTab(key); },
             }))}
           />
         )}
-        moreLabel="더보기"
+        moreLabel={bt("더보기", "More")}
         more={[
-          { id: "reader", label: "읽어 줄 사람", icon: UserRound, opensPanel: true, onSelect: openReader },
-          ...(activeTab === "compatibility" && !fortuneResult ? [{ id: "birth-time", label: "태어난 시간", icon: Clock3, opensPanel: true, onSelect: () => openTuckedFold("fortune-pair-time") }] : []),
-          ...(routeTab ? [{ id: "intro", label: "이 운세 알아보기", icon: BookOpen, opensPanel: true, onSelect: () => openTuckedFold("fortune-tool-intro") }] : []),
-          { id: "criteria", label: "운세를 보는 기준", icon: Info, opensPanel: true, onSelect: () => openTuckedFold("fortune-criteria") },
-          ...(activeTab === "zodiac" ? [{ id: "source", label: "별자리 출처", icon: BadgeCheck, opensPanel: true, onSelect: () => { setZodiacSourceOpen(true); openTuckedFold("fortune-zodiac-source"); } }] : []),
-          { id: "observatory", label: "운세 관측소", icon: Compass, to: "/fortune" },
+          { id: "reader", label: bt("읽어 줄 사람", "Reader"), icon: UserRound, opensPanel: true, onSelect: openReader },
+          ...(activeTab === "compatibility" && !fortuneResult ? [{ id: "birth-time", label: bt("태어난 시간", "Birth time"), icon: Clock3, opensPanel: true, onSelect: () => openTuckedFold("fortune-pair-time") }] : []),
+          ...(routeTab ? [{ id: "intro", label: bt("이 운세 알아보기", "About this reading"), icon: BookOpen, opensPanel: true, onSelect: () => openTuckedFold("fortune-tool-intro") }] : []),
+          { id: "criteria", label: bt("운세를 보는 기준", "How readings work"), icon: Info, opensPanel: true, onSelect: () => openTuckedFold("fortune-criteria") },
+          ...(activeTab === "zodiac" ? [{ id: "source", label: bt("별자리 출처", "Zodiac sources"), icon: BadgeCheck, opensPanel: true, onSelect: () => { setZodiacSourceOpen(true); openTuckedFold("fortune-zodiac-source"); } }] : []),
+          { id: "observatory", label: bt("운세 관측소", "All readings"), icon: Compass, to: "/fortune" },
         ]}
       />
 
@@ -641,7 +642,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
           </div>
       </div>
 
-      <SiteDisclosure id="fortune-reader" title="읽어 줄 사람과 지난 운세" badge={<span className="text-sm text-fg-2">{selectedChar.name}</span>} className={cn("mt-10", selectedChar.id === characters[0]?.id && TUCKED_FOLD)} open={readerOpen} onToggle={setReaderOpen}>
+      <SiteDisclosure id="fortune-reader" title={bt("읽어 줄 사람과 지난 운세", "Reader and past readings")} badge={<span className="text-sm text-fg-2">{selectedChar.name}</span>} className={cn("mt-10", selectedChar.id === characters[0]?.id && TUCKED_FOLD)} open={readerOpen} onToggle={setReaderOpen}>
         <FortuneCharacterPickerSection
           characters={characters}
           charLoadFailed={charLoadFailed}
@@ -693,7 +694,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
       )}
 
       {/* 법적 면책 조항 및 자체 캐릭터 안내문 (Disclaimer) */}
-      <SiteDisclosure id="fortune-criteria" title="운세를 보는 기준" className={cn("mt-4", TUCKED_FOLD)}>
+      <SiteDisclosure id="fortune-criteria" title={bt("운세를 보는 기준", "How readings work")} className={cn("mt-4", TUCKED_FOLD)}>
         <p className="mb-2 text-xs text-fg-2">{FORTUNE_DISCLAIMER}</p>
         <p className="m-0 text-xs leading-relaxed text-fg-3">
           이 운세 서비스는 가벼운 재미와 도서 추천을 위해 만들었어요.

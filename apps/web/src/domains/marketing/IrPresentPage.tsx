@@ -457,6 +457,13 @@ export function IrPresentPage() {
               aria-label={bi("장면 고르기", "Choose a scene")}
               aria-valuetext={bi(`${idx + 1}번 씬 — ${meta.title}`, `Scene ${idx + 1} — ${meta.title}`)}
               onChange={(event) => { unlockAudio(); goTo(Number(event.target.value) - 1); }}
+              onKeyDown={(event) => {
+                // range의 기본 PageUp/PageDown은 발표 리모컨 방향과 반대라 발표 단축키와 같게 맞춘다.
+                if (event.key !== "PageDown" && event.key !== "PageUp") return;
+                event.preventDefault();
+                unlockAudio();
+                step(event.key === "PageDown" ? 1 : -1);
+              }}
             />
           </div>
         </div>

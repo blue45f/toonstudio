@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CommunityCafe } from "@/shared/lib/types";
 
 import { CafeDetailPage } from "./CafeDetailPage";
+import { AUTH_MODAL_REQUEST_EVENT } from "@/shared/lib/auth-modal-intent";
 
 const mocks = vi.hoisted(() => ({
   raw: vi.fn(),
@@ -110,6 +111,25 @@ describe("CafeDetailPage discovery links, rules tools & share gating", () => {
       await waitFor(() => expect(mocks.raw).toHaveBeenCalledTimes(2));
       expect(screen.queryByTestId("fan-cafe-panel")).toBeNull();
     } finally { Object.assign(mocks.state, initial); }
+  });
+
+  it("비로그인 가입 단추는 초대 주소를 떠나지 않고 로그인 창을 연다", async () => {
+    const initial = { ...mocks.state };
+    const requested = vi.fn();
+    window.addEventListener(AUTH_MODAL_REQUEST_EVENT, requested);
+    try {
+      Object.assign(mocks.state, { userId: null, sessionToken: null });
+      mocks.raw.mockResolvedValue({ status: 200, ok: true, json: async () => ({ ...publicCafeWithRules, viewerIsMember: false, viewerRole: null, viewerMembershipState: "none", viewerCanPost: false }) });
+      render(<MemoryRouter initialEntries={["/community/cafes/fantasy-writers?invite=abc"]}>
+        <Routes><Route path="/community/cafes/:slug" element={<CafeDetailPage />} /></Routes>
+      </MemoryRouter>);
+      fireEvent.click(await screen.findByRole("button", { name: "로그인하고 가입하기" }));
+      expect(requested).toHaveBeenCalledOnce();
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(publicCafeWithRules.name);
+    } finally {
+      window.removeEventListener(AUTH_MODAL_REQUEST_EVENT, requested);
+      Object.assign(mocks.state, initial);
+    }
   });
 
   it("links genre and tags to /community/cafes filters, toggles >4 rules, and copies URL & rules summary", async () => {

@@ -28,6 +28,7 @@ import { MarketResourceCard } from "../components/MarketResourceCard";
 import { StaleNoticeBar } from "../components/StaleNoticeBar";
 import { useMarketFollowedCreators } from "../hooks/use-market-followed-creators";
 import { useMarketResources } from "../hooks/use-market-resources";
+import { copyWithNotice } from "../models/market-copy-notice";
 import { MARKET_KINDS, marketKindMeta } from "../models/market-kind";
 import "../components/market-detail-head.css";
 import "../components/market-store.css";
@@ -208,15 +209,14 @@ export function MarketCreatorStorefrontPage({
   }
 
   async function handleCopyStoreLink(): Promise<void> {
-    if (typeof window === "undefined" || !navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopiedLink(true);
-      window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2000);
-    } catch {
-      // Clipboard blocked in restricted contexts
-    }
+    const copied = await copyWithNotice(
+      window.location.href,
+      t("주소를 복사했어요", "Link copied"),
+      t("복사하지 못했어요. 주소창에서 직접 복사해 주세요.", "Could not copy. Copy the link from the address bar."),
+    );
+    window.clearTimeout(copyTimerRef.current);
+    setCopiedLink(copied);
+    if (copied) copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2000);
   }
 
   function handleExportCatalogCsv(): void {

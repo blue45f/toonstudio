@@ -639,4 +639,24 @@ describe("폰 바의 옵션 줄 명령 실행(검색 Enter)", () => {
     expect(bindings.get("brush.stabilizer-strength")?.unavailableReason).toBe(reason);
     expect(bindings.has("view.canvas-focus")).toBe(false);
   });
+
+  it("확대했을 때만 배율 알약을 보이고 누르면 원고 전체 보기로 되돌린다", () => {
+    const base = session(), zoomToFit = vi.fn();
+    const at = (zoom: number): MobileFixture => ({ ...base, zoom, effScale: zoom * 0.8, studioMenubarContentHandlers: { ...base.studioMenubarContentHandlers, zoomToFit } });
+    const view = show(at(1));
+    expect(screen.queryByRole("button", { name: /^배율/ })).toBeNull();
+    view.rerender(<StudioDrawingClarityProvider session={at(2)}><Surface value={at(2)} /></StudioDrawingClarityProvider>);
+    const pill = screen.getByRole("button", { name: "배율 160% · 원고 전체 보기" });
+    expect(pill.textContent).toBe("배율 160%");
+    fireEvent.click(pill);
+    expect(zoomToFit).toHaveBeenCalledExactlyOnceWith();
+    const locked = { ...at(2), zoomLocked: true };
+    view.rerender(<StudioDrawingClarityProvider session={locked}><Surface value={locked} /></StudioDrawingClarityProvider>);
+    expect(screen.getByRole("button", { name: /^배율/ }).matches(":disabled")).toBe(true);
+  });
+
+  it("쓸 수 없는 다시 하기도 폰 독에서 접지 않는다", () => {
+    const css = readFileSync(path.resolve(import.meta.dirname, "StudioDrawingMobileWorkspace.css"), "utf8");
+    expect(css).not.toMatch(/data-studio-primary-action="redo"\]:disabled/);
+  });
 });

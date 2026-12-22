@@ -251,16 +251,23 @@ export function SourcesPage() {
     <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleRows.map((source) => {
       // 정체성은 이름 추정이 아니라 기능 경로(productRoute) 바인딩으로만 확정한다.
       const identity = researchSourceIdentityForRoute(source.productRoute);
-      return <article key={source.name} className={`flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-panel p-5${identity ? ` research-source research-source--${identity.provider}` : ""}`}>
+      const costLabel = resourceSourceCostLabel(source);
+      return <article key={source.name} className={`flex min-w-0 flex-col rounded-2xl border border-line bg-panel px-4 py-3${identity ? ` research-source research-source--${identity.provider}` : ""}`}>
         {identity && <ResearchSourceCardCover identity={identity} />}
         <div className="flex items-center gap-2">
-          <span className={`size-3 shrink-0 rounded-full ${COMMERCIAL_FILL[source.commercial]}`} aria-hidden="true" />
-          <h2 className="m-0 min-w-0 flex-1 text-lg font-bold">{source.name}</h2>
+          <h2 className="m-0 flex min-h-11 min-w-0 flex-1 items-center text-lg font-bold">{source.name}</h2>
           {source.productRoute && <Link className={RESOURCE_BUTTON} to={source.productRoute} aria-label={`${source.name} ${tx("기능 열기")}`}><ArrowRight size={18} aria-hidden="true" /></Link>}
         </div>
-        <details className="text-sm leading-6 text-fg-2">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden" aria-label={`${source.name} · ${tx(resourceSourceCostLabel(source))}`}><ChevronDown size={18} aria-hidden="true" /></summary>
-          <p className="m-0 font-semibold text-fg">{tx(resourceSourceCostLabel(source))}</p>
+        <details className="group/source text-sm leading-6 text-fg-2">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+            <span className={`size-3 shrink-0 rounded-full ${COMMERCIAL_FILL[source.commercial]}`} aria-hidden="true" />
+            <span className="flex min-w-0 flex-1 flex-wrap gap-x-2 leading-5 [word-break:keep-all]">
+              <span className="sr-only">{source.name}</span>
+              <span className="font-semibold text-fg">{tx(source.commercial)}</span>
+              {costLabel === source.commercial ? null : <span>{tx(costLabel)}</span>}
+            </span>
+            <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/source:rotate-180 motion-reduce:transition-none" />
+          </summary>
           <p className="m-0">{tx(source.category)} · {tx(source.status)}</p>
           <p className="mb-0 mt-2">{tx(source.note)}</p>
           <dl className="mb-0 mt-3 grid gap-1.5">

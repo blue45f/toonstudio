@@ -95,6 +95,8 @@ describe("공고 작성 시작", () => {
 
     expect(titleInput().value).toBe("내가 쓰던 공고");
     expect(screen.getByText(/쓰던 초안이 있어 초안을 먼저 열었어요/u)).toBeTruthy();
+    // 안내가 가리키는 예시 단추는 펼쳐진 채로 보인다.
+    expect(screen.getByRole("button", { name: "배경 작업 의뢰" }).closest("details")?.open).toBe(true);
   });
 });
 

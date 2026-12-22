@@ -182,7 +182,16 @@
 /* 긴 제목은 제자리에서 줄을 바꾸고, ⋯ 단추는 늘 제목 옆에 남는다. */
 .scene-head__bar:has(> .scene-head__more) > .scene-head__title { max-inline-size: calc(100% - 3.75rem); }
 
+/* 곁에 둔 검색칸·한 줄 소식. 넓은 화면은 제목 줄에 그대로 서고, 폰은 제목·⋯ 다음 줄 전체를 쓴다. */
+.scene-head__aside { display: contents; }
+
 @media (max-width: 47.99rem) {
+  .scene-head__aside { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; order: 2; flex: 1 1 100%; min-inline-size: 0; }
+  .scene-head__aside > :where(form, label, div, p) { flex: 1 1 100%; min-inline-size: 0; }
+  .scene-head__aside:empty { display: none; }
+  /* 작은 표시 하나는 줄을 차지하지 않고 제목 곁에 남는다. */
+  .scene-head__aside:has(> [role="img"]:only-child) { order: 0; flex: 0 0 auto; }
+  .scene-head__bar:has(> .scene-head__more) > .scene-head__title:has(+ .scene-head__aside > [role="img"]:only-child) { max-inline-size: calc(100% - 7.25rem); }
   .scene-head .scene-action { order: 3; flex: 1 1 100%; min-block-size: 3.5rem; }
 }
 

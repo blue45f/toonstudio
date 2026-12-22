@@ -15,6 +15,7 @@ import { withUnsentDraftNotice } from "./feedback/feedback-draft-notice";
 import "./feedback/feedback-community.css";
 
 import type { FeedbackFilters } from "./feedback/use-feedback-feed";
+import { copyPageAddress } from "./copy-page-address";
 import type { FeedbackEntry, FeedbackKind, FeedbackProgress } from "@toonstudio/contracts/feedback";
 
 import { Container } from "@/shared/components/container";
@@ -78,7 +79,6 @@ export function FeedbackPage() {
       ? ""
       : hydrateFeedbackBoardFilters(initialRoute.filters, window.location.search).query,
   );
-  const [copiedLink, setCopiedLink] = useState(false);
   const [composerOpen, setComposerOpen] = useState(initialRoute.composerOpen);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [createdNotice, setCreatedNotice] = useState(false);
@@ -102,14 +102,7 @@ export function FeedbackPage() {
     if (typeof window === "undefined") return;
     const shareSearch = buildFeedbackBoardSearch("", filters);
     const shareUrl = `${window.location.origin}${window.location.pathname}${shareSearch}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportBoardCsv = () => {
@@ -167,7 +160,7 @@ export function FeedbackPage() {
   ];
   const moreItems: MoreItem[] = [
     { label: bi("제보 목록 새로고침", "Reload the feedback list"), icon: RefreshCw, onSelect: feed.refresh, disabled: feed.loading },
-    { label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("필터 주소 복사", "Copy filter link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyBoardLink() },
+    { label: bi("필터 주소 복사", "Copy filter link"), icon: Link2, onSelect: () => void handleCopyBoardLink() },
     { label: bi("목록 CSV", "Export CSV"), icon: Download, onSelect: handleExportBoardCsv },
   ];
   return <Container size="default" className="feedback-community">

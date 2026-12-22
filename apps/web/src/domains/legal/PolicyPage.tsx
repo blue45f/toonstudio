@@ -1,5 +1,4 @@
 import {
-  Check,
   Download,
   FileCheck2,
   Link2,
@@ -31,6 +30,7 @@ import { DocumentToneSurface } from "./document-tone-surface";
 import "./legal-scene.css";
 import { DocumentReadingProgress, LegalRelatedDocs } from "./LegalDocTools";
 import { PrivacyPolicyLayout } from "./PrivacyPolicyLayout";
+import { copyPageAddress } from "./copy-page-address";
 import "./policy-page.css";
 
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -220,7 +220,6 @@ function PolicyPageShell({ slug, fallbackName }: { slug: PolicySlug; fallbackNam
   const [query, setQuery] = useState(() =>
     typeof window === "undefined" ? "" : parsePolicyQuery(window.location.search),
   );
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const doc = getStaticPolicyDocument(slug);
   const sections = groupPolicySections(parsePolicyBlocks(doc.body));
@@ -253,14 +252,7 @@ function PolicyPageShell({ slug, fallbackName }: { slug: PolicySlug; fallbackNam
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   // 찾기로 걸러 둔 채 인쇄하면 조항이 빠진다. 거르기를 풀고 전체를 인쇄한다.
@@ -281,7 +273,7 @@ function PolicyPageShell({ slug, fallbackName }: { slug: PolicySlug; fallbackNam
   };
 
   const more = buildPolicyMoreItems(outline, [
-    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("정책 주소 복사", "Copy policy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyPolicyLink() },
+    { id: "copy", label: bi("정책 주소 복사", "Copy policy link"), icon: Link2, onSelect: () => void handleCopyPolicyLink() },
     { id: "csv", label: bi("조항 목차 CSV", "Export clauses CSV"), icon: Download, onSelect: handleExportCsv },
   ], handlePrint);
 
@@ -353,7 +345,6 @@ export function PrivacyPage() {
   useBilingualI18nRevision();
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
-  const [copiedLink, setCopiedLink] = useState(false);
   const doc = getStaticPolicyDocument("privacy-policy");
   const sections = groupPolicySections(parsePolicyBlocks(doc.body));
   const outline = sections.flatMap((section, index) => section.heading ? [{ id: policySectionId(index), label: section.heading }] : []);
@@ -361,18 +352,11 @@ export function PrivacyPage() {
   const handleCopyPrivacyLink = async () => {
     if (typeof window === "undefined") return;
     const shareUrl = `${window.location.origin}${window.location.pathname}${window.location.hash}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const more = buildPolicyMoreItems(outline, [
-    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("방침 주소 복사", "Copy privacy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyPrivacyLink() },
+    { id: "copy", label: bi("방침 주소 복사", "Copy privacy link"), icon: Link2, onSelect: () => void handleCopyPrivacyLink() },
     {
       id: "csv",
       label: bi("조항 목차 CSV", "Export clauses CSV"),

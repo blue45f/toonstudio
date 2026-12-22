@@ -133,6 +133,7 @@ describe("MarketCheckoutPage 견적·증빙 CSV 내보내기 및 결제 주소 �
     fireEvent.click(copyItem);
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(String(writeText.mock.calls[0]?.[0])).toMatch(/\/market\/checkout\/res-777$/);
+    expect((await screen.findByText("주소를 복사했어요")).getAttribute("role")).toBe("status");
     await openMenu();
     await screen.findByText("주소 복사됨");
 

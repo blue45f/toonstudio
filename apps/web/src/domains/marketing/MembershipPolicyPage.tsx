@@ -168,22 +168,23 @@ export function MembershipPolicyPage() {
           </dl>
         </section>
 
-        <PeerBenchmarkVisualBriefHud
-          locale={pageLang}
-          testId="membership-policy-visual-hud"
-          buttonTestId="membership-policy-audio-btn"
-          className="mt-4"
-          title={
-            isEnglish
-              ? `Policy structure · ${filteredPlans.length}/${plans.length} tiers shown`
-              : `정책 구조 분포 · 등급 ${filteredPlans.length}/${plans.length}종 표시`
-          }
-          segments={[
-            { id: "plans", label: isEnglish ? "Shown tiers" : "표시 등급", count: filteredPlans.length, tone: "accent" },
-            { id: "rewards", label: isEnglish ? "Reward actions" : "적립 활동", count: activities.length, tone: "good" },
-            { id: "catalog", label: isEnglish ? "Total tiers" : "전체 등급", count: plans.length, tone: "muted" },
-          ]}
-        />
+        <PageExtra>
+          <PeerBenchmarkVisualBriefHud
+            locale={pageLang}
+            testId="membership-policy-visual-hud"
+            buttonTestId="membership-policy-audio-btn"
+            title={
+              isEnglish
+                ? `Policy structure · ${filteredPlans.length}/${plans.length} tiers shown`
+                : `정책 구조 분포 · 등급 ${filteredPlans.length}/${plans.length}종 표시`
+            }
+            segments={[
+              { id: "plans", label: isEnglish ? "Shown tiers" : "표시 등급", count: filteredPlans.length, tone: "accent" },
+              { id: "rewards", label: isEnglish ? "Reward actions" : "적립 활동", count: activities.length, tone: "good" },
+              { id: "catalog", label: isEnglish ? "Total tiers" : "전체 등급", count: plans.length, tone: "muted" },
+            ]}
+          />
+        </PageExtra>
 
         <MembershipCreditGatePanel formatter={formatter} />
 

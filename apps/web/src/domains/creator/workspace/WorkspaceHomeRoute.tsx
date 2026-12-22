@@ -93,8 +93,9 @@ function GuestModeBanner() {
  * 관문은 사이트 머리줄·하단 탭이 없는 화면이라, 아래 줄에 '홈'·'내 작업' 출구를 둔다.
  * 장면 한 장과 짧은 제목, 그리기 하나만 크게 둔다. 이 기기에 그리던 작품이 있으면 '이어서 그리기',
  * 없으면 '그리기'. 로그인은 테두리 단추로 작게 둔다. 안내 문장은 두지 않는다.
+ * 팀 주소(gate="team")는 로그인해야 쓸 수 있으므로 왜 멈췄는지 제목으로 알리고, 로그인과 그리기의 크기를 맞바꾼다.
  */
-export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode }) {
+export function WorkspaceHomeRoute({ children, gate = "draw" }: { readonly children: ReactNode; readonly gate?: "draw" | "team" }) {
   const { ready, status } = useSession();
   const { isGuest } = useGuestSession();
   const { pathname, search, hash } = useLocation();
@@ -144,6 +145,42 @@ export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode 
   const next = `${pathname}${search}${hash}`;
   const primaryClass = "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-accent bg-accent px-5 text-base font-bold text-on-accent outline-none transition-[background-color,transform] duration-150 ease-out hover:bg-accent-2 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
   const quietClass = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-fg-2 outline-none hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [word-break:keep-all]";
+  const outlineClass = "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-transparent px-3 text-sm font-semibold text-fg outline-none transition-colors hover:border-accent hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  const team = gate === "team";
+  const drawClass = team ? outlineClass : primaryClass;
+  const drawAction = resume ? (
+    <Link href={resume.href} data-workspace-gate-primary={team ? undefined : "resume"} className={drawClass}>
+      <Pencil size={team ? 16 : 18} aria-hidden="true" />
+      {translateBilingualPair(SCOPE, "이어서 그리기", "Continue drawing")}
+      <span className="sr-only">: </span>
+      <span className={team ? "sr-only" : "min-w-0 truncate font-semibold opacity-90"}>{resume.title}</span>
+    </Link>
+  ) : (
+    <Link
+      href="/create"
+      data-workspace-gate-primary={team ? undefined : "quick-draw"}
+      onClick={quickDraw.onClick}
+      onMouseEnter={quickDraw.warm}
+      onFocus={quickDraw.warm}
+      onTouchStart={quickDraw.warm}
+      aria-busy={quickDraw.state === "starting" ? true : undefined}
+      className={drawClass}
+    >
+      <Pencil size={team ? 16 : 18} aria-hidden="true" />
+      {translateBilingualPair(SCOPE, "그리기", "Draw")}
+    </Link>
+  );
+  const signInAction = (
+    <button
+      type="button"
+      data-workspace-gate-primary={team ? "sign-in" : undefined}
+      onClick={() => requestAuthModalOpen({ mode: "login" })}
+      className={team ? primaryClass : outlineClass}
+    >
+      <LogIn size={team ? 18 : 16} aria-hidden="true" />
+      {translateBilingualPair(SCOPE, "로그인", "Sign in")}
+    </button>
+  );
   // 관문: 장면 한 장, 짧은 제목, 그리기 하나. 로그인·게스트·출구는 아래 한 줄에 작게 둔다.
   return (
     <section
@@ -154,12 +191,14 @@ export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode 
     >
       <AuthModalRequestHost />
       <div className="grid w-full max-w-xl content-end gap-4 lg:max-w-7xl lg:grid-cols-[minmax(0,1.6fr)_minmax(19rem,1fr)] lg:gap-x-10">
-        <ScenePanel scene={resume ? "desk" : "draw"} ratio="tall" priority decorative className="overflow-hidden rounded-2xl sm:[&>div]:aspect-[3/2]! lg:row-span-4 lg:self-center" />
+        <ScenePanel scene={team ? "roundtable" : resume ? "desk" : "draw"} ratio="tall" priority decorative className="overflow-hidden rounded-2xl sm:[&>div]:aspect-[3/2]! lg:row-span-4 lg:self-center" />
         <h1
           id="workspace-gate-title"
           className="font-display text-3xl font-bold text-fg [word-break:keep-all] lg:self-end lg:text-5xl"
         >
-          {resume
+          {team
+            ? translateBilingualPair(SCOPE, "팀은 로그인 후", "Sign in for your team")
+            : resume
             ? translateBilingualPair(SCOPE, "그리던 작품", "Your work")
             : translateBilingualPair(SCOPE, "지금 그려요", "Draw now")}
         </h1>
@@ -171,40 +210,12 @@ export function WorkspaceHomeRoute({ children }: { readonly children: ReactNode 
             </Link>
           </p>
         ) : null}
-        {resume ? (
-          <Link href={resume.href} data-workspace-gate-primary="resume" className={primaryClass}>
-            <Pencil size={18} aria-hidden="true" />
-            {translateBilingualPair(SCOPE, "이어서 그리기", "Continue drawing")}
-            <span className="sr-only">: </span>
-            <span className="min-w-0 truncate font-semibold opacity-90">{resume.title}</span>
-          </Link>
-        ) : (
-          <Link
-            href="/create"
-            data-workspace-gate-primary="quick-draw"
-            onClick={quickDraw.onClick}
-            onMouseEnter={quickDraw.warm}
-            onFocus={quickDraw.warm}
-            onTouchStart={quickDraw.warm}
-            aria-busy={quickDraw.state === "starting" ? true : undefined}
-            className={primaryClass}
-          >
-            <Pencil size={18} aria-hidden="true" />
-            {translateBilingualPair(SCOPE, "그리기", "Draw")}
-          </Link>
-        )}
+        {team ? signInAction : drawAction}
         <nav
           aria-label={translateBilingualPair(SCOPE, "다른 곳으로 가기", "Go elsewhere")}
           className="flex flex-wrap items-center gap-2 lg:self-start"
         >
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ mode: "login" })}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-transparent px-3 text-sm font-semibold text-fg outline-none transition-colors hover:border-accent hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <LogIn size={16} aria-hidden="true" />
-            {translateBilingualPair(SCOPE, "로그인", "Sign in")}
-          </button>
+          {team ? drawAction : signInAction}
           <GuestEntryButton next={next} className="min-h-11 w-auto px-3 text-sm" />
           <span className="ms-auto flex items-center">
             <Link href="/" className={quietClass}>

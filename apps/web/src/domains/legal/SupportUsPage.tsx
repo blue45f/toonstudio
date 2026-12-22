@@ -1,4 +1,4 @@
-import { Building2, Check, Download, HandCoins, Handshake, Link2, Search, ShieldCheck } from "lucide-react";
+import { Building2, Download, HandCoins, Handshake, Link2, Search, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -14,6 +14,7 @@ import { useFoldOpen } from "./use-fold-open";
 import { SupporterCheckoutPanel } from "./SupporterCheckoutPanel";
 import { useLegalHashDisclosure } from "./use-legal-hash-disclosure";
 import { SupporterTransparencyPanel } from "./SupporterTransparencyPanel";
+import { copyPageAddress } from "./copy-page-address";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -42,7 +43,6 @@ export function SupportUsPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parseSupportUsQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   useLegalHashDisclosure();
   useDocumentTitle(t("supportUs.documentTitle"));
@@ -67,14 +67,7 @@ export function SupportUsPage() {
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportCsv = () => {
@@ -109,7 +102,7 @@ export function SupportUsPage() {
   const more: MoreItem[] = [
     { label: t("supportUs.hero.creators"), to: "/support-creators", icon: Handshake },
     { label: t("supportUs.hero.sponsor"), to: "/business?type=sponsorship", icon: Building2 },
-    { label: locale === "en" ? (copiedLink ? "Link copied" : "Copy guide link") : (copiedLink ? "주소 복사됨" : "응원 안내 주소 복사"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyLink() },
+    { label: locale === "en" ? "Copy guide link" : "응원 안내 주소 복사", icon: Link2, onSelect: () => void handleCopyLink() },
     { label: locale === "en" ? "Export channels CSV" : "후원 경로·원칙 CSV", icon: Download, onSelect: handleExportCsv },
   ];
 

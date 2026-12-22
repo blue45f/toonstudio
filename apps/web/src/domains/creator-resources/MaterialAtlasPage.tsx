@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Image as ImageIcon } from "lucide-react";
 
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { useRef, useState } from "react";
@@ -8,7 +8,6 @@ import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
-import { Switch } from "@/shared/components/ui/switch";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useI18n } from "@/shared/lib/i18n";
 import catalogData from "./material-atlas/catalog.json";
@@ -333,15 +332,19 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
           </label>
         </div>
       </div>
-      <div><label className="inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold text-fg-2">{pickLang("미리보기", "Previews")}
-          <Switch checked={previews} onCheckedChange={setPreviews} aria-label={pickLang("제공처 미리보기 이미지 불러오기", "Load provider previews")} />
-        </label></div>
       <p className="text-xs text-fg-3">초성(ㅂㄷ), 제외어(나무 -의자), 종류 연산자(kind:hdri) 조합 가능</p>
           </div>
         </details>
       </div>
     {starting ? <div className="mb-14">{kindPictures(narrow ? "tall" : "photo")}</div> : null}
-    <p role="status" className="text-sm tabular-nums text-fg-2">{results.length}개<span className="sr-only"> 검색 결과 · {page}/{totalPages} 페이지 · 표시 {shown.length}개</span></p>
+    <div className="flex min-h-11 items-center justify-between gap-3">
+      <p role="status" className="m-0 text-sm tabular-nums text-fg-2">{results.length}개<span className="sr-only"> 검색 결과 · {page}/{totalPages} 페이지 · 표시 {shown.length}개</span></p>
+      {/* 제공처 서버에서 그림을 받아 오므로 누를 때만 켠다. */}
+      {shown.length ? <button type="button" aria-pressed={previews} title={pickLang("제공처 미리보기 이미지 불러오기", "Load provider previews")} onClick={() => setPreviews((value) => !value)}
+        className={`${RESOURCE_BUTTON} inline-flex items-center gap-2 ${previews ? "border-accent bg-accent-soft text-accent" : ""}`}>
+        <ImageIcon size={18} aria-hidden="true" />{pickLang("그림 보기", "Show pictures")}
+      </button> : null}
+    </div>
     {selected.length ? <a className="inline-flex min-h-11 items-center text-sm font-semibold text-accent" href="#material-board">담은 소재 {selected.length}</a> : null}
     {shown.length ? <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4" aria-label="소재 검색 결과">{shown.map((asset) => <MaterialCard key={asset.id} asset={asset} selected={selectedIds.includes(asset.id)} previews={previews} onToggle={() => toggleSelected(asset.id)} />)}</div>
       : <div className="rounded-2xl border border-line bg-panel p-6"><h3 className="font-bold">{resourceStatusText("resources.status.atlas.searchEmpty", "조건에 맞는 소재가 없어요")}</h3><p className="mt-2 text-sm leading-7 text-fg-2">이 도감은 선별된 작은 목록이에요. 적용 중인 필터를 한 단계씩 풀거나 추천 검색어로 다시 찾아보세요.</p>

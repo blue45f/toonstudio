@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { formatI18nTemplate, translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import {
@@ -7,7 +6,6 @@ import {
   Blocks,
   BookMarked,
   BookOpen,
-  Check,
   CircleHelp,
   Compass,
   Download,
@@ -38,6 +36,7 @@ import {
   downloadSitemapDirectoryCsv,
   parseSitemapTierParam,
 } from "./sitemap-directory-csv";
+import { copyPageAddress } from "./copy-page-address";
 
 import {
   siteNavigationLocale,
@@ -156,19 +155,11 @@ export function SitemapDirectoryPage() {
   const t = useT();
   const [searchParams] = useSearchParams();
   const activeTier = parseSitemapTierParam(searchParams.get("tier"));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const handleCopyDirectoryLink = async () => {
     if (typeof window === "undefined") return;
     const shareUrl = `${window.location.origin}${window.location.pathname}${window.location.search}${window.location.hash}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportDirectoryCsv = () => {
@@ -182,7 +173,7 @@ export function SitemapDirectoryPage() {
     { label: copy.projects, to: "/studio", icon: FolderOpen },
     { label: copy.brandFilm, to: "/product-tour", icon: Compass },
     { label: copy.search, to: "/search", icon: Search },
-    { label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("디렉터리 주소 복사", "Copy directory link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyDirectoryLink() },
+    { label: bi("디렉터리 주소 복사", "Copy directory link"), icon: Link2, onSelect: () => void handleCopyDirectoryLink() },
     { label: bi("전체 경로 CSV", "Export directory CSV"), icon: Download, onSelect: handleExportDirectoryCsv },
   ];
 

@@ -29,6 +29,10 @@ describe("resource source cost visibility", () => {
     expect(kmas).not.toBeNull();
     expect(within(google!).getByText("무료 · 키/신청 필요")).toBeTruthy();
     expect(within(commons!).getByText("무료 · 키 없음")).toBeTruthy();
+    // 상업 이용 판정과 비용은 펼치지 않아도 접기 줄에 글자로 보인다.
+    const summary = google!.querySelector("details > summary");
+    expect(summary?.textContent).toContain(RESOURCE_SOURCES.find((source) => source.name === google!.querySelector("h2")?.textContent)?.commercial);
+    expect(summary?.textContent).toContain("무료 · 키/신청 필요");
     expect(within(kmas!).getByText("무료 · 키/신청 필요")).toBeTruthy();
   });
 

@@ -1524,11 +1524,10 @@ export function StudioPublishingCommandCenter({
         size="strip"
         title={workId ? "작품 수정" : "연재"}
         titleId="studio-publish-title"
-        action={pages.length === 0
-          ? { label: "원고 고르기", icon: ImagePlus, disabled: mutationLocked, onSelect: chooseManuscript }
-          : { label: "올리기", icon: Send, onSelect: () => setStep(COMMAND_STEPS[COMMAND_STEPS.length - 1]?.id ?? step) }}
+        action={pages.length === 0 ? { label: "원고 고르기", icon: ImagePlus, disabled: mutationLocked, onSelect: chooseManuscript } : undefined}
         moreLabel="더보기"
         more={[
+          ...(pages.length > 0 ? [{ label: "올리기", icon: Send, onSelect: () => setStep(COMMAND_STEPS[COMMAND_STEPS.length - 1]?.id ?? step) }] : []),
           { label: "작업실로 돌아가기", icon: ArrowLeft, to: "/studio" },
           ...(!workId
             ? [{ label: "컷툰 스튜디오로 전환", icon: PenLine, to: buildStudioHref({ seriesId: linkedSeriesId, challengeId: linkedChallengeId, titleId: linkedTitleId }) }]
@@ -1687,7 +1686,7 @@ export function StudioPublishingCommandCenter({
 
       {step === "content" && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="rounded-2xl border border-line bg-panel/35 p-4 sm:p-5">
+          <section className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className={pages.length === 0 ? "sr-only" : "text-base font-bold text-fg"}>원고 이미지</h2>
               <label hidden={pages.length === 0} className={cn(pages.length > 0 && buttonClass({ size: "sm", variant: "outline", className: "ml-auto min-h-11 gap-1.5" }), mutationLocked && "pointer-events-none opacity-60")}>
@@ -1765,7 +1764,7 @@ export function StudioPublishingCommandCenter({
             ) : null}
           </section>
 
-          <section className="rounded-2xl border border-line bg-panel/35 p-4 sm:p-5">
+          <section className="min-w-0 lg:pl-4">
             <h2 className="text-base font-bold text-fg">작품 정보</h2>
             <div className="mt-4 space-y-3">
               <label className="block text-xs text-fg-2">
@@ -1926,7 +1925,7 @@ export function StudioPublishingCommandCenter({
           <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} className={buttonClass({ size: "sm", variant: "ghost", className: "min-h-11 gap-1" })} onClick={() => setStep(step === "review" ? "distribution" : "content")}><ChevronLeft size={15} /> 이전</button>
         )}
         {step === "content" && (
-          <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={openDistribution}>게시 설정 <ArrowRight size={15} /></button>
+          <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} className={buttonClass({ size: "sm", variant: pages.length === 0 ? "outline" : "solid", className: "min-h-11 gap-1.5" })} onClick={openDistribution}>게시 설정 <ArrowRight size={15} /></button>
         )}
         {step === "distribution" && (
           <button type="button" disabled={workspaceLocked} title={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} data-unavailable-reason={workspaceLocked ? "작품을 불러오는 중이에요." : undefined} className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })} onClick={openReview}>최종 확인 <ChevronRight size={15} /></button>

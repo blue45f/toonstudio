@@ -113,6 +113,41 @@ describe("ScenePanel", () => {
     expect(tile.querySelector("button")).toBeNull();
   });
 
+  it("손가락으로 넘기다 닿은 타일은 영상을 받지 않고, 초점이 오면 받는다", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
+    render(<MemoryRouter><PictureTile to="/learn" scene="brush" label="붓" /></MemoryRouter>);
+    const tile = screen.getByRole("link", { name: "붓" });
+    const touch = new Event("pointerenter");
+    Object.defineProperty(touch, "pointerType", { value: "touch" });
+    act(() => { tile.dispatchEvent(touch); });
+    expect(tile.querySelector("video")).toBeNull();
+    act(() => tile.focus());
+    expect(tile.querySelector("video")).not.toBeNull();
+  });
+
+  it.each([
+    [512, 1, "small"],
+    [512, 2, "wide"],
+    [1100, 1, "wide"],
+  ] as const)("너비 %ipx 자리를 %i배 화면에서 보면 %s 영상을 받는다", (width, ratio, file) => {
+    const seen: Array<(entries: Array<{ isIntersecting: boolean; intersectionRatio: number }>) => void> = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (typeof seen)[number]) { seen.push(callback); }
+      observe() {}
+      disconnect() {}
+    });
+    vi.stubGlobal("devicePixelRatio", ratio);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const { container } = render(<ScenePanel scene="chase" ratio="photo" />);
+    act(() => { for (const report of seen) report([{ isIntersecting: true, intersectionRatio: 1 }]); });
+    expect(container.querySelector("video")?.getAttribute("src")).toBe(SCENES.chase.clip?.[file]);
+    expect(container.querySelector("img")?.getAttribute("sizes")).toMatch(/^auto, /u);
+    vi.unstubAllGlobals();
+  });
+
   it("play()가 약속을 돌려주지 않거나 바로 던져도 터지지 않고 정지 그림이 남는다", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
     const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockReturnValue(undefined as unknown as Promise<void>);
@@ -154,6 +189,15 @@ describe("SceneHead", () => {
     expect(screen.getByRole("link", { name: "시작" }).getAttribute("href")).toBe("/learn/first");
     expect(screen.queryByText("주소 복사")).toBeNull();
     expect(screen.getByRole("button", { name: "더보기" })).toBeTruthy();
+  });
+
+  it("곁에 둔 것은 한 묶음이라 제목과 ⋯가 같은 줄에 남고, 없으면 빈 묶음도 없다", () => {
+    const view = render(<MemoryRouter><SceneHead scene="lesson" title="기능"><input aria-label="찾기" /></SceneHead></MemoryRouter>);
+    const aside = screen.getByLabelText("찾기").parentElement;
+    expect(aside?.className).toBe("scene-head__aside");
+    expect(aside?.parentElement?.className).toBe("scene-head__bar");
+    view.rerender(<MemoryRouter><SceneHead scene="lesson" title="기능">{null}</SceneHead></MemoryRouter>);
+    expect(document.querySelector(".scene-head__aside")).toBeNull();
   });
 });
 

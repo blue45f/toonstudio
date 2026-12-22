@@ -376,7 +376,7 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
           status={<p role="status">{id ? bt("수정한 내용은 저장 버튼을 눌러야 반영돼요.", "You must press save for edits to apply.") : draftStatus || bt("초안 임시저장 준비 중", "Preparing draft autosave")}</p>}
         />
       </fieldset>
-      <SiteDisclosure title={bt("예시·내보내기", "Examples & export")} icon={FileText} className="mt-6">
+      <SiteDisclosure title={bt("예시·내보내기", "Examples & export")} icon={FileText} className="mt-6" defaultOpen={!id && start.templateSkipped}>
         <div className="flex flex-wrap gap-2">
           {!id && <>
           <button type="button" className={collabButton} onClick={() => template("ink")}>{bt("선화 보조 의뢰", "Line-art help example")}</button>

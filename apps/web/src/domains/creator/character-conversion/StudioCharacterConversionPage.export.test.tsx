@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useToastStore } from "@/shared/lib/toast-store";
+
 import {
   buildCharacterConversionManifestCsv,
   escapeCharacterConversionCsvCell,
@@ -113,6 +115,12 @@ describe("StudioCharacterConversionPage URL sync & CSV export", () => {
     });
     openMenu("더보기");
     expect(await screen.findByRole("menuitem", { name: "설정 링크 복사됨" })).toBeTruthy();
+    expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "링크를 복사했어요", tone: "success" });
+    // 막힌 클립보드도 조용히 끝나지 않는다.
+    copyTextMock.mockResolvedValueOnce(false);
+    fireEvent.click(screen.getByRole("menuitem", { name: /링크 복사/u }));
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "링크를 복사하지 못했어요", tone: "error" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitem", { name: "변환 설정표 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();

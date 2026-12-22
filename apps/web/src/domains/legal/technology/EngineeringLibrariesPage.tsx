@@ -87,6 +87,7 @@ export function EngineeringLibrariesPage() {
         areaCount={LIBRARY_GUIDE_AREAS.length}
         libraryCount={libraryCount}
         diagramCount={LIBRARY_GUIDE_AREAS.length}
+        onOpenArea={() => { if (selectedGroup !== "all") updateGroup("all"); }}
       />
 
       <EngineeringFilterRow

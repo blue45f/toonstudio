@@ -9,6 +9,7 @@ import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -165,6 +166,7 @@ export function StudioCharacterConversionPage() {
     const url = `${window.location.origin}/studio/character-convert${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
     setCopiedLink(ok);
+    toast(ok ? bt("링크를 복사했어요", "Link copied") : bt("링크를 복사하지 못했어요", "Couldn't copy the link"), { tone: ok ? "success" : "error" });
   };
   const exportManifestCsv = () => {
     const preparedViews = (Object.keys(files) as CharacterView[]).filter((v) => Boolean(files[v]));

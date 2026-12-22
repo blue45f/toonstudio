@@ -1,4 +1,4 @@
-import { CameraOff, Check, House, KeyRound, Lock, MicOff, Network, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
+import { ArrowRight, CameraOff, Check, House, KeyRound, Lock, MicOff, Network, ShieldCheck, SlidersHorizontal, UserRound } from "lucide-react";
 import { Suspense, useState, type ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
@@ -217,7 +217,11 @@ export function StudioVirtualSpaceEntryLobby({
           </p>}
           {selectedCharacter
             ? resolvedStageKind === "office2d" ? <Office2dAvatarPreview avatarIndex={guestMode ? 0 : avatarIndex} identity={identity} className="space-lobby__character" /> : <StudioVirtualCharacterPreview key={selectedCharacter.key} skin={selectedCharacter} className="space-lobby__character" />
-            : <span className="space-lobby__placeholder"><UserRound size={44} aria-hidden /><small className={onboarding ? "sr-only" : undefined}>{bt("캐릭터를 골라 주세요", "Choose a character")}</small></span>}
+            : <span className={onboarding ? "space-lobby__placeholder border-0!" : "space-lobby__placeholder"}>
+              {onboarding ? null : <UserRound size={44} aria-hidden />}
+              <small className={onboarding ? "inline-flex! items-center gap-2 text-lg! text-fg!" : undefined}>{bt("캐릭터를 골라 주세요", "Choose a character")}
+                {onboarding ? <ArrowRight size={24} aria-hidden className="text-accent" /> : null}</small>
+            </span>}
           <span className="space-lobby__floor" aria-hidden />
         </div>
         {!onboarding && !personal && !guestMode ? <StaggerReveal as="ul" itemAs="li" className="space-lobby__chips" aria-label={bt("입장 시 기본 상태", "Default state on entry")}>

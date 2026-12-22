@@ -46,6 +46,17 @@ export function LibraryDiagramLegend() {
   );
 }
 
+/** 층마다 바로 아래 어느 영역의 이야기인지. 5·6층은 이어진 두 영역의 첫 번째로 간다. */
+const LAYER_AREA_HREFS: Readonly<Record<string, string>> = {
+  brush: "#brush-engines",
+  "three-d": "#vrm-3d-characters",
+  canvas: "#canvas-2d-virtual-studio",
+  collab: "#collab-realtime",
+  device: "#local-storage-pwa",
+  server: "#server-data",
+  build: "#build-quality-media",
+};
+
 /** 상태 배지를 읽는 법에서 설명할 상태(이 페이지 카드가 실제로 쓰는 것). */
 const STATUS_ORDER: readonly EngineeringStatus[] = ["live", "configured", "experimental", "reference-only"];
 
@@ -54,10 +65,13 @@ export function EngineeringLibrariesOverview({
   areaCount,
   libraryCount,
   diagramCount,
+  onOpenArea,
 }: {
   readonly areaCount: number;
   readonly libraryCount: number;
   readonly diagramCount: number;
+  /** 층 이름을 눌러 영역으로 가기 직전에 부른다(묶음 필터에 가려진 영역을 다시 보이게). */
+  readonly onOpenArea?: () => void;
 }) {
   useBilingualI18nRevision();
   const overview = LIBRARY_GUIDE_OVERVIEW;
@@ -85,7 +99,7 @@ export function EngineeringLibrariesOverview({
       </PageExtra>
 
       <GuideDiagramPanel>
-        <EngineeringDiagramFrame diagram={overview.diagram} brief />
+        <EngineeringDiagramFrame diagram={overview.diagram} brief layerLinks={{ hrefs: LAYER_AREA_HREFS, onSelect: onOpenArea }} />
       </GuideDiagramPanel>
       <EngineeringFold titleId="libraries-principles-title" title={bi("고르는 원칙", "Principles for choosing")} badge={overview.principles.length} icon={Scale}>
         <ol className="grid gap-5 sm:grid-cols-2">

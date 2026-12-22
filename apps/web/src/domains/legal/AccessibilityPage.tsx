@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useI18n } from "@/shared/lib/i18n";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { BookOpen, Check, CircleHelp, Download, Eye, Keyboard, Link2, MessageSquarePlus, MousePointer2, Move, PanelTop, Search, Smartphone } from "lucide-react";
+import { BookOpen, CircleHelp, Download, Eye, Keyboard, Link2, MessageSquarePlus, MousePointer2, Move, PanelTop, Search, Smartphone } from "lucide-react";
 
 import {
   buildAccessibilityPrinciplesCsv,
@@ -11,6 +11,7 @@ import {
 } from "./accessibility-csv";
 import { AccessibilityLab } from "./AccessibilityLab";
 import { LegalRelatedDocs } from "./LegalDocTools";
+import { copyPageAddress } from "./copy-page-address";
 import "./legal-scene.css";
 
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -60,7 +61,6 @@ export function AccessibilityPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parseAccessibilityQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   const copy = bi((COPY).ko, (COPY).en);
   useDocumentTitle(bi("접근성", "Accessibility"));
@@ -90,14 +90,7 @@ export function AccessibilityPage() {
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportCsv = () => {
@@ -111,7 +104,7 @@ export function AccessibilityPage() {
   const more: MoreItem[] = [
     { id: "guide", label: copy.guide, to: "/learn/accessibility", icon: BookOpen },
     { id: "help", label: copy.help, to: "/help", icon: CircleHelp },
-    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("접근성 주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyLink() },
+    { id: "copy", label: bi("접근성 주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyLink() },
     { id: "csv", label: bi("지원 원칙 CSV", "Export principles CSV"), icon: Download, onSelect: handleExportCsv },
   ];
 

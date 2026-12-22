@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getUserAiSnapshot, lockUserAi } from "@/shared/ai/user-ai-store";
@@ -95,6 +95,16 @@ afterEach(() => {
 });
 
 describe("PersonalInferencePage AI hub", () => {
+  it("같은 해시의 링크를 다시 눌러도 갈래가 다시 열린다", async () => {
+    render(<MemoryRouter initialEntries={["/studio/ai-lab"]}><Link to="#ai-tools">연결 자리</Link><PersonalInferencePage /></MemoryRouter>);
+    for (let round = 0; round < 2; round += 1) {
+      fireEvent.click(screen.getByRole("link", { name: "연결 자리" }));
+      await waitFor(() => expect(screen.queryByRole("group", { name: "AI 도구 갈래" })).toBeNull());
+      switchGroup("모두 보기");
+      expect(screen.getByRole("group", { name: "AI 도구 갈래" })).toBeTruthy();
+    }
+  });
+
   it("starts with Luna's suggestions and compares every AI entry before the runtime", async () => {
     renderPage();
 

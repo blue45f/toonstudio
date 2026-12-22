@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -29,6 +29,18 @@ describe("ContactPage", () => {
     expect(screen.queryByRole("link", { name: /창작 도구·교육/ })).toBeNull();
     expect(screen.getByText("창작 도구·교육").closest("details")).toBeTruthy();
     expect(screen.getByRole("link", { name: "문의 쓰기" }).getAttribute("href")).toBe("/support");
+  });
+
+  it("검색에 걸린 주제가 닫힌 접기 안에 숨지 않는다", () => {
+    render(
+      <MemoryRouter initialEntries={["/contact?q=교육"]}>
+        <ContactPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("창작 도구·교육").closest("details")?.open).toBe(true);
+    fireEvent.change(screen.getByTestId("contact-path-search"), { target: { value: "" } });
+    expect(screen.getByText("창작 도구·교육").closest("details")?.open).toBe(false);
   });
 
   it("보낸 뒤의 진행 방식(보드 답변·이메일 회신·상태 페이지)을 펼침 안에서 안내한다", () => {

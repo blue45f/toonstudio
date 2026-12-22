@@ -110,6 +110,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
   const [lift, setLift] = useState(0);
   const [userExpanded, setUserExpanded] = useState(false);
   const compactAsideRef = useRef<HTMLElement>(null);
+  const benefitLinkRef = useRef<HTMLAnchorElement>(null);
   /** 이미 띄운 동안의 클릭·스크롤은 다시 띄우지 않는다(펼친 알약이 다시 접히지 않게). */
   const shownRef = useRef(false);
   const serviceState = useServiceCapabilityState();
@@ -274,6 +275,11 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
     };
   }, [visible, collapsed, userExpanded]);
 
+  // 펼치면 눌렀던 칩이 사라진다. 초점을 이어받을 곳으로 옮겨 키보드 사용자가 처음부터 다시 오지 않게 한다.
+  useEffect(() => {
+    if (visible && userExpanded) benefitLinkRef.current?.focus({ preventScroll: true });
+  }, [visible, userExpanded]);
+
   // 아래로 스크롤하는 동안에는 숨고, 위로 가거나 멈추면 돌아온다. 초점이 안에 있으면 숨기지 않는다.
   useEffect(() => {
     if (!visible) return undefined;
@@ -354,8 +360,8 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
       <p aria-live="polite" className="min-w-0 truncate text-sm font-semibold text-fg">
         {text({ ko: `${signupMonths}개월 무료`, en: `${signupMonths} months free` })}
       </p>
-      <Link href="/events/beta-open" onClick={dismiss} className={OUTLINE_ACTION_CLASS}>
-        {text({ ko: "받기", en: "Get it" })}
+      <Link ref={benefitLinkRef} href="/events/beta-open" onClick={dismiss} className={OUTLINE_ACTION_CLASS}>
+        {status === "authenticated" ? text({ ko: "보기", en: "View" }) : text({ ko: "받기", en: "Get it" })}
       </Link>
       <button
         type="button"

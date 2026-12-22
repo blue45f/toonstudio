@@ -1,7 +1,6 @@
 import {
   Activity,
   Bug,
-  Check,
   Database,
   Download,
   HandCoins,
@@ -22,6 +21,7 @@ import {
   downloadContactPathsCsv,
   parseContactQueryParam,
 } from "./contact-paths-csv";
+import { copyPageAddress } from "./copy-page-address";
 
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
@@ -112,7 +112,6 @@ export function ContactPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parseContactQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   useDocumentTitle(bi("문의·제휴 · 함께 만드는 웹툰 창작 환경", "Contact & partnerships · building a better webtoon environment together"));
 
@@ -142,14 +141,7 @@ export function ContactPage() {
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportCsv = () => {
@@ -170,7 +162,7 @@ export function ContactPage() {
   const more: MoreItem[] = [
     { label: bi("사업 문의", "Business inquiries"), to: "/business", icon: Handshake },
     { label: bi("도움말", "Help"), to: "/help", icon: LifeBuoy },
-    { label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("문의 안내 주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyLink() },
+    { label: bi("문의 안내 주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyLink() },
     { label: bi("문의 경로 CSV", "Export paths CSV"), icon: Download, onSelect: handleExportCsv },
   ];
 
@@ -215,7 +207,7 @@ export function ContactPage() {
       </PictureGrid>
 
       <div className="legal-scene__folds">
-        <details className="legal-fold">
+        <details className="legal-fold" open={normalizedQuery && visibleTypes.length > 0 ? true : undefined}>
           <summary>{bi("받는 주제", "Topics")}<span className="legal-fold__count">{visibleTypes.length}</span></summary>
           <ul>
             {visibleTypes.map((type) => {

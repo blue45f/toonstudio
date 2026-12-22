@@ -1,7 +1,7 @@
 import { Brush, Download, FileVideo, ImageIcon, Link2, LoaderCircle, Network, Play, SlidersHorizontal, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 import { useUserAi } from "@/shared/ai/user-ai-store";
@@ -12,6 +12,7 @@ import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -141,6 +142,14 @@ export function StudioGenerativePage() {
   const openToolPanel = (panel: MediaToolPanel, open: boolean) => {
     setToolPanels((current) => current[panel] === open ? current : { ...current, [panel]: open });
   };
+  // 편집기 주소로 들어오면 접힌 판을 펴고 그 자리로 옮긴다. 같은 링크를 다시 눌러도 열리게 key도 본다.
+  const { hash, key: locationKey } = useLocation();
+  useEffect(() => {
+    if (hash !== "#creative-video-editor") return undefined;
+    setToolPanels((current) => current.edit ? current : { ...current, edit: true });
+    const frame = requestAnimationFrame(() => document.getElementById("creative-video-editor")?.scrollIntoView?.({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [hash, locationKey]);
   const workspaceLabels: Readonly<Record<GenerativeWorkspace, string>> = {
     layers: bt("레이어 작화", "Draw with layers"),
     images: bt("이미지 제작", "Create images"),
@@ -289,6 +298,7 @@ export function StudioGenerativePage() {
     const url = `${window.location.origin}/studio/generate${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
     setCopiedLink(ok);
+    toast(ok ? bt("링크를 복사했어요", "Link copied") : bt("링크를 복사하지 못했어요", "Couldn't copy the link"), { tone: ok ? "success" : "error" });
   };
 
   const exportGenerativeCsv = () => {

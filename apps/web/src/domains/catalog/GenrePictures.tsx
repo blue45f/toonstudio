@@ -63,7 +63,7 @@ export function GenrePictures({ genres, label, selected, onToggle, to, all = fal
           type="button"
           aria-expanded={expanded}
           aria-controls={gridId}
-          aria-label={expanded ? bt("장르 접기", "Fewer genres") : bt("장르 더보기", "More genres")}
+          aria-label={expanded ? bt("장르 접기", "Less genres") : bt("장르 더보기", "More genres")}
           onClick={() => setExpanded((value) => !value)}
           className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 px-0 text-sm font-bold" })}
         >

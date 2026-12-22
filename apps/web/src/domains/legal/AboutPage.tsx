@@ -5,7 +5,6 @@ import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
   ArrowRight,
   Boxes,
-  Check,
   CirclePlay,
   Cpu,
   Database,
@@ -41,6 +40,7 @@ import {
 } from "./AboutPipelineVisualStage";
 import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
+import { copyPageAddress } from "./copy-page-address";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -195,7 +195,6 @@ export function AboutPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [resourceQuery, setResourceQuery] = useState(() => parseAboutQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
   const role = searchParams.get("role");
   const activeRoleHref = parseAboutRoleParam(role?.trim() === "/studio/new" ? "/create" : role, AUDIENCE_HREFS);
 
@@ -225,14 +224,7 @@ export function AboutPage() {
     if (activeRoleHref) params.set("role", activeRoleHref);
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportCsv = () => {
@@ -269,7 +261,7 @@ export function AboutPage() {
   const more: MoreItem[] = [
     { label: bi("9분 18초 제품 투어 보기", "Watch the 9-minute 18-second tour"), to: "/product-tour", icon: CirclePlay },
     ...PAGE_JUMPS.map((item) => ({ label: bi(item.ko, item.en), href: `#${item.target}`, icon: item.icon })),
-    { label: copiedLink ? bi("소개 주소 복사됨", "Link copied") : bi("소개 주소 복사", "Copy about link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyAboutLink() },
+    { label: bi("소개 주소 복사", "Copy about link"), icon: Link2, onSelect: () => void handleCopyAboutLink() },
     { label: bi("서비스 구성 CSV", "Export overview CSV"), icon: Download, onSelect: handleExportCsv },
   ];
 

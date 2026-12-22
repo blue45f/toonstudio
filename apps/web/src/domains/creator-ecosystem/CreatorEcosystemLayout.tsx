@@ -4,6 +4,7 @@ import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid } from "@/shared/components/scene/PictureTile";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { SceneActionSpec } from "@/shared/components/scene/SceneAction";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { spokenName } from "@/shared/components/scene/spoken-name";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -43,6 +44,7 @@ const NAV_ITEMS = [
 ] as const;
 
 export function CreatorEcosystemLayout({
+  scene,
   title,
   intro,
   action,
@@ -50,6 +52,8 @@ export function CreatorEcosystemLayout({
   corner,
   children,
 }: {
+  /** 이 갈래의 머리 그림. 갈래마다 다른 장면을 쓴다. */
+  scene: SceneId;
   title: string;
   intro: string;
   /** 이 갈래에서 할 일 하나. */
@@ -62,7 +66,7 @@ export function CreatorEcosystemLayout({
   const bt = useBilingual("CreatorEcosystemLayout");
   return (
     <div className="creator-ecosystem-illustrated mx-auto w-full max-w-7xl space-y-4 px-4 py-4 text-fg sm:px-6 sm:py-6">
-      <SceneHead scene="store" size="strip" title={title} action={action} more={more} corner={corner} moreLabel={bt("더보기", "More")} />
+      <SceneHead scene={scene} size="strip" title={title} action={action} more={more} corner={corner} moreLabel={bt("더보기", "More")} />
       <nav aria-label="창작자 생태계 메뉴">
         <PictureGrid label={bt("창작 활동", "Creator activities")} flow="row" min="7.5rem" className="ecosystem-navigation">
           {NAV_ITEMS.map(({ to, label, short, description, art }) => (

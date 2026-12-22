@@ -370,6 +370,19 @@ describe("StudioProjectShellPage integration", () => {
     expect((within(panel).getByLabelText("비교할 회차 선택") as HTMLSelectElement).value).toBe("project-1-ep-1");
   });
 
+  it("비교판이 없는 집중 화면에서는 단계 나란히 보기를 내놓지 않는다", async () => {
+    renderStory("/studio/p/project-1/story?view=script&uiMode=simple");
+    const sheet = await openEpisodes();
+    expect(sheet.querySelector('[data-studio-episode-canvas-link="true"]')).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "단계 나란히 보기" })).toBeNull();
+  });
+
+  it.each(["foreshadow", "concordance"])("이야기 탭의 %s 보기는 접힌 도구가 아니라 바로 아래에 원장을 연다", (view) => {
+    const { container } = renderStory(`/studio/p/project-1/story?view=${view}`);
+    expect(container.querySelector("[data-studio-story-planning-surface], [data-studio-project-planning]")?.closest("details") ?? null).toBeNull();
+    expect(container.querySelector(`[data-studio-project-view="${view}"]`)?.childElementCount).toBeGreaterThan(0);
+  });
+
   it("auto-mounts lazy StudioEpisodeStageComparePanel on review?view=compare", async () => {
     renderReview("/studio/p/project-1/review?view=compare");
     expect(await screen.findByRole("region", { name: /회차별 다단계 병렬 비교/u })).toBeTruthy();

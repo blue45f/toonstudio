@@ -139,12 +139,16 @@ describe("분기형 컷툰 실험실 — 샘플과 새로 시작", () => {
     expect(screen.getByRole("group", { name: "초안 바꾸기 확인" })).toBeTruthy();
   });
 
-  it("시작 장면의 제목만 고친 초안은 아직 만든 내용이 아니라서 확인 없이 바뀐다", () => {
-    renderPage();
+  it("시작 장면의 제목만 고쳐도 만든 내용으로 보고, 지도에 내 초안을 보이며 바꾸기 전에 확인한다", () => {
+    const { store } = renderPage();
     fireEvent.change(field("장면 제목"), { target: { value: "내 시작" } });
+    // 지도 갈래를 눌러도 샘플로 덮이지 않는다.
+    expect(screen.getAllByRole("button", { name: /내 시작/u }).length).toBeGreaterThan(1);
+    for (const node of screen.getAllByRole("button", { name: /내 시작/u })) fireEvent.click(node);
+    expect(savedDraft(store)?.nodes.map((node) => node.title)).toEqual(["내 시작"]);
     fireEvent.click(button("샘플 불러오기"));
-    expect(screen.queryByRole("group", { name: "초안 바꾸기 확인" })).toBeNull();
-    expect(screen.getByRole("navigation", { name: "장면 목록 (8/200)" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "초안 바꾸기 확인" })).toBeTruthy();
+    expect(savedDraft(store)?.nodes.map((node) => node.title)).toEqual(["내 시작"]);
   });
 });
 

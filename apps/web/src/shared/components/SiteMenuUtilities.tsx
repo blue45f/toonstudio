@@ -15,10 +15,10 @@ export function SiteMenuUtilities({ onOpenMusic, onLeave, settingsActive = false
   readonly settingsActive?: boolean;
 }) {
   const bt = useBilingual("site-menu-utilities");
-  return <section className="site-menu-dock__set" aria-label={bt("화면과 음악", "Display and music")}>
+  return <section className="site-menu-dock__set" aria-label={bt("설정과 음악", "Settings and music")}>
     <Link href="/settings" className="site-menu-dock__item" aria-current={settingsActive ? "page" : undefined}>
       <Settings2 size={22} strokeWidth={1.8} aria-hidden="true" />
-      <span>{bt("화면·언어", "Display")}</span>
+      <span>{bt("설정", "Settings")}</span>
     </Link>
     <button type="button" data-site-menu-ost="true" className="site-menu-dock__item" onClick={onOpenMusic}>
       <Music2 size={22} strokeWidth={1.8} aria-hidden="true" />

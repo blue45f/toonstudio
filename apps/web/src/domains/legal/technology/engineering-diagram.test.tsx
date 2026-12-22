@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { EngineeringDiagramView } from "./EngineeringDiagramView";
 import { FIXTURE_GRAPH, FIXTURE_LAYERS, FIXTURE_SEQUENCE } from "./engineering-diagram.fixtures";
-import { layoutGraph, layoutLayers, layoutSequence, textUnits, wrapText } from "./engineering-diagram-layout";
+import { ARCHITECTURE_GUIDE_OVERVIEW } from "./engineering-architecture-guide-overview";
+import { layoutNarrowGraph } from "./engineering-diagram-narrow";
+import { layoutGraph, layoutLayers, layoutSequence, polylineHitsAny, textUnits, wrapText } from "./engineering-diagram-layout";
 import type { EngineeringDiagram, EngineeringGraphDiagram } from "./engineering-diagram-types";
 import { validateEngineeringDiagram } from "./engineering-diagram-validate";
 
@@ -212,6 +214,40 @@ describe("도식 레이아웃", () => {
     expect(bracket?.top).toBe(layout.layers[1]?.rect.y);
     expect(bracket?.bottom).toBe((layout.layers[3]?.rect.y ?? 0) + (layout.layers[3]?.rect.h ?? 0));
     expect(layout.layers[0]?.chips.map((chip) => chip.text)).toEqual(["OPFS", "Worker", "WASM"]);
+  });
+});
+
+describe("좁은 화면의 요약 그래프", () => {
+  const diagram = ARCHITECTURE_GUIDE_OVERVIEW.diagram as GraphDiagram;
+
+  it("모든 노드를 겹치지 않게 폭 안에 세우고 모든 연결을 다른 노드를 지나지 않게 잇는다(한국어·영어)", () => {
+    for (const text of [ko, (value: { readonly en: string }) => value.en]) {
+      const layout = layoutNarrowGraph(diagram, text);
+      expect(layout.nodes).toHaveLength(diagram.nodes.length);
+      expect(layout.edges).toHaveLength(diagram.edges.length);
+      for (const { node, rect, labelLines } of layout.nodes) {
+        expect(rect.x).toBeGreaterThanOrEqual(0);
+        expect(rect.x + rect.w).toBeLessThanOrEqual(layout.width);
+        // 낱말 가운데가 끊기거나 잘리지 않는다.
+        expect(labelLines.join(" "), node.id).toBe(text(node.label));
+        const others = layout.nodes.filter((item) => item.node.id !== node.id);
+        expect(others.some((item) => rect.x < item.rect.x + item.rect.w && item.rect.x < rect.x + rect.w && rect.y < item.rect.y + item.rect.h && item.rect.y < rect.y + rect.h)).toBe(false);
+      }
+      for (const { edge, points } of layout.edges) {
+        const obstacles = layout.nodes.filter((item) => item.node.id !== edge.from && item.node.id !== edge.to).map((item) => item.rect);
+        expect(polylineHitsAny(points, obstacles), `${edge.from}-${edge.to}`).toBe(false);
+      }
+    }
+  });
+
+  it("요약일 때만 세운 그림을 더하고 텍스트 대체는 그대로 둔다", () => {
+    const { container, rerender } = render(<EngineeringDiagramView diagram={diagram} brief />);
+    const narrow = container.querySelector(".eng-dia__narrow");
+    expect(narrow?.getAttribute("aria-hidden")).toBe("true");
+    expect(narrow?.querySelectorAll(".eng-dia__edge[marker-end]")).toHaveLength(diagram.edges.length);
+    expect(screen.getByRole("list", { name: /연결|Connections/u })).toBeTruthy();
+    rerender(<EngineeringDiagramView diagram={diagram} />);
+    expect(container.querySelector(".eng-dia__narrow")).toBeNull();
   });
 });
 

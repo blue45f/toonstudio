@@ -102,6 +102,7 @@ export function FandomCosplayPage() {
 
   return (
     <CreatorEcosystemLayout
+      scene="cutouts"
       title={bt("팬덤", "Fandom")}
       intro={bt(
         "팬아트 커뮤니티의 이미지 첨부, 댓글, 검색, 신고 기능을 그대로 써서 코스프레와 행사 정보를 작품 팬덤 안에서 나눠요.",

@@ -22,6 +22,7 @@ import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAu
 import { claimMembershipActivity } from "@/platform/membership-wallet-client";
 import { SharePageButton } from "@/shared/components/share-page-button";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { copyText } from "@/shared/lib/copy-text";
 import { toast } from "@/shared/lib/toast-store";
 import Link from "@/shared/navigation/router-link";
@@ -30,6 +31,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 const FILTERS = [["all", "전체"], ["draw", "드로잉"], ["story", "스토리"], ["sense", "색감"], ["arcade", "아케이드"], ["favorites", "즐겨찾기"]] as const;
 export function PlayPage() {
   const [params, setParams] = useSearchParams();
+  const bt = useBilingual("PlayPage");
   const cast = comicCast(params.get("cast")).id;
   const changeCast = (id: ComicCastId) => { const next = new URLSearchParams(params); next.set("cast", id); setParams(next, { replace: true }); };
   const activeId = params.get("game") ?? undefined; const active = findGame(activeId);
@@ -135,8 +137,8 @@ export function PlayPage() {
   const handleCopyPlayUrl = async () => {
     const suffix = params.toString();
     const ok = await copyText(`${window.location.origin}/play${suffix ? `?${suffix}` : ""}`);
-    if (ok) toast("주소를 복사했어요", { tone: "success" });
-    else toast("주소 표시줄에서 복사하세요", { tone: "error" });
+    if (ok) toast(bt("주소를 복사했어요", "Link copied"), { tone: "success" });
+    else toast(bt("주소 표시줄에서 복사하세요", "Copy it from the address bar"), { tone: "error" });
   };
 
   const handleExportPlayCsv = () => {
@@ -163,20 +165,20 @@ export function PlayPage() {
     <SceneHead
       scene="arcade"
       size="strip"
-      title="놀이"
+      title={bt("놀이", "Play")}
       titleId="play-title"
-      action={{ label: dailyDone ? "다시 그리기" : "시작", icon: dailyDone ? Check : ArrowRight, onSelect: () => openGame("sketch-sprint", today) }}
-      moreLabel="더보기"
+      action={{ label: dailyDone ? bt("다시 그리기", "Draw again") : bt("시작", "Start"), icon: dailyDone ? Check : ArrowRight, onSelect: () => openGame("sketch-sprint", today) }}
+      moreLabel={bt("더보기", "More")}
       more={[
-        { id: "play-find", label: "놀이 찾기", icon: Search, active: finderShown, disabled: filterOn, opensPanel: !finderShown, onSelect: toggleFinder },
-        { id: "play-random", label: "하나 골라 주세요", icon: Shuffle, disabled: !filtered.length, onSelect: () => openGame(filtered[Math.floor(randomFrom(freshSeed())() * filtered.length)].id) },
-        { id: "play-copy", label: "주소 복사", icon: Link2, onSelect: () => void handleCopyPlayUrl() },
-        { id: "play-csv", label: "콘텐츠·기록 요약 CSV", icon: Download, onSelect: handleExportPlayCsv },
-        { id: "play-studio", label: "드로잉 스튜디오 열기", icon: PenTool, to: "/studio" },
-        { id: "play-learn", label: "배우며 이어가기", icon: BookOpen, to: "/learn" },
+        { id: "play-find", label: bt("놀이 찾기", "Find a game"), icon: Search, active: finderShown, disabled: filterOn, opensPanel: !finderShown, onSelect: toggleFinder },
+        { id: "play-random", label: bt("하나 골라 주세요", "Pick one for me"), icon: Shuffle, disabled: !filtered.length, onSelect: () => openGame(filtered[Math.floor(randomFrom(freshSeed())() * filtered.length)].id) },
+        { id: "play-copy", label: bt("주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyPlayUrl() },
+        { id: "play-csv", label: bt("콘텐츠·기록 요약 CSV", "Games and records CSV"), icon: Download, onSelect: handleExportPlayCsv },
+        { id: "play-studio", label: bt("드로잉 스튜디오 열기", "Open the drawing studio"), icon: PenTool, to: "/studio" },
+        { id: "play-learn", label: bt("배우며 이어가기", "Keep learning"), icon: BookOpen, to: "/learn" },
       ]}
     >
-      <p className="play-today"><span>오늘</span> <strong>{daily[0]}</strong></p>
+      <p className="play-today"><span>{bt("오늘", "Today")}</span> <strong>{daily[0]}</strong></p>
     </SceneHead>
     <AtelierPageVisualHero
       testId="hero-play"
@@ -199,7 +201,7 @@ export function PlayPage() {
     </AtelierPageVisualHero>
     {journal.recent.some((id) => findGame(id)) && <nav className="play-recent" aria-label="최근 즐긴 콘텐츠"><span>다시 이어서</span><div role="group" aria-label="최근 즐긴 콘텐츠 바로가기" className="flex flex-wrap items-center gap-2">{journal.recent.filter((id) => findGame(id)).slice(0, 4).map((id) => <button type="button" key={id} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium leading-snug break-keep [overflow-wrap:anywhere] text-fg transition-colors hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" style={{ minHeight: "44px" }} onClick={() => openGame(id)}><span className="break-keep [overflow-wrap:anywhere]">{findGame(id)!.label}</span><ArrowRight size={13} aria-hidden /></button>)}</div></nav>}
     <section id="play-library" className="play-library" aria-labelledby="play-library-heading">
-      <h2 id="play-library-heading" className="sr-only">놀이 고르기</h2>
+      <h2 id="play-library-heading" className="sr-only">{bt("놀이 고르기", "Choose a game")}</h2>
       <div id="play-finder" className="play-filter-row" hidden={!finderShown}>
         <div
           className="play-filter-tabs"
@@ -273,10 +275,10 @@ export function PlayPage() {
         <button type="button" className="play-card-open" onClick={() => openGame(game.id)}><div className="play-card-art"><PlayArtwork kind={game.id} /></div><div className="play-card-body"><h3>{game.label}</h3><span className="sr-only">{game.category}. {game.tagline} {game.localOnly ? "서버 호출 없는 창작 · 결과물/기록 보관" : game.usesCamera ? "카메라·음성 선택 사용 · 버튼 지원" : "웹툰 카탈로그 기반 미니게임"}</span><span className="play-card-time"><Clock3 size={13} aria-hidden="true" />{game.duration ?? "3–5분"}{game.usesCamera ? <Camera size={13} aria-label="카메라·음성 선택 사용" /> : null}</span></div></button>
         {journal.favorites.includes(game.id) ? <span className="play-card-favorite"><Heart size={16} fill="currentColor" aria-hidden="true" /><span className="sr-only">즐겨찾기함</span></span> : null}
       </article></li>)}</ul>
-      {!filtered.length && <div className="play-empty"><Search size={28} /><h3>{tab === "favorites" ? playStatusText("play.status.page.favoritesEmpty", "좋아하는 콘텐츠를 모아 보세요.") : playStatusText("play.status.page.searchEmpty", "검색한 콘텐츠가 없어요.")}</h3><p>{tab === "favorites" ? "카드의 하트 버튼을 누르면 여기에 모여요." : "다른 검색어나 분류로 새 놀이를 찾아 보세요."}</p><button type="button" className="play-button min-h-11" onClick={() => { setTab("all"); setQuery(""); const next = new URLSearchParams(params); next.delete("tab"); next.delete("q"); next.delete("game"); setParams(next, { replace: true }); }}>전체 콘텐츠 보기</button></div>}
+      {!filtered.length && <div className="play-empty"><Search size={28} /><h3>{tab === "favorites" ? playStatusText("play.status.page.favoritesEmpty", "좋아하는 콘텐츠를 모아 보세요.") : playStatusText("play.status.page.searchEmpty", "검색한 콘텐츠가 없어요.")}</h3><p>{tab === "favorites" ? bt("놀이를 열고 즐겨찾기를 누르면 여기에 모여요.", "Open a game and tap Favorite to keep it here.") : "다른 검색어나 분류로 새 놀이를 찾아 보세요."}</p><button type="button" className="play-button min-h-11" onClick={() => { setTab("all"); setQuery(""); const next = new URLSearchParams(params); next.delete("tab"); next.delete("q"); next.delete("game"); setParams(next, { replace: true }); }}>전체 콘텐츠 보기</button></div>}
     </section>
     <div className="play-folds">
-      <SiteDisclosure title="1분 워밍업" icon={Clock3} badge={<span className="tabular-nums">3</span>}>
+      <SiteDisclosure title={bt("1분 워밍업", "One-minute warm-up")} icon={Clock3} badge={<span className="tabular-nums">3</span>}>
         <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label="창작 워밍업 추천 코스" data-testid="play-beginner-course">
         {[
           { id: "sketch-sprint", step: "손풀기", title: "60초 드로잉 스프린트", desc: "오늘의 제시어를 60초 안에 가볍게 스케치" },
@@ -298,15 +300,15 @@ export function PlayPage() {
         ))}
         </div>
       </SiteDisclosure>
-      <SiteDisclosure title="함께할 캐릭터" icon={Smile} defaultOpen={params.has("cast")}>
+      <SiteDisclosure title={bt("함께할 캐릭터", "Play with")} icon={Smile} defaultOpen={params.has("cast")}>
         <PlayComicGuide cast={cast} onChange={changeCast} />
       </SiteDisclosure>
-      <SiteDisclosure title="오늘과 내 기록" icon={Trophy} badge={<span className="tabular-nums">{todayResults.length}</span>}>
+      <SiteDisclosure title={bt("오늘과 내 기록", "Today and my records")} icon={Trophy} badge={<span className="tabular-nums">{todayResults.length}</span>}>
         <p className="m-0 text-sm text-fg-2"><time dateTime={today}>{today.replaceAll("-", ".")}</time> · 한국 표준시 · {daily[1]}</p>
         <div className="play-journal-counts"><div><strong>{todayResults.length}</strong><span>오늘 완료</span></div><div><strong>{journal.results.length}</strong><span>완료 기록 · 최근 100개</span></div><div><strong>{favoriteCount}</strong><span>즐겨찾기</span></div></div>
         <p className="m-0 text-sm text-fg-2">이 브라우저에만 보관되는 나의 기록이에요.</p>
       </SiteDisclosure>
-      <SiteDisclosure title="이용 안내" icon={Info}>
+      <SiteDisclosure title={bt("이용 안내", "Good to know")} icon={Info}>
         <div className="grid gap-2 text-sm text-fg-2"><p>{playStatusText("play.status.page.footerLoadingNote", "새 창작 콘텐츠는 로딩 후 서버·AI API 호출 없이 실행돼요. 첫 방문과 아직 열지 않은 도구의 로딩에는 인터넷이 필요해요. 브라우저 데이터 삭제 시 로컬 초안과 기록도 사라지므로 결과 파일을 보관해 주세요.")}</p><p>웹툰 미니게임은 공개 카탈로그 메타데이터(성인 제외·추정 지표 ≈ 표기)와 자체 안내 일러스트를 사용해요.</p></div>
         <SharePageButton path="/play" text="ToonStudio 창작 놀이터 — 드로잉·색감·스토리 실험" label="놀이터 공유" />
       </SiteDisclosure>

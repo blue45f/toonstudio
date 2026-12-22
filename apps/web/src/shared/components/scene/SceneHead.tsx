@@ -42,7 +42,7 @@ export function SceneHead({
       {corner ? <div className="scene-head__corner">{corner}</div> : null}
       <div className="scene-head__bar">
         <h1 id={titleId} className="scene-head__title">{title}</h1>
-        {children}
+        {children ? <div className="scene-head__aside">{children}</div> : null}
         {action ? <SceneAction {...action} /> : null}
         {more && more.length > 0 ? (
           <MoreMenu label={moreLabel ?? bt("더보기", "More")} items={more} icon={MoreHorizontal} className="scene-head__more" />

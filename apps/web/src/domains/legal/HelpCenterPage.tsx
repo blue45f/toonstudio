@@ -2,7 +2,6 @@ import {
   Accessibility,
   ArrowRight,
   BookOpen,
-  Check,
   CircleHelp,
   Compass,
   Database,
@@ -30,6 +29,7 @@ import {
 import { helpSearchTokens, rankHelpItems, rankRelatedScreens } from "./help-search";
 import { SiteLinkCard } from "./public/site-link-card";
 import { SITEMAP_DIRECTORY_ENTRIES } from "./site-directory-data";
+import { copyPageAddress } from "./copy-page-address";
 
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
@@ -58,7 +58,6 @@ export function HelpCenterPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parseHelpCenterQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const resultId = useId();
   const answerId = `${resultId}-answer`;
@@ -127,14 +126,7 @@ export function HelpCenterPage() {
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportHelpCsv = () => {
@@ -163,7 +155,7 @@ export function HelpCenterPage() {
     { label: bt("전체 기능 찾기", "Find every feature"), to: "/sitemap", icon: MapIcon },
     { label: bt("데이터 출처", "Data sources"), to: "/about/data", icon: Database },
     { label: bt("저작권·신고", "Copyright & reports"), to: "/copyright", icon: ShieldCheck },
-    { label: copiedLink ? bt("검색 주소 복사됨", "Link copied") : bt("검색 주소 복사", "Copy search link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyHelpLink() },
+    { label: bt("검색 주소 복사", "Copy search link"), icon: Link2, onSelect: () => void handleCopyHelpLink() },
     { label: bt("도움말 CSV", "Help CSV"), icon: Download, onSelect: handleExportHelpCsv },
   ];
 

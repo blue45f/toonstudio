@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Accessibility, Bot, Check, Download, FileText, FolderKanban, KeyRound, Link2, Lock, Pencil, Search, ShieldCheck } from "lucide-react";
+import { Accessibility, Bot, Download, FileText, FolderKanban, KeyRound, Link2, Lock, Pencil, Search, ShieldCheck } from "lucide-react";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
@@ -23,6 +23,7 @@ import { useLegalHashDisclosure } from "./use-legal-hash-disclosure";
 import { PRODUCT_DECISION_CHECKS, PRODUCT_PRINCIPLE_GROUPS } from "./product-principles";
 import type { ProductPrinciple } from "./product-principles";
 import { buildProductPrinciplesCsv, downloadProductPrinciplesCsv, parsePrinciplesQueryParam } from "./product-principles-csv";
+import { copyPageAddress } from "./copy-page-address";
 
 
 const SCOPE = "domains.legal.ProductPrinciplesPage";
@@ -94,7 +95,6 @@ export function ProductPrinciplesPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parsePrinciplesQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   useLegalHashDisclosure();
   useDocumentTitle(bi("ToonStudio 제품 원칙 · 창작자의 흐름과 통제권", "ToonStudio product principles · Creative flow and creator control"));
@@ -114,14 +114,7 @@ export function ProductPrinciplesPage() {
     if (query.trim()) next.set("q", query.trim());
     else next.delete("q");
     const qs = next.toString();
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(`${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}`);
   };
 
   const handleExportCsv = () => {
@@ -134,7 +127,7 @@ export function ProductPrinciplesPage() {
   const checks = bi(PRODUCT_DECISION_CHECKS.ko, PRODUCT_DECISION_CHECKS.en);
 
   const more: MoreItem[] = [
-    { label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("원칙 주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyLink() },
+    { label: bi("원칙 주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyLink() },
     { label: bi("12대 원칙 CSV", "Export 12 principles CSV"), icon: Download, onSelect: handleExportCsv },
     { label: bi("기술과 신뢰", "Technology and trust"), to: "/about/technology", icon: ShieldCheck },
     { label: bi("이용약관", "Terms"), to: "/terms", icon: FileText },

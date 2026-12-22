@@ -10,6 +10,7 @@ import { MarketResourceDetailArticle } from "../components/MarketResourceDetailA
 import { MarketSceneCompletionJourney } from "../components/MarketSceneCompletionJourney";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
 import { useMarketResources } from "../hooks/use-market-resources";
+import { copyWithNotice } from "../models/market-copy-notice";
 import { marketResourceJsonLd } from "../models/market-jsonld";
 import { resolveMarketTurntableSource } from "../models/market-turntable-source";
 import { resolveMarketReturn } from "../models/market-result-navigation";
@@ -115,16 +116,13 @@ export function MarketResourceDetailPage() {
   }
 
   async function handleCopyDetailLink() {
-    try {
-      if (!navigator.clipboard?.writeText) return;
-      await navigator.clipboard.writeText(
-        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
-      );
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 1800);
-    } catch {
-      setCopiedLink(false);
-    }
+    const copied = await copyWithNotice(
+      `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      t("주소를 복사했어요", "Link copied"),
+      t("복사하지 못했어요. 주소창에서 직접 복사해 주세요.", "Could not copy. Copy the link from the address bar."),
+    );
+    setCopiedLink(copied);
+    if (copied) window.setTimeout(() => setCopiedLink(false), 1800);
   }
 
   function handleExportDetailCsv() {

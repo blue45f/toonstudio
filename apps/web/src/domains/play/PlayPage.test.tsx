@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { PlayPage } from "./PlayPage";
+import { useI18n } from "@/shared/lib/i18n";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -180,5 +181,22 @@ describe("PlayPage (GAP-R4-05 Round 5 filter chip touch target & group role acce
     expect(pressed).toContain("var(--color-raised)");
     expect(css).not.toContain(".play-hero::before");
     expect(css).not.toContain("background-size: 40px 40px");
+  });
+});
+
+describe("놀이 화면의 새 문구", () => {
+  afterEach(() => useI18n.getState().setLang("ko"));
+
+  it("빈 즐겨찾기는 카드에 없는 하트 대신 놀이 안의 단추를 알려 준다", () => {
+    render(<MemoryRouter initialEntries={["/play?tab=favorites"]}><PlayPage /></MemoryRouter>);
+    expect(screen.getByText("놀이를 열고 즐겨찾기를 누르면 여기에 모여요.")).toBeTruthy();
+  });
+
+  it("영어로 바꾸면 머리와 접기 제목도 영어로 나온다", () => {
+    useI18n.getState().setLang("en");
+    render(<MemoryRouter initialEntries={["/play"]}><PlayPage /></MemoryRouter>);
+    expect(screen.getByRole("heading", { level: 1, name: "Play" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Choose a game" })).toBeTruthy();
+    expect(screen.getByText("One-minute warm-up")).toBeTruthy();
   });
 });

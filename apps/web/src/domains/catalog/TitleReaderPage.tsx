@@ -511,7 +511,6 @@ function ReaderShell({
             type="button"
             onClick={() => { setEpisodeDrawerOpen((prev) => !prev); setSettingsOpen(false); pokeChrome(); }}
             aria-expanded={episodeDrawerOpen}
-            aria-label={bi("회차 빠른 이동", "Quick episode jump")}
             data-active={episodeDrawerOpen ? "true" : "false"}
             className="reader-chip inline-flex min-h-12 [min-block-size:3rem]! shrink-0 items-center rounded-full border px-3 text-xs font-semibold [word-break:keep-all]"
           >

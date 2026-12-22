@@ -27,6 +27,7 @@ import {
   summarizeMarketComparison,
   type MarketComparisonRow,
 } from "../models/market-comparison";
+import { copyWithNotice } from "../models/market-copy-notice";
 import { marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 import {
   DEFAULT_MARKET_PRODUCTION_PROFILE,
@@ -168,24 +169,21 @@ export function MarketComparePage() {
       visibleRows,
       t("비교 항목", "Compared items"),
     );
-    try {
-      await navigator.clipboard?.writeText(md);
-      setCopiedMarkdown(true);
-    } catch {
-      setCopiedMarkdown(false);
-    }
+    setCopiedMarkdown(await copyWithNotice(
+      md,
+      t("표를 복사했어요", "Table copied"),
+      t("표를 복사하지 못했어요. CSV로 받아 주세요.", "Could not copy the table. Download the CSV instead."),
+    ));
   }
 
   async function handleCopyCompareLink(): Promise<void> {
-    try {
-      await navigator.clipboard?.writeText(
-        `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
-      );
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 1800);
-    } catch {
-      setCopiedLink(false);
-    }
+    const copied = await copyWithNotice(
+      `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
+      t("주소를 복사했어요", "Link copied"),
+      t("복사하지 못했어요. 주소창에서 직접 복사해 주세요.", "Could not copy. Copy the link from the address bar."),
+    );
+    setCopiedLink(copied);
+    if (copied) window.setTimeout(() => setCopiedLink(false), 1800);
   }
 
   function handleExportCsv(): void {

@@ -42,6 +42,7 @@ import { MarketResourceCard } from "../components/MarketResourceCard";
 import { StaleNoticeBar } from "../components/StaleNoticeBar";
 import { MarketBrowseGuideSection } from "../components/MarketBrowseGuideSection";
 import { useMarketResources } from "../hooks/use-market-resources";
+import { copyWithNotice } from "../models/market-copy-notice";
 import { marketBrowseJsonLd } from "../models/market-jsonld";
 import { MARKET_LICENSE_GUIDE, marketKindMeta } from "../models/market-kind";
 import { marketResourceFamilyForKind, type MarketResourceFamily } from "../models/market-resource-taxonomy";
@@ -276,16 +277,13 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
 
   const handleCopyBrowseLink = async () => {
     const nextSearch = buildMarketBrowseShareSearch(location.search, displaySort);
-    try {
-      if (!navigator.clipboard?.writeText) return;
-      await navigator.clipboard.writeText(
-        `${window.location.origin}${location.pathname}${nextSearch}${location.hash}`,
-      );
-      setCopiedBrowseLink(true);
-      window.setTimeout(() => setCopiedBrowseLink(false), 1800);
-    } catch {
-      setCopiedBrowseLink(false);
-    }
+    const copied = await copyWithNotice(
+      `${window.location.origin}${location.pathname}${nextSearch}${location.hash}`,
+      t("주소를 복사했어요", "Link copied"),
+      t("복사하지 못했어요. 주소창에서 직접 복사해 주세요.", "Could not copy. Copy the link from the address bar."),
+    );
+    setCopiedBrowseLink(copied);
+    if (copied) window.setTimeout(() => setCopiedBrowseLink(false), 1800);
   };
 
   const handleExportBrowseCsv = () => {

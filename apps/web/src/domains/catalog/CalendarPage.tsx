@@ -6,6 +6,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import type { PlatformId, Title, TitleCard } from "@/shared/lib/types";
 
+import { CalendarWallCover } from "./CalendarWallCover";
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { AdultOverlay } from "@/shared/components/adult-overlay";
 import { AvailabilityDots } from "@/shared/components/availability";
@@ -528,9 +529,7 @@ export function CalendarPage() {
                     <span className="week-wall__covers" aria-hidden="true">
                       {items.slice(0, 3).map((item) => (
                         <span key={item.id} className="week-wall__cover">
-                          {isRenderableCoverUrl(item.coverImage) && item.coverImage
-                            ? <img src={item.coverImage} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
-                            : <EditorialCoverMotif genres={item.genres} className="size-full text-fg-3" />}
+                          <CalendarWallCover src={item.coverImage} genres={item.genres} />
                         </span>
                       ))}
                     </span>

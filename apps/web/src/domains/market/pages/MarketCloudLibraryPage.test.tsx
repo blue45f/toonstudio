@@ -11,6 +11,7 @@ import { MarketCloudLibraryPage } from "./MarketCloudLibraryPage";
 
 import type { CreatorMarketplaceCloudLibraryItem, CreatorMarketplaceCloudLibraryPage } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 
+import { useToastStore } from "@/shared/lib/toast-store";
 import {
   CREATOR_MARKETPLACE_INSTALL_RECEIPT_STORAGE_KEY,
   writeCreatorMarketplaceInstallReceipt,
@@ -446,5 +447,26 @@ describe("계정 라이브러리에서 원래 원고로 복귀", () => {
     expect(String(writeText.mock.calls[0]?.[0] ?? "")).toContain("신버전 출시 소재");
     openMore();
     expect(await screen.findByRole("menuitem", { name: "복사됨" })).toBeTruthy();
+  });
+
+  it("끼워 넣은 보관함에서도 출처 복사·CSV·새로고침·주문 내역을 더보기로 쓴다", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    api.list.mockResolvedValue(page([item("성검")]));
+    render(<MemoryRouter initialEntries={["/studio/assets?view=library"]}><MarketCloudLibraryPage embedded /></MemoryRouter>);
+    expect(await screen.findByRole("heading", { name: "성검" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "내 소재" })).toBeTruthy();
+    const open = () => fireEvent.keyDown(screen.getByRole("button", { name: "내 소재 더보기" }), { key: "Enter" });
+
+    open();
+    expect(screen.getByRole("menuitem", { name: "CSV 받기" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "주문·영수증" }).getAttribute("href")).toBe("/market/orders");
+    fireEvent.click(screen.getByRole("menuitem", { name: "출처 복사" }));
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "출처를 복사했어요", tone: "success" }));
+    expect(writeText).toHaveBeenCalledTimes(1);
+
+    open();
+    fireEvent.click(screen.getByRole("menuitem", { name: "새로고침" }));
+    await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
   });
 });

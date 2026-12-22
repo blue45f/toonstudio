@@ -511,7 +511,7 @@ export function ReferencePage() {
 
   return <div className="ref-library">
     <SceneHead
-      scene="museum"
+      scene="photoring"
       size="strip"
       title={bt("참고 자료", "References")}
       titleId="reference-title"

@@ -34,7 +34,7 @@ export function MarketCompareEmptyState() {
 
   return (
     <>
-      <StatePicture className="mt-8" art="table" title={t(`비교할 소재를 ${MARKET_COMPARE_MAX_ITEMS}개까지 담아 주세요`, `Add up to ${MARKET_COMPARE_MAX_ITEMS} assets to compare`)} />
+      <StatePicture className="mt-8" art="basket" title={t(`비교할 소재를 ${MARKET_COMPARE_MAX_ITEMS}개까지 담아 주세요`, `Add up to ${MARKET_COMPARE_MAX_ITEMS} assets to compare`)} />
       <PageExtra>
         <dl className="m-0 grid gap-2 text-sm leading-6">
           {COMPARED_FIELDS.map((field) => (

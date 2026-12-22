@@ -430,6 +430,9 @@ export function SupporterCheckoutPanel() {
               />
               <span>{t("supportUs.checkout.terms")}</span>
             </label>
+            <a href="#support-legal-title" className="-mt-3 flex min-h-11 w-fit items-center px-3 text-sm font-bold text-accent underline underline-offset-4">
+              {bi("환불 안내 보기", "Refund details")}
+            </a>
 
             {!order ? (
               <button

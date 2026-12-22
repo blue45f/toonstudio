@@ -3,6 +3,7 @@ import { BookmarkPlus, Share2 } from "lucide-react";
 import { fortuneKstDate } from "@toonstudio/contracts/fortune";
 
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { toast } from "@/shared/lib/toast-store";
 
 import { fortuneStatusText } from "./fortune-status-i18n";
@@ -29,14 +30,15 @@ export function useFortuneTodayCards(onSave: (text: string) => void): {
   readonly cards: readonly FortuneTodayCard[];
   readonly actions: readonly MoreItem[];
 } {
+  const bt = useBilingual("useFortuneTodayCards");
   const [today] = useState(fortuneKstDate);
   const [cards] = useState<readonly FortuneTodayCard[]>(() => drawFortuneTodayCards(today));
   const text = () => fortuneTodayCardsText(today, cards);
   return {
     cards,
     actions: [
-      { id: "cards-save", label: "카드 저장", icon: BookmarkPlus, onSelect: () => onSave(text()) },
-      { id: "cards-share", label: "카드 공유", icon: Share2, onSelect: () => { void shareTodayCards(text()); } },
+      { id: "cards-save", label: bt("카드 저장", "Save cards"), icon: BookmarkPlus, onSelect: () => onSave(text()) },
+      { id: "cards-share", label: bt("카드 공유", "Share cards"), icon: Share2, onSelect: () => { void shareTodayCards(text()); } },
     ],
   };
 }

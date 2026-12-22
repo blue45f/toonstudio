@@ -204,7 +204,7 @@ export function MembershipCreditGatePanel({
       aria-labelledby="credit-billing-gate-heading"
       data-testid="membership-credit-gate-panel"
       data-billing-mode={state.mode}
-      className="mt-5 rounded-2xl border border-line bg-card p-4 sm:p-6"
+      className="mt-8"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -224,22 +224,6 @@ export function MembershipCreditGatePanel({
                     "Earn Studio Credits Through Activity (No Cash Billing in Beta)",
                   )}
           </h2>
-          <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-            {creditPurchasesEnabled
-              ? bi(
-                  "월 정기 크레딧 플랜을 구독하거나 필요한 만큼 크레딧을 단건 충전할 수 있으며, 창작·댓글 활동 보너스 크레딧도 계속 적립돼요.",
-                  "Subscribe to a monthly credit plan or top up credit packs as needed, while continuing to earn bonus credits from creative activity.",
-                )
-              : paidOn
-                ? bi(
-                    "월 정기 크레딧 플랜을 신청하거나 창작·댓글 활동으로 보너스 크레딧을 적립할 수 있어요.",
-                    "Apply for a monthly credit plan or earn bonus credits from creative activity.",
-                  )
-                : bi(
-                    "현재는 정식 유료 전환 전 공개 검증 단계로 현금 결제·구독 결제를 받지 않아요. 웹툰·그림 업로드와 댓글 활동만으로 보너스 크레딧을 적립해 기능을 이용할 수 있어요.",
-                    "Cash payments and paid subscriptions are off during open validation. Upload webtoons or illustrations and leave comments to earn bonus credits free.",
-                  )}
-          </p>
         </div>
         <span
           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${
@@ -257,12 +241,34 @@ export function MembershipCreditGatePanel({
         </span>
       </div>
 
+      <details data-testid="membership-credit-about">
+        <summary className="inline-flex min-h-11 min-w-11 cursor-pointer items-center text-xs font-semibold text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          {bi("자세히", "Details")}
+        </summary>
+        <p className="max-w-3xl text-xs leading-5 text-fg-2 [word-break:keep-all]">
+          {creditPurchasesEnabled
+            ? bi(
+                "월 정기 크레딧 플랜을 구독하거나 필요한 만큼 크레딧을 단건 충전할 수 있으며, 창작·댓글 활동 보너스 크레딧도 계속 적립돼요.",
+                "Subscribe to a monthly credit plan or top up credit packs as needed, while continuing to earn bonus credits from creative activity.",
+              )
+            : paidOn
+              ? bi(
+                  "월 정기 크레딧 플랜을 신청하거나 창작·댓글 활동으로 보너스 크레딧을 적립할 수 있어요.",
+                  "Apply for a monthly credit plan or earn bonus credits from creative activity.",
+                )
+              : bi(
+                  "현재는 정식 유료 전환 전 공개 검증 단계로 현금 결제·구독 결제를 받지 않아요. 웹툰·그림 업로드와 댓글 활동만으로 보너스 크레딧을 적립해 기능을 이용할 수 있어요.",
+                  "Cash payments and paid subscriptions are off during open validation. Upload webtoons or illustrations and leave comments to earn bonus credits free.",
+                )}
+        </p>
+      </details>
+
       {/* 항상 제공되는 창작·커뮤니티 활동 보상 크레딧 규칙 */}
-      <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mt-2 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
         {state.activityCreditRewards.map((item) => (
           <div
             key={item.id}
-            className="rounded-xl border border-line bg-panel px-3.5 py-3"
+            className="rounded-xl bg-panel px-3.5 py-3"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1 text-xs font-bold text-accent">
@@ -297,7 +303,7 @@ export function MembershipCreditGatePanel({
           data-testid="paid-credit-controls"
           className={`mt-5 grid gap-4 border-t border-line pt-5 ${creditPurchasesEnabled ? "lg:grid-cols-2" : ""}`}
         >
-          <div className="rounded-xl border border-line bg-panel p-4">
+          <div>
             <h3 className="text-sm font-bold text-fg">
               {bi("월 정기 크레딧 구독", "Monthly Credit Subscriptions")}
             </h3>
@@ -365,7 +371,7 @@ export function MembershipCreditGatePanel({
           </div>
 
           {creditPurchasesEnabled ? (
-            <div className="rounded-xl border border-line bg-panel p-4">
+            <div>
               <h3 className="text-sm font-bold text-fg">
                 {bi("단건 추가 크레딧 구매", "Top-Up Credit Packs")}
               </h3>
@@ -414,7 +420,7 @@ export function MembershipCreditGatePanel({
       {!creditPurchasesEnabled ? (
         <div
           data-testid="free-waitlist-controls"
-          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3.5"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5"
         >
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
@@ -485,7 +491,7 @@ export function MembershipCreditGatePanel({
 
       <div
         data-testid="membership-credit-synergy-bridge"
-        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-xs"
+        className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-xs"
       >
         <div className="min-w-0 space-y-0.5 [word-break:keep-all]">
           <p className="font-bold text-fg">

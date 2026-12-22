@@ -13,6 +13,7 @@ import { DocumentReadingProgress, LegalRelatedDocs } from "./LegalDocTools";
 import "./legal-scene.css";
 import { useLegalHashDisclosure } from "./use-legal-hash-disclosure";
 import { DocumentToneSurface } from "./document-tone-surface";
+import { copyPageAddress } from "./copy-page-address";
 
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -108,7 +109,6 @@ export function CrawlerPolicyPage() {
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => parseCrawlerPolicyQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
 
   useLegalHashDisclosure();
   useDocumentTitle(bi("크롤러 정책", "Crawler Policy"));
@@ -147,14 +147,7 @@ export function CrawlerPolicyPage() {
     if (query.trim()) params.set("q", query.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportCsv = () => {
@@ -203,7 +196,7 @@ export function CrawlerPolicyPage() {
 
   const more: MoreItem[] = [
     { id: "print", label: bi("인쇄·PDF 저장", "Print / save as PDF"), icon: Printer, onSelect: () => window.print() },
-    { id: "copy", label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("정책 주소 복사", "Copy link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyLink() },
+    { id: "copy", label: bi("정책 주소 복사", "Copy link"), icon: Link2, onSelect: () => void handleCopyLink() },
     { id: "csv", label: bi("정책 기준 CSV", "Export policy CSV"), icon: Download, onSelect: handleExportCsv },
   ];
   const filtered = Boolean(normalizedQuery);

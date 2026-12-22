@@ -145,4 +145,14 @@ describe("IR 내레이션 문안 검증", () => {
     expect(bar.getAttribute("aria-valuetext")).toBe(`7번 씬 — ${SCENE_META[6].title}`);
     expect(document.querySelector(".scene.active")?.textContent).toBe("장면 7");
   });
+
+  it("진행 막대에 초점이 있어도 발표 리모컨의 다음·이전 방향이 같다", () => {
+    render(<IrPresentPage />);
+    const bar = screen.getByRole("slider", { name: "장면 고르기" });
+    bar.focus();
+    expect(fireEvent.keyDown(bar, { key: "PageDown" })).toBe(false);
+    expect(document.querySelector(".scene.active")?.textContent).toBe("장면 2");
+    expect(fireEvent.keyDown(bar, { key: "PageUp" })).toBe(false);
+    expect(document.querySelector(".scene.active")?.textContent).toBe("장면 1");
+  });
 });

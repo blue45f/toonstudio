@@ -419,6 +419,7 @@ export function ComicLibraryPage() {
 
   return (
     <CreatorEcosystemLayout
+      scene="rotunda"
       title={bt("만화 · 웹툰 라이브러리", "Comics · webtoon library")}
       intro={bt(
         "국내외 도서를 내 책장에 저장해 권차·읽음·대여와 ISBN-13 도서관 소장을 한곳에서 관리해요.",

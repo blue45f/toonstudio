@@ -42,6 +42,8 @@ export interface ScenePlaybackState {
   /** 영상 파일을 붙여도 되는가. 아니면 정지 그림만 보인다. */
   readonly attached: boolean;
   readonly running: boolean;
+  /** 영상을 받기 직전에 잰 자리 너비(CSS px). 아직 재지 못했으면 0. */
+  readonly slotWidth: number;
   readonly hostRef: (node: HTMLElement | null) => void;
   readonly videoRef: (node: HTMLVideoElement | null) => void;
   readonly onEnded: () => void;
@@ -56,6 +58,7 @@ export function useScenePlayback(hasClip: boolean, mode: ScenePlayback): ScenePl
   const [host, hostRef] = useState<HTMLElement | null>(null);
   const [video, videoRef] = useState<HTMLVideoElement | null>(null);
   const [near, setNear] = useState(false);
+  const [slotWidth, setSlotWidth] = useState(0);
   const [wanted, setWanted] = useState(false);
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -67,22 +70,29 @@ export function useScenePlayback(hasClip: boolean, mode: ScenePlayback): ScenePl
   useEffect(() => {
     if (!host || !allowed) return undefined;
     if (mode === "hover") {
-      const owner = host.closest("a,button") ?? host;
+      const owner = host.closest<HTMLElement>("a,button") ?? host;
       const enter = () => { setNear(true); setWanted(true); };
+      // 손가락으로 넘기다 닿은 타일마다 영상을 받지 않는다. 초점은 그대로 움직인다.
+      const point = (event: PointerEvent) => { if (event.pointerType !== "touch") enter(); };
       const leave = () => setWanted(false);
-      owner.addEventListener("pointerenter", enter);
+      owner.addEventListener("pointerenter", point);
       owner.addEventListener("pointerleave", leave);
       owner.addEventListener("focus", enter);
       owner.addEventListener("blur", leave);
       return () => {
-        owner.removeEventListener("pointerenter", enter);
+        owner.removeEventListener("pointerenter", point);
         owner.removeEventListener("pointerleave", leave);
         owner.removeEventListener("focus", enter);
         owner.removeEventListener("blur", leave);
       };
     }
     if (typeof IntersectionObserver === "undefined") return undefined;
-    const loader = new IntersectionObserver(([entry]) => { if (entry?.isIntersecting) setNear(true); }, { rootMargin: "240px 0px" });
+    const loader = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      // 처음 잰 값을 지킨다. 창 크기가 바뀌어도 영상을 다시 받지 않는다.
+      setSlotWidth((width) => width || host.clientWidth);
+      setNear(true);
+    }, { rootMargin: "240px 0px" });
     const viewer = new IntersectionObserver(([entry]) => setWanted((entry?.intersectionRatio ?? 0) >= 0.4), { threshold: [0, 0.4, 0.8] });
     const again = () => setReplay((count) => count + 1);
     loader.observe(host);
@@ -133,5 +143,5 @@ export function useScenePlayback(hasClip: boolean, mode: ScenePlayback): ScenePl
     setFailed(true);
   }, [id]);
 
-  return { attached: allowed && near, running, hostRef, videoRef, onEnded, onFail };
+  return { attached: allowed && near, running, slotWidth, hostRef, videoRef, onEnded, onFail };
 }

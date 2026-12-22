@@ -73,6 +73,18 @@ function patchedDependencyCount(): number {
 }
 
 describe("EngineeringLibrariesPage", () => {
+  it("한 장 스택의 층은 모두 실제 영역으로 가는 링크이고, 묶음 필터에 가려진 영역도 다시 보인다", () => {
+    const { container } = renderPage();
+    const links = [...container.querySelectorAll<HTMLAnchorElement>("#libraries-overview .eng-dia__layer-link")];
+    expect(links).toHaveLength(LIBRARY_GUIDE_OVERVIEW.diagram.kind === "layers" ? LIBRARY_GUIDE_OVERVIEW.diagram.layers.length : 0);
+    for (const link of links) expect(document.getElementById(link.hash.slice(1)), link.hash).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /만들고 내보내는 도구/u }));
+    expect(document.getElementById("brush-engines")).toBeNull();
+    fireEvent.click(links[0] as HTMLAnchorElement);
+    expect(document.getElementById("brush-engines")).toBeTruthy();
+  });
+
   it("한 장 스택·고르는 원칙·상태와 라이선스 읽는 법·읽는 법과 모든 영역을 번호 순서대로 그린다", () => {
     const { container } = renderPage();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^라이브러리$/u);

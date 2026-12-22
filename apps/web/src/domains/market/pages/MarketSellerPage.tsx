@@ -401,7 +401,7 @@ export function MarketSellerPage() {
           ) : null}
 
           {seller.allListings.length === 0 ? (
-            <StatePicture className="mt-6" art="table" title={bt("아직 등록된 판매 리스팅이 없어요", "No seller listings yet")} />
+            <StatePicture className="mt-6" art="basket" title={bt("아직 등록된 판매 리스팅이 없어요", "No seller listings yet")} />
           ) : filteredListings.length === 0 ? (
             <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel p-8 text-center">
               <p className="text-sm text-fg-2">{bt("조건에 맞는 판매 리스팅이 없어요.", "No listings match these filters.")}</p>
@@ -666,7 +666,7 @@ export function MarketSellerPage() {
 
       <details
         data-testid="market-seller-studio-submission-disclosure"
-        className="mt-6 rounded-2xl border border-line bg-panel p-4"
+        className="group/draft mt-6 rounded-2xl border border-line bg-panel p-4"
         onToggle={(event) => {
           if (event.currentTarget.open) setStudioDraftOpen(true);
         }}
@@ -676,6 +676,7 @@ export function MarketSellerPage() {
           className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none [word-break:keep-all]"
         >
           <span>{bt("제출 전 점검", "Pre-submission check")}</span>
+          <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/draft:rotate-180 motion-reduce:transition-none" />
         </summary>
         {studioDraftOpen ? (
           <div className="mt-4 border-t border-line pt-4">

@@ -4,7 +4,7 @@ import { Clapperboard, ClipboardCheck, Play, SlidersHorizontal } from "lucide-re
 import type { JSX, ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 
-import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -390,11 +390,13 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
       )}
 
       {hasCuts ? null : (
-        <StatePicture art="table" title={t(L.emptyEpisodeTitle.titleKo, L.emptyEpisodeTitle.titleEn)} className="my-6">
+        <div className="mx-auto my-6 grid w-full max-w-md justify-items-center gap-3 text-center">
+          <ScenePanel scene="ninepanels" ratio="photo" decorative className="w-full overflow-hidden rounded-2xl" />
+          <h2 className="m-0 text-base font-semibold text-fg [word-break:keep-all]">{t(L.emptyEpisodeTitle.titleKo, L.emptyEpisodeTitle.titleEn)}</h2>
           <button type="button" className="mw-empty-action" onClick={addCut}>
             {t(L.emptyEpisodeAction.titleKo, L.emptyEpisodeAction.titleEn)}
           </button>
-        </StatePicture>
+        </div>
       )}
 
       <SiteDisclosure title={t("편집", "Edit")} icon={SlidersHorizontal} open={editOpen ?? hasCuts} onToggle={setEditOpen} className="mw-fold">

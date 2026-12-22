@@ -21,6 +21,7 @@ import Link from "@/shared/navigation/router-link";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
@@ -325,6 +326,7 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
     params.set("aspect", aspectRatio);
     const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}#motion-episode=${encodeURIComponent(ep.id)}`;
     const ok = await copyText(shareUrl);
+    toast(ok ? pickLang("링크를 복사했어요", "Link copied") : pickLang("링크를 복사하지 못했어요", "Couldn't copy the link"), { tone: ok ? "success" : "error" });
     if (ok) {
       setCopiedShareLink(true);
       window.setTimeout(() => setCopiedShareLink(false), 2000);

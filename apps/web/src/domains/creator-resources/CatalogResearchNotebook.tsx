@@ -1,4 +1,4 @@
-import { Download, Eye, LayoutGrid, Lightbulb, Save, Search } from "lucide-react";
+import { ChevronDown, Download, Eye, LayoutGrid, Lightbulb, Save, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { downloadResearchFile } from "./catalog-research-data";
@@ -48,6 +48,8 @@ const FIELD_ICONS = {
   hypothesis: Lightbulb,
   experiment: LayoutGrid,
 } as const;
+
+const GUIDE_SUMMARY = "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold [&::-webkit-details-marker]:hidden";
 
 const CYCLE_STEPS = [
   { key: "question", label: "질문" },
@@ -116,12 +118,10 @@ export function CatalogResearchNotebook({ works, snapshot, onRestore }: { works:
     try { downloadResearchFile(`toonstudio-research-note.${format}`, format === "md" ? researchMarkdown(draft(), works, snapshot) : JSON.stringify(draft(), null, 2), format === "md" ? "text/markdown;charset=utf-8" : "application/json"); }
     catch { setFeedback(resourceStatusText("resources.status.notebook.exportFailed", "파일을 내보내지 못했어요. 일반 브라우저에서 다시 시도하세요.")); }
   }
-  return <section className="space-y-5 rounded-2xl border border-line bg-panel p-5 sm:p-7" aria-labelledby="research-notebook-title">
-    <div><p className="eyebrow text-accent">OBSERVE → QUESTION → CREATE</p><h2 id="research-notebook-title" className="mt-2 text-2xl font-bold [word-break:keep-all]">비교에서 나만의 기획으로</h2>
-      <p className="mt-3 text-sm leading-7 text-fg-2 [word-break:keep-all]">노트는 이 브라우저에만 저장되며 공유 링크에 포함되지 않아요. 변경 후 저장 버튼을 누르세요. 계정 동기화는 하지 않아요.</p></div>
-    <svg viewBox="0 0 560 76" className="w-full rounded-xl border border-line bg-card" role="img" aria-labelledby={cycleTitleId}>
+  return <section className="space-y-5 border-t border-line pt-6" aria-labelledby="research-notebook-title">
+    <h2 id="research-notebook-title" className="m-0 text-2xl font-bold [word-break:keep-all]">비교에서 나만의 기획으로</h2>
+    <svg viewBox="0 0 560 76" className="w-full" role="img" aria-labelledby={cycleTitleId}>
       <title id={cycleTitleId}>4단계 탐구 순환 도식: 질문 → 원문 관찰 → 가설 → 5컷 실험</title>
-      <rect x="0" y="0" width="560" height="76" rx="10" fill="var(--color-card)" />
       {CYCLE_STEPS.map((step, idx) => {
         const x = 14 + idx * 138;
         const filled = Boolean(note[step.key].trim());
@@ -148,7 +148,7 @@ export function CatalogResearchNotebook({ works, snapshot, onRestore }: { works:
       })}
     </svg>
     {note.sourceHash && note.sourceHash !== snapshot.sourceHash && <p className="text-sm text-fg-2">노트 작성 이후 색인이 달라졌어요. 비교 작품의 정보와 출처를 다시 확인하세요.</p>}
-    <details className="rounded-xl border border-line p-4"><summary className="min-h-8 cursor-pointer font-semibold">선택한 작품에서 출발하는 연출 질문</summary>
+    <details className="group/prompts border-b border-line pb-2"><summary className={GUIDE_SUMMARY}>선택한 작품에서 출발하는 연출 질문<ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/prompts:rotate-180 motion-reduce:transition-none" /></summary>
       <ol className="mt-3 list-decimal space-y-3 pl-5 text-sm leading-7 text-fg-2">{researchPrompts(works).map((prompt) => <li key={prompt}>{prompt}</li>)}</ol>
       <p className="mt-3 text-xs text-fg-3">장르·태그로 구성한 규칙 기반 질문이에요. AI 작품 분석이나 흥행 예측이 아니에요.</p></details>
     <div className="grid gap-5 md:grid-cols-2">{FIELDS.map(([key, label, placeholder]) => {
@@ -167,8 +167,10 @@ export function CatalogResearchNotebook({ works, snapshot, onRestore }: { works:
     </div>
     <p className="text-sm text-fg-2">{dirty ? "저장하지 않은 변경사항이 있어요." : saved.note.savedAt ? `최근 노트 저장: ${new Date(saved.note.savedAt).toLocaleString("ko-KR")}` : resourceStatusText("resources.status.notebook.savedNoteEmpty", "아직 이 브라우저에 저장된 기획 노트가 없어요.")}</p>
     {!canSave && <p className="text-sm text-fg-2">{resourceStatusText("resources.status.notebook.concurrentSaveUnsupported", "이 환경은 안전한 동시 저장을 지원하지 않아요. Markdown·JSON 내보내기를 이용하세요.")}</p>}
-    {feedback && <p role="status" className="rounded-xl border border-line p-4 text-sm leading-7">{feedback}</p>}
+    {feedback && <p role="status" className="m-0 text-sm leading-7">{feedback}</p>}
     <div className="flex flex-wrap gap-2 border-t border-line pt-5"><Link to="/story-lab" className={RESOURCE_BUTTON}>스토리 연구실로 이동</Link><Link to="/studio" className={RESOURCE_BUTTON}>스튜디오로 이동</Link></div>
-    <p className="text-xs leading-6 text-fg-3">노트가 스튜디오에 자동 삽입되지는 않아요. 저장·내보내기 후 제작을 이어가세요.</p>
+    <details className="group/storage"><summary className={GUIDE_SUMMARY}>저장 안내<ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/storage:rotate-180 motion-reduce:transition-none" /></summary>
+      <p className="mt-1 text-sm leading-7 text-fg-2 [word-break:keep-all]">노트는 이 브라우저에만 저장되며 공유 링크에 포함되지 않아요. 변경 후 저장 버튼을 누르세요. 계정 동기화는 하지 않아요.</p>
+      <p className="mt-1 text-sm leading-7 text-fg-2 [word-break:keep-all]">노트가 스튜디오에 자동 삽입되지는 않아요. 저장·내보내기 후 제작을 이어가세요.</p></details>
   </section>;
 }

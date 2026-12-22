@@ -386,13 +386,13 @@ export function ProductionReviewSurface({
           <p className="text-base font-semibold text-fg">{bt("검수 기준이 있는 회차가 없어요", "No episodes with review rules")}</p>
           {canManage ? null : <p className="text-sm text-fg-2">{bt("검수 기준은 프로젝트 관리자가 정해요.", "A project manager sets the review rules.")}</p>}
           {canManage ? (
-              <a
-                href="#production-review-policy"
-                onClick={() => document.getElementById("production-review-policy")?.focus({ preventScroll: true })}
+              <button
+                type="button"
+                onClick={() => changePanel("policy")}
                 className="inline-flex min-h-11 items-center rounded-lg bg-accent/10 px-3 text-xs font-bold text-accent outline-none hover:bg-accent/15 focus-visible:ring-2 focus-visible:ring-accent"
               >
                 {bt("검수 기준 정하러 가기", "Set review rules")}
-              </a>
+              </button>
             ) : (
               <Link
                 to={productionSurfacePath(aggregate.projectId, "settings")}

@@ -61,7 +61,7 @@ describe("material atlas independent browser workflow", () => {
     const link = await screen.findByLabelText("메모를 제외한 소재 공유 링크"); expect((link as HTMLInputElement).value).toContain("items="); expect((link as HTMLInputElement).value).not.toContain("PRIVATE-NOTE-SECRET");
   });
   it("loads previews only after explicit opt-in", () => {
-    open(); const previews = screen.getByRole("switch", { name: "제공처 미리보기 이미지 불러오기" }); expect(previews.getAttribute("aria-checked")).toBe("false"); fireEvent.click(previews); expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
+    open(); const previews = screen.getByRole("button", { name: "그림 보기" }); expect(previews.getAttribute("aria-pressed")).toBe("false"); expect(previews.closest("details")).toBeNull(); fireEvent.click(previews); expect(previews.getAttribute("aria-pressed")).toBe("true"); expect(screen.getAllByRole("img").length).toBeGreaterThan(0);
     for (const image of screen.getAllByRole("img")) expect(image.getAttribute("referrerpolicy")).toBe("no-referrer");
     fireEvent.click(previews); expect(screen.queryAllByRole("img")).toHaveLength(0);
   });
@@ -188,7 +188,7 @@ describe("material atlas independent browser workflow", () => {
     expect(screen.getAllByRole("button", { name: /담은 소재 해제/ })).toHaveLength(1);
 
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-    expect(screen.getAllByRole("switch")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "그림 보기", pressed: false })).toHaveLength(1);
     const sortSelect = screen.getByLabelText("정렬 기준") as HTMLSelectElement;
     fireEvent.change(sortSelect, { target: { value: "title-asc" } });
     expect(sortSelect.value).toBe("title-asc");

@@ -59,6 +59,7 @@ import { SHOWCASE_HOME_PATH } from "../publishing/showcase-links";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useI18n } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { PromoHookVisualDiagram, PromoSoundtrackQuickAudition } from "./PromoVisualAudioHud";
 import Link from "@/shared/navigation/router-link";
@@ -293,6 +294,7 @@ export function StudioPromoPage() {
     const url = `${window.location.origin}/showcase/promo${suffix ? `?${suffix}` : ""}`;
     const ok = await copyText(url);
     setCopiedLink(ok);
+    toast(ok ? bt("링크를 복사했어요", "Link copied") : bt("링크를 복사하지 못했어요", "Couldn't copy the link"), { tone: ok ? "success" : "error" });
   };
   const handleExportPromoCsv = () => {
     const csv = buildStudioPromoTimelineCsv(project, hookArchetype, quality, issues);

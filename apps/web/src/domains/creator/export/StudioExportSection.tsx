@@ -1,6 +1,8 @@
 import { ChevronDown } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 
+import { useLatchedDisclosure } from "./use-latched-disclosure";
+
 interface StudioExportSectionProps {
   id: string;
   title: string;
@@ -15,12 +17,16 @@ interface StudioExportSectionProps {
 export function StudioExportSection({
   id, title, description, defaultOpen = false, detailsRef, onOpenChange, children,
 }: StudioExportSectionProps) {
+  const { open, onToggle } = useLatchedDisclosure(defaultOpen);
   return (
     <details
       ref={detailsRef}
       data-studio-export-section={id}
-      open={defaultOpen || undefined}
-      onToggle={onOpenChange ? event => onOpenChange(event.currentTarget.open) : undefined}
+      open={open || undefined}
+      onToggle={(event) => {
+        onToggle(event.currentTarget.open);
+        onOpenChange?.(event.currentTarget.open);
+      }}
       className="group mt-2 min-w-0 rounded-xl border border-line bg-card/30"
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">

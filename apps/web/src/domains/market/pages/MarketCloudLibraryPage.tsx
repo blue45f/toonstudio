@@ -28,6 +28,7 @@ import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-i
 import { MarketAccountEntryActions } from "../components/MarketAccountEntryActions";
 import { MarketDeviceInstallStatus } from "../components/MarketDeviceInstallStatus";
 import { MarketLibraryExplorerToolbar } from "../components/MarketLibraryExplorerToolbar";
+import { copyWithNotice } from "../models/market-copy-notice";
 import { buildCloudLibraryCsv, hasNewerCatalogRelease } from "../models/market-cloud-library-csv";
 import { DEFAULT_LIBRARY_FILTERS, exploreMarketLibrary } from "../models/market-library-explorer";
 import type { MarketLibraryFilters } from "../models/market-library-explorer";
@@ -43,6 +44,7 @@ import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import type {
   CreatorMarketplaceCloudLibraryItem,
@@ -289,12 +291,11 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
     const sourceItems = displayedItems.length > 0 ? displayedItems : visibleItems;
     if (sourceItems.length === 0) return;
     const text = buildLibraryCreditsManifestText(sourceItems);
-    try {
-      await navigator.clipboard?.writeText(text);
-      setCopiedCredits(true);
-    } catch {
-      setCopiedCredits(false);
-    }
+    setCopiedCredits(await copyWithNotice(
+      text,
+      t("출처를 복사했어요", "Credits copied"),
+      t("출처를 복사하지 못했어요. CSV로 받아 주세요.", "Could not copy the credits. Download the CSV instead."),
+    ));
   }
 
   function handleExportCsv(): void {
@@ -384,7 +385,8 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
 
   const more: MoreItem[] = [
     ...(ready && !userId ? [
-      { label: t("회원가입", "Create an account"), icon: UserPlus, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "market-library", mode: "signup" }) },
+      // 끼워 넣은 화면은 본문에 회원가입 단추가 따로 있다.
+      ...(embedded ? [] : [{ label: t("회원가입", "Create an account"), icon: UserPlus, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "market-library", mode: "signup" }) }]),
       { label: t("무료 소재", "Free materials"), icon: Package, to: "/studio/assets?view=essentials" },
       { label: t("소재 찾기", "Find assets"), icon: Search, to: "/market/browse" },
     ] : []),
@@ -399,7 +401,12 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
 
   return (
     <Container size="wide" className="market-library-page py-4 sm:py-6">
-      {embedded ? <h1 className="m-0 text-2xl font-bold text-fg">{t("내 소재", "My assets")}</h1> : (
+      {embedded ? (
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h1 className="m-0 text-2xl font-bold text-fg">{t("내 소재", "My assets")}</h1>
+          <MoreMenu label={t("내 소재 더보기", "More for my assets")} items={more} />
+        </div>
+      ) : (
         <SceneHead
           scene="boathouse"
           size="strip"

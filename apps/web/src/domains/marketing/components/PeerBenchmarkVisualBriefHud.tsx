@@ -1,7 +1,6 @@
-import { Scale, Volume2 } from "lucide-react";
+import { Scale, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { cn } from "@/shared/lib/utils";
 
 export interface PeerVisualSegment {
@@ -74,7 +73,6 @@ export function PeerBenchmarkVisualBriefHud({
 }: PeerBenchmarkVisualBriefHudProps) {
   const ko = locale === "ko";
   const [speaking, setSpeaking] = useState(false);
-  const [pulseKey, setPulseKey] = useState(0);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -103,7 +101,6 @@ export function PeerBenchmarkVisualBriefHud({
     }
 
     playPeerBriefChord();
-    setPulseKey((prev) => prev + 1);
     setSpeaking(true);
 
     const script = `${title}: ${segments.map((s) => `${s.label} ${s.count}`).join(", ")}`;
@@ -134,7 +131,7 @@ export function PeerBenchmarkVisualBriefHud({
   return (
     <div
       data-testid={testId}
-      className={cn("rounded-2xl border border-line bg-card/85 px-4 py-3", className)}
+      className={className}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-bold text-fg tabular-nums">
@@ -142,35 +139,24 @@ export function PeerBenchmarkVisualBriefHud({
           <span>{title}</span>
         </span>
 
-        <div className="flex items-center gap-2">
-          <AudioSpectrumMeter
-            active={speaking}
-            pulseKey={pulseKey}
-            mode="ost"
-            size="compact"
-            bars={6}
-            bpm={115}
-          />
-          <button
-            type="button"
-            data-testid={buttonTestId}
-            aria-pressed={speaking}
-            onClick={handleAudioBrief}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
-          >
-            <Volume2 size={13} aria-hidden="true" />
-            {speaking
-              ? (ko ? "브리핑 정지" : "Stop brief")
-              : (ko ? "비교 요약 듣기" : "Audio brief")}
-          </button>
-        </div>
+        <button
+          type="button"
+          data-testid={buttonTestId}
+          aria-pressed={speaking}
+          aria-label={ko ? "요약 듣기" : "Listen to summary"}
+          title={ko ? "요약 듣기" : "Listen to summary"}
+          onClick={handleAudioBrief}
+          className="grid min-h-11 min-w-11 place-items-center rounded-full text-fg-2 transition-colors hover:bg-raised hover:text-fg aria-pressed:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+        >
+          {speaking ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
+        </button>
       </div>
 
       <svg
         viewBox="0 0 360 10"
         preserveAspectRatio="none"
         aria-hidden="true"
-        className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-panel"
+        className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-panel"
       >
         {totalCount === 0 ? (
           <rect x={0} y={0} width={360} height={10} fill="var(--color-line)" />

@@ -4,7 +4,7 @@ import type { ResourceSearchProvider } from "./resource-search-config";
 
 /** 자료 화면마다 까는 장면. 주소는 끝 빗금을 떼고 맞춘다. */
 const PATH_SCENES: Readonly<Record<string, SceneId>> = {
-  "/research": "museum",
+  "/research": "seek",
   "/research/materials": "store",
   "/research/open-creation": "share",
   "/open-creation": "share",
@@ -40,13 +40,13 @@ const PROVIDER_SCENES: Readonly<Record<ResourceSearchProvider, SceneId>> = {
   musicbrainz: "record",
   internetarchive: "cinema",
   metweather: "sky",
-  kheritage: "museum",
-  neis: "lesson",
+  kheritage: "palace",
+  neis: "corridor",
   tourapi: "map",
   korean: "letters",
   smithsonian: "museum",
   wikimedia: "bars",
-  europeana: "gallery",
+  europeana: "busts",
   dpla: "shelf",
 };
 

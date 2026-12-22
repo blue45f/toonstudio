@@ -16,6 +16,7 @@ export const AUTH_FORM_MESSAGE_EN: Readonly<Record<string, string>> = {
   "비밀번호가 너무 길어요. 128자 이하로 입력해 주세요.": "That password is too long. Use 128 characters or fewer.",
   "비밀번호는 15자 이상이어야 해요.": "Your password needs at least 15 characters.",
   "이메일 또는 비밀번호를 확인해 주세요.": "Check your email or password.",
+  "이메일 인증을 완료한 뒤 로그인해 주세요.": "Verify your email, then sign in.",
   "문제가 발생했어요. 다시 시도해 주세요.": "Something went wrong. Please try again.",
   "이메일을 먼저 입력해 주세요.": "Enter your email first.",
   "메일 요청 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.": "We couldn't reach the email server. Please try again in a moment.",

@@ -56,7 +56,7 @@ export function StudioPublishVisualStepper({
   readonly warningCount: number; readonly onSelectStep: (next: PublishCommandStep) => void;
 }) {
   return (
-    <nav aria-label="게시 단계" className="mb-5 space-y-2">
+    <nav aria-label="게시 단계" className="mb-5 mt-4 space-y-2">
       <div aria-hidden="true" className="grid grid-cols-3 gap-1.5 px-0.5">
         {PUBLISH_COMMAND_STEPS.map((candidate, index) => (
           <span key={candidate.id} data-spectrum-domain={candidate.domain} className="block h-1.5 rounded-full" style={{ backgroundColor: index <= currentStepIndex ? "var(--spectrum-domain-pigment)" : "var(--color-line)" }} />
@@ -75,11 +75,11 @@ export function StudioPublishVisualStepper({
               aria-current={active ? "step" : undefined}
               onClick={() => onSelectStep(candidate.id)}
               className={cn(
-                "atelier-chromatic-card flex min-h-14 items-center gap-3 px-2 py-2 text-left max-md:justify-center md:px-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-60",
-                active && "ring-1 ring-accent/40",
+                "flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-raised max-md:justify-center md:px-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-60",
+                active && "bg-raised",
               )}
             >
-              <span className="atelier-emblem-stage size-10 shrink-0 rounded-xl p-1 max-md:hidden!" aria-hidden="true">
+              <span className="grid size-10 shrink-0 place-items-center max-md:hidden" aria-hidden="true">
                 <img src={candidate.iconSrc} alt="" width={28} height={28} loading="lazy" decoding="async" className="size-7 object-contain" />
               </span>
               <span className="min-w-0 md:flex-1 [word-break:keep-all]">
@@ -121,11 +121,11 @@ export function StudioPublishEmptyDropzone({
       <label
         data-spectrum-domain="draw"
         className={cn(
-          "atelier-chromatic-card flex min-h-52 cursor-pointer flex-col items-center justify-center border-dashed px-6 py-7 text-center",
+          "flex min-h-52 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-line-strong px-6 py-7 text-center",
           mutationLocked && "pointer-events-none opacity-60",
         )}
       >
-        <span className="atelier-emblem-stage size-20 rounded-2xl p-2" aria-hidden="true">
+        <span className="grid size-20 place-items-center" aria-hidden="true">
           <svg viewBox="0 0 80 80" width="64" height="64" fill="none" className="size-16">
             <rect x="24" y="8" width="38" height="52" rx="6" fill="var(--color-raised)" stroke="var(--color-line-strong)" strokeWidth="1.5" />
             <rect x="16" y="14" width="38" height="54" rx="6" fill="var(--color-panel)" stroke="var(--spectrum-pigment-3d)" strokeWidth="1.5" />
@@ -191,7 +191,7 @@ export function StudioPublishCoverFocalPreview({
 }) {
   const activePreset = COVER_FOCAL_PRESETS.find((p) => p.x === focalX && p.y === focalY)?.label ?? "중앙";
   return (
-    <section data-spectrum-domain="character" className="atelier-chromatic-card mt-4 grid gap-4 p-3 sm:grid-cols-[10.5rem_minmax(0,1fr)] md:p-4" aria-labelledby="studio-publish-cover-heading">
+    <section data-spectrum-domain="character" className="mt-4 grid gap-4 rounded-2xl border border-line p-3 sm:grid-cols-[10.5rem_minmax(0,1fr)] md:p-4" aria-labelledby="studio-publish-cover-heading">
       <div className="relative mx-auto aspect-[3/4] w-full max-w-44 overflow-hidden rounded-xl border border-line bg-raised">
         <img src={coverSrc} alt={`${title.trim() || "작품"} 표지 미리보기`} width={240} height={320} className="h-full w-full object-cover" style={{ objectPosition: `${focalX * 100}% ${focalY * 100}%` }} />
         <svg viewBox="0 0 90 120" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">

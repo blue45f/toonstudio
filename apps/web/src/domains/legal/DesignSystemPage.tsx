@@ -1,4 +1,4 @@
-import { Check, Command, Compass, Download, Link2, MapPin, Moon, Search, Sun } from "lucide-react";
+import { Command, Compass, Download, Link2, MapPin, Moon, Search, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
@@ -11,6 +11,7 @@ import { useFoldOpen } from "./use-fold-open";
 import { PrintSpecimen } from "./design-print/PrintSpecimen";
 import { DocumentToneSurface } from "./document-tone-surface";
 import { useLegalHashDisclosure } from "./use-legal-hash-disclosure";
+import { copyPageAddress } from "./copy-page-address";
 
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CountUp } from "@/shared/components/count-up";
@@ -122,7 +123,6 @@ export function DesignSystemPage() {
   const [tokenQuery, setTokenQuery] = useState(() =>
     typeof window === "undefined" ? "" : parseDesignTokenQuery(window.location.search),
   );
-  const [copiedLink, setCopiedLink] = useState(false);
   const [seg, setSeg] = useState("rank");
   const [tab, setTab] = useState("all");
   const [platform, setPlatform] = useState("all");
@@ -163,14 +163,7 @@ export function DesignSystemPage() {
     if (tokenQuery.trim()) params.set("q", tokenQuery.trim());
     const qs = params.toString();
     const shareUrl = `${window.location.origin}${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportTokensCsv = () => {
@@ -185,7 +178,7 @@ export function DesignSystemPage() {
 
   const tokenFold = useFoldOpen(Boolean(normalizedQuery));
   const more: MoreItem[] = [
-    { label: copiedLink ? bi("주소 복사됨", "Link copied") : bi("토큰 주소 복사", "Copy token link"), icon: copiedLink ? Check : Link2, onSelect: () => void handleCopyDesignLink() },
+    { label: bi("토큰 주소 복사", "Copy token link"), icon: Link2, onSelect: () => void handleCopyDesignLink() },
     { label: bi("OKLCH 토큰 CSV", "OKLCH token CSV"), icon: Download, onSelect: handleExportTokensCsv },
   ];
 

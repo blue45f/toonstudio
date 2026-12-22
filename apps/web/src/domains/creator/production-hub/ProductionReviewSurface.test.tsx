@@ -121,8 +121,13 @@ describe("검수 기준이 없는 빈 상태와 품질 도구 연결", () => {
     const execute = vi.fn(async () => undefined);
     const { rerender } = render(<MemoryRouter><ProductionReviewSurface aggregate={empty} canEdit canManage roleLens="art" execute={execute} /></MemoryRouter>);
     expect(screen.getByText("검수 기준이 있는 회차가 없어요")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "검수 기준 정하러 가기" }).getAttribute("href"))
-      .toBe("#production-review-policy");
+    // 판을 닫은 뒤에도 같은 단추로 다시 열린다.
+    for (let round = 0; round < 2; round += 1) {
+      fireEvent.click(screen.getByRole("button", { name: "검수 기준 정하러 가기" }));
+      const sheet = screen.getByRole("dialog", { name: "검수 기준" });
+      fireEvent.keyDown(sheet, { key: "Escape" });
+      expect(screen.queryByRole("dialog", { name: "검수 기준" })).toBeNull();
+    }
     window.location.hash = "#production-review-policy";
     fireEvent(window, new HashChangeEvent("hashchange"));
     expect(screen.getByRole("dialog", { name: "검수 기준" })).toBeTruthy();
@@ -132,7 +137,7 @@ describe("검수 기준이 없는 빈 상태와 품질 도구 연결", () => {
     expect(screen.getByText(/검수 기준은 프로젝트 관리자가 정해요/u)).toBeTruthy();
     expect(screen.getByRole("link", { name: "팀 설정에서 참여자 확인" }).getAttribute("href"))
       .toBe(`/production/projects/${aggregate.projectId}/settings`);
-    expect(screen.queryByRole("link", { name: "검수 기준 정하러 가기" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "검수 기준 정하러 가기" })).toBeNull();
   });
 
   it("검수 화면에서 댓글 트리아지와 컷 대체텍스트로 갈 수 있다", async () => {

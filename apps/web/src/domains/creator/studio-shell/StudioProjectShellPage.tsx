@@ -115,7 +115,7 @@ function readProjectHeaderFacts(
 const PROJECT_SECTION_ORDER = [...PRIMARY_SECTIONS, ...SECONDARY_SECTIONS] as const;
 
 const PLANNING_VIEWS: ReadonlySet<string> = new Set<StudioProjectStoryPlanningView>([
-  "episodes", "structure", "planning-detail", "characters", "world", "timeline",
+  "episodes", "structure", "planning-detail", "characters", "world", "timeline", "foreshadow", "concordance",
 ]);
 
 /** 집중 화면에서는 붓을 든 채로 원고를 연다. */
@@ -516,7 +516,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow, primaryWorkfl
           activeEpisode={activeEpisode}
           onSelect={(episodeId) => setEpisodeSelection({ projectId: displayProjectId, episodeId })}
           compareOpen={compareOpen}
-          onToggleCompare={toggleCompare}
+          onToggleCompare={focusedWorkflow || focused ? undefined : toggleCompare}
         />
       ) : null}
     </Container>

@@ -49,6 +49,9 @@ import { signIn } from "@/domains/auth/public/session/auth-session-store";
 import { readFileAsDataUrl } from "./auth-file-reader";
 import { apiFetch, apiPath } from "@/platform/api";
 
+/** 메일 인증이 끝나지 않은 계정에 서버가 보내는 오류 코드(auth.controller.ts). */
+const VERIFICATION_REQUIRED_CODE = "EMAIL_VERIFICATION_REQUIRED";
+
 export interface AuthFormProps {
   initialMode?: "login" | "signup";
   /**
@@ -85,6 +88,7 @@ export function AuthForm({
   >("loading");
   const [providerAttempt, setProviderAttempt] = useState(0);
   const [err, setErr] = useState("");
+  const [needsVerification, setNeedsVerification] = useState(false);
   const [notice, setNotice] = useState("");
   const [emailAction, setEmailAction] = useState<"reset" | "resend" | null>(
     null
@@ -217,6 +221,7 @@ export function AuthForm({
     async ({ email, password, name, avatar, image }) => {
       setErr("");
       setNotice("");
+      setNeedsVerification(false);
       try {
         if (mode === "signup") {
           if (emailAvailable === false) return;
@@ -249,6 +254,7 @@ export function AuthForm({
           redirect: false,
         });
         if (result?.error) {
+          setNeedsVerification("code" in result && result.code === VERIFICATION_REQUIRED_CODE);
           setErr(
             result.error === "auth-failed"
               ? "이메일 또는 비밀번호를 확인해 주세요."
@@ -333,6 +339,23 @@ export function AuthForm({
 
   const TitleTag = variant === "page" ? "h1" : "h2";
 
+  // 인증 때문에 막힌 순간에는 오류 바로 아래로 올리고, 평소에는 "다른 방법" 안에 둔다.
+  const resendButton = mode === "login" ? (
+    <button
+      type="button"
+      disabled={emailAction !== null || emailAvailable === false}
+      onClick={() => void requestEmailAction("resend")}
+      className={cn(
+        "min-h-11 text-xs font-semibold outline-none transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50",
+        needsVerification ? "rounded-xl border border-line-strong px-4 text-fg" : "justify-self-start rounded-md text-fg-3 underline-offset-4 hover:underline",
+      )}
+    >
+      {emailAction === "resend"
+        ? authFormCopy("domains.auth.components.auth.modal", "ko", "전송 중…")
+        : authFormCopy("domains.auth.components.auth.modal", "ko", "인증 메일 다시 보내기")}
+    </button>
+  ) : null;
+
   return (
     <div data-auth-form="true" data-auth-mode={mode} className="relative">
       <div className={variant === "dialog" ? "px-5 pb-5 sm:px-7 sm:pb-7" : undefined}>
@@ -377,6 +400,7 @@ export function AuthForm({
           panelId={modePanelId}
           onSelect={(next) => {
             setMode(next);
+            setNeedsVerification(false);
             setPasswordVisible(false);
             setErr("");
             setNotice("");
@@ -548,16 +572,8 @@ export function AuthForm({
                   className="min-h-11 rounded-md text-xs font-semibold text-fg-3 underline-offset-4 outline-none transition-colors hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
                 >
                   {emailAction === "reset"
-                    ? authFormCopy(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "전송 중…"
-                      )
-                    : authFormCopy(
-                        "domains.auth.components.auth.modal",
-                        "ko",
-                        "비밀번호를 잊으셨나요?"
-                      )}
+                    ? authFormCopy("domains.auth.components.auth.modal", "ko", "전송 중…")
+                    : authFormCopy("domains.auth.components.auth.modal", "ko", "비밀번호를 잊으셨나요?")}
                 </button>
               </div>
             )}
@@ -574,6 +590,7 @@ export function AuthForm({
                 {authFormMessage(err)}
               </p>
             )}
+            {needsVerification ? resendButton : null}
             <button
               type="submit"
               disabled={isSubmitting || (mode === "signup" && emailAvailable === false)}
@@ -1002,28 +1019,7 @@ export function AuthForm({
             </summary>
             <div className="grid gap-3 pb-1 pt-2">
               <SsoLoginCard />
-              {mode === "login" ? (
-              <button
-                type="button"
-                disabled={emailAction !== null || emailAvailable === false}
-                onClick={() => {
-                  void requestEmailAction("resend");
-                }}
-                className="min-h-11 justify-self-start rounded-md text-xs font-semibold text-fg-3 underline-offset-4 outline-none transition-colors hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50"
-              >
-                {emailAction === "resend"
-                  ? authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "전송 중…"
-                    )
-                  : authFormCopy(
-                      "domains.auth.components.auth.modal",
-                      "ko",
-                      "인증 메일 다시 보내기"
-                    )}
-              </button>
-              ) : null}
+              {needsVerification ? null : resendButton}
               <div className="flex items-start gap-2 text-xs leading-relaxed text-fg-3">
                 <LockKeyhole
                   size={15}

@@ -49,7 +49,8 @@ export function StudioProjectEpisodeSheet({ open, onClose, projectId, episodes, 
   readonly activeEpisode: ShellEpisodeOption;
   readonly onSelect: (episodeId: string) => void;
   readonly compareOpen: boolean;
-  readonly onToggleCompare: () => void;
+  /** 비교판을 그리지 않는 집중·설정·보관 화면에서는 넘기지 않는다. */
+  readonly onToggleCompare?: () => void;
 }) {
   const bt = useBilingual("StudioProjectEpisodeSheet");
   return (
@@ -78,16 +79,18 @@ export function StudioProjectEpisodeSheet({ open, onClose, projectId, episodes, 
           <Brush size={18} aria-hidden="true" />
           {bt(`${activeEpisode.episodeNumber}화 그리기`, `Draw ep.${activeEpisode.episodeNumber}`)}
         </Link>
-        <button
-          type="button"
-          data-studio-episode-compare-toggle="true"
-          aria-expanded={compareOpen}
-          onClick={() => { onToggleCompare(); onClose(); }}
-          className={buttonClass({ variant: "outline", size: "lg", className: "min-h-12 w-full gap-2" })}
-        >
-          <Columns2 size={18} aria-hidden="true" />
-          {compareOpen ? bt("단계 비교 닫기", "Hide stage compare") : bt("단계 나란히 보기", "Compare stages")}
-        </button>
+        {onToggleCompare ? (
+          <button
+            type="button"
+            data-studio-episode-compare-toggle="true"
+            aria-expanded={compareOpen}
+            onClick={() => { onToggleCompare(); onClose(); }}
+            className={buttonClass({ variant: "outline", size: "lg", className: "min-h-12 w-full gap-2" })}
+          >
+            <Columns2 size={18} aria-hidden="true" />
+            {compareOpen ? bt("단계 비교 닫기", "Hide stage compare") : bt("단계 나란히 보기", "Compare stages")}
+          </button>
+        ) : null}
       </div>
     </WorkbenchSheet>
   );

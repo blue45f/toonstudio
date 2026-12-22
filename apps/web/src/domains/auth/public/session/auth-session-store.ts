@@ -226,6 +226,15 @@ function readSignInError(payload: unknown): string | null {
   return message || null;
 }
 
+/** 서버가 문구와 함께 보내는 오류 코드. 화면은 문구가 아니라 이 값으로 상황을 가린다. */
+function readSignInErrorCode(payload: unknown): string | undefined {
+  if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
+    return undefined;
+  }
+  const code = (payload as { code?: unknown }).code;
+  return typeof code === "string" && code.trim() ? code.trim() : undefined;
+}
+
 export type SignOutResult =
   | {
       readonly ok: true;
@@ -356,6 +365,7 @@ export async function signIn(provider?: string, options?: Record<string, unknown
       return {
         ok: false,
         error: readSignInError(payload) ?? authFailureFallback(response.status, "auth-failed"),
+        code: readSignInErrorCode(payload),
         status: response.status,
         url: null,
       };

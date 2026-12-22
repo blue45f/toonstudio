@@ -47,6 +47,7 @@ import {
   type MarketBeginnerGoalId,
   type MarketBeginnerQuickFilterId,
 } from "../models/market-beginner-starter";
+import { copyWithNotice } from "../models/market-copy-notice";
 import { isMarketPublicKeywordTag } from "../models/market-catalog-public";
 import { marketHomeJsonLd } from "../models/market-jsonld";
 import { marketResultHref } from "../models/market-result-navigation";
@@ -269,16 +270,13 @@ export function MarketHomePage() {
 
   async function handleCopyHomeShareLink() {
     const nextSearch = buildMarketHomeShareSearch(search, activePresetId, quickFilterId);
-    try {
-      if (!navigator.clipboard?.writeText) return;
-      await navigator.clipboard.writeText(
-        `${window.location.origin}${location.pathname}${nextSearch}${location.hash}`,
-      );
-      setCopiedHomeLink(true);
-      window.setTimeout(() => setCopiedHomeLink(false), 1800);
-    } catch {
-      setCopiedHomeLink(false);
-    }
+    const copied = await copyWithNotice(
+      `${window.location.origin}${location.pathname}${nextSearch}${location.hash}`,
+      t("주소를 복사했어요", "Link copied"),
+      t("복사하지 못했어요. 주소창에서 직접 복사해 주세요.", "Could not copy. Copy the link from the address bar."),
+    );
+    setCopiedHomeLink(copied);
+    if (copied) window.setTimeout(() => setCopiedHomeLink(false), 1800);
   }
 
   function handleExportHomeCsv() {

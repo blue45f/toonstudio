@@ -1,3 +1,4 @@
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { Compass, X } from "lucide-react";
 import { motion } from "motion/react";
 
@@ -38,10 +39,11 @@ export function FortuneCharacterPickerSection({
   onSelectCharacter,
   tx,
 }: FortuneCharacterPickerSectionProps) {
+  const bt = useBilingual("FortuneCharacterPickerSection");
   return (
     <section className="mt-5">
       <h2 id="fortune-character-picker" className="mb-3 scroll-mt-6 text-base font-bold text-fg">
-        누가 읽어 줄까요?
+        {bt("누가 읽어 줄까요?", "Who should read it?")}
       </h2>
       {charLoadFailed && characters.length === 0 && (
         <div role="alert" className="mx-auto mb-6 max-w-md rounded-xl border border-bad/30 bg-bad/10 p-4 text-center">
@@ -60,7 +62,7 @@ export function FortuneCharacterPickerSection({
           <motion.button
             key={char.id}
             type="button"
-            aria-label={`${char.name} 고르기`}
+            aria-label={bt(`${char.name} 고르기`, `Choose ${char.name}`)}
             onClick={() => onSelectCharacter(char)}
             initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

@@ -1,4 +1,6 @@
-import { useId, type ReactNode } from "react";
+import { ArrowDown } from "lucide-react";
+import { useId } from "react";
+import type { ReactNode } from "react";
 
 import {
   FONT,
@@ -12,10 +14,12 @@ import {
   type Rect,
   type SequenceLayout,
 } from "./engineering-diagram-layout";
+import { layoutNarrowGraph, NARROW_GRAPH_METRICS } from "./engineering-diagram-narrow";
 import type {
   EngineeringDiagram,
   EngineeringDiagramShape,
   EngineeringDiagramTone,
+  EngineeringGraphDiagram,
 } from "./engineering-diagram-types";
 import type { LocalizedText } from "./engineering-story-content";
 import "./engineering-surfaces.css";
@@ -39,6 +43,13 @@ export interface EngineeringDiagramViewProps {
   readonly showCaption?: boolean;
   /** 첫 화면용 요약: 이름만 남기고 보조 글·연결 이름을 감춘다. 전체는 크게 보기에서 읽는다. */
   readonly brief?: boolean;
+  /** 요약한 층 도식에서 층 이름을 누르면 갈 곳(층 id → 주소). */
+  readonly layerLinks?: EngineeringLayerLinks;
+}
+
+export interface EngineeringLayerLinks {
+  readonly hrefs: Readonly<Record<string, string>>;
+  readonly onSelect?: () => void;
 }
 
 const BASELINE = 0.34;
@@ -171,6 +182,54 @@ function GraphSvg({ layout, markerId, markerStartId, text }: { readonly layout: 
   );
 }
 
+function ArrowMarkers({ markerId, markerStartId }: { readonly markerId: string; readonly markerStartId: string }) {
+  return (
+    <defs>
+      <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M 0 0 L 10 5 L 0 10 z" className="eng-dia__arrowhead" />
+      </marker>
+      <marker id={markerStartId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" className="eng-dia__arrowhead" />
+      </marker>
+    </defs>
+  );
+}
+
+/** 좁은 화면의 요약: 가로로 흐르던 도식을 위에서 아래로 세워, 이름과 화살표를 줄이지 않고 보여준다. */
+function NarrowGraphSvg({ diagram, uid, text }: { readonly diagram: EngineeringGraphDiagram; readonly uid: string; readonly text: (value: LocalizedText) => string }) {
+  const { nodes, edges, width, height } = layoutNarrowGraph(diagram, text);
+  const { font, lineHeight } = NARROW_GRAPH_METRICS;
+  const markerId = `eng-dia-narrow-arrow-${uid}`;
+  const markerStartId = `eng-dia-narrow-arrow-start-${uid}`;
+  return (
+    <svg className="eng-dia__narrow" viewBox={`0 0 ${width} ${height}`} aria-hidden="true" focusable="false">
+      <ArrowMarkers markerId={markerId} markerStartId={markerStartId} />
+      {edges.map(({ edge, points }) => (
+        <path
+          key={`${edge.from}-${edge.to}`}
+          d={pathOf(points)}
+          className="eng-dia__edge"
+          data-style={edge.style ?? "solid"}
+          markerEnd={`url(#${markerId})`}
+          markerStart={edge.both ? `url(#${markerStartId})` : undefined}
+        />
+      ))}
+      {nodes.map(({ node, rect, labelLines }) => (
+        <g key={node.id} data-narrow-node={node.id}>
+          <NodeShape rect={rect} shape={node.shape ?? "box"} tone={node.tone ?? "neutral"} />
+          <text className="eng-dia__node-label" textAnchor="middle" fontSize={font}>
+            {labelLines.map((line, index) => (
+              <tspan key={line} x={rect.x + rect.w / 2} y={rect.y + rect.h / 2 + (node.shape === "cylinder" ? 5 : 0) + (index - (labelLines.length - 1) / 2) * lineHeight + font * 0.36}>
+                {line}
+              </tspan>
+            ))}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function SequenceSvg({ layout, markerId }: { readonly layout: SequenceLayout; readonly markerId: string }) {
   return (
     <>
@@ -260,7 +319,7 @@ function LayersSvg({ layout }: { readonly layout: LayersLayout }) {
   );
 }
 
-function TextAlternative({ diagram, text, brief }: { readonly brief: boolean; readonly diagram: EngineeringDiagram; readonly text: (value: LocalizedText) => string }): ReactNode {
+function TextAlternative({ diagram, text, brief, layerLinks }: { readonly brief: boolean; readonly layerLinks: EngineeringLayerLinks | undefined; readonly diagram: EngineeringDiagram; readonly text: (value: LocalizedText) => string }): ReactNode {
   if (diagram.kind === "graph") {
     const ordered = [...diagram.nodes].sort((a, b) => a.at[1] - b.at[1] || a.at[0] - b.at[0]);
     const labelOf = new Map(diagram.nodes.map((node) => [node.id, text(node.label)]));
@@ -300,18 +359,27 @@ function TextAlternative({ diagram, text, brief }: { readonly brief: boolean; re
   }
   return (
     <ol aria-label={bi("계층(위에서 아래로)", "Layers (top to bottom)")}>
-      {diagram.layers.map((layer) => (
-        <li key={layer.id}>
-          <strong>{brief ? text(layer.label).replace(/^[\d·]+\s·\s/u, "") : text(layer.label)}</strong>
-          <span>{[layer.sub ? text(layer.sub) : "", ...(layer.chips ?? [])].filter(Boolean).join(" · ")}</span>
-        </li>
-      ))}
+      {diagram.layers.map((layer) => {
+        const name = brief ? text(layer.label).replace(/^[\d·-]+\s·\s/u, "") : text(layer.label);
+        const href = brief ? layerLinks?.hrefs[layer.id] : undefined;
+        return (
+          <li key={layer.id} data-tone={layer.tone ?? "neutral"}>
+            {href ? (
+              <a href={href} className="eng-dia__layer-link" onClick={layerLinks?.onSelect}>
+                <strong>{name}</strong>
+                <ArrowDown size={16} aria-hidden="true" />
+              </a>
+            ) : <strong>{name}</strong>}
+            <span>{[layer.sub ? text(layer.sub) : "", ...(layer.chips ?? [])].filter(Boolean).join(" · ")}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
 
 /** 도식 명세를 접근성 SVG로 그린다. 좁은 컨테이너에서는 같은 내용을 목록으로 보여준다. */
-export function EngineeringDiagramView({ diagram, className, fixed = false, fit = "width", showCaption = true, brief = false }: EngineeringDiagramViewProps) {
+export function EngineeringDiagramView({ diagram, className, fixed = false, fit = "width", showCaption = true, brief = false, layerLinks }: EngineeringDiagramViewProps) {
   useBilingualI18nRevision();
   const uid = useId().replace(/:/gu, "");
   const markerId = `eng-dia-arrow-${uid}`;
@@ -344,19 +412,13 @@ export function EngineeringDiagramView({ diagram, className, fixed = false, fit 
         focusable="false"
         preserveAspectRatio="xMidYMid meet"
       >
-        <defs>
-          <marker id={markerId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-            <path d="M 0 0 L 10 5 L 0 10 z" className="eng-dia__arrowhead" />
-          </marker>
-          <marker id={markerStartId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 0 L 10 5 L 0 10 z" className="eng-dia__arrowhead" />
-          </marker>
-        </defs>
+        <ArrowMarkers markerId={markerId} markerStartId={markerStartId} />
         {body}
       </svg>
+      {brief && diagram.kind === "graph" ? <NarrowGraphSvg diagram={diagram} uid={uid} text={text} /> : null}
       <div className="eng-dia__list">
         <p className="eng-dia__list-alt">{text(diagram.alt)}</p>
-        <TextAlternative diagram={diagram} text={text} brief={brief} />
+        <TextAlternative diagram={diagram} text={text} brief={brief} layerLinks={layerLinks} />
       </div>
       {showCaption && !brief ? (
         <figcaption className="eng-dia__caption">

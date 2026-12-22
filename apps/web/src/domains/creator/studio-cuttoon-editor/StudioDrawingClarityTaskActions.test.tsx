@@ -101,4 +101,13 @@ describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
     expect(screen.getByRole("button", { name: "레이어" })).toBeTruthy();
     expect(screen.getByText("모든 원고 도구").closest("details")?.open).toBe(false);
   });
+
+  it("화면과 도움말의 줄마다 서로 다른 그림을 쓴다", () => {
+    const ids = ["windows", "help", "device", "view", "engine", "status", "session"];
+    render(<StudioDrawingClarityTaskActions actions={ids.map(id => ({ id, label: `도구 ${id}`, run: vi.fn() }))} run={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "화면과 도움말" }));
+    const pictures = ids.map(id => screen.getByRole("button", { name: `도구 ${id}` }).querySelector("svg")?.innerHTML);
+    expect(pictures.every(Boolean)).toBe(true);
+    expect(new Set(pictures).size).toBe(ids.length);
+  });
 });

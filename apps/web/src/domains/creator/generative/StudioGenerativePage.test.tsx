@@ -86,6 +86,7 @@ function NavigationProbe() {
   return <nav aria-label="테스트 주소 탐색">
     <Link to="/studio/generate?view=creative&projectId=project-a&aspect=portrait">주소로 창작 열기</Link>
     <Link to="/studio/generate?view=layers&projectId=project-a&aspect=portrait">주소로 레이어 열기</Link>
+    <Link to="/studio/generate?view=media#creative-video-editor">영상 편집기 주소</Link>
     <Link to="/studio/generate?view=creative&projectId=project-b">다음 프로젝트 열기</Link>
     <button type="button" onClick={() => navigate(-1)}>이전 주소</button>
     <output data-testid="page-location">{location.pathname + location.search}</output>
@@ -570,4 +571,16 @@ describe("StudioGenerativePage", () => {
     await waitFor(() => expect(generate.hasAttribute("disabled")).toBe(false));
     expect(mocks.create).not.toHaveBeenCalled();
   });
+});
+
+it("영상 편집기 주소로 들어오면 접힌 편집기를 펴고, 접은 뒤 같은 링크를 다시 눌러도 연다", async () => {
+  renderRoutedPage("/studio/generate?view=creative&projectId=project-a");
+  for (let round = 0; round < 2; round += 1) {
+    fireEvent.click(screen.getByRole("link", { name: "영상 편집기 주소" }));
+    const fold = document.getElementById("creative-video-editor")?.closest("details");
+    await waitFor(() => expect(fold?.open).toBe(true));
+    fireEvent.click(screen.getByText("영상 이어 붙이고 편집하기"));
+    await waitFor(() => expect(fold?.open).toBe(false));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+  }
 });

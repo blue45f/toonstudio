@@ -40,11 +40,6 @@
 
 .legal-scene__search input::placeholder { color: var(--color-fg-3); }
 
-/* 폰에서는 검색칸을 제목 아래 한 줄로 내린다. */
-@media (max-width: 639px) {
-  .legal-scene .scene-head__bar > .legal-scene__search { order: 1; flex-basis: 100%; }
-}
-
 .legal-scene__folds { display: grid; gap: 0.5rem; }
 
 .legal-fold {
@@ -65,6 +60,12 @@
 
 .legal-fold > summary:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
 .legal-fold[open] > summary { border-block-end: 1px solid var(--color-line); }
+
+/* 이미 상자 안에 든 접기: 선 없는 글자 줄. */
+.legal-fold--plain { border: 0; border-radius: 0; background: transparent; }
+.legal-fold--plain > summary { inline-size: fit-content; padding-inline: 0; color: var(--color-fg-2); font-size: 0.875rem; }
+.legal-fold--plain[open] > summary { border-block-end: 0; }
+.legal-fold--plain > .legal-doc-fold__body { padding: 0 0 0.5rem; }
 
 .legal-fold > ul,
 .legal-fold__list,

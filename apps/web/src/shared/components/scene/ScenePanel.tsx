@@ -26,8 +26,25 @@ export interface ScenePanelProps {
   readonly children?: ReactNode;
 }
 
+/** 작은 영상(이름-small.mp4)의 가로 화소. */
+const SMALL_CLIP_WIDTH = 640;
+
 function cropStyle(picture: ScenePicture): CSSProperties {
   return { "--scene-focus": picture.focus ?? "50% 50%" } as CSSProperties;
+}
+
+/** 화면 화소까지 따져 작은 영상으로 충분한 자리인가. 고해상도 화면의 중간 크기 자리는 큰 영상을 쓴다. */
+function fitsSmallClip(slotWidth: number): boolean {
+  return slotWidth > 0 && slotWidth * (window.devicePixelRatio || 1) <= SMALL_CLIP_WIDTH;
+}
+
+/**
+ * 가로로 넓은 자리는 브라우저가 잰 너비로 그림을 고른다(sizes=auto, 늦게 받는 그림만 가능).
+ * 모르는 브라우저와 세로로 잘리는 자리는 화면 폭 기준을 쓴다.
+ */
+function stillSizes(tile: boolean, measured: boolean): string {
+  const fallback = tile ? "(max-width: 48rem) 45vw, 20rem" : "(max-width: 48rem) 100vw, 75rem";
+  return measured ? `auto, ${fallback}` : fallback;
 }
 
 /** 자리 크기에 맞는 파일 하나만 받는다. */
@@ -46,8 +63,10 @@ export function ScenePanel({
   const narrow = useMediaQuery(SCENE_NARROW);
   const upright = narrow && (ratio === "tall" || ratio === "fill");
   const picture = upright && media.tall ? media.tall : media.wide;
-  const file = clipFile(media, upright, narrow || playback === "hover" || ratio === "square");
-  const state = useScenePlayback(file !== undefined, playback);
+  const tile = playback === "hover" || ratio === "square";
+  const state = useScenePlayback(media.clip !== undefined, playback);
+  const file = clipFile(media, upright, narrow || tile || fitsSmallClip(state.slotWidth));
+  const measured = !priority && (ratio === "wide" || ratio === "photo");
 
   return (
     <div className={cn("scene-panel", className)} data-ratio={ratio} data-running={state.running} style={cropStyle(picture)}>
@@ -59,7 +78,7 @@ export function ScenePanel({
         <img
           className="scene-panel__still"
           src={picture.src}
-          {...(picture.small ? { srcSet: `${picture.small} ${picture.width / 2}w, ${picture.src} ${picture.width}w`, sizes: playback === "hover" || ratio === "square" ? "(max-width: 48rem) 45vw, 20rem" : "(max-width: 48rem) 100vw, 75rem" } : {})}
+          {...(picture.small ? { srcSet: `${picture.small} ${picture.width / 2}w, ${picture.src} ${picture.width}w`, sizes: stillSizes(tile, measured) } : {})}
           alt=""
           width={picture.width}
           height={picture.height}

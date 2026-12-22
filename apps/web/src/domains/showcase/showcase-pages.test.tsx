@@ -278,6 +278,12 @@ describe("StudioCompetitorBenchmarkPage (/compare/studio)", () => {
     }
     expect(plot.querySelectorAll('[data-behind="true"]').length).toBeGreaterThan(0);
 
+    // 파일 경로는 닫힌 근거 접기 안에만 있다.
+    const codeSource = within(screen.getByTestId("benchmark-dot-detail")).getByTestId("benchmark-dot-source");
+    expect(codeSource.closest("details")?.open).toBe(false);
+    expect(codeSource.textContent).toContain("apps/web/src/");
+    expect(screen.getByTestId("benchmark-dot-detail").textContent).toContain("코드에서 확인");
+
     // 점(도구)을 누르면 근거 주소와 기준일이 열린다.
     fireEvent.click(screen.getByTestId("benchmark-dot-axis-brush-tactile-perf"));
     fireEvent.click(screen.getByTestId("benchmark-dot-tool-procreate"));

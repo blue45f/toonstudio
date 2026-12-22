@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { useUi } from "@/shared/lib/ui-store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { siteBgmSuspension } from "@/shared/lib/site-bgm-suspension";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { setTopNoticeSlot } from "../site-header-beta-notice-store";
 import { WorkspaceBetaChip, WorkspaceAccountAction, WorkspaceBrand, WorkspaceSidebar } from "./WorkspaceChrome";
@@ -101,9 +102,9 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
               <Search size={20} aria-hidden="true" />
             </button>
           )}
-          {/* 폰에서는 배경 음악도 ⋯ 안에서 연다. */}
+          {/* 폰에서는 배경 음악도 ⋯ 안에서 연다. 음악이 멈추는 화면에는 열 판이 없어 넣지 않는다. */}
           {narrow ? null : <div id="workspace-audio-dock" className="relative flex shrink-0 items-center" />}
-          <WorkspaceMoreEntry withSearch={narrow} withMusic={narrow} />
+          <WorkspaceMoreEntry withSearch={narrow} withMusic={narrow && siteBgmSuspension(pathname) === null} />
           <WorkspaceAccountAction showCampusControls={false} />
         </div>
       </header>

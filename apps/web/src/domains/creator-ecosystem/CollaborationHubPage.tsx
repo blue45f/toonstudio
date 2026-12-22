@@ -293,6 +293,7 @@ export function CollaborationHubPage() {
 
   return (
     <CreatorEcosystemLayout
+      scene="clothesline"
       title={screens.find((screen) => screen.id === activeScreen)?.label ?? bt("협업", "Collaboration")}
       intro={bt(
         "굿즈·영상·출판·게임 등 IP 제안을 기업 인증·예산·권리 조건과 함께 주고받아요.",

@@ -256,9 +256,9 @@ export function CatalogResearchPage() {
         </SiteDisclosure>
       </>}
       {notebookView ? (
-      <section className={BOX} aria-labelledby="research-compare-title"><h2 id="research-compare-title" className="text-2xl font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>
-        <details className="mt-2 rounded-xl border border-line bg-panel/70 px-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-3 [&::-webkit-details-marker]:hidden">{tx("비교 보드 안내")}</summary>
+      <section className="border-t border-line pt-6" aria-labelledby="research-compare-title"><h2 id="research-compare-title" className="text-2xl font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>
+        <details className="group/guide mt-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-semibold text-fg-3 [&::-webkit-details-marker]:hidden">{tx("비교 보드 안내")}<ChevronDown size={15} aria-hidden="true" className="transition-transform duration-150 group-open/guide:rotate-180 motion-reduce:transition-none" /></summary>
           <p className="pb-3 text-sm leading-7 text-fg-2">{tx("공통 장르와 서로 다른 태그를 비교하고, 작품 상세에서 원문을 확인하세요. 선택 작품은 검색 조건이 바뀌어도 유지돼요.")}</p>
         </details>
         <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">{selected.map((work) => <article key={work.id} className="min-w-0 rounded-xl bg-raised/65 p-4"><h3 className="break-words font-bold"><Link to={`/title/${encodeURIComponent(work.slug)}`} className="inline-flex min-h-11 items-center hover:underline">{work.title}</Link></h3><WorkMetadata work={work} /><p className="mt-3 break-words text-sm leading-7 text-fg-2">{work.tags.join(" · ") || tx("태그 미상")}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} aria-label={formatI18nTemplate(tx("{v0} 비교에서 제거"), { v0: work.title })} onClick={() => toggle(work)}>{tx("선택 해제")}</button></article>)}</div>
@@ -293,8 +293,8 @@ export function CatalogResearchPage() {
       </aside>
       ) : (
       <section className={BOX} aria-labelledby="research-compare-title"><h2 id="research-compare-title" className="text-2xl font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>
-        <details className="mt-2 rounded-xl border border-line bg-panel/70 px-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-3 [&::-webkit-details-marker]:hidden">{tx("비교 보드 안내")}</summary>
+        <details className="group/guide mt-1">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-semibold text-fg-3 [&::-webkit-details-marker]:hidden">{tx("비교 보드 안내")}<ChevronDown size={15} aria-hidden="true" className="transition-transform duration-150 group-open/guide:rotate-180 motion-reduce:transition-none" /></summary>
           <p className="pb-3 text-sm leading-7 text-fg-2">{tx("비교에 담긴 작품이 없어요. 작품 탐색에서 비교에 담기를 누르면 하단 고정 바에서 바로 기획으로 이어져요. 작품을 선택하지 않고도 기획 노트를 작성할 수 있어요.")}</p>
         </details>
         {ids.length > selected.length && <p role="status" className="mt-4 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있어요. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}

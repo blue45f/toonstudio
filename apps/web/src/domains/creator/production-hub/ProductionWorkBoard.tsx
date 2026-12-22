@@ -151,6 +151,8 @@ function ProductionWorkBoardForProject({
           const next = new URLSearchParams(previous);
           if (value) next.set(key, value);
           else next.delete(key);
+          // 거르기 값만으로 연 보드도 거르기를 풀 때 작업 더미 화면으로 바뀌지 않게 한다.
+          next.set("productionView", "board");
           return next;
         },
         { replace: true },
@@ -468,6 +470,7 @@ function ProductionWorkBoardForProject({
       (previous) => {
         const next = new URLSearchParams(previous);
         FILTER_ONLY_KEYS.forEach((key) => next.delete(key));
+        next.set("productionView", "board");
         return next;
       },
       { replace: true },
@@ -514,6 +517,7 @@ function ProductionWorkBoardForProject({
         if (value) next.set(key, value);
         else next.delete(key);
       });
+      next.set("productionView", "board");
       return next;
     });
     actions.announce(`${view.name} 보기를 적용했어요.`);
