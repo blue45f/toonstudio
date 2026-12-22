@@ -372,6 +372,14 @@ html:not([data-studio-canvas-only=true]):has([data-studio-device-guide-entry=can
 .studio-drawing-clarity-tools{--studio-tool-art-size:22px}
 /* 키캡은 간단히·집중(7칸)에서 숨기고 전체(9칸)에서만 늘 보인다. 키는 툴팁 키캡과 aria-keyshortcuts로 닿는다. */
 .studio-drawing-clarity-tools[data-studio-rail-group-count="6"] .studio-drawing-rail-kbd{display:none}
+/* 간단히·집중에서는 그림 아래에 이름을 함께 보인다. 폰 도구막대와 같은 방식이고, 48px 레일과 44px 칸은 그대로다. 전체는 그림과 키캡만 둔다. */
+.studio-drawing-clarity-tools[data-studio-rail-group-count="6"] .studio-drawing-rail-label{
+  position:static;width:auto;max-width:44px;height:auto;margin:0;overflow:visible;clip-path:none;
+  font-size:12px;line-height:1.15;text-align:center;white-space:normal;word-break:keep-all;
+}
+.studio-drawing-clarity-tools[data-studio-rail-group-count="6"] .studio-drawing-rail-panel-tools .studio-drawing-clarity-button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:44px;min-width:44px;min-height:44px;padding:2px 0;
+}
 #studio-app-shell .studio-drawing-clarity-context-row :is(button,.studio-drawing-ergonomics-chip,.studio-drawing-stage-pill,.studio-drawing-stepper-btn,.studio-drawing-stepper-readout,.studio-drawing-page-position){
   flex-shrink:0;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;line-height:1.25;
 }
