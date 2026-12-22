@@ -35,11 +35,16 @@ import {
   X,
 } from "lucide-react";
 
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import { requestStudioLayerBorderEffectPanelOpen } from "../layer/studio-layer-border-effect-events";
 import { STUDIO_EDIT_MENU_COMMANDS } from "../studio-edit-controls";
+import { studioMainMenuReason } from "./main-menu-unavailable";
 
 import type { StudioMainMenuItemContext } from "../studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./main-menu-model";
+
+const hintText = (ko: string, en: string): string => translateBilingualPair("studio.mainMenu.itemHint", ko, en);
 
 /** Select — lifted out of Edit. §15.3 Select. */
 export function buildStudioSelectMenuItems({
@@ -102,10 +107,10 @@ export function buildStudioLayerMenuItems({
       },
     },
     {
-      id: "adjustment", commandId: "layer.adjustment", searchActivation: "execute", label: "보정 레이어 만들기",
+      id: "adjustment", commandId: "layer.adjustment", searchActivation: "execute", label: "보정 레이어 만들기", labelEn: "New Adjustment Layer",
       icon: SlidersHorizontal, disabled: !ui.createAdjustmentLayer || state.masterEditMode || state.collaborationDocumentLocked || state.saving,
       unavailableReason: !ui.createAdjustmentLayer || state.masterEditMode || state.collaborationDocumentLocked || state.saving
-        ? "현재 편집 상태에서는 보정 레이어를 추가할 수 없어요."
+        ? studioMainMenuReason("현재 편집 상태에서는 보정 레이어를 추가할 수 없어요.", "You can't add an adjustment layer in the current editing state.")
         : undefined,
       onSelect: () => { ui.createAdjustmentLayer?.(); },
     },
@@ -209,10 +214,15 @@ export function buildStudioLayerMenuItems({
       // 스캔(`\bid: "[a-z0-9-]+"`)에 잡히지 않게 항목 id 문법 밖에 둔다.
       hint: {
         id: "menu:layer-border-effect",
-        title: "레이어 경계 효과",
-        description:
+        title: hintText("레이어 경계 효과", "Layer border effect"),
+        description: hintText(
           "선택한 이미지 레이어의 실루엣을 따라 원본을 건드리지 않는 테두리(CSP 경계 효과)를 켜고 굵기와 색을 조절해요.",
-        tip: "레이어 탭 아래쪽 '경계 효과' 패널에서 바깥/안쪽/중앙을 고를 수 있어요.",
+          "Adds a border along the outline of the selected image layer without changing the original, like the CSP border effect. You can set its width and color.",
+        ),
+        tip: hintText(
+          "레이어 탭 아래쪽 '경계 효과' 패널에서 바깥/안쪽/중앙을 고를 수 있어요.",
+          "Choose outside, inside, or center in the border effect panel at the bottom of the Layers tab.",
+        ),
       },
       onSelect: () => {
         // 우패널이 접혀 있으면 aside 가 CSS 로 숨겨져 이벤트가 무의미해진다 — 먼저 편다.

@@ -26,6 +26,7 @@ import { getLang } from "@/shared/lib/i18n-core";
 
 import { requestStudioAllToolsFromCommand } from "../inspector/toolbar-channel";
 import { isStudioMobileDeviceGuideViewport, openStudioMobileDeviceGuideFromCommand } from "../studio-shell/mobile-device-guide-channel";
+import { studioMainMenuReason } from "./main-menu-unavailable";
 
 import type { StudioMainMenuItemContext } from "../studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./main-menu-model";
@@ -134,7 +135,7 @@ export function buildStudioWindowMenuItems({
       ...(isPresentationSuppressed
         ? {
             disabled: true,
-            unavailableReason: "전체화면이나 브라우저 맞춤에서는 작업 패널을 잠시 숨겨요.",
+            unavailableReason: studioMainMenuReason("전체화면이나 브라우저 맞춤에서는 작업 패널을 잠시 숨겨요.", "Side panels stay hidden in fullscreen and browser fit."),
           }
         : {}),
       onSelect: () => {

@@ -1,3 +1,5 @@
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+
 import type { StudioFilterKind } from "./studio-filter-menu";
 
 export type StudioFilterCatalogGroup =
@@ -44,6 +46,17 @@ export function studioFilterGroupLabel(group: StudioFilterCatalogGroup): string 
     case "texture":
       return "질감·노이즈";
   }
+}
+
+const STUDIO_FILTER_GROUP_LABELS_EN: Readonly<Record<StudioFilterCatalogGroup, string>> = {
+  tone: "Brightness and contrast", color: "Color correction", blur: "Blur and focus",
+  detail: "Sharpen", repair: "Line art and repair", light: "Light and lens",
+  stylize: "Style", texture: "Texture and noise", transform: "Transform and distort",
+};
+
+/** 화면 언어에 맞춘 분류 이름. 메뉴와 휴대폰 필터 선택이 함께 쓴다. */
+export function studioFilterGroupDisplayLabel(group: StudioFilterCatalogGroup): string {
+  return translateBilingualPair("studio.filterGroup", studioFilterGroupLabel(group), STUDIO_FILTER_GROUP_LABELS_EN[group]);
 }
 
 export const STUDIO_FILTER_ENGINE_TITLES: Readonly<Record<string, string>> = Object.freeze({

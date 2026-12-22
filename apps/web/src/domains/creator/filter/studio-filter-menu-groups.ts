@@ -1,7 +1,7 @@
 import {
   STUDIO_FILTER_DIALOG_KIND_GROUPS,
   STUDIO_FILTER_GROUP_ORDER,
-  studioFilterGroupLabel,
+  studioFilterGroupDisplayLabel,
 } from "./studio-filter-catalog-meta";
 
 /** A surface offers only groups with reachable dialog kinds, in the shared purpose order. */
@@ -37,7 +37,7 @@ export function orderStudioFilterMenuItems<T extends GroupableFilterMenuItem>(
       });
     return rows.map((item, index) => ({
       ...item,
-      sectionLabel: index === 0 ? studioFilterGroupLabel(group) : undefined,
+      sectionLabel: index === 0 ? studioFilterGroupDisplayLabel(group) : undefined,
       separatorAfter: index === rows.length - 1 ? true : undefined,
     }));
   });

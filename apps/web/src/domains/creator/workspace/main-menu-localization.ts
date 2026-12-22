@@ -1,3 +1,5 @@
+import { getLang } from "@/shared/lib/i18n-core";
+
 import { localizeStudioFilterUnavailableReason } from "../filter/studio-filter-unavailable-reason-localization";
 
 import type {
@@ -86,10 +88,9 @@ function localizeItemLabel(
   item: StudioMainMenuLocalizableItem,
   state: StudioMainMenuLocalizationState,
   t: StudioMainMenuTranslate,
+  korean: boolean,
 ): string {
-  const fallback = t("studio.canvas.section") === "캔버스"
-    ? item.label
-    : item.labelEn ?? item.label;
+  const fallback = korean ? item.label : item.labelEn ?? item.label;
   const label = localizeText(t, fallback, itemLabelKey(path, item, state));
   // 한국어 팩의 기존 용어가 새 서버 초안 명칭이나 save-first 표시어를 되돌리지 않게 한다.
   // 다른 언어의 번역값과 공동 편집자의 `공동 저장`은 그대로 유지한다.
@@ -173,6 +174,8 @@ export function localizeStudioMainMenuGroups(
   state: StudioMainMenuLocalizationState,
   t: StudioMainMenuTranslate,
 ): StudioMainMenuGroup[] {
+  // 언어 파일이 아직 오지 않았으면 앱에서 고른 언어를 따른다. 한국어 메뉴에 영어 이름이 잠깐 섞이지 않게 한다.
+  const korean = localizeText(t, /^ko\b/iu.test(getLang()) ? "캔버스" : "Canvas", "studio.canvas.section") === "캔버스";
   return groups.map((group) => ({
     ...group,
     label: localizeText(
@@ -185,7 +188,7 @@ export function localizeStudioMainMenuGroups(
       const path = localePath(group.id, item);
       return {
         ...item,
-        label: localizeItemLabel(path, item, state, t),
+        label: localizeItemLabel(path, item, state, t, korean),
         unavailableReason: localizeUnavailableReason(path, item, state, t),
       };
     }),

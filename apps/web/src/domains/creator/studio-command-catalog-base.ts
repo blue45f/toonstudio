@@ -2194,7 +2194,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       id: "help.licenses",
       labels: [
         ko("라이선스 · 서드파티 고지", "빌드할 때 만든 오픈소스 고지와 엔진 라이선스 점검 결과를 봐요."),
-        en("License and attribution"),
+        en("Licenses and third-party notices"),
       ],
       aliases: [ps("Legal Notices"), krita("Show license text"), ours("서드파티 고지")],
       origins: [menu("help/licenses")],

@@ -38,6 +38,7 @@ export function buildStudioProjectMenuItems({
       id: "quick-start",
       commandId: "file.quick-start",
       label: "빠른 시작 · 새 작업…",
+      labelEn: "Quick start…",
       icon: FilePlus2,
       onSelect: () => {
         ui.openQuickStart();
@@ -47,6 +48,7 @@ export function buildStudioProjectMenuItems({
       id: "checkpoints",
       commandId: "file.checkpoints",
       label: "저장 기록…",
+      labelEn: "Version checkpoints…",
       icon: History,
       separatorAfter: true,
       onSelect: () => {
@@ -57,6 +59,7 @@ export function buildStudioProjectMenuItems({
       id: "publish-preflight",
       commandId: "file.publish-preflight",
       label: "게시 사전검사…",
+      labelEn: "Publish preflight…",
       icon: ListChecks,
       onSelect: () => {
         ui.openPublishPreflight();
@@ -66,6 +69,7 @@ export function buildStudioProjectMenuItems({
       id: "publish-package",
       commandId: "file.publish-package",
       label: "게시 패키지…",
+      labelEn: "Publish package…",
       icon: PackageCheck,
       onSelect: () => {
         ui.openPublishPackage();
@@ -75,6 +79,7 @@ export function buildStudioProjectMenuItems({
       id: "rights-manifest",
       commandId: "file.rights-manifest",
       label: "소재 권리 감사…",
+      labelEn: "Asset rights audit…",
       icon: ShieldCheck,
       onSelect: () => {
         ui.openAssetRightsAudit();
@@ -93,6 +98,7 @@ export function buildStudioAutomationMenuItems({
       commandId: "edit.auto-actions",
       searchActivation: "execute",
       label: "자동 액션 · 매크로…",
+      labelEn: "Auto actions and macros…",
       icon: Workflow,
       onSelect: () => {
         ui.openAutoActions();

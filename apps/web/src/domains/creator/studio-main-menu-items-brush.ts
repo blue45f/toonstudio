@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 
 import { STUDIO_BRUSH_LABELS, studioBrushEditorHref } from "./brush/studio-brush-product-model";
+import { studioMainMenuReason } from "./workspace/main-menu-unavailable";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./workspace/main-menu-model";
@@ -89,11 +90,12 @@ export function buildStudioBrushMenuItems({
       searchActivation: "execute",
       shortcut: "⌥⇧Q",
       label: "방금 그린 선 다듬기…",
+      labelEn: "Correct current stroke…",
       icon: Shapes,
       disabled: !ui.correctCurrentStroke,
       unavailableReason: ui.correctCurrentStroke
         ? undefined
-        : "다듬을 수 있는 선을 먼저 그려 주세요.",
+        : studioMainMenuReason("다듬을 수 있는 선을 먼저 그려 주세요.", "Draw a line you can refine first."),
       onSelect: () => { ui.correctCurrentStroke?.(); },
     },
     {
@@ -119,6 +121,7 @@ export function buildStudioBrushMenuItems({
       commandId: "brush.lab",
       searchActivation: "execute",
       label: `${STUDIO_BRUSH_LABELS.create}…`,
+      labelEn: "Create a new brush…",
       icon: Brush,
       onSelect: () => {
         ui.openBrushLab();
@@ -177,6 +180,7 @@ export function buildStudioBrushMenuItems({
       id: "pixel-art",
       commandId: "brush.pixel-art",
       label: state.pixelArtEnabled ? "픽셀 아트 끄기" : "픽셀 아트",
+      labelEn: state.pixelArtEnabled ? "Turn off pixel art" : "Pixel art",
       icon: Grid2x2,
       checked: state.pixelArtEnabled,
       selectionRole: "checkbox",
@@ -188,6 +192,7 @@ export function buildStudioBrushMenuItems({
       id: "silk-flow",
       commandId: "brush.silk-flow",
       label: "대칭 그리기",
+      labelEn: "Silk symmetry",
       icon: Wind,
       onSelect: () => {
         ui.enableSilkSymmetry();

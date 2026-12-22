@@ -31,7 +31,7 @@ import {
   StudioKbdBadge,
   studioChromeIconClass,
 } from "./chrome-ui";
-import { STUDIO_COLOR_VISION_HINTS } from "../color/color-vision-coach";
+import { studioColorVisionHint } from "../color/color-vision-coach";
 import { STUDIO_MENU_GROUP_SPEC } from "../studio-main-menu-group-spec";
 import { preloadStudioMainMenuGroupRuntime } from "./main-menu-intent-preload";
 import { useStudioFilterDialogIntent } from "../filter/filter-dialog-intent";
@@ -53,6 +53,7 @@ import {
   type StudioMainMenuItem,
   type StudioMainMenuProps,
 } from "./main-menu-model";
+import type { CvdMode } from "../studio-color-vision-model";
 import type { StudioToolHintSpec } from "../studio-tool-hints";
 
 import { useT } from "@/shared/lib/i18n";
@@ -168,13 +169,8 @@ const MAIN_MENU_HINTS: Readonly<Record<string, StudioMainMenuHintMeta>> = {
   },
 };
 
-const MAIN_MENU_ITEM_HINTS: Readonly<Record<StudioMainMenuHintKey, StudioToolHintSpec>> = {
-  "color-vision:none": STUDIO_COLOR_VISION_HINTS.none,
-  "color-vision:grayscale": STUDIO_COLOR_VISION_HINTS.grayscale,
-  "color-vision:protanopia": STUDIO_COLOR_VISION_HINTS.protanopia,
-  "color-vision:deuteranopia": STUDIO_COLOR_VISION_HINTS.deuteranopia,
-  "color-vision:tritanopia": STUDIO_COLOR_VISION_HINTS.tritanopia,
-};
+const menuItemHint = (key: StudioMainMenuHintKey): StudioToolHintSpec =>
+  studioColorVisionHint(key.slice("color-vision:".length) as CvdMode);
 
 function resolveMainMenuHint(
   group: StudioMainMenuGroup,
@@ -467,7 +463,7 @@ function MenuDropdown({
   const renderMenuItem = (item: StudioMainMenuItem, itemIndex: number): ReactElement => {
     const Icon = item.icon;
     const hint = item.hint
-      ?? (item.hintKey ? MAIN_MENU_ITEM_HINTS[item.hintKey] : undefined)
+      ?? (item.hintKey ? menuItemHint(item.hintKey) : undefined)
       ?? (item.unavailableReason
             ? {
               id: `main-menu-item-${group.id}-${item.id}`,

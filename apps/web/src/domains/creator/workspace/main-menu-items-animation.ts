@@ -17,6 +17,8 @@
 
 import { Film, Layers2, SlidersHorizontal } from "lucide-react";
 
+import { studioMainMenuReason } from "./main-menu-unavailable";
+
 import type { StudioMainMenuItemContext } from "../studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./main-menu-model";
 
@@ -29,12 +31,13 @@ export function buildStudioAnimationMenuItems({
       id: "timeline",
       commandId: "animation.timeline",
       label: state.animationTimelineOpen ? "타임라인 닫기" : "타임라인 열기",
+      labelEn: state.animationTimelineOpen ? "Close timeline" : "Open timeline",
       icon: SlidersHorizontal,
       checked: state.animationTimelineOpen,
       selectionRole: "checkbox",
       disabled: state.masterEditMode,
       unavailableReason: state.masterEditMode
-        ? "마스터 편집을 끝낸 뒤 타임라인을 여세요."
+        ? studioMainMenuReason("마스터 편집을 끝낸 뒤 타임라인을 여세요.", "Finish master editing before opening the timeline.")
         : undefined,
       onSelect: () => {
         ui.toggleAnimationTimeline();
@@ -44,6 +47,7 @@ export function buildStudioAnimationMenuItems({
       id: "frame-anim",
       commandId: "animation.frame-cel",
       label: "프레임 애니메이션…",
+      labelEn: "Frame animation…",
       icon: Film,
       onSelect: () => {
         ui.openFrameAnimation();
@@ -53,6 +57,7 @@ export function buildStudioAnimationMenuItems({
       id: "onion-skin",
       commandId: "animation.onion-skin",
       label: "어니언 스킨",
+      labelEn: "Onion skin",
       icon: Layers2,
       checked: state.onionSkinEnabled,
       selectionRole: "checkbox",

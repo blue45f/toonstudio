@@ -42,6 +42,7 @@ import {
 } from "lucide-react";
 
 import { STUDIO_EDIT_MENU_COMMANDS } from "./studio-edit-controls";
+import { studioMainMenuReason } from "./workspace/main-menu-unavailable";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
 import type { StudioMainMenuItem } from "./workspace/main-menu-model";
@@ -107,9 +108,9 @@ export function buildStudioFileMenuItems({
       icon: Package,
       disabled: state.interchangeImportBusy || state.collaborationDocumentLocked,
       unavailableReason: state.interchangeImportBusy
-        ? "다른 파일을 가져오고 있어요."
+        ? studioMainMenuReason("다른 파일을 가져오고 있어요.", "Another file is being imported.")
         : state.collaborationDocumentLocked
-          ? "문서가 잠겨 있어 파일을 가져올 수 없어요."
+          ? studioMainMenuReason("문서가 잠겨 있어 파일을 가져올 수 없어요.", "This document is locked, so you can't import a file.")
           : undefined,
       separatorAfter: true,
       onSelect: () => {

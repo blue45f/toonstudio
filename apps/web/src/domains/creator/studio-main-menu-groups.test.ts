@@ -738,7 +738,7 @@ describe("buildStudioMainMenuGroups", () => {
   });
 
   it("레일의 '모든 도구'를 창 메뉴에서도 연다(접힌 레일·F1·⌘K 공통)", () => {
-    const { groups } = buildMenu();
+    const { groups } = buildMenu({}, (key, fallback) => (key === "studio.canvas.section" ? "Canvas" : fallback ?? key));
     const allTools = menuItem(groups, "window", "all-tools");
     expect(allTools.commandId).toBe("window.all-tools");
     // 사전 키가 없는 줄이라 한국어 팩이면 저자 이름, 그 밖의 언어면 영어 짝이다(영어 메뉴에 한글이 남지 않는다).

@@ -206,6 +206,25 @@ describe("StudioMainMenu tooltips", () => {
     expect(screen.getByRole("tooltip").textContent).toContain("보기 변환이 잠겨 있습니다.");
   });
 
+  it.each(["none", "grayscale", "protanopia", "deuteranopia", "tritanopia"] as const)(
+    "영어 화면에서는 색각 보기 설명도 영어로 나온다: %s",
+    (mode) => {
+      useI18n.getState().setLang("en");
+      render(
+        <StudioToolHintPreferencesProvider mode="compact" touchHoldDelayMs={640} reduceMotion>
+          <StudioMainMenu groups={[{
+            id: "view",
+            label: "View",
+            items: [{ id: mode, label: mode, checked: false, selectionRole: "radio", hintKey: `color-vision:${mode}`, onSelect: vi.fn() }],
+          }]} />
+        </StudioToolHintPreferencesProvider>,
+      );
+      fireEvent.click(screen.getByRole("menuitem", { name: "View" }));
+      fireEvent.focus(screen.getByRole("menuitemradio"));
+      expect(screen.getByRole("tooltip").textContent).not.toMatch(/[가-힣]/u);
+    },
+  );
+
   it("keeps every disabled filter reason available to hover, focus, and assistive tech", () => {
     vi.useFakeTimers();
     const unavailableReason = "마스터 편집 중에는 페이지 필터를 적용할 수 없습니다.";

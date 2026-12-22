@@ -74,7 +74,7 @@ export function buildStudioViewSurfaceMenuItems({
       id: "navigator",
       commandId: "view.navigator",
       label: "미니맵 · 탐색",
-      labelEn: "Minimap · Navigate",
+      labelEn: "Navigator",
       icon: Compass,
       onSelect: () => {
         openStudioViewInspectionPanel();
@@ -121,7 +121,7 @@ export function buildStudioCanvasSurfaceMenuItems({
       id: "canvas-settings",
       commandId: "canvas.document-settings",
       label: "캔버스 크기 · 문서 설정…",
-      labelEn: "Canvas size · document settings…",
+      labelEn: "Canvas size and document settings…",
       icon: Ruler,
       onSelect: () => {
         ui.openCanvasSettings();
@@ -177,6 +177,7 @@ export function buildStudioVectorEraserMenuItems({
       commandId: "vector.erase-to-intersection",
       searchActivation: "execute",
       label: "교차점까지 지우기",
+      labelEn: "Erase to intersection",
       icon: Eraser,
       checked: state.vectorEraseToIntersection,
       selectionRole: "checkbox",
@@ -202,6 +203,7 @@ export function buildStudioDialogueMenuItems({
       id: "dialogue-batch",
       commandId: "text.dialogue-batch",
       label: "대사 일괄 편집…",
+      labelEn: "Batch dialogue editing…",
       icon: MessageSquare,
       onSelect: () => {
         ui.openDialogueBatch();
@@ -211,6 +213,7 @@ export function buildStudioDialogueMenuItems({
       id: "dialogue-translate",
       commandId: "text.dialogue-translate",
       label: "대사 번역 · 다국어…",
+      labelEn: "Dialogue translation…",
       icon: Languages,
       onSelect: () => {
         ui.openDialogueTranslate();
@@ -220,6 +223,7 @@ export function buildStudioDialogueMenuItems({
       id: "localization-qa",
       commandId: "text.localization-qa",
       label: "현지화 QA · 넘침·문체 검사…",
+      labelEn: "Localization QA…",
       icon: ScanText,
       onSelect: () => {
         ui.openLocalizationQa();
