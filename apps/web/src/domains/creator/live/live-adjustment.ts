@@ -24,7 +24,7 @@ export type StudioLiveAdjustmentRenderTree =
   | { kind: "content"; id: string; element: El; index: number; clipBase?: StudioLiveAdjustmentRenderTree }
   | { kind: "group"; id: string; children: StudioLiveAdjustmentRenderTree[] }
   | { kind: "adjustment"; id: string; index: number; element: StudioLiveAdjustmentElement; composite: string; isolatedSource: boolean; children: StudioLiveAdjustmentRenderTree[] }
-  | { kind: "adjustment-el"; id: string; index: number; element: Extract<El, { type: "adjustment" }>; isolatedSource: boolean; children: StudioLiveAdjustmentRenderTree[] };
+  | { kind: "adjustment-el"; id: string; index: number; element: Extract<El, { type: "adjustment" }>; composite: string; isolatedSource: boolean; children: StudioLiveAdjustmentRenderTree[] };
 
 /** 요소가 아래 그림에 겹쳐지는 합성 모드. 지우개는 아래를 지운다. */
 export function studioElementComposite(element: El): string {
@@ -43,10 +43,7 @@ export function studioDrawGroupComposite(element: El, outerComposite: string | u
 
 function treeComposite(node: StudioLiveAdjustmentRenderTree | undefined): string {
   if (!node || node.kind === "group" || node.kind === "underlay") return "source-over";
-  if (node.kind === "adjustment") return node.composite;
-  // 문서 조정 레이어(AdjustmentEl)의 블렌드·불투명도는 픽셀 패스 안에서 적용되므로
-  // 그룹 자체의 합성은 항상 source-over다.
-  if (node.kind === "adjustment-el") return "source-over";
+  if (node.kind === "adjustment" || node.kind === "adjustment-el") return node.composite;
   return studioElementComposite(node.element);
 }
 
@@ -66,8 +63,9 @@ function foldScope(nodes: StudioLiveAdjustmentRenderTree[], clipBases: readonly 
       const children = isolatedSource
         ? output[output.length - 1]?.kind === "underlay" ? [] : output.splice(-1)
         : output.splice(0);
+      // 조정 레이어 자신의 블렌드·불투명도는 픽셀 패스가 적용한다. 그룹에는 따로 그린 기준의 합성 모드를 건다.
       fold({ kind: "adjustment-el", id: node.id, index: node.index, element: node.element,
-        isolatedSource, children });
+        composite: isolatedSource ? treeComposite(children[0]) : "source-over", isolatedSource, children });
       continue;
     }
     if (node.kind !== "content") {

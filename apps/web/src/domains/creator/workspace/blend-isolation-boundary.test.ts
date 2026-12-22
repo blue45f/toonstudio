@@ -53,6 +53,14 @@ describe("blend modes composite once per element", () => {
     expect(studioElementComposite({ ...eraser, mode: "pen" })).toBe("multiply");
   });
 
+  it("클리핑된 조정은 기준을 빈 장에 일반 합성으로 그리고, 보정한 한 장을 기준의 합성 모드로 얹는다", () => {
+    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
+    const boundary = source("../canvas/StudioAdjustmentElLazyBoundary.tsx");
+    expect(viewport).toContain('renderAdjustmentNodes(node.children, node.kind !== "group" && node.isolatedSource, maskPrefix)');
+    expect(viewport).toMatch(/<StudioAdjustmentElLazyBoundary key=\{node\.id\} element=\{node\.element\}\s+composite=\{neutralizeComposite \? "source-over" : node\.composite\}/u);
+    expect(boundary).toContain("composite={composite}");
+  });
+
   it("puts the composite on the group that gets cached, not on a child", () => {
     const group = source("./BlendIsolationGroup.tsx");
     // Caching is what makes Konva draw the subtree as one bitmap and apply the mode a single time.

@@ -226,6 +226,16 @@ describe("렌더 트리 접기 — adjustment-el 노드와 라이브 조정 무�
     });
   });
 
+  it("클리핑된 조정은 기준의 합성 모드로 얹고, 클리핑하지 않은 조정은 일반 합성으로 얹는다", () => {
+    const clip = { clipToBelow: true } as const;
+    const compositeOf = (...elements: readonly El[]) => buildStudioLiveAdjustmentRenderTree([rasterEl("a"), ...elements], () => true).at(-1);
+    const multiplied = { ...rasterEl("b"), blendMode: "multiply" } as El;
+    expect(compositeOf(multiplied, adjustmentEl("adj", "invert", {}, clip))).toMatchObject({ composite: "multiply" });
+    expect(compositeOf(multiplied, adjustmentEl("adj", "invert", {}, clip), adjustmentEl("adj-2", "invert", {}, clip))).toMatchObject({ id: "adj-2", composite: "multiply" });
+    expect(compositeOf(multiplied, adjustmentEl("adj", "invert"))).toMatchObject({ composite: "source-over" });
+    expect(compositeOf(rasterEl("b"), adjustmentEl("adj", "invert", {}, clip))).toMatchObject({ composite: "source-over" });
+  });
+
   it("라이브 조정 레이어의 기존 접기 결과는 변하지 않는다", () => {
     const image = (id: string): El => ({
       ...createStudioLiveAdjustment(id, 800, 1080), adjustmentLayer: undefined,

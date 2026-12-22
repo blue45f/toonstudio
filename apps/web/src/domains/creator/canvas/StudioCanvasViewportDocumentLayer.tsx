@@ -824,9 +824,10 @@ export function StudioCanvasViewportDocumentLayer({
                   if (node.kind === "underlay") return <Fragment key={node.id}>{masterUnderlay}</Fragment>;
                   if (node.kind === "content") return renderDocumentElement(node.element, node.index,
                     neutralizeComposite ? "source-over" : undefined, Boolean(maskPrefix), node.clipBase);
-                  const children = renderAdjustmentNodes(node.children, node.kind === "adjustment" && node.isolatedSource, maskPrefix);
+                  const children = renderAdjustmentNodes(node.children, node.kind !== "group" && node.isolatedSource, maskPrefix);
                   if (node.kind === "group") return <Fragment key={node.id}>{children}</Fragment>;
                   if (node.kind === "adjustment-el") return <StudioAdjustmentElLazyBoundary key={node.id} element={node.element}
+                    composite={neutralizeComposite ? "source-over" : node.composite}
                     pixelRatio={Math.max(1, effScale * (globalThis.devicePixelRatio || 1))} width={studioPageCanvasWidth(activePage)} height={activePage.canvasH}
                     cacheKey={`${studioLiveAdjustmentRenderRevision(node)}:${adjustmentContextRevision}`}>{children}</StudioAdjustmentElLazyBoundary>;
                   return <StudioLiveAdjustmentGroup key={node.id} element={node.element}
