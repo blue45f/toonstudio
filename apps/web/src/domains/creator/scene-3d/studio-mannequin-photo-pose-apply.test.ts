@@ -1,20 +1,23 @@
 import { describe, expect, it } from "vitest";
 
+import { computeStudioMannequinJointFrames } from "./studio-mannequin-forward-kinematics";
+import { buildStudioMannequinSpec, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
 import { createStudioMannequinPhotoPoseApplyPlan, hasSufficientStudioMannequinPhotoJoints } from "./studio-mannequin-photo-pose-apply";
 
 import type { PoseLandmark } from "./studio-mannequin-webcam-tracking";
 import type { HandLandmark } from "../vrm/studio-vrm-hand-solver";
 import type { StudioMannequinHandSide } from "./studio-mannequin-hand-tracking";
+import type { StudioMannequinPose } from "./studio-mannequin-poses";
 
 /** 합성 열린 손바닥(손가락 아래·손바닥 정면의 휴식 자세). */
 function openPalm(side: StudioMannequinHandSide): HandLandmark[] {
   const sign = side === "left" ? 1 : -1;
   const points: Array<[number, number, number]> = [
     [0, 0, 0],
-    [sign * 0.06, 0.02, 0.01],
-    [sign * 0.09, 0.05, 0.02],
-    [sign * 0.11, 0.08, 0.02],
-    [sign * 0.13, 0.11, 0.02],
+    [sign * 0.06, 0.02, -0.01],
+    [sign * 0.09, 0.05, -0.02],
+    [sign * 0.11, 0.08, -0.02],
+    [sign * 0.13, 0.11, -0.02],
     [sign * 0.045, 0.1, 0],
     [sign * 0.045, 0.16, 0],
     [sign * 0.045, 0.21, 0],
@@ -35,9 +38,16 @@ function openPalm(side: StudioMannequinHandSide): HandLandmark[] {
   return points.map(([x, y, z]) => ({ x, y, z }));
 }
 
-/** 손바닥이 이미지 왼쪽을 향하도록 회전한 합성 손. yaw ≈ -90° 로 항등이 아니다. */
-function palmFacingLeft(side: StudioMannequinHandSide): HandLandmark[] {
+/** 손바닥이 화면 오른쪽을 향하도록 돌린 합성 손. */
+function palmFacingRight(side: StudioMannequinHandSide): HandLandmark[] {
   return openPalm(side).map(({ x, y, z }) => ({ x: -z, y, z: x }));
+}
+
+/** 이 자세로 선 인형의 손바닥이 화면에서 바라보는 쪽. x는 오른쪽, z는 카메라 쪽이다. */
+function palmOf(pose: StudioMannequinPose, side: StudioMannequinHandSide): number[] {
+  const spec = buildStudioMannequinSpec(STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS);
+  const { rotation } = computeStudioMannequinJointFrames(spec, pose).get(`${side}Hand`)!;
+  return [rotation[2], rotation[5], rotation[8]];
 }
 
 function mediaPipeBody(): PoseLandmark[] {
@@ -164,8 +174,8 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     const partial = createStudioMannequinPhotoPoseApplyPlan({
       mediaPipeLandmarks: missingArm,
       handDetections: [
-        { side: "left", handedness: "Left", worldLandmarks: palmFacingLeft("left") },
-        { side: "right", handedness: "Right", worldLandmarks: palmFacingLeft("right") },
+        { side: "left", handedness: "Left", worldLandmarks: palmFacingRight("left") },
+        { side: "right", handedness: "Right", worldLandmarks: palmFacingRight("right") },
       ],
       jointScope: "arms",
     });
@@ -206,27 +216,38 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     expect(plan.pose.pelvisOffset).toEqual(currentPose.pelvisOffset);
   });
 
-  it("maps validated hand detections to wrist joints", () => {
+  it("손만 읽으면 팔은 그대로 두고 아래팔과 손목을 돌려 손바닥을 사진과 같은 쪽으로 향한다", () => {
+    const leftUpperArm = [0, 0, 1] as const;
     const plan = createStudioMannequinPhotoPoseApplyPlan({
+      currentPose: { joints: { pelvis: [0, 0.6, 0], leftUpperArm }, pelvisOffset: [0, 0, 0] },
       handDetections: [
-        { side: "left", handedness: "Left", worldLandmarks: palmFacingLeft("left") },
-        { side: "right", handedness: "Right", worldLandmarks: palmFacingLeft("right") },
+        { side: "left", handedness: "Left", worldLandmarks: palmFacingRight("left") },
+        { side: "right", handedness: "Right", worldLandmarks: palmFacingRight("right") },
       ],
       mirrorMode: false,
     });
 
-    expect(plan.appliedJoints).toContain("leftHand");
-    expect(plan.appliedJoints).toContain("rightHand");
+    // 아래팔은 손을 맞추려고 돌린 것이라 사진에서 읽은 관절로 세지 않는다.
+    expect(plan.appliedJoints).toEqual(["leftHand", "rightHand"]);
     expect(plan.skippedJoints).toEqual([]);
-    const leftWrist = plan.pose.joints.leftHand;
-    const rightWrist = plan.pose.joints.rightHand;
-    expect(leftWrist).toBeDefined();
-    expect(rightWrist).toBeDefined();
-    // 사진 경로는 "있는 그대로 복사"라 기하 yaw(-90°)가 관절에 얹히되,
-    // 손목 Y 한계(±35°)로 클램프된다.
-    const wristYawLimit = (-35 * Math.PI) / 180;
-    expect(leftWrist?.[1]).toBeCloseTo(wristYawLimit, 2);
-    expect(rightWrist?.[1]).toBeCloseTo(wristYawLimit, 2);
+    expect(plan.pose.joints.leftUpperArm).toEqual(leftUpperArm);
+    expect(plan.pose.joints.leftLowerArm).toBeDefined();
+    for (const side of ["left", "right"] as const) expect(palmOf(plan.pose, side)[0]).toBeGreaterThan(0.999);
+  });
+
+  it("몸과 손을 함께 읽으면 팔을 벌리고 있어도 손바닥이 사진과 같은 쪽을 본다", () => {
+    const plan = createStudioMannequinPhotoPoseApplyPlan({
+      mediaPipeLandmarks: mediaPipeBody(),
+      handDetections: [
+        { side: "left", handedness: "Left", worldLandmarks: palmFacingRight("left") },
+        { side: "right", handedness: "Right", worldLandmarks: palmFacingRight("right") },
+      ],
+      mirrorMode: false,
+      minimumVisibility: 0.35,
+    });
+
+    expect(plan.appliedJoints).toEqual(expect.arrayContaining(["leftUpperArm", "leftLowerArm", "leftHand", "rightHand"]));
+    for (const side of ["left", "right"] as const) expect(palmOf(plan.pose, side)[0]).toBeGreaterThan(0.99);
   });
 
   it("fails closed when both detections map to the same wrist side", () => {

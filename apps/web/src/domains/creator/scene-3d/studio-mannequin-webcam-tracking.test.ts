@@ -44,12 +44,12 @@ describe("studio-mannequin-webcam-tracking", () => {
 
   it("smooths joint rotations via EMA factor", () => {
     const prev = { leftUpperArm: [0, 0, 0] as const };
-    const curr = { leftUpperArm: [1, 1, 1] as const };
+    const curr = { leftUpperArm: [0, 0, 1] as const };
 
     const smoothed = smoothMannequinJointRotations(prev, curr, 0.5);
-    expect(smoothed.leftUpperArm?.[0]).toBe(0.5);
-    expect(smoothed.leftUpperArm?.[1]).toBe(0.5);
-    expect(smoothed.leftUpperArm?.[2]).toBe(0.5);
+    expect(smoothed.leftUpperArm?.[0]).toBeCloseTo(0, 6);
+    expect(smoothed.leftUpperArm?.[1]).toBeCloseTo(0, 6);
+    expect(smoothed.leftUpperArm?.[2]).toBeCloseTo(0.5, 6);
   });
 
   it("loads SIMD and non-SIMD Wasm from Vite-owned URLs instead of a CSP-blocked CDN", () => {

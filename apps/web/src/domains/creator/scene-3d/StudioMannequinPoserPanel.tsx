@@ -87,6 +87,7 @@ import {
   solvePoseToMannequinJoints,
   stopStudioMannequinMediaStream,
   smoothMannequinJointRotations,
+  type PoseLandmark,
   type StudioMannequinPoseLandmarker,
   type StudioMannequinWebcamErrorStage,
 } from "./studio-mannequin-webcam-tracking";
@@ -634,6 +635,30 @@ export function StudioMannequinPoserPanel({
   useEffect(() => {
     if (!webcamActive) return;
     let lastVideoTime = -1;
+    // 손을 못 읽은 프레임도 몸은 따라간다.
+    const readHands = (video: HTMLVideoElement, bodyLandmarks?: readonly PoseLandmark[]) => {
+      const landmarker = handTrackingRef.current ? handLandmarkerRef.current : null;
+      if (!landmarker) return undefined;
+      try {
+        const detection = landmarker.detectForVideo(video, performance.now());
+        try {
+          const { hands } = createStudioMannequinHandFrameResult(detection, { mirror: mirrorModeRef.current, bodyLandmarks });
+          handFailureStreakRef.current = 0;
+          return hands;
+        } finally {
+          detection.close?.();
+        }
+      } catch (cause) {
+        console.warn("Studio mannequin hand frame analysis failed:", cause);
+        handFailureStreakRef.current += 1;
+        if (handFailureStreakRef.current >= STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES) {
+          releaseHandTrackingResources();
+          setHandTracking(false);
+          setHandTrackingError(frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingStopped", "실시간 손 인식이 반복적으로 실패해 손 추적을 중단했어요. 신체 동작 인식은 계속돼요."));
+        }
+        return undefined;
+      }
+    };
     const loop = () => {
       if (!webcamActiveRef.current) return;
       try {
@@ -649,52 +674,20 @@ export function StudioMannequinPoserPanel({
           lastVideoTime = video.currentTime;
           const detection = landmarker.detectForVideo(video, performance.now());
           try {
-            if (detection.landmarks && detection.landmarks[0]) {
-              const rawJoints = solvePoseToMannequinJoints(detection.landmarks[0], {
-                mirrorMode: mirrorModeRef.current,
-                smoothing: 0.35,
-              });
-              const smoothedJoints = smoothMannequinJointRotations(poseRef.current.joints, rawJoints, 0.35);
-              const updatedPose: StudioMannequinPose = {
-                ...poseRef.current,
-                joints: { ...poseRef.current.joints, ...smoothedJoints },
-              };
+            const { joints } = poseRef.current;
+            // 화면 좌표는 가로세로 비율만큼 찌그러져 있어 각도는 실제 크기(m)로 잰 좌표에서 구한다.
+            const seen = solvePoseToMannequinJoints(detection.worldLandmarks?.[0] ?? [], {
+              mirrorMode: mirrorModeRef.current, hands: readHands(video, detection.landmarks?.[0]), current: joints,
+            });
+            if (Object.keys(seen).length > 0) {
+              const updatedPose = applyStudioMannequinJointLocks(
+                poseRef.current, { ...poseRef.current, joints: smoothMannequinJointRotations(joints, seen) }, jointLocksRef.current,
+              );
               commitPose(updatedPose);
               sceneRef.current?.setPose(updatedPose);
             }
           } finally {
             detection.close?.();
-          }
-
-          const handLandmarker = handTrackingRef.current ? handLandmarkerRef.current : null;
-          if (handLandmarker) {
-            try {
-              const handDetection = handLandmarker.detectForVideo(video, performance.now());
-              try {
-                const handFrame = createStudioMannequinHandFrameResult(handDetection, { mirror: mirrorModeRef.current });
-                if (Object.keys(handFrame.wrists).length > 0) {
-                  const smoothedWrists = smoothMannequinJointRotations(poseRef.current.joints, handFrame.wrists, 0.35);
-                  const updatedPose: StudioMannequinPose = {
-                    ...poseRef.current,
-                    joints: { ...poseRef.current.joints, ...smoothedWrists },
-                  };
-                  commitPose(updatedPose);
-                  sceneRef.current?.setPose(updatedPose);
-                }
-                handFailureStreakRef.current = 0;
-              } finally {
-                handDetection.close?.();
-              }
-            } catch (handCause) {
-              console.warn("Studio mannequin hand frame analysis failed:", handCause);
-              const streak = handFailureStreakRef.current + 1;
-              handFailureStreakRef.current = streak;
-              if (streak >= STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES) {
-                releaseHandTrackingResources();
-                setHandTracking(false);
-                setHandTrackingError(frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingStopped", "실시간 손 인식이 반복적으로 실패해 손 추적을 중단했어요. 신체 동작 인식은 계속돼요."));
-              }
-            }
           }
         }
       } catch (cause) {
