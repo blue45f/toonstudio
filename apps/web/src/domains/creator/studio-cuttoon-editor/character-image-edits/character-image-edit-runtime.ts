@@ -43,16 +43,19 @@ async function fitToSource(source: CharacterImageEditSource, result: CreativeIma
   }
   const surface = io.createCanvas(frame.width, frame.height);
   if (!surface) throw new Error(t("수정 결과를 원본 크기에 맞추지 못했어요. 다시 시도해 주세요.", "The result could not be fitted to the original frame. Try again."));
+  let encoded = false;
   try {
     surface.ctx.clearRect(0, 0, frame.width, frame.height);
     // 5개 인자의 drawImage는 이미지 전체를 그린다. 비율이 다르면 투명 여백을 남긴다.
     surface.ctx.drawImage(image, frame.left, frame.top, frame.drawnWidth, frame.drawnHeight);
     const dataUrl = await io.encodePng(surface.canvas, signal);
     signal.throwIfAborted();
+    encoded = true;
     return { dataUrl, width: frame.width, height: frame.height,
       ...(frame.padded ? { fittedFrom: { width: result.width, height: result.height } } : {}) };
   } finally {
-    surface.canvas.width = 0; surface.canvas.height = 0;
+    // 돌려준 그림의 캔버스는 래스터 편집 표면 캐시가 이어서 그린다. 비우면 그림이 화면에서 사라진다.
+    if (!encoded) { surface.canvas.width = 0; surface.canvas.height = 0; }
   }
 }
 

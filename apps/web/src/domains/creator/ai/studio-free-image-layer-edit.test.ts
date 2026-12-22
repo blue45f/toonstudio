@@ -325,7 +325,7 @@ describe("기기에서 지우기", () => {
   function deviceIo() {
     const memory = memoryIo({ [SOURCE_URL]: SMALL, [MASK_URL]: HOLE });
     const surfaces: Array<ReturnType<typeof fakeSurface>> = [];
-    const encodePng = vi.fn(async () => "data:image/png;base64,ZXJhc2Vk");
+    const encodePng = vi.fn(async (_canvas: unknown) => "data:image/png;base64,ZXJhc2Vk");
     const io = asIo({
       loadImage: async (src) => {
         const pixels = memory.store.get(src);
@@ -356,7 +356,30 @@ describe("기기에서 지우기", () => {
     const out = surfaces.at(-1)?.pixels();
     // 구멍 밖(넓힌 반경 2px 밖)은 원본 그대로다.
     expect(out && [...out.slice(0, 4)]).toEqual(pixelAt(SMALL, 0, 0));
-    for (const canvas of surfaces) expect([canvas.canvas.width, canvas.canvas.height]).toEqual([0, 0]);
+    // 돌려준 그림의 캔버스는 래스터 편집 표면 캐시가 이어서 그리므로 남기고, 나머지 임시 캔버스만 비운다.
+    const encoded = encodePng.mock.calls[0]?.[0];
+    const sizes = surfaces.map(({ canvas }) => [canvas === encoded, canvas.width, canvas.height]);
+    expect(sizes.filter(([kept]) => kept)).toEqual([[true, 16, 16]]);
+    expect(sizes.length).toBeGreaterThan(1);
+    for (const [kept, width, height] of sizes) if (!kept) expect([width, height]).toEqual([0, 0]);
+  });
+
+  it("인코딩이 실패하거나 인코딩 직후 취소되면 캔버스를 모두 비운다", async () => {
+    const failing = deviceIo();
+    failing.encodePng.mockRejectedValueOnce(new Error("encode"));
+    await expect(eraseStudioFreeLayerOnDevice({ sourceDataUrl: SOURCE_URL, maskDataUrl: MASK_URL, io: failing.io }))
+      .resolves.toEqual({ ok: false, code: "failed" });
+    for (const { canvas } of failing.surfaces) expect([canvas.width, canvas.height]).toEqual([0, 0]);
+
+    const cancelled = deviceIo();
+    const controller = new AbortController();
+    cancelled.encodePng.mockImplementationOnce(async () => {
+      controller.abort();
+      return "data:image/png;base64,bGF0ZQ==";
+    });
+    await expect(eraseStudioFreeLayerOnDevice({ sourceDataUrl: SOURCE_URL, maskDataUrl: MASK_URL, signal: controller.signal, io: cancelled.io }))
+      .resolves.toEqual({ ok: false, code: "cancelled" });
+    for (const { canvas } of cancelled.surfaces) expect([canvas.width, canvas.height]).toEqual([0, 0]);
   });
 
   it("빈 마스크는 emptyMask, 취소된 신호에서는 멈추고 인코딩하지 않는다", async () => {

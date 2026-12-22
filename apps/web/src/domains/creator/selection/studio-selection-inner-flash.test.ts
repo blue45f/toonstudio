@@ -48,13 +48,16 @@ function discMask(width: number, height: number, discs: readonly (readonly [numb
   return alpha;
 }
 
-function fnv1a(bytes: Uint8ClampedArray): string {
+function fnv1a(bytes: ArrayLike<number>): string {
   let h = 0x811c9dc5;
   for (let index = 0; index < bytes.length; index += 1) h = Math.imul(h ^ bytes[index], 0x01000193);
   return (h >>> 0).toString(16);
 }
 
 const paintedCount = (coverage: Uint8ClampedArray) => coverage.reduce((count, value) => count + (value > 0 ? 1 : 0), 0);
+/** 선 끝점(배정밀도 바이트)의 지문. */
+const lineFingerprint = (lines: readonly StudioSelectionInnerFlashLine[]) =>
+  fnv1a(new Uint8Array(new Float64Array(lines.flatMap((line) => [line.startX, line.startY, line.endX, line.endY])).buffer));
 const lineLength = (line: StudioSelectionInnerFlashLine) => Math.sqrt((line.endX - line.startX) ** 2 + (line.endY - line.startY) ** 2);
 
 const DISC = { width: 160, height: 160, mask: discMask(160, 160, [[80, 80, 60]], true) };
@@ -124,7 +127,12 @@ describe("안쪽 플래시 설정 값", () => {
 describe("안쪽 플래시 덮임 계산", () => {
   it("선택 밖에는 칠하지 않고 마스크 알파를 넘지 않는다", () => {
     for (const [name, sample] of Object.entries({ DISC, RECT_HOLE, FULL })) {
-      for (const flash of [DEFAULTS, flashWith({ lineWidthPx: 32, lengthPercent: 100, offsetJitter: 60 })]) {
+      for (const flash of [
+        DEFAULTS,
+        flashWith({ lineWidthPx: 32, lengthPercent: 100, offsetJitter: 60 }),
+        // 경계 쪽 끝이 가장 굵으면 부드러운 가장자리 픽셀에도 진한 선이 닿는다.
+        flashWith({ taperPosition: 0, lineWidthPx: 8 }),
+      ]) {
         const coverage = computeStudioSelectionInnerFlashCoverage(sample.mask, { width: sample.width, height: sample.height, flash });
         expect(paintedCount(coverage), name).toBeGreaterThan(0);
         for (let index = 0; index < coverage.length; index += 1) {
@@ -147,6 +155,54 @@ describe("안쪽 플래시 덮임 계산", () => {
     expect(planStudioSelectionInnerFlashLines(mask, geometry)).toHaveLength(19);
     expect(paintedCount(golden)).toBe(225);
     expect(fnv1a(golden)).toBe("56191f68");
+  });
+
+  it("겹치는 굵은 선·경계 쪽이 굵은 선·시작 위치 무작위도 고정 지문과 같다", () => {
+    // 겹친 곳은 큰 값, 선 끝까지 훑는 범위, 시작 위치에 쓰는 해시 칸을 지킨다. 계산 규칙을 일부러 바꿀 때만 새 값으로 고친다.
+    const discPrint = (patch: Partial<StudioSelectionInnerFlashOptions>) =>
+      fnv1a(computeStudioSelectionInnerFlashCoverage(DISC.mask, discGeometry(flashWith(patch))));
+    expect(discPrint({ density: 50, lineWidthPx: 32, lengthPercent: 100 })).toBe("9e0fc403");
+    expect(discPrint({ taperPosition: 0, lineWidthPx: 8 })).toBe("6c1a512d");
+    const shifted = planStudioSelectionInnerFlashLines(RECT.mask, { width: RECT.width, height: RECT.height, flash: flashWith({ offsetJitter: 60 }) });
+    expect(shifted).toHaveLength(102);
+    expect(lineFingerprint(shifted)).toBe("5f034429");
+  });
+
+  it("1MP 를 넘는 캔버스는 깊이를 줄여 재고, 잘린 끝 블록은 선택 밖으로 본다", () => {
+    // 1601×1203 은 2×2 블록으로 줄어 오른쪽·아래 끝 블록이 잘리고, 작은 원판이 그 끝에 닿는다.
+    const geometry = { width: 1601, height: 1203, flash: DEFAULTS };
+    const mask = discMask(1601, 1203, [[800, 600, 500], [1500, 1100, 120]], true);
+    expect(planStudioSelectionInnerFlashLines(mask, geometry)).toHaveLength(455);
+    expect(fnv1a(computeStudioSelectionInnerFlashCoverage(mask, geometry))).toBe("7aeeef7f");
+  });
+
+  it("알파가 문턱값 128 이면 선택으로 본다", () => {
+    const half = new Uint8ClampedArray(64 * 64).fill(128);
+    expect(paintedCount(computeStudioSelectionInnerFlashCoverage(half, { width: 64, height: 64, flash: DEFAULTS }))).toBeGreaterThan(0);
+  });
+
+  it("선택에 틈이 있으면 그 앞에서 멈추고 건너편 조각으로 넘어가지 않는다", () => {
+    // 4px 띠와 넓은 사각형이 1px 틈(x=14)으로 나뉜 선택. 틈을 메우면 같은 자리의 선이 안쪽 깊이 들어간다.
+    const whole = rectMask(120, 80, [10, 109], [10, 69]);
+    const split = whole.map((alpha, index) => (index % 120 === 14 ? 0 : alpha));
+    const geometry = { width: 120, height: 80, flash: flashWith({ lengthPercent: 100, lengthJitter: 0 }) };
+    const fromBand = (mask: Uint8ClampedArray) => planStudioSelectionInnerFlashLines(mask, geometry).filter((line) => line.edgeX < 14);
+    expect(fromBand(whole).some((line) => line.endX > 30)).toBe(true);
+    const stopped = fromBand(split);
+    expect(stopped.length).toBeGreaterThan(0);
+    for (const line of stopped) expect(line.endX).toBeLessThan(15);
+  });
+
+  it("마술봉으로 고른 듯 구멍이 많은 선택도 고정 지문과 같다", () => {
+    const speckled = new Uint8ClampedArray(96 * 96);
+    let state = 7;
+    for (let index = 0; index < speckled.length; index += 1) {
+      state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+      speckled[index] = (state >>> 16) % 100 < 70 ? 255 : 0;
+    }
+    const lines = planStudioSelectionInnerFlashLines(speckled, { width: 96, height: 96, flash: flashWith({ lengthPercent: 100, lengthJitter: 0 }) });
+    expect(lines).toHaveLength(182);
+    expect(lineFingerprint(lines)).toBe("cacbefe7");
   });
 
   it("빈 선택과 1~2px 짜리 가는 띠는 선이 없다", () => {
@@ -184,11 +240,23 @@ describe("안쪽 플래시 덮임 계산", () => {
     for (const line of topMiddle) expect(Math.abs(line.endY - line.edgeY - 27)).toBeLessThanOrEqual(1);
   });
 
+  it("시작 위치 무작위는 선 길이에 비례해 안쪽으로 민다", () => {
+    const flash = flashWith({ lengthJitter: 0, offsetJitter: 60 });
+    const insets = planStudioSelectionInnerFlashLines(RECT.mask, { width: RECT.width, height: RECT.height, flash })
+      .filter((line) => line.edgeY === 40.5 && line.edgeX > 150 && line.edgeX < 250)
+      .map((line) => line.startY - line.edgeY);
+    expect(insets.length).toBeGreaterThanOrEqual(5);
+    // 길이 27px 의 0~60% 를 고르게 쓰므로 평균은 8.1px 근처다.
+    const mean = insets.reduce((sum, value) => sum + value, 0) / insets.length;
+    expect(mean).toBeGreaterThan(8.1 * 0.6);
+    expect(mean).toBeLessThan(8.1 * 1.4);
+  });
+
   it("떨어진 섬마다 제 크기에 맞는 길이로 그 섬의 가운데까지만 간다", () => {
     const mask = discMask(480, 320, [[60, 60, 25], [300, 190, 120]], false);
     const near = (line: StudioSelectionInnerFlashLine, x: number, y: number, radius: number) => Math.sqrt((line.edgeX - x) ** 2 + (line.edgeY - y) ** 2) <= radius;
-    const islands = (lengthPercent: number) => {
-      const lines = planStudioSelectionInnerFlashLines(mask, { width: 480, height: 320, flash: flashWith({ lengthPercent, lengthJitter: 0, offsetJitter: 0 }) });
+    const islands = (lengthPercent: number, offsetJitter = 0) => {
+      const lines = planStudioSelectionInnerFlashLines(mask, { width: 480, height: 320, flash: flashWith({ lengthPercent, lengthJitter: 0, offsetJitter }) });
       return { small: lines.filter((line) => near(line, 60, 60, 30)), big: lines.filter((line) => near(line, 300, 190, 125)) };
     };
     const mean = (lines: readonly StudioSelectionInnerFlashLine[]) => lines.reduce((sum, line) => sum + lineLength(line), 0) / lines.length;
@@ -199,8 +267,14 @@ describe("안쪽 플래시 덮임 계산", () => {
     expect(mean(atDefault.big)).toBeGreaterThanOrEqual(54 * 0.85);
     expect(mean(atDefault.big)).toBeLessThanOrEqual(54 * 1.15);
     const full = islands(100);
+    expect(full.small.length).toBeGreaterThan(0);
+    expect(full.big.length).toBeGreaterThan(0);
     for (const line of full.small) expect(Math.sqrt((line.endX - 60) ** 2 + (line.endY - 60) ** 2)).toBeLessThanOrEqual(5);
     for (const line of full.big) expect(Math.sqrt((line.endX - 300) ** 2 + (line.endY - 190) ** 2)).toBeLessThanOrEqual(15);
+    // 시작 위치를 끝까지 밀어도 가운데 능선을 넘어 반대쪽으로 가지 않는다.
+    const pushed = islands(100, 100);
+    expect(pushed.small.length).toBeGreaterThan(0);
+    for (const line of pushed.small) expect(Math.sqrt((line.endX - 60) ** 2 + (line.endY - 60) ** 2)).toBeLessThanOrEqual(5);
   });
 
   it("구멍 둘레에서도 선이 나와 구멍에서 멀어지는 쪽으로 뻗는다", () => {
@@ -252,6 +326,14 @@ describe("안쪽 플래시 덮임 계산", () => {
     expect(planStudioSelectionInnerFlashLines(DISC.mask, geometry, { maxLines: 3, workBudget: Infinity })).toHaveLength(3);
     expect(paintedCount(computeStudioSelectionInnerFlashCoverage(DISC.mask, geometry, { maxLines: 3, workBudget: Infinity })))
       .toBeLessThan(paintedCount(computeStudioSelectionInnerFlashCoverage(DISC.mask, geometry)));
+    // 작업량 상한에 걸리면 뒤에 오는 짧은 선도 고르지 않아, 남는 선은 섞은 순서의 앞부분이다.
+    const wide = { width: 200, height: 200, flash: flashWith({ lengthPercent: 100, lineWidthPx: 20, lengthJitter: 100 }) };
+    const wideMask = discMask(200, 200, [[100, 100, 90]], true);
+    const all = planStudioSelectionInnerFlashLines(wideMask, wide, { maxLines: 20_000, workBudget: Infinity });
+    const capped = planStudioSelectionInnerFlashLines(wideMask, wide, { maxLines: 20_000, workBudget: 60_000 });
+    expect(capped.length).toBeGreaterThan(0);
+    expect(capped.length).toBeLessThan(all.length);
+    expect(capped).toEqual(all.slice(0, capped.length));
     expect(planStudioSelectionInnerFlashLines(DISC.mask, geometry, { maxLines: 20_000, workBudget: 0 })).toEqual([]);
     expect(paintedCount(computeStudioSelectionInnerFlashCoverage(DISC.mask, geometry, { maxLines: 20_000, workBudget: 0 }))).toBe(0);
   });

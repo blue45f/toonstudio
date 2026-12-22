@@ -98,7 +98,15 @@ describe("캐릭터 이미지 편집 엔진 연결", () => {
     expect(surface?.ctx.clearRect).toHaveBeenCalledWith(0, 0, 200, 300);
     expect(surface?.ctx.drawImage).toHaveBeenCalledWith({ naturalWidth: 1, naturalHeight: 1 }, 0, 50, 200, 200);
     expect(result).toMatchObject({ dataUrl: RESULT_PNG, width: 200, height: 300, fittedFrom: { width: 1, height: 1 } });
-    expect(surface?.canvas).toEqual({ width: 0, height: 0 });
+    // 인코딩에 성공한 캔버스는 래스터 편집 표면 캐시가 이어서 그리므로 비우지 않는다.
+    expect(surface?.canvas).toEqual({ width: 200, height: 300 });
+  });
+
+  it("프레임 맞춤 PNG 인코딩에 실패하면 캔버스를 비운다", async () => {
+    const test = runtimeFixture();
+    frameIo.encodePng.mockRejectedValueOnce(new Error("encode"));
+    await expect(runCharacterImageEdit(SETTINGS, { ...SOURCE, width: 200, height: 300 }, { poseId: "wave" }, test.signal, test.run)).rejects.toThrow("encode");
+    expect(frameIo.createCanvas.mock.results[0]?.value?.canvas).toEqual({ width: 0, height: 0 });
   });
 
   it("프레임 맞춤 PNG 인코딩 중 취소해도 미리보기를 반환하지 않고 캔버스를 해제한다", async () => {

@@ -118,6 +118,7 @@ export async function encodeStudioColorMatchImage(
     throw new StudioColorMatchImageError("encode");
   }
   const canvas = document.createElement("canvas");
+  let encoded = false;
   try {
     canvas.width = image.width;
     canvas.height = image.height;
@@ -129,9 +130,13 @@ export async function encodeStudioColorMatchImage(
     const result = await encodeStudioPixelEditResultPng(canvas, signal);
     assertActive(signal);
     if (!result.startsWith("data:image/png;base64,")) throw new StudioColorMatchImageError("encode");
+    encoded = true;
     return result;
   } finally {
-    canvas.width = 0;
-    canvas.height = 0;
+    // 돌려준 PNG의 캔버스는 래스터 편집 표면 캐시가 이어서 그린다. 비우면 그림이 화면에서 사라진다.
+    if (!encoded) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
 }
