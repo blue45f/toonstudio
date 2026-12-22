@@ -84,6 +84,29 @@ describe("작업실에서 자세를 바꾸고 되돌리기", () => {
     expect(differences(start, studio.shown())).toEqual({});
     expect(studio.history()).toMatchObject({ canUndo: false, canRedo: true });
   }, 60_000);
+
+  it.each(["sample.vrm", "Seed_san.vrm"])("%s: 되돌리고 다시 하기를 되풀이해도 팔다리를 따라 도는 보조 뼈가 더 비틀리지 않는다", async (model) => {
+    const studio = await openStudio({ withDocument: false, model });
+    const helpers = [...studio.vrm.nodeConstraintManager!.constraints].map((constraint) => constraint.destination);
+    const turns = () => {
+      studio.vrm.scene.updateMatrixWorld(true);
+      studio.vrm.update(0);
+      return helpers.map((helper) => helper.quaternion.clone());
+    };
+    for (const pose of ["xp_chair_sit", "xp_wave_greeting"]) {
+      act(() => { studio.h().handlePoseSelect(pose); });
+      await studio.settle();
+    }
+    const chosen = turns();
+    expect(chosen.length).toBeGreaterThan(10);
+    for (let round = 0; round < 2; round += 1) {
+      await studio.undo();
+      await studio.redo();
+    }
+    turns().forEach((turn, index) => {
+      expect(MathUtils.radToDeg(turn.angleTo(chosen[index]!)), helpers[index]!.name).toBeLessThan(0.5);
+    });
+  }, 60_000);
 });
 
 describe("눕거나 뒤로 돌아선 자세", () => {
