@@ -172,7 +172,7 @@
 .discover-hub-page .discover-hub-bar .discover-hub-search-input {
   min-width: 0;
   flex: 1;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   border: 0;
   background: transparent;
   color: var(--color-fg);
