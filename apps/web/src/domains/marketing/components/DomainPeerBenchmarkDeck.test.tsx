@@ -218,6 +218,20 @@ describe("10-domain peer-to-peer benchmark data integrity & craft hygiene", () =
     }
   });
 
+  it("자동화 비교는 편집기에서 실제로 쓰는 오토 액션만 배치 매크로의 근거로 든다", () => {
+    const self = AUTOMATION_BENCHMARK_DATASET.services.find((service) => service.isSelfPosition);
+    const evidence = AUTOMATION_BENCHMARK_DATASET.insights.flatMap((insight) => insight.evidencePaths);
+    expect(evidence).toContain("apps/web/src/domains/creator/workspace/auto-actions-controller.ts");
+    expect(JSON.stringify([
+      AUTOMATION_BENCHMARK_DATASET.selfPositionIntro,
+      AUTOMATION_BENCHMARK_DATASET.selfPositionPoints,
+      AUTOMATION_BENCHMARK_DATASET.insights,
+      self,
+    ])).not.toMatch(/조건부|스펙트럼|conditional|spectrum/iu);
+    // 명령 9종을 여러 페이지에 적용하는 도구다. 액션 생태계를 갖춘 CSP와 같은 "업계 기준"으로 적지 않는다.
+    expect(self?.scores["deterministic-macro"]).toBe(3);
+  });
+
   it("keeps every source module <= 450 lines and free of anti-slop patterns and raw hex colors", () => {
     const checkedFiles = [
       "apps/web/src/domains/marketing/components/domain-peer-benchmark-types.ts",

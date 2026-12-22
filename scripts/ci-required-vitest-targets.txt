@@ -288,7 +288,6 @@ apps/web/src/domains/creator/audio/foley-friction-profiles/studio-vibrant-studio
 apps/web/src/domains/creator/auto-qa-continuity/auto-qa-continuity.test.tsx
 apps/web/src/domains/creator/auto-qa-layout-spec/auto-qa-layout-spec.test.tsx
 apps/web/src/domains/creator/auto-qa-pixel-engine/auto-qa-pixel-engine.test.tsx
-apps/web/src/domains/creator/batch-macro-automation/hyper-automation.test.tsx
 apps/web/src/domains/creator/bg3d/Studio3dCharacterStudioInspectorPanel.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAdvancedWorkbenchHub.test.tsx
 apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.names.test.tsx
