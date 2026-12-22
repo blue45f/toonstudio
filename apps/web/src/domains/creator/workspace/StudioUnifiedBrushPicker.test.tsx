@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { readStudioInspectorAsideSurface } from "./read-studio-inspector-aside-source";
+import { studioBrushCatalogFitsScreen } from "../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers";
 import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { DEFAULT_STUDIO_PRO_DRAW_PREFS } from "./draw-prefs";
 import {
@@ -195,17 +196,78 @@ describe("StudioUnifiedBrushPicker", () => {
   });
 
   it("keeps the mobile catalogue open while settings inspect a non-drawing tool", () => {
+    expect(studioPageSource).toContain("studioBrushCatalogFitsScreen({");
     expect(studioPageSource).toContain(
-      'brushCatalogSession.placement === "mobile-sheet"',
+      "placement: brushCatalogSession.placement, tool, mobileSheet, isMobile, isTablet,",
     );
     expect(studioPageSource).toContain(
-      '? !isMobile || mobileSheet !== "draw"',
-    );
-    expect(studioPageSource).toContain(
-      ': isMobile || tool !== "draw"',
+      "if (!brushCatalogModeAvailable || !fitsScreen) setBrushCatalogSession(null);",
     );
     expect(studioPageSource).not.toContain(
       'drawMode !== "pen" ||\n      tool !== "draw" ||',
     );
+    expect(
+      studioBrushCatalogFitsScreen({
+        placement: "mobile-sheet",
+        tool: "select",
+        mobileSheet: "draw",
+        isMobile: true,
+        isTablet: false,
+      }),
+    ).toBe(true);
+    expect(
+      studioBrushCatalogFitsScreen({
+        placement: "mobile-sheet",
+        tool: "draw",
+        mobileSheet: "props",
+        isMobile: true,
+        isTablet: false,
+      }),
+    ).toBe(false);
+    expect(
+      studioBrushCatalogFitsScreen({
+        placement: "mobile-sheet",
+        tool: "draw",
+        mobileSheet: "draw",
+        isMobile: false,
+        isTablet: false,
+      }),
+    ).toBe(false);
+    expect(
+      studioBrushCatalogFitsScreen({
+        placement: "desktop-dock",
+        tool: "draw",
+        mobileSheet: null,
+        isMobile: false,
+        isTablet: false,
+      }),
+    ).toBe(true);
+    expect(
+      studioBrushCatalogFitsScreen({
+        placement: "desktop-dock",
+        tool: "draw",
+        mobileSheet: null,
+        isMobile: true,
+        isTablet: true,
+      }),
+    ).toBe(true);
+    expect(
+      studioBrushCatalogFitsScreen({
+        placement: "desktop-dock",
+        tool: "draw",
+        mobileSheet: null,
+        isMobile: true,
+        isTablet: false,
+      }),
+    ).toBe(false);
+    expect(
+      studioBrushCatalogFitsScreen({
+        placement: "desktop-dock",
+        tool: "select",
+        mobileSheet: null,
+        isMobile: false,
+        isTablet: false,
+      }),
+    ).toBe(false);
   });
 });
