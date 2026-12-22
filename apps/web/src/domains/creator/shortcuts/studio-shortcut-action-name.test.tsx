@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioAppSettingsPanel } from "../inspector/StudioAppSettingsEditor";
 import { STUDIO_SHORTCUT_ACTIONS, defaultStudioAppSettings } from "../studio-app-settings";
 import { STUDIO_COMMAND_CATALOG } from "../studio-command-catalog";
+import { resolveStudioEditShortcut } from "../studio-edit-controls";
 import { StudioShortcutsHelp } from "../StudioShortcutsHelp";
 
 import { STUDIO_SHORTCUT_BY_COMMAND } from "./studio-command-shortcut";
@@ -34,11 +35,11 @@ describe("바꿀 수 있는 키의 이름", () => {
   });
 
   it("따로 적은 영어 이름은 명령 목록의 영어 이름과 같다", () => {
-    const commands = new Map(STUDIO_COMMAND_CATALOG.map((entry) => [entry.id, entry]));
-    for (const [commandId, actionId] of Object.entries(STUDIO_SHORTCUT_BY_COMMAND)) {
-      const written = SHORTCUT_NAME_WITHOUT_PACK[actionId];
-      if (written === undefined) continue;
-      expect(written).toBe(commands.get(commandId)?.labels.find((label) => label.locale === "en")?.label);
+    const english = new Map(STUDIO_COMMAND_CATALOG.map(({ id, labels }) => [id as string, labels.find((label) => label.locale === "en")?.label]));
+    for (const [actionId, written] of Object.entries(SHORTCUT_NAME_WITHOUT_PACK)) {
+      // 한 키로 두 명령이 움직이기도 한다(«선택 복제»와 «레이어 복제»).
+      const names = Object.entries(STUDIO_SHORTCUT_BY_COMMAND).filter(([, action]) => action === actionId).map(([commandId]) => english.get(commandId));
+      if (names.length > 0) expect(names).toContain(written);
     }
   });
 
@@ -92,6 +93,30 @@ describe("단축키 표", () => {
     expect(key("지우개")).toBe("없음");
     expect(key("브러시 크기")).toBe("⇧·J · ]");
     expect(key("캔버스 이동")).toBe("Space");
+  });
+
+  it("복제·합치기·묶기와 보기 크기도 작가가 바꾼 키와 제 이름으로 적는다", () => {
+    render(
+      <StudioShortcutsHelp
+        open
+        onClose={vi.fn()}
+        shortcuts={{ ...defaultStudioAppSettings().shortcuts, "duplicate-layer": "Shift+D", "merge-layer-down": "Shift+E", "group-layers": "", "fit-view": "Alt+F" }}
+      />,
+    );
+    const key = (label: string) => screen.getByText(label, { selector: "li span" }).closest("li")!.querySelector("kbd")!.textContent;
+    expect(key("요소 복제")).toBe("⇧·D");
+    expect(key("아래 레이어와 합치기")).toBe("⇧·E");
+    expect(key("선택 레이어 그룹화")).toBe("없음");
+    expect(key("화면 크기에 맞춤")).toBe("⌥·F");
+    expect(key("100% 원본 보기")).toBe("⌘·1");
+  });
+
+  it("두 동작을 한 줄에 적으면 키도 이름과 같은 순서로 적는다", () => {
+    render(<StudioShortcutsHelp open onClose={vi.fn()} />);
+    const keys = (label: string) => screen.getByText(label).closest("li")!.querySelector("kbd")!.textContent!.split(" · ");
+    const does = (key: string) => resolveStudioEditShortcut({ key: key.at(-1), metaKey: true, shiftKey: key.includes("⇧") });
+    expect(keys("한 단계 앞으로 · 맨 앞으로").map(does)).toEqual(["bring-forward", "bring-front"]);
+    expect(keys("맨 뒤로 · 한 단계 뒤로").map(does)).toEqual(["send-back", "send-backward"]);
   });
 
   it("충돌이 없어도 키를 바꾸는 설정으로 갈 수 있다", () => {

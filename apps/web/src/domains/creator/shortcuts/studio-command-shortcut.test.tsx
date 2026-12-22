@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { candidatesFromStudioBindings, knowledgeFromStudioCatalog } from "../ai/assist/assist-command-candidates";
 import { planStudioHandShortcutMigration } from "../canvas/studio-hand-shortcut-policy";
+import { StudioCanvasContextMenu } from "../canvas/StudioCanvasContextMenu";
 import { useStudioHandShortcutController } from "../canvas/useStudioHandShortcutController";
 import { defaultStudioAppSettings, defaultStudioShortcuts, type StudioShortcutActionId } from "../studio-app-settings";
 import { STUDIO_COMMAND_CATALOG } from "../studio-command-catalog";
@@ -18,14 +19,18 @@ import {
   withStudioMenuShortcuts,
 } from "./studio-command-shortcut";
 import { StudioCommandSearchDialog } from "../StudioCommandSearchDialog";
+import { StudioHistoryPanel } from "../StudioHistoryPanel";
+import { StudioInspectorSelectionActions } from "../StudioInspectorOrderAlignSection";
 import { buildStudioToolHelp } from "../studio-current-tool-help";
 import { buildStudioShortcutHandler, type StudioShortcutHandlerContext } from "../studio-page-shortcut-dispatcher";
+import { createPixelSelectionHistory } from "../studio-pixel-selection-history";
 import { normalizeStudioQuickAccessState } from "../studio-quick-access";
 import { buildStudioQuickAccessCommandCatalog } from "../studio-quick-access-integration";
 import { StudioQuickAccessSurface } from "../workspace/StudioQuickAccessSurface";
 import { studioTerminologyRows } from "../workspace/terminology-dictionary";
 
 import type { StudioMainMenuGroup } from "../workspace/main-menu-model";
+import type { ComponentProps } from "react";
 
 /** 편집기는 열릴 때 손 도구와 캔버스 반전이 겹치지 않게 키를 옮긴다. */
 const moved = planStudioHandShortcutMigration(defaultStudioShortcuts())!;
@@ -51,7 +56,7 @@ function press(init: KeyboardEventInit, shortcuts: Record<string, string>, extra
   const context = Object.assign(Object.create(null) as StudioShortcutHandlerContext, {
     appSettingsRef: { current: { shortcuts } },
     drawingShortcutStateRef: { current: { tool: "draw", drawMode: "pen", strokeWidth: 8, brushOpacity: 1 } },
-    pixelSelectionHistoryRef: { current: null },
+    pixelSelectionHistoryRef: { current: createPixelSelectionHistory(null) },
     pixelSelectionDocumentHistoryOwnsLatestEditRef: { current: false },
     activeSurfaceReviewLockedRef: { current: false },
     selectedId: null, marqueeIds: [], groups: [],
@@ -82,13 +87,12 @@ describe("작가 설정으로 움직이는 키", () => {
   });
 
   it("설정에 묶인 명령을 빠뜨리지 않는다", () => {
-    // 설정 화면에는 있지만 편집기가 아직 읽지 않는 키. 이 명령들은 카탈로그에 적은 고정 키로 움직인다.
-    const notRead = ["edit.undo", "edit.redo", "layer.merge-down", "layer.duplicate", "layer.group", "view.fit-width", "view.actual-pixels"];
     const bound = STUDIO_COMMAND_CATALOG.flatMap(({ id, origins }) => {
       const action = origins.find(({ source, status }) => source === "keymap" && status !== "legacy")?.nativeId;
-      return action && !notRead.includes(id) ? [[id, action]] : [];
+      return action ? [[id, action]] : [];
     });
-    expect(Object.entries(STUDIO_SHORTCUT_BY_COMMAND).sort()).toEqual(bound.sort());
+    // «선택 복제»와 «레이어 복제»는 같은 키 하나로 움직인다.
+    expect(Object.entries(STUDIO_SHORTCUT_BY_COMMAND).sort()).toEqual([...bound, ["edit.duplicate", "duplicate-layer"]].sort());
   });
 
   it("카탈로그에 적어 둔 기본 키는 편집기가 받는 기본 키와 같다", () => {
@@ -120,6 +124,60 @@ describe("복제와 선택 해제", () => {
     press({ key: "d", code: "KeyD", metaKey: true }, realKeys, one);
     expect(duplicateSelected).toHaveBeenCalledOnce();
     expect(deselectForEdit).toHaveBeenCalledOnce();
+  });
+});
+
+describe("설정에서 옮긴 고정 키", () => {
+  /** 설정 이름, 처음 키, 그 키가 부르는 일. */
+  const commands: [StudioShortcutActionId, KeyboardEventInit, (run: () => void) => Partial<StudioShortcutHandlerContext>][] = [
+    ["undo", { key: "z", code: "KeyZ", metaKey: true }, (undo) => ({ undo })],
+    ["redo", { key: "Z", code: "KeyZ", metaKey: true, shiftKey: true }, (redo) => ({ redo })],
+    ["duplicate-layer", { key: "j", code: "KeyJ", metaKey: true }, (duplicateSelected) => ({ duplicateSelected })],
+    ["merge-layer-down", { key: "e", code: "KeyE", metaKey: true }, (mergeSelectedLayers) => ({ mergeSelectedLayers })],
+    ["group-layers", { key: "g", code: "KeyG", metaKey: true }, (run) => ({
+      marqueeIdsRef: { current: ["a", "b"] }, groupSelectedElements: () => { run(); return true; },
+    })],
+    ["fit-view", { key: "0", code: "Digit0", metaKey: true }, (fitCanvasToWidth) => ({ fitCanvasToWidth, announceDrawingShortcut: () => undefined })],
+    ["actual-size-view", { key: "1", code: "Digit1", metaKey: true }, (setActualPixelView) => ({ setActualPixelView, announceDrawingShortcut: () => undefined })],
+  ];
+  const other = { key: "9", code: "Digit9", altKey: true, shiftKey: true };
+
+  it.each(commands)("%s는 설정에 적힌 키로만 움직인다", (action, first, context) => {
+    const run = vi.fn();
+    expect(press(first, realKeys, context(run))).toBe(true);
+    expect(run).toHaveBeenCalledOnce();
+
+    const moved = { ...realKeys, [action]: "Alt+Shift+9" };
+    expect(press(other, moved, context(run))).toBe(true);
+    expect(run).toHaveBeenCalledTimes(2);
+    press(first, moved, context(run));
+    press(first, { ...realKeys, [action]: "" }, context(run));
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it("글자를 조합하는 중에 누른 키는 옮긴 키로도 읽지 않는다", () => {
+    const undo = vi.fn();
+    const composing = { ...other, key: "Process", keyCode: 229 };
+    expect(press(composing, { ...realKeys, undo: "Alt+Shift+9" }, { undo })).toBe(false);
+    expect(undo).not.toHaveBeenCalled();
+  });
+
+  it("비운 키를 다른 도구에 주면 그 도구가 받는다", () => {
+    const duplicateSelected = vi.fn();
+    const activatePrimaryCanvasTool = vi.fn();
+    press({ key: "j", code: "KeyJ", metaKey: true }, { ...realKeys, "duplicate-layer": "", "tool-select": "Mod+J" }, { duplicateSelected, activatePrimaryCanvasTool });
+    expect(activatePrimaryCanvasTool).toHaveBeenCalledWith("select");
+    expect(duplicateSelected).not.toHaveBeenCalled();
+  });
+
+  it("언제나 쓰는 키(⌘Y·Home·End)는 설정을 옮겨도 그대로 움직인다", () => {
+    const moved = { ...realKeys, redo: "Alt+Shift+9", "fit-view": "", "actual-size-view": "" };
+    const [redo, fitCanvasToWidth, setActualPixelView] = [vi.fn(), vi.fn(), vi.fn()];
+    const context = { redo, fitCanvasToWidth, setActualPixelView, announceDrawingShortcut: () => undefined };
+    press({ key: "y", code: "KeyY", metaKey: true }, moved, context);
+    press({ key: "Home", code: "Home" }, moved, context);
+    press({ key: "End", code: "End" }, moved, context);
+    for (const run of [redo, fitCanvasToWidth, setActualPixelView]) expect(run).toHaveBeenCalledOnce();
   });
 });
 
@@ -176,21 +234,40 @@ describe("열린 편집기의 설정", () => {
       .find(({ commandId }) => commandId === "tool.pen")?.shortcut).toBe("⇧P");
   });
 
+  it("오른쪽 클릭 메뉴와 작업 내역, 선택 작업의 안내도 같은 키를 보여 준다", () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    publish({ ...realKeys, "duplicate-layer": "Shift+D", undo: "Alt+U", redo: "" });
+    const run = () => undefined;
+    const view = render(
+      <>
+        <StudioCanvasContextMenu {...({ open: true, x: 0, y: 0, hasElement: true, onUndo: run, onRedo: run, onDuplicate: run, onClose: run } as unknown as ComponentProps<typeof StudioCanvasContextMenu>)} />
+        <StudioHistoryPanel history={[[]]} currentIndex={0} onJumpTo={run} onClose={run} />
+        <StudioInspectorSelectionActions selectionCount={2} reorder={run} alignSelected={run} duplicateSelected={run} removeSelected={run} />
+      </>,
+    );
+    expect(screen.getByRole("menuitem", { name: "복제하기 (⇧D)" })).not.toBeNull();
+    expect(screen.getByRole("menuitem", { name: "실행 취소 (⌥U)" })).not.toBeNull();
+    expect(screen.getByRole("menuitem", { name: "다시 실행" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "2개 선택 복제" }).title).toBe("복제 (⇧D)");
+    expect(view.container.textContent).toContain("이동해요 · ⌥U 실행취소");
+    expect(view.container.textContent).not.toContain("⇧⌘Z");
+  });
+
   it("빠른 액세스도 같은 키를 보여 준다", () => {
     vi.stubGlobal("matchMedia", vi.fn(() => ({
       matches: false, addEventListener: () => undefined, removeEventListener: () => undefined,
     })));
-    publish({ ...realKeys, "tool-pen": "Shift+P", "tool-eraser": "" });
+    publish({ ...realKeys, "tool-pen": "Shift+P", "tool-eraser": "", "duplicate-layer": "Shift+D", redo: "", "fit-view": "Alt+F" });
     render(
       <StudioQuickAccessSurface
         state={normalizeStudioQuickAccessState({
           version: 1,
-          sets: [{ id: "keys", name: "키", commandIds: ["pen", "eraser", "duplicate"] }],
+          sets: [{ id: "keys", name: "키", commandIds: ["pen", "eraser", "duplicate", "undo", "redo", "fit-canvas"] }],
           activeSetId: "keys",
           displayMode: "list",
           density: "comfortable",
         })}
-        catalog={buildStudioQuickAccessCommandCatalog({ pen: true, eraser: true, duplicate: true })}
+        catalog={buildStudioQuickAccessCommandCatalog({ pen: true, eraser: true, duplicate: true, undo: true, redo: true, "fit-canvas": true })}
         isMobile={false}
         onStateChange={() => undefined}
         onExecute={() => undefined}
@@ -200,6 +277,9 @@ describe("열린 편집기의 설정", () => {
     const shown = (name: RegExp) => screen.getByRole("button", { name }).querySelector("kbd")?.textContent ?? null;
     expect(shown(/^펜/u)).toBe("⇧P");
     expect(shown(/^지우개/u)).toBeNull();
-    expect(shown(/^선택 복제/u)).toBe("⌘J");
+    expect(shown(/^선택 복제/u)).toBe("⇧D");
+    expect(shown(/^되돌리기/u)).toBe("⌘Z");
+    expect(shown(/^다시 ?실행/u)).toBeNull();
+    expect(shown(/^화면에 맞게/u)).toBe("⌥F");
   });
 });

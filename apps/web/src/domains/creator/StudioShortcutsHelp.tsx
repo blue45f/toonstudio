@@ -28,6 +28,7 @@ import {
   StudioShortcutContextComparisonSection,
 } from "./shortcuts/StudioShortcutContextAndConflictSection";
 import { SHORTCUT_HELP_COPY } from "./shortcuts/studio-shortcuts-help-copy";
+import { useShortcutActionName } from "./shortcuts/use-studio-shortcut";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
 
@@ -145,7 +146,8 @@ function writeStoredStudioShortcutPreset(
 interface ShortcutRow {
   keys: string;
   keysKey?: string;
-  labelKey: string;
+  /** 비우면 `actionId`의 이름을 쓴다. */
+  labelKey?: string;
   /** Korean/common-product synonyms used only by the local help search. */
   searchAliases?: readonly string[];
   /** Single customizable action (replaces keys when remapped). */
@@ -230,7 +232,7 @@ const GROUPS: ShortcutGroup[] = [
         labelKey: "studio.shortcuts.row.edit.quickMask",
         searchAliases: ["퀵 마스크", "퀵마스크", "마스크로 칠하기", "quick mask", "quickmask"],
       },
-      { keys: "⌘J", labelKey: "studio.shortcuts.row.edit.duplicate" },
+      { keys: "⌘J", labelKey: "studio.shortcuts.row.edit.duplicate", actionId: "duplicate-layer" },
       {
         keys: "G",
         labelKey: "studio.shortcuts.row.edit.fill",
@@ -245,7 +247,9 @@ const GROUPS: ShortcutGroup[] = [
     titleKey: "studio.shortcuts.group.layers",
     rows: [
       { keys: "⌘] · ⌘⇧]", labelKey: "studio.shortcuts.row.layers.forward" },
-      { keys: "⌘[ · ⌘⇧[", labelKey: "studio.shortcuts.row.layers.backward" },
+      { keys: "⌘⇧[ · ⌘[", labelKey: "studio.shortcuts.row.layers.backward" },
+      { keys: "⌘E", actionId: "merge-layer-down" },
+      { keys: "⌘G", actionId: "group-layers" },
       {
         keys: "방향키",
         keysKey: "studio.shortcuts.keys.arrowKeys",
@@ -263,7 +267,8 @@ const GROUPS: ShortcutGroup[] = [
     rows: [
       { keys: "⌘ +", labelKey: "studio.shortcuts.row.view.zoomIn" },
       { keys: "⌘ −", labelKey: "studio.shortcuts.row.view.zoomOut" },
-      { keys: "⌘ 0", labelKey: "studio.shortcuts.row.view.zoomFit" },
+      { keys: "⌘0", actionId: "fit-view" },
+      { keys: "⌘1", actionId: "actual-size-view" },
       {
         keys: "⌘ + 휠",
         keysKey: "studio.shortcuts.keys.commandWheel",
@@ -287,7 +292,7 @@ const GROUPS: ShortcutGroup[] = [
         ],
       },
       { keys: "`", labelKey: "studio.shortcuts.row.view.toggleCanvas", actionId: "toggle-chrome" },
-      { keys: "H", labelKey: "studio.shortcuts.row.view.flipCanvas", actionId: "flip-canvas" },
+      { keys: "⌥H", labelKey: "studio.shortcuts.row.view.flipCanvas", actionId: "flip-canvas" },
       { keys: "?", labelKey: "studio.shortcuts.row.view.help", actionId: "shortcuts-help" },
     ],
   },
@@ -352,6 +357,8 @@ export function StudioShortcutsHelp({
   const openerRef = useRef<HTMLElement | null>(null);
   const closeFromEffect = useEffectEvent(onClose);
   const t = useT();
+  const nameOf = useShortcutActionName();
+  const labelOf = (row: ShortcutRow) => (row.labelKey ? t(row.labelKey) : row.actionId ? nameOf(row.actionId) : "");
   const language = useI18n((state) => state.lang);
   const isKo = language.toLocaleLowerCase().startsWith("ko");
   const copy = isKo ? SHORTCUT_HELP_COPY.ko : SHORTCUT_HELP_COPY.en;
@@ -409,7 +416,7 @@ export function StudioShortcutsHelp({
       rows: group.rows.filter((row) =>
         studioSearchTextMatches(searchQuery, [
           t(group.titleKey),
-          t(row.labelKey),
+          labelOf(row),
           row.keysKey ? t(row.keysKey) : displayKeysForRow(row, effectiveShortcuts),
           ...(row.searchAliases ?? []),
         ]),
@@ -747,9 +754,9 @@ export function StudioShortcutsHelp({
                     ? resolveStudioShortcutRowConflictStatus(effectiveShortcuts, r.actionId)
                     : null;
                   return (
-                    <li key={`${r.labelKey}:${r.keysKey ?? r.keys}`} className="flex items-center justify-between gap-3 text-xs text-fg-2">
+                    <li key={`${r.labelKey ?? r.actionId}:${r.keysKey ?? r.keys}`} className="flex items-center justify-between gap-3 text-xs text-fg-2">
                       <span className="min-w-0">
-                        <span>{t(r.labelKey)}</span>
+                        <span>{labelOf(r)}</span>
                         {rowConflict ? (
                           <span className="ml-1.5 inline-block rounded bg-warn/20 px-1 py-0.5 text-xs font-semibold text-fg">
                             {rowConflict.role === "winner" ? (isKo ? "우선 실행" : "Runs") : (isKo ? "가려짐" : "Shadowed")}

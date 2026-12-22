@@ -225,7 +225,7 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
     },
     shortcuts: [
       { keys: "Space+드래그", keysEn: "Space+drag", label: { ko: "세로 원고 이동", en: "Pan canvas" } },
-      { keys: "Ctrl/⌘+0", label: { ko: "전체 컷 맞춤", en: "Fit page" } },
+      { keys: "Ctrl/⌘+0", label: { ko: "화면 너비에 맞추기", en: "Fit to width" } },
       { keys: "F1", label: { ko: "통합 기능 검색", en: "Command search" } },
     ],
     primaryArticleId: "episode-flow",
@@ -339,7 +339,7 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
     },
     shortcuts: [
       { keys: "F1", label: { ko: "검토·승인 검색", en: "Find review tools" } },
-      { keys: "Ctrl/⌘+0", label: { ko: "전체 컷 맞춤", en: "Fit page" } },
+      { keys: "Ctrl/⌘+0", label: { ko: "화면 너비에 맞추기", en: "Fit to width" } },
       { keys: "?", label: { ko: "단축키 도움말", en: "Shortcut guide" } },
     ],
     primaryArticleId: "episode-flow",
@@ -376,7 +376,7 @@ export const MANUAL_PIPELINE_STAGES: readonly ManualPipelineStage[] = Object.fre
       en: "If Rights BOM flags NC or unverified assets, swap them for commercial-safe assets or add required credits first.",
     },
     shortcuts: [
-      { keys: "Ctrl/⌘+0", label: { ko: "전체 비율 점검", en: "Full-page check" } },
+      { keys: "Ctrl/⌘+0", label: { ko: "화면 너비에 맞추기", en: "Fit to width" } },
       { keys: "F1", label: { ko: "내보내기·검수 검색", en: "Find export tools" } },
       { keys: "?", label: { ko: "단축키 도움말", en: "Shortcut guide" } },
     ],

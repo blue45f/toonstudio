@@ -247,10 +247,10 @@ export type StudioEditShortcut =
   | "copy"
   | "paste-in-place"
   | "select-all"
-  | "deselect"
   | "duplicate-or-deselect"
   | "invert-selection"
   | "duplicate"
+  | "merge-down"
   | "bring-front"
   | "bring-forward"
   | "send-back"
@@ -265,6 +265,7 @@ function editEventCode(event: StudioEditShortcutEvent): string {
   if (key === "a") return "KeyA";
   if (key === "d") return "KeyD";
   if (key === "i") return "KeyI";
+  if (key === "e") return "KeyE";
   if (key === "j") return "KeyJ";
   if (key === "[" || key === "{") return "BracketLeft";
   if (key === "]" || key === "}") return "BracketRight";
@@ -293,6 +294,7 @@ export function resolveStudioEditShortcut(
   if (code === "KeyD" && !event.shiftKey) return "duplicate-or-deselect";
   if (code === "KeyI" && event.shiftKey) return "invert-selection";
   if (code === "KeyJ" && !event.shiftKey) return "duplicate";
+  if (code === "KeyE" && !event.shiftKey) return "merge-down";
   // 두 브래킷 쌍은 반드시 대칭이다 — ⇧ 가 "맨 끝까지", 무수식이 "한 칸".
   if (code === "BracketRight") return event.shiftKey ? "bring-front" : "bring-forward";
   if (code === "BracketLeft") return event.shiftKey ? "send-back" : "send-backward";

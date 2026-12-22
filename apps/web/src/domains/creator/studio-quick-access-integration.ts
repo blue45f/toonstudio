@@ -157,7 +157,7 @@ const COMMAND_CATALOG: readonly Omit<
     description: "원고 폭이 작업 영역에 맞도록 보기를 조정해요.",
     category: "보기",
     keywords: ["맞춤", "줌", "fit"],
-    shortcut: "Home",
+    shortcut: "⌘0",
   },
   {
     id: "properties",

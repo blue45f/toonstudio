@@ -21,6 +21,10 @@ const COMMAND_WITH_OWN_KEY: Readonly<Record<string, string>> = {
   "wet-mix": "tool.wet-mix",
   "dodge-burn": "tool.dodge-burn",
   "correct-current-stroke": "brush.correct-current-stroke",
+  undo: "edit.undo",
+  redo: "edit.redo",
+  duplicate: "edit.duplicate",
+  "fit-canvas": "view.fit-width",
 };
 
 /**

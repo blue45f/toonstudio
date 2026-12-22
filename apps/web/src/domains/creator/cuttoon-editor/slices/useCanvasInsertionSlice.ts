@@ -170,7 +170,7 @@ export function useCanvasInsertionSlice({
   const {
     finishPolyLassoSession, currentStudioDrawingAssistDocument, commitStudioDrawingAssistDocument, addEl,
     addLayerGroup, enterCompleteSelectedGroup, groupSelectedElements, ungroupSelectedElements,
-    ownsSoleLocalDraft
+    handleLayerNavigatorAction, ownsSoleLocalDraft
   } = layerAndSceneInsertionSlice;
   const {
     removeSelected, copySelectedElements, cutSelectedElements, duplicateSelected,
@@ -391,7 +391,8 @@ export function useCanvasInsertionSlice({
       enterQuickMask, exitQuickMask, eyedropperActive, filterMaskDragRef, filterMaskPaintActive, finishPolyLassoSession, fitCanvasToWidth,
       flipSelected, groupResizeRef, groupSelectedElements, groups, handleSave, hasActiveDrawingPointerSession, healCloneAbortRef, healCloneDragRef,
       healCloneTool, historyBrushActive, historyBrushDragRef, invertSelectionForEdit, lastLetteringInsertRef, layerMaskDragRef, layerMaskPaintActive,
-      liquifyActive, marqueeIds, marqueeIdsRef, menu, menuRef, mobileSheet, nodeEditTool, nudgeSelected, openPixelSelectionTransform,
+      liquifyActive, marqueeIds, marqueeIdsRef, menu, menuRef, mergeSelectedLayers: () => handleLayerNavigatorAction(marqueeIds.length > 1
+        ? { type: "merge-selected", ids: marqueeIds } : { type: "merge-down", id: selectedId ?? "" }), mobileSheet, nodeEditTool, nudgeSelected, openPixelSelectionTransform,
       openStudioQuickActionsAtCanvasPointer, openSelectedLayerCrop, openStudioFilter, panelSplitActive, pasteStudioElementsFromClipboard, patchEl,
       pixelBusy, pixelSel, pixelSelectionDocumentHistoryOwnsLatestEditRef, pixelSelectionHistoryRef, pixelTool, pointCommentComposer,
       polyLassoSessionRef, puppetWarpActive, quickMaskActive, redo, releaseBubbleShapePointerCapture, removeSelected, reorder, resetView,

@@ -14,20 +14,12 @@ import {
   resolveStudioShortcutConflictDetails,
   resolveStudioShortcutRowConflictStatus,
 } from "./studio-shortcut-conflict-guide";
-import { studioShortcutActionName } from "./studio-shortcut-action-name";
 import { StudioShortcutProfileManagerSection } from "./StudioShortcutProfileManagerSection";
+import { useShortcutActionName } from "./use-studio-shortcut";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-
-/** 화면 언어에 맞춘 동작 이름. */
-function useShortcutActionName() {
-  const t = useT();
-  const bt = useBilingual("studio.shortcutActionName");
-  return (actionId: StudioShortcutActionId) => studioShortcutActionName(actionId, t, bt);
-}
 
 export function StudioShortcutConflictBanner({
   shortcuts,

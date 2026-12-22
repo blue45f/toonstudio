@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+import { nameWithShortcut, useStudioShortcut } from "./shortcuts/use-studio-shortcut";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 
 import type { ReactNode } from "react";
@@ -90,6 +91,7 @@ export function StudioInspectorSelectionActions({
   removeSelected,
 }: StudioInspectorSelectionActionsProps) {
   const t = useT();
+  const duplicateTitle = nameWithShortcut("복제", useStudioShortcut("edit.duplicate", "⌘J"));
   const canDistribute = selectionCount >= 3;
   const distributeReason = "간격 분배는 요소를 3개 이상 선택하면 사용할 수 있어요.";
 
@@ -203,7 +205,7 @@ export function StudioInspectorSelectionActions({
           type="button"
           onClick={duplicateSelected}
           aria-label={`${selectionCount}개 선택 복제`}
-          title="복제 (⌘J)"
+          title={duplicateTitle}
           data-inspector-control-id="selection.duplicate"
           data-inspector-priority="essential"
           className={buttonClass({

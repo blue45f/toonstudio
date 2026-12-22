@@ -10,14 +10,20 @@ import type { StudioMainMenuGroup, StudioMainMenuItem } from "../workspace/main-
 
 export type StudioShortcutSettings = Readonly<Partial<Record<StudioShortcutActionId, string>>>;
 
-/** 편집기가 설정에서 키를 읽는 명령. 설정에 있어도 편집기가 읽지 않는 키는 넣지 않는다. */
+/** 편집기가 설정에서 키를 읽는 명령. */
 export const STUDIO_SHORTCUT_BY_COMMAND: Readonly<Record<string, StudioShortcutActionId>> = {
   "brush.correct-current-stroke": "correct-current-stroke",
   "brush.size-decrease": "brush-smaller",
   "brush.size-increase": "brush-larger",
   "color.swap-primary-secondary": "swap-colors",
   "color.toggle-transparent": "toggle-transparent-color",
+  "edit.duplicate": "duplicate-layer",
+  "edit.redo": "redo",
+  "edit.undo": "undo",
   "help.shortcuts": "shortcuts-help",
+  "layer.duplicate": "duplicate-layer",
+  "layer.group": "group-layers",
+  "layer.merge-down": "merge-layer-down",
   "select.deselect": "deselect-pixels",
   "select.invert": "invert-pixels",
   "tool.comment": "tool-comment",
@@ -42,6 +48,8 @@ export const STUDIO_SHORTCUT_BY_COMMAND: Readonly<Record<string, StudioShortcutA
   "tool.zoom": "tool-zoom",
   "transform.flip-selection-horizontal": "flip-selection-h",
   "transform.flip-selection-vertical": "flip-selection-v",
+  "view.actual-pixels": "actual-size-view",
+  "view.fit-width": "fit-view",
   "view.flip-horizontal": "flip-canvas",
   "view.reset": "reset-view",
   "view.zoom-to-selection": "zoom-to-selection",

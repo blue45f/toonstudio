@@ -10,6 +10,7 @@ import {
 } from "./workspace/chrome-ui";
 import { studioToolHintFromLabel } from "./studio-tool-hints";
 import { StudioToolHintTarget } from "./inspector/StudioToolHint";
+import { useStudioShortcut } from "./shortcuts/use-studio-shortcut";
 
 import type { PageState } from "./project/page-state";
 
@@ -24,13 +25,11 @@ function StudioToolBeltHintTarget(props: StudioToolBeltHintTargetProps) {
 const QUICK_ACTION_HINTS = {
   undo: studioToolHintFromLabel(
     "실행취소",
-    "가장 최근에 한 편집을 한 단계 되돌려요.",
-    "⌘Z"
+    "가장 최근에 한 편집을 한 단계 되돌려요."
   ),
   redo: studioToolHintFromLabel(
     "다시실행",
-    "실행취소로 되돌린 작업을 한 단계 다시 적용해요.",
-    "⌘⇧Z"
+    "실행취소로 되돌린 작업을 한 단계 다시 적용해요."
   ),
   history: studioToolHintFromLabel(
     "작업 내역",
@@ -72,11 +71,13 @@ export const StudioToolBeltQuickActions = memo(function StudioToolBeltQuickActio
     toolBtn,
     undo,
   } = props;
+  const undoKey = useStudioShortcut("edit.undo", "⌘Z");
+  const redoKey = useStudioShortcut("edit.redo", "⌘⇧Z");
 
   return (
     <StudioQuickActionsBar>
       <StudioToolBeltHintTarget
-        hint={QUICK_ACTION_HINTS.undo}
+        hint={{ ...QUICK_ACTION_HINTS.undo, shortcut: undoKey }}
         disabled={isUndoDisabled}
         unavailableReason={
           collaborationDocumentLocked
@@ -106,7 +107,7 @@ export const StudioToolBeltQuickActions = memo(function StudioToolBeltQuickActio
         </button>
       </StudioToolBeltHintTarget>
       <StudioToolBeltHintTarget
-        hint={QUICK_ACTION_HINTS.redo}
+        hint={{ ...QUICK_ACTION_HINTS.redo, shortcut: redoKey }}
         disabled={isRedoDisabled}
         unavailableReason={
           collaborationDocumentLocked

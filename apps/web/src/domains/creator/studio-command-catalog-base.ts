@@ -273,7 +273,7 @@ export const STUDIO_COMMAND_SOURCES: Readonly<
     label: "단축키 도움말",
     file: "apps/web/src/domains/creator/StudioShortcutsHelp.tsx",
     declarationRef: "StudioShortcutsHelp.tsx:34-146 (GROUPS)",
-    measuredCount: 38,
+    measuredCount: 37,
   },
 });
 
@@ -558,10 +558,9 @@ export const STUDIO_HELP_ROW_INVENTORY: readonly string[] = Object.freeze([
   "layers.backward",
   "layers.move1px",
   "layers.move10px",
-  // view (9) — 화면 이동은 Space+드래그와 Shift+Wheel 두 도움말 행을 가진다.
+  // view (8) — 화면 이동은 Space+드래그와 Shift+Wheel 두 도움말 행을 가진다. 화면 맞춤과 100%는 설정의 동작 이름을 쓴다.
   "view.zoomIn",
   "view.zoomOut",
-  "view.zoomFit",
   "view.zoomAtPointer",
   "view.pan",
   "view.pan",
@@ -657,11 +656,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       origins: [
         menu("edit/undo", { shortcut: "⌘Z" }),
         editMenu("undo", { shortcut: "⌘Z" }),
-        keymap("undo", {
-          shortcut: "Mod+Z",
-          status: "dead",
-          note: "studio-app-settings.ts:104 — 실제 실행은 StudioPage.tsx:23821 하드코딩이라 재매핑이 먹지 않는다.",
-        }),
+        keymap("undo", { shortcut: "Mod+Z" }),
         radial("undo"),
         quickAccess("undo", { shortcut: "⌘Z" }),
         help("edit.undo", { shortcut: "⌘Z" }),
@@ -675,11 +670,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       origins: [
         menu("edit/redo", { shortcut: "⌘⇧Z" }),
         editMenu("redo", { shortcut: "⌘⇧Z" }),
-        keymap("redo", {
-          shortcut: "Mod+Shift+Z",
-          status: "dead",
-          note: "studio-app-settings.ts:105 — undo 와 같은 이유로 dead.",
-        }),
+        keymap("redo", { shortcut: "Mod+Shift+Z" }),
         radial("redo"),
         quickAccess("redo", { shortcut: "⇧⌘Z" }),
         help("edit.redo", { shortcut: "⌘⇧Z · ⌘Y" }),
@@ -921,7 +912,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       origins: [
         menu("layer/send-back", { shortcut: "⌘⇧[" }),
         editMenu("send-back", { shortcut: "⌘⇧[" }),
-        help("layers.backward", { shortcut: "⌘[ · ⌘⇧[" }),
+        help("layers.backward", { shortcut: "⌘⇧[ · ⌘[" }),
       ],
     }),
     defineCommand({
@@ -932,7 +923,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       origins: [
         menu("layer/send-backward", { shortcut: "⌘[" }),
         editMenu("send-backward", { shortcut: "⌘[" }),
-        help("layers.backward", { shortcut: "⌘[ · ⌘⇧[" }),
+        help("layers.backward", { shortcut: "⌘⇧[ · ⌘[" }),
       ],
     }),
     defineCommand({
@@ -1046,25 +1037,22 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       id: "view.fit-width",
       labels: [ko("화면에 맞게 조정"), en("Fit on screen")],
       aliases: [csp("화면 맞춤"), ps("Fit on Screen"), krita("Fit Page"), procreate("Pinch to fit")],
-      shortcut: "Home",
+      shortcut: "⌘0",
       origins: [
-        menu("view/fit", { shortcut: "Home" }),
-        quickAccess("fit-canvas", { shortcut: "Home" }),
+        menu("view/fit", { shortcut: "⌘0" }),
+        quickAccess("fit-canvas", { shortcut: "⌘0" }),
         radial("fit-width"),
         keymap("fit-view", { shortcut: "Mod+0" }),
-        help("view.zoomFit", {
-          shortcut: "⌘ 0",
-          note: "도움말만 ⌘0 으로 문서화 — 메뉴·팔레트는 Home.",
-        }),
       ],
+      note: "Home 키도 언제나 듣는다. 그 키가 없는 자판이 많아 설정에서 바꿀 수 있는 키를 적는다.",
     }),
     defineCommand({
       id: "view.actual-pixels",
       labels: [ko("실제 픽셀 (100%)"), en("Actual pixels (100%)")],
       aliases: [csp("100%"), ps("100%"), krita("Reset Zoom")],
-      shortcut: "End",
+      shortcut: "⌘1",
       origins: [
-        menu("view/actual-pixels", { shortcut: "End" }),
+        menu("view/actual-pixels", { shortcut: "⌘1" }),
         keymap("actual-size-view", { shortcut: "Mod+1" }),
       ],
     }),

@@ -374,7 +374,7 @@ export function buildStudioViewMenuItems({
       commandId: "view.fit-width",
       label: "화면에 맞게 조정",
       icon: ScanLine,
-      shortcut: "Home",
+      shortcut: "⌘0",
       disabled: state.viewTransformSuppressed,
       onSelect: () => {
         editor.fitCanvasToWidth();
@@ -385,7 +385,7 @@ export function buildStudioViewMenuItems({
       commandId: "view.actual-pixels",
       label: "실제 픽셀 (100%)",
       icon: Maximize2,
-      shortcut: "End",
+      shortcut: "⌘1",
       disabled: state.viewTransformSuppressed,
       separatorAfter: true,
       onSelect: () => {

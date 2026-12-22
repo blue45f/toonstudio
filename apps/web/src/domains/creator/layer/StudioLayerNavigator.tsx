@@ -73,6 +73,7 @@ import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./stu
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
+import { currentStudioShortcut } from "../shortcuts/studio-command-shortcut";
 import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "./layers";
 
 import { cn } from "@/shared/lib/utils";
@@ -710,7 +711,9 @@ export function StudioLayerNavigator({
     if (
       (event.metaKey || event.ctrlKey) &&
       !event.altKey &&
-      (event.code === "KeyG" || event.key.toLocaleLowerCase() === "g")
+      (event.code === "KeyG" || event.key.toLocaleLowerCase() === "g") &&
+      // 묶기 키를 옮겼으면 그 키는 편집기가 받는다. 묶기 풀기(⇧)는 바꿀 수 없는 키다.
+      (event.shiftKey || currentStudioShortcut("layer.group", "⌘G") === "⌘G")
     ) {
       event.preventDefault();
       event.stopPropagation();

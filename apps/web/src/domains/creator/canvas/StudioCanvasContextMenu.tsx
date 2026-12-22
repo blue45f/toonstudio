@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { nameWithShortcut, useStudioShortcut } from "../shortcuts/use-studio-shortcut";
 import { createPortal } from "react-dom";
 import { STUDIO_Z } from "../workspace/z-index";
 import { readStudioMainMenuViewport } from "../workspace/main-menu-viewport";
@@ -96,6 +97,9 @@ export function StudioCanvasContextMenu({
   onClose,
 }: StudioCanvasContextMenuProps) {
   const bt = useBilingual("StudioCanvasContextMenu");
+  const undoName = nameWithShortcut("실행 취소", useStudioShortcut("edit.undo", "⌘Z"));
+  const redoName = nameWithShortcut("다시 실행", useStudioShortcut("edit.redo", "⇧⌘Z"));
+  const duplicateName = nameWithShortcut("복제하기", useStudioShortcut("edit.duplicate", "⌘J"));
   const menuRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const menu = menuRef.current;
@@ -182,8 +186,8 @@ export function StudioCanvasContextMenu({
           {onUndo ? (
             <button
               type="button" role="menuitem" tabIndex={-1}
-              title="실행 취소 (⌘Z)"
-              aria-label="실행 취소 (⌘Z)"
+              title={undoName}
+              aria-label={undoName}
               onClick={() => runAndClose(onUndo, onClose)}
               className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
@@ -193,8 +197,8 @@ export function StudioCanvasContextMenu({
           {onRedo ? (
             <button
               type="button" role="menuitem" tabIndex={-1}
-              title="다시 실행 (⇧⌘Z)"
-              aria-label="다시 실행 (⇧⌘Z)"
+              title={redoName}
+              aria-label={redoName}
               onClick={() => runAndClose(onRedo, onClose)}
               className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs font-semibold text-fg hover:bg-raised"
             >
@@ -301,7 +305,7 @@ export function StudioCanvasContextMenu({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            복제하기 (⌘J)
+            {duplicateName}
           </button>
           <div className="my-1 h-px bg-line" />
           <button
