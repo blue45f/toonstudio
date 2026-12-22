@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EPISODE_CHECK_REPLIES, EPISODE_SCRIPT } from "./assist/__fixtures__/episode-check-replies";
 import { EPISODE_CHECKS, type EpisodeCheckId } from "./assist/assist-webtoon-episodic-doctor";
-import { replaceCutDialogue, toScriptNote } from "./assist/script-cut-lines";
+import { toScriptNote } from "./assist/script-cut-lines";
+import { StudioAiStoryboardDirector } from "./studio-ai-storyboard-director";
 import { StudioDocumentRuntimeContext } from "../studio-router/studio-document-runtime-context";
 import { StudioWebtoonEpisodicDoctorPanel } from "./StudioWebtoonEpisodicDoctorPanel";
 
@@ -37,8 +38,7 @@ function Workspace({ script: initial = EPISODE_SCRIPT }: { readonly script?: str
       <StudioWebtoonEpisodicDoctorPanel
         assistInput={{ scriptText: script }}
         onAppendDirectionLine={(line) => setScript((current) => `${current}\n${toScriptNote(line)}`)}
-        onReplaceCutDialogue={(cutNumber, line) => setScript((current) => replaceCutDialogue(current, cutNumber, line))}
-        onAppendScriptCut={(cut) => setScript((current) => `${current}\n${cut}`)}
+        onChangeScript={setScript}
       />
     </>
   );
@@ -91,12 +91,15 @@ describe("AI를 실행하기 전", () => {
   });
 });
 
+/** 할 일 메모 대신 대사, 컷, 연출을 대본에 바로 쓰는 항목. */
+const WRITES_SCRIPT = ["character-voice", "ending", "shots", "sfx-lettering"] as const;
+
 describe("AI가 답한 뒤", () => {
-  it.each(ALL_CHECKS.filter(([, check]) => check.id !== "character-voice" && check.id !== "ending"))("%s: 찾은 컷을 보여 주고 할 일을 그 컷의 메모로 한 번만 넣는다", async (_label, check) => {
+  it.each(ALL_CHECKS.filter(([, check]) => !WRITES_SCRIPT.some((id) => id === check.id)))("%s: 찾은 컷을 보여 주고 할 일을 그 컷의 메모로 한 번만 넣는다", async (_label, check) => {
     render(<Workspace />);
     await runCheck(check.id);
     const reply: { summaryKo: string; items: readonly { cutNumber: number; previousCutNumber?: number; stageLineKo: string }[] } =
-      EPISODE_CHECK_REPLIES[check.id as Exclude<EpisodeCheckId, "character-voice" | "ending">];
+      EPISODE_CHECK_REPLIES[check.id as Exclude<EpisodeCheckId, typeof WRITES_SCRIPT[number]>];
     const [item] = reply.items;
     expect(body().getByText(reply.summaryKo)).toBeTruthy();
     expect(source()).toContain("AI 결과 ·");
@@ -204,6 +207,64 @@ describe("마지막 컷", () => {
   });
 });
 
+describe("컷에 바로 넣는 연출", () => {
+  const cuts = EPISODE_SCRIPT.split("\n");
+
+  it("샷과 앵글을 이름으로 보여 주고, 누르면 그 컷에 적는다. 다시 눌러도 늘어나지 않는다", async () => {
+    render(<Workspace />);
+    await runCheck("shots");
+    expect(body().getByText("클로즈업 · 로우 앵글")).toBeTruthy();
+    fireEvent.click(body().getByRole("button", { name: "컷 2 · 클로즈업 · 로우 앵글: 이 컷에 넣기" }));
+    expect(script().split("\n")).toEqual([cuts[0], `${cuts[1]} [클로즈업, 로우 앵글]`, cuts[2], cuts[3]]);
+    fireEvent.click(body().getByRole("button", { name: /이 컷에 넣었어요$/u }));
+    expect(script().match(/클로즈업/gu)).toHaveLength(1);
+    expect(source()).not.toContain("바뀌기 전에 받은 결과");
+  });
+
+  it("효과음을 넣어도 나머지 제안은 낡은 결과가 되지 않는다", async () => {
+    render(<Workspace />);
+    await runCheck("sfx-lettering");
+    fireEvent.click(body().getByRole("button", { name: "컷 4 · 타다닥: 이 컷에 넣기" }));
+    expect(script().split("\n")[3]).toBe(`${cuts[3]} [효과음: 타다닥]`);
+    expect(source()).not.toContain("바뀌기 전에 받은 결과");
+  });
+
+  it("그사이 앞에 컷이 늘었으면 밀린 컷에 넣고, 그 컷이 사라졌으면 넣지 못한다고 알린다", async () => {
+    render(<Workspace />);
+    await runCheck("shots");
+    editScript(`새 첫 컷.\n${EPISODE_SCRIPT}`);
+    fireEvent.click(body().getByRole("button", { name: /^컷 3 .*이 컷에 넣기$/u }));
+    expect(script().split("\n")[2]).toBe(`${cuts[1]} [클로즈업, 로우 앵글]`);
+    editScript("비 오는 학교 복도.");
+    expect(body().queryByRole("button", { name: /이 컷에 넣/u })).toBeNull();
+    expect(body().getByText(/지금 대본에서 이 컷을 찾지 못했어요/u)).toBeTruthy();
+  });
+
+  it("영어 화면에서는 영어로 적고, 콘티가 그대로 읽는다", async () => {
+    useI18n.setState({ lang: "en" });
+    render(<Workspace script={"Rain falls.\nMia: Keep your promise."} />);
+    openCheck("shots");
+    parseMock.mockResolvedValueOnce(received(EPISODE_CHECK_REPLIES.shots));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Check this with AI" })); });
+    fireEvent.click(body().getByRole("button", { name: "Cut 2 · Close-up · Low angle: Use in this cut" }));
+    expect(script()).toBe("Rain falls.\nMia: Keep your promise. [Close-up, Low angle]");
+    expect(new StudioAiStoryboardDirector().direct(script()).cuts[1]).toMatchObject({ shotScale: "close-up", cameraAngle: "low-angle" });
+  });
+
+  it("색은 견본과 코드로 보여 주고 누르면 코드를 복사한다", async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { clipboard: { writeText } }));
+    render(<Workspace />);
+    await runCheck("color-light");
+    const swatch = body().getByRole("button", { name: "컷 1: 바탕색 #8A97A8 복사하기" });
+    expect(swatch.querySelector<HTMLElement>("[aria-hidden]")!.style.backgroundColor).toBe("rgb(138, 151, 168)");
+    await act(async () => { fireEvent.click(swatch); });
+    expect(writeText).toHaveBeenCalledWith("#8A97A8");
+    expect(body().getByText("복사했어요")).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("기다리는 동안", () => {
   it("다른 항목으로 옮겨도 요청을 끊지 않고, 답은 요청한 항목에 보여 준다", async () => {
     render(<Workspace />);
@@ -290,17 +351,20 @@ describe("답을 받지 못했을 때", () => {
 });
 
 describe("화면을 쓰는 방법", () => {
-  it("방향키와 Home, End로 항목을 옮긴다", () => {
+  it("점검을 이름 붙인 세 묶음으로 나누고, 방향키와 Home, End로 묶음 안에서 옮긴다", () => {
     render(<Workspace />);
     const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
     tabOf("reading-flow").focus();
     press("ArrowLeft");
-    expect(document.activeElement).toBe(tabOf("crowd-depth"));
-    expect(tabOf("crowd-depth").getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tabOf("story-facts"));
+    expect(tabOf("story-facts").getAttribute("aria-selected")).toBe("true");
     press("Home");
     press("ArrowRight");
     expect(document.activeElement).toBe(tabOf("character-voice"));
-    expect(screen.getAllByRole("tab").filter((tab) => tab.tabIndex === 0)).toEqual([tabOf("character-voice")]);
+    const stops = ["이야기와 대사", "컷 연출", "이어 그리기와 자료"].map((name) =>
+      within(screen.getByRole("tablist", { name })).getAllByRole("tab").filter((tab) => tab.tabIndex === 0));
+    expect(stops).toEqual([[tabOf("character-voice")], [tabOf("shots")], [tabOf("cut-continuity")]]);
+    expect(screen.getAllByRole("tab", { selected: true })).toEqual([tabOf("character-voice")]);
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(tabOf("character-voice").id);
   });
 

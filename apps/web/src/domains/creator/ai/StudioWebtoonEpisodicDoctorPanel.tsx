@@ -1,7 +1,7 @@
 import { Compass } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { EPISODE_CHECKS } from "./assist/assist-webtoon-episodic-doctor";
+import { EPISODE_CHECK_GROUPS } from "./assist/assist-webtoon-episodic-doctor";
 import { StudioEpisodeAiPanel, type EpisodeAiPanelActions, type EpisodeAiPanelCopy } from "./StudioEpisodeAiPanel";
 
 const COPY: EpisodeAiPanelCopy = {
@@ -10,7 +10,6 @@ const COPY: EpisodeAiPanelCopy = {
     "대본 글을 읽고 손볼 필요가 큰 곳부터 최대 네 곳을 알려 드려요. 그림과 독자 반응은 보지 않아요.",
     "Reads your script and points out up to four places, starting with the ones that need work most. It does not look at artwork or reader data.",
   ],
-  choose: ["연재 점검 고르기", "Choose an episode check"],
   run: ["AI로 이 항목 점검하기", "Check this with AI"],
   runAgain: ["AI로 다시 점검하기", "Check this again with AI"],
   stop: ["점검 멈추기", "Stop checking"],
@@ -26,10 +25,8 @@ const COPY: EpisodeAiPanelCopy = {
 };
 
 export interface StudioWebtoonEpisodicDoctorPanelProps extends EpisodeAiPanelActions {
-  /** 대본 끝에 새 컷 한 줄을 붙인다. */
-  readonly onAppendScriptCut: (cut: string) => void;
-  /** 고른 컷의 대사를 새 대사로 바꾼다. */
-  readonly onReplaceCutDialogue: (cutNumber: number, line: string) => void;
+  /** 고친 대본으로 바꾼다. */
+  readonly onChangeScript: (nextScript: string) => void;
 }
 
 /** 연재 점검. 고른 항목 하나를 AI로 점검하고, 찾은 컷과 할 일을 보여 준다. */
@@ -37,7 +34,7 @@ export function StudioWebtoonEpisodicDoctorPanel(props: StudioWebtoonEpisodicDoc
   return (
     <StudioEpisodeAiPanel
       {...props}
-      tasks={EPISODE_CHECKS}
+      groups={EPISODE_CHECK_GROUPS}
       copy={COPY}
       icon={Compass}
       panelTestId="studio-webtoon-episodic-doctor-panel"

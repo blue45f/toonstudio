@@ -8,30 +8,12 @@ import { z } from "zod";
 import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 
 import { CANVAS_MIN_GUTTER_PX, CANVAS_SCENE_TRANSITION_PX } from "../../assistant/webtoon-scroll-pacing-simulator";
-import { SCRIPT_ONLY_RULE } from "./assist-script-context";
-import { detail, episodeTaskFactory, MAX_EPISODE_TEXT_CHARS, measure, type EpisodeCopy, type EpisodeTask } from "./episode-ai-task";
+import { EPISODE_SCENE_CHECKS } from "./assist-episode-scene-checks";
+import { detail, MAX_EPISODE_TEXT_CHARS, measure, type EpisodeTaskGroup } from "./episode-ai-task";
+import { CUT_FIELDS, defineCheck, keysOf, type EpisodeCheckId } from "./episode-check-definition";
 import { unwrapQuotes, writeScriptCut } from "./script-cut-lines";
 
-export type EpisodeCheckId =
-  | "reading-flow"
-  | "character-voice"
-  | "ending"
-  | "frame-gutter"
-  | "background-camera"
-  | "music-sound"
-  | "cut-continuity"
-  | "story-facts"
-  | "real-details"
-  | "shoes-ground"
-  | "crowd-depth";
-
-const REPLY_RULE = [
-  "- items에는 가장 손볼 필요가 큰 컷부터 최대 4개만 적으세요. 해당하는 컷이 없으면 비우고 summaryKo에 이유를 적으세요.",
-  "- summaryKo는 대본 전체를 읽은 결론 한 문장입니다.",
-  "- stageLineKo는 작업하는 사람이 그 컷에서 할 일 한 문장입니다. 컷 번호는 앱이 붙이니 적지 마세요.",
-].join("\n");
-
-const defineCheck = episodeTaskFactory<EpisodeCheckId>(`${REPLY_RULE}\n${SCRIPT_ONLY_RULE}`);
+export type { EpisodeCheckId } from "./episode-check-definition";
 
 /** 대사만 남긴다. AI가 이름이나 따옴표를 붙여 보내기도 한다. */
 function readSpokenText(line: string, speaker: string): string {
@@ -92,10 +74,8 @@ const REAL_DETAIL_LABELS = {
   writing: ["글자와 화면", "Writing and screens"],
 } as const;
 
-const keysOf = <K extends string>(labels: Readonly<Record<K, EpisodeCopy>>) => Object.keys(labels) as [K, ...K[]];
-const CUT_FIELDS = { cutNumber: z.number(), stageLineKo: z.string() };
-
-export const EPISODE_CHECKS: readonly EpisodeTask<EpisodeCheckId>[] = [
+const CHECKS = [
+  ...EPISODE_SCENE_CHECKS,
   defineCheck({
     id: "reading-flow",
     label: ["읽는 흐름", "Reading flow"],
@@ -579,3 +559,23 @@ export const EPISODE_CHECKS: readonly EpisodeTask<EpisodeCheckId>[] = [
     }),
   }),
 ];
+
+const pickChecks = (...ids: readonly EpisodeCheckId[]) => ids.map((id) => CHECKS.find((check) => check.id === id)!);
+
+/** 화면에 묶어 보여 줄 순서. */
+export const EPISODE_CHECK_GROUPS: readonly EpisodeTaskGroup<EpisodeCheckId>[] = [
+  {
+    label: ["이야기와 대사", "Story and dialogue"],
+    tasks: pickChecks("reading-flow", "character-voice", "ending", "foreshadow", "story-facts"),
+  },
+  {
+    label: ["컷 연출", "Directing cuts"],
+    tasks: pickChecks("shots", "frame-gutter", "acting", "color-light", "background-camera", "sfx-lettering", "music-sound"),
+  },
+  {
+    label: ["이어 그리기와 자료", "Continuity and reference"],
+    tasks: pickChecks("cut-continuity", "weather-time", "outfits", "real-details", "shoes-ground", "crowd-depth"),
+  },
+];
+
+export const EPISODE_CHECKS = EPISODE_CHECK_GROUPS.flatMap(({ tasks }) => tasks);

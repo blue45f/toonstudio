@@ -20,6 +20,7 @@ import { UserAiTransportError } from "@/shared/ai/user-ai-transport-error";
 import { resolveCreatorTaskModelRoute, type AssistCreatorTaskId } from "./assist-creator-model-router";
 import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
 import { describeAssistScript, describeAssistStory } from "./assist-script-context";
+import { cutSceneId, type CutDirection } from "./script-cut-directions";
 import { readScriptCuts } from "./script-cut-lines";
 
 import type { WebtoonProductionAssistInput } from "./assist-webtoon-production-schemas";
@@ -32,6 +33,12 @@ export type EpisodeCopy = readonly [ko: string, en: string];
 export interface EpisodeDetail {
   readonly label: EpisodeCopy;
   readonly text: string;
+}
+
+/** 색 이름표와 `#RRGGBB` 색 코드. */
+export interface EpisodeColor {
+  readonly label: EpisodeCopy;
+  readonly hex: string;
 }
 
 export interface EpisodeCard {
@@ -47,6 +54,11 @@ export interface EpisodeCard {
   /** 대본 끝에 이어 붙일 한 줄. 붙이면 새 마지막 컷이 된다. */
   readonly newCut?: string;
   readonly details: readonly EpisodeDetail[];
+  readonly colors?: readonly EpisodeColor[];
+  /** 그 컷에 적어 콘티에 반영할 샷이나 효과음. */
+  readonly direction?: CutDirection;
+  /** AI가 읽은 그 컷의 글. 답을 받은 뒤 앞에 컷이 늘어도 같은 컷에 연출을 넣는다. */
+  readonly sceneId?: string;
   /** 대본에 적힌 대사. 고쳐 쓴 대사를 넣을 컷을 찾는 데 쓴다. */
   readonly originalLine?: string;
   readonly rewrites?: readonly EpisodeDetail[];
@@ -83,6 +95,12 @@ export interface EpisodeTask<Id extends string = string> {
   readonly run: (input: WebtoonProductionAssistInput, signal?: AbortSignal) => Promise<EpisodeTaskResult | EpisodeTaskFailure>;
 }
 
+/** 화면에서 이름을 붙여 묶어 보여 주는 항목들. */
+export interface EpisodeTaskGroup<Id extends string = string> {
+  readonly label: EpisodeCopy;
+  readonly tasks: readonly EpisodeTask<Id>[];
+}
+
 interface EpisodeTaskDefinition<Id extends string, T> extends Omit<EpisodeTask<Id>, "run"> {
   readonly task: AssistCreatorTaskId;
   readonly role: string;
@@ -109,29 +127,34 @@ function tidyDetails(details: readonly EpisodeDetail[]): EpisodeDetail[] {
   return details.map(({ label, text }) => ({ label, text: tidyText(text) })).filter(({ text }) => text);
 }
 
-function tidyCard({ previousCutNumber, ...card }: EpisodeCard, isInScript: (cut: number) => boolean): EpisodeCard {
-  const { cutNumber = 0, name, text, rewrites, stageLine } = card;
+/** 색 코드가 아닌 값은 다른 색으로 채우지 않고 뺀다. */
+const tidyColors = (colors: readonly EpisodeColor[]) =>
+  colors.map(({ label, hex }) => ({ label, hex: hex.trim().toUpperCase() })).filter(({ hex }) => /^#[\dA-F]{6}$/u.test(hex));
+
+function tidyCard({ previousCutNumber, ...card }: EpisodeCard, cuts: readonly string[]): EpisodeCard {
+  const { cutNumber = 0, name, text, colors, direction, rewrites, stageLine } = card;
   return {
     ...card,
-    ...(previousCutNumber && isInScript(previousCutNumber) && previousCutNumber < cutNumber ? { previousCutNumber } : {}),
+    ...(previousCutNumber && cuts[previousCutNumber - 1] !== undefined && previousCutNumber < cutNumber ? { previousCutNumber } : {}),
     ...(name === undefined ? {} : { name: cleanSingleLineText(name, MAX_NAME_CHARS) }),
     // 퀴즈의 보기처럼 줄을 나눈 글은 나눈 채로 둔다.
     ...(text === undefined ? {} : { text: text.split("\n").map(tidyText).filter(Boolean).join("\n") }),
     details: tidyDetails(card.details),
+    ...(colors ? { colors: tidyColors(colors) } : {}),
+    ...(direction ? { sceneId: cutSceneId(cuts[cutNumber - 1]!) } : {}),
     ...(rewrites ? { rewrites: tidyDetails(rewrites) } : {}),
     ...(stageLine === undefined ? {} : { stageLine: tidyText(stageLine) }),
   };
 }
 
 /** 화면에 쓸 만큼만 남긴다. 대본에 없는 컷을 가리킨 카드는 엉뚱한 컷에 메모를 붙이므로 뺀다. */
-function tidyReport(report: EpisodeReport, cutCount: number): EpisodeReport {
-  const isInScript = (cut: number) => Number.isInteger(cut) && cut >= 1 && cut <= cutCount;
+function tidyReport(report: EpisodeReport, cuts: readonly string[]): EpisodeReport {
   return {
     summary: tidyText(report.summary),
     details: tidyDetails(report.details),
     cards: report.cards
-      .filter((card) => card.cutNumber === undefined || isInScript(card.cutNumber))
-      .map((card) => tidyCard(card, isInScript))
+      .filter((card) => card.cutNumber === undefined || cuts[card.cutNumber - 1] !== undefined)
+      .map((card) => tidyCard(card, cuts))
       .filter((card) => card.text !== "" && card.newCut !== "")
       .slice(0, MAX_CARDS),
   };
@@ -168,7 +191,7 @@ async function requestTask<Id extends string, T>(
       signal,
       capUsd: estimateStructuredCostCapUsd({ model, request, schema }),
     });
-    const report = tidyReport(read(parsed), readScriptCuts(input.scriptText ?? "").length);
+    const report = tidyReport(read(parsed), readScriptCuts(input.scriptText ?? ""));
     if (!report.summary && report.cards.length === 0) return { ok: false, code: "parse_error" };
     const actualModel = message.model || model;
     const usage = toAssistTokenUsage(message.usage);

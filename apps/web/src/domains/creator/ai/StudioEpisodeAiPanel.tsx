@@ -12,6 +12,7 @@ import { studioWorkbenchTabId, studioWorkbenchTabPanelId, studioWorkbenchTabPane
 
 import { AssistTaskStatus } from "./assist/AssistTaskStatus";
 import { assistRequestId, isAssistScriptShortened } from "./assist/assist-script-context";
+import { writeCutDirection } from "./assist/script-cut-directions";
 import { readScriptCuts, replaceCutDialogue } from "./assist/script-cut-lines";
 import { useAssistTask } from "./assist/use-assist-task";
 import { createOpenDocumentState } from "./open-document-state";
@@ -19,9 +20,10 @@ import { StudioAssistResultSource } from "./StudioAssistResultSource";
 import { StudioEpisodeReport } from "./StudioEpisodeReport";
 
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
-import type { EpisodeCopy, EpisodeTask, EpisodeTaskFailure, EpisodeTaskResult } from "./assist/episode-ai-task";
+import type { EpisodeCopy, EpisodeTaskFailure, EpisodeTaskGroup, EpisodeTaskResult } from "./assist/episode-ai-task";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
+import { getLang } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -29,7 +31,6 @@ import { cn } from "@/shared/lib/utils";
 export interface EpisodeAiPanelCopy {
   readonly title: EpisodeCopy;
   readonly intro: EpisodeCopy;
-  readonly choose: EpisodeCopy;
   readonly run: EpisodeCopy;
   readonly runAgain: EpisodeCopy;
   readonly stop: EpisodeCopy;
@@ -77,29 +78,28 @@ function moveTab(event: KeyboardEvent<HTMLButtonElement>): void {
 }
 
 export function StudioEpisodeAiPanel({
-  tasks,
+  groups,
   copy,
   icon: Icon,
   panelTestId,
   itemTestId,
   assistInput,
   onAppendDirectionLine,
-  onAppendScriptCut,
-  onReplaceCutDialogue,
+  onChangeScript,
 }: EpisodeAiPanelActions & {
-  readonly tasks: readonly EpisodeTask[];
+  /** 고를 항목. 묶음이 둘 이상이면 묶음마다 제목을 보여 준다. */
+  readonly groups: readonly EpisodeTaskGroup[];
   readonly copy: EpisodeAiPanelCopy;
   readonly icon: LucideIcon;
   readonly panelTestId: string;
   readonly itemTestId: string;
-  /** 대본 끝에 새 컷 한 줄을 붙인다. 새 컷을 쓰는 항목이 있는 화면만 준다. */
-  readonly onAppendScriptCut?: (cut: string) => void;
-  /** 고른 컷의 대사를 새 대사로 바꾼다. 대사를 고쳐 쓰는 항목이 있는 화면만 준다. */
-  readonly onReplaceCutDialogue?: (cutNumber: number, line: string) => void;
+  /** 고친 대본으로 바꾼다. 대사, 새 컷, 연출을 대본에 바로 쓰는 항목이 있는 화면만 준다. */
+  readonly onChangeScript?: (nextScript: string) => void;
 }): ReactElement {
   const bt = useBilingual("StudioEpisodeAiPanel");
   const idPrefix = useId();
   const titleId = useId();
+  const tasks = groups.flatMap((group) => group.tasks);
   const job = useAssistTask();
   const [saved, updateSaved] = useSavedResults(() => ({}));
   const [activeId, setActiveId] = useState(tasks[0]!.id);
@@ -126,8 +126,8 @@ export function StudioEpisodeAiPanel({
     updateSaved((current) => ({ ...current, [task.id]: { result: outcome, requestIds: [requestId], scriptShortened } }));
   }
 
-  /** 받은 글 하나를 대본에 넣었다고 나머지 제안까지 낡은 결과로 보이면 안 된다. */
-  function keepResultFor(nextScript: string) {
+  /** 받은 글을 대본에 넣는다. 하나를 넣었다고 나머지 제안까지 낡은 결과로 보이면 안 된다. */
+  function putInScript(nextScript: string) {
     const nextId = assistRequestId({ ...assistInput, scriptText: nextScript });
     updateSaved((current) => {
       const kept = current[activeId];
@@ -135,16 +135,7 @@ export function StudioEpisodeAiPanel({
         ? { ...current, [activeId]: { ...kept, requestIds: [...kept.requestIds, nextId] } }
         : current;
     });
-  }
-
-  function replaceDialogue(cutNumber: number, line: string) {
-    keepResultFor(replaceCutDialogue(script, cutNumber, line));
-    onReplaceCutDialogue?.(cutNumber, line);
-  }
-
-  function appendCut(cut: string) {
-    keepResultFor(`${script}\n${cut}`);
-    onAppendScriptCut?.(cut);
+    onChangeScript?.(nextScript);
   }
 
   function statusText(): string {
@@ -179,36 +170,46 @@ export function StudioEpisodeAiPanel({
       </h4>
       <p className="leading-relaxed text-fg-2">{bt(...copy.intro)}</p>
 
-      <div role="tablist" aria-label={bt(...copy.choose)} className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-        {tasks.map(({ id, label, note }) => {
-          const isActive = id === activeId;
-          return (
-            <button
-              key={id}
-              id={studioWorkbenchTabId(idPrefix, id)}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={isActive ? studioWorkbenchTabPanelId(idPrefix, id) : undefined}
-              tabIndex={isActive ? 0 : -1}
-              data-testid={`${itemTestId}-tab-${id}`}
-              onClick={() => setActiveId(id)}
-              onKeyDown={moveTab}
-              className={cn(
-                "flex min-h-11 flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left",
-                isActive ? "border-accent bg-accent-soft text-fg" : "border-line bg-raised/40 text-fg-2 hover:bg-raised",
-                STUDIO_EASE,
-                STUDIO_FOCUS_RING,
-              )}
-            >
-              <span className="font-bold">{bt(...label)}</span>
-              <span className={saved[id] ? "font-semibold text-accent" : "text-fg-3"}>
-                {saved[id] ? bt("결과 있음", "Result ready") : bt(...note)}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {groups.map((group, groupIndex) => {
+        const groupId = `${titleId}-group-${groupIndex}`;
+        // Tab 키는 묶음마다 한 번씩 멈춘다. 고른 항목이 없는 묶음에서는 첫 항목에 멈춘다.
+        const stopId = group.tasks.some(({ id }) => id === activeId) ? activeId : group.tasks[0]?.id;
+        return (
+          <div key={groupId} className="flex flex-col gap-1">
+            <p id={groupId} className={groups.length > 1 ? "font-semibold text-fg-2" : "sr-only"}>{bt(...group.label)}</p>
+            <div role="tablist" aria-labelledby={groupId} className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+              {group.tasks.map(({ id, label, note }) => {
+                const isActive = id === activeId;
+                return (
+                  <button
+                    key={id}
+                    id={studioWorkbenchTabId(idPrefix, id)}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-controls={isActive ? studioWorkbenchTabPanelId(idPrefix, id) : undefined}
+                    tabIndex={id === stopId ? 0 : -1}
+                    data-testid={`${itemTestId}-tab-${id}`}
+                    onClick={() => setActiveId(id)}
+                    onKeyDown={moveTab}
+                    className={cn(
+                      "flex min-h-11 flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left",
+                      isActive ? "border-accent bg-accent-soft text-fg" : "border-line bg-raised/40 text-fg-2 hover:bg-raised",
+                      STUDIO_EASE,
+                      STUDIO_FOCUS_RING,
+                    )}
+                  >
+                    <span className="font-bold">{bt(...label)}</span>
+                    <span className={saved[id] ? "font-semibold text-accent" : "text-fg-3"}>
+                      {saved[id] ? bt("결과 있음", "Result ready") : bt(...note)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
 
       <div
         {...studioWorkbenchTabPanelProps(idPrefix, activeId)}
@@ -265,8 +266,10 @@ export function StudioEpisodeAiPanel({
             noCards={copy.noCards}
             script={script}
             onAppendNote={onAppendDirectionLine}
-            onAppendCut={appendCut}
-            onReplaceDialogue={replaceDialogue}
+            onAppendCut={(cut) => putInScript([script.trim(), cut].filter(Boolean).join("\n"))}
+            onReplaceDialogue={(cutNumber, line) => putInScript(replaceCutDialogue(script, cutNumber, line))}
+            onDirectCut={(cutNumber, direction) =>
+              putInScript(writeCutDirection(script, cutNumber, direction, getLang() === "ko" ? "ko" : "en"))}
           />
         ) : null}
       </div>

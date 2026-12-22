@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
@@ -111,7 +111,8 @@ describe("StudioWebtoonProductionAssistPanel (연출 점검)", () => {
     try {
       render(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} onApplyScript={vi.fn()} />);
       expect(ownControlsText()).not.toMatch(/[가-힣]/u);
-      expect(screen.getByRole("tab", { name: /Color and light/u })).toBeTruthy();
+      const checks = within(screen.getByRole("tablist", { name: "Choose a direction check" }));
+      expect(checks.getByRole("tab", { name: /Color and light/u })).toBeTruthy();
     } finally {
       useI18n.setState({ lang: previousLanguage });
     }

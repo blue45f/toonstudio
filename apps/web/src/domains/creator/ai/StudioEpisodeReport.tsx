@@ -2,21 +2,25 @@ import type { ReactElement } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { CUT_CAMERA_ANGLE_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
+
 import { AssistCopyStatus } from "./assist/AssistCopyStatus";
+import { findSceneCut, hasCutDirection, type CutDirection } from "./assist/script-cut-directions";
 import { findDialogueCut, readScriptCuts, readScriptNotes, replaceCutDialogue } from "./assist/script-cut-lines";
 import { useCopyFeedback } from "./assist/use-copy-feedback";
 
-import type { EpisodeCard, EpisodeCopy, EpisodeDetail, EpisodeReport } from "./assist/episode-ai-task";
+import type { EpisodeCard, EpisodeColor, EpisodeCopy, EpisodeDetail, EpisodeReport } from "./assist/episode-ai-task";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 interface ReportActions {
-  /** 지금 대본. 이미 넣은 메모와 대사를 가리고, 고쳐 쓴 대사가 들어갈 컷을 찾는 데 쓴다. */
+  /** 지금 대본. 이미 넣은 글을 가리고, 고쳐 쓴 대사나 연출이 들어갈 컷을 찾는 데 쓴다. */
   readonly script: string;
   readonly onAppendNote: (note: string) => void;
   readonly onAppendCut: (cut: string) => void;
   readonly onReplaceDialogue: (cutNumber: number, line: string) => void;
+  readonly onDirectCut: (cutNumber: number, direction: CutDirection) => void;
 }
 
 /** 누른 뒤에도 초점이 남도록 disabled 대신 aria-disabled로 끝난 일을 나타낸다. */
@@ -75,16 +79,53 @@ function CopyText({ text, title }: { readonly text: string; readonly title: stri
   );
 }
 
-function Card({ card, script, onAppendNote, onAppendCut, onReplaceDialogue }: ReportActions & { readonly card: EpisodeCard }): ReactElement {
+/** 누르면 색 코드를 복사하는 색 견본. */
+function Swatches({ colors, title }: { readonly colors: readonly EpisodeColor[]; readonly title: string }): ReactElement {
+  const bt = useBilingual("StudioEpisodeReport");
+  const { canCopy, copy, copied, failed } = useCopyFeedback<string>();
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {colors.map(({ label, hex }) => {
+        const color = `${bt(...label)} ${hex}`;
+        const content = (
+          <>
+            <span aria-hidden className="size-5 shrink-0 rounded border border-line" style={{ backgroundColor: hex }} />
+            {copied === label[0] ? bt("복사했어요", "Copied") : color}
+          </>
+        );
+        const look = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-fg-2";
+        return canCopy ? (
+          <button
+            key={label[0]}
+            type="button"
+            aria-label={`${title}: ${color} ${bt("복사하기", "Copy")}`}
+            onClick={() => copy(label[0], hex)}
+            className={cn(look, "hover:bg-raised hover:text-fg", STUDIO_EASE, STUDIO_FOCUS_RING)}
+          >
+            {content}
+          </button>
+        ) : <span key={label[0]} className={look}>{content}</span>;
+      })}
+      <AssistCopyStatus copied={copied !== null} failed={failed} />
+    </div>
+  );
+}
+
+function Card({ card, script, onAppendNote, onAppendCut, onReplaceDialogue, onDirectCut }: ReportActions & { readonly card: EpisodeCard }): ReactElement {
   const bt = useBilingual("StudioEpisodeReport");
   const nameCut = (cut: number) => bt("컷 {cut}", "Cut {cut}").replace("{cut}", String(cut));
-  const { cutNumber = 0, previousCutNumber, name, tag, text, newCut, rewrites, originalLine = "", stageLine } = card;
+  const { cutNumber = 0, previousCutNumber, name, tag, text, newCut, colors = [], direction, sceneId = "", rewrites, originalLine = "", stageLine } = card;
   // 한 대사를 바꾼 뒤에도 다른 표현으로 다시 바꿀 수 있도록 고쳐 쓴 대사로도 컷을 찾는다.
   const dialogueCut = rewrites ? findDialogueCut(script, [originalLine, ...rewrites.map((rewrite) => rewrite.text)], cutNumber) : null;
-  const cut = cutNumber ? nameCut(dialogueCut ?? cutNumber) : "";
+  const directedCut = direction ? findSceneCut(script, sceneId, cutNumber) : null;
+  const isDirected = direction && directedCut !== null ? hasCutDirection(script, directedCut, direction) : false;
+  const directionText = direction?.kind === "shot"
+    ? [CUT_SHOT_SCALE_LABELS[direction.shotScale], CUT_CAMERA_ANGLE_LABELS[direction.cameraAngle]].map(({ ko, en }) => bt(ko, en)).join(" · ")
+    : direction?.text ?? "";
+  const cut = cutNumber ? nameCut(dialogueCut ?? directedCut ?? cutNumber) : "";
   const place = previousCutNumber ? `${nameCut(previousCutNumber)} → ${cut}` : cut;
   const heading = [place, name].filter(Boolean).join(" · ");
-  const tagText = tag ? bt(...tag) : "";
+  const tagText = tag ? bt(...tag) : directionText;
   const note = stageLine ? `[${place}] ${stageLine}` : "";
   const isNoteAdded = readScriptNotes(script).includes(note);
   const isCutAdded = newCut ? readScriptCuts(script).includes(newCut) : false;
@@ -98,7 +139,24 @@ function Card({ card, script, onAppendNote, onAppendCut, onReplaceDialogue }: Re
       {originalLine ? <p className="border-l-2 border-line pl-2 text-fg-2">“{originalLine}”</p> : null}
       {text ? <CopyText text={text} title={heading || tagText} /> : null}
       {newCut ? <p className="rounded-lg bg-raised p-2 leading-relaxed text-fg">{newCut}</p> : null}
+      {colors.length > 0 ? <Swatches colors={colors} title={heading} /> : null}
       <Details details={card.details} />
+      {direction && directedCut !== null ? (
+        <CardButton
+          done={isDirected}
+          describedBy={`${heading} · ${directionText}`}
+          label={isDirected ? bt("이 컷에 넣었어요", "In this cut") : bt("이 컷에 넣기", "Use in this cut")}
+          onClick={() => onDirectCut(directedCut, direction)}
+        />
+      ) : null}
+      {direction && directedCut === null ? (
+        <p className="text-fg-2">
+          {bt(
+            "지금 대본에서 이 컷을 찾지 못했어요. 필요하면 대본에 직접 적어 주세요.",
+            "This cut is not in the current script. Type it in by hand if you still need it.",
+          )}
+        </p>
+      ) : null}
       {newCut ? (
         <CardButton
           done={isCutAdded}

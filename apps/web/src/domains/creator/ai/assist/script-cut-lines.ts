@@ -60,23 +60,23 @@ export function stripScriptNotes(script: string): string {
   return script.split("\n").filter((line) => !isScriptNote(line)).join("\n");
 }
 
-/** 컷 줄만 바꾼다. 메모와 빈 줄, 바꾸지 않은 컷은 그대로 둔다. */
-function mapScriptCuts(script: string, map: (cut: string, index: number, total: number) => string): string {
-  const total = readScriptCuts(script).length;
-  let index = -1;
+const tidy = (text: string) => text.replace(/\s+/gu, " ").trim();
+
+/** 고른 컷의 줄만 바꾼다. 메모와 빈 줄, 다른 컷은 그대로 둔다. */
+export function mapScriptCut(script: string, cutNumber: number, map: (cut: string) => string): string {
+  let seen = 0;
   return script
     .split("\n")
     .map((line) => {
       if (!isScriptCut(line)) return line;
-      index += 1;
+      seen += 1;
+      if (seen !== cutNumber) return line;
       const cut = line.trim();
-      const next = map(cut, index, total);
-      return next === cut ? line : next;
+      const next = tidy(map(cut));
+      return next === tidy(cut) ? line : next;
     })
     .join("\n");
 }
-
-const tidy = (text: string) => text.replace(/\s+/gu, " ").trim();
 
 /**
  * 대본 줄에서 [ ] 연출 지시를 뺀 본문. 지시는 샷·앵글에만 쓰고 대사·나레이션·말풍선에는 넣지 않는다.
@@ -154,7 +154,7 @@ export function replaceCutDialogue(
   kind: "dialogue" | "narration" = "dialogue",
 ): string {
   const written = kind === "dialogue" ? toQuotableDialogue(text) : text;
-  return mapScriptCuts(script, (cut, index) => (index === cutNumber - 1 ? rewriteCut(cut, written, kind) : cut));
+  return mapScriptCut(script, cutNumber, (cut) => rewriteCut(cut, written, kind));
 }
 
 /** 컷에 적힌 대사 전부. 두 사람이 말하면 둘 다 잇는다. 나레이션은 대사로 보지 않는다. */

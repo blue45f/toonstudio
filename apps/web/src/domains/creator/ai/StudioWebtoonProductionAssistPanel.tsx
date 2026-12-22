@@ -43,7 +43,6 @@ import {
   type WebtoonProductionAssistMode,
 } from "./assist/ai-webtoon-production-assist";
 import { assistRequestId } from "./assist/assist-script-context";
-import { replaceCutDialogue } from "./assist/script-cut-lines";
 import { SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
 import type {
   CharacterRelationshipDynamicId,
@@ -623,8 +622,7 @@ export function StudioWebtoonProductionAssistPanel({
       <StudioWebtoonEpisodicDoctorPanel
         assistInput={assistInput}
         onAppendDirectionLine={appendScriptNote}
-        onAppendScriptCut={appendScriptLine}
-        onReplaceCutDialogue={(cutNumber, line) => onApplyScript(replaceCutDialogue(scriptInput, cutNumber, line))}
+        onChangeScript={onApplyScript}
       />
 
       <StudioEpisodeMaterialsPanel assistInput={assistInput} onAppendDirectionLine={appendScriptNote} />

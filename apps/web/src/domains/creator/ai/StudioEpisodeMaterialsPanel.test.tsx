@@ -131,7 +131,7 @@ it("연재 점검과 나란히 써도 서로의 결과를 지우지 않는다", 
   const openDocument = { documentKey: "new", instanceId: "first" };
   const open = () => render(
     <StudioDocumentRuntimeContext value={openDocument}>
-      <StudioWebtoonEpisodicDoctorPanel assistInput={{ scriptText: EPISODE_SCRIPT }} onAppendDirectionLine={() => {}} onAppendScriptCut={() => {}} onReplaceCutDialogue={() => {}} />
+      <StudioWebtoonEpisodicDoctorPanel assistInput={{ scriptText: EPISODE_SCRIPT }} onAppendDirectionLine={() => {}} onChangeScript={() => {}} />
       <Workspace />
     </StudioDocumentRuntimeContext>,
   );

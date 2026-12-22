@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { EPISODE_CHECK_REPLIES, EPISODE_SCRIPT } from "./__fixtures__/episode-check-replies";
 import { SCRIPT_ONLY_RULE } from "./assist-script-context";
-import { EPISODE_CHECKS, type EpisodeCheckId } from "./assist-webtoon-episodic-doctor";
+import { EPISODE_CHECK_GROUPS, EPISODE_CHECKS, type EpisodeCheckId } from "./assist-webtoon-episodic-doctor";
 import { StudioAiStoryboardDirector } from "../studio-ai-storyboard-director";
 
 import { resolveAssistRoute } from "@/shared/ai/assist/assist-route";
@@ -144,7 +144,7 @@ describe("연재 점검이 답을 읽는 법", () => {
     const report = await reportOf(check.id);
     expect(report.summary).toBe(reply.summaryKo);
     expect(report.cards.map((card) => card.cutNumber)).toEqual(reply.items.map((item) => item.cutNumber));
-    for (const card of report.cards) expect(Boolean(card.stageLine ?? card.newCut) || card.rewrites!.length === 3).toBe(true);
+    for (const card of report.cards) expect(Boolean(card.stageLine ?? card.newCut ?? card.direction) || card.rewrites!.length === 3).toBe(true);
   });
 
   it("배경 값은 단위를 붙여 보여 주고, 쓰지 않는 값과 말이 안 되는 값은 뺀다", async () => {
@@ -201,6 +201,45 @@ describe("연재 점검이 답을 읽는 법", () => {
     })).cards;
     expect(card!.rewrites!.map(({ text }) => text).slice(0, 2)).toEqual(["알았어. 지킬게.", "네가 말했지. \"먼저 가.\""]);
   });
+});
+
+describe("연재 점검이 샷, 효과음, 색을 읽는 법", () => {
+  it("샷과 앵글은 콘티가 아는 값으로, 이유와 함께 옮긴다", async () => {
+    const [card] = (await reportOf("shots")).cards;
+    expect(card!.direction).toEqual({ kind: "shot", shotScale: "close-up", cameraAngle: "low-angle" });
+    expect(textOf(card!.details)).toEqual({ 이유: "약속을 강조하는 대사라 얼굴이 가까이 보이는 편이 좋아요." });
+    // 답을 받은 뒤 컷이 밀려도 같은 컷에 넣도록 그 컷의 글을 함께 둔다.
+    expect(card!.sceneId).toBe("민지: 약속은 꼭 지켜.");
+  });
+
+  it("효과음은 대본의 한 컷에 적을 수 있는 짧은 글만 남기고, 글이 없으면 카드를 버린다", async () => {
+    const reply = EPISODE_CHECK_REPLIES["sfx-lettering"];
+    const soundsOf = async (...sounds: string[]) =>
+      (await reportOf("sfx-lettering", { ...reply, items: sounds.map((sound) => ({ ...reply.items[0]!, sound })) })).cards.map((card) => card.direction);
+    expect(await soundsOf("타다닥", "[효과음: “쾅!”]", " ")).toEqual([{ kind: "sound", text: "타다닥" }, { kind: "sound", text: "쾅!" }]);
+  });
+
+  it("색은 색 코드로만 받고, 색이 아닌 값은 다른 색으로 채우지 않고 뺀다", async () => {
+    const colorsOf = (card: { readonly colors?: readonly { readonly label: readonly string[]; readonly hex: string }[] }) =>
+      (card.colors ?? []).map(({ label, hex }) => [label[0], hex]);
+    expect(colorsOf((await reportOf("color-light")).cards[0]!)).toEqual([["바탕색", "#8A97A8"], ["그림자색", "#3C4658"], ["눈에 띌 색", "#D9534F"]]);
+    expect(colorsOf((await reportOf("outfits")).cards[0]!)).toEqual([["옷 바탕색", "#26324A"]]);
+    const reply = EPISODE_CHECK_REPLIES["color-light"];
+    const [odd] = (await reportOf("color-light", { ...reply, items: [{ ...reply.items[0]!, baseColorHex: "하늘색", shadowColorHex: "#12", accentColorHex: "red; x" }] })).cards;
+    expect(colorsOf(odd!)).toEqual([]);
+  });
+
+  it("새 인물이나 설정을 지어내지 않고 대본의 실마리로만 복선을 묻는다", async () => {
+    await reportOf("foreshadow");
+    expect(JSON.stringify(parseMock.mock.calls[0]![1])).toContain("새 설정이나 인물은 지어내지 마세요");
+  });
+});
+
+it("모든 점검을 한 묶음에 한 번씩만 넣는다", () => {
+  const ids = EPISODE_CHECK_GROUPS.flatMap(({ tasks }) => tasks.map(({ id }) => id));
+  expect(new Set(ids).size).toBe(ids.length);
+  expect([...ids].sort()).toEqual(Object.keys(EPISODE_CHECK_REPLIES).sort());
+  expect(EPISODE_CHECKS.map(({ id }) => id)).toEqual(ids);
 });
 
 describe("연재 점검이 답을 받지 못할 때", () => {

@@ -23,6 +23,7 @@ import {
   type StudioStoryBeat,
   type StudioStoryBeatKind,
 } from "../planning/storyboard-planner";
+import { readShotDirection } from "./assist/script-cut-directions";
 import { readScriptCuts, readScriptNotes, stripNoteMark } from "./assist/script-cut-lines";
 import { readScriptCut } from "./assist/script-cut-notation";
 import {
@@ -253,7 +254,6 @@ export interface StoryboardDirectingResult {
 }
 
 const ACTION_PATTERN = /(?:결투|공격|타격|대검|장검|단검|마검|검(?=$|[\s,.:;!?)]|을|이|으로|과|도|만|날|집|자루|끝)|칼(?=$|[\s,.:;!?)]|을|이|로|과|도|만|날|자루|끝)|주먹|때리|폭발|쾅|쿵)/u;
-const BRACKET_DIRECTIVE_PATTERN = /\[([^\]]+)\]/gu;
 /** 높이 비율이 1인 컷을 800px 폭 원고에 그릴 때의 높이. 텐션 맵이 대본을 읽을 때 쓰는 값과 같다. */
 const REFERENCE_CUT_HEIGHT_PX = 700;
 
@@ -350,45 +350,6 @@ export function analyzeRoughSketchIntent(
     panelHeightMultiplier,
     summaryHint: note || preset?.summary || "스케치 구도 기반 연출 컷",
   });
-}
-
-const shotAbbreviation = (abbreviation: string): RegExp =>
-  new RegExp(`(?<![A-Za-z])${abbreviation}(?![A-Za-z])`, "iu");
-// 표준 복합 약어도 낱말로 읽는다: XCU는 익스트림 클로즈업, MCU·BCU는 클로즈업, ELS·XLS·MLS는 롱 샷.
-const SHOT_ABBREVIATION = {
-  ecu: shotAbbreviation("(?:E|X)CU"),
-  cu: shotAbbreviation("(?:M|B)?CU"),
-  ms: shotAbbreviation("MS"),
-  fs: shotAbbreviation("FS"),
-  ls: shotAbbreviation("(?:E|X|M)?LS"),
-} as const;
-
-function parseExplicitDirectiveOverrides(line: string): {
-  shotScale?: StoryboardShotScale;
-  cameraAngle?: StoryboardCameraAngle;
-} {
-  let shotScale: StoryboardShotScale | undefined;
-  let cameraAngle: StoryboardCameraAngle | undefined;
-  const matches = [...line.matchAll(BRACKET_DIRECTIVE_PATTERN)].map((m) => m[1] ?? "").join(" ");
-  if (!matches) return {};
-
-  // 영문 약어는 낱말로 쓰였을 때만 읽는다('s-curve'·'focus' 속 cu를 클로즈업으로 오판하지 않게).
-  // '얼굴'은 샷 용어가 하나도 없을 때만 클로즈업으로 본다('풀 샷, 얼굴을 들어' 같은 동작 묘사가 샷을 덮지 않게).
-  if (/익스트림\s*클로즈업|초근접/iu.test(matches) || SHOT_ABBREVIATION.ecu.test(matches)) shotScale = "extreme-close-up";
-  else if (/클로즈업/iu.test(matches) || SHOT_ABBREVIATION.cu.test(matches)) shotScale = "close-up";
-  else if (/미디엄|바스트/iu.test(matches) || SHOT_ABBREVIATION.ms.test(matches)) shotScale = "medium-shot";
-  else if (/풀\s*샷|전신/iu.test(matches) || SHOT_ABBREVIATION.fs.test(matches)) shotScale = "full-shot";
-  else if (/롱\s*샷|와이드|원경/iu.test(matches) || SHOT_ABBREVIATION.ls.test(matches)) shotScale = "long-shot";
-  else if (/버즈\s*아이|부감|조감/iu.test(matches)) shotScale = "birds-eye";
-  else if (/웜즈\s*아이|앙각/iu.test(matches)) shotScale = "worms-eye";
-  else if (/얼굴/u.test(matches)) shotScale = "close-up";
-
-  if (/로우\s*앵글|앙각/iu.test(matches)) cameraAngle = "low-angle";
-  else if (/하이\s*앵글|부감/iu.test(matches)) cameraAngle = "high-angle";
-  else if (/더치|사선|기울림/iu.test(matches)) cameraAngle = "dutch-tilt";
-  else if (/아이\s*레벨|눈높이/iu.test(matches)) cameraAngle = "eye-level";
-
-  return { shotScale, cameraAngle };
 }
 
 function inferBeatKind(
@@ -615,7 +576,7 @@ export class StudioAiStoryboardDirector {
     }
 
     // 지문 내 명시적 연출 지시어([버즈아이], [하이앵글] 등)가 있으면 우선 적용
-    const directiveOverrides = parseExplicitDirectiveOverrides(line);
+    const directiveOverrides = readShotDirection(line);
     if (directiveOverrides.shotScale) shotScale = directiveOverrides.shotScale;
     if (directiveOverrides.cameraAngle) cameraAngle = directiveOverrides.cameraAngle;
 
