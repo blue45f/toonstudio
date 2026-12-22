@@ -1,7 +1,7 @@
 import { Euler, Quaternion } from "three";
 
 import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
-import { resolveFingerAdductPolarity, resolveFingerCurlPolarity } from "../../vrm/studio-vrm-poser-utils";
+import { toStudioVrmAuthoredFingers } from "../../vrm/studio-vrm-rendered-fingers";
 import { createCharacterPoseEvaluationVrm } from "./character-pose-preset-document";
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -21,15 +21,5 @@ export function projectCharacterFingerAuthoringEdits(
     normalized[name] = [euler.x, euler.y, euler.z];
   }
   if (!Object.keys(normalized).length) return fallback;
-  const isolated = createCharacterPoseEvaluationVrm(source, pose);
-  const result: FingerRotationMap = { ...fallback };
-  for (const side of ["left", "right"] as const) {
-    const curl = resolveFingerCurlPolarity(isolated, normalized, side);
-    const adduct = resolveFingerAdductPolarity(isolated, normalized, side);
-    for (const [name, rotation] of Object.entries(normalized)) {
-      if (!rotation || !isStudioHumanoidBoneName(name) || !name.startsWith(side)) continue;
-      result[name] = [rotation[0], rotation[1] * (name.includes("Thumb") ? -adduct : adduct), rotation[2] * curl];
-    }
-  }
-  return result;
+  return { ...fallback, ...toStudioVrmAuthoredFingers(createCharacterPoseEvaluationVrm(source, pose), normalized) };
 }

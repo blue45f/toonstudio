@@ -4,7 +4,7 @@ import "./catalog-reading-room.css";
 import "./discover-cover-reel.css";
 
 import {
-  CalendarDays, Compass, Headphones, NotebookPen, PenLine, Play, Search, SlidersHorizontal, TrendingUp, X,
+  CalendarDays, Compass, NotebookPen, PenLine, Search, SlidersHorizontal, TrendingUp, X,
 } from "lucide-react";
 import { Suspense, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -14,7 +14,7 @@ import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
-import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { AtelierFoldedPageGuide } from "@/shared/components/AtelierFoldedPageGuide";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
@@ -77,7 +77,6 @@ export function DiscoverHubPage() {
   const isComposingRef = useRef(false);
   const [memoryFinderOpened, setMemoryFinderOpened] = useState(false);
   const [moreToolsOpened, setMoreToolsOpened] = useState(false);
-  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
 
   useLayoutEffect(() => {
     setQuery(urlQuery);
@@ -245,82 +244,7 @@ export function DiscoverHubPage() {
 
       <div className="mt-8 space-y-3">
         {localMatches ? null : (
-          <>
-            <AtelierPageVisualHero
-              testId="discover-atelier-visual-hero"
-              imageSrc={DISCOVER_HERO.src}
-              imageAlt={bt(DISCOVER_HERO.altKo, DISCOVER_HERO.altEn)}
-              eyebrow={bt(DISCOVER_HERO.eyebrowKo, DISCOVER_HERO.eyebrowEn)}
-              title={bt(DISCOVER_HERO.titleKo, DISCOVER_HERO.titleEn)}
-              subtitle={bt(DISCOVER_HERO.subtitleKo, DISCOVER_HERO.subtitleEn)}
-              chips={DISCOVER_HERO.chips.map((chip) => ({
-                label: bt(chip.labelKo, chip.labelEn),
-                value: bt(chip.valueKo, chip.valueEn),
-              }))}
-              actions={
-                DISCOVER_AUDIO_GUIDE ? (
-                  <div className="grid w-full gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        data-testid="discover-audio-guide-toggle"
-                        aria-pressed={heroAudioOpen}
-                        onClick={() => setHeroAudioOpen((open) => !open)}
-                        className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
-                          heroAudioOpen
-                            ? "border-accent bg-accent text-on-accent"
-                            : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
-                        }`}
-                      >
-                        {heroAudioOpen ? (
-                          <X size={14} aria-hidden="true" className="shrink-0" />
-                        ) : (
-                          <Play size={14} aria-hidden="true" className="shrink-0" />
-                        )}
-                        <Headphones size={14} aria-hidden="true" className="shrink-0" />
-                        <span>
-                          {heroAudioOpen
-                            ? bt("오디오 가이드 닫기", "Close audio guide")
-                            : bt("작품 발견·랭킹 오디오 가이드 듣기", "Listen to discovery & ranking audio guide")}
-                        </span>
-                      </button>
-                    </div>
-                    {heroAudioOpen ? (
-                      <div
-                        data-testid="discover-audio-guide-slot"
-                        className="grid gap-1.5 rounded-xl border border-accent/40 bg-panel p-2.5"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-semibold text-fg">
-                            {bt(DISCOVER_AUDIO_GUIDE.titleKo, DISCOVER_AUDIO_GUIDE.titleEn)}
-                          </span>
-                          <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent">
-                            {bt(DISCOVER_AUDIO_GUIDE.badgeKo, DISCOVER_AUDIO_GUIDE.badgeEn)}
-                          </span>
-                        </div>
-                        <audio
-                          controls
-                          preload="none"
-                          src={DISCOVER_AUDIO_GUIDE.src}
-                          aria-label={bt(DISCOVER_AUDIO_GUIDE.titleKo, DISCOVER_AUDIO_GUIDE.titleEn)}
-                          className="w-full"
-                        >
-                          <track
-                            kind="captions"
-                            src={DISCOVER_AUDIO_GUIDE.captionsSrc}
-                            srcLang="ko"
-                            label={bt("한국어 자막", "Korean captions")}
-                            default
-                          />
-                        </audio>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null
-              }
-            />
-            <NightMailExcerpt />
-          </>
+          <NightMailExcerpt />
         )}
         <div className="space-y-3" data-testid="discover-bottom-tools">
           <SiteDisclosure
@@ -354,6 +278,21 @@ export function DiscoverHubPage() {
             ) : null}
           </SiteDisclosure>
         </div>
+        {localMatches ? null : (
+          <AtelierFoldedPageGuide
+            testId="discover-atelier-visual-hero"
+            label={bt("작품 찾는 법", "How to find stories")}
+            imageSrc={DISCOVER_HERO.src}
+            imageAlt={bt(DISCOVER_HERO.altKo, DISCOVER_HERO.altEn)}
+            title={bt(DISCOVER_HERO.titleKo, DISCOVER_HERO.titleEn)}
+            description={bt(DISCOVER_HERO.subtitleKo, DISCOVER_HERO.subtitleEn)}
+            audio={DISCOVER_AUDIO_GUIDE ? {
+              label: bt("작품 찾기와 랭킹 안내 듣기", "Listen: finding stories and rankings"),
+              src: DISCOVER_AUDIO_GUIDE.src,
+              captionsSrc: DISCOVER_AUDIO_GUIDE.captionsSrc,
+            } : undefined}
+          />
+        )}
       </div>
     </Container>
     </PageEntrance>

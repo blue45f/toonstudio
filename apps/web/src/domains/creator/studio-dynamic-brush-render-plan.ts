@@ -127,7 +127,8 @@ export type StudioDynamicBrushRenderPlanResult =
   | Readonly<{ status: "ready"; plan: StudioDynamicBrushRenderPlan }>
   | Readonly<{ status: "rejected"; reason: "deposit-plan" }>;
 
-function settingsFor(
+/** 이 획을 그릴 때 쓰는 브러시 설정. 획에 기록된 값이 먼저고, 없으면 브러시의 기본값이다. */
+export function resolveStudioDynamicBrushRenderSettings(
   element: DrawEl,
   dynamicBrushId: string,
 ): NormalizedStudioBrushDynamicsSettings {
@@ -236,7 +237,7 @@ export function planStudioDynamicBrushRender(
   paperSurface?: StudioPaperSurfaceSettings,
   planOptions?: StudioDynamicBrushRenderPlanOptions,
 ): StudioDynamicBrushRenderPlanResult {
-  const sourceDynamics = settingsFor(element, dynamicBrushId);
+  const sourceDynamics = resolveStudioDynamicBrushRenderSettings(element, dynamicBrushId);
   const materialIdentity = resolveStudioDynamicBrushMaterialIdentity(
     typeof element.brush === "string" && element.brush
       ? element.brush

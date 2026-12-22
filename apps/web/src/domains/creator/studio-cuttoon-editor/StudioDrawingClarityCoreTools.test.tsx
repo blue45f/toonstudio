@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { setStudioTransparentColorActive } from "../brush/studio-transparent-color-store";
 import { StudioDrawingClarityCoreTools, StudioDrawingClarityHistory, type StudioDrawingClarityCoreSession } from "./StudioDrawingClarityCoreTools";
 
 const copy = vi.hoisted(() => { const labels: Record<string, string> = {}; return { labels }; });
@@ -28,6 +29,17 @@ describe("간단한 그리기의 실제 핵심 도구 연결", () => {
     expect(value.studioMenubarContentHandlers.undo).toHaveBeenCalledOnce();
     expect(value.studioMenubarContentHandlers.redo).toHaveBeenCalledOnce();
     expect(document.getElementById("studio-drawing-clarity-desktop-more-slot")).not.toBeNull();
+  });
+  it("투명색으로 칠하는 동안 색상 단추의 작은 색 점을 바둑판으로 보이고, 색 값은 그대로 둔다", () => {
+    render(<StudioDrawingClarityCoreTools session={session()} />);
+    const dot = document.querySelector<HTMLElement>('[data-studio-rail-tool-id="color"] .studio-drawing-clarity-swatch');
+    const checkered = () => dot?.querySelector("[data-studio-transparent-color-chip]") ?? null;
+    expect(checkered()).toBeNull();
+    act(() => setStudioTransparentColorActive(true));
+    expect(checkered()).not.toBeNull();
+    expect(dot?.style.backgroundColor).toBe("rgb(124, 92, 252)");
+    act(() => setStudioTransparentColorActive(false));
+    expect(checkered()).toBeNull();
   });
   it("레이어 직접 접근은 실제 진입점을 기존 inspector 명령에 전달한다", () => {
     const open = vi.fn(); render(<StudioDrawingClarityCoreTools session={session()} onOpenLayers={open} />);

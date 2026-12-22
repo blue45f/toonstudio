@@ -5,6 +5,7 @@ import { ArrowLeftRight, Eraser, Palette, Pipette } from "lucide-react";
 import { useStudioColorWorkspace } from "../color/StudioColorWorkspaceContext";
 import { useStudioSharedColorHistory } from "../color/useStudioSharedColorHistory";
 import { LazyStudioColorPopover } from "./StudioLazyColorPopover";
+import { StudioTransparentColorToggle } from "./StudioTransparentColorToggle";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { studioToolHintFromLabel } from "../studio-tool-hints";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
@@ -32,6 +33,7 @@ export function StudioDualColorWell({
   className,
   isTransparent,
   onTransparentToggle,
+  brushEraseAvailable = false,
   onRequestCanvasEyedropper,
   compact = false,
 }: {
@@ -44,6 +46,8 @@ export function StudioDualColorWell({
   className?: string;
   isTransparent?: boolean;
   onTransparentToggle?: () => void;
+  /** 지금 브러시로 지울 수 있을 때(펜) 투명색으로 칠하기 단추를 보인다. */
+  brushEraseAvailable?: boolean;
   onRequestCanvasEyedropper?: () => void;
   compact?: boolean;
 }) {
@@ -148,6 +152,8 @@ export function StudioDualColorWell({
           <Pipette size={18} aria-hidden />
         </button>
       ) : null}
+
+      {brushEraseAvailable ? <StudioTransparentColorToggle /> : null}
 
       {!compact && onTransparentToggle ? (
         <StudioToolHintTarget preferredSide="bottom" hint={STUDIO_DUAL_COLOR_WELL_HINTS.transparent}>

@@ -31,6 +31,16 @@ export function studioElementComposite(element: El): string {
   return element.type === "draw" && element.mode === "eraser" ? "destination-out" : element.blendMode ?? "source-over";
 }
 
+/**
+ * 문서에서 획을 감싼 그룹에 걸 합성 모드. 지우개 획은 아래를 지운다.
+ *
+ * 아래 그림에 가두거나 기준 그림으로 쓸 때는 걸지 않는다. 그때는 획을 빈 장에 따로 그린 뒤 그 한 장에 바깥 합성을 쓰는데,
+ * 빈 장에서 지우거나 겹친 만큼만 남기면 획이 통째로 사라진다.
+ */
+export function studioDrawGroupComposite(element: El, outerComposite: string | undefined): "destination-out" | undefined {
+  return element.type === "draw" && element.mode === "eraser" && outerComposite === undefined ? "destination-out" : undefined;
+}
+
 function treeComposite(node: StudioLiveAdjustmentRenderTree | undefined): string {
   if (!node || node.kind === "group" || node.kind === "underlay") return "source-over";
   if (node.kind === "adjustment") return node.composite;

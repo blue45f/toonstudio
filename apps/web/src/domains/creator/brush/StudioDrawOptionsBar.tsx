@@ -581,7 +581,7 @@ export function StudioDrawOptionsBar({
               primary={color} secondary={secondaryColor} recent={recentSwatches}
               onPrimaryChange={onColorChange} onSecondaryChange={onSecondaryColorChange} onSwap={onSwapColors}
               onRequestCanvasEyedropper={onToggleEyedropper ? () => { if (!eyedropperActive) onToggleEyedropper(); } : undefined}
-              isTransparent={false} onTransparentToggle={onSetDrawMode ? () => onSetDrawMode("eraser") : undefined}
+              isTransparent={false} brushEraseAvailable={drawMode === "pen"} onTransparentToggle={onSetDrawMode ? () => onSetDrawMode("eraser") : undefined}
             />
           ) : onToggleEraseToIntersection ? (
             <StudioToolHintTarget

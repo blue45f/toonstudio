@@ -18,6 +18,8 @@ import type {
   StoryboardCutPlan,
 } from "./studio-ai-storyboard-director";
 
+import { withJosa } from "@/shared/lib/hangul";
+
 export type GenvasPosePresetId =
   | "pose-dynamic-slash"
   | "pose-over-shoulder-confront"
@@ -99,7 +101,6 @@ export interface FabulatorNarrativeChainInput {
 export interface FabulatorNarrativeStage {
   readonly stageNumber: 1 | 2 | 3 | 4 | 5;
   readonly stageCode: "logline" | "worldview" | "synopsis" | "treatment" | "cut-script";
-  readonly stageLabel: string;
   readonly content: string;
 }
 
@@ -160,49 +161,46 @@ export function buildFabulatorNarrativeChain(
     input.relationshipDynamic ?? "fated-rivals";
   const rel = RELATIONSHIP_META[dynamicId];
 
-  const logline = `[${genre}] '${conflict}'의 한복판에서 ${protagonist}(이)가 ${partner}와(과) ${rel.label} 구도로 얽히며 세계의 금기를 깨뜨리는 서사.`;
+  const logline = `[${genre}] '${conflict}'의 한복판에서 ${withJosa(protagonist, "이/가")} ${withJosa(partner, "와/과")} ${rel.label} 구도로 얽히며 세계의 금기를 깨뜨리는 서사.`;
   const worldviewPillars = Object.freeze([
     `법칙 1 (핵심 동력): '${conflict}' 현상이 발생할 때마다 공간 왜곡과 각성자의 표식이 공명한다.`,
     `법칙 2 (세력 구도): 기존 질서를 수호하려는 통제 기관과 균열의 진실을 추적하는 ${protagonist} 진영이 대립한다.`,
-    `법칙 3 (관계 제약): ${protagonist}와(과) ${partner}는 '${rel.label}' 관계로 묶여 단독 행동 시 패널티를 겪는다.`,
+    `법칙 3 (관계 제약): ${withJosa(protagonist, "와/과")} ${withJosa(partner, "은/는")} '${rel.label}' 관계로 묶여 단독 행동 시 패널티를 겪는다.`,
   ]);
   const synopsis =
     `평온해 보이던 일상에 '${conflict}' 징후가 덮치며 ${protagonist}의 숨겨진 힘이 각성한다. ` +
-    `${partner}는 이를 감시하거나 시험하기 위해 접근하지만, 통제 불능의 위기 속에서 두 사람은 ${rel.label}의 호흡으로 첫 합동 돌파에 나서고, ` +
+    `${withJosa(partner, "은/는")} 이를 감시하거나 시험하기 위해 접근하지만, 통제 불능의 위기 속에서 두 사람은 ${rel.label}의 호흡으로 첫 합동 돌파에 나서고, ` +
     `회차 엔딩에서 진짜 흑막의 단서와 마주한다.`;
   const episodeTreatmentBeats = Object.freeze([
     `#1 [도입·세계관 제시] ${genre} 배경의 위압적인 전경(Long Shot)과 '${conflict}' 전조 현상 노출`,
-    `#2 [관계성 충돌] ${protagonist}와(과) ${partner}의 첫 대치(Over-the-shoulder) 및 서브텍스트 신경전`,
+    `#2 [관계성 충돌] ${withJosa(protagonist, "와/과")} ${partner}의 첫 대치(Over-the-shoulder) 및 서브텍스트 신경전`,
     `#3 [위기 고조] 기습적인 적대 세력 혹은 균열 폭발로 인한 공간 붕괴(Dynamic Action Shot)`,
     `#4 [절정·클리프행어] ${protagonist}의 각성 클로즈업과 다음 화 결전을 예고하는 수직 스크롤 여백`,
   ]);
 
   const readyToDirectScript = [
-    `[나레이션] ${conflict}의 전조가 하늘을 가로지르던 날, 모든 규칙이 뒤집혔다.`,
+    `(나레이션: ${conflict}의 전조가 하늘을 가로지르던 날, 모든 규칙이 뒤집혔다.)`,
     `${protagonist}: 이 균열… 단순한 사고가 아니야! 지금 당장 봉인 핵을 확인해야 해!`,
     `${partner}: ${rel.dialogueHook}`,
-    `[나레이션] 두 사람의 시선이 교차하는 순간, 발밑의 공간이 거대한 굉음과 함께 갈라진다…`,
+    `(나레이션: 두 사람의 시선이 교차하는 순간, 발밑의 공간이 거대한 굉음과 함께 갈라진다…)`,
   ].join("\n");
 
   const stages: readonly FabulatorNarrativeStage[] = Object.freeze([
-    { stageNumber: 1, stageCode: "logline", stageLabel: "1단계: 로그라인 (Logline)", content: logline },
+    { stageNumber: 1, stageCode: "logline", content: logline },
     {
       stageNumber: 2,
       stageCode: "worldview",
-      stageLabel: "2단계: 세계관 3대 법칙 (Worldview)",
       content: worldviewPillars.join(" / "),
     },
-    { stageNumber: 3, stageCode: "synopsis", stageLabel: "3단계: 시놉시스 (Synopsis)", content: synopsis },
+    { stageNumber: 3, stageCode: "synopsis", content: synopsis },
     {
       stageNumber: 4,
       stageCode: "treatment",
-      stageLabel: "4단계: 회차 트리트먼트 (Treatment)",
       content: episodeTreatmentBeats.join(" → "),
     },
     {
       stageNumber: 5,
       stageCode: "cut-script",
-      stageLabel: "5단계: 투툰형 컷 대본 (Cut Script)",
       content: readyToDirectScript,
     },
   ]);
@@ -393,7 +391,6 @@ export interface WebtoonAiBenchmarkEntry {
   readonly serviceNameKo: string;
   readonly categoryKo: string;
   readonly coreStrengthKo: string;
-  readonly toonStudioIntegrationKo: string;
 }
 
 export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEntry[] = Object.freeze([
@@ -402,104 +399,78 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     serviceNameKo: "라이언로켓 젠버스 (Genvas)",
     categoryKo: "캐릭터 고정 · 다각도 포즈",
     coreStrengthKo: "소량(10장) 작가 화풍·캐릭터 고정, 다각도 표정/포즈 제어, 본인 저작물 클린 학습",
-    toonStudioIntegrationKo:
-      "buildGenvasCharacterPoseLock & 다각도 연기 매트릭스: 캐릭터 토큰 + 5종 포즈 프리셋 프롬프트(권리 확인은 작가 몫)",
   },
   {
     serviceId: "fabulator-tootoon",
     serviceNameKo: "오노마AI 페뷸레이터 & 투툰 (Fabulator & Tootoon)",
     categoryKo: "5단계 서사 · 복선 회수",
     coreStrengthKo: "로그라인→세계관→시놉시스→트리트먼트→콘티 5단계 스토리 빌드업 및 복선·캐릭터 관계성",
-    toonStudioIntegrationKo:
-      "buildFabulatorNarrativeChain & 복선 감수기: 4대 관계성 텐션 + 5단계 서사 체인 + 미회수 복선 회수 코칭 내장",
   },
   {
     serviceId: "realdraw",
     serviceNameKo: "리얼드로우 (RealDraw)",
     categoryKo: "3D 렌즈 · 4레이어 분업",
     coreStrengthKo: "3D 렌즈·조명 기반 테크니컬 디렉팅 및 선화, 밑색, 명암, 배경 멀티레이어 분업",
-    toonStudioIntegrationKo:
-      "decomposeCutIntoProductionLayers: 18~85mm 카메라 렌즈 매칭 + 4레이어(3D배경/밑색/명암/선화) 프로덕션 분해 내장",
   },
   {
     serviceId: "clip-studio-naver",
     serviceNameKo: "클립스튜디오 5.0 & 네이버웹툰 AI (Cut Doctor / AI Painter / Posemaniacs)",
     categoryKo: "모바일 스크롤 · 3D 핸드/헤드 리그",
     coreStrengthKo: "모바일(390×844) S-curve 시선 유도, 3D 핸드·헤드 포즈매니악스 연동, 3D LT 윤곽선·그림자 추출",
-    toonStudioIntegrationKo:
-      "analyzeMobileScrollEyePath & runAssist3dHandHeadPoseAndLtRigDirector: S-curve 시선 진단 + 3D 손, 두상 관절, LT 리그 통합",
   },
   {
     serviceId: "tooning-plus",
     serviceNameKo: "투닝 플러스 & 투닝 매직 (Tooning Plus)",
     categoryKo: "스토리 씨앗 · SFX·말풍선 연출",
     coreStrengthKo: "장르·키워드 기반 스토리 씨앗 확장 및 감정별 표정·효과음(SFX)·말풍선 즉각 변주",
-    toonStudioIntegrationKo:
-      "createAiStorySeedProvider & choreographCharacterActingAndSfx: 스토리 씨앗 AI 확장 + SFX·말풍선 동시 연출 내장",
   },
   {
     serviceId: "dashtoon-studio",
     serviceNameKo: "다쉬툰 스튜디오 (Dashtoon Studio · DashTailor)",
     categoryKo: "컬러 스크립트 · 조명 그레이딩",
     coreStrengthKo: "에피소드 시간대·감정선 기반 컬러 스크립트(Color Script) 및 컷 간 조명 색온도 통일",
-    toonStudioIntegrationKo:
-      "buildEpisodeColorLightingScript: 컷별 5색 HEX 팔레트 + 색온도(K) + L1~L4 레이어 음영/선화 색트랩(Color Hold) 설계",
   },
   {
     serviceId: "llamagen-comic",
     serviceNameKo: "라마젠 & 코믹AI (LlamaGen.ai Colorizer Suite / ComicAI)",
     categoryKo: "설정 연속성 · 멀티모드 채색",
     coreStrengthKo: "전후 컷 복장, 소품, 180도 카메라 축 연속성 감수 및 Webtoon Pop/Watercolor/Anime 멀티모드 채색",
-    toonStudioIntegrationKo:
-      "auditContinuityAndForeshadowing & runAssistStyleTransferAndRelightingDirector: 연속성 감수 + 멀티모드 채색 통합",
   },
   {
     serviceId: "kuaikan-webtoon-global",
     serviceNameKo: "콰이칸 & 글로벌 웹툰 현지화 AI (Kuaikan / Webtoon Global)",
     categoryKo: "글로벌 번역 팽창률 · 접근성",
     coreStrengthKo: "다국어 말풍선 번역 팽창률 제어, 세로쓰기(CJK)·가로쓰기 식자 및 스크린리더 대체 텍스트",
-    toonStudioIntegrationKo:
-      "AI 대사 번역 & AI 대체 텍스트: 용어집 기반 다국어 식자 압축(shorter) + 시각장애인용 컷별 내러티브 해설 내장",
   },
   {
     serviceId: "cream-aid",
     serviceNameKo: "크림 에이드 (Cream AiD · LineArt Pro)",
     categoryKo: "스케치→벡터 선화 · 4레이어 분리",
     coreStrengthKo: "러프 콘티 스케치를 작가 필압이 살아있는 벡터 선화로 변환(시간 80% 단축) 및 선화/밑색/명암/배경 자동 분리",
-    toonStudioIntegrationKo:
-      "runAssistSketchToLineartLayerSplitter: 외곽·내부 주름 필압(mm) 계층화 + 벡터 교차점 지우개 + 4레이어 PSD/CLIP 분리 사양",
   },
   {
     serviceId: "komiko-ai",
     serviceNameKo: "코미코 AI (Komiko AI · OC Universe & Relighting)",
     categoryKo: "30+ 화풍 변환 · 3D 리라이팅",
     coreStrengthKo: "OC 캐릭터 유니버스 DB, 30종 이상 화풍 변환(로판 수채화, 웹툰 팝, 느와르 셀, 흑백 스크린톤), AI 리라이팅",
-    toonStudioIntegrationKo:
-      "runAssistStyleTransferAndRelightingDirector: 화풍 프리셋 변환 + 광원 방위각/고도각/색온도 리라이팅 + 선화 보존율 잠금",
   },
   {
     serviceId: "anifusion",
     serviceNameKo: "애니퓨전 (Anifusion · FLUX/Animagine & LoRA Bridge)",
     categoryKo: "패널 그리드 · 캐릭터 LoRA 브리지",
     coreStrengthKo: "패널별 대본→만화 레이아웃 템플릿, FLUX.1/Animagine XL 모델 라우팅, 커스텀 캐릭터 LoRA 고정 및 MCP 브리지",
-    toonStudioIntegrationKo:
-      "runAssistScreenplayBeatAndLoraLockBridge: 패널 그리드 템플릿 + FLUX/Animagine/LoRA 가중치 고정 + MCP/REA 파이프라인 연동",
   },
   {
     serviceId: "skyreels-mootion",
     serviceNameKo: "스카이릴스 & 무션 (SkyReels & Mootion · Motion Webtoon)",
     categoryKo: "33종 표정 매트릭스 · 사쿠가 모션웹툰",
     coreStrengthKo: "33종 마이크로 표정 매트릭스, 정지 컷→사쿠가(Sakuga) 모션 패스 & 3D 카메라 팬/줌 타임라인, 9:16 숏폼 비디오",
-    toonStudioIntegrationKo:
-      "runAssistSakugaMotionAndFacialMatrixDirector: 33종 안면 근육(AU)·동공 매트릭스 + 카메라 무빙 곡선 + 릴스/쇼츠 키프레임 설계",
   },
   {
     serviceId: "katalist-ai",
     serviceNameKo: "카탈리스트 AI (Katalist.ai · Screenplay Beat Breakdown)",
     categoryKo: "시나리오 액션 비트 · 캐스트 앵글 락",
     coreStrengthKo: "시나리오 씬/액션 비트 자동 분해 및 연속 프레임 간 캐스트 포즈·카메라 앵글 일관성 잠금",
-    toonStudioIntegrationKo:
-      "runAssistScreenplayBeatAndLoraLockBridge: 원고 텍스트 원자 단위 액션 비트 분해 + 컷 간 카메라 축·포즈 시드 잠금",
   },
   {
     serviceId: "novelai-v45-director",
@@ -507,8 +478,6 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     categoryKo: "다중 캐릭터 좌표 분리 · 바이브 전이",
     coreStrengthKo:
       "다중 인물 X/Y 공간 좌표 분리 프롬프팅(외모·의상 섞임 방지), 다중 레퍼런스 Vibe Transfer(정보 추출량·강도 슬라이더), Lorebook 설정 주입",
-    toonStudioIntegrationKo:
-      "runAssistNovelAiMultiCharVibeDirector: 인물별 X/Y 바운딩 좌표·상호작용 태그 분리 + Vibe Transfer 가중치 + Lorebook 트리거 결합",
   },
   {
     serviceId: "mangaflow-diffsensei",
@@ -516,8 +485,6 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     categoryKo: "Grounding DINO · ArcFace 동일성 검증",
     coreStrengthKo:
       "Grounding DINO + ArcFace/MagFace 임베딩 기반 다중 컷 얼굴·체형 동일성 감사, MLLM Identity Adapter 보정 및 말풍선 꼬리 벡터 자동 라우팅",
-    toonStudioIntegrationKo:
-      "runAssistMangaFlowIdentityVerificationDirector: 컷별 바운딩 박스·ArcFace 코사인 유사도 산출 + Identity Adapter 가중치 + 말풍선 꼬리 앵커",
   },
   {
     serviceId: "glimnavi-wisehub",
@@ -525,8 +492,6 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     categoryKo: "브러시 컬러 힌트 · 4단계 분업",
     coreStrengthKo:
       "한국형 웹툰 기획→콘티→선화→브러시 색상 힌트(Color Hint Stroke) 기반 AI 자동 밑색, 명암, 하이라이트 레이어 분리 휴먼인더루프 워크플로",
-    toonStudioIntegrationKo:
-      "runAssistGlimnaviColorHintStrokeDirector: 부위별 컬러 힌트 스트로크 좌표·HEX 지정 + 선화 틈새 닫기(Close Gap) + 밑색/셀명암/림라이트 분리",
   },
   {
     serviceId: "snaptoon-acon3d",
@@ -534,8 +499,6 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     categoryKo: "3D 배경 툰셰이더 · 시간대/발광 프리셋",
     coreStrengthKo:
       "스케치업/블렌더 3D 웹툰 배경 툰셰이더 렌더링, 시간대별 태양광·창문 발광(Window Glow), 블룸, 안개 프리셋 및 저장된 카메라 뷰 매칭",
-    toonStudioIntegrationKo:
-      "runAssistSnaptoon3dEnvironmentShaderDirector: 시간대·날씨 프리셋 + 창문 발광/블룸/안개 농도 + ACON3D 공간 카메라 북마크 동기화",
   },
   {
     serviceId: "culturetoon-mining5000",
@@ -543,8 +506,6 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     categoryKo: "웹소설 세로 각색 · 2차 IP 확장 진단",
     coreStrengthKo:
       "웹소설, 인터뷰, 실화 원작의 한국형 세로 스크롤 웹툰 자동 각색, 서사 아키타입(회빙환/영웅서사) 매핑 및 2차 IP(애니, 드라마, 숏폼) 확장성 진단",
-    toonStudioIntegrationKo:
-      "runAssistNovelAdaptationAndIpExpansionDirector: 산문 문단→웹툰 컷/대사 압축비 진단 + Storyflow 서사 아키타입 + OSMU 2차 IP 확장성 스코어카드",
   },
   {
     serviceId: "tooncrafter-anidoc",
@@ -552,8 +513,6 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     categoryKo: "키프레임 인비트윈 · 연속 채색 전파",
     coreStrengthKo:
       "시작·끝 키프레임 간 비선형 웹툰/애니메이션 중간 동화(In-between) 프레임 보간 및 단일 캐릭터 시트 기반 연속 선화 컬러링 일괄 전파",
-    toonStudioIntegrationKo:
-      "runAssistToonCrafterInbetweenAndStitchDirector: 키프레임 간 인비트윈 보간 궤적·오클루전 마스크 + AniDoc Dense Correspondence 채색 전파",
   },
   {
     serviceId: "krita-diffusion-comistitch",
@@ -561,8 +520,6 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     categoryKo: "리저널 아웃페인팅 · 출판 세로 스티칭",
     coreStrengthKo:
       "영역별(Regional) 인페인팅/아웃페인팅으로 세로 스크롤 무한 캔버스 배경 확장, ControlNet 멀티 스택 보정 및 상업 출판용 무손실 세로 스티칭/슬라이싱",
-    toonStudioIntegrationKo:
-      "runAssistToonCrafterInbetweenAndStitchDirector: 세로 스크롤 상하단 아웃페인팅 + ControlNet 스택 + 말풍선 비절단 안전 슬라이스(Safe Split Y) 산출",
   },
 ]);
 

@@ -162,7 +162,9 @@ export function createStudioMannequinPhotoPoseApplyPlan(
           skippedJoints.push(key);
           continue;
         }
-        applyJoint(key, value);
+        // 어깨는 사진에서 읽은 각도가 아니라 팔을 잰 기준 자세다. 되돌리기만 하고 적용한 관절로 세지 않는다.
+        if (key === "leftShoulder" || key === "rightShoulder") joints[key] = value;
+        else applyJoint(key, value);
       }
     }
   }

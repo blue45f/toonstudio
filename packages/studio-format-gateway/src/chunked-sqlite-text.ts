@@ -3,7 +3,8 @@
  *
  * - 첫 묶음은 `TextLayerString`(본문, UTF-8)과 `TextLayerAttributes`(서식)에 있다.
  * - 둘째부터의 묶음은 `TextLayerStringArray`·`TextLayerAttributesArray`에 묶음마다 `u32le 길이` + 내용으로 이어 붙어 있다.
- * - 서식은 `u32le ID, u32le 길이, 길이만큼의 바이트`의 반복이다. 뜻을 아는 ID만 풀고 나머지는 ID와 길이만 남긴다.
+ * - 서식은 `u32le ID, u32le 길이, 길이만큼의 바이트`의 반복이다. 뜻을 아는 ID만 풀고 나머지는 ID와 길이만 남긴다. 글자 색·굵기·정렬과
+ *   구간 서식은 `chunked-sqlite-text-format.ts`가 푼다.
  *
  * 작품 정보 레이어(`LayerType` 800)도 같은 열을 쓴다. 이 모듈은 묶음을 그대로 돌려주고 뜻을 붙이지 않는다.
  */
@@ -12,6 +13,7 @@ import { ClipDocumentError } from "./chunked-sqlite-document-types";
 import { clipDiagnosticText } from "./chunked-sqlite-issues";
 import { readClipTextCells, type ClipTextColumn } from "./chunked-sqlite-layer-cells";
 import { truncateClipText } from "./chunked-sqlite-layer-model";
+import { parseClipTextFormat, type ClipTextRecordSource } from "./chunked-sqlite-text-format";
 
 import type { ClipReaderContext } from "./chunked-sqlite-document-reader";
 import type { ClipSqliteValue, ClipTextContent, ClipTextGroup, ClipTextLayout, ClipTextRecord } from "./chunked-sqlite-document-types";
@@ -25,6 +27,8 @@ export interface ClipTextLimits {
   readonly maxGroups: number;
   /** 묶음 하나의 서식 레코드 수. 넘는 레코드는 읽지 않고 알린다. */
   readonly maxRecordsPerGroup: number;
+  /** 묶음 하나의 구간 서식 수(모든 종류를 더해서). 넘는 구간은 읽지 않고 알린다. */
+  readonly maxSpansPerGroup: number;
   /** `TextLayerString` 칸의 바이트 수. 넘으면 앞부분만 본문으로 읽는다. */
   readonly maxStringCellBytes: number;
   /** `TextLayerAttributes` 칸의 바이트 수. 넘으면 서식을 읽지 않는다. */
@@ -37,6 +41,7 @@ export const CLIP_TEXT_LIMITS: ClipTextLimits = Object.freeze({
   maxGroupCharacters: 16_384,
   maxGroups: 256,
   maxRecordsPerGroup: 1024,
+  maxSpansPerGroup: 4096,
   maxStringCellBytes: 16_384 * 4,
   maxAttributesCellBytes: 65_536,
   maxArrayCellBytes: 1_048_576,
@@ -57,6 +62,8 @@ export interface ClipTextIssue {
 
 export interface ClipTextParseResult {
   readonly content: ClipTextContent;
+  /** 묶음들의 구간 서식 수. 문서 전체의 한도에 센다. */
+  readonly spanCount: number;
   readonly issues: readonly ClipTextIssue[];
 }
 
@@ -64,7 +71,6 @@ const RECORD_FONT_SIZE = 32;
 const RECORD_BOUNDS = 42;
 const RECORD_BALLOON = 45;
 const RECORD_RENDERED = 50;
-const RECORD_FONT = 57;
 const RECORD_SIZE = 63;
 const RECORD_CORNERS = 64;
 /** 글자 이미지의 자리에 관여하는 레코드(22차 개정, R1: CSP의 서식 처리 함수가 받는 길이와 같다). */
@@ -82,26 +88,6 @@ const RECORD_ALIGNMENT_MODE = 55;
 const RECORD_FONT_STYLE = 33;
 /** 글꼴 스타일의 세로쓰기 비트(R1 CSP 내부 함수: CSP 내부 함수의 비트 4). */
 const FONT_STYLE_VERTICAL = 0x10;
-/** 길이가 정해진 레코드. 57(글꼴)은 길이가 바뀌므로 따로 푼다. 11(범위별 글꼴 크기)은 S1이 추측으로 적어 풀지 않는다. */
-const FIXED_RECORD_LENGTHS: ReadonlyMap<number, number> = new Map([
-  [RECORD_FONT_SIZE, 4],
-  [RECORD_BOUNDS, 16],
-  [RECORD_BALLOON, 4],
-  [RECORD_RENDERED, 4],
-  [RECORD_SIZE, 8],
-  [RECORD_CORNERS, 32],
-  [RECORD_RENDERER_VERSION, 4],
-  [RECORD_ALIGNMENT, 4],
-  [RECORD_BACKGROUND, 20],
-  [RECORD_ROTATION, 4],
-  [RECORD_SKEW_X, 4],
-  [RECORD_SKEW_Y, 4],
-  [RECORD_FLIP_HORIZONTAL, 4],
-  [RECORD_FLIP_VERTICAL, 4],
-  [RECORD_MODERN_LAYOUT, 4],
-  [RECORD_ALIGNMENT_MODE, 4],
-  [RECORD_FONT_STYLE, 4],
-]);
 const RECORD_HEADER_BYTES = 8;
 const ARRAY_LENGTH_BYTES = 4;
 
@@ -183,25 +169,12 @@ const EMPTY_ATTRIBUTES: ParsedAttributes = Object.freeze({
   cornersCentipixels: null,
   records: Object.freeze([]),
   layout: null,
+  format: null,
   imageOrigin: null,
 });
 
-/**
- * 레코드 57: `u16 ?, u16 길이, UTF-8 이름, u16 길이, PostScript 이름`(리틀 엔디언). 길이 필드가 레코드 밖을 가리키면 null. 명세는 그 뒤에
- * 다른 필드가 있다고 적지 않았지만 없다고도 적지 않았으므로 뒤에 남은 바이트는 따지지 않는다.
- */
-function parseFontRecord(payload: Uint8Array): { readonly name: string; readonly postScriptName: string } | null {
-  if (payload.byteLength < 4) return null;
-  const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
-  const nameEnd = 4 + view.getUint16(2, true);
-  if (nameEnd + 2 > payload.byteLength) return null;
-  const postScriptEnd = nameEnd + 2 + view.getUint16(nameEnd, true);
-  if (postScriptEnd > payload.byteLength) return null;
-  return { name: decodeUtf8(payload.subarray(4, nameEnd)), postScriptName: decodeUtf8(payload.subarray(nameEnd + 2, postScriptEnd)) };
-}
-
 /** 서식 레코드 열을 푼다. 같은 ID가 되풀이되면 처음 것을 쓴다. 레코드 수 한도는 머리와 내용이 다 있는 레코드에만 적용한다. */
-function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, issues: ClipTextIssue[]): ParsedAttributes {
+function parseAttributes(bytes: Uint8Array, where: string, limits: ClipTextLimits, issues: ClipTextIssue[]): { readonly attributes: ParsedAttributes; readonly spanCount: number } {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const records: ClipTextRecord[] = [];
   const firstPayload = new Map<number, Uint8Array>();
@@ -218,8 +191,8 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
       issues.push({ code: "clip-text-attributes-malformed", message: `${where}: 레코드 ${id}의 길이 ${length}가 남은 ${rest}바이트를 넘는다` });
       break;
     }
-    if (records.length >= maxRecords) {
-      issues.push({ code: "clip-text-records-exceeded", message: `${where}: 서식 레코드가 ${maxRecords}개를 넘어 나머지는 읽지 않았다` });
+    if (records.length >= limits.maxRecordsPerGroup) {
+      issues.push({ code: "clip-text-records-exceeded", message: `${where}: 서식 레코드가 ${limits.maxRecordsPerGroup}개를 넘어 나머지는 읽지 않았다` });
       break;
     }
     offset += RECORD_HEADER_BYTES;
@@ -228,30 +201,31 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
     offset += length;
   }
 
-  const fixed = (id: number): DataView | null => {
-    const payload = firstPayload.get(id);
-    if (payload === undefined) return null;
-    const expected = FIXED_RECORD_LENGTHS.get(id);
-    if (payload.byteLength !== expected) {
-      issues.push({ code: "clip-text-record-length-unexpected", message: `${where}: 레코드 ${id}의 길이가 ${String(expected)}바이트가 아니라 ${payload.byteLength}바이트라서 풀지 않았다` });
+  // 같은 레코드를 두 곳에서 찾아도 한 번만 알린다.
+  const reported = new Set<number>();
+  const report = (id: number, message: string): void => {
+    if (!reported.has(id)) issues.push({ code: "clip-text-record-length-unexpected", message: `${where}: 레코드 ${id}의 ${message}` });
+    reported.add(id);
+  };
+  const source: ClipTextRecordSource = {
+    payload: (id) => firstPayload.get(id),
+    fixed(id, byteLength) {
+      const payload = firstPayload.get(id);
+      if (payload === undefined) return null;
+      if (payload.byteLength === byteLength) return new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+      report(id, `길이가 ${byteLength}바이트가 아니라 ${payload.byteLength}바이트라서 풀지 않았다`);
       return null;
-    }
-    return new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+    },
   };
 
-  const fontSize = fixed(RECORD_FONT_SIZE);
-  const bounds = fixed(RECORD_BOUNDS);
-  const balloon = fixed(RECORD_BALLOON);
-  const rendered = fixed(RECORD_RENDERED);
-  const size = fixed(RECORD_SIZE);
-  const corners = fixed(RECORD_CORNERS);
-  const fontPayload = firstPayload.get(RECORD_FONT);
-  const font = fontPayload === undefined ? null : parseFontRecord(fontPayload);
-  if (fontPayload !== undefined && font === null) {
-    issues.push({ code: "clip-text-record-length-unexpected", message: `${where}: 레코드 ${RECORD_FONT}(글꼴)의 길이 필드가 레코드 길이 ${fontPayload.byteLength}바이트와 맞지 않아 풀지 않았다` });
-  }
+  const fontSize = source.fixed(RECORD_FONT_SIZE, 4);
+  const bounds = source.fixed(RECORD_BOUNDS, 16);
+  const balloon = source.fixed(RECORD_BALLOON, 4);
+  const rendered = source.fixed(RECORD_RENDERED, 4);
+  const size = source.fixed(RECORD_SIZE, 8);
+  const corners = source.fixed(RECORD_CORNERS, 32);
   // 레코드가 없으면 CSP의 기본값(0도, 뒤집지 않음, 정렬 오프셋 없음)이다. 회전·기울기는 CSP처럼 값 / 10 − 180·90(도)으로 바꾼다.
-  const u32 = (id: number): number | null => fixed(id)?.getUint32(0, true) ?? null;
+  const u32 = (id: number, byteLength = 4): number | null => source.fixed(id, byteLength)?.getUint32(0, true) ?? null;
   const rotation = u32(RECORD_ROTATION);
   const skewX = u32(RECORD_SKEW_X);
   const skewY = u32(RECORD_SKEW_Y);
@@ -264,15 +238,19 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
     rendererVersion: u32(RECORD_RENDERER_VERSION),
     alignmentOffset: u32(RECORD_ALIGNMENT) === 1,
     modernLayout: u32(RECORD_MODERN_LAYOUT) === 1,
-    background: (u32(RECORD_BACKGROUND) ?? 0) !== 0,
+    background: (u32(RECORD_BACKGROUND, 20) ?? 0) !== 0,
     alignmentMode: u32(RECORD_ALIGNMENT_MODE) ?? 0,
     vertical: ((u32(RECORD_FONT_STYLE) ?? 0) & FONT_STYLE_VERTICAL) !== 0,
   };
 
-  return {
-    fontSizePt: fontSize === null ? null : fontSize.getUint32(0, true) / 100,
-    fontName: font === null ? null : font.name,
-    fontPostScriptName: font === null ? null : font.postScriptName,
+  const fontSizePt = fontSize === null ? null : fontSize.getUint32(0, true) / 100;
+  const parsed = parseClipTextFormat(source, fontSizePt, limits.maxSpansPerGroup);
+  for (const id of parsed.malformed) report(id, `안쪽 구조가 레코드 길이 ${firstPayload.get(id)?.byteLength ?? 0}바이트와 맞지 않아 풀지 않았다`);
+  if (parsed.spansExceeded) issues.push({ code: "clip-text-spans-exceeded", message: `${where}: 구간 서식이 ${limits.maxSpansPerGroup}개를 넘어 나머지는 읽지 않았다` });
+  const attributes: ParsedAttributes = {
+    fontSizePt,
+    fontName: parsed.fontName,
+    fontPostScriptName: parsed.fontPostScriptName,
     bounds: bounds === null ? null : { left: bounds.getInt32(0, true), top: bounds.getInt32(4, true), right: bounds.getInt32(8, true), bottom: bounds.getInt32(12, true) },
     balloonIndex: balloon === null ? null : balloon.getUint32(0, true),
     renderedOffscreenId: rendered === null ? null : rendered.getUint32(0, true),
@@ -280,8 +258,10 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
     cornersCentipixels: corners === null ? null : [0, 8, 16, 24].map((at) => ({ x: corners.getInt32(at, true), y: corners.getInt32(at + 4, true) })),
     records,
     layout,
+    format: parsed.format,
     imageOrigin: null,
   };
+  return { attributes, spanCount: parsed.spanCount };
 }
 
 /** 첫 본문 칸을 푼다. TEXT로 저장된 칸(글자)도 받는다. */
@@ -312,11 +292,13 @@ function decodeFirstBody(value: ClipSqliteValue, limits: ClipTextLimits, issues:
 export function parseClipTextLayer(cells: ClipTextCells, limits: ClipTextLimits = CLIP_TEXT_LIMITS): ClipTextParseResult {
   const issues: ClipTextIssue[] = [];
   const groups: ClipTextGroup[] = [];
+  let spanCount = 0;
   const pushGroup = (body: { readonly text: string; readonly truncated: boolean }, format: Uint8Array | null): void => {
     const where = `묶음 ${groups.length + 1}`;
     if (body.truncated) issues.push({ code: "clip-text-truncated", message: `${where}: 본문이 한도를 넘어 앞부분만 읽었다` });
-    const attributes = format === null ? EMPTY_ATTRIBUTES : parseAttributes(format, where, limits.maxRecordsPerGroup, issues);
-    groups.push({ text: body.text, textTruncated: body.truncated, ...attributes });
+    const parsed = format === null ? { attributes: EMPTY_ATTRIBUTES, spanCount: 0 } : parseAttributes(format, where, limits, issues);
+    spanCount += parsed.spanCount;
+    groups.push({ text: body.text, textTruncated: body.truncated, ...parsed.attributes });
   };
 
   const firstPresent = cells.string !== null || cells.attributes !== null;
@@ -341,7 +323,7 @@ export function parseClipTextLayer(cells: ClipTextCells, limits: ClipTextLimits 
     const body = bodies[index];
     pushGroup(body === undefined ? { text: "", truncated: false } : clipCharacters(decodeUtf8(body), limits.maxGroupCharacters), formats[index] ?? null);
   }
-  return { content: { groups }, issues };
+  return { content: { groups }, spanCount, issues };
 }
 
 // ---------------------------------------------------------------------------
@@ -350,8 +332,9 @@ export function parseClipTextLayer(cells: ClipTextCells, limits: ClipTextLimits 
 
 /** 문서 하나에서 읽는 글자 묶음 전체의 상한. 넘으면 그 레이어 뒤의 텍스트는 읽지 않는다(레이어 하나의 상한은 `CLIP_TEXT_LIMITS`). */
 export interface ClipTextDocumentLimits {
-  /** 본문과 글꼴 이름(레코드 57의 두 이름)의 글자 수(UTF-16 코드 단위) 합. */
+  /** 본문과 서식에 든 글자(글꼴 이름, 루비)의 글자 수(UTF-16 코드 단위) 합. */
   readonly maxCharacters: number;
+  /** 서식 레코드와 구간 서식의 수. */
   readonly maxRecords: number;
   /** 묶음 수. 빈 묶음도 하나씩 센다(빈 묶음만으로 메모리를 크게 부풀리지 못하게). */
   readonly maxGroups: number;
@@ -364,8 +347,17 @@ const RESOURCE_CODES: ReadonlySet<string> = new Set([
   "clip-text-truncated",
   "clip-text-groups-exceeded",
   "clip-text-records-exceeded",
+  "clip-text-spans-exceeded",
   "clip-text-cell-oversized",
 ]);
+
+/** 서식에서 온 글자(글꼴 이름과 루비)의 수. 본문처럼 결과에 남으므로 문서의 글자 수 한도에 센다. */
+function formatCharacters(group: ClipTextGroup): number {
+  let characters = (group.fontName?.length ?? 0) + (group.fontPostScriptName?.length ?? 0);
+  for (const span of group.format?.spans.font ?? []) characters += span.value.name?.length ?? 0;
+  for (const span of group.format?.spans.ruby ?? []) characters += span.value.length;
+  return characters;
+}
 
 /** 글자 묶음을 읽을 레이어: 결과 배열의 위치, `Layer.MainId`, 진단에 붙일 경로. */
 export interface ClipTextTarget {
@@ -412,9 +404,9 @@ export async function readClipLayerTexts(
     }
     contents.set(target.index, parsed.content);
     groups += parsed.content.groups.length;
+    records += parsed.spanCount;
     for (const group of parsed.content.groups) {
-      // 글꼴 이름(레코드 57)도 결과에 남는 글자라서 글자 수에 센다.
-      characters += group.text.length + (group.fontName?.length ?? 0) + (group.fontPostScriptName?.length ?? 0);
+      characters += group.text.length + formatCharacters(group);
       records += group.records.length;
     }
     if (characters > documentLimits.maxCharacters || records > documentLimits.maxRecords || groups > documentLimits.maxGroups) {

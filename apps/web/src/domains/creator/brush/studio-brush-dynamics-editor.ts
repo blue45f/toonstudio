@@ -245,6 +245,14 @@ export function updateStudioBrushDynamicsStrokeFalloff(
   return normalizeStudioBrushDynamicsSettings({ ...normalizeStudioBrushDynamicsSettings(settings), strokeFalloff });
 }
 
+/** 펜 떼기 꼬리 세기 0..1; 0 removes the key (studio-brush-lift-tail). */
+export function updateStudioBrushDynamicsLiftTail(
+  settings: unknown,
+  liftTail: number
+): NormalizedStudioBrushDynamicsSettings {
+  return normalizeStudioBrushDynamicsSettings({ ...normalizeStudioBrushDynamicsSettings(settings), liftTail });
+}
+
 /** Procreate Motion Filtering amount·Expression 0..1; amount 0 removes both keys (studio-brush-motion-filter). */
 export function updateStudioBrushDynamicsMotionFilter(
   settings: unknown,

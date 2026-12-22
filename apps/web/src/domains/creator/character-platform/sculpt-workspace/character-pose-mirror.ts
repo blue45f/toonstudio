@@ -3,7 +3,7 @@ import { readStudioVrmPoserShaperSurface, type StudioVrmPoserHost } from "../../
 import { createStudioVrmPoseApplyPlan } from "../../vrm/studio-vrm-pose-apply";
 import { clampStudioVrmJointDegrees, mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
-import { retargetStudioVrmPresetTorso } from "../../vrm/studio-vrm-preset-torso";
+import { retargetStudioVrmPresetPose } from "../../vrm/studio-vrm-preset-retarget";
 
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -31,7 +31,7 @@ export function applyMirroredHostPreset(
   if (!plan.appliedBodyBones.length) {
     return translateBilingualPair("character.preset", "좌우 반전을 적용할 수 있는 관절이 없어요.", "No joints are available to mirror.");
   }
-  const bones: Record<string, unknown> = { ...retargetStudioVrmPresetTorso(vrm, plan.bones) };
+  const bones: Record<string, unknown> = { ...retargetStudioVrmPresetPose(vrm, plan.bones) };
   for (const name of locked) if (Object.hasOwn(previousBones, name)) bones[name] = previousBones[name];
   surface.setActivePoseId(preset.id);
   surface.setCustomBones(bones);

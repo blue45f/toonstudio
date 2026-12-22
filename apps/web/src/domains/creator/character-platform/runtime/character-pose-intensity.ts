@@ -8,6 +8,7 @@ import {
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
 import { isStudioVrmBoneInMirrorScope, studioVrmMirroredBoneName } from "../../vrm/studio-vrm-pose-editing";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
+import { vrmBonesFaceBack } from "../../vrm/vrm-forward-axis-normalizer";
 import { slerpCharacterQuaternion, type CharacterQuaternion } from "../pose/character-pose";
 import { raisedHandBones } from "./character-raised-hand";
 import { assertCharacterPoseConstraintAdmission } from "./character-pose-constraint-admission";
@@ -125,6 +126,8 @@ export function createCharacterPoseIntensitySession(model: VRM) {
     const available = Object.keys(original.bones).some(name => editable(name, held));
     const presetHeight = canTurn && !held.has("hips") && original.source === "preset"
       ? findPoseById(original.poseId)?.yOffset ?? 0 : 0;
+    // VRM 0.x는 왼팔이 -X로 뻗어 있어, 팔을 내리는 방향이 반대다.
+    const lowerLeft = vrmBonesFaceBack(model) ? 0.63 : -0.63;
     let neutral: Pose | undefined;
 
     const scaledBones = (value: number | "a-pose" | "t-pose" | "reset") => {
@@ -137,8 +140,8 @@ export function createCharacterPoseIntensitySession(model: VRM) {
           const rest = neutral?.bones[name];
           if (rest) bones[name] = value === "reset" ? rest : slerpCharacterQuaternion(rest, rotation, value / 100);
         } else {
-          const sign = name === "leftUpperArm" ? -1 : name === "rightUpperArm" ? 1 : 0;
-          bones[name] = new Quaternion().setFromEuler(new Euler(0, 0, value === "a-pose" ? 0.63 * sign : 0)).toArray();
+          const lower = name === "leftUpperArm" ? lowerLeft : name === "rightUpperArm" ? -lowerLeft : 0;
+          bones[name] = new Quaternion().setFromEuler(new Euler(0, 0, value === "a-pose" ? lower : 0)).toArray();
         }
       }
       return bones;

@@ -253,7 +253,8 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
                 );
               })}
             </div>}
-            <div ref={panelScrollRef} id="vrm-panel-body" role={h.cutPaintSession ? "region" : "tabpanel"} aria-label={h.cutPaintSession ? "표면 채색" : undefined} aria-labelledby={h.cutPaintSession ? undefined : `vrm-tab-${activePanelTab}`} className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-gutter:stable] sm:px-5">
+            {/* relative: 안쪽의 화면에 안 보이는 입력(sr-only, 절대 배치)이 바깥 창을 넘치게 하면, 초점이 갈 때 창 전체가 밀려 제목 줄이 사라진다. */}
+            <div ref={panelScrollRef} id="vrm-panel-body" role={h.cutPaintSession ? "region" : "tabpanel"} aria-label={h.cutPaintSession ? "표면 채색" : undefined} aria-labelledby={h.cutPaintSession ? undefined : `vrm-tab-${activePanelTab}`} className="relative min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-gutter:stable] sm:px-5">
               <StudioVrmPoserPanelBodyA h={h} />
               {!h.cutPaintSession && <><StudioVrmPoserPanelBodyB h={h} />
               <StudioVrmPoserPanelBodyC h={h} />

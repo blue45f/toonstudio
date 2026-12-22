@@ -1,5 +1,5 @@
 /**
- * 연재 스위트 대본 초안의 기본 호출자 — 기존 "무료 우선 서버 텍스트 AI" 경로(`completeStudioServerText`)를 그대로 감싼다.
+ * 콘티 카드 대본 초안의 기본 호출자 — 기존 "무료 우선 서버 텍스트 AI" 경로(`completeStudioServerText`)를 그대로 감싼다.
  *
  * 새 AI 경로나 키 입력 UI를 만들지 않는다. 내 키·ToonStudio AI 순서, 로그인 필요·무료 소진 코드와 현지화한 실패 문구는
  * `completeStudioServerText`가 이미 정한 계약을 따른다. 순수 로직(serial-script-draft)과 나눠 둔 이유는 네트워크 의존을

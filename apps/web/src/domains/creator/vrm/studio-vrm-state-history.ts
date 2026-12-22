@@ -106,6 +106,20 @@ export function commitStudioVrmFullStateHistoryTransaction(
 }
 
 /**
+ * 화면은 그대로이고 적는 방식만 바뀐 상태를 지금 기록에 덮어쓴다(조준 방향 → 각도).
+ * 새 항목을 만들지 않으므로 다시 실행할 기록이 남는다. 지금 기록이 `current`가 아니면 손대지 않는다.
+ */
+export function amendStudioVrmFullStateHistory(
+  history: StudioVrmFullStateHistory,
+  current: FullVrmState,
+  amended: FullVrmState,
+): StudioVrmFullStateHistory {
+  const entry = history.entries[history.index];
+  if (!entry || !fullStateSnapshotsMatch(entry, current)) return history;
+  return { ...history, entries: history.entries.map((item, index) => index === history.index ? amended : item) };
+}
+
+/**
  * Undo/redo target을 선택하면서 현재 모델의 소유권을 다시 확인한다. 오염된 timeline에서는
  * 스냅샷을 반환하지 않고 전체 history를 초기화한다.
  */

@@ -8,10 +8,8 @@
  * It never calls a model and never invents a monetary estimate.
  */
 
-import {
-  StudioAiStoryboardDirector,
-  type StoryboardCutPlan,
-} from "./studio-ai-storyboard-director";
+import { CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
+import { StudioAiStoryboardDirector, type StoryboardCutPlan } from "./studio-ai-storyboard-director";
 
 export const STUDIO_AI_PRODUCTION_MODES = ["fast", "balanced", "quality"] as const;
 export type StudioAiProductionMode = (typeof STUDIO_AI_PRODUCTION_MODES)[number];
@@ -796,7 +794,7 @@ export function planStudioAiEpisodeProduction(
         category: "camera",
         cutNumber: current.cutNumber,
         title: `컷 ${current.cutNumber}까지 같은 샷이 반복돼요`,
-        description: `${current.shotScale} 구도가 3컷 연속 이어져 스크롤 리듬이 평평해질 수 있어요.`,
+        description: `${CUT_SHOT_SCALE_LABELS[current.shotScale].ko} 구도가 3컷 연속 이어져 스크롤 리듬이 평평해질 수 있어요.`,
         resolution: "감정 클로즈업, 공간 롱숏, 행동 디테일 중 하나로 변주하세요.",
         params: { shotScale: current.shotScale },
       });

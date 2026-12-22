@@ -268,4 +268,30 @@ describe("StudioBg3dLightingStudio", () => {
     expect(lightingStudioSource).not.toContain("onUpdateBackground");
     expect(lightingStudioSource).not.toContain("fogEnabled");
   });
+
+  it("mounts closed pathtrace inspection details and enforces ADR-0018 without CPU fallback", async () => {
+    renderStudio();
+    const inspect = screen.getByTestId("bg3d-pathtrace-inspect") as HTMLDetailsElement;
+    expect(inspect.open).toBe(false);
+    expect(screen.getByText("물리 광선 추적 검수 (WebGPU / CPU)")).toBeTruthy();
+
+    const webgpuBtn = screen.getByTestId("bg3d-pathtrace-backend-webgpu");
+    const cpuBtn = screen.getByTestId("bg3d-pathtrace-backend-cpu");
+    const runBtn = screen.getByTestId("bg3d-pathtrace-run");
+    expect(webgpuBtn.className).toContain("min-h-11");
+    expect(cpuBtn.className).toContain("min-h-11");
+    expect(runBtn.className).toContain("min-h-11");
+
+    fireEvent.click(runBtn);
+    const webgpuResult = await screen.findByTestId("bg3d-pathtrace-result");
+    expect(webgpuResult.textContent).toContain("unavailable");
+    expect(webgpuResult.textContent).toContain("자동 전환 없음");
+    expect(screen.getByTestId("bg3d-pathtrace-error")).toBeTruthy();
+
+    fireEvent.click(cpuBtn);
+    fireEvent.click(runBtn);
+    const cpuResult = await screen.findByTestId("bg3d-pathtrace-result");
+    expect(await screen.findByText(/상태: completed \(CPU\)/u)).toBeTruthy();
+    expect(cpuResult.textContent).toContain("BVH");
+  });
 });

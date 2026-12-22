@@ -1,3 +1,4 @@
+import type { StudioCrdtBrushEraseExtension } from "@toonstudio/contracts/studio-crdt-authoring/element-projection";
 import type { StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import type { StudioBrushDynamicsSettings } from "../brush/studio-brush-dynamics";
 import type { StudioBrushEngineProgramSet } from "../brush/studio-brush-engine-program-set";
@@ -185,6 +186,7 @@ export interface SvgDrawElLike extends SvgElMeta {
   materialPressureModel?: StudioMaterialPressureModel;
   materialMinimumDiameterRatio?: StudioMaterialMinimumDiameterRatio;
   paintModel?: StudioStrokePaintModel;
+  eraseWithBrush?: StudioCrdtBrushEraseExtension;
   sampleSpacing?: number;
   stampPipeline?: "causal-walker-v2";
   stamp?: StudioStampBrushTuning;

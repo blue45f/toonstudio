@@ -117,6 +117,15 @@ describe("실제 Web CRDT와 공유 Authoring 투영", () => {
     expect(readStudioCrdtScopedRecords(input).find((record) => record.id === "stroke-env")?.value.wetPaperEnvironment).toEqual(canonical);
     input.doc.destroy(); f.source.destroy();
   });
+  it("다른 페이지의 브러시로 지운 획을 Web과 같은 지우개 획으로 투영한다", () => {
+    const f = fixture(), marker = { version: 1, paintModel: "bounded-flow-v2" } as const;
+    f.source.addStroke(studioDrawElementToCrdtStroke("page-2", { id: "stroke-erase", type: "draw", mode: "eraser", points: [10, 20, 30, 40], pressures: [0.3, 0.8], stroke: "#123456", strokeWidth: 7, brush: "watercolor", eraseWithBrush: marker }));
+    const expected = reconcileStudioCrdtSceneGraphPages(f.pages, f.source.getStrokes({ includeDeleted: true }), f.source.getSceneElements({ includeDeleted: true }), f.source.getPages(true), f.source.getLayerGroups({ includeDeleted: true }));
+    const input = f.snapshot();
+    expect(materializeStudioAuthoringFromCrdt(input)).toEqual({ ...f.baseline, pagesList: expected.pages });
+    expect(readStudioCrdtScopedRecords(input).find((record) => record.id === "stroke-erase")?.value).toMatchObject({ mode: "eraser", eraseWithBrush: marker });
+    input.doc.destroy(); f.source.destroy();
+  });
   it("삭제·동일 ID 복원을 새 객체로 바꾸지 않고 원래 좌표와 raw 이력을 남긴다", () => {
     const f = fixture();
     f.source.addStroke(studioDrawElementToCrdtStroke("page-1", { id: "same-stroke", type: "draw", points: [1, 2, 3, 4], stroke: "#000", strokeWidth: 2 }));

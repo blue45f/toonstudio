@@ -3,6 +3,7 @@
  * The host owns state; this module owns the renderer-selection and live-surface transition seam.
  */
 import { flushSync } from "react-dom";
+import { isStudioBrushEraseStroke } from "../brush/studio-brush-erase-stroke";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioLiveSurfaceAdmission } from "./studio-live-surface-admission";
 
@@ -261,7 +262,9 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
         strokeAdmissionCommitFlushRef,
         () => flushSync(() => flushPendingStrokeCommitsRef.current()),
       );
-      const pixelDirect = isStudioPixelPencilRenderMode(next.brush);
+      // 브러시로 지우는 획은 그 모양을 아는 본문 레이어의 초안만 그린다.
+      const erasesWithBrush = isStudioBrushEraseStroke(next);
+      const pixelDirect = !erasesWithBrush && isStudioPixelPencilRenderMode(next.brush);
       const simpleStrokeGeometry = next.mode !== "eraser"
         && !next.fill
         && (next.symmetry?.type ?? "none") === "none";
@@ -478,7 +481,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
       }
       studioStrokeSurfaceRouteRef.current = strokeSurfaceRoute;
       const direct = strokeSurfaceRoute.kind !== "konva"
-        || pixelDirect || isDirectLiveDraftEl(next) || next.mode === "eraser";
+        || pixelDirect || isDirectLiveDraftEl(next) || (next.mode === "eraser" && !erasesWithBrush);
       liveDraftDirectRef.current = direct;
       liveStampDraftDirectRef.current = strokeSurfaceRoute.kind === "stamp";
       liveDynamicBrushDraftDirectRef.current = strokeSurfaceRoute.kind === "dynamic";

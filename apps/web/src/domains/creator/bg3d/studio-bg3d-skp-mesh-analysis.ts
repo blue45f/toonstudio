@@ -126,7 +126,21 @@ function countDegenerateTriangles(primitive: AnalysisPrimitive): number {
   return degenerate;
 }
 
-function weldPrimitives(primitives: readonly AnalysisPrimitive[]): {
+const WELD_INT32_BOUND = 0x7fff_fffe;
+
+function nextPowerOfTwo(value: number): number {
+  let cap = 16;
+  while (cap < value) cap *= 2;
+  return cap;
+}
+
+function hashInt32Triple(x: number, y: number, z: number): number {
+  let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  return h ^ (h >>> 13);
+}
+
+function weldPrimitivesStringFallback(primitives: readonly AnalysisPrimitive[]): {
   readonly welded: readonly Uint32Array[];
   readonly weldedCount: number;
 } {
@@ -134,9 +148,10 @@ function weldPrimitives(primitives: readonly AnalysisPrimitive[]): {
   const welded = primitives.map((primitive) => {
     const mapping = new Uint32Array(primitive.positions.length / 3);
     for (let vertex = 0; vertex < mapping.length; vertex += 1) {
-      const key = `${Math.round(primitive.positions[vertex * 3] * WELD_GRID_PER_METER)},${
-        Math.round(primitive.positions[vertex * 3 + 1] * WELD_GRID_PER_METER)},${
-        Math.round(primitive.positions[vertex * 3 + 2] * WELD_GRID_PER_METER)}`;
+      const offset = vertex * 3;
+      const key = `${Math.round(primitive.positions[offset] * WELD_GRID_PER_METER)},${
+        Math.round(primitive.positions[offset + 1] * WELD_GRID_PER_METER)},${
+        Math.round(primitive.positions[offset + 2] * WELD_GRID_PER_METER)}`;
       let id = ids.get(key);
       if (id === undefined) {
         id = ids.size;
@@ -149,34 +164,128 @@ function weldPrimitives(primitives: readonly AnalysisPrimitive[]): {
   return { welded, weldedCount: ids.size };
 }
 
-interface CoplanarTriEntry {
-  readonly u0: number;
-  readonly v0: number;
-  readonly u1: number;
-  readonly v1: number;
-  readonly u2: number;
-  readonly v2: number;
-  readonly minU: number;
-  readonly minV: number;
-  readonly maxU: number;
-  readonly maxV: number;
-  readonly cu: number;
-  readonly cv: number;
+function weldPrimitives(primitives: readonly AnalysisPrimitive[]): {
+  readonly welded: readonly Uint32Array[];
+  readonly weldedCount: number;
+} {
+  let totalVertices = 0;
+  for (const primitive of primitives) totalVertices += primitive.positions.length / 3;
+  if (totalVertices === 0) {
+    return { welded: primitives.map(() => new Uint32Array(0)), weldedCount: 0 };
+  }
+  const keysX = new Int32Array(totalVertices);
+  const keysY = new Int32Array(totalVertices);
+  const keysZ = new Int32Array(totalVertices);
+  let tableCap = nextPowerOfTwo(Math.max(16, totalVertices));
+  let mask = tableCap - 1;
+  let slotHead = new Int32Array(tableCap).fill(-1);
+  let weldedCount = 0;
+
+  const welded: Uint32Array[] = new Array(primitives.length);
+  for (let p = 0; p < primitives.length; p += 1) {
+    const positions = primitives[p].positions;
+    const vertexCount = positions.length / 3;
+    const mapping = new Uint32Array(vertexCount);
+    for (let vertex = 0; vertex < vertexCount; vertex += 1) {
+      const offset = vertex * 3;
+      const rawX = Math.round(positions[offset] * WELD_GRID_PER_METER);
+      const rawY = Math.round(positions[offset + 1] * WELD_GRID_PER_METER);
+      const rawZ = Math.round(positions[offset + 2] * WELD_GRID_PER_METER);
+      if (
+        !(rawX >= -WELD_INT32_BOUND && rawX <= WELD_INT32_BOUND)
+        || !(rawY >= -WELD_INT32_BOUND && rawY <= WELD_INT32_BOUND)
+        || !(rawZ >= -WELD_INT32_BOUND && rawZ <= WELD_INT32_BOUND)
+      ) {
+        return weldPrimitivesStringFallback(primitives);
+      }
+      // `| 0` normalizes -0 to 0 while preserving every integer in [-0x7fff_fffe, 0x7fff_fffe].
+      const qx = rawX | 0;
+      const qy = rawY | 0;
+      const qz = rawZ | 0;
+      let slot = hashInt32Triple(qx, qy, qz) & mask;
+      let id = slotHead[slot];
+      while (id !== -1) {
+        if (keysX[id] === qx && keysY[id] === qy && keysZ[id] === qz) break;
+        slot = (slot + 1) & mask;
+        id = slotHead[slot];
+      }
+      if (id === -1) {
+        id = weldedCount;
+        weldedCount += 1;
+        keysX[id] = qx;
+        keysY[id] = qy;
+        keysZ[id] = qz;
+        slotHead[slot] = id;
+        if (weldedCount * 2 >= tableCap) {
+          tableCap *= 2;
+          mask = tableCap - 1;
+          slotHead = new Int32Array(tableCap).fill(-1);
+          for (let existing = 0; existing < weldedCount; existing += 1) {
+            let nextSlot = hashInt32Triple(keysX[existing], keysY[existing], keysZ[existing]) & mask;
+            while (slotHead[nextSlot] !== -1) nextSlot = (nextSlot + 1) & mask;
+            slotHead[nextSlot] = existing;
+          }
+        }
+      }
+      mapping[vertex] = id;
+    }
+    welded[p] = mapping;
+  }
+  return { welded, weldedCount };
 }
 
 const PLANE_NORMAL_QUANT = 1e3;
 const PLANE_OFFSET_QUANT = 1e4;
 const COPLANAR_BUCKET_PAIR_CAP = 64;
 const STRICT_EPS = 1e-4;
+// 삼각형당 평탄 Float64 레이아웃: [u0, v0, u1, v1, u2, v2, minU, minV, maxU, maxV, cu, cv]
+const COPLANAR_TRI_STRIDE = 12;
+
+function growInt32Array(source: Int32Array, nextLength: number): Int32Array<ArrayBuffer> {
+  const grown = new Int32Array(nextLength);
+  grown.set(source);
+  return grown;
+}
+
+function growFloat64Array(source: Float64Array, nextLength: number): Float64Array<ArrayBuffer> {
+  const grown = new Float64Array(nextLength);
+  grown.set(source);
+  return grown;
+}
+
+function hashPlaneKey(normalKey: number, offsetKey: number): number {
+  const nLo = normalKey | 0;
+  const nHi = Math.floor(normalKey / 0x1_0000_0000) | 0;
+  const dLo = offsetKey | 0;
+  const dHi = Math.floor(offsetKey / 0x1_0000_0000) | 0;
+  let h =
+    Math.imul(nLo, 0x9e3779b1)
+    ^ Math.imul(nHi, 0x85ebca77)
+    ^ Math.imul(dLo, 0xc2b2ae3d)
+    ^ Math.imul(dHi, 0x27d4eb2f);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  return h ^ (h >>> 13);
+}
 
 function cross2d(ax: number, ay: number, bx: number, by: number, cx: number, cy: number): number {
   return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
 }
 
-function pointStrictlyInsideTriangle2d(px: number, py: number, tri: CoplanarTriEntry): boolean {
-  const c0 = cross2d(tri.u0, tri.v0, tri.u1, tri.v1, px, py);
-  const c1 = cross2d(tri.u1, tri.v1, tri.u2, tri.v2, px, py);
-  const c2 = cross2d(tri.u2, tri.v2, tri.u0, tri.v0, px, py);
+function pointStrictlyInsideTriangle2d(
+  px: number,
+  py: number,
+  triData: Float64Array,
+  triBase: number,
+): boolean {
+  const u0 = triData[triBase];
+  const v0 = triData[triBase + 1];
+  const u1 = triData[triBase + 2];
+  const v1 = triData[triBase + 3];
+  const u2 = triData[triBase + 4];
+  const v2 = triData[triBase + 5];
+  const c0 = cross2d(u0, v0, u1, v1, px, py);
+  const c1 = cross2d(u1, v1, u2, v2, px, py);
+  const c2 = cross2d(u2, v2, u0, v0, px, py);
   return (c0 > STRICT_EPS && c1 > STRICT_EPS && c2 > STRICT_EPS)
     || (c0 < -STRICT_EPS && c1 < -STRICT_EPS && c2 < -STRICT_EPS);
 }
@@ -199,49 +308,83 @@ function segmentsStrictlyIntersect2d(
     && ((o3 > STRICT_EPS && o4 < -STRICT_EPS) || (o3 < -STRICT_EPS && o4 > STRICT_EPS));
 }
 
-function trianglesOverlapInPlane2d(left: CoplanarTriEntry, right: CoplanarTriEntry): boolean {
+function trianglesOverlapInPlane2d(
+  triData: Float64Array,
+  leftBase: number,
+  rightBase: number,
+): boolean {
   if (
-    left.maxU <= right.minU + STRICT_EPS
-    || right.maxU <= left.minU + STRICT_EPS
-    || left.maxV <= right.minV + STRICT_EPS
-    || right.maxV <= left.minV + STRICT_EPS
+    triData[leftBase + 8] <= triData[rightBase + 6] + STRICT_EPS
+    || triData[rightBase + 8] <= triData[leftBase + 6] + STRICT_EPS
+    || triData[leftBase + 9] <= triData[rightBase + 7] + STRICT_EPS
+    || triData[rightBase + 9] <= triData[leftBase + 7] + STRICT_EPS
   ) {
     return false;
   }
+  const lu0 = triData[leftBase];
+  const lv0 = triData[leftBase + 1];
+  const lu1 = triData[leftBase + 2];
+  const lv1 = triData[leftBase + 3];
+  const lu2 = triData[leftBase + 4];
+  const lv2 = triData[leftBase + 5];
+  const lcu = triData[leftBase + 10];
+  const lcv = triData[leftBase + 11];
+  const ru0 = triData[rightBase];
+  const rv0 = triData[rightBase + 1];
+  const ru1 = triData[rightBase + 2];
+  const rv1 = triData[rightBase + 3];
+  const ru2 = triData[rightBase + 4];
+  const rv2 = triData[rightBase + 5];
+  const rcu = triData[rightBase + 10];
+  const rcv = triData[rightBase + 11];
   // 동일/겹친 중심점(중복 면·양면 겹침) 또는 한쪽 중심/꼭짓점이 다른 삼각형 내부에 엄격히 포함
   if (
-    (Math.abs(left.cu - right.cu) <= 1e-3 && Math.abs(left.cv - right.cv) <= 1e-3)
-    || pointStrictlyInsideTriangle2d(left.cu, left.cv, right)
-    || pointStrictlyInsideTriangle2d(right.cu, right.cv, left)
-    || pointStrictlyInsideTriangle2d(left.u0, left.v0, right)
-    || pointStrictlyInsideTriangle2d(left.u1, left.v1, right)
-    || pointStrictlyInsideTriangle2d(left.u2, left.v2, right)
-    || pointStrictlyInsideTriangle2d(right.u0, right.v0, left)
-    || pointStrictlyInsideTriangle2d(right.u1, right.v1, left)
-    || pointStrictlyInsideTriangle2d(right.u2, right.v2, left)
+    (Math.abs(lcu - rcu) <= 1e-3 && Math.abs(lcv - rcv) <= 1e-3)
+    || pointStrictlyInsideTriangle2d(lcu, lcv, triData, rightBase)
+    || pointStrictlyInsideTriangle2d(rcu, rcv, triData, leftBase)
+    || pointStrictlyInsideTriangle2d(lu0, lv0, triData, rightBase)
+    || pointStrictlyInsideTriangle2d(lu1, lv1, triData, rightBase)
+    || pointStrictlyInsideTriangle2d(lu2, lv2, triData, rightBase)
+    || pointStrictlyInsideTriangle2d(ru0, rv0, triData, leftBase)
+    || pointStrictlyInsideTriangle2d(ru1, rv1, triData, leftBase)
+    || pointStrictlyInsideTriangle2d(ru2, rv2, triData, leftBase)
   ) {
     return true;
   }
-  const leftEdges: readonly (readonly [number, number, number, number])[] = [
-    [left.u0, left.v0, left.u1, left.v1],
-    [left.u1, left.v1, left.u2, left.v2],
-    [left.u2, left.v2, left.u0, left.v0],
-  ];
-  const rightEdges: readonly (readonly [number, number, number, number])[] = [
-    [right.u0, right.v0, right.u1, right.v1],
-    [right.u1, right.v1, right.u2, right.v2],
-    [right.u2, right.v2, right.u0, right.v0],
-  ];
-  for (const [ax, ay, bx, by] of leftEdges) {
-    for (const [cx, cy, dx, dy] of rightEdges) {
-      if (segmentsStrictlyIntersect2d(ax, ay, bx, by, cx, cy, dx, dy)) return true;
-    }
-  }
-  return false;
+  return (
+    segmentsStrictlyIntersect2d(lu0, lv0, lu1, lv1, ru0, rv0, ru1, rv1)
+    || segmentsStrictlyIntersect2d(lu0, lv0, lu1, lv1, ru1, rv1, ru2, rv2)
+    || segmentsStrictlyIntersect2d(lu0, lv0, lu1, lv1, ru2, rv2, ru0, rv0)
+    || segmentsStrictlyIntersect2d(lu1, lv1, lu2, lv2, ru0, rv0, ru1, rv1)
+    || segmentsStrictlyIntersect2d(lu1, lv1, lu2, lv2, ru1, rv1, ru2, rv2)
+    || segmentsStrictlyIntersect2d(lu1, lv1, lu2, lv2, ru2, rv2, ru0, rv0)
+    || segmentsStrictlyIntersect2d(lu2, lv2, lu0, lv0, ru0, rv0, ru1, rv1)
+    || segmentsStrictlyIntersect2d(lu2, lv2, lu0, lv0, ru1, rv1, ru2, rv2)
+    || segmentsStrictlyIntersect2d(lu2, lv2, lu0, lv0, ru2, rv2, ru0, rv0)
+  );
 }
 
 function countCoplanarZFightingPairs(primitives: readonly AnalysisPrimitive[]): number {
-  const buckets = new Map<string, CoplanarTriEntry[]>();
+  let totalTriangles = 0;
+  for (const primitive of primitives) totalTriangles += primitive.indices.length / 3;
+  if (totalTriangles === 0) return 0;
+
+  let bucketCap = Math.max(16, Math.min(totalTriangles, 4096));
+  let bucketTableCap = nextPowerOfTwo(Math.max(32, bucketCap * 2));
+  let bucketMask = bucketTableCap - 1;
+  let slotBucket = new Int32Array(bucketTableCap).fill(-1);
+  let bucketNormal = new Float64Array(bucketCap);
+  let bucketOffset = new Float64Array(bucketCap);
+  let bucketHead = new Int32Array(bucketCap);
+  let bucketTail = new Int32Array(bucketCap);
+  let bucketCounts = new Int32Array(bucketCap);
+  let bucketTotal = 0;
+
+  let triCap = Math.max(16, Math.min(totalTriangles, 16_384));
+  let triData = new Float64Array(triCap * COPLANAR_TRI_STRIDE);
+  let triNext = new Int32Array(triCap);
+  let triTotal = 0;
+
   for (const primitive of primitives) {
     const { positions, indices } = primitive;
     for (let index = 0; index < indices.length; index += 3) {
@@ -279,45 +422,112 @@ function countCoplanarZFightingPairs(primitives: readonly AnalysisPrimitive[]): 
         nz = -nz;
       }
       const d = nx * ax + ny * ay + nz * az;
-      const key = `${Math.round(nx * PLANE_NORMAL_QUANT)},${Math.round(ny * PLANE_NORMAL_QUANT)},${Math.round(nz * PLANE_NORMAL_QUANT)},${Math.round(d * PLANE_OFFSET_QUANT)}`;
+      const qnx = Math.round(nx * PLANE_NORMAL_QUANT);
+      const qny = Math.round(ny * PLANE_NORMAL_QUANT);
+      const qnz = Math.round(nz * PLANE_NORMAL_QUANT);
+      const qd = Math.round(d * PLANE_OFFSET_QUANT);
+      // 법선 각 성분은 [-1000, 1000]이므로 base-4096 패킹 시 36비트 미만으로 IEEE-754 double에 정확히 담긴다.
+      const normalKey = ((qnx + 1000) * 4096 + (qny + 1000)) * 4096 + (qnz + 1000);
+      const offsetKey = qd === 0 ? 0 : qd;
+
+      let slot = hashPlaneKey(normalKey, offsetKey) & bucketMask;
+      let bucketId = slotBucket[slot];
+      while (bucketId !== -1) {
+        if (bucketNormal[bucketId] === normalKey && bucketOffset[bucketId] === offsetKey) break;
+        slot = (slot + 1) & bucketMask;
+        bucketId = slotBucket[slot];
+      }
+      if (bucketId === -1) {
+        if (bucketTotal === bucketCap) {
+          bucketCap *= 2;
+          bucketNormal = growFloat64Array(bucketNormal, bucketCap);
+          bucketOffset = growFloat64Array(bucketOffset, bucketCap);
+          bucketHead = growInt32Array(bucketHead, bucketCap);
+          bucketTail = growInt32Array(bucketTail, bucketCap);
+          bucketCounts = growInt32Array(bucketCounts, bucketCap);
+        }
+        bucketId = bucketTotal;
+        bucketTotal += 1;
+        bucketNormal[bucketId] = normalKey;
+        bucketOffset[bucketId] = offsetKey;
+        bucketHead[bucketId] = -1;
+        bucketTail[bucketId] = -1;
+        bucketCounts[bucketId] = 0;
+        slotBucket[slot] = bucketId;
+        if (bucketTotal * 2 >= bucketTableCap) {
+          bucketTableCap *= 2;
+          bucketMask = bucketTableCap - 1;
+          slotBucket = new Int32Array(bucketTableCap).fill(-1);
+          for (let existing = 0; existing < bucketTotal; existing += 1) {
+            let nextSlot = hashPlaneKey(bucketNormal[existing], bucketOffset[existing]) & bucketMask;
+            while (slotBucket[nextSlot] !== -1) nextSlot = (nextSlot + 1) & bucketMask;
+            slotBucket[nextSlot] = existing;
+          }
+        }
+      } else if (bucketCounts[bucketId] >= COPLANAR_BUCKET_PAIR_CAP) {
+        continue;
+      }
+
       // 주 법선 축을 제외하고 2D 평면 (u, v)로 정사영해 면 내부 실제 겹침만 판정한다.
       const absX = Math.abs(nx);
       const absY = Math.abs(ny);
       const absZ = Math.abs(nz);
-      const [u0, v0, u1, v1, u2, v2] =
-        absX >= absY && absX >= absZ
-          ? [ay, az, by, bz, cyp, czp]
-          : absY >= absZ
-            ? [ax, az, bx, bz, cxp, czp]
-            : [ax, ay, bx, by, cxp, cyp];
-      const entry: CoplanarTriEntry = {
-        u0,
-        v0,
-        u1,
-        v1,
-        u2,
-        v2,
-        minU: Math.min(u0, u1, u2),
-        minV: Math.min(v0, v1, v2),
-        maxU: Math.max(u0, u1, u2),
-        maxV: Math.max(v0, v1, v2),
-        cu: (u0 + u1 + u2) / 3,
-        cv: (v0 + v1 + v2) / 3,
-      };
-      const list = buckets.get(key);
-      if (list) list.push(entry);
-      else buckets.set(key, [entry]);
+      let u0: number;
+      let v0: number;
+      let u1: number;
+      let v1: number;
+      let u2: number;
+      let v2: number;
+      if (absX >= absY && absX >= absZ) {
+        u0 = ay; v0 = az; u1 = by; v1 = bz; u2 = cyp; v2 = czp;
+      } else if (absY >= absZ) {
+        u0 = ax; v0 = az; u1 = bx; v1 = bz; u2 = cxp; v2 = czp;
+      } else {
+        u0 = ax; v0 = ay; u1 = bx; v1 = by; u2 = cxp; v2 = cyp;
+      }
+
+      if (triTotal === triCap) {
+        triCap *= 2;
+        triData = growFloat64Array(triData, triCap * COPLANAR_TRI_STRIDE);
+        triNext = growInt32Array(triNext, triCap);
+      }
+      const triIdx = triTotal;
+      triTotal += 1;
+      const base = triIdx * COPLANAR_TRI_STRIDE;
+      triData[base] = u0;
+      triData[base + 1] = v0;
+      triData[base + 2] = u1;
+      triData[base + 3] = v1;
+      triData[base + 4] = u2;
+      triData[base + 5] = v2;
+      triData[base + 6] = u0 < u1 ? (u0 < u2 ? u0 : u2) : (u1 < u2 ? u1 : u2);
+      triData[base + 7] = v0 < v1 ? (v0 < v2 ? v0 : v2) : (v1 < v2 ? v1 : v2);
+      triData[base + 8] = u0 > u1 ? (u0 > u2 ? u0 : u2) : (u1 > u2 ? u1 : u2);
+      triData[base + 9] = v0 > v1 ? (v0 > v2 ? v0 : v2) : (v1 > v2 ? v1 : v2);
+      triData[base + 10] = (u0 + u1 + u2) / 3;
+      triData[base + 11] = (v0 + v1 + v2) / 3;
+      triNext[triIdx] = -1;
+      const head = bucketHead[bucketId];
+      if (head === -1) {
+        bucketHead[bucketId] = triIdx;
+        bucketTail[bucketId] = triIdx;
+      } else {
+        triNext[bucketTail[bucketId]] = triIdx;
+        bucketTail[bucketId] = triIdx;
+      }
+      bucketCounts[bucketId] += 1;
     }
   }
+
   let pairs = 0;
-  for (const list of buckets.values()) {
-    if (list.length < 2) continue;
-    const limit = Math.min(list.length, COPLANAR_BUCKET_PAIR_CAP);
-    for (let i = 0; i < limit; i += 1) {
-      const left = list[i]!;
-      for (let j = i + 1; j < limit; j += 1) {
-        const right = list[j]!;
-        if (trianglesOverlapInPlane2d(left, right)) pairs += 1;
+  for (let b = 0; b < bucketTotal; b += 1) {
+    if (bucketCounts[b] < 2) continue;
+    for (let leftIdx = bucketHead[b]; leftIdx !== -1; leftIdx = triNext[leftIdx]) {
+      const leftBase = leftIdx * COPLANAR_TRI_STRIDE;
+      for (let rightIdx = triNext[leftIdx]; rightIdx !== -1; rightIdx = triNext[rightIdx]) {
+        if (trianglesOverlapInPlane2d(triData, leftBase, rightIdx * COPLANAR_TRI_STRIDE)) {
+          pairs += 1;
+        }
       }
     }
   }

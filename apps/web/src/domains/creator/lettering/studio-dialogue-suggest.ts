@@ -345,94 +345,6 @@ export function splitDialogueIntoWebtoonBubbles(
   return Object.freeze(bubbles);
 }
 
-export type GlobalWebtoonLocaleCode = "ko" | "en" | "ja" | "es";
-
-export interface GlobalLocalizedDialogueEntry {
-  readonly locale: GlobalWebtoonLocaleCode;
-  readonly localeLabel: string;
-  readonly localizedText: string;
-  readonly bubbleExpansionRatio: number;
-  readonly letteringNote: string;
-}
-
-/**
- * 글로벌 K-웹툰 연재를 위해 한국어 대사의 영어(EN)·일본어(JA)·스페인어(ES) 현지화 대사 초안과
- * 언어별 말풍선 식자(Typesetting) 팽창률 가이드를 결정적으로 생성한다.
- */
-export function buildGlobalLocalizedDialoguePreview(
-  rawText: string,
-  options: DialogueLocalRecommendOptions = {},
-): readonly GlobalLocalizedDialogueEntry[] {
-  const cleaned = rawText.replace(/\s+/gu, " ").trim() || "여기서 멈출 수는 없어.";
-  const emotion =
-    options.emotion ??
-    (/끝낸다|책임져|멈추지|절대/u.test(cleaned)
-      ? "rage"
-      : /사실이야|설마|그럴 리가|잠깐/u.test(cleaned)
-        ? "shock"
-        : /미안|눈물|그만/u.test(cleaned)
-          ? "sorrow"
-          : /해냈어|만나게|다행/u.test(cleaned)
-            ? "joy"
-            : "determination");
-
-  const enByEmotion: Readonly<Record<NonNullable<DialogueLocalRecommendOptions["emotion"]>, string>> = {
-    rage: "There's no turning back now—I'm ending this right here!",
-    shock: "Wait... Are you telling me what's in front of my eyes is real?!",
-    sorrow: "I'm sorry... If only I had realized the truth a little sooner.",
-    joy: "It's really you! We finally made it through!",
-    determination: "No matter the cost, I won't let this chance slip away.",
-    calm: "Take your time and tell me why you came all this way.",
-  };
-  const jaByEmotion: Readonly<Record<NonNullable<DialogueLocalRecommendOptions["emotion"]>, string>> = {
-    rage: "もう後戻りはしない。ここで決着をつける！",
-    shock: "待って…今目の前にあるこれ、本当に現実なの！？",
-    sorrow: "ごめん…あの時もう少し早く気づけていれば。",
-    joy: "本当に君なんだね！ついにやり遂げたよ！",
-    determination: "どんな代償を払っても、この好機だけは絶対に逃さない。",
-    calm: "ゆっくり話してみて。どうしてここまで来たのか。",
-  };
-  const esByEmotion: Readonly<Record<NonNullable<DialogueLocalRecommendOptions["emotion"]>, string>> = {
-    rage: "¡Ya no hay vuelta atrás, terminaré con esto aquí mismo!",
-    shock: "¡¿Espera... me estás diciendo que esto es real?!",
-    sorrow: "Lo siento... si tan solo lo hubiera sabido un poco antes.",
-    joy: "¡De verdad eres tú! ¡Por fin lo logramos!",
-    determination: "Sin importar el precio, no dejaré escapar esta oportunidad.",
-    calm: "Cuéntame con calma por qué viniste hasta aquí.",
-  };
-
-  return Object.freeze([
-    {
-      locale: "ko",
-      localeLabel: "한국어 (원문)",
-      localizedText: cleaned,
-      bubbleExpansionRatio: 1.0,
-      letteringNote: "모바일 가독성을 위해 줄당 12~14자 내외 중앙 정렬을 권장해요.",
-    },
-    {
-      locale: "en",
-      localeLabel: "English (북미·글로벌)",
-      localizedText: enByEmotion[emotion],
-      bubbleExpansionRatio: 1.35,
-      letteringNote: "영문 식자는 원문 대비 폭이 약 35% 넓어지므로 가로 타원형 말풍선 여백을 확보하세요.",
-    },
-    {
-      locale: "ja",
-      localeLabel: "日本語 (일본 라인망가·픽코마)",
-      localizedText: jaByEmotion[emotion],
-      bubbleExpansionRatio: 1.05,
-      letteringNote: "일본어 세로쓰기(타테구미) 전환 시 세로형 말풍선 비율이 유리해요.",
-    },
-    {
-      locale: "es",
-      localeLabel: "Español (중남미·유럽)",
-      localizedText: esByEmotion[emotion],
-      bubbleExpansionRatio: 1.42,
-      letteringNote: "스페인어는 어절이 길어 말풍선 상하 여백을 40% 이상 여유 있게 잡는 것이 좋아요.",
-    },
-  ]);
-}
-
 export type CharacterVoiceArchetype =
   | "cold-strategist"
   | "passionate-hero"
@@ -455,10 +367,7 @@ export interface CharacterVoiceExchangeRecommendation {
   readonly partnerName: string;
   readonly archetype: CharacterVoiceArchetype;
   readonly speechEndingStyle: "해체/반말" | "하십시오/격식체" | "해요체";
-  readonly voiceConsistencyScore: number;
   readonly beats: readonly CharacterVoiceExchangeBeat[];
-  readonly scriptBlock: string;
-  readonly pacingAdvice: string;
 }
 
 /**
@@ -488,7 +397,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           readonly text: string;
           readonly sfx: string;
         }[];
-        readonly pacingAdvice: string;
       }
     >
   > = {
@@ -514,7 +422,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "터억",
         },
       ],
-      pacingAdvice: "짧고 단호한 평서문 뒤 상대방의 경악 리액션 컷을 붙여 지략전의 쾌감을 극대화하세요.",
     },
     "passionate-hero": {
       speechEndingStyle: "해체/반말",
@@ -538,7 +445,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "부우웅",
         },
       ],
-      pacingAdvice: "외침 말풍선과 대각선 타격 효과음(콰아앙)을 함께 배치해 스크롤 속도감을 높이세요.",
     },
     "warm-healer": {
       speechEndingStyle: "해요체",
@@ -562,7 +468,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "사르르",
         },
       ],
-      pacingAdvice: "부드러운 해요체 대사 사이에는 여백이 넓은 클로즈업 컷을 배치해 감정 여운을 살리세요.",
     },
     "cynical-rival": {
       speechEndingStyle: "해체/반말",
@@ -586,7 +491,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "번쩍",
         },
       ],
-      pacingAdvice: "2인 대치 역샷(Two-shot) 구도에서 좌우 말풍선을 엇갈리게 배치해 신경전 텐션을 강조하세요.",
     },
     "noble-formal": {
       speechEndingStyle: "하십시오/격식체",
@@ -610,7 +514,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "스산",
         },
       ],
-      pacingAdvice: "로맨스판타지·사극 격식체 대사는 문장이 길어지기 쉬우므로 말풍선 2단 분할을 적극 활용하세요.",
     },
   };
 
@@ -629,25 +532,12 @@ export function recommendCharacterVoiceDialogueExchange(input: {
     });
   });
 
-  const scriptBlock = beats
-    .map((beat) =>
-      formatDialogueSuggestionLine({
-        speaker: beat.speaker,
-        text: beat.text,
-        kind: beat.kind,
-      }),
-    )
-    .join("\n");
-
   return Object.freeze({
     protagonistName,
     partnerName,
     archetype,
     speechEndingStyle: selected.speechEndingStyle,
-    voiceConsistencyScore: 96,
     beats: Object.freeze(beats),
-    scriptBlock,
-    pacingAdvice: selected.pacingAdvice,
   });
 }
 

@@ -48,7 +48,7 @@ import {
   serializeStudioVrmSceneDocument,
 } from "../contracts/studio-vrm-scene-document";
 
-const STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER = 10_000;
+export const STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER = 10_000;
 
 export { STUDIO_PROJECT_MAX_PAGES };
 export const STUDIO_PROJECT_MAX_CANVAS_HEIGHT = 100_000;
@@ -63,7 +63,7 @@ const OptionalAiProvenanceSchema = z
 const ProjectPageSchema = z
   .object({
     id: z.string().min(1),
-    elements: z.array(z.unknown()).max(10_000),
+    elements: z.array(z.unknown()).max(STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER),
     bg: z.string(),
     bgGrad: z.array(z.string()).nullable(),
     canvasW: z.number().int().min(STUDIO_CANVAS_MIN_WIDTH).max(STUDIO_CANVAS_MAX_WIDTH).optional(),

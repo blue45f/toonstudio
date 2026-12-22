@@ -476,7 +476,7 @@ export function analyzeTensionMap(inputs: readonly TensionCutInput[]): TensionMa
 /**
  * 콘티 계획(대본 → 컷 계획) → 텐션 맵 입력.
  * 계획에는 px 값이 없어 `panelHeightRatio × 기준 높이`, 컷 사이 여백은 고정 가정값을 쓴다
- * (`TENSION_MAP_CONFIG.plan`, 휴리스틱). 대사가 있는 컷은 말풍선 1개로 센다.
+ * (`TENSION_MAP_CONFIG.plan`, 휴리스틱). 말풍선은 컷에 적힌 대사와 나레이션을 하나씩 센다.
  */
 export function tensionCutsFromStoryboardPlan(
   plan: readonly StoryboardCutPlan[],
@@ -493,7 +493,7 @@ export function tensionCutsFromStoryboardPlan(
         ? Math.round(cut.panelHeightRatio * referencePanelHeightPx)
         : undefined,
     gutterBeforePx: index === 0 ? 0 : assumedGutterPx,
-    dialogueCount: cut.dialogue ? 1 : 0,
+    dialogueCount: [cut.dialogue, cut.narration].filter(Boolean).length + (cut.replies?.length ?? 0),
   }));
 }
 

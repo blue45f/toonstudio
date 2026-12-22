@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { buildScopedTsconfig, collectChangedTypecheckTargets } from "./lib/typecheck-changed-scope.mjs";
 
@@ -79,6 +81,50 @@ test("package.json의 dependencies/exports/type 변경 또는 git show 실패는
     },
   });
   assert.equal(errorResult.mode, "fallback-full");
+});
+
+const SKIA_PACKAGE = "packages/studio-engine-skia";
+
+function createSkiaPackageFixture(t, source) {
+  const cwd = mkdtempSync(join(tmpdir(), "typecheck-scope-skia-"));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(cwd, { recursive: true, force: true }));
+  for (const dir of [SKIA_PACKAGE, "packages/studio-engine-registry"]) mkdirSync(join(cwd, dir, "src"), { recursive: true });
+  writeFileSync(join(cwd, "tsconfig.json"), "{}\n");
+  writeFileSync(join(cwd, SKIA_PACKAGE, "tsconfig.json"), JSON.stringify({
+    compilerOptions: { composite: true, strict: true, rootDir: "src", outDir: "../../out", types: [] }, include: ["src"],
+  }));
+  writeFileSync(join(cwd, SKIA_PACKAGE, "src/render.ts"), source);
+  writeFileSync(join(cwd, "packages/studio-engine-registry/src/index.ts"), "export const ok = 1;\n");
+  return cwd;
+}
+
+test("웹 설정으로 검사할 수 없는 Skia 엔진 패키지는 웹 대상에서 빼는 만큼 자기 설정 검사 대상이 된다", (t) => {
+  const cwd = createSkiaPackageFixture(t, "export const ok = 1;\n");
+  const skiaFile = `${SKIA_PACKAGE}/src/render.ts`;
+  const otherFile = "packages/studio-engine-registry/src/index.ts";
+  const mixed = collectChangedTypecheckTargets({ cwd, explicitFiles: [skiaFile, otherFile] });
+  assert.deepEqual([mixed.files, mixed.ownProjects], [[join(cwd, otherFile)], [SKIA_PACKAGE]]);
+  const alone = collectChangedTypecheckTargets({ cwd, explicitFiles: [skiaFile] });
+  assert.deepEqual([alone.mode, alone.ownProjects], ["empty", [SKIA_PACKAGE]]);
+  const config = collectChangedTypecheckTargets({ cwd, explicitFiles: [`${SKIA_PACKAGE}/tsconfig.json`] });
+  assert.deepEqual([config.mode, config.ownProjects], ["fallback-full", [SKIA_PACKAGE]]);
+  assert.deepEqual(collectChangedTypecheckTargets({ cwd, explicitFiles: [otherFile] }).ownProjects, []);
+});
+
+test("변경 범위 검사 명령은 Skia 엔진 패키지만 바뀌어도 그 패키지의 타입 오류에서 실패한다", (t) => {
+  const check = (source) => {
+    const cwd = createSkiaPackageFixture(t, source);
+    return spawnSync(process.execPath, [
+      fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url)),
+      "--changed-only", "--project", join(cwd, "tsconfig.json"), `--changed-files=${SKIA_PACKAGE}/src/render.ts`,
+    ], { cwd, encoding: "utf8", env: { ...process.env, CI: "", GITHUB_ACTIONS: "" } });
+  };
+  const passed = check("export const radius: number = 1;\n");
+  assert.equal(passed.status, 0, passed.stdout + passed.stderr);
+  assert.match(passed.stdout, /packages\/studio-engine-skia/u);
+  const failed = check('export const radius: number = "굵게";\n');
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stdout, /render\.ts.*TS2322/u);
 });
 
 test("buildScopedTsconfig는 node 타입이 설치돼 있으면 넣고, 원본이 types를 정했으면 그대로 둔다", (t) => {

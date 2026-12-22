@@ -1,6 +1,7 @@
 import type { StudioBg3dLtRasterInput, StudioBg3dLtRasterLayer } from "./studio-bg3d-lt-render";
 import type { StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 import { parseStudioBg3dSixPassLtSettings } from "../contracts/studio-bg3d-six-pass-settings";
+import { tryWasmAssembleSixPassLtLayers } from "../wasm64/scene3d-accelerator/scene3d-wasm64-bvh-lt-ops";
 import { buildSketchUpWebtoonSixPassLtRecipe } from "./studio-bg3d-six-pass-lt-recipe";
 
 const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x01020304]).buffer)[0] === 0x04;
@@ -17,7 +18,7 @@ export function isStudioBg3dSixPassLtSettings(value: unknown): value is StudioBg
   return parseStudioBg3dSixPassLtSettings(value) !== null;
 }
 
-export function assertStudioBg3dSixPassLtInput(input: StudioBg3dLtRasterInput, settings: StudioBg3dSixPassLtSettings): void {
+function assertSixPassLtHeader(input: StudioBg3dLtRasterInput, settings: StudioBg3dSixPassLtSettings): number {
   if (!isStudioBg3dSixPassLtSettings(settings)) throw new RangeError("6패스 LT 설정을 확인하지 못했어요.");
   const pixels = input.width * input.height;
   for (const data of [input.flatColorRgba, input.shadowRgba]) {
@@ -30,8 +31,14 @@ export function assertStudioBg3dSixPassLtInput(input: StudioBg3dLtRasterInput, s
     || typeof input.linearDepthFarMeters !== "number" || !Number.isFinite(input.linearDepthFarMeters) || input.linearDepthFarMeters <= input.linearDepthNearMeters) {
     throw new RangeError("6패스 LT에는 선형 깊이와 카메라 near/far가 필요해요.");
   }
+  return pixels;
+}
+
+export function assertStudioBg3dSixPassLtInput(input: StudioBg3dLtRasterInput, settings: StudioBg3dSixPassLtSettings): void {
+  const pixels = assertSixPassLtHeader(input, settings);
+  const linearDepth = input.linearDepth!;
   for (let pixel = 0; pixel < pixels; pixel += 1) {
-    const value = input.linearDepth[pixel];
+    const value = linearDepth[pixel];
     if (!Number.isFinite(value) || value < 0 || value > 1) throw new RangeError("6패스 선형 깊이는 0..1이어야 해요.");
   }
 }
@@ -46,51 +53,77 @@ export function assembleStudioBg3dSixPassLtLayers(
     readonly mainLayer: StudioBg3dLtRasterLayer | null;
   },
 ): readonly StudioBg3dLtRasterLayer[] {
-  assertStudioBg3dSixPassLtInput(input, settings);
+  const pixelCount = assertSixPassLtHeader(input, settings);
   const { flatColorRgba, shadowRgba, linearDepth, linearDepthNearMeters: near, linearDepthFarMeters: far } = input;
   if (!flatColorRgba || !shadowRgba || !linearDepth || near === undefined || far === undefined) throw new Error("6패스 캡처가 없어요.");
-  const pixelCount = input.width * input.height;
-  const color = new Uint8ClampedArray(flatColorRgba);
-  const shadow = new Uint8ClampedArray(color.length);
-  const depth = new Uint8ClampedArray(color.length);
-  const color32 = new Uint32Array(color.buffer);
-  const depth32 = IS_LITTLE_ENDIAN ? new Uint32Array(depth.buffer) : null;
   const tintR = Number.parseInt(settings.fogTintHex.slice(1, 3), 16);
   const tintG = Number.parseInt(settings.fogTintHex.slice(3, 5), 16);
   const tintB = Number.parseInt(settings.fogTintHex.slice(5, 7), 16);
   const tintPacked = tintR | (tintG << 8) | (tintB << 16);
-  const depthRange = far - near;
   const fogNear = settings.fogNearMeters;
   const fogFar = settings.fogFarMeters;
-  const invFogRange = 1 / (fogFar - fogNear);
 
-  for (let pixel = 0; pixel < pixelCount; pixel += 1) {
-    const offset = pixel * 4;
-    const sourceAlpha = color[offset + 3];
-    if (!sourceAlpha) {
-      color32[pixel] = 0;
-      continue;
+  let color: Uint8ClampedArray;
+  let shadow: Uint8ClampedArray;
+  let depth: Uint8ClampedArray;
+  const wasmLayers = tryWasmAssembleSixPassLtLayers({
+    pixelCount,
+    flatColorRgba,
+    shadowRgba,
+    linearDepth,
+    near,
+    far,
+    fogNear,
+    fogFar,
+    tintRgbPacked: tintPacked,
+  });
+  if (wasmLayers && !wasmLayers.ok) {
+    throw new RangeError("6패스 선형 깊이는 0..1이어야 해요.");
+  }
+  if (wasmLayers?.ok) {
+    color = wasmLayers.color;
+    shadow = wasmLayers.shadow;
+    depth = wasmLayers.depth;
+  } else {
+    for (let pixel = 0; pixel < pixelCount; pixel += 1) {
+      const value = linearDepth[pixel];
+      if (!Number.isFinite(value) || value < 0 || value > 1) throw new RangeError("6패스 선형 깊이는 0..1이어야 해요.");
     }
-    const shadowAlpha = shadowRgba[offset + 3];
-    if (shadowAlpha) {
-      shadow[offset + 3] = multiplyStudioBg3dByteRounded(shadowAlpha, sourceAlpha);
-    }
-    const distance = near + (linearDepth[pixel] ?? 0) * depthRange;
-    let depthAlpha: number;
-    if (distance <= fogNear) {
-      depthAlpha = 0;
-    } else if (distance >= fogFar) {
-      depthAlpha = sourceAlpha;
-    } else {
-      depthAlpha = Math.round((distance - fogNear) * invFogRange * sourceAlpha);
-    }
-    if (depth32) {
-      depth32[pixel] = (tintPacked | (depthAlpha << 24)) >>> 0;
-    } else {
-      depth[offset] = tintR;
-      depth[offset + 1] = tintG;
-      depth[offset + 2] = tintB;
-      depth[offset + 3] = depthAlpha;
+    color = new Uint8ClampedArray(flatColorRgba);
+    shadow = new Uint8ClampedArray(color.length);
+    depth = new Uint8ClampedArray(color.length);
+    const color32 = new Uint32Array(color.buffer);
+    const depth32 = IS_LITTLE_ENDIAN ? new Uint32Array(depth.buffer) : null;
+    const depthRange = far - near;
+    const invFogRange = 1 / (fogFar - fogNear);
+    for (let pixel = 0; pixel < pixelCount; pixel += 1) {
+      const offset = pixel * 4;
+      const sourceAlpha = color[offset + 3];
+      if (!sourceAlpha) {
+        color32[pixel] = 0;
+        continue;
+      }
+      const shadowAlpha = shadowRgba[offset + 3];
+      if (shadowAlpha) {
+        shadow[offset + 3] = multiplyStudioBg3dByteRounded(shadowAlpha, sourceAlpha);
+      }
+      const distance = near + (linearDepth[pixel] ?? 0) * depthRange;
+      let depthAlpha: number;
+      if (distance <= fogNear) {
+        depthAlpha = 0;
+      } else if (distance >= fogFar) {
+        depthAlpha = sourceAlpha;
+      } else {
+        depthAlpha = Math.round((distance - fogNear) * invFogRange * sourceAlpha);
+      }
+      if (depth32) {
+        depth32[pixel] = (tintPacked | (depthAlpha << 24)) >>> 0;
+      } else {
+        depth[offset] = tintR;
+        depth[offset + 1] = tintG;
+        depth[offset + 2] = tintB;
+        depth[offset + 3] = depthAlpha;
+      }
     }
   }
   const dataByRole = {

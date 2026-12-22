@@ -25,6 +25,7 @@ import {
   settleVrmPhysics,
   countSpringBoneJoints,
 } from "./studio-vrm-physics";
+import { pinOutOfReachText } from "./studio-vrm-pin-status-text";
 import {
   bakeStudioVrmRuntimePose,
 } from "./studio-vrm-pose-bake";
@@ -103,6 +104,7 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
     acquireVrmCaptureHelperLease,
     cancelPendingPoseShare,
     persistentIkCaptureIsReady,
+    persistentIkReconciling,
     proportionRigCaptureIsReady,
     avatarForgeFaceCaptureIsReady,
     activeLibraryEntry,
@@ -128,7 +130,9 @@ export function useStudioVrmPoserShare(h: StudioVrmPoserAfterPoseLibrary) {
       return;
     }
     if (!persistentIkCaptureIsReady()) {
-      setJointHandleStatus("손·발 고정점을 현재 포즈에 맞추는 중이에요. 완료 후 다시 공유해 주세요.");
+      setJointHandleStatus(persistentIkReconciling
+        ? "손·발 고정점을 현재 포즈에 맞추는 중이에요. 완료 후 다시 공유해 주세요."
+        : pinOutOfReachText());
       return;
     }
     if (!proportionRigCaptureIsReady()) {

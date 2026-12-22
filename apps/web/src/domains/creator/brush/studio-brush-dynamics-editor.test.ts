@@ -13,6 +13,7 @@ import {
   studioBrushDynamicsActiveMappingCount,
   studioBrushDynamicsPresetMatch,
   updateStudioBrushDynamicsGrain,
+  updateStudioBrushDynamicsLiftTail,
   updateStudioBrushDynamicsJitter,
   updateStudioBrushDynamicsMapping,
   updateStudioBrushDynamicsPropertyBase,
@@ -180,5 +181,14 @@ describe("studio brush dynamics editor", () => {
       space: "stroke-fixed",
     });
     expect(before.grain.amount).not.toBe(1);
+  });
+
+  it("펜 떼기 꼬리는 0~1 로 저장하고 0 이면 키를 지운다", () => {
+    const before = studioBrushDynamicsPresetSettings("ink-particle");
+    const set = updateStudioBrushDynamicsLiftTail(before, 0.3);
+    expect(set.liftTail).toBe(0.3);
+    expect(updateStudioBrushDynamicsLiftTail(set, 2).liftTail).toBe(1);
+    expect(updateStudioBrushDynamicsLiftTail(set, 0)).toEqual(before);
+    expect(before).not.toHaveProperty("liftTail");
   });
 });

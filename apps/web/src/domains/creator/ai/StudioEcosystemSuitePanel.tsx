@@ -16,9 +16,8 @@ import {
   SlidersHorizontal,
   UserRound,
   Wand2,
-  type LucideIcon,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -48,6 +47,7 @@ import {
   type StoryArchetypeKind,
 } from "./assist/assist-ecosystem-suite";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
+import { DIRECTION_CARD_CLASS, StudioAssistDirectionSection } from "./StudioAssistDirectionSection";
 import { StudioAssistResultSource } from "./StudioAssistResultSource";
 import { useAssistTemplateRun, type AssistRunStatus } from "./use-assist-template-run";
 
@@ -100,53 +100,6 @@ const MEDIA_FORMAT_LABEL: Readonly<Record<OsmuMediaNote["mediaFormat"], string>>
   "short-form-reels": "숏폼 영상",
   "character-game": "캐릭터 게임",
 };
-
-const CARD_CLASS = "rounded border border-line bg-panel/80 p-1.5";
-
-/** 탭 하나: 제목, 대본에 넣을 한 줄과 넣기 버튼, 컷별 카드. */
-function DirectionSection({
-  icon: Icon,
-  title,
-  linePrefix,
-  summary,
-  threeColumns = false,
-  onAppend,
-  children,
-}: {
-  readonly icon: LucideIcon;
-  readonly title: string;
-  readonly linePrefix: string;
-  readonly summary: string;
-  readonly threeColumns?: boolean;
-  readonly onAppend: (line: string) => void;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5 rounded border border-line bg-card/40 p-2 text-xs [word-break:keep-all]">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-fg">
-          <Icon className="mr-1 inline size-3 text-accent" aria-hidden="true" />
-          {title}
-        </span>
-        <button
-          type="button"
-          onClick={() => onAppend(`[${linePrefix}] ${summary}`)}
-          className={cn(
-            "inline-flex min-h-11 shrink-0 items-center rounded border border-line bg-panel px-2 text-xs font-medium text-fg-2 hover:text-fg",
-            STUDIO_EASE,
-            STUDIO_FOCUS_RING,
-          )}
-        >
-          콘티 지시문에 추가
-        </button>
-      </div>
-      <p className="text-fg-2">{summary}</p>
-      <div className={cn("grid grid-cols-1 gap-1", threeColumns ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 export function StudioPhase6EcosystemSuitePanel({
   assistInput,
@@ -219,6 +172,7 @@ export function StudioPhase6EcosystemSuitePanel({
     "micro-expression-acting-continuity": expression,
   } as const satisfies Record<Phase6EcosystemTabId, AssistRunStatus>;
   const activeRun = runs[activeTab];
+  const scriptIsEmpty = !assistInput.scriptText?.trim();
 
   async function handleRunCurrentEngine() {
     if (isRunning) return;
@@ -244,7 +198,7 @@ export function StudioPhase6EcosystemSuitePanel({
         <button
           type="button"
           onClick={() => void handleRunCurrentEngine()}
-          disabled={isRunning}
+          disabled={isRunning || scriptIsEmpty}
           data-testid="phase6-ecosystem-run-claude-btn"
           className={cn(
             "inline-flex min-h-11 items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent/25 disabled:opacity-50",
@@ -283,10 +237,15 @@ export function StudioPhase6EcosystemSuitePanel({
         })}
       </div>
 
-      <StudioAssistResultSource status={activeRun} testId="phase6-ecosystem-result-source" />
+      <StudioAssistResultSource
+        status={activeRun}
+        template="example-scene"
+        scriptIsEmpty={scriptIsEmpty}
+        testId="phase6-ecosystem-result-source"
+      />
 
       {activeTab === "novelai-multi-char-vibe" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={Layers}
           title="두 인물 배치와 섞임 방지"
           linePrefix="두 인물 배치"
@@ -294,7 +253,7 @@ export function StudioPhase6EcosystemSuitePanel({
           onAppend={onAppendDirectionLine}
         >
           {placement.report.characterRegions.map((region) => (
-            <div key={region.characterName} className={CARD_CLASS}>
+            <div key={region.characterName} className={DIRECTION_CARD_CLASS}>
               <div className="font-semibold text-fg">
                 {region.characterName} ({region.roleLabelKo}) · 화면 가로{" "}
                 {Math.round(region.bboxNormalized.xMin * 100)}~{Math.round(region.bboxNormalized.xMax * 100)}%
@@ -303,11 +262,11 @@ export function StudioPhase6EcosystemSuitePanel({
               <div className="text-fg-3">뺄 태그: {region.negativeBleedingGuardTags}</div>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
 
       {activeTab === "mangaflow-identity-audit" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={UserRound}
           title="컷마다 같은 인물로 그리기"
           linePrefix="인물 외형 유지"
@@ -316,7 +275,7 @@ export function StudioPhase6EcosystemSuitePanel({
           onAppend={onAppendDirectionLine}
         >
           {identity.report.cutAudits.map((audit) => (
-            <div key={audit.cutNumber} className={CARD_CLASS}>
+            <div key={audit.cutNumber} className={DIRECTION_CARD_CLASS}>
               <div className="font-semibold text-fg">
                 #{audit.cutNumber}컷 {audit.speakerName}
               </div>
@@ -327,11 +286,11 @@ export function StudioPhase6EcosystemSuitePanel({
               </div>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
 
       {activeTab === "glimnavi-color-hint" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={Brush}
           title={`색 힌트로 채색하기 (끊긴 선 ${colorHint.report.closeGapTolerancePx}px까지 잇기)`}
           linePrefix="채색 힌트"
@@ -339,7 +298,7 @@ export function StudioPhase6EcosystemSuitePanel({
           onAppend={onAppendDirectionLine}
         >
           {colorHint.report.hintStrokes.map((stroke) => (
-            <div key={stroke.strokeId} className={cn("flex items-center justify-between", CARD_CLASS)}>
+            <div key={stroke.strokeId} className={cn("flex items-center justify-between", DIRECTION_CARD_CLASS)}>
               <div>
                 <div className="font-semibold text-fg">{stroke.targetRegionLabelKo}</div>
                 <div className="text-fg-3">
@@ -349,11 +308,11 @@ export function StudioPhase6EcosystemSuitePanel({
               <span className="rounded border border-line px-1.5 py-0.5 font-mono text-xs">{stroke.hexColor}</span>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
 
       {activeTab === "snaptoon-acon3d-shader" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={Box}
           title="3D 배경의 빛과 카메라 맞추기"
           linePrefix="배경 조명"
@@ -361,7 +320,7 @@ export function StudioPhase6EcosystemSuitePanel({
           onAppend={onAppendDirectionLine}
         >
           {background.report.cutEnvironments.map((env) => (
-            <div key={env.cutNumber} className={CARD_CLASS}>
+            <div key={env.cutNumber} className={DIRECTION_CARD_CLASS}>
               <div className="font-semibold text-fg">
                 #{env.cutNumber}컷 배경 검색어: {env.backgroundSearchKo} ({env.timeOfDayPreset})
               </div>
@@ -371,11 +330,11 @@ export function StudioPhase6EcosystemSuitePanel({
               </div>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
 
       {activeTab === "culturetoon-osmu-adaptation" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={BookOpen}
           title={`웹소설을 컷으로 옮기기 (${STORY_ARCHETYPE_LABEL[adaptation.report.storyArchetype]})`}
           linePrefix="각색"
@@ -383,7 +342,7 @@ export function StudioPhase6EcosystemSuitePanel({
           onAppend={onAppendDirectionLine}
         >
           {adaptation.report.adaptedBeats.map((beat) => (
-            <div key={beat.beatNumber} className={CARD_CLASS}>
+            <div key={beat.beatNumber} className={DIRECTION_CARD_CLASS}>
               <div className="text-fg-3">원문: {beat.originalProseSummaryKo}</div>
               <div className="font-semibold text-fg">장면: {beat.visualShowDontTellActionKo}</div>
               <div className="text-fg-2">
@@ -392,17 +351,17 @@ export function StudioPhase6EcosystemSuitePanel({
             </div>
           ))}
           {adaptation.report.osmuNotes.map((note) => (
-            <div key={note.mediaFormat} className={CARD_CLASS}>
+            <div key={note.mediaFormat} className={DIRECTION_CARD_CLASS}>
               <div className="font-semibold text-fg">{MEDIA_FORMAT_LABEL[note.mediaFormat]}로 옮길 때</div>
               <div className="text-fg-2">살릴 점: {note.keySellingPointKo}</div>
               <div className="text-fg-3">손볼 점: {note.adaptationBottleneckKo}</div>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
 
       {activeTab === "tooncrafter-krita-stitch" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={Film}
           title={`동작 연결과 세로 분할 (총 높이 ${motion.report.totalStitchedHeightPx.toLocaleString()}px)`}
           linePrefix="동작 연결·분할"
@@ -410,7 +369,7 @@ export function StudioPhase6EcosystemSuitePanel({
           onAppend={onAppendDirectionLine}
         >
           {motion.report.inbetweenBridges.map((bridge) => (
-            <div key={bridge.bridgeId} className={CARD_CLASS}>
+            <div key={bridge.bridgeId} className={DIRECTION_CARD_CLASS}>
               <div className="font-semibold text-fg">
                 #{bridge.startKeyframeCut}→#{bridge.endKeyframeCut}컷 ({bridge.inbetweenFrameCount}프레임 ·{" "}
                 {bridge.motionCurveType})
@@ -418,11 +377,11 @@ export function StudioPhase6EcosystemSuitePanel({
               <div className="text-fg-3">{bridge.occlusionRepairGuideKo}</div>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
 
       {activeTab === "asymmetric-costume-wound-ledger" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={ShieldAlert}
           title="한쪽에만 있는 특징과 부상 기록"
           linePrefix="한쪽 특징·부상 유지"
@@ -431,7 +390,7 @@ export function StudioPhase6EcosystemSuitePanel({
           onAppend={onAppendDirectionLine}
         >
           {oneSided.report.ledgerItems.map((item) => (
-            <div key={item.itemId} className={CARD_CLASS}>
+            <div key={item.itemId} className={DIRECTION_CARD_CLASS}>
               <div className="font-semibold text-fg">
                 {item.characterName} ({item.anatomicalAnchorSide}) · {item.featureCategory}
               </div>
@@ -440,11 +399,11 @@ export function StudioPhase6EcosystemSuitePanel({
               <div className="font-mono text-xs text-accent">{item.persistencePromptLock}</div>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
 
       {activeTab === "camera-axis-eyeline-height-lock" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={Compass}
           title={`시선 방향과 키 차이 (${cameraAxis.report.canonicalHeightDeltaCm}cm)`}
           linePrefix="시선 방향·키 차이"
@@ -452,7 +411,7 @@ export function StudioPhase6EcosystemSuitePanel({
           onAppend={onAppendDirectionLine}
         >
           {cameraAxis.report.cutAxisAudits.map((audit) => (
-            <div key={audit.cutNumber} className={CARD_CLASS}>
+            <div key={audit.cutNumber} className={DIRECTION_CARD_CLASS}>
               <div className="font-semibold text-fg">
                 #{audit.cutNumber}컷 왼쪽 {audit.leftScreenCharacter} / 오른쪽 {audit.rightScreenCharacter} · 보이는 키
                 차이 {audit.heightDeltaApparentCm}cm
@@ -460,11 +419,11 @@ export function StudioPhase6EcosystemSuitePanel({
               <div className="text-fg-3">{audit.spatialCorrectionGuideKo}</div>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
 
       {activeTab === "cross-cut-color-albedo-lock" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={Palette}
           title="피부·머리·옷 기본색 정하기"
           linePrefix="고유색 유지"
@@ -474,7 +433,7 @@ export function StudioPhase6EcosystemSuitePanel({
           {baseColor.report.colorLocks.map((lock, idx) => (
             <div
               key={`${lock.characterOrPropName}-${idx}`}
-              className={cn("flex items-center justify-between", CARD_CLASS)}
+              className={cn("flex items-center justify-between", DIRECTION_CARD_CLASS)}
             >
               <div>
                 <div className="font-semibold text-fg">
@@ -489,11 +448,11 @@ export function StudioPhase6EcosystemSuitePanel({
               </span>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
 
       {activeTab === "micro-expression-acting-continuity" ? (
-        <DirectionSection
+        <StudioAssistDirectionSection
           icon={Eye}
           title="표정과 시선 이어 가기"
           linePrefix="표정 이어 가기"
@@ -501,7 +460,7 @@ export function StudioPhase6EcosystemSuitePanel({
           onAppend={onAppendDirectionLine}
         >
           {expression.report.microExpressionBeats.map((beat) => (
-            <div key={`${beat.cutNumber}-${beat.characterName}`} className={CARD_CLASS}>
+            <div key={`${beat.cutNumber}-${beat.characterName}`} className={DIRECTION_CARD_CLASS}>
               <div className="font-semibold text-fg">
                 #{beat.cutNumber}컷 {beat.characterName} · {beat.facsActionUnits}
               </div>
@@ -511,7 +470,7 @@ export function StudioPhase6EcosystemSuitePanel({
               <div className="font-mono text-xs text-accent">{beat.actingPromptLock}</div>
             </div>
           ))}
-        </DirectionSection>
+        </StudioAssistDirectionSection>
       ) : null}
     </div>
   );

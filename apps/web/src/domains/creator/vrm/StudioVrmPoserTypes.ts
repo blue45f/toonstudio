@@ -70,16 +70,21 @@ export const STUDIO_VRM_CAPTURE_PNG_TIMEOUT_MS = 20_000;
 export const STUDIO_VRM_SHARE_TIMEOUT_MS = 30_000;
 export const DEFAULT_VRM_CUSTOM_COLORS: Record<string, string> = {};
 
-// 웹캠 트래킹에서 quaternion 슬러프 스무딩을 적용할 본(팔/다리/발/손 + 척추/가슴).
-// 머리·목은 이미 얼굴 채널에서 EMA 스무딩되므로 제외.
-export const LIMB_BONE_RE = /Arm|Leg|Foot|Hand|[Ss]pine|[Cc]hest/;
-
-// 솔버가 생성할 수 있는 팔다리 본 — 추적이 끊긴 본을 rest 로 페이드할 때 순회 대상.
-export const CANONICAL_LIMB_BONES = [
+// 웹캠 솔버가 내보내는 몸 관절. 모두 quaternion 슬러프로 떨림을 줄여 따라가고, 추적이 끊기면 사용자 포즈로 돌아간다.
+// 머리·목은 얼굴 채널이 따로 다룬다.
+export const WEBCAM_BODY_BONES = [
+  "hips",
+  "spine",
+  "chest",
+  "upperChest",
+  "leftShoulder",
   "leftUpperArm",
   "leftLowerArm",
+  "leftHand",
+  "rightShoulder",
   "rightUpperArm",
   "rightLowerArm",
+  "rightHand",
   "leftUpperLeg",
   "leftLowerLeg",
   "leftFoot",
@@ -88,10 +93,8 @@ export const CANONICAL_LIMB_BONES = [
   "rightFoot",
 ] as const;
 
-export const ZERO_EULER = [0, 0, 0] as const;
-
-// 추적 끊김 시 rest 복귀 속도(half-life, 초). 짧은 깜빡임엔 거의 흔들리지 않게 충분히 길게.
-export const LIMB_FADE_HALF_LIFE = 0.5;
+// 추적 끊김 시 사용자 포즈 복귀 속도(half-life, 초). 짧은 깜빡임엔 거의 흔들리지 않게 충분히 길게.
+export const WEBCAM_FADE_HALF_LIFE = 0.5;
 
 // vrm.lookAt 직접 구동 시 이중 적용을 막을 시선 표정 이름(lookAt 부재 모델 폴백용).
 export const LOOK_EXPRESSION_NAMES = new Set(["lookUp", "lookDown", "lookLeft", "lookRight"]);
@@ -249,6 +252,8 @@ export type PendingStudioVrmPersistentIkCommand = {
   candidateAfter: FullVrmState;
   inputSignature: string;
   historyGeneration: number;
+  /** 새로 고른 자세다. 닿지 않는 고정점은 풀고 자세를 입힌다. 없으면 누르기 전으로 되돌린다. */
+  releasesPins?: boolean;
 };
 
 export function applyCameraPreset(camera: THREE.Camera, preset: CameraPreset, invalidate: () => void) {

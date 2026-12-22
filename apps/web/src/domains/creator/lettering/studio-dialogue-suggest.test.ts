@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   analyzeWebtoonDialogueReadability,
   buildDialogueSuggestPrompt,
-  buildGlobalLocalizedDialoguePreview,
   DIALOGUE_SUGGEST_MAX_PARSED,
   formatDialogueSuggestionLine,
   joinDialogueContextLines,
@@ -179,8 +178,8 @@ describe("formatDialogueSuggestionLine", () => {
   });
 });
 
-describe("analyzeWebtoonDialogueReadability, splitDialogueIntoWebtoonBubbles & buildGlobalLocalizedDialoguePreview", () => {
-  it("evaluates mobile readability, splits long lines into multiple speech bubbles, and builds global KO/EN/JA/ES previews", () => {
+describe("analyzeWebtoonDialogueReadability & splitDialogueIntoWebtoonBubbles", () => {
+  it("evaluates mobile readability and splits long lines into multiple speech bubbles", () => {
     const shortLine = "이제 시작이야.";
     const shortMetric = analyzeWebtoonDialogueReadability(shortLine);
     expect(shortMetric.mobileReadabilityScore).toBeGreaterThanOrEqual(90);
@@ -192,13 +191,6 @@ describe("analyzeWebtoonDialogueReadability, splitDialogueIntoWebtoonBubbles & b
 
     const bubbles = splitDialogueIntoWebtoonBubbles(longLine, 22);
     expect(bubbles.length).toBeGreaterThanOrEqual(2);
-
-    const previews = buildGlobalLocalizedDialoguePreview("여기서 절대 물러설 곳은 없어.", {
-      speaker: "강진",
-      emotion: "rage",
-    });
-    expect(previews.map((p) => p.locale)).toEqual(["ko", "en", "ja", "es"]);
-    expect(previews.find((p) => p.locale === "en")?.localizedText).toContain("no turning back");
   });
 });
 

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import type { AssistTokenUsage } from "@/shared/ai/assist/assist-models";
 
-import { isAssistScriptShortened } from "./assist/assist-script-context";
+import { assistRequestId, isAssistScriptShortened } from "./assist/assist-script-context";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
 
 /** 실행 함수가 돌려주는 봉투 가운데 화면에 필요한 부분. */
@@ -22,7 +22,7 @@ export interface AssistRunStatus {
     readonly modelUsed: string;
     readonly totalTokens: number;
     readonly estimatedCostUsd: number;
-    /** 결과를 받은 뒤 대본이나 설정이 바뀌었는지. */
+    /** 결과를 받은 뒤 대본이나 설정이 바뀌었는지. 메모나 [ ] 지시를 더한 것은 바뀐 것으로 보지 않는다. */
     readonly outdated: boolean;
     /** 대본이 너무 길어 AI에 일부만 보냈는지. */
     readonly scriptShortened: boolean;
@@ -40,13 +40,14 @@ export interface AssistTemplateRun<TReport> extends AssistRunStatus {
  * 기본 템플릿을 보여 주다가 AI 실행이 성공하면 그 결과로 바꾸는 상태.
  * 실행 함수는 실패해도 템플릿을 담은 봉투를 돌려주므로, 그 봉투를 AI 결과로 다루지 않도록 여기서 가른다.
  * 다시 실행하다 실패하거나 대본이 바뀌어도 앞서 받은 AI 결과는 지우지 않는다.
+ * 고른 화풍처럼 결과를 바꾸는 설정은 input에 함께 넣는다. 그래야 설정만 바꿔도 앞 결과가 바뀌기 전 것이라고 알린다.
  */
-export function useAssistTemplateRun<TReport>(
-  input: WebtoonProductionAssistInput,
-  buildTemplate: (input: WebtoonProductionAssistInput) => TReport,
-  runDirector: (input: WebtoonProductionAssistInput) => Promise<AssistRunEnvelope<TReport>>,
+export function useAssistTemplateRun<TReport, TInput extends WebtoonProductionAssistInput>(
+  input: TInput,
+  buildTemplate: (input: TInput) => TReport,
+  runDirector: (input: TInput) => Promise<AssistRunEnvelope<TReport>>,
 ): AssistTemplateRun<TReport> {
-  const inputId = JSON.stringify(input);
+  const inputId = assistRequestId(input);
   const [liveResult, setLiveResult] = useState<{
     readonly envelope: AssistRunEnvelope<TReport>;
     readonly inputId: string;

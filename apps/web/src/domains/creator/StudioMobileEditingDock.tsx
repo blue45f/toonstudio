@@ -43,6 +43,7 @@ import {
   type ReactNode,
 } from "react";
 import { StudioDualColorWell } from "./workspace/StudioDualColorWell";
+import { StudioTransparentColorChipMark } from "./workspace/StudioTransparentColorToggle";
 import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
 import { requestStudioAllTools } from "./inspector/toolbar-channel";
 import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
@@ -1428,6 +1429,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 <span aria-hidden className="relative h-5 w-7">
                   <span className="absolute bottom-0 right-0 size-4 rounded-md shadow-[0_0_0_2px_var(--color-panel),0_0_0_3.5px_var(--color-fg-2)]" style={{ backgroundColor: colorWorkspace?.secondary ?? "#ffffff" }} />
                   <span data-studio-dock-primary-chip="true" className="absolute left-0 top-0 size-4 rounded-md shadow-[0_0_0_2px_var(--color-panel),0_0_0_3.5px_var(--color-fg-2)]" style={{ backgroundColor: color }} />
+                  <StudioTransparentColorChipMark className="left-0 top-0 size-4 rounded-md" />
                 </span>
                 <span className="max-w-full truncate">{bt(mobileClarity ? "색" : "색상", "Color")}</span>
               </button>
@@ -1457,7 +1459,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                   onClick={() => { setColorToolsOpen(false); colorToolsButtonRef.current?.focus(); }}><X size={18} aria-hidden /></button>
               </div>
               <StudioDualColorWell compact primary={color} secondary={colorWorkspace?.secondary} className="justify-center border-0! bg-transparent! p-0! [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
-                onPrimaryChange={setColor} onSecondaryChange={colorWorkspace?.onSecondaryChange}
+                brushEraseAvailable={penModeActive} onPrimaryChange={setColor} onSecondaryChange={colorWorkspace?.onSecondaryChange}
                 onSwap={colorWorkspace ? () => { colorWorkspace.onPrimaryChange(colorWorkspace.secondary); colorWorkspace.onSecondaryChange(colorWorkspace.primary); } : undefined} />
               {colorToolsOpen ? <StudioMobileQuickSwatches color={color} onPick={setColor} /> : null}
             </section>

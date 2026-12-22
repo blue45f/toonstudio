@@ -22,7 +22,6 @@ import type { PoseBoneMap, Vec3 } from "./studio-vrm-poser-utils";
 import type { StudioVrmPoseTranslations } from "./studio-vrm-scene-document";
 import type {
   StudioVrmUserIkEffector,
-  StudioVrmUserIkResult,
   StudioVrmUserIkSource,
 } from "./studio-vrm-user-ik";
 
@@ -36,7 +35,8 @@ const MIN_ITERATIONS = 2;
 const DEFAULT_ITERATIONS = 8;
 const _fullScratch = STUDIO_VRM_MATH_SCRATCH_LANES.fullBodyIk;
 const MAX_ITERATIONS = 16;
-const DEFAULT_TOLERANCE = 0.002;
+/** 고정점에 닿았다고 보는 거리(m). */
+export const STUDIO_VRM_FULL_BODY_IK_TOLERANCE = 0.002;
 const MAX_TOLERANCE = 0.05;
 const MAX_TARGET_COORDINATE = 10_000;
 const MAX_ROOT_CORRECTION = 2;
@@ -49,6 +49,8 @@ export interface StudioVrmFullBodyIkPrimaryTarget {
   readonly effector: StudioVrmUserIkEffector;
   readonly targetWorld: THREE.Vector3;
   readonly poleWorld?: THREE.Vector3;
+  /** 끌고 있는 손·발이면 켠다. 닿지 않는 곳으로 끌면 닿는 데까지만 가고, 고정한 손·발만 제자리를 지키면 된다. */
+  readonly mayStopShort?: boolean;
 }
 
 export interface StudioVrmFullBodyIkFootPlant {
@@ -95,10 +97,12 @@ export interface StudioVrmFullBodyIkResult {
   readonly translations: StudioVrmPoseTranslations;
   readonly requestedTargetWorld: Vec3;
   readonly effectiveTargetWorld: Vec3;
+  /** 끌고 있는 손·발의 고정점에 함께 저장할 점. 몸이 따라 움직인 만큼을 더한 자리다. */
+  readonly poleWorld: Vec3;
   readonly constraints: readonly StudioVrmFullBodyIkConstraintResult[];
   /** Includes the final simultaneous analytic chain pass, so a valid result is always at least 1. */
   readonly iterations: number;
-  /** The largest post-limit end-effector residual is within the requested tolerance. */
+  /** Every post-limit residual is within the requested tolerance, except a primary that may stop short. */
   readonly converged: boolean;
   /** Largest post-damping, post-hard-limit end-effector residual. */
   readonly maxResidual: number;
@@ -376,7 +380,7 @@ export function solveStudioVrmFullBodyIk(
     request.baseTranslations ?? EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
   );
   const iterations = request.iterations ?? DEFAULT_ITERATIONS;
-  const tolerance = request.tolerance ?? DEFAULT_TOLERANCE;
+  const tolerance = request.tolerance ?? STUDIO_VRM_FULL_BODY_IK_TOLERANCE;
   if (
     !profile
     || !baseTranslations
@@ -597,7 +601,7 @@ export function solveStudioVrmFullBodyIk(
     });
     let bones: PoseBoneMap = { ...baked.bones };
     const constraintResults: StudioVrmFullBodyIkConstraintResult[] = [];
-    let primaryResult: StudioVrmUserIkResult | null = null;
+    let primaryPole: Vec3 | null = null;
     for (const constraint of constraints) {
       const influence = influenceFor(
         constraint,
@@ -640,9 +644,11 @@ export function solveStudioVrmFullBodyIk(
         clamped: solved.clamped,
         limited: solved.limited,
       }));
-      if (constraint.effector === request.primary.effector) primaryResult = solved;
+      if (constraint.effector === request.primary.effector) {
+        primaryPole = tuple(new THREE.Vector3(...solved.poleWorld).add(influence));
+      }
     }
-    if (!primaryResult) return null;
+    if (!primaryPole) return null;
     const primaryConstraint = constraintResults.find(
       (constraint) => constraint.effector === request.primary.effector,
     );
@@ -658,9 +664,13 @@ export function solveStudioVrmFullBodyIk(
       translations,
       requestedTargetWorld: primaryConstraint.targetWorld,
       effectiveTargetWorld: primaryConstraint.effectiveTargetWorld,
+      poleWorld: primaryPole,
       constraints: Object.freeze(constraintResults),
       iterations: iterationsUsed,
-      converged: maxResidual <= tolerance,
+      converged: constraintResults.every((constraint) => (
+        constraint.residual <= tolerance
+        || (request.primary.mayStopShort === true && constraint === primaryConstraint)
+      )),
       maxResidual,
       clamped: translationLimited || constraintResults.some((constraint) => constraint.clamped),
       limited: translationLimited || constraintResults.some((constraint) => constraint.limited),

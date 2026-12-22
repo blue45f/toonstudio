@@ -14,12 +14,14 @@ import {
   getStudioVrmJointLimit,
   type StudioVrmJointRotation,
 } from "./studio-vrm-joint-limits";
+import { turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
 import { applyPoseToVrm, type PoseBoneMap, type PosePreset } from "./studio-vrm-poser-utils";
-import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
+import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { clampVrmPoseAnatomicalJoints, type VrmVec3 } from "./vrm-anatomy-garment-guard";
 import {
   VRM_CANONICAL_WORLD_FORWARD,
   resolveVrmForwardAxisFromVrm,
+  vrmBonesFaceBack,
   type VrmForwardAxisSourceLike,
 } from "./vrm-forward-axis-normalizer";
 
@@ -741,10 +743,11 @@ export function applyVrmLookAtPinToVrm(
     ["leftEye", solution.leftEyeRotation],
     ["rightEye", solution.rightEyeRotation],
   ];
+  const facesBack = vrmBonesFaceBack(vrm);
   for (const [boneName, rotation] of updates) {
     const node = vrm.humanoid?.getNormalizedBoneNode(boneName);
     if (!node) continue;
-    node.rotation.set(rotation[0], rotation[1], rotation[2]);
+    node.rotation.set(...(facesBack ? turnStudioVrmRotationAround(rotation) : rotation));
   }
   if (vrm.lookAt) {
     vrm.lookAt.yaw = solution.lookAtDeg.yawDeg;
@@ -768,7 +771,7 @@ export function applyVrmActionSilhouettePreset(
   if (!preset) {
     return Object.freeze({ applied: false, preset: null, lookAtSolution: null });
   }
-  const applied = applyPoseToVrm(vrm, retargetStudioVrmPresetTorso(vrm, preset.bones), preset.yOffset);
+  const applied = applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, preset.bones), preset.yOffset);
   if (!applied) {
     return Object.freeze({ applied: false, preset, lookAtSolution: null });
   }

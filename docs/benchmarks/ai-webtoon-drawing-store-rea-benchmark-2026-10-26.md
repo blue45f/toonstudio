@@ -1,7 +1,8 @@
 # AI 만화·인스타툰 제작 사이트, 전문 드로잉 프로그램, 3D 배경 스토어, 범용 디자인 툴 11대 플랫폼 REA 전수 역공학 및 내재화 보고서 (2026-10-26)
 
 - **작성일**: `2026-10-26`
-- **문서 상태**: `current` (구현 및 검증 완료)
+- **문서 상태**: `current` (2.1절의 AI 만화 제작 사이트 모듈은 삭제, 나머지는 구현 및 검증 완료)
+- **정정(2026-12-22, REA 20회차)**: 2.1절의 AI 만화 제작 사이트 모듈과 화면(`ai-webtoon-platform-suite.ts`, `ai-webtoon-template-comic-suite.ts`, `StudioAiWebtoonPlatformSuitePanel.tsx`)은 없앴다. 그림을 만들지 않으면서 다른 회사 모델 이름과 예상 크레딧을 보였고, 릴스·스티커·머그컵은 숫자만 계산했다. 인쇄 사양과 재단선은 내보내기와 굿즈 화면의 기존 기능을 쓴다.
 - **증거 원장**: [`docs/evidence/rea-ai-webtoon-and-drawing-platforms-20261026.json`](../evidence/rea-ai-webtoon-and-drawing-platforms-20261026.json), [`docs/evidence/rea-sketchup-asset-marketplace-20261026.json`](../evidence/rea-sketchup-asset-marketplace-20261026.json)
 
 ---
@@ -29,7 +30,7 @@
 ### 2.1 AI 만화/인스타툰 제작 사이트 (투닝 · 망고툰 · 젠툰 · 라마젠)
 1. **젠툰 (GenToon)**:
    - **관측 사실**: Webpack 모듈 `88698`/`50342`에서 9종 모델 카탈로그(`gemini-3.1-flash-image-preview` 13cr, `gemini-3-pro-image-preview` 25cr, `gpt-image-2.5-sunburst-*`, `gpt-image-2-medium` 웹툰 2:3, `gpt-image-2-low` 인스타툰 2:3)와 구독 티어(`FREE: 150` ~ `PREMIUM: 27000`), 모듈 `65576`의 `1080×1920` 30fps 숏폼 릴스 합성기(`sec = clamp(1.2 + chars/6.5 + 0.4*(cuts-1), 1.6, 9.0)`, 39.5초 초과 시 비례 축소, 순환 켄번즈 줌 `1.06/1.0/1.04`), 모듈 `71184`의 6분할 스티커 시트(`sheet`)·양면 머그컵(`mug_twin`) DPI 선명도 판정기(`sharp/ok/soft`)가 확인됨.
-   - **내재화 모듈**: `apps/web/src/domains/creator/ai/ai-webtoon-platform-suite.ts` 및 `StudioAiWebtoonPlatformSuitePanel.tsx`.
+   - **내재화 모듈**: `ai-webtoon-platform-suite.ts` 및 `StudioAiWebtoonPlatformSuitePanel.tsx`(2026-12-22 삭제).
 2. **망고툰 (Mangotoon)**:
    - **관측 사실**: `library.js`에서 7개 탭(`page` 302px, `title` 272px, `cut` 272px, `background` 324px, `character` 420px, `horizontal` 330px, `vertical` 270px), 캐릭터 표정(`headCount`) × 포즈(`bodyCount`) 매트릭스, 소품 `interactWithCharacter` 플래그, `createContentData`의 7파라미터 필터 및 9방향 `blurEdge` 구조가 확인됨.
    - **내재화 모듈**: `createMangotoonContentPayload`, `MANGOTOON_LIBRARY_TABS`, `MANGOTOON_CHARACTER_PRESETS`.

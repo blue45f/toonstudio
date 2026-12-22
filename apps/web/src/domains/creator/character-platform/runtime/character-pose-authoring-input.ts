@@ -5,6 +5,7 @@ import { createStudioVrmPhotoPoseApplyPlan } from "../../vrm/studio-vrm-photo-po
 import { fitStudioVrmHandPresetContact } from "../../vrm/studio-vrm-hand-preset-contact";
 import type { StudioVrmHandPoseType } from "../../vrm/studio-vrm-hand-poses";
 import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
+import { vrmBonesFaceBack } from "../../vrm/vrm-forward-axis-normalizer";
 import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { validateCharacterPoseDocumentV3 } from "../pose-document/character-pose";
 import { assertCharacterPoseConstraintAdmission } from "./character-pose-constraint-admission";
@@ -50,6 +51,7 @@ export function planCharacterPoseAuthoringInput(input: CharacterPoseAuthoringInp
   const plan = createStudioVrmPhotoPoseApplyPlan({
     currentBones: {}, currentFingerEdits: {}, scannedBones: input.bones, scannedFingerEdits: input.fingers,
     lockedBones: locked, isBoneAvailable: (name) => Boolean(isolated.humanoid.getNormalizedBoneNode(name)),
+    modelFacesBack: vrmBonesFaceBack(input.source),
     clampRotation: input.clampRotation,
   });
   if (!plan.appliedBodyBones.length && !plan.appliedFingerBones.length) {

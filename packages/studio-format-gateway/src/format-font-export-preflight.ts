@@ -18,6 +18,7 @@ export type PreflightLayerKind =
   | "shape"
   | "adjustment"
   | "smart-object"
+  | "audio"
   | "model3d"
   | "fill"
   | "paper"
@@ -575,12 +576,13 @@ export function verifyExportFolderAndClippingPreservation(
  * (넣으면 로컬 글꼴 목록에 패밀리 이름만 있을 때 같은 글꼴이 없다고 잘못 알린다).
  */
 function clipLayerFontFamilies(layer: ClipLayer): string[] {
-  const names: string[] = [];
+  const names = new Set<string>();
   for (const group of layer.text?.groups ?? []) {
-    const name = group.fontName?.trim() ?? "";
-    if (name.length > 0 && !names.includes(name)) names.push(name);
+    for (const name of [group.fontName, ...(group.format?.spans.font.map((span) => span.value.name) ?? [])]) {
+      if (name !== null && name.trim().length > 0) names.add(name.trim());
+    }
   }
-  return names;
+  return [...names];
 }
 
 /** `.clip` 색조 보정 종류 → 프리플라이트의 보정 이름. */

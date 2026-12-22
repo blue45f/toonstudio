@@ -6,6 +6,7 @@ import {
   type StudioVrmFullBodyIkRequest,
 } from "./studio-vrm-full-body-ik";
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
+import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 import {
   EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
   normalizeStudioVrmPoseTranslations,
@@ -338,10 +339,12 @@ describe("Studio VRM deterministic full-body IK", () => {
     const solveRequest = request(fixture);
     const target = solveRequest.primary.targetWorld;
     const result = solveStudioVrmFullBodyIk(fixture.source, solveRequest)!;
+    // 계산 결과는 XYZ 각도이고 팔은 YXZ로 입힌다. 화면에서도 이렇게 바꿔서 쓴다.
+    const bones = restoreStudioVrmBakedPose(result.bones);
 
     expect(applyPoseToVrm(
       fixture.vrm,
-      result.bones,
+      bones,
       result.yOffset,
       result.translations,
     )).toBe(true);
@@ -365,7 +368,7 @@ describe("Studio VRM deterministic full-body IK", () => {
 
     expect(applyPoseToVrm(
       fixture.vrm,
-      result.bones,
+      bones,
       result.yOffset,
       result.translations,
     )).toBe(true);

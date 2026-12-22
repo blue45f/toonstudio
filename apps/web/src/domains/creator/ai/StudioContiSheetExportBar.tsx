@@ -13,12 +13,15 @@ import type { StudioCopyFeedbackStatus } from "../workspace/use-studio-copy-feed
 import type { StoryboardDirectingResult } from "./studio-ai-storyboard-director";
 import { formatStoryboardDirectionMarkdown } from "./studio-ai-super-suite-chain";
 import { StudioCopyTextButton } from "./StudioAiSuperSuiteControls";
+import { CONTI_TRANSLATION_LANGUAGES, type ContiTranslation } from "./use-conti-translation";
 
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioContiSheetExportBarProps {
   readonly storyboardResult: StoryboardDirectingResult;
   readonly storyGenre: string;
+  /** 받아 둔 번역문. 번역해 둔 줄만 연출표에 함께 적는다. */
+  readonly translation: ContiTranslation;
   readonly statusForCopy: (id: string) => StudioCopyFeedbackStatus | null;
   readonly onCopy: (id: string, text: string) => void;
 }
@@ -26,12 +29,14 @@ export interface StudioContiSheetExportBarProps {
 export function StudioContiSheetExportBar({
   storyboardResult,
   storyGenre,
+  translation,
   statusForCopy,
   onCopy,
 }: StudioContiSheetExportBarProps): ReactElement | null {
+  const { locale, translated } = translation;
   const markdown = useMemo(
-    () => formatStoryboardDirectionMarkdown(storyboardResult, storyGenre),
-    [storyboardResult, storyGenre],
+    () => formatStoryboardDirectionMarkdown(storyboardResult, storyGenre, { language: CONTI_TRANSLATION_LANGUAGES[locale][0], translated }),
+    [storyboardResult, storyGenre, locale, translated],
   );
 
   if (storyboardResult.totalCuts === 0) return null;

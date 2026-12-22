@@ -7,6 +7,7 @@
 import { flushSync } from "react-dom";
 
 import { resolveStudioCapturedBrushDynamicsPresetId } from "../brush/studio-brush-dynamics";
+import { studioStrokeUsesBrushInput } from "../brush/studio-brush-erase-stroke";
 import {
   advanceStudioBrushVelocityPressure,
   initializeStudioBrushVelocityPressure,
@@ -267,13 +268,14 @@ export function bindStudioCuttoonStagePointersFixedRate(
   ) {
     const current = drawingRef.current;
     if (!current || samples.length === 0) return;
-    const capturePointerDynamics = current.mode === "pen"
+    const brushInput = studioStrokeUsesBrushInput(current);
+    const capturePointerDynamics = brushInput
       && resolveStudioCapturedBrushDynamicsPresetId(current) !== null;
     const captureInkSensorChannels =
-      current.mode === "pen" && current.inkInput !== undefined;
+      brushInput && current.inkInput !== undefined;
     const captureExtendedInkSensorChannels =
-      current.mode === "pen" && isStudioInkInputContractV2(current.inkInput);
-    const captureStylus = current.mode === "pen"
+      brushInput && isStudioInkInputContractV2(current.inkInput);
+    const captureStylus = brushInput
       && (
         current.brush === "calligraphy"
         || capturePointerDynamics

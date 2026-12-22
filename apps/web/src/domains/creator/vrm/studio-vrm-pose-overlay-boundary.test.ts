@@ -163,7 +163,7 @@ describe("Studio VRM visual pose bone boundary", () => {
 
   it("rolls persistent locked-pin reconciliation back when the full-body solver does not converge", () => {
     const solver = source.indexOf("const result = solveStudioVrmFullBodyIk(vrm, {");
-    const publish = source.indexOf("const nextBones = stripFingerBones(result.bones);", solver);
+    const publish = source.indexOf("const nextBones = restoreStudioVrmBakedPose(result.bones, customBones);", solver);
     expect(solver).toBeGreaterThan(-1);
     expect(publish).toBeGreaterThan(solver);
     const admission = source.slice(solver, publish);
@@ -171,7 +171,7 @@ describe("Studio VRM visual pose bone boundary", () => {
 
     expect(convergence).toBeGreaterThan(-1);
     expect(admission.slice(convergence)).toContain(
-      "rollbackPendingCommand(STUDIO_VRM_IK_NOT_CONVERGED_STATUS)"
+      "rollbackPendingCommand(pinOutOfReachText())"
     );
     expect(admission).not.toContain("persistentIkResolvedSignatureRef.current =");
     expect(admission).not.toContain("commitPendingCommand(");

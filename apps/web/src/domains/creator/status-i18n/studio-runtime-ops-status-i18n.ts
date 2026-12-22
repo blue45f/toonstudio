@@ -327,6 +327,18 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus6.vrmRuntimeE.captureAddFailed": "Could not add the 3D drawing figure capture.",
 });
 
+// ── vrm/studio-vrm-pin-status-text.ts
+registerI18nLocaleEntries("ko", {
+  "studio.frozenStatus6.vrmPins.outOfReach": "고정한 손·발이 닿지 않는 자세예요. 고정점을 풀거나 옮겨 주세요.",
+  "studio.frozenStatus6.vrmPins.released": "고정한 손·발이 닿지 않는 자세라 고정점을 풀고 적용했어요.",
+  "studio.frozenStatus6.vrmPins.rolledBack": "변경 전 상태로 되돌렸어요. {reason}",
+});
+registerI18nLocaleEntries("en", {
+  "studio.frozenStatus6.vrmPins.outOfReach": "The pinned hand or foot cannot stay in place in this pose. Release or move the pin.",
+  "studio.frozenStatus6.vrmPins.released": "The pose was applied and the pin was released because the hand or foot cannot stay in place.",
+  "studio.frozenStatus6.vrmPins.rolledBack": "Your last change was undone. {reason}",
+});
+
 // ── studio-cuttoon-editor/studio-deferred-stroke-commit.ts
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus6.deferred.saveInProgress": "저장 중에는 원고를 변경할 수 없어요. 저장이 끝난 뒤 다시 시도해 주세요.",

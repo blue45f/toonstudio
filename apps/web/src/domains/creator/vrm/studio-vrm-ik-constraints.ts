@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { STUDIO_VRM_FULL_BODY_IK_TOLERANCE, type StudioVrmFullBodyIkResult } from "./studio-vrm-full-body-ik";
 import {
   STUDIO_VRM_IK_EFFECTORS,
   STUDIO_VRM_MAX_IK_CONSTRAINTS,
@@ -8,7 +9,6 @@ import {
   type StudioVrmVec3,
 } from "./studio-vrm-scene-document";
 
-import type { StudioVrmFullBodyIkResult } from "./studio-vrm-full-body-ik";
 import type { StudioVrmPoseMirrorScope } from "./studio-vrm-pose-editing";
 import type { StudioVrmUserIkResult } from "./studio-vrm-user-ik";
 
@@ -113,6 +113,20 @@ export function removeStudioVrmIkConstraint(
   return cloneStudioVrmIkConstraints(
     constraints.filter((constraint) => constraint.effector !== effector),
   );
+}
+
+/** 유지하던 고정점 가운데 닿지 않은 것만 뺀다. 모두 닿았는데도 풀지 못했으면(양발 바닥 고정) 유지하던 고정점을 다 뺀다. */
+export function releaseUnreachedStudioVrmIkConstraints(
+  constraints: readonly StudioVrmIkConstraint[],
+  result: Pick<StudioVrmFullBodyIkResult, "constraints">,
+): StudioVrmIkConstraint[] {
+  const unreached = new Set<string>(result.constraints
+    .filter(({ residual }) => residual > STUDIO_VRM_FULL_BODY_IK_TOLERANCE)
+    .map(({ effector }) => effector));
+  const held = constraints.filter(({ enabled, locked }) => enabled && locked);
+  const missed = held.filter(({ effector }) => unreached.has(effector));
+  const released = missed.length ? missed : held;
+  return cloneStudioVrmIkConstraints(constraints.filter((constraint) => !released.includes(constraint)));
 }
 
 function mirroredEffector(effector: StudioVrmIkEffector): StudioVrmIkEffector {

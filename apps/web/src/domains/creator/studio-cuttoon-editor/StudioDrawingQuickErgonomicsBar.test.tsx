@@ -7,6 +7,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { isStudioTransparentColorActive } from "../brush/studio-transparent-color-store";
 
 import {
   DrawingClarityContext,
@@ -396,6 +397,40 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
       />,
     );
     expect(toolbar.getAttribute("data-studio-active-draw-mode")).toBe("eraser");
+  });
+
+  it("펜이면 색 칸 바로 옆에서 투명색으로 칠하기를 켜고 끄며, 켜져 있는 동안 색 칸을 바둑판으로 보인다", () => {
+    const session = createErgonomicsSession({
+      color: "#1e293b", setColor: vi.fn(), appSettings: { shortcuts: { "toggle-transparent-color": "Alt+K" } },
+    });
+    const view = render(<StudioDrawingQuickErgonomicsBar session={session} />);
+    const button = screen.getByRole("button", { name: "투명색으로 칠하기" });
+    const chip = document.querySelector<HTMLElement>('[data-studio-color-swatch-ring="true"]');
+    const checkered = () => chip?.querySelector("[data-studio-transparent-color-chip]") ?? null;
+    expect(chip?.nextElementSibling).toBe(button);
+    expect([button.getAttribute("aria-pressed"), checkered()]).toEqual(["false", null]);
+    expect(button.getAttribute("aria-keyshortcuts")).toBe("Alt+K");
+    expect(button.getAttribute("data-tooltip-shortcut")).toBe("Alt+K");
+
+    fireEvent.click(button);
+    expect(isStudioTransparentColorActive()).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    expect(checkered()).not.toBeNull();
+    fireEvent.click(button);
+    expect(isStudioTransparentColorActive()).toBe(false);
+    expect(checkered()).toBeNull();
+
+    view.rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, pageEditLocked: true }} />);
+    const locked = screen.getByRole<HTMLButtonElement>("button", { name: "투명색으로 칠하기" });
+    expect(locked.disabled).toBe(true);
+    expect(document.getElementById(locked.getAttribute("aria-describedby") ?? "")?.textContent)
+      .toBe(locked.getAttribute("data-studio-disabled-reason"));
+    for (const drawMode of ["eraser", "shape", "pixel"] as const) {
+      view.rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, drawMode }} />);
+      expect(screen.queryByRole("button", { name: "투명색으로 칠하기" })).toBeNull();
+    }
+    view.rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, tool: "select" }} />);
+    expect(screen.queryByRole("button", { name: "투명색으로 칠하기" })).toBeNull();
   });
 
   it("필압 베지어 곡선 프리셋 버튼이 표준 -> 부드러움 -> 단단한 G펜 -> 강약 강조 -> 표준 순으로 순환하고 제어점을 전달한다", () => {

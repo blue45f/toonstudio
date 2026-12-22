@@ -2,21 +2,22 @@
  * StudioAiStoryboardDirectorSection.tsx
  *
  * AI 슈퍼 스위트 탭 4(콘티 자동 디렉터) — 화풍 바인딩(fal 학습 LoRA·화풍 프롬프트 프리셋)과 프롬프트 가중치 7:3 섞기,
- * 간단한 스케치(프리셋 + 내장 스트로크 템플릿 기하 분석) 의도 결합, 375px 모바일 세로 스크롤 콘티 시뮬레이터,
- * 웹툰 스토리라인(단계별 패키지 + 1화 기승전결 4막 아크)·대사 추천·다국어 식자 프리뷰를 묶는 섹션. 콘티는 모델을
- * 부르지 않는 로컬 규칙으로 만든다(REA 12에서 근거 없는 일관성 점수·스트로크 신뢰도 표시와 권장 LoRA/CFG 수치를 걷어 냈다).
+ * 간단한 스케치(프리셋 + 내장 스트로크 템플릿 기하 분석) 의도 결합, 세로 스크롤 미리보기,
+ * 웹툰 스토리라인(단계별 패키지 + 1화 기승전결 4막 아크)·대사 추천·대사 번역을 묶는 섹션. 콘티는 모델을 부르지 않는
+ * 로컬 규칙으로 만들고(REA 12에서 근거 없는 일관성 점수·스트로크 신뢰도 표시와 권장 LoRA/CFG 수치를 걷어 냈다),
+ * 대사 번역만 단추를 누를 때 서버 AI를 부른다.
  */
-import { Clapperboard, Compass, Globe, MessageSquareQuote, Palette, Layers } from "lucide-react";
-import { useMemo, useState, type ReactElement } from "react";
+import { Clapperboard, Compass, MessageSquareQuote, Palette, Layers } from "lucide-react";
+import { Fragment, useMemo, useState, type ReactElement } from "react";
 
 import {
   analyzeWebtoonDialogueReadability,
-  buildGlobalLocalizedDialoguePreview,
   formatDialogueSuggestionLine,
   recommendLocalDialogueCandidates,
   splitDialogueIntoWebtoonBubbles,
   type DialogueSuggestionCandidate,
 } from "../lettering/studio-dialogue-suggest";
+import { CUT_CAMERA_ANGLE_LABELS, CUT_EMOTION_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
 import {
   compileEpisodeArcToScript,
   compileStorylinePackageToScript,
@@ -29,25 +30,31 @@ import type { StudioCopyFeedbackStatus } from "../workspace/use-studio-copy-feed
 
 import {
   bindLoraJobAsArtistStyle,
+  readCutLines,
   STORYBOARD_ROUGH_SKETCH_PRESETS,
   StudioAiStoryboardDirector,
   type StoryboardArtistStyleBinding,
   type StoryboardRoughSketchInput,
   type StoryboardRoughSketchPresetId,
 } from "./studio-ai-storyboard-director";
+import { readScriptCuts, replaceCutDialogue } from "./assist/script-cut-lines";
+import { SCRIPT_NOTATION_EXAMPLES } from "./assist/script-cut-notation";
 import { PANEL_CARD_CLASS, TEXT_FIELD_CLASS } from "./studio-ai-super-suite-options";
 import { blendArtistStyleModels, buildArtistStyleDnaProfile, BUILTIN_ARTIST_STYLE_PRESET_LABELS, BUILTIN_ARTIST_STYLE_PRESETS } from "./studio-artist-style-dna";
 import { listCompletedStudioStyleModels } from "./studio-lora-training";
 import { useStudioLoraModelLibrary } from "./use-studio-lora-model-library";
 import { analyzeFreehandRoughSketchStrokes, ROUGH_SKETCH_STROKE_TEMPLATES } from "./studio-rough-sketch-analyzer";
 import { StudioAiSuiteInputNeeded, StudioCopyTextButton } from "./StudioAiSuperSuiteControls";
+import { ContiLineTranslation, StudioContiDialogueTranslator } from "./StudioContiDialogueTranslator";
 import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStrip";
 import { StudioContiSheetExportBar } from "./StudioContiSheetExportBar";
 import { StudioWebtoonMasterPipelineCard } from "./StudioWebtoonMasterPipelineCard";
+import { useContiTranslation } from "./use-conti-translation";
 
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-lora-style-i18n";
@@ -62,7 +69,10 @@ const STYLE_GROUPS: ReadonlyArray<{ readonly id: string; readonly trained: boole
 export interface StudioAiStoryboardDirectorSectionProps extends Pick<StudioStoryWorkspaceProps, "workspaceId" | "onOpenScenes" | "onGenerateStory"> {
   readonly idPrefix: string;
   readonly scriptInput: string;
+  /** 작가가 입력칸에서 직접 고칠 때 부른다. */
   readonly onScriptInputChange: (next: string) => void;
+  /** 단추가 대본을 바꿀 때 부른다. 부모가 바꾸기 전 대본을 남긴다. */
+  readonly onApplyScript: (next: string) => void;
   readonly statusForCopy: (id: string) => StudioCopyFeedbackStatus | null;
   readonly onCopy: (id: string, text: string) => void;
   readonly onApplyPrompt?: (prompt: string) => void;
@@ -71,10 +81,12 @@ export interface StudioAiStoryboardDirectorSectionProps extends Pick<StudioStory
 }
 
 export function StudioAiStoryboardDirectorSection({
-  idPrefix, scriptInput, onScriptInputChange, statusForCopy, onCopy, onApplyPrompt,
+  idPrefix, scriptInput, onScriptInputChange, onApplyScript, statusForCopy, onCopy, onApplyPrompt,
   onSendCutToStyleFilter, onSendDialogueToEmotionLab, workspaceId, onOpenScenes, onGenerateStory,
 }: StudioAiStoryboardDirectorSectionProps): ReactElement {
   const t = useT();
+  const bt = useBilingual("StudioAiStoryboardDirectorSection");
+  const lang = useI18n((state) => state.lang);
   const storyboardDirector = useMemo(() => new StudioAiStoryboardDirector(), []);
 
   const loraJobs = useStudioLoraModelLibrary();
@@ -150,6 +162,8 @@ export function StudioAiStoryboardDirectorSection({
     [storyboardDirector, scriptInput, activeArtistStyle, defaultSketch, creatorLevel, targetLocale],
   );
 
+  const translation = useContiTranslation(storyboardResult.cuts, targetLocale);
+
   const plannedStoryboard = useMemo(() => {
     if (storyboardResult.totalCuts === 0) return null;
     try {
@@ -160,12 +174,8 @@ export function StudioAiStoryboardDirectorSection({
   }, [storyboardDirector, storyboardResult]);
 
   const storylinePackages = useMemo(() => {
-    const currentLines = scriptInput
-      .split(/\n+/)
-      .map((l) => l.trim())
-      .filter(Boolean);
     return recommendStorylineAndDialogues(
-      { genre: recommendedGenre, turningPoints: currentLines.slice(0, 4), coreConflict },
+      { genre: recommendedGenre, turningPoints: readScriptCuts(scriptInput).slice(0, 4), coreConflict },
       { limit: 2 },
     );
   }, [recommendedGenre, scriptInput, coreConflict]);
@@ -180,12 +190,12 @@ export function StudioAiStoryboardDirectorSection({
   const applyStorylinePackage = (pkg: StorylineDialoguePackage) => {
     const compiled = compileStorylinePackageToScript(pkg);
     const trimmedCurrent = scriptInput.trim();
-    onScriptInputChange(trimmedCurrent ? `${trimmedCurrent}\n${compiled}` : compiled);
+    onApplyScript(trimmedCurrent ? `${trimmedCurrent}\n${compiled}` : compiled);
     setSelectedSketchPresetId(pkg.recommendedSketchPresetId);
   };
 
   const applyFullEpisodeArc = () => {
-    onScriptInputChange(compileEpisodeArcToScript(episodeArc));
+    onApplyScript(compileEpisodeArcToScript(episodeArc));
     const firstPreset = episodeArc.acts[0]?.package.recommendedSketchPresetId;
     if (firstPreset) setSelectedSketchPresetId(firstPreset);
   };
@@ -193,31 +203,17 @@ export function StudioAiStoryboardDirectorSection({
   const generateFromSketchOnly = () => {
     if (freehandAnalysis) {
       const tpl = ROUGH_SKETCH_STROKE_TEMPLATES.find((item) => item.id === selectedStrokeTemplateId);
-      onScriptInputChange(sketchNote.trim() || `${tpl?.label ?? "자유 스케치"} — ${freehandAnalysis.geometryNote}`);
+      onApplyScript(sketchNote.trim() || `${tpl?.label ?? "자유 스케치"} — ${freehandAnalysis.geometryNote}`);
       return;
     }
     const preset =
       STORYBOARD_ROUGH_SKETCH_PRESETS.find((p) => p.id === selectedSketchPresetId) ??
       STORYBOARD_ROUGH_SKETCH_PRESETS[0]!;
-    onScriptInputChange(sketchNote.trim() || `${preset.label} — ${preset.summary}`);
+    onApplyScript(sketchNote.trim() || `${preset.label} — ${preset.summary}`);
   };
 
   const applyDialogueCandidateToCut = (cutNumber: number, candidate: DialogueSuggestionCandidate) => {
-    const lines = scriptInput
-      .split(/\n+/)
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-    const targetIndex = cutNumber - 1;
-    if (targetIndex < 0 || targetIndex >= lines.length) return;
-    const baseLine = (lines[targetIndex] ?? "")
-      .replace(/["“][^"”]*["”]/gu, "")
-      .replace(/\((?:나레이션|독백|해설|N)[:：]?[^)]+\)/gu, "")
-      .trim();
-    lines[targetIndex] =
-      candidate.kind === "narration"
-        ? `${baseLine} (나레이션: ${candidate.text})`.trim()
-        : `${baseLine} "${candidate.text}"`.trim();
-    onScriptInputChange(lines.join("\n"));
+    onApplyScript(replaceCutDialogue(scriptInput, cutNumber, candidate.text, candidate.kind === "narration" ? "narration" : "dialogue"));
   };
 
   return (
@@ -536,7 +532,7 @@ export function StudioAiStoryboardDirectorSection({
         creatorLevel={creatorLevel}
         targetLocale={targetLocale}
         activeArtistStyle={activeArtistStyle}
-        onApplyScript={onScriptInputChange}
+        onApplyScript={onApplyScript}
       />
 
       {/* 4. 대본 / 지문 입력 */}
@@ -551,9 +547,18 @@ export function StudioAiStoryboardDirectorSection({
           onChange={(e) => onScriptInputChange(e.target.value)}
           placeholder="한 줄이 한 컷이 돼요. 장면을 줄바꿈으로 나눠 적어 주세요."
           aria-invalid={!scriptReady}
-          aria-describedby={scriptReady ? undefined : `${idPrefix}-script-error`}
+          aria-describedby={scriptReady ? `${idPrefix}-script-notes` : `${idPrefix}-script-notes ${idPrefix}-script-error`}
           className={cn(TEXT_FIELD_CLASS, "resize-none font-mono")}
         />
+        <div id={`${idPrefix}-script-notes`} className="flex flex-col gap-0.5 text-xs text-fg-3 [word-break:keep-all]">
+          <p>
+            {bt(
+              "{examples}처럼 적으면 대사와 속마음, 나레이션, 효과음을 나눠 읽어요. 나머지 글은 그릴 장면으로 봐요.",
+              "Write lines like {examples} to keep dialogue, inner voice, narration and sound effects apart. Everything else is read as the scene to draw.",
+            ).replace("{examples}", () => Object.values(SCRIPT_NOTATION_EXAMPLES[lang === "ko" ? "ko" : "en"]).map((line) => `‘${line}’`).join(", "))}
+          </p>
+          <p>{bt("※로 시작하는 줄은 작업 메모예요. 컷으로 세지 않아요.", "Lines that start with ※ are working notes. They are not counted as cuts.")}</p>
+        </div>
         {!scriptReady && (
           <p
             id={`${idPrefix}-script-error`}
@@ -566,8 +571,8 @@ export function StudioAiStoryboardDirectorSection({
 
       {scriptReady ? (
         <>
-          <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} scriptInput={scriptInput} onApplyRefinedScript={onScriptInputChange} />
-          <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={chosenGenre} statusForCopy={statusForCopy} onCopy={onCopy} />
+          {plannedStoryboard ? <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} plan={plannedStoryboard} /> : null}
+          <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={chosenGenre} translation={translation} statusForCopy={statusForCopy} onCopy={onCopy} />
         </>
       ) : null}
 
@@ -583,21 +588,15 @@ export function StudioAiStoryboardDirectorSection({
               {plannedStoryboard ? (
                 <span>· 예상 캔버스 높이: {plannedStoryboard.estimatedCanvasHeightPx}px</span>
               ) : null}
-              {storyboardResult.globalKWebtoonReadiness ? (
-                <span>
-                  · 번역 말풍선 안전율:{" "}
-                  {Math.round(
-                    storyboardResult.globalKWebtoonReadiness.localizationSafeBubbleRatio * 100,
-                  )}
-                  %
-                </span>
-              ) : null}
             </div>
           </div>
+
+          <StudioContiDialogueTranslator translation={translation} />
 
           <ol className="flex list-none flex-col gap-2 p-0">
             {storyboardResult.cuts.map((cut) => {
               const promptToUse = cut.artistStylePrompt ?? cut.backgroundPrompt;
+              const [shot, angle, emotion] = [CUT_SHOT_SCALE_LABELS[cut.shotScale], CUT_CAMERA_ANGLE_LABELS[cut.cameraAngle], CUT_EMOTION_LABELS[cut.emotion]];
               const isDialogueOpen = expandedCutDialogueNum === cut.cutNumber;
               const localDialogues = isDialogueOpen
                 ? recommendLocalDialogueCandidates(cut.stageDirection ?? cut.summary, {
@@ -605,16 +604,6 @@ export function StudioAiStoryboardDirectorSection({
                     emotion: cut.emotion,
                   })
                 : [];
-              const readability = cut.dialogue ? analyzeWebtoonDialogueReadability(cut.dialogue) : null;
-              const splitBubbles = cut.dialogue ? splitDialogueIntoWebtoonBubbles(cut.dialogue) : [];
-              const previewSourceText = cut.dialogue ?? cut.narration ?? localDialogues[0]?.text ?? "";
-              const localizedPreviews =
-                isDialogueOpen && previewSourceText
-                  ? buildGlobalLocalizedDialoguePreview(previewSourceText, {
-                      speaker: cut.speaker,
-                      emotion: cut.emotion,
-                    })
-                  : [];
 
               return (
                 <li
@@ -625,9 +614,9 @@ export function StudioAiStoryboardDirectorSection({
                     <div className="flex flex-wrap items-center gap-1.5 font-bold">
                       <span className="rounded bg-accent-soft px-1.5 py-0.5 text-accent">컷 #{cut.cutNumber}</span>
                       <span className="rounded bg-raised px-1.5 py-0.5 text-fg-2">
-                        {cut.shotScale} · {cut.cameraAngle}
+                        {bt(shot.ko, shot.en)} · {bt(angle.ko, angle.en)}
                       </span>
-                      <span className="rounded bg-good/10 px-1.5 py-0.5 text-good">감정: {cut.emotion}</span>
+                      <span className="rounded bg-good/10 px-1.5 py-0.5 text-good">{bt("감정", "Emotion")}: {bt(emotion.ko, emotion.en)}</span>
                       {cut.sketchIntentApplied ? (
                         <span className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-xs text-accent">
                           스케치 구도 반영
@@ -657,23 +646,32 @@ export function StudioAiStoryboardDirectorSection({
                   </div>
 
                   <p className="text-fg [word-break:keep-all]">{cut.summary}</p>
-                  {cut.dialogue && (
-                    <div className="flex flex-wrap items-center justify-between gap-1 border-l-2 border-accent pl-2">
-                      <p className="font-semibold text-accent">대사: &ldquo;{cut.dialogue}&rdquo;</p>
-                      {readability ? (
-                        <span className="text-xs tabular-nums text-fg-3">
-                          모바일 가독성 {readability.mobileReadabilityScore}점 · 권장 말풍선{" "}
-                          {readability.recommendedBubbleCount}개
-                          {splitBubbles.length > 1 ? ` (${splitBubbles.join(" / ")})` : ""}
-                        </span>
-                      ) : null}
-                    </div>
-                  )}
-                  {cut.narration && (
-                    <p className="border-l-2 border-line pl-2 text-xs text-fg-2">
-                      나레이션: ({cut.narration})
-                    </p>
-                  )}
+                  {readCutLines(cut).map(({ kind, text, speaker }, index) => {
+                    const owner = speaker ? `(${speaker})` : "";
+                    if (kind === "narration") {
+                      return (
+                        <Fragment key={index}>
+                          <p className="border-l-2 border-line pl-2 text-xs text-fg-2">{`${bt("나레이션", "Narration")}${owner}: (${text})`}</p>
+                          <ContiLineTranslation source={text} translation={translation} />
+                        </Fragment>
+                      );
+                    }
+                    const readability = analyzeWebtoonDialogueReadability(text);
+                    const splitBubbles = splitDialogueIntoWebtoonBubbles(text);
+                    return (
+                      <Fragment key={index}>
+                        <div className="flex flex-wrap items-center justify-between gap-1 border-l-2 border-accent pl-2">
+                          <p className="font-semibold text-accent">{`${bt("대사", "Dialogue")}${owner}: “${text}”`}</p>
+                          <span className="text-xs tabular-nums text-fg-3">
+                            모바일 가독성 {readability.mobileReadabilityScore}점 · 권장 말풍선{" "}
+                            {readability.recommendedBubbleCount}개
+                            {splitBubbles.length > 1 ? ` (${splitBubbles.join(" / ")})` : ""}
+                          </span>
+                        </div>
+                        <ContiLineTranslation source={text} translation={translation} />
+                      </Fragment>
+                    );
+                  })}
                   <p className="text-xs text-fg-3">배경 프롬프트: {cut.backgroundPrompt}</p>
                   {activeArtistStyle && cut.artistStylePrompt ? (
                     <p className="font-mono text-xs text-fg-2">
@@ -684,7 +682,7 @@ export function StudioAiStoryboardDirectorSection({
                     <p className="rounded bg-raised px-2 py-1 text-xs tabular-nums text-fg-2">
                       {cut.creatorCoachingTip} (말풍선 여백{" "}
                       {Math.round((cut.reserveDialogueAreaRatio ?? 0.15) * 100)}% · 스크롤 간격{" "}
-                      {cut.scrollGapAfterPx ?? 100}px)
+                      {cut.scrollGapAfterPx}px)
                     </p>
                   ) : null}
 
@@ -726,26 +724,6 @@ export function StudioAiStoryboardDirectorSection({
                           </li>
                         ))}
                       </ul>
-                      {localizedPreviews.length > 0 ? (
-                        <div
-                          data-testid={`cut-global-locale-preview-${cut.cutNumber}`}
-                          className="border-t border-line pt-1.5 text-xs tabular-nums text-fg-3"
-                        >
-                          <span className="inline-flex items-center gap-1 font-bold text-fg-2">
-                            <Globe size={11} aria-hidden /> 글로벌 K-웹툰 번역·식자 프리뷰:
-                          </span>
-                          <ul className="mt-0.5 grid grid-cols-1 gap-0.5 sm:grid-cols-3">
-                            {localizedPreviews
-                              .filter((item) => item.locale !== "ko")
-                              .map((item) => (
-                                <li key={item.locale} className="rounded bg-card px-1.5 py-1">
-                                  <strong className="text-accent">{item.locale.toUpperCase()}</strong>:{" "}
-                                  {item.localizedText} (팽창 {Math.round(item.bubbleExpansionRatio * 100)}%)
-                                </li>
-                              ))}
-                          </ul>
-                        </div>
-                      ) : null}
                     </div>
                   ) : null}
                 </li>

@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useState,
   type ReactNode,
 } from "react";
 
@@ -27,13 +28,13 @@ function StudioDocumentRuntimeOwner({
   observer,
 }: StudioDocumentRuntimeBoundaryProps) {
   const instanceId = useId();
-  const lifecycle = { documentKey, instanceId };
+  // 원고를 열어 둔 동안 같은 객체를 유지한다. 원고를 닫으면 함께 사라져야 하는 상태가 이 객체에 묶여 있다.
+  const [lifecycle] = useState<StudioDocumentRuntimeLifecycle>({ documentKey, instanceId });
 
   useEffect(() => {
-    const mountedLifecycle = { documentKey, instanceId };
-    observer?.mounted?.(mountedLifecycle);
-    return () => observer?.unmounted?.(mountedLifecycle);
-  }, [documentKey, instanceId, observer]);
+    observer?.mounted?.(lifecycle);
+    return () => observer?.unmounted?.(lifecycle);
+  }, [lifecycle, observer]);
 
   return (
     <StudioDocumentRuntimeContext value={lifecycle}>

@@ -7,11 +7,12 @@ import { readStudioVrmPoserShaperSurface, type StudioVrmPoserHost } from "../../
 import type { CharacterAuthoringAuthorityHookResult } from "../ui/use-character-authoring-authority";
 import type { CharacterPoseRegion, CharacterVector3 } from "../pose/character-pose";
 import {
-  applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3, characterPoseEulerBones, characterPoseFingerBones,
+  applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3, characterPoseFingerBones,
   inspectCharacterPoseRuntime, isCharacterPoseBodyBone, readCharacterPoseRuntimeSource, resolveCharacterPoseRuntimeV3, solveCharacterPoseRuntimeV3,
   type CharacterPoseEffectorBone,
 } from "./character-pose-runtime-adapter";
 
+import { planCharacterPoseScreenState } from "./character-pose-host-state";
 import { useCharacterNormalizedFingers } from "./use-character-normalized-fingers";
 import { HAND_COMPARISON_PREFIX } from "./character-hand-comparison";
 
@@ -121,21 +122,22 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
       const resolvedPose = resolveCharacterPoseRuntimeV3(runtime, targetPose);
       const rotation = new Euler().setFromQuaternion(new Quaternion(...resolvedPose.root.rotation), "YXZ");
       if (Math.abs(rotation.x) > 1e-5 || Math.abs(rotation.z) > 1e-5) throw new Error("이 화면은 캐릭터 전체의 Y축 회전만 지원해요. 기울어진 루트 회전은 복원할 수 없어요.");
-      // 같은 문서의 preview/cancel/undo는 동일한 시각 상태를 다시 적용한다.
-      const eulerBones = Object.fromEntries(Object.entries(characterPoseEulerBones(resolvedPose)).filter(([name]) => isCharacterPoseBodyBone(name)));
-      // recipe가 소유하는 손가락은 보존하되, 이전 V3 몸통 관절 override는 남기지 않는다.
-      const preserved = Object.fromEntries(Object.entries(current.customBones ?? {}).filter(([name]) => !isCharacterPoseBodyBone(name)));
-      const bones = { ...preserved, ...Object.fromEntries(Object.entries(eulerBones).map(([name, value]) => [name, { rotation: value }])) };
       const translations = normalizeStudioVrmPoseTranslations(current.poseTranslations) ?? EMPTY_STUDIO_VRM_POSE_TRANSLATIONS;
-      const nextTranslations = { ...translations, root: [resolvedPose.root.position[0], 0, resolvedPose.root.position[2]] };
       const base: unknown = runtime.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY];
-      const bodyRotation = rotation.y - (typeof base === "number" && Number.isFinite(base) ? base : 0);
+      // 같은 문서의 preview/cancel/undo는 동일한 시각 상태를 다시 적용한다.
+      const plan = planCharacterPoseScreenState(runtime, resolvedPose, {
+        bones: current.customBones ?? {}, poseId: current.activePoseId, yOffset: current.customYOffset,
+        root: translations.root, bodyRotation: current.bodyRotation,
+      }, {
+        poseId: targetPose.source === "preset" ? targetPose.poseId : "manual-pose",
+        bodyRotation: rotation.y - (typeof base === "number" && Number.isFinite(base) ? base : 0),
+      });
       setRuntimeSyncPending("pose", true);
       setReceipt({ ...activeRequest, status: "pending", error: null });
       applyCharacterPoseRuntimeV3(runtime, resolvedPose);
       // 임시 스폰 자세로 정착했던 옷과 머리카락을 원고의 실제 관절·충돌체에서 다시 계산한다.
       if (!current.physicsPreview && !current.webcamActive && !current.idleAnimation) surface.resettlePhysics?.();
-      pendingEcho.current = { request: activeRequest, bones: eulerBones, yOffset: resolvedPose.root.position[1], root: nextTranslations.root, bodyRotation };
+      pendingEcho.current = { request: activeRequest, bones: plan.rotations, yOffset: plan.yOffset, root: plan.root, bodyRotation: plan.bodyRotation };
       if (echoTimeout.current) clearTimeout(echoTimeout.current);
       echoTimeout.current = setTimeout(() => {
         if (!sameRequest(pendingEcho.current?.request ?? null, activeRequest) || !sameRequest(activeRequest, requestRef.current)) return;
@@ -144,11 +146,11 @@ export function useCharacterPoseRuntime({ h, authoring, selectedRegions }: {
         setRuntimeSyncPending("pose", false);
         fail("포즈 변경을 화면 상태에서 확인하지 못했어요. 포즈 연결을 다시 시도해 주세요.");
       }, 5000);
-      surface.setActivePoseId?.(targetPose.source === "preset" ? targetPose.poseId : "manual-pose");
-      surface.setCustomBones(bones);
-      surface.setCustomYOffset(resolvedPose.root.position[1]);
-      surface.setPoseTranslations(nextTranslations);
-      surface.setBodyRotation(bodyRotation);
+      surface.setActivePoseId?.(plan.poseId);
+      (plan.samePose ? surface.adoptDisplayedPose ?? surface.setCustomBones : surface.setCustomBones)(plan.bones);
+      surface.setCustomYOffset(plan.yOffset);
+      surface.setPoseTranslations({ ...translations, root: plan.root });
+      surface.setBodyRotation(plan.bodyRotation);
     } catch (error) {
       setRuntimeSyncPending("pose", false);
       pendingEcho.current = null;

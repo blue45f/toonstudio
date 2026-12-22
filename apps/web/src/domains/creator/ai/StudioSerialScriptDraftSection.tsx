@@ -1,11 +1,11 @@
 /**
- * 연재 스위트 "대본 초안" 칸 — 줄거리를 실제 AI(무료 우선 서버 텍스트 경로)로 대본 줄 초안으로 만든다.
+ * 콘티 카드의 "대본 초안" 칸 — 줄거리를 실제 AI(무료 우선 서버 텍스트 경로)로 대본 줄 초안으로 만든다.
  *
  * - 결과는 미리보기만 한다. 사용자가 "대본 끝에 붙이기"를 누를 때만 onApplyScript로 기존 대본 끝에 붙인다(교체하지 않음).
  * - "붙였어요"는 호스트가 실제로 바꾼 대본(scriptInput)을 다음 렌더링에서 확인한 뒤에만 말한다. 상태 문구는 effect 없이
  *   렌더링 중에 파생한다.
  * - 붙인 직후에는 "붙인 초안 빼기"로 붙이기 전 대본을 그대로 돌려놓는다. 그 사이 대본이 바뀌었으면 빼지 않는다.
- * - 네트워크 클라이언트는 버튼을 누를 때 동적으로 불러온다(스위트 청크에 서버 AI 클라이언트를 싣지 않는다).
+ * - 네트워크 클라이언트는 버튼을 누를 때 동적으로 불러온다(콘티 청크에 서버 AI 클라이언트를 싣지 않는다).
  *   장면 코덱도 serial-script-draft가 같은 때에 불러오므로, AI 호출은 코덱이 도착한 뒤에 나간다.
  */
 import { Compass, FileText, ListPlus, Square, Undo2 } from "lucide-react";
@@ -147,7 +147,7 @@ export function StudioSerialScriptDraftSection({
     <section
       aria-labelledby={titleId}
       data-testid="serial-script-draft-section"
-      className="space-y-2 rounded-lg border border-line bg-raised p-2.5 [word-break:keep-all]"
+      className="space-y-2 rounded-xl border border-line bg-card px-[12px] py-3 [word-break:keep-all]"
     >
       <h4 id={titleId} className="inline-flex items-center gap-1 text-xs font-bold text-fg">
         <FileText size={12} className="shrink-0 text-accent" aria-hidden="true" />
@@ -167,7 +167,7 @@ export function StudioSerialScriptDraftSection({
         value={plot}
         onChange={(event) => setPlot(event.target.value)}
         placeholder={t("studio.serialSuite.draft.plotPlaceholder", "예: 회귀한 황녀가 북부 대공과 계약 결혼을 하고 제국의 음모를 밝혀요.")}
-        className="w-full resize-y rounded border border-line bg-card px-2.5 py-1.5 text-xs text-fg"
+        className="w-full resize-y rounded border border-line bg-raised px-2.5 py-1.5 text-xs text-fg"
       />
       <div className="flex flex-wrap gap-1.5">
         <button
@@ -199,7 +199,7 @@ export function StudioSerialScriptDraftSection({
           <ol
             aria-label={t("studio.serialSuite.draft.previewLabel", "대본 초안 미리보기")}
             data-testid="serial-script-draft-preview"
-            className="max-h-40 space-y-0.5 overflow-y-auto rounded border border-line bg-card p-2 text-xs text-fg-2"
+            className="max-h-40 space-y-0.5 overflow-y-auto rounded border border-line bg-raised p-2 text-xs text-fg-2"
           >
             {draft.lines.map((line, index) => (
               <li key={`${index}:${line}`} className="[overflow-wrap:anywhere]">{line}</li>

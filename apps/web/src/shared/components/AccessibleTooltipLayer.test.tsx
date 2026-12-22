@@ -182,6 +182,23 @@ describe("AccessibleTooltipLayer", () => {
     expect(screen.getByRole("complementary", { name: "조작 도움말" }).contains(tooltip)).toBe(true);
   });
 
+  it("puts a long key list under the title so the title keeps its width", () => {
+    vi.useFakeTimers();
+    renderLayer(<>
+      <button type="button" aria-label="오른손목" title="오른손목 목표: 끌어서 이동" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown PageUp PageDown" />
+      <button type="button" aria-label="실행 취소" title="한 단계 되돌리기" data-tooltip-shortcut="Ctrl+Z" />
+    </>);
+
+    const keys = revealByHover(screen.getByRole("button", { name: "오른손목" })).querySelector("kbd")!;
+    expect(keys.textContent).toBe("← → ↑ ↓ PageUp PageDown");
+    expect(keys.parentElement!.className).toContain("flex-col");
+    expect(keys.className).not.toContain("shrink-0");
+
+    const short = revealByHover(screen.getByRole("button", { name: "실행 취소" })).querySelector("kbd")!;
+    expect(short.textContent).toBe("Ctrl+Z");
+    expect(short.parentElement!.className).toContain("justify-between");
+  });
+
   it("avoids noisy aria-label duplication when a control already has visible text", () => {
     vi.useFakeTimers();
     renderLayer(

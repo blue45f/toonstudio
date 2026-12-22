@@ -6,6 +6,7 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 
 import { assertStudioScopedDrawContinuation } from "../team-collab/studio-scoped-write-mutation";
+import { studioStrokeUsesBrushInput } from "../brush/studio-brush-erase-stroke";
 import { studioLiveBrushPressureSamples } from "../brush/studio-draw-rendering";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioInkFallbackPressure } from "../brush/studio-ink-pressure-model";
@@ -184,7 +185,7 @@ export function bindStudioCuttoonStagePointersBatch(
       options.authoritativeSource === "parent-only"
       || Boolean(pointerEvent.shiftKey)
       || (activeDrawing !== null && isStudioPixelPencilRenderMode(activeDrawing.brush))
-      || (activeDrawing?.mode === "pen" && Boolean(activeDrawing.brushEnginePrograms?.material));
+      || (activeDrawing !== null && studioStrokeUsesBrushInput(activeDrawing) && Boolean(activeDrawing.brushEnginePrograms?.material));
     // 일반 1~2점 배달은 축소기가 그대로 반환하므로 Set/Map과 샘플 래퍼 없이 순회한다.
     const decimatedAuthoritative = studioCoalescedPointerBatchNeedsDecimation(
       batch.authoritative.length, budgetDecision.tightBudget, decimationBypass,

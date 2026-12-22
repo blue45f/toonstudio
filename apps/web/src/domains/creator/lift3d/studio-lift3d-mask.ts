@@ -9,6 +9,10 @@
  */
 
 import {
+  tryWasmRefineLift3dMaskAndQuads,
+  tryWasmResampleLift3dBoxGrid,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-bvh-lt-ops";
+import {
   STUDIO_LIFT3D_LIMITS,
   clampStudioLift3dUnit as clamp01,
   studioLift3dWarning,
@@ -83,6 +87,8 @@ export function resampleStudioLift3dImage(
   const scale = Math.min(1, resolution / longest);
   const width = Math.max(2, Math.round(srcWidth * scale));
   const height = Math.max(2, Math.round(srcHeight * scale));
+  const wasmGrid = tryWasmResampleLift3dBoxGrid(source.pixels, srcWidth, srcHeight, width, height);
+  if (wasmGrid) return wasmGrid;
   const cells = width * height;
   const color = new Float64Array(cells * 3);
   const alpha = new Float64Array(cells);
@@ -377,56 +383,86 @@ export function extractStudioLift3dMask(
   const mode = resolveMaskMode(options.mode ?? "auto", grid, warnings);
   let cells: Uint8Array = new Uint8Array(cellCount);
 
+  let bounds: StudioLift3dMaskBounds | null | undefined;
+  let filled = 0;
+
   if (mode === "full") {
     cells.fill(1);
-  } else if (mode === "alpha") {
-    const threshold = clamp01(options.alphaThreshold ?? DEFAULT_ALPHA_THRESHOLD);
-    for (let index = 0; index < cellCount; index += 1) {
-      cells[index] = grid.alpha[index]! >= threshold ? 1 : 0;
-    }
+    filled = cellCount;
   } else {
-    const tolerance = clamp01(options.keyTolerance ?? DEFAULT_KEY_TOLERANCE);
-    const { key, spread } = estimateBackgroundKey(grid);
-    if (spread > Math.max(tolerance, 0.05)) {
-      warnings.push(studioLift3dWarning(
-        "background-key-ambiguous",
-        "모서리마다 배경색이 달라 실루엣 분리가 부정확할 수 있어요. 배경을 지운 PNG 를 쓰면 정확해져요",
-      ));
-    }
-    const candidate = new Uint8Array(cellCount);
-    const alphaThreshold = clamp01(options.alphaThreshold ?? DEFAULT_ALPHA_THRESHOLD);
-    for (let index = 0; index < cellCount; index += 1) {
-      if (grid.alpha[index]! < alphaThreshold) {
-        candidate[index] = 1;
-        continue;
+    const despeckle = options.despeckle ?? true;
+    const keepLargest = options.keepLargestPart ?? false;
+    let sourceCells = cells;
+    let floodBackgroundFlag = false;
+    if (mode === "alpha") {
+      const threshold = clamp01(options.alphaThreshold ?? DEFAULT_ALPHA_THRESHOLD);
+      for (let index = 0; index < cellCount; index += 1) {
+        cells[index] = grid.alpha[index]! >= threshold ? 1 : 0;
       }
-      const dr = grid.color[index * 3]! - key[0];
-      const dg = grid.color[index * 3 + 1]! - key[1];
-      const db = grid.color[index * 3 + 2]! - key[2];
-      candidate[index] = Math.sqrt((dr * dr + dg * dg + db * db) / 3) <= tolerance ? 1 : 0;
+    } else {
+      const tolerance = clamp01(options.keyTolerance ?? DEFAULT_KEY_TOLERANCE);
+      const { key, spread } = estimateBackgroundKey(grid);
+      if (spread > Math.max(tolerance, 0.05)) {
+        warnings.push(studioLift3dWarning(
+          "background-key-ambiguous",
+          "모서리마다 배경색이 달라 실루엣 분리가 부정확할 수 있어요. 배경을 지운 PNG 를 쓰면 정확해져요",
+        ));
+      }
+      const candidate = new Uint8Array(cellCount);
+      const alphaThreshold = clamp01(options.alphaThreshold ?? DEFAULT_ALPHA_THRESHOLD);
+      for (let index = 0; index < cellCount; index += 1) {
+        if (grid.alpha[index]! < alphaThreshold) {
+          candidate[index] = 1;
+          continue;
+        }
+        const dr = grid.color[index * 3]! - key[0];
+        const dg = grid.color[index * 3 + 1]! - key[1];
+        const db = grid.color[index * 3 + 2]! - key[2];
+        candidate[index] = Math.sqrt((dr * dr + dg * dg + db * db) / 3) <= tolerance ? 1 : 0;
+      }
+      sourceCells = candidate;
+      floodBackgroundFlag = true;
     }
-    const outside = floodBackground(candidate, width, height);
-    for (let index = 0; index < cellCount; index += 1) {
-      cells[index] = outside[index] === 1 ? 0 : 1;
+
+    const wasmMask = tryWasmRefineLift3dMaskAndQuads(sourceCells, width, height, {
+      floodBackground: floodBackgroundFlag,
+      despeckle,
+      keepLargestPart: keepLargest,
+    });
+    if (wasmMask) {
+      cells = wasmMask.cells;
+      bounds = wasmMask.bounds;
+      filled = wasmMask.filled;
+      if (keepLargest && wasmMask.droppedRatio > DROPPED_PART_NOTICE_RATIO) {
+        warnings.push(studioLift3dWarning(
+          "detached-parts-dropped",
+          `본체에서 떨어진 조각 ${Math.round(wasmMask.droppedRatio * 100)}% 를 제외했어요`,
+        ));
+      }
+    } else {
+      if (floodBackgroundFlag) {
+        const outside = floodBackground(sourceCells, width, height);
+        for (let index = 0; index < cellCount; index += 1) {
+          cells[index] = outside[index] === 1 ? 0 : 1;
+        }
+      }
+      if (despeckle) {
+        cells = despeckleStudioLift3dMask(cells, width, height);
+      }
+      if (keepLargest) {
+        const largest = keepLargestStudioLift3dPart(cells, width, height);
+        cells = largest.cells;
+        if (largest.droppedRatio > DROPPED_PART_NOTICE_RATIO) {
+          warnings.push(studioLift3dWarning(
+            "detached-parts-dropped",
+            `본체에서 떨어진 조각 ${Math.round(largest.droppedRatio * 100)}% 를 제외했어요`,
+          ));
+        }
+      }
+      for (let index = 0; index < cellCount; index += 1) filled += cells[index]!;
     }
   }
 
-  if (mode !== "full" && (options.despeckle ?? true)) {
-    cells = despeckleStudioLift3dMask(cells, width, height);
-  }
-  if (mode !== "full" && (options.keepLargestPart ?? false)) {
-    const largest = keepLargestStudioLift3dPart(cells, width, height);
-    cells = largest.cells;
-    if (largest.droppedRatio > DROPPED_PART_NOTICE_RATIO) {
-      warnings.push(studioLift3dWarning(
-        "detached-parts-dropped",
-        `본체에서 떨어진 조각 ${Math.round(largest.droppedRatio * 100)}% 를 제외했어요`,
-      ));
-    }
-  }
-
-  let filled = 0;
-  for (let index = 0; index < cellCount; index += 1) filled += cells[index]!;
   const coverage = cellCount === 0 ? 0 : filled / cellCount;
   if (coverage > 0 && coverage < STUDIO_LIFT3D_LIMITS.thinSubjectCoverage) {
     warnings.push(studioLift3dWarning(
@@ -439,7 +475,7 @@ export function extractStudioLift3dMask(
     width,
     height,
     cells,
-    bounds: studioLift3dMaskBounds(cells, width, height),
+    bounds: bounds === undefined ? studioLift3dMaskBounds(cells, width, height) : bounds,
     coverage,
     mode,
     warnings: Object.freeze(warnings),

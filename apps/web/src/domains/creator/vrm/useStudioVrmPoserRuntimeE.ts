@@ -24,10 +24,8 @@ import {
   STUDIO_VRM_DIRECT_EDIT_BONES,
   bakeStudioVrmRuntimePose,
 } from "./studio-vrm-pose-bake";
-import {
-  getErrorMessage,
-  vrmInsertCaptureSize,
-} from "./studio-vrm-poser-helpers";
+import { pinOutOfReachText } from "./studio-vrm-pin-status-text";
+import { getErrorMessage, vrmInsertCaptureSize } from "./studio-vrm-poser-helpers";
 import {
   stripFingerBones,
   buildVrmPoseDataUrlMetadata,
@@ -169,7 +167,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
     readVrmCaptureCameraIdentity,
     acquireVrmCaptureHelperLease,
     currentPersistentIkSignature,
-    persistentIkCaptureIsReady,
+    persistentIkCaptureIsReady, persistentIkReconciling,
     avatarForgeFaceCaptureIsReady,
     texturePaintRestoreRequired,
     texturePaintSurfaceStrokeActive,
@@ -522,7 +520,9 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserAfterPoseEdit) {
       return;
     }
     if (!persistentIkCaptureIsReady()) {
-      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.ikFixing", "손·발 고정점을 현재 포즈에 맞추는 중이에요. 보정 완료 후 다시 추가해 주세요."));
+      setError(persistentIkReconciling
+        ? frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.ikFixing", "손·발 고정점을 현재 포즈에 맞추는 중이에요. 보정 완료 후 다시 추가해 주세요.")
+        : pinOutOfReachText());
       setStatus("ready");
       return;
     }

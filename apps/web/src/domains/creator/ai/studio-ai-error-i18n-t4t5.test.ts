@@ -203,6 +203,16 @@ describe("episode 이슈 표시 시점 해석 (T4)", () => {
     expect(resolved.resolution).not.toMatch(HANGUL);
   });
 
+  it("같은 샷이 이어진다는 안내는 샷 코드가 아니라 이름으로 말한다", () => {
+    const { issues } = planStudioAiEpisodeProduction({ script: "민서가 창밖을 본다.\n민서가 편지를 집어 든다.\n민서가 문 쪽으로 걸어간다.\n민서가 문을 연다." });
+    const issue = issues.find(({ id }) => id === "cut-3-repeated-shot")!;
+    expect(issue.description).toMatch(/^미디엄 샷 구도가/u);
+    setLang("ko");
+    expect(resolveStudioAiEpisodeIssue(issue).description).toBe(issue.description);
+    setLang("en");
+    expect(resolveStudioAiEpisodeIssue(issue).description).toMatch(/^The medium shot composition/u);
+  });
+
   it("파라미터가 없는 구 이슈와 모르는 id는 원문을 그대로 유지한다", () => {
     const legacy = {
       id: "input-too-few-cuts",

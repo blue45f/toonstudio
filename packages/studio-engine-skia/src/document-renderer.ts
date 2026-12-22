@@ -16,7 +16,7 @@ import { drawSkiaDocumentPanel } from "./document-panel";
 import { renderSceneNodesToCanvas } from "./render";
 
 import type { SkiaDocumentInk, SkiaDocumentItem, SkiaDocumentFrame, SkiaDocumentReceipt, SkiaDocumentRenderer } from "./document-contract";
-import type { Canvas, CanvasKit, GrDirectContext, Image, SkPicture, Surface, WebGLContextHandle } from "canvaskit-wasm";
+import type { Canvas, CanvasKit, GrDirectContext, Image, Paint, SkPicture, Surface, WebGLContextHandle } from "canvaskit-wasm";
 
 export const SKIA_DOCUMENT_PICTURE_BATCH_SIZE = 128;
 
@@ -85,6 +85,29 @@ async function loadCanvasKit(): Promise<CanvasKit> {
   return loadCanvasKitDocumentRuntime();
 }
 
+/**
+ * 이보다 얇은 도장(문서 px)은 경로 대신 타원으로 바로 칠합니다.
+ *
+ * GPU 경로 셰이더는 화소보다 작은 도형을 실제 넓이보다 훨씬 진하게 칠합니다(반지름 0.2px 에서 6배, 0.05px 에서 40배).
+ * 그래서 필압이 빠지며 끝나는 획이 가늘어지지 않고 끝에 점이 남습니다. 타원 명령은 같은 크기에서 1.6배를 넘지 않습니다.
+ * 더 굵은 도장은 경로가 더 정확합니다. 굵기 2~20px 획을 화면 배율 0.45·1·2 로 재어 고른 값으로,
+ * 1배에서 두께 오차가 15~31% 줄고 2배에서는 늘어도 0.004px 입니다.
+ */
+const THIN_DAB_RADIUS = 0.35;
+
+function drawThinDab(canvas: Canvas, paint: Paint, x: number, y: number, radius: number, nib: SkiaDocumentInk["nib"]): void {
+  if (!nib) {
+    canvas.drawOval([x - radius, y - radius, x + radius, y + radius], paint);
+    return;
+  }
+  const minor = radius * nib.aspect;
+  canvas.save();
+  canvas.translate(x, y);
+  canvas.rotate((nib.angleRad * 180) / Math.PI, 0, 0);
+  canvas.drawOval([-radius, -minor, radius, minor], paint);
+  canvas.restore();
+}
+
 function drawInk(ck: CanvasKit, canvas: Canvas, ink: SkiaDocumentInk): void {
   const paint = new ck.Paint();
   const builder = new ck.PathBuilder();
@@ -101,6 +124,10 @@ function drawInk(ck: CanvasKit, canvas: Canvas, ink: SkiaDocumentInk): void {
       for (let i = 0; i < ink.dabs.length; i += 3) {
         const x = ink.dabs[i]!; const y = ink.dabs[i + 1]!; const radius = ink.dabs[i + 2]!;
         if (radius === 0) continue;
+        if (!ink.union && radius < THIN_DAB_RADIUS) {
+          drawThinDab(canvas, paint, x, y, radius, ink.nib);
+          continue;
+        }
         builder.addPath(unit, [radius * c, -radius * s, x, radius * s, radius * c, y, 0, 0, 1]);
         if (!ink.union) {
           const path = builder.detach();

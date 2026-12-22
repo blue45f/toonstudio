@@ -23,6 +23,7 @@
  *    **메인 스레드에서 호출하지 말 것**(워커 슬라이스는 후속 작업).
  */
 
+import { tryWasmBuildPathtraceSahBvh } from "./wasm64/scene3d-accelerator/scene3d-wasm64-bvh-lt-ops";
 import {
   createStudioPathtraceHit,
   intersectStudioPathtraceAabb,
@@ -91,6 +92,8 @@ export function buildStudioPathtraceBvh(positions: Float32Array, indices: Uint32
       maxDepth: 0,
     };
   }
+  const wasmBvh = tryWasmBuildPathtraceSahBvh(positions, indices);
+  if (wasmBvh) return wasmBvh;
 
   // 1) 삼각형별 바운즈 + 중심점 사전계산.
   const triBounds = new Float32Array(triangleCount * 6);

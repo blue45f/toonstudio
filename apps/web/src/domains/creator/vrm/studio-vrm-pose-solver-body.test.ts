@@ -6,7 +6,7 @@ import { POSE_LM, solvePoseToVrmBones, type PoseLandmark } from "./studio-vrm-po
 type Mp = readonly [x: number, y: number, z: number];
 
 /**
- * MediaPipe 월드 좌표(y 아래, z 는 카메라 쪽이 음수)로 그린 정면 T 포즈. 손바닥은 아래, 검지가 앞(카메라 쪽),
+ * MediaPipe 월드 좌표(y 아래, z 는 카메라 쪽이 음수)로 그린 정면 T 포즈. 손바닥은 아래, 검지와 발끝이 앞(카메라 쪽),
  * 코끝은 귀보다 조금 아래·앞이다.
  */
 const T_POSE: Readonly<Record<number, Mp>> = {
@@ -29,8 +29,10 @@ const T_POSE: Readonly<Record<number, Mp>> = {
   [POSE_LM.rightKnee]: [-0.1, 0.45, 0],
   [POSE_LM.leftAnkle]: [0.1, 0.85, 0],
   [POSE_LM.rightAnkle]: [-0.1, 0.85, 0],
-  [POSE_LM.leftHeel]: [0.1, 0.88, -0.05],
-  [POSE_LM.rightHeel]: [-0.1, 0.88, -0.05],
+  [POSE_LM.leftHeel]: [0.1, 0.88, 0.05],
+  [POSE_LM.rightHeel]: [-0.1, 0.88, 0.05],
+  [POSE_LM.leftFootIndex]: [0.1, 0.88, -0.15],
+  [POSE_LM.rightFootIndex]: [-0.1, 0.88, -0.15],
 };
 
 function landmarks(points: Readonly<Record<number, Mp>>, hidden: readonly number[] = []): PoseLandmark[] {
@@ -69,7 +71,8 @@ const options = { mirror: false, zDamp: 1, minVisibility: 0.5 } as const;
 describe("pose solver — pelvis, torso twist, wrists and head", () => {
   it("leaves a front-facing T pose at rest, the head and hands included", () => {
     const bones = solvePoseToVrmBones(landmarks(T_POSE), { ...options, head: true });
-    for (const name of ["hips", "spine", "chest", "neck", "head", "leftHand", "rightHand", "leftLowerArm", "leftUpperLeg"]) {
+    for (const name of ["hips", "spine", "chest", "neck", "head", "leftHand", "rightHand", "leftLowerArm", "leftUpperLeg",
+      "leftFoot", "rightFoot"]) {
       expect({ name, angle: angle(quat(bones[name])) < 0.02 }).toEqual({ name, angle: true });
     }
   });
@@ -82,10 +85,16 @@ describe("pose solver — pelvis, torso twist, wrists and head", () => {
     const turned = solvePoseToVrmBones(landmarks(transform(ALL, (p) => yawed(p, turn), bent)), options);
     expect(yawOf(quat(turned.hips))).toBeCloseTo(turn, 3);
     expect(angle(quat(turned.spine))).toBeLessThan(1e-3);
-    for (const name of ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperLeg", "rightLowerLeg"]) {
+    for (const name of ["leftUpperArm", "leftLowerArm", "leftHand", "rightUpperLeg", "rightLowerLeg", "rightFoot"]) {
       expect({ name, delta: angle(quat(turned[name]).invert().multiply(quat(rest[name]))) < 1e-3 })
         .toEqual({ name, delta: true });
     }
+  });
+
+  it("writes a body seen from behind as one turn instead of three half turns", () => {
+    const behind = solvePoseToVrmBones(landmarks(transform(ALL, (p) => yawed(p, (176 * Math.PI) / 180))), options).hips!;
+    expect(behind.map((value) => THREE.MathUtils.radToDeg(value)))
+      .toEqual([0, expect.closeTo(176, 3), expect.closeTo(0, 3)]);
   });
 
   it("puts a shoulder twist over still hips into the spine and chest, damped", () => {

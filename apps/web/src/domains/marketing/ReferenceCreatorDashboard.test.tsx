@@ -105,10 +105,12 @@ describe("공개 홈 — 한 편의 짧은 웹툰", () => {
     const bands = [...(root?.querySelectorAll("[data-home-band]") ?? [])].map((band) => band.getAttribute("data-home-band"));
     expect(bands).toEqual(["hero", "start", "try", "finale"]);
     expect(root?.querySelectorAll("details")).toHaveLength(0);
-    expect([...root?.querySelectorAll("p") ?? []].map((paragraph) => paragraph.textContent?.trim())).toEqual([
+    const narration = root?.querySelector('[data-home-band="hero"] .home-cover__narration');
+    expect([...narration?.querySelectorAll("p") ?? []].map((paragraph) => paragraph.textContent?.trim())).toEqual([
       "웹툰을 그리고, 함께 고치고, 마감을 챙겨요.",
       "베타 운영 중 · 지금은 결제 없음 · 1인 개발",
     ]);
+    expect(root?.querySelectorAll("p")).toHaveLength(2);
     expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["해보기", "연재"]);
     // 예전 장면 탭·재생 단추·증거 밴드는 남지 않는다.
     expect(screen.queryByRole("toolbar")).toBeNull();

@@ -81,4 +81,14 @@ describe("StudioDualColorWell unified editing", () => {
     expect(erase).toHaveBeenCalledOnce();
     expect(STUDIO_DUAL_COLOR_WELL_HINTS.transparent).toMatchObject({ shortcut: "E" });
   });
+
+  it.each([false, true])("offers erasing with the current brush only while a brush can erase (compact: %s)", (compact) => {
+    const well = (brushEraseAvailable: boolean) => (
+      <StudioDualColorWell primary="#334455" onPrimaryChange={vi.fn()} compact={compact} brushEraseAvailable={brushEraseAvailable} />
+    );
+    const view = render(well(false));
+    expect(screen.queryByRole("button", { name: "투명색으로 칠하기" })).toBeNull();
+    view.rerender(well(true));
+    expect(screen.getByRole("button", { name: "투명색으로 칠하기" }).getAttribute("aria-pressed")).toBe("false");
+  });
 });

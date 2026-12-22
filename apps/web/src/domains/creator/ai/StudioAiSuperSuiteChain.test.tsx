@@ -3,6 +3,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { StudioAiStoryboardDirector } from "./studio-ai-storyboard-director";
 import { formatStoryboardDirectionMarkdown } from "./studio-ai-super-suite-chain";
 import { StudioAiSuperSuiteModal } from "./StudioAiSuperSuiteModal";
@@ -13,6 +15,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: "ko" });
   localStorage.clear();
   document.body.style.overflow = "";
   document.documentElement.style.overflow = "";
@@ -89,5 +92,27 @@ describe("StudioAiSuperSuiteModal — 크로스 탭 창작 체인 & 말풍선 �
 
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(String(writeText.mock.calls[0]?.[0])).toContain("# 웹툰 세로 스크롤 콘티 연출표");
+  });
+
+  it("콘티 카드, 조언, 연출표는 샷과 앵글과 감정을 코드가 아니라 이름으로 적는다", () => {
+    const CODES = /(?:close-up|medium-shot|full-shot|long-shot|birds-eye|worms-eye|eye-level|low-angle|high-angle|dutch-tilt|rage|shock|determination|sorrow|joy|calm)/u;
+    const script = "민지가 창밖을 본다.\n준호가 주먹을 날린다!\n민지가 눈물을 흘린다.\n민지: 정말이야?!\n문이 천천히 닫힌다.";
+    const director = new StudioAiStoryboardDirector();
+    for (const creatorLevel of ["aspiring", "pro"] as const) {
+      const directed = director.direct(script, { creatorLevel });
+      expect(directed.cuts.map(({ creatorCoachingTip }) => creatorCoachingTip).join("\n")).not.toMatch(CODES);
+      const headings = formatStoryboardDirectionMarkdown(directed, "").split("\n").filter((line) => line.startsWith("## 컷"));
+      expect(headings[0]).toBe("## 컷 #1 — 미디엄 샷 · 아이레벨 (평온)");
+      expect(headings.join("\n")).not.toMatch(CODES);
+    }
+
+    render(<StudioAiSuperSuiteModal open onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("tab", { name: "콘티 자동 디렉터" }));
+    fireEvent.change(screen.getByLabelText("대본 / 시나리오 줄글 입력"), { target: { value: script } });
+    const cards = () => [1, 2, 3, 4, 5].map((cut) => screen.getByText(`컷 #${cut}`).closest("li")!.textContent!);
+    expect(cards()[0]).toContain("미디엄 샷 · 아이레벨감정: 평온");
+    expect(cards().join("\n")).not.toMatch(CODES);
+    act(() => { useI18n.setState({ lang: "en" }); });
+    expect(cards()[0]).toContain("Medium shot · Eye levelEmotion: Calm");
   });
 });

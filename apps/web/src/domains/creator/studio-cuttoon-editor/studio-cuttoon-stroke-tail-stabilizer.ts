@@ -9,6 +9,7 @@
  * - 일관된 보폭과 방향을 유지하는 정상적인 빠른 해칭(직선 스트로크)은 단 1픽셀도 깎지 않는다.
  */
 
+import { studioStrokeUsesBrushInput } from "../brush/studio-brush-erase-stroke";
 import { isStudioPixelPencilRenderMode } from "../workspace/pixel-pencil";
 import type { DrawEl } from "../studio-element-model";
 import { recordStudioDrawingStabilityCounts } from "./studio-cuttoon-drawing-stability-telemetry";
@@ -288,9 +289,8 @@ function suppressLiftPressureSpikeAndTaper(
   releaseRawPressure: number,
   geometryRepaired: boolean,
 ): { stroke: DrawEl; suppressed: boolean } {
-  const rawMaterialPressure =
-    stroke.mode === "pen" && Boolean(stroke.brushEnginePrograms?.material);
-  if (rawMaterialPressure || stroke.mode !== "pen") {
+  // 재질 브러시는 받은 필압을 그대로 쓰고, 둥근 지우개는 필압 끝을 다듬지 않는다.
+  if (!studioStrokeUsesBrushInput(stroke) || stroke.brushEnginePrograms?.material) {
     return { stroke, suppressed: false };
   }
   const pressures = stroke.pressures;

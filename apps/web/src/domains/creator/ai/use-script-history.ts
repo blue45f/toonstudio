@@ -1,0 +1,112 @@
+/**
+ * 콘티 대본과 되돌리기 기록.
+ *
+ * 대본을 바꾸는 단추가 여러 패널에 흩어져 있고, 그중에는 대본 전체를 갈아 치우는 단추도 있다. 그래서 패널마다
+ * 되돌리기를 두지 않고 대본을 가진 창이 한 번에 기억한다.
+ * - 단추가 바꾸기 직전의 대본과, 그 뒤에 작가가 직접 고친 글을 차례로 되돌릴 수 있다.
+ * - 원고를 열어 둔 동안에는 창을 닫았다 열어도 이어지고, 원고를 닫으면 사라진다(`createOpenDocumentState`).
+ */
+import { useMemo, type SetStateAction } from "react";
+
+import { createOpenDocumentState } from "./open-document-state";
+
+export type ScriptChange =
+  | { readonly kind: "added"; readonly lines: number }
+  | { readonly kind: "replaced" | "edited" | "undone" | "redone" };
+
+interface ScriptStep {
+  readonly script: string;
+  /** 단추가 아니라 작가가 직접 고치기 직전의 대본이면 참이다. */
+  readonly typed: boolean;
+}
+
+interface ScriptHistoryState {
+  readonly script: string;
+  readonly past: readonly ScriptStep[];
+  readonly future: readonly ScriptStep[];
+  /** 마지막 단추가 한 일. 그 뒤에 직접 고쳤으면 비운다. */
+  readonly change: ScriptChange | null;
+}
+
+export interface ScriptHistory extends Pick<ScriptHistoryState, "script" | "change"> {
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  /** 작가가 입력칸에서 직접 고칠 때 쓴다. 글자 단위 되돌리기는 입력칸이 맡는다. */
+  readonly type: (next: string) => void;
+  /** 단추가 대본을 바꿀 때 쓴다. 바꾸기 전 대본을 남긴다. */
+  readonly apply: (next: SetStateAction<string>) => void;
+  readonly undo: () => void;
+  readonly redo: () => void;
+}
+
+const MAX_STEPS = 30;
+
+const scriptLines = (script: string) => script.split("\n").map((line) => line.trim()).filter(Boolean);
+
+function describeChange(previous: string, next: string): ScriptChange {
+  const before = scriptLines(previous);
+  const after = scriptLines(next);
+  const added = after.length - before.length;
+  if (added > 0 && before.every((line, index) => line === after[index])) return { kind: "added", lines: added };
+  return { kind: before.some((line) => after.includes(line)) ? "edited" : "replaced" };
+}
+
+function typed(state: ScriptHistoryState, next: string): ScriptHistoryState {
+  if (next === state.script) return state;
+  // 단추로 바꾼 적이 없으면 입력칸의 되돌리기로 충분하다. 이어서 쓰는 글은 한 단계로 묶는다.
+  const last = state.past.at(-1);
+  const past = last && !last.typed ? [...state.past, { script: state.script, typed: true }] : state.past;
+  return { script: next, past, future: [], change: null };
+}
+
+function applied(state: ScriptHistoryState, next: string): ScriptHistoryState {
+  if (next === state.script) return state;
+  return {
+    script: next,
+    past: [...state.past, { script: state.script, typed: false }].slice(-MAX_STEPS),
+    future: [],
+    change: describeChange(state.script, next),
+  };
+}
+
+function undone(state: ScriptHistoryState): ScriptHistoryState {
+  const step = state.past.at(-1);
+  if (!step) return state;
+  return {
+    script: step.script,
+    past: state.past.slice(0, -1),
+    future: [...state.future, { script: state.script, typed: step.typed }],
+    change: { kind: "undone" },
+  };
+}
+
+function redone(state: ScriptHistoryState): ScriptHistoryState {
+  const step = state.future.at(-1);
+  if (!step) return state;
+  return {
+    script: step.script,
+    past: [...state.past, { script: state.script, typed: step.typed }],
+    future: state.future.slice(0, -1),
+    change: { kind: "redone" },
+  };
+}
+
+const useScriptState = createOpenDocumentState<ScriptHistoryState>();
+
+export function useScriptHistory(exampleScript: string): ScriptHistory {
+  const [state, update] = useScriptState(() => ({ script: exampleScript, past: [], future: [], change: null }));
+  const actions = useMemo(() => ({
+    type: (next: string) => update((current) => typed(current, next)),
+    apply: (next: SetStateAction<string>) =>
+      update((current) => applied(current, typeof next === "function" ? next(current.script) : next)),
+    undo: () => update(undone),
+    redo: () => update(redone),
+  }), [update]);
+  return {
+    ...actions,
+    script: state.script,
+    change: state.change,
+    canUndo: state.past.length > 0,
+    canRedo: state.future.length > 0,
+  };
+}

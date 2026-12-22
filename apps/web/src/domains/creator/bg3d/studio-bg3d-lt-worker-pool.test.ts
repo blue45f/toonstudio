@@ -12,8 +12,12 @@ import type { StudioBg3dLtRenderWorkerLike } from "./studio-bg3d-lt-render-worke
 import {
   STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
   isStudioBg3dLtRenderWorkerRequest,
+  isStudioBg3dLtRenderWorkerSharedRequest,
+  isStudioBg3dLtRenderWorkerSharedResponse,
   type StudioBg3dLtRenderWorkerRequest,
   type StudioBg3dLtRenderWorkerResponse,
+  type StudioBg3dLtRenderWorkerSharedRequest,
+  type StudioBg3dLtRenderWorkerSharedResponse,
 } from "./studio-bg3d-lt-render-worker-protocol";
 import {
   createStudioBg3dLtWorkerPool,
@@ -28,7 +32,8 @@ interface MessageEventLike { readonly data: unknown }
 interface ErrorEventLike { preventDefault?(): void }
 
 class PoolFakeWorker implements StudioBg3dLtRenderWorkerLike {
-  readonly requests: StudioBg3dLtRenderWorkerRequest[] = [];
+  readonly requests: Array<StudioBg3dLtRenderWorkerRequest | StudioBg3dLtRenderWorkerSharedRequest> = [];
+  readonly transfers: Transferable[][] = [];
   readonly messageListeners = new Set<(event: MessageEventLike) => void>();
   readonly errorListeners = new Set<(event: ErrorEventLike) => void>();
   readonly messageErrorListeners = new Set<(event: ErrorEventLike) => void>();
@@ -36,10 +41,58 @@ class PoolFakeWorker implements StudioBg3dLtRenderWorkerLike {
   autoRespond = true;
   manualPending: Array<() => void> = [];
 
-  postMessage(message: StudioBg3dLtRenderWorkerRequest): void {
+  postMessage(message: StudioBg3dLtRenderWorkerRequest | StudioBg3dLtRenderWorkerSharedRequest, transfer: Transferable[]): void {
     this.requests.push(message);
+    this.transfers.push(transfer);
     const deliver = () => {
-      if (this.terminateCalls > 0 || !isStudioBg3dLtRenderWorkerRequest(message)) return;
+      if (this.terminateCalls > 0) return;
+      if (message.kind === "render-shared") {
+        if (!isStudioBg3dLtRenderWorkerSharedRequest(message)) return;
+        const { shared } = message;
+        const pixels = shared.width * shared.height;
+        const result = renderStudioBg3dLtLayers({
+          ...(shared.depthProjection ? { depthProjection: shared.depthProjection } : {}),
+          width: shared.width,
+          height: shared.height,
+          rgba: new Uint8Array(shared.buffer, shared.rgba.byteOffset, shared.rgba.byteLength),
+          ...(shared.normal ? { normalRgba: new Uint8Array(shared.buffer, shared.normal.byteOffset, shared.normal.byteLength) } : {}),
+          ...(shared.depth ? { depth: new Float32Array(shared.buffer, shared.depth.byteOffset, pixels) } : {}),
+          ...(shared.flatColor ? { flatColorRgba: new Uint8Array(shared.buffer, shared.flatColor.byteOffset, shared.flatColor.byteLength) } : {}),
+          ...(shared.shadow ? { shadowRgba: new Uint8Array(shared.buffer, shared.shadow.byteOffset, shared.shadow.byteLength) } : {}),
+          ...(shared.linearDepth ? {
+            linearDepth: new Float32Array(shared.buffer, shared.linearDepth.byteOffset, pixels),
+            linearDepthNearMeters: shared.linearDepthNearMeters,
+            linearDepthFarMeters: shared.linearDepthFarMeters,
+          } : {}),
+        }, message.settings);
+        const layers = result.layers.map((layer, slotIndex) => {
+          const slot = shared.outputSlots[slotIndex]!;
+          new Uint8Array(shared.buffer, slot.byteOffset, slot.byteLength).set(layer.data);
+          return {
+            role: layer.role,
+            width: layer.width,
+            height: layer.height,
+            slotIndex,
+            byteOffset: slot.byteOffset,
+            byteLength: slot.byteLength,
+            ...(layer.blendMode !== undefined ? { blendMode: layer.blendMode } : {}),
+            ...(layer.opacity !== undefined ? { opacity: layer.opacity } : {}),
+            ...(layer.visible !== undefined ? { visible: layer.visible } : {}),
+          };
+        });
+        const sharedResponse: StudioBg3dLtRenderWorkerSharedResponse = {
+          version: STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
+          kind: "result-shared",
+          requestId: message.requestId,
+          width: result.width,
+          height: result.height,
+          ...(result.sixPassLtVersion ? { sixPassLtVersion: result.sixPassLtVersion } : {}),
+          layers,
+        };
+        this.emitMessage(sharedResponse);
+        return;
+      }
+      if (!isStudioBg3dLtRenderWorkerRequest(message)) return;
       const result = renderStudioBg3dLtLayers({
         width: message.input.width, height: message.input.height, rgba: new Uint8Array(message.input.rgbaBuffer),
         ...(message.input.depthBuffer ? { depth: new Float32Array(message.input.depthBuffer) } : {}),
@@ -95,6 +148,7 @@ function sampleSettings(): StudioBg3dLtRenderSettings {
 afterEach(() => {
   disposeStudioBg3dLtWorkerPool();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -259,5 +313,233 @@ describe("0-ULP 비트 동등 픽셀 패킹·합성 전수 검증", () => {
     }
     const raw = inflateSync(Buffer.concat(idats));
     expect([raw[1], raw[2], raw[3], raw[4]]).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("SharedArrayBuffer 제로카피 워커 풀 전송 및 폴백 계약", () => {
+  function sampleInputWithDepthAndNormal(width = 8, height = 6): StudioBg3dLtRasterInput {
+    const base = sampleInput(width, height);
+    const depth = new Float32Array(width * height);
+    const normalRgba = new Uint8Array(width * height * 4);
+    for (let i = 0; i < width * height; i += 1) {
+      depth[i] = i / Math.max(1, width * height - 1);
+      normalRgba.set([i % 2 === 0 ? 128 : 255, 128, 255, 255], i * 4);
+    }
+    return {
+      ...base,
+      depth,
+      normalRgba,
+      depthProjection: { kind: "perspective", nearMeters: 0.1, farMeters: 100 },
+    };
+  }
+
+  it("crossOriginIsolated 환경에서 공유 슬랩을 재사용·확장하며 구조적 복제 0바이트로 0-ULP 동일 픽셀을 반환한다", async () => {
+    vi.stubGlobal("crossOriginIsolated", true);
+    const created: PoolFakeWorker[] = [];
+    const pool = createStudioBg3dLtWorkerPool({
+      maxWorkers: 2,
+      transport: "auto",
+      workerFactory: () => { const w = new PoolFakeWorker(); created.push(w); return w; },
+    });
+
+    const smallInput = sampleInputWithDepthAndNormal(8, 6);
+    const largeInput = sampleInputWithDepthAndNormal(16, 12);
+    const config: StudioBg3dLtRenderSettings = {
+      ...sampleSettings(),
+      line: { ...sampleSettings().line, depthEnabled: true, creaseAngleDegrees: 30, depthOutlineOnly: false },
+    };
+    const expectedSmall = renderStudioBg3dLtLayers(smallInput, config);
+    const expectedLarge = renderStudioBg3dLtLayers(largeInput, config);
+
+    const first = await pool.render(smallInput, config);
+    const second = await pool.render(smallInput, config);
+    const third = await pool.render(largeInput, config);
+    const fourth = await pool.render(smallInput, config);
+
+    expect(created).toHaveLength(1);
+    const worker = created[0]!;
+    expect(worker.requests).toHaveLength(4);
+    expect(worker.transfers).toEqual([[], [], [], []]);
+    expect(worker.requests.every((req) => req.kind === "render-shared")).toBe(true);
+    const sharedReqs = worker.requests as StudioBg3dLtRenderWorkerSharedRequest[];
+    expect(sharedReqs[0]!.shared.buffer).toBeInstanceOf(SharedArrayBuffer);
+    expect(sharedReqs[1]!.shared.buffer).toBe(sharedReqs[0]!.shared.buffer);
+    expect(sharedReqs[2]!.shared.buffer.byteLength).toBeGreaterThan(sharedReqs[0]!.shared.buffer.byteLength);
+    expect(sharedReqs[3]!.shared.buffer).toBe(sharedReqs[2]!.shared.buffer);
+
+    // 반환된 레이어는 독립 ArrayBuffer 소유본이므로 슬랩 재사용 뒤에도 이전 결과가 변조되지 않는다.
+    for (const res of [first, second, fourth]) {
+      expect(res).toEqual(expectedSmall);
+      for (const layer of res.layers) {
+        expect(layer.data).toBeInstanceOf(Uint8ClampedArray);
+        expect(layer.data.buffer).toBeInstanceOf(ArrayBuffer);
+      }
+    }
+    expect(third).toEqual(expectedLarge);
+    expect(pool.getStats()).toMatchObject({ idleWorkers: 1, sharedSlabs: 1 });
+    expect(pool.getStats().sharedSlabBytes).toBe(sharedReqs[2]!.shared.buffer.byteLength);
+
+    pool.dispose();
+    expect(pool.getStats()).toMatchObject({ idleWorkers: 0, sharedSlabs: 0, sharedSlabBytes: 0 });
+  });
+
+  it("6패스 LT도 공유 슬랩 6슬롯으로 비트 동일하게 반환하며 비-isolated·강제 transfer는 기존 ArrayBuffer 경로로 동작한다", async () => {
+    const base = sampleInputWithDepthAndNormal(8, 6);
+    const sixInput: StudioBg3dLtRasterInput = {
+      ...base,
+      flatColorRgba: new Uint8Array(base.rgba),
+      shadowRgba: new Uint8Array(base.rgba.length).fill(64),
+      linearDepth: new Float32Array(base.width * base.height).fill(0.4),
+      linearDepthNearMeters: 0.1,
+      linearDepthFarMeters: 50,
+    };
+    const sixConfig: StudioBg3dLtRenderSettings = {
+      ...sampleSettings(),
+      sixPassLt: { ...DEFAULT_STUDIO_BG3D_SIX_PASS_LT },
+    };
+    const expectedSix = renderStudioBg3dLtLayers(sixInput, sixConfig);
+
+    vi.stubGlobal("crossOriginIsolated", true);
+    const sabWorker = new PoolFakeWorker();
+    const sabPool = createStudioBg3dLtWorkerPool({ maxWorkers: 1, transport: "shared", workerFactory: () => sabWorker });
+    const sixRes = await sabPool.render(sixInput, sixConfig);
+    expect(sixRes).toEqual(expectedSix);
+    expect((sabWorker.requests[0] as StudioBg3dLtRenderWorkerSharedRequest).shared.outputSlots).toHaveLength(6);
+    expect(sabWorker.transfers[0]).toEqual([]);
+
+    const forcedTransferWorker = new PoolFakeWorker();
+    const forcedTransferRes = await sabPool.render(base, sampleSettings(), { transport: "transfer" });
+    expect(forcedTransferRes).toEqual(renderStudioBg3dLtLayers(base, sampleSettings()));
+    expect(forcedTransferWorker.requests).toHaveLength(0);
+    expect(sabWorker.requests[1]?.kind).toBe("render");
+    expect(sabWorker.transfers[1]!.length).toBeGreaterThan(0);
+    sabPool.dispose();
+
+    vi.stubGlobal("crossOriginIsolated", false);
+    const fallbackWorker = new PoolFakeWorker();
+    const fallbackPool = createStudioBg3dLtWorkerPool({ maxWorkers: 1, transport: "shared", workerFactory: () => fallbackWorker });
+    const fallbackRes = await fallbackPool.render(sampleInput(), sampleSettings());
+    expect(fallbackRes).toEqual(renderStudioBg3dLtLayers(sampleInput(), sampleSettings()));
+    expect(fallbackWorker.requests[0]?.kind).toBe("render");
+    expect(fallbackWorker.transfers[0]!.length).toBeGreaterThan(0);
+    expect(fallbackPool.getStats().sharedSlabs).toBe(0);
+    fallbackPool.dispose();
+  });
+
+  it("공유 슬랩 프로토콜 검증기가 중첩/미정렬/ArrayBuffer/중복 슬롯/NaN 깊이를 모두 차단하고 실제 LT 워커가 render-shared를 처리한다", async () => {
+    const sab = new SharedArrayBuffer(4 * 4 * 4);
+    const baseReq: StudioBg3dLtRenderWorkerSharedRequest = {
+      version: STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
+      kind: "render-shared",
+      requestId: 1,
+      shared: {
+        buffer: sab,
+        width: 1,
+        height: 1,
+        rgba: { byteOffset: 0, byteLength: 4 },
+        outputSlots: [
+          { byteOffset: 4, byteLength: 4 },
+          { byteOffset: 8, byteLength: 4 },
+          { byteOffset: 12, byteLength: 4 },
+        ],
+      },
+      settings: sampleSettings(),
+      keepAlive: true,
+    };
+    expect(isStudioBg3dLtRenderWorkerSharedRequest(baseReq)).toBe(true);
+    expect(isStudioBg3dLtRenderWorkerRequest(baseReq)).toBe(false);
+    expect(isStudioBg3dLtRenderWorkerSharedRequest({
+      ...baseReq,
+      shared: { ...baseReq.shared, buffer: new ArrayBuffer(16) as unknown as SharedArrayBuffer },
+    })).toBe(false);
+    expect(isStudioBg3dLtRenderWorkerSharedRequest({
+      ...baseReq,
+      shared: {
+        ...baseReq.shared,
+        outputSlots: [
+          { byteOffset: 0, byteLength: 4 },
+          { byteOffset: 8, byteLength: 4 },
+          { byteOffset: 12, byteLength: 4 },
+        ],
+      },
+    })).toBe(false);
+    expect(isStudioBg3dLtRenderWorkerSharedRequest({
+      ...baseReq,
+      shared: {
+        ...baseReq.shared,
+        outputSlots: [
+          { byteOffset: 5, byteLength: 4 },
+          { byteOffset: 12, byteLength: 4 },
+          { byteOffset: 16, byteLength: 4 },
+        ],
+      },
+    })).toBe(false);
+    expect(isStudioBg3dLtRenderWorkerSharedResponse({
+      version: STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
+      kind: "result-shared",
+      requestId: 1,
+      width: 1,
+      height: 1,
+      layers: [
+        { role: "color", width: 1, height: 1, slotIndex: 0, byteOffset: 4, byteLength: 4 },
+        { role: "main-line", width: 1, height: 1, slotIndex: 0, byteOffset: 4, byteLength: 4 },
+      ],
+    })).toBe(false);
+
+    vi.resetModules();
+    const posted: Array<{ readonly data: unknown; readonly transfer: Transferable[] }> = [];
+    const workerState: { listener: ((event: { readonly data: unknown }) => void) | null } = { listener: null };
+    vi.stubGlobal("self", {
+      addEventListener: (_t: string, fn: (e: { readonly data: unknown }) => void) => { workerState.listener = fn; },
+      postMessage: (data: unknown, transfer: Transferable[] = []) => { posted.push({ data, transfer }); },
+    });
+    vi.doMock("../wasm64/scene3d-accelerator/scene3d-wasm64-loader", async (orig) => {
+      const actual = await orig<typeof import("../wasm64/scene3d-accelerator/scene3d-wasm64-loader")>();
+      return { ...actual, getReadyScene3dWasmKernel: () => null, preloadScene3dWasmKernel: async () => null };
+    });
+    try {
+      await import("./studio-bg3d-lt-render.worker");
+      const rgba = new Uint8Array(baseReq.shared.buffer, 0, 4);
+      rgba.set([40, 120, 200, 255]);
+      workerState.listener?.({ data: baseReq });
+      await vi.waitFor(() => expect(posted).toHaveLength(1));
+      expect(posted[0]!.transfer).toEqual([]);
+      expect(isStudioBg3dLtRenderWorkerSharedResponse(posted[0]!.data)).toBe(true);
+      const res = posted[0]!.data as Extract<StudioBg3dLtRenderWorkerSharedResponse, { readonly kind: "result-shared" }>;
+      const expected = renderStudioBg3dLtLayers({ width: 1, height: 1, rgba: rgba.slice() }, sampleSettings());
+      expect(res.layers.map((layer) => ({
+        role: layer.role,
+        data: Array.from(new Uint8Array(baseReq.shared.buffer, layer.byteOffset, layer.byteLength)),
+      }))).toEqual(expected.layers.map((layer) => ({
+        role: layer.role,
+        data: Array.from(layer.data),
+      })));
+
+      const badDepthSab = new SharedArrayBuffer(5 * 4);
+      new Float32Array(badDepthSab, 4, 1)[0] = Number.NaN;
+      workerState.listener?.({
+        data: {
+          ...baseReq,
+          requestId: 2,
+          shared: {
+            buffer: badDepthSab,
+            width: 1,
+            height: 1,
+            rgba: { byteOffset: 0, byteLength: 4 },
+            depth: { byteOffset: 4, byteLength: 4 },
+            outputSlots: [
+              { byteOffset: 8, byteLength: 4 },
+              { byteOffset: 12, byteLength: 4 },
+              { byteOffset: 16, byteLength: 4 },
+            ],
+          },
+        },
+      });
+      expect(posted[1]!.data).toMatchObject({ kind: "error", requestId: 2, code: "protocol" });
+      expect(posted[1]!.transfer).toEqual([]);
+    } finally {
+      vi.doUnmock("../wasm64/scene3d-accelerator/scene3d-wasm64-loader");
+      vi.resetModules();
+    }
   });
 });

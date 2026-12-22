@@ -1,10 +1,14 @@
-import { VRM, VRMHumanoid } from "@pixiv/three-vrm";
+import { VRM, VRMHumanoid, VRMUtils } from "@pixiv/three-vrm";
 import { Bone, Group } from "three";
 
-export function createAuthoringPoseVrm() {
+import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../../vrm/studio-vrm-asset-runtime";
+
+/** VRM 0.x는 관절이 -Z를 앞으로 여기고 장면만 반 바퀴 돌려 세운다. 세워 놓으면 두 판이 같은 자리에 선다. */
+export function createAuthoringPoseVrm(version: "0" | "1" = "1") {
   const scene = new Group();
+  const front = version === "0" ? -1 : 1;
   const add = (parent: Group | Bone, x: number, y: number, z = 0) => {
-    const node = new Bone(); node.position.set(x, y, z); parent.add(node); return { node };
+    const node = new Bone(); node.position.set(front * x, y, front * z); parent.add(node); return { node };
   };
   const hips = add(scene, 0, 1);
   const spine = add(hips.node, 0, 0.3);
@@ -34,5 +38,9 @@ export function createAuthoringPoseVrm() {
   const humanoid = new VRMHumanoid({ hips, spine, head, leftIndexProximal, leftIndexIntermediate, leftIndexDistal, leftMiddleProximal, leftMiddleIntermediate, leftMiddleDistal, rightIndexProximal, rightIndexIntermediate, rightIndexDistal, leftUpperArm, leftLowerArm, leftHand,
     rightUpperArm, rightLowerArm, rightHand, leftUpperLeg, leftLowerLeg, leftFoot, rightUpperLeg, rightLowerLeg, rightFoot });
   scene.add(humanoid.normalizedHumanBonesRoot);
-  return new VRM({ scene, humanoid, meta: { metaVersion: "1", name: "테스트 뼈대", authors: ["fixture"], licenseUrl: "https://example.test/license" } });
+  const vrm = new VRM({ scene, humanoid, meta: version === "0" ? { metaVersion: "0", title: "테스트 뼈대" }
+    : { metaVersion: "1", name: "테스트 뼈대", authors: ["fixture"], licenseUrl: "https://example.test/license" } });
+  VRMUtils.rotateVRM0(vrm);
+  scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] = scene.rotation.y;
+  return vrm;
 }

@@ -23,15 +23,8 @@ import {
 } from "../studio-pose-presets";
 
 import {
-  getWebtoonPosePresetById,
-} from "../scene-3d/studio-3d-advanced-poses-library";
-import {
   StudioWebtoonPosePresetGrid,
 } from "../scene-3d/StudioWebtoonPosePresetGrid";
-import {
-  applyWebtoonPresetToVrm,
-  convertWebtoonPresetToVrmPoseBones,
-} from "./studio-vrm-webtoon-preset-adapter";
 
 import {
   getStudioVrmJointLimit,
@@ -66,6 +59,7 @@ import {
   VrmColorControl,
 } from "./StudioVrmColorControl";
 import { DEFAULT_VRM_CUSTOM_COLORS } from "./StudioVrmPoserTypes";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import {
   StudioVrmCostumePresetVisual,
   StudioVrmWardrobeItemVisual,
@@ -169,17 +163,6 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
   }, [sharedPoses]);
   const visibleSharedPoses = sharedPoses.slice(0, sharedPoseVisibleCount);
   const hiddenSharedPoseCount = sharedPoses.length - visibleSharedPoses.length;
-
-  // 웹툰 포즈 프리셋(Shaper식 클릭 적용): 기존 프리셋과 같은 경로로 VRM에 입힌다.
-  function handleApplyWebtoonPreset(presetId: string): void {
-    const preset = getWebtoonPosePresetById(presetId);
-    if (!preset) return;
-    const currentVrm = vrmRef.current ?? vrm;
-    if (!currentVrm) return;
-    setActivePoseId(`webtoon-${preset.id}`);
-    setCustomBones(convertWebtoonPresetToVrmPoseBones(preset, currentVrm));
-    applyWebtoonPresetToVrm(currentVrm, preset, customYOffset);
-  }
 
   return (
               <>
@@ -322,7 +305,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
                 <StudioWebtoonPosePresetGrid
-                  onApplyPreset={handleApplyWebtoonPreset}
+                  onApplyPreset={h.handleWebtoonPoseSelect}
                   applyDisabled={!vrm}
                 />
               </details>
@@ -851,6 +834,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                   {(() => {
                     const cat = BONE_CATEGORIES.find((c) => c.id === activeCategory);
                     if (!cat) return null;
+                    const modelFacesBack = vrmBonesFaceBack(vrm);
                     return cat.bones.map((boneName) => {
                       const label = BONE_LABELS[boneName] || boneName;
                       const isFinger = POSER_FINGER_BONES.includes(boneName);
@@ -862,7 +846,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       const yDeg = Math.round(THREE.MathUtils.radToDeg(yRad));
                       const zDeg = Math.round(THREE.MathUtils.radToDeg(zRad));
                       const locked = lockedPoseBones.includes(boneName);
-                      const jointLimit = getStudioVrmJointLimit(boneName);
+                      const jointLimit = getStudioVrmJointLimit(boneName, { modelFacesBack });
                       const axisBounds = jointLimitsEnabled
                         ? [jointLimit.x, jointLimit.y, jointLimit.z].map((axis) => ({
                             min: Math.ceil(THREE.MathUtils.radToDeg(axis.hardMin)),

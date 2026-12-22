@@ -18,8 +18,9 @@
  * `./studio-ai-error-i18n-t4t5-core` 에 따로 둔다. 이 모듈은 나머지 키(지연 AI 표면 전용)를 등록하고 코어를 함께 불러오며,
  * 진입 그래프에 닿는 파일은 이 모듈 대신 코어를 import 한다.
  */
-import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
+import { getLang, registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
+import { CUT_SHOT_SCALE_LABELS, isCutShotScale } from "../assistant/webtoon-cut-vocabulary";
 import {
   aiErrorText,
   STUDIO_AI_ERROR_T4T5_CORE_EN,
@@ -310,6 +311,10 @@ export function resolveStudioAiEpisodeIssue(
   const params: Record<string, string | number> = { ...(issue.params ?? {}) };
   if (issue.cutNumber !== undefined) params.cutNumber ??= issue.cutNumber;
   if (issue.sceneNumber !== undefined) params.sceneNumber ??= issue.sceneNumber;
+  if (isCutShotScale(params.shotScale)) {
+    const { ko, en } = CUT_SHOT_SCALE_LABELS[params.shotScale];
+    params.shotScale = getLang() === "ko" ? ko : en.toLowerCase();
+  }
   const prefix = `studio.aiError.issue.${code}`;
   const descriptionKey = code.startsWith("missing")
     ? "studio.aiError.issue.missingAnchor.description"

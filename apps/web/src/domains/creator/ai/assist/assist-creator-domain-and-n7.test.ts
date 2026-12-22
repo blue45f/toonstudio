@@ -1,47 +1,23 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  buildDeterministicBraidPonytailAccessoryKnotLockView,
-  buildDeterministicCapeCloakHemLiningFlutterLockView,
-  buildDeterministicCharacterAgeFlashbackProportionLockView,
   buildDeterministicCharacterCanonView,
   buildDeterministicEnhancedPromptView,
-  buildDeterministicMultiPlaneParallaxBokehLockView,
-  buildDeterministicPropScreenUiHologramLockView,
   buildDeterministicSceneShadingView,
-  buildDeterministicSwordHiltGuardScabbardLockView,
-  runAssistBraidPonytailAccessoryKnotLockDirector,
-  runAssistCapeCloakHemLiningFlutterLockDirector,
-  runAssistCharacterAgeFlashbackProportionLockDirector,
   runAssistCharacterCanonArchitect,
-  runAssistMultiPlaneParallaxBokehLockDirector,
   runAssistPromptEnhancer,
-  runAssistPropScreenUiHologramLockDirector,
   runAssistSceneShadingDirector,
-  runAssistSwordHiltGuardScabbardLockDirector,
 } from "./ai-creator-domain-assist";
 import {
-  buildDeterministicBinauralSpatialAudioFoleyLufsView,
-  buildDeterministicBreathFrostSmokePlumeLockView,
-  buildDeterministicCastShadowSundialAzimuthLockView,
-  buildDeterministicGazeSaccadePupilHighlightLockView,
-  buildDeterministicImpactDebrisCraterPersistenceLockView,
-  buildDeterministicWetFabricRainTranslucencyLockView,
   runAssistAuthorHandoverSummary,
   runAssistBgmPlacementPlan,
-  runAssistBinauralSpatialAudioFoleyLufsDirector,
-  runAssistBreathFrostSmokePlumeLockDirector,
-  runAssistCastShadowSundialAzimuthLockDirector,
   runAssistCutDialogueSuggest,
   runAssistDirectionPlan,
-  runAssistGazeSaccadePupilHighlightLockDirector,
-  runAssistImpactDebrisCraterPersistenceLockDirector,
   runAssistN7OrchestrationPipeline,
   runAssistPlotSummaryAndSynopsis,
   runAssistReviewCommentInterpreter,
   runAssistStoryboardCutPlan,
   runAssistSupportFaqAnswer,
-  runAssistWetFabricRainTranslucencyLockDirector,
   stripJsonCodeFence,
 } from "./assist-n7-and-llm-runners";
 
@@ -198,62 +174,5 @@ describe("claude-creator-domain-assist & claude-n7-and-llm-runners", () => {
     expect(handover).toContain("붉은 성소의 서약");
 
     createSpy.mockRestore();
-  });
-
-  it("Wave 18~20 웹툰 일관성 & 3평면 심도 6대 AI 디렉터 결정적 폴백 및 Claude 추론 경로를 검증한다", async () => {
-    const screenFb = buildDeterministicPropScreenUiHologramLockView("시스템 상태창 스탯 확인");
-    expect(screenFb.model).toBe("claude-haiku-5-5");
-    expect(screenFb.uiDeviceType).toContain("홀로그램");
-
-    const braidFb = buildDeterministicBraidPonytailAccessoryKnotLockView("7마디 땋은 머리");
-    expect(braidFb.braidSegmentCount).toBe(7);
-
-    const capeFb = buildDeterministicCapeCloakHemLiningFlutterLockView("황실 기사단 망토");
-    expect(capeFb.outerFabricHex).toBe("#1E293B");
-    expect(capeFb.innerLiningHex).toBe("#991B1B");
-
-    const swordFb = buildDeterministicSwordHiltGuardScabbardLockView("비대칭 날개 롱소드");
-    expect(swordFb.pommelGemHex).toBe("#38BDF8");
-
-    const ageFb = buildDeterministicCharacterAgeFlashbackProportionLockView("8세 유년기 회상");
-    expect(ageFb.childhoodHeadRatio).toContain("5.2등신");
-
-    const bokehFb = buildDeterministicMultiPlaneParallaxBokehLockView("벚꽃 전경 + 야경 보케");
-    expect(bokehFb.model).toBe("claude-opus-5-5");
-    expect(bokehFb.foregroundBlurRadiusPx).toBe(18);
-    expect(bokehFb.backgroundBokehRadiusPx).toBe(26);
-
-    const parseSpy = vi
-      .spyOn(assistTransport, "assistParse")
-      .mockRejectedValue(new Error("simulated offline"));
-
-    expect((await runAssistPropScreenUiHologramLockDirector("스마트폰")).source).toBe("deterministic-fallback");
-    expect((await runAssistBraidPonytailAccessoryKnotLockDirector("포니테일")).source).toBe("deterministic-fallback");
-    expect((await runAssistCapeCloakHemLiningFlutterLockDirector("망토")).source).toBe("deterministic-fallback");
-    expect((await runAssistSwordHiltGuardScabbardLockDirector("성검")).source).toBe("deterministic-fallback");
-    expect((await runAssistCharacterAgeFlashbackProportionLockDirector("타임스킵")).source).toBe("deterministic-fallback");
-    expect((await runAssistMultiPlaneParallaxBokehLockDirector("3평면 심도")).source).toBe("deterministic-fallback");
-
-    const gazeFb = buildDeterministicGazeSaccadePupilHighlightLockView("10시 캐치라이트");
-    expect(gazeFb.catchlightClockHour).toBe(10);
-    const plumeFb = buildDeterministicBreathFrostSmokePlumeLockView("겨울 입김");
-    expect(plumeFb.windDriftAngleDeg).toBe(28);
-    const wetFb = buildDeterministicWetFabricRainTranslucencyLockView("젖은 셔츠");
-    expect(wetFb.wetnessStagePct).toBe(85);
-    const shadowFb = buildDeterministicCastShadowSundialAzimuthLockView("오후 5시 석양");
-    expect(shadowFb.solarAzimuthDeg).toBe(245);
-    const craterFb = buildDeterministicImpactDebrisCraterPersistenceLockView("대리석 크레이터");
-    expect(craterFb.craterDiameterCm).toBe(280);
-    const binauralFb = buildDeterministicBinauralSpatialAudioFoleyLufsView("대성당 폴리");
-    expect(binauralFb.targetIntegratedLufs).toBe(-14);
-
-    expect((await runAssistGazeSaccadePupilHighlightLockDirector("시선")).source).toBe("deterministic-fallback");
-    expect((await runAssistBreathFrostSmokePlumeLockDirector("입김")).source).toBe("deterministic-fallback");
-    expect((await runAssistWetFabricRainTranslucencyLockDirector("우중")).source).toBe("deterministic-fallback");
-    expect((await runAssistCastShadowSundialAzimuthLockDirector("그림자")).source).toBe("deterministic-fallback");
-    expect((await runAssistImpactDebrisCraterPersistenceLockDirector("크레이터")).source).toBe("deterministic-fallback");
-    expect((await runAssistBinauralSpatialAudioFoleyLufsDirector("바이노럴")).source).toBe("deterministic-fallback");
-
-    parseSpy.mockRestore();
   });
 });
