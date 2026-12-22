@@ -83,6 +83,7 @@ import {
   useStudioVrmWebcamSession,
 } from "./use-studio-vrm-webcam-session";
 import { commitStudioVrmPoseCommand } from "./useStudioVrmPoserBroadcast";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 import type { TrackingCalibration } from "./studio-vrm-tracking-calibration";
 import type { StudioVrmPoserAfterBroadcast } from "./StudioVrmPoserHost";
@@ -690,7 +691,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     if (!webcamActive || !vrm || !trackingDataRef.current) return;
     const before = captureFullState();
     const after = planStudioVrmWebcamFreeze(before, trackingDataRef.current, h.lockedPoseBones,
-      (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)));
+      (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)), vrmBonesFaceBack(vrm));
     if (!after) return;
     commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });
     setExpressionWeights(after.expressionWeights ?? {});

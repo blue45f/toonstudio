@@ -66,6 +66,11 @@ export function restoreStudioVrmBakedRotation(bone: VRMHumanBoneName, rotation: 
   return [pitch, Math.atan2(matrix[8], matrix[10]), Math.atan2(matrix[1], matrix[5])];
 }
 
+/** 앞을 +Z로 본 각도와 -Z로 본 각도를 서로 바꾼다. 축을 도는 순서와 상관없이 성립하고, 두 번 바꾸면 처음 값이다. */
+export function turnStudioVrmRotationAround([x, y, z]: Vec3): Vec3 {
+  return [0 - x, y, 0 - z];
+}
+
 /**
  * 원고와 PNG에 저장했거나 모델에서 읽은 XYZ를 제어축으로 돌린다. 손가락은 별도 저작값이라 여기서 변환하지 않는다.
  * `authored`에 같은 자세를 뜻하는 회전이 있으면 그 숫자를 그대로 쓴다. 한 관절을 고칠 때 다른 슬라이더가 같은 자세의

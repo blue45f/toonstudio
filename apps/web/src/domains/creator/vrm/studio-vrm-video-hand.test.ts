@@ -144,7 +144,7 @@ describe("고급 포저의 웹캠 고정", () => {
     fingerOverrides: { rightIndexProximal: [0.1, 0, 0], leftIndexProximal: [0, 0, -0.1] } });
   it("검출한 손만 저장하고 undo·redo와 직렬화 뒤 다시 같은 모양을 얻는다", () => {
     const after = planStudioVrmWebcamFreeze(before, { faceDetected: false, bones: { head: [0, 0.6, 0] }, expressions: { happy: 0 },
-      fingers: { leftIndexProximal: [0, 0, -0.8] }, displayedFingers: { leftIndexProximal: [0, 0.2, -0.7] } }, [], () => true);
+      fingers: { leftIndexProximal: [0, 0, -0.8] }, displayedFingers: { leftIndexProximal: [0, 0.2, -0.7] } }, [], () => true, false);
     expect(after?.bones).toEqual(before.bones);
     expect(after?.expressionWeights).toEqual(before.expressionWeights);
     expect(after?.fingerOverrides).toEqual({ ...before.fingerOverrides, leftIndexProximal: [0, 0.2, -0.7] });
@@ -158,16 +158,19 @@ describe("고급 포저의 웹캠 고정", () => {
   });
   it("추적하던 팔을 화면에서 본 각도 그대로 고정한다", () => {
     const leftUpperArm = [0.5, -0.7, 0.3] as const;
-    const after = planStudioVrmWebcamFreeze(before, { faceDetected: true, bones: { leftUpperArm }, expressions: {} }, [], () => true);
-    const shown = new Quaternion().setFromEuler(new Euler(...leftUpperArm, "XYZ"));
-    expect(studioVrmControlQuaternion("leftUpperArm", after!.bones.leftUpperArm!.rotation!).angleTo(shown)).toBeLessThan(1e-5);
+    // 관절이 -Z를 앞으로 여기는 캐릭터(VRM 0.x)는 화면에 X·Z 부호를 바꿔 입히므로 고정할 때도 같은 각도여야 한다.
+    for (const [facesBack, front] of [[false, 1], [true, -1]] as const) {
+      const after = planStudioVrmWebcamFreeze(before, { faceDetected: true, bones: { leftUpperArm }, expressions: {} }, [], () => true, facesBack);
+      const shown = new Quaternion().setFromEuler(new Euler(front * leftUpperArm[0], leftUpperArm[1], front * leftUpperArm[2], "XYZ"));
+      expect(studioVrmControlQuaternion("leftUpperArm", after!.bones.leftUpperArm!.rotation!).angleTo(shown)).toBeLessThan(1e-5);
+    }
   });
   it("손이 사라지거나 검출된 관절이 잠겼으면 고정을 건너뛴다", () => {
     const frame = { faceDetected: false, bones: {}, expressions: {} };
-    expect(planStudioVrmWebcamFreeze(before, { ...frame, fingers: {} }, [], () => true)).toBeNull();
+    expect(planStudioVrmWebcamFreeze(before, { ...frame, fingers: {} }, [], () => true, false)).toBeNull();
     expect(planStudioVrmWebcamFreeze(before, { ...frame, fingers: { leftIndexProximal: [0, 0, -0.8] } },
-      ["leftIndexProximal"], () => true)).toBeNull();
-    expect(planStudioVrmWebcamFreeze(before, { ...frame, faceDetected: true, expressions: { happy: 0.8 } }, [], () => true))
+      ["leftIndexProximal"], () => true, false)).toBeNull();
+    expect(planStudioVrmWebcamFreeze(before, { ...frame, faceDetected: true, expressions: { happy: 0.8 } }, [], () => true, false))
       .toMatchObject({ expressionWeights: { happy: 0.8 }, fingerOverrides: before.fingerOverrides });
   });
 });

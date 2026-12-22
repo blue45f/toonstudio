@@ -105,6 +105,16 @@ describe("studio VRM photo-pose authoritative apply plan", () => {
     expect(fingerEdits.leftIndexProximal).toEqual(scanned);
   });
 
+  it("관절이 -Z를 앞으로 여기는 캐릭터에는 한계를 건 뒤 몸 관절만 X·Z 부호를 바꿔 담는다", () => {
+    const clampRotation = (_bone: string, axis: 0 | 1 | 2, radians: number) => axis === 0 ? Math.min(0.4, radians) : radians;
+    const plan = createStudioVrmPhotoPoseApplyPlan({
+      currentBones: { chest: { rotation: [0.1, 0.2, 0.3] } }, currentFingerEdits: {}, isBoneAvailable: () => true, modelFacesBack: true, clampRotation,
+      scannedBones: { leftFoot: [0.9, 0.2, -0.3], head: [0, 0.5, 0] }, scannedFingerEdits: { leftIndexProximal: [0.1, 0.2, -0.3] },
+    });
+    expect(plan.bones).toEqual({ chest: { rotation: [0.1, 0.2, 0.3] }, leftFoot: { rotation: [-0.4, 0.2, 0.3] }, head: { rotation: [0, 0.5, 0] } });
+    expect(plan.fingerEdits).toEqual({ leftIndexProximal: [0.1, 0.2, -0.3] });
+  });
+
   it("preserves locked and target-missing body/finger bones", () => {
     const plan = createStudioVrmPhotoPoseApplyPlan({
       currentBones: {

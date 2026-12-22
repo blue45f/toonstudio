@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** 웹캠이 관절을 놓쳤을 때 실제 캐릭터 액터가 그 관절을 어디로 돌려보내는지 프레임을 넘겨 가며 잰다. */
 import { act, advance, createRoot } from "@react-three/fiber";
+import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures__/character-authoring-vrm";
@@ -23,8 +24,8 @@ afterEach(async () => {
 });
 
 /** 포즈를 입힌 캐릭터에 웹캠을 켠 상태. */
-async function openWebcam(pose: PoseBoneMap) {
-  const [vrm, still] = [createAuthoringPoseVrm(), createAuthoringPoseVrm()];
+async function openWebcam(pose: PoseBoneMap, version: "0" | "1" = "1") {
+  const [vrm, still] = [createAuthoringPoseVrm(version), createAuthoringPoseVrm(version)];
   applyPoserVisualState(still, { bones: pose, ...BODY });
   const tracking: { current: VrmTrackingData } = { current: { bones: {}, expressions: {} } };
   const canvas = document.createElement("canvas");
@@ -57,8 +58,22 @@ async function openWebcam(pose: PoseBoneMap) {
     }),
     /** 웹캠을 켜기 전 자세에서 벗어난 각도(도). */
     away: (name: string) => node(name).quaternion.angleTo(node(name, still).quaternion) * 180 / Math.PI,
+    /** 화면에 보이는 관절 자리(m). */
+    at: (name: string) => {
+      vrm.scene.updateMatrixWorld(true);
+      return node(name).getWorldPosition(new Vector3()).toArray().map((value) => Number(value.toFixed(3)) + 0);
+    },
   };
 }
+
+it("VRM 0.x 캐릭터도 웹캠 앞의 사람과 같은 쪽으로 움직인다", async () => {
+  const seen = { hips: [0, 0.3, 0.1], spine: [0.3, 0.1, 0], head: [0.4, 0.2, 0.1], leftUpperArm: [-0.2, -0.6, 0.7], leftLowerArm: [0, -1.2, 0], rightUpperArm: [0.1, 0.3, 1.1], leftUpperLeg: [-1.1, 0.1, 0.1], leftLowerLeg: [1.2, 0, 0] } as const;
+  const [older, newer] = [await openWebcam({}, "0"), await openWebcam({}, "1")];
+  expect(older.at("leftHand")).toEqual(newer.at("leftHand"));
+  for (const webcam of [older, newer]) await webcam.see(seen, 2);
+  for (const name of ["head", "leftHand", "rightHand", "leftFoot"]) expect(older.at(name), name).toEqual(newer.at(name));
+  expect(newer.at("leftFoot")[2]).toBeGreaterThan(0.1);
+});
 
 describe("웹캠이 놓친 관절", () => {
   it("두 축이 함께 굽은 팔은 포즈에 적힌 각도로 돌아간다", async () => {

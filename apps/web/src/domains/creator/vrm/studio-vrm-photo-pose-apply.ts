@@ -3,7 +3,7 @@ import {
   isStudioHumanoidBoneName,
   type StudioHumanoidBoneName,
 } from "./humanoid-bones";
-import { restoreStudioVrmBakedRotation } from "./studio-vrm-pose-bake";
+import { restoreStudioVrmBakedRotation, turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
 
 import type { FingerRotationMap, PoseBoneMap, Vec3 } from "./studio-vrm-poser-utils";
 
@@ -15,6 +15,8 @@ export interface StudioVrmPhotoPoseApplyInput {
   readonly scannedFingerEdits?: Readonly<Record<string, readonly [number, number, number]>>;
   readonly lockedBones?: readonly string[];
   readonly isBoneAvailable: (bone: StudioHumanoidBoneName) => boolean;
+  /** 관절이 -Z를 앞으로 여기는 캐릭터(VRM 0.x). 솔버 각도를 그 축으로 옮겨 담는다. */
+  readonly modelFacesBack?: boolean;
   readonly clampRotation?: (
     bone: StudioHumanoidBoneName,
     axisIndex: 0 | 1 | 2,
@@ -118,7 +120,8 @@ export function createStudioVrmPhotoPoseApplyPlan(
         delete bones[rawBone];
         appliedFingerBones.push(rawBone);
       } else {
-        bones[rawBone] = { rotation };
+        // 손가락은 입힐 때 모델마다 축을 재므로 몸 관절만 옮긴다.
+        bones[rawBone] = { rotation: input.modelFacesBack ? turnStudioVrmRotationAround(rotation) : rotation };
         appliedBodyBones.push(rawBone);
       }
     }

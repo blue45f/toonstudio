@@ -300,6 +300,14 @@ export function resolveVrmForwardAxisFromVrm(
   });
 }
 
+/**
+ * 관절이 -Z를 앞으로 여기는 캐릭터인지 알려 준다. VRM 0.x는 장면만 반 바퀴 돌려 세우므로, 같은 동작이라도
+ * X·Z 회전의 부호가 VRM 1.0과 반대다. +Z를 앞으로 본 각도는 `turnStudioVrmRotationAround`로 옮겨 입힌다.
+ */
+export function vrmBonesFaceBack(vrm: VRM | VrmForwardAxisSourceLike | null | undefined): boolean {
+  return Math.abs(resolveVrmForwardAxisFromVrm(vrm).recommendedBaseRotationY) > Math.PI / 2;
+}
+
 function isForwardAxisResolution(
   value: unknown,
 ): value is VrmForwardAxisResolution {

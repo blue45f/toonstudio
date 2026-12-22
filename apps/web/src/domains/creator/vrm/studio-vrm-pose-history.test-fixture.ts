@@ -10,6 +10,7 @@ import { afterEach, expect, vi } from "vitest";
 import { useCharacterShaperBinding } from "../character-platform/sculpt-workspace/useCharacterSculptBinding";
 import { useCharacterPlatformWorkbench } from "../character-platform/ui/use-character-platform-workbench";
 import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "./humanoid-bones";
+import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "./studio-vrm-asset-runtime";
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
 import { useStudioVrmPoserController } from "./useStudioVrmPoserController";
 
@@ -35,13 +36,14 @@ const SAME_POSE_DEGREES = 0.05;
 
 export type ShownPose = Readonly<Partial<Record<StudioHumanoidBoneName, Quaternion>>>;
 
-async function loadCharacter() {
+async function loadCharacter(file: string) {
   const loader = new GLTFLoader().register((parser) => new VRMLoaderPlugin(parser));
   loader.register(() => ({ name: "no-textures", loadTexture: async () => new Texture() }));
-  const gltf = await loader.parseAsync(Uint8Array.from(readFileSync("apps/web/public/vrm/sample.vrm")).buffer, "");
+  const gltf = await loader.parseAsync(Uint8Array.from(readFileSync(`apps/web/public/vrm/${file}`)).buffer, "");
   const vrm: unknown = gltf.userData.vrm;
   if (!(vrm instanceof VRM)) throw new Error("시험용 캐릭터를 읽지 못했습니다.");
   if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
+  vrm.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] = vrm.scene.rotation.y;
   return vrm;
 }
 
@@ -55,8 +57,8 @@ function useActorStandIn(h: StudioVrmPoserHost) {
 
 const wait = (milliseconds: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, milliseconds)); });
 
-export async function openStudio({ withDocument }: { withDocument: boolean }) {
-  const vrm = await loadCharacter();
+export async function openStudio({ withDocument, model = "sample.vrm" }: { withDocument: boolean; model?: string }) {
+  const vrm = await loadCharacter(model);
   const scene = new Scene();
   scene.add(vrm.scene);
   const callbacks = { open: true, onClose: vi.fn(), onInsert: vi.fn() };

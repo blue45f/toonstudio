@@ -1172,6 +1172,7 @@ apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-model-facing.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-photo-pose-apply.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pinned-pose.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-png-worker-client.test.ts

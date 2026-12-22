@@ -14,6 +14,7 @@ import {
   HEAD_BONE_SMOOTHER,
   VrmBoneSmoother,
 } from "./studio-vrm-bone-smoother";
+import { turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
 import {
   applyExpressionWeightsToVrm,
   applyVrmCustomColors,
@@ -56,6 +57,7 @@ import {
 } from "./StudioVrmViewportUtils";
 
 import { useStudioVrmSurfacePaintTool } from "./useStudioVrmSurfacePaintTool";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 import type {
   VRM,
@@ -509,6 +511,7 @@ export function VrmActor({
 
   // 팔/다리 본 시간축 스무딩(프레임 간 상태 유지). 웹캠 토글마다 리셋해 stale 보간 방지.
   const previewHands = useMemo(() => createStudioVrmWebcamHandPreview(vrm), [vrm]);
+  const facesBack = useMemo(() => vrmBonesFaceBack(vrm), [vrm]);
   const boneSmootherRef = useRef<VrmBoneSmoother>(new VrmBoneSmoother());
   // head/neck 전용 스무더 — 시선이 머무는 비주얼 채널이라 지터 억제를 우선한 프리셋.
   const headSmootherRef = useRef<VrmBoneSmoother>(new VrmBoneSmoother(HEAD_BONE_SMOOTHER));
@@ -531,9 +534,10 @@ export function VrmActor({
       const data = trackingDataRef.current;
       if (humanoid) {
         const smoother = boneSmootherRef.current;
-        Object.entries(data.bones).forEach(([boneName, rot]) => {
+        Object.entries(data.bones).forEach(([boneName, seen]) => {
           const bone = humanoid.getNormalizedBoneNode(boneName as VRMHumanBoneName);
           if (!bone) return;
+          const rot = facesBack ? turnStudioVrmRotationAround(seen) : seen;
           // 몸 관절은 quaternion 슬러프로 스무딩(떨림 제거).
           // head/neck 은 One-Euro 채널 필터 위에 본 레벨 스무딩을 한 겹 더 —
           // 시선이 머무는 채널이라 잔여 지터까지 흡수한다.

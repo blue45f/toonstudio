@@ -1,4 +1,4 @@
-import { Euler, Quaternion } from "three";
+import { Euler, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
@@ -25,6 +25,17 @@ describe("사진·손 입력의 문서 선계산", () => {
     expect(pose.confidence.overall).toBe(0.9);
     applyCharacterPoseRuntimeV3(source, pose);
     expect(capture(source).bones).toEqual(pose.bones);
+  });
+  it("VRM 0.x 캐릭터도 사진 속 사람과 같은 쪽으로 팔다리를 놓는다", () => {
+    const seen = { spine: [0.3, 0.1, 0], leftUpperArm: [-0.2, -0.6, 0.7], leftLowerArm: [0, -1.2, 0], leftUpperLeg: [-1.1, 0.1, 0.1], leftLowerLeg: [1.2, 0, 0] } as const;
+    const [older, newer] = (["0", "1"] as const).map((version) => {
+      const source = createAuthoringPoseVrm(version);
+      applyCharacterPoseRuntimeV3(source, planCharacterPoseAuthoringInput({ source, previous: capture(source), kind: "photo", bones: seen }));
+      source.scene.updateMatrixWorld(true);
+      return ["head", "leftHand", "leftFoot"].map((name) => source.humanoid.getNormalizedBoneNode(name as "head")!.getWorldPosition(new Vector3()));
+    });
+    newer!.forEach((expected, index) => { expect(older![index]!.distanceTo(expected)).toBeLessThan(1e-6); });
+    expect(newer![2]!.z).toBeGreaterThan(0.1);
   });
   it("잠긴 관절과 인식하지 못한 관절을 보존한다", () => {
     const source = createAuthoringPoseVrm(); const previous = capture(source);

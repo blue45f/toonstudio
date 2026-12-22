@@ -135,6 +135,7 @@ import {
   listStudioVrmPhotoPoseLowConfidenceBones,
 } from "./studio-vrm-photo-pose-confidence";
 import { commitStudioVrmPoseCommand } from "./useStudioVrmPoserBroadcast";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import type {
   StudioVrmPhotoPoseApplyPayload,
 } from "./StudioVrmPhotoPoseScanner";
@@ -372,6 +373,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       scannedFingerEdits: payload.fingerEdits,
       lockedBones: lockedPoseBones,
       isBoneAvailable: (bone) => Boolean(currentVrm.humanoid?.getNormalizedBoneNode(bone)),
+      modelFacesBack: vrmBonesFaceBack(currentVrm),
       clampRotation: jointLimitsEnabled
         ? (bone, axisIndex, radians) => d(clampStudioVrmJointDegrees(
             bone,

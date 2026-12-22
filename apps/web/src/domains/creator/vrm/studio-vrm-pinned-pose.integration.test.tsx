@@ -207,11 +207,21 @@ describe("손을 고정한 채 쓰는 포즈 명령", () => {
       h().captureRef.current.gl = null;
       return [h().error, h().jointHandleStatus];
     };
+    // 보정은 다음 프레임에 끝난다. 느린 기기에서도 그 전에 누른 것이 되도록 확인하는 동안 프레임을 붙잡아 둔다.
+    const frames = new Map<number, FrameRequestCallback>();
+    let next = 0;
+    const held = [
+      vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((run) => { frames.set(next += 1, run); return next; }),
+      vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => { frames.delete(id); }),
+    ];
     act(() => { h().handlePoseSelect("point"); });
     expect(await reasons()).toEqual([
       "손·발 고정점을 현재 포즈에 맞추는 중이에요. 보정 완료 후 다시 추가해 주세요.",
       "손·발 고정점을 현재 포즈에 맞추는 중이에요. 완료 후 다시 공유해 주세요.",
     ]);
+    held.forEach((spy) => { spy.mockRestore(); });
+    act(() => { frames.forEach((run) => { run(performance.now()); }); });
+    expect(h().jointHandleStatus).toBe("고정점 1개를 현재 포즈에 다시 맞췄어요.");
     await studio.settle();
     act(() => { h().handleBoneRotationChange("chest", 1, 40); });
     await studio.settle();
