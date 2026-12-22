@@ -1,218 +1,292 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { EPISODE_CHECK_REPLIES, EPISODE_SCRIPT } from "./assist/__fixtures__/episode-check-replies";
+import { EPISODE_CHECKS, type EpisodeCheckId } from "./assist/assist-webtoon-episodic-doctor";
+import { replaceCutDialogue, toScriptNote } from "./assist/script-cut-lines";
+import { StudioDocumentRuntimeContext } from "../studio-router/studio-document-runtime-context";
 import { StudioWebtoonEpisodicDoctorPanel } from "./StudioWebtoonEpisodicDoctorPanel";
-import * as episodic from "./assist/assist-webtoon-episodic-doctor";
+
+import { assistParse } from "@/shared/ai/assist/assist-transport";
+import { UserAiTransportError } from "@/shared/ai/user-ai-transport-error";
 import { useI18n } from "@/shared/lib/i18n";
 
-beforeEach(() => { useI18n.setState({ lang: "ko" }); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+vi.mock("@/shared/ai/assist/assist-transport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/ai/assist/assist-transport")>()),
+  assistParse: vi.fn(),
+}));
 
-describe("StudioWebtoonEpisodicDoctorPanel", () => {
-  const defaultAssistInput = {
-    scriptText: "서진: 여기서 끝낸다.\n하윤: 네 마음대로 되진 않을 거야.",
-    genre: "판타지",
-    coreConflict: "봉인된 검의 각성",
-    relationshipDynamic: "fated-rivals" as const,
-    posePresetId: "pose-aerial-landing" as const,
-    targetLocale: "ko" as const,
-  };
+const parseMock = vi.mocked(assistParse);
+const received = (reply: unknown) =>
+  ({ message: { model: "claude-haiku-5-5", usage: { input_tokens: 900, output_tokens: 300 } }, parsed: reply }) as never;
 
-  it("4개 차세대 에피소드 AI 디렉터 탭을 전환하며 각 시뮬레이션 결과를 렌더링하고 대본 지문 삽입을 지원한다", () => {
-    const onAppendDirectionLine = vi.fn();
-    render(
+beforeEach(() => {
+  parseMock.mockReset();
+  useI18n.setState({ lang: "ko" });
+});
+afterEach(cleanup);
+
+/** 패널이 대본에 하는 일까지 확인하도록 실제 창처럼 대본을 가진 화면. */
+function Workspace({ script: initial = EPISODE_SCRIPT }: { readonly script?: string }) {
+  const [script, setScript] = useState(initial);
+  return (
+    <>
+      <textarea data-testid="script" value={script} onChange={(event) => setScript(event.target.value)} />
       <StudioWebtoonEpisodicDoctorPanel
-        assistInput={defaultAssistInput}
-        onAppendDirectionLine={onAppendDirectionLine}
-        onReplaceCutDialogue={vi.fn()}
-      />,
-    );
+        assistInput={{ scriptText: script }}
+        onAppendDirectionLine={(line) => setScript((current) => `${current}\n${toScriptNote(line)}`)}
+        onReplaceCutDialogue={(cutNumber, line) => setScript((current) => replaceCutDialogue(current, cutNumber, line))}
+      />
+    </>
+  );
+}
 
-    expect(screen.getByTestId("studio-webtoon-episodic-doctor-panel")).toBeTruthy();
-    expect(screen.getByTestId("episodic-panel-reader-retention-simulator")).toBeTruthy();
-    expect(screen.queryByTestId("retention-star-rating")).toBeNull();
-    expect(screen.getByTestId("episodic-doctor-source-badge").textContent).toContain("로컬 예시");
-    expect(screen.getByText("독자 성과 지표 미측정")).toBeTruthy();
-    expect(screen.queryByText(/예상 완독률|이탈 위험 \d+%|★9\.93|3,420/u)).toBeNull();
+const script = () => screen.getByTestId<HTMLTextAreaElement>("script").value;
+const editScript = (value: string) => fireEvent.change(screen.getByTestId("script"), { target: { value } });
+const tabOf = (id: EpisodeCheckId) => screen.getByTestId(`episode-check-tab-${id}`);
+const openCheck = (id: EpisodeCheckId) => fireEvent.click(tabOf(id));
+const runButton = () => screen.getByRole<HTMLButtonElement>("button", { name: /점검하기$/u });
+const body = () => within(screen.getByRole("tabpanel"));
+const source = () => screen.getByTestId("episode-check-source").textContent;
 
-    // 잔존율 보강 지문 삽입 버튼 클릭
-    const retentionButtons = screen.getAllByText("연출 제안 지문 삽입");
-    fireEvent.click(retentionButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(1);
+async function runCheck(id: EpisodeCheckId, reply: unknown = EPISODE_CHECK_REPLIES[id]) {
+  openCheck(id);
+  parseMock.mockResolvedValueOnce(received(reply));
+  await act(async () => { fireEvent.click(runButton()); });
+}
 
-    // 탭 2: 캐릭터 말투 캐붕(OOC) 레이더
-    fireEvent.click(screen.getByTestId("episodic-doctor-tab-character-ooc-radar"));
-    expect(screen.getByTestId("episodic-panel-character-ooc-radar")).toBeTruthy();
-    // 예시 대사로 작가의 대사를 덮어쓰지 않는다.
-    expect(screen.queryByText("서브텍스트 대사 적용")).toBeNull();
+/** 답이 올 때를 시험이 정하는 요청. */
+function holdReply() {
+  let reply: (value: unknown) => void = () => {};
+  parseMock.mockReturnValueOnce(new Promise((resolve) => { reply = (value) => resolve(received(value)); }));
+  return {
+    reply: (value: unknown) => act(async () => { reply(value); }),
+    signal: () => parseMock.mock.calls.at(-1)![3]!.signal!,
+  };
+}
 
-    // 탭 3: 3D 배경 · 소품 · DoF 카메라
-    fireEvent.click(screen.getByTestId("episodic-doctor-tab-bg3d-lighting-asset-director"));
-    expect(screen.getByTestId("episodic-panel-bg3d-lighting-asset-director")).toBeTruthy();
-    const apply3dButtons = screen.getAllByText("3D 배경·카메라 지문 삽입");
-    fireEvent.click(apply3dButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(2);
+const ALL_CHECKS = EPISODE_CHECKS.map((check) => [check.label[0], check] as const);
 
-    // 탭 4: 웹툰 BGM · 오디오툰 큐시트
-    fireEvent.click(screen.getByTestId("episodic-doctor-tab-bgm-audiotoon-cuesheet"));
-    expect(screen.getByTestId("episodic-panel-bgm-audiotoon-cuesheet")).toBeTruthy();
-    const applyAudioButtons = screen.getAllByText("오디오툰 큐시트 지문 삽입");
-    fireEvent.click(applyAudioButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(3);
+describe("AI를 실행하기 전", () => {
+  it.each(ALL_CHECKS)("%s: 무엇을 찾는지만 알리고 예시나 점수, 대본에 넣을 글을 보여 주지 않는다", (_label, check) => {
+    render(<Workspace />);
+    openCheck(check.id);
+    expect(tabOf(check.id).getAttribute("aria-selected")).toBe("true");
+    expect(body().getByText(check.about[0])).toBeTruthy();
+    expect(source()).toContain("아직 AI 결과가 없어요");
+    expect(body().getAllByRole("button")).toEqual([runButton()]);
+    expect(body().queryByText(/\d+\s*(?:점|\/100)|서진|하윤|EP\.\d/u)).toBeNull();
+    expect(parseMock).not.toHaveBeenCalled();
+  });
 
-    // 탭 5: 컷간 작붕(흉터·검집·부상) 린터
-    fireEvent.click(screen.getByTestId("episodic-doctor-tab-episodic-visual-continuity-linter"));
-    expect(screen.getByTestId("episodic-panel-episodic-visual-continuity-linter")).toBeTruthy();
-    const applyLinterButtons = screen.getAllByText("작붕 방지 가드 지문 삽입");
-    fireEvent.click(applyLinterButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(4);
-
-    // 탭 6: 장편 연재(1~100화) 캐논 볼트
-    fireEvent.click(screen.getByTestId("episodic-doctor-tab-multi-episode-canon-memory-vault"));
-    expect(screen.getByTestId("episodic-panel-multi-episode-canon-memory-vault")).toBeTruthy();
-    const applyCanonButtons = screen.getAllByText("장편 캐논 볼트 지문 삽입");
-    fireEvent.click(applyCanonButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(5);
-
-    // 탭 7: 신발 굽 · 계단 접지 보폭 잠금
-    fireEvent.click(
-      screen.getByTestId("episodic-doctor-tab-episodic-footwear-floor-contact-stride-lock"),
-    );
-    expect(
-      screen.getByTestId("episodic-panel-episodic-footwear-floor-contact-stride-lock"),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByTestId("episodic-footwear-insert-btn"));
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(6);
-
-    // 탭 8: 군중 엑스트라 · 대기원근 안개 잠금
-    fireEvent.click(
-      screen.getByTestId("episodic-doctor-tab-episodic-crowd-silhouette-depth-fog-lock"),
-    );
-    expect(
-      screen.getByTestId("episodic-panel-episodic-crowd-silhouette-depth-fog-lock"),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByTestId("episodic-crowd-depth-insert-btn"));
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(7);
+  it("대본이 비었거나 메모뿐이면 실행할 수 없고 이유를 알린다", () => {
+    render(<Workspace script="※ 비가 오는 장면으로 시작하기" />);
+    expect(runButton().disabled).toBe(true);
+    expect(source()).toContain("대본이 비어 있어요");
+    fireEvent.click(runButton());
+    expect(parseMock).not.toHaveBeenCalled();
   });
 });
 
-describe("AI가 고쳐 쓴 대사", () => {
-  it("그 컷의 대사를 바꾸라고 알리고, 지시를 메모로 넣어도 받은 결과를 지우지 않는다", async () => {
-    const input = { scriptText: "하나: 창문을 닫아 줘.\n두나: 비가 오기 전에 닫을게." };
-    const template = episodic.buildDeterministicCharacterOocRadarReport(input);
-    vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor").mockResolvedValueOnce({
-      ...template,
-      source: "claude-live",
-      dialogueAudits: [{ ...template.dialogueAudits[0]!, cutNumber: 2, speakerName: "두나", highTensionSubtextLine: "비 냄새가 나네." }],
-    });
-    const onReplace = vi.fn();
-    const panel = (scriptText: string) => (
-      <StudioWebtoonEpisodicDoctorPanel assistInput={{ scriptText }} onAppendDirectionLine={vi.fn()} onReplaceCutDialogue={onReplace} />
-    );
-    const { rerender } = render(panel(input.scriptText));
-    fireEvent.click(screen.getByTestId("episodic-doctor-tab-character-ooc-radar"));
-    fireEvent.click(screen.getByTestId("run-claude-episodic-doctor-btn"));
-    fireEvent.click(await screen.findByText("서브텍스트 대사 적용"));
-    expect(onReplace).toHaveBeenCalledExactlyOnceWith(2, "비 냄새가 나네.");
-    rerender(panel(`${input.scriptText}\n※ [빛] 창문 쪽에서 비춰요.`));
-    expect(screen.getByText("서브텍스트 대사 적용")).toBeTruthy();
+describe("AI가 답한 뒤", () => {
+  it.each(ALL_CHECKS.filter(([, check]) => check.id !== "character-voice"))("%s: 찾은 컷을 보여 주고 할 일을 그 컷의 메모로 한 번만 넣는다", async (_label, check) => {
+    render(<Workspace />);
+    await runCheck(check.id);
+    const reply: { summaryKo: string; items: readonly { cutNumber: number; previousCutNumber?: number; stageLineKo: string }[] } =
+      EPISODE_CHECK_REPLIES[check.id as Exclude<EpisodeCheckId, "character-voice">];
+    const [item] = reply.items;
+    expect(body().getByText(reply.summaryKo)).toBeTruthy();
+    expect(source()).toContain("AI 결과 ·");
+    const cut = item!.previousCutNumber ? `컷 ${item!.previousCutNumber} → 컷 ${item!.cutNumber}` : `컷 ${item!.cutNumber}`;
+    fireEvent.click(body().getByRole("button", { name: "대본에 메모로 넣기" }));
+    expect(script()).toBe(`${EPISODE_SCRIPT}\n※ [${cut}] ${item!.stageLineKo}`);
+    // 지시만 더한 대본은 AI가 읽은 장면 그대로다.
+    expect(source()).not.toContain("바뀌기 전에 받은 결과");
+    fireEvent.click(body().getByRole("button", { name: "대본에 메모로 넣었어요" }));
+    expect(script().split("※")).toHaveLength(2);
+  });
+
+  it("고칠 컷이 없다는 답은 이유와 함께 그대로 알린다", async () => {
+    render(<Workspace />);
+    await runCheck("reading-flow", { summaryKo: "장소와 시간이 모두 분명해요.", items: [], readerQuestionsKo: [] });
+    expect(body().getByText("장소와 시간이 모두 분명해요.")).toBeTruthy();
+    expect(body().getByText("AI 답에 손볼 컷이 없어요.")).toBeTruthy();
+  });
+
+  it("결과를 받은 뒤 대본을 고치면 지우지 않고 바뀌기 전 결과라고 알린다", async () => {
+    render(<Workspace />);
+    await runCheck("reading-flow");
+    editScript(`${EPISODE_SCRIPT}\n문이 닫힌다.`);
+    expect(body().getByText(EPISODE_CHECK_REPLIES["reading-flow"].summaryKo)).toBeTruthy();
+    expect(source()).toContain("바뀌기 전에 받은 결과");
   });
 });
 
-describe("에피소드 AI 실제 요청의 실패·취소·재시도", () => {
-  const input = { scriptText: "하나: 창문을 닫아 줘.\n두나: 비가 오기 전에 닫을게.", targetLocale: "ko" as const };
-  const live = () => ({
-    ...episodic.buildDeterministicReaderRetentionReport(input),
-    source: "claude-live" as const,
-    model: "ToonStudio AI (test-model)",
-    scrollVelocitySummaryKo: "입력 대본의 대사 전환을 확인한 AI 제안",
-  });
-  const mount = () => render(<StudioWebtoonEpisodicDoctorPanel assistInput={input} onAppendDirectionLine={vi.fn()} onReplaceCutDialogue={vi.fn()} />);
+describe("받은 결과를 기억하는 범위", () => {
+  const openIn = (openDocument: { documentKey: string; instanceId: string }) =>
+    render(<StudioDocumentRuntimeContext value={openDocument}><Workspace /></StudioDocumentRuntimeContext>);
 
-  it("실패는 예시 성공으로 바뀌지 않고, 원시 오류를 숨기며 명시적 재시도로만 복구한다", async () => {
-    const run = vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor")
-      .mockRejectedValueOnce(new Error("PRIVATE_PROVIDER_DETAIL"))
-      .mockResolvedValueOnce(live());
-    mount();
-    expect(run).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "현재 탭 AI 검토" }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("완료하지 못했어요"));
-    expect(screen.queryByText(/PRIVATE_PROVIDER_DETAIL/u)).toBeNull();
-    expect(run).toHaveBeenCalledTimes(1);
-    expect(run.mock.calls[0]?.[2]).toMatchObject({ fallbackOnError: false });
-    expect(run.mock.calls[0]?.[2]?.signal).toBeInstanceOf(AbortSignal);
-    expect(screen.getByTestId("episodic-doctor-source-badge").textContent).toContain("AI 미실행");
-    fireEvent.click(screen.getByRole("button", { name: "AI 검토 다시 시도" }));
-    await waitFor(() => expect(screen.getByText("입력 대본의 대사 전환을 확인한 AI 제안")).toBeTruthy());
-    expect(run).toHaveBeenCalledTimes(2);
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByTestId("episodic-doctor-source-badge").textContent).toContain("실측 아님");
-  });
-
-  it("중단은 신호를 취소하고, 뒤늦게 성공한 응답도 반영하지 않는다", async () => {
-    let finish: ((value: episodic.AssistReaderRetentionView) => void) | undefined;
-    const pending = new Promise<episodic.AssistReaderRetentionView>((resolve) => { finish = resolve; });
-    const run = vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor").mockReturnValueOnce(pending);
-    mount();
-    const button = screen.getByRole("button", { name: "현재 탭 AI 검토" });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    expect(run).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("status").textContent).toContain("검토하고 있어요");
-    fireEvent.click(screen.getByRole("button", { name: "중단" }));
-    expect(run.mock.calls[0]?.[2]?.signal?.aborted).toBe(true);
-    expect(screen.getByRole("status").textContent).toContain("중단했어요");
-    await act(async () => { finish?.(live()); });
-    expect(screen.queryByText("입력 대본의 대사 전환을 확인한 AI 제안")).toBeNull();
-    expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  it("탭을 바꾸면 진행 중 요청을 취소하고 예전 탭의 늦은 결과를 버린다", async () => {
-    let finish: ((value: episodic.AssistReaderRetentionView) => void) | undefined;
-    const pending = new Promise<episodic.AssistReaderRetentionView>((resolve) => { finish = resolve; });
-    const run = vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor").mockReturnValueOnce(pending);
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "현재 탭 AI 검토" }));
-    fireEvent.click(screen.getByTestId("episodic-doctor-tab-bg3d-lighting-asset-director"));
-    expect(run.mock.calls[0]?.[2]?.signal?.aborted).toBe(true);
-    await act(async () => { finish?.(live()); });
-    fireEvent.click(screen.getByTestId("episodic-doctor-tab-reader-retention-simulator"));
-    expect(screen.queryByText("입력 대본의 대사 전환을 확인한 AI 제안")).toBeNull();
-  });
-
-  it("대본이 바뀌면 진행 중 요청을 취소하고 이전 대본 결과를 폐기한다", async () => {
-    let finish: ((value: episodic.AssistReaderRetentionView) => void) | undefined;
-    const pending = new Promise<episodic.AssistReaderRetentionView>((resolve) => { finish = resolve; });
-    const run = vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor").mockReturnValueOnce(pending);
-    const view = mount();
-    fireEvent.click(screen.getByRole("button", { name: "현재 탭 AI 검토" }));
-    view.rerender(<StudioWebtoonEpisodicDoctorPanel assistInput={{ ...input, scriptText: "다른 대본" }} onAppendDirectionLine={vi.fn()} onReplaceCutDialogue={vi.fn()} />);
-    expect(run.mock.calls[0]?.[2]?.signal?.aborted).toBe(true);
-    await act(async () => { finish?.(live()); });
-    expect(screen.queryByText("입력 대본의 대사 전환을 확인한 AI 제안")).toBeNull();
-  });
-
-  it("패널이 닫히면 요청을 취소한다", () => {
-    const run = vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor").mockReturnValueOnce(new Promise(() => {}));
-    const view = mount();
-    fireEvent.click(screen.getByRole("button", { name: "현재 탭 AI 검토" }));
+  it("원고를 열어 둔 동안에는 창을 닫았다 열어도 남고, 다른 원고에는 보이지 않는다", async () => {
+    const drawing = { documentKey: "new", instanceId: "first" };
+    const view = openIn(drawing);
+    await runCheck("reading-flow");
     view.unmount();
-    expect(run.mock.calls[0]?.[2]?.signal?.aborted).toBe(true);
+    openIn(drawing);
+    expect(body().getByText(EPISODE_CHECK_REPLIES["reading-flow"].summaryKo)).toBeTruthy();
+    cleanup();
+    openIn({ documentKey: "new", instanceId: "second" });
+    expect(source()).toContain("아직 AI 결과가 없어요");
+  });
+});
+
+describe("고쳐 쓴 대사", () => {
+  const rewriteButton = (label: string, action = "이 대사로 바꾸기") => body().getAllByRole("button", { name: `${label}: ${action}` });
+
+  it("누른 대사만 바꾸고 나머지 제안은 남긴다. 다른 표현으로 다시 바꿀 수도 있다", async () => {
+    render(<Workspace />);
+    await runCheck("character-voice");
+    fireEvent.click(rewriteButton("말투에 맞게")[0]!);
+    expect(script().split("\n")).toEqual([EPISODE_SCRIPT.split("\n")[0], "민지: 약속은 꼭 지켜.", "준호: \"알았어. 지킬게.\"", EPISODE_SCRIPT.split("\n")[3]]);
+    expect(rewriteButton("말투에 맞게", "대본에 넣었어요")).toHaveLength(1);
+    expect(rewriteButton("말투에 맞게")).toHaveLength(1);
+    expect(source()).not.toContain("바뀌기 전에 받은 결과");
+    fireEvent.click(rewriteButton("속마음이 비치게")[0]!);
+    expect(script()).toContain("준호: \"비 그치기 전에 가자.\"");
+    expect(script()).not.toContain("지킬게");
   });
 
-  it("실제 분석 경로가 로컬 예시를 반환해도 성공으로 표시하지 않는다", async () => {
-    vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor").mockResolvedValueOnce(episodic.buildDeterministicReaderRetentionReport(input));
-    mount();
-    fireEvent.click(screen.getByRole("button", { name: "현재 탭 AI 검토" }));
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    expect(screen.getByTestId("episodic-doctor-source-badge").textContent).toContain("로컬 예시");
+  it("AI가 컷 번호를 틀려도 그 대사가 있는 컷을 바꾼다", async () => {
+    const reply = EPISODE_CHECK_REPLIES["character-voice"];
+    render(<Workspace />);
+    await runCheck("character-voice", { ...reply, items: [{ ...reply.items[0]!, cutNumber: 1 }] });
+    expect(body().getByText("컷 3 · 준호")).toBeTruthy();
+    fireEvent.click(rewriteButton("짧게")[0]!);
+    expect(script().split("\n")[2]).toBe("준호: \"응.\"");
   });
 
-  it("영어에서도 새 상태 문구가 번역 키 대신 표시된다", () => {
+  it("대본에서 그 대사가 사라지면 다른 대사를 덮어쓰지 않도록 바꾸기 단추를 숨긴다", async () => {
+    render(<Workspace />);
+    await runCheck("character-voice");
+    editScript(EPISODE_SCRIPT.replace("준호: 알겠습니다, 선배님.", "준호: 먼저 갈게."));
+    expect(rewriteButton("말투에 맞게")).toHaveLength(1);
+    expect(body().getByText(/지금 대본에서 이 대사를 찾지 못했어요/u)).toBeTruthy();
+    expect(body().getByText(/알았어\. 지킬게\./u)).toBeTruthy();
+  });
+});
+
+describe("기다리는 동안", () => {
+  it("다른 항목으로 옮겨도 요청을 끊지 않고, 답은 요청한 항목에 보여 준다", async () => {
+    render(<Workspace />);
+    const pending = holdReply();
+    fireEvent.click(runButton());
+    openCheck("music-sound");
+    expect(pending.signal().aborted).toBe(false);
+    expect(runButton().disabled).toBe(true);
+    expect(body().getAllByRole("status").some((node) => node.textContent?.includes("‘읽는 흐름’ 점검 중이에요"))).toBe(true);
+    await pending.reply(EPISODE_CHECK_REPLIES["reading-flow"]);
+    expect(source()).toContain("아직 AI 결과가 없어요");
+    expect(body().getByText("‘읽는 흐름’ 점검을 마쳤어요.")).toBeTruthy();
+    expect(tabOf("reading-flow").textContent).toContain("결과 있음");
+    openCheck("reading-flow");
+    expect(body().getByText(EPISODE_CHECK_REPLIES["reading-flow"].summaryKo)).toBeTruthy();
+  });
+
+  it("대본을 고쳐도 요청을 끊지 않고, 받은 답은 바뀌기 전 결과라고 알린다", async () => {
+    render(<Workspace />);
+    const pending = holdReply();
+    fireEvent.click(runButton());
+    editScript(`${EPISODE_SCRIPT}\n문이 닫힌다.`);
+    expect(pending.signal().aborted).toBe(false);
+    await pending.reply(EPISODE_CHECK_REPLIES["reading-flow"]);
+    expect(body().getByText(EPISODE_CHECK_REPLIES["reading-flow"].summaryKo)).toBeTruthy();
+    expect(source()).toContain("바뀌기 전에 받은 결과");
+  });
+
+  it("멈추면 요청을 취소하고 늦게 온 답을 버린다", async () => {
+    render(<Workspace />);
+    const pending = holdReply();
+    fireEvent.click(runButton());
+    fireEvent.click(runButton());
+    expect(parseMock).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "점검 멈추기" }));
+    expect(pending.signal().aborted).toBe(true);
+    await pending.reply(EPISODE_CHECK_REPLIES["reading-flow"]);
+    expect(body().getByText("‘읽는 흐름’ 점검을 멈췄어요.")).toBeTruthy();
+    expect(source()).toContain("아직 AI 결과가 없어요");
+    expect(runButton().disabled).toBe(false);
+  });
+
+  it("창을 닫으면 요청을 취소한다", () => {
+    const view = render(<Workspace />);
+    const pending = holdReply();
+    fireEvent.click(runButton());
+    view.unmount();
+    expect(pending.signal().aborted).toBe(true);
+  });
+});
+
+describe("답을 받지 못했을 때", () => {
+  it("원문 오류를 보이지 않고, 다시 시도하면 결과를 보여 준다", async () => {
+    render(<Workspace />);
+    parseMock.mockRejectedValueOnce(new Error("PRIVATE_PROVIDER_DETAIL"));
+    await act(async () => { fireEvent.click(runButton()); });
+    expect(body().getByText("‘읽는 흐름’ 점검을 마치지 못했어요.")).toBeTruthy();
+    expect(screen.queryByText(/PRIVATE_PROVIDER_DETAIL/u)).toBeNull();
+    expect(parseMock).toHaveBeenCalledTimes(1);
+    parseMock.mockResolvedValueOnce(received(EPISODE_CHECK_REPLIES["reading-flow"]));
+    await act(async () => { fireEvent.click(body().getByRole("button", { name: "다시 시도" })); });
+    expect(body().getByText(EPISODE_CHECK_REPLIES["reading-flow"].summaryKo)).toBeTruthy();
+    expect(body().queryByRole("button", { name: "다시 시도" })).toBeNull();
+  });
+
+  it("로그인이 필요하면 로그인 단추와 대본이 사라질 수 있다는 안내를 보인다", async () => {
+    render(<Workspace />);
+    parseMock.mockRejectedValueOnce(new UserAiTransportError("authentication", "로그인해 주세요.", 401));
+    await act(async () => { fireEvent.click(runButton()); });
+    expect(body().getByRole("button", { name: "로그인하고 계속" })).toBeTruthy();
+    expect(body().getByText(/대본을 먼저 복사해 두세요/u)).toBeTruthy();
+  });
+
+  it("다시 점검하다 실패해도 앞서 받은 결과를 남긴다", async () => {
+    render(<Workspace />);
+    await runCheck("reading-flow");
+    parseMock.mockResolvedValueOnce(received({ summaryKo: "", items: [], readerQuestionsKo: [] }));
+    await act(async () => { fireEvent.click(runButton()); });
+    expect(body().getByText(/AI 답에 쓸 내용이 없어요/u)).toBeTruthy();
+    expect(body().getByText(EPISODE_CHECK_REPLIES["reading-flow"].summaryKo)).toBeTruthy();
+    openCheck("music-sound");
+    expect(body().queryByText(/AI 답에 쓸 내용이 없어요/u)).toBeNull();
+  });
+});
+
+describe("화면을 쓰는 방법", () => {
+  it("방향키와 Home, End로 항목을 옮긴다", () => {
+    render(<Workspace />);
+    const press = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+    tabOf("reading-flow").focus();
+    press("ArrowLeft");
+    expect(document.activeElement).toBe(tabOf("crowd-depth"));
+    expect(tabOf("crowd-depth").getAttribute("aria-selected")).toBe("true");
+    press("Home");
+    press("ArrowRight");
+    expect(document.activeElement).toBe(tabOf("character-voice"));
+    expect(screen.getAllByRole("tab").filter((tab) => tab.tabIndex === 0)).toEqual([tabOf("character-voice")]);
+    expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(tabOf("character-voice").id);
+  });
+
+  it.each(ALL_CHECKS)("%s: 영어 화면의 이름과 단추에 한국어가 남지 않는다", async (_label, check) => {
     useI18n.setState({ lang: "en" });
-    mount();
-    expect(screen.getByRole("button", { name: "Review this tab with AI" })).toBeTruthy();
-    expect(screen.getByText("Audience metrics not measured")).toBeTruthy();
+    // AI 답은 한국어로 오므로 글자를 영어로 바꾼 답을 써서 화면이 붙인 말만 살핀다.
+    const english = JSON.parse(JSON.stringify(EPISODE_CHECK_REPLIES[check.id]).replace(/[가-힣]+/gu, "text")) as unknown;
+    render(<Workspace script={EPISODE_SCRIPT.replace(/[가-힣]+/gu, "text")} />);
+    openCheck(check.id);
+    parseMock.mockResolvedValueOnce(received(english));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Check this with AI" })); });
+    const panel = screen.getByTestId("studio-webtoon-episodic-doctor-panel");
+    expect(panel.textContent).toContain("Cut ");
+    expect(panel.textContent).not.toMatch(/[가-힣]/u);
+    for (const node of panel.querySelectorAll("[aria-label]")) expect(node.getAttribute("aria-label")).not.toMatch(/[가-힣]/u);
   });
 });

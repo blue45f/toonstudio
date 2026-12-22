@@ -1,217 +1,149 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
-import {
-  buildDeterministicBg3dLightingAssetReport,
-  buildDeterministicBgmAudioToonReport,
-  buildDeterministicCharacterOocRadarReport,
-  buildDeterministicCrowdDepthFogLockReport,
-  buildDeterministicFootwearStrideLockReport,
-  buildDeterministicMultiEpisodeCanonVaultReport,
-  buildDeterministicReaderRetentionReport,
-  buildDeterministicVisualContinuityLinterReport,
-  runAssistBg3dLightingAssetDirector,
-  runAssistBgmAudioToonCuesheet,
-  runAssistCharacterOocRadar,
-  runAssistCrowdDepthFogLockDirector,
-  runAssistFootwearStrideLockDirector,
-  runAssistMultiEpisodeCanonVault,
-  runAssistReaderRetentionSimulator,
-  runAssistVisualContinuityLinter,
-  runAssistWebtoonEpisodicDoctor,
-} from "./assist-webtoon-episodic-doctor";
+import { EPISODE_CHECK_REPLIES, EPISODE_SCRIPT } from "./__fixtures__/episode-check-replies";
+import { SCRIPT_ONLY_RULE } from "./assist-script-context";
+import { EPISODE_CHECKS, type EpisodeCheckId } from "./assist-webtoon-episodic-doctor";
 
-import * as assistTransport from "@/shared/ai/assist/assist-transport";
+import { resolveAssistRoute } from "@/shared/ai/assist/assist-route";
+import { AssistBudgetError, assistParse } from "@/shared/ai/assist/assist-transport";
+import { UserAiTransportError } from "@/shared/ai/user-ai-transport-error";
 
-describe("assist-webtoon-episodic-doctor", () => {
-  const sampleInput = {
-    genre: "판타지",
-    coreConflict: "봉인된 기억의 각성과 황실의 배신",
-    protagonistName: "서진",
-    partnerName: "하윤",
-    relationshipDynamic: "fated-rivals" as const,
-    posePresetId: "pose-aerial-landing" as const,
-    targetLocale: "ko" as const,
-    scriptText: "서진: 여기서 물러서면 다 끝이야.\n하윤: 눈을 피하지 마. 네가 선택한 길이잖아.",
-  };
+vi.mock("@/shared/ai/assist/assist-transport", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/ai/assist/assist-transport")>()),
+  assistParse: vi.fn(),
+}));
 
-  it("결정적(Deterministic) 폴백 4종이 모두 유효한 뷰 구조체를 즉시 반환한다", () => {
-    const retention = buildDeterministicReaderRetentionReport(sampleInput);
-    expect(retention.mode).toBe("reader-retention-simulator");
-    expect(retention.source).toBe("deterministic-fallback");
-    expect(retention.audienceMetricsAvailable).toBe(false);
-    expect(retention.model).toBe("local-example");
-    expect(retention.predictedEpisodeStarRating).toBe(0);
-    expect(retention.completionRatePct).toBe(0);
-    expect(retention.predictedTopComments.every((comment) => comment.predictedLikes === 0)).toBe(true);
-    expect(retention.cutRetentionCurve.every((cut) => cut.dwellTimeSeconds === 0 && cut.dropOffRiskPct === 0)).toBe(true);
-    expect(retention.cutRetentionCurve.every((cut) => !/\d+(?:\.\d+)?(?:초|%)/u.test(cut.readyRetentionDirectionLine))).toBe(true);
-    expect(retention.cutRetentionCurve.length).toBeGreaterThan(0);
-    expect(retention.predictedTopComments.length).toBe(3);
+vi.mock("@/shared/ai/assist/assist-route", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/ai/assist/assist-route")>();
+  return { ...actual, resolveAssistRoute: vi.fn(actual.resolveAssistRoute) };
+});
 
-    const ooc = buildDeterministicCharacterOocRadarReport(sampleInput);
-    expect(ooc.mode).toBe("character-ooc-radar");
-    expect(ooc.voiceConsistencyScore).toBeGreaterThanOrEqual(80);
-    expect(ooc.dialogueAudits.length).toBeGreaterThan(0);
-    expect(ooc.dialogueAudits[0]?.conciseMobileLine.length).toBeLessThanOrEqual(42);
+const parseMock = vi.mocked(assistParse);
+const INPUT = { scriptText: EPISODE_SCRIPT };
 
-    const bg3d = buildDeterministicBg3dLightingAssetReport(sampleInput);
-    expect(bg3d.mode).toBe("bg3d-lighting-asset-director");
-    expect(bg3d.cut3dSpecs.length).toBeGreaterThan(0);
-    expect(bg3d.cut3dSpecs[0]?.cameraLensMm).toBeGreaterThanOrEqual(14);
+/** 실제 전송과 같이 스키마로 답을 걸러 돌려준다. */
+function replyWith(reply: unknown) {
+  parseMock.mockImplementation(async (_route, _request, schema) => ({
+    message: { model: "claude-haiku-5-5", usage: { input_tokens: 900, output_tokens: 300 } } as never,
+    parsed: schema.parse(reply) as never,
+  }));
+}
 
-    const bgm = buildDeterministicBgmAudioToonReport(sampleInput);
-    expect(bgm.mode).toBe("bgm-audiotoon-cuesheet");
-    expect(bgm.recommendedBpm).toBeGreaterThanOrEqual(45);
-    expect(bgm.audioCues.length).toBeGreaterThan(0);
+const checkOf = (id: EpisodeCheckId) => EPISODE_CHECKS.find((check) => check.id === id)!;
 
-    const linter = buildDeterministicVisualContinuityLinterReport(sampleInput);
-    expect(linter.mode).toBe("episodic-visual-continuity-linter");
-    expect(linter.zeroAnimationErrorGuarantee).toBe(false);
-    expect(linter.cutContinuityChecks.length).toBeGreaterThan(0);
+async function reportOf(id: EpisodeCheckId, reply: unknown = EPISODE_CHECK_REPLIES[id]) {
+  replyWith(reply);
+  const outcome = await checkOf(id).run(INPUT);
+  if (!outcome.ok) throw new Error(outcome.code);
+  return outcome.report;
+}
 
-    const canonVault = buildDeterministicMultiEpisodeCanonVaultReport(sampleInput);
-    expect(canonVault.mode).toBe("multi-episode-canon-memory-vault");
-    expect(canonVault.canonVaultIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(canonVault.canonEntries.length).toBeGreaterThan(0);
+const textOf = (details: readonly { readonly label: readonly string[]; readonly text: string }[]) =>
+  Object.fromEntries(details.map(({ label, text }) => [label[0], text]));
 
-    const footwear = buildDeterministicFootwearStrideLockReport(sampleInput);
-    expect(footwear.mode).toBe("episodic-footwear-floor-contact-stride-lock");
-    expect(footwear.heelHeightCm).toBeGreaterThan(0);
+beforeEach(() => { parseMock.mockReset(); });
 
-    const crowdDepth = buildDeterministicCrowdDepthFogLockReport(sampleInput);
-    expect(crowdDepth.mode).toBe("episodic-crowd-silhouette-depth-fog-lock");
-    expect(crowdDepth.backgroundSilhouetteFogPct).toBeGreaterThanOrEqual(10);
+describe("연재 점검이 AI에 묻는 것", () => {
+  it.each(EPISODE_CHECKS.map((check) => [check.label[0], check] as const))("%s: 대본만 근거로 답하게 하고 점수나 반응 예측은 묻지 않는다", async (_label, check) => {
+    replyWith(EPISODE_CHECK_REPLIES[check.id]);
+    await check.run(INPUT);
+    const [, request, schema] = parseMock.mock.calls[0]!;
+    const sent = JSON.stringify(request);
+    const own = sent.replace(JSON.stringify(SCRIPT_ONLY_RULE).slice(1, -1), "");
+    expect(own.length).toBeLessThan(sent.length);
+    expect(own).not.toMatch(/100\s*%|보장|완벽|캐붕|작붕|디렉터|네이버|카카오|클립스튜디오|리얼드로우|오디오툰/u);
+    expect(sent).toContain("4. 준호가 계단을 뛰어 내려간다.");
+    expect(JSON.stringify(z.toJSONSchema(schema as z.ZodType))).not.toMatch(/score|rating|guarantee|integrity|likes|risk(?:Level|Pct)|dwell|dropOff|completion/iu);
   });
 
-  it("Claude 구조화 출력(assistParse) 성공 시 claude-live 결과를 정규화해 반환한다", async () => {
-    const fakeRoute = {
-      apiKey: "sk-ant-test-key",
-      revision: 1,
-      model: "claude-haiku-5-5",
-    };
-
-    const parseSpy = vi.spyOn(assistTransport, "assistParse").mockResolvedValueOnce({
-      message: {
-        model: "claude-haiku-5-5",
-        usage: { input_tokens: 320, output_tokens: 210 },
-      } as never,
-      parsed: {
-        predictedEpisodeStarRating: 9.96,
-        completionRatePct: 97,
-        scrollVelocitySummaryKo: "클라이맥스 컷에서 독자 체류 시간이 정점에 도달합니다.",
-        cutRetentionCurve: [
-          {
-            cutNumber: 1,
-            dwellTimeSeconds: 4.2,
-            dropOffRiskPct: 5,
-            dropOffReasonKo: "도입부 강렬한 클로즈업으로 이탈 위험 낮음",
-            retentionBoostFixKo: "역광 림라이트를 유지하세요.",
-            readyRetentionDirectionLine: "[독자 체류 컷 1] 역광 클로즈업 유지",
-          },
-        ],
-        predictedTopComments: [
-          {
-            personaLabelKo: "정주행 독자",
-            commentTextKo: "이번 화 연출 레전드다",
-            predictedLikes: 4500,
-            sentimentTone: "hype",
-          },
-        ],
-      },
-    });
-
-    const liveRetention = await runAssistReaderRetentionSimulator(sampleInput, {
-      route: fakeRoute,
-      fallbackOnError: false,
-    });
-
-    expect(liveRetention.source).toBe("claude-live");
-    expect(liveRetention.audienceMetricsAvailable).toBe(false);
-    expect(liveRetention.predictedEpisodeStarRating).toBe(0);
-    expect(liveRetention.completionRatePct).toBe(0);
-    expect(liveRetention.cutRetentionCurve[0]?.dwellTimeSeconds).toBe(0);
-    expect(liveRetention.predictedTopComments[0]?.predictedLikes).toBe(0);
-    const request = JSON.stringify(parseSpy.mock.calls[0]?.[1]);
-    expect(request).not.toMatch(/네이버웹툰|카카오페이지|쿠아이칸|빅데이터/u);
-    expect(request).toContain("실제 독자 행동이나 플랫폼 통계에 접근할 수 없습니다");
-    expect(liveRetention.cutRetentionCurve[0]?.retentionBoostFixKo).toBe("역광 림라이트를 유지하세요.");
-
-    parseSpy.mockRestore();
-  });
-
-  it("runAssistWebtoonEpisodicDoctor 디스패처가 4개 모드를 모두 안전하게 실행한다", async () => {
-    const parseSpy = vi
-      .spyOn(assistTransport, "assistParse")
-      .mockRejectedValue(new Error("simulated offline"));
-
-    const r1 = await runAssistWebtoonEpisodicDoctor("reader-retention-simulator", sampleInput);
-    expect(r1.mode).toBe("reader-retention-simulator");
-
-    const r2 = await runAssistWebtoonEpisodicDoctor("character-ooc-radar", sampleInput);
-    expect(r2.mode).toBe("character-ooc-radar");
-
-    const r3 = await runAssistWebtoonEpisodicDoctor("bg3d-lighting-asset-director", sampleInput);
-    expect(r3.mode).toBe("bg3d-lighting-asset-director");
-
-    const r4 = await runAssistWebtoonEpisodicDoctor("bgm-audiotoon-cuesheet", sampleInput);
-    expect(r4.mode).toBe("bgm-audiotoon-cuesheet");
-
-    const r5 = await runAssistWebtoonEpisodicDoctor(
-      "episodic-visual-continuity-linter",
-      sampleInput,
-    );
-    expect(r5.mode).toBe("episodic-visual-continuity-linter");
-
-    const r6 = await runAssistWebtoonEpisodicDoctor(
-      "multi-episode-canon-memory-vault",
-      sampleInput,
-    );
-    expect(r6.mode).toBe("multi-episode-canon-memory-vault");
-
-    const r7 = await runAssistWebtoonEpisodicDoctor(
-      "episodic-footwear-floor-contact-stride-lock",
-      sampleInput,
-    );
-    expect(r7.mode).toBe("episodic-footwear-floor-contact-stride-lock");
-
-    const r8 = await runAssistWebtoonEpisodicDoctor(
-      "episodic-crowd-silhouette-depth-fog-lock",
-      sampleInput,
-    );
-    expect(r8.mode).toBe("episodic-crowd-silhouette-depth-fog-lock");
-
-    // 개별 실행 함수도 폴백 확인
-    const oocFallback = await runAssistCharacterOocRadar(sampleInput);
-    expect(oocFallback.source).toBe("deterministic-fallback");
-    const bg3dFallback = await runAssistBg3dLightingAssetDirector(sampleInput);
-    expect(bg3dFallback.source).toBe("deterministic-fallback");
-    const bgmFallback = await runAssistBgmAudioToonCuesheet(sampleInput);
-    expect(bgmFallback.source).toBe("deterministic-fallback");
-    const linterFallback = await runAssistVisualContinuityLinter(sampleInput);
-    expect(linterFallback.source).toBe("deterministic-fallback");
-    const canonFallback = await runAssistMultiEpisodeCanonVault(sampleInput);
-    expect(canonFallback.source).toBe("deterministic-fallback");
-    const footwearFallback = await runAssistFootwearStrideLockDirector(sampleInput);
-    expect(footwearFallback.source).toBe("deterministic-fallback");
-    const crowdFallback = await runAssistCrowdDepthFogLockDirector(sampleInput);
-    expect(crowdFallback.source).toBe("deterministic-fallback");
-
-    parseSpy.mockRestore();
+  it("말투를 고쳐 쓸 때 대본의 언어를 바꾸지 않게 부탁한다", async () => {
+    replyWith(EPISODE_CHECK_REPLIES["character-voice"]);
+    await checkOf("character-voice").run({ scriptText: "Minji: Keep your promise." });
+    expect(JSON.stringify(parseMock.mock.calls[0]![1])).toContain("대본에 쓰인 언어");
   });
 });
 
-describe("에피소드 실험 경로의 오류 전달", () => {
-  it("fallbackOnError false이면 API 실패를 로컬 예시 성공으로 바꾸지 않는다", async () => {
-    const error = new Error("provider unavailable");
-    const parse = vi.spyOn(assistTransport, "assistParse").mockRejectedValueOnce(error);
-    try {
-      await expect(runAssistWebtoonEpisodicDoctor("reader-retention-simulator", { scriptText: "비가 온다." }, {
-        route: { apiKey: "fixture-key", revision: 1, model: "claude-haiku-5-5" },
-        fallbackOnError: false,
-      })).rejects.toBe(error);
-      expect(parse).toHaveBeenCalledTimes(1);
-    } finally {
-      parse.mockRestore();
-    }
+describe("연재 점검이 답을 읽는 법", () => {
+  it.each(EPISODE_CHECKS.map((check) => [check.label[0], check] as const))("%s: 요약과 컷별 할 일을 옮긴다", async (_label, check) => {
+    const reply: { summaryKo: string; items: readonly { cutNumber: number }[] } = EPISODE_CHECK_REPLIES[check.id];
+    const report = await reportOf(check.id);
+    expect(report.summary).toBe(reply.summaryKo);
+    expect(report.cards.map((card) => card.cutNumber)).toEqual(reply.items.map((item) => item.cutNumber));
+    for (const card of report.cards) expect(Boolean(card.stageLine) || card.rewrites!.length === 3).toBe(true);
+  });
+
+  it("배경 값은 단위를 붙여 보여 주고, 쓰지 않는 값과 말이 안 되는 값은 뺀다", async () => {
+    const reply = EPISODE_CHECK_REPLIES["background-camera"];
+    const [card] = (await reportOf("background-camera")).cards;
+    expect(textOf(card!.details)).toMatchObject({ 렌즈: "28mm", "카메라 높이": "90cm", "위로 기울기": "12°", "배경 흐림": "20%", "소품 자리": "왼쪽 벽에 우산꽂이" });
+    expect(textOf(card!.details)).not.toHaveProperty("안개");
+    const [odd] = (await reportOf("background-camera", { ...reply, items: [{ ...reply.items[0]!, lensMm: 0, cameraHeightCm: -20, tiltDeg: -15, blurPct: 400 }] })).cards;
+    expect(textOf(odd!.details)).toMatchObject({ "아래로 기울기": "15°" });
+    for (const label of ["렌즈", "카메라 높이", "배경 흐림"]) expect(textOf(odd!.details)).not.toHaveProperty(label);
+  });
+
+  it("음악과 거리감의 전체 값을 옮긴다", async () => {
+    expect(textOf((await reportOf("music-sound")).details)).toEqual({ "전체 분위기": "차분하지만 조금 불안하게", 빠르기: "72 BPM", 조성: "라단조" });
+    expect(textOf((await reportOf("music-sound")).cards[0]!.details)["대사 앞 쉼(초)"]).toBe("1.5");
+    expect(Object.values(textOf((await reportOf("crowd-depth")).details))).toEqual(["0.65", "0.4", "45%"]);
+  });
+
+  it("대본에 없는 컷을 가리킨 답은 버리고 최대 네 곳만 남긴다", async () => {
+    const reply = EPISODE_CHECK_REPLIES["reading-flow"];
+    const at = (cutNumber: number) => ({ ...reply.items[0]!, cutNumber });
+    const report = await reportOf("reading-flow", { ...reply, items: [0, 9, 4, 3, 2, 1, 4].map(at) });
+    expect(report.cards.map((card) => card.cutNumber)).toEqual([4, 3, 2, 1]);
+  });
+
+  it("앞 컷 번호가 말이 안 되면 뒤 컷만 남긴다", async () => {
+    const reply = EPISODE_CHECK_REPLIES["cut-continuity"];
+    const [card] = (await reportOf("cut-continuity", { ...reply, items: [{ ...reply.items[0]!, previousCutNumber: 7 }] })).cards;
+    expect(card).toMatchObject({ cutNumber: 2 });
+    expect(card).not.toHaveProperty("previousCutNumber");
+  });
+
+  it("고쳐 쓴 대사에 붙어 온 이름과 따옴표를 떼고, 말하는 중에 쓴 따옴표는 남긴다", async () => {
+    const reply = EPISODE_CHECK_REPLIES["character-voice"];
+    const [card] = (await reportOf("character-voice", {
+      ...reply,
+      items: [{ ...reply.items[0]!, voiceLineKo: "준호: \"알았어. 지킬게.\"", subtextLineKo: "네가 말했지. \"먼저 가.\"" }],
+    })).cards;
+    expect(card!.rewrites!.map(({ text }) => text).slice(0, 2)).toEqual(["알았어. 지킬게.", "네가 말했지. \"먼저 가.\""]);
+  });
+});
+
+describe("연재 점검이 답을 받지 못할 때", () => {
+  it("쓸 내용이 없는 답은 결과로 보지 않는다", async () => {
+    replyWith({ summaryKo: " ", items: [], readerQuestionsKo: [] });
+    expect(await checkOf("reading-flow").run(INPUT)).toEqual({ ok: false, code: "parse_error" });
+  });
+
+  it("고칠 컷이 없다는 답은 요약만 있어도 결과다", async () => {
+    const report = await reportOf("reading-flow", { summaryKo: "헷갈리는 컷이 없어요.", items: [], readerQuestionsKo: [] });
+    expect(report).toEqual({ summary: "헷갈리는 컷이 없어요.", details: [], cards: [] });
+  });
+
+  it("앱이 모르는 오류는 원문을 넘기지 않는다", async () => {
+    parseMock.mockRejectedValue(new Error("PRIVATE_PROVIDER_DETAIL"));
+    expect(await checkOf("reading-flow").run(INPUT)).toEqual({ ok: false, code: "network_error" });
+  });
+
+  it.each([
+    [new UserAiTransportError("authentication", "로그인해 주세요.", 401), "login_required"],
+    [new UserAiTransportError("all-free-exhausted", "한도에 닿았어요.", 429), "free_exhausted"],
+    [new UserAiTransportError("not-configured", "준비되지 않았어요.", 503), "not_configured"],
+    [new UserAiTransportError("http-error", "요청을 처리하지 못했어요.", 500), "http_error"],
+    [new AssistBudgetError("예산 한도를 넘을 수 있어 보내지 않았어요."), "not_configured"],
+  ])("%s는 화면의 안내 종류로 바꾸고 앱이 쓴 설명은 함께 넘긴다", async (error, code) => {
+    parseMock.mockRejectedValue(error);
+    expect(await checkOf("reading-flow").run(INPUT)).toEqual({ ok: false, code, message: error.message });
+  });
+
+  it("내가 등록한 키가 거절당하면 로그인 대신 AI 설정으로 안내한다", async () => {
+    const managed = resolveAssistRoute();
+    vi.mocked(resolveAssistRoute).mockReturnValueOnce({ ...managed, managed: undefined });
+    parseMock.mockRejectedValue(new UserAiTransportError("authentication", "키를 확인하세요.", 401));
+    expect(await checkOf("reading-flow").run(INPUT)).toEqual({ ok: false, code: "not_configured", message: "키를 확인하세요." });
   });
 });

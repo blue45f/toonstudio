@@ -13,7 +13,7 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import { appendStageDirectionToCut } from "./assist/ai-webtoon-production-assist";
 import { describeAssistScript, isAssistScriptShortened, readScriptCast } from "./assist/assist-script-context";
-import { readScriptCuts, readScriptNotes, replaceCutDialogue, scriptCutsId, toScriptNote } from "./assist/script-cut-lines";
+import { findDialogueCut, readScriptCuts, readScriptNotes, replaceCutDialogue, scriptCutsId, toScriptNote } from "./assist/script-cut-lines";
 import { StudioAiStoryboardDirector } from "./studio-ai-storyboard-director";
 import { formatStoryboardDirectionMarkdown } from "./studio-ai-super-suite-chain";
 import { StudioAiStoryboardDirectorSection } from "./StudioAiStoryboardDirectorSection";
@@ -138,6 +138,29 @@ describe("컷 번호로 대본을 고칠 때", () => {
 
   it("없는 컷 번호면 대본을 바꾸지 않는다", () => {
     expect(replaceCutDialogue(WITH_NOTE, 9, "먼저 가.")).toBe(WITH_NOTE);
+  });
+
+  it("새 대사 안의 큰따옴표 때문에 대사가 중간에 끊기지 않는다", () => {
+    const next = replaceCutDialogue("민지: 늦었어.", 1, '"먼저 가" 라고 했잖아.');
+    expect(director.direct(next).cuts[0]?.dialogue).toBe("'먼저 가' 라고 했잖아.");
+    expect(replaceCutDialogue("민지: 늦었어.", 1, "“먼저 가.”")).toBe('민지: "먼저 가."');
+  });
+
+  it.each([
+    ["AI가 알려 준 컷에 있으면 그 컷", ["늦었어!"], 2, 2],
+    ["같은 대사가 두 컷에 있어도 AI가 알려 준 컷", ["(작게) 늦었어."], 4, 4],
+    ["AI가 컷 번호를 틀렸으면 그 대사가 있는 단 한 컷", ["“괜찮아.”"], 1, 3],
+    ["이미 바꾼 대사로도 그 컷", ["지워진 대사", "괜찮아."], 3, 3],
+    ["두 컷에 있고 번호도 틀렸으면 고르지 않음", ["늦었어."], 9, null],
+    ["장면 글에 섞인 글자는 대사로 보지 않음", ["응."], 5, null],
+    ["나레이션은 인물의 대사로 바꾸지 않음", ["그날 밤은 길었다."], 6, null],
+    ["한 줄에 두 사람이 말하면 다른 사람 대사까지 지우지 않음", ["가자."], 7, null],
+  ])("고쳐 쓴 대사를 넣을 컷: %s", (_label, lines, expectedCut, found) => {
+    const script = [
+      "※ 늦었어.", "비가 내린다.", "민지: (작게) 늦었어.", '준호: "괜찮아."', '민지: "늦었어." [클로즈업]',
+      "준호가 반응한다.", "나레이션: 그날 밤은 길었다.", '민지: "가자." 준호: "그래."',
+    ].join("\n");
+    expect(findDialogueCut(script, lines, expectedCut)).toBe(found);
   });
 
   it("스크롤 다듬기와 엔딩 강화는 메모를 건드리지 않는다", () => {

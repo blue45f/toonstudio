@@ -35,10 +35,8 @@ import {
   runAssistMangaFlowIdentityVerificationDirector,
 } from "./assist/assist-ecosystem-suite";
 import { runSnaptoonFrameoShaper3dDirectorAssist } from "./assist/assist-rea15-webtoon-ecosystem-suite";
-import {
-  buildDeterministicReaderRetentionReport,
-  runAssistReaderRetentionSimulator,
-} from "./assist/assist-webtoon-episodic-doctor";
+import { EPISODE_CHECK_REPLIES } from "./assist/__fixtures__/episode-check-replies";
+import { EPISODE_CHECKS } from "./assist/assist-webtoon-episodic-doctor";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
 import { HERITAGE_DIRECTION_GROUP, SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
 import { StudioAiStoryboardDirectorSection } from "./StudioAiStoryboardDirectorSection";
@@ -357,7 +355,7 @@ describe("AI에 보내는 요청", () => {
     ["생태계 확장", (input) => runAssistMangaFlowIdentityVerificationDirector(input, { route: TEST_ROUTE })],
     ["선화·화풍", (input) => runAssistSketchToLineartLayerSplitter(input, { route: TEST_ROUTE })],
     ["3D 연출", (input) => runSnaptoonFrameoShaper3dDirectorAssist(input, { route: TEST_ROUTE })],
-    ["회차 점검", (input) => runAssistReaderRetentionSimulator(input, { route: TEST_ROUTE })],
+    ["연재 점검", (input) => EPISODE_CHECKS[0]!.run(input)],
   ];
 
   it.each(DIRECTORS)("%s: 예시 인물이 아니라 대본의 인물을 보낸다", async (_label, run) => {
@@ -386,12 +384,16 @@ describe("AI에 보내는 요청", () => {
   });
 
   it.each([
-    ["선화·화풍", buildLocalSketchToLineartLayerSplit, runAssistSketchToLineartLayerSplitter],
-    ["회차 점검", buildDeterministicReaderRetentionReport, runAssistReaderRetentionSimulator],
-  ])("%s: 대본의 컷 번호가 50번을 넘어도 그대로 보여 준다", async (_label, build, run) => {
-    const reply = JSON.parse(JSON.stringify(build(INPUT)).replace(/"cutNumber":1\b/u, '"cutNumber":72')) as unknown;
+    [
+      "선화·화풍",
+      buildLocalSketchToLineartLayerSplit(INPUT),
+      (input: WebtoonProductionAssistInput) => runAssistSketchToLineartLayerSplitter(input, { route: TEST_ROUTE }),
+    ],
+    ["연재 점검", EPISODE_CHECK_REPLIES["reading-flow"], (input: WebtoonProductionAssistInput) => EPISODE_CHECKS[0]!.run(input)],
+  ])("%s: 대본의 컷 번호가 50번을 넘어도 그대로 보여 준다", async (_label, answer, run) => {
+    const reply = JSON.parse(JSON.stringify(answer).replace(/"cutNumber":\d+/u, '"cutNumber":72')) as unknown;
     parseMock.mockResolvedValue(liveReply(reply));
-    const result = await run({ ...INPUT, scriptText: scriptOf(80) }, { route: TEST_ROUTE });
+    const result = await run({ ...INPUT, scriptText: scriptOf(80) });
     expect(JSON.stringify(result)).toContain('"cutNumber":72');
   });
 

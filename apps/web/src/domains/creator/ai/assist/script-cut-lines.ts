@@ -100,6 +100,11 @@ function rewriteCut(cut: string, text: string, kind: "dialogue" | "narration"): 
   return tidy([lead, name, acting, written, ...(rest.match(/\[[^\]]+\]/gu) ?? [])]);
 }
 
+/** 통째로 큰따옴표에 싸여 온 글이면 따옴표를 벗긴다. */
+export function unwrapQuotes(text: string): string {
+  return text.trim().replace(/^["“]([^"“”]*)["”]$/u, "$1").trim();
+}
+
 /** 고른 컷의 대사를 새 글로 바꾼다. 그 컷이 없으면 대본을 그대로 돌려준다. */
 export function replaceCutDialogue(
   script: string,
@@ -107,5 +112,33 @@ export function replaceCutDialogue(
   text: string,
   kind: "dialogue" | "narration" = "dialogue",
 ): string {
-  return mapScriptCuts(script, (cut, index) => (index === cutNumber - 1 ? rewriteCut(cut, text, kind) : cut));
+  // 대사 안에 큰따옴표가 남으면 대본에서 대사가 거기서 끝난 것으로 읽힌다.
+  const written = kind === "dialogue" ? unwrapQuotes(text).replace(/["“”]/gu, "'") : text;
+  return mapScriptCuts(script, (cut, index) => (index === cutNumber - 1 ? rewriteCut(cut, written, kind) : cut));
+}
+
+/** 컷에 적힌 대사 전부. 큰따옴표 안의 글이고, 따옴표가 없으면 '이름:' 뒤의 글이다. 나레이션은 대사로 보지 않는다. */
+function readCutDialogue(cut: string): string {
+  const line = stripBracketDirectives(cut);
+  const spoken = readStorySpeaker(line);
+  if (spoken?.narration) return "";
+  return line.match(/["“][^"”]*["”]/gu)?.join(" ") ?? spoken?.text ?? "";
+}
+
+/** 띄어쓰기와 문장 부호, (작게) 같은 지문은 빼고 견준다. */
+const comparableDialogue = (text: string) => text.replace(/\([^)]*\)|[\p{P}\p{S}\s]/gu, "");
+
+/**
+ * 고쳐 쓴 대사를 넣을 컷 번호. 앞에 적은 대사부터 찾아서 AI가 알려 준 컷에 있으면 그 컷, 아니면 그 대사가 있는 단 한 컷을 고른다.
+ * 그 컷의 대사 전부와 같을 때만 고른다. 짐작한 컷을 바꾸면 작가가 쓴 다른 대사가 사라진다.
+ */
+export function findDialogueCut(script: string, lines: readonly string[], expectedCut: number): number | null {
+  const dialogues = readScriptCuts(script).map((cut) => comparableDialogue(readCutDialogue(cut)));
+  for (const line of lines.map(comparableDialogue)) {
+    if (!line) continue;
+    if (dialogues[expectedCut - 1] === line) return expectedCut;
+    const found = dialogues.flatMap((dialogue, index) => (dialogue === line ? [index + 1] : []));
+    if (found.length === 1) return found[0]!;
+  }
+  return null;
 }

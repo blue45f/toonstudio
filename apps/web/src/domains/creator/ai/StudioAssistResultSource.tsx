@@ -15,8 +15,11 @@ export function StudioAssistResultSource({
   testId,
 }: {
   readonly status: AssistRunStatus;
-  /** 기본 템플릿을 만든 방법. 예시 장면으로 쓴 견본인지, 대본에 정해진 규칙을 적용한 값인지. */
-  readonly template: "example-scene" | "script-rules";
+  /**
+   * 기본 템플릿을 만든 방법. 예시 장면으로 쓴 견본인지, 대본에 정해진 규칙을 적용한 값인지.
+   * 템플릿을 두지 않는 화면은 none이고, 실패는 그 화면이 따로 알린다.
+   */
+  readonly template: "example-scene" | "script-rules" | "none";
   /** 대본이 비면 AI를 실행할 수 없다. */
   readonly scriptIsEmpty?: boolean;
   readonly testId: string;
@@ -63,7 +66,9 @@ export function StudioAssistResultSource({
       <strong className="text-fg">
         {live
           ? bt("AI 결과 · {model}", "AI result · {model}").replace("{model}", () => live.modelUsed)
-          : bt("기본 템플릿 (AI 결과 아님)", "Built-in template (not an AI result)")}
+          : template === "none"
+            ? bt("아직 AI 결과가 없어요", "No AI result yet")
+            : bt("기본 템플릿 (AI 결과 아님)", "Built-in template (not an AI result)")}
       </strong>
       {failureText ? <span className="text-warn">{failureText}</span> : null}
       {live?.outdated ? (
@@ -97,7 +102,7 @@ export function StudioAssistResultSource({
               : null}
           </span>
         </>
-      ) : (
+      ) : template === "none" ? null : (
         <span>{templateText}</span>
       )}
       {scriptIsEmpty ? (
