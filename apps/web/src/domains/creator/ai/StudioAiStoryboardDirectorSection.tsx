@@ -37,6 +37,7 @@ import { StudioAiSuiteInputNeeded, StudioCopyTextButton } from "./StudioAiSuperS
 import { ContiLineTranslation, StudioContiDialogueTranslator } from "./StudioContiDialogueTranslator";
 import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStrip";
 import { StudioContiSheetExportBar } from "./StudioContiSheetExportBar";
+import { StudioGameDialogueExport } from "./StudioGameDialogueExport";
 import { StudioWebtoonMasterPipelineCard } from "./StudioWebtoonMasterPipelineCard";
 import { useAppendScriptLine } from "./use-append-script-line";
 import { useContiTranslation } from "./use-conti-translation";
@@ -111,6 +112,7 @@ export function StudioAiStoryboardDirectorSection({
   const [chosenGenre, setChosenGenre] = useState("");
   const [coreConflict, setCoreConflict] = useState("");
   const [expandedCutDialogueNum, setExpandedCutDialogueNum] = useState<number | null>(null);
+  const [gameFileOpen, setGameFileOpen] = useState(false);
 
   const primaryArtistStyle = useMemo(
     () => availableArtistStyles.find((item) => item.modelId === selectedStyleModelId) ?? null,
@@ -439,6 +441,13 @@ export function StudioAiStoryboardDirectorSection({
         <>
           {plannedStoryboard ? <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} plan={plannedStoryboard} /> : null}
           <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={chosenGenre} translation={translation} statusForCopy={statusForCopy} onCopy={onCopy} />
+          <details className="group rounded-xl border border-line bg-raised/60 px-3 text-xs" open={gameFileOpen} onToggle={(event) => setGameFileOpen(event.currentTarget.open)}>
+            <summary className={cn("flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-bold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden", STUDIO_FOCUS_RING)}>
+              <ChevronRight size={14} className="shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
+              {bt("게임·비주얼노벨 대사 파일로 저장", "Save as a game or visual novel dialogue file")}
+            </summary>
+            {gameFileOpen ? <div className="pb-3"><StudioGameDialogueExport script={scriptInput} /></div> : null}
+          </details>
         </>
       ) : null}
 

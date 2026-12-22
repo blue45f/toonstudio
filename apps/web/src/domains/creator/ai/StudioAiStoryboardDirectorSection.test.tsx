@@ -221,6 +221,15 @@ describe("StudioAiStoryboardDirectorSection — 대본과 구도", () => {
     expect(onCopy.mock.calls[0]).toContain(shown);
   });
 
+  it("지금 대본을 게임 대사 파일로 바꾸고, 펼쳐 둔 동안 대본을 고치면 따라간다", async () => {
+    render(<DirectorWorkspace />);
+    expect(screen.queryByTestId("game-dialogue-preview")).toBeNull();
+    fireEvent.click(screen.getByText("게임·비주얼노벨 대사 파일로 저장"));
+    expect((await screen.findByTestId("game-dialogue-preview")).textContent).toContain("c1 \"우산은 하나뿐이야.\"");
+    fireEvent.change(scriptBox(), { target: { value: "준호: 먼저 가." } });
+    expect(screen.getByTestId("game-dialogue-preview").textContent).toContain("c1 \"먼저 가.\"");
+  });
+
   it("대본이 비어 있으면 구도를 골라도 쓰지 않은 컷을 만들지 않는다", () => {
     render(<DirectorWorkspace initial="" />);
     fireEvent.click(within(screen.getByRole("group", { name: "컷 구도" })).getByRole("button", { name: /^중앙 시선 집중/u }));
