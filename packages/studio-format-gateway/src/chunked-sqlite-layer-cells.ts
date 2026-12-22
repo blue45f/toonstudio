@@ -270,7 +270,6 @@ function deliverTextRows(
   }
 }
 
-
 /**
  * 대상 레이어의 벡터 관리자(30차 개정, `ClipLayerRow.vectorManager`). 레이어 행을 알면(`ctx.layerRows`) 레이어 속성과 같은 행에서 함께 읽은 값을
  * 쓰고 조회하지 않는다. 모르면 id마다 한 행(`selectLayerCells`)에서 관리자 열(`CLIP_LAYER_VECTOR_COLUMNS`)을 읽는다. 정수 열은 수만, 옛 BLOB

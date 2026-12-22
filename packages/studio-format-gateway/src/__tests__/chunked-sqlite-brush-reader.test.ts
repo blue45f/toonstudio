@@ -190,7 +190,7 @@ describe("importChunkedSqliteDocument: 브러시 설정(vectorBrushStyles)", () 
     ]);
   });
 
-  it("말풍선 객체(머리 96)의 둘째 번호는 FillStyle 번호라 브러시 설정으로 찾지 않는다", async () => {
+  it("말풍선 객체의 채움 설정 번호(fillStyleId)는 FillStyle 번호라 브러시 설정으로 찾지 않는다", async () => {
     // 14는 사슬 밖, 99는 없는 번호다. 브러시 설정 번호로 찾았다면 경고가 남는다.
     const mixed = await read([shape(12, 14), shape(0, 13), shape(12, 99)]);
     expect([mixed.ids, mixed.warnings]).toEqual([[12], []]);
@@ -252,13 +252,13 @@ describe("importChunkedSqliteDocument: 브러시 설정(vectorBrushStyles)", () 
     const spec: FixtureDocumentSpec = {
       layers: [
         { id: 1, children: [2, 3] },
-        { id: 2, name: "pen", layerType: 0, overrides: { VectorNormalStrokeIndex: 21, VectorNormalFillIndex: 22 } },
-        { id: 3, name: "ink", layerType: 0, overrides: { VectorNormalStrokeIndex: 31 } },
+        { id: 2, name: "pen", layerType: 0 },
+        { id: 3, name: "ink", layerType: 0 },
       ],
       vectorLists: [
-        { id: 21, layerId: 2, data: encodeVectorData([stroke(11)]) },
-        { id: 22, layerId: 2, data: encodeVectorData([stroke(12)]) },
-        { id: 31, layerId: 3, data: encodeVectorData([stroke(13)]) },
+        { id: 21, layerId: 2, role: "stroke", data: encodeVectorData([stroke(11)]) },
+        { id: 22, layerId: 2, role: "balloon", data: encodeVectorData([shape(12, 0)]) },
+        { id: 31, layerId: 3, role: "stroke", data: encodeVectorData([stroke(13)]) },
       ],
       afterBuild: standardBrushes,
     };

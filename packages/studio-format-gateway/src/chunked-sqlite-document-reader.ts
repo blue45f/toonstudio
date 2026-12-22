@@ -376,7 +376,7 @@ export async function readClipVectorLayerIds(ctx: ClipReaderContext): Promise<Se
     const columns = await tableColumns(ctx, "VectorObjectList");
     if (columns === null) return new Set();
     if (!columns.has("LayerId")) {
-      ctx.warnings.add("semantic", "clip-vector-list-columns-missing", "VectorObjectList에 LayerId 열이 없어 벡터 레이어를 가려내지 못했다(vector는 null)");
+      ctx.warnings.add("semantic", "clip-vector-list-columns-missing", "VectorObjectList에 LayerId 열이 없어 이 표로 벡터 레이어를 가려내지 못했다");
       return new Set();
     }
     const limit = ctx.limits.maxLayers + 1;
@@ -687,7 +687,6 @@ export interface ClipOffscreenRow {
    */
   readonly externalIdInvalid: boolean;
 }
-
 
 /** 오프스크린 id 목록(`CLIP_SQLITE_MAX_IN_VALUES` 이하)의 행을 읽는다. */
 export type ClipOffscreenRowReader = (ids: readonly number[]) => Promise<Map<number, ClipOffscreenRow>>;

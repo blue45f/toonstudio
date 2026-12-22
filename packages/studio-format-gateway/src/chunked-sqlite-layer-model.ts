@@ -470,8 +470,9 @@ const LAYER_TYPE_MASK_BIT = 2;
 /**
  * 레이어 종류를 판정한다. 순서는 S1의 판정 표를 따른다(앞선 조건이 먼저 이긴다): 용지(1584) → 작품 정보(800) → 폴더(`LayerFolder` 비트 0) →
  * 텍스트 → 그라데이션·단색 채움 → 색조 보정(필터 정보 또는 `LayerType` 비트 12) → 3D → 화상 소재 → 벡터(`VectorObjectList`에 든 레이어)
- * → 래스터(`LayerType` 비트 0) → 아무것도 그리지 않은 벡터(`LayerType` 0 + 벡터 획 열) → 애니메이션 키프레임 레이어(`LayerType` 0 +
- * `TimeLineLayerKeyFrameEnabled` 1, R0 실측: S1의 판정 표에 없다). 어느 것도 아니면 `other`.
+ * → 래스터(`LayerType` 비트 0) → 아무것도 그리지 않은 벡터(`LayerType` 0 + 벡터 획 열)와 옛 목록 열만 쓰는 벡터(`LayerType` 0 + 벡터 관리자,
+ * 30차 개정) → 애니메이션 키프레임 레이어(`LayerType` 0 + `TimeLineLayerKeyFrameEnabled` 1, R0 실측: S1의 판정 표에 없다). 어느 것도 아니면
+ * `other`.
  * `LayerType`의 비트 1(2)은 레이어에 마스크가 있다는 표지라서 값을 비교하기 전에 뗀다(S1 03: 마스크를 붙이면 폴더·벡터는 2, 래스터는 3이 된다).
  * 폴더 가운데 `ComicFrameLineMipmap`이 있는 것은 컷 틀 폴더(`frame-folder`)다(S1만 적음: 마스크를 저장하지 않는다).
  */
@@ -488,7 +489,7 @@ export function classifyClipLayer(row: ClipLayerRow, inVectorObjectList: boolean
   if (markers.imageMaterial) return "image-material";
   if (inVectorObjectList) return "vector";
   if ((layerType & LAYER_TYPE_RASTER_BIT) !== 0) return "raster";
-  if (layerType === 0 && markers.vectorStroke) return "vector";
+  if (layerType === 0 && (markers.vectorStroke || row.vectorManager !== null)) return "vector";
   if (layerType === 0 && row.keyframeEnabled) return "keyframe";
   return "other";
 }

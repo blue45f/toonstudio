@@ -337,7 +337,7 @@ export async function importChunkedSqliteDocument(
       flat.flatMap((entry, index) => (TEXT_KINDS.has(kinds[index]!) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
     );
     // 30차 개정(R1): CSP는 벡터 관리자가 있는 레이어(VectorNormalType이 NULL이 아니고 연결 열이나 옛 목록 열 하나라도 NULL이 아님)에서만
-    // 목록을 찾는다. 종류 판정은 그대로 VectorObjectList를 본다.
+    // 목록을 찾는다. 관리자가 없는데 VectorObjectList에 행이 있는 레이어는 그 표로 벡터라고 판정했으므로 알린다.
     const typeMissing = flat.filter((entry) => entry.row.vectorManager === null && vectorIds.has(entry.row.id)).length;
     if (typeMissing > 0) {
       warnings.add(

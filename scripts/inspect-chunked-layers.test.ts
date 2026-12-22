@@ -95,16 +95,16 @@ describe("실원고 대조용 레이어 검사 CLI", () => {
     const maskAndVector = buildClipDocument({
       layers: [
         { id: 1, children: [2, 3] },
-        { id: 2, layerType: 0, overrides: { VectorNormalStrokeIndex: 21, VectorNormalFillIndex: 22 } },
+        { id: 2, layerType: 0 },
         {
           id: 3, raster: { kind: "rgba", width: 2, height: 2, pixelAt: () => [1, 2, 3, 255] },
           mask: { kind: "mask8", width: 2, height: 2, pixelAt: () => [255] },
         },
       ],
       vectorLists: [
-        { id: 21, layerId: 2, data: encodeVectorData([{ points: [{ x: 1, y: 2 }, { x: 3, y: 4 }] }]) },
+        { id: 21, layerId: 2, role: "stroke", data: encodeVectorData([{ points: [{ x: 1, y: 2 }, { x: 3, y: 4 }] }]) },
         // 정상 객체 뒤 형식이 어긋난 객체가 있으면 앞부분만 집계해야 한다.
-        { id: 22, layerId: 2, data: encodeVectorData([{ points: [{ x: 1, y: 2 }] }, { mark4: 70, points: [] }]) },
+        { id: 22, layerId: 2, role: "fill", data: encodeVectorData([{ kind: "fill", points: [{ x: 1, y: 2 }] }, { kind: "fill", commonSize: 70, points: [] }]) },
       ],
     });
     const summaryFile = join(directory, "vector-mask.clip");
