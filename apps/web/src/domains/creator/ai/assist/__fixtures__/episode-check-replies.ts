@@ -47,6 +47,39 @@ export const EPISODE_CHECK_REPLIES = {
       },
     ],
   },
+  ending: {
+    summaryKo: "준호가 왜 뛰어가는지 궁금해지지만, 다음 화로 이어 줄 끈이 없어요.",
+    items: [
+      {
+        kind: "question",
+        speakerKo: "민지",
+        lineKo: "우산은 왜 두고 갔지?",
+        sceneKo: "민지가 계단 난간에 걸린 우산을 내려다본다.",
+        reasonKo: "비가 오는데 준호가 그냥 뛰어갔어요.",
+      },
+      {
+        kind: "silence",
+        speakerKo: "",
+        lineKo: "",
+        sceneKo: "빈 계단에 젖은 발자국만 남아 있다.",
+        reasonKo: "준호가 떠난 자리가 비어 보여요.",
+      },
+    ],
+  },
+  "frame-gutter": {
+    summaryKo: "계단을 뛰는 컷만 기울여도 급한 느낌이 나요.",
+    items: [{
+      cutNumber: 4,
+      frame: "slanted",
+      borderPx: 3,
+      tiltDeg: -8,
+      gapPx: 220,
+      gapColorKo: "짙은 회색",
+      breakOutKo: "준호의 옷자락",
+      reasonKo: "계단을 뛰어 내려가는 컷이에요.",
+      stageLineKo: "컷을 내려가는 쪽으로 기울여 그려요.",
+    }],
+  },
   "background-camera": {
     summaryKo: "첫 컷에서 복도의 깊이를 보여 주는 편이 좋아요.",
     backgroundToFindKo: "창문이 긴 학교 복도와 계단",

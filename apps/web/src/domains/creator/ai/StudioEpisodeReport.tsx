@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { AssistCopyStatus } from "./assist/AssistCopyStatus";
-import { findDialogueCut, readScriptNotes, replaceCutDialogue } from "./assist/script-cut-lines";
+import { findDialogueCut, readScriptCuts, readScriptNotes, replaceCutDialogue } from "./assist/script-cut-lines";
 import { useCopyFeedback } from "./assist/use-copy-feedback";
 
 import type { EpisodeCard, EpisodeCopy, EpisodeDetail, EpisodeReport } from "./assist/episode-ai-task";
@@ -15,6 +15,7 @@ interface ReportActions {
   /** 지금 대본. 이미 넣은 메모와 대사를 가리고, 고쳐 쓴 대사가 들어갈 컷을 찾는 데 쓴다. */
   readonly script: string;
   readonly onAppendNote: (note: string) => void;
+  readonly onAppendCut: (cut: string) => void;
   readonly onReplaceDialogue: (cutNumber: number, line: string) => void;
 }
 
@@ -74,10 +75,10 @@ function CopyText({ text, title }: { readonly text: string; readonly title: stri
   );
 }
 
-function Card({ card, script, onAppendNote, onReplaceDialogue }: ReportActions & { readonly card: EpisodeCard }): ReactElement {
+function Card({ card, script, onAppendNote, onAppendCut, onReplaceDialogue }: ReportActions & { readonly card: EpisodeCard }): ReactElement {
   const bt = useBilingual("StudioEpisodeReport");
   const nameCut = (cut: number) => bt("컷 {cut}", "Cut {cut}").replace("{cut}", String(cut));
-  const { cutNumber = 0, previousCutNumber, name, tag, text, rewrites, originalLine = "", stageLine } = card;
+  const { cutNumber = 0, previousCutNumber, name, tag, text, newCut, rewrites, originalLine = "", stageLine } = card;
   // 한 대사를 바꾼 뒤에도 다른 표현으로 다시 바꿀 수 있도록 고쳐 쓴 대사로도 컷을 찾는다.
   const dialogueCut = rewrites ? findDialogueCut(script, [originalLine, ...rewrites.map((rewrite) => rewrite.text)], cutNumber) : null;
   const cut = cutNumber ? nameCut(dialogueCut ?? cutNumber) : "";
@@ -86,6 +87,7 @@ function Card({ card, script, onAppendNote, onReplaceDialogue }: ReportActions &
   const tagText = tag ? bt(...tag) : "";
   const note = stageLine ? `[${place}] ${stageLine}` : "";
   const isNoteAdded = readScriptNotes(script).includes(note);
+  const isCutAdded = newCut ? readScriptCuts(script).includes(newCut) : false;
 
   return (
     <li className="flex flex-col gap-1.5 rounded-lg border border-line bg-panel/80 p-2">
@@ -95,7 +97,16 @@ function Card({ card, script, onAppendNote, onReplaceDialogue }: ReportActions &
       </div>
       {originalLine ? <p className="border-l-2 border-line pl-2 text-fg-2">“{originalLine}”</p> : null}
       {text ? <CopyText text={text} title={heading || tagText} /> : null}
+      {newCut ? <p className="rounded-lg bg-raised p-2 leading-relaxed text-fg">{newCut}</p> : null}
       <Details details={card.details} />
+      {newCut ? (
+        <CardButton
+          done={isCutAdded}
+          describedBy={[heading, tagText].filter(Boolean).join(" · ")}
+          label={isCutAdded ? bt("대본에 넣었어요", "In the script") : bt("대본 끝에 넣기", "Add to the end of the script")}
+          onClick={() => onAppendCut(newCut)}
+        />
+      ) : null}
       {rewrites ? (
         <ul className="flex flex-col gap-1.5">
           {rewrites.map((rewrite) => {

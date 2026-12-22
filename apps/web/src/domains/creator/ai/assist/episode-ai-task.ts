@@ -44,6 +44,8 @@ export interface EpisodeCard {
   readonly tag?: EpisodeCopy;
   /** 그대로 복사해 쓸 글. */
   readonly text?: string;
+  /** 대본 끝에 이어 붙일 한 줄. 붙이면 새 마지막 컷이 된다. */
+  readonly newCut?: string;
   readonly details: readonly EpisodeDetail[];
   /** 대본에 적힌 대사. 고쳐 쓴 대사를 넣을 컷을 찾는 데 쓴다. */
   readonly originalLine?: string;
@@ -130,7 +132,7 @@ function tidyReport(report: EpisodeReport, cutCount: number): EpisodeReport {
     cards: report.cards
       .filter((card) => card.cutNumber === undefined || isInScript(card.cutNumber))
       .map((card) => tidyCard(card, isInScript))
-      .filter((card) => card.text !== "")
+      .filter((card) => card.text !== "" && card.newCut !== "")
       .slice(0, MAX_CARDS),
   };
 }

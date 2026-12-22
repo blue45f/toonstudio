@@ -623,6 +623,7 @@ export function StudioWebtoonProductionAssistPanel({
       <StudioWebtoonEpisodicDoctorPanel
         assistInput={assistInput}
         onAppendDirectionLine={appendScriptNote}
+        onAppendScriptCut={appendScriptLine}
         onReplaceCutDialogue={(cutNumber, line) => onApplyScript(replaceCutDialogue(scriptInput, cutNumber, line))}
       />
 

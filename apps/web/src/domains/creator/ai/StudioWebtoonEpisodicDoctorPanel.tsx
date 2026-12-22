@@ -26,6 +26,8 @@ const COPY: EpisodeAiPanelCopy = {
 };
 
 export interface StudioWebtoonEpisodicDoctorPanelProps extends EpisodeAiPanelActions {
+  /** 대본 끝에 새 컷 한 줄을 붙인다. */
+  readonly onAppendScriptCut: (cut: string) => void;
   /** 고른 컷의 대사를 새 대사로 바꾼다. */
   readonly onReplaceCutDialogue: (cutNumber: number, line: string) => void;
 }

@@ -9,11 +9,13 @@ import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 
 import { SCRIPT_ONLY_RULE } from "./assist-script-context";
 import { detail, episodeTaskFactory, MAX_EPISODE_TEXT_CHARS, measure, type EpisodeCopy, type EpisodeTask } from "./episode-ai-task";
-import { unwrapQuotes } from "./script-cut-lines";
+import { unwrapQuotes, writeScriptCut } from "./script-cut-lines";
 
 export type EpisodeCheckId =
   | "reading-flow"
   | "character-voice"
+  | "ending"
+  | "frame-gutter"
   | "background-camera"
   | "music-sound"
   | "cut-continuity"
@@ -41,6 +43,21 @@ const VOICE_FIT_LABELS = {
   fits: ["말투가 잘 맞아요", "Sounds like them"],
   "slightly-off": ["말투가 조금 달라요", "Slightly off"],
   off: ["말투가 많이 달라요", "Out of character"],
+} as const;
+
+const ENDING_LABELS = {
+  question: ["질문을 남겨요", "Leaves a question"],
+  reveal: ["숨긴 사실이 드러나요", "Reveals something hidden"],
+  decision: ["누군가 결심해요", "Someone decides"],
+  silence: ["말없이 끝나요", "Ends without words"],
+} as const;
+
+const FRAME_LABELS = {
+  box: ["네모 컷", "Rectangle"],
+  slanted: ["비스듬한 컷", "Slanted"],
+  "full-bleed": ["테두리 없이 화면 가득", "Full bleed, no border"],
+  inset: ["큰 컷 안의 작은 컷", "Small cut inside a larger one"],
+  broken: ["깨진 테두리", "Broken border"],
 } as const;
 
 const SOUND_TIMING_LABELS = {
@@ -165,6 +182,106 @@ export const EPISODE_CHECKS: readonly EpisodeTask<EpisodeCheckId>[] = [
           ],
         };
       }),
+    }),
+  }),
+  defineCheck({
+    id: "ending",
+    label: ["마지막 컷", "Last cut"],
+    note: ["다음 화가 궁금해지는 끝맺음", "An ending that leads into the next episode"],
+    about: [
+      "지금 끝맺음을 읽고, 다음 화가 궁금해질 마지막 컷을 최대 세 가지로 써요. 고른 컷은 대본 끝에 넣을 수 있어요.",
+      "Reads how the episode ends now and writes up to three last cuts that make readers want the next one. You can add any of them to the end of the script.",
+    ],
+    task: "production:storyboard-cut-breakdown",
+    role: "당신은 한 화의 끝맺음을 다듬는 웹툰 작가입니다.",
+    ask: [
+      "지금 마지막 컷 뒤에 이어 붙일 새 마지막 컷을 서로 다른 방식으로 최대 3개 쓰세요. 지금 끝으로 충분하면 items를 비우세요.",
+      "- summaryKo: 지금 끝맺음이 다음 화를 궁금하게 하는지, 무엇이 모자라는지",
+      "- kind: 궁금한 질문을 남기면 question, 숨긴 사실이 드러나면 reveal, 인물이 결심하면 decision, 말 없는 장면으로 끝나면 silence",
+      "- speakerKo: 말하는 인물의 이름. 대본에 나온 인물만 쓰세요. 나레이션이면 '나레이션', 대사가 없으면 비우세요.",
+      "- lineKo: 대사나 나레이션. 대본에 쓰인 언어로 쓰고, 이름과 따옴표는 붙이지 마세요. 없으면 비우세요.",
+      "- sceneKo: 그 컷에 그릴 장면 한 문장. 괄호와 쌍점(:)은 쓰지 마세요.",
+      "- reasonKo: 대본의 어떤 내용에서 이어지는지",
+    ],
+    schema: z.object({
+      summaryKo: z.string(),
+      items: z.array(z.object({
+        kind: z.enum(keysOf(ENDING_LABELS)),
+        speakerKo: z.string(),
+        lineKo: z.string(),
+        sceneKo: z.string(),
+        reasonKo: z.string(),
+      })),
+    }),
+    read: (reply) => ({
+      summary: reply.summaryKo,
+      details: [],
+      cards: reply.items.map((item) => {
+        const speaker = cleanSingleLineText(item.speakerKo, 40);
+        return {
+          name: speaker,
+          tag: ENDING_LABELS[item.kind],
+          newCut: writeScriptCut({
+            scene: cleanSingleLineText(item.sceneKo, 200),
+            speaker,
+            line: readSpokenText(item.lineKo, speaker),
+          }),
+          details: [detail("이유", "Why", item.reasonKo)],
+        };
+      }),
+    }),
+  }),
+  defineCheck({
+    id: "frame-gutter",
+    label: ["컷 모양과 여백", "Cut shapes and gaps"],
+    note: ["테두리, 기울기, 다음 컷까지 거리", "Borders, tilt, distance to the next cut"],
+    about: [
+      "컷 테두리의 모양과 두께, 다음 컷까지의 거리와 여백 색을 제안해요. 거리는 가로 800px 캔버스 기준이에요.",
+      "Suggests a border shape and thickness, plus the distance and color of the gap before the next cut. Distances are for an 800 px wide canvas.",
+    ],
+    task: "production:panel-border-gutter-tension-lock",
+    role: "당신은 컷 모양과 여백으로 긴장과 시간을 조절하는 웹툰 연출가입니다.",
+    ask: [
+      "컷 모양이나 여백을 바꾸면 이야기가 더 잘 전해질 컷을 고르세요. 평범한 네모 컷이면 충분한 컷은 고르지 마세요.",
+      "- frame: 네모는 box, 비스듬한 네모는 slanted, 테두리 없이 화면 가득은 full-bleed, 큰 컷 안의 작은 컷은 inset, 깨지거나 찢긴 테두리는 broken",
+      "- borderPx: 테두리 두께(px). 테두리가 없으면 0",
+      "- tiltDeg: 컷을 기울일 각도(도). 오른쪽이 올라가면 양수, 내려가면 음수, 기울이지 않으면 0",
+      "- gapPx: 다음 컷까지의 거리(px). 가로 800px 캔버스 기준",
+      "- gapColorKo: 다음 컷까지 여백에 칠할 색",
+      "- breakOutKo: 컷 밖으로 튀어나오게 그릴 것. 없으면 비우세요.",
+      "- reasonKo: 대본의 어떤 글 때문인지",
+    ],
+    schema: z.object({
+      summaryKo: z.string(),
+      items: z.array(z.object({
+        ...CUT_FIELDS,
+        frame: z.enum(keysOf(FRAME_LABELS)),
+        borderPx: z.number(),
+        tiltDeg: z.number(),
+        gapPx: z.number(),
+        gapColorKo: z.string(),
+        breakOutKo: z.string(),
+        reasonKo: z.string(),
+      })),
+    }),
+    read: (reply) => ({
+      summary: reply.summaryKo,
+      details: [],
+      cards: reply.items.map((item) => ({
+        cutNumber: item.cutNumber,
+        tag: FRAME_LABELS[item.frame],
+        details: [
+          detail("테두리 두께", "Border", measure(item.borderPx, 1, 100, "px")),
+          item.tiltDeg < 0
+            ? detail("오른쪽 내리기", "Right side down", measure(-item.tiltDeg, 1, 60, "°"))
+            : detail("오른쪽 올리기", "Right side up", measure(item.tiltDeg, 1, 60, "°")),
+          detail("다음 컷까지", "Gap to the next cut", measure(item.gapPx, 1, 5_000, "px")),
+          detail("여백 색", "Gap color", item.gapColorKo),
+          detail("컷 밖으로 나올 것", "Breaks out of the frame", item.breakOutKo),
+          detail("이유", "Why", item.reasonKo),
+        ],
+        stageLine: item.stageLineKo,
+      })),
     }),
   }),
   defineCheck({

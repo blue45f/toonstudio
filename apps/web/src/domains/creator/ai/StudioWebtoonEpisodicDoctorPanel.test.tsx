@@ -38,6 +38,7 @@ function Workspace({ script: initial = EPISODE_SCRIPT }: { readonly script?: str
         assistInput={{ scriptText: script }}
         onAppendDirectionLine={(line) => setScript((current) => `${current}\n${toScriptNote(line)}`)}
         onReplaceCutDialogue={(cutNumber, line) => setScript((current) => replaceCutDialogue(current, cutNumber, line))}
+        onAppendScriptCut={(cut) => setScript((current) => `${current}\n${cut}`)}
       />
     </>
   );
@@ -91,11 +92,11 @@ describe("AI를 실행하기 전", () => {
 });
 
 describe("AI가 답한 뒤", () => {
-  it.each(ALL_CHECKS.filter(([, check]) => check.id !== "character-voice"))("%s: 찾은 컷을 보여 주고 할 일을 그 컷의 메모로 한 번만 넣는다", async (_label, check) => {
+  it.each(ALL_CHECKS.filter(([, check]) => check.id !== "character-voice" && check.id !== "ending"))("%s: 찾은 컷을 보여 주고 할 일을 그 컷의 메모로 한 번만 넣는다", async (_label, check) => {
     render(<Workspace />);
     await runCheck(check.id);
     const reply: { summaryKo: string; items: readonly { cutNumber: number; previousCutNumber?: number; stageLineKo: string }[] } =
-      EPISODE_CHECK_REPLIES[check.id as Exclude<EpisodeCheckId, "character-voice">];
+      EPISODE_CHECK_REPLIES[check.id as Exclude<EpisodeCheckId, "character-voice" | "ending">];
     const [item] = reply.items;
     expect(body().getByText(reply.summaryKo)).toBeTruthy();
     expect(source()).toContain("AI 결과 ·");
@@ -182,6 +183,24 @@ describe("고쳐 쓴 대사", () => {
     expect(rewriteButton("말투에 맞게")).toHaveLength(1);
     expect(body().getByText(/지금 대본에서 이 대사를 찾지 못했어요/u)).toBeTruthy();
     expect(body().getByText(/알았어\. 지킬게\./u)).toBeTruthy();
+  });
+});
+
+describe("마지막 컷", () => {
+  it("고른 끝맺음을 대본 끝에 새 컷으로 한 번만 넣고, 나머지 제안은 그대로 남긴다", async () => {
+    render(<Workspace />);
+    await runCheck("ending");
+    const addButtons = () => body().getAllByRole("button", { name: /대본 끝에 넣기$/u });
+    expect(addButtons().map((button) => button.getAttribute("aria-label"))).toEqual(["민지 · 질문을 남겨요: 대본 끝에 넣기", "말없이 끝나요: 대본 끝에 넣기"]);
+    fireEvent.click(addButtons()[0]!);
+    expect(script()).toBe(`${EPISODE_SCRIPT}\n민지: (민지가 계단 난간에 걸린 우산을 내려다본다.) "우산은 왜 두고 갔지?"`);
+    expect(source()).not.toContain("바뀌기 전에 받은 결과");
+    fireEvent.click(body().getByRole("button", { name: /대본에 넣었어요$/u }));
+    expect(script().split("\n")).toHaveLength(5);
+    expect(addButtons()).toHaveLength(1);
+    fireEvent.click(addButtons()[0]!);
+    expect(script().split("\n").at(-1)).toBe("빈 계단에 젖은 발자국만 남아 있다.");
+    expect(source()).not.toContain("바뀌기 전에 받은 결과");
   });
 });
 
@@ -294,7 +313,7 @@ describe("화면을 쓰는 방법", () => {
     parseMock.mockResolvedValueOnce(received(english));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Check this with AI" })); });
     const panel = screen.getByTestId("studio-webtoon-episodic-doctor-panel");
-    expect(panel.textContent).toContain("Cut ");
+    expect(panel.textContent).toContain("AI result · ");
     expect(panel.textContent).not.toMatch(/[가-힣]/u);
     for (const node of panel.querySelectorAll("[aria-label]")) expect(node.getAttribute("aria-label")).not.toMatch(/[가-힣]/u);
   });

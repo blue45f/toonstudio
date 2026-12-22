@@ -4,6 +4,7 @@ import { z } from "zod";
 import { EPISODE_CHECK_REPLIES, EPISODE_SCRIPT } from "./__fixtures__/episode-check-replies";
 import { SCRIPT_ONLY_RULE } from "./assist-script-context";
 import { EPISODE_CHECKS, type EpisodeCheckId } from "./assist-webtoon-episodic-doctor";
+import { StudioAiStoryboardDirector } from "../studio-ai-storyboard-director";
 
 import { resolveAssistRoute } from "@/shared/ai/assist/assist-route";
 import { AssistBudgetError, assistParse } from "@/shared/ai/assist/assist-transport";
@@ -85,13 +86,59 @@ describe("연재 점검이 고증을 다루는 법", () => {
   });
 });
 
+describe("연재 점검이 마지막 컷을 쓰는 법", () => {
+  const ending = EPISODE_CHECK_REPLIES.ending;
+  const newCutsOf = async (...changes: object[]) =>
+    (await reportOf("ending", { ...ending, items: changes.map((change) => ({ ...ending.items[0], ...change })) })).cards.map((card) => card.newCut);
+
+  it("대사는 그 컷의 장면과 함께 한 줄로, 말 없는 끝은 장면만 한 줄로 쓴다", async () => {
+    const { cards } = await reportOf("ending");
+    expect(cards.map((card) => [card.name, card.tag?.[0], card.newCut])).toEqual([
+      ["민지", "질문을 남겨요", "민지: (민지가 계단 난간에 걸린 우산을 내려다본다.) \"우산은 왜 두고 갔지?\""],
+      ["", "말없이 끝나요", "빈 계단에 젖은 발자국만 남아 있다."],
+    ]);
+  });
+
+  it("AI가 이름, 따옴표, 대괄호를 붙여 보내도 콘티가 한 컷의 대사로 읽는다", async () => {
+    const added = await newCutsOf(
+      { lineKo: "민지: “약속은 내일까지야.”", sceneKo: "[계단] 민지가 돌아선다" },
+      { lineKo: "\"먼저 가\"라고 했잖아.", sceneKo: "" },
+    );
+    expect(added).toEqual(["민지: (계단 민지가 돌아선다) \"약속은 내일까지야.\"", "민지: \"'먼저 가'라고 했잖아.\""]);
+    const { cuts } = new StudioAiStoryboardDirector().direct([EPISODE_SCRIPT, ...added].join("\n"));
+    expect(cuts.slice(4).map(({ speaker, dialogue }) => [speaker, dialogue])).toEqual([["민지", "약속은 내일까지야."], ["민지", "'먼저 가'라고 했잖아."]]);
+    // 장면은 그 컷의 그림 설명에 남아야 한다.
+    expect(cuts[4]!.backgroundPrompt).toContain("계단 민지가 돌아선다");
+  });
+
+  it("말하는 인물이 없는 글은 나레이션으로 쓴다", async () => {
+    const line = "그날 우산은 돌아오지 않았다.";
+    const cuts = await newCutsOf({ speakerKo: "나레이션", lineKo: line }, { speakerKo: "", lineKo: line, sceneKo: "" });
+    expect(cuts).toEqual([`민지가 계단 난간에 걸린 우산을 내려다본다. (나레이션: ${line})`, `(나레이션: ${line})`]);
+    const [read] = new StudioAiStoryboardDirector().direct(cuts[0]!).cuts;
+    expect([read!.narration, read!.speaker]).toEqual([line, undefined]);
+    expect(read!.backgroundPrompt).toContain("계단 난간에 걸린 우산");
+  });
+
+  it("대사도 장면도 없는 답은 버린다", async () => {
+    expect(await newCutsOf({ lineKo: " ", sceneKo: "" }, { lineKo: "", sceneKo: "문이 닫힌다." })).toEqual(["문이 닫힌다."]);
+  });
+
+  it("지금 끝맺음이 좋으면 그대로 두라고 답할 수 있게 묻는다", async () => {
+    await reportOf("ending");
+    const sent = JSON.stringify(parseMock.mock.calls[0]![1]);
+    expect(sent).toContain("지금 끝으로 충분하면");
+    expect(sent).toContain("대본에 쓰인 언어");
+  });
+});
+
 describe("연재 점검이 답을 읽는 법", () => {
   it.each(EPISODE_CHECKS.map((check) => [check.label[0], check] as const))("%s: 요약과 컷별 할 일을 옮긴다", async (_label, check) => {
-    const reply: { summaryKo: string; items: readonly { cutNumber: number }[] } = EPISODE_CHECK_REPLIES[check.id];
+    const reply: { summaryKo: string; items: readonly Record<string, unknown>[] } = EPISODE_CHECK_REPLIES[check.id];
     const report = await reportOf(check.id);
     expect(report.summary).toBe(reply.summaryKo);
     expect(report.cards.map((card) => card.cutNumber)).toEqual(reply.items.map((item) => item.cutNumber));
-    for (const card of report.cards) expect(Boolean(card.stageLine) || card.rewrites!.length === 3).toBe(true);
+    for (const card of report.cards) expect(Boolean(card.stageLine ?? card.newCut) || card.rewrites!.length === 3).toBe(true);
   });
 
   it("배경 값은 단위를 붙여 보여 주고, 쓰지 않는 값과 말이 안 되는 값은 뺀다", async () => {
@@ -102,6 +149,22 @@ describe("연재 점검이 답을 읽는 법", () => {
     const [odd] = (await reportOf("background-camera", { ...reply, items: [{ ...reply.items[0]!, lensMm: 0, cameraHeightCm: -20, tiltDeg: -15, blurPct: 400 }] })).cards;
     expect(textOf(odd!.details)).toMatchObject({ "아래로 기울기": "15°" });
     for (const label of ["렌즈", "카메라 높이", "배경 흐림"]) expect(textOf(odd!.details)).not.toHaveProperty(label);
+  });
+
+  it("컷 모양 값은 단위와 방향을 붙여 보여 주고, 쓰지 않는 값과 말이 안 되는 값은 뺀다", async () => {
+    const reply = EPISODE_CHECK_REPLIES["frame-gutter"];
+    const [card] = (await reportOf("frame-gutter")).cards;
+    expect(card!.tag?.[0]).toBe("비스듬한 컷");
+    expect(textOf(card!.details)).toEqual({
+      "테두리 두께": "3px",
+      "오른쪽 내리기": "8°",
+      "다음 컷까지": "220px",
+      "여백 색": "짙은 회색",
+      "컷 밖으로 나올 것": "준호의 옷자락",
+      이유: "계단을 뛰어 내려가는 컷이에요.",
+    });
+    const plain = { ...reply.items[0]!, frame: "full-bleed", borderPx: 0, tiltDeg: 0, gapPx: -40, gapColorKo: "", breakOutKo: "" };
+    expect(Object.keys(textOf((await reportOf("frame-gutter", { ...reply, items: [plain] })).cards[0]!.details))).toEqual(["이유"]);
   });
 
   it("음악과 거리감의 전체 값을 옮긴다", async () => {

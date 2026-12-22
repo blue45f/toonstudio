@@ -10,6 +10,7 @@ import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 
 import { SCRIPT_FACTS_RULE } from "./assist-script-context";
 import { detail, episodeTaskFactory, measure, type EpisodeTask } from "./episode-ai-task";
+import { unwrapQuotes } from "./script-cut-lines";
 
 export type EpisodeMaterialId =
   | "intro"
@@ -18,6 +19,7 @@ export type EpisodeMaterialId =
   | "prop-prompts"
   | "music-prompts"
   | "motion-prompts"
+  | "translation-notes"
   | "goods";
 
 const REPLY_RULE = [
@@ -32,6 +34,14 @@ const TASK = "production:episode-materials";
 const UNDECIDED_RULE = "- undecidedKo: 대본에 없어서 작가가 정할 것. 없으면 비우세요.";
 const promptRule = (tool: string, more: string) =>
   `- promptEn: ${tool}에 그대로 붙여 넣을 영어 한 문단. 300자 이내. ${more} 실제 사람, 작가, 작품, 상품 이름은 쓰지 마세요.`;
+
+const TRANSLATION_NOTE_LABELS = {
+  honorific: ["높임말", "Honorifics"],
+  address: ["부르는 말", "Form of address"],
+  wordplay: ["말장난과 관용구", "Wordplay and idioms"],
+  sound: ["효과음", "Sound effect"],
+  name: ["이름", "Name"],
+} as const;
 
 const undecided = (text: string) => detail("작가가 정할 것", "For you to decide", text);
 
@@ -261,6 +271,44 @@ export const EPISODE_MATERIALS: readonly EpisodeTask<EpisodeMaterialId>[] = [
           detail("길이(초)", "Length (s)", measure(item.seconds, 0.2, 60)),
         ],
         stageLine: item.stageLineKo,
+      })),
+    }),
+  }),
+  defineMaterial({
+    id: "translation-notes",
+    label: ["번역 메모", "Notes for translators"],
+    note: ["높임말, 호칭, 말장난, 효과음", "Honorifics, nicknames, wordplay, sound effects"],
+    about: [
+      "다른 언어로 옮길 때 뜻이나 말맛이 빠지기 쉬운 대사를 골라, 번역하는 사람에게 건넬 메모를 써요. 번역문은 ‘대사 번역’에서 따로 만들어요.",
+      "Picks lines whose meaning or flavor is easily lost in another language and writes notes to hand to a translator. The translation itself is made in “Translate dialogue”.",
+    ],
+    task: TASK,
+    role: "당신은 웹툰 대사를 다른 언어로 옮기는 번역가를 돕는 편집자입니다.",
+    ask: [
+      "다른 언어로 그대로 옮기면 뜻이나 말맛이 빠지는 대사와 효과음을 고르세요. 번역문은 쓰지 마세요.",
+      "- kind: 높임말과 반말은 honorific, 부르는 말과 별명은 address, 말장난과 관용구는 wordplay, 효과음은 sound, 사람과 장소와 기술의 이름은 name",
+      "- original: 대본에 적힌 글 그대로",
+      "- lostKo: 그대로 옮기면 무엇이 빠지는지",
+      "- noteKo: 번역하는 사람에게 건넬 메모 한두 문장. 인물 사이의 관계와 살려야 할 느낌을 적으세요.",
+    ],
+    schema: z.object({
+      summaryKo: z.string(),
+      items: z.array(z.object({
+        cutNumber: z.number(),
+        kind: z.enum(["honorific", "address", "wordplay", "sound", "name"]),
+        original: z.string(),
+        lostKo: z.string(),
+        noteKo: z.string(),
+      })),
+    }),
+    read: (reply) => ({
+      summary: reply.summaryKo,
+      details: [],
+      cards: reply.items.map((item) => ({
+        cutNumber: item.cutNumber,
+        tag: TRANSLATION_NOTE_LABELS[item.kind],
+        text: item.noteKo.trim() && `“${unwrapQuotes(item.original)}” ${item.noteKo}`,
+        details: [detail("빠지기 쉬운 것", "What gets lost", item.lostKo)],
       })),
     }),
   }),

@@ -96,6 +96,15 @@ describe("답을 읽는 법", () => {
     expect(cards.map((card) => card.name)).toEqual(["계단"]);
   });
 
+  it("번역 메모는 어느 대사 이야기인지 알 수 있게 원문을 함께 복사하게 한다", async () => {
+    const [card] = (await reportOf("translation-notes")).cards;
+    const [item] = EPISODE_MATERIAL_REPLIES["translation-notes"].items;
+    expect(card).toMatchObject({ cutNumber: 3, tag: ["높임말", "Honorifics"], text: `“알겠습니다, 선배님.” ${item.noteKo}` });
+    expect(textOf(card!.details)).toEqual({ "빠지기 쉬운 것": item.lostKo });
+    const quoted = { ...EPISODE_MATERIAL_REPLIES["translation-notes"], items: [{ ...item, original: "\"알겠습니다, 선배님.\"" }] };
+    expect((await reportOf("translation-notes", quoted)).cards[0]!.text).toBe(card!.text);
+  });
+
   it("움직일 장면은 길이와 대본에 남길 할 일도 알려 준다", async () => {
     const [card] = (await reportOf("motion-prompts")).cards;
     expect(card).toMatchObject({ cutNumber: 4, stageLine: "준호의 옷자락을 몸과 다른 레이어에 그려요." });

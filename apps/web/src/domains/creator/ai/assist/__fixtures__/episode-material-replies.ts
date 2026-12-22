@@ -55,6 +55,16 @@ export const EPISODE_MATERIAL_REPLIES = {
       stageLineKo: "준호의 옷자락을 몸과 다른 레이어에 그려요.",
     }],
   },
+  "translation-notes": {
+    summaryKo: "준호가 민지를 부르는 말에서 둘 사이가 드러나요.",
+    items: [{
+      cutNumber: 3,
+      kind: "honorific",
+      original: "알겠습니다, 선배님.",
+      lostKo: "갑자기 존댓말로 거리를 두는 느낌이 사라져요.",
+      noteKo: "준호가 일부러 예의를 차려 거리를 두는 말이에요. 딱딱하고 짧은 말투로 옮겨 주세요.",
+    }],
+  },
   goods: {
     summaryKo: "우산과 약속을 묶었어요.",
     items: [{

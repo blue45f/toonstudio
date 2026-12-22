@@ -105,6 +105,21 @@ export function unwrapQuotes(text: string): string {
   return text.trim().replace(/^["“]([^"“”]*)["”]$/u, "$1").trim();
 }
 
+/** 대사 안에 큰따옴표가 남으면 대본에서 대사가 거기서 끝난 것으로 읽힌다. */
+const toQuotableDialogue = (text: string) => unwrapQuotes(text).replace(/["“”]/gu, "'");
+
+const NARRATOR = /^(?:나레이션|내레이션|독백|해설|narration|narrator)?$/iu;
+
+/** 장면과 대사를 한 컷짜리 줄로 쓴다. 장면을 [ ]에 넣으면 연출 지시로 읽혀 그림 설명에서 빠지므로 ( ) 지문으로 적는다. */
+export function writeScriptCut({ scene, speaker, line }: Readonly<Record<"scene" | "speaker" | "line", string>>): string {
+  const setting = scene.replace(/[()[\]]/gu, "").trim();
+  if (!line) return setting;
+  const parts = NARRATOR.test(speaker)
+    ? [setting, `(나레이션: ${line.replace(/[()]/gu, "")})`]
+    : [`${speaker}:`, setting && `(${setting})`, `"${toQuotableDialogue(line)}"`];
+  return parts.filter(Boolean).join(" ");
+}
+
 /** 고른 컷의 대사를 새 글로 바꾼다. 그 컷이 없으면 대본을 그대로 돌려준다. */
 export function replaceCutDialogue(
   script: string,
@@ -112,8 +127,7 @@ export function replaceCutDialogue(
   text: string,
   kind: "dialogue" | "narration" = "dialogue",
 ): string {
-  // 대사 안에 큰따옴표가 남으면 대본에서 대사가 거기서 끝난 것으로 읽힌다.
-  const written = kind === "dialogue" ? unwrapQuotes(text).replace(/["“”]/gu, "'") : text;
+  const written = kind === "dialogue" ? toQuotableDialogue(text) : text;
   return mapScriptCuts(script, (cut, index) => (index === cutNumber - 1 ? rewriteCut(cut, written, kind) : cut));
 }
 

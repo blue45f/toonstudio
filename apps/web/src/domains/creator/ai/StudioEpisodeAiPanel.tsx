@@ -49,7 +49,7 @@ export interface EpisodeAiPanelActions {
 
 interface SavedResult {
   readonly result: EpisodeTaskResult;
-  /** 이 결과가 그대로 맞는 요청. AI가 고쳐 쓴 대사를 넣은 대본도 더한다. */
+  /** 이 결과가 그대로 맞는 요청. AI가 쓴 대사나 컷을 넣은 대본도 더한다. */
   readonly requestIds: readonly string[];
   readonly scriptShortened: boolean;
 }
@@ -84,6 +84,7 @@ export function StudioEpisodeAiPanel({
   itemTestId,
   assistInput,
   onAppendDirectionLine,
+  onAppendScriptCut,
   onReplaceCutDialogue,
 }: EpisodeAiPanelActions & {
   readonly tasks: readonly EpisodeTask[];
@@ -91,6 +92,8 @@ export function StudioEpisodeAiPanel({
   readonly icon: LucideIcon;
   readonly panelTestId: string;
   readonly itemTestId: string;
+  /** 대본 끝에 새 컷 한 줄을 붙인다. 새 컷을 쓰는 항목이 있는 화면만 준다. */
+  readonly onAppendScriptCut?: (cut: string) => void;
   /** 고른 컷의 대사를 새 대사로 바꾼다. 대사를 고쳐 쓰는 항목이 있는 화면만 준다. */
   readonly onReplaceCutDialogue?: (cutNumber: number, line: string) => void;
 }): ReactElement {
@@ -123,16 +126,25 @@ export function StudioEpisodeAiPanel({
     updateSaved((current) => ({ ...current, [task.id]: { result: outcome, requestIds: [requestId], scriptShortened } }));
   }
 
-  function replaceDialogue(cutNumber: number, line: string) {
-    // 받은 대사 하나를 넣었다고 나머지 제안까지 낡은 결과로 보이면 안 된다.
-    const nextId = assistRequestId({ ...assistInput, scriptText: replaceCutDialogue(script, cutNumber, line) });
+  /** 받은 글 하나를 대본에 넣었다고 나머지 제안까지 낡은 결과로 보이면 안 된다. */
+  function keepResultFor(nextScript: string) {
+    const nextId = assistRequestId({ ...assistInput, scriptText: nextScript });
     updateSaved((current) => {
       const kept = current[activeId];
       return kept?.requestIds.includes(requestId)
         ? { ...current, [activeId]: { ...kept, requestIds: [...kept.requestIds, nextId] } }
         : current;
     });
+  }
+
+  function replaceDialogue(cutNumber: number, line: string) {
+    keepResultFor(replaceCutDialogue(script, cutNumber, line));
     onReplaceCutDialogue?.(cutNumber, line);
+  }
+
+  function appendCut(cut: string) {
+    keepResultFor(`${script}\n${cut}`);
+    onAppendScriptCut?.(cut);
   }
 
   function statusText(): string {
@@ -253,6 +265,7 @@ export function StudioEpisodeAiPanel({
             noCards={copy.noCards}
             script={script}
             onAppendNote={onAppendDirectionLine}
+            onAppendCut={appendCut}
             onReplaceDialogue={replaceDialogue}
           />
         ) : null}
