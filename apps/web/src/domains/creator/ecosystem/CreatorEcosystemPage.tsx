@@ -40,6 +40,7 @@ import {
 } from "./creator-ecosystem-csv";
 import { CreatorEcosystemWorkbench } from "./CreatorEcosystemWorkbench";
 import { CreatorMultiFormatAndRightsPanel } from "./CreatorMultiFormatAndRightsPanel";
+import { EcosystemVisualHeroStrip } from "./EcosystemVisualHeroStrip";
 import { ReaderFeedbackSummaryPanel } from "./ReaderFeedbackSummaryPanel";
 
 import {
@@ -368,6 +369,7 @@ export function CreatorEcosystemPage() {
           </div>
         </div>
       </header>
+      <EcosystemVisualHeroStrip className="mt-3 sm:mt-5" />
       <SectionTabs
         className="mt-3 sm:mt-5"
         label={bt("작업대 바로가기", "Jump to a workbench section")}

@@ -12,7 +12,7 @@ import theme from "../public/bootstrap-theme.js?raw";
 import { stripModulePreloadLinks } from "../src/app/service-worker/studio-service-worker-navigation";
 
 import { attachPublicEntryHints } from "./vite-public-entry-hints";
-import { openingPalette, openingPick, stageAppResources } from "./vite-public-opening";
+import { openingPalette, openingPick, preparePublicOpening, stageAppResources } from "./vite-public-opening";
 
 const palette = readFileSync(join(import.meta.dirname, "../src/app/styles/design-themes.css"), "utf8");
 const entry = '<script type="module" crossorigin src="/assets/index-aBCde_01.js"></script>';
@@ -42,6 +42,16 @@ const snapshot = {
   stats: { titles: 2, genres: 0, platforms: 1 }, generatedAt: "2026-12-13T00:00:00Z",
 };
 const staged = stageAppResources(built, openingPalette(palette), openingPick(snapshot));
+it("최적화가 주석을 없앤 배포용 HTML에도 앱과 같은 첫 화면 스타일을 넣는다", () => {
+  const optimized = built.replace(/\/\*[\s\S]*?\*\//gu, "");
+  const prepared = preparePublicOpening(optimized, join(import.meta.dirname, ".."));
+  const document = new DOMParser().parseFromString(prepared, "text/html");
+  const template = document.querySelector<HTMLTemplateElement>("#public-opening-template");
+  expect(template?.content.querySelector("style")?.textContent).toContain("--home-cover-ink:");
+  expect(template?.content.querySelector("style")?.textContent).toContain("min-block-size: clamp(34rem, 74svh, 46rem)");
+  expect(document.getElementById("app-resources")).not.toBeNull();
+});
+
 const style = () => document.head.querySelector('link[rel="stylesheet"][href*="/assets/index-"]');
 const modules = () => document.head.querySelectorAll('script[type="module"]');
 const hints = () => document.head.querySelectorAll("link[data-first-page]");
@@ -145,7 +155,7 @@ describe("공개 화면의 첫 그림과 앱 시작 순서", () => {
 
   it.each(["keydown", "pointerdown", "error", "timeout"])("%s 시 지체 없이 한 번만 시작한다", (reason) => {
     const art = start("/");
-    expect(art?.className).toBe("opening-art");
+    expect(art?.classList.contains("opening-art")).toBe(true);
     expect(document.querySelector(".opening-pick")).toBeNull();
     expect(style()).toBeNull();
     if (reason === "timeout") vi.advanceTimersByTime(750);

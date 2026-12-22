@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { APPLICATION_STATUS } from "@toonstudio/contracts/collaboration";
 
+import { CollaborationVisualHeroStrip } from "../CollaborationVisualHeroStrip";
 import { HiringWorkspacePage } from "./HiringWorkspacePage";
 import { RecruitingFunnelVisualHud } from "./RecruitingFunnelVisualHud";
 import "./recruiting-board.css";
@@ -62,11 +63,15 @@ export function RecruitingBoardPage() {
         <>
           <SceneHead scene="crew" size="strip" className="my-4" title={bt("구인 관리", "Recruiting")} titleId="recruiting-board-title"
             action={{ label: bt("올리기", "Post"), icon: Megaphone, to: "/collaborate/new" }} more={more} moreLabel={bt("더보기", "More")} />
+          <CollaborationVisualHeroStrip variant="recruiting" />
           <Board key={actor} actor={actor} />
         </>
       ) : (
-        <SceneHead scene="crew" className="my-4" title={bt("구인 관리", "Recruiting")} titleId="recruiting-board-title"
-          action={{ label: bt("로그인", "Log in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "team-recruiting", mode: "login" }) }} />
+        <>
+          <SceneHead scene="crew" className="my-4" title={bt("구인 관리", "Recruiting")} titleId="recruiting-board-title"
+            action={{ label: bt("로그인", "Log in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "team-recruiting", mode: "login" }) }} />
+          <CollaborationVisualHeroStrip variant="recruiting" />
+        </>
       )}
     </Container>
   );

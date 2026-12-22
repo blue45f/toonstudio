@@ -79,7 +79,7 @@ describe("홈 첫 컷", () => {
 
   it("베타와 결제 상태를 알리되 재생 단추나 도구막대를 두지 않는다", () => {
     mount();
-    expect(cover()?.querySelectorAll("p")).toHaveLength(1);
+    expect(cover()?.querySelectorAll(".home-cover__detail, .home-cover__meta")).toHaveLength(2);
     expect(screen.getByText("베타 운영 중 · 지금은 결제 없음 · 1인 개발")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /재생/u })).toBeNull();
     expect(screen.queryByRole("toolbar")).toBeNull();
@@ -125,10 +125,10 @@ describe("홈 첫 컷", () => {
     expect(screen.getByLabelText("location").textContent).toBe("/");
   });
 
-  it("폰에서는 하단 탭 막대 위까지, 넓은 화면에서는 끝에서 끝까지 채우고 제목은 한 줄이다", () => {
+  it("폰에서는 탭 막대 위까지 채우고 PC에서는 다음 작업 카드가 보이는 높이로 제한한다", () => {
     const css = readFileSync(COVER_CSS, "utf8");
-    expect(css).toMatch(/\.home-cover \{[^}]*block-size: calc\(100svh/u);
-    expect(css).toMatch(/\.home-cover__title \{[^}]*white-space: nowrap/u);
+    expect(css).toMatch(/\.home-cover \{[^}]*min-block-size: max\(30rem, calc\(100svh/u);
+    expect(css).toContain("min-block-size: clamp(34rem, 74svh, 46rem)");
     expect(css).toContain("@media (forced-colors: active)");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\s*\(/u);
   });

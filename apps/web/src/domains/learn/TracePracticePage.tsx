@@ -17,6 +17,7 @@ import {
   type TraceFocusId,
   type TraceGuideCheckId,
 } from "./trace-practice-csv";
+import { TraceDirectionVisualStrip } from "./TraceDirectionVisualStrip";
 
 const PRACTICE_FOCUS = [
   { id: "gesture", ko: "30초 동세 연습", en: "30-second gesture practice", tipKo: "짧게 연습할 때는 세부 묘사보다 큰 동작을 그려 보세요. 시간은 별도 타이머로 확인하세요.", tipEn: "Focus on the overall gesture rather than details. Use a separate timer to track the time." },
@@ -144,6 +145,7 @@ export function TracePracticePage() {
         </button>
       </div>
     </header>
+    <TraceDirectionVisualStrip variant="trace" />
     <MotionReveal className="mt-6">
       <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-label="따라 그리기 흐름 요약">
         <MotionStepFlow
