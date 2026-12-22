@@ -20,6 +20,7 @@ import { createClipPacer } from "../../../../../../packages/studio-format-gatewa
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
+import { clipIsolatedFolder, mustReachClipLayer, reachesFromClipGroup } from "./clip-adjustment-scope";
 import { clipColorPatchElement, clipRingVisibility, coverClipArt, type ClipCoveredArt, type ClipRingVisibility } from "./clip-art-cover";
 import { applyClipBlendColors, clipBlendMode, type ClipBlendMode } from "./clip-blend-mode";
 import { createClipComposite } from "./clip-composite";
@@ -139,6 +140,8 @@ export async function convertClipDocumentToStudioElements(
   // 벡터·텍스트 레이어 순번 → 옮긴 그림. 다른 레이어를 자르는 데 쓰는 레이어만 담는다.
   const arts = new Map<number, readonly ClipArtPiece[]>();
   const elements: El[] = [];
+  /** 요소마다 그것이 나온 레이어. 자르기만 하는 컷은 넣지 않는다. */
+  const owners = new Map<El, ClipLayer>();
   /** Studio의 클리핑으로 이을 수 있는 묶음. 기준에서 요소가 하나만 나왔고 그 위에 클리핑된 요소만 쌓였을 때만 있다. */
   let clipRun: ClipRun | null = null;
   /** 클리핑된 레이어를 따로 얹었다고 알린 기준. */
@@ -234,10 +237,15 @@ export async function convertClipDocumentToStudioElements(
     pace,
   });
 
+  const push = (layer: ClipLayer, added: readonly El[]): void => {
+    elements.push(...added);
+    for (const element of added) owners.set(element, layer);
+    summary.converted += added.length;
+  };
+
   /** 레이어의 요소들을 앞에 쌓는다. */
   const place = (layer: ClipLayer, added: readonly El[]): void => {
-    elements.push(...added);
-    summary.converted += added.length;
+    push(layer, added);
     if (added.length === 0) return;
     if (added[0]?.clipBelow === true) {
       clipRun = clipRun === null ? null : { ...clipRun, size: clipRun.size + 1 };
@@ -334,6 +342,19 @@ export async function convertClipDocumentToStudioElements(
     return meta;
   };
 
+  /**
+   * 보정이 걸릴 레이어가 모두 보정과 같은 그룹에 이어져 있는지. 그룹 안의 보정은 그룹의 요소를 한 장으로 합쳐 일반 합성으로 얹으므로, 폴더에 합성 모드가
+   * 있으면 그룹 안에 두지 않는다.
+   */
+  const reachesInGroup = (layer: ClipLayer, groupId: string | undefined): boolean => {
+    const folder = clipIsolatedFolder(document.layers, layer);
+    if (groupId !== undefined && folder !== undefined && composite.modeOf(folder) !== null) return false;
+    return reachesFromClipGroup(groupId, elements, (element) => {
+      const owner = owners.get(element);
+      return owner !== undefined && element.hidden !== true && owner.effectiveVisible && mustReachClipLayer(document.layers, layer, owner);
+    });
+  };
+
   const images: ClipImageContext = { layers: document.layers, scale, pictures, mediaByLayerIndex, encodeRgba: options.encodeRgba };
 
   /** 레이어의 저장된 그림을 이미지 요소로 쌓는다. 그림이 없으면 false다. */
@@ -410,9 +431,8 @@ export async function convertClipDocumentToStudioElements(
       const meta: ClipElementMeta = { ...metadata(layer), name: `${displayName(layer)} 테두리`, groupId: groupOfFolder(layer).id };
       const borders = await coverArt(frame.shape.borders, await coverage.surroundings(layer, true));
       for (const note of borders.notes) skip(layer, "컷 틀 폴더", note);
-      elements.push(...(await artElements(borders.pieces, meta)));
+      push(layer, await artElements(borders.pieces, meta));
       clipRun = null;
-      summary.converted += borders.pieces.length;
       continue;
     }
     if (layer.kind === "paper") {
@@ -461,8 +481,13 @@ export async function convertClipDocumentToStudioElements(
       // Studio의 보정은 바로 아래 요소 하나에만 클리핑된다. 기준 위에 다른 요소가 쌓였으면 기준의 모양을 마스크로 적어 묶음 전체를 보정한다.
       const clipBelow = canClip(layer, true);
       const masked = layer.clipBase !== null && !clipBelow;
-      const plane = multiplyClipPlanes(masked ? await coverage.surroundings(layer, true) : null, await coverage.ownMask(layer));
+      const meta = metadata(layer, clipBelow);
+      const isInGroup = clipBelow || reachesInGroup(layer, meta.groupId);
+      const outer = isInGroup ? (masked ? await coverage.surroundings(layer, true) : null) : await coverage.adjusted(layer);
+      const plane = multiplyClipPlanes(outer, await coverage.ownMask(layer));
+      const own = clipOwnOpacity(layer);
       if (masked) noteUnknownBase(layer, "색조 보정");
+      if (!isInGroup) skip(layer, "색조 보정", "아래에 있는 레이어에 모두 걸리도록 보정을 폴더 밖에 두었어요. 폴더를 숨기거나 옮겨도 이 보정은 따라가지 않아요.");
       place(layer, [{
         id: options.createId(),
         type: "adjustment",
@@ -474,7 +499,11 @@ export async function convertClipDocumentToStudioElements(
         adjustment: converted.adjustment.kind,
         parameters: converted.adjustment.parameters,
         clipToBelow: clipBelow,
-        ...metadata(layer, clipBelow),
+        ...meta,
+        // 그룹 안의 보정은 폴더의 불투명도로 옅어진 요소를 바꾸므로 자기 불투명도만 쓴다. 그룹 밖에 둔 보정은 폴더의 값을 스스로 지닌다.
+        ...(isInGroup
+          ? { opacity: own < 1 ? own : undefined }
+          : { groupId: undefined, hidden: meta.hidden ?? (layer.effectiveVisible ? undefined : true), locked: meta.locked ?? (clipEnclosingFolders(document.layers, layer).some(({ editLocked }) => editLocked) ? true : undefined) }),
         // 보정의 마스크는 페이지 전체에 펼쳐진다.
         maskSrc: plane === null ? undefined : await clipCoverMaskSrc({ x: 0, y: 0, width: canvasWidth, height: canvasHeight }, [], { grid: coverage.grid, plane }, options.encodeRgba),
       } as El]);

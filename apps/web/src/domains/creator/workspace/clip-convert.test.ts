@@ -446,11 +446,12 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(levels?.type).toBe("adjustment");
     if (levels?.type === "adjustment") {
       expect(levels.parameters.rgbShadowInput).toBe(99);
-      expect(levels.parameters.rgbMidtoneInput).toBe(1);
+      // 감마점이 검정점과 흰색점의 한가운데보다 검정 쪽에 있어 그림이 밝아진다.
+      expect(levels.parameters.rgbMidtoneInput).toBeGreaterThan(1);
     }
     const hsl = result.elements.find((element) => element.type === "adjustment" && element.adjustment === "hsl");
     if (hsl?.type === "adjustment") {
-      expect(hsl.parameters).toMatchObject({ hue: 10, saturation: -20, lightness: 5 });
+      expect(hsl.parameters).toEqual({ hue: 10, saturation: -20, lightness: 5, colorModel: "hsv" });
     }
     expect(result.skipped).toContainEqual(
       expect.objectContaining({ layerName: "텍스처", kind: "색조 보정" }),

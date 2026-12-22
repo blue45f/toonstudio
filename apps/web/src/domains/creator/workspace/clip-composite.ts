@@ -12,6 +12,7 @@
  * 보이는 레이어가 하나뿐인 폴더는 CSP와 똑같이 그려진다. 여럿이면 서로 겹친 곳에서 아래 레이어가 비치거나 함께 섞인다.
  */
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { clipIsolatedFolder } from "./clip-adjustment-scope";
 import { isClipLayerShown } from "./clip-coverage";
 import { clipEnclosingFolders } from "./clip-folder-groups";
 import { clipOwnOpacity } from "./clip-layer-color";
@@ -58,12 +59,11 @@ export function createClipComposite(layers: readonly ClipLayer[]): ClipComposite
     }
   }
 
-  /** 레이어를 따로 합치는 가장 안쪽 폴더. */
-  const isolatedFolder = (layer: ClipLayer): ClipLayer | undefined => clipEnclosingFolders(layers, layer).find(({ passThrough }) => !passThrough);
-
   const modeOf = (layer: ClipLayer, isRun = false): string | null => {
+    // 보정은 아래에 그려진 것을 바꿀 뿐이라, 폴더나 기준의 합성 모드를 나눠 받지 않는다.
+    if (layer.kind === "adjustment") return hasOwnMode(layer) ? layer.compositeMode : null;
     const base = layer.clipBase === null ? undefined : layers[layer.clipBase];
-    const folder = isolatedFolder(layer);
+    const folder = clipIsolatedFolder(layers, layer);
     if (hasOwnMode(layer)) {
       const hasBackdrop = base !== undefined || folder === undefined || (lowest.get(folder.index) ?? -1) >= (ends[layer.index] ?? 0);
       if (hasBackdrop) return layer.compositeMode;
