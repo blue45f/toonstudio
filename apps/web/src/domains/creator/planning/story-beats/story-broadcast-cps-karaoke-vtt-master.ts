@@ -75,7 +75,7 @@ function splitSpeakerAndUtterance(rawSubtitle: string): {
 }
 
 function sanitizeVttCueText(raw: string): string {
-  return raw.replace(/-->/gu, "->").replace(/[<>]/gu, "").trim();
+  return raw.replaceAll("--!>", "-").replaceAll("-->", "-").replace(/[<>]/gu, "").trim();
 }
 
 /**

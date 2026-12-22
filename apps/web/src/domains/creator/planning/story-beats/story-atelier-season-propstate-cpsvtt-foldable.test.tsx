@@ -179,6 +179,22 @@ describe("스토리 아틀리에 25화 세이브 런웨이/피로 ODE · 공간�
     expect(relaxed.relaxedClipCount).toBeGreaterThanOrEqual(1);
     expect(relaxed.afterCompile.violationCueCount).toBe(0);
     expect(relaxed.afterCompile.maxCharsPerSecond).toBeLessThanOrEqual(16.0);
+
+    const injectedTimeline = {
+      ...baseTimeline,
+      clips: [
+        {
+          ...baseTimeline.clips[0]!,
+          durationSec: 3.0,
+          cutSubtitleKo: "이벨린: 앞 --!> 중간 --> <script>뒤</script>",
+        },
+      ],
+    };
+    const sanitized = compileBroadcastKaraokeWebVtt("제목 --!> --> <tag>", injectedTimeline, doc);
+    expect(sanitized.karaokeVtt).not.toContain("--!>");
+    expect(sanitized.karaokeVtt).not.toContain("<script>");
+    expect(sanitized.karaokeVtt).not.toContain("<tag>");
+    expect(verifyKaraokeWebVttDocument(sanitized.karaokeVtt).valid).toBe(true);
   });
 
   it("4) Fitts 엄지 인체공학 & 폴더블(672×840) 뷰포트 감사기가 세로 잘림 컷을 안전 비율로 조율하고 마스터 ZIP 무결성을 통과한다", () => {
