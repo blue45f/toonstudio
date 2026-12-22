@@ -24,15 +24,20 @@ export function readScriptCast(scriptText: string): readonly string[] {
   return cast;
 }
 
+/** 작가가 적은 이름, 없으면 대본의 화자. 둘 다 없으면 빈 목록이고 예시 이름으로 채우지 않는다. */
+export function listAssistCast(input: WebtoonProductionAssistInput): readonly string[] {
+  const given = [input.protagonistName, input.partnerName]
+    .map((name) => cleanSingleLineText(name ?? "", MAX_NAME_CHARS))
+    .filter((name) => name.length > 0);
+  return given.length > 0 ? given : readScriptCast(input.scriptText ?? "");
+}
+
 /**
  * AI에 보낼 "주요 인물" 줄. 이름을 따로 받지 않았으면 대본의 화자를 쓴다.
  * 대본에도 이름이 없을 때 예시 이름을 보내면 AI가 남의 인물로 답하므로 보내지 않는다.
  */
 export function describeAssistCast(input: WebtoonProductionAssistInput): string {
-  const given = [input.protagonistName, input.partnerName]
-    .map((name) => cleanSingleLineText(name ?? "", MAX_NAME_CHARS))
-    .filter((name) => name.length > 0);
-  const cast = given.length > 0 ? given : readScriptCast(input.scriptText ?? "");
+  const cast = listAssistCast(input);
   const relationship = input.relationshipDynamic ? ` (관계성: ${input.relationshipDynamic})` : "";
   return cast.length > 0
     ? `주요 인물: ${cast.join(", ")}${relationship}`

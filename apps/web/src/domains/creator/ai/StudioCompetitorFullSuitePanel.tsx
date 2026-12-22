@@ -1,26 +1,19 @@
 /**
- * StudioCompetitorFullSuitePanel.tsx
- *
- * REA(reverse-engineer-anything) 정적/의무 원장 분석 및 2025~2026 13대 글로벌·국내 웹툰 AI 경쟁사
- * 벤치마크를 통해 추가된 5대 차세대 프로덕션 AI 워크벤치:
- * - 탭 1: 크림 AiD & 클립스튜디오 5.0 스케치→벡터 선화 & 4레이어 분리 디렉터
- * - 탭 2: Komiko AI & LlamaGen 30+ 화풍 스타일 트랜스퍼 & 3D 리라이팅 디렉터
- * - 탭 3: SkyReels & Mootion 33종 표정 매트릭스 & 사쿠가 모션웹툰/숏폼 키프레임 디렉터
- * - 탭 4: 클립스튜디오 5.0 & Posemaniacs 3D 핸드·헤드 & 카툰 LT 리그 디렉터
- * - 탭 5: Katalist.ai & Anifusion 시나리오 액션 비트 분해 & FLUX/Animagine LoRA 브리지
+ * 작화 지시 9가지. 대본 글을 AI에 보내 그릴 때 따를 지시를 받는다.
+ * 실행 전에는 대본 앞부분에 정해진 규칙을 적용한 기본값을 보여 주고, 무엇을 보고 있는지는 StudioAssistResultSource가 늘 알린다.
  */
 
 import {
   Box,
   Brush,
   Clapperboard,
-  Compass,
-  Cpu,
   Hand,
   Layers,
+  LayoutGrid,
   MessageSquare,
-  SlidersHorizontal,
+  Pencil,
   Swords,
+  UserRound,
   Wand2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -28,6 +21,7 @@ import { useMemo, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { studioStandardBlendModeLabel } from "../workspace/standard-blend";
 import {
   buildLocal3dHandHeadPoseAndLtRig,
   buildLocalActionWeaponMotionArcSmearLock,
@@ -47,6 +41,7 @@ import {
   runAssistSpeechBubbleTailOcclusionDirector,
   runAssistStyleTransferAndRelightingDirector,
   runAssistTurnaroundOrthographicSheetDirector,
+  WEBTOON_STYLE_PRESETS,
   type Assist3dHandHeadRigReport,
   type AssistActionWeaponMotionArcReport,
   type AssistBackgroundPerspectiveReport,
@@ -56,12 +51,14 @@ import {
   type AssistSpeechBubbleTailOcclusionReport,
   type AssistStyleTransferReport,
   type AssistTurnaroundOrthographicReport,
-  type CompetitorEngineExecutionMeta,
   type WebtoonStyleTransferPresetId,
 } from "./assist/assist-competitor-full-suite";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
+import { DIRECTION_CARD_CLASS, StudioAssistDirectionSection } from "./StudioAssistDirectionSection";
+import { StudioAssistResultSource } from "./StudioAssistResultSource";
 import { StudioPhase6EcosystemSuitePanel } from "./StudioEcosystemSuitePanel";
 import { StudioRea15PlatformsWorkbenchPanel } from "./StudioRea15PlatformsWorkbenchPanel";
+import { useAssistTemplateRun, type AssistRunStatus } from "./use-assist-template-run";
 
 export type CompetitorSuiteTabId =
   | "aid-lineart-splitter"
@@ -79,691 +76,501 @@ export interface StudioCompetitorFullSuitePanelProps {
   readonly onAppendDirectionLine: (line: string) => void;
 }
 
-const SUITE_TABS: readonly {
+const DIRECTION_TABS: readonly {
   readonly id: CompetitorSuiteTabId;
   readonly labelKo: string;
-  readonly benchmarkBadgeKo: string;
+  readonly badgeKo: string;
 }[] = [
-  {
-    id: "aid-lineart-splitter",
-    labelKo: "스케치→선화 4레이어 분리",
-    benchmarkBadgeKo: "Cream AiD · CSP 5.0",
-  },
-  {
-    id: "komiko-style-relighting",
-    labelKo: "30+ 화풍 & 3D 리라이팅",
-    benchmarkBadgeKo: "Komiko AI · LlamaGen",
-  },
-  {
-    id: "skyreels-sakuga-motion",
-    labelKo: "33종 표정 · 사쿠가 모션웹툰",
-    benchmarkBadgeKo: "SkyReels · Mootion",
-  },
-  {
-    id: "csp5-3d-hand-head-lt",
-    labelKo: "3D 핸드·헤드 & LT 리그",
-    benchmarkBadgeKo: "Clip Studio 5.0 · Posemaniacs",
-  },
-  {
-    id: "katalist-anifusion-lora",
-    labelKo: "액션 비트 & LoRA 브리지",
-    benchmarkBadgeKo: "Katalist.ai · Anifusion",
-  },
-  {
-    id: "turnaround-orthographic-sheet",
-    labelKo: "360° 5뷰 정투영 턴어라운드",
-    benchmarkBadgeKo: "5-View Orthographic Lock",
-  },
-  {
-    id: "background-perspective-scale",
-    labelKo: "3D 배경 투시 · 발 접지 스케일",
-    benchmarkBadgeKo: "3D Vanishing Point & Foot AO",
-  },
-  {
-    id: "speech-bubble-tail-occlusion",
-    labelKo: "말풍선·SFX 안면 비가림 & 꼬리 락",
-    benchmarkBadgeKo: "Anti-Occlusion & Tail Vector",
-  },
-  {
-    id: "action-weapon-motion-arc",
-    labelKo: "검격·마법 궤적 & 잔상(Smear) 락",
-    benchmarkBadgeKo: "Motion Arc & Hit-Stop Lock",
-  },
+  { id: "aid-lineart-splitter", labelKo: "선 굵기 · 레이어 나누기", badgeKo: "선화·그림자·밑색·배경" },
+  { id: "komiko-style-relighting", labelKo: "화풍 · 빛 방향", badgeKo: "화풍 6가지" },
+  { id: "skyreels-sakuga-motion", labelKo: "표정 · 카메라 움직임", badgeKo: "모션 웹툰과 세로 영상" },
+  { id: "csp5-3d-hand-head-lt", labelKo: "손 모양 · 고개 각도", badgeKo: "3D 데생 인형 각도" },
+  { id: "katalist-anifusion-lora", labelKo: "칸 나누기 · 같은 인물 유지", badgeKo: "컷마다 칸 모양" },
+  { id: "turnaround-orthographic-sheet", labelKo: "인물 시트 5방향", badgeKo: "정면·옆·뒤 기준선" },
+  { id: "background-perspective-scale", labelKo: "배경 원근 · 발 위치", badgeKo: "지평선과 렌즈" },
+  { id: "speech-bubble-tail-occlusion", labelKo: "말풍선 · 효과음 자리", badgeKo: "얼굴 가리지 않기" },
+  { id: "action-weapon-motion-arc", labelKo: "액션 동작 4단계", badgeKo: "준비부터 여운까지" },
 ];
 
-const STYLE_PRESETS: readonly {
-  readonly id: WebtoonStyleTransferPresetId;
-  readonly labelKo: string;
-}[] = [
-  { id: "rofan-watercolor-glow", labelKo: "로판 소프트 수채화·글로우" },
-  { id: "webtoon-pop-cel", labelKo: "웹툰 팝 고채도 셀채색" },
-  { id: "noir-high-contrast-ink", labelKo: "느와르 고대비 잉크·림라이트" },
-  { id: "classic-bw-screentone", labelKo: "정통 흑백 만화 스크린톤" },
-  { id: "cyberpunk-neon-rim", labelKo: "SF 사이버펑크 네온 림" },
-  { id: "martial-arts-brush-wash", labelKo: "정통 무협 수묵 담채" },
-];
+const LAYER_LABEL: Readonly<Record<AssistSketchToLineartReport["layers"][number]["layerCode"], string>> = {
+  lineart: "선화",
+  shadow: "그림자",
+  "flat-color": "밑색",
+  background: "배경",
+};
+
+type StyleCut = AssistStyleTransferReport["cutDirectives"][number];
+
+const LIGHT_SIDE_LABEL: Readonly<Record<StyleCut["lightSide"], string>> = {
+  front: "앞",
+  "front-right": "오른쪽 앞",
+  right: "오른쪽",
+  "back-right": "오른쪽 뒤",
+  back: "뒤",
+  "back-left": "왼쪽 뒤",
+  left: "왼쪽",
+  "front-left": "왼쪽 앞",
+};
+
+const LIGHT_HEIGHT_LABEL: Readonly<Record<StyleCut["lightHeight"], string>> = {
+  above: "위에서",
+  "eye-level": "눈높이에서",
+  below: "아래에서",
+};
+
+const CAMERA_MOVE_LABEL: Readonly<Record<AssistSakugaMotionReport["keyframes"][number]["cameraMove"], string>> = {
+  "push-in": "천천히 다가가기",
+  "whip-pan": "옆으로 빠르게 넘기기",
+  "layer-drift": "인물과 배경 따로 움직이기",
+  "short-shake": "짧게 흔들기",
+  "tilt-up": "아래에서 위로 훑기",
+};
+
+const PANEL_LAYOUT_LABEL: Readonly<
+  Record<AssistScreenplayLoraBridgeReport["actionBeats"][number]["panelLayout"], string>
+> = {
+  "tall-single": "세로로 긴 한 칸",
+  "diagonal-split": "비스듬히 나눈 칸",
+  "staggered-two": "엇갈린 두 칸",
+  "small-inset": "작은 표정 칸 얹기",
+};
+
+const VIEW_LABEL: Readonly<Record<AssistTurnaroundOrthographicReport["views"][number]["viewAngle"], string>> = {
+  front: "정면",
+  "three-quarter": "반측면",
+  "left-side": "왼쪽 옆모습",
+  "right-side": "오른쪽 옆모습",
+  back: "뒷모습",
+};
+
+const VANISHING_POINT_LABEL: Readonly<
+  Record<AssistBackgroundPerspectiveReport["cutLocks"][number]["vanishingPoints"], string>
+> = { one: "1점 투시", two: "2점 투시", three: "3점 투시" };
+
+type BubbleCut = AssistSpeechBubbleTailOcclusionReport["cutBubbleLocks"][number];
+
+const BUBBLE_PLACE_LABEL: Readonly<Record<BubbleCut["bubblePlace"], string>> = {
+  "top-left": "왼쪽 위",
+  "top-right": "오른쪽 위",
+  "bottom-left": "왼쪽 아래",
+  "bottom-right": "오른쪽 아래",
+};
+
+const SFX_PLACE_LABEL: Readonly<Record<BubbleCut["sfxPlace"], string>> = {
+  "behind-character": "인물 뒤",
+  "front-corner": "화면 앞쪽 구석",
+};
+
+const ACTION_PHASE_LABEL: Readonly<Record<AssistActionWeaponMotionArcReport["cutArcs"][number]["actionPhase"], string>> = {
+  windup: "준비",
+  swing: "휘두르기",
+  impact: "맞는 순간",
+  "follow-through": "여운",
+};
+
+function describeHeadTurn(rig: Assist3dHandHeadRigReport["cutRigs"][number]): string {
+  const turns = [
+    rig.headPitchDeg ? `${rig.headPitchDeg > 0 ? "위로" : "아래로"} ${Math.abs(rig.headPitchDeg)}°` : "",
+    rig.headYawDeg ? `${rig.headYawDeg > 0 ? "오른쪽으로" : "왼쪽으로"} ${Math.abs(rig.headYawDeg)}°` : "",
+    rig.headRollDeg ? `${rig.headRollDeg > 0 ? "시계 방향으로" : "시계 반대 방향으로"} ${Math.abs(rig.headRollDeg)}°` : "",
+  ].filter(Boolean);
+  return turns.length > 0 ? turns.join(", ") : "정면";
+}
+
+/** 고른 화풍까지 입력으로 다뤄, 화풍만 바꿔도 앞서 받은 결과가 바뀌기 전 것이라고 알린다. */
+type StyleInput = WebtoonProductionAssistInput & { readonly stylePreset: WebtoonStyleTransferPresetId };
+
+function buildStyleTemplate({ stylePreset, ...input }: StyleInput) {
+  return buildLocalStyleTransferAndRelighting(input, stylePreset);
+}
+
+function runStyleDirector({ stylePreset, ...input }: StyleInput) {
+  return runAssistStyleTransferAndRelightingDirector(input, { preferredPreset: stylePreset });
+}
 
 export function StudioCompetitorFullSuitePanel({
   assistInput,
   onAppendDirectionLine,
 }: StudioCompetitorFullSuitePanelProps) {
   const [activeTab, setActiveTab] = useState<CompetitorSuiteTabId>("aid-lineart-splitter");
-  const [selectedStylePreset, setSelectedStylePreset] =
-    useState<WebtoonStyleTransferPresetId>("rofan-watercolor-glow");
+  const [stylePreset, setStylePreset] = useState<WebtoonStyleTransferPresetId>("rofan-watercolor-glow");
   const [isRunning, setIsRunning] = useState(false);
+  const styleInput = useMemo<StyleInput>(() => ({ ...assistInput, stylePreset }), [assistInput, stylePreset]);
 
-  const [lineartMeta, setLineartMeta] =
-    useState<CompetitorEngineExecutionMeta<AssistSketchToLineartReport> | null>(null);
-  const [styleMeta, setStyleMeta] =
-    useState<CompetitorEngineExecutionMeta<AssistStyleTransferReport> | null>(null);
-  const [sakugaMeta, setSakugaMeta] =
-    useState<CompetitorEngineExecutionMeta<AssistSakugaMotionReport> | null>(null);
-  const [rigMeta, setRigMeta] =
-    useState<CompetitorEngineExecutionMeta<Assist3dHandHeadRigReport> | null>(null);
-  const [bridgeMeta, setBridgeMeta] =
-    useState<CompetitorEngineExecutionMeta<AssistScreenplayLoraBridgeReport> | null>(null);
-  const [turnaroundMeta, setTurnaroundMeta] =
-    useState<CompetitorEngineExecutionMeta<AssistTurnaroundOrthographicReport> | null>(null);
-  const [perspectiveMeta, setPerspectiveMeta] =
-    useState<CompetitorEngineExecutionMeta<AssistBackgroundPerspectiveReport> | null>(null);
-  const [bubbleOcclusionMeta, setBubbleOcclusionMeta] =
-    useState<CompetitorEngineExecutionMeta<AssistSpeechBubbleTailOcclusionReport> | null>(null);
-  const [motionArcMeta, setMotionArcMeta] =
-    useState<CompetitorEngineExecutionMeta<AssistActionWeaponMotionArcReport> | null>(null);
-
-  const localLineart = useMemo(
-    () => buildLocalSketchToLineartLayerSplit(assistInput),
-    [assistInput],
+  const lineart = useAssistTemplateRun(
+    assistInput,
+    buildLocalSketchToLineartLayerSplit,
+    runAssistSketchToLineartLayerSplitter,
   );
-  const localStyle = useMemo(
-    () => buildLocalStyleTransferAndRelighting(assistInput, selectedStylePreset),
-    [assistInput, selectedStylePreset],
+  const style = useAssistTemplateRun(styleInput, buildStyleTemplate, runStyleDirector);
+  const motion = useAssistTemplateRun(
+    assistInput,
+    buildLocalSakugaMotionAndFacialMatrix,
+    runAssistSakugaMotionAndFacialMatrixDirector,
   );
-  const localSakuga = useMemo(
-    () => buildLocalSakugaMotionAndFacialMatrix(assistInput),
-    [assistInput],
+  const pose = useAssistTemplateRun(
+    assistInput,
+    buildLocal3dHandHeadPoseAndLtRig,
+    runAssist3dHandHeadPoseAndLtRigDirector,
   );
-  const localRig = useMemo(
-    () => buildLocal3dHandHeadPoseAndLtRig(assistInput),
-    [assistInput],
+  const panels = useAssistTemplateRun(
+    assistInput,
+    buildLocalScreenplayBeatAndLoraLock,
+    runAssistScreenplayBeatAndLoraLockBridge,
   );
-  const localBridge = useMemo(
-    () => buildLocalScreenplayBeatAndLoraLock(assistInput),
-    [assistInput],
+  const sheet = useAssistTemplateRun(
+    assistInput,
+    buildLocalTurnaroundOrthographicSheetLock,
+    runAssistTurnaroundOrthographicSheetDirector,
   );
-  const localTurnaround = useMemo(
-    () => buildLocalTurnaroundOrthographicSheetLock(assistInput),
-    [assistInput],
+  const background = useAssistTemplateRun(
+    assistInput,
+    buildLocalBackgroundPerspectivePropScaleLock,
+    runAssistBackgroundPerspectivePropScaleDirector,
   );
-  const localPerspective = useMemo(
-    () => buildLocalBackgroundPerspectivePropScaleLock(assistInput),
-    [assistInput],
+  const lettering = useAssistTemplateRun(
+    assistInput,
+    buildLocalSpeechBubbleTailOcclusionLock,
+    runAssistSpeechBubbleTailOcclusionDirector,
   );
-  const localBubbleOcclusion = useMemo(
-    () => buildLocalSpeechBubbleTailOcclusionLock(assistInput),
-    [assistInput],
-  );
-  const localMotionArc = useMemo(
-    () => buildLocalActionWeaponMotionArcSmearLock(assistInput),
-    [assistInput],
+  const action = useAssistTemplateRun(
+    assistInput,
+    buildLocalActionWeaponMotionArcSmearLock,
+    runAssistActionWeaponMotionArcDirector,
   );
 
-  const currentLineart = lineartMeta?.report ?? localLineart;
-  const currentStyle = styleMeta?.report ?? localStyle;
-  const currentSakuga = sakugaMeta?.report ?? localSakuga;
-  const currentRig = rigMeta?.report ?? localRig;
-  const currentBridge = bridgeMeta?.report ?? localBridge;
-  const currentTurnaround = turnaroundMeta?.report ?? localTurnaround;
-  const currentPerspective = perspectiveMeta?.report ?? localPerspective;
-  const currentBubbleOcclusion = bubbleOcclusionMeta?.report ?? localBubbleOcclusion;
-  const currentMotionArc = motionArcMeta?.report ?? localMotionArc;
+  const runs = {
+    "aid-lineart-splitter": lineart,
+    "komiko-style-relighting": style,
+    "skyreels-sakuga-motion": motion,
+    "csp5-3d-hand-head-lt": pose,
+    "katalist-anifusion-lora": panels,
+    "turnaround-orthographic-sheet": sheet,
+    "background-perspective-scale": background,
+    "speech-bubble-tail-occlusion": lettering,
+    "action-weapon-motion-arc": action,
+  } as const satisfies Record<CompetitorSuiteTabId, AssistRunStatus>;
+  const activeRun = runs[activeTab];
+  const scriptIsEmpty = !assistInput.scriptText?.trim();
+  const motionSeconds = motion.report.keyframes.reduce((total, frame) => total + frame.durationSec, 0);
 
-  const activeExecutionMeta =
-    activeTab === "aid-lineart-splitter"
-      ? lineartMeta
-      : activeTab === "komiko-style-relighting"
-        ? styleMeta
-        : activeTab === "skyreels-sakuga-motion"
-          ? sakugaMeta
-          : activeTab === "csp5-3d-hand-head-lt"
-            ? rigMeta
-            : activeTab === "katalist-anifusion-lora"
-              ? bridgeMeta
-              : activeTab === "turnaround-orthographic-sheet"
-                ? turnaroundMeta
-                : activeTab === "background-perspective-scale"
-                  ? perspectiveMeta
-                  : activeTab === "speech-bubble-tail-occlusion"
-                    ? bubbleOcclusionMeta
-                    : motionArcMeta;
-
-  const handleRunActiveClaudeEngine = async () => {
+  async function handleRunActiveTab() {
+    if (isRunning) return;
     setIsRunning(true);
     try {
-      if (activeTab === "aid-lineart-splitter") {
-        setLineartMeta(await runAssistSketchToLineartLayerSplitter(assistInput));
-      } else if (activeTab === "komiko-style-relighting") {
-        setStyleMeta(
-          await runAssistStyleTransferAndRelightingDirector(assistInput, {
-            preferredPreset: selectedStylePreset,
-          }),
-        );
-      } else if (activeTab === "skyreels-sakuga-motion") {
-        setSakugaMeta(await runAssistSakugaMotionAndFacialMatrixDirector(assistInput));
-      } else if (activeTab === "csp5-3d-hand-head-lt") {
-        setRigMeta(await runAssist3dHandHeadPoseAndLtRigDirector(assistInput));
-      } else if (activeTab === "katalist-anifusion-lora") {
-        setBridgeMeta(await runAssistScreenplayBeatAndLoraLockBridge(assistInput));
-      } else if (activeTab === "turnaround-orthographic-sheet") {
-        setTurnaroundMeta(await runAssistTurnaroundOrthographicSheetDirector(assistInput));
-      } else if (activeTab === "background-perspective-scale") {
-        setPerspectiveMeta(await runAssistBackgroundPerspectivePropScaleDirector(assistInput));
-      } else if (activeTab === "speech-bubble-tail-occlusion") {
-        setBubbleOcclusionMeta(await runAssistSpeechBubbleTailOcclusionDirector(assistInput));
-      } else {
-        setMotionArcMeta(await runAssistActionWeaponMotionArcDirector(assistInput));
-      }
+      await activeRun.run();
     } finally {
       setIsRunning(false);
     }
-  };
-
-  const handleAppendActiveLine = () => {
-    if (activeTab === "aid-lineart-splitter") {
-      const first = currentLineart.cutSpecs[0];
-      onAppendDirectionLine(
-        `[AiD 선화·4레이어 분리] 외곽 ${first?.outerSilhouetteStrokeMm ?? 0.6}mm / 내부 ${first?.innerCreaseStrokeMm ?? 0.2}mm · ${first?.vectorIntersectionEraseRuleKo ?? ""}`,
-      );
-      return;
-    }
-    if (activeTab === "komiko-style-relighting") {
-      const first = currentStyle.cutDirectives[0];
-      onAppendDirectionLine(
-        `[Komiko 화풍·리라이팅] ${currentStyle.selectedStyleFamilyKo} · ${first?.relightingDirectiveKo ?? ""}`,
-      );
-      return;
-    }
-    if (activeTab === "skyreels-sakuga-motion") {
-      const first = currentSakuga.keyframes[0];
-      onAppendDirectionLine(
-        `[SkyReels 표정·사쿠가 모션] ${first?.expressionMatrixCode ?? "EXP-01"} (${first?.facsActionUnitsKo ?? ""}) · ${first?.shortForm9x16CropGuideKo ?? ""}`,
-      );
-      return;
-    }
-    if (activeTab === "csp5-3d-hand-head-lt") {
-      const first = currentRig.cutRigs[0];
-      onAppendDirectionLine(
-        `[CSP 5.0 3D 핸드·헤드 & LT] ${first?.handPosePresetKo ?? ""} · ${first?.riggingGuideKo ?? ""}`,
-      );
-      return;
-    }
-    if (activeTab === "katalist-anifusion-lora") {
-      const first = currentBridge.actionBeats[0];
-      onAppendDirectionLine(
-        `[Katalist·Anifusion 브리지] ${first?.actionBeatSummaryKo ?? ""} · ${first?.castAngleLockSpecKo ?? ""} (${first?.modelRouterTarget ?? "flux-1-dev-webtoon-lora"})`,
-      );
-      return;
-    }
-    if (activeTab === "turnaround-orthographic-sheet") {
-      const first = currentTurnaround.views[0];
-      onAppendDirectionLine(
-        `[360° 5뷰 정투영 턴어라운드] ${currentTurnaround.characterName} (${first?.headToBodyRatio ?? 7.5}등신) · ${first?.orthographicLockDirectiveKo ?? ""}`,
-      );
-      return;
-    }
-    if (activeTab === "background-perspective-scale") {
-      const first = currentPerspective.cutLocks[0];
-      onAppendDirectionLine(
-        `[3D 배경 투시·발 접지 락] ${first?.vanishingPointMode ?? "2-point-architectural"} (FOV ${first?.cameraFovMm ?? 35}mm) · ${first?.footContactShadowSpecKo ?? ""}`,
-      );
-      return;
-    }
-    if (activeTab === "speech-bubble-tail-occlusion") {
-      const first = currentBubbleOcclusion.cutBubbleLocks[0];
-      onAppendDirectionLine(
-        `[말풍선·SFX 비가림 락] ${first?.speakerName ?? "서진"} (${first?.safeAnchorZone ?? "top-left-sky-margin"}) · ${first?.antiOcclusionDirectiveKo ?? ""}`,
-      );
-      return;
-    }
-    const first = currentMotionArc.cutArcs[0];
-    onAppendDirectionLine(
-      `[검격·마법 궤적 & 잔상 락] ${first?.actionPhase ?? "slash-release-smear"} (${first?.entryVectorAngleDeg ?? -45}°→${first?.exitVectorAngleDeg ?? 135}°) · ${first?.arcContinuityDirectiveKo ?? ""}`,
-    );
-  };
+  }
 
   return (
     <div
       data-testid="studio-competitor-full-suite-panel"
       className="flex flex-col gap-2 rounded-lg border border-line bg-card p-2.5 text-xs"
     >
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <span className="inline-flex items-center gap-1.5 font-bold text-fg">
-          <Cpu size={12} className="text-accent" aria-hidden="true" />
-          REA 경쟁사 역공학 기반 5대 신기능 스위트 (AiD · Komiko · SkyReels · CSP 5.0 · Katalist/Anifusion)
-        </span>
-        <span
-          data-testid="competitor-suite-engine-badge"
-          className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
-        >
-          {activeExecutionMeta?.source === "claude-live"
-            ? `Claude Opus 실시간 (${activeExecutionMeta.modelUsed})`
-            : "로컬 결정적 프리뷰 + Opus 실시간 대기"}
-        </span>
-      </div>
-
-      {/* 5대 탭 스위처 */}
-      <div
-        role="tablist"
-        aria-label="경쟁사 벤치마크 5대 확장 AI 엔진 선택"
-        className="grid grid-cols-2 gap-1 sm:grid-cols-5"
-      >
-        {SUITE_TABS.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              data-testid={`competitor-suite-tab-${tab.id}`}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "flex flex-col items-start gap-0.5 rounded border px-2 py-1 text-left",
-                STUDIO_EASE,
-                STUDIO_FOCUS_RING,
-                selected
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line bg-raised text-fg-2 hover:bg-card",
-              )}
-            >
-              <span className="text-xs font-bold">{tab.labelKo}</span>
-              <span className="text-xs text-fg-3">{tab.benchmarkBadgeKo}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 실행 컨트롤 바 */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded bg-raised px-2 py-1.5">
-        <span className="text-xs text-fg-2">
-          활성 벤치마크 엔진:{" "}
-          <strong className="text-accent">
-            {SUITE_TABS.find((t) => t.id === activeTab)?.benchmarkBadgeKo}
-          </strong>
-        </span>
-        <div className="flex flex-wrap items-center gap-1">
+      <div data-testid="competitor-suite-directions" className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+            <Pencil className="size-3.5 text-accent" aria-hidden="true" />
+            작화 지시 9가지
+          </span>
           <button
             type="button"
             data-testid="run-claude-competitor-suite-btn"
-            disabled={isRunning}
-            onClick={() => void handleRunActiveClaudeEngine()}
+            disabled={isRunning || scriptIsEmpty}
+            onClick={() => void handleRunActiveTab()}
             className={cn(
-              "inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent hover:bg-card disabled:opacity-50",
+              "inline-flex min-h-11 items-center gap-1 rounded border border-accent/40 bg-accent/15 px-2.5 py-1 text-xs font-semibold text-accent hover:bg-accent/25 disabled:opacity-50",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
           >
-            <Wand2 size={10} aria-hidden="true" />
-            {isRunning ? "Claude Opus 분석 중..." : "Claude Opus 실시간 분석"}
-          </button>
-          <button
-            type="button"
-            data-testid="append-competitor-suite-line-btn"
-            onClick={handleAppendActiveLine}
-            className={cn(
-              "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised",
-              STUDIO_EASE,
-              STUDIO_FOCUS_RING,
-            )}
-          >
-            <SlidersHorizontal size={10} aria-hidden="true" />
-            지시문 원고에 추가
+            <Wand2 className="size-3" aria-hidden="true" />
+            {isRunning ? "AI가 쓰는 중…" : "내 대본으로 AI 실행"}
           </button>
         </div>
-      </div>
 
-      {/* 탭 1: 크림 AiD & CSP 5.0 스케치→벡터 선화 & 4레이어 분리 */}
-      {activeTab === "aid-lineart-splitter" ? (
-        <div
-          data-testid="suite-panel-aid-lineart-splitter"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
-        >
-          <div className="flex items-center justify-between font-bold text-fg">
-            <span className="inline-flex items-center gap-1">
-              <Layers size={11} className="text-accent" aria-hidden="true" />
-              크림 AiD 벡터 선화 & 4레이어 자동 분리
-            </span>
-            <span className="text-accent">
-              펜선 시간 단축 추정: {currentLineart.inkingTimeReductionEstPct}%
-            </span>
-          </div>
-          <p className="text-fg-2">{currentLineart.artistBrushDnaSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentLineart.cutSpecs.slice(0, 4).map((spec) => (
-              <div
-                key={spec.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
+        <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+          {DIRECTION_TABS.map((tab) => {
+            const isSelected = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={isSelected}
+                data-testid={`competitor-suite-tab-${tab.id}`}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "flex min-h-11 flex-col items-start gap-0.5 rounded border px-2 py-1 text-left [word-break:keep-all]",
+                  isSelected
+                    ? "border-accent bg-accent/15 text-fg"
+                    : "border-line bg-card/60 text-fg-2 hover:bg-card",
+                  STUDIO_EASE,
+                  STUDIO_FOCUS_RING,
+                )}
               >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>컷 #{spec.cutNumber} 필압 계층</span>
-                  <span className="text-accent">
-                    외곽 {spec.outerSilhouetteStrokeMm}mm / 내선 {spec.innerCreaseStrokeMm}mm
-                  </span>
+                <span className="text-xs font-semibold leading-tight">{tab.labelKo}</span>
+                <span className="text-xs text-fg-3">{tab.badgeKo}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <StudioAssistResultSource
+          status={activeRun}
+          template="script-rules"
+          scriptIsEmpty={scriptIsEmpty}
+          testId="competitor-suite-result-source"
+        />
+
+        {activeTab === "aid-lineart-splitter" ? (
+          <StudioAssistDirectionSection
+            icon={Layers}
+            title="선 굵기와 레이어"
+            linePrefix="선 굵기와 레이어"
+            summary={lineart.report.lineArtSummaryKo}
+            onAppend={onAppendDirectionLine}
+          >
+            {lineart.report.layers.map((layer) => (
+              <div key={layer.layerCode} className={DIRECTION_CARD_CLASS}>
+                <div className="font-semibold text-fg">
+                  {LAYER_LABEL[layer.layerCode]} 레이어 · {studioStandardBlendModeLabel(layer.blendMode)} {layer.opacityPct}%
                 </div>
-                <div className="text-fg-2">{spec.vectorIntersectionEraseRuleKo}</div>
-                <div className="text-fg-3">
-                  분리 레이어: {spec.separatedLayers.map((l) => l.layerCode).join(" · ")}
-                </div>
+                <div className="text-fg-3">{layer.guideKo}</div>
               </div>
             ))}
-          </div>
-        </div>
-      ) : null}
+            {lineart.report.cutSpecs.map((spec, index) => (
+              <div key={`${spec.cutNumber}-${index}`} className={DIRECTION_CARD_CLASS}>
+                <div className="font-semibold text-fg">
+                  #{spec.cutNumber}컷 · 바깥선 {spec.outerStrokePx}px, 안쪽 선 {spec.innerStrokePx}px
+                </div>
+                <div className="text-fg-3">{spec.lineTipKo}</div>
+              </div>
+            ))}
+            <p className="text-fg-3 sm:col-span-2">
+              선 굵기는 폭 800px 캔버스 기준이에요. 캔버스가 두 배로 넓으면 굵기도 두 배로 잡아 주세요.
+            </p>
+          </StudioAssistDirectionSection>
+        ) : null}
 
-      {/* 탭 2: Komiko AI & LlamaGen 30+ 화풍 트랜스퍼 & 3D 리라이팅 */}
-      {activeTab === "komiko-style-relighting" ? (
-        <div
-          data-testid="suite-panel-komiko-style-relighting"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-1">
-            <span className="inline-flex items-center gap-1 font-bold text-fg">
-              <Brush size={11} className="text-accent" aria-hidden="true" />
-              {currentStyle.selectedStyleFamilyKo}
-            </span>
-            <select
-              aria-label="화풍 스타일 프리셋 선택"
-              data-testid="komiko-style-preset-select"
-              value={selectedStylePreset}
-              onChange={(e) =>
-                setSelectedStylePreset(e.target.value as WebtoonStyleTransferPresetId)
-              }
-              className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
+        {activeTab === "komiko-style-relighting" ? (
+          <>
+            <label className="flex flex-wrap items-center gap-2 text-xs font-medium text-fg-2">
+              화풍
+              <select
+                data-testid="komiko-style-preset-select"
+                value={stylePreset}
+                onChange={(event) => setStylePreset(event.target.value as WebtoonStyleTransferPresetId)}
+                className={cn("min-h-11 rounded border border-line bg-card px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
+              >
+                {Object.entries(WEBTOON_STYLE_PRESETS).map(([id, preset]) => (
+                  <option key={id} value={id}>
+                    {preset.labelKo}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <StudioAssistDirectionSection
+              icon={Brush}
+              title="화풍과 빛 방향"
+              linePrefix="화풍과 빛"
+              summary={style.report.styleSummaryKo}
+              onAppend={onAppendDirectionLine}
             >
-              {STYLE_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.labelKo}
-                </option>
+              {style.report.cutDirectives.map((cut, index) => (
+                <div key={`${cut.cutNumber}-${index}`} className={DIRECTION_CARD_CLASS}>
+                  <div className="font-semibold text-fg">
+                    #{cut.cutNumber}컷 · 빛은 {LIGHT_SIDE_LABEL[cut.lightSide]} {LIGHT_HEIGHT_LABEL[cut.lightHeight]}
+                    {cut.colorTemperatureKelvin === null ? null : ` · ${cut.colorTemperatureKelvin}K`}
+                  </div>
+                  <div className="text-fg-2">{cut.paintTipKo}</div>
+                  <div className="flex flex-wrap gap-x-2 text-fg-3">
+                    {cut.paletteHexes.map((hex) => (
+                      <span key={hex} className="inline-flex items-center gap-1">
+                        <span
+                          aria-hidden="true"
+                          className="size-3 rounded-full border border-line"
+                          style={{ backgroundColor: hex }}
+                        />
+                        {hex}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               ))}
-            </select>
-          </div>
-          <p className="text-fg-2">{currentStyle.ocUniverseConsistencyRuleKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentStyle.cutDirectives.slice(0, 4).map((dir) => (
-              <div
-                key={dir.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>컷 #{dir.cutNumber} 리라이팅</span>
-                  <span className="text-accent">
-                    선화 보존 {dir.lineartPreservationPct}% · {dir.colorTemperatureKelvin}K
-                  </span>
+              {style.report.characterKeepRuleKo ? (
+                <p className="text-fg-2 sm:col-span-2">{style.report.characterKeepRuleKo}</p>
+              ) : null}
+            </StudioAssistDirectionSection>
+          </>
+        ) : null}
+
+        {activeTab === "skyreels-sakuga-motion" ? (
+          <StudioAssistDirectionSection
+            icon={Clapperboard}
+            title="표정과 카메라 움직임"
+            linePrefix="표정과 움직임"
+            summary={motion.report.motionSummaryKo}
+            onAppend={onAppendDirectionLine}
+          >
+            {motion.report.keyframes.map((frame, index) => (
+              <div key={`${frame.cutNumber}-${index}`} className={DIRECTION_CARD_CLASS}>
+                <div className="font-semibold text-fg">
+                  #{frame.cutNumber}컷 · {CAMERA_MOVE_LABEL[frame.cameraMove]} · {frame.durationSec}초
                 </div>
-                <div className="text-fg-2">{dir.relightingDirectiveKo}</div>
+                <div className="text-fg-2">{frame.expressionTipKo}</div>
+                <div className="text-fg-3">{frame.verticalCropTipKo}</div>
               </div>
             ))}
-          </div>
-        </div>
-      ) : null}
+            <p className="text-fg-3 sm:col-span-2">
+              {motion.report.keyframes.length}컷을 이으면 {Math.round(motionSeconds * 10) / 10}초예요.
+            </p>
+          </StudioAssistDirectionSection>
+        ) : null}
 
-      {/* 탭 3: SkyReels & Mootion 33종 표정 매트릭스 & 사쿠가 모션웹툰 */}
-      {activeTab === "skyreels-sakuga-motion" ? (
-        <div
-          data-testid="suite-panel-skyreels-sakuga-motion"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
-        >
-          <div className="flex items-center justify-between font-bold text-fg">
-            <span className="inline-flex items-center gap-1">
-              <Clapperboard size={11} className="text-accent" aria-hidden="true" />
-              SkyReels 33종 표정 매트릭스 & 사쿠가 모션 타임라인
-            </span>
-            <span className="text-accent">
-              트레일러 총 길이: {currentSakuga.totalTrailerDurationSec}초
-            </span>
-          </div>
-          <p className="text-fg-2">{currentSakuga.facialMatrixSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentSakuga.keyframes.slice(0, 4).map((kf) => (
-              <div
-                key={kf.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>
-                    컷 #{kf.cutNumber} · {kf.expressionMatrixCode}
-                  </span>
-                  <span className="text-accent">
-                    {kf.durationSec}s · 동공 수축 {kf.pupilConstrictionPct}%
-                  </span>
+        {activeTab === "csp5-3d-hand-head-lt" ? (
+          <StudioAssistDirectionSection
+            icon={Hand}
+            title="손 모양과 고개 각도"
+            linePrefix="손과 고개"
+            summary={pose.report.poseSummaryKo}
+            onAppend={onAppendDirectionLine}
+          >
+            {pose.report.cutRigs.map((rig, index) => (
+              <div key={`${rig.cutNumber}-${index}`} className={DIRECTION_CARD_CLASS}>
+                <div className="font-semibold text-fg">
+                  #{rig.cutNumber}컷 · 고개 {describeHeadTurn(rig)}
                 </div>
-                <div className="text-fg-2">{kf.facsActionUnitsKo}</div>
-                <div className="text-fg-3">{kf.shortForm9x16CropGuideKo}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {/* 탭 4: 클립스튜디오 5.0 3D 핸드·헤드 & 카툰 LT 리그 */}
-      {activeTab === "csp5-3d-hand-head-lt" ? (
-        <div
-          data-testid="suite-panel-csp5-3d-hand-head-lt"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
-        >
-          <div className="flex items-center justify-between font-bold text-fg">
-            <span className="inline-flex items-center gap-1">
-              <Hand size={11} className="text-accent" aria-hidden="true" />
-              CSP 5.0 3D 핸드·헤드 관절 & Posemaniacs LT 리그
-            </span>
-          </div>
-          <p className="text-fg-2">{currentRig.anatomyRigSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentRig.cutRigs.slice(0, 4).map((rig) => (
-              <div
-                key={rig.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>컷 #{rig.cutNumber} · 투시 {rig.posemaniacsForeshorteningRatio}x</span>
-                  <span className="text-accent">
-                    Pitch {rig.headPitchDeg}° / Yaw {rig.headYawDeg}° / Roll {rig.headRollDeg}°
-                  </span>
-                </div>
-                <div className="text-fg-2">{rig.handPosePresetKo}</div>
-                <div className="text-fg-3">{rig.riggingGuideKo}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {/* 탭 5: Katalist.ai & Anifusion 시나리오 비트 분해 & LoRA 브리지 */}
-      {activeTab === "katalist-anifusion-lora" ? (
-        <div
-          data-testid="suite-panel-katalist-anifusion-lora"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
-        >
-          <div className="flex items-center justify-between font-bold text-fg">
-            <span>Katalist 액션 비트 & Anifusion LoRA · REA 의무 원장 브리지</span>
-            <span className="text-accent">
-              파이프라인 호환성: {currentBridge.pipelineCompatibilityScore}%
-            </span>
-          </div>
-          <p className="text-fg-2">{currentBridge.mcpBridgeSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentBridge.actionBeats.slice(0, 4).map((beat) => (
-              <div
-                key={beat.beatIndex}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>
-                    비트 #{beat.beatIndex} ({beat.panelGridTemplate})
-                  </span>
-                  <span className="text-accent">
-                    {beat.modelRouterTarget} (LoRA {beat.loraWeight})
-                  </span>
-                </div>
-                <div className="text-fg-2">{beat.actionBeatSummaryKo}</div>
+                <div className="text-fg-2">{rig.handTipKo}</div>
                 <div className="text-fg-3">
-                  {beat.castAngleLockSpecKo} · REA `{beat.reaObligationId}`
+                  {rig.drawingTipKo}
+                  {rig.foreshorteningRatio > 1
+                    ? ` 카메라에 가까운 손발은 ${rig.foreshorteningRatio}배쯤 크게 그려 주세요.`
+                    : null}
                 </div>
               </div>
             ))}
-          </div>
-        </div>
-      ) : null}
+          </StudioAssistDirectionSection>
+        ) : null}
 
-      {/* 탭 6: 360° 5뷰 정투영 턴어라운드 시트 락 */}
-      {activeTab === "turnaround-orthographic-sheet" ? (
-        <div
-          data-testid="suite-panel-turnaround-orthographic-sheet"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
-        >
-          <div className="flex items-center justify-between font-bold text-fg">
-            <span className="inline-flex items-center gap-1">
-              <Compass size={11} className="text-accent" aria-hidden="true" />
-              360° 5뷰(0°, 45°, 90°, 270°, 180°) 정투영 등신대 & 비대칭 장신구 락
-            </span>
-            <span className="text-accent">
-              정투영 일관성 점수: {currentTurnaround.orthographicConsistencyScore}%
-            </span>
-          </div>
-          <p className="text-fg-2">{currentTurnaround.turnaroundSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentTurnaround.views.map((view) => (
-              <div
-                key={view.viewAngle}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>
-                    {view.viewAngle} · {view.headToBodyRatio}등신
-                  </span>
-                  <span className="text-accent">
-                    어깨 {view.shoulderWidthHeadUnits}두신 · 골반 Y {view.pelvisLineYRatioPct}%
-                  </span>
+        {activeTab === "katalist-anifusion-lora" ? (
+          <StudioAssistDirectionSection
+            icon={LayoutGrid}
+            title="칸 나누기와 같은 인물 유지"
+            linePrefix="칸 나누기"
+            summary={panels.report.panelSummaryKo}
+            onAppend={onAppendDirectionLine}
+          >
+            {panels.report.actionBeats.map((beat, index) => (
+              <div key={`${beat.cutNumber}-${index}`} className={DIRECTION_CARD_CLASS}>
+                <div className="font-semibold text-fg">
+                  #{beat.cutNumber}컷 · {PANEL_LAYOUT_LABEL[beat.panelLayout]}
                 </div>
-                <div className="text-fg-2">노출: {view.visibleAsymmetricAnchorKo}</div>
-                <div className="text-fg-3">차폐: {view.occludedFeaturesKo}</div>
+                <div className="text-fg-2">{beat.beatSummaryKo}</div>
+                <div className="text-fg-3">{beat.keepSameTipKo}</div>
               </div>
             ))}
-          </div>
-        </div>
-      ) : null}
+          </StudioAssistDirectionSection>
+        ) : null}
 
-      {/* 탭 7: 3D 배경 투시 그리드 & 2D 인물 발 접지 스케일 감독 */}
-      {activeTab === "background-perspective-scale" ? (
-        <div
-          data-testid="suite-panel-background-perspective-scale"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
-        >
-          <div className="flex items-center justify-between font-bold text-fg">
-            <span className="inline-flex items-center gap-1">
-              <Box size={11} className="text-accent" aria-hidden="true" />
-              3D 배경 소실점(1/2/3점) ↔ 2D 인물 발 접지(Foot Contact AO) · 소품 스케일 감독
-            </span>
-            <span className="text-accent">
-              공간 투시 정합성: {currentPerspective.perspectiveAlignmentScore}%
-            </span>
-          </div>
-          <p className="text-fg-2">{currentPerspective.spatialIntegrationSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentPerspective.cutLocks.slice(0, 4).map((lock) => (
-              <div
-                key={lock.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>
-                    컷 #{lock.cutNumber} ({lock.vanishingPointMode})
-                  </span>
-                  <span className="text-accent">
-                    지평선 Y {lock.horizonLineYRatioPct}% · FOV {lock.cameraFovMm}mm
-                  </span>
+        {activeTab === "turnaround-orthographic-sheet" ? (
+          <StudioAssistDirectionSection
+            icon={UserRound}
+            title={`인물 시트 5방향 · ${sheet.report.characterName}`}
+            linePrefix="인물 시트"
+            summary={sheet.report.turnaroundSummaryKo}
+            onAppend={onAppendDirectionLine}
+          >
+            {sheet.report.views.map((view) => (
+              <div key={view.viewAngle} className={DIRECTION_CARD_CLASS}>
+                <div className="font-semibold text-fg">
+                  {VIEW_LABEL[view.viewAngle]} · {view.headToBodyRatio}등신 ·{" "}
+                  {view.viewAngle.endsWith("-side") ? "몸통 두께" : "어깨너비"}는 머리 높이의 {view.shoulderWidthHeadUnits}배
                 </div>
-                <div className="text-fg-2">{lock.footContactShadowSpecKo}</div>
-                <div className="text-fg-3">{lock.propScaleRatioAnchorKo}</div>
+                <div className="text-fg-2">{view.drawingTipKo}</div>
+                <div className="text-fg-3">
+                  보이는 곳: {view.visibleFeaturesKo} / 가려지는 곳: {view.hiddenFeaturesKo}
+                </div>
+                <div className="text-fg-3">
+                  눈높이 {view.eyeLineYRatioPct}%, 골반 {view.pelvisLineYRatioPct}% (정수리 0%, 발끝 100%)
+                </div>
               </div>
             ))}
-          </div>
-        </div>
-      ) : null}
+          </StudioAssistDirectionSection>
+        ) : null}
 
-      {/* 탭 8: 말풍선·효과음(SFX) 안면 비가림 & 화자 입 방향 꼬리 벡터 고정기 */}
-      {activeTab === "speech-bubble-tail-occlusion" ? (
-        <div
-          data-testid="suite-panel-speech-bubble-tail-occlusion"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
-        >
-          <div className="flex items-center justify-between font-bold text-fg">
-            <span className="inline-flex items-center gap-1">
-              <MessageSquare size={11} className="text-accent" aria-hidden="true" />
-              말풍선·SFX 안면/눈빛 비가림(Anti-Occlusion) & 입 방향 꼬리 벡터 락
-            </span>
-            <span className="text-accent">
-              비가림 안전도: {currentBubbleOcclusion.antiOcclusionHealthScore}%
-            </span>
-          </div>
-          <p className="text-fg-2">{currentBubbleOcclusion.letteringSpatialSummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentBubbleOcclusion.cutBubbleLocks.slice(0, 4).map((b) => (
-              <div
-                key={b.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>
-                    컷 #{b.cutNumber} [{b.speakerName}] · {b.safeAnchorZone}
-                  </span>
-                  <span className="text-accent">
-                    안면 가림 {b.faceAndEyeOcclusionPct}% · 꼬리 {b.tailTargetMouthAngleDeg}°
-                  </span>
+        {activeTab === "background-perspective-scale" ? (
+          <StudioAssistDirectionSection
+            icon={Box}
+            title="배경 원근과 발 위치"
+            linePrefix="배경 원근"
+            summary={background.report.perspectiveSummaryKo}
+            onAppend={onAppendDirectionLine}
+          >
+            {background.report.cutLocks.map((lock, index) => (
+              <div key={`${lock.cutNumber}-${index}`} className={DIRECTION_CARD_CLASS}>
+                <div className="font-semibold text-fg">
+                  #{lock.cutNumber}컷 · {VANISHING_POINT_LABEL[lock.vanishingPoints]} · 렌즈 {lock.lensMm}mm
                 </div>
-                <div className="text-fg-2">{b.antiOcclusionDirectiveKo}</div>
+                <div className="text-fg-2">지평선은 화면 위에서 {lock.horizonLineYRatioPct}% 내려온 곳에 두세요.</div>
+                <div className="text-fg-3">{lock.groundTipKo}</div>
+                {lock.scaleTipKo ? <div className="text-fg-3">{lock.scaleTipKo}</div> : null}
               </div>
             ))}
-          </div>
-        </div>
-      ) : null}
+          </StudioAssistDirectionSection>
+        ) : null}
 
-      {/* 탭 9: 검격·마법 궤적(Motion Arc) 연속성 & 잔상(Smear) 감독 */}
-      {activeTab === "action-weapon-motion-arc" ? (
-        <div
-          data-testid="suite-panel-action-weapon-motion-arc"
-          className="flex flex-col gap-1.5 rounded border border-line bg-raised p-2"
-        >
-          <div className="flex items-center justify-between font-bold text-fg">
-            <span className="inline-flex items-center gap-1">
-              <Swords size={11} className="text-accent" aria-hidden="true" />
-              검격, 마법, 타격 궤적(Motion Arc) 연속성 · 잔상(Smear) · 역경직(Hit-Stop) 감독
-            </span>
-            <span className="text-accent">
-              궤적 연속성 점수: {currentMotionArc.kineticContinuityScore}%
-            </span>
-          </div>
-          <p className="text-fg-2">{currentMotionArc.combatChoreographySummaryKo}</p>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-            {currentMotionArc.cutArcs.slice(0, 4).map((arc) => (
-              <div
-                key={arc.cutNumber}
-                className="rounded border border-line bg-card px-2 py-1 text-xs"
-              >
-                <div className="flex items-center justify-between font-bold text-fg">
-                  <span>
-                    컷 #{arc.cutNumber} ({arc.actionPhase})
-                  </span>
-                  <span className="text-accent">
-                    {arc.entryVectorAngleDeg}° → {arc.exitVectorAngleDeg}° · Smear {arc.smearStretchRatio}x
-                  </span>
+        {activeTab === "speech-bubble-tail-occlusion" ? (
+          <StudioAssistDirectionSection
+            icon={MessageSquare}
+            title="말풍선과 효과음 자리"
+            linePrefix="말풍선 자리"
+            summary={lettering.report.letteringSummaryKo}
+            onAppend={onAppendDirectionLine}
+          >
+            {lettering.report.cutBubbleLocks.map((lock, index) => (
+              <div key={`${lock.cutNumber}-${index}`} className={DIRECTION_CARD_CLASS}>
+                <div className="font-semibold text-fg">
+                  #{lock.cutNumber}컷{" "}
+                  {lock.speakerName
+                    ? `${lock.speakerName} · 말풍선 ${BUBBLE_PLACE_LABEL[lock.bubblePlace]}`
+                    : "화자 없음"}
                 </div>
-                <div className="text-fg-2">{arc.arcContinuityDirectiveKo}</div>
+                <div className="text-fg-2">{lock.placementTipKo}</div>
+                <div className="text-fg-3">효과음 자리: {SFX_PLACE_LABEL[lock.sfxPlace]}</div>
               </div>
             ))}
-          </div>
-        </div>
-      ) : null}
+          </StudioAssistDirectionSection>
+        ) : null}
+
+        {activeTab === "action-weapon-motion-arc" ? (
+          <StudioAssistDirectionSection
+            icon={Swords}
+            title="액션 동작 4단계"
+            linePrefix="액션 동작"
+            summary={action.report.actionSummaryKo}
+            onAppend={onAppendDirectionLine}
+          >
+            {action.report.cutArcs.map((arc, index) => (
+              <div key={`${arc.cutNumber}-${index}`} className={DIRECTION_CARD_CLASS}>
+                <div className="font-semibold text-fg">
+                  {action.live ? `#${arc.cutNumber}컷 · ` : null}
+                  {ACTION_PHASE_LABEL[arc.actionPhase]}
+                  {arc.smearStretchRatio > 1 ? ` · 잔상 ${arc.smearStretchRatio}배` : null}
+                </div>
+                <div className="text-fg-2">힘의 방향: {arc.directionKo}</div>
+                <div className="text-fg-3">{arc.motionTipKo}</div>
+              </div>
+            ))}
+            {action.live ? null : (
+              <p className="text-fg-3 sm:col-span-2">
+                액션 장면을 네 컷으로 나눌 때의 기본값이에요. 대본에 액션이 없으면 건너뛰어도 돼요.
+              </p>
+            )}
+          </StudioAssistDirectionSection>
+        ) : null}
+      </div>
 
       <StudioPhase6EcosystemSuitePanel
         assistInput={assistInput}

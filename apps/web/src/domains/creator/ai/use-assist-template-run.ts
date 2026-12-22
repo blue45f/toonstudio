@@ -40,11 +40,12 @@ export interface AssistTemplateRun<TReport> extends AssistRunStatus {
  * 기본 템플릿을 보여 주다가 AI 실행이 성공하면 그 결과로 바꾸는 상태.
  * 실행 함수는 실패해도 템플릿을 담은 봉투를 돌려주므로, 그 봉투를 AI 결과로 다루지 않도록 여기서 가른다.
  * 다시 실행하다 실패하거나 대본이 바뀌어도 앞서 받은 AI 결과는 지우지 않는다.
+ * 고른 화풍처럼 결과를 바꾸는 설정은 input에 함께 넣는다. 그래야 설정만 바꿔도 앞 결과가 바뀌기 전 것이라고 알린다.
  */
-export function useAssistTemplateRun<TReport>(
-  input: WebtoonProductionAssistInput,
-  buildTemplate: (input: WebtoonProductionAssistInput) => TReport,
-  runDirector: (input: WebtoonProductionAssistInput) => Promise<AssistRunEnvelope<TReport>>,
+export function useAssistTemplateRun<TReport, TInput extends WebtoonProductionAssistInput>(
+  input: TInput,
+  buildTemplate: (input: TInput) => TReport,
+  runDirector: (input: TInput) => Promise<AssistRunEnvelope<TReport>>,
 ): AssistTemplateRun<TReport> {
   const inputId = JSON.stringify(input);
   const [liveResult, setLiveResult] = useState<{

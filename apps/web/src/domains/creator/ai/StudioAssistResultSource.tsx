@@ -10,9 +10,15 @@ import type { AssistRunStatus } from "./use-assist-template-run";
  */
 export function StudioAssistResultSource({
   status,
+  template,
+  scriptIsEmpty = false,
   testId,
 }: {
   readonly status: AssistRunStatus;
+  /** 기본 템플릿을 만든 방법. 예시 장면으로 쓴 견본인지, 대본에 정해진 규칙을 적용한 값인지. */
+  readonly template: "example-scene" | "script-rules";
+  /** 대본이 비면 AI를 실행할 수 없다. */
+  readonly scriptIsEmpty?: boolean;
   readonly testId: string;
 }): ReactElement {
   const bt = useBilingual("StudioAssistResultSource");
@@ -32,6 +38,22 @@ export function StudioAssistResultSource({
       ].join(" ").trim()
     : null;
 
+  const templateText =
+    template === "example-scene"
+      ? bt(
+          "예시 장면으로 쓴 견본이에요. 서진·하윤은 예시 인물이고, AI를 실행하면 내 대본으로 새로 써요.",
+          "This sample is written for an example scene with example characters, Seojin and Hayoon. Run AI to write it for your script.",
+        )
+      : scriptIsEmpty
+        ? bt(
+            "예시 이야기에 정해진 규칙을 적용한 기본값이에요.",
+            "Default values from fixed rules applied to an example story.",
+          )
+        : bt(
+            "대본 앞 네 컷에 정해진 규칙을 적용한 기본값이에요. AI를 실행하면 대본을 읽고 새로 써요.",
+            "Default values from fixed rules applied to the first four cuts of your script. Run AI to read the script and write new ones.",
+          );
+
   return (
     <div
       role="status"
@@ -47,8 +69,8 @@ export function StudioAssistResultSource({
       {live?.outdated ? (
         <span className="text-warn">
           {bt(
-            "대본이 바뀌기 전에 받은 결과예요. 다시 실행하면 지금 대본으로 만들어요.",
-            "The script has changed since this result. Run again to use the current script.",
+            "대본이나 설정이 바뀌기 전에 받은 결과예요. 다시 실행하면 지금 내용으로 만들어요.",
+            "The script or settings have changed since this result. Run again to use the current ones.",
           )}
         </span>
       ) : null}
@@ -76,13 +98,16 @@ export function StudioAssistResultSource({
           </span>
         </>
       ) : (
+        <span>{templateText}</span>
+      )}
+      {scriptIsEmpty ? (
         <span>
           {bt(
-            "예시 장면으로 쓴 견본이에요. 서진·하윤은 예시 인물이고, AI를 실행하면 내 대본으로 새로 써요.",
-            "This sample is written for an example scene with example characters, Seojin and Hayoon. Run AI to write it for your script.",
+            "대본이 비어 있어요. 대본을 먼저 써야 AI를 실행할 수 있어요.",
+            "Your script is empty. Write a script first, then you can run AI.",
           )}
         </span>
-      )}
+      ) : null}
     </div>
   );
 }
