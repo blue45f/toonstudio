@@ -19,7 +19,6 @@ import {
 } from "./ai-webtoon-platform-suite";
 import { StudioAiWebtoonEcosystemWorkbenchPanel } from "./StudioAiWebtoonEcosystemWorkbenchPanel";
 import { StudioAiWebtoonPlatformSuitePanel } from "./StudioAiWebtoonPlatformSuitePanel";
-import { StudioRea15PlatformsWorkbenchPanel } from "./StudioRea15PlatformsWorkbenchPanel";
 import { StudioWebtoonMasterPipelineCard } from "./StudioWebtoonMasterPipelineCard";
 
 afterEach(() => {
@@ -278,39 +277,6 @@ describe("ai-webtoon-platform-suite (GenToon · Mangotoon · LlamaGen · Tooning
     await clickAndWaitForResult("wave36-tool-btn-forensic-luminol", "wave27-29-result-card", "루미놀청백광·취조거울");
 
     render(
-      <StudioRea15PlatformsWorkbenchPanel
-        assistInput={{
-          genre: "판타지 액션",
-          coreConflict: "봉인된 유물 결전",
-          protagonistName: "서진",
-          partnerName: "하윤",
-          artistLabel: "K-웹툰",
-          triggerWord: "ts_webtoon",
-          relationshipDynamic: "fated-rivals",
-          posePresetId: "pose-dynamic-slash",
-          scriptText: "서진: 결전의 시간이다.",
-        }}
-        onAppendDirectionLine={onApplyScript}
-      />,
-    );
-    expect(screen.getByTestId("wave45-47-domain-consistency-bar")).toBeTruthy();
-    await clickAndWaitForResult("wave45-joseon-gat-katana-btn", "wave45-47-domain-notice", "[갓/비녀/카타나 (");
-    expect(screen.getByTestId("wave48-50-domain-consistency-bar")).toBeTruthy();
-    await clickAndWaitForResult("wave48-murim-plum-bagua-btn", "wave45-47-domain-notice", "[무협문파 (");
-    expect(screen.getByTestId("wave51-53-domain-consistency-bar")).toBeTruthy();
-    await clickAndWaitForResult("wave51-ancient-mythology-btn", "wave45-47-domain-notice", "[고대신화 (");
-    await clickAndWaitForResult("wave53-supreme-1020-meta-btn", "wave45-47-domain-notice", "[1020대수프림메타 (");
-    expect(screen.getByTestId("wave54-56-domain-consistency-bar")).toBeTruthy();
-    await clickAndWaitForResult("wave54-age-of-sail-btn", "wave45-47-domain-notice", "[대항해범선 (");
-    await clickAndWaitForResult("wave56-omniverse-1080-btn", "wave45-47-domain-notice", "[1080대옴니버스 (");
-    expect(onApplyScript).toHaveBeenCalledWith(expect.stringMatching(/^\[갓\/비녀\/카타나 \(/u));
-    expect(onApplyScript).toHaveBeenCalledWith(expect.stringMatching(/^\[무협문파 \(/u));
-    expect(onApplyScript).toHaveBeenCalledWith(expect.stringMatching(/^\[고대신화 \(/u));
-    expect(onApplyScript).toHaveBeenCalledWith(expect.stringMatching(/^\[1020대수프림메타 \(/u));
-    expect(onApplyScript).toHaveBeenCalledWith(expect.stringMatching(/^\[대항해범선 \(/u));
-    expect(onApplyScript).toHaveBeenCalledWith(expect.stringMatching(/^\[1080대옴니버스 \(/u));
-
-    render(
       <StudioWebtoonMasterPipelineCard
         scriptInput="서진: 결전의 시간이다."
         storyGenre="판타지 액션"
@@ -321,8 +287,6 @@ describe("ai-webtoon-platform-suite (GenToon · Mangotoon · LlamaGen · Tooning
         onApplyScript={onApplyScript}
       />,
     );
-    expect(screen.getByTestId("wave57-59-domain-consistency-bar")).toBeTruthy();
-    expect(screen.getByTestId("wave60-62-domain-consistency-bar")).toBeTruthy();
 
     // 투명한 오프라인/템플릿 배지 · 개발자 용어 제거 · >=44px/12px 버튼 검증
     const platformPanel = screen.getAllByTestId("studio-ai-webtoon-platform-suite-panel")[0]!;

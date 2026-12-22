@@ -64,6 +64,27 @@ describe("연재 점검이 AI에 묻는 것", () => {
   });
 });
 
+describe("연재 점검이 고증을 다루는 법", () => {
+  it("대본에 나온 것만 묻고, 확실하지 않은 내용은 그렇다고 적게 한다", async () => {
+    replyWith(EPISODE_CHECK_REPLIES["real-details"]);
+    await checkOf("real-details").run(INPUT);
+    const sent = JSON.stringify(parseMock.mock.calls[0]![1]);
+    expect(sent).toContain("대본에 실제로 나오는 것만");
+    expect(sent).toContain("확실하지 않으면");
+  });
+
+  it("틀리기 쉬운 점, 맞는 모습, 자료를 찾을 말을 함께 보여 준다", async () => {
+    const [card] = (await reportOf("real-details")).cards;
+    expect(card!.tag?.[0]).toBe("건물과 장소");
+    expect(textOf(card!.details)).toEqual({
+      "확인할 것": "학교 복도의 교실 문",
+      "틀리기 쉬운 점": "손잡이를 돌려 여는 문으로 그리기 쉬워요.",
+      "맞게 그리려면": "한국 학교의 교실 문은 옆으로 미는 문이 많아요.",
+      "자료를 찾을 말": "고등학교 교실 미닫이문",
+    });
+  });
+});
+
 describe("연재 점검이 답을 읽는 법", () => {
   it.each(EPISODE_CHECKS.map((check) => [check.label[0], check] as const))("%s: 요약과 컷별 할 일을 옮긴다", async (_label, check) => {
     const reply: { summaryKo: string; items: readonly { cutNumber: number }[] } = EPISODE_CHECK_REPLIES[check.id];

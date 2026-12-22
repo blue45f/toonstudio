@@ -98,6 +98,18 @@ export const EPISODE_CHECK_REPLIES = {
       stageLineKo: "약속의 내용을 아직 알 수 없게 두어요.",
     }],
   },
+  "real-details": {
+    summaryKo: "학교 복도에서는 교실 문만 확인하면 돼요.",
+    items: [{
+      cutNumber: 1,
+      kind: "places",
+      thingKo: "학교 복도의 교실 문",
+      mistakeKo: "손잡이를 돌려 여는 문으로 그리기 쉬워요.",
+      correctKo: "한국 학교의 교실 문은 옆으로 미는 문이 많아요.",
+      searchWordsKo: "고등학교 교실 미닫이문",
+      stageLineKo: "교실 문을 옆으로 미는 문으로 그려요.",
+    }],
+  },
   "shoes-ground": {
     summaryKo: "계단 컷에서 발이 떠 보이기 쉬워요.",
     shoesKo: "대본에 신발이 없으니 실내화인지 운동화인지 정해 주세요.",

@@ -40,7 +40,6 @@ import {
   type ArtistTrainingSampleShotType,
 } from "./studio-artist-style-dna";
 import { stripScriptNotes } from "./assist/script-cut-lines";
-import { HERITAGE_DIRECTION_GROUP, PERIOD_PROP_DIRECTION_GROUP } from "./studio-one-click-directions";
 import {
   buildGlobalKWebtoonExportBundle,
   GENVAS_POSE_PRESETS,
@@ -53,10 +52,9 @@ import { StudioAiWebtoonEcosystemWorkbenchPanel } from "./StudioAiWebtoonEcosyst
 import { StudioAiWebtoonPlatformSuitePanel } from "./StudioAiWebtoonPlatformSuitePanel";
 import { StudioSerialStudioSuitePanel } from "./StudioSerialStudioSuitePanel";
 import { StudioCreatorPlusSuitePanel } from "./StudioCreatorPlusSuitePanel";
-import { StudioOneClickDirectionBar } from "./StudioOneClickDirectionBar";
 import { StudioStoryboardBorderGripStrip } from "./StudioStoryboardBorderGripStrip";
 import { StudioWebtoonProductionAssistPanel } from "./StudioWebtoonProductionAssistPanel";
-import { useAppendScriptLine, useAppendScriptNote } from "./use-append-script-line";
+import { useAppendScriptLine } from "./use-append-script-line";
 
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
@@ -223,11 +221,6 @@ export function StudioWebtoonMasterPipelineCard({
 
   const activeAiAssist = aiAssistOverride ?? defaultAiAssist;
   const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
-  const appendScriptNote = useAppendScriptNote(scriptInput, onApplyScript);
-  const directionInput = useMemo(
-    () => ({ scriptText: scriptInput, genre: storyGenre, coreConflict }),
-    [scriptInput, storyGenre, coreConflict],
-  );
 
   const handleRunClaudeStoryboardAssist = async (): Promise<void> => {
     setIsRunningAiAssist(true);
@@ -656,16 +649,6 @@ export function StudioWebtoonMasterPipelineCard({
           {activeAiAssist.globalLocalizationNotes[0] ?? "번역 팽창률 여유 확보"}
         </p>
         <StudioStoryboardBorderGripStrip borderGutterLock={borderGutterLock} handPropGripLock={handPropGripLock} />
-        <StudioOneClickDirectionBar
-          group={HERITAGE_DIRECTION_GROUP}
-          assistInput={directionInput}
-          onAppendLine={appendScriptNote}
-        />
-        <StudioOneClickDirectionBar
-          group={PERIOD_PROP_DIRECTION_GROUP}
-          assistInput={directionInput}
-          onAppendLine={appendScriptNote}
-        />
       </div>
 
       <StudioWebtoonProductionAssistPanel

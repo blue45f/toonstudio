@@ -1,5 +1,5 @@
 /**
- * 연재 점검 여덟 항목. AI가 대본 글을 읽고 고칠 컷과 할 일을 찾는다.
+ * 연재 점검. AI가 대본 글을 읽고, 고른 항목에서 손볼 컷과 할 일을 찾는다.
  *
  * - AI는 그림도 독자 자료도 받지 않는다. 그래서 점수나 독자 반응은 묻지 않고 컷마다 이유와 할 일만 받는다.
  * - AI가 답하기 전에 보여 줄 예시를 두지 않는다. 예시는 작가의 인물을 두고 내린 판정처럼 읽히고 대본에도 들어간다.
@@ -38,6 +38,7 @@ export type EpisodeCheckId =
   | "music-sound"
   | "cut-continuity"
   | "story-facts"
+  | "real-details"
   | "shoes-ground"
   | "crowd-depth";
 
@@ -221,6 +222,16 @@ const STORY_FACT_LABELS = {
   address: ["부르는 말", "Form of address"],
   "open-thread": ["풀지 않은 이야기", "Open thread"],
   place: ["장소", "Place"],
+} as const;
+
+const REAL_DETAIL_LABELS = {
+  clothes: ["옷과 장신구", "Clothes and accessories"],
+  tools: ["도구, 무기, 악기", "Tools, weapons, instruments"],
+  places: ["건물과 장소", "Buildings and places"],
+  vehicles: ["탈것", "Vehicles"],
+  actions: ["동작과 예절", "Actions and manners"],
+  animals: ["동물과 자연", "Animals and nature"],
+  writing: ["글자와 화면", "Writing and screens"],
 } as const;
 
 const keysOf = <K extends string>(labels: Readonly<Record<K, Copy>>) => Object.keys(labels) as [K, ...K[]];
@@ -491,6 +502,52 @@ export const EPISODE_CHECKS: readonly EpisodeCheck[] = [
         cutNumber: item.cutNumber,
         tag: STORY_FACT_LABELS[item.kind],
         details: [detail("대본에 나온 사실", "Fact in the script", item.factKo), detail("다음 화에서 할 일", "For the next episode", item.keepKo)],
+        stageLine: item.stageLineKo,
+      })),
+    }),
+  }),
+  defineCheck({
+    id: "real-details",
+    label: ["고증", "Real-world details"],
+    note: ["시대, 직업, 도구의 생김새", "How period, job and tools should look"],
+    about: [
+      "시대, 직업, 쓰임새에 따라 생김새가 정해져 있어 틀리게 그리기 쉬운 것을 대본에서 찾아요. AI도 틀릴 수 있으니 그리기 전에 실제 자료로 확인하세요.",
+      "Finds things in your script whose look is set by period, job or use and is easy to draw wrong. The AI can be wrong too, so check real references before you draw.",
+    ],
+    task: "production:storyboard-cut-breakdown",
+    role: "당신은 웹툰에 나오는 물건과 동작을 실제 자료로 확인하는 자료 조사 담당자입니다.",
+    ask: [
+      "시대, 직업, 쓰임새에 따라 생김새나 쓰는 법이 정해져 있어 틀리게 그리기 쉬운 것을 고르세요. 대본에 실제로 나오는 것만 고르고, 작가가 지어낸 물건은 빼세요.",
+      "- kind: 옷과 장신구는 clothes, 도구와 무기와 악기는 tools, 건물과 장소는 places, 탈것은 vehicles, 동작과 예절은 actions, 동물과 자연은 animals, 글자와 화면은 writing",
+      "- thingKo: 확인할 것 하나",
+      "- mistakeKo: 흔히 틀리게 그리는 점",
+      "- correctKo: 맞게 그리는 방법. 시대나 지역에 따라 다르면 어떻게 다른지 적고, 확실하지 않으면 확실하지 않다고 적으세요.",
+      "- searchWordsKo: 실제 사진이나 자료를 찾을 때 쓸 검색어",
+      "- 시대나 장소가 대본에 없어 정할 수 없으면, 작가가 먼저 정할 것을 summaryKo에 적으세요.",
+    ],
+    schema: z.object({
+      summaryKo: z.string(),
+      items: z.array(z.object({
+        ...CUT_FIELDS,
+        kind: z.enum(keysOf(REAL_DETAIL_LABELS)),
+        thingKo: z.string(),
+        mistakeKo: z.string(),
+        correctKo: z.string(),
+        searchWordsKo: z.string(),
+      })),
+    }),
+    read: (reply) => ({
+      summary: reply.summaryKo,
+      details: [],
+      cards: reply.items.map((item) => ({
+        cutNumber: item.cutNumber,
+        tag: REAL_DETAIL_LABELS[item.kind],
+        details: [
+          detail("확인할 것", "What to check", item.thingKo),
+          detail("틀리기 쉬운 점", "Common mistake", item.mistakeKo),
+          detail("맞게 그리려면", "How it should look", item.correctKo),
+          detail("자료를 찾을 말", "Search words", item.searchWordsKo),
+        ],
         stageLine: item.stageLineKo,
       })),
     }),

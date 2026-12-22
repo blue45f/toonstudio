@@ -108,6 +108,15 @@ describe("AI가 답한 뒤", () => {
     expect(script().split("※")).toHaveLength(2);
   });
 
+  it("고증은 AI도 틀릴 수 있으니 실제 자료로 확인하라고 실행 전후에 모두 알린다", async () => {
+    render(<Workspace />);
+    openCheck("real-details");
+    expect(body().getByText(/AI도 틀릴 수 있으니.*실제 자료로 확인/u)).toBeTruthy();
+    await runCheck("real-details");
+    expect(body().getByText(/AI도 틀릴 수 있으니.*실제 자료로 확인/u)).toBeTruthy();
+    expect(body().getByText("고등학교 교실 미닫이문")).toBeTruthy();
+  });
+
   it("고칠 컷이 없다는 답은 이유와 함께 그대로 알린다", async () => {
     render(<Workspace />);
     await runCheck("reading-flow", { summaryKo: "장소와 시간이 모두 분명해요.", items: [], readerQuestionsKo: [] });

@@ -38,7 +38,7 @@ import { runSnaptoonFrameoShaper3dDirectorAssist } from "./assist/assist-rea15-w
 import { EPISODE_CHECK_REPLIES } from "./assist/__fixtures__/episode-check-replies";
 import { EPISODE_CHECKS } from "./assist/assist-webtoon-episodic-doctor";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
-import { HERITAGE_DIRECTION_GROUP, SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
+import { SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
 import { StudioAiStoryboardDirectorSection } from "./StudioAiStoryboardDirectorSection";
 import { StudioAssistResultSource } from "./StudioAssistResultSource";
 import { StudioCompetitorFullSuitePanel } from "./StudioCompetitorFullSuitePanel";
@@ -367,7 +367,6 @@ describe("AI에 보내는 요청", () => {
   it.each([
     ...DIRECTORS,
     ["스토리보드", (input) => runAiWebtoonStoryboardAssist(input)],
-    ["고증 버튼", (input) => HERITAGE_DIRECTION_GROUP.directions[0]!.write(input).catch(() => "")],
   ] satisfies typeof DIRECTORS)("%s: 한 화 대본을 가운데와 마지막 컷까지 보낸다", async (_label, run) => {
     await run({ ...INPUT, scriptText: scriptOf(70) });
     for (const cut of [1, 35, 70]) expect(sentText()).toContain(`${cut}. 민지: ${cut}번째 컷에서 하는 말이에요.`);
@@ -423,12 +422,11 @@ describe("한 번에 대본에 넣는 연출 버튼", () => {
     expect(screen.getByRole("status").textContent).toContain("오늘 쓸 수 있는 AI 사용량을 다 썼어요.");
   });
 
-  it("고증 버튼도 AI 결과를 받지 못하면 내장 문장을 대본에 넣지 않는다", async () => {
-    const onAppend = vi.fn();
-    render(<StudioOneClickDirectionBar group={HERITAGE_DIRECTION_GROUP} assistInput={INPUT} onAppendLine={onAppend} />);
-    await act(async () => { fireEvent.click(screen.getByTestId("period-court-music-btn")); });
-    expect(onAppend).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toContain("대본은 그대로예요");
+  it("고증은 주제가 정해진 버튼 대신 연재 점검에서 대본 전체를 읽고 찾는다", () => {
+    render(card(SCRIPT, () => {}));
+    expect(screen.getByTestId("episode-check-tab-real-details")).toBeTruthy();
+    // 예전 버튼은 AI를 부르지 않고 정해 둔 문장에 모델 이름을 붙여 대본에 넣었다.
+    expect(screen.queryAllByTestId(/^(?:wave(?:4[5-9]|5\d|6\d)-|period-)/u)).toEqual([]);
   });
 
   it("AI가 쓴 한 줄을 받으면 대본에 넣고 알린다", async () => {
@@ -442,27 +440,16 @@ describe("한 번에 대본에 넣는 연출 버튼", () => {
 });
 
 describe("AI를 기다리는 동안 고친 대본", () => {
-  const courtMusicReply = {
-    pyeonjongPyeongyeongChukEoRitualKo: "편종은 열여섯 개를 두 단으로 걸어요.",
-    gayageum12AnjokAndGeomungoSuldaeKo: "가야금은 줄 열두 가닥에 안족을 세워요.",
-    daegeumCheonggongAndJangguLeftRightKo: "장구는 왼쪽이 궁편이에요.",
-    koreanCourtMusicAccuracyScore: 90,
-    overallPromptKo: "국악기 고증",
-  };
-
-  it.each([
-    ["제작 보조의 연출 버튼", "wave15-collar-tie-lock-btn", COLLAR_REPLY, COLLAR_REPLY.readyNecklineGuardLine],
-    ["고증 버튼", "period-court-music-btn", courtMusicReply, "[국악고증] 가야금은 줄 열두 가닥에 안족을 세워요."],
-  ])("%s: 기다리는 동안 쓴 글이 사라지지 않는다", async (_label, buttonId, reply, addedLine) => {
+  it("기다리는 동안 쓴 글이 사라지지 않는다", async () => {
     let settle: (value: ReturnType<typeof liveReply>) => void = () => {};
     parseMock.mockReturnValue(new Promise((resolve) => { settle = resolve as typeof settle; }) as never);
     const onApply = vi.fn();
     const { rerender } = render(card(SCRIPT, onApply));
-    fireEvent.click(screen.getByTestId(buttonId));
+    fireEvent.click(screen.getByTestId("wave15-collar-tie-lock-btn"));
     const edited = `${SCRIPT}\n민지: 기다리는 동안 쓴 대사.`;
     rerender(card(edited, onApply));
-    await act(async () => { settle(liveReply(reply)); });
-    expect(onApply).toHaveBeenCalledExactlyOnceWith(`${edited}\n※ ${addedLine}`);
+    await act(async () => { settle(liveReply(COLLAR_REPLY)); });
+    expect(onApply).toHaveBeenCalledExactlyOnceWith(`${edited}\n※ ${COLLAR_REPLY.readyNecklineGuardLine}`);
   });
 
   it("화면을 닫은 뒤에 온 답은 그사이 고친 대본을 덮어쓰지 않는다", async () => {

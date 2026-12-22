@@ -146,7 +146,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
     <section
       aria-labelledby={titleId}
       data-testid="studio-webtoon-episodic-doctor-panel"
-      className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-xs [word-break:keep-all]"
+      className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-xs [overflow-wrap:anywhere] [word-break:keep-all]"
     >
       <h4 id={titleId} className="flex items-center gap-1.5 font-bold text-fg">
         <Compass size={14} className="shrink-0 text-accent" aria-hidden />
@@ -159,7 +159,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
         )}
       </p>
 
-      <div role="tablist" aria-label={bt("연재 점검 고르기", "Choose an episode check")} className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      <div role="tablist" aria-label={bt("연재 점검 고르기", "Choose an episode check")} className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {EPISODE_CHECKS.map(({ id, label, note }) => {
           const isActive = id === activeId;
           return (
