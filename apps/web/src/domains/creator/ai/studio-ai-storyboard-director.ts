@@ -5,8 +5,8 @@
  * 결합해 의도한 웹툰 스토리보드와 작화 프롬프트를 생성하는 디렉터 엔진.
  *
  * 핵심 설계 원칙:
- * 1. 기존 대본 전용 호출(`direct(scriptText)`)의 샷 스케일·카메라 앵글·감정·패널 높이 비율 결정 규칙을
- *    그대로 보존해 텐션 맵(`webtoon-tension-map`)과 에피소드 프로덕션 디렉터의 결정적 계약을 깨지 않는다.
+ * 1. 대본만 받으면(`direct(scriptText)`) 컷의 감정·샷·앵글·높이를 `script-cut-acting`의 낱말 규칙으로 정한다.
+ *    같은 대본은 늘 같은 결과라 텐션 맵(`webtoon-tension-map`)과 에피소드 프로덕션 디렉터가 그대로 이어 쓴다.
  * 2. 지문에 명시적 연출 지시어(`[클로즈업]`, `[버즈아이]`, `[더치앵글]` 등)나 나레이션(`(독백)`), 또는
  *    간단한 스케치 입력(`StoryboardRoughSketchInput`)이 주어지면 작가의 의도를 최우선으로 반영한다.
  * 3. 작가 그림체 모델(`StoryboardArtistStyleBinding` / `StudioLoraTrainingJob`)이 연결되면 트리거 워드와
@@ -23,6 +23,7 @@ import {
   type StudioStoryBeat,
   type StudioStoryBeatKind,
 } from "../planning/storyboard-planner";
+import { readCutActing, type CutActing } from "./assist/script-cut-acting";
 import { readShotDirection } from "./assist/script-cut-directions";
 import { readScriptCuts, readScriptNotes, stripNoteMark } from "./assist/script-cut-lines";
 import { readScriptCut } from "./assist/script-cut-notation";
@@ -247,7 +248,6 @@ export interface StoryboardDirectingResult {
   readonly sketchMatchedCutCount?: number;
 }
 
-const ACTION_PATTERN = /(?:결투|공격|타격|대검|장검|단검|마검|검(?=$|[\s,.:;!?)]|을|이|으로|과|도|만|날|집|자루|끝)|칼(?=$|[\s,.:;!?)]|을|이|로|과|도|만|날|자루|끝)|주먹|때리|폭발|쾅|쿵)/u;
 /** 높이 비율이 1인 컷을 800px 폭 원고에 그릴 때의 높이. 텐션 맵이 대본을 읽을 때 쓰는 값과 같다. */
 const REFERENCE_CUT_HEIGHT_PX = 700;
 
@@ -348,40 +348,41 @@ export function analyzeRoughSketchIntent(
 
 function inferBeatKind(
   cutNum: number,
-  totalCuts: number,
-  emotion: CharacterEmotionalTone,
+  isLast: boolean,
+  acting: CutActing,
   shotScale: StoryboardShotScale,
   hasDialogue: boolean,
-  line: string,
 ): StudioStoryBeatKind {
-  if (/장면\s*전환|잠시\s*후|다음\s*날|한편/u.test(line)) return "transition";
-  if (emotion === "rage" || ACTION_PATTERN.test(line)) return "action";
-  if (cutNum === totalCuts && totalCuts > 1) return "reveal";
-  if (emotion === "shock" || shotScale === "extreme-close-up") return "reaction";
+  if (acting.isShift) return "transition";
+  if (acting.isAction) return "action";
+  if (isLast) return "reveal";
+  if (acting.emotion === "shock" || acting.emotion === "rage" || shotScale === "extreme-close-up") return "reaction";
   if (hasDialogue) return "dialogue";
   if (cutNum === 1) return "setup";
   return "dialogue";
 }
 
 function buildCoachingTip(params: {
-  readonly cutNum: number;
-  readonly totalCuts: number;
+  readonly isLast: boolean;
   readonly shotScale: StoryboardShotScale;
   readonly cameraAngle: StoryboardCameraAngle;
-  readonly emotion: CharacterEmotionalTone;
+  readonly acting: CutActing;
   readonly creatorLevel: "pro" | "aspiring";
 }): string {
-  const { cutNum, totalCuts, shotScale, cameraAngle, emotion, creatorLevel } = params;
+  const { isLast, shotScale, cameraAngle, acting, creatorLevel } = params;
   const shot = CUT_SHOT_SCALE_LABELS[shotScale].ko;
   const angle = CUT_CAMERA_ANGLE_LABELS[cameraAngle].ko;
-  if (emotion === "rage") {
+  if (acting.isAction) {
     return `${shot} · ${angle} 구도로 움직임을 크게 보여 주고, 이어지는 동작 컷은 가까이 붙여 속도를 살리세요.`;
   }
-  if (emotion === "shock") {
+  if (acting.emotion === "shock") {
     return "눈과 표정이 먼저 보이게 배경을 덜어 내고, 말풍선은 컷 위쪽 가장자리에 놓으세요.";
   }
-  if (cutNum === totalCuts && totalCuts > 1) {
+  if (isLast) {
     return `마지막 컷이에요. ${angle} 구도의 세로로 긴 컷으로 여운을 남기세요.`;
+  }
+  if (acting.isEstablishing && shotScale === "long-shot") {
+    return "장소를 먼저 보여 주는 컷이에요. 인물은 작게 두고, 어디인지 알 수 있는 배경을 넓게 그리세요.";
   }
   if (creatorLevel === "aspiring") {
     return `입문 팁: ${shot}에서는 인물 머리 위에 말풍선 자리를 비워 두세요. 그러면 그림과 대사가 겹치지 않아요.`;
@@ -522,41 +523,12 @@ export class StudioAiStoryboardDirector {
     sketch: StoryboardRoughSketchInput | null,
     options: StoryboardDirectingOptions,
   ): Omit<StoryboardCutPlan, "scrollGapAfterPx"> & { readonly beatKind: StudioStoryBeatKind } {
-    let shotScale: StoryboardShotScale = "medium-shot";
-    let cameraAngle: StoryboardCameraAngle = "eye-level";
-    let emotion: CharacterEmotionalTone = "calm";
-    let suggestedSfx: string | undefined;
-    let heightRatio = 1.0;
-
-    // 감정·비트 판정은 원칙 1대로 [ ] 지시를 포함한 줄 전체로 한다([잠시 후] 등).
     const { speaker, dialogue, replies, narration, sound, scene } = readScriptCut(line);
-
-    if (ACTION_PATTERN.test(line)) {
-      shotScale = "full-shot";
-      cameraAngle = "low-angle";
-      emotion = "rage";
-      suggestedSfx = "콰앙";
-      heightRatio = 1.5;
-    } else if (/눈빛|숨결|동공|입술|바라보|경악|놀라|충격/.test(line)) {
-      shotScale = "extreme-close-up";
-      emotion = "shock";
-      suggestedSfx = "두근";
-      heightRatio = 0.9;
-    } else if (/눈물|울|슬픔|비탄|절망|주저앉/.test(line)) {
-      shotScale = "close-up";
-      cameraAngle = "high-angle";
-      emotion = "sorrow";
-      suggestedSfx = "주룩주룩";
-      heightRatio = 1.2;
-    } else if (/웃|미소|행복|기쁨|환호/.test(line)) {
-      emotion = "joy";
-    } else if (cutNum === totalCuts) {
-      shotScale = "worms-eye";
-      cameraAngle = "low-angle";
-      emotion = "determination";
-      suggestedSfx = "스윽";
-      heightRatio = 1.8;
-    }
+    const isLast = cutNum === totalCuts && totalCuts > 1;
+    const acting = readCutActing(line, cutNum === 1);
+    let { shotScale, cameraAngle } = acting;
+    // 마지막 컷은 다음 화까지 여운이 남게 길게 잡는다.
+    let heightRatio = acting.heightRatio ?? (isLast ? 1.8 : 1);
 
     // 지문 내 명시적 연출 지시어([버즈아이], [하이앵글] 등)가 있으면 우선 적용
     const directiveOverrides = readShotDirection(line);
@@ -574,15 +546,8 @@ export class StudioAiStoryboardDirector {
     }
 
     // 작가가 적은 효과음이 있으면 낱말로 고른 효과음보다 먼저 쓴다.
-    suggestedSfx = sound ?? suggestedSfx;
-    const beatKind = inferBeatKind(
-      cutNum,
-      totalCuts,
-      emotion,
-      shotScale,
-      Boolean(dialogue),
-      line,
-    );
+    const suggestedSfx = sound ?? acting.sound;
+    const beatKind = inferBeatKind(cutNum, isLast, acting, shotScale, Boolean(dialogue));
     const compositionGuide =
       sketchIntent?.compositionGuide ??
       (speaker ? "character-focused readable framing with upper bubble headroom" : "single focal subject webtoon staging");
@@ -609,11 +574,10 @@ export class StudioAiStoryboardDirector {
       compositionGuide,
     );
     const creatorCoachingTip = buildCoachingTip({
-      cutNum,
-      totalCuts,
+      isLast,
       shotScale,
       cameraAngle,
-      emotion,
+      acting,
       creatorLevel: options.creatorLevel ?? "aspiring",
     });
 
@@ -627,7 +591,7 @@ export class StudioAiStoryboardDirector {
       ...(scene ? { stageDirection: scene } : {}),
       shotScale,
       cameraAngle,
-      emotion,
+      emotion: acting.emotion,
       beatKind,
       suggestedSfx,
       backgroundPrompt,

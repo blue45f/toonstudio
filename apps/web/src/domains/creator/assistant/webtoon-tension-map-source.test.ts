@@ -31,11 +31,11 @@ describe("TENSION_MAP_SAMPLE_SCRIPT", () => {
 
   it("is read by the storyboard director as calm → shock → action → … so the demo has a shape", () => {
     expect(plan.map((cut) => cut.emotion)).toEqual([
-      "calm", "calm", "calm", "calm", "shock", "calm", "rage", "calm", "rage", "determination",
+      "calm", "calm", "calm", "calm", "shock", "calm", "shock", "calm", "rage", "determination",
     ]);
   });
 
-  it("draws one drag run, two abrupt rises and three climax candidates", () => {
+  it("draws one drag run, two abrupt rises and two climax candidates", () => {
     const view = buildTensionMapView({ kind: "script", script: TENSION_MAP_SAMPLE_SCRIPT, panels: [] });
     if (view.status !== "ready") throw new Error(`expected ready, got ${view.status}`);
     const byKind = (kind: string) =>
@@ -44,7 +44,7 @@ describe("TENSION_MAP_SAMPLE_SCRIPT", () => {
         .map((segment) => [segment.startIndex, segment.endIndex]);
     expect(byKind("drag")).toEqual([[0, 3]]);
     expect(byKind("rush")).toEqual([[3, 4], [7, 8]]);
-    expect(byKind("climax")).toEqual([[4, 4], [6, 6], [8, 8]]);
+    expect(byKind("climax")).toEqual([[4, 4], [8, 8]]);
     expect(view.result.peakIndex).toBe(4);
   });
 });

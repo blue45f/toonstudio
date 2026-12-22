@@ -64,6 +64,72 @@ describe("StudioAiStoryboardDirector", () => {
     expect(res.cuts[0]?.shotScale).toBe("medium-shot");
   });
 
+  it.each([
+    "겨울옷을 입은 민지.", "준호가 거울을 본다.", "울타리 너머로 개가 짖는다.", "둘이 잘 어울린다.", "종이 울린다.",
+    "머리칼을 쓸어 넘긴다.", "점검이 끝났다.", "주먹밥을 먹는다.", "창밖을 바라보며 커피를 마신다.", "비웃는 준호.", "미소년이 걸어온다.",
+  ])("'%s'은 감정이나 싸움으로 읽지 않는다", (line) => {
+    const cut = director.direct(`민지가 앉는다.\n${line}\n민지가 일어난다.`).cuts[1];
+    expect(cut).toMatchObject({ emotion: "calm", shotScale: "medium-shot", cameraAngle: "eye-level", panelHeightRatio: 1 });
+    expect(cut?.suggestedSfx).toBeUndefined();
+  });
+
+  it.each([
+    ["민지가 운다.", { emotion: "sorrow", shotScale: "close-up", cameraAngle: "high-angle", beatKind: "dialogue" }],
+    ["엉엉 우는 아이.", { emotion: "sorrow", shotScale: "close-up", suggestedSfx: "주룩주룩" }],
+    ["슬픈 얼굴의 준호.", { emotion: "sorrow", suggestedSfx: undefined }],
+    ["놀란 민지.", { emotion: "shock", shotScale: "extreme-close-up", beatKind: "reaction" }],
+    ["화난 준호.", { emotion: "rage", shotScale: "close-up", cameraAngle: "eye-level", beatKind: "reaction", suggestedSfx: undefined }],
+    ["민지가 준호를 때린다.", { emotion: "rage", shotScale: "full-shot", cameraAngle: "low-angle", beatKind: "action", suggestedSfx: "퍽" }],
+    ["준호가 검을 뽑는다.", { emotion: "rage", beatKind: "action", suggestedSfx: "챙" }],
+    ["건물이 폭발한다.", { beatKind: "action", suggestedSfx: "콰앙" }],
+    ["경찰이 총을 겨눈다.", { emotion: "shock", shotScale: "medium-shot", cameraAngle: "low-angle", suggestedSfx: undefined }],
+    ["민지가 골목을 달린다.", { emotion: "calm", shotScale: "full-shot", beatKind: "action", suggestedSfx: "타다닥" }],
+    ["민지가 울면서 달린다.", { emotion: "sorrow", shotScale: "full-shot", beatKind: "action" }],
+    ["차가운 눈빛으로 노려본다.", { emotion: "rage", shotScale: "extreme-close-up" }],
+    ["민지가 굳게 다짐한다.", { emotion: "determination", shotScale: "medium-shot" }],
+    ["입술을 깨문 준호.", { emotion: "calm", shotScale: "extreme-close-up", suggestedSfx: undefined }],
+    ["She is crying.", { emotion: "sorrow", shotScale: "close-up", suggestedSfx: "SOB" }],
+  ])("'%s'은 적힌 감정과 동작대로 읽는다", (line, expected) => {
+    const cut = director.direct(`민지가 앉는다.\n${line}\n민지가 일어난다.`).cuts[1];
+    expect({ ...cut, suggestedSfx: cut?.suggestedSfx }).toMatchObject(expected);
+  });
+
+  it("대사에 나온 낱말로 동작을 정하지 않고, 지문에 감정이 없을 때만 대사에서 감정을 찾는다", () => {
+    const read = (line: string) => director.direct(`민지가 앉는다.\n${line}\n민지가 일어난다.`).cuts[1];
+    expect(read("민지: 어제 또 싸웠어?")).toMatchObject({ emotion: "calm", shotScale: "medium-shot", beatKind: "dialogue" });
+    expect(read('민지가 묻는다. "누가 때렸어?"')).toMatchObject({ emotion: "calm", shotScale: "medium-shot" });
+    expect(read("민지: 정말 행복해!")).toMatchObject({ emotion: "joy", suggestedSfx: undefined });
+    expect(read('준호가 웃는다. "나 지금 화났어."')).toMatchObject({ emotion: "joy" });
+    expect(read("나레이션: 그날 모두가 울었다.")).toMatchObject({ emotion: "sorrow", suggestedSfx: undefined });
+    // 이름표 뒤에 적었어도 지문처럼 끝난 글은 그림을 적은 글이다.
+    expect(read("준호: 주먹을 휘두른다!")).toMatchObject({ emotion: "rage", shotScale: "full-shot", beatKind: "action" });
+    expect(read("민지: 놀라서 눈빛이 흔들린다!")).toMatchObject({ emotion: "shock", shotScale: "extreme-close-up" });
+  });
+
+  it("장면이 바뀐다는 말은 지문과 나레이션에서만 찾는다", () => {
+    const read = (line: string) => director.direct(`민지가 앉는다.\n${line}\n민지가 일어난다.`).cuts[1]?.beatKind;
+    expect(read("[잠시 후] 민지가 돌아온다.")).toBe("transition");
+    expect(read("나레이션: 다음 날.")).toBe("transition");
+    expect(read("민지: 다음 날 보자.")).toBe("dialogue");
+    expect(read("민지가 영화 한편을 고른다.")).toBe("dialogue");
+  });
+
+  it("마지막 컷은 길게만 잡고, 적지 않은 감정이나 효과음을 붙이지 않는다", () => {
+    const { cuts } = director.direct("민지가 앉는다.\n민지가 잠든다.");
+    expect(cuts[1]).toMatchObject({ emotion: "calm", shotScale: "medium-shot", cameraAngle: "eye-level", beatKind: "reveal", panelHeightRatio: 1.8 });
+    expect(cuts[1]?.suggestedSfx).toBeUndefined();
+    // 한 줄만 쓴 대본은 아직 마지막 컷이 아니다.
+    expect(director.direct("민지가 잠든다.").cuts[0]?.panelHeightRatio).toBe(1);
+  });
+
+  it("처음이나 장면이 바뀌는 컷에 장소가 나오면 넓게 잡는다", () => {
+    const { cuts } = director.direct("겨울 거리를 민지가 걷는다.\n학교 옥상에 선 준호.\n다음 날, 텅 빈 교실.\n민지가 앉는다.");
+    expect(cuts.map((cut) => cut.shotScale)).toEqual(["long-shot", "medium-shot", "long-shot", "medium-shot"]);
+    expect(cuts[0]?.creatorCoachingTip).toContain("장소");
+    expect(director.direct("민지: 교실로 가자.").cuts[0]?.shotScale).toBe("medium-shot");
+    expect(director.direct("[클로즈업] 거리에 떨어진 편지.").cuts[0]?.shotScale).toBe("close-up");
+  });
+
   it("extracts speaker dialogue without leaking lettering into image prompts", () => {
     const res = director.direct('민서: "오늘은 여기까지 하자."');
     const cut = res.cuts[0];

@@ -3,6 +3,7 @@ import { analyzeScriptForEditing } from "./studio-script-edit-assist";
 import { createManualSceneCard } from "./studio-structure-scene-cards";
 import {
   buildBatchGenerationPlan,
+  countEmotionSignals,
   mergeTagOverrides,
   overrideSceneTag,
   suggestSceneTags,
@@ -32,6 +33,34 @@ describe("씬 자동 태깅", () => {
       source: "auto",
     });
     expect(suggestion.confidence).toBe("low");
+  });
+
+  it.each([
+    "겨울 거리를 걷는다.", "서울역에서 전화를 받는다.", "총무가 명단을 읽는다.", "칼국수를 먹는다.",
+    "따뜻한 분위기의 카페.", "쉬는 시간, 교실.", "무겁게 입을 연다.", "대치동 학원가.",
+  ])("'%s'에는 감정을 나타내는 낱말이 없다", (text) => {
+    const { tags, signals } = suggestSceneTags(text);
+    expect(tags.emotion).toBe("calm");
+    expect(signals.filter((signal) => signal.startsWith("감정:"))).toEqual([]);
+    expect(countEmotionSignals(text).keywordHits).toBe(0);
+  });
+
+  it("다른 낱말 속 글자를 날씨나 시간, 장소로 읽지 않는다", () => {
+    for (const text of [
+      "공연을 준비한다.", "비밀을 털어놓는다.", "차가 멈춘다.", "책상 모서리에 앉는다.", "낮은 목소리로 말한다.",
+      "고집을 부린다.", "손가락이 꿈틀한다.", "거리낌 없이 말한다.",
+    ]) {
+      expect(suggestSceneTags(text).signals, text).toEqual([]);
+    }
+  });
+
+  it("짧게 적은 감정과 날씨도 읽고, 근거는 온전한 낱말로 남긴다", () => {
+    expect(suggestSceneTags("비가 온다. 민지가 운다.")).toMatchObject({
+      tags: { emotion: "sorrow", mood: "cold" },
+      signals: ["감정:울다", "분위기:비"],
+      confidence: "high",
+    });
+    expect(suggestSceneTags("화난 준호가 검을 뽑는다.").signals).toEqual(["감정:분노", "감정:칼"]);
   });
 
   it("느낌표 반복은 긴장으로, 두 사람 대화는 오버숄더로 읽는다", () => {

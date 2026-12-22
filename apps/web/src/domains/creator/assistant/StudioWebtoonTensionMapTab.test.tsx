@@ -216,7 +216,7 @@ describe("StudioWebtoonTensionMapTab — curve, selection and text alternatives"
     const summary = screen.getByTestId("tension-summary").textContent ?? "";
     expect(summary).toContain("10컷");
     expect(summary).toContain("최고 0.87(컷 5)");
-    expect(summary).toContain("절정 후보: 컷 5, 7, 9");
+    expect(summary).toContain("절정 후보: 컷 5, 9");
     expect(summary).toContain("급함 후보: 컷 4–5, 8–9");
     expect(summary).toContain("늘어짐 후보: 컷 1–4");
     expect(screen.getByRole("group", { name: "컷별 긴장도 곡선" }).getAttribute("aria-describedby")).toBe(
@@ -233,11 +233,11 @@ describe("StudioWebtoonTensionMapTab — curve, selection and text alternatives"
     expect(detail.textContent).toContain("점수 0.85 × 비중 0.5");
     expect(detail.textContent).toContain("절정 후보");
 
-    fireEvent.click(chartPoints()[6]);
+    fireEvent.click(chartPoints()[8]);
     const next = screen.getByTestId("tension-cut-detail");
-    expect(next.textContent).toContain("컷 7");
+    expect(next.textContent).toContain("컷 9");
     expect(next.textContent).toContain("분노");
-    expect(screen.getByRole("heading", { name: /컷 7의 추천 포즈/ })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /컷 9의 추천 포즈/ })).toBeTruthy();
   });
 
   it("jumps to the first cut of a candidate segment from the segment list", async () => {
@@ -528,10 +528,10 @@ describe("StudioWebtoonTensionMapTab — explicit apply and undo through the edi
     fireEvent.click(screen.getAllByRole("button", { name: /^'표지 컷'에 적용: / })[0]);
     expect(commits).toHaveLength(1);
 
-    // 곡선에서 컷 7(분노)을 고르면 추천은 새 컷 기준으로 다시 짜이지만 되돌리기는 사라지지 않는다
-    fireEvent.click(chartPoints()[6]);
+    // 곡선에서 컷 9(분노)를 고르면 추천은 새 컷 기준으로 다시 짜이지만 되돌리기는 사라지지 않는다
+    fireEvent.click(chartPoints()[8]);
     expect((screen.getByLabelText("감정") as HTMLSelectElement).value).toBe("rage");
-    expect(screen.getByText(/컷 7의 추천 포즈/)).toBeTruthy();
+    expect(screen.getByText(/컷 9의 추천 포즈/)).toBeTruthy();
     expect(screen.getByTestId("cut-pose-notice").textContent).toContain("'표지 컷'에 포즈를 적용했어요");
     fireEvent.click(screen.getByTestId("cut-pose-undo"));
 

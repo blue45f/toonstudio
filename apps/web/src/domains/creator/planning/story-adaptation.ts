@@ -1,3 +1,4 @@
+import { hasScriptCue, type ScriptCueId } from "./script-word-cues";
 import { readStudioStorySceneSources } from "./studio-story-scene-source";
 import { createEmptyStudioWriterRoomDocument, normalizeStudioWriterRoomDocument, type StudioWriterRoomDocument } from "../studio-writer-room";
 import { planStudioStoryboard, type StudioStoryBeat, type StudioStoryBeatKind } from "./storyboard-planner";
@@ -74,12 +75,14 @@ function dialogueFrom(text: string): string {
   return dash?.[1] ? compact(dash[1], 220) : "";
 }
 
+const REACTION_CUES: readonly ScriptCueId[] = ["startle", "anger", "cry", "grief", "smile"];
+
 function beatKind(text: string, index: number): StudioStoryBeatKind {
   if (dialogueFrom(text)) return "dialogue";
   if (index === 0) return "setup";
-  if (/(드러나|밝혀|정체|비밀|reveal|truth|secret)/iu.test(text)) return "reveal";
-  if (/(놀라|당황|웃|울|분노|충격|reaction|stare|gasp)/iu.test(text)) return "reaction";
-  if (/(그날|다음 날|한편|시간이 흘|later|meanwhile|afterward)/iu.test(text)) return "transition";
+  if (/(드러나|밝혀|정체|비밀(?!번호)|reveal|truth|secret)/iu.test(text)) return "reveal";
+  if (REACTION_CUES.some((id) => hasScriptCue(text, id)) || /(당황|reaction|stare)/iu.test(text)) return "reaction";
+  if (hasScriptCue(text, "shift") || /(그날|시간이 흘|later|afterward)/iu.test(text)) return "transition";
   return "action";
 }
 
