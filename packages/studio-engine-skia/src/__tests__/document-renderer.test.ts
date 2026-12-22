@@ -16,6 +16,8 @@ function harness() {
   const recorders: Array<{ delete: ReturnType<typeof vi.fn> }> = [];
   const drawPath = vi.fn();
   const addPath = vi.fn();
+  const drawOval = vi.fn();
+  const inkCanvas = { drawPicture: vi.fn(), drawPath, drawOval, save: vi.fn(), restore: vi.fn(), translate: vi.fn(), rotate: vi.fn() };
   class PathBuilder {
     private count = 0;
     addOval() { this.count++; }
@@ -33,7 +35,7 @@ function harness() {
   class PictureRecorder {
     delete = vi.fn();
     constructor() { recorders.push(this); }
-    beginRecording() { return { drawPicture: vi.fn(), drawPath }; }
+    beginRecording() { return inkCanvas; }
     finishRecordingAsPicture() {
       const picture = { delete: vi.fn(), approximateBytesUsed: () => 32 };
       pictures.push(picture); return picture;
@@ -45,10 +47,44 @@ function harness() {
   const canvas = document.createElement("canvas");
   const frame: SkiaDocumentFrame = { revision: {}, width: 200, height: 200, dpr: 1, documentWidth: 1000, documentHeight: 1000,
     camera: { scaleX: 1, scaleY: 1, rotation: 0, offsetX: 0, offsetY: 0 }, items: [{ id: "a", revision: {}, nodes: [] }] };
-  return { canvas, ck, frame, output, surface, context, pictures, recorders, drawPath, addPath };
+  return { canvas, ck, frame, output, surface, context, pictures, recorders, drawPath, addPath, drawOval, inkCanvas };
 }
 
 describe("persistent CanvasKit document renderer", () => {
+  it("화소보다 얇은 도장은 그 자리에서 타원으로 칠하고, 굵은 도장과 합쳐 그리는 획은 경로로 칠한다", async () => {
+    const h = harness();
+    const renderer = createSkiaDocumentRenderer(h.canvas, { loadCanvasKit: async () => h.ck });
+    const ink = { color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 0.5, erase: false };
+    const fading = new Float32Array([10, 20, 2, 11, 20, 0.5, 12, 20, 0.25, 13, 20, 0.125, 14, 20, 0]);
+    await renderer.present({ ...h.frame, items: [{ id: "fading", revision: {}, ink: { ...ink, dabs: fading, union: false } }] });
+    // 반지름은 32비트로 저장되므로 2 의 거듭제곱으로 나눈 값을 써서 정확히 비교한다.
+    expect(h.drawOval.mock.calls.map(([rect]) => rect)).toEqual([[11.75, 19.75, 12.25, 20.25], [12.875, 19.875, 13.125, 20.125]]);
+    expect(h.drawPath).toHaveBeenCalledTimes(2);
+    // 반투명 획은 겹치는 순서가 색을 바꾸므로 굵은 도장부터 차례로 칠한다.
+    expect(Math.max(...h.drawPath.mock.invocationCallOrder)).toBeLessThan(Math.min(...h.drawOval.mock.invocationCallOrder));
+
+    await renderer.present({ ...h.frame, items: [{ id: "joined", revision: {}, ink: { ...ink, dabs: fading, union: true } }] });
+    expect(h.drawOval).toHaveBeenCalledTimes(2);
+    expect(h.drawPath).toHaveBeenCalledTimes(3);
+    renderer.dispose();
+  });
+
+  it("기울어진 납작촉의 얇은 도장도 같은 자리·각도·비율로 칠한다", async () => {
+    const h = harness();
+    const renderer = createSkiaDocumentRenderer(h.canvas, { loadCanvasKit: async () => h.ck });
+    await renderer.present({ ...h.frame, items: [{ id: "chisel", revision: {}, ink: {
+      dabs: new Float32Array([10, 20, 0.25]), color: { r: 0, g: 0, b: 0, a: 1 }, opacity: 1, union: false, erase: false,
+      nib: { aspect: 0.5, angleRad: Math.PI / 6 },
+    } }] });
+    expect(h.inkCanvas.translate).toHaveBeenCalledExactlyOnceWith(10, 20);
+    expect(h.inkCanvas.rotate.mock.calls[0]?.[0]).toBeCloseTo(30, 9);
+    expect(h.drawOval.mock.calls.map(([rect]) => rect)).toEqual([[-0.25, -0.125, 0.25, 0.125]]);
+    // 돌린 좌표계가 다음 도장이나 다음 획으로 새지 않아야 한다.
+    expect(h.inkCanvas.save).toHaveBeenCalledTimes(h.inkCanvas.restore.mock.calls.length);
+    expect(h.drawPath).not.toHaveBeenCalled();
+    renderer.dispose();
+  });
+
   it.each([true, false])("접촉하지 않은 점은 건너뛰고 다음 획과 유효한 점을 그린다 (합쳐 그리기 %s)", async (union) => {
     const h = harness();
     const renderer = createSkiaDocumentRenderer(h.canvas, { loadCanvasKit: async () => h.ck });
