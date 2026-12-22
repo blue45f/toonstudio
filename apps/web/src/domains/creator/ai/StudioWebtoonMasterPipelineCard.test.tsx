@@ -48,6 +48,19 @@ describe("콘티 카드", () => {
     expect(screen.getByRole("region", { name: "Webtoon production tools" })).toBeTruthy();
   });
 
+  it("다른 회사 제품 이름이나 크레딧, 대본과 상관없는 가이드를 내세운 도구를 두지 않는다", () => {
+    render(<Workspace />);
+    const card = screen.getByTestId("studio-webtoon-master-pipeline-card");
+    expect(card.textContent).not.toMatch(/네이버웹툰|클립스튜디오|미드저니|포토샵|필모라|캔바|크레딧|고증 가이드|일관성 가이드/u);
+    expect(card.textContent).not.toMatch(/Wave\s+\d|REA Clean-Room|REA 역공학|Claude 멀티모델 추론/u);
+  });
+
+  it("참고 자료는 AI가 쓴 글이 아니라고 밝히고, 단추를 손가락으로 누를 만큼 크게 둔다", () => {
+    render(<Workspace />);
+    expect(screen.getByTestId("studio-conti-reference").textContent).toContain("AI가 쓴 글이 아니에요");
+    for (const button of reference().getAllByRole("button")) expect(button.className).toContain("min-h-11");
+  });
+
   it("예시 글을 잇달아 눌러도 그사이 고친 대본 끝에 차례로 붙는다", () => {
     render(<Workspace />);
     fireEvent.click(reference().getByRole("button", { name: "예시 대사를 대본 끝에 추가" }));

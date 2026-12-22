@@ -9,8 +9,6 @@ import { useState, type ReactElement } from "react";
 
 import { stripScriptNotes } from "./assist/script-cut-lines";
 import { PANEL_CARD_CLASS } from "./studio-ai-super-suite-options";
-import { StudioAiWebtoonEcosystemWorkbenchPanel } from "./StudioAiWebtoonEcosystemWorkbenchPanel";
-import { StudioAiWebtoonPlatformSuitePanel } from "./StudioAiWebtoonPlatformSuitePanel";
 import { StudioContiReferenceSection } from "./StudioContiReferenceSection";
 import { StudioCreatorPlusSuitePanel } from "./StudioCreatorPlusSuitePanel";
 import { StudioSerialStudioSuitePanel } from "./StudioSerialStudioSuitePanel";
@@ -97,15 +95,7 @@ export function StudioWebtoonMasterPipelineCard({
         onGenerateStory={onGenerateStory}
       />
 
-      <StudioAiWebtoonEcosystemWorkbenchPanel
-        scriptInput={scriptInput}
-        storyGenre={storyGenre || "웹툰"}
-        onApplyScript={onApplyScript}
-      />
-
       <StudioSerialStudioSuitePanel scriptInput={scriptInput} onApplyScript={onApplyScript} />
-
-      <StudioAiWebtoonPlatformSuitePanel scriptInput={scriptInput} onApplyScript={onApplyScript} />
     </section>
   );
 }

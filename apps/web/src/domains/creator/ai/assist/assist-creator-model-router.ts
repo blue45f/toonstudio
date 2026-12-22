@@ -11,7 +11,6 @@ export interface AssistCreateOptions {
   readonly maxTokens?: number;
   readonly temperature?: number;
 }
-export type CreatorAssistTaskId = AssistCreatorTaskId;
 
 /**
  * 작업 특성별 최적의 Claude 모델 티어를 자동 배정하는 Task-Aware Smart Model Router.
@@ -32,9 +31,7 @@ export type AssistCreatorTaskDomain =
   | "competitor-suite"
   | "phase6-ecosystem"
   | "engine-fusion"
-  | "n7-llm-runner"
-  | "art-director"
-  | "localize";
+  | "n7-llm-runner";
 
 export type AssistCreatorTaskId =
   // 1. Core Dialogs (4)
@@ -101,90 +98,13 @@ export type AssistCreatorTaskId =
   | "runner:dialogue-translate"
   | "runner:prompt-enhancer"
   | "runner:shading-assist"
-  // 9. Wave 15~17 Webtoon Consistency & Production AI Engines (6 — Total 80 Tasks)
+  // 8. Webtoon Consistency & Production AI Engines (6)
   | "ecosystem:collar-tie-lapel-neckline-symmetry-lock"
   | "ecosystem:tattoo-stigma-curse-mark-uv-topology-lock"
   | "ecosystem:companion-pet-familiar-mascot-scale-lock"
   | "ecosystem:interior-room-furniture-door-hinge-geography-lock"
   | "ecosystem:scroll-pace-silent-beat-panel-height-rhythm"
-  | "ecosystem:subsurface-scattering-skin-tear-sweat-specular-lock"
-  // 10. Wave 18~20 Webtoon Consistency & Production AI Engines (6 — Total 86 Tasks)
-  | "domain:prop-screen-ui-hologram-text-consistency"
-  | "domain:braid-ponytail-ribbon-accessory-knot-lock"
-  | "domain:cape-cloak-hem-lining-wind-flutter-lock"
-  | "domain:sword-hilt-guard-gem-scabbard-engraving-lock"
-  | "domain:character-age-flashback-growth-proportion-lock"
-  | "domain:multi-plane-parallax-depth-blur-bokeh-lock"
-  // 11. Wave 21~23 Webtoon Consistency & Audio/Physics AI Engines (6 — Total 92 Tasks)
-  | "runner:gaze-saccade-pupil-highlight-lock"
-  | "runner:breath-frost-cigarette-smoke-plume-lock"
-  | "runner:wet-fabric-rain-translucency-drape-lock"
-  | "runner:cast-shadow-sundial-azimuth-elevation-lock"
-  | "runner:impact-debris-crater-shatter-persistence-lock"
-  | "runner:binaural-spatial-audio-foley-lufs-director"
-  // 12. Wave 24~26 Webtoon Consistency, Heraldry, Prepress & Eyetrack AI Engines (8 — Total 100 Tasks)
-  | "production:button-zipper-belt-buckle-fastener-lock"
-  | "production:speedline-impact-frame-radial-focus-lock"
-  | "production:wound-bandage-cast-healing-stage-lock"
-  | "production:heraldry-crest-guild-emblem-geometry-lock"
-  | "production:musical-instrument-fingering-bowing-lock"
-  | "production:variable-font-balloon-diamond-copyfit-lock"
-  | "production:tankobon-print-bleed-cmyk-tac300-proof-lock"
-  | "production:eyetrack-scroll-velocity-aoi-heatmap-director"
-  // 13. Wave 27~29 Traditional/Tactical/Medical/Culinary/Merch/Sentiment AI Engines (8 — Total 108 Tasks)
-  | "art-director:traditional-clothing-collar-knot-goreum-lock"
-  | "art-director:firearm-tactical-slide-ejection-finger-lock"
-  | "art-director:martial-arts-qigong-meridian-aura-trajectory-lock"
-  | "art-director:medical-icu-vital-monitor-sterile-rig-lock"
-  | "art-director:culinary-knife-pinch-grip-plating-steam-lock"
-  | "art-director:acrylic-stand-photocard-dieline-white-plate-lock"
-  | "art-director:east-asian-palace-dancheong-roof-bracket-lock"
-  | "art-director:reader-comment-sentiment-catharsis-cliff-director"
-  // 14. Wave 30~32 Creature/Urban/RTL-Shaping/AnimeSettei/OTT/Royalty AI Engines (8 — Total 116 Tasks)
-  | "localize:lunar-phase-star-conjunction-sky-lock"
-  | "localize:emoticon-24pack-chibi-proportion-spec-lock"
-  | "localize:quadruped-creature-hock-wing-membrane-lock"
-  | "localize:k-urban-convenience-metro-rooftop-prop-lock"
-  | "localize:thai-vietnamese-arabic-rtl-balloon-shaping-lock"
-  | "localize:anime-settei-3tone-color-model-sheet-lock"
-  | "localize:ott-live-action-8ep-showrunner-pitch-director"
-  | "localize:global-ip-mg-rs-royalty-waterfall-director"
-  // 15. Wave 33~35 LensOptics/DraperyBRDF/SportsBiomech/ScreentoneGpen/VTuberRPG/AudiotoonErgo AI Engines (8 — Total 124 Tasks)
-  | "cost-cap:lhd-rhd-cockpit-seatbelt-drivetrain-lock"
-  | "cost-cap:screentone-lpi-moire-gpen-hierarchy-lock"
-  | "cost-cap:anamorphic-fisheye-dutch-lens-optics-lock"
-  | "cost-cap:drapery-7folds-velvet-satin-brdf-lock"
-  | "cost-cap:sports-biomechanics-gait-grip-edge-lock"
-  | "cost-cap:vtuber-arkit52-vn-sprite-canbadge-lock"
-  | "cost-cap:gacha-ssr-splash-rpg-skill-cutscene-director"
-  | "cost-cap:audiotoon-adr-timecode-tactile-ergo-director"
-  // 16. Wave 36~38 RoFanAristocracy/CastleWaltz/HunterRaid/CyberpunkTactical/ShamanOccult/ForensicMystery AI Engines (8 — Total 132 Tasks)
-  | "cost-cap:rofan-corset-sash-signet-etiquette-lock"
-  | "cost-cap:pocket-watch-iiii-chess-baduk-board-lock"
-  | "cost-cap:castle-clockwise-stair-carriage-waltz-lock"
-  | "cost-cap:hunter-gate-raid-party-inventory-potion-lock"
-  | "cost-cap:cyberpunk-prosthetic-mecha-nvg-molle-lock"
-  | "cost-cap:shaman-gut-exorcism-talisman-onmyoji-lock"
-  | "cost-cap:forensic-luminol-blood-spatter-autopsy-director"
-  | "cost-cap:locked-room-alibi-cipher-archaeology-director"
-  // 17. Wave 39~41 Esports/Courtroom/KpopStage/Aerospace/MartialSports/FineArts/BotanyCraft/HeavyMachineryErp AI Engines (8 — Total 140 Tasks)
-  | "cost-cap:esports-hud-gamer-keyboard-mouse-lock"
-  | "cost-cap:courtroom-trial-prison-handcuff-lock"
-  | "cost-cap:kpop-stage-choreo-lightstick-iem-lock"
-  | "cost-cap:aviation-cockpit-zerog-submarine-lock"
-  | "cost-cap:archery-fencing-boxing-stance-cue-lock"
-  | "cost-cap:orchestra-piano-guitar-tea-calligraphy-lock"
-  | "cost-cap:botanical-flora-blacksmith-alchemy-director"
-  | "cost-cap:heavy-machinery-signboard-tax-erp-director"
-  // 18. Wave 42~44 DentalXray/RetroHardware/LabScience/EquestrianHorology/FilmBroadcast/CampusTabletop/AmusementSki/PropPaywall AI Engines (8 — Total 148 Tasks)
-  | "localize:dental-ophthalmology-xray-marker-lock"
-  | "localize:rotary-phone-turntable-camera-instant-lock"
-  | "localize:chemistry-microscope-centrifuge-astronomy-lock"
-  | "localize:equestrian-falconry-horology-gemstone-lock"
-  | "localize:film-slate-boom-cstand-broadcast-tally-lock"
-  | "localize:school-csat-omr-tcg-dice-mahjong-lock"
-  | "localize:amusement-coaster-ferris-camping-ski-director"
-  | "localize:hourglass-candle-scale-book-paywall-director";
+  | "ecosystem:subsurface-scattering-skin-tear-sweat-specular-lock";
 
 export interface AssistCreatorProfileSpec {
   readonly profile: AssistCreatorTaskProfile;
@@ -341,78 +261,6 @@ export const ASSIST_CREATOR_TASK_ROUTES: Readonly<
   "ecosystem:interior-room-furniture-door-hinge-geography-lock": defineRoute("ecosystem:interior-room-furniture-door-hinge-geography-lock", "실내 방 구조·가구 배치·창문 채광 방향·문 경첩(Hinge) 개폐 궤적 평면도 고정 감독", "phase6-ecosystem", "deep-architecture", "역앵글 전환 시 방문 손잡이/경첩 방향·창문 위치·책상/침대 동선이 뒤집히는 공간 작붕 차단은 Opus 5.5 심층 추론 적용", 6_144),
   "ecosystem:scroll-pace-silent-beat-panel-height-rhythm": defineRoute("ecosystem:scroll-pace-silent-beat-panel-height-rhythm", "무대사 감정 여운 컷(Silent Beat) 세로 픽셀 호흡·페이드 여백 리듬 디렉터", "phase6-ecosystem", "creative-production", "모바일 세로 스크롤에서 대사 없는 시선 교환·여운 컷의 세로 픽셀 높이(px)와 암전 그라데이션 호흡 설계는 Sonnet 5.5 적용", 4_096),
   "ecosystem:subsurface-scattering-skin-tear-sweat-specular-lock": defineRoute("ecosystem:subsurface-scattering-skin-tear-sweat-specular-lock", "역광 귀·손가락 피하산란(SSS 붉은 투과광) 및 눈물·땀방울 굴절 하이라이트 고정기", "phase6-ecosystem", "creative-production", "강한 역광 클로즈업에서 귀바퀴/손가락 끝 피하산란(SSS) 붉은 투과광과 눈물/땀방울 굴절 스페큘러 일관성 고정은 Sonnet 5.5 적용", 4_096),
-  "domain:prop-screen-ui-hologram-text-consistency": defineRoute("domain:prop-screen-ui-hologram-text-consistency", "스마트폰 화면·게임 상태창(Status Window)·홀로그램 UI·간판 텍스트/시각 연속성 고정기", "n7-llm-runner", "fast-inline", "현대물 스마트폰 채팅/배터리/시각·판타지 상태창 스탯 수치·홀로그램 UI 레이아웃 연속성 고정은 Haiku 5.5 적용", 3_072),
-  "domain:braid-ponytail-ribbon-accessory-knot-lock": defineRoute("domain:braid-ponytail-ribbon-accessory-knot-lock", "땋은 머리(Braid) 마디 수·포니테일 결속 높이·비녀/헤어핀/리본 매듭 위치 고정기", "n7-llm-runner", "fast-inline", "땋은 머리 교차 마디 개수·포니테일 높이·비녀/리본 매듭 좌우 방향이 컷마다 바뀌는 작붕 방지는 Haiku 5.5 적용", 3_072),
-  "domain:cape-cloak-hem-lining-wind-flutter-lock": defineRoute("domain:cape-cloak-hem-lining-wind-flutter-lock", "망토·코트 자락 겉감/안감(Lining) 배색·금박 문양·바람 펄럭임 위상 고정기", "n7-llm-runner", "creative-production", "망토/롱코트 겉감·안감 색상 반전 방지 및 밑단 금박 문양·바람 방향별 펄럭임 위상(Phase) 고정은 Sonnet 5.5 적용", 4_096),
-  "domain:sword-hilt-guard-gem-scabbard-engraving-lock": defineRoute("domain:sword-hilt-guard-gem-scabbard-engraving-lock", "도검 코등이(Crossguard)·자루 보석·칼집(Scabbard) 패용 위치·룬 각인 고정기", "n7-llm-runner", "creative-production", "검 코등이 비대칭 장식·폼멜 보석·칼집 패용 좌우 허리 위치·도신 룬 각인 방향 고정은 Sonnet 5.5 적용", 4_096),
-  "domain:character-age-flashback-growth-proportion-lock": defineRoute("domain:character-age-flashback-growth-proportion-lock", "과거 회상(유년기/소년기)·현재·타임스킵 연령대별 두신비·하관·흉터 타임라인 고정기", "n7-llm-runner", "creative-production", "유년기 회상과 현재 시점 전환 시 두신비(5.5~8등신)·안면 하관 비율·시대별 흉터 유무 고정은 Sonnet 5.5 적용", 4_096),
-  "domain:multi-plane-parallax-depth-blur-bokeh-lock": defineRoute("domain:multi-plane-parallax-depth-blur-bokeh-lock", "전경(Out-of-focus)·중경(인물)·원경(보케) 3평면 피사계 심도(DoF) 블러 감독", "n7-llm-runner", "deep-architecture", "전경 나뭇잎/창살·중경 인물·원경 도시 야경 보케 3평면 조리개(f-stop) 블러 반경 및 색수차 일관성 설계는 Opus 5.5 심층 추론 적용", 6_144),
-  "runner:gaze-saccade-pupil-highlight-lock": defineRoute("runner:gaze-saccade-pupil-highlight-lock", "동공 하이라이트(Catchlight) 광원 각도·사시 방지·시선 도약(Saccade) 궤적 고정기", "n7-llm-runner", "fast-inline", "양안 동공 수렴각(Vergence) 사시 작붕 방지 및 주광원 방향 캐치라이트 시계방향 각도 고정은 Haiku 5.5 적용", 3_072),
-  "runner:breath-frost-cigarette-smoke-plume-lock": defineRoute("runner:breath-frost-cigarette-smoke-plume-lock", "겨울 입김(Breath Frost)·담배 연기·찻잔 수증기 확산 농도·풍향 드리프트 연속성 고정기", "n7-llm-runner", "fast-inline", "겨울 야외 입김·담배 연기·온천 수증기의 컷 간 풍향 드리프트 각도와 투명도 감쇠율 고정은 Haiku 5.5 적용", 3_072),
-  "runner:wet-fabric-rain-translucency-drape-lock": defineRoute("runner:wet-fabric-rain-translucency-drape-lock", "우중(비/수중) 젖은 셔츠·의상 피부 밀착 주름·반투명 투과도·건조 단계 비가역 고정기", "n7-llm-runner", "creative-production", "비를 맞거나 물에 젖은 의상의 피부 밀착 텐션 주름·피부톤 비침(Translucency)·다음 컷 급속 건조 작붕 방지는 Sonnet 5.5 적용", 4_096),
-  "runner:cast-shadow-sundial-azimuth-elevation-lock": defineRoute("runner:cast-shadow-sundial-azimuth-elevation-lock", "야외 태양 방위각(Azimuth)·고도각(Elevation) 기반 인물·건물 바닥 그림자 길이·방향 고정기", "n7-llm-runner", "creative-production", "동일 시간대 야외 씬에서 태양 방위각/고도각에 따른 인물·건물 바닥 투영 그림자(Cast Shadow) 길이 배율과 각도 고정은 Sonnet 5.5 적용", 4_096),
-  "runner:impact-debris-crater-shatter-persistence-lock": defineRoute("runner:impact-debris-crater-shatter-persistence-lock", "전투 타격 바닥 크레이터·벽면 균열·유리 파편 잔해 위치 지속성(원상복구 방지) 고정기", "n7-llm-runner", "creative-production", "전투 중 파손된 바닥 크레이터·기둥 균열·깨진 유리창 파편이 다음 컷에서 멀쩡히 원상복구되는 배경 작붕 차단은 Sonnet 5.5 적용", 4_096),
-  "runner:binaural-spatial-audio-foley-lufs-director": defineRoute("runner:binaural-spatial-audio-foley-lufs-director", "무빙툰·오디오툰 3D 바이노럴 폴리(발소리/옷깃/검풍)·대사 사이드체인 더킹(-8dB)·-14 LUFS 마스터 감독", "n7-llm-runner", "deep-architecture", "컷 내 화자/타격 좌우 패닝(Binaural Panning)·폴리 사운드 레이어·성우 대사 -8dB 사이드체인 더킹·-14 LUFS 음량 마스터링 설계는 Opus 5.5 심층 추론 적용", 6_144),
-  "production:button-zipper-belt-buckle-fastener-lock": defineRoute("production:button-zipper-belt-buckle-fastener-lock", "의상 여밈 방향(남성 좌상우하·여성 우상좌하·한복 동정)·벨트 버클·지퍼 슬라이더 고정기", "storyboard-production", "fast-inline", "남성복/여성복/전통복 앞여밈 겹침 방향(Left-over-Right) 및 벨트 버클 프롱 방향 좌우 반전 차단은 Haiku 5.5 적용", 3_072),
-  "production:speedline-impact-frame-radial-focus-lock": defineRoute("production:speedline-impact-frame-radial-focus-lock", "집중선(Focus Line) 수렴 중심점·배경 유선(Speed Line) 각도·흑백 임팩트 프레임 감독", "storyboard-production", "fast-inline", "방사형 집중선 수렴 중심(얼굴/타격점) 이탈 방지 및 속도선 벡터 각도·흑백 반전 임팩트 프레임 설계는 Haiku 5.5 적용", 3_072),
-  "production:wound-bandage-cast-healing-stage-lock": defineRoute("production:wound-bandage-cast-healing-stage-lock", "붕대 감긴 방향·깁스/안대 착용 부위·회차별 상처 회복 단계(출혈→봉합→붕대→흉터) 타임라인 고정기", "storyboard-production", "creative-production", "붕대 나선 감김 방향·안대/깁스 좌우 위치·회차 경과에 따른 상처 치유 단계 역행 방지는 Sonnet 5.5 적용", 4_096),
-  "production:heraldry-crest-guild-emblem-geometry-lock": defineRoute("production:heraldry-crest-guild-emblem-geometry-lock", "가문 문장(Heraldry Crest)·황실 국장·길드 엠블럼·교복 배지 기하 도안 및 봉랍 반전 방지기", "storyboard-production", "creative-production", "공작가/황실 문장 방패 분할·사자/독수리 방향(Dexter/Sinister)·깃발/봉랍/마차 문장 좌우 반전 차단은 Sonnet 5.5 적용", 4_096),
-  "production:musical-instrument-fingering-bowing-lock": defineRoute("production:musical-instrument-fingering-bowing-lock", "바이올린(좌턱/우손 활)·피아노 건반 옥타브·기타 프렛·플루트 연주 파지 해부학 고정기", "storyboard-production", "creative-production", "현악기/건반악기/관악기 연주 컷에서 활 쥐는 손(오른손)과 운지 손(왼손)이 좌우 반전되는 고증 오류 차단은 Sonnet 5.5 적용", 4_096),
-  "production:variable-font-balloon-diamond-copyfit-lock": defineRoute("production:variable-font-balloon-diamond-copyfit-lock", "말풍선 내부 다이아몬드 줄바꿈(Diamond Rag)·가변 폰트 자폭(wdth)/굵기(wght) 광학 조판 고정기", "storyboard-production", "creative-production", "말풍선 타원 곡률에 맞춘 가운데 줄이 길고 첫/끝줄이 짧은 다이아몬드 행갈이 및 가변 폰트 자폭 보간은 Sonnet 5.5 적용", 4_096),
-  "production:tankobon-print-bleed-cmyk-tac300-proof-lock": defineRoute("production:tankobon-print-bleed-cmyk-tac300-proof-lock", "세로 웹툰 → 종이 단행본(A5/신서판) 재편집 컷 분할·재단선(Bleed 3mm)·CMYK TAC≤300% 감리 감독", "storyboard-production", "deep-architecture", "세로 스크롤 원고의 단행본 페이지네이션 컷 재배치·안쪽 제책 여백(Gutter)·리치블랙 TAC 300% 인쇄 감리는 Opus 5.5 심층 추론 적용", 6_144),
-  "production:eyetrack-scroll-velocity-aoi-heatmap-director": defineRoute("production:eyetrack-scroll-velocity-aoi-heatmap-director", "모바일 스크롤 속도(px/s) 감속 구간·아이트래킹 관심영역(AOI 1→2→3) 시선 도약 스캔패스 총괄 감독", "storyboard-production", "deep-architecture", "첫 시선 고정점(1st Fixation)→말풍선→액션 타격점 Z-스캔패스 설계 및 Fast-Skim 이탈 절벽 방지는 Opus 5.5 심층 추론 적용", 6_144),
-  "art-director:traditional-clothing-collar-knot-goreum-lock": defineRoute("art-director:traditional-clothing-collar-knot-goreum-lock", "한복(우임·동정·고름)·기모노(우전)·한푸(교령우임) 전통복식 여밈 방향 및 좌임(수의) 작붕 방지기", "art-director", "fast-inline", "동아시아 전통복식(한복·기모노·한푸) 착용 시 좌측 옷깃이 위로 올라오는 우임 원칙 및 매듭 고정은 Haiku 5.5 적용", 3_072),
-  "art-director:firearm-tactical-slide-ejection-finger-lock": defineRoute("art-director:firearm-tactical-slide-ejection-finger-lock", "총기 탄피 배출구(우측)·슬라이드 후퇴고정·비사격 방아쇠 울외 손가락(Trigger Discipline) 고정기", "art-director", "fast-inline", "현대/느와르/헌터물 총기 탄피 배출구 좌우 반전 차단 및 슬라이드 스톱·방아쇠 울외 검지 고정은 Haiku 5.5 적용", 3_072),
-  "art-director:martial-arts-qigong-meridian-aura-trajectory-lock": defineRoute("art-director:martial-arts-qigong-meridian-aura-trajectory-lock", "무협 내공 단전(기해혈)·12경맥 기혈 발광·왼손 검결(Jianjue)·보법 무게중심 고정 디렉터", "art-director", "creative-production", "무협 운기조식/검기 발현 시 경맥 경로·내공 오러 색상·왼손 검결 수인·하체 보법 중심 고정은 Sonnet 5.5 적용", 4_096),
-  "art-director:medical-icu-vital-monitor-sterile-rig-lock": defineRoute("art-director:medical-icu-vital-monitor-sterile-rig-lock", "중환자실(ICU) 바이탈 모니터(ECG/SpO2/ABP 수치)·기관삽관·수술실 무균 가운/메스 파지 고정 디렉터", "art-director", "creative-production", "의학/스릴러 웹툰 ICU 모니터 파형/수치 정합성·멸균 구역 접촉 금지·무영등 반사 고정은 Sonnet 5.5 적용", 4_096),
-  "art-director:culinary-knife-pinch-grip-plating-steam-lock": defineRoute("art-director:culinary-knife-pinch-grip-plating-steam-lock", "요리 셰프 나이프 핀치 그립·왼손 고양이손(Claw Grip)·플레이팅 소스·김(Steam) 레이어 고정기", "art-director", "creative-production", "요리/카페 웹툰 칼 파지 해부학·도마 위 재료 단면·음식 수증기 및 글레이즈 광택 고정은 Sonnet 5.5 적용", 4_096),
-  "art-director:acrylic-stand-photocard-dieline-white-plate-lock": defineRoute("art-director:acrylic-stand-photocard-dieline-white-plate-lock", "웹툰 IP 아크릴 스탠드 칼선(2mm 오프셋)·화이트 백판·발판 결합 홈(12×3mm)·홀로그램 포토카드 설계기", "art-director", "creative-production", "아크릴 스탠드 레이저 칼선(CutLine)·배면 백판(0.2mm 축소)·3T 발판 꽂이 공차·포토카드 R3 재단선 설계는 Sonnet 5.5 적용", 4_096),
-  "art-director:east-asian-palace-dancheong-roof-bracket-lock": defineRoute("art-director:east-asian-palace-dancheong-roof-bracket-lock", "동아시아 궁궐/사찰 목조건축 공포(포작)·추녀마루 잡상·단청 오방색(뇌록색)·기와 골 원근 총괄 감독", "art-director", "deep-architecture", "사극/무협 전통 건축물의 다포 공포 구조·처마 반전 곡률·단청 뇌록색/석간주 배색·기와 골 소실점 감리는 Opus 5.5 심층 추론 적용", 6_144),
-  "art-director:reader-comment-sentiment-catharsis-cliff-director": defineRoute("art-director:reader-comment-sentiment-catharsis-cliff-director", "연재 직후 예상 독자 댓글 감성(고구마 피로도 vs 사이다 카타르시스)·별점 방어 대사 처방 총괄 감독", "art-director", "deep-architecture", "회차별 독자 고구마 누적 피로도와 사이다 해소 비율 시뮬레이션 및 캐릭터 붕괴/별점 하락 방어 처방은 Opus 5.5 심층 추론 적용", 6_144),
-  "localize:lunar-phase-star-conjunction-sky-lock": defineRoute("localize:lunar-phase-star-conjunction-sky-lock", "초승달/그믐달 어두운 면(지구조) 내부 별 침범(Star-in-Moon) 작붕 차단 및 달 볼록면 광원 고정기", "localize", "fast-inline", "초승달 안쪽 그림자 영역에 배경 별이 찍히는 천문학 작붕 차단 및 달 위상 연속성 고정은 Haiku 5.5 적용", 3_072),
-  "localize:emoticon-24pack-chibi-proportion-spec-lock": defineRoute("localize:emoticon-24pack-chibi-proportion-spec-lock", "카카오/라인/OGQ 웹툰 캐릭터 2.5등신 SD 치비 이모티콘 24종(360×360px 24fps) 기획 고정기", "localize", "fast-inline", "웹툰 캐릭터의 시그니처 표정 기반 2.5등신 SD 이모티콘 24종 구성 및 다크모드 외곽선 시인성 검증은 Haiku 5.5 적용", 3_072),
-  "localize:quadruped-creature-hock-wing-membrane-lock": defineRoute("localize:quadruped-creature-hock-wing-membrane-lock", "드래곤/마수/늑대/전투마 뒷다리 발목 관절(Hock)·지행성 보행·날개 4지 비막 접힘 해부학 고정 디렉터", "localize", "creative-production", "사족보행 동물/신수의 뒷다리 발목(Hock) 꺾임 방향과 드래곤 날개 손가락 비막 접힘 구조 고정은 Sonnet 5.5 적용", 4_096),
-  "localize:k-urban-convenience-metro-rooftop-prop-lock": defineRoute("localize:k-urban-convenience-metro-rooftop-prop-lock", "한국형 일상 공간(지하철 7인석/스크린도어·편의점 파라솔·옥탑방 녹색 우레탄·교실 채광) 고증 디렉터", "localize", "creative-production", "K-웹툰 특유의 한국 도시/학원/주거 공간 비례와 소품 배치가 컷마다 달라지는 배경 오류 차단은 Sonnet 5.5 적용", 4_096),
-  "localize:thai-vietnamese-arabic-rtl-balloon-shaping-lock": defineRoute("localize:thai-vietnamese-arabic-rtl-balloon-shaping-lock", "태국어/베트남어 2단 성조 잘림 방지(행간 155%)·아랍어 RTL 말풍선 순서 미러링(흉터 보존) 디렉터", "localize", "creative-production", "동남아 복합 성조 문자 상하단 클리핑 방지 및 중동 RTL 말풍선 순서 역전·캐릭터 비대칭 보존은 Sonnet 5.5 적용", 4_096),
-  "localize:anime-settei-3tone-color-model-sheet-lock": defineRoute("localize:anime-settei-3tone-color-model-sheet-lock", "웹툰 그라데이션 원고 → TV 애니메이션 3단 셀 채색 지정표(Normal/1-Shadow/Hi HEX) 변환 디렉터", "localize", "creative-production", "웹툰 원작 애니메이션화 시 브러시 그라데이션을 셀 작화용 노멀/그림자/하이라이트 3단 색지정표로 변환은 Sonnet 5.5 적용", 4_096),
-  "localize:ott-live-action-8ep-showrunner-pitch-director": defineRoute("localize:ott-live-action-8ep-showrunner-pitch-director", "웹툰 원작 넷플릭스/OTT 8부작 실사 드라마 각색 쇼러너 바이블·세트장 압축·VFX 예산 총괄 감독", "localize", "deep-architecture", "웹툰 70화 분량을 8부작 드라마 회차별 엔딩 훅과 로케이션/VFX 예산 티어로 재설계하는 바이블은 Opus 5.5 심층 추론 적용", 6_144),
-  "localize:global-ip-mg-rs-royalty-waterfall-director": defineRoute("localize:global-ip-mg-rs-royalty-waterfall-director", "글로벌 연재·출판·영상화 계약 미니멈 개런티(MG 선차감/후차감)·러닝개런티(RS) 워터폴 정산 감사 감독", "localize", "deep-architecture", "MG 선차감/후차감 수식 비교와 2차 저작물 권리 귀속·RS 정산 워터폴 시뮬레이션은 Opus 5.5 심층 추론 적용", 6_144),
-  "cost-cap:lhd-rhd-cockpit-seatbelt-drivetrain-lock": defineRoute("cost-cap:lhd-rhd-cockpit-seatbelt-drivetrain-lock", "차량 좌우핸들(LHD/RHD)·3점식 안전벨트 대각선·오토바이 스로틀/클러치·자전거 우측 체인링 고정기", "core-dialog", "fast-inline", "운전석 좌우핸들·안전벨트 어깨 대각선·오토바이/자전거 구동계 좌우 반전 차단은 Haiku 5.5 적용", 3_072),
-  "cost-cap:screentone-lpi-moire-gpen-hierarchy-lock": defineRoute("cost-cap:screentone-lpi-moire-gpen-hierarchy-lock", "만화 망점 스크린톤(60L 45° 모아레 방지)·G펜(실루엣 4.5px)/마루펜(내부 1.4px) 선굵기 위계 고정기", "core-dialog", "fast-inline", "모바일 축소 시 망점 모아레 간섭 방지 및 G펜/마루펜 3단 선굵기 위계 고정은 Haiku 5.5 적용", 3_072),
-  "cost-cap:anamorphic-fisheye-dutch-lens-optics-lock": defineRoute("cost-cap:anamorphic-fisheye-dutch-lens-optics-lock", "시네마틱 렌즈 광학(아나모픽 2x 타원 보케·8mm 어안 5점 투시·200mm 망원 압축·스플릿 디옵터) 디렉터", "core-dialog", "creative-production", "아나모픽 수평 플레어·어안 구면 격자·망원 공간 압축·더치 틸트 중력 분리는 Sonnet 5.5 적용", 4_096),
-  "cost-cap:drapery-7folds-velvet-satin-brdf-lock": defineRoute("cost-cap:drapery-7folds-velvet-satin-brdf-lock", "번 호가스 7대 의상 주름(파이프·지그재그·나선·반잠금) 인장 기점 및 벨벳·실크·시스루 재질 BRDF 디렉터", "core-dialog", "creative-production", "관절 굴곡 주름 기점과 벨벳 역프레넬·실크 이방성 하이라이트·시스루 접선 불투명도 설계는 Sonnet 5.5 적용", 4_096),
-  "cost-cap:sports-biomechanics-gait-grip-edge-lock": defineRoute("cost-cap:sports-biomechanics-gait-grip-edge-lock", "스포츠·액션 인체역학(질주 교차보행·배구 활시위 스파이크·농구 가이드핸드·피겨 에지·볼링 그립) 고증 디렉터", "core-dialog", "creative-production", "질주 시 같은 쪽 팔다리 동시 전진 작붕 차단 및 구기/빙상/무도 종목별 파지·축발 고증은 Sonnet 5.5 적용", 4_096),
-  "cost-cap:vtuber-arkit52-vn-sprite-canbadge-lock": defineRoute("cost-cap:vtuber-arkit52-vn-sprite-canbadge-lock", "웹툰 IP 버튜버(Live2D ARKit 52)·비주얼노벨 스탠딩(3단 눈깜빡임/5모음)·58mm 캔배지/렌티큘러 디렉터", "core-dialog", "creative-production", "버튜버 블렌드셰이프·비주얼노벨 표정 파츠 시트·캔배지 6mm 말림 도련·렌티큘러 설계는 Sonnet 5.5 적용", 4_096),
-  "cost-cap:gacha-ssr-splash-rpg-skill-cutscene-director": defineRoute("cost-cap:gacha-ssr-splash-rpg-skill-cutscene-director", "웹툰 원작 수집형 RPG 게임 SSR 5평면 스플래시 아트·3초 궁극기 컷신·타격 히트스톱 총괄 감독", "core-dialog", "deep-architecture", "웹툰 캐릭터의 모바일 RPG SSR 가챠 일러스트 5평면 레이어 분리와 3초 필살기 연출 설계는 Opus 5.5 심층 추론 적용", 6_144),
-  "cost-cap:audiotoon-adr-timecode-tactile-ergo-director": defineRoute("cost-cap:audiotoon-adr-timecode-tactile-ergo-director", "오디오웹툰 성우 ADR 타임코드 대본·시각장애인 촉각 그래픽 양각선(2.5mm)·작가 손목 필압 피로도 총괄 감독", "core-dialog", "deep-architecture", "성우 호흡/마이크 거리 타임코드 대본·점자 촉각 그래픽 단순화·주간 70컷 펜 터치 예산 관리는 Opus 5.5 심층 추론 적용", 6_144),
-  "cost-cap:rofan-corset-sash-signet-etiquette-lock": defineRoute("cost-cap:rofan-corset-sash-signet-etiquette-lock", "로판 코르셋 전면 버스(Busk)/후면 레이싱·대훈장 어깨띠(우어깨→좌골반)·인장반지 음각·찻잔 노핑키 고정기", "core-dialog", "fast-inline", "로판 복식 코르셋 앞뒤·훈장띠 대각선·인장반지 음각·다과회 찻잔 파지 에티켓 고정은 Haiku 5.5 적용", 3_072),
-  "cost-cap:pocket-watch-iiii-chess-baduk-board-lock": defineRoute("cost-cap:pocket-watch-iiii-chess-baduk-board-lock", "로마자 시계 4시(IIII) 표기·체스판 우하단 백색칸(White-on-Right)·바둑돌 검중지 파지·트럼프 인덱스 고정기", "core-dialog", "fast-inline", "회중시계 IIII 표기·체스판 h1 백색칸·바둑돌 착점 손모양·트럼프 부채꼴 인덱스 고정은 Haiku 5.5 적용", 3_072),
-  "cost-cap:castle-clockwise-stair-carriage-waltz-lock": defineRoute("cost-cap:castle-clockwise-stair-carriage-waltz-lock", "중세 성탑 시계방향 나선계단·4두 마차 작은 앞바퀴/C스프링·무도회 왈츠 프레임(남성 오른손=좌견갑골) 디렉터", "core-dialog", "creative-production", "성탑 나선계단 회전방향·마차 앞뒷바퀴 크기차·왈츠 남녀 손 위치·스테인드글라스 색광 투영은 Sonnet 5.5 적용", 4_096),
-  "cost-cap:hunter-gate-raid-party-inventory-potion-lock": defineRoute("cost-cap:hunter-gate-raid-party-inventory-potion-lock", "헌터 등급별 게이트 색상·5인 던전 레이드 진형·아공간 인벤토리 금빛 파문·포션병 액체 수평면(Meniscus) 디렉터", "core-dialog", "creative-production", "게이트 등급 스펙트럼·탱딜힐 5인 파티 공간 진형·아공간 차폐 평면·포션 액체 중력 수평 고정은 Sonnet 5.5 적용", 4_096),
-  "cost-cap:cyberpunk-prosthetic-mecha-nvg-molle-lock": defineRoute("cost-cap:cyberpunk-prosthetic-mecha-nvg-molle-lock", "사이버펑크 신경포트/기계의수 파팅라인·강화복 어깨장갑 자기충돌 방지·방탄복 탄창 방향·4안 야투경 디렉터", "core-dialog", "creative-production", "의체 결합부·강화복 관절 가동범위·전술 방탄복 탄창 삽탄 방향·야투경 녹색 반사광은 Sonnet 5.5 적용", 4_096),
-  "cost-cap:shaman-gut-exorcism-talisman-onmyoji-lock": defineRoute("cost-cap:shaman-gut-exorcism-talisman-onmyoji-lock", "한국 무속 왼손 칠성방울/오른손 부채·괴황지 경면주사 부적·구마 사제 보라 영대·음양사 구자수인 고증 디렉터", "core-dialog", "creative-production", "무당 방울/부채 좌우 지물·부적 탄화 발광·구마 사제 영대/십자가·구자호신법 수인 고정은 Sonnet 5.5 적용", 4_096),
-  "cost-cap:forensic-luminol-blood-spatter-autopsy-director": defineRoute("cost-cap:forensic-luminol-blood-spatter-autopsy-director", "과학수사 루미놀 425nm 청백색 발광·증거 번호판 위치 불변·취조실 단방향 거울 명암·폴리그라프 총괄 감독", "core-dialog", "deep-architecture", "루미놀 혈흔 반응 파장·사건현장 증거텐트 평면도·취조실 거울 물리 조건·거짓말탐지기 감리는 Opus 5.5 심층 추론 적용", 6_144),
-  "cost-cap:locked-room-alibi-cipher-archaeology-director": defineRoute("cost-cap:locked-room-alibi-cipher-archaeology-director", "추리물 밀실 트릭 평면도·알리바이 타임테이블·레터로킹 암호봉인·유적 발굴 격자/미술품 UV 감정 총괄 감독", "core-dialog", "deep-architecture", "밀실 건축 기하 트릭·시야각/열차 알리바이 매트릭스·고전 암호/미술품 UV 형광 감정은 Opus 5.5 심층 추론 적용", 6_144),
-
-  // 17. Wave 39~41 Esports/Courtroom/KpopStage/Aerospace/MartialSports/FineArts/BotanyCraft/HeavyMachineryErp AI Engines (8)
-  "cost-cap:esports-hud-gamer-keyboard-mouse-lock": defineRoute("cost-cap:esports-hud-gamer-keyboard-mouse-lock", "프로게이머 e스포츠 중계 HUD 킬로그/미니맵 시야 연속성 & 왼손 키보드(WASD/QWER)·오른손 마우스 그립 고정기", "core-dialog", "fast-inline", "중계 화면 킬스코어/골드/미니맵 안개 일치 및 게이머 왼손 키보드·오른손 마우스 좌우 반전 차단은 Haiku 5.5로 즉각 검증", 2_560),
-  "cost-cap:courtroom-trial-prison-handcuff-lock": defineRoute("cost-cap:courtroom-trial-prison-handcuff-lock", "한국 형사법정 좌측 검사석/우측 변호인석 배치·구치소 아크릴 타공 통화구·수갑 열쇠구멍 및 경찰 바디캠 고정기", "core-dialog", "fast-inline", "법정 판사석/방청석 시점별 검사·변호인석 반전 방지 및 구치소 수용번호 명찰·수갑 결박 해부학은 Haiku 5.5 적용", 2_560),
-  "cost-cap:kpop-stage-choreo-lightstick-iem-lock": defineRoute("cost-cap:kpop-stage-choreo-lightstick-iem-lock", "K-POP 아이돌 커스텀 인이어(IEM) 귀뒤 루프·볼 헤드셋 마이크·5/7인조 V자 칼군무·응원봉 파도/DMX 레이저 디렉터", "core-dialog", "creative-production", "아이돌 무대 인이어/마이크 착용·군무 대형 블로킹·객석 블루투스 응원봉 발광 연출은 Sonnet 5.5 적용", 4_096),
-  "cost-cap:aviation-cockpit-zerog-submarine-lock": defineRoute("cost-cap:aviation-cockpit-zerog-submarine-lock", "항공기 좌 기장석/우 부기장석·전투기 애프터버너 마하 다이아몬드·우주 무중력 구형 물방울·잠수함 적색조명 디렉터", "core-dialog", "creative-production", "항공 조종석 좌우·초음속 충격파 마디·무중력 표면장력·잠수함 전투조명/범선 풍향기 일치는 Sonnet 5.5 적용", 4_096),
-  "cost-cap:archery-fencing-boxing-stance-cue-lock": defineRoute("cost-cap:archery-fencing-boxing-stance-cue-lock", "국궁(엄지 깍지+우측 화살) vs 양궁(3지+좌측 화살)·펜싱 3종목 유효면·복싱 스탠스·당구 브릿지/클라이밍 매듭 디렉터", "core-dialog", "creative-production", "동서양 궁술 화살 거치 좌우 구분·펜싱 장비·격투기 오소독스/사우스포 반전 차단은 Sonnet 5.5 적용", 4_096),
-  "cost-cap:orchestra-piano-guitar-tea-calligraphy-lock": defineRoute("cost-cap:orchestra-piano-guitar-tea-calligraphy-lock", "88건반 피아노 검은건반(2-3 주기)·기타 프렛/드럼 교차 팔·오케스트라 지휘·다도 다완 회전·서예 쌍구법 디렉터", "core-dialog", "creative-production", "피아노/기타/드럼 연주 해부학·동양 다도/소믈리에 매너·서예 쌍구법/물레 반시계 회전 고증은 Sonnet 5.5 적용", 4_096),
-  "cost-cap:botanical-flora-blacksmith-alchemy-director": defineRoute("cost-cap:botanical-flora-blacksmith-alchemy-director", "벚꽃 5꽃잎 끝 홈/단풍잎·대나무 빈 단면·대장간 왼손 집게/오른손 해머·스테인드글라스 투영광·연금술 총괄 감독", "core-dialog", "deep-architecture", "식물 계절 해부학·대장간 담금질/테일러 가봉·성당 색수차 투영광·마탑 연금술 기구 감리는 Opus 5.5 심층 추론 적용", 6_144),
-  "cost-cap:heavy-machinery-signboard-tax-erp-director": defineRoute("cost-cap:heavy-machinery-signboard-tax-erp-director", "굴착기 3절 유압 링크/전철 팬터그래프·네온사인 유리관/간판 외계어 차단·여권 MRZ·웹툰 3.3% 세무/어시 ERP 총괄 감독", "core-dialog", "deep-architecture", "중장비 기구학·배경 한글 간판 외계어 방지·여권/화폐 소품·웹툰 스튜디오 세무/어시 정산 ERP는 Opus 5.5 심층 추론 적용", 6_144),
-
-  // 18. Wave 42~44 DentalXray/RetroHardware/LabScience/EquestrianHorology/FilmBroadcast/CampusTabletop/AmusementSki/PropPaywall AI Engines (8)
-  "localize:dental-ophthalmology-xray-marker-lock": defineRoute("localize:dental-ophthalmology-xray-marker-lock", "치과 치경 반사·안과 세극등·정형외과 X-ray 좌우 납 마커(L/R) 반전 차단 및 구급차 제세동기 패들 위치 고정기", "core-dialog", "fast-inline", "치과/안과 검진 기구·X-ray 좌우 마커·AED 패들 대각선 부착 위치 고정은 Haiku 5.5로 즉각 검증", 2_560),
-  "localize:rotary-phone-turntable-camera-instant-lock": defineRoute("localize:rotary-phone-turntable-camera-instant-lock", "다이얼 전화기 4시 핑거스톱·LP 턴테이블 우측 톤암·필름 카메라 우측 와인딩 레버·폴라로이드 하단 여백 고정기", "core-dialog", "fast-inline", "다이얼 전화기·타자기·LP 턴테이블 톤암·필름 카메라·즉석사진 하단 여백 좌우/상하 반전 방지는 Haiku 5.5 적용", 2_560),
-  "localize:chemistry-microscope-centrifuge-astronomy-lock": defineRoute("localize:chemistry-microscope-centrifuge-astronomy-lock", "화학 뷰렛 적정/흄후드·현미경 대물렌즈 배율 색띠·원심분리기 대칭 밸런스·적도의 망원경 추봉/일기도 디렉터", "core-dialog", "creative-production", "이공계 실험실 초자류·현미경 배율·원심분리기 대칭·천체망원경 및 일기도 고저기압 고증은 Sonnet 5.5 적용", 4_096),
-  "localize:equestrian-falconry-horology-gemstone-lock": defineRoute("localize:equestrian-falconry-horology-gemstone-lock", "승마 발볼 등자 밟기·매사냥 왼손 시치·시계 맞물린 기어 반대 회전·보석 프롱(4발/6발) 수량·조향사 디렉터", "core-dialog", "creative-production", "승마 등자 발볼 지지·매사냥 토시·스팀펑크 기어 회전 물리·보석 프롱 수량 고정은 Sonnet 5.5 적용", 4_096),
-  "localize:film-slate-boom-cstand-broadcast-tally-lock": defineRoute("localize:film-slate-boom-cstand-broadcast-tally-lock", "영화 촬영장 슬레이트 Scene/Take 일치·붐마이크·C-스탠드 우측 조임 법칙·부조정실 녹색 프리뷰/적색 탈리 디렉터", "core-dialog", "creative-production", "촬영장 슬레이트·C-스탠드 모래주머니·방송국 부조정실 프리뷰/프로그램 모니터 일치는 Sonnet 5.5 적용", 4_096),
-  "localize:school-csat-omr-tcg-dice-mahjong-lock": defineRoute("localize:school-csat-omr-tcg-dice-mahjong-lock", "한국 수능 OMR 답안지/학사모 술 방향·TCG 카드 90도 탭·주사위 마주보는 면 합(7/21)·마작 13패 고정 디렉터", "core-dialog", "creative-production", "수능 OMR/아날로그 시계·TCG 매트/탭 상태·주사위 마주보는 면 규칙·마작 손패 13장 고정은 Sonnet 5.5 적용", 4_096),
-  "localize:amusement-coaster-ferris-camping-ski-director": defineRoute("localize:amusement-coaster-ferris-camping-ski-director", "롤러코스터 3륜 업스톱 휠·대관람차 곤돌라 중력 수평·인형뽑기 3발 집게·캠핑 텐트 45도 팩·스노보드 스탠스 총괄 감독", "core-dialog", "deep-architecture", "유원지 어트랙션 기구학·관람차 중력 수평·캠핑/설상 스포츠 장비 고증은 Opus 5.5 심층 추론 적용", 6_144),
-  "localize:hourglass-candle-scale-book-paywall-director": defineRoute("localize:hourglass-candle-scale-book-paywall-director", "모래시계 34도 안식각·기울어진 촛대 수직 불꽃·천칭 저울·펼친 책 M자 곡면 왜곡 및 유료 쿠키 전환율 총괄 감독", "core-dialog", "deep-architecture", "모래시계/촛불/천칭/우산 물리·펼친 책 제본선 왜곡 투영·유료 미리보기 전환 훅 설계는 Opus 5.5 심층 추론 적용", 6_144),
 });
 
 export interface ResolvedCreatorTaskRoute extends AssistCreatorTaskRoute {
