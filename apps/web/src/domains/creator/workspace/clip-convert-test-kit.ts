@@ -1,0 +1,257 @@
+/** `.clip` 변환기 시험들이 함께 쓰는 문서·레이어·벡터 객체 픽스처. */
+import {
+  CLIP_BRUSH_EFFECTOR_COLUMNS,
+  CLIP_BRUSH_EFFECTOR_FLAG,
+  CLIP_BRUSH_INTEGER_DEFAULTS,
+  CLIP_BRUSH_VALUE_DEFAULTS,
+  type ClipBrushEffector,
+  type ClipBrushEffectorColumn,
+  type ClipBrushIntegerColumn,
+  type ClipBrushStyle,
+  type ClipBrushValueColumn,
+} from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document";
+import {
+  CLIP_VECTOR_OBJECT_FLAG,
+  CLIP_VECTOR_POINT_VALUE,
+  type ClipDocumentImportResult,
+  type ClipFillStyle,
+  type ClipLayer,
+  type ClipLayerKind,
+  type ClipVectorList,
+  type ClipVectorObject,
+} from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+
+const CANVAS = {
+  id: 1,
+  unit: "px" as const,
+  unitCode: 0,
+  widthValue: 1000,
+  heightValue: 800,
+  resolution: 72,
+  width: 1000,
+  height: 800,
+  sizeSource: "pixel-unit" as const,
+  rootFolderId: 1,
+  defaultColorType: 0,
+  channelBytes: 1,
+};
+
+export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number; readonly kind: ClipLayerKind }): ClipLayer {
+  return {
+    id: partial.index + 1,
+    parentIndex: null,
+    depth: 0,
+    layerType: 0,
+    name: `레이어 ${partial.index + 1}`,
+    uuid: null,
+    visible: true,
+    effectiveVisible: true,
+    visibilityRaw: 1,
+    editLocked: false,
+    transparencyLocked: false,
+    positionLocked: false,
+    imageLocked: false,
+    lockRaw: 0,
+    clipToBelow: false,
+    folderFlags: 0,
+    folderCollapsed: false,
+    opacity: 1,
+    opacityRaw: 256,
+    compositeRaw: 0,
+    compositeMode: "normal",
+    passThrough: false,
+    placement: {
+      layerOffsetX: 0,
+      layerOffsetY: 0,
+      renderOffsetX: 0,
+      renderOffsetY: 0,
+      maskOffsetX: 0,
+      maskOffsetY: 0,
+      maskRenderOffsetX: 0,
+      maskRenderOffsetY: 0,
+      drawToRenderOffscreenType: null,
+    },
+    drawColor: null,
+    drawColorEnabled: false,
+    expressionColor: null,
+    extent: null,
+    colorMode: null,
+    initialPixel: null,
+    pixels: null,
+    storedBlocks: null,
+    mask: null,
+    text: null,
+    vector: null,
+    effectsAttached: false,
+    effects: null,
+    adjustment: null,
+    gradient: null,
+    ...partial,
+  };
+}
+
+export function clipDocument(layers: readonly ClipLayer[], styles: Partial<Pick<ClipDocumentImportResult, "brushStyles" | "fillStyles">> = {}): ClipDocumentImportResult {
+  return {
+    format: "clip-document",
+    specProfile: "clip-secondary-spec",
+    canvas: CANVAS,
+    layers,
+    previewPng: null,
+    warnings: [],
+    unsupported: [],
+    diagnosticCounts: { warnings: {}, unsupported: {} },
+    source: { byteLength: 1234, sha256: "00".repeat(32) },
+    brushStyles: null,
+    fillStyles: null,
+    ...styles,
+  };
+}
+
+export const stubEncoder = async (rgba: Uint8Array, width: number, height: number): Promise<string> =>
+  `data:image/png;base64,STUB-${width}x${height}-${rgba.length}`;
+
+/** 부를 때마다 `id-1`, `id-2`, …를 준다. */
+export function clipIds(): () => string {
+  let next = 0;
+  return () => `id-${(next += 1)}`;
+}
+
+/** 벡터 점 하나. 적지 않은 칸은 효과가 없는 값이다. */
+export interface ClipPointSpec {
+  readonly x: number;
+  readonly y: number;
+  readonly pressure?: number;
+  readonly flags?: number;
+  /** 폭 배율. */
+  readonly width?: number;
+}
+
+type ObjectOverrides = Partial<Omit<ClipVectorObject, "points" | "kind">>;
+
+function vectorObject(kind: ClipVectorObject["kind"], points: readonly ClipPointSpec[], overrides: ObjectOverrides): ClipVectorObject {
+  const { stride, width, opacity, fade } = CLIP_VECTOR_POINT_VALUE;
+  const values = new Float32Array(points.length * stride);
+  points.forEach((point, index) => {
+    values[index * stride + width] = point.width ?? 1;
+    values[index * stride + opacity] = 1;
+    values[index * stride + fade] = 1;
+  });
+  const xs = points.map(({ x }) => x);
+  const ys = points.map(({ y }) => y);
+  return {
+    kind,
+    headerSize: 88,
+    commonSize: 72,
+    pointSize: 88,
+    commonPointSize: 88,
+    flags: 0,
+    curve: "polyline",
+    closed: false,
+    bounds: { left: Math.floor(Math.min(...xs)), top: Math.floor(Math.min(...ys)), right: Math.ceil(Math.max(...xs)) + 1, bottom: Math.ceil(Math.max(...ys)) + 1 },
+    mainColor: { r: 0, g: 0, b: 0 },
+    subColor: { r: 255, g: 255, b: 255 },
+    opacity: 1,
+    redraw: null,
+    brushStyleId: null,
+    brushSize: null,
+    fillStyleId: null,
+    lineSize: null,
+    balloonFlags: null,
+    seed: 0,
+    ...overrides,
+    points: {
+      count: points.length,
+      x: Float64Array.from(xs),
+      y: Float64Array.from(ys),
+      flags: Uint32Array.from(points, ({ flags }) => flags ?? 0),
+      pressure: Float32Array.from(points, ({ pressure }) => pressure ?? 1),
+      controls: null,
+      details: { values, segmentBounds: new Int32Array(points.length * 4), randomState: new Uint32Array(points.length), tipCounter: new Int32Array(points.length) },
+    },
+  };
+}
+
+/** 획. `brushSize`는 반지름이다. */
+export const clipStroke = (points: readonly ClipPointSpec[], brushSize = 5, overrides: ObjectOverrides = {}): ClipVectorObject =>
+  vectorObject("stroke", points, { brushStyleId: 1, brushSize, ...overrides });
+
+/** 닫힌 채움 객체. */
+export const clipFill = (points: readonly ClipPointSpec[], overrides: ObjectOverrides = {}): ClipVectorObject =>
+  vectorObject("fill", points, { closed: true, flags: CLIP_VECTOR_OBJECT_FLAG.closed, fillStyleId: 1, ...overrides });
+
+/** 닫힌 말풍선. 테두리는 주 색, 안쪽은 보조 색이고 `lineSize`는 반지름이다. */
+export const clipBalloon = (points: readonly ClipPointSpec[], balloonFlags: number, overrides: ObjectOverrides = {}): ClipVectorObject =>
+  vectorObject("balloon", points, {
+    closed: true,
+    flags: CLIP_VECTOR_OBJECT_FLAG.closed | CLIP_VECTOR_OBJECT_FLAG.balloon,
+    brushStyleId: 1,
+    fillStyleId: 1,
+    lineSize: 2,
+    balloonFlags,
+    ...overrides,
+  });
+
+/** 왼쪽 위 (left, top)에서 시계 방향으로 도는 사각형의 네 점. */
+export const clipBox = (left: number, top: number, right: number, bottom: number): readonly ClipPointSpec[] => [
+  { x: left, y: top },
+  { x: right, y: top },
+  { x: right, y: bottom },
+  { x: left, y: bottom },
+];
+
+export const clipVectorList = (role: ClipVectorList["role"], objects: readonly ClipVectorObject[]): ClipVectorList => ({
+  id: 1,
+  role,
+  objects,
+  pointCount: objects.reduce((sum, { points }) => sum + points.count, 0),
+  truncated: false,
+});
+
+const NO_EFFECT: ClipBrushEffector = {
+  flags: 0,
+  pressureMin: 0,
+  tiltMin: 0,
+  tiltMax: 1,
+  velocityMin: 0,
+  randomMin: 0,
+  fadeMin: 0,
+  pressureGraphId: null,
+  tiltGraphId: null,
+  velocityGraphId: null,
+  pressureGraph: null,
+  tiltGraph: null,
+  velocityGraph: null,
+};
+
+/** 필압 따위와 상관없이 기본값을 그대로 쓰는 효과. 흐름처럼 켜야 쓰이는 값에 준다. */
+export const CLIP_BASE_EFFECT: ClipBrushEffector = { ...NO_EFFECT, flags: CLIP_BRUSH_EFFECTOR_FLAG.enabled };
+
+/** 필압만큼 크기가 줄어드는 효과(필압 0이면 0, 1이면 그대로). */
+export const CLIP_SIZE_BY_PRESSURE: ClipBrushEffector = {
+  ...NO_EFFECT,
+  flags: CLIP_BRUSH_EFFECTOR_FLAG.enabled | CLIP_BRUSH_EFFECTOR_FLAG.pressure,
+  pressureGraphId: 1,
+  pressureGraph: { id: 1, x: Float64Array.of(0, 1), y: Float64Array.of(0, 1) },
+};
+
+/** 굳은 원을 촘촘히 찍는 설정. 폭이 브러시 크기 그대로인 불투명한 선이 된다. */
+export function clipBrushStyle(
+  integers: Partial<Record<ClipBrushIntegerColumn, number>> = {},
+  values: Partial<Record<ClipBrushValueColumn, number>> = {},
+  effectors: Partial<Record<ClipBrushEffectorColumn, ClipBrushEffector>> = {},
+): ClipBrushStyle {
+  return {
+    id: 1,
+    effectors: { ...(Object.fromEntries(CLIP_BRUSH_EFFECTOR_COLUMNS.map((column) => [column, NO_EFFECT])) as Record<ClipBrushEffectorColumn, ClipBrushEffector>), ...effectors },
+    values: { ...CLIP_BRUSH_VALUE_DEFAULTS, ...values },
+    integers: { ...CLIP_BRUSH_INTEGER_DEFAULTS, StyleFlag: 0, AntiAlias: 0, AutoIntervalType: 4, ...integers },
+    dualStyleId: 0,
+    dualStyle: null,
+  };
+}
+
+/** 겹쳐 찍어도 진해지지 않는, 진하기가 `flow`인 설정. */
+export const clipFaintBrushStyle = (flow: number, integers: Partial<Record<ClipBrushIntegerColumn, number>> = {}): ClipBrushStyle =>
+  clipBrushStyle({ StyleFlag: 0x1000, ...integers }, { FlowBase: flow }, { FlowEffector: CLIP_BASE_EFFECT });
+
+export const clipFillStyle = (overrides: Partial<ClipFillStyle> = {}): ClipFillStyle => ({ id: 1, styleFlags: 0, antiAlias: 0, compositeMode: 0, textureDensity: 1, ...overrides });

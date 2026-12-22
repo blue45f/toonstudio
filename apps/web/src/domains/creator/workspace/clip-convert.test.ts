@@ -6,100 +6,41 @@ import { describe, expect, it } from "vitest";
 import type {
   ClipDocumentImportResult,
   ClipLayer,
-  ClipLayerKind,
+  ClipVectorContent,
+  ClipVectorObject,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { STUDIO_INK_PRESSURE_MODEL_LINEAR_RESIDUAL_PATH_V3 } from "../brush/studio-ink-pressure-model";
+import type { DrawEl } from "../studio-element-model";
 import {
   composeClipLayerMaskRgba,
   convertClipDocumentToStudioElements,
+  type StudioClipConvertOptions,
+  type StudioClipConvertResult,
+  type StudioClipLayerMedia,
 } from "./clip-convert";
+import {
+  CLIP_SIZE_BY_PRESSURE,
+  clipBalloon,
+  clipBox,
+  clipBrushStyle,
+  clipDocument,
+  clipFill,
+  clipFillStyle,
+  clipIds,
+  clipLayer,
+  clipStroke,
+  clipVectorList,
+  stubEncoder,
+} from "./clip-convert-test-kit";
 
-const CANVAS = {
-  id: 1,
-  unit: "px" as const,
-  unitCode: 0,
-  widthValue: 1000,
-  heightValue: 800,
-  resolution: 72,
-  width: 1000,
-  height: 800,
-  sizeSource: "pixel-unit" as const,
-  rootFolderId: 1,
-  defaultColorType: 0,
-  channelBytes: 1,
-};
+/** 1번 브러시가 굳은 불투명 펜인 문서의 설정. */
+const STYLES = { brushStyles: new Map([[1, clipBrushStyle()]]) };
 
-function clipLayer(partial: Partial<ClipLayer> & { readonly index: number; readonly kind: ClipLayerKind }): ClipLayer {
-  return {
-    id: partial.index + 1,
-    parentIndex: null,
-    depth: 0,
-    layerType: 0,
-    name: `레이어 ${partial.index + 1}`,
-    uuid: null,
-    visible: true,
-    effectiveVisible: true,
-    visibilityRaw: 1,
-    editLocked: false,
-    transparencyLocked: false,
-    positionLocked: false,
-    imageLocked: false,
-    lockRaw: 0,
-    clipToBelow: false,
-    folderFlags: 0,
-    folderCollapsed: false,
-    opacity: 1,
-    opacityRaw: 256,
-    compositeRaw: 0,
-    compositeMode: "normal",
-    passThrough: false,
-    placement: {
-      layerOffsetX: 0,
-      layerOffsetY: 0,
-      renderOffsetX: 0,
-      renderOffsetY: 0,
-      maskOffsetX: 0,
-      maskOffsetY: 0,
-      maskRenderOffsetX: 0,
-      maskRenderOffsetY: 0,
-      drawToRenderOffscreenType: null,
-    },
-    drawColor: null,
-    drawColorEnabled: false,
-    expressionColor: null,
-    extent: null,
-    colorMode: null,
-    initialPixel: null,
-    pixels: null,
-    storedBlocks: null,
-    mask: null,
-    text: null,
-    vector: null,
-    effectsAttached: false,
-    effects: null,
-    adjustment: null,
-    gradient: null,
-    ...partial,
-  };
-}
+const vectorContent = (strokes: readonly ClipVectorObject[]): ClipVectorContent => ({ vectorType: 0, source: "index", lists: [clipVectorList("stroke", strokes)], listsTruncated: false });
 
-function clipDocument(layers: readonly ClipLayer[]): ClipDocumentImportResult {
-  return {
-    format: "clip-document",
-    specProfile: "clip-secondary-spec",
-    canvas: CANVAS,
-    layers,
-    previewPng: null,
-    warnings: [],
-    unsupported: [],
-    diagnosticCounts: { warnings: {}, unsupported: {} },
-    source: { byteLength: 1234, sha256: "00".repeat(32) },
-    brushStyles: null,
-    fillStyles: null,
-  };
-}
-
-const stubEncoder = async (rgba: Uint8Array, width: number, height: number): Promise<string> =>
-  `data:image/png;base64,STUB-${width}x${height}-${rgba.length}`;
+/** 캔버스(1,000px)와 같은 너비의 페이지로 옮긴다. */
+const convert = (document: ClipDocumentImportResult, options: Partial<StudioClipConvertOptions> = {}): Promise<StudioClipConvertResult> =>
+  convertClipDocumentToStudioElements(document, { canvasWidth: 1000, createId: clipIds(), mediaByLayerIndex: new Map(), encodeRgba: stubEncoder, ...options });
 
 describe("convertClipDocumentToStudioElements", () => {
   it("래스터 레이어를 이미지 요소로 바꾸고 뒤쪽 레이어부터 쌓는다", async () => {
@@ -185,84 +126,112 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.elements[0]).toMatchObject({ groupId: result.groups[0]?.id });
   });
 
-  it("벡터 획을 꺾은선 요소로 바꾸고 브러시 반지름을 선 굵기로 쓴다", async () => {
-    const document = clipDocument([
-      clipLayer({
-        index: 0,
-        kind: "vector",
-        placement: {
-          layerOffsetX: 10,
-          layerOffsetY: 20,
-          renderOffsetX: 0,
-          renderOffsetY: 0,
-          maskOffsetX: 0,
-          maskOffsetY: 0,
-          maskRenderOffsetX: 0,
-          maskRenderOffsetY: 0,
-          drawToRenderOffscreenType: null,
-        },
-        vector: {
-          vectorType: 0,
-          source: "index",
-          lists: [
-            {
-              id: 1,
-              role: "stroke",
-              pointCount: 3,
-              truncated: false,
-              objects: [
-                {
-                  kind: "stroke",
-                  headerSize: 88,
-                  commonSize: 72,
-                  pointSize: 88,
-                  commonPointSize: 88,
-                  flags: 0,
-                  curve: "polyline",
-                  closed: false,
-                  bounds: { left: 0, top: 0, right: 10, bottom: 10 },
-                  mainColor: { r: 255, g: 0, b: 0 },
-                  subColor: { r: 0, g: 0, b: 0 },
-                  opacity: 1,
-                  redraw: null,
-                  brushStyleId: 0,
-                  brushSize: 3,
-                  fillStyleId: null,
-                  lineSize: null,
-                  balloonFlags: null,
-                  seed: 0,
-                  points: {
-                    count: 3,
-                    x: new Float64Array([0, 5, 10]),
-                    y: new Float64Array([0, 10, 0]),
-                    flags: new Uint32Array(3),
-                    pressure: new Float32Array([1, 0.5, 1]),
-                    controls: null,
-                    details: null,
-                  },
-                },
-              ],
-            },
-          ],
-          listsTruncated: false,
-        },
-      }),
-    ]);
-    const result = await convertClipDocumentToStudioElements(document, {
-      canvasWidth: 1000,
-      createId: () => "id-1",
-      mediaByLayerIndex: new Map(),
-      encodeRgba: stubEncoder,
-    });
-    expect(result.elements).toHaveLength(1);
+  it("벡터 획을 CSP가 찍는 폭 그대로 선 요소로 바꾼다", async () => {
+    const strokes = [
+      clipStroke([{ x: 0, y: 0 }, { x: 50, y: 100, pressure: 0.5, width: 0.5 }, { x: 100, y: 0 }], 40, { mainColor: { r: 255, g: 0, b: 0 } }),
+      clipStroke([{ x: 0, y: 0 }, { x: 50, y: 0 }], 40, { brushStyleId: 2 }),
+    ];
+    const document = clipDocument(
+      [clipLayer({ index: 0, kind: "vector", name: "선화", opacity: 0.5, placement: { ...clipLayer({ index: 0, kind: "vector" }).placement, layerOffsetX: 10, layerOffsetY: 20 }, vector: vectorContent(strokes) })],
+      { brushStyles: new Map([[1, clipBrushStyle({}, {}, { SizeEffector: CLIP_SIZE_BY_PRESSURE })], [2, clipBrushStyle({ TexturePattern: 1 })]]) },
+    );
+    const result = await convert(document, { canvasWidth: 500 });
+    expect(result.elements).toHaveLength(2);
     expect(result.elements[0]).toMatchObject({
       type: "draw",
-      points: [10, 20, 15, 30, 20, 20],
+      name: "선화",
+      opacity: 0.5,
       stroke: "#ff0000",
-      strokeWidth: 6,
-      pressures: [1, 0.5, 1],
+      strokeWidth: 40,
+      pressureModel: STUDIO_INK_PRESSURE_MODEL_LINEAR_RESIDUAL_PATH_V3,
+      outlineStroke: { version: 1 },
     });
-    expect(result.summary).toMatchObject({ vector: 1 });
+    const [first] = result.elements as readonly DrawEl[];
+    // 가운데 점의 폭은 필압 0.5와 폭 배율 0.5를 곱한 1/4이다.
+    const middle = first!.points.findIndex((value, index) => index % 2 === 0 && value === 30 && first!.points[index + 1] === 60) / 2;
+    expect([first!.pressures![0], first!.pressures![middle], first!.pressures!.at(-1)]).toEqual([1, 0.25, 1]);
+    expect(first!.points.slice(0, 2)).toEqual([5, 10]);
+    expect(first!.pressures).toHaveLength(first!.points.length / 2);
+    expect(result.summary).toMatchObject({ layers: 1, converted: 2, vector: 2, skipped: 1 });
+    expect(result.skipped).toEqual([{ layerName: "선화", kind: "벡터", reason: "브러시 질감은 복원되지 않고 일반 선으로 가져왔어요." }]);
+  });
+
+  it("채움과 말풍선 목록도 문서의 채움 설정으로 칠한다", async () => {
+    const box = clipBox(0, 0, 40, 20);
+    const lists = [clipVectorList("fill", [clipFill(box), clipFill(box, { fillStyleId: 9 })]), clipVectorList("balloon", [clipBalloon(box, 0x10)])];
+    const layer = clipLayer({ index: 0, kind: "vector", vector: { vectorType: 0, source: "index", lists, listsTruncated: false } });
+    const { elements } = await convert(clipDocument([layer], { brushStyles: new Map([[1, clipBrushStyle()]]), fillStyles: new Map([[1, clipFillStyle()]]) }));
+    expect((elements as readonly DrawEl[]).map(({ fill, stroke }) => [fill, stroke])).toEqual([["#000000", "transparent"], ["#ffffff", "transparent"], [undefined, "#000000"]]);
+  });
+
+  it("벡터 레이어의 마스크는 붙이지 않고, 실제로 가릴 때만 알린다", async () => {
+    const extent = { x: 0, y: 0, width: 2, height: 1 };
+    const mask = { extent, defaultValue: 255, values: new Uint8Array([255, 255]), storedBlocks: 1, enabled: true };
+    const convertMasked = (layerMask: ClipLayer["mask"], mediaByLayerIndex = new Map<number, StudioClipLayerMedia>()) =>
+      convert(clipDocument([clipLayer({ index: 0, kind: "vector", extent, mask: layerMask, vector: vectorContent([clipStroke([{ x: 0, y: 0 }, { x: 9, y: 0 }])]) })], STYLES), { mediaByLayerIndex });
+    const note = "레이어 마스크는 편집 요소에 적용할 수 없어 가린 부분까지 가져왔어요.";
+    const reasons = async (...input: Parameters<typeof convertMasked>): Promise<readonly string[]> => {
+      const { elements, skipped } = await convertMasked(...input);
+      expect(elements).toHaveLength(1);
+      expect(elements[0]!.maskSrc).toBeUndefined();
+      return skipped.map(({ reason }) => reason);
+    };
+    expect(await reasons(null)).toEqual([]);
+    expect(await reasons(mask)).toEqual([]);
+    expect(await reasons({ ...mask, defaultValue: 0 })).toEqual([note]);
+    expect(await reasons({ ...mask, values: new Uint8Array([255, 254]) })).toEqual([note]);
+    expect(await reasons({ ...mask, enabled: false, defaultValue: 0 })).toEqual([]);
+    // 값을 싱크로 받았으면 그 값을 보고, 받지 못했으면 가린다고 본다.
+    expect(await reasons({ ...mask, values: null })).toEqual([note]);
+    expect(await reasons({ ...mask, values: null }, new Map([[0, { mask: { extent, data: new Uint8Array([255, 255]) } }]]))).toEqual([]);
+    expect(await reasons({ ...mask, values: null }, new Map([[0, { mask: { extent, data: new Uint8Array([0, 255]) } }]]))).toEqual([note]);
+  });
+
+  it("클리핑은 요소가 하나인 레이어에만 남긴다", async () => {
+    const convertClipped = (count: number) => {
+      const strokes = Array.from({ length: count }, (_value, index) => clipStroke([{ x: 0, y: index * 9 }, { x: 9, y: index * 9 }]));
+      return convert(clipDocument([clipLayer({ index: 0, kind: "vector", clipToBelow: true, vector: vectorContent(strokes) })], STYLES));
+    };
+    const one = await convertClipped(1);
+    expect(one.elements.map((element) => element.clipBelow)).toEqual([true]);
+    expect(one.skipped).toEqual([]);
+    const several = await convertClipped(3);
+    expect(several.elements.map((element) => element.clipBelow)).toEqual([undefined, undefined, undefined]);
+    expect(several.skipped.map(({ reason }) => reason)).toEqual(["아래 레이어에 맞춰 자르는 클리핑은 요소가 여러 개인 레이어에 적용할 수 없어 빼고 가져왔어요."]);
+    // 옮길 것이 없는 레이어에는 안내할 것도 없다.
+    expect((await convertClipped(0)).skipped).toEqual([]);
+  });
+
+  it("벡터 목록이 없으면 그려 둔 이미지로, 이미지도 없으면 건너뜀으로 남긴다", async () => {
+    const empty = { vectorType: 0, source: "index", lists: [], listsTruncated: false } as const;
+    const drawn = await convert(clipDocument([clipLayer({ index: 0, kind: "vector", vector: empty, extent: { x: 0, y: 0, width: 1, height: 1 }, pixels: new Uint8Array(4) })]));
+    expect(drawn.elements).toMatchObject([{ type: "image" }]);
+    expect(drawn.summary).toMatchObject({ raster: 1, vector: 0, skipped: 1 });
+    expect((await convert(clipDocument([clipLayer({ index: 0, kind: "vector", vector: empty })]))).skipped.map(({ reason }) => reason)).toEqual(["벡터 내용을 읽지 못해 가져오지 않았어요."]);
+  });
+
+  it("벡터 목록이 잘렸으면 알린다", async () => {
+    const list = clipVectorList("stroke", [clipStroke([{ x: 0, y: 0 }, { x: 9, y: 0 }])]);
+    const reasons = async (truncated: boolean, listsTruncated: boolean): Promise<readonly string[]> =>
+      (await convert(clipDocument([clipLayer({ index: 0, kind: "vector", vector: { vectorType: 0, source: "index", lists: [{ ...list, truncated }], listsTruncated } })], STYLES))).skipped.map(({ reason }) => reason);
+    expect(await reasons(true, false)).toEqual(["벡터 목록이 잘려 일부 획이 빠졌을 수 있어요."]);
+    expect(await reasons(false, true)).toEqual(["벡터 목록이 한도를 넘어 일부가 빠졌을 수 있어요."]);
+    expect(await reasons(false, false)).toEqual([]);
+  });
+
+  it("벡터를 옮기는 도중에 취소하면 멈춘다", async () => {
+    const controller = new AbortController();
+    const strokes = Array.from({ length: 3 }, () => clipStroke([{ x: 0, y: 0 }, { x: 9, y: 0 }]));
+    const layers = [0, 1].map((index) => clipLayer({ index, kind: "vector", vector: vectorContent(strokes) }));
+    let created = 0;
+    const createId = () => {
+      created += 1;
+      controller.abort();
+      return `id-${created}`;
+    };
+    await expect(convert(clipDocument(layers, STYLES), { createId, signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    // 첫 레이어를 요소로 만들고 나서 다음 레이어로 넘어가지 않는다.
+    expect(created).toBe(3);
   });
 
   it("텍스트 묶음을 편집 가능한 텍스트 요소로 바꾼다", async () => {

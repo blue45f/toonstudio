@@ -18,15 +18,15 @@ import type {
   ClipExtent,
   ClipLayer,
   ClipLayerGradient,
-  ClipVectorObject,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { createClipPacer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-pacing";
 import type { El } from "../studio-element-model";
 import type { StudioGradientSpec } from "./gradient-engine";
 import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
-
-/** 컷 틀 말풍선의 플래그(게이트웨이 `CLIP_VECTOR_BALLOON_FLAG.frame`, 30차 개정 R1). 29차 개정까지는 도형 종류 0x410으로 가렸다. */
-const CLIP_BALLOON_FRAME_FLAG = 0x400;
+import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
+import { createClipVectorBudget } from "./clip-stroke-convert";
+import { convertClipVectorLists, type ClipVectorContext } from "./clip-vector-convert";
 
 /** 변환기가 받는 레이어 하나의 픽셀·마스크 원본(가져오기 싱크가 모은 값). */
 export interface StudioClipLayerMedia {
@@ -81,20 +81,6 @@ export interface StudioClipConvertResult {
   };
 }
 
-/** 요소에 직접 붙는 레이어 메타(ORA 가져오기와 같은 평탄한 형태). */
-interface StudioClipElementMeta {
-  readonly name?: string;
-  readonly hidden?: boolean;
-  readonly locked?: boolean;
-  readonly opacity?: number;
-  readonly blendMode?: string;
-  readonly groupId?: string;
-  readonly clipBelow?: boolean;
-  readonly alphaLocked?: boolean;
-  readonly maskSrc?: string;
-  readonly maskEnabled?: boolean;
-}
-
 /** CSP 합성 모드 id → 캔버스 합성 모드. ORA와 같은 규칙이다. */
 const CLIP_BLEND_MODES: Readonly<Record<string, string>> = {
   multiply: "multiply",
@@ -129,14 +115,6 @@ const CLIP_BLEND_APPROXIMATIONS: Readonly<Record<string, string>> = {
   "darker-color": "어두운 색",
   "lighter-color": "밝은 색",
 };
-
-function hexColor(color: { readonly r: number; readonly g: number; readonly b: number }): string {
-  const channel = (value: number): string =>
-    Math.round(Math.min(255, Math.max(0, value)))
-      .toString(16)
-      .padStart(2, "0");
-  return `#${channel(color.r)}${channel(color.g)}${channel(color.b)}`;
-}
 
 function clampInt(value: number, min: number, max: number): number {
   return Math.round(Math.min(max, Math.max(min, value)));
@@ -181,75 +159,6 @@ export function composeClipLayerMaskRgba(
   return { data, width: extent.width, height: extent.height };
 }
 
-/** 벡터 곡선 구간을 꺾은선 점으로 펼친다(2차·3차 베지에 12분할, 스플라인 8분할). */
-function flattenClipVectorPoints(
-  object: ClipVectorObject,
-): readonly { readonly x: number; readonly y: number }[] {
-  const points: { x: number; y: number }[] = [];
-  const count = object.points.count;
-  if (count === 0) return points;
-  const at = (index: number): { x: number; y: number } => ({
-    x: object.points.x[index] ?? 0,
-    y: object.points.y[index] ?? 0,
-  });
-  const push = (point: { x: number; y: number }): void => {
-    const last = points[points.length - 1];
-    if (last === undefined || last.x !== point.x || last.y !== point.y) points.push(point);
-  };
-  push(at(0));
-  const segments = object.closed ? count : count - 1;
-  for (let index = 0; index < segments; index += 1) {
-    const from = at(index);
-    const to = at((index + 1) % count);
-    const controls = object.points.controls;
-    if (object.curve === "quadratic-bezier" && controls !== null) {
-      const control = { x: controls[index * 2] ?? from.x, y: controls[index * 2 + 1] ?? from.y };
-      for (let step = 1; step <= 12; step += 1) {
-        const t = step / 12;
-        const u = 1 - t;
-        push({
-          x: u * u * from.x + 2 * u * t * control.x + t * t * to.x,
-          y: u * u * from.y + 2 * u * t * control.y + t * t * to.y,
-        });
-      }
-    } else if (object.curve === "cubic-bezier" && controls !== null) {
-      const control1 = { x: controls[index * 4] ?? from.x, y: controls[index * 4 + 1] ?? from.y };
-      const control2 = { x: controls[index * 4 + 2] ?? to.x, y: controls[index * 4 + 3] ?? to.y };
-      for (let step = 1; step <= 12; step += 1) {
-        const t = step / 12;
-        const u = 1 - t;
-        push({
-          x: u * u * u * from.x + 3 * u * u * t * control1.x + 3 * u * t * t * control2.x + t * t * t * to.x,
-          y: u * u * u * from.y + 3 * u * u * t * control1.y + 3 * u * t * t * control2.y + t * t * t * to.y,
-        });
-      }
-    } else if (object.curve === "spline") {
-      // Catmull-Rom: 이웃 점으로 접선을 만든다.
-      const before = at((index - 1 + count) % count);
-      const after = at((index + 2) % count);
-      for (let step = 1; step <= 8; step += 1) {
-        const t = step / 8;
-        const t2 = t * t;
-        const t3 = t2 * t;
-        push({
-          x: 0.5 * (2 * from.x + (to.x - before.x) * t + (2 * before.x - 5 * from.x + 4 * to.x - after.x) * t2 + (3 * from.x - before.x - 3 * to.x + after.x) * t3),
-          y: 0.5 * (2 * from.y + (to.y - before.y) * t + (2 * before.y - 5 * from.y + 4 * to.y - after.y) * t2 + (3 * from.y - before.y - 3 * to.y + after.y) * t3),
-        });
-      }
-    } else {
-      push(to);
-    }
-  }
-  if (object.closed) {
-    const first = points[0];
-    const last = points[points.length - 1];
-    if (first !== undefined && last !== undefined && (first.x !== last.x || first.y !== last.y)) {
-      points.push({ ...first });
-    }
-  }
-  return points;
-}
-
 /** 레벨·커브 기록 0번 마스터, 1·2·3번 빨강·초록·파랑(R1 확정, 설계 문서 3.10절). */
 function clipGradientToStudioSpec(
   gradient: ClipLayerGradient,
@@ -266,7 +175,7 @@ function clipGradientToStudioSpec(
     }
   }
   const stops = gradient.stops
-    .map((stop) => ({ offset: Math.round(stop.position * 100) / 100, color: hexColor(stop.color) }))
+    .map((stop) => ({ offset: Math.round(stop.position * 100) / 100, color: clipHexColor(stop.color) }))
     .sort((left, right) => left.offset - right.offset);
   const spec: StudioGradientSpec = {
     type: shape?.kind === "circle" ? "radial" : "linear",
@@ -324,6 +233,42 @@ export async function convertClipDocumentToStudioElements(
     summary.skipped += 1;
   };
 
+  const budget = createClipVectorBudget();
+  const rest = createClipPacer(undefined);
+  const pace = async (): Promise<void> => {
+    throwIfAborted(options.signal);
+    await rest();
+    throwIfAborted(options.signal);
+  };
+  const vectorContext = (layer: ClipLayer): ClipVectorContext => ({
+    scale,
+    offsetX: layer.placement.layerOffsetX,
+    offsetY: layer.placement.layerOffsetY,
+    brushStyles: document.brushStyles,
+    fillStyles: document.fillStyles,
+    budget,
+    pace,
+  });
+
+  /** 켜진 레이어 마스크가 조금이라도 가리는지. 마스크 값을 읽지 못했으면 가린다고 본다. */
+  const isHiddenByMask = (layer: ClipLayer): boolean => {
+    if (layer.mask === null || !layer.mask.enabled) return false;
+    const values = options.mediaByLayerIndex.get(layer.index)?.mask?.data ?? layer.mask.values;
+    return layer.mask.defaultValue < 255 || values === null || values.some((value) => value < 255);
+  };
+
+  /**
+   * 레이어 하나에서 나온 편집 요소들을 넣는다. 레이어 마스크는 Studio에서 이미지 요소에만 적용되고, 클리핑은 바로 앞 요소 하나만 기준으로 삼아 요소가
+   * 여럿이면 서로를 자른다. 그래서 마스크는 붙이지 않고, 여럿일 때는 클리핑도 뺀다.
+   */
+  const pushLayerElements = (layer: ClipLayer, kind: string, added: readonly El[]): void => {
+    const unclip = layer.clipToBelow && added.length > 1;
+    if (unclip) skip(layer, kind, "아래 레이어에 맞춰 자르는 클리핑은 요소가 여러 개인 레이어에 적용할 수 없어 빼고 가져왔어요.");
+    if (added.length > 0 && isHiddenByMask(layer)) skip(layer, kind, "레이어 마스크는 편집 요소에 적용할 수 없어 가린 부분까지 가져왔어요.");
+    elements.push(...(unclip ? added.map((element): El => ({ ...element, clipBelow: undefined })) : added));
+    summary.converted += added.length;
+  };
+
   // 폴더 경로 → 그룹. ORA 가져오기와 같이 경로(부모/자식 이름 연결) 단위로 만든다.
   const groupForLayer = (layer: ClipLayer): ClipGroupDraft | null => {
     if (layer.parentIndex === null) return null;
@@ -346,7 +291,7 @@ export async function convertClipDocumentToStudioElements(
     return draft;
   };
 
-  const metadata = (layer: ClipLayer, maskSrc?: string): StudioClipElementMeta => {
+  const metadata = (layer: ClipLayer, maskSrc?: string): ClipElementMeta => {
     const group = groupForLayer(layer);
     let blendMode: string | undefined;
     if (layer.compositeMode !== null && layer.compositeMode !== "normal") {
@@ -359,7 +304,7 @@ export async function convertClipDocumentToStudioElements(
         skip(layer, "합성 모드", `합성 모드(${label})는 Studio에 없어 일반 합성으로 가져왔어요.`);
       }
     }
-    const meta: StudioClipElementMeta = {
+    const meta: ClipElementMeta = {
       name: displayName(layer),
       hidden: !layer.effectiveVisible ? true : undefined,
       locked: layer.editLocked ? true : undefined,
@@ -498,7 +443,7 @@ export async function convertClipDocumentToStudioElements(
       const maskSrc = await maskSrcForLayer(layer);
       const meta = metadata(layer, maskSrc);
       if (layer.gradient?.solidFill !== undefined && layer.gradient?.solidFill !== null) {
-        const color = hexColor(layer.gradient.solidFill);
+        const color = clipHexColor(layer.gradient.solidFill);
         elements.push({
           id: options.createId(),
           type: "draw",
@@ -628,15 +573,12 @@ export async function convertClipDocumentToStudioElements(
     }
 
     if (layer.kind === "vector") {
-      const maskSrc = await maskSrcForLayer(layer);
-      const meta = metadata(layer, maskSrc);
       const lists = layer.vector?.lists ?? [];
       if (lists.length === 0) {
         const element = await imageElementForLayer(layer);
         if (element !== null) {
           elements.push(element);
-          skipped.push({ layerName: displayName(layer), kind: "벡터", reason: "벡터 내용을 읽지 못해 그린 이미지로 가져왔어요." });
-          summary.skipped += 1;
+          skip(layer, "벡터", "벡터 내용을 읽지 못해 그린 이미지로 가져왔어요.");
           summary.converted += 1;
           summary.raster += 1;
           continue;
@@ -644,65 +586,12 @@ export async function convertClipDocumentToStudioElements(
         skip(layer, "벡터", "벡터 내용을 읽지 못해 가져오지 않았어요.");
         continue;
       }
-      if (layer.vector?.listsTruncated === true) {
-        skipped.push({ layerName: displayName(layer), kind: "벡터", reason: "벡터 목록이 한도를 넘어 일부가 빠졌을 수 있어요." });
-        summary.skipped += 1;
-      }
-      for (const list of lists) {
-        if (list.truncated) {
-          skipped.push({ layerName: displayName(layer), kind: "벡터", reason: "벡터 목록이 잘려 일부 획이 빠졌을 수 있어요." });
-          summary.skipped += 1;
-        }
-        for (const object of list.objects) {
-          const flattened = flattenClipVectorPoints(object);
-          if (flattened.length < 2) continue;
-          const originX = layer.placement.layerOffsetX;
-          const originY = layer.placement.layerOffsetY;
-          const points = flattened.flatMap((point) => [
-            Math.round((originX + point.x) * scale),
-            Math.round((originY + point.y) * scale),
-          ]);
-          // 획의 브러시 크기와 말풍선의 선 두께는 반지름으로 저장된다(30차 개정: CSP는 선 두께의 절반을 저장한다).
-          const radius = object.brushSize ?? object.lineSize;
-          const strokeWidth = radius !== null ? Math.max(1, Math.round(radius * 2 * scale)) : 2;
-          const frame = ((object.balloonFlags ?? 0) & CLIP_BALLOON_FRAME_FLAG) !== 0;
-          if (list.role === "fill" || frame) {
-            // 채움 목록·컷 틀은 닫힌 도형으로 가져온다. 컷 틀은 틀 요소로 바꾸지 못하고
-            // 채움 도형으로 가져오므로 리포트에 남긴다.
-            if (frame) {
-              skipped.push({ layerName: displayName(layer), kind: "벡터", reason: "컷 틀은 Studio 틀 요소가 아니라 채움 도형으로 가져왔어요." });
-              summary.skipped += 1;
-            }
-            elements.push({
-              id: options.createId(),
-              type: "draw",
-              points,
-              stroke: hexColor(object.mainColor),
-              strokeWidth: 1,
-              fill: hexColor(object.mainColor),
-              ...meta,
-            } as El);
-          } else {
-            elements.push({
-              id: options.createId(),
-              type: "draw",
-              points,
-              stroke: hexColor(object.mainColor),
-              strokeWidth,
-              ...(object.points.pressure.length > 0
-                ? { pressures: [...object.points.pressure] }
-                : {}),
-              ...meta,
-            } as El);
-          }
-          if (object.brushStyleId !== null) {
-            skipped.push({ layerName: displayName(layer), kind: "벡터", reason: "브러시 질감은 복원되지 않고 일반 선으로 가져왔어요." });
-            summary.skipped += 1;
-          }
-          summary.converted += 1;
-          summary.vector += 1;
-        }
-      }
+      if (layer.vector?.listsTruncated === true) skip(layer, "벡터", "벡터 목록이 한도를 넘어 일부가 빠졌을 수 있어요.");
+      if (lists.some((list) => list.truncated)) skip(layer, "벡터", "벡터 목록이 잘려 일부 획이 빠졌을 수 있어요.");
+      const converted = await convertClipVectorLists(lists, vectorContext(layer), { createId: options.createId, meta: metadata(layer) });
+      for (const note of converted.notes) skip(layer, "벡터", note);
+      pushLayerElements(layer, "벡터", converted.elements);
+      summary.vector += converted.elements.length;
       continue;
     }
 
