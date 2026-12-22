@@ -202,61 +202,7 @@ export type AssistCreatorTaskId =
   | "localize:film-slate-boom-cstand-broadcast-tally-lock"
   | "localize:school-csat-omr-tcg-dice-mahjong-lock"
   | "localize:amusement-coaster-ferris-camping-ski-director"
-  | "localize:hourglass-candle-scale-book-paywall-director"
-  // 19. Wave 45~47 JoseonGatKatana/MensSuitHeel/SiegeHwacha/HanokOndol/ZombieLockpick/CyberServerCctv/ZoologyPupil/SignLanguageIsbn AI Engines (8 — Total 156 Tasks)
-  | "localize:joseon-gat-binyeo-katana-saya-lock"
-  | "localize:mens-suit-button-tie-heel-eyeglass-lock"
-  | "localize:hwacha-geobukseon-trebuchet-joust-lock"
-  | "localize:hanok-ondol-bongsu-watermill-matchlock-lock"
-  | "localize:zombie-barricade-gasmask-lockpick-laser-lock"
-  | "localize:cyber-terminal-server-cctv-rooftop-lock"
-  | "localize:animal-pupil-spider-octopus-shark-director"
-  | "localize:sign-language-hearing-aid-isbn-archive-director"
-  // 20. Wave 48~50 MurimPlumBagua/XianxiaSwordInn/CasinoHoldemAuction/GrandPianoWhisky/SupercarF1Yacht/DeepSeaSpacesuit/VolcanoGlacierDesert/CarrierBunkerBsl4 AI Engines (8 — Total 164 Tasks)
-  | "localize:murim-plum-sword-tang-clan-bagua-lock"
-  | "localize:xianxia-flying-sword-inn-bamboo-scroll-lock"
-  | "localize:casino-baccarat-holdem-chips-auction-lock"
-  | "localize:grand-piano-lid-violin-cigar-whisky-lock"
-  | "localize:supercar-door-f1-halo-yacht-jet-lock"
-  | "localize:deep-sea-submersible-spacesuit-cryopod-lock"
-  | "localize:volcano-lava-glacier-crevasse-desert-director"
-  | "localize:aircraft-carrier-catapult-bunker-bsl4-director"
-  // 21. Wave 51~53 AncientMythology/KoreanMilitary/SteampunkAirship/FloatingIslandDragon/KoreanMarketBbq/KoreanWeddingHwatu/Autonomous7StagePipeline/Supreme1020Meta AI Engines (8 — Total 172 Tasks)
-  | "art-director:ancient-mythology-trireme-khopesh-rune-lock"
-  | "art-director:korean-military-beret-k2-rifle-dogtag-lock"
-  | "art-director:steampunk-airship-automaton-diving-plague-lock"
-  | "art-director:floating-island-world-tree-dragon-mimic-lock"
-  | "art-director:korean-market-bunsik-bbq-jjimjilbang-lock"
-  | "art-director:korean-wedding-paebaek-jesa-hwatu-transit-lock"
-  | "art-director:autonomous-7stage-pipeline-dna-hash-psd-director"
-  | "art-director:toonstudio-1020-platform-supreme-meta-director"
-  // 22. Wave 54~56 AgeOfSail/WesternLocomotive/NoirSpy/SurgicalBdna/BridgeKeystoneHanok/StreamerBlender/GitKanbanSuperchat/Omniverse1080Supreme AI Engines (8 — Total 180 Tasks)
-  | "art-director:age-of-sail-galleon-wheel-cannon-cutlass-lock"
-  | "art-director:western-revolver-winchester-saloon-locomotive-lock"
-  | "art-director:noir-trenchcoat-fedora-venetian-blind-spy-lock"
-  | "art-director:surgical-light-ecmo-triage-blood-bag-bdna-lock"
-  | "art-director:suspension-bridge-arch-keystone-hanok-door-tbm-lock"
-  | "art-director:streamer-mic-ringlight-cintiq-blender-node-lock"
-  | "art-director:git-diff-kanban-discord-superchat-shorts-director"
-  | "art-director:toonstudio-1080-omniverse-dcf-stroke-supreme-director"
-  // 23. Wave 57~59 JongmyoGayageum/HahoeLianpuToga/PipeOrganHarp/F1WrcSkydiving/MarshallerLighthouseClock/GlassblowingLuthierLoupe/3dgsNerfControlnet4Facs/HyperSynthesis1140LegalOst AI Engines (8 — Total 188 Tasks)
-  | "alt-text:jongmyo-gayageum-geomungo-daegeum-janggu-lock"
-  | "alt-text:hahoe-mask-lianpu-kabuki-toga-thurible-lock"
-  | "alt-text:pipe-organ-pedal-harp-accordion-bagpipe-lock"
-  | "alt-text:f1-kerb-wrc-rollcage-skydiving-surfing-yacht-lock"
-  | "alt-text:marshaller-lighthouse-antarctic-observatory-clock-lock"
-  | "alt-text:glassblowing-luthier-diamond-loupe-shoemaker-lock"
-  | "alt-text:3dgs-nerf-controlnet4-facs-sfx3d-saccade-director"
-  | "alt-text:toonstudio-1140-hyper-synthesis-legal-ost-director"
-  // 24. Wave 60~62 EnigmaMorseDarkroom/OceanLinerBiplane/DavyLampSwitchboard/JangdokdaeHanjiOnggi/WineCheesePotStill/BangpaeyeonSsireumMaedeup/Crossover1000EpWrinkleBaker/GrandMillennium1200Simulpub AI Engines (8 — Total 196 Tasks)
-  | "alt-text:enigma-morse-darkroom-letterpress-phonograph-lock"
-  | "alt-text:ocean-liner-4funnel-streetcar-biplane-semaphore-lock"
-  | "alt-text:davy-lamp-rickshaw-diving-dress-switchboard-sundial-lock"
-  | "alt-text:jangdokdae-kimjang-hanji-onggi-najeonchilgi-lock"
-  | "alt-text:wine-barrique-cheese-jamon-chocolate-pot-still-lock"
-  | "alt-text:bangpaeyeon-ssireum-satba-taekkyeon-maedeup-lock"
-  | "alt-text:crossover-1000ep-paradox-wrinkle-baker-sfx-redraw-director"
-  | "alt-text:toonstudio-1200-grand-millennium-simulpub-chroma-director";
+  | "localize:hourglass-candle-scale-book-paywall-director";
 
 export interface AssistCreatorProfileSpec {
   readonly profile: AssistCreatorTaskProfile;
@@ -503,64 +449,6 @@ export const ASSIST_CREATOR_TASK_ROUTES: Readonly<
   "localize:school-csat-omr-tcg-dice-mahjong-lock": defineRoute("localize:school-csat-omr-tcg-dice-mahjong-lock", "한국 수능 OMR 답안지/학사모 술 방향·TCG 카드 90도 탭·주사위 마주보는 면 합(7/21)·마작 13패 고정 디렉터", "core-dialog", "creative-production", "수능 OMR/아날로그 시계·TCG 매트/탭 상태·주사위 마주보는 면 규칙·마작 손패 13장 고정은 Sonnet 5.5 적용", 4_096),
   "localize:amusement-coaster-ferris-camping-ski-director": defineRoute("localize:amusement-coaster-ferris-camping-ski-director", "롤러코스터 3륜 업스톱 휠·대관람차 곤돌라 중력 수평·인형뽑기 3발 집게·캠핑 텐트 45도 팩·스노보드 스탠스 총괄 감독", "core-dialog", "deep-architecture", "유원지 어트랙션 기구학·관람차 중력 수평·캠핑/설상 스포츠 장비 고증은 Opus 5.5 심층 추론 적용", 6_144),
   "localize:hourglass-candle-scale-book-paywall-director": defineRoute("localize:hourglass-candle-scale-book-paywall-director", "모래시계 34도 안식각·기울어진 촛대 수직 불꽃·천칭 저울·펼친 책 M자 곡면 왜곡 및 유료 쿠키 전환율 총괄 감독", "core-dialog", "deep-architecture", "모래시계/촛불/천칭/우산 물리·펼친 책 제본선 왜곡 투영·유료 미리보기 전환 훅 설계는 Opus 5.5 심층 추론 적용", 6_144),
-
-  // 19. Wave 45~47 JoseonGatKatana/MensSuitHeel/SiegeHwacha/HanokOndol/ZombieLockpick/CyberServerCctv/ZoologyPupil/SignLanguageIsbn AI Engines (8)
-  "localize:joseon-gat-binyeo-katana-saya-lock": defineRoute("localize:joseon-gat-binyeo-katana-saya-lock", "조선 흑립(갓) 양태 망사 투과·비녀 좌→우 꽂기·일본도 카타나(날 위쪽) vs 타치(날 아래쪽) 패용 고정기", "core-dialog", "fast-inline", "갓 양태 반투명 투과·비녀 좌우 방향·카타나/타치 칼날 패용 방향 반전 방지는 Haiku 5.5로 즉각 검증", 2_560),
-  "localize:mens-suit-button-tie-heel-eyeglass-lock": defineRoute("localize:mens-suit-button-tie-heel-eyeglass-lock", "남성 정장 하단 단추 언버튼 규칙·넥타이 벨트 기장/딤플·스틸레토 힐 외측 버클·안경 코받침 고정기", "core-dialog", "fast-inline", "남성 수트/조끼 맨 아래 단추 오픈·넥타이 딤플/기장·구두 외측 버클·안경 코받침 고정은 Haiku 5.5 적용", 2_560),
-  "localize:hwacha-geobukseon-trebuchet-joust-lock": defineRoute("localize:hwacha-geobukseon-trebuchet-joust-lock", "조선 신기전 화차(100발)·거북선 2층 포갑판/8자 노·트레뷰셋 평형추 투석기·마상창시합 좌측 교차 디렉터", "core-dialog", "creative-production", "화차 신기전/거북선 구조·트레뷰셋 평형추 투석·마상창시합 좌측 통행 고증은 Sonnet 5.5 적용", 4_096),
-  "localize:hanok-ondol-bongsu-watermill-matchlock-lock": defineRoute("localize:hanok-ondol-bongsu-watermill-matchlock-lock", "한옥 아궁이-구들-굴뚝 배치·암키와/수키와·봉수대 5연 횃불 신호·물레방아 회전·조총 화승 격발 디렉터", "core-dialog", "creative-production", "한옥 온돌/기와·봉수대 5연 신호·물레방아 회전·조총 화접 점화 백연 고증은 Sonnet 5.5 적용", 4_096),
-  "localize:zombie-barricade-gasmask-lockpick-laser-lock": defineRoute("localize:zombie-barricade-gasmask-lockpick-laser-lock", "문 개폐 방향 바리케이드·방독면 정화통/가이거 계수기·락픽 2도구(텐션렌치+픽)·보안 레이저 산란 디렉터", "core-dialog", "creative-production", "문 경첩 방향별 바리케이드·방독면 비주류손 정화통·락픽 2도구 파지·레이저 산란은 Sonnet 5.5 적용", 4_096),
-  "localize:cyber-terminal-server-cctv-rooftop-lock": defineRoute("localize:cyber-terminal-server-cctv-rooftop-lock", "리눅스 터미널 유효 구문/IPv4 범위(0~255)·42U 서버랙 패치케이블·야간 CCTV 적외선 링·옥상 실외기 디렉터", "core-dialog", "creative-production", "해킹 터미널 CLI/유효 IPv4·42U 서버랙 배선·CCTV IR LED·옥상 설비 고증은 Sonnet 5.5 적용", 4_096),
-  "localize:animal-pupil-spider-octopus-shark-director": defineRoute("localize:animal-pupil-spider-octopus-shark-director", "초식동물 수평 동공 vs 야행성 수직 동공·거미 두흉부 8다리·문어 2열 빨판·상어 수직 꼬리지느러미 총괄 감독", "core-dialog", "deep-architecture", "동물 동공 형태·절지동물 두흉부 다리 부착·두족류 빨판·어류/포유류 꼬리지느러미 감리는 Opus 5.5 심층 추론 적용", 6_144),
-  "localize:sign-language-hearing-aid-isbn-archive-director": defineRoute("localize:sign-language-hearing-aid-isbn-archive-director", "한국수어(KSL) 수형/비수지 신호·보청기/인공와우/흰지팡이 고증 및 단행본 ISBN-13·도서관 납본 총괄 감독", "core-dialog", "deep-architecture", "한국수어 수동 화살표/비수지 신호·보청기/흰지팡이 고증·단행본 ISBN-13/납본 규격은 Opus 5.5 심층 추론 적용", 6_144),
-
-  // 20. Wave 48~50 MurimPlumBagua/XianxiaSwordInn/CasinoHoldemAuction/GrandPianoWhisky/SupercarF1Yacht/DeepSeaSpacesuit/VolcanoGlacierDesert/CarrierBunkerBsl4 AI Engines (8)
-  "localize:murim-plum-sword-tang-clan-bagua-lock": defineRoute("localize:murim-plum-sword-tang-clan-bagua-lock", "화산파 5꽃잎 매화검기·남궁세가 뇌전대검·사천당가 암기/독침·제갈세가 기문둔갑 팔진도·무당 불진/개방 타구봉 고정기", "core-dialog", "fast-inline", "무협 문파별 고유 검기/암기/진법/지물 시그니처 혼동 방지는 Haiku 5.5로 즉각 검증", 2_560),
-  "localize:xianxia-flying-sword-inn-bamboo-scroll-lock": defineRoute("localize:xianxia-flying-sword-inn-bamboo-scroll-lock", "선협 어검비행 스탠스·연단로·객잔 2층 중정 난간/붉은천 술독·대나무 45도 절단·죽간/전서구/촌관척 진맥 고정기", "core-dialog", "fast-inline", "어검비행 균형·객잔 2층 중정 구조·대나무 사선 절단·죽간/진맥 고증은 Haiku 5.5 적용", 2_560),
-  "localize:casino-baccarat-holdem-chips-auction-lock": defineRoute("localize:casino-baccarat-holdem-chips-auction-lock", "카지노 바카라 카드 쪼기(Squeeze)·텍사스 홀덤 5커뮤니티 카드·칩 액면가 색상 스택·미술품 경매장 패들 디렉터", "core-dialog", "creative-production", "바카라 카드 변 기호·홀덤 플랍/턴/리버·칩 액면가 스택·경매 패들 번호 고정은 Sonnet 5.5 적용", 4_096),
-  "localize:grand-piano-lid-violin-cigar-whisky-lock": defineRoute("localize:grand-piano-lid-violin-cigar-whisky-lock", "그랜드피아노 우측 덮개 지지대·바이올린 좌측 턱받침/f홀·시가 커터/위스키 아이스볼·네이키드 에스프레소 디렉터", "core-dialog", "creative-production", "그랜드피아노 우측 개방·바이올린 구조·시가/위스키 아이스볼·바텀리스 포타필터는 Sonnet 5.5 적용", 4_096),
-  "localize:supercar-door-f1-halo-yacht-jet-lock": defineRoute("localize:supercar-door-f1-halo-yacht-jet-lock", "슈퍼카 시저/걸윙 도어 경첩·F1 티타늄 헤일로/DRS·폴로 오른손 스틱·슈퍼요트 티크 데크·프라이빗 제트 디렉터", "core-dialog", "creative-production", "슈퍼카 도어 경첩·F1 헤일로·폴로 오른손 규칙·요트/전용기 실내 구조는 Sonnet 5.5 적용", 4_096),
-  "localize:deep-sea-submersible-spacesuit-cryopod-lock": defineRoute("localize:deep-sea-submersible-spacesuit-cryopod-lock", "심해 잠수정 반구형 아크릴창/생물발광·우주정거장 7면 큐폴라/EVA 금도금 바이저·동면 포드 성에/체렌코프 광 디렉터", "core-dialog", "creative-production", "심해 잠수정 관측창·ISS 큐폴라/EVA 우주복·동면 캡슐 성에·체렌코프 청색광은 Sonnet 5.5 적용", 4_096),
-  "localize:volcano-lava-glacier-crevasse-desert-director": defineRoute("localize:volcano-lava-glacier-crevasse-desert-director", "화산 용암 냉각 흑각/백열 균열·빙하 크레바스 청색 산란광/피켈 제동·사막 사구 34도 안식각/쇄빙선 총괄 감독", "core-dialog", "deep-architecture", "화산 용암 흑체복사·빙하 크레바스 다중산란·사막 사구 경사각·쇄빙선 물리는 Opus 5.5 심층 추론 적용", 6_144),
-  "localize:aircraft-carrier-catapult-bunker-bsl4-director": defineRoute("localize:aircraft-carrier-catapult-bunker-bsl4-director", "항공모함 캐터펄트/어레스팅 와이어·수송기 강하 신호등·지하 벙커 방폭문 핸드휠·BSL-4 양압복/냉각탑 총괄 감독", "core-dialog", "deep-architecture", "항모 이착함 장치·수송기 정적줄·방공호 방폭문 기구학·BSL-4 양압복 감리는 Opus 5.5 심층 추론 적용", 6_144),
-
-  // 21. Wave 51~53 AncientMythology/KoreanMilitary/SteampunkAirship/FloatingIslandDragon/KoreanMarketBbq/KoreanWeddingHwatu/Autonomous7StagePipeline/Supreme1020Meta AI Engines (8)
-  "art-director:ancient-mythology-trireme-khopesh-rune-lock": defineRoute("art-director:ancient-mythology-trireme-khopesh-rune-lock", "그리스 삼단노선/코린트 주두·바이킹 롱쉽/룬 문자·이집트 코페시(외측 날)/우레우스·아즈텍 마쿠아후이틀 고정기", "core-dialog", "fast-inline", "고대 신화 선박·주두 양식·코페시 외측 날·룬 문자/히에로글리프 고증은 Haiku 5.5로 즉각 검증", 2_560),
-  "art-director:korean-military-beret-k2-rifle-dogtag-lock": defineRoute("art-director:korean-military-beret-k2-rifle-dogtag-lock", "한국 육군 베레모 모표(왼눈 위)/우측 풀림·군번줄 2개(긴줄+짧은줄)·K2 소총 좌측 조정간/우측 장전손잡이 고정기", "core-dialog", "fast-inline", "한국군 베레모 기울기·군번줄 2매 구조·K2 소총 좌우 부품 반전 차단은 Haiku 5.5 적용", 2_560),
-  "art-director:steampunk-airship-automaton-diving-plague-lock": defineRoute("art-director:steampunk-airship-automaton-diving-plague-lock", "스팀펑크 비행선 하부 곤돌라·부르동 압력계/보일러 수위관·태엽 오토마타·12볼트 구리 잠수모·흑사병 부리 마스크 디렉터", "core-dialog", "creative-production", "스팀펑크 비행선/압력계·태엽 오토마타·고전 잠수복·흑사병 의사 복식 고증은 Sonnet 5.5 적용", 4_096),
-  "art-director:floating-island-world-tree-dragon-mimic-lock": defineRoute("art-director:floating-island-world-tree-dragon-mimic-lock", "부유섬 역원추 암반/폭포·세계수 판근/발광 잎맥·드래곤 레어 금화 34도 안식각·미믹 사슬 방향(앞쪽=미믹)·골렘 디렉터", "core-dialog", "creative-production", "부유섬 하부 지형·세계수 판근·드래곤 금화 산·미믹 사슬 식별법·골렘 관절은 Sonnet 5.5 적용", 4_096),
-  "art-director:korean-market-bunsik-bbq-jjimjilbang-lock": defineRoute("art-director:korean-market-bunsik-bbq-jjimjilbang-lock", "전통시장 빨간 다라이/접시저울·분식집 사각 철판·고깃집 자바라 동파이프 후드·찜질방 양머리/식혜·코인세탁소 디렉터", "core-dialog", "creative-production", "한국 전통시장/분식집/고깃집 후드/찜질방 양머리/코인세탁소 생활 소품 고증은 Sonnet 5.5 적용", 4_096),
-  "art-director:korean-wedding-paebaek-jesa-hwatu-transit-lock": defineRoute("art-director:korean-wedding-paebaek-jesa-hwatu-transit-lock", "전통 폐백 연지곤지/돌잡이·제사상 홍동백서/어동육서·화투 12월 패(5광/고도리)·지하철 우측 개찰구 태그/KTX 디렉터", "core-dialog", "creative-production", "폐백/제사상 진설 방위·화투 12월 화초/광·지하철 우측 단말기/KTX 좌석 고증은 Sonnet 5.5 적용", 4_096),
-  "art-director:autonomous-7stage-pipeline-dna-hash-psd-director": defineRoute("art-director:autonomous-7stage-pipeline-dna-hash-psd-director", "7단 자율 에이전트 파이프라인·100화 캐릭터 DNA 해시 원장·인접 컷 3D 카메라 프러스텀·시맨틱 5그룹 PSD 총괄 감독", "core-dialog", "deep-architecture", "웹툰 7단 자율 파이프라인·100화 캐릭터 DNA 원장·카메라 프러스텀·Trapped-Ball 밑색 분리는 Opus 5.5 심층 추론 적용", 6_144),
-  "art-director:toonstudio-1020-platform-supreme-meta-director": defineRoute("art-director:toonstudio-1020-platform-supreme-meta-director", "1,020대 글로벌 웹툰 AI 플랫폼 UI/UX 메타 오케스트레이터·12개국 동시연재 용어집·주파수 워터마크·쇼츠 PV 총괄 감독", "core-dialog", "deep-architecture", "1,020대 플랫폼 UI/UX 통합·12개국 용어집·비가시 워터마크·9:16 쇼츠 PV 설계는 Opus 5.5 심층 추론 적용", 6_144),
-
-  // 22. Wave 54~56 AgeOfSail/WesternLocomotive/NoirSpy/SurgicalBdna/BridgeKeystoneHanok/StreamerBlender/GitKanbanSuperchat/Omniverse1080Supreme AI Engines (8)
-  "art-director:age-of-sail-galleon-wheel-cannon-cutlass-lock": defineRoute("art-director:age-of-sail-galleon-wheel-cannon-cutlass-lock", "대항해시대 갈레온 가로돛/사다리줄·조타륜 왕살(King Spoke)·함포 브리칭 로프·커틀러스 바스켓 가드·보물지도 나침반 고정기", "core-dialog", "fast-inline", "범선 삭구/조타륜·함포 반동 로프·커틀러스 손등 가드·나침반 북쪽 백합 문양 고정은 Haiku 5.5로 즉각 검증", 2_560),
-  "art-director:western-revolver-winchester-saloon-locomotive-lock": defineRoute("art-director:western-revolver-winchester-saloon-locomotive-lock", "서부극 콜트 리볼버 우측 추출봉/패닝·윈체스터 우측 급탄구·살룬 양방향 스윙도어·보안관 배지(좌가슴)·증기기관차 배장기 고정기", "core-dialog", "fast-inline", "콜트 리볼버/윈체스터 좌우 구조·살룬 스윙도어·보안관 별 배지·증기기관차 커넥팅 로드 고정은 Haiku 5.5 적용", 2_560),
-  "art-director:noir-trenchcoat-fedora-venetian-blind-spy-lock": defineRoute("art-director:noir-trenchcoat-fedora-venetian-blind-spy-lock", "누아르 트렌치코트 우측 건플랩/D링·페도라 핀치·베네치안 블라인드 그림자·톰슨 드럼탄창·소음기 동축·미녹스 카메라 디렉터", "core-dialog", "creative-production", "트렌치코트 건플랩·베네치안 블라인드 줄무늬 그림자·톰슨/소음기 총기·냉전 스파이 소품 고증은 Sonnet 5.5 적용", 4_096),
-  "art-director:surgical-light-ecmo-triage-blood-bag-bdna-lock": defineRoute("art-director:surgical-light-ecmo-triage-blood-bag-bdna-lock", "수술실 무영등·마취기 벨로우즈·ECMO 정맥/동맥혈 색상·트리아지 4색 태그·수혈 점적통 50% 수위·오른나사 B-DNA 디렉터", "core-dialog", "creative-production", "수술실 무영등/ECMO·응급 트리아지 태그·수혈 점적통·오른나사 B-DNA 이중나선 회전 방향 고정은 Sonnet 5.5 적용", 4_096),
-  "art-director:suspension-bridge-arch-keystone-hanok-door-tbm-lock": defineRoute("art-director:suspension-bridge-arch-keystone-hanok-door-tbm-lock", "현수교(포물선+수직 행어) vs 사장교(직선 사선)·아치 중앙 쐐기 종석·고딕 플라잉 버트레스·한옥 들어열개문 걸쇠·TBM 디렉터", "core-dialog", "creative-production", "현수교/사장교 구분·석조 아치 종석·한옥 대청마루 들어열개문·엘리베이터 균형추/TBM 터널 고증은 Sonnet 5.5 적용", 4_096),
-  "art-director:streamer-mic-ringlight-cintiq-blender-node-lock": defineRoute("art-director:streamer-mic-ringlight-cintiq-blender-node-lock", "사이드 어드레스 콘덴서 마이크(측면 수음)·링라이트 도넛 캐치라이트·15키 스트림덱·신티크 왼손 투어박스·블렌더 노드 디렉터", "core-dialog", "creative-production", "스트리머 마이크 측면 수음·링라이트 눈동자 도넛 반사·작가 타블렛/투어박스·3D 노드 소켓 색상은 Sonnet 5.5 적용", 4_096),
-  "art-director:git-diff-kanban-discord-superchat-shorts-director": defineRoute("art-director:git-diff-kanban-discord-superchat-shorts-director", "깃 브랜치/PR Diff(초록+/빨강-)·웹툰 6단 마감 칸반·디스코드 발화 그린 링·슈퍼챗 금액 티어·9:16 숏폼 세이프존 총괄 감독", "core-dialog", "deep-architecture", "개발자 깃 Diff·웹툰 마감 칸반·디스코드/슈퍼챗 UI·9:16 숏폼 세이프존 총괄 설계는 Opus 5.5 심층 추론 적용", 6_144),
-  "art-director:toonstudio-1080-omniverse-dcf-stroke-supreme-director": defineRoute("art-director:toonstudio-1080-omniverse-dcf-stroke-supreme-director", "1,080대 웹툰 AI 플랫폼 옴니버스 수프림 엔진·180대 스마트 라우팅·쿠키 미리보기 UX·웹툰 IP DCF 가치평가·선화 예측 총괄 감독", "core-dialog", "deep-architecture", "1,080대 플랫폼 UI/UX 통합·180개 스마트 라우팅·웹툰 IP DCF 가치평가·신경망 선화 예측은 Opus 5.5 심층 추론 적용", 6_144),
-  // 23. Wave 57~59 JongmyoGayageum/HahoeLianpuToga/PipeOrganHarp/F1WrcSkydiving/MarshallerLighthouseClock/GlassblowingLuthierLoupe/3dgsNerfControlnet4Facs/HyperSynthesis1140LegalOst AI Engines (8)
-  "alt-text:jongmyo-gayageum-geomungo-daegeum-janggu-lock": defineRoute("alt-text:jongmyo-gayageum-geomungo-daegeum-janggu-lock", "종묘제례악 편종/편경 16개·축/어·가야금 12현 안족·거문고 오른손 술대·대금 청공·장구 궁편(좌)/열편(우) 고정기", "core-dialog", "fast-inline", "종묘제례악 편종/편경·가야금 안족·거문고 술대·장구 좌우 궁편/열편 구분은 Haiku 5.5로 즉각 검증", 2_560),
-  "alt-text:hahoe-mask-lianpu-kabuki-toga-thurible-lock": defineRoute("alt-text:hahoe-mask-lianpu-kabuki-toga-thurible-lock", "하회탈 양반 분리 턱·경극 검프 색상(적/흑/백)·가부키 쿠마도리/노멘·로마 토가 좌측 어깨 드레이프·성당 4사슬 향로 고정기", "core-dialog", "fast-inline", "하회탈 분리 턱·경극 검프 색상·가부키/노멘·로마 토가 좌측 어깨·성당 향로 사슬 고정은 Haiku 5.5 적용", 2_560),
-  "alt-text:pipe-organ-pedal-harp-accordion-bagpipe-lock": defineRoute("alt-text:pipe-organ-pedal-harp-accordion-bagpipe-lock", "파이프 오르간 다단 건반/스톱/발건반·콘서트 하프 47현(빨간 C/파란 F)·아코디언 좌우·백파이프 3드론 디렉터", "core-dialog", "creative-production", "파이프 오르간 건반·하프 적청 기준현/오른쪽 어깨·아코디언 좌우·백파이프 3드론 고증은 Sonnet 5.5 적용", 4_096),
-  "alt-text:f1-kerb-wrc-rollcage-skydiving-surfing-yacht-lock": defineRoute("alt-text:f1-kerb-wrc-rollcage-skydiving-surfing-yacht-lock", "F1 연석/타이어 컴파운드·WRC 롤케이지/페이스노트·스카이다이빙 왼손목 고도계·서핑 뒷발목 리쉬코드·요트 하이크아웃 디렉터", "core-dialog", "creative-production", "F1/WRC 모터스포츠·스카이다이빙 고도계·서핑 뒷발 리쉬·요트 하이크아웃 물리 고증은 Sonnet 5.5 적용", 4_096),
-  "alt-text:marshaller-lighthouse-antarctic-observatory-clock-lock": defineRoute("alt-text:marshaller-lighthouse-antarctic-observatory-clock-lock", "항공기 유도 마샬러 수신호·원양어선 양승기·등대 프레넬 렌즈·남극 2량 설상차·천문대 돔 슬릿·시계탑 탈진기 디렉터", "core-dialog", "creative-production", "공항 마샬러·등대 프레넬 렌즈·남극 설상차·천문대 돔·시계탑 내부 탈진기 역투시 고증은 Sonnet 5.5 적용", 4_096),
-  "alt-text:glassblowing-luthier-diamond-loupe-shoemaker-lock": defineRoute("alt-text:glassblowing-luthier-diamond-loupe-shoemaker-lock", "유리공예 파이프 회전·바이올린 루시어 썸플레인/사운드포스트·보석 감정 10배율 루페 눈가 밀착·수제화 구두골/고서 제책 디렉터", "core-dialog", "creative-production", "유리공예 파이프·루시어 사운드포스트·보석 루페 눈가 밀착·수제화 구두골·고서 제책 고증은 Sonnet 5.5 적용", 4_096),
-  "alt-text:3dgs-nerf-controlnet4-facs-sfx3d-saccade-director": defineRoute("alt-text:3dgs-nerf-controlnet4-facs-sfx3d-saccade-director", "3D 가우시안 스플래팅(3DGS)/NeRF 다중 컷 조명·4채널 ControlNet·FACS 뒤센 미소·3D SFX 워프·도약 안구운동(Saccade) 히트맵 총괄 감독", "core-dialog", "deep-architecture", "3DGS/NeRF 조명장·ControlNet 4중 믹서·FACS 안면 근육·독자 시선 히트맵/스크롤 텐션 설계는 Opus 5.5 심층 추론 적용", 6_144),
-  "alt-text:toonstudio-1140-hyper-synthesis-legal-ost-director": defineRoute("alt-text:toonstudio-1140-hyper-synthesis-legal-ost-director", "1,140대 웹툰 AI 플랫폼 하이퍼 신세시스·188대 스마트 라우팅·70컷 게이지·PSD 차분 백업·계약서 독소조항 AI 법률 스캐너 총괄 감독", "core-dialog", "deep-architecture", "1,140대 플랫폼 UI/UX 초융합·188개 스마트 라우팅·PSD 차분 백업·계약서 독소조항 법률 스캐너는 Opus 5.5 심층 추론 적용", 6_144),
-  // 24. Wave 60~62 EnigmaMorseDarkroom/OceanLinerBiplane/DavyLampSwitchboard/JangdokdaeHanjiOnggi/WineCheesePotStill/BangpaeyeonSsireumMaedeup/Crossover1000EpWrinkleBaker/GrandMillennium1200Simulpub AI Engines (8)
-  "alt-text:enigma-morse-darkroom-letterpress-phonograph-lock": defineRoute("alt-text:enigma-morse-darkroom-letterpress-phonograph-lock", "참호 잠망경·에니그마 3로터/플러그보드·모스 전건·암실 적색등/3트레이·납활자 좌우반전·진공관·축음기 우측 크랭크 고정기", "core-dialog", "fast-inline", "참호 잠망경·에니그마·모스 전건·암실 3트레이·활판 인쇄 좌우반전·축음기 우측 크랭크 고정은 Haiku 5.5로 즉각 검증", 2_560),
-  "alt-text:ocean-liner-4funnel-streetcar-biplane-semaphore-lock": defineRoute("alt-text:ocean-liner-4funnel-streetcar-biplane-semaphore-lock", "비행선 계류탑·4굴뚝 여객선(4번 더미 무연)·노면전차 트롤리 폴·복엽기 지주/X자 강선·철도 완목신호기·전서구 발목 통신통 고정기", "core-dialog", "fast-inline", "비행선 계류탑·4굴뚝 여객선 4번 무연·전차 트롤리 폴·복엽기 지주·완목신호기·전서구 고증은 Haiku 5.5 적용", 2_560),
-  "alt-text:davy-lamp-rickshaw-diving-dress-switchboard-sundial-lock": defineRoute("alt-text:davy-lamp-rickshaw-diving-dress-switchboard-sundial-lock", "탄광 데이비 안전등/카나리아·인력거 평행 채·가스 가로등·복싱 턴버클/아이언 스웰·12볼트 잠수복·수동 전화교환대·해시계 디렉터", "core-dialog", "creative-production", "탄광 안전등·인력거·복싱 턴버클·12볼트 황동 잠수모·수동 전화교환대·해시계 영침 위도 고증은 Sonnet 5.5 적용", 4_096),
-  "alt-text:jangdokdae-kimjang-hanji-onggi-najeonchilgi-lock": defineRoute("alt-text:jangdokdae-kimjang-hanji-onggi-najeonchilgi-lock", "한국 장독대 금줄(숯/고추)·겨울 김장독 반매립·한지 외발뜨기·대장간 풀무·옹기 수레/도개비·나전칠기 자개·전주 합죽선 디렉터", "core-dialog", "creative-production", "장독대 왼새끼 금줄·김장독 반매립·한지 외발뜨기·옹기 수레/도개비·나전칠기·합죽선 고증은 Sonnet 5.5 적용", 4_096),
-  "alt-text:wine-barrique-cheese-jamon-chocolate-pot-still-lock": defineRoute("alt-text:wine-barrique-cheese-jamon-chocolate-pot-still-lock", "225L 오크 와인 배럴/시음관·치즈 타음 해머·이베리코 하모네로 검은 발굽·초콜릿 대리석 템퍼링·구리 당화조·위스키 포트 스틸 디렉터", "core-dialog", "creative-production", "오크 와인 배럴·파르미지아노 치즈 해머·이베리코 하모네로·초콜릿 템퍼링·위스키 단식 증류기 고증은 Sonnet 5.5 적용", 4_096),
-  "alt-text:bangpaeyeon-ssireum-satba-taekkyeon-maedeup-lock": defineRoute("alt-text:bangpaeyeon-ssireum-satba-taekkyeon-maedeup-lock", "방패연 방구멍/8각 얼레·팽이/얼음 썰매·단오 그네 입승·씨름 샅바(오른다리 루프)·택견 역삼각형 품밟기·전통 매듭 대칭 디렉터", "core-dialog", "creative-production", "방패연 방구멍·단오 그네·씨름 오른다리 샅바·택견 품밟기·전통 매듭 좌우 대칭 고증은 Sonnet 5.5 적용", 4_096),
-  "alt-text:crossover-1000ep-paradox-wrinkle-baker-sfx-redraw-director": defineRoute("alt-text:crossover-1000ep-paradox-wrinkle-baker-sfx-redraw-director", "멀티 스튜디오 크로스오버 브릿지·1,000화 연대기 패러독스 검증·3D 관절 주름 베이커·색맹 보정·SFX 분리 배경 복원·숏폼 휩팬 총괄 감독", "core-dialog", "deep-architecture", "이종 웹툰 크로스오버·1000화 연대기 패러독스·3D 주름 베이킹·SFX 배경 인페인팅 복원은 Opus 5.5 심층 추론 적용", 6_144),
-  "alt-text:toonstudio-1200-grand-millennium-simulpub-chroma-director": defineRoute("alt-text:toonstudio-1200-grand-millennium-simulpub-chroma-director", "1,200대 웹툰 AI 플랫폼 그랜드 밀레니엄·196대 스마트 라우팅·테마파크/홀로그램·6개국 동시연재·Chroma 4:4:4 무손실 슬라이서 총괄 감독", "core-dialog", "deep-architecture", "1,200대 플랫폼 UI/UX 통합·196개 스마트 라우팅·6개국 동시연재·Chroma 4:4:4 무손실 슬라이서는 Opus 5.5 심층 추론 적용", 6_144),
 });
 
 export interface ResolvedCreatorTaskRoute extends AssistCreatorTaskRoute {

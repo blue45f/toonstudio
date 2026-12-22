@@ -42,60 +42,6 @@ import {
   runAssistVehicleCockpitSeatbeltDrivetrainDirector,
   runAssistVtuberArkit52VnSpriteMerchDirector,
 } from "./assist-feature-cost-cap";
-import {
-  runAssistAircraftCarrierCatapultBunkerBsl4Director,
-  runAssistAnimalPupilSpider8LegOctopusSharkDirector,
-  runAssistCasinoBaccaratHoldemChipsAuctionDirector,
-  runAssistCyberTerminalServerRackCctvRooftopDirector,
-  runAssistDeepSeaSubmersibleSpacesuitCryoPodDirector,
-  runAssistGrandPianoLidViolinCigarWhiskyDirector,
-  runAssistHanokOndolBongsuWatermillMatchlockDirector,
-  runAssistHwachaGeobukseonTrebuchetJoustDirector,
-  runAssistJoseonGatBinyeoKatanaSayaDirector,
-  runAssistMensSuitBottomButtonTieHeelStrapDirector,
-  runAssistMurimPlumBlossomTangClanBaguaDirector,
-  runAssistSignLanguageHearingAidLegalDepositDirector,
-  runAssistSupercarDoorF1HaloYachtPrivateJetDirector,
-  runAssistVolcanoLavaGlacierCrevasseDesertDuneDirector,
-  runAssistXianxiaFlyingSwordInnBambooScrollDirector,
-  runAssistZombieBarricadeGasMaskLockpickLaserDirector,
-} from "./assist-localize-run";
-import {
-  runAssistAgeOfSailGalleonWheelCannonCutlassDirector,
-  runAssistAncientMythologyTriremeKhopeshRuneDirector,
-  runAssistAutonomous7StagePipelineDnaHashPsdDirector,
-  runAssistFloatingIslandWorldTreeDragonMimicGolemDirector,
-  runAssistGitDiffKanbanDiscordSuperchatShortsSafezoneDirector,
-  runAssistKoreanMarketBunsikBbqJjimjilbangDirector,
-  runAssistKoreanMilitaryBeretK2RifleDogtagDirector,
-  runAssistKoreanWeddingPaebaekJesaHwatuTransitDirector,
-  runAssistNoirTrenchcoatFedoraVenetianBlindSpyDirector,
-  runAssistSteampunkAirshipAutomatonDivingPlagueDirector,
-  runAssistStreamerMicRingLightCintiqBlenderNodeDirector,
-  runAssistSurgicalLightEcmoTriageBloodBagBdnaDirector,
-  runAssistSuspensionBridgeArchKeystoneHanokDoorTbmDirector,
-  runAssistToonstudio1020PlatformSupremeMetaDirector,
-  runAssistToonstudio1080OmniverseDcfStrokeSupremeDirector,
-  runAssistWesternRevolverWinchesterSaloonLocomotiveDirector,
-} from "./assist-art-director-run";
-import {
-  runAssist3dgsNerfControlnet4FacsSfx3dSaccadeDirector,
-  runAssistBangpaeyeonSsireumSatbaTaekkyeonMaedeupDirector,
-  runAssistCrossover1000EpParadoxWrinkleBakerSfxRedrawDirector,
-  runAssistDavyLampRickshawDivingDressSwitchboardSundialDirector,
-  runAssistEnigmaMorseDarkroomLetterpressPhonographDirector,
-  runAssistF1KerbWrcRollcageSkydivingSurfingYachtDirector,
-  runAssistGlassblowingLuthierDiamondLoupeShoemakerDirector,
-  runAssistHahoeMaskLianpuKabukiTogaThuribleDirector,
-  runAssistJangdokdaeKimjangHanjiOnggiNajeonchilgiDirector,
-  runAssistJongmyoGayageumGeomungoDaegeumJangguDirector,
-  runAssistMarshallerLighthouseAntarcticObservatoryClockDirector,
-  runAssistOceanLiner4FunnelStreetcarBiplaneSemaphoreDirector,
-  runAssistPipeOrganPedalHarpAccordionBagpipeDirector,
-  runAssistToonstudio1140HyperSynthesisLegalOstDirector,
-  runAssistToonstudio1200GrandMillenniumSimulpubChromaDirector,
-  runAssistWineBarriqueCheeseJamonChocolatePotStillDirector,
-} from "./assist-alt-text-run";
 
 describe("assist-creator-model-router (Task-Aware Smart Model Router)", () => {
   it("3단계 프로필(fast-inline, creative-production, deep-architecture)을 정의하고 전체 AI 작업을 최적 모델로 매핑한다", () => {
@@ -136,66 +82,12 @@ describe("assist-creator-model-router (Task-Aware Smart Model Router)", () => {
     expect(overridden.effort).toBe("high");
   });
 
-  it("웹툰 일관성 확보(Webtoon Consistency) 전용 145대 창의 AI 작업을 포함한 총 196개 라우팅 카탈로그를 검증한다", () => {
+  it("작업 목록의 개수와, 작업마다 고른 모델을 검증한다", () => {
     const summary = summarizeCreatorModelRouterCatalog();
-    expect(summary.totalTasks).toBe(196);
-    expect(summary.byProfile["fast-inline"]).toBe(50);
-    expect(summary.byProfile["creative-production"]).toBe(98);
-    expect(summary.byProfile["deep-architecture"]).toBe(48);
-
-    expect(resolveCreatorTaskModelRoute("alt-text:enigma-morse-darkroom-letterpress-phonograph-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:ocean-liner-4funnel-streetcar-biplane-semaphore-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:davy-lamp-rickshaw-diving-dress-switchboard-sundial-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:jangdokdae-kimjang-hanji-onggi-najeonchilgi-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:wine-barrique-cheese-jamon-chocolate-pot-still-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:bangpaeyeon-ssireum-satba-taekkyeon-maedeup-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:crossover-1000ep-paradox-wrinkle-baker-sfx-redraw-director").model).toBe("claude-opus-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:toonstudio-1200-grand-millennium-simulpub-chroma-director").model).toBe("claude-opus-5-5");
-
-    expect(resolveCreatorTaskModelRoute("alt-text:jongmyo-gayageum-geomungo-daegeum-janggu-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:hahoe-mask-lianpu-kabuki-toga-thurible-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:pipe-organ-pedal-harp-accordion-bagpipe-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:f1-kerb-wrc-rollcage-skydiving-surfing-yacht-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:marshaller-lighthouse-antarctic-observatory-clock-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:glassblowing-luthier-diamond-loupe-shoemaker-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:3dgs-nerf-controlnet4-facs-sfx3d-saccade-director").model).toBe("claude-opus-5-5");
-    expect(resolveCreatorTaskModelRoute("alt-text:toonstudio-1140-hyper-synthesis-legal-ost-director").model).toBe("claude-opus-5-5");
-
-    expect(resolveCreatorTaskModelRoute("art-director:age-of-sail-galleon-wheel-cannon-cutlass-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:western-revolver-winchester-saloon-locomotive-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:noir-trenchcoat-fedora-venetian-blind-spy-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:surgical-light-ecmo-triage-blood-bag-bdna-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:suspension-bridge-arch-keystone-hanok-door-tbm-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:streamer-mic-ringlight-cintiq-blender-node-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:git-diff-kanban-discord-superchat-shorts-director").model).toBe("claude-opus-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:toonstudio-1080-omniverse-dcf-stroke-supreme-director").model).toBe("claude-opus-5-5");
-
-    expect(resolveCreatorTaskModelRoute("art-director:ancient-mythology-trireme-khopesh-rune-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:korean-military-beret-k2-rifle-dogtag-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:steampunk-airship-automaton-diving-plague-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:floating-island-world-tree-dragon-mimic-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:korean-market-bunsik-bbq-jjimjilbang-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:korean-wedding-paebaek-jesa-hwatu-transit-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:autonomous-7stage-pipeline-dna-hash-psd-director").model).toBe("claude-opus-5-5");
-    expect(resolveCreatorTaskModelRoute("art-director:toonstudio-1020-platform-supreme-meta-director").model).toBe("claude-opus-5-5");
-
-    expect(resolveCreatorTaskModelRoute("localize:murim-plum-sword-tang-clan-bagua-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:xianxia-flying-sword-inn-bamboo-scroll-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:casino-baccarat-holdem-chips-auction-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:grand-piano-lid-violin-cigar-whisky-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:supercar-door-f1-halo-yacht-jet-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:deep-sea-submersible-spacesuit-cryopod-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:volcano-lava-glacier-crevasse-desert-director").model).toBe("claude-opus-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:aircraft-carrier-catapult-bunker-bsl4-director").model).toBe("claude-opus-5-5");
-
-    expect(resolveCreatorTaskModelRoute("localize:joseon-gat-binyeo-katana-saya-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:mens-suit-button-tie-heel-eyeglass-lock").model).toBe("claude-haiku-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:hwacha-geobukseon-trebuchet-joust-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:hanok-ondol-bongsu-watermill-matchlock-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:zombie-barricade-gasmask-lockpick-laser-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:cyber-terminal-server-cctv-rooftop-lock").model).toBe("claude-sonnet-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:animal-pupil-spider-octopus-shark-director").model).toBe("claude-opus-5-5");
-    expect(resolveCreatorTaskModelRoute("localize:sign-language-hearing-aid-isbn-archive-director").model).toBe("claude-opus-5-5");
+    expect(summary.totalTasks).toBe(148);
+    expect(summary.byProfile["fast-inline"]).toBe(38);
+    expect(summary.byProfile["creative-production"]).toBe(74);
+    expect(summary.byProfile["deep-architecture"]).toBe(36);
 
     expect(
       resolveCreatorTaskModelRoute("localize:dental-ophthalmology-xray-marker-lock").model,
@@ -577,113 +469,5 @@ describe("assist-creator-model-router (Task-Aware Smart Model Router)", () => {
     expect(y6.data.campusTabletopScore).toBeGreaterThanOrEqual(95);
     expect(y7.data.leisurePhysicsScore).toBeGreaterThanOrEqual(95);
     expect(y8.data.propPhysicsPaywallScore).toBeGreaterThanOrEqual(95);
-
-    const z1 = await runAssistJoseonGatBinyeoKatanaSayaDirector(sample, { route: null });
-    const z2 = await runAssistMensSuitBottomButtonTieHeelStrapDirector(sample, { route: null });
-    const z3 = await runAssistHwachaGeobukseonTrebuchetJoustDirector(sample, { route: null });
-    const z4 = await runAssistHanokOndolBongsuWatermillMatchlockDirector(sample, { route: null });
-    const z5 = await runAssistZombieBarricadeGasMaskLockpickLaserDirector(sample, { route: null });
-    const z6 = await runAssistCyberTerminalServerRackCctvRooftopDirector(sample, { route: null });
-    const z7 = await runAssistAnimalPupilSpider8LegOctopusSharkDirector(sample, { route: null });
-    const z8 = await runAssistSignLanguageHearingAidLegalDepositDirector(sample, { route: null });
-
-    expect(z1.data.traditionalAccessoryIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(z2.data.modernTailoringIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(z3.data.siegeWarfareIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(z4.data.historicalTechIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(z5.data.survivalTacticalIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(z6.data.urbanInfraIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(z7.data.zoologicalAnatomyIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(z8.data.inclusivityAndArchiveIntegrityScore).toBeGreaterThanOrEqual(95);
-
-    const m1 = await runAssistMurimPlumBlossomTangClanBaguaDirector(sample, { route: null });
-    const m2 = await runAssistXianxiaFlyingSwordInnBambooScrollDirector(sample, { route: null });
-    const m3 = await runAssistCasinoBaccaratHoldemChipsAuctionDirector(sample, { route: null });
-    const m4 = await runAssistGrandPianoLidViolinCigarWhiskyDirector(sample, { route: null });
-    const m5 = await runAssistSupercarDoorF1HaloYachtPrivateJetDirector(sample, { route: null });
-    const m6 = await runAssistDeepSeaSubmersibleSpacesuitCryoPodDirector(sample, { route: null });
-    const m7 = await runAssistVolcanoLavaGlacierCrevasseDesertDuneDirector(sample, { route: null });
-    const m8 = await runAssistAircraftCarrierCatapultBunkerBsl4Director(sample, { route: null });
-
-    expect(m1.data.murimSectIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(m2.data.orientalFantasyStagingScore).toBeGreaterThanOrEqual(95);
-    expect(m3.data.highSocietyGamingScore).toBeGreaterThanOrEqual(95);
-    expect(m4.data.luxuryConnoisseurScore).toBeGreaterThanOrEqual(95);
-    expect(m5.data.prestigeMobilityScore).toBeGreaterThanOrEqual(95);
-    expect(m6.data.extremeHabitatScore).toBeGreaterThanOrEqual(95);
-    expect(m7.data.planetaryGeophysicsScore).toBeGreaterThanOrEqual(95);
-    expect(m8.data.strategicFacilityScore).toBeGreaterThanOrEqual(95);
-
-    const n1 = await runAssistAncientMythologyTriremeKhopeshRuneDirector(sample, { route: null });
-    const n2 = await runAssistKoreanMilitaryBeretK2RifleDogtagDirector(sample, { route: null });
-    const n3 = await runAssistSteampunkAirshipAutomatonDivingPlagueDirector(sample, { route: null });
-    const n4 = await runAssistFloatingIslandWorldTreeDragonMimicGolemDirector(sample, { route: null });
-    const n5 = await runAssistKoreanMarketBunsikBbqJjimjilbangDirector(sample, { route: null });
-    const n6 = await runAssistKoreanWeddingPaebaekJesaHwatuTransitDirector(sample, { route: null });
-    const n7 = await runAssistAutonomous7StagePipelineDnaHashPsdDirector(sample, { route: null });
-    const n8 = await runAssistToonstudio1020PlatformSupremeMetaDirector(sample, { route: null });
-
-    expect(n1.data.mythologyAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(n2.data.militaryAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(n3.data.steampunkAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(n4.data.fantasyWorldAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(n5.data.koreanLifeAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(n6.data.traditionTransitScore).toBeGreaterThanOrEqual(95);
-    expect(n7.data.pipelineAutonomyScore).toBeGreaterThanOrEqual(95);
-    expect(n8.data.supremeMetaScore).toBeGreaterThanOrEqual(95);
-
-    const p1 = await runAssistAgeOfSailGalleonWheelCannonCutlassDirector(sample, { route: null });
-    const p2 = await runAssistWesternRevolverWinchesterSaloonLocomotiveDirector(sample, { route: null });
-    const p3 = await runAssistNoirTrenchcoatFedoraVenetianBlindSpyDirector(sample, { route: null });
-    const p4 = await runAssistSurgicalLightEcmoTriageBloodBagBdnaDirector(sample, { route: null });
-    const p5 = await runAssistSuspensionBridgeArchKeystoneHanokDoorTbmDirector(sample, { route: null });
-    const p6 = await runAssistStreamerMicRingLightCintiqBlenderNodeDirector(sample, { route: null });
-    const p7 = await runAssistGitDiffKanbanDiscordSuperchatShortsSafezoneDirector(sample, { route: null });
-    const p8 = await runAssistToonstudio1080OmniverseDcfStrokeSupremeDirector(sample, { route: null });
-
-    expect(p1.data.ageOfSailAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(p2.data.westernFrontierScore).toBeGreaterThanOrEqual(95);
-    expect(p3.data.noirEspionageScore).toBeGreaterThanOrEqual(95);
-    expect(p4.data.biomedicalRigorScore).toBeGreaterThanOrEqual(95);
-    expect(p5.data.civilArchIntegrityScore).toBeGreaterThanOrEqual(95);
-    expect(p6.data.creatorHardwareScore).toBeGreaterThanOrEqual(95);
-    expect(p7.data.digitalPlatformUxScore).toBeGreaterThanOrEqual(95);
-    expect(p8.data.omniverseSupremeScore).toBeGreaterThanOrEqual(95);
-
-    const q1 = await runAssistJongmyoGayageumGeomungoDaegeumJangguDirector(sample, { route: null });
-    const q2 = await runAssistHahoeMaskLianpuKabukiTogaThuribleDirector(sample, { route: null });
-    const q3 = await runAssistPipeOrganPedalHarpAccordionBagpipeDirector(sample, { route: null });
-    const q4 = await runAssistF1KerbWrcRollcageSkydivingSurfingYachtDirector(sample, { route: null });
-    const q5 = await runAssistMarshallerLighthouseAntarcticObservatoryClockDirector(sample, { route: null });
-    const q6 = await runAssistGlassblowingLuthierDiamondLoupeShoemakerDirector(sample, { route: null });
-    const q7 = await runAssist3dgsNerfControlnet4FacsSfx3dSaccadeDirector(sample, { route: null });
-    const q8 = await runAssistToonstudio1140HyperSynthesisLegalOstDirector(sample, { route: null });
-
-    expect(q1.data.koreanCourtMusicAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(q2.data.ritualTheaterAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(q3.data.classicalInstrumentScore).toBeGreaterThanOrEqual(95);
-    expect(q4.data.extremeMotorsportAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(q5.data.specialFacilityAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(q6.data.masterArtisanCraftScore).toBeGreaterThanOrEqual(95);
-    expect(q7.data.neuralRenderingPipelineScore).toBeGreaterThanOrEqual(95);
-    expect(q8.data.hyperSynthesisMasterScore).toBeGreaterThanOrEqual(95);
-
-    const s1 = await runAssistEnigmaMorseDarkroomLetterpressPhonographDirector(sample, { route: null });
-    const s2 = await runAssistOceanLiner4FunnelStreetcarBiplaneSemaphoreDirector(sample, { route: null });
-    const s3 = await runAssistDavyLampRickshawDivingDressSwitchboardSundialDirector(sample, { route: null });
-    const s4 = await runAssistJangdokdaeKimjangHanjiOnggiNajeonchilgiDirector(sample, { route: null });
-    const s5 = await runAssistWineBarriqueCheeseJamonChocolatePotStillDirector(sample, { route: null });
-    const s6 = await runAssistBangpaeyeonSsireumSatbaTaekkyeonMaedeupDirector(sample, { route: null });
-    const s7 = await runAssistCrossover1000EpParadoxWrinkleBakerSfxRedrawDirector(sample, { route: null });
-    const s8 = await runAssistToonstudio1200GrandMillenniumSimulpubChromaDirector(sample, { route: null });
-
-    expect(s1.data.vintageHardwareAccuracyScore).toBeGreaterThanOrEqual(95);
-    expect(s2.data.earlyAviationTransportScore).toBeGreaterThanOrEqual(95);
-    expect(s3.data.industrialAgePropScore).toBeGreaterThanOrEqual(95);
-    expect(s4.data.koreanTraditionalCraftScore).toBeGreaterThanOrEqual(95);
-    expect(s5.data.gastronomyFermentationCraftScore).toBeGreaterThanOrEqual(95);
-    expect(s6.data.koreanFolkSportCraftScore).toBeGreaterThanOrEqual(95);
-    expect(s7.data.advancedPipelineIntelligenceScore).toBeGreaterThanOrEqual(95);
-    expect(s8.data.grandMillenniumMasterScore).toBeGreaterThanOrEqual(95);
   });
 });
