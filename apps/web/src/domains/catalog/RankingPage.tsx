@@ -1,6 +1,6 @@
 import "./catalog-page-controls.css";
 import "./ranking-page-density.css";
-import { Calculator, Check, ChevronDown, Compass, GitCompare, HelpCircle, PenLine, Share2, Trophy } from "lucide-react";
+import { Calculator, Check, ChevronDown, Compass, GitCompare, Headphones, HelpCircle, PenLine, Play, Share2, Trophy, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -9,6 +9,11 @@ import type { PlatformId } from "@/shared/lib/types";
 
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
 import { useInstallLocalSearchBridge, useLocalCatalogFallback } from "./local-catalog-fallback";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverCard } from "@/shared/components/cover-card";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
@@ -69,6 +74,11 @@ const MEDAL_CRESTS: readonly {
   { tierKo: "2위 실버", tierEn: "#2 Silver", domain: "3d" },
   { tierKo: "3위 브론즈", tierEn: "#3 Bronze", domain: "draw" },
 ];
+
+const RANKING_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["ranking-transparent"];
+const RANKING_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-discover-ranking-cuts")
+  ?? NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
 
 function PodiumMedalCrest({ rank, idx }: { readonly rank: number; readonly idx: number }) {
   const bt = useBilingual("RankingPage");
@@ -302,6 +312,7 @@ export function RankingPage() {
   const bt = useBilingual("RankingPage");
   const [searchParams, setSearchParams] = useSearchParams();
   const [copiedShare, setCopiedShare] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -405,6 +416,82 @@ export function RankingPage() {
         />
 
         <DiscoverHubNavTabs current="ranking" className="mb-5" />
+
+        <div className="mb-5">
+          <AtelierPageVisualHero
+            testId="ranking-atelier-visual-hero"
+            imageSrc={RANKING_HERO.src}
+            imageAlt={bt(RANKING_HERO.altKo, RANKING_HERO.altEn)}
+            eyebrow={bt(RANKING_HERO.eyebrowKo, RANKING_HERO.eyebrowEn)}
+            title={bt(RANKING_HERO.titleKo, RANKING_HERO.titleEn)}
+            subtitle={bt(RANKING_HERO.subtitleKo, RANKING_HERO.subtitleEn)}
+            chips={RANKING_HERO.chips.map((chip) => ({
+              label: bt(chip.labelKo, chip.labelEn),
+              value: bt(chip.valueKo, chip.valueEn),
+            }))}
+            actions={
+              RANKING_AUDIO_GUIDE ? (
+                <div className="grid w-full gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      data-testid="ranking-audio-guide-toggle"
+                      aria-pressed={heroAudioOpen}
+                      onClick={() => setHeroAudioOpen((open) => !open)}
+                      className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                        heroAudioOpen
+                          ? "border-accent bg-accent text-on-accent"
+                          : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                      }`}
+                    >
+                      {heroAudioOpen ? (
+                        <X size={14} aria-hidden="true" className="shrink-0" />
+                      ) : (
+                        <Play size={14} aria-hidden="true" className="shrink-0" />
+                      )}
+                      <Headphones size={14} aria-hidden="true" className="shrink-0" />
+                      <span>
+                        {heroAudioOpen
+                          ? bt("오디오 가이드 닫기", "Close audio guide")
+                          : bt("투명 랭킹 오디오 가이드 듣기", "Listen to transparent ranking audio guide")}
+                      </span>
+                    </button>
+                  </div>
+                  {heroAudioOpen ? (
+                    <div
+                      data-testid="ranking-audio-guide-slot"
+                      className="grid gap-1.5 rounded-xl border border-accent/40 bg-panel p-2.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-fg">
+                          {bt(RANKING_AUDIO_GUIDE.titleKo, RANKING_AUDIO_GUIDE.titleEn)}
+                        </span>
+                        <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent">
+                          {bt(RANKING_AUDIO_GUIDE.badgeKo, RANKING_AUDIO_GUIDE.badgeEn)}
+                        </span>
+                      </div>
+                      <audio
+                        controls
+                        preload="none"
+                        src={RANKING_AUDIO_GUIDE.src}
+                        aria-label={bt(RANKING_AUDIO_GUIDE.titleKo, RANKING_AUDIO_GUIDE.titleEn)}
+                        className="w-full"
+                      >
+                        <track
+                          kind="captions"
+                          src={RANKING_AUDIO_GUIDE.captionsSrc}
+                          srcLang="ko"
+                          label={bt("한국어 자막", "Korean captions")}
+                          default
+                        />
+                      </audio>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null
+            }
+          />
+        </div>
 
         <section
           id="ranking-board"

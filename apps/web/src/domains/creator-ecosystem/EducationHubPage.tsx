@@ -1,9 +1,15 @@
-import { ArrowUpRight, BookOpen, Briefcase, Check, Compass, FileSpreadsheet, GraduationCap, Landmark, Link2, MonitorSmartphone, Search, SearchX } from "lucide-react";
+import { ArrowUpRight, BookOpen, Briefcase, Check, Compass, FileSpreadsheet, Film, GraduationCap, Headphones, Landmark, Link2, MonitorSmartphone, Play, Search, SearchX, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { CreatorEcosystemLayout } from "./CreatorEcosystemLayout";
 import { buildEducationDirectoryCsv, parseEducationKindParam } from "./education-directory-csv";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -12,6 +18,20 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { LucideIcon } from "lucide-react";
 
 const SCOPE = "domains.creator-ecosystem.EducationHubPage";
+const EDUCATION_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["education-hub"];
+const CAREER_VIDEO_GUIDE = NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5.find(
+  (video) => video.id === "nbvid-community-career",
+);
+const ECOSYSTEM_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (guide) => guide.id === "guide-ecosystem-research-fandom",
+);
+const HERO_MEDIA_BTN =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+function buildVideoCaptionVtt(title: string, duration: string): string {
+  const vtt = `WEBVTT\n\n00:00.000 --> 00:08.000\n${title} (${duration})\n`;
+  return `data:text/vtt;charset=utf-8,${encodeURIComponent(vtt)}`;
+}
 
 type EducationKind = "all" | "university" | "academy" | "public" | "online";
 
@@ -108,7 +128,10 @@ export function EducationHubPage() {
   const [kind, setKind] = useState<EducationKind>(() => parseEducationKindParam(searchParams.get("kind")));
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [copyEduState, setCopyEduState] = useState<"idle" | "copied" | "failed">("idle");
+  const [heroVideoOpen, setHeroVideoOpen] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
+  const isEn = bt("ko", "en") === "en";
 
   useEffect(() => () => {
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -190,6 +213,132 @@ export function EducationHubPage() {
       action={{ label: bt("지원사업", "Grants"), to: "/opportunities?q=웹툰", icon: Compass }}
       more={more}
     >
+      <AtelierPageVisualHero
+        testId="education-hub-atelier-hero"
+        imageSrc={EDUCATION_HERO.src}
+        imageAlt={bt(EDUCATION_HERO.altKo, EDUCATION_HERO.altEn)}
+        eyebrow={bt(EDUCATION_HERO.eyebrowKo, EDUCATION_HERO.eyebrowEn)}
+        title={bt(EDUCATION_HERO.titleKo, EDUCATION_HERO.titleEn)}
+        subtitle={bt(EDUCATION_HERO.subtitleKo, EDUCATION_HERO.subtitleEn)}
+        chips={EDUCATION_HERO.chips.map((chip) => ({
+          label: bt(chip.labelKo, chip.labelEn),
+          value: bt(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={bt("창작자 커리어 영상 · 오디오 브리핑", "Creator career video & audio briefings")}
+        disclosureCount={2}
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          {CAREER_VIDEO_GUIDE ? (
+            <article className="flex flex-col gap-2.5 overflow-hidden rounded-xl border border-line bg-card p-3">
+              <div className="overflow-hidden rounded-lg border border-line bg-panel">
+                {heroVideoOpen ? (
+                  <video
+                    data-testid="education-hub-career-video"
+                    controls
+                    preload="none"
+                    playsInline
+                    poster={CAREER_VIDEO_GUIDE.posterSrc}
+                    src={CAREER_VIDEO_GUIDE.videoSrc}
+                    aria-label={bt(CAREER_VIDEO_GUIDE.titleKo, CAREER_VIDEO_GUIDE.titleEn)}
+                    className="aspect-video w-full object-cover"
+                  >
+                    <track
+                      kind="captions"
+                      src={buildVideoCaptionVtt(
+                        bt(CAREER_VIDEO_GUIDE.titleKo, CAREER_VIDEO_GUIDE.titleEn),
+                        CAREER_VIDEO_GUIDE.durationLabel,
+                      )}
+                      srcLang={isEn ? "en" : "ko"}
+                      label={bt("자막", "Captions")}
+                      default
+                    />
+                  </video>
+                ) : (
+                  <img
+                    src={CAREER_VIDEO_GUIDE.posterSrc}
+                    alt={bt(CAREER_VIDEO_GUIDE.titleKo, CAREER_VIDEO_GUIDE.titleEn)}
+                    width={768}
+                    height={432}
+                    loading="lazy"
+                    decoding="async"
+                    className="aspect-video w-full object-cover"
+                  />
+                )}
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-xs font-semibold text-fg [word-break:keep-all]">
+                  {bt(CAREER_VIDEO_GUIDE.titleKo, CAREER_VIDEO_GUIDE.titleEn)}
+                </span>
+                <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 font-mono text-[11px] text-fg-2 tabular-nums">
+                  {CAREER_VIDEO_GUIDE.durationLabel}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="education-hub-video-toggle"
+                aria-pressed={heroVideoOpen}
+                onClick={() => setHeroVideoOpen((prev) => !prev)}
+                className={`${HERO_MEDIA_BTN} w-fit ${heroVideoOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+              >
+                {heroVideoOpen ? <X size={13} aria-hidden="true" /> : <Film size={13} aria-hidden="true" />}
+                <span>{heroVideoOpen ? bt("영상 닫기", "Close video") : bt("커리어 영상 보기", "Watch career brief")}</span>
+              </button>
+            </article>
+          ) : null}
+          {ECOSYSTEM_AUDIO_GUIDE ? (
+            <article className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-card p-3">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
+                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-accent">
+                    {bt(ECOSYSTEM_AUDIO_GUIDE.badgeKo, ECOSYSTEM_AUDIO_GUIDE.badgeEn)}
+                  </span>
+                </div>
+                <p className="m-0 text-xs font-semibold text-fg [word-break:keep-all]">
+                  {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+                </p>
+                <p className="m-0 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                  {bt(
+                    "교육 유형별 특징과 공식 모집 공고 확인 순서를 짧은 음성 브리핑으로 먼저 훑어보세요.",
+                    "Preview program types and official notice checks in a short audio briefing.",
+                  )}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  data-testid="education-hub-guide-audio-toggle"
+                  aria-pressed={heroAudioOpen}
+                  onClick={() => setHeroAudioOpen((prev) => !prev)}
+                  className={`${HERO_MEDIA_BTN} ${heroAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+                >
+                  {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                  <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
+                </button>
+                {heroAudioOpen ? (
+                  <audio
+                    data-testid="education-hub-guide-audio"
+                    controls
+                    preload="none"
+                    src={ECOSYSTEM_AUDIO_GUIDE.src}
+                    aria-label={bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+                    className="w-full"
+                  >
+                    <track
+                      kind="captions"
+                      src={ECOSYSTEM_AUDIO_GUIDE.captionsSrc}
+                      srcLang="ko"
+                      label={bt("한국어 자막", "Korean captions")}
+                      default
+                    />
+                  </audio>
+                ) : null}
+              </div>
+            </article>
+          ) : null}
+        </div>
+      </AtelierPageVisualHero>
+
       <section className="grid gap-3">
         <label className="relative block">
           <span className="sr-only">{bt("교육기관 검색", "Search institutions")}</span>

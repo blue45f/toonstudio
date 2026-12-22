@@ -1,5 +1,5 @@
 // 작품 시작 시트(/create) — 작품을 시작하는 유일한 정문(S2-6).
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Film, Headphones } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
@@ -18,6 +18,12 @@ import {
   MY_STORY_TOPIC_TITLES,
 } from "./my-story/my-story-model";
 
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
 import { setCreateNoticeSlot } from "@/shared/components/site-header-beta-notice-store";
@@ -48,6 +54,16 @@ const GALLERY_VIEW_PARAM_KEYS = ["tab", "sort", "content", "provenance", "tag", 
 const RECENT_PROJECT_LIMIT = 4;
 /** `?intent=` 값 — 질문형 인터뷰 입구. */
 const MY_STORY_INTENT = "my-story";
+const CREATE_START_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["create-start"];
+const CREATE_START_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-production-serialization") ??
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const CREATE_START_VIDEO_OVERVIEW =
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5.find((item) => item.id === "nbvid-brush-spatial") ??
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5[1];
+const CREATE_START_VIDEO_CAPTIONS_SRC = "/audio/notebooklm-guides/guide-brush-spatial.vtt";
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 function useRecentStudioProjects(locale: string) {
   const library = useStudioProjectLibrary(locale, "active");
@@ -85,6 +101,7 @@ export function CreateStartPage() {
   const guideRef = useRef<HTMLElement>(null);
   const previousSection = useRef(activeSection);
   const initialIdea = searchParams.get("idea") ?? "";
+  const [activeHeroMedia, setActiveHeroMedia] = useState<"audio" | "video" | null>(null);
   const storyTilt = usePointerTilt<HTMLElement>({ maxTilt: 4.2, perspectivePx: 960, enableSpecularRim: true });
 
   useEffect(() => {
@@ -322,6 +339,64 @@ export function CreateStartPage() {
               ))}
             </nav>
           </>}</CreateStartToolbox>
+
+          <div className="mt-6">
+            <AtelierPageVisualHero
+              testId="create-start-visual-hero"
+              imageSrc={CREATE_START_HERO.src}
+              imageAlt={bt(CREATE_START_HERO.altKo, CREATE_START_HERO.altEn)}
+              eyebrow={bt(CREATE_START_HERO.eyebrowKo, CREATE_START_HERO.eyebrowEn)}
+              title={bt(CREATE_START_HERO.titleKo, CREATE_START_HERO.titleEn)}
+              subtitle={bt(CREATE_START_HERO.subtitleKo, CREATE_START_HERO.subtitleEn)}
+              chips={CREATE_START_HERO.chips.map((chip) => ({
+                label: bt(chip.labelKo, chip.labelEn),
+                value: bt(chip.valueKo, chip.valueEn),
+              }))}
+              disclosureLabel={bt("창작 시작 오디오 · 브러시·공간 동영상 브리핑", "Starter audio & brush-space video briefing")}
+              disclosureCount={2}
+            >
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-pressed={activeHeroMedia === "audio"}
+                  onClick={() => setActiveHeroMedia((prev) => (prev === "audio" ? null : "audio"))}
+                  className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "audio" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+                >
+                  <Headphones size={14} aria-hidden="true" />
+                  <span>{bt(CREATE_START_AUDIO_GUIDE.titleKo, CREATE_START_AUDIO_GUIDE.titleEn)}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={activeHeroMedia === "video"}
+                  onClick={() => setActiveHeroMedia((prev) => (prev === "video" ? null : "video"))}
+                  className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "video" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+                >
+                  <Film size={14} aria-hidden="true" />
+                  <span>{bt(`${CREATE_START_VIDEO_OVERVIEW.titleKo} (${CREATE_START_VIDEO_OVERVIEW.durationLabel})`, `${CREATE_START_VIDEO_OVERVIEW.titleEn} (${CREATE_START_VIDEO_OVERVIEW.durationLabel})`)}</span>
+                </button>
+              </div>
+              {activeHeroMedia === "audio" ? (
+                <div className="rounded-xl border border-line bg-card p-2.5">
+                  <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                    {bt(CREATE_START_AUDIO_GUIDE.titleKo, CREATE_START_AUDIO_GUIDE.titleEn)} · {bt(CREATE_START_AUDIO_GUIDE.badgeKo, CREATE_START_AUDIO_GUIDE.badgeEn)}
+                  </p>
+                  <audio controls preload="none" src={CREATE_START_AUDIO_GUIDE.src} aria-label={bt(CREATE_START_AUDIO_GUIDE.titleKo, CREATE_START_AUDIO_GUIDE.titleEn)} className="w-full">
+                    <track kind="captions" src={CREATE_START_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+                  </audio>
+                </div>
+              ) : null}
+              {activeHeroMedia === "video" ? (
+                <div className="rounded-xl border border-line bg-card p-2.5">
+                  <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                    {bt(CREATE_START_VIDEO_OVERVIEW.titleKo, CREATE_START_VIDEO_OVERVIEW.titleEn)} · {bt(CREATE_START_VIDEO_OVERVIEW.badgeKo, CREATE_START_VIDEO_OVERVIEW.badgeEn)}
+                  </p>
+                  <video controls playsInline preload="none" poster={CREATE_START_VIDEO_OVERVIEW.posterSrc} src={CREATE_START_VIDEO_OVERVIEW.videoSrc} aria-label={bt(CREATE_START_VIDEO_OVERVIEW.titleKo, CREATE_START_VIDEO_OVERVIEW.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
+                    <track kind="captions" src={CREATE_START_VIDEO_CAPTIONS_SRC} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+                  </video>
+                </div>
+              ) : null}
+            </AtelierPageVisualHero>
+          </div>
         </>
       ) : null}
 

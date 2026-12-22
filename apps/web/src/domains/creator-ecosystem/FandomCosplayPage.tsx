@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Camera, Check, Compass, FileSpreadsheet, Link2, MapPin, Shield, UsersRound } from "lucide-react";
+import { ArrowRight, CalendarDays, Camera, Check, Compass, FileSpreadsheet, Headphones, Link2, MapPin, Play, Shield, UsersRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
@@ -9,6 +9,11 @@ import {
   parseFandomChecklistScope,
   type FandomChecklistScope,
 } from "./fandom-credit-checklist-csv";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
@@ -16,6 +21,12 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 const SCOPE = "domains.creator-ecosystem.FandomCosplayPage";
+const FANDOM_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["fandom-cosplay"];
+const ECOSYSTEM_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (guide) => guide.id === "guide-ecosystem-research-fandom",
+);
+const HERO_AUDIO_BTN =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const GUIDE_ART = ["fandom-art-consent", "fandom-art-safety", "fandom-art-credit"] as const;
 
@@ -26,6 +37,7 @@ export function FandomCosplayPage() {
   const checklistScope: FandomChecklistScope = parseFandomChecklistScope(searchParams.get("scope"));
   const [workTag, setWorkTag] = useState(() => searchParams.get("tag") ?? "");
   const [copyFandomState, setCopyFandomState] = useState<"idle" | "copied" | "failed">("idle");
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => () => {
@@ -102,21 +114,84 @@ export function FandomCosplayPage() {
         "Uses the existing fan-art community's image, comment, search, and report features to connect cosplay and event info inside each fandom.",
       )}
     >
-      <section id="fandom-feed" aria-labelledby="fandom-feed-title" className="rounded-2xl border border-line bg-panel p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Compass size={20} className="text-accent" aria-hidden="true" />
-              <h2 id="fandom-feed-title" className="break-keep text-xl font-bold">
-                {bt("코스프레 피드", "Cosplay feed")}
-              </h2>
+      <AtelierPageVisualHero
+        testId="fandom-cosplay-atelier-hero"
+        imageSrc={FANDOM_HERO.src}
+        imageAlt={bt(FANDOM_HERO.altKo, FANDOM_HERO.altEn)}
+        eyebrow={bt(FANDOM_HERO.eyebrowKo, FANDOM_HERO.eyebrowEn)}
+        title={bt(FANDOM_HERO.titleKo, FANDOM_HERO.titleEn)}
+        subtitle={bt(FANDOM_HERO.subtitleKo, FANDOM_HERO.subtitleEn)}
+        chips={[
+          {
+            label: bt(FANDOM_HERO.chips[0].labelKo, FANDOM_HERO.chips[0].labelEn),
+            value: bt(`보호 원칙 ${guide.length}가지`, `${guide.length} core norms`),
+          },
+          ...FANDOM_HERO.chips.slice(1).map((chip) => ({
+            label: bt(chip.labelKo, chip.labelEn),
+            value: bt(chip.valueKo, chip.valueEn),
+          })),
+        ]}
+        disclosureLabel={bt("태그·크레딧 안내 · 오디오 브리핑", "Tagging guide & audio briefing")}
+        disclosureCount={2}
+      >
+        <p className="m-0">
+          {bt(
+            "코스프레 기본 필터에 캐릭터·작품·제작자·사진가·행사 태그를 달아 검색과 크레딧을 한눈에 정리해요.",
+            "Tag character, work, maker, photographer, and event on cosplay posts for clear search and credits.",
+          )}
+        </p>
+        {ECOSYSTEM_AUDIO_GUIDE ? (
+          <div className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
+                <span className="text-xs font-semibold text-fg [word-break:keep-all]">
+                  {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+                </span>
+                <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-accent">
+                  {bt(ECOSYSTEM_AUDIO_GUIDE.badgeKo, ECOSYSTEM_AUDIO_GUIDE.badgeEn)}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="fandom-hero-audio-toggle"
+                aria-pressed={heroAudioOpen}
+                onClick={() => setHeroAudioOpen((prev) => !prev)}
+                className={`${HERO_AUDIO_BTN} ${heroAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+              >
+                {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
+              </button>
             </div>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-              {bt(
-                "코스프레 기본 필터에 캐릭터·작품·제작자·사진가·행사 태그를 달아 검색과 크레딧을 한눈에 정리해요.",
-                "Tag character, work, maker, photographer, and event on cosplay posts for clear search and credits.",
-              )}
-            </p>
+            {heroAudioOpen ? (
+              <audio
+                data-testid="fandom-hero-guide-audio"
+                controls
+                preload="none"
+                src={ECOSYSTEM_AUDIO_GUIDE.src}
+                aria-label={bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+                className="w-full"
+              >
+                <track
+                  kind="captions"
+                  src={ECOSYSTEM_AUDIO_GUIDE.captionsSrc}
+                  srcLang="ko"
+                  label={bt("한국어 자막", "Korean captions")}
+                  default
+                />
+              </audio>
+            ) : null}
+          </div>
+        ) : null}
+      </AtelierPageVisualHero>
+
+      <section id="fandom-feed" aria-labelledby="fandom-feed-title" className="rounded-2xl border border-line bg-panel p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <Compass size={20} className="text-accent" aria-hidden="true" />
+            <h2 id="fandom-feed-title" className="break-keep text-xl font-bold">
+              {bt("코스프레 피드", "Cosplay feed")}
+            </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button

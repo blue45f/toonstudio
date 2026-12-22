@@ -4,14 +4,17 @@ import {
   Compass,
   Download,
   Filter,
+  Headphones,
   Info,
   Link2,
   Loader2,
+  Play,
   RotateCcw,
   Scale,
   ShieldCheck,
   SlidersHorizontal,
   Tags,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -47,8 +50,15 @@ import type { ReferenceSearchState, ReferenceViewState } from "@/shared/lib/refe
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { apiFetch, apiPath } from "@/platform/api";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  ATELIER_ECOSYSTEM_SHOWCASE_8,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { copyText } from "@/shared/lib/copy-text";
 import { attributionMarkdown, parseSearchResult } from "@/shared/lib/creator-resources";
+import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import {
   buildReferenceApiParams,
   buildReferenceUrlParams,
@@ -66,6 +76,16 @@ import { toast } from "@/shared/lib/toast-store";
 const RECENT_SEARCH_KEY = "toonstudio.reference-assets.recent.v1";
 const MAX_COMPARISON = 4;
 const EMPTY_RESOURCES: CreatorResource[] = [];
+const SCOPE = "domains.creator.resources.ReferenceAssetsPage";
+const REFERENCE_ASSETS_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["reference-assets"];
+const RESEARCH_DESK_SHOWCASE = ATELIER_ECOSYSTEM_SHOWCASE_8.find(
+  (art) => art.id === "ecosystem-research-desk",
+);
+const ECOSYSTEM_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (guide) => guide.id === "guide-ecosystem-research-fandom",
+);
+const HERO_MEDIA_BTN =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function readRecentSearches(): RecentReferenceSearch[] {
   if (typeof window === "undefined") return [];
@@ -98,8 +118,11 @@ function writeRecentSearches(items: RecentReferenceSearch[]) {
 }
 
 export function ReferenceAssetsPage() {
+  useBilingualI18nRevision();
+  const bt = useBilingual(SCOPE);
   const [params, setParams] = useSearchParams();
   const [copiedSearchLink, setCopiedSearchLink] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const paramKey = params.toString();
   const parsed = useMemo(() => parseReferenceUrlParams(new URLSearchParams(paramKey)), [paramKey]);
   const search = parsed.search;
@@ -355,7 +378,10 @@ export function ReferenceAssetsPage() {
     <ResourceLayout
       width="wide"
       title="창작 레퍼런스 아틀라스"
-      intro="The Met의 공개 미술 자료를 장면 목적에 맞게 찾고, 비교한 뒤 출처와 함께 연구 보드에 보관하세요. CC0·공개 도메인이 확인된 자료만 미리 볼 수 있어요."
+      intro={bt(
+        "The Met의 CC0·공개 도메인 미술 자료를 장면 목적에 맞게 찾고 출처와 함께 비교·보관해요.",
+        "Search, compare, and save verified CC0 public-domain artworks from The Met with sources.",
+      )}
       heroContent={(
         <ul className="flex flex-wrap gap-2" aria-label="레퍼런스 아틀라스 특징">
           <li><CountBadge><ShieldCheck size={14} aria-hidden="true" /> 공개 이용 검증</CountBadge></li>
@@ -381,6 +407,96 @@ export function ReferenceAssetsPage() {
         </figure>
       ) : undefined}
     >
+      <AtelierPageVisualHero
+        testId="reference-assets-atelier-hero"
+        imageSrc={REFERENCE_ASSETS_HERO.src}
+        imageAlt={bt(REFERENCE_ASSETS_HERO.altKo, REFERENCE_ASSETS_HERO.altEn)}
+        eyebrow={bt(REFERENCE_ASSETS_HERO.eyebrowKo, REFERENCE_ASSETS_HERO.eyebrowEn)}
+        title={bt(REFERENCE_ASSETS_HERO.titleKo, REFERENCE_ASSETS_HERO.titleEn)}
+        subtitle={bt(REFERENCE_ASSETS_HERO.subtitleKo, REFERENCE_ASSETS_HERO.subtitleEn)}
+        chips={REFERENCE_ASSETS_HERO.chips.map((chip) => ({
+          label: bt(chip.labelKo, chip.labelEn),
+          value: bt(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={bt("리서치 데스크 원화 · 오디오 브리핑", "Research desk showcase & audio briefing")}
+        disclosureCount={2}
+      >
+        <div className="grid gap-3 md:grid-cols-2">
+          {RESEARCH_DESK_SHOWCASE ? (
+            <figure className="m-0 flex flex-col overflow-hidden rounded-xl border border-line bg-card">
+              <img
+                src={RESEARCH_DESK_SHOWCASE.src}
+                alt={bt(RESEARCH_DESK_SHOWCASE.titleKo, RESEARCH_DESK_SHOWCASE.titleEn)}
+                width={RESEARCH_DESK_SHOWCASE.width}
+                height={RESEARCH_DESK_SHOWCASE.height}
+                loading="lazy"
+                decoding="async"
+                className="aspect-[4/3] w-full object-cover"
+              />
+              <figcaption className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-fg [word-break:keep-all]">
+                <span className="font-semibold">
+                  {bt(RESEARCH_DESK_SHOWCASE.titleKo, RESEARCH_DESK_SHOWCASE.titleEn)}
+                </span>
+                <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-accent">
+                  {bt(RESEARCH_DESK_SHOWCASE.tagKo, RESEARCH_DESK_SHOWCASE.tagEn)}
+                </span>
+              </figcaption>
+            </figure>
+          ) : null}
+          {ECOSYSTEM_AUDIO_GUIDE ? (
+            <div className="flex flex-col justify-between gap-3 rounded-xl border border-line bg-card p-3">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
+                  <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-accent">
+                    {bt(ECOSYSTEM_AUDIO_GUIDE.badgeKo, ECOSYSTEM_AUDIO_GUIDE.badgeEn)}
+                  </span>
+                </div>
+                <p className="m-0 text-xs font-semibold text-fg [word-break:keep-all]">
+                  {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+                </p>
+                <p className="m-0 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                  {bt(
+                    "CC0·공개 도메인 확인 자료만 미리 보고, 선택한 도판은 출처 표기와 함께 CSV로 내려받을 수 있어요.",
+                    "Preview verified CC0 and public-domain plates only, then export selected citations as CSV.",
+                  )}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  data-testid="reference-assets-audio-toggle"
+                  aria-pressed={heroAudioOpen}
+                  onClick={() => setHeroAudioOpen((prev) => !prev)}
+                  className={`${HERO_MEDIA_BTN} ${heroAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+                >
+                  {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                  <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
+                </button>
+                {heroAudioOpen ? (
+                  <audio
+                    data-testid="reference-assets-guide-audio"
+                    controls
+                    preload="none"
+                    src={ECOSYSTEM_AUDIO_GUIDE.src}
+                    aria-label={bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+                    className="w-full"
+                  >
+                    <track
+                      kind="captions"
+                      src={ECOSYSTEM_AUDIO_GUIDE.captionsSrc}
+                      srcLang="ko"
+                      label={bt("한국어 자막", "Korean captions")}
+                      default
+                    />
+                  </audio>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </AtelierPageVisualHero>
+
       <AtelierReferenceMoodboardGallery />
 
       <ProviderStatus provider="met" />
