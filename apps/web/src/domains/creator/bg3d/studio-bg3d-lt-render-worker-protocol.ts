@@ -366,3 +366,300 @@ export function studioBg3dLtRenderWorkerResponseTransfers(
     ? response.layers.map((layer) => layer.dataBuffer)
     : [];
 }
+
+/** LT 워커 풀의 버퍼 전송 모드. `auto`는 격리 환경에서만 공유 슬랩 제로카피를 사용한다. */
+export type StudioBg3dLtWorkerTransportMode = "auto" | "shared" | "transfer";
+
+export interface StudioBg3dLtSharedBufferSlice {
+  readonly byteOffset: number;
+  readonly byteLength: number;
+}
+
+export interface StudioBg3dLtSharedSlabLayout {
+  readonly buffer: SharedArrayBuffer;
+  readonly width: number;
+  readonly height: number;
+  readonly rgba: StudioBg3dLtSharedBufferSlice;
+  readonly depth?: StudioBg3dLtSharedBufferSlice;
+  readonly normal?: StudioBg3dLtSharedBufferSlice;
+  readonly flatColor?: StudioBg3dLtSharedBufferSlice;
+  readonly shadow?: StudioBg3dLtSharedBufferSlice;
+  readonly linearDepth?: StudioBg3dLtSharedBufferSlice;
+  readonly linearDepthNearMeters?: number;
+  readonly linearDepthFarMeters?: number;
+  readonly depthProjection?: StudioBg3dDepthProjection;
+  readonly outputSlots: readonly StudioBg3dLtSharedBufferSlice[];
+}
+
+export interface StudioBg3dLtRenderWorkerSharedRequest {
+  readonly version: typeof STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION;
+  readonly kind: "render-shared";
+  readonly requestId: number;
+  readonly shared: StudioBg3dLtSharedSlabLayout;
+  readonly settings: StudioBg3dLtRenderSettings;
+  readonly keepAlive?: boolean;
+}
+
+export interface StudioBg3dLtRenderWorkerSharedLayer {
+  readonly role: StudioBg3dLtRasterLayerRole;
+  readonly width: number;
+  readonly height: number;
+  readonly slotIndex: number;
+  readonly byteOffset: number;
+  readonly byteLength: number;
+  readonly blendMode?: "normal" | "multiply" | "screen" | "soft-light";
+  readonly opacity?: number;
+  readonly visible?: boolean;
+}
+
+export type StudioBg3dLtRenderWorkerSharedResponse =
+  | {
+      readonly version: typeof STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION;
+      readonly kind: "result-shared";
+      readonly requestId: number;
+      readonly width: number;
+      readonly height: number;
+      readonly layers: readonly StudioBg3dLtRenderWorkerSharedLayer[];
+      readonly sixPassLtVersion?: 1;
+    }
+  | {
+      readonly version: typeof STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION;
+      readonly kind: "error";
+      readonly requestId: number;
+      readonly code: "protocol" | "render-failed";
+    };
+
+const SHARED_REQUEST_KEYS = ["version", "kind", "requestId", "shared", "settings"] as const;
+const SHARED_SLAB_KEYS = ["buffer", "width", "height", "rgba", "outputSlots"] as const;
+const SHARED_SLAB_OPTIONAL_KEYS = [
+  "depth",
+  "normal",
+  "flatColor",
+  "shadow",
+  "linearDepth",
+  "linearDepthNearMeters",
+  "linearDepthFarMeters",
+  "depthProjection",
+] as const;
+const SHARED_SLICE_KEYS = ["byteOffset", "byteLength"] as const;
+const SHARED_LAYER_KEYS = ["role", "width", "height", "slotIndex", "byteOffset", "byteLength"] as const;
+
+/** 현재 실행 환경이 `postMessage` 기반 `SharedArrayBuffer` 제로카피를 허용하는지 확인한다. */
+export function isStudioBg3dLtSharedTransportSupported(): boolean {
+  return typeof SharedArrayBuffer === "function"
+    && typeof globalThis === "object"
+    && globalThis !== null
+    && (globalThis as { readonly crossOriginIsolated?: unknown }).crossOriginIsolated === true;
+}
+
+function isSharedArrayBuffer(value: unknown): value is SharedArrayBuffer {
+  return typeof SharedArrayBuffer === "function" && value instanceof SharedArrayBuffer;
+}
+
+function isAlignedSharedSlice(
+  value: unknown,
+  expectedByteLength: number,
+  bufferByteLength: number,
+): value is StudioBg3dLtSharedBufferSlice {
+  if (!isRecord(value) || !hasExactKeys(value, SHARED_SLICE_KEYS)) return false;
+  const offset = value.byteOffset;
+  const length = value.byteLength;
+  return typeof offset === "number"
+    && Number.isSafeInteger(offset)
+    && offset >= 0
+    && (offset & 3) === 0
+    && length === expectedByteLength
+    && offset + length <= bufferByteLength;
+}
+
+function slicesAreDisjoint(ranges: readonly StudioBg3dLtSharedBufferSlice[]): boolean {
+  const ordered = [...ranges].sort((a, b) => a.byteOffset - b.byteOffset);
+  for (let i = 1; i < ordered.length; i += 1) {
+    const prev = ordered[i - 1]!;
+    const curr = ordered[i]!;
+    if (prev.byteOffset + prev.byteLength > curr.byteOffset) return false;
+  }
+  return true;
+}
+
+function isSharedSlabLayout(
+  value: unknown,
+  sixPass: boolean,
+  validateDepthSamples: boolean,
+): value is StudioBg3dLtSharedSlabLayout {
+  if (!isRecord(value) || !hasExactKeys(value, SHARED_SLAB_KEYS, SHARED_SLAB_OPTIONAL_KEYS)) return false;
+  if (!isSharedArrayBuffer(value.buffer)) return false;
+  const shape = dimensions(value);
+  if (!shape) return false;
+  const byteLength = shape.pixels * 4;
+  const totalBytes = value.buffer.byteLength;
+  if (!isAlignedSharedSlice(value.rgba, byteLength, totalBytes)) return false;
+  const ranges: StudioBg3dLtSharedBufferSlice[] = [value.rgba];
+
+  if (hasOwn(value, "normal") && (!hasOwn(value, "depth") || !isAlignedSharedSlice(value.normal, byteLength, totalBytes))) {
+    return false;
+  }
+  if (hasOwn(value, "depthProjection") && (!hasOwn(value, "depth") || !isStudioBg3dDepthProjection(value.depthProjection))) {
+    return false;
+  }
+  if (hasOwn(value, "depth")) {
+    if (!isAlignedSharedSlice(value.depth, byteLength, totalBytes)) return false;
+    ranges.push(value.depth);
+    if (validateDepthSamples) {
+      const depth = new Float32Array(value.buffer, value.depth.byteOffset, shape.pixels);
+      for (let i = 0; i < depth.length; i += 1) {
+        const sample = depth[i];
+        if (!Number.isFinite(sample) || sample < 0 || sample > 1) return false;
+      }
+    }
+  }
+  if (hasOwn(value, "normal")) ranges.push(value.normal as StudioBg3dLtSharedBufferSlice);
+
+  const extra = [
+    value.flatColor,
+    value.shadow,
+    value.linearDepth,
+    value.linearDepthNearMeters,
+    value.linearDepthFarMeters,
+  ];
+  if (!sixPass) {
+    if (extra.some((field) => field !== undefined)) return false;
+  } else {
+    if (
+      !isAlignedSharedSlice(value.flatColor, byteLength, totalBytes)
+      || !isAlignedSharedSlice(value.shadow, byteLength, totalBytes)
+      || !isAlignedSharedSlice(value.linearDepth, byteLength, totalBytes)
+      || !isFiniteRange(value.linearDepthNearMeters, 0, 100_000)
+      || !isFiniteRange(value.linearDepthFarMeters, 0, 100_000)
+      || value.linearDepthFarMeters <= value.linearDepthNearMeters
+    ) {
+      return false;
+    }
+    ranges.push(value.flatColor, value.shadow, value.linearDepth);
+    if (validateDepthSamples) {
+      const linear = new Float32Array(value.buffer, value.linearDepth.byteOffset, shape.pixels);
+      for (let i = 0; i < linear.length; i += 1) {
+        const sample = linear[i];
+        if (!Number.isFinite(sample) || sample < 0 || sample > 1) return false;
+      }
+    }
+  }
+
+  const expectedSlots = sixPass ? 6 : STUDIO_BG3D_LT_RENDER_WORKER_MAX_LAYERS;
+  if (!Array.isArray(value.outputSlots) || value.outputSlots.length !== expectedSlots) return false;
+  for (const slot of value.outputSlots) {
+    if (!isAlignedSharedSlice(slot, byteLength, totalBytes)) return false;
+    ranges.push(slot);
+  }
+  return slicesAreDisjoint(ranges);
+}
+
+function isSharedWorkerRequest(
+  value: unknown,
+  validateDepthSamples: boolean,
+): value is StudioBg3dLtRenderWorkerSharedRequest {
+  if (
+    !isRecord(value)
+    || !hasExactKeys(value, SHARED_REQUEST_KEYS, REQUEST_OPTIONAL_KEYS)
+    || value.version !== STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION
+    || value.kind !== "render-shared"
+    || !isRequestId(value.requestId)
+  ) {
+    return false;
+  }
+  if (hasOwn(value, "keepAlive") && typeof value.keepAlive !== "boolean") return false;
+  if (!isSettings(value.settings)) return false;
+  return isSharedSlabLayout(value.shared, value.settings.sixPassLt !== undefined, validateDepthSamples);
+}
+
+/** 메인 스레드 공유 슬랩 요청 봉투 검증(깊이 샘플 전체 스캔은 워커 측에서 수행). */
+export function isStudioBg3dLtRenderWorkerSharedRequestEnvelope(
+  value: unknown,
+): value is StudioBg3dLtRenderWorkerSharedRequest {
+  try {
+    return isSharedWorkerRequest(value, false);
+  } catch {
+    return false;
+  }
+}
+
+/** 워커 측 공유 슬랩 요청 엄격 검증(정렬·비중첩 슬라이스·유한 깊이 샘플 포함). */
+export function isStudioBg3dLtRenderWorkerSharedRequest(
+  value: unknown,
+): value is StudioBg3dLtRenderWorkerSharedRequest {
+  try {
+    return isSharedWorkerRequest(value, true);
+  } catch {
+    return false;
+  }
+}
+
+function isSharedLayer(
+  value: unknown,
+  resultWidth: number,
+  resultHeight: number,
+  maxSlots: number,
+): value is StudioBg3dLtRenderWorkerSharedLayer {
+  if (!isRecord(value) || !hasExactKeys(value, SHARED_LAYER_KEYS, ["blendMode", "opacity", "visible"])) return false;
+  if (hasOwn(value, "blendMode") && !["normal", "multiply", "screen", "soft-light"].includes(value.blendMode as string)) return false;
+  if (hasOwn(value, "opacity") && !isFiniteRange(value.opacity, 0, 1)) return false;
+  if (hasOwn(value, "visible") && typeof value.visible !== "boolean") return false;
+  const role = value.role;
+  const byteLength = resultWidth * resultHeight * 4;
+  return typeof role === "string"
+    && hasOwn(LAYER_ROLE_ORDER, role)
+    && value.width === resultWidth
+    && value.height === resultHeight
+    && typeof value.slotIndex === "number"
+    && Number.isSafeInteger(value.slotIndex)
+    && value.slotIndex >= 0
+    && value.slotIndex < maxSlots
+    && typeof value.byteOffset === "number"
+    && Number.isSafeInteger(value.byteOffset)
+    && value.byteOffset >= 0
+    && (value.byteOffset & 3) === 0
+    && value.byteLength === byteLength;
+}
+
+/** 공유 슬랩 제로카피 워커 응답 검증. */
+export function isStudioBg3dLtRenderWorkerSharedResponse(
+  value: unknown,
+): value is StudioBg3dLtRenderWorkerSharedResponse {
+  try {
+    if (
+      !isRecord(value)
+      || value.version !== STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION
+      || !isRequestId(value.requestId)
+    ) return false;
+    if (value.kind === "error") {
+      return hasExactKeys(value, ERROR_KEYS)
+        && (value.code === "protocol" || value.code === "render-failed");
+    }
+    if (value.kind !== "result-shared" || !hasExactKeys(value, RESULT_KEYS, ["sixPassLtVersion"])) return false;
+    if (hasOwn(value, "sixPassLtVersion") && value.sixPassLtVersion !== 1) return false;
+    const sixPass = value.sixPassLtVersion === 1;
+    const maxSlots = sixPass ? 6 : STUDIO_BG3D_LT_RENDER_WORKER_MAX_LAYERS;
+    const shape = dimensions(value);
+    if (!shape || !Array.isArray(value.layers) || value.layers.length > maxSlots) return false;
+    if (sixPass && value.layers.length !== 6) return false;
+    let previousRoleOrder = -1;
+    const roles = new Set<StudioBg3dLtRasterLayerRole>();
+    const usedSlots = new Set<number>();
+    for (const layer of value.layers) {
+      if (!isSharedLayer(layer, shape.width, shape.height, maxSlots)) return false;
+      if (sixPass ? layer.blendMode === undefined || layer.opacity === undefined || layer.visible === undefined
+        : layer.blendMode !== undefined || layer.opacity !== undefined || layer.visible !== undefined) return false;
+      if (roles.has(layer.role) || usedSlots.has(layer.slotIndex)) return false;
+      if (!sixPass && (["shadow", "depth"].includes(layer.role)
+        || (layer.role === "tone" && roles.has("color")))) return false;
+      const order = LAYER_ROLE_ORDER[layer.role];
+      if (order <= previousRoleOrder) return false;
+      roles.add(layer.role);
+      usedSlots.add(layer.slotIndex);
+      previousRoleOrder = order;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
