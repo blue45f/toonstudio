@@ -19,6 +19,7 @@ import "./analytics.css";
 import "./creator-analytics-i18n";
 import { buildAnalyticsCsv } from "./creator-analytics-csv";
 import { AnalyticsPanel } from "./AnalyticsPanel";
+import { AnalyticsVisualOverviewStrip } from "./AnalyticsVisualOverviewStrip";
 import { AnalyticsNextActions, AnalyticsSampleBanner, type AnalyticsSampleReason } from "./AnalyticsGuides";
 import type {
   CreatorAnalyticsPeriod,
@@ -300,6 +301,10 @@ export function CreatorAnalyticsPage() {
           </div>
         </Container>
       </section>
+
+      <Container size="wide" className="pt-6 sm:pt-8">
+        <AnalyticsVisualOverviewStrip />
+      </Container>
 
       <Container size="wide" className="py-6 sm:py-10">
         {!displayed && loading ? (

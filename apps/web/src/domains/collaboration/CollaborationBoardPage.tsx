@@ -12,6 +12,7 @@ import { CollaborationInstantQuoteMatcherSuite } from "./CollaborationInstantQuo
 import { CollaborationMarketVisualBar } from "./CollaborationMarketVisualBar";
 import { CollaborationQuickMatchStrip } from "./CollaborationQuickMatchStrip";
 import { CollaborationTopicSubteamHuddleSuite } from "./CollaborationTopicSubteamHuddleSuite";
+import { CollaborationVisualHeroStrip } from "./CollaborationVisualHeroStrip";
 import { MmorpgRecruitmentPlazaPanel } from "./hiring/MmorpgRecruitmentPlazaPanel";
 import { StudioSecurityRbacPanel } from "./StudioSecurityRbacPanel";
 import {
@@ -325,6 +326,7 @@ export function CollaborationBoardPage() {
         </div>
       </details>
     </header>
+    <CollaborationVisualHeroStrip variant="board" activeFilterCount={activeFilterCount} />
     <section id="collaboration-results" className="mt-6 scroll-mt-24" aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}>
       {visibleViews.length > 1 ? (
         <div id={VIEW_SWITCH_ID} style={VIEW_SWITCH_STYLE} className={`border-b border-line ${VIEW_SWITCH_SCROLL_MARGIN}`} role="group" aria-label={bt("협업 보기 전환", "Switch collaboration view")}>

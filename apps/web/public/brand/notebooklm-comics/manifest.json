@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "createdOn": "2026-12-22",
   "generator": "NotebookLM ULTRA Comics & Slides Covers",
-  "totalBytes": 446920,
+  "totalBytes": 534918,
   "assets": [
     {
       "id": "live-ink-pipeline-comic",
@@ -83,6 +83,45 @@
       "bytes": 19334,
       "sha256": "a7ba6c8b164eaf3a959733ce47e0b30c8616521ba33cb9b73adfbefc4a223a80",
       "generator": "NotebookLM ULTRA Slides (Page 1)"
+    },
+    {
+      "id": "slide-3d-poser-lift3d",
+      "file": "slide-3d-poser-lift3d-cover.webp",
+      "src": "/brand/notebooklm-comics/slide-3d-poser-lift3d-cover.webp",
+      "titleKo": "3D 시네마틱 웹툰 연출 파이프라인",
+      "titleEn": "3D Cinematic Webtoon Directing Pipeline",
+      "badgeKo": "3D 슬라이드",
+      "badgeEn": "3D Slides",
+      "width": 1200,
+      "height": 675,
+      "bytes": 43300,
+      "sha256": "5ef99d3265157804154b40d9181f25a89099f132e94908bb880aff885738b0c4"
+    },
+    {
+      "id": "slide-mcp-print-preflight",
+      "file": "slide-mcp-print-preflight-cover.webp",
+      "src": "/brand/notebooklm-comics/slide-mcp-print-preflight-cover.webp",
+      "titleKo": "툰스튜디오 MCP 창작 파이프라인",
+      "titleEn": "ToonStudio MCP Authoring Pipeline",
+      "badgeKo": "MCP 슬라이드",
+      "badgeEn": "MCP Slides",
+      "width": 1200,
+      "height": 675,
+      "bytes": 18752,
+      "sha256": "d93c25fb9c68cba00d194bacf32117a5467ff2c95a885cc582ace3e058ca67c7"
+    },
+    {
+      "id": "slide-market-fit-collab",
+      "file": "slide-market-fit-collab-cover.webp",
+      "src": "/brand/notebooklm-comics/slide-market-fit-collab-cover.webp",
+      "titleKo": "모던 웹툰 스튜디오 오퍼레이션 플레이북",
+      "titleEn": "Modern Webtoon Studio Operations Playbook",
+      "badgeKo": "협업 슬라이드",
+      "badgeEn": "Ops Slides",
+      "width": 1200,
+      "height": 675,
+      "bytes": 25946,
+      "sha256": "b7e70bc7b4f050d299953f85c2868e79c384a4701b20a8509f69b9ff4eec7dd2"
     }
   ]
 }

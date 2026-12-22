@@ -3,11 +3,10 @@
  * 한 줄 아이디어와 클릭 프리셋만으로 3분 만에 웹툰을 조립하고 내보내는 초보자 제작 공간.
  */
 
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Clapperboard, CopyPlus, Download, FileJson, LayoutGrid, PenTool, Play, Plus, Rows3, Share2, Square, Trash2, Volume2, Wand2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clapperboard, Download, FileJson, PenTool, Play, Share2, Wand2 } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
 import Link from "@/shared/navigation/router-link";
 import { useApp } from "@/shared/lib/store";
@@ -36,6 +35,8 @@ import {
 import { addComicPanel, assembleStoryToComic, buildEasyComicPromptBundle, buildPromoHandoffUrl, buildProStudioHandoffUrl, duplicateComicPanel, exportEasyComicJson, loadSavedEasyComicCast, moveComicPanel, recommendEmotionDirection, regenerateLocalizedComicBubble, removeComicPanel, renderComicStripPngBlob, saveEasyComicCastToCanon, splitComicPanelVertically, stageEasyComicMotionSeed, stageEasyComicProHandoff, switchProjectFormat, updateComicCharacter } from "./easy-comic-director";
 import { EasyComicInspector } from "./EasyComicInspector";
 import { EasyComicPanelCanvas } from "./EasyComicPanelCanvas";
+import { EasyComicPanelToolbar } from "./EasyComicPanelToolbar";
+import { EasyComicVisualHeroStrip } from "./EasyComicVisualHeroStrip";
 import { EasyComicFormatDiagramSvg } from "./EasyComicVisualGlyphs";
 import { useEasyComicCutRehearsal } from "./use-easy-comic-cut-rehearsal";
 import type { EasyComicQaCanvasOverlay } from "./easy-comic-readability-qa";
@@ -590,122 +591,30 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
         </p>
       </header>
 
+      <EasyComicVisualHeroStrip
+        formatId={project.formatId}
+        genre={genre}
+        panelCount={project.panels.length}
+        maxPanels={format.maxPanels}
+      />
+
       <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_396px] lg:items-start">
         <div className="min-w-0 space-y-3">
-          {/* 컷 스트립 관리 바 */}
-          <div
-            className="atelier-surface-card flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line px-3 py-2.5"
-            aria-label="컷 순서 및 보기 조절"
-          >
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-2 rounded-lg bg-raised px-2.5 py-1 text-xs font-semibold tabular-nums text-fg">
-                <span aria-hidden="true" className="inline-flex items-center gap-0.5">
-                  {Array.from({ length: format.maxPanels }, (_, idx) => (
-                    <span
-                      key={idx}
-                      className={`h-2.5 w-1.5 rounded-sm ${idx === safeSelectedIndex ? "bg-accent" : idx < project.panels.length ? "bg-fg-2" : "bg-line"}`}
-                    />
-                  ))}
-                </span>
-                <span>{project.panels.length} / {format.maxPanels}컷</span>
-              </span>
-              <button
-                type="button"
-                data-testid="easy-comic-rehearsal-btn"
-                aria-pressed={rehearsing}
-                onClick={toggleCutRehearsal}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${rehearsing ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg hover:border-line-strong"}`}
-              >
-                {rehearsing ? <Square size={12} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
-                <span>{rehearsing ? "리허설 정지" : "대사 듣기"}</span>
-                <AudioSpectrumMeter mode="speech" size="compact" bars={4} active={rehearsing} pulseKey={rehearsalPulse} />
-              </button>
-              <button
-                type="button"
-                onClick={handleAddPanel}
-                disabled={project.panels.length >= format.maxPanels}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-line-strong disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <Plus size={14} aria-hidden="true" />
-                컷 추가
-              </button>
-              <button
-                type="button"
-                onClick={handleDuplicatePanel}
-                disabled={project.panels.length >= format.maxPanels}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <CopyPlus size={14} aria-hidden="true" />
-                복제
-              </button>
-              <button
-                type="button"
-                data-testid="easy-comic-split-vertical-btn"
-                onClick={handleSplitVerticalPanel}
-                disabled={project.panels.length >= format.maxPanels}
-                className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <Rows3 size={14} aria-hidden="true" />
-                세로 2분할
-              </button>
-              <button
-                type="button"
-                aria-label="선택한 컷 앞으로 이동"
-                onClick={() => handleMovePanel(-1)}
-                disabled={safeSelectedIndex === 0}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="선택한 컷 뒤로 이동"
-                onClick={() => handleMovePanel(1)}
-                disabled={safeSelectedIndex >= project.panels.length - 1}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="선택한 컷 삭제"
-                onClick={handleRemovePanel}
-                disabled={project.panels.length <= 1}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line bg-panel text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                <Trash2 size={15} aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="inline-flex items-center gap-1" role="group" aria-label="미리보기 배치">
-              <button
-                type="button"
-                aria-pressed={previewMode === "grid"}
-                onClick={() => setPreviewMode("grid")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                  previewMode === "grid"
-                    ? "border-accent bg-accent/15 text-accent"
-                    : "border-line bg-panel text-fg-2 hover:text-fg"
-                }`}
-              >
-                <LayoutGrid size={14} aria-hidden="true" />
-                격자 보기
-              </button>
-              <button
-                type="button"
-                aria-pressed={previewMode === "vertical"}
-                onClick={() => setPreviewMode("vertical")}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                  previewMode === "vertical"
-                    ? "border-accent bg-accent/15 text-accent"
-                    : "border-line bg-panel text-fg-2 hover:text-fg"
-                }`}
-              >
-                <Rows3 size={14} aria-hidden="true" />
-                세로 스크롤
-              </button>
-            </div>
-          </div>
+          <EasyComicPanelToolbar
+            panelCount={project.panels.length}
+            maxPanels={format.maxPanels}
+            safeSelectedIndex={safeSelectedIndex}
+            rehearsing={rehearsing}
+            rehearsalPulse={rehearsalPulse}
+            previewMode={previewMode}
+            onToggleCutRehearsal={toggleCutRehearsal}
+            onAddPanel={handleAddPanel}
+            onDuplicatePanel={handleDuplicatePanel}
+            onSplitVerticalPanel={handleSplitVerticalPanel}
+            onMovePanel={handleMovePanel}
+            onRemovePanel={handleRemovePanel}
+            onSelectPreviewMode={setPreviewMode}
+          />
 
           <EasyComicPanelCanvas
             assetDataUrls={assetDataUrls}

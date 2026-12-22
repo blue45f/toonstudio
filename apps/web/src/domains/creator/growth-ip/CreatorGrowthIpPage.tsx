@@ -40,6 +40,7 @@ import {
 import { AGE_BAND_LABEL, GROWTH_SECTIONS, type GrowthSectionId } from "./growth-ip-labels";
 import { bi, biLabel, GROWTH_BUTTON, type GrowthSectionProps } from "./growth-ip-shared";
 import { growthPanelId, growthSectionCounts, growthTabId, useGrowthSectionHash } from "./growth-section-nav";
+import { GrowthIpVisualHeroStrip } from "./GrowthIpVisualHeroStrip";
 import { GrowthIpVisualJourneyBar } from "./GrowthIpVisualJourneyBar";
 import { GrowthSectionTabs, GrowthStepFooter } from "./GrowthSectionTabs";
 import { AgePolicySection, DiscoverySupportSection } from "./sections/GrowthCareSections";
@@ -242,6 +243,10 @@ export function CreatorGrowthIpPage() {
           </div>
         </div>
       </header>
+
+      <div className="mt-5">
+        <GrowthIpVisualHeroStrip variant="growth-ip" />
+      </div>
 
       {saveError ? (
         <p role="alert" className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm leading-6 text-fg">{saveError}</p>

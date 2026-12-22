@@ -20,6 +20,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
+import { McpAutomationVisualStrip } from "./McpAutomationVisualStrip";
 import { StudioMcpCliBridgePanel } from "./StudioMcpCliBridgePanel";
 import { ToolchainPageHeader } from "./ToolchainParts";
 import {
@@ -321,6 +322,8 @@ export function StudioMcpCliGuidePage() {
           </>
         )}
       />
+
+      <McpAutomationVisualStrip />
 
       <section aria-labelledby="mcp-quickstart-title" className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">

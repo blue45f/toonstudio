@@ -72,6 +72,7 @@ import {
   type PdfSourceMetadata,
 } from "./pdf-workbench-metadata";
 import { PdfTrimBleedPreviewSvg } from "./PdfBleedVisualDiagram";
+import { PdfPrintBleedVisualStrip } from "./PdfPrintBleedVisualStrip";
 import { PdfWorkbenchMetadataPanel } from "./pdf-workbench-metadata-panel";
 import { renderPdfPageThumbnail } from "./pdf-workbench-thumbnails";
 
@@ -353,6 +354,12 @@ export function PdfWorkbenchPage() {
           </button>
         </div>
       </header>
+
+      <PdfPrintBleedVisualStrip
+        trimLabel={pickLang(activeTrim.ko, activeTrim.en)}
+        inkLabel={pickLang(activeInk.ko, activeInk.en)}
+        pageCount={wb.pages.length}
+      />
 
       <PdfTrimBleedPreviewSvg
         trimSpec={trimSpec}
