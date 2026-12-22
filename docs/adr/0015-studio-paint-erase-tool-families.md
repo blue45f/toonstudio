@@ -126,3 +126,55 @@ soft, textured, and pixel erasers without turning each one into a mode exception
 4. Normalize legacy anonymous eraser authoring state without rewriting stored draw elements.
 5. Replace single-ID renderer predicates with capability lookups as additional eraser presets are
    introduced.
+
+## Amendment 2026-12-22: erasing with the selected brush
+
+Artists also want to lift pigment with the exact mark they are painting with: the same tip, grain,
+scatter, and pressure response. That is still a paint-side choice of colour ("transparent"), not a
+third tool operation, so the decision above stands and this section only adds to it.
+
+**Storage.** The stroke is stored as `mode: "eraser"` plus `eraseWithBrush: { version: 1 }`. Every
+other field is what the same brush would have stored as a pen stroke. The paint model moves inside
+the marker because an eraser stroke may not carry one at the top level. Mode stays authoritative:
+a client, exporter, or renderer that does not know the marker replays a plain round eraser of the
+same width. It never paints where the artist erased.
+
+**Declared capabilities.**
+
+| Capability | Contract |
+| --- | --- |
+| Opacity | Erase strength. A 40% brush removes 40% of what is below it |
+| Pressure, tilt, speed, twist | Recorded and applied exactly as for the same brush in pen mode |
+| Symmetry, rulers, stabilizers | Supported, as for a pen stroke |
+| Brush blend mode, QuickShape, 3D-linked correction | Not applied to an erase stroke |
+| Live backend | The Konva document layer only, so the artwork below is visible while it is erased |
+| WebGPU, Skia, Vello, retained, wet-media, and stamp overlays | Refuse the stroke |
+| Layer blend mode | Ignored. An eraser stroke, marked or round, always erases |
+| Clip to the layer below | Supported. Only the overlap with the layer below is erased |
+| Object snapping | Eraser strokes are not snap targets, because nothing of them is visible |
+| SVG export | The brush drawing becomes the erase mask |
+| PSD export | An empty layer that keeps its place, plus a notice. Lower layers are saved as they were before erasing |
+
+**Rendering.** Live, settled, and raster-export pixels come from one component. It draws the pen
+view of the stroke into an isolated Konva group and the enclosing group composites that single
+image once. Compositing each dab on its own would erase overlaps twice. Isolation is redrawn on
+every frame rather than cached, so a stroke holds no bitmap of its own and exports at the target
+resolution. Most brushes draw directly on the canvas and cannot report their size, so the group's
+extent is computed from the recorded points and the largest reach the brush settings allow.
+
+A stroke that is clipped to the layer below is drawn without erasing first, cut to that layer, and
+only then used to erase. The clip group keeps that image in memory, so its extent is limited to the
+page. Without the limit a wide brush would exceed the largest canvas some tablets allow.
+
+**Tool behaviour.**
+
+- B and E keep their meaning. `toggle-transparent-color` switches transparent painting on and off
+  inside the paint operation and never selects the eraser tool. While drawing it wins over the
+  comment-pin shortcut that shares its default key.
+- Choosing any colour, or pressing any tool button, turns it off. Changing the brush, size, or
+  opacity keeps it on.
+- The state belongs to the open tab and is not persisted; Studio always opens with it off.
+
+**Tests.** Storage and shared-document round trip, input capture parity with the pen stroke,
+backend refusal, the erased amount against the painted amount (Konva composition and SVG pixels),
+and the extent for every built-in dab brush.
