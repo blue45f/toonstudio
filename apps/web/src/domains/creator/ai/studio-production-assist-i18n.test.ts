@@ -97,10 +97,10 @@ describe("제작 보조 문구 사전", () => {
     }
   });
 
-  it("실시간 감수 실패 알림은 기본 템플릿을 보인다는 사실과 다음 행동(연결 확인·다시 실행)을 함께 알린다", () => {
+  it("AI 점검 실패 알림은 기본 템플릿을 보인다는 사실과 다음 행동(연결 확인·다시 실행)을 함께 알린다", () => {
     const notice = ko["studio.productionAssist.liveFailed"] ?? "";
     expect(notice).toMatch(/받지 못해 기본 템플릿을 보여 드려요\./u);
-    expect(notice).toMatch(/AI 연결을 확인해 보고 실시간 감수를 다시 실행해 보세요\.$/u);
+    expect(notice).toMatch(/AI 연결을 확인하고 'AI로 점검하기'를 다시 눌러 보세요\.$/u);
     expect(en["studio.productionAssist.liveFailed"]).toMatch(/the basic template is shown instead\. Check your AI connection/u);
   });
 

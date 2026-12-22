@@ -17,7 +17,7 @@
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "studio.productionAssist.liveFailed": "AI 실시간 감수를 받지 못해 기본 템플릿을 보여 드려요. AI 연결을 확인해 보고 실시간 감수를 다시 실행해 보세요.",
+  "studio.productionAssist.liveFailed": "AI 결과를 받지 못해 기본 템플릿을 보여 드려요. AI 연결을 확인하고 'AI로 점검하기'를 다시 눌러 보세요.",
   "studio.productionAssist.wardrobe.checklistTitle": "다중 인물·군중 제복/문장 점검 목록 (기본 템플릿 · 점수 없음)",
   "studio.productionAssist.wardrobe.liveScore": "AI 감수 결과 · 제복/문장 규율 준수도 {score}%",
   "studio.productionAssist.wardrobe.templateSummary": "아래 복식 규칙은 예시 템플릿이에요. 주연·조연·배경 엑스트라의 소속, 계급장(견장 줄 수), 가문 휘장 위치가 컷마다 섞이지 않는지 내 설정에 맞춰 확인해 보세요.",
@@ -43,7 +43,7 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
-  "studio.productionAssist.liveFailed": "The live AI check could not be completed, so the basic template is shown instead. Check your AI connection and run the live check again.",
+  "studio.productionAssist.liveFailed": "No AI result came back, so the basic template is shown instead. Check your AI connection and press Check with AI again.",
   "studio.productionAssist.wardrobe.checklistTitle": "Cast and crowd uniform and crest checklist (basic template · no score)",
   "studio.productionAssist.wardrobe.liveScore": "AI check result · uniform and crest rule compliance {score}%",
   "studio.productionAssist.wardrobe.templateSummary": "The uniform rules below are a sample template. Check against your own setting that the affiliation, rank insignia (epaulette stripes) and family crest position of the leads, supporting cast and background extras do not get mixed up from cut to cut.",

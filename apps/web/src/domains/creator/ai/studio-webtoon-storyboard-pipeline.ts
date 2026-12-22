@@ -53,36 +53,24 @@ import {
   buildFabulatorNarrativeChain,
   buildGenvasCharacterPoseLock,
   decomposeCutIntoProductionLayers,
-  evaluateWebtoonAiCompetitorParity,
   GENVAS_POSE_PRESETS,
-  WEBTOON_AI_SERVICE_BENCHMARK_MATRIX,
   type CharacterRelationshipDynamicId,
   type FabulatorNarrativeChainResult,
   type GenvasCharacterPoseLockSpec,
   type GenvasPosePresetId,
   type RealDrawCutDecomposition,
-  type WebtoonAiBenchmarkEntry,
-  type WebtoonAiBenchmarkServiceId,
-  type WebtoonCompetitorDimensionScore,
-  type WebtoonCompetitorParityReport,
 } from "./studio-webtoon-industry-benchmarks";
 
 export {
   buildFabulatorNarrativeChain,
   buildGenvasCharacterPoseLock,
   decomposeCutIntoProductionLayers,
-  evaluateWebtoonAiCompetitorParity,
   GENVAS_POSE_PRESETS,
-  WEBTOON_AI_SERVICE_BENCHMARK_MATRIX,
   type CharacterRelationshipDynamicId,
   type FabulatorNarrativeChainResult,
   type GenvasCharacterPoseLockSpec,
   type GenvasPosePresetId,
   type RealDrawCutDecomposition,
-  type WebtoonAiBenchmarkEntry,
-  type WebtoonAiBenchmarkServiceId,
-  type WebtoonCompetitorDimensionScore,
-  type WebtoonCompetitorParityReport,
 };
 
 export interface WebtoonStoryboardMasterInput {
@@ -160,7 +148,6 @@ export interface WebtoonStoryboardMasterOutput {
   readonly styleConsistencyAudit: StoryboardStyleConsistencyAudit;
   readonly enrichedCuts: readonly EnrichedStoryboardCutSpec[];
   readonly creatorEcosystemReport: CreatorEcosystemImpactReport;
-  readonly benchmarkMatrix: readonly WebtoonAiBenchmarkEntry[];
 }
 
 /**
@@ -394,7 +381,6 @@ export function runWebtoonStoryboardMasterPipeline(
     styleConsistencyAudit,
     enrichedCuts: Object.freeze(enrichedCuts),
     creatorEcosystemReport,
-    benchmarkMatrix: WEBTOON_AI_SERVICE_BENCHMARK_MATRIX,
   });
 }
 

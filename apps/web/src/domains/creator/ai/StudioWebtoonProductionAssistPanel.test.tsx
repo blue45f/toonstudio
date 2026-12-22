@@ -76,7 +76,16 @@ function connectAssist(model = "claude-haiku-5-5"): void {
   });
 }
 
-describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4대 신규 AI 감수 워크벤치 UI)", () => {
+/** 이 패널이 직접 그리는 제목, 점검 고르기, 상태 줄, 단추의 글. 아래에 이어 붙는 다른 패널은 뺀다. */
+const ownControlsText = () => [
+  screen.getByTestId("production-assist-header"),
+  screen.getByRole("tablist", { name: /^(연출 점검 고르기|Choose a direction check)$/u }),
+  screen.getByTestId("production-assist-engine-status"),
+  screen.getByTestId("run-claude-production-assist-btn"),
+  screen.getByTestId("apply-production-assist-script-btn"),
+].map((element) => element.textContent).join(" ");
+
+describe("StudioWebtoonProductionAssistPanel (연출 점검)", () => {
   beforeEach(() => {
     lockUserAi(false);
     assistParseMock.mockReset();
@@ -86,7 +95,28 @@ describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4�
     cleanup();
   });
 
-  it("8대 웹툰 AI 경쟁사 벤치마크 매트릭스와 4대 신규 프로덕션 AI 감수 탭 전환·대본 반영을 수행한다", async () => {
+  it("재 본 적 없는 달성도 점수와 경쟁 서비스 비교표를 보이지 않는다", () => {
+    render(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} onApplyScript={vi.fn()} />);
+
+    const text = screen.getByTestId("studio-webtoon-production-assist-panel").textContent;
+    expect(text).not.toMatch(/달성도|벤치마크|경쟁사|젠버스|페뷸레이터|다쉬툰|라마젠|클립스튜디오/u);
+    // 개발용 함수 이름도 작가에게 보이지 않는다.
+    expect(text).not.toMatch(/\b(?:build|run|analyze|audit|choreograph|decompose)[A-Z]\w+/u);
+    expect(ownControlsText()).not.toMatch(/\d+(?:점|%)|Lock|Physics|워크벤치/u);
+  });
+
+  it("영어 화면에서는 제목, 점검 고르기, 상태 줄, 단추를 영어로 보여 준다", () => {
+    useI18n.setState({ lang: "en" });
+    try {
+      render(<StudioWebtoonProductionAssistPanel {...PANEL_PROPS} onApplyScript={vi.fn()} />);
+      expect(ownControlsText()).not.toMatch(/[가-힣]/u);
+      expect(screen.getByRole("tab", { name: /Color and light/u })).toBeTruthy();
+    } finally {
+      useI18n.setState({ lang: previousLanguage });
+    }
+  });
+
+  it("여섯 가지 연출 점검을 오가고 지문을 대본에 반영한다", async () => {
     connectAssist("claude-haiku-5-5");
     const onApplyScript = vi.fn();
 
@@ -103,14 +133,6 @@ describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4�
         onApplyScript={onApplyScript}
       />,
     );
-
-    expect(screen.getByTestId("competitor-parity-badge").textContent).toContain(
-      "20개 글로벌·국내 웹툰 AI 대비 달성도",
-    );
-    expect(screen.getByTestId("benchmark-service-genvas")).toBeTruthy();
-    expect(screen.getByTestId("benchmark-service-dashtoon-studio")).toBeTruthy();
-    expect(screen.getByTestId("benchmark-service-llamagen-comic")).toBeTruthy();
-    expect(screen.getByTestId("benchmark-service-kuaikan-webtoon-global")).toBeTruthy();
 
     // 기본 탭: 모바일 스크롤 시선·데드존 닥터
     expect(screen.getByTestId("panel-scroll-eyepath")).toBeTruthy();
@@ -140,7 +162,7 @@ describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4�
     expect(onApplyScript).toHaveBeenCalledTimes(1);
     expect(onApplyScript.mock.calls[0]?.[0]).toContain("[연기:");
 
-    // AI 실시간 감수 실행
+    // AI로 점검하기
     assistParseMock.mockResolvedValueOnce({
       message: {
         model: "claude-haiku-5-5",
@@ -179,7 +201,7 @@ describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4�
     fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
     await waitFor(() => {
       expect(screen.getByTestId("production-assist-engine-status").textContent).toContain(
-        "AI 실시간",
+        "AI 결과 (claude-haiku-5-5)",
       );
     });
   });
@@ -199,7 +221,7 @@ describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4�
       />,
     );
 
-    expect(screen.getByTestId("production-assist-engine-status").textContent).toBe("엔진 상태: 기본 템플릿 (AI 결과 아님)");
+    expect(screen.getByTestId("production-assist-engine-status").textContent).toBe("지금 보는 것: 기본 템플릿 (AI 결과 아님)");
 
     fireEvent.click(screen.getByTestId("production-assist-tab-continuity-foreshadow"));
     const continuity = screen.getByTestId("panel-continuity-foreshadow").textContent ?? "";
@@ -255,18 +277,18 @@ describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4�
     });
     fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
     await waitFor(() => {
-      expect(screen.getByTestId("production-assist-engine-status").textContent).toContain("AI 실시간");
+      expect(screen.getByTestId("production-assist-engine-status").textContent).toContain("AI 결과 (");
     });
 
     // 대본이 같아도 분석 대상의 로케일이나 핵심 갈등이 바뀌면 이전 결과를 적용하지 않는다.
     for (const changedProps of [{ targetLocale: "en" }, { coreConflict: "새로운 갈등" }] as const) {
       rerender(<StudioWebtoonProductionAssistPanel scriptInput={script} {...props} {...changedProps} />);
-      expect(screen.getByTestId("production-assist-engine-status").textContent).not.toContain("AI 실시간");
+      expect(screen.getByTestId("production-assist-engine-status").textContent).not.toContain("AI 결과 (");
       fireEvent.click(screen.getByTestId("apply-production-assist-script-btn"));
       expect(onApplyScript.mock.lastCall?.[0]).not.toContain("바스트 샷 로우 앵글");
     }
     rerender(<StudioWebtoonProductionAssistPanel scriptInput={script} {...props} />);
-    expect(screen.getByTestId("production-assist-engine-status").textContent).toContain("AI 실시간");
+    expect(screen.getByTestId("production-assist-engine-status").textContent).toContain("AI 결과 (");
 
     // 분석한 대본 그대로면 2번 컷 줄 끝에 [ ]로 붙는다(대본 끝의 새 컷이 아니다).
     fireEvent.click(screen.getByTestId("apply-production-assist-script-btn"));
@@ -277,13 +299,13 @@ describe("StudioWebtoonProductionAssistPanel (8대 경쟁사 벤치마크 및 4�
     // 반영한 대본으로 다시 그려도 컷 번호가 그대로라 실시간 결과를 계속 쓰고, 다시 눌러도 같은 지문을 두 번 붙이지 않는다.
     const applied = onApplyScript.mock.lastCall?.[0] as string;
     rerender(<StudioWebtoonProductionAssistPanel scriptInput={applied} {...props} />);
-    expect(screen.getByTestId("production-assist-engine-status").textContent).toContain("AI 실시간");
+    expect(screen.getByTestId("production-assist-engine-status").textContent).toContain("AI 결과 (");
     fireEvent.click(screen.getByTestId("apply-production-assist-script-btn"));
     expect(onApplyScript).toHaveBeenLastCalledWith(applied);
 
     // 앞에 줄을 넣어 2번 컷이 '유적 입구'가 되면 그 결과는 낡았으므로 쓰지 않는다.
     rerender(<StudioWebtoonProductionAssistPanel scriptInput={`프롤로그: 비 내리는 밤\n${script}`} {...props} />);
-    expect(screen.getByTestId("production-assist-engine-status").textContent).not.toContain("AI 실시간");
+    expect(screen.getByTestId("production-assist-engine-status").textContent).not.toContain("AI 결과 (");
     fireEvent.click(screen.getByTestId("apply-production-assist-script-btn"));
     expect(onApplyScript.mock.lastCall?.[0]).not.toContain("바스트 샷 로우 앵글");
   });
@@ -409,9 +431,9 @@ describe("StudioWebtoonProductionAssistPanel — 제복/문장·날씨 탭의 �
   });
 });
 
-describe("StudioWebtoonProductionAssistPanel — 실시간 감수 실패 알림", () => {
+describe("StudioWebtoonProductionAssistPanel — AI 점검 실패 알림", () => {
   const FAILED_NOTICE_KO =
-    "AI 실시간 감수를 받지 못해 기본 템플릿을 보여 드려요. AI 연결을 확인해 보고 실시간 감수를 다시 실행해 보세요.";
+    "AI 결과를 받지 못해 기본 템플릿을 보여 드려요. AI 연결을 확인하고 'AI로 점검하기'를 다시 눌러 보세요.";
 
   beforeEach(() => {
     lockUserAi(false);
@@ -441,7 +463,7 @@ describe("StudioWebtoonProductionAssistPanel — 실시간 감수 실패 알림"
     expect(notice.closest('[role="status"]')).toBe(statusRegion);
     expect(statusRegion.textContent).toBe(FAILED_NOTICE_KO);
     expect(screen.getAllByTestId("production-assist-live-failed-notice")).toHaveLength(1);
-    expect(screen.getByTestId("production-assist-engine-status").textContent).toBe("엔진 상태: 기본 템플릿 (AI 결과 아님)");
+    expect(screen.getByTestId("production-assist-engine-status").textContent).toBe("지금 보는 것: 기본 템플릿 (AI 결과 아님)");
     expect(screen.getByTestId("production-assist-weather-heading").textContent).toBe(
       "날씨·젖은 모발/의상·그림자 길이 점검 목록 (기본 템플릿 · 점수 없음)",
     );
@@ -525,7 +547,7 @@ describe("StudioWebtoonProductionAssistPanel — 실시간 감수 실패 알림"
     const notice = await screen.findByTestId("production-assist-live-failed-notice");
     expect(notice.closest('[role="status"]')).toBe(screen.getByTestId("production-assist-live-status"));
     expect(notice.textContent).toBe(
-      "The live AI check could not be completed, so the basic template is shown instead. Check your AI connection and run the live check again.",
+      "No AI result came back, so the basic template is shown instead. Check your AI connection and press Check with AI again.",
     );
   });
 });

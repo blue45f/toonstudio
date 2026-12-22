@@ -48,52 +48,53 @@ import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-produ
 import { useAssistTask } from "./assist/use-assist-task";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const EPISODIC_DOCTOR_TABS: readonly {
   readonly id: WebtoonEpisodicDoctorMode;
-  readonly labelKo: string;
-  readonly benchmarkBadgeKo: string;
+  readonly label: readonly [ko: string, en: string];
+  readonly note: readonly [ko: string, en: string];
 }[] = [
   {
     id: "reader-retention-simulator",
-    labelKo: "",
-    benchmarkBadgeKo: "",
+    label: ["읽는 흐름", "Reading flow"],
+    note: ["독자가 멈칫할 곳, 고칠 방법", "Where readers may stumble, and fixes"],
   },
   {
     id: "character-ooc-radar",
-    labelKo: "캐릭터 말투 캐붕(OOC) 레이더",
-    benchmarkBadgeKo: "오노마AI 페뷸레이터 · 캐논",
+    label: ["인물 말투", "Character voice"],
+    note: ["말투가 흔들린 대사, 고쳐 쓴 대사", "Lines that sound off, with rewrites"],
   },
   {
     id: "bg3d-lighting-asset-director",
-    labelKo: "3D 배경 · 소품 · DoF 카메라",
-    benchmarkBadgeKo: "리얼드로우 · 클립스튜디오 3D",
+    label: ["배경과 카메라", "Background and camera"],
+    note: ["렌즈, 카메라 높이, 소품 자리", "Lens, camera height, prop placement"],
   },
   {
     id: "bgm-audiotoon-cuesheet",
-    labelKo: "웹툰 BGM · 오디오툰 큐시트",
-    benchmarkBadgeKo: "네이버웹툰 BGM · 보이스드라마",
+    label: ["음악과 소리", "Music and sound"],
+    note: ["배경음악, 효과음, 성우 연기", "Music, sound effects, voice acting"],
   },
   {
     id: "episodic-visual-continuity-linter",
-    labelKo: "컷간 작붕(흉터·검집·부상) 린터",
-    benchmarkBadgeKo: "",
+    label: ["컷 사이 어긋남", "Cut-to-cut continuity"],
+    note: ["좌우, 소품, 상처, 그림자", "Left and right, props, wounds, shadows"],
   },
   {
     id: "multi-episode-canon-memory-vault",
-    labelKo: "장편 연재(1~100화) 캐논 볼트",
-    benchmarkBadgeKo: "Sonnet 5.5 · 외형, 호칭, 떡밥",
+    label: ["이어 갈 설정", "Story facts to keep"],
+    note: ["외형, 호칭, 풀지 않은 복선", "Looks, forms of address, open threads"],
   },
   {
     id: "episodic-footwear-floor-contact-stride-lock",
-    labelKo: "신발 굽 · 계단 접지 보폭 잠금",
-    benchmarkBadgeKo: "Haiku 5.5 · 공중부양 작붕 차단",
+    label: ["신발과 바닥", "Shoes and ground"],
+    note: ["굽 높이, 계단을 딛는 자세", "Heel height, feet on stairs"],
   },
   {
     id: "episodic-crowd-silhouette-depth-fog-lock",
-    labelKo: "군중 엑스트라 · 대기원근 안개 잠금",
-    benchmarkBadgeKo: "Sonnet 5.5 · 3단 선굵기 분리",
+    label: ["군중과 거리감", "Crowds and depth"],
+    note: ["선 굵기, 먼 곳의 흐림", "Line weight, haze in the distance"],
   },
 ];
 
@@ -110,6 +111,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
     "reader-retention-simulator",
   );
   const t = useT();
+  const bt = useBilingual("StudioWebtoonEpisodicDoctorPanel");
   const task = useAssistTask();
   const isRunningClaude = task.running;
   const inputRevision = JSON.stringify(assistInput);
@@ -266,10 +268,9 @@ export function StudioWebtoonEpisodicDoctorPanel({
         <p role="status" className="text-xs text-fg-2">{t(isRunningClaude ? "aiAssist.episodic.running" : "aiAssist.episodic.stopped")}</p>
       ) : null}
 
-      {/* 4종 에피소드 AI 디렉터 탭 */}
       <div
         role="tablist"
-        aria-label="에피소드 AI 디렉터 탭"
+        aria-label={bt("연재 점검 고르기", "Choose an episode check")}
         className="grid grid-cols-2 gap-1.5 sm:grid-cols-4"
       >
         {EPISODIC_DOCTOR_TABS.map((tab) => {
@@ -283,7 +284,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
               onClick={() => { task.reset(); setActiveMode(tab.id); }}
               data-testid={`episodic-doctor-tab-${tab.id}`}
               className={cn(
-                "flex flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors",
+                "flex min-h-11 flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left transition-colors",
                 isSelected
                   ? "border-accent bg-accent/12 text-fg"
                   : "border-line/70 bg-raised/35 text-fg-2 hover:bg-raised/65",
@@ -291,8 +292,8 @@ export function StudioWebtoonEpisodicDoctorPanel({
                 STUDIO_FOCUS_RING,
               )}
             >
-              <span className="text-xs font-bold">{tab.id === "reader-retention-simulator" ? t("aiAssist.episodic.readerTab") : tab.labelKo}</span>
-              <span className="text-xs text-fg-3">{tab.id === "reader-retention-simulator" ? t("aiAssist.episodic.readerBasis") : tab.id === "episodic-visual-continuity-linter" ? t("aiAssist.episodic.continuityBasis") : tab.benchmarkBadgeKo}</span>
+              <span className="text-xs font-bold">{bt(...tab.label)}</span>
+              <span className="text-xs text-fg-3">{bt(...tab.note)}</span>
             </button>
           );
         })}

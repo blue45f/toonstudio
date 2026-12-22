@@ -43,10 +43,6 @@ import {
   type WebtoonProductionAssistMode,
 } from "./assist/ai-webtoon-production-assist";
 import { SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
-import {
-  evaluateWebtoonAiCompetitorParity,
-  WEBTOON_AI_SERVICE_BENCHMARK_MATRIX,
-} from "./studio-webtoon-industry-benchmarks";
 import type {
   CharacterRelationshipDynamicId,
   GenvasPosePresetId,
@@ -58,44 +54,45 @@ import { StudioWebtoonEpisodicDoctorPanel } from "./StudioWebtoonEpisodicDoctorP
 import { useAppendScriptLine } from "./use-append-script-line";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-production-assist-i18n";
 
 const PRODUCTION_ASSIST_TABS: readonly {
   readonly id: WebtoonProductionAssistMode;
-  readonly labelKo: string;
-  readonly benchmarkBadgeKo: string;
+  readonly label: readonly [ko: string, en: string];
+  readonly note: readonly [ko: string, en: string];
 }[] = [
   {
     id: "scroll-eyepath",
-    labelKo: "모바일 스크롤 시선·데드존 닥터",
-    benchmarkBadgeKo: "모바일 세로 스크롤 기준",
+    label: ["스크롤과 말풍선 자리", "Scroll and bubble placement"],
+    note: ["엄지에 가리는 곳, 컷 사이 여백", "Areas the thumb covers, gaps between cuts"],
   },
   {
     id: "color-script",
-    labelKo: "컬러 스크립트 · 4레이어 조명",
-    benchmarkBadgeKo: "시간대·조명 연출 기준",
+    label: ["색과 조명", "Color and light"],
+    note: ["컷마다 쓸 색, 빛의 방향", "Colors and light direction for each cut"],
   },
   {
     id: "continuity-foreshadow",
-    labelKo: "설정 연속성 · 복선 회수 감수",
-    benchmarkBadgeKo: "설정·복선 연속성 기준",
+    label: ["설정과 복선", "Continuity and foreshadowing"],
+    note: ["어긋난 설정, 풀리지 않은 복선", "Contradictions and loose threads"],
   },
   {
     id: "acting-sfx",
-    labelKo: "다각도 연기 · SFX 오케스트레이터",
-    benchmarkBadgeKo: "다각도 연기·SFX 기준",
+    label: ["연기와 효과음", "Acting and sound effects"],
+    note: ["표정, 자세, 효과음 글자", "Expressions, poses and SFX lettering"],
   },
   {
     id: "multi-character-wardrobe-lock",
-    labelKo: "다중 인물·군중 제복/문장 락",
-    benchmarkBadgeKo: "Faction Crest & Uniform Lock",
+    label: ["제복과 문장", "Uniforms and crests"],
+    note: ["소속마다 다른 제복, 계급장", "Uniforms and rank for each group"],
   },
   {
     id: "weather-time-progression-lock",
-    labelKo: "날씨·젖은 모발/의상·그림자 연속성",
-    benchmarkBadgeKo: "Wetness & Shadow Physics Lock",
+    label: ["날씨와 젖은 옷", "Weather and wet clothes"],
+    note: ["비에 젖은 정도, 그림자 길이", "Wetness and shadow length"],
   },
 ];
 
@@ -142,6 +139,7 @@ export function StudioWebtoonProductionAssistPanel({
   // 탭마다 마지막 실시간 감수가 AI 결과 대신 기본 템플릿을 돌려준 입력(그 입력일 때만 알림을 보이고, AI 결과를 받으면 null).
   const [liveFailedInputIds, setLiveFailedInputIds] = useState<Partial<Record<WebtoonProductionAssistMode, string | null>>>({});
   const t = useT();
+  const bt = useBilingual("StudioWebtoonProductionAssistPanel");
   const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
 
   const assistInput: WebtoonProductionAssistInput = useMemo(
@@ -174,8 +172,6 @@ export function StudioWebtoonProductionAssistPanel({
   const liveActingView = liveActing?.inputId === assistInputId ? liveActing.view : null;
   const liveWardrobeView = liveWardrobe?.inputId === assistInputId ? liveWardrobe.view : null;
   const liveWeatherView = liveWeather?.inputId === assistInputId ? liveWeather.view : null;
-
-  const parityReport = useMemo(() => evaluateWebtoonAiCompetitorParity(), []);
 
   const fallbackScrollView = useMemo(
     () => buildDeterministicScrollEyePathReport(assistInput),
@@ -334,47 +330,20 @@ export function StudioWebtoonProductionAssistPanel({
       data-testid="studio-webtoon-production-assist-panel"
       className="flex flex-col gap-2 rounded-lg border border-accent bg-card p-2.5 text-xs"
     >
-      {/* 상단 헤더 & 8대 경쟁사 벤치마크 우위 배지 */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <span className="inline-flex items-center gap-1.5 font-bold text-fg">
+      <div data-testid="production-assist-header" className="[word-break:keep-all]">
+        <p className="inline-flex items-center gap-1.5 font-bold text-fg">
           <Film size={13} className="text-accent" aria-hidden="true" />
-          웹툰 AI 8대 경쟁사 벤치마크 & 4대 프로덕션 AI 감수 워크벤치
-        </span>
-        <span
-          data-testid="competitor-parity-badge"
-          className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent"
-        >
-          <CheckCircle2 size={11} aria-hidden="true" />
-          {parityReport.benchmarkedServiceCount}개 글로벌·국내 웹툰 AI 대비 달성도{" "}
-          {parityReport.overallParityScore}%
-        </span>
+          {bt("연출 점검", "Direction checks")}
+        </p>
+        <p className="text-fg-3">
+          {bt("대본 글만 읽고 컷마다 연출을 제안해요. 그림은 보지 않아요.", "Reads only the script and suggests direction for each cut. It does not look at your drawings.")}
+        </p>
       </div>
 
-      {/* 8대 웹툰 AI 경쟁사 벤치마크 매트릭스 접이식 요약 */}
-      <details className="rounded border border-line bg-raised px-2 py-1.5 text-xs">
-        <summary className="cursor-pointer font-semibold text-fg-2">
-          국내외 8대 웹툰 AI 솔루션 벤치마크 매트릭스 (젠버스 · 페뷸레이터 · 리얼드로우 · 클립스튜디오 · 투닝 · 다쉬툰 · 라마젠 · 쾌간/네이버)
-        </summary>
-        <div className="mt-1.5 grid grid-cols-1 gap-1 sm:grid-cols-2">
-          {WEBTOON_AI_SERVICE_BENCHMARK_MATRIX.map((item) => (
-            <div
-              key={item.serviceId}
-              data-testid={`benchmark-service-${item.serviceId}`}
-              className="rounded border border-line bg-card px-2 py-1 text-xs"
-            >
-              <div className="font-bold text-accent">{item.serviceNameKo}</div>
-              <div className="text-fg-3">핵심 강점: {item.coreStrengthKo}</div>
-              <div className="text-fg-2">ToonStudio 고도화: {item.toonStudioIntegrationKo}</div>
-            </div>
-          ))}
-        </div>
-      </details>
-
-      {/* 4대 신규 AI 보조 기능 탭 스위처 */}
       <div
         role="tablist"
-        aria-label="신규 웹툰 프로덕션 AI 보조 기능 선택"
-        className="grid grid-cols-2 gap-1 sm:grid-cols-4"
+        aria-label={bt("연출 점검 고르기", "Choose a direction check")}
+        className="grid grid-cols-2 gap-1 sm:grid-cols-3"
       >
         {PRODUCTION_ASSIST_TABS.map((tab) => {
           const selected = activeMode === tab.id;
@@ -387,7 +356,7 @@ export function StudioWebtoonProductionAssistPanel({
               data-testid={`production-assist-tab-${tab.id}`}
               onClick={() => setActiveMode(tab.id)}
               className={cn(
-                "flex flex-col items-start gap-0.5 rounded border px-2 py-1 text-left",
+                "flex min-h-11 flex-col items-start gap-0.5 rounded border px-2 py-1 text-left",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 selected
@@ -395,8 +364,8 @@ export function StudioWebtoonProductionAssistPanel({
                   : "border-line bg-raised text-fg-2 hover:bg-card",
               )}
             >
-              <span className="text-xs font-bold">{tab.labelKo}</span>
-              <span className="text-xs text-fg-3">{tab.benchmarkBadgeKo}</span>
+              <span className="text-xs font-bold">{bt(...tab.label)}</span>
+              <span className="text-xs text-fg-3">{bt(...tab.note)}</span>
             </button>
           );
         })}
@@ -408,9 +377,11 @@ export function StudioWebtoonProductionAssistPanel({
           data-testid="production-assist-engine-status"
           className="text-xs font-semibold text-fg-2"
         >
-          엔진 상태:{" "}
+          {bt("지금 보는 것", "Showing")}:{" "}
           <strong className="text-accent">
-            {currentActiveSource === "claude-live" ? `AI 실시간 (${currentActiveModel})` : "기본 템플릿 (AI 결과 아님)"}
+            {currentActiveSource === "claude-live"
+              ? bt("AI 결과 ({model})", "AI result ({model})").replace("{model}", () => currentActiveModel)
+              : bt("기본 템플릿 (AI 결과 아님)", "Basic template (not an AI result)")}
           </strong>
         </span>
         <div className="flex flex-wrap items-center gap-1">
@@ -420,13 +391,13 @@ export function StudioWebtoonProductionAssistPanel({
             disabled={isRunningClaude}
             onClick={() => void handleRunActiveClaudeEngine()}
             className={cn(
-              "inline-flex items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent hover:bg-card disabled:opacity-50",
+              "inline-flex min-h-11 items-center gap-1 rounded border border-accent bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent hover:bg-card disabled:opacity-50",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
           >
             <Wand2 size={10} aria-hidden="true" />
-            {isRunningClaude ? "AI 감수 중..." : "AI 실시간 감수 실행"}
+            {isRunningClaude ? bt("AI가 살펴보는 중이에요…", "The AI is checking…") : bt("AI로 점검하기", "Check with AI")}
           </button>
           {isRunningClaude ? (
             <button
@@ -434,13 +405,13 @@ export function StudioWebtoonProductionAssistPanel({
               data-testid="cancel-claude-production-assist-btn"
               onClick={handleCancelClaudeEngine}
               className={cn(
-                "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg hover:bg-raised",
+                "inline-flex min-h-11 items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg hover:bg-raised",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
               )}
             >
               <X size={10} aria-hidden="true" />
-              취소
+              {bt("취소", "Cancel")}
             </button>
           ) : null}
           <button
@@ -448,13 +419,13 @@ export function StudioWebtoonProductionAssistPanel({
             data-testid="apply-production-assist-script-btn"
             onClick={handleApplyActiveStageLine}
             className={cn(
-              "inline-flex items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised",
+              "inline-flex min-h-11 items-center gap-1 rounded border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
             )}
           >
             <CheckCircle2 size={10} aria-hidden="true" />
-            연출 지문 대본에 반영
+            {bt("연출 지문을 대본에 넣기", "Add the direction to the script")}
           </button>
         </div>
       </div>
@@ -468,7 +439,7 @@ export function StudioWebtoonProductionAssistPanel({
       >
         {liveFailureShown ? (
           <span data-testid="production-assist-live-failed-notice">
-            {t("studio.productionAssist.liveFailed", "AI 실시간 감수를 받지 못해 기본 템플릿을 보여 드려요. AI 연결을 확인해 보고 실시간 감수를 다시 실행해 보세요.")}
+            {t("studio.productionAssist.liveFailed", "AI 결과를 받지 못해 기본 템플릿을 보여 드려요. AI 연결을 확인하고 'AI로 점검하기'를 다시 눌러 보세요.")}
           </span>
         ) : null}
       </p>

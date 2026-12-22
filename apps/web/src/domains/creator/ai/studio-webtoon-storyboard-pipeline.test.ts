@@ -12,11 +12,10 @@ import {
   buildGenvasCharacterPoseLock,
   buildGlobalKWebtoonExportBundle,
   decomposeCutIntoProductionLayers,
-  evaluateWebtoonAiCompetitorParity,
   renderStoryboardCutWireframeDataUrl,
   runWebtoonStoryboardMasterPipeline,
-  WEBTOON_AI_SERVICE_BENCHMARK_MATRIX,
 } from "./studio-webtoon-storyboard-pipeline";
+import { evaluateWebtoonAiCompetitorParity, WEBTOON_AI_SERVICE_BENCHMARK_MATRIX } from "./studio-webtoon-industry-benchmarks";
 
 describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", () => {
   it("작가가 제공한 학습 데이터셋 샘플에서 화풍 DNA(선화·채색·색감)와 트리거 캡션·준비도 점수를 정확히 추론한다", () => {
@@ -225,7 +224,8 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     expect(output.genvasCharacterPoseLock.posePreset.id).toBe("pose-lookback-closeup");
     // ToonStudio는 원고 권리를 인증하지 않는다 — '클린 학습 인증' 배지를 걷어 냈다(REA 12).
     expect("copyrightProvenanceBadge" in output.genvasCharacterPoseLock).toBe(false);
-    expect(output.benchmarkMatrix).toEqual(WEBTOON_AI_SERVICE_BENCHMARK_MATRIX);
+    // 경쟁 서비스 비교표는 연출 결과가 아니다. 조사 기록은 docs/architecture에 있다.
+    expect("benchmarkMatrix" in output).toBe(false);
 
     const directPoseLock = buildGenvasCharacterPoseLock({
       artistStyle: output.resolvedArtistStyle,
