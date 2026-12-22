@@ -18,6 +18,7 @@ export type PreflightLayerKind =
   | "shape"
   | "adjustment"
   | "smart-object"
+  | "audio"
   | "model3d"
   | "fill"
   | "paper"

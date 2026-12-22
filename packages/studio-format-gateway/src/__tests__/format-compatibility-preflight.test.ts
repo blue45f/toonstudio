@@ -492,7 +492,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       editLocked: false,
       transparencyLocked: false, positionLocked: false, imageLocked: false,
       lockRaw: 0,
-      clipToBelow: false,
+      clipToBelow: false, clipBase: null, outputAttribute: 0,
       folderFlags: 0,
       folderCollapsed: false,
       opacity: 1,
@@ -562,7 +562,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
     });
     const base: ClipLayer = {
       index: 0, id: 7, parentIndex: null, depth: 0, kind: "text", layerType: 0, name: "대사", uuid: null, visible: true, effectiveVisible: true,
-      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, clipBase: null, outputAttribute: 0, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null, effectsAttached: false, effects: null, adjustment: null, gradient: null, timeline: null, timelineHidden: false, transform: null, maskTransform: null,
@@ -583,7 +583,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
   it("CLIP 색조 보정 종류를 프리플라이트의 보정 이름으로, 켜진 레이어 효과를 빠지는 효과로 넘긴다", () => {
     const base: ClipLayer = {
       index: 0, id: 7, parentIndex: null, depth: 0, kind: "adjustment", layerType: 4098, name: "보정", uuid: null, visible: true, effectiveVisible: true,
-      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, clipBase: null, outputAttribute: 0, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
@@ -612,7 +612,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
   it("CLIP 레이어 효과 설정을 읽었으면 켜진 효과 종류마다 빠지는 효과를 넘기고, 켜진 효과가 없으면 넘기지 않는다", () => {
     const base: ClipLayer = {
       index: 0, id: 11, parentIndex: null, depth: 0, kind: "raster", layerType: 1, name: "선화", uuid: null, visible: true, effectiveVisible: true,
-      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, clipBase: null, outputAttribute: 0, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
@@ -642,14 +642,17 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
   it("CLIP 키프레임 레이어는 저장된 렌더 캐시만 읽으므로 래스터로, 판정하지 못한 레이어는 unknown으로 넘긴다", () => {
     const base: ClipLayer = {
       index: 0, id: 21, parentIndex: null, depth: 0, kind: "keyframe", layerType: 0, name: "anim", uuid: null, visible: true, effectiveVisible: true,
-      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, clipBase: null, outputAttribute: 0, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: 70 },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null,
       text: null, vector: null, effectsAttached: false, effects: null, adjustment: null, gradient: null, timeline: null, timelineHidden: false, transform: null, maskTransform: null,
     };
-    const input = buildPreflightInputFromClipLayers([base, { ...base, index: 1, id: 22, kind: "other" }], { sourceFileName: "anim.clip" });
-    expect(input.layers.map((layer) => layer.kind)).toEqual(["raster", "unknown"]);
+    const input = buildPreflightInputFromClipLayers([base, { ...base, index: 1, id: 22, kind: "other" }, { ...base, index: 2, id: 23, kind: "audio" }], { sourceFileName: "anim.clip" });
+    expect(input.layers.map((layer) => layer.kind)).toEqual(["raster", "unknown", "audio"]);
+    // 소리만 빠지는 오디오 레이어는 가져오기를 막지 않는다.
+    const report = scanFormatCompatibilityPreflight({ ...input, layers: input.layers.filter((layer) => layer.kind === "audio") });
+    expect(report.compatibilityItems.filter((item) => item.feature === "layer:audio").map((item) => [item.outcome, item.impact])).toEqual([["unsupported", "minor"]]);
   });
 
   it("대량의 반복 하이픈 적대적 엔티티 ID 입력도 ReDoS 없이 50ms 이내 선형 시간에 정확히 정규화한다 (CodeQL #248)", () => {

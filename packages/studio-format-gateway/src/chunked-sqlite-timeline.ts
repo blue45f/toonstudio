@@ -368,14 +368,3 @@ export async function readClipTimeline(
     return NOTHING;
   }
 }
-
-/** 보이지 않는 레이어와 그 안의 레이어의 `effectiveVisible`을 끈 목록. `flat`은 부모가 자식보다 앞선다. */
-export function hideClipLayers(flat: readonly ClipFlatLayer[], hidden: ReadonlySet<number>): ClipFlatLayer[] {
-  const result: ClipFlatLayer[] = [];
-  flat.forEach((entry, index) => {
-    const parent = entry.parentIndex === null ? undefined : result[entry.parentIndex];
-    const shown = !hidden.has(index) && parent?.effectiveVisible !== false;
-    result.push(entry.effectiveVisible && !shown ? { ...entry, effectiveVisible: false } : entry);
-  });
-  return result;
-}

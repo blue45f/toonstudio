@@ -252,6 +252,8 @@ export type ClipLayerKind =
   | "vector"
   | "fill"
   | "adjustment"
+  /** 타임라인의 소리를 담은 레이어(31차 개정). 그릴 것이 없다. */
+  | "audio"
   | "model3d"
   | "image-material"
   | "story-info"
@@ -315,7 +317,9 @@ export interface ClipLayer {
   readonly uuid: string | null;
   /** `LayerVisibility`의 비트 0(레이어 팔레트의 눈 표시). 타임라인이 숨긴 레이어도 저장된 비트 그대로다. */
   readonly visible: boolean;
-  /** 자신과 모든 조상 폴더가 보이고, 타임라인이 자신이나 조상을 숨기지 않는지(31차 개정). CSP가 현재 프레임에 그리는 레이어다. */
+  /**
+   * CSP가 현재 프레임에 그리는 레이어인지(31차 개정): 자신과 모든 조상 폴더가 보이고 타임라인이 숨기지 않으며, 클리핑된 것은 그 기준도 그렇다.
+   */
   readonly effectiveVisible: boolean;
   /** 현재 타임라인에서 이 레이어의 상태(31차 개정). 타임라인이 없거나 꺼져 있거나 이 레이어의 항목이 없으면 null이다. */
   readonly timeline: ClipTimelineItem | null;
@@ -340,8 +344,15 @@ export interface ClipLayer {
   readonly imageLocked: boolean;
   /** `Layer.LayerLock` 원본 값(CSP는 비트 0·4·5·6만 쓴다. 설계 문서 3.3절). */
   readonly lockRaw: number;
-  /** 아래 레이어에 클리핑되는지(`LayerClip` 비트 0, CSP 내부 함수). */
+  /** 클리핑이 켜졌는지(`LayerClip` 비트 0, CSP 내부 함수). 실제로 잘리는지는 `clipBase`가 알려 준다. */
   readonly clipToBelow: boolean;
+  /**
+   * 이 레이어를 자르는 기준의 `index`(31차 개정, 설계 문서 3.15절). 같은 폴더에서 아래로 가며 처음 만나는, 클리핑이 꺼진 레이어다. 클리핑이 꺼졌거나
+   * 기준이 없으면 null이다. 클리핑이 켜졌는데 null이면 CSP는 자르지 않고 그린다.
+   */
+  readonly clipBase: number | null;
+  /** 출력 속성(31차 개정): 0 보통, 1 밑그림(CSP가 내보내기에서 뺀다), 그 밖은 특수(R0의 작품 정보 레이어는 3). */
+  readonly outputAttribute: number;
   /** `Layer.LayerFolder` 원본 값(비트 0 = 폴더, 비트 4 = 접힘). */
   readonly folderFlags: number;
   /**
@@ -357,7 +368,7 @@ export interface ClipLayer {
   readonly compositeRaw: number;
   /** 알려진 합성 모드의 ID(예: `multiply`). 목록에 없으면 null이며 원본 값은 `compositeRaw`에 남는다. */
   readonly compositeMode: string | null;
-  /** 폴더의 통과(pass-through) 합성 여부. */
+  /** 폴더를 따로 합치지 않고 바탕 위에 바로 그리는지. 합성 모드가 통과여도 레이어 효과가 켜진 폴더는 일반 합성으로 따로 합치므로 false다(31차 개정). */
   readonly passThrough: boolean;
   readonly placement: ClipLayerPlacement;
   /** `DrawColorMain*` 열의 레이어 색(S1: 용지의 색도 여기 든다). 세 채널이 모두 없으면 null. 켜진 색인지는 `drawColorEnabled`가 알려 준다. */

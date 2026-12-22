@@ -180,6 +180,13 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("TimeLineOriginalMaskMipmap"),
   numeric("TimeLineMaskOriginalOffsetX"),
   numeric("TimeLineMaskOriginalOffsetY"),
+  // 클리핑 기준을 가르는 표지(31차 개정, 3.15절).
+  numeric("AnimationFolder"),
+  numeric("OutputAttribute"),
+  numeric("DraftLayer"),
+  numeric("SelectAreaLayerInfo"),
+  numeric("AudioLayer"),
+  lengthOf("VoiceSpeakParam"),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -271,6 +278,10 @@ export interface ClipLayerMarkers {
   readonly imageMaterial: boolean;
   readonly frameLine: boolean;
   readonly vectorStroke: boolean;
+  /** `AudioLayer`·`SelectAreaLayerInfo`·`VoiceSpeakParam`이 NULL이 아닌지(31차 개정, R1. R0에는 오디오 레이어만 있다). */
+  readonly audio: boolean;
+  readonly selectionArea: boolean;
+  readonly voice: boolean;
 }
 
 /**
@@ -332,6 +343,10 @@ export interface ClipLayerRow {
   /** `TimeLineLayerKeyFrameEnabled`가 1인지(애니메이션 키프레임이 켜진 레이어, R0 실측). */
   readonly keyframeEnabled: boolean;
   readonly original: ClipLayerOriginal;
+  /** `AnimationFolder`가 0이 아닌지: 바로 아래 레이어들이 애니메이션 셀이다. */
+  readonly animationFolder: boolean;
+  /** 출력 속성(31차 개정, R1): 0 보통, 1 밑그림, 그 밖은 특수. `OutputAttribute`가 없으면 옛 열 `DraftLayer`가 0이 아닌지로 정한다. */
+  readonly outputAttribute: number;
   /** 값이 있지만 안전 정수가 아니라 기본값으로 읽은 정수 열의 이름(행 투영이 정한 기본값을 쓴 열). 없으면 빈 배열. */
   readonly invalidColumns: readonly string[];
   /** `LayerVisibility`가 NULL이거나 열이 없어 보임(1)으로 읽었는지. */
@@ -457,6 +472,9 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
       imageMaterial: exists("ResizableImageInfo"),
       frameLine: exists("ComicFrameLineMipmap"),
       vectorStroke: isPresent(cells("VectorNormalStrokeIndex")),
+      audio: isPresent(cells("AudioLayer")),
+      selectionArea: isPresent(cells("SelectAreaLayerInfo")),
+      voice: isPresent(cells("VoiceSpeakParam")),
     },
     vectorManager: projectClipVectorManager(cells, integer),
     effectsAttached: integer("LayerEffectAttached") === 1,
@@ -474,6 +492,8 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
       maskOffsetX: integer("TimeLineMaskOriginalOffsetX") ?? 0,
       maskOffsetY: integer("TimeLineMaskOriginalOffsetY") ?? 0,
     },
+    animationFolder: (integer("AnimationFolder") ?? 0) !== 0,
+    outputAttribute: integer("OutputAttribute") ?? ((integer("DraftLayer") ?? 0) !== 0 ? 1 : 0),
     invalidColumns: invalid.length === 0 ? NO_COLUMNS : invalid,
     visibilityMissing: visibilityCell === null || visibilityCell === undefined,
   };
@@ -506,7 +526,8 @@ const LAYER_TYPE_MASK_BIT = 2;
 
 /**
  * 레이어 종류를 판정한다. 순서는 S1의 판정 표를 따른다(앞선 조건이 먼저 이긴다): 용지(1584) → 작품 정보(800) → 폴더(`LayerFolder` 비트 0) →
- * 텍스트 → 그라데이션·단색 채움 → 색조 보정(필터 정보 또는 `LayerType` 비트 12) → 3D → 화상 소재 → 벡터(`VectorObjectList`에 든 레이어)
+ * 텍스트 → 그라데이션·단색 채움 → 색조 보정(필터 정보 또는 `LayerType` 비트 12) → 오디오(`AudioLayer`, 31차 개정, R1·R0: 3D 레이어처럼
+ * `FirstLayerObject`를 갖는다. S1의 표에 없다) → 3D → 화상 소재 → 벡터(`VectorObjectList`에 든 레이어)
  * → 래스터(`LayerType` 비트 0) → 아무것도 그리지 않은 벡터(`LayerType` 0 + 벡터 획 열)와 옛 목록 열만 쓰는 벡터(`LayerType` 0 + 벡터 관리자,
  * 30차 개정) → 애니메이션 키프레임 레이어(`LayerType` 0 + `TimeLineLayerKeyFrameEnabled` 1, R0 실측: S1의 판정 표에 없다). 어느 것도 아니면
  * `other`.
@@ -522,6 +543,7 @@ export function classifyClipLayer(row: ClipLayerRow, inVectorObjectList: boolean
   if (markers.text) return "text";
   if (markers.fill) return "fill";
   if (markers.filter || (layerType & LAYER_TYPE_FILTER_BIT) !== 0) return "adjustment";
+  if (markers.audio) return "audio";
   if (markers.model3d) return "model3d";
   if (markers.imageMaterial) return "image-material";
   if (inVectorObjectList) return "vector";
@@ -539,7 +561,6 @@ export interface ClipFlatLayer {
   readonly row: ClipLayerRow;
   readonly parentIndex: number | null;
   readonly depth: number;
-  readonly effectiveVisible: boolean;
 }
 
 export interface ClipTreeOptions {
@@ -554,7 +575,6 @@ interface Frame {
   cursor: number;
   readonly parentIndex: number | null;
   readonly depth: number;
-  readonly parentVisible: boolean;
 }
 
 /**
@@ -592,7 +612,7 @@ export function flattenClipLayerTree(
     return ids.reverse();
   };
 
-  const stack: Frame[] = [{ children: collectChildren(root), cursor: 0, parentIndex: null, depth: 0, parentVisible: true }];
+  const stack: Frame[] = [{ children: collectChildren(root), cursor: 0, parentIndex: null, depth: 0 }];
   while (stack.length > 0) {
     const frame = stack[stack.length - 1]!;
     if (frame.cursor >= frame.children.length) {
@@ -606,8 +626,7 @@ export function flattenClipLayerTree(
       return output;
     }
     const index = output.length;
-    const effectiveVisible = frame.parentVisible && (row.visibility & 1) !== 0;
-    output.push({ row, parentIndex: frame.parentIndex, depth: frame.depth, effectiveVisible });
+    output.push({ row, parentIndex: frame.parentIndex, depth: frame.depth });
     if ((row.folder & 1) === 0) {
       if (row.firstChild !== 0) report("clip-layer-children-ignored", `폴더가 아닌 레이어 ${row.id}의 자식 연결은 따라가지 않는다`);
       continue;
@@ -616,7 +635,7 @@ export function flattenClipLayerTree(
       if (row.firstChild !== 0) report("clip-group-depth-exceeded", `폴더 ${row.id}의 중첩이 ${options.maxDepth}단계를 넘어 하위 레이어를 읽지 않는다`);
       continue;
     }
-    stack.push({ children: collectChildren(row), cursor: 0, parentIndex: index, depth: frame.depth + 1, parentVisible: effectiveVisible });
+    stack.push({ children: collectChildren(row), cursor: 0, parentIndex: index, depth: frame.depth + 1 });
   }
   return output;
 }

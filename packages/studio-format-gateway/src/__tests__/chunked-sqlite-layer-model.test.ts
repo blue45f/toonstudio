@@ -26,7 +26,7 @@ import {
 
 import type { ClipSqliteValue } from "../chunked-sqlite-document-types";
 
-const NO_MARKERS: ClipLayerMarkers = { text: false, fill: false, filter: false, model3d: false, imageMaterial: false, frameLine: false, vectorStroke: false };
+const NO_MARKERS: ClipLayerMarkers = { text: false, fill: false, filter: false, model3d: false, imageMaterial: false, frameLine: false, vectorStroke: false, audio: false, selectionArea: false, voice: false };
 
 function row(id: number, overrides: Partial<ClipLayerRow> = {}): ClipLayerRow {
   return {
@@ -61,6 +61,8 @@ function row(id: number, overrides: Partial<ClipLayerRow> = {}): ClipLayerRow {
     expressionColor: null,
     keyframeEnabled: false,
     original: { mipmap: 0, materialMipmap: 0, offsetX: 0, offsetY: 0, maskMipmap: 0, maskOffsetX: 0, maskOffsetY: 0 },
+    animationFolder: false,
+    outputAttribute: 0,
     invalidColumns: [],
     visibilityMissing: false,
     ...overrides,
@@ -203,8 +205,9 @@ describe("CLIP_LAYER_COLUMNS", () => {
     expect(modes.get("MainId")).toBe("value");
     expect(modes.get("LayerName")).toBe("value");
     expect(modes.get("FirstLayerObject")).toBe("value");
-    expect(CLIP_LAYER_COLUMNS).toHaveLength(52);
-    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(52);
+    expect(CLIP_LAYER_COLUMNS).toHaveLength(58);
+    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(58);
+    expect(modes.get("VoiceSpeakParam")).toBe("length");
     expect(modes.get("DrawToRenderOffscreenType")).toBe("value");
     expect(Object.isFrozen(CLIP_LAYER_COLUMNS)).toBe(true);
   });
@@ -223,7 +226,7 @@ describe("CLIP_LAYER_COLUMNS", () => {
     // 정수 열은 수가 그대로 오고, 잘못 든 BLOB은 16바이트만, TEXT는 빈 글자로 온다(수만 읽으므로 결과는 같다).
     expect(clipNumberColumn("X")).toEqual({ name: "X", limit: 16, textLimit: 0 });
     const values = CLIP_LAYER_COLUMNS.filter((column) => column.mode === undefined && column.name !== "LayerName" && column.name !== "LayerUuid");
-    expect(values).toHaveLength(43);
+    expect(values).toHaveLength(48);
     expect(values.every((column) => column.limit === 16 && column.textLimit === 0)).toBe(true);
     expect(CLIP_ROW_ID_COLUMN).toEqual({ name: "_PW_ID", limit: 16, textLimit: 0 });
     // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다.
@@ -293,7 +296,7 @@ describe("projectClipLayerRow", () => {
     const markers = (values: Record<string, ClipSqliteValue>) => projectClipLayerRow(cellsOf({ MainId: 1, ...values }), 100)!.markers;
 
     expect(markers({ TextLayerString: 12, GradationFillInfo: 1, FilterLayerInfo: 9, FirstLayerObject: 4, ResizableImageInfo: 8, ComicFrameLineMipmap: 3, VectorNormalStrokeIndex: 1 })).toEqual({
-      text: true, fill: true, filter: true, model3d: true, imageMaterial: true, frameLine: true, vectorStroke: true,
+      ...NO_MARKERS, text: true, fill: true, filter: true, model3d: true, imageMaterial: true, frameLine: true, vectorStroke: true,
     });
     expect(markers({ TextLayerString: 0, GradationFillInfo: null, FilterLayerInfo: -3, FirstLayerObject: 0, ResizableImageInfo: null, ComicFrameLineMipmap: 0, VectorNormalStrokeIndex: null })).toEqual(NO_MARKERS);
     // 벡터 획 표지는 연결 열이 NULL이 아니면 있다고 본다(값과 형식은 보지 않는다). 열이 없어도 없다고 본다.
@@ -410,6 +413,21 @@ describe("projectClipLayerRow", () => {
     expect([1, BigInt(1), 0, 2, null, undefined, "1"].map(attached)).toEqual([true, true, false, false, false, false, false]);
   });
 
+  it("출력 속성은 OutputAttribute를 쓰고, 그 칸이 비었으면 DraftLayer가 0이 아닌지로 정한다(31차 개정)", () => {
+    const attribute = (cells: Record<string, ClipSqliteValue>) => projectClipLayerRow(cellsOf({ MainId: 1, ...cells }), 100)!.outputAttribute;
+
+    expect([attribute({}), attribute({ DraftLayer: 0 }), attribute({ DraftLayer: 7 })]).toEqual([0, 0, 1]);
+    expect([attribute({ OutputAttribute: null, DraftLayer: 1 }), attribute({ OutputAttribute: 0, DraftLayer: 1 }), attribute({ OutputAttribute: 3 })]).toEqual([1, 0, 3]);
+  });
+
+  it("AnimationFolder는 값이 0이 아닌지, 오디오·선택 영역·보이스 표지는 칸이 NULL이 아닌지로 본다(31차 개정)", () => {
+    const project = (cells: Record<string, ClipSqliteValue>) => projectClipLayerRow(cellsOf({ MainId: 1, ...cells }), 100)!;
+
+    expect([null, 0, 1].map((AnimationFolder) => project({ AnimationFolder }).animationFolder)).toEqual([false, false, true]);
+    expect(project({ AudioLayer: 0, SelectAreaLayerInfo: 0, VoiceSpeakParam: 0 }).markers).toEqual({ ...NO_MARKERS, audio: true, selectionArea: true, voice: true });
+    expect(project({ AudioLayer: null, SelectAreaLayerInfo: null, VoiceSpeakParam: null }).markers).toEqual(NO_MARKERS);
+  });
+
   it("이름과 UUID는 maxTextCharacters에서 자른다", () => {
     const projected = projectClipLayerRow(cellsOf({ MainId: 1, LayerName: "가".repeat(30), LayerUuid: "u".repeat(30) }), 8)!;
 
@@ -427,7 +445,8 @@ describe("classifyClipLayer: 판정 순서", () => {
     expect(classifyClipLayer(withMarkers({ text: true, fill: true }, { folder: 1, layerType: 1 }), true)).toBe("folder");
     expect(classifyClipLayer(withMarkers({ text: true, fill: true, filter: true }), true)).toBe("text");
     expect(classifyClipLayer(withMarkers({ fill: true, filter: true }), true)).toBe("fill");
-    expect(classifyClipLayer(withMarkers({ filter: true, model3d: true }), true)).toBe("adjustment");
+    expect(classifyClipLayer(withMarkers({ filter: true, audio: true }), true)).toBe("adjustment");
+    expect(classifyClipLayer(withMarkers({ audio: true, model3d: true }), true)).toBe("audio");
     expect(classifyClipLayer(withMarkers({ model3d: true, imageMaterial: true }), true)).toBe("model3d");
     expect(classifyClipLayer(withMarkers({ imageMaterial: true }), true)).toBe("image-material");
     expect(classifyClipLayer(withMarkers({}, { layerType: 1 }), true)).toBe("vector");
@@ -558,22 +577,6 @@ describe("flattenClipLayerTree", () => {
       [2, 0, null],
     ]);
     expect(reports).toEqual([]);
-  });
-
-  it("effectiveVisible은 자신과 모든 조상의 비트 0이다", () => {
-    const { fn } = report();
-    const rows = mapOf(
-      row(1, { folder: 1, firstChild: 2 }),
-      row(2, { folder: 1, visibility: 0, firstChild: 3, next: 5 }),
-      row(3, { folder: 1, firstChild: 4 }),
-      row(4),
-      row(5, { visibility: 2 }),
-    );
-    const flat = flattenClipLayerTree(rows, 1, OPTIONS, fn);
-
-    expect(Object.fromEntries(flat.map((entry) => [entry.row.id, entry.effectiveVisible]))).toEqual({ 5: false, 2: false, 3: false, 4: false });
-    const shown = flattenClipLayerTree(mapOf(row(1, { folder: 1, firstChild: 2 }), row(2, { visibility: 3 })), 1, OPTIONS, fn);
-    expect(shown[0]!.effectiveVisible).toBe(true);
   });
 
   it("순환 연결은 보고하고 끊는다(자기 자신, 루트로 돌아옴, 형제 되감기)", () => {
