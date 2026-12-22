@@ -16,16 +16,20 @@
  * 깊이를 1/255 단위로 반올림하므로 1/510 밑의 깊이도 0 과 같다. 그래서 높이 계열에서는 진하기 한 칸(1%)
  * 밑의 깊이를 모두 0 처럼 다룬다. 이 상태는 꺼진 것으로 보이면서 획이 그려지지 않으므로 만들지 않는다 —
  * 진하기를 내리면 1% 에서 멈추고, 그 밖의 편집(진하기 0 인 채로 높이 계열을 고르는 등)은 기본 진하기로 켠다.
- * 렌더러는 깊이 흔들림을 획마다 한 번 뽑으므로, 부드럽지 않은 높이 계열에서 낮게 뽑힌 획은 통째로 빈다. 그래서
- * 한 획의 깊이(깊이 × 최소 깊이)가 1% 밑으로 내려갈 수 있으면 최소 깊이를 칸 단위로 올린다. 이 하한에 붙은
- * 최소 깊이는 진하기·흔들림·방식이 바뀌면 새 하한을 따라 다시 내려온다 — 한 번 올라간 값이 남아 흔들림을 지우지
- * 않도록. 선형 높이는 닿는 높이가 패턴보다 낮아도 패턴만큼 옅게 칠하므로 이 하한이면 획이 비지 않는다. 높이는
+ * 렌더러는 깊이 흔들림을 획마다 한 번 뽑으므로, 부드럽지 않은 높이 계열에서 낮게 뽑힌 획은 통째로 빈다. 펜 입력으로
+ * 깊이를 바꾸는 획도 입력이 0 이면(기울기를 고른 채 마우스로 그으면) 통째로 빈다. 그래서 흔들림과 펜 입력이 깊이를
+ * 1% 밑으로 내릴 수 있으면 최소 깊이를 칸 단위로 올린다. 이 하한에 붙은 최소 깊이는 진하기·흔들림·펜 입력·방식이
+ * 바뀌면 새 하한을 따라 다시 내려온다 — 한 번 올라간 값이 남아 흔들림을 지우지 않도록. 선형 높이는 닿는 높이가 패턴보다 낮아도 패턴만큼 옅게 칠하므로 이 하한이면 획이 비지 않는다. 높이는
  * 닿는 높이가 패턴 값을 넘는 곳에만 칠해서, 하한이 빈 획을 막는 것은 패턴 값이 0 까지 내려가는 질감(대비가 있는
- * 절차적 노이즈)뿐이다. 가장 어두운 값도 밝은 매끄러운 종이 질감에서는 흔들림이 크면 여전히 빈 획이 생기고, 화면
+ * 절차적 노이즈)뿐이다. 가장 어두운 값도 밝은 매끄러운 종이 질감에서는 깊이가 얕으면 여전히 색이 묻지 않고, 화면
  * 안내가 이 한계를 알린다. 부드러운 질감은 깊이가 얕을수록 질감 없이 그대로 칠하므로 획이 비지 않아 올리지 않는다.
  *
+ * 펜 입력은 도장마다 적용하는 표시(`perDab`)가 있는 깊이 컨트롤만 켜진 것으로 읽는다. 표시가 없는 예전 컨트롤은
+ * 그림을 바꾼 적이 없으므로 꺼진 것으로 보이고, 입력을 고르기 전에는 값도 그대로 둔다(입력을 고르면 저장된 세기·곡선에서
+ * 시작한다).
+ *
  * 편집 뒤 섹션이 아무 효과 없는 기본 곱하기로 돌아오면 섹션을 지워(`texture: null`) 예전 그레인
- * 브러시와 같은 직렬화로 되돌린다. 이 화면이 다루지 않는 값(패턴 밝기·대비, 깊이 컨트롤)이 남은
+ * 브러시와 같은 직렬화로 되돌린다. 이 화면이 다루지 않는 값(패턴 밝기·대비, 표시 없는 깊이 컨트롤)이 남은
  * 섹션은 지우지 않으며, 그 값들은 어떤 편집에서도 그대로 둔다. 예외는 하나다: 꺼진 종이 질감 브러시를 절차적
  * 노이즈로 옮길 때 부드럽지 않은 높이 계열 섹션은 꺼진 채로 남길 방법이 없어(깊이 0 은 빈 획) 통째로 지운다.
  *
@@ -37,9 +41,12 @@ import {
   STUDIO_BRUSH_TEXTURE_LIMITS_V1,
   normalizeStudioBrushTextureSettingsV1,
   resolveStudioBrushTextureLevelV1,
+  studioBrushTextureDepthControlIsLiveV1,
   studioBrushTextureIsPlainMultiplyV1,
   type NormalizedStudioBrushTextureSettingsV1,
   type StudioBrushTextureCombineModeV1,
+  type StudioBrushTextureDepthControlSettingsV1,
+  type StudioBrushTextureDepthControlSourceV1,
 } from "./studio-brush-texture-combine";
 
 import type { NormalizedStudioBrushGrainSettings } from "./studio-brush-material-dynamics";
@@ -92,6 +99,14 @@ const PROCEDURAL_NOTES: Readonly<Partial<Record<StudioBrushTextureCombineModeV1,
   "color-burn": "no-texture",
 };
 
+/** 펜 입력으로 도장마다 깊이를 바꾸는 조절. 진하기가 가장 깊은 값이고, 세기가 그 밑으로 얼마나 얕아질지를 정한다. */
+export interface StudioBrushGrainTexturePenDepth {
+  readonly source: StudioBrushTextureDepthControlSourceV1;
+  readonly strength: number;
+  readonly curve: number;
+  readonly invert: boolean;
+}
+
 /** 한 번의 편집. 적힌 항목만 바뀌고 나머지는 지금 값을 유지한다. */
 export interface StudioBrushGrainTextureEdit {
   /** 질감 진하기 0..1. amount 와 texture.depth 에 같은 값으로 들어간다. */
@@ -102,6 +117,8 @@ export interface StudioBrushGrainTextureEdit {
   readonly invert?: boolean;
   readonly soft?: boolean;
   readonly invertForEraser?: boolean;
+  /** 펜 입력으로 깊이 바꾸기. 적힌 항목만 고치고, null 이면 끈다. */
+  readonly penDepth?: Partial<StudioBrushGrainTexturePenDepth> | null;
 }
 
 /** `updateStudioBrushDynamicsGrain`에 그대로 넘기는 패치. amount 와 섹션을 항상 함께 정한다. */
@@ -120,18 +137,20 @@ export interface StudioBrushGrainTextureView {
   readonly invert: boolean;
   readonly soft: boolean;
   readonly invertForEraser: boolean;
-  /** 최소 깊이가 쓰이는 설정인가. 깊이 흔들림이 있거나 깊이 컨트롤이 걸린 섹션에서만 쓰인다. */
+  /** 펜 입력으로 깊이 바꾸기. 꺼져 있거나 표시 없는 예전 컨트롤이면 null 이다. */
+  readonly penDepth: StudioBrushGrainTexturePenDepth | null;
+  /** 최소 깊이가 쓰이는 설정인가. 깊이 흔들림이 있거나 펜 입력이 깊이를 바꾸는 섹션에서만 쓰인다. */
   readonly minimumDepthApplies: boolean;
   /**
-   * 최소 깊이 슬라이더의 하한. 부드럽지 않은 높이 계열에서 깊이 흔들림이 한 획의 깊이를 1% 밑으로 뽑지 않도록
+   * 최소 깊이 슬라이더의 하한. 부드럽지 않은 높이 계열에서 깊이 흔들림과 펜 입력이 깊이를 1% 밑으로 내리지 않도록
    * 엔진 하한보다 올라간다.
    */
   readonly minimumDepthFloor: number;
   /**
-   * 깊이 흔들림이 어떤 질감에서는 획을 통째로 비울 수 있는 설정인가(`jitterCanEmptyStrokesOf`). 화면은 최소 깊이에
-   * 하한이 있어도 매끄러운 질감에서는 빈 획이 생길 수 있다고 알린다.
+   * 얕아진 깊이가 어떤 질감에서는 색을 전혀 묻히지 않을 수 있는 설정인가(`shallowDepthCanLeaveNoInkOf`). 화면은 최소
+   * 깊이에 하한이 있어도 매끄러운 질감에서는 색이 묻지 않을 수 있다고 알린다.
    */
-  readonly jitterCanEmptyStrokes: boolean;
+  readonly shallowDepthCanLeaveNoInk: boolean;
   /** 절차적 노이즈 소스에서 고른 방식이 곱하기와 같거나 질감을 지우거나 아주 좁게 남기면 그 사실, 아니면 null. */
   readonly proceduralNote: StudioBrushGrainTextureProceduralNote | null;
 }
@@ -185,15 +204,24 @@ function inksNothingWhenShallow(section: NormalizedStudioBrushTextureSettingsV1)
 }
 
 /**
- * 최소 깊이가 내려갈 수 있는 가장 낮은 값. 부드럽지 않은 높이 계열에서 깊이 흔들림이 한 획의 깊이(깊이 ×
- * max(최소 깊이, 1 − 흔들림))를 1% 밑으로 내릴 수 있으면, 깊이 × 최소 깊이가 1% 이상이 되도록 칸 단위로
- * 올린다. 깊이 컨트롤은 지금 렌더러가 입력 표본을 넘기지 않아 깊이를 바꾸지 않으므로 넣지 않는다. 진하기가
- * 살아 있지 않은 섹션은 다음 편집에서 진하기부터 고쳐지므로 엔진 하한을 그대로 둔다.
+ * 최소 깊이가 없다면 깊이가 내려갈 수 있는 가장 낮은 비율. 흔들림은 1 − 흔들림까지, 도장마다 적용하는 펜 입력은 반응이
+ * 0 일 때 1 − 세기까지 내리고 둘은 곱해진다. 표시 없는 예전 컨트롤은 깊이를 바꾸지 않는다.
+ */
+function lowestDepthRatioOf(section: NormalizedStudioBrushTextureSettingsV1): number {
+  const penRatio = studioBrushTextureDepthControlIsLiveV1(section) ? 1 - (section.depthControl?.strength ?? 0) : 1;
+  return (1 - section.depthJitter) * penRatio;
+}
+
+/**
+ * 최소 깊이가 내려갈 수 있는 가장 낮은 값. 부드럽지 않은 높이 계열에서 흔들림과 펜 입력이 깊이(깊이 ×
+ * max(최소 깊이, 가장 낮은 비율))를 1% 밑으로 내릴 수 있으면, 깊이 × 최소 깊이가 1% 이상이 되도록 칸 단위로
+ * 올린다. 진하기가 살아 있지 않은 섹션은 다음 편집에서 진하기부터 고쳐지므로 엔진 하한을 그대로 둔다.
  */
 function minimumDepthFloorOf(section: NormalizedStudioBrushTextureSettingsV1): number {
   const { min, max } = STUDIO_BRUSH_TEXTURE_LIMITS_V1.minimumDepth;
-  if (!inksNothingWhenShallow(section) || section.depthJitter <= 0 || !isLiveDepth(section.mode, section.depth)) return min;
-  if (section.depth * (1 - section.depthJitter) >= STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH) return min;
+  const lowest = lowestDepthRatioOf(section);
+  if (!inksNothingWhenShallow(section) || lowest >= 1 || !isLiveDepth(section.mode, section.depth)) return min;
+  if (section.depth * lowest >= STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH) return min;
   const steps = Math.ceil(
     (STUDIO_BRUSH_GRAIN_TEXTURE_HEIGHT_MINIMUM_STRENGTH / section.depth) * MINIMUM_DEPTH_STEPS_PER_UNIT - STEP_ROUNDING_GUARD,
   );
@@ -201,16 +229,16 @@ function minimumDepthFloorOf(section: NormalizedStudioBrushTextureSettingsV1): n
 }
 
 /**
- * 깊이 흔들림이 어떤 질감에서는 획을 통째로 비울 수 있는가. 높이는 닿는 높이(12 × 깊이 × 커버리지)가 패턴 값보다
+ * 얕아진 깊이가 어떤 질감에서는 색을 전혀 묻히지 않을 수 있는가. 높이는 닿는 높이(12 × 깊이 × 커버리지)가 패턴 값보다
  * 큰 곳에만 칠한다. 패턴이 0 까지 내려가는 질감은 1% 하한으로 충분하지만, 가장 어두운 값도 밝은 매끄러운 질감
- * (켄트지는 104/255)은 한 획의 깊이가 그 값의 1/12 밑으로 뽑히면 그 획이 빈다. 그래서 흔들림이 한 획의 깊이를
+ * (켄트지는 104/255)은 깊이가 그 값의 1/12 밑이면 아무것도 묻지 않는다. 그래서 흔들림과 펜 입력이 깊이를
  * 1/12(닿는 높이가 가장 밝은 패턴 값에도 못 미칠 수 있는 깊이) 밑으로 내릴 수 있으면 그렇다고 본다. 선형 높이는
  * 닿는 높이가 낮아도 패턴만큼 옅게 칠할 뿐 비지 않고, 부드러운 질감은 얕을수록 그대로 칠하며, 최소 깊이가 100% 면
- * 흔들림이 깊이를 바꾸지 않는다.
+ * 깊이가 바뀌지 않는다.
  */
-function jitterCanEmptyStrokesOf(section: NormalizedStudioBrushTextureSettingsV1): boolean {
+function shallowDepthCanLeaveNoInkOf(section: NormalizedStudioBrushTextureSettingsV1): boolean {
   if (section.mode !== "height" || section.soft === true) return false;
-  const lowest = section.depth * Math.max(section.minimumDepth, 1 - section.depthJitter);
+  const lowest = section.depth * Math.max(section.minimumDepth, lowestDepthRatioOf(section));
   return lowest < section.depth && lowest * STUDIO_BRUSH_TEXTURE_HEIGHT_REACH_V1 < 1;
 }
 
@@ -318,6 +346,31 @@ function proceduralNoteOf(
   return PROCEDURAL_NOTES[section.mode] ?? null;
 }
 
+/** 화면에 보일 펜 입력. 세기 0% 는 켜진 채로 보인다 — 세기를 끝까지 내리는 동안 고른 입력이 사라지지 않게. */
+function penDepthOf(section: NormalizedStudioBrushTextureSettingsV1): StudioBrushGrainTexturePenDepth | null {
+  const control = section.depthControl;
+  if (control?.perDab !== true) return null;
+  // "tilt"는 기울기의 예전 이름이다.
+  const source = control.source === "tilt" ? "tilt-magnitude" : control.source;
+  return { source, strength: control.strength, curve: control.curve, invert: control.invert };
+}
+
+/** 편집 뒤의 깊이 컨트롤. 펜 입력을 고치지 않는 편집은 표시 없는 예전 컨트롤까지 그대로 둔다. */
+function editedDepthControl(
+  current: NormalizedStudioBrushTextureSettingsV1["depthControl"],
+  edit: StudioBrushGrainTextureEdit["penDepth"],
+): StudioBrushTextureDepthControlSettingsV1 | null {
+  if (edit === undefined) return current;
+  if (edit === null) return null;
+  return {
+    source: edit.source ?? current?.source,
+    strength: finiteOr(edit.strength, current?.strength ?? STUDIO_BRUSH_TEXTURE_LIMITS_V1.depthControlStrength.max),
+    curve: finiteOr(edit.curve, current?.curve ?? 1),
+    invert: edit.invert ?? current?.invert,
+    perDab: true,
+  };
+}
+
 export function studioBrushGrainTextureView(
   grain: NormalizedStudioBrushGrainSettings,
 ): StudioBrushGrainTextureView {
@@ -330,9 +383,10 @@ export function studioBrushGrainTextureView(
     invert: section.invert,
     soft: section.soft === true,
     invertForEraser: section.invertForEraser === true,
-    minimumDepthApplies: section.depthJitter > 0 || section.depthControl !== null,
+    penDepth: penDepthOf(section),
+    minimumDepthApplies: section.depthJitter > 0 || studioBrushTextureDepthControlIsLiveV1(section),
     minimumDepthFloor: minimumDepthFloorOf(section),
-    jitterCanEmptyStrokes: jitterCanEmptyStrokesOf(section),
+    shallowDepthCanLeaveNoInk: shallowDepthCanLeaveNoInkOf(section),
     proceduralNote: proceduralNoteOf(grain, section),
   };
 }
@@ -351,7 +405,7 @@ export function studioBrushGrainTextureEditPatch(
   edit: StudioBrushGrainTextureEdit,
 ): StudioBrushGrainTexturePatch {
   const current = sectionOf(grain);
-  // 지금 섹션을 펼쳐 넣으므로 이 화면이 다루지 않는 밝기·대비·깊이 컨트롤이 그대로 따라간다.
+  // 지금 섹션을 펼쳐 넣으므로 이 화면이 다루지 않는 밝기·대비가 그대로 따라간다.
   const next = normalizeStudioBrushTextureSettingsV1({
     ...current,
     mode: edit.mode ?? current.mode,
@@ -361,6 +415,7 @@ export function studioBrushGrainTextureEditPatch(
     invert: edit.invert ?? current.invert,
     soft: edit.soft ?? (current.soft === true),
     invertForEraser: edit.invertForEraser ?? (current.invertForEraser === true),
+    depthControl: editedDepthControl(current.depthControl, edit.penDepth),
   });
   // 숫자가 아닌 값은 위에서 지금 값으로 읽혔으므로, 그 항목을 고친 편집으로도 치지 않는다.
   const strengthEdited = Number.isFinite(edit.strength);

@@ -538,6 +538,7 @@ describe("종이 결 무늬의 질감 진하기와 질감 섹션", () => {
       "질감 선명도(대비)",
       STUDIO_BRUSH_GRAIN_MOVEMENT_I18N_KO["studio.brushGrain.movement"],
       TEXTURE["studio.brushGrainTexture.mode"],
+      TEXTURE["studio.brushGrainTexture.penDepth"],
       TEXTURE["studio.brushGrainTexture.depthJitter"],
       TEXTURE["studio.brushGrainTexture.minimumDepth"],
       TEXTURE["studio.brushGrainTexture.invert"],

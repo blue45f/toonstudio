@@ -609,13 +609,14 @@ describe("깊이 흔들림과 최소 깊이", () => {
     expect(studioBrushGrainTextureEditPatch(floored.grain, { depthJitter: Number.NaN }).texture?.depthJitter).toBe(0.35);
   });
 
-  it("최소 깊이는 흔들림이 있거나 깊이 컨트롤이 걸린 섹션에서만 쓰인다", () => {
+  it("최소 깊이는 흔들림이 있거나 펜 입력이 도장마다 깊이를 바꾸는 섹션에서만 쓰인다", () => {
     expect(studioBrushGrainTextureView(brush({ amount: 0.6 }).grain).minimumDepthApplies).toBe(false);
     expect(studioBrushGrainTextureView(brush({ texture: { mode: "height", depth: 0.6 } }).grain).minimumDepthApplies).toBe(false);
     expect(studioBrushGrainTextureView(edit(brush({ amount: 0.6 }), { depthJitter: 0.01 }).grain).minimumDepthApplies).toBe(true);
-    expect(studioBrushGrainTextureView(
-      brush({ texture: { mode: "multiply", depth: 0.6, depthControl: { source: "pressure" } } }).grain,
-    ).minimumDepthApplies).toBe(true);
+    const controlled = (perDab: boolean) => brush({ texture: { mode: "multiply", depth: 0.6, depthControl: { source: "pressure", perDab } } });
+    expect(studioBrushGrainTextureView(controlled(true).grain).minimumDepthApplies).toBe(true);
+    // 표시가 없는 예전 컨트롤은 깊이를 바꾸지 않는다.
+    expect(studioBrushGrainTextureView(controlled(false).grain).minimumDepthApplies).toBe(false);
   });
 
   it("높이 계열은 한 획의 깊이가 1% 밑으로 내려가지 않게 최소 깊이를 필요한 만큼만 칸 단위로 올린다", () => {
@@ -748,7 +749,7 @@ describe("깊이 흔들림과 최소 깊이", () => {
   });
 
   it("흔들림이 부드럽지 않은 높이 방식 획의 깊이를 1/12 밑으로 내릴 수 있을 때만 획을 비울 수 있다고 읽는다(최소 깊이 안내의 조건)", () => {
-    const canEmpty = (grain: StudioBrushGrainSettings) => studioBrushGrainTextureView(brush(grain).grain).jitterCanEmptyStrokes;
+    const canEmpty = (grain: StudioBrushGrainSettings) => studioBrushGrainTextureView(brush(grain).grain).shallowDepthCanLeaveNoInk;
     // 하한이 엔진 하한 그대로인 설정에서도 그렇다 — 한 획의 깊이가 1.5% 까지 내려가면 매끄러운 질감에서는 획이 빌 수 있다.
     expect(canEmpty({ amount: 0.1, texture: { mode: "height", depth: 0.1, depthJitter: 0.85 } })).toBe(true);
     expect(canEmpty({ amount: 0.02, texture: { mode: "height", depth: 0.02, depthJitter: 1 } })).toBe(true);
@@ -796,9 +797,10 @@ describe("질감 뒤집기와 두 체크박스", () => {
       invert: false,
       soft: false,
       invertForEraser: false,
+      penDepth: null,
       minimumDepthApplies: false,
       minimumDepthFloor: LIMITS.minimumDepth.min,
-      jitterCanEmptyStrokes: false,
+      shallowDepthCanLeaveNoInk: false,
       proceduralNote: null,
     });
   });
@@ -1278,26 +1280,26 @@ describe("실제 렌더러의 획 계획에서", () => {
         // 그래도 흔들림 없이는 모두 그려지던 획 가운데 일부가 빈다. 화면은 최소 깊이 안내로 이 한계를 알린다.
         expect(emptyStrokes(steady)).toBe(0);
         expect(emptyStrokes(jittered)).toBeGreaterThan(0);
-        expect(studioBrushGrainTextureView(jittered.grain).jitterCanEmptyStrokes).toBe(true);
+        expect(studioBrushGrainTextureView(jittered.grain).shallowDepthCanLeaveNoInk).toBe(true);
         // 하한이 엔진 하한 그대로여도(10% × (1 − 85%) = 1.5%) 빈다 — 그래서 안내는 하한이 올라갔는지와 상관없이 붙는다.
         const unraised = edit(edit(steady, { strength: 0.1 }), { depthJitter: 0.85 });
         expect(unraised.grain.texture).toMatchObject({ mode: "height", depth: 0.1, depthJitter: 0.85, minimumDepth: 0 });
         expect(studioBrushGrainTextureView(unraised.grain).minimumDepthFloor).toBe(LIMITS.minimumDepth.min);
         expect(emptyStrokes(edit(unraised, { depthJitter: 0 }))).toBe(0);
         expect(emptyStrokes(unraised)).toBeGreaterThan(0);
-        expect(studioBrushGrainTextureView(unraised.grain).jitterCanEmptyStrokes).toBe(true);
+        expect(studioBrushGrainTextureView(unraised.grain).shallowDepthCanLeaveNoInk).toBe(true);
         // 선형 높이는 같은 설정에서 패턴만큼 옅게 칠할 뿐 비지 않는다.
         for (const settings of [jittered, unraised]) {
           const linear = edit(settings, { mode: "linear-height" });
           expect(linear.grain.texture).toMatchObject({ mode: "linear-height", depthJitter: settings.grain.texture?.depthJitter });
           expect(emptyStrokes(linear)).toBe(0);
-          expect(studioBrushGrainTextureView(linear.grain).jitterCanEmptyStrokes).toBe(false);
+          expect(studioBrushGrainTextureView(linear.grain).shallowDepthCanLeaveNoInk).toBe(false);
         }
         // 가장 얕은 획도 1/12 이상이면(60% × 50% = 30%) 비지 않는다.
         const deep = edit(edit(steady, { strength: 0.6 }), { depthJitter: 0.5 });
         expect(deep.grain.texture).toMatchObject({ mode: "height", depth: 0.6, depthJitter: 0.5, minimumDepth: 0 });
         expect(emptyStrokes(deep)).toBe(0);
-        expect(studioBrushGrainTextureView(deep.grain).jitterCanEmptyStrokes).toBe(false);
+        expect(studioBrushGrainTextureView(deep.grain).shallowDepthCanLeaveNoInk).toBe(false);
       }
     } finally {
       releaseStudioBrushR8GrainAsset(source);
