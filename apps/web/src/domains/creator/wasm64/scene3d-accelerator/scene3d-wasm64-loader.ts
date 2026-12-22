@@ -44,6 +44,16 @@ export const SCENE3D_LT_FUSED_FLAG = Object.freeze({
   HasDepthProjection: 1 << 8,
   HasDistanceWidth: 1 << 9,
 } as const);
+export const SCENE3D_LIFT3D_EXPORT_NAME = "wasm_scene3d_lift3d_build_depth_and_symmetry";
+export const SCENE3D_LIFT3D_PARAMS_LEN = 5 as const;
+export const SCENE3D_LIFT3D_SUMMARY_LEN = 6 as const;
+export const SCENE3D_LIFT3D_PROFILE = Object.freeze({ Round: 0, Soft: 1, Slab: 2, Relief: 3 } as const);
+export const SCENE3D_LIFT3D_FLAG = Object.freeze({
+  RunDepth: 1 << 0, RunFindSymmetry: 1 << 1, RunApplySymmetry: 1 << 2,
+  InvertRelief: 1 << 3, PinRim: 1 << 4, RequireConfident: 1 << 5,
+} as const);
+export type Scene3dLift3dProfileCode = (typeof SCENE3D_LIFT3D_PROFILE)[keyof typeof SCENE3D_LIFT3D_PROFILE];
+export type Scene3dRawWasmFn = (...args: (number | bigint)[]) => number | bigint | void;
 
 export type Scene3dWasmBackend = "wasm64" | "wasm32";
 export type Scene3dSculptModeCode = (typeof SCENE3D_SCULPT_MODE)[keyof typeof SCENE3D_SCULPT_MODE];
@@ -260,6 +270,8 @@ export interface Scene3dWasmRawAccess {
   readonly memory64Active: boolean;
   readonly extCapabilities: number;
   readonly hasFusedLtLineResponses: boolean;
+  readonly hasLift3dDepthAndSymmetry: boolean;
+  readonly lift3dBuildDepthAndSymmetry: Scene3dRawWasmFn | null;
   readonly nullPtr: number | bigint;
   readonly toUsize: (n: number) => number | bigint;
   readonly toOffset: (ptr: number | bigint) => number;
@@ -509,8 +521,13 @@ export async function loadScene3dWasmKernelFromBytes(
     ? Number((ex.wasm_scene3d_kernels_ext_capabilities as RawWasmFn)())
     : 0;
   const hasFusedLtLineResponses = typeof ex[SCENE3D_LT_FUSED_EXPORT_NAME] === "function";
+  const lift3dBuildDepthAndSymmetry = typeof ex[SCENE3D_LIFT3D_EXPORT_NAME] === "function"
+    ? (ex[SCENE3D_LIFT3D_EXPORT_NAME] as Scene3dRawWasmFn)
+    : null;
+  const hasLift3dDepthAndSymmetry = lift3dBuildDepthAndSymmetry !== null;
   const rawAccess: Scene3dWasmRawAccess = Object.freeze({
-    memory, exports: ex, memory64Active, extCapabilities, hasFusedLtLineResponses, nullPtr, toUsize, toOffset: toOff,
+    memory, exports: ex, memory64Active, extCapabilities, hasFusedLtLineResponses,
+    hasLift3dDepthAndSymmetry, lift3dBuildDepthAndSymmetry, nullPtr, toUsize, toOffset: toOff,
     alloc: (bytesLen: number, align = 16) => rawAlloc(toUsize(bytesLen), toUsize(Math.max(16, align))) as WasmPtr,
     free: (ptr: WasmPtr, bytesLen: number, align = 16) => { rawFree(ptr, toUsize(bytesLen), toUsize(Math.max(16, align))); },
     allocSlab: (bytesLen: number, align = 16) => rawAllocSlab(bytesLen >>> 0, Math.max(16, align) >>> 0) as WasmPtr,
