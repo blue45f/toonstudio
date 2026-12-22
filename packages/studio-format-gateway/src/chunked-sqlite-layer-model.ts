@@ -172,6 +172,14 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("LayerColorTypeBlackChecked"),
   numeric("LayerColorTypeWhiteChecked"),
   numeric("TimeLineLayerKeyFrameEnabled"),
+  // 키프레임 변환을 적용하기 전의 그림과 마스크(31차 개정, 3.14절).
+  numeric("TimeLineOriginalMipmap"),
+  numeric("TimeLineRenderOriginalOffsetX"),
+  numeric("TimeLineRenderOriginalOffsetY"),
+  numeric("ResizableOriginalMipmap"),
+  numeric("TimeLineOriginalMaskMipmap"),
+  numeric("TimeLineMaskOriginalOffsetX"),
+  numeric("TimeLineMaskOriginalOffsetY"),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -265,6 +273,25 @@ export interface ClipLayerMarkers {
   readonly vectorStroke: boolean;
 }
 
+/**
+ * 키프레임 변환을 적용하기 전의 그림과 마스크의 연결(`Mipmap.MainId`)과 오프셋(31차 개정, 설계 문서 3.14절). 렌더 밉맵과 마스크 밉맵에는 변환한 결과가
+ * 든다. 없으면 0이다.
+ */
+export interface ClipLayerOriginal {
+  /** `TimeLineOriginalMipmap`. */
+  readonly mipmap: number;
+  /** `ResizableOriginalMipmap`: 화상 소재의 원본. 키프레임이 없는 화상 소재에도 있다(R0). */
+  readonly materialMipmap: number;
+  /** `TimeLineRenderOriginalOffset{X,Y}`: 원본의 렌더 오프셋. */
+  readonly offsetX: number;
+  readonly offsetY: number;
+  /** `TimeLineOriginalMaskMipmap`. */
+  readonly maskMipmap: number;
+  /** `TimeLineMaskOriginalOffset{X,Y}`: 원본 마스크의 렌더 오프셋. */
+  readonly maskOffsetX: number;
+  readonly maskOffsetY: number;
+}
+
 export interface ClipLayerRow {
   readonly id: number;
   readonly name: string;
@@ -304,6 +331,7 @@ export interface ClipLayerRow {
   readonly expressionColor: { readonly index: number; readonly black: boolean; readonly white: boolean } | null;
   /** `TimeLineLayerKeyFrameEnabled`가 1인지(애니메이션 키프레임이 켜진 레이어, R0 실측). */
   readonly keyframeEnabled: boolean;
+  readonly original: ClipLayerOriginal;
   /** 값이 있지만 안전 정수가 아니라 기본값으로 읽은 정수 열의 이름(행 투영이 정한 기본값을 쓴 열). 없으면 빈 배열. */
   readonly invalidColumns: readonly string[];
   /** `LayerVisibility`가 NULL이거나 열이 없어 보임(1)으로 읽었는지. */
@@ -437,6 +465,15 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
         ? null
         : { index: colorTypeIndex, black: (integer("LayerColorTypeBlackChecked") ?? 1) !== 0, white: (integer("LayerColorTypeWhiteChecked") ?? 1) !== 0 },
     keyframeEnabled: integer("TimeLineLayerKeyFrameEnabled") === 1,
+    original: {
+      mipmap: integer("TimeLineOriginalMipmap") ?? 0,
+      materialMipmap: integer("ResizableOriginalMipmap") ?? 0,
+      offsetX: integer("TimeLineRenderOriginalOffsetX") ?? 0,
+      offsetY: integer("TimeLineRenderOriginalOffsetY") ?? 0,
+      maskMipmap: integer("TimeLineOriginalMaskMipmap") ?? 0,
+      maskOffsetX: integer("TimeLineMaskOriginalOffsetX") ?? 0,
+      maskOffsetY: integer("TimeLineMaskOriginalOffsetY") ?? 0,
+    },
     invalidColumns: invalid.length === 0 ? NO_COLUMNS : invalid,
     visibilityMissing: visibilityCell === null || visibilityCell === undefined,
   };

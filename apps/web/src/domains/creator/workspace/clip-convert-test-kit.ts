@@ -88,6 +88,8 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
     gradient: null,
     timeline: null,
     timelineHidden: false,
+    transform: null,
+    maskTransform: null,
     ...partial,
   };
 }

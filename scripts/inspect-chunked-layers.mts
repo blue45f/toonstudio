@@ -54,6 +54,8 @@ function buildLayerReport(doc: ClipDocumentImportResult, probes: readonly Probe[
     visible: layer.visible,
     effectiveVisible: layer.effectiveVisible,
     timelineHidden: layer.timelineHidden,
+    transform: layer.transform,
+    maskTransform: layer.maskTransform,
     editLocked: layer.editLocked,
     transparencyLocked: layer.transparencyLocked,
     opacity: layer.opacity,

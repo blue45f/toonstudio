@@ -9,6 +9,7 @@
 
 import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
 import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
+import type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
 import type { ClipTextContent } from "./chunked-sqlite-text-types";
 import type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
 import type { ClipVectorContent } from "./chunked-sqlite-vector-types";
@@ -254,7 +255,7 @@ export type ClipLayerKind =
   | "model3d"
   | "image-material"
   | "story-info"
-  /** 애니메이션 키프레임이 켜진 `LayerType` 0 레이어(R0 실측). 키프레임은 해석하지 않고 저장된 렌더 캐시 픽셀만 읽는다. */
+  /** 애니메이션 키프레임이 켜진 `LayerType` 0 레이어(R0 실측). 변환 전 그림을 읽고 현재 프레임의 변환은 `ClipLayer.transform`에 싣는다(31차 개정). */
   | "keyframe"
   | "other";
 
@@ -265,7 +266,10 @@ export interface ClipExtent {
   readonly height: number;
 }
 
-/** 위치 계산에 쓴 원본 값. 픽셀의 왼쪽 위 = `layerOffset + renderOffset`, 마스크의 왼쪽 위 = `layerOffset + maskOffset + maskRenderOffset`(제3자 명세 S1). */
+/**
+ * 위치 계산에 쓴 원본 값. 픽셀의 왼쪽 위 = `layerOffset + renderOffset`, 마스크의 왼쪽 위 = `layerOffset + maskOffset + maskRenderOffset`(제3자 명세 S1).
+ * 변환 전 그림을 읽은 키프레임 레이어는 렌더 오프셋 대신 원본의 오프셋을 더하므로 `extent`가 이 식과 다르다(31차 개정).
+ */
 export interface ClipLayerPlacement {
   readonly layerOffsetX: number;
   readonly layerOffsetY: number;
@@ -317,6 +321,13 @@ export interface ClipLayer {
   readonly timeline: ClipTimelineItem | null;
   /** 타임라인이 이 레이어를 숨기는지: 현재 프레임이 구간 밖이거나, 애니메이션 폴더에서 고르지 않은 셀이다. 조상이 숨은 것은 여기 싣지 않는다. */
   readonly timelineHidden: boolean;
+  /**
+   * 키프레임이 정한 현재 프레임의 변환 가운데 아직 적용하지 않은 것(31차 개정, 설계 문서 3.14절). `pixels`·`extent`와 `vector`·`text`·`gradient`는
+   * 변환 전의 것이고, 폴더의 변환은 안의 모든 것에 (안쪽 변환을 먼저 하고) 걸린다. 적용할 것이 없으면 null이다. 변환된 렌더만 있는 레이어도 null이다.
+   */
+  readonly transform: ClipTimelineTransform | null;
+  /** `mask`에 아직 적용하지 않은 변환. 마스크는 그림과 따로 움직인다. null이면 마스크는 캔버스에 놓인 그대로다. */
+  readonly maskTransform: ClipTimelineTransform | null;
   /** `Layer.LayerVisibility` 원본 값(비트 0 표시, 비트 1 마스크 사용, 비트 2 자 표시. CSP 내부 함수). */
   readonly visibilityRaw: number;
   /** `LayerLock` 비트 0(편집 잠금, CSP 내부 함수). */
@@ -338,8 +349,9 @@ export interface ClipLayer {
    * 15차 개정에서 R1로 접힘임을 확인했다(설계 문서 4절).
    */
   readonly folderCollapsed: boolean;
-  /** 0~1. 원본은 0~256(256 = 100%)이다. */
+  /** 0~1. 원본은 0~256(256 = 100%)이다. 키프레임이 켜진 레이어는 현재 프레임의 값이다(31차 개정). */
   readonly opacity: number;
+  /** `Layer.LayerOpacity` 원본 값. */
   readonly opacityRaw: number;
   /** `Layer.LayerComposite` 원본 값. */
   readonly compositeRaw: number;
@@ -665,6 +677,7 @@ export type {
 export type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 // 타임라인 타입은 `chunked-sqlite-timeline.ts`와 `chunked-sqlite-motion.ts`에 있다(31차 개정).
 export type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
+export type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
 export type { ClipMotionValue } from "./chunked-sqlite-motion";
 
 // 벡터 목록 타입은 `chunked-sqlite-vector-types.ts`에 있다(28차 개정에서 옮김).

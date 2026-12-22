@@ -60,6 +60,7 @@ function row(id: number, overrides: Partial<ClipLayerRow> = {}): ClipLayerRow {
     effectsAttached: false,
     expressionColor: null,
     keyframeEnabled: false,
+    original: { mipmap: 0, materialMipmap: 0, offsetX: 0, offsetY: 0, maskMipmap: 0, maskOffsetX: 0, maskOffsetY: 0 },
     invalidColumns: [],
     visibilityMissing: false,
     ...overrides,
@@ -202,8 +203,8 @@ describe("CLIP_LAYER_COLUMNS", () => {
     expect(modes.get("MainId")).toBe("value");
     expect(modes.get("LayerName")).toBe("value");
     expect(modes.get("FirstLayerObject")).toBe("value");
-    expect(CLIP_LAYER_COLUMNS).toHaveLength(45);
-    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(45);
+    expect(CLIP_LAYER_COLUMNS).toHaveLength(52);
+    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(52);
     expect(modes.get("DrawToRenderOffscreenType")).toBe("value");
     expect(Object.isFrozen(CLIP_LAYER_COLUMNS)).toBe(true);
   });
@@ -222,7 +223,7 @@ describe("CLIP_LAYER_COLUMNS", () => {
     // 정수 열은 수가 그대로 오고, 잘못 든 BLOB은 16바이트만, TEXT는 빈 글자로 온다(수만 읽으므로 결과는 같다).
     expect(clipNumberColumn("X")).toEqual({ name: "X", limit: 16, textLimit: 0 });
     const values = CLIP_LAYER_COLUMNS.filter((column) => column.mode === undefined && column.name !== "LayerName" && column.name !== "LayerUuid");
-    expect(values).toHaveLength(36);
+    expect(values).toHaveLength(43);
     expect(values.every((column) => column.limit === 16 && column.textLimit === 0)).toBe(true);
     expect(CLIP_ROW_ID_COLUMN).toEqual({ name: "_PW_ID", limit: 16, textLimit: 0 });
     // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다.
@@ -386,6 +387,15 @@ describe("projectClipLayerRow", () => {
     expect(colorOf({ LayerColorTypeIndex: 2, LayerColorTypeBlackChecked: 1, LayerColorTypeWhiteChecked: 0 })).toEqual({ index: 2, black: true, white: false });
     expect(colorOf({ LayerColorTypeIndex: 1, LayerColorTypeBlackChecked: 0 })).toEqual({ index: 1, black: false, white: true });
     expect(colorOf({ LayerColorTypeIndex: 0 })).toEqual({ index: 0, black: true, white: true });
+  });
+
+  it("변환 전 그림과 마스크의 연결·오프셋은 없으면 0이다", () => {
+    expect(projectClipLayerRow(cellsOf({ MainId: 1 }), 100)?.original).toEqual({ mipmap: 0, materialMipmap: 0, offsetX: 0, offsetY: 0, maskMipmap: 0, maskOffsetX: 0, maskOffsetY: 0 });
+    const cells = {
+      MainId: 1, TimeLineOriginalMipmap: 11, ResizableOriginalMipmap: 12, TimeLineRenderOriginalOffsetX: 13, TimeLineRenderOriginalOffsetY: -14,
+      TimeLineOriginalMaskMipmap: 15, TimeLineMaskOriginalOffsetX: -16, TimeLineMaskOriginalOffsetY: 17,
+    };
+    expect(projectClipLayerRow(cellsOf(cells), 100)?.original).toEqual({ mipmap: 11, materialMipmap: 12, offsetX: 13, offsetY: -14, maskMipmap: 15, maskOffsetX: -16, maskOffsetY: 17 });
   });
 
   it("TimeLineLayerKeyFrameEnabled가 1일 때만 키프레임이 켜졌다고 본다", () => {
