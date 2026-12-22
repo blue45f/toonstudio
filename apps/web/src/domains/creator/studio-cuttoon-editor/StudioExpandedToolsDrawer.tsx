@@ -122,7 +122,7 @@ export function StudioExpandedToolsDrawer({
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [activeLaunched, setActiveLaunched] = useState<ActiveLaunchedTool | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>(() =>
-    bt("분류를 고르거나 이름·단축키로 찾아요.", "Pick a category or search by name or shortcut."),
+    bt("분류를 고르거나 도구 이름으로 찾아요.", "Pick a category or search by tool name."),
   );
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -329,16 +329,9 @@ export function StudioExpandedToolsDrawer({
           {/* 상단 헤더 */}
           <header className="flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-2.5">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 id={titleId} className="text-sm font-semibold tracking-tight text-fg">
-                  {bt("확장 전문 도구", "Expanded tools")}
-                </h2>
-                {!embeddedInModal && <span className="inline-flex items-center gap-1 text-xs font-medium text-fg-3">
-                  <kbd className="font-mono text-xs">F1</kbd>
-                  <span aria-hidden>·</span>
-                  <kbd className="font-mono text-xs">⌘K</kbd>
-                </span>}
-              </div>
+              <h2 id={titleId} className="text-sm font-semibold tracking-tight text-fg">
+                {bt("확장 전문 도구", "Expanded tools")}
+              </h2>
               {!embeddedInModal && <p className="mt-0.5 text-xs text-fg-2">
                 {bt(`${commands.length}종 · 엔진 카드는 예시 실행`, `${commands.length} tools · engine cards run as samples`)}
               </p>}
@@ -368,10 +361,10 @@ export function StudioExpandedToolsDrawer({
             </button>
           </header>
 
-          {/* 검색 입력 (한국어 · 단축키 · 경쟁 툴 별칭 통합 필터) */}
+          {/* 검색 입력 (도구 이름 · 다른 제품에서 부르는 이름) */}
           <div id={`${searchInputId}-region`} hidden={embeddedInModal && !mobileSearchOpen} className="border-b border-line bg-panel px-4 py-2.5">
             <label htmlFor={searchInputId} className="sr-only">
-              도구명, 단축키, 기존 툴 별칭 검색
+              {bt("도구 이름이나 다른 앱에서 쓰던 이름으로 찾기", "Search by tool name, or by its name in another app")}
             </label>
             <div className="relative flex items-center">
               <Search
@@ -385,7 +378,7 @@ export function StudioExpandedToolsDrawer({
                 value={query}
                 onChange={(event) => handleFilterChange(selectedCategory, event.currentTarget.value)}
                 data-testid="expanded-tools-search-input"
-                placeholder={bt("도구 이름이나 단축키로 찾기", "Search by tool name or shortcut")}
+                placeholder={bt("도구 이름으로 찾기", "Search by tool name")}
                 className="min-h-11 w-full rounded-lg border border-line bg-card py-2 pl-9 pr-3 text-sm text-fg placeholder:text-fg-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               />
             </div>
@@ -512,28 +505,11 @@ export function StudioExpandedToolsDrawer({
                         </span>
                       </div>
 
-                      <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-1.5">
-                        <span className="min-w-0 truncate text-xs text-fg-2">
-                          {query.trim() && (card.matchedField === "alias" || card.matchedField === "product")
-                            ? `별칭 일치 · ${card.command.competitorAliases[0]?.conceptNote ?? ""}`
-                            : card.command.competitorAliases[0]?.conceptNote ?? ""}
-                        </span>
-                        {card.shortcutKeycaps.length > 0 ? (
-                          <span
-                            className="inline-flex shrink-0 items-center gap-0.5"
-                            aria-label={`단축키 ${card.command.shortcut}`}
-                          >
-                            {card.shortcutKeycaps.map((cap) => (
-                              <kbd
-                                key={cap}
-                                className="rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg"
-                              >
-                                {cap}
-                              </kbd>
-                            ))}
-                          </span>
-                        ) : null}
-                      </div>
+                      <span className="w-full min-w-0 truncate text-xs text-fg-2">
+                        {query.trim() && (card.matchedField === "alias" || card.matchedField === "product")
+                          ? `별칭 일치 · ${card.command.competitorAliases[0]?.conceptNote ?? ""}`
+                          : card.command.competitorAliases[0]?.conceptNote ?? ""}
+                      </span>
                     </button>
                   );
                 })}

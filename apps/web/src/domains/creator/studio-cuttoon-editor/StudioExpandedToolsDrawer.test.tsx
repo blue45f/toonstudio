@@ -15,7 +15,6 @@ import {
   STUDIO_EXPANDED_TOOL_CATEGORIES,
   countExpandedToolsByCategory,
   filterExpandedTools,
-  formatShortcutKeycaps,
 } from "./studio-expanded-tools-catalog";
 
 const commitEscape = vi.hoisted(() => ({ armed: false, sent: false }));
@@ -69,7 +68,17 @@ describe("StudioExpandedToolsDrawer", () => {
       }
     }
 
-    expect(formatShortcutKeycaps("Shift+Alt+P")).toEqual(["Shift", "Alt", "P"]);
+  });
+
+  it("눌러도 아무 일이 없는 단축키를 카드에 붙이거나 검색 안내에 적지 않는다", () => {
+    render(<StudioExpandedToolsDrawer open initialCategory="all" onClose={vi.fn()} />);
+    const drawer = screen.getByTestId("studio-expanded-tools-drawer");
+    expect(drawer.textContent).toContain("다중 레이어 메쉬·퍼펫 변형");
+    expect(drawer.querySelectorAll("[aria-label^='단축키']")).toHaveLength(0);
+    expect(drawer.textContent).not.toMatch(/Alt|단축키/u);
+    expect(screen.getByTestId("expanded-tools-search-input").getAttribute("placeholder")).not.toContain("단축키");
+    // F1과 ⌘K는 이 서랍이 아니라 «기능·설정 찾기»를 연다. 서랍을 여는 단축키는 없다.
+    expect(drawer.querySelectorAll("kbd")).toHaveLength(0);
   });
 
   it("분류 탭은 그림 파일 대신 분류마다 다른 선 글리프를 쓰고, 분류 이름에는 다른 제품 이름이 없다", () => {

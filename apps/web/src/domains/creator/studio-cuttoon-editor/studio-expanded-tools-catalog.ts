@@ -1,5 +1,5 @@
 /**
- * 확장 전문 도구 서랍(StudioExpandedToolsDrawer) 6대 카테고리 분류·별칭 검색·키캡 포매팅 어댑터.
+ * 확장 전문 도구 서랍(StudioExpandedToolsDrawer) 6대 카테고리 분류·별칭 검색 어댑터.
  *
  * - `STUDIO_EXPANDED_ECOSYSTEM_COMMANDS`의 모든 명령을 6개 창작 카테고리에 100% 귀속한다.
  * - 정적 무거운 import 없이 지연 로더 레지스트리 메타데이터만 조회해 `studio-eager-graph` 영향 0바이트를 유지한다.
@@ -103,7 +103,6 @@ export interface StudioExpandedToolCardModel {
   readonly surfaceKind: StudioEcosystemSurfaceKind;
   readonly primaryProduct: StudioCompetitorProduct;
   readonly aliasPreviewTerms: readonly string[];
-  readonly shortcutKeycaps: readonly string[];
   readonly matchedField: StudioExpandedCommandSearchHit["matchedField"] | "category" | null;
 }
 
@@ -207,15 +206,6 @@ const PRODUCT_TO_CATEGORY: Readonly<Record<StudioCompetitorProduct, StudioExpand
   Linear: "motion-production",
 };
 
-/** 단축키 문자열(예: "Shift+Alt+P")을 키캡 토큰 배열로 분해한다. */
-export function formatShortcutKeycaps(shortcut?: string): readonly string[] {
-  if (!shortcut) return [];
-  return shortcut
-    .split("+")
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
-
 /** 확장 생태계 명령을 6개 서랍 카테고리 중 하나로 결정론적 매핑한다. */
 export function resolveExpandedToolCategory(
   command: StudioExpandedEcosystemCommand,
@@ -245,7 +235,6 @@ function buildToolCardModel(
     surfaceKind: entry?.surfaceKind ?? "engine",
     primaryProduct: command.competitorAliases[0]?.product ?? "CSP",
     aliasPreviewTerms,
-    shortcutKeycaps: formatShortcutKeycaps(command.shortcut),
     matchedField,
   };
 }
