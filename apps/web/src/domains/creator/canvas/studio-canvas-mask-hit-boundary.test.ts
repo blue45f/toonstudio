@@ -89,10 +89,8 @@ describe("Studio canvas mask hit isolation boundary", () => {
     expect(composite).toContain(
       "renderEl(studioLayerMaskElement(el, el.maskSrc), idx, { asMask: true })",
     );
-    // 클리핑 기준의 사본은 기준의 자기 마스크까지 적용해 그리고, 두 겹 모두 입력을 받지 않는다.
-    expect(composite).toContain(
-      'renderWithOwnMask(base.element, base.index, { asMask: true, compositeOverride: "source-over" })',
-    );
+    // 클리핑 기준의 사본도 기준의 자기 마스크까지 적용해 그린다. 입력을 받지 않는지는 `studio-document-tree.test.tsx`가 확인한다.
+    expect(composite).toContain("renderElement: renderWithOwnMask,");
     // The sandwich content must be `source-in` unconditionally. It used to inherit the caller's
     // composite, so on the plain (non-clipBelow) branch it rendered `source-over`, covered its
     // mask sibling instead of being clipped by it, and painting on the mask changed nothing.
@@ -101,9 +99,6 @@ describe("Studio canvas mask hit isolation boundary", () => {
     );
     expect(composite).toContain(
       "if (el.type !== \"image\" || !el.maskSrc || !shouldApplyLayerMask(el)) return renderEl(el, idx, opts)",
-    );
-    expect(composite).toContain(
-      'renderWithOwnMask(el, idx, { asMask, compositeOverride: "source-in" })',
     );
     // The caller's intent survives on the cached sandwich root: clipBelow's source-in keeps
     // clipping to the layer below, and a masked layer's blend mode is not silently dropped.

@@ -68,6 +68,33 @@ describe("명시 매핑 구역과 기존 전체 편집 ACL의 공존", () => {
     // 가운데 요소의 클리핑을 끄면 그 요소가 새 기준이 된다.
     expect(() => change([base, { ...middle, clipBelow: false }, clipped])).toThrow();
   });
+  it("합성 폴더를 기준으로 잘린 매핑 요소는 폴더의 내용과 폴더가 잘리는 기준을 바꾸는 미매핑 변경도 막는다", () => {
+    const base = { ...outside, id: "base", groupId: "loose", noClip: true }, [first, second] = ["first", "second"].map((id) => ({ ...base, id, groupId: "folder" }));
+    const project = (elements: readonly unknown[], compositePath: unknown, own: object = { groupId: "loose", clipBelow: true }) =>
+      projectStudioScopedAuthoringDocument(document([...elements, { ...stroke, ...own }, frame], [{ id: "folder", compositePath }, { id: "loose" }]));
+    const change = (before: ReturnType<typeof project>, after: ReturnType<typeof project>) => admitStudioScopedWriteEffects({ before, after,
+      context: emptyContext, targets: [], ownership: new Map([["stroke:own", "target"]]),
+      mappedFull: { controlledTargets: [{ ...target, definition: { ...target.definition, layerId: null, entities: [{ kind: "stroke", id: "own" }] } }] } });
+    const faded = (element: object) => ({ ...element, opacity: 0.5 });
+
+    // 폴더 밖에서 폴더를 합친 한 장으로 잘린다. 폴더에 든 요소는 어느 것이든 기준의 일부다.
+    const before = project([base, first, second], [{ id: "sheet" }]);
+    expect(change(before, project([faded(base), first, second], [{ id: "sheet" }])).targetIds).toEqual([]);
+    for (const elements of [[base, faded(first!), second], [base, first, faded(second!)], [base, first]]) {
+      expect(() => change(before, project(elements, [{ id: "sheet" }]))).toThrow();
+    }
+    // 폴더 묶음을 풀면 바로 아래 요소만 기준이 되므로 막는다.
+    expect(() => change(before, project([base, first, second], undefined))).toThrow();
+    // 읽을 수 없는 폴더 목록은 없는 것으로 본다. 그때 기준은 바로 아래 요소뿐이다.
+    const unread = project([base, first, second], [{ id: "sheet", opacity: 7 }]);
+    expect(change(unread, project([base, faded(first!), second], [{ id: "sheet", opacity: 7 }])).targetIds).toEqual([]);
+
+    // 매핑 요소가 클리핑된 폴더 안에 있으면 폴더의 기준이 그 요소까지 자른다.
+    const path = [{ id: "sheet", clipBelow: true }], held = { groupId: "folder", clipBelow: false };
+    const within = project([base, first], path, held);
+    expect(change(within, project([base, faded(first!)], path, held)).targetIds).toEqual([]);
+    expect(() => change(within, project([faded(base), first], path, held))).toThrow();
+  });
   it("미매핑 페이지 추가는 허용하고 읽기 전용 매핑에 영향을 주는 전역 크기 변경은 막는다", () => {
     const before = document(), after = { ...before, pagesList: [...before.pagesList,
       { id: "outside-page", canvasH: 100, elements: [{ ...outside, id: "another" }], groups: [{ id: "outside-layer" }] }] };

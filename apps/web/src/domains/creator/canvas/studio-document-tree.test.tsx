@@ -1,0 +1,396 @@
+import { Group, Rect, Shape } from "react-konva/lib/ReactKonvaCore";
+import { describe, expect, it, vi } from "vitest";
+
+import { createStudioKonvaPixels, type StudioPixel } from "../__fixtures__/studio-konva-pixels.test-support";
+import { buildStudioLiveAdjustmentRenderTree, createStudioLiveAdjustment, studioElementComposite, studioLiveAdjustmentObjectRevision } from "../live/live-adjustment";
+import { renderStudioDocumentTree } from "./studio-document-tree";
+
+import type { LayerGroup } from "../layer/layers";
+import type { DrawEl, El, ImageEl } from "../studio-element-model";
+import type { StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
+import type { ReactElement, ReactNode } from "react";
+
+// 조정 레이어는 쓸 때 불러온다. 시험에서는 불러오기를 기다리지 않도록 바로 그린다.
+vi.mock("./StudioAdjustmentElLazyBoundary", async () => ({
+  StudioAdjustmentElLazyBoundary: (await import("./StudioAdjustmentElGroup")).StudioAdjustmentElGroup,
+}));
+
+type Rgb = readonly [red: number, green: number, blue: number];
+interface Layer { readonly color: Rgb; readonly alpha: number; readonly mode?: string }
+
+const [WIDTH, HEIGHT] = [24, 6];
+const PAGE: Rgb = [210, 180, 90];
+const RED: Rgb = [230, 40, 20];
+const BLUE: Rgb = [30, 90, 240];
+const GRAY: Rgb = [150, 140, 130];
+const WHITE: Rgb = [255, 255, 255];
+const CLEAR: Layer = { color: [0, 0, 0], alpha: 0 };
+const css = ([red, green, blue]: Rgb) => `rgb(${red},${green},${blue})`;
+
+/** W3C 합성 명세의 채널별 식. `backdrop`과 `source`는 0~1이다. */
+const BLEND: Readonly<Record<string, (backdrop: number, source: number) => number>> = {
+  "source-over": (_backdrop, source) => source,
+  multiply: (backdrop, source) => backdrop * source,
+  screen: (backdrop, source) => backdrop + source - backdrop * source,
+  overlay: (backdrop, source) => (backdrop <= 0.5 ? 2 * backdrop * source : 1 - 2 * (1 - backdrop) * (1 - source)),
+  "color-dodge": (backdrop, source) => (backdrop === 0 ? 0 : source >= 1 ? 1 : Math.min(1, backdrop / (1 - source))),
+  difference: (backdrop, source) => Math.abs(backdrop - source),
+};
+const channels = (value: (channel: number) => number): Rgb => [value(0), value(1), value(2)];
+
+/** 바탕 한 장에 그림 한 장을 섞는다. 바탕이 투명한 만큼은 섞이지 않은 색이 그대로 놓인다. `lighter`는 색을 그대로 더한다. */
+function mix(below: Layer, { color, alpha, mode = "source-over" }: Layer): Layer {
+  const covered = mode === "lighter" ? Math.min(1, alpha + below.alpha) : alpha + below.alpha * (1 - alpha);
+  if (covered === 0) return CLEAR;
+  const blend = BLEND[mode] ?? BLEND["source-over"]!;
+  return {
+    alpha: covered,
+    color: channels((channel) => {
+      const [backdrop, source] = [(below.color[channel] ?? 0) / 255, (color[channel] ?? 0) / 255];
+      if (mode === "lighter") return Math.min(1, (backdrop * below.alpha + source * alpha) / covered) * 255;
+      const laid = alpha * (1 - below.alpha) * source + alpha * below.alpha * blend(backdrop, source) + (1 - alpha) * below.alpha * backdrop;
+      return (laid / covered) * 255;
+    }),
+  };
+}
+const stack = (...layers: readonly Layer[]): Layer => layers.reduce(mix, CLEAR);
+/** 클리핑된 것은 기준의 색만 바꾼다. 기준이 반투명해도 불투명한 색 위에서 섞는다. */
+const clipOnto = (base: Layer, ...clipped: readonly Layer[]): Layer => ({ ...base, color: stack({ ...base, alpha: 1, mode: "source-over" }, ...clipped).color });
+const onPage = (...layers: readonly Layer[]): Rgb => stack({ color: PAGE, alpha: 1 }, ...layers).color;
+
+/** 요소의 색. 문서 모델에는 없는 시험의 것이라 이름으로 찾는다. */
+const colors = new Map<string, Rgb>();
+const image = (id: string, { color, alpha, mode }: Layer, x: number, width: number, extra: Partial<ImageEl> = {}): ImageEl => {
+  colors.set(id, color);
+  return { id, type: "image", src: "", x, y: 1, width, height: 3, rotation: 0, opacity: alpha, ...(mode ? { blendMode: mode } : {}), ...extra } as ImageEl;
+};
+const clippedImage = (id: string, layer: Layer, x: number, width: number, extra: Partial<ImageEl> = {}) => image(id, layer, x, width, { clipBelow: true, ...extra });
+/** 기준에 클리핑한 지우개 획. 왼쪽 끝부터 `right`까지 지운다. 지우개는 묶음에 들지 못하므로 그 위에서 묶음이 끊긴다. */
+const erasing = (right: number): El =>
+  ({ id: "eraser", type: "draw", kind: "freehand", mode: "eraser", points: [0, 2, right, 2], strokeWidth: 4, x: 0, y: 1, width: right, height: 3, clipBelow: true }) as unknown as El;
+const sheet = (id: string, ...compositePath: readonly StudioCompositeFolder[]): LayerGroup => ({ id, name: id, compositePath });
+
+const renderRect = (element: El, _index: number, { compositeOverride }: { readonly compositeOverride?: string | undefined }): ReactNode => {
+  const { id, x, y, width, height, opacity } = element as ImageEl;
+  return <Rect key={id} id={id} {...{ x, y, width, height, opacity }} fill={css(colors.get(id) ?? [0, 0, 0])}
+    globalCompositeOperation={(compositeOverride ?? studioElementComposite(element)) as GlobalCompositeOperation} />;
+};
+
+type Host = Parameters<typeof renderStudioDocumentTree>[1];
+/** 종이 위에 페이지를 그린다. `show`로 다시 그리면 같은 무대에서 바뀐다. */
+function drawPage(elements: readonly El[], groups: readonly LayerGroup[] = [], host: Partial<Host> = {}, size: readonly [number, number] = [WIDTH, HEIGHT]) {
+  const pixels = createStudioKonvaPixels(...size);
+  const show = (shown: readonly El[], shownGroups: readonly LayerGroup[] = groups) => pixels.render(
+    <>
+      <Rect width={size[0]} height={size[1]} fill={css(PAGE)} />
+      {renderStudioDocumentTree(buildStudioLiveAdjustmentRenderTree(shown, (element) => element.hidden !== true, { groups: shownGroups }), {
+        renderElement: renderRect, isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1,
+        elementRevision: (element) => String(studioLiveAdjustmentObjectRevision(element)), page: { width: size[0], height: size[1] }, ...host,
+      })}
+    </>,
+  );
+  show(elements);
+  return { ...pixels, show };
+}
+
+const near = (actual: StudioPixel, wanted: Rgb, tolerance = 2) => {
+  wanted.forEach((value, channel) => {
+    expect(Math.abs((actual[channel] ?? 0) - value), `${actual.join(",")} ≠ ${wanted.map(Math.round).join(",")}`).toBeLessThanOrEqual(tolerance);
+  });
+  expect(actual[3]).toBe(255);
+};
+
+describe("클리핑 묶음", () => {
+  it.each([
+    { name: "일반 하나", clipped: [{ color: BLUE, alpha: 1 }] },
+    { name: "반투명한 일반 둘", clipped: [{ color: BLUE, alpha: 0.6 }, { color: GRAY, alpha: 0.5 }] },
+    { name: "곱하기", clipped: [{ color: GRAY, alpha: 0.8, mode: "multiply" }] },
+    { name: "일반 위에 스크린", clipped: [{ color: BLUE, alpha: 0.5 }, { color: GRAY, alpha: 0.7, mode: "screen" }] },
+    { name: "오버레이 위에 일반", clipped: [{ color: BLUE, alpha: 1, mode: "overlay" }, { color: GRAY, alpha: 0.3 }] },
+    { name: "컬러 닷지", clipped: [{ color: GRAY, alpha: 0.4, mode: "color-dodge" }] },
+    { name: "차이", clipped: [{ color: BLUE, alpha: 0.9, mode: "difference" }] },
+    { name: "더하기", clipped: [{ color: GRAY, alpha: 0.5, mode: "lighter" }] },
+  ])("$name 묶음은 기준의 색만 바꾸고 기준의 투명도와 합성 모드로 얹힌다", ({ clipped }) => {
+    for (const base of [{ color: RED, alpha: 1 }, { color: RED, alpha: 0.5 }, { color: RED, alpha: 0.2 }, { color: RED, alpha: 0.7, mode: "multiply" }]) {
+      const page = drawPage([image("base", base, 2, 5), ...clipped.map((layer, index) => clippedImage(`clip-${index}`, layer, 4, 5))]);
+      near(page.pixel(5, 2), onPage(clipOnto(base, ...clipped)));
+      near(page.pixel(3, 2), onPage(base));
+      // 클리핑된 요소가 기준 밖으로 나간 자리에는 아무것도 남지 않는다.
+      near(page.pixel(8, 2), PAGE);
+      near(page.exportedPixel(5, 2, 2), onPage(clipOnto(base, ...clipped)));
+      near(page.exportedPixel(8, 2, 2), PAGE);
+    }
+  });
+
+  it("클리핑된 요소의 합성 모드를 바꿔도 그 요소를 새로 만들지 않는다", () => {
+    const base: Layer = { color: RED, alpha: 0.5 };
+    const page = drawPage([image("base", base, 2, 5), clippedImage("clip", { color: GRAY, alpha: 1 }, 4, 5)]);
+    const before = page.layer.findOne("#clip");
+    const multiplied: Layer = { color: GRAY, alpha: 1, mode: "multiply" };
+    page.show([image("base", base, 2, 5), clippedImage("clip", multiplied, 4, 5)]);
+    expect(before).toBeDefined();
+    expect(page.layer.findOne("#clip")).toBe(before);
+    near(page.pixel(5, 2), onPage(clipOnto(base, multiplied)));
+  });
+
+  it("지우개가 끼어 묶음에 들지 못한 요소는 기준의 모양으로 잘라 따로 얹는다", () => {
+    const [base, late]: readonly Layer[] = [{ color: RED, alpha: 1 }, { color: GRAY, alpha: 1, mode: "multiply" }];
+    const page = drawPage([image("base", base!, 2, 5), erasing(3), clippedImage("late", late!, 4, 5)]);
+    near(page.pixel(5, 2), onPage(base!, late!));
+    near(page.pixel(8, 2), PAGE);
+
+    // 잘라 둔 그림은 기준이 달라지면 다시 만든다.
+    page.show([image("base", base!, 2, 8), erasing(3), clippedImage("late", late!, 4, 5)]);
+    near(page.pixel(8, 2), onPage(base!, late!));
+    // 클리핑한 지우개는 기준 안에서만 지운다.
+    expect(page.pixel(2, 2)[3]).toBe(0);
+    near(page.pixel(1, 2), PAGE);
+  });
+});
+
+describe("합성 폴더", () => {
+  const inSheet = { groupId: "내용" };
+
+  it("내용끼리 먼저 섞은 한 장을 폴더의 합성 모드와 불투명도로 얹는다", () => {
+    const [lower, upper]: readonly Layer[] = [{ color: RED, alpha: 0.8 }, { color: GRAY, alpha: 0.6, mode: "multiply" }];
+    for (const folder of [{ id: "sheet" }, { id: "sheet", opacity: 0.4 }, { id: "sheet", blendMode: "multiply" }, { id: "sheet", blendMode: "screen", opacity: 0.7 }]) {
+      const page = drawPage([image("lower", lower!, 2, 5, inSheet), image("upper", upper!, 4, 5, inSheet)], [sheet("내용", folder)]);
+      const laid = (content: Layer): Rgb => onPage({ ...content, alpha: content.alpha * (folder.opacity ?? 1), ...(folder.blendMode ? { mode: folder.blendMode } : {}) });
+      near(page.pixel(3, 2), laid(stack(lower!)));
+      near(page.pixel(5, 2), laid(stack(lower!, upper!)));
+      // 아래에 내용이 없으면 곱할 바탕이 없어 제 색 그대로다. 종이와는 섞이지 않는다.
+      near(page.pixel(8, 2), laid({ ...upper!, mode: "source-over" }));
+      near(page.pixel(10, 2), PAGE);
+      near(page.exportedPixel(5, 2, 2), laid(stack(lower!, upper!)));
+    }
+  });
+
+  it("그룹에 폴더를 적지 않으면 요소를 하나씩 종이에 얹는다", () => {
+    const [lower, upper]: readonly Layer[] = [{ color: RED, alpha: 0.8 }, { color: GRAY, alpha: 0.6, mode: "multiply" }];
+    const page = drawPage([image("lower", lower!, 2, 5, inSheet), image("upper", upper!, 4, 5, inSheet)], [{ id: "내용", name: "내용" }]);
+    near(page.pixel(5, 2), onPage(lower!, upper!));
+    near(page.pixel(8, 2), onPage(upper!));
+  });
+
+  it("폴더를 기준으로 클리핑한 흰빛은 폴더의 색을 먼저 바꾸고, 그 한 장에 폴더의 곱하기가 걸린다", () => {
+    const [lower, upper, flash]: readonly Layer[] = [{ color: GRAY, alpha: 1 }, { color: BLUE, alpha: 0.5, mode: "multiply" }, { color: WHITE, alpha: 0.9 }];
+    const elements = [image("lower", lower!, 2, 8, inSheet), image("upper", upper!, 5, 5, inSheet), clippedImage("flash", flash!, 7, 7)];
+    const page = drawPage(elements, [sheet("내용", { id: "sheet", blendMode: "multiply", opacity: 0.8 })]);
+    const laid = (content: Layer, ...clipped: readonly Layer[]) => onPage({ ...clipOnto(content, ...clipped), alpha: content.alpha * 0.8, mode: "multiply" });
+    near(page.pixel(3, 2), laid(lower!));
+    near(page.pixel(6, 2), laid(stack(lower!, upper!)));
+    near(page.pixel(8, 2), laid(stack(lower!, upper!), flash!));
+    near(page.pixel(12, 2), PAGE);
+    // 흰빛을 따로 곱했다면 종이보다 밝아질 수 없어, 섬광이 아무 일도 하지 않는다.
+    expect(page.pixel(8, 2)[2]).toBeGreaterThan(page.pixel(6, 2)[2] + 5);
+  });
+
+  it("클리핑된 폴더는 합친 한 장이 기준의 색을 바꾼다", () => {
+    const [base, lower, upper]: readonly Layer[] = [{ color: RED, alpha: 0.6 }, { color: BLUE, alpha: 0.7 }, { color: GRAY, alpha: 0.5, mode: "screen" }];
+    const groups = [sheet("내용", { id: "sheet", clipBelow: true, blendMode: "multiply", opacity: 0.9 })];
+    const page = drawPage([image("base", base!, 2, 6), image("lower", lower!, 4, 8, inSheet), image("upper", upper!, 4, 8, inSheet)], groups);
+    const content = stack(lower!, upper!);
+    near(page.pixel(3, 2), onPage(base!));
+    near(page.pixel(6, 2), onPage(clipOnto(base!, { ...content, alpha: content.alpha * 0.9, mode: "multiply" })), 3);
+    near(page.pixel(10, 2), PAGE);
+  });
+
+  it("겹친 폴더는 안쪽부터 합친다", () => {
+    const [paint, shade, light]: readonly Layer[] = [{ color: RED, alpha: 1 }, { color: GRAY, alpha: 1 }, { color: BLUE, alpha: 0.5 }];
+    const outer = { id: "outer", blendMode: "multiply", opacity: 0.5 };
+    const groups = [sheet("바깥", outer), sheet("안쪽", outer, { id: "inner", blendMode: "screen", opacity: 0.6 })];
+    const elements = [image("paint", paint!, 2, 8, { groupId: "바깥" }), image("shade", shade!, 4, 8, { groupId: "안쪽" }), image("light", light!, 4, 8, { groupId: "안쪽" })];
+    const page = drawPage(elements, groups);
+    const inner: Layer = { ...stack(shade!, light!), alpha: 0.6, mode: "screen" };
+    near(page.pixel(3, 2), onPage({ ...paint!, alpha: 0.5, mode: "multiply" }));
+    near(page.pixel(6, 2), onPage({ ...stack(paint!, inner), alpha: 0.5, mode: "multiply" }));
+    near(page.pixel(11, 2), onPage({ ...stack({ ...inner, mode: "source-over" }), alpha: 0.6 * 0.5, mode: "multiply" }));
+  });
+
+  it("폴더의 설정을 바꾸면 요소를 새로 만들지 않고 다시 얹는다", () => {
+    const paint: Layer = { color: RED, alpha: 1 };
+    const elements = [image("paint", paint, 2, 5, inSheet)];
+    const page = drawPage(elements, [sheet("내용", { id: "sheet" })]);
+    const before = page.layer.findOne("#paint");
+    page.show(elements, [sheet("내용", { id: "sheet", opacity: 0.3, blendMode: "multiply" })]);
+    expect(before).toBeDefined();
+    expect(page.layer.findOne("#paint")).toBe(before);
+    near(page.pixel(3, 2), onPage({ ...paint, alpha: 0.3, mode: "multiply" }));
+  });
+
+  it("레이어를 하나씩 떼어 내보낼 때 폴더의 불투명도가 요소에 섞이지 않는다", () => {
+    const page = drawPage([image("paint", { color: RED, alpha: 1 }, 2, 5, inSheet)], [sheet("내용", { id: "sheet", opacity: 0.3 })]);
+    const [, , , alpha] = page.layer.findOne("#paint")?.toCanvas().getContext("2d")?.getImageData(2, 1, 1, 1).data ?? [];
+    expect(alpha).toBe(255);
+  });
+
+  it("묶음에 들지 못한 것은 폴더를 합친 한 장의 모양으로 자른다", () => {
+    const [lower, upper, late]: readonly Layer[] = [{ color: RED, alpha: 1 }, { color: BLUE, alpha: 1 }, { color: GRAY, alpha: 1, mode: "multiply" }];
+    const elements = [image("lower", lower!, 2, 4, inSheet), image("upper", upper!, 5, 4, inSheet), erasing(3), clippedImage("late", late!, 3, 10)];
+    const page = drawPage(elements, [sheet("내용", { id: "sheet", blendMode: "multiply" })]);
+    const base = (layer: Layer): Layer => ({ ...layer, mode: "multiply" });
+    near(page.pixel(4, 2), onPage(base(lower!), late!));
+    near(page.pixel(7, 2), onPage(base(upper!), late!));
+    near(page.pixel(11, 2), PAGE);
+  });
+
+  it("다른 요소에 잘리는 폴더가 묶음에 들지 못하면 폴더를 통째로 자른다", () => {
+    const [base, lower, upper]: readonly Layer[] = [{ color: RED, alpha: 1 }, { color: BLUE, alpha: 1 }, { color: GRAY, alpha: 0.5, mode: "screen" }];
+    const groups = [sheet("내용", { id: "sheet", clipBelow: true, blendMode: "multiply" })];
+    const page = drawPage([image("base", base!, 2, 5), erasing(3), image("lower", lower!, 4, 6, inSheet), image("upper", upper!, 4, 6, inSheet)], groups);
+    near(page.pixel(5, 2), onPage(base!, { ...stack(lower!, upper!), mode: "multiply" }));
+    near(page.pixel(8, 2), PAGE);
+  });
+});
+
+describe("자르는 모양으로 쓰는 사본", () => {
+  it("사본만 고르거나 끌 수 없게 그리고, 원래 자리의 요소는 그대로 둔다", () => {
+    const layer: Layer = { color: RED, alpha: 1 };
+    const inSheet = { groupId: "내용" };
+    const copiesOf = (elements: readonly El[], groups: readonly LayerGroup[] = []) => {
+      const calls: string[] = [];
+      drawPage(elements, groups, {
+        renderElement: (element, index, options) => {
+          calls.push(`${element.id}${options.asMask ? " 사본" : ""}`);
+          return renderRect(element, index, options);
+        },
+      });
+      return calls;
+    };
+    // 한 장으로 합치는 묶음에는 사본이 없다.
+    expect(copiesOf([image("base", layer, 2, 5), clippedImage("light", layer, 4, 5)])).toEqual(["base", "light"]);
+    expect(copiesOf([image("base", layer, 2, 5), erasing(3), clippedImage("late", layer, 4, 5)])).toEqual(["base", "base 사본", "eraser", "base 사본", "late"]);
+    expect(copiesOf([image("lower", layer, 2, 4, inSheet), image("upper", layer, 5, 4, inSheet), erasing(3)], [sheet("내용", { id: "sheet" })]))
+      .toEqual(["lower", "upper", "lower 사본", "upper 사본", "eraser"]);
+  });
+
+  it("보정한 그림의 사본도 고를 수 없고, 이름이 원래 것과 겹치지 않는다", () => {
+    const live = { ...createStudioLiveAdjustment("tone", WIDTH, HEIGHT), id: "tone" };
+    const layer: Layer = { color: RED, alpha: 1 };
+    const tree = renderStudioDocumentTree(
+      buildStudioLiveAdjustmentRenderTree([image("base", layer, 2, 5), live, clippedImage("shade", layer, 4, 5)], () => true),
+      {
+        renderElement: renderRect, isDrawn: () => true, underlay: null, pointsDraft: null, contextRevision: "", pixelRatio: 1,
+        elementRevision: ({ id }) => id, page: { width: WIDTH, height: HEIGHT },
+      },
+    );
+    const [own, clipped] = tree.map((node) => (node as ReactElement<{ asMask?: boolean; instanceId?: string; children?: ReactNode }>).props);
+    const [copy] = clipped?.children as readonly ReactElement<{ asMask?: boolean; instanceId?: string }>[];
+    expect(own).toMatchObject({ asMask: false });
+    expect(own).not.toHaveProperty("instanceId");
+    expect(copy?.props).toMatchObject({ asMask: true, instanceId: "shade:clip-mask:tone" });
+  });
+});
+
+describe("합성 폴더와 보정", () => {
+  const invert = (id: string, extra: Partial<Extract<El, { type: "adjustment" }>> = {}): El =>
+    ({ id, type: "adjustment", adjustment: "invert", parameters: {}, clipToBelow: false, ...extra }) as unknown as El;
+  const inverted = ({ color, ...rest }: Layer): Layer => ({ ...rest, color: channels((channel) => 255 - (color[channel] ?? 0)) });
+  const inSheet = { groupId: "내용" };
+
+  it("요소에 클리핑한 보정은 기준을 빈 장에 그려 보정하고, 완성한 한 장을 기준의 합성 모드로 얹는다", () => {
+    const [below, base]: readonly Layer[] = [{ color: GRAY, alpha: 1 }, { color: RED, alpha: 0.6, mode: "multiply" }];
+    const page = drawPage([image("below", below!, 1, 20), image("base", base!, 3, 6), invert("tone", { clipToBelow: true })]);
+    near(page.pixel(2, 2), onPage(below!));
+    near(page.pixel(5, 2), onPage(below!, inverted(base!)));
+  });
+
+  it("보정이 거느린 클리핑 묶음도 한 장으로 합친 뒤에 보정한다", () => {
+    const [below, base, shade]: readonly Layer[] = [{ color: GRAY, alpha: 1 }, { color: RED, alpha: 0.5, mode: "multiply" }, { color: BLUE, alpha: 0.8 }];
+    const elements = [image("below", below!, 1, 20), image("base", base!, 3, 6), clippedImage("shade", shade!, 5, 9), invert("tone")];
+    const page = drawPage(elements);
+    near(page.pixel(4, 2), onPage(inverted(stack(below!, base!))));
+    near(page.pixel(7, 2), onPage(inverted(stack(below!, clipOnto(base!, shade!)))));
+    near(page.pixel(12, 2), onPage(inverted(below!)));
+  });
+
+  it("보정 위에 클리핑한 것은 보정한 그림의 모양으로 자른다", () => {
+    const [base, shade]: readonly Layer[] = [{ color: RED, alpha: 1 }, { color: GRAY, alpha: 1, mode: "multiply" }];
+    const page = drawPage([image("base", base!, 3, 6), invert("tone"), clippedImage("shade", shade!, 5, 9)]);
+    near(page.pixel(4, 2), onPage(inverted(base!)));
+    near(page.pixel(7, 2), onPage(inverted(base!), shade!));
+    near(page.pixel(12, 2), PAGE);
+  });
+
+  it("폴더 안의 보정은 폴더에서 자기 아래에 놓인 것에만 걸린다", () => {
+    const [below, paint, over]: readonly Layer[] = [{ color: GRAY, alpha: 1 }, { color: RED, alpha: 1 }, { color: BLUE, alpha: 1 }];
+    const elements = [image("below", below!, 1, 20), image("paint", paint!, 3, 10, inSheet), invert("tone", inSheet), image("over", over!, 10, 6, inSheet)];
+    const page = drawPage(elements, [sheet("내용", { id: "sheet", opacity: 0.5 })]);
+    near(page.pixel(2, 2), onPage(below!));
+    near(page.pixel(5, 2), onPage(below!, { ...inverted(paint!), alpha: 0.5 }));
+    near(page.pixel(12, 2), onPage(below!, { ...over!, alpha: 0.5 }));
+  });
+
+  it("폴더 밖의 보정은 폴더를 합친 한 장까지 바꾼다", () => {
+    const [below, lower, upper]: readonly Layer[] = [{ color: GRAY, alpha: 1 }, { color: RED, alpha: 1 }, { color: BLUE, alpha: 0.5, mode: "multiply" }];
+    const elements = [image("below", below!, 1, 20), image("lower", lower!, 3, 10, inSheet), image("upper", upper!, 6, 10, inSheet), invert("tone")];
+    const page = drawPage(elements, [sheet("내용", { id: "sheet", blendMode: "multiply", opacity: 0.6 })]);
+    const laid = (content: Layer): Layer => inverted(stack(below!, { ...content, alpha: content.alpha * 0.6, mode: "multiply" }));
+    near(page.pixel(2, 2), onPage(inverted(below!)));
+    near(page.pixel(4, 2), onPage(laid(lower!)));
+    near(page.pixel(8, 2), onPage(laid(stack(lower!, upper!))));
+    near(page.exportedPixel(8, 2, 2), onPage(laid(stack(lower!, upper!))));
+  });
+
+  it("폴더에 클리핑한 보정은 폴더 한 장만 바꾸고, 폴더의 합성 모드는 보정한 한 장에 건다", () => {
+    const [below, lower, upper]: readonly Layer[] = [{ color: GRAY, alpha: 1 }, { color: RED, alpha: 1 }, { color: BLUE, alpha: 0.5, mode: "multiply" }];
+    const elements = [image("below", below!, 1, 20), image("lower", lower!, 3, 10, inSheet), image("upper", upper!, 6, 6, inSheet), invert("tone", { clipToBelow: true })];
+    const page = drawPage(elements, [sheet("내용", { id: "sheet", blendMode: "multiply" })]);
+    near(page.pixel(2, 2), onPage(below!));
+    near(page.pixel(4, 2), onPage(below!, { ...inverted(lower!), mode: "multiply" }));
+    near(page.pixel(8, 2), onPage(below!, { ...inverted(stack(lower!, upper!)), mode: "multiply" }));
+  });
+});
+
+describe("크기를 모르는 획", () => {
+  const SIZE = [600, 20] as const;
+  const draw = (id: string, points: number[], extra: Partial<DrawEl> = {}): DrawEl =>
+    ({ id, type: "draw", kind: "freehand", points, stroke: "#000", strokeWidth: 2, opacity: 1, ...extra }) as unknown as DrawEl;
+  const drafted = new Map<string, number[]>();
+  /** 실제 붓처럼 캔버스에 직접 칠하는 획. 점마다 2픽셀 네모를 찍는다. */
+  const renderStroke = (element: El): ReactNode => {
+    const points = drafted.get(element.id) ?? (element as DrawEl).points;
+    return (
+      <Group key={element.id} studioElementId={element.id} name={element.id}>
+        <Shape sceneFunc={(context) => {
+          context.setAttr("fillStyle", css(element.id === "base" ? RED : BLUE));
+          for (let i = 0; i < points.length; i += 2) context.fillRect(points[i]! - 1, points[i + 1]! - 1, 2, 2);
+        }} />
+      </Group>
+    );
+  };
+  const drawStrokes = (elements: readonly El[], groups: readonly LayerGroup[] = [], draft: readonly [string, number[]] | null = null) => {
+    drafted.clear();
+    if (draft) drafted.set(...draft);
+    return drawPage(elements, groups, { renderElement: renderStroke, pointsDraft: draft && { elId: draft[0], points: draft[1] } }, SIZE);
+  };
+  const AT_LEFT = [draw("base", [10, 10]), draw("clip", [10, 10], { clipBelow: true })];
+
+  it("묶음은 획이 칠한 자리를 모두 담는다", () => {
+    expect(drawStrokes(AT_LEFT).pixel(10, 10)).toEqual([...BLUE, 255]);
+  });
+
+  it("끄는 동안 칠할 자리가 획을 따라간다", () => {
+    const page = drawStrokes(AT_LEFT);
+    page.pixel(10, 10);
+    for (const name of ["base", "clip"]) page.layer.findOne(`.${name}`)?.position({ x: 500, y: 0 });
+    expect(page.pixel(510, 10)).toEqual([...BLUE, 255]);
+    expect(page.pixel(10, 10)).toEqual([...PAGE, 255]);
+  });
+
+  it("점을 고치는 동안에는 고치는 점까지 담는다", () => {
+    // 기준은 왼쪽에 있던 점을 오른쪽 끝으로 끄는 중이다. 클리핑된 획은 왼쪽에 남아 가려진다.
+    const page = drawStrokes(AT_LEFT, [], ["base", [550, 10]]);
+    expect(page.pixel(550, 10)).toEqual([...RED, 255]);
+    expect(page.pixel(10, 10)).toEqual([...PAGE, 255]);
+  });
+
+  it("합성 폴더도 획이 칠한 자리와 고치는 점까지 담는다", () => {
+    const groups = [sheet("내용", { id: "sheet", opacity: 0.5 })];
+    const strokes = [draw("base", [10, 10], { groupId: "내용" }), draw("clip", [300, 10], { groupId: "내용" })];
+    const page = drawStrokes(strokes, groups);
+    near(page.pixel(10, 10), onPage({ color: RED, alpha: 0.5 }));
+    near(page.pixel(300, 10), onPage({ color: BLUE, alpha: 0.5 }));
+    near(drawStrokes(strokes, groups, ["clip", [560, 10]]).pixel(560, 10), onPage({ color: BLUE, alpha: 0.5 }));
+  });
+});

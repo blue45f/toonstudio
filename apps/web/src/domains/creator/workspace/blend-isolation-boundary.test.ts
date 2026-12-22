@@ -53,14 +53,6 @@ describe("blend modes composite once per element", () => {
     expect(studioElementComposite({ ...eraser, mode: "pen" })).toBe("multiply");
   });
 
-  it("클리핑된 조정은 기준을 빈 장에 일반 합성으로 그리고, 보정한 한 장을 기준의 합성 모드로 얹는다", () => {
-    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    const boundary = source("../canvas/StudioAdjustmentElLazyBoundary.tsx");
-    expect(viewport).toContain('renderAdjustmentNodes(node.children, node.kind !== "group" && node.isolatedSource, maskPrefix)');
-    expect(viewport).toMatch(/<StudioAdjustmentElLazyBoundary key=\{node\.id\} element=\{node\.element\}\s+composite=\{neutralizeComposite \? "source-over" : node\.composite\}/u);
-    expect(boundary).toContain("composite={composite}");
-  });
-
   it("puts the composite on the group that gets cached, not on a child", () => {
     const group = source("./BlendIsolationGroup.tsx");
     // Caching is what makes Konva draw the subtree as one bitmap and apply the mode a single time.
@@ -89,31 +81,10 @@ describe("blend modes composite once per element", () => {
     );
   });
 
-  it("keeps the alpha-clipping arrangement intact", () => {
+  it("페이지의 요소는 렌더 트리로 그리고, 클리핑 기준과 묶음에 든 요소도 자기 마스크까지 적용한 그림을 쓴다", () => {
     const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    // `source-in` must stay a child of ClipMaskGroup so it intersects the mask sibling rather than
-    // the whole layer. Isolation fixes the repetition; it must not relocate the operand.
-    expect(viewport).toMatch(/\{mask\.node\}\s+\{renderWithOwnMask\(el, idx, \{ asMask, compositeOverride: "source-in" \}\)\}\s+<\/ClipMaskGroup>/u);
-  });
-
-  it("클리핑한 요소의 합성 모드는 자른 결과를 겹치는 바깥 그룹에 건다", () => {
-    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    // 안쪽 자리는 source-in이 차지한다. 바깥 그룹에도 걸지 않으면 곱하기 그림자를 클리핑한 순간 일반 합성으로 그려진다.
-    expect(viewport).toMatch(/<ClipMaskGroup key=\{el\.id\}[^>]*\}\s+composite=\{\(compositeOverride \?\? studioElementComposite\(el\)\) as GlobalCompositeOperation\}>/u);
-  });
-
-  it("클리핑 기준은 자기 마스크까지 적용한 그림으로 자른다", () => {
-    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    expect(viewport).toContain('renderWithOwnMask(base.element, base.index, { asMask: true, compositeOverride: "source-over" })');
-  });
-
-  it("기준에 잇달아 클리핑한 요소는 페이지에서도 보정 레이어 안에서도 한 장으로 합쳐 기준의 합성 모드로 얹는다", () => {
-    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    expect(viewport).toContain("foldStudioClipRuns(nodes, clipBaseAt, isDrawnHere)");
-    expect(viewport).toContain('composite={neutralizeComposite ? "source-over" : studioElementComposite(node.base.element)}');
-    // 묶음에 든 요소도 자기 마스크를 적용한다. 합성 모드는 묶음 그룹이 정해 준 것을 쓴다.
-    expect(viewport).toMatch(/renderElement=\{\(el, idx, compositeOverride\) => renderWithOwnMask\(el, idx, \{ asMask: Boolean\(maskPrefix\), compositeOverride \}\)\}/u);
-    expect(viewport).toContain("const mainEls = renderAdjustmentNodes(hasLiveAdjustments");
-    expect(viewport).toContain("const children = renderAdjustmentNodes(node.children,");
+    // 클리핑·보정·합성 폴더를 어떻게 감싸는지는 `studio-document-tree.test.tsx`가 실제 픽셀로 확인한다.
+    expect(viewport).toMatch(/const mainEls = renderStudioDocumentTree\(renderTree, \{\s+renderElement: renderWithOwnMask,/u);
+    expect(viewport).toMatch(/buildStudioLiveAdjustmentRenderTree\(canvasRenderElements, isShown, \{\s+groups,/u);
   });
 });

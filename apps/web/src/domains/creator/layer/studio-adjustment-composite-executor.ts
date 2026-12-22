@@ -668,9 +668,16 @@ export function executeAdjustmentElComposite(
         acc = compositeSourceOver(acc, imageData);
         continue;
       }
-      let content = input.renderContent(node.element, node.index);
-      assertBufferSize(content, input.width, input.height, node.id);
-      content = cloneImageData(content);
+      let content: StudioImageDataLike;
+      if (node.kind === "folder") {
+        content = evaluate(node.children);
+        const { opacity = 1 } = node.folder;
+        for (let i = 3; opacity < 1 && i < content.data.length; i += 4) content.data[i] = content.data[i]! * opacity;
+      } else {
+        content = input.renderContent(node.element, node.index);
+        assertBufferSize(content, input.width, input.height, node.id);
+        content = cloneImageData(content);
+      }
       if (node.clipBase) {
         // 호스트(ClipMaskGroup)의 source-in 규칙과 동일: 베이스 합성의 알파로만 자른다.
         const baseBuffer = evaluate([node.clipBase]);
