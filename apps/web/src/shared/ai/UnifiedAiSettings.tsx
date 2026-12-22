@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { openRouterConnectionPrivacyIssue } from "./ai-data-transfer-policy";
 import { AiCapabilityStatusBoard } from "./AiCapabilityStatusBoard";
@@ -26,7 +27,9 @@ import {
   PRIMARY_BUTTON,
   ROUTING_MODES,
   capabilityList,
+  noticeCopy,
   orderedConnections,
+  pickCopy,
 } from "./UnifiedAiSettingsShared";
 import type { PoolState, PresetId, UnifiedAiSettingsView, WizardStep } from "./UnifiedAiSettingsShared";
 import { useUnifiedAiSettingsViews } from "./UnifiedAiSettingsViews";
@@ -88,14 +91,18 @@ export interface UnifiedAiSettingsEntryCardProps {
 /** Compact status + one canonical entry point for embedded Studio surfaces. */
 export function UnifiedAiSettingsEntryCard({
   source = "studio",
-  title = "AI 연결과 사용 순서",
-  description = "키 없이도 바로 쓰고, 내 키·사용 순서는 AI 설정 한 곳에서 관리해요.",
+  title: givenTitle,
+  description: givenDescription,
   className = "",
 }: UnifiedAiSettingsEntryCardProps) {
+  const t = useBilingual("UnifiedAiSettings");
+  const title = givenTitle ?? t("AI 연결과 사용 순서", "AI connections and order");
+  const description = givenDescription ?? t("키 없이도 바로 쓰고, 내 키·사용 순서는 AI 설정 한 곳에서 관리해요.", "Start without a key. Manage your keys and their order in AI settings.");
   const snapshot = useUserAi();
   const connections = snapshot.configuration.connections.filter((connection) => connection.enabled !== false);
   const configured = connections.filter(connectionIsReady).length;
   const routing = userAiRoutingSettings(snapshot.configuration);
+  const routingMode = ROUTING_MODES.find((item) => item.id === routing.mode);
   return (
     <section
       data-unified-ai-entry-card="true"
@@ -112,8 +119,11 @@ export function UnifiedAiSettingsEntryCard({
               <h3 className="font-bold">{title}</h3>
               <p className="mt-0.5 text-xs text-fg-3">
                 {configured > 0
-                  ? `내 AI ${configured}개 연결됨 · ${ROUTING_MODES.find((item) => item.id === routing.mode)?.title}`
-                  : "키 없이 ToonStudio AI로 바로 시작할 수 있어요"}
+                  ? formatI18nTemplate(t("내 AI {count}개 연결됨 · {mode}", "My AI: {count} connected · {mode}"), {
+                    count: configured,
+                    mode: routingMode ? pickCopy(t, routingMode.title) : "",
+                  })
+                  : t("키 없이 ToonStudio AI로 바로 시작할 수 있어요", "Start right away with ToonStudio AI, no key needed")}
               </p>
             </div>
           </div>
@@ -123,7 +133,7 @@ export function UnifiedAiSettingsEntryCard({
           href={`/settings/ai?source=${source}`}
           className={`${PRIMARY_BUTTON} shrink-0`}
         >
-          AI 설정 열기 <ChevronRight size={16} aria-hidden />
+          {t("AI 설정 열기", "Open AI settings")} <ChevronRight size={16} aria-hidden />
         </a>
       </div>
     </section>
@@ -138,6 +148,7 @@ export interface UnifiedAiSettingsProps {
 
 /** AI 설정 본문. 한 번에 한 화면만 보인다. */
 export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSettingsProps = {}) {
+  const t = useBilingual("UnifiedAiSettings");
   const viewItems = useUnifiedAiSettingsViews();
   const [ownView, setOwnView] = useState<UnifiedAiSettingsView>(givenView ?? "home");
   const view = onViewChange ? givenView ?? "home" : ownView;
@@ -196,7 +207,7 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
   const includeUnconsentedPaidKeys = () => {
     const names = unconsentedPaidNames.join(", ");
     choosePaidUse(true, routing.preferPaidKeys === true);
-    setPaidUseAnnouncement({ text: `자동으로 쓰는 유료 키에 넣었어요: ${names}`, revision: getUserAiSnapshot().revision });
+    setPaidUseAnnouncement({ text: formatI18nTemplate(t("자동으로 쓰는 유료 키에 넣었어요: {names}", "Added to automatic paid keys: {names}"), { names }), revision: getUserAiSnapshot().revision });
     // 누른 버튼은 안내와 함께 사라진다. 포커스를 잃지 않게 지금 고른 선택지로 옮긴다.
     paidChoiceRef.current?.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.focus({ preventScroll: true });
   };
@@ -234,7 +245,7 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
     const capability: UserAiCapability = preset.imageModel ? "image" : "text";
     const needsWorkspaceUrl = preset.baseUrl.includes("YOUR_WORKSPACE_ID");
     setSelectedPresetId(preset.id);
-    setWizardLabel(PRESET_DISPLAY[preset.id].name);
+    setWizardLabel(pickCopy(t, PRESET_DISPLAY[preset.id].name));
     setWizardBaseUrl(needsWorkspaceUrl || preset.id === "custom-cloud" ? "" : base.baseUrl);
     setWizardApiKey("");
     setWizardModel(base.imageModel || base.textModel);
@@ -252,7 +263,7 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
       model: wizardModel,
     });
     if (!applied.found) {
-      setWizardError("알 수 없는 AI 서비스예요.");
+      setWizardError(t("알 수 없는 AI 서비스예요.", "Unknown AI service."));
       return;
     }
     setWizardBaseUrl(applied.wizardBaseUrl);
@@ -268,11 +279,11 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
     setWizardResult("");
     try {
       const preset = FREE_AI_PRESETS.find((item) => item.id === selectedPresetId);
-      if (!preset) throw new Error("선택한 AI 서비스를 다시 선택해 주세요.");
-      if (!wizardApiKey.trim()) throw new Error("API 키를 입력해 주세요.");
-      if (!wizardModel.trim()) throw new Error("사용할 모델 이름을 입력해 주세요.");
-      if (!wizardBaseUrl.trim()) throw new Error("공개 HTTPS API 주소를 입력해 주세요.");
-      if (!wizardConsent) throw new Error("외부 전송과 비용 조건을 확인해 주세요.");
+      if (!preset) throw new Error(t("선택한 AI 서비스를 다시 선택해 주세요.", "Choose the AI service again."));
+      if (!wizardApiKey.trim()) throw new Error(t("API 키를 입력해 주세요.", "Enter an API key."));
+      if (!wizardModel.trim()) throw new Error(t("사용할 모델 이름을 입력해 주세요.", "Enter a model name."));
+      if (!wizardBaseUrl.trim()) throw new Error(t("공개 HTTPS API 주소를 입력해 주세요.", "Enter a public HTTPS API address."));
+      if (!wizardConsent) throw new Error(t("외부 전송과 비용 조건을 확인해 주세요.", "Confirm the data transfer and cost terms."));
 
       const id = crypto.randomUUID();
       const apiKeyId = "key-1";
@@ -281,7 +292,7 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
         ...structuredClone(EMPTY_AI_CONNECTION),
         ...connectionFromFreeAiPreset(preset),
         id,
-        label: wizardLabel.trim() || PRESET_DISPLAY[preset.id].name,
+        label: wizardLabel.trim() || pickCopy(t, PRESET_DISPLAY[preset.id].name),
         baseUrl: wizardBaseUrl.trim(),
         apiKey: wizardApiKey.trim(),
         textModel: wizardCapability === "text" ? wizardModel.trim() : "",
@@ -290,7 +301,7 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
         priority: Math.min(990, Math.max(10, (connections.length + 1) * 10)),
         apiKeys: [{
           id: apiKeyId,
-          label: "기본 키",
+          label: t("기본 키", "Default key"),
           apiKey: wizardApiKey.trim(),
           openRouterFreeBillingConfirmed: preset.costPolicy === "openrouter-free" && wizardConsent,
           enabled: true,
@@ -306,28 +317,28 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
         }],
       };
       const route = resolvedUserAiRoutes(connection, wizardCapability)[0];
-      if (!route) throw new Error("사용할 키와 모델을 확인해 주세요.");
+      if (!route) throw new Error(t("사용할 키와 모델을 확인해 주세요.", "Check the key and model."));
       const policyIssue = freeAiConnectionSetupIssue(route, wizardCapability);
       if (policyIssue) throw new Error(policyIssue);
 
-      let verificationMessage = "연결 정보를 확인하고 안전하게 저장했어요.";
+      let verificationMessage = t("연결 정보를 확인하고 안전하게 저장했어요.", "Connection checked and saved safely.");
       if (wizardCapability === "text") {
         const path = route.costPolicy === "openrouter-free" ? "/key" : "/models";
         try {
           await userAiJson("text", path, undefined, { connection: route, connectionId: connection.id, maxBytes: 1024 * 1024 });
-          verificationMessage = "API 키 확인까지 완료했어요.";
+          verificationMessage = t("API 키 확인까지 완료했어요.", "API key checked.");
         } catch (error) {
           if (error instanceof UserAiTransportError && error.code === "authentication") {
-            throw new Error("키를 확인해 주세요. 입력한 API 키로 인증할 수 없어요.", { cause: error });
+            throw new Error(t("키를 확인해 주세요. 입력한 API 키로 인증할 수 없어요.", "Check the key. This API key was not accepted."), { cause: error });
           }
           verificationMessage = isUserAiQuotaExhaustion(error)
-            ? "키는 저장했지만 현재 무료 사용량이 소진되어 있어요."
-            : "키를 저장했어요. 공급자의 브라우저 연결 제한 때문에 자동 확인은 완료하지 못했어요.";
+            ? t("키는 저장했지만 현재 무료 사용량이 소진되어 있어요.", "Key saved, but its free allowance is used up for now.")
+            : t("키를 저장했어요. 공급자의 브라우저 연결 제한 때문에 자동 확인은 완료하지 못했어요.", "Key saved. The provider limits browser connections, so it could not be checked automatically.");
         }
       }
 
       if (getUserAiSnapshot().revision !== startingRevision) {
-        throw new Error("연결 확인 중 AI 설정이 변경됐어요. 키를 다시 입력해 주세요.");
+        throw new Error(t("연결 확인 중 AI 설정이 변경됐어요. 키를 다시 입력해 주세요.", "AI settings changed during the check. Enter the key again."));
       }
 
       const assignments = { ...configuration.assignments };
@@ -356,7 +367,7 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
       setWizardResult([verificationMessage, openRouterConnectionPrivacyIssue(route)].filter(Boolean).join(" "));
       setWizardStep("done");
     } catch (error) {
-      setWizardError(error instanceof Error ? error.message : "AI 연결을 저장하지 못했어요.");
+      setWizardError(error instanceof Error ? error.message : t("AI 연결을 저장하지 못했어요.", "Could not save the AI connection."));
     } finally {
       setWizardBusy(false);
     }
@@ -367,14 +378,14 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
     const order = [...FREE_AI_PRESETS].sort((left, right) => {
       const leftRank = PRESET_DISPLAY[left.id].recommended ? 0 : left.id === "custom-cloud" ? 2 : 1;
       const rightRank = PRESET_DISPLAY[right.id].recommended ? 0 : right.id === "custom-cloud" ? 2 : 1;
-      return leftRank - rightRank || PRESET_DISPLAY[left.id].name.localeCompare(PRESET_DISPLAY[right.id].name);
+      return leftRank - rightRank || PRESET_DISPLAY[left.id].name.ko.localeCompare(PRESET_DISPLAY[right.id].name.ko);
     });
     if (!query) return order;
     return order.filter((preset) => {
       const meta = PRESET_DISPLAY[preset.id];
-      return `${meta.name} ${meta.description} ${preset.label}`.toLocaleLowerCase().includes(query);
+      return `${pickCopy(t, meta.name)} ${pickCopy(t, meta.description)} ${preset.label}`.toLocaleLowerCase().includes(query);
     });
-  }, [providerSearch]);
+  }, [providerSearch, t]);
 
   const selectedPreset = selectedPresetId
     ? FREE_AI_PRESETS.find((preset) => preset.id === selectedPresetId) ?? null
@@ -387,7 +398,7 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
     || !selectedPreset?.imageModel && wizardCapability === "image";
 
   const notice = (
-    <p className="m-0 text-sm leading-6 text-fg-2" role="status">{snapshot.notice}</p>
+    <p className="m-0 text-sm leading-6 text-fg-2" role="status">{noticeCopy(t, snapshot.notice)}</p>
   );
   const poolStatus = pool.mode === "ready" ? pool.status : null;
   const paidUse = pinnedPaidNames.length > 0
@@ -397,9 +408,9 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
       : routing.preferPaidKeys === true ? "first" as const : "after-free" as const;
 
   return (
-    <section data-unified-ai-settings="true" className="space-y-5 text-fg" aria-label="통합 AI 설정">
+    <section data-unified-ai-settings="true" className="space-y-5 text-fg" aria-label={t("통합 AI 설정", "AI settings")}>
       {onViewChange ? null : (
-        <SceneSwitch label="AI 설정 화면" items={viewItems.map((item) => ({ ...item, active: item.id === view, onSelect: () => setOwnView(item.id) }))} />
+        <SceneSwitch label={t("AI 설정 화면", "AI settings view")} items={viewItems.map((item) => ({ ...item, active: item.id === view, onSelect: () => setOwnView(item.id) }))} />
       )}
 
       {view === "home" && (
@@ -466,51 +477,54 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
 
       {view === "cost" && (
         <section className="space-y-3" aria-labelledby="paid-ai-title">
-          <h3 id="paid-ai-title" className="text-lg font-bold">유료 키 자동 사용</h3>
-          <div ref={paidChoiceRef} className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="유료 AI 자동 사용">
+          <h3 id="paid-ai-title" className="text-lg font-bold">{t("유료 키 자동 사용", "Automatic paid key use")}</h3>
+          <div ref={paidChoiceRef} className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label={t("유료 AI 자동 사용", "Automatic paid AI use")}>
             <SimpleChoice
               name="paid-ai-use"
-              ariaLabel="자동으로 사용하지 않음"
-              title="안 씀"
-              description="돈이 드는 키는 값을 먼저 보여 준 뒤에만 써요."
+              ariaLabel={t("자동으로 사용하지 않음", "Off, never use paid keys automatically")}
+              title={t("안 씀", "Off")}
+              description={t("돈이 드는 키는 값을 먼저 보여 준 뒤에만 써요.", "Paid keys are used only after you see the price.")}
               checked={!routing.allowPaidFallback}
               onChange={() => choosePaidUse(false, false)}
             />
             <SimpleChoice
               name="paid-ai-use"
-              ariaLabel="무료 경로가 끝나면 내 유료 키 사용"
-              title="무료 다음에"
-              description="무료 AI가 모두 안 될 때만 내 계정에서 돈이 나가요."
+              ariaLabel={t("무료 경로가 끝나면 내 유료 키 사용", "After free, use your paid keys when free AI runs out")}
+              title={t("무료 다음에", "After free")}
+              description={t("무료 AI가 모두 안 될 때만 내 계정에서 돈이 나가요.", "Your account is charged only when no free AI works.")}
               checked={routing.allowPaidFallback && routing.preferPaidKeys !== true}
               disabled={!hasPaidConnection}
               onChange={() => choosePaidUse(true, false)}
             />
             <SimpleChoice
               name="paid-ai-use"
-              ariaLabel="내 유료 키를 먼저 사용"
-              title="유료 먼저"
-              description="내 키를 등록한 순서대로 먼저 써요. 내 계정에서 돈이 나가요."
+              ariaLabel={t("내 유료 키를 먼저 사용", "Paid first, use your paid keys before free AI")}
+              title={t("유료 먼저", "Paid first")}
+              description={t("내 키를 등록한 순서대로 먼저 써요. 내 계정에서 돈이 나가요.", "Uses your keys first, in the order you added them. Your account is charged.")}
               checked={routing.allowPaidFallback && routing.preferPaidKeys === true}
               disabled={!hasPaidConnection}
               onChange={() => choosePaidUse(true, true)}
             />
           </div>
-          {!hasPaidConnection && <p className="text-sm text-fg-2">유료 서비스 키를 등록하면 나머지 옵션을 고를 수 있어요.</p>}
+          {!hasPaidConnection && <p className="text-sm text-fg-2">{t("유료 서비스 키를 등록하면 나머지 옵션을 고를 수 있어요.", "Add a paid service key to choose the other options.")}</p>}
           {routing.allowPaidFallback && unconsentedPaidNames.length > 0 && (
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-2" data-paid-unconsented="true">
-              <span>{`자동으로 쓰지 않는 유료 키: ${unconsentedPaidNames.join(", ")}`}</span>
+              <span>{formatI18nTemplate(t("자동으로 쓰지 않는 유료 키: {names}", "Paid keys not used automatically: {names}"), { names: unconsentedPaidNames.join(", ") })}</span>
               <button
                 type="button"
                 className="min-h-11 rounded-lg px-2 font-semibold text-accent underline underline-offset-2"
                 onClick={includeUnconsentedPaidKeys}
               >
-                이 키도 자동으로 쓰기
+                {t("이 키도 자동으로 쓰기", "Use these automatically too")}
               </button>
             </p>
           )}
           {pinnedPaidNames.length > 0 && (
             <p className="text-sm text-warn" data-paid-pinned="true">
-              {`“하나만 고정”으로 고른 유료 키(${pinnedPaidNames.join(", ")})는 이 설정과 상관없이 요청마다 내 계정에 비용이 청구돼요.`}
+              {formatI18nTemplate(
+                t("“하나만 고정”으로 고른 유료 키({names})는 이 설정과 상관없이 요청마다 내 계정에 비용이 청구돼요.", "Paid keys chosen with “Pin one” ({names}) charge your account on every request, whatever is set here."),
+                { names: pinnedPaidNames.join(", ") },
+              )}
             </p>
           )}
           <p className="sr-only" role="status">{paidUseAnnouncement?.revision === snapshot.revision ? paidUseAnnouncement.text : ""}</p>
@@ -530,18 +544,18 @@ export function UnifiedAiSettings({ view: givenView, onViewChange }: UnifiedAiSe
       {view === "advanced" && (
         <>
           <h3 className="flex items-center gap-2 text-lg font-bold">
-            <CircleAlert size={18} className="shrink-0 text-warn" aria-hidden /> 전문가용 설정
+            <CircleAlert size={18} className="shrink-0 text-warn" aria-hidden /> {t("전문가용 설정", "Expert settings")}
           </h3>
-          <Suspense fallback={<div className="py-6 text-sm text-fg-2" role="status">고급 설정을 불러오는 중…</div>}>
+          <Suspense fallback={<div className="py-6 text-sm text-fg-2" role="status">{t("고급 설정을 불러오는 중…", "Loading advanced settings…")}</div>}>
             <UnifiedAiAdvancedSettings />
           </Suspense>
         </>
       )}
 
       <PageExtra>
-        <section className="space-y-2" aria-label="AI 데이터와 보안 안내">
-          <p className="m-0 flex items-start gap-2"><ShieldCheck size={17} className="mt-0.5 shrink-0 text-good" aria-hidden /> 내 키는 이 화면이 열린 동안만 남아 있어요. 고급 설정에서 이 기기에 암호로 잠가 둘 수 있어요.</p>
-          <p className="m-0 flex items-start gap-2"><Cloud size={17} className="mt-0.5 shrink-0 text-accent" aria-hidden /> AI를 쓸 때 적은 글과 고른 원고만 그 AI 회사로 보내요. 결과를 원고에 넣을지는 내가 정해요.</p>
+        <section className="space-y-2" aria-label={t("AI 데이터와 보안 안내", "AI data and security")}>
+          <p className="m-0 flex items-start gap-2"><ShieldCheck size={17} className="mt-0.5 shrink-0 text-good" aria-hidden /> {t("내 키는 이 화면이 열린 동안만 남아 있어요. 고급 설정에서 이 기기에 암호로 잠가 둘 수 있어요.", "Your keys stay only while this page is open. In Advanced, you can lock them on this device with a password.")}</p>
+          <p className="m-0 flex items-start gap-2"><Cloud size={17} className="mt-0.5 shrink-0 text-accent" aria-hidden /> {t("AI를 쓸 때 적은 글과 고른 원고만 그 AI 회사로 보내요. 결과를 원고에 넣을지는 내가 정해요.", "Only the text you write and the pages you choose go to that AI company. You decide whether a result goes into your work.")}</p>
         </section>
       </PageExtra>
     </section>

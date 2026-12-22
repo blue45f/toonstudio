@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useId } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { SERVER_PROVIDER_LABELS } from "./unified-ai-provider-labels";
 import {
@@ -10,6 +10,7 @@ import {
   ROUTING_MODES,
   capabilityList,
   orderedConnections,
+  pickCopy,
   poolProviderOrder,
 } from "./UnifiedAiSettingsShared";
 import type { PoolState } from "./UnifiedAiSettingsShared";
@@ -36,6 +37,7 @@ export interface AiOrderSectionProps {
 
 /** 어떤 AI를 먼저 쓸지. 방식 하나를 고르면 그 방식에 필요한 것만 아래에 나온다. */
 export function AiOrderSection({ configuration, pool, connections, readyConnections }: AiOrderSectionProps) {
+  const t = useBilingual("UnifiedAiSettings");
   const routing = userAiRoutingSettings(configuration);
   const updateRouting = (patch: Partial<typeof routing>) => {
     setUserAiConfiguration({ ...configuration, routing: { ...routing, ...patch } });
@@ -70,15 +72,15 @@ export function AiOrderSection({ configuration, pool, connections, readyConnecti
 
   return (
     <div className="space-y-8">
-      <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="AI 사용 방식">
+      <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label={t("AI 사용 방식", "How AI is used")}>
         {ROUTING_MODES.map((mode) => (
           <SimpleChoice
             key={mode.id}
             name="ai-routing-mode"
             checked={routing.mode === mode.id}
-            title={mode.title}
-            badge={mode.recommended ? "추천" : undefined}
-            description={mode.description}
+            title={pickCopy(t, mode.title)}
+            badge={mode.recommended ? t("추천", "Recommended") : undefined}
+            description={pickCopy(t, mode.description)}
             onChange={() => updateRouting({ mode: mode.id })}
           />
         ))}
@@ -86,13 +88,13 @@ export function AiOrderSection({ configuration, pool, connections, readyConnecti
 
       {routing.mode === "automatic" && (
         <section aria-labelledby="automatic-order-title">
-          <h3 id="automatic-order-title" className="text-lg font-bold">지금 순서</h3>
+          <h3 id="automatic-order-title" className="text-lg font-bold">{t("지금 순서", "Current order")}</h3>
           <div className="mt-3 grid gap-6 lg:grid-cols-2">
-            <OrderSummary title="1. 내 키" items={connections.filter((item) => item.enabled !== false).map((item) => item.label)} empty="등록한 키가 없어 건너뛰어요" />
-            <OrderSummary title="2. ToonStudio AI" items={poolProviderOrder(pool, routing.serverProviderOrder)} empty="ToonStudio AI가 아직 준비되지 않았어요" />
+            <OrderSummary title={t("1. 내 키", "1. My keys")} items={connections.filter((item) => item.enabled !== false).map((item) => item.label)} empty={t("등록한 키가 없어 건너뛰어요", "No keys added, so this is skipped")} />
+            <OrderSummary title="2. ToonStudio AI" items={poolProviderOrder(pool, routing.serverProviderOrder)} empty={t("ToonStudio AI가 아직 준비되지 않았어요", "ToonStudio AI is not ready yet")} />
           </div>
           <p className="mt-4 text-sm leading-6 text-fg-2">
-            연결이 끊기거나 늦어지면 다른 AI로 다시 보내지 않아요. 같은 그림이 두 번 만들어지거나 돈이 두 번 나가지 않게요.
+            {t("연결이 끊기거나 늦어지면 다른 AI로 다시 보내지 않아요. 같은 그림이 두 번 만들어지거나 돈이 두 번 나가지 않게요.", "If a request drops or runs late, it is not sent to another AI. That way nothing is made or charged twice.")}
           </p>
         </section>
       )}
@@ -100,20 +102,20 @@ export function AiOrderSection({ configuration, pool, connections, readyConnecti
       {routing.mode === "priority" && (
         <>
           <section className="space-y-3" aria-labelledby="priority-group-title">
-            <h3 id="priority-group-title" className="text-lg font-bold">무엇을 먼저 쓸까요?</h3>
-            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="AI 그룹 사용 순서">
+            <h3 id="priority-group-title" className="text-lg font-bold">{t("무엇을 먼저 쓸까요?", "What goes first?")}</h3>
+            <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("AI 그룹 사용 순서", "AI group order")}>
               <SimpleChoice
                 name="priority-group"
                 checked={!myKeysFirst}
-                title="ToonStudio AI 먼저"
-                description="키 없이 쓰는 AI를 먼저 쓰고, 내 키는 다음에 써요."
+                title={t("ToonStudio AI 먼저", "ToonStudio AI first")}
+                description={t("키 없이 쓰는 AI를 먼저 쓰고, 내 키는 다음에 써요.", "Uses the AI that needs no key first, then your keys.")}
                 onChange={() => updateRouting({ managedPoolPriority: 1 })}
               />
               <SimpleChoice
                 name="priority-group"
                 checked={myKeysFirst}
-                title="내 키 먼저"
-                description="내 키를 먼저 쓰고, 막히면 ToonStudio AI로 넘어가요."
+                title={t("내 키 먼저", "My keys first")}
+                description={t("내 키를 먼저 쓰고, 막히면 ToonStudio AI로 넘어가요.", "Uses your keys first, then ToonStudio AI if they are blocked.")}
                 onChange={() => updateRouting({ managedPoolPriority: 999 })}
                 disabled={!readyConnections.length}
               />
@@ -121,7 +123,7 @@ export function AiOrderSection({ configuration, pool, connections, readyConnecti
           </section>
 
           <section className="space-y-3" aria-labelledby="personal-provider-order-title">
-            <h3 id="personal-provider-order-title" className="text-lg font-bold">내 키 순서</h3>
+            <h3 id="personal-provider-order-title" className="text-lg font-bold">{t("내 키 순서", "My key order")}</h3>
             {connections.length ? (
               <OrderList>
                 {connections.map((connection, index) => (
@@ -129,7 +131,7 @@ export function AiOrderSection({ configuration, pool, connections, readyConnecti
                     key={connection.id}
                     index={index}
                     label={connection.label}
-                    detail={capabilityList(connection).map((item) => CAPABILITY_LABELS[item]).join(" · ")}
+                    detail={capabilityList(connection).map((item) => pickCopy(t, CAPABILITY_LABELS[item])).join(" · ")}
                     first={index === 0}
                     last={index === connections.length - 1}
                     onUp={() => moveConnection(connection.id, -1)}
@@ -137,11 +139,11 @@ export function AiOrderSection({ configuration, pool, connections, readyConnecti
                   />
                 ))}
               </OrderList>
-            ) : <p className="text-sm text-fg-2">등록한 내 키가 없어요.</p>}
+            ) : <p className="text-sm text-fg-2">{t("등록한 내 키가 없어요.", "No keys added yet.")}</p>}
           </section>
 
           <section className="space-y-3" aria-labelledby="free-provider-order-title">
-            <h3 id="free-provider-order-title" className="text-lg font-bold">ToonStudio AI 순서</h3>
+            <h3 id="free-provider-order-title" className="text-lg font-bold">{t("ToonStudio AI 순서", "ToonStudio AI order")}</h3>
             <OrderList>
               {routing.serverProviderOrder.map((id, index) => {
                 const status = pool.mode === "ready" ? pool.status.providers.find((item) => item.id === id) : undefined;
@@ -150,7 +152,7 @@ export function AiOrderSection({ configuration, pool, connections, readyConnecti
                     key={id}
                     index={index}
                     label={status?.label ?? SERVER_PROVIDER_LABELS[id]}
-                    detail={status && !status.configured ? "현재 사용 준비 안 됨" : undefined}
+                    detail={status && !status.configured ? t("현재 사용 준비 안 됨", "Not ready now") : undefined}
                     first={index === 0}
                     last={index === routing.serverProviderOrder.length - 1}
                     onUp={() => moveServerProvider(id, -1)}
@@ -249,14 +251,15 @@ function OrderRow({
   readonly onUp: () => void;
   readonly onDown: () => void;
 }) {
+  const t = useBilingual("UnifiedAiSettings");
   const button = "grid size-11 place-items-center rounded-lg text-fg-2 hover:bg-raised disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
   return (
     <li className="flex min-h-16 items-center gap-3 py-2">
       <span className="w-5 shrink-0 text-right text-base font-bold tabular-nums text-fg-3">{index + 1}</span>
       <span className="min-w-0 flex-1"><strong className="block truncate text-base">{label}</strong>{detail && <span className="block truncate text-sm text-fg-2">{detail}</span>}</span>
       <span className="flex shrink-0 gap-1">
-        <button type="button" className={button} disabled={first} onClick={onUp} aria-label={`${label} 위로`}><ArrowUp size={18} aria-hidden /></button>
-        <button type="button" className={button} disabled={last} onClick={onDown} aria-label={`${label} 아래로`}><ArrowDown size={18} aria-hidden /></button>
+        <button type="button" className={button} disabled={first} onClick={onUp} aria-label={formatI18nTemplate(t("{name} 위로", "Move {name} up"), { name: label })}><ArrowUp size={18} aria-hidden /></button>
+        <button type="button" className={button} disabled={last} onClick={onDown} aria-label={formatI18nTemplate(t("{name} 아래로", "Move {name} down"), { name: label })}><ArrowDown size={18} aria-hidden /></button>
       </span>
     </li>
   );
@@ -267,7 +270,7 @@ function ManualRouteSettings({ configuration }: { readonly configuration: UserAi
   return (
     <section className="space-y-6" aria-labelledby="manual-route-title">
       <div>
-        <h3 id="manual-route-title" className="text-lg font-bold">기능마다 쓸 AI</h3>
+        <h3 id="manual-route-title" className="text-lg font-bold">{t("기능마다 쓸 AI", "AI for each feature")}</h3>
         <p className="mt-1 text-sm leading-6 text-fg-2">
           {t("고른 것만 써요. 안 되더라도 다른 AI로 바꾸지 않아요.", "Only your choice is used. Nothing else is tried if it fails.")}
         </p>
@@ -286,6 +289,7 @@ function ManualCapabilityRoute({
   readonly capability: UserAiCapability;
   readonly configuration: UserAiConfiguration;
 }) {
+  const t = useBilingual("UnifiedAiSettings");
   const connectionId = configuration.routeAssignments?.[capability]?.connectionId
     ?? configuration.assignments[capability]
     ?? "";
@@ -313,28 +317,28 @@ function ManualCapabilityRoute({
 
   return (
     <fieldset className="border-0 border-t border-line p-0 pt-4">
-      <legend className="float-left w-full text-base font-bold">{CAPABILITY_LABELS[capability]}</legend>
+      <legend className="float-left w-full text-base font-bold">{pickCopy(t, CAPABILITY_LABELS[capability])}</legend>
       <div className="clear-both grid gap-3 pt-2 lg:grid-cols-3">
         <label className="space-y-1">
-          <span className="text-xs font-semibold text-fg-2">AI 서비스</span>
+          <span className="text-xs font-semibold text-fg-2">{t("AI 서비스", "AI service")}</span>
           <select className={INPUT} value={connectionId} onChange={(event) => {
             const next = configuration.connections.find((item) => item.id === event.target.value);
             const nextKey = next ? userAiConnectionApiKeys(next)[0] : undefined;
             const nextModel = next ? userAiConnectionModels(next, capability)[0] : undefined;
             setAssignment(next && nextKey && nextModel ? { connectionId: next.id, apiKeyId: nextKey.id, modelId: nextModel.id } : null);
           }}>
-            <option value="">사용하지 않음</option>
+            <option value="">{t("사용하지 않음", "Not used")}</option>
             {candidates.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
         <label className="space-y-1">
-          <span className="text-xs font-semibold text-fg-2">키</span>
+          <span className="text-xs font-semibold text-fg-2">{t("키", "Key")}</span>
           <select className={INPUT} disabled={!connection} value={assignment?.apiKeyId ?? keys[0]?.id ?? ""} onChange={(event) => connection && setAssignment({ connectionId: connection.id, apiKeyId: event.target.value || null, modelId: assignment?.modelId ?? models[0]?.id ?? null })}>
             {keys.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
         <label className="space-y-1">
-          <span className="text-xs font-semibold text-fg-2">모델</span>
+          <span className="text-xs font-semibold text-fg-2">{t("모델", "Model")}</span>
           <select className={INPUT} disabled={!connection} value={assignment?.modelId ?? models[0]?.id ?? ""} onChange={(event) => connection && setAssignment({ connectionId: connection.id, apiKeyId: assignment?.apiKeyId ?? keys[0]?.id ?? null, modelId: event.target.value || null })}>
             {models.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>

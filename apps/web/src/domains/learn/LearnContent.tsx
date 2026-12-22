@@ -5,6 +5,7 @@ import { Link, Route, Routes, useLocation, useParams, useSearchParams } from "re
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { LearnSceneHead } from "./LearnSceneHead";
 import { lessonArt } from "./lesson-art";
@@ -28,8 +29,9 @@ const lessonUrl = (id: string) => `/learn/lessons/${encodeURIComponent(id)}`;
 const termUrl = (id: string) => `/learn/glossary?term=${encodeURIComponent(id)}`;
 
 function LessonTile({ lesson, store }: { lesson: Lesson; store: LearningStore }) {
+  const bt = useBilingual("domains.learn.LearnContent");
   const completed = Boolean(store.progress.lessons[lesson.id]?.completed);
-  const minutes = `약 ${lesson.minutes}분`;
+  const minutes = bt(`약 ${lesson.minutes}분`, `About ${lesson.minutes} min`);
   return (
     <PictureTile
       to={lessonUrl(lesson.id)}
@@ -38,7 +40,7 @@ function LessonTile({ lesson, store }: { lesson: Lesson; store: LearningStore })
       label={lesson.title.replace(/^툰스튜디오 실습 \S+ /u, "")}
       note={minutes}
       selected={completed}
-      description={`${minutes}${completed ? ", 완료" : ""}. ${lesson.summary}`}
+      description={`${minutes}${completed ? `, ${bt("완료", "Done")}` : ""}. ${lesson.summary}`}
     />
   );
 }
@@ -68,6 +70,7 @@ function useLearningFilters(section: "curriculum" | "glossary") {
 }
 
 function Curriculum({ store }: { store: LearningStore }) {
+  const bt = useBilingual("domains.learn.LearnContent");
   const { params, setFilter, resetFilters } = useLearningFilters("curriculum");
   const query = (params.get("q") ?? "").slice(0, 200);
   const track = ["foundation", "studio"].includes(params.get("track") ?? "") ? params.get("track") : "all";
@@ -147,8 +150,8 @@ function Curriculum({ store }: { store: LearningStore }) {
         </div>
         <p className="learn-small" role="status">검색 결과 {filtered.length}개</p>
         {filtered.length
-          ? <PictureGrid label="강좌 목록">{filtered.map((lesson) => <LessonTile key={lesson.id} lesson={lesson} store={store} />)}</PictureGrid>
-          : <div className="learn-empty"><h3>{learnStatusText("learn.status.content.lessonsEmpty", "일치하는 강좌가 없어요.")}</h3><p>다른 키워드 또는 전체 과정을 선택해 보세요.</p><button type="button" onClick={resetFilters}>검색 초기화</button></div>}
+          ? <PictureGrid label={bt("강좌 목록", "Lessons")}>{filtered.map((lesson) => <LessonTile key={lesson.id} lesson={lesson} store={store} />)}</PictureGrid>
+          : <div className="learn-empty"><h3>{learnStatusText("learn.status.content.lessonsEmpty", "일치하는 강좌가 없어요.")}</h3><p>{bt("다른 키워드 또는 전체 과정을 선택해 보세요.", "Try another keyword or choose all courses.")}</p><button type="button" onClick={resetFilters}>{bt("검색 초기화", "Reset search")}</button></div>}
       </section>
       <section className="learn-banner">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -175,6 +178,7 @@ function LessonDetail({ store }: { store: LearningStore }) {
 }
 
 function Glossary({ store }: { store: LearningStore }) {
+  const bt = useBilingual("domains.learn.LearnContent");
   const { params, setFilter, resetFilters } = useLearningFilters("glossary");
   const location = useLocation();
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_VISIBLE);
@@ -204,30 +208,30 @@ function Glossary({ store }: { store: LearningStore }) {
     <>
       <LearnSceneHead
         scene="types"
-        title="용어 사전"
-        more={[{ id: "glossary-saved", label: bookmarksOnly ? "전체 용어 보기" : `저장한 용어 ${store.progress.bookmarks.length}`, icon: Star, active: bookmarksOnly, onSelect: () => setFilter("saved", bookmarksOnly ? "" : "1") }]}
+        title={bt("용어 사전", "Glossary")}
+        more={[{ id: "glossary-saved", label: bookmarksOnly ? bt("전체 용어 보기", "All terms") : bt(`저장한 용어 ${store.progress.bookmarks.length}`, `Saved terms ${store.progress.bookmarks.length}`), icon: Star, active: bookmarksOnly, onSelect: () => setFilter("saved", bookmarksOnly ? "" : "1") }]}
       />
-      <PageExtra><p className="learn-intro">쓰이는 장면과 헷갈리는 개념까지 함께 익혀 보세요. 용어는 제작 맥락에서 풀어쓴 설명이라 도구별 기능과 메뉴 이름은 달라질 수 있어요.</p></PageExtra>
+      <PageExtra><p className="learn-intro">{bt("쓰이는 장면과 헷갈리는 개념까지 함께 익혀 보세요. 용어는 제작 맥락에서 풀어쓴 설명이라 도구별 기능과 메뉴 이름은 달라질 수 있어요.", "Learn where each term is used and what it is often confused with. Terms are explained for webtoon production, so feature and menu names can differ between tools.")}</p></PageExtra>
       <div className="learn-filters">
-        <label className="learn-search-label" htmlFor="learn-term-search">용어 검색
-          <input id="learn-term-search" type="search" maxLength={200} value={query} placeholder="소실점, clipping, 밑색…" onChange={(event) => setFilter("q", event.currentTarget.value)} />
+        <label className="learn-search-label" htmlFor="learn-term-search">{bt("용어 검색", "Search terms")}
+          <input id="learn-term-search" type="search" maxLength={200} value={query} placeholder={bt("소실점, clipping, 밑색…", "vanishing point, clipping…")} onChange={(event) => setFilter("q", event.currentTarget.value)} />
         </label>
-        <label>분류
+        <label>{bt("분류", "Category")}
           <select value={category ?? "all"} onChange={(event) => setFilter("category", event.currentTarget.value)}>
-            <option value="all">전체 분류</option>
+            <option value="all">{bt("전체 분류", "All categories")}</option>
             {categories.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
         </label>
       </div>
       <details className="learn-glossary-index" open={Boolean(initial)}>
-        <summary>가나다순으로 찾기{initial ? ` · ${initial}` : ""}</summary>
-        <div className="learn-actions" role="group" aria-label="용어 첫 글자">
-          <button type="button" aria-pressed={!initial} onClick={() => setFilter("initial", "")}>전체</button>
+        <summary>{bt("가나다순으로 찾기", "Browse by first letter")}{initial ? ` · ${initial}` : ""}</summary>
+        <div className="learn-actions" role="group" aria-label={bt("용어 첫 글자", "First letter")}>
+          <button type="button" aria-pressed={!initial} onClick={() => setFilter("initial", "")}>{bt("전체", "All")}</button>
           {GLOSSARY_INITIALS.filter((value) => TERMS.some((term) => glossaryInitial(term.name) === value)).map((value) => <button key={value} type="button" aria-pressed={initial === value} onClick={() => setFilter("initial", value)}>{value}</button>)}
         </div>
       </details>
-      <p className="learn-small" role="status">{visible.length}개 용어</p>
-      {selected && <p><Link className="learn-back" to="/learn/glossary">← 전체 용어 보기</Link></p>}
+      <p className="learn-small" role="status">{bt(`${visible.length}개 용어`, `Terms: ${visible.length}`)}</p>
+      {selected && <p><Link className="learn-back" to="/learn/glossary">{bt("← 전체 용어 보기", "← All terms")}</Link></p>}
       {visible.length ? (
         <>
           <div className="learn-term-grid">
@@ -235,8 +239,8 @@ function Glossary({ store }: { store: LearningStore }) {
               <article className="learn-term-card" key={term.id}>
                 <div className="learn-card-top">
                   <span className="learn-tag">{term.category}</span>
-                  <button type="button" className="min-h-11 min-w-11" aria-label={`${term.name} 저장`} aria-pressed={store.progress.bookmarks.includes(term.id)} onClick={() => store.toggleBookmark(term.id)}>
-                    {store.progress.bookmarks.includes(term.id) ? "저장됨 ★" : "저장 ☆"}
+                  <button type="button" className="min-h-11 min-w-11" aria-label={bt(`${term.name} 저장`, `Save ${term.name}`)} aria-pressed={store.progress.bookmarks.includes(term.id)} onClick={() => store.toggleBookmark(term.id)}>
+                    {store.progress.bookmarks.includes(term.id) ? bt("저장됨 ★", "Saved ★") : bt("저장 ☆", "Save ☆")}
                   </button>
                 </div>
                 <h2><Link to={termUrl(term.id)}>{term.name}</Link></h2>
@@ -244,11 +248,11 @@ function Glossary({ store }: { store: LearningStore }) {
                 <p>{term.definition}</p>
                 {visible.length === 1 ? <GlossaryFramingStudy term={term.id} /> : null}
                 <details open={selected === term.id}>
-                  <summary>예시와 주의점 읽기</summary>
-                  <h3>이렇게 사용해요</h3><p>{term.example}</p>
-                  <h3>헷갈리지 마세요</h3><p>{term.caution}</p>
+                  <summary>{bt("예시와 주의점 읽기", "Examples and cautions")}</summary>
+                  <h3>{bt("이렇게 사용해요", "How to use it")}</h3><p>{term.example}</p>
+                  <h3>{bt("헷갈리지 마세요", "Do not confuse")}</h3><p>{term.caution}</p>
                 </details>
-                <Link className="learn-next" to={lessonUrl(term.lesson)}>관련 강좌에서 실험하기 →</Link>
+                <Link className="learn-next" to={lessonUrl(term.lesson)}>{bt("관련 강좌에서 실험하기 →", "Try it in a lesson →")}</Link>
               </article>
             ))}
           </div>
@@ -259,14 +263,14 @@ function Glossary({ store }: { store: LearningStore }) {
                 className="min-h-11 min-w-11"
                 onClick={() => setVisibleLimit((prev) => prev + INITIAL_VISIBLE)}
               >
-                항목 더보기 (남은 {remainingTerms}개)
+                {bt(`항목 더보기 (남은 ${remainingTerms}개)`, `Show more (${remainingTerms} left)`)}
               </button>
               <button
                 type="button"
                 className="min-h-11 min-w-11"
                 onClick={() => setVisibleLimit(visible.length)}
               >
-                전체 펼치기
+                {bt("전체 펼치기", "Show all")}
               </button>
             </div>
           ) : null}
@@ -274,8 +278,8 @@ function Glossary({ store }: { store: LearningStore }) {
       ) : (
         <div className="learn-empty">
           <h2>{selected ? learnStatusText("learn.status.content.termNotFound", "해당 용어를 찾을 수 없어요.") : learnStatusText("learn.status.content.termEmpty", "조건에 맞는 용어가 없어요.")}</h2>
-          <p>검색어와 분류를 바꾸거나 저장한 용어 필터를 해제해 보세요.</p>
-          <button type="button" onClick={resetFilters}>전체 용어 보기</button>
+          <p>{bt("검색어와 분류를 바꾸거나 저장한 용어 필터를 해제해 보세요.", "Change the search or category, or turn off the saved terms filter.")}</p>
+          <button type="button" onClick={resetFilters}>{bt("전체 용어 보기", "All terms")}</button>
         </div>
       )}
     </>
@@ -283,23 +287,24 @@ function Glossary({ store }: { store: LearningStore }) {
 }
 
 function StudioCourses({ store }: { store: LearningStore }) {
+  const bt = useBilingual("domains.learn.LearnContent");
   return (
     <>
       <LearnSceneHead
         scene="desk"
-        title="스튜디오 실습"
-        action={{ label: "스튜디오 열기", icon: PenTool, to: "/studio" }}
+        title={bt("스튜디오 실습", "Studio practice")}
+        action={{ label: bt("스튜디오 열기", "Open Studio"), icon: PenTool, to: "/studio" }}
       />
-      <PageExtra><p className="learn-intro">툰스튜디오를 열어 따라 하는 자율 실습이에요. 종이 또는 다른 드로잉 도구에서도 기본 과제를 연습할 수 있어요.</p></PageExtra>
-      <PictureGrid label="스튜디오 실습 목록" className="mt-5 mb-6">
+      <PageExtra><p className="learn-intro">{bt("툰스튜디오를 열어 따라 하는 자율 실습이에요. 종이 또는 다른 드로잉 도구에서도 기본 과제를 연습할 수 있어요.", "Self-paced practice you follow in ToonStudio. You can also do the basic exercises on paper or in another drawing tool.")}</p></PageExtra>
+      <PictureGrid label={bt("스튜디오 실습 목록", "Studio practice lessons")} className="mt-5 mb-6">
         {LESSONS.filter((lesson) => lesson.track === "studio").map((lesson) => <LessonTile key={lesson.id} lesson={lesson} store={store} />)}
       </PictureGrid>
-      <SiteDisclosure title="실습 과정 안내">
+      <SiteDisclosure title={bt("실습 과정 안내", "About this course")}>
         <div className="learn-prose">
-        <h2>이번에 제공하는 것</h2>
-        <p>세 컷 초안과 레이어 분리 실습, 원리 설명, 조절 가능한 도식, 체크리스트와 확인 퀴즈를 제공해요. 스튜디오의 기존 작업을 변경하지 않으며 학습 기록과 실제 작품은 별도로 관리돼요.</p>
-        <h2>향후 확장할 과정</h2>
-        <p>실제 앱 화면의 도구 하이라이트, 버전별 작업 단계 안내, 예제 프로젝트 불러오기, 3D·브러시 심화 과정과 Remotion 기반 영상 렌더링은 후속 확장 대상이에요. 현재 동작하는 기능으로 표시하거나 자동 실행하지 않아요.</p>
+        <h2>{bt("이번에 제공하는 것", "What is included")}</h2>
+        <p>{bt("세 컷 초안과 레이어 분리 실습, 원리 설명, 조절 가능한 도식, 체크리스트와 확인 퀴즈를 제공해요. 스튜디오의 기존 작업을 변경하지 않으며 학습 기록과 실제 작품은 별도로 관리돼요.", "You get three-panel draft and layer practice, explanations, adjustable diagrams, checklists and quizzes. Your existing Studio work is not changed, and learning records are kept apart from your artwork.")}</p>
+        <h2>{bt("향후 확장할 과정", "What may come later")}</h2>
+        <p>{bt("실제 앱 화면의 도구 하이라이트, 버전별 작업 단계 안내, 예제 프로젝트 불러오기, 3D·브러시 심화 과정과 Remotion 기반 영상 렌더링은 후속 확장 대상이에요. 현재 동작하는 기능으로 표시하거나 자동 실행하지 않아요.", "Tool highlights in the live app, step guides per version, sample projects, advanced 3D and brush courses, and Remotion video rendering are planned extensions. They are not working features today and nothing runs automatically.")}</p>
         </div>
       </SiteDisclosure>
     </>
@@ -307,16 +312,18 @@ function StudioCourses({ store }: { store: LearningStore }) {
 }
 
 function LearningNotFound() {
+  const bt = useBilingual("domains.learn.LearnContent");
   return (
     <section className="learn-empty">
       <h1>{learnStatusText("learn.status.content.pageNotFound", "학습 페이지를 찾을 수 없어요.")}</h1>
-      <p>주소가 변경되었거나 존재하지 않는 강좌예요.</p>
-      <Link className="learn-primary" to="/learn">강좌 목록으로</Link>
+      <p>{bt("주소가 변경되었거나 존재하지 않는 강좌예요.", "The address has changed or this lesson does not exist.")}</p>
+      <Link className="learn-primary" to="/learn">{bt("강좌 목록으로", "Back to lessons")}</Link>
     </section>
   );
 }
 
 export function LearnPage() {
+  const bt = useBilingual("domains.learn.LearnContent");
   const store = useLearningProgress();
   const location = useLocation();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -344,7 +351,7 @@ export function LearnPage() {
           }
         }}
       >
-        본문으로 건너뛰기
+        {bt("본문으로 건너뛰기", "Skip to content")}
       </a>
       {store.warning && <p className="learn-caution" role="status">{store.warning}</p>}
       <div id="learn-main" tabIndex={-1}>
@@ -357,15 +364,15 @@ export function LearnPage() {
         </Routes>
       </div>
       <footer className="learn-local-footer">
-        <p>한국어 학습 콘텐츠 · 로그인 없이 이용 가능 · 학습 기록은 현재 브라우저에만 저장돼요.</p>
-        <p>공식 문서와 공개 교육 자료를 참고해 본문·도식·과제를 새로 작성했어요. 특정 교육 기관의 공식 인증 과정이 아니에요.</p>
+        <p>{bt("한국어 학습 콘텐츠 · 로그인 없이 이용 가능 · 학습 기록은 현재 브라우저에만 저장돼요.", "Lessons are in Korean · no login needed · records stay in this browser only.")}</p>
+        <p>{bt("공식 문서와 공개 교육 자료를 참고해 본문·도식·과제를 새로 작성했어요. 특정 교육 기관의 공식 인증 과정이 아니에요.", "Lessons, diagrams and exercises are newly written from official documents and public teaching material. This is not a certified course of any school.")}</p>
         {confirmReset ? (
-          <div className="learn-actions" role="group" aria-label="학습 기록 초기화 확인">
-            <p>이 브라우저의 학습 완료 기록·메모·저장한 용어를 모두 지울까요?</p>
-            <button type="button" onClick={() => { store.reset(); setConfirmReset(false); }}>모두 지우기</button>
-            <button type="button" onClick={() => setConfirmReset(false)}>취소</button>
+          <div className="learn-actions" role="group" aria-label={bt("학습 기록 초기화 확인", "Confirm reset of learning records")}>
+            <p>{bt("이 브라우저의 학습 완료 기록·메모·저장한 용어를 모두 지울까요?", "Delete all completed lessons, notes and saved terms in this browser?")}</p>
+            <button type="button" onClick={() => { store.reset(); setConfirmReset(false); }}>{bt("모두 지우기", "Delete all")}</button>
+            <button type="button" onClick={() => setConfirmReset(false)}>{bt("취소", "Cancel")}</button>
           </div>
-        ) : <button type="button" onClick={() => setConfirmReset(true)}>학습 기록 초기화…</button>}
+        ) : <button type="button" onClick={() => setConfirmReset(true)}>{bt("학습 기록 초기화…", "Reset records…")}</button>}
       </footer>
     </div>
   );

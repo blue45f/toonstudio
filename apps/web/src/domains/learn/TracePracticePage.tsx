@@ -38,6 +38,7 @@ const STEPS: readonly {
   /** `/brand/ink-tide` 아래 그림 이름. */
   readonly art: string;
   readonly title: string;
+  readonly titleEn: string;
   readonly body: string;
   readonly bodyEn: string;
 }[] = [
@@ -45,6 +46,7 @@ const STEPS: readonly {
     icon: ImagePlus,
     art: "objects/glasses",
     title: "레퍼런스를 선택해 가이드 시작",
+    titleEn: "Pick a reference to start",
     body: "Studio 레퍼런스에서 이미지를 선택하고 ‘이 이미지로 따라 그리기’를 누르세요. 선택한 이미지는 참고용 가이드로 표시되며 내보내는 결과에는 포함되지 않아요.",
     bodyEn: "Choose an image in Studio references and select ‘Trace this image’. The image is displayed as a reference guide and is excluded from exports.",
   },
@@ -52,6 +54,7 @@ const STEPS: readonly {
     icon: Eye,
     art: "tools/layers",
     title: "겹쳐 보고 선을 익히기",
+    titleEn: "Overlay it and learn the lines",
     body: "겹쳐 보기와 옆에 보기를 전환하고 불투명도·흑백·반전을 조절하세요. 잠긴 가이드는 펜 입력을 받지 않아 그대로 그릴 수 있어요.",
     bodyEn: "Switch between overlay and side-by-side views, and adjust opacity, grayscale, and flipping. A locked guide does not receive pen input, so you can draw over it.",
   },
@@ -59,6 +62,7 @@ const STEPS: readonly {
     icon: Layers3,
     art: "tools/line",
     title: "내 원고에서 직접 그리기",
+    titleEn: "Draw on your own page",
     body: "실제 획은 현재 원고의 일반 드로잉 도구로 기록돼요. 참고판을 숨기거나 닫아도 원고 획은 그대로 유지돼요.",
     bodyEn: "Your strokes are recorded on the current manuscript using the normal drawing tools. Hiding or closing the reference keeps your manuscript strokes intact.",
   },
@@ -132,7 +136,7 @@ export function TracePracticePage() {
           {STEPS.map((step, index) => (
             <li key={step.title}>
               <img src={`/brand/ink-tide/${step.art}.webp`} alt="" width={480} height={480} loading="lazy" decoding="async" />
-              <span><span className="text-accent tabular-nums">{index + 1}</span> {step.title}</span>
+              <span><span className="text-accent tabular-nums">{index + 1}</span> {t(step.title, step.titleEn)}</span>
             </li>
           ))}
         </ol>
@@ -176,35 +180,37 @@ export function TracePracticePage() {
         </div>
       </section>
       <MotionReveal className="mt-6">
-        <section className="grid gap-3 lg:grid-cols-3" aria-label="따라 그리기 흐름">
-          {STEPS.map(({ icon: Icon, title, body, bodyEn }, index) => <article key={title} className="rounded-2xl border border-line bg-card p-5">
+        <section className="grid gap-3 lg:grid-cols-3" aria-label={t("따라 그리기 흐름", "Tracing steps")}>
+          {STEPS.map(({ icon: Icon, title, titleEn, body, bodyEn }, index) => <article key={title} className="rounded-2xl border border-line bg-card p-5">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
             </div>
             <p className="mt-4 text-xs font-bold tracking-wide text-fg-3">STEP {index + 1}</p>
-            <h2 className="mt-2 text-lg font-bold text-fg">{title}</h2>
+            <h2 className="mt-2 text-lg font-bold text-fg">{t(title, titleEn)}</h2>
             <p className="mt-2 text-sm leading-7 text-fg-2">{t(body, bodyEn)}</p>
           </article>)}
         </section>
       </MotionReveal>
       <section className="mt-6 rounded-2xl border border-line bg-panel p-5">
         <div>
-          <h2 className="flex items-center gap-2 text-lg font-bold"><FlipHorizontal2 size={18} className="text-accent" />연습 도구</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold"><FlipHorizontal2 size={18} className="text-accent" />{t("연습 도구", "Practice tools")}</h2>
           <ul className="mt-3 space-y-2 text-sm leading-7 text-fg-2">
-            <li>겹쳐 보기와 레퍼런스 창 보기 전환</li>
-            <li>불투명도·흑백·좌우/상하 반전과 배치 잠금</li>
-            <li>원본 숨기기·비교·다시 연습·완료 상태</li>
-            <li>가이드는 결과 이미지·썸네일·타임랩스에서 제외</li>
+            <li>{t("겹쳐 보기와 레퍼런스 창 보기 전환", "Switch between overlay and reference window")}</li>
+            <li>{t("불투명도·흑백·좌우/상하 반전과 배치 잠금", "Opacity, grayscale, flip and position lock")}</li>
+            <li>{t("원본 숨기기·비교·다시 연습·완료 상태", "Hide or compare the original, retry, mark as done")}</li>
+            <li>{t("가이드는 결과 이미지·썸네일·타임랩스에서 제외", "Guides stay out of exports, thumbnails and timelapses")}</li>
           </ul>
         </div>
       </section>
     </SiteDisclosure>
     <SiteDisclosure className="mt-3" icon={ShieldCheck} title={t("공개 전 확인", "Before you publish")}>
       <div className="space-y-3 text-sm leading-7 text-fg-2">
-        <p>공개 전 원본 이용권을 확인하세요(이 실습은 참고 이미지를 자동 게시하거나 학습 데이터로 전송하지 않아요).</p>
+        <p>{t("공개 전 원본 이용권을 확인하세요(이 실습은 참고 이미지를 자동 게시하거나 학습 데이터로 전송하지 않아요).", "Check your rights to the original before you publish (this practice never posts reference images or sends them as training data).")}</p>
         <p>
-          화면 공유 중이라면 개인 사진이나 비공개 참고자료가 보이지 않는지 먼저 확인하세요.
-          브라우저가 운영체제 전체 화면 공유의 내용을 자동으로 숨겨준다고 가정하지 않아요.
+          {t(
+            "화면 공유 중이라면 개인 사진이나 비공개 참고자료가 보이지 않는지 먼저 확인하세요. 브라우저가 운영체제 전체 화면 공유의 내용을 자동으로 숨겨준다고 가정하지 않아요.",
+            "If you are sharing your screen, first make sure no personal photos or private references are visible. Do not count on the browser to hide them when you share the whole screen.",
+          )}
         </p>
       </div>
     </SiteDisclosure>

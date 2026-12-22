@@ -412,6 +412,7 @@
 @media (max-width: 900px) {
   .academy-builder-disclosure .academy-curriculum-builder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .academy-week-body { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .academy-assignment-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
   /* 모바일 첫 화면은 제목·행동·탭이 먼저 — 일러스트·긴 안내는 태블릿 이상에서만. */

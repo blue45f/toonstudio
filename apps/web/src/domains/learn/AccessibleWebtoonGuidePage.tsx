@@ -199,10 +199,11 @@ function GuideFold({ id, title, badge, defaultOpen = false, children }: {
   return (
     <section id={id} aria-labelledby={headingId} className="scroll-mt-24 rounded-2xl border border-line bg-panel" data-own-control-size="">
       <details className="group" open={defaultOpen || hash === `#${id}`}>
-        <summary className={cn("flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-2.5 [&::-webkit-details-marker]:hidden [word-break:keep-all]", FOCUS_RING)}>
-          <h2 id={headingId} className="min-w-0 flex-1 text-base font-bold sm:text-lg">{title}</h2>
-          {badge}
-          <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-accent transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        <summary className={cn("grid min-h-14 cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-2xl px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto_auto] [&::-webkit-details-marker]:hidden [word-break:keep-all]", FOCUS_RING)}>
+          <h2 id={headingId} className="min-w-0 text-base font-bold sm:text-lg">{title}</h2>
+          {/* 좁은 화면에서는 상태가 제목 아래로 내려가 제목이 낱말 중간에서 끊기지 않는다. */}
+          {badge ? <span className="col-start-1 row-start-2 justify-self-start sm:col-start-2 sm:row-start-1">{badge}</span> : null}
+          <ChevronDown size={18} aria-hidden="true" className="col-start-2 row-start-1 text-accent transition-transform sm:col-start-3 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="border-t border-line p-4 sm:p-6">{children}</div>
       </details>

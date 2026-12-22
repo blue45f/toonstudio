@@ -62,7 +62,7 @@ export function AiHomeSection({ pool, readyCount, keyOrder, paidUse }: AiHomeSec
     <div className="ai-home">
       <h2 className="flex items-center gap-2 text-lg font-bold [word-break:keep-all]">
         {pool.mode === "loading" && !ready ? <LoaderCircle size={18} className="animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
-        {ready ? "AI를 사용할 준비가 됐어요" : pool.mode === "loading" ? t("AI를 확인하고 있어요", "Checking AI") : "AI 연결을 시작해 볼까요?"}
+        {ready ? t("AI를 사용할 준비가 됐어요", "AI is ready to use") : pool.mode === "loading" ? t("AI를 확인하고 있어요", "Checking AI") : t("AI 연결을 시작해 볼까요?", "Connect an AI to get started")}
       </h2>
       <ol className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center" aria-label={t("AI 사용 순서", "AI order")}>
         {stations.map((station, index) => (
