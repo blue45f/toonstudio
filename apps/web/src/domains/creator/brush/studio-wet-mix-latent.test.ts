@@ -1,10 +1,10 @@
 /**
- * 혼색 브러시의 `latent-pigment`(잠재 안료 표 고속 경로) 방식과 Worker 프로토콜 시험.
- * 표는 첫 잠재 안료 획에서만 굽는다는 것도 확인하므로 이 파일은 다른 시험과 모듈 상태를 나누지 않는다.
+ * 혼색 브러시의 `latent-pigment`(물감 농도로 섞는 표 고속 경로) 방식과 Worker 프로토콜 시험.
+ * 표는 이 방식의 첫 획에서만 굽는다는 것도 확인하므로 이 파일은 다른 시험과 모듈 상태를 나누지 않는다.
  */
 import { describe, expect, it } from "vitest";
 
-import { isLatentPigmentTableBaked } from "./stroke-sandbox/pigment/latent-pigment-table";
+import { isPaintPigmentTableBaked } from "./stroke-sandbox/pigment/paint-pigment-mixer";
 import { assertStudioRetouchWorkerRequest } from "../workspace/retouch-worker-protocol";
 import { applyStudioRetouchWorkerRequest } from "../workspace/retouch-worker-runtime";
 
@@ -33,14 +33,36 @@ const YELLOW = [255, 0xe0, 0, 255] as const;
 const STROKE = [{ x: 4, y: 16 }, { x: 28, y: 16 }];
 const greenness = (data: Uint8ClampedArray, offset: number): number => data[offset + 1] - (data[offset] + data[offset + 2]) / 2;
 
+/** 0~255 sRGB → OKLab 채도와 색상각(도). 채도 0.05 언저리면 눈에 회색으로 보인다. */
+function chromaAndHue(rgb: readonly number[]): { chroma: number; hue: number } {
+  const [r, g, b] = rgb.map((value) => (value <= 0.04045 * 255 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+  const long = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const middle = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const short = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const a = 1.9779984951 * long - 2.428592205 * middle + 0.4505937099 * short;
+  const yellow = 0.0259040371 * long + 0.7827717662 * middle - 0.808675766 * short;
+  return { chroma: Math.hypot(a, yellow), hue: (Math.atan2(yellow, a) * 180 / Math.PI + 360) % 360 };
+}
+
+/** 바닥색 위에 물감을 한 번 찍어 반반 섞은 색. 탭 한 번은 도장 하나라 얹는 색이 그대로 남는다. */
+function halfMix(floor: string, paint: string): readonly number[] {
+  const channels = (code: string): readonly [number, number, number] => [
+    Number.parseInt(code.slice(1, 3), 16), Number.parseInt(code.slice(3, 5), 16), Number.parseInt(code.slice(5, 7), 16),
+  ];
+  const [r, g, b] = channels(paint);
+  const data = wetMixStroke(flatImage(32, 32, [...channels(floor), 255]), 32, 32, [{ x: 16, y: 16 }],
+    settings({ paintColor: { r, g, b }, mixModel: "latent-pigment" }));
+  return [...data.subarray((16 * 32 + 16) * 4, (16 * 32 + 16) * 4 + 3)];
+}
+
 describe("wetMixStroke 의 latent-pigment 방식", () => {
-  it("다른 방식만 쓰면 표를 굽지 않고, 잠재 안료 획에서 처음 굽는다", () => {
+  it("다른 방식만 쓰면 혼합표를 굽지 않고, 이 방식의 첫 획에서 굽는다", () => {
     wetMixStroke(flatImage(32, 32, YELLOW), 32, 32, STROKE, settings());
     wetMixStroke(flatImage(32, 32, YELLOW), 32, 32, STROKE, settings({ mixModel: "spectral-wgm" }));
     wetMixStroke(flatImage(32, 32, YELLOW), 32, 32, STROKE, settings({ mixModel: "ryb" }));
-    expect(isLatentPigmentTableBaked()).toBe(false);
+    expect(isPaintPigmentTableBaked()).toBe(false);
     wetMixStroke(flatImage(32, 32, YELLOW), 32, 32, STROKE, settings({ mixModel: "latent-pigment" }));
-    expect(isLatentPigmentTableBaked()).toBe(true);
+    expect(isPaintPigmentTableBaked()).toBe(true);
   });
 
   it("방식을 생략하면 명시적 lerp 와 바이트 단위로 같다(기본값 유지)", () => {
@@ -71,6 +93,22 @@ describe("wetMixStroke 의 latent-pigment 방식", () => {
     expect(latent[centre + 1]).toBeGreaterThan(latent[centre]);
     expect(latent[centre + 1]).toBeGreaterThan(latent[centre + 2]);
     expect(greenness(latent, centre)).toBeGreaterThan(greenness(lerp, centre));
+  });
+
+  it.each([
+    ["#fcd300", "#002185", 120, 150], ["#fdd835", "#2a6fdb", 125, 155], ["#ffe000", "#0091c8", 125, 155],
+  ] as const)("노랑 바닥 %s 에 파랑 %s 을 반반 섞으면 회청록이 아니라 맑은 초록이 된다", (yellow, blue, from, to) => {
+    const { chroma, hue } = chromaAndHue(halfMix(yellow, blue));
+    expect(chroma).toBeGreaterThan(0.1);
+    expect(hue).toBeGreaterThan(from);
+    expect(hue).toBeLessThan(to);
+  });
+
+  it("흰 바닥에 파랑을 섞으면 단순 평균보다 맑은 옅은 파랑이 된다", () => {
+    const tint = chromaAndHue(halfMix("#ffffff", "#1e40af"));
+    const average = chromaAndHue([(255 + 0x1e) / 2, (255 + 0x40) / 2, (255 + 0xaf) / 2]);
+    expect(tint.chroma).toBeGreaterThan(average.chroma);
+    expect(tint.hue).toBeLessThan(265);
   });
 
   it("결정적이다 — 같은 입력은 같은 바이트를 낸다", () => {
