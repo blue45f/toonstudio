@@ -572,7 +572,7 @@ export function EducationSection({ state, update, notify, notice }: GrowthSectio
       </div>
       <div className="mt-6 border-t border-line pt-6">
         <StudioIpMarketAndInteractiveGuideHub
-          initialProjectTitle={state.synopsis.title || "신작 IP 프로젝트"}
+          projectTitle={state.synopsis.title}
           onStatusNotice={notify}
         />
       </div>

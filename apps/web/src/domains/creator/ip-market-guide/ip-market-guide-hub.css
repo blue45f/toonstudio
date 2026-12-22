@@ -1,4 +1,5 @@
-/* 양방향 IP·게임 변환 + 마켓 30초 시착·로열티 + 30초 인터랙티브 가이드 허브
+/* 작품을 넓히는 도구 묶음: 게임 대사 파일, 수익 나누기, 굿즈 점검
+ * 색을 oklch로 섞으면 색상각이 돌아 노랑이 초록으로 보인다. 그래서 oklab으로 섞는다.
  * OKLCH 시맨틱 토큰 전용 · >= 44x44px 터치 타깃 · keep-all · tabular-nums · reduced-motion/forced-colors 준수 */
 
 .img-hub-shell {
@@ -18,16 +19,12 @@
   color: var(--color-fg);
 }
 
-.img-hub-shell[data-active-tab="ip-game"] {
+.img-hub-shell[data-active-tab="game-dialogue"] {
   --img-tab-mood: var(--img-cool);
 }
 
-.img-hub-shell[data-active-tab="market-royalty"] {
+.img-hub-shell[data-active-tab="money-goods"] {
   --img-tab-mood: var(--img-warn);
-}
-
-.img-hub-shell[data-active-tab="interactive-guide"] {
-  --img-tab-mood: var(--img-good);
 }
 
 .img-hub-shell::before {
@@ -47,7 +44,7 @@
 
 .img-hub-shell :is(h2, h3, h4, p, button, label, span, li, summary) {
   word-break: keep-all;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .img-hub-num {
@@ -58,7 +55,8 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  padding: 1.25rem;
+  /* 글자를 키운 휴대폰에서 여백이 함께 커져 글 놓을 자리를 다 쓰지 않게 폭으로 막는다. */
+  padding: min(1.25rem, 5vw);
 }
 
 .img-hub-header {
@@ -67,24 +65,6 @@
   gap: 1rem;
   border-bottom: 1px solid var(--color-line);
   padding-bottom: 1rem;
-}
-
-@media (min-width: 900px) {
-  .img-hub-header {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
-.img-hub-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  color: var(--img-tab-mood);
 }
 
 .img-hub-title {
@@ -100,26 +80,6 @@
   max-width: 48rem;
   font-size: 0.875rem;
   line-height: 1.6;
-  color: var(--color-fg-2);
-}
-
-.img-hub-sprite-ribbon {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.img-hub-sprite-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border: 1px solid var(--color-line);
-  border-radius: 999px;
-  background-color: var(--color-card);
-  padding: 0.25rem 0.625rem 0.25rem 0.375rem;
-  font-size: 0.75rem;
-  font-weight: 700;
   color: var(--color-fg-2);
 }
 
@@ -140,7 +100,7 @@
 .img-hub-tablist {
   display: grid;
   gap: 0.625rem;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
 
 .img-hub-tab {
@@ -153,7 +113,7 @@
   border: 1px solid var(--color-line);
   border-radius: 0.9rem;
   background-color: var(--color-card);
-  padding: 0.5rem 0.875rem;
+  padding: 0.5rem min(0.875rem, 3vw);
   font-size: 0.875rem;
   font-weight: 700;
   color: var(--color-fg-2);
@@ -168,7 +128,6 @@
 
 .img-hub-tab:focus-visible,
 .img-hub-btn:focus-visible,
-.img-hub-pill-btn:focus-visible,
 .img-hub-input:focus-visible,
 .img-hub-select:focus-visible {
   outline: 2px solid var(--img-accent);
@@ -177,24 +136,9 @@
 
 .img-hub-tab[aria-selected="true"] {
   border-color: var(--img-tab-mood);
-  background-color: color-mix(in oklch, var(--img-tab-mood) 14%, var(--color-card));
+  background-color: color-mix(in oklab, var(--img-tab-mood) 14%, var(--color-card));
   color: var(--color-fg);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--img-tab-mood) 42%, transparent);
-}
-
-.img-hub-tab[data-tab-tone="ip-game"][aria-selected="true"] {
-  border-color: var(--img-cool);
-  background-color: color-mix(in oklch, var(--img-cool) 15%, var(--color-card));
-}
-
-.img-hub-tab[data-tab-tone="market-royalty"][aria-selected="true"] {
-  border-color: var(--img-warn);
-  background-color: color-mix(in oklch, var(--img-warn) 16%, var(--color-card));
-}
-
-.img-hub-tab[data-tab-tone="interactive-guide"][aria-selected="true"] {
-  border-color: var(--img-good);
-  background-color: color-mix(in oklch, var(--img-good) 15%, var(--color-card));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--img-tab-mood) 42%, transparent);
 }
 
 .img-hub-grid {
@@ -217,7 +161,7 @@
   border: 1px solid var(--color-line);
   border-radius: 1rem;
   background-color: var(--color-card);
-  padding: 1rem;
+  padding: min(1rem, 4vw);
 }
 
 .img-hub-subcard {
@@ -228,7 +172,7 @@
   border: 1px solid var(--color-line);
   border-radius: 0.75rem;
   background-color: var(--color-raised);
-  padding: 0.75rem;
+  padding: min(0.75rem, 3vw);
 }
 
 .img-hub-section-head {
@@ -270,23 +214,23 @@
 }
 
 .img-hub-badge[data-tone="good"] {
-  border-color: color-mix(in oklch, var(--img-good) 55%, var(--color-line));
-  background-color: color-mix(in oklch, var(--img-good) 14%, var(--color-card));
+  border-color: color-mix(in oklab, var(--img-good) 55%, var(--color-line));
+  background-color: color-mix(in oklab, var(--img-good) 14%, var(--color-card));
 }
 
 .img-hub-badge[data-tone="warn"] {
-  border-color: color-mix(in oklch, var(--img-warn) 55%, var(--color-line));
-  background-color: color-mix(in oklch, var(--img-warn) 16%, var(--color-card));
+  border-color: color-mix(in oklab, var(--img-warn) 55%, var(--color-line));
+  background-color: color-mix(in oklab, var(--img-warn) 16%, var(--color-card));
 }
 
 .img-hub-badge[data-tone="bad"] {
-  border-color: color-mix(in oklch, var(--img-bad) 55%, var(--color-line));
-  background-color: color-mix(in oklch, var(--img-bad) 14%, var(--color-card));
+  border-color: color-mix(in oklab, var(--img-bad) 55%, var(--color-line));
+  background-color: color-mix(in oklab, var(--img-bad) 14%, var(--color-card));
 }
 
 .img-hub-badge[data-tone="cool"] {
-  border-color: color-mix(in oklch, var(--img-cool) 55%, var(--color-line));
-  background-color: color-mix(in oklch, var(--img-cool) 14%, var(--color-card));
+  border-color: color-mix(in oklab, var(--img-cool) 55%, var(--color-line));
+  background-color: color-mix(in oklab, var(--img-cool) 14%, var(--color-card));
 }
 
 .img-hub-btn {
@@ -331,29 +275,6 @@
   gap: 0.5rem;
 }
 
-.img-hub-pill-btn {
-  display: inline-flex;
-  min-height: 44px;
-  min-width: 44px;
-  align-items: center;
-  gap: 0.4rem;
-  border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
-  background-color: var(--color-raised);
-  padding: 0.45rem 0.75rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--color-fg-2);
-  cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
-}
-
-.img-hub-pill-btn[aria-pressed="true"] {
-  border-color: var(--img-tab-mood);
-  background-color: color-mix(in oklch, var(--img-tab-mood) 16%, var(--color-card));
-  color: var(--color-fg);
-}
-
 .img-hub-input,
 .img-hub-select {
   min-height: 44px;
@@ -381,45 +302,6 @@
   transition: width 180ms ease;
 }
 
-.img-hub-tryon-stage {
-  position: relative;
-  overflow: hidden;
-  border: 1px dashed var(--img-warn);
-  border-radius: 0.9rem;
-  background: linear-gradient(
-    135deg,
-    color-mix(in oklch, var(--img-cool) 12%, var(--color-raised)),
-    color-mix(in oklch, var(--img-warn) 14%, var(--color-card))
-  );
-  padding: 1rem;
-}
-
-.img-hub-watermark-banner {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  border-radius: 0.5rem;
-  border: 1px solid color-mix(in oklch, var(--img-warn) 50%, var(--color-line));
-  background-color: color-mix(in oklch, var(--img-warn) 18%, var(--color-card));
-  padding: 0.25rem 0.6rem;
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: var(--color-fg);
-}
-
-.img-hub-code-preview {
-  margin: 0;
-  max-height: 12rem;
-  overflow: auto;
-  border: 1px solid var(--color-line);
-  border-radius: 0.75rem;
-  background-color: var(--color-panel);
-  padding: 0.75rem;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--color-fg-2);
-}
-
 .img-hub-step-list {
   display: grid;
   gap: 0.5rem;
@@ -437,18 +319,12 @@
   border: 1px solid var(--color-line);
   border-radius: 0.75rem;
   background-color: var(--color-raised);
-  padding: 0.625rem 0.75rem;
-}
-
-.img-hub-step-item[data-step-done="true"] {
-  border-color: color-mix(in oklch, var(--img-good) 55%, var(--color-line));
-  background-color: color-mix(in oklch, var(--img-good) 10%, var(--color-card));
+  padding: 0.625rem min(0.75rem, 3vw);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .img-hub-tab,
   .img-hub-btn,
-  .img-hub-pill-btn,
   .img-hub-progress-fill {
     transition: none;
   }
@@ -466,8 +342,7 @@
     border: 1px solid CanvasText;
   }
 
-  .img-hub-tab[aria-selected="true"],
-  .img-hub-pill-btn[aria-pressed="true"] {
+  .img-hub-tab[aria-selected="true"] {
     outline: 2px solid Highlight;
   }
 }

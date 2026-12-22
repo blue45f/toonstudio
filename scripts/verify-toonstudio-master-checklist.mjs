@@ -385,19 +385,19 @@ function createCoreCheckDefinitions() {
     specCheck({
       index: 12,
       id: "ip-crossmedia-and-reader-goods-hub",
-      title: "크로스미디어 IP·게임 변환 & 독자 굿즈 제안 마켓",
+      title: "게임 대사 파일·수익 나누기·굿즈 점검 & 독자 굿즈 제안 예시",
       remediation: "ip-market-guide-hub 모듈 및 GrowthExpansionSections 마운트를 확인하세요.",
       files: [
         `${CREATOR}/ip-market-guide/StudioIpMarketAndInteractiveGuideHub.tsx`,
-        `${CREATOR}/ip-market-guide/ip-game-transformer-engine.ts`,
+        `${CREATOR}/ai/assist/script-game-dialogue.ts`,
         `${CREATOR}/ip-market-guide/ReaderGoodsProposalCard.tsx`,
-        `${CREATOR}/ip-market-guide/market-tryon-bounty-engine.ts`,
+        `${CREATOR}/ip-market-guide/revenue-split.ts`,
         `${CREATOR}/ip-market-guide/ip-market-guide-hub.test.tsx`,
       ],
       patterns: [
         [`${CREATOR}/growth-ip/sections/GrowthExpansionSections.tsx`, [["<StudioIpMarketAndInteractiveGuideHub 마운트", "<StudioIpMarketAndInteractiveGuideHub"]]],
       ],
-      evidence: (r) => `크로스미디어 IP·굿즈 마켓 ${r.verifiedFileCount}/5 + 성장 섹션 마운트 확인`,
+      evidence: (r) => `게임 대사·수익·굿즈 도구 ${r.verifiedFileCount}/5 + 성장 섹션 마운트 확인`,
     }),
     specCheck({
       index: 13,
