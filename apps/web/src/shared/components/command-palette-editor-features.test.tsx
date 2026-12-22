@@ -108,12 +108,19 @@ describe("원고 편집기 안에서 연 명령 검색", () => {
     expect(screen.getAllByRole("option", { name: /그리기 과정 타임랩스/ })).toHaveLength(1);
   }, 30_000);
 
-  it("영어 화면에서는 영어로 안내한다", async () => {
+  it("영어 화면에서는 이름과 위치를 영어로 보여 주고 편집기 검색도 영어 이름으로 연다", async () => {
     act(() => useI18n.setState({ lang: "en" }));
-    openEditor(["file.checkpoints"]);
-    await searchFor("저장 기록");
-    await screen.findByRole("option", { name: /^저장 기록/ }, { timeout: 20_000 });
+    const { openEditorSearch } = openEditor([]);
+    await searchFor("pressure and tilt");
+    const row = await screen.findByRole("option", { name: /^Pressure and tilt curve/i }, { timeout: 20_000 });
     expect(screen.getByText("Manuscript editor features")).toBeTruthy();
+    expect(row.textContent).not.toMatch(/[가-힣]/u);
+
+    fireEvent.click(row);
+    expect(openEditorSearch).toHaveBeenCalledExactlyOnceWith({
+      scope: "all",
+      query: expect.stringMatching(/^Pressure and tilt curve/i),
+    });
   }, 30_000);
 
   it("편집기를 아직 불러오는 중이면 기다렸다가 다시 찾으라고 알린다", async () => {

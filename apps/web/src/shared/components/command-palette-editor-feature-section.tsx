@@ -5,7 +5,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { UnavailableStudioFeatureMatch } from "./unified-search";
 
-export type PaletteEditorFeature = Pick<UnavailableStudioFeatureMatch, "id" | "label" | "location">;
+export type PaletteEditorFeature = Pick<UnavailableStudioFeatureMatch, "id" | "label" | "location" | "english">;
 
 /** 원고 편집기를 다 불러온 화면에서, 고르면 바로 실행하거나 편집기 검색으로 이어 가는 편집기 기능. */
 export function CommandPaletteEditorFeatureSection({
@@ -38,8 +38,8 @@ export function CommandPaletteEditorFeatureSection({
             <Brush size={13} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-medium text-fg break-keep">{feature.label}</span>{" "}
-            <span className="block truncate text-xs text-fg-3">{feature.location}</span>
+            <span className="block font-medium text-fg break-keep">{bi(feature.label, feature.english?.label ?? feature.label)}</span>{" "}
+            <span className="block truncate text-xs text-fg-3">{bi(feature.location, feature.english?.location ?? feature.location)}</span>
           </span>
           <CornerDownLeft size={13} aria-hidden className="shrink-0 text-fg-3 opacity-0 group-data-[selected=true]:opacity-100" />
         </Command.Item>

@@ -75,6 +75,15 @@ export interface UnavailableStudioFeatureMatch {
   readonly primaryActionLabel: string;
   readonly secondaryHref: string;
   readonly secondaryActionLabel: string;
+  /** 한국어가 아닌 화면에 보일 같은 문구. */
+  readonly english?: {
+    readonly label: string;
+    readonly location: string;
+    readonly reason: string;
+    readonly requiredMode: string;
+    readonly primaryActionLabel: string;
+    readonly secondaryActionLabel: string;
+  };
 }
 
 export function emptyUnifiedSection(kind: UnifiedSearchSectionKind): UnifiedSearchSection {

@@ -11,6 +11,10 @@ import { STUDIO_COMMAND_CATALOG } from "./studio-command-catalog";
 import { STUDIO_FEATURE_TUTORIALS } from "./workspace/feature-tutorials";
 import { studioInspectorActions } from "./studio-inspector-layout";
 import { STUDIO_SEARCH_CORPUS } from "./workspace/search-corpus";
+import {
+  STUDIO_SEARCH_INSPECTOR_NAMES_EN,
+  STUDIO_SEARCH_TUTORIAL_NAMES_EN,
+} from "./planning/studio-command-search-copy";
 import { studioCommandPlace } from "./planning/studio-command-search-place";
 import {
   EXTRA_COMPETITOR_SEARCH_ENTRIES,
@@ -239,6 +243,7 @@ export function buildStudioSearchIndex(
       id: `inspector.${action.id}`,
       kind: INSPECTOR_ACTION_KIND[action.kind ?? "panel"],
       label: action.label,
+      labelEn: STUDIO_SEARCH_INSPECTOR_NAMES_EN[action.id],
       description: action.description,
       aliases: mergeCompetitorAliases(`inspector.${action.id}`, []),
       keywords: action.keywords,
@@ -261,6 +266,7 @@ export function buildStudioSearchIndex(
       id: `tutorial.${tutorial.id}`,
       kind: "tutorial",
       label: tutorial.title,
+      labelEn: STUDIO_SEARCH_TUTORIAL_NAMES_EN[tutorial.id],
       description: tutorial.summary,
       location: "도움말 › 배우기",
       aliases: [],

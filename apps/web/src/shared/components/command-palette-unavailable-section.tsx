@@ -1,6 +1,8 @@
 import { Command } from "cmdk";
 import { ArrowRight, Brush } from "lucide-react";
 
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import type { UnavailableStudioFeatureMatch } from "./unified-search";
 
 export function CommandPaletteUnavailableStudioSection({
@@ -12,7 +14,10 @@ export function CommandPaletteUnavailableStudioSection({
   readonly query: string;
   readonly onNavigate: (href: string, searchRecordQuery?: string) => void;
 }) {
+  const bi = useBilingual("command-palette");
   if (items.length === 0) return null;
+  const say = (item: UnavailableStudioFeatureMatch, field: keyof NonNullable<UnavailableStudioFeatureMatch["english"]>) =>
+    bi(item[field], item.english?.[field] ?? item[field]);
 
   return (
     <Command.Group
@@ -20,7 +25,7 @@ export function CommandPaletteUnavailableStudioSection({
       data-unavailable-in-document="true"
       heading={
         <div className="px-2 py-1 text-xs font-medium text-accent">
-          현 문서에서 바로 사용 불가 · 원고 편집기 기능 안내 ({items.length})
+          {formatI18nTemplate(bi("현 문서에서 바로 사용 불가 · 원고 편집기 기능 안내 ({count})", "Not available here · Manuscript editor features ({count})"), { count: items.length })}
         </div>
       }
     >
@@ -39,39 +44,39 @@ export function CommandPaletteUnavailableStudioSection({
                   <Brush size={13} aria-hidden />
                 </span>
                 <span className="truncate text-sm font-semibold text-fg">
-                  {item.label}
+                  {say(item, "label")}
                 </span>
               </div>
               <span className="shrink-0 rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
-                현 문서 불가
+                {bi("현 문서 불가", "Not available here")}
               </span>
             </div>
-            <p className="truncate text-xs text-fg-3">{item.location}</p>
+            <p className="truncate text-xs text-fg-3">{say(item, "location")}</p>
             <p
               data-search-unavailable-reason="true"
               className="text-xs leading-relaxed text-fg-2"
             >
-              이유: {item.reason}
+              {bi("이유", "Why")}: {say(item, "reason")}
             </p>
             <p
               data-search-required-mode="true"
               className="text-xs font-semibold text-accent"
             >
-              {item.requiredMode}
+              {say(item, "requiredMode")}
             </p>
             <span className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-accent">
-              {item.primaryActionLabel}<ArrowRight size={12} aria-hidden />
+              {say(item, "primaryActionLabel")}<ArrowRight size={12} aria-hidden />
             </span>
           </Command.Item>
           <Command.Item
             forceMount
             value={`unavailable-studio-${item.id}-secondary`}
-            aria-label={`${item.label}: ${item.secondaryActionLabel}`}
+            aria-label={`${say(item, "label")}: ${say(item, "secondaryActionLabel")}`}
             data-search-alternative-action="true"
             onSelect={() => onNavigate(item.secondaryHref, query)}
             className="flex min-h-11 cursor-pointer items-center gap-1.5 border-t border-line px-3 py-2 text-xs font-semibold text-fg-2 transition-colors data-[selected=true]:bg-raised data-[selected=true]:text-fg"
           >
-            {item.secondaryActionLabel}<ArrowRight size={12} aria-hidden />
+            {say(item, "secondaryActionLabel")}<ArrowRight size={12} aria-hidden />
           </Command.Item>
         </div>
       ))}

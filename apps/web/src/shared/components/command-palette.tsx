@@ -272,8 +272,10 @@ export function CommandPalette({
   };
 
   /** 메뉴 명령은 바로 실행하고, 설정 칸이나 지금 못 쓰는 기능은 편집기 검색으로 이어 이유까지 보여 준다. */
-  const runEditorFeature = ({ id, label }: PaletteEditorFeature) => {
+  const runEditorFeature = ({ id, label: koreanLabel, english }: PaletteEditorFeature) => {
     if (imeGuard.isComposingNow() || !imeGuard.claimExecution()) return;
+    // 편집기 검색 색인에는 한국어와 영어 이름만 있어, 다른 언어로 번역한 이름을 넘기면 찾지 못한다.
+    const label = language === "ko" ? koreanLabel : english?.label ?? koreanLabel;
     const request = { commandId: id, label };
     if (inspectStudioCommandExecutionFromPalette(request).status === "executable") {
       requestStudioCommandExecutionFromPalette(request);

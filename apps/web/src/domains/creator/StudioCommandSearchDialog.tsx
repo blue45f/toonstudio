@@ -10,7 +10,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 import { createPortal } from "react-dom";
 
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "@/shared/components/command-palette-motion.css";
 
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./workspace/chrome-ui";
@@ -32,6 +32,7 @@ import {
   type StudioCommandExecutionBinding,
 } from "./hardware/command-execution-registry";
 import { searchStudio } from "./studio-command-search";
+import { studioSearchCopy, studioSearchEntryName } from "./planning/studio-command-search-copy";
 import { handleStudioCommandSearchScopeKey } from "./planning/studio-command-search-scope-keyboard";
 import {
   STUDIO_COMMAND_SEARCH_SCOPE_KINDS,
@@ -204,7 +205,7 @@ const ACTION_ICON: Readonly<
   none: Ban,
 });
 
-function matchNote(result: StudioSearchResult): string | null {
+function matchNote(result: StudioSearchResult, otherName: string): string | null {
   if (result.matchedAlias) {
     const vendor = result.matchedAlias.vendor;
     const vendorLabel =
@@ -218,7 +219,7 @@ function matchNote(result: StudioSearchResult): string | null {
               ? "Krita"
               : vendor === "procreate"
                 ? "Procreate"
-                : "다른 이름";
+                : otherName;
     return `${vendorLabel} "${result.matchedAlias.term}"`;
   }
   return null;
@@ -247,6 +248,7 @@ export function StudioCommandSearchDialog({
   const listboxId = useId();
   const scopeGroupId = useId();
   const bt = useBilingual("studio.commandSearch");
+  const say = (text: string) => studioSearchCopy(bt, text);
   const [query, setQuery] = useState(initialQuery);
   const [scope, setScope] = useState<StudioCommandSearchScope>(initialScope);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -338,10 +340,8 @@ export function StudioCommandSearchDialog({
 
   const flat = useMemo(() => grouped.flatMap((group) => group.rows), [grouped]);
   const activeRow = flat[activeIndex];
-  const calloutGuidance = useMemo(
-    () => activeRow?.unavailability ?? flat.find((row) => row.unavailability !== null)?.unavailability ?? null,
-    [activeRow, flat],
-  );
+  const calloutRow = activeRow?.unavailability ? activeRow : flat.find((row) => row.unavailability !== null);
+  const calloutGuidance = calloutRow?.unavailability ?? null;
 
   useEffect(() => {
     setActiveIndex(0);
@@ -537,8 +537,8 @@ export function StudioCommandSearchDialog({
 
   const hasResults = flat.length > 0;
   const footerHint = hasResults
-    ? `↑↓ 이동 · Enter ${activeRow?.action.hint ?? "열기"} · Esc 닫기`
-    : "Esc 닫기";
+    ? formatI18nTemplate(say("↑↓ 이동 · Enter {action} · Esc 닫기"), { action: say(activeRow?.action.hint ?? "열기") })
+    : say("Esc 닫기");
 
   return createPortal(
     <div
@@ -562,7 +562,7 @@ export function StudioCommandSearchDialog({
             className={studioChromeIconClass({ tone: "muted" })}
           />
           <h2 id={titleId} className="sr-only">
-            기능·설정 찾기
+            {say("기능·설정 찾기")}
           </h2>
           <input
             ref={inputRef}
@@ -585,7 +585,7 @@ export function StudioCommandSearchDialog({
           <button
             type="button"
             onClick={() => onClose()}
-            title="닫기 (Esc)"
+            title={say("닫기 (Esc)")}
             className="flex size-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <X
@@ -594,16 +594,16 @@ export function StudioCommandSearchDialog({
               aria-hidden
               className={studioChromeIconClass({ tone: "default" })}
             />
-            <span className="sr-only">검색 닫기</span>
+            <span className="sr-only">{say("검색 닫기")}</span>
           </button>
         </div>
 
         <div
           role="radiogroup"
-          aria-label="검색 범위"
+          aria-label={say("검색 범위")}
           id={scopeGroupId}
           data-studio-command-search-scope={scope}
-          className="flex flex-wrap items-center gap-1 border-b border-line px-3 py-1.5"
+          className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line px-3 py-1.5"
         >
           {STUDIO_COMMAND_SEARCH_SCOPES.map((candidate) => {
             const checked = candidate === scope;
@@ -616,13 +616,13 @@ export function StudioCommandSearchDialog({
                 tabIndex={checked ? 0 : -1}
                 data-scope={candidate}
                 onClick={() => setScope(candidate)}
-                className={`min-h-11 rounded-lg border px-3 text-xs font-semibold break-keep transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold whitespace-nowrap transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   checked
                     ? "border-fg-2 bg-raised text-fg"
                     : "border-line text-fg-3 hover:bg-raised hover:text-fg"
                 }`}
               >
-                {SCOPE_LABELS[candidate]}
+                {say(SCOPE_LABELS[candidate])}
               </button>
             );
           })}
@@ -630,8 +630,8 @@ export function StudioCommandSearchDialog({
 
         <p role="status" aria-live="polite" className="sr-only">
           {query.trim().length === 0
-            ? "검색어를 입력하세요."
-            : `${outcome.totalMatched}개 중 ${outcome.totalShown}개를 보여 줘요.`}
+            ? say("검색어를 입력하세요.")
+            : formatI18nTemplate(say("{total}개 중 {shown}개를 보여 줘요."), { total: outcome.totalMatched, shown: outcome.totalShown })}
         </p>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
@@ -651,7 +651,7 @@ export function StudioCommandSearchDialog({
             <div className="px-2 py-6 text-center text-xs text-fg-3">
               <p>
                 {scopeKinds
-                  ? panelStatusText("studio.panelStatus.commandSearch.scopeEmpty", {"scopeLabel": SCOPE_LABELS[scope], "query": query}, "{scopeLabel} 범위에서 “{query}” 와 맞는 항목이 없어요.")
+                  ? panelStatusText("studio.panelStatus.commandSearch.scopeEmpty", {"scopeLabel": say(SCOPE_LABELS[scope]), "query": query}, "{scopeLabel} 범위에서 “{query}” 와 맞는 항목이 없어요.")
                   : panelStatusText("studio.panelStatus.commandSearch.searchEmpty", {"query": query}, "“{query}” 와 맞는 기능을 찾지 못했어요.")}
               </p>
               {fallbackOutcome && fallbackOutcome.totalMatched > 0 ? (
@@ -661,7 +661,7 @@ export function StudioCommandSearchDialog({
                   data-studio-command-search-widen="true"
                   className="mt-2 inline-flex min-h-11 items-center rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-semibold text-accent transition-colors hover:border-accent/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  전체에서 {fallbackOutcome.totalMatched}건 보기
+                  {formatI18nTemplate(say("전체에서 {count}건 보기"), { count: fallbackOutcome.totalMatched })}
                 </button>
               ) : null}
             </div>
@@ -687,11 +687,11 @@ export function StudioCommandSearchDialog({
                         id={groupHeadingId}
                         className="text-xs font-semibold uppercase tracking-wider text-fg-3"
                       >
-                        {section.label}
+                        {say(section.label)}
                       </h3>
                       {section.truncated ? (
                         <span className="text-xs tabular-nums text-fg-3">
-                          외 {section.matched - section.results.length}건
+                          {formatI18nTemplate(say("외 {count}건"), { count: section.matched - section.results.length })}
                         </span>
                       ) : null}
                     </div>
@@ -701,7 +701,7 @@ export function StudioCommandSearchDialog({
                     */}
                     <ul role="presentation" className="space-y-0.5">
                       {rows.map(({ result, index, optionId, action, unavailability }) => {
-                        const note = matchNote(result);
+                        const note = matchNote(result, say("다른 이름"));
                         const inert = action.kind === "none";
                         const ActionIcon = ACTION_ICON[action.kind];
                         return (
@@ -717,26 +717,27 @@ export function StudioCommandSearchDialog({
                               data-action={action.kind}
                               onPointerEnter={() => setActiveIndex(index)}
                               onClick={() => activate(result)}
-                              className={`flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left transition-colors data-[active=true]:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                              className={`flex min-h-11 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg px-2 py-1.5 text-left transition-colors data-[active=true]:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                                 inert
                                   ? "cursor-not-allowed opacity-70"
                                   : "hover:bg-raised"
                               }`}
                             >
-                              <span className="min-w-0">
+                              {/* 글자를 크게 키우면 배지가 아래 줄로 내려가 위치와 이유가 잘리지 않는다. */}
+                              <span className="min-w-[min(100%,10rem)] flex-1">
                                 <span className="flex flex-wrap items-center gap-1.5">
                                   <span className="truncate text-sm text-fg break-keep">
-                                    {result.entry.label}
+                                    {studioSearchEntryName(bt, result.entry)}
                                   </span>
                                   {note && result.matchedAlias ? (
-                                    <span className={`inline-flex shrink-0 items-center rounded-full border px-1.5 py-px text-xs font-semibold break-keep ${VENDOR_PILL_TONE[result.matchedAlias.vendor] ?? "border-line bg-card text-fg-2"}`}>
+                                    <span className={`inline-flex max-w-full items-center rounded-full border px-1.5 py-px text-xs font-semibold break-keep ${VENDOR_PILL_TONE[result.matchedAlias.vendor] ?? "border-line bg-card text-fg-2"}`}>
                                       {note}
                                     </span>
                                   ) : null}
                                 </span>
                                 {/* 휴대폰 도구 목록은 PC 메뉴와 묶음이 달라 명령의 메뉴 위치가 맞지 않는다. */}
                                 <span className={`block truncate text-xs text-fg-3 ${result.entry.kind === "command" ? "max-md:hidden" : ""}`}>
-                                  {result.entry.location}
+                                  {say(result.entry.location)}
                                 </span>
                                 {unavailability ? (
                                   <StudioCommandSearchOptionUnavailableMeta
@@ -751,7 +752,7 @@ export function StudioCommandSearchDialog({
                                   </kbd>
                                 ) : null}
                                 <span className="rounded-full border border-line px-1.5 py-px text-xs text-fg-3">
-                                  {action.badge}
+                                  {say(action.badge)}
                                 </span>
                                 <ActionIcon
                                   size={STUDIO_ICON_SIZE.subtab}
@@ -769,9 +770,10 @@ export function StudioCommandSearchDialog({
                 );
             })}
           </div>
-          {hasResults && calloutGuidance ? (
+          {calloutRow && calloutGuidance ? (
             <StudioCommandSearchUnavailableCallout
               guidance={calloutGuidance}
+              entryName={studioSearchEntryName(bt, calloutRow.result.entry)}
               onRunAlternative={runAlternative}
             />
           ) : null}
@@ -781,7 +783,7 @@ export function StudioCommandSearchDialog({
           <span>{footerHint}</span>
           {outcome.truncated ? (
             <span className="tabular-nums">
-              {outcome.totalMatched}건 중 {outcome.totalShown}건 표시
+              {formatI18nTemplate(say("{total}건 중 {shown}건 표시"), { total: outcome.totalMatched, shown: outcome.totalShown })}
             </span>
           ) : null}
         </div>
