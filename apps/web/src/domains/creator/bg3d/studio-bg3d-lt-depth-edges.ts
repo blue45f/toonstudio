@@ -19,6 +19,11 @@
  * 기존 `extractStudioBg3dLtDepthEdges` 는 이 채널을 합친 결과와 바이트 단위로 같다.
  */
 
+import { tryWasmExtractLtDepthEdgeChannels } from "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { isStudioBg3dDepthProjection, type StudioBg3dDepthProjection } from "./studio-bg3d-depth-projection";
 
 export const STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PIXELS = 8_388_608;
@@ -31,6 +36,8 @@ export interface StudioBg3dLtDepthEdgeInput {
   readonly depthProjection?: StudioBg3dDepthProjection;
   /** Includes bounded second-order form/crease cues in addition to foreground contours. */
   readonly includeCreases: boolean;
+  /** 기본 경로는 복사 없는 V8 네이티브 루프를 사용한다. WASM 상주 파이프라인·패리티 검증 시에만 true로 지정한다. */
+  readonly preferWasm?: boolean;
 }
 
 export type StudioBg3dLtDepthEdgeChannelInput = Omit<StudioBg3dLtDepthEdgeInput, "includeCreases">;
@@ -84,7 +91,8 @@ function assertInput(input: StudioBg3dLtDepthEdgeChannelInput): void {
     throw new RangeError("LT depth edge length must equal width * height.");
   }
 
-  for (const value of input.depth) {
+  for (let index = 0; index < pixelCount; index += 1) {
+    const value = input.depth[index]!;
     if (!Number.isFinite(value) || value < 0 || value > 1) {
       throw new RangeError("LT depth edge samples must be finite and normalized to [0, 1].");
     }
@@ -124,13 +132,49 @@ export function extractStudioBg3dLtDepthEdgeChannels(
   input: StudioBg3dLtDepthEdgeChannelInput
 ): StudioBg3dLtDepthEdgeChannels {
   assertInput(input);
-  return computeDepthEdgeChannels(input);
+  const orthoOffset = studioBg3dLtOrthoDepthOffset(input.depthProjection);
+  if (input.width < 3 || input.height < 3) {
+    const pixelCount = input.width * input.height;
+    return {
+      contour: new Uint8ClampedArray(pixelCount),
+      crease: new Uint8ClampedArray(pixelCount),
+      occluded: new Uint8ClampedArray(pixelCount),
+    };
+  }
+  if (input.preferWasm) {
+    const kernel = getReadyScene3dWasmKernel();
+    if (kernel) {
+      const wasm = tryWasmExtractLtDepthEdgeChannels(
+        {
+          width: input.width,
+          height: input.height,
+          depth: input.depth,
+          orthoOffset,
+          includeCreases: true,
+          includeSeparateChannels: true,
+        },
+        kernel
+      );
+      if (wasm) {
+        return {
+          contour: wasm.contour,
+          crease: wasm.crease,
+          occluded: wasm.occluded,
+        };
+      }
+    } else {
+      void preloadScene3dWasmKernel();
+    }
+  }
+  return computeDepthEdgeChannels(input, orthoOffset);
 }
 
 /** 검증을 마친 입력의 채널 계산(검증은 호출하는 공개 함수가 한 번만 한다). */
-function computeDepthEdgeChannels(input: StudioBg3dLtDepthEdgeChannelInput): StudioBg3dLtDepthEdgeChannels {
+function computeDepthEdgeChannels(
+  input: StudioBg3dLtDepthEdgeChannelInput,
+  orthoOffset: number | null
+): StudioBg3dLtDepthEdgeChannels {
   const { width, height, depth } = input;
-  const orthoOffset = studioBg3dLtOrthoDepthOffset(input.depthProjection);
   const contour = new Uint8ClampedArray(width * height);
   const crease = new Uint8ClampedArray(width * height);
   const occluded = new Uint8ClampedArray(width * height);
@@ -223,7 +267,30 @@ export function extractStudioBg3dLtDepthEdges(
   if (typeof input.includeCreases !== "boolean") {
     throw new TypeError("LT depth edge includeCreases must be a boolean.");
   }
-  const { contour, crease } = computeDepthEdgeChannels(input);
+  const orthoOffset = studioBg3dLtOrthoDepthOffset(input.depthProjection);
+  if (input.width < 3 || input.height < 3) {
+    return new Uint8ClampedArray(input.width * input.height);
+  }
+  if (input.preferWasm) {
+    const kernel = getReadyScene3dWasmKernel();
+    if (kernel) {
+      const wasm = tryWasmExtractLtDepthEdgeChannels(
+        {
+          width: input.width,
+          height: input.height,
+          depth: input.depth,
+          orthoOffset,
+          includeCreases: input.includeCreases,
+          includeSeparateChannels: false,
+        },
+        kernel
+      );
+      if (wasm) return wasm.contour;
+    } else {
+      void preloadScene3dWasmKernel();
+    }
+  }
+  const { contour, crease } = computeDepthEdgeChannels(input, orthoOffset);
   if (!input.includeCreases) return contour;
   for (let index = 0; index < contour.length; index += 1) {
     if (crease[index]! > contour[index]!) contour[index] = crease[index]!;

@@ -1,5 +1,15 @@
-import { describe, expect, it } from "vitest";
+/// <reference types="node" />
 
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import {
+  loadScene3dWasmKernelFromBytes,
+  resetScene3dWasmKernelCache,
+  SCENE3D_WASM64_URL,
+  type Scene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import {
   STUDIO_BG3D_LT_STROKE_MAX_WIDTH_PX,
   STUDIO_BG3D_LT_STROKE_MIN_WIDTH_PX,
@@ -7,6 +17,7 @@ import {
   studioBg3dLtStrokeCoverage,
   studioBg3dLtStrokeReach,
 } from "./studio-bg3d-lt-line-stroke";
+import { strokeStudioBg3dLtVariableResponse } from "./studio-bg3d-lt-variable-stroke";
 
 /** 가운데 세로선(한 픽셀, 값 255)이 있는 width × height 반응 장. */
 function verticalLine(width: number, height: number, column: number): Uint8ClampedArray {
@@ -220,5 +231,182 @@ describe("strokeStudioBg3dLtResponse", () => {
     expect(() =>
       strokeStudioBg3dLtResponse(new Uint8ClampedArray(4), 2, 2, STUDIO_BG3D_LT_STROKE_MAX_WIDTH_PX + 1)
     ).toThrow(RangeError);
+  });
+});
+
+function readWasm64Bytes(): Uint8Array {
+  const binaryPath = path.join(
+    path.resolve(process.cwd()),
+    "apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm"
+  );
+  expect(existsSync(binaryPath)).toBe(true);
+  const raw = readFileSync(binaryPath);
+  return new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+}
+
+function wrapExportCounter(
+  kernel: Scene3dWasmKernel,
+  exportName: string
+): { readonly kernel: Scene3dWasmKernel; readonly getCalls: () => number } {
+  const baseRaw = kernel.getRawAccess();
+  const originalFn = baseRaw.exports[exportName];
+  if (typeof originalFn !== "function") {
+    throw new Error(`Missing WASM export: ${exportName}`);
+  }
+  let calls = 0;
+  const wrappedExports: WebAssembly.Exports = {
+    ...baseRaw.exports,
+    [exportName]: (...args: readonly unknown[]) => {
+      calls += 1;
+      return Reflect.apply(originalFn, undefined, args);
+    },
+  };
+  const wrappedRaw = { ...baseRaw, exports: wrappedExports };
+  return {
+    kernel: { ...kernel, getRawAccess: () => wrappedRaw },
+    getCalls: () => calls,
+  };
+}
+
+describe("strokeStudioBg3dLtResponse WASM64 SIMD128 byte-exact parity", () => {
+  let kernel64: Scene3dWasmKernel;
+
+  beforeAll(async () => {
+    kernel64 = await loadScene3dWasmKernelFromBytes(readWasm64Bytes(), {
+      expectMemory64: true,
+      resolvedUrl: SCENE3D_WASM64_URL,
+    });
+  });
+
+  afterEach(() => {
+    resetScene3dWasmKernelCache(null);
+  });
+
+  afterAll(() => {
+    resetScene3dWasmKernelCache(null);
+    kernel64.dispose();
+  });
+
+  it("matches TS reference byte-for-byte (0/255 diff) across full width range and diagonal midpoint modes", () => {
+    const width = 48;
+    const height = 36;
+    const backing = new Uint8ClampedArray(width * height + 11);
+    const response = backing.subarray(11);
+    // 축 정렬선 + 정/역 대각선 + 코너/경계 + 다양한 세기의 희소 반점 혼합
+    for (let t = 0; t < 24; t += 1) {
+      response[t * width + t] = 255;
+      response[t * width + (width - 1 - t)] = 197;
+    }
+    for (let x = 0; x < width; x += 1) response[18 * width + x] = (x * 19 + 41) & 255;
+    response[0] = 255;
+    response[width - 1] = 180;
+    response[(height - 1) * width] = 140;
+    response[(height - 1) * width + (width - 1)] = 255;
+    let state = 0x7f4a_7c15;
+    for (let i = 0; i < response.length; i += 1) {
+      state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+      if ((state & 31) === 0 && response[i] === 0) response[i] = ((state >>> 24) & 254) + 1;
+    }
+
+    const widths = [
+      0.25, 0.5, 0.65, 0.75, 1, 1.1, 1.25, 1.5, 2, 2.5, 2.75, 3, 3.5, 4, 5, 6, 7, 8, 12, 15, 16,
+    ];
+    const snapshot = response.slice();
+    const counter = wrapExportCounter(kernel64, "wasm_scene3d_stroke_lt_line_response");
+
+    for (const widthPx of widths) {
+      for (const diagonalMidpoints of [true, false]) {
+        resetScene3dWasmKernelCache(null);
+        const tsOut = strokeStudioBg3dLtResponse(response, width, height, widthPx, {
+          diagonalMidpoints,
+        });
+
+        resetScene3dWasmKernelCache(counter.kernel);
+        const wasmOut = strokeStudioBg3dLtResponse(response, width, height, widthPx, {
+          diagonalMidpoints,
+        });
+
+        expect(wasmOut).toEqual(tsOut);
+        expect(wasmOut).not.toBe(response);
+      }
+    }
+
+    expect(counter.getCalls()).toBe(widths.length * 2);
+    expect(kernel64.getSlabUsedBytes()).toBe(0);
+    expect(response).toEqual(snapshot);
+  });
+
+  it("preserves fail-closed validation errors when WASM64 is active", () => {
+    resetScene3dWasmKernelCache(kernel64);
+    expect(() => strokeStudioBg3dLtResponse(new Uint8ClampedArray(5), 2, 2, 1)).toThrow(RangeError);
+    expect(() => strokeStudioBg3dLtResponse(new Uint8ClampedArray(4), 2, 2, 0.1)).toThrow(RangeError);
+    expect(() => strokeStudioBg3dLtResponse(new Uint8ClampedArray(4), 2, 2, 17)).toThrow(RangeError);
+  });
+
+  it("matches TS reference byte-for-byte (0/255 diff) for strokeStudioBg3dLtVariableResponse across midpoints and validation", () => {
+    const width = 48;
+    const height = 36;
+    const source = new Uint8ClampedArray(width * height);
+    const widths = new Float32Array(width * height);
+    for (let t = 0; t < 24; t += 1) {
+      source[t * width + t] = 255;
+      source[t * width + (width - 1 - t)] = 191;
+    }
+    let state = 0x9e37_79b9;
+    for (let i = 0; i < source.length; i += 1) {
+      state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+      if ((state & 15) === 0 && source[i] === 0) source[i] = ((state >>> 24) & 254) + 1;
+      widths[i] = 0.25 + ((state >>> 16) & 255) / 255 * 11.75;
+    }
+
+    const snapshot = source.slice();
+    const counter = wrapExportCounter(kernel64, "wasm_scene3d_stroke_lt_line_response");
+    for (const midpoints of [true, false]) {
+      resetScene3dWasmKernelCache(null);
+      const tsOut = strokeStudioBg3dLtVariableResponse(source, width, height, (idx) => widths[idx]!, midpoints);
+
+      resetScene3dWasmKernelCache(counter.kernel);
+      const defaultOut = strokeStudioBg3dLtVariableResponse(source, width, height, (idx) => widths[idx]!, midpoints);
+      expect(defaultOut).toEqual(tsOut);
+      const callsBeforePrefer = counter.getCalls();
+
+      const wasmOut = strokeStudioBg3dLtVariableResponse(source, width, height, (idx) => widths[idx]!, midpoints, {
+        preferWasm: true,
+      });
+
+      expect(counter.getCalls()).toBe(callsBeforePrefer + 1);
+      expect(wasmOut).toEqual(tsOut);
+      expect(wasmOut).not.toBe(source);
+    }
+
+    expect(counter.getCalls()).toBe(2);
+    expect(kernel64.getSlabUsedBytes()).toBe(0);
+    expect(source).toEqual(snapshot);
+
+    // Fail-closed validation & never calls widthAt for empty pixels
+    resetScene3dWasmKernelCache(kernel64);
+    expect(() =>
+      strokeStudioBg3dLtVariableResponse(new Uint8ClampedArray(5), 2, 2, () => 1, true, { preferWasm: true })
+    ).toThrow(RangeError);
+    expect(() =>
+      strokeStudioBg3dLtVariableResponse(new Uint8ClampedArray([255]), 1, 1, () => 0, true, { preferWasm: true })
+    ).toThrow(RangeError);
+    expect(() =>
+      strokeStudioBg3dLtVariableResponse(new Uint8ClampedArray([255]), 1, 1, () => 1025, true, { preferWasm: true })
+    ).toThrow(RangeError);
+    let emptyCalls = 0;
+    const emptyOut = strokeStudioBg3dLtVariableResponse(
+      new Uint8ClampedArray(9),
+      3,
+      3,
+      () => {
+        emptyCalls += 1;
+        return Number.NaN;
+      },
+      true,
+      { preferWasm: true }
+    );
+    expect(emptyCalls).toBe(0);
+    expect(emptyOut.every((v) => v === 0)).toBe(true);
   });
 });

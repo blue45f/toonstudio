@@ -21,6 +21,11 @@
  * 계산에 쓸 수 있다.
  */
 
+import { tryWasmStrokeLtLineResponse } from "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { clamp01 } from "./studio-bg3d-lt-raster-math";
 
 export const STUDIO_BG3D_LT_STROKE_MIN_WIDTH_PX = 0.25;
@@ -194,9 +199,27 @@ export function strokeStudioBg3dLtResponse(
   if (response.length !== width * height) {
     throw new RangeError("LT stroke response length must equal width * height.");
   }
+  const useMidpoints = options.diagonalMidpoints !== false;
+  if (response.length > 0) {
+    const kernel = getReadyScene3dWasmKernel();
+    if (kernel) {
+      const wasmStroked = tryWasmStrokeLtLineResponse(
+        {
+          response,
+          width,
+          height,
+          widthPx,
+          diagonalMidpoints: useMidpoints,
+        },
+        kernel
+      );
+      if (wasmStroked) return wasmStroked;
+    } else {
+      void preloadScene3dWasmKernel();
+    }
+  }
   const reach = studioBg3dLtStrokeReach(widthPx);
   const center = centerTable(widthPx, reach);
-  const useMidpoints = options.diagonalMidpoints !== false;
   const diagonal = useMidpoints ? midpointTable(widthPx, reach, 1) : tableFrom([]);
   const antiDiagonal = useMidpoints ? midpointTable(widthPx, reach, -1) : tableFrom([]);
   const margin = Math.max(tableMargin(center), tableMargin(diagonal), tableMargin(antiDiagonal));
