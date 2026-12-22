@@ -29,9 +29,8 @@ import type {
   StudioVrmPoseTranslations,
 } from "./studio-vrm-scene-document";
 import type { StudioVrmSurfacePaintToolSnapshot } from "./studio-vrm-surface-paint-tool";
-import type {
-  StudioVrmTexturePaintRuntime,
-} from "./studio-vrm-texture-paint-runtime";
+import { beginStudioVrmTexturePaintContact, interruptedStudioVrmTexturePaint } from "./studio-vrm-texture-paint-contacts";
+import type { StudioVrmTexturePaintRuntime } from "./studio-vrm-texture-paint-runtime";
 import type {
   VrmTrackingData,
 } from "./studio-vrm-webcam-tracking";
@@ -132,6 +131,7 @@ export function VrmActor({
   const texturePaintOneShotBusyRef = useRef(false);
   const texturePaintPendingOneShotTapRef =
     useRef<StudioVrmTexturePaintPendingOneShotTap | null>(null);
+  const texturePaintContactRef = useRef<PointerEvent | null>(null); // 칠하기 · 채우기를 시작한 접촉의 마지막 이벤트
   const texturePaintPointerIdRef = useRef<number | null>(null);
   const texturePaintCaptureTargetRef = useRef<{
     releasePointerCapture(pointerId: number): void;
@@ -380,6 +380,7 @@ export function VrmActor({
       cancelTexturePaintSurface("pointer-leave", event.pointerId);
     };
     const cancelPendingTapOnMove = (event: PointerEvent) => {
+      if (texturePaintContactRef.current?.pointerId === event.pointerId) texturePaintContactRef.current = event;
       const pending = texturePaintPendingOneShotTapRef.current;
       if (
         pending
@@ -389,15 +390,14 @@ export function VrmActor({
         cancelTexturePaintPendingOneShotTap(event.pointerId);
       }
     };
+    // 펜으로 칠하는 동안 닿은 손바닥은 무시한다. 손가락이 하나 더 닿으면 칠하던 것을 버리고 화면 조작으로 넘긴다.
     const cancelPendingTapOnAdditionalPointer = (event: PointerEvent) => {
-      const pending = texturePaintPendingOneShotTapRef.current;
-      if (pending && pending.pointerId !== event.pointerId) {
-        cancelTexturePaintPendingOneShotTap();
-      }
-      const surfacePointerId = texturePaintSurfacePointerIdRef.current;
-      if (surfacePointerId !== null && surfacePointerId !== event.pointerId) {
-        cancelTexturePaintSurface("pointer-cancel", surfacePointerId);
-      }
+      if (!texturePaintEnabledRef.current) return;
+      const painting = texturePaintPendingOneShotTapRef.current !== null || texturePaintSurfacePointerIdRef.current !== null;
+      const interrupted = interruptedStudioVrmTexturePaint(gl.domElement, painting ? texturePaintContactRef.current : null, event);
+      if (!interrupted) return;
+      cancelTexturePaintPendingOneShotTap(interrupted.pointerId);
+      cancelTexturePaintSurface("pointer-cancel", interrupted.pointerId);
     };
     const cancelOnWindowBlur = () => {
       cancelTexturePaintPendingOneShotTap();
@@ -666,6 +666,7 @@ export function VrmActor({
     }
 
     event.stopPropagation();
+    texturePaintContactRef.current = beginStudioVrmTexturePaintContact(gl.domElement, event.nativeEvent);
     const settings = texturePaintSettingsRef.current;
     const explicitEyedropper = texturePaintEyedropperActiveRef.current;
     const oneShotKind =

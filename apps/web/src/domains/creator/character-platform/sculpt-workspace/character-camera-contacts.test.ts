@@ -2,7 +2,7 @@
 /** 카메라 입구. 화면에서 쓰는 카메라 조작기를 그대로 달고, 받아들인 접촉만 시점을 바꾸는지 잰다. */
 import { PerspectiveCamera } from "three";
 import { OrbitControls } from "three-stdlib";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { bindCharacterCameraContacts, characterCameraContacts, createCharacterCameraContacts } from "./character-camera-contacts";
 
@@ -122,6 +122,78 @@ describe("카메라 입구", () => {
     expect(f.turn()).toBeCloseTo(2 * TURN_10PX, 6);
   });
 
+  it("편집 도구가 먼저 넘긴 누름이 요소까지 올라와도 두 번 시작하지 않는다", () => {
+    const f = fixture();
+    const started = vi.fn();
+    f.controls.addEventListener("start", started);
+    const handOver = (event: PointerEvent) => { f.contacts.follow(event); };
+    document.addEventListener("pointerdown", handOver, true);
+    teardown.push(() => { document.removeEventListener("pointerdown", handOver, true); });
+    f.touch("pointerdown", 7, 10);
+    f.touch("pointermove", 7, 20);
+    expect(started).toHaveBeenCalledOnce();
+    expect(f.turn()).toBeCloseTo(TURN_10PX, 6);
+  });
+
+  it("조작기가 꺼진 동안 넘겨받은 두 손가락은, 켜진 뒤 처음 움직인 자리부터 확대한다", () => {
+    const f = fixture();
+    f.controls.enabled = false;
+    f.contacts.follow(f.touch("pointerdown", 7, 40));
+    f.contacts.follow(f.touch("pointerdown", 8, 60));
+    f.touch("pointermove", 7, 30);
+    f.touch("pointermove", 8, 69);
+    expect(f.contacts.busy()).toBe(true);
+    f.controls.enabled = true;
+    f.touch("pointermove", 8, 70);
+    expect(f.distance()).toBeCloseTo(2, 6);
+
+    // 켜진 뒤 40 px 이던 간격을 80 px 로 벌리면 거리가 절반이 된다.
+    f.touch("pointermove", 8, 90);
+    f.touch("pointermove", 7, 10);
+    expect(f.distance()).toBeCloseTo(1, 6);
+    f.touch("pointerup", 8, 90);
+    f.touch("pointerup", 7, 10);
+    expect(f.contacts.busy()).toBe(false);
+  });
+
+  it("꺼진 동안 넘겨받은 손가락을 켜지기 전에 떼거나 놓으면 따라가지 않는다", () => {
+    const f = fixture();
+    f.controls.enabled = false;
+    f.contacts.follow(f.touch("pointerdown", 7, 10));
+    f.touch("pointerup", 7, 10);
+    expect(f.contacts.busy()).toBe(false);
+    f.contacts.follow(f.touch("pointerdown", 8, 10));
+    f.contacts.release();
+    f.controls.enabled = true;
+    f.touch("pointermove", 8, 20);
+    expect(f.turn()).toBeCloseTo(0, 6);
+  });
+
+  it("따라가던 손가락이 조작기가 꺼진 동안 옮겨 간 만큼은 돌리지 않는다", () => {
+    const f = fixture();
+    f.touch("pointerdown", 7, 10);
+    f.touch("pointermove", 7, 20);
+    f.controls.enabled = false;
+    f.touch("pointermove", 7, 70);
+    f.controls.enabled = true;
+    f.touch("pointermove", 7, 72);
+    expect(f.turn()).toBeCloseTo(TURN_10PX, 6);
+    f.touch("pointermove", 7, 82);
+    expect(f.turn()).toBeCloseTo(2 * TURN_10PX, 6);
+  });
+
+  it("한 손가락으로 돌리다가 둘째 손가락을 대도, 확대는 두 손가락이 지금 있는 자리부터 잰다", () => {
+    const f = fixture();
+    f.touch("pointerdown", 7, 10);
+    f.touch("pointermove", 7, 40);
+    f.touch("pointerdown", 8, 60);
+    f.touch("pointermove", 8, 60);
+    expect(f.distance()).toBeCloseTo(2, 6);
+    f.touch("pointermove", 8, 80);
+    expect(f.distance()).toBeCloseTo(1, 6);
+    expect(f.turn()).toBeCloseTo(3 * TURN_10PX, 6);
+  });
+
   it("떼기를 놓친 접촉은 같은 종류를 새로 누를 때 놓는다", () => {
     const f = fixture();
     f.touch("pointerdown", 7, 80);
@@ -146,6 +218,10 @@ describe("카메라 입구", () => {
     f.touch("pointerdown", 7, 80);
     f.controls.dispose();
     f.touch("pointermove", 7, 60);
+    f.touch("pointerup", 7, 60);
+    f.touch("pointerdown", 9, 80);
+    expect(f.contacts.busy()).toBe(false);
+    f.loseRelease(9);
     f.controls.connect(f.contacts.element);
     expect(f.contacts.busy()).toBe(false);
 

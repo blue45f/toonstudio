@@ -7,9 +7,9 @@
 import { useEffect, useRef } from "react";
 
 import { characterCameraContacts } from "../sculpt-workspace/character-camera-contacts";
+import { admitCharacterViewportContact, consumeCharacterViewportContact as consume } from "../sculpt-workspace/character-viewport-contacts";
 
 import { characterSurfaceInkBvhLoader } from "./character-surface-ink-bvh";
-import { planCharacterSurfaceInkContact } from "./character-surface-ink-contacts";
 import { beginCharacterSurfaceInkErase } from "./character-surface-ink-erase-gesture";
 import { createCharacterSurfaceInkEraseCache } from "./character-surface-ink-erase-hit";
 import { createCharacterSurfaceInkId } from "./character-surface-ink-ids";
@@ -72,11 +72,6 @@ export interface CharacterSurfaceInkCanvasInputOptions {
 type CanvasGesture =
   | { readonly kind: "pen"; readonly gesture: CharacterSurfaceInkPenGesture }
   | { readonly kind: "erase"; readonly gesture: CharacterSurfaceInkEraseGesture; readonly mode: CharacterSurfaceInkEraseMode };
-
-function consume(event: PointerEvent): void {
-  event.preventDefault();
-  event.stopImmediatePropagation();
-}
 
 function penSavedNotice(outcome: Extract<CharacterSurfaceInkPenOutcome, { kind: "ready" }>): string {
   if (outcome.mirror === "mirrored") return notices.mirrored(outcome.anchorCount);
@@ -259,16 +254,12 @@ export function useCharacterSurfaceInkCanvasInput({
 
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
-      const cameraContacts = characterCameraContacts(canvas);
-      cameraContacts?.settle(event);
       const gesture = current;
-      const plan = planCharacterSurfaceInkContact(gesture && latest, event, cameraContacts?.busy() ?? false);
-      if (plan === "ignore") { consume(event); return; }
-      if (gesture && latest && plan === "hand-over") {
+      const plan = admitCharacterViewportContact(canvas, gesture && latest, event);
+      if (gesture && plan === "hand-over") {
         // 캡처는 풀지 않는다 — 첫 손가락도 캔버스에 묶인 채로 카메라가 이어받는다.
         current = null;
         cancelGesture(gesture, gesture.kind === "erase" ? notices.eraseSecondFinger() : notices.secondFinger());
-        cameraContacts?.follow(latest);
       } else if (gesture && plan === "take-over") {
         current = null;
         release(gesture.gesture.pointerId);
