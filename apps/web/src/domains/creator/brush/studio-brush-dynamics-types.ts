@@ -754,8 +754,8 @@ export interface StudioDynamicBrushDab {
   angle: number;
   roundness: number;
   /** Present (true) only when this dab mirrors its tip horizontally / vertically (studio-brush-tip-flip). */
-  flipX?: boolean;
-  flipY?: boolean;
+  flipX?: boolean; flipY?: boolean;
+  textureDepthScale?: number; // Pen-input factor 0..1 on this dab's texture depth (studio-brush-texture-pen-depth).
   /** Mix weight 0..1 toward the brush's second colour (CSP sub colour, Procreate colour pressure/tilt). */
   subColorMix?: number;
   /** CSP per-stroke HSV shift plus the Procreate pen-input hue/saturation/lightness shift. */

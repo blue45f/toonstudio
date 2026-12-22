@@ -27,6 +27,7 @@ import {
   evaluateStudioBrushFootprintGrainKernel,
   evaluateStudioBrushPointGrainAtAnchor,
   resolveStudioBrushGrainKernelDabAnchorInto,
+  retargetStudioBrushFootprintGrainKernel,
 } from "./brush/studio-brush-footprint-grain-kernel";
 import {
   resolveNormalizedStudioBrushDabColor,
@@ -56,6 +57,7 @@ import {
   studioBrushTextureAlphaMapIsValid,
   type StudioBrushTextureStampSurfaceFactory,
 } from "./brush/studio-brush-textured-stamp";
+import { createStudioBrushDabGrainResolver } from "./brush/studio-brush-texture-pen-depth";
 import {
   composeNormalizedStudioBrushTipLayerDab,
   composeStudioBrushDualTipAlphaMap,
@@ -1391,6 +1393,9 @@ export function planStudioDynamicBrushCoverageMarks(
   };
   const colorDynamicsActive = studioBrushNormalizedColorDynamicsIsActive(dynamics.colorDynamics);
   const footprintProceduralGrainActive = dynamics.grain.amount > 0 || dynamics.grain.texture !== undefined;
+  // Pen-driven texture depth: each dab picks its grain here, before any of its marks sample paper.
+  const grainForDab = createStudioBrushDabGrainResolver(dynamics.grain, dynamicSeed);
+  let dabGrain = dynamics.grain;
   const physicalMediaActive = isPhysicalMediaBridgePin(input.physicalMediaProgram);
   const strokeColorValid = typeof stroke === "string" && stroke.length > 0;
   const hasTipLayers =
@@ -1550,7 +1555,7 @@ export function planStudioDynamicBrushCoverageMarks(
         const radiusY = radiusX * composedDab.roundness;
         const angleRadians = composedDab.angle * Math.PI / 180;
         const composedAlphaMap = composeStudioBrushR8TipPaperAlphaMap({
-          tip: tipAlphaMap, sampler: r8GrainSampler, grain: dynamics.grain,
+          tip: tipAlphaMap, sampler: r8GrainSampler, grain: dabGrain,
           centerX: composedDab.x, centerY: composedDab.y, radiusX, radiusY, angleRadians,
           strokeOriginX, strokeOriginY, strokeSeed: dynamicSeed, erasing: input.erasing === true,
         });
@@ -1709,10 +1714,15 @@ export function planStudioDynamicBrushCoverageMarks(
       : null;
     let firstProcessedDab: StudioDynamicBrushDab | undefined = firstDab;
     let recordedFirstProcessedDab = !streamDryMediaInPlace;
+    const selectGrainOf = (dab: StudioDynamicBrushDab): void => {
+      dabGrain = grainForDab(dab);
+      if (footprintGrainKernel) retargetStudioBrushFootprintGrainKernel(footprintGrainKernel, dabGrain);
+    };
 
     const processVariationDab = (
       dab: StudioDynamicBrushDab,
     ): "ok" | "invalid-mark" | "mark-budget" => {
+      selectGrainOf(dab);
       if (!recordedFirstProcessedDab) {
         recordedFirstProcessedDab = true;
         firstProcessedDab = dab === dryMediaStreamScratch ? { ...dab } : dab;
@@ -1829,6 +1839,7 @@ export function planStudioDynamicBrushCoverageMarks(
       firstProcessedDab,
     );
     if (originAnchor) {
+      selectGrainOf(originAnchor);
       paperCompositionDabIndex = originAnchor.index;
       const anchorColor = resolveNormalizedStudioBrushDabColor(
         stroke, originAnchor.index, dynamicSeed, dynamics.colorDynamics, originAnchor,

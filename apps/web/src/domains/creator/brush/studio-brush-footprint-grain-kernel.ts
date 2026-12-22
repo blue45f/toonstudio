@@ -79,10 +79,11 @@ export interface StudioBrushFootprintGrainKernel {
   readonly seed: number;
   readonly scale: number;
   readonly contrastGain: number;
-  readonly plainDepth: number;
-  readonly texture: NormalizedStudioBrushTextureSettingsV1 | undefined;
-  readonly settings: NormalizedStudioBrushGrainSettings;
-  readonly movingFallbackSettings: NormalizedStudioBrushGrainSettings;
+  /** The four grain-derived fields below follow `retargetStudioBrushFootprintGrainKernel`. */
+  plainDepth: number;
+  texture: NormalizedStudioBrushTextureSettingsV1 | undefined;
+  settings: NormalizedStudioBrushGrainSettings;
+  movingFallbackSettings: NormalizedStudioBrushGrainSettings;
   readonly cellX: Int32Array;
   readonly cellY: Int32Array;
   readonly cellCoeff: Float64Array;
@@ -94,6 +95,15 @@ export interface StudioBrushFootprintGrainKernel {
   lastDBot: number;
 }
 
+function plainDepthOf(settings: NormalizedStudioBrushGrainSettings): number {
+  const { texture } = settings;
+  return !texture ? settings.amount : studioBrushTextureIsPlainMultiplyV1(texture) ? texture.depth : -1;
+}
+
+function movingFallbackOf(settings: NormalizedStudioBrushGrainSettings): NormalizedStudioBrushGrainSettings {
+  return settings.movement && settings.space !== "stroke-fixed" ? { ...settings, space: "stroke-fixed" } : settings;
+}
+
 export function createStudioBrushFootprintGrainKernel(
   strokeOriginX: number | undefined,
   strokeOriginY: number | undefined,
@@ -102,16 +112,9 @@ export function createStudioBrushFootprintGrainKernel(
 ): StudioBrushFootprintGrainKernel {
   const active =
     settings.source?.kind !== "r8-texture-v1" && (Boolean(settings.texture) || settings.amount > 0);
-  const moving = Boolean(settings.movement);
-  const texture = settings.texture;
-  const plainDepth = !texture
-    ? settings.amount
-    : studioBrushTextureIsPlainMultiplyV1(texture)
-      ? texture.depth
-      : -1;
   return {
     active,
-    moving,
+    moving: Boolean(settings.movement),
     anchorX: settings.space === "stroke-fixed" ? finiteNumber(strokeOriginX, 0) : 0,
     anchorY: settings.space === "stroke-fixed" ? finiteNumber(strokeOriginY, 0) : 0,
     baseOriginX: strokeOriginX,
@@ -120,11 +123,10 @@ export function createStudioBrushFootprintGrainKernel(
     seed: (uint32(strokeSeed, 1) ^ settings.seed ^ 0xb7e1_5163) >>> 0,
     scale: settings.scale,
     contrastGain: 1 + settings.contrast * 4,
-    plainDepth,
-    texture,
+    plainDepth: plainDepthOf(settings),
+    texture: settings.texture,
     settings,
-    movingFallbackSettings:
-      moving && settings.space !== "stroke-fixed" ? { ...settings, space: "stroke-fixed" } : settings,
+    movingFallbackSettings: movingFallbackOf(settings),
     cellX: new Int32Array([UNSET_CELL, UNSET_CELL, UNSET_CELL, UNSET_CELL]),
     cellY: new Int32Array([UNSET_CELL, UNSET_CELL, UNSET_CELL, UNSET_CELL]),
     cellCoeff: new Float64Array(16),
@@ -135,6 +137,22 @@ export function createStudioBrushFootprintGrainKernel(
     lastH01: 0,
     lastDBot: 0,
   };
+}
+
+/**
+ * Points a stroke's kernel at one dab's grain. Only the texture section may differ from the settings
+ * the kernel was created with (`createStudioBrushDabGrainResolver`): the pattern, scale, anchor and
+ * seed stay the stroke's, so the memoized noise cells remain valid across dabs.
+ */
+export function retargetStudioBrushFootprintGrainKernel(
+  kernel: StudioBrushFootprintGrainKernel,
+  settings: NormalizedStudioBrushGrainSettings,
+): void {
+  if (kernel.settings === settings) return;
+  kernel.plainDepth = plainDepthOf(settings);
+  kernel.texture = settings.texture;
+  kernel.settings = settings;
+  kernel.movingFallbackSettings = movingFallbackOf(settings);
 }
 
 function evaluateKernelNoiseMemoized(

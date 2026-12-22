@@ -27,6 +27,7 @@ import {
   type StudioStampBrushDab,
   type StudioStampBrushStyle,
 } from "../brush/studio-brush-stamp-engine";
+import { createStudioBrushDabGrainResolver } from "../brush/studio-brush-texture-pen-depth";
 import {
   composeStudioBrushDualTipAlphaMap,
   planNormalizedStudioBrushTipComposition,
@@ -478,16 +479,18 @@ export function serializeFreehand(
     const strokeOriginY = dabs[0]?.sourceY ?? dabs[0]?.y ?? 0;
     const boundedFlow = isStudioBoundedFlowPaintModelCompatible(el);
     const marks: string[] = [];
-    const grainAt = (x: number, y: number) => resolveNormalizedStudioBrushGrainAlphaMultiplier({
-      x,
-      y,
-      strokeOriginX,
-      strokeOriginY,
-      strokeSeed,
-    }, normalizedDynamics.grain);
+    const grainForDab = createStudioBrushDabGrainResolver(normalizedDynamics.grain, strokeSeed);
 
     const dabScale = aliasStrokeWidth / 16;
     for (const dab of dabs) {
+      const dabGrain = grainForDab(dab);
+      const grainAt = (x: number, y: number) => resolveNormalizedStudioBrushGrainAlphaMultiplier({
+        x,
+        y,
+        strokeOriginX,
+        strokeOriginY,
+        strokeSeed,
+      }, dabGrain);
       const dabColor = escapeXml(resolveNormalizedStudioBrushDabColor(
         stroke,
         dab.index,

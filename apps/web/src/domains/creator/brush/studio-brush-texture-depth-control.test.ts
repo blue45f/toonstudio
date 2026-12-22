@@ -6,7 +6,10 @@ import {
   normalizeStudioBrushTextureSettingsV1,
   resolveStudioBrushTextureControlledDabDepthV1,
   resolveStudioBrushTextureDabDepthV1,
+  resolveStudioBrushTextureDepthControlFactorV1,
   resolveStudioBrushTextureDepthControlResponseV1,
+  resolveStudioBrushTextureFactoredDabDepthV1,
+  studioBrushTextureDepthControlIsLiveV1,
   studioBrushTextureDepthControlSampleFromDynamicsV1,
   studioBrushTextureIsPlainMultiplyV1,
 } from "./studio-brush-texture-combine";
@@ -140,6 +143,63 @@ describe("resolveStudioBrushTextureControlledDabDepthV1", () => {
       depthControl: { source: "pressure", strength: 0.5 },
     });
     expect(resolveStudioBrushTextureControlledDabDepthV1(s, 3, 0, { pressure: 0 })).toBeCloseTo(0.4);
+  });
+});
+
+describe("도장마다 적용하는 깊이 컨트롤 표시(perDab)", () => {
+  it("엄격한 true 일 때만 남아, 표시가 없던 저장본의 직렬화가 그대로다", () => {
+    expect(normalizeStudioBrushTextureDepthControlV1({ source: "pressure", perDab: true })).toEqual({
+      source: "pressure", strength: 1, curve: 1, invert: false, perDab: true,
+    });
+    for (const perDab of [undefined, false, null, 1, "true"] as unknown[]) {
+      const control = normalizeStudioBrushTextureDepthControlV1({
+        source: "pressure",
+        ...(perDab === undefined ? {} : { perDab: perDab as boolean }),
+      });
+      expect(JSON.stringify(control)).toBe('{"source":"pressure","strength":1,"curve":1,"invert":false}');
+    }
+  });
+
+  it("도장마다 적용되는 컨트롤은 표시가 있고 세기가 0 보다 클 때뿐이다", () => {
+    const live = (depthControl: Parameters<typeof normalizeStudioBrushTextureDepthControlV1>[0]) =>
+      studioBrushTextureDepthControlIsLiveV1(normalizeStudioBrushTextureSettingsV1({ depth: 0.5, depthControl }));
+    expect(live({ source: "pressure", perDab: true })).toBe(true);
+    expect(live({ source: "pressure" })).toBe(false);
+    expect(live({ source: "pressure", strength: 0, perDab: true })).toBe(false);
+    expect(live({ source: "bogus", perDab: true })).toBe(false);
+    expect(live(null)).toBe(false);
+    expect(studioBrushTextureDepthControlIsLiveV1(undefined)).toBe(false);
+  });
+});
+
+describe("깊이 배율과 실효 깊이의 분리", () => {
+  it("배율은 1 − 세기·(1 − 응답) 이고, 중립이면 null 이다", () => {
+    const half = normalizeStudioBrushTextureDepthControlV1({ source: "pressure", strength: 0.5 });
+    expect(resolveStudioBrushTextureDepthControlFactorV1(half, { pressure: 0 })).toBe(0.5);
+    expect(resolveStudioBrushTextureDepthControlFactorV1(half, { pressure: 1 })).toBe(1);
+    expect(resolveStudioBrushTextureDepthControlFactorV1(half, { pressure: 0.5 })).toBeCloseTo(0.75);
+    expect(resolveStudioBrushTextureDepthControlFactorV1(half, {})).toBeNull();
+    expect(resolveStudioBrushTextureDepthControlFactorV1(half, null)).toBeNull();
+    expect(resolveStudioBrushTextureDepthControlFactorV1(null, { pressure: 0 })).toBeNull();
+  });
+
+  it("배율로 구한 깊이는 표본으로 구한 깊이와 끝자리까지 같다", () => {
+    for (const depthJitter of [0, 0.4, 1]) {
+      for (const minimumDepth of [0, 0.25, 1]) {
+        const settings = normalizeStudioBrushTextureSettingsV1({
+          depth: 0.8, depthJitter, minimumDepth,
+          depthControl: { source: "pressure", strength: 0.7, curve: 1.6, invert: true },
+        });
+        for (const pressure of [0, 0.13, 0.5, 0.87, 1]) {
+          for (const dabIndex of [0, 1, 7]) {
+            const factor = resolveStudioBrushTextureDepthControlFactorV1(settings.depthControl, { pressure });
+            if (factor === null) throw new Error("필압 표본이 있는데 배율이 없습니다.");
+            expect(resolveStudioBrushTextureFactoredDabDepthV1(settings, 41, dabIndex, factor))
+              .toBe(resolveStudioBrushTextureControlledDabDepthV1(settings, 41, dabIndex, { pressure }));
+          }
+        }
+      }
+    }
   });
 });
 

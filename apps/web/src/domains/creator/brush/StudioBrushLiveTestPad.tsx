@@ -27,6 +27,7 @@ import {
   resolveNormalizedStudioBrushGrainAlphaMultiplier,
   studioBrushGrainIsActive,
 } from "./studio-brush-material-dynamics";
+import { createStudioBrushDabGrainResolver } from "./studio-brush-texture-pen-depth";
 import {
   composeStudioBrushDualTipAlphaMap,
   planNormalizedStudioBrushTipComposition,
@@ -175,6 +176,20 @@ function getSafe2dContext(canvas: HTMLCanvasElement | null): CanvasRenderingCont
   }
 }
 
+/** 한 획의 도장마다 그 도장의 질감 깊이로 결을 읽는다. 직접 그은 획(캔버스)과 예시 획(SVG)이 함께 쓴다. */
+function planDabGrainSampler({ dabs, settings }: StudioDynamicBrushPlan) {
+  const strokeOriginX = dabs[0]?.sourceX ?? dabs[0]?.x ?? 0;
+  const strokeOriginY = dabs[0]?.sourceY ?? dabs[0]?.y ?? 0;
+  const grainForDab = createStudioBrushDabGrainResolver(settings.grain, settings.seed);
+  return (dab: StudioDynamicBrushDab) => {
+    const grain = grainForDab(dab);
+    return (x: number, y: number) => resolveNormalizedStudioBrushGrainAlphaMultiplier(
+      { x, y, strokeOriginX, strokeOriginY, strokeSeed: settings.seed },
+      grain,
+    );
+  };
+}
+
 function paintPlansToCanvas(
   ctx: CanvasRenderingContext2D,
   plans: readonly StudioDynamicBrushPlan[],
@@ -204,16 +219,10 @@ function paintPlansToCanvas(
           ? composeStudioBrushDualTipAlphaMap(tip, normalized.dualBrush)
           : buildStudioBrushTipAlphaMap(tip)
     ));
-    const strokeOriginX = plan.dabs[0]?.sourceX ?? plan.dabs[0]?.x ?? 0;
-    const strokeOriginY = plan.dabs[0]?.sourceY ?? plan.dabs[0]?.y ?? 0;
-    const grainAt = (x: number, y: number) => (
-      resolveNormalizedStudioBrushGrainAlphaMultiplier(
-        { x, y, strokeOriginX, strokeOriginY, strokeSeed: normalized.seed },
-        normalized.grain,
-      )
-    );
+    const grainOfDab = planDabGrainSampler(plan);
 
     for (const dab of plan.dabs) {
+      const grainAt = grainOfDab(dab);
       const dabColor = resolveLiveDabColor(
         color,
         dab,
@@ -350,15 +359,9 @@ function renderPlanToSvg(plan: StudioDynamicBrushPlan, color: string) {
         ? composeStudioBrushDualTipAlphaMap(tip, normalized.dualBrush)
         : buildStudioBrushTipAlphaMap(tip)
   ));
-  const strokeOriginX = plan.dabs[0]?.sourceX ?? plan.dabs[0]?.x ?? 0;
-  const strokeOriginY = plan.dabs[0]?.sourceY ?? plan.dabs[0]?.y ?? 0;
-  const grainAt = (x: number, y: number) => (
-    resolveNormalizedStudioBrushGrainAlphaMultiplier(
-      { x, y, strokeOriginX, strokeOriginY, strokeSeed: normalized.seed },
-      normalized.grain,
-    )
-  );
+  const grainOfDab = planDabGrainSampler(plan);
   return plan.dabs.flatMap((dab) => {
+    const grainAt = grainOfDab(dab);
     const dabColor = resolveNormalizedStudioBrushDabColor(
       color,
       dab.index,

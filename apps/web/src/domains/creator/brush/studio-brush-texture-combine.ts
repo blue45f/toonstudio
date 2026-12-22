@@ -25,6 +25,9 @@
  *   `max(minimumDepth, 지터배율 × 컨트롤배율)` — minimumDepth가 지터·컨트롤 공통의 단일 하한이다.
  *   컨트롤이 없거나 샘플이 없거나 소스가 비활성이면 컨트롤 배율은 정확히 1(중립)이라,
  *   기존 해시 지터 경로의 산식은 연산 순서까지 그대로 유지된다(레거시 획 재현 불변).
+ * - 도장마다 적용(perDab): 예전 저장본의 컨트롤은 렌더러가 표본을 넘기지 않아 그림에 나타난 적이 없다.
+ *   그 획을 다시 열 때 그림이 달라지지 않도록, 도장의 펜 입력으로 깊이를 실제로 바꾸는 것은
+ *   `perDab: true` 표시가 있는 컨트롤뿐이다. 도장별 배율과 렌더러 배선은 studio-brush-texture-pen-depth가 맡는다.
  */
 
 export const STUDIO_BRUSH_TEXTURE_COMBINE_VERSION_V1 = 1 as const;
@@ -93,6 +96,8 @@ export interface StudioBrushTextureDepthControlSettingsV1 {
   curve?: number;
   /** 소스값을 먼저 뒤집는다(예: speed — 빠를수록 옅게). 엄격 boolean만 인정. */
   invert?: boolean;
+  /** 도장마다 그 도장의 펜 입력으로 깊이를 바꾼다. 엄격 boolean만 인정. 없으면 그림을 바꾸지 않는다. */
+  perDab?: boolean;
 }
 
 export interface NormalizedStudioBrushTextureDepthControlV1 {
@@ -100,6 +105,8 @@ export interface NormalizedStudioBrushTextureDepthControlV1 {
   readonly strength: number;
   readonly curve: number;
   readonly invert: boolean;
+  /** true일 때만 남긴다. 표시가 없던 저장본은 직렬화도 그림도 예전 그대로다. */
+  readonly perDab?: boolean;
 }
 
 /**
@@ -219,7 +226,16 @@ export function normalizeStudioBrushTextureDepthControlV1(
     ),
     curve: clampSetting(input.curve, STUDIO_BRUSH_TEXTURE_LIMITS_V1.depthControlCurve, 1),
     invert: input.invert === true,
+    ...(input.perDab === true ? { perDab: true } : {}),
   });
+}
+
+/** 도장마다 펜 입력으로 깊이를 바꾸는 컨트롤이 걸려 있는가. 세기 0은 아무것도 바꾸지 않아 아니다. */
+export function studioBrushTextureDepthControlIsLiveV1(
+  settings: NormalizedStudioBrushTextureSettingsV1 | null | undefined,
+): boolean {
+  const control = settings?.depthControl;
+  return control != null && control.perDab === true && control.strength > 0;
 }
 
 /**
@@ -452,14 +468,39 @@ export function resolveStudioBrushTextureDepthControlResponseV1(
   return Math.pow(linear, control.curve);
 }
 
+/** 입력이 정한 깊이 배율 `1 − strength·(1 − 응답)`. 응답이 없으면(중립) null이다. */
+export function resolveStudioBrushTextureDepthControlFactorV1(
+  control: NormalizedStudioBrushTextureDepthControlV1 | null,
+  sample?: StudioBrushTextureDepthControlSampleV1 | null,
+): number | null {
+  const response = resolveStudioBrushTextureDepthControlResponseV1(control, sample);
+  return control === null || response === null ? null : 1 - control.strength * (1 - response);
+}
+
 /**
- * 컨트롤까지 포함한 dab 실효 깊이.
+ * 이미 구한 컨트롤 배율로 dab 실효 깊이를 낸다.
  * 배율 합성(확정): jitterFactor는 기존 해시 지터 배율(지터 0이면 1),
- * controlFactor = 1 − strength·(1 − 응답) (중립이면 정확히 1),
  * 실효 깊이 = depth · clamp01(max(minimumDepth, jitterFactor × controlFactor)).
  * 즉 minimumDepth는 지터와 컨트롤이 공통으로 공유하는 단일 하한이며, 어떤 소스 조합에서도
- * 실효 깊이는 depth·minimumDepth 밑으로 내려가지 않는다. 컨트롤이 중립이면 controlFactor가
- * 1이라 기존 해시 지터 산식과 연산 결과까지 동일하다.
+ * 실효 깊이는 depth·minimumDepth 밑으로 내려가지 않는다.
+ */
+export function resolveStudioBrushTextureFactoredDabDepthV1(
+  settings: NormalizedStudioBrushTextureSettingsV1,
+  strokeSeed: number,
+  dabIndex: number,
+  controlFactor: number,
+): number {
+  const { depth, depthJitter, minimumDepth } = settings;
+  const jitterFactor =
+    depthJitter <= 0
+      ? 1
+      : Math.max(minimumDepth, 1 - depthJitter * (1 - dabUnitHash(strokeSeed, dabIndex)));
+  const factor = Math.max(minimumDepth, jitterFactor * controlFactor);
+  return depth * clamp01(factor);
+}
+
+/**
+ * 컨트롤까지 포함한 dab 실효 깊이. 컨트롤이 중립이면 기존 해시 지터 산식과 연산 결과까지 동일하다.
  */
 export function resolveStudioBrushTextureControlledDabDepthV1(
   settings: NormalizedStudioBrushTextureSettingsV1,
@@ -467,20 +508,10 @@ export function resolveStudioBrushTextureControlledDabDepthV1(
   dabIndex: number,
   sample?: StudioBrushTextureDepthControlSampleV1 | null,
 ): number {
-  const response = resolveStudioBrushTextureDepthControlResponseV1(
-    settings.depthControl,
-    sample,
-  );
-  if (response === null) return resolveStudioBrushTextureDabDepthV1(settings, strokeSeed, dabIndex);
-  const { depth, depthJitter, minimumDepth } = settings;
-  const jitterFactor =
-    depthJitter <= 0
-      ? 1
-      : Math.max(minimumDepth, 1 - depthJitter * (1 - dabUnitHash(strokeSeed, dabIndex)));
-  const control = settings.depthControl as NormalizedStudioBrushTextureDepthControlV1;
-  const controlFactor = 1 - control.strength * (1 - response);
-  const factor = Math.max(minimumDepth, jitterFactor * controlFactor);
-  return depth * clamp01(factor);
+  const controlFactor = resolveStudioBrushTextureDepthControlFactorV1(settings.depthControl, sample);
+  return controlFactor === null
+    ? resolveStudioBrushTextureDabDepthV1(settings, strokeSeed, dabIndex)
+    : resolveStudioBrushTextureFactoredDabDepthV1(settings, strokeSeed, dabIndex, controlFactor);
 }
 
 // ---------------------------------------------------------------------------
