@@ -8,6 +8,7 @@ import {
   CalendarClock,
   Eye,
   FileSpreadsheet,
+  Headphones,
   PenLine,
   Plus,
   Scissors,
@@ -21,6 +22,11 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { getLang, useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { Container } from "@/shared/components/section";
 import { LoadingState } from "@/shared/components/LoadingState";
@@ -48,6 +54,12 @@ import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav"
 import { buildEarlyAccessPoliciesCsv } from "./early-access-policies-csv";
 
 const DAY_PRESETS = [7, 14, 21, 30] as const;
+const EARLY_ACCESS_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["early-access"];
+const EARLY_ACCESS_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-production-serialization") ??
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 export type EarlyAccessListFilter = "all" | "enabled" | "disabled";
 
 export function CreatorEarlyAccessPage() {
@@ -62,6 +74,7 @@ export function CreatorEarlyAccessPage() {
   const [previewCuts, setPreviewCuts] = useState(String(DEFAULT_PREVIEW_CUT_COUNT));
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [guideAudioOpen, setGuideAudioOpen] = useState(false);
   const [policyFilter, setPolicyFilter] = useState<EarlyAccessListFilter>(() => {
     if (typeof window === "undefined") return "all";
     const raw = new URLSearchParams(window.location.search).get("eapFilter");
@@ -197,6 +210,46 @@ export function CreatorEarlyAccessPage() {
     );
   }
 
+  const pick = (ko: string, en: string) => (isKo ? ko : en);
+  const earlyAccessHero = (
+    <div className="mt-5">
+      <AtelierPageVisualHero
+        testId="creator-early-access-visual-hero"
+        imageSrc={EARLY_ACCESS_HERO.src}
+        imageAlt={pick(EARLY_ACCESS_HERO.altKo, EARLY_ACCESS_HERO.altEn)}
+        eyebrow={pick(EARLY_ACCESS_HERO.eyebrowKo, EARLY_ACCESS_HERO.eyebrowEn)}
+        title={pick(EARLY_ACCESS_HERO.titleKo, EARLY_ACCESS_HERO.titleEn)}
+        subtitle={t("paywall.creatorPage.subtitle")}
+        chips={EARLY_ACCESS_HERO.chips.map((chip) => ({
+          label: pick(chip.labelKo, chip.labelEn),
+          value: pick(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={pick("선공개 운영 안내 · 오디오 브리핑", "Early-access notes & audio briefing")}
+        disclosureCount={1}
+      >
+        <p className="m-0">{pick(EARLY_ACCESS_HERO.subtitleKo, EARLY_ACCESS_HERO.subtitleEn)}</p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-pressed={guideAudioOpen}
+            onClick={() => setGuideAudioOpen((open) => !open)}
+            className={`${HERO_MEDIA_BTN_CLASS} ${guideAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+          >
+            <Headphones size={14} aria-hidden="true" />
+            <span>{pick(EARLY_ACCESS_AUDIO_GUIDE.titleKo, EARLY_ACCESS_AUDIO_GUIDE.titleEn)}</span>
+          </button>
+        </div>
+        {guideAudioOpen ? (
+          <div className="rounded-xl border border-line bg-card p-2.5">
+            <audio controls preload="none" src={EARLY_ACCESS_AUDIO_GUIDE.src} aria-label={pick(EARLY_ACCESS_AUDIO_GUIDE.titleKo, EARLY_ACCESS_AUDIO_GUIDE.titleEn)} className="w-full">
+              <track kind="captions" src={EARLY_ACCESS_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={pick("한국어 자막", "Korean captions")} default />
+            </audio>
+          </div>
+        ) : null}
+      </AtelierPageVisualHero>
+    </div>
+  );
+
   if (!authenticated) {
     return (
       <Container className="py-10">
@@ -215,6 +268,7 @@ export function CreatorEarlyAccessPage() {
             {t("paywall.creatorPage.login")}
           </button>
         </div>
+        {earlyAccessHero}
       </Container>
     );
   }
@@ -231,7 +285,6 @@ export function CreatorEarlyAccessPage() {
             <CalendarClock className="h-6 w-6 text-accent" aria-hidden />
             {t("paywall.creatorPage.title")}
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-fg-3">{t("paywall.creatorPage.subtitle")}</p>
           {policies.length > 0 && (
             <p role="status" className="mt-3 inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold text-fg">
               <Zap className="h-4 w-4 text-accent" aria-hidden />
@@ -262,6 +315,8 @@ export function CreatorEarlyAccessPage() {
           </button>
         )}
       </header>
+
+      {earlyAccessHero}
 
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

@@ -11,6 +11,8 @@
  * 메시 빌더가 곱한다.
  */
 
+import { tryWasmBuildLift3dDepthField } from "../wasm64/scene3d-accelerator/scene3d-wasm64-lift3d-ops";
+
 import { clampStudioLift3dUnit as clamp01 } from "./studio-lift3d-contract";
 
 import type { StudioLift3dDepthProfile } from "./studio-lift3d-contract";
@@ -20,6 +22,8 @@ import type { StudioLift3dMask, StudioLift3dSampleGrid } from "./studio-lift3d-m
 const CHAMFER_ORTHOGONAL = 3;
 const CHAMFER_DIAGONAL = 4;
 const SLAB_BEVEL = 0.18;
+/** 실측 벤치마크 기준 24×24(576셀)부터 WASM64가 JS 대비 1.9~2.8배 빠르므로 기본 활성화 문턱으로 둔다. */
+export const STUDIO_LIFT3D_DEPTH_WASM_MIN_CELLS = 576;
 
 export interface StudioLift3dDepthField {
   readonly width: number;
@@ -40,6 +44,8 @@ export interface StudioLift3dDepthOptions {
   readonly edgeTaper?: number;
   /** 라플라시안 평활 반복 횟수. chamfer 특유의 능선을 지운다. */
   readonly smoothing?: number;
+  /** WASM64 가속 경로 선호 여부(`false`면 JS 강제, `true`면 소형 격자도 WASM 시도). */
+  readonly preferWasm?: boolean;
 }
 
 /**
@@ -207,6 +213,29 @@ export function buildStudioLift3dDepthField(
   const { cells, width, height } = mask;
   const size = width * height;
   const profile = options.profile ?? "round";
+
+  const gammaOpt = options.reliefGamma ?? 1;
+  const exactGamma = profile !== "relief" || gammaOpt === 1 || gammaOpt === 0.5 || gammaOpt === 2;
+  const useWasm = options.preferWasm !== false
+    && (options.preferWasm === true || (size >= STUDIO_LIFT3D_DEPTH_WASM_MIN_CELLS && exactGamma));
+  if (useWasm && width > 0 && height > 0) {
+    const wasm = tryWasmBuildLift3dDepthField({
+      cells,
+      width,
+      height,
+      luminance: profile === "relief" ? grid.luminance : null,
+      profile,
+      reliefGamma: options.reliefGamma,
+      invertRelief: options.invertRelief,
+      edgeTaper: options.edgeTaper,
+      smoothing: options.smoothing,
+      pinRim: profile !== "relief",
+    });
+    if (wasm !== null) {
+      return { width: wasm.width, height: wasm.height, heights: wasm.heights, maxDistance: wasm.maxDistance };
+    }
+  }
+
   const distance = studioLift3dDistanceField(cells, width, height);
   let maxDistance = 0;
   for (let index = 0; index < size; index += 1) {

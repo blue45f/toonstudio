@@ -9,6 +9,13 @@
 
 use studio_wasm_ffi_core::count_to_i32;
 
+use crate::lift3d_depth_and_symmetry::{
+    apply_lift3d_symmetry_heights_f64, build_lift3d_depth_field_f64,
+    find_lift3d_symmetry_axis_and_apply_f64, Lift3dDepthConfig, Lift3dDepthProfile,
+    LIFT3D_DEFAULT_CONFIDENT_SCORE, LIFT3D_FLAG_INVERT_RELIEF, LIFT3D_FLAG_PIN_RIM,
+    LIFT3D_FLAG_REQUIRE_CONFIDENT, LIFT3D_FLAG_RUN_APPLY_SYMMETRY, LIFT3D_FLAG_RUN_DEPTH,
+    LIFT3D_FLAG_RUN_FIND_SYMMETRY, LIFT3D_PARAMS_LEN, LIFT3D_SUMMARY_LEN,
+};
 use crate::lt_canonical_stages::{
     build_lt_outline_proximity, extract_lt_depth_edge_channels, extract_lt_normal_edges,
     normalize_webgpu_rgba_readback, stroke_lt_line_response, LT_DEPTH_FLAG_INCLUDE_CREASES,
@@ -641,5 +648,81 @@ pub unsafe extern "C" fn studio_scene3d_lt_fused_line_responses(
         )
         .map(count_to_i32)
         .map_err(map_kernel_error)
+    })
+}
+
+/// Lift3D 단일 호출 Zero-Copy 깊이장·챔퍼·평활화·대칭 FFI (`params`: 5×f64, `out_summary`: 6×f64).
+///
+/// # Safety
+/// 모든 비-null 포인터는 지정 길이·정렬·비중첩 유효 선형 메모리여야 한다.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn wasm_scene3d_lift3d_build_depth_and_symmetry(
+    width: u32,
+    height: u32,
+    cells_ptr: *const u8,
+    luminance_ptr: *const f64,
+    in_heights_ptr: *const f64,
+    profile_code: u32,
+    smoothing: u32,
+    flags: u32,
+    params_f64_ptr: *const f64,
+    out_heights_ptr: *mut f64,
+    out_summary_ptr: *mut f64,
+) -> i32 {
+    run_ffi(|| {
+        let run_depth = (flags & LIFT3D_FLAG_RUN_DEPTH) != 0;
+        let run_find = (flags & LIFT3D_FLAG_RUN_FIND_SYMMETRY) != 0;
+        let run_apply = (flags & LIFT3D_FLAG_RUN_APPLY_SYMMETRY) != 0;
+        if !run_depth && !run_find && !run_apply {
+            return Err(FFI_ERR_INVALID_PARAMETER);
+        }
+        let profile = Lift3dDepthProfile::from_u32(profile_code).ok_or(FFI_ERR_INVALID_PARAMETER)?;
+        let px = cmul(width as usize, height as usize)?;
+        let lum_len = if luminance_ptr.is_null() { 0 } else { px };
+        let in_h_len = if in_heights_ptr.is_null() { 0 } else { px };
+        let out_h_len = if run_depth || run_apply { px } else { 0 };
+        check_alias(&[
+            reg_r(cells_ptr, px)?, reg_r(luminance_ptr, lum_len)?, reg_r(in_heights_ptr, in_h_len)?,
+            reg_r(params_f64_ptr, LIFT3D_PARAMS_LEN)?, reg_w(out_heights_ptr, out_h_len)?,
+            reg_w(out_summary_ptr, LIFT3D_SUMMARY_LEN)?,
+        ])?;
+        // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
+        let (cells, lum, in_h, params, mut out_h, out_sum) = unsafe {
+            (
+                ro(cells_ptr, px), opt_ro(luminance_ptr, lum_len), opt_ro(in_heights_ptr, in_h_len),
+                ro(params_f64_ptr, LIFT3D_PARAMS_LEN), opt_rw(out_heights_ptr, out_h_len),
+                rw(out_summary_ptr, LIFT3D_SUMMARY_LEN),
+            )
+        };
+        out_sum.fill(0.0);
+        let (w, h) = (width as usize, height as usize);
+        if run_depth {
+            let cfg = Lift3dDepthConfig {
+                profile, relief_gamma: params[0], invert_relief: (flags & LIFT3D_FLAG_INVERT_RELIEF) != 0,
+                edge_taper: params[1], smoothing, pin_rim: (flags & LIFT3D_FLAG_PIN_RIM) != 0,
+            };
+            let dst = out_h.as_deref_mut().ok_or(FFI_ERR_INVALID_PARAMETER)?;
+            out_sum[0] = build_lift3d_depth_field_f64(cells, lum, w, h, &cfg, dst).map_err(map_kernel_error)?;
+        }
+        let thresh = if params[4] > 0.0 && params[4].is_finite() { params[4] } else { LIFT3D_DEFAULT_CONFIDENT_SCORE };
+        let src = if run_depth { None } else { in_h };
+        if run_find {
+            let dst = if run_apply { out_h.as_deref_mut() } else { None };
+            let sym = find_lift3d_symmetry_axis_and_apply_f64(
+                cells, w, h, src, dst, params[2], thresh, (flags & LIFT3D_FLAG_REQUIRE_CONFIDENT) != 0,
+            ).map_err(map_kernel_error)?;
+            out_sum[1] = sym.axis_x; out_sum[2] = sym.score;
+            out_sum[3] = f64::from(u8::from(sym.confident));
+            out_sum[4] = f64::from(u8::from(sym.found));
+            out_sum[5] = f64::from(u8::from(sym.applied));
+        } else if run_apply {
+            let dst = out_h.ok_or(FFI_ERR_INVALID_PARAMETER)?;
+            let applied = apply_lift3d_symmetry_heights_f64(cells, w, h, src, dst, params[3], params[2])
+                .map_err(map_kernel_error)?;
+            out_sum[1] = params[3];
+            out_sum[5] = f64::from(u8::from(applied));
+        }
+        Ok(count_to_i32(px))
     })
 }

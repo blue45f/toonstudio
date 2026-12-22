@@ -46,8 +46,14 @@ function exactBuffer(bytes: Uint8Array): ArrayBuffer {
 
 async function execute(request: StudioBg3dSkpWorkerConvertRequest): Promise<void> {
   try {
-    const { runStudioBg3dSkpConversion } = await import("./studio-bg3d-skp-worker-runtime");
-    const output = await runStudioBg3dSkpConversion(request.bytes, {
+    const runtime = await import("./studio-bg3d-skp-worker-runtime");
+    if (
+      Object.prototype.hasOwnProperty.call(runtime, "warmupStudioBg3dSkpWasmKernel")
+      && typeof runtime.warmupStudioBg3dSkpWasmKernel === "function"
+    ) {
+      void runtime.warmupStudioBg3dSkpWasmKernel();
+    }
+    const output = await runtime.runStudioBg3dSkpConversion(request.bytes, {
       execution: "worker",
       maxBytes: request.maxBytes,
       hooks: {

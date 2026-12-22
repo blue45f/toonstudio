@@ -7,6 +7,7 @@ import {
   Copy,
   ExternalLink,
   FileSpreadsheet,
+  Headphones,
   Library,
   LoaderCircle,
   ReceiptText,
@@ -27,6 +28,11 @@ import { buildMarketOrdersCsv } from "../models/market-orders-csv";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -69,6 +75,13 @@ const PAYMENT_METHOD_LABELS: Readonly<Record<string, readonly [string, string]>>
   virtual_account: ["가상계좌", "Virtual account"],
   mobile: ["휴대폰 결제", "Mobile"],
 };
+
+const ORDERS_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["market-orders"];
+const ORDERS_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-production-serialization") ??
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 function parseOrderFilter(raw: string | null): OrderFilterGroup {
   return raw === "completed" ||
@@ -115,6 +128,7 @@ export function MarketOrdersPage() {
   const [orderState, setOrderState] = useState<MarketOrdersState>(EMPTY_ORDERS_STATE);
   const [copiedOrderId, setCopiedOrderId] = useState<string | null>(null);
   const [failedOrderCopyId, setFailedOrderCopyId] = useState<string | null>(null);
+  const [ordersAudioOpen, setOrdersAudioOpen] = useState(false);
   const requestGenerationRef = useRef(0);
   const { orders, config, loading, error } = orderState.ownerId === userId
     ? orderState
@@ -305,24 +319,55 @@ export function MarketOrdersPage() {
     }
   }
 
+  const ordersVisualHero = (
+    <div className="mt-6">
+      <AtelierPageVisualHero
+        testId="market-orders-visual-hero"
+        imageSrc={ORDERS_HERO.src}
+        imageAlt={t(ORDERS_HERO.altKo, ORDERS_HERO.altEn)}
+        eyebrow={t(ORDERS_HERO.eyebrowKo, ORDERS_HERO.eyebrowEn)}
+        title={t(ORDERS_HERO.titleKo, ORDERS_HERO.titleEn)}
+        subtitle={t(ORDERS_HERO.subtitleKo, ORDERS_HERO.subtitleEn)}
+        chips={ORDERS_HERO.chips.map((chip) => ({ label: t(chip.labelKo, chip.labelEn), value: t(chip.valueKo, chip.valueEn) }))}
+        disclosureLabel={t("주문·권리 관리 오디오 브리핑", "Orders & rights audio briefing")}
+        disclosureCount={1}
+      >
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-pressed={ordersAudioOpen}
+            onClick={() => setOrdersAudioOpen((open) => !open)}
+            className={`${HERO_MEDIA_BTN_CLASS} ${ordersAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+          >
+            <Headphones size={14} aria-hidden="true" />
+            <span>{t(ORDERS_AUDIO_GUIDE.titleKo, ORDERS_AUDIO_GUIDE.titleEn)}</span>
+          </button>
+        </div>
+        {ordersAudioOpen ? (
+          <div className="rounded-xl border border-line bg-card p-2.5">
+            <audio controls preload="none" src={ORDERS_AUDIO_GUIDE.src} aria-label={t(ORDERS_AUDIO_GUIDE.titleKo, ORDERS_AUDIO_GUIDE.titleEn)} className="w-full">
+              <track kind="captions" src={ORDERS_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={t("한국어 자막", "Korean captions")} default />
+            </audio>
+          </div>
+        ) : null}
+      </AtelierPageVisualHero>
+    </div>
+  );
+
   return (
     <Container size="wide" className="py-7 sm:py-10">
       <MarketNavHeader />
 
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-6">
         <div>
-          <p className="eyebrow text-accent">Orders & Entitlements</p>
           <div className="mt-1 flex items-center gap-2">
             <ReceiptText className="size-5 text-accent" aria-hidden="true" />
             <h1 className="text-xl font-bold text-fg sm:text-2xl">
               {t("주문·결제 내역", "Orders & Receipts")}
             </h1>
           </div>
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-fg-2">
-            {t(
-              "유료 소재의 주문 상태와 영수증을 확인하세요. 현재 사용할 수 있는 소재는 내 소재에서 확인할 수 있어요.",
-              "Review paid asset orders and receipts. Check My Assets for the resources available to you.",
-            )}
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+            {t("결제한 유료 소재의 주문 상태와 영수증을 확인해요.", "Review paid asset order status and receipts.")}
           </p>
           {config?.policyNotice ? (
             <p className="mt-2 text-xs text-fg-3">{config.policyNotice}</p>
@@ -374,31 +419,25 @@ export function MarketOrdersPage() {
           </p>
         </div>
       ) : !userId ? (
-        <section className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
-          <ReceiptText className="mx-auto size-10 text-fg-3" aria-hidden="true" />
-          <h2 className="mt-3 text-base font-bold text-fg">
-            {t("로그인 후 주문·결제 내역을 확인할 수 있어요", "Sign in to view your orders & receipts")}
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
-            {t(
-              "주문 원장과 영수증은 계정 단위로 보호돼요. 로그인하면 구매한 유료 소재와 영수증을 바로 조회할 수 있어요.",
-              "Order ledgers and receipts are protected per account. Sign in to view your purchases and receipts.",
-            )}
-          </p>
-          <button
-            type="button"
-            onClick={() =>
-              requestAuthModalOpen({
-                reason: "protected-action",
-                source: "market-orders",
-                mode: "login",
-              })
-            }
-            className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11" })}
-          >
-            {t("로그인하기", "Sign in")}
-          </button>
-        </section>
+        <>
+          <section className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
+            <ReceiptText className="mx-auto size-10 text-fg-3" aria-hidden="true" />
+            <h2 className="mt-3 text-base font-bold text-fg">
+              {t("로그인 후 주문·결제 내역을 확인할 수 있어요", "Sign in to view your orders & receipts")}
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
+              {t("로그인하면 계정별로 보호된 유료 소재 주문과 영수증을 조회할 수 있어요.", "Sign in to view account-protected asset orders and receipts.")}
+            </p>
+            <button
+              type="button"
+              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-orders", mode: "login" })}
+              className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11" })}
+            >
+              {t("로그인하기", "Sign in")}
+            </button>
+          </section>
+          {ordersVisualHero}
+        </>
       ) : (
         <>
           <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -536,12 +575,9 @@ export function MarketOrdersPage() {
                   ? t("아직 결제한 마켓 주문 내역이 없어요", "No market orders yet")
                   : t("선택한 조건에 맞는 주문이 없어요", "No orders match your filter")}
               </h2>
-              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-fg-2 sm:text-sm">
+              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-fg-2 [word-break:keep-all] sm:text-sm">
                 {orders.length === 0
-                  ? t(
-                    "무료 공개 소재는 결제 없이 내 소재(/market/library)에 바로 담기며, 유료 소재를 결제하면 이곳에 주문번호와 영수증이 기록돼요.",
-                    "Free resources go straight to My Assets without checkout; paid package orders and receipts appear here.",
-                  )
+                  ? t("유료 소재를 결제하면 주문번호와 영수증이 이곳에 기록돼요.", "Paid package orders and receipts appear here after checkout.")
                   : t("상태 필터나 검색어를 초기화해 전체 주문을 확인해 보세요.", "Reset your status filter or search query.")}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -687,6 +723,7 @@ export function MarketOrdersPage() {
               })}
             </ul>
           )}
+          {ordersVisualHero}
         </>
       )}
     </Container>

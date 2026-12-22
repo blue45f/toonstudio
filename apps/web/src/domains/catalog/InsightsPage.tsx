@@ -8,13 +8,19 @@ import { InsightsExecutiveAudioVisualHud } from "./insights-components/InsightsE
 import { Panel } from "./insights-components/panel";
 import { TagCloud } from "./insights-components/tag-cloud";
 
-import { ArrowRight, Check, Copy, Download } from "lucide-react";
+import { ArrowRight, Check, Copy, Download, Film, Headphones, Play, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import type { getInsightsData } from "@/shared/lib/server/insights";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { CountUp } from "@/shared/components/count-up";
 import { Container } from "@/shared/components/section";
 import { SectionArt } from "@/shared/components/section-art";
@@ -29,6 +35,15 @@ import Link from "@/shared/navigation/router-link";
 import { useApiResource } from "@/platform/use-api-resource";
 
 type InsightsData = Awaited<ReturnType<typeof getInsightsData>>;
+
+const INSIGHTS_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["catalog-insights"];
+const INSIGHTS_VIDEO_OVERVIEW =
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5.find((item) => item.id === "nbvid-catalog-reading")
+  ?? NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5[0];
+const INSIGHTS_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-discover-ranking-cuts")
+  ?? NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const INSIGHTS_VIDEO_CAPTIONS_SRC = "data:text/vtt;charset=utf-8,WEBVTT";
 
 function escapeCsvField(raw: string | number): string {
   const str = String(raw).replace(/\r?\n/g, " ");
@@ -81,9 +96,12 @@ function InsightsPageHeading() {
 }
 
 export function InsightsPage() {
+  useBilingualI18nRevision();
   const b = useBilingual("domains.catalog.InsightsPage");
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const [exportedCsv, setExportedCsv] = useState(false);
+  const [heroVideoOpen, setHeroVideoOpen] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const { data, loading, error, reload } = useApiResource<InsightsData>(
     "/api/insights",
@@ -282,6 +300,110 @@ export function InsightsPage() {
       </section>
 
       <Container size="wide" className="py-5 sm:py-6">
+        <div className="mb-5">
+          <AtelierPageVisualHero
+            testId="insights-atelier-visual-hero"
+            imageSrc={INSIGHTS_HERO.src}
+            imageAlt={b(INSIGHTS_HERO.altKo, INSIGHTS_HERO.altEn)}
+            eyebrow={b(INSIGHTS_HERO.eyebrowKo, INSIGHTS_HERO.eyebrowEn)}
+            title={b(INSIGHTS_HERO.titleKo, INSIGHTS_HERO.titleEn)}
+            subtitle={b(INSIGHTS_HERO.subtitleKo, INSIGHTS_HERO.subtitleEn)}
+            chips={INSIGHTS_HERO.chips.map((chip) => ({
+              label: b(chip.labelKo, chip.labelEn),
+              value: b(chip.valueKo, chip.valueEn),
+            }))}
+            disclosureLabel={b("트렌드 동영상 개요 · 오디오 브리핑", "Trend video overview & audio briefing")}
+            disclosureCount={2}
+          >
+            <p className="m-0">
+              {b(
+                "장르 분포·평점 흐름·가격 모델 차트를 읽기 전에 짧은 동영상 개요나 오디오 브리핑을 선택해 재생할 수 있어요.",
+                "Play the short video walkthrough or audio briefing on demand alongside the genre, rating, and pricing charts.",
+              )}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {INSIGHTS_VIDEO_OVERVIEW ? (
+                <button
+                  type="button"
+                  data-testid="insights-video-brief-toggle"
+                  aria-pressed={heroVideoOpen}
+                  onClick={() => setHeroVideoOpen((open) => !open)}
+                  className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                    heroVideoOpen
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                  }`}
+                >
+                  {heroVideoOpen ? <X size={14} aria-hidden="true" className="shrink-0" /> : <Play size={14} aria-hidden="true" className="shrink-0" />}
+                  <Film size={14} aria-hidden="true" className="shrink-0" />
+                  <span>
+                    {heroVideoOpen
+                      ? b("동영상 개요 닫기", "Close video overview")
+                      : `${b(INSIGHTS_VIDEO_OVERVIEW.titleKo, INSIGHTS_VIDEO_OVERVIEW.titleEn)} (${INSIGHTS_VIDEO_OVERVIEW.durationLabel})`}
+                  </span>
+                </button>
+              ) : null}
+              {INSIGHTS_AUDIO_GUIDE ? (
+                <button
+                  type="button"
+                  data-testid="insights-audio-guide-toggle"
+                  aria-pressed={heroAudioOpen}
+                  onClick={() => setHeroAudioOpen((open) => !open)}
+                  className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                    heroAudioOpen
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                  }`}
+                >
+                  {heroAudioOpen ? <X size={14} aria-hidden="true" className="shrink-0" /> : <Play size={14} aria-hidden="true" className="shrink-0" />}
+                  <Headphones size={14} aria-hidden="true" className="shrink-0" />
+                  <span>
+                    {heroAudioOpen
+                      ? b("오디오 가이드 닫기", "Close audio guide")
+                      : b(INSIGHTS_AUDIO_GUIDE.titleKo, INSIGHTS_AUDIO_GUIDE.titleEn)}
+                  </span>
+                </button>
+              ) : null}
+            </div>
+            {heroVideoOpen && INSIGHTS_VIDEO_OVERVIEW ? (
+              <video
+                controls
+                playsInline
+                preload="none"
+                poster={INSIGHTS_VIDEO_OVERVIEW.posterSrc}
+                src={INSIGHTS_VIDEO_OVERVIEW.videoSrc}
+                aria-label={b(INSIGHTS_VIDEO_OVERVIEW.titleKo, INSIGHTS_VIDEO_OVERVIEW.titleEn)}
+                className="aspect-video w-full max-w-md rounded-lg border border-line bg-card"
+              >
+                <track
+                  kind="captions"
+                  src={INSIGHTS_VIDEO_CAPTIONS_SRC}
+                  srcLang="ko"
+                  label={b("한국어 자막", "Korean captions")}
+                  default
+                />
+              </video>
+            ) : null}
+            {heroAudioOpen && INSIGHTS_AUDIO_GUIDE ? (
+              <audio
+                controls
+                preload="none"
+                src={INSIGHTS_AUDIO_GUIDE.src}
+                aria-label={b(INSIGHTS_AUDIO_GUIDE.titleKo, INSIGHTS_AUDIO_GUIDE.titleEn)}
+                className="w-full"
+              >
+                <track
+                  kind="captions"
+                  src={INSIGHTS_AUDIO_GUIDE.captionsSrc}
+                  srcLang="ko"
+                  label={b("한국어 자막", "Korean captions")}
+                  default
+                />
+              </audio>
+            ) : null}
+          </AtelierPageVisualHero>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
           <Panel
             className="lg:col-span-3 lg:row-span-2"

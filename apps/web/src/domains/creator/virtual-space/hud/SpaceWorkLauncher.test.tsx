@@ -16,7 +16,7 @@ function seedManuscript(id: string, openedAt: string) {
   createStudioProject(localStorage, { id, title: `작품 ${id}`, kind: "webtoon" });
   createStudioProjectDocument(localStorage, id, { id: "page", title: "원고", kind: "webtoon" });
   markStudioProjectOpened(localStorage, id, "page", { at: openedAt });
-  writeStudioExactResumeContext(localStorage, { projectId: id, documentId: "page", workspace: "draw", zoom: 2 });
+  writeStudioExactResumeContext(localStorage, { projectId: id, documentId: "page", workspace: "draw", zoom: 2, selectedElementIds: ["panel-1"] });
 }
 
 function Launcher({ personal, initiallyOpen = false }: { readonly personal: boolean; readonly initiallyOpen?: boolean }) {
@@ -41,7 +41,7 @@ describe("가상 스튜디오에서 원고 이어하기", () => {
     render(<MemoryRouter><Launcher personal /></MemoryRouter>);
     fireEvent.click(screen.getByRole("button", { name: "작업 시작" }));
     expect(screen.getByTestId("current-route").textContent).toBe("/");
-    const resume = screen.getByRole("button", { name: /최근 원고 이어하기.*작품 recent.*200%/u });
+    const resume = screen.getByRole("button", { name: /최근 원고 이어하기.*작품 recent.*원고 · 선택 1개/u });
     fireEvent.click(resume);
     expect(screen.getByTestId("current-route").textContent).toBe("/studio/p/recent/d/page?resume=latest&workspace=draw");
   });

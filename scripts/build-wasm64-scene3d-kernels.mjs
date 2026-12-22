@@ -44,7 +44,7 @@ export const PUBLIC_WASM32_PATH = join(
 export const EXPECTED_ABI_VERSION = 1;
 export const EXPECTED_CAPABILITIES_MASK = 0x1f;
 export const EXPECTED_EXT_CAPABILITIES_MASK = 0x1f;
-export const MAX_WASM_BYTE_LENGTH = 160 * 1024;
+export const MAX_WASM_BYTE_LENGTH = 192 * 1024;
 const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "\\Users\\"]);
 
 export const REQUIRED_WASM_EXPORTS = Object.freeze([
@@ -84,6 +84,8 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_hybrid_sculpt_deform_f32",
   "wasm_scene3d_solve_batch_two_bone_ik_f32",
   "wasm_scene3d_distribute_quat_twist_and_gaze_f32",
+  "studio_scene3d_lt_fused_line_responses",
+  "wasm_scene3d_lift3d_build_depth_and_symmetry",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -475,6 +477,39 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     h.free(prPtr, 16);
     h.free(ikInPtr, 16 * 4);
     h.free(ikOutPtr, 18 * 4);
+  }
+
+  // 7. Lift3D 원샷 깊이장 + 대칭 축 탐색/혼합 스모크
+  const lCellsPtr = h.alloc(49);
+  const lParamsPtr = h.alloc(5 * 8);
+  const lHeightsPtr = h.alloc(49 * 8);
+  const lSumPtr = h.alloc(6 * 8);
+  try {
+    const lCells = new Uint8Array(exportsObj.memory.buffer, h.off(lCellsPtr), 49);
+    lCells.fill(0);
+    for (let y = 1; y <= 5; y += 1) {
+      for (let x = 1; x <= 5; x += 1) lCells[y * 7 + x] = 1;
+    }
+    new Float64Array(exportsObj.memory.buffer, h.off(lParamsPtr), 5).set([1, 0, 0.7, 0, 0.82]);
+    const processed = Number(exportsObj.wasm_scene3d_lift3d_build_depth_and_symmetry(
+      7, 7, lCellsPtr, h.nullPtr, h.nullPtr, 0, 2, (1 | 2 | 4 | 16 | 32), lParamsPtr, lHeightsPtr, lSumPtr,
+    ));
+    assert.equal(processed, 49);
+    const lSum = new Float64Array(exportsObj.memory.buffer, h.off(lSumPtr), 6);
+    assert.ok(Math.abs(lSum[0] - 3.0) < 1e-9, "5x5 정사각형 내접 최대 거리 = 3");
+    assert.equal(lSum[1], 3.0, "대칭 축 x = 3");
+    assert.equal(lSum[2], 1.0, "완전 대칭 IoU = 1");
+    assert.equal(lSum[3], 1.0, "confident = 1");
+    assert.equal(lSum[4], 1.0, "has_axis = 1");
+    assert.equal(lSum[5], 1.0, "symmetry_applied = 1");
+    const lHeights = new Float64Array(exportsObj.memory.buffer, h.off(lHeightsPtr), 49);
+    assert.equal(lHeights[1 * 7 + 1], 0);
+    assert.ok(lHeights[3 * 7 + 3] > 0.8 && lHeights[3 * 7 + 3] <= 1.0);
+  } finally {
+    h.free(lCellsPtr, 49);
+    h.free(lParamsPtr, 5 * 8);
+    h.free(lHeightsPtr, 49 * 8);
+    h.free(lSumPtr, 6 * 8);
   }
 }
 

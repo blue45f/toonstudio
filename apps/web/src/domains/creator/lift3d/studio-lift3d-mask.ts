@@ -77,51 +77,77 @@ export function resampleStudioLift3dImage(
   source: StudioLift3dSourceImage,
   resolution: number,
 ): StudioLift3dSampleGrid {
-  const longest = Math.max(source.width, source.height);
+  const srcWidth = source.width;
+  const srcHeight = source.height;
+  const longest = Math.max(srcWidth, srcHeight);
   const scale = Math.min(1, resolution / longest);
-  const width = Math.max(2, Math.round(source.width * scale));
-  const height = Math.max(2, Math.round(source.height * scale));
+  const width = Math.max(2, Math.round(srcWidth * scale));
+  const height = Math.max(2, Math.round(srcHeight * scale));
   const cells = width * height;
   const color = new Float64Array(cells * 3);
   const alpha = new Float64Array(cells);
   const luminance = new Float64Array(cells);
   const { pixels } = source;
+  const srcRowStride = srcWidth * 4;
 
+  // 열 경계와 바이트 오프셋을 행 루프 밖에서 한 번만 계산해 width × height 중복 나눗셈을 제거한다.
+  const xStartBytes = new Int32Array(width);
+  const xEndBytes = new Int32Array(width);
+  const xCounts = new Int32Array(width);
+  for (let gx = 0; gx < width; gx += 1) {
+    const x0 = Math.floor((gx * srcWidth) / width);
+    const x1 = Math.max(x0 + 1, Math.floor(((gx + 1) * srcWidth) / width));
+    xStartBytes[gx] = x0 * 4;
+    xEndBytes[gx] = x1 * 4;
+    xCounts[gx] = x1 - x0;
+  }
+
+  let index = 0;
+  let colorOffset = 0;
   for (let gy = 0; gy < height; gy += 1) {
-    const y0 = Math.floor((gy * source.height) / height);
-    const y1 = Math.max(y0 + 1, Math.floor(((gy + 1) * source.height) / height));
+    const y0 = Math.floor((gy * srcHeight) / height);
+    const y1 = Math.max(y0 + 1, Math.floor(((gy + 1) * srcHeight) / height));
+    const yCount = y1 - y0;
+    const rowStartByte = y0 * srcRowStride;
+    const rowEndByte = y1 * srcRowStride;
+
     for (let gx = 0; gx < width; gx += 1) {
-      const x0 = Math.floor((gx * source.width) / width);
-      const x1 = Math.max(x0 + 1, Math.floor(((gx + 1) * source.width) / width));
+      const xb0 = xStartBytes[gx]!;
+      const xb1 = xEndBytes[gx]!;
+      const samples = yCount * xCounts[gx]!;
       let sumA = 0;
       let sumR = 0;
       let sumG = 0;
       let sumB = 0;
-      let samples = 0;
-      for (let sy = y0; sy < y1; sy += 1) {
-        const rowOffset = sy * source.width;
-        for (let sx = x0; sx < x1; sx += 1) {
-          const p = (rowOffset + sx) * 4;
-          const a = pixels[p + 3]! / 255;
-          sumA += a;
-          sumR += (pixels[p]! / 255) * a;
-          sumG += (pixels[p + 1]! / 255) * a;
-          sumB += (pixels[p + 2]! / 255) * a;
-          samples += 1;
+      for (let rowByte = rowStartByte; rowByte < rowEndByte; rowByte += srcRowStride) {
+        const pEnd = rowByte + xb1;
+        for (let p = rowByte + xb0; p < pEnd; p += 4) {
+          const aByte = pixels[p + 3]!;
+          if (aByte === 0) continue;
+          sumA += aByte;
+          sumR += pixels[p]! * aByte;
+          sumG += pixels[p + 1]! * aByte;
+          sumB += pixels[p + 2]! * aByte;
         }
       }
-      const index = gy * width + gx;
-      const meanAlpha = samples === 0 ? 0 : sumA / samples;
       // 완전 투명한 셀은 색을 정의할 수 없다. 중립 회색으로 두면 relief 깊이가 튀지 않는다.
-      const inverse = sumA > 1e-9 ? 1 / sumA : 0;
-      const r = inverse === 0 ? 0.5 : sumR * inverse;
-      const g = inverse === 0 ? 0.5 : sumG * inverse;
-      const b = inverse === 0 ? 0.5 : sumB * inverse;
-      color[index * 3] = r;
-      color[index * 3 + 1] = g;
-      color[index * 3 + 2] = b;
+      const meanAlpha = samples === 0 ? 0 : sumA / (samples * 255);
+      let r = 0.5;
+      let g = 0.5;
+      let b = 0.5;
+      if (sumA > 0) {
+        const denom = sumA * 255;
+        r = sumR / denom;
+        g = sumG / denom;
+        b = sumB / denom;
+      }
+      color[colorOffset] = r;
+      color[colorOffset + 1] = g;
+      color[colorOffset + 2] = b;
       alpha[index] = meanAlpha;
       luminance[index] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      index += 1;
+      colorOffset += 3;
     }
   }
 
