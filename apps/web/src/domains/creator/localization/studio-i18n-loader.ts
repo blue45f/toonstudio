@@ -80,6 +80,8 @@ export const STUDIO_I18N_ASSET_LOCALES = [
 ] as const;
 export const STUDIO_I18N_MAX_ASSET_CHARACTERS = 512_000;
 export const STUDIO_I18N_MAX_ENTRY_COUNT = 2_000;
+export const STUDIO_I18N_MAX_BUNDLE_CHARACTERS = 2_097_152;
+export const STUDIO_I18N_MAX_BUNDLE_ENTRY_COUNT = 8_000;
 export const STUDIO_I18N_MAX_VALUE_CHARACTERS = 4_000;
 
 export type StudioI18nAssetLocale =
@@ -90,9 +92,11 @@ export type StudioI18nDictionary = Readonly<Record<string, string>>;
 export interface StudioI18nLoaderOptions {
   readonly fetchImpl?: typeof fetch;
   readonly baseUrl?: string;
+  readonly preferBundle?: boolean;
 }
 
 const pendingLoads = new Map<string, Promise<void>>();
+const unavailableBundleLocales = new Set<string>();
 
 function normalizedBaseUrl(baseUrl: string): string {
   return baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
@@ -106,10 +110,19 @@ export function studioI18nAssetUrl(
   return `${normalizedBaseUrl(baseUrl)}i18n/studio/${namespace}/${locale}.json`;
 }
 
-export function parseStudioI18nDictionary(
+export function studioI18nBundleUrl(
+  locale: string,
+  baseUrl = import.meta.env.BASE_URL,
+): string {
+  return `${normalizedBaseUrl(baseUrl)}i18n/studio/${locale}.json`;
+}
+
+function parseStudioI18nDictionaryWithLimits(
   source: string,
+  maxCharacters: number,
+  maxEntryCount: number,
 ): StudioI18nDictionary | null {
-  if (source.length === 0 || source.length > STUDIO_I18N_MAX_ASSET_CHARACTERS) {
+  if (source.length === 0 || source.length > maxCharacters) {
     return null;
   }
 
@@ -128,7 +141,7 @@ export function parseStudioI18nDictionary(
   }
 
   const entries = Object.entries(parsed);
-  if (entries.length === 0 || entries.length > STUDIO_I18N_MAX_ENTRY_COUNT) {
+  if (entries.length === 0 || entries.length > maxEntryCount) {
     return null;
   }
   const dictionary: Record<string, string> = Object.create(null);
@@ -146,6 +159,26 @@ export function parseStudioI18nDictionary(
   return Object.freeze(dictionary);
 }
 
+export function parseStudioI18nDictionary(
+  source: string,
+): StudioI18nDictionary | null {
+  return parseStudioI18nDictionaryWithLimits(
+    source,
+    STUDIO_I18N_MAX_ASSET_CHARACTERS,
+    STUDIO_I18N_MAX_ENTRY_COUNT,
+  );
+}
+
+export function parseStudioI18nBundleDictionary(
+  source: string,
+): StudioI18nDictionary | null {
+  return parseStudioI18nDictionaryWithLimits(
+    source,
+    STUDIO_I18N_MAX_BUNDLE_CHARACTERS,
+    STUDIO_I18N_MAX_BUNDLE_ENTRY_COUNT,
+  );
+}
+
 export async function loadStudioI18nLocale(
   locale: string,
   options: StudioI18nLoaderOptions = {},
@@ -159,11 +192,39 @@ export async function loadStudioI18nLocale(
   const existing = pendingLoads.get(assetLocale);
   if (existing) return existing;
 
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const fetchImpl = options.fetchImpl ?? (typeof globalThis.fetch === "function" ? globalThis.fetch.bind(globalThis) : undefined);
   if (typeof fetchImpl !== "function") {
     throw new Error("Studio translation assets require the Fetch API.");
   }
+  const bundleKey = `${options.baseUrl ?? import.meta.env.BASE_URL}|${assetLocale}`;
+  const tryBundleFirst = (options.preferBundle ?? (options.fetchImpl === undefined))
+    && !unavailableBundleLocales.has(bundleKey);
+  const registerDictionary = (entries: StudioI18nDictionary) => {
+    if (registerI18nLocaleEntries(assetLocale, entries)) markAuthoredI18nDictionaryLoaded(assetLocale);
+    if (locale !== assetLocale && registerI18nLocaleEntries(locale, entries)) {
+      markAuthoredI18nDictionaryLoaded(locale);
+    }
+  };
   const job = (async () => {
+    if (tryBundleFirst) {
+      try {
+        const response = await fetchImpl(
+          studioI18nBundleUrl(assetLocale, options.baseUrl),
+          { cache: "force-cache", credentials: "same-origin" },
+        );
+        if (response.status === 404) {
+          unavailableBundleLocales.add(bundleKey);
+        } else if (response.ok) {
+          const dictionary = parseStudioI18nBundleDictionary(await response.text());
+          if (dictionary) {
+            registerDictionary(dictionary);
+            return;
+          }
+        }
+      } catch {
+        // 단일 번들 요청 실패 시 기존 네임스페이스 분할 로드로 폴백한다.
+      }
+    }
     // All namespace requests in flight together. Awaiting inside the loop made the Studio
     // route block on 23 sequential round-trips before it could commit.
     const dictionaries = await Promise.all(
@@ -187,10 +248,7 @@ export async function loadStudioI18nLocale(
     // Merged in manifest order so the result never depends on response arrival order.
     const merged: Record<string, string> = {};
     for (const dictionary of dictionaries) Object.assign(merged, dictionary);
-    if (registerI18nLocaleEntries(assetLocale, merged)) markAuthoredI18nDictionaryLoaded(assetLocale);
-    if (locale !== assetLocale && registerI18nLocaleEntries(locale, merged)) {
-      markAuthoredI18nDictionaryLoaded(locale);
-    }
+    registerDictionary(merged);
   })();
 
   pendingLoads.set(assetLocale, job);

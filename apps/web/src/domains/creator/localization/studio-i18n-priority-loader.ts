@@ -12,9 +12,11 @@ import {
 } from "@/shared/lib/i18n-intl-utils";
 
 import {
+  parseStudioI18nBundleDictionary,
   parseStudioI18nDictionary,
   STUDIO_I18N_ASSET_LOCALES,
   studioI18nAssetUrl,
+  studioI18nBundleUrl,
   type StudioI18nDictionary,
 } from "./studio-i18n-loader";
 
@@ -58,6 +60,7 @@ export interface StudioI18nPriorityLoaderOptions {
   readonly fetchImpl?: typeof fetch;
   readonly baseUrl?: string;
   readonly signal?: AbortSignal;
+  readonly preferBundle?: boolean;
   /** Test/host override. An empty array disables retry after the first attempt. */
   readonly deferredRetryDelaysMs?: readonly number[];
 }
@@ -84,6 +87,36 @@ interface IdleScheduler {
 
 const pendingNamespaceLoads = new Map<string, Promise<NamespaceLoadResult>>();
 const resolvedNamespaceLoads = new Set<string>();
+const pendingBundleLoads = new Map<string, Promise<StudioI18nDictionary | null>>();
+const resolvedBundleDictionaries = new Map<string, StudioI18nDictionary>();
+const unavailableBundleLocales = new Set<string>();
+
+function resolveBoundFetch(fetchImpl: typeof fetch | undefined): typeof fetch | undefined {
+  if (fetchImpl) return fetchImpl;
+  return typeof globalThis.fetch === "function" ? globalThis.fetch.bind(globalThis) : undefined;
+}
+
+function waitForBundleWithAbort(
+  job: Promise<StudioI18nDictionary | null>,
+  signal: AbortSignal | undefined,
+): Promise<StudioI18nDictionary | null> {
+  if (!signal) return job;
+  if (signal.aborted) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const onAbort = () => resolve(null);
+    signal.addEventListener("abort", onAbort, { once: true });
+    void job.then(
+      (result) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(result);
+      },
+      () => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(null);
+      },
+    );
+  });
+}
 
 function resolveStudioAssetLocale(locale: string): string {
   const supported = STUDIO_I18N_ASSET_LOCALES as readonly string[];
@@ -114,6 +147,93 @@ function namespaceLoadKey(
   return `${baseUrl ?? import.meta.env.BASE_URL}|${assetLocale}|${namespace}`;
 }
 
+function bundleLoadKey(
+  assetLocale: string,
+  baseUrl: string | undefined,
+): string {
+  return `${baseUrl ?? import.meta.env.BASE_URL}|${assetLocale}`;
+}
+
+function markAllNamespacesResolved(
+  assetLocale: string,
+  baseUrl: string | undefined,
+): void {
+  for (const namespace of STUDIO_I18N_NAMESPACES) {
+    resolvedNamespaceLoads.add(namespaceLoadKey(assetLocale, namespace, baseUrl));
+  }
+}
+
+function applyLoadedStudioI18nEntries(
+  requestedLocale: string,
+  assetLocale: string,
+  entries: StudioI18nDictionary,
+): void {
+  // 화면을 그린 뒤 도착한 사전이면 번역기 참조를 바꿔 기억해 둔 대체 문구를 다시 계산하게 한다.
+  const assetChanged = assetLocale === "en"
+    ? registerI18nEnglishSourceEntries(entries)
+    : registerI18nLocaleEntries(assetLocale, entries);
+  if (assetChanged) markAuthoredI18nDictionaryLoaded(assetLocale);
+  const normalizedRequestedLocale = normalizeLocaleCode(requestedLocale);
+  if (
+    normalizedRequestedLocale
+    && normalizedRequestedLocale !== assetLocale
+    && registerI18nLocaleEntries(normalizedRequestedLocale, entries)
+  ) {
+    markAuthoredI18nDictionaryLoaded(normalizedRequestedLocale);
+  }
+  triggerTranslationBundleUpdate();
+}
+
+async function fetchStudioBundle(
+  assetLocale: string,
+  options: StudioI18nPriorityLoaderOptions,
+): Promise<StudioI18nDictionary | null> {
+  const key = bundleLoadKey(assetLocale, options.baseUrl);
+  if (unavailableBundleLocales.has(key)) return null;
+
+  const fetchImpl = resolveBoundFetch(options.fetchImpl);
+  if (typeof fetchImpl !== "function" || options.signal?.aborted) {
+    return null;
+  }
+
+  let job = pendingBundleLoads.get(key);
+  if (!job) {
+    job = (async (): Promise<StudioI18nDictionary | null> => {
+      try {
+        const response = await fetchImpl(
+          studioI18nBundleUrl(assetLocale, options.baseUrl),
+          {
+            cache: "force-cache",
+            credentials: "same-origin",
+          },
+        );
+        if (response.status === 404) {
+          unavailableBundleLocales.add(key);
+          return null;
+        }
+        if (!response.ok) return null;
+
+        const dictionary = parseStudioI18nBundleDictionary(await response.text());
+        if (!dictionary) return null;
+
+        resolvedBundleDictionaries.set(key, dictionary);
+        markAllNamespacesResolved(assetLocale, options.baseUrl);
+        return dictionary;
+      } catch {
+        return null;
+      }
+    })();
+    pendingBundleLoads.set(key, job);
+    void job.finally(() => {
+      if (pendingBundleLoads.get(key) === job) {
+        pendingBundleLoads.delete(key);
+      }
+    });
+  }
+
+  return waitForBundleWithAbort(job, options.signal);
+}
+
 async function fetchStudioNamespace(
   assetLocale: string,
   namespace: StudioI18nNamespace,
@@ -122,7 +242,7 @@ async function fetchStudioNamespace(
   const key = namespaceLoadKey(assetLocale, namespace, options.baseUrl);
   if (resolvedNamespaceLoads.has(key)) return { status: "cached" };
 
-  const fetchImpl = options.fetchImpl ?? globalThis.fetch;
+  const fetchImpl = resolveBoundFetch(options.fetchImpl);
   if (typeof fetchImpl !== "function" || options.signal?.aborted) {
     return { status: "failed" };
   }
@@ -176,6 +296,41 @@ export async function loadStudioI18nNamespaces(
   registerManagedStudioI18nLocale(requestedLocale, assetLocale);
 
   const uniqueNamespaces = [...new Set(namespaces)];
+  const tryBundleFirst = options.preferBundle ?? (options.fetchImpl === undefined);
+  const bundleKey = bundleLoadKey(assetLocale, options.baseUrl);
+  if (uniqueNamespaces.length > 0 && tryBundleFirst) {
+    const cachedBundle = resolvedBundleDictionaries.get(bundleKey);
+    if (cachedBundle) {
+      applyLoadedStudioI18nEntries(requestedLocale, assetLocale, cachedBundle);
+      return Object.freeze({
+        requestedLocale,
+        assetLocale,
+        loadedNamespaces: Object.freeze(uniqueNamespaces),
+        failedNamespaces: Object.freeze([]),
+      });
+    }
+    if (!unavailableBundleLocales.has(bundleKey)) {
+      const bundle = await fetchStudioBundle(assetLocale, options);
+      if (bundle) {
+        applyLoadedStudioI18nEntries(requestedLocale, assetLocale, bundle);
+        return Object.freeze({
+          requestedLocale,
+          assetLocale,
+          loadedNamespaces: Object.freeze(uniqueNamespaces),
+          failedNamespaces: Object.freeze([]),
+        });
+      }
+      if (options.signal?.aborted) {
+        return Object.freeze({
+          requestedLocale,
+          assetLocale,
+          loadedNamespaces: Object.freeze([]),
+          failedNamespaces: Object.freeze(uniqueNamespaces),
+        });
+      }
+    }
+  }
+
   const results = await Promise.all(
     uniqueNamespaces.map(async (namespace) => ({
       namespace,
@@ -199,20 +354,7 @@ export async function loadStudioI18nNamespaces(
   }
 
   if (Object.keys(merged).length > 0) {
-    // 화면을 그린 뒤 도착한 사전이면 번역기 참조를 바꿔 기억해 둔 대체 문구를 다시 계산하게 한다.
-    const assetChanged = assetLocale === "en"
-      ? registerI18nEnglishSourceEntries(merged)
-      : registerI18nLocaleEntries(assetLocale, merged);
-    if (assetChanged) markAuthoredI18nDictionaryLoaded(assetLocale);
-    const normalizedRequestedLocale = normalizeLocaleCode(requestedLocale);
-    if (
-      normalizedRequestedLocale
-      && normalizedRequestedLocale !== assetLocale
-      && registerI18nLocaleEntries(normalizedRequestedLocale, merged)
-    ) {
-      markAuthoredI18nDictionaryLoaded(normalizedRequestedLocale);
-    }
-    triggerTranslationBundleUpdate();
+    applyLoadedStudioI18nEntries(requestedLocale, assetLocale, merged);
   }
 
   return Object.freeze({
