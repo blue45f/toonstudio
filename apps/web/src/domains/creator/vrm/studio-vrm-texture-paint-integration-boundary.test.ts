@@ -621,7 +621,7 @@ describe("Studio VRM texture-paint production integration boundary", () => {
       'window.addEventListener("pointermove", cancelPendingTapOnMove, { passive: true })',
     );
     expect(pointerLifecycle).toContain(
-      "pending.pointerId !== event.pointerId",
+      "interruptedStudioVrmTexturePaint(gl.domElement, painting ? texturePaintContactRef.current : null, event)",
     );
     expect(pointerLifecycle).toContain(
       'gl.domElement.addEventListener("pointerdown", cancelPendingTapOnAdditionalPointer, true)',
