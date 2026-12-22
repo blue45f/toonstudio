@@ -614,3 +614,140 @@ test("build-meta.json 선전파 뒤 sw.js·사이드카가 일시적으로 이�
     assert.match(thirdBuildFail.error ?? "", /Service Worker.*buildId/u);
   } finally { await fixture.close(); }
 });
+
+test("Cloudflare 비콘이 주입된 이전 /studio·라우트 HTML이 엣지에 일시 잔류하면 재시도 후 수렴한다", async () => {
+  const fixture = await createDeployment();
+  const beacon = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v123abc" integrity="sha512-ABCD==" data-cf-beacon='{"token":"abc"}' crossorigin="anonymous"></script>\n`;
+  const prevBaseHtml = fixture.versions.a.get("/studio").replace("</html>", "  </body>\n</html>");
+  const prevWithBeacon = prevBaseHtml.replace("  </body>", `  ${beacon}</body>`);
+  const nextBaseHtml = fixture.versions.b.get("/studio").replace("</html>", "  </body>\n</html>");
+  const nextWithBeacon = nextBaseHtml.replace("  </body>", `  ${beacon}</body>`);
+  fixture.versions.a.set("/studio", prevWithBeacon);
+  fixture.versions.b.set("/studio", nextBaseHtml);
+  await writeFile(join(fixture.distDirectory, "index.html"), nextBaseHtml);
+  try {
+    const options = await capturedTransition(fixture);
+    const origGet = fixture.versions.b.get.bind(fixture.versions.b);
+    fixture.versions.b.get = (k) => (k === "/studio" ? nextWithBeacon : origGet(k));
+
+    const sleepCalls = [];
+    let studioRevalidatedHits = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/studio" || !url.search) return false;
+      studioRevalidatedHits += 1;
+      // 1회차 readLiveLayout은 새 빌드 응답, 2~3회차 자산 비교에서 이전 비콘 HTML이 엣지 HIT로 섞여 온다.
+      if (studioRevalidatedHits === 1 || studioRevalidatedHits > 3) return false;
+      response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", "cf-cache-status": "HIT" });
+      response.end(prevWithBeacon);
+      return true;
+    };
+
+    const report = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [12, 24, 36],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(report.ok, true, report.error ?? "");
+    assert.deepEqual(sleepCalls, [12, 24]);
+    assert.ok(report.checks.every(({ ok }) => ok === true));
+    assert.ok(report.checks.some((c) => c.path === "/studio" && c.mode === "revalidated" && c.ok === true && c.propagationRetries === 2));
+  } finally { await fixture.close(); }
+});
+
+test("신규 해시 청크의 일시적 no-store 404만 전파 재시도로 수렴하고 한도 초과·캐시 가능/HTML 404·이전 자산 404·preview는 차단한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const sleepCalls = [];
+    let newChunk404Hits = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/assets/lazy-b.js" || url.search) return false;
+      newChunk404Hits += 1;
+      if (newChunk404Hits > 2) return false;
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+      response.end("not found on previous isolate");
+      return true;
+    };
+    const converged = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [13, 26, 39],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(converged.ok, true, converged.error ?? "");
+    assert.deepEqual(sleepCalls, [13, 26]);
+    assert.ok(converged.checks.every(({ ok }) => ok === true));
+    assert.ok(converged.checks.some((c) => c.path === "/assets/lazy-b.js" && c.mode === "canonical" && c.ok === true && c.propagationRetries === 2));
+
+    // 재시도 한도 소진 시 fail-closed 및 propagationRetries 기록
+    sleepCalls.length = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/assets/lazy-b.js" || url.search) return false;
+      response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+      response.end("permanently missing");
+      return true;
+    };
+    const exhausted = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [9, 18],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(exhausted.ok, false);
+    assert.deepEqual(sleepCalls, [9, 18]);
+    assert.ok(exhausted.checks.some((c) => c.path === "/assets/lazy-b.js" && c.mode === "canonical" && c.ok === false && c.propagationRetries === 2));
+
+    // 캐시 가능 404, HTML 404, 이전 보존 자산 404, preview 모드 404는 재시도 없이 즉시 실패
+    const immediateFaults = [
+      {
+        preview: false,
+        fault: ({ url, response }) => {
+          if (url.pathname !== "/assets/lazy-b.js" || url.search) return false;
+          response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=60" });
+          response.end("cacheable 404");
+          return true;
+        },
+      },
+      {
+        preview: false,
+        fault: ({ url, response }) => {
+          if (url.pathname !== "/assets/lazy-b.js" || url.search) return false;
+          response.writeHead(404, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+          response.end("<!doctype html><html>404</html>");
+          return true;
+        },
+      },
+      {
+        preview: false,
+        fault: ({ url, response }) => {
+          if (url.pathname !== "/assets/lazy-a.js" || url.search) return false;
+          response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+          response.end("missing retained asset");
+          return true;
+        },
+      },
+      {
+        preview: true,
+        fault: ({ url, response }) => {
+          if (url.pathname !== "/assets/lazy-b.js" || url.search) return false;
+          response.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" });
+          response.end("preview missing");
+          return true;
+        },
+      },
+    ];
+    for (const item of immediateFaults) {
+      sleepCalls.length = 0;
+      fixture.state.fault = item.fault;
+      const immediate = await verifyWebReleaseTransition({
+        ...options,
+        preview: item.preview,
+        buildMetaRetryDelaysMs: [15, 30],
+        sleepImpl: async (ms) => { sleepCalls.push(ms); },
+      });
+      assert.equal(immediate.ok, false);
+      assert.deepEqual(sleepCalls, []);
+    }
+  } finally { await fixture.close(); }
+});

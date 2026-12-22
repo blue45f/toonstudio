@@ -235,7 +235,9 @@ function createReader({ baseUrl, fetchImpl = fetch, timeoutMs = 20_000 }) {
       return { bytes, observation };
     } catch (error) {
       observation.reason = controller.signal.aborted ? "응답 제한 시간 초과" : (error instanceof Error && /^(?:HTTP|응답|자산|누락|JS\/CSS|HTML·)/u.test(error.message) ? error.message : "네트워크 요청 실패");
-      throw new Error(`${path}: ${observation.reason}`, { cause: error });
+      const wrapped = new Error(`${path}: ${observation.reason}`, { cause: error });
+      wrapped.observation = observation;
+      throw wrapped;
     } finally { clearTimeout(timer); }
   }
   async function read(path, mode = "revalidated", missing = false) {
@@ -536,9 +538,32 @@ async function readAndCompareExpectedAsset(reader, file, mode, {
     && file.path !== "/.vite/build-meta.json"
     && (SIDECARS.includes(file.path) || TRANSITION_ROUTES.includes(file.path));
   const previousFile = previousFilesByPath?.get(file.path) ?? null;
+  const canRetryNewTargetCodeAsset404 = !preview
+    && previousFile === null
+    && !SIDECARS.includes(file.path)
+    && !TRANSITION_ROUTES.includes(file.path);
   let retries = 0;
   for (;;) {
-    const { bytes, observation } = await reader.readWithObservation(file.path, mode);
+    let bytes;
+    let observation;
+    try {
+      ({ bytes, observation } = await reader.readWithObservation(file.path, mode));
+    } catch (error) {
+      const failedObservation = error?.observation;
+      const isTransientNewAsset404 = canRetryNewTargetCodeAsset404
+        && retries < retryDelaysMs.length
+        && failedObservation?.status === 404
+        && !/html/iu.test(failedObservation?.contentType ?? "")
+        && /(?:^|,)\s*no-store\s*(?:,|$)/iu.test(failedObservation?.cacheControl ?? "");
+      if (isTransientNewAsset404) {
+        reader.discardObservation(failedObservation);
+        await sleepImpl(retryDelaysMs[retries]);
+        retries += 1;
+        continue;
+      }
+      if (retries > 0 && failedObservation) failedObservation.propagationRetries = retries;
+      throw error;
+    }
     const comparable = !preview && expectedType(file.path) === "html" && (bytes.length !== file.bytes || hash(bytes) !== file.sha256)
       ? stripInjectedCloudflareBeacon(bytes)
       : bytes;
@@ -546,11 +571,13 @@ async function readAndCompareExpectedAsset(reader, file, mode, {
       if (retries > 0) observation.propagationRetries = retries;
       return;
     }
+    const previousComparableCandidates = !preview && expectedType(file.path) === "html" && previousFile !== null
+      ? [bytes, comparable]
+      : [comparable];
     const matchesPreviousMutableAsset = canRetryMutableSidecarOrRoute
       && (mode === "revalidated" || observation.edgeCache === "HIT")
       && previousFile !== null
-      && comparable.length === previousFile.bytes
-      && hash(comparable) === previousFile.sha256;
+      && previousComparableCandidates.some((candidate) => candidate.length === previousFile.bytes && hash(candidate) === previousFile.sha256);
     const shouldRetry = retries < retryDelaysMs.length && (
       (canRetryCanonicalBuildMeta
         && observation.edgeCache === "HIT"
