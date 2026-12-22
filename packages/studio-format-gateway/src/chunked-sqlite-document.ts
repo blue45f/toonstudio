@@ -62,6 +62,7 @@ import {
   type ClipVectorContent,
 } from "./chunked-sqlite-document-types";
 import { readClipLayerEffects } from "./chunked-sqlite-effects";
+import { readClipFillStyles } from "./chunked-sqlite-fill-style";
 import { readClipLayerGradients } from "./chunked-sqlite-gradient";
 import { ClipIssueList, clipDiagnosticText, quoteDiagnosticText } from "./chunked-sqlite-issues";
 import {
@@ -359,7 +360,9 @@ export async function importChunkedSqliteDocument(
       { pace, pointDetails: options.vectorPointDetails === true },
     );
     // 28차 개정(R1·R0): 요청하면 벡터 객체가 가리키는 브러시 설정을 CSP처럼 관리자 사슬에서 찾아 싣는다(29차 개정: 관리자 행은 Canvas가 가리킨다).
-    const brushStyles = options.vectorBrushStyles === true ? await readClipBrushStyles(ctx, unsupported, canvas.id, vectorBrushStyleIds(vectors.values()), { pace }) : null;
+    const brushStyles = options.vectorBrushStyles === true ? await readClipBrushStyles(ctx, unsupported, canvas.id, vectorStyleIds(vectors.values(), "brushStyleId"), { pace }) : null;
+    // 31차 개정(R1·R0): 채움 객체와 말풍선 안쪽의 채움 설정도 같은 관리자의 사슬에서 찾는다.
+    const fillStyles = options.vectorFillStyles === true ? await readClipFillStyles(ctx, unsupported, canvas.id, vectorStyleIds(vectors.values(), "fillStyleId"), { pace }) : null;
     // 22차 개정(R1·R0): 텍스트 레이어 묶음의 글자 이미지 자리를 CSP처럼 정한다. 자리는 늘 싣고, 놓지 못한 까닭은 픽셀을 풀 때만 알린다.
     const glyphTargets: ClipTextLayerTarget[] = [];
     for (const [index, content] of texts) {
@@ -435,6 +438,7 @@ export async function importChunkedSqliteDocument(
       diagnosticCounts: { warnings: warnings.totals(), unsupported: unsupported.totals() },
       source: { byteLength: bytes.byteLength, sha256 },
       brushStyles,
+      fillStyles,
     };
   } finally {
     try {
@@ -446,14 +450,17 @@ export async function importChunkedSqliteDocument(
 }
 
 /**
- * 벡터 객체가 가리키는 브러시 설정 번호: 획 객체의 번호와 말풍선 객체의 테두리 번호(`brushStyleId`)다. 채움·말풍선 객체의 채움 설정 번호
- * (`fillStyleId`)는 브러시 설정이 아니라 `FillStyle.MainId`라서 넣지 않는다(29차·30차 개정, R1).
+ * 벡터 객체가 가리키는 설정 번호. `brushStyleId`는 `BrushStyle.MainId`(획 객체와 말풍선 객체의 테두리), `fillStyleId`는 `FillStyle.MainId`(채움 객체와
+ * 말풍선 객체의 안쪽)다(29차·30차 개정, R1). 두 번호는 서로 다른 표의 것이라 섞지 않는다.
  */
-function vectorBrushStyleIds(contents: Iterable<ClipVectorContent>): Set<number> {
+function vectorStyleIds(contents: Iterable<ClipVectorContent>, field: "brushStyleId" | "fillStyleId"): Set<number> {
   const ids = new Set<number>();
   for (const content of contents) {
     for (const list of content.lists) {
-      for (const object of list.objects) if (object.brushStyleId !== null) ids.add(object.brushStyleId);
+      for (const object of list.objects) {
+        const id = object[field];
+        if (id !== null) ids.add(id);
+      }
     }
   }
   return ids;

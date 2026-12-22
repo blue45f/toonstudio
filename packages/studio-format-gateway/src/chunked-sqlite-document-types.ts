@@ -8,6 +8,7 @@
  */
 
 import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
+import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 import type { ClipTextContent } from "./chunked-sqlite-text-types";
 import type { ClipVectorContent } from "./chunked-sqlite-vector-types";
 import type { FormatIssue } from "./format-common";
@@ -208,6 +209,11 @@ export interface ClipDocumentImportOptions {
    * 3.13절). 기본은 false(null).
    */
   readonly vectorBrushStyles?: boolean;
+  /**
+   * 참이면 벡터 객체가 가리키는 채움 설정(채움 객체와 말풍선 안쪽의 `fillStyleId`)을 읽어 결과의 `fillStyles`에 싣는다(31차 개정, 설계 문서
+   * 3.13절). 기본은 false(null).
+   */
+  readonly vectorFillStyles?: boolean;
 }
 
 /** 레이어를 하나씩 넘겨받을 때 `maxWorkBytes`의 기본값(16 GiB). 호출자는 이보다 낮게만 정할 수 있다. */
@@ -649,6 +655,8 @@ export type {
   ClipBrushStyle,
   ClipBrushValueColumn,
 } from "./chunked-sqlite-brush-types";
+// 채움 설정 타입은 `chunked-sqlite-fill-style.ts`에 있다(31차 개정).
+export type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 
 // 벡터 목록 타입은 `chunked-sqlite-vector-types.ts`에 있다(28차 개정에서 옮김).
 export type {
@@ -714,4 +722,10 @@ export interface ClipDocumentImportResult {
    * 열은 늘 다 차 있고(없는 열과 NULL 칸은 CSP의 기본값), 이중 브러시의 둘째 설정은 `dualStyle`에 딸려 온다(29차 개정).
    */
   readonly brushStyles: ReadonlyMap<number, ClipBrushStyle> | null;
+  /**
+   * 벡터 객체가 가리키는 채움 설정(`FillStyle.MainId` → 설정, 31차 개정). 가져오기의 `vectorFillStyles`가 참일 때만 만들고 아니면 null이다. 브러시
+   * 설정처럼 관리자 사슬에 든 설정만 싣고(찾지 못한 번호는 `clip-fill-style-unresolved`), 없는 열과 NULL 칸은 CSP의 기본값이다. CSP는 설정을 찾지
+   * 못한 채움 객체와 말풍선 안쪽을 칠하지 않는다.
+   */
+  readonly fillStyles: ReadonlyMap<number, ClipFillStyle> | null;
 }

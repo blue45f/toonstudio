@@ -152,7 +152,7 @@ export type {
   ClipAdjustmentKind, ClipAdjustment, ClipLevelsChannel, ClipRgbValues, ClipAdjustmentParameters,
   ClipBinaryTraceLine, ClipGradientStop, ClipLayerGradient, ClipTextBounds, ClipTextContent,
   ClipTextGroup, ClipTextLayout, ClipTextRecord, ClipBrushEffector, ClipBrushEffectorColumn,
-  ClipBrushGraph, ClipBrushInput, ClipBrushIntegerColumn, ClipBrushStyle, ClipBrushValueColumn,
+  ClipBrushGraph, ClipBrushInput, ClipBrushIntegerColumn, ClipBrushStyle, ClipBrushValueColumn, ClipFillStyle,
   ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorObjectKind, ClipVectorPointDetails,
   ClipVectorPoints, ClipCanvasUnit, ClipCanvasInfo, ClipDiagnosticCounts,
   ClipDocumentImportResult,
