@@ -2,7 +2,7 @@
  * StudioAiStoryboardDirectorSection.tsx
  *
  * AI 슈퍼 스위트 탭 4(콘티 자동 디렉터) — 화풍 바인딩(fal 학습 LoRA·화풍 프롬프트 프리셋)과 프롬프트 가중치 7:3 섞기,
- * 간단한 스케치(프리셋 + 내장 스트로크 템플릿 기하 분석) 의도 결합, 375px 모바일 세로 스크롤 콘티 시뮬레이터,
+ * 간단한 스케치(프리셋 + 내장 스트로크 템플릿 기하 분석) 의도 결합, 세로 스크롤 미리보기,
  * 웹툰 스토리라인(단계별 패키지 + 1화 기승전결 4막 아크)·대사 추천·대사 번역을 묶는 섹션. 콘티는 모델을 부르지 않는
  * 로컬 규칙으로 만들고(REA 12에서 근거 없는 일관성 점수·스트로크 신뢰도 표시와 권장 LoRA/CFG 수치를 걷어 냈다),
  * 대사 번역만 단추를 누를 때 서버 AI를 부른다.
@@ -570,7 +570,7 @@ export function StudioAiStoryboardDirectorSection({
 
       {scriptReady ? (
         <>
-          <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} scriptInput={scriptInput} onApplyRefinedScript={onApplyScript} />
+          {plannedStoryboard ? <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} plan={plannedStoryboard} /> : null}
           <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={chosenGenre} translation={translation} statusForCopy={statusForCopy} onCopy={onCopy} />
         </>
       ) : null}

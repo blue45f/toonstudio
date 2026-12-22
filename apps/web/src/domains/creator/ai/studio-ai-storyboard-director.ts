@@ -252,6 +252,8 @@ export interface StoryboardDirectingResult {
 
 const ACTION_PATTERN = /(?:결투|공격|타격|대검|장검|단검|마검|검(?=$|[\s,.:;!?)]|을|이|으로|과|도|만|날|집|자루|끝)|칼(?=$|[\s,.:;!?)]|을|이|로|과|도|만|날|자루|끝)|주먹|때리|폭발|쾅|쿵)/u;
 const BRACKET_DIRECTIVE_PATTERN = /\[([^\]]+)\]/gu;
+/** 높이 비율이 1인 컷을 800px 폭 원고에 그릴 때의 높이. 텐션 맵이 대본을 읽을 때 쓰는 값과 같다. */
+const REFERENCE_CUT_HEIGHT_PX = 700;
 
 /** 학습이 완료된 `StudioLoraTrainingJob`을 스토리보드 작가 그림체 바인딩으로 변환한다. */
 export function bindLoraJobAsArtistStyle(
@@ -548,13 +550,21 @@ export class StudioAiStoryboardDirector {
     );
   }
 
-  /** 디렉팅 결과에서 즉시 `StudioStoryboardPlan`을 생성한다. */
+  /** 디렉팅 결과에서 즉시 `StudioStoryboardPlan`을 생성한다. 컷 높이와 여백은 콘티가 정한 값을 쓴다. */
   public toStudioStoryboardPlan(
     result: StoryboardDirectingResult,
     options: { readonly episodeId?: string | null; readonly sceneId?: string } = {},
   ): StudioStoryboardPlan {
-    const beats = this.toStudioStoryBeats(result, options);
-    return planStudioStoryboard(beats);
+    const plan = planStudioStoryboard(this.toStudioStoryBeats(result, options));
+    const shots = plan.shots.map((shot, index) => {
+      const { panelHeightRatio, scrollGapAfterPx = shot.scrollGapAfterPx } = result.cuts[index]!;
+      return Object.freeze({ ...shot, scrollGapAfterPx, estimatedHeightPx: Math.round(panelHeightRatio * REFERENCE_CUT_HEIGHT_PX) });
+    });
+    return Object.freeze({
+      ...plan,
+      shots: Object.freeze(shots),
+      estimatedCanvasHeightPx: shots.reduce((sum, shot) => sum + shot.estimatedHeightPx + shot.scrollGapAfterPx, 0),
+    });
   }
 
   private analyzeLineDirectives(

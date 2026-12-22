@@ -480,6 +480,11 @@ describe("tensionCutsFromStoryboardPlan", () => {
     expect(inputs.map((input) => input.dialogueCount)).toEqual(plan.map((cut) => (cut.dialogue ? 1 : 0)));
   });
 
+  it("counts every line the reader has to read, not one bubble per cut", () => {
+    const { cuts } = new StudioAiStoryboardDirector().direct('민지: "어디 가?" 준호: "집에 가."\n나레이션: 비가 그쳤다.\n문이 닫힌다.');
+    expect(tensionCutsFromStoryboardPlan(cuts).map((input) => input.dialogueCount)).toEqual([2, 1, 0]);
+  });
+
   it("carries the director's emotion, shot scale and angle through unchanged", () => {
     const inputs = tensionCutsFromStoryboardPlan(plan);
     expect(inputs.map((input) => input.emotion)).toEqual(plan.map((cut) => cut.emotion));

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { TENSION_MAP_CONFIG } from "../assistant/webtoon-tension-map";
+
 import { loadEffectiveStudioAiSettings } from "./studio-ai-settings";
 import {
   analyzeRoughSketchIntent,
@@ -239,6 +241,20 @@ describe("StudioAiStoryboardDirector", () => {
     const plan = director.toStudioStoryboardPlan(directed);
     expect(plan.shots.length).toBeGreaterThanOrEqual(3);
     expect(plan.shots[0]?.beatId).toBe("directed-beat-1");
+  });
+
+  it("작화 계획의 컷 높이와 여백은 콘티가 정한 값을 따른다", () => {
+    const directed = director.direct("준호가 주먹을 날린다!\n민지가 창밖을 본다.\n문이 닫힌다.", {
+      sketches: [null, { presetId: "diagonal-action" }],
+    });
+    const plan = director.toStudioStoryboardPlan(directed);
+    expect(plan.shots.map(({ estimatedHeightPx }) => estimatedHeightPx)).toEqual(
+      directed.cuts.map(({ panelHeightRatio }) => Math.round(panelHeightRatio * TENSION_MAP_CONFIG.plan.referencePanelHeightPx)),
+    );
+    expect(plan.shots.map(({ scrollGapAfterPx }) => scrollGapAfterPx)).toEqual(directed.cuts.map(({ scrollGapAfterPx }) => scrollGapAfterPx));
+    expect(plan.estimatedCanvasHeightPx).toBe(
+      plan.shots.reduce((sum, { estimatedHeightPx, scrollGapAfterPx }) => sum + estimatedHeightPx + scrollGapAfterPx, 0),
+    );
   });
 
   it("builds style prompt profiles, blends two styles by prompt weight, and puts both trigger words in every cut prompt", () => {

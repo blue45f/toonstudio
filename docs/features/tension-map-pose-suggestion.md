@@ -13,6 +13,7 @@
 | 긴장도 계산 `analyzeTensionMap` (감정·샷 크기·체류 시간, 후보 구간 감지) | current | `assistant/webtoon-tension-map.ts`, `assistant/webtoon-tension-map.test.ts` |
 | 컷 목록 출처 선택과 빈 상태·오류 상태 `buildTensionMapView` | current | `assistant/webtoon-tension-map-source.ts`, `assistant/webtoon-tension-map-source.test.ts` |
 | 텐션 맵 탭 (곡선·후보 구간·표·계산 방법) | current | `assistant/StudioWebtoonTensionMapTab.tsx` 와 아래 10절의 화면 파일들 |
+| 콘티 탭의 세로 스크롤 미리보기 옆 곡선 (같은 계산과 화면 파일을 함께 쓴다) | current | `ai/StudioContiScrollSimulatorStrip.tsx`, `ai/StudioContiScrollSimulator.test.tsx` |
 | 컷별 포즈 추천 `suggestCutPoses` (상위 3개와 이유 문구) | current | `assistant/webtoon-cut-pose-suggestion.ts`, `assistant/webtoon-cut-pose-traits.ts` |
 | 포즈 적용과 되돌리기 (편집기 페이지 히스토리 커밋) | current | `assistant/studio-webtoon-assistant-cut-pose.ts`, `StudioCuttoonEditorHost.tsx` 가 문서 접근을 넘긴다 |
 | 표정 프리셋(`EXPRESSION_PRESETS`) 추천 | target (구현 안 됨) | 컷에 표정을 저장하는 계약이 없어 적용 경로를 만들 수 없다 → 11절 |
@@ -37,7 +38,7 @@
 
 - 입력은 한 줄이 한 컷인 텍스트이며 20,000자까지 받는다. `예시 대본 넣기`는 입력이 비어 있을 때만 보이고, 누른 때에만 6절의 열 줄 대본을 채운다(분석 결과로 위장하지 않는다).
 - 컷 계획은 기존 `StudioAiStoryboardDirector.direct()`(규칙 기반, 네트워크 없음)가 만든다. 컷마다 감정 6종, 샷 크기 7종, 카메라 앵글 4종, `panelHeightRatio` 를 돌려준다.
-- 대본에는 실제 높이·간격이 없다. 그래서 컷 높이 = `panelHeightRatio` × 700px, 컷 사이 여백 = 400px(첫 컷은 0), 말풍선 = 대사가 있으면 1개로 **가정**한다. 이 가정값은 4.3절 표의 `대본 가정` 두 줄이고 화면에도 그대로 밝힌다.
+- 대본에는 실제 높이·간격이 없다. 그래서 컷 높이 = `panelHeightRatio` × 700px, 컷 사이 여백 = 400px(첫 컷은 0), 말풍선 = 대본에 적힌 대사와 나레이션마다 1개로 **가정**한다. 이 가정값은 4.3절 표의 `대본 가정` 두 줄이고 화면에도 그대로 밝힌다.
 
 ### 3.2 현재 원고 (document)
 
@@ -358,6 +359,7 @@ suggestCutPoses(
 | `assistant/use-tension-map-draft.ts` | 작가가 넣은 출처·대본을 보조 센터가 들고 있게 하는 훅(탭 본문 청크를 끌어오지 않는다) |
 | `assistant/WebtoonTensionCurve.tsx` | 곡선과 키보드로 닿는 점 |
 | `assistant/WebtoonTensionReadout.tsx` | 컷 상세, 후보 구간 목록, 표 대안, 계산 방법 |
+| `ai/StudioContiScrollSimulatorStrip.tsx` | 콘티 탭의 세로 스크롤 미리보기. 곡선·후보 구간 목록·계산 방법을 위 파일에서 가져다 쓰고, 고른 컷으로 미리보기를 옮긴다 |
 | `assistant/WebtoonCutPoseSuggestionPanel.tsx` | 추천 패널(입력·상위 3개·적용·되돌리기) |
 | `assistant/WebtoonPerspectiveGuidePreview.tsx` | 크로키 탭의 투시 가이드 미리보기를 동작 변경 없이 옮긴 조각 |
 | `assistant/StudioWebtoonAssistantContent.tsx` | 탭 등록, 문서 접근 props, 지연 로드 문 장착 |

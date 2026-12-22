@@ -61,7 +61,7 @@ export function stripScriptNotes(script: string): string {
 }
 
 /** 컷 줄만 바꾼다. 메모와 빈 줄, 바꾸지 않은 컷은 그대로 둔다. */
-export function mapScriptCuts(script: string, map: (cut: string, index: number, total: number) => string): string {
+function mapScriptCuts(script: string, map: (cut: string, index: number, total: number) => string): string {
   const total = readScriptCuts(script).length;
   let index = -1;
   return script

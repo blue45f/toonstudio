@@ -17,7 +17,6 @@ import { findDialogueCut, readScriptCuts, readScriptNotes, replaceCutDialogue, s
 import { StudioAiStoryboardDirector } from "./studio-ai-storyboard-director";
 import { formatStoryboardDirectionMarkdown } from "./studio-ai-super-suite-chain";
 import { StudioAiStoryboardDirectorSection } from "./StudioAiStoryboardDirectorSection";
-import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStrip";
 
 vi.mock("@/shared/ai/assist/assist-transport", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/ai/assist/assist-transport")>()),
@@ -181,18 +180,6 @@ describe("컷 번호로 대본을 고칠 때", () => {
       "준호가 반응한다.", "나레이션: 그날 밤은 길었다.", '민지: "가자." 준호: "그래."',
     ].join("\n");
     expect(findDialogueCut(script, lines, expectedCut)).toBe(found);
-  });
-
-  it("스크롤 다듬기와 엔딩 강화는 메모를 건드리지 않는다", () => {
-    const onApply = vi.fn<(next: string) => void>();
-    render(<StudioContiScrollSimulatorStrip storyboardResult={director.direct(WITH_NOTE)} scriptInput={WITH_NOTE} onApplyRefinedScript={onApply} />);
-    fireEvent.click(screen.getByTestId("conti-boost-cliffhanger-btn"));
-    expect(onApply.mock.lastCall?.[0].split("\n").slice(2)).toEqual([
-      '준호: "괜찮아." [세로 여백 클리프행어 · 로우앵글 반전 컷]',
-      `※ ${DIRECTION}`,
-    ]);
-    fireEvent.click(screen.getByTestId("conti-show-dont-tell-btn"));
-    expect(onApply.mock.lastCall?.[0].split("\n").at(-1)).toBe(`※ ${DIRECTION}`);
   });
 });
 
