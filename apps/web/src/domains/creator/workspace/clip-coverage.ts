@@ -12,6 +12,7 @@
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { invertClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipEnclosingFolders } from "./clip-folder-groups";
+import { clipFillPainter, clipFillPlane } from "./clip-fill-layer-convert";
 import { clipLayerTransforms, type StudioClipLayerMedia } from "./clip-image-convert";
 import { clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
 import {
@@ -130,7 +131,10 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
   /** 레이어가 덮는 모양. 레이어의 불투명도와 클리핑은 넣지 않는다. 모든 곳을 덮으면 null이다. */
   const coverage = async (layer: ClipLayer): Promise<ClipPlane | null> => {
     if (layer.kind === "paper") return null;
-    if (layer.kind === "fill") return ownMask(layer);
+    if (layer.kind === "fill") {
+      const painter = clipFillPainter(layer);
+      return multiplyClipPlanes(painter === null ? null : clipFillPlane(painter, grid), await ownMask(layer));
+    }
     const plane = new Uint8Array(grid.width * grid.height);
     if (layer.kind === "folder" || layer.kind === "frame-folder") {
       for (const child of children.get(layer.index) ?? []) {

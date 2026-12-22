@@ -6,30 +6,26 @@
  * PSD·ORA 가져오기(`studio-psd-import-types.ts`, `studio-archive-import-apply.ts`)와
  * 같은 약속을 따른다.
  * - 래스터는 이미지 요소(데이터 URL PNG), 폴더는 그룹, 벡터는 선 요소,
- *   텍스트는 텍스트 요소, 색조 보정은 조정 요소로 바꾼다. 컷 틀 폴더는 내용을
- *   자르는 컷과 그 위의 테두리 선도 만든다.
+ *   텍스트는 텍스트 요소, 색조 보정은 조정 요소, 채움은 페이지를 덮는 사각형으로
+ *   바꾼다. 컷 틀 폴더는 내용을 자르는 컷과 그 위의 테두리 선도 만든다.
  * - 변환할 수 없는 요소는 버리지 않고 `skipped`에 남겨 손실 보고에 쓴다.
  *   (원본 유지: 래스터가 있으면 렌더 캐시 이미지로 남기고, 없으면 건너뜀으로 기록한다.)
  * - 합성 모드는 캔버스 합성 모드에 맞춘다. 없는 모드는 가장 가까운 것으로 바꾸고
  *   건너뜀으로 기록한다.
  * - 순수 변환기: PNG 인코딩만 `encodeRgba`로 주입받는다(테스트에서 스텁으로 바꾼다).
  */
-import type {
-  ClipDocumentImportResult,
-  ClipLayer,
-  ClipLayerGradient,
-} from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
-import { mapClipColor, type ClipRgb } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
+import type { ClipDocumentImportResult, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { mapClipColor, recolorClipPixels, type ClipRgb } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import { createClipPacer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-pacing";
 import type { El } from "../studio-element-model";
-import type { StudioGradientSpec } from "./gradient-engine";
 import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
 import { clipColorPatchElement, coverClipArt, type ClipCoveredArt } from "./clip-art-cover";
-import { clipBlendMode, type ClipBlendMode } from "./clip-blend-mode";
+import { applyClipBlendColors, clipBlendMode, type ClipBlendMode } from "./clip-blend-mode";
 import { createClipComposite } from "./clip-composite";
 import { createClipCoverage, isClipLayerShown, type ClipFrameShape } from "./clip-coverage";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
+import { clipFillArt, clipFillPainter } from "./clip-fill-layer-convert";
 import { clipEnclosingFolders, clipFolderGroup, splitClipGroupRuns } from "./clip-folder-groups";
 import { clipFrameArt, clipFramePanel, clipFrameRing } from "./clip-frame-convert";
 import {
@@ -99,36 +95,6 @@ function displayName(layer: ClipLayer): string {
 
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException("CLIP 변환이 취소됐어요.", "AbortError");
-}
-
-/** 레벨·커브 기록 0번 마스터, 1·2·3번 빨강·초록·파랑(R1 확정, 설계 문서 3.10절). */
-function clipGradientToStudioSpec(
-  gradient: ClipLayerGradient,
-  colorOf: (color: ClipRgb) => string,
-): { readonly spec: StudioGradientSpec; readonly notes: readonly string[] } | null {
-  if (gradient.stops === null || gradient.stops.length === 0) return null;
-  const shape = gradient.shape;
-  let angleDeg = 180;
-  if (shape !== null && shape.kind === "linear") {
-    const dx = shape.end.x - shape.start.x;
-    const dy = shape.end.y - shape.start.y;
-    if (dx !== 0 || dy !== 0) {
-      // CSS 각도 규약: 0°=위쪽, 90°=오른쪽, 시계방향.
-      angleDeg = (Math.round((Math.atan2(dx, -dy) * 180) / Math.PI) + 360) % 360;
-    }
-  }
-  const stops = gradient.stops
-    .map((stop) => ({ offset: Math.round(stop.position * 100) / 100, color: colorOf(stop.color) }))
-    .sort((left, right) => left.offset - right.offset);
-  const spec: StudioGradientSpec = {
-    type: shape?.kind === "circle" ? "radial" : "linear",
-    angleDeg,
-    stops: stops.length >= 2 ? stops : [
-      { offset: 0, color: stops[0]?.color ?? "#000000" },
-      { offset: 1, color: stops[0]?.color ?? "#ffffff" },
-    ],
-  };
-  return { spec, notes: ["채움 그라데이션의 보간 곡선은 Studio 근사로 적용돼요."] };
 }
 
 /** 컷 틀 폴더에서 나온 컷과, 페이지에서의 모양. */
@@ -493,41 +459,21 @@ export async function convertClipDocumentToStudioElements(
     }
 
     if (layer.kind === "fill") {
-      const meta = metadata(layer, canClip(layer, 1));
-      if (layer.gradient?.solidFill !== undefined && layer.gradient?.solidFill !== null) {
-        const color = colorOf(layer)(layer.gradient.solidFill);
-        await placeUnmasked(layer, "채움", [{
-          id: options.createId(),
-          type: "draw",
-          points: [0, 0, pageWidth, 0, pageWidth, pageHeight, 0, pageHeight, 0, 0],
-          stroke: color,
-          strokeWidth: 1,
-          fill: color,
-          ...meta,
-        } as El]);
-        summary.fill += 1;
+      const painter = clipFillPainter(layer);
+      if (painter === null) {
+        skip(layer, "채움", "채움 설정을 읽지 못해 가져오지 않았어요.");
         continue;
       }
-      const gradient = layer.gradient === null ? null : clipGradientToStudioSpec(layer.gradient, colorOf(layer));
-      if (gradient !== null) {
-        await placeUnmasked(layer, "채움", [{
-          id: options.createId(),
-          type: "draw",
-          points: [0, 0, pageWidth, 0, pageWidth, pageHeight, 0, pageHeight, 0, 0],
-          stroke: gradient.spec.stops[0]?.color ?? "#000000",
-          strokeWidth: 1,
-          fill: gradient.spec.stops[0]?.color ?? "#000000",
-          gradient: gradient.spec,
-          ...meta,
-        } as El]);
-        for (const note of gradient.notes) {
-          skipped.push({ layerName: displayName(layer), kind: "채움", reason: note });
-          summary.skipped += 1;
-        }
-        summary.fill += 1;
-        continue;
-      }
-      skip(layer, "채움", "채움 설정을 읽지 못해 가져오지 않았어요.");
+      recolorClipPixels(painter.colors, clipLayerColors(document.layers, layer, "drawn"));
+      const blend = blendOf(layer, painter.colors);
+      applyClipBlendColors({ pixels: painter.colors, opacity: clipOwnOpacity(layer) }, blend.colors);
+      const clipBelow = canClip(layer, 1);
+      const plane = multiplyClipPlanes(clipBelow ? null : await coverage.surroundings(layer, true), await coverage.ownMask(layer));
+      const { fields, note } = await clipFillArt(painter, { grid: coverage.grid, plane, scale, page: { width: pageWidth, height: pageHeight }, encodeRgba: options.encodeRgba });
+      if (note !== null) skip(layer, "채움", note);
+      if (!clipBelow) noteUnknownBase(layer, "채움");
+      place(layer, [{ id: options.createId(), ...fields, ...metadata(layer, clipBelow, blend) } as El]);
+      summary.fill += 1;
       continue;
     }
 

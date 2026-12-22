@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clipColorPatch, clipColorPatchElement, coverClipArt } from "./clip-art-cover";
+import { clipColorPatchElement, clipCutout, coverClipArt } from "./clip-art-cover";
 import { clipIds } from "./clip-convert-test-kit";
 import type { ClipPlane } from "./clip-plane";
 import type { ClipArtPiece } from "./clip-vector-convert";
@@ -39,7 +39,7 @@ describe("coverClipArt", () => {
     // 가로 10~15, 세로 2~4 px이 남는다. 칸으로는 두 배다.
     expect(pieces[1]).toEqual({
       kind: "patch",
-      patch: { color: { r: 10, g: 100, b: 255 }, opacity: 0.5, alpha: new Uint8Array(10 * 4).fill(255), column: 20, row: 4, width: 10, height: 4, density: 2 },
+      patch: { color: { r: 10, g: 100, b: 255 }, opacity: 0.5, cutout: { alpha: new Uint8Array(10 * 4).fill(255), columns: 10, rows: 4, box: { x: 10, y: 2, width: 5, height: 2 } } },
     });
   });
 
@@ -53,13 +53,11 @@ describe("coverClipArt", () => {
   });
 });
 
-describe("clipColorPatch", () => {
+describe("clipCutout", () => {
   it("모양이 있는 네모만 오려 낸다", () => {
     const plane = planeOf((column, row) => (column === 7 && row === 3 ? 9 : column === 5 && row === 6 ? 200 : 0));
-    const patch = clipColorPatch({ grid, plane }, { r: 1, g: 2, b: 3 }, 1)!;
-    expect(patch).toMatchObject({ column: 5, row: 3, width: 3, height: 4 });
-    expect([...patch.alpha]).toEqual([0, 0, 9, 0, 0, 0, 0, 0, 0, 200, 0, 0]);
-    expect(clipColorPatch({ grid, plane: planeOf(() => 0) }, { r: 1, g: 2, b: 3 }, 1)).toBeNull();
+    expect(clipCutout({ grid, plane })).toEqual({ alpha: Uint8Array.of(0, 0, 9, 0, 0, 0, 0, 0, 0, 200, 0, 0), columns: 3, rows: 4, box: { x: 2.5, y: 1.5, width: 1.5, height: 2 } });
+    expect(clipCutout({ grid, plane: planeOf(() => 0) })).toBeNull();
   });
 
   it("색 한 점에 모양을 마스크로 붙인 이미지 요소가 된다", async () => {
@@ -68,7 +66,7 @@ describe("clipColorPatch", () => {
       encoded.push([...rgba]);
       return `${width}x${height}`;
     };
-    const patch = { color: { r: 1, g: 2, b: 3 }, opacity: 0.5, alpha: Uint8Array.of(0, 255), column: 5, row: 4, width: 2, height: 1, density: 2 };
+    const patch = { color: { r: 1, g: 2, b: 3 }, opacity: 0.5, cutout: { alpha: Uint8Array.of(0, 255), columns: 2, rows: 1, box: { x: 2.5, y: 2, width: 1, height: 0.5 } } };
     expect(await clipColorPatchElement(patch, { createId: clipIds(), meta: { name: "바닥", opacity: 0.5, clipBelow: true } }, encode)).toEqual({
       id: "id-1", type: "image", name: "바닥", opacity: 0.25, clipBelow: true, src: "1x1", maskSrc: "2x1", x: 2.5, y: 2, width: 1, height: 0.5, rotation: 0,
     });

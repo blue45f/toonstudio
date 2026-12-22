@@ -25,7 +25,7 @@ const vector = (index: number, partial: Partial<ClipLayer> = {}): ClipLayer => {
   return clipLayer({ index, kind: "vector", vector: content, ...partial });
 };
 const fill = (index: number, color: ClipLayerGradient["solidFill"], partial: Partial<ClipLayer> = {}): ClipLayer =>
-  clipLayer({ index, kind: "fill", gradient: { version: 2, stops: [], blendMethod: 0, luminanceCorrection: null, shape: null, solidFill: color, extra: null }, ...partial });
+  clipLayer({ index, kind: "fill", gradient: { version: 2, stops: [], blendMethod: 0, luminanceCorrection: null, shape: null, solidFill: color, dither: false }, ...partial });
 const text = (index: number, partial: Partial<ClipLayer> = {}): ClipLayer =>
   clipLayer({
     index,
@@ -55,7 +55,7 @@ describe("레이어 컬러", () => {
     expect(colors(result)).toEqual([
       "0,0,0,255,255,255,255,200",
       "#0000ff",
-      ["#0000ff", "#0000ff"],
+      ["transparent", "#0000ff"],
       ["#0000ff", undefined],
       "0,0,255,255,255,255,255,200",
     ]);

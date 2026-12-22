@@ -497,12 +497,12 @@ describe("convertClipDocumentToStudioElements", () => {
         name: "단색",
         gradient: {
           version: 2,
-          stops: [{ color: { r: 0, g: 128, b: 255, a: 255 }, colorKind: 1, position: 0, positionRaw: 0, curve: [] }],
+          stops: [{ color: { r: 0, g: 128, b: 255, a: 255 }, flags: 1, position: 0, positionRaw: 0, curve: [] }],
           blendMethod: 0,
           luminanceCorrection: null,
           shape: null,
           solidFill: { r: 0, g: 128, b: 255 },
-          extra: null,
+          dither: false,
         },
       }),
     ]);
