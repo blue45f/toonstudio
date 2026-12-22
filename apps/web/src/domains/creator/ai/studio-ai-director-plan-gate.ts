@@ -9,7 +9,7 @@
 import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import type { CharacterCanonSheet } from "./canon/studio-character-canon";
 import { compileCanonScenePrompt } from "./canon/studio-character-canon-prompt";
-import { stripNoteMark } from "./assist/script-cut-lines";
+import { isScriptNote, stripNoteMark } from "./assist/script-cut-lines";
 import { analyzeStudioAiComicDirectorQuality } from "./studio-ai-comic-director";
 import {
   buildPreviousCutVisualAnchorReference,
@@ -122,9 +122,10 @@ export function evaluateComicDirectorPreRenderPlan(input: {
   }
 
   const scriptLines = items.map((item) => {
-    // 빈 줄이나 메모 줄은 컷으로 세지 않으므로, 남겨 두면 뒤 컷의 화자가 한 칸씩 밀린다.
+    // 빈 줄이나 메모, 음악만 적은 줄은 컷으로 세지 않으므로, 남겨 두면 뒤 컷의 화자가 한 칸씩 밀린다.
     const trimmed = item.dialogue.trim() || item.summary.trim();
-    return stripNoteMark(trimmed.replace(/\s*\n+\s*/gu, " / ")) || "컷";
+    const line = stripNoteMark(trimmed.replace(/\s*\n+\s*/gu, " / "));
+    return !line || isScriptNote(line) ? "컷" : line;
   });
   const storyboard = new StudioAiStoryboardDirector();
   const directed = storyboard.direct(scriptLines.join("\n"));
