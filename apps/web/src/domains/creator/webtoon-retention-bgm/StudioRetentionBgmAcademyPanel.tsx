@@ -3,10 +3,12 @@
  * Calm Atelier 시맨틱 토큰 전용 · 460줄 이하 · 순수 메모리 상태 · 명시적 transition 속성 · 모든 props 선택형 · KO/EN.
  */
 
-import { Activity, AlertTriangle, CheckCircle2, Code2, Download, GraduationCap, Music2, ShieldCheck, Volume2 } from "lucide-react";
+import { Activity, AlertTriangle, CheckCircle2, ChevronDown, Code2, Download, GraduationCap, Music2, ShieldCheck, Volume2 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+
+import { StudioRetentionDuckingStrip } from "./StudioRetentionDuckingStrip";
 
 import {
   DEFAULT_REDPEN_CRITIQUE_INPUT, buildDefaultCrashRecoveryScenario, buildRedpenCritiqueReplayCard,
@@ -154,14 +156,10 @@ export function StudioRetentionBgmAcademyPanel({
       aria-label={pick("연재 이탈 코치·BGM 큐시트·크래시 복원·붉은펜 첨삭 패널", "Retention Coach, BGM Cue Sheet, Crash Recovery & Redpen Panel")}
       className={`flex flex-col gap-4 rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
-            <Activity className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span>{pick("연재 리텐션 · 스크롤 OST · OPFS 1획 복원 · 붉은펜 아카데미", "Retention · Scroll OST · OPFS 1-Stroke · Redpen Academy")}</span>
-          </div>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+        <div className="flex items-center gap-2">
+          <Activity className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
           <h2 className="text-base font-bold text-fg">{pick("웹툰 연재 몰입·안정·아카데미 스튜디오", "Webtoon Retention, Sound, Durability & Academy Studio")}</h2>
-          <p className="text-xs text-fg-2">{pick("무료 1~5화 리듬 병목을 진단하고, 스크롤 연동 BGM·SFX 큐시트, 크래시 마지막 1획 복원, 붉은펜 첨삭 카드를 한곳에서 다뤄요.", "Diagnose EP.1-5 pacing dips, author scroll-synced BGM/SFX cue sheets, verify OPFS last-stroke WAL recovery, and package redpen critique cards.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
           <span data-testid="free-arc-summary-badge" className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">
@@ -172,6 +170,15 @@ export function StudioRetentionBgmAcademyPanel({
           </span>
         </div>
       </header>
+
+      <StudioRetentionDuckingStrip
+        isKo={isKo}
+        scrollY={scrollY}
+        focalY={bgmEvaluation.focalY}
+        crossfadeActive={bgmEvaluation.crossfadeActive}
+        averageRetentionScore={freeArc.averageRetentionScore}
+        paidWallReadinessScore={freeArc.paidWallReadinessScore}
+      />
 
       <div role="tablist" aria-label={pick("연재·사운드·복원 탭", "Retention, BGM, and recovery tabs")} className="flex flex-wrap gap-2">
         {tabs.map((tab) => (
@@ -257,7 +264,13 @@ export function StudioRetentionBgmAcademyPanel({
                       <strong className="text-fg">{pick(rx.titleKo, rx.titleEn)}</strong>
                       <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold tabular-nums text-accent">{pick(`이탈 완충 추정 -${rx.expectedDropReductionPct}%p`, `Est. Drop -${rx.expectedDropReductionPct}%p`)}</span>
                     </div>
-                    <p className="mt-1 text-xs text-fg-2">{pick(rx.actionKo, rx.actionEn)}</p>
+                    <details className="group mt-1.5 rounded-md border border-line/70 bg-panel/60 px-2 py-0.5">
+                      <summary className={`flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-xs font-medium text-fg-2 [&::-webkit-details-marker]:hidden ${FOCUS_RING}`}>
+                        <span>{pick("편집 가이드 보기", "View action guide")}</span>
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                      </summary>
+                      <p className="m-0 border-t border-line/60 py-1.5 text-xs text-fg-2">{pick(rx.actionKo, rx.actionEn)}</p>
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -312,19 +325,25 @@ export function StudioRetentionBgmAcademyPanel({
                 <h3 className="font-bold text-fg">{pick("컷 진입 SFX 트리거 큐", "Cut-Entry SFX Trigger Cues")}</h3>
                 <span className="text-xs text-fg-3">{pick(`커버리지 ${cueSheet.summary.totalCoveragePct}% · 크로스페이드 ${cueSheet.summary.crossfadeOverlapCount}곳`, `Coverage ${cueSheet.summary.totalCoveragePct}% · Crossfades ${cueSheet.summary.crossfadeOverlapCount}`)}</span>
               </div>
-              <ul className="space-y-2">
-                {bgmEvaluation.sfxStates.map((sfx) => (
-                  <li key={sfx.sfxId} data-testid={`sfx-row-${sfx.sfxId}`} className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 ${sfx.fired || sfx.inAuditionZone ? "border-accent bg-accent-soft" : "border-line bg-canvas"}`}>
-                    <div>
-                      <div className="font-bold text-fg">{pick(sfx.labelKo, sfx.labelEn)} ({sfx.cutId})</div>
-                      <div className="text-xs text-fg-2">Y={sfx.distancePx >= 0 ? `+${sfx.distancePx}` : sfx.distancePx}px · Pan {sfx.pan} · Cooldown {sfx.cooldownMs}ms</div>
-                    </div>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${sfx.fired ? "bg-good-soft text-good" : sfx.inAuditionZone ? "bg-accent text-on-accent" : "bg-raised text-fg-3"}`}>
-                      {sfx.fired ? pick("발화됨", "FIRED") : sfx.inAuditionZone ? pick("감지 구간", "ACTIVE") : pick("대기", "ARMED")}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <details className="group rounded-lg border border-line bg-canvas px-2.5 py-0.5">
+                <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-fg-2 [&::-webkit-details-marker]:hidden ${FOCUS_RING}`}>
+                  <span>{pick(`SFX 트리거 좌표·팬 목록 (${bgmEvaluation.sfxStates.length}건)`, `SFX trigger coordinates & pan (${bgmEvaluation.sfxStates.length})`)}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                <ul className="space-y-2 border-t border-line/70 py-2">
+                  {bgmEvaluation.sfxStates.map((sfx) => (
+                    <li key={sfx.sfxId} data-testid={`sfx-row-${sfx.sfxId}`} className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 ${sfx.fired || sfx.inAuditionZone ? "border-accent bg-accent-soft" : "border-line bg-panel"}`}>
+                      <div>
+                        <div className="font-bold text-fg">{pick(sfx.labelKo, sfx.labelEn)} ({sfx.cutId})</div>
+                        <div className="text-xs text-fg-2">Y={sfx.distancePx >= 0 ? `+${sfx.distancePx}` : sfx.distancePx}px · Pan {sfx.pan} · Cooldown {sfx.cooldownMs}ms</div>
+                      </div>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${sfx.fired ? "bg-good-soft text-good" : sfx.inAuditionZone ? "bg-accent text-on-accent" : "bg-raised text-fg-3"}`}>
+                        {sfx.fired ? pick("발화됨", "FIRED") : sfx.inAuditionZone ? pick("감지 구간", "ACTIVE") : pick("대기", "ARMED")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             </article>
           </div>
         </div>
@@ -352,13 +371,19 @@ export function StudioRetentionBgmAcademyPanel({
               <div>{pick(`마지막 복원 1획: ${recoveryResult.receipt.lastRecoveredStrokeId ?? "-"} · 총 복원 획 ${recoveryResult.receipt.recoveredStrokeCount}개 · 격리 ${recoveryResult.receipt.quarantinedEntryCount}건`, `Last Stroke: ${recoveryResult.receipt.lastRecoveredStrokeId ?? "-"} · Restored ${recoveryResult.receipt.recoveredStrokeCount} · Quarantined ${recoveryResult.receipt.quarantinedEntryCount}`)}</div>
               <div className="truncate font-mono text-xs text-fg-3">Receipt: {recoveryResult.receipt.receiptHash}</div>
             </div>
-            <div className="flex flex-wrap gap-1.5 tabular-nums">
-              {recoveryResult.timelineSteps.map((step) => (
-                <span key={step.seq} className={`rounded-md border px-2 py-1 text-xs font-bold ${step.status === "applied" ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
-                  SEQ-{step.seq} {step.status === "applied" ? "OK" : "QUARANTINE"}
-                </span>
-              ))}
-            </div>
+            <details className="group rounded-lg border border-line bg-canvas px-2.5 py-0.5 tabular-nums">
+              <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-fg-2 [&::-webkit-details-marker]:hidden ${FOCUS_RING}`}>
+                <span>{pick(`WAL 시퀀스 상세 (${recoveryResult.timelineSteps.length}단계)`, `WAL sequence timeline (${recoveryResult.timelineSteps.length} steps)`)}</span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+              </summary>
+              <div className="flex flex-wrap gap-1.5 border-t border-line/70 py-2">
+                {recoveryResult.timelineSteps.map((step) => (
+                  <span key={step.seq} className={`rounded-md border px-2 py-1 text-xs font-bold ${step.status === "applied" ? "border-good bg-good-soft text-good" : "border-bad bg-bad-soft text-bad"}`}>
+                    SEQ-{step.seq} {step.status === "applied" ? "OK" : "QUARANTINE"}
+                  </span>
+                ))}
+              </div>
+            </details>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setShowReceiptJson((v) => !v)} className={BTN_OUTLINE}><Code2 className="h-3.5 w-3.5" aria-hidden="true" /><span>{showReceiptJson ? pick("영수증 JSON 접기", "Hide Receipt JSON") : pick("복구 영수증 보기", "Inspect Receipt JSON")}</span></button>
               <button type="button" onClick={handleDownloadReceipt} className={BTN_PRIMARY}><Download className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("복구 영수증 발급", "Download Receipt")}</span></button>
@@ -385,7 +410,7 @@ export function StudioRetentionBgmAcademyPanel({
             </label>
             <input id={`${uid}-redpen-scrubber`} type="range" min={0} max={redpenCard.durationMs} step={200} value={redpenTimeMs} onChange={(e) => setRedpenTimeMs(Number(e.target.value))} className="w-full accent-accent" />
             <div data-testid="redpen-active-subtitle" className="rounded-lg border border-line bg-canvas p-2.5 text-fg-2">
-              {redpenFrame.activeSubtitle ? `[${redpenFrame.activeSubtitle.speaker}] ${redpenFrame.activeSubtitle.text}` : pick("타임라인을 움직여 멘토 음성 자막과 붉은펜 교정 획을 확인하세요.", "Scrub the timeline to inspect mentor subtitles and redpen strokes.")}
+              {redpenFrame.activeSubtitle ? `[${redpenFrame.activeSubtitle.speaker}] ${redpenFrame.activeSubtitle.text}` : pick("타임라인을 움직여 멘토 음성 자막과 붉은펜 교정 획을 확인해 주세요.", "Scrub the timeline to inspect mentor subtitles and redpen strokes.")}
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setRedpenPreviewMode((m) => (m === "html" ? "none" : "html"))} className={BTN_OUTLINE}><Code2 className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("XSS-Safe HTML 보기", "Preview HTML Card")}</span></button>

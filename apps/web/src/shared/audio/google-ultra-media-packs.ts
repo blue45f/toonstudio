@@ -458,11 +458,59 @@ export const GEMINI_ULTRA_PROCESS_STEPS_5: readonly GeminiUltraProcessStepEntry[
   { id: "step-05-publish", titleKo: "단행본·연재 출고", titleEn: "Print & Serial Release", src: "/brand/gemini-ultra-process/step-05-publish.webp" },
 ]);
 
+export interface GeminiUltraShowcaseEntry {
+  readonly id: string;
+  readonly titleKo: string;
+  readonly titleEn: string;
+  readonly src: string;
+}
+
+export const GEMINI_ULTRA_COMMUNITY_4: readonly GeminiUltraShowcaseEntry[] = Object.freeze([
+  { id: "showcase-community-table", titleKo: "루프탑 동인지 카페 모임", titleEn: "Rooftop Zine Cafe Gathering", src: "/brand/gemini-ultra-community/showcase-community-table.webp" },
+  { id: "showcase-play-dice", titleKo: "스토리 주사위와 카드 놀이", titleEn: "Story Dice & Prompt Cards", src: "/brand/gemini-ultra-community/showcase-play-dice.webp" },
+  { id: "showcase-member-atelier", titleKo: "창작자 전용 가죽 스케치북", titleEn: "Creator Leather Sketchbook Desk", src: "/brand/gemini-ultra-community/showcase-member-atelier.webp" },
+  { id: "showcase-eng-blueprint", titleKo: "기술 자료실과 롤 도면", titleEn: "Engineering Reference Archive", src: "/brand/gemini-ultra-community/showcase-eng-blueprint.webp" },
+]);
+
+export interface NotebookLmVisualSheetEntry {
+  readonly id: string;
+  readonly kind: "infographic" | "comic" | "slides";
+  readonly titleKo: string;
+  readonly titleEn: string;
+  readonly badgeKo: string;
+  readonly badgeEn: string;
+  readonly width: number;
+  readonly height: number;
+  readonly src: string;
+}
+
+export const NOTEBOOKLM_INFOGRAPHICS_6: readonly NotebookLmVisualSheetEntry[] = Object.freeze([
+  { id: "info-live-ink", kind: "infographic", titleKo: "4단계 Live Ink 작화 파이프라인", titleEn: "4-Stage Live Ink Pipeline", badgeKo: "인포그래픽", badgeEn: "Infographic", width: 1200, height: 675, src: "/brand/notebooklm-infographics/live-ink-pipeline.webp" },
+  { id: "info-global-lettering", kind: "infographic", titleKo: "글로벌 식자·효과음 현지화", titleEn: "Global Lettering & SFX Guide", badgeKo: "인포그래픽", badgeEn: "Infographic", width: 1200, height: 675, src: "/brand/notebooklm-infographics/global-lettering.webp" },
+  { id: "info-crdt-collab", kind: "infographic", titleKo: "웹툰 팀 실시간 CRDT 협업", titleEn: "Realtime CRDT Collaboration", badgeKo: "인포그래픽", badgeEn: "Infographic", width: 1200, height: 675, src: "/brand/notebooklm-infographics/crdt-collab.webp" },
+  { id: "info-rights-c2pa", kind: "infographic", titleKo: "Rights BOM · C2PA 권리 증빙", titleEn: "Rights BOM & C2PA Provenance", badgeKo: "인포그래픽", badgeEn: "Infographic", width: 1200, height: 675, src: "/brand/notebooklm-infographics/rights-c2pa.webp" },
+  { id: "info-platform-preflight", kind: "infographic", titleKo: "플랫폼 출고 프리플라이트 4단계", titleEn: "4-Step Platform Preflight", badgeKo: "인포그래픽", badgeEn: "Infographic", width: 1200, height: 675, src: "/brand/notebooklm-infographics/platform-preflight.webp" },
+  { id: "info-storyboard-pacing", kind: "infographic", titleKo: "세로 스크롤 연출·오디오 마스터", titleEn: "Vertical Scroll & Audio Pacing", badgeKo: "인포그래픽", badgeEn: "Infographic", width: 1200, height: 675, src: "/brand/notebooklm-infographics/storyboard-pacing.webp" },
+]);
+
+export const NOTEBOOKLM_COMICS_AND_SLIDES_7: readonly NotebookLmVisualSheetEntry[] = Object.freeze([
+  { id: "comic-live-ink", kind: "comic", titleKo: "3D가 손그림 웹툰이 되는 4단계", titleEn: "4 Steps from 3D to Hand-Inked", badgeKo: "학습 만화", badgeEn: "Comic", width: 768, height: 432, src: "/brand/notebooklm-comics/live-ink-pipeline-comic-cover.webp" },
+  { id: "comic-global-lettering", kind: "comic", titleKo: "식자·레이어 분리 에피소드", titleEn: "Layer Separation Story", badgeKo: "학습 만화", badgeEn: "Comic", width: 768, height: 432, src: "/brand/notebooklm-comics/global-lettering-comic-cover.webp" },
+  { id: "comic-rights-c2pa", kind: "comic", titleKo: "작가와 PD의 권리 명세서 점검", titleEn: "Rights BOM Check Episode", badgeKo: "학습 만화", badgeEn: "Comic", width: 768, height: 432, src: "/brand/notebooklm-comics/rights-c2pa-comic-cover.webp" },
+  { id: "comic-platform-preflight", kind: "comic", titleKo: "마감 10분 전 프리플라이트 구조", titleEn: "10-Minute Preflight Rescue", badgeKo: "학습 만화", badgeEn: "Comic", width: 768, height: 432, src: "/brand/notebooklm-comics/platform-preflight-comic-cover.webp" },
+  { id: "comic-storyboard-pacing", kind: "comic", titleKo: "엄지 속도를 조절하는 여백의 비밀", titleEn: "Scroll Gutter Rhythm Story", badgeKo: "학습 만화", badgeEn: "Comic", width: 768, height: 432, src: "/brand/notebooklm-comics/storyboard-pacing-comic-cover.webp" },
+  { id: "slides-live-ink", kind: "slides", titleKo: "디지털 그리드에서 종이 질감으로", titleEn: "Grid to Paper: Live Ink Deck", badgeKo: "슬라이드", badgeEn: "Slides", width: 960, height: 540, src: "/brand/notebooklm-comics/live-ink-pipeline-slides-cover.webp" },
+  { id: "slides-platform-preflight", kind: "slides", titleKo: "6대 플랫폼 출고 체크리스트 덱", titleEn: "6-Platform Preflight Deck", badgeKo: "슬라이드", badgeEn: "Slides", width: 960, height: 540, src: "/brand/notebooklm-comics/platform-preflight-slides-cover.webp" },
+]);
+
 export const GOOGLE_ULTRA_MEDIA_PACK_TOTALS = Object.freeze({
   socialHooks: FLOW_SOCIAL_HOOKS_10.length,
   veoStudies: GEMINI_VEO_STUDIES_5.length,
   audioGuides: NOTEBOOKLM_AUDIO_GUIDES_6.length,
   videoGuides: NOTEBOOKLM_VIDEO_GUIDES_6.length,
   processSteps: GEMINI_ULTRA_PROCESS_STEPS_5.length,
+  communityShowcases: GEMINI_ULTRA_COMMUNITY_4.length,
+  infographics: NOTEBOOKLM_INFOGRAPHICS_6.length,
+  comicsAndSlides: NOTEBOOKLM_COMICS_AND_SLIDES_7.length,
   screentoneSwatches: ATELIER_SCREENTONE_SWATCHES_8.length,
 });

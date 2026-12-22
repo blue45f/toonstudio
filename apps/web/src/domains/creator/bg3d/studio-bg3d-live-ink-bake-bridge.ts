@@ -8,6 +8,22 @@
  */
 
 import type { StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
+import type {
+  StudioBg3dLineOutputSettings,
+  StudioBg3dToneOutputSettings,
+} from "./studio-bg3d-scene-document";
+import {
+  checkStudioBg3dLiveInkWebGpuCapability,
+  dispatchStudioBg3dLiveInkWebGpuCompute,
+  validateStudioBg3dLiveInkComputeWgsl,
+  type StudioBg3dLiveInkComputeWgslValidation,
+  type StudioBg3dLiveInkGiFogHarmonyParams,
+  type StudioBg3dLiveInkWebGpuCapabilityCheck,
+  type StudioBg3dLiveInkWebGpuDispatchResult,
+  type StudioBg3dLiveInkWebGpuGbufferInput,
+  type StudioBg3dLiveInkWebGpuUnavailableReason,
+  type StudioBg3dWebGpuComputeDeviceLike,
+} from "./studio-bg3d-webgpu-live-ink-compute";
 
 export type Stage3DMode = "build" | "pose" | "shot" | "live-ink";
 export type LiveInkPreviewMode = "shaded-3d" | "split-wipe" | "live-ink-only";
@@ -35,6 +51,15 @@ export interface Scene3DCaptureInkAudit {
   readonly passesInkWeightInvariant: boolean;
 }
 
+export interface LiveInkWebGpuComputeReceipt {
+  readonly status: "dispatched" | "unavailable";
+  readonly backend: "webgpu-compute";
+  readonly entryPoint: string;
+  readonly workgroups?: readonly [number, number, 1];
+  readonly reason?: StudioBg3dLiveInkWebGpuUnavailableReason;
+  readonly autoFallbackOccurred: false;
+}
+
 export interface Scene3DCaptureSnapshot {
   readonly sceneId: string;
   readonly cameraId: string;
@@ -54,6 +79,7 @@ export interface Scene3DCaptureSnapshot {
   readonly lightingSummary?: Scene3DCaptureLightingSummary;
   readonly inkAudit?: Scene3DCaptureInkAudit;
   readonly sceneDocumentJson?: string | null;
+  readonly computeDispatchReceipt?: LiveInkWebGpuComputeReceipt;
 }
 
 export interface BakedManuscriptCutLayer {
@@ -78,6 +104,7 @@ export interface BakedManuscriptCutLayer {
   readonly lightingSummary?: Scene3DCaptureLightingSummary;
   readonly inkAudit?: Scene3DCaptureInkAudit;
   readonly sceneDocumentJson?: string | null;
+  readonly computeDispatchReceipt?: LiveInkWebGpuComputeReceipt;
 }
 
 export interface ReshootRestorePayload {
@@ -187,6 +214,16 @@ export function buildBakedManuscriptCutLayer(input: {
       ...(capture.lightingSummary ? { lightingSummary: Object.freeze({ ...capture.lightingSummary }) } : {}),
       ...(capture.inkAudit ? { inkAudit: Object.freeze({ ...capture.inkAudit }) } : {}),
       ...(capture.sceneDocumentJson !== undefined ? { sceneDocumentJson: capture.sceneDocumentJson } : {}),
+      ...(capture.computeDispatchReceipt
+        ? {
+            computeDispatchReceipt: Object.freeze({
+              ...capture.computeDispatchReceipt,
+              ...(capture.computeDispatchReceipt.workgroups
+                ? { workgroups: Object.freeze([...capture.computeDispatchReceipt.workgroups] as const) }
+                : {}),
+            }),
+          }
+        : {}),
     }),
   };
 }
@@ -471,4 +508,159 @@ export function buildReshootRestorePayload(
     rightsBomAssetIds: layer.rightsBomAssetIds,
     sceneDocumentJson: layer.sceneDocumentJson ?? null,
   });
+}
+
+export interface LiveInkWebGpuComputeReadinessReport {
+  readonly wgsl: StudioBg3dLiveInkComputeWgslValidation;
+  readonly capability: StudioBg3dLiveInkWebGpuCapabilityCheck;
+  readonly ready: boolean;
+}
+
+export type LiveInkPassRgbaEncoder = (
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  passKind: "ink" | "tone" | "gi-fog",
+) => string;
+
+export interface BakeLiveInkCutWithWebGpuComputeInput {
+  readonly device: StudioBg3dWebGpuComputeDeviceLike | null | undefined;
+  readonly gbuffer: StudioBg3dLiveInkWebGpuGbufferInput;
+  readonly line: StudioBg3dLineOutputSettings;
+  readonly tone: StudioBg3dToneOutputSettings;
+  readonly giFog?: StudioBg3dLiveInkGiFogHarmonyParams;
+  readonly captureBase: Omit<
+    Scene3DCaptureSnapshot,
+    "widthPx" | "heightPx" | "inkPassRef" | "shadedPassRef" | "computeDispatchReceipt"
+  > & {
+    readonly inkPassRef?: string;
+    readonly shadedPassRef?: string;
+  };
+  readonly targetDocumentId: string;
+  readonly targetCutIndex: number;
+  readonly previewMode: LiveInkPreviewMode;
+  readonly splitWipeRatio: number;
+  readonly encodePassRgba?: LiveInkPassRgbaEncoder;
+  readonly persist?: boolean;
+  readonly storage?: Storage | null;
+}
+
+export type BakeLiveInkCutWithWebGpuComputeResult =
+  | {
+      readonly ok: true;
+      readonly layer: BakedManuscriptCutLayer;
+      readonly layerStack: BakedManuscriptCutLayerStack;
+      readonly computeResult: Extract<StudioBg3dLiveInkWebGpuDispatchResult, { readonly status: "dispatched" }>;
+      readonly persistedToStorage: boolean;
+      readonly totalLayers: number;
+    }
+  | {
+      readonly ok: false;
+      readonly code: "WEBGPU_UNAVAILABLE" | "INVALID_DIMENSIONS" | "MISSING_CAPTURE" | "INVALID_TARGET";
+      readonly messageKo: string;
+      readonly computeResult: StudioBg3dLiveInkWebGpuDispatchResult;
+    };
+
+/** Live Ink WebGPU 컴퓨트 WGSL 정적 계약과 장치 capability 준비 상태를 함께 점검한다. */
+export function inspectLiveInkWebGpuComputeReadiness(
+  device: StudioBg3dWebGpuComputeDeviceLike | null | undefined,
+  width = 1920,
+  height = 1080,
+): LiveInkWebGpuComputeReadinessReport {
+  const wgsl = validateStudioBg3dLiveInkComputeWgsl();
+  const capability = checkStudioBg3dLiveInkWebGpuCapability(device, width, height);
+  return Object.freeze({
+    wgsl,
+    capability,
+    ready: wgsl.valid && capability.supported,
+  });
+}
+
+/**
+ * G-Buffer를 WebGPU `@compute` Live Ink 파이프라인으로 실행해 비파괴 2D 원고 컷 레이어로 굽는다.
+ *
+ * ADR-0018을 준수해 WebGPU 장치가 없거나 실행 불가할 때 다른 3D 렌더 엔진으로 자동 폴백하지 않고
+ * 명시적 `WEBGPU_UNAVAILABLE` 결과와 컴퓨트 진단을 반환한다.
+ */
+export async function bakeLiveInkCutWithWebGpuCompute(
+  input: BakeLiveInkCutWithWebGpuComputeInput,
+): Promise<BakeLiveInkCutWithWebGpuComputeResult> {
+  const computeResult = await dispatchStudioBg3dLiveInkWebGpuCompute({
+    device: input.device,
+    gbuffer: input.gbuffer,
+    line: input.line,
+    tone: input.tone,
+    giFog: input.giFog,
+    readback: true,
+    label: `live-ink-bake:${input.captureBase.sceneId}:${input.captureBase.cameraId}`,
+  });
+
+  if (computeResult.status === "unavailable") {
+    return {
+      ok: false,
+      code: "WEBGPU_UNAVAILABLE",
+      messageKo: computeResult.messageKo,
+      computeResult,
+    };
+  }
+
+  const inkPassRef =
+    input.encodePassRgba && computeResult.mainLineRgba
+      ? input.encodePassRgba(computeResult.mainLineRgba, computeResult.width, computeResult.height, "ink")
+      : (input.captureBase.inkPassRef ?? "");
+  const shadedSource = computeResult.giFogHarmonyRgba ?? computeResult.toneRgba;
+  const shadedPassRef =
+    input.encodePassRgba && shadedSource
+      ? input.encodePassRgba(
+          shadedSource,
+          computeResult.width,
+          computeResult.height,
+          computeResult.giFogHarmonyRgba ? "gi-fog" : "tone",
+        )
+      : (input.captureBase.shadedPassRef ?? "");
+
+  const snapshot: Scene3DCaptureSnapshot = Object.freeze({
+    ...input.captureBase,
+    widthPx: computeResult.width,
+    heightPx: computeResult.height,
+    inkPassRef,
+    shadedPassRef,
+    computeDispatchReceipt: Object.freeze({
+      status: "dispatched",
+      backend: "webgpu-compute",
+      entryPoint: computeResult.entryPoint,
+      workgroups: computeResult.workgroups,
+      autoFallbackOccurred: false,
+    }),
+  });
+
+  const baked = buildBakedManuscriptCutLayer({
+    capture: snapshot,
+    targetDocumentId: input.targetDocumentId,
+    targetCutIndex: input.targetCutIndex,
+    previewMode: input.previewMode,
+    splitWipeRatio: input.splitWipeRatio,
+  });
+
+  if (!baked.ok) {
+    return {
+      ok: false,
+      code: baked.code,
+      messageKo: baked.messageKo,
+      computeResult,
+    };
+  }
+
+  const persisted = input.persist
+    ? saveBakedManuscriptCutLayer(baked.layer, input.storage)
+    : { persistedToStorage: false, totalLayers: 0 };
+
+  return {
+    ok: true,
+    layer: baked.layer,
+    layerStack: buildBakedCutLayerStack(baked.layer),
+    computeResult,
+    persistedToStorage: persisted.persistedToStorage,
+    totalLayers: persisted.totalLayers,
+  };
 }

@@ -161,4 +161,14 @@ API 모델 지원과 가격은 Flow 웹의 모델 목록과 따로 확인한다.
     - **Gemini Ultra 웹 앱 (`gemini.google.com/app`, `Ultra`):** `동영상 만들기`·`음악 만들기`는 응답 실패·타임아웃을 확인해 중단했다. 반면 `이미지 생성하기`(`Nano Banana 3`)는 정상 동작해 웹툰 제작 공정 `16:9` 일러스트 5컷(`gemini-ultra-process/`, `484.3 KiB`)과 `2:3` 쇼케이스 표지 3종(`showcase-covers-20261009/`, `612.0 KiB`)을 추가 생성·수록했다.
     - **NotebookLM (`ULTRA`):** 기존 6개 창작자 가이드 노트북에서 짧은 동영상 개요(`1:14–1:36`) 6편 전량, 퀴즈 6종, 플래시카드 6종, 만화 2종을 추가 생성했고, 동영상 6편을 Safari TV-range `yuv420p` H.264 `+faststart`(`notebooklm-video-guides/`, `9.19 MiB`)로 마스터링해 학습·출고 오디오 덱에 연결했다.
     - **기타 표면 실측:** `Google One AI 크레딧 0`, `AI Studio GCP ₩0`(결제 계정 비활성), `Jules` 읽기 전용(`2026-12-31` 종료 예정), `Gemini CLI 0.61.0` 개인 OAuth `IneligibleTierError`를 확인해 유료 과금 경로는 열지 않았다.
+  - **2026-12-22 Wave 6 — 추가 16개 페이지 시각화 · NotebookLM 인포그래픽/만화/슬라이드 · 인터랙티브 퀴즈 (`$0` 추가 결제):**
+    - **Google Flow (`0` 영상 크레딧 유지, `Nano Banana 3` `0 cr`):** 추가 16개 페이지 히어로를 생성(15종 Flow `0 cr` 재매핑 검수 + 1종 `hero-eng-field-notes` `image-generator` 보강)해 총 28종(`2.96 MiB`)으로 확장했다.
+    - **Gemini Ultra 웹 앱 (`gemini.google.com/app`):** `동영상 만들기`(Veo)는 1회 재점검에서도 오류를 반환해 중단하고, 정상 동작한 `이미지 생성하기`로 화보 4종(`gemini-ultra-community/`, `413.7 KiB`)을 추가 수록했다.
+    - **NotebookLM (`ULTRA`):** 기존 6개 노트북에서 `인포그래픽` 6종 PNG, `만화` PDF 5편, `슬라이드 자료` PDF 2편(`13/13` 다운로드 성공)을 확보해 웹용 WebP(`notebooklm-infographics/` `419.6 KiB`, `notebooklm-comics/` `379.4 KiB`)로 변환·배선했다(`crdt-collab` 만화는 생성 중 상태라 미수록).
+    - **인터랙티브 학습 덱:** 6개 제작 가이드 주제 기준 플래시카드 12장·4지선다 퀴즈 12문항(`CreatorInteractiveQuizDeck.tsx`)을 `/learn` 브리핑 덱에 연결했다.
+  - **2026-12-22 Wave 7 — 스튜디오 핵심 기능 · 시청각 디렉팅 · 20개 창작 화면 고도화 (`$0` 추가 결제):**
+    - **Google Flow (`0` 영상 크레딧 재확인, `Nano Banana 3` `0 cr`):** 프로필 팝오버에서 `Google Flow 크레딧이 소진되었습니다` 상태를 재확인(충전 클릭 `0건`)한 뒤, 스튜디오·창작 허브 전용 히어로 13종(Flow `0 cr` 10종 + `image-generator` 3종)을 추가해 `atelier-page-heroes/`를 누적 `41종`(`4.21 MiB`)으로 확장했다.
+    - **Flow Music (`0` cr 유지):** `MEMBER` 로그인 세션을 재확인하고 유료 업그레이드·충전 클릭 없이 기수록 `-14 LUFS` 실음원(`flow-cues`, `flow-vocal-ost`, `flow-stingers`, `flow-radio`, `flow-social-hooks`)을 스튜디오 시청각 오디션 덱에 재활용 배선했다.
+    - **Gemini Ultra 웹 앱 (`gemini.google.com/app`):** `동영상 만들기` 1회 점검 후 중단하고, 정상 동작한 `이미지 생성하기` 6종 + `image-generator` 2종으로 스튜디오 시청각 연출 레퍼런스 8종(`gemini-ultra-audiovisual/`, `812.4 KiB`)을 완성했다.
+    - **NotebookLM (`ULTRA`):** 신규 스튜디오 시청각 노트북 3종의 인포그래픽 3종(`notebooklm-studio-av/`, `219.2 KiB`)과 Wave 6에서 생성 중이던 `crdt-collab` 6번째 학습 만화 표지(`67.6 KiB`)를 다운로드·수록했다(신규 노트북 3종의 한국어 오디오 오버뷰는 수확 시점 `생성 중` 상태로 기록만 남기고 미수록).
 

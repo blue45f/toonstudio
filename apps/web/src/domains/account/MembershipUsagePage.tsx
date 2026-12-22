@@ -6,6 +6,7 @@ import {
   CalendarClock,
   CheckCheck,
   CheckCircle2,
+  ChevronDown,
   Database,
   FileSpreadsheet,
   Gauge,
@@ -20,8 +21,8 @@ import {
   markMembershipNoticeSeen,
   type MembershipOperationsOverview,
 } from "@/platform/membership-operations-client";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -157,33 +158,120 @@ export function MembershipUsagePage() {
 
   if (!userId) {
     return (
-      <Container size="prose" className="py-10 sm:py-16">
-        <SitePageHeader
-          surface="plain"
-          icon={Gauge}
+      <Container size="prose" className="space-y-5 py-10 sm:py-16 [word-break:keep-all]">
+        <header className="flex items-center gap-2.5">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+            <Gauge size={20} aria-hidden />
+          </div>
+          <h1 className="m-0 text-2xl font-bold text-fg">
+            {t("내 멤버십 사용량", "My membership usage")}
+          </h1>
+        </header>
+        <AtelierPageVisualHero
+          imageSrc="/brand/atelier-page-heroes/hero-membership-usage.webp"
+          imageAlt={t(
+            "클라우드 저장공간 게이지와 일일 업로드, 활동 포인트 현황을 한눈에 보는 일러스트",
+            "Illustration showing a storage usage gauge, daily uploads, and activity points overview",
+          )}
           eyebrow={t("멤버십 사용량", "MEMBERSHIP USAGE")}
-          title={t("내 멤버십 사용량", "My membership usage")}
-          description={t("저장공간과 활동 포인트 사용량은 로그인 후 확인할 수 있어요.", "You can check your storage and activity point usage after signing in.")}
-        />
-        <button
-          type="button"
-          onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "membership-usage", mode: "login" })}
-          className={buttonClass({ className: "mt-6 min-h-11" })}
+          title={t("용량·포인트 한눈에 보기", "Storage & points at a glance")}
+          subtitle={t(
+            "저장공간·일일 업로드·활동 포인트를 바로 확인해요.",
+            "Check your storage, daily uploads, and activity points right away.",
+          )}
+          chips={[
+            { label: t("보존 정책", "Retention"), value: t("자동 삭제 없음", "No auto-delete") },
+            { label: t("확인 항목", "Tracked"), value: t("용량 · 포인트", "Storage · points") },
+          ]}
+          actions={
+            <button
+              type="button"
+              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "membership-usage", mode: "login" })}
+              className={buttonClass({ className: "min-h-11" })}
+            >
+              {t("로그인하기", "Sign in")}
+            </button>
+          }
+          disclosureLabel={t("이용·보존 정책 안내", "Usage & retention guide")}
+          disclosureCount={1}
         >
-          {t("로그인하기", "Sign in")}
-        </button>
+          <p className="m-0">
+            {t(
+              "저장공간과 활동 포인트 사용량은 로그인 후 확인할 수 있어요.",
+              "You can check your storage and activity point usage after signing in.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
       </Container>
     );
   }
 
   return (
-    <Container className="py-8 sm:py-14">
-      <SitePageHeader
-        icon={Gauge}
+    <Container className="py-8 sm:py-14 [word-break:keep-all]">
+      <header className="mb-4 flex items-center gap-2.5">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+          <Gauge size={20} aria-hidden />
+        </div>
+        <h1 className="m-0 text-2xl font-bold text-fg">
+          {t("내 멤버십 사용량", "My membership usage")}
+        </h1>
+      </header>
+
+      <AtelierPageVisualHero
+        imageSrc="/brand/atelier-page-heroes/hero-membership-usage.webp"
+        imageAlt={t(
+          "클라우드 저장공간 게이지와 일일 업로드, 활동 포인트 현황을 한눈에 보는 일러스트",
+          "Illustration showing a storage usage gauge, daily uploads, and activity points overview",
+        )}
         eyebrow={t("멤버십 사용량", "MEMBERSHIP USAGE")}
-        title={t("내 멤버십 사용량", "My membership usage")}
-        description={t("서버 저장공간·일일 업로드·활동 포인트를 확인하며 한도 초과 시에도 기존 데이터는 보존돼요.", "Track storage, daily uploads, and activity points; existing data is never auto-deleted.")}
-      />
+        title={t("용량·포인트 한눈에 보기", "Storage & points at a glance")}
+        subtitle={t(
+          "저장공간·일일 업로드·활동 포인트를 바로 확인해요.",
+          "Check your storage, daily uploads, and activity points right away.",
+        )}
+        chips={
+          overview
+            ? [
+                { label: t("저장공간", "Storage"), value: `${percent(overview.storage.usageRatio)}%` },
+                { label: t("오늘 업로드", "Uploaded"), value: formatBytes(overview.upload.todayBytes, number) },
+                {
+                  label: t("플랜", "Plan"),
+                  value: MEMBERSHIP_PLAN_POLICIES[overview.membership.planId].label.toUpperCase(),
+                },
+              ]
+            : [
+                { label: t("보존 정책", "Retention"), value: t("자동 삭제 없음", "No auto-delete") },
+                { label: t("조회 범위", "Scope"), value: t("용량 · 업로드 · 알림", "Storage · uploads · notices") },
+              ]
+        }
+        disclosureLabel={t("저장공간·한도·보존 정책 안내", "Storage, limits & retention policy")}
+        disclosureCount={overview ? 3 : 1}
+      >
+        <p className="m-0">
+          {t(
+            "서버 저장공간·일일 업로드·활동 포인트를 확인하며 한도 초과 시에도 기존 데이터는 보존돼요.",
+            "Track storage, daily uploads, and activity points; existing data is never auto-deleted.",
+          )}
+        </p>
+        {overview ? (
+          <>
+            <p className="m-0 tabular-nums">
+              {t(
+                `저장공간 ${percent(overview.storage.usageRatio)}% 사용 (${MEMBERSHIP_PLAN_POLICIES[overview.membership.planId].label}) · 오늘 남은 업로드 ${formatBytes(overview.upload.remainingTodayBytes, number)} · 파일 1개 최대 ${formatBytes(overview.upload.fileMaxBytes, number)}`,
+                `Storage ${percent(overview.storage.usageRatio)}% used (${MEMBERSHIP_PLAN_POLICIES[overview.membership.planId].label}) · Remaining today: ${formatBytes(overview.upload.remainingTodayBytes, number)} · Max per file: ${formatBytes(overview.upload.fileMaxBytes, number)}`,
+              )}
+            </p>
+            <p className="m-0 tabular-nums">
+              {overview.membership.daysUntilExpiry === null
+                ? t("현재 만료 예정이 없어요.", "No expiry scheduled right now.")
+                : t(
+                    `멤버십 만료까지 ${overview.membership.daysUntilExpiry}일 남았어요.`,
+                    `${overview.membership.daysUntilExpiry} days remaining until expiry.`,
+                  )}
+            </p>
+          </>
+        ) : null}
+      </AtelierPageVisualHero>
 
       {error ? (
         <div
@@ -235,17 +323,19 @@ export function MembershipUsagePage() {
           </div>
 
           <section className="mt-4 grid gap-4 lg:grid-cols-3">
-            <article className="rounded-3xl border border-line bg-panel p-6">
+            <article className="rounded-3xl border border-line bg-panel p-5">
               <Database size={20} className="text-accent" aria-hidden />
-              <p className="mt-4 text-xs font-bold text-fg-3">{t("저장공간", "Storage")}</p>
-              <p className="mt-1 text-2xl font-bold text-fg">
-                {formatBytes(overview.storage.totalBytes, number)}
-                <span className="ml-2 text-sm font-semibold text-fg-3">
-                  / {formatBytes(overview.storage.limitBytes, number)}
-                </span>
-              </p>
+              <dl className="m-0 mt-3 space-y-1">
+                <dt className="text-xs font-bold text-fg-3">{t("저장공간", "Storage")}</dt>
+                <dd className="m-0 text-2xl font-bold text-fg tabular-nums">
+                  {formatBytes(overview.storage.totalBytes, number)}
+                  <span className="ml-2 text-sm font-semibold text-fg-3">
+                    / {formatBytes(overview.storage.limitBytes, number)}
+                  </span>
+                </dd>
+              </dl>
               <div
-                className="mt-4 h-2 overflow-hidden rounded-full bg-raised"
+                className="mt-3 h-2 overflow-hidden rounded-full bg-raised"
                 role="progressbar"
                 aria-label={t("저장공간 사용량", "Storage usage")}
                 aria-valuenow={percent(overview.storage.usageRatio)}
@@ -257,37 +347,40 @@ export function MembershipUsagePage() {
                   style={{ width: `${percent(overview.storage.usageRatio)}%` }}
                 />
               </div>
-              <p className="mt-2 text-xs text-fg-3">
+              <span className="mt-2 block text-xs text-fg-3 tabular-nums">
                 {t(`${percent(overview.storage.usageRatio)}% 사용 · ${MEMBERSHIP_PLAN_POLICIES[overview.membership.planId].label}`, `${percent(overview.storage.usageRatio)}% used · ${MEMBERSHIP_PLAN_POLICIES[overview.membership.planId].label}`)}
-              </p>
+              </span>
             </article>
 
-            <article className="rounded-3xl border border-line bg-panel p-6">
+            <article className="rounded-3xl border border-line bg-panel p-5">
               <UploadCloud size={20} className="text-accent" aria-hidden />
-              <p className="mt-4 text-xs font-bold text-fg-3">{t("오늘 업로드", "Uploaded today")}</p>
-              <p className="mt-1 text-2xl font-bold text-fg">
-                {formatBytes(overview.upload.todayBytes, number)}
-                <span className="ml-2 text-sm font-semibold text-fg-3">
-                  / {formatBytes(overview.upload.dailyLimitBytes, number)}
-                </span>
-              </p>
-              <div className="mt-3 space-y-0.5 text-xs leading-5 text-fg-3">
-                <p>{t(`오늘 남은 용량 ${formatBytes(overview.upload.remainingTodayBytes, number)}`, `Remaining today: ${formatBytes(overview.upload.remainingTodayBytes, number)}`)}</p>
-                <p>{t(`파일 1개 최대 ${formatBytes(overview.upload.fileMaxBytes, number)}`, `Max per file: ${formatBytes(overview.upload.fileMaxBytes, number)}`)}</p>
-              </div>
+              <dl className="m-0 mt-3 space-y-1">
+                <dt className="text-xs font-bold text-fg-3">{t("오늘 업로드", "Uploaded today")}</dt>
+                <dd className="m-0 text-2xl font-bold text-fg tabular-nums">
+                  {formatBytes(overview.upload.todayBytes, number)}
+                  <span className="ml-2 text-sm font-semibold text-fg-3">
+                    / {formatBytes(overview.upload.dailyLimitBytes, number)}
+                  </span>
+                </dd>
+              </dl>
+              <span className="mt-3 block text-xs text-fg-3 tabular-nums">
+                {t(`오늘 남은 용량 ${formatBytes(overview.upload.remainingTodayBytes, number)}`, `Remaining today: ${formatBytes(overview.upload.remainingTodayBytes, number)}`)}
+              </span>
             </article>
 
-            <article className="rounded-3xl border border-line bg-panel p-6">
+            <article className="rounded-3xl border border-line bg-panel p-5">
               <CalendarClock size={20} className="text-accent" aria-hidden />
-              <p className="mt-4 text-xs font-bold text-fg-3">{t("멤버십 상태", "Membership status")}</p>
-              <p className="mt-1 text-2xl font-bold uppercase text-fg">
-                {MEMBERSHIP_PLAN_POLICIES[overview.membership.planId].label}
-              </p>
-              <p className="mt-3 text-xs leading-5 text-fg-3">
+              <dl className="m-0 mt-3 space-y-1">
+                <dt className="text-xs font-bold text-fg-3">{t("멤버십 상태", "Membership status")}</dt>
+                <dd className="m-0 text-2xl font-bold uppercase text-fg">
+                  {MEMBERSHIP_PLAN_POLICIES[overview.membership.planId].label}
+                </dd>
+              </dl>
+              <span className="mt-3 block text-xs text-fg-3 tabular-nums">
                 {overview.membership.daysUntilExpiry === null
                   ? t("현재 만료 예정 없음", "No expiry scheduled")
                   : t(`만료까지 ${overview.membership.daysUntilExpiry}일`, `${overview.membership.daysUntilExpiry} days until expiry`)}
-              </p>
+              </span>
             </article>
           </section>
 
@@ -309,20 +402,30 @@ export function MembershipUsagePage() {
             <section className="mt-5 rounded-3xl border border-warn/35 bg-warn/5 p-5">
               <div className="flex items-start gap-3">
                 <AlertTriangle className="mt-0.5 shrink-0 text-warn" size={20} aria-hidden />
-                <div>
-                  <h2 className="font-bold text-fg">
+                <div className="min-w-0 flex-1">
+                  <h2 className="m-0 font-bold text-fg">
                     {overview.storage.status === "warning"
                       ? t("저장공간 한도에 가까워지고 있어요.", "You are approaching your storage limit.")
                       : overview.storage.status === "grace"
                         ? t("현재 멤버십 저장공간 한도를 초과했어요.", "You have exceeded your membership storage limit.")
                         : t("새 업로드가 제한된 상태예요.", "New uploads are currently restricted.")}
                   </h2>
-                  <p className="mt-2 text-sm leading-6 text-fg-2">
-                    {t("기존 작품과 파일은 자동 삭제되지 않아요. 새 업로드는 한도 이하로 정리될 때까지 제한될 수 있어요.", "Existing works and files are never deleted automatically. New uploads may be restricted until usage is back under the limit.")}
-                    {overview.storage.graceEndsAt
-                      ? t(` 데이터 보존 유예 상태 기준일: ${new Date(overview.storage.graceEndsAt).toLocaleDateString(locale)}.`, ` Data retention grace reference date: ${new Date(overview.storage.graceEndsAt).toLocaleDateString(locale)}.`)
-                      : ""}
-                  </p>
+                  <details className="group mt-2 rounded-xl border border-warn/25 bg-card/60 px-3 py-0.5">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                      <span>{t("데이터 보존·유예 기준 보기", "Retention & grace details")}</span>
+                      <ChevronDown
+                        size={14}
+                        aria-hidden="true"
+                        className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                      />
+                    </summary>
+                    <p className="m-0 border-t border-warn/20 py-2.5 text-xs leading-6 text-fg-2">
+                      {t("기존 작품과 파일은 자동 삭제되지 않아요. 새 업로드는 한도 이하로 정리될 때까지 제한될 수 있어요.", "Existing works and files are never deleted automatically. New uploads may be restricted until usage is back under the limit.")}
+                      {overview.storage.graceEndsAt
+                        ? t(` 데이터 보존 유예 상태 기준일: ${new Date(overview.storage.graceEndsAt).toLocaleDateString(locale)}.`, ` Data retention grace reference date: ${new Date(overview.storage.graceEndsAt).toLocaleDateString(locale)}.`)
+                        : ""}
+                    </p>
+                  </details>
                 </div>
               </div>
             </section>
@@ -377,9 +480,9 @@ export function MembershipUsagePage() {
                           {t(`${usage.remaining}회 남음`, `${usage.remaining} left`)}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-fg-3">
+                      <span className="mt-1 block text-xs text-fg-3 tabular-nums">
                         {t(`오늘 ${usage.used} / ${usage.limit}회 적립`, `Earned ${usage.used} / ${usage.limit} today`)}
-                      </p>
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -471,11 +574,6 @@ export function MembershipUsagePage() {
                   ))}
                 </div>
               )}
-              {unseen.length > 0 ? (
-                <p className="mt-3 text-xs font-semibold text-accent">
-                  {t(`확인하지 않은 알림 ${unseen.length}개`, `${unseen.length} unread notices`)}
-                </p>
-              ) : null}
             </section>
           </div>
 

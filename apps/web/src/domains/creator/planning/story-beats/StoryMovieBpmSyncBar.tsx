@@ -34,6 +34,11 @@ import {
   triggerStoryMidiDownload,
 } from "./story-movie-leitmotif-midi-composer";
 import {
+  analyzeMovieShutterAndSakugaImpact,
+  applySakugaHitStopCadenceToTimeline,
+  exportShutterSakugaTimingJson,
+} from "./story-movie-shutter-sakuga-impact-director";
+import {
   totalMovieTimelineDurationSec,
   type StoryMovieTimelineState,
 } from "./story-movie-timeline";
@@ -88,6 +93,7 @@ export function StoryMovieBpmSyncBar({
     () => auditShortsFirst3SecAndLoopSeam(timeline),
     [timeline],
   );
+  const sakugaTiming = useMemo(() => analyzeMovieShutterAndSakugaImpact(timeline, storyDoc), [storyDoc, timeline]);
 
   const handleApplyBpmPreset = (presetId: MovieBpmPresetId) => {
     if (disabled) return;
@@ -225,6 +231,9 @@ export function StoryMovieBpmSyncBar({
           }`}
         >
           {shortsHook.summaryKo}
+        </span>
+        <span data-testid="story-movie-sakuga-shutter-badge" className="rounded border border-line bg-panel px-1.5 py-0.5 font-semibold text-fg-2 tabular-nums">
+          {sakugaTiming.summaryKo}
         </span>
         {MOVIE_BPM_PRESETS.map((preset) => (
           <button
@@ -388,6 +397,33 @@ export function StoryMovieBpmSyncBar({
         >
           <Download className="size-3.5 text-accent" aria-hidden="true" />
           <span>초동 3초·루프(.json)</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-movie-apply-sakuga-cadence-btn"
+          disabled={disabled || timeline.clips.length === 0}
+          onClick={() => {
+            if (disabled || timeline.clips.length === 0) return;
+            const res = applySakugaHitStopCadenceToTimeline(timeline, storyDoc);
+            onApplyTimeline(res.timeline, `고긴장 타격 ${res.updatedClipCount}컷에 45° 스타카토 셔터·24fps 히트스톱 호흡을 반영했어요.`);
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Film className="size-3.5 text-accent" aria-hidden="true" />
+          <span>셔터·히트스톱 조율</span>
+        </button>
+        <button
+          type="button"
+          data-testid="story-movie-export-sakuga-json-btn"
+          disabled={disabled || timeline.clips.length === 0}
+          onClick={() => {
+            if (disabled || timeline.clips.length === 0) return;
+            triggerStoryTextDownload(`${safeBaseName}-shutter-sakuga.sakuga-timing.json`, exportShutterSakugaTimingJson(storyDoc.title, timeline, storyDoc), "application/json;charset=utf-8");
+          }}
+          className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+        >
+          <Download className="size-3.5 text-accent" aria-hidden="true" />
+          <span>셔터·히트스톱(.json)</span>
         </button>
         <button
           type="button"

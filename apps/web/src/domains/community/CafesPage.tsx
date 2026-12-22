@@ -1,5 +1,6 @@
 import {
   Check,
+  ChevronDown,
   Coffee,
   Link2,
   Lock,
@@ -30,6 +31,7 @@ import type {
 } from "@/shared/lib/types";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
@@ -77,6 +79,52 @@ const COPY = {
     "heroLede",
     "작품·창작자·장르·프로젝트 중심 회원 소모임이에요.",
     "Member-made clubs around works, creators, genres, and projects.",
+  ),
+  heroImageAlt: defineBilingualText(
+    "cafesPage",
+    "heroImageAlt",
+    "작품과 장르 이야기로 모이는 회원 카페 일러스트",
+    "Illustration of member cafés gathered around works and genres",
+  ),
+  heroHeadline: defineBilingualText(
+    "cafesPage",
+    "heroHeadline",
+    "작품·장르로 모이는 카페",
+    "Cafés built around works and genres",
+  ),
+  heroSubtitle: defineBilingualText(
+    "cafesPage",
+    "heroSubtitle",
+    "작품·장르·프로젝트 모임을 둘러보고 바로 열어요.",
+    "Browse clubs for works, genres, and projects, or start one right away.",
+  ),
+  heroGuideLabel: defineBilingualText(
+    "cafesPage",
+    "heroGuideLabel",
+    "카페 유형·정책 안내",
+    "Café types & policy guide",
+  ),
+  policyLegend: defineBilingualText(
+    "cafesPage",
+    "policyLegend",
+    "6가지 유형으로 카페를 열고, 공개 범위·가입 방식·작성 권한을 개설 때 바로 정할 수 있어요.",
+    "Open a club across 6 types and pick its visibility, join mode, and posting policy right from the start.",
+  ),
+  chipLoadedLabel: defineBilingualText("cafesPage", "chipLoadedLabel", "카페", "Cafés"),
+  chipKindsLabel: defineBilingualText("cafesPage", "chipKindsLabel", "유형", "Types"),
+  chipModeLabel: defineBilingualText("cafesPage", "chipModeLabel", "운영", "Mode"),
+  chipModeValue: defineBilingualText("cafesPage", "chipModeValue", "회원 주도", "Member-led"),
+  newCafeGuideLabel: defineBilingualText(
+    "cafesPage",
+    "newCafeGuideLabel",
+    "개설·정책·규칙 작성 안내",
+    "Creation, policy & rules guide",
+  ),
+  hubToggle: defineBilingualText(
+    "cafesPage",
+    "hubToggle",
+    "작업실·프로젝트별 카페 허브 펼치기",
+    "Open workspace & project café hub",
   ),
   linkUnified: defineBilingualText("cafesPage", "linkUnified", "통합 커뮤니티", "Unified community"),
   searchAria: defineBilingualText("cafesPage", "searchAria", "커뮤니티 검색", "Search communities"),
@@ -235,6 +283,7 @@ export function CafesPage() {
   const [rulesText, setRulesText] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [hubOpen, setHubOpen] = useState(false);
 
   const syncUrlParams = useCallback(
     (patch: {
@@ -347,8 +396,9 @@ export function CafesPage() {
       <Container size="wide" className="relative py-6 sm:py-8 lg:py-10">
         <SceneHead
           scene="cafe"
+          size="strip"
           title={t(COPY.pageTitle)}
-          className="mb-6 sm:mb-8"
+          className="mb-4 sm:mb-5"
           corner={<SiteContextualSubNav pathnameOverride="/cafes" />}
           action={{ label: t(COPY.newCafeTitle), icon: Plus, href: "#cafe-new" }}
           more={[
@@ -367,6 +417,36 @@ export function CafesPage() {
           ]}
           moreLabel={isEnglish ? "More" : "더보기"}
         />
+        <div className="mb-5">
+          <AtelierPageVisualHero
+            testId="hero-cafes"
+            imageSrc="/brand/atelier-page-heroes/hero-cafes.webp"
+            imageAlt={t(COPY.heroImageAlt)}
+            eyebrow={t(COPY.eyebrow)}
+            title={t(COPY.heroHeadline)}
+            subtitle={t(COPY.heroSubtitle)}
+            chips={[
+              { label: t(COPY.chipLoadedLabel), value: loading || error ? "—" : String(cafes.length) },
+              { label: t(COPY.chipKindsLabel), value: String(COMMUNITY_CAFE_KINDS.length) },
+              { label: t(COPY.chipModeLabel), value: t(COPY.chipModeValue) },
+            ]}
+            disclosureLabel={t(COPY.heroGuideLabel)}
+            disclosureCount={2}
+          >
+            <p className="m-0">{t(COPY.heroLede)}</p>
+            <p className="m-0">{t(COPY.policyLegend)}</p>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {COMMUNITY_CAFE_KINDS.map((value) => (
+                <span
+                  key={value}
+                  className="inline-flex items-center rounded-md border border-line bg-card px-2 py-0.5 text-xs text-fg-2"
+                >
+                  {t(CAFE_KIND_LABEL_KEYS[value])}
+                </span>
+              ))}
+            </div>
+          </AtelierPageVisualHero>
+        </div>
         {copyResult?.url === shareUrl && !copyResult.ok && (
           <label className="event-manual-copy">
             <span role="status">{t(COPY.copyFailure)}</span>
@@ -473,7 +553,7 @@ export function CafesPage() {
                 {GENRES.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
             </label>
-            {!loading && !error && <p role="status">{t(COPY.resultCount, { count: String(cafes.length) })}</p>}
+            {!loading && !error && <div role="status" className="text-sm leading-snug text-fg-2 tabular-nums">{t(COPY.resultCount, { count: String(cafes.length) })}</div>}
           </div>
         </div>
 
@@ -537,20 +617,20 @@ export function CafesPage() {
                           </span>
                           <div className="min-w-0 flex-1">
                             <h3>{cafe.name}</h3>
-                            <p className="text-xs text-fg-3">{cafe.genre || t(COPY.genreAny)}</p>
+                            <span className="block text-xs text-fg-3">{cafe.genre || t(COPY.genreAny)}</span>
                           </div>
                           {cafe.viewerCanManage && <ShieldCheck size={15} className="text-accent" aria-label={t(COPY.managingAria)} />}
                         </div>
-                        <p className="line-clamp-2 text-xs leading-relaxed text-fg-2">{cafe.description}</p>
+                        <p className="line-clamp-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{cafe.description}</p>
                         {cafe.tags.length > 0 && (
                           <div className="flex flex-wrap gap-1">
                             {cafe.tags.slice(0, 4).map((tag) => <span key={tag} className="rounded-md bg-raised/65 px-2 py-0.5 text-xs text-fg-2">#{tag}</span>)}
                           </div>
                         )}
-                        <p className="cafe-entry-policy">{policySummary(t, cafe)}</p>
-                        <p className="mt-auto pt-1 text-xs tabular-nums text-fg-3">
+                        <div className="cafe-entry-policy">{policySummary(t, cafe)}</div>
+                        <div className="mt-auto pt-1 text-xs tabular-nums text-fg-3">
                           {t(COPY.membersLabel)} <span className="font-medium text-fg-2">{cafe.memberCount}</span> · {t(COPY.postsLabel)} <span className="font-medium text-fg-2">{cafe.postCount}</span> · {t(COPY.openedAt, { date: relativeDate(cafe.createdAt, undefined, pageLang) })}
-                        </p>
+                        </div>
                       </div>
                     </Link>
                   </li>
@@ -561,18 +641,16 @@ export function CafesPage() {
           </section>
 
           <aside className="order-2 min-w-0 lg:order-2">
-            <div id="cafe-new" tabIndex={-1} className="cafe-new-panel scroll-mt-8">
-              <h2 className="mb-1 inline-flex items-center gap-1.5 text-sm font-semibold text-fg"><Plus size={14} className="text-pigment-collab" />{t(COPY.newCafeTitle)}</h2>
-              <p className="mb-3 text-xs leading-relaxed text-fg-3">{t(COPY.newCafeDescription)}</p>
+            <div id="cafe-new" tabIndex={-1} className="cafe-new-panel scroll-mt-8 [word-break:keep-all]">
+              <h2 className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-fg"><Plus size={14} className="text-pigment-collab" />{t(COPY.newCafeTitle)}</h2>
               {!hydrated ? (
                 <div className="skeleton h-40 rounded-lg" />
               ) : !userId ? (
                 <div className="rounded-xl bg-raised/65 px-3 py-4 text-center">
-                  <p className="text-xs text-fg-3">{t(COPY.signInToCreate)}</p>
                   <button
                     type="button"
                     onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "community-cafes-create", mode: "login" })}
-                    className={buttonClass({ variant: "outline", size: "sm", className: "mt-3 min-h-11 gap-1.5" })}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
                   >
                     <LogIn size={14} aria-hidden="true" />
                     {t(COPY.signInAction)}
@@ -600,12 +678,33 @@ export function CafesPage() {
                   </div>
                 </form>
               )}
+              <details className="group mt-3 rounded-xl border border-line bg-panel/60 px-3 py-1">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  <span>{t(COPY.newCafeGuideLabel)}</span>
+                  <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="grid gap-1.5 border-t border-line/70 py-2.5 text-xs leading-relaxed text-fg-3">
+                  <p className="m-0">{t(COPY.newCafeDescription)}</p>
+                  {!userId ? <p className="m-0">{t(COPY.signInToCreate)}</p> : null}
+                  <p className="m-0">{t(COPY.formRules)} {t(COPY.rulesHint)}</p>
+                </div>
+              </details>
             </div>
           </aside>
         </div>
-        <div className="mt-8">
-          <WorkspaceCafeHubPanel />
-        </div>
+        <details
+          open={hubOpen}
+          onToggle={(event) => setHubOpen(event.currentTarget.open)}
+          className="group mt-8 rounded-2xl border border-line bg-card/70 px-4 py-1 [word-break:keep-all]"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <span>{t(COPY.hubToggle)}</span>
+            <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="border-t border-line/70 py-4">
+            {hubOpen ? <WorkspaceCafeHubPanel /> : null}
+          </div>
+        </details>
       </Container>
     </div>
   );

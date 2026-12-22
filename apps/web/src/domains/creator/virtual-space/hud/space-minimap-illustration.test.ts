@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { studioVirtualCampusManifest } from "../studio-virtual-space-campus-world";
 import { buildStudioMapIllustrationPlan } from "../studio-virtual-space-map-illustration";
@@ -30,7 +30,12 @@ describe("renderStudioMapIllustration", () => {
   const plan = buildStudioMapIllustrationPlan(studioVirtualCampusManifest(false));
 
   it("캔버스 2D를 쓸 수 없는 환경에서는 null로 폴백한다", async () => {
-    await expect(renderStudioMapIllustration(plan)).resolves.toBeNull();
+    const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    try {
+      await expect(renderStudioMapIllustration(plan)).resolves.toBeNull();
+    } finally {
+      getContextSpy.mockRestore();
+    }
   });
 
   it("미니맵과 큰 지도는 같은 계획을 쓰고 버전이 같은 편집 초안은 별도로 합성한다", () => {

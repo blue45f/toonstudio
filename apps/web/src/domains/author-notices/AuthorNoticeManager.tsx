@@ -188,7 +188,7 @@ export function AuthorNoticeManager({
         className="mt-3"
         testId="author-notices-telemetry-hud"
         audioButtonTestId="author-notices-telemetry-audio-btn"
-        locale={locale}
+        locale={locale === "en" ? "en" : "ko"}
         title={t("작가 공지 운영 현황", "Author notice distribution")}
         summaryBadge={t(`${works.length}개 작품`, `${works.length} works`)}
         segments={[

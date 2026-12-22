@@ -2,12 +2,28 @@
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProductionProjectNav } from "./ProductionProjectNav";
 import type { EpisodeStageId, ProductionProjectSurface } from "./production-project-surfaces";
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const STAGE_GROUP_LABELS = ["기획", "콘티", "작화", "식자·연출", "검수", "게시", "운영"] as const;
 const ALL_GROUP_LABELS = [...STAGE_GROUP_LABELS, "관리"] as const;

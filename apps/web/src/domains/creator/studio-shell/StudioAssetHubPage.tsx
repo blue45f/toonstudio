@@ -1,4 +1,4 @@
-import { Boxes, Download, Library, Link2, Palette, Search, ShieldCheck, Store } from "lucide-react";
+import { Boxes, ChevronDown, Download, Library, Link2, Palette, Search, ShieldCheck, Store } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -11,6 +11,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 import { StudioAssetGovernancePanel } from "./StudioAssetGovernancePanel";
+import { StudioAssetHubHeroStrip } from "./StudioAssetHubHeroStrip";
 import { StudioAssetVisualIntro } from "./StudioAssetVisualIntro";
 import { StudioAssetsPage } from "./StudioFrontDoorPages";
 import { StudioSeriesKitPanel } from "./StudioSeriesKitPanel";
@@ -74,11 +75,17 @@ function MissingProjectView({
             ? bt("프로젝트에서 Series Kit를 열어 주세요", "Open Series Kit from a project")
             : bt("확인할 프로젝트를 먼저 선택해 주세요", "Choose a project to check")}
         </h2>
-        <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-fg-2">
-          {seriesKit
-            ? bt("Series Kit는 작품별 색상·글꼴·말풍선·출력 규칙을 관리해요. 내 작업에서 프로젝트를 선택한 뒤 소재의 Series Kit를 열면 돼요.", "Series Kit manages project colors, typography, balloons and export defaults. Choose a project from My work, then open its Series Kit.")
-            : bt("사용 목적, 구매 내역, 팀 좌석, 글꼴, AI 출처와 확장 기능 권한은 프로젝트마다 달라져요. 내 작업에서 프로젝트를 선택하면 한 번에 확인할 수 있어요.", "Usage purpose, purchases, team seats, fonts, AI provenance and extension permissions differ per project. Choose a project from My work to review them together.")}
-        </p>
+        <details className="group mx-auto mt-3 max-w-xl rounded-2xl border border-line bg-panel/70 px-4 py-1 text-left">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <span>{bt("프로젝트 연결 안내", "How project connection works")}</span>
+            <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <p className="border-t border-line/60 py-2.5 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+            {seriesKit
+              ? bt("Series Kit는 작품별 색상·글꼴·말풍선·출력 규칙을 관리해요. 내 작업에서 프로젝트를 선택한 뒤 소재의 Series Kit를 열면 돼요.", "Series Kit manages project colors, typography, balloons and export defaults. Choose a project from My work, then open its Series Kit.")
+              : bt("사용 목적, 구매 내역, 팀 좌석, 글꼴, AI 출처와 확장 기능 권한은 프로젝트마다 달라져요. 내 작업에서 프로젝트를 선택하면 한 번에 확인할 수 있어요.", "Usage purpose, purchases, team seats, fonts, AI provenance and extension permissions differ per project. Choose a project from My work to review them together.")}
+          </p>
+        </details>
         <Link href="/studio" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-accent px-4 text-sm font-bold text-on-accent">
           {bt("내 작업으로", "Go to My work")}
         </Link>
@@ -135,11 +142,15 @@ export function StudioAssetHubPage() {
                 <CurrentViewIcon size={18} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-fg">{currentLabel}</p>
+                {view === "series-kit" || view === "safety" ? (
+                  <h1 className="text-sm font-bold text-fg">{currentLabel}</h1>
+                ) : (
+                  <span className="block text-sm font-bold text-fg">{currentLabel}</span>
+                )}
                 {projectId ? (
-                  <p className="mt-0.5 truncate text-xs text-fg-3" title={projectId}>
+                  <span className="mt-0.5 block truncate text-xs text-fg-3" title={projectId}>
                     {bt(`프로젝트 ${projectId}에 연결`, `Connected to project ${projectId}`)}
-                  </p>
+                  </span>
                 ) : null}
               </div>
             </div>
@@ -194,31 +205,29 @@ export function StudioAssetHubPage() {
 
       <StudioSpecialistSuiteBar projectId={projectId} />
 
-      {view === "overview" ? <StudioAssetsPage /> : null}
       {view === "overview" ? (
-        <Container size="wide" className="pb-6">
-          <details className="min-w-0 rounded-2xl border border-line">
-            <summary className="min-h-11 cursor-pointer rounded-2xl px-4 py-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">{bt("소재 선택 가이드와 활용 예시", "Material selection guide and examples")}</summary>
-            <StudioAssetVisualIntro locale={legacyLocale} />
-          </details>
-        </Container>
+        <StudioAssetHubHeroStrip
+          projectId={projectId}
+          disclosureContent={<StudioAssetVisualIntro locale={legacyLocale} />}
+        />
       ) : null}
-      {view === "essentials" ? <Suspense fallback={<p role="status" className="p-8 text-sm text-fg-2">{bt("제작 소재 준비 중…", "Loading creator essentials…")}</p>}><CreatorEssentialsPage /></Suspense> : null}
+      {view === "overview" ? <StudioAssetsPage /> : null}
+      {view === "essentials" ? <Suspense fallback={<span role="status" className="block p-8 text-sm text-fg-2">{bt("제작 소재 준비 중…", "Loading creator essentials…")}</span>}><CreatorEssentialsPage /></Suspense> : null}
       {view === "series-kit" && projectId ? (
         <Container size="wide" className="py-7 sm:py-10">
           <StudioSeriesKitPanel projectId={projectId} locale={legacyLocale} />
         </Container>
       ) : null}
       {view === "series-kit" && !projectId ? <MissingProjectView view="series-kit" /> : null}
-      {view === "library" ? <Suspense fallback={<p role="status" className="p-8 text-sm text-fg-2">{bt("내 소재를 불러오는 중…", "Loading my assets…")}</p>}><LazyMarketLibraryPage embedded /></Suspense> : null}
-      {view === "market" ? <Suspense fallback={<p role="status" className="p-8 text-sm text-fg-2">{bt("마켓을 불러오는 중…", "Loading market…")}</p>}><LazyMarketBrowsePage embedded /></Suspense> : null}
+      {view === "library" ? <Suspense fallback={<span role="status" className="block p-8 text-sm text-fg-2">{bt("내 소재를 불러오는 중…", "Loading my assets…")}</span>}><LazyMarketLibraryPage embedded /></Suspense> : null}
+      {view === "market" ? <Suspense fallback={<span role="status" className="block p-8 text-sm text-fg-2">{bt("마켓을 불러오는 중…", "Loading market…")}</span>}><LazyMarketBrowsePage embedded /></Suspense> : null}
       {view === "safety" && projectId ? (
         <Container size="wide" className="py-7 sm:py-10">
           <StudioAssetGovernancePanel projectId={projectId} locale={legacyLocale} />
         </Container>
       ) : null}
       {view === "safety" && !projectId ? <MissingProjectView view="safety" /> : null}
-      {view === "seller" ? <Suspense fallback={<p role="status" className="p-8 text-sm text-fg-2">{bt("배포 관리를 불러오는 중…", "Loading distribution tools…")}</p>}><LazyMarketManagePage /></Suspense> : null}
+      {view === "seller" ? <Suspense fallback={<span role="status" className="block p-8 text-sm text-fg-2">{bt("배포 관리를 불러오는 중…", "Loading distribution tools…")}</span>}><LazyMarketManagePage /></Suspense> : null}
     </div>
   );
 }

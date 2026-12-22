@@ -224,7 +224,7 @@ describe("StudioCompanionAssistantDisplay — 효과음 목록", () => {
 
     const glyph = screen.getByText("퍽");
     expect(glyph.getAttribute("style")).toContain("text-shadow");
-    expect(glyph.getAttribute("style")).toContain("#dc2626");
+    expect(glyph.getAttribute("style")).toMatch(/#dc2626|rgb\(220,\s*38,\s*38\)/iu);
   });
 
   it("복사와 캔버스 삽입을 모호한 카드 클릭 대신 이름 붙은 별도 액션으로 제공한다", () => {

@@ -29,6 +29,11 @@ import {
   compileMovieAudioCueIndexSheet,
 } from "./story-movie-breath-pause-cue-master";
 import {
+  analyzeMovieHaasStereoStage,
+  exportHaasStereoStageJson,
+  synthesizeHaasPrecedenceStereoWavBytes,
+} from "./story-movie-haas-precedence-stereo-stage";
+import {
   analyzeMovieSabineRoomAcoustics,
   exportSabineRoomAcousticsJson,
   synthesizeSabineRoomReverbWavBytes,
@@ -102,6 +107,7 @@ export function StoryMovieLipSyncExportButtons({
   const audioTooLong = totalSec > MAX_MOVIE_AUDIO_SECONDS;
   const breathReport = analyzeMovieBreathGroupPacing(timeline, storyDoc);
   const roomAcoustics = analyzeMovieSabineRoomAcoustics(timeline, storyDoc);
+  const haasStage = analyzeMovieHaasStereoStage(timeline, storyDoc);
 
   const handleExportLipSyncJson = () => {
     if (disabled || timeline.clips.length === 0) return;
@@ -351,6 +357,43 @@ export function StoryMovieLipSyncExportButtons({
       >
         <Compass className="size-3.5 text-accent" aria-hidden="true" />
         <span>공간 잔향표(.json)</span>
+      </button>
+      <span
+        data-testid="story-movie-haas-stage-badge"
+        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 tabular-nums"
+      >
+        {haasStage.summaryKo}
+      </span>
+      <button
+        type="button"
+        data-testid="story-movie-export-haas-stereo-wav-btn"
+        disabled={disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0}
+        onClick={() => {
+          if (disabled || audioTooLong || timeline.clips.length === 0 || totalSec <= 0) return;
+          const haas = synthesizeHaasPrecedenceStereoWavBytes(timeline, storyDoc, 11_025);
+          if (triggerStoryWavDownload(`${safeName}-haas-precedence.haas.wav`, haas.wavBytes)) {
+            onStatus?.(`바이노럴 하스 선행음 2채널 스테레오(.haas.wav · 최대 ${haas.report.maxHaasDelayMs}ms)를 내려받았어요.`);
+          }
+        }}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Volume2 className="size-3.5 text-accent" aria-hidden="true" />
+        <span>하스 입체음(.haas.wav)</span>
+      </button>
+      <button
+        type="button"
+        data-testid="story-movie-export-haas-stage-json-btn"
+        disabled={disabled || timeline.clips.length === 0}
+        onClick={() => {
+          if (disabled || timeline.clips.length === 0) return;
+          if (triggerStoryTextDownload(`${safeName}-haas-stage.haas-stage.json`, exportHaasStereoStageJson(projectTitle, timeline, storyDoc), "application/json;charset=utf-8")) {
+            onStatus?.("하스 선행음·두부 차폐 정위 명세표(.haas-stage.json)를 내려받았어요.");
+          }
+        }}
+        className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+      >
+        <Compass className="size-3.5 text-accent" aria-hidden="true" />
+        <span>하스 정위표(.json)</span>
       </button>
       {storyDoc ? (
         <button

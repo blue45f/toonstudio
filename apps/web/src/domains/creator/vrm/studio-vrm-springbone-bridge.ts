@@ -29,14 +29,30 @@
 //    로드 시 parseStudioVrmSpringBoneAuthoring 으로 복구한다(손상 입력도 기본값으로 흡수).
 
 import {
+  buildStudioVrmSpringBoneState,
   studioVrmSpringBoneWind,
   type StudioVrmSpringBoneAuthoring,
   type StudioVrmSpringBoneChainSettings,
+  type StudioVrmSpringBoneRig,
 } from "./studio-vrm-springbone-authoring";
 import {
+  settleStudioVrmSpringBonesUntilStable,
   studioVrmSpringBoneWindAt,
   type SpringVec3,
+  type StudioVrmSpringBoneState,
 } from "./studio-vrm-springbone-core";
+import {
+  settleStudioVrmSpringBonesWithWasm,
+  trySettleStudioVrmSpringBonesWithReadyWasm,
+  type StudioVrmSpringBoneSettleBackend,
+} from "./studio-vrm-springbone-wasm-bridge";
+import {
+  dispatchVrmSkinMorphCompute,
+  evaluateVrmSkinMorphCpu,
+  type VrmSkinMorphComputeInput,
+  type VrmSkinMorphComputeResult,
+} from "./studio-vrm-webgpu-skin-morph-compute";
+import type { Scene3dWasmKernel } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 
 export type { SpringVec3 };
 
@@ -285,4 +301,115 @@ export function settleStudioVrmSpringBoneRuntime(
     if (maxDelta <= epsilon) break;
   }
   return { steps, maxDelta, settled: maxDelta <= epsilon, applied };
+}
+
+export interface SpringBoneRigBatchSettleReport extends SpringBoneRuntimeSettleReport {
+  readonly backend: StudioVrmSpringBoneSettleBackend;
+  readonly worldQuats: Float32Array | null;
+  readonly state: StudioVrmSpringBoneState;
+}
+
+/**
+ * 측정된 VRM 스프링본 리그를 Rust WASM64(또는 명시적 `ts-reference`)로 다중 스텝 일괄 정착하고,
+ * 바인딩된 조인트가 전달되면 계산된 월드 쿼터니언을 본 회전에 반영한다.
+ */
+export function settleStudioVrmSpringBoneRigBatch(
+  authoring: StudioVrmSpringBoneAuthoring,
+  rig: StudioVrmSpringBoneRig,
+  options: {
+    readonly bindings?: readonly SpringBoneBinding[];
+    readonly backend?: StudioVrmSpringBoneSettleBackend | "auto";
+    readonly includeWorldQuats?: boolean;
+    readonly kernel?: Scene3dWasmKernel | null;
+  } = {},
+): SpringBoneRigBatchSettleReport {
+  const state = buildStudioVrmSpringBoneState(authoring, rig);
+  const { dt, epsilon, maxSteps } = authoring.settle;
+  const requested = options.backend ?? "auto";
+  const includeWorldQuats = options.includeWorldQuats ?? Boolean(options.bindings && options.bindings.length > 0);
+
+  let backend: StudioVrmSpringBoneSettleBackend = "ts-reference";
+  let steps: number;
+  let maxDelta: number;
+  let settled: boolean;
+  let worldQuats: Float32Array | null = null;
+
+  if (requested === "wasm64" || requested === "wasm32") {
+    const res = settleStudioVrmSpringBonesWithWasm(state, {
+      dt,
+      maxSteps,
+      settleEps: epsilon,
+      includeWorldQuats,
+      kernel: options.kernel,
+    });
+    backend = res.backend;
+    steps = res.steps;
+    maxDelta = res.maxDelta;
+    settled = res.settled;
+    worldQuats = res.worldQuats;
+  } else if (requested === "auto") {
+    const wasmRes = trySettleStudioVrmSpringBonesWithReadyWasm(state, {
+      dt,
+      maxSteps,
+      settleEps: epsilon,
+      includeWorldQuats,
+      kernel: options.kernel,
+    });
+    if (wasmRes) {
+      backend = wasmRes.backend;
+      steps = wasmRes.steps;
+      maxDelta = wasmRes.maxDelta;
+      settled = wasmRes.settled;
+      worldQuats = wasmRes.worldQuats;
+    } else {
+      const tsRes = settleStudioVrmSpringBonesUntilStable(state, { dt, epsilon, maxSteps, backend: "ts-reference" });
+      steps = tsRes.steps;
+      maxDelta = tsRes.maxDelta;
+      settled = tsRes.settled;
+    }
+  } else {
+    const tsRes = settleStudioVrmSpringBonesUntilStable(state, { dt, epsilon, maxSteps, backend: "ts-reference" });
+    steps = tsRes.steps;
+    maxDelta = tsRes.maxDelta;
+    settled = tsRes.settled;
+  }
+
+  let applied = 0;
+  if (worldQuats && options.bindings && options.bindings.length > 0) {
+    const jointOffsetByChain = new Map<string, number>();
+    let offset = 0;
+    for (const chain of state.chains) {
+      jointOffsetByChain.set(chain.def.id, offset);
+      offset += chain.joints.length;
+    }
+    for (const binding of options.bindings) {
+      const base = jointOffsetByChain.get(binding.chainId);
+      if (base === undefined) continue;
+      const qOff = (base + binding.jointIndex) * 4;
+      if (qOff + 3 >= worldQuats.length) continue;
+      binding.joint.bone.quaternion.x = worldQuats[qOff]!;
+      binding.joint.bone.quaternion.y = worldQuats[qOff + 1]!;
+      binding.joint.bone.quaternion.z = worldQuats[qOff + 2]!;
+      binding.joint.bone.quaternion.w = worldQuats[qOff + 3]!;
+      applied += 1;
+    }
+  }
+
+  return { steps, maxDelta, settled, applied, backend, worldQuats, state };
+}
+
+/** VRM 포즈·표정 파이프라인에서 WebGPU Compute / WASM64 SIMD128 희소 모프 + 4-bone 스키닝을 실행한다. */
+export function dispatchStudioVrmSkinMorphAcceleration(
+  input: VrmSkinMorphComputeInput,
+): Promise<VrmSkinMorphComputeResult> {
+  return dispatchVrmSkinMorphCompute(input);
+}
+
+/** CPU/WebGL2 세션에서 동기 WASM64 SIMD128 또는 TS 레퍼런스 VRM 희소 모프 + 스키닝을 실행한다. */
+export function evaluateStudioVrmSkinMorphAccelerationSync(
+  input: Omit<VrmSkinMorphComputeInput, "device" | "requestedBackend"> & {
+    readonly requestedBackend?: "wasm64-simd" | "ts-reference" | "auto";
+  },
+): VrmSkinMorphComputeResult {
+  return evaluateVrmSkinMorphCpu(input);
 }

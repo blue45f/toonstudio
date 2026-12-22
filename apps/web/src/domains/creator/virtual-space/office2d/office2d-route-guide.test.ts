@@ -7,9 +7,11 @@ const visible = { minX: 0, minY: 0, maxX: 100, maxY: 100 };
 function canvas() {
   return {
     save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(),
-    closePath: vi.fn(), stroke: vi.fn(), fill: vi.fn(), ellipse: vi.fn(), setLineDash: vi.fn(),
+    quadraticCurveTo: vi.fn(), closePath: vi.fn(), stroke: vi.fn(), fill: vi.fn(), ellipse: vi.fn(), setLineDash: vi.fn(),
+    fillText: vi.fn(), measureText: vi.fn(() => ({ width: 24 })),
     lineCap: "butt" as CanvasLineCap, lineJoin: "round" as CanvasLineJoin,
-    lineWidth: 0, fillStyle: "", strokeStyle: "",
+    lineWidth: 0, fillStyle: "", strokeStyle: "", font: "",
+    textAlign: "center" as CanvasTextAlign, textBaseline: "middle" as CanvasTextBaseline,
   };
 }
 

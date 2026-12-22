@@ -70,7 +70,7 @@ export function SsoLoginCard() {
         className="mt-2.5"
         testId="sso-login-telemetry-hud"
         audioButtonTestId="sso-login-telemetry-audio-btn"
-        locale={locale}
+        locale={locale === "en" ? "en" : "ko"}
         title={bt("기업 SSO 연결 준비도", "Enterprise SSO readiness")}
         summaryBadge={busy ? bt("탐색 중", "Checking") : emailValid ? bt("도메인 확인", "Domain valid") : bt("입력 대기", "Awaiting email")}
         segments={[

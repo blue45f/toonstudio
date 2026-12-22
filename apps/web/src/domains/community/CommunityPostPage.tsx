@@ -300,7 +300,7 @@ export function CommunityPostPage() {
         segments={[
           { id: "likes", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "공감 수"), value: post.likeCount ?? 0, tone: "good" },
           { id: "replies", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "답글 수"), value: displayReplyCount, tone: "accent" },
-          { id: "assets", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "이미지·태그"), value: post.images.length + post.tags.length, tone: "cool" },
+          { id: "assets", label: translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "이미지·태그"), value: (post.images?.length ?? 0) + (post.tags?.length ?? 0), tone: "cool" },
         ]}
       />
 

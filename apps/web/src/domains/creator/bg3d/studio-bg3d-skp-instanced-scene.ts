@@ -5,6 +5,14 @@ import { analyzeStudioBg3dSkpMesh, type StudioBg3dSkpMeshStats } from "./studio-
 import { validateStudioBg3dSkpPrimitive, type StudioBg3dSkpPrimitive } from "./studio-bg3d-skp-mesh-merge";
 import { isStudioBg3dSkpDataRecord, parseStudioBg3dSkpNodeSource, type StudioBg3dSkpNodeSource } from "./studio-bg3d-skp-node-source";
 
+import type {
+  StudioBg3dVisibilityCullOptions,
+  StudioBg3dVisibilityCullResult,
+  StudioBg3dVisibilityCullerLike,
+  StudioBg3dVisibilityObject,
+  StudioBg3dVisibilityRole,
+} from "./studio-bg3d-gpu-visibility-culler";
+
 const MAX_NODES = 50_000;
 const MAX_METADATA_BYTES = 8 * 1024 * 1024;
 const MAX_PLACED_VERTICES = 8_000_000;
@@ -238,4 +246,151 @@ export function readStudioBg3dSkpInstancedScene(value: unknown): StudioBg3dSkpIn
     nodes, resources, stats: placedStats(placed), hiddenNodes,
     removedTriangles: cleanup.removed, cleanupSkipped: cleanup.skipped,
   };
+}
+
+function inferSkpArchitecturalRole(node: StudioBg3dSkpInstancedNode): StudioBg3dVisibilityRole {
+  const text = `${node.name} ${node.definitionName} ${node.source.tag}`.toLowerCase();
+  if (text.includes("ceiling") || text.includes("천장")) return "ceiling";
+  if (text.includes("floor") || text.includes("바닥")) return "floor";
+  if (text.includes("door") || text.includes("문")) return "door-dynamic";
+  if (text.includes("window") || text.includes("창")) return "window-dynamic";
+  if (text.includes("pillar") || text.includes("column") || text.includes("기둥")) return "pillar";
+  if (text.includes("wall-left") || text.includes("좌벽")) return "wall-left";
+  if (text.includes("wall-right") || text.includes("우벽")) return "wall-right";
+  if (text.includes("wall-back") || text.includes("뒷벽")) return "wall-back";
+  if (text.includes("wall") || text.includes("벽")) return "wall-front";
+  return "generic";
+}
+
+function computeLocalPrimitiveBounds(primitive: StudioBg3dSkpPrimitive): {
+  readonly min: readonly [number, number, number];
+  readonly max: readonly [number, number, number];
+  readonly normal: readonly [number, number, number];
+} | null {
+  const { positions, normals } = primitive;
+  if (positions.length < 3) return null;
+  let minX = Infinity, minY = Infinity, minZ = Infinity;
+  let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i]!, y = positions[i + 1]!, z = positions[i + 2]!;
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+  }
+  let nx = 0, ny = 0, nz = 0;
+  for (let i = 0; i < normals.length; i += 3) {
+    nx += normals[i]!; ny += normals[i + 1]!; nz += normals[i + 2]!;
+  }
+  const nLen = Math.hypot(nx, ny, nz);
+  return {
+    min: [minX, minY, minZ],
+    max: [maxX, maxY, maxZ],
+    normal: nLen > 1e-8 ? [nx / nLen, ny / nLen, nz / nLen] : [0, 1, 0],
+  };
+}
+
+function transformAabbToWorld(
+  min: readonly [number, number, number],
+  max: readonly [number, number, number],
+  m: readonly number[],
+): { readonly min: readonly [number, number, number]; readonly max: readonly [number, number, number] } {
+  const outMin: [number, number, number] = [Infinity, Infinity, Infinity];
+  const outMax: [number, number, number] = [-Infinity, -Infinity, -Infinity];
+  for (let c = 0; c < 8; c += 1) {
+    const x = (c & 1) !== 0 ? max[0] : min[0];
+    const y = (c & 2) !== 0 ? max[1] : min[1];
+    const z = (c & 4) !== 0 ? max[2] : min[2];
+    for (let axis = 0; axis < 3; axis += 1) {
+      const value = m[axis]! * x + m[axis + 4]! * y + m[axis + 8]! * z + m[axis + 12]!;
+      if (value < outMin[axis]!) outMin[axis] = value;
+      if (value > outMax[axis]!) outMax[axis] = value;
+    }
+  }
+  return { min: outMin, max: outMax };
+}
+
+function transformNormalToWorld(
+  n: readonly [number, number, number],
+  m: readonly number[],
+): readonly [number, number, number] {
+  const x = m[0]! * n[0] + m[4]! * n[1] + m[8]! * n[2];
+  const y = m[1]! * n[0] + m[5]! * n[1] + m[9]! * n[2];
+  const z = m[2]! * n[0] + m[6]! * n[1] + m[10]! * n[2];
+  const len = Math.hypot(x, y, z);
+  return len > 1e-8 ? [x / len, y / len, z / len] : [0, 1, 0];
+}
+
+/**
+ * OpenSKP 계층 인스턴스 장면의 가시 배치 프리미티브를 월드 AABB·재질 그룹·Indirect 드로우 메타로 추출한다.
+ * SKP 변환 워커의 무의존성 경계를 유지하기 위해 런타임 외부 의존성 없이 순수 계산한다.
+ */
+export function extractStudioBg3dSkpVisibilityObjects(
+  scene: StudioBg3dSkpInstancedScene,
+): StudioBg3dVisibilityObject[] {
+  const root = scene.nodes[0];
+  if (!root) return [];
+  const localBoundsByResource = new Map<string, readonly (ReturnType<typeof computeLocalPrimitiveBounds>)[]>();
+  const resourceById = new Map<string, MeshResource>();
+  for (const resource of scene.resources) {
+    resourceById.set(resource.id, resource);
+    localBoundsByResource.set(resource.id, resource.primitives.map(computeLocalPrimitiveBounds));
+  }
+
+  const objects: StudioBg3dVisibilityObject[] = [];
+  let instanceCounter = 0;
+  function walk(node: StudioBg3dSkpInstancedNode, parentWorld: readonly number[], parentHidden: boolean): void {
+    const hidden = parentHidden || node.source.hidden;
+    const world = multiply(parentWorld, node.matrix);
+    if (!hidden && node.meshResourceId !== undefined) {
+      const resource = resourceById.get(node.meshResourceId);
+      const localBounds = localBoundsByResource.get(node.meshResourceId);
+      if (resource && localBounds) {
+        const archRole = inferSkpArchitecturalRole(node);
+        for (let i = 0; i < resource.primitives.length; i += 1) {
+          const primitive = resource.primitives[i]!;
+          const bounds = localBounds[i];
+          if (!bounds) continue;
+          const worldBounds = transformAabbToWorld(bounds.min, bounds.max, world);
+          objects.push({
+            id: `${node.source.path}#${i}`,
+            instanceId: instanceCounter,
+            boundsMin: worldBounds.min,
+            boundsMax: worldBounds.max,
+            normal: transformNormalToWorld(bounds.normal, world),
+            archRole,
+            materialGroupId: Math.max(0, primitive.materialIndex) >>> 0,
+            indexCount: primitive.indices.length >>> 0,
+            instanceCount: 1,
+            firstIndex: 0,
+            baseVertex: 0,
+            firstInstance: instanceCounter,
+          });
+          instanceCounter += 1;
+        }
+      }
+    }
+    for (const child of node.children) walk(child, world, hidden);
+  }
+  walk(root, STUDIO_BG3D_SKP_IDENTITY_MATRIX, false);
+  return objects;
+}
+
+/** 추출된 OpenSKP 인스턴스 객체를 주입된 GPU/WASM64 가시성 컬링기로 동기 평가한다. */
+export function cullStudioBg3dSkpInstancedSceneWith(
+  scene: StudioBg3dSkpInstancedScene,
+  culler: StudioBg3dVisibilityCullerLike,
+  options: Omit<StudioBg3dVisibilityCullOptions, "device" | "requestedBackend"> & {
+    readonly requestedBackend?: "wasm64-bvh" | "ts-reference" | "auto";
+  },
+): StudioBg3dVisibilityCullResult {
+  return culler.cullSync(extractStudioBg3dSkpVisibilityObjects(scene), options);
+}
+
+/** 추출된 OpenSKP 인스턴스 객체를 주입된 GPU/WASM64 가시성 컬링기로 비동기 평가한다. */
+export function cullStudioBg3dSkpInstancedSceneAsyncWith(
+  scene: StudioBg3dSkpInstancedScene,
+  culler: StudioBg3dVisibilityCullerLike,
+  options: StudioBg3dVisibilityCullOptions,
+): Promise<StudioBg3dVisibilityCullResult> {
+  return culler.cullAsync(extractStudioBg3dSkpVisibilityObjects(scene), options);
 }

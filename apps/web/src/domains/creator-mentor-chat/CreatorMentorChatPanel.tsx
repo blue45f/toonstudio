@@ -64,7 +64,7 @@ export function CreatorMentorChatPanel() {
       <SurfaceTelemetryAudioHud
         testId="creator-mentor-telemetry-hud"
         audioButtonTestId="creator-mentor-telemetry-audio-btn"
-        locale={locale}
+        locale={locale === "en" ? "en" : "ko"}
         title={bt("창작 멘토 자문 준비도", "Creative mentor readiness")}
         summaryBadge={ready ? bt("BYOK 연결됨", "BYOK active") : bt("안내 모드", "Guide mode")}
         segments={[

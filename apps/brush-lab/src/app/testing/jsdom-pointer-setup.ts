@@ -1,7 +1,3 @@
-import { Blob as NodeBlob } from "node:buffer";
-import { createRequire } from "node:module";
-import { URL as NodeURL } from "node:url";
-
 /**
  * jsdom 31+는 Element.prototype.{set,release,has}PointerCapture를 제공하지만
  * 합성 PointerEvent(dispatchEvent)의 포인터 ID를 활성 테이블에 등록하지 않아
@@ -44,31 +40,4 @@ if (
       },
     },
   });
-
-  let needsJsdom31BlobShim = false;
-  try {
-    const probeUrl = URL.createObjectURL(new Blob(["x"]));
-    URL.revokeObjectURL(probeUrl);
-  } catch {
-    needsJsdom31BlobShim = true;
-  }
-  if (needsJsdom31BlobShim) {
-    try {
-      const requireFromSetup = createRequire(import.meta.url);
-      const { implForWrapper } = requireFromSetup("jsdom/lib/generated/idl/webidl2js-internals.js") as {
-        implForWrapper: (wrapper: unknown) => { _bytes?: Uint8Array; _buffer?: Uint8Array } | null;
-      };
-      const toNodeBlob = (blob: Blob): InstanceType<typeof NodeBlob> => {
-        const impl = implForWrapper(blob);
-        return new NodeBlob([impl?._bytes ?? impl?._buffer ?? new Uint8Array(0)], { type: blob.type });
-      };
-      URL.createObjectURL = (obj: Blob | MediaSource): string => (
-        obj instanceof Blob
-          ? NodeURL.createObjectURL(toNodeBlob(obj))
-          : NodeURL.createObjectURL(obj as unknown as InstanceType<typeof NodeBlob>)
-      );
-    } catch {
-      // jsdom internals unavailable; leave default environment intact.
-    }
-  }
 }

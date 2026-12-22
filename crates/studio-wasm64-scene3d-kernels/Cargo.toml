@@ -1,0 +1,13 @@
+[package]
+name = "studio-wasm64-scene3d-kernels"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "ToonStudio 3D 장면·메시·Live Ink·BVH·VRM·VRAM 순수 안전 Rust WASM64(memory64) + WASM32 가속 커널"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+studio-wasm-ffi-core = { path = "../studio-wasm-ffi-core" }

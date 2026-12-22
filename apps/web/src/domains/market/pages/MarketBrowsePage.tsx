@@ -456,8 +456,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             summaryBadge={t(`표시 ${visibleItems.length}건 · 필터 ${activeFilterCount}개`, `${visibleItems.length} shown · ${activeFilterCount} filters`)}
             className="mb-4"
             segments={[
-              { id: "free", label: t("무료·CC", "Free / CC"), value: visibleItems.filter((r) => (r.priceKrw ?? 0) === 0).length, tone: "good" },
-              { id: "paid", label: t("유료 라이선스", "Paid license"), value: visibleItems.filter((r) => (r.priceKrw ?? 0) > 0).length, tone: "accent" },
+              { id: "free", label: t("무료·CC", "Free / CC"), value: visibleItems.filter((r) => (r.catalog?.priceKrw ?? 0) === 0).length, tone: "good" },
+              { id: "paid", label: t("유료 라이선스", "Paid license"), value: visibleItems.filter((r) => (r.catalog?.priceKrw ?? 0) > 0).length, tone: "accent" },
               { id: "owned", label: t("보유 소재", "Acquired"), value: visibleItems.filter((r) => isAcquired(r.id)).length, tone: "cool" },
             ]}
           />

@@ -14,6 +14,16 @@ import {
   weaveAntagonistMirrorFoilIntoPremise,
 } from "./story-premise-antagonist-mirror-foil-architect";
 import {
+  auditPremiseDramaticIronySubtext,
+  exportDramaticIronySubtextJson,
+  weaveDramaticIronySubtextIntoPremise,
+} from "./story-premise-subtext-irony-hook-composer";
+import {
+  auditPremiseTickingClockStakes,
+  exportTickingClockStakesJson,
+  injectTickingClockStakesIntoPremise,
+} from "./story-premise-ticking-clock-stakes-architect";
+import {
   auditOneLinePremiseKishotenketsu,
   exportPremiseKishotenketsuBlueprintJson,
   sharpenOneLinePremiseWithTwist,
@@ -61,6 +71,14 @@ export function PlotrIdeaToWebtoonBar({
   );
   const mirrorFoil = useMemo(
     () => auditPremiseAntagonistMirrorFoil(ideaInput),
+    [ideaInput],
+  );
+  const subtextIrony = useMemo(
+    () => auditPremiseDramaticIronySubtext(ideaInput),
+    [ideaInput],
+  );
+  const tickingClock = useMemo(
+    () => auditPremiseTickingClockStakes(ideaInput),
     [ideaInput],
   );
 
@@ -137,8 +155,44 @@ export function PlotrIdeaToWebtoonBar({
           <span data-testid="plotr-mirror-foil-badge" className="font-semibold text-fg-2">
             {mirrorFoil.summaryKo}
           </span>
+          <span data-testid="plotr-subtext-irony-badge" className="font-semibold text-fg-2">
+            {subtextIrony.summaryKo}
+          </span>
+          <span data-testid="plotr-ticking-clock-badge" className="font-semibold text-fg-2">
+            {tickingClock.summaryKo}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="plotr-inject-ticking-clock-btn"
+            disabled={busy}
+            onClick={() => {
+              const injected = injectTickingClockStakesIntoPremise(ideaInput);
+              setIdeaInput(injected.escalatedPremise);
+              if (activePresetId) setActivePresetId(null);
+            }}
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+          >
+            <Flame className="size-3.5 text-accent" aria-hidden="true" />
+            <span>시한·상실 대가 보강</span>
+          </button>
+          <button
+            type="button"
+            data-testid="plotr-export-ticking-clock-json-btn"
+            disabled={!ideaInput.trim()}
+            onClick={() =>
+              triggerStoryTextDownload(
+                "premise-ticking-clock.stakes-blueprint.json",
+                exportTickingClockStakesJson(ideaInput),
+                "application/json;charset=utf-8",
+              )
+            }
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>시한·대가표(.json)</span>
+          </button>
           <button
             type="button"
             data-testid="plotr-sharpen-kishotenketsu-btn"
@@ -166,6 +220,20 @@ export function PlotrIdeaToWebtoonBar({
           >
             <Flame className="size-3.5 text-accent" aria-hidden="true" />
             <span>대립자 거울 대칭 보강</span>
+          </button>
+          <button
+            type="button"
+            data-testid="plotr-weave-subtext-irony-btn"
+            disabled={busy}
+            onClick={() => {
+              const woven = weaveDramaticIronySubtextIntoPremise(ideaInput);
+              setIdeaInput(woven.enrichedPremise);
+              if (activePresetId) setActivePresetId(null);
+            }}
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+          >
+            <Flame className="size-3.5 text-accent" aria-hidden="true" />
+            <span>언행불일치·아이러니 보강</span>
           </button>
           <button
             type="button"
@@ -198,6 +266,22 @@ export function PlotrIdeaToWebtoonBar({
           >
             <Download className="size-3.5 text-accent" aria-hidden="true" />
             <span>거울 대칭표(.json)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="plotr-export-subtext-irony-json-btn"
+            disabled={!ideaInput.trim()}
+            onClick={() =>
+              triggerStoryTextDownload(
+                "premise-dramatic-irony.subtext-seed.json",
+                exportDramaticIronySubtextJson(ideaInput),
+                "application/json;charset=utf-8",
+              )
+            }
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>서브텍스트 시드(.json)</span>
           </button>
         </div>
       </div>

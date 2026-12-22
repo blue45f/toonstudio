@@ -55,6 +55,8 @@ import {
   analyzeScriveningsStylometryAndEchoes,
   diversifyScriveningsProximityEchoes,
 } from "./story-scrivenings-stylometry-cliche";
+import { StoryScriveningsInMediasResToolbar } from "./StoryScriveningsInMediasResToolbar";
+import { StoryScriveningsMruToolbar } from "./StoryScriveningsMruToolbar";
 import "./story-beat-story-atelier.css";
 
 export interface PlotrScriveningsCodexViewProps {
@@ -609,6 +611,26 @@ export function PlotrScriveningsCodexView({
                   <span>외재화 점검표(.md)</span>
                 </button>
               </div>
+              <StoryScriveningsMruToolbar
+                scenes={scenes}
+                snapshots={snapshots}
+                onApply={(patch) => {
+                  setUndoScenes(scenes);
+                  onChange({ scenes: patch.scenes, snapshots: patch.snapshots });
+                  setDraftComposite(null);
+                  setStatusMessage(patch.messageKo);
+                }}
+              />
+              <StoryScriveningsInMediasResToolbar
+                scenes={scenes}
+                snapshots={snapshots}
+                onApply={(patch) => {
+                  setUndoScenes(scenes);
+                  onChange({ scenes: patch.scenes, snapshots: patch.snapshots });
+                  setDraftComposite(null);
+                  setStatusMessage(patch.messageKo);
+                }}
+              />
               {editorialAudit.codexVoiceMismatches.length > 0 ? (
                 <ul data-testid="scrivenings-codex-voice-warnings" className="space-y-1 pt-1">
                   {editorialAudit.codexVoiceMismatches.slice(0, 3).map((mismatch) => (

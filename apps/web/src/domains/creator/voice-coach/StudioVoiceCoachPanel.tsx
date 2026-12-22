@@ -14,6 +14,7 @@ import {
   VoiceCoachLiveCaptionBar,
   VoiceCoachMomentsSection,
 } from "./StudioVoiceCoachSubsections";
+import { VoiceCoachCadenceStrip } from "./VoiceCoachCadenceStrip";
 import {
   VoiceCoachCooldownGuard,
   checkNeuralProviderAvailability,
@@ -451,8 +452,8 @@ export function StudioVoiceCoachPanel({
             </h2>
             <p className="vc-subtitle">
               {bt(
-                "딱딱한 기계 음성 대신 호흡 절 분할 운율, 마림바·셀레스타 어쿠스틱 이어콘, 실시간 자막으로 필요한 순간만 조용히 함께해요.",
-                "Replaces flat mechanical TTS with breathing-clause prosody, marimba & celesta earcons, and live captions—100% opt-in.",
+                "호흡 운율과 이어콘으로 필요한 순간만 조용히 안내해요.",
+                "Gentle breathing prosody and earcons—100% opt-in.",
               )}
             </p>
           </div>
@@ -502,6 +503,14 @@ export function StudioVoiceCoachPanel({
           feedbackMessage={feedbackMessage}
         />
 
+        <VoiceCoachCadenceStrip
+          locale={locale}
+          selectedTone={selectedTone}
+          playing={captionSession.playing}
+          totalPauseMs={activePlan.totalPauseMs}
+          averagePitch={activePlan.averagePitch}
+        />
+
         <div className="vc-section">
           <div className="vc-section-head">
             <h3 className="vc-section-title">
@@ -532,12 +541,6 @@ export function StudioVoiceCoachPanel({
               data-testid="vc-mode-off"
             >
               <span className="vc-card-title">{bt("꺼짐 (무음 작업)", "Off (Silent)")}</span>
-              <span className="vc-card-meta">
-                {bt(
-                  "자동 안내와 효과음을 완전히 꺼요.",
-                  "All automatic cues and chimes stay off.",
-                )}
-              </span>
             </button>
 
             <button
@@ -548,12 +551,6 @@ export function StudioVoiceCoachPanel({
               data-testid="vc-mode-earcon-captions"
             >
               <span className="vc-card-title">{bt("이어콘 + 자막", "Earcon + Captions")}</span>
-              <span className="vc-card-meta">
-                {bt(
-                  "부드러운 마림바/셀레스타 화음과 실시간 자막만 조용히 표시해요.",
-                  "Gentle marimba/celesta chimes paired with live CC, without spoken audio.",
-                )}
-              </span>
             </button>
 
             <button
@@ -565,12 +562,6 @@ export function StudioVoiceCoachPanel({
             >
               <span className="vc-card-title">
                 {bt("감정 음성 + 이어콘 + 자막", "Expressive Voice + Earcon + CC")}
-              </span>
-              <span className="vc-card-meta">
-                {bt(
-                  "어쿠스틱 이어콘 프리큐 뒤 호흡 운율 음성과 자막을 함께 재생해요.",
-                  "Plays an acoustic earcon pre-cue followed by expressive prosody speech and live CC.",
-                )}
               </span>
             </button>
           </div>
@@ -611,13 +602,33 @@ export function StudioVoiceCoachPanel({
                   <span className="vc-badge" data-tone="good">
                     {locale === "ko" ? profile.roleTagKo : profile.roleTagEn}
                   </span>
-                  <span className="vc-card-meta">
-                    {locale === "ko" ? profile.descriptionKo : profile.descriptionEn}
-                  </span>
                 </button>
               );
             })}
           </div>
+
+          <details data-testid="vc-mode-persona-guide" className="mt-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2">
+            <summary className="cursor-pointer select-none font-semibold text-fg-2">
+              {bt("출력 모드·페르소나 설명 보기", "Output mode & persona guide")}
+            </summary>
+            <div className="mt-2 space-y-1.5">
+              <span>
+                {bt(
+                  "이어콘+자막 모드는 마림바·셀레스타 화음과 자막만 조용히 보여 주고, 감정 음성 모드는 호흡 절 분할 운율을 함께 재생해요.",
+                  "Earcon + Captions uses gentle marimba/celesta chimes with CC, while Expressive Voice adds breathing-clause prosody.",
+                )}
+              </span>
+              {VOICE_COACH_PERSONAS.map((personaId) => {
+                const profile = VOICE_COACH_PERSONA_PROFILES[personaId];
+                return (
+                  <div key={personaId}>
+                    <strong>{locale === "ko" ? profile.labelKo : profile.labelEn}: </strong>
+                    <span>{locale === "ko" ? profile.descriptionKo : profile.descriptionEn}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </details>
         </div>
 
         <div className="vc-section">
@@ -668,29 +679,36 @@ export function StudioVoiceCoachPanel({
             })}
           </div>
 
-          <ul
-            className="vc-prosody-list"
-            aria-label={bt("호흡 절 운율 분할 미리보기", "Breathing clause prosody breakdown")}
-          >
-            {activePlan.clauses.map((clause) => (
-              <li
-                key={clause.index}
-                className="vc-prosody-item"
-                data-current={
-                  captionSession.playing && clause.index === captionSession.clauseIndex
-                    ? "true"
-                    : "false"
-                }
-              >
-                <span>{clause.text}</span>
-                <span className="vc-card-meta vc-num">
-                  {locale === "ko"
-                    ? `피치 ${clause.pitch.toFixed(2)} · 속도 ${clause.rate.toFixed(2)}x · 휴지 ${clause.pauseMs}ms`
-                    : `Pitch ${clause.pitch.toFixed(2)} · Rate ${clause.rate.toFixed(2)}x · Pause ${clause.pauseMs}ms`}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <details data-testid="vc-prosody-breakdown-disclosure" className="mt-2 rounded-lg border border-line bg-panel px-3 py-2 text-xs text-fg-2">
+            <summary className="cursor-pointer select-none font-semibold text-fg-2 vc-num">
+              {locale === "ko"
+                ? `호흡 절 운율 분할 보기 (${activePlan.clauses.length}절)`
+                : `Breathing clause prosody (${activePlan.clauses.length} clauses)`}
+            </summary>
+            <ul
+              className="vc-prosody-list mt-2"
+              aria-label={bt("호흡 절 운율 분할 미리보기", "Breathing clause prosody breakdown")}
+            >
+              {activePlan.clauses.map((clause) => (
+                <li
+                  key={clause.index}
+                  className="vc-prosody-item"
+                  data-current={
+                    captionSession.playing && clause.index === captionSession.clauseIndex
+                      ? "true"
+                      : "false"
+                  }
+                >
+                  <span>{clause.text}</span>
+                  <span className="vc-card-meta vc-num">
+                    {locale === "ko"
+                      ? `피치 ${clause.pitch.toFixed(2)} · 속도 ${clause.rate.toFixed(2)}x · 휴지 ${clause.pauseMs}ms`
+                      : `Pitch ${clause.pitch.toFixed(2)} · Rate ${clause.rate.toFixed(2)}x · Pause ${clause.pauseMs}ms`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
         </div>
 
         <VoiceCoachMomentsSection

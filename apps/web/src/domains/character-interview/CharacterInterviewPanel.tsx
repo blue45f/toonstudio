@@ -231,7 +231,7 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
         <SurfaceTelemetryAudioHud
           testId="character-interview-telemetry-hud"
           audioButtonTestId="character-interview-telemetry-audio-btn"
-          locale={locale}
+          locale={locale === "en" ? "en" : "ko"}
           title={bt("캐논 설정 근거 분포", "Canon grounding distribution")}
           summaryBadge={canChat ? bt("대화 준비됨", "Ready") : bt("시트·키 점검", "Needs setup")}
           segments={[

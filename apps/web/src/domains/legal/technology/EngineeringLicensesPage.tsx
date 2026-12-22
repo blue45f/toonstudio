@@ -1,5 +1,5 @@
 import { translateCurrentStaticSourceText, translateBilingualValueForActiveLocale, useBilingualI18nRevision, formatI18nTemplate, getActiveI18nLocale } from "@/shared/lib/i18n-bilingual-copy";
-import { AlertTriangle, Boxes, Check, CheckCircle2, Copy, Download, FileCheck2, FileText, PackageCheck, Scale, Search, ShieldCheck } from "lucide-react";
+import { AlertTriangle, Boxes, Check, CheckCircle2, ChevronDown, Copy, Download, FileCheck2, FileText, PackageCheck, Scale, Search, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -7,9 +7,7 @@ import type { LocalizedText } from "./engineering-story-content";
 import { useEngineeringLicenseGroups } from "./engineering-technology-hooks";
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 import {
-  EngineeringKeySummary,
   EngineeringLongformLayout,
-  EngineeringMetaChip,
   type EngineeringTocGroup,
 } from "./EngineeringLongform";
 import { EngineeringLicenseInventory } from "./EngineeringLicenseInventory";
@@ -22,6 +20,7 @@ import { downloadEngineeringLicensesCsv } from "./engineering-licenses-csv";
 import { useEngineeringLocale } from "./use-engineering-locale";
 import { SitePageArt } from "../public/site-page-art";
 
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -172,6 +171,7 @@ export function EngineeringLicensesPage() {
 
   return (
     <EngineeringPageFrame pageId="licenses">
+      <div className="[word-break:keep-all]">
       <EngineeringPageIntro
         pageId="licenses"
         eyebrow={bi("오픈소스 · 권리 · 고지", "OPEN SOURCE · RIGHTS · NOTICES")}
@@ -179,119 +179,177 @@ export function EngineeringLicensesPage() {
           bi("라이선스는 패키지 이름이 아니라 배포 방식과 자산의 권리까지 함께 봅니다.", "Licensing is reviewed with distribution and asset rights, not package names alone.")
         }
         description={
-          bi("ToonStudio는 실행 코드, 개발 도구, 폰트와 이미지, 브러시, 3D 소재, 외부 API, AI 모델과 생성 결과를 서로 다른 권리 계층으로 관리합니다. 이 페이지는 법률 자문을 대신하지 않으며, 실제로 배포할 때의 버전과 약관을 다시 확인합니다.", "ToonStudio tracks runtime code, development tools, fonts, images, brushes, 3D assets, external APIs, AI models and generated output as separate rights layers. This page is not legal advice; versions and terms are rechecked at distribution time.")
-        }
-        aside={
-          <div className="rounded-3xl border border-accent/25 bg-accent-soft/30 p-5">
-            <PackageCheck size={21} className="text-accent" aria-hidden="true" />
-            <p className="mt-4 text-sm font-bold text-fg">
-              {bi("고지 생성과 라이선스 audit를 CI에 포함", "Notice generation and license audit run in CI")}
-            </p>
-            <p className="mt-2 text-xs leading-6 text-fg-3">
-              {bi("자동 수집 결과는 출발점이며, 자산과 외부 약관은 사람이 검토한 기록을 함께 유지합니다.", "Automated inventory is the starting point; human review records are retained for assets and external terms.")}
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                data-testid="licenses-copy-link"
-                onClick={() => void copyFilterLink()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                {copied ? bi("링크 복사됨", "Link copied") : bi("검색 링크 복사", "Copy filter link")}
-              </button>
-              <button
-                type="button"
-                data-testid="licenses-export-csv"
-                onClick={() => downloadEngineeringLicensesCsv(ENGINEERING_LIBRARY_LICENSES, locale)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Download size={14} aria-hidden="true" />
-                {bi("라이선스 CSV", "Licenses CSV")}
-              </button>
-            </div>
-          </div>
+          bi("실행 코드·자산·외부 서비스·AI 모델의 권리를 계층별로 관리합니다.", "Runtime code, assets, external services and AI models are managed as separate rights layers.")
         }
       />
 
-      <EngineeringKeySummary
-        points={[
-          bi("권리는 코드 하나로 판단하지 않습니다. 실행 코드, 폰트와 시각 자산, 외부 서비스, AI 모델과 생성 결과를 나눠 각 층의 규칙으로 봅니다.", "Rights are never judged by code alone: runtime code, fonts and visual assets, external services, and AI models and generated output are reviewed under separate layer rules."),
-          bi("라이브러리 현황은 설치 메타데이터에서 자동 수집하고 사람이 검토한 기록과 함께 유지합니다. 자동 수집은 출발점이고 판단은 검토 기록에 남습니다.", "The library inventory is collected automatically from installed metadata and kept with human review records. Automation is the starting point; judgment stays in the review record."),
-          bi("종류별 표는 빠른 분류 기준일 뿐입니다. 정확한 의무는 설치한 버전의 원문과 배포 방식으로 다시 확인합니다.", "The family table is a triage guide only. Exact obligations are rechecked against the installed version's original text and the distribution model."),
+      <AtelierPageVisualHero
+        testId="hero-eng-licenses"
+        imageSrc="/brand/atelier-page-heroes/hero-eng-licenses.webp"
+        imageAlt={bi("오픈소스 코드와 시각 자산, AI 모델 권리 문서를 점검하는 작업대 일러스트", "Illustration of a studio desk reviewing open-source code, visual assets and AI model rights")}
+        eyebrow={bi("오픈소스 · 권리 · 고지", "OPEN SOURCE · RIGHTS · NOTICES")}
+        title={bi("라이선스와 권리 기준", "Licenses and rights standards")}
+        subtitle={bi("코드·시각 자산·AI 모델의 권리를 층별로 확인합니다.", "Review code, visual assets and AI model rights by layer.")}
+        chips={[
+          { label: bi("라이브러리", "Libraries"), value: String(ENGINEERING_LIBRARY_LICENSES.length) },
+          { label: bi("모델 파일", "Model files"), value: String(ENGINEERING_MODEL_ASSET_LICENSES.length) },
+          { label: bi("검토일", "Reviewed"), value: ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT },
         ]}
-        meta={(
+        actions={(
           <>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("라이브러리 {value0}종", "{value0} libraries")), { value0: ENGINEERING_LIBRARY_LICENSES.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("모델 파일 {value0}개", "{value0} model files")), { value0: ENGINEERING_MODEL_ASSET_LICENSES.length })}</EngineeringMetaChip>
-            <EngineeringMetaChip>{formatI18nTemplate(String(bi("검토일 {value0}", "Reviewed {value0}")), { value0: ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT })}</EngineeringMetaChip>
+            <button
+              type="button"
+              data-testid="licenses-copy-link"
+              onClick={() => void copyFilterLink()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              {copied ? bi("링크 복사됨", "Link copied") : bi("검색 링크 복사", "Copy filter link")}
+            </button>
+            <button
+              type="button"
+              data-testid="licenses-export-csv"
+              onClick={() => downloadEngineeringLicensesCsv(ENGINEERING_LIBRARY_LICENSES, locale)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:border-accent/45 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <Download size={14} aria-hidden="true" />
+              {bi("라이선스 CSV", "Licenses CSV")}
+            </button>
           </>
         )}
-      />
+        disclosureLabel={bi("라이선스 검토 원칙과 CI 안내", "License review principles & CI guide")}
+        disclosureCount={2}
+      >
+        <p className="m-0 leading-relaxed text-fg-2">
+          {bi("ToonStudio는 실행 코드, 개발 도구, 폰트와 이미지, 브러시, 3D 소재, 외부 API, AI 모델과 생성 결과를 서로 다른 권리 계층으로 관리합니다. 이 페이지는 법률 자문을 대신하지 않으며, 실제로 배포할 때의 버전과 약관을 다시 확인합니다.", "ToonStudio tracks runtime code, development tools, fonts, images, brushes, 3D assets, external APIs, AI models and generated output as separate rights layers. This page is not legal advice; versions and terms are rechecked at distribution time.")}
+        </p>
+        <div className="flex items-start gap-3 rounded-xl border border-accent/25 bg-card p-3">
+          <PackageCheck size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+          <div className="grid gap-1">
+            <strong className="text-xs font-bold text-fg">
+              {bi("고지 생성과 라이선스 audit를 CI에 포함", "Notice generation and license audit run in CI")}
+            </strong>
+            <p className="m-0 text-xs leading-6 text-fg-3">
+              {bi("자동 수집 결과는 출발점이며, 자산과 외부 약관은 사람이 검토한 기록을 함께 유지합니다.", "Automated inventory is the starting point; human review records are retained for assets and external terms.")}
+            </p>
+          </div>
+        </div>
+      </AtelierPageVisualHero>
+
+      <section
+        aria-labelledby="engineering-key-summary-title"
+        className="mt-6 rounded-3xl border border-accent/30 bg-card/70 px-5 py-4 shadow-sm"
+      >
+        <h2 id="engineering-key-summary-title" className="text-sm font-bold text-fg">
+          {bi("핵심 요약", "Key summary")}
+        </h2>
+        <details className="group mt-2 rounded-xl border border-line bg-panel/70 px-3 py-0.5">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span>{bi("핵심 요약 3가지 보기", "View 3 key summary points")}</span>
+            <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <ul className="m-0 grid list-none gap-2.5 border-t border-line/70 py-3 pl-0">
+            {[
+              bi("권리는 코드 하나로 판단하지 않습니다. 실행 코드, 폰트와 시각 자산, 외부 서비스, AI 모델과 생성 결과를 나눠 각 층의 규칙으로 봅니다.", "Rights are never judged by code alone: runtime code, fonts and visual assets, external services, and AI models and generated output are reviewed under separate layer rules."),
+              bi("라이브러리 현황은 설치 메타데이터에서 자동 수집하고 사람이 검토한 기록과 함께 유지합니다. 자동 수집은 출발점이고 판단은 검토 기록에 남습니다.", "The library inventory is collected automatically from installed metadata and kept with human review records. Automation is the starting point; judgment stays in the review record."),
+              bi("종류별 표는 빠른 분류 기준일 뿐입니다. 정확한 의무는 설치한 버전의 원문과 배포 방식으로 다시 확인합니다.", "The family table is a triage guide only. Exact obligations are rechecked against the installed version's original text and the distribution model."),
+            ].map((point) => (
+              <li key={point} className="flex gap-3 text-sm leading-7 text-fg-2">
+                <span className="mt-2.5 size-1.5 shrink-0 rounded-full bg-accent-2" aria-hidden="true" />
+                <span>{point}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      </section>
 
       <EngineeringLongformLayout groups={tocGroups} bodyId={BODY_ID} tocLabel={bi("라이선스 문서 목차", "Licensing document contents")} collapsible={false}>
         <section id="license-roles" className="scroll-mt-32" aria-labelledby="open-source-map-title">
-          <p className="eyebrow text-accent">{bi("오픈소스 역할 지도", "OPEN-SOURCE ROLE MAP")}</p>
+          <span className="eyebrow block text-accent">{bi("오픈소스 역할 지도", "OPEN-SOURCE ROLE MAP")}</span>
           <h2 id="open-source-map-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {bi("사용한 기술과 소유하지 않는 역할을 함께 공개합니다.", "Document what each technology does—and what it does not own.")}
           </h2>
-          <div className="mt-7 grid gap-4 lg:grid-cols-3">
-            {OPEN_SOURCE_ROLES.map((item) => (
-              <article key={item.role.en} className="rounded-section border border-line/70 bg-panel/60 p-6 shadow-sm">
-                <Boxes size={21} className="text-accent" aria-hidden="true" />
-                <h3 className="mt-4 text-lg font-bold text-fg">{bi((item.role).ko, (item.role).en)}</h3>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {item.examples.map((example) => (
-                    <span key={example} className="rounded-full border border-line bg-card px-3 py-1.5 font-display text-xs font-bold text-fg-2">
-                      {example}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-5 border-t border-line/70 pt-4 text-xs leading-6 text-fg-2">
-                  {bi((item.boundary).ko, (item.boundary).en)}
-                </p>
-              </article>
-            ))}
-          </div>
+          <details className="group mt-5 rounded-2xl border border-line bg-panel/60 px-4 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <span>{bi("역할 지도 3개 영역 보기", "View 3 open-source role cards")}</span>
+                <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">{OPEN_SOURCE_ROLES.length}</span>
+              </span>
+              <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="grid gap-4 border-t border-line/70 py-4 lg:grid-cols-3">
+              {OPEN_SOURCE_ROLES.map((item) => (
+                <article key={item.role.en} className="rounded-section border border-line/70 bg-card/80 p-6 shadow-sm">
+                  <Boxes size={21} className="text-accent" aria-hidden="true" />
+                  <h3 className="mt-4 text-lg font-bold text-fg">{bi((item.role).ko, (item.role).en)}</h3>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {item.examples.map((example) => (
+                      <span key={example} className="rounded-full border border-line bg-panel px-3 py-1.5 font-display text-xs font-bold text-fg-2">
+                        {example}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="mt-5 border-t border-line/70 pt-4 text-xs leading-6 text-fg-2">
+                    {bi((item.boundary).ko, (item.boundary).en)}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </details>
         </section>
 
         <section id="rights-layers" className="mt-16 scroll-mt-32" aria-labelledby="rights-layers-title">
-          <p className="eyebrow text-accent">{bi("권리 계층 구조", "RIGHTS LAYERS")}</p>
+          <span className="eyebrow block text-accent">{bi("권리 계층 구조", "RIGHTS LAYERS")}</span>
           <h2 id="rights-layers-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {bi("코드 라이선스 하나로 모든 권리를 판단하지 않습니다.", "One code license cannot answer every rights question.")}
           </h2>
-          <div className="mt-7 grid gap-4 md:grid-cols-2">
-            {RIGHTS_LAYERS.map((layer, index) => (
-              <article key={layer.title.en} className="rounded-section border border-line/70 bg-card/70 p-6">
-                <div className="flex items-start gap-4">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-accent-soft font-display text-xs font-bold text-accent">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <h3 className="text-lg font-bold text-fg">{bi((layer.title).ko, (layer.title).en)}</h3>
-                    <p className="mt-3 text-sm leading-7 text-fg-2">{bi((layer.rule).ko, (layer.rule).en)}</p>
-                  </div>
-                </div>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  {layer.examples.map((example) => (
-                    <span key={example} className="rounded-lg bg-raised px-2.5 py-1.5 font-display text-xs font-semibold text-fg-3">
-                      {example}
+          <details className="group mt-5 rounded-2xl border border-line bg-panel/60 px-4 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <span>{bi("권리 계층 4단계 보기", "View 4 rights layers")}</span>
+                <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">{RIGHTS_LAYERS.length}</span>
+              </span>
+              <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="grid gap-4 border-t border-line/70 py-4 md:grid-cols-2">
+              {RIGHTS_LAYERS.map((layer, index) => (
+                <article key={layer.title.en} className="rounded-section border border-line/70 bg-card/80 p-6">
+                  <div className="flex items-start gap-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-accent/25 bg-accent-soft font-display text-xs font-bold text-accent tabular-nums">
+                      {String(index + 1).padStart(2, "0")}
                     </span>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
+                    <div>
+                      <h3 className="text-lg font-bold text-fg">{bi((layer.title).ko, (layer.title).en)}</h3>
+                      <p className="mt-3 text-sm leading-7 text-fg-2">{bi((layer.rule).ko, (layer.rule).en)}</p>
+                    </div>
+                  </div>
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {layer.examples.map((example) => (
+                      <span key={example} className="rounded-lg bg-raised px-2.5 py-1.5 font-display text-xs font-semibold text-fg-3">
+                        {example}
+                      </span>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </details>
         </section>
 
         <section id="license-families" className="mt-16 scroll-mt-32" aria-labelledby="license-groups-title">
-          <p className="eyebrow text-accent">{bi("라이선스 유형별 분류", "LICENSE FAMILIES")}</p>
+          <span className="eyebrow block text-accent">{bi("라이선스 유형별 분류", "LICENSE FAMILIES")}</span>
           <h2 id="license-groups-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
             {bi("종류별 기본 의무와 추가 확인 지점", "Baseline obligations and review points by license family")}
           </h2>
-          <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2">
-            {bi("아래 내용은 빠른 분류 기준입니다. 정확한 의무는 설치한 버전의 원문과 수정, 결합, 배포 방식, 관할 법률에 따라 검토합니다.", "These are triage rules. Exact obligations depend on the installed version's text, modification, combination and distribution model, and applicable law.")}
-          </p>
+          <details className="group mt-3 max-w-3xl rounded-xl border border-line bg-panel/60 px-3 py-0.5">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span>{bi("분류 기준 안내 보기", "View triage guidance")}</span>
+              <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <p className="m-0 border-t border-line/70 py-3 text-sm leading-7 text-fg-2">
+              {bi("아래 내용은 빠른 분류 기준입니다. 정확한 의무는 설치한 버전의 원문과 수정, 결합, 배포 방식, 관할 법률에 따라 검토합니다.", "These are triage rules. Exact obligations depend on the installed version's text, modification, combination and distribution model, and applicable law.")}
+            </p>
+          </details>
           <div className="mt-6 max-w-xl">
             <label htmlFor="engineering-license-search" className="text-xs font-bold text-fg">
               {bi("라이선스 이름 검색", "Search by license name")}
@@ -307,41 +365,45 @@ export function EngineeringLicensesPage() {
                 className="min-h-11 w-full rounded-2xl border border-line bg-card py-2 pl-10 pr-4 text-sm text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
               />
             </div>
-            <p className="mt-2 text-xs text-fg-3" role="status">
+            <p className="mt-2 text-xs text-fg-3 tabular-nums" role="status">
               {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 종류", "{value0} of {value1} families")), { value0: visibleGroups.length, value1: licenseGroups.length })}
             </p>
           </div>
           <div className="mt-7 overflow-hidden rounded-section border border-line/70 bg-panel/55">
-            <div className="hidden grid-cols-[0.8fr_1.1fr_1.45fr_1.45fr] gap-5 border-b border-line bg-raised/70 px-6 py-3 font-display text-xs font-bold tracking-[0.025em] text-fg-3 lg:grid">
-              <span>{bi("종류", "Family")}</span>
-              <span>{bi("예시", "Examples")}</span>
-              <span>{bi("기본 의무", "Baseline obligation")}</span>
-              <span>{bi("주의", "Caution")}</span>
-            </div>
             {visibleGroups.map((group) => (
-              <article key={group.id} className="grid gap-4 border-b border-line/70 px-5 py-6 last:border-b-0 sm:px-6 lg:grid-cols-[0.8fr_1.1fr_1.45fr_1.45fr] lg:gap-5">
-                <div>
-                  <span className="lg:hidden text-xs font-bold tracking-[0.025em] text-fg-3">{bi("종류", "Family")}</span>
-                  <h3 className="mt-1 font-bold text-fg lg:mt-0">{bi((group.title).ko, (group.title).en)}</h3>
+              <article key={group.id} className="grid gap-3 border-b border-line/70 px-5 py-4 last:border-b-0 sm:px-6 lg:grid-cols-[0.9fr_1.6fr] lg:items-start lg:gap-5">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <h3 className="m-0 font-bold text-fg">{bi((group.title).ko, (group.title).en)}</h3>
+                  <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-fg-3 tabular-nums">
+                    {group.examples.length}
+                  </span>
                 </div>
-                <div>
-                  <span className="lg:hidden text-xs font-bold tracking-[0.025em] text-fg-3">{bi("예시", "Examples")}</span>
-                  <p className="mt-1 text-xs leading-6 text-fg-2 lg:mt-0">{group.examples.join(" · ")}</p>
-                </div>
-                <div>
-                  <span className="lg:hidden text-xs font-bold tracking-[0.025em] text-fg-3">{bi("기본 의무", "Baseline obligation")}</span>
-                  <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2 lg:mt-0">
-                    <CheckCircle2 size={14} className="mt-1 shrink-0 text-good" aria-hidden="true" />
-                    <span>{bi((group.obligation).ko, (group.obligation).en)}</span>
-                  </p>
-                </div>
-                <div>
-                  <span className="lg:hidden text-xs font-bold tracking-[0.025em] text-fg-3">{bi("주의", "Caution")}</span>
-                  <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2 lg:mt-0">
-                    <AlertTriangle size={14} className="mt-1 shrink-0 text-accent" aria-hidden="true" />
-                    <span>{bi((group.caution).ko, (group.caution).en)}</span>
-                  </p>
-                </div>
+                <details className="group rounded-xl border border-line bg-card/80 px-3 py-0.5">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                    <span className="truncate">{bi("의무·주의·예시 보기", "Obligation, caution & examples")}</span>
+                    <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                  </summary>
+                  <div className="grid gap-3 border-t border-line/70 py-3">
+                    <div>
+                      <span className="block text-xs font-bold tracking-[0.025em] text-fg-3">{bi("예시", "Examples")}</span>
+                      <p className="mt-1 text-xs leading-6 text-fg-2">{group.examples.join(" · ")}</p>
+                    </div>
+                    <div>
+                      <span className="block text-xs font-bold tracking-[0.025em] text-fg-3">{bi("기본 의무", "Baseline obligation")}</span>
+                      <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2">
+                        <CheckCircle2 size={14} className="mt-1 shrink-0 text-good" aria-hidden="true" />
+                        <span>{bi((group.obligation).ko, (group.obligation).en)}</span>
+                      </p>
+                    </div>
+                    <div>
+                      <span className="block text-xs font-bold tracking-[0.025em] text-fg-3">{bi("주의", "Caution")}</span>
+                      <p className="mt-1 flex items-start gap-2 text-xs leading-6 text-fg-2">
+                        <AlertTriangle size={14} className="mt-1 shrink-0 text-accent" aria-hidden="true" />
+                        <span>{bi((group.caution).ko, (group.caution).en)}</span>
+                      </p>
+                    </div>
+                  </div>
+                </details>
               </article>
             ))}
             {visibleGroups.length === 0 ? (
@@ -366,93 +428,108 @@ export function EngineeringLicensesPage() {
           <EngineeringLicenseInventory />
         </div>
 
-        <section id="license-pipeline" className="mt-16 grid gap-6 scroll-mt-32 lg:grid-cols-[0.95fr_1.05fr]" aria-labelledby="license-pipeline-title">
-          <div className="space-y-6">
-            <div className="rounded-4xl border border-line/70 bg-panel/65 p-6 shadow-sm sm:p-8">
-              <FileCheck2 size={23} className="text-accent" aria-hidden="true" />
-              <p className="mt-5 eyebrow text-accent">{bi("자동 검사 + 사람 검토", "AUTOMATED + HUMAN REVIEW")}</p>
-              <h2 id="license-pipeline-title" className="mt-3 text-2xl font-bold tracking-tight text-fg">
-                {bi("고지는 자동화하고, 판단은 검토 기록으로 남깁니다.", "Automate notices and record human judgment.")}
-              </h2>
-              <ol className="mt-6 space-y-3">
-                {REVIEW_PIPELINE.map((step, index) => (
-                  <li key={step.en} className="flex gap-3 rounded-2xl border border-line/70 bg-card/70 p-4 text-sm leading-7 text-fg-2">
-                    <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-xs font-bold text-accent">
-                      {index + 1}
-                    </span>
-                    <span>{bi((step).ko, (step).en)}</span>
-                  </li>
-                ))}
-              </ol>
+        <section id="license-pipeline" className="mt-16 scroll-mt-32" aria-labelledby="license-pipeline-title">
+          <span className="eyebrow block text-accent">{bi("자동 검사 + 사람 검토", "AUTOMATED + HUMAN REVIEW")}</span>
+          <h2 id="license-pipeline-title" className="mt-3 text-2xl font-bold tracking-tight text-fg sm:text-3xl">
+            {bi("고지는 자동화하고, 판단은 검토 기록으로 남깁니다.", "Automate notices and record human judgment.")}
+          </h2>
+          <details className="group mt-5 rounded-2xl border border-line bg-panel/60 px-4 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2">
+                <FileCheck2 size={15} className="text-accent" aria-hidden="true" />
+                <span>{bi("검토 절차와 고지·예외 항목 보기", "View review pipeline, notices & checklists")}</span>
+                <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">{REVIEW_PIPELINE.length}</span>
+              </span>
+              <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="grid gap-6 border-t border-line/70 py-5 lg:grid-cols-[0.95fr_1.05fr]">
+              <div className="space-y-6">
+                <ol className="m-0 space-y-3 pl-0">
+                  {REVIEW_PIPELINE.map((step, index) => (
+                    <li key={step.en} className="flex gap-3 rounded-2xl border border-line/70 bg-card/80 p-4 text-sm leading-7 text-fg-2">
+                      <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-xs font-bold text-accent tabular-nums">
+                        {index + 1}
+                      </span>
+                      <span>{bi((step).ko, (step).en)}</span>
+                    </li>
+                  ))}
+                </ol>
+                <SitePageArt
+                  kind="rights"
+                  caption={bi("원고와 사용 권리 확인서를 함께 점검하는 모습 · 브랜드 콘셉트 아트", "Reviewing manuscripts together with their rights notices · Brand concept art")}
+                />
+              </div>
+
+              <div className="space-y-4">
+                <article className="rounded-section border border-line/70 bg-card/80 p-6">
+                  <FileText size={21} className="text-accent" aria-hidden="true" />
+                  <h3 className="mt-4 text-lg font-bold text-fg">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "THIRD_PARTY_NOTICES.generated.md")}</h3>
+                  <p className="mt-3 text-sm leading-7 text-fg-2">
+                    {bi("빌드 후 배포물에 포함되는 제3자 코드 고지를 생성합니다. 생성 결과가 현재 의존성과 달라지면 audit가 실패해 고지 누락을 조기에 드러냅니다.", "The build generates third-party code notices for distribution. License audit exposes missing updates when the generated result diverges from current dependencies.")}
+                  </p>
+                  <code className="mt-5 block overflow-x-auto rounded-2xl border border-line bg-panel p-4 font-mono text-xs leading-6 text-fg">
+                    pnpm audit:licenses{"\n"}pnpm build
+                  </code>
+                </article>
+
+                <article className="rounded-section border border-line/70 bg-card/80 p-6">
+                  <Scale size={21} className="text-accent" aria-hidden="true" />
+                  <h3 className="mt-4 text-lg font-bold text-fg">
+                    {bi("Remotion은 일반적인 permissive 패키지로 단정하지 않습니다.", "Remotion is not assumed to be an ordinary permissive package.")}
+                  </h3>
+                  <p className="mt-3 text-sm leading-7 text-fg-2">
+                    {bi("조직 규모, 제작 방식과 자동 렌더 사용량에 따라 적용 조건이 달라질 수 있으므로 영상 제작 또는 렌더 인프라 변경 시 공식 라이선스 정책을 다시 확인합니다.", "Applicable terms can depend on organization size, production mode and automated rendering volume, so the official policy is rechecked when authoring or render infrastructure changes.")}
+                  </p>
+                  <a
+                    href="https://www.remotion.dev/docs/licensing"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-panel px-4 py-2 text-xs font-bold text-fg-2 hover:border-accent/40 hover:text-accent"
+                  >
+                    {bi("Remotion 공식 라이선스 확인", "Review Remotion licensing")}
+                  </a>
+                </article>
+
+                <article className="rounded-section border border-accent/25 bg-accent-soft/25 p-6">
+                  <ShieldCheck size={21} className="text-accent" aria-hidden="true" />
+                  <h3 className="mt-4 text-lg font-bold text-fg">
+                    {bi("출시 전 반드시 사람이 확인할 항목", "Human review required before release")}
+                  </h3>
+                  <ul className="mt-4 space-y-2 text-sm leading-7 text-fg-2">
+                    {[
+                      bi("WASM·정적 링크와 copyleft 결합 방식", "WASM, static linking and copyleft combination"),
+                      bi("상업용 폰트, 이미지, 브러시, 3D, 사운드의 프로젝트별 사용권", "Project-specific rights for commercial fonts, images, brushes, 3D and sound"),
+                      bi("AI 모델·API 약관, 입력 권리와 생성 결과의 배포 범위", "AI model/API terms, input rights and generated-output distribution"),
+                      bi("외부 서비스의 로고와 브랜딩, 심사, 데이터 보존 조건", "External-service logo, branding, review and data-retention conditions"),
+                    ].map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <CheckCircle2 size={14} className="mt-1.5 shrink-0 text-accent" aria-hidden="true" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              </div>
             </div>
-            <SitePageArt
-              kind="rights"
-              caption={bi("원고와 사용 권리 확인서를 함께 점검하는 모습 · 브랜드 콘셉트 아트", "Reviewing manuscripts together with their rights notices · Brand concept art")}
-            />
-          </div>
-
-          <div className="space-y-4">
-            <article className="rounded-section border border-line/70 bg-card/70 p-6">
-              <FileText size={21} className="text-accent" aria-hidden="true" />
-              <h3 className="mt-4 text-lg font-bold text-fg">{translateCurrentStaticSourceText("domains.legal.technology.EngineeringLicensesPage", "en", "THIRD_PARTY_NOTICES.generated.md")}</h3>
-              <p className="mt-3 text-sm leading-7 text-fg-2">
-                {bi("빌드 후 배포물에 포함되는 제3자 코드 고지를 생성합니다. 생성 결과가 현재 의존성과 달라지면 audit가 실패해 고지 누락을 조기에 드러냅니다.", "The build generates third-party code notices for distribution. License audit exposes missing updates when the generated result diverges from current dependencies.")}
-              </p>
-              <code className="mt-5 block overflow-x-auto rounded-2xl border border-line bg-panel p-4 font-mono text-xs leading-6 text-fg">
-                pnpm audit:licenses{"\n"}pnpm build
-              </code>
-            </article>
-
-            <article className="rounded-section border border-line/70 bg-card/70 p-6">
-              <Scale size={21} className="text-accent" aria-hidden="true" />
-              <h3 className="mt-4 text-lg font-bold text-fg">
-                {bi("Remotion은 일반적인 permissive 패키지로 단정하지 않습니다.", "Remotion is not assumed to be an ordinary permissive package.")}
-              </h3>
-              <p className="mt-3 text-sm leading-7 text-fg-2">
-                {bi("조직 규모, 제작 방식과 자동 렌더 사용량에 따라 적용 조건이 달라질 수 있으므로 영상 제작 또는 렌더 인프라 변경 시 공식 라이선스 정책을 다시 확인합니다.", "Applicable terms can depend on organization size, production mode and automated rendering volume, so the official policy is rechecked when authoring or render infrastructure changes.")}
-              </p>
-              <a
-                href="https://www.remotion.dev/docs/licensing"
-                target="_blank"
-                rel="noreferrer"
-                className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-line-strong bg-panel px-4 py-2 text-xs font-bold text-fg-2 hover:border-accent/40 hover:text-accent"
-              >
-                {bi("Remotion 공식 라이선스 확인", "Review Remotion licensing")}
-              </a>
-            </article>
-
-            <article className="rounded-section border border-accent/25 bg-accent-soft/25 p-6">
-              <ShieldCheck size={21} className="text-accent" aria-hidden="true" />
-              <h3 className="mt-4 text-lg font-bold text-fg">
-                {bi("출시 전 반드시 사람이 확인할 항목", "Human review required before release")}
-              </h3>
-              <ul className="mt-4 space-y-2 text-sm leading-7 text-fg-2">
-                {[
-                  bi("WASM·정적 링크와 copyleft 결합 방식", "WASM, static linking and copyleft combination"),
-                  bi("상업용 폰트, 이미지, 브러시, 3D, 사운드의 프로젝트별 사용권", "Project-specific rights for commercial fonts, images, brushes, 3D and sound"),
-                  bi("AI 모델·API 약관, 입력 권리와 생성 결과의 배포 범위", "AI model/API terms, input rights and generated-output distribution"),
-                  bi("외부 서비스의 로고와 브랜딩, 심사, 데이터 보존 조건", "External-service logo, branding, review and data-retention conditions"),
-                ].map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <CheckCircle2 size={14} className="mt-1.5 shrink-0 text-accent" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          </div>
+          </details>
         </section>
 
-        <aside className="mt-12 flex items-start gap-4 rounded-3xl border border-line/70 bg-raised/70 p-5" role="note">
-          <Scale size={22} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-          <div>
-            <p className="font-bold text-fg">{bi("검토 기준", "Review standard")}</p>
-            <p className="mt-2 text-xs leading-6 text-fg-2">
+        <aside className="mt-12 rounded-3xl border border-line/70 bg-raised/70 px-5 py-2" role="note">
+          <details className="group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <span className="inline-flex items-center gap-2.5">
+                <Scale size={18} className="shrink-0 text-accent" aria-hidden="true" />
+                <span>{bi("검토 기준 및 법적 유의사항", "Review standard & legal notice")}</span>
+              </span>
+              <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <p className="m-0 border-t border-line/70 py-3 text-xs leading-6 text-fg-2">
               {bi("이 페이지의 예시는 기술 교육용 분류이며 법률 의견이 아닙니다. 실제로 출시할 때는 라이선스 원문과 계약, 배포 국가, 조직 정책에 따라 담당자나 법률 전문가가 검토합니다.", "Examples are engineering education categories, not legal opinions. A real release is reviewed against original license text, contracts, distribution jurisdictions and organizational policy by accountable owners or legal counsel.")}
             </p>
-          </div>
+          </details>
         </aside>
       </EngineeringLongformLayout>
+      </div>
     </EngineeringPageFrame>
   );
 }

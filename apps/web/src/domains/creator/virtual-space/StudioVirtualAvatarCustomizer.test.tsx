@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioVirtualAvatarCustomizer } from "./StudioVirtualAvatarCustomizer";
 import { ILLUSTRATED_V14_WALK_SPRITES } from "./studio-virtual-office-modern-engine-model";
@@ -149,7 +149,12 @@ describe("StudioVirtualAvatarCustomizer", () => {
   });
 
   it("jsdom 캔버스 미지원 시 스프라이트 미리보기 이미지가 생략된다", () => {
-    const view = render(<StudioVirtualAvatarCustomizer identity="tester" />);
-    expect(view.container.querySelector("img")).toBeNull();
+    const getContextSpy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    try {
+      const view = render(<StudioVirtualAvatarCustomizer identity="tester" />);
+      expect(view.container.querySelector("img")).toBeNull();
+    } finally {
+      getContextSpy.mockRestore();
+    }
   });
 });

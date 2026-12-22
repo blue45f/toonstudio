@@ -13,6 +13,8 @@ import { bakeCutAnimeRimLightBloomOnDevice } from "./story-cel-rimlight-bloom-fi
 import { bakeCutAnimeCelShadeOnDevice } from "./story-cel-shade-posterize-filter";
 import { bakeCutChromaticLensOnDevice } from "./story-cut-chromatic-aberration-lens-filter";
 import { bakeCutSilverHalideGrainOnDevice } from "./story-cut-film-grain-halide-filter";
+import { bakeCutMangaBetaFlashOnDevice } from "./story-cut-manga-beta-flash-ink-filter";
+import { bakeCutSubsurfaceSkinScatterOnDevice } from "./story-cut-subsurface-skin-scatter-filter";
 import { bakeCutCrossHatchEngravingOnDevice } from "./story-crosshatch-engraving-filter";
 import type { RawRgbaBuffer } from "./story-cut-canvas-edit-engine";
 import {
@@ -167,6 +169,22 @@ export function StoryCutRevisionDiffBar({
     );
   };
 
+  const handleBakeBetaFlash = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutMangaBetaFlashOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}의 중앙 피사체와 말풍선을 보호하고 외곽 먹 베타와 백색 플래시 침선을 입혔어요.`,
+    );
+  };
+
+  const handleBakeSssScatter = () => {
+    if (disabled || !onRunRasterEdit) return;
+    onRunRasterEdit(
+      (prev, sourceBuffer) => bakeCutSubsurfaceSkinScatterOnDevice(prev, cut.id, sourceBuffer),
+      `${cut.sceneTitle}의 먹선과 말풍선을 보호하고 명암 경계에 서브서피스 피부 투과광을 입혔어요.`,
+    );
+  };
+
   return (
     <div className="space-y-2 border-t border-line pt-2 text-xs [word-break:keep-all]">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -314,6 +332,26 @@ export function StoryCutRevisionDiffBar({
             >
               <Film className="size-3.5 text-accent" aria-hidden="true" />
               <span>할로겐화은 필름 그레인</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-beta-flash-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeBetaFlash}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Zap className="size-3.5 text-accent" aria-hidden="true" />
+              <span>베타플래시 먹선 연출</span>
+            </button>
+            <button
+              type="button"
+              data-testid={`story-cut-bake-sss-scatter-btn-${cut.id}`}
+              disabled={disabled}
+              onClick={handleBakeSssScatter}
+              className={`${BTN} border-line bg-card text-fg hover:bg-raised`}
+            >
+              <Sun className="size-3.5 text-accent" aria-hidden="true" />
+              <span>서브서피스 피부 투과광</span>
             </button>
           </>
         ) : null}

@@ -36,6 +36,11 @@ import {
 import { STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PIXELS } from "./studio-bg3d-lt-depth-edges";
 import { renderStudioBg3dLtLineResponses } from "./studio-bg3d-lt-line-response";
 import { byteAt, clamp01, hasLtTransparency } from "./studio-bg3d-lt-raster-math";
+import {
+  tryWasmDecodeThreeRgbaDepthAndLuma,
+  tryWasmExtractPackedGbufferLiveInk,
+  tryWasmRenderCelOrScreentone,
+} from "./studio-bg3d-lt-wasm-pass";
 import { assembleStudioBg3dSixPassLtLayers, assertStudioBg3dSixPassLtInput } from "./studio-bg3d-six-pass-lt-render";
 import type { StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 
@@ -296,6 +301,13 @@ export function decodeStudioBg3dThreeRgbaDepth(
   if (packedInput.flipY !== undefined && typeof packedInput.flipY !== "boolean") {
     throw new TypeError("Three RGBA depth flipY must be a boolean when provided.");
   }
+  const wasmDecoded = tryWasmDecodeThreeRgbaDepthAndLuma({
+    width: shape.width,
+    height: shape.height,
+    depthRgba: shape.rgba,
+    flipDepthY: packedInput.flipY === true,
+  });
+  if (wasmDecoded?.depth) return wasmDecoded.depth;
   const depth = new Float32Array(shape.pixelCount);
   for (let targetY = 0; targetY < shape.height; targetY += 1) {
     const sourceY = packedInput.flipY ? shape.height - 1 - targetY : targetY;
@@ -329,6 +341,12 @@ function renderFlatColor({ width, height, rgba }: ValidatedInput): StudioBg3dLtR
 }
 
 function buildLuminance(input: ValidatedInput): Float32Array {
+  const wasmDecoded = tryWasmDecodeThreeRgbaDepthAndLuma({
+    width: input.width,
+    height: input.height,
+    colorRgba: input.rgba,
+  });
+  if (wasmDecoded?.luma) return wasmDecoded.luma;
   const luminance = new Float32Array(input.pixelCount);
   for (let index = 0; index < input.pixelCount; index += 1) {
     const red = byteAt(input.rgba, index, 0);
@@ -414,6 +432,19 @@ function renderFillLayer(
   tone: StudioBg3dToneOutputSettings
 ): StudioBg3dLtRasterLayer | null {
   if (tone.mode === "none" || tone.opacity <= 0) return null;
+  const wasmTone = tryWasmRenderCelOrScreentone({
+    width: input.width,
+    height: input.height,
+    colorRgba: input.rgba,
+    luma: luminance,
+    tone,
+    ...(input.window ? { window: input.window } : {}),
+  });
+  if (wasmTone) {
+    return wasmTone.visiblePixels > 0
+      ? { role: wasmTone.role, width: input.width, height: input.height, data: wasmTone.data }
+      : null;
+  }
   const data = new Uint8ClampedArray(input.pixelCount * 4);
   const angle = (tone.angleDegrees * Math.PI) / 180;
   const cosine = Math.cos(angle);
@@ -529,15 +560,28 @@ export function renderStudioBg3dLtLayers(
     const useFastLines = settings.useWasmAcceleratedPasses && !settings.line.distanceWidth
       && !settings.line.widthReferenceHeight && !masked && input.depthProjection?.kind !== "orthographic";
     if (useFastLines && input.depth && input.normalRgba) {
-      const normXyz = new Float32Array(input.pixelCount * 3);
-      for (let i = 0; i < input.pixelCount; i += 1) {
-        normXyz[i * 3] = (input.normalRgba[i * 4]! / 255) * 2 - 1;
-        normXyz[i * 3 + 1] = (input.normalRgba[i * 4 + 1]! / 255) * 2 - 1;
-        normXyz[i * 3 + 2] = (input.normalRgba[i * 4 + 2]! / 255) * 2 - 1;
-      }
-      const gbuf = tryWasmExtractLtLineartFromGbuffer(normXyz, input.depth, input.width, input.height);
-      if (gbuf) {
-        mainLayer = inkLayerFromResponse("main-line", new Uint8ClampedArray(gbuf.alpha), input, color);
+      const packedLiveInk = tryWasmExtractPackedGbufferLiveInk({
+        width: input.width,
+        height: input.height,
+        depth: input.depth,
+        normalRgba: input.normalRgba,
+        luma: luminance,
+        line: settings.line,
+        ...(input.window ? { window: input.window } : {}),
+      });
+      if (packedLiveInk) {
+        mainLayer = inkLayerFromResponse("main-line", packedLiveInk.response, input, color);
+      } else {
+        const normXyz = new Float32Array(input.pixelCount * 3);
+        for (let i = 0; i < input.pixelCount; i += 1) {
+          normXyz[i * 3] = (input.normalRgba[i * 4]! / 255) * 2 - 1;
+          normXyz[i * 3 + 1] = (input.normalRgba[i * 4 + 1]! / 255) * 2 - 1;
+          normXyz[i * 3 + 2] = (input.normalRgba[i * 4 + 2]! / 255) * 2 - 1;
+        }
+        const gbuf = tryWasmExtractLtLineartFromGbuffer(normXyz, input.depth, input.width, input.height);
+        if (gbuf) {
+          mainLayer = inkLayerFromResponse("main-line", new Uint8ClampedArray(gbuf.alpha), input, color);
+        }
       }
     }
     if (!mainLayer) {
@@ -561,8 +605,27 @@ export function renderStudioBg3dLtLayers(
   }
 
   let fillLayer: StudioBg3dLtRasterLayer | null = null;
+  let handledEmptyWasmTone = false;
+  if (settings.tone.mode !== "none" && settings.tone.opacity > 0) {
+    const wasmTone = tryWasmRenderCelOrScreentone({
+      width: input.width,
+      height: input.height,
+      colorRgba: input.rgba,
+      luma: luminance,
+      tone: settings.tone,
+      ...(input.window ? { window: input.window } : {}),
+    });
+    if (wasmTone) {
+      if (wasmTone.visiblePixels > 0) {
+        fillLayer = { role: wasmTone.role, width: input.width, height: input.height, data: wasmTone.data };
+      } else {
+        handledEmptyWasmTone = true;
+      }
+    }
+  }
   if (
-    settings.useWasmAcceleratedPasses
+    !fillLayer && !handledEmptyWasmTone
+    && settings.useWasmAcceleratedPasses
     && !settings.tone.distanceDensity && !settings.tone.waveAmount && (settings.tone.inkStrength ?? 1) === 1
     && settings.tone.type === "pattern"
     && settings.tone.mode === "screentone"
@@ -584,7 +647,7 @@ export function renderStudioBg3dLtLayers(
       fillLayer = { role: "tone", width: input.width, height: input.height, data: ht };
     }
   }
-  fillLayer ??= renderFillLayer(input, luminance, settings.tone);
+  if (!handledEmptyWasmTone) fillLayer ??= renderFillLayer(input, luminance, settings.tone);
   const layers: StudioBg3dLtRasterLayer[] = [];
   // The base render is always the backmost layer. A color output deliberately uses its own role so
   // Studio can classify it as editable color rather than misleadingly labelling it as screentone.

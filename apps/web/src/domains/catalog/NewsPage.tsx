@@ -230,7 +230,7 @@ export function NewsPage() {
           <SurfaceTelemetryAudioHud
             testId="news-telemetry-hud"
             audioButtonTestId="news-telemetry-audio-btn"
-            locale={locale}
+            locale={locale === "en" ? "en" : "ko"}
             title={bt("웹툰·웹소설 소식 분포", "Industry news feed distribution")}
             summaryBadge={tab === "all" ? bt("전체 분야", "All categories") : bt(...CATEGORY_LABEL[tab])}
             segments={[

@@ -6,10 +6,15 @@
  */
 
 import {
-  AudioWaveform, CheckCircle2, Copy, FileCode2, FileText, Headphones,
-  Mic, Music2, Plus, RotateCcw, SlidersHorizontal, Trash2, Volume2, Waves,
+  AudioWaveform, CheckCircle2, ChevronDown, Copy, FileCode2, FileText, Headphones,
+  Mic, Music2, Plus, RotateCcw, SlidersHorizontal, Trash2, Volume1, Volume2, Waves,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
+
+import {
+  findStudioAudiovisualArtwork,
+  STUDIO_AUDIOVISUAL_PRESETS_6,
+} from "@/shared/audio/studio-audiovisual-packs";
 
 import {
   AUDIO_CUE_EPISODE_PRESETS, BGM_MOOD_CATALOG, BGM_MOOD_IDS, DEFAULT_DIALOGUE_DUCKING_DB,
@@ -49,6 +54,67 @@ const BTN_OUTLINE = `${BTN_BASE} border-line bg-card text-fg hover:border-line-s
 const BTN_ACTIVE = `${BTN_BASE} border-accent bg-accent-soft text-accent`;
 const INPUT_BASE = `w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg ${FOCUS_RING}`;
 const FPS_CHOICES: readonly number[] = [12, 24, 30];
+const FOLEY_CAPTION_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
+
+function FoleyDeskVisualStrip(stripProps: { readonly isEn: boolean; readonly estimateNotice: string }): ReactElement {
+  const { isEn, estimateNotice } = stripProps;
+  const pick = (ko: string, en: string): string => (isEn ? en : ko);
+  const artwork = findStudioAudiovisualArtwork("av-foley-desk");
+  const foleyPreset = STUDIO_AUDIOVISUAL_PRESETS_6.find((item) => item.artworkId === "av-foley-desk") ?? STUDIO_AUDIOVISUAL_PRESETS_6[0]!;
+  const [audioOpen, setAudioOpen] = useState(false);
+  const [ducked, setDucked] = useState(true);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const liveVolume = ducked ? 0.35 : 1.0;
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = liveVolume;
+  }, [audioOpen, liveVolume]);
+
+  return (
+    <div data-testid="audio-cue-foley-visual-strip" className="grid gap-3 rounded-xl border border-line bg-panel p-3 text-xs [word-break:keep-all] md:grid-cols-[196px_minmax(0,1fr)]">
+      <div className="overflow-hidden rounded-lg border border-line bg-canvas">
+        <img src={artwork.src} alt={pick(artwork.titleKo, artwork.titleEn)} width={artwork.width} height={artwork.height} loading="lazy" decoding="async" className="aspect-video h-full w-full object-cover" />
+      </div>
+      <div className="flex min-w-0 flex-col justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-full border border-accent bg-accent-soft px-2 py-0.5 font-semibold text-accent">{pick(artwork.tagKo, artwork.tagEn)}</span>
+            <span className="font-bold text-fg">{pick(artwork.titleKo, artwork.titleEn)}</span>
+          </div>
+          <span className="rounded-full border border-line bg-card px-2 py-0.5 font-mono text-fg-2 tabular-nums">{`${foleyPreset.loudnessLufs} LUFS · ${foleyPreset.duckingDb} dB`}</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" data-testid="audio-cue-foley-toggle" aria-expanded={audioOpen} onClick={() => setAudioOpen((prev) => !prev)} className={audioOpen ? BTN_SOLID : BTN_ACTIVE}>
+            <Headphones className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{audioOpen ? pick("폴리 큐 닫기", "Hide foley cue") : pick(foleyPreset.audioLabelKo, foleyPreset.audioLabelEn)}</span>
+          </button>
+          <button type="button" data-testid="audio-cue-foley-duck-toggle" aria-pressed={ducked} onClick={() => setDucked((prev) => !prev)} className={ducked ? BTN_ACTIVE : BTN_OUTLINE}>
+            {ducked ? <Volume1 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Volume2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+            <span className="tabular-nums">{ducked ? pick("-9 dB 더킹", "-9 dB Duck") : pick("0 dB 원음", "0 dB Full")}</span>
+          </button>
+        </div>
+        {audioOpen ? (
+          <div data-testid="audio-cue-foley-player" className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-card p-2">
+            <audio ref={audioRef} data-testid="audio-cue-foley-audio" data-volume={liveVolume.toFixed(2)} controls preload="none" src={foleyPreset.audioSrc} aria-label={pick(foleyPreset.audioLabelKo, foleyPreset.audioLabelEn)} className="h-11 min-w-0 flex-1">
+              <track kind="captions" src={FOLEY_CAPTION_VTT} srcLang={isEn ? "en" : "ko"} label={pick("자막", "Captions")} />
+            </audio>
+            <span className="font-mono text-xs font-semibold text-fg-2 tabular-nums">{`${Math.round(liveVolume * 100)}%`}</span>
+          </div>
+        ) : null}
+        <details className="group rounded-lg border border-line bg-card/70 px-2.5 py-0.5">
+          <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 font-semibold text-fg-2 [&::-webkit-details-marker]:hidden ${FOCUS_RING}`}>
+            <span>{pick("규칙 기반 추정 · 폴리 연출 안내", "Rule-based estimate & foley guide")}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          <div className="space-y-1 border-t border-line/70 py-2 leading-relaxed text-fg-2">
+            <p className="m-0">{estimateNotice}</p>
+            <p className="m-0 text-fg-3">{pick(artwork.captionKo, artwork.captionEn)}</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  );
+}
 
 function semanticBadgeClass(tone: SemanticToneToken): string {
   if (tone === "accent") return "border-accent bg-accent-soft text-accent";
@@ -123,8 +189,8 @@ function BgmDuckingMatrixTable(tableProps: {
           <Music2 className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
           <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("배경음 자연 전환 · 대사 시 자동 낮춤 · 효과음 표", "BGM Crossfade, Auto-Ducking & SFX Matrix")}</h3>
         </div>
-        <span className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
-          {pick(`기본 음량 ${cueSheet.targetLufs.toFixed(1)} LUFS · 대사 나올 때 배경음 자동 낮춤 ${cueSheet.dialogueDuckingDb.toFixed(1)} dB (${cueSheet.duckingAttackMs}/${cueSheet.duckingReleaseMs}ms)`, `Target ${cueSheet.targetLufs.toFixed(1)} LUFS · Duck ${cueSheet.dialogueDuckingDb.toFixed(1)} dB`)}
+        <span className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs text-fg-3 tabular-nums">
+          {`${cueSheet.targetLufs.toFixed(1)} LUFS · ${cueSheet.dialogueDuckingDb.toFixed(1)} dB (${cueSheet.duckingAttackMs}/${cueSheet.duckingReleaseMs}ms)`}
         </span>
       </div>
       <div className="overflow-x-auto">
@@ -270,7 +336,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
       setCuts(next);
       return true;
     } catch (error) {
-      setStatusMessage(error instanceof Error ? error.message : pick("입력을 확인하세요.", "Check the input."));
+      setStatusMessage(error instanceof Error ? error.message : pick("입력을 확인해 주세요.", "Check the input."));
       return false;
     }
   }
@@ -317,13 +383,13 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
   const handleCopyWebVtt = (): void => {
     if (channels.some((channel) => channel.isPending())) return;
     vttNotification.notify(webVttOutput); clipboard.notify(webVttOutput); setExportFormat("webvtt");
-    setStatusMessage(pick("WebVTT 출력을 준비했어요. 복사와 알림 결과는 아래에서 확인하세요.", "WebVTT ready. Check copy and notification responses below."));
+    setStatusMessage(pick("WebVTT 출력을 준비했어요. 복사와 알림 결과는 아래에서 확인해 주세요.", "WebVTT ready. Check copy and notification responses below."));
   };
 
   const handleCopyJson = (): void => {
     if (channels.some((channel) => channel.isPending())) return;
     jsonNotification.notify(jsonOutput); clipboard.notify(jsonOutput); setExportFormat("json");
-    setStatusMessage(pick("JSON 출력을 준비했어요. 복사와 알림 결과는 아래에서 확인하세요.", "JSON ready. Check copy and notification responses below."));
+    setStatusMessage(pick("JSON 출력을 준비했어요. 복사와 알림 결과는 아래에서 확인해 주세요.", "JSON ready. Check copy and notification responses below."));
   };
 
   return (
@@ -346,7 +412,6 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
             </span>
           </div>
           <h2 className="text-lg font-bold tracking-tight text-fg [word-break:keep-all]">{pick("한국어 립싱크 비젬, 스크롤 BGM 크로스페이드, SFX 큐시트", "Korean Lip-Sync Visemes, Scroll BGM Crossfade & SFX Cue Sheet")}</h2>
-          <p className="text-xs text-fg-2 [word-break:keep-all]">{isEn ? cueSheet.estimateNoticeEn : cueSheet.estimateNoticeKo}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -361,6 +426,8 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
           </button>
         </div>
       </header>
+
+      <FoleyDeskVisualStrip isEn={isEn} estimateNotice={isEn ? cueSheet.estimateNoticeEn : cueSheet.estimateNoticeKo} />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-raised p-3">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={pick("회차 프리셋 선택", "Episode presets")}>
@@ -395,7 +462,17 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
         <KpiCard testId="audio-cue-kpi-sfx" label={pick("SFX 히트 · 한글 음절", "SFX Hits & Syllables")} value={pick(`${cueSheet.summary.sfxEventCount}건`, `${cueSheet.summary.sfxEventCount} hits`)} sub={pick(`한글 ${cueSheet.summary.totalHangulSyllables}음절 · 대표 ${cueSheet.summary.dominantViseme}`, `${cueSheet.summary.totalHangulSyllables} Hangul · top ${cueSheet.summary.dominantViseme}`)} toneClass="text-good" />
       </div>
 
-      {!isEn ? <AudioDuckingWaveformSvg /> : null}
+      {!isEn ? (
+        <details className="group rounded-xl border border-line bg-panel px-3.5 py-1">
+          <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden ${FOCUS_RING}`}>
+            <span>대사 자동 낮춤 파형 원리 보기</span>
+            <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          <div className="border-t border-line/70 py-3">
+            <AudioDuckingWaveformSvg />
+          </div>
+        </details>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
@@ -484,20 +561,26 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                <div>
-                  <label htmlFor={`${uid}-cf`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("크로스페이드 (ms)", "Crossfade (ms)")}</label>
-                  <input id={`${uid}-cf`} data-testid="audio-cue-crossfade-input" type="number" min={0} max={5000} step={50} value={selectedCutInput.crossfadeMs ?? BGM_MOOD_CATALOG[selectedCutInput.bgmMood].defaultCrossfadeMs} onChange={(e) => handleUpdateSelectedCut({ crossfadeMs: Number(e.target.value) })} className={`${INPUT_BASE} font-mono tabular-nums`} />
+              <details className="group rounded-lg border border-line bg-card/70 px-3 py-0.5">
+                <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden ${FOCUS_RING}`}>
+                  <span className="tabular-nums">{pick(`세부 믹싱 수치 (${targetLufs} LUFS · ${dialogueDuckingDb} dB)`, `Advanced mix (${targetLufs} LUFS · ${dialogueDuckingDb} dB)`)}</span>
+                  <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                <div className="grid grid-cols-1 gap-2.5 border-t border-line/70 py-2.5 sm:grid-cols-3">
+                  <div>
+                    <label htmlFor={`${uid}-cf`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("크로스페이드 (ms)", "Crossfade (ms)")}</label>
+                    <input id={`${uid}-cf`} data-testid="audio-cue-crossfade-input" type="number" min={0} max={5000} step={50} value={selectedCutInput.crossfadeMs ?? BGM_MOOD_CATALOG[selectedCutInput.bgmMood].defaultCrossfadeMs} onChange={(e) => handleUpdateSelectedCut({ crossfadeMs: Number(e.target.value) })} className={`${INPUT_BASE} font-mono tabular-nums`} />
+                  </div>
+                  <div>
+                    <label htmlFor={`${uid}-lufs`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("BGM 기준 (LUFS)", "BGM Target (LUFS)")}</label>
+                    <input id={`${uid}-lufs`} data-testid="audio-cue-lufs-input" type="number" min={-24} max={-8} step={1} value={targetLufs} onChange={(e) => setTargetLufs(Number(e.target.value))} className={`${INPUT_BASE} font-mono tabular-nums`} />
+                  </div>
+                  <div>
+                    <label htmlFor={`${uid}-duck`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("대사 시 배경음 낮춤 (dB)", "Ducking (dB)")}</label>
+                    <input id={`${uid}-duck`} data-testid="audio-cue-ducking-input" type="number" min={-24} max={-3} step={1} value={dialogueDuckingDb} onChange={(e) => setDialogueDuckingDb(Number(e.target.value))} className={`${INPUT_BASE} font-mono tabular-nums`} />
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor={`${uid}-lufs`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("BGM 기준 (LUFS)", "BGM Target (LUFS)")}</label>
-                  <input id={`${uid}-lufs`} data-testid="audio-cue-lufs-input" type="number" min={-24} max={-8} step={1} value={targetLufs} onChange={(e) => setTargetLufs(Number(e.target.value))} className={`${INPUT_BASE} font-mono tabular-nums`} />
-                </div>
-                <div>
-                  <label htmlFor={`${uid}-duck`} className="mb-1 block text-xs font-semibold text-fg-2 [word-break:keep-all]">{pick("대사 시 배경음 낮춤 (dB)", "Ducking (dB)")}</label>
-                  <input id={`${uid}-duck`} data-testid="audio-cue-ducking-input" type="number" min={-24} max={-3} step={1} value={dialogueDuckingDb} onChange={(e) => setDialogueDuckingDb(Number(e.target.value))} className={`${INPUT_BASE} font-mono tabular-nums`} />
-                </div>
-              </div>
+              </details>
 
               <div className="space-y-2 border-t border-line pt-3">
                 <div className="flex items-center justify-between">
@@ -540,7 +623,7 @@ export function StudioWebtoonAudioCuePanel(props: StudioWebtoonAudioCuePanelProp
                 <h3 className="text-sm font-bold text-fg [word-break:keep-all]">{pick("실시간 한국어 립싱크 비젬 타임라인", "Live Korean Lip-Sync Viseme Timeline")}</h3>
               </div>
               <span data-testid="audio-cue-viseme-meta" className="font-mono text-xs text-fg-3 tabular-nums">
-                {selectedScheduledCut ? `${selectedScheduledCut.lipSync.hangulSyllableCount}음절 · ${selectedScheduledCut.lipSync.totalFrames}f · ${selectedScheduledCut.lipSync.effectiveSyllablesPerSecond.toFixed(1)}/s · ${selectedScheduledCut.lipSync.dataSourceKind}` : "0f"}
+                {selectedScheduledCut ? `${selectedScheduledCut.lipSync.hangulSyllableCount}${isEn ? " syl" : "음절"} · ${selectedScheduledCut.lipSync.totalFrames}f · ${selectedScheduledCut.lipSync.effectiveSyllablesPerSecond.toFixed(1)}/s · ${selectedScheduledCut.lipSync.dataSourceKind}` : "0f"}
               </span>
             </div>
 

@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   ArrowUpRight,
   Check,
   ChevronLeft,
@@ -9,12 +8,9 @@ import {
   FlaskConical,
   GitCompareArrows,
   Heart,
-  Layers,
   Link2,
   Palette,
   Plus,
-  ShieldCheck,
-  Compass,
   Trash2,
 } from "lucide-react";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
@@ -37,7 +33,6 @@ import {
   type MarketComparisonRow,
 } from "../models/market-comparison";
 import {
-  formatMarketByteSize,
   marketKindMeta,
   marketLicenseMeta,
 } from "../models/market-kind";
@@ -58,6 +53,8 @@ import {
   parseMarketCompareRowQueryParam,
 } from "./market-compare-csv";
 
+import { MarketCompareSummaryDisclosure } from "./MarketCompareSummaryDisclosure";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -222,58 +219,103 @@ export function MarketComparePage() {
     <div>
       <section>
         <div className="border-b border-line bg-canvas">
-          <Container size="wide" className="py-6 sm:py-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div data-ink-enter="rise">
-              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-3">
-                <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-                {t("사양 · 사용권 대조", "Manifest comparison")}
-              </p>
-              <div className="mt-1.5 flex items-center gap-2.5">
+          <Container size="wide" className="space-y-4 py-6 sm:py-8 [word-break:keep-all]">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+              <div data-ink-enter="rise" className="flex items-center gap-2.5">
                 <GitCompareArrows className="size-5 text-accent" aria-hidden="true" />
-                <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
+                <h1 className="m-0 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">
                   {t("소재 비교", "Compare assets")}
                 </h1>
                 <span className="numeral tnum rounded-[6px] border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
                   {compareCount}/{MARKET_COMPARE_MAX_ITEMS}
                 </span>
               </div>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
+
+              {compareCount > 0 ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    href="/market/fit-lab"
+                    className={buttonClass({
+                      variant: "outline",
+                      size: "sm",
+                      className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-fg-2",
+                    })}
+                  >
+                    <FlaskConical className="size-3.5 text-accent" aria-hidden="true" />
+                    {t("적합성 프로필 설정", "Configure fit profile")}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={clearCompare}
+                    className={buttonClass({
+                      variant: "outline",
+                      size: "sm",
+                      className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-fg-2",
+                    })}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    {t("전체 비우기", "Clear all")}
+                  </button>
+                </div>
+              ) : null}
+            </header>
+
+            <AtelierPageVisualHero
+              imageSrc="/brand/atelier-page-heroes/hero-market-compare.webp"
+              imageAlt={t(
+                "브러시와 배경 소재의 사양표를 나란히 놓고 대조하는 비교 작업대 일러스트",
+                "Illustration of a side-by-side comparison desk inspecting brush and background asset specs",
+              )}
+              eyebrow={t("사양 · 사용권 대조", "Manifest comparison")}
+              title={t("소재 사양 나란히 비교", "Compare asset specs side by side")}
+              subtitle={t(
+                "사용권·호환 엔진·작업 적합도를 한 표에서 비교해요.",
+                "Compare licenses, compatible engines, and production fit in one table.",
+              )}
+              chips={
+                compareCount > 0
+                  ? [
+                      { label: t("비교 수", "Compared"), value: `${compareCount}/${MARKET_COMPARE_MAX_ITEMS}` },
+                      {
+                        label: t("상업 가능", "Commercial"),
+                        value: `${summary.commercialReadyCount}/${summary.itemCount}`,
+                      },
+                      {
+                        label: "No-AI",
+                        value: `${summary.noAiCount}/${summary.itemCount}`,
+                      },
+                    ]
+                  : [
+                      {
+                        label: t("최대 비교", "Max items"),
+                        value: `${MARKET_COMPARE_MAX_ITEMS}${t("개", "")}`,
+                      },
+                      { label: t("기준", "Source"), value: t("공개 manifest", "Public manifest") },
+                      { label: t("적합성", "Fit check"), value: t("프로필 연동", "Profile linked") },
+                    ]
+              }
+              disclosureLabel={t("비교 기준·표 조작 안내", "Comparison guide & table tips")}
+              disclosureCount={3}
+            >
+              <p className="m-0">
                 {t(
                   "공개 manifest 검증 사양과 작업 프로필 적합성만 나란히 대조해요.",
                   "Side-by-side verified manifest specs and production profile fit.",
                 )}
               </p>
-            </div>
-
-            {compareCount > 0 ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href="/market/fit-lab"
-                  className={buttonClass({
-                    variant: "outline",
-                    size: "sm",
-                    className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-fg-2",
-                  })}
-                >
-                  <FlaskConical className="size-3.5 text-accent" aria-hidden="true" />
-                  {t("적합성 프로필 설정", "Configure fit profile")}
-                </Link>
-                <button
-                  type="button"
-                  onClick={clearCompare}
-                  className={buttonClass({
-                    variant: "outline",
-                    size: "sm",
-                    className: "min-h-11 min-w-11 gap-1.5 rounded-[8px] text-fg-2",
-                  })}
-                >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                  {t("전체 비우기", "Clear all")}
-                </button>
-              </div>
-            ) : null}
-          </div>
+              <p className="m-0">
+                {t(
+                  "표가 넓으면 이동 버튼으로 다른 열을 확인하세요.",
+                  "If the table is wide, use the move buttons to see other columns.",
+                )}
+              </p>
+              <p className="m-0">
+                {t(
+                  "공개 manifest 기준이며, 실제 프로젝트 영향은 Studio 적용 단계에서 최종 확인돼요.",
+                  "Based on public manifests; final project impact is verified upon Studio apply.",
+                )}
+              </p>
+            </AtelierPageVisualHero>
           </Container>
         </div>
       </section>
@@ -317,12 +359,12 @@ export function MarketComparePage() {
                     <div className="p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="line-clamp-2 text-sm font-semibold leading-snug text-fg [word-break:keep-all]">
+                          <h3 className="m-0 line-clamp-2 text-sm font-semibold leading-snug text-fg [word-break:keep-all]">
                             {record.name}
-                          </p>
-                          <p className="mt-0.5 truncate text-xs text-fg-3 tabular-nums">
+                          </h3>
+                          <span className="mt-0.5 block truncate text-xs text-fg-3 tabular-nums">
                             {record.publisher.name} · v{record.resourceVersion}
-                          </p>
+                          </span>
                         </div>
                         <button
                           type="button"
@@ -400,66 +442,7 @@ export function MarketComparePage() {
 
             <MarketCompareReadinessVisualHud evaluations={evaluations} summary={summary} />
 
-            <section
-              aria-label={t("비교 요약", "Comparison summary")}
-              className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
-            >
-              <div className="rounded-[12px] border border-line bg-card p-4">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-fg">
-                  <ShieldCheck className="size-3.5 text-good" aria-hidden="true" />
-                  {t("공통 호환 엔진", "Common compatible engines")}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-                  {summary.commonEngines.length > 0
-                    ? summary.commonEngines.join(", ")
-                    : t("모든 선택 항목에 공통인 엔진이 없어요.", "No engine is common to all selected items.")}
-                </p>
-              </div>
-              <div className="rounded-[12px] border border-line bg-card p-4">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-fg">
-                  <Layers className="size-3.5 text-accent" aria-hidden="true" />
-                  {t("패키지 구성", "Package contents")}
-                </p>
-                <p className="mt-1 text-xs text-fg-2 tabular-nums">
-                  {t(
-                    `총 ${summary.totalEntryCount}개 항목 · ${formatMarketByteSize(summary.totalManifestBytes)} manifest`,
-                    `${summary.totalEntryCount} entries · ${formatMarketByteSize(summary.totalManifestBytes)} manifest`,
-                  )}
-                </p>
-              </div>
-              <div className="rounded-[12px] border border-line bg-card p-4">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-fg">
-                  <Compass className="size-3.5 text-warn" aria-hidden="true" />
-                  {t("AI 사용 공개", "AI usage disclosure")}
-                </p>
-                <p className="mt-1 text-xs text-fg-2 tabular-nums">
-                  {t(
-                    `No-AI ${summary.noAiCount}/${summary.itemCount}개 · AI 포함 ${summary.aiIncludedCount}개 공개`,
-                    `No-AI ${summary.noAiCount}/${summary.itemCount} · AI-assisted ${summary.aiIncludedCount}`,
-                  )}
-                </p>
-              </div>
-              <div className="rounded-[12px] border border-line bg-card p-4">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-fg">
-                  <AlertTriangle className="size-3.5 text-warn" aria-hidden="true" />
-                  {t("사용권 확인", "License check")}
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-                  {t(
-                    `상업 연재 가능 ${summary.commercialReadyCount}/${summary.itemCount}개 · `,
-                    `Commercial-ready ${summary.commercialReadyCount}/${summary.itemCount} · `,
-                  )}{summary.licenseCount > 1
-                    ? t(
-                        `${summary.licenseCount}개 라이선스 혼재`,
-                        `${summary.licenseCount} licenses mixed`,
-                      )
-                    : t(
-                        "동일 라이선스",
-                        "Same license",
-                      )}
-                </p>
-              </div>
-            </section>
+            <MarketCompareSummaryDisclosure summary={summary} />
 
             {compareCount < MARKET_COMPARE_MAX_ITEMS &&
             toggleCompare &&
@@ -498,12 +481,6 @@ export function MarketComparePage() {
             <section className="@container/compare mt-5 overflow-hidden rounded-[14px] border border-line bg-card">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-xs text-fg-3">
-                    {t(
-                      "표가 넓으면 이동 버튼으로 다른 열을 확인하세요.",
-                      "If the table is wide, use the move buttons to see other columns.",
-                    )}
-                  </p>
                   <label className="sr-only" htmlFor="market-compare-row-search">
                     {t("비교 항목 필터", "Filter comparison rows")}
                   </label>
@@ -709,13 +686,6 @@ export function MarketComparePage() {
                 </table>
               </div>
             </section>
-
-            <p className="mt-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-              {t(
-                "공개 manifest 기준이며, 실제 프로젝트 영향은 Studio 적용 단계에서 최종 확인돼요.",
-                "Based on public manifests; final project impact is verified upon Studio apply.",
-              )}
-            </p>
           </>
         )}
 
