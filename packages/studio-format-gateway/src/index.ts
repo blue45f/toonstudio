@@ -133,7 +133,8 @@ export type {
 } from "./chunked-sqlite-blocks";
 export {
   importChunkedSqliteDocument, CLIP_DOCUMENT_LIMITS, CLIP_SQLITE_MAX_IN_VALUES,
-  CLIP_STREAMING_MAX_WORK_BYTES, CLIP_VECTOR_POINT_VALUE, ClipDocumentError, clipCompositeModeId,
+  CLIP_STREAMING_MAX_WORK_BYTES, CLIP_VECTOR_BALLOON_FLAG, CLIP_VECTOR_OBJECT_FLAG, CLIP_VECTOR_POINT_VALUE,
+  ClipDocumentError, clipCompositeModeId,
   CLIP_BRUSH_DEFAULT_GRAPH_POINTS, CLIP_BRUSH_EFFECTOR_COLUMNS, CLIP_BRUSH_EFFECTOR_FLAG,
   applyClipBrushEffector, clipBrushFlow, clipBrushSize, clipBrushThickness,
   createClipBrushDefaultGraphs, evaluateClipBrushGraph, nextClipBrushRandom,
@@ -152,7 +153,7 @@ export type {
   ClipBinaryTraceLine, ClipGradientStop, ClipLayerGradient, ClipTextBounds, ClipTextContent,
   ClipTextGroup, ClipTextLayout, ClipTextRecord, ClipBrushEffector, ClipBrushEffectorColumn,
   ClipBrushGraph, ClipBrushInput, ClipBrushIntegerColumn, ClipBrushStyle, ClipBrushValueColumn,
-  ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorPointDetails,
+  ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorObjectKind, ClipVectorPointDetails,
   ClipVectorPoints, ClipCanvasUnit, ClipCanvasInfo, ClipDiagnosticCounts,
   ClipDocumentImportResult,
 } from "./chunked-sqlite-document";

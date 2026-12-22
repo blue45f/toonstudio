@@ -88,7 +88,15 @@ import { readClipLayerVectors } from "./chunked-sqlite-vector";
 import { openRasterSha256Hex } from "./openraster";
 
 export type * from "./chunked-sqlite-document-types";
-export { CLIP_DOCUMENT_LIMITS, CLIP_SQLITE_MAX_IN_VALUES, CLIP_STREAMING_MAX_WORK_BYTES, CLIP_VECTOR_POINT_VALUE, ClipDocumentError } from "./chunked-sqlite-document-types";
+export {
+  CLIP_DOCUMENT_LIMITS,
+  CLIP_SQLITE_MAX_IN_VALUES,
+  CLIP_STREAMING_MAX_WORK_BYTES,
+  CLIP_VECTOR_BALLOON_FLAG,
+  CLIP_VECTOR_OBJECT_FLAG,
+  CLIP_VECTOR_POINT_VALUE,
+  ClipDocumentError,
+} from "./chunked-sqlite-document-types";
 export { clipCompositeModeId } from "./chunked-sqlite-layer-model";
 export {
   CLIP_BRUSH_DEFAULT_GRAPH_POINTS,
@@ -320,18 +328,29 @@ export async function importChunkedSqliteDocument(
     const kinds = flat.map((entry) => classifyClipLayer(entry.row, vectorIds.has(entry.row.id)));
     const outcomes: ClipLayerPixelOutcome[] = flat.map(() => emptyClipLayerPixelOutcome());
     reportKinds(flat, kinds, unsupported);
-    // 레이어 속성을 읽은 행들을 넘긴다. 벡터 연결 열은 그 행의 값을 쓰고, 텍스트 칸은 그 행의 행 ID(`_PW_ID`가 없으면 `MainId`)로 다시
-    // 읽으며 돌아온 행의 캔버스를 그 행의 `CanvasId` 셀과 견준다.
+    // 레이어 속성을 읽은 행들을 넘긴다. 벡터 관리자 열은 그 행의 값을 쓰고, 텍스트 칸과 옛 벡터 목록 열은 그 행의 행 ID(`_PW_ID`가 없으면
+    // `MainId`)로 다시 읽으며 돌아온 행의 캔버스를 그 행의 `CanvasId` 셀과 견준다.
     const layerCtx: ClipReaderContext = { ...ctx, layerRows: rows };
     const texts = await readClipLayerTexts(
       layerCtx,
       unsupported,
       flat.flatMap((entry, index) => (TEXT_KINDS.has(kinds[index]!) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
     );
+    // 30차 개정(R1): CSP는 벡터 관리자가 있는 레이어(VectorNormalType이 NULL이 아니고 연결 열이나 옛 목록 열 하나라도 NULL이 아님)에서만
+    // 목록을 찾는다. 종류 판정은 그대로 VectorObjectList를 본다.
+    const typeMissing = flat.filter((entry) => entry.row.vectorManager === null && vectorIds.has(entry.row.id)).length;
+    if (typeMissing > 0) {
+      warnings.add(
+        "semantic",
+        "clip-vector-type-missing",
+        `VectorObjectList에 행이 있지만 벡터 관리자 열(VectorNormalType, 연결 열·옛 목록 열)이 없거나 NULL인 레이어 ${typeMissing}개는 목록을 찾지 않았다(vector는 null. CSP도 목록을 만들지 않는다)`,
+      );
+    }
     const vectors = await readClipLayerVectors(
       layerCtx,
       unsupported,
-      flat.flatMap((entry, index) => (vectorIds.has(entry.row.id) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
+      canvas.id,
+      flat.flatMap((entry, index) => (entry.row.vectorManager !== null ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
       (externalId) => {
         const block = externals.get(clipExternalKey(externalId));
         if (block !== undefined) return { kind: "found", data: bytes.subarray(block.dataOffset, block.dataOffset + block.dataLength) };
@@ -427,17 +446,14 @@ export async function importChunkedSqliteDocument(
 }
 
 /**
- * 벡터 객체가 가리키는 브러시 설정 번호: 머리 88의 번호와 머리 96의 첫 번호(테두리)다. 머리 96의 둘째 번호는 브러시 설정이 아니라 안쪽 채움의
- * `FillStyle.MainId`라서 넣지 않는다(29차 개정, R1. 28차 개정은 둘 다 브러시 설정으로 찾았다).
+ * 벡터 객체가 가리키는 브러시 설정 번호: 획 객체의 번호와 말풍선 객체의 테두리 번호(`brushStyleId`)다. 채움·말풍선 객체의 채움 설정 번호
+ * (`fillStyleId`)는 브러시 설정이 아니라 `FillStyle.MainId`라서 넣지 않는다(29차·30차 개정, R1).
  */
 function vectorBrushStyleIds(contents: Iterable<ClipVectorContent>): Set<number> {
   const ids = new Set<number>();
   for (const content of contents) {
     for (const list of content.lists) {
-      for (const object of list.objects) {
-        if (object.brushStyleId !== null) ids.add(object.brushStyleId);
-        if (object.shapeBrushStyleIds !== null) ids.add(object.shapeBrushStyleIds[0]);
-      }
+      for (const object of list.objects) if (object.brushStyleId !== null) ids.add(object.brushStyleId);
     }
   }
   return ids;

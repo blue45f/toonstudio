@@ -400,63 +400,178 @@ export async function readClipVectorLayerIds(ctx: ClipReaderContext): Promise<Se
   }
 }
 
-/** 벡터 목록 행 하나(`VectorObjectList`). */
-export interface ClipVectorListRow {
-  /** `VectorObjectList.MainId`(레이어의 `VectorNormal*Index`가 가리키는 값). */
+/**
+ * 벡터 목록 데이터 칸(30차 개정). `VectorObjectList.VectorData`와 옛 BLOB 목록 열(`Layer.VectorNormalStroke` 등)을 CSP가 받는 대로 가른다(R1: 두
+ * 칸은 같은 함수가 받는다).
+ * - `empty`: NULL·빈 값. 목록은 있지만 객체가 없다(CSP는 빈 데이터로 목록을 만든다).
+ * - `external`: 40바이트 BLOB이나 글자. 외부 블록의 ID다(BLOB은 latin1로 풀고 끝의 NUL을 뗀다. NUL만이면 `empty`). CSP는 정확히 40바이트인
+ *   BLOB을 외부 데이터 처리기에 넘긴다. 글자 칸을 CSP가 어떻게 받는지는 확인하지 않았고 이 판독기는 외부 ID로 읽는다(29차 개정까지와 같다).
+ * - `inline`: 그 밖의 BLOB. 칸의 바이트가 그대로 목록 데이터다(R1: CSP는 1 MiB를 넘는 칸도 나눠 읽어 다 받는다).
+ * - `deferred`: 인라인 BLOB인데 처음 받은 앞부분이 칸 전체가 아니다(`byteLength`바이트). 따로 읽는다.
+ * - `invalid`: 수. 목록 데이터가 아니다.
+ */
+export type ClipVectorDataCell =
+  | { readonly kind: "empty" }
+  | { readonly kind: "external"; readonly externalId: string }
+  | { readonly kind: "inline"; readonly data: Uint8Array }
+  | { readonly kind: "deferred"; readonly byteLength: number }
+  | { readonly kind: "invalid" };
+
+/** 외부 블록을 가리키는 BLOB의 길이. CSP는 정확히 이 길이의 BLOB만 외부 데이터 처리기에 넘긴다(R1). */
+export const CLIP_VECTOR_EXTERNAL_BYTES = 40;
+
+const EMPTY_VECTOR_CELL: ClipVectorDataCell = Object.freeze({ kind: "empty" });
+const INVALID_VECTOR_CELL: ClipVectorDataCell = Object.freeze({ kind: "invalid" });
+
+/**
+ * 받은 칸(`value`)과 그 칸의 바이트 길이(`byteLength`, 길이 모드로 물은 값. 모르면 null)로 벡터 목록 데이터 칸을 가른다. BLOB은 앞 `received`
+ * 바이트까지만 왔을 수 있다: 받은 바이트 수가 칸의 길이와 같고 `received` 이하일 때만 `inline`이고, 아니면 `deferred`다.
+ */
+export function clipVectorDataCell(value: ClipSqliteValue | undefined, byteLength: number | null, received: number): ClipVectorDataCell {
+  if (value === undefined || value === null) return EMPTY_VECTOR_CELL;
+  if (typeof value === "number" || typeof value === "bigint") return INVALID_VECTOR_CELL;
+  if (typeof value === "string") {
+    const externalId = stripTrailingNuls(value);
+    return externalId.length === 0 ? EMPTY_VECTOR_CELL : { kind: "external", externalId };
+  }
+  const length = byteLength ?? value.byteLength;
+  if (length === 0) return EMPTY_VECTOR_CELL;
+  if (length === CLIP_VECTOR_EXTERNAL_BYTES && value.byteLength === length) {
+    const externalId = stripTrailingNuls(LATIN1.decode(value));
+    return externalId.length === 0 ? EMPTY_VECTOR_CELL : { kind: "external", externalId };
+  }
+  return length <= received && value.byteLength === length ? { kind: "inline", data: value } : { kind: "deferred", byteLength: length };
+}
+
+/** 벡터 목록 행의 열쇠: 레이어의 연결 열이 가리키는 `MainId`와 그 레이어의 `MainId`. */
+export interface ClipVectorListKey {
   readonly id: number;
   readonly layerId: number;
-  /** `VectorData`가 담은 외부 ID. NULL·빈 값(저장된 데이터 없음)이면 null. */
-  readonly externalId: string | null;
-  /** `VectorData`가 숫자라서 외부 ID가 아니면 true. */
-  readonly externalIdInvalid: boolean;
+}
+
+/** `ClipVectorListRows.rows`의 열쇠. */
+export function clipVectorListKey(id: number, layerId: number): string {
+  return `${id}:${layerId}`;
+}
+
+/** 찾은 벡터 목록 행 하나(`VectorObjectList`). */
+export interface ClipVectorListRow {
+  /** `VectorObjectList.MainId`. */
+  readonly id: number;
+  readonly layerId: number;
+  /** 같은 `MainId`로 온 행 가운데 몇 번째인지(행 ID 순서, 0부터). 큰 인라인 데이터를 따로 읽을 때 같은 행을 다시 집는 데 쓴다. */
+  readonly ordinal: number;
+  readonly cell: ClipVectorDataCell;
 }
 
 export interface ClipVectorListRows {
-  readonly rows: readonly ClipVectorListRow[];
-  /**
-   * 목록 행을 다 읽었는지 알 수 없는 레이어 id(행이 `maxRows`를 넘었거나, id가 정수가 아닌 행이 한도를 채운 묶음과 그 뒤 묶음의 레이어).
-   * 비었으면 모든 행을 읽었다.
-   */
-  readonly incompleteLayerIds: readonly number[];
+  /** 열쇠(`clipVectorListKey`)마다 찾은 행. */
+  readonly rows: ReadonlyMap<string, ClipVectorListRow>;
+  /** 찾지 못했는데 조회가 한도를 채워 행이 없다고 단정할 수 없는 열쇠. */
+  readonly incomplete: ReadonlySet<string>;
+  /** `VectorObjectList` 표가 없는지(CSP는 목록을 만들지 않는다). */
+  readonly tableMissing: boolean;
+  /** 열쇠 열이 모자라 행을 찾지 않았는지(`clip-vector-list-columns-missing`으로 이미 알렸다). */
+  readonly unreadable: boolean;
+}
+
+/** 목록 행 조회에서 `VectorData`를 받는 앞부분의 바이트 수(외부 ID 칸의 상한과 같다). 더 긴 인라인 BLOB은 `readClipVectorListData`로 읽는다. */
+export const CLIP_VECTOR_DATA_FIRST_BYTES = 4096;
+const vectorDataColumn = (limit: number, textLimit: number): ClipSqliteColumn => ({ name: "VectorData", limit, textLimit });
+const VECTOR_DATA_LENGTH: ClipSqliteColumn = Object.freeze({ name: "VectorData", mode: "length" });
+const NO_KEYS: ReadonlySet<string> = new Set();
+
+/**
+ * 레이어의 연결 열이 가리키는 벡터 목록 행을 CSP처럼 찾는다(30차 개정, R1): `MainId`·`CanvasId`·`LayerId`가 모두 맞는 첫 행(행 ID 순서. CSP는
+ * `LIMIT 1`로 묻고 순서를 정하지 않는다. R0에는 열쇠가 되풀이된 행이 없다). 연결 열이 가리키지 않는 행은 읽지 않는다(CSP도 읽지 않는다).
+ * `MainId` 묶음으로 묻고 캔버스와 레이어는 정수로 견준다. `VectorData`는 앞 `CLIP_VECTOR_DATA_FIRST_BYTES`바이트와 바이트 길이를 함께 받는다.
+ * 표가 없으면 빈 결과(`tableMissing`)다. `MainId`·`CanvasId`·`LayerId` 열이 없으면 `clip-vector-list-columns-missing`을 남기고 빈
+ * 결과(`unreadable`)다(CSP의 조회도 실패해 목록이 없다). `VectorData` 열이 없으면 찾은 행은 빈 칸이다(CSP도 빈 목록을 만든다). 행이 요청
+ * 한도(`maxRows`, 맞지 않는 행도 센다)만큼 오면 거기서 멈추고, 그 묶음부터 찾지 못한 열쇠를 `incomplete`에 담는다.
+ */
+export async function readClipVectorListRows(
+  ctx: ClipReaderContext,
+  keys: readonly ClipVectorListKey[],
+  canvasId: number,
+  maxRows: number,
+): Promise<ClipVectorListRows> {
+  const rows = new Map<string, ClipVectorListRow>();
+  if (keys.length === 0) return { rows, incomplete: NO_KEYS, tableMissing: false, unreadable: false };
+  const columns = await tableColumns(ctx, "VectorObjectList");
+  if (columns === null) return { rows, incomplete: NO_KEYS, tableMissing: true, unreadable: false };
+  const absent = missing(["MainId", "CanvasId", "LayerId"], columns);
+  if (absent.length > 0) {
+    ctx.warnings.add(
+      "semantic",
+      "clip-vector-list-columns-missing",
+      `VectorObjectList에 ${absent.join(", ")} 열이 없어 벡터 목록 행을 찾지 않았다(CSP도 목록 없이 읽는다)`,
+    );
+    return { rows, incomplete: NO_KEYS, tableMissing: false, unreadable: true };
+  }
+  const withData = columns.has("VectorData");
+  if (!withData) {
+    ctx.warnings.add("semantic", "clip-vector-list-columns-missing", "VectorObjectList에 VectorData 열이 없어 벡터 목록을 빈 목록으로 읽었다(CSP도 빈 목록을 만든다)");
+  }
+  const layersById = new Map<number, Set<number>>();
+  for (const key of keys) {
+    const layers = layersById.get(key.id);
+    if (layers === undefined) layersById.set(key.id, new Set([key.layerId]));
+    else layers.add(key.layerId);
+  }
+  const requested = [
+    clipNumberColumn("MainId"),
+    clipNumberColumn("CanvasId"),
+    clipNumberColumn("LayerId"),
+    ...(withData ? [vectorDataColumn(CLIP_VECTOR_DATA_FIRST_BYTES, CLIP_VECTOR_DATA_FIRST_BYTES / 4), VECTOR_DATA_LENGTH] : []),
+  ];
+  const batches = chunkClipIds([...layersById.keys()], CLIP_SQLITE_MAX_IN_VALUES);
+  let seen = 0;
+  for (const [at, batch] of batches.entries()) {
+    const limit = maxRows - seen + 1;
+    const found = await selectRows(ctx, { table: "VectorObjectList", columns: requested, where: { column: "MainId", in: batch }, limit });
+    seen += found.length;
+    const ordinals = new Map<number, number>();
+    for (const row of found) {
+      const id = readClipInteger(row[0]);
+      if (id === null) continue;
+      const ordinal = ordinals.get(id) ?? 0;
+      ordinals.set(id, ordinal + 1);
+      const layerId = readClipInteger(row[2]);
+      if (layerId === null || readClipInteger(row[1]) !== canvasId || layersById.get(id)?.has(layerId) !== true) continue;
+      const key = clipVectorListKey(id, layerId);
+      if (rows.has(key)) continue;
+      const cell = withData ? clipVectorDataCell(row[3], readClipInteger(row[4]), CLIP_VECTOR_DATA_FIRST_BYTES) : EMPTY_VECTOR_CELL;
+      rows.set(key, { id, layerId, ordinal, cell });
+    }
+    // 한도만큼 왔으면 이 묶음과 뒤 묶음에는 아직 받지 않은 행이 있을 수 있다(맞지 않는 행이 한도를 채운 경우도 같다).
+    if (found.length >= limit) {
+      const unread = new Set(batches.slice(at).flat());
+      const incomplete = new Set(keys.filter((key) => unread.has(key.id)).map((key) => clipVectorListKey(key.id, key.layerId)).filter((key) => !rows.has(key)));
+      return { rows, incomplete, tableMissing: false, unreadable: false };
+    }
+  }
+  return { rows, incomplete: NO_KEYS, tableMissing: false, unreadable: false };
 }
 
 /**
- * 대상 레이어의 벡터 목록 행을 레이어 묶음마다 `MainId` 순서로 읽는다. 표가 없으면 빈 목록이다. 표는 있는데 열(`MainId`·`LayerId`·
- * `VectorData`)이 모자라면 `clip-vector-list-columns-missing`을 남기고 빈 목록이다. 행이 요청 한도만큼 오면 거기서 멈추고, 그 묶음부터의
- * 레이어를 `incompleteLayerIds`에 담는다.
+ * 처음 받은 앞부분이 칸 전체가 아니던 인라인 `VectorData`(`deferred`, `byteLength`바이트)를 읽는다. 같은 `MainId`의 행을 행 ID 순서로
+ * `ordinal`번째까지 묻고, 그 행의 캔버스·레이어·길이가 처음 찾은 행과 같은지 다시 본다. 다르면(그 사이 표가 바뀌었거나 판독기가 약속과 다른
+ * 값을 돌려줌) null이다. 앞선 행(같은 `MainId`가 되풀이된 표)의 칸도 `byteLength`바이트까지 함께 오므로 호출자는 `(ordinal + 1) × byteLength`를
+ * 보고 부른다.
  */
-export async function readClipVectorListRows(ctx: ClipReaderContext, layerIds: readonly number[], maxRows: number): Promise<ClipVectorListRows> {
-  const rows: ClipVectorListRow[] = [];
-  if (layerIds.length === 0) return { rows, incompleteLayerIds: [] };
-  const columns = await tableColumns(ctx, "VectorObjectList");
-  if (columns === null) return { rows, incompleteLayerIds: [] };
-  const absent = missing(["MainId", "LayerId", "VectorData"], columns);
-  if (absent.length > 0) {
-    ctx.warnings.add("semantic", "clip-vector-list-columns-missing", `VectorObjectList에 ${absent.join(", ")} 열이 없어 벡터 객체를 읽지 않았다(vector는 null)`);
-    return { rows, incompleteLayerIds: [] };
+export async function readClipVectorListData(ctx: ClipReaderContext, row: ClipVectorListRow, canvasId: number, byteLength: number): Promise<Uint8Array | null> {
+  const found = await selectRows(ctx, {
+    table: "VectorObjectList",
+    columns: [clipNumberColumn("CanvasId"), clipNumberColumn("LayerId"), vectorDataColumn(byteLength, 0), VECTOR_DATA_LENGTH],
+    where: { column: "MainId", in: [row.id] },
+    limit: row.ordinal + 1,
+  });
+  const match = found[row.ordinal];
+  if (match === undefined || readClipInteger(match[0]) !== canvasId || readClipInteger(match[1]) !== row.layerId || readClipInteger(match[3]) !== byteLength) {
+    return null;
   }
-  const batches = chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES);
-  for (const [at, batch] of batches.entries()) {
-    const limit = maxRows - rows.length + 1;
-    const found = await selectRows(ctx, {
-      table: "VectorObjectList",
-      columns: [clipNumberColumn("MainId"), clipNumberColumn("LayerId"), externalIdColumn("VectorData")],
-      where: { column: "LayerId", in: batch },
-      orderBy: "MainId",
-      limit,
-    });
-    for (const row of found) {
-      if (rows.length >= maxRows) break;
-      const id = readClipInteger(row[0]);
-      const layerId = readClipInteger(row[1]);
-      if (id === null || layerId === null) continue;
-      const { externalId, invalid } = externalIdFromCell(row[2]);
-      rows.push({ id, layerId, externalId, externalIdInvalid: invalid });
-    }
-    // 한도만큼 왔으면 뒤에 행이 더 있을 수 있다(건너뛴 행이 한도를 채운 경우도 같다).
-    if (found.length >= limit) return { rows, incompleteLayerIds: batches.slice(at).flat() };
-  }
-  return { rows, incompleteLayerIds: [] };
+  const value = match[2];
+  return value instanceof Uint8Array && value.byteLength === byteLength ? value : null;
 }
 
 // ---------------------------------------------------------------------------

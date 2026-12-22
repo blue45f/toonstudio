@@ -651,8 +651,16 @@ export type {
 } from "./chunked-sqlite-brush-types";
 
 // 벡터 목록 타입은 `chunked-sqlite-vector-types.ts`에 있다(28차 개정에서 옮김).
-export type { ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorPointDetails, ClipVectorPoints } from "./chunked-sqlite-vector-types";
-export { CLIP_VECTOR_POINT_VALUE } from "./chunked-sqlite-vector-types";
+export type {
+  ClipVectorContent,
+  ClipVectorCurve,
+  ClipVectorList,
+  ClipVectorObject,
+  ClipVectorObjectKind,
+  ClipVectorPointDetails,
+  ClipVectorPoints,
+} from "./chunked-sqlite-vector-types";
+export { CLIP_VECTOR_BALLOON_FLAG, CLIP_VECTOR_OBJECT_FLAG, CLIP_VECTOR_POINT_VALUE } from "./chunked-sqlite-vector-types";
 
 /** 캔버스 단위(코드 0~8, R1: CSP의 단위 변환 표). 파이카는 인치의 1/6, Q는 0.25 mm, JIS 포인트는 약 0.3514 mm, 디도 포인트는 약 0.3759 mm다. */
 export type ClipCanvasUnit = "px" | "cm" | "mm" | "inch" | "pica" | "pt" | "q" | "jis-point" | "didot-point";
