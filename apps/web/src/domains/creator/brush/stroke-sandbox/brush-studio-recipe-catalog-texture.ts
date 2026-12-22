@@ -6,37 +6,23 @@
  * 이 파일은 같은 방식을 우리 파라미터로 옮긴 기본 프리셋 6종이다. 질감의 실체는
  * 전부 기존 배선을 탄다:
  *
- * - 패턴: `studio-brush-pattern-r8-grain-assets`가 구운 R8 타일(내용 주소 해시).
- * - 결합: `studio-brush-texture-combine-v1`의 모드·레벨·dab 깊이 지터.
- * - 획 경로: `studio-brush-material-dynamics` 그레인 정규화 → R8 합성
- *   (`composeStudioBrushR8TipPaperAlphaMap`)이 실제 획과 같은 함수다.
- *
- * 프리셋별 질감 미리보기(`composeBrushStudioV6TextureRecipePreviewV1`)는 장식용
- * 근사가 아니라 실제 획 합성과 **같은 compose 함수·같은 타일 바이트·같은 정규화
- * 설정**으로 균일 커버리지 dab을 합성한 결과라, 미리보기와 실제 획의 질감이
- * 구조적으로 일치한다.
+ * - 패턴: 획이 이름으로 들고 다니는 내장 질감 타일(`studio-brush-grain-tile`).
+ * - 결합: `studio-brush-texture-combine-v1`의 모드·레벨·깊이 지터.
+ * - 획 경로: `studio-brush-material-dynamics` 그레인 정규화 → 도장마다 촉과 타일을 합성.
  *
  * v6 시드(슬롯·튜닝)는 셸프/검색 표면용이고, 질감 파라미터의 정본은
  * `BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS`다. 두 목록은 recipeId로 1:1 대응한다.
  */
 
-import {
-  bakeStudioBrushPatternR8GrainTileV1,
-  type StudioBrushPatternR8GrainBakeV1,
-  type StudioBrushPatternStyleIdV1,
-} from "../studio-brush-pattern-r8-grain-assets";
+import { STUDIO_BRUSH_GRAIN_TILE_CELLS } from "../studio-brush-grain-tile";
 import {
   normalizeStudioBrushGrainSettings,
   type NormalizedStudioBrushGrainSettings,
   type StudioBrushGrainSpace,
 } from "../studio-brush-material-dynamics";
-import {
-  StudioBrushR8GrainRegistry,
-  composeStudioBrushR8TipPaperAlphaMap,
-} from "../studio-brush-r8-grain-runtime";
 
+import type { StudioBrushPatternStyleIdV1 } from "../studio-brush-grain-tile-fields";
 import type { StudioBrushTextureSettingsV1 } from "../studio-brush-texture-combine";
-import type { StudioBrushTipAlphaMap } from "../studio-brush-tip-stamp";
 
 import { defineBrushStudioV6RecipeSeed } from "./brush-studio-recipe-types";
 
@@ -184,10 +170,10 @@ export const BRUSH_STUDIO_V6_TEXTURE_RECIPE_SEEDS: readonly BrushStudioV6RecipeS
 
 export interface BrushStudioV6TextureRecipeSpec {
   readonly recipeId: string;
-  /** R8 패턴 타일 스타일 — 베이커가 내용 주소 소스를 만든다. */
+  /** 내장 무늬 타일의 이름. */
   readonly patternStyleId: StudioBrushPatternStyleIdV1;
   readonly grainSpace: StudioBrushGrainSpace;
-  /** 문서 공간에서 패턴 타일 한 장이 차지하는 CSS px (R8 샘플러 scale). */
+  /** 문서 공간에서 패턴 타일 한 장이 차지하는 CSS px. 그레인에는 무늬 한 칸의 폭으로 나눠 적는다. */
   readonly grainScale: number;
   /** 그레인 대비 0..1 — 결합 전에 패턴 필드를 미는 양. */
   readonly grainContrast: number;
@@ -321,121 +307,21 @@ export function brushStudioV6TextureRecipeSpec(
   return SPEC_BY_RECIPE_ID.get(recipeId) ?? null;
 }
 
-// ---------------------------------------------------------------------------
-// 런타임 해석 — 스펙 → (베이크된 패턴 타일, 정규화 그레인 설정).
-// 베이크는 스타일별 결정적이라 레시피 단위로 캐시한다.
-// ---------------------------------------------------------------------------
-
-interface BrushStudioV6TextureRecipeRuntime {
-  readonly spec: BrushStudioV6TextureRecipeSpec;
-  readonly bake: StudioBrushPatternR8GrainBakeV1;
-  readonly grain: NormalizedStudioBrushGrainSettings;
-}
-
-const runtimeCache = new Map<string, BrushStudioV6TextureRecipeRuntime>();
-
-function resolveTextureRecipeRuntime(
-  recipeId: string,
-): BrushStudioV6TextureRecipeRuntime | null {
-  const cached = runtimeCache.get(recipeId);
-  if (cached) return cached;
-  const spec = brushStudioV6TextureRecipeSpec(recipeId);
-  if (!spec) return null;
-  const bake = bakeStudioBrushPatternR8GrainTileV1(spec.patternStyleId);
-  const grain = normalizeStudioBrushGrainSettings({
-    space: spec.grainSpace,
-    amount: spec.texture.depth ?? 0,
-    scale: spec.grainScale,
-    contrast: spec.grainContrast,
-    seed: spec.grainSeed,
-    source: bake.source,
-    texture: spec.texture,
-  });
-  const runtime: BrushStudioV6TextureRecipeRuntime = { spec, bake, grain };
-  runtimeCache.set(recipeId, runtime);
-  return runtime;
-}
-
 /**
- * 프리셋의 실제 획 그레인 설정. source는 패턴 타일의 내용 주소 참조이고
- * texture 섹션은 결합 모듈이 해석한다 — 에디터 획 경로는 이 값을 그대로
- * `composeStudioBrushR8TipPaperAlphaMap`/다이내믹스 해석기에 넘기면 된다.
+ * 프리셋의 실제 획 그레인 설정. 무늬는 내장 타일의 이름으로 적혀 획과 함께 저장되고, texture 섹션은 결합 모듈이 해석한다.
  * 알 수 없는 recipeId는 null(폴백 없음 — 호출자가 기본 브러시를 고른다).
  */
 export function brushStudioV6TextureRecipeGrainSettings(
   recipeId: string,
 ): NormalizedStudioBrushGrainSettings | null {
-  return resolveTextureRecipeRuntime(recipeId)?.grain ?? null;
-}
-
-// ---------------------------------------------------------------------------
-// 질감 미리보기 — 실제 획 합성과 같은 compose 함수를 그대로 쓴다.
-// 전용 레지스트리를 써서 공유 레지스트리의 예산·항목을 건드리지 않는다.
-// ---------------------------------------------------------------------------
-
-const previewRegistry = new StudioBrushR8GrainRegistry();
-
-export interface BrushStudioV6TextureRecipePreviewOptions {
-  /** 미리보기 dab 한 변(px). 기본 48, 8..128로 클램프. */
-  readonly size?: number;
-  /** 균일 팁 커버리지 0..1. 기본 1. */
-  readonly coverage?: number;
-  /** dab 중심의 문서 좌표. 기본은 dab 한가운데(패턴 위상 0 지점). */
-  readonly centerX?: number;
-  readonly centerY?: number;
-  /** 획 시드. 기본은 프리셋 grainSeed. */
-  readonly strokeSeed?: number;
-  /** dab 순번(깊이 지터용). 기본 0. */
-  readonly dabIndex?: number;
-}
-
-function clampPreviewSize(value: number | undefined): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return 48;
-  return Math.min(128, Math.max(8, Math.trunc(value)));
-}
-
-function clamp01(value: number | undefined, fallback: number): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
-  return value <= 0 ? 0 : value >= 1 ? 1 : value;
-}
-
-/**
- * 프리셋 질감 미리보기 dab 알파맵. 균일 커버리지 팁을 실제 획 합성 함수에
- * 통과시킨 결과라, 반환값의 텍셀 = 같은 위치에 실제 dab이 찍혔을 때의 알파다.
- * 알 수 없는 recipeId나 타일 하이드레이션 실패 시 null.
- */
-export function composeBrushStudioV6TextureRecipePreviewV1(
-  recipeId: string,
-  options?: BrushStudioV6TextureRecipePreviewOptions,
-): StudioBrushTipAlphaMap | null {
-  const runtime = resolveTextureRecipeRuntime(recipeId);
-  if (!runtime) return null;
-  const hydration = previewRegistry.hydrate(runtime.bake.source, runtime.bake.decodedBytes);
-  if (hydration.status !== "ready") return null;
-  const sampler = previewRegistry.resolve(runtime.bake.source);
-  if (!sampler) return null;
-  const size = clampPreviewSize(options?.size);
-  const coverage = clamp01(options?.coverage, 1);
-  const tip: StudioBrushTipAlphaMap = {
-    size,
-    alphas: new Float32Array(size * size).fill(coverage),
-    shape: "round",
-    softness: 0,
-    custom: true,
-    revision: `texture-recipe-preview:${recipeId}:${size}:${coverage}`,
-  };
-  return composeStudioBrushR8TipPaperAlphaMap({
-    tip,
-    sampler,
-    grain: runtime.grain,
-    centerX: options?.centerX ?? size / 2,
-    centerY: options?.centerY ?? size / 2,
-    radiusX: size / 2,
-    radiusY: size / 2,
-    angleRadians: 0,
-    strokeOriginX: 0,
-    strokeOriginY: 0,
-    strokeSeed: options?.strokeSeed ?? runtime.spec.grainSeed,
-    dabIndex: options?.dabIndex ?? 0,
+  const spec = brushStudioV6TextureRecipeSpec(recipeId);
+  return spec && normalizeStudioBrushGrainSettings({
+    space: spec.grainSpace,
+    amount: spec.texture.depth ?? 0,
+    scale: spec.grainScale / STUDIO_BRUSH_GRAIN_TILE_CELLS,
+    contrast: spec.grainContrast,
+    seed: spec.grainSeed,
+    tile: { kind: "builtin", id: `pattern:${spec.patternStyleId}` },
+    texture: spec.texture,
   });
 }

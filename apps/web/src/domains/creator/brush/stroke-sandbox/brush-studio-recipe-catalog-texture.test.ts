@@ -5,14 +5,8 @@ import {
   normalizeStudioBrushTextureSettingsV1,
   studioBrushTextureIsActiveV1,
 } from "../studio-brush-texture-combine";
-import {
-  bakeStudioBrushPatternR8GrainTileV1,
-  sampleStudioBrushPatternFieldV1,
-} from "../studio-brush-pattern-r8-grain-assets";
-import {
-  StudioBrushR8GrainRegistry,
-  composeStudioBrushR8TipPaperAlphaMap,
-} from "../studio-brush-r8-grain-runtime";
+import { STUDIO_BRUSH_GRAIN_TILE_CELLS, resolveStudioBrushGrainTileTexels } from "../studio-brush-grain-tile";
+import { deferStudioBrushGrainTileAlphaMap } from "../studio-brush-grain-tile-composition";
 
 import { BRUSH_STUDIO_V6_RECIPE_SEEDS } from "./brush-studio-recipe-catalog-lab";
 import {
@@ -21,14 +15,11 @@ import {
   BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS,
   brushStudioV6TextureRecipeGrainSettings,
   brushStudioV6TextureRecipeSpec,
-  composeBrushStudioV6TextureRecipePreviewV1,
 } from "./brush-studio-recipe-catalog-texture";
 import {
   createBrushStudioV6Program,
   normalizeBrushStudioV6Program,
 } from "./brush-studio-engine";
-
-import type { StudioBrushTipAlphaMap } from "../studio-brush-tip-stamp";
 
 const EXPECTED_IDS = [
   "texture-chalk",
@@ -86,10 +77,11 @@ describe("texture default brush preset set — grain wiring", () => {
     for (const spec of BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS) {
       const grain = brushStudioV6TextureRecipeGrainSettings(spec.recipeId);
       expect(grain).not.toBeNull();
-      const bake = bakeStudioBrushPatternR8GrainTileV1(spec.patternStyleId);
-      expect(grain!.source).toEqual(bake.source);
+      expect(grain!.tile).toEqual({ kind: "builtin", id: `pattern:${spec.patternStyleId}` });
+      expect(grain!.source).toBeUndefined();
       expect(grain!.space).toBe(spec.grainSpace);
-      expect(grain!.scale).toBe(spec.grainScale);
+      // The spec authors one whole tile in CSS px; the stroke path stores the width of one cell.
+      expect(grain!.scale * STUDIO_BRUSH_GRAIN_TILE_CELLS).toBe(spec.grainScale);
       expect(grain!.contrast).toBe(spec.grainContrast);
       expect(grain!.seed).toBe(spec.grainSeed);
       expect(grain!.amount).toBe(spec.texture.depth);
@@ -109,45 +101,26 @@ describe("texture default brush preset set — grain wiring", () => {
   });
 });
 
-describe("texture default brush preset set — preview equals stroke", () => {
-  it("preview dab matches a hand-driven stroke compose texel-for-texel", () => {
-    for (const spec of BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS) {
-      const preview = composeBrushStudioV6TextureRecipePreviewV1(spec.recipeId, { size: 32 });
-      expect(preview).not.toBeNull();
+/** The alphas a stroke deposits for one fully inked dab of the recipe, through the renderer's own composition. */
+function strokeDabAlphas(recipeId: string, size: number, strokeSeed?: number): Float32Array {
+  const grain = brushStudioV6TextureRecipeGrainSettings(recipeId)!;
+  return deferStudioBrushGrainTileAlphaMap({
+    tip: { size, alphas: new Float32Array(size * size).fill(1), shape: "round", softness: 0, custom: true, revision: `recipe-tip:${size}` },
+    tile: resolveStudioBrushGrainTileTexels(grain.tile!),
+    grain,
+    centerX: size / 2,
+    centerY: size / 2,
+    radiusX: size / 2,
+    radiusY: size / 2,
+    angleRadians: 0,
+    strokeOriginX: 0,
+    strokeOriginY: 0,
+    strokeSeed: strokeSeed ?? grain.seed,
+    erasing: false,
+  }).alphas;
+}
 
-      const grain = brushStudioV6TextureRecipeGrainSettings(spec.recipeId)!;
-      const bake = bakeStudioBrushPatternR8GrainTileV1(spec.patternStyleId);
-      const registry = new StudioBrushR8GrainRegistry();
-      expect(registry.hydrate(bake.source, bake.decodedBytes).status).toBe("ready");
-      const sampler = registry.resolve(bake.source)!;
-      const tip: StudioBrushTipAlphaMap = {
-        size: 32,
-        alphas: new Float32Array(32 * 32).fill(1),
-        shape: "round",
-        softness: 0,
-        custom: true,
-        revision: `texture-recipe-preview:${spec.recipeId}:32:1`,
-      };
-      const stroke = composeStudioBrushR8TipPaperAlphaMap({
-        tip,
-        sampler,
-        grain,
-        centerX: 16,
-        centerY: 16,
-        radiusX: 16,
-        radiusY: 16,
-        angleRadians: 0,
-        strokeOriginX: 0,
-        strokeOriginY: 0,
-        strokeSeed: spec.grainSeed,
-        dabIndex: 0,
-      });
-      expect(stroke).not.toBeNull();
-      expect(preview!.alphas).toEqual(stroke!.alphas);
-      expect(preview!.revision).toBe(stroke!.revision);
-    }
-  });
-
+describe("texture default brush preset set — what a stroke deposits", () => {
   it("height presets leave the pattern peaks empty and ink the valleys", () => {
     // texture-chalk: height reach = 12 · depth(≈0.06) · coverage(1) ≈ 0.72, so a
     // texel survives only where the levelled pattern stays below the reach.
@@ -158,65 +131,25 @@ describe("texture default brush preset set — preview equals stroke", () => {
     expect(bright).toBe(0);
     expect(dark).toBeGreaterThan(0.4);
 
-    const preview = composeBrushStudioV6TextureRecipePreviewV1("texture-chalk", { size: 48 })!;
-    let zero = 0;
-    let positive = 0;
-    for (const alpha of preview.alphas) {
-      if (alpha === 0) zero += 1;
-      else if (alpha > 0) positive += 1;
-    }
-    // The chalk texture must actually break coverage both ways — a flat
-    // preview would mean the pattern never reached the combine module.
-    expect(zero).toBeGreaterThan(0);
-    expect(positive).toBeGreaterThan(0);
+    const alphas = strokeDabAlphas("texture-chalk", 48);
+    // The chalk texture must actually break coverage both ways — a flat dab
+    // would mean the pattern never reached the combine module.
+    expect(alphas.some((alpha) => alpha === 0)).toBe(true);
+    expect(alphas.some((alpha) => alpha > 0)).toBe(true);
   });
 
-  it("halftone preview inks only dot centres at the height reach, background stays 0", () => {
-    const preview = composeBrushStudioV6TextureRecipePreviewV1("texture-halftone-tone", {
-      size: 48,
-    })!;
+  it("halftone inks only dot centres at the height reach, background stays 0", () => {
     // reach = 12 · (round(0.07·255)/255) ≈ 0.847 — no texel may exceed it,
     // and the dot field must produce both inked centres and empty background.
-    let sawZero = false;
-    let max = 0;
-    for (const alpha of preview.alphas) {
-      expect(alpha).toBeLessThanOrEqual(0.85);
-      if (alpha === 0) sawZero = true;
-      if (alpha > max) max = alpha;
-    }
-    expect(sawZero).toBe(true);
-    expect(max).toBeGreaterThan(0.5);
+    const alphas = strokeDabAlphas("texture-halftone-tone", 48);
+    expect(alphas.every((alpha) => alpha <= 0.85)).toBe(true);
+    expect(alphas.some((alpha) => alpha === 0)).toBe(true);
+    expect(Math.max(...alphas)).toBeGreaterThan(0.5);
   });
 
-  it("dab depth jitter varies the chalk texture between dabs but stays deterministic", () => {
-    const first = composeBrushStudioV6TextureRecipePreviewV1("texture-chalk", {
-      size: 32,
-      dabIndex: 0,
-    })!;
-    const again = composeBrushStudioV6TextureRecipePreviewV1("texture-chalk", {
-      size: 32,
-      dabIndex: 0,
-    })!;
-    const other = composeBrushStudioV6TextureRecipePreviewV1("texture-chalk", {
-      size: 32,
-      dabIndex: 7,
-    })!;
-    expect(first.alphas).toEqual(again.alphas);
-    expect(first.alphas).not.toEqual(other.alphas);
-  });
-
-  it("pattern field sampling agrees with the baked tile the stroke reads", () => {
-    // The preview/stroke identity rests on the tile being the field, quantized.
-    for (const spec of BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS) {
-      const bake = bakeStudioBrushPatternR8GrainTileV1(spec.patternStyleId);
-      for (const [x, y] of [[3, 5], [100, 40], [255, 255], [17, 200]] as const) {
-        const field = sampleStudioBrushPatternFieldV1(spec.patternStyleId, x + 0.5, y + 0.5, 256);
-        expect(bake.decodedBytes[y * 256 + x]).toBe(Math.round(field * 255));
-      }
-    }
-  });
-
-  it("returns null for unknown recipes instead of a fallback texture", () => {
-    expect(composeBrushStudioV6TextureRecipePreviewV1("texture-unknown")).toBeNull();
+  it("depth jitter varies the chalk texture between strokes but stays deterministic", () => {
+    const first = strokeDabAlphas("texture-chalk", 32, 1);
+    expect(strokeDabAlphas("texture-chalk", 32, 1)).toEqual(first);
+    expect(strokeDabAlphas("texture-chalk", 32, 2)).not.toEqual(first);
   });
 });
