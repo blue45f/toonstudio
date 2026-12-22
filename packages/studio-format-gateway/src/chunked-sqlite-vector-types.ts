@@ -10,10 +10,8 @@ export interface ClipVectorPoints {
   readonly x: Float64Array;
   readonly y: Float64Array;
   /**
-   * 점 +32의 플래그. 읽은 그대로 싣는다(30차 개정 R1: CSP는 읽을 때 32비트를 다 두고 저장할 때 하위 24비트만 쓴다. 위 비트는 편집 중의 선택
-   * 상태다). 0x2는 모서리(S1 05. 27차 개정 R1: 이 점에서 모서리 연장을 찍는다). 27차 개정 R1: 0x1000이면 폭을, 0x2000이면 불투명도를 브러시 효과
-   * 없이 점의 배율 값으로 바로 쓴다. 0x10이 있는 점은 나가는 구간의 시작 폭·불투명도를, 0x20이 있는 점은 들어오는 구간의 끝 폭·불투명도를 이웃 점의
-   * 값에서 다시 계산한다(계산 내용은 따라가지 않았다). 나머지 비트는 미해명이다.
+   * 점 +32의 플래그(`CLIP_VECTOR_POINT_FLAG`). 읽은 그대로 싣는다(30차 개정 R1: CSP는 읽을 때 32비트를 다 두고 저장할 때 하위 24비트만 쓴다. 위
+   * 비트는 편집 중의 선택 상태다).
    */
   readonly flags: Uint32Array;
   /** 점 +36의 필압(0~1). 나머지 칸(+40~+87)은 가져오기의 `vectorPointDetails`가 참일 때만 `details`에 싣는다(27차 개정). */
@@ -31,6 +29,27 @@ export interface ClipVectorPoints {
    */
   readonly details: ClipVectorPointDetails | null;
 }
+
+/**
+ * 점 플래그(점 +32)의 비트(27차·31차 개정 R1·R0).
+ * - `corner`(0x1): 모서리 점. 스플라인이 여기서 끊긴다(양쪽 구간이 이 점 너머의 점을 보지 않는다).
+ * - `cornerExtension`(0x2): 모서리 연장을 찍는다. 점에서 `CLIP_VECTOR_POINT_VALUE`의 `cornerX`·`cornerY` 방향으로 `cornerLength`만큼 곧게 찍어 모서리를
+ *   뾰족하게 한다. R0에서는 늘 0x1과 함께 있었다. 30차 개정까지는 이 비트를 모서리로 적었다(S1 05).
+ * - `sharpStart`(0x10): 나가는 구간의 시작 폭·불투명도를, `sharpEnd`(0x20): 들어오는 구간의 끝 폭·불투명도를 구간의 다른 끝 점에서 구한다: 폭 =
+ *   (1 − h) × 다른 끝의 폭 배율 × 0.2, 불투명도 = 흐름 × 다른 끝의 불투명도 배율 × h. h는 끝 모양 그림을 쓰는 브러시면 0, 아니면 `Hardness`다. 굳은
+ *   둥근 붓은 폭이 0으로 뾰족해진다.
+ * - `directWidth`(0x1000)·`directOpacity`(0x2000): 폭·불투명도 배율에 브러시 효과가 이미 곱해져 있다. 구간의 두 끝에 다 있으면 난수 항만 걸고, 한
+ *   끝에만 있으면 표지가 없는 쪽의 배율을 구간 내내 쓴다.
+ * R0에는 0x40(0x43으로)과 0x200(꺾은선 획)도 있다. 뜻은 확인하지 못했다.
+ */
+export const CLIP_VECTOR_POINT_FLAG = Object.freeze({
+  corner: 0x1,
+  cornerExtension: 0x2,
+  sharpStart: 0x10,
+  sharpEnd: 0x20,
+  directWidth: 0x1000,
+  directOpacity: 0x2000,
+} as const);
 
 /**
  * 점 +16~+31과 +40~+87(27차 개정, 30차 개정, 설계 문서 3.9절). 뜻은 CLIP STUDIO PAINT 5.1.5(맥)가 점을 저장하고 구간을 그리는 코드를 정적
@@ -61,8 +80,7 @@ export interface ClipVectorPointDetails {
  * - `fade`(+52): 입·출 계수(기본 1). 필압·기울기·속도·난수처럼 브러시 효과의 입력이다.
  * - `width`(+56): 폭 배율(기본 1). 브러시 크기 효과(필압 등)를 건 크기에 곱한다. 점 플래그 0x1000이면 크기 효과를 건너뛰고 이 배율을 바로 쓴다.
  * - `opacity`(+60): 불투명도(흐름) 배율(기본 1). 흐름 효과를 건 값에 곱하고 0x2000이면 흐름 효과를 건너뛰고 바로 쓴다.
- * - `cornerLength`(+64)·`cornerX`(+68)·`cornerY`(+72): 모서리 연장의 길이(px)와 단위 방향. 점 플래그 0x2(모서리)일 때 이 점에서 그 방향으로 길이만큼
- *   곧게 찍어 모서리를 뾰족하게 한다.
+ * - `cornerLength`(+64)·`cornerX`(+68)·`cornerY`(+72): 모서리 연장의 길이(px)와 단위 방향. 점 플래그 `cornerExtension`일 때 찍는다.
  * - `stampOffset`(+76): 그 점에서 시작하는 구간의 첫 찍기 자리(구간 시작에서 잰 길이, px). 앞 구간에서 남은 찍기 간격이다.
  */
 export const CLIP_VECTOR_POINT_VALUE = Object.freeze({

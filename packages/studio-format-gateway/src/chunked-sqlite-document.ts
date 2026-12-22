@@ -95,6 +95,7 @@ export {
   CLIP_STREAMING_MAX_WORK_BYTES,
   CLIP_VECTOR_BALLOON_FLAG,
   CLIP_VECTOR_OBJECT_FLAG,
+  CLIP_VECTOR_POINT_FLAG,
   CLIP_VECTOR_POINT_VALUE,
   ClipDocumentError,
 } from "./chunked-sqlite-document-types";
@@ -126,6 +127,19 @@ export {
   type ClipBrushStampPoint,
   type ClipBrushTipChoice,
 } from "./chunked-sqlite-brush-stamp";
+export {
+  clipVectorFillPolygon,
+  clipVectorPolyline,
+  clipVectorSegmentCount,
+  clipVectorSegmentCurve,
+  clipVectorShape,
+  isClipVectorPathFinite,
+  isInsideClipVectorShape,
+  type ClipVectorPolyline,
+  type ClipVectorPosition,
+  type ClipVectorSegmentCurve,
+  type ClipVectorShape,
+} from "./chunked-sqlite-vector-path";
 
 /**
  * 의도적으로 읽지 않거나 해석하지 않는 레이어 종류·형식을 알리는 `unsupported` 진단 코드. 이것 말고 `unsupported`에 남는 항목은 가정이
