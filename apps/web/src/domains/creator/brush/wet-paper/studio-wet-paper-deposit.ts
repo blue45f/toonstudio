@@ -80,7 +80,7 @@ export interface WetPaperDepositEvents {
 const MAX_DAB_OPACITY = 0.95;
 const MIN_RADIUS = 0.05;
 
-function opticalDensity(opacity: number): number {
+export function wetPaperOpticalDensity(opacity: number): number {
   const a = clampNumber(opacity, 0, MAX_DAB_OPACITY);
   return -detLn(1 - a);
 }
@@ -227,7 +227,7 @@ export function buildWetPaperDepositEvents(
     events.y[slot] = dab.y;
     events.radius[slot] = radius;
     events.water[slot] = core ? program.coreWater : program.haloWater;
-    events.pigment[slot] = program.pigmentLoad * opticalDensity(opacity) * (core ? 1 : program.haloPigment);
+    events.pigment[slot] = program.pigmentLoad * wetPaperOpticalDensity(opacity) * (core ? 1 : program.haloPigment);
     events.spacing[slot] = coreSpacing;
     events.step[slot] = Math.min(depositSteps - 1, Math.floor((slot * depositSteps) / finite.length));
     events.profile[slot] = core ? WET_PAPER_PROFILE_FLAT : WET_PAPER_PROFILE_SOFT;
@@ -252,7 +252,7 @@ export function buildWetPaperDepositEvents(
     events.y[slot] = lastCoreY;
     events.radius[slot] = radius;
     events.water[slot] = program.endPoolWater;
-    events.pigment[slot] = program.pigmentLoad * opticalDensity(lastCoreOpacity) * 0.35;
+    events.pigment[slot] = program.pigmentLoad * wetPaperOpticalDensity(lastCoreOpacity) * 0.35;
     events.step[slot] = Math.min(
       Math.max(1, steps) - 1,
       Math.max(depositSteps, Math.round(steps * clamp01(program.endPoolAt))),
@@ -297,7 +297,7 @@ export function buildWetPaperDepositEvents(
  * 물 프로파일: 붓이 적신 자리는 고르게 젖는다(가장자리 15%만 어깨). 물이 dab 안에서 기울면 가장자리 이동이
  * 넓은 띠 전체로 번져 테두리가 흐려진다 — 젖은 면은 평평하고 기울기는 젖음 전선에만 있어야 한다.
  */
-function waterProfile(normalizedDistance: number): number {
+export function wetPaperWaterProfile(normalizedDistance: number): number {
   if (normalizedDistance >= 1) return 0;
   if (normalizedDistance <= 0.85) return 1;
   const t = (1 - normalizedDistance) / 0.15;
@@ -305,7 +305,7 @@ function waterProfile(normalizedDistance: number): number {
 }
 
 /** 안료 침착 프로파일(1 = 중심 안료 100%). */
-function depositProfile(profile: number, normalizedDistance: number): number {
+export function wetPaperDepositProfile(profile: number, normalizedDistance: number): number {
   if (normalizedDistance >= 1) return 0;
   if (profile === WET_PAPER_PROFILE_FLAT) {
     // core: 평평한 몸통 + 가장자리 20% 부드러운 어깨(그리기 dab의 안티앨리어스 가장자리 대응).
@@ -389,8 +389,8 @@ export function applyWetPaperDepositEvent(
       if (subCell && (x !== subCellX || y !== subCellY)) continue;
       const dx = x + 0.5 - gx;
       const distance = subCell ? 0 : Math.sqrt(dx * dx + dy * dy) * invRadius;
-      let weight = depositProfile(profile, distance);
-      let waterWeight = subCell ? Math.min(1, 2 * exactRadiusCells) : waterProfile(distance);
+      let weight = wetPaperDepositProfile(profile, distance);
+      let waterWeight = subCell ? Math.min(1, 2 * exactRadiusCells) : wetPaperWaterProfile(distance);
       if (waterWeight <= 0) continue;
       const index = y * width + x;
       // 바깥 벽 한 겹에는 아무것도 넣지 않는다(격자 여유가 충분해 정상 입력에서는 닿지 않는다).
