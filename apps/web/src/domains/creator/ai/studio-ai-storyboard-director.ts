@@ -15,6 +15,7 @@
  *    글로벌 K-웹툰 세로 스크롤·번역 말풍선 여유율 지표를 함께 산출한다.
  */
 
+import { CUT_CAMERA_ANGLE_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
 import {
   planStudioStoryboard,
   studioCutGapPx,
@@ -418,19 +419,21 @@ function buildCoachingTip(params: {
 }): string {
   const { cutNum, totalCuts, shotScale, cameraAngle, emotion, sketchApplied, creatorLevel } = params;
   const prefix = sketchApplied ? "[스케치 의도 반영] " : "";
+  const shot = CUT_SHOT_SCALE_LABELS[shotScale].ko;
+  const angle = CUT_CAMERA_ANGLE_LABELS[cameraAngle].ko;
   if (emotion === "rage") {
-    return `${prefix}${shotScale}·${cameraAngle} 구도로 동세 에너지를 살리고, 이어지는 동작 컷은 가까이 붙여 속도를 살리세요.`;
+    return `${prefix}${shot} · ${angle} 구도로 움직임을 크게 보여 주고, 이어지는 동작 컷은 가까이 붙여 속도를 살리세요.`;
   }
   if (emotion === "shock") {
-    return `${prefix}시선이 동공과 표정에 즉시 꽂히도록 배경 디테일을 덜어내고 말풍선은 컷 상단 가장자리에 비켜 배치하세요.`;
+    return `${prefix}눈과 표정이 먼저 보이게 배경을 덜어 내고, 말풍선은 컷 위쪽 가장자리에 놓으세요.`;
   }
   if (cutNum === totalCuts && totalCuts > 1) {
-    return `${prefix}회차/장면 마무리 훅 컷이에요. ${cameraAngle} 연출과 세로 긴 패널 호흡으로 다음 화 궁금증을 극대화하세요.`;
+    return `${prefix}마지막 컷이에요. ${angle} 구도의 세로로 긴 컷으로 여운을 남기세요.`;
   }
   if (creatorLevel === "aspiring") {
-    return `${prefix}입문 팁: ${shotScale}에서는 피사체 머리 위쪽 20%를 말풍선 안전 영역으로 비워 두면 모바일에서도 그림과 대사가 겹치지 않아요.`;
+    return `${prefix}입문 팁: ${shot}에서는 인물 머리 위에 말풍선 자리를 비워 두세요. 그러면 그림과 대사가 겹치지 않아요.`;
   }
-  return `${prefix}${shotScale} (${cameraAngle}) 호흡으로 인물 시선 방향과 다음 컷 스크롤 동선을 자연스럽게 연결하세요.`;
+  return `${prefix}${shot} · ${angle} 구도예요. 인물의 시선이 다음 컷 쪽으로 흐르게 이어 보세요.`;
 }
 
 function buildArtistStyleCutPrompt(

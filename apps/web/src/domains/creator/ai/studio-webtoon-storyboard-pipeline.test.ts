@@ -161,6 +161,8 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     const cut = output.directingResult.cuts[0]!;
     const wireframeUrl = renderStoryboardCutWireframeDataUrl(cut);
     expect(wireframeUrl).toMatch(/^data:image\/svg\+xml;base64,/u);
+    // 샷과 앵글은 그림 옆에 이름으로 적으므로 그림 안에는 코드를 넣지 않는다.
+    expect(Buffer.from(wireframeUrl.split(",")[1]!, "base64").toString("utf8")).not.toMatch(/extreme-close-up|eye-level|low-angle/u);
   });
 
   it("젠버스(Genvas)·페뷸레이터(Fabulator)·리얼드로우(RealDraw) 벤치마크 엔진이 5단계 서사 체인·포즈 고정·4레이어 분해를 수행한다", () => {

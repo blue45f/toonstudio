@@ -135,7 +135,6 @@ export function renderStoryboardCutWireframeDataUrl(
           ? 34
           : 46;
 
-  const safeShot = `${cut.shotScale} · ${cut.cameraAngle}`.replace(/[<>&"']/gu, "");
   const safeSfx = (cut.suggestedSfx ?? "").replace(/[<>&"']/gu, "");
 
   const svg = [
@@ -144,7 +143,7 @@ export function renderStoryboardCutWireframeDataUrl(
     `<rect x="12" y="10" width="${width - 24}" height="${Math.max(28, bubbleHeight)}" rx="14" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 4"/>`,
     `<line x1="0" y1="${horizonY}" x2="${width}" y2="${horizonY}" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 4"/>`,
     `<circle cx="${subX}" cy="${subY}" r="${subRadius}" fill="#312e81" fill-opacity="0.55" stroke="#a855f7" stroke-width="2.5"/>`,
-    `<text x="20" y="28" fill="#e2e8f0" font-family="sans-serif" font-size="12" font-weight="bold">CUT #${cut.cutNumber} [${safeShot}]</text>`,
+    `<text x="20" y="28" fill="#e2e8f0" font-family="sans-serif" font-size="12" font-weight="bold">#${cut.cutNumber}</text>`,
     safeSfx
       ? `<text x="${width - 20}" y="${height - 16}" text-anchor="end" fill="#f43f5e" font-family="sans-serif" font-size="14" font-weight="bold">SFX: ${safeSfx}</text>`
       : "",

@@ -17,6 +17,7 @@ import {
   splitDialogueIntoWebtoonBubbles,
   type DialogueSuggestionCandidate,
 } from "../lettering/studio-dialogue-suggest";
+import { CUT_CAMERA_ANGLE_LABELS, CUT_EMOTION_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
 import {
   compileEpisodeArcToScript,
   compileStorylinePackageToScript,
@@ -595,6 +596,7 @@ export function StudioAiStoryboardDirectorSection({
           <ol className="flex list-none flex-col gap-2 p-0">
             {storyboardResult.cuts.map((cut) => {
               const promptToUse = cut.artistStylePrompt ?? cut.backgroundPrompt;
+              const [shot, angle, emotion] = [CUT_SHOT_SCALE_LABELS[cut.shotScale], CUT_CAMERA_ANGLE_LABELS[cut.cameraAngle], CUT_EMOTION_LABELS[cut.emotion]];
               const isDialogueOpen = expandedCutDialogueNum === cut.cutNumber;
               const localDialogues = isDialogueOpen
                 ? recommendLocalDialogueCandidates(cut.stageDirection ?? cut.summary, {
@@ -612,9 +614,9 @@ export function StudioAiStoryboardDirectorSection({
                     <div className="flex flex-wrap items-center gap-1.5 font-bold">
                       <span className="rounded bg-accent-soft px-1.5 py-0.5 text-accent">컷 #{cut.cutNumber}</span>
                       <span className="rounded bg-raised px-1.5 py-0.5 text-fg-2">
-                        {cut.shotScale} · {cut.cameraAngle}
+                        {bt(shot.ko, shot.en)} · {bt(angle.ko, angle.en)}
                       </span>
-                      <span className="rounded bg-good/10 px-1.5 py-0.5 text-good">감정: {cut.emotion}</span>
+                      <span className="rounded bg-good/10 px-1.5 py-0.5 text-good">{bt("감정", "Emotion")}: {bt(emotion.ko, emotion.en)}</span>
                       {cut.sketchIntentApplied ? (
                         <span className="rounded border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-xs text-accent">
                           스케치 구도 반영

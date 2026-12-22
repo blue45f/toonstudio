@@ -6,6 +6,7 @@
  */
 import type { Dispatch, SetStateAction } from "react";
 
+import { CUT_CAMERA_ANGLE_LABELS, CUT_EMOTION_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
 import { readScriptCuts } from "./assist/script-cut-lines";
 import { readCutLines, type StoryboardCutLine, type StoryboardDirectingResult } from "./studio-ai-storyboard-director";
 import type { AiSuperSuiteTab } from "./studio-ai-super-suite-options";
@@ -193,7 +194,7 @@ export function formatStoryboardDirectionMarkdown(
     "",
   ];
   const body = result.cuts.flatMap((cut) => [
-    `## 컷 #${cut.cutNumber} — ${cut.shotScale} · ${cut.cameraAngle} (${cut.emotion})`,
+    `## 컷 #${cut.cutNumber} — ${CUT_SHOT_SCALE_LABELS[cut.shotScale].ko} · ${CUT_CAMERA_ANGLE_LABELS[cut.cameraAngle].ko} (${CUT_EMOTION_LABELS[cut.emotion].ko})`,
     `- 장면 연출: ${cut.summary}`,
     ...readCutLines(cut).flatMap(formatLine),
     ...(cut.suggestedSfx ? [`- 추천 효과음: ${cut.suggestedSfx}`] : []),
