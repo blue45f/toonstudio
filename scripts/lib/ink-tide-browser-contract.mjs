@@ -3,11 +3,10 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 import {
-  SAMPLE_WALL_PAGE, checkDrawingDesk, checkEpisodeReport, checkFileChoice, checkNightMailReader, checkSeriesReturn, checkShelfActions, checkWebtoonSteps, openStudioPractice,
+  SAMPLE_WALL_PAGE, checkDrawingDesk, checkEpisodeReport, checkFileChoice, checkNightMailReader, checkSeriesReturn, checkShelfActions, checkWebtoonSteps, measure, openStudioPractice,
 } from "./webtoon-steps-browser.mjs";
 import { checkPublicOpening } from "./public-opening-browser-contract.mjs";
 import { installBetaEventDismissal } from "./public-page-event-gate.mjs";
-import { measure } from "./section-measure-browser.mjs";
 
 /** 합성 방문자와 로컬 빌드에서만 실행한다. 외부 링크와 생성 도구는 작동시키지 않는다. */
 
