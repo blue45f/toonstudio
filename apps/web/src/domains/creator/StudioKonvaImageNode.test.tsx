@@ -1356,6 +1356,22 @@ describe("StudioKonvaImageNode product capture readiness", () => {
     expect(parent.cache).toHaveBeenCalledTimes(cacheCount + 1);
   });
 
+  it("클리핑 마스크 사본도 늦게 도착한 그림으로 상위 캐시를 다시 만든다", async () => {
+    vi.useFakeTimers();
+    render(<ClipMaskGroup cacheKey="unchanged-mask">
+      <StudioKonvaImageNode autoFitFrames={null} draggable={false} el={imageEl()}
+        rasterPresentationEligible={false} innerRef={vi.fn()} onChange={vi.fn()} onSelect={vi.fn()} />
+    </ClipMaskGroup>);
+    // 묶음이 스스로 다시 캐시하는 시간(1.2초)이 다 지난 뒤에야 그림이 도착한다.
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_300); });
+    const parent = konvaCapture.parent!;
+    expect(parent.cachedImage).toBeUndefined();
+    const source = await resolveLatestImage();
+    await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+    expect(parent.cachedImage).toBe(source);
+    expect(snapshotStudioMountedRasterImagePresentations()).toEqual([]);
+  });
+
   it("does not acknowledge a filtered source when its ancestor cache fails", async () => {
     vi.useFakeTimers();
     render(<BlendIsolationGroup cacheKey="unchanged-image" composite="multiply">

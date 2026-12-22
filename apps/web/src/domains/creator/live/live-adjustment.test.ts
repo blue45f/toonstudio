@@ -126,6 +126,23 @@ describe("recovered graph review regressions", () => {
     const withHiddenGap = buildStudioLiveAdjustmentRenderTree([image("ink"), invert(), { ...image("hidden"), hidden: true }, clipped], (element) => !element.hidden);
     expect(withHiddenGap[1]).not.toHaveProperty("clipBase");
   });
+  it("클리핑 묶음의 모든 요소가 접어 넣은 보정 결과를 기준으로 삼는다", () => {
+    const clipped = (id: string): El => ({ ...image(id), clipBelow: true });
+    const tree = buildStudioLiveAdjustmentRenderTree([image("ink"), invert(), clipped("shade"), clipped("light")], () => true);
+    expect(tree.map((node) => node.kind === "content" && node.clipBase?.id)).toEqual([false, "adjust", "adjust"]);
+    // 문서 조정 레이어에도 자기 그림이 없다. 조정 레이어 자체를 기준으로 그리면 클리핑한 요소가 통째로 사라진다.
+    const adjustment = { id: "tone", type: "adjustment", clipToBelow: false } as unknown as El;
+    const overElement = buildStudioLiveAdjustmentRenderTree([image("ink"), adjustment, clipped("shade")], () => true);
+    expect(overElement[1]).toMatchObject({ kind: "content", clipBase: { kind: "adjustment-el", children: [{ id: "ink" }] } });
+  });
+  it("아래 하나에만 거는 보정은 묶음의 기준을 바꾸지 않는다", () => {
+    const correction = { ...invert(), adjustmentLayer: { version: 1 as const, scope: "clip-previous" as const } };
+    const tree = buildStudioLiveAdjustmentRenderTree([image("ink"), correction, { ...image("shade"), clipBelow: true }], () => true);
+    expect(tree[0]).toMatchObject({ kind: "adjustment", children: [{ id: "ink" }] });
+    // 기준은 보정 전의 그림이다. 화면은 위치로 그 그림을 찾아 마스크로 쓴다.
+    expect(tree[1]).toMatchObject({ kind: "content", id: "shade" });
+    expect(tree[1]).not.toHaveProperty("clipBase");
+  });
   it("includes the content-layer master once in root adjustment scope but not an isolated folder", () => {
     const tree = buildStudioLiveAdjustmentRenderTree([image("ink"), invert()], () => true, "master");
     expect(tree).toHaveLength(1);

@@ -1,5 +1,6 @@
 import { StudioLiveAdjustmentMetadataSchema } from "../contracts/studio-live-adjustment-contract";
 import { createEmptyStudioAdjustmentStack } from "../filter/adjustment-stack";
+import { studioElementClipBases } from "../layer/studio-clip-base";
 
 import type { El, ImageEl } from "../studio-element-model";
 
@@ -25,18 +26,28 @@ export type StudioLiveAdjustmentRenderTree =
   | { kind: "adjustment"; id: string; index: number; element: StudioLiveAdjustmentElement; composite: string; isolatedSource: boolean; children: StudioLiveAdjustmentRenderTree[] }
   | { kind: "adjustment-el"; id: string; index: number; element: Extract<El, { type: "adjustment" }>; isolatedSource: boolean; children: StudioLiveAdjustmentRenderTree[] };
 
+/** 요소가 아래 그림에 겹쳐지는 합성 모드. 지우개는 아래를 지운다. */
+export function studioElementComposite(element: El): string {
+  return element.type === "draw" && element.mode === "eraser" ? "destination-out" : element.blendMode ?? "source-over";
+}
+
 function treeComposite(node: StudioLiveAdjustmentRenderTree | undefined): string {
   if (!node || node.kind === "group" || node.kind === "underlay") return "source-over";
   if (node.kind === "adjustment") return node.composite;
   // 문서 조정 레이어(AdjustmentEl)의 블렌드·불투명도는 픽셀 패스 안에서 적용되므로
   // 그룹 자체의 합성은 항상 source-over다.
   if (node.kind === "adjustment-el") return "source-over";
-  return node.element.type === "draw" && node.element.mode === "eraser"
-    ? "destination-out" : node.element.blendMode ?? "source-over";
+  return studioElementComposite(node.element);
 }
 
-function foldScope(nodes: StudioLiveAdjustmentRenderTree[]): StudioLiveAdjustmentRenderTree[] {
+function foldScope(nodes: StudioLiveAdjustmentRenderTree[], clipBases: readonly (number | null)[]): StudioLiveAdjustmentRenderTree[] {
   const output: StudioLiveAdjustmentRenderTree[] = [];
+  // 보정 레이어에는 자기 알파가 없다. 그 위에 클리핑한 요소는 접어 넣은 합성 결과로 자른다.
+  const folded = new Map<number | null, StudioLiveAdjustmentRenderTree>();
+  const fold = (node: Extract<StudioLiveAdjustmentRenderTree, { kind: "adjustment" | "adjustment-el" }>) => {
+    folded.set(node.index, node);
+    output.push(node);
+  };
   for (const node of nodes) {
     if (node.kind === "content" && node.element.type === "adjustment") {
       // 문서 조정 레이어(AdjustmentEl) — 라이브 조정과 같은 접기 규칙을 쓴다:
@@ -45,15 +56,17 @@ function foldScope(nodes: StudioLiveAdjustmentRenderTree[]): StudioLiveAdjustmen
       const children = isolatedSource
         ? output[output.length - 1]?.kind === "underlay" ? [] : output.splice(-1)
         : output.splice(0);
-      output.push({ kind: "adjustment-el", id: node.id, index: node.index, element: node.element,
+      fold({ kind: "adjustment-el", id: node.id, index: node.index, element: node.element,
         isolatedSource, children });
       continue;
     }
-    if (node.kind !== "content" || !isStudioLiveAdjustment(node.element)) {
-      const previous = output[output.length - 1];
-      // The placeholder carries no alpha. A normal clipped layer needs the folded composite.
-      output.push(node.kind === "content" && node.element.clipBelow && previous?.kind === "adjustment" && previous.index === node.index - 1
-        ? { ...node, clipBase: previous } : node);
+    if (node.kind !== "content") {
+      output.push(node);
+      continue;
+    }
+    if (!isStudioLiveAdjustment(node.element)) {
+      const clipBase = folded.get(clipBases[node.index] ?? null);
+      output.push(clipBase ? { ...node, clipBase } : node);
       continue;
     }
     const metadata = StudioLiveAdjustmentMetadataSchema.parse(node.element.adjustmentLayer);
@@ -62,7 +75,7 @@ function foldScope(nodes: StudioLiveAdjustmentRenderTree[]): StudioLiveAdjustmen
       ? output[output.length - 1]?.kind === "underlay" ? [] : output.splice(-1)
       : output.splice(0);
     // An empty adjustment has no pixels, but retains a real mount and capture failure fence.
-    output.push({ kind: "adjustment", id: node.id, index: node.index, element: node.element,
+    fold({ kind: "adjustment", id: node.id, index: node.index, element: node.element,
       composite: isolatedSource ? treeComposite(children[0]) : "source-over", isolatedSource, children });
   }
   return output;
@@ -81,8 +94,9 @@ export function buildStudioLiveAdjustmentRenderTree(
     if (!group || group.id !== element.groupId) { group = { kind: "group", id: element.groupId, children: [] }; roots.push(group); }
     group.children.push(node);
   });
-  for (const root of roots) if (root.kind === "group") root.children = foldScope(root.children);
-  return foldScope(roots);
+  const clipBases = studioElementClipBases(elements);
+  for (const root of roots) if (root.kind === "group") root.children = foldScope(root.children, clipBases);
+  return foldScope(roots, clipBases);
 }
 
 

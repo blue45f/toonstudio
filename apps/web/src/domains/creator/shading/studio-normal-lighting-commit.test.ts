@@ -117,6 +117,20 @@ describe("조명 재적용의 기존 레이어 보호", () => {
     expect(planned).toEqual({ ok: false, reason: "locked" });
     expect(JSON.stringify(elements)).toBe(before);
   });
+  it("지울 출력을 기준으로 잘린 레이어가 있으면 거절하고, 대상을 기준으로 잘린 레이어는 막지 않는다", () => {
+    const initial = first("layers"), outputs = image(initial.elements, "art").normalLighting?.outputLayerIds ?? [];
+    const clipped: ImageEl = { ...target, id: "detail", clipBelow: true };
+    const reapply = (after: string | undefined) => {
+      const elements = [...initial.elements];
+      elements.splice(elements.findIndex((element) => element.id === after) + 1, 0, clipped);
+      return planStudioShadingCommit(elements, request("bake", restoredAttachment(elements)), { masterEditMode: false, groups: [], newId: ids() });
+    };
+    const [shadow, light] = outputs;
+    // 빛 레이어는 클리핑하지 않으므로, 바로 위에 클리핑한 레이어의 기준이 된다.
+    expect(reapply(light)).toEqual({ ok: false, reason: "changed" });
+    // 그림자는 대상에 클리핑한 묶음의 한 장이다. 그 위의 레이어는 대상이 기준이라 그림자를 지워도 그대로 잘린다.
+    expect(reapply(shadow).ok).toBe(true);
+  });
   it("새 원본·노멀 참조 ID가 겹치면 부분 반영 없이 거절한다", () => {
     const names = ["shadow-output", "light-output", "source-ref", "source-ref"];
     const planned = planStudioShadingCommit([target], request("layers"), { masterEditMode: false, groups: [], newId: () => names.shift() ?? "extra-ref" });
