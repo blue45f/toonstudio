@@ -13,6 +13,11 @@ import type {
   StudioBg3dToneOutputSettings,
 } from "./studio-bg3d-scene-document";
 import {
+  dispatchStudioBg3dCanonicalLtWebGpu,
+  type StudioBg3dCanonicalLtWebGpuInput,
+  type StudioBg3dCanonicalLtWebGpuResult,
+} from "./studio-bg3d-webgpu-canonical-lt-compute";
+import {
   checkStudioBg3dLiveInkWebGpuCapability,
   dispatchStudioBg3dLiveInkWebGpuCompute,
   validateStudioBg3dLiveInkComputeWgsl,
@@ -662,5 +667,102 @@ export async function bakeLiveInkCutWithWebGpuCompute(
     computeResult,
     persistedToStorage: persisted.persistedToStorage,
     totalLayers: persisted.totalLayers,
+  };
+}
+
+export interface RunStudioBg3dCanonicalLtWebGpuBakeInput {
+  readonly device: StudioBg3dWebGpuComputeDeviceLike | null | undefined;
+  readonly input: StudioBg3dCanonicalLtWebGpuInput;
+  readonly line: StudioBg3dLineOutputSettings;
+  readonly masked?: boolean;
+  readonly diagonalMidpoints?: boolean;
+  readonly captureBase: Omit<
+    Scene3DCaptureSnapshot,
+    "widthPx" | "heightPx" | "inkPassRef" | "computeDispatchReceipt"
+  > & { readonly inkPassRef?: string };
+  readonly targetDocumentId: string;
+  readonly targetCutIndex: number;
+  readonly previewMode: LiveInkPreviewMode;
+  readonly splitWipeRatio: number;
+  readonly encodeInkRgba?: (rgba: Uint8ClampedArray, width: number, height: number) => string;
+  readonly persist?: boolean;
+  readonly storage?: Storage | null;
+}
+
+export type RunStudioBg3dCanonicalLtWebGpuBakeResult =
+  | {
+      readonly ok: true;
+      readonly layer: BakedManuscriptCutLayer;
+      readonly layerStack: BakedManuscriptCutLayerStack;
+      readonly computeResult: Extract<StudioBg3dCanonicalLtWebGpuResult, { readonly status: "dispatched" }>;
+      readonly persistedToStorage: boolean;
+      readonly totalLayers: number;
+      readonly autoFallbackOccurred: false;
+    }
+  | {
+      readonly ok: false;
+      readonly code: "WEBGPU_UNAVAILABLE" | "INVALID_DIMENSIONS" | "MISSING_CAPTURE" | "INVALID_TARGET";
+      readonly messageKo: string;
+      readonly computeResult: StudioBg3dCanonicalLtWebGpuResult;
+      readonly autoFallbackOccurred: false;
+    };
+
+/**
+ * 선택적 정본 LT 3단계 WebGPU `@compute` 파이프라인으로 선화를 베이크해 비파괴 원고 컷 레이어로 조립한다.
+ * ADR-0018을 준수해 WebGPU 불가 시 타 렌더 엔진/CPU로 자동 폴백하지 않고 `autoFallbackOccurred: false`를 반환한다.
+ */
+export async function runStudioBg3dCanonicalLtWebGpuBake(
+  options: RunStudioBg3dCanonicalLtWebGpuBakeInput,
+): Promise<RunStudioBg3dCanonicalLtWebGpuBakeResult> {
+  const computeResult = await dispatchStudioBg3dCanonicalLtWebGpu({
+    device: options.device,
+    input: options.input,
+    line: options.line,
+    masked: options.masked,
+    diagonalMidpoints: options.diagonalMidpoints,
+    packInkRgba: true,
+    readback: true,
+    label: `canonical-lt-bake:${options.captureBase.sceneId}:${options.captureBase.cameraId}`,
+  });
+  if (computeResult.status === "unavailable") {
+    return { ok: false, code: "WEBGPU_UNAVAILABLE", messageKo: computeResult.messageKo, computeResult, autoFallbackOccurred: false };
+  }
+  const inkPassRef = options.encodeInkRgba && computeResult.packedInkRgba
+    ? options.encodeInkRgba(computeResult.packedInkRgba, computeResult.width, computeResult.height)
+    : (options.captureBase.inkPassRef ?? "");
+  const snapshot: Scene3DCaptureSnapshot = Object.freeze({
+    ...options.captureBase,
+    widthPx: computeResult.width,
+    heightPx: computeResult.height,
+    inkPassRef,
+    computeDispatchReceipt: Object.freeze({
+      status: "dispatched",
+      backend: "webgpu-compute",
+      entryPoint: computeResult.entryPoints.join("->"),
+      workgroups: computeResult.workgroups,
+      autoFallbackOccurred: false,
+    }),
+  });
+  const baked = buildBakedManuscriptCutLayer({
+    capture: snapshot,
+    targetDocumentId: options.targetDocumentId,
+    targetCutIndex: options.targetCutIndex,
+    previewMode: options.previewMode,
+    splitWipeRatio: options.splitWipeRatio,
+  });
+  if (!baked.ok) {
+    return { ok: false, code: baked.code, messageKo: baked.messageKo, computeResult, autoFallbackOccurred: false };
+  }
+  const persisted = options.persist
+    ? saveBakedManuscriptCutLayer(baked.layer, options.storage)
+    : { persistedToStorage: false, totalLayers: 0 };
+  return {
+    ok: true,
+    layer: baked.layer,
+    layerStack: buildBakedCutLayerStack(baked.layer),
+    computeResult,
+    persistedToStorage: persisted.persistedToStorage,
+    totalLayers: persisted.totalLayers,
+    autoFallbackOccurred: false,
   };
 }

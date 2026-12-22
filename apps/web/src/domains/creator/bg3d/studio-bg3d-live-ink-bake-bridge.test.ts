@@ -6,9 +6,11 @@ import {
   clampSplitWipeRatio,
   clearBakedManuscriptCutLayers,
   listBakedManuscriptCutLayers,
+  runStudioBg3dCanonicalLtWebGpuBake,
   saveBakedManuscriptCutLayer,
   STUDIO_BG3D_BAKED_CUT_STORAGE_KEY_PREFIX,
 } from "./studio-bg3d-live-ink-bake-bridge";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
@@ -203,6 +205,34 @@ describe("studio-bg3d-live-ink-bake-bridge (AC-017)", () => {
     expect(missing.ok).toBe(false);
     if (!missing.ok) {
       expect(missing.code).toBe("MISSING_CAPTURE");
+    }
+  });
+
+  it("runStudioBg3dCanonicalLtWebGpuBake는 WebGPU 장치가 없으면 ADR-0018에 따라 자동 폴백 없이 WEBGPU_UNAVAILABLE을 반환한다", async () => {
+    const res = await runStudioBg3dCanonicalLtWebGpuBake({
+      device: null,
+      input: { width: 16, height: 16, rgba: new Uint8ClampedArray(16 * 16 * 4) },
+      line: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.output.line,
+      captureBase: {
+        sceneId: "s1",
+        cameraId: "c1",
+        stage: "live-ink",
+        shadedPassRef: "opfs://shaded.png",
+        inkLineWeightPx: 1.5,
+        assetIds: ["asset-1"],
+        capturedAt: "2026-12-22T04:00:00.000Z",
+      },
+      targetDocumentId: "doc-ep01",
+      targetCutIndex: 0,
+      previewMode: "live-ink-only",
+      splitWipeRatio: 0.5,
+    });
+    expect(res.ok).toBe(false);
+    expect(res.autoFallbackOccurred).toBe(false);
+    if (!res.ok) {
+      expect(res.code).toBe("WEBGPU_UNAVAILABLE");
+      expect(res.computeResult.status).toBe("unavailable");
+      expect(res.computeResult.autoFallbackOccurred).toBe(false);
     }
   });
 });
