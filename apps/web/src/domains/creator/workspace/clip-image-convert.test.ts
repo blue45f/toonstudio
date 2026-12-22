@@ -5,6 +5,7 @@ import { clipBlendMode } from "./clip-blend-mode";
 import { convertClipDocumentToStudioElements } from "./clip-convert";
 import { clipDocument, clipIds, clipLayer, stubEncoder } from "./clip-convert-test-kit";
 import { clipImageBox, clipLayerImage, clipLayerMaskSrc, clipLayerTransforms, clipMaskAlpha, type ClipImageBox, type ClipImageContext, type ClipImagePlan } from "./clip-image-convert";
+import { createClipPictures } from "./clip-layer-picture";
 import { skewDegToKonva } from "./skew";
 
 const still: ClipTimelineTransform = { center: { x: 0, y: 0 }, position: { x: 0, y: 0 }, scaleX: 1, scaleY: 1, rotationDegrees: 0 };
@@ -91,7 +92,7 @@ describe("clipMaskAlpha", () => {
   const extent: ClipExtent = { x: 10, y: 10, width: 4, height: 3 };
   const mask = { extent: { x: 11, y: 11, width: 2, height: 4 }, data: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]) };
   const alphaOf = (transform: ClipTimelineTransform | null, maskTransform: ClipTimelineTransform | null): readonly (readonly number[])[] => {
-    const alpha = [...clipMaskAlpha(extent, mask, { transform, maskTransform, defaultValue: 200 })];
+    const alpha = [...clipMaskAlpha(extent, mask, { transforms: transform === null ? [] : [transform], maskTransform, defaultValue: 200 })];
     return [alpha.slice(0, 4), alpha.slice(4, 8), alpha.slice(8)];
   };
   const PLAIN = [[200, 200, 200, 200], [200, 1, 2, 200], [200, 3, 4, 200]];
@@ -112,6 +113,12 @@ describe("clipMaskAlpha", () => {
     expect(alphaOf({ ...still, center: { x: 10, y: 10 }, position: { x: 11, y: 11 }, scaleX: 0.5, scaleY: 0.5 }, null)).toEqual([[1, 1, 2, 2], [1, 1, 2, 2], [3, 3, 4, 4]]);
   });
 
+  it("그림에 변환이 여럿이면 차례로 건 자리의 값을 뽑는다", () => {
+    const right: ClipTimelineTransform = { ...still, position: { x: 1, y: 0 } };
+    const half: ClipTimelineTransform = { ...still, center: { x: 11, y: 10 }, position: { x: 11, y: 11 }, scaleX: 0.5, scaleY: 0.5 };
+    expect([...clipMaskAlpha(extent, mask, { transforms: [right, half], maskTransform: null, defaultValue: 200 })]).toEqual([1, 1, 2, 2, 1, 1, 2, 2, 3, 3, 4, 4]);
+  });
+
   it("마스크만 옮기면 옮겨지기 전 자리의 값을 뽑는다", () => {
     expect(alphaOf(null, { ...still, position: { x: 1, y: 0 } })).toEqual([[200, 200, 200, 200], [200, 200, 1, 2], [200, 200, 3, 4]]);
     // 크기가 0이 된 마스크는 아무 곳도 덮지 않는다.
@@ -127,6 +134,7 @@ describe("clipLayerImage", () => {
   const context = (layers: readonly ClipLayer[], mediaByLayerIndex: ClipImageContext["mediaByLayerIndex"] = new Map()): ClipImageContext => ({
     layers,
     scale: 0.5,
+    pictures: createClipPictures({ layers, canvas: { width: 100, height: 100 }, mediaByLayerIndex, pace: async () => {} }),
     mediaByLayerIndex,
     encodeRgba: async (rgba, width, height) => {
       encoded.push({ rgba, width, height });
@@ -155,8 +163,10 @@ describe("clipLayerImage", () => {
     const undecoded = clipLayer({ index: 0, kind: "raster", extent, mask: { ...mask, values: null } });
     expect(await clipLayerImage(empty, context([empty]), new Set(), PLAIN)).toBeNull();
     expect(await clipLayerImage(undecoded, context([undecoded]), new Set(), PLAIN)).toBeNull();
-    expect(await clipLayerMaskSrc(undecoded, context([undecoded]))).toBeUndefined();
-    expect(await clipLayerMaskSrc(clipLayer({ index: 0, kind: "fill", mask }), context([]))).toBeUndefined();
+    const picture = { extent, transforms: [] };
+    expect(await clipLayerMaskSrc(undecoded, picture, context([undecoded]))).toBeUndefined();
+    expect(await clipLayerMaskSrc(empty, picture, context([]))).toBeUndefined();
+    expect(await clipLayerMaskSrc(clipLayer({ index: 0, kind: "raster", mask }), { ...picture, extent: { ...extent, width: 0 } }, context([]))).toBeUndefined();
   });
 });
 

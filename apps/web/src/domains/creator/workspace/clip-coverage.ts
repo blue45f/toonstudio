@@ -13,8 +13,9 @@ import type { ClipLayer } from "../../../../../../packages/studio-format-gateway
 import { invertClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipEnclosingFolders } from "./clip-folder-groups";
 import { clipFillPainter, clipFillPlane } from "./clip-fill-layer-convert";
-import { clipLayerTransforms, type StudioClipLayerMedia } from "./clip-image-convert";
+import { clipLayerTransforms } from "./clip-image-convert";
 import { clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
+import type { ClipPictures, StudioClipLayerMedia } from "./clip-layer-picture";
 import {
   clipImagePlane,
   clipPlaneGrid,
@@ -39,6 +40,8 @@ export interface ClipCoverageSource {
   readonly canvas: { readonly width: number; readonly height: number };
   /** 원본 1px이 페이지에서 차지하는 길이. */
   readonly scale: number;
+  readonly pictures: ClipPictures;
+  /** 레이어의 마스크. */
   readonly mediaByLayerIndex: ReadonlyMap<number, StudioClipLayerMedia>;
   /** 벡터 레이어의 그림. 요소로 옮기지 않은 레이어면 undefined이고, 저장된 그림을 쓴다. */
   readonly artOf: (index: number) => readonly ClipArtPiece[] | undefined;
@@ -81,7 +84,7 @@ function undoTransforms(transforms: readonly ClipTimelineTransform[]): ((point: 
 }
 
 export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
-  const { layers, mediaByLayerIndex, pace } = source;
+  const { layers, pictures, mediaByLayerIndex, pace } = source;
   const grid = clipPlaneGrid(source.canvas, source.scale);
   const bases = new Set(layers.flatMap(({ clipBase }) => clipBase ?? []));
   const hidingFolders = new Set<number>();
@@ -110,9 +113,6 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     return plane;
   };
 
-  const pixelsOf = (layer: ClipLayer) =>
-    mediaByLayerIndex.get(layer.index)?.pixels ?? (layer.pixels === null || layer.extent === null ? undefined : { extent: layer.extent, data: layer.pixels });
-
   const ownMask = async (layer: ClipLayer): Promise<ClipPlane | null> => {
     const { mask } = layer;
     if (mask === null || !mask.enabled) return null;
@@ -125,7 +125,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
 
   const isShapeUnknown = (layer: ClipLayer): boolean => {
     if (SHAPELESS_KINDS.has(layer.kind) || ["paper", "fill", "folder", "frame-folder"].includes(layer.kind)) return false;
-    return source.artOf(layer.index) === undefined && pixelsOf(layer) === undefined && layer.storedBlocks !== 0;
+    return source.artOf(layer.index) === undefined && !pictures.hasPicture(layer) && layer.storedBlocks !== 0;
   };
 
   /** 레이어가 덮는 모양. 레이어의 불투명도와 클리핑은 넣지 않는다. 모든 곳을 덮으면 null이다. */
@@ -153,10 +153,10 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     }
     const art = source.artOf(layer.index);
     if (art === undefined) {
-      const pixels = pixelsOf(layer);
-      if (pixels === undefined) return plane;
-      const toImage = undoTransforms(clipLayerTransforms(layers, layer));
-      const shown = { extent: pixels.extent, data: clipShownPixels(layer, pixels.data) };
+      const picture = await pictures.pictureOf(layer);
+      if (picture === null) return plane;
+      const toImage = undoTransforms(clipLayerTransforms(layers, layer, picture.transforms));
+      const shown = { extent: picture.extent, data: clipShownPixels(layer, picture.data) };
       return multiplyClipPlanes(await clipImagePlane(grid, { ...shown, stride: 4, channel: 3, outside: 0 }, toImage, pace), await ownMask(layer));
     }
     for (const piece of art) {

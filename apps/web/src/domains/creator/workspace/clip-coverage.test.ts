@@ -3,6 +3,7 @@ import type { ClipLayer } from "../../../../../../packages/studio-format-gateway
 import type { ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipLayer } from "./clip-convert-test-kit";
 import { createClipCoverage, isClipLayerShown, type ClipCoverage, type ClipCoverageSource } from "./clip-coverage";
+import { createClipPictures } from "./clip-layer-picture";
 import type { ClipPlane } from "./clip-plane";
 import type { ClipArtPiece } from "./clip-vector-convert";
 
@@ -20,17 +21,10 @@ const maskOf = (from: number, to: number): NonNullable<ClipLayer["mask"]> =>
   ({ extent: { x: from, y: 0, width: to - from, height: 1 }, defaultValue: 0, values: new Uint8Array(to - from).fill(255), storedBlocks: 1, enabled: true });
 const still: ClipTimelineTransform = { center: { x: 0, y: 0 }, position: { x: 0, y: 0 }, scaleX: 1, scaleY: 1, rotationDegrees: 0 };
 
-const coverageOf = (layers: readonly ClipLayer[], source: Partial<ClipCoverageSource> = {}): ClipCoverage =>
-  createClipCoverage({
-    layers,
-    canvas: { width: WIDTH, height: 1 },
-    scale: 1,
-    mediaByLayerIndex: new Map(),
-    artOf: () => undefined,
-    frameOf: () => undefined,
-    pace: async () => {},
-    ...source,
-  });
+const coverageOf = (layers: readonly ClipLayer[], source: Partial<ClipCoverageSource> = {}): ClipCoverage => {
+  const shared = { layers, canvas: { width: WIDTH, height: 1 }, mediaByLayerIndex: new Map(), pace: async () => {}, ...source };
+  return createClipCoverage({ scale: 1, artOf: () => undefined, frameOf: () => undefined, pictures: createClipPictures(shared), ...shared });
+};
 
 /** 칸마다의 값을 0~9로 줄인 글자(9가 255). 가리는 것이 없으면 "없음". */
 const drawn = (plane: ClipPlane | null): string => (plane === null ? "없음" : Array.from(plane, (value) => Math.round(value / 28.4)).join(""));

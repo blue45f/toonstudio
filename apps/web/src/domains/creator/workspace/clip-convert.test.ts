@@ -33,7 +33,7 @@ import {
   clipVectorList,
   stubEncoder,
 } from "./clip-convert-test-kit";
-import type { StudioClipLayerMedia } from "./clip-image-convert";
+import type { StudioClipLayerMedia } from "./clip-layer-picture";
 
 /** 1번 브러시가 굳은 불투명 펜인 문서의 설정. */
 const STYLES = { brushStyles: new Map([[1, clipBrushStyle()]]) };

@@ -33,10 +33,10 @@ import {
   clipLayerImage,
   clipLayerTransforms,
   type ClipImageContext,
-  type StudioClipLayerMedia,
   type StudioClipRgbaEncoder,
 } from "./clip-image-convert";
 import { clipLayerColors, clipOwnOpacity } from "./clip-layer-color";
+import { createClipPictures, type StudioClipLayerMedia } from "./clip-layer-picture";
 import { multiplyClipPlanes, type ClipCover, type ClipPlane } from "./clip-plane";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipTimelineNotes } from "./clip-timeline-convert";
@@ -195,11 +195,14 @@ export async function convertClipDocumentToStudioElements(
     pace,
   });
 
+  const { mediaByLayerIndex } = options;
+  const pictures = createClipPictures({ layers: document.layers, canvas: document.canvas, mediaByLayerIndex, pace });
   const coverage = createClipCoverage({
     layers: document.layers,
     canvas: document.canvas,
     scale,
-    mediaByLayerIndex: options.mediaByLayerIndex,
+    pictures,
+    mediaByLayerIndex,
     artOf: (index) => arts.get(index),
     frameOf: (index) => frames.get(index)?.shape,
     pace,
@@ -247,7 +250,7 @@ export async function convertClipDocumentToStudioElements(
   /** 켜진 레이어 마스크가 조금이라도 가리는지. 마스크 값을 읽지 못했으면 가린다고 본다. */
   const isHiddenByMask = (layer: ClipLayer): boolean => {
     if (layer.mask === null || !layer.mask.enabled) return false;
-    const values = options.mediaByLayerIndex.get(layer.index)?.mask?.data ?? layer.mask.values;
+    const values = mediaByLayerIndex.get(layer.index)?.mask?.data ?? layer.mask.values;
     return layer.mask.defaultValue < 255 || values === null || values.some((value) => value < 255);
   };
 
@@ -307,7 +310,7 @@ export async function convertClipDocumentToStudioElements(
     return meta;
   };
 
-  const images: ClipImageContext = { layers: document.layers, scale, mediaByLayerIndex: options.mediaByLayerIndex, encodeRgba: options.encodeRgba };
+  const images: ClipImageContext = { layers: document.layers, scale, pictures, mediaByLayerIndex, encodeRgba: options.encodeRgba };
 
   /** 레이어의 저장된 그림을 이미지 요소로 쌓는다. 그림이 없으면 false다. */
   const placeImage = async (layer: ClipLayer): Promise<boolean> => {
@@ -583,10 +586,7 @@ export async function convertClipDocumentToStudioElements(
 
     // raster / model3d / image-material / keyframe: 저장된 픽셀을 이미지로 가져온다.
     if (await placeImage(layer)) {
-      if (layer.kind === "model3d" || layer.kind === "image-material") {
-        skipped.push({ layerName: displayName(layer), kind: "3D·소재", reason: "3D 모델·이미지 소재는 편집 객체가 아니라 그린 이미지로 가져왔어요." });
-        summary.skipped += 1;
-      }
+      if (layer.kind === "model3d") skip(layer, "3D", "3D 모델은 편집 객체가 아니라 그린 이미지로 가져왔어요.");
       if (layer.expressionColor !== null && layer.expressionColor.mode !== "color") {
         skipped.push({ layerName: displayName(layer), kind: "표현색", reason: "그레이·모노크롬 표현색은 남지 않아요. 보이는 색 그대로 일반 이미지로 가져왔어요." });
         summary.skipped += 1;
