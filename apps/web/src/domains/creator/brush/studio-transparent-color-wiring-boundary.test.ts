@@ -23,7 +23,8 @@ describe("투명색으로 칠하기 연결", () => {
 
   it("긋는 동안 본문 레이어가 문서와 지우기 초안을 함께 그린다", () => {
     const viewport = source("../canvas/StudioCanvasViewport.tsx");
-    expect(viewport).toContain("useStudioSurfaceDrawMode(props.tool, props.drawMode)");
+    expect(viewport).toContain("const surfaceDrawMode = useStudioSurfaceDrawMode(props.tool, props.drawMode);");
+    expect(viewport).toContain("useStudioCanvasViewportLiveSurfaces({ ...props, drawMode: surfaceDrawMode })");
     const stage = source("../canvas/StudioCanvasViewportStageHost.tsx");
     const mainLayer = stage.slice(stage.indexOf("<Layer ref={mainLayerRef}>"), stage.indexOf("<StudioCanvasViewportToolLayers "));
     const documentAt = mainLayer.indexOf("<StudioCanvasViewportDocumentLayer ");

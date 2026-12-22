@@ -421,7 +421,10 @@ describe("StudioDrawingQuickErgonomicsBar", () => {
     expect(checkered()).toBeNull();
 
     view.rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, pageEditLocked: true }} />);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: "투명색으로 칠하기" }).disabled).toBe(true);
+    const locked = screen.getByRole<HTMLButtonElement>("button", { name: "투명색으로 칠하기" });
+    expect(locked.disabled).toBe(true);
+    expect(document.getElementById(locked.getAttribute("aria-describedby") ?? "")?.textContent)
+      .toBe(locked.getAttribute("data-studio-disabled-reason"));
     for (const drawMode of ["eraser", "shape", "pixel"] as const) {
       view.rerender(<StudioDrawingQuickErgonomicsBar session={{ ...session, drawMode }} />);
       expect(screen.queryByRole("button", { name: "투명색으로 칠하기" })).toBeNull();

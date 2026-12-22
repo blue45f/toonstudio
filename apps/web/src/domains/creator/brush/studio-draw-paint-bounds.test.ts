@@ -9,6 +9,8 @@ import {
   type StudioDynamicBrushDab,
 } from "./studio-brush-dynamics";
 import { materializeAllStudioBrushPackSelections } from "./studio-brush-pack-runtime";
+import { DEFAULT_STUDIO_CSP_BRUSH_EXTENSIONS as EXTRA } from "./studio-brush-stroke-color-dynamics";
+import { composeNormalizedStudioBrushTipLayerDab } from "./studio-brush-tip-composition";
 import { studioDrawPaintBounds } from "./studio-draw-paint-bounds";
 
 import type { DrawEl } from "../studio-element-model";
@@ -23,6 +25,12 @@ const edges = (el: DrawEl) => {
   return { left: x, top: y, right: x + width, bottom: y + height };
 };
 
+/** 점이 촘촘한 획. 드문 점 사이가 부풀 때를 대비한 여유가 거의 없어, 브러시가 퍼지는 몫만 드러난다. */
+const DENSE: DrawEl = {
+  ...PEN, id: "dense", points: Array.from({ length: 40 }, (_, i) => [900 + i * 3, 900]).flat(),
+  pressures: Array.from({ length: 40 }, () => 1),
+};
+
 /** 1초쯤 빠르게 좌우로 그은 획. 뒤따라오거나 흘러내리는 브러시가 가장 멀리 벗어나는 모양이다. */
 const ZIGZAG: DrawEl = {
   ...PEN,
@@ -32,7 +40,7 @@ const ZIGZAG: DrawEl = {
   speeds: Array.from({ length: 120 }, () => 9),
 };
 
-/** 실제 도장 계획이 찍는 자리(얹은 팁까지)가 모두 상자 안에 있는지. 벗어난 도장이 있으면 그 자리를 돌려준다. */
+/** 실제 도장 계획이 찍는 자리(얹은 팁과 돌아간 모서리까지)가 모두 상자 안에 있는지. 벗어난 도장을 돌려준다. */
 function dabsOutside(el: DrawEl): readonly { readonly x: number; readonly y: number; readonly size: number }[] {
   const presetId = resolveStudioCapturedBrushDynamicsPresetId(el);
   if (!presetId) throw new Error(`${el.brush}: 도장 브러시가 아니에요.`);
@@ -46,30 +54,28 @@ function dabsOutside(el: DrawEl): readonly { readonly x: number; readonly y: num
   expect(dabs.length).toBeGreaterThan(0);
   const layers = planned.plan.dynamics.tipLayers;
   return dabs.flatMap((dab) => [
-    { x: dab.x, y: dab.y, size: dab.size },
-    ...layers.map((layer) => ({
-      x: dab.x, y: dab.y, size: dab.size * (Math.hypot(layer.offsetX, layer.offsetY) + layer.scale),
-    })),
-  ]).filter(({ x, y, size }) =>
-    x - size / 2 < left || y - size / 2 < top || x + size / 2 > right || y + size / 2 > bottom);
+    dab,
+    ...layers.flatMap((layer) => composeNormalizedStudioBrushTipLayerDab(dab, layer) ?? []),
+  ]).filter(({ x, y, size, angle }) => {
+    // 팁은 네모난 그림이라 돌아가면 모서리가 반지름보다 멀리 나간다.
+    const turn = angle * Math.PI / 180;
+    const reach = size / 2 * (Math.abs(Math.cos(turn)) + Math.abs(Math.sin(turn)));
+    return x - reach < left || y - reach < top || x + reach > right || y + reach > bottom;
+  });
 }
 
 describe("studioDrawPaintBounds", () => {
-  it("경로에서 굵기의 몇 배까지 번지는 브러시도 담는다", () => {
-    const { left, top, right, bottom } = edges({ ...PEN, brush: "soft-glow" });
-    // 가장 넓게 번지는 내장 브러시(부드러운 발광)를 화면에서 재면 굵기의 3.6배다.
-    const glow = 3.6 * PEN.strokeWidth;
-    expect(left).toBeLessThanOrEqual(100 - glow);
-    expect(top).toBeLessThanOrEqual(200 - glow);
-    expect(right).toBeGreaterThanOrEqual(220 + glow);
-    expect(bottom).toBeGreaterThanOrEqual(260 + glow);
-  });
-
-  it("가는 획이라도 굵기와 상관없이 퍼지는 브러시를 담는다", () => {
-    // 여러 펜이 떼 지어 따라오는 브러시는 굵기 2에서도 33px까지 칠한다.
-    const { left, bottom } = edges({ ...PEN, brush: "web-multi-agent", strokeWidth: 2 });
-    expect(left).toBeLessThanOrEqual(100 - 33);
-    expect(bottom).toBeGreaterThanOrEqual(260 + 33);
+  // 화면에서 잰 값이다. 가장 넓게 번지는 내장 브러시(부드러운 발광)는 굵기의 3.6배까지 칠하고,
+  // 여러 펜이 떼 지어 따라오는 브러시는 굵기 2에서도 33px까지 칠한다.
+  it.each([
+    ["굵기의 몇 배까지 번지는 브러시", "soft-glow", 200, 3.6 * 200],
+    ["가늘어도 멀리 퍼지는 브러시", "web-multi-agent", 2, 33],
+  ])("%s도 담는다", (_name, brush, strokeWidth, spread) => {
+    const { left, top, right, bottom } = edges({ ...DENSE, brush, strokeWidth });
+    expect(left).toBeLessThanOrEqual(900 - spread);
+    expect(top).toBeLessThanOrEqual(900 - spread);
+    expect(right).toBeGreaterThanOrEqual(1017 + spread);
+    expect(bottom).toBeGreaterThanOrEqual(900 + spread);
   });
 
   it("내장 도장 브러시가 실제로 찍는 자리를 모두 담는다", () => {
@@ -87,18 +93,28 @@ describe("studioDrawPaintBounds", () => {
     expect(outside).toEqual([]);
   });
 
-  it.each<[string, StudioBrushDynamicsSettings]>([
-    ["멀리 흩뿌리기", { scatterRatio: 16, scatterCount: { count: 12, jitter: 1 } }],
-    ["정해진 거리로 흩뿌리기", { scatterRatio: null, scatter: { base: 900, jitter: { mode: "add", amount: 300 } } }],
-    ["필압에 따라 커지기", { width: { base: 20, mappings: [{ source: "pressure", mode: "multiply", from: 0.2, to: 8 }], jitter: { mode: "multiply", amount: 1 } } }],
-    ["속도만큼 더해 커지기", { width: { base: 20, mappings: [{ source: "pressure", mode: "add", from: 0, to: 700 }] } }],
-    ["커진 만큼 더 멀리 흩뿌리기", { scatterRatio: 3, width: { base: 20, mappings: [{ source: "pressure", mode: "multiply", from: 1, to: 6 }] } }],
-    ["곡선이 끝값을 넘어 커지기", { width: { base: 20, mappings: [{ source: "pressure", mode: "multiply", from: 1, to: 3, curveMode: "bezier", curveControlPoints: [0.3, 4, 0.6, 4] }] } }],
-    ["멀리 얹은 큰 팁", { tipLayers: [{ scale: 4, offsetX: 2, offsetY: -2 }] }],
-  ])("직접 고친 브러시: %s", (_name, settings) => {
+  /** 굵기의 64배로 커진다. 넉넉히 잡은 여유보다 훨씬 커서, 빠뜨린 몫이 가려지지 않는다. */
+  const x64 = [8, 8].map((times) => ({ source: "pressure" as const, mode: "multiply" as const, from: times, to: times }));
+  it.each<[string, number, StudioBrushDynamicsSettings]>([
+    ["멀리 흩뿌리기", 20, { scatterRatio: 16, scatterCount: { count: 12, jitter: 1 } }],
+    ["정해진 거리로 흩뿌리기", 20, { scatterRatio: null, scatter: { base: 900 } }],
+    ["흩뿌리는 거리가 무작위로 늘기", 20, { scatterRatio: null, scatter: { base: 100, jitter: { mode: "add", amount: 900 } } }],
+    ["필압에 따라 커지기", 20, { width: { base: 20, mappings: [{ source: "pressure", mode: "multiply", from: 0.2, to: 8 }] } }],
+    ["무작위로 더 커지기", 20, { spacingRatio: null, spacing: { base: 1 }, width: { base: 20, mappings: x64, jitter: { mode: "multiply", amount: 1 } } }],
+    ["속도만큼 더해 커지기", 20, { width: { base: 20, mappings: [{ source: "pressure", mode: "add", from: 0, to: 700 }] } }],
+    ["커진 만큼 더 멀리 흩뿌리기", 20, { scatterRatio: 3, width: { base: 20, mappings: [{ source: "pressure", mode: "multiply", from: 1, to: 6 }] } }],
+    ["곡선이 끝값을 넘어 커지기", 20, { width: { base: 20, mappings: [{ source: "pressure", mode: "multiply", from: 1, to: 8, curveMode: "bezier", curveControlPoints: [0.3, 30, 0.6, 30] }] } }],
+    ["큰 팁을 비스듬히 돌리기", 20, { width: { base: 20, mappings: x64 }, angle: { base: 45 } }],
+    ["멀리 얹은 큰 팁", 20, { width: { base: 20, mappings: x64 }, tipLayers: [{ scale: 4, offsetX: 2, offsetY: -2 }] }],
+    ["넓은 무늬 도장", 2, { cspBrushExtensions: { ...EXTRA, patternBrush: { ...EXTRA.patternBrush, motif: "lace", widthPx: 240 } } }],
+    // 꺼 둔 무늬의 기본 폭도 여유로 잡히므로 줄여 둔다.
+    ["크게 물결치는 선", 2, { scatterRatio: 0, cspBrushExtensions: {
+      ...EXTRA, ruledLine: { ...EXTRA.ruledLine, mode: "waved", amplitudePx: 80 }, patternBrush: { ...EXTRA.patternBrush, widthPx: 2 },
+    } }],
+  ])("직접 고친 브러시: %s", (_name, strokeWidth, settings) => {
     const el: DrawEl = {
-      ...PEN, brush: "splatter", points: Array.from({ length: 80 }, (_, i) => 100 + i * 3),
-      pressures: Array.from({ length: 40 }, (_, i) => i / 39), brushDynamics: normalizeStudioBrushDynamicsSettings({ spacingRatio: 0.1, ...settings }),
+      ...DENSE, brush: "splatter", strokeWidth, pressures: DENSE.pressures!.map((_, i) => i / 39),
+      brushDynamics: normalizeStudioBrushDynamicsSettings({ spacingRatio: 0.1, ...settings }),
     };
     expect(dabsOutside(el)).toEqual([]);
   });
