@@ -61,7 +61,7 @@ export function StudioAssistResultSource({
     <div
       role="status"
       data-testid={testId}
-      className="flex flex-col gap-0.5 rounded border border-line bg-raised px-2 py-1 text-xs text-fg-2 [word-break:keep-all]"
+      className="flex flex-col gap-0.5 rounded border border-line bg-raised px-[8px] py-1 text-xs text-fg-2 [word-break:keep-all]"
     >
       <strong className="text-fg">
         {live

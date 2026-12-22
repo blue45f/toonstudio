@@ -38,7 +38,7 @@ function CardButton({ done = false, label, describedBy, onClick }: {
       aria-label={describedBy ? `${describedBy}: ${label}` : undefined}
       onClick={done ? undefined : onClick}
       className={cn(
-        "inline-flex min-h-11 items-center self-start rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2",
+        "inline-flex min-h-11 items-center self-start rounded-lg border border-line bg-panel px-[12px] text-xs font-semibold text-fg-2",
         done ? "cursor-default opacity-70" : "hover:bg-raised hover:text-fg",
         STUDIO_EASE,
         STUDIO_FOCUS_RING,
@@ -70,7 +70,7 @@ function CopyText({ text, title }: { readonly text: string; readonly title: stri
   const { canCopy, copy, copied, failed } = useCopyFeedback<"text">();
   return (
     <>
-      <p className="whitespace-pre-line rounded-lg bg-raised p-2 leading-relaxed text-fg">{text}</p>
+      <p className="whitespace-pre-line rounded-lg bg-raised px-[8px] py-2 leading-relaxed text-fg">{text}</p>
       {canCopy ? (
         <CardButton describedBy={title} label={copied ? bt("복사했어요", "Copied") : bt("복사하기", "Copy")} onClick={() => copy("text", text)} />
       ) : null}
@@ -132,14 +132,14 @@ function Card({ card, script, onAppendNote, onAppendCut, onReplaceDialogue, onDi
   const isCutAdded = newCut ? readScriptCuts(script).includes(newCut) : false;
 
   return (
-    <li className="flex flex-col gap-1.5 rounded-lg border border-line bg-panel/80 p-2">
+    <li className="flex flex-col gap-1.5 rounded-lg border border-line bg-panel/80 px-[8px] py-2">
       <div className="flex flex-wrap items-center gap-1.5">
         <strong className="text-fg">{heading || tagText}</strong>
         {heading && tagText ? <span className="rounded border border-line bg-raised px-1.5 py-0.5 text-fg-2">{tagText}</span> : null}
       </div>
       {originalLine ? <p className="border-l-2 border-line pl-2 text-fg-2">“{originalLine}”</p> : null}
       {text ? <CopyText text={text} title={heading || tagText} /> : null}
-      {newCut ? <p className="rounded-lg bg-raised p-2 leading-relaxed text-fg">{newCut}</p> : null}
+      {newCut ? <p className="rounded-lg bg-raised px-[8px] py-2 leading-relaxed text-fg">{newCut}</p> : null}
       {colors.length > 0 ? <Swatches colors={colors} title={heading} /> : null}
       <Details details={card.details} />
       {direction && directedCut !== null ? (
@@ -171,7 +171,7 @@ function Card({ card, script, onAppendNote, onAppendCut, onReplaceDialogue, onDi
           {rewrites.map((rewrite) => {
             const isUsed = dialogueCut !== null && replaceCutDialogue(script, dialogueCut, rewrite.text) === script;
             return (
-              <li key={rewrite.label[0]} className="flex flex-col gap-1 rounded-lg bg-raised p-2">
+              <li key={rewrite.label[0]} className="flex flex-col gap-1 rounded-lg bg-raised px-[8px] py-2">
                 <p><span className="font-semibold text-fg">{bt(...rewrite.label)}: </span>“{rewrite.text}”</p>
                 {dialogueCut === null ? null : (
                   <CardButton

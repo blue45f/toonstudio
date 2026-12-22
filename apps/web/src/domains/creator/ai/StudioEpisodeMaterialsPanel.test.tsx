@@ -73,6 +73,16 @@ describe("AI를 실행하기 전", () => {
     expect(parseMock).not.toHaveBeenCalled();
   });
 
+  it("글자를 키우면 칸 수가 줄고, 상자 옆 여백은 글자와 함께 커지지 않는다", async () => {
+    render(<Workspace />);
+    await make("four-panels");
+    expect(within(panel()).getByRole("tablist").className).toContain("auto-fit");
+    const growing = [panel(), ...panel().querySelectorAll("*")]
+      .flatMap((element) => [...element.classList])
+      .filter((name) => /^p[xlr]?-[\d.]+$/u.test(name));
+    expect(growing).toEqual([]);
+  });
+
   it("대본이 비어 있으면 만들 수 없고 이유를 알린다", () => {
     render(<Workspace script="" />);
     expect(runButton().disabled).toBe(true);

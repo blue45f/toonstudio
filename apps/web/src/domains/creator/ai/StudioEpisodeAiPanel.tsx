@@ -58,7 +58,7 @@ interface SavedResult {
 const useSavedResults = createOpenDocumentState<Readonly<Record<string, SavedResult>>>();
 
 const BUTTON = cn(
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50",
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-[12px] text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50",
   STUDIO_EASE,
   STUDIO_FOCUS_RING,
 );
@@ -158,11 +158,12 @@ export function StudioEpisodeAiPanel({
     );
   }
 
+  // 상자가 여러 겹이라 옆 여백은 px로 고정한다. rem이면 글자를 키운 좁은 화면에서 여백도 함께 커져 낱말이 중간에서 끊긴다.
   return (
     <section
       aria-labelledby={titleId}
       data-testid={panelTestId}
-      className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3 text-xs [overflow-wrap:anywhere] [word-break:keep-all]"
+      className="flex flex-col gap-2 rounded-xl border border-line bg-card px-[12px] py-3 text-xs [overflow-wrap:anywhere] [word-break:keep-all]"
     >
       <h4 id={titleId} className="flex items-center gap-1.5 font-bold text-fg">
         <Icon size={14} className="shrink-0 text-accent" aria-hidden />
@@ -177,7 +178,8 @@ export function StudioEpisodeAiPanel({
         return (
           <div key={groupId} className="flex flex-col gap-1">
             <p id={groupId} className={groups.length > 1 ? "font-semibold text-fg-2" : "sr-only"}>{bt(...group.label)}</p>
-            <div role="tablist" aria-labelledby={groupId} className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            {/* 한 칸의 최소 너비를 글자 크기로 정해, 글자를 키우면 칸 수가 줄고 낱말이 중간에서 끊기지 않는다. 최대 세 칸이다. */}
+            <div role="tablist" aria-labelledby={groupId} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(7.25rem,30%)),1fr))] gap-1.5">
               {group.tasks.map(({ id, label, note }) => {
                 const isActive = id === activeId;
                 return (
@@ -193,7 +195,7 @@ export function StudioEpisodeAiPanel({
                     onClick={() => setActiveId(id)}
                     onKeyDown={moveTab}
                     className={cn(
-                      "flex min-h-11 flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left",
+                      "flex min-h-11 flex-col items-start gap-0.5 rounded-lg border px-[10px] py-1.5 text-left",
                       isActive ? "border-accent bg-accent-soft text-fg" : "border-line bg-raised/40 text-fg-2 hover:bg-raised",
                       STUDIO_EASE,
                       STUDIO_FOCUS_RING,
@@ -213,7 +215,7 @@ export function StudioEpisodeAiPanel({
 
       <div
         {...studioWorkbenchTabPanelProps(idPrefix, activeId)}
-        className={cn("flex flex-col gap-2 rounded-lg border border-line bg-raised/40 p-2.5", STUDIO_FOCUS_RING)}
+        className={cn("flex flex-col gap-2 rounded-lg border border-line bg-raised/40 px-[10px] py-2.5", STUDIO_FOCUS_RING)}
       >
         <p className="leading-relaxed text-fg">{bt(...task.about)}</p>
         <div className="flex flex-wrap gap-1.5">
