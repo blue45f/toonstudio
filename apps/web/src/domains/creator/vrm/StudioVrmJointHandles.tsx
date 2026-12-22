@@ -15,8 +15,10 @@ import * as THREE from "three";
 
 import { studioVrmSceneLocalPointToWorld } from "./studio-vrm-ik-constraints";
 import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
+import { isTouchContextMenu, useStudioVrmJointHandleContacts } from "./useStudioVrmJointHandleContacts";
 
 import type { StudioVrmJointLimitProximity } from "./studio-vrm-joint-limit-proximity";
+import type { BeginStudioVrmJointHandleContact } from "./useStudioVrmJointHandleContacts";
 
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
@@ -556,6 +558,7 @@ function RotationHandle({
   hitTargetSize,
   rotationDegreesPerPixel,
   disabled,
+  beginContact,
   onSelect,
   onHoverBoneChange,
   onGesture,
@@ -571,6 +574,7 @@ function RotationHandle({
   hitTargetSize: number;
   rotationDegreesPerPixel?: number;
   disabled: boolean;
+  beginContact: BeginStudioVrmJointHandleContact;
   onSelect?: () => void;
   onHoverBoneChange?: StudioVrmJointHandlesProps["onHoverBoneChange"];
   onGesture?: StudioVrmJointHandlesProps["onBoneRotationGesture"];
@@ -579,7 +583,7 @@ function RotationHandle({
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const dragRef = useRef<RotationDragSession | null>(null);
-  const dragWindowCleanupRef = useRef<(() => void) | null>(null);
+  const endContactRef = useRef<(() => void) | null>(null);
   const previewFrameRef = useRef<number | null>(null);
   const scratchWorldRef = useRef(new THREE.Vector3());
   const [hovered, setHovered] = useState(false);
@@ -604,8 +608,8 @@ function RotationHandle({
     const previewFrame = previewFrameRef.current;
     previewFrameRef.current = null;
     if (previewFrame !== null) cancelAnimationFrame(previewFrame);
-    dragWindowCleanupRef.current?.();
-    dragWindowCleanupRef.current = null;
+    endContactRef.current?.();
+    endContactRef.current = null;
     const session = dragRef.current;
     dragRef.current = null;
     if (session) {
@@ -651,17 +655,17 @@ function RotationHandle({
     });
   };
 
-  const clearDragWindowFallbacks = () => {
-    const cleanup = dragWindowCleanupRef.current;
-    dragWindowCleanupRef.current = null;
-    cleanup?.();
+  const endContact = () => {
+    const end = endContactRef.current;
+    endContactRef.current = null;
+    end?.();
   };
 
   const finishDrag = (pointerId: number, cancelled: boolean) => {
     const session = dragRef.current;
     if (!session || session.pointerId !== pointerId) return;
     dragRef.current = null;
-    clearDragWindowFallbacks();
+    endContact();
     clearLongPressTimer(session);
     cancelPendingPreviewFrame();
     if (cancelled) session.pendingDelta = null;
@@ -681,7 +685,7 @@ function RotationHandle({
     const session = dragRef.current;
     if (!session || session.pointerId !== pointerId || session.didPreview) return;
     dragRef.current = null;
-    clearDragWindowFallbacks();
+    endContact();
     clearLongPressTimer(session);
     cancelPendingPreviewFrame();
     setDragging(false);
@@ -691,27 +695,6 @@ function RotationHandle({
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       navigator.vibrate(8);
     }
-  };
-
-  const installDragWindowFallbacks = () => {
-    clearDragWindowFallbacks();
-    const finishMatchingPointer = (event: PointerEvent) => {
-      const session = dragRef.current;
-      if (!session || event.pointerId !== session.pointerId) return;
-      finishDrag(event.pointerId, event.type === "pointercancel");
-    };
-    const finishOnWindowBlur = () => { const s = dragRef.current; if (s) finishDrag(s.pointerId, true); };
-    const finishOnVisibility = () => { if (document.visibilityState === "hidden") finishOnWindowBlur(); };
-    window.addEventListener("pointerup", finishMatchingPointer);
-    window.addEventListener("pointercancel", finishMatchingPointer);
-    window.addEventListener("blur", finishOnWindowBlur);
-    document.addEventListener("visibilitychange", finishOnVisibility);
-    dragWindowCleanupRef.current = () => {
-      window.removeEventListener("pointerup", finishMatchingPointer);
-      window.removeEventListener("pointercancel", finishMatchingPointer);
-      window.removeEventListener("blur", finishOnWindowBlur);
-      document.removeEventListener("visibilitychange", finishOnVisibility);
-    };
   };
 
   const handleKeyboardRotation = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -824,7 +807,7 @@ function RotationHandle({
           onContextMenu={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            if (disabled) return;
+            if (disabled || isTouchContextMenu(event.nativeEvent)) return;
             onSelect?.();
             onToggleLock?.();
           }}
@@ -853,7 +836,7 @@ function RotationHandle({
             dragRef.current = session;
             setDragging(session.rotationAllowed);
             onInteractionActiveChange?.(true);
-            installDragWindowFallbacks();
+            endContactRef.current = beginContact(event.nativeEvent, (cancelled) => { finishDrag(session.pointerId, cancelled); });
             if (supportsTouchLock) {
               session.longPressTimer = setTimeout(() => {
                 completeLongPressLock(session.pointerId);
@@ -900,10 +883,13 @@ function RotationHandle({
             schedulePendingPreview(session);
           }}
           onPointerUp={(event) => {
+            // 카메라에 넘긴 손가락을 핸들 위에서 떼면 카메라가 들어야 한다. 자기가 끄는 접촉만 가져간다.
+            if (dragRef.current?.pointerId !== event.pointerId) return;
             stopPointerEvent(event);
             finishDrag(event.pointerId, false);
           }}
           onPointerCancel={(event) => {
+            if (dragRef.current?.pointerId !== event.pointerId) return;
             stopPointerEvent(event);
             finishDrag(event.pointerId, true);
           }}
@@ -1018,6 +1004,7 @@ function Handle({
   keyboardStep,
   locked,
   disabled,
+  beginContact,
   onSelect,
   onToggleLock,
   onHoverBoneChange,
@@ -1038,6 +1025,7 @@ function Handle({
   keyboardStep: number;
   locked: boolean;
   disabled: boolean;
+  beginContact: BeginStudioVrmJointHandleContact;
   onSelect?: () => void;
   onToggleLock?: () => void;
   onHoverBoneChange?: StudioVrmJointHandlesProps["onHoverBoneChange"];
@@ -1048,7 +1036,7 @@ function Handle({
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const dragRef = useRef<DragSession | null>(null);
-  const dragWindowCleanupRef = useRef<(() => void) | null>(null);
+  const endContactRef = useRef<(() => void) | null>(null);
   const previewFrameRef = useRef<number | null>(null);
   const scratchWorldRef = useRef(new THREE.Vector3());
   const [hovered, setHovered] = useState(false);
@@ -1081,9 +1069,8 @@ function Handle({
     const previewFrame = previewFrameRef.current;
     previewFrameRef.current = null;
     if (previewFrame !== null) cancelAnimationFrame(previewFrame);
-    const cleanupWindowFallbacks = dragWindowCleanupRef.current;
-    dragWindowCleanupRef.current = null;
-    cleanupWindowFallbacks?.();
+    endContactRef.current?.();
+    endContactRef.current = null;
     const session = dragRef.current;
     dragRef.current = null;
     if (session) {
@@ -1147,10 +1134,10 @@ function Handle({
     });
   };
 
-  const clearDragWindowFallbacks = () => {
-    const cleanup = dragWindowCleanupRef.current;
-    dragWindowCleanupRef.current = null;
-    cleanup?.();
+  const endContact = () => {
+    const end = endContactRef.current;
+    endContactRef.current = null;
+    end?.();
   };
 
   const finishDrag = (pointerId: number, cancelled: boolean) => {
@@ -1159,7 +1146,7 @@ function Handle({
     // Claim completion before releasing capture or invoking callbacks. A synchronous
     // lostpointercapture and every late local/window event then become deterministic no-ops.
     dragRef.current = null;
-    clearDragWindowFallbacks();
+    endContact();
     clearLongPressTimer(session);
     cancelPendingPreviewFrame();
     if (cancelled) session.pendingWorld = null;
@@ -1186,7 +1173,7 @@ function Handle({
     const session = dragRef.current;
     if (!session || session.pointerId !== pointerId || session.didPreview) return;
     dragRef.current = null;
-    clearDragWindowFallbacks();
+    endContact();
     clearLongPressTimer(session);
     cancelPendingPreviewFrame();
     setDragging(false);
@@ -1196,27 +1183,6 @@ function Handle({
     if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
       navigator.vibrate(8);
     }
-  };
-
-  const installDragWindowFallbacks = () => {
-    clearDragWindowFallbacks();
-    const finishMatchingPointer = (event: PointerEvent) => {
-      const session = dragRef.current;
-      if (!session || event.pointerId !== session.pointerId) return;
-      finishDrag(event.pointerId, event.type === "pointercancel");
-    };
-    const finishOnWindowBlur = () => { const s = dragRef.current; if (s) finishDrag(s.pointerId, true); };
-    const finishOnVisibility = () => { if (document.visibilityState === "hidden") finishOnWindowBlur(); };
-    window.addEventListener("pointerup", finishMatchingPointer);
-    window.addEventListener("pointercancel", finishMatchingPointer);
-    window.addEventListener("blur", finishOnWindowBlur);
-    document.addEventListener("visibilitychange", finishOnVisibility);
-    dragWindowCleanupRef.current = () => {
-      window.removeEventListener("pointerup", finishMatchingPointer);
-      window.removeEventListener("pointercancel", finishMatchingPointer);
-      window.removeEventListener("blur", finishOnWindowBlur);
-      document.removeEventListener("visibilitychange", finishOnVisibility);
-    };
   };
 
   const handleKeyboardNudge = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -1329,7 +1295,7 @@ function Handle({
           onContextMenu={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            if (disabled) return;
+            if (disabled || isTouchContextMenu(event.nativeEvent)) return;
             onSelect?.();
             onToggleLock?.();
           }}
@@ -1362,7 +1328,7 @@ function Handle({
             dragRef.current = session;
             setDragging(session.dragAllowed);
             onInteractionActiveChange?.(true);
-            installDragWindowFallbacks();
+            endContactRef.current = beginContact(event.nativeEvent, (cancelled) => { finishDrag(session.pointerId, cancelled); });
             if (supportsTouchLock) {
               session.longPressTimer = setTimeout(() => {
                 completeLongPressLock(session.pointerId);
@@ -1408,10 +1374,13 @@ function Handle({
             schedulePendingPreview(session);
           }}
           onPointerUp={(event) => {
+            // 카메라에 넘긴 손가락을 핸들 위에서 떼면 카메라가 들어야 한다. 자기가 끄는 접촉만 가져간다.
+            if (dragRef.current?.pointerId !== event.pointerId) return;
             stopPointerEvent(event);
             finishDrag(event.pointerId, false);
           }}
           onPointerCancel={(event) => {
+            if (dragRef.current?.pointerId !== event.pointerId) return;
             stopPointerEvent(event);
             finishDrag(event.pointerId, true);
           }}
@@ -1489,6 +1458,7 @@ export function StudioVrmJointHandles({
   onInteractionActiveChange,
 }: StudioVrmJointHandlesProps) {
   const coarsePointer = useStudioVrmCoarsePointer();
+  const beginContact = useStudioVrmJointHandleContacts(visible);
   if (!visible) return null;
   const bindings = resolveStudioVrmJointNodeBindings(vrm?.humanoid);
   if (bindings.length === 0) return null;
@@ -1524,6 +1494,7 @@ export function StudioVrmJointHandles({
               hitTargetSize={hitTargetSize}
               rotationDegreesPerPixel={safeRotationDegreesPerPixel}
               disabled={disabled}
+              beginContact={beginContact}
               onSelect={() => onSelectBone?.(binding.bone)}
               onHoverBoneChange={onHoverBoneChange}
               onGesture={onBoneRotationGesture}
@@ -1547,6 +1518,7 @@ export function StudioVrmJointHandles({
             hitTargetSize={hitTargetSize}
             keyboardStep={safeKeyboardStep}
             disabled={disabled}
+            beginContact={beginContact}
             onSelect={() => onSelectBone?.(binding.bone)}
             onToggleLock={() => onToggleBoneLock?.(binding.bone)}
             onHoverBoneChange={onHoverBoneChange}
@@ -1578,6 +1550,7 @@ export function StudioVrmJointHandles({
             hitTargetSize={hitTargetSize}
             keyboardStep={safeKeyboardStep}
             disabled={disabled}
+            beginContact={beginContact}
             onSelect={() => onSelectPole?.(effector)}
             onToggleLock={() => onToggleBoneLock?.(effector)}
             onHoverBoneChange={onHoverBoneChange}
