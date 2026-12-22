@@ -26,6 +26,7 @@ import {
 } from "./competitor-comparison-data";
 import { buildCompetitorComparisonDocument } from "./technical-document-downloads";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -236,6 +237,19 @@ export function CompetitorComparisonPage() {
         action={{ label: locale === "ko" ? "그려 보기" : "Draw", to: "/studio/new", icon: ArrowRight }}
         more={more}
         moreLabel={locale === "ko" ? "더보기" : "More"}
+      />
+
+      <SurfaceTelemetryAudioHud
+        testId="competitor-comparison-telemetry-hud"
+        locale={locale}
+        title={locale === "ko" ? "도구 비교·시나리오 검증 분포" : "Tool comparison & scenario distribution"}
+        summaryBadge={locale === "ko" ? `${COMPETITOR_PROFILES.length}종 · ${COMPARISON_AXES.length}축` : `${COMPETITOR_PROFILES.length} tools · ${COMPARISON_AXES.length} axes`}
+        className="mb-3"
+        segments={[
+          { id: "criteria", label: locale === "ko" ? "실측 항목" : "Criteria", value: totalCriteria, tone: "good" },
+          { id: "scenarios", label: locale === "ko" ? "상황 시나리오" : "Scenarios", value: visibleScenarios.length, tone: "accent" },
+          { id: "boundaries", label: locale === "ko" ? "경계 고지" : "Boundaries", value: CURRENT_VS_TARGET_BOUNDARIES.length, tone: "cool" },
+        ]}
       />
 
       {/* 5축 비교 매트릭스: ●○ 기호로 읽는 첫 화면 */}

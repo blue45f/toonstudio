@@ -10,6 +10,8 @@
  *   - Marginal +1 worker wall-clock gain (`marginalAgentGainSec` = max(0, T(m_eff) - T(m_eff + 1)))
  *   - DAG theoretical speedup ceiling saturation (`dagSaturationPct` = round(100 * T_inf / T_M), 100 iff T_M === T_inf)
  *   - DAG speedup ceiling wall-clock headroom (`ceilingGapSec` = max(0, T_M - T_inf), 0 iff dagSaturationPct === 100)
+ *   - Realized parallel wall-clock savings (`realizedSaveSec` = max(0, T_1 - T_M), conservation: T_M + realizedSaveSec === T_1)
+ *   - Provisioned idle worker-slot capacity (`idleWorkerSlotSec` = max(0, M * T_M - T_1), conservation: T_1 + idleWorkerSlotSec === M * T_M)
  *   - Critical-path bottleneck duration dominance (`bottleneckSharePct` = round(100 * bottleneckDur / T_M))
  *   - Total non-critical float slack buffer (`totalSlackSec` = sum of packet slackSec)
  *   - Counterfactual 2-way sharding relief (`bottleneckLaneId`, `bottleneckReliefSec`)
@@ -314,6 +316,10 @@ function scheduleWavesAndComputeDagMetrics({
   const effectiveMaxConcurrency = steps.length > 0
     ? (concurrencyCapApplied !== null ? Math.min(maxConcurrency, concurrencyCapApplied) : maxConcurrency)
     : 1;
+  const realizedSaveSec = Math.max(0, seqSec - runningWallClockSec);
+  const idleWorkerSlotSec = (runningWallClockSec > 0 && effectiveMaxConcurrency > 0)
+    ? Math.max(0, effectiveMaxConcurrency * runningWallClockSec - seqSec)
+    : 0;
   const workerUtilizationPct = (runningWallClockSec > 0 && effectiveMaxConcurrency > 0)
     ? Math.min(100, Math.round((seqSec / (effectiveMaxConcurrency * runningWallClockSec)) * 100))
     : 0;
@@ -362,6 +368,8 @@ function scheduleWavesAndComputeDagMetrics({
     budgetUtilizationPct,
     estimatedSequentialSec: seqSec,
     estimatedWallClockSec: runningWallClockSec,
+    realizedSaveSec,
+    idleWorkerSlotSec,
     totalSlackSec,
     criticalPathLanes,
     readyLanes,

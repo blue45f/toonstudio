@@ -62,8 +62,8 @@ class FakeContext implements Office2dCanvas2D {
   rect(): void {}
   fill(): void { this.count("fill"); }
   stroke(): void {}
-  drawImage(): void { this.count("drawImage"); }
-  fillText(): void { this.count("fillText"); }
+  drawImage(..._args: unknown[]): void { this.count("drawImage"); }
+  fillText(..._args: unknown[]): void { this.count("fillText"); }
   measureText(text: string): TextMetrics {
     const width = text.length * 7;
     return { width, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2, actualBoundingBoxLeft: 0, actualBoundingBoxRight: width,
@@ -772,5 +772,111 @@ describe("Office2dRuntime", () => {
     run(0.05);
     expect(callbacks.onPeerSelect).not.toHaveBeenCalled();
     expect(runtime.extensions.comicBursts.at(-1)?.text).toContain("빈 좌석");
+  });
+
+  it("포인터 호버 시 오브젝트·동료·소품을 감지해 액션 힌트 알약을 그리고, 320ms 내 더블클릭 시 빠른 질주 대시(pathSprintActive)로 이동한다", () => {
+    const remotePeer = peer("peer-hover", 420, 1460);
+    const { runtime, run } = setup({ snapshot: snapshot([remotePeer]), reducedMotion: false });
+    runtime.start();
+    run(0.2);
+
+    const peerScreen = runtime.camera.worldToScreen({ x: 420, y: 1445 });
+    expect(runtime.hover(peerScreen.x, peerScreen.y)).toBe("peer");
+    expect(runtime.debugState().hoveredKind).toBe("peer");
+
+    const ctx = new FakeContext();
+    const textSpy = vi.spyOn(ctx, "fillText");
+    runtime.draw(ctx, 1);
+    expect(textSpy.mock.calls.some(([text]) => String(text).includes("프로필 보기"))).toBe(true);
+
+    runtime.clearHover();
+    expect(runtime.debugState().hoveredKind).toBeNull();
+
+    // 단일 클릭 시 일반 보행(pathSprintActive = false), 320ms 내 동일 구역 더블클릭 시 빠른 질주 대시(pathSprintActive = true)
+    const destScreen = runtime.camera.worldToScreen({ x: 500, y: 1500 });
+    runtime.tap(destScreen.x, destScreen.y);
+    expect(runtime.debugState().pathSprintActive).toBe(false);
+
+    run(0.08);
+    const destScreenSecond = runtime.camera.worldToScreen({ x: 505, y: 1500 });
+    runtime.tap(destScreenSecond.x, destScreenSecond.y);
+    expect(runtime.debugState().pathSprintActive).toBe(true);
+
+    // 목적지 도착 시 pathSprintActive가 자동으로 해제된다.
+    run(2.4);
+    expect(runtime.debugState().pathSprintActive).toBe(false);
+  });
+
+  it("커스텀 스프라이트 시트(avatarProfile.spriteSheet)가 활성화된 내 아바타를 실시간 시트 셀과 질주 잔상으로 렌더링한다", () => {
+    const customDataUrl = "data:image/png;base64,CUSTOM-AVATAR-SHEET";
+    const sheetImage = document.createElement("canvas");
+    sheetImage.width = 192;
+    sheetImage.height = 192;
+    const requestedUrls: string[] = [];
+    const bridge = new StudioVirtualSpaceEngineBridge();
+    let fakeNow = Date.UTC(2026, 9, 28, 3, 0, 0);
+    const runtime = new Office2dRuntime({
+      manifest: studioVirtualToonHqManifest(false),
+      bridge,
+      clock: () => fakeNow,
+      host: {
+        createSurface: () => null,
+        image: (url: string) => {
+          requestedUrls.push(url);
+          return url === customDataUrl ? sheetImage : null;
+        },
+        selfAvatarProfile: () => ({
+          skin: "oklch(0.91 0.05 55)",
+          hair: "oklch(0.31 0.05 25)",
+          hairHighlight: "oklch(0.56 0.12 25)",
+          outfit: "oklch(0.62 0.16 210)",
+          accent: "#14b8a6",
+          accessory: "beret",
+          hairStyle: "bob",
+          outfitStyle: "jacket",
+          expression: "smile",
+          spriteSheet: {
+            image: customDataUrl,
+            frameWidth: 48,
+            frameHeight: 48,
+            framesPerDirection: 4,
+            directionCount: 4,
+            anchorX: 0.5,
+            anchorY: 0.95,
+            offsetX: 0,
+            offsetY: 0,
+            frameRate: 8,
+            displayHeight: 128,
+          },
+        }),
+      },
+      selfIdentity: "me",
+      getSnapshot: () => snapshot(),
+      getSelfName: () => "나",
+      getSeatedActors: () => [],
+      getCallbacks: () => ({
+        onLocalState: () => undefined,
+        onInteract: () => undefined,
+        onPeerSelect: () => undefined,
+        onCancelFollow: () => undefined,
+      }),
+      getLanguage: () => "ko",
+      getReducedMotion: () => false,
+    });
+    runtime.setViewport(1280, 720);
+    runtime.start();
+    runtime.keyDown("ShiftLeft");
+    runtime.keyDown("KeyD");
+    for (let i = 0; i < 24; i += 1) {
+      fakeNow += 20;
+      runtime.frame(1 / 60);
+    }
+
+    const ctx = new FakeContext();
+    const drawImageSpy = vi.spyOn(ctx, "drawImage");
+    runtime.draw(ctx, 1);
+
+    expect(requestedUrls).toContain(customDataUrl);
+    expect(drawImageSpy.mock.calls.some(([img]) => img === sheetImage)).toBe(true);
   });
 });

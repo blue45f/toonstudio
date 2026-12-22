@@ -17,6 +17,7 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -611,6 +612,18 @@ export function PromoVideoLibraryPage() {
             </details>
           </div>
         </form>
+        <SurfaceTelemetryAudioHud
+          testId="promo-library-telemetry-hud"
+          locale={isKo ? "ko" : "en"}
+          title={bi("홍보 영상 클립 비율·표시 분포", "Promo clip ratio & window distribution")}
+          summaryBadge={bi(`${resultCount}/${PROMO_VIDEO_ITEMS.length}편`, `${resultCount}/${PROMO_VIDEO_ITEMS.length} clips`)}
+          className="mt-3"
+          segments={[
+            { id: "shorts", label: bi("세로 쇼츠", "Vertical shorts"), value: matchedItems.filter((item) => item.categoryId === "shorts").length, tone: "accent" },
+            { id: "wide", label: bi("가로·브랜드", "Landscape & brand"), value: matchedItems.filter((item) => item.categoryId !== "shorts").length, tone: "good" },
+            { id: "shown", label: bi("현재 렌더", "Rendered now"), value: renderedPromoCount, tone: "cool" },
+          ]}
+        />
       </header>
       {resultCount === 0 ? <section className="mk-shell promo-library__empty" aria-labelledby="promo-library-empty-title"><h2 id="promo-library-empty-title" className="mk-h2">{copy.emptyTitle}</h2><p className="mk-body">{copy.emptyBody}</p><button type="button" className="mk-button mk-button--primary min-h-11" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)}>{copy.resetFilter}</button></section> : null}
 

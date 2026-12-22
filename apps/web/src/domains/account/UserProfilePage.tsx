@@ -24,6 +24,7 @@ import Link from "@/shared/navigation/router-link";
 import { ReviewCard, useCommunityResource } from "@/domains/community/public/reviews";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { CoverImage } from "@/shared/components/cover-image";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { Stars } from "@/shared/components/ui/stars";
@@ -557,6 +558,19 @@ export function UserProfilePage() {
                 <dd className="numeral tnum text-2xl text-fg">{(profile?.series ?? 0).toLocaleString(document.documentElement.lang || undefined)}</dd>
               </div>
             </dl>
+            <SurfaceTelemetryAudioHud
+              className="mt-5"
+              testId="user-profile-telemetry-hud"
+              audioButtonTestId="user-profile-telemetry-audio-btn"
+              locale={locale === "en" ? "en" : "ko"}
+              title={bt("포트폴리오 활동 분포", "Portfolio activity distribution")}
+              summaryBadge={bt(`${distinctTitles}개 작품 감상`, `${distinctTitles} reviewed titles`)}
+              segments={[
+                { id: "works", label: bt("공개 작품", "Published works"), value: profile?.works ?? works.length, tone: "good" },
+                { id: "series", label: bt("연재 시리즈", "Series"), value: profile?.series ?? 0, tone: "accent" },
+                { id: "reviews", label: bt("작성 리뷰", "Reviews"), value: total, tone: "cool" },
+              ]}
+            />
           </section>
         </Container>
       </section>

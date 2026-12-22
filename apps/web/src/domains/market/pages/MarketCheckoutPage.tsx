@@ -37,7 +37,9 @@ import {
   resolveCreatorMarketplaceCloudLibraryAcquisitionTarget,
 } from "@/platform/creator-marketplace-client";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { loadTossPaymentsSdk } from "@/platform/toss-payments-sdk";
@@ -67,6 +69,7 @@ export function MarketCheckoutPage() {
 
 function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; readonly ownerId: string | null }) {
   const t = useBilingual("MarketCheckoutPage");
+  const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
   const location = useLocation();
   const navigate = useNavigate();
   const { data: session, ready, status } = useSession();
@@ -521,6 +524,17 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
             </div>
           ) : (
             <div className="space-y-5 pt-5">
+              <SurfaceTelemetryAudioHud
+                testId="market-checkout-telemetry-hud"
+                locale={isKo ? "ko" : "en"}
+                title={t("결제·권한 부여 검증 단계", "Checkout & entitlement verification")}
+                summaryBadge={quote.checkoutRequired ? t("유료 검증", "Paid check") : t("무료 검증", "Free check")}
+                segments={[
+                  { id: "quote", label: t("서버 견적", "Server quote"), value: 1, tone: "good" },
+                  { id: "consent", label: t("약관 동의", "Terms agreed"), value: !quote.checkoutRequired || accepted ? 1 : 0, tone: "accent" },
+                  { id: "order", label: t("주문 준비", "Order ready"), value: order ? 1 : 0, tone: "cool" },
+                ]}
+              />
               <section className="rounded-xl border border-line bg-panel p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div aria-hidden="true" className="relative hidden aspect-[16/10] w-28 shrink-0 overflow-hidden rounded-lg border border-line/70 sm:block">

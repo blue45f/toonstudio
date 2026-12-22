@@ -39,6 +39,8 @@ export const ENVELOPE_FORMAT_CHIP_KO: Readonly<Record<string, string>> = Object.
   "lighthouse-webvitals-json": "봉투 Lighthouse",
   "docker-buildkit-compose-log": "봉투 Docker BuildKit",
   "sentry-crashlytics-event-json": "봉투 Sentry·Crashlytics",
+  "kubernetes-kubectl-events-log": "봉투 Kubernetes",
+  "terraform-iac-plan-log": "봉투 Terraform IaC",
 });
 
 export const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.freeze([
@@ -361,6 +363,22 @@ export const SKILL_ROUTER_PRESETS: readonly SkillRouterPresetEntry[] = Object.fr
       includePlan: true,
     }),
   },
+  {
+    id: "k8s-tf-saved-idle",
+    labelKo: "K8s·Terraform·절감슬롯",
+    argsJson: JSON.stringify({
+      query: [
+        "NAME                          READY   STATUS             RESTARTS   AGE",
+        "studio-prisma-0               1/1     Running            0          4d",
+        "studio-sync-worker-7c9f8d-2k  0/1     CrashLoopBackOff   5          9m",
+        "Events:",
+        "  Warning  BackOff  12s  kubelet  SQLite WASM OPFS offline durability lock failure in apps/web/src/storage/opfs-sync.ts",
+      ].join("\n"),
+      topK: 3,
+      maxParallelAgents: 2,
+      includePlan: true,
+    }),
+  },
 ]);
 
 export const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
@@ -434,7 +452,7 @@ export const MCP_TOOL_CATALOG: readonly McpToolCatalogEntry[] = Object.freeze([
     name: "studio.skills.route",
     groupKo: "스킬 라우터 · DAG",
     descriptionKo:
-      "27종 구조화 봉투(Docker BuildKit·Sentry/Crashlytics·Xcode·Swift·Lighthouse·Gradle·Maven·의존성 감사·Go Test/GolangCI·Apple .ips·Pytest·Ruff/Pyright·ESLint/Biome·TSC·Vitest·Cargo·Playwright·GitLab CI·GitHub Actions·OTel·JUnit/TAP·NDJSON·SARIF·HTTP·JSON·YAML·XML 등)·스트랭글러 피그 및 피처 툼스톤 게이트·76종 코드 AST·51종 런타임 진단을 분석해 증분 직교 스킬과 상한 격차초·병목 점유율·한계 +1워커 절감초 LPT 워커 패킷 DAG를 서브밀리초로 합성해요.",
+      "29종 구조화 봉투(Kubernetes·Terraform IaC·Docker BuildKit·Sentry/Crashlytics·Xcode·Swift·Lighthouse·Gradle·Maven·의존성 감사·Go Test/GolangCI·Apple .ips·Pytest·Ruff/Pyright·ESLint/Biome·TSC·Vitest·Cargo·Playwright·GitLab CI·GitHub Actions·OTel·JUnit/TAP·NDJSON·SARIF·HTTP·JSON·YAML·XML 등)·링펜스 및 선셋 어댑터 게이트·80종 코드 AST·54종 런타임 진단을 분석해 증분 직교 스킬과 실측 절감초·유휴 슬롯초·상한 격차초·병목 점유율 LPT 워커 패킷 DAG를 서브밀리초로 합성해요.",
     sampleArgsJson: SKILL_ROUTER_PRESETS[0].argsJson,
   },
 ]);

@@ -6,6 +6,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { CoverImage } from "@/shared/components/cover-image";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { SectionArt } from "@/shared/components/section-art";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -361,6 +362,34 @@ export function AuthorsPage() {
           </div>
         ) : (
           <>
+            <SurfaceTelemetryAudioHud
+              className="mb-4"
+              testId="authors-telemetry-hud"
+              audioButtonTestId="authors-telemetry-audio-btn"
+              locale={isKo ? "ko" : "en"}
+              title={pickLang("수록 작가 매체 분포", "Catalog author medium distribution")}
+              summaryBadge={pickLang(`${formatNumber(filteredCount)}명 작가`, `${formatNumber(filteredCount)} authors`)}
+              segments={[
+                {
+                  id: "webtoon",
+                  label: pickLang("웹툰", "Webtoon"),
+                  value: filtered.filter((a) => Array.isArray(a?.types) && a.types.includes("webtoon")).length,
+                  tone: "accent",
+                },
+                {
+                  id: "webnovel",
+                  label: pickLang("웹소설", "Web novel"),
+                  value: filtered.filter((a) => Array.isArray(a?.types) && a.types.includes("webnovel")).length,
+                  tone: "cool",
+                },
+                {
+                  id: "visible",
+                  label: pickLang("화면 노출", "Rendered"),
+                  value: visible.length,
+                  tone: "good",
+                },
+              ]}
+            />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {visible.map((a, idx) => {
                 const safeName = typeof a?.name === "string" && a.name.trim() ? a.name.trim() : fallbackName;

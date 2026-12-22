@@ -8,6 +8,7 @@ import { SiteLinkCard } from "@/domains/legal/public/site-link-card";
 import { SiteShowMoreButton } from "@/domains/legal/public/site-rail";
 import { useShowMore } from "@/domains/legal/public/site-show-more";
 import { useApiResource } from "@/platform/use-api-resource";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -226,6 +227,18 @@ export function NewsPage() {
 
       {!loading && !error && items.length > 0 ? (
         <div className="mt-5 flex flex-col gap-3" data-news-filters="">
+          <SurfaceTelemetryAudioHud
+            testId="news-telemetry-hud"
+            audioButtonTestId="news-telemetry-audio-btn"
+            locale={locale}
+            title={bt("웹툰·웹소설 소식 분포", "Industry news feed distribution")}
+            summaryBadge={tab === "all" ? bt("전체 분야", "All categories") : bt(...CATEGORY_LABEL[tab])}
+            segments={[
+              { id: "matched", label: bt("일치 소식", "Matched"), value: filtered.length, tone: "accent" },
+              { id: "linked", label: bt("작품 연결", "Catalog-linked"), value: relatedMatchCount, tone: "good" },
+              { id: "visible", label: bt("현재 표시", "Visible now"), value: feed.visible, tone: "cool" },
+            ]}
+          />
           <SiteFilterChips
             chips={chips}
             value={tab}

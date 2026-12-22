@@ -14,6 +14,7 @@ import {
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { SectionArt } from "@/shared/components/section-art";
 import { Container } from "@/shared/components/section";
@@ -268,7 +269,21 @@ export function TagsPage() {
           ))}
         </div>
       ) : visible.length ? (
-        <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={b("태그 목록", "Tag list")}>
+        <>
+          <SurfaceTelemetryAudioHud
+            className="mt-4"
+            testId="tags-telemetry-hud"
+            audioButtonTestId="tags-telemetry-audio-btn"
+            locale={locale.startsWith("ko") ? "ko" : "en"}
+            title={b("태그 디렉터리 분포", "Tag directory distribution")}
+            summaryBadge={sort === "popular" ? b("인기순", "Popular") : b("이름순", "A–Z")}
+            segments={[
+              { id: "visible", label: b("표시 태그", "Shown tags"), value: visible.length, tone: "accent" },
+              { id: "remaining", label: b("잔여 태그", "Remaining"), value: Math.max(0, filtered.length - visible.length), tone: "cool" },
+              { id: "selected", label: b("조합 선택", "Combined"), value: selectedTags.length, tone: "good" },
+            ]}
+          />
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={b("태그 목록", "Tag list")}>
           {visible.map(({ tag, count }) => {
             const isSelected = selectedTags.includes(tag);
             const atLimit = !isSelected && selectedTags.length >= MAX_COMBINED_TAGS;
@@ -324,7 +339,8 @@ export function TagsPage() {
               </li>
             );
           })}
-        </ul>
+          </ul>
+        </>
       ) : (
         <div className="mt-5 rounded-2xl border border-dashed border-line-strong bg-panel/50 p-8 text-center">
           <Hash size={28} className="mx-auto text-accent" aria-hidden="true" />

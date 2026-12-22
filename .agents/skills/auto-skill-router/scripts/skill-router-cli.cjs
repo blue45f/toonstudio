@@ -1,6 +1,6 @@
 'use strict';
 /**
- * skill-router-cli.cjs: Modular CLI runner for SKR4+ v6.2.0 (`build`, `route`, `plan`, `explain`,
+ * skill-router-cli.cjs: Modular CLI runner for SKR4+ v6.3.0 (`build`, `route`, `plan`, `explain`,
  * `eval`, `bench`, `mcp`, `stream`, `daemon`). Extracted to keep `skill-router.cjs` compact.
  */
 const fs = require('node:fs');
@@ -96,14 +96,16 @@ function runRouterCli(argv, deps) {
     }
     if (wantPlan && executionPlan.length > 0) {
       const readyStr = activationBundle.readyLanes && activationBundle.readyLanes.length > 0 ? ` | ready=[${activationBundle.readyLanes.join(',')}]` : '';
-      const etaStr = activationBundle.estimatedWallClockSec ? ` | eta=~${activationBundle.estimatedWallClockSec}s (seq=~${activationBundle.estimatedSequentialSec}s)` : '';
+      const savedStr = activationBundle.realizedSaveSec ? `, saved=-${activationBundle.realizedSaveSec}s` : '';
+      const etaStr = activationBundle.estimatedWallClockSec ? ` | eta=~${activationBundle.estimatedWallClockSec}s (seq=~${activationBundle.estimatedSequentialSec}s${savedStr})` : '';
       const budgetStr = activationBundle.contextBudgetTokens ? ` | budget=${activationBundle.contextBudgetTokens} (${activationBundle.budgetUtilizationPct}%)` : '';
       const gainStr = activationBundle.marginalAgentGainSec ? `, +1agent=-${activationBundle.marginalAgentGainSec}s` : '';
       const gapStr = activationBundle.ceilingGapSec ? `, gap=-${activationBundle.ceilingGapSec}s` : '';
       const optAgStr = activationBundle.recommendedParallelAgents ? `, opt-agents=${activationBundle.recommendedParallelAgents}${gainStr}${gapStr}` : '';
       const capStr = activationBundle.concurrencyCapApplied ? ` (cap=${activationBundle.concurrencyCapApplied}${optAgStr})` : (optAgStr ? ` (opt-agents=${activationBundle.recommendedParallelAgents})` : '');
       const slackStr = activationBundle.totalSlackSec ? `, slack=${activationBundle.totalSlackSec}s` : '';
-      const utilStr = activationBundle.workerUtilizationPct ? ` | util=${activationBundle.workerUtilizationPct}% (skew=${activationBundle.workerLoadSkewPct ?? 0}%, crit-work=${activationBundle.criticalPathWorkSharePct ?? 100}%${slackStr})` : '';
+      const idleStr = activationBundle.idleWorkerSlotSec ? `, idle-slot=${activationBundle.idleWorkerSlotSec}s` : '';
+      const utilStr = activationBundle.workerUtilizationPct ? ` | util=${activationBundle.workerUtilizationPct}% (skew=${activationBundle.workerLoadSkewPct ?? 0}%, crit-work=${activationBundle.criticalPathWorkSharePct ?? 100}%${slackStr}${idleStr})` : '';
       const shareStr = activationBundle.bottleneckSharePct ? `, share=${activationBundle.bottleneckSharePct}%` : '';
       const reliefStr = activationBundle.bottleneckReliefSec ? `, relief=-${activationBundle.bottleneckReliefSec}s` : '';
       const bneckStr = activationBundle.bottleneckLaneId ? ` | bottleneck=${activationBundle.bottleneckLaneId} (serial=${activationBundle.serialFractionPct ?? 0}%, barriers=${activationBundle.handoffBarrierCount ?? 0}${shareStr}${reliefStr})` : '';

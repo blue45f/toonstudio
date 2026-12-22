@@ -22,9 +22,10 @@ import { useCharacterShaperEditorEntry } from "./character-platform/sculpt-works
 
 import "./scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, useBilingual, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import {
   useDocumentTitle,
@@ -137,6 +138,18 @@ export function CharacterShaperLandingPage() {
       />
       <CharacterShaperLandingSteps />
       <section className="mx-auto max-w-7xl space-y-4 px-4 pb-6 pt-4 sm:px-6">
+        <SurfaceTelemetryAudioHud
+          testId="character-sculpt-telemetry-hud"
+          audioButtonTestId="character-sculpt-telemetry-audio-btn"
+          locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+          title={bt("3D 캐릭터 작업실 파이프라인 구성", "3D character studio pipeline readiness")}
+          summaryBadge={webglStatus === "unsupported" || editor.webglBlocked ? bt("WebGL 점검 필요", "Check WebGL") : bt("브라우저 즉시 실행", "Zero-install WebGL")}
+          segments={[
+            { id: "steps", label: bt("제작 단계", "Workflow steps"), value: 5, tone: "accent" },
+            { id: "exports", label: bt("출고 포맷", "Layer formats"), value: 2, tone: "good" },
+            { id: "quick", label: bt("빠른 초안 도구", "Quick setup"), value: unifiedWorkbenchOpen || activeSection === "quick-setup" ? 1 : 0, tone: "cool" },
+          ]}
+        />
         <div className="flex flex-wrap items-center justify-end gap-2">
           <button
             type="button"

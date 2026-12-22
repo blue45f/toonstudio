@@ -278,10 +278,10 @@ export class Office2dSpriteStore<TImage extends Office2dImageSource = HTMLImageE
     return this.images.get(url) ?? null;
   }
 
-  /** 다른 참가자가 고른 제작진의 실제 자세가 화면에 보일 때 그 시트만 한 번 요청한다. */
+  /** 다른 참가자가 고른 제작진의 실제 자세나 커스텀 스프라이트 data URL이 화면에 보일 때 그 시트만 한 번 요청한다. */
   getForDisplay(url: string): TImage | null {
     const image = this.get(url);
-    if (!image && ON_DEMAND_CREW_SHEETS.has(url) && !this.images.has(url) && !this.pending.has(url)) {
+    if (!image && (ON_DEMAND_CREW_SHEETS.has(url) || url.startsWith("data:image/")) && !this.images.has(url) && !this.pending.has(url)) {
       void this.load(url);
     }
     return image;

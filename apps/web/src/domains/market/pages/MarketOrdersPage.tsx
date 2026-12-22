@@ -27,6 +27,7 @@ import { buildMarketOrdersCsv } from "../models/market-orders-csv";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -427,6 +428,20 @@ export function MarketOrdersPage() {
               </dd>
             </div>
           </dl>
+
+          <SurfaceTelemetryAudioHud
+            testId="market-orders-telemetry-hud"
+            locale={isKo ? "ko" : "en"}
+            title={t("주문 상태 분포", "Order status distribution")}
+            summaryBadge={t(`전체 ${summary.totalCount}건`, `${summary.totalCount} orders`)}
+            className="mt-4"
+            segments={[
+              { id: "done", label: t("결제 완료", "Paid"), value: summary.completedCount, tone: "good" },
+              { id: "pending", label: t("결제 대기", "Pending"), value: summary.pendingCount, tone: "accent" },
+              { id: "refund", label: t("부분 환불", "Partial refund"), value: summary.partiallyRefundedCount, tone: "cool" },
+              { id: "canceled", label: t("취소·실패", "Canceled"), value: summary.canceledCount, tone: summary.canceledCount > 0 ? "warn" : "muted" },
+            ]}
+          />
 
           <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-line bg-panel p-3.5 lg:flex-row lg:items-center lg:justify-between">
             <div

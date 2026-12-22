@@ -46,6 +46,7 @@ import { getCurrentUserId } from "@/platform/creator-client";
 import { getMyProfileForEditing, updateMyProfile } from "@/platform/me-client";
 import { AvatarUploader } from "@/shared/components/avatar-uploader";
 import { MySpaceModuleChrome } from "@/shared/components/my-space-module-chrome";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
@@ -323,20 +324,23 @@ function ProfileTab({ userId }: { userId: string }) {
           </div>
         )}
         <div className="account-profile-jumps" role="group" aria-label={bi("프로필 편집 이동", "Jump to profile section")}>
-          <button type="button" onClick={() => jump("profile-photo-title")} aria-controls="profile-photo-title">
-            {bi("사진", "Photo")}
-          </button>
-          <button type="button" onClick={() => jump("profile-name")} aria-controls="profile-name" disabled={editingDisabled}>
-            {bi("이름·소개", "Name and bio")}
-          </button>
-          <button type="button" onClick={() => jump("profile-role")} aria-controls="profile-role">
-            {bi("직무·협업", "Roles")}
-          </button>
-          <button type="button" onClick={() => jump("profile-preview-title")} aria-controls="profile-preview-title">
-            {bi("미리보기", "Preview")}
-            <ChevronRight size={15} aria-hidden />
-          </button>
+          <button type="button" onClick={() => jump("profile-photo-title")} aria-controls="profile-photo-title">{bi("사진", "Photo")}</button>
+          <button type="button" onClick={() => jump("profile-name")} aria-controls="profile-name" disabled={editingDisabled}>{bi("이름·소개", "Name and bio")}</button>
+          <button type="button" onClick={() => jump("profile-role")} aria-controls="profile-role">{bi("직무·협업", "Roles")}</button>
+          <button type="button" onClick={() => jump("profile-preview-title")} aria-controls="profile-preview-title">{bi("미리보기", "Preview")}<ChevronRight size={15} aria-hidden /></button>
         </div>
+        <SurfaceTelemetryAudioHud
+          testId="account-profile-telemetry-hud"
+          audioButtonTestId="account-profile-telemetry-audio-btn"
+          locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+          title={bi("공개 프로필 구성 완성도", "Public profile completeness")}
+          summaryBadge={dirty ? bi("변경 사항 있음", "Modified") : bi("저장 완료 상태", "Synced")}
+          segments={[
+            { id: "core", label: bi("기본 항목", "Core fields"), value: [name.trim(), bio.trim(), image].filter(Boolean).length, tone: "good" },
+            { id: "roles", label: bi("직무·전문", "Roles & specialties"), value: (creatorRoleProfile.primaryRole ? 1 : 0) + (creatorRoleProfile.secondaryRoles?.length ?? 0) + (creatorRoleProfile.specialties?.length ?? 0), tone: "accent" },
+            { id: "pending", label: bi("미저장 변경", "Pending edits"), value: dirty ? 1 : 0, tone: dirty ? "warn" : "cool" },
+          ]}
+        />
         <section className="rounded-2xl border border-line bg-panel/40 p-5">
           <h2 id="profile-photo-title" tabIndex={-1} className="mb-1 text-sm font-semibold text-fg">{t("account.profile.photoTitle")}</h2>
           <p className="mb-4 text-[0.78rem] leading-relaxed text-fg-2">{t("account.profile.photoDesc")}</p>

@@ -44,11 +44,19 @@ const TONE_DOT: Readonly<Record<SurfaceTelemetryTone, string>> = {
   muted: "bg-fg-3",
 };
 
+const TONE_CHORDS: Readonly<Record<SurfaceTelemetryTone, readonly number[]>> = {
+  good: [523.25, 659.25, 783.99, 987.77],
+  accent: [523.25, 659.25, 783.99, 1046.5],
+  cool: [493.88, 659.25, 739.99, 987.77],
+  warn: [440, 554.37, 659.25],
+  muted: [440, 523.25, 659.25],
+};
+
 function safeMetric(raw: number): number {
   return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
 }
 
-function playTelemetryChord(hasWarn: boolean): void {
+function playTelemetryChord(dominantTone: SurfaceTelemetryTone, hasWarn: boolean): void {
   if (typeof window === "undefined") return;
   const AudioCtx =
     window.AudioContext ??
@@ -57,23 +65,23 @@ function playTelemetryChord(hasWarn: boolean): void {
   try {
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
-    const freqs = hasWarn ? [440, 554.37, 659.25] : [523.25, 659.25, 783.99];
+    const freqs = hasWarn ? TONE_CHORDS.warn : TONE_CHORDS[dominantTone];
     freqs.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(freq, now + idx * 0.06);
-      gain.gain.setValueAtTime(0.0001, now + idx * 0.06);
-      gain.gain.exponentialRampToValueAtTime(0.042, now + idx * 0.06 + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.06 + 0.155);
+      osc.type = hasWarn ? "sawtooth" : "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+      gain.gain.setValueAtTime(0.0001, now + idx * 0.055);
+      gain.gain.exponentialRampToValueAtTime(hasWarn ? 0.032 : 0.042, now + idx * 0.055 + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.16);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + idx * 0.06);
-      osc.stop(now + idx * 0.06 + 0.175);
+      osc.start(now + idx * 0.055);
+      osc.stop(now + idx * 0.055 + 0.18);
     });
     window.setTimeout(() => {
       void ctx.close().catch(() => undefined);
-    }, 440);
+    }, 480);
   } catch {
     // Ignore unsupported Web Audio environments
   }
@@ -95,6 +103,8 @@ export function SurfaceTelemetryAudioHud({
   const ko = locale === "ko";
   const [speaking, setSpeaking] = useState(false);
   const [pulseKey, setPulseKey] = useState(0);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -113,7 +123,26 @@ export function SurfaceTelemetryAudioHud({
   }));
 
   const totalValue = normalized.reduce((acc, item) => acc + item.safeValue, 0);
+  const positiveCount = normalized.filter((item) => item.safeValue > 0).length;
   const hasWarn = normalized.some((item) => item.tone === "warn" && item.safeValue > 0);
+  const dominantSegment = normalized.reduce<(typeof normalized)[number] | null>(
+    (best, item) => (!best || item.safeValue > best.safeValue ? item : best),
+    null,
+  );
+  const activeFocusId = hoveredId ?? pinnedId;
+  const focusedSegment = activeFocusId
+    ? normalized.find((item) => item.id === activeFocusId) ?? null
+    : null;
+  const pinnedSegment = pinnedId
+    ? normalized.find((item) => item.id === pinnedId) ?? null
+    : null;
+
+  const sharePercent = (safeVal: number): number =>
+    totalValue > 0 ? Math.round((safeVal / totalValue) * 100) : 0;
+
+  const togglePin = (id: string) => {
+    setPinnedId((prev) => (prev === id ? null : id));
+  };
 
   const handleAudioBrief = () => {
     if (timerRef.current !== null) {
@@ -128,18 +157,25 @@ export function SurfaceTelemetryAudioHud({
       return;
     }
 
-    playTelemetryChord(hasWarn);
+    const chordTone = pinnedSegment?.tone ?? dominantSegment?.tone ?? "accent";
+    playTelemetryChord(chordTone, pinnedSegment ? pinnedSegment.tone === "warn" : hasWarn);
     setPulseKey((prev) => prev + 1);
     setSpeaking(true);
 
     const breakdown = normalized
-      .map((item) => `${item.label} ${item.safeValue.toLocaleString()}${item.unit ?? ""}`)
+      .map((item) => {
+        const pctSuffix = totalValue > 0 && normalized.length >= 2 ? ` (${sharePercent(item.safeValue)}%)` : "";
+        return `${item.label} ${item.safeValue.toLocaleString()}${item.unit ?? ""}${pctSuffix}`;
+      })
       .join(", ");
+    const pinnedLead =
+      pinnedSegment && totalValue > 0
+        ? ko
+          ? `${pinnedSegment.label} 집중 ${pinnedSegment.safeValue.toLocaleString()}${pinnedSegment.unit ?? ""} (${sharePercent(pinnedSegment.safeValue)}%). `
+          : `Focus ${pinnedSegment.label} ${pinnedSegment.safeValue.toLocaleString()}${pinnedSegment.unit ?? ""} (${sharePercent(pinnedSegment.safeValue)}%). `
+        : "";
     const script =
-      speechText ??
-      (ko
-        ? `${title}${summaryBadge ? ` (${summaryBadge})` : ""}: ${breakdown}.`
-        : `${title}${summaryBadge ? ` (${summaryBadge})` : ""}: ${breakdown}.`);
+      speechText ?? `${pinnedLead}${title}${summaryBadge ? ` (${summaryBadge})` : ""}: ${breakdown}.`;
 
     if (
       typeof window !== "undefined" &&
@@ -164,6 +200,7 @@ export function SurfaceTelemetryAudioHud({
   };
 
   let cursorX = 0;
+  let renderedPositiveIdx = 0;
 
   return (
     <div
@@ -180,6 +217,15 @@ export function SurfaceTelemetryAudioHud({
           {summaryBadge ? (
             <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg-2">
               {summaryBadge}
+            </span>
+          ) : null}
+          {focusedSegment && totalValue > 0 ? (
+            <span
+              data-testid={`${testId}-spotlight`}
+              data-pinned={pinnedId === focusedSegment.id ? "true" : undefined}
+              className="rounded-full border border-accent/35 bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent"
+            >
+              {focusedSegment.label} · {sharePercent(focusedSegment.safeValue)}%
             </span>
           ) : null}
         </span>
@@ -218,17 +264,27 @@ export function SurfaceTelemetryAudioHud({
         ) : (
           normalized.map((item) => {
             if (item.safeValue <= 0) return null;
-            const width = (item.safeValue / totalValue) * 360;
+            const rawWidth = (item.safeValue / totalValue) * 360;
             const x = cursorX;
-            cursorX += width;
+            cursorX += rawWidth;
+            renderedPositiveIdx += 1;
+            const hasGapAfter = positiveCount > 1 && renderedPositiveIdx < positiveCount;
+            const drawWidth = Math.max(2, hasGapAfter ? rawWidth - 1.5 : rawWidth);
+            const dimmed = activeFocusId !== null && activeFocusId !== item.id;
             return (
               <rect
                 key={item.id}
                 x={x}
                 y={0}
-                width={Math.max(3, width)}
+                rx={1.5}
+                width={drawWidth}
                 height={10}
                 fill={TONE_FILL[item.tone]}
+                opacity={dimmed ? 0.34 : 1}
+                className="cursor-pointer"
+                onClick={() => togglePin(item.id)}
+                onPointerEnter={() => setHoveredId(item.id)}
+                onPointerLeave={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
               />
             );
           })
@@ -236,16 +292,35 @@ export function SurfaceTelemetryAudioHud({
       </svg>
 
       <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-fg-2">
-        {normalized.map((item) => (
-          <span key={item.id} className="inline-flex items-center gap-1.5 tabular-nums">
-            <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", TONE_DOT[item.tone])} />
-            <span>{item.label}</span>
-            <strong className="text-fg">
-              {item.safeValue.toLocaleString()}
-              {item.unit ?? ""}
-            </strong>
-          </span>
-        ))}
+        {normalized.map((item) => {
+          const dimmed = activeFocusId !== null && activeFocusId !== item.id;
+          const isPinned = pinnedId === item.id;
+          return (
+            <span
+              key={item.id}
+              data-segment-id={item.id}
+              data-pinned={isPinned ? "true" : undefined}
+              onClick={() => togglePin(item.id)}
+              onPointerEnter={() => setHoveredId(item.id)}
+              onPointerLeave={() => setHoveredId((prev) => (prev === item.id ? null : prev))}
+              className={cn(
+                "inline-flex cursor-pointer select-none items-center gap-1.5 rounded-md px-1 py-0.5 tabular-nums transition-[opacity,background-color] motion-reduce:transition-none",
+                isPinned && "bg-accent-soft/75 text-fg ring-1 ring-accent/35",
+                dimmed && "opacity-45",
+              )}
+            >
+              <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", TONE_DOT[item.tone])} />
+              <span>{item.label}</span>
+              <strong className="text-fg">
+                {item.safeValue.toLocaleString()}
+                {item.unit ?? ""}
+              </strong>
+              {totalValue > 0 && normalized.length >= 2 ? (
+                <span className="text-[11px] text-fg-3">{sharePercent(item.safeValue)}%</span>
+              ) : null}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

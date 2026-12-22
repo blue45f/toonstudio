@@ -1,41 +1,43 @@
 import "./catalog-page-controls.css";
 import "./ranking-page-density.css";
-import { Calculator, Compass, GitCompare, HelpCircle, Pause, PenLine, Play, Trophy, type LucideIcon } from "lucide-react";
+import { Calculator, Check, ChevronDown, Compass, GitCompare, HelpCircle, PenLine, Share2, Trophy } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import type { PlatformId } from "@/shared/lib/types";
 import type { RankingResponse } from "@/shared/components/ranking-board-types";
+import type { PlatformId } from "@/shared/lib/types";
 
 import { DiscoverHubNavTabs } from "./DiscoverHubNavTabs";
-import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import { useInstallLocalSearchBridge, useLocalCatalogFallback } from "./local-catalog-fallback";
 import { AvailabilityDots } from "@/shared/components/availability";
 import { CoverCard } from "@/shared/components/cover-card";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { RankingBoard } from "@/shared/components/ranking-board";
 import { RankingMethod } from "@/shared/components/ranking-method";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { ScoreBreakdown } from "@/shared/components/score-breakdown";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
-import { SharePageButton } from "@/shared/components/share-page-button";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
-import { SpectacleCountUp } from "@/shared/showcase-ui/ShowcaseCountUp";
 import { useApiResource } from "@/platform/use-api-resource";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
-import { PLATFORM_LIST } from "@/shared/lib/platforms";
-import { PERIODS, RANK_AXES, type RankAxis, type RankPeriod, type RankedTitle } from "@/shared/lib/ranking";
 import {
   formatI18nTemplate,
+  getActiveI18nLocale,
   useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { PLATFORM_LIST } from "@/shared/lib/platforms";
+import { PERIODS, RANK_AXES, type RankAxis, type RankPeriod, type RankedTitle } from "@/shared/lib/ranking";
 import Link from "@/shared/navigation/router-link";
 import {
   armTitleCoverTransition,
   canUseSafeCoverViewTransition,
 } from "@/shared/navigation/title-cover-transition-name";
-import { useInstallLocalSearchBridge, useLocalCatalogFallback } from "./local-catalog-fallback";
+import { SpectacleCountUp } from "@/shared/showcase-ui/ShowcaseCountUp";
 
 type RankingDomainPigment = "draw" | "3d" | "character" | "market" | "collab";
 
@@ -68,29 +70,6 @@ const MEDAL_CRESTS: readonly {
   { tierKo: "3위 브론즈", tierEn: "#3 Bronze", domain: "draw" },
 ];
 
-const GUIDE_STEPS: readonly {
-  readonly id: string;
-  readonly timeSec: number;
-  readonly label: readonly [string, string];
-}[] = [
-  { id: "axes", timeSec: 0.45, label: ["8대 관점 전환", "Switch 8 axes"] },
-  { id: "podium", timeSec: 1.85, label: ["포디움 신호 비교", "Inspect podium"] },
-  { id: "compare", timeSec: 3.25, label: ["맞비교·산식 확인", "Compare & formula"] },
-];
-
-/** 랭킹을 보고 난 뒤 이어지는 다음 행동 — 막다른 화면이 되지 않게 탐색·비교·커뮤니티로 잇는다. */
-const NEXT_STEPS: readonly {
-  readonly href: string;
-  readonly icon: LucideIcon;
-  readonly domain: RankingDomainPigment;
-  readonly title: readonly [string, string];
-  readonly body: readonly [string, string];
-}[] = [
-  { href: "/explore", icon: Compass, domain: "3d", title: ["조건으로 탐색", "Explore by filters"], body: ["장르·태그·상태로 후보를 좁혀요", "Narrow candidates by genre, tag and status"] },
-  { href: "/compare", icon: GitCompare, domain: "character", title: ["두 작품 비교", "Compare two"], body: ["고민되는 두 작품의 지표를 나란히", "Put two stories' signals side by side"] },
-  { href: "/community", icon: Trophy, domain: "collab", title: ["작품 이야기 나누기", "Talk about stories"], body: ["순위 속 작품의 감상을 나눠요", "Share impressions of ranked stories"] },
-];
-
 function PodiumMedalCrest({ rank, idx }: { readonly rank: number; readonly idx: number }) {
   const bt = useBilingual("RankingPage");
   const crest = MEDAL_CRESTS[idx] ?? MEDAL_CRESTS[2]!;
@@ -113,139 +92,6 @@ function PodiumMedalCrest({ rank, idx }: { readonly rank: number; readonly idx: 
       </span>
       <span className="sr-only">{bt(crest.tierKo, crest.tierEn)}</span>
     </span>
-  );
-}
-
-function RankingVisualGuideCard({ domain }: { readonly domain: RankingDomainPigment }) {
-  const bt = useBilingual("RankingPage");
-  const pigment = DOMAIN_PIGMENTS[domain];
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [activeStep, setActiveStep] = useState(0);
-  const [reducedMotion, setReducedMotion] = useState(false);
-  const [playing, setPlaying] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      setReducedMotion(mq.matches);
-      if (mq.matches && videoRef.current) {
-        videoRef.current.pause();
-        setPlaying(false);
-      }
-    };
-    sync();
-    mq.addEventListener?.("change", sync);
-    return () => mq.removeEventListener?.("change", sync);
-  }, []);
-
-  const jumpToStep = (index: number) => {
-    setActiveStep(index);
-    const node = videoRef.current;
-    const target = GUIDE_STEPS[index];
-    if (node && target && !reducedMotion) {
-      try {
-        node.currentTime = target.timeSec;
-      } catch {
-        // 메타데이터 로드 전에는 현재 위치만 갱신한다.
-      }
-    }
-  };
-
-  const togglePlayback = () => {
-    const node = videoRef.current;
-    if (!node || reducedMotion) return;
-    if (node.paused) {
-      void node.play?.().then(() => setPlaying(true)).catch(() => setPlaying(false));
-    } else {
-      node.pause();
-      setPlaying(false);
-    }
-  };
-
-  return (
-    <aside
-      data-testid="ranking-visual-guide"
-      data-spectrum-domain={domain}
-      aria-label={bt("랭킹 차트 시각 가이드", "Ranking chart visual guide")}
-      style={{
-        "--spectrum-domain-pigment": pigment.main,
-        "--spectrum-domain-pigment-soft": pigment.soft,
-        "--spectrum-domain-pigment-border": pigment.border,
-      } as CSSProperties}
-      className="atelier-chromatic-card my-4 grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-center"
-    >
-      <div className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold text-fg"
-            style={{ borderColor: pigment.border, backgroundColor: pigment.soft }}
-          >
-            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ backgroundColor: pigment.main }} />
-            {bt("차트 활용 가이드", "Chart guide")}
-          </span>
-          <strong className="text-sm font-semibold text-fg [word-break:keep-all]">
-            {bt("관점을 바꾸며 순위 근거를 바로 비교해요", "Switch perspectives and inspect score signals directly")}
-          </strong>
-        </div>
-        <div role="group" aria-label={bt("차트 가이드 구간", "Chart guide steps")} className="flex flex-wrap gap-2">
-          {GUIDE_STEPS.map((step, index) => (
-            <button
-              key={step.id}
-              type="button"
-              aria-pressed={activeStep === index}
-              onClick={() => jumpToStep(index)}
-              className="atelier-kinetic-pill min-h-11 px-3 text-xs font-semibold text-fg [word-break:keep-all]"
-            >
-              <span className="font-display tabular-nums" style={{ color: pigment.main }}>0{index + 1}</span>
-              <span>{bt(...step.label)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="relative overflow-hidden rounded-xl border border-line bg-panel">
-        {reducedMotion ? (
-          <div className="aspect-video w-full overflow-hidden">
-            <img
-              src="/brand/page-guides/ranking-charts-steps.webp"
-              alt={bt("랭킹 차트 3단계 안내 프레임", "Three-step ranking chart guide frame")}
-              width={2880}
-              height={540}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-              style={{ objectPosition: `${activeStep * 50}% 50%` }}
-            />
-          </div>
-        ) : (
-          <div className="relative aspect-video w-full">
-            <video
-              ref={videoRef}
-              src="/brand/page-guides/ranking-charts.mp4"
-              preload="metadata"
-              muted
-              playsInline
-              loop
-              width={960}
-              height={540}
-              aria-label={bt("랭킹 차트 조작 안내 영상", "Ranking chart motion guide video")}
-              onPlay={() => setPlaying(true)}
-              onPause={() => setPlaying(false)}
-              className="h-full w-full object-cover"
-            />
-            <button
-              type="button"
-              onClick={togglePlayback}
-              aria-label={playing ? bt("가이드 영상 일시정지", "Pause guide video") : bt("가이드 영상 재생", "Play guide video")}
-              className="absolute bottom-2 right-2 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-card/90 px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
-              <span>{playing ? bt("정지", "Pause") : bt("미리보기", "Preview")}</span>
-            </button>
-          </div>
-        )}
-      </div>
-    </aside>
   );
 }
 
@@ -455,6 +301,15 @@ export function RankingPage() {
   useInstallLocalSearchBridge();
   const bt = useBilingual("RankingPage");
   const [searchParams, setSearchParams] = useSearchParams();
+  const [copiedShare, setCopiedShare] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
   const axis: RankAxis =
     RANK_AXES.find((entry) => entry.key === searchParams.get("axis"))?.key ?? "popular";
   const period: RankPeriod =
@@ -503,119 +358,113 @@ export function RankingPage() {
   );
   const podium = useLocalCatalogFallback(podiumApiUrl, rawPodium);
   const topItems = podium.data?.items?.slice(0, 3) ?? [];
+  const leadTitle = topItems[0]?.title ?? null;
   const shareQuery = searchParams.toString();
   const sharePath = shareQuery ? `/ranking?${shareQuery}` : "/ranking";
 
+  const copyShareUrl = async () => {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}${sharePath}`;
+    try {
+      await navigator.clipboard?.writeText?.(url);
+      setCopiedShare(true);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopiedShare(false), 2000);
+    } catch {
+      setCopiedShare(false);
+    }
+  };
+
+  const moreItems: MoreItem[] = [
+    { label: bt("조건으로 탐색", "Explore by filters"), icon: Compass, to: "/explore" },
+    { label: bt("두 작품 비교", "Compare two"), icon: GitCompare, to: "/compare" },
+    { label: bt("작품 이야기 나누기", "Talk about stories"), icon: Trophy, to: "/community" },
+    { label: bt("작품 시작하기", "Start a story"), icon: PenLine, to: "/create" },
+    {
+      label: copiedShare ? bt("링크 복사됨", "Link copied") : bt("랭킹 공유", "Share rankings"),
+      icon: copiedShare ? Check : Share2,
+      onSelect: () => void copyShareUrl(),
+    },
+  ];
+
   return (
     <PageEntrance variant="slide">
-    <Container size="wide" className="ranking-page-layout py-6 sm:py-8">
-      <div className="ranking-page-heading-wrap mb-5 flex flex-wrap items-start justify-between gap-4">
-        <header className="min-w-0 flex-1">
-          <h1 data-ink="line" className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
-            {bt("통합 랭킹", "Rankings")}
-          </h1>
-          <p className="mt-4 text-sm text-fg-2 [word-break:keep-all]">{bt("여덟 가지 관점으로 작품을 찾아보세요.", "Find stories from eight perspectives.")}</p>
-        </header>
-      </div>
-
-      <DiscoverHubNavTabs current="ranking" className="mb-5" />
-
-      <section
-        id="ranking-board"
-        data-spectrum-domain={axisDomain}
-        aria-labelledby="ranking-board-title"
-        style={{
-          "--spectrum-domain-pigment": axisPigment.main,
-          "--spectrum-domain-pigment-soft": axisPigment.soft,
-          "--spectrum-domain-pigment-border": axisPigment.border,
-          borderTopColor: axisPigment.main,
-        } as CSSProperties}
-        className="border-t-2 pt-4"
-      >
-        <h2 id="ranking-board-title" className="sr-only">{bt("랭킹 보드", "Ranking board")}</h2>
-        <RankingTopThreeSpotlight
-          items={topItems}
-          axis={axis}
-          axisKey={`${axis}-${period}-${platform}`}
-          loading={podium.loading}
+      <Container size="wide" className="ranking-page-layout py-5 sm:py-7">
+        <SceneHead
+          scene="podium"
+          title={bt("인기", "Popular")}
+          titleId="ranking-title"
+          className="mb-4"
+          action={
+            leadTitle
+              ? { label: bt("1위 읽기", "Read #1"), icon: Trophy, to: `/title/${leadTitle.slug}` }
+              : { label: bt("1위 읽기", "Read #1"), icon: Trophy, onSelect: () => undefined, disabled: true }
+          }
+          more={moreItems}
+          moreLabel={bt("더보기", "More")}
         />
-        {topItems.length > 0 ? (
-          <p className="-mt-3 mb-5 text-xs text-fg-3 [word-break:keep-all]">
-            {bt(
-              "상위 3편은 현재 관점·기간·플랫폼 기준이에요. 아래 보드의 장르 등 세부 필터는 반영되지 않아요.",
-              "The top 3 follow the current view, period, and platform. Detailed board filters below do not apply to them.",
-            )}
-          </p>
-        ) : null}
-        <RankingBoard
-          initialAxis={axis}
-          initialPeriod={period}
-          initialPlatform={platform}
-          onQuerySync={handleRankingQuerySync}
-        />
-      </section>
 
-      <RankingVisualGuideCard domain={axisDomain} />
+        <DiscoverHubNavTabs current="ranking" className="mb-5" />
 
-      <SiteDisclosure
-        className="ranking-page-support"
-        icon={Calculator}
-        title={bt("순위는 어떻게 계산하나요?", "How is the ranking calculated?")}
-        summary={formatI18nTemplate(bt("{v0}가지 관점의 산식과 집계 기준·데이터 한계를 한곳에서 확인하세요.", "See the formulas, weighing criteria, and data limits behind the {v0} views in one place."), { v0: RANK_AXES.length })}
-        bodyClassName="space-y-4 p-3 sm:p-4"
-      >
-        <RankingMethod />
-      </SiteDisclosure>
+        <section
+          id="ranking-board"
+          data-spectrum-domain={axisDomain}
+          aria-labelledby="ranking-board-title"
+          style={{
+            "--spectrum-domain-pigment": axisPigment.main,
+            "--spectrum-domain-pigment-soft": axisPigment.soft,
+            "--spectrum-domain-pigment-border": axisPigment.border,
+            borderTopColor: axisPigment.main,
+          } as CSSProperties}
+          className="border-t-2 pt-4"
+        >
+          <h2 id="ranking-board-title" className="sr-only">{bt("랭킹 보드", "Ranking board")}</h2>
+          <RankingTopThreeSpotlight
+            items={topItems}
+            axis={axis}
+            axisKey={`${axis}-${period}-${platform}`}
+            loading={podium.loading}
+          />
+          <SurfaceTelemetryAudioHud
+            className="mb-4"
+            testId="ranking-telemetry-hud"
+            audioButtonTestId="ranking-telemetry-audio-btn"
+            locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+            title={bt("통합 랭킹 신호 매트릭스", "Unified ranking signal matrix")}
+            summaryBadge={platform === "all" ? bt("전체 플랫폼", "All platforms") : platform.toUpperCase()}
+            segments={[
+              { id: "axes", label: bt("분석 관점", "Perspectives"), value: RANK_AXES.length, tone: "accent" },
+              { id: "periods", label: bt("집계 주기", "Periods"), value: PERIODS.length, tone: "cool" },
+              { id: "platforms", label: bt("연동 플랫폼", "Platforms"), value: PLATFORM_LIST.length, tone: "good" },
+            ]}
+          />
+          <RankingBoard
+            initialAxis={axis}
+            initialPeriod={period}
+            initialPlatform={platform}
+            onQuerySync={handleRankingQuerySync}
+          />
+        </section>
 
-      <SiteDisclosure
-        className="ranking-page-support"
-        icon={Compass}
-        title={bt("다른 화면 · 공유", "Related pages · Share")}
-        summary={bt("작품 시작이나 이 랭킹을 공유할 수 있어요.", "Start a story or share this ranking.")}
-        bodyClassName="space-y-4 p-3 sm:p-4 [&_button]:min-h-11 [&_a]:min-h-11"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/create"
-            data-testid="ranking-create-bridge"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-lg px-4" })}
-          >
-            <PenLine size={14} strokeWidth={1.5} aria-hidden="true" />
-            {bt("작품 시작하기", "Start a story")}
-          </Link>
-          <SharePageButton path={sharePath} text={bt("툰스튜디오 통합 랭킹", "ToonStudio rankings")} label={bt("랭킹 공유", "Share rankings")} />
-        </div>
-      </SiteDisclosure>
-      <nav className="ranking-page-next-actions" aria-label={bt("랭킹 다음 행동", "After the ranking")}>
-        {NEXT_STEPS.map((step) => {
-          const stepPigment = DOMAIN_PIGMENTS[step.domain];
-          return (
-            <Link
-              key={step.href}
-              href={step.href}
-              data-spectrum-domain={step.domain}
-              style={{
-                "--spectrum-domain-pigment": stepPigment.main,
-                "--spectrum-domain-pigment-soft": stepPigment.soft,
-                "--spectrum-domain-pigment-border": stepPigment.border,
-              } as CSSProperties}
-              className="ranking-page-next-link atelier-kinetic-pill ink-arrow"
-            >
-              <span
-                aria-hidden="true"
-                className="grid size-6 shrink-0 place-items-center rounded-full"
-                style={{ backgroundColor: stepPigment.soft, color: stepPigment.main }}
-              >
-                <step.icon size={14} strokeWidth={1.7} aria-hidden="true" />
+        <details className="ranking-page-support group mt-6 rounded-2xl border border-line bg-panel/60">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex min-w-0 flex-wrap items-center gap-2 [word-break:keep-all]">
+              <Calculator size={16} className="shrink-0 text-accent" aria-hidden="true" />
+              <span>{bt("순위는 어떻게 계산하나요?", "How is the ranking calculated?")}</span>
+              <span className="text-xs font-normal text-fg-3">
+                {formatI18nTemplate(
+                  bt("{v0}가지 관점의 산식과 집계 기준", "{v0} perspectives & weighing criteria"),
+                  { v0: RANK_AXES.length },
+                )}
               </span>
-              <span>{bt(...step.title)}</span>
-              <span className="sr-only">{bt(...step.body)}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
-    </Container>
+            </span>
+            <ChevronDown size={16} className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          <div className="border-t border-line p-3 sm:p-4">
+            <RankingMethod />
+          </div>
+        </details>
+      </Container>
     </PageEntrance>
   );
 }

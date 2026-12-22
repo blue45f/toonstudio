@@ -36,6 +36,7 @@ import { PRODUCT_TOUR, formatProductTourDuration } from "./product-tour-content"
 import "./public/intro-panels.css";
 
 import Link from "@/shared/navigation/router-link";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -243,6 +244,20 @@ export function BrandFilmPage() {
           action={{ label: bi("재생", "Play"), icon: MonitorPlay, onSelect: () => playFilm({ preventDefault() {} } as unknown as MouseEvent<HTMLAnchorElement>) }}
           more={[{ label: t(FULL_TOUR_KEY), to: "/product-tour", icon: ArrowRight }] satisfies MoreItem[]}
           moreLabel={bi("더보기", "More")}
+        />
+      </div>
+
+      <div className="mk-shell mt-3">
+        <SurfaceTelemetryAudioHud
+          testId="brand-film-telemetry-hud"
+          locale={isKo ? "ko" : "en"}
+          title={bi("브랜드 필름 배포 규격 분포", "Brand film delivery edition mix")}
+          summaryBadge={`${CREATOR_FILM.duration}s · 30fps`}
+          segments={[
+            { id: "editions", label: bi("표시 비율", "Shown editions"), value: visibleSpecs.length, tone: "good" },
+            { id: "scenes", label: bi("스토리 씬", "Story scenes"), value: 4, tone: "accent" },
+            { id: "captions", label: bi("자막 트랙", "Caption tracks"), value: 2, tone: "cool" },
+          ]}
         />
       </div>
 
