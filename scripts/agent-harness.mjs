@@ -90,9 +90,6 @@ const ISOLATED_TYPECHECK_TARGETS = Object.freeze([
   ["deploy/cloudflare-analytics/", ["pnpm", ["run", "typecheck:cloudflare-analytics"]]],
   ["deploy/cloudflare-apex-redirect/", ["pnpm", ["run", "typecheck:cloudflare-apex-redirect"]]],
 ]);
-// 웹 설정은 canvaskit-wasm을 좁은 대역 타입으로 바꿔 읽어, 실제 엔진 타입으로 짠 이 패키지는 고치지 않은 파일도 실패한다.
-// 변경 범위 검사에서는 웹 대상에서 빼고(typecheck-changed-scope.mjs) 패키지 자기 설정으로 검사한다.
-const SKIA_ENGINE_PACKAGE = "packages/studio-engine-skia";
 const BENCHMARK_HARNESS_TYPECHECK_FILES = new Set([
   "tests/benchmarks/harness/main.ts",
   "tests/benchmarks/harness/text-vertical-quality.ts",
@@ -144,10 +141,6 @@ export function resolveTypecheckCommands(
       continue;
     }
     if (file.endsWith(".d.ts")) return [["pnpm", ["run", "typecheck"]]];
-    if (changedOnly && file.startsWith(`${SKIA_ENGINE_PACKAGE}/`)) {
-      matched.set(SKIA_ENGINE_PACKAGE, ["pnpm", ["exec", "tsc", "-b", SKIA_ENGINE_PACKAGE]]);
-      continue;
-    }
     needsRootWeb = true;
   }
   if (!needsRootWeb) return [...matched.values()];

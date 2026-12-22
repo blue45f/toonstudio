@@ -5,7 +5,7 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  buildScopedTsconfig, collectChangedTypecheckTargets, isScopedWebTypecheckPath,
+  buildScopedTsconfig, collectChangedTypecheckTargets, isScopedWebTypecheckPath, runOwnProjectTypechecks,
 } from "./lib/typecheck-changed-scope.mjs";
 import {
   clampHeapToFreeMemory, DEFAULT_HEAP_MB, DEFAULT_MAX_SOURCE_BYTES, FREE_MEMORY_HEADROOM_RATIO,
@@ -558,6 +558,8 @@ export async function main(args = process.argv.slice(2)) {
         staged: options.staged,
         explicitFiles: options.changedFiles,
       });
+      const ownProjectStatus = runOwnProjectTypechecks(changedTargetPlan.ownProjects, dirname(options.project));
+      if (ownProjectStatus !== 0) return ownProjectStatus;
       if (changedTargetPlan.mode === "empty") {
         process.stdout.write(`[typecheck-shards] ${changedTargetPlan.reason}\n`);
         return 0;
