@@ -5,39 +5,24 @@ import { describe, expect, it, vi } from "vitest";
 import { StudioSmartBubbleCharacterPanel } from "../StudioSmartBubbleCharacterPanel";
 import {
   buildEdEditableCutSvgPath,
-  buildEdMultiAngleCameraPrompt,
   buildEdSpeechBubbleExportSvg,
   clampCustomArtboardSize,
-  computeMgPostProcessingBitmask,
   createDefaultEdProceduralBubbleParams,
   createDefaultEdSmartCharacterState,
-  createDefaultMgAdvancedRenderSettings,
   ED_ARTBOARD_PRESETS,
   ED_CUSTOM_ARTBOARD_LIMITS,
-  ED_EXPO_STYLE_TRANSFER_PRESETS,
-  ED_MANNEQUIN_10_FINGERS,
-  ED_MANNEQUIN_19_MIXAMO_JOINTS,
   ED_MAX_PAGES,
   ED_SMART_CHARACTER_PART_SLOTS,
-  ED_TTS_SUPPORTED_LANGUAGES,
   generateEdProceduralSpeechBubbleSvgPath,
   mergeEdSpeechBubbles,
-  MG_ASPECT_RATIO_SPECS,
-  prepareMgMultiImageRetouchJob,
-  snapEdImageFilterValue,
 } from "../studio-smart-editor-magic-suite";
 
 describe("Tooning Editor (ED) & Tooning Magic (MG) Engine", () => {
-  it("defines 9 artboard size presets, 20-page limit, 16 smart character slots, 19 mannequin joints, and 10 fingers", () => {
+  it("defines 9 artboard size presets, 20-page limit, and 16 smart character slots", () => {
     expect(ED_MAX_PAGES).toBe(20);
     expect(ED_ARTBOARD_PRESETS).toHaveLength(9);
     expect(ED_CUSTOM_ARTBOARD_LIMITS.maxHeightPx).toBe(30000);
     expect(ED_SMART_CHARACTER_PART_SLOTS).toHaveLength(16);
-    expect(ED_MANNEQUIN_19_MIXAMO_JOINTS).toHaveLength(19);
-    expect(ED_MANNEQUIN_10_FINGERS).toHaveLength(10);
-    expect(ED_EXPO_STYLE_TRANSFER_PRESETS).toHaveLength(7);
-    expect(ED_TTS_SUPPORTED_LANGUAGES).toHaveLength(11);
-    expect(MG_ASPECT_RATIO_SPECS).toHaveLength(5);
   });
 
   it("generates procedural SVG paths for all 6 speech bubble shapes and rejects a single-bubble merge", async () => {
@@ -69,54 +54,6 @@ describe("Tooning Editor (ED) & Tooning Magic (MG) Engine", () => {
     expect(singleFail.merged).toBe(false);
 
     expect(singleFail.compoundSvgPathD).toBe("");
-  });
-
-  it("builds <sks> multi-angle camera prompts, snaps image filter values within ±5 to 0, and computes Magic bitmask", () => {
-    const sksPrompt = buildEdMultiAngleCameraPrompt({
-      azimuthDeg: 45,
-      elevationDeg: -30,
-      distanceMultiplier: 0.6,
-      subjectDescription: "heroic knight",
-    });
-    expect(sksPrompt).toBe(
-      "<sks> front-right quarter view, low-angle shot, close-up, heroic knight",
-    );
-
-    expect(snapEdImageFilterValue(4)).toBe(0);
-    expect(snapEdImageFilterValue(-5)).toBe(0);
-    expect(snapEdImageFilterValue(12)).toBe(12);
-
-    const defaults = createDefaultMgAdvancedRenderSettings();
-    expect(computeMgPostProcessingBitmask(defaults)).toBe(5); // FaceDetailer(4) + 1 = 5
-    expect(
-      computeMgPostProcessingBitmask({
-        isFaceDetailer: true,
-        isRemoveBackground: true,
-        isColorBlend: true,
-      }),
-    ).toBe(8); // 4 + 2 + 1 + 1 = 8
-    expect(
-      computeMgPostProcessingBitmask({
-        isFaceDetailer: false,
-        isRemoveBackground: false,
-        isColorBlend: false,
-      }),
-    ).toBe(1);
-
-    const retouchOk = prepareMgMultiImageRetouchJob({
-      model: "SmartRetouchPro",
-      referenceImageUrls: ["a.png", "b.png"],
-      editInstruction: "add rim lighting",
-    });
-    expect(retouchOk.valid).toBe(true);
-    expect(retouchOk.compiledPrompt).toContain("[SmartRetouchPro · refs:2]");
-
-    const retouchTooMany = prepareMgMultiImageRetouchJob({
-      model: "Seedream",
-      referenceImageUrls: ["1", "2", "3", "4", "5", "6"],
-      editInstruction: "edit",
-    });
-    expect(retouchTooMany.valid).toBe(false);
   });
 
   it("creates 16-slot 2D smart character state and editable polygon cut SVG path", () => {

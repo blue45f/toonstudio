@@ -4,20 +4,19 @@
  * 위에는 예시와 참고 자료, 그 아래에는 대본을 읽는 AI 도구와 제작 도구 모음을 차례로 둔다.
  * 작가가 직접 고른 인물 관계는 AI 도구에도 넘긴다. 고르기 전에 보여 주는 첫 예시는 넘기지 않는다.
  */
-import { Wand2 } from "lucide-react";
-import { useState, type ReactElement } from "react";
+import { BookOpen, Wand2 } from "lucide-react";
+import { useId, useState, type ReactElement } from "react";
 
 import { stripScriptNotes } from "./assist/script-cut-lines";
 import { PANEL_CARD_CLASS } from "./studio-ai-super-suite-options";
 import { StudioContiReferenceSection } from "./StudioContiReferenceSection";
-import { StudioCreatorPlusSuitePanel } from "./StudioCreatorPlusSuitePanel";
 import { StudioSerialStudioSuitePanel } from "./StudioSerialStudioSuitePanel";
+import { StudioStoryWorkspace, type StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 import { StudioWebtoonProductionAssistPanel } from "./StudioWebtoonProductionAssistPanel";
 import { useAppendScriptLine } from "./use-append-script-line";
 
 import type { StoryboardArtistStyleBinding } from "./studio-ai-storyboard-director";
 import type { CharacterRelationshipDynamicId, GenvasPosePresetId } from "./studio-webtoon-storyboard-pipeline";
-import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -49,6 +48,7 @@ export function StudioWebtoonMasterPipelineCard({
   const [pose, setPose] = useState<GenvasPosePresetId>();
   const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
   const title = bt("웹툰 제작 보조 도구", "Webtoon production tools");
+  const storyTitleId = useId();
 
   return (
     <section
@@ -87,13 +87,25 @@ export function StudioWebtoonMasterPipelineCard({
         onApplyScript={onApplyScript}
       />
 
-      <StudioCreatorPlusSuitePanel
-        scriptInput={stripScriptNotes(scriptInput)}
-        onApplyScript={onApplyScript}
-        workspaceId={workspaceId}
-        onOpenScenes={onOpenScenes}
-        onGenerateStory={onGenerateStory}
-      />
+      <section aria-labelledby={storyTitleId} className="flex flex-col gap-2 rounded-xl border border-line bg-card px-[12px] py-3 text-xs text-fg">
+        <h4 id={storyTitleId} className="flex items-center gap-1.5 font-bold">
+          <BookOpen size={14} className="shrink-0 text-accent" aria-hidden />
+          {bt("이야기 쓰기", "Write the story")}
+        </h4>
+        <p className="leading-relaxed text-fg-2 [word-break:keep-all]">
+          {bt(
+            "줄거리나 소설을 쓰고 컷으로 나눠 콘티 대본에 넣어요. PDF, DOCX, HTML, TXT 파일로 내려받을 수도 있어요.",
+            "Write a synopsis or a novel, split it into cuts, and use them as the storyboard script. You can also download it as a PDF, DOCX, HTML, or TXT file.",
+          )}
+        </p>
+        <StudioStoryWorkspace
+          scriptInput={stripScriptNotes(scriptInput)}
+          onApplyScript={onApplyScript}
+          workspaceId={workspaceId}
+          onOpenScenes={onOpenScenes}
+          onGenerateStory={onGenerateStory}
+        />
+      </section>
 
       <StudioSerialStudioSuitePanel scriptInput={scriptInput} onApplyScript={onApplyScript} />
     </section>

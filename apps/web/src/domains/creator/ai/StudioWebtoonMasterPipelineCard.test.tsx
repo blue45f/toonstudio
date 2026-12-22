@@ -55,6 +55,20 @@ describe("콘티 카드", () => {
     expect(card.textContent).not.toMatch(/Wave\s+\d|REA Clean-Room|REA 역공학|Claude 멀티모델 추론/u);
   });
 
+  it("고르거나 눌러도 쓰이지 않는 탭 대신, 저장되는 이야기 편집기를 바로 둔다", () => {
+    render(<Workspace />);
+    const card = screen.getByTestId("studio-webtoon-master-pipeline-card");
+    expect(card.textContent).not.toMatch(/투닝|디브|툰비|윈터펠|다각도 카메라|<sks>|bitmask|규격 통과|episode_01/u);
+
+    const story = within(within(card).getByRole("region", { name: "이야기 쓰기" }));
+    expect(story.queryByRole("tab")).toBeNull();
+    fireEvent.change(story.getByLabelText("스토리 본문"), { target: { value: "민지가 우산을 편다.\n\n준호가 뛰어온다." } });
+    fireEvent.click(story.getByRole("button", { name: /본문에서 컷 분할|본문에서 다시 분할/u }));
+    fireEvent.click(story.getByRole("button", { name: "편집한 컷을 콘티 대본에 적용" }));
+    expect(script()).toContain("민지가 우산을 편다.");
+    expect(script()).toContain("준호가 뛰어온다.");
+  });
+
   it("참고 자료는 AI가 쓴 글이 아니라고 밝히고, 단추를 손가락으로 누를 만큼 크게 둔다", () => {
     render(<Workspace />);
     expect(screen.getByTestId("studio-conti-reference").textContent).toContain("AI가 쓴 글이 아니에요");
