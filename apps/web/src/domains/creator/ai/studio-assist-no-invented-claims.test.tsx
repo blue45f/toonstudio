@@ -11,11 +11,6 @@ import { z } from "zod";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 
 import { runAssistScrollEyePathDoctor } from "./assist/ai-webtoon-production-assist";
-import {
-  AssistHandPropGripLockSchema,
-  AssistPanelBorderGutterLockSchema,
-  runAiWebtoonStoryboardAssist,
-} from "./assist/ai-webtoon-storyboard-assist";
 import { readScriptCast } from "./assist/assist-script-context";
 import {
   buildLocalSketchToLineartLayerSplit,
@@ -55,7 +50,7 @@ vi.mock("@/shared/ai/assist/assist-transport", async (importOriginal) => ({
 /** 재 본 적 없는 것을 잰 것처럼 말하는 문구. 설정값(예: 안개 40%)이나 대본에서 센 값은 걸리지 않는다. */
 const INVENTED_CLAIMS: readonly RegExp[] = [
   /ArcFace/u,
-  /(?:일관성|정합성|안전도|신뢰도|적합도|통과율|무결성|완독률|도파민(?: 피크)?|클리프행어|호환성|연속성|보존율?|억제율|정밀도|동일성|절감|압축|달성도|유지율|자동 포징|계층 분리)(?: 점수)?[\s:(]{0,3}\d[\d.,]*\s*(?:%|점|분|\/100)/u,
+  /(?:일관성|정합성|안전도|신뢰도|적합도|통과율|무결성|완독률|훅 강도|도파민(?: 피크)?|클리프행어|호환성|연속성|보존율?|억제율|정밀도|동일성|절감|압축|달성도|유지율|자동 포징|계층 분리)(?: 점수)?[\s:(]{0,3}\d[\d.,]*\s*(?:%|점|분|\/100)/u,
   /(?:단축|절감)[^.]{0,6}\d+\s*%|\d+\s*%\s*(?:단축|절감|압축)/u,
   /(?<!\d)0\s*(?:%|건)[^.]{0,10}(?:보장|잠금|검증|일관성)|(?:가림률?|침범)\s*0\s*(?:%|건)/u,
   /100\s*%[^.]{0,8}(?:통과|고정|동기화|보장)/u,
@@ -364,19 +359,13 @@ describe("AI에 보내는 요청", () => {
     expect(sentText()).not.toMatch(EXAMPLE_CAST);
   });
 
-  it.each([
-    ...DIRECTORS,
-    ["스토리보드", (input) => runAiWebtoonStoryboardAssist(input)],
-  ] satisfies typeof DIRECTORS)("%s: 한 화 대본을 가운데와 마지막 컷까지 보낸다", async (_label, run) => {
+  it.each(DIRECTORS)("%s: 한 화 대본을 가운데와 마지막 컷까지 보낸다", async (_label, run) => {
     await run({ ...INPUT, scriptText: scriptOf(70) });
     for (const cut of [1, 35, 70]) expect(sentText()).toContain(`${cut}. 민지: ${cut}번째 컷에서 하는 말이에요.`);
     expect(sentText()).not.toContain("생략");
   });
 
-  it.each([
-    ...DIRECTORS,
-    ["스토리보드", (input) => runAiWebtoonStoryboardAssist(input)],
-  ] satisfies typeof DIRECTORS)("%s: 작가가 적지 않은 장르·갈등·화풍을 지어내 보내지 않는다", async (_label, run) => {
+  it.each(DIRECTORS)("%s: 작가가 적지 않은 장르·갈등·화풍을 지어내 보내지 않는다", async (_label, run) => {
     await run({ scriptText: SCRIPT });
     expect(sentText()).toContain("핵심 갈등: 작가가 적지 않았어요");
     expect(sentText()).not.toMatch(/판타지|봉인|작가 화풍|custom_artist_style|fated-rivals|dynamic-slash/u);
@@ -473,48 +462,29 @@ describe("AI를 기다리는 동안 고친 대본", () => {
   });
 });
 
-describe("연출 코칭 실행", () => {
-  const runCoaching = () => act(async () => { fireEvent.click(screen.getByTestId("run-claude-storyboard-assist-btn")); });
+describe("카드 위쪽의 예시와 참고 자료", () => {
+  const reference = () => screen.getByTestId("studio-conti-reference");
 
-  it("보내는 요청마다 작가의 대본을 싣고, 고르지 않은 관계·포즈나 예시 소품은 싣지 않는다", async () => {
-    render(card(SCRIPT, () => {}, { ...INPUT, genre: "", coreConflict: "" }));
-    await runCoaching();
-    expect(sentTexts()).toHaveLength(3);
-    for (const text of sentTexts()) {
-      expect(text).toContain("민지가 떡볶이를 먹는다");
-      expect(text).not.toMatch(/판타지|봉인|결투|서진|청류검|fated-rivals|dynamic-slash|abyss/u);
-    }
-
-    parseMock.mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "비밀 계약 동맹" }));
-    await runCoaching();
-    expect(sentText()).toContain("(관계성: contract-allies)");
+  it("재 본 적 없는 수치나 다른 회사 이름이 없고, AI에 연출을 따로 묻는 단추도 없다", () => {
+    render(card(SCRIPT, () => {}));
+    const lines = visibleLines(reference());
+    expect(lines.flatMap(claimsIn)).toEqual([]);
+    expect(lines.filter((line) => /페뷸레이터|투툰|젠버스|리얼드로우|파이프라인|Fabulator|Genvas|RealDraw|Claude/iu.test(line))).toEqual([]);
+    expect(screen.queryByTestId("run-claude-storyboard-assist-btn")).toBeNull();
   });
 
-  it("컷 테두리와 소품 제안은 AI가 답했을 때만, 답한 컷 번호 그대로 보여 준다", async () => {
-    const strip = () => screen.queryByTestId("storyboard-border-grip-consistency-strip")?.textContent ?? "";
-    render(card(scriptOf(80), () => {}));
-    expect(strip()).toBe("");
-    await runCoaching();
-    expect(strip()).toBe("");
-
-    parseMock.mockImplementation((_route, _request, schema) => {
-      if (schema === (AssistPanelBorderGutterLockSchema as unknown)) {
-        const spec = { borderThicknessPx: 3, diagonalTiltDeg: -8, gutterHeightPx: 220, popOutBreakthroughElementKo: "국물 방울" };
-        const gutter = { gutterGradientFromHex: "#FFFFFF", gutterGradientToHex: "#FFF1E0" };
-        return Promise.resolve(liveReply({ panelBorderSpecs: [{ cutNumber: 72, frameStyle: "diagonal-slash-cut", ...spec, ...gutter }] }));
-      }
-      if (schema === (AssistHandPropGripLockSchema as unknown)) {
-        const directive = { cutNumber: 74, activeHand: "right-hand", thumbAndIndexArticulationKo: "엄지와 검지로 포크를 가볍게 집어요." };
-        return Promise.resolve(liveReply({ characterName: "민지", propNameKo: "포크", cutGripDirectives: [directive] }));
-      }
-      return Promise.reject(new Error("이 요청은 답하지 못했어요."));
+  it("고르기 전에 보여 주는 첫 예시 관계는 AI에 싣지 않고, 직접 고른 관계만 싣는다", async () => {
+    render(card(SCRIPT, () => {}));
+    const check = () => act(async () => {
+      fireEvent.click(within(screen.getByTestId("studio-webtoon-episodic-doctor-panel")).getByRole("button", { name: "AI로 이 항목 점검하기" }));
     });
-    await runCoaching();
-    expect(strip()).toContain("컷 72 · 비스듬한 컷 · 기울기 -8° · 테두리 3px · 아래 여백 220px · #FFFFFF → #FFF1E0 · 컷 밖으로 국물 방울");
-    expect(strip()).toContain("민지 · 포크");
-    expect(strip()).toContain("컷 74 · 오른손 · 엄지와 검지로 포크를 가볍게 집어요.");
-    expect(strip()).not.toMatch(/점수|\d+점|slash|hand/u);
+    await check();
+    expect(sentText()).not.toContain("관계성");
+
+    parseMock.mockClear();
+    fireEvent.click(within(reference()).getByRole("button", { name: "비밀 계약 동맹" }));
+    await check();
+    expect(sentText()).toContain("(관계성: contract-allies)");
   });
 });
 

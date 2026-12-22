@@ -297,7 +297,8 @@ describe("ai-webtoon-platform-suite (GenToon · Mangotoon · LlamaGen · Tooning
     expect(within(platformPanel).getByTestId("wave42-summary-output").textContent).toContain("기본 템플릿 안내 (AI 미연결)");
     expect(within(ecoPanel).getByTestId("wave21-summary-output").textContent).toContain("기본 템플릿 안내 (AI 미연결)");
     expect(within(ecoPanel).getByTestId("wave39-summary-output").textContent).toContain("기본 템플릿 안내 (AI 미연결)");
-    expect(within(masterPanel).getByTestId("claude-storyboard-assist-panel").textContent).toContain("기본 템플릿 안내 (AI 미연결)");
+    const reference = within(masterPanel).getByTestId("studio-conti-reference");
+    expect(reference.textContent).toContain("AI가 쓴 글이 아니에요");
 
     for (const panel of [platformPanel, ecoPanel, masterPanel]) {
       expect(panel.textContent).not.toMatch(/Wave\s+\d|REA Clean-Room|REA 역공학|Claude 멀티모델 추론/u);
@@ -308,9 +309,8 @@ describe("ai-webtoon-platform-suite (GenToon · Mangotoon · LlamaGen · Tooning
       within(platformPanel).getByTestId("wave42-run-dental"),
       within(ecoPanel).getByTestId("wave21-run-crater"),
       within(ecoPanel).getByTestId("wave39-run-esports"),
-      within(masterPanel).getByTestId("run-claude-storyboard-assist-btn"),
-      within(masterPanel).getByTestId("apply-claude-cliffhanger-btn"),
     ];
+    for (const btn of within(reference).getAllByRole("button")) expect(btn.className).toContain("min-h-11");
     for (const btn of panelButtons) {
       expect(btn.className).toContain("min-h-11");
       expect(btn.className).toContain("text-xs");

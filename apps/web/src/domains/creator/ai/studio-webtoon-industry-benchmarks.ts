@@ -18,6 +18,8 @@ import type {
   StoryboardCutPlan,
 } from "./studio-ai-storyboard-director";
 
+import { withJosa } from "@/shared/lib/hangul";
+
 export type GenvasPosePresetId =
   | "pose-dynamic-slash"
   | "pose-over-shoulder-confront"
@@ -160,28 +162,28 @@ export function buildFabulatorNarrativeChain(
     input.relationshipDynamic ?? "fated-rivals";
   const rel = RELATIONSHIP_META[dynamicId];
 
-  const logline = `[${genre}] '${conflict}'의 한복판에서 ${protagonist}(이)가 ${partner}와(과) ${rel.label} 구도로 얽히며 세계의 금기를 깨뜨리는 서사.`;
+  const logline = `[${genre}] '${conflict}'의 한복판에서 ${withJosa(protagonist, "이/가")} ${withJosa(partner, "와/과")} ${rel.label} 구도로 얽히며 세계의 금기를 깨뜨리는 서사.`;
   const worldviewPillars = Object.freeze([
     `법칙 1 (핵심 동력): '${conflict}' 현상이 발생할 때마다 공간 왜곡과 각성자의 표식이 공명한다.`,
     `법칙 2 (세력 구도): 기존 질서를 수호하려는 통제 기관과 균열의 진실을 추적하는 ${protagonist} 진영이 대립한다.`,
-    `법칙 3 (관계 제약): ${protagonist}와(과) ${partner}는 '${rel.label}' 관계로 묶여 단독 행동 시 패널티를 겪는다.`,
+    `법칙 3 (관계 제약): ${withJosa(protagonist, "와/과")} ${withJosa(partner, "은/는")} '${rel.label}' 관계로 묶여 단독 행동 시 패널티를 겪는다.`,
   ]);
   const synopsis =
     `평온해 보이던 일상에 '${conflict}' 징후가 덮치며 ${protagonist}의 숨겨진 힘이 각성한다. ` +
-    `${partner}는 이를 감시하거나 시험하기 위해 접근하지만, 통제 불능의 위기 속에서 두 사람은 ${rel.label}의 호흡으로 첫 합동 돌파에 나서고, ` +
+    `${withJosa(partner, "은/는")} 이를 감시하거나 시험하기 위해 접근하지만, 통제 불능의 위기 속에서 두 사람은 ${rel.label}의 호흡으로 첫 합동 돌파에 나서고, ` +
     `회차 엔딩에서 진짜 흑막의 단서와 마주한다.`;
   const episodeTreatmentBeats = Object.freeze([
     `#1 [도입·세계관 제시] ${genre} 배경의 위압적인 전경(Long Shot)과 '${conflict}' 전조 현상 노출`,
-    `#2 [관계성 충돌] ${protagonist}와(과) ${partner}의 첫 대치(Over-the-shoulder) 및 서브텍스트 신경전`,
+    `#2 [관계성 충돌] ${withJosa(protagonist, "와/과")} ${partner}의 첫 대치(Over-the-shoulder) 및 서브텍스트 신경전`,
     `#3 [위기 고조] 기습적인 적대 세력 혹은 균열 폭발로 인한 공간 붕괴(Dynamic Action Shot)`,
     `#4 [절정·클리프행어] ${protagonist}의 각성 클로즈업과 다음 화 결전을 예고하는 수직 스크롤 여백`,
   ]);
 
   const readyToDirectScript = [
-    `[나레이션] ${conflict}의 전조가 하늘을 가로지르던 날, 모든 규칙이 뒤집혔다.`,
+    `(나레이션: ${conflict}의 전조가 하늘을 가로지르던 날, 모든 규칙이 뒤집혔다.)`,
     `${protagonist}: 이 균열… 단순한 사고가 아니야! 지금 당장 봉인 핵을 확인해야 해!`,
     `${partner}: ${rel.dialogueHook}`,
-    `[나레이션] 두 사람의 시선이 교차하는 순간, 발밑의 공간이 거대한 굉음과 함께 갈라진다…`,
+    `(나레이션: 두 사람의 시선이 교차하는 순간, 발밑의 공간이 거대한 굉음과 함께 갈라진다…)`,
   ].join("\n");
 
   const stages: readonly FabulatorNarrativeStage[] = Object.freeze([

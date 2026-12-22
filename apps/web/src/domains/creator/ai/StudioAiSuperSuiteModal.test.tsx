@@ -481,26 +481,16 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     expect(firstCut.textContent).not.toMatch(/\bEN\b|turning back|後戻り/u);
 
     expect(director.getByTestId("studio-webtoon-master-pipeline-card")).toBeTruthy();
-    const master = within(director.getByRole("region", { name: "K-웹툰 마스터 파이프라인 및 캐릭터 대사·클리프행어 진단" }));
-    expect(master.getByTestId("dataset-dna-auto-caption").textContent).toContain("자동 학습 캡션 예시:");
-    const voiceChoices = master.getByText("로판·사극 귀족 (격식체)", { exact: true }).parentElement;
-    if (!voiceChoices) throw new Error("캐릭터 말투 선택 영역이 없습니다.");
-    fireEvent.click(within(voiceChoices).getByRole("button", { name: "로판·사극 귀족 (격식체)" }));
-    fireEvent.click(master.getByTestId("apply-voice-exchange-script-btn"));
+    const master = within(director.getByRole("region", { name: "웹툰 제작 보조 도구" }));
+    fireEvent.click(within(master.getByRole("group", { name: "예시 대사 말투" })).getByRole("button", { name: "로판·사극 귀족 (격식체)" }));
+    fireEvent.click(master.getByRole("button", { name: "예시 대사를 대본 끝에 추가" }));
     expect(scriptTextarea.value).toContain("가문의 이름으로 끝까지 책임을 묻겠습니다");
 
-    // 오노마AI 페뷸레이터 5단계 서사 체인 & 라이언로켓 젠버스 포즈 가이드 & AI 수석 PD 코칭 검증
-    expect(master.getByTestId("genvas-pose-guide").textContent).toContain("투시·동세 가이드:");
-    const beforeChain = scriptTextarea.value;
-    fireEvent.click(master.getByTestId("apply-fabulator-chain-script-btn"));
-    // 견본 5단계 대본은 쓰던 대본을 지우지 않고 그 뒤에 붙는다.
-    expect(scriptTextarea.value.startsWith(`${beforeChain}\n`)).toBe(true);
-    expect(scriptTextarea.value.split("\n").length).toBeGreaterThanOrEqual(beforeChain.split("\n").length + 4);
-
-    expect(master.getByTestId("claude-storyboard-assist-panel")).toBeTruthy();
-    expect(master.getByTestId("ai-assist-cliffhanger-line").textContent).toContain("추천 엔딩 대사:");
-    fireEvent.click(master.getByTestId("apply-claude-cliffhanger-btn"));
-    expect(scriptTextarea.value).toContain("(클리프행어 훅)");
+    // 예시 대본은 쓰던 대본을 지우지 않고 그 뒤에 붙는다.
+    const beforeSample = scriptTextarea.value;
+    fireEvent.click(master.getByRole("button", { name: "예시 대본을 끝에 추가" }));
+    expect(scriptTextarea.value.startsWith(`${beforeSample}\n`)).toBe(true);
+    expect(scriptTextarea.value.split("\n").length).toBeGreaterThanOrEqual(beforeSample.split("\n").length + 4);
   });
 
   it("단추가 대본을 바꿔도 쓰던 대본을 되돌릴 수 있고, 탭을 옮기거나 창을 닫았다 열어도 이어진다", () => {
