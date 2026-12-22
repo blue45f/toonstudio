@@ -70,7 +70,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("연재 스위트 대본 초안 칸", () => {
+describe("콘티 카드의 대본 초안 칸", () => {
   it("줄거리가 없으면 만들 수 없고, 상태 영역은 늘 있고 만들기 단추가 그 영역을 설명으로 가리킨다", () => {
     const onApply = vi.fn();
     render(<Host complete={okCompleter()} onApply={onApply} />);

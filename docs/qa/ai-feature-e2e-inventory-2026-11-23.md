@@ -197,9 +197,9 @@ Studio 편집기·생성 도구 47행, 공개 웹·계정·관리자·자산 제
 - [runAssistCrossCutColorScriptAlbedoLockDirector](../../apps/web/src/domains/creator/ai/StudioEcosystemSuitePanel.tsx#L270)
 - [runAssistMicroExpressionActingContinuityDirector](../../apps/web/src/domains/creator/ai/StudioEcosystemSuitePanel.tsx#L272)
 
-**StudioSerialStudioSuitePanel**
-코드에 이름이 붙은 선택지에 1. 스타일 · 캐릭터 시트, 2. 장면 생성 · 인페인팅 · 여백, 3. 대본 초안 AI · 파일 규칙 · 원고검증, 4. 연재 · 지갑 · 기다무 · 정산 등이 있다.
-(2026-12-03 갱신, REA 17회차) 1·2·4번 탭과 인물 인식은 '예시 계획'으로 표시하는 기기 계산이며 이미지·결제·번역 요청이 없다(크레딧·충전 버튼·가짜 이미지 주소·`/api/...` 표기 삭제). 3번 탭의 대본 초안만 실제 AI다: 줄거리를 장면 코덱 프롬프트(개인정보 가림)로 `completeStudioServerText`(task `scenario`, 개인 키 → 프리미엄 → 무료 순)에 한 번 보내고, 답을 대본 줄 미리보기로만 보여 준다. [대본 끝에 붙이기]를 눌러야 호스트 대본에 덧붙이고 [붙인 초안 빼기]로 되돌리며, 멈추기·로그인 필요·형식 오류는 대본을 바꾸지 않는다. 뷰어 영문 칸은 번역하지 않는다. 검증: 모의 응답·로그인 필요·429·형식 오류·멈춤 각각에서 대본 변화 0, 붙이기/빼기 뒤 대본 비교. [StudioSerialScriptDraftSection.tsx](../../apps/web/src/domains/creator/ai/StudioSerialScriptDraftSection.tsx), [serial-script-draft.ts](../../apps/web/src/domains/creator/ai/serial-script-draft.ts)
+**StudioSerialScriptDraftSection**
+카드 맨 앞의 «줄거리로 대본 초안 만들기»다. 줄거리를 장면 코덱 프롬프트(개인정보 가림)로 `completeStudioServerText`(task `scenario`, 개인 키 → 프리미엄 → 무료 순)에 한 번 보내고, 답을 대본 줄 미리보기로만 보여 준다. [대본 끝에 붙이기]를 눌러야 호스트 대본에 덧붙이고 [붙인 초안 빼기]로 되돌리며, 멈추기·로그인 필요·형식 오류는 대본을 바꾸지 않는다. 검증: 모의 응답·로그인 필요·429·형식 오류·멈춤 각각에서 대본 변화 0, 붙이기/빼기 뒤 대본 비교. [StudioSerialScriptDraftSection.tsx](../../apps/web/src/domains/creator/ai/StudioSerialScriptDraftSection.tsx), [serial-script-draft.ts](../../apps/web/src/domains/creator/ai/serial-script-draft.ts)
+(2026-12-22 갱신, REA 20회차) 이 칸이 셋째 탭에 들어 있던 연재 스튜디오 패널은 지웠다. 나머지 탭은 이미지를 만들지 않는 후보 자리, 손으로 적은 파일 이름 검사, 예시 숫자로만 계산하는 지갑·출석·정산이었다.
 
 **StudioStoryWorkspace**
 카드의 «이야기 쓰기»다. 웹툰, 웹소설, 영화 시나리오 가운데 형식을 고르고 본문을 써서 컷으로 나눈다. 스토리즈 화면과 같은 편집기다.

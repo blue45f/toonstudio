@@ -55,6 +55,20 @@ describe("콘티 카드", () => {
     expect(card.textContent).not.toMatch(/Wave\s+\d|REA Clean-Room|REA 역공학|Claude 멀티모델 추론/u);
   });
 
+  it("줄거리로 대본 초안을 만드는 칸을 맨 앞에 바로 두고, 아무것도 만들지 않는 예시 칸은 두지 않는다", () => {
+    render(<Workspace />);
+    const card = screen.getByTestId("studio-webtoon-master-pipeline-card");
+    expect(card.textContent).not.toMatch(/예시 계획|스타일 후보|시트 후보|인페인팅|지갑|기다무|정산|출석|코인|규칙 통과|1,120px/u);
+
+    const titles = within(card).getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent);
+    expect(titles[0]).toContain("줄거리로 대본 초안 만들기");
+    const draft = within(within(card).getByRole("region", { name: /줄거리로 대본 초안 만들기/u }));
+    const generate = draft.getByRole<HTMLButtonElement>("button", { name: "AI로 대본 초안 만들기" });
+    expect(generate.disabled).toBe(true);
+    fireEvent.change(draft.getByLabelText("줄거리"), { target: { value: "비 오는 날 두 친구가 우산을 나눠 쓴다." } });
+    expect(generate.disabled).toBe(false);
+  });
+
   it("고르거나 눌러도 쓰이지 않는 탭 대신, 저장되는 이야기 편집기를 바로 둔다", () => {
     render(<Workspace />);
     const card = screen.getByTestId("studio-webtoon-master-pipeline-card");

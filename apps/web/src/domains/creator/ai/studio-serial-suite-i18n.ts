@@ -1,11 +1,9 @@
 /**
- * 연재 스튜디오 스위트의 ko/en 문구 사전(대본 초안 칸·예시 계획 표기·뷰어 영문 칸).
+ * 콘티 카드의 "대본 초안" 칸이 쓰는 ko/en 문구 사전.
  *
- * 스위트의 그림·인물 인식·지갑·정산 칸은 예시 계획을 계산할 뿐이고, 대본 초안만 실제 AI(무료 우선 서버 텍스트 경로)를
- * 부른다. 이 사전은 그 사실을 화면에 적는 문구와 대본 초안 칸의 상태 문구를 `registerI18nLocaleEntries`로 등록한다
- * (ai/studio-ai-queue-route-i18n.ts와 같은 지연 등록 패턴). 화면은 `t(key, 한국어 기본 문구)`로 부르므로 기본 문구는
- * 아래 ko 값과 같아야 한다. 이 문구를 그리는 화면(대본 초안 칸·스위트 패널·플랫폼 하위 패널)이 이 모듈을 side-effect
- * import 해서, 스위트 청크가 평가될 때 동기로 등록된다(스튜디오 진입 그래프에는 들어가지 않는다).
+ * `registerI18nLocaleEntries`로 등록한다(ai/studio-ai-queue-route-i18n.ts와 같은 지연 등록 패턴). 화면은
+ * `t(key, 한국어 기본 문구)`로 부르므로 기본 문구는 아래 ko 값과 같아야 한다. 이 문구를 그리는 화면이 이 모듈을
+ * side-effect import 해서, 콘티 청크가 평가될 때 동기로 등록된다(스튜디오 진입 그래프에는 들어가지 않는다).
  *
  * 스튜디오 JSON 팩(키 수 래칫)에는 넣지 않는다(REA 7~11과 같은 이유). 자리표시는 `{이름}`이다. 키 짝·자리표시·실제
  * 참조·기본 문구 일치는 studio-serial-suite-i18n.test.ts가 고정한다.
@@ -13,12 +11,6 @@
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "studio.serialSuite.notice.samplePlans": "그림·인물 인식·지갑·정산 칸은 예시 계획이에요. 이미지를 만들거나 결제하지 않아요. 대본 초안만 실제 AI(무료 우선)로 만들어요.",
-  "studio.serialSuite.samplePlan.badge": "예시 계획",
-  "studio.serialSuite.samplePlan.run": "예시 계획 보기",
-  "studio.serialSuite.samplePlan.slots": "예시 계획: 후보 {count}장 자리예요. 이미지는 만들지 않아요.",
-  "studio.serialSuite.samplePlan.characters": "그림체 설명의 낱말로 고른 예시 인물 {count}명이에요.",
-  "studio.serialSuite.samplePlan.fileRules": "파일 이름과 글자 수 규칙만 확인해요. 파일을 읽지는 않아요.",
   "studio.serialSuite.draft.title": "줄거리로 대본 초안 만들기 (무료 우선 AI)",
   "studio.serialSuite.draft.privacy": "누르면 줄거리를 AI 서비스로 보내요. 전화번호·이메일·계좌번호처럼 보이는 내용은 가린 뒤 보내요.",
   "studio.serialSuite.draft.koreanOutput": "초안은 한국어로 만들어요.",
@@ -44,18 +36,9 @@ registerI18nLocaleEntries("ko", {
   "studio.serialSuite.draft.failed": "대본 초안을 만들지 못했어요. 대본은 그대로예요. 아래 안내를 확인해 주세요.",
   "studio.serialSuite.draft.parseError": "AI 답을 대본 줄로 읽지 못했어요. 대본은 그대로예요. 다시 시도해 주세요.",
   "studio.serialSuite.draft.networkError": "AI에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.",
-  "studio.serialSuite.viewer.englishToggle": "영문 칸 보기 (번역하지 않아요)",
-  "studio.serialSuite.viewer.originalToggle": "원문 보기",
-  "studio.serialSuite.viewer.englishEmpty": "영문 원고가 아직 없어요.",
 });
 
 registerI18nLocaleEntries("en", {
-  "studio.serialSuite.notice.samplePlans": "The image, character detection, wallet, and settlement areas are sample plans. No images are made and nothing is charged. Only the script draft uses a real AI (free first).",
-  "studio.serialSuite.samplePlan.badge": "Sample plan",
-  "studio.serialSuite.samplePlan.run": "Show sample plan",
-  "studio.serialSuite.samplePlan.slots": "Sample plan with candidate slots: {count}. No images are made.",
-  "studio.serialSuite.samplePlan.characters": "Sample characters picked from words in the style description: {count}.",
-  "studio.serialSuite.samplePlan.fileRules": "Only the file name and length rules are checked. No file is read.",
   "studio.serialSuite.draft.title": "Draft a script from a plot (free-first AI)",
   "studio.serialSuite.draft.privacy": "Pressing the button sends your plot to an AI service. Anything that looks like a phone number, email, or account number is masked first.",
   "studio.serialSuite.draft.koreanOutput": "The draft is written in Korean.",
@@ -81,7 +64,4 @@ registerI18nLocaleEntries("en", {
   "studio.serialSuite.draft.failed": "Could not draft the script. Your script is unchanged. Check the notice below.",
   "studio.serialSuite.draft.parseError": "The AI reply could not be read as script lines. Your script is unchanged. Please try again.",
   "studio.serialSuite.draft.networkError": "Could not reach the AI. Check your internet connection and try again.",
-  "studio.serialSuite.viewer.englishToggle": "Show English field (no translation)",
-  "studio.serialSuite.viewer.originalToggle": "Show original",
-  "studio.serialSuite.viewer.englishEmpty": "No English text yet.",
 });
