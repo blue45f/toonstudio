@@ -1,4 +1,4 @@
-import { ChevronDown, Cpu, Download, Link2 } from "lucide-react";
+import { ChevronDown, Cpu } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -31,6 +31,9 @@ import { AiCreativeDirectorPanel } from "./AiCreativeDirectorPanel";
 import { AiStudioPageHeader, AiStudioSurfaceCards } from "./AiStudioSurfaceNav";
 import { CreditCascadePriorityPanel } from "./CreditCascadePriorityPanel";
 import { CreditUtilizationPlaybookSection } from "./CreditUtilizationPlaybookSection";
+import { PersonalInferenceVisualStrip } from "./PersonalInferenceVisualStrip";
+import { PersonalInferenceWorkbenchSection } from "./PersonalInferenceWorkbenchSection";
+import { AI_STAGE_CARDS } from "./personal-inference-stage-cards";
 import { PersonalRuntimeWorkspace } from "./PersonalRuntimeWorkspace";
 import { AI_DIRECTOR_ANCHOR, AI_RUNTIME_ANCHOR } from "./ai-studio-hub";
 import { CREDIT_PLAYBOOK_ANCHOR } from "./credit-utilization-playbook";
@@ -122,106 +125,6 @@ function writeStoredSimpleAiPreferences(next: AiSimpleModePreferences): void {
     // 저장 공간 제한 시에도 현재 세션 상태는 유지한다.
   }
 }
-
-interface AiStageAssistantCard {
-  readonly id: string;
-  readonly category: Exclude<AiStageCategory, "all">;
-  readonly badge: { readonly ko: string; readonly en: string };
-  readonly title: { readonly ko: string; readonly en: string };
-  readonly description: { readonly ko: string; readonly en: string };
-  readonly image: string;
-  readonly href: string;
-  readonly cta: { readonly ko: string; readonly en: string };
-}
-
-const AI_STAGE_CATEGORIES: readonly { readonly id: AiStageCategory; readonly label: { readonly ko: string; readonly en: string } }[] = [
-  { id: "all", label: { ko: "전체 공정 (6)", en: "All stages (6)" } },
-  { id: "story", label: { ko: "기획 · 콘티", en: "Story & Storyboard" } },
-  { id: "art", label: { ko: "선화 · 채색 보조", en: "Inking & Color Assist" } },
-  { id: "spatial", label: { ko: "3D · 구도 변환", en: "3D & Camera Staging" } },
-  { id: "review", label: { ko: "검수 · 예고편", en: "QA & Promo Reel" } },
-];
-
-const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
-  {
-    id: "story-arc",
-    category: "story",
-    badge: { ko: "STEP 1 · 서사 설계", en: "STEP 1 · Story Design" },
-    title: { ko: "로그라인, 인물 관계도, 회차 비트 보조", en: "Logline, Character Arc & Beat Sheet Assist" },
-    description: {
-      ko: "회차 클리프행어와 대사 호흡을 스토리랩으로 넘겨요.",
-      en: "Send episode beats and pacing straight to Story Lab.",
-    },
-    image: "/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp",
-    href: "/story-lab",
-    cta: { ko: "스토리랩에서 열기", en: "Open in Story Lab" },
-  },
-  {
-    id: "scroll-pacing",
-    category: "story",
-    badge: { ko: "STEP 2 · 세로 스크롤 연출", en: "STEP 2 · Scroll Pacing" },
-    title: { ko: "모바일 시선 유도, 컷 간격, 말풍선 배치 보조", en: "Mobile Eye-Flow, Cut Spacing & Balloon Assist" },
-    description: {
-      ko: "컷 간격 여백과 말풍선 읽기 순서를 제안해요.",
-      en: "Suggests cut spacing and balloon reading order.",
-    },
-    image: "/assets/site-experience/site-art-v1/cards/nb-workflow-bridge-640.webp",
-    href: "/studio/new?lane=blank",
-    cta: { ko: "콘티 캔버스 열기", en: "Open Storyboard Canvas" },
-  },
-  {
-    id: "cel-color",
-    category: "art",
-    badge: { ko: "STEP 3 · 작화와 채색", en: "STEP 3 · Line & Cel Color" },
-    title: { ko: "선화 틈새 보정, 밑색 채우기, 조명 림라이트 보조", en: "Gap-Closed Flats, Cel Shading & Rim-Light Assist" },
-    description: {
-      ko: "선화 틈을 메우고 밑색·그림자 레이어를 나눠요.",
-      en: "Seals line gaps and splits flat and shadow layers.",
-    },
-    image: "/assets/site-experience/site-art-v1/cards/nb-create-canvas-640.webp",
-    href: "/studio",
-    cta: { ko: "작화 스튜디오 열기", en: "Open Drawing Studio" },
-  },
-  {
-    id: "spatial-2d",
-    category: "spatial",
-    badge: { ko: "STEP 4 · 3D 공간을 2D로 변환", en: "STEP 4 · 3D Stage to 2D" },
-    title: { ko: "3D 배경 · 캐릭터 구도 캡처 및 만화풍 2D 변환", en: "3D Stage Capture & Comic 2D Style Conversion" },
-    description: {
-      ko: "3D 세트 화각·역광을 웹툰 선화·음영으로 바꿔요.",
-      en: "Converts 3D camera angles into webtoon line and cel tones.",
-    },
-    image: "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp",
-    href: "/studio/generate",
-    cta: { ko: "생성 실험실 열기", en: "Open Generative Lab" },
-  },
-  {
-    id: "asset-match",
-    category: "spatial",
-    badge: { ko: "STEP 5 · 소재 톤 매칭", en: "STEP 5 · Asset Tone Match" },
-    title: { ko: "배경, 브러시, 식자 소재를 작품 톤에 자동으로 맞추기", en: "Background, Brush & SFX Tone Matching" },
-    description: {
-      ko: "원고 톤에 맞는 3D 소품·효과음을 추천해요.",
-      en: "Matches 3D props and SFX to your line weight and palette.",
-    },
-    image: "/assets/site-experience/site-art-v1/cards/nb-market-atelier-640.webp",
-    href: "/market",
-    cta: { ko: "소재 아틀리에 열기", en: "Open Asset Atelier" },
-  },
-  {
-    id: "qa-promo",
-    category: "review",
-    badge: { ko: "STEP 6 · 마감 검수와 예고편", en: "STEP 6 · Preflight & Promo" },
-    title: { ko: "누락 채색 · 오탈자 검수 및 무빙툰 예고편 제작", en: "Preflight Diff Check & Moving-Toon Promo Reel" },
-    description: {
-      ko: "누락 채색·식자를 검수하고 숏폼 예고편을 묶어요.",
-      en: "Runs preflight checks and builds short promo reels.",
-    },
-    image: "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
-    href: "/production",
-    cta: { ko: "연재 관리 열기", en: "Open series management" },
-  },
-];
 
 /**
  * `/studio/ai-lab` — AI 창작 허브.
@@ -433,6 +336,8 @@ export function PersonalInferencePage() {
           introMotif="spark"
         />
 
+        <PersonalInferenceVisualStrip />
+
         <StudioStoryToolsHubLinks />
 
         <div className="hidden md:block">
@@ -547,90 +452,15 @@ export function PersonalInferencePage() {
 
         <AiCreativeDirectorPanel />
 
-        <section id="ai-stage-workbench" aria-labelledby="ai-stage-workbench-title" className="scroll-mt-24 rounded-3xl border border-line bg-card/75 p-5 sm:p-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="max-w-2xl">
-              <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-accent">
-                <Cpu size={13} aria-hidden="true" />
-                {bt("단계별 AI 보조 도구", "Smart AI assist by stage")}
-              </p>
-              <h2 id="ai-stage-workbench-title" className="mt-1 text-2xl font-bold tracking-[-0.03em] text-fg">
-                {bt("공정별 스마트 AI 창작 보조 워크벤치", "Smart AI Assist Workbench by Creation Stage")}
-              </h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div role="group" aria-label={bt("창작 공정 필터", "Creation stage filter")} className="flex flex-wrap gap-1.5">
-                {AI_STAGE_CATEGORIES.map((cat) => {
-                  const active = stageCategory === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => selectStageCategory(cat.id)}
-                      className={cn(
-                        "min-h-11 min-w-11 rounded-full px-3.5 text-xs font-bold transition-colors",
-                        active
-                          ? "bg-accent text-on-accent"
-                          : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg",
-                      )}
-                    >
-                      {bt(cat.label.ko, cat.label.en)}
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                onClick={() => void handleCopyWorkbenchLink()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
-              >
-                <Link2 size={14} aria-hidden="true" />
-                {copiedLink ? bt("공정 링크 복사됨", "Copied link") : bt("공정 링크 복사", "Copy stage link")}
-              </button>
-              <button
-                type="button"
-                onClick={handleExportWorkbenchCsv}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg"
-              >
-                <Download size={14} aria-hidden="true" />
-                {bt("AI 공정표 CSV", "Export AI stage CSV")}
-              </button>
-            </div>
-          </div>
-
-          <ul className="mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {visibleStageCards.map((card) => (
-              <li key={card.id} className="min-w-0">
-                <article className="flex h-full flex-col justify-between rounded-2xl bg-raised/65 p-4 transition-colors hover:bg-raised">
-                  <div>
-                    <span
-                      aria-hidden="true"
-                      className="mb-3 block h-28 w-full rounded-xl bg-cover bg-center"
-                      style={{ backgroundImage: `url(${card.image})` }}
-                    />
-                    <p className="text-xs font-bold uppercase tracking-[0.13em] text-accent">
-                      {bt(card.badge.ko, card.badge.en)}
-                    </p>
-                    <h3 className="mt-1 text-base font-bold leading-snug text-fg">
-                      {bt(card.title.ko, card.title.en)}
-                    </h3>
-                    <p className="mt-1.5 text-xs leading-5 text-fg-2">
-                      {bt(card.description.ko, card.description.en)}
-                    </p>
-                  </div>
-                  <Link
-                    href={card.href}
-                    className="mt-3.5 inline-flex min-h-11 items-center gap-1 self-start rounded-xl bg-accent-soft/70 px-3 text-xs font-bold text-accent hover:bg-accent-soft"
-                  >
-                    {bt(card.cta.ko, card.cta.en)}
-                    <span aria-hidden="true">→</span>
-                  </Link>
-                </article>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <PersonalInferenceWorkbenchSection
+          stageCategory={stageCategory}
+          visibleStageCards={visibleStageCards}
+          copiedLink={copiedLink}
+          bt={bt}
+          onSelectStageCategory={selectStageCategory}
+          onCopyWorkbenchLink={() => void handleCopyWorkbenchLink()}
+          onExportWorkbenchCsv={handleExportWorkbenchCsv}
+        />
 
         <details
           open={creditWorkbenchOpen}

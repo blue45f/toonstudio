@@ -13,6 +13,7 @@ import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { MarketFitScenePreview } from "../components/MarketFitScenePreview";
+import { MarketFitVisualHeroStrip } from "../components/MarketFitVisualHeroStrip";
 import { MarketFitVisualSummaryBar } from "../components/MarketFitVisualSummaryBar";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketProductionProfileEditor } from "../components/MarketProductionProfileEditor";
@@ -231,6 +232,11 @@ export function MarketFitLabPage() {
       </section>
 
       <Container size="wide" className="py-6 sm:py-8">
+        <MarketFitVisualHeroStrip
+          variant="fit-lab"
+          totalCount={counts.all}
+          readyCount={counts.ready}
+        />
         <MarketFitVisualSummaryBar counts={counts} isKo={isKo} />
 
         <MarketProductionProfileEditor

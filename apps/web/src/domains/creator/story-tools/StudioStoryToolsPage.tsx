@@ -11,6 +11,7 @@ import { normalizeStoryToolInput, STORY_TOOL_LANGUAGES } from "./story-tool-prom
 import { createStoryToolRuntime } from "./story-tool-runtime";
 import type { StoryToolRunner } from "./story-tool-runner";
 import { StudioEpisodeFormatCompilerCard } from "./StudioEpisodeFormatCompilerCard";
+import { StoryToolsPacingAudioStrip } from "./StoryToolsPacingAudioStrip";
 import { StudioStoryToolFields, STORY_TOOL_CONTROL_CLASS } from "./StudioStoryToolFields";
 import { StudioStoryToolResult } from "./StudioStoryToolResult";
 
@@ -120,6 +121,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
           <Link href="/studio/ai-settings" className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg">{bt("AI 연결과 비용 설정 확인", "Review AI connection and cost settings")}</Link>
         </div>
       </header>
+      {!embedded && <StoryToolsPacingAudioStrip />}
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
         <div className="min-w-0 space-y-5">
           <section aria-labelledby={pickerHeading} className="space-y-3.5 rounded-2xl border border-line bg-card p-4 sm:p-5">

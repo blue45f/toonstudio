@@ -13,6 +13,7 @@ import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
+import { MarketFitVisualHeroStrip } from "../components/MarketFitVisualHeroStrip";
 import { MarketGroupBuyCard } from "../components/MarketGroupBuyCard";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
@@ -248,6 +249,12 @@ export function MarketSellerPage() {
           {bt("활동 포인트로 소재를 거래해요. 현금 결제·출금은 없어요.", "Trade materials with activity points. There are no cash payments or withdrawals.")}
         </p>
       </header>
+
+      <MarketFitVisualHeroStrip
+        variant="seller"
+        totalCount={seller.allListings.length}
+        openCampaignCount={groupBuy.openCampaigns.length}
+      />
 
       <TaskScreenNavigation
         label={bt("판매자 작업 화면", "Seller task screen")}

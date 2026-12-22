@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "createdOn": "2026-12-22",
   "generator": "NotebookLM ULTRA Studio Audio-Visual Infographics",
-  "totalBytes": 219188,
+  "totalBytes": 386736,
   "assets": [
     {
       "id": "studio-av-foley-ducking",
@@ -45,6 +45,28 @@
         1530
       ],
       "generator": "NotebookLM ULTRA Studio AV Infographic"
+    },
+    {
+      "id": "studio-mcp-print-preflight",
+      "file": "studio-mcp-print-preflight.webp",
+      "src": "/brand/notebooklm-studio-av/studio-mcp-print-preflight.webp",
+      "titleKo": "웹툰 MCP 자동화 · 단행본 인쇄 프리플라이트",
+      "titleEn": "Webtoon MCP Automation & Print Preflight",
+      "width": 1200,
+      "height": 675,
+      "bytes": 81026,
+      "sha256": "a50af8f43a8b9d26ef57a253ce3b203c19db6dc640c35d0f2b470183e41a452e"
+    },
+    {
+      "id": "studio-market-fit-collab",
+      "file": "studio-market-fit-collab.webp",
+      "src": "/brand/notebooklm-studio-av/studio-market-fit-collab.webp",
+      "titleKo": "소재 마켓 프로덕션 핏 · 팀 협업 가이드",
+      "titleEn": "Market Production Fit & Team Collab Guide",
+      "width": 1200,
+      "height": 675,
+      "bytes": 86522,
+      "sha256": "5db3e2e5478a36f96d5caf04c73b6497a281340ab4bb8bee309b3d013b4d78f0"
     }
   ]
 }
