@@ -2,7 +2,7 @@ import { copyText } from "@/shared/lib/copy-text";
 // 쇼케이스(/showcase) — 검색·보기 조건 → 전체 작품 → 추천·창작 참여 안내.
 // 만들기 갤러리 본체(CreateGalleryPage)는 건드리지 않고, 갤러리 본문은 공유 컴포넌트
 // (GalleryToolbar·GalleryTabPanel)를 그대로 재사용한다.
-import { ArrowRight, Check, ChevronDown, FileSpreadsheet, Link2, Send } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, FileSpreadsheet, Film, Headphones, Link2, Send } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -16,6 +16,12 @@ import { ShowcaseSocialHubBar } from "../publishing/ShowcaseSocialHubBar";
 import { ShowcaseFilterVisualStrip } from "../publishing/ShowcaseFilterVisualStrip";
 import { ShowcaseShortcutLinks, ShowcaseSpotlight } from "../publishing/ShowcaseSpotlight";
 
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CreativeJourneyLinks } from "@/shared/components/public-creative";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -34,6 +40,17 @@ const LazyCreatorSerializationPaceBoard = lazyRetry(
     })),
   "CreatorSerializationPaceBoard",
 );
+
+const SHOWCASE_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["creator-showcase"];
+const SHOWCASE_AUDIO_GUIDE =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-production-serialization") ??
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const SHOWCASE_VIDEO_OVERVIEW =
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5.find((item) => item.id === "nbvid-community-career") ??
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5[4];
+const SHOWCASE_VIDEO_CAPTIONS_SRC = "/audio/notebooklm-guides/guide-community-career.vtt";
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 /** 입력 중인 초안은 네이티브 입력에 두고, 제출한 검색 조건만 주소와 동기화한다. */
 function ShowcaseSearchForm({ searchText, searchable, onFind }: {
@@ -131,6 +148,7 @@ export function ShowcasePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [copiedLink, setCopiedLink] = useState(false);
   const [copyLinkFailed, setCopyLinkFailed] = useState(false);
+  const [activeHeroMedia, setActiveHeroMedia] = useState<"video" | "audio" | null>(null);
   const copyTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
@@ -253,6 +271,64 @@ export function ShowcasePage() {
           </details>
         ) : null}
       </section>
+
+      <div className="mt-6">
+        <AtelierPageVisualHero
+          testId="creator-showcase-visual-hero"
+          imageSrc={SHOWCASE_HERO.src}
+          imageAlt={bt(SHOWCASE_HERO.altKo, SHOWCASE_HERO.altEn)}
+          eyebrow={bt(SHOWCASE_HERO.eyebrowKo, SHOWCASE_HERO.eyebrowEn)}
+          title={bt(SHOWCASE_HERO.titleKo, SHOWCASE_HERO.titleEn)}
+          subtitle={bt(SHOWCASE_HERO.subtitleKo, SHOWCASE_HERO.subtitleEn)}
+          chips={SHOWCASE_HERO.chips.map((chip) => ({
+            label: bt(chip.labelKo, chip.labelEn),
+            value: bt(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={bt("전시·커리어 동영상 및 연재 오디오 브리핑", "Showcase video & serialization audio briefing")}
+          disclosureCount={2}
+        >
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-pressed={activeHeroMedia === "video"}
+              onClick={() => setActiveHeroMedia((prev) => (prev === "video" ? null : "video"))}
+              className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "video" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+            >
+              <Film size={14} aria-hidden="true" />
+              <span>{bt(`${SHOWCASE_VIDEO_OVERVIEW.titleKo} (${SHOWCASE_VIDEO_OVERVIEW.durationLabel})`, `${SHOWCASE_VIDEO_OVERVIEW.titleEn} (${SHOWCASE_VIDEO_OVERVIEW.durationLabel})`)}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeHeroMedia === "audio"}
+              onClick={() => setActiveHeroMedia((prev) => (prev === "audio" ? null : "audio"))}
+              className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "audio" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+            >
+              <Headphones size={14} aria-hidden="true" />
+              <span>{bt(SHOWCASE_AUDIO_GUIDE.titleKo, SHOWCASE_AUDIO_GUIDE.titleEn)}</span>
+            </button>
+          </div>
+          {activeHeroMedia === "video" ? (
+            <div className="rounded-xl border border-line bg-card p-2.5">
+              <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                {bt(SHOWCASE_VIDEO_OVERVIEW.titleKo, SHOWCASE_VIDEO_OVERVIEW.titleEn)} · {bt(SHOWCASE_VIDEO_OVERVIEW.badgeKo, SHOWCASE_VIDEO_OVERVIEW.badgeEn)}
+              </p>
+              <video controls playsInline preload="none" poster={SHOWCASE_VIDEO_OVERVIEW.posterSrc} src={SHOWCASE_VIDEO_OVERVIEW.videoSrc} aria-label={bt(SHOWCASE_VIDEO_OVERVIEW.titleKo, SHOWCASE_VIDEO_OVERVIEW.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
+                <track kind="captions" src={SHOWCASE_VIDEO_CAPTIONS_SRC} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+              </video>
+            </div>
+          ) : null}
+          {activeHeroMedia === "audio" ? (
+            <div className="rounded-xl border border-line bg-card p-2.5">
+              <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                {bt(SHOWCASE_AUDIO_GUIDE.titleKo, SHOWCASE_AUDIO_GUIDE.titleEn)} · {bt(SHOWCASE_AUDIO_GUIDE.badgeKo, SHOWCASE_AUDIO_GUIDE.badgeEn)}
+              </p>
+              <audio controls preload="none" src={SHOWCASE_AUDIO_GUIDE.src} aria-label={bt(SHOWCASE_AUDIO_GUIDE.titleKo, SHOWCASE_AUDIO_GUIDE.titleEn)} className="w-full">
+                <track kind="captions" src={SHOWCASE_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+              </audio>
+            </div>
+          ) : null}
+        </AtelierPageVisualHero>
+      </div>
 
       <details
         className="group/showcase-participation mt-8 rounded-2xl border border-line bg-panel/40"

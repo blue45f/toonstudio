@@ -3,15 +3,24 @@ import {
   ArrowRight,
   Check,
   FileSpreadsheet,
+  Headphones,
   Link2,
+  Play,
   RefreshCw,
   Search,
   SearchX,
+  X,
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  ATELIER_ECOSYSTEM_SHOWCASE_8,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/container";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
@@ -31,6 +40,16 @@ import { IpfsContentAddressPanel } from "./IpfsContentAddressPanel";
 import type { IntegrationCategory, IntegrationProviderStatusKind } from "./integration-platform-types";
 import { useIntegrationCatalog } from "./use-integration-catalog";
 import { buildIntegrationProvidersCsv } from "./integration-providers-csv";
+
+const INTEGRATION_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["integration-center"];
+const WEBHOOK_CONSOLE_ART = ATELIER_ECOSYSTEM_SHOWCASE_8.find(
+  (item) => item.id === "ecosystem-webhook-console",
+);
+const INTEGRATION_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (item) => item.id === "guide-automation-developer-api",
+);
+const AUDIO_TOGGLE_BTN_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 const ALL = "all" as const;
 type CategoryFilter = IntegrationCategory | typeof ALL;
@@ -69,6 +88,7 @@ export function IntegrationCenterPage() {
   const [execOnly, setExecOnly] = useState(() => searchParams.get("execOnly") === "1");
   const [linkCopied, setLinkCopied] = useState(false);
   const [linkCopyFailed, setLinkCopyFailed] = useState(false);
+  const [audioOpen, setAudioOpen] = useState(false);
 
   useEffect(() => {
     const urlQ = searchParams.get("q");
@@ -194,15 +214,99 @@ export function IntegrationCenterPage() {
       )}
       <div hidden={activeScreen !== "providers"}>
         {activeScreen === "providers" && (
-          <button className="integration-desk-preview" type="button" onClick={() => navigateScreen("guide")}>
-            <img src="/brand/ink-tide/storyboard-small.jpg" width={768} height={512} alt="" decoding="async" />
-            <img src="/brand/ink-tide/sunset-small.jpg" width={768} height={512} alt="" decoding="async" />
-            <span>
-              <strong>Google Flow · Google AI Studio</strong>
-              <span>{text("teaser")}</span>
-            </span>
-            <ArrowRight size={21} aria-hidden />
-          </button>
+          <>
+            <button className="integration-desk-preview" type="button" onClick={() => navigateScreen("guide")}>
+              <img src="/brand/ink-tide/storyboard-small.jpg" width={768} height={512} alt="" decoding="async" />
+              <img src="/brand/ink-tide/sunset-small.jpg" width={768} height={512} alt="" decoding="async" />
+              <span>
+                <strong>Google Flow · Google AI Studio</strong>
+                <span>{text("teaser")}</span>
+              </span>
+              <ArrowRight size={21} aria-hidden />
+            </button>
+            <div className="mb-4">
+              <AtelierPageVisualHero
+                testId="integration-center-atelier-visual-hero"
+                imageSrc={INTEGRATION_HERO.src}
+                imageAlt={ko ? INTEGRATION_HERO.altKo : INTEGRATION_HERO.altEn}
+                eyebrow={ko ? INTEGRATION_HERO.eyebrowKo : INTEGRATION_HERO.eyebrowEn}
+                title={ko ? INTEGRATION_HERO.titleKo : INTEGRATION_HERO.titleEn}
+                subtitle={ko ? INTEGRATION_HERO.subtitleKo : INTEGRATION_HERO.subtitleEn}
+                chips={INTEGRATION_HERO.chips.map((chip) => ({
+                  label: ko ? chip.labelKo : chip.labelEn,
+                  value: ko ? chip.valueKo : chip.valueEn,
+                }))}
+                disclosureLabel={ko ? "연동 구조 미리보기 · 오디오 가이드" : "Integration console preview & audio guide"}
+                disclosureCount={2}
+              >
+                {WEBHOOK_CONSOLE_ART ? (
+                  <div className="grid items-center gap-3 rounded-xl border border-line bg-card p-3 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)]">
+                    <div className="overflow-hidden rounded-lg border border-line bg-panel">
+                      <img
+                        src={WEBHOOK_CONSOLE_ART.src}
+                        alt={ko ? WEBHOOK_CONSOLE_ART.titleKo : WEBHOOK_CONSOLE_ART.titleEn}
+                        width={WEBHOOK_CONSOLE_ART.width}
+                        height={WEBHOOK_CONSOLE_ART.height}
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-[4/3] w-full object-cover"
+                      />
+                    </div>
+                    <div className="grid gap-1">
+                      <span className="inline-flex w-fit rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                        {ko ? WEBHOOK_CONSOLE_ART.tagKo : WEBHOOK_CONSOLE_ART.tagEn}
+                      </span>
+                      <strong className="text-xs font-semibold text-fg">
+                        {ko ? WEBHOOK_CONSOLE_ART.titleKo : WEBHOOK_CONSOLE_ART.titleEn}
+                      </strong>
+                    </div>
+                  </div>
+                ) : null}
+                {INTEGRATION_AUDIO_GUIDE ? (
+                  <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-fg">
+                        {ko ? INTEGRATION_AUDIO_GUIDE.titleKo : INTEGRATION_AUDIO_GUIDE.titleEn}
+                      </span>
+                      <button
+                        type="button"
+                        data-testid="integration-center-guide-audio-toggle"
+                        aria-pressed={audioOpen}
+                        onClick={() => setAudioOpen((open) => !open)}
+                        className={`${AUDIO_TOGGLE_BTN_CLASS} ${
+                          audioOpen
+                            ? "border-accent bg-accent text-on-accent"
+                            : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                        }`}
+                      >
+                        {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                        <Headphones size={14} aria-hidden="true" />
+                        <span>{audioOpen ? (ko ? "오디오 닫기" : "Close audio") : (ko ? "오디오 가이드 듣기" : "Listen to audio guide")}</span>
+                      </button>
+                    </div>
+                    {audioOpen ? (
+                      <audio
+                        data-testid="integration-center-guide-audio-player"
+                        controls
+                        preload="none"
+                        src={INTEGRATION_AUDIO_GUIDE.src}
+                        aria-label={ko ? INTEGRATION_AUDIO_GUIDE.titleKo : INTEGRATION_AUDIO_GUIDE.titleEn}
+                        className="w-full"
+                      >
+                        <track
+                          kind="captions"
+                          src={INTEGRATION_AUDIO_GUIDE.captionsSrc}
+                          srcLang={ko ? "ko" : "en"}
+                          label={ko ? "오디오 가이드 자막" : "Audio guide captions"}
+                          default
+                        />
+                      </audio>
+                    ) : null}
+                  </div>
+                ) : null}
+              </AtelierPageVisualHero>
+            </div>
+          </>
         )}
         {catalog && catalog.providers.length > 0 ? (
           <IntegrationProviderVisualHud providers={catalog.providers} />

@@ -6,10 +6,16 @@
  * 게스트에게 로그인 유도를 띄운다.
  */
 
-import { ArrowLeft, ArrowRight, Check, Clapperboard, Coins, Copy, Shuffle, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Clapperboard, Coins, Copy, Film, Headphones, Play, Shuffle, Upload, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import Link from "@/shared/navigation/router-link";
@@ -56,6 +62,15 @@ const STEP_LABELS = [
   { id: "preview", ko: "2. 변환 미리보기", en: "2. Preview conversion" },
   { id: "done", ko: "3. 게시 완료", en: "3. Published" },
 ] as const;
+
+const CUTS_STUDIO_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["cuts-studio"];
+const CUTS_STUDIO_VIDEO =
+  NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5.find((item) => item.id === "nbvid-motion-camera")
+  ?? NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5[0];
+const CUTS_STUDIO_AUDIO =
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-discover-ranking-cuts")
+  ?? NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4[0];
+const CUTS_VIDEO_CAPTIONS_SRC = "data:text/vtt;charset=utf-8,WEBVTT";
 
 function Stepper({ step }: Readonly<{ step: StudioStep }>) {
   const t = useBilingual("cuts");
@@ -315,6 +330,8 @@ export function CutsStudioPage() {
   const [selected, setSelected] = useState<EpisodeSource | null>(remixEpisode ?? handoffEpisode);
   const [publishedId, setPublishedId] = useState<string | null>(null);
   const [publishBlocked, setPublishBlocked] = useState(false);
+  const [heroVideoOpen, setHeroVideoOpen] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const initialMoodPreset = parseCutsRhythmPresetParam(searchParams.get("mood"));
   const [rhythmConfig, setRhythmConfig] = useState<CutsRhythmConfig>(() => {
     const base = loadCutsRhythmConfig();
@@ -399,12 +416,113 @@ export function CutsStudioPage() {
       <h1>
         <Clapperboard size={24} aria-hidden="true" /> {t("컷츠 클립 만들기", "Create a Cuts clip")}
       </h1>
-      <p>
-        {t(
-          "회차를 고르면 패널 이미지·자막·내레이션을 묶어 9:16 세로형 클립으로 자동 변환해요.",
-          "Pick an episode and its panels, captions, and narration become a 9:16 vertical clip automatically.",
-        )}
-      </p>
+
+      <div className="my-3">
+        <AtelierPageVisualHero
+          testId="cuts-studio-atelier-visual-hero"
+          imageSrc={CUTS_STUDIO_HERO.src}
+          imageAlt={t(CUTS_STUDIO_HERO.altKo, CUTS_STUDIO_HERO.altEn)}
+          eyebrow={t(CUTS_STUDIO_HERO.eyebrowKo, CUTS_STUDIO_HERO.eyebrowEn)}
+          title={t(CUTS_STUDIO_HERO.titleKo, CUTS_STUDIO_HERO.titleEn)}
+          subtitle={t(
+            "회차를 고르면 패널 이미지·자막·내레이션을 묶어 9:16 세로형 클립으로 자동 변환해요.",
+            "Pick an episode and its panels, captions, and narration become a 9:16 vertical clip automatically.",
+          )}
+          chips={CUTS_STUDIO_HERO.chips.map((chip) => ({
+            label: t(chip.labelKo, chip.labelEn),
+            value: t(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={t("숏폼 연출 동영상 · 오디오 브리핑", "Short-form direction video & audio briefing")}
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {t(
+              "회차 변환과 리듬 편집을 시작하기 전에 모션 카메라 동영상 개요나 오디오 가이드를 열어 확인할 수 있어요.",
+              "Open the motion camera video overview or audio guide on demand before pacing your vertical clip.",
+            )}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {CUTS_STUDIO_VIDEO ? (
+              <button
+                type="button"
+                data-testid="cuts-studio-video-brief-toggle"
+                aria-pressed={heroVideoOpen}
+                onClick={() => setHeroVideoOpen((open) => !open)}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                  heroVideoOpen
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                }`}
+              >
+                {heroVideoOpen ? <X size={14} aria-hidden="true" className="shrink-0" /> : <Play size={14} aria-hidden="true" className="shrink-0" />}
+                <Film size={14} aria-hidden="true" className="shrink-0" />
+                <span>
+                  {heroVideoOpen
+                    ? t("동영상 개요 닫기", "Close video overview")
+                    : `${t(CUTS_STUDIO_VIDEO.titleKo, CUTS_STUDIO_VIDEO.titleEn)} (${CUTS_STUDIO_VIDEO.durationLabel})`}
+                </span>
+              </button>
+            ) : null}
+            {CUTS_STUDIO_AUDIO ? (
+              <button
+                type="button"
+                data-testid="cuts-studio-audio-guide-toggle"
+                aria-pressed={heroAudioOpen}
+                onClick={() => setHeroAudioOpen((open) => !open)}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                  heroAudioOpen
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                }`}
+              >
+                {heroAudioOpen ? <X size={14} aria-hidden="true" className="shrink-0" /> : <Play size={14} aria-hidden="true" className="shrink-0" />}
+                <Headphones size={14} aria-hidden="true" className="shrink-0" />
+                <span>
+                  {heroAudioOpen
+                    ? t("오디오 가이드 닫기", "Close audio guide")
+                    : t(CUTS_STUDIO_AUDIO.titleKo, CUTS_STUDIO_AUDIO.titleEn)}
+                </span>
+              </button>
+            ) : null}
+          </div>
+          {heroVideoOpen && CUTS_STUDIO_VIDEO ? (
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster={CUTS_STUDIO_VIDEO.posterSrc}
+              src={CUTS_STUDIO_VIDEO.videoSrc}
+              aria-label={t(CUTS_STUDIO_VIDEO.titleKo, CUTS_STUDIO_VIDEO.titleEn)}
+              className="aspect-video w-full max-w-md rounded-lg border border-line bg-card"
+            >
+              <track
+                kind="captions"
+                src={CUTS_VIDEO_CAPTIONS_SRC}
+                srcLang="ko"
+                label={t("한국어 자막", "Korean captions")}
+                default
+              />
+            </video>
+          ) : null}
+          {heroAudioOpen && CUTS_STUDIO_AUDIO ? (
+            <audio
+              controls
+              preload="none"
+              src={CUTS_STUDIO_AUDIO.src}
+              aria-label={t(CUTS_STUDIO_AUDIO.titleKo, CUTS_STUDIO_AUDIO.titleEn)}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={CUTS_STUDIO_AUDIO.captionsSrc}
+                srcLang="ko"
+                label={t("한국어 자막", "Korean captions")}
+                default
+              />
+            </audio>
+          ) : null}
+        </AtelierPageVisualHero>
+      </div>
 
       <Stepper step={step} />
 
@@ -478,8 +596,23 @@ export function CutsStudioPage() {
               {t("클립으로 변환하기", "Convert to clip")} <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
-          <RemixPolicySettings />
-          <RewardFundLink />
+          <details
+            data-testid="cuts-studio-creator-policy-disclosure"
+            className="group/cuts-policy mt-5 rounded-2xl border border-line bg-panel/60"
+          >
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-semibold text-fg transition-colors hover:bg-card/70 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+              <span>{t("작가 리믹스 허용 · 리워드 펀드 설정", "Creator remix permissions & reward fund settings")}</span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="shrink-0 text-fg-2 transition-transform duration-150 group-open/cuts-policy:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="space-y-3 border-t border-line px-4 py-3">
+              <RemixPolicySettings />
+              <RewardFundLink />
+            </div>
+          </details>
         </>
       ) : null}
 

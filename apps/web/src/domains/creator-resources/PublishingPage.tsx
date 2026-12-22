@@ -1,4 +1,4 @@
-import { Download, Link2 } from "lucide-react";
+import { Download, Headphones, Link2, Play, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -18,6 +18,11 @@ import { PublishingPlatformVisualMatrix } from "./PublishingPlatformVisualMatrix
 import { downloadText, useCreatorWorkspace } from "./workspace";
 
 import { CreatorAudioGuideDeck } from "@/domains/learn/public/creator-audio-guide-deck";
+import {
+  ATELIER_ECOSYSTEM_PAGE_HEROES_24,
+  NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-ecosystem-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { copyText } from "@/shared/lib/copy-text";
 import {
   formatI18nTemplate,
@@ -28,12 +33,19 @@ import {
 
 const SCOPE = "domains.creator.resources.PublishingPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
+const PUBLISHING_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["publishing-checklist"];
+const ECOSYSTEM_AUDIO_GUIDE = NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find(
+  (guide) => guide.id === "guide-ecosystem-research-fandom",
+);
+const HERO_AUDIO_BTN =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 export function PublishingPage() {
   useBilingualI18nRevision();
   const bt = useBilingual(SCOPE);
   const [searchParams, setSearchParams] = useSearchParams();
   const [copiedLink, setCopiedLink] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
   const { workspace, update, error, ready, saving, writable } = useCreatorWorkspace();
 
   const groupFilter = parsePublishingGroupParam(searchParams.get("group"));
@@ -94,8 +106,73 @@ export function PublishingPage() {
   return (
     <ResourceLayout
       title={tx("연재·출판 준비실")}
-      intro={tx("제출 전에 놓치기 쉬운 항목을 확인하세요. 이 체크리스트는 일반적인 준비 도구이며, 특정 플랫폼의 접수 기준이나 법률 자문이 아니에요.")}
+      intro={bt("제출 전에 놓치기 쉬운 원고·권리·규격 항목을 한눈에 점검하세요.", "Check manuscript, rights, and formatting items before submission.")}
     >
+      <AtelierPageVisualHero
+        testId="publishing-checklist-atelier-hero"
+        imageSrc={PUBLISHING_HERO.src}
+        imageAlt={bt(PUBLISHING_HERO.altKo, PUBLISHING_HERO.altEn)}
+        eyebrow={bt(PUBLISHING_HERO.eyebrowKo, PUBLISHING_HERO.eyebrowEn)}
+        title={bt(PUBLISHING_HERO.titleKo, PUBLISHING_HERO.titleEn)}
+        subtitle={bt(PUBLISHING_HERO.subtitleKo, PUBLISHING_HERO.subtitleEn)}
+        chips={PUBLISHING_HERO.chips.map((chip) => ({
+          label: bt(chip.labelKo, chip.labelEn),
+          value: bt(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={bt("안내 고지 · 생태계 오디오 브리핑", "Disclaimer & ecosystem audio briefing")}
+        disclosureCount={2}
+      >
+        <p className="m-0">
+          {bt(
+            "이 체크리스트는 일반적인 준비 도구이며, 특정 플랫폼의 공식 접수 기준이나 법률 자문이 아니에요. 접수 전 각 플랫폼의 최신 안내를 확인하세요.",
+            "This checklist is a general preparation aid, not an official platform rulebook or legal advice. Always confirm current rules with each platform.",
+          )}
+        </p>
+        {ECOSYSTEM_AUDIO_GUIDE ? (
+          <div className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
+                <span className="text-xs font-semibold text-fg [word-break:keep-all]">
+                  {bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+                </span>
+                <span className="rounded-full border border-line bg-panel px-2 py-0.5 text-[11px] font-medium text-accent">
+                  {bt(ECOSYSTEM_AUDIO_GUIDE.badgeKo, ECOSYSTEM_AUDIO_GUIDE.badgeEn)}
+                </span>
+              </div>
+              <button
+                type="button"
+                data-testid="publishing-hero-audio-toggle"
+                aria-pressed={heroAudioOpen}
+                onClick={() => setHeroAudioOpen((prev) => !prev)}
+                className={`${HERO_AUDIO_BTN} ${heroAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+              >
+                {heroAudioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                <span>{heroAudioOpen ? bt("오디오 닫기", "Close audio") : bt("오디오 브리핑 듣기", "Listen to briefing")}</span>
+              </button>
+            </div>
+            {heroAudioOpen ? (
+              <audio
+                data-testid="publishing-hero-guide-audio"
+                controls
+                preload="none"
+                src={ECOSYSTEM_AUDIO_GUIDE.src}
+                aria-label={bt(ECOSYSTEM_AUDIO_GUIDE.titleKo, ECOSYSTEM_AUDIO_GUIDE.titleEn)}
+                className="w-full"
+              >
+                <track
+                  kind="captions"
+                  src={ECOSYSTEM_AUDIO_GUIDE.captionsSrc}
+                  srcLang="ko"
+                  label={bt("한국어 자막", "Korean captions")}
+                  default
+                />
+              </audio>
+            ) : null}
+          </div>
+        ) : null}
+      </AtelierPageVisualHero>
+
       <section className="space-y-4 rounded-2xl border border-line bg-panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-bold">
