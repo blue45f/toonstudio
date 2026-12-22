@@ -67,6 +67,7 @@ export const characterSurfaceInkNotices = Object.freeze({
   drawing: () => translateNow(`${P}.drawing`, "캐릭터 표면을 따라 그리는 중이에요."),
   topologyChanged: () => translateNow(`${P}.topologyChanged`, "그리는 동안 표면 구조가 바뀌어 펜선을 취소했어요. 기존 펜선은 보존했어요."),
   cancelled: () => translateNow(`${P}.cancelled`, "3D 펜선을 취소했어요."),
+  secondFinger: () => translateNow(`${P}.secondFinger`, "손가락이 하나 더 닿아 그리던 펜선은 저장하지 않았어요."),
   tooShort: () => translateNow(`${P}.tooShort`, "선을 조금 더 길게 그려 주세요."),
   idUnavailable: () => translateNow(`${P}.idUnavailable`, "3D 펜선 식별자를 만들 수 없어요. 브라우저의 보안 기능을 확인해 주세요."),
   saveFailed: () => translateNow(`${P}.saveFailed`, "3D 펜선을 저장하지 못했어요. 다시 그려 주세요."),
@@ -93,6 +94,7 @@ export const characterSurfaceInkNotices = Object.freeze({
   erasing: () => translateNow(`${P}.erasing`, "문지른 펜선을 지우는 중이에요. 손을 떼면 한 번에 지워져요."),
   erasingPartial: () => translateNow(`${P}.erasingPartial`, "문지른 펜선을 지우는 중이에요. 손을 떼면 지나간 부분만 지우고 나머지는 다시 보여요."),
   eraseCancelled: () => translateNow(`${P}.eraseCancelled`, "지우기를 취소했어요."),
+  eraseSecondFinger: () => translateNow(`${P}.eraseSecondFinger`, "손가락이 하나 더 닿아 지우기를 취소했어요."),
   eraseNothing: () => translateNow(`${P}.eraseNothing`, "지운 펜선이 없어요."),
   erased: (result: Pick<CharacterSurfaceInkEraseResult, "removed" | "split">) => result.split > 0
     ? translateNow(`${P}.erasedPartial`, { count: result.removed + result.split }, "펜선 {count}개에서 지나간 부분을 지웠어요.")
