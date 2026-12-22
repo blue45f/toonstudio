@@ -30,7 +30,7 @@ import { buildClipDocument, FIXTURE_CANVAS_ID, type FixtureDocumentSpec } from "
 import { importSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
 import { encodeVectorData } from "../../../../tests/corpus/formats/chunked-sqlite-vector-fixtures";
 import { createNodeSqliteOpener, type NodeSqliteOptions } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
-import { CLIP_BRUSH_LIMITS, readClipBrushStyles, type ClipBrushLimits } from "../chunked-sqlite-brush-reader";
+import { readClipBrushStyles } from "../chunked-sqlite-brush-reader";
 import {
   CLIP_BRUSH_DEFAULT_GRAPH_POINTS,
   CLIP_BRUSH_EFFECTOR_COLUMNS,
@@ -45,6 +45,7 @@ import {
   type ClipSqliteSelect,
 } from "../chunked-sqlite-document";
 import { ClipIssueList } from "../chunked-sqlite-issues";
+import { CLIP_STYLE_CHAIN_LIMITS, type ClipStyleChainLimits } from "../chunked-sqlite-style-chain";
 
 // ---------------------------------------------------------------------------
 // 읽기 보조
@@ -888,7 +889,7 @@ describe("importChunkedSqliteDocument: 브러시 설정 읽기의 실패", () =>
     const crowded = await read(
       [stroke(11), stroke(12), stroke(13)],
       (run) => {
-        for (let row = 1; row < CLIP_BRUSH_LIMITS.maxSameIdRows; row += 1) addStyle(run, 12, { CanvasId: 2, NextIndex: 0 });
+        for (let row = 1; row < CLIP_STYLE_CHAIN_LIMITS.maxSameIdRows; row += 1) addStyle(run, 12, { CanvasId: 2, NextIndex: 0 });
       },
       dropTwelve,
     );
@@ -944,7 +945,7 @@ describe("importChunkedSqliteDocument: 브러시 설정 읽기의 실패", () =>
 // ---------------------------------------------------------------------------
 
 interface DirectOptions {
-  readonly limits?: Partial<ClipBrushLimits>;
+  readonly limits?: Partial<ClipStyleChainLimits>;
   /** 이 번째 `pace` 호출에서 중단을 던진다. */
   readonly abortAtPace?: number;
   readonly canvasId?: number;
@@ -965,7 +966,7 @@ async function readDirect(afterBuild: (run: BrushRun) => void, styleIds: Iterabl
       paces.push(batches().length);
       if (paces.length === options.abortAtPace) throw new ClipDocumentError("중단", "aborted");
     };
-    const styles = await readClipBrushStyles(ctx, unsupported, options.canvasId ?? FIXTURE_CANVAS_ID, styleIds, { limits: { ...CLIP_BRUSH_LIMITS, ...options.limits }, pace });
+    const styles = await readClipBrushStyles(ctx, unsupported, options.canvasId ?? FIXTURE_CANVAS_ID, styleIds, { limits: { ...CLIP_STYLE_CHAIN_LIMITS, ...options.limits }, pace });
     return {
       styles,
       ids: [...styles.keys()],
@@ -1051,8 +1052,8 @@ describe("readClipBrushStyles: 캔버스 열쇠", () => {
 
 describe("readClipBrushStyles: 한도와 묶음", () => {
   it("한도의 기본값", () => {
-    expect(CLIP_BRUSH_LIMITS).toEqual({ maxChainRows: 65_536, maxSameIdRows: 64 });
-    expect(Object.isFrozen(CLIP_BRUSH_LIMITS)).toBe(true);
+    expect(CLIP_STYLE_CHAIN_LIMITS).toEqual({ maxChainRows: 65_536, maxSameIdRows: 64 });
+    expect(Object.isFrozen(CLIP_STYLE_CHAIN_LIMITS)).toBe(true);
   });
 
   it("묶음 조회(설정, 둘째 설정, 그래프)마다 그 앞에서, 설정을 만들기 시작할 때 한 번 양보한다", async () => {
