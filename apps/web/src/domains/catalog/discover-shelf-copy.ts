@@ -39,7 +39,7 @@ export function discoverShelfCopies(
     "top-rated": {
       eyebrow: "",
       title: bt("평점 높은 작품", "Highest rated"),
-      desc: bt("독자 평점이 높은 작품을 모았어요.", "Stories that readers rated highly."),
+      desc: bt("평점 랭킹에서 위에 있는 작품이에요.", "Stories near the top of the rating ranking."),
       action: bt("평점 랭킹 보기", "Rating ranking"),
     },
     free: {
