@@ -75,6 +75,7 @@ import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { StudioPanelDeliverySection } from "./StudioPanelDeliverySection";
 import { StudioExportBasicOptions } from "./StudioExportBasicOptions";
 import { StudioExportSection } from "./StudioExportSection";
+import { downloadStudioLayeredPsd } from "./studio-psd-download";
 import { StudioExportSheetHeader } from "./StudioExportSheetHeader";
 import { StudioExportPrimaryActionBar } from "./StudioExportPrimaryActionBar";
 import { StudioExportProvenanceOptions } from "./StudioExportProvenanceOptions";
@@ -930,16 +931,8 @@ export function StudioExportMenuPanel({
         exportCurrentPageToPsd(),
         loadStudioPsdExportModule(),
       ]);
-      if (ctrl.signal.aborted || !mountedRef.current) return; // 취소·언마운트 후 도착한 결과는 버린다.
-      const url = URL.createObjectURL(await blobWithProvenance(result.blob, "psd"));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = psdExportFileName(exportTitle);
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      setPsdStatus({ tone: result.skipped.length > 0 ? "warn" : "good", text: psdExportResultMessage(result) });
+      const status = await downloadStudioLayeredPsd(result, psdExportFileName(exportTitle), psdExportResultMessage(result), () => !ctrl.signal.aborted && mountedRef.current);
+      if (status && mountedRef.current) setPsdStatus(status);
     } catch (err) {
       if (!mountedRef.current) return;
       setPsdStatus({ tone: "warn", text: isStudioExportAbortError(err) ? formatStudioExportInPanelAbortMessage(0, null) : resolveStudioPsdExportErrorFromCause(err) ?? (err instanceof Error ? err.message : frozenStatusText("studio.frozenStatus.export.psdFailed", "PSD 내보내기에 실패했어요.")) });
