@@ -10,6 +10,8 @@ import "./catalog-page-controls.css";
 import "./search-page-layout.css";
 
 import { sitePageHeaderArtFor, sitePageHeaderArtSource } from "@/domains/legal/public/site-page-header-art";
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import "@/shared/components/search-i18n";
 import { SearchExplorer } from "@/shared/components/search-explorer";
@@ -24,6 +26,7 @@ import Link from "@/shared/navigation/router-link";
 import { useApp } from "@/shared/lib/store";
 
 const MAX_RECENT_SEARCHES = 6;
+const SEARCH_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["search-hub"];
 
 const SEARCH_MODES = [
   { id: "search", icon: Search, ko: "작품 검색", en: "Search" },
@@ -183,14 +186,44 @@ export function SearchPage() {
 
         <SearchOtherTypes query={state.query} />
 
+        <div className="mt-5">
+          <AtelierPageVisualHero
+            testId="search-atelier-visual-hero"
+            imageSrc={SEARCH_HERO.src}
+            imageAlt={bt(SEARCH_HERO.altKo, SEARCH_HERO.altEn)}
+            eyebrow={bt(SEARCH_HERO.eyebrowKo, SEARCH_HERO.eyebrowEn)}
+            title={bt(SEARCH_HERO.titleKo, SEARCH_HERO.titleEn)}
+            subtitle={bt(SEARCH_HERO.subtitleKo, SEARCH_HERO.subtitleEn)}
+            chips={SEARCH_HERO.chips.map((chip) => ({
+              label: bt(chip.labelKo, chip.labelEn),
+              value: bt(chip.valueKo, chip.valueEn),
+            }))}
+            disclosureLabel={bt("검색 조건 · 공유 링크 안내", "Search filters & link sharing guide")}
+            disclosureCount={2}
+          >
+            <p className="m-0">
+              {bt(
+                "장르·연재 상태·가격·플랫폼 조건은 주소창 쿼리에 자동 반영돼 현재 검색 결과를 그대로 공유할 수 있어요.",
+                "Genre, status, pricing, and platform filters stay synced in the URL so you can share exact results.",
+              )}
+            </p>
+            <p className="m-0">
+              {bt(
+                "최근 검색 기록과 추천 키워드는 아래 탐색 안내 패널을 열면 한 번에 적용하거나 비울 수 있어요.",
+                "Open the discovery guide panel below to apply recent queries, quick keywords, or clear saved history.",
+              )}
+            </p>
+          </AtelierPageVisualHero>
+        </div>
+
         <div
           data-testid="search-creation-bridge"
           className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/75 px-4 py-3"
         >
           <p className="text-sm text-fg-2 [word-break:keep-all]">
             {state.query.trim()
-              ? bt("찾고 있던 키워드를 바탕으로 내 작품 아이디어를 바로 열어 볼까요?", "Turn this search idea into your own story right away?")
-              : bt("찾고 싶은 결이 정리됐다면 새 작품으로 바로 옮겨 보세요.", "Ready with an idea? Jump straight into creating a new work.")}
+              ? bt("이 키워드로 새 작품을 바로 시작할까요?", "Start a new story from this keyword?")
+              : bt("찾은 결로 새 작품을 바로 시작해 보세요.", "Start a new story with this direction.")}
           </p>
           <Link
             href={searchCreateHref}

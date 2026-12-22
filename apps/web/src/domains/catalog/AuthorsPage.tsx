@@ -4,6 +4,8 @@ import { Check, Link2, PenLine, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CoverImage } from "@/shared/components/cover-image";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -42,6 +44,7 @@ type AuthorSortAxis = "default" | "works" | "views" | "rating";
 const AUTHORS_MOBILE_BATCH_SIZE = 24;
 const AUTHORS_DESKTOP_BATCH_SIZE = 48;
 const DEFAULT_AUTHOR_COVER: [string, string] = ["var(--color-raised)", "var(--color-panel)"];
+const AUTHORS_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["authors-directory"];
 
 function parseAuthorMedium(raw: string | null): AuthorMediumFilter {
   return raw === "webtoon" || raw === "webnovel" ? raw : "all";
@@ -316,6 +319,36 @@ export function AuthorsPage() {
         )}
       </header>
 
+      <div className="mb-6">
+        <AtelierPageVisualHero
+          testId="authors-atelier-visual-hero"
+          imageSrc={AUTHORS_HERO.src}
+          imageAlt={pickLang(AUTHORS_HERO.altKo, AUTHORS_HERO.altEn)}
+          eyebrow={pickLang(AUTHORS_HERO.eyebrowKo, AUTHORS_HERO.eyebrowEn)}
+          title={pickLang(AUTHORS_HERO.titleKo, AUTHORS_HERO.titleEn)}
+          subtitle={pickLang(AUTHORS_HERO.subtitleKo, AUTHORS_HERO.subtitleEn)}
+          chips={AUTHORS_HERO.chips.map((chip) => ({
+            label: pickLang(chip.labelKo, chip.labelEn),
+            value: pickLang(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={pickLang("작가 필터 · 정렬 활용 안내", "Directory filter & sort guide")}
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {pickLang(
+              "웹툰·웹소설 매체 버튼과 정렬 기준을 조합하면 주소창에 바로 반영돼 필터 상태를 그대로 공유할 수 있어요.",
+              "Combine medium filters and sort order to keep the URL synced and shareable.",
+            )}
+          </p>
+          <p className="m-0">
+            {pickLang(
+              "각 작가 카드를 누르면 대표작 목록, 누적 조회, 평균 평점과 주요 장르를 상세 페이지에서 확인할 수 있어요.",
+              "Select any creator card to view representative works, total views, average ratings, and top genres.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
+
       <section aria-labelledby="authors-title">
         {error ? (
           <ErrorState title={t("authors.error")} message={error} onRetry={reload} />
@@ -390,7 +423,7 @@ export function AuthorsPage() {
                 },
               ]}
             />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div data-testid="authors-card-grid" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {visible.map((a, idx) => {
                 const safeName = typeof a?.name === "string" && a.name.trim() ? a.name.trim() : fallbackName;
                 const initial = safeName.replace(/[^가-힣A-Za-z0-9]/g, "").charAt(0) || "?";

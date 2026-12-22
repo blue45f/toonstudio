@@ -20,7 +20,11 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+
+const EVENTS_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["community-events"];
 
 const FIELD_ICONS = [CalendarDays, MapPin, Clock3, Link2] as const;
 
@@ -188,6 +192,26 @@ export function CommunityEventsPage() {
           ? { label: t("열기", "Host"), icon: PenLine, href: composerHref }
           : { label: t("열기", "Host"), icon: PenLine, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "community-events", mode: "login" }) }}
         more={[{ label: officialLabel, icon: CalendarDays, to: "/events" }]} moreLabel={t("더보기", "More")} />
+
+      <div className="mb-5">
+        <AtelierPageVisualHero
+          testId="community-events-visual-hero"
+          imageSrc={EVENTS_HERO.src}
+          imageAlt={t(EVENTS_HERO.altKo, EVENTS_HERO.altEn)}
+          eyebrow={t(EVENTS_HERO.eyebrowKo, EVENTS_HERO.eyebrowEn)}
+          title={t(EVENTS_HERO.titleKo, EVENTS_HERO.titleEn)}
+          subtitle={t(EVENTS_HERO.subtitleKo, EVENTS_HERO.subtitleEn)}
+          chips={EVENTS_HERO.chips.map((chip) => ({
+            label: t(chip.labelKo, chip.labelEn),
+            value: t(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={t("행사 공지 필수 확인", "Event posting checklist")}
+          disclosureCount={3}
+        >
+          <p className="m-0">{t("운영팀 프로모션은 공식 이벤트 허브에서, 창작자·팬 모임은 이 게시판에서 나눠요.", "Official ToonStudio promos live in the event hub; creator and fan meetups live here.")}</p>
+          <p className="m-0">{t("날짜·장소·신청 마감·공식 안내 링크를 함께 적고, 개인 연락처나 티켓 거래는 올리지 마세요.", "Include date, venue, deadline, and official link; never post personal contacts or ticket trades.")}</p>
+        </AtelierPageVisualHero>
+      </div>
 
       <section aria-labelledby="community-events-feed-title" className="event-posts">
         <div className="flex flex-wrap items-center justify-between gap-2">

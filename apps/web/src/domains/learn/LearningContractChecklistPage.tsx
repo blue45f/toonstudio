@@ -1,7 +1,12 @@
-import { Download, Link2 } from "lucide-react";
+import { Download, Film, Link2, Play, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LazyContractReviewChecklist } from "@/shared/components/contract-review/LazyContractReviewChecklist";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -17,8 +22,16 @@ import {
   type ContractRsSplitRatio,
 } from "./learning-contract-checklist-csv";
 
+const CONTRACT_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["contract-checklist"];
+const CONTRACT_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[9];
+
+function buildCaptionVtt(title: string, note: string): string {
+  return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:08.000\n${title} — ${note}\n`)}`;
+}
+
 export function LearningContractChecklistPage() {
   const bt = useBilingual("LearningContractChecklistPage");
+  const isEn = bt("ko", "en") === "en";
   const [searchParams, setSearchParams] = useSearchParams();
   const [clauseFocus, setClauseFocus] = useState<ContractClauseFocus>(() =>
     parseContractClauseParam(searchParams.get("clause")),
@@ -27,6 +40,7 @@ export function LearningContractChecklistPage() {
     parseContractRsRatioParam(searchParams.get("rs")),
   );
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [showContractReel, setShowContractReel] = useState(false);
 
   const selectClauseFocus = (nextClause: ContractClauseFocus) => {
     setClauseFocus(nextClause);
@@ -108,22 +122,84 @@ export function LearningContractChecklistPage() {
             </button>
           </div>
         </div>
-        <p className="mt-4 text-sm leading-7 text-fg-2">
+      </header>
+      <AtelierPageVisualHero
+        testId="contract-checklist-visual-hero"
+        imageSrc={CONTRACT_HERO.src}
+        imageAlt={bt(CONTRACT_HERO.altKo, CONTRACT_HERO.altEn)}
+        eyebrow={bt(CONTRACT_HERO.eyebrowKo, CONTRACT_HERO.eyebrowEn)}
+        title={bt(CONTRACT_HERO.titleKo, CONTRACT_HERO.titleEn)}
+        subtitle={bt(CONTRACT_HERO.subtitleKo, CONTRACT_HERO.subtitleEn)}
+        chips={CONTRACT_HERO.chips.map((chip) => ({
+          label: bt(chip.labelKo, chip.labelEn),
+          value: bt(chip.valueKo, chip.valueEn),
+        }))}
+        actions={
+          <Link
+            className={buttonClass({
+              variant: "outline",
+              size: "sm",
+              className: "min-h-11 gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            })}
+            to="/production/projects"
+          >
+            {bt("제작 프로젝트 보기", "Open production projects")}
+          </Link>
+        }
+        disclosureLabel={bt("표준계약서 대조 안내 · 모션 미리보기", "Contract review guide & motion reel")}
+        disclosureCount={CONTRACT_REEL ? 3 : 2}
+      >
+        <p className="m-0 leading-6 text-fg-2">
           {bt(
             "서명 전 내 계약서의 지체상금·2차 저작물·RS·정산·권리 반환 조항을 문체부 표준계약서와 1:1로 대조해요.",
             "Compare late-delivery, secondary IP, RS, settlement, and rights-reversion clauses against the MCST standard contract.",
           )}
         </p>
-        <p className="mt-3 text-sm leading-relaxed text-fg-3">
-          {bt("제작 프로젝트의 ‘계약·정산’ 화면에서도 같은 체크리스트를 쓸 수 있고, 답은 두 화면이 함께 써요. ", "The same checklist is available in a production project's “Rights & pay” screen, and both screens share your answers. ")}
-          <Link
-            className="inline-flex min-h-11 items-center rounded text-accent underline underline-offset-2 hover:text-accent-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            to="/production/projects"
-          >
-            {bt("제작 프로젝트 보기", "Open production projects")}
-          </Link>
+        <p className="m-0 leading-6 text-fg-2">
+          {bt(
+            "제작 프로젝트의 ‘계약·정산’ 화면에서도 같은 체크리스트를 쓸 수 있고, 답은 두 화면이 함께 써요.",
+            "The same checklist is available in a production project's “Rights & pay” screen, and both screens share your answers.",
+          )}
         </p>
-      </header>
+        {CONTRACT_REEL ? (
+          <div className="grid gap-2 border-t border-line/70 pt-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <Film size={14} aria-hidden="true" className="shrink-0 text-accent" />
+                <span>{bt(CONTRACT_REEL.titleKo, CONTRACT_REEL.titleEn)}</span>
+              </span>
+              <button
+                type="button"
+                aria-pressed={showContractReel}
+                onClick={() => setShowContractReel((prev) => !prev)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {showContractReel ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <span>{showContractReel ? bt("미리보기 닫기", "Close reel") : bt("모션 릴 보기", "Preview reel")}</span>
+              </button>
+            </div>
+            {showContractReel ? (
+              <video
+                controls
+                muted
+                playsInline
+                preload="none"
+                poster={CONTRACT_REEL.posterSrc}
+                src={CONTRACT_REEL.videoSrc}
+                aria-label={bt(CONTRACT_REEL.titleKo, CONTRACT_REEL.titleEn)}
+                className="aspect-video w-full rounded-lg border border-line object-cover"
+              >
+                <track
+                  kind="captions"
+                  src={buildCaptionVtt(bt(CONTRACT_REEL.titleKo, CONTRACT_REEL.titleEn), CONTRACT_REEL.durationLabel)}
+                  srcLang={isEn ? "en" : "ko"}
+                  label={bt("자막", "Captions")}
+                />
+              </video>
+            ) : null}
+          </div>
+        ) : null}
+      </AtelierPageVisualHero>
       <section
         aria-label={bt("계약 조항과 수익 배분 연습", "Contract and revenue-sharing practice")}
         data-own-control-size=""

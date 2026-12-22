@@ -1,6 +1,13 @@
-import { Compass } from "lucide-react";
+import { Compass, Film, Headphones, Play, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_BGM_6,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 
 import {
   AI_IDEA_SPARK_PRESETS,
@@ -40,6 +47,13 @@ import { STORY_TO_WEBTOON_PIPELINE_MODES } from "@/shared/navigation/webtoon-pla
 
 const SCOPE = "domains.creator.resources.StoryLabPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
+const STORY_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["story-lab"];
+const STORY_BGM = FLOW_ATELIER_BGM_6[4];
+const STORY_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[4];
+
+function buildCaptionVtt(title: string, note: string): string {
+  return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:08.000\n${title} — ${note}\n`)}`;
+}
 
 interface StoryWorksheetStep {
   readonly id: "character" | "conflict" | "ending";
@@ -99,6 +113,8 @@ export function StoryLabPage() {
   const [previewExpanded, setPreviewExpanded] = useState(false);
   const [pipelineExpanded, setPipelineExpanded] = useState(false);
   const [aiHelperOpen, setAiHelperOpen] = useState(false);
+  const [showStoryBgm, setShowStoryBgm] = useState(false);
+  const [showStoryReel, setShowStoryReel] = useState(false);
   const [quickIdea, setQuickIdea] = useState("");
   const [quickTone, setQuickTone] = useState<AiBlueprintToneId>("romance");
   const currentLang = useI18n((state) => state.lang);
@@ -282,6 +298,98 @@ export function StoryLabPage() {
         <SiteContextualSubNav pathnameOverride="/story-lab" />
       </div>
     </details>
+    <AtelierPageVisualHero
+      testId="story-lab-visual-hero"
+      imageSrc={STORY_HERO.src}
+      imageAlt={bt(STORY_HERO.altKo, STORY_HERO.altEn)}
+      eyebrow={bt(STORY_HERO.eyebrowKo, STORY_HERO.eyebrowEn)}
+      title={bt(STORY_HERO.titleKo, STORY_HERO.titleEn)}
+      subtitle={bt(STORY_HERO.subtitleKo, STORY_HERO.subtitleEn)}
+      chips={STORY_HERO.chips.map((chip) => ({
+        label: bt(chip.labelKo, chip.labelEn),
+        value: bt(chip.valueKo, chip.valueEn),
+      }))}
+      disclosureLabel={bt("기획 안내 · 집필 BGM · 스토리보드 릴", "Planning notes · Draft BGM · Storyboard reel")}
+      disclosureCount={4}
+    >
+      <p className="m-0 leading-6 text-fg-2 [word-break:keep-all]">
+        {tx("위 문장은 입력한 내용을 배열한 템플릿이에요. 자동 평가나 AI 생성 결과가 아니므로 문장과 조사는 직접 다듬어 주세요.")}
+      </p>
+      <p className="m-0 leading-6 text-fg-2 [word-break:keep-all]">
+        {tx("고전·공개 소재를 각색하는 경우에도 사용한 원문, 번역문, 삽화의 권리를 각각 확인하고 창작 보드에 출처를 남기세요.")}
+      </p>
+      <div className="grid gap-3 border-t border-line/70 pt-2.5 md:grid-cols-2">
+        {STORY_BGM ? (
+          <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <Headphones size={14} aria-hidden="true" className="shrink-0 text-accent" />
+                <span>{bt(STORY_BGM.titleKo, STORY_BGM.titleEn)}</span>
+              </span>
+              <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">{STORY_BGM.durationLabel}</span>
+            </div>
+            <button
+              type="button"
+              aria-pressed={showStoryBgm}
+              onClick={() => setShowStoryBgm((prev) => !prev)}
+              className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {showStoryBgm ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              <span>{showStoryBgm ? bt("BGM 닫기", "Close BGM") : bt("집필 BGM 듣기", "Play draft BGM")}</span>
+            </button>
+            {showStoryBgm ? (
+              <audio controls preload="none" src={STORY_BGM.src} aria-label={bt(STORY_BGM.titleKo, STORY_BGM.titleEn)} className="w-full">
+                <track
+                  kind="captions"
+                  src={buildCaptionVtt(bt(STORY_BGM.titleKo, STORY_BGM.titleEn), bt(STORY_BGM.moodKo, STORY_BGM.moodEn))}
+                  srcLang={blueprintLocale}
+                  label={bt("연주곡 자막", "Instrumental captions")}
+                />
+              </audio>
+            ) : null}
+          </div>
+        ) : null}
+        {STORY_REEL ? (
+          <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <Film size={14} aria-hidden="true" className="shrink-0 text-accent" />
+                <span>{bt(STORY_REEL.titleKo, STORY_REEL.titleEn)}</span>
+              </span>
+              <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">{STORY_REEL.durationLabel}</span>
+            </div>
+            <button
+              type="button"
+              aria-pressed={showStoryReel}
+              onClick={() => setShowStoryReel((prev) => !prev)}
+              className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {showStoryReel ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              <span>{showStoryReel ? bt("모션 릴 닫기", "Close reel") : bt("스토리보드 릴 보기", "Preview reel")}</span>
+            </button>
+            {showStoryReel ? (
+              <video
+                controls
+                muted
+                playsInline
+                preload="none"
+                poster={STORY_REEL.posterSrc}
+                src={STORY_REEL.videoSrc}
+                aria-label={bt(STORY_REEL.titleKo, STORY_REEL.titleEn)}
+                className="aspect-video w-full rounded-lg border border-line object-cover"
+              >
+                <track
+                  kind="captions"
+                  src={buildCaptionVtt(bt(STORY_REEL.titleKo, STORY_REEL.titleEn), STORY_REEL.durationLabel)}
+                  srcLang={blueprintLocale}
+                  label={bt("자막", "Captions")}
+                />
+              </video>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </AtelierPageVisualHero>
     <details
       open={aiHelperOpen}
       onToggle={(event) => {
@@ -432,7 +540,6 @@ export function StoryLabPage() {
           v2: story.obstacle || tx("[장애물]"),
           v3: story.stakes || tx("[잃는 것]"),
         })}</p>
-        <p className="text-sm leading-7 text-fg-2 [word-break:keep-all]">{tx("위 문장은 입력한 내용을 배열한 템플릿이에요. 자동 평가나 AI 생성 결과가 아니므로 문장과 조사는 직접 다듬어 주세요.")}</p>
         {draft && conflicts.length > 0 && <section aria-label={tx("다른 탭과의 기획 충돌")} className="space-y-4 rounded-xl border border-line p-4">
           <h3 className="font-bold" role="alert">{tx("같은 항목이 다른 탭에서 변경되었어요")}</h3>
           <p className="text-sm text-fg-2">{tx("항목별로 내용을 선택한 후 저장하세요. 선택만으로 저장본을 덮어쓰지는 않아요.")}</p>
@@ -490,7 +597,6 @@ export function StoryLabPage() {
         </div>
         <StoryLabPlotCoachCard story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onFillSuggestedBeat={(field, value) => { setInputError(null); remember(editStoryDraft(draft, workspace.story, field, value)); }} />
         <StoryLabFiveLensRemixer story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onApplyFields={(updates, mode) => { setInputError(null); let next = draft; for (const [field, val] of Object.entries(updates) as [StoryField, string][]) { if (!val || (mode === "empty-only" && story[field]?.trim())) continue; next = editStoryDraft(next, workspace.story, field, val); } if (next) remember(next); }} />
-        <p className="text-sm leading-7 text-fg-2 [word-break:keep-all]">{tx("고전·공개 소재를 각색하는 경우에도 사용한 원문, 번역문, 삽화의 권리를 각각 확인하고 창작 보드에 출처를 남기세요.")}</p>
       </section>
       </details>
     </div>

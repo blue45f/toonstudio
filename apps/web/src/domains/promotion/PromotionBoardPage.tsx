@@ -17,6 +17,8 @@ import { GENRE_EN, KIND_EN, STAGE_EN } from "./promotion-labels";
 import { usePromotionFeed } from "./use-promotion-feed";
 import "./promotion-community.css";
 
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -27,6 +29,7 @@ import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const SCOPE = "domains.promotion.PromotionBoardPage";
+const PROMOTION_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["promotion-board"];
 
 export function PromotionBoardPage() {
   const bt = useBilingual(SCOPE);
@@ -457,6 +460,25 @@ export function PromotionBoardPage() {
           isKo={isKo}
         />
       </section>
+      <div className="my-5">
+        <AtelierPageVisualHero
+          testId="promotion-board-visual-hero"
+          imageSrc={PROMOTION_HERO.src}
+          imageAlt={bt(PROMOTION_HERO.altKo, PROMOTION_HERO.altEn)}
+          eyebrow={bt(PROMOTION_HERO.eyebrowKo, PROMOTION_HERO.eyebrowEn)}
+          title={bt(PROMOTION_HERO.titleKo, PROMOTION_HERO.titleEn)}
+          subtitle={bt(PROMOTION_HERO.subtitleKo, PROMOTION_HERO.subtitleEn)}
+          chips={PROMOTION_HERO.chips.map((chip) => ({
+            label: bt(chip.labelKo, chip.labelEn),
+            value: bt(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={bt("홍보 게시 원칙 · 공정 노출 기준", "Showcase rules & fair listing")}
+          disclosureCount={2}
+        >
+          <p className="m-0">{bt("유료 상단 노출 없이 최신 등록순으로 공개되며, 읽기는 누구나 가능해요.", "Posts appear newest-first with no paid boosts, and anyone can browse freely.")}</p>
+          <p className="m-0">{bt("등록·댓글·저장은 로그인 후 이용할 수 있고, 도용·스팸·괴롭힘 게시물은 신고할 수 있어요.", "Sign in to post, comment, or save; report plagiarism, spam, or harassment anytime.")}</p>
+        </AtelierPageVisualHero>
+      </div>
       <section aria-labelledby="pc-discover-title">
         <div className="pc-heading">
           <div>
@@ -580,7 +602,7 @@ export function PromotionBoardPage() {
         )}
       </section>
       <footer className="pc-bottom">
-        <p>{bt("읽기는 누구나, 등록·댓글·저장은 로그인 후 이용할 수 있어요. 도용·스팸·괴롭힘은 신고해 주세요.", "Anyone can read; posting, commenting, and saving need sign-in. Report plagiarism, spam, or harassment.")}</p>
+        <p>{bt("유료 상단 노출 없음 · 도용·스팸 신고 지원", "No paid boosts · Report plagiarism or spam")}</p>
         <Link className="inline-flex min-h-11 items-center px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" to="/community">{bt("전체 커뮤니티", "All communities")}</Link>
         <Link className="inline-flex min-h-11 items-center px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" to="/showcase/promo">{bt("홍보 영상 스튜디오", "Promo video studio")}</Link>
         <Link className="inline-flex min-h-11 items-center px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" to="/promo-library">{bt("홍보 영상 자료실", "Promo video library")}</Link>

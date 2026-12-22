@@ -1,11 +1,17 @@
 import "./catalog-page-controls.css";
 import "./library-page.css";
-import { BookOpenText, Compass, HardDrive, Link2, ListChecks, MoreHorizontal, PieChart } from "lucide-react";
+import { BookOpenText, Compass, Film, HardDrive, Headphones, Link2, ListChecks, MoreHorizontal, PieChart } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { LibraryDiaryTab } from "@/domains/engagement/public/LibraryDiaryTab";
 import { useEngagement } from "@/domains/engagement/public/engagement-store";
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_BGM_6,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LibraryView } from "@/shared/components/library-view";
 import { LibraryReadingMomentumBar } from "./discovery-ribbons/LibraryReadingMomentumBar";
 import { MySpaceModuleChrome } from "@/shared/components/my-space-module-chrome";
@@ -18,6 +24,10 @@ import { useApp } from "@/shared/lib/store";
 import { StorageDiagram } from "@/shared/components/manuscript/structure/StorageDiagram";
 
 const TABS = ["shelf", "rated", "diary", "alerts", "taste", "collections"] as const;
+const LIBRARY_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["library-shelf"];
+const LIBRARY_BGM = FLOW_ATELIER_BGM_6[0];
+const LIBRARY_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[8];
+const CAPTION_TRACK_SRC = "data:text/vtt;charset=utf-8,WEBVTT";
 
 /** 저장 위치 도식의 칸별 몫(로그인했을 때 기준). 로그인 전에는 계정 몫도 이 브라우저에 있다. */
 const LIBRARY_STORAGE_HOLDS = {
@@ -34,6 +44,8 @@ export function LibraryPage() {
   const diaryEntries = useEngagement((state) => state.diaryEntries);
   const [copiedLink, setCopiedLink] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
+  const [heroAudioOpen, setHeroAudioOpen] = useState(false);
+  const [heroVideoOpen, setHeroVideoOpen] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -96,6 +108,87 @@ export function LibraryPage() {
           </div>
         ) : null}
       </header>
+
+      <div className="mb-4">
+        <AtelierPageVisualHero
+          testId="library-atelier-visual-hero"
+          imageSrc={LIBRARY_HERO.src}
+          imageAlt={bt(LIBRARY_HERO.altKo, LIBRARY_HERO.altEn)}
+          eyebrow={bt(LIBRARY_HERO.eyebrowKo, LIBRARY_HERO.eyebrowEn)}
+          title={bt(LIBRARY_HERO.titleKo, LIBRARY_HERO.titleEn)}
+          subtitle={bt(LIBRARY_HERO.subtitleKo, LIBRARY_HERO.subtitleEn)}
+          chips={LIBRARY_HERO.chips.map((chip) => ({
+            label: bt(chip.labelKo, chip.labelEn),
+            value: bt(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={bt("서재 사운드 · 모션 릴 미리보기", "Shelf BGM & motion reel preview")}
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {bt(
+              "서재·평가·감상 일기는 로컬 우선으로 보관되며, 상단 더보기 메뉴에서 탭 링크 복사와 저장 위치를 확인할 수 있어요.",
+              "Your shelf, ratings, and reading diary stay local-first; use the top More menu to copy tab links or inspect storage.",
+            )}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {LIBRARY_BGM ? (
+              <button
+                type="button"
+                aria-pressed={heroAudioOpen}
+                onClick={() => setHeroAudioOpen((open) => !open)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent motion-reduce:transition-none"
+              >
+                <Headphones size={14} aria-hidden="true" />
+                <span>
+                  {heroAudioOpen
+                    ? bt("서재 BGM 닫기", "Close shelf BGM")
+                    : bt(LIBRARY_BGM.titleKo, LIBRARY_BGM.titleEn)}
+                </span>
+              </button>
+            ) : null}
+            {LIBRARY_REEL ? (
+              <button
+                type="button"
+                aria-pressed={heroVideoOpen}
+                onClick={() => setHeroVideoOpen((open) => !open)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent motion-reduce:transition-none"
+              >
+                <Film size={14} aria-hidden="true" />
+                <span>
+                  {heroVideoOpen
+                    ? bt("서재 모션 릴 닫기", "Close shelf motion reel")
+                    : bt(LIBRARY_REEL.titleKo, LIBRARY_REEL.titleEn)}
+                </span>
+              </button>
+            ) : null}
+          </div>
+          {heroAudioOpen && LIBRARY_BGM ? (
+            <audio
+              controls
+              preload="none"
+              src={LIBRARY_BGM.src}
+              aria-label={bt(LIBRARY_BGM.titleKo, LIBRARY_BGM.titleEn)}
+              className="w-full"
+            >
+              <track kind="captions" src={CAPTION_TRACK_SRC} srcLang="ko" label={bt("자막", "Captions")} />
+            </audio>
+          ) : null}
+          {heroVideoOpen && LIBRARY_REEL ? (
+            <video
+              controls
+              playsInline
+              muted={LIBRARY_REEL.mutedDefault}
+              preload="none"
+              poster={LIBRARY_REEL.posterSrc}
+              src={LIBRARY_REEL.videoSrc}
+              aria-label={bt(LIBRARY_REEL.titleKo, LIBRARY_REEL.titleEn)}
+              className="aspect-video w-full max-w-md rounded-lg border border-line bg-card"
+            >
+              <track kind="captions" src={CAPTION_TRACK_SRC} srcLang="ko" label={bt("자막", "Captions")} />
+            </video>
+          ) : null}
+        </AtelierPageVisualHero>
+      </div>
 
       <LibraryReadingMomentumBar />
 

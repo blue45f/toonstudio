@@ -194,6 +194,37 @@
       "lufsTarget": -16,
       "bytes": 1440713,
       "sha256": "8b9c98a0e60df78035b0951ebd368311aa20a9c993cbde3b2a35a00da9bd3ead"
+    },
+    {
+      "id": "guide-catalog-reading",
+      "titleKo": "작품 탐색·비교·서재 큐레이션 가이드",
+      "titleEn": "Catalog Search, Comparison & Shelf Curation Guide",
+      "src": "/audio/notebooklm-guides/guide-catalog-reading.mp3",
+      "captions": "/audio/notebooklm-guides/guide-catalog-reading.vtt",
+      "durationSec": 120,
+      "loudnessLufs": -16,
+      "source": "NotebookLM ULTRA Korean Audio Overview (Wave 9)"
+    },
+    {
+      "id": "guide-market-revenue",
+      "titleKo": "소재 마켓·Rights BOM·창작자 정산 가이드",
+      "titleEn": "Asset Market, Rights BOM & Creator Revenue Guide",
+      "src": "/audio/notebooklm-guides/guide-market-revenue.mp3",
+      "captions": "/audio/notebooklm-guides/guide-market-revenue.vtt",
+      "durationSec": 120,
+      "loudnessLufs": -16,
+      "source": "NotebookLM ULTRA Korean Audio Overview (Wave 9)"
+    },
+    {
+      "id": "guide-community-career",
+      "titleKo": "창작자 커뮤니티·커리어·계약 체크리스트 가이드",
+      "titleEn": "Creator Community, Career & Contract Checklist Guide",
+      "src": "/audio/notebooklm-guides/guide-community-career.mp3",
+      "captions": "/audio/notebooklm-guides/guide-community-career.vtt",
+      "durationSec": 120,
+      "loudnessLufs": -16,
+      "source": "NotebookLM ULTRA Korean Audio Overview (Wave 9)"
     }
-  ]
+  ],
+  "count": 15
 }

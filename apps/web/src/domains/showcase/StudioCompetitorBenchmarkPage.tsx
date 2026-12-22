@@ -3,11 +3,17 @@
  */
 
 import {
-  ArrowRight, ChevronDown, Contrast, Cpu, Download, Link2, RefreshCw, Scale, Shapes,
+  ArrowRight, ChevronDown, Contrast, Cpu, Download, Film, Link2, Play, RefreshCw, Scale, Shapes, X,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 
 import { BenchmarkAdvantageVisualHud } from "./BenchmarkAdvantageVisualHud";
 import { BenchmarkDotPlot } from "./BenchmarkDotPlot";
@@ -50,6 +56,13 @@ const LazyAiCollabApprovalCompareStage = lazyRetry(
   () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),
   "AiCollabApprovalCompareStage",
 );
+
+const BENCHMARK_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["studio-benchmark"];
+const BENCHMARK_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[7];
+
+function buildCaptionVtt(title: string, note: string): string {
+  return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:08.000\n${title} — ${note}\n`)}`;
+}
 
 const BENCHMARK_TOOL_DOMAINS: Readonly<Record<BenchmarkToolId, BenchmarkSpectrumDomain>> = {
   toonstudio: "draw", csp: "3d", procreate: "character", photoshop: "3d",
@@ -94,6 +107,7 @@ export function StudioCompetitorBenchmarkPage() {
     () => parseStudioBenchmarkAxisParam(searchParams.get("axis")),
   );
   const [copiedMatrixLink, setCopiedMatrixLink] = useState(false);
+  const [showCanvasReel, setShowCanvasReel] = useState(false);
   const [selectedToolId, setSelectedToolId] = useState<BenchmarkToolId>("toonstudio");
   const [highContrast, setHighContrast] = useState<boolean>(
     () => readMotionAndContrastPreferences().forcedColors,
@@ -223,31 +237,67 @@ export function StudioCompetitorBenchmarkPage() {
           moreLabel={ko ? "더보기" : "More"}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-panel/60 px-3.5 py-2.5 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="m-0 font-semibold text-fg [word-break:keep-all]">
-              {ko ? "공식 스펙 9축과 타사 강점을 그대로 비교해요." : "9 public-spec axes with candid rival strengths."}
-            </p>
-            <span className="ts-status-pill ts-status-neutral tabular-nums">
-              {ko ? `도구 ${BENCHMARK_TOOLS.length}종` : `${BENCHMARK_TOOLS.length} tools`}
-            </span>
-            <span className="ts-status-pill ts-status-neutral tabular-nums">
-              {ko ? `축 ${visibleAxes.length}/${BENCHMARK_AXES.length}` : `${visibleAxes.length}/${BENCHMARK_AXES.length} axes`}
-            </span>
-            <span className="ts-status-pill ts-status-cool tabular-nums">
-              {STUDIO_BENCHMARK_SNAPSHOT}
-            </span>
-          </div>
-          <details className="min-w-0 rounded-xl border border-line/80 bg-card px-3 py-0.5">
-            <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 font-semibold text-fg-2 [word-break:keep-all]">
-              <span>{ko ? "비교 기준" : "Methodology"}</span>
-              <ChevronDown size={14} aria-hidden="true" />
-            </summary>
-            <p className="max-w-xl pb-2 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-              {copy.honestyBody}
-            </p>
-          </details>
-        </div>
+        <AtelierPageVisualHero
+          testId="studio-benchmark-visual-hero"
+          imageSrc={BENCHMARK_HERO.src}
+          imageAlt={ko ? BENCHMARK_HERO.altKo : BENCHMARK_HERO.altEn}
+          eyebrow={ko ? BENCHMARK_HERO.eyebrowKo : BENCHMARK_HERO.eyebrowEn}
+          title={ko ? BENCHMARK_HERO.titleKo : BENCHMARK_HERO.titleEn}
+          subtitle={ko ? BENCHMARK_HERO.subtitleKo : BENCHMARK_HERO.subtitleEn}
+          chips={[
+            { label: ko ? "대상 도구" : "Tools", value: ko ? `${BENCHMARK_TOOLS.length}종` : `${BENCHMARK_TOOLS.length} tools` },
+            { label: ko ? "비교 축" : "Axes", value: `${visibleAxes.length}/${BENCHMARK_AXES.length}` },
+            { label: ko ? "기준일" : "Snapshot", value: STUDIO_BENCHMARK_SNAPSHOT },
+          ]}
+          disclosureLabel={ko ? "비교 기준" : "Methodology"}
+          disclosureCount={BENCHMARK_REEL ? 2 : 1}
+        >
+          <p className="m-0 max-w-2xl text-xs leading-5 text-fg-2 [word-break:keep-all]">
+            {copy.honestyBody}
+          </p>
+          {BENCHMARK_REEL ? (
+            <div className="grid gap-2 border-t border-line/70 pt-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                  <Film size={14} aria-hidden="true" className="shrink-0 text-accent" />
+                  <span>{ko ? BENCHMARK_REEL.titleKo : BENCHMARK_REEL.titleEn}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={showCanvasReel}
+                  onClick={() => setShowCanvasReel((prev) => !prev)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {showCanvasReel ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                  <span>
+                    {showCanvasReel
+                      ? (ko ? "미리보기 닫기" : "Close reel")
+                      : (ko ? "작업실 모션 릴 보기" : "Preview studio reel")}
+                  </span>
+                </button>
+              </div>
+              {showCanvasReel ? (
+                <video
+                  controls
+                  muted
+                  playsInline
+                  preload="none"
+                  poster={BENCHMARK_REEL.posterSrc}
+                  src={BENCHMARK_REEL.videoSrc}
+                  aria-label={ko ? BENCHMARK_REEL.titleKo : BENCHMARK_REEL.titleEn}
+                  className="aspect-video w-full rounded-lg border border-line object-cover"
+                >
+                  <track
+                    kind="captions"
+                    src={buildCaptionVtt(ko ? BENCHMARK_REEL.titleKo : BENCHMARK_REEL.titleEn, BENCHMARK_REEL.durationLabel)}
+                    srcLang={locale}
+                    label={ko ? "자막" : "Captions"}
+                  />
+                </video>
+              ) : null}
+            </div>
+          ) : null}
+        </AtelierPageVisualHero>
 
         <BenchmarkAdvantageVisualHud
           axes={visibleAxes}

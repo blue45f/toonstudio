@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CalendarDays,
+  Headphones,
   Images,
   LayoutGrid,
   Layers,
@@ -9,6 +10,8 @@ import {
   MessageCircle,
   PenLine,
   PenTool,
+  Play,
+  PlayCircle,
   UsersRound,
   X,
 } from "lucide-react";
@@ -40,6 +43,13 @@ import type { FanCafeScopeFilter } from "@/shared/lib/types";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_BGM_6,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+  NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
@@ -50,6 +60,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { COMMUNITY_SCOPE_DIRECTORIES } from "@/shared/lib/community-ui";
 import { useT } from "@/shared/lib/i18n";
 import {
+  defineBilingualText,
   formatI18nTemplate,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
@@ -59,6 +70,43 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const SCOPES = ["title", "author", "pencafe"] as const;
 type SectionViewId = "feed" | "league" | "promote" | "all";
+type CommunityHeroMediaId = "bgm" | "guide" | "reel";
+
+const COMMUNITY_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["community-lounge"];
+const COMMUNITY_BGM = FLOW_ATELIER_BGM_6[2];
+const COMMUNITY_AUDIO_GUIDE = NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3[2];
+const COMMUNITY_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[2];
+
+const COMMUNITY_HERO_COPY = {
+  alt: defineBilingualText("communityHero", "alt", COMMUNITY_HERO.altKo, COMMUNITY_HERO.altEn),
+  eyebrow: defineBilingualText("communityHero", "eyebrow", COMMUNITY_HERO.eyebrowKo, COMMUNITY_HERO.eyebrowEn),
+  title: defineBilingualText("communityHero", "title", COMMUNITY_HERO.titleKo, COMMUNITY_HERO.titleEn),
+  subtitle: defineBilingualText("communityHero", "subtitle", COMMUNITY_HERO.subtitleKo, COMMUNITY_HERO.subtitleEn),
+  chip0Label: defineBilingualText("communityHero", "chip0Label", COMMUNITY_HERO.chips[0].labelKo, COMMUNITY_HERO.chips[0].labelEn),
+  chip0Value: defineBilingualText("communityHero", "chip0Value", COMMUNITY_HERO.chips[0].valueKo, COMMUNITY_HERO.chips[0].valueEn),
+  chip1Label: defineBilingualText("communityHero", "chip1Label", COMMUNITY_HERO.chips[1].labelKo, COMMUNITY_HERO.chips[1].labelEn),
+  chip1Value: defineBilingualText("communityHero", "chip1Value", COMMUNITY_HERO.chips[1].valueKo, COMMUNITY_HERO.chips[1].valueEn),
+  chip2Label: defineBilingualText("communityHero", "chip2Label", COMMUNITY_HERO.chips[2].labelKo, COMMUNITY_HERO.chips[2].labelEn),
+  chip2Value: defineBilingualText("communityHero", "chip2Value", COMMUNITY_HERO.chips[2].valueKo, COMMUNITY_HERO.chips[2].valueEn),
+  disclosureLabel: defineBilingualText("communityHero", "disclosureLabel", "라운지 살롱 오디오 · 모션 릴", "Salon audio & motion reel"),
+  disclosureNote: defineBilingualText("communityHero", "disclosureNote", "재생을 누른 항목만 가볍게 마운트해요.", "Each media player mounts only after you click play."),
+  bgmTitle: defineBilingualText("communityHero", "bgmTitle", COMMUNITY_BGM?.titleKo ?? "창작자 살롱 보사노바", COMMUNITY_BGM?.titleEn ?? "Creator Salon Bossa"),
+  bgmMood: defineBilingualText("communityHero", "bgmMood", COMMUNITY_BGM?.moodKo ?? "커뮤니티 BGM", COMMUNITY_BGM?.moodEn ?? "Community BGM"),
+  guideTitle: defineBilingualText("communityHero", "guideTitle", COMMUNITY_AUDIO_GUIDE?.titleKo ?? "커뮤니티·커리어 오디오 브리핑", COMMUNITY_AUDIO_GUIDE?.titleEn ?? "Community & Career Briefing"),
+  guideBadge: defineBilingualText("communityHero", "guideBadge", COMMUNITY_AUDIO_GUIDE?.badgeKo ?? "오디오 브리핑", COMMUNITY_AUDIO_GUIDE?.badgeEn ?? "Audio Briefing"),
+  reelTitle: defineBilingualText("communityHero", "reelTitle", COMMUNITY_REEL?.titleKo ?? "창작자 합평 살롱 모션 릴", COMMUNITY_REEL?.titleEn ?? "Creator Critique Salon Reel"),
+  reelBadge: defineBilingualText("communityHero", "reelBadge", COMMUNITY_REEL?.badgeKo ?? "커뮤니티 모션", COMMUNITY_REEL?.badgeEn ?? "Salon Reel"),
+  listen: defineBilingualText("communityHero", "listen", "청음", "Listen"),
+  watch: defineBilingualText("communityHero", "watch", "릴 재생", "Play reel"),
+  close: defineBilingualText("communityHero", "close", "닫기", "Close"),
+  captionLang: defineBilingualText("communityHero", "captionLang", "ko", "en"),
+  captions: defineBilingualText("communityHero", "captions", "자막", "Captions"),
+  koCaptions: defineBilingualText("communityHero", "koCaptions", "한국어 자막", "Korean captions"),
+} as const;
+
+function buildCommunityCaptionVtt(title: string, note: string): string {
+  return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 01:15.000\n${title} — ${note}\n`)}`;
+}
 
 function parseScope(raw: string | undefined): Exclude<FanCafeScopeFilter, "all" | "cafe"> | null {
   return SCOPES.find((scope) => scope === raw) ?? null;
@@ -113,6 +161,7 @@ export function CommunityPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [stageIndex, setStageIndex] = useState(0);
+  const [activeHeroMedia, setActiveHeroMedia] = useState<CommunityHeroMediaId | null>(null);
   const feedQuery = normalizeFanCafeSearch(searchParams.get("q") ?? "");
   const replaceSearch = useCallback((next: URLSearchParams) => {
     navigate(
@@ -256,6 +305,127 @@ export function CommunityPage() {
                   <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide collapseFilters routeSearch={{ query: effectiveFeedQuery, onChange: updateFeedQuery }} />
                 </section>
                 <CommunityFanPulseStrip />
+                <AtelierPageVisualHero
+                  testId="community-lounge-visual-hero"
+                  imageSrc={COMMUNITY_HERO.src}
+                  imageAlt={t(COMMUNITY_HERO_COPY.alt)}
+                  eyebrow={t(COMMUNITY_HERO_COPY.eyebrow)}
+                  title={t(COMMUNITY_HERO_COPY.title)}
+                  subtitle={t(COMMUNITY_HERO_COPY.subtitle)}
+                  chips={[
+                    { label: t(COMMUNITY_HERO_COPY.chip0Label), value: t(COMMUNITY_HERO_COPY.chip0Value) },
+                    { label: t(COMMUNITY_HERO_COPY.chip1Label), value: t(COMMUNITY_HERO_COPY.chip1Value) },
+                    { label: t(COMMUNITY_HERO_COPY.chip2Label), value: t(COMMUNITY_HERO_COPY.chip2Value) },
+                  ]}
+                  disclosureLabel={t(COMMUNITY_HERO_COPY.disclosureLabel)}
+                  disclosureCount={3}
+                >
+                  <p className="m-0">{t(COMMUNITY_HERO_COPY.disclosureNote)}</p>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    {COMMUNITY_BGM ? (
+                      <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+                          <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                            <Headphones size={13} aria-hidden="true" />
+                            {t(COMMUNITY_HERO_COPY.bgmMood)}
+                          </span>
+                          <span className="font-mono tabular-nums">{COMMUNITY_BGM.durationLabel}</span>
+                        </div>
+                        <strong className="text-xs font-semibold text-fg">{t(COMMUNITY_HERO_COPY.bgmTitle)}</strong>
+                        <button
+                          type="button"
+                          aria-pressed={activeHeroMedia === "bgm"}
+                          onClick={() => setActiveHeroMedia((prev) => (prev === "bgm" ? null : "bgm"))}
+                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          {activeHeroMedia === "bgm" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                          <span>{activeHeroMedia === "bgm" ? t(COMMUNITY_HERO_COPY.close) : t(COMMUNITY_HERO_COPY.listen)}</span>
+                        </button>
+                        {activeHeroMedia === "bgm" ? (
+                          <audio controls preload="none" src={COMMUNITY_BGM.src} aria-label={t(COMMUNITY_HERO_COPY.bgmTitle)} className="w-full">
+                            <track
+                              kind="captions"
+                              src={buildCommunityCaptionVtt(t(COMMUNITY_HERO_COPY.bgmTitle), t(COMMUNITY_HERO_COPY.bgmMood))}
+                              srcLang={t(COMMUNITY_HERO_COPY.captionLang)}
+                              label={t(COMMUNITY_HERO_COPY.captions)}
+                            />
+                          </audio>
+                        ) : null}
+                      </article>
+                    ) : null}
+                    {COMMUNITY_AUDIO_GUIDE ? (
+                      <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+                          <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                            <Headphones size={13} aria-hidden="true" />
+                            {t(COMMUNITY_HERO_COPY.guideBadge)}
+                          </span>
+                          <span className="font-mono tabular-nums">2:00</span>
+                        </div>
+                        <strong className="text-xs font-semibold text-fg">{t(COMMUNITY_HERO_COPY.guideTitle)}</strong>
+                        <button
+                          type="button"
+                          aria-pressed={activeHeroMedia === "guide"}
+                          onClick={() => setActiveHeroMedia((prev) => (prev === "guide" ? null : "guide"))}
+                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          {activeHeroMedia === "guide" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                          <span>{activeHeroMedia === "guide" ? t(COMMUNITY_HERO_COPY.close) : t(COMMUNITY_HERO_COPY.listen)}</span>
+                        </button>
+                        {activeHeroMedia === "guide" ? (
+                          <audio controls preload="none" src={COMMUNITY_AUDIO_GUIDE.src} aria-label={t(COMMUNITY_HERO_COPY.guideTitle)} className="w-full">
+                            <track
+                              kind="captions"
+                              src={COMMUNITY_AUDIO_GUIDE.captionsSrc}
+                              srcLang="ko"
+                              label={t(COMMUNITY_HERO_COPY.koCaptions)}
+                              default
+                            />
+                          </audio>
+                        ) : null}
+                      </article>
+                    ) : null}
+                    {COMMUNITY_REEL ? (
+                      <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+                          <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                            <PlayCircle size={13} aria-hidden="true" />
+                            {t(COMMUNITY_HERO_COPY.reelBadge)}
+                          </span>
+                          <span className="font-mono tabular-nums">{COMMUNITY_REEL.durationLabel}</span>
+                        </div>
+                        <strong className="text-xs font-semibold text-fg">{t(COMMUNITY_HERO_COPY.reelTitle)}</strong>
+                        <button
+                          type="button"
+                          aria-pressed={activeHeroMedia === "reel"}
+                          onClick={() => setActiveHeroMedia((prev) => (prev === "reel" ? null : "reel"))}
+                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          {activeHeroMedia === "reel" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                          <span>{activeHeroMedia === "reel" ? t(COMMUNITY_HERO_COPY.close) : t(COMMUNITY_HERO_COPY.watch)}</span>
+                        </button>
+                        {activeHeroMedia === "reel" ? (
+                          <video
+                            controls
+                            preload="none"
+                            playsInline
+                            poster={COMMUNITY_REEL.posterSrc}
+                            src={COMMUNITY_REEL.videoSrc}
+                            aria-label={t(COMMUNITY_HERO_COPY.reelTitle)}
+                            className="aspect-video w-full rounded-lg object-cover"
+                          >
+                            <track
+                              kind="captions"
+                              src={buildCommunityCaptionVtt(t(COMMUNITY_HERO_COPY.reelTitle), t(COMMUNITY_HERO_COPY.reelBadge))}
+                              srcLang={t(COMMUNITY_HERO_COPY.captionLang)}
+                              label={t(COMMUNITY_HERO_COPY.captions)}
+                            />
+                          </video>
+                        ) : null}
+                      </article>
+                    ) : null}
+                  </div>
+                </AtelierPageVisualHero>
               </>
             ) : null}
 

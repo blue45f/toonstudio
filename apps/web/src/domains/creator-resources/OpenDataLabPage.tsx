@@ -1,6 +1,12 @@
-import { Download, Link2 } from "lucide-react";
+import { Download, Film, Link2, Play, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 
 import { RESOURCE_BUTTON } from "./navigation";
 import {
@@ -36,10 +42,15 @@ import {
   useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { MotionIllustration } from "@/shared/motion-assets";
 
 const SCOPE = "domains.creator.resources.OpenDataLabPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
+const OPEN_DATA_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["open-data-lab"];
+const OPEN_DATA_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[6];
+
+function buildCaptionVtt(title: string, note: string): string {
+  return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:08.000\n${title} — ${note}\n`)}`;
+}
 
 const KEYLESS = OPEN_DATA_KEYLESS_PROVIDERS;
 const WORKFLOW: Record<typeof OPEN_DATA_PROVIDERS[number], string> = {
@@ -69,8 +80,10 @@ function parsePurposeParam(raw: string | null): OpenDataPurposeId {
 export function OpenDataLabPage() {
   useBilingualI18nRevision();
   const bt = useBilingual(SCOPE);
+  const isKo = getActiveI18nLocale().startsWith("ko");
   const [searchParams, setSearchParams] = useSearchParams();
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showArchiveReel, setShowArchiveReel] = useState(false);
   const purpose = parsePurposeParam(searchParams.get("purpose"));
   const access = parseOpenDataAccessFilter(searchParams.get("access"));
   const commercialSafeOnly = searchParams.get("rights") === "safe";
@@ -189,9 +202,8 @@ export function OpenDataLabPage() {
         <p className="eyebrow text-on-scrim/80">{tx("창작자 공개 데이터")}</p>
         <h1 className="break-keep text-3xl font-bold tracking-tight text-on-scrim sm:text-4xl">{tx("공개 데이터 창작실")}</h1>
         <p className="max-w-2xl break-keep text-base leading-7 text-on-scrim/90">
-          {tx("국내외 공식 공개 자료를 장면·고증·대사·생물·음악·역사 자료로 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
+          {tx("국내외 공식 공개 자료를 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
         </p>
-        <p className="text-sm text-on-scrim/75">{tx("공식 제공처만 사용해요. 가입·키 없이 바로 검색하거나, 무료 서버 키로 연결하세요.")}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           {stats.map((stat) => (
             <span
@@ -222,24 +234,67 @@ export function OpenDataLabPage() {
     intro={tx("국내외 공식 공개 자료를 장면·고증·대사·생물·음악·역사 자료로 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
     heroStage={heroStage}
   >
-    <section className="rounded-2xl border border-line bg-panel p-6">
-      <div className="flex items-start gap-5">
-        <MotionIllustration
-          name="eye"
-          size="lg"
-          className="hidden shrink-0 text-accent sm:block"
-          title={tx("레퍼런스 확인 일러스트")}
-        />
-        <div>
-          <h2 className="text-xl font-bold">{tx("검색 결과를 바로 완성 소재로 오해하지 않아요")}</h2>
-          <p className="mt-3 text-sm leading-7 text-fg-2">{tx("스튜디오 직접 가져오기는 CC0가 확인된 ambientCG에만 허용해요. NASA·V&A는 안전한 미리보기를 레퍼런스 전용으로 표시하고, 나머지 제공처는 메타데이터와 원문 링크만 저장해요. 이미지·본문·음원·가사의 권리는 원 레코드에서 다시 확인해요.")}</p>
+    <AtelierPageVisualHero
+      testId="open-data-lab-visual-hero"
+      imageSrc={OPEN_DATA_HERO.src}
+      imageAlt={bt(OPEN_DATA_HERO.altKo, OPEN_DATA_HERO.altEn)}
+      eyebrow={bt(OPEN_DATA_HERO.eyebrowKo, OPEN_DATA_HERO.eyebrowEn)}
+      title={bt(OPEN_DATA_HERO.titleKo, OPEN_DATA_HERO.titleEn)}
+      subtitle={bt(OPEN_DATA_HERO.subtitleKo, OPEN_DATA_HERO.subtitleEn)}
+      chips={OPEN_DATA_HERO.chips.map((chip) => ({
+        label: bt(chip.labelKo, chip.labelEn),
+        value: bt(chip.valueKo, chip.valueEn),
+      }))}
+      disclosureLabel={bt("직접 반입·레퍼런스 권리 기준", "Direct import vs reference rights policy")}
+      disclosureCount={2}
+    >
+      <p className="m-0 font-semibold text-fg">{tx("검색 결과를 바로 완성 소재로 오해하지 않아요")}</p>
+      <p className="m-0 leading-6 text-fg-2">
+        {tx("스튜디오 직접 가져오기는 CC0가 확인된 ambientCG에만 허용해요. NASA·V&A는 안전한 미리보기를 레퍼런스 전용으로 표시하고, 나머지 제공처는 메타데이터와 원문 링크만 저장해요. 이미지·본문·음원·가사의 권리는 원 레코드에서 다시 확인해요.")}
+      </p>
+      {OPEN_DATA_REEL ? (
+        <div className="grid gap-2 border-t border-line/70 pt-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+              <Film size={14} aria-hidden="true" className="shrink-0 text-accent" />
+              <span>{bt(OPEN_DATA_REEL.titleKo, OPEN_DATA_REEL.titleEn)}</span>
+            </span>
+            <button
+              type="button"
+              aria-pressed={showArchiveReel}
+              onClick={() => setShowArchiveReel((prev) => !prev)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {showArchiveReel ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+              <span>{showArchiveReel ? bt("미리보기 닫기", "Close reel") : bt("고증 모션 릴 보기", "Preview reel")}</span>
+            </button>
+          </div>
+          {showArchiveReel ? (
+            <video
+              controls
+              muted
+              playsInline
+              preload="none"
+              poster={OPEN_DATA_REEL.posterSrc}
+              src={OPEN_DATA_REEL.videoSrc}
+              aria-label={bt(OPEN_DATA_REEL.titleKo, OPEN_DATA_REEL.titleEn)}
+              className="aspect-video w-full rounded-lg border border-line object-cover"
+            >
+              <track
+                kind="captions"
+                src={buildCaptionVtt(bt(OPEN_DATA_REEL.titleKo, OPEN_DATA_REEL.titleEn), OPEN_DATA_REEL.durationLabel)}
+                srcLang={isKo ? "ko" : "en"}
+                label={bt("자막", "Captions")}
+              />
+            </video>
+          ) : null}
         </div>
-      </div>
-    </section>
+      ) : null}
+    </AtelierPageVisualHero>
     <SurfaceTelemetryAudioHud
       testId="open-data-telemetry-hud"
       audioButtonTestId="open-data-telemetry-audio-btn"
-      locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+      locale={isKo ? "ko" : "en"}
       title={bt("공개 데이터 제공처 권리·연동 분포", "Open-data provider access & rights mix")}
       summaryBadge={`${filteredProviders.length}/${OPEN_DATA_PROVIDERS.length}`}
       segments={[

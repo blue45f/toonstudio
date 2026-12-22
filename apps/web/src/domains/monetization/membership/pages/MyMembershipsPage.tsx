@@ -15,7 +15,9 @@ import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-i
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { defineBilingualText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -32,6 +34,7 @@ import { CreatorMonetizationNav } from "../../components/CreatorMonetizationNav"
 import { buildMyMembershipsCsv } from "./membership-subscriptions-csv";
 
 const BROWSE_CTA = defineBilingualText("myMembershipsPage", "browseCta", "멤버십 작품 찾아보기", "Browse membership titles");
+const MY_MEMBERSHIPS_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["my-memberships"];
 export type MembershipListStatusFilter = "all" | SubscriptionStatus;
 
 function parseStatusFilter(raw: string | null): MembershipListStatusFilter {
@@ -116,39 +119,53 @@ export function MyMembershipsPage() {
     );
   }
 
+  const heroChips = MY_MEMBERSHIPS_HERO.chips.map((chip) => ({
+    label: bt(chip.labelKo, chip.labelEn),
+    value: bt(chip.valueKo, chip.valueEn),
+  }));
+
   if (!authenticated) {
     return (
-      <Container className="py-10">
+      <Container className="py-10 [word-break:keep-all]">
         <CreatorMonetizationNav current="/memberships" />
-        <div className="py-8 text-center">
-          <Crown className="mx-auto h-10 w-10 text-fg-3/50" aria-hidden />
-          <h1 className="mt-3 text-xl font-bold text-fg">{t("membership.myPage.title")}</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm text-fg-3">
-            {t("membership.myPage.loginRequired")}
-          </p>
-          <button
-            type="button"
-            onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "my-memberships", mode: "login" })}
-            className={cn(buttonClass({ variant: "solid" }), "mt-4 min-h-11")}
-          >
-            {t("membership.myPage.login")}
-          </button>
-        </div>
+        <header className="mb-4 flex items-center gap-2">
+          <Crown className="h-6 w-6 text-accent" aria-hidden />
+          <h1 className="m-0 text-2xl font-bold text-fg">{t("membership.myPage.title")}</h1>
+        </header>
+        <AtelierPageVisualHero
+          testId="my-memberships-visual-hero"
+          imageSrc={MY_MEMBERSHIPS_HERO.src}
+          imageAlt={bt(MY_MEMBERSHIPS_HERO.altKo, MY_MEMBERSHIPS_HERO.altEn)}
+          eyebrow={bt(MY_MEMBERSHIPS_HERO.eyebrowKo, MY_MEMBERSHIPS_HERO.eyebrowEn)}
+          title={bt(MY_MEMBERSHIPS_HERO.titleKo, MY_MEMBERSHIPS_HERO.titleEn)}
+          subtitle={bt(MY_MEMBERSHIPS_HERO.subtitleKo, MY_MEMBERSHIPS_HERO.subtitleEn)}
+          chips={heroChips}
+          actions={
+            <button
+              type="button"
+              onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "my-memberships", mode: "login" })}
+              className={cn(buttonClass({ variant: "solid" }), "min-h-11")}
+            >
+              {t("membership.myPage.login")}
+            </button>
+          }
+          disclosureLabel={bt("이용·로그인 안내", "Sign-in guide")}
+          disclosureCount={1}
+        >
+          <p className="m-0">{t("membership.myPage.loginRequired")}</p>
+        </AtelierPageVisualHero>
       </Container>
     );
   }
 
   return (
-    <Container className="py-8">
+    <Container className="py-8 [word-break:keep-all]">
       <CreatorMonetizationNav current="/memberships" />
       <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-fg">
-            <Crown className="h-6 w-6 text-accent" aria-hidden />
-            {t("membership.myPage.title")}
-          </h1>
-          <p className="mt-1 text-sm text-fg-3">{t("membership.myPage.subtitle")}</p>
-        </div>
+        <h1 className="m-0 flex items-center gap-2 text-2xl font-bold text-fg">
+          <Crown className="h-6 w-6 text-accent" aria-hidden />
+          {t("membership.myPage.title")}
+        </h1>
         {subscriptions.length > 0 ? (
           <button
             type="button"
@@ -162,6 +179,22 @@ export function MyMembershipsPage() {
           </button>
         ) : null}
       </header>
+
+      <div className="mt-5">
+        <AtelierPageVisualHero
+          testId="my-memberships-visual-hero"
+          imageSrc={MY_MEMBERSHIPS_HERO.src}
+          imageAlt={bt(MY_MEMBERSHIPS_HERO.altKo, MY_MEMBERSHIPS_HERO.altEn)}
+          eyebrow={bt(MY_MEMBERSHIPS_HERO.eyebrowKo, MY_MEMBERSHIPS_HERO.eyebrowEn)}
+          title={bt(MY_MEMBERSHIPS_HERO.titleKo, MY_MEMBERSHIPS_HERO.titleEn)}
+          subtitle={bt(MY_MEMBERSHIPS_HERO.subtitleKo, MY_MEMBERSHIPS_HERO.subtitleEn)}
+          chips={heroChips}
+          disclosureLabel={bt("구독·결제 안내", "Subscription & billing guide")}
+          disclosureCount={1}
+        >
+          <p className="m-0">{t("membership.myPage.subtitle")}</p>
+        </AtelierPageVisualHero>
+      </div>
 
       {subscriptions.length === 0 ? (
         <ActionableEmptyState

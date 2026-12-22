@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BadgeCheck, ExternalLink, FileSpreadsheet, RotateCcw, Search } from "lucide-react";
+import { BadgeCheck, ExternalLink, FileSpreadsheet, Headphones, Play, PlayCircle, RotateCcw, Search, X } from "lucide-react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { CareerCoverArt } from "./career-cover-art";
@@ -13,6 +13,13 @@ import type { CreatorCareerPublic, CreatorHiringRole } from "../../../../../../p
 import { CollabNotice, collabButton } from "../collaboration-ui";
 
 import { api, getApiErrorMessage } from "@/platform/api";
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_BGM_6,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+  NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -30,6 +37,16 @@ import { SceneHead } from "@/shared/components/scene/SceneHead";
 
 const root = "/collaborations/career";
 const SCOPE = "domains.collaboration.hiring.CreatorCareerGalleryPage";
+const CAREER_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["career-gallery"];
+const CAREER_BGM = FLOW_ATELIER_BGM_6[5];
+const CAREER_AUDIO_GUIDE = NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3[2];
+const CAREER_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[5];
+
+type CareerHeroMediaId = "bgm" | "guide" | "reel";
+
+function buildCareerCaptionVtt(title: string, note: string): string {
+  return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 01:15.000\n${title} — ${note}\n`)}`;
+}
 
 type RoleFilter = CreatorHiringRole | "all";
 
@@ -66,6 +83,7 @@ export function CreatorCareerGalleryPage() {
   const ongoing = searchParams.get("ongoing") === "1";
   const [proofMode, setProofMode] = useState<CareerGalleryProofModeId>("episode-cut-credit-hash");
   const [verifyDepth, setVerifyDepth] = useState<CareerGalleryVerifyDepthId>("peer-confirmed");
+  const [activeHeroMedia, setActiveHeroMedia] = useState<CareerHeroMediaId | null>(null);
   const confirmations = useCareerPublicConfirmations(items);
 
   const syncGalleryFilterParams = (patch: { role?: RoleFilter; q?: string; ongoing?: boolean }) => {
@@ -225,6 +243,127 @@ export function CreatorCareerGalleryPage() {
           본인 작성 경력이며 외부 커버 링크만 참조해요(복제·저장 없음).
         </p>
       </details>
+
+      <AtelierPageVisualHero
+        testId="career-gallery-visual-hero"
+        imageSrc={CAREER_HERO.src}
+        imageAlt={bt(CAREER_HERO.altKo, CAREER_HERO.altEn)}
+        eyebrow={bt(CAREER_HERO.eyebrowKo, CAREER_HERO.eyebrowEn)}
+        title={bt(CAREER_HERO.titleKo, CAREER_HERO.titleEn)}
+        subtitle={bt(CAREER_HERO.subtitleKo, CAREER_HERO.subtitleEn)}
+        chips={CAREER_HERO.chips.map((chip) => ({
+          label: bt(chip.labelKo, chip.labelEn),
+          value: chip.valueKo === "상대방 확인" ? bt("협업자 확인", chip.valueEn) : bt(chip.valueKo, chip.valueEn),
+        }))}
+        disclosureLabel={bt("포트폴리오 오디오 · 모션 릴", "Portfolio audio & motion reel")}
+        disclosureCount={3}
+      >
+        <p className="m-0">{bt("재생을 누른 항목만 가볍게 마운트해요.", "Each media player mounts only after you click play.")}</p>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {CAREER_BGM ? (
+            <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+                <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                  <Headphones size={13} aria-hidden="true" />
+                  {bt(CAREER_BGM.moodKo, CAREER_BGM.moodEn)}
+                </span>
+                <span className="font-mono tabular-nums">{CAREER_BGM.durationLabel}</span>
+              </div>
+              <strong className="text-xs font-semibold text-fg">{bt(CAREER_BGM.titleKo, CAREER_BGM.titleEn)}</strong>
+              <button
+                type="button"
+                aria-pressed={activeHeroMedia === "bgm"}
+                onClick={() => setActiveHeroMedia((prev) => (prev === "bgm" ? null : "bgm"))}
+                className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {activeHeroMedia === "bgm" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                <span>{activeHeroMedia === "bgm" ? bt("닫기", "Close") : bt("청음", "Listen")}</span>
+              </button>
+              {activeHeroMedia === "bgm" ? (
+                <audio controls preload="none" src={CAREER_BGM.src} aria-label={bt(CAREER_BGM.titleKo, CAREER_BGM.titleEn)} className="w-full">
+                  <track
+                    kind="captions"
+                    src={buildCareerCaptionVtt(bt(CAREER_BGM.titleKo, CAREER_BGM.titleEn), bt(CAREER_BGM.moodKo, CAREER_BGM.moodEn))}
+                    srcLang={bt("ko", "en")}
+                    label={bt("자막", "Captions")}
+                  />
+                </audio>
+              ) : null}
+            </article>
+          ) : null}
+          {CAREER_AUDIO_GUIDE ? (
+            <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+                <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                  <Headphones size={13} aria-hidden="true" />
+                  {bt(CAREER_AUDIO_GUIDE.badgeKo, CAREER_AUDIO_GUIDE.badgeEn)}
+                </span>
+                <span className="font-mono tabular-nums">2:00</span>
+              </div>
+              <strong className="text-xs font-semibold text-fg">{bt(CAREER_AUDIO_GUIDE.titleKo, CAREER_AUDIO_GUIDE.titleEn)}</strong>
+              <button
+                type="button"
+                aria-pressed={activeHeroMedia === "guide"}
+                onClick={() => setActiveHeroMedia((prev) => (prev === "guide" ? null : "guide"))}
+                className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {activeHeroMedia === "guide" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                <span>{activeHeroMedia === "guide" ? bt("닫기", "Close") : bt("청음", "Listen")}</span>
+              </button>
+              {activeHeroMedia === "guide" ? (
+                <audio controls preload="none" src={CAREER_AUDIO_GUIDE.src} aria-label={bt(CAREER_AUDIO_GUIDE.titleKo, CAREER_AUDIO_GUIDE.titleEn)} className="w-full">
+                  <track
+                    kind="captions"
+                    src={CAREER_AUDIO_GUIDE.captionsSrc}
+                    srcLang="ko"
+                    label={bt("한국어 자막", "Korean captions")}
+                    default
+                  />
+                </audio>
+              ) : null}
+            </article>
+          ) : null}
+          {CAREER_REEL ? (
+            <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+                <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                  <PlayCircle size={13} aria-hidden="true" />
+                  {bt(CAREER_REEL.badgeKo, CAREER_REEL.badgeEn)}
+                </span>
+                <span className="font-mono tabular-nums">{CAREER_REEL.durationLabel}</span>
+              </div>
+              <strong className="text-xs font-semibold text-fg">{bt(CAREER_REEL.titleKo, CAREER_REEL.titleEn)}</strong>
+              <button
+                type="button"
+                aria-pressed={activeHeroMedia === "reel"}
+                onClick={() => setActiveHeroMedia((prev) => (prev === "reel" ? null : "reel"))}
+                className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {activeHeroMedia === "reel" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                <span>{activeHeroMedia === "reel" ? bt("닫기", "Close") : bt("릴 재생", "Play reel")}</span>
+              </button>
+              {activeHeroMedia === "reel" ? (
+                <video
+                  controls
+                  preload="none"
+                  playsInline
+                  poster={CAREER_REEL.posterSrc}
+                  src={CAREER_REEL.videoSrc}
+                  aria-label={bt(CAREER_REEL.titleKo, CAREER_REEL.titleEn)}
+                  className="aspect-video w-full rounded-lg object-cover"
+                >
+                  <track
+                    kind="captions"
+                    src={buildCareerCaptionVtt(bt(CAREER_REEL.titleKo, CAREER_REEL.titleEn), bt(CAREER_REEL.badgeKo, CAREER_REEL.badgeEn))}
+                    srcLang={bt("ko", "en")}
+                    label={bt("자막", "Captions")}
+                  />
+                </video>
+              ) : null}
+            </article>
+          ) : null}
+        </div>
+      </AtelierPageVisualHero>
 
       {error && (
         <div className="space-y-3">
