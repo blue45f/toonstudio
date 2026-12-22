@@ -114,6 +114,13 @@ describe("Studio VRM texture-paint production integration boundary", () => {
     expect(poserSource).toContain("min-h-0 flex-1 space-y-5 overflow-y-auto");
   });
 
+  it("keeps visually hidden inputs inside the scrolling panel so focusing one cannot shift the dialog", () => {
+    // sr-only 입력은 절대 배치라 스크롤 영역이 기준 상자가 아니면 바깥 창(overflow-hidden)을 넘치게 한다.
+    // 그러면 Tab으로 초점이 갈 때 창 전체가 밀려 제목 줄과 닫기 단추가 사라지고 되돌릴 수 없다.
+    const panel = sourceBetween(poserSource, 'id="vrm-panel-body"', "<StudioVrmPoserPanelBodyA");
+    expect(panel).toContain('className="relative min-h-0 flex-1 space-y-5 overflow-y-auto');
+  });
+
   it("admits the round surface tool before legacy mutation paths", () => {
     const productGuard = sourceBetween(
       poserSource,

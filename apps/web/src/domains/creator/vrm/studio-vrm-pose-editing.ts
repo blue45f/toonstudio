@@ -44,7 +44,8 @@ function joint(
 }
 
 const TORSO_LIMITS = {
-  hips: joint([-45, 45], [-75, 75], [-40, 40]),
+  // 골반은 관절이 아니라 몸이 향하는 방향이다. 눕거나 뒤로 돌아선 자세까지 그대로 둔다.
+  hips: joint([-180, 180], [-180, 180], [-180, 180]),
   spine: joint([-35, 35], [-45, 45], [-35, 35]),
   chest: joint([-40, 40], [-55, 55], [-40, 40]),
   upperChest: joint([-35, 35], [-50, 50], [-35, 35]),
@@ -57,8 +58,9 @@ const LIMB_LIMITS = {
   rightShoulder: joint([-45, 45], [-55, 55], [-55, 55]),
   leftUpperArm: joint([-150, 150], [-150, 150], [-170, 170]),
   rightUpperArm: joint([-150, 150], [-150, 150], [-170, 170]),
-  leftLowerArm: joint([-155, 155], [-120, 120], [-30, 30]),
-  rightLowerArm: joint([-155, 155], [-120, 120], [-30, 30]),
+  // 팔꿈치가 접히는 축은 위팔이 비틀린 만큼 Y와 Z 사이에서 돈다. 접는 쪽은 두 축 모두 끝까지 연다.
+  leftLowerArm: joint([-155, 155], [-150, 120], [-155, 155]),
+  rightLowerArm: joint([-155, 155], [-120, 150], [-155, 155]),
   leftHand: joint([-80, 80], [-65, 65], [-85, 85]),
   rightHand: joint([-80, 80], [-65, 65], [-85, 85]),
   leftUpperLeg: joint([-135, 135], [-70, 70], [-85, 85]),

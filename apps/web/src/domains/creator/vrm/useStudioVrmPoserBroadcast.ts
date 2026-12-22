@@ -35,6 +35,7 @@ import {
   serializeFullVrmState,
   applyPoserVisualState,
   type FullVrmState,
+  type PoseBoneMap,
 } from "./studio-vrm-poser-utils";
 import {
   createAutoGripFingerOverrides,
@@ -42,7 +43,9 @@ import {
 import {
   propDefById,
 } from "./studio-vrm-props";
+import { readStudioVrmAuthoredFingers } from "./studio-vrm-rendered-fingers";
 import {
+  amendStudioVrmFullStateHistory,
   appendStudioVrmFullStateHistory,
   commitStudioVrmFullStateHistoryTransaction,
 } from "./studio-vrm-state-history";
@@ -66,6 +69,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     activePoseId,
     setActivePoseId,
     customBones,
+    setCustomBones,
     lockedPoseBones,
     isViewportHandIkDragging,
     texturePaintPersistenceStatus,
@@ -116,7 +120,9 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     captureRef,
     jointIkTransactionRef,
     pendingPersistentIkCommandRef,
+    persistentIkResolvedSignatureRef,
     persistentIkReconciling,
+    currentPersistentIkSignature,
     cancelPendingSharedPoseCatalog,
     cancelPendingSharedPoseSelection,
     cancelActiveTexturePaintStroke,
@@ -370,6 +376,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
       ...(strength !== undefined ? { strength } : {}),
       bones: customBones,
       fingerEdits,
+      readAuthoredFingers: () => readStudioVrmAuthoredFingers(currentVrm),
     });
     if (!result || result.appliedBones.length === 0) return result;
 
@@ -380,7 +387,7 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
       bones: result.bones,
       fingerOverrides: result.fingerEdits,
     });
-    commitStudioVrmPoseCommand(h, before, after);
+    commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });
     return result;
   }
 
@@ -388,6 +395,31 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     if (activePoseId === `pose-material:${materialId}`) {
       setActivePoseId("manual-pose");
     }
+  }
+
+  /**
+   * 원고가 화면과 같은 자세를 각도로 바꿔 적을 때 쓴다. 자세는 그대로이므로 닮은꼴 기록을 쌓거나,
+   * 맞춰 둔 고정점을 다시 풀거나, 고정점 보정을 기다리는 명령을 취소하지 않는다.
+   */
+  function adoptDisplayedPose(nextBones: PoseBoneMap): void {
+    const current = captureFullState();
+    const signature = currentPersistentIkSignature();
+    const nextSignature = currentPersistentIkSignature({ bones: nextBones });
+    if (persistentIkResolvedSignatureRef.current === signature) persistentIkResolvedSignatureRef.current = nextSignature;
+    const pending = pendingPersistentIkCommandRef.current;
+    if (pending?.inputSignature === signature) {
+      pendingPersistentIkCommandRef.current = {
+        ...pending,
+        inputSignature: nextSignature,
+        candidateAfter: { ...pending.candidateAfter, bones: nextBones },
+      };
+    }
+    fullStateHistoryRef.current = amendStudioVrmFullStateHistory(
+      fullStateHistoryRef.current,
+      current,
+      { ...current, bones: nextBones },
+    );
+    setCustomBones(nextBones);
   }
 
   // 편집이 멈추면(디바운스) 스냅샷을 히스토리에 적재. 복원 중 변경은 건너뛴다.
@@ -568,24 +600,31 @@ export function useStudioVrmPoserBroadcast(h: StudioVrmPoserAfterRuntimeB) {
     handleCapturePoseMaterial,
     handleApplyPoseMaterial,
     handlePoseMaterialProvenanceInvalidated,
+    adoptDisplayedPose,
     undoRef,
     redoRef,
     effectiveFingerEdits,
   });
 }
 
-/** 소재와 내 포즈, 붙여넣기 모두 고정점 보정이 성공한 상태만 한 번 기록한다. */
-export function commitStudioVrmPoseCommand(h: StudioVrmPoserAfterRuntimeB, before: FullVrmState, after: FullVrmState) {
+/**
+ * 한 번 눌러 자세를 바꾸는 명령이 함께 쓴다. 고정점까지 맞춘 상태만 한 번 기록한다. 고정점에 닿지 않는 자세면
+ * 새로 고른 자세(`releasesPins`)는 그 고정점을 풀고 입히며, 지금 자세를 다듬는 명령은 누르기 전으로 되돌린다.
+ */
+export function commitStudioVrmPoseCommand(
+  h: StudioVrmPoserAfterRuntimeB, before: FullVrmState, after: FullVrmState, { releasesPins = false } = {},
+) {
   const {
     activeModelId, bodyScale, currentPersistentIkSignature,
     persistentIkResolvedSignatureRef, pendingPersistentIkCommandRef, setPersistentIkReconciling,
     fullStateHistoryRef, setCanUndo, setCanRedo, setActivePoseId, setCustomBones, setFingerEdits,
     vrmPropItems, effectivePropRigMetrics, vrmRef,
   } = h;
+  h.dismissInfoNotice?.();
   const result = { bones: after.bones, fingerEdits: after.fingerOverrides ?? {} };
   const hasPins = after.ikConstraints.some(constraint => constraint.enabled && constraint.locked);
   const candidateSignature = hasPins ? currentPersistentIkSignature({
-    ...result, yOffset: after.yOffset, translations: after.poseTranslations,
+    ...result, yOffset: after.yOffset, translations: after.poseTranslations, constraints: after.ikConstraints,
   }) : null;
   if (candidateSignature && persistentIkResolvedSignatureRef.current !== candidateSignature) {
     pendingPersistentIkCommandRef.current = {
@@ -593,6 +632,7 @@ export function commitStudioVrmPoseCommand(h: StudioVrmPoserAfterRuntimeB, befor
       candidateAfter: after,
       inputSignature: candidateSignature,
       historyGeneration: fullStateHistoryRef.current.generation,
+      releasesPins,
     };
     setPersistentIkReconciling(true);
   } else {

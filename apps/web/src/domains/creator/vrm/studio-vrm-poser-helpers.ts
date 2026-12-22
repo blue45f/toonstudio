@@ -3,19 +3,18 @@
  * `StudioVrmPoser.tsx`에서 그대로 옮겨온 모듈 스코프 함수들이다(동작 동일).
  * React·상태 의존이 없어 단위 테스트에서 그대로 부를 수 있다.
  */
-import * as THREE from "three";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import { planStudio3dInsertCaptureSize } from "../scene-3d/studio-3d-insert-capture-plan";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES, pickNaturalIdlePose, POSER_FINGER_BONES } from "../studio-pose-presets";
 import { isStudioHumanoidBoneName } from "./humanoid-bones";
-import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
-import { createTwoBoneDefaultPoleTarget } from "../workspace/rig-two-bone-ik";
+import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
 import { STUDIO_VRM_HTML_FALLBACK_ERROR as HTML_FALLBACK_VRM_ERROR } from "./studio-vrm-asset-runtime";
 import { studioVrmCustomExpressionLabel } from "./studio-vrm-generate-expressions";
 import { createRestingHand, createStudioVrmHandPose, type StudioVrmHandPoseType } from "./studio-vrm-hand-poses";
 import { StudioVrmPngWorkerError } from "./studio-vrm-png-worker-client";
+import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "./studio-vrm-pose-translations";
 import {
   BONE_CATEGORIES,
@@ -35,10 +34,9 @@ import {
   type PosePreset,
   type Vec3,
 } from "./studio-vrm-poser-utils";
-import { STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
+import { applyStudioVrmRenderedFingers } from "./studio-vrm-rendered-fingers";
 import {
   STUDIO_VRM_JOINT_HANDLE_DEFINITIONS,
-  type StudioVrmIkEffectorBone,
   type StudioVrmJointHandleBone,
 } from "./StudioVrmJointHandles";
 import { findVrmActionSilhouettePreset } from "./vrm-action-silhouette-presets";
@@ -118,7 +116,7 @@ export function buildStudioVrmSpawnPose(vrm: VRM, modelId: string) {
   return {
     id: preset.id,
     yOffset: preset.yOffset ?? 0,
-    bones: retargetStudioVrmPresetTorso(vrm, supported(stripFingerBones(preset.bones))),
+    bones: retargetStudioVrmPresetPose(vrm, supported(stripFingerBones(preset.bones))),
     fingerEdits: supported<Vec3>({ ...createRestingHand("left"), ...createRestingHand("right") }),
   };
 }
@@ -136,6 +134,7 @@ export function mergeStudioVrmFingerRotationsIntoBones(
   return merged;
 }
 
+/** 모델에서 읽었거나 IK가 푼 자세(XYZ, 화면에 보이는 손가락)를 그대로 다시 입힌다. */
 export function applyStudioVrmRotationPose(
   targetVrm: VRM,
   pose: {
@@ -146,39 +145,12 @@ export function applyStudioVrmRotationPose(
   bodyScale: BodyScale,
 ) {
   applyPoserVisualState(targetVrm, {
-    bones: stripFingerBones(pose.bones),
+    bones: restoreStudioVrmBakedPose(pose.bones),
     yOffset: pose.yOffset,
     poseTranslations: pose.translations ?? EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
-    fingerEdits: extractStudioVrmFingerRotations(pose.bones),
     bodyScale,
   });
-}
-
-export function createStudioVrmIkPole(
-  targetVrm: VRM,
-  effector: StudioVrmIkEffectorBone,
-): THREE.Vector3 | undefined {
-  try {
-    const chain = STUDIO_VRM_USER_IK_CHAINS[effector];
-    const upper = targetVrm.humanoid.getNormalizedBoneNode(chain.upper);
-    const lower = targetVrm.humanoid.getNormalizedBoneNode(chain.lower);
-    const end = targetVrm.humanoid.getNormalizedBoneNode(chain.end);
-    if (!upper || !lower || !end) return undefined;
-    targetVrm.scene.updateMatrixWorld(true);
-    const startWorld = upper.getWorldPosition(new THREE.Vector3());
-    const middleWorld = lower.getWorldPosition(new THREE.Vector3());
-    const endWorld = end.getWorldPosition(new THREE.Vector3());
-    const values = [startWorld, middleWorld, endWorld].flatMap((point) => [point.x, point.y, point.z]);
-    if (!values.every(Number.isFinite)) return undefined;
-    const pole = createTwoBoneDefaultPoleTarget(
-      [startWorld.x, startWorld.y, startWorld.z],
-      [middleWorld.x, middleWorld.y, middleWorld.z],
-      [endWorld.x, endWorld.y, endWorld.z],
-    );
-    return new THREE.Vector3(pole[0], pole[1], pole[2]);
-  } catch {
-    return undefined;
-  }
+  applyStudioVrmRenderedFingers(targetVrm, pose.bones);
 }
 
 export function categoryForStudioVrmJointHandle(bone: StudioVrmJointHandleBone): string | null {

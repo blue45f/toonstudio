@@ -8,7 +8,8 @@ import {
   clampStudioVrmJointRotation,
   dampStudioVrmJointRotation,
 } from "./studio-vrm-joint-limits";
-import { bakeStudioVrmRuntimePose } from "./studio-vrm-pose-bake";
+import { measureStudioVrmLimbFold } from "./studio-vrm-limb-bend";
+import { bakeStudioVrmRuntimePose, limitStudioVrmBakedRotation } from "./studio-vrm-pose-bake";
 import {
   STUDIO_VRM_USER_IK_CHAINS,
   solveStudioVrmUserIk,
@@ -345,7 +346,7 @@ describe("Studio VRM user IK", () => {
     }
   });
 
-  it("soft damping을 적용한 뒤 두 IK 관절을 hard limit 안에 둔다", () => {
+  it("soft damping을 적용한 뒤 위팔은 hard limit 안에, 팔꿈치는 접을 수 있는 각도 안에 둔다", () => {
     const fixture = createRig();
     const target = fixture.nodes
       .get("leftUpperArm")!
@@ -377,19 +378,21 @@ describe("Studio VRM user IK", () => {
       dependencies,
     )!;
 
-    expect(dampingCalls.map((call) => call.bone)).toEqual([
-      "leftUpperArm",
-      "leftLowerArm",
-    ]);
+    // 팔꿈치가 접히는 축은 위팔이 비틀린 만큼 돌아서, 축마다 자르지 않고 접는 각도에 한계를 건다.
+    expect(new Set(dampingCalls.map((call) => call.bone))).toEqual(new Set(["leftUpperArm"]));
     expect(dampingCalls.every((call) => call.strength === 0.85)).toBe(true);
-    for (const name of ["leftUpperArm", "leftLowerArm"] as const) {
-      const rotation = result.bones[name]!.rotation!;
-      expect(rotation).toEqual(clampStudioVrmJointRotation(name, rotation));
-      expect(rotation.every(Number.isFinite)).toBe(true);
-    }
+    const upperArm = result.bones.leftUpperArm!.rotation!;
+    expect(limitStudioVrmBakedRotation("leftUpperArm", upperArm, [0, 0, 0], (rotation) => (
+      clampStudioVrmJointRotation("leftUpperArm", rotation)
+    ))).toBeNull();
+    expect(result.bones.leftLowerArm!.rotation!.every(Number.isFinite)).toBe(true);
     expect(result.limited).toBe(true);
     applyRotationOnlyPose(fixture, result.bones, result.yOffset);
-    const actual = fixture.nodes.get("leftHand")!.getWorldPosition(new THREE.Vector3());
+    const at = (name: VRMHumanBoneName) => fixture.nodes.get(name)!.getWorldPosition(new THREE.Vector3());
+    const fold = THREE.MathUtils.radToDeg(measureStudioVrmLimbFold(at("leftUpperArm"), at("leftLowerArm"), at("leftHand")));
+    expect(fold).toBeGreaterThan(135);
+    expect(fold).toBeLessThan(143);
+    const actual = at("leftHand");
     vectorClose(actual, new THREE.Vector3(...result.effectiveTargetWorld), 10);
     expect(actual.distanceTo(target)).toBeGreaterThan(0.01);
   });
@@ -420,10 +423,26 @@ describe("Studio VRM user IK", () => {
       },
     });
     expect(profiled).not.toBeNull();
-    expect(calls).toEqual([
-      "leftUpperArm:limited",
-      "leftLowerArm:limited",
-    ]);
+    expect(new Set(calls)).toEqual(new Set(["leftUpperArm:limited"]));
+  });
+
+  it("팔꿈치를 접을 수 있는 각도도 선택 profile을 따른다", () => {
+    const foldWith = (jointProfile: "limited" | "neutral" | "flexible") => {
+      const fixture = createRig();
+      const at = (name: VRMHumanBoneName) => fixture.nodes.get(name)!.getWorldPosition(new THREE.Vector3());
+      const result = solveStudioVrmUserIk(fixture.source, {
+        effector: "leftHand",
+        targetWorld: at("leftUpperArm").add(new THREE.Vector3(0.4, 0, 0.3)),
+        jointProfile,
+      })!;
+      expect(result.limited, jointProfile).toBe(true);
+      applyRotationOnlyPose(fixture, result.bones, result.yOffset);
+      return THREE.MathUtils.radToDeg(measureStudioVrmLimbFold(at("leftUpperArm"), at("leftLowerArm"), at("leftHand")));
+    };
+    const [limited, neutral, flexible] = [foldWith("limited"), foldWith("neutral"), foldWith("flexible")];
+    expect(limited).toBeLessThan(neutral - 10);
+    expect(neutral).toBeLessThan(flexible - 1);
+    expect(flexible).toBeLessThan(155);
   });
 
   it("발 고정은 contact solver의 골반 Y 분담 후 residual leg IK를 적용한다", () => {

@@ -14,9 +14,13 @@ import {
   canonicalizeStudioVrmJointRotation,
   clampStudioVrmJointRotation,
   getStudioVrmJointLimit,
+  keepReachedStudioVrmJointAngle,
   type StudioVrmJointAxis,
+  type StudioVrmJointFacing,
+  type StudioVrmJointLimitContext,
   type StudioVrmJointRotation,
 } from "./studio-vrm-joint-limits";
+import { limitStudioVrmBakedRotation } from "./studio-vrm-pose-bake";
 
 import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
@@ -107,7 +111,7 @@ const LEFT_SHOULDER_GUARD: VrmAnatomicalJointGuardRange = Object.freeze({
 
 const LEFT_UPPER_ARM_GUARD: VrmAnatomicalJointGuardRange = Object.freeze({
   x: degBound(-120, 120, "both"),
-  y: degBound(-95, 95, "both"),
+  y: degBound(-140, 95, "both"), // 팔짱을 끼거나 손을 모으면 안쪽으로 126°까지 돈다.
   z: degBound(-165, 95, "max"),
 });
 
@@ -159,6 +163,10 @@ export interface VrmPoseAnatomicalClampOptions {
   readonly clampAllHumanoidBones?: boolean;
   /** 팔꿈치·무릎 과신전 허용 여유 각도(deg, 기본 0° = 완전 역꺾임 차단). */
   readonly hyperextensionSlackDeg?: number;
+  /** 보정 전의 자세. 이 자세와 각도가 같은 관절은 이번 편집이 움직이지 않은 것이므로 보정하지 않는다. */
+  readonly untouchedBones?: PoseBoneMap;
+  /** 손·발 IK가 푼 자세(모두 XYZ)일 때 준다. 팔꿈치·무릎은 접는 각도로 이미 제한했으므로 축별로 다시 자르지 않는다. */
+  readonly solvedByIk?: StudioVrmJointFacing;
 }
 
 export interface VrmPoseAnatomicalClampResult {
@@ -198,7 +206,7 @@ function isGuardBone(boneName: string): boneName is VrmAnatomicalGuardBone {
 export function clampVrmAnatomicalJointRotation(
   boneName: string,
   rotation: readonly number[],
-  options: { readonly hyperextensionSlackDeg?: number } = {},
+  options: { readonly hyperextensionSlackDeg?: number } & StudioVrmJointLimitContext = {},
 ): VrmAnatomicalJointClampResult {
   const canonical = canonicalizeStudioVrmJointRotation(rotation);
   const slackRad = Math.max(0, Math.min(10, options.hyperextensionSlackDeg ?? 0)) * DEG_TO_RAD;
@@ -206,11 +214,11 @@ export function clampVrmAnatomicalJointRotation(
 
   if (isGuardBone(boneName)) {
     const guardRange = VRM_ANATOMICAL_HYPEREXTENSION_LIMITS[boneName];
-    const baseLimit = getStudioVrmJointLimit(boneName);
+    const baseLimit = getStudioVrmJointLimit(boneName, options);
     const out: [number, number, number] = [canonical[0], canonical[1], canonical[2]];
 
     for (const [axisIndex, axis] of AXES.entries()) {
-      const bound = guardRange[axis];
+      const bound = options.modelFacesBack && axis !== "y" ? mirrorBound(guardRange[axis]) : guardRange[axis];
       const baseAxis = baseLimit[axis];
       const minRad = Math.max(
         baseAxis.hardMin,
@@ -221,7 +229,8 @@ export function clampVrmAnatomicalJointRotation(
         bound.maxRad + (bound.hyperextensionSide === "max" || bound.hyperextensionSide === "both" ? slackRad : 0),
       );
       const requested = canonical[axisIndex];
-      const clampedVal = cleanZero(Math.min(maxRad, Math.max(minRad, requested)));
+      const limited = Math.min(maxRad, Math.max(minRad, requested));
+      const clampedVal = cleanZero(keepReachedStudioVrmJointAngle(limited, requested, options.from?.[axisIndex]));
       out[axisIndex] = clampedVal;
 
       if (Math.abs(clampedVal - requested) > EPSILON) {
@@ -253,7 +262,7 @@ export function clampVrmAnatomicalJointRotation(
     });
   }
 
-  const hardClamped = clampStudioVrmJointRotation(boneName, canonical);
+  const hardClamped = clampStudioVrmJointRotation(boneName, canonical, options);
   for (const [axisIndex, axis] of AXES.entries()) {
     if (Math.abs(hardClamped[axisIndex] - canonical[axisIndex]) > EPSILON) {
       const reqDeg = round1(canonical[axisIndex] * RAD_TO_DEG);
@@ -279,6 +288,22 @@ export function clampVrmAnatomicalJointRotation(
   });
 }
 
+/** IK가 푼 XYZ 각도를 조절 순서로 바꿔 재고, 같은 자세를 적는 두 각도 가운데 덜 걸리는 쪽으로 보정한다. */
+function clampSolvedRotation(
+  boneName: VRMHumanBoneName,
+  rotation: readonly [number, number, number],
+  from: readonly [number, number, number],
+  options: VrmPoseAnatomicalClampOptions,
+): Pick<VrmAnatomicalJointClampResult, "rotation" | "violations"> {
+  const violationsOf = new Map<StudioVrmJointRotation, VrmAnatomicalJointClampResult["violations"]>();
+  const limited = limitStudioVrmBakedRotation(boneName, rotation, from, (value, start) => {
+    const clamped = clampVrmAnatomicalJointRotation(boneName, value, { ...options, ...options.solvedByIk, from: start });
+    violationsOf.set(clamped.rotation, clamped.violations);
+    return clamped.rotation;
+  });
+  return { rotation: limited?.rotation ?? rotation, violations: limited ? violationsOf.get(limited.cutTo) ?? [] : [] };
+}
+
 /**
  * 포즈 본 맵(`PoseBoneMap`) 전체에 해부학 관절 과신전 방지 클램프를 적용한다.
  * 원본 객체를 변경하지 않고 새 `PoseBoneMap`과 위반 리포트를 반환한다.
@@ -297,13 +322,18 @@ export function clampVrmPoseAnatomicalJoints(
       nextBones[boneName as keyof PoseBoneMap] = poseBone;
       continue;
     }
-    if (!clampAll && !isGuardBone(boneName)) {
+    const untouched = options.untouchedBones?.[boneName as keyof PoseBoneMap]?.rotation;
+    const moved = !untouched || poseBone.rotation.some((value, axis) => Math.abs(value - (untouched[axis] ?? 0)) > EPSILON);
+    const limitedByFold = options.solvedByIk && /Lower(?:Arm|Leg)$/u.test(boneName);
+    if (!moved || limitedByFold || (!clampAll && !isGuardBone(boneName))) {
       nextBones[boneName as keyof PoseBoneMap] = {
         rotation: [poseBone.rotation[0], poseBone.rotation[1], poseBone.rotation[2]],
       };
       continue;
     }
-    const clamped = clampVrmAnatomicalJointRotation(boneName, poseBone.rotation, options);
+    const clamped = options.solvedByIk
+      ? clampSolvedRotation(boneName as VRMHumanBoneName, poseBone.rotation, untouched ?? poseBone.rotation, options)
+      : clampVrmAnatomicalJointRotation(boneName, poseBone.rotation, options);
     nextBones[boneName as keyof PoseBoneMap] = {
       rotation: [clamped.rotation[0], clamped.rotation[1], clamped.rotation[2]],
     };

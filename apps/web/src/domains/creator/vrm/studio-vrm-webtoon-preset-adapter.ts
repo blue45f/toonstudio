@@ -2,16 +2,13 @@
  * 웹툰 포즈 프리셋(휴머노이드 관절 오일러 deg) → VRM 휴머노이드 본 어댑터.
  *
  * VRM 휴머노이드 본 이름(hips, spine, leftUpperArm …)은 프리셋의 관절명과
- * 같은 체계를 쓴다. 각도를 라디안으로 바꾸고 몸통을 대상 캐릭터의 정면축에 맞춘다.
- * 적용은 기존 `applyPoseToVrm` 경로를 그대로 재사용한다(원클릭 적용).
+ * 같은 체계를 쓴다. 각도를 라디안으로 바꾸고 온몸의 회전을 대상 캐릭터의 정면축에 맞춘다.
+ * 적용은 `handleWebtoonPoseSelect`가 기존 프리셋과 같은 명령으로 한다.
  */
 
-import {
-  applyPoseToVrm,
-  type PoseBoneMap,
-} from "./studio-vrm-poser-utils";
-import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
+import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
+import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { CharacterFullBodyPosePreset } from "../scene-3d/studio-3d-advanced-poses-library";
 import type { VRM } from "@pixiv/three-vrm";
 
@@ -54,18 +51,5 @@ export function convertWebtoonPresetToVrmPoseBones(
       rotation: [xDeg * DEG_TO_RAD, yDeg * DEG_TO_RAD, zDeg * DEG_TO_RAD],
     };
   }
-  return retargetStudioVrmPresetTorso(vrm, bones);
-}
-
-/**
- * 웹툰 프리셋을 VRM에 원클릭 적용한다. 기존 프리셋과 같은 경로(applyPoseToVrm)로
- * 정규 포즈를 리셋한 뒤 본 회전을 입힌다.
- */
-export function applyWebtoonPresetToVrm(
-  vrm: VRM,
-  preset: CharacterFullBodyPosePreset,
-  yOffset: number,
-): boolean {
-  const bones = convertWebtoonPresetToVrmPoseBones(preset, vrm);
-  return applyPoseToVrm(vrm, bones, yOffset);
+  return retargetStudioVrmPresetPose(vrm, bones);
 }

@@ -7,6 +7,7 @@
 //  - (신) 자식 본은 부모의 월드 회전을 제거한 **부모상대(parent-relative)** 회전으로 계산한다:
 //        qChildLocal = qParentWorld⁻¹ · qChildWorld
 //    이렇게 하면 팔이 곧게 펴졌을 때 하완 로컬 회전이 0(굽힘 없음)이 되어 자연스럽다.
+//  - 팔꿈치·무릎은 한 축으로만 접힌다. 접힌 쪽에 맞게 부모 본을 제 길이 축 둘레로 돌려, 관절 한계가 굽힘을 자르지 않게 한다.
 //  - 단일 카메라의 깊이(z) 추정은 노이즈가 커 앞뒤로 출렁이므로 z 축을 감쇠한다.
 //  - 가시성(visibility)이 낮은 관절은 해당 본을 생략해 호출부가 휴식 포즈로 페이드하게 한다.
 //
@@ -62,13 +63,15 @@ export const POSE_LM = {
   rightAnkle: 28,
   leftHeel: 29,
   rightHeel: 30,
+  leftFootIndex: 31,
+  rightFootIndex: 32,
 } as const;
 
 // VRM T-포즈 기준 본 방향(정규화 본은 rest 가 항등이라 월드축과 정렬).
 const REST_ARM_LEFT = new THREE.Vector3(1, 0, 0); // 좌완은 +X 바깥
 const REST_ARM_RIGHT = new THREE.Vector3(-1, 0, 0);
 const REST_LEG = new THREE.Vector3(0, -1, 0); // 다리는 아래(-Y)
-const REST_FOOT = new THREE.Vector3(0, 0, 1); // 발끝 앞
+const REST_FOOT = new THREE.Vector3(0, 0, 1); // 뒤꿈치 → 발끝은 앞(+Z)
 const TORSO_UP = new THREE.Vector3(0, 1, 0); // 곧게 선 척추 방향(+Y)
 // 토르소 기울임 감쇠(0~1) — 단일 카메라 노이즈/과장 억제.
 const TORSO_LEAN = 0.55;
@@ -77,6 +80,19 @@ const HAND_MAX_ANGLE = (80 * Math.PI) / 180;
 // 손바닥을 뒤집는 비틀림(회내·회외)은 아래팔이 반을 맡는다. 손목 한 점에서 다 비틀면 손목이 꺾여 보인다.
 const FOREARM_TWIST_SHARE = 0.5;
 const FOREARM_TWIST_MAX = (60 * Math.PI) / 180;
+const DEG = Math.PI / 180;
+/**
+ * T 포즈에서 팔꿈치는 앞으로, 무릎은 뒤로 접힌다(`fold`). 접힌 쪽이 여기서 `doubt` 넘게 벗어나면 깊이를 잘못 본 것일 수
+ * 있어 덜 따르고, `ignore` 를 넘으면 따르지 않는다.
+ */
+const ELBOW = { fold: new THREE.Vector3(0, 0, 1), doubt: 130 * DEG, ignore: 170 * DEG };
+const KNEE = { fold: new THREE.Vector3(0, 0, -1), doubt: 75 * DEG, ignore: 120 * DEG };
+// 거의 곧은 팔다리는 접힌 쪽을 알 수 없다. 이 사이에서 접힌 쪽을 따르는 정도를 서서히 올린다.
+const FOLD_FOLLOW_START = 15 * DEG;
+const FOLD_FOLLOW_FULL = 45 * DEG;
+// 발끝은 무릎이 보는 쪽에서 크게 벗어나지 못한다. 뒷모습에서는 검출기가 발끝과 뒤꿈치를 거꾸로 내곤 한다.
+const TOES_TRUST = 60 * DEG;
+const TOES_MAX = 90 * DEG;
 // 정면을 보는 얼굴에서 귀 중심 → 코 방향. 코끝이 귀보다 조금 아래·앞에 있어, 이 방향을 머리 회전 0 으로 둔다.
 const REST_NOSE_DIRECTION = new THREE.Vector3(0, -0.2, 1).normalize();
 // 머리를 돌린 각도를 목·머리에 나눠 싣는 비율(목 4 : 머리 6)과 단일 카메라 감쇠.
@@ -104,6 +120,7 @@ const _twoBoneResult = {
   child: new THREE.Quaternion(),
   childWorld: new THREE.Quaternion(),
 };
+const _foldTwist = new THREE.Quaternion();
 const MAX_CACHED_POSE_LANDMARKS = 33;
 const _lmCache: THREE.Vector3[] = Array.from({ length: MAX_CACHED_POSE_LANDMARKS }, () => new THREE.Vector3());
 const _lmValid = new Uint8Array(MAX_CACHED_POSE_LANDMARKS);
@@ -208,18 +225,34 @@ function solveTwoBone(
   return _twoBoneResult;
 }
 
-/** 단일 본(발 등) 월드 방향 회전. */
-function solveOneBone(
-  from: THREE.Vector3,
-  to: THREE.Vector3,
-  parentWorld: THREE.Quaternion,
-  rest: THREE.Vector3,
-  out: THREE.Quaternion,
-): THREE.Quaternion | null {
-  const d = dir(from, to);
-  if (!d) return null;
-  out.setFromUnitVectors(rest, d);
-  return _poseQuat[3]!.copy(parentWorld).invert().multiply(out);
+/** 월드 방향을 `frame` 에서 본 방향으로 옮긴다. */
+function inFrame(direction: THREE.Vector3, frame: THREE.Quaternion): THREE.Vector3 {
+  return _poseTmpVecB.copy(direction).applyQuaternion(_poseQuat[2]!.copy(frame).invert());
+}
+
+/** `axis` 둘레로 `from` 을 `to` 쪽까지 돌리는 각도. 축에 수직인 성분끼리 재고, 어느 하나가 축과 나란하면 0. */
+function angleAbout(axis: THREE.Vector3, from: THREE.Vector3, to: THREE.Vector3): number {
+  _frameA.copy(from).addScaledVector(axis, -from.dot(axis));
+  _frameB.copy(to).addScaledVector(axis, -to.dot(axis));
+  return Math.atan2(axis.dot(_frameZ.crossVectors(_frameA, _frameB)), _frameA.dot(_frameB));
+}
+
+/**
+ * 접힌 쪽이 팔꿈치·무릎의 축에 맞도록 부모 본(위팔·허벅지)을 제 길이 축 둘레로 돌린다. 두 본이 가리키는 방향은
+ * 그대로다. 거의 곧은 팔다리는 접힌 쪽 대신 `straightTwist` 만큼 돌린다.
+ */
+function alignFold(limb: typeof _twoBoneResult, rest: THREE.Vector3, hinge: typeof ELBOW, straightTwist: number): void {
+  const lower = _poseTmpVecA.copy(rest).applyQuaternion(limb.child);
+  const bend = Math.acos(THREE.MathUtils.clamp(lower.dot(rest), -1, 1));
+  const folded = angleAbout(rest, hinge.fold, lower);
+  const follow = THREE.MathUtils.smoothstep(bend, FOLD_FOLLOW_START, FOLD_FOLLOW_FULL)
+    * (1 - THREE.MathUtils.smoothstep(Math.abs(folded), hinge.doubt, hinge.ignore));
+  const remaining = folded - straightTwist;
+  const twist = straightTwist + follow * Math.atan2(Math.sin(remaining), Math.cos(remaining));
+  _foldTwist.setFromAxisAngle(rest, twist);
+  limb.parent.multiply(_foldTwist);
+  limb.childWorld.multiply(_foldTwist);
+  limb.child.multiply(_foldTwist).premultiply(_foldTwist.invert());
 }
 
 /**
@@ -276,15 +309,18 @@ export function solvePoseToVrmBones(
   if (visOk(POSE_LM.leftHip, POSE_LM.rightHip)) {
     const hipAxis = dir(vec(POSE_LM.rightHip), vec(POSE_LM.leftHip));
     const hips = hipAxis ? frameFromAxes(hipAxis, "x", TORSO_UP, _poseQuat[0]!) : null;
-    if (hips) {
+    if (hipAxis && hips) {
       hipsWorld = hips;
-      out.hips = quatToEuler(hips);
+      // 앞뒤로 기울지 않은 골반은 yaw 와 roll 만으로 적힌다. 회전에서 되읽으면 뒤로 돌아선 골반이 (-180°, 4°, -180°)처럼
+      // 세 축에 흩어져 슬라이더로 고치기 어렵다.
+      out.hips = [0, Math.atan2(-hipAxis.z, hipAxis.x), Math.asin(THREE.MathUtils.clamp(hipAxis.y, -1, 1))];
     }
   }
 
   // ── 토르소(척추/가슴) 기울임·비틀림 ─────────────────────────────
   // 골반중심 → 어깨중심이 상체의 위 방향이고, 어깨선은 그 축 둘레의 비틀림만 정한다. 골반 상대 회전을 감쇠해
-  // 척추 6 : 가슴 4 로 나눈다(같은 축이라 둘을 합치면 정확히 감쇠한 회전이다). 팔은 이 가슴 프레임 상대로 푼다.
+  // 척추 6 : 가슴 4 로 나눈다(같은 축이라 둘을 합치면 정확히 감쇠한 회전이다). 팔은 이 가슴 프레임 상대로 푼다. 그 사이의
+  // 윗가슴과 어깨는 쉬는 자세로 되돌린다 — 앞 포즈에서 들어 올린 어깨가 남으면 팔이 그만큼 틀어진다.
   let torsoWorld: THREE.Quaternion | undefined;
   if (visOk(POSE_LM.leftShoulder, POSE_LM.rightShoulder, POSE_LM.leftHip, POSE_LM.rightHip)) {
     const shoulderC = vec(POSE_LM.leftShoulder).add(vec(POSE_LM.rightShoulder)).multiplyScalar(0.5);
@@ -299,6 +335,7 @@ export function solvePoseToVrmBones(
       torsoWorld = _poseQuat[1]!.copy(hipsWorld).multiply(damped);
       out.spine = quatToEuler(_poseQuat[2]!.copy(_identQuat).slerp(damped, 0.6));
       out.chest = quatToEuler(_poseQuat[2]!.copy(_identQuat).slerp(damped, 0.4));
+      out.upperChest = [0, 0, 0];
     }
   }
   const upperBodyWorld = torsoWorld ?? hipsWorld;
@@ -342,6 +379,8 @@ export function solvePoseToVrmBones(
     if (!visOk(sIdx, eIdx, wIdx)) return;
     const r = solveTwoBone(vec(sIdx), vec(eIdx), vec(wIdx), rest, upperBodyWorld);
     if (!r) return;
+    alignFold(r, rest, ELBOW, 0);
+    out[`${sideName(side)}Shoulder`] = [0, 0, 0];
     out[`${sideName(side)}UpperArm`] = quatToEuler(r.parent);
     out[`${sideName(side)}LowerArm`] = quatToEuler(r.child);
     if (!visOk(pinkyIdx, indexIdx) || !visibleBeyond(wIdx, pinkyIdx, indexIdx)) return;
@@ -376,26 +415,31 @@ export function solvePoseToVrmBones(
   arm("right", POSE_LM.rightShoulder, POSE_LM.rightElbow, POSE_LM.rightWrist, POSE_LM.rightPinky, POSE_LM.rightIndex, REST_ARM_RIGHT);
 
   // ── 다리(대퇴/하퇴/발) ────────────────────────────────────────
+  // 발은 뒤꿈치 → 발끝이 앞 방향이다. 발목에서 재면 뒤꿈치가 바로 아래라 발끝이 바닥을 찌른다. 곧은 다리는 무릎이
+  // 어디를 보는지 알 수 없어, 발끝이 벌어진 만큼 허벅지를 돌린다.
   const leg = (
     side: "left" | "right",
     hIdx: number,
     kIdx: number,
     aIdx: number,
-    heelIdx: number
+    heelIdx: number,
+    toeIdx: number
   ) => {
     if (!visOk(hIdx, kIdx, aIdx)) return;
     const r = solveTwoBone(vec(hIdx), vec(kIdx), vec(aIdx), REST_LEG, hipsWorld);
     if (!r) return;
+    const toes = visOk(heelIdx, toeIdx) ? dir(vec(heelIdx), vec(toeIdx)) : null;
+    const toesOut = toes ? angleAbout(REST_LEG, REST_FOOT, inFrame(toes, r.childWorld)) : 0;
+    alignFold(r, REST_LEG, KNEE, toesOut * (1 - THREE.MathUtils.smoothstep(Math.abs(toesOut), TOES_TRUST, TOES_MAX)));
     out[`${sideName(side)}UpperLeg`] = quatToEuler(r.parent);
     out[`${sideName(side)}LowerLeg`] = quatToEuler(r.child);
-    // 발: 부모(하퇴)의 월드 회전을 제거한 부모상대 회전.
-    if (visOk(heelIdx)) {
-      const foot = solveOneBone(vec(aIdx), vec(heelIdx), r.childWorld, REST_FOOT, _poseQuat[2]!);
-      if (foot) out[`${sideName(side)}Foot`] = quatToEuler(foot);
-    }
+    if (!toes) return;
+    const forward = inFrame(toes, r.childWorld);
+    if (Math.abs(angleAbout(REST_LEG, REST_FOOT, forward)) > TOES_MAX) return;
+    out[`${sideName(side)}Foot`] = quatToEuler(_poseQuat[2]!.setFromUnitVectors(REST_FOOT, forward));
   };
-  leg("left", POSE_LM.leftHip, POSE_LM.leftKnee, POSE_LM.leftAnkle, POSE_LM.leftHeel);
-  leg("right", POSE_LM.rightHip, POSE_LM.rightKnee, POSE_LM.rightAnkle, POSE_LM.rightHeel);
+  leg("left", POSE_LM.leftHip, POSE_LM.leftKnee, POSE_LM.leftAnkle, POSE_LM.leftHeel, POSE_LM.leftFootIndex);
+  leg("right", POSE_LM.rightHip, POSE_LM.rightKnee, POSE_LM.rightAnkle, POSE_LM.rightHeel, POSE_LM.rightFootIndex);
 
   if (!mirror) return out;
   // 거울 모드: 회전(Euler) 본을 YZ평면으로 반사 = 좌우 본 스왑 + y·z 부호 반전.

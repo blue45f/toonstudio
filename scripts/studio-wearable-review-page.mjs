@@ -51,7 +51,7 @@ api.select = async ({ type="wardrobe", id, model="sample", angle=30, crop="full"
   R.applyStudioVrmCostumeState(costume,{hidden:[],recolor:{}});
   const wardrobeMetrics=R.measureStudioVrmWardrobeMetrics(vrm);
   const idle=R.pickNaturalIdlePose(fixture.poseId);
-  R.applyPoseToVrm(vrm,R.retargetStudioVrmPresetTorso(vrm,R.stripFingerBones(idle.bones)),idle.yOffset??0,undefined,{skipPalmCorrect:true});
+  R.applyPoseToVrm(vrm,R.retargetStudioVrmPresetPose(vrm,R.stripFingerBones(idle.bones)),idle.yOffset??0,undefined,{skipPalmCorrect:true});
   const metrics=R.measureVrmPropRigMetrics(vrm);
   let instance=null; let equip=null; let slot=null; let effectiveFit=1;
   if(type==="prop") {

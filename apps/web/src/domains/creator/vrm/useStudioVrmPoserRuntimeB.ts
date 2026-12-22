@@ -17,15 +17,14 @@ import { solveStudioVrmFullBodyIk } from "./studio-vrm-full-body-ik";
 import {
   canCommitStudioVrmIkResult,
   cloneStudioVrmIkConstraints,
+  releaseUnreachedStudioVrmIkConstraints,
   studioVrmSceneLocalPointToWorld,
 } from "./studio-vrm-ik-constraints";
 import { buildStudioVrmPersistentIkSignature } from "./studio-vrm-persistent-ik-signature";
+import { pinOutOfReachText, pinReleasedText, pinRolledBackText } from "./studio-vrm-pin-status-text";
+import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 import { cloneStudioVrmPoseTranslations } from "./studio-vrm-pose-translations";
-import { STUDIO_VRM_IK_NOT_CONVERGED_STATUS } from "./studio-vrm-poser-catalogs";
-import {
-  applyStudioVrmRotationPose,
-  extractStudioVrmFingerRotations,
-} from "./studio-vrm-poser-helpers";
+import { applyStudioVrmRotationPose } from "./studio-vrm-poser-helpers";
 import {
   applyExpressionWeightsToVrm,
   serializeFullVrmState,
@@ -37,6 +36,7 @@ import { serializeVrmProps } from "./studio-vrm-props";
 import { resolveStudioVrmFrameLoop } from "./studio-vrm-render-policy";
 import { serializeSceneProps } from "./studio-vrm-scene-props";
 import {
+  appendStudioVrmFullStateHistory,
   commitStudioVrmFullStateHistoryTransaction,
   resetStudioVrmFullStateHistory,
   stepStudioVrmFullStateHistory,
@@ -156,6 +156,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     handleTexturePaintUndo,
     handleTexturePaintRedo,
     persistentIkCaptureIsReady,
+    currentPersistentIkSignature,
     cancelJointIkTransaction,
   } = h;
 
@@ -289,22 +290,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     const lockedConstraints: StudioVrmIkConstraint[] = ikConstraints.filter((constraint: StudioVrmIkConstraint) => (
       constraint.enabled && constraint.locked
     ));
-    const inputSignature = buildStudioVrmPersistentIkSignature({
-      modelId: activeModelId,
-      bones: customBones,
-      fingerEdits,
-      yOffset: customYOffset,
-      translations: poseTranslations,
-      bodyRotation,
-      bodyScale,
-      proportions: avatarForgeState.proportions,
-      constraints: ikConstraints,
-      lockedPoseBones,
-      jointProfile: rigJointProfile,
-      fullBodyIk: fullBodyIkEnabled,
-      footPlant: footPlantEnabled,
-      floorHeight: rigFloorHeight,
-    });
+    const inputSignature = currentPersistentIkSignature();
     const commitPendingCommand = (resolvedAfter: FullVrmState): void => {
       const pending = pendingPersistentIkCommandRef.current;
       if (
@@ -378,7 +364,10 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         setExpressionWeights(pending.before.expressionWeights ?? {});
         applyExpressionWeightsToVrm(vrm, pending.before.expressionWeights ?? {});
       }
-      setJointHandleStatus(`${message} 변경 전 상태로 되돌렸어요.`);
+      const rolledBack = pinRolledBackText(message);
+      setJointHandleStatus(rolledBack);
+      // 상태 줄은 관절 핸들 카드에만 있다. 포즈 목록에서 누른 사람도 까닭을 보게 한다.
+      h.notify?.(rolledBack);
     };
     if (
       pendingPersistentIkCommandRef.current
@@ -401,6 +390,8 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     ) {
       if (lockedConstraints.length === 0) {
         persistentIkResolvedSignatureRef.current = "";
+        const pending = pendingPersistentIkCommandRef.current;
+        if (pending) commitPendingCommand(pending.candidateAfter);
         setPersistentIkReconciling(false);
       }
       return;
@@ -490,42 +481,39 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
         return;
       }
       if (!canCommitStudioVrmIkResult(result)) {
-        rollbackPendingCommand(STUDIO_VRM_IK_NOT_CONVERGED_STATUS);
+        const chosen = pendingPersistentIkCommandRef.current;
+        if (!chosen?.releasesPins) {
+          rollbackPendingCommand(pinOutOfReachText());
+          return;
+        }
+        // 닿지 않는 고정점을 빼면 이 effect가 다시 돌아 남은 고정점을 맞추고 한 번에 기록한다.
+        const kept = releaseUnreachedStudioVrmIkConstraints(ikConstraints, result);
+        pendingPersistentIkCommandRef.current = {
+          ...chosen,
+          candidateAfter: { ...chosen.candidateAfter, ikConstraints: kept },
+          inputSignature: currentPersistentIkSignature({ constraints: kept }),
+        };
+        setIkConstraints(kept);
+        setJointHandleStatus(pinReleasedText());
+        h.notify?.(pinReleasedText());
         return;
       }
-      const nextBones = stripFingerBones(result.bones);
-      const nextFingers = extractStudioVrmFingerRotations(result.bones);
+      const nextBones = restoreStudioVrmBakedPose(result.bones, customBones);
       const nextTranslations = cloneStudioVrmPoseTranslations(result.translations);
-      const outputSignature = buildStudioVrmPersistentIkSignature({
-        modelId: activeModelId,
-        bones: nextBones,
-        fingerEdits: nextFingers,
-        yOffset: result.yOffset,
-        translations: nextTranslations,
-        bodyRotation,
-        bodyScale,
-        proportions: avatarForgeState.proportions,
-        constraints: ikConstraints,
-        lockedPoseBones,
-        jointProfile: rigJointProfile,
-        fullBodyIk: fullBodyIkEnabled,
-        footPlant: footPlantEnabled,
-        floorHeight: rigFloorHeight,
+      persistentIkResolvedSignatureRef.current = currentPersistentIkSignature({
+        bones: nextBones, yOffset: result.yOffset, translations: nextTranslations,
       });
-      persistentIkResolvedSignatureRef.current = outputSignature;
       const pending = pendingPersistentIkCommandRef.current;
       if (pending?.inputSignature === inputSignature) {
         commitPendingCommand(serializeFullVrmState({
           ...pending.candidateAfter,
           bones: nextBones,
-          fingerOverrides: nextFingers,
           yOffset: result.yOffset,
           poseTranslations: nextTranslations,
         }));
       }
       setPersistentIkReconciling(false);
       setCustomBones(nextBones);
-      setFingerEdits(nextFingers);
       setCustomYOffset(result.yOffset);
       setPoseTranslations(nextTranslations);
       applyStudioVrmRotationPose(vrm, result, bodyScale);
@@ -673,11 +661,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     isCapturing || isSharingPose || isThumbnailCapturing;
 
   const restoreHistoryStep = (direction: -1 | 1) => {
-    if (
-      pendingPersistentIkCommandRef.current
-      || persistentIkReconciling
-      || !persistentIkCaptureIsReady()
-    ) {
+    if (pendingPersistentIkCommandRef.current || persistentIkReconciling) {
       setJointHandleStatus("손·발 고정점 보정이 끝난 뒤 편집 기록을 복원해 주세요.");
       return;
     }
@@ -691,11 +675,12 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       resetFullStateHistory();
       return;
     }
-    const transition = stepStudioVrmFullStateHistory(
-      fullStateHistoryRef.current,
-      direction,
-      activeModelId,
-    );
+    const history = fullStateHistoryRef.current;
+    // 고정점을 맞추지 못한 자세는 자동 기록이 건너뛴다. 먼저 적어 두어야 그 자세만 되돌아간다.
+    const recorded = persistentIkCaptureIsReady()
+      ? history
+      : appendStudioVrmFullStateHistory(history, captureFullState(), history.generation, activeModelId);
+    const transition = stepStudioVrmFullStateHistory(recorded, direction, activeModelId);
     const snap = transition.snapshot;
     if (!snap) {
       fullStateHistoryRef.current = transition.history;
@@ -703,6 +688,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       setCanRedo(transition.history.index < transition.history.entries.length - 1);
       return;
     }
+    h.dismissInfoNotice?.();
     isRestoringRef.current = true;
     const restored = h.commitFullStateRestore(snap, currentVrm, {
       trustPersistentIkPose: true,

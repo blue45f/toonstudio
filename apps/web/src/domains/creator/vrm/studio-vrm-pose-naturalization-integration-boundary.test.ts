@@ -27,16 +27,13 @@ describe("studio VRM pose naturalization integration boundary", () => {
     expect(poserSource).toContain('from "./studio-vrm-pose-naturalization"');
     expect(body).toContain("bakeStudioVrmRuntimePose(currentVrm");
     expect(body).toContain("naturalizeStudioVrmPose({");
-    expect(body).toContain("bones: stripFingerBones(baked.bones)");
+    expect(body).toContain("bones: restoreStudioVrmBakedPose(baked.bones, customBones)");
     expect(body).toContain("lockedBones: lockedPoseBones");
     expect(body).toContain("currentFingerEdits: fingerEdits");
     expect(body).not.toContain("incomingFingerEdits");
     expect(body).toContain("createStudioVrmPoseApplyPlan({");
-    expect(body).toContain("commitStudioVrmFullStateHistoryTransaction(");
-    expect(body).toContain('setActivePoseId("manual-pose")');
-    expect(body).toContain("setCustomBones(plan.bones)");
-    expect(body).toContain("setFingerEdits(plan.fingerEdits)");
-    expect(body).toContain("applyPoserVisualState(currentVrm");
+    expect(body).toContain('poseId: "manual-pose"');
+    expect(body).toContain("commitStudioVrmPoseCommand(h, before, after);");
   });
 
   it("exposes an explicit disabled-while-live action in the pose panel", () => {

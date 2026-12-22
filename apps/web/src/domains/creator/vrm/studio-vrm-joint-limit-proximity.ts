@@ -95,16 +95,20 @@ function evaluateAxisProximity(
  * 한 관절의 현재 회전이 해부학 한계에 얼마나 가까운지 판정한다.
  * 경고가 필요 없으면 `null`. 프로파일 입력이 잘못되면 기본 리밋으로 fail-soft 한다
  * (경고 표시는 보조 기능이라 편집 자체를 막지 않는다).
+ * `modelFacesBack`은 관절이 -Z를 앞으로 보는 캐릭터(VRM 0.x)일 때 켠다.
  */
 export function evaluateStudioVrmJointLimitProximity(
   boneName: VRMHumanBoneName | string,
   rotation: unknown,
   profileInput?: StudioVrmRigProfileInput | unknown,
+  modelFacesBack = false,
 ): StudioVrmJointLimitProximity | null {
+  // 골반은 한 바퀴를 다 돌 수 있어 가까워질 한계가 없다.
+  if (boneName === "hips") return null;
   const limit = (profileInput === undefined
-    ? getStudioVrmJointLimit(boneName)
-    : getEffectiveStudioVrmJointLimit(boneName, profileInput)
-      ?? getStudioVrmJointLimit(boneName));
+    ? getStudioVrmJointLimit(boneName, { modelFacesBack })
+    : getEffectiveStudioVrmJointLimit(boneName, profileInput, { modelFacesBack })
+      ?? getStudioVrmJointLimit(boneName, { modelFacesBack }));
   const canonical = canonicalizeStudioVrmJointRotation(rotation);
   let worst: (AxisProximity & { readonly axis: StudioVrmJointAxis }) | null = null;
   for (const [index, axis] of AXES.entries()) {
@@ -126,13 +130,14 @@ export function evaluateStudioVrmJointLimitProximity(
 export function buildStudioVrmJointLimitProximityMap(
   bones: Readonly<Partial<Record<string, { readonly rotation?: unknown } | unknown>>>,
   profileInput?: StudioVrmRigProfileInput | unknown,
+  modelFacesBack = false,
 ): Readonly<Partial<Record<string, StudioVrmJointLimitProximity>>> {
   const result: Partial<Record<string, StudioVrmJointLimitProximity>> = {};
   for (const [boneName, bone] of Object.entries(bones)) {
     if (!bone || typeof bone !== "object") continue;
     const rotation = (bone as { readonly rotation?: unknown }).rotation;
     if (rotation === undefined) continue;
-    const proximity = evaluateStudioVrmJointLimitProximity(boneName, rotation, profileInput);
+    const proximity = evaluateStudioVrmJointLimitProximity(boneName, rotation, profileInput, modelFacesBack);
     if (proximity) result[boneName] = proximity;
   }
   return Object.freeze(result);

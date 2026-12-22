@@ -2,9 +2,11 @@ import { VRM, VRMHumanoid } from "@pixiv/three-vrm";
 import { Bone, Group, Quaternion } from "three";
 import { describe, expect, it } from "vitest";
 
+import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../studio-pose-presets";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
 import { applyPoseToVrm } from "../../vrm/studio-vrm-poser-utils";
 import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
+import { createAuthoringPoseVrm } from "./__fixtures__/character-authoring-vrm";
 import { resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
 
 function fixture() {
@@ -63,6 +65,19 @@ describe("VRM 포즈 preset의 문서 선계산", () => {
       if (actual) expect(new Quaternion(...actual).angleTo(new Quaternion(...rotation))).toBeLessThan(1e-6);
     }
     expect(calculated.root).toEqual(expectedPose.root);
+  });
+
+  it.each([false, true])("VRM 0.x 캐릭터도 VRM 1.0과 같은 자세로 계산한다(좌우 반전 %s)", (mirror) => {
+    const [now, old] = [createAuthoringPoseVrm("1"), createAuthoringPoseVrm("0")];
+    const [nowBefore, oldBefore] = [now, old].map((source) => captureCharacterPoseRuntimeV3({ source, poseId: "pose:before", generationId: 0 }));
+    const different = [...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS].flatMap(({ id }) => {
+      const expected = resolveCharacterPosePresetDocument(now, id, nowBefore, mirror).bones;
+      const actual = resolveCharacterPosePresetDocument(old, id, oldBefore, mirror).bones;
+      // 두 뼈대는 앞뒤만 반대라, 같은 동작이면 회전축의 X·Z 부호만 다르다.
+      return Object.entries(expected).flatMap(([bone, [x, y, z, w]]) =>
+        new Quaternion(-x, y, -z, w).angleTo(new Quaternion(...actual[bone])) > 0.001 ? [`${id} ${bone}`] : []);
+    });
+    expect(different).toEqual([]);
   });
 
   it("부족한 런타임이나 존재하지 않는 프리셋은 성공 상태를 만들지 않는다", () => {

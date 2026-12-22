@@ -32,6 +32,7 @@ import {
 import { cx } from "./studio-vrm-poser-helpers";
 import { SCENE_PROPS, SceneProp3D } from "./studio-vrm-procedural-scene-props";
 import { WARDROBE_SLOTS } from "./studio-vrm-wardrobe";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import { VrmActor } from "./StudioVrmActor";
 import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
 import { StudioVrmBroadcastPreviewBridge } from "./StudioVrmBroadcastPreview";
@@ -257,9 +258,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   // 해부학 한계 근접 판정(표시 전용) — 관절 한계가 켜져 있을 때만 계산해 핸들 경고로 전달한다.
   const jointLimitProximity = useMemo(
     () => (jointLimitsEnabled
-      ? buildStudioVrmJointLimitProximityMap(customBones, rigJointProfile)
+      ? buildStudioVrmJointLimitProximityMap(customBones, rigJointProfile, vrmBonesFaceBack(vrm))
       : undefined),
-    [customBones, jointLimitsEnabled, rigJointProfile],
+    [customBones, jointLimitsEnabled, rigJointProfile, vrm],
   );
   // 균형·접지 실시간 판정(표시 전용) — 포즈 탭에서 직접 포징 중일 때만 브리지가 돌고,
   // stable/unknown이면 배지를 띄우지 않는다. 판정 계산은 studio-vrm-pose-balance 담당.
@@ -627,7 +628,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
 
                 {vrm && !broadcastPreviewActive && presentation === "poser" ? (
                   <>
-                    <div className="absolute left-2.5 top-2.5 z-10 flex flex-col gap-1.5">
+                    {/* 손을 든 자세에서 관절 핸들(층 최대 80)이 단추를 덮지 않게 그 위에 둔다. */}
+                    <div className="absolute left-2.5 top-2.5 z-[81] flex flex-col gap-1.5">
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.undo}
                         disabled={!viewportCanUndo}
@@ -684,7 +686,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                         </button>
                       </div>
                     ) : null}
-                    <div className="absolute right-2.5 top-2.5 z-10 flex flex-col gap-1.5">
+                    <div className="absolute right-2.5 top-2.5 z-[81] flex flex-col gap-1.5">
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.zoomIn}
                         disabled={viewportCameraInteractionLocked}

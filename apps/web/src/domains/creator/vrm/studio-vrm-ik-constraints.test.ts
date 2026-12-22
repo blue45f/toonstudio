@@ -7,6 +7,7 @@ import {
   enabledStudioVrmIkTargetsWorld,
   mirrorStudioVrmIkConstraints,
   parseStudioVrmIkConstraints,
+  releaseUnreachedStudioVrmIkConstraints,
   studioVrmSceneLocalPointToWorld,
   studioVrmWorldPointToSceneLocal,
   upsertStudioVrmIkConstraint,
@@ -102,6 +103,23 @@ describe("studio-vrm-ik-constraints", () => {
         pole: [-0.4, 0.5, -0.2],
       },
     ]);
+  });
+
+  it("releases only the held pins a chosen pose cannot reach", () => {
+    const rightHand: StudioVrmIkConstraint = { ...leftHand, effector: "rightHand", target: [0.5, 1.25, 0.2] };
+    const looseFoot: StudioVrmIkConstraint = { effector: "leftFoot", enabled: true, locked: false, target: [0, 0, 0], pole: null };
+    const switchedOffFoot: StudioVrmIkConstraint = { ...looseFoot, effector: "rightFoot", enabled: false, locked: true };
+    const pins = [leftHand, rightHand, looseFoot, switchedOffFoot];
+    const solved = (residuals: Partial<Record<StudioVrmIkConstraint["effector"], number>>) => ({
+      constraints: Object.entries(residuals).map(([effector, residual]) => ({ effector, residual })),
+    }) as unknown as StudioVrmFullBodyIkResult;
+
+    // 2 mm까지는 닿은 것이다. 유지하지 않거나 꺼 둔 발은 닿지 못해도 남긴다.
+    expect(releaseUnreachedStudioVrmIkConstraints(pins, solved({ leftHand: 0.002, rightHand: 0.0021, leftFoot: 0.3 })))
+      .toEqual([leftHand, looseFoot, switchedOffFoot]);
+    // 손은 모두 닿았는데 바닥에 붙인 발 때문에 풀지 못했다. 유지하던 고정점을 다 풀어야 자세를 입힐 수 있다.
+    expect(releaseUnreachedStudioVrmIkConstraints(pins, solved({ leftHand: 0, rightHand: 0, rightFoot: 0.3 })))
+      .toEqual([looseFoot, switchedOffFoot]);
   });
 
   it("updates a single pin and exposes enabled targets only", () => {

@@ -387,7 +387,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     leftUpperArm: aim(0.28, -0.42, -0.86), leftLowerArm: aim(0.15, 0.2, -0.95),
     rightUpperArm: aim(0.28, -0.3, 0.92), rightLowerArm: aim(0.15, 0.35, 0.9),
     leftUpperLeg: aim(0.08, -0.2, 0.97), leftLowerLeg: aim(0.03, -0.75, 0.65),
-    rightUpperLeg: aim(0.08, -0.45, -0.88), rightLowerLeg: aim(0.03, -0.6, -0.78),
+    rightUpperLeg: aim(0.03, -0.6, -0.78), rightLowerLeg: aim(0.08, -0.45, -0.88),
   }, ["fist", "fist"], -0.04),
   xp("xp_chair_sit", "의자 앉기", "바른 자세 착석", gaze("camera", -1, -2, 0.28), {
     ...spineChain([-6, 2, 1.5], [5.5, -1, -1], [1.5, -1, -0.5], [1, -1, 0.5], [-1, 3, 1.5]),
@@ -428,8 +428,8 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     ...spineChain([3, -2, 1.5], [-6, 1.5, -1.5], [-5, 1, -0.5], [2, -1, 0.5], [-7, -2, 1]),
     leftUpperArm: aim(0.74, 0.2, 0.3), leftLowerArm: aim(0.3, 0.8, 0.4), leftHand: r(-18, 2, 12),
     rightUpperArm: aim(0.7, 0.15, 0.35), rightLowerArm: aim(0.26, 0.84, 0.36), rightHand: r(-23, -2, -9),
-    leftUpperLeg: aim(0.12, -0.96, -0.22),
-  }, ["open", "open"]),
+    leftUpperLeg: aim(0.02, -1, 0), leftLowerLeg: aim(0.12, -0.96, -0.22),
+  }, ["open", "open"], 0.01),
   xp("xp_teary", "울먹임", "눈물 그렁그렁", gaze("down", -14, -4, 0.48), {
     ...spineChain([1, 1.5, -2], [7, -1, 1.5], [5, -1, 0.5], [6, 1, -1], [7, 2, 3]),
     leftUpperArm: aim(0.18, -0.4, 0.6), leftLowerArm: aim(-0.28, 0.78, 0.48), leftHand: r(13, 2, 9),
@@ -444,9 +444,9 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     ...spineChain([-5, -10, 1.5], [6, 8, -1.5], [2, 5, -0.5], [1, -3, 1], [-3, -9, 0]),
     leftUpperArm: aim(0.42, -0.08, 0.66), leftLowerArm: aim(-0.2, 0.7, 0.6), leftHand: r(-23, 3, 12),
     rightUpperArm: aim(0.38, -0.16, 0.58), rightLowerArm: aim(-0.24, 0.66, 0.64), rightHand: r(-27, -3, -9),
-    leftUpperLeg: aim(0.14, -0.72, 0.66), rightUpperLeg: aim(0.14, -0.86, -0.48),
-    leftLowerLeg: aim(0.04, -0.95, 0.3), rightLowerLeg: aim(0.04, -0.92, -0.36),
-  }, ["fist", "fist"], -0.05),
+    leftUpperLeg: aim(0.14, -0.72, 0.66), rightUpperLeg: aim(0.04, -0.92, -0.36),
+    leftLowerLeg: aim(0.04, -0.95, 0.3), rightLowerLeg: aim(0.14, -0.86, -0.48),
+  }, ["fist", "fist"], -0.02),
   xp("xp_shrug", "어깨 으쓱", "\"몰라~\" 제스처", gaze("camera", 1, 3, 0.24), {
     ...spineChain([1, -2, 2], [-2.5, 1.5, -1.5], [-1.5, 1, -0.8], [1, -1, -2], [2, -2, 8]),
     leftShoulder: r(0, -2, 13), rightShoulder: r(0, 2, -12),
@@ -511,7 +511,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     ...spineChain([-8, -6, 2], [6, 5, -2], [2, 4, -1], [-2, -3, 1], [-2, -5, 0]),
     leftUpperArm: aim(0.45, -0.25, 0.55), leftLowerArm: aim(-0.2, 0.55, 0.7),
     rightUpperArm: aim(0.5, -0.45, -0.35), rightLowerArm: aim(0.2, -0.1, -0.85),
-    rightUpperLeg: aim(0.2, -0.1, -0.95), rightLowerLeg: aim(0.1, -0.6, -0.8), leftUpperLeg: aim(0.15, -0.95, 0.1),
+    rightUpperLeg: aim(0.1, -0.6, -0.8), rightLowerLeg: aim(0.2, -0.1, -0.95), leftUpperLeg: aim(0.15, -0.95, 0.1),
   }, ["fist", "fist"], -0.05),
   xp("xp_punch", "펀치", "주먹질", gaze("forward", 0, 2, 0.28), {
     ...spineChain([-3, -8, 1.5], [4, 10, -1.5], [2, 12, -1], [-1, -8, 1], [-2, -10, 0]),
@@ -533,8 +533,8 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     ...spineChain([-6, 5, 1], [8, -4, -1], [3, -3, -0.5], [-2, 2, 0.5], [-3, 3, 0]),
     leftUpperArm: aim(0.26, -0.65, 0.65), leftLowerArm: aim(0.1, 0.15, 0.92),
     rightUpperArm: aim(0.3, -0.72, -0.55), rightLowerArm: aim(0.12, -0.3, -0.86),
-    leftUpperLeg: aim(0.18, -0.32, 0.9), rightUpperLeg: aim(0.1, -0.88, -0.4), leftLowerLeg: aim(0.12, -0.62, 0.7),
-  }, ["fist", "fist"], -0.03),
+    leftUpperLeg: aim(0.18, -0.32, 0.9), rightUpperLeg: aim(0.03, -1, 0), rightLowerLeg: aim(0.1, -0.88, -0.4), leftLowerLeg: aim(0.12, -0.62, 0.7),
+  }, ["fist", "fist"], 0.01),
   xp("xp_crouch", "웅크리기", "숨기", gaze("forward", 6, 0, 0.28), {
     ...spineChain([-25, -2, 1.5], [14, 1, -1], [8, 1, -0.5], [-4, 0, 0.5], [-6, 2, 1]),
     leftUpperArm: aim(0.36, -0.64, 0.52), rightUpperArm: aim(0.33, -0.66, 0.48),
@@ -571,7 +571,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
   xp("xp_jump_pose", "점프 포즈", "공중", gaze("camera", 2, -2, 0.22), {
     ...spineChain([-4, 3, -2], [-3, -2, 2], [2, -1, 1], [1, 0, -1], [-4, 2, 3]),
     leftUpperArm: aim(0.72, 0.45, 0.2), rightUpperArm: aim(0.68, 0.4, 0.22),
-    leftUpperLeg: aim(0.25, -0.4, 0.8), rightUpperLeg: aim(0.15, -0.5, -0.7), leftLowerLeg: aim(0.1, -0.7, -0.5),
+    leftUpperLeg: aim(0.25, -0.4, 0.8), rightUpperLeg: aim(0.03, -1, 0), rightLowerLeg: aim(0.15, -0.5, -0.7), leftLowerLeg: aim(0.1, -0.7, -0.5),
   }, ["open", "open"], 0.12),
   xp("xp_side_lean", "옆 기대", "여유", gaze("side", -1, -14, 0.22), {
     ...spineChain([1, 10, 3.5], [-1, -6, -2.5], [-1, -4, -1.2], [0, 4, 1.2], [0, -5, 3]),
@@ -626,7 +626,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
   xp("xp_fly_pose", "비행 포즈", "하늘", gaze("forward", 12, 0, 0.16), {
     ...spineChain([-8, 2, -1.5], [-6, -2, 1.5], [-5, -1, 0.8], [-3, 1, -0.5], [-6, 2, -2]),
     leftUpperArm: aim(0.12, 0.9, 0.22), leftLowerArm: aim(0.06, 0.95, 0.18), rightUpperArm: aim(0.2, -0.82, -0.25),
-    leftUpperLeg: aim(0.2, -0.3, 0.8), rightUpperLeg: aim(0.15, -0.4, -0.75),
+    leftUpperLeg: aim(0.2, -0.3, 0.8), rightUpperLeg: aim(0.03, -1, 0), rightLowerLeg: aim(0.15, -0.4, -0.75),
   }, ["fist", "open"], 0.05),
   xp("xp_thumbs_up", "엄지척", "좋아", gaze("camera", 1, 3, 0.26), {
     ...spineChain([1, -2, 2.5], [-2, 2, -1.8], [-2, 1, -0.8], [0, -1, 1], [-2, -3, 3]),
@@ -717,8 +717,8 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     ...spineChain([-12, -6, 1.5], [11, 8, -1.2], [6, 6, -0.6], [-3, -4, 0.6], [3, 10, 2]),
     leftUpperArm: aim(0.42, -0.64, 0.48), rightUpperArm: aim(0.38, -0.66, 0.44),
     leftLowerArm: aim(0.12, -0.32, 0.88), rightLowerArm: aim(0.1, -0.36, 0.85),
-    leftUpperLeg: aim(0.25, -0.7, 0.55), rightUpperLeg: aim(0.2, -0.85, -0.25),
-  }, ["open", "open"], -0.12),
+    leftUpperLeg: aim(0.25, -0.7, 0.55), rightUpperLeg: aim(0.03, -1, 0), rightLowerLeg: aim(0.2, -0.85, -0.25),
+  }, ["open", "open"], -0.09),
   xp("xp_balance", "균형", "한 발", gaze("forward", -4, 2, 0.24), {
     ...spineChain([2, -3, -3.5], [-2, 2, 2.5], [-1, 1, 1.2], [0, -1, -1.2], [-2, 2, -3]),
     leftUpperArm: aim(0.86, 0.18, 0.16), leftLowerArm: aim(0.9, 0.08, 0.2),

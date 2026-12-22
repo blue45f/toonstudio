@@ -109,21 +109,15 @@ export class VrmBoneSmoother {
   }
 
   /**
-   * 미검출 본을 타깃(rest) 회전 쪽으로 부드럽게 감쇠(half-life 기반).
+   * 미검출 본을 rest 회전 쪽으로 부드럽게 감쇠(half-life 기반).
    * - 추적된 적 없는 본(상태 없음)은 페이드하지 않고 null 반환.
    * - rest 에 충분히 도달하면 상태를 비우고 null 반환(이후 적용 불필요 → 그대로 유지).
-   * 반환값이 있으면 그 quaternion 을 적용한다.
+   * 반환값이 있으면 그 quaternion 을 적용한다. 관절마다 각도 순서가 다르므로 rest 는 회전 자체로 받는다.
    */
-  fadeToward(
-    boneName: string,
-    targetEuler: readonly [number, number, number],
-    dt: number,
-    halfLifeSec: number
-  ): THREE.Quaternion | null {
+  fadeToward(boneName: string, rest: THREE.Quaternion, dt: number, halfLifeSec: number): THREE.Quaternion | null {
     const cur = this.states.get(boneName);
     if (!cur) return null;
-    const euler = _smootherScratch.euler[1]!.set(targetEuler[0], targetEuler[1], targetEuler[2], "XYZ");
-    const target = _smootherScratch.quat[1]!.setFromEuler(euler);
+    const target = _smootherScratch.quat[1]!.copy(rest);
     if (cur.dot(target) < 0) target.set(-target.x, -target.y, -target.z, -target.w);
     const alpha = 1 - Math.pow(0.5, Math.max(dt, 1e-4) / Math.max(halfLifeSec, 1e-3));
     cur.slerp(target, alpha);

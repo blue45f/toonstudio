@@ -86,6 +86,18 @@ describe("Pose V3 실제 정규화 뼈대 어댑터", () => {
     expect(solved.pose.bones.rightUpperArm).toEqual(unchanged.toArray());
   });
 
+  it("눕거나 뒤로 돌아선 몸은 부위를 다듬어도 향하던 쪽을 그대로 본다", () => {
+    for (const facing of [new Euler(0, 176 * Math.PI / 180, 0), new Euler(-85 * Math.PI / 180, 0, 0)]) {
+      const f = fixture();
+      const hips = new Quaternion().setFromEuler(facing);
+      const solved = solveCharacterPoseRuntimeV3({ source: f.source, preserveFootPlant: false,
+        pose: { ...f.pose, bones: { ...f.pose.bones, hips: [hips.x, hips.y, hips.z, hips.w] } } });
+      const kept = solved.pose.bones.hips;
+      if (!kept) throw new Error("골반 결과 누락");
+      expect(new Quaternion(...kept).angleTo(hips)).toBeLessThan(1e-6);
+    }
+  });
+
   it("팔 Euler의 YXZ 순서를 보존하여 호스트 재렌더링 후에도 포즈가 같다", () => {
     const f = fixture();
     f.leftUpperArm.rotation.set(0.3, -0.4, 0.5, "YXZ");

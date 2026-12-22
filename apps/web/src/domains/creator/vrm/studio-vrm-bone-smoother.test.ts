@@ -107,16 +107,16 @@ describe("studio-vrm-bone-smoother", () => {
 
     it("fadeToward: 추적된 적 없는 본은 null(페이드 안 함)", () => {
       const s = new VrmBoneSmoother();
-      expect(s.fadeToward("x", rotX(0), DT, 0.2)).toBeNull();
+      expect(s.fadeToward("x", IDENT, DT, 0.2)).toBeNull();
     });
 
     it("fadeToward: 끊긴 본을 rest(0)로 점진 복귀시키고 도달하면 null", () => {
       const s = new VrmBoneSmoother();
       s.smooth("arm", rotX(1.0), DT); // 1rad 까지 추적됨
-      let lastNonNull = s.fadeToward("arm", rotX(0), DT, 0.2);
+      let lastNonNull = s.fadeToward("arm", IDENT, DT, 0.2);
       let settled = false;
       for (let i = 0; i < 300; i++) {
-        const q = s.fadeToward("arm", rotX(0), DT, 0.2);
+        const q = s.fadeToward("arm", IDENT, DT, 0.2);
         if (q === null) {
           settled = true;
           break;
@@ -126,6 +126,23 @@ describe("studio-vrm-bone-smoother", () => {
       expect(settled).toBe(true); // 결국 rest 도달 → null
       expect(lastNonNull).not.toBeNull();
       expect(angleBetween(lastNonNull!, IDENT)).toBeLessThan(0.05); // 거의 rest
+    });
+
+    it("fadeToward: 여러 축이 섞인 rest 에도 닿고 넘겨받은 회전은 바꾸지 않는다", () => {
+      const s = new VrmBoneSmoother();
+      // 같은 회전의 반대 부호로 넘겨도 짧은 쪽으로 돌아간다.
+      const rest = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, -0.4, -0.8, "YXZ"));
+      const opposite = new THREE.Quaternion(-rest.x, -rest.y, -rest.z, -rest.w);
+      const given = opposite.clone();
+      s.smooth("leftUpperArm", rotX(0), DT);
+      const start = angleBetween(IDENT, rest);
+      let last = IDENT;
+      for (let q = s.fadeToward("leftUpperArm", opposite, DT, 0.2); q; q = s.fadeToward("leftUpperArm", opposite, DT, 0.2)) {
+        expect(angleBetween(q, rest)).toBeLessThan(start);
+        last = q.clone();
+      }
+      expect(angleBetween(last, rest)).toBeLessThan(0.05);
+      expect(opposite).toEqual(given);
     });
   });
 });

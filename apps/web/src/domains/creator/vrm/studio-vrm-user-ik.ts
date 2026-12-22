@@ -3,9 +3,20 @@ import * as THREE from "three";
 import { solveStudioVrmFloorContact } from "./studio-vrm-contact-solver";
 import {
   STUDIO_VRM_DEFAULT_SOFT_LIMIT_STRENGTH,
+  dampStudioVrmJointFold,
   dampStudioVrmJointRotation,
 } from "./studio-vrm-joint-limits";
-import { bakeStudioVrmRuntimePose } from "./studio-vrm-pose-bake";
+import {
+  aimStudioVrmLowerLimb,
+  carryStudioVrmLimbBend,
+  measureStudioVrmLimbFold,
+  studioVrmLimbFoldForReach,
+  studioVrmLimbReachForFold,
+} from "./studio-vrm-limb-bend";
+import {
+  bakeStudioVrmRuntimePose,
+  limitStudioVrmControlQuaternion,
+} from "./studio-vrm-pose-bake";
 import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 import { solveTwoBoneTarget } from "./studio-vrm-prop-ik";
 import {
@@ -13,10 +24,11 @@ import {
   dampStudioVrmJointRotationForProfile,
   normalizeStudioVrmRigProfile,
 } from "./studio-vrm-rig-profile";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 import type { TwoBoneTargetSolution } from "../workspace/rig-two-bone-ik";
 import type { StudioVrmFloorContactResult } from "./studio-vrm-contact-solver";
-import type { StudioVrmJointRotation } from "./studio-vrm-joint-limits";
+import type { StudioVrmJointLimitContext, StudioVrmJointRotation } from "./studio-vrm-joint-limits";
 import type {
   StudioVrmBakedRuntimePose,
   StudioVrmRuntimePoseSource,
@@ -29,12 +41,11 @@ import type {
 import type { VRMHumanBoneName } from "@pixiv/three-vrm";
 
 const VECTOR_EPSILON = 1e-12;
-const ROTATION_EPSILON = 1e-9;
+const FOLD_EPSILON = 1e-9;
 const MATRIX_DETERMINANT_EPSILON = 1e-12;
 const MIN_FLOOR_HEIGHT = -10;
 const MAX_FLOOR_HEIGHT = 10;
 const _userScratch = STUDIO_VRM_MATH_SCRATCH_LANES.userIk;
-const _userPoleScratch = new THREE.Vector3();
 
 /** Bounds ancestor walks performed synchronously during pointer-driven IK previews. */
 export const STUDIO_VRM_IK_MAX_CHAIN_NODES = 128;
@@ -102,7 +113,7 @@ export interface StudioVrmUserIkRequest {
   readonly effector: StudioVrmUserIkEffector;
   /** End-effector target in Three world coordinates. The vector is never mutated. */
   readonly targetWorld: THREE.Vector3;
-  /** Optional bend-plane point in the same world coordinate system. */
+  /** 팔꿈치·무릎이 바라볼 점. 없으면 시작 자세의 굽힌 방향을 팔다리에 붙여 함께 옮긴다. */
   readonly poleWorld?: THREE.Vector3;
   /** Progressive resistance outside the soft range; hard limits are always enforced. */
   readonly softLimitStrength?: number;
@@ -134,11 +145,13 @@ export interface StudioVrmUserIkDependencies {
     boneName: unknown,
     rotation: unknown,
     strength?: unknown,
+    context?: StudioVrmJointLimitContext,
   ) => StudioVrmJointRotation;
   readonly dampProfiledJointRotation?: (
     boneName: unknown,
     rotation: unknown,
     profile: StudioVrmRigProfileInput,
+    context?: StudioVrmJointLimitContext,
   ) => StudioVrmJointRotation | null;
   readonly solveFloorContact?: typeof solveStudioVrmFloorContact;
 }
@@ -170,6 +183,8 @@ export interface StudioVrmUserIkResult {
   readonly effectiveTargetWorld: Vec3;
   readonly solvedMiddleWorld: Vec3;
   readonly poleDirectionWorld: Vec3;
+  /** 고정점에 함께 저장할 점. 이 점을 `poleWorld`로 주고 다시 풀면 같은 자세가 나온다. */
+  readonly poleWorld: Vec3;
   readonly reachable: boolean;
   readonly clamped: boolean;
   /** True when soft damping or a hard joint boundary changed either analytic rotation. */
@@ -368,14 +383,9 @@ function resolveChain(
   return { proximal, upper, lower, end };
 }
 
-function desiredLocalRotation(
-  desiredSpace: THREE.Quaternion,
-  desiredParentSpace: THREE.Quaternion,
-  out: THREE.Quaternion = _userScratch.quat[0]!,
-): THREE.Quaternion | null {
-  if (!isFiniteQuaternion(desiredSpace) || !isFiniteQuaternion(desiredParentSpace)) return null;
-  out.copy(desiredParentSpace).invert().multiply(desiredSpace).normalize();
-  return isFiniteQuaternion(out) ? out : null;
+/** `space`의 회전을 `parentSpace`에 매달린 뼈의 회전으로 바꾼다. */
+function localRotation(parentSpace: THREE.Quaternion, space: THREE.Quaternion): THREE.Quaternion {
+  return parentSpace.clone().invert().multiply(space).normalize();
 }
 
 function rotationFromQuaternion(value: THREE.Quaternion): StudioVrmJointRotation | null {
@@ -383,17 +393,6 @@ function rotationFromQuaternion(value: THREE.Quaternion): StudioVrmJointRotation
   const euler = _userScratch.euler[0]!.setFromQuaternion(value, "XYZ");
   const rotation: StudioVrmJointRotation = [euler.x, euler.y, euler.z];
   return rotation.every(Number.isFinite) ? rotation : null;
-}
-
-function finiteRotation(value: StudioVrmJointRotation): boolean {
-  return value.length === 3 && value.every(Number.isFinite);
-}
-
-function rotationsDiffer(
-  left: StudioVrmJointRotation,
-  right: StudioVrmJointRotation,
-): boolean {
-  return left.some((value, index) => Math.abs(value - right[index]) > ROTATION_EPSILON);
 }
 
 function tuple(value: THREE.Vector3): Vec3 {
@@ -550,123 +549,116 @@ export function solveStudioVrmUserIk(
       resultYOffset = prepared.yOffset;
       floorContact = prepared.result;
     }
-    const target = transformPoint(sceneWorldInverse, preparedTargetWorld, _userScratch.vec3[2]!);
-    const end = transformPoint(sceneWorldInverse, endWorld, _userScratch.vec3[3]!);
-    const startWorld = readWorldPosition(resolved.upper, _userScratch.vec3[0]!);
-    const start = startWorld ? transformPoint(sceneWorldInverse, startWorld, _userScratch.vec3[0]!) : null;
-    const middleWorld = readWorldPosition(resolved.lower, _userScratch.vec3[1]!);
-    const middle = middleWorld ? transformPoint(sceneWorldInverse, middleWorld, _userScratch.vec3[1]!) : null;
-    const pole = request.poleWorld
-      ? transformPoint(sceneWorldInverse, request.poleWorld, _userPoleScratch)
-      : undefined;
-    if (!start || !middle || !end || !target || (request.poleWorld && !pole)) return null;
-    const solution = dependencies.solveTarget(start, middle, end, target, pole ?? undefined);
+    const toScene = (point: THREE.Vector3 | null) => (
+      point && transformPoint(sceneWorldInverse, point, new THREE.Vector3())
+    );
+    const target = toScene(preparedTargetWorld);
+    const end = toScene(endWorld);
+    const start = toScene(readWorldPosition(resolved.upper));
+    const middle = toScene(readWorldPosition(resolved.lower));
+    const pole = request.poleWorld && toScene(request.poleWorld);
+    const spaceOf = (node: THREE.Object3D | null) => readSceneSpaceQuaternion(
+      source.scene,
+      sceneWorldInverse,
+      node,
+      new THREE.Quaternion(),
+    );
+    const upperSpace = spaceOf(resolved.upper);
+    const upperParentSpace = spaceOf(resolved.upper.parent);
+    const lowerSpace = spaceOf(resolved.lower);
+    const lowerParentSpace = spaceOf(resolved.lower.parent);
+    if (!start || !middle || !end || !target || pole === null) return null;
+    if (!upperSpace || !upperParentSpace || !lowerSpace || !lowerParentSpace) return null;
+    const upperBefore = normalizedDirection(start, middle, new THREE.Vector3());
+    const lowerBefore = normalizedDirection(middle, end, new THREE.Vector3());
+    if (!upperBefore || !lowerBefore) return null;
+
+    // 접는 각도가 한계를 넘으면 넘는 만큼 손·발을 목표에서 바깥으로 물린다.
+    const upperLength = start.distanceTo(middle);
+    const lowerLength = middle.distanceTo(end);
+    const reach = start.distanceTo(target);
+    const foldBefore = measureStudioVrmLimbFold(start, middle, end);
+    const limitFold = (fold: number) => dampStudioVrmJointFold(
+      chain.kind,
+      fold,
+      foldBefore,
+      strength,
+      profile?.softRangeScale,
+    );
+    const foldWanted = studioVrmLimbFoldForReach(upperLength, lowerLength, reach);
+    const foldAfter = limitFold(foldWanted);
+    const foldLimited = foldWanted - foldAfter > FOLD_EPSILON;
+    if (foldLimited) {
+      const outward = normalizedDirection(start, target, new THREE.Vector3())
+        ?? normalizedDirection(start, end, new THREE.Vector3());
+      if (!outward) return null;
+      target.copy(start).addScaledVector(
+        outward,
+        studioVrmLimbReachForFold(upperLength, lowerLength, foldAfter),
+      );
+    }
+
+    const modelFacesBack = vrmBonesFaceBack(source);
+    const bend = carryStudioVrmLimbBend({
+      kind: chain.kind,
+      start,
+      middle,
+      end,
+      target,
+      foldAfter,
+      upperRotation: upperSpace,
+      parentRotation: upperParentSpace,
+      modelFacesBack,
+      pole,
+    });
+    if (!bend) return null;
+    const solution = dependencies.solveTarget(
+      start,
+      middle,
+      end,
+      target,
+      pole ?? start.clone().add(bend.direction),
+    );
     if (!solution) return null;
 
-    const currentUpperDirection = normalizedDirection(start, middle, _userScratch.vec3[2]!);
-    const desiredUpperDirection = normalizedDirection(start, solution.elbow, _userPoleScratch);
-    if (!currentUpperDirection || !desiredUpperDirection) return null;
-    const upperSpaceDelta = _userScratch.quat[2]!.setFromUnitVectors(
-      currentUpperDirection,
-      desiredUpperDirection,
+    // 팔다리를 통째로 돌린 뒤 남은 만큼만 뼈마다 돌린다. 이미 접혀 있던 팔꿈치·무릎은 접히는 축이 그대로 남는다.
+    const aim = (turn: THREE.Quaternion, before: THREE.Vector3, after: THREE.Vector3) => (
+      new THREE.Quaternion().setFromUnitVectors(before.clone().applyQuaternion(turn), after).multiply(turn)
     );
-    if (!isFiniteQuaternion(upperSpaceDelta)) return null;
-
-    // Rotating the upper joint rigidly moves the lower segment before its own solve.
-    const movedEnd = _userScratch.vec3[2]!.copy(end).sub(middle)
-      .applyQuaternion(upperSpaceDelta)
-      .add(solution.elbow);
-    const desiredLowerDirection = normalizedDirection(
-      solution.elbow,
-      solution.end,
-      _userScratch.vec3[0]!,
+    const upperAfter = normalizedDirection(start, solution.elbow, new THREE.Vector3());
+    let lowerAfter = normalizedDirection(solution.elbow, solution.end, new THREE.Vector3());
+    if (!upperAfter || !lowerAfter) return null;
+    let upperTurn = aim(bend.turn, upperBefore, upperAfter);
+    const upperWanted = localRotation(upperParentSpace, upperTurn.clone().multiply(upperSpace));
+    const upperLimit = limitStudioVrmControlQuaternion(
+      chain.upper,
+      upperWanted,
+      localRotation(upperParentSpace, upperSpace),
+      (rotation, from) => {
+        const context = { modelFacesBack, from };
+        return profile
+          ? (dependencies.dampProfiledJointRotation?.(chain.upper, rotation, profile, context)
+            ?? dampStudioVrmJointRotationForProfile(chain.upper, rotation, profile, context))
+          : dependencies.dampJointRotation(chain.upper, rotation, strength, context);
+      },
     );
-    const movedLowerDirection = normalizedDirection(
-      solution.elbow,
-      movedEnd,
-      _userPoleScratch,
-    );
-    if (!movedLowerDirection || !desiredLowerDirection) return null;
-    // Save rotated lower direction components temporarily without colliding with quat[3] before upper solve.
-    const movedLx = movedLowerDirection.x;
-    const movedLy = movedLowerDirection.y;
-    const movedLz = movedLowerDirection.z;
-    const desLx = desiredLowerDirection.x;
-    const desLy = desiredLowerDirection.y;
-    const desLz = desiredLowerDirection.z;
-
-    const currentUpperSpace = readSceneSpaceQuaternion(
-      source.scene,
-      sceneWorldInverse,
-      resolved.upper,
-      _userScratch.quat[0]!,
-    );
-    const currentUpperParentSpace = readSceneSpaceQuaternion(
-      source.scene,
-      sceneWorldInverse,
-      resolved.upper.parent,
-      _userScratch.quat[1]!,
-    );
-    if (!currentUpperSpace || !currentUpperParentSpace) return null;
-    const desiredUpperSpace = _userScratch.quat[3]!
-      .copy(currentUpperSpace)
-      .premultiply(upperSpaceDelta)
-      .normalize();
-    const desiredUpperLocal = desiredLocalRotation(
-      desiredUpperSpace,
-      currentUpperParentSpace,
-      _userScratch.quat[0]!,
-    );
-    if (!desiredUpperLocal) return null;
-    const rawUpper = rotationFromQuaternion(desiredUpperLocal);
-
-    const lowerSpaceDelta = _userScratch.quat[3]!.setFromUnitVectors(
-      _userPoleScratch.set(movedLx, movedLy, movedLz),
-      _userScratch.vec3[0]!.set(desLx, desLy, desLz),
-    );
-    if (!isFiniteQuaternion(lowerSpaceDelta)) return null;
-
-    const currentLowerSpace = readSceneSpaceQuaternion(
-      source.scene,
-      sceneWorldInverse,
-      resolved.lower,
-      _userScratch.quat[0]!,
-    );
-    const currentLowerParentSpace = readSceneSpaceQuaternion(
-      source.scene,
-      sceneWorldInverse,
-      resolved.lower.parent,
-      _userScratch.quat[1]!,
-    );
-    if (!currentLowerSpace || !currentLowerParentSpace) return null;
-    const desiredLowerSpace = _userScratch.quat[0]!
-      .premultiply(upperSpaceDelta)
-      .normalize()
-      .premultiply(lowerSpaceDelta)
-      .normalize();
-    const desiredLowerParentSpace = _userScratch.quat[1]!
-      .premultiply(upperSpaceDelta)
-      .normalize();
-    const desiredLowerLocal = desiredLocalRotation(
-      desiredLowerSpace,
-      desiredLowerParentSpace,
-      _userScratch.quat[2]!,
-    );
-    if (!desiredLowerLocal) return null;
-
-    const rawLower = rotationFromQuaternion(desiredLowerLocal);
-    if (!rawUpper || !rawLower) return null;
-    const dampRotation = (
-      boneName: VRMHumanBoneName,
-      rotation: StudioVrmJointRotation,
-    ): StudioVrmJointRotation | null => profile
-      ? (dependencies.dampProfiledJointRotation?.(boneName, rotation, profile)
-        ?? dampStudioVrmJointRotationForProfile(boneName, rotation, profile))
-      : dependencies.dampJointRotation(boneName, rotation, strength);
-    const upperRotation = dampRotation(chain.upper, rawUpper);
-    const lowerRotation = dampRotation(chain.lower, rawLower);
+    if (!upperLimit || !isFiniteQuaternion(upperLimit.quaternion)) return null;
+    const upperLocal = upperLimit.quaternion;
+    const upperLimited = upperLimit.cutTo !== null;
+    if (upperLimited) {
+      // 어깨·고관절이 덜 돌아간 자리에서 아래팔·정강이가 다시 목표를 향하게 한다.
+      upperTurn = upperParentSpace.clone().multiply(upperLocal).multiply(upperSpace.clone().invert());
+      upperAfter.copy(upperBefore).applyQuaternion(upperTurn);
+      const movedMiddle = start.clone().addScaledVector(upperAfter, upperLength);
+      lowerAfter = aimStudioVrmLowerLimb(upperAfter, target.clone().sub(movedMiddle), limitFold);
+    }
+    const lowerTurn = aim(upperTurn, lowerBefore, lowerAfter);
+    const upperRotation = rotationFromQuaternion(upperLocal);
+    const lowerRotation = rotationFromQuaternion(localRotation(
+      upperTurn.clone().multiply(lowerParentSpace),
+      lowerTurn.multiply(lowerSpace),
+    ));
     if (!upperRotation || !lowerRotation) return null;
-    if (!finiteRotation(upperRotation) || !finiteRotation(lowerRotation)) return null;
 
     const bones: PoseBoneMap = {
       ...baked.bones,
@@ -695,11 +687,19 @@ export function solveStudioVrmUserIk(
     );
     if (!solvedMiddleWorld) return null;
     const solvedMiddleWorldTuple = tuple(solvedMiddleWorld);
+    const resultSceneWorld = composeSceneWorldMatrix(source.scene, resultYOffset);
+    const poleWorld = resultSceneWorld && transformPoint(
+      resultSceneWorld,
+      solution.elbow.clone().addScaledVector(solution.poleDirection, Math.max(1, upperLength, lowerLength)),
+      new THREE.Vector3(),
+    );
     const poleDirectionWorld = transformDirection(
       source.scene.matrixWorld,
       solution.poleDirection,
     );
-    if (!poleDirectionWorld) return null;
+    if (!poleDirectionWorld || !poleWorld) return null;
+    // 접는 한계로 물린 목표는 언제나 닿으므로, 너무 가까운지는 처음 목표로 따로 본다.
+    const tooClose = foldLimited && reach < Math.abs(upperLength - lowerLength);
     const baseResult = {
       effector: request.effector,
       chain,
@@ -709,9 +709,10 @@ export function solveStudioVrmUserIk(
       effectiveTargetWorld: effectiveTargetWorldTuple,
       solvedMiddleWorld: solvedMiddleWorldTuple,
       poleDirectionWorld: tuple(poleDirectionWorld),
-      reachable: solution.reachable,
-      clamped: solution.clamped || floorContact?.contactClamped === true,
-      limited: rotationsDiffer(rawUpper, upperRotation) || rotationsDiffer(rawLower, lowerRotation),
+      poleWorld: tuple(poleWorld),
+      reachable: solution.reachable && !tooClose,
+      clamped: solution.clamped || tooClose || floorContact?.contactClamped === true,
+      limited: foldLimited || upperLimited,
     } satisfies Omit<StudioVrmUserIkResult, "floorContact">;
     return Object.freeze(floorContact ? { ...baseResult, floorContact } : baseResult);
   } catch {

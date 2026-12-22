@@ -43,6 +43,8 @@ export interface StudioVrmPoserShaperSurface {
   readonly setCustomColors?: (colors: unknown) => void;
   readonly setActivePoseId?: (id: string) => void;
   readonly setCustomBones?: (bones: unknown) => void;
+  /** 화면과 같은 자세를 각도로 바꿔 적는다. 편집으로 세지 않아 실행 취소 기록이 늘지 않는다. */
+  readonly adoptDisplayedPose?: (bones: unknown) => void;
   readonly setCustomYOffset?: (offset: number) => void;
   readonly setPoseTranslations?: (translations: unknown) => void;
   readonly setFingerEdits?: (edits: unknown) => void;
@@ -84,6 +86,7 @@ export function readStudioVrmPoserShaperSurface(host: StudioVrmPoserHost): Studi
     setCustomColors: pickFn(host, "setCustomColors"),
     setActivePoseId: pickFn(host, "setActivePoseId"),
     setCustomBones: pickFn(host, "setCustomBones"),
+    adoptDisplayedPose: pickFn(host, "adoptDisplayedPose"),
     setCustomYOffset: pickFn(host, "setCustomYOffset"),
     setPoseTranslations: pickFn(host, "setPoseTranslations"),
     setFingerEdits: pickFn(host, "setFingerEdits"),

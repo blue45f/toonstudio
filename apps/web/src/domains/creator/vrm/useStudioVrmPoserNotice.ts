@@ -33,9 +33,15 @@ export function useStudioVrmPoserNotice(h: StudioVrmPoserInitialHost) {
     setNotice(null);
   }, []);
 
+  /** 자세가 또 바뀌면 지난 안내는 맞지 않는다. 오류 알림은 사용자가 닫을 때까지 둔다. */
+  const dismissInfoNotice = useCallback(() => {
+    setNotice((current) => (current?.variant === "info" ? null : current));
+  }, []);
+
   return Object.assign(h, {
     notice,
     notify,
     dismissNotice,
+    dismissInfoNotice,
   });
 }

@@ -12,6 +12,8 @@ export interface StudioVrmPoseNaturalizationInput {
   readonly lockedBones?: readonly VRMHumanBoneName[];
   /** 0 keeps the baked pose untouched; 1 applies the full conservative correction. */
   readonly intensity?: number;
+  /** 관절이 -Z를 앞으로 보는 캐릭터(VRM 0.x)인지. 관절 한계의 앞뒤가 반대다. */
+  readonly modelFacesBack?: boolean;
 }
 
 export interface StudioVrmPoseNaturalizationResult {
@@ -289,7 +291,8 @@ export function naturalizeStudioVrmPose(
     const source = original.get(bone);
     if (!source) continue;
     const bounded = boundedDelta(source, candidate, maximumDelta);
-    const clamped = clampStudioVrmJointRotation(bone, bounded);
+    // 다듬기는 조금씩 옮기는 명령이라, 이미 한계를 넘은 관절도 한 번에 끌어오지 않는다.
+    const clamped = clampStudioVrmJointRotation(bone, bounded, { modelFacesBack: input.modelFacesBack });
     if (!clamped.every(Number.isFinite) || sameRotation(source, clamped)) continue;
     next[bone] = { rotation: [...clamped] as Vec3 };
     changedBones.push(bone);

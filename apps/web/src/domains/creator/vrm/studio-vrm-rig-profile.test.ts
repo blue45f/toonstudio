@@ -160,4 +160,16 @@ describe("studio VRM drawing rig profiles", () => {
       damping: 0,
     })).toBeNull();
   });
+
+  it("좁힌 범위도 캐릭터가 보는 쪽과 고치기 전 각도를 따른다", () => {
+    const facing = { modelFacesBack: true };
+    const knee = (degrees: number, context = {}) => (
+      dampStudioVrmJointRotationForProfile("leftLowerLeg", [degrees * Math.PI / 180, 0, 0], "limited", context)![0] * 180 / Math.PI
+    );
+    expect(knee(120, facing)).toBeCloseTo(-knee(-120), 9);
+    expect(knee(-120, facing)).toBeCloseTo(-knee(120), 9);
+    const from = [150 * Math.PI / 180, 0, 0] as const;
+    expect(knee(150, { from })).toBeCloseTo(150, 9);
+    expect(knee(150)).toBeLessThan(130);
+  });
 });
