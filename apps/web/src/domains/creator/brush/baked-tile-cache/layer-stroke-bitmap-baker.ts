@@ -280,10 +280,10 @@ export function compositeTileSubRectInto(
             } else {
               const da = BYTE_TO_UNIT[daByte]!, wDst = da * (1 - sa), outA = sa + wDst;
               if (outA > 1e-6) {
-                const invDenom = 1 / outA;
-                dstTile[offset] = clampByte((srcTile[offset]! * sa + dstTile[offset]! * wDst) * invDenom);
-                dstTile[offset + 1] = clampByte((srcTile[offset + 1]! * sa + dstTile[offset + 1]! * wDst) * invDenom);
-                dstTile[offset + 2] = clampByte((srcTile[offset + 2]! * sa + dstTile[offset + 2]! * wDst) * invDenom);
+                // 역수를 곱하면 반올림 경계에서 픽셀 단위 마커 합성과 달라진다.
+                dstTile[offset] = clampByte((srcTile[offset]! * sa + dstTile[offset]! * wDst) / outA);
+                dstTile[offset + 1] = clampByte((srcTile[offset + 1]! * sa + dstTile[offset + 1]! * wDst) / outA);
+                dstTile[offset + 2] = clampByte((srcTile[offset + 2]! * sa + dstTile[offset + 2]! * wDst) / outA);
                 dstTile[offset + 3] = clampByte(Math.max(sa, da) * 255);
               }
             }
