@@ -33,15 +33,16 @@ export class FortuneService {
 
   // 오늘·사주·궁합은 웹이 @toonstudio/contracts 엔진으로 기기에서 직접 계산한다
   // (2026-10-08, F-B10-1 — 생년월일 서버 전송 제거). 서버 계산 메서드는 두지 않는다.
-  // drawZodiac은 provenance 프로바이더의 내부 폴백 계산용으로만 남긴다.
+  // drawZodiacText는 출처 표시용 폴백 문구만 계산한다.
 
   drawPrescription(query: string, characterId: string) {
     ensureLazyCatalogLoaded(() => loadBundledCatalog());
     return drawPrescription(TITLES, query, characterId);
   }
 
-  drawZodiac(characterId: string, month: number, day: number) {
-    ensureLazyCatalogLoaded(() => loadBundledCatalog());
-    return drawZodiac(TITLES, characterId, month, day);
+  async drawZodiacText(characterId: string, month: number, day: number): Promise<string> {
+    // 이 경로는 추천 작품을 반환하지 않으므로 전체 카탈로그를 적재하지 않는다.
+    const { interpretation } = await drawZodiac([], characterId, month, day);
+    return interpretation;
   }
 }
