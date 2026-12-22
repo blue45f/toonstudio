@@ -10,8 +10,10 @@ import {
   type NormalizedStudioBrushDynamicsSettings,
 } from "./studio-brush-dynamics";
 import { resolveCanonicalStudioBrushCatalogId } from "./studio-brush-canonical-dedupe";
+import { resolveStudioBrushEngineLaneWatercolorMaterial } from "./studio-brush-engine-lane-catalog";
 import { isStudioBrushPackCatalogId } from "./studio-brush-pack-id";
 import { isStudioV6BrushCatalogId } from "./studio-brush-id";
+import { prewarmStudioWetLive } from "./wet-paper/studio-wet-live";
 
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 
@@ -108,7 +110,7 @@ export function studioCoreBrushCatalogSelection(
 async function materializeExactOrPackCatalogId(
   catalogId: string,
 ): Promise<StudioBrushCatalogSelection | null> {
-  prewarmDryBrush(catalogId);
+  prewarmWetLive(catalogId);
   const corePreset = STUDIO_CORE_BRUSH_PRESET_BY_ID.get(catalogId);
   if (corePreset) return studioCoreBrushCatalogSelection(corePreset);
   if (isStudioV6BrushCatalogId(catalogId)) {
@@ -132,7 +134,7 @@ export async function materializeStudioBrushCatalogSelection(
 
 /** Warm only the optional engine chunk when pointer/focus intent makes selection likely. */
 export async function preloadStudioBrushCatalogSelection(catalogId: unknown): Promise<void> {
-  prewarmDryBrush(catalogId);
+  prewarmWetLive(catalogId);
   if (isStudioV6BrushCatalogId(catalogId)) {
     await loadStudioV6BrushCatalogRuntime();
     return;
@@ -140,9 +142,10 @@ export async function preloadStudioBrushCatalogSelection(catalogId: unknown): Pr
   if (isStudioBrushPackCatalogId(catalogId)) await loadStudioBrushPackRuntime();
 }
 
-function prewarmDryBrush(id: unknown): void {
-  if (id === "ink-wash--dry-brush") void import("./wet-paper/studio-dry-brush-live-host")
-    .then((host) => host.prewarmStudioDryBrushLiveHost(), () => false);
+/** 젖은 종이 붓은 그리는 동안 번진다. 고르려 할 때부터 그 계산을 준비해 첫 획부터 번지게 한다. */
+function prewarmWetLive(id: unknown): void {
+  if (typeof id !== "string" || !resolveStudioBrushEngineLaneWatercolorMaterial(id)?.wetPaperBakeProgramId) return;
+  void prewarmStudioWetLive();
 }
 
 export function isStudioBrushCatalogSelection(

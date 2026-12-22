@@ -646,9 +646,10 @@ apps/web/src/domains/creator/brush/studio-pending-catalog-input.test.ts
 apps/web/src/domains/creator/brush/studio-project-file-brush-version.test.ts
 apps/web/src/domains/creator/brush/studio-stroke-surface-route-wiring-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-wet-wash-live-pipeline.test.ts
-apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.dry-brush-live.test.tsx
-apps/web/src/domains/creator/brush/wet-paper/studio-dry-brush-live-lifecycle.test.ts
-apps/web/src/domains/creator/brush/wet-paper/studio-dry-brush-live-loading.test.ts
+apps/web/src/domains/creator/brush/wet-paper/StudioDrawNode.wet-live.test.tsx
+apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-host.test.ts
+apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-loading.test.ts
+apps/web/src/domains/creator/brush/wet-paper/studio-wet-live.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx

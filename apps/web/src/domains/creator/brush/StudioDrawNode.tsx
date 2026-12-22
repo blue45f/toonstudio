@@ -381,7 +381,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
       ? el.pattern
       : undefined,
   );
-  // 정착 결과·갈필 침착 미리보기가 준비되면 같은 세대로 다시 그린다. 전체 물리 계산은 시분할한다.
+  // 정착 결과나 라이브 그림이 준비되면 같은 세대로 다시 그린다. 전체 물리 계산은 시분할한다.
   const [livingInkBakeGeneration, notifyLivingInkBakeReady] = useReducer(
     (generation: number) => (generation + 1) | 0,
     0,
@@ -391,6 +391,11 @@ export const StudioDrawNode = memo(function StudioDrawNode({
   const wetPaperMounted = useRef(true);
   const notifyWetPaperReady = useCallback(() => {
     if (wetPaperMounted.current) notifyLivingInkBakeReady();
+  }, []);
+  // 번지는 그림은 같은 객체의 픽셀만 바뀌므로 획을 다시 계획하지 않는다. 바로 그려 걸린 만큼 진행기가 쉬게 한다.
+  const repaintWetPaper = useCallback(() => {
+    const group = wetPaperMounted.current ? rootGroupRef.current : null;
+    if (group && refreshStudioRasterPresentationCaches(group)) group.getLayer()?.drawScene();
   }, []);
   useEffect(() => {
     wetPaperMounted.current = true;
@@ -1519,8 +1524,7 @@ export const StudioDrawNode = memo(function StudioDrawNode({
               // stations stay prefix-stable, while pointer-up no longer grows the visible stroke.
               previewEndpoint: causalWatercolor && activeDraft,
             };
-            // 초안의 플래너·재질·carrier는 요소별 안정 prefix를 재사용한다. 갈필의 침착 표면은
-            // 같은 재질 입력을 별도로 받으며, bloom·living-ink와 커밋은 기존 배치 경로를 쓴다.
+            // 초안의 플래너·재질·carrier는 요소별 안정 prefix를 재사용한다. bloom·living-ink와 커밋은 배치 경로다.
             const liveWetWashPlan = causalWatercolor && (activeDraft || !durableDocumentRender)
               // 변형 인덱스로 키 격리 — 변형 간 내부 보관 배열 공유 금지(P2 리뷰).
               ? planStudioWetWashLivePipeline(`${el.id}#${index}`, {
@@ -1538,33 +1542,29 @@ export const StudioDrawNode = memo(function StudioDrawNode({
                   : planCausalWatercolorBrushDabs(watercolorInput, true)
                 : planWatercolorBrushDabs(watercolorInput);
             // The stroke seed feeds the opt-in wet-edge-bloom lanes; SVG export passes the same
-            // seed at its two watercolor sites so Canvas and SVG stay pixel-agreeing.
-            // The phase gates only the opt-in living-ink settled bake (2026-08-13 wave 3): the
-            // fluid field is global, so live drafts render the base wash and the bloom lands on
-            // settle — SVG export is settled by definition and passes "settled" at both sites.
-            //
-            // 커스텀 프로그램 우선권과 정착 권위는 리졸버가 맡는다. 갈필은 초안·최종 대기 중에 같은
-            // 침착 표면을 쓰고, 커밋의 전체 물리가 준비되면 최종 래스터로 바뀐다. 다른 레인은 기존 워시다.
+            // seed at its two watercolor sites so Canvas and SVG stay pixel-agreeing. The phase gates
+            // only the opt-in living-ink settled bake: its fluid field is global, so live drafts render
+            // the base wash and the bloom lands on settle — SVG export passes "settled" at both sites.
+            // 젖은 종이 레인은 그리는 동안에도 번지고, 커밋되면 정착 래스터로 이어진다(리졸버가 정한다).
             const settledSurface = liveWetWashPlan
-              && resolveStudioWetPaperBakeProgramIdForBrush(brush, runtimeEnginePrograms) !== "chu-tai-dry-brush"
+              && resolveStudioWetPaperBakeProgramIdForBrush(brush, runtimeEnginePrograms) === null
               ? null
               : resolveStudioWatercolorSettledSurface({
-                  brush,
-                  plannedDabs,
-                  liveMaterialDabs: liveWetWashPlan?.dabs,
+                  brush, plannedDabs, liveWash: liveWetWashPlan,
+                  strokeKey: `${el.id}#${index}`, copies: symmetricVariations.length,
                   seed: watercolorSeed, wetPaperEnvironment: el.wetPaperEnvironment,
                   activeDraft,
                   durableDocumentRender,
                   enginePrograms: runtimeEnginePrograms,
                   color: stroke,
-                  onBakeReady: notifyWetPaperReady,
+                  onBakeReady: notifyWetPaperReady, onBakeFrame: repaintWetPaper,
                   bakeGeneration: livingInkBakeGeneration,
                   requester: `${bakeRequesterId}#${index}`,
                 });
             const dabs = settledSurface?.dabs ?? liveWetWashPlan?.dabs ?? [];
             const wetRibbonPlan = liveWetWashPlan
               ? liveWetWashPlan.carrierPlan
-              : causalWatercolor
+              : causalWatercolor && !settledSurface?.wetPaperBake
                 ? planStudioWetRibbonCarrier(dabs, { seed: watercolorSeed })
                 : null;
             return (

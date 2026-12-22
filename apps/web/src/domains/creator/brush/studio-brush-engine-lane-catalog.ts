@@ -250,8 +250,8 @@ export const STUDIO_BRUSH_ENGINE_LANE_CATALOG_ROWS: readonly StudioBrushEngineLa
     // 이 레인만의 옵션이 아니다).
     r("ink-wash--living-bake", "수묵 · 정착 건조", "ink-wash", "wet-dabs", 30, 0.66, ["리빙잉크 수묵", "living ink bake", "리빙잉크 베이크", "들면 마르는 수묵"], "watercolor", "watercolor-dabs", "living-ink-settled-bake", "watercolor", "soft", "bristle", "wet-edge", "watercolor-pressure", "engine-variant"),
     r("watercolor--fluid-feather", "수채 · 유체 페더", "watercolor", "wet-dabs", 28, 0.52, ["유체 페더", "fluid feather"], "watercolor", "watercolor-dabs", "fluid-feather-bake", "watercolor", "soft", "sponge", "wet-edge", "watercolor-pressure", "engine-variant"),
-    // 젖은 종이 확산 레인(2026-10-29 WP3): 정착 시 종이 위 물·안료 시뮬레이션을 굽는다(라이브 초안은
-    // 베이스 워시). MoXi 먹 번짐 · Curtis 백런/가장자리 짙어짐 · Curtis 입자 침전 · Chu & Tai 갈필 —
+    // 젖은 종이 확산 레인(2026-10-29 WP3): 정착 시 종이 위 물·안료 시뮬레이션을 굽고, 그리는 동안은 같은
+    // 식으로 번진다. MoXi 먹 번짐 · Curtis 백런/가장자리 짙어짐 · Curtis 입자 침전 · Chu & Tai 갈필 —
     // 프로그램 핀은 워터컬러 재질 행의 wetPaperBakeProgramId, 해법은 brush/wet-paper/.
     r("ink-wash--moxi-bake", "수묵 · 먹 번짐 확산", "ink-wash", "wet-paper", 30, 0.72, ["먹 번짐", "화선지 번짐", "MoXi", "ink dispersion", "젖은 종이 먹"], "watercolor", "watercolor-dabs", "moxi-wet-paper-bake", "watercolor", "soft", "soft-diffuse", "wet-edge", "watercolor-pressure", "engine-variant"),
     r("watercolor--curtis-bake", "수채 · 백런·가장자리 짙어짐", "watercolor", "wet-paper", 28, 0.56, ["수채 백런", "꽃양배추 번짐", "가장자리 짙어짐", "backrun", "Curtis watercolor"], "watercolor", "watercolor-dabs", "curtis-wet-paper-bake", "watercolor", "soft", "sponge", "wet-edge", "watercolor-pressure", "engine-variant"),

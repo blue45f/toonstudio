@@ -5,8 +5,9 @@
  * 앞서고, 웻 텍스처 권위는 브러시당 하나): wet-edge-bloom 핀 → 리빙잉크 정착 베이크 → 젖은 종이 정착 베이크.
  * - 리빙잉크 베이크 레인(커밋 렌더): 바이트 동일한 베이스 워시를 바로 그리고 시분할 캐시에서 증강 dab을 받는다
  *   (2026-08-14 정지 수정 그대로).
- * - 젖은 종이 레인(커밋 렌더): dab 계획은 다른 레인과 같은 재질 스케일 베이스 워시이고, 정착 시뮬레이션 래스터가
- *   준비되면 그 래스터가 획을 대신 그린다(`wetPaperBake`). 갈필은 초안·정착 대기 중에 같은 침착 표면을 쓴다.
+ * - 젖은 종이 레인: dab 계획은 다른 레인과 같은 재질 스케일 베이스 워시이고, 그 위에 물과 안료를 푼 그림이 있으면
+ *   그 그림이 획을 대신 그린다(`wetPaperBake`). 그리는 동안은 번지는 라이브 그림(`studio-wet-live.ts`), 커밋된
+ *   뒤에는 정착 시뮬레이션 래스터다. 커밋된 획은 라이브 그림을 이어받아 최종 래스터로 서서히 바뀐다.
  * SVG 내보내기는 같은 프로그램 해석(`resolveStudioWetPaperBakeProgramIdForBrush`)을 쓰고 동기로 굽는다.
  * 젖은 종이 정착 베이크는 획에 기록된 환경(`wetPaperEnvironment`)으로 굽고, 포인터를 누를 때 그 키를 쓸지는
  * `resolveStudioWetPaperStrokeEnvironment`가 렌더러와 같은 판단으로 정한다.
@@ -26,9 +27,11 @@ import {
 import { resolveStudioBrushRuntimeProgramSet } from "../studio-brush-composition-runtime";
 import { resolveStudioBrushEngineLaneWatercolorMaterial } from "../studio-brush-engine-lane-catalog";
 
-import { releaseStudioDryBrushLiveBakeRequester, requestStudioDryBrushLiveBake, requestStudioWetPaperBake } from "./studio-wet-paper-host";
+import { drawStudioWetLive, releaseStudioWetLive, settleStudioWetLive } from "./studio-wet-live";
+import { requestStudioWetPaperBake } from "./studio-wet-paper-host";
 
 import type { StudioBrushEngineProgramSet } from "../studio-brush-engine-program-set";
+import type { StudioWetWashLivePipelinePlan } from "../studio-wet-wash-live-pipeline";
 import type { StudioWetPaperCanvasBake } from "./studio-wet-paper-host";
 import type { StudioWetPaperBakeProgramId } from "./studio-wet-paper-program-ids";
 
@@ -76,20 +79,26 @@ export interface StudioWatercolorSettledSurfaceInput {
   readonly brush: string;
   /** 플래너 dab(재질 스케일 전). */
   readonly plannedDabs: readonly StudioBrushAliasWatercolorDab[];
-  /** 활성 갈필의 증분 파이프라인이 이미 스케일한 재질. 다른 권위에서는 무시한다. */
-  readonly liveMaterialDabs?: readonly StudioBrushAliasWatercolorDab[];
+  /** 증분 파이프라인의 계획. 재질까지 적용돼 있어 그대로 쓰고, 활성 초안이면 이 계획으로 번진다. */
+  readonly liveWash?: Omit<StudioWetWashLivePipelinePlan, "carrierPlan"> | null;
+  /** 요소 id와 대칭 변형 번호. 초안과 커밋된 획이 같은 키를 쓴다. 없으면 그리는 동안 번지지 않는다. */
+  readonly strokeKey?: string;
+  /** 함께 그리는 대칭 변형 수. */
+  readonly copies?: number;
   /** 획 고정 시드(`watercolorBrushSeedFromKey(element.id)`). */
   readonly seed: number;
-  /** 획에 기록된 젖은 종이 환경(`DrawEl.wetPaperEnvironment`). 정착 베이크만 읽고, 없으면 중립이다. */
+  /** 획에 기록된 젖은 종이 환경(`DrawEl.wetPaperEnvironment`). 라이브 그림과 정착 베이크가 읽고, 없으면 중립이다. */
   readonly wetPaperEnvironment?: StudioWetPaperEnvironment;
   readonly activeDraft: boolean;
-  /** 커밋 문서 렌더 여부. 갈필 초안은 별도로 같은 베이크를 요청한다. */
+  /** 커밋 문서 렌더 여부. 초안도 문서도 아닌 렌더(옮기는 동안의 획·썸네일)는 베이스 워시만 그린다. */
   readonly durableDocumentRender: boolean;
   readonly enginePrograms: StudioBrushEngineProgramSet | null;
   /** 획 색(젖은 종이 래스터 합성). */
   readonly color: string;
   /** 베이크가 캐시에 들어오면 한 번 불린다(렌더 세대 증가). */
   readonly onBakeReady: () => void;
+  /** 돌려받은 라이브 그림의 내용이 바뀌었을 때 불린다(다시 렌더하지 않고 그 자리에서 다시 그린다). */
+  readonly onBakeFrame?: () => void;
   readonly bakeGeneration: number;
   /** 요청자(렌더 인스턴스·대칭 변형): 같은 요청자의 이전 젖은 종이 요청 중 아무도 기다리지 않는 작업을 버린다. */
   readonly requester?: string;
@@ -97,7 +106,7 @@ export interface StudioWatercolorSettledSurfaceInput {
 
 export interface StudioWatercolorSettledSurface {
   readonly dabs: readonly StudioBrushAliasWatercolorDab[];
-  /** 준비된 젖은 종이 정착 래스터(없으면 dab 베이스 워시를 그린다). */
+  /** 젖은 종이의 라이브 그림이나 정착 래스터(없으면 dab 베이스 워시를 그린다). */
   readonly wetPaperBake: StudioWetPaperCanvasBake | null;
 }
 
@@ -106,7 +115,7 @@ export function resolveStudioWatercolorSettledSurface(
 ): StudioWatercolorSettledSurface {
   const { brush, plannedDabs, seed, enginePrograms } = input;
   const wetPaperProgramId = resolveStudioWetPaperBakeProgramIdForBrush(brush, enginePrograms);
-  if (wetPaperProgramId !== "chu-tai-dry-brush") releaseStudioDryBrushLiveBakeRequester(input.requester);
+  if (!wetPaperProgramId && input.requester) releaseStudioWetLive(input.requester);
   const stage = resolveStudioBrushAliasWatercolorMaterialStage(brush, enginePrograms);
   const livingInkBakeProgram = input.durableDocumentRender && stage.livingInkBakeProgramId
     ? resolveStudioLivingInkSettledBakeProgram(stage.livingInkBakeProgramId)
@@ -121,29 +130,28 @@ export function resolveStudioWatercolorSettledSurface(
     );
     return { dabs: baked ?? baseDabs, wetPaperBake: null };
   }
-  const dabs = input.activeDraft && wetPaperProgramId === "chu-tai-dry-brush" && input.liveMaterialDabs
-    ? input.liveMaterialDabs
-    : applyStudioBrushAliasWatercolorMaterial(
-    brush,
-    plannedDabs,
-    seed,
-    input.activeDraft ? "live" : "settled",
-    enginePrograms,
+  const dabs = input.liveWash?.dabs
+    ?? applyStudioBrushAliasWatercolorMaterial(brush, plannedDabs, seed, input.activeDraft ? "live" : "settled", enginePrograms);
+  if (!wetPaperProgramId) return { dabs, wetPaperBake: null };
+  const { color, wetPaperEnvironment, strokeKey, requester } = input;
+  const stroke = strokeKey === undefined ? null : { key: strokeKey, programId: wetPaperProgramId, seed, color, wetPaperEnvironment, dabs };
+  const viewer = { id: requester ?? strokeKey ?? "", onChange: input.onBakeReady, onFrame: input.onBakeFrame ?? input.onBakeReady };
+  if (input.activeDraft) {
+    const wash = input.liveWash;
+    if (!stroke || !wash) return { dabs, wetPaperBake: null };
+    const wetPaperBake = drawStudioWetLive({
+      ...stroke, stableDabCount: wash.stableDabCount, generation: wash.generation, copies: input.copies ?? 1,
+    }, viewer);
+    return { dabs, wetPaperBake };
+  }
+  if (!input.durableDocumentRender) return { dabs, wetPaperBake: null };
+  const final = requestStudioWetPaperBake(
+    dabs,
+    { seed, programId: wetPaperProgramId, wetPaperEnvironment },
+    color,
+    input.onBakeReady,
+    input.bakeGeneration,
+    requester,
   );
-  const wetPaperBake = wetPaperProgramId && input.durableDocumentRender && !input.activeDraft
-    ? requestStudioWetPaperBake(
-        dabs,
-        { seed, programId: wetPaperProgramId, wetPaperEnvironment: input.wetPaperEnvironment },
-        input.color,
-        input.onBakeReady,
-        input.bakeGeneration,
-        input.requester,
-      )
-    : null;
-  if (wetPaperBake) releaseStudioDryBrushLiveBakeRequester(input.requester);
-  const dryPreview = !wetPaperBake && wetPaperProgramId === "chu-tai-dry-brush"
-    && (input.activeDraft || input.durableDocumentRender)
-    ? requestStudioDryBrushLiveBake(dabs, { seed, programId: wetPaperProgramId }, input.color, input.onBakeReady, input.requester, input.activeDraft)
-    : null;
-  return { dabs, wetPaperBake: wetPaperBake ?? dryPreview };
+  return { dabs, wetPaperBake: stroke ? settleStudioWetLive(stroke, final, viewer) : final };
 }
