@@ -101,6 +101,8 @@ export function evaluateStudioVrmJointLimitProximity(
   rotation: unknown,
   profileInput?: StudioVrmRigProfileInput | unknown,
 ): StudioVrmJointLimitProximity | null {
+  // 골반은 한 바퀴를 다 돌 수 있어 가까워질 한계가 없다.
+  if (boneName === "hips") return null;
   const limit = (profileInput === undefined
     ? getStudioVrmJointLimit(boneName)
     : getEffectiveStudioVrmJointLimit(boneName, profileInput)

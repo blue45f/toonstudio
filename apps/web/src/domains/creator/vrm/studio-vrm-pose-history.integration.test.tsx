@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act } from "@testing-library/react";
-import { MathUtils } from "three";
+import { MathUtils, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { differences, HAND_TARGET, openStudio, type ShownPose, type Studio } from "./studio-vrm-pose-history.test-fixture";
+import { differences, HAND_TARGET, openStudio, photoOf, type ShownPose, type Studio } from "./studio-vrm-pose-history.test-fixture";
 import { createPropInstance } from "./studio-vrm-props";
 import { readStudioVrmAuthoredFingers } from "./studio-vrm-rendered-fingers";
 
@@ -83,6 +83,56 @@ describe("작업실에서 자세를 바꾸고 되돌리기", () => {
     await studio.undo();
     expect(differences(start, studio.shown())).toEqual({});
     expect(studio.history()).toMatchObject({ canUndo: false, canRedo: true });
+  }, 60_000);
+});
+
+describe("눕거나 뒤로 돌아선 자세", () => {
+  /** 골반의 앞(배 쪽)과 위(머리 쪽)가 향하는 쪽. 똑바로 서서 앞을 보면 앞은 +Z, 위는 +Y다. */
+  const pelvis = ({ vrm }: Studio) => {
+    const node = vrm.humanoid.getNormalizedBoneNode("hips");
+    if (!node) throw new Error("골반 관절이 없습니다.");
+    return { front: new Vector3(0, 0, 1).applyQuaternion(node.quaternion), up: new Vector3(0, 1, 0).applyQuaternion(node.quaternion) };
+  };
+
+  it("관절 안전 범위를 켜도 누워있기는 눕고 바닥 앉기는 끝까지 앉는다", async () => {
+    const studio = await openStudio({ withDocument: false });
+    expect(studio.h().jointLimitsEnabled).toBe(true);
+    for (const [pose, degrees] of [["xp_lying_down", 85], ["xp_sit_floor", 65]] as const) {
+      act(() => { studio.h().handlePoseSelect(pose); });
+      await studio.settle();
+      // 몸을 뒤로 눕힌 만큼 머리 쪽이 뒤(-Z)를 향한다.
+      expect(MathUtils.radToDeg(Math.asin(-pelvis(studio).up.z)), pose).toBeCloseTo(degrees, 0);
+    }
+  }, 60_000);
+
+  it("뒷모습 사진을 입힌 몸은 돌아서고, 이어서 고쳐도 앞을 보거나 뒤집히지 않는다", async () => {
+    const studio = await openStudio({ withDocument: false });
+    const back = MathUtils.degToRad(176);
+    const steps: [name: string, run: () => void][] = [
+      ["사진 포즈", () => { expect(studio.h().handlePhotoPoseApply(photoOf({ hips: [0, back, 0], chest: [0.05, 0, 0] }))).toBe(true); }],
+      ["골반 슬라이더", () => studio.h().handleBoneRotationChange("hips", 0, 3)],
+      ["좌우 반전", () => studio.h().handleMirrorPose("all")],
+      ["자연스럽게", () => studio.h().handleNaturalizePose()],
+    ];
+    for (const [name, run] of steps) {
+      act(run);
+      await studio.settle();
+      expect(pelvis(studio).front.z, name).toBeLessThan(-0.97);
+      expect(pelvis(studio).up.y, name).toBeGreaterThan(0.97);
+    }
+  }, 60_000);
+
+  it("뒤로 돈 골반을 핸들로 더 돌리면 돌린 만큼만 돌고, 한계에 걸렸다고 알리지 않는다", async () => {
+    const studio = await openStudio({ withDocument: false });
+    act(() => { studio.h().setCustomBones((bones) => ({ ...bones, hips: { rotation: [0, MathUtils.degToRad(176), 0] } })); });
+    await studio.settle();
+    act(() => { studio.h().handleViewportJointRotationGesture("hips", [0, 0, 0], "start"); });
+    act(() => { studio.h().handleViewportJointRotationGesture("hips", [0, 10, 0], "move"); });
+    expect(studio.h().jointHandleStatus).toBe("골반 (Hips) 회전 중 · X 0° · Y 10° · Z 0°");
+    act(() => { studio.h().handleViewportJointRotationGesture("hips", [0, 10, 0], "end"); });
+    await studio.settle();
+    const { front } = pelvis(studio);
+    expect(MathUtils.radToDeg(Math.atan2(front.x, front.z))).toBeCloseTo(-174, 3);
   }, 60_000);
 });
 

@@ -3,10 +3,9 @@ import { act } from "@testing-library/react";
 import { Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { differences, HAND_TARGET, openStudio, type Studio } from "./studio-vrm-pose-history.test-fixture";
+import { differences, HAND_TARGET, openStudio, photoOf, type Angles, type Studio } from "./studio-vrm-pose-history.test-fixture";
 
 import type { StudioPoseMaterial } from "../character-platform/pose-material";
-import type { StudioVrmPhotoPoseApplyPayload } from "./StudioVrmPhotoPoseScanner";
 import type { CustomPose } from "./StudioVrmPoserTypes";
 
 // 웹캠을 켜도 인식 엔진과 카메라는 열지 않는다. 추적 값은 시험이 직접 넣는다.
@@ -19,19 +18,9 @@ vi.mock("./studio-vrm-webcam-tracking", async (importOriginal) => ({
 const OUT_OF_REACH = "고정한 손·발이 닿지 않는 자세예요. 고정점을 풀거나 옮겨 주세요.";
 const RELEASED = "고정한 손·발이 닿지 않는 자세라 고정점을 풀고 적용했어요.";
 
-type Angles = Readonly<Record<string, readonly [number, number, number]>>;
 /** 왼손이 고정점에서 멀리 떨어지는 두 팔. */
 const ARMS_APART: Angles = { leftUpperArm: [0, 0, -0.3], leftLowerArm: [0, 0, -0.2], rightUpperArm: [0, 0, 0.3] };
 
-const photo = (bones: Angles): StudioVrmPhotoPoseApplyPayload => ({
-  sourceName: "pose.png", bones, landmarks: [], worldLandmarks: [], fingerEdits: {}, detectedHandSides: [],
-  confidence: {
-    overall: 1, coverage: 1, quality: "high", lowConfidenceGroups: [],
-    groups: { torso: 1, leftArm: 1, rightArm: 1, leftLeg: 1, rightLeg: 1 },
-    joints: { leftShoulder: 1, rightShoulder: 1, leftElbow: 1, rightElbow: 1, leftWrist: 1, rightWrist: 1,
-      leftHip: 1, rightHip: 1, leftKnee: 1, rightKnee: 1, leftAnkle: 1, rightAnkle: 1 },
-  },
-});
 const saved = (bones: Angles): CustomPose => ({
   id: "custom-arms-apart", label: "벌린 팔", yOffset: 0, expressionWeights: {},
   poseTranslations: { version: 1, root: [0, 0, 0], hips: [0, 0, 0], spine: [0, 0, 0] },
@@ -121,7 +110,7 @@ describe("손을 고정한 채 쓰는 포즈 명령", () => {
         if (!material) throw new Error("포즈 소재를 만들지 못했습니다.");
         expect(studio.h().handleApplyPoseMaterial(material, "full")?.appliedBones).toContain("leftUpperArm");
       })],
-      ["사진 포즈", () => act(() => { expect(studio.h().handlePhotoPoseApply(photo(ARMS_APART))).toBe(true); })],
+      ["사진 포즈", () => act(() => { expect(studio.h().handlePhotoPoseApply(photoOf(ARMS_APART))).toBe(true); })],
       ["웹캠 멈춤", () => freezeWebcam(studio, ARMS_APART)],
     ];
     for (const [name, run] of commands) {
@@ -189,7 +178,7 @@ describe("손을 고정한 채 쓰는 포즈 명령", () => {
   }, 60_000);
 
   it.each<[string, (studio: Studio) => boolean]>([
-    ["사진 포즈", ({ h }) => h().handlePhotoPoseApply(photo(ARMS_APART))],
+    ["사진 포즈", ({ h }) => h().handlePhotoPoseApply(photoOf(ARMS_APART))],
     ["내 포즈", ({ h }) => h().handleCustomPoseSelect(saved(ARMS_APART))],
   ])("슬라이더로 고정점을 벗어난 뒤에도 %s를 고를 수 있고 한 번에 되돌아간다", async (_name, run) => {
     const { studio, pinned } = await openPinned();

@@ -37,6 +37,7 @@ import {
   mirrorStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
 import {
+  canonicalizeStudioVrmJointAngle,
   clampStudioVrmJointRotation,
 } from "./studio-vrm-joint-limits";
 import {
@@ -961,12 +962,14 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         fingerEdits: transaction.before.fingerOverrides ?? {},
         bodyScale: transaction.before.bodyScale ?? bodyScale,
       });
-      const renderedDelta = nextRotation.map((value, index) => Math.round(
-        THREE.MathUtils.radToDeg(value - transaction.baselineRotation[index]),
+      // 180°를 넘기면 같은 방향이 -180°부터 이어지므로, 한계가 덜어 낸 각도는 한 바퀴를 뺀 차이로 잰다.
+      const withheld = nextRotation.map((value, index) => (
+        canonicalizeStudioVrmJointAngle(value - requestedRotation[index])
       ));
-      const limited = nextRotation.some((value, index) => (
-        Math.abs(value - requestedRotation[index]) > 1e-5
+      const renderedDelta = withheld.map((value, index) => Math.round(
+        (deltaDegrees[index] ?? 0) + THREE.MathUtils.radToDeg(value),
       ));
+      const limited = withheld.some((value) => Math.abs(value) > 1e-5);
       setJointHandleStatus(
         `${BONE_LABELS[boneName] ?? boneName} 회전 중 · X ${renderedDelta[0]}° · Y ${renderedDelta[1]}° · Z ${renderedDelta[2]}°${limited ? " · 관절 안전 범위 적용" : ""}`,
       );

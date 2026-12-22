@@ -77,8 +77,11 @@ export const STUDIO_VRM_FALLBACK_JOINT_LIMIT = joint(
   axis(-180, -135, 135, 180),
 );
 
+const FULL_TURN = axis(-180, -180, 180, 180);
+
 const CENTER_JOINT_LIMITS = {
-  hips: joint(axis(-55, -40, 40, 55), axis(-75, -55, 55, 75), axis(-45, -32, 32, 45)),
+  // 골반은 관절이 아니라 몸이 향하는 방향이다. 눕거나 뒤로 돌아선 자세까지 그대로 둔다.
+  hips: joint(FULL_TURN, FULL_TURN, FULL_TURN),
   spine: joint(axis(-35, -25, 30, 42), axis(-45, -32, 32, 45), axis(-30, -22, 22, 30)),
   chest: joint(axis(-40, -28, 35, 48), axis(-55, -38, 38, 55), axis(-38, -26, 26, 38)),
   upperChest: joint(axis(-38, -27, 32, 45), axis(-50, -36, 36, 50), axis(-35, -25, 25, 35)),

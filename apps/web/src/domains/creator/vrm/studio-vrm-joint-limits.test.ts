@@ -97,6 +97,14 @@ describe("VRM joint limits", () => {
     ]);
   });
 
+  it("골반은 몸이 향하는 방향이라 눕거나 뒤로 돌아서도 자르지 않는다", () => {
+    const degrees = (...values: number[]) => values.map((value) => value * Math.PI / 180);
+    // 뒷모습은 저장된 회전을 읽는 길에 따라 두 가지로 적힌다. 어느 쪽도 바뀌면 안 된다.
+    for (const facing of [degrees(-85, 0, 0), degrees(0, 176, 0), degrees(-180, 4, -180), degrees(0, 0, 90)]) {
+      expect(clampStudioVrmJointRotation("hips", facing)).toEqual(facing);
+    }
+  });
+
   it("uses a safe generic range for unknown or malicious bone names", () => {
     expect(getStudioVrmJointLimit("tail")).toBe(STUDIO_VRM_FALLBACK_JOINT_LIMIT);
     expect(getStudioVrmJointLimit("__proto__")).toBe(STUDIO_VRM_FALLBACK_JOINT_LIMIT);

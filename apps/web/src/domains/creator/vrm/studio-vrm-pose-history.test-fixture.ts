@@ -13,6 +13,7 @@ import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "./human
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
 import { useStudioVrmPoserController } from "./useStudioVrmPoserController";
 
+import type { StudioVrmPhotoPoseApplyPayload } from "./StudioVrmPhotoPoseScanner";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
@@ -116,6 +117,18 @@ export async function openStudio({ withDocument }: { withDocument: boolean }) {
   return { h, vrm, shown, history, settle, moveLeftHand, fromPin, undo, redo };
 }
 export type Studio = Awaited<ReturnType<typeof openStudio>>;
+
+export type Angles = Readonly<Record<string, readonly [number, number, number]>>;
+/** 사진에서 읽은 관절 각도(XYZ 라디안)를 적용 창이 넘기는 모양으로 만든다. */
+export const photoOf = (bones: Angles): StudioVrmPhotoPoseApplyPayload => ({
+  sourceName: "pose.png", bones, landmarks: [], worldLandmarks: [], fingerEdits: {}, detectedHandSides: [],
+  confidence: {
+    overall: 1, coverage: 1, quality: "high", lowConfidenceGroups: [],
+    groups: { torso: 1, leftArm: 1, rightArm: 1, leftLeg: 1, rightLeg: 1 },
+    joints: { leftShoulder: 1, rightShoulder: 1, leftElbow: 1, rightElbow: 1, leftWrist: 1, rightWrist: 1,
+      leftHip: 1, rightHip: 1, leftKnee: 1, rightKnee: 1, leftAnkle: 1, rightAnkle: 1 },
+  },
+});
 
 /** 두 자세에서 눈에 띄게 다른 관절과 그 각도(°). */
 export function differences(left: ShownPose, right: ShownPose, only?: (name: string) => boolean) {

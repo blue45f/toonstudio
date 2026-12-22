@@ -18,6 +18,7 @@ import {
   type StudioPosePreset,
 } from "../studio-pose-presets";
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
+import { clampStudioVrmJointDegrees } from "./studio-vrm-pose-editing";
 import { POSE_PRESETS } from "./studio-vrm-poser-utils";
 import { computeLightingUniforms, serializeFullVrmState, type BodyScale, type LightingParams } from "./studio-vrm-poser-utils";
 
@@ -187,6 +188,16 @@ describe("자연 아이들 포즈(NATURAL_IDLE_POSES)", () => {
       expect(pose.label.trim().length).toBeGreaterThan(0);
       expect(pose.tone.trim().length).toBeGreaterThan(0);
     }
+  });
+
+  it("눕거나 바닥에 앉는 자세의 골반은 관절 안전 범위가 자르지 않는다", () => {
+    const cut = [...POSE_PRESETS, ...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS].flatMap(({ id, bones }) => {
+      const facing = bones.hips?.rotation;
+      if (!facing) return [];
+      const applied = facing.map((value, axis) => clampStudioVrmJointDegrees("hips", axis, toDegrees(value)));
+      return applied.every((value, axis) => Math.abs(value - toDegrees(facing[axis]!)) < 1e-9) ? [] : [`${id}: ${applied.join(", ")}`];
+    });
+    expect(cut).toEqual([]);
   });
 
   it("only references bones the poser can apply and keeps rotations in safe ranges", () => {

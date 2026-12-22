@@ -55,6 +55,13 @@ describe("VRM joint limit proximity (해부학 한계 경고 판정)", () => {
     expect(withProfile?.severity).toBe("near");
   });
 
+  it("골반은 몸이 향하는 방향이라 돌아서도 한계에 가깝다고 알리지 않는다", () => {
+    for (const facing of [[0, d(176), 0], [d(-85), 0, 0], [d(-180), d(4), d(-180)]]) {
+      expect(evaluateStudioVrmJointLimitProximity("hips", facing)).toBeNull();
+      expect(evaluateStudioVrmJointLimitProximity("hips", facing, "limited")).toBeNull();
+    }
+  });
+
   it("falls back to base limits for malformed profile input instead of failing", () => {
     const rotation = [d(150), 0, 0] as const;
     const result = evaluateStudioVrmJointLimitProximity("leftLowerLeg", rotation, { bogus: true });

@@ -67,6 +67,10 @@ describe("studio-vrm-pose-editing", () => {
     expect(clampStudioVrmJointDegrees("head", 1, -120)).toBe(-85);
     expect(clampStudioVrmJointDegrees("head", 1, Number.NaN)).toBe(0);
     expect(clampStudioVrmJointDegrees("leftUpperArm", 99, 999)).toBe(180);
+    // 골반은 관절이 아니라 몸이 향하는 방향이다. 눕기(-85°)와 뒷모습(176°)을 자르지 않는다.
+    expect(clampStudioVrmJointDegrees("hips", 0, -85)).toBe(-85);
+    expect(clampStudioVrmJointDegrees("hips", 1, 176)).toBe(176);
+    expect(clampStudioVrmJointDegrees("hips", 2, -180)).toBe(-180);
     expect(resolveStudioVrmJointAxisRange("leftUpperArm", 2)).toEqual({
       minDegrees: -170,
       maxDegrees: 170,

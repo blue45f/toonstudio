@@ -272,7 +272,8 @@ export function solveCharacterPoseRuntimeV3(input: {
     if (requested && selectedBone(name)) {
       node.quaternion.set(...requested).normalize();
       const child = [...rig.bones.values()].find((candidate) => candidate.parent === node);
-      clampBone(name, node, child);
+      // 골반은 관절이 아니라 몸이 향하는 방향이다. 눕거나 뒤로 돌아선 몸을 돌려세우지 않는다.
+      if (name !== "hips") clampBone(name, node, child);
       appliedBones.push(name);
     } else preservedBones.push(name);
   }
