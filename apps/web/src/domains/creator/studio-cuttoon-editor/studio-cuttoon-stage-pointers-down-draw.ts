@@ -213,6 +213,8 @@ export function bindStudioCuttoonStagePointersDownDraw(
         useVelocityPressure,
         velocitySensitivity,
         coordinateScale: effScale,
+        // 펜 떼기 꼬리는 펜 획에만 있다. 지우개·도형·도트·올가미 채우기는 여기서 빠진다.
+        liftTail: strokeDrawMode === "pen" ? brushDynamics?.liftTail : undefined,
         perspectiveActive: !strokeAdvancedRuler && perspectiveRulerActive,
         vanishingPoints: vanishingPoints.map((point: { x: number; y: number }) => ({ ...point })),
         isometricActive: !strokeAdvancedRuler && isometricGridActive,

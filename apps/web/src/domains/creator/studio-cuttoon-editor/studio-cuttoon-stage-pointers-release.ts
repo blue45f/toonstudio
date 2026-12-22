@@ -13,6 +13,7 @@ import {
   planStudioPointerReleaseEndpoint,
   type StudioPointerReleaseEndpointSample,
 } from "../canvas/studio-pointer-release-endpoint-plan";
+import { planStudioPointerReleaseLiftTail } from "../canvas/studio-pointer-release-lift-tail";
 import type { StudioStagePointerBatchMapper } from "../canvas/studio-stage-pointer-coordinate";
 import { flushStudioStrokeStabilizerEndpoint } from "../brush/studio-stroke-stabilizer";
 import { flushStudioThinLineInkInput } from "../workspace/thin-line-ink-input";
@@ -227,6 +228,16 @@ export function bindStudioCuttoonStagePointersRelease(
             h.exitDirectLiveDraft();
           }
         }
+        // 튐을 걷어 낸 끝에서 이어야 하므로 위 보정 뒤에, 대기열·공동 작업·물리 매체가 획을 받기 전에 붙인다.
+        drawingRef.current = planStudioPointerReleaseLiftTail({
+          stroke: drawingRef.current,
+          amount: inputSettings?.liftTail,
+          coordinateScale: inputSettings?.coordinateScale ?? h.effScale,
+          releaseTimeOffset: releaseEndpointPointerSample(pointerEvent, drawingRef.current).sampleTimeOffset,
+          quickShapeActive: Boolean(h.quickShapeActive),
+          advancedRulerSnap: h.advancedRulerSnapRef?.current ?? null,
+          perspectiveSnap: h.perspectiveGuideSnapRef?.current ?? null,
+        }).stroke;
       }
       if (drawingRef.current && h.pendingStrokeAdmissionRef?.current?.has(drawingRef.current.id)) {
         h.pendingStrokeAdmissionRef.current.update(drawingRef.current);

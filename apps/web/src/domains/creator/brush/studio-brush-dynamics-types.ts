@@ -243,8 +243,8 @@ export interface StudioBrushDynamicsSettings {
   stampsPerPosition?: number;
   /** Seeded per-position variation of `stampsPerPosition` (0..1); at 1 a position stamps 1..count. */
   stampsPerPositionJitter?: number;
-  /** Procreate Fall Off 0..1 (studio-brush-stroke-falloff). */
-  strokeFalloff?: number;
+  /** Procreate Fall Off 0..1 (studio-brush-stroke-falloff) · 펜 떼기 꼬리 세기 0..1 (studio-brush-lift-tail). */
+  strokeFalloff?: number; liftTail?: number;
   /** Krita Smooth Pressure-style smoothing 0..1 (studio-brush-pressure-smoothing). */
   pressureSmoothing?: number;
   /** Procreate Motion Filtering amount·Expression 0..1 (studio-brush-motion-filter). */
@@ -574,8 +574,8 @@ export interface NormalizedStudioBrushDynamicsSettings {
   stampsPerPosition?: number;
   /** 0..1; omitted at zero. Kept while the count is 1 so the editor can remember it. */
   stampsPerPositionJitter?: number;
-  /** 0..1; omitted at zero. */
-  strokeFalloff?: number;
+  /** 0..1; each omitted at zero. */
+  strokeFalloff?: number; liftTail?: number;
   /** 0..1; omitted at zero. */
   pressureSmoothing?: number;
   motionFilter?: number; motionFilterExpression?: number; // 0..1; both omitted at zero amount.
