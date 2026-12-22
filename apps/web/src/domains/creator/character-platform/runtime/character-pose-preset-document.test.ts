@@ -57,7 +57,7 @@ describe("VRM 포즈 preset의 문서 선계산", () => {
     expected.scene.scale.setScalar(1.2);
     const preset = findPoseById("xp_punch");
     if (!preset) throw new Error("포즈 fixture 없음");
-    expect(applyPoseToVrm(expected, preset.bones, preset.yOffset ?? 0)).toBe(true);
+    expect(applyPoseToVrm(expected, preset.bones, 0)).toBe(true);
     const expectedPose = captureCharacterPoseRuntimeV3({ source: expected, poseId: "xp_punch", generationId: 3 });
     for (const [name, rotation] of Object.entries(expectedPose.bones)) {
       const actual = calculated.bones[name];

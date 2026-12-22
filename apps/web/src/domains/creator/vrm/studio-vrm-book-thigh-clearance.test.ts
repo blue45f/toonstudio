@@ -77,7 +77,7 @@ describe("자연 대기 자세의 책과 허벅지", () => {
     book.updateMatrixWorld(true);
     const metrics = measureVrmPropRigMetrics(vrm);
     const pose = pickNaturalIdlePose(id);
-    applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(pose.bones)), pose.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+    applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(pose.bones)), 0, undefined, { skipPalmCorrect: true });
     const item = createPropInstance("book", "book-clearance-test");
     const def = propDefById("book");
     if (!item?.rig || !def) throw new Error("기본 책 장착점이 없습니다.");

@@ -261,7 +261,7 @@ describe("보이는 자세를 읽어 저장하는 명령", () => {
     const start = studio.shown();
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "start"); });
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "move"); });
-    expect(differences(start, studio.shown()).leftUpperArm).toBeGreaterThan(5);
+    expect(differences(start, studio.shown()).leftLowerArm).toBeGreaterThan(5);
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "cancel"); });
     expect(differences(start, studio.shown())).toEqual({});
   }, 60_000);
@@ -274,7 +274,7 @@ describe("보이는 자세를 읽어 저장하는 명령", () => {
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "start"); });
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "move"); });
     const dragged = studio.shown();
-    expect(differences(start, dragged).leftUpperArm).toBeGreaterThan(5);
+    expect(differences(start, dragged).leftLowerArm).toBeGreaterThan(5);
     act(() => { studio.h().handleViewportHandIkDrag("leftHand", HAND_TARGET, "end"); });
     await studio.settle();
     expect(differences(dragged, studio.shown())).toEqual({});

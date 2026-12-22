@@ -2,10 +2,12 @@ import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../studio-pose-preset
 import { readStudioVrmPoserShaperSurface, type StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import { createStudioVrmPoseApplyPlan } from "../../vrm/studio-vrm-pose-apply";
 import { clampStudioVrmJointDegrees, mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
+import { studioVrmPoseHeightOnFloor } from "../../vrm/studio-vrm-pose-floor";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
 import { retargetStudioVrmPresetPose } from "../../vrm/studio-vrm-preset-retarget";
 
 import type { VRM } from "@pixiv/three-vrm";
+import type { PoseBoneMap } from "../../vrm/studio-vrm-poser-utils";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -35,7 +37,7 @@ export function applyMirroredHostPreset(
   for (const name of locked) if (Object.hasOwn(previousBones, name)) bones[name] = previousBones[name];
   surface.setActivePoseId(preset.id);
   surface.setCustomBones(bones);
-  surface.setCustomYOffset(preset.yOffset ?? 0);
+  surface.setCustomYOffset(studioVrmPoseHeightOnFloor(vrm, { bones: bones as PoseBoneMap }, { clearanceM: preset.clearanceM }));
   surface.setPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
   host.invalidateViewport?.();
   return null;

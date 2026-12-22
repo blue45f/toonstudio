@@ -99,8 +99,8 @@ describe("손을 고정한 채 쓰는 포즈 명령", () => {
       expect(studio.fromPin(), name).toBeLessThan(0.005);
       expect(studio.history(), name).toEqual(history);
     }
-    // 닿는 자세를 고르면 지난 거절 알림은 사라진다.
-    act(() => { studio.h().handleWebtoonPoseSelect("action-hero-landing"); });
+    // 같은 높이에서 앞으로 숙여 고정한 손에 닿는 자세를 고르면 지난 거절 알림은 사라진다.
+    act(() => { studio.h().handleCustomPoseSelect({ ...saved({ spine: [0.3, 0, 0] }), yOffset: 0.3 }); });
     await studio.settle();
     expect(studio.h().notice).toBeNull();
     await studio.undo();

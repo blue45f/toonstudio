@@ -66,6 +66,7 @@ import {
   straightenStudioVrmUpperBody,
   type StudioVrmPoseMirrorScope,
 } from "./studio-vrm-pose-editing";
+import { movesStudioVrmLegs, studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
 import {
   naturalizeStudioVrmPose,
 } from "./studio-vrm-pose-naturalization";
@@ -131,7 +132,7 @@ import {
 import {
   mergeWardrobeCostumeVisibility,
 } from "./studio-vrm-wardrobe";
-import { convertWebtoonPresetToVrmPoseBones } from "./studio-vrm-webtoon-preset-adapter";
+import { convertWebtoonPresetToVrmPoseBones, webtoonPresetClearanceM } from "./studio-vrm-webtoon-preset-adapter";
 import {
   listStudioVrmPhotoPoseLowConfidenceBones,
 } from "./studio-vrm-photo-pose-confidence";
@@ -202,6 +203,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     bodyScale,
     fingerEdits,
     setFingerEdits,
+    effectiveFingerEdits,
     setLighting,
     setLightingTone,
     savedPoses,
@@ -267,7 +269,6 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const pose = findPose(poseId);
     const strippedBones = stripFingerBones(pose.bones);
     const poseFingers = extractStudioVrmFingerRotations(pose.bones, pose.id);
-    const nextYOffset = pose.yOffset ?? 0;
     const nextTranslations = cloneStudioVrmPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
     const before = captureFullState();
     const presetPlan = createStudioVrmPoseApplyPlan({
@@ -290,6 +291,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         : undefined,
     });
     const plan = { ...presetPlan, bones: retargetStudioVrmPresetPose(vrmRef.current, presetPlan.bones, presetPlan.appliedBodyBones) };
+    const nextYOffset = studioVrmPoseHeightOnFloor(vrmRef.current, plan, { floorHeight: rigFloorHeight, clearanceM: pose.clearanceM });
     const after = serializeFullVrmState({
       ...before,
       poseId,
@@ -335,11 +337,14 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const currentVrm = vrmRef.current ?? vrm;
     if (!preset || !currentVrm) return;
     const before = captureFullState();
+    const bones = convertWebtoonPresetToVrmPoseBones(preset, currentVrm);
+    const yOffset = studioVrmPoseHeightOnFloor(currentVrm, {
+      bones, fingerEdits: before.fingerOverrides, poseTranslations: before.poseTranslations,
+    }, { floorHeight: rigFloorHeight, clearanceM: webtoonPresetClearanceM(preset) });
     commitStudioVrmPoseCommand(h, before, serializeFullVrmState({
-      ...before,
-      poseId: `webtoon-${preset.id}`,
-      bones: convertWebtoonPresetToVrmPoseBones(preset, currentVrm),
+      ...before, poseId: `webtoon-${preset.id}`, bones, yOffset,
     }), { releasesPins: true });
+    setCustomYOffset(yOffset);
   }
 
   function handleResetActivePose(): void {
@@ -389,7 +394,13 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     }
 
     const poseId = "photo-scan";
-    const nextYOffset = payload.yOffset ?? before.yOffset;
+    const { poseTranslations } = before;
+    const nextYOffset = payload.yOffset ?? studioVrmPoseHeightOnFloor(currentVrm, {
+      bones: plan.bones, fingerEdits: plan.fingerEdits, poseTranslations,
+    }, {
+      floorHeight: movesStudioVrmLegs(plan.appliedBodyBones) ? rigFloorHeight : before.yOffset
+        - studioVrmPoseHeightOnFloor(currentVrm, { bones: customBones, fingerEdits: effectiveFingerEdits, poseTranslations }),
+    });
     const after = serializeFullVrmState({
       ...before,
       poseId,
@@ -1267,6 +1278,19 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     setCustomYOffset(value);
   }
 
+  /** 자세는 그대로 두고 옮긴 몸만 되돌린다. 높이는 0이 아니라 지금 자세가 바닥에 닿는 곳이 제자리다. */
+  function handleResetPoseTranslations() {
+    const cleared = cloneStudioVrmPoseTranslations(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
+    const shown = { bones: customBones, fingerEdits: effectiveFingerEdits };
+    const yOffset = studioVrmPoseHeightOnFloor(vrmRef.current, shown, {
+      floorHeight: rigFloorHeight,
+      clearanceM: findPoseById(activePoseId)?.clearanceM ?? webtoonPresetClearanceM({ id: activePoseId.replace(/^webtoon-/u, "") }),
+    });
+    setPoseTranslations(cleared);
+    setCustomYOffset(yOffset);
+    if (vrmRef.current) applyPoserVisualState(vrmRef.current, { ...shown, yOffset, poseTranslations: cleared, bodyScale });
+  }
+
   function applyFingerPosePatch(patch: FingerRotationMap, preset?: { side: "left" | "right"; kind: StudioVrmHandPoseType }) {
     const humanoid = vrmRef.current?.humanoid;
     const applicable: FingerRotationMap = {};
@@ -1406,6 +1430,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     handleViewportHandIkDrag,
     handleBoneRotationChange,
     handleYOffsetChange,
+    handleResetPoseTranslations,
     updateFingerCurl,
     applyHandPosePreset,
     handleExpressionSelect,

@@ -977,8 +977,8 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     </span>
                     <input
                       type="range"
-                      min="-0.30"
-                      max="0.30"
+                      min="-1.20"
+                      max="0.60"
                       step="0.01"
                       aria-label="캐릭터 높이 조정 (Y-Offset)"
                       value={customYOffset}

@@ -1,24 +1,26 @@
-import { readFileSync } from "node:fs";
-
-import { VRM, VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { useEffect } from "react";
-import { MathUtils, PerspectiveCamera, Quaternion, Scene, Texture, Vector3 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { MathUtils, PerspectiveCamera, Quaternion, Scene, Vector3 } from "three";
 import { afterEach, expect, vi } from "vitest";
 
 import { useCharacterShaperBinding } from "../character-platform/sculpt-workspace/useCharacterSculptBinding";
 import { useCharacterPlatformWorkbench } from "../character-platform/ui/use-character-platform-workbench";
 import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "./humanoid-bones";
-import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "./studio-vrm-asset-runtime";
+import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
 import { applyRotationToVrm } from "./StudioVrmViewportUtils";
 import { useStudioVrmPoserController } from "./useStudioVrmPoserController";
 
+import type { VRM } from "@pixiv/three-vrm";
 import type { StudioVrmPhotoPoseApplyPayload } from "./StudioVrmPhotoPoseScanner";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
+const library = vi.hoisted((): { character: VRM | null } => ({ character: null }));
+// 창을 열면 앱이 스스로 기본 캐릭터를 부른다. 그 요청에 시험용 캐릭터를 돌려주어 화면과 같은 길로 설치한다.
+vi.mock("./studio-vrm-asset-runtime", async (importOriginal) => ({
+  ...await importOriginal<object>(), loadStudioVrmAsset: async () => library.character,
+}));
 vi.mock("../workspace/local-database-runtime", async (importOriginal) => ({
   ...await importOriginal<object>(),
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
@@ -37,17 +39,6 @@ const SAME_POSE_DEGREES = 0.05;
 
 export type ShownPose = Readonly<Partial<Record<StudioHumanoidBoneName, Quaternion>>>;
 
-async function loadCharacter(file: string) {
-  const loader = new GLTFLoader().register((parser) => new VRMLoaderPlugin(parser));
-  loader.register(() => ({ name: "no-textures", loadTexture: async () => new Texture() }));
-  const gltf = await loader.parseAsync(Uint8Array.from(readFileSync(`apps/web/public/vrm/${file}`)).buffer, "");
-  const vrm: unknown = gltf.userData.vrm;
-  if (!(vrm instanceof VRM)) throw new Error("시험용 캐릭터를 읽지 못했습니다.");
-  if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
-  vrm.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] = vrm.scene.rotation.y;
-  return vrm;
-}
-
 /** 화면의 Actor가 하는 일만 대신한다. 포즈 상태가 바뀌면 모델에 다시 입히고, 몸 방향이 바뀌면 모델을 돌린다. */
 function useActorStandIn(h: StudioVrmPoserHost) {
   const { vrm, customBones, customYOffset, poseTranslations, effectiveFingerEdits, bodyScale, bodyRotation } = h;
@@ -60,7 +51,8 @@ function useActorStandIn(h: StudioVrmPoserHost) {
 const wait = (milliseconds: number) => act(async () => { await new Promise((resolve) => setTimeout(resolve, milliseconds)); });
 
 export async function openStudio({ withDocument, model = "sample.vrm" }: { withDocument: boolean; model?: string }) {
-  const vrm = await loadCharacter(model);
+  const vrm = await loadBundledCharacter(model);
+  library.character = vrm;
   const scene = new Scene();
   scene.add(vrm.scene);
   const callbacks = { open: true, onClose: vi.fn(), onInsert: vi.fn() };
@@ -88,8 +80,7 @@ export async function openStudio({ withDocument, model = "sample.vrm" }: { withD
       last = hook.result.current;
     }
   };
-  await wait(50);
-  act(() => { h().installVrm(vrm, "sample", "sample"); });
+  await waitFor(() => expect(h().status).toBe("ready"), { timeout: 10_000 });
   h().captureRef.current.scene = scene;
   h().captureRef.current.camera = new PerspectiveCamera();
   // 창을 열 때 앱이 맞추는 기본값이다. 이 상태에서는 고른 팔만 움직인다.

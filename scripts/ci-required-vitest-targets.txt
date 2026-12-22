@@ -667,6 +667,7 @@ apps/web/src/domains/creator/catalog/studio-illustration-pack.test.ts
 apps/web/src/domains/creator/catalog/studio-illustration-template-insertion.test.ts
 apps/web/src/domains/creator/character-platform/pose-document/character-pose-host-state.test.ts
 apps/web/src/domains/creator/character-platform/presets/character-part-preset-ink.test.ts
+apps/web/src/domains/creator/character-platform/runtime/character-pose-floor.test.ts
 apps/web/src/domains/creator/character-platform/runtime/character-pose-preset-document.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptArtStyleSection.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOrbitControls.test.tsx
@@ -1183,6 +1184,8 @@ apps/web/src/domains/creator/vrm/studio-vrm-pinned-pose.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-png-worker-client.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-png.worker.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-bake.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.integration.test.tsx
+apps/web/src/domains/creator/vrm/studio-vrm-pose-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-history.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-solver-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts

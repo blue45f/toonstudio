@@ -157,7 +157,7 @@ describe("VRM finger curl polarity", () => {
       const pose = pickNaturalIdlePose(character.id);
       for (const side of ["left", "right"] as const) {
         for (const sign of [-1, 1]) {
-          applyPoseToVrm(vrm, stripFingerBones(pose.bones as PoseBoneMap), pose.yOffset ?? 0);
+          applyPoseToVrm(vrm, stripFingerBones(pose.bones as PoseBoneMap), 0);
           const key = `${side}IndexProximal` as const;
           const patch: FingerRotationMap = { [key]: [0, 0, sign * 0.6] };
           invalidateVrmFingerCurlPolarityCache(vrm);
@@ -171,7 +171,7 @@ describe("VRM finger curl polarity", () => {
           const restored: FingerRotationMap = JSON.parse(JSON.stringify(patch));
           for (let edit = 0; edit < 5; edit += 1) {
             invalidateVrmFingerCurlPolarityCache(vrm);
-            applyPoseToVrm(vrm, stripFingerBones(pose.bones as PoseBoneMap), pose.yOffset ?? 0);
+            applyPoseToVrm(vrm, stripFingerBones(pose.bones as PoseBoneMap), 0);
             applyFingerRotations(vrm, restored);
             expect(eulerDistance(readFingerEuler(vrm, key), calibrated)).toBeLessThan(1e-6);
           }
@@ -187,7 +187,7 @@ describe("VRM finger curl polarity", () => {
       const pose = pickNaturalIdlePose(character.id);
       const bones = stripFingerBones(pose.bones as PoseBoneMap);
       const fingers = extractFingers(pose.bones as PoseBoneMap);
-      applyPoseToVrm(vrm, bones, pose.yOffset ?? 0);
+      applyPoseToVrm(vrm, bones, 0);
       vrm.humanoid?.update();
       vrm.scene.updateMatrixWorld(true);
       const beforeL = tipPalmDot(vrm, "left");
@@ -236,7 +236,7 @@ describe("VRM finger curl polarity", () => {
       const pose = pickNaturalIdlePose(character.id);
       const bones = stripFingerBones(pose.bones as PoseBoneMap);
       const fingers = extractFingers(pose.bones as PoseBoneMap);
-      applyPoseToVrm(vrm, bones, pose.yOffset ?? 0);
+      applyPoseToVrm(vrm, bones, 0);
       applyFingerRotations(vrm, fingers);
       vrm.humanoid?.update();
       vrm.scene.updateMatrixWorld(true);
@@ -262,14 +262,14 @@ describe("VRM finger curl polarity", () => {
       const pose = pickNaturalIdlePose(character.id);
       const bones = stripFingerBones(pose.bones as PoseBoneMap);
       const fingers = extractFingers(pose.bones as PoseBoneMap);
-      applyPoseToVrm(vrm, bones, pose.yOffset ?? 0);
+      applyPoseToVrm(vrm, bones, 0);
 
       applyFingerRotations(vrm, fingers);
       vrm.humanoid?.update();
       vrm.scene.updateMatrixWorld(true);
       const first = readFingerEuler(vrm, "rightIndexProximal");
       for (let i = 0; i < 3; i += 1) {
-        applyPoseToVrm(vrm, bones, pose.yOffset ?? 0);
+        applyPoseToVrm(vrm, bones, 0);
         applyFingerRotations(vrm, fingers);
         vrm.humanoid?.update();
         vrm.scene.updateMatrixWorld(true);

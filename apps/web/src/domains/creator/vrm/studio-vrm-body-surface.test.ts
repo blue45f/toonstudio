@@ -2,39 +2,31 @@
  * 실제 캐릭터의 신발 밑창 · 무릎 · 엉덩이가 바닥에 닿는 높이를 확인한다.
  * 관절 높이로 재면 서 있는 캐릭터가 떠 있다고 나오고, 발목을 바닥에 맞추면 신발이 묻힌다.
  */
-import { readFileSync } from "node:fs";
-import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
-import { BoxGeometry, Group, MathUtils, Mesh, Quaternion, SkinnedMesh, Texture, Vector3 } from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { VRMUtils, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
+import { BoxGeometry, Group, MathUtils, Mesh, Quaternion, SkinnedMesh, Vector3 } from "three";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
-import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "./studio-vrm-asset-runtime";
-import { lowestStudioVrmBodyHeight, sampleStudioVrmBodySurface, studioVrmSoleDrop } from "./studio-vrm-body-surface";
+import {
+  lowestStudioVrmBodyHeight, lowestStudioVrmBodyHeightInPose, sampleStudioVrmBodySurface, studioVrmSoleDrop,
+} from "./studio-vrm-body-surface";
+import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
 import { solveStudioVrmFullBodyIk } from "./studio-vrm-full-body-ik";
 import { planStudioVrmGroundBalance, sampleStudioVrmGroundBalance } from "./studio-vrm-ground-balance";
 import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 import { measureStudioVrmPoseBalance } from "./studio-vrm-pose-balance-sample";
-import { applyPoserVisualState, POSE_PRESETS } from "./studio-vrm-poser-utils";
+import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
+import { applyBodyScale, applyPoserVisualState, POSE_PRESETS } from "./studio-vrm-poser-utils";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
+import { rebuildStudioVrmNormalizedHumanoid } from "./studio-vrm-proportion-vrm-adapter";
 
 const SIDES = ["left", "right"] as const;
 const PRESETS = new Map([...POSE_PRESETS, ...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS].map((preset) => [preset.id, preset]));
 
-async function loadCharacter(file: string): Promise<VRM> {
-  const loader = new GLTFLoader().register((parser) => new VRMLoaderPlugin(parser));
-  loader.register(() => ({ name: "no-textures", loadTexture: async () => new Texture() }));
-  const gltf = await loader.parseAsync(Uint8Array.from(readFileSync(`apps/web/public/vrm/${file}`)).buffer, "");
-  const vrm: VRM = gltf.userData.vrm;
-  if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
-  vrm.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] = vrm.scene.rotation.y;
-  return vrm;
-}
-
 /** 화면과 같은 길로 프리셋을 입힌다. lift는 몸 전체를 더 올리는 높이(m)다. */
 function pose(vrm: VRM, id: string, lift = 0): void {
   const preset = PRESETS.get(id)!;
-  applyPoserVisualState(vrm, { bones: retargetStudioVrmPresetPose(vrm, preset.bones), yOffset: (preset.yOffset ?? 0) + lift });
+  applyPoserVisualState(vrm, { bones: retargetStudioVrmPresetPose(vrm, preset.bones), yOffset: lift });
 }
 
 /** 흔들리는 뼈를 뺀 모든 정점을 스키닝해 구한 가장 낮은 높이. 골라 둔 점으로 잰 값과 견준다. */
@@ -64,12 +56,9 @@ function lowestOfAllVertices(vrm: VRM): number {
 
 const lowest = (vrm: VRM, only?: VRMHumanBoneName) => lowestStudioVrmBodyHeight(sampleStudioVrmBodySurface(vrm), only)!;
 
-beforeAll(() => { vi.stubGlobal("self", globalThis); });
-afterAll(() => { vi.unstubAllGlobals(); });
-
 describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"], ["머리와 발이 큰", "Teddy.vrm"]])("%s 캐릭터의 바닥", (_kind, file) => {
   let vrm: VRM;
-  beforeAll(async () => { vrm = await loadCharacter(file); });
+  beforeAll(async () => { vrm = await loadBundledCharacter(file); });
   afterAll(() => { VRMUtils.deepDispose(vrm.scene); });
 
   const at = (bone: VRMHumanBoneName) => vrm.humanoid.getNormalizedBoneNode(bone)!.getWorldPosition(new Vector3());
@@ -82,6 +71,46 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"], ["머�
       return gap > 1 ? [`${id} ${gap.toFixed(1)}cm`] : [];
     });
     expect(off).toEqual([]);
+  });
+
+  /** 정강이를 늘이거나 되돌린다. 체형을 바꿀 때처럼 캐릭터를 처음 자리에 두고 원본 뼈를 옮긴 뒤 정규화 뼈대를 다시 만든다. */
+  function stretchShins(by: number): void {
+    const facing = vrm.scene.quaternion.clone();
+    vrm.scene.position.set(0, 0, 0);
+    vrm.scene.quaternion.identity();
+    vrm.humanoid.resetNormalizedPose();
+    vrm.humanoid.update();
+    for (const side of SIDES) vrm.humanoid.getRawBoneNode(`${side}Foot`)!.position.multiplyScalar(by);
+    expect(rebuildStudioVrmNormalizedHumanoid(vrm)).toBe(true);
+    vrm.scene.quaternion.copy(facing);
+  }
+
+  it.each([
+    ["앞을 보고 선", { height: 1, width: 1 }, 0, 1], ["키가 크고 좁은 몸을 돌린", { height: 1.3, width: 0.8 }, 2, 1], ["정강이가 긴", { height: 1, width: 1 }, 0, 1.3],
+  ] as const)("%s 캐릭터를 움직이지 않고 다른 자세의 가장 낮은 높이를 잰다", (_kind, scale, turn, shins) => {
+    stretchShins(shins);
+    vrm.scene.rotation.y += turn;
+    pose(vrm, "xp_run", 0.4);
+    applyBodyScale(vrm, scale);
+    const shown = () => {
+      const matrices: number[][] = [];
+      vrm.scene.traverse((node) => matrices.push(node.matrixWorld.toArray()));
+      return matrices;
+    };
+    const before = shown();
+    const others = ["default", "xp_kneel", "xp_sit_floor", "xp_lying_down", "xp_bow_deep"].map((id) => {
+      const rig = createStudioVrmPoseEvaluationRig(vrm);
+      pose(rig, id);
+      return [id, lowestStudioVrmBodyHeightInPose(vrm, rig)!] as const;
+    });
+    expect(shown()).toEqual(before);
+    for (const [id, height] of others) {
+      pose(vrm, id);
+      expect(height, id).toBeCloseTo(lowest(vrm), 3);
+    }
+    applyBodyScale(vrm, { height: 1, width: 1 });
+    vrm.scene.rotation.y -= turn;
+    stretchShins(1 / shins);
   });
 
   it("발바닥이 바닥에 닿은 채 서 있으면 접지 · 균형을 경고하지 않고, 뜨거나 묻히면 알린다", () => {
@@ -134,7 +163,7 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"], ["머�
 
 describe("바닥을 딛는 몸으로 볼 것", () => {
   let vrm: VRM;
-  beforeAll(async () => { vrm = await loadCharacter("sample.vrm"); pose(vrm, "default"); });
+  beforeAll(async () => { vrm = await loadBundledCharacter("sample.vrm"); pose(vrm, "default"); });
   afterAll(() => { VRMUtils.deepDispose(vrm.scene); });
 
   it("까치발로 서면 발끝이 그 발에서 가장 낮은 곳이다", () => {
@@ -145,7 +174,7 @@ describe("바닥을 딛는 몸으로 볼 것", () => {
   });
 
   it("신발이 발이 아니라 종아리에 묶인 캐릭터도 밑창을 찾는다", async () => {
-    const booted = await loadCharacter("MushroomFairy.vrm");
+    const booted = await loadBundledCharacter("MushroomFairy.vrm");
     pose(booted, "default");
     expect(sampleStudioVrmBodySurface(booted).has("leftFoot")).toBe(false);
     const ankle = booted.humanoid.getNormalizedBoneNode("leftFoot")!.getWorldPosition(new Vector3()).y;
@@ -180,7 +209,7 @@ describe("바닥을 딛는 몸으로 볼 것", () => {
   });
 
   it("바닥 아래까지 늘어진 머리카락은 몸을 받치지 않는다", async () => {
-    const longHaired = await loadCharacter("AliciaSolid.vrm");
+    const longHaired = await loadBundledCharacter("AliciaSolid.vrm");
     pose(longHaired, "default");
     const swinging = new Set([...longHaired.springBoneManager!.joints].map((joint) => joint.bone));
     const strands = longHaired.humanoid.getRawBoneNode("head")!.children.filter((bone) => swinging.has(bone));
@@ -198,6 +227,8 @@ describe("바닥을 딛는 몸으로 볼 것", () => {
   it("메시가 없는 리그는 발목을 발로 본다", () => {
     const rig = { scene: new Group(), humanoid: vrm.humanoid };
     expect(lowestStudioVrmBodyHeight(sampleStudioVrmBodySurface(rig))).toBeNull();
+    const bones = createStudioVrmPoseEvaluationRig(vrm);
+    expect(lowestStudioVrmBodyHeightInPose(bones, bones)).toBeNull();
     expect(studioVrmSoleDrop(rig, "leftFoot", 0.1)).toBe(0);
   });
 });

@@ -69,7 +69,8 @@ export type PosePreset = {
   id: string;
   label: string;
   tone: string;
-  yOffset?: number;
+  /** 뛰거나 나는 자세에서 몸의 가장 낮은 곳과 바닥 사이(m). 나머지 자세는 고를 때 캐릭터의 몸을 재서 바닥에 놓는다. */
+  clearanceM?: number;
   bones: PoseBoneMap;
 };
 
@@ -187,7 +188,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "sit",
     label: "앉기",
     tone: "낮은 자세",
-    yOffset: -0.08,
     bones: naturalPose({
       hips: rotate([d(-4), d(2), d(1)]),
       spine: rotate([d(4), d(-1), d(-1)]),
@@ -207,7 +207,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "run",
     label: "걷기",
     tone: "한 걸음",
-    yOffset: -0.07,
     bones: naturalPose({
       hips: rotate([d(-2), d(-3), 0]),
       spine: rotate([d(3), d(2), 0]),
@@ -258,7 +257,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "despair",
     label: "낙담",
     tone: "차분한 저점",
-    yOffset: -0.03,
     bones: naturalPose({
       hips: rotate([d(4), d(1), 0]),
       spine: rotate([d(8), d(-1), d(1)]),
@@ -296,7 +294,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "defense",
     label: "방어",
     tone: "조심스러운 자세",
-    yOffset: 0.01,
     bones: naturalPose({
       hips: rotate([d(-3), d(4), 0]),
       spine: rotate([d(3), d(-4), 0]),
@@ -342,7 +339,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "flying",
     label: "비상",
     tone: "날아오르기",
-    yOffset: 0.14,
+    clearanceM: 0.3,
     bones: naturalPose({
       hips: rotate([d(45), 0, 0]),
       spine: rotate([d(-12), 0, 0]),
@@ -461,7 +458,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "fighting",
     label: "격투",
     tone: "전투 준비 자세",
-    yOffset: -0.01,
     bones: naturalPose({
       hips: rotate([d(-5), d(-10), 0]),
       spine: rotate([d(5), d(8), 0]),
@@ -518,7 +514,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "dance",
     label: "댄스",
     tone: "춤추는 자세",
-    yOffset: -0.01,
     bones: naturalPose({
       hips: rotate([d(-3), d(-8), d(3)]),
       spine: rotate([d(-2), d(6), d(-2)]),
@@ -540,7 +535,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "bow",
     label: "인사",
     tone: "깊은 인사",
-    yOffset: -0.04,
     bones: naturalPose({
       hips: rotate([d(25), 0, 0]),
       spine: rotate([d(15), 0, 0]),
@@ -557,7 +551,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "crouch",
     label: "쪼그림",
     tone: "웅크리기",
-    yOffset: -0.18,
     bones: naturalPose({
       hips: rotate([d(-15), 0, 0]),
       spine: rotate([d(12), 0, 0]),
@@ -599,7 +592,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "shy2",
     label: "수줍음",
     tone: "수줍은 자세",
-    yOffset: 0.01,
     bones: naturalPose({
       hips: rotate([d(2), d(4), 0]),
       spine: rotate([d(3), d(-3), 0]),
@@ -619,7 +611,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "lean",
     label: "기대기",
     tone: "벽에 기대기",
-    yOffset: -0.01,
     bones: naturalPose({
       hips: rotate([d(3), d(-5), d(-4)]),
       spine: rotate([d(-2), d(3), d(2)]),
@@ -654,7 +645,6 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "run2",
     label: "달리기",
     tone: "달리는 자세",
-    yOffset: -0.02,
     bones: naturalPose({
       hips: rotate([d(-6), d(-5), 0]),
       spine: rotate([d(6), d(4), 0]),
@@ -674,7 +664,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "jump",
     label: "점프",
     tone: "점프 자세",
-    yOffset: 0.1,
+    clearanceM: 0.27,
     bones: naturalPose({
       hips: rotate([d(-8), 0, 0]),
       spine: rotate([d(-4), 0, 0]),

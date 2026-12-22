@@ -7,12 +7,16 @@
  */
 
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
+import { resolveWebtoonPresetGroundSpec } from "../scene-3d/studio-webtoon-pose-mannequin-adapter";
 
 import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { CharacterFullBodyPosePreset } from "../scene-3d/studio-3d-advanced-poses-library";
 import type { VRM } from "@pixiv/three-vrm";
 
 const DEG_TO_RAD = Math.PI / 180;
+
+/** 띄울 높이는 데생 인형과 함께 쓰며 등신으로 적혀 있다. 키 160cm · 7등신 캐릭터의 한 등신(m)이다. */
+const HEAD_UNIT_M = 0.23;
 
 /** 프리셋에서 사용하는 VRM 휴머노이드 본 이름 화이트리스트. */
 const WEBTOON_PRESET_VRM_BONES: ReadonlySet<string> = new Set([
@@ -36,6 +40,11 @@ const WEBTOON_PRESET_VRM_BONES: ReadonlySet<string> = new Set([
   "rightLowerLeg",
   "rightFoot",
 ]);
+
+/** 뛰거나 떠 있는 포즈에서 몸의 가장 낮은 곳과 바닥 사이(m). 나머지 포즈는 0이다. */
+export function webtoonPresetClearanceM(preset: Pick<CharacterFullBodyPosePreset, "id">): number {
+  return (resolveWebtoonPresetGroundSpec(preset).clearanceHeads ?? 0) * HEAD_UNIT_M;
+}
 
 /** 프리셋 → VRM PoseBoneMap(rad). 모르는 관절명은 버린다. */
 export function convertWebtoonPresetToVrmPoseBones(

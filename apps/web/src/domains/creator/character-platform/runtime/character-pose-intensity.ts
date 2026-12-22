@@ -12,6 +12,7 @@ import { vrmBonesFaceBack } from "../../vrm/vrm-forward-axis-normalizer";
 import { slerpCharacterQuaternion, type CharacterQuaternion } from "../pose/character-pose";
 import { raisedHandBones } from "./character-raised-hand";
 import { assertCharacterPoseConstraintAdmission } from "./character-pose-constraint-admission";
+import { lowestCharacterPoseHeight, placeCharacterPoseAtHeight } from "./character-pose-floor";
 import { resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
 
 import type { CharacterPoseEdit } from "../sculpt-workspace/character-sculpt-ui-contract";
@@ -124,11 +125,11 @@ export function createCharacterPoseIntensitySession(model: VRM) {
     const percent = current?.percent ?? 100;
     const canTurn = canTurnBody(pose);
     const available = Object.keys(original.bones).some(name => editable(name, held));
-    const presetHeight = canTurn && !held.has("hips") && original.source === "preset"
-      ? findPoseById(original.poseId)?.yOffset ?? 0 : 0;
+    const clearance = original.source === "preset" ? findPoseById(original.poseId)?.clearanceM ?? 0 : 0;
     // VRM 0.x는 왼팔이 -X로 뻗어 있어, 팔을 내리는 방향이 반대다.
     const lowerLeft = vrmBonesFaceBack(model) ? 0.63 : -0.63;
     let neutral: Pose | undefined;
+    let lowest: number | undefined;
 
     const scaledBones = (value: number | "a-pose" | "t-pose" | "reset") => {
       const bones: Record<string, CharacterQuaternion> = { ...original.bones };
@@ -171,11 +172,11 @@ export function createCharacterPoseIntensitySession(model: VRM) {
         }
         applied = value === 100 || (value === "reset" && current)
           ? original : manualPose(pose, scaledBones(value));
-        if (applied !== original && presetHeight) {
-          // 앉기·점프 프리셋의 높이만 함께 줄이고 작가가 직접 옮긴 좌표는 유지한다.
-          const [x, y, z] = original.root.position;
+        if (applied !== original && canTurn && !held.has("hips")) {
+          // 앉은 자세가 펴져도 몸과 바닥 사이는 그대로다. 작가가 직접 띄운 높이는 남고 뛰는 자세의 높이만 함께 준다.
+          lowest ??= lowestCharacterPoseHeight(model, original);
           const factor = typeof value === "number" ? value / 100 : 0;
-          applied = { ...applied, root: { ...applied.root, position: [x, y - presetHeight * (1 - factor), z] } };
+          applied = placeCharacterPoseAtHeight(model, applied, lowest - clearance * (1 - factor));
         }
         if (typeof value === "number" && value !== 100) next = { original, applied, percent: value, locks };
       }

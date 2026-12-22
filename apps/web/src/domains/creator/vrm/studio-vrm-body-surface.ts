@@ -161,21 +161,80 @@ function createSurface(source: StudioVrmBodySurfaceSource, drawn: SurfaceCache["
   return { drawn, vertices, parts };
 }
 
+/** 옷을 갈아입거나 숨기면 겉면이 달라지므로 다시 고른다. */
+function surfaceOf(source: StudioVrmBodySurfaceSource): SurfaceCache {
+  const drawn = drawnBodyMeshes(source.scene);
+  const cached = cachedSurfaces.get(source.scene);
+  if (cached && cached.drawn.length === drawn.length
+    && drawn.every(([mesh, geometry], index) => cached.drawn[index]![0] === mesh && cached.drawn[index]![1] === geometry)) return cached;
+  const surface = createSurface(source, drawn);
+  cachedSurfaces.set(source.scene, surface);
+  return surface;
+}
+
 /**
  * 부위마다 겉면 점을 지금 자세의 장면 좌표로 옮긴다. 부르는 쪽이 자세와 `matrixWorld`를 먼저 맞춰 둔다.
  * 메시가 없는 리그에서는 비어 있다.
  */
 export function sampleStudioVrmBodySurface(source: StudioVrmBodySurfaceSource): StudioVrmBodySurface {
-  const drawn = drawnBodyMeshes(source.scene);
-  let surface = cachedSurfaces.get(source.scene);
-  // 옷을 갈아입거나 숨기면 겉면이 달라지므로 다시 고른다.
-  if (!surface || surface.drawn.length !== drawn.length
-    || drawn.some(([mesh, geometry], index) => surface!.drawn[index]![0] !== mesh || surface!.drawn[index]![1] !== geometry)) {
-    surface = createSurface(source, drawn);
-    cachedSurfaces.set(source.scene, surface);
-  }
+  const surface = surfaceOf(source);
   for (const { mesh, index, point } of surface.vertices) mesh.getVertexPosition(index, point).applyMatrix4(mesh.matrixWorld);
   return surface.parts;
+}
+
+/** 원본 뼈마다, 그 뼈를 움직이는 사람 관절이 지금 자세에서 `posed`의 자세로 옮겨 가는 변환을 구한다. */
+function createPoseMover(vrm: VRM, posed: VRM) {
+  const names = new Map(Object.entries(vrm.humanoid.rawHumanBones).map(([name, bone]) => [bone.node, name as VRMHumanBoneName]));
+  const moves = new Map<Object3D, Matrix4>();
+  const moveOf = (node: Object3D): Matrix4 => {
+    const found = moves.get(node);
+    if (found) return found;
+    const name = names.get(node);
+    const from = name ? vrm.humanoid.getNormalizedBoneNode(name) : node === vrm.scene ? vrm.scene : null;
+    const to = name ? posed.humanoid.getNormalizedBoneNode(name) : node === vrm.scene ? posed.scene : null;
+    // 사람 관절이 아닌 뼈는 부모를 그대로 따라간다.
+    const move = from && to ? from.matrixWorld.clone().invert().premultiply(to.matrixWorld)
+      : node.parent ? moveOf(node.parent) : new Matrix4();
+    moves.set(node, move);
+    return move;
+  };
+  return moveOf;
+}
+
+/**
+ * 화면의 캐릭터를 움직이지 않고, 같은 캐릭터의 뼈대 `posed`가 취한 자세에서 몸의 가장 낮은 높이(m)를 잰다.
+ * 잴 겉면이 없으면 null이다.
+ */
+export function lowestStudioVrmBodyHeightInPose(vrm: VRM, posed: VRM): number | null {
+  vrm.scene.updateMatrixWorld(true);
+  posed.scene.updateMatrixWorld(true);
+  const moveOf = createPoseMover(vrm, posed);
+  const skins = new Map<SkinnedMesh, (Matrix4 | undefined)[]>();
+  const skinOf = (mesh: SkinnedMesh, slot: number): Matrix4 => {
+    let matrices = skins.get(mesh);
+    if (!matrices) skins.set(mesh, matrices = []);
+    const bone = mesh.skeleton.bones[slot]!;
+    return matrices[slot] ??= bone.matrixWorld.clone().premultiply(moveOf(bone))
+      .multiply(mesh.skeleton.boneInverses[slot]!).multiply(mesh.bindMatrix);
+  };
+  const rest = new Vector3();
+  const point = new Vector3();
+  let lowest = Number.POSITIVE_INFINITY;
+  for (const { mesh, index } of surfaceOf(vrm).vertices) {
+    Mesh.prototype.getVertexPosition.call(mesh, index, rest);
+    if (!(mesh instanceof SkinnedMesh)) {
+      lowest = Math.min(lowest, rest.applyMatrix4(mesh.matrixWorld).applyMatrix4(moveOf(mesh)).y);
+      continue;
+    }
+    const { skinIndex, skinWeight } = mesh.geometry.attributes;
+    let height = 0;
+    for (let slot = 0; slot < 4; slot += 1) {
+      const weight = skinWeight!.getComponent(index, slot);
+      if (weight !== 0) height += weight * point.copy(rest).applyMatrix4(skinOf(mesh, skinIndex!.getComponent(index, slot))).y;
+    }
+    lowest = Math.min(lowest, height);
+  }
+  return Number.isFinite(lowest) ? lowest : null;
 }
 
 /** 몸에서 가장 낮은 점의 높이(m). 잴 겉면이 없으면 null이다. */

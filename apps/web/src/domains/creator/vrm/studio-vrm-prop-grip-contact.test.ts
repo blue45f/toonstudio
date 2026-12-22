@@ -155,7 +155,7 @@ describe("VRM prop grip contact", () => {
     const vrm = await load(`apps/web/public/vrm/${file}.vrm`);
     vrm.update(0);
     const idle = pickNaturalIdlePose(model);
-    applyPoseToVrm(vrm, stripFingerBones(idle.bones), idle.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+    applyPoseToVrm(vrm, stripFingerBones(idle.bones), 0, undefined, { skipPalmCorrect: true });
     const metrics = measureVrmPropRigMetrics(vrm);
     const def = propDefById("mic"), item = createPropInstance("mic", "mic");
     if (!def || !item?.rig) throw new Error("마이크 없음");
@@ -239,7 +239,7 @@ describe("VRM prop grip contact", () => {
       if (!def || !item?.rig) throw new Error("스마트폰 기본 장착점이 없습니다.");
       const pair = [item, { ...item, uid: "other", bone: "leftHand" as const }];
       const pose = pickNaturalIdlePose(name);
-      applyPoseToVrm(vrm, stripFingerBones(pose.bones), pose.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+      applyPoseToVrm(vrm, stripFingerBones(pose.bones), 0, undefined, { skipPalmCorrect: true });
       applyFingerRotations(vrm, createAutoGripFingerOverrides(pair, propDefById, metrics));
       correctVrmHangingHandPalmTwist(vrm);
       const passes = createStudioVrmGripContactPasses(vrm, pair, metrics, []);
@@ -297,7 +297,7 @@ describe("VRM prop grip contact", () => {
     const authored = extractStudioVrmFingerRotations(pose.bones, pose.id);
     function captureGrip(mountPose: typeof grip) {
       vrm.humanoid.resetNormalizedPose();
-      applyPoseToVrm(vrm, stripFingerBones(pose.bones), pose.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+      applyPoseToVrm(vrm, stripFingerBones(pose.bones), 0, undefined, { skipPalmCorrect: true });
       applyFingerRotations(vrm, { ...authored, ...mountPose });
       const passes = createStudioVrmGripContactPasses(vrm, items, metrics, []);
       applyFingerRotations(vrm, { ...authored, ...grip });
@@ -329,7 +329,7 @@ describe("VRM prop grip contact", () => {
     const metrics = measureVrmPropRigMetrics(vrm);
     const pose = pickNaturalIdlePose(id);
     for (const side of ["right", "left"] as const) {
-      applyPoseToVrm(vrm, stripFingerBones(pose.bones), pose.yOffset ?? 0, undefined, { skipPalmCorrect: true });
+      applyPoseToVrm(vrm, stripFingerBones(pose.bones), 0, undefined, { skipPalmCorrect: true });
       const bone = `${side}Hand` as const;
       const mug = { ...createPropInstance("mug", "test-handle")!, bone };
       applyFingerRotations(vrm, createAutoGripFingerOverrides([mug], propDefById, metrics));
@@ -398,7 +398,7 @@ describe("VRM prop grip contact", () => {
     const pose = pickNaturalIdlePose(MODEL.id);
     const bones = pose.bones as Record<string, { rotation?: [number, number, number] }>;
 
-    applyPoseToVrm(vrm, stripFingerBones(bones), pose.yOffset ?? 0, undefined, {
+    applyPoseToVrm(vrm, stripFingerBones(bones), 0, undefined, {
       skipPalmCorrect: true,
     });
     const metrics = measureVrmPropRigMetrics(vrm);
