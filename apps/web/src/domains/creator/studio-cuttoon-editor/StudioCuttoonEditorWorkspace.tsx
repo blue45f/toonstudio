@@ -21,6 +21,7 @@ import { StudioCuttoonEditorSessionDialogs } from "./StudioCuttoonEditorSessionD
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { useStudioCompactInspectorOpen } from "../inspector/studio-inspector-route-open";
+import { studioClarityPaneOpener } from "./studio-clarity-pane-opener";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "./studio-cinematic-canvas.css";
@@ -54,8 +55,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
     if (!clarity) return;
     const shouldOpen = typeof next === "function" ? next(clarity.panel === panel) : next;
     if (!shouldOpen) { clarity.close(); return; }
-    const trigger = document.querySelector<HTMLElement>(panel === "layers" ? "[data-studio-clarity-find-tools]" : '[data-studio-clarity-open="pages"]');
-    if (trigger) clarity.reveal(panel, trigger);
+    clarity.reveal(panel, studioClarityPaneOpener(panel));
   };
   const {
     activeSurfaceReviewLocked,
