@@ -1,17 +1,15 @@
 /**
- * 양방향 IP·게임 변환 + 마켓 30초 시착·로열티 + 30초 인터랙티브 가이드 통합 허브.
- * 3개 컬러 탭(`IP·게임 변환` · `마켓 시착·로열티` · `30초 인터랙티브 가이드`)과
- * 5종 생성 스프라이트(`emblem-guide-map`, `emblem-market`, `emblem-community`, `tech-remotion`, `tool-bg3d`)를 전면 적용한다.
+ * 양방향 IP·게임 변환 + 마켓 30초 시착·로열티 허브(탭 두 개).
+ * 작업실 사용법은 여기서 따로 가르치지 않는다. 사용 설명서로 이어 주는 `manual/ManualLearningOrder`가 맡는다.
  */
 
 import { useState, type KeyboardEvent } from "react";
 
 import "./ip-market-guide-hub.css";
-import { InteractiveGuideMissionTabPanel } from "./InteractiveGuideMissionTabPanel";
 import { IpGameTransformTabPanel } from "./IpGameTransformTabPanel";
 import { MarketTryOnBountyTabPanel } from "./MarketTryOnBountyTabPanel";
 
-export type IpMarketGuideHubTabId = "ip-game" | "market-royalty" | "interactive-guide";
+export type IpMarketGuideHubTabId = "ip-game" | "market-royalty";
 
 export interface StudioIpMarketAndInteractiveGuideHubProps {
   readonly initialProjectTitle?: string;
@@ -39,16 +37,9 @@ const HUB_TABS: readonly HubTabSpec[] = [
     subLabelKo: "30초 시착·BOM 100% 정산·POD",
     spritePath: "/assets/studio/vibrant-sprites/emblem-market.webp",
   },
-  {
-    id: "interactive-guide",
-    labelKo: "30초 인터랙티브 가이드",
-    subLabelKo: "5대 체험 미션·단축키 시뮬레이터",
-    spritePath: "/assets/studio/vibrant-sprites/emblem-guide-map.webp",
-  },
 ];
 
 const HEADER_SPRITE_EMBLEMS: readonly { readonly labelKo: string; readonly spritePath: string }[] = [
-  { labelKo: "30초 가이드", spritePath: "/assets/studio/vibrant-sprites/emblem-guide-map.webp" },
   { labelKo: "마켓 시착", spritePath: "/assets/studio/vibrant-sprites/emblem-market.webp" },
   { labelKo: "공동 로열티", spritePath: "/assets/studio/vibrant-sprites/emblem-community.webp" },
   { labelKo: "숏폼·비주얼노벨", spritePath: "/assets/studio/vibrant-sprites/tech-remotion.webp" },
@@ -97,13 +88,13 @@ export function StudioIpMarketAndInteractiveGuideHub({
       <div className="img-hub-inner">
         <header className="img-hub-header">
           <div>
-            <p className="img-hub-kicker">IP TRANSFORMER · LIVE MARKET TRY-ON · 30s INTERACTIVE GUIDE</p>
+            <p className="img-hub-kicker">IP TRANSFORMER · LIVE MARKET TRY-ON</p>
             <h2 id="img-hub-main-title" className="img-hub-title">
-              양방향 IP·게임 변환 · 마켓 30초 시착 · 실전 미션 가이드 허브
+              양방향 IP·게임 변환 · 마켓 30초 시착 허브
             </h2>
             <p className="img-hub-lead">
               웹툰 원고를 웹소설·드라마 프리비즈·Remotion 애니·게임 에셋과 비주얼 노벨로 넘기고,
-              마켓 소재 30초 시착·Rights BOM 100% 공동 정산·30초 체험 가이드까지 한곳에서 바로 실행해요.
+              마켓 소재 30초 시착·Rights BOM 100% 공동 정산까지 한곳에서 바로 실행해요.
             </p>
           </div>
           <div className="img-hub-sprite-ribbon" aria-label="허브 핵심 기능 엠블럼">
@@ -139,7 +130,7 @@ export function StudioIpMarketAndInteractiveGuideHub({
           >
             <strong className="text-xs font-bold text-fg">실시간 작업 상태</strong>
             <p className="img-hub-muted">
-              {statusMessage ?? "탭을 선택해 IP·게임 변환, 30초 마켓 시착·로열티 정산, 30초 체험 미션을 바로 테스트하세요."}
+              {statusMessage ?? "탭을 선택해 IP·게임 변환, 30초 마켓 시착·로열티 정산을 바로 테스트하세요."}
             </p>
           </div>
         </div>
@@ -183,10 +174,8 @@ export function StudioIpMarketAndInteractiveGuideHub({
         >
           {activeTab === "ip-game" ? (
             <IpGameTransformTabPanel projectTitle={projectTitle} onNotify={handleNotify} />
-          ) : activeTab === "market-royalty" ? (
-            <MarketTryOnBountyTabPanel onNotify={handleNotify} />
           ) : (
-            <InteractiveGuideMissionTabPanel onNotify={handleNotify} />
+            <MarketTryOnBountyTabPanel onNotify={handleNotify} />
           )}
         </div>
       </div>

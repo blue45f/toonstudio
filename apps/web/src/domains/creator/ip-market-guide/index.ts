@@ -1,5 +1,5 @@
 /**
- * 양방향 IP·게임 변환 + 마켓 30초 시착·바운티·로열티 + 30초 인터랙티브 가이드 허브 공개 배럴.
+ * 양방향 IP·게임 변환 + 마켓 30초 시착·바운티·로열티 허브 공개 배럴.
  */
 
 export {
@@ -72,28 +72,6 @@ export {
   type ReaderGoodsProposalStatus,
   type TryOnCompareMode,
 } from "./market-tryon-bounty-engine";
-
-export {
-  advanceInteractiveMissionStep,
-  createInteractiveMissionProgress,
-  resolveContextualGuideHint,
-  searchInteractiveShortcutGuide,
-  simulateShortcutOrGestureAction,
-  STUDIO_INTERACTIVE_MISSIONS,
-  STUDIO_SHORTCUT_GESTURE_CATALOG,
-  type ContextualGuideHint,
-  type ContextualGuideInput,
-  type InteractiveMissionProgress,
-  type InteractiveMissionStep,
-  type ShortcutCategoryFilter,
-  type ShortcutGestureEntry,
-  type ShortcutPlatformFilter,
-  type ShortcutSimulationFeedback,
-  type SilentVisualDemoCue,
-  type StudioGuideMissionId,
-  type StudioGuidePageContext,
-  type StudioInteractiveMission,
-} from "./interactive-guide-mission-engine";
 
 export {
   StudioIpMarketAndInteractiveGuideHub,

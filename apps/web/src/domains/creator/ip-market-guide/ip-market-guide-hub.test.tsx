@@ -6,13 +6,11 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  advanceInteractiveMissionStep,
   approveReaderGoodsProposalByCreator,
   buildCrossMediaTransformPlan,
   buildGameAssetExportManifest,
   calculateBomRoyaltySplit,
   calculateReaderGoodsProposalSettlement,
-  createInteractiveMissionProgress,
   createLiveMarketTryOnSession,
   createReaderGoodsProposal,
   CROSS_MEDIA_DIRECTION_CATALOG,
@@ -22,10 +20,6 @@ import {
   MARKET_BOUNTY_PRESETS,
   pledgeToAssetBounty,
   READER_GOODS_PROPOSAL_PRESETS,
-  resolveContextualGuideHint,
-  searchInteractiveShortcutGuide,
-  simulateShortcutOrGestureAction,
-  STUDIO_INTERACTIVE_MISSIONS,
   StudioIpMarketAndInteractiveGuideHub,
   tickLiveMarketTryOnSession,
   unlockLiveMarketTryOnPurchase,
@@ -268,52 +262,6 @@ describe("마켓 30초 시착·BOM 공동 로열티·바운티·POD·독자 역�
   });
 });
 
-describe("30초 인터랙티브 미션·맥락 힌트·단축키 시뮬레이터 (interactive-guide-mission-engine)", () => {
-  it("5대 30초 체험 미션(각 3단계)과 맥락 인식 단일 힌트(딱 1개) 반환 계약을 검증한다", () => {
-    expect(STUDIO_INTERACTIVE_MISSIONS).toHaveLength(5);
-    for (const mission of STUDIO_INTERACTIVE_MISSIONS) {
-      expect(mission.steps).toHaveLength(3);
-      expect(mission.totalDurationSeconds).toBe(30);
-    }
-
-    let progress = createInteractiveMissionProgress("beginner-first-cut");
-    expect(progress.completionPercent).toBe(0);
-    progress = advanceInteractiveMissionStep(progress);
-    expect(progress.completionPercent).toBe(33);
-    progress = advanceInteractiveMissionStep(progress);
-    expect(progress.completionPercent).toBe(67);
-    progress = advanceInteractiveMissionStep(progress);
-    expect(progress.isComplete).toBe(true);
-    expect(progress.completionPercent).toBe(100);
-
-    const bg3dHint = resolveContextualGuideHint({ currentPage: "bg3d-stage" });
-    expect(bg3dHint).not.toBeNull();
-    expect(bg3dHint?.missionId).toBe("bg3d-stage-placement");
-    expect(bg3dHint?.stepOrder).toBe(1);
-
-    const bg3dSteps =
-      STUDIO_INTERACTIVE_MISSIONS.find((m) => m.id === "bg3d-stage-placement")?.steps.map((s) => s.id) ?? [];
-    expect(
-      resolveContextualGuideHint({
-        currentPage: "bg3d-stage",
-        completedStepIds: bg3dSteps,
-      }),
-    ).toBeNull();
-  });
-
-  it("단축키·제스처 실시간 검색과 즉시 시연 피드백을 반환한다", () => {
-    const touchUndo = searchInteractiveShortcutGuide("2지", "touch-ipad");
-    expect(touchUndo.length).toBeGreaterThanOrEqual(1);
-    expect(touchUndo[0]?.id).toBe("sc-undo-2finger");
-
-    const watchHits = searchInteractiveShortcutGuide("워치", "wearable-tv");
-    expect(watchHits.some((item) => item.id === "sc-watch-crown-brush")).toBe(true);
-
-    const feedback = simulateShortcutOrGestureAction("sc-undo-2finger", "touch");
-    expect(feedback?.executedBindingLabel).toContain("두 손가락");
-  });
-});
-
 describe("StudioIpMarketAndInteractiveGuideHub UI 및 스프라이트·정적 위생 계약", () => {
   it("필수 생성 스프라이트 5종이 실제 디스크에 유효한 WebP 파일로 존재한다", () => {
     const baseDir = resolve(process.cwd(), "apps/web/public/assets/studio/vibrant-sprites");
@@ -324,7 +272,7 @@ describe("StudioIpMarketAndInteractiveGuideHub UI 및 스프라이트·정적 �
     }
   });
 
-  it("3개 컬러 탭 전환·30초 시착 잠금 해제·독자 역제안 승인·30초 미션 완주·단축키 시연 UI가 정상 동작한다", () => {
+  it("탭 전환·30초 시착 잠금 해제·독자 역제안 예제 승인이 동작하고 사용법은 따로 가르치지 않는다", () => {
     const onStatusNotice = vi.fn();
     render(<StudioIpMarketAndInteractiveGuideHub onStatusNotice={onStatusNotice} />);
 
@@ -349,23 +297,13 @@ describe("StudioIpMarketAndInteractiveGuideHub UI 및 스프라이트·정적 �
     expect(screen.getByTestId("tryon-unlocked-badge")).toBeTruthy();
 
     const rooftopProposal = screen.getByTestId("reader-proposal-rgp-rooftop-acrylic");
-    fireEvent.click(within(rooftopProposal).getByRole("button", { name: "작가 1클릭 승인" }));
-    expect(within(rooftopProposal).getByText("작가 1클릭 승인 완료 · 제작 예약")).toBeTruthy();
-
-    // 탭 3: 30초 인터랙티브 가이드 + 단축키 시뮬레이터 확인
-    fireEvent.click(screen.getByRole("tab", { name: /30초 인터랙티브 가이드/u }));
-    expect(screen.getByTestId("interactive-guide-mission-panel")).toBeTruthy();
-    expect(screen.getByTestId("contextual-single-coachmark")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "다음 단계 바로 실행" }));
-    expect(
-      within(screen.getByTestId("interactive-guide-mission-panel")).getByText(/33% · 남은 약/u),
-    ).toBeTruthy();
-
-    const simButtons = screen.getAllByRole("button", { name: "지금 시연" });
-    expect(simButtons.length).toBeGreaterThan(0);
-    if (simButtons[0]) fireEvent.click(simButtons[0]);
-    expect(screen.getByTestId("shortcut-simulation-banner")).toBeTruthy();
+    fireEvent.click(within(rooftopProposal).getByRole("button", { name: "승인 흐름 체험" }));
+    expect(within(rooftopProposal).getByText("예제 승인 흐름 완료")).toBeTruthy();
     expect(onStatusNotice).toHaveBeenCalled();
+
+    // 사용법은 사용 설명서가 맡는다. 이 창에는 미션 탭도 단축키 안내도 없다.
+    expect(screen.getAllByRole("tab")).toHaveLength(2);
+    expect(hub.textContent).not.toMatch(/미션|가이드|단축키/u);
   });
 
   it("신규 폴더 내 TSX 원시 색상 및 브라우저 저장소 직접 호출이 0건이고 전 파일 600줄 이하를 지킨다", () => {
@@ -375,7 +313,6 @@ describe("StudioIpMarketAndInteractiveGuideHub UI 및 스프라이트·정적 �
       "IpGameTransformTabPanel.tsx",
       "MarketTryOnBountyTabPanel.tsx",
       "ReaderGoodsProposalCard.tsx",
-      "InteractiveGuideMissionTabPanel.tsx",
     ];
     const allFiles = [
       ...tsxFiles,
@@ -383,8 +320,6 @@ describe("StudioIpMarketAndInteractiveGuideHub UI 및 스프라이트·정적 �
       "ip-game-transformer-engine.ts",
       "market-tryon-bounty-catalog.ts",
       "market-tryon-bounty-engine.ts",
-      "interactive-guide-mission-catalog.ts",
-      "interactive-guide-mission-engine.ts",
       "ip-market-guide-hub.css",
       "index.ts",
     ];

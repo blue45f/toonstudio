@@ -407,38 +407,6 @@
   color: var(--color-fg);
 }
 
-.img-hub-coachmark {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  border: 2px solid var(--img-good);
-  border-radius: 1rem;
-  background-color: color-mix(in oklch, var(--img-good) 10%, var(--color-card));
-  padding: 0.875rem 1rem;
-}
-
-.img-hub-pulse-dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background-color: var(--img-good);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--img-good) 28%, transparent);
-  animation: imgHubPulse 1.6s ease-in-out infinite;
-}
-
-@keyframes imgHubPulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.2);
-    opacity: 0.7;
-  }
-}
-
 .img-hub-code-preview {
   margin: 0;
   max-height: 12rem;
@@ -477,18 +445,6 @@
   background-color: color-mix(in oklch, var(--img-good) 10%, var(--color-card));
 }
 
-.img-hub-kbd {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--color-line);
-  border-radius: 0.45rem;
-  background-color: var(--color-card);
-  padding: 0.15rem 0.45rem;
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: var(--color-fg);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .img-hub-tab,
   .img-hub-btn,
@@ -500,18 +456,13 @@
   .img-hub-btn:active {
     transform: none;
   }
-
-  .img-hub-pulse-dot {
-    animation: none;
-  }
 }
 
 @media (forced-colors: active) {
   .img-hub-shell,
   .img-hub-card,
   .img-hub-tab,
-  .img-hub-btn,
-  .img-hub-coachmark {
+  .img-hub-btn {
     border: 1px solid CanvasText;
   }
 

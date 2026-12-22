@@ -15,12 +15,13 @@ import {
 } from "../growth-story-seed-bridge";
 import { StudioIpMarketAndInteractiveGuideHub } from "../../ip-market-guide";
 import { StudioIpExpansionPanel } from "../../storyworld/StudioIpExpansionPanel";
-import { useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { SharePageButton } from "@/shared/components/share-page-button";
 import { copyText } from "@/shared/lib/copy-text";
 import { getActiveI18nLocale } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import {
   creatorAgePolicy,
@@ -58,6 +59,8 @@ import {
 } from "../growth-ip-shared";
 import { EmptyNote, GrowthField, GrowthSection, Pill } from "../GrowthIpUi";
 import { requestPwaInstallMessage, usePwaInstallSnapshot } from "../pwa-status";
+
+const ManualLearningOrder = lazyRetry(() => import("../../manual/ManualLearningOrder").then((module) => ({ default: module.ManualLearningOrder })), "ManualLearningOrder");
 
 const GROWTH_IP_PATH = "/studio/growth-ip";
 
@@ -565,9 +568,11 @@ export function EducationSection({ state, update, notify, notice }: GrowthSectio
         </div>
       </div>
       <div className="mt-6 border-t border-line pt-6">
+        <Suspense fallback={null}><ManualLearningOrder /></Suspense>
+      </div>
+      <div className="mt-6 border-t border-line pt-6">
         <StudioIpMarketAndInteractiveGuideHub
           initialProjectTitle={state.synopsis.title || "신작 IP 프로젝트"}
-          initialTab="interactive-guide"
           onStatusNotice={notify}
         />
       </div>

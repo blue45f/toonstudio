@@ -249,4 +249,14 @@ describe("CreatorGrowthIpPage", () => {
       "100/100 규격",
     );
   });
+
+  it("교육 단계는 지어낸 연습 대신 사용 설명서의 실제 글로 잇는다", async () => {
+    renderPage();
+    openStep(/교육/u);
+    const order = await screen.findByTestId("manual-learning-order");
+    const education = region(/웹툰 학교·학과/u);
+    expect(education.contains(order)).toBe(true);
+    expect(within(order).getByRole("link", { name: /사용 설명서 전체 보기/u }).getAttribute("href")).toBe("/studio/manual");
+    expect(education.textContent).not.toMatch(/체험 미션|인터랙티브 가이드|단축키 시뮬레이터/u);
+  });
 });
