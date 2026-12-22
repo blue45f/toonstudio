@@ -4,6 +4,7 @@
  *              사실의 출처와 근거 수준은 설계 문서 3.8절에 있다.
  */
 
+import type { ClipRgb } from "./chunked-sqlite-layer-color";
 
 /** 서식 레코드 하나(ID와 길이). 뜻을 모르는 레코드도 목록에 남긴다. */
 export interface ClipTextRecord {
@@ -30,7 +31,7 @@ export interface ClipTextGroup {
   readonly textTruncated: boolean;
   /** 서식 레코드 32: 글꼴 크기(pt). 원본은 100배한 정수다. */
   readonly fontSizePt: number | null;
-  /** 서식 레코드 57: 글꼴 이름과 PostScript 이름. */
+  /** 기본 글꼴의 이름(서식 레코드 31, 없으면 글꼴 목록인 레코드 57의 첫 이름)과 그 글꼴의 PostScript 이름(레코드 57). */
   readonly fontName: string | null;
   readonly fontPostScriptName: string | null;
   /**
@@ -50,6 +51,8 @@ export interface ClipTextGroup {
   readonly records: readonly ClipTextRecord[];
   /** 글자 이미지를 놓는 데 쓰는 서식 레코드(22차 개정, R1). 서식 칸이 없으면 null. */
   readonly layout: ClipTextLayout | null;
+  /** 글자 색·굵기·정렬·줄 간격과 구간 서식(31차 개정, R1·R0). 서식 칸이 없으면 null. */
+  readonly format: ClipTextFormat | null;
   /**
    * CSP가 그려 둔 글자 이미지(레코드 50)의 왼쪽 위를 놓는 캔버스 좌표(22차 개정, R1·R0): 말풍선 중심 + 레코드 42의 왼쪽 위 + 레이어
    * 오프셋(설계 문서 3.8절). 회전·기울기·뒤집기(23차 개정)와 정렬 오프셋(24차 개정)은 CSP의 식대로 더 옮긴다. 이미지가 없거나 자리를 정할
@@ -86,6 +89,86 @@ export interface ClipTextLayout {
   readonly modernLayout: boolean;
   /** 레코드 54의 첫 값: 글자 뒤 배경을 칠하는지(이 코덱은 칠하지 않는다). */
   readonly background: boolean;
+}
+
+/** 값이 걸리는 본문의 구간. 자리는 UTF-16 코드 단위이고 `end`는 들지 않는다. 줄바꿈도 본문에 저장된 그대로(CRLF면 둘로) 센다. */
+export interface ClipTextSpan<T> {
+  readonly start: number;
+  readonly end: number;
+  readonly value: T;
+}
+
+/** 글꼴 구간(레코드 11)의 값. 굵게·기울임은 구간의 값이 묶음의 기본값을 대신한다. */
+export interface ClipTextFontFace {
+  readonly bold: boolean;
+  readonly italic: boolean;
+  /** 이 구간만의 글자 색. null이면 묶음의 색. */
+  readonly color: ClipRgb | null;
+  /** 글자 크기(pt). 백분율로 저장된 크기는 묶음의 크기에 곱했다. null이면 묶음의 크기. */
+  readonly sizePt: number | null;
+  /** 글꼴 이름. null이면 묶음의 글꼴. */
+  readonly name: string | null;
+}
+
+/** 줄 맞춤. 가로쓰기는 왼쪽·오른쪽, 세로쓰기는 위·아래가 `start`·`end`다. 줄마다 첫 글자의 값을 쓴다. */
+export type ClipTextAlign = "start" | "end" | "center";
+
+/**
+ * 줄 간격. `gap`은 글꼴의 줄 높이에 `gapPt`를 더하고, `percent`는 줄 높이에 `percent` ÷ 100을 곱한다. 어느 쪽인지는 본문 첫 글자의
+ * 구간이 글 전체에 정하고, 값은 줄마다 첫 글자의 구간에서 읽는다. 첫 줄에는 쓰지 않는다.
+ */
+export interface ClipTextLineSpace {
+  readonly mode: "gap" | "percent";
+  readonly gapPt: number;
+  readonly percent: number;
+}
+
+/** 글자의 가로·세로 배율(1이 원래 크기). */
+export interface ClipTextScale {
+  readonly horizontal: number;
+  readonly vertical: number;
+}
+
+/** 글자 테두리. 두께의 단위 번호는 캔버스 크기의 단위 번호와 같다(0이 픽셀). */
+export interface ClipTextEdge {
+  readonly width: number;
+  readonly unitCode: number;
+  readonly color: ClipRgb;
+}
+
+/** 구간 서식. 구간이 덮지 않은 글자는 묶음의 기본값을 쓴다. 구간은 저장된 순서(앞에서부터)다. */
+export interface ClipTextSpans {
+  readonly font: readonly ClipTextSpan<ClipTextFontFace>[];
+  readonly align: readonly ClipTextSpan<ClipTextAlign>[];
+  readonly lineSpace: readonly ClipTextSpan<ClipTextLineSpace>[];
+  /** 자간(pt). */
+  readonly letterSpace: readonly ClipTextSpan<number>[];
+  readonly scale: readonly ClipTextSpan<ClipTextScale>[];
+  readonly underline: readonly ClipTextSpan<boolean>[];
+  readonly strikeout: readonly ClipTextSpan<boolean>[];
+  readonly outline: readonly ClipTextSpan<boolean>[];
+  /** 세로쓰기에서 가로로 눕혀 한 칸에 넣는 글자들(縦中横). */
+  readonly horizontalInVertical: readonly ClipTextSpan<boolean>[];
+  /** 읽는 글자(루비). */
+  readonly ruby: readonly ClipTextSpan<string>[];
+}
+
+/** 묶음의 글자 서식: 기본값과 구간 서식. 레코드가 없으면 굵게·기울임·밑줄·취소선은 꺼짐, 정렬은 `start`, 줄 간격은 더하는 값 0이다. */
+export interface ClipTextFormat {
+  /** 레코드 33의 비트 0x1·0x2·0x4·0x8. */
+  readonly bold: boolean;
+  readonly italic: boolean;
+  readonly underline: boolean;
+  readonly strikeout: boolean;
+  /** 레코드 34. 없으면 null. */
+  readonly color: ClipRgb | null;
+  /** 레코드 35. */
+  readonly align: ClipTextAlign;
+  /** 레코드 37. */
+  readonly lineSpace: ClipTextLineSpace;
+  /** 레코드 56. 꺼져 있거나 없으면 null. */
+  readonly edge: ClipTextEdge | null;
+  readonly spans: ClipTextSpans;
 }
 
 /**

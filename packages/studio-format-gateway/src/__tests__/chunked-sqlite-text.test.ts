@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   concatBytes,
-  encodeFontRecordPayload,
+  encodeFontList,
   encodeLengthPrefixed,
   encodeTextAttributes,
   encodeTextRecords,
@@ -27,7 +27,7 @@ describe("parseClipTextLayer: 첫 묶음", () => {
       size: [120, 30],
       corners: [0, 0, 12000, 0, 12000, 3000, 0, -3000],
       extra: [
-        { id: 11, payload: u32le(1, 5, 1250) },
+        { id: 17, payload: u32le(1, 5, 1250) },
         { id: 999, payload: new Uint8Array(3) },
       ],
     });
@@ -56,10 +56,10 @@ describe("parseClipTextLayer: 첫 묶음", () => {
           { id: 42, byteLength: 16 },
           { id: 45, byteLength: 4 },
           { id: 50, byteLength: 4 },
-          { id: 57, byteLength: encodeFontRecordPayload("源ノ角ゴシック JP", "SourceHanSans-Regular").byteLength },
+          { id: 57, byteLength: encodeFontList([{ name: "源ノ角ゴシック JP", postScriptName: "SourceHanSans-Regular" }]).byteLength },
           { id: 63, byteLength: 8 },
           { id: 64, byteLength: 32 },
-          { id: 11, byteLength: 12 },
+          { id: 17, byteLength: 12 },
           { id: 999, byteLength: 3 },
         ],
         layout: {
@@ -74,6 +74,17 @@ describe("parseClipTextLayer: 첫 묶음", () => {
           background: false,
           alignmentMode: 0,
           vertical: false,
+        },
+        format: {
+          bold: false,
+          italic: false,
+          underline: false,
+          strikeout: false,
+          color: null,
+          align: "start",
+          lineSpace: { mode: "gap", gapPt: 0, percent: 100 },
+          edge: null,
+          spans: { font: [], align: [], lineSpace: [], letterSpace: [], scale: [], underline: [], strikeout: [], outline: [], horizontalInVertical: [], ruby: [] },
         },
         imageOrigin: null,
       },
@@ -111,13 +122,14 @@ describe("parseClipTextLayer: 첫 묶음", () => {
       cornersCentipixels: null,
       records: [],
       layout: null,
+      format: null,
       imageOrigin: null,
     });
   });
 
   it("본문이 NULL이고 서식만 있으면 빈 본문의 묶음 하나, 넷 다 NULL이면 묶음이 없다", () => {
     expect(parseClipTextLayer(cells({ attributes: encodeTextAttributes({ balloonIndex: 0 }) })).content.groups.map((group) => [group.text, group.balloonIndex])).toEqual([["", 0]]);
-    expect(parseClipTextLayer(NONE)).toEqual({ content: { groups: [] }, issues: [] });
+    expect(parseClipTextLayer(NONE)).toEqual({ content: { groups: [] }, spanCount: 0, issues: [] });
   });
 
   it("UTF-8이 아닌 본문은 던지지 않고 대체 문자로 푼다", () => {
@@ -291,6 +303,7 @@ describe("parseClipTextLayer: 둘째부터의 묶음", () => {
       cornersCentipixels: null,
       records: [],
       layout: null,
+      format: null,
       imageOrigin: null,
     });
     expect(storyInfo.content.groups[1]!.text).toBe("작가");
@@ -353,11 +366,12 @@ describe("parseClipTextLayer: 잘못된 서식", () => {
   });
 
   it("글꼴 레코드는 길이 필드가 레코드 밖을 가리키면 풀지 않고, 뒤에 남은 바이트는 따지지 않는다", () => {
-    const good = encodeFontRecordPayload("Font", "PS");
+    const good = encodeFontList([{ name: "Font", postScriptName: "PS" }]);
     const cases: Array<[Uint8Array, string | null]> = [
       [good, "Font"],
       [concatBytes(good, Uint8Array.of(9, 9)), "Font"],
       [good.subarray(0, good.byteLength - 1), null],
+      [good.subarray(0, 1), null],
       [good.subarray(0, 3), null],
       [good.subarray(0, 4 + 4 + 1), null],
     ];
@@ -369,7 +383,7 @@ describe("parseClipTextLayer: 잘못된 서식", () => {
   });
 
   it("서식·배열 칸이 BLOB이 아니면 읽지 않고 알리며, 본문 칸이 수이면 빈 본문으로 둔다", () => {
-    const result = parseClipTextLayer({ string: 12, attributes: "not-a-blob", stringArray: 3, attributesArray: 2n });
+    const result = parseClipTextLayer({ string: 12, attributes: "not-a-blob", stringArray: 3, attributesArray: BigInt(2) });
 
     expect(result.content.groups).toHaveLength(1);
     expect(result.content.groups[0]!.text).toBe("");
@@ -383,7 +397,7 @@ describe("parseClipTextLayer: 잘못된 서식", () => {
 });
 
 describe("parseClipTextLayer: 한도", () => {
-  const small: ClipTextLimits = { maxGroupCharacters: 4, maxGroups: 2, maxRecordsPerGroup: 2, maxStringCellBytes: 8, maxAttributesCellBytes: 32, maxArrayCellBytes: 64 };
+  const small: ClipTextLimits = { maxGroupCharacters: 4, maxGroups: 2, maxRecordsPerGroup: 2, maxSpansPerGroup: 2, maxStringCellBytes: 8, maxAttributesCellBytes: 32, maxArrayCellBytes: 64 };
 
   it("본문은 글자 수 한도에서 자르고, 서로게이트 쌍을 반으로 자르지 않는다", () => {
     const [group] = parseClipTextLayer(cells({ string: "abc😀def" }), { ...CLIP_TEXT_LIMITS, maxGroupCharacters: 4 }).content.groups;
@@ -438,7 +452,7 @@ describe("parseClipTextLayer: 한도", () => {
 
 describe("parseClipTextLayer: 경계와 기본 한도", () => {
   it("기본 한도는 설계 문서에 적은 값이다", () => {
-    expect(CLIP_TEXT_LIMITS).toEqual({ maxGroupCharacters: 16_384, maxGroups: 256, maxRecordsPerGroup: 1024, maxStringCellBytes: 65_536, maxAttributesCellBytes: 65_536, maxArrayCellBytes: 1_048_576 });
+    expect(CLIP_TEXT_LIMITS).toEqual({ maxGroupCharacters: 16_384, maxGroups: 256, maxRecordsPerGroup: 1024, maxSpansPerGroup: 4096, maxStringCellBytes: 65_536, maxAttributesCellBytes: 65_536, maxArrayCellBytes: 1_048_576 });
   });
 
   it("기본 묶음 한도 256개와 레코드 한도 1024개의 경계: 같으면 읽고 하나 넘으면 알린다", () => {
@@ -469,7 +483,7 @@ describe("parseClipTextLayer: 경계와 기본 한도", () => {
   });
 
   it("글꼴 레코드의 PostScript 이름이 비어 레코드 끝과 꼭 맞아도 푼다", () => {
-    const result = parseClipTextLayer(cells({ string: "a", attributes: encodeTextRecords([{ id: 57, payload: encodeFontRecordPayload("Font", "") }]) }));
+    const result = parseClipTextLayer(cells({ string: "a", attributes: encodeTextRecords([{ id: 57, payload: encodeFontList([{ name: "Font", postScriptName: "" }]) }]) }));
 
     expect(result.content.groups[0]).toMatchObject({ fontName: "Font", fontPostScriptName: "" });
     expect(result.issues).toEqual([]);

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { clipBalloonArt, type ClipBalloonArt, type ClipBalloonContext } from "./clip-balloon-convert";
 import { clipBalloon, clipBox, clipBrushStyle, clipFaintBrushStyle, clipFillStyle } from "./clip-convert-test-kit";
+import { clipHexColor } from "./clip-element-meta";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 
 /** 이웃한 말풍선과 합쳐지는 주 말풍선과 그 꼬리의 플래그. */
@@ -20,6 +21,7 @@ function art(objects: readonly ClipVectorObject[], context: Partial<ClipBalloonC
       brushStyles: new Map([[1, clipBrushStyle()]]),
       fillStyles: new Map([[1, clipFillStyle()]]),
       budget: createClipVectorBudget(),
+      colorOf: clipHexColor,
       ...context,
     },
     notes,

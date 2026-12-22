@@ -8,7 +8,6 @@ import type { ClipBrushStyle } from "../../../../../../packages/studio-format-ga
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
 import { clipBalloonOutline, clipBalloonOutlinePieces, clipMainBalloons } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-paint";
 import { clipVectorStrokeLine, isClipEraserStyle } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-stroke";
-import { clipHexColor } from "./clip-element-meta";
 import { clipFillShape, type ClipFillContext, type ClipFillShape } from "./clip-fill-convert";
 import { CLIP_PAGE_TOLERANCE, clipInkStroke, simplifyClipInk, type ClipInkStroke } from "./clip-ink";
 
@@ -47,7 +46,7 @@ function balloonOutlines(objects: readonly ClipVectorObject[], mains: readonly C
     const style = brushStyles?.get(outline.brushStyleId);
     // 설정을 찾지 못하면 CSP도 테두리를 그리지 않는다.
     if ((brushStyles !== null && style === undefined) || isClipEraserStyle(style)) return [];
-    const color = clipHexColor(outline.color);
+    const color = context.colorOf(outline.color);
     return pieces[index]!.flatMap((piece) => {
       const line = clipVectorStrokeLine(object, piece, style ?? null, outline.size, { tolerance, maxVertices: MAX_OUTLINE_VERTICES });
       const stroke = line === null ? null : clipInkStroke(line, context);

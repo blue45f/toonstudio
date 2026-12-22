@@ -21,6 +21,7 @@ import type {
   StudioOpenRasterLimits,
 } from "../studio-openraster-interchange";
 import type { PageState } from "./page-state";
+import { STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER } from "./project-file";
 import type { PsdImportResult } from "../studio-psd-import";
 
 export type StudioInterchangeImportChoice = "new-page" | "current-page";
@@ -320,6 +321,18 @@ export async function prepareStudioDocumentInterchangeCommit(
   }
 
   if (pending.kind === "clip") {
+    // 미리보기 이후 선택한 배치와 현재 문서의 요소 수를 함께 검사한다. 숨긴 요소도 저장해야 한다.
+    const importedCount = pending.result.elements.length;
+    const elementCount = importedCount
+      + (options.choice === "current-page" ? options.pages[index].elements.length : 0);
+    if (elementCount > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER) {
+      const guidance = importedCount > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER
+        ? "원본을 여러 파일로 나눠 가져와 주세요."
+        : "새 페이지에 적용하거나 기존 페이지의 요소를 정리해 주세요.";
+      throw new Error(
+        `가져오면 페이지 요소가 ${elementCount.toLocaleString("ko-KR")}개가 되어 저장 한도 ${STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER.toLocaleString("ko-KR")}개를 넘어요. ${guidance}`,
+      );
+    }
     // CLIP 요소는 이미 최종 Studio 요소라 아카이브 적용 런타임을 거치지 않는다.
     const importedHeight = pending.result.canvasHeight;
     let pages: PageState[];

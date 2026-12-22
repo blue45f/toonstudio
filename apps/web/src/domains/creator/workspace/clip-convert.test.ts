@@ -15,11 +15,9 @@ import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import type { DrawEl, El } from "../studio-element-model";
 import {
-  composeClipLayerMaskRgba,
   convertClipDocumentToStudioElements,
   type StudioClipConvertOptions,
   type StudioClipConvertResult,
-  type StudioClipLayerMedia,
 } from "./clip-convert";
 import {
   CLIP_SIZE_BY_PRESSURE,
@@ -32,9 +30,12 @@ import {
   clipIds,
   clipLayer,
   clipStroke,
+  clipTextGroup,
+  clipTextLayout,
   clipVectorList,
   stubEncoder,
 } from "./clip-convert-test-kit";
+import type { StudioClipLayerMedia } from "./clip-layer-picture";
 
 /** 1번 브러시가 굳은 불투명 펜인 문서의 설정. */
 const STYLES = { brushStyles: new Map([[1, clipBrushStyle()]]) };
@@ -198,42 +199,35 @@ describe("convertClipDocumentToStudioElements", () => {
     expect((elements as readonly DrawEl[]).map(({ fill, stroke }) => [fill, stroke])).toEqual([["#000000", "transparent"], ["#ffffff", "transparent"], [undefined, "#000000"]]);
   });
 
-  it("벡터 레이어의 마스크는 붙이지 않고, 실제로 가릴 때만 알린다", async () => {
+  it("글자에는 가리는 것을 적용하지 못한다고, 일부를 가릴 때만 알린다", async () => {
     const extent = { x: 0, y: 0, width: 2, height: 1 };
     const mask = { extent, defaultValue: 255, values: new Uint8Array([255, 255]), storedBlocks: 1, enabled: true };
-    const convertMasked = (layerMask: ClipLayer["mask"], mediaByLayerIndex = new Map<number, StudioClipLayerMedia>()) =>
-      convert(clipDocument([clipLayer({ index: 0, kind: "vector", extent, mask: layerMask, vector: vectorContent([clipStroke([{ x: 0, y: 0 }, { x: 9, y: 0 }])]) })], STYLES), { mediaByLayerIndex });
-    const note = "레이어 마스크는 편집 요소에 적용할 수 없어 가린 부분까지 가져왔어요.";
-    const reasons = async (...input: Parameters<typeof convertMasked>): Promise<readonly string[]> => {
-      const { elements, skipped } = await convertMasked(...input);
-      expect(elements).toHaveLength(1);
-      expect(elements[0]!.maskSrc).toBeUndefined();
-      return skipped.map(({ reason }) => reason);
+    const group = clipTextGroup("안녕", { bounds: { left: 0, top: 0, right: 10, bottom: 10 }, size: null, layout: null, imageOrigin: null });
+    const reasons = async (layerMask: ClipLayer["mask"], around: readonly ClipLayer[] = [], own: Partial<ClipLayer> = {}, media = new Map<number, StudioClipLayerMedia>()): Promise<readonly (string | boolean)[]> => {
+      const text = clipLayer({ index: 0, kind: "text", extent, mask: layerMask, text: { groups: [group] }, ...own });
+      const { elements, skipped } = await convert(clipDocument([text, ...around]), { mediaByLayerIndex: media });
+      const texts = elements.filter(({ type }) => type === "text");
+      return [...texts.map(({ hidden }) => hidden === true), ...skipped.map(({ reason }) => reason).filter((reason) => reason.includes("글자"))];
     };
-    expect(await reasons(null)).toEqual([]);
-    expect(await reasons(mask)).toEqual([]);
-    expect(await reasons({ ...mask, defaultValue: 0 })).toEqual([note]);
-    expect(await reasons({ ...mask, values: new Uint8Array([255, 254]) })).toEqual([note]);
-    expect(await reasons({ ...mask, enabled: false, defaultValue: 0 })).toEqual([]);
-    // 값을 싱크로 받았으면 그 값을 보고, 받지 못했으면 가린다고 본다.
-    expect(await reasons({ ...mask, values: null })).toEqual([note]);
-    expect(await reasons({ ...mask, values: null }, new Map([[0, { mask: { extent, data: new Uint8Array([255, 255]) } }]]))).toEqual([]);
-    expect(await reasons({ ...mask, values: null }, new Map([[0, { mask: { extent, data: new Uint8Array([0, 255]) } }]]))).toEqual([note]);
-  });
+    const cut = "글자에는 마스크나 클리핑을 적용할 수 없어 가린 글자까지 가져왔어요.";
+    const covered = "마스크나 클리핑에 모두 가려진 글자는 숨겨 두었어요.";
+    expect(await reasons(null)).toEqual([false]);
+    expect(await reasons(mask)).toEqual([false]);
+    expect(await reasons({ ...mask, defaultValue: 0 })).toEqual([false, cut]);
+    expect(await reasons({ ...mask, defaultValue: 0, values: new Uint8Array(2) })).toEqual([true, covered]);
+    expect(await reasons({ ...mask, values: new Uint8Array([255, 254]) })).toEqual([false, cut]);
+    expect(await reasons({ ...mask, enabled: false, defaultValue: 0 })).toEqual([false]);
+    // 값을 싱크로 받았으면 그 값을 본다.
+    expect(await reasons({ ...mask, values: null }, [], {}, new Map([[0, { mask: { extent, data: new Uint8Array([255, 255]) } }]]))).toEqual([false]);
+    expect(await reasons({ ...mask, values: null }, [], {}, new Map([[0, { mask: { extent, data: new Uint8Array([0, 255]) } }]]))).toEqual([false, cut]);
 
-  it("클리핑은 요소가 하나인 레이어에만 남긴다", async () => {
-    const convertClipped = (count: number) => {
-      const strokes = Array.from({ length: count }, (_value, index) => clipStroke([{ x: 0, y: index * 9 }, { x: 9, y: index * 9 }]));
-      return convert(clipDocument([clipLayer({ index: 0, kind: "vector", clipToBelow: true, vector: vectorContent(strokes) })], STYLES));
-    };
-    const one = await convertClipped(1);
-    expect(one.elements.map((element) => element.clipBelow)).toEqual([true]);
-    expect(one.skipped).toEqual([]);
-    const several = await convertClipped(3);
-    expect(several.elements.map((element) => element.clipBelow)).toEqual([undefined, undefined, undefined]);
-    expect(several.skipped.map(({ reason }) => reason)).toEqual(["아래 레이어에 맞춰 자르는 클리핑은 요소가 여러 개인 레이어에 적용할 수 없어 빼고 가져왔어요."]);
-    // 옮길 것이 없는 레이어에는 안내할 것도 없다.
-    expect((await convertClipped(0)).skipped).toEqual([]);
+    const folder = clipLayer({ index: 1, kind: "folder", mask: { ...mask, defaultValue: 0 } });
+    expect(await reasons(null, [folder], { parentIndex: 1 })).toEqual([false, cut]);
+    // 빈 폴더에 맞춰 자른 글자는 보이지 않는다.
+    expect(await reasons(null, [clipLayer({ index: 1, kind: "folder" })], { clipToBelow: true, clipBase: 1 })).toEqual([true, covered]);
+    // 글자 하나와 이미지 하나면 Studio의 클리핑으로 이어진다.
+    const base = clipLayer({ index: 1, kind: "raster", extent, pixels: new Uint8Array(8), storedBlocks: 1 });
+    expect(await reasons(null, [base], { clipToBelow: true, clipBase: 1 })).toEqual([false]);
   });
 
   it("벡터 목록이 없으면 그려 둔 이미지로, 이미지도 없으면 건너뜀으로 남긴다", async () => {
@@ -373,43 +367,7 @@ describe("convertClipDocumentToStudioElements", () => {
   });
 
   it("텍스트 묶음을 편집 가능한 텍스트 요소로 바꾼다", async () => {
-    const document = clipDocument([
-      clipLayer({
-        index: 0,
-        kind: "text",
-        text: {
-          groups: [
-            {
-              text: "안녕",
-              textTruncated: false,
-              fontSizePt: 12,
-              fontName: "나눔고딕",
-              fontPostScriptName: null,
-              bounds: { left: 0, top: 0, right: 100, bottom: 20 },
-              balloonIndex: 0,
-              renderedOffscreenId: 0,
-              size: { width: 100, height: 20 },
-              cornersCentipixels: null,
-              records: [],
-              layout: {
-                rotationDegrees: 0,
-                skewXDegrees: 0,
-                skewYDegrees: 0,
-                flipHorizontal: false,
-                flipVertical: false,
-                rendererVersion: 1000,
-                alignmentOffset: false,
-                alignmentMode: 0,
-                vertical: true,
-                modernLayout: false,
-                background: false,
-              },
-              imageOrigin: { x: 50, y: 30 },
-            },
-          ],
-        },
-      }),
-    ]);
+    const document = clipDocument([clipLayer({ index: 0, kind: "text", text: { groups: [clipTextGroup("안녕", { layout: clipTextLayout({ vertical: true }) })] } })]);
     const result = await convertClipDocumentToStudioElements(document, {
       canvasWidth: 1000,
       createId: () => "id-1",
@@ -420,11 +378,12 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.elements[0]).toMatchObject({
       type: "text",
       text: "안녕",
-      x: 50,
+      // 세로쓰기의 폭은 한 줄의 길이다. 가운데 칸이 100×20인 자리의 가운데에 온다.
+      x: 94,
       y: 30,
-      width: 100,
+      width: expect.closeTo(24 * 1.04 + 1, 2) as number,
       fontSize: 12,
-      font: "나눔고딕",
+      font: "'나눔고딕', Pretendard, sans-serif",
       vertical: true,
     });
     expect(result.summary).toMatchObject({ text: 1 });
@@ -507,12 +466,12 @@ describe("convertClipDocumentToStudioElements", () => {
         name: "단색",
         gradient: {
           version: 2,
-          stops: [{ color: { r: 0, g: 128, b: 255, a: 255 }, colorKind: 1, position: 0, positionRaw: 0, curve: [] }],
+          stops: [{ color: { r: 0, g: 128, b: 255, a: 255 }, flags: 1, position: 0, positionRaw: 0, curve: [] }],
           blendMethod: 0,
           luminanceCorrection: null,
           shape: null,
           solidFill: { r: 0, g: 128, b: 255 },
-          extra: null,
+          dither: false,
         },
       }),
     ]);
@@ -527,14 +486,14 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.summary).toMatchObject({ fill: 1 });
   });
 
-  it("맞지 않는 합성 모드는 일반 합성으로 바꾸고 건너뜀으로 기록한다", async () => {
+  it("모르는 합성 모드는 일반 합성으로 바꾸고 건너뜀으로 기록한다", async () => {
     const pixels = new Uint8Array(4 * 4 * 4).fill(255);
     const document = clipDocument([
       clipLayer({
         index: 0,
         kind: "raster",
-        compositeMode: "divide",
-        compositeRaw: 36,
+        compositeMode: "mode-40",
+        compositeRaw: 40,
         extent: { x: 0, y: 0, width: 4, height: 4 },
         pixels,
         storedBlocks: 1,
@@ -548,7 +507,7 @@ describe("convertClipDocumentToStudioElements", () => {
     });
     expect(result.elements[0].blendMode).toBeUndefined();
     expect(result.skipped).toContainEqual(
-      expect.objectContaining({ kind: "합성 모드", reason: expect.stringContaining("나누기") }),
+      expect.objectContaining({ kind: "합성 모드", reason: expect.stringContaining("mode-40") }),
     );
   });
 
@@ -592,24 +551,5 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.skipped.map((entry) => entry.kind)).toEqual(
       expect.arrayContaining(["타임라인", "용지", "작품 정보", "래스터"]),
     );
-  });
-
-  it("마스크 합성은 레이어 크기 버퍼에 기본값과 마스크 값을 놓는다", () => {
-    const layer = clipLayer({
-      index: 0,
-      kind: "raster",
-      extent: { x: 10, y: 10, width: 4, height: 4 },
-      mask: { extent: { x: 11, y: 11, width: 2, height: 2 }, defaultValue: 200, values: new Uint8Array([0, 255, 255, 0]), storedBlocks: 1, enabled: true },
-    });
-    const composed = composeClipLayerMaskRgba(layer, {
-      extent: { x: 11, y: 11, width: 2, height: 2 },
-      data: new Uint8Array([0, 255, 255, 0]),
-    });
-    expect(composed?.width).toBe(4);
-    expect(composed?.height).toBe(4);
-    // (0,0)은 마스크 바깥이라 기본값 200, (1,1)은 마스크 값 0이다.
-    expect(composed?.data[3]).toBe(200);
-    expect(composed?.data[(1 * 4 + 1) * 4 + 3]).toBe(0);
-    expect(composed?.data[(1 * 4 + 2) * 4 + 3]).toBe(255);
   });
 });

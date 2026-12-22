@@ -31,7 +31,7 @@ import {
   type StudioLineSegment,
 } from "./render/studio-radial-line-geometry";
 import { isEffectivelyHidden, type LayerGroup } from "./layer/layers";
-import { clampThumbStroke, downsamplePoints } from "./render/studio-thumbnail-stroke";
+import { clampThumbStroke, downsamplePoints, liftedStrokePath } from "./render/studio-thumbnail-stroke";
 
 export { clampThumbStroke, downsamplePoints };
 
@@ -85,6 +85,8 @@ export interface ThumbElement {
   // draw
   kind?: string;
   mode?: string;
+  pressures?: number[];
+  outlineStroke?: { readonly engine: string };
   // focusLines · speedLines
   lineCount?: number;
   innerRadius?: number;
@@ -741,18 +743,11 @@ function drawNodes(el: ThumbElement, ctx: ThumbBuildContext): ThumbNode[] {
     return [{ kind: "polygon", key: el.id, points, fill, stroke, strokeWidth, transform: null, opacity }];
   }
 
+  const line = { key: el.id, stroke, strokeWidth, transform: null, opacity };
+  const lifted = el.outlineStroke?.engine === "croquis-capsule-outline" ? liftedStrokePath(pts, el.pressures) : null;
+  if (lifted !== null) return [{ ...line, kind: "path", d: lifted, fill: null, dashed: false }];
   // freehand · line · arrow — 다운샘플한 폴리라인(화살촉 등 디테일은 생략).
-  return [
-    {
-      kind: "polyline",
-      key: el.id,
-      points: pointsToSvg(downsamplePoints(pts, 24)),
-      stroke,
-      strokeWidth,
-      transform: null,
-      opacity,
-    },
-  ];
+  return [{ ...line, kind: "polyline", points: pointsToSvg(downsamplePoints(pts, 24)) }];
 }
 
 /** 세그먼트 목록 → 썸네일 path d 문자열(소수 2자리 반올림). */

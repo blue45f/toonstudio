@@ -100,6 +100,11 @@ export function clipFrameArt(objects: readonly ClipVectorObject[], context: Clip
   return { outline: frameOutline(fills.flatMap((fill) => (fill === null ? [] : [fill.points]))), borders: outlines.flat() };
 }
 
+/** 컷 모양의 둘레(페이지 px, x와 y가 번갈아 온다). */
+export function clipFrameRing({ x, y, width, height, points }: ClipFrameOutline): readonly number[] {
+  return (points ?? [0, 0, width, 0, width, height, 0, height]).map((value, index) => value + (index % 2 === 0 ? x : y));
+}
+
 /** 내용을 자르기만 하는 투명한 컷. */
 export function clipFramePanel(outline: ClipFrameOutline, id: string, { name, groupId }: Pick<ClipElementMeta, "name" | "groupId">): El {
   return { id, type: "frame", ...outline, bgColor: "transparent", stroke: "transparent", strokeWidth: 0, noClip: true, name, groupId };

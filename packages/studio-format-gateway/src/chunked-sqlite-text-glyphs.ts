@@ -123,6 +123,11 @@ function transformedShift(frameWidth: number, frameHeight: number, cache: { read
   return { x: roundClipCanvasPixel(matrix.c) + aligned.x + (empty ? 0 : Math.floor(left)), y: roundClipCanvasPixel(matrix.f) + aligned.y + (empty ? 0 : Math.floor(top)) };
 }
 
+/** 묶음에 기울기와 정렬 오프셋을 쓰는지(R1: 판이 1002보다 크고 레코드 66이 1이면 CSP는 쓰지 않는다). */
+export function usesClipTextSkew({ rendererVersion, modernLayout }: ClipTextLayout): boolean {
+  return rendererVersion === null || rendererVersion <= MODERN_VERSION_FLOOR || !modernLayout;
+}
+
 /** 묶음 이미지의 자리. 놓지 않으면 그 까닭(진단 코드와 문구)이다. */
 export type ClipTextImagePlacement =
   | { readonly placed: true; readonly x: number; readonly y: number; readonly balloonMissing: boolean }
@@ -144,8 +149,6 @@ export function placeClipTextImage(group: ClipTextGroup, balloons: readonly Clip
   }
   if (group.bounds === null) return { placed: false, code: "clip-text-image-unplaced", message: "서식 레코드 42(외접 사각형)가 없어 글자 이미지를 놓을 자리를 정할 수 없다" };
   const layout = group.layout;
-  // R1: 판이 1002보다 크고 레코드 66이 1이면 CSP는 기울기와 정렬 오프셋을 쓰지 않는다.
-  const modern = layout !== null && layout.rendererVersion !== null && layout.rendererVersion > MODERN_VERSION_FLOOR && layout.modernLayout;
   let centerX = 0;
   let centerY = 0;
   let balloonMissing = false;
@@ -171,7 +174,7 @@ export function placeClipTextImage(group: ClipTextGroup, balloons: readonly Clip
   const shift =
     layout === null
       ? { x: 0, y: 0 }
-      : transformedShift(group.bounds.right - group.bounds.left, group.bounds.bottom - group.bounds.top, group.size ?? { width: 0, height: 0 }, group.cornersCentipixels, layout, !modern);
+      : transformedShift(group.bounds.right - group.bounds.left, group.bounds.bottom - group.bounds.top, group.size ?? { width: 0, height: 0 }, group.cornersCentipixels, layout, usesClipTextSkew(layout));
   const x = centerX + group.bounds.left + layerOffsetX + shift.x;
   const y = centerY + group.bounds.top + layerOffsetY + shift.y;
   if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y) || Math.abs(x) > MAX_COORDINATE || Math.abs(y) > MAX_COORDINATE) {

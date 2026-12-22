@@ -19,6 +19,8 @@
 import { CLIP_DOCUMENT_LIMITS, type ClipLayerKind, type ClipSqliteColumn, type ClipSqliteValue } from "./chunked-sqlite-document-types";
 import { decodeLegacyLayerNameBytes } from "./legacy-layer-name-decoder";
 
+import type { ClipPreviewColor, ClipRgb } from "./chunked-sqlite-layer-color";
+
 // ---------------------------------------------------------------------------
 // 값 환산
 // ---------------------------------------------------------------------------
@@ -172,6 +174,33 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("LayerColorTypeBlackChecked"),
   numeric("LayerColorTypeWhiteChecked"),
   numeric("TimeLineLayerKeyFrameEnabled"),
+  // 키프레임 변환을 적용하기 전의 그림과 마스크(31차 개정, 3.14절).
+  numeric("TimeLineOriginalMipmap"),
+  numeric("TimeLineRenderOriginalOffsetX"),
+  numeric("TimeLineRenderOriginalOffsetY"),
+  numeric("ResizableOriginalMipmap"),
+  numeric("TimeLineOriginalMaskMipmap"),
+  numeric("TimeLineMaskOriginalOffsetX"),
+  numeric("TimeLineMaskOriginalOffsetY"),
+  // 클리핑 기준을 가르는 표지(31차 개정, 3.15절).
+  numeric("AnimationFolder"),
+  numeric("OutputAttribute"),
+  numeric("DraftLayer"),
+  numeric("SelectAreaLayerInfo"),
+  numeric("AudioLayer"),
+  lengthOf("VoiceSpeakParam"),
+  // 레이어 컬러의 보조 색과 표현색 미리보기(31차 개정, 3.16절).
+  numeric("DrawColorSubRed"),
+  numeric("DrawColorSubGreen"),
+  numeric("DrawColorSubBlue"),
+  numeric("UsePreviewColorType"),
+  numeric("PreviewColorTypeIndex"),
+  numeric("PreviewColorTypeBlackChecked"),
+  numeric("PreviewColorTypeWhiteChecked"),
+  numeric("PreviewColorTypeColorToAlpha"),
+  numeric("PreviewColorTypeApplyOpacity"),
+  numeric("PreviewColorTypeThresholdImage"),
+  numeric("PreviewColorTypeThresholdAlpha"),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -263,6 +292,29 @@ export interface ClipLayerMarkers {
   readonly imageMaterial: boolean;
   readonly frameLine: boolean;
   readonly vectorStroke: boolean;
+  /** `AudioLayer`·`SelectAreaLayerInfo`·`VoiceSpeakParam`이 NULL이 아닌지(31차 개정, R1. R0에는 오디오 레이어만 있다). */
+  readonly audio: boolean;
+  readonly selectionArea: boolean;
+  readonly voice: boolean;
+}
+
+/**
+ * 키프레임 변환을 적용하기 전의 그림과 마스크의 연결(`Mipmap.MainId`)과 오프셋(31차 개정, 설계 문서 3.14절). 렌더 밉맵과 마스크 밉맵에는 변환한 결과가
+ * 든다. 없으면 0이다.
+ */
+export interface ClipLayerOriginal {
+  /** `TimeLineOriginalMipmap`. */
+  readonly mipmap: number;
+  /** `ResizableOriginalMipmap`: 화상 소재의 원본. 키프레임이 없는 화상 소재에도 있다(R0). */
+  readonly materialMipmap: number;
+  /** `TimeLineRenderOriginalOffset{X,Y}`: 원본의 렌더 오프셋. */
+  readonly offsetX: number;
+  readonly offsetY: number;
+  /** `TimeLineOriginalMaskMipmap`. */
+  readonly maskMipmap: number;
+  /** `TimeLineMaskOriginalOffset{X,Y}`: 원본 마스크의 렌더 오프셋. */
+  readonly maskOffsetX: number;
+  readonly maskOffsetY: number;
 }
 
 export interface ClipLayerRow {
@@ -289,7 +341,11 @@ export interface ClipLayerRow {
   readonly renderMipmap: number;
   readonly maskMipmap: number;
   readonly drawColorEnabled: boolean;
-  readonly drawColor: { readonly r: number; readonly g: number; readonly b: number } | null;
+  readonly drawColor: ClipRgb | null;
+  /** `DrawColorSub*`: 레이어 컬러의 보조 색(31차 개정). 열이 없는 파일이 있다. */
+  readonly drawSubColor: ClipRgb | null;
+  /** 켜져 있는 표현색 미리보기(31차 개정). 폴더에는 걸리지 않는다. */
+  readonly previewColor: ClipPreviewColor | null;
   /** `DrawToRenderOffscreenType` 원본 값. 열이 없거나 정수가 아니면 null. 렌더 오프셋 해석(S1과 S2의 어긋남)을 검증할 때 상관을 보려고 노출한다. */
   readonly drawToRenderType: number | null;
   readonly markers: ClipLayerMarkers;
@@ -304,6 +360,11 @@ export interface ClipLayerRow {
   readonly expressionColor: { readonly index: number; readonly black: boolean; readonly white: boolean } | null;
   /** `TimeLineLayerKeyFrameEnabled`가 1인지(애니메이션 키프레임이 켜진 레이어, R0 실측). */
   readonly keyframeEnabled: boolean;
+  readonly original: ClipLayerOriginal;
+  /** `AnimationFolder`가 0이 아닌지: 바로 아래 레이어들이 애니메이션 셀이다. */
+  readonly animationFolder: boolean;
+  /** 출력 속성(31차 개정, R1): 0 보통, 1 밑그림, 그 밖은 특수. `OutputAttribute`가 없으면 옛 열 `DraftLayer`가 0이 아닌지로 정한다. */
+  readonly outputAttribute: number;
   /** 값이 있지만 안전 정수가 아니라 기본값으로 읽은 정수 열의 이름(행 투영이 정한 기본값을 쓴 열). 없으면 빈 배열. */
   readonly invalidColumns: readonly string[];
   /** `LayerVisibility`가 NULL이거나 열이 없어 보임(1)으로 읽었는지. */
@@ -368,6 +429,32 @@ export function projectClipVectorManager(
 }
 
 /**
+ * 켜져 있는 표현색 미리보기. CSP처럼 필요한 열이 하나라도 비었거나 폴더면 없는 것으로 본다. 기준값은 32비트 값의 맨 위 바이트이고, 0이면 1로 읽는다.
+ */
+function projectClipPreviewColor(integer: (column: string) => number | null, isFolder: boolean): ClipPreviewColor | null {
+  const index = integer("PreviewColorTypeIndex");
+  const black = integer("PreviewColorTypeBlackChecked");
+  const white = integer("PreviewColorTypeWhiteChecked");
+  const applyOpacity = integer("PreviewColorTypeApplyOpacity");
+  const imageThreshold = integer("PreviewColorTypeThresholdImage");
+  const alphaThreshold = integer("PreviewColorTypeThresholdAlpha");
+  const isUsed = (integer("UsePreviewColorType") ?? 0) !== 0;
+  const colorToAlpha = (integer("PreviewColorTypeColorToAlpha") ?? 0) !== 0;
+  if (!isUsed || isFolder || (index !== 1 && index !== 2)) return null;
+  if (black === null || white === null || applyOpacity === null || imageThreshold === null || alphaThreshold === null) return null;
+  const threshold = (value: number): number => Math.max(1, value >>> 24);
+  return {
+    mode: index === 1 ? "gray" : "monochrome",
+    black: black !== 0,
+    white: white !== 0,
+    colorToAlpha,
+    applyOpacity: applyOpacity !== 0,
+    imageThreshold: threshold(imageThreshold),
+    alphaThreshold: threshold(alphaThreshold),
+  };
+}
+
+/**
  * 한 행을 `ClipLayerRow`로 환산한다. `MainId`가 없거나 양의 정수가 아니면 null(그 행은 건너뛴다).
  * 값이 없거나 형식이 맞지 않는 열은 기본값을 쓴다: 표시 1, 불투명도 256, 나머지는 0(색·연결 열은 null). 값이 있는데 안전 정수가 아니라
  * 기본값을 쓴 정수 열은 `invalidColumns`에, `LayerVisibility`가 없어 보임으로 읽은 것은 `visibilityMissing`에 남긴다(읽는 쪽이 알린다).
@@ -382,19 +469,22 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
     if (value === null && cell !== null && cell !== undefined) invalid.push(column);
     return value;
   };
-  const red = integer("DrawColorMainRed");
-  const green = integer("DrawColorMainGreen");
-  const blue = integer("DrawColorMainBlue");
-  const drawColor =
-    red !== null && green !== null && blue !== null && red >= 0 && green >= 0 && blue >= 0
+  const layerColor = (name: "DrawColorMain" | "DrawColorSub"): ClipRgb | null => {
+    const red = integer(`${name}Red`);
+    const green = integer(`${name}Green`);
+    const blue = integer(`${name}Blue`);
+    return red !== null && green !== null && blue !== null && red >= 0 && green >= 0 && blue >= 0
       ? { r: colorChannel(red), g: colorChannel(green), b: colorChannel(blue) }
       : null;
+  };
+  const drawColor = layerColor("DrawColorMain");
   // 종류 표지 열이 "있다"고 보는 기준은 이 구현의 가정이다: 열 값은 BLOB 열이면 바이트 길이, 정수 열이면 값 자체이고 0보다 커야 한다. S1은
   // 표지 열이 NULL이 아니면 그 종류라고만 적었으므로, 길이가 0인 BLOB을 그 종류로 보지 않는 것은 출처가 없는 선택이다. 획 연결 열
   // (`VectorNormalStrokeIndex`)만은 NULL이 아니면(0이어도) 획이 있다고 본다(3.3절).
   const exists = (column: string): boolean => (integer(column) ?? 0) > 0;
   const visibilityCell = cells("LayerVisibility");
   const colorTypeIndex = integer("LayerColorTypeIndex");
+  const folder = integer("LayerFolder") ?? 0;
   return {
     id,
     name: readClipText(cells("LayerName"), maxTextCharacters) ?? "",
@@ -405,7 +495,7 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
     composite: integer("LayerComposite") ?? 0,
     clip: integer("LayerClip") ?? 0,
     lock: integer("LayerLock") ?? 0,
-    folder: integer("LayerFolder") ?? 0,
+    folder,
     firstChild: integer("LayerFirstChildIndex") ?? 0,
     next: integer("LayerNextIndex") ?? 0,
     offsetX: integer("LayerOffsetX") ?? 0,
@@ -420,6 +510,8 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
     maskMipmap: integer("LayerLayerMaskMipmap") ?? 0,
     drawColorEnabled: (integer("DrawColorEnable") ?? 0) !== 0,
     drawColor,
+    drawSubColor: layerColor("DrawColorSub"),
+    previewColor: projectClipPreviewColor(integer, (folder & 1) !== 0),
     drawToRenderType: integer("DrawToRenderOffscreenType"),
     markers: {
       text: exists("TextLayerString"),
@@ -429,6 +521,9 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
       imageMaterial: exists("ResizableImageInfo"),
       frameLine: exists("ComicFrameLineMipmap"),
       vectorStroke: isPresent(cells("VectorNormalStrokeIndex")),
+      audio: isPresent(cells("AudioLayer")),
+      selectionArea: isPresent(cells("SelectAreaLayerInfo")),
+      voice: isPresent(cells("VoiceSpeakParam")),
     },
     vectorManager: projectClipVectorManager(cells, integer),
     effectsAttached: integer("LayerEffectAttached") === 1,
@@ -437,6 +532,17 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
         ? null
         : { index: colorTypeIndex, black: (integer("LayerColorTypeBlackChecked") ?? 1) !== 0, white: (integer("LayerColorTypeWhiteChecked") ?? 1) !== 0 },
     keyframeEnabled: integer("TimeLineLayerKeyFrameEnabled") === 1,
+    original: {
+      mipmap: integer("TimeLineOriginalMipmap") ?? 0,
+      materialMipmap: integer("ResizableOriginalMipmap") ?? 0,
+      offsetX: integer("TimeLineRenderOriginalOffsetX") ?? 0,
+      offsetY: integer("TimeLineRenderOriginalOffsetY") ?? 0,
+      maskMipmap: integer("TimeLineOriginalMaskMipmap") ?? 0,
+      maskOffsetX: integer("TimeLineMaskOriginalOffsetX") ?? 0,
+      maskOffsetY: integer("TimeLineMaskOriginalOffsetY") ?? 0,
+    },
+    animationFolder: (integer("AnimationFolder") ?? 0) !== 0,
+    outputAttribute: integer("OutputAttribute") ?? ((integer("DraftLayer") ?? 0) !== 0 ? 1 : 0),
     invalidColumns: invalid.length === 0 ? NO_COLUMNS : invalid,
     visibilityMissing: visibilityCell === null || visibilityCell === undefined,
   };
@@ -469,7 +575,8 @@ const LAYER_TYPE_MASK_BIT = 2;
 
 /**
  * 레이어 종류를 판정한다. 순서는 S1의 판정 표를 따른다(앞선 조건이 먼저 이긴다): 용지(1584) → 작품 정보(800) → 폴더(`LayerFolder` 비트 0) →
- * 텍스트 → 그라데이션·단색 채움 → 색조 보정(필터 정보 또는 `LayerType` 비트 12) → 3D → 화상 소재 → 벡터(`VectorObjectList`에 든 레이어)
+ * 텍스트 → 그라데이션·단색 채움 → 색조 보정(필터 정보 또는 `LayerType` 비트 12) → 오디오(`AudioLayer`, 31차 개정, R1·R0: 3D 레이어처럼
+ * `FirstLayerObject`를 갖는다. S1의 표에 없다) → 3D → 화상 소재 → 벡터(`VectorObjectList`에 든 레이어)
  * → 래스터(`LayerType` 비트 0) → 아무것도 그리지 않은 벡터(`LayerType` 0 + 벡터 획 열)와 옛 목록 열만 쓰는 벡터(`LayerType` 0 + 벡터 관리자,
  * 30차 개정) → 애니메이션 키프레임 레이어(`LayerType` 0 + `TimeLineLayerKeyFrameEnabled` 1, R0 실측: S1의 판정 표에 없다). 어느 것도 아니면
  * `other`.
@@ -485,6 +592,7 @@ export function classifyClipLayer(row: ClipLayerRow, inVectorObjectList: boolean
   if (markers.text) return "text";
   if (markers.fill) return "fill";
   if (markers.filter || (layerType & LAYER_TYPE_FILTER_BIT) !== 0) return "adjustment";
+  if (markers.audio) return "audio";
   if (markers.model3d) return "model3d";
   if (markers.imageMaterial) return "image-material";
   if (inVectorObjectList) return "vector";
@@ -502,7 +610,6 @@ export interface ClipFlatLayer {
   readonly row: ClipLayerRow;
   readonly parentIndex: number | null;
   readonly depth: number;
-  readonly effectiveVisible: boolean;
 }
 
 export interface ClipTreeOptions {
@@ -517,7 +624,6 @@ interface Frame {
   cursor: number;
   readonly parentIndex: number | null;
   readonly depth: number;
-  readonly parentVisible: boolean;
 }
 
 /**
@@ -555,7 +661,7 @@ export function flattenClipLayerTree(
     return ids.reverse();
   };
 
-  const stack: Frame[] = [{ children: collectChildren(root), cursor: 0, parentIndex: null, depth: 0, parentVisible: true }];
+  const stack: Frame[] = [{ children: collectChildren(root), cursor: 0, parentIndex: null, depth: 0 }];
   while (stack.length > 0) {
     const frame = stack[stack.length - 1]!;
     if (frame.cursor >= frame.children.length) {
@@ -569,8 +675,7 @@ export function flattenClipLayerTree(
       return output;
     }
     const index = output.length;
-    const effectiveVisible = frame.parentVisible && (row.visibility & 1) !== 0;
-    output.push({ row, parentIndex: frame.parentIndex, depth: frame.depth, effectiveVisible });
+    output.push({ row, parentIndex: frame.parentIndex, depth: frame.depth });
     if ((row.folder & 1) === 0) {
       if (row.firstChild !== 0) report("clip-layer-children-ignored", `폴더가 아닌 레이어 ${row.id}의 자식 연결은 따라가지 않는다`);
       continue;
@@ -579,7 +684,7 @@ export function flattenClipLayerTree(
       if (row.firstChild !== 0) report("clip-group-depth-exceeded", `폴더 ${row.id}의 중첩이 ${options.maxDepth}단계를 넘어 하위 레이어를 읽지 않는다`);
       continue;
     }
-    stack.push({ children: collectChildren(row), cursor: 0, parentIndex: index, depth: frame.depth + 1, parentVisible: effectiveVisible });
+    stack.push({ children: collectChildren(row), cursor: 0, parentIndex: index, depth: frame.depth + 1 });
   }
   return output;
 }

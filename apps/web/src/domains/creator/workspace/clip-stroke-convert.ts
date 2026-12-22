@@ -8,7 +8,7 @@ import type { ClipBrushStyle } from "../../../../../../packages/studio-format-ga
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
 import { clipVectorPolyline, isClipVectorPathFinite } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-path";
 import { clipVectorStrokeLine, isClipEraserStyle, type ClipVectorStrokeLine } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-stroke";
-import { CLIP_INK_MIN_RADIUS, CLIP_PAGE_TOLERANCE, clipInkStroke, clipPagePath, simplifyClipInk, type ClipInk, type ClipPagePlacement } from "./clip-ink";
+import { CLIP_PAGE_TOLERANCE, clipInkBounds, clipInkStroke, clipPagePath, isClipInkPieceVisible, simplifyClipInk, type ClipInk, type ClipInkBounds, type ClipPagePlacement } from "./clip-ink";
 import { clipInkEraser, eraseClipInk, type ClipEraseBudget, type ClipInkEraser } from "./clip-ink-erase";
 
 /** 문서 하나에서 벡터를 옮길 때 쓸 수 있는 남은 양. */
@@ -67,45 +67,6 @@ const MAX_COORDINATE = 10_000_000;
 const ERASER_DENSITY = 0.5;
 /** 지운 자리를 재는 간격의 최소(페이지 px). */
 const ERASE_STEP = 0.1;
-/** 잘린 조각이 이보다 가늘거나 작으면 버린다(페이지 px, px²). */
-const MIN_PIECE_RADIUS = 0.1;
-const MIN_PIECE_AREA = 0.1;
-
-interface InkBounds {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-  /** 가장 굵은 자리의 반지름. */
-  readonly widest: number;
-}
-
-function inkBounds({ x, y, radius }: ClipInk): InkBounds {
-  let left = Infinity;
-  let top = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
-  let widest = 0;
-  for (let index = 0; index < x.length; index += 1) {
-    const own = radius[index]!;
-    left = Math.min(left, x[index]! - own);
-    top = Math.min(top, y[index]! - own);
-    right = Math.max(right, x[index]! + own);
-    bottom = Math.max(bottom, y[index]! + own);
-    widest = Math.max(widest, own);
-  }
-  return { left, top, right, bottom, widest };
-}
-
-/** 지우개로 잘린 조각이 눈에 보이는 크기인지. */
-function isVisiblePiece({ x, y, radius }: ClipInk, widestBefore: number): boolean {
-  const widest = radius.reduce((most, value) => Math.max(most, value), 0);
-  if (widest < Math.max(CLIP_INK_MIN_RADIUS, Math.min(MIN_PIECE_RADIUS, widestBefore / 4))) return false;
-  let length = 2 * widest;
-  for (let index = 1; index < x.length; index += 1) length += Math.hypot(x[index]! - x[index - 1]!, y[index]! - y[index - 1]!);
-  return length * 2 * widest >= MIN_PIECE_AREA;
-}
-
 /** Studio의 펜으로는 다시 그릴 수 없는 설정인지(끝 모양 그림, 리본, 종이 질감, 부드러운 끝, 이중 브러시, 분사). */
 function hasBrushTexture({ integers, values, dualStyle }: ClipBrushStyle): boolean {
   return (integers.StyleFlag & 0x30) !== 0 || integers.TexturePattern !== 0 || integers.SprayFlag !== 0 || dualStyle !== null || values.Hardness < 0.99;
@@ -125,7 +86,7 @@ function eraserOf(line: ClipVectorStrokeLine, opacity: number, placement: ClipPa
 export async function convertClipStrokes(objects: readonly ClipVectorObject[], context: ClipStrokeContext): Promise<ClipConvertedStrokes> {
   const { scale, brushStyles, budget, pace } = context;
   const notes = new Set<string>();
-  const drawn: { readonly object: ClipVectorObject; readonly density: number; readonly bounds: InkBounds; pieces: readonly ClipInk[] }[] = [];
+  const drawn: { readonly object: ClipVectorObject; readonly density: number; readonly bounds: ClipInkBounds; pieces: readonly ClipInk[] }[] = [];
   let hasEraser = false;
   let eraseLimited = false;
 
@@ -149,7 +110,7 @@ export async function convertClipStrokes(objects: readonly ClipVectorObject[], c
         notes.add(NOTE.erased);
         for (const part of remains) {
           const simple = simplifyClipInk(part);
-          if (isVisiblePiece(simple, stroke.bounds.widest)) rest.push(simple);
+          if (isClipInkPieceVisible(simple, stroke.bounds.widest)) rest.push(simple);
         }
       }
       stroke.pieces = rest;
@@ -181,7 +142,7 @@ export async function convertClipStrokes(objects: readonly ClipVectorObject[], c
     const stroke = clipInkStroke(line, context);
     if (stroke === null) continue;
     const ink = simplifyClipInk(stroke.ink);
-    const bounds = inkBounds(ink);
+    const bounds = clipInkBounds(ink);
     if (!(Math.max(-bounds.left, -bounds.top, bounds.right, bounds.bottom) <= MAX_COORDINATE)) {
       notes.add(NOTE.broken);
       continue;

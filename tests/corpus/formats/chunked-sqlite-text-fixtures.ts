@@ -20,10 +20,23 @@ export function i32le(...values: readonly number[]): Uint8Array {
   return bytes;
 }
 
-function u16le(value: number): Uint8Array {
-  const bytes = new Uint8Array(2);
-  new DataView(bytes.buffer).setUint16(0, value, true);
+/** 부호 없는 16비트 수들. 음수를 주면 `i16`의 비트가 된다. */
+export function u16le(...values: readonly number[]): Uint8Array {
+  const bytes = new Uint8Array(values.length * 2);
+  const view = new DataView(bytes.buffer);
+  values.forEach((value, index) => view.setUint16(index * 2, value, true));
   return bytes;
+}
+
+export function f64le(...values: readonly number[]): Uint8Array {
+  const bytes = new Uint8Array(values.length * 8);
+  const view = new DataView(bytes.buffer);
+  values.forEach((value, index) => view.setFloat64(index * 8, value, true));
+  return bytes;
+}
+
+export function utf16le(text: string): Uint8Array {
+  return u16le(...Array.from({ length: text.length }, (_, index) => text.charCodeAt(index)));
 }
 
 export function concatBytes(...parts: readonly Uint8Array[]): Uint8Array {
@@ -46,11 +59,42 @@ export function encodeTextRecords(records: readonly TextRecordSpec[]): Uint8Arra
   return concatBytes(...records.flatMap((record) => [u32le(record.id, record.payload.byteLength), record.payload]));
 }
 
-/** 레코드 57의 내용: `u16 ?, u16 길이, UTF-8 이름, u16 길이, PostScript 이름`. */
-export function encodeFontRecordPayload(name: string, postScriptName: string, first = 0): Uint8Array {
-  const nameBytes = UTF8.encode(name);
-  const postScriptBytes = UTF8.encode(postScriptName);
-  return concatBytes(u16le(first), u16le(nameBytes.byteLength), nameBytes, u16le(postScriptBytes.byteLength), postScriptBytes);
+export interface TextFontSpec {
+  readonly name: string;
+  readonly postScriptName: string;
+}
+
+/** 레코드 57의 내용: `i16 개수`와 글꼴마다 `i16 길이, UTF-8 이름, i16 길이, PostScript 이름`. */
+export function encodeFontList(fonts: readonly TextFontSpec[]): Uint8Array {
+  const text = (value: string): Uint8Array => {
+    const bytes = UTF8.encode(value);
+    return concatBytes(u16le(bytes.byteLength), bytes);
+  };
+  return concatBytes(u16le(fonts.length), ...fonts.map((font) => concatBytes(text(font.name), text(font.postScriptName))));
+}
+
+export interface TextSpanSpec {
+  readonly start: number;
+  readonly length: number;
+  readonly value: Uint8Array;
+  /** 크기 칸. 적지 않으면 값의 바이트 수다. */
+  readonly size?: number;
+}
+
+/** 구간 레코드의 내용: `i32 개수`와 구간마다 `i32 시작, i32 길이, i32 크기, 값`. */
+export function encodeTextSpans(spans: readonly TextSpanSpec[]): Uint8Array {
+  return concatBytes(i32le(spans.length), ...spans.map((span) => concatBytes(i32le(span.start, span.length, span.size ?? span.value.byteLength), span.value)));
+}
+
+/** 글꼴 구간의 값: `u16 표지, u16 × 3 색, f64 크기, i16 이름 길이`와 UTF-16 이름. */
+export function encodeFontSpan(spec: { readonly flags: number; readonly color?: readonly [number, number, number]; readonly size?: number; readonly name?: string }): Uint8Array {
+  const name = spec.name ?? "";
+  return concatBytes(u16le(spec.flags, ...(spec.color ?? [0, 0, 0])), f64le(spec.size ?? 0), u16le(name.length), utf16le(name));
+}
+
+/** 루비 구간의 값: `i16` 일곱 개(여섯째와 일곱째가 두 글자열의 길이)와 읽는 글자, 글꼴 이름. */
+export function encodeRubySpan(reading: string, fontName = ""): Uint8Array {
+  return concatBytes(u16le(1, 2, 3, 4, 5, reading.length, fontName.length), utf16le(reading), utf16le(fontName));
 }
 
 export interface TextAttributesSpec {
@@ -63,7 +107,7 @@ export interface TextAttributesSpec {
   /** 레코드 50. */
   readonly renderedOffscreenId?: number;
   /** 레코드 57. */
-  readonly font?: { readonly name: string; readonly postScriptName: string };
+  readonly font?: TextFontSpec;
   /** 레코드 63. */
   readonly size?: readonly [number, number];
   /** 레코드 64(x, y 네 쌍). */
@@ -78,7 +122,7 @@ export function encodeTextAttributes(spec: TextAttributesSpec): Uint8Array {
   if (spec.bounds !== undefined) records.push({ id: 42, payload: i32le(...spec.bounds) });
   if (spec.balloonIndex !== undefined) records.push({ id: 45, payload: u32le(spec.balloonIndex) });
   if (spec.renderedOffscreenId !== undefined) records.push({ id: 50, payload: u32le(spec.renderedOffscreenId) });
-  if (spec.font !== undefined) records.push({ id: 57, payload: encodeFontRecordPayload(spec.font.name, spec.font.postScriptName) });
+  if (spec.font !== undefined) records.push({ id: 57, payload: encodeFontList([spec.font]) });
   if (spec.size !== undefined) records.push({ id: 63, payload: i32le(...spec.size) });
   if (spec.corners !== undefined) records.push({ id: 64, payload: i32le(...spec.corners) });
   records.push(...(spec.extra ?? []));
