@@ -69,6 +69,20 @@ describe("studio quality inspection", () => {
     );
   });
 
+  it("클리핑 묶음의 기준이 숨겨지면 묶음의 모든 레이어를 알린다", () => {
+    const image = (id: string, extra: Partial<Extract<El, { type: "image" }>> = {}): El => ({
+      id, type: "image", src: "data:image/png;base64,AA==", x: 0, y: 0, width: 100, height: 100, rotation: 0, ...extra,
+    });
+    const orphans = (elements: readonly El[]) => inspectStudioQuality({ pages: [page(elements)] }, { textMeasurer: deterministicMeasurer })
+      .issues.filter((issue) => issue.code === "ORPHAN_CLIPPING_LAYER").map((issue) => issue.elementId).sort();
+    const run = [image("shade", { clipBelow: true }), image("light", { clipBelow: true })];
+
+    expect(orphans([image("ink"), ...run])).toEqual([]);
+    // 둘째 레이어의 바로 아래에는 보이는 레이어가 있다. 그래도 자를 기준은 숨긴 레이어다.
+    expect(orphans([image("ink", { hidden: true }), ...run])).toEqual(["light", "shade"]);
+    expect(orphans(run)).toEqual(["light", "shade"]);
+  });
+
   it("reports damaged document identities, geometry, and missing raster sources", () => {
     const elements = [
       {

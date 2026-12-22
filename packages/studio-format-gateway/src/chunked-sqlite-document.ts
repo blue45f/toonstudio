@@ -85,7 +85,8 @@ import {
 } from "./chunked-sqlite-pixels";
 import { readClipLayerTexts } from "./chunked-sqlite-text";
 import { decodeClipTextLayerPixels, placeClipTextImage, type ClipTextLayerTarget } from "./chunked-sqlite-text-glyphs";
-import { readClipLayerVectors } from "./chunked-sqlite-vector";
+import { hideClipLayers, readClipTimeline } from "./chunked-sqlite-timeline";
+import { readClipLayerVectors, type ClipVectorChunkLookup } from "./chunked-sqlite-vector";
 import { openRasterSha256Hex } from "./openraster";
 
 export type * from "./chunked-sqlite-document-types";
@@ -345,12 +346,20 @@ export async function importChunkedSqliteDocument(
     }
     const vectorIds = await readClipVectorLayerIds(ctx);
 
-    const flat = flattenClipLayerTree(rows, canvas.rootFolderId, { maxLayers: limits.maxLayers, maxDepth: limits.maxGroupDepth }, (code, message) => {
+    const tree = flattenClipLayerTree(rows, canvas.rootFolderId, { maxLayers: limits.maxLayers, maxDepth: limits.maxGroupDepth }, (code, message) => {
       warnings.add("semantic", code, message);
     });
-    if (rows.size - 1 > flat.length) {
-      warnings.add("semantic", "clip-layer-unreachable", `루트에서 닿지 않는 Layer 행 ${rows.size - 1 - flat.length}개는 읽지 않았다`);
+    if (rows.size - 1 > tree.length) {
+      warnings.add("semantic", "clip-layer-unreachable", `루트에서 닿지 않는 Layer 행 ${rows.size - 1 - tree.length}개는 읽지 않았다`);
     }
+    const external: ClipVectorChunkLookup = (externalId) => {
+      const block = externals.get(clipExternalKey(externalId));
+      if (block !== undefined) return { kind: "found", data: bytes.subarray(block.dataOffset, block.dataOffset + block.dataLength) };
+      return { kind: externalsComplete ? "absent" : "missing" };
+    };
+    // 31차 개정(R1·R0): 애니메이션 폴더의 셀과 구간 밖의 레이어 가운데 CSP가 현재 프레임에 그리지 않는 것을 가른다.
+    const timeline = await readClipTimeline(ctx, unsupported, tree, external, { pace });
+    const flat = hideClipLayers(tree, timeline.hidden);
 
     const kinds = flat.map((entry) => classifyClipLayer(entry.row, vectorIds.has(entry.row.id)));
     const outcomes: ClipLayerPixelOutcome[] = flat.map(() => emptyClipLayerPixelOutcome());
@@ -378,11 +387,7 @@ export async function importChunkedSqliteDocument(
       unsupported,
       canvas.id,
       flat.flatMap((entry, index) => (entry.row.vectorManager !== null ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
-      (externalId) => {
-        const block = externals.get(clipExternalKey(externalId));
-        if (block !== undefined) return { kind: "found", data: bytes.subarray(block.dataOffset, block.dataOffset + block.dataLength) };
-        return { kind: externalsComplete ? "absent" : "missing" };
-      },
+      external,
       { pace, pointDetails: options.vectorPointDetails === true },
     );
     // 28차 개정(R1·R0): 요청하면 벡터 객체가 가리키는 브러시 설정을 CSP처럼 관리자 사슬에서 찾아 싣는다(29차 개정: 관리자 행은 Canvas가 가리킨다).
@@ -451,6 +456,8 @@ export async function importChunkedSqliteDocument(
         adjustment: adjustments.get(index) ?? null,
         effects: effects.get(index) ?? null,
         gradient: gradients.get(index) ?? null,
+        timeline: timeline.items.get(index) ?? null,
+        timelineHidden: timeline.hidden.has(index),
       }),
     );
     return {
@@ -465,6 +472,7 @@ export async function importChunkedSqliteDocument(
       source: { byteLength: bytes.byteLength, sha256 },
       brushStyles,
       fillStyles,
+      timeline: timeline.timeline,
     };
   } finally {
     try {
@@ -537,7 +545,7 @@ function buildLayer(
   index: number,
   kind: ClipLayerKind,
   outcome: ClipLayerPixelOutcome,
-  { text, vector, adjustment, effects, gradient }: Pick<ClipLayer, "text" | "vector" | "adjustment" | "effects" | "gradient">,
+  { text, vector, adjustment, effects, gradient, timeline, timelineHidden }: Pick<ClipLayer, "text" | "vector" | "adjustment" | "effects" | "gradient" | "timeline" | "timelineHidden">,
 ): ClipLayer {
   const { row } = entry;
   const opacityRaw = row.opacity;
@@ -552,6 +560,8 @@ function buildLayer(
     uuid: row.uuid,
     visible: (row.visibility & 1) !== 0,
     effectiveVisible: entry.effectiveVisible,
+    timeline,
+    timelineHidden,
     visibilityRaw: row.visibility,
     editLocked: (row.lock & LOCK_EDIT_BIT) !== 0,
     transparencyLocked: (row.lock & LOCK_TRANSPARENCY_BIT) !== 0,

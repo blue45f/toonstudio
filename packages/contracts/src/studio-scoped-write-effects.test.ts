@@ -53,6 +53,21 @@ describe("명시 매핑 구역과 기존 전체 편집 ACL의 공존", () => {
     const clipped = { ...stroke, clipBelow: true }, before = document([outside, clipped, frame]);
     expect(() => admit(document([{ ...outside, opacity: 0.5 }, clipped, frame]), false, emptyContext, before)).toThrow();
   });
+  it("클리핑 묶음에서는 묶음의 기준을 바꾸는 미매핑 변경만 막는다", () => {
+    const frameTarget = { ...target, definition: { ...target.definition, layerId: null,
+      entities: [{ kind: "stroke" as const, id: "own" }] } };
+    const base = { ...outside, id: "base", noClip: true }, middle = { ...base, id: "middle", clipBelow: true };
+    const clipped = { ...stroke, groupId: "outside-layer", clipBelow: true };
+    const project = (elements: readonly unknown[]) => projectStudioScopedAuthoringDocument(document([...elements, frame]));
+    const change = (elements: readonly unknown[]) => admitStudioScopedWriteEffects({
+      before: project([base, middle, clipped]), after: project(elements), context: emptyContext, targets: [],
+      ownership: new Map([["stroke:own", "target"]]), mappedFull: { controlledTargets: [frameTarget] } });
+    // 가운데 요소의 그림은 그 위 요소를 자르지 않는다.
+    expect(change([base, { ...middle, opacity: 0.5 }, clipped]).targetIds).toEqual([]);
+    expect(() => change([{ ...base, opacity: 0.5 }, middle, clipped])).toThrow();
+    // 가운데 요소의 클리핑을 끄면 그 요소가 새 기준이 된다.
+    expect(() => change([base, { ...middle, clipBelow: false }, clipped])).toThrow();
+  });
   it("미매핑 페이지 추가는 허용하고 읽기 전용 매핑에 영향을 주는 전역 크기 변경은 막는다", () => {
     const before = document(), after = { ...before, pagesList: [...before.pagesList,
       { id: "outside-page", canvasH: 100, elements: [{ ...outside, id: "another" }], groups: [{ id: "outside-layer" }] }] };

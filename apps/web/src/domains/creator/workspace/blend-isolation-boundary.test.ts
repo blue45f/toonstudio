@@ -69,7 +69,17 @@ describe("blend modes composite once per element", () => {
     const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
     // `source-in` must stay a child of ClipMaskGroup so it intersects the mask sibling rather than
     // the whole layer. Isolation fixes the repetition; it must not relocate the operand.
-    expect(viewport).toContain('renderWithOwnMask({ compositeOverride: "source-in" })');
-    expect(viewport).toContain("<ClipMaskGroup key={el.id} cacheKey={ck}>");
+    expect(viewport).toMatch(/\{mask\.node\}\s+\{renderWithOwnMask\(el, idx, \{ asMask, compositeOverride: "source-in" \}\)\}\s+<\/ClipMaskGroup>/u);
+  });
+
+  it("클리핑한 요소의 합성 모드는 자른 결과를 겹치는 바깥 그룹에 건다", () => {
+    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
+    // 안쪽 자리는 source-in이 차지한다. 바깥 그룹에도 걸지 않으면 곱하기 그림자를 클리핑한 순간 일반 합성으로 그려진다.
+    expect(viewport).toMatch(/<ClipMaskGroup key=\{el\.id\}[^>]*\}\s+composite=\{\(compositeOverride \?\? studioElementComposite\(el\)\) as GlobalCompositeOperation\}>/u);
+  });
+
+  it("클리핑 기준은 자기 마스크까지 적용한 그림으로 자른다", () => {
+    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
+    expect(viewport).toContain('renderWithOwnMask(base.element, base.index, { asMask: true, compositeOverride: "source-over" })');
   });
 });

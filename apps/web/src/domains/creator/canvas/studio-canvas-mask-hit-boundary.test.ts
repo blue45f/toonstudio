@@ -75,10 +75,11 @@ describe("Studio canvas mask hit isolation boundary", () => {
       "const masterUnderlay =",
       "return (\n                  <>",
     );
+    // 문서 마스터·쪽 마스터의 밑그림과 이미지의 자기 마스크는 언제나 사본이다.
     const maskCloneCalls =
-      composite.match(/renderEl\([^)]*,\s*\{\s*asMask:\s*true\s*\}\)/gu) ?? [];
+      composite.match(/renderEl\((?:[^()]|\([^()]*\))*,\s*\{\s*asMask:\s*true\s*\}\)/gu) ?? [];
 
-    expect(maskCloneCalls).toHaveLength(4);
+    expect(maskCloneCalls).toHaveLength(3);
     expect(composite).toContain(
       "renderEl(mel, mIdx, { asMask: true })",
     );
@@ -86,28 +87,31 @@ describe("Studio canvas mask hit isolation boundary", () => {
       "renderEl(pel, pIdx, { asMask: true })",
     );
     expect(composite).toContain(
-      "renderEl(maskEl, idx, { asMask: true })",
+      "renderEl(studioLayerMaskElement(el, el.maskSrc), idx, { asMask: true })",
     );
+    // 클리핑 기준의 사본은 기준의 자기 마스크까지 적용해 그리고, 두 겹 모두 입력을 받지 않는다.
     expect(composite).toContain(
-      "renderEl(base, idx - 1, { asMask: true })",
+      'renderWithOwnMask(base.element, base.index, { asMask: true, compositeOverride: "source-over" })',
     );
     // The sandwich content must be `source-in` unconditionally. It used to inherit the caller's
     // composite, so on the plain (non-clipBelow) branch it rendered `source-over`, covered its
     // mask sibling instead of being clipped by it, and painting on the mask changed nothing.
     expect(composite).toContain(
-      'const content = renderEl(el, idx, { ...opts, asMask, compositeOverride: "source-in" })',
+      'renderEl(el, idx, { ...opts, compositeOverride: "source-in" })',
     );
     expect(composite).toContain(
-      "if (!maskOn) return renderEl(el, idx, { ...opts, asMask })",
+      "if (el.type !== \"image\" || !el.maskSrc || !shouldApplyLayerMask(el)) return renderEl(el, idx, opts)",
     );
-    expect(composite).not.toContain("const content = renderEl(el, idx, opts)");
     expect(composite).toContain(
-      'renderWithOwnMask({ compositeOverride: "source-in" })',
+      'renderWithOwnMask(el, idx, { asMask, compositeOverride: "source-in" })',
     );
     // The caller's intent survives on the cached sandwich root: clipBelow's source-in keeps
     // clipping to the layer below, and a masked layer's blend mode is not silently dropped.
-    expect(composite).toContain("const sandwichComposite = (opts.compositeOverride ??");
-    expect(composite).toContain("composite: sandwichComposite");
+    expect(composite).toContain(
+      "composite={(opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation}",
+    );
+    // 마스크 사본에는 레이어 마스크의 주인 표시를 달지 않는다. PSD 내보내기와 장면 저장이 이 표시로 노드를 찾는다.
+    expect(composite).toContain("layerMaskOwnerId={opts.asMask ? undefined : el.id}");
   });
 });
 
