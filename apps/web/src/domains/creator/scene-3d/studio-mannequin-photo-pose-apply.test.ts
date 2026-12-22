@@ -173,6 +173,23 @@ describe("createStudioMannequinPhotoPoseApplyPlan", () => {
     expect(hasSufficientStudioMannequinPhotoJoints(partial.appliedJoints, "arms", 6)).toBe(false);
   });
 
+  it("앞 포즈에서 올린 어깨는 팔과 함께 쉬는 자세로 되돌리되, 읽은 관절로 세지 않는다", () => {
+    const currentPose = {
+      joints: { leftShoulder: [0, 0, 0.3] as const, rightShoulder: [0, 0, -0.3] as const },
+      pelvisOffset: [0, 0, 0] as const,
+    };
+    const plan = createStudioMannequinPhotoPoseApplyPlan({ currentPose, mediaPipeLandmarks: mediaPipeBody() });
+    expect(plan.pose.joints.leftShoulder?.map(Math.abs) ?? [0, 0, 0]).toEqual([0, 0, 0]);
+    expect(plan.pose.joints.rightShoulder?.map(Math.abs) ?? [0, 0, 0]).toEqual([0, 0, 0]);
+    expect(plan.appliedJoints).not.toContain("leftShoulder");
+    expect(plan.appliedJoints).not.toContain("rightShoulder");
+
+    // 보이지 않는 팔은 어깨까지 그대로 둔다.
+    const hidden = mediaPipeBody().map((point, index) => index === 13 ? { ...point, visibility: 0 } : point);
+    const oneArm = createStudioMannequinPhotoPoseApplyPlan({ currentPose, mediaPipeLandmarks: hidden });
+    expect(oneArm.pose.joints.leftShoulder?.[2]).toBeCloseTo(0.3);
+  });
+
   it("fails closed for malformed MediaPipe landmark packets without replacing the current pose", () => {
     const currentPose = {
       joints: { head: [0.1, 0, 0] as const },

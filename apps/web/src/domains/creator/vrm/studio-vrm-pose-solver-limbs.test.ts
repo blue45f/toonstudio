@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
 import { POSE_LM, solvePoseToVrmBones, type BoneEulerMap, type PoseLandmark } from "./studio-vrm-pose-solver";
+import { WEBCAM_BODY_BONES } from "./StudioVrmPoserTypes";
 
 type Side = "left" | "right";
 const DEG = Math.PI / 180;
@@ -147,6 +148,21 @@ describe("pose solver — 팔꿈치·무릎이 접히는 축과 발", () => {
       expect({ bend, jump: apart(previous, next) < 6 }).toEqual({ bend, jump: true });
       previous = next;
     }
+  });
+
+  it("팔을 잰 기준인 어깨와 윗가슴은 쉬는 자세로 되돌리고, 보이지 않는 팔의 어깨는 정하지 않는다", () => {
+    const bones = solvePoseToVrmBones(landmarksOf({ arm: { left: [turn(25, -20, -65), 95] } }), options);
+    expect(apart(solved(bones, "leftShoulder"), STRAIGHT)).toBe(0);
+    expect(apart(solved(bones, "upperChest"), STRAIGHT)).toBe(0);
+    expect(bones.rightShoulder).toBeUndefined();
+  });
+
+  it("솔버가 움직이는 몸 관절은 모두 웹캠이 놓쳤을 때 돌아갈 자리를 갖는다", () => {
+    const seen = solvePoseToVrmBones(landmarksOf({
+      arm: { left: [turn(0, 0, -60), 60], right: [turn(0, 0, 60), 60] },
+      leg: { left: [STRAIGHT, 20, STRAIGHT], right: [STRAIGHT, 20, STRAIGHT] },
+    }), options);
+    expect([...WEBCAM_BODY_BONES].sort()).toEqual(Object.keys(seen).sort());
   });
 
   it("왼쪽과 오른쪽을 거울처럼 다룬다", () => {

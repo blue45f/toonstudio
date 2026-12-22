@@ -319,7 +319,8 @@ export function solvePoseToVrmBones(
 
   // ── 토르소(척추/가슴) 기울임·비틀림 ─────────────────────────────
   // 골반중심 → 어깨중심이 상체의 위 방향이고, 어깨선은 그 축 둘레의 비틀림만 정한다. 골반 상대 회전을 감쇠해
-  // 척추 6 : 가슴 4 로 나눈다(같은 축이라 둘을 합치면 정확히 감쇠한 회전이다). 팔은 이 가슴 프레임 상대로 푼다.
+  // 척추 6 : 가슴 4 로 나눈다(같은 축이라 둘을 합치면 정확히 감쇠한 회전이다). 팔은 이 가슴 프레임 상대로 푼다. 그 사이의
+  // 윗가슴과 어깨는 쉬는 자세로 되돌린다 — 앞 포즈에서 들어 올린 어깨가 남으면 팔이 그만큼 틀어진다.
   let torsoWorld: THREE.Quaternion | undefined;
   if (visOk(POSE_LM.leftShoulder, POSE_LM.rightShoulder, POSE_LM.leftHip, POSE_LM.rightHip)) {
     const shoulderC = vec(POSE_LM.leftShoulder).add(vec(POSE_LM.rightShoulder)).multiplyScalar(0.5);
@@ -334,6 +335,7 @@ export function solvePoseToVrmBones(
       torsoWorld = _poseQuat[1]!.copy(hipsWorld).multiply(damped);
       out.spine = quatToEuler(_poseQuat[2]!.copy(_identQuat).slerp(damped, 0.6));
       out.chest = quatToEuler(_poseQuat[2]!.copy(_identQuat).slerp(damped, 0.4));
+      out.upperChest = [0, 0, 0];
     }
   }
   const upperBodyWorld = torsoWorld ?? hipsWorld;
@@ -378,6 +380,7 @@ export function solvePoseToVrmBones(
     const r = solveTwoBone(vec(sIdx), vec(eIdx), vec(wIdx), rest, upperBodyWorld);
     if (!r) return;
     alignFold(r, rest, ELBOW, 0);
+    out[`${sideName(side)}Shoulder`] = [0, 0, 0];
     out[`${sideName(side)}UpperArm`] = quatToEuler(r.parent);
     out[`${sideName(side)}LowerArm`] = quatToEuler(r.child);
     if (!visOk(pinkyIdx, indexIdx) || !visibleBeyond(wIdx, pinkyIdx, indexIdx)) return;

@@ -48,10 +48,15 @@ const turnedFromPhoto = (studio: Studio) => Object.fromEntries(LIMBS.map(([from,
 const CLOSE = Object.fromEntries(LIMBS.map(([from]) => [from, expect.closeTo(0, -1)]));
 
 describe.each(CHARACTERS)("%s 캐릭터", (_version, model) => {
-  it("사진 포즈를 적용하면 팔다리가 사진과 같은 쪽을 향한다", async () => {
+  it("사진 포즈를 적용하면 앞 포즈와 상관없이 팔다리가 사진과 같은 쪽을 향한다", async () => {
     const studio = await openStudio({ withDocument: false, model });
-    act(() => { expect(studio.h().handlePhotoPoseApply(photoOf(solved()))).toBe(true); });
-    await studio.settle();
-    expect(turnedFromPhoto(studio)).toEqual(CLOSE);
+    // 만세는 어깨를 17° 들어 올린다.
+    for (const before of ["default", "xp_cheer_both"]) {
+      act(() => { studio.h().handlePoseSelect(before); });
+      await studio.settle();
+      act(() => { expect(studio.h().handlePhotoPoseApply(photoOf(solved()))).toBe(true); });
+      await studio.settle();
+      expect(turnedFromPhoto(studio), before).toEqual(CLOSE);
+    }
   });
 });
