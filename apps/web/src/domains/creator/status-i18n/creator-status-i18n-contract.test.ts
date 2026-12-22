@@ -93,6 +93,7 @@ import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n
  * (studio-photo-filter-actions-i18n 계약과 짝).
  * 23차 등록 (REA 17 연재 스위트 대본 초안 AI, 2026-12-03): ai/StudioSerialScriptDraftSection 1파일.
  * 표시 정본은 studio.serialSuite.* (ai/studio-serial-suite-i18n 등록) 키(studio-serial-suite-i18n 계약과 짝).
+ * 24차 등록 (REA 18 쉬운 웹툰 대사 번역, 2026-12-22): easy-comic/EasyComicDialogueTranslator 1파일. 문구는 useBilingual 쌍만 쓴다.
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -402,6 +403,7 @@ const GUARDED_FILES = [
   "ecosystem/CreatorEcosystemPage.tsx",
   "ecosystem/CreatorEcosystemViewerPage.tsx",
   "ecosystem/CreatorEcosystemWorkbench.tsx",
+  "easy-comic/EasyComicDialogueTranslator.tsx",
   "export/StudioEnhancedExportMenuPanel.tsx",
   "export/StudioExportMenuPanel.tsx",
   "export/StudioPortfolioBatchReissuanceCard.tsx",

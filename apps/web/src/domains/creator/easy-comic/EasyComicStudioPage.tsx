@@ -32,7 +32,8 @@ import {
   type EasyComicPanel,
   type EasyComicProject,
 } from "./easy-comic-catalog";
-import { addComicPanel, assembleStoryToComic, buildEasyComicPromptBundle, buildPromoHandoffUrl, buildProStudioHandoffUrl, duplicateComicPanel, exportEasyComicJson, loadSavedEasyComicCast, moveComicPanel, recommendEmotionDirection, regenerateLocalizedComicBubble, removeComicPanel, renderComicStripPngBlob, saveEasyComicCastToCanon, splitComicPanelVertically, stageEasyComicMotionSeed, stageEasyComicProHandoff, switchProjectFormat, updateComicCharacter } from "./easy-comic-director";
+import { addComicPanel, applyTranslatedComicDialogue, assembleStoryToComic, buildEasyComicPromptBundle, buildPromoHandoffUrl, buildProStudioHandoffUrl, duplicateComicPanel, exportEasyComicJson, loadSavedEasyComicCast, moveComicPanel, recommendEmotionDirection, removeComicPanel, renderComicStripPngBlob, saveEasyComicCastToCanon, splitComicPanelVertically, stageEasyComicMotionSeed, stageEasyComicProHandoff, switchProjectFormat, updateComicCharacter, type EasyComicTranslatedLine, type EasyComicTranslationReceipt } from "./easy-comic-director";
+import { EasyComicDialogueTranslator } from "./EasyComicDialogueTranslator";
 import { EasyComicInspector } from "./EasyComicInspector";
 import { EasyComicPanelCanvas } from "./EasyComicPanelCanvas";
 import { EasyComicPanelToolbar } from "./EasyComicPanelToolbar";
@@ -288,14 +289,14 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
     setStatusMessage(`저장된 출연진 ${loaded.length}명의 외형 설정을 현재 회차에 불러왔어요.`);
   };
 
-  const handleLocalizeBubble = (targetLocale: "ko" | "en" | "ja" | "es") => {
-    const result = regenerateLocalizedComicBubble({
-      panel: selectedPanel,
-      targetLocale,
-      formatId: project.formatId,
-    });
-    handleUpdateBubble(result.nextBubble);
-    setStatusMessage(`${safeSelectedIndex + 1}번 컷 말풍선을 ${targetLocale.toUpperCase()} 규격으로 다시 다듬었어요. ${result.reasonKo}`);
+  const handleApplyTranslation = (lines: readonly EasyComicTranslatedLine[]): EasyComicTranslationReceipt => {
+    // 번역을 기다리는 동안 원고가 바뀔 수 있어, 화면이 들고 있던 원고가 아니라 지금 원고에 넣는다.
+    const next = applyTranslatedComicDialogue(controller.getSnapshot().project, lines);
+    if (next.replaced.length > 0) setProject(next.project);
+    // 보관 중이거나 화면을 떠났으면 편집기가 변경을 받지 않는다. 실제로 들어간 컷만 바뀌었다고 알린다.
+    const saved = controller.getSnapshot().project.panels;
+    const landed = (cut: number) => saved[cut - 1]?.bubble.text === next.project.panels[cut - 1]?.bubble.text;
+    return { replaced: next.replaced.filter(landed), truncated: next.truncated.filter(landed) };
   };
 
   const handleSplitVerticalPanel = () => {
@@ -649,7 +650,7 @@ function EasyComicWorkspace({ controller, library, assets, assetDataUrls, panelI
           onSetCastCount={handleSetCastCount}
           onApplyEmotionDirection={handleApplyEmotionDirection}
           onUpdateCharacter={handleUpdateCharacter}
-          onRegenerateLocalizedBubble={handleLocalizeBubble}
+          dialogueTools={<EasyComicDialogueTranslator panels={project.panels} selectedIndex={safeSelectedIndex} onApply={handleApplyTranslation} />}
           onSaveCastCanon={handleSaveCastCanon}
           onLoadCastCanon={handleLoadCastCanon}
         />
