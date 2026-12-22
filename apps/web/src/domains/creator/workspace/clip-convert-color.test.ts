@@ -93,3 +93,39 @@ describe("표현색", () => {
     expect(inside?.opacity).toBe(0.4);
   });
 });
+
+describe("합성 모드에 맞춘 색", () => {
+  const blends = ({ elements }: StudioClipConvertResult): readonly (readonly [string | undefined, number | undefined])[] => elements.map(({ blendMode, opacity }) => [blendMode, opacity]);
+
+  it("나누기 레이어는 레이어 컬러를 입힌 다음 색을 뒤집어 색상 닷지로 얹는다", async () => {
+    const divide = { compositeMode: "divide", opacity: 0.5, ...TINT };
+    const result = await convert([pair(0, divide), vector(1, divide), pair(2)]);
+
+    expect(colors(result).slice(1)).toEqual([["#ffff00", undefined], "255,255,0,255,0,0,0,200"]);
+    expect(blends(result)).toEqual([[undefined, undefined], ["color-dodge", 0.5], ["color-dodge", 0.5]]);
+  });
+
+  it("발광 닷지 레이어의 불투명도는 색에 넣고, 바깥 폴더의 불투명도만 요소에 남긴다", async () => {
+    const glow = { compositeMode: "glow-dodge", opacity: 0.5 };
+    const folder = clipLayer({ index: 0, kind: "folder", opacity: 0.6 });
+    const result = await convert([folder, pair(1, { ...glow, parentIndex: 0 }), pair(2, { parentIndex: 0 })]);
+
+    // 흰 화소는 255 × 200/255 × 0.5 = 100이 된다.
+    expect(colors(result)).toEqual(["0,0,0,255,255,255,255,200", "0,0,0,255,100,100,100,255"]);
+    expect(blends(result)).toEqual([[undefined, 0.6], ["color-dodge", 0.6]]);
+  });
+
+  it("클리핑의 기준인 발광 닷지 레이어는 알파를 남긴다", async () => {
+    const result = await convert([pair(0, { clipToBelow: true, clipBase: 1 }), pair(1, { compositeMode: "glow-dodge", opacity: 0.5 }), pair(2)]);
+
+    expect(colors(result)[1]).toBe("0,0,0,255,255,255,255,200");
+    expect(blends(result)[1]).toEqual(["color-dodge", 0.5]);
+  });
+
+  it("원본 화소는 바꾸지 않는다", async () => {
+    const layer = pair(0, { compositeMode: "divide" });
+    await convert([layer]);
+
+    expect([...(layer.pixels ?? [])]).toEqual([0, 0, 0, 255, 255, 255, 255, 200]);
+  });
+});

@@ -24,9 +24,9 @@ export function clipLayerColors(layers: readonly ClipLayer[], layer: ClipLayer, 
   return [own, ...clipEnclosingFolders(layers, layer).map((folder) => clipStoredColorMap(folder))].flatMap((map) => map ?? []);
 }
 
-/** 표현색 미리보기를 흑백으로 바꾸면서 레이어의 불투명도를 이미 쓰는지. 그런 레이어는 불투명하게 얹는다. */
-export function isClipOpacityConsumed({ previewColor }: Pick<ClipLayer, "previewColor">): boolean {
-  return previewColor !== null && previewColor.mode === "monochrome" && previewColor.applyOpacity;
+/** 레이어를 얹을 때 쓰는 자신의 불투명도(0~1). 표현색 미리보기가 흑백을 가르는 데 이미 쓴 레이어는 불투명하게 얹는다. */
+export function clipOwnOpacity({ previewColor, opacity }: Pick<ClipLayer, "previewColor" | "opacity">): number {
+  return previewColor !== null && previewColor.mode === "monochrome" && previewColor.applyOpacity ? 1 : opacity;
 }
 
 /** 화면에 보이는 색으로 바꾼 그림. 바꿀 것이 없으면 받은 버퍼를 그대로 돌려준다. */

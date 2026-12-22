@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { ClipPreviewColor } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import { clipLayer } from "./clip-convert-test-kit";
-import { clipLayerColors, clipShownPixels, isClipOpacityConsumed } from "./clip-layer-color";
+import { clipLayerColors, clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
 
 const BLACK = { r: 0, g: 0, b: 0 };
 const WHITE = { r: 255, g: 255, b: 255 };
@@ -69,11 +69,11 @@ describe("clipShownPixels", () => {
   });
 });
 
-describe("isClipOpacityConsumed", () => {
-  it("흑백 미리보기가 불투명도를 쓰는 설정일 때만 참이다", () => {
-    expect(isClipOpacityConsumed({ previewColor: PREVIEW })).toBe(true);
-    expect(isClipOpacityConsumed({ previewColor: { ...PREVIEW, applyOpacity: false } })).toBe(false);
-    expect(isClipOpacityConsumed({ previewColor: { ...PREVIEW, mode: "gray" } })).toBe(false);
-    expect(isClipOpacityConsumed({ previewColor: null })).toBe(false);
+describe("clipOwnOpacity", () => {
+  it("흑백 미리보기가 불투명도를 쓰는 설정일 때만 불투명하게 얹는다", () => {
+    expect(clipOwnOpacity({ previewColor: PREVIEW, opacity: 0.5 })).toBe(1);
+    expect(clipOwnOpacity({ previewColor: { ...PREVIEW, applyOpacity: false }, opacity: 0.5 })).toBe(0.5);
+    expect(clipOwnOpacity({ previewColor: { ...PREVIEW, mode: "gray" }, opacity: 0.5 })).toBe(0.5);
+    expect(clipOwnOpacity({ previewColor: null, opacity: 0.5 })).toBe(0.5);
   });
 });

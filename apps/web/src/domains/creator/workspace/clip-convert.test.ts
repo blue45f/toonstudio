@@ -517,14 +517,14 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.summary).toMatchObject({ fill: 1 });
   });
 
-  it("맞지 않는 합성 모드는 일반 합성으로 바꾸고 건너뜀으로 기록한다", async () => {
+  it("모르는 합성 모드는 일반 합성으로 바꾸고 건너뜀으로 기록한다", async () => {
     const pixels = new Uint8Array(4 * 4 * 4).fill(255);
     const document = clipDocument([
       clipLayer({
         index: 0,
         kind: "raster",
-        compositeMode: "divide",
-        compositeRaw: 36,
+        compositeMode: "mode-40",
+        compositeRaw: 40,
         extent: { x: 0, y: 0, width: 4, height: 4 },
         pixels,
         storedBlocks: 1,
@@ -538,7 +538,7 @@ describe("convertClipDocumentToStudioElements", () => {
     });
     expect(result.elements[0].blendMode).toBeUndefined();
     expect(result.skipped).toContainEqual(
-      expect.objectContaining({ kind: "합성 모드", reason: expect.stringContaining("나누기") }),
+      expect.objectContaining({ kind: "합성 모드", reason: expect.stringContaining("mode-40") }),
     );
   });
 

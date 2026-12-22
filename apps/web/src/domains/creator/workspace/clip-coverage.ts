@@ -13,7 +13,7 @@ import type { ClipLayer } from "../../../../../../packages/studio-format-gateway
 import { invertClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipEnclosingFolders } from "./clip-folder-groups";
 import { clipLayerTransforms, type StudioClipLayerMedia } from "./clip-image-convert";
-import { clipShownPixels, isClipOpacityConsumed } from "./clip-layer-color";
+import { clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
 import {
   clipImagePlane,
   clipPlaneGrid,
@@ -137,7 +137,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
         if (child.clipBase !== null || SHAPELESS_KINDS.has(child.kind) || !isClipLayerShown(layers, child)) continue;
         const own = await coverage(child);
         if (own === null) plane.fill(255);
-        else layClipPlane(plane, own, isClipOpacityConsumed(child) ? 1 : child.opacity);
+        else layClipPlane(plane, own, clipOwnOpacity(child));
       }
       const frame = source.frameOf(layer.index);
       if (frame === undefined) return multiplyClipPlanes(plane, await ownMask(layer));
@@ -169,7 +169,8 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     if (base === undefined || isShapeUnknown(base)) return null;
     return keep(`base ${base.index}`, async () => {
       const plane = await coverage(base);
-      return plane === null || base.opacity >= 1 || isClipOpacityConsumed(base) ? plane : fadeClipPlane(plane, base.opacity);
+      const opacity = clipOwnOpacity(base);
+      return plane === null || opacity >= 1 ? plane : fadeClipPlane(plane, opacity);
     });
   };
 

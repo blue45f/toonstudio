@@ -193,7 +193,7 @@ describe("폴더의 불투명도와 합성 모드", () => {
   it("Studio에 없는 폴더의 합성 모드는 받은 레이어마다 알린다", async () => {
     const result = await convert([clipLayer({ index: 0, kind: "folder", compositeMode: "glow-dodge" }), bar(1, 0, 8, { parentIndex: 0 })]);
     expect(composites(result)).toEqual([["레이어 2", undefined, "color-dodge"]]);
-    expect(result.skipped).toEqual([{ layerName: "레이어 2", kind: "합성 모드", reason: "합성 모드(발광 닷지)는 Studio에 없어 가장 가까운 '색상 닷지'로 가져왔어요." }]);
+    expect(result.skipped).toEqual([{ layerName: "레이어 2", kind: "합성 모드", reason: "합성 모드(발광 닷지)는 Studio에 없어, 투명도와 불투명도를 색에 넣으면 결과가 같은 '색상 닷지'로 가져왔어요." }]);
   });
 
   it("보이는 밑그림 레이어는 Studio에서 함께 내보내진다고 알린다", async () => {

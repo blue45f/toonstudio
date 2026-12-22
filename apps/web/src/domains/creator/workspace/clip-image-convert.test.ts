@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { applyClipTimelineTransform, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
+import { clipBlendMode } from "./clip-blend-mode";
 import { convertClipDocumentToStudioElements } from "./clip-convert";
 import { clipDocument, clipIds, clipLayer, stubEncoder } from "./clip-convert-test-kit";
-import { clipImageBox, clipLayerImage, clipLayerMaskSrc, clipLayerTransforms, clipMaskAlpha, type ClipImageBox, type ClipImageContext } from "./clip-image-convert";
+import { clipImageBox, clipLayerImage, clipLayerMaskSrc, clipLayerTransforms, clipMaskAlpha, type ClipImageBox, type ClipImageContext, type ClipImagePlan } from "./clip-image-convert";
 import { skewDegToKonva } from "./skew";
 
 const still: ClipTimelineTransform = { center: { x: 0, y: 0 }, position: { x: 0, y: 0 }, scaleX: 1, scaleY: 1, rotationDegrees: 0 };
@@ -118,6 +119,9 @@ describe("clipMaskAlpha", () => {
   });
 });
 
+/** 가리는 것 없이 일반 합성으로 얹는다. */
+const PLAIN: ClipImagePlan = { coverOf: async () => null, blendOf: () => clipBlendMode(null) };
+
 describe("clipLayerImage", () => {
   const encoded: { readonly rgba: Uint8Array; readonly width: number; readonly height: number }[] = [];
   const context = (layers: readonly ClipLayer[], mediaByLayerIndex: ClipImageContext["mediaByLayerIndex"] = new Map()): ClipImageContext => ({
@@ -136,21 +140,21 @@ describe("clipLayerImage", () => {
   it("레이어에 든 그림과 마스크를 같은 크기의 PNG로 만들고, 싱크로 받은 것이 있으면 그것을 쓴다", async () => {
     encoded.length = 0;
     const layer = clipLayer({ index: 0, kind: "raster", extent, pixels, mask });
-    expect(await clipLayerImage(layer, context([layer]), new Set())).toEqual({ src: "2x1:7", maskSrc: "2x1:255", box: { x: 1, y: 2, width: 1, height: 0.5, rotation: 0 } });
+    expect(await clipLayerImage(layer, context([layer]), new Set(), PLAIN)).toEqual({ src: "2x1:7", maskSrc: "2x1:255", box: { x: 1, y: 2, width: 1, height: 0.5, rotation: 0 }, blend: clipBlendMode(null) });
     expect(encoded.map(({ rgba }) => [...rgba])).toEqual([[...pixels], [255, 255, 255, 9, 255, 255, 255, 8]]);
 
     encoded.length = 0;
     const streamed = clipLayer({ index: 0, kind: "raster", extent, mask: { ...mask, values: null } });
     const media = new Map([[0, { pixels: { extent, data: new Uint8Array(8).fill(3) }, mask: { extent, data: new Uint8Array([1, 2]) } }]]);
-    expect((await clipLayerImage(streamed, context([streamed], media), new Set()))?.src).toBe("2x1:3");
+    expect((await clipLayerImage(streamed, context([streamed], media), new Set(), PLAIN))?.src).toBe("2x1:3");
     expect([...encoded[1]!.rgba]).toEqual([255, 255, 255, 1, 255, 255, 255, 2]);
   });
 
   it("그림이나 마스크를 읽지 못했으면 만들지 않는다", async () => {
     const empty = clipLayer({ index: 0, kind: "raster" });
     const undecoded = clipLayer({ index: 0, kind: "raster", extent, mask: { ...mask, values: null } });
-    expect(await clipLayerImage(empty, context([empty]), new Set())).toBeNull();
-    expect(await clipLayerImage(undecoded, context([undecoded]), new Set())).toBeNull();
+    expect(await clipLayerImage(empty, context([empty]), new Set(), PLAIN)).toBeNull();
+    expect(await clipLayerImage(undecoded, context([undecoded]), new Set(), PLAIN)).toBeNull();
     expect(await clipLayerMaskSrc(undecoded, context([undecoded]))).toBeUndefined();
     expect(await clipLayerMaskSrc(clipLayer({ index: 0, kind: "fill", mask }), context([]))).toBeUndefined();
   });

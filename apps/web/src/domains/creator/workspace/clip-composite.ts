@@ -13,13 +13,11 @@
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { isClipLayerShown } from "./clip-coverage";
 import { clipEnclosingFolders } from "./clip-folder-groups";
-import { isClipOpacityConsumed } from "./clip-layer-color";
+import { clipOwnOpacity } from "./clip-layer-color";
 
 export interface ClipComposite {
-  /** 레이어 자신의 불투명도. */
-  readonly ownOpacityOf: (layer: ClipLayer) => number;
-  /** 바깥 폴더의 것까지 곱한 불투명도. */
-  readonly opacityOf: (layer: ClipLayer) => number;
+  /** 바깥 폴더의 것까지 곱한 불투명도. `own`은 레이어 자신의 불투명도다. */
+  readonly opacityOf: (layer: ClipLayer, own: number) => number;
   /** 얹을 때 쓸 CSP 합성 모드. 일반 합성이면 null이다. */
   readonly modeOf: (layer: ClipLayer) => string | null;
   /** 폴더나 클리핑 기준의 불투명도·합성 모드를 나눠 받은 레이어가 여럿이라, 겹친 곳이 원본과 다를 수 있는지. */
@@ -75,15 +73,12 @@ export function createClipComposite(layers: readonly ClipLayer[]): ClipComposite
     return outer === undefined ? null : modeOf(outer);
   };
 
-  const ownOpacityOf = (layer: ClipLayer): number => (isClipOpacityConsumed(layer) ? 1 : layer.opacity);
-
   return {
-    ownOpacityOf,
-    opacityOf: (layer) => {
+    opacityOf: (layer, own) => {
       const outer = clipEnclosingFolders(layers, layer).reduce((product, { opacity }) => product * opacity, 1);
-      return outer < 1 ? Math.round(ownOpacityOf(layer) * outer * 1000) / 1000 : ownOpacityOf(layer);
+      return outer < 1 ? Math.round(own * outer * 1000) / 1000 : own;
     },
     modeOf,
-    isSpread: (layer) => (ownOpacityOf(layer) < 1 || hasOwnMode(layer)) && ((drawn.get(layer.index) ?? 0) > 1 || clippedBases.has(layer.index)),
+    isSpread: (layer) => (clipOwnOpacity(layer) < 1 || hasOwnMode(layer)) && ((drawn.get(layer.index) ?? 0) > 1 || clippedBases.has(layer.index)),
   };
 }

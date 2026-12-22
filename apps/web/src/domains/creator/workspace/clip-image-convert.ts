@@ -15,8 +15,9 @@ import {
   type ClipTimelinePoint,
   type ClipTimelineTransform,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
+import { applyClipBlendColors, type ClipBlendMode } from "./clip-blend-mode";
 import { clipEnclosingFolders } from "./clip-folder-groups";
-import { clipLayerColors, clipShownPixels } from "./clip-layer-color";
+import { clipLayerColors, clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
 import type { ClipCover } from "./clip-plane";
 import { SKEW_MAX_DEG, serializeSkewValue } from "./skew";
 
@@ -57,6 +58,16 @@ export interface ClipLayerImage {
   /** 레이어의 마스크를 꺼 두었으면 false. */
   readonly maskEnabled?: false;
   readonly box: ClipImageBox;
+  /** 그림을 얹는 법. `src`의 색은 여기에 맞춰 바꾼 뒤다. */
+  readonly blend: ClipBlendMode;
+}
+
+/** 그림이 있을 때만 정하는 것. */
+export interface ClipImagePlan {
+  /** 레이어를 가리는 모양. 바깥에서 가리는 것이 없으면 null이다. */
+  readonly coverOf: () => Promise<ClipCover | null>;
+  /** 화면에 보이는 화소로 얹는 법을 고른다. */
+  readonly blendOf: (pixels: Uint8Array) => ClipBlendMode;
 }
 
 /** 칸의 가장 작은 변(px). 현재 프레임에서 크기가 0인 레이어도 요소로 남긴다. */
@@ -198,24 +209,27 @@ export async function clipCoverMaskSrc(
 }
 
 /**
- * 레이어의 그림과 마스크, 페이지에서의 칸. 읽은 그림이 없으면 null이다. `coverOf`는 그림이 있을 때만 부르고, 바깥에서 가리는 것이 없으면 null을 준다.
+ * 레이어의 그림과 마스크, 페이지에서의 칸과 얹는 법. 읽은 그림이 없으면 null이다.
  */
 export async function clipLayerImage(
   layer: ClipLayer,
   context: ClipImageContext,
   notes: Set<string>,
-  coverOf: () => Promise<ClipCover | null> = async () => null,
+  { coverOf, blendOf }: ClipImagePlan,
 ): Promise<ClipLayerImage | null> {
   if (layer.extent === null) return null;
   const media = context.mediaByLayerIndex.get(layer.index)?.pixels ?? (layer.pixels === null ? undefined : { extent: layer.extent, data: layer.pixels });
   if (media === undefined) return null;
-  const pixels = clipShownPixels(layer, media.data, clipLayerColors(context.layers, layer, "stored"));
+  const shown = clipShownPixels(layer, media.data, clipLayerColors(context.layers, layer, "stored"));
+  const blend = blendOf(shown);
+  const pixels = blend.colors === "kept" || shown !== media.data ? shown : shown.slice();
+  applyClipBlendColors({ pixels, opacity: clipOwnOpacity(layer) }, blend.colors);
   const src = await context.encodeRgba(pixels, media.extent.width, media.extent.height);
   const transforms = clipLayerTransforms(context.layers, layer);
   const box = clipImageBox(layer.extent, transforms, context.scale, notes);
   const isMaskOff = layer.mask !== null && !layer.mask.enabled;
   const cover = await coverOf();
-  if (cover === null) return { src, maskSrc: await clipLayerMaskSrc(layer, context), box, ...(isMaskOff ? { maskEnabled: false } : {}) };
+  if (cover === null) return { src, maskSrc: await clipLayerMaskSrc(layer, context), box, blend, ...(isMaskOff ? { maskEnabled: false } : {}) };
   if (isMaskOff) notes.add(NOTE_MASK_OFF);
-  return { src, maskSrc: await clipCoverMaskSrc(layer.extent, transforms, cover, context.encodeRgba), box };
+  return { src, maskSrc: await clipCoverMaskSrc(layer.extent, transforms, cover, context.encodeRgba), box, blend };
 }

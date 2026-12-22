@@ -26,7 +26,7 @@ import type { StudioGradientSpec } from "./gradient-engine";
 import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
 import { clipColorPatchElement, coverClipArt, type ClipCoveredArt } from "./clip-art-cover";
-import { clipBlendMode } from "./clip-blend-mode";
+import { clipBlendMode, type ClipBlendMode } from "./clip-blend-mode";
 import { createClipComposite } from "./clip-composite";
 import { createClipCoverage, isClipLayerShown, type ClipFrameShape } from "./clip-coverage";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
@@ -40,7 +40,7 @@ import {
   type StudioClipLayerMedia,
   type StudioClipRgbaEncoder,
 } from "./clip-image-convert";
-import { clipLayerColors } from "./clip-layer-color";
+import { clipLayerColors, clipOwnOpacity } from "./clip-layer-color";
 import { multiplyClipPlanes, type ClipCover, type ClipPlane } from "./clip-plane";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipTimelineNotes } from "./clip-timeline-convert";
@@ -203,10 +203,20 @@ export async function convertClipDocumentToStudioElements(
     await rest();
     throwIfAborted(options.signal);
   };
-  /** 레이어의 획·도형·글자에 쓸 색. 레이어 컬러와 표현색을 건다. */
+  const composite = createClipComposite(document.layers);
+
+  /** 레이어를 얹는 법. `pixels`는 레이어를 그림으로 옮길 때 화면에 보이는 화소다. */
+  const blendOf = (layer: ClipLayer, pixels?: Uint8Array): ClipBlendMode =>
+    clipBlendMode(composite.modeOf(layer), pixels === undefined ? undefined : { pixels, opacity: clipOwnOpacity(layer), isClipBase: coverage.isWithinBase(layer) });
+
+  /** 레이어의 획·도형·글자에 쓸 색. 레이어 컬러와 표현색을 걸고, 얹는 법에 맞춘다. */
   const colorOf = (layer: ClipLayer): ((color: ClipRgb) => string) => {
     const colors = clipLayerColors(document.layers, layer, "drawn");
-    return (color) => clipHexColor(mapClipColor(color, colors));
+    const isInverted = blendOf(layer).colors === "inverted";
+    return (color) => {
+      const { r, g, b } = mapClipColor(color, colors);
+      return clipHexColor(isInverted ? { r: 255 - r, g: 255 - g, b: 255 - b } : { r, g, b });
+    };
   };
   const vectorContext = (layer: ClipLayer): ClipVectorContext => ({
     scale,
@@ -228,8 +238,6 @@ export async function convertClipDocumentToStudioElements(
     frameOf: (index) => frames.get(index)?.shape,
     pace,
   });
-
-  const composite = createClipComposite(document.layers);
 
   /**
    * 레이어에서 나올 요소 `count`개를 Studio의 클리핑으로 자를 수 있는지. Studio는 같은 그룹에서 바로 아래로 이어진 클리핑 묶음의 맨 아래 요소 하나를
@@ -310,14 +318,14 @@ export async function convertClipDocumentToStudioElements(
     return frames.size > 0 ? { noClip: true } : {};
   };
 
-  const metadata = (layer: ClipLayer, clipBelow = false): ClipElementMeta => {
+  const metadata = (layer: ClipLayer, clipBelow = false, blend = blendOf(layer)): ClipElementMeta => {
     const folder = layer.parentIndex === null ? undefined : document.layers[layer.parentIndex];
-    const blend = clipBlendMode(composite.modeOf(layer));
     if (blend.note !== null && !blendModeReported.has(layer.index)) {
       blendModeReported.add(layer.index);
       skip(layer, "합성 모드", blend.note);
     }
-    const opacity = clipBelow ? composite.ownOpacityOf(layer) : composite.opacityOf(layer);
+    const own = blend.colors === "premultiplied" ? 1 : clipOwnOpacity(layer);
+    const opacity = clipBelow ? own : composite.opacityOf(layer, own);
     const meta: ClipElementMeta = {
       name: displayName(layer),
       // 폴더의 숨김은 그룹에 적는다. 요소마다 적으면 폴더를 다시 켤 때 요소를 하나하나 켜야 한다.
@@ -339,12 +347,12 @@ export async function convertClipDocumentToStudioElements(
   const placeImage = async (layer: ClipLayer): Promise<boolean> => {
     const notes = new Set<string>();
     const clipBelow = canClip(layer, 1);
-    const image = await clipLayerImage(layer, images, notes, async () => (clipBelow ? null : coverOf(layer, true)));
+    const image = await clipLayerImage(layer, images, notes, { coverOf: async () => (clipBelow ? null : coverOf(layer, true)), blendOf: (pixels) => blendOf(layer, pixels) });
     if (image === null) return false;
     for (const note of notes) skip(layer, "이미지", note);
     if (!clipBelow) noteUnknownBase(layer, "이미지");
-    const { src, maskSrc, maskEnabled, box } = image;
-    place(layer, [{ id: options.createId(), type: "image", src, ...box, ...metadata(layer, clipBelow), maskSrc, maskEnabled } as El]);
+    const { src, maskSrc, maskEnabled, box, blend } = image;
+    place(layer, [{ id: options.createId(), type: "image", src, ...box, ...metadata(layer, clipBelow, blend), maskSrc, maskEnabled } as El]);
     summary.raster += 1;
     return true;
   };

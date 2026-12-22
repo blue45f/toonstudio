@@ -8,7 +8,10 @@ const folder = (index: number, partial: Partial<ClipLayer> = {}): ClipLayer => c
 const passing = { compositeMode: "pass-through", passThrough: true } as const;
 const inside = (parentIndex: number, partial: Partial<ClipLayer> = {}): Partial<ClipLayer> => ({ parentIndex, ...partial });
 const modes = (layers: readonly ClipLayer[]): readonly (string | null)[] => layers.map(createClipComposite(layers).modeOf);
-const opacities = (layers: readonly ClipLayer[]): readonly number[] => layers.map(createClipComposite(layers).opacityOf);
+const opacities = (layers: readonly ClipLayer[]): readonly number[] => {
+  const { opacityOf } = createClipComposite(layers);
+  return layers.map((layer) => opacityOf(layer, layer.opacity));
+};
 const spread = (layers: readonly ClipLayer[]): readonly number[] => layers.filter(createClipComposite(layers).isSpread).map(({ index }) => index);
 
 describe("불투명도", () => {
