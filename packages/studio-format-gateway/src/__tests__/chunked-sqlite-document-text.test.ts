@@ -420,7 +420,7 @@ describe("텍스트 칸 판독의 경계", () => {
         if (!isTextRequest(request)) return rows;
         const rest = Array.from({ length: request.columns.length - 1 }, () => null);
         // 레이어 2의 행만 남기고 그 앞에 엉뚱한 행을 섞어 한도를 채운다.
-        return [[999n, ...rest], [null, ...rest], ...rows.filter((row) => row[0] === 2n)].slice(0, request.limit);
+        return [[BigInt(999), ...rest], [null, ...rest], ...rows.filter((row) => row[0] === BigInt(2))].slice(0, request.limit);
       },
     });
     const result = await importSpec({ layers: [{ id: 1, children: [2, 3, 4] }, textLayer(2, "본문"), textLayer(3, "b"), textLayer(4, "c")] }, { openSqlite: opener });
@@ -452,7 +452,7 @@ describe("텍스트 칸 판독의 경계", () => {
     expect(duplicated.result.warnings).toEqual([]);
 
     // 행이 한도보다 적게 오면 다른 행이 한도를 채운 것이 아니므로 다시 묻지 않고 알린다.
-    const omitted = await importWith((rows) => rows.filter((row) => row[0] !== 3n));
+    const omitted = await importWith((rows) => rows.filter((row) => row[0] !== BigInt(3)));
     expect([2, 3, 4].map((id) => byId(omitted.result.layers, id).text?.groups[0]?.text ?? null)).toEqual(["본문", null, "c"]);
     expect(batchShapes(omitted.log)).toEqual([["_PW_ID", 3, 3]]);
     expect(omitted.result.warnings.map((issue) => [issue.code, issue.message])).toEqual([crowdedWarning(1)]);
@@ -463,7 +463,7 @@ describe("텍스트 칸 판독의 경계", () => {
       transformRows: (request, rows) => {
         if (!isTextRequest(request)) return rows;
         // 레이어 3의 행은 MainId를 4로, 레이어 4의 행은 행 ID를 999로 바꿔 돌려준다.
-        return rows.map((row) => (row[0] === 3n ? [4n, ...row.slice(1)] : row[0] === 4n ? [...row.slice(0, -1), 999n] : row));
+        return rows.map((row) => (row[0] === BigInt(3) ? [BigInt(4), ...row.slice(1)] : row[0] === BigInt(4) ? [...row.slice(0, -1), BigInt(999)] : row));
       },
     });
     const result = await importSpec({ layers: [{ id: 1, children: [2, 3, 4] }, textLayer(2, "본문"), textLayer(3, "b"), textLayer(4, "c")] }, { openSqlite: opener });

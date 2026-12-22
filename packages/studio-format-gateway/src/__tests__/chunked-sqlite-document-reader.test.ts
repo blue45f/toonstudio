@@ -379,7 +379,7 @@ describe("createClipOffscreenReader", () => {
         { MainId: 5, Attribute: attribute, BlockData: "\0\0" },
         { MainId: 6, Attribute: attribute, BlockData: 42 },
         { MainId: 7, Attribute: attribute, BlockData: 1.5 },
-        { MainId: 8, Attribute: attribute, BlockData: 2n ** 62n },
+        { MainId: 8, Attribute: attribute, BlockData: BigInt(2) ** BigInt(62) },
       ]),
     });
     const read = (await createClipOffscreenReader(ctx))!;
@@ -537,7 +537,7 @@ describe("readClipCanvas", () => {
   it("값을 그대로 담고 정수 셀을 bigint로 받아도 같은 결과를 낸다", async () => {
     const plain = await readClipCanvas(fakeContext(canvasTable([goodCanvas])).ctx);
     const big = await readClipCanvas(
-      fakeContext(canvasTable([{ MainId: 1n, CanvasUnit: 0n, CanvasWidth: 640, CanvasHeight: 480, CanvasResolution: 72n, CanvasRootFolder: 2n, CanvasDefaultColorTypeIndex: 0n, CanvasChannelBytes: 1n }])).ctx,
+      fakeContext(canvasTable([{ MainId: BigInt(1), CanvasUnit: BigInt(0), CanvasWidth: 640, CanvasHeight: 480, CanvasResolution: BigInt(72), CanvasRootFolder: BigInt(2), CanvasDefaultColorTypeIndex: BigInt(0), CanvasChannelBytes: BigInt(1) }])).ctx,
     );
 
     expect(plain).toEqual({
@@ -585,7 +585,7 @@ describe("readClipCanvas", () => {
       ["Canvas", 8, [5], null, 1],
     ]);
     expect(warnings.toArray()).toEqual([{ scope: "metadata", code: "clip-canvas-multiple", message: "Canvas 행이 둘 이상이다. Project.ProjectCanvas가 가리키는 캔버스만 읽는다" }]);
-    const single = fakeContext({ ...canvasTable([goodCanvas]), ...projectTable([{ ProjectCanvas: 1n }]) });
+    const single = fakeContext({ ...canvasTable([goodCanvas]), ...projectTable([{ ProjectCanvas: BigInt(1) }]) });
     expect(await readClipCanvas(single.ctx)).toMatchObject({ id: 1, width: 640 });
     expect(single.warnings.toArray()).toEqual([]);
   });
@@ -738,7 +738,7 @@ describe("readClipLayerRows: 값과 진단", () => {
 
   it("정수 셀을 bigint로 받아도 같은 결과이고 안전 정수를 넘는 bigint 행은 건너뛴다", async () => {
     const { ctx, warnings } = fakeContext({
-      Layer: { columns, rows: [row({ MainId: 5n, LayerFirstChildIndex: 6n }), row({ MainId: 6n, LayerNextIndex: 0n }), row({ MainId: 2n ** 64n })] },
+      Layer: { columns, rows: [row({ MainId: BigInt(5), LayerFirstChildIndex: BigInt(6) }), row({ MainId: BigInt(6), LayerNextIndex: BigInt(0) }), row({ MainId: BigInt(2) ** BigInt(64) })] },
     });
     const rows = await readClipLayerRows(ctx, 1);
 
@@ -895,7 +895,7 @@ describe("판독기 호출 감싸기", () => {
     await expect(returning("a".repeat(40), { name: "c", limit: 10 })).resolves.toHaveLength(1);
     await expect(returning("a".repeat(41), { name: "c", limit: 10 })).rejects.toMatchObject(failed("TEXT 41단위, 상한 40단위"));
     // 수와 NULL, limit이 없거나 value 모드가 아닌 열은 보지 않는다.
-    await expect(returning(12345678901234567890n, { name: "c", limit: 1, textLimit: 0 })).resolves.toHaveLength(1);
+    await expect(returning(BigInt("12345678901234567890"), { name: "c", limit: 1, textLimit: 0 })).resolves.toHaveLength(1);
     await expect(returning(null, { name: "c", limit: 1, textLimit: 0 })).resolves.toHaveLength(1);
     await expect(returning("a".repeat(100), { name: "c" })).resolves.toHaveLength(1);
     await expect(returning(100, { name: "c", mode: "length", limit: 1 })).resolves.toHaveLength(1);
@@ -1181,7 +1181,7 @@ describe("createClipOffscreenReader: 크기 제한과 정리", () => {
   });
 
   it("bigint MainId도 같은 id로 읽는다", async () => {
-    const { ctx } = fakeContext({ Offscreen: table([{ MainId: 7n, Attribute: Uint8Array.of(1), BlockData: "a" }]) });
+    const { ctx } = fakeContext({ Offscreen: table([{ MainId: BigInt(7), Attribute: Uint8Array.of(1), BlockData: "a" }]) });
 
     expect([...(await (await createClipOffscreenReader(ctx))!([7])).keys()]).toEqual([7]);
   });

@@ -383,7 +383,7 @@ describe("parseClipTextLayer: 잘못된 서식", () => {
   });
 
   it("서식·배열 칸이 BLOB이 아니면 읽지 않고 알리며, 본문 칸이 수이면 빈 본문으로 둔다", () => {
-    const result = parseClipTextLayer({ string: 12, attributes: "not-a-blob", stringArray: 3, attributesArray: 2n });
+    const result = parseClipTextLayer({ string: 12, attributes: "not-a-blob", stringArray: 3, attributesArray: BigInt(2) });
 
     expect(result.content.groups).toHaveLength(1);
     expect(result.content.groups[0]!.text).toBe("");
