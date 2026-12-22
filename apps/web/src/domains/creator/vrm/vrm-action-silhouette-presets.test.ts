@@ -208,4 +208,14 @@ describe("vrm-action-silhouette-presets (#026)", () => {
     expect(vrm0Gaze.behindCharacter).toBe(false);
     expect(vrm0Gaze.yawRad).toBeGreaterThan(0);
   });
+
+  it.each([["1", 0], ["0", Math.PI]] as const)("VRM %s.x 캐릭터의 얼굴이 시선 목표를 향한다", (version, standing) => {
+    const { vrm, bones } = createMinimalLookAtVrm(version, standing);
+    const target = new THREE.Vector3(0.6, 1.9, 2);
+    applyVrmLookAtPinToVrm(vrm, { enabled: true, targetWorld: [target.x, target.y, target.z] });
+    const eye = bones.leftEye!;
+    const seen = new THREE.Vector3(0, 0, version === "0" ? -1 : 1).applyQuaternion(eye.getWorldQuaternion(new THREE.Quaternion()));
+    const wanted = target.sub(bones.head!.getWorldPosition(new THREE.Vector3()));
+    expect(THREE.MathUtils.radToDeg(seen.angleTo(wanted))).toBeLessThan(3);
+  });
 });

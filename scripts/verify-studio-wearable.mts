@@ -21,7 +21,7 @@ const source=[
   "export * as React from 'react';",
   "export {createRoot} from 'react-dom/client';",
   "export {Canvas,useFrame,useThree} from '@react-three/fiber';",
-  ...["studio-vrm-wardrobe","studio-vrm-garment-fit","studio-vrm-props","studio-vrm-prop-rig","studio-vrm-poser-utils","studio-vrm-preset-torso","studio-vrm-grip-settlement","studio-vrm-costume-runtime","StudioVrmWardrobePropsProjection"].map((name)=>`export * from ${JSON.stringify(join(domain,"vrm",name))};`),
+  ...["studio-vrm-wardrobe","studio-vrm-garment-fit","studio-vrm-props","studio-vrm-prop-rig","studio-vrm-poser-utils","studio-vrm-preset-retarget","studio-vrm-grip-settlement","studio-vrm-costume-runtime","StudioVrmWardrobePropsProjection"].map((name)=>`export * from ${JSON.stringify(join(domain,"vrm",name))};`),
   `export { StudioVrmGripContactRefine } from ${JSON.stringify(join(domain,"vrm","StudioVrmGripContactRefine"))};`,
   `export { resolveStudioVrmFingerAuthority } from ${JSON.stringify(join(domain,"vrm","studio-vrm-auto-grip-authority"))};`,
   `export * from ${JSON.stringify(join(domain,"studio-pose-presets"))};`,

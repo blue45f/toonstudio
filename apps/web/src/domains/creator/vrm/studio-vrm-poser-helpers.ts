@@ -8,7 +8,7 @@ import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { planStudio3dInsertCaptureSize } from "../scene-3d/studio-3d-insert-capture-plan";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES, pickNaturalIdlePose, POSER_FINGER_BONES } from "../studio-pose-presets";
 import { isStudioHumanoidBoneName } from "./humanoid-bones";
-import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
+import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
 import { STUDIO_VRM_HTML_FALLBACK_ERROR as HTML_FALLBACK_VRM_ERROR } from "./studio-vrm-asset-runtime";
 import { studioVrmCustomExpressionLabel } from "./studio-vrm-generate-expressions";
@@ -116,7 +116,7 @@ export function buildStudioVrmSpawnPose(vrm: VRM, modelId: string) {
   return {
     id: preset.id,
     yOffset: preset.yOffset ?? 0,
-    bones: retargetStudioVrmPresetTorso(vrm, supported(stripFingerBones(preset.bones))),
+    bones: retargetStudioVrmPresetPose(vrm, supported(stripFingerBones(preset.bones))),
     fingerEdits: supported<Vec3>({ ...createRestingHand("left"), ...createRestingHand("right") }),
   };
 }

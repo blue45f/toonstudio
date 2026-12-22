@@ -2,11 +2,11 @@
  * 웹툰 포즈 프리셋(휴머노이드 관절 오일러 deg) → VRM 휴머노이드 본 어댑터.
  *
  * VRM 휴머노이드 본 이름(hips, spine, leftUpperArm …)은 프리셋의 관절명과
- * 같은 체계를 쓴다. 각도를 라디안으로 바꾸고 몸통을 대상 캐릭터의 정면축에 맞춘다.
+ * 같은 체계를 쓴다. 각도를 라디안으로 바꾸고 온몸의 회전을 대상 캐릭터의 정면축에 맞춘다.
  * 적용은 `handleWebtoonPoseSelect`가 기존 프리셋과 같은 명령으로 한다.
  */
 
-import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
+import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
 import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { CharacterFullBodyPosePreset } from "../scene-3d/studio-3d-advanced-poses-library";
@@ -51,5 +51,5 @@ export function convertWebtoonPresetToVrmPoseBones(
       rotation: [xDeg * DEG_TO_RAD, yDeg * DEG_TO_RAD, zDeg * DEG_TO_RAD],
     };
   }
-  return retargetStudioVrmPresetTorso(vrm, bones);
+  return retargetStudioVrmPresetPose(vrm, bones);
 }

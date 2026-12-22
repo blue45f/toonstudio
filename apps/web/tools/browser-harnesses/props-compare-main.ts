@@ -23,7 +23,7 @@ import {
   stripFingerBones,
   type PoseBoneMap,
 } from "@/domains/creator/vrm/studio-vrm-poser-utils";
-import { retargetStudioVrmPresetTorso } from "@/domains/creator/vrm/studio-vrm-preset-torso";
+import { retargetStudioVrmPresetPose } from "@/domains/creator/vrm/studio-vrm-preset-retarget";
 import { acquireStudioVrmPropAsset } from "@/domains/creator/vrm/studio-vrm-prop-asset-runtime";
 import {
   createAutoGripFingerOverrides,
@@ -301,7 +301,7 @@ async function selectCharacter(id: string, url: string, name: string) {
     const bones = pose.bones as PoseBoneMap;
 
     // Production order: stripped body pose → metrics → auto-grip → finger authority → palm twist.
-    applyPoseToVrm(vrm, retargetStudioVrmPresetTorso(vrm, stripFingerBones(bones)), pose.yOffset ?? 0, undefined, {
+    applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, stripFingerBones(bones)), pose.yOffset ?? 0, undefined, {
       skipPalmCorrect: true,
     });
     const metrics = measureVrmPropRigMetrics(vrm);

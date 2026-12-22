@@ -19,7 +19,7 @@ import { buildStudioVrmHairGeometryIdentity } from "../../src/domains/creator/vr
 import { measureStudioVrmHeadFit } from "../../src/domains/creator/vrm/studio-vrm-head-measure";
 import { prepareStudioVrmPortraitSurface } from "../../src/domains/creator/vrm/studio-vrm-portrait-surface";
 import { applyPoseToVrm } from "../../src/domains/creator/vrm/studio-vrm-poser-utils";
-import { retargetStudioVrmPresetTorso } from "../../src/domains/creator/vrm/studio-vrm-preset-torso";
+import { retargetStudioVrmPresetPose } from "../../src/domains/creator/vrm/studio-vrm-preset-retarget";
 import { countDetectedVrmHairMeshes, StudioVrmAvatarForge } from "../../src/domains/creator/vrm/StudioVrmAvatarForge";
 
 import type { CharacterSlotEntry } from "../../src/domains/creator/character-platform/sculpt-workspace/character-sculpt-contract";
@@ -117,7 +117,7 @@ function pose(vrm: VRM) {
   prepareStudioVrmExpressionContours(vrm);
   vrm.update(0);
   const idle = NATURAL_IDLE_POSES[0];
-  if (!idle || !applyPoseToVrm(vrm, retargetStudioVrmPresetTorso(vrm, idle.bones), idle.yOffset ?? 0)) {
+  if (!idle || !applyPoseToVrm(vrm, retargetStudioVrmPresetPose(vrm, idle.bones), idle.yOffset ?? 0)) {
     throw new Error("촬영할 캐릭터의 기본 자세를 잡지 못했어요.");
   }
   vrm.springBoneManager?.reset();

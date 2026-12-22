@@ -25,6 +25,7 @@ import {
   type PoseBoneMap,
   type Vec3,
 } from "./studio-vrm-poser-utils";
+import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
 (globalThis as unknown as { self: typeof globalThis }).self = globalThis;
 
@@ -65,7 +66,7 @@ const CHARACTERS = [
 
 function applyNaturalIdle(vrm: import("@pixiv/three-vrm").VRM, characterId: string) {
   const pose = pickNaturalIdlePose(characterId);
-  const bones = stripFingerBones(pose.bones as PoseBoneMap);
+  const bones = retargetStudioVrmPresetPose(vrm, stripFingerBones(pose.bones as PoseBoneMap));
   const fingers = extractFingers(pose.bones as PoseBoneMap);
   applyPoseToVrm(vrm, bones, pose.yOffset ?? 0);
   applyFingerRotations(vrm, fingers);

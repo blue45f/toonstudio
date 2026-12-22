@@ -8,13 +8,22 @@ import { MathUtils, Quaternion, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { ADVANCED_WEBTOON_POSES } from "../scene-3d/studio-3d-advanced-poses-library";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
-import { applyPoserVisualState, POSE_PRESETS, type PosePreset } from "./studio-vrm-poser-utils";
-import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
+import { applyPoserVisualState, POSE_PRESETS, type PoseBoneMap } from "./studio-vrm-poser-utils";
+import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
+import { convertWebtoonPresetToVrmPoseBones } from "./studio-vrm-webtoon-preset-adapter";
+import { VRM_ACTION_SILHOUETTE_PRESETS } from "./vrm-action-silhouette-presets";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
-const PRESETS: readonly PosePreset[] = [...POSE_PRESETS, ...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS];
 const SIDES = ["left", "right"] as const;
+
+/** 고급 편집·메인 화면의 프리셋, 액션 실루엣, 웹툰 포즈를 모두 앱이 입히는 값으로 옮긴다. */
+const posesFor = (vrm: VRM): readonly (readonly [id: string, bones: PoseBoneMap])[] => [
+  ...[...POSE_PRESETS, ...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS, ...VRM_ACTION_SILHOUETTE_PRESETS]
+    .map(({ id, bones }) => [id, retargetStudioVrmPresetPose(vrm, bones)] as const),
+  ...ADVANCED_WEBTOON_POSES.map((preset) => [`웹툰 ${preset.id}`, convertWebtoonPresetToVrmPoseBones(preset, vrm)] as const),
+];
 
 async function loadCharacter(file: string): Promise<VRM> {
   const loader = new GLTFLoader().register((parser) => new VRMLoaderPlugin(parser));
@@ -35,13 +44,10 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
 
   const node = (bone: VRMHumanBoneName) => vrm.humanoid.getNormalizedBoneNode(bone)!;
   const at = (bone: VRMHumanBoneName) => node(bone).getWorldPosition(new Vector3());
-  const wear = (preset: PosePreset) => {
-    applyPoserVisualState(vrm, { bones: retargetStudioVrmPresetTorso(vrm, preset.bones), yOffset: preset.yOffset });
-  };
 
   it("무릎은 골반이 보는 쪽으로만 접힌다", () => {
-    const backward = PRESETS.flatMap((preset) => {
-      wear(preset);
+    const backward = posesFor(vrm).flatMap(([id, bones]) => {
+      applyPoserVisualState(vrm, { bones });
       const front = new Vector3(0, 0, vrmBonesFaceBack(vrm) ? -1 : 1).applyQuaternion(node("hips").getWorldQuaternion(new Quaternion()));
       return SIDES.flatMap((side) => {
         const knee = at(`${side}LowerLeg`);
@@ -49,7 +55,7 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
         const shin = at(`${side}Foot`).sub(knee).normalize();
         const fold = MathUtils.radToDeg(thigh.angleTo(shin));
         // 거의 곧은 다리는 접힌 쪽을 말할 수 없다. 허벅지에서 종아리를 뺀 방향으로 무릎이 튀어나온다.
-        return fold > 5 && thigh.sub(shin).dot(front) <= 0 ? [`${preset.id} ${side} ${fold.toFixed(0)}°`] : [];
+        return fold > 5 && thigh.sub(shin).dot(front) <= 0 ? [`${id} ${side} ${fold.toFixed(0)}°`] : [];
       });
     });
     expect(backward).toEqual([]);

@@ -27,8 +27,8 @@ function poseSlider() {
   return screen.getByRole("slider", { name: "포즈 강도" });
 }
 
-async function fixture(poseId = "wave", pinLeft = true) {
-  const vrm = createAuthoringPoseVrm();
+async function fixture(poseId = "wave", pinLeft = true, version: "0" | "1" = "1") {
+  const vrm = createAuthoringPoseVrm(version);
   const finger = vrm.humanoid.getNormalizedBoneNode("leftIndexProximal");
   if (!finger) throw new Error("손가락이 있는 테스트 모델이 필요해요.");
   finger.rotation.z = 0.52;
@@ -148,6 +148,17 @@ describe("원고 포즈 강도", () => {
     act(() => get().binding.poseEditor?.commit(100, "강도 조절"));
     await ready();
     expect(get().authoring.snapshot.document.pose).toEqual(arms);
+  });
+
+  it.each(["1", "0"] as const)("VRM %s.x 캐릭터는 A-포즈에서 두 팔을 내린다", async (version) => {
+    const { get, ready, vrm } = await fixture("wave", false, version);
+    act(() => get().binding.poseEditor?.commit("a-pose", "A-포즈"));
+    await ready();
+    const { bones } = get().authoring.snapshot.document.pose;
+    for (const side of ["left", "right"] as const) {
+      const arm = vrm.humanoid.getNormalizedBoneNode(`${side}LowerArm`)!.position.clone().applyQuaternion(new Quaternion(...bones[`${side}UpperArm`]));
+      expect(arm.normalize().y).toBeCloseTo(-Math.sin(0.63));
+    }
   });
 
   it("쪼그린 높이와 강도를 함께 조절해도 새 몸 방향은 그대로 두고 반전 뒤에는 새 포즈를 기준으로 삼는다", async () => {

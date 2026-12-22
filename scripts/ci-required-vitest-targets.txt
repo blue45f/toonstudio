@@ -667,6 +667,7 @@ apps/web/src/domains/creator/catalog/studio-illustration-pack.test.ts
 apps/web/src/domains/creator/catalog/studio-illustration-template-insertion.test.ts
 apps/web/src/domains/creator/character-platform/pose-document/character-pose-host-state.test.ts
 apps/web/src/domains/creator/character-platform/presets/character-part-preset-ink.test.ts
+apps/web/src/domains/creator/character-platform/runtime/character-pose-preset-document.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptArtStyleSection.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOrbitControls.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.progress.test.tsx
@@ -692,6 +693,7 @@ apps/web/src/domains/creator/character-platform/surface-ink
 apps/web/src/domains/creator/character-platform/thumbnail/character-runtime-thumbnail-store.test.tsx
 apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.drawing.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-document-binding.integration.test.tsx
+apps/web/src/domains/creator/character-platform/ui/character-pose-intensity.test.tsx
 apps/web/src/domains/creator/character-platform/ui/character-preset-ink-actions.test.ts
 apps/web/src/domains/creator/character-platform/ui/use-character-authoring-inputs.test.tsx
 apps/web/src/domains/creator/charm/StudioCharmBar.i18n.test.tsx
@@ -1183,6 +1185,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-pose-bake.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-history.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-solver-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-preset-retarget.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-rendered-fingers.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skinned-garment.test.ts
@@ -1195,6 +1198,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt-attachment-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt.test.ts
+apps/web/src/domains/creator/vrm/vrm-action-silhouette-presets.test.ts
 apps/web/src/domains/creator/vrm/vrm-rights-derived-assets.test.ts
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx

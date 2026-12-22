@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { openStudio, photoOf, type Studio } from "./studio-vrm-pose-history.test-fixture";
 import { POSE_LM, solvePoseToVrmBones, type PoseLandmark } from "./studio-vrm-pose-solver";
+import { estimateVrmPalmNormal } from "./studio-vrm-poser-utils";
 
 import type { StudioHumanoidBoneName } from "./humanoid-bones";
 
@@ -57,6 +58,20 @@ describe.each(CHARACTERS)("%s 캐릭터", (_version, model) => {
       act(() => { expect(studio.h().handlePhotoPoseApply(photoOf(solved()))).toBe(true); });
       await studio.settle();
       expect(turnedFromPhoto(studio), before).toEqual(CLOSE);
+    }
+  });
+
+  it("손 인사는 손바닥을 앞으로 보이고, 웹툰 포즈의 의자에 앉기는 무릎을 앞으로 접는다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    act(() => { studio.h().handlePoseSelect("xp_wave_greeting"); });
+    await studio.settle();
+    expect(estimateVrmPalmNormal(studio.vrm, "right")!.z).toBeGreaterThan(0.6);
+    act(() => { studio.h().handleWebtoonPoseSelect("daily-sitting-chair"); });
+    await studio.settle();
+    for (const side of ["left", "right"] as const) {
+      const [hip, knee, ankle] = [at(studio, `${side}UpperLeg`), at(studio, `${side}LowerLeg`), at(studio, `${side}Foot`)];
+      expect(knee.z - hip.z).toBeGreaterThan(0.2);
+      expect(knee.y - ankle.y).toBeGreaterThan(0.2);
     }
   });
 });
