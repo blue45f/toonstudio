@@ -10,6 +10,7 @@ import {
   studioBrushDynamicsSeedFromKey,
   type StudioDynamicBrushDab,
 } from "../brush/studio-brush-dynamics";
+import { isStudioBrushEraseStroke, studioBrushEraseStrokePaintView } from "../brush/studio-brush-erase-stroke";
 import {
   planStudioDynamicBrushRenderBudget,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_MARK_BUDGET,
@@ -646,5 +647,6 @@ export function serializeEraserMaskDraw(
   el: SvgDrawElLike,
 ): string {
   if (el.mode !== "eraser") return "";
-  return serializeDrawMarkup(ctx, el);
+  // 브러시로 지우는 획은 같은 펜 획이 덮는 만큼 지운다. 색은 부르는 쪽의 마스크가 버리고 알파만 남긴다.
+  return serializeDrawMarkup(ctx, isStudioBrushEraseStroke(el) ? studioBrushEraseStrokePaintView(el) : el);
 }

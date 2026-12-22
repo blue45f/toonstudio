@@ -5,10 +5,8 @@ import { applyStudioPsdPanelClip, cropToPanel } from "./studio-psd-panel-clip";
 
 import { convertStudioAdjustmentToPsd } from "./studio-psd-adjustment-export";
 import { STUDIO_TO_PSD_BLEND_MODE } from "./studio-psd-blend-modes";
-import {
-  convertStudioMaskPixelsToPsdLayerMask,
-  decodeStudioMaskPixelsForPsd,
-} from "./studio-psd-adjustment-mask-export";
+import { convertStudioMaskPixelsToPsdLayerMask, decodeStudioMaskPixelsForPsd } from "./studio-psd-adjustment-mask-export";
+import { planStudioPsdEraseLayer } from "./studio-psd-erase-layer";
 import { groupPsdExportLayers, type StudioPsdFolder } from "./studio-psd-folder-structure";
 /**
  * Studio PSD Layer Export — 레이어별 PSD(.psd) 내보내기.
@@ -172,6 +170,7 @@ export interface PsdStickerElLike extends PsdElMeta {
 
 export interface PsdDrawElLike extends PsdElMeta {
   type: "draw";
+  mode?: string;
   points: number[];
 }
 
@@ -1332,6 +1331,12 @@ export async function exportPagePsd(
       continue;
     }
 
+    const erased = planStudioPsdEraseLayer(el, label);
+    if (erased) {
+      layers.push(erased.layer); capturedElements.push(el); skipped.push(erased.notice);
+      continue;
+    }
+
     const elementNode = findElementNode(stage, el.id);
     if (!elementNode) {
       skipped.push(`${label}: 캔버스에서 찾지 못해 건너뜀`);
@@ -1346,14 +1351,10 @@ export async function exportPagePsd(
     // Custom sceneFuncs can have zero geometry even when Konva adds a nonzero stroke/shadow
     // box around the origin. Those decorative bounds do not enclose their painted pixels.
     // Detect the unstyled geometry, then capture the same node over the document and trim RGBA.
-    const drawGeometry = el.type === "draw"
-      ? node.getClientRect({ skipStroke: true, skipShadow: true })
-      : null;
+    const drawGeometry = el.type === "draw" ? node.getClientRect({ skipStroke: true, skipShadow: true }) : null;
     const documentCapture = drawGeometry !== null && (drawGeometry.width < 1 || drawGeometry.height < 1);
     // 문서(줌·팬 무관) 공간 사각형 — PSD left/top 좌표계.
-    const rawDoc = documentCapture
-      ? { x: 0, y: 0, width: canvasW, height: canvasH }
-      : node.getClientRect({ relativeTo: stage });
+    const rawDoc = documentCapture ? { x: 0, y: 0, width: canvasW, height: canvasH } : node.getClientRect({ relativeTo: stage });
     if (!documentCapture && (rawAbs.width < 1 || rawAbs.height < 1)) {
       skipped.push(`${label}: 캡처 영역이 비어 있어 건너뜀`);
       continue;
@@ -1369,10 +1370,8 @@ export async function exportPagePsd(
     const captureH = Math.max(1, Math.ceil(rawAbs.height + padView * 2));
     const pixelRatio = scale / safeEffScale;
 
-    const nextPixelBytes = documentCapture
-      ? psdWidth * psdHeight * 4
-      : Math.ceil(captureW * pixelRatio) * Math.ceil(captureH * pixelRatio) * 4;
-    assertPsdPixelBudget(capturedPixelBytes + nextPixelBytes);
+    const nextPixels = documentCapture ? psdWidth * psdHeight : Math.ceil(captureW * pixelRatio) * Math.ceil(captureH * pixelRatio);
+    assertPsdPixelBudget(capturedPixelBytes + nextPixels * 4);
 
     let canvas: HTMLCanvasElement;
     try {

@@ -3,8 +3,11 @@ import { createRequire } from "node:module";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { isStudioBrushEraseStroke, toStudioBrushEraseStroke } from "../brush/studio-brush-erase-stroke";
+import { planStudioDrawPointerStart } from "../brush/studio-draw-pointer-start-plan";
 import { exportPageToSvg } from "./studio-svg-export";
 
+import type { DrawEl } from "../studio-element-model";
 import type { SvgExportEl } from "./studio-svg-export";
 
 const WIDTH = 64;
@@ -138,4 +141,57 @@ describe("SVG causal eraser pixel parity", () => {
     const halfOnBlankCream = render([creamPanel, eraser("erase-half", 0.5)]);
     expect(rgba(halfOnBlankCream, 20, 32)).toEqual([250, 248, 243, 255]);
   });
+});
+
+function penStroke(brush: string): DrawEl {
+  const { element } = planStudioDrawPointerStart({
+    id: `stroke-${brush}`,
+    position: { x: 6, y: 20 },
+    pointer: { pointerType: "pen", pressure: 0.2, tiltX: 0, tiltY: 0, twist: 0, timeStamp: 1 },
+    drawMode: "pen", drawShape: "line", shapeFill: false, color: "#5ac8fa", strokeWidth: 14, brushOpacity: 0.8,
+    brush, stampTuning: null, brushDynamics: {}, stabilizer: 0, stabilizerMode: "standard",
+    velocitySensitivity: 0, pressureCurve: 1, positionScale: 1,
+    brushTip: { tiltEnabled: false, angleDeg: 45, roundness: 0.32 },
+    symmetry: { type: "none", centerX: 32, centerY: 32, radialCount: 6 },
+  });
+  const steps = Array.from({ length: 14 }, (_, index) => index);
+  return {
+    ...element,
+    points: steps.flatMap((index) => [6 + index * 4, 20 + Math.round(18 * Math.sin(index / 4))]),
+    pressures: steps.map((index) => 0.2 + index * 0.055),
+    tiltXs: undefined, tiltYs: undefined, twists: undefined, speeds: undefined, tangentialPressures: undefined,
+    altitudeAngles: undefined, azimuthAngles: undefined, contactWidths: undefined, contactHeights: undefined,
+    sampleTimeOffsets: undefined,
+  };
+}
+
+describe("브러시로 지운 획 내보내기", () => {
+  // 사각형은 모서리가 둥글어서 화면보다 크게 깔아야 모든 칸이 꽉 찬다.
+  const ink = rect("ink", "#ff0000", [-16, -16, 80, 80]);
+  const alphas = (elements: SvgExportEl[]) => render(elements, true).filter((_, index) => index % 4 === 3);
+
+  // 수채는 칠할 때도 둥근 선으로 내보내므로 지우기도 둥글다. 나머지는 저마다의 모양으로 지워야 한다.
+  it.each([
+    ["pen", true], ["gel-pen", true], ["ink-brush", true], ["oil", true], ["airbrush-fine", true],
+    ["pencil-6b", true], ["charcoal", true], ["chisel-highlighter", true], ["watercolor", false],
+  ] as const)(
+    "%s: 같은 획을 칠했을 때 덮이는 만큼만 지워진다",
+    (brush, ownShape) => {
+      const pen = penStroke(brush);
+      const erase = toStudioBrushEraseStroke(pen);
+      expect(isStudioBrushEraseStroke(erase)).toBe(true);
+
+      const painted = alphas([pen]);
+      const left = alphas([ink, erase]);
+      let largestGap = 0;
+      for (let index = 0; index < painted.length; index += 1) {
+        largestGap = Math.max(largestGap, Math.abs(255 - painted[index]! - left[index]!));
+      }
+      expect(Math.max(...painted)).toBeGreaterThan(60);
+      expect(largestGap).toBeLessThanOrEqual(2);
+
+      const round = alphas([ink, { ...erase, eraseWithBrush: undefined }]);
+      expect(round.some((alpha, index) => Math.abs(alpha - left[index]!) > 40)).toBe(ownShape);
+    },
+  );
 });
