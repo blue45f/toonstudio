@@ -44,6 +44,7 @@ import {
   getPoseBoneRotation,
   ZERO_ROTATION,
 } from "./studio-vrm-poser-utils";
+import { restingStudioVrmAuthoredFinger } from "./studio-vrm-rendered-fingers";
 import {
   WARDROBE_SLOTS,
   WARDROBE_SLOT_LABELS,
@@ -839,7 +840,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       const label = BONE_LABELS[boneName] || boneName;
                       const isFinger = POSER_FINGER_BONES.includes(boneName);
                       const rot = isFinger
-                        ? (fingerEdits[boneName] || [0, 0, 0])
+                        ? fingerEdits[boneName] ?? (vrm ? restingStudioVrmAuthoredFinger(vrm, boneName) : ZERO_ROTATION)
                         : getPoseBoneRotation(customBones[boneName]);
                       const [xRad, yRad, zRad] = rot as [number, number, number];
                       const xDeg = Math.round(THREE.MathUtils.radToDeg(xRad));

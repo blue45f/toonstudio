@@ -49,6 +49,8 @@ import {
   type StudioVrmPoseTranslations,
 } from "./studio-vrm-scene-document";
 import { parseSceneProps, type SerializedSceneProps } from "./studio-vrm-scene-props";
+import { studioVrmThumbFromReference, studioVrmThumbToReference } from "./studio-vrm-thumb-rest";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
@@ -867,6 +869,14 @@ export function desiredRelaxedPalmNormal(
   return out;
 }
 
+/** 엄지를 펴 둔 자리. 지금 자리로 재면 엄지를 접을 때마다 손바닥 방향까지 달라진다. */
+function thumbRestPoint(hand: THREE.Object3D, thumb: THREE.Object3D, out: THREE.Vector3): THREE.Vector3 {
+  out.set(0, 0, 0);
+  let node: THREE.Object3D | null = thumb;
+  for (; node && node !== hand; node = node.parent) out.add(node.position);
+  return node ? hand.localToWorld(out) : thumb.getWorldPosition(out);
+}
+
 function measurePalmNormalFromBones(
   hand: THREE.Object3D,
   middle: THREE.Object3D,
@@ -881,7 +891,7 @@ function measurePalmNormalFromBones(
   along.sub(handPos);
   if (!normalizeDirection(along)) return null;
   if (thumb) {
-    thumb.getWorldPosition(out);
+    thumbRestPoint(hand, thumb, out);
   } else {
     // Degenerate fallback: slight side offset so a normal still exists.
     out.set(handPos.x + (side === "left" ? -0.02 : 0.02), handPos.y, handPos.z);
@@ -1758,24 +1768,44 @@ function applyFingerSide(
   humanoid: NonNullable<VRM["humanoid"]>,
   fingers: FingerRotationMap,
   side: "left" | "right",
-  curlPolarity: 1 | -1,
-  adductPolarity: 1 | -1,
+  axes: FingerAxes,
 ): void {
   for (const boneName of FINGER_ROTATION_BONE_ORDER) {
     if (!String(boneName).startsWith(side)) continue;
     const rot = fingers[boneName];
-    if (!rot) continue;
-    const isThumb = String(boneName).includes("Thumb");
-    // VRM 정규화 엄지 본의 로컬 Y 대립(손바닥 안쪽 모음) 방향은 4지 내전과 부호가 반대다
-    // (오른손 -Y / 왼손 +Y 가 검지 쪽 내전). 손 포즈·자동그립·아이들 프리셋은 모두 오른손 +Y /
-    // 왼손 -Y 를 대립(opposition)으로 저작하므로 엄지만 Y 극성을 반전해 히치하이커 외전을 막는다.
-    const yPolarity = isThumb ? -adductPolarity : adductPolarity;
-    applyEulerRotation(humanoid, boneName, [
-      rot[0],
-      yPolarity * rot[1],
-      curlPolarity * rot[2],
-    ]);
+    if (rot) applyEulerRotation(humanoid, boneName, axes.toModel(boneName, rot));
   }
+}
+
+export interface FingerAxes {
+  /** 저작한 손가락 각도 → 이 모델의 각도. */
+  readonly toModel: (boneName: string, rotation: Vec3) => Vec3;
+  /** 모델에서 읽은 각도 → 저작한 각도. */
+  readonly toAuthored: (boneName: string, rotation: Vec3) => Vec3;
+}
+
+/** 저작한 손가락 각도와 이 모델의 각도를 잇는다. 모델마다 축의 방향과 엄지가 쉬는 자리가 다르다. */
+export function resolveFingerAxes(vrm: VRM, fingers: FingerRotationMap, side: "left" | "right"): FingerAxes {
+  const held = FINGER_ROTATION_BONE_ORDER.flatMap((boneName) => {
+    const node = boneName.startsWith(side) ? vrm.humanoid.getNormalizedBoneNode(boneName) : null;
+    return node ? [{ node, rotation: node.quaternion.clone() }] : [];
+  });
+  const curl = resolveFingerCurlPolarity(vrm, fingers, side);
+  const adduct = resolveFingerAdductPolarity(vrm, fingers, side);
+  // 방향을 처음 재는 동안에는 손가락이 움직인다.
+  for (const { node, rotation } of held) node.quaternion.copy(rotation);
+  vrm.humanoid.update();
+  // 저작값의 +X는 엄지를 손바닥 쪽으로 눕힌다. VRM 0.x는 본이 뒤를 앞으로 여겨 X의 방향이 반대다.
+  const lean = vrmBonesFaceBack(vrm) ? -1 : 1;
+  // VRM 정규화 엄지 본의 로컬 Y 대립(손바닥 안쪽 모음) 방향은 4지 내전과 부호가 반대다
+  // (오른손 -Y / 왼손 +Y 가 검지 쪽 내전). 손 포즈·자동그립·아이들 프리셋은 모두 오른손 +Y /
+  // 왼손 -Y 를 대립(opposition)으로 저작하므로 엄지만 Y 극성을 반전해 히치하이커 외전을 막는다.
+  const signed = (boneName: string, [x, y, z]: Vec3): Vec3 =>
+    [lean * x, (boneName.includes("Thumb") ? -adduct : adduct) * y, curl * z];
+  return {
+    toModel: (boneName, rotation) => studioVrmThumbFromReference(vrm.humanoid, boneName, signed(boneName, rotation)),
+    toAuthored: (boneName, rotation) => signed(boneName, studioVrmThumbToReference(vrm.humanoid, boneName, rotation)),
+  };
 }
 
 /**
@@ -1832,7 +1862,7 @@ export function invalidateVrmFingerCurlPolarityCache(vrm: VRM): void {
   if (humanoid) fingerAxisPolarityCache.delete(humanoid);
 }
 
-export function resolveFingerCurlPolarity(
+function resolveFingerCurlPolarity(
   vrm: VRM,
   fingers: FingerRotationMap,
   side: "left" | "right",
@@ -1859,7 +1889,7 @@ export function resolveFingerCurlPolarity(
   const baseline = middleTipPalmDot(vrm, side);
   if (baseline === null) return 1;
 
-  applyFingerSide(humanoid, { [`${side}MiddleProximal`]: [0, 0, zSum < 0 ? -0.35 : 0.35] }, side, 1, 1); // 단독 손가락·큰 굽힘에도 동일한 중지 축 프로브를 쓴다.
+  applyEulerRotation(humanoid, `${side}MiddleProximal`, [0, 0, zSum < 0 ? -0.35 : 0.35]); // 단독 손가락·큰 굽힘에도 동일한 중지 축 프로브를 쓴다.
   humanoid.update();
   vrm.scene.updateMatrixWorld(true);
   const positive = middleTipPalmDot(vrm, side);
@@ -1881,7 +1911,7 @@ export function resolveFingerCurlPolarity(
  * 줄어드는 부호를 실측해 독립적으로 고른다. 팁 간 거리는 강체 변환에 불변이므로 어떤
  * 포즈에서 측정해도 같은 부호가 나온다.
  */
-export function resolveFingerAdductPolarity(vrm: VRM, fingers: FingerRotationMap, side: "left" | "right"): 1 | -1 {
+function resolveFingerAdductPolarity(vrm: VRM, fingers: FingerRotationMap, side: "left" | "right"): 1 | -1 {
   const humanoid = vrm.humanoid;
   if (!humanoid || !FINGER_ROTATION_BONE_ORDER.some((boneName) => String(boneName).startsWith(side) && fingers[boneName])) return 1;
   const adductKey = (fingers[`${side}IndexProximal` as VRMHumanBoneName]?.[1] ?? 0) < 0 ? "adductNeg" : "adductPos";
@@ -1956,15 +1986,12 @@ export function applyFingerRotations(vrm: VRM, fingers: FingerRotationMap) {
 
   // Body/palm pose must already be on the skeleton (applyPoseToVrm first).
   vrm.scene.updateMatrixWorld(true);
-  const polarities = sides.map((side) => ({
-    curl: resolveFingerCurlPolarity(vrm, fingers, side),
-    adduct: resolveFingerAdductPolarity(vrm, fingers, side),
-  }));
+  const axes = sides.map((side) => resolveFingerAxes(vrm, fingers, side));
 
   // resolve* leaves each probed side at its trial pose; re-apply with chosen polarities.
   for (const side of sides) zeroFingerSide(humanoid, side);
   sides.forEach((side, index) => {
-    applyFingerSide(humanoid, fingers, side, polarities[index].curl, polarities[index].adduct);
+    applyFingerSide(humanoid, fingers, side, axes[index]);
   });
   humanoid.update();
   vrm.scene.updateMatrixWorld(true);

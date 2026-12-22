@@ -34,6 +34,16 @@ async function load(file: string) {
   return vrm;
 }
 
+/** 엄지 끝마디가 첫 마디보다 휴대폰 위쪽(+Y)에 있는 정도. 음수면 화면 아래로 꺾인 엄지다. */
+function phoneThumbRise(vrm: Awaited<ReturnType<typeof load>>, side: "left" | "right", fit: ReturnType<typeof resolvePropAttachment>) {
+  const joint = (name: "Hand" | "ThumbProximal" | "ThumbDistal") => vrm.humanoid.getNormalizedBoneNode(`${side}${name}`)!;
+  const up = new THREE.Vector3(0, 1, 0)
+    .applyEuler(new THREE.Euler(...fit.rotationDeg.map(THREE.MathUtils.degToRad)))
+    .applyQuaternion(joint("Hand").getWorldQuaternion(new THREE.Quaternion()));
+  const base = joint("ThumbProximal").getWorldPosition(new THREE.Vector3());
+  return joint("ThumbDistal").getWorldPosition(new THREE.Vector3()).sub(base).dot(up);
+}
+
 // 장착점이나 보정기의 거리 함수를 재사용하지 않고 실제 표시 피부를 휴대폰 좌표로 옮긴다.
 function phoneSkinGaps(vrm: Awaited<ReturnType<typeof load>>, side: "left" | "right", fit: ReturnType<typeof resolvePropAttachment>) {
   const hand = vrm.humanoid.getNormalizedBoneNode(`${side}Hand`);
@@ -228,7 +238,7 @@ describe("VRM prop grip contact", () => {
     }
   });
 
-  it.each(["toonstudio-hero-v1/academy-female-blazer", "toonstudio-hero-v1/chibi-mascot", "Sendagaya_Shino", "AliciaSolid"])(
+  it.each(["toonstudio-hero-v1/academy-female-blazer", "toonstudio-hero-v1/chibi-mascot", "Sendagaya_Shino", "AliciaSolid", "sample"])(
     "%s 양손을 실측해 화면과 뒷판에 손가락을 따로 붙이고 수동 맞춤은 건드리지 않는다",
     async name => {
       const vrm = await load(`apps/web/public/vrm/${name}.vrm`);
@@ -254,6 +264,7 @@ describe("VRM prop grip contact", () => {
         for (const digit of ["Thumb", "Index", "Middle", "Ring", "Little"]) {
           expect(gaps.get(digit), side + digit).toBeLessThan(0.006);
         }
+        expect(phoneThumbRise(vrm, side, resolvePropAttachment(def, prop, metrics)), side).toBeGreaterThan(0);
       }
       const adjusted = { ...item, rig: { ...item.rig, gripFit: 0.82 } };
       expect(createStudioVrmGripContactPasses(vrm, [adjusted], metrics, [])).toHaveLength(0);
@@ -319,7 +330,7 @@ describe("VRM prop grip contact", () => {
   });
 
   it.each([
-    ["sample-vrm", "apps/web/public/vrm/sample.vrm", 6],
+    ["sample-vrm", "apps/web/public/vrm/sample.vrm", 8],
     ["shino", MODEL.file, 6],
     ["jennifer", "apps/web/public/vrm/Jennifer.vrm", 9],
     ["ts-vrm-hero-v1-chibi-mascot", "apps/web/public/vrm/toonstudio-hero-v1/chibi-mascot.vrm", 8],

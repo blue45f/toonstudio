@@ -3,6 +3,7 @@ import { Euler, Quaternion } from "three";
 import { studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
 import { applyPoseToVrm } from "./studio-vrm-poser-utils";
+import { restingStudioVrmAuthoredFinger } from "./studio-vrm-rendered-fingers";
 
 import type { StudioHumanoidBoneName } from "./humanoid-bones";
 import type { planStudioVrmPoseReuse } from "./studio-vrm-pose-reuse";
@@ -88,7 +89,7 @@ export function mixStudioVrmPosePlan(vrm: VRM, before: Start, plan: Plan, percen
     bones[name] = { rotation: mixRotation(name, from, to, factor) };
   }
   for (const name of plan.appliedFingerBones) {
-    const from = localRotation(name, before.fingerOverrides?.[name]);
+    const from = localRotation(name, before.fingerOverrides?.[name] ?? restingStudioVrmAuthoredFinger(vrm, name));
     fingerEdits[name] = mixRotation(name, from, localRotation(name, fingerEdits[name]), factor);
   }
   const { poseTranslations: a } = before;

@@ -80,7 +80,8 @@ function tipPalmDot(vrm: import("@pixiv/three-vrm").VRM, side: "left" | "right")
 
 describe("VRM finger curl polarity", () => {
   it("VRM 작업실에서 고른 OK·핀치·하트의 손끝 접촉을 원본·다른 손·잠긴 마디를 보존하며 저장한다", async () => {
-    for (const id of PERFORMANCE_GALLERY_MODELS) {
+    // 아리시아는 엄지가 저작 기준에서 벗어난 자리에서 쉰다.
+    for (const id of [...PERFORMANCE_GALLERY_MODELS, "alicia"]) {
       const url = selectableSampleVrmUrl(id);
       if (!url?.startsWith("/vrm/")) throw new Error("손 모양이 등록된 작업실 인물을 찾을 수 없습니다. " + id);
       const source = await load(path.join("apps/web/public", url));
