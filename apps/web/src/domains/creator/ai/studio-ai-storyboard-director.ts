@@ -15,7 +15,7 @@
  *    글로벌 K-웹툰 세로 스크롤·번역 말풍선 여유율 지표를 함께 산출한다.
  */
 
-import { CUT_CAMERA_ANGLE_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
+import { CUT_CAMERA_ANGLE_LABELS, CUT_EMOTION_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
 import {
   planStudioStoryboard,
   studioCutGapPx,
@@ -203,8 +203,10 @@ export interface StoryboardCutPlan {
   readonly emotion: CharacterEmotionalTone;
   readonly beatKind?: StudioStoryBeatKind;
   readonly suggestedSfx?: string;
+  /** 장면만 적은 배경 설명. 샷과 앵글은 넣지 않아 회차 제작처럼 따로 적는 곳에서 겹치지 않는다. */
   readonly backgroundPrompt: string;
-  readonly artistStylePrompt?: string;
+  /** 그림 모델에 그대로 보내는 글. 카드에 보이는 샷·앵글·감정과 고른 화풍까지 들어 있다. */
+  readonly imagePrompt: string;
   readonly artistLoraFileUrl?: string | null;
   readonly compositionGuide?: string;
   readonly sketchIntentApplied?: boolean;
@@ -390,12 +392,26 @@ function buildCoachingTip(params: {
   return `${shot} · ${angle} 구도예요. 인물의 시선이 다음 컷 쪽으로 흐르게 이어 보세요.`;
 }
 
-function buildArtistStyleCutPrompt(
+/** 위나 아래에서 보는 샷은 앵글도 이미 정해져 있다. '버즈아이 · 아이레벨'은 앞뒤가 맞지 않는다. */
+const ANGLE_OF_VIEW: Partial<Record<StoryboardShotScale, StoryboardCameraAngle>> = { "birds-eye": "high-angle", "worms-eye": "low-angle" };
+
+/** 그림 프롬프트에 넣는 장면 글의 길이. 무료 이미지 모델의 2,000자 한도 안에 화풍 설명까지 들어간다. */
+const STAGING_MAX_CHARS = 400;
+
+/** 샷·앵글·감정을 그림 모델이 읽는 영어로 적는다. 평온한 컷에는 감정을 적지 않는다. */
+function describeFraming(shotScale: StoryboardShotScale, cameraAngle: StoryboardCameraAngle, emotion: CharacterEmotionalTone): string {
+  const [shot, angle, mood] = [CUT_SHOT_SCALE_LABELS[shotScale], CUT_CAMERA_ANGLE_LABELS[cameraAngle], CUT_EMOTION_LABELS[emotion]]
+    .map(({ en }) => en.toLowerCase());
+  return [`${shot}${ANGLE_OF_VIEW[shotScale] ? " view" : ""}`, angle, ...(emotion === "calm" ? [] : [`mood of ${mood}`])].join(", ");
+}
+
+function buildCutImagePrompt(
+  framing: string,
   baseBackgroundPrompt: string,
   artistStyle: StoryboardArtistStyleBinding | null | undefined,
   compositionGuide: string,
 ): string {
-  if (!artistStyle) return `${baseBackgroundPrompt}, ${compositionGuide}`;
+  if (!artistStyle) return [framing, baseBackgroundPrompt, compositionGuide].join(", ");
   const trigger = artistStyle.triggerWord.trim();
   const traitTokens = describeStudioArtistStyleTraits({
     lineWeight: artistStyle.lineWeight ?? "balanced",
@@ -406,6 +422,7 @@ function buildArtistStyleCutPrompt(
     trigger,
     `artist style (${artistStyle.artistLabel})`,
     traitTokens,
+    framing,
     compositionGuide,
     baseBackgroundPrompt,
   ]
@@ -532,7 +549,10 @@ export class StudioAiStoryboardDirector {
 
     // 지문 내 명시적 연출 지시어([버즈아이], [하이앵글] 등)가 있으면 우선 적용
     const directiveOverrides = readShotDirection(line);
-    if (directiveOverrides.shotScale) shotScale = directiveOverrides.shotScale;
+    if (directiveOverrides.shotScale) {
+      shotScale = directiveOverrides.shotScale;
+      cameraAngle = ANGLE_OF_VIEW[shotScale] ?? cameraAngle;
+    }
     if (directiveOverrides.cameraAngle) cameraAngle = directiveOverrides.cameraAngle;
 
     // 간단한 스케치(rough sketch)가 전달된 경우 스케치 구도 의도를 결합
@@ -550,7 +570,8 @@ export class StudioAiStoryboardDirector {
     const beatKind = inferBeatKind(cutNum, isLast, acting, shotScale, Boolean(dialogue));
     const compositionGuide =
       sketchIntent?.compositionGuide ??
-      (speaker ? "character-focused readable framing with upper bubble headroom" : "single focal subject webtoon staging");
+      (speaker ? "character-focused readable framing with upper bubble headroom"
+        : acting.isEstablishing ? "wide view of the place with small figures" : "one clear focal point");
 
     const localeBoost =
       options.targetLocale && options.targetLocale !== "ko" ? 0.04 : 0;
@@ -566,9 +587,10 @@ export class StudioAiStoryboardDirector {
       ).toFixed(2),
     );
 
-    const staging = (scene || "character reaction and visual acting").slice(0, 80);
+    const staging = [...(scene ?? "")].slice(0, STAGING_MAX_CHARS).join("").replace(/[\s.,]+$/u, "") || "character reaction and visual acting";
     const backgroundPrompt = `Webtoon panel staging for ${staging}, cinematic lighting, clean manhwa cel aesthetic, no speech bubbles, no readable text`;
-    const artistStylePrompt = buildArtistStyleCutPrompt(
+    const imagePrompt = buildCutImagePrompt(
+      describeFraming(shotScale, cameraAngle, acting.emotion),
       backgroundPrompt,
       options.artistStyle,
       compositionGuide,
@@ -595,7 +617,7 @@ export class StudioAiStoryboardDirector {
       beatKind,
       suggestedSfx,
       backgroundPrompt,
-      artistStylePrompt,
+      imagePrompt,
       artistLoraFileUrl: options.artistStyle?.loraFileUrl ?? null,
       compositionGuide,
       sketchIntentApplied: Boolean(sketchIntent),

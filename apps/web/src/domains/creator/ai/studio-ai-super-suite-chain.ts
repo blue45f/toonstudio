@@ -199,7 +199,7 @@ export function formatStoryboardDirectionMarkdown(
     ...readCutLines(cut).flatMap(formatLine),
     ...(cut.suggestedSfx ? [`- 추천 효과음: ${cut.suggestedSfx}`] : []),
     `- 하단 스크롤 호흡 여백: ${cut.scrollGapAfterPx}px`,
-    `- 작화/배경 프롬프트: \`${cut.artistStylePrompt ?? cut.backgroundPrompt}\``,
+    `- 작화/배경 프롬프트: \`${cut.imagePrompt}\``,
     "",
   ]);
   const notes = result.notes.length > 0 ? ["## 작업 메모", ...result.notes.map((note) => `- ${note}`)] : [];

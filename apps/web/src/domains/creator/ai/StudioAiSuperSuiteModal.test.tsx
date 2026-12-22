@@ -423,7 +423,7 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     expect(scriptTextarea.value.startsWith(`${beforeScene}\n`)).toBe(true);
     expect(scriptTextarea.value.slice(beforeScene.length)).toContain("주인공:");
 
-    expect(director.getAllByText(/화풍 프롬프트 \(K-액션 먹선 작가체\)/u).length).toBeGreaterThan(0);
+    expect(director.getByTestId("cut-prompt-1").textContent).toContain("ktoonink, artist style (K-액션 먹선 작가체)");
     // 말풍선 자리 비율을 "번역 안전율"이라고 부르던 표시는 없앴다.
     expect(director.queryByText(/번역 말풍선 안전율/u)).toBeNull();
 
@@ -448,6 +448,7 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     const director = within(dialog.getByRole("tabpanel", { name: "콘티 자동 디렉터" }));
 
     expect(director.getByTestId("storyboard-ai-engine-mode-badge").textContent).toBe("로컬 규칙 콘티 (모델 호출 없음)");
+    fireEvent.change(director.getByRole("combobox", { name: "주 화풍 선택" }), { target: { value: "preset-k-romance-fine" } });
     const dnaSummary = director.getByTestId("artist-style-dna-summary").textContent ?? "";
     expect(dnaSummary).toContain("화풍 프롬프트 요약:");
     expect(dnaSummary).not.toMatch(/권장 LoRA|CFG/u);

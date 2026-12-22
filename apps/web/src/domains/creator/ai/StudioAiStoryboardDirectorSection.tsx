@@ -5,7 +5,7 @@
  * 컷 구도, 세로 스크롤 미리보기, 컷마다의 대사 추천과 번역을 묶는 섹션. 콘티는 모델을 부르지 않는 로컬 규칙으로 만들고
  * (REA 12에서 근거 없는 일관성 점수·스트로크 신뢰도 표시와 권장 LoRA/CFG 수치를 걷어 냈다), 대사 번역만 단추를 누를 때 서버 AI를 부른다.
  */
-import { BookOpen, Clapperboard, Compass, MessageSquareQuote, Palette } from "lucide-react";
+import { BookOpen, ChevronRight, Clapperboard, Compass, MessageSquareQuote, Palette } from "lucide-react";
 import { Fragment, useMemo, useRef, useState, type ReactElement } from "react";
 
 import { BubbleLengthHint } from "../lettering/BubbleLengthHint";
@@ -100,7 +100,8 @@ export function StudioAiStoryboardDirectorSection({
     return [...trained, ...BUILTIN_ARTIST_STYLE_PRESETS];
   }, [loraJobs]);
 
-  const [selectedStyleModelId, setSelectedStyleModelId] = useState(availableArtistStyles[0]?.modelId ?? "");
+  // 작가가 직접 학습한 화풍만 처음부터 고른다. 고르지 않은 프리셋을 그림 프롬프트에 넣지 않는다.
+  const [selectedStyleModelId, setSelectedStyleModelId] = useState(availableArtistStyles.find((style) => style.loraFileUrl)?.modelId ?? "");
   const [secondaryStyleModelId, setSecondaryStyleModelId] = useState("");
   const [selectedSketchPresetId, setSelectedSketchPresetId] = useState<StoryboardRoughSketchPresetId | "">("");
   const [sceneNote, setSceneNote] = useState("");
@@ -127,7 +128,7 @@ export function StudioAiStoryboardDirectorSection({
     return blendArtistStyleModels(primaryArtistStyle, secondaryArtistStyle, { primaryWeight: 0.7, secondaryWeight: 0.3 });
   }, [primaryArtistStyle, secondaryArtistStyle]);
 
-  const activeArtistStyle = blendedStyleBinding ?? primaryArtistStyle;
+  const activeArtistStyle = blendedStyleBinding ?? primaryArtistStyle ?? secondaryArtistStyle;
   /** 내장 프리셋은 현재 화면 언어의 이름으로, 학습한 LoRA는 작가가 붙인 이름 그대로 보인다. */
   const styleLabel = (style: StoryboardArtistStyleBinding) => {
     const preset = BUILTIN_ARTIST_STYLE_PRESET_LABELS[style.modelId ?? ""];
@@ -253,7 +254,7 @@ export function StudioAiStoryboardDirectorSection({
               onChange={(e) => setSelectedStyleModelId(e.target.value)}
               className={cn(TEXT_FIELD_CLASS, STUDIO_TOUCH_TARGET)}
             >
-              <option value="">연결 안 함 (기본 웹툰 연출)</option>
+              <option value="">{bt("화풍을 정하지 않음", "No style chosen")}</option>
               {STYLE_GROUPS.map((group) => {
                 const styles = availableArtistStyles.filter((style) => Boolean(style.loraFileUrl) === group.trained);
                 return styles.length > 0 ? (
@@ -460,7 +461,6 @@ export function StudioAiStoryboardDirectorSection({
 
           <ol className="flex list-none flex-col gap-2 p-0">
             {storyboardResult.cuts.map((cut) => {
-              const promptToUse = cut.artistStylePrompt ?? cut.backgroundPrompt;
               const [shot, angle, emotion] = [CUT_SHOT_SCALE_LABELS[cut.shotScale], CUT_CAMERA_ANGLE_LABELS[cut.cameraAngle], CUT_EMOTION_LABELS[cut.emotion]];
               const isDialogueOpen = expandedCutDialogueNum === cut.cutNumber;
               const localDialogues = isDialogueOpen
@@ -494,7 +494,7 @@ export function StudioAiStoryboardDirectorSection({
                           효과음: {cut.suggestedSfx}
                         </span>
                       )}
-                      <StudioCopyTextButton copyKey={`cut-prompt-${cut.cutNumber}`} label={`컷 ${cut.cutNumber} 작화 프롬프트`} text={promptToUse} statusFor={statusForCopy} onCopy={onCopy} variant="quiet" />
+                      <StudioCopyTextButton copyKey={`cut-prompt-${cut.cutNumber}`} label={`컷 ${cut.cutNumber} 작화 프롬프트`} text={cut.imagePrompt} statusFor={statusForCopy} onCopy={onCopy} variant="quiet" />
                       {onSendCutToStyleFilter ? (
                         <button type="button" data-testid={`cut-to-style-${cut.cutNumber}`} onClick={() => onSendCutToStyleFilter(cut.summary)}
                           className={cn("rounded-lg border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-fg", STUDIO_EASE, STUDIO_FOCUS_RING)}>화풍 필터로</button>
@@ -504,7 +504,7 @@ export function StudioAiStoryboardDirectorSection({
                           className={cn("rounded-lg border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-fg", STUDIO_EASE, STUDIO_FOCUS_RING)}>말풍선 매처로</button>
                       ) : null}
                       {onApplyPrompt ? (
-                        <button type="button" onClick={() => onApplyPrompt(promptToUse)}
+                        <button type="button" onClick={() => onApplyPrompt(cut.imagePrompt)}
                           className={cn("rounded-lg border border-accent bg-accent-soft px-2 py-1 text-xs font-bold text-accent hover:bg-raised", STUDIO_EASE, STUDIO_FOCUS_RING)}>이 컷 생성기로 전송</button>
                       ) : null}
                     </div>
@@ -531,12 +531,13 @@ export function StudioAiStoryboardDirectorSection({
                       </Fragment>
                     );
                   })}
-                  <p className="text-xs text-fg-3">배경 프롬프트: {cut.backgroundPrompt}</p>
-                  {activeArtistStyle && cut.artistStylePrompt ? (
-                    <p className="font-mono text-xs text-fg-2">
-                      {t("studio.loraStyle.director.stylePrompt", { label: blendLabel ?? styleLabel(activeArtistStyle), prompt: cut.artistStylePrompt }, "화풍 프롬프트 ({label}): {prompt}")}
-                    </p>
-                  ) : null}
+                  <details className="group">
+                    <summary className={cn("flex min-h-11 cursor-pointer list-none items-center gap-1 text-xs font-semibold text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden", STUDIO_FOCUS_RING)}>
+                      <ChevronRight className="size-3.5 shrink-0 group-open:rotate-90" aria-hidden />
+                      {bt("그림 프롬프트 보기", "Show the picture prompt")}
+                    </summary>
+                    <p data-testid={`cut-prompt-${cut.cutNumber}`} className="font-mono text-xs text-fg-2 [overflow-wrap:anywhere]">{cut.imagePrompt}</p>
+                  </details>
                   {cut.creatorCoachingTip ? (
                     <p className="rounded bg-raised px-2 py-1 text-xs tabular-nums text-fg-2">
                       {cut.creatorCoachingTip} (말풍선 여백{" "}

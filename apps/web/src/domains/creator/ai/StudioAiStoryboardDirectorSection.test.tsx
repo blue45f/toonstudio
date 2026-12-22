@@ -7,7 +7,7 @@
  */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { browserStudioFalSessionStorage, saveStudioFalApiKey } from "./studio-lora-fal";
 import {
@@ -116,9 +116,23 @@ describe("StudioAiStoryboardDirectorSection — 화풍 표시", () => {
     const { container } = renderDirector();
 
     expect(screen.getByTestId("storyboard-ai-engine-mode-badge").textContent).toBe("로컬 규칙 콘티 (모델 호출 없음)");
-    const primary = screen.getByRole("combobox", { name: "주 화풍 선택" });
+    const primary = screen.getByRole("combobox", { name: "주 화풍 선택" }) as HTMLSelectElement;
     expect(within(primary).getByRole("group", { name: "화풍 프롬프트 프리셋" }).textContent).toContain("K-로맨스 섬세 세필 프리셋");
     expect(within(primary).queryByRole("group", { name: "fal 학습 LoRA" })).toBeNull();
+    // 고르지 않은 화풍은 그림 프롬프트에 넣지 않는다.
+    const prompt = () => screen.getByTestId("cut-prompt-1").textContent;
+    expect(primary.value).toBe("");
+    expect(prompt()).not.toMatch(/style|pastel|daylight/u);
+    expect(screen.queryByTestId("artist-style-dna-summary")).toBeNull();
+    // 보조 화풍만 골라도 고른 대로 쓴다.
+    const secondary = screen.getByRole("combobox", { name: "보조 화풍 선택" });
+    fireEvent.change(secondary, { target: { value: "preset-k-noir-thriller" } });
+    expect(prompt()).toContain("k_noir_hatch_style");
+    fireEvent.change(secondary, { target: { value: "" } });
+    fireEvent.change(primary, { target: { value: "preset-k-romance-fine" } });
+    expect(prompt()).toContain("k_romance_fine_style");
+    // 색감이 시간대를 정하지 않는다. 밤 장면에 낮 햇빛을 요구하지 않는다.
+    expect(prompt()).not.toContain("daylight");
     expect(screen.getByTestId("artist-style-dna-summary").textContent).toMatch(/^화풍 프롬프트 요약: /u);
     expect(screen.queryByTestId("storyboard-trained-lora-hint")).toBeNull();
 
@@ -182,12 +196,29 @@ describe("StudioAiStoryboardDirectorSection — 대본과 구도", () => {
 
   it("장면 메모를 적는 동안에는 이미 쓴 컷이 바뀌지 않는다", () => {
     render(<DirectorWorkspace initial={`${SCRIPT}\n준호가 주먹을 날린다`} />);
-    const prompts = () => screen.getAllByText(/^배경 프롬프트: /u).map((line) => line.parentElement?.textContent);
+    const prompts = () => screen.getAllByTestId(/^cut-prompt-\d+$/u).map((line) => line.closest("li")?.textContent);
     const [shots, before] = [cutShots(), prompts()];
     expect(shots.at(-1)).toBe("풀 샷 · 로우 앵글");
     fireEvent.change(screen.getByRole("textbox", { name: "그릴 장면 메모" }), { target: { value: "옥상 끝에 선 민지" } });
     expect(cutShots()).toEqual(shots);
     expect(prompts()).toEqual(before);
+  });
+
+  it("카드에서 펼쳐 본 그림 프롬프트가 그대로 생성기로 가고 복사된다", () => {
+    const [onApplyPrompt, onCopy] = [vi.fn(), vi.fn()];
+    render(
+      <StudioAiStoryboardDirectorSection
+        idPrefix="director-test" scriptInput="민지가 운다." onScriptInputChange={() => {}} onApplyScript={() => {}}
+        statusForCopy={() => null} onCopy={onCopy} onApplyPrompt={onApplyPrompt}
+      />,
+    );
+    const shown = screen.getByTestId("cut-prompt-1").textContent;
+    expect(shown).toMatch(/^close-up, high angle, mood of sorrow, .*민지가 운다/u);
+    expect(screen.getByText("그림 프롬프트 보기").closest("details")!.open).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "이 컷 생성기로 전송" }));
+    expect(onApplyPrompt).toHaveBeenCalledWith(shown);
+    fireEvent.click(screen.getByRole("button", { name: /컷 1 작화 프롬프트/u }));
+    expect(onCopy.mock.calls[0]).toContain(shown);
   });
 
   it("대본이 비어 있으면 구도를 골라도 쓰지 않은 컷을 만들지 않는다", () => {

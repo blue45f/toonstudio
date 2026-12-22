@@ -273,8 +273,9 @@ describe("StudioAiStoryboardDirector", () => {
     );
 
     expect(res.appliedArtistStyle?.artistLabel).toBe("수묵 느와르 작가체");
-    expect(res.cuts[0]?.artistStylePrompt).toContain("inknoir");
-    expect(res.cuts[0]?.artistStylePrompt).toContain("expressive calligraphy brush strokes");
+    expect(res.cuts[0]?.imagePrompt).toContain("inknoir");
+    expect(res.cuts[0]?.imagePrompt).toContain("expressive calligraphy brush strokes");
+    expect(res.cuts[0]?.imagePrompt).toContain("worm's-eye view, low angle");
     expect(res.cuts[0]?.artistLoraFileUrl).toBe("https://cdn.example/inknoir.safetensors");
     expect(res.cuts[0]?.sketchIntentApplied).toBe(true);
     expect(res.cuts[0]?.cameraAngle).toBe("low-angle");
@@ -386,7 +387,36 @@ describe("StudioAiStoryboardDirector", () => {
       '주인공이 분노하며 검을 뽑는다. "물러서라!"\n적장이 차갑게 미소 짓는다.',
       { artistStyle: blended }
     );
-    for (const cut of directed.cuts) expect(cut.artistStylePrompt).toContain(blended.triggerWord);
+    for (const cut of directed.cuts) expect(cut.imagePrompt).toContain(blended.triggerWord);
+  });
+
+  it("카드에 보이는 샷·앵글·감정이 그림 프롬프트에도 들어간다", () => {
+    const prompt = (line: string) => director.direct(line).cuts[0]!.imagePrompt;
+    expect(prompt("민지가 운다.")).toMatch(/^close-up, high angle, mood of sorrow, .*민지가 운다, /u);
+    expect(prompt("준호가 주먹을 날린다!")).toMatch(/^full shot, low angle, mood of rage, /u);
+    expect(prompt("[익스트림 클로즈업, 더치 앵글] 민지의 손.")).toMatch(/^extreme close-up, dutch tilt, /u);
+    // 평온한 컷에는 감정을 지어 넣지 않는다.
+    expect(prompt("민지가 문을 연다.")).toMatch(/^medium shot, eye level, Webtoon panel/u);
+    // 샷과 앵글을 따로 적는 곳(회차 제작)과 겹치지 않게 배경 프롬프트에는 넣지 않는다.
+    expect(director.direct("민지가 운다.").cuts[0]!.backgroundPrompt).not.toMatch(/close-up|angle|mood/u);
+  });
+
+  it("위나 아래에서 보는 샷만 적으면 앵글도 그 방향으로 맞춘다", () => {
+    const [above, below, written] = director.direct("[버즈아이] 텅 빈 광장.\n[웜즈아이] 탑을 올려다본다.\n[버즈아이, 더치 앵글] 무너진 성벽.").cuts;
+    expect(above).toMatchObject({ shotScale: "birds-eye", cameraAngle: "high-angle" });
+    expect(above!.imagePrompt).toMatch(/^bird's-eye view, high angle, /u);
+    expect(below).toMatchObject({ shotScale: "worms-eye", cameraAngle: "low-angle" });
+    expect(written).toMatchObject({ shotScale: "birds-eye", cameraAngle: "dutch-tilt" });
+  });
+
+  it("긴 장면 글도 자르지 않고, 여럿이 나오는 장면을 한 사람으로 단정하지 않는다", () => {
+    const scene = "비가 그친 뒤 노을이 내려앉은 오래된 항구에서 민지와 준호와 두 아이가 낡은 나무 부두 끝에 나란히 앉아 돌아오지 않는 배를 기다리며 말없이 손을 흔들고, 멀리 등대에 불이 켜진다";
+    const { imagePrompt } = director.direct(`${scene}.`).cuts[0]!;
+    expect([...scene].length).toBeGreaterThan(80);
+    expect(imagePrompt).toContain(scene);
+    expect(imagePrompt).not.toMatch(/single/u);
+    // 장소부터 보여 주는 컷은 인물을 작게 둔다.
+    expect(director.direct("텅 빈 교실.").cuts[0]!.imagePrompt).toContain("small figures");
   });
 
   it("analyzes freehand 2D rough sketch strokes to infer camera angles, motion vectors, and SVG paths", () => {
