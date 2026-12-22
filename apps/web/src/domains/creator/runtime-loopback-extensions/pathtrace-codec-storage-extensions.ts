@@ -21,13 +21,15 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
       titleKo: "3D 패스트레이싱 BVH · BSDF · WGSL · 에셋 정제소 파이프라인",
       capabilitySummaryKo: "SAH-BVH 광선 교차 · GGX BSDF · 타일 필름 톤매핑 · 3D 에셋 영수증",
       async execute() {
-        const [cpu, bvh, bsdf, film, geom, gpu, integ, sampler, scene, wgsl, refinery] = await Promise.all([
+        const [cpu, bvh, bsdf, film, geom, gpu, gpuRenderer, orchestrator, integ, sampler, scene, wgsl, refinery] = await Promise.all([
           import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-cpu-renderer"]),
           import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-bvh"]),
           import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-bsdf"]),
           import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-film"]),
           import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-geometry"]),
           import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-gpu-runtime"]),
+          import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../scene-3d/studio-pathtrace-gpu-renderer"]),
+          import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../scene-3d/studio-pathtrace-session-orchestrator"]),
           import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-integrator"]),
           import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-sampler"]),
           import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../studio-pathtrace-scene"]),
@@ -53,11 +55,45 @@ export function createPathtraceCodecStorageExtensions(): readonly SupergapExtens
           receivedAt: "2026-12-02T00:00:00.000Z",
           actor: "studio-diag",
         });
-        const ok = tiles.length === 4 && hit && f0 > 0 && ptFilm.width === 4 && rng >= 0 && dispatch.x > 0 && typeof gpu.supportsStudioPathtraceGpu === "function" && typeof integ.studioPathtracePowerHeuristic === "function" && receipt.stage === "received";
+        const diagScene = scene.finalizeStudioPathtraceScene(builder, {
+          materials: [scene.createStudioPathtraceMaterial({ baseColorLinear: [0.8, 0.8, 0.8], roughness: 1, metallic: 0, ior: 1 })],
+          lights: [],
+          environment: { kind: "constant", radianceLinear: [0.2, 0.2, 0.2] },
+          camera: { position: [0.2, 0.2, 1], target: [0.2, 0.2, -2], up: [0, 1, 0], fovYRadians: Math.PI / 4 },
+        });
+        const sessionCheck = await orchestrator.runStudioPathtraceSession(diagScene, diagScene.camera, {
+          backend: "cpu",
+          width: 2,
+          height: 2,
+          samplesPerPixel: 1,
+          samplesPerBatch: 1,
+          toneMap: "none",
+        });
+        const ok =
+          tiles.length === 4 &&
+          hit &&
+          f0 > 0 &&
+          ptFilm.width === 4 &&
+          rng >= 0 &&
+          dispatch.x > 0 &&
+          typeof gpu.supportsStudioPathtraceGpu === "function" &&
+          typeof gpuRenderer.renderStudioPathtraceGpu === "function" &&
+          typeof orchestrator.runStudioPathtraceSession === "function" &&
+          typeof integ.studioPathtracePowerHeuristic === "function" &&
+          sessionCheck.status === "completed" &&
+          sessionCheck.autoFallbackOccurred === false &&
+          receipt.stage === "received";
         return {
           status: ok ? "live-connected" : "browser-fallback",
-          summaryKo: `패스트레이스 ${tiles.length}타일 · BVH 광선 교차 성공 · WGSL 디스패치 ${dispatch.x}×${dispatch.y} · 에셋 영수증 준비`,
-          metrics: { tiles: tiles.length, bvhHit: hit, wgslDispatchX: dispatch.x, refineryStage: receipt.stage },
+          summaryKo: `패스트레이스 ${tiles.length}타일 · BVH 광선 교차 성공 · 세션 오케스트레이터(BVH ${round2(sessionCheck.bvhBuildMs)}ms) · WGSL 디스패치 ${dispatch.x}×${dispatch.y} · 에셋 영수증 준비`,
+          metrics: {
+            tiles: tiles.length,
+            bvhHit: hit,
+            wgslDispatchX: dispatch.x,
+            refineryStage: receipt.stage,
+            orchestratorReady: sessionCheck.status === "completed",
+            bvhBuildMs: round2(sessionCheck.bvhBuildMs),
+          },
         };
       },
     },

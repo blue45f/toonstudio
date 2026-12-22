@@ -103,6 +103,8 @@ import * as m97 from "../render/studio-webgpu-sparse-brush-compute-runtime";
 import * as m98 from "../render/studio-webgpu-frame-contract";
 import * as m99 from "../render/studio-webgpu-viewport-contract";
 import * as m100 from "../render/studio-webgpu-dab-plan-contract";
+import * as m101 from "../scene-3d/studio-pathtrace-gpu-renderer";
+import * as m102 from "../scene-3d/studio-pathtrace-session-orchestrator";
 
 export const CLUSTER_DIAGNOSTIC_MODULES = {
   "../wasm64-supergap-runtime-hub": m0,
@@ -206,4 +208,6 @@ export const CLUSTER_DIAGNOSTIC_MODULES = {
   "../render/studio-webgpu-frame-contract": m98,
   "../render/studio-webgpu-viewport-contract": m99,
   "../render/studio-webgpu-dab-plan-contract": m100,
+  "../scene-3d/studio-pathtrace-gpu-renderer": m101,
+  "../scene-3d/studio-pathtrace-session-orchestrator": m102,
 } as const;

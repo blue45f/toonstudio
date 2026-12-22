@@ -86,6 +86,10 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_distribute_quat_twist_and_gaze_f32",
   "studio_scene3d_lt_fused_line_responses",
   "wasm_scene3d_lift3d_build_depth_and_symmetry",
+  "wasm_scene3d_build_pathtrace_sah_bvh",
+  "wasm_scene3d_lift3d_resample_box_grid",
+  "wasm_scene3d_lift3d_refine_mask_and_quads",
+  "wasm_scene3d_assemble_six_pass_lt_layers",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -510,6 +514,102 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     h.free(lParamsPtr, 5 * 8);
     h.free(lHeightsPtr, 49 * 8);
     h.free(lSumPtr, 6 * 8);
+  }
+
+  // 8. BVH 빌드 + Lift3D 리샘플/마스크/사각형 + 6패스 LT 합성 스모크
+  const bPosPtr = h.alloc(12 * 3 * 4);
+  const bIdxPtr = h.alloc(12 * 4);
+  const bNbPtr = h.alloc(8 * 6 * 4);
+  const bNmPtr = h.alloc(8 * 2 * 4);
+  const bTiPtr = h.alloc(4 * 4);
+  const bSumPtr = h.alloc(16);
+  try {
+    new Float32Array(exportsObj.memory.buffer, h.off(bPosPtr), 36).set([
+      0, 0, 0, 1, 0, 0, 0, 1, 0,
+      2, 0, 0, 3, 0, 0, 2, 1, 0,
+      4, 0, 0, 5, 0, 0, 4, 1, 0,
+      6, 0, 0, 7, 0, 0, 6, 1, 0,
+    ]);
+    new Uint32Array(exportsObj.memory.buffer, h.off(bIdxPtr), 12).set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    const nCnt = Number(exportsObj.wasm_scene3d_build_pathtrace_sah_bvh(
+      bPosPtr, 12, bIdxPtr, 12, bNbPtr, bNmPtr, bTiPtr, bSumPtr,
+    ));
+    assert.ok(nCnt >= 3);
+    const bSum = new Uint32Array(exportsObj.memory.buffer, h.off(bSumPtr), 2);
+    assert.equal(bSum[0], nCnt);
+  } finally {
+    h.free(bPosPtr, 12 * 3 * 4);
+    h.free(bIdxPtr, 12 * 4);
+    h.free(bNbPtr, 8 * 6 * 4);
+    h.free(bNmPtr, 8 * 2 * 4);
+    h.free(bTiPtr, 4 * 4);
+    h.free(bSumPtr, 16);
+  }
+
+  const ltFlatPtr = h.alloc(12);
+  const ltShPtr = h.alloc(12);
+  const ltDepPtr = h.alloc(12);
+  const ltOutCPtr = h.alloc(12);
+  const ltOutSPtr = h.alloc(12);
+  const ltOutDPtr = h.alloc(12);
+  try {
+    new Uint8Array(exportsObj.memory.buffer, h.off(ltFlatPtr), 12).set([200, 30, 20, 255, 20, 200, 30, 255, 30, 20, 200, 0]);
+    new Uint8Array(exportsObj.memory.buffer, h.off(ltShPtr), 12).set([0, 0, 0, 0, 0, 0, 0, 128, 0, 0, 0, 255]);
+    new Float32Array(exportsObj.memory.buffer, h.off(ltDepPtr), 3).set([0, 0.5, 1]);
+    const tint = 254 | (215 << 8) | (170 << 16);
+    const ltRc = Number(exportsObj.wasm_scene3d_assemble_six_pass_lt_layers(
+      3, ltFlatPtr, ltShPtr, ltDepPtr, 1, 9, 3, 7, tint, ltOutCPtr, ltOutSPtr, ltOutDPtr,
+    ));
+    assert.equal(ltRc, 3);
+    assert.deepEqual(Array.from(new Uint8Array(exportsObj.memory.buffer, h.off(ltOutDPtr), 12)), [254, 215, 170, 0, 254, 215, 170, 128, 0, 0, 0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(ltDepPtr), 3).set([0, 1.2, 1]);
+    const ltErr = Number(exportsObj.wasm_scene3d_assemble_six_pass_lt_layers(
+      3, ltFlatPtr, ltShPtr, ltDepPtr, 1, 9, 3, 7, tint, ltOutCPtr, ltOutSPtr, ltOutDPtr,
+    ));
+    assert.ok(ltErr < 0);
+  } finally {
+    h.free(ltFlatPtr, 12);
+    h.free(ltShPtr, 12);
+    h.free(ltDepPtr, 12);
+    h.free(ltOutCPtr, 12);
+    h.free(ltOutSPtr, 12);
+    h.free(ltOutDPtr, 12);
+  }
+
+  const rsSrcPtr = h.alloc(4 * 2 * 4);
+  const rsColPtr = h.alloc(2 * 3 * 8);
+  const rsAlpPtr = h.alloc(2 * 8);
+  const rsLumPtr = h.alloc(2 * 8);
+  const mkInPtr = h.alloc(16);
+  const mkOutPtr = h.alloc(16);
+  const mkBndPtr = h.alloc(6 * 4);
+  const mkQuadPtr = h.alloc(9);
+  try {
+    new Uint8Array(exportsObj.memory.buffer, h.off(rsSrcPtr), 32).set([
+      0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255,
+      0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255,
+    ]);
+    assert.equal(Number(exportsObj.wasm_scene3d_lift3d_resample_box_grid(
+      rsSrcPtr, 4, 2, 2, 1, rsColPtr, rsAlpPtr, rsLumPtr,
+    )), 2);
+    assert.equal(new Float64Array(exportsObj.memory.buffer, h.off(rsAlpPtr), 2)[1], 1);
+    new Uint8Array(exportsObj.memory.buffer, h.off(mkInPtr), 16).set([
+      1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0,
+    ]);
+    const dropped = Number(exportsObj.wasm_scene3d_lift3d_refine_mask_and_quads(
+      mkInPtr, 4, 4, 8, mkOutPtr, mkBndPtr, mkQuadPtr,
+    ));
+    assert.equal(dropped, 1);
+    assert.equal(new Uint32Array(exportsObj.memory.buffer, h.off(mkBndPtr), 6)[4], 7);
+  } finally {
+    h.free(rsSrcPtr, 4 * 2 * 4);
+    h.free(rsColPtr, 2 * 3 * 8);
+    h.free(rsAlpPtr, 2 * 8);
+    h.free(rsLumPtr, 2 * 8);
+    h.free(mkInPtr, 16);
+    h.free(mkOutPtr, 16);
+    h.free(mkBndPtr, 6 * 4);
+    h.free(mkQuadPtr, 9);
   }
 }
 

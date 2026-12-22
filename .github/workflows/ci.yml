@@ -168,6 +168,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libfontconfig1-dev
           rustup toolchain install 1.97.0 --profile minimal --component rustfmt --component clippy
+      - name: Vello Cargo·타깃 캐시 복원
+        id: vello-cargo-cache
+        if: steps.vello-changes.outputs.required == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            ~/.cargo/git/db
+            ${{ runner.temp }}/core-vello-target
+          key: vello-cargo-1.97-${{ runner.os }}-${{ hashFiles('crates/studio-engine-vello/Cargo.lock') }}
+          restore-keys: vello-cargo-1.97-${{ runner.os }}-
       - name: Vello Rust 형식·Clippy·텍스트 회귀
         if: steps.vello-changes.outputs.required == 'true'
         env:
@@ -178,6 +190,16 @@ jobs:
           cargo +1.97.0 fmt --manifest-path crates/studio-engine-vello/Cargo.toml --check
           cargo +1.97.0 clippy --locked --manifest-path crates/studio-engine-vello/Cargo.toml --lib --tests --examples -- -D warnings
           cargo +1.97.0 test --locked --manifest-path crates/studio-engine-vello/Cargo.toml --lib --test text
+      - name: Vello Cargo·타깃 캐시 저장
+        if: github.ref == 'refs/heads/main' && steps.vello-changes.outputs.required == 'true' && steps.vello-cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry/cache
+            ~/.cargo/registry/index
+            ~/.cargo/git/db
+            ${{ runner.temp }}/core-vello-target
+          key: vello-cargo-1.97-${{ runner.os }}-${{ hashFiles('crates/studio-engine-vello/Cargo.lock') }}
   lint:
     name: Core strict lint
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'

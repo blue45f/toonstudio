@@ -49,6 +49,7 @@ mod promotion;
 pub mod research;
 pub mod research_provider;
 mod settlement;
+pub mod shared_rate_limit;
 mod space_access;
 mod space_booking;
 pub mod space_decoration;

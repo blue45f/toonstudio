@@ -1,5 +1,5 @@
-import { CheckCircle2, Cpu, Layers, Paintbrush, Compass, UserCheck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CheckCircle2, ChevronDown, Cpu, Layers, Paintbrush, Compass, UserCheck } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { dispatchCharacterCommand } from "../character-platform/application/character-command-dispatcher";
 import { CharacterOperationCoordinator } from "../character-platform/application/character-operation-coordinator";
@@ -49,7 +49,9 @@ import {
   createStudioScene3dTransformOperation,
 } from "../scene-3d/core-runtime/studio-scene3d-document-command";
 import { resolveStudioScene3dLinkedLayerRoundTrip } from "../scene-3d/core-runtime/studio-scene3d-linked-layer-bridge";
+import { disposeStudioWebGpuComputeDevicePool } from "../scene-3d/core-runtime/studio-webgpu-compute-device-pool";
 import { applyStudioScene3dTemplateAtomically } from "../scene-3d/core-runtime/studio-scene3d-template-transaction";
+import { scheduleStudioScene3dIdlePrewarm } from "../scene-3d/studio-scene3d-idle-prewarm";
 import {
   STUDIO_ATTACHMENT_GRIP_PRESETS,
   STUDIO_ATTACHMENT_SOCKET_CATALOG,
@@ -73,8 +75,16 @@ import {
 import {
   STUDIO_VRM_XPBD_GARMENT_BAKE_BUDGETS,
   STUDIO_VRM_XPBD_GARMENT_BAKE_VERSION,
+  createStudioVrmXpbdGarmentTopology,
   garmentSlotForKind,
+  type StudioVrmXpbdGarmentAnchorFrame,
+  type StudioVrmXpbdGarmentBodyProxies,
 } from "../vrm/studio-vrm-xpbd-garment-bake";
+import {
+  bakeStudioVrmXpbdGarmentPoseGpu,
+  type StudioVrmXpbdGarmentGpuBakeResult,
+} from "../vrm/studio-vrm-xpbd-garment-gpu-bake";
+import type { StudioVrmXpbdGarmentGpuDeviceLike } from "../vrm/studio-vrm-webgpu-xpbd-garment-compute";
 
 const CHARACTER_APPLY_PURPOSES: readonly {
   readonly id: CharacterApplyPurpose;
@@ -89,16 +99,35 @@ const CHARACTER_APPLY_PURPOSES: readonly {
 
 export interface StudioBg3dVrmHybridDccPanelProps {
   readonly disabled?: boolean;
+  readonly gpuDevice?: StudioVrmXpbdGarmentGpuDeviceLike | null;
+  readonly onGpuBakeResult?: (result: StudioVrmXpbdGarmentGpuBakeResult) => void;
   readonly onSelectApplyPurpose?: (purpose: CharacterApplyPurpose, passCount: number) => void;
   readonly onSelectAttachmentPreset?: (presetId: string) => void;
   readonly onPlanExternalIntake?: (prompt: string, maxTriangles: number) => void;
 }
+
+const INSPECT_ANCHOR_REST: StudioVrmXpbdGarmentAnchorFrame = {
+  center: [0, 1.42, 0], right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, 1],
+};
+const INSPECT_ANCHOR_CURRENT: StudioVrmXpbdGarmentAnchorFrame = {
+  center: [0.02, 1.44, 0.01], right: [0.99, 0, -0.14], up: [0, 1, 0], forward: [0.14, 0, 0.99],
+};
+const INSPECT_BODY: StudioVrmXpbdGarmentBodyProxies = {
+  torso: { restHead: [0, 1.02, 0], restTail: [0, 1.46, 0], currentHead: [0.02, 1.04, 0.01], currentTail: [0.02, 1.48, 0.01], radius: 0.11, friction: 0.35 },
+  hips: { restHead: [-0.09, 0.92, 0], restTail: [0.09, 0.92, 0], currentHead: [-0.07, 0.94, 0.01], currentTail: [0.11, 0.94, 0.01], radius: 0.1, friction: 0.35 },
+  leftThigh: { restHead: [-0.08, 0.88, 0], restTail: [-0.08, 0.5, 0], currentHead: [-0.06, 0.9, 0.01], currentTail: [-0.14, 0.54, 0.05], radius: 0.07, friction: 0.35 },
+  rightThigh: { restHead: [0.08, 0.88, 0], restTail: [0.08, 0.5, 0], currentHead: [0.1, 0.9, 0.01], currentTail: [0.16, 0.54, -0.04], radius: 0.07, friction: 0.35 },
+  leftUpperArm: { restHead: [-0.19, 1.42, 0], restTail: [-0.21, 1.16, 0], currentHead: [-0.17, 1.44, 0.01], currentTail: [-0.23, 1.18, 0.04], radius: 0.045, friction: 0.35 },
+  rightUpperArm: { restHead: [0.19, 1.42, 0], restTail: [0.21, 1.16, 0], currentHead: [0.21, 1.44, 0.01], currentTail: [0.26, 1.18, -0.03], radius: 0.045, friction: 0.35 },
+};
 
 /**
  * VRM 아바타·텍스처 페인트·XPBD 의상·캐릭터 플랫폼·하이브리드 DCC·Scene3D 트랜잭션 통합 패널.
  */
 export function StudioBg3dVrmHybridDccPanel({
   disabled = false,
+  gpuDevice,
+  onGpuBakeResult,
   onSelectApplyPurpose,
   onSelectAttachmentPreset,
   onPlanExternalIntake,
@@ -108,6 +137,95 @@ export function StudioBg3dVrmHybridDccPanel({
     STUDIO_ATTACHMENT_GRIP_PRESETS[0]?.id ?? "sword-one-hand",
   );
   const [externalKind, setExternalKind] = useState<"character" | "garment" | "prop">("prop");
+  const [gpuBakeRunning, setGpuBakeRunning] = useState(false);
+  const [gpuBakeResult, setGpuBakeResult] = useState<StudioVrmXpbdGarmentGpuBakeResult | null>(null);
+  const ownedGpuDeviceRef = useRef<(StudioVrmXpbdGarmentGpuDeviceLike & { destroy?: () => void; lost?: Promise<unknown> }) | null>(null);
+  const ownedGpuLostRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const cancelPrewarm = scheduleStudioScene3dIdlePrewarm();
+    return () => {
+      mountedRef.current = false;
+      cancelPrewarm();
+      const owned = ownedGpuDeviceRef.current;
+      ownedGpuDeviceRef.current = null;
+      ownedGpuLostRef.current = false;
+      if (owned) {
+        disposeStudioWebGpuComputeDevicePool(owned);
+        try { owned.destroy?.(); } catch { /* noop */ }
+      }
+    };
+  }, []);
+
+  const handleRunXpbdGpuBake = async () => {
+    if (disabled || gpuBakeRunning) return;
+    setGpuBakeRunning(true);
+    try {
+      const built = createStudioVrmXpbdGarmentTopology({
+        kind: "top",
+        metrics: { totalHeight: 1.6, headUnits: 8, hipsHeight: 0.95, legLength: 0.86, shoulderSpan: 0.18 },
+        restAnchor: INSPECT_ANCHOR_REST,
+        restBody: INSPECT_BODY,
+        segmentCount: 16,
+        ringCount: 4,
+      });
+      if (!built.ok) return;
+      if (gpuDevice === undefined && ownedGpuLostRef.current && ownedGpuDeviceRef.current) {
+        const lostDevice = ownedGpuDeviceRef.current;
+        ownedGpuDeviceRef.current = null;
+        ownedGpuLostRef.current = false;
+        disposeStudioWebGpuComputeDevicePool(lostDevice);
+        try { lostDevice.destroy?.(); } catch { /* noop */ }
+      }
+      let targetDevice: StudioVrmXpbdGarmentGpuDeviceLike | null = gpuDevice !== undefined ? gpuDevice : ownedGpuDeviceRef.current;
+      if (gpuDevice === undefined && !targetDevice) {
+        const nav = typeof navigator !== "undefined" ? (navigator as { gpu?: GPU }) : null;
+        try {
+          const adapter = await nav?.gpu?.requestAdapter();
+          const device = adapter ? await adapter.requestDevice() : null;
+          if (device) {
+            const castDevice = device as unknown as StudioVrmXpbdGarmentGpuDeviceLike & { destroy?: () => void; lost?: Promise<unknown> };
+            if (!mountedRef.current) {
+              disposeStudioWebGpuComputeDevicePool(castDevice);
+              try { castDevice.destroy?.(); } catch { /* noop */ }
+              return;
+            }
+            ownedGpuDeviceRef.current = castDevice;
+            ownedGpuLostRef.current = false;
+            void castDevice.lost?.then(() => {
+              if (ownedGpuDeviceRef.current === castDevice) {
+                ownedGpuLostRef.current = true;
+              }
+            });
+            targetDevice = castDevice;
+          }
+        } catch {
+          targetDevice = null;
+        }
+      }
+      if (!mountedRef.current) return;
+      const next = await bakeStudioVrmXpbdGarmentPoseGpu(
+        built.topology,
+        {
+          expectedPoseGeneration: 1,
+          poseGeneration: 1,
+          expectedTopologySha256: built.topology.topologySha256,
+          currentAnchor: INSPECT_ANCHOR_CURRENT,
+          body: INSPECT_BODY,
+          restToPoseSteps: 4,
+          solverIterations: 4,
+        },
+        { device: targetDevice, useDevicePool: true, label: "panel-vrm-xpbd-bake" },
+      );
+      if (!mountedRef.current) return;
+      setGpuBakeResult(next);
+      onGpuBakeResult?.(next);
+    } finally {
+      if (mountedRef.current) setGpuBakeRunning(false);
+    }
+  };
   const bg3dTripoModels = useMemo(
     () => GEN3D_MCP_GENERATED_MODELS.filter((m) => m.domain === "bg3d"),
     [],
@@ -336,6 +454,51 @@ export function StudioBg3dVrmHybridDccPanel({
             </button>
           ))}
         </div>
+        <details
+          data-testid="bg3d-vrm-xpbd-gpu-bake-details"
+          className="group mt-2 overflow-hidden rounded-lg border border-line bg-card/60 open:bg-card"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-2.5 py-2 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <span className="[word-break:keep-all]">의상 포즈 WebGPU 베이크 검수</span>
+            <ChevronDown
+              size={14}
+              className="shrink-0 text-fg-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden
+            />
+          </summary>
+          <div className="space-y-2 border-t border-line/70 px-2.5 pb-2.5 pt-2 text-xs [word-break:keep-all]">
+            <button
+              type="button"
+              disabled={disabled || gpuBakeRunning}
+              data-testid="bg3d-vrm-xpbd-gpu-bake-run"
+              onClick={() => { void handleRunXpbdGpuBake(); }}
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-accent/60 bg-accent-soft px-3 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {gpuBakeRunning ? "WebGPU 베이크 실행 중…" : "의상 포즈 WebGPU 베이크 실행"}
+            </button>
+            {gpuBakeResult ? (
+              <div
+                data-testid="bg3d-vrm-xpbd-gpu-bake-result"
+                className="space-y-1 rounded border border-line bg-panel/60 px-2 py-1.5 tabular-nums text-fg-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-fg">상태: {gpuBakeResult.status}</span>
+                  <span>
+                    {gpuBakeResult.elapsedMs.toFixed(1)}ms · 웜 할당 {gpuBakeResult.warmBufferAllocations}건
+                  </span>
+                </div>
+                <div>
+                  관통 정점 {gpuBakeResult.penetrationCount}개 · 최대 {(gpuBakeResult.maxCapsulePenetration * 1000).toFixed(2)}mm · 자동 전환 없음
+                </div>
+                {!gpuBakeResult.ok ? (
+                  <p data-testid="bg3d-vrm-xpbd-gpu-bake-error" className="text-bad">
+                    오류: {gpuBakeResult.detail}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </details>
       </div>
 
       {/* 3. 외부 3D 에셋 인테이크 (Tripo CLI) & Scene3D 트랜잭션 + 다운로드된 8종 3D 배경 GLB 직결 */}

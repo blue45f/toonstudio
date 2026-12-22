@@ -1,5 +1,5 @@
 import { Check, ChevronDown, Lightbulb, SunMedium } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -28,7 +28,9 @@ import {
 } from "./studio-bg3d-lighting-studio";
 import { StudioBg3dCharacterLightSyncCard } from "./StudioBg3dCharacterLightSyncCard";
 import { StudioBg3dLocalLightsPanel } from "./StudioBg3dLocalLightsPanel";
+import { StudioBg3dPathtraceInspectSection } from "./StudioBg3dPathtraceInspectSection";
 import { StudioBg3dWebtoonAtmosphereStrip } from "./StudioBg3dWebtoonAtmosphereStrip";
+import { scheduleStudioScene3dIdlePrewarm } from "../scene-3d/studio-scene3d-idle-prewarm";
 import {
   STUDIO_BG3D_ENVIRONMENT_INTENSITY_MAX,
   STUDIO_BG3D_ENVIRONMENT_INTENSITY_MIN,
@@ -363,6 +365,7 @@ export function StudioBg3dLightingStudio({
   onSync2dCharacterLight,
 }: StudioBg3dLightingStudioProps) {
   const id = useId().replaceAll(":", "");
+  useEffect(() => scheduleStudioScene3dIdlePrewarm(), []);
   const panelId = `${id}-bg3d-lighting-studio`;
   const copy = useBilingual("bg3d-lighting-studio-hdri");
   const activePreset = resolveStudioBg3dLightingStudioPreset(lighting, exposure);
@@ -772,6 +775,7 @@ export function StudioBg3dLightingStudio({
             onChange={onUpdateExposure}
           />
         </section>
+        <StudioBg3dPathtraceInspectSection lighting={lighting} exposure={exposure} disabled={disabled} />
       </div>
     </details>
   );
