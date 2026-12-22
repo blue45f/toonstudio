@@ -2,10 +2,26 @@
  * 유휴 TTL 기반 상주 LT Dedicated Worker 풀.
  *
  * - `keepAlive` 워커와 워밍업된 WASM64 선형 메모리 아레나를 멀티샷 배치에서 재사용한다.
- * - `AbortSignal` 취소·타임아웃·프로토콜 위반·런타임 오류 시 오염 워커를 즉시 `terminate()`한다(fail-closed).
+ * - `crossOriginIsolated && typeof SharedArrayBuffer === "function"`일 때 워커별 공유 슬랩을 재사용해
+ *   대용량 RGBA/깊이/법선/출력 버퍼의 `postMessage` 구조적 복제 0바이트 제로카피를 수행한다.
+ * - `AbortSignal` 취소·타임아웃·프로토콜 위반·런타임 오류 시 오염 워커와 슬랩을 즉시 폐기한다(fail-closed).
  */
 
-import type { StudioBg3dLtRasterInput, StudioBg3dLtRenderResult, StudioBg3dLtRenderSettings } from "./studio-bg3d-lt-render";
+import { isStudioBg3dDepthProjection } from "./studio-bg3d-depth-projection";
+import {
+  isStudioBg3dDistanceLineFields,
+  isStudioBg3dDistanceToneFields,
+  readStudioBg3dDistanceLineFields,
+  readStudioBg3dDistanceToneFields,
+} from "../contracts/studio-bg3d-distance-style";
+import { parseStudioBg3dSixPassLtSettings } from "../contracts/studio-bg3d-six-pass-settings";
+import {
+  STUDIO_BG3D_LT_RENDER_MAX_PIXELS,
+  type StudioBg3dLtRasterInput,
+  type StudioBg3dLtRasterLayer,
+  type StudioBg3dLtRenderResult,
+  type StudioBg3dLtRenderSettings,
+} from "./studio-bg3d-lt-render";
 import {
   StudioBg3dLtRenderWorkerError,
   createStudioBg3dLtRenderModuleWorker,
@@ -20,9 +36,18 @@ import {
   type StudioBg3dLtRenderWorkerOptions,
 } from "./studio-bg3d-lt-render-worker-client";
 import {
+  STUDIO_BG3D_LT_RENDER_WORKER_MAX_LAYERS,
+  STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
   isStudioBg3dLtRenderWorkerResponse,
+  isStudioBg3dLtRenderWorkerSharedRequestEnvelope,
+  isStudioBg3dLtRenderWorkerSharedResponse,
+  isStudioBg3dLtSharedTransportSupported,
   studioBg3dLtRenderWorkerRequestTransfers,
   type StudioBg3dLtRenderWorkerRequest,
+  type StudioBg3dLtRenderWorkerSharedRequest,
+  type StudioBg3dLtRenderWorkerSharedResponse,
+  type StudioBg3dLtSharedBufferSlice,
+  type StudioBg3dLtWorkerTransportMode,
 } from "./studio-bg3d-lt-render-worker-protocol";
 
 export const STUDIO_BG3D_LT_WORKER_POOL_MAX_LIMIT = 4;
@@ -35,7 +60,12 @@ export interface StudioBg3dLtWorkerPoolOptions {
   readonly maxWorkers?: number;
   readonly idleTtlMs?: number;
   readonly defaultTimeoutMs?: number;
+  readonly transport?: StudioBg3dLtWorkerTransportMode;
   readonly workerFactory?: StudioBg3dLtRenderWorkerFactory;
+}
+
+export interface StudioBg3dLtWorkerPoolRenderOptions extends Omit<StudioBg3dLtRenderWorkerOptions, "workerFactory"> {
+  readonly transport?: StudioBg3dLtWorkerTransportMode;
 }
 
 export interface StudioBg3dLtWorkerPoolStats {
@@ -43,6 +73,8 @@ export interface StudioBg3dLtWorkerPoolStats {
   readonly activeWorkers: number;
   readonly idleWorkers: number;
   readonly queuedTasks: number;
+  readonly sharedSlabs: number;
+  readonly sharedSlabBytes: number;
   readonly disposed: boolean;
 }
 
@@ -50,7 +82,7 @@ export interface StudioBg3dLtWorkerPool {
   render(
     input: StudioBg3dLtRasterInput,
     settings: StudioBg3dLtRenderSettings,
-    options?: Omit<StudioBg3dLtRenderWorkerOptions, "workerFactory">,
+    options?: StudioBg3dLtWorkerPoolRenderOptions,
   ): Promise<StudioBg3dLtRenderResult>;
   getStats(): StudioBg3dLtWorkerPoolStats;
   dispose(): void;
@@ -58,13 +90,15 @@ export interface StudioBg3dLtWorkerPool {
 
 interface IdleSlot {
   readonly worker: StudioBg3dLtRenderWorkerLike;
+  slab: SharedArrayBuffer | null;
   readonly onIdleError: (event: WorkerErrorEventLike) => void;
   readonly onIdleMessage: (event: WorkerMessageEventLike) => void;
   timer: ReturnType<typeof setTimeout> | null;
 }
 
 interface QueuedTask {
-  readonly request: StudioBg3dLtRenderWorkerRequest;
+  readonly transferRequest: StudioBg3dLtRenderWorkerRequest | null;
+  readonly sharedRequest: StudioBg3dLtRenderWorkerSharedRequest | null;
   readonly signal: AbortSignal | undefined;
   readonly timeoutMs: number;
   readonly resolve: (result: StudioBg3dLtRenderResult) => void;
@@ -73,6 +107,237 @@ interface QueuedTask {
 }
 
 const safely = (callback: () => void): void => { try { callback(); } catch { /* 모의/호스트 워커 정리 예외 무시 */ } };
+
+let nextSharedRequestId = 1;
+const allocateSharedRequestId = (): number => {
+  const id = nextSharedRequestId;
+  nextSharedRequestId = id >= Number.MAX_SAFE_INTEGER ? 1 : id + 1;
+  return id;
+};
+
+function exactEnumerableKeys(
+  value: unknown,
+  required: readonly string[],
+  optional: readonly string[] = [],
+): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  return required.every((key) => Object.prototype.hasOwnProperty.call(value, key))
+    && keys.length >= required.length
+    && keys.length <= required.length + optional.length
+    && keys.every((key) => required.includes(key) || optional.includes(key));
+}
+
+function isOwnedByteArray(value: unknown, expectedLength: number): value is Uint8Array | Uint8ClampedArray {
+  return (value instanceof Uint8Array || value instanceof Uint8ClampedArray)
+    && value.buffer instanceof ArrayBuffer
+    && value.length === expectedLength;
+}
+
+function isOwnedFloat32Array(value: unknown, expectedLength: number): value is Float32Array {
+  return value instanceof Float32Array
+    && value.buffer instanceof ArrayBuffer
+    && value.length === expectedLength;
+}
+
+function prepareSharedSlabRequest(
+  inputValue: StudioBg3dLtRasterInput,
+  settingsValue: StudioBg3dLtRenderSettings,
+  existingSlab: SharedArrayBuffer | null,
+): { readonly request: StudioBg3dLtRenderWorkerSharedRequest; readonly slab: SharedArrayBuffer } | null {
+  try {
+    if (!exactEnumerableKeys(inputValue, ["width", "height", "rgba"], ["depthProjection", "depth", "normalRgba", "flatColorRgba", "shadowRgba", "linearDepth", "linearDepthNearMeters", "linearDepthFarMeters"])) return null;
+    if (!exactEnumerableKeys(settingsValue, ["line", "tone"], ["sixPassLt"])) return null;
+    const sixPassLt = settingsValue.sixPassLt === undefined ? undefined : parseStudioBg3dSixPassLtSettings(settingsValue.sixPassLt);
+    if (sixPassLt === null) return null;
+    const lineValue = settingsValue.line;
+    const toneValue = settingsValue.tone;
+    if (!exactEnumerableKeys(lineValue, [
+      "enabled", "layerType", "color", "widthPx", "strength", "accuracy",
+      "scaleAwareAccuracy", "exteriorOutlineStrength", "depthEnabled", "depthStrength",
+      "depthOutlineOnly", "smoothing", "textureLineEnabled", "textureLineStrength",
+      "creaseAngleDegrees", "hiddenLineRemoval",
+    ], ["interiorSuppressionEnabled", "interiorSuppressionStrength", "distanceWidth", "widthReferenceHeight"])) return null;
+    if (!exactEnumerableKeys(toneValue, [
+      "mode", "type", "pattern", "levels", "opacity", "frequency", "angleDegrees",
+    ], ["distanceDensity", "waveAmount", "inkStrength"])) return null;
+    if (!isStudioBg3dDistanceLineFields(lineValue) || !isStudioBg3dDistanceToneFields(toneValue)) return null;
+    if (inputValue.depthProjection !== undefined && (!inputValue.depth || !isStudioBg3dDepthProjection(inputValue.depthProjection))) return null;
+
+    const width = inputValue.width;
+    const height = inputValue.height;
+    if (!Number.isSafeInteger(width) || width < 1 || !Number.isSafeInteger(height) || height < 1) return null;
+    const pixels = width * height;
+    if (!Number.isSafeInteger(pixels) || pixels > STUDIO_BG3D_LT_RENDER_MAX_PIXELS) return null;
+    const planeBytes = pixels * 4;
+    if (!isOwnedByteArray(inputValue.rgba, planeBytes)) return null;
+    if (inputValue.depth !== undefined && !isOwnedFloat32Array(inputValue.depth, pixels)) return null;
+    if (inputValue.normalRgba !== undefined && (!inputValue.depth || !isOwnedByteArray(inputValue.normalRgba, planeBytes))) return null;
+    if (sixPassLt) {
+      if (
+        !isOwnedByteArray(inputValue.flatColorRgba, planeBytes)
+        || !isOwnedByteArray(inputValue.shadowRgba, planeBytes)
+        || !isOwnedFloat32Array(inputValue.linearDepth, pixels)
+      ) return null;
+    } else if (
+      [inputValue.flatColorRgba, inputValue.shadowRgba, inputValue.linearDepth, inputValue.linearDepthNearMeters, inputValue.linearDepthFarMeters]
+        .some((v) => v !== undefined)
+    ) {
+      return null;
+    }
+
+    const outputSlotCount = sixPassLt ? 6 : STUDIO_BG3D_LT_RENDER_WORKER_MAX_LAYERS;
+    let cursor = 0;
+    const allocSlice = (): StudioBg3dLtSharedBufferSlice => {
+      const slice = Object.freeze({ byteOffset: cursor, byteLength: planeBytes });
+      cursor += planeBytes;
+      return slice;
+    };
+    const rgbaSlice = allocSlice();
+    const depthSlice = inputValue.depth !== undefined ? allocSlice() : undefined;
+    const normalSlice = inputValue.normalRgba !== undefined ? allocSlice() : undefined;
+    const flatColorSlice = sixPassLt ? allocSlice() : undefined;
+    const shadowSlice = sixPassLt ? allocSlice() : undefined;
+    const linearDepthSlice = sixPassLt ? allocSlice() : undefined;
+    const outputSlots: StudioBg3dLtSharedBufferSlice[] = [];
+    for (let i = 0; i < outputSlotCount; i += 1) outputSlots.push(allocSlice());
+
+    const slab = existingSlab && existingSlab.byteLength >= cursor
+      ? existingSlab
+      : new SharedArrayBuffer(cursor);
+
+    new Uint8Array(slab, rgbaSlice.byteOffset, planeBytes).set(inputValue.rgba);
+    if (depthSlice && inputValue.depth) {
+      new Float32Array(slab, depthSlice.byteOffset, pixels).set(inputValue.depth);
+    }
+    if (normalSlice && inputValue.normalRgba) {
+      new Uint8Array(slab, normalSlice.byteOffset, planeBytes).set(inputValue.normalRgba);
+    }
+    if (flatColorSlice && shadowSlice && linearDepthSlice && inputValue.flatColorRgba && inputValue.shadowRgba && inputValue.linearDepth) {
+      new Uint8Array(slab, flatColorSlice.byteOffset, planeBytes).set(inputValue.flatColorRgba);
+      new Uint8Array(slab, shadowSlice.byteOffset, planeBytes).set(inputValue.shadowRgba);
+      new Float32Array(slab, linearDepthSlice.byteOffset, pixels).set(inputValue.linearDepth);
+    }
+
+    const settings: StudioBg3dLtRenderSettings = Object.freeze({
+      ...(sixPassLt ? { sixPassLt } : {}),
+      line: Object.freeze({
+        enabled: lineValue.enabled,
+        layerType: lineValue.layerType,
+        color: lineValue.color,
+        widthPx: lineValue.widthPx,
+        strength: lineValue.strength,
+        accuracy: lineValue.accuracy,
+        scaleAwareAccuracy: lineValue.scaleAwareAccuracy,
+        exteriorOutlineStrength: lineValue.exteriorOutlineStrength,
+        depthEnabled: lineValue.depthEnabled,
+        depthStrength: lineValue.depthStrength,
+        depthOutlineOnly: lineValue.depthOutlineOnly,
+        smoothing: lineValue.smoothing,
+        textureLineEnabled: lineValue.textureLineEnabled,
+        textureLineStrength: lineValue.textureLineStrength,
+        creaseAngleDegrees: lineValue.creaseAngleDegrees,
+        hiddenLineRemoval: lineValue.hiddenLineRemoval,
+        ...readStudioBg3dDistanceLineFields(lineValue),
+        ...(lineValue.interiorSuppressionEnabled !== undefined
+          ? { interiorSuppressionEnabled: lineValue.interiorSuppressionEnabled }
+          : {}),
+        ...(lineValue.interiorSuppressionStrength !== undefined
+          ? { interiorSuppressionStrength: lineValue.interiorSuppressionStrength }
+          : {}),
+      }),
+      tone: Object.freeze({
+        mode: toneValue.mode,
+        type: toneValue.type,
+        pattern: toneValue.pattern,
+        levels: toneValue.levels,
+        opacity: toneValue.opacity,
+        frequency: toneValue.frequency,
+        angleDegrees: toneValue.angleDegrees,
+        ...readStudioBg3dDistanceToneFields(toneValue),
+      }),
+    });
+
+    const request: StudioBg3dLtRenderWorkerSharedRequest = Object.freeze({
+      version: STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
+      kind: "render-shared",
+      requestId: allocateSharedRequestId(),
+      shared: Object.freeze({
+        buffer: slab,
+        width,
+        height,
+        rgba: rgbaSlice,
+        ...(depthSlice ? { depth: depthSlice } : {}),
+        ...(normalSlice ? { normal: normalSlice } : {}),
+        ...(flatColorSlice ? { flatColor: flatColorSlice } : {}),
+        ...(shadowSlice ? { shadow: shadowSlice } : {}),
+        ...(linearDepthSlice ? { linearDepth: linearDepthSlice } : {}),
+        ...(sixPassLt
+          ? {
+              linearDepthNearMeters: inputValue.linearDepthNearMeters,
+              linearDepthFarMeters: inputValue.linearDepthFarMeters,
+            }
+          : {}),
+        ...(inputValue.depthProjection ? { depthProjection: Object.freeze({ ...inputValue.depthProjection }) } : {}),
+        outputSlots: Object.freeze(outputSlots),
+      }),
+      settings,
+      keepAlive: true,
+    });
+    return isStudioBg3dLtRenderWorkerSharedRequestEnvelope(request) ? { request, slab } : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseSharedWorkerResponse(
+  response: Extract<StudioBg3dLtRenderWorkerSharedResponse, { readonly kind: "result-shared" }>,
+  request: StudioBg3dLtRenderWorkerSharedRequest,
+): StudioBg3dLtRenderResult | null {
+  if (response.width !== request.shared.width || response.height !== request.shared.height) return null;
+  const sixPass = request.settings.sixPassLt !== undefined;
+  if (sixPass !== (response.sixPassLtVersion === 1)) return null;
+  const allowedRoles = new Set<StudioBg3dLtRasterLayer["role"]>();
+  if (sixPass) {
+    for (const role of ["color", "tone", "shadow", "depth", "texture-line", "main-line"] as const) allowedRoles.add(role);
+  }
+  const lineEnabled = request.settings.line.enabled && request.settings.line.strength > 0;
+  const toneEnabled = request.settings.tone.mode !== "none" && request.settings.tone.opacity > 0;
+  if (toneEnabled) allowedRoles.add(request.settings.tone.type === "color" ? "color" : "tone");
+  if (lineEnabled) {
+    if (request.settings.line.textureLineEnabled && request.settings.line.textureLineStrength > 0) {
+      allowedRoles.add("texture-line");
+    }
+    allowedRoles.add("main-line");
+  }
+  const slab = request.shared.buffer;
+  const layers: StudioBg3dLtRasterLayer[] = [];
+  for (const layer of response.layers) {
+    if (!allowedRoles.has(layer.role)) return null;
+    if (layer.width !== request.shared.width || layer.height !== request.shared.height) return null;
+    const expectedSlot = request.shared.outputSlots[layer.slotIndex];
+    if (!expectedSlot || layer.byteOffset !== expectedSlot.byteOffset || layer.byteLength !== expectedSlot.byteLength) {
+      return null;
+    }
+    const data = new Uint8ClampedArray(layer.byteLength);
+    data.set(new Uint8Array(slab, layer.byteOffset, layer.byteLength));
+    layers.push(Object.freeze({
+      role: layer.role,
+      width: layer.width,
+      height: layer.height,
+      data,
+      ...(layer.blendMode !== undefined ? { blendMode: layer.blendMode } : {}),
+      ...(layer.opacity !== undefined ? { opacity: layer.opacity } : {}),
+      ...(layer.visible !== undefined ? { visible: layer.visible } : {}),
+    }));
+  }
+  return Object.freeze({
+    width: response.width,
+    height: response.height,
+    ...(sixPass ? { sixPassLtVersion: 1 as const } : {}),
+    layers: Object.freeze(layers),
+  });
+}
 
 export function resolveDefaultStudioBg3dLtPoolMaxWorkers(): number {
   const cores = typeof navigator === "object" && navigator !== null ? navigator.hardwareConcurrency : 2;
@@ -89,10 +354,12 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
   const maxWorkers = clampPoolInt(options.maxWorkers, resolveDefaultStudioBg3dLtPoolMaxWorkers(), 1, STUDIO_BG3D_LT_WORKER_POOL_MAX_LIMIT);
   const idleTtlMs = clampPoolInt(options.idleTtlMs, STUDIO_BG3D_LT_WORKER_POOL_DEFAULT_IDLE_TTL_MS, 10, 600_000);
   const defaultTimeoutMs = options.defaultTimeoutMs;
+  const defaultTransport: StudioBg3dLtWorkerTransportMode = options.transport ?? "auto";
   const workerFactory = options.workerFactory ?? createStudioBg3dLtRenderModuleWorker;
 
   const idleSlots: IdleSlot[] = [];
   const activeAborters = new Set<() => void>();
+  const activeSlabBytes = new Map<symbol, number>();
   const queue: QueuedTask[] = [];
   let disposed = false;
 
@@ -106,17 +373,19 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
   const evictIdle = (slot: IdleSlot): void => {
     const idx = idleSlots.indexOf(slot);
     if (idx !== -1) idleSlots.splice(idx, 1);
+    slot.slab = null;
     detachIdle(slot);
     safely(() => slot.worker.terminate());
   };
 
-  const parkIdle = (worker: StudioBg3dLtRenderWorkerLike): void => {
+  const parkIdle = (worker: StudioBg3dLtRenderWorkerLike, slab: SharedArrayBuffer | null): void => {
     if (disposed || idleSlots.length + activeAborters.size >= maxWorkers) {
       safely(() => worker.terminate());
       return;
     }
     const slot: IdleSlot = {
       worker,
+      slab,
       onIdleMessage: () => evictIdle(slot),
       onIdleError: (event) => { event.preventDefault?.(); evictIdle(slot); },
       timer: null,
@@ -126,6 +395,7 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
       worker.addEventListener("error", slot.onIdleError);
       worker.addEventListener("messageerror", slot.onIdleError);
     } catch {
+      slot.slab = null;
       detachIdle(slot);
       safely(() => worker.terminate());
       return;
@@ -134,11 +404,13 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
     idleSlots.push(slot);
   };
 
-  const takeIdle = (): StudioBg3dLtRenderWorkerLike | null => {
+  const takeIdle = (): { readonly worker: StudioBg3dLtRenderWorkerLike; readonly slab: SharedArrayBuffer | null } | null => {
     const slot = idleSlots.pop();
     if (!slot) return null;
+    const slab = slot.slab;
+    slot.slab = null;
     detachIdle(slot);
-    return slot.worker;
+    return { worker: slot.worker, slab };
   };
 
   const dequeueValidTask = (): QueuedTask | null => {
@@ -167,8 +439,8 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
       const reused = takeIdle();
       if (reused) {
         const next = dequeueValidTask();
-        if (!next) { parkIdle(reused); return; }
-        runOnWorker(reused, next);
+        if (!next) { parkIdle(reused.worker, reused.slab); return; }
+        runOnWorker(reused.worker, next, reused.slab);
         continue;
       }
       if (activeAborters.size >= maxWorkers) return;
@@ -176,13 +448,20 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
       if (!next) return;
       const worker = createFreshWorker();
       if (!worker) { next.reject(new StudioBg3dLtRenderWorkerError("worker-unavailable")); continue; }
-      runOnWorker(worker, next);
+      runOnWorker(worker, next, null);
     }
   };
 
-  function runOnWorker(worker: StudioBg3dLtRenderWorkerLike, task: QueuedTask): void {
+  function runOnWorker(
+    worker: StudioBg3dLtRenderWorkerLike,
+    task: QueuedTask,
+    ownedSlab: SharedArrayBuffer | null,
+  ): void {
     let settled = false;
     let timeoutTimer: ReturnType<typeof setTimeout> | null = null;
+    const slabToken = Symbol("lt-slab");
+    const retainedSlab = task.sharedRequest ? task.sharedRequest.shared.buffer : ownedSlab;
+    if (retainedSlab) activeSlabBytes.set(slabToken, retainedSlab.byteLength);
     const abortForDispose = (): void => fail("aborted");
     activeAborters.add(abortForDispose);
 
@@ -193,6 +472,7 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
       safely(() => worker.removeEventListener("error", handleWorkerFailure));
       safely(() => worker.removeEventListener("messageerror", handleWorkerFailure));
       activeAborters.delete(abortForDispose);
+      activeSlabBytes.delete(slabToken);
     };
 
     const fail = (code: StudioBg3dLtRenderWorkerErrorCode): void => {
@@ -208,16 +488,26 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
     const handleWorkerFailure = (event: WorkerErrorEventLike): void => { event.preventDefault?.(); fail("worker-failed"); };
     const handleMessage = (event: WorkerMessageEventLike): void => {
       const responseId = readStudioBg3dLtWorkerRequestId(event.data);
-      if (responseId !== task.request.requestId || !isStudioBg3dLtRenderWorkerResponse(event.data)) { fail("protocol"); return; }
-      if (event.data.kind === "error") { fail(event.data.code); return; }
-      const result = parseStudioBg3dLtWorkerResponse(event.data, task.request);
+      const expectedId = task.sharedRequest ? task.sharedRequest.requestId : task.transferRequest!.requestId;
+      if (responseId !== expectedId) { fail("protocol"); return; }
+
+      let result: StudioBg3dLtRenderResult | null;
+      if (task.sharedRequest) {
+        if (!isStudioBg3dLtRenderWorkerSharedResponse(event.data)) { fail("protocol"); return; }
+        if (event.data.kind === "error") { fail(event.data.code); return; }
+        result = parseSharedWorkerResponse(event.data, task.sharedRequest);
+      } else {
+        if (!isStudioBg3dLtRenderWorkerResponse(event.data)) { fail("protocol"); return; }
+        if (event.data.kind === "error") { fail(event.data.code); return; }
+        result = parseStudioBg3dLtWorkerResponse(event.data, task.transferRequest!);
+      }
       if (!result) { fail("protocol"); return; }
       if (settled) return;
       settled = true;
       detachActive();
       const next = disposed ? null : dequeueValidTask();
-      if (next) runOnWorker(worker, next);
-      else parkIdle(worker);
+      if (next) runOnWorker(worker, next, retainedSlab);
+      else parkIdle(worker, retainedSlab);
       task.resolve(result);
     };
 
@@ -228,7 +518,12 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
       worker.addEventListener("error", handleWorkerFailure);
       worker.addEventListener("messageerror", handleWorkerFailure);
       timeoutTimer = setTimeout(() => fail("timeout"), task.timeoutMs);
-      worker.postMessage(task.request, studioBg3dLtRenderWorkerRequestTransfers(task.request));
+      if (task.sharedRequest) {
+        worker.postMessage(task.sharedRequest as unknown as StudioBg3dLtRenderWorkerRequest, []);
+      } else {
+        const req = task.transferRequest!;
+        worker.postMessage(req, studioBg3dLtRenderWorkerRequestTransfers(req));
+      }
     } catch {
       fail("worker-failed");
     }
@@ -238,20 +533,110 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
     render(input, settings, renderOptions = {}) {
       if (disposed) return Promise.reject(new StudioBg3dLtRenderWorkerError("worker-unavailable"));
       if (renderOptions.signal?.aborted) return Promise.reject(new StudioBg3dLtRenderWorkerError("aborted"));
-      const request = prepareStudioBg3dLtWorkerRequest(input, settings, true);
-      if (!request) return Promise.reject(new StudioBg3dLtRenderWorkerError("invalid-request"));
-      if (renderOptions.signal?.aborted) return Promise.reject(new StudioBg3dLtRenderWorkerError("aborted"));
       const timeoutMs = resolveStudioBg3dLtWorkerTimeoutMs(renderOptions.timeoutMs ?? defaultTimeoutMs);
-      return new Promise<StudioBg3dLtRenderResult>((resolve, reject) => {
-        const task: QueuedTask = { request, signal: renderOptions.signal, timeoutMs, resolve, reject, onQueueAbort: null };
-        const reused = takeIdle();
-        if (reused) { runOnWorker(reused, task); return; }
-        if (activeAborters.size < maxWorkers) {
-          const worker = createFreshWorker();
-          if (!worker) { reject(new StudioBg3dLtRenderWorkerError("worker-unavailable")); return; }
-          runOnWorker(worker, task);
-          return;
+      const mode = renderOptions.transport ?? defaultTransport;
+      const useShared = mode !== "transfer" && isStudioBg3dLtSharedTransportSupported();
+
+      const reused = takeIdle();
+      if (reused) {
+        if (useShared) {
+          const sharedPrepared = prepareSharedSlabRequest(input, settings, reused.slab);
+          if (!sharedPrepared) {
+            parkIdle(reused.worker, reused.slab);
+            return Promise.reject(new StudioBg3dLtRenderWorkerError("invalid-request"));
+          }
+          if (renderOptions.signal?.aborted) {
+            parkIdle(reused.worker, sharedPrepared.slab);
+            return Promise.reject(new StudioBg3dLtRenderWorkerError("aborted"));
+          }
+          return new Promise<StudioBg3dLtRenderResult>((resolve, reject) => {
+            const task: QueuedTask = {
+              transferRequest: null,
+              sharedRequest: sharedPrepared.request,
+              signal: renderOptions.signal,
+              timeoutMs,
+              resolve,
+              reject,
+              onQueueAbort: null,
+            };
+            runOnWorker(reused.worker, task, sharedPrepared.slab);
+          });
         }
+        const transferRequest = prepareStudioBg3dLtWorkerRequest(input, settings, true);
+        if (!transferRequest) {
+          parkIdle(reused.worker, reused.slab);
+          return Promise.reject(new StudioBg3dLtRenderWorkerError("invalid-request"));
+        }
+        if (renderOptions.signal?.aborted) {
+          parkIdle(reused.worker, reused.slab);
+          return Promise.reject(new StudioBg3dLtRenderWorkerError("aborted"));
+        }
+        return new Promise<StudioBg3dLtRenderResult>((resolve, reject) => {
+          const task: QueuedTask = {
+            transferRequest,
+            sharedRequest: null,
+            signal: renderOptions.signal,
+            timeoutMs,
+            resolve,
+            reject,
+            onQueueAbort: null,
+          };
+          runOnWorker(reused.worker, task, reused.slab);
+        });
+      }
+
+      if (activeAborters.size < maxWorkers) {
+        if (useShared) {
+          const sharedPrepared = prepareSharedSlabRequest(input, settings, null);
+          if (!sharedPrepared) return Promise.reject(new StudioBg3dLtRenderWorkerError("invalid-request"));
+          if (renderOptions.signal?.aborted) return Promise.reject(new StudioBg3dLtRenderWorkerError("aborted"));
+          const worker = createFreshWorker();
+          if (!worker) return Promise.reject(new StudioBg3dLtRenderWorkerError("worker-unavailable"));
+          return new Promise<StudioBg3dLtRenderResult>((resolve, reject) => {
+            const task: QueuedTask = {
+              transferRequest: null,
+              sharedRequest: sharedPrepared.request,
+              signal: renderOptions.signal,
+              timeoutMs,
+              resolve,
+              reject,
+              onQueueAbort: null,
+            };
+            runOnWorker(worker, task, sharedPrepared.slab);
+          });
+        }
+        const transferRequest = prepareStudioBg3dLtWorkerRequest(input, settings, true);
+        if (!transferRequest) return Promise.reject(new StudioBg3dLtRenderWorkerError("invalid-request"));
+        if (renderOptions.signal?.aborted) return Promise.reject(new StudioBg3dLtRenderWorkerError("aborted"));
+        const worker = createFreshWorker();
+        if (!worker) return Promise.reject(new StudioBg3dLtRenderWorkerError("worker-unavailable"));
+        return new Promise<StudioBg3dLtRenderResult>((resolve, reject) => {
+          const task: QueuedTask = {
+            transferRequest,
+            sharedRequest: null,
+            signal: renderOptions.signal,
+            timeoutMs,
+            resolve,
+            reject,
+            onQueueAbort: null,
+          };
+          runOnWorker(worker, task, null);
+        });
+      }
+
+      const transferRequest = prepareStudioBg3dLtWorkerRequest(input, settings, true);
+      if (!transferRequest) return Promise.reject(new StudioBg3dLtRenderWorkerError("invalid-request"));
+      if (renderOptions.signal?.aborted) return Promise.reject(new StudioBg3dLtRenderWorkerError("aborted"));
+      return new Promise<StudioBg3dLtRenderResult>((resolve, reject) => {
+        const task: QueuedTask = {
+          transferRequest,
+          sharedRequest: null,
+          signal: renderOptions.signal,
+          timeoutMs,
+          resolve,
+          reject,
+          onQueueAbort: null,
+        };
         if (task.signal) {
           const onQueueAbort = (): void => {
             const idx = queue.indexOf(task);
@@ -266,8 +651,26 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
       });
     },
     getStats() {
+      let sharedSlabs = 0;
+      let sharedSlabBytes = 0;
+      for (const bytes of activeSlabBytes.values()) {
+        sharedSlabs += 1;
+        sharedSlabBytes += bytes;
+      }
+      for (const slot of idleSlots) {
+        if (slot.slab) {
+          sharedSlabs += 1;
+          sharedSlabBytes += slot.slab.byteLength;
+        }
+      }
       return Object.freeze({
-        maxWorkers, activeWorkers: activeAborters.size, idleWorkers: idleSlots.length, queuedTasks: queue.length, disposed,
+        maxWorkers,
+        activeWorkers: activeAborters.size,
+        idleWorkers: idleSlots.length,
+        queuedTasks: queue.length,
+        sharedSlabs,
+        sharedSlabBytes,
+        disposed,
       });
     },
     dispose() {
@@ -281,6 +684,7 @@ export function createStudioBg3dLtWorkerPool(options: StudioBg3dLtWorkerPoolOpti
       }
       for (const slot of Array.from(idleSlots)) evictIdle(slot);
       for (const abortActive of Array.from(activeAborters)) abortActive();
+      activeSlabBytes.clear();
     },
   };
 }
@@ -291,7 +695,7 @@ let sharedPool: StudioBg3dLtWorkerPool | null = null;
 export function renderStudioBg3dLtLayersPooled(
   input: StudioBg3dLtRasterInput,
   settings: StudioBg3dLtRenderSettings,
-  options: StudioBg3dLtRenderWorkerOptions = {},
+  options: StudioBg3dLtRenderWorkerOptions & { readonly transport?: StudioBg3dLtWorkerTransportMode } = {},
 ): Promise<StudioBg3dLtRenderResult> {
   if (options.workerFactory) return renderStudioBg3dLtLayersInWorker(input, settings, options);
   sharedPool ??= createStudioBg3dLtWorkerPool();

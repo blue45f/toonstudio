@@ -8,9 +8,14 @@ import { STUDIO_I18N_NAMESPACES } from "@/shared/lib/i18n-asset-manifest";
 
 import {
   loadStudioI18nDictionaries,
+  loadStudioI18nLocale,
+  parseStudioI18nBundleDictionary,
   parseStudioI18nDictionary,
   STUDIO_I18N_ASSET_LOCALES,
+  STUDIO_I18N_MAX_BUNDLE_CHARACTERS,
+  STUDIO_I18N_MAX_BUNDLE_ENTRY_COUNT,
   studioI18nAssetUrl,
+  studioI18nBundleUrl,
 } from "./studio-i18n-loader";
 
 const assetCache = new Map<string, string>();
@@ -247,6 +252,112 @@ describe("Studio lazy i18n assets", () => {
         JSON.stringify({ "studio.invalid": "x".repeat(4_001) }),
       ),
     ).toBeNull();
+  });
+
+  it("단일 번들 URL과 번들 크기·키 수 검증 계약을 유지한다", () => {
+    expect(studioI18nBundleUrl("ko", "/preview")).toBe("/preview/i18n/studio/ko.json");
+    expect(studioI18nBundleUrl("ko", "/preview/")).toBe("/preview/i18n/studio/ko.json");
+
+    const koBundleSource = readFileSync(
+      path.resolve(process.cwd(), "apps/web/public/i18n/studio/ko.json"),
+      "utf8",
+    );
+    const parsedKoBundle = parseStudioI18nBundleDictionary(koBundleSource);
+    expect(parsedKoBundle).not.toBeNull();
+    expect(Object.keys(parsedKoBundle ?? {})).toHaveLength(1_974);
+
+    const expandedBundle: Record<string, string> = {};
+    for (let index = 0; index < 2_050; index += 1) {
+      expandedBundle[`studio.bundle.key.${index}`] = `값 ${index}`;
+    }
+    const expandedSource = JSON.stringify(expandedBundle);
+    expect(parseStudioI18nDictionary(expandedSource)).toBeNull();
+    expect(Object.keys(parseStudioI18nBundleDictionary(expandedSource) ?? {})).toHaveLength(2_050);
+
+    const oversizedKeys: Record<string, string> = {};
+    for (let index = 0; index < STUDIO_I18N_MAX_BUNDLE_ENTRY_COUNT + 1; index += 1) {
+      oversizedKeys[`studio.bundle.over.${index}`] = "ok";
+    }
+    expect(parseStudioI18nBundleDictionary(JSON.stringify(oversizedKeys))).toBeNull();
+    expect(parseStudioI18nBundleDictionary(`{"studio.a":"${"x".repeat(STUDIO_I18N_MAX_BUNDLE_CHARACTERS)}"}`)).toBeNull();
+    expect(parseStudioI18nBundleDictionary('{"common.close":"Close"}')).toBeNull();
+    expect(parseStudioI18nBundleDictionary(JSON.stringify({ "studio.invalid": "x".repeat(4_001) }))).toBeNull();
+  });
+
+  it("preferBundle 옵션과 기본 globalThis.fetch 경로는 단일 번들 1회로 로케일을 로드한다", async () => {
+    const jaSource = readFileSync(
+      path.resolve(process.cwd(), "apps/web/public/i18n/studio/ja.json"),
+      "utf8",
+    );
+    const jaExpected = JSON.parse(jaSource)["studio.character.hairParts.title"] as string;
+    const explicitFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("/bundle-ja/i18n/studio/ja.json");
+      expect(init).toEqual({ cache: "force-cache", credentials: "same-origin" });
+      return new Response(jaSource);
+    });
+
+    await loadStudioI18nLocale("ja", {
+      baseUrl: "/bundle-ja/",
+      fetchImpl: explicitFetch as typeof fetch,
+      preferBundle: true,
+    });
+    expect(explicitFetch).toHaveBeenCalledTimes(1);
+    expect(resolveI18nValue("ja", "studio.character.hairParts.title")).toBe(jaExpected);
+
+    const deSource = readFileSync(
+      path.resolve(process.cwd(), "apps/web/public/i18n/studio/de.json"),
+      "utf8",
+    );
+    const deExpected = JSON.parse(deSource)["studio.character.hairParts.title"] as string;
+    const ambientFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("/bundle-de/i18n/studio/de.json");
+      expect(init).toEqual({ cache: "force-cache", credentials: "same-origin" });
+      return new Response(deSource);
+    });
+    vi.stubGlobal("fetch", ambientFetch);
+    try {
+      await loadStudioI18nLocale("de", { baseUrl: "/bundle-de/" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(ambientFetch).toHaveBeenCalledTimes(1);
+    expect(resolveI18nValue("de", "studio.character.hairParts.title")).toBe(deExpected);
+  });
+
+  it("단일 번들이 404·네트워크 오류·파싱 실패를 내면 네임스페이스 분할 로드로 폴백한다", async () => {
+    const cases: ReadonlyArray<{ locale: string; baseUrl: string; mode: "missing" | "throw" | "invalid" }> = [
+      { locale: "es", baseUrl: "/bundle-es-missing/", mode: "missing" },
+      { locale: "it", baseUrl: "/bundle-it-throw/", mode: "throw" },
+      { locale: "vi", baseUrl: "/bundle-vi-invalid/", mode: "invalid" },
+    ];
+    for (const testCase of cases) {
+      const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === `${testCase.baseUrl}i18n/studio/${testCase.locale}.json`) {
+          if (testCase.mode === "missing") return new Response("missing", { status: 404 });
+          if (testCase.mode === "throw") throw new Error("network down");
+          return new Response("{invalid");
+        }
+        const asset = url.slice(testCase.baseUrl.length);
+        return new Response(readFileSync(path.join(process.cwd(), "apps/web/public", asset), "utf8"));
+      });
+
+      await loadStudioI18nLocale(testCase.locale, {
+        baseUrl: testCase.baseUrl,
+        fetchImpl: fetchMock as typeof fetch,
+        preferBundle: true,
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(1 + STUDIO_I18N_NAMESPACES.length);
+      expect(String(fetchMock.mock.calls[0]?.[0])).toBe(`${testCase.baseUrl}i18n/studio/${testCase.locale}.json`);
+      const expected = JSON.parse(
+        readFileSync(
+          path.resolve(process.cwd(), "apps/web/public/i18n/studio/character", `${testCase.locale}.json`),
+          "utf8",
+        ),
+      )["studio.character.hairParts.title"] as string;
+      expect(resolveI18nValue(testCase.locale, "studio.character.hairParts.title")).toBe(expected);
+    }
   });
 
   it("keeps Studio strings out of the eagerly loaded global dictionary source", () => {

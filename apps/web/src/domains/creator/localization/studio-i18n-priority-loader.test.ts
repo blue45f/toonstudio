@@ -7,6 +7,11 @@ import { STUDIO_I18N_NAMESPACES } from "@/shared/lib/i18n-asset-manifest";
 import { resolveTranslation } from "@/shared/lib/i18n-core";
 
 import {
+  parseStudioI18nBundleDictionary,
+  parseStudioI18nDictionary,
+} from "./studio-i18n-loader";
+import {
+  loadStudioI18nDeferred,
   preloadStudioI18nCore,
   retryFailedStudioI18nNamespaces,
   scheduleStudioI18nDeferredLoad,
@@ -198,5 +203,217 @@ describe("Studio priority i18n loader", () => {
     expect(routeSource).toContain("void preloadStudioI18nCore()");
     expect(routeSource).not.toContain("import { loadStudioI18nDictionaries }");
     expect(routeSource).not.toMatch(/await\s+preloadStudioI18nCore/);
+  });
+
+  it("실제 ko.json(1,974키)과 2,000키 초과 번들을 파싱하고 단일 번들 1회 요청으로 core·deferred를 끝낸다", async () => {
+    const koBundleSource = readFileSync(
+      path.resolve(process.cwd(), "apps/web/public/i18n/studio/ko.json"),
+      "utf8",
+    );
+    const parsedKo = parseStudioI18nBundleDictionary(koBundleSource);
+    expect(parsedKo).not.toBeNull();
+    expect(Object.keys(parsedKo ?? {})).toHaveLength(1_974);
+
+    const expanded: Record<string, string> = {};
+    for (let index = 0; index < 2_050; index += 1) {
+      expanded[`studio.priority.bundle.${index}`] = `항목 ${index}`;
+    }
+    const expandedSource = JSON.stringify(expanded);
+    expect(parseStudioI18nDictionary(expandedSource)).toBeNull();
+    expect(Object.keys(parseStudioI18nBundleDictionary(expandedSource) ?? {})).toHaveLength(2_050);
+
+    const statuses: number[] = [];
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === "/priority-bundle-single/i18n/studio/ko.json") {
+        statuses.push(200);
+        return new Response(koBundleSource, { status: 200 });
+      }
+      statuses.push(404);
+      return new Response("unexpected namespace fetch", { status: 404 });
+    });
+
+    const coreReport = await preloadStudioI18nCore({
+      locale: "ko",
+      baseUrl: "/priority-bundle-single/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+    });
+    const deferredReport = await loadStudioI18nDeferred({
+      locale: "ko",
+      baseUrl: "/priority-bundle-single/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(statuses.filter((status) => status === 404)).toHaveLength(0);
+    expect(coreReport.loadedNamespaces).toEqual(STUDIO_I18N_CORE_NAMESPACES);
+    expect(coreReport.failedNamespaces).toEqual([]);
+    expect(deferredReport.loadedNamespaces).toEqual(STUDIO_I18N_DEFERRED_NAMESPACES);
+    expect(deferredReport.failedNamespaces).toEqual([]);
+    expect(resolveTranslation("ko", "studio.character.hairParts.title")).toBe("앞·옆·뒷머리 조합");
+  });
+
+  it("ambient globalThis.fetch 경로에서 단일 번들 1회로 core·deferred를 모두 완료한다", async () => {
+    const koBundleSource = readFileSync(
+      path.resolve(process.cwd(), "apps/web/public/i18n/studio/ko.json"),
+      "utf8",
+    );
+    const statuses: number[] = [];
+    const ambientFetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      expect(String(input)).toBe("/priority-bundle-ambient/i18n/studio/ko.json");
+      expect(init).toEqual({
+        cache: "force-cache",
+        credentials: "same-origin",
+        signal: undefined,
+      });
+      statuses.push(200);
+      return new Response(koBundleSource, { status: 200 });
+    });
+
+    vi.stubGlobal("fetch", ambientFetch);
+    try {
+      const [coreReport, deferredReport] = await Promise.all([
+        preloadStudioI18nCore({ locale: "ko", baseUrl: "/priority-bundle-ambient/" }),
+        loadStudioI18nDeferred({ locale: "ko", baseUrl: "/priority-bundle-ambient/" }),
+      ]);
+      expect(coreReport.failedNamespaces).toEqual([]);
+      expect(deferredReport.failedNamespaces).toEqual([]);
+      expect(coreReport.loadedNamespaces).toEqual(STUDIO_I18N_CORE_NAMESPACES);
+      expect(deferredReport.loadedNamespaces).toEqual(STUDIO_I18N_DEFERRED_NAMESPACES);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(ambientFetch).toHaveBeenCalledTimes(1);
+    expect(statuses.filter((status) => status === 404)).toHaveLength(0);
+  });
+
+  it("번들 404 시 네임스페이스로 폴백하고 deferred 시 404 번들을 재요청하지 않는다", async () => {
+    const requestedUrls: string[] = [];
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      requestedUrls.push(url);
+      if (url === "/priority-bundle-missing/i18n/studio/ko.json") {
+        return new Response("missing", { status: 404 });
+      }
+      return dictionaryResponse(namespaceFromUrl(input));
+    });
+
+    const coreReport = await preloadStudioI18nCore({
+      locale: "ko",
+      baseUrl: "/priority-bundle-missing/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+    });
+    const deferredReport = await loadStudioI18nDeferred({
+      locale: "ko",
+      baseUrl: "/priority-bundle-missing/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+    });
+
+    expect(coreReport.failedNamespaces).toEqual([]);
+    expect(deferredReport.failedNamespaces).toEqual([]);
+    expect(
+      requestedUrls.filter((url) => url === "/priority-bundle-missing/i18n/studio/ko.json"),
+    ).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1 + STUDIO_I18N_NAMESPACES.length);
+  });
+
+  it("번들 일시 500 오류는 영구 불가 캐시에 넣지 않고 네임스페이스로 폴백한다", async () => {
+    let bundleAttempts = 0;
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === "/priority-bundle-transient/i18n/studio/ko.json") {
+        bundleAttempts += 1;
+        return bundleAttempts === 1
+          ? new Response("temporary", { status: 500 })
+          : new Response(JSON.stringify({ "studio.bundle.recovered": "복구됨" }), { status: 200 });
+      }
+      return dictionaryResponse(namespaceFromUrl(input));
+    });
+
+    const coreReport = await preloadStudioI18nCore({
+      locale: "ko",
+      baseUrl: "/priority-bundle-transient/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+    });
+    const deferredReport = await loadStudioI18nDeferred({
+      locale: "ko",
+      baseUrl: "/priority-bundle-transient/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+    });
+
+    expect(bundleAttempts).toBe(2);
+    expect(coreReport.failedNamespaces).toEqual([]);
+    expect(deferredReport.failedNamespaces).toEqual([]);
+    expect(resolveTranslation("ko", "studio.bundle.recovered")).toBe("복구됨");
+  });
+
+  it("abort된 번들 요청은 네임스페이스 폴백으로 번지지 않는다", async () => {
+    const controller = new AbortController();
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      expect(String(input)).toBe("/priority-bundle-abort/i18n/studio/ko.json");
+      controller.abort();
+      throw new DOMException("aborted", "AbortError");
+    });
+
+    const report = await preloadStudioI18nCore({
+      locale: "ko",
+      baseUrl: "/priority-bundle-abort/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+      signal: controller.signal,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(report.loadedNamespaces).toEqual([]);
+    expect(report.failedNamespaces).toEqual(STUDIO_I18N_CORE_NAMESPACES);
+  });
+
+  it("동시 signal/비-signal 번들 요청을 1회로 병합하고 별칭 로케일(ko-KR)에도 엔트리를 등록한다", async () => {
+    const controller = new AbortController();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      expect(String(input)).toBe("/priority-bundle-dedup/i18n/studio/ko.json");
+      await gate;
+      return new Response(JSON.stringify({ "studio.bundle.shared": "공유됨" }), { status: 200 });
+    });
+
+    const first = preloadStudioI18nCore({
+      locale: "ko",
+      baseUrl: "/priority-bundle-dedup/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+    });
+    const second = preloadStudioI18nCore({
+      locale: "ko-KR",
+      baseUrl: "/priority-bundle-dedup/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+      signal: controller.signal,
+    });
+    release();
+    const [r1, r2] = await Promise.all([first, second]);
+    const third = await loadStudioI18nDeferred({
+      locale: "ko-KR",
+      baseUrl: "/priority-bundle-dedup/",
+      fetchImpl: fetchMock as typeof fetch,
+      preferBundle: true,
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(r1.failedNamespaces).toEqual([]);
+    expect(r2.failedNamespaces).toEqual([]);
+    expect(third.failedNamespaces).toEqual([]);
+    expect(resolveTranslation("ko", "studio.bundle.shared")).toBe("공유됨");
+    expect(resolveTranslation("ko-KR", "studio.bundle.shared")).toBe("공유됨");
   });
 });

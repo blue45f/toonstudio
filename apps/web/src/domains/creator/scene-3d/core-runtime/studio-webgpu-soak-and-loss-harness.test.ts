@@ -289,4 +289,42 @@ describe("Studio WebGPU Compute Soak · VRAM 무누수 · device.lost 자동 복
     expect(primary.allBuffersDestroyed()).toBe(true);
     expect(replacement.allBuffersDestroyed()).toBe(true);
   });
+
+  it("패스트레이서(16×16@2spp)와 VRM XPBD 의상 베이크 확장 멀티커널 Soak 및 device.lost 복구를 검증한다", async () => {
+    const primary = createMockSoakGpuDevice();
+    const replacement = createMockSoakGpuDevice();
+
+    const report = await runStudioWebGpuComputeSoakHarness({
+      device: primary.device,
+      frameCount: 20,
+      readback: true,
+      includePathtraceStep: true,
+      includeVrmXpbdGarmentStep: true,
+      maxPooledBytes: 1024 * 1024,
+      injectDeviceLossAtFrame: 10,
+      triggerDeviceLoss: () => { primary.triggerLostResolve({ reason: "destroyed", message: "multi-kernel-loss" }); },
+      createReplacementDevice: async () => replacement.device,
+      verifyLostDeviceBuffersDestroyed: () => primary.allBuffersDestroyed(),
+      disposePoolOnComplete: true,
+    });
+
+    expect(report.stepNames).toEqual([
+      "prefix-sum-compaction",
+      "hiz-visibility-cull",
+      "live-ink-gbuffer",
+      "vrm-morph-dqs",
+      "pathtrace-16x16-2spp",
+      "vrm-xpbd-garment",
+    ]);
+    expect(report.completedFrames).toBe(20);
+    expect(report.failedFrames).toBe(0);
+    expect(report.postRecoveryFrames).toBe(10);
+    expect(report.warmBufferAllocations).toBe(0);
+    expect(report.warmPipelineCompilations).toBe(0);
+    expect(report.leakedActiveBuffers).toBe(0);
+    expect(report.recoveredCleanly).toBe(true);
+    expect(report.unhandledRejections).toBe(0);
+    expect(primary.allBuffersDestroyed()).toBe(true);
+    expect(replacement.allBuffersDestroyed()).toBe(true);
+  });
 });
