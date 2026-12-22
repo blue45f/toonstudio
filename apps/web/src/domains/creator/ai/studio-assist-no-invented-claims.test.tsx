@@ -499,7 +499,7 @@ it("추천용 견본 장르와 갈등은 작가가 고르거나 적기 전에는
       />
     </MemoryRouter>,
   );
-  const conflict = screen.getByLabelText<HTMLInputElement>("현재 화 핵심 갈등 키워드");
+  const conflict = screen.getByRole<HTMLInputElement>("textbox", { name: "핵심 갈등" });
   const runAi = () => act(async () => { fireEvent.click(screen.getByTestId("phase6-ecosystem-run-claude-btn")); });
   expect(conflict.value).toBe("");
   await runAi();
@@ -507,7 +507,7 @@ it("추천용 견본 장르와 갈등은 작가가 고르거나 적기 전에는
   expect(sentText()).not.toMatch(/판타지|봉인/u);
 
   parseMock.mockClear();
-  fireEvent.click(within(screen.getByRole("group", { name: "스토리라인 추천 장르" })).getByRole("button", { name: "로맨스" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "이 화의 장르" })).getByRole("button", { name: "로맨스" }));
   fireEvent.change(conflict, { target: { value: "떡볶이 값을 누가 낼지 다툰다" } });
   await runAi();
   expect(sentText()).toContain("장르: 로맨스\n핵심 갈등: 떡볶이 값을 누가 낼지 다툰다");

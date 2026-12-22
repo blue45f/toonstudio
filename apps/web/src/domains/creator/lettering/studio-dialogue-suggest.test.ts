@@ -182,11 +182,15 @@ describe("analyzeWebtoonDialogueReadability & splitDialogueIntoWebtoonBubbles", 
   it("evaluates mobile readability and splits long lines into multiple speech bubbles", () => {
     const shortLine = "이제 시작이야.";
     const shortMetric = analyzeWebtoonDialogueReadability(shortLine);
-    expect(shortMetric.mobileReadabilityScore).toBeGreaterThanOrEqual(90);
-    expect(shortMetric.recommendedBubbleCount).toBe(1);
+    expect(shortMetric).toMatchObject({ charCount: shortLine.length, status: "optimal", recommendedBubbleCount: 1 });
+    // 글자 수로 정한 어림을 잰 점수처럼 돌려주지 않는다.
+    expect(Object.keys(shortMetric).join()).not.toMatch(/score/iu);
 
     const longLine = "여기서 물러서면 우리가 지켜온 모든 약속이 사라지고 말 거야! 끝까지 함께 싸우자!";
     const longMetric = analyzeWebtoonDialogueReadability(longLine);
+    // 권하는 개수는 실제로 나눈 조각 수와 같다. 띄어쓰기가 없어 나누지 못하면 글자 수로 센다.
+    expect(longMetric.recommendedBubbleCount).toBe(splitDialogueIntoWebtoonBubbles(longLine).length);
+    expect(analyzeWebtoonDialogueReadability("あ".repeat(43))).toMatchObject({ status: "split-recommended", recommendedBubbleCount: 2 });
     expect(longMetric.recommendedBubbleCount).toBeGreaterThanOrEqual(2);
 
     const bubbles = splitDialogueIntoWebtoonBubbles(longLine, 22);

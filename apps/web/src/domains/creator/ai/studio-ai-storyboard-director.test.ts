@@ -51,7 +51,8 @@ describe("StudioAiStoryboardDirector", () => {
     // The action branch sets exactly 1.5, so a strict > could never pass; the
     // intent is that an action cut is taller than the 1.0 baseline.
     expect(res.cuts[2].panelHeightRatio).toBeGreaterThanOrEqual(1.5);
-    expect(res.estimatedEpisodeReadingSec).toBeGreaterThan(10);
+    // 읽는 시간은 잴 수 없으니 대사와 나레이션의 글자 수만 센다.
+    expect(res.dialogueCharCount).toBe("이건 절대 용서 못 해!".length);
   });
 
   it("does not mistake the adjective 검은 for a sword action", () => {
@@ -211,6 +212,19 @@ describe("StudioAiStoryboardDirector", () => {
     expect(res.cuts[0]?.artistLoraFileUrl).toBe("https://cdn.example/inknoir.safetensors");
     expect(res.cuts[0]?.sketchIntentApplied).toBe(true);
     expect(res.cuts[0]?.cameraAngle).toBe("low-angle");
+  });
+
+  it("고른 구도는 대본에 샷이나 앵글을 적지 않은 컷에만 쓴다", () => {
+    const script = "민지가 창밖을 본다.\n[클로즈업] 민지의 손.\n[하이 앵글] 텅 빈 교실.";
+    const [free, shotOnly, angleOnly] = director.direct(script, { defaultSketch: { presetId: "low-horizon-hero" } }).cuts;
+    expect(free).toMatchObject({ shotScale: "worms-eye", cameraAngle: "low-angle", sketchIntentApplied: true });
+    expect(free?.compositionGuide).toContain("heroic silhouette");
+
+    // 적어 둔 컷은 구도를 고르기 전과 똑같다. 그림 프롬프트에 다른 구도의 설명이 섞이지 않는다.
+    const [, shotBefore, angleBefore] = director.direct(script).cuts;
+    expect(shotOnly).toEqual(shotBefore);
+    expect(angleOnly).toEqual(angleBefore);
+    expect(free?.creatorCoachingTip).not.toContain("스케치 의도");
   });
 
   it("supports rough-sketch-only storyboard generation without script text", () => {

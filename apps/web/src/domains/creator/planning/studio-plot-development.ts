@@ -17,6 +17,7 @@
  *   흐름 F-7(이전 회차 cliffhanger → 다음 회차 openingHook 인계)과 합류한다:
  *   다음 회차가 열리면 F-7이 cliffhanger를 인용하고, 이 씨앗은 그 재료가 된다.
  */
+import { toScriptNote, writeScriptCut } from "../ai/assist/script-cut-lines";
 
 /** 전개 단계 — 회차 한 편의 비트가 밟는 순서. 추론은 개수 + 마지막 비트 신호어. */
 export type PlotDevelopmentStageId =
@@ -238,6 +239,8 @@ export interface SuggestDevelopmentsOptions {
   readonly dismissedIds?: readonly string[];
   /** 한 번에 보여줄 제안 수 (기본 3). */
   readonly limit?: number;
+  /** 작가가 고른 단계. 고르지 않으면 turningPoints로 어림한다. */
+  readonly stage?: PlotDevelopmentStageId;
 }
 
 /**
@@ -249,7 +252,7 @@ export function suggestNextDevelopments(
   input: PlotDevelopmentInput,
   options: SuggestDevelopmentsOptions = {},
 ): readonly PlotDevelopmentSuggestion[] {
-  const stage = inferPlotStage(input.turningPoints);
+  const stage = PLOT_DEVELOPMENT_STAGES.find(({ id }) => id === options.stage) ?? inferPlotStage(input.turningPoints);
   const conflict = normalize(input.coreConflict ?? "");
   const dismissed = new Set(options.dismissedIds ?? []);
   const existing = new Set(input.turningPoints.map(normalize));
@@ -374,27 +377,27 @@ const STAGE_SKETCH_PRESET: Readonly<Record<PlotDevelopmentStageId, RecommendedSk
   hook: "low-horizon-hero",
 };
 
+/** 샷과 앵글을 줄마다 적어 둔다. 따로 적지 않으면 콘티가 낱말로 짐작한 구도를 쓴다. */
 const STAGE_DIRECTION_BY_STAGE: Readonly<Record<PlotDevelopmentStageId, string>> = {
-  opening: "[미디엄샷] 조용한 공간에서 주인공의 시선이 멈추며 일상의 빈자리가 드러난다.",
-  inciting: "[익스트림 클로즈업] 예상치 못한 소식에 주인공의 동공이 흔들리고 숨결이 멎는다.",
-  escalation: "[미디엄샷] 마주 선 두 인물 사이로 팽팽한 침묵이 흐르고 선택의 시간이 다가온다.",
-  midpoint: "[버즈아이] 숨겨져 있던 진실의 단서가 바닥에 드러나며 주인공이 홀로 서 있다.",
-  complication: "[미디엄샷] 조력자가 뜻밖의 조건을 건네며 주인공의 표정이 굳어진다.",
-  crisis: "[하이앵글] 물러설 곳 없는 막다른 공간에서 주인공이 주먹을 움켜쥔다.",
-  climax: "[풀샷] 주인공이 분노와 결의를 담아 정면으로 검을 뽑아들고 돌진한다.",
-  hook: "[웜즈아이] 어둠 너머에서 정체를 알 수 없는 인물이 모습을 드러내며 바라본다.",
+  opening: "[미디엄샷, 아이레벨] 조용한 공간에서 주인공의 시선이 멈추며 일상의 빈자리가 드러난다.",
+  inciting: "[익스트림 클로즈업, 아이레벨] 예상치 못한 소식에 주인공의 동공이 흔들리고 숨결이 멎는다.",
+  escalation: "[미디엄샷, 아이레벨] 마주 선 두 인물 사이로 팽팽한 침묵이 흐르고 선택의 시간이 다가온다.",
+  midpoint: "[버즈아이, 하이앵글] 숨겨져 있던 진실의 단서가 바닥에 드러나며 주인공이 홀로 서 있다.",
+  complication: "[미디엄샷, 아이레벨] 조력자가 뜻밖의 조건을 건네며 주인공의 표정이 굳어진다.",
+  crisis: "[풀샷, 하이앵글] 물러설 곳 없는 막다른 공간에서 주인공이 주먹을 움켜쥔다.",
+  climax: "[풀샷, 더치앵글] 주인공이 물러서지 않고 상대 앞으로 곧장 걸어 나간다.",
+  hook: "[웜즈아이, 로우앵글] 어둠 너머에서 정체를 알 수 없는 인물이 모습을 드러내며 바라본다.",
 };
 
 function buildDialoguesForStage(params: {
   readonly stage: PlotDevelopmentStageId;
-  readonly genre: string;
   readonly conflict: string;
   readonly protagonist: string;
   readonly partner: string;
-  readonly beatText: string;
 }): readonly StorylineRecommendedDialogueLine[] {
-  const { stage, conflict, protagonist, partner, beatText } = params;
-  const focusTopic = conflict ? shorten(conflict, 22) : shorten(beatText, 22);
+  const { stage, conflict, protagonist, partner } = params;
+  // 갈등이 길면 대사 가운데서 말줄임표로 끊기므로 짧을 때만 그대로 넣는다.
+  const focusTopic = conflict && conflict.length <= 22 ? conflict : "그 일";
 
   switch (stage) {
     case "opening":
@@ -432,7 +435,6 @@ function buildDialoguesForStage(params: {
         },
       ]);
     case "escalation":
-    case "complication":
       return Object.freeze([
         {
           speaker: partner,
@@ -443,14 +445,30 @@ function buildDialoguesForStage(params: {
         },
         {
           speaker: protagonist,
-          text: `시간이 없군… 조건은 받아들이겠어.`,
+          text: `시간이 없군… 그 대가는 내가 치르겠어.`,
           kind: "speech",
           emotion: "determination",
           bubbleTip: "짧고 단호한 문장으로 갈등의 대가를 수용하는 긴장감을 살리세요.",
         },
       ]);
+    case "complication":
+      return Object.freeze([
+        {
+          speaker: partner,
+          text: `도와줄게. 대신 조건이 하나 있어.`,
+          kind: "speech",
+          emotion: "calm",
+          bubbleTip: "말풍선을 둘로 나눠 조건을 꺼내는 순간에 뜸을 들이세요.",
+        },
+        {
+          speaker: protagonist,
+          text: `하필 지금, 그걸 조건으로 거는 거야?`,
+          kind: "speech",
+          emotion: "shock",
+          bubbleTip: "굳은 표정이 먼저 보이도록 말풍선을 컷 아래쪽에 놓으세요.",
+        },
+      ]);
     case "midpoint":
-    case "crisis":
       return Object.freeze([
         {
           speaker: "",
@@ -465,6 +483,23 @@ function buildDialoguesForStage(params: {
           kind: "speech",
           emotion: "shock",
           bubbleTip: "떨리는 테두리 말풍선으로 인물의 심리적 동요를 표현하세요.",
+        },
+      ]);
+    case "crisis":
+      return Object.freeze([
+        {
+          speaker: "",
+          text: `돌아갈 길은 이미 사라진 뒤였다.`,
+          kind: "narration",
+          emotion: "sorrow",
+          bubbleTip: "빈 공간에 나레이션만 두어 막막함을 보여 주세요.",
+        },
+        {
+          speaker: protagonist,
+          text: `이번에는 정말로 다 잃을지도 몰라.`,
+          kind: "speech",
+          emotion: "sorrow",
+          bubbleTip: "작은 말풍선에 담아 목소리가 줄어든 느낌을 주세요.",
         },
       ]);
     case "climax":
@@ -515,27 +550,18 @@ export function recommendStorylineAndDialogues(
   const baseSuggestions = suggestNextDevelopments(input, options);
   const protagonist = options.protagonistName?.trim() || "주인공";
   const partner = options.partnerName?.trim() || "상대역";
-  const genre = (input.genre ?? "").trim();
   const conflict = normalize(input.coreConflict ?? "");
 
   return Object.freeze(
     baseSuggestions.map((suggestion): StorylineDialoguePackage => {
-      const stageDirection = `${STAGE_DIRECTION_BY_STAGE[suggestion.stage]} (${suggestion.title})`;
-      const dialogues = buildDialoguesForStage({
-        stage: suggestion.stage,
-        genre,
-        conflict,
-        protagonist,
-        partner,
-        beatText: suggestion.text,
-      });
+      const dialogues = buildDialoguesForStage({ stage: suggestion.stage, conflict, protagonist, partner });
       return Object.freeze({
         id: `pkg-${suggestion.id}`,
         stage: suggestion.stage,
         stageLabel: suggestion.stageLabel,
         title: suggestion.title,
         storylineBeat: suggestion.text,
-        stageDirection,
+        stageDirection: STAGE_DIRECTION_BY_STAGE[suggestion.stage],
         recommendedSketchPresetId: STAGE_SKETCH_PRESET[suggestion.stage],
         dialogues,
         creatorCoachingTip: `${suggestion.stageLabel} 단계 연출 팁: ${suggestion.rationale} 추천 스케치 구도(${STAGE_SKETCH_PRESET[suggestion.stage]})와 함께 쓰면 시선 유도가 한결 명확해져요.`,
@@ -546,19 +572,15 @@ export function recommendStorylineAndDialogues(
 }
 
 /**
- * 추천된 스토리라인·대사 패키지를 `StudioAiStoryboardDirector.direct()`가 즉시 분석할 수 있는
- * 지문+대사 콘티 대본 문자열로 변환한다.
+ * 추천 패키지를 콘티 대본으로 쓴다. 어떤 전개인지는 그릴 장면이 아니므로 ※ 메모로 적고, 나레이션 줄에는 장면을 지어 붙이지 않는다.
  */
 export function compileStorylinePackageToScript(pkg: StorylineDialoguePackage): string {
-  const lines: string[] = [pkg.stageDirection];
-  for (const item of pkg.dialogues) {
-    if (item.kind === "narration") {
-      lines.push(`${pkg.stageLabel} 장면 연출 계속. (나레이션: ${item.text})`);
-    } else {
-      lines.push(`${item.speaker || "주인공"}: "${item.text}"`);
-    }
-  }
-  return lines.join("\n");
+  return [
+    toScriptNote(`${pkg.title}: ${pkg.storylineBeat}`),
+    pkg.stageDirection,
+    ...pkg.dialogues.map(({ kind, speaker, text }) =>
+      writeScriptCut({ scene: "", speaker: kind === "narration" ? "" : speaker || "주인공", line: text })),
+  ].join("\n");
 }
 
 // ── 기·승·전·결 4막 회차 스토리라인 아크 & 텐션 곡선 생성기 ────────────────────
@@ -574,7 +596,6 @@ export interface EpisodeStorylineArcAct {
   readonly actLabel: string;
   readonly stage: PlotDevelopmentStageId;
   readonly tensionScore: number;
-  readonly recommendedCutCount: number;
   readonly package: StorylineDialoguePackage;
 }
 
@@ -582,9 +603,7 @@ export interface EpisodeStorylineArc {
   readonly genre: string;
   readonly coreConflict: string;
   readonly acts: readonly EpisodeStorylineArcAct[];
-  readonly totalRecommendedCuts: number;
   readonly averageTension: number;
-  readonly pacingSummary: string;
   readonly nextEpisodeHook: string;
 }
 
@@ -592,41 +611,31 @@ const EPISODE_ACT_SPECS: readonly {
   readonly actId: EpisodeStorylineActId;
   readonly actLabel: string;
   readonly stage: PlotDevelopmentStageId;
-  readonly seedPoints: readonly string[];
   readonly baseTension: number;
-  readonly recommendedCutCount: number;
 }[] = [
   {
     actId: "gi-opening",
     actLabel: "기 (도입·결핍 제시)",
     stage: "opening",
-    seedPoints: [],
     baseTension: 38,
-    recommendedCutCount: 3,
   },
   {
     actId: "seung-development",
     actLabel: "승 (전개·갈등 고조)",
     stage: "escalation",
-    seedPoints: ["도입 사건", "사건 촉발"],
     baseTension: 66,
-    recommendedCutCount: 4,
   },
   {
     actId: "jeon-twist",
     actLabel: "전 (절정·클라이맥스)",
     stage: "climax",
-    seedPoints: ["도입", "촉발", "심화", "발견", "변수", "위기"],
     baseTension: 94,
-    recommendedCutCount: 4,
   },
   {
     actId: "gyeol-cliffhanger",
     actLabel: "결 (여운·클리프행어 훅)",
     stage: "hook",
-    seedPoints: ["도입", "촉발", "심화", "발견", "변수", "위기", "결전"],
     baseTension: 88,
-    recommendedCutCount: 3,
   },
 ];
 
@@ -647,11 +656,11 @@ export function generateEpisodeStorylineArc(
       {
         genre,
         coreConflict: conflict,
-        turningPoints: spec.seedPoints,
+        turningPoints: [],
         logline: input.logline,
         cliffhanger: input.cliffhanger,
       },
-      { ...options, limit: 1 },
+      { ...options, stage: spec.stage, limit: 1 },
     );
     const pkg = packages[0]!;
     const tensionScore = Math.min(99, spec.baseTension + genreTensionBonus);
@@ -660,12 +669,10 @@ export function generateEpisodeStorylineArc(
       actLabel: spec.actLabel,
       stage: spec.stage,
       tensionScore,
-      recommendedCutCount: spec.recommendedCutCount,
       package: pkg,
     });
   });
 
-  const totalRecommendedCuts = acts.reduce((acc, a) => acc + a.recommendedCutCount, 0);
   const averageTension = Math.round(
     acts.reduce((acc, a) => acc + a.tensionScore, 0) / Math.max(1, acts.length),
   );
@@ -674,17 +681,11 @@ export function generateEpisodeStorylineArc(
     nextEpisodeSeedFromSuggestion(lastAct.package, input.cliffhanger) ||
     "마지막 컷의 질문에서 다음 화 첫 장면이 곧바로 이어진다";
 
-  const pacingSummary =
-    `${genre} 장르 4막 구조 · 총 권장 ${totalRecommendedCuts}컷 · 평균 텐션 ${averageTension}점 ` +
-    `(기 ${acts[0]!.tensionScore} → 승 ${acts[1]!.tensionScore} → 전 ${acts[2]!.tensionScore} → 결 ${acts[3]!.tensionScore})`;
-
   return Object.freeze({
     genre,
     coreConflict: conflict,
     acts: Object.freeze(acts),
-    totalRecommendedCuts,
     averageTension,
-    pacingSummary,
     nextEpisodeHook,
   });
 }

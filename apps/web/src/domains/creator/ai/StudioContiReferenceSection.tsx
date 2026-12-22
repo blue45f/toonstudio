@@ -1,5 +1,5 @@
 /**
- * 예시와 참고 자료. 말투별 예시 대사, 시작 안내, 컷 구도 미리보기, 이야기 틀, 포즈, 학습 그림 구성을 보여 준다.
+ * 예시와 참고 자료. 말투별 예시 대사, 이야기 단계별 장면, 시작 안내, 컷 구도 미리보기, 이야기 틀, 포즈, 학습 그림 구성을 보여 준다.
  *
  * AI를 부르지 않는다. 미리 써 둔 글과 대본에서 규칙으로 고른 구도뿐이라, 점수나 절약 시간처럼 잰 적 없는 값을 붙이지 않는다.
  * 예시 글은 한국어로만 있어서 `lang="ko"`로 알린다.
@@ -10,6 +10,7 @@ import {
   Database,
   GitBranch,
   Layers,
+  Map as MapIcon,
   MessageSquareQuote,
   Pencil,
   type LucideIcon,
@@ -24,6 +25,12 @@ import {
   recommendCharacterVoiceDialogueExchange,
   type CharacterVoiceArchetype,
 } from "../lettering/studio-dialogue-suggest";
+import {
+  compileStorylinePackageToScript,
+  PLOT_DEVELOPMENT_STAGES,
+  recommendStorylineAndDialogues,
+  type PlotDevelopmentStageId,
+} from "../planning/studio-plot-development";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { readScriptCuts, writeScriptCut } from "./assist/script-cut-lines";
@@ -83,6 +90,18 @@ const VOICES: readonly (Choice<CharacterVoiceArchetype> & { readonly tip: Copy }
     tip: ["문장이 길어지기 쉬우니 말풍선을 둘로 나누면 읽기 편해요.", "Sentences run long, so split them across two bubbles."],
   },
 ];
+
+const STAGE_LABELS_EN: Readonly<Record<PlotDevelopmentStageId, string>> = {
+  opening: "Opening",
+  inciting: "Inciting event",
+  escalation: "Rising conflict",
+  midpoint: "Midpoint discovery",
+  complication: "Complication",
+  crisis: "Crisis",
+  climax: "Choice and showdown",
+  hook: "Closing hook",
+};
+const STAGES: readonly Choice<PlotDevelopmentStageId>[] = PLOT_DEVELOPMENT_STAGES.map(({ id, label }) => ({ id, label: [label, STAGE_LABELS_EN[id]] }));
 
 const RELATIONSHIPS: readonly Choice<CharacterRelationshipDynamicId>[] = [
   { id: "fated-rivals", label: ["숙명의 라이벌", "Fated rivals"] },
@@ -201,10 +220,11 @@ const ADD_BUTTON = cn(
   STUDIO_FOCUS_RING,
 );
 
-/** 여러 개 가운데 고르는 단추. */
-function Choices<Id extends string>({ label, choices, isChosen, onChoose }: {
+/** 여러 개 가운데 고르는 단추. 한국어로만 써 둔 예시 이름이면 lang을 넘긴다. */
+function Choices<Id extends string>({ label, choices, lang, isChosen, onChoose }: {
   readonly label: string;
   readonly choices: readonly Choice<Id>[];
+  readonly lang?: "ko";
   readonly isChosen: (id: Id) => boolean;
   readonly onChoose: (id: Id) => void;
 }): ReactElement {
@@ -215,6 +235,7 @@ function Choices<Id extends string>({ label, choices, isChosen, onChoose }: {
         <button
           key={choice.id}
           type="button"
+          lang={lang}
           aria-pressed={isChosen(choice.id)}
           onClick={() => onChoose(choice.id)}
           className={cn(
@@ -224,7 +245,7 @@ function Choices<Id extends string>({ label, choices, isChosen, onChoose }: {
             STUDIO_FOCUS_RING,
           )}
         >
-          {bt(...choice.label)}
+          {lang ? choice.label[0] : bt(...choice.label)}
         </button>
       ))}
     </div>
@@ -285,6 +306,8 @@ export function StudioContiReferenceSection({
   const titleId = useId();
   const group = useId();
   const [voiceId, setVoiceId] = useState<CharacterVoiceArchetype>("cold-strategist");
+  const [stageId, setStageId] = useState<PlotDevelopmentStageId>("opening");
+  const [beatId, setBeatId] = useState("");
   const [shots, setShots] = useState<readonly ArtistTrainingSampleShotType[]>(["close-up", "bust", "full-body", "action"]);
 
   const relationship = chosenRelationship ?? "fated-rivals";
@@ -297,6 +320,13 @@ export function StudioContiReferenceSection({
   const voiceLines = voiceSample.beats
     .map(({ kind, speaker, text }) => writeScriptCut({ scene: "", speaker: kind === "narration" ? "" : speaker, line: text }))
     .join("\n");
+  const beats = useMemo(
+    () => recommendStorylineAndDialogues({ genre: storyGenre, coreConflict, turningPoints: [] }, { stage: stageId, limit: Infinity }),
+    [storyGenre, coreConflict, stageId],
+  );
+  // 단계나 장르를 바꾸면 고른 전개가 목록에서 빠질 수 있다. 그때는 첫 전개를 보여 준다.
+  const beat = beats.find(({ id }) => id === beatId) ?? beats[0]!;
+  const stageScene = compileStorylinePackageToScript(beat);
   const storySample = useMemo(
     () => buildFabulatorNarrativeChain({ genre: storyGenre, coreConflict: coreConflict.trim() || undefined, relationshipDynamic: relationship }),
     [storyGenre, coreConflict, relationship],
@@ -401,6 +431,21 @@ export function StudioContiReferenceSection({
           </ul>
         </Reference>
       ) : null}
+
+      <Reference group={group} icon={MapIcon} title={bt("이야기 단계별 예시 장면", "Sample scene for each story stage")}>
+        <p className="text-fg-2">
+          {bt(
+            "단계와 전개를 고르면 대본에 들어갈 글을 그대로 보여 줘요. 장면과 대사는 단계마다 하나씩 써 둔 예시라 내 이야기로 바꿔 쓰세요. ※ 줄은 어떤 전개인지 적은 메모라 컷이 되지 않아요.",
+            "Pick a stage and a plot idea to see exactly what goes into the script. Each stage has one ready-made scene in Korean, so replace it with your own story. The line that starts with ※ is a note about the idea and does not become a cut.",
+          )}
+        </p>
+        <Choices label={bt("이야기 단계", "Story stage")} choices={STAGES} isChosen={(id) => id === stageId} onChoose={setStageId} />
+        <Choices label={bt("전개", "Plot idea")} choices={beats.map(({ id, title }) => ({ id, label: [title, title] }))} lang="ko" isChosen={(id) => id === beat.id} onChoose={setBeatId} />
+        <p lang="ko" data-testid="conti-stage-scene" className={cn(ITEM_CLASS, "whitespace-pre-line text-fg")}>{stageScene}</p>
+        <button type="button" onClick={() => onAppendLines(stageScene)} className={ADD_BUTTON}>
+          {bt("이 장면을 대본 끝에 추가", "Add this scene to the end of the script")}
+        </button>
+      </Reference>
 
       <Reference group={group} icon={GitBranch} title={bt("다섯 단계 이야기 틀 (예시)", "Five-step story outline (sample)")}>
         <p className="text-fg-2">

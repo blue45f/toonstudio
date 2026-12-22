@@ -235,9 +235,7 @@ export function recommendLocalDialogueCandidates(
 
 export interface WebtoonDialogueReadabilityReport {
   readonly charCount: number;
-  readonly estimatedReadingSec: number;
   readonly recommendedBubbleCount: number;
-  readonly mobileReadabilityScore: number;
   readonly status: "optimal" | "split-recommended" | "too-dense";
   readonly coachingTip: string;
 }
@@ -245,7 +243,7 @@ export interface WebtoonDialogueReadabilityReport {
 export const WEBTOON_OPTIMAL_BUBBLE_MAX_CHARS = 28;
 
 /**
- * 모바일 세로 스크롤 환경에서의 대사 가독성·호흡·권장 말풍선 개수를 진단한다.
+ * 대사 글자 수를 세고, 말풍선 하나에 담기 길면 몇 개로 나뉘는지 알려 준다. 글자 수만 보므로 점수는 매기지 않는다.
  */
 export function analyzeWebtoonDialogueReadability(
   rawText: string,
@@ -254,15 +252,13 @@ export function analyzeWebtoonDialogueReadability(
   const cleaned = rawText.replace(/\s+/gu, " ").trim();
   const charCount = cleaned.length;
   const limit = Math.max(12, maxCharsPerBubble);
-  const recommendedBubbleCount = charCount === 0 ? 0 : Math.ceil(charCount / limit);
-  const estimatedReadingSec = Math.round(Math.max(0.6, charCount * 0.14) * 10) / 10;
+  // 띄어쓰기가 없는 대사는 나눌 곳을 찾지 못한다. 그때도 길다는 사실은 글자 수로 알린다.
+  const recommendedBubbleCount = Math.max(splitDialogueIntoWebtoonBubbles(cleaned, limit).length, Math.ceil(charCount / limit));
 
   if (charCount <= limit) {
     return Object.freeze({
       charCount,
-      estimatedReadingSec,
       recommendedBubbleCount,
-      mobileReadabilityScore: charCount === 0 ? 100 : 96,
       status: "optimal",
       coachingTip: "모바일에서 한 번에 읽히는 알맞은 말풍선 길이예요.",
     });
@@ -270,18 +266,14 @@ export function analyzeWebtoonDialogueReadability(
   if (charCount <= limit * 2) {
     return Object.freeze({
       charCount,
-      estimatedReadingSec,
       recommendedBubbleCount,
-      mobileReadabilityScore: 76,
       status: "split-recommended",
-      coachingTip: `대사가 ${charCount}자로 다소 길어요. 호흡에 맞춰 말풍선 2개로 나누면 시선 흐름이 자연스러워져요.`,
+      coachingTip: `대사가 ${charCount}자로 다소 길어요. 호흡에 맞춰 말풍선 ${recommendedBubbleCount}개로 나누면 시선 흐름이 자연스러워져요.`,
     });
   }
   return Object.freeze({
     charCount,
-    estimatedReadingSec,
     recommendedBubbleCount,
-    mobileReadabilityScore: Math.max(42, 95 - Math.round((charCount - limit) * 1.1)),
     status: "too-dense",
     coachingTip: `대사가 ${charCount}자로 모바일 화면을 가릴 수 있어요. ${recommendedBubbleCount}개 말풍선으로 분할하거나 나레이션으로 분담하세요.`,
   });

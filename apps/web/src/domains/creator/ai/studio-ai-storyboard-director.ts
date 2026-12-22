@@ -168,7 +168,7 @@ export interface StoryboardArtistStyleBinding {
 export interface StoryboardDirectingOptions {
   /** 컷 순서에 대응하는 간단한 스케치 배열. */
   readonly sketches?: readonly (StoryboardRoughSketchInput | null | undefined)[];
-  /** 모든 컷(또는 스케치가 따로 지정되지 않은 컷)에 공통 적용할 대표 스케치 의도. */
+  /** 스케치를 따로 정하지 않았고 대본에 샷이나 앵글도 적지 않은 컷에 함께 쓸 구도. */
   readonly defaultSketch?: StoryboardRoughSketchInput | null;
   /** 작가 그림체 모델 바인딩. */
   readonly artistStyle?: StoryboardArtistStyleBinding | null;
@@ -241,7 +241,8 @@ export interface StoryboardDirectingResult {
   /** 대본에 적은 작업 메모. 컷으로 세지 않는다. */
   readonly notes: readonly string[];
   readonly totalCuts: number;
-  readonly estimatedEpisodeReadingSec: number;
+  /** 대사와 나레이션의 글자 수. 읽는 데 걸릴 시간은 잴 수 없어 적지 않는다. */
+  readonly dialogueCharCount: number;
   readonly appliedArtistStyle?: StoryboardArtistStyleBinding | null;
   readonly sketchMatchedCutCount?: number;
 }
@@ -368,26 +369,24 @@ function buildCoachingTip(params: {
   readonly shotScale: StoryboardShotScale;
   readonly cameraAngle: StoryboardCameraAngle;
   readonly emotion: CharacterEmotionalTone;
-  readonly sketchApplied: boolean;
   readonly creatorLevel: "pro" | "aspiring";
 }): string {
-  const { cutNum, totalCuts, shotScale, cameraAngle, emotion, sketchApplied, creatorLevel } = params;
-  const prefix = sketchApplied ? "[스케치 의도 반영] " : "";
+  const { cutNum, totalCuts, shotScale, cameraAngle, emotion, creatorLevel } = params;
   const shot = CUT_SHOT_SCALE_LABELS[shotScale].ko;
   const angle = CUT_CAMERA_ANGLE_LABELS[cameraAngle].ko;
   if (emotion === "rage") {
-    return `${prefix}${shot} · ${angle} 구도로 움직임을 크게 보여 주고, 이어지는 동작 컷은 가까이 붙여 속도를 살리세요.`;
+    return `${shot} · ${angle} 구도로 움직임을 크게 보여 주고, 이어지는 동작 컷은 가까이 붙여 속도를 살리세요.`;
   }
   if (emotion === "shock") {
-    return `${prefix}눈과 표정이 먼저 보이게 배경을 덜어 내고, 말풍선은 컷 위쪽 가장자리에 놓으세요.`;
+    return "눈과 표정이 먼저 보이게 배경을 덜어 내고, 말풍선은 컷 위쪽 가장자리에 놓으세요.";
   }
   if (cutNum === totalCuts && totalCuts > 1) {
-    return `${prefix}마지막 컷이에요. ${angle} 구도의 세로로 긴 컷으로 여운을 남기세요.`;
+    return `마지막 컷이에요. ${angle} 구도의 세로로 긴 컷으로 여운을 남기세요.`;
   }
   if (creatorLevel === "aspiring") {
-    return `${prefix}입문 팁: ${shot}에서는 인물 머리 위에 말풍선 자리를 비워 두세요. 그러면 그림과 대사가 겹치지 않아요.`;
+    return `입문 팁: ${shot}에서는 인물 머리 위에 말풍선 자리를 비워 두세요. 그러면 그림과 대사가 겹치지 않아요.`;
   }
-  return `${prefix}${shot} · ${angle} 구도예요. 인물의 시선이 다음 컷 쪽으로 흐르게 이어 보세요.`;
+  return `${shot} · ${angle} 구도예요. 인물의 시선이 다음 컷 쪽으로 흐르게 이어 보세요.`;
 }
 
 function buildArtistStyleCutPrompt(
@@ -430,7 +429,7 @@ export class StudioAiStoryboardDirector {
         cuts: [],
         notes,
         totalCuts: 0,
-        estimatedEpisodeReadingSec: 0,
+        dialogueCharCount: 0,
         appliedArtistStyle: options.artistStyle ?? null,
         sketchMatchedCutCount: 0,
       };
@@ -438,7 +437,8 @@ export class StudioAiStoryboardDirector {
 
     let sketchMatchedCutCount = 0;
     const analyzed = lines.map((line, index) => {
-      const cutSketch = options.sketches?.[index] ?? options.defaultSketch ?? null;
+      const { shotScale, cameraAngle } = readShotDirection(line);
+      const cutSketch = options.sketches?.[index] ?? (shotScale || cameraAngle ? null : options.defaultSketch) ?? null;
       if (cutSketch) sketchMatchedCutCount += 1;
       return this.analyzeLineDirectives(line, index + 1, lines.length, cutSketch, options);
     });
@@ -453,7 +453,7 @@ export class StudioAiStoryboardDirector {
       cuts,
       notes,
       totalCuts: cuts.length,
-      estimatedEpisodeReadingSec: cuts.length * 6,
+      dialogueCharCount: cuts.flatMap(readCutLines).reduce((sum, { text }) => sum + text.length, 0),
       appliedArtistStyle: options.artistStyle ?? null,
       sketchMatchedCutCount,
     };
@@ -614,7 +614,6 @@ export class StudioAiStoryboardDirector {
       shotScale,
       cameraAngle,
       emotion,
-      sketchApplied: Boolean(sketchIntent),
       creatorLevel: options.creatorLevel ?? "aspiring",
     });
 

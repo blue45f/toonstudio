@@ -5,7 +5,8 @@
  * - 화풍 일관성 점수·신뢰도·권장 LoRA 수치·권리 인증 같은 근거 없는 표시는 화면 어디에도 없다.
  * - fal 학습 LoRA를 고르면 트리거 워드만 넣는다는 사실과 실제로 LoRA로 그리는 곳을 화면 언어로 알린다.
  */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { browserStudioFalSessionStorage, saveStudioFalApiKey } from "./studio-lora-fal";
@@ -37,6 +38,27 @@ function renderDirector() {
     />,
   );
 }
+
+const SCRIPT = "민지: 우산은 하나뿐이야.\n준호: 그럼 같이 쓰자.\n[비가 그친 골목] 둘이 웃는다";
+
+/** 대본을 실제로 바꿔 가며 쓰는 화면. */
+function DirectorWorkspace({ initial = SCRIPT }: { readonly initial?: string }) {
+  const [script, setScript] = useState(initial);
+  return (
+    <StudioAiStoryboardDirectorSection
+      idPrefix="director-test"
+      scriptInput={script}
+      onScriptInputChange={setScript}
+      onApplyScript={setScript}
+      statusForCopy={() => null}
+      onCopy={() => {}}
+    />
+  );
+}
+
+const scriptBox = () => screen.getByRole("textbox", { name: "대본 / 시나리오 줄글 입력" }) as HTMLTextAreaElement;
+/** 컷 카드마다 적힌 샷과 앵글. */
+const cutShots = () => screen.getAllByText(/^컷 #\d+$/u).map((label) => label.nextElementSibling?.textContent);
 
 const FIXTURE_FAL_KEY = "fixture-lora-key";
 
@@ -126,5 +148,89 @@ describe("StudioAiStoryboardDirectorSection — 화풍 표시", () => {
     expect(hint).toMatch(/^Even if you pick a fal-trained LoRA, this storyboard only adds its trigger word to the cut prompts\./u);
     expect(hint).toContain("does not load the LoRA file");
     expect(HANGUL.test(hint)).toBe(false);
+  });
+});
+
+describe("StudioAiStoryboardDirectorSection — 대본과 구도", () => {
+  beforeEach(() => { useI18n.setState({ lang: "ko" }); });
+
+  it("대본 칸을 맨 앞에 두고, 장르는 직접 골랐을 때만 고른 것으로 보인다", () => {
+    render(<DirectorWorkspace />);
+    const style = screen.getByRole("combobox", { name: "주 화풍 선택" });
+    expect(scriptBox().compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const genres = within(screen.getByRole("group", { name: "이 화의 장르" }));
+    const pressed = () => genres.getAllByRole("button").filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent);
+    expect(pressed()).toEqual([]);
+    fireEvent.click(genres.getByRole("button", { name: "로맨스" }));
+    expect(pressed()).toEqual(["로맨스"]);
+    fireEvent.click(genres.getByRole("button", { name: "로맨스" }));
+    expect(pressed()).toEqual([]);
+  });
+
+  it("예시 장면을 붙여도 먼저 쓴 컷의 샷과 앵글은 그대로다", () => {
+    render(<DirectorWorkspace />);
+    const before = cutShots();
+    expect(before).toHaveLength(3);
+    fireEvent.click(within(screen.getByRole("group", { name: "이야기 단계" })).getByRole("button", { name: "선택과 대결" }));
+    fireEvent.click(screen.getByRole("button", { name: "이 장면을 대본 끝에 추가" }));
+    expect(scriptBox().value.startsWith(`${SCRIPT}\n`)).toBe(true);
+    expect(cutShots()).toHaveLength(6);
+    expect(cutShots().slice(0, 3)).toEqual(before);
+    expect(cutShots()[3]).toBe("풀 샷 · 더치 앵글");
+  });
+
+  it("장면 메모를 적는 동안에는 이미 쓴 컷이 바뀌지 않는다", () => {
+    render(<DirectorWorkspace initial={`${SCRIPT}\n준호가 주먹을 날린다`} />);
+    const prompts = () => screen.getAllByText(/^배경 프롬프트: /u).map((line) => line.parentElement?.textContent);
+    const [shots, before] = [cutShots(), prompts()];
+    expect(shots.at(-1)).toBe("풀 샷 · 로우 앵글");
+    fireEvent.change(screen.getByRole("textbox", { name: "그릴 장면 메모" }), { target: { value: "옥상 끝에 선 민지" } });
+    expect(cutShots()).toEqual(shots);
+    expect(prompts()).toEqual(before);
+  });
+
+  it("대본이 비어 있으면 구도를 골라도 쓰지 않은 컷을 만들지 않는다", () => {
+    render(<DirectorWorkspace initial="" />);
+    fireEvent.click(within(screen.getByRole("group", { name: "컷 구도" })).getByRole("button", { name: /^중앙 시선 집중/u }));
+    expect(screen.queryByText(/^컷 #\d+$/u)).toBeNull();
+    expect(screen.getByText(/컷으로 나눌 문장을 한 줄 이상 적어 주세요/u)).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "그릴 장면 메모" }), { target: { value: "※ 옥상 끝에 선 민지" } });
+    fireEvent.click(screen.getByRole("button", { name: "메모를 대본 끝에 컷으로 추가" }));
+    expect(cutShots()).toEqual(["클로즈업 · 아이레벨"]);
+    // 이어서 다음 장면을 적을 수 있게 칸을 비우고 초점을 옮긴다.
+    const note = screen.getByRole("textbox", { name: "그릴 장면 메모" }) as HTMLInputElement;
+    expect(note.value).toBe("");
+    expect(document.activeElement).toBe(note);
+  });
+
+  it("스케치 메모는 고른 구도와 함께 대본 끝에 한 컷으로 붙고, 메모가 없으면 붙이지 않는다", () => {
+    render(<DirectorWorkspace />);
+    const add = () => screen.getByRole("button", { name: "메모를 대본 끝에 컷으로 추가" }) as HTMLButtonElement;
+    expect(add().disabled).toBe(true);
+    fireEvent.click(within(screen.getByRole("group", { name: "컷 구도" })).getByRole("button", { name: /^로우앵글 히어로 구도/u }));
+    expect(add().disabled).toBe(true);
+    fireEvent.change(screen.getByRole("textbox", { name: "그릴 장면 메모" }), { target: { value: "옥상 끝에 선 민지" } });
+    fireEvent.click(add());
+    expect(scriptBox().value).toBe(`${SCRIPT}\n옥상 끝에 선 민지 [웜즈아이, 로우 앵글]`);
+  });
+
+  it("영어 화면의 장르와 구도 카드에는 한국어가 남지 않는다", () => {
+    useI18n.setState({ lang: "en" });
+    render(<DirectorWorkspace initial={SCRIPT} />);
+    for (const name of ["Genre", "Cut composition"]) {
+      expect(screen.getByRole("group", { name }).parentElement?.textContent).not.toMatch(/[가-힣]/u);
+    }
+  });
+
+  it("지어낸 점수와 읽는 시간 대신 대사 글자 수를 센다", () => {
+    const long = "여기서 물러서면 우리가 지켜온 모든 약속이 사라지고 말 거야! 끝까지 함께 싸우자!";
+    const { container } = render(<DirectorWorkspace initial={`민지: ${long}\n나레이션: 비가 온다.`} />);
+    const text = container.textContent ?? "";
+    // 남는 점수는 예시라고 밝힌 학습 그림 점검뿐이다.
+    expect(text.match(/\d+\s*점/gu)).toHaveLength(1);
+    expect(text).not.toMatch(/평균 텐션|완독|가독성 \d/u);
+    expect(text).toContain(`대사와 나레이션 ${long.length + "비가 온다.".length}자`);
+    expect(text).toContain(`${long.length}자 · 말풍선 3개로 나누면 읽기 편해요 (여기서 물러서면 우리가 지켜온 모든 약속이 사라지고 / 말 거야! / 끝까지 함께 싸우자!)`);
   });
 });
