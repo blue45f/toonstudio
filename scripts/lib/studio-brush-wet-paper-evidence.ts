@@ -57,16 +57,28 @@ export function wetPaperDiffusionFindings(
   return [{ level: "error", code: "missing-settled-diffusion", message: "정착 후에도 붓끝 바깥에 안료가 보이지 않습니다." }];
 }
 
+const WAIT_MS = 15_000;
+/**
+ * 붓을 뗀 먹은 마를 때까지 번지다가 최종 그림으로 서서히 바뀌고, 먼저 마르면 최종 그림을 기다리며 멈춰 있기도 한다.
+ * 그보다 오래 그대로인 그림만 정착한 그림으로 본다.
+ */
+export const WET_PAPER_STILL_MS = 4_000;
+
+/** `accepts`가 받아들인 그림이 `stillMs` 동안 바뀌지 않으면 돌려준다. */
 export async function waitForWetPaperFrame(
-  page: Page,
+  page: Pick<Page, "waitForTimeout">,
   capture: () => Promise<Buffer>,
   accepts: (frame: Buffer) => boolean | Promise<boolean>,
   failure: string,
+  stillMs = 0,
 ): Promise<Buffer> {
-  const deadline = performance.now() + 15_000;
+  const deadline = performance.now() + WAIT_MS + stillMs * 5;
+  let held: { readonly frame: Buffer; readonly since: number } | null = null;
   do {
-    const candidate = await capture();
-    if (await accepts(candidate)) return candidate;
+    const frame = await capture();
+    const at = performance.now();
+    if (!held?.frame.equals(frame)) held = await accepts(frame) ? { frame, since: at } : null;
+    if (held && at - held.since >= stillMs) return held.frame;
     await page.waitForTimeout(120);
   } while (performance.now() < deadline);
   throw new Error(failure);
