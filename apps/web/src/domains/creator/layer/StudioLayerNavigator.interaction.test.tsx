@@ -283,6 +283,22 @@ describe("StudioLayerNavigator selection interaction", () => {
     expect(row(/바닥/).getAttribute("aria-selected")).toBe("true");
   });
 
+  it("names how a folder is composed in its row and edits it from the group action popover", () => {
+    const group = { ...createLayerGroup("shade", "그림자"), compositePath: [{ id: "folder", blendMode: "multiply", opacity: 0.6 }] };
+    const onAction = vi.fn<(action: StudioLayerNavigatorAction) => void>();
+    render(
+      <StudioLayerNavigator
+        items={[{ id: "shade-ink", type: "draw", label: "그림자 선", zIndex: 0, groupId: group.id }]}
+        groups={[group]} selectedIds={[]} pageKey="page-composite"
+        localHiddenIds={new Set()} onToggleLocalHidden={() => {}} onSelectionChange={() => {}} onAction={onAction}
+      />,
+    );
+    expect(row(/그림자, 그룹.*폴더 합성 곱하기 · 60%/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "그림자 그룹 작업" }));
+    fireEvent.change(screen.getByRole("combobox", { name: /폴더 혼합 모드/u }), { target: { value: "pass-through" } });
+    expect(onAction).toHaveBeenCalledExactlyOnceWith({ type: "set-group-composite", groupId: "shade", folderId: "folder", change: null });
+  });
+
   it("labels the group action toggle from its actual selection state", () => {
     const group = createLayerGroup("character-action", "캐릭터 작업");
     const groupedItems: StudioLayerNavigatorItem[] = [

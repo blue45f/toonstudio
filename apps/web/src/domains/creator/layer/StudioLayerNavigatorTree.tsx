@@ -4,6 +4,7 @@ import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
   STUDIO_LAYER_NAVIGATOR_FOCUS_RING as focusRing,
 } from "./studio-layer-navigator-row-ui";
+import { studioCompositeFolderLabel, studioGroupCompositeFolder } from "./studio-composite-folders";
 
 import type { LayerGroup } from "./layers";
 import type { StudioLayerDropIntent } from "./studio-layer-drag";
@@ -194,8 +195,11 @@ export function StudioLayerNavigatorTree({
             : drawStrokeCount > 0
               ? `${node.entries.length}개 · 획 ${drawStrokeCount}개`
               : `${node.entries.length}개`;
+        const compositeFolder = studioGroupCompositeFolder(node.group);
+        const compositeLabel = compositeFolder && studioCompositeFolderLabel(compositeFolder);
         const groupStatus = [
           isActiveDrawingTarget ? "그리기 대상" : null,
+          compositeLabel ? `폴더 합성 ${compositeLabel}` : null,
           node.group.hidden ? "숨김" : null,
           node.group.locked ? "잠김" : null,
           selectedChildCount > 0 ? `${selectedChildCount}개 선택` : null,
@@ -369,6 +373,15 @@ export function StudioLayerNavigatorTree({
                   >
                     {memberCountLabel}
                   </span>
+                  {compositeLabel ? (
+                    <span
+                      aria-hidden
+                      title={`폴더를 한 장으로 합쳐 얹어요 · ${compositeLabel}`}
+                      className="shrink-0 rounded border border-line/70 px-1 py-0.5 text-xs font-normal tabular-nums text-fg-3 [word-break:keep-all] @max-[22rem]/grouprow:hidden"
+                    >
+                      {compositeLabel}
+                    </span>
+                  ) : null}
                   {isActiveDrawingTarget ? (
                     <span
                       data-studio-layer-drawing-target-badge="true"

@@ -13,6 +13,7 @@ import {
   type AnimationTimelineDoc,
   type StudioAnimKeyframe,
 } from "./timeline/anim-tracks";
+import { renewStudioCompositeFolders } from "./layer/studio-composite-folders";
 import { copyStudioSmartShapeSnapshot } from "./workspace/smart-shape-copy";
 import { STUDIO_UPLOAD_DESKTOP_MAX_DECODED_PIXELS } from "./studio-upload-image-safety";
 import { serializeStudioVrmSceneDocument } from "./contracts/studio-vrm-scene-document";
@@ -879,11 +880,10 @@ export function planClipboardPaste(
 
   // Preserve user-authored group names, but pasted content always starts expanded, visible and
   // unlocked just like its member elements. Missing v1 metadata is recreated by StudioPage.
+  const folderIds = new Map<string, string>();
   const groups = (payload.groups ?? []).flatMap((group) => {
     const id = groupMap.get(group.id);
-    return id
-      ? [{ ...deepCopyJson(group), id, collapsed: false, hidden: false, locked: false }]
-      : [];
+    return id ? [{ ...renewStudioCompositeFolders(deepCopyJson(group), folderIds, makeId), id, collapsed: false, hidden: false, locked: false }] : [];
   });
 
   const animationTracks: Record<string, StudioAnimKeyframe[]> = {};
