@@ -16,6 +16,7 @@ import { clipFillPainter, clipFillPlane } from "./clip-fill-layer-convert";
 import { clipLayerTransforms } from "./clip-image-convert";
 import { clipOwnOpacity, clipShownPixels } from "./clip-layer-color";
 import type { ClipPictures, StudioClipLayerMedia } from "./clip-layer-picture";
+import { paintClipPicture } from "./clip-page-picture";
 import {
   clipImagePlane,
   clipPlaneGrid,
@@ -163,6 +164,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     for (const piece of art ?? []) {
       await pace();
       if (piece.kind === "shape") paintClipRings(plane, grid, [piece.shape.points], "evenodd", piece.shape.opacity);
+      else if (piece.kind === "picture") paintClipPicture(plane, grid, piece.picture, piece.opacity);
       else paintClipInk(plane, grid, piece.ink, piece.opacity);
     }
     return multiplyClipPlanes(plane, await ownMask(layer));

@@ -20,6 +20,7 @@ function shapesOf(objects: readonly ClipVectorObject[], brushStyle: ClipBrushSty
     offsetX: 0,
     offsetY: 0,
     brushStyles: new Map([[1, brushStyle]]),
+    brushTips: null,
     fillStyles: new Map([[1, clipFillStyle()]]),
     budget: createClipVectorBudget(),
     colorOf: clipHexColor,

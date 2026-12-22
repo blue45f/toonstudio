@@ -15,7 +15,7 @@
  * - 순수 변환기: PNG 인코딩만 `encodeRgba`로 주입받는다(테스트에서 스텁으로 바꾼다).
  */
 import type { ClipDocumentImportResult, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
-import { mapClipColor, recolorClipPixels, type ClipRgb } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
+import { clipDrawnLimits, mapClipColor, recolorClipPixels, type ClipRgb } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import { createClipPacer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-pacing";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
@@ -39,11 +39,12 @@ import {
 import { bundleClipInk, CLIP_BUNDLE_POINTS } from "./clip-ink-bundle";
 import { clipLayerColors, clipOwnOpacity } from "./clip-layer-color";
 import { createClipPictures, type StudioClipLayerMedia } from "./clip-layer-picture";
+import { clipPictureElement } from "./clip-page-picture";
 import { multiplyClipPlanes, type ClipCover, type ClipPlane } from "./clip-plane";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipTextArt, countClipTextArt, splitClipBubbles } from "./clip-text-convert";
 import { clipTimelineNotes } from "./clip-timeline-convert";
-import { clipArtElement, clipLinePieces, clipVectorArt, type ClipArtPiece, type ClipVectorContext } from "./clip-vector-convert";
+import { clipDrawElement, clipLinePieces, clipVectorArt, type ClipArtPiece, type ClipVectorContext } from "./clip-vector-convert";
 
 export interface StudioClipConvertSkipEntry {
   /** 건너뛴 레이어 이름(없으면 종류로 표기). */
@@ -188,14 +189,26 @@ export async function convertClipDocumentToStudioElements(
       return clipHexColor(isInverted ? { r: 255 - r, g: 255 - g, b: 255 - b } : { r, g, b });
     };
   };
+  /** 획을 칠한 그림에 `colorOf`와 같은 색을 건다. */
+  const recolorOf = (layer: ClipLayer): ((pixels: Uint8Array) => void) => {
+    const colors = clipLayerColors(document.layers, layer, "drawn");
+    const blend = blendOf(layer);
+    return (pixels) => {
+      recolorClipPixels(pixels, colors);
+      applyClipBlendColors({ pixels, opacity: clipOwnOpacity(layer) }, blend.colors);
+    };
+  };
   const vectorContext = (layer: ClipLayer): ClipVectorContext => ({
     scale,
     offsetX: layer.placement.layerOffsetX,
     offsetY: layer.placement.layerOffsetY,
     brushStyles: document.brushStyles,
+    brushTips: document.brushTips,
     fillStyles: document.fillStyles,
+    ...clipDrawnLimits(layer),
     budget,
     colorOf: colorOf(layer),
+    recolor: recolorOf(layer),
     pace,
   });
 
@@ -233,14 +246,18 @@ export async function convertClipDocumentToStudioElements(
     if (base !== undefined && coverage.isShapeUnknown(base)) skip(layer, kind, "클리핑의 기준이 된 레이어의 모양을 알 수 없어 자르지 않고 가져왔어요.");
   };
 
-  /** 도형과 선에서 `plane`이 가린 곳을 뺀다. */
+  /** 도형과 선과 그림에서 `plane`이 가린 곳을 뺀다. */
   const coverArt = (pieces: readonly ClipArtPiece[], plane: ClipPlane | null): Promise<ClipCoveredArt> | ClipCoveredArt =>
     plane === null ? { pieces, notes: [] } : coverClipArt(pieces, { grid: coverage.grid, plane }, budget.erase, pace);
 
   const artElements = async (pieces: ClipCoveredArt["pieces"], meta: ClipElementMeta): Promise<readonly El[]> => {
     const made: El[] = [];
     const factory = { createId: options.createId, meta };
-    for (const piece of pieces) made.push(piece.kind === "patch" ? await clipColorPatchElement(piece.patch, factory, options.encodeRgba) : clipArtElement(piece, factory));
+    for (const piece of pieces) {
+      if (piece.kind === "patch") made.push(await clipColorPatchElement(piece.patch, factory, options.encodeRgba));
+      else if (piece.kind === "picture") made.push(await clipPictureElement(piece.picture, piece.opacity, factory, options.encodeRgba));
+      else made.push(clipDrawElement(piece, factory));
+    }
     return made;
   };
 

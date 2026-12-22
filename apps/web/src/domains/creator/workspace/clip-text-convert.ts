@@ -22,14 +22,14 @@ import {
 import { BUBBLE_TEXT_MEASURER, verticalTextLayout } from "../lettering/studio-bubble-text-runtime";
 import type { BubbleEl, TextEl } from "../studio-element-model";
 import type { ClipRingVisibility } from "./clip-art-cover";
-import { clipBalloonArt } from "./clip-balloon-convert";
+import { clipBalloonArt , type ClipBalloonContext } from "./clip-balloon-convert";
 import { CLIP_TRANSPARENT, clipBalloonShapes, clipRingBounds, type ClipBalloonShape } from "./clip-balloon-shape";
 import type { StudioClipLayerMedia } from "./clip-layer-picture";
 import { CLIP_LETTERING_NOTE, clipLettering, type ClipLettering } from "./clip-text-format";
-import { clipLinePieces, type ClipArtPiece, type ClipVectorContext } from "./clip-vector-convert";
+import { clipLinePieces, type ClipArtPiece } from "./clip-vector-convert";
 import { SKEW_MAX_DEG, serializeSkewValue } from "./skew";
 
-export interface ClipTextContext extends ClipVectorContext {
+export interface ClipTextContext extends ClipBalloonContext {
   /** 캔버스 해상도(dpi). */
   readonly resolution: number;
   /** 레이어의 글자를 CSP가 그려 둔 그림. */
