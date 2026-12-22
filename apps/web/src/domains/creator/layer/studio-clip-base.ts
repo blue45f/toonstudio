@@ -1,5 +1,5 @@
 import { studioClipTree, type StudioClipNode, type StudioClipTree } from "@toonstudio/contracts/studio-clip-run";
-import { isStudioCompositePath } from "@toonstudio/contracts/studio-composite-folder";
+import { isStudioCompositePath, type StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
 
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
@@ -11,17 +11,19 @@ function isClippedToBelow(element: El): boolean {
 }
 
 /** 그룹을 담은 합성 폴더. 저장본을 읽을 때는 그룹의 칸을 검사하지 않으므로, 여기서 틀린 목록을 없는 것으로 본다. */
-const compositePathOf = ({ compositePath }: LayerGroup) => (isStudioCompositePath(compositePath) ? compositePath : undefined);
+export function studioCompositePathOf({ compositePath }: LayerGroup): readonly StudioCompositeFolder[] | undefined {
+  return isStudioCompositePath(compositePath) ? compositePath : undefined;
+}
 
 /** 합성 폴더에 든 요소가 있는지. 폴더를 한 장으로 합치지 못하는 렌더러는 이런 페이지를 맡지 않는다. */
 export function hasStudioCompositeFolder(elements: readonly El[], groups: readonly LayerGroup[]): boolean {
-  const composite = new Set(groups.flatMap((group) => (compositePathOf(group) ? [group.id] : [])));
+  const composite = new Set(groups.flatMap((group) => (studioCompositePathOf(group) ? [group.id] : [])));
   return composite.size > 0 && elements.some(({ groupId }) => groupId !== undefined && composite.has(groupId));
 }
 
 /** 요소들을 합성 폴더에 나눠 담고 무엇이 무엇을 자르는지 센다. 규칙은 `studioClipTree`에 있다. */
 export function studioElementClipTree(elements: readonly El[], groups: readonly LayerGroup[]): StudioClipTree {
-  const paths = new Map(groups.map((group) => [group.id, compositePathOf(group)]));
+  const paths = new Map(groups.map((group) => [group.id, studioCompositePathOf(group)]));
   return studioClipTree(elements.map((element) => ({
     clipped: isClippedToBelow(element),
     groupId: element.groupId ?? null,

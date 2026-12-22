@@ -596,7 +596,7 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
         }).animationTimelineOpen,
       ).toBe(true);
 
-      const gates = deriveStudioRasterHandoffGates({
+      const idle: Parameters<typeof deriveStudioRasterHandoffGates>[0] = {
         isExporting: false,
         saving: false,
         timelapseCapturing: false,
@@ -615,9 +615,22 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
         elements: [],
         groups: [],
         localHiddenElementIds: new Set(),
-      });
+      };
+      const gates = deriveStudioRasterHandoffGates(idle);
       expect(gates.exportActive).toBe(false);
       expect(gates.specialDraftActive).toBe(false);
+
+      // 합성 폴더는 여러 요소를 한 장으로 합친 뒤에 얹으므로, 요소를 하나씩 그리는 래스터 표면에 넘기지 않는다.
+      const folded = (group: { hidden?: boolean } = {}, element: { opacity?: number } = {}) => ({
+        ...idle,
+        elements: [{ id: "ink", type: "image", src: "", x: 0, y: 0, width: 10, height: 10, rotation: 0, groupId: "sheet", ...element }] as El[],
+        groups: [{ id: "sheet", name: "폴더", compositePath: [{ id: "folder" }], ...group }],
+      });
+      expect(gates.postProcessingActive).toBe(false);
+      expect(deriveStudioRasterHandoffGates(folded()).postProcessingActive).toBe(true);
+      expect(deriveStudioRasterHandoffGates(folded({ hidden: true })).postProcessingActive).toBe(false);
+      expect(deriveStudioRasterHandoffGates(folded({}, { opacity: 0 })).postProcessingActive).toBe(false);
+      expect(deriveStudioRasterHandoffGates({ ...folded(), localHiddenElementIds: new Set(["ink"]) }).postProcessingActive).toBe(false);
     });
 
     it("handles pending pixel selection gesture journaling/finishing and vector erase error reporting", () => {

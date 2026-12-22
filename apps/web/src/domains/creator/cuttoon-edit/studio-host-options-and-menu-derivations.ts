@@ -16,6 +16,7 @@ import {
   isEffectivelyLocked,
   type LayerGroup,
 } from "../layer/layers";
+import { hasStudioCompositeFolder } from "../layer/studio-clip-base";
 import type {
   StudioMainMenuSurfaceState,
   StudioPixelSelectionToolId,
@@ -247,6 +248,8 @@ export function deriveStudioRasterHandoffGates(input: {
   readonly groups: LayerGroup[];
   readonly localHiddenElementIds: ReadonlySet<string>;
 }) {
+  const drawn = input.elements.filter((element) =>
+    !isEffectivelyHidden(element, input.groups) && !input.localHiddenElementIds.has(element.id) && (element.opacity ?? 1) > 0);
   return {
     exportActive: input.isExporting || input.saving || input.timelapseCapturing,
     masterEditActive: input.masterEditMode,
@@ -261,14 +264,8 @@ export function deriveStudioRasterHandoffGates(input: {
       || input.armedToolActive,
     postProcessingActive:
       input.pageGradeVignette > 0
-      || input.elements.some(
-        (element) =>
-          element.type === "image"
-          && element.adjustmentLayer
-          && !isEffectivelyHidden(element, input.groups)
-          && !input.localHiddenElementIds.has(element.id)
-          && (element.opacity ?? 1) > 0,
-      ),
+      || drawn.some((element) => element.type === "image" && element.adjustmentLayer)
+      || hasStudioCompositeFolder(drawn, input.groups),
   } as const;
 }
 

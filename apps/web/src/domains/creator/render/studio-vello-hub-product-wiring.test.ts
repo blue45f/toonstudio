@@ -35,6 +35,9 @@ describe("GPU document /studio product wiring and retained Vello comparison boun
     expect(viewportSource).toContain("frameTheme: webtoonTheme");
     expect(viewportSource).toContain("enabled={velloDocumentSurfaceEnabled}");
     expect(viewportSource).toContain('((element.opacity ?? 1) <= 0 && element.type !== "frame")');
+    // 요소를 하나씩 얹는 표면은 폴더를 한 장으로 합쳐야 하는 페이지를 맡지 않는다.
+    expect(viewportSource).toContain("&& !hasStudioCompositeFolder(velloDocumentElements.filter((element) => !element.hidden), groups)");
+    expect(viewportSource).toContain("&& canonicalDryMediaPanelClip === null && !hasStudioCompositeFolder([canonicalDryMediaSelectedElement], groups)");
     expect(viewportSource).toContain("width={stageViewLayout.width}");
     expect(viewportSource).toContain("height={stageViewLayout.height}");
     expect(viewportSource).toContain("isPenDown={readVelloHubPenDown}");
