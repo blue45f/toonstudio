@@ -8,6 +8,10 @@ export interface ClipElementMeta {
   readonly opacity?: number;
   readonly blendMode?: string;
   readonly groupId?: string;
+  /** 요소를 자르는 컷의 ID. */
+  readonly frameClipId?: string;
+  /** 어느 컷으로도 자르지 않는다. 적지 않으면 Studio가 자리로 컷을 정한다. */
+  readonly noClip?: boolean;
   readonly clipBelow?: boolean;
   readonly alphaLocked?: boolean;
   readonly maskSrc?: string;

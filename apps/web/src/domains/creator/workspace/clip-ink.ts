@@ -101,8 +101,8 @@ export function clipInkStroke(line: ClipVectorStrokeLine, placement: ClipPagePla
   return widest >= CLIP_INK_MIN_RADIUS ? { ink: { ...clipPagePath(line, placement), radius }, density } : null;
 }
 
-/** 꼭짓점 `from`과 `to`를 곧게 이은 선에서 `index`가 벗어난 정도(1이면 한도다). */
-function deviation({ x, y, radius }: ClipInk, from: number, to: number, index: number): number {
+/** 꼭짓점 `from`과 `to`를 곧게 이은 선에서 `index`가 벗어난 정도(1이면 한도다). `tolerance`는 자리가 벗어나도 되는 거리다. */
+function deviation({ x, y, radius }: ClipInk, from: number, to: number, index: number, tolerance: number): number {
   const dx = x[to]! - x[from]!;
   const dy = y[to]! - y[from]!;
   const square = dx * dx + dy * dy;
@@ -111,11 +111,11 @@ function deviation({ x, y, radius }: ClipInk, from: number, to: number, index: n
   const own = radius[index]!;
   const change = Math.abs(own - radius[from]! - (radius[to]! - radius[from]!) * share);
   const allowed = Math.min(CLIP_PAGE_TOLERANCE, Math.max(MIN_RADIUS_TOLERANCE, own * RADIUS_TOLERANCE));
-  return Math.max(away / CLIP_PAGE_TOLERANCE, change / allowed);
+  return Math.max(away / tolerance, change / allowed);
 }
 
 /** 자리와 폭이 거의 곧게 이어지는 꼭짓점을 뺀다(Douglas–Peucker). 양 끝은 그대로 둔다. */
-export function simplifyClipInk(ink: ClipInk): ClipInk {
+export function simplifyClipInk(ink: ClipInk, tolerance: number = CLIP_PAGE_TOLERANCE): ClipInk {
   const last = ink.x.length - 1;
   if (last < 2) return ink;
   const kept = new Uint8Array(last + 1);
@@ -128,7 +128,7 @@ export function simplifyClipInk(ink: ClipInk): ClipInk {
     let farthest = 0;
     let worst = 1;
     for (let index = from + 1; index < to; index += 1) {
-      const off = deviation(ink, from, to, index);
+      const off = deviation(ink, from, to, index, tolerance);
       if (off > worst) {
         worst = off;
         farthest = index;

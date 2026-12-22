@@ -161,7 +161,7 @@ describe("createStudioClipImportLossPreview", () => {
     const converted: Pick<StudioClipConvertResult, "elements" | "skipped" | "summary"> = {
       elements: [],
       skipped: [{ layerName: "효과 레이어", kind: "레이어 효과", reason: "테두리 효과는 적용하지 않았어요." }],
-      summary: { layers: 1, converted: 0, skipped: 1, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0 },
+      summary: { layers: 1, converted: 0, skipped: 1, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 },
     };
     const preview = createStudioClipImportLossPreview("작업.clip", document, converted, {
       canvasWidth: 100,
@@ -183,7 +183,7 @@ describe("createStudioClipImportLossPreview", () => {
     const converted: Pick<StudioClipConvertResult, "elements" | "skipped" | "summary"> = {
       elements: [{ id: "id-1", type: "image", src: "x".repeat(100), x: 0, y: 0, width: 4, height: 4, rotation: 0 } as never],
       skipped: [],
-      summary: { layers: 1, converted: 1, skipped: 0, raster: 1, vector: 0, text: 0, adjustment: 0, fill: 0 },
+      summary: { layers: 1, converted: 1, skipped: 0, raster: 1, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 },
     };
     const preview = createStudioClipImportLossPreview("작업.clip", document, converted, {
       canvasWidth: 100,

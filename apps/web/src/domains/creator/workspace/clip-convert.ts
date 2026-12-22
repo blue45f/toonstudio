@@ -6,7 +6,8 @@
  * PSD·ORA 가져오기(`studio-psd-import-types.ts`, `studio-archive-import-apply.ts`)와
  * 같은 약속을 따른다.
  * - 래스터는 이미지 요소(데이터 URL PNG), 폴더는 그룹, 벡터는 선 요소,
- *   텍스트는 텍스트 요소, 색조 보정은 조정 요소로 바꾼다.
+ *   텍스트는 텍스트 요소, 색조 보정은 조정 요소로 바꾼다. 컷 틀 폴더는 내용을
+ *   자르는 컷과 그 위의 테두리 선도 만든다.
  * - 변환할 수 없는 요소는 버리지 않고 `skipped`에 남겨 손실 보고에 쓴다.
  *   (원본 유지: 래스터가 있으면 렌더 캐시 이미지로 남기고, 없으면 건너뜀으로 기록한다.)
  * - 합성 모드는 ORA와 같은 규칙으로 캔버스 합성 모드에 맞춘다. 맞지 않는 모드는
@@ -25,8 +26,10 @@ import type { StudioGradientSpec } from "./gradient-engine";
 import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
+import { clipEnclosingFolders, clipFolderGroup, splitClipGroupRuns } from "./clip-folder-groups";
+import { clipFrameArt, clipFramePanel, type ClipFrameArt } from "./clip-frame-convert";
 import { createClipVectorBudget } from "./clip-stroke-convert";
-import { convertClipVectorLists, type ClipVectorContext } from "./clip-vector-convert";
+import { clipInkElement, convertClipVectorLists, type ClipVectorContext } from "./clip-vector-convert";
 
 /** 변환기가 받는 레이어 하나의 픽셀·마스크 원본(가져오기 싱크가 모은 값). */
 export interface StudioClipLayerMedia {
@@ -78,6 +81,8 @@ export interface StudioClipConvertResult {
     readonly text: number;
     readonly adjustment: number;
     readonly fill: number;
+    /** 내용을 자르는 컷. */
+    readonly frame: number;
   };
 }
 
@@ -188,11 +193,10 @@ function clipGradientToStudioSpec(
   return { spec, notes: ["채움 그라데이션의 보간 곡선은 Studio 근사로 적용돼요."] };
 }
 
-interface ClipGroupDraft {
-  readonly id: string;
-  readonly name: string;
-  readonly collapsed: boolean;
-  readonly path: string;
+/** 컷 틀 폴더에서 나온 컷과 테두리. */
+interface ClipFrame {
+  readonly panel: El;
+  readonly borders: ClipFrameArt["borders"];
 }
 
 /**
@@ -211,8 +215,11 @@ export async function convertClipDocumentToStudioElements(
   const pageHeight = Math.max(1, Math.round(canvasHeight * scale));
 
   const skipped: StudioClipConvertSkipEntry[] = [];
-  const groupsByPath = new Map<string, ClipGroupDraft>();
-  const groups: ClipGroupDraft[] = [];
+  // 폴더 순번 → 그룹. 요소가 하나라도 든 폴더만 결과에 남는다.
+  const folderGroups = new Map<number, LayerGroup>();
+  // 컷 틀 폴더 순번 → 컷. 내용이 ID로 가리키므로 본 변환보다 먼저 모두 만든다.
+  const frames = new Map<number, ClipFrame>();
+  const placedFrames = new Set<number>();
   const elements: El[] = [];
   // `metadata()`는 한 레이어에서 여러 번 불릴 수 있어(픽셀 폴백 등) 합성 모드
   // 건너뜀을 레이어당 한 번만 기록한다.
@@ -226,6 +233,7 @@ export async function convertClipDocumentToStudioElements(
     text: 0,
     adjustment: 0,
     fill: 0,
+    frame: 0,
   };
 
   const skip = (layer: ClipLayer, kind: string, reason: string): void => {
@@ -269,32 +277,29 @@ export async function convertClipDocumentToStudioElements(
     summary.converted += added.length;
   };
 
-  // 폴더 경로 → 그룹. ORA 가져오기와 같이 경로(부모/자식 이름 연결) 단위로 만든다.
-  const groupForLayer = (layer: ClipLayer): ClipGroupDraft | null => {
-    if (layer.parentIndex === null) return null;
-    const names: string[] = [];
-    let current: ClipLayer | undefined = document.layers[layer.parentIndex];
-    let collapsed = false;
-    while (current !== undefined) {
-      names.unshift(current.name.trim().length > 0 ? current.name : "폴더");
-      collapsed = collapsed || current.folderCollapsed;
-      if (current.parentIndex === null) break;
-      current = document.layers[current.parentIndex];
-    }
-    if (names.length === 0) return null;
-    const path = names.join(" / ");
-    const existing = groupsByPath.get(path);
-    if (existing !== undefined) return existing;
-    const draft: ClipGroupDraft = { id: options.createId(), name: path, collapsed, path };
-    groupsByPath.set(path, draft);
-    groups.push(draft);
-    return draft;
+  const groupOfFolder = (folder: ClipLayer): LayerGroup => {
+    const group = folderGroups.get(folder.index) ?? clipFolderGroup(document.layers, folder, options.createId());
+    folderGroups.set(folder.index, group);
+    return group;
+  };
+
+  /** 레이어가 든 컷들. 안쪽 컷부터 바깥으로 간다. */
+  const framesAround = (layer: ClipLayer): readonly ClipFrame[] =>
+    clipEnclosingFolders(document.layers, layer).flatMap(({ index }) => frames.get(index) ?? []);
+
+  /** 레이어의 요소를 자를 컷. 컷 밖 요소는 자리가 컷과 겹쳐도 잘리지 않게 적어 둔다. */
+  const frameClip = (layer: ClipLayer): Pick<ClipElementMeta, "frameClipId" | "noClip"> => {
+    // 보정은 같은 그룹의 요소에만 걸리는데 그 요소들이 이미 컷에 잘려 있다. 컷을 적으면 실시간 동기화도 거부한다.
+    if (layer.kind === "adjustment") return {};
+    const frame = framesAround(layer)[0];
+    if (frame !== undefined) return { frameClipId: frame.panel.id };
+    return frames.size > 0 ? { noClip: true } : {};
   };
 
   const metadata = (layer: ClipLayer, maskSrc?: string): ClipElementMeta => {
-    const group = groupForLayer(layer);
+    const folder = layer.parentIndex === null ? undefined : document.layers[layer.parentIndex];
     let blendMode: string | undefined;
-    if (layer.compositeMode !== null && layer.compositeMode !== "normal") {
+    if (!layer.passThrough && layer.compositeMode !== null && layer.compositeMode !== "normal") {
       const mapped = CLIP_BLEND_MODES[layer.compositeMode];
       if (mapped !== undefined) {
         blendMode = mapped;
@@ -306,11 +311,13 @@ export async function convertClipDocumentToStudioElements(
     }
     const meta: ClipElementMeta = {
       name: displayName(layer),
-      hidden: !layer.effectiveVisible ? true : undefined,
+      // 폴더의 숨김은 그룹에 적는다. 요소마다 적으면 폴더를 다시 켤 때 요소를 하나하나 켜야 한다.
+      hidden: !layer.visible ? true : undefined,
       locked: layer.editLocked ? true : undefined,
       opacity: layer.opacity < 1 ? layer.opacity : undefined,
       blendMode,
-      groupId: group?.id,
+      groupId: folder === undefined ? undefined : groupOfFolder(folder).id,
+      ...frameClip(layer),
       clipBelow: layer.clipToBelow ? true : undefined,
       alphaLocked: layer.transparencyLocked ? true : undefined,
       maskSrc,
@@ -364,15 +371,50 @@ export async function convertClipDocumentToStudioElements(
     } as El;
   };
 
+  for (const layer of document.layers) {
+    if (layer.kind !== "frame-folder") continue;
+    await pace();
+    const notes = new Set<string>();
+    const objects = (layer.vector?.lists ?? []).filter(({ role }) => role === "balloon").flatMap((list) => list.objects);
+    const { layerOffsetX, layerOffsetY, maskOffsetX, maskOffsetY } = layer.placement;
+    // CSP는 틀을 레이어의 그림이 아니라 마스크에 그린다. 그래서 자리도 마스크의 오프셋을 따른다.
+    const placement = { ...vectorContext(layer), offsetX: layerOffsetX + maskOffsetX, offsetY: layerOffsetY + maskOffsetY };
+    const { outline, borders } = clipFrameArt(objects, placement, notes);
+    for (const note of notes) skip(layer, "컷 틀 폴더", note);
+    if (outline === null) {
+      skip(layer, "컷 틀 폴더", "컷 틀 모양을 읽지 못해 일반 폴더로 가져왔어요. 내용이 틀 밖까지 보일 수 있어요.");
+      continue;
+    }
+    if (framesAround(layer).length > 0) skip(layer, "컷 틀 폴더", "다른 컷 틀 안에 든 컷이라, 안쪽 내용은 안쪽 틀로만 잘랐어요.");
+    frames.set(layer.index, { panel: clipFramePanel(outline, options.createId(), { name: displayName(layer), groupId: groupOfFolder(layer).id }), borders });
+  }
+
+  /** 레이어가 든 컷 가운데 아직 놓지 않은 것을 바깥 것부터 놓는다. 그래서 컷은 폴더의 맨 뒤에 온다. */
+  const placeFrames = (layer: ClipLayer): void => {
+    const around = [...clipEnclosingFolders(document.layers, layer)].reverse();
+    for (const { index } of layer.kind === "frame-folder" ? [...around, layer] : around) {
+      const frame = frames.get(index);
+      if (frame === undefined || placedFrames.has(index)) continue;
+      placedFrames.add(index);
+      elements.push(frame.panel);
+      summary.converted += 1;
+      summary.frame += 1;
+    }
+  };
+
   // 뒤쪽 레이어부터 앞으로 쌓는다(Studio 요소 순서는 뒤쪽이 먼저).
   const ordered = [...document.layers].reverse();
   for (const layer of ordered) {
     throwIfAborted(options.signal);
-    if (layer.kind === "folder" || layer.kind === "frame-folder") {
-      if (layer.kind === "frame-folder") {
-        skip(layer, "컷 틀 폴더", "컷 틀 폴더는 일반 폴더로 가져왔어요. 틀 모양은 편집 요소로 바꾸지 않았어요.");
-      }
-      groupForLayer(layer);
+    placeFrames(layer);
+    if (layer.kind === "folder") continue;
+    if (layer.kind === "frame-folder") {
+      // 폴더는 내용보다 뒤에 나오므로, 여기서 넣는 테두리는 내용 위에 온다.
+      const frame = frames.get(layer.index);
+      if (frame === undefined) continue;
+      const meta: ClipElementMeta = { ...metadata(layer), name: `${displayName(layer)} 테두리`, groupId: groupOfFolder(layer).id };
+      for (const { ink, color, density } of frame.borders) elements.push(clipInkElement(ink, color, density, { createId: options.createId, meta }));
+      summary.converted += frame.borders.length;
       continue;
     }
     if (layer.kind === "paper") {
@@ -625,12 +667,7 @@ export async function convertClipDocumentToStudioElements(
   }
 
   return {
-    elements,
-    groups: groups.map((group) => ({
-      id: group.id,
-      name: group.name,
-      collapsed: group.collapsed,
-    } satisfies LayerGroup)),
+    ...splitClipGroupRuns(elements, new Map([...folderGroups.values()].map((group) => [group.id, group])), options.createId),
     skipped,
     summary,
   };

@@ -10,7 +10,10 @@ import type {
   ClipVectorObject,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { STUDIO_INK_PRESSURE_MODEL_LINEAR_RESIDUAL_PATH_V3 } from "../brush/studio-ink-pressure-model";
-import type { DrawEl } from "../studio-element-model";
+import { hasContiguousLayerGroups } from "../layer/layers";
+import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
+import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
+import type { DrawEl, El } from "../studio-element-model";
 import {
   composeClipLayerMaskRgba,
   convertClipDocumentToStudioElements,
@@ -126,6 +129,37 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.elements[0]).toMatchObject({ groupId: result.groups[0]?.id });
   });
 
+  it("숨긴 폴더는 그룹을 숨기고, 안쪽 레이어는 자신의 숨김만 따른다", async () => {
+    const raster = (index: number, partial: Partial<ClipLayer> = {}): ClipLayer =>
+      clipLayer({ index, kind: "raster", extent: { x: 0, y: 0, width: 1, height: 1 }, pixels: new Uint8Array(4), storedBlocks: 1, ...partial });
+    const result = await convert(clipDocument([
+      clipLayer({ index: 0, kind: "folder", name: "예비", visible: false, effectiveVisible: false }),
+      raster(1, { parentIndex: 0, effectiveVisible: false }),
+      raster(2, { parentIndex: 0, visible: false, effectiveVisible: false }),
+      raster(3, { visible: false, effectiveVisible: false }),
+    ]));
+    expect(result.groups).toEqual([expect.objectContaining({ name: "예비", hidden: true })]);
+    expect(result.elements.map(({ name, hidden }) => [name, hidden === true])).toEqual([["레이어 4", true], ["레이어 3", true], ["레이어 2", false]]);
+  });
+
+  it("같은 이름의 폴더와 안쪽 폴더로 끊긴 폴더를 이어진 그룹으로 나눈다", async () => {
+    const raster = (index: number, parentIndex: number): ClipLayer =>
+      clipLayer({ index, kind: "raster", parentIndex, extent: { x: 0, y: 0, width: 1, height: 1 }, pixels: new Uint8Array(4), storedBlocks: 1 });
+    const result = await convert(clipDocument([
+      clipLayer({ index: 0, kind: "folder", name: "컷" }),
+      raster(1, 0),
+      clipLayer({ index: 2, kind: "folder", name: "선", parentIndex: 0 }),
+      raster(3, 2),
+      raster(4, 0),
+      clipLayer({ index: 5, kind: "folder", name: "컷" }),
+      raster(6, 5),
+    ]));
+    expect(hasContiguousLayerGroups(result.elements)).toBe(true);
+    const nameOf = (groupId: string | undefined): string | undefined => result.groups.find(({ id }) => id === groupId)?.name;
+    expect(result.elements.map(({ groupId }) => nameOf(groupId))).toEqual(["컷", "컷", "컷 / 선", "컷"]);
+    expect(new Set(result.elements.map(({ groupId }) => groupId)).size).toBe(4);
+  });
+
   it("벡터 획을 CSP가 찍는 폭 그대로 선 요소로 바꾼다", async () => {
     const strokes = [
       clipStroke([{ x: 0, y: 0 }, { x: 50, y: 100, pressure: 0.5, width: 0.5 }, { x: 100, y: 0 }], 40, { mainColor: { r: 255, g: 0, b: 0 } }),
@@ -232,6 +266,110 @@ describe("convertClipDocumentToStudioElements", () => {
     await expect(convert(clipDocument(layers, STYLES), { createId, signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
     // 첫 레이어를 요소로 만들고 나서 다음 레이어로 넘어가지 않는다.
     expect(created).toBe(3);
+  });
+
+  describe("컷 틀 폴더", () => {
+    const FRAME_STYLES = { ...STYLES, fillStyles: new Map([[1, clipFillStyle()]]) };
+    const frameVector = (...objects: readonly ClipVectorObject[]): ClipVectorContent => ({ vectorType: 3, source: "index", lists: [clipVectorList("balloon", objects)], listsTruncated: false });
+    const box = (left: number, top: number, right: number, bottom: number): ClipVectorObject => clipBalloon(clipBox(left, top, right, bottom), 0x10);
+    const raster = (index: number, partial: Partial<ClipLayer> = {}): ClipLayer =>
+      clipLayer({ index, kind: "raster", extent: { x: 0, y: 0, width: 1, height: 1 }, pixels: new Uint8Array(4), storedBlocks: 1, ...partial });
+
+    it("내용을 틀 모양의 투명한 컷으로 자르고 테두리를 내용 위에 놓는다", async () => {
+      const result = await convert(clipDocument([
+        raster(0, { name: "말풍선" }),
+        clipLayer({ index: 1, kind: "frame-folder", name: "1컷", vector: frameVector(box(100, 100, 400, 300)) }),
+        raster(2, { name: "인물", parentIndex: 1 }),
+        clipLayer({ index: 3, kind: "folder", name: "배경", parentIndex: 1 }),
+        raster(4, { name: "하늘", parentIndex: 3 }),
+        raster(5, { name: "여백" }),
+      ], FRAME_STYLES));
+
+      expect(result.elements.map(({ type, name }) => [type, name])).toEqual([
+        ["image", "여백"],
+        ["frame", "1컷"],
+        ["image", "하늘"],
+        ["image", "인물"],
+        ["draw", "1컷 테두리"],
+        ["image", "말풍선"],
+      ]);
+      const [margin, panel, sky, person, border, balloon] = result.elements;
+      expect(panel).toMatchObject({ x: 100, y: 100, width: 300, height: 200, bgColor: "transparent", strokeWidth: 0, noClip: true });
+      for (const inside of [sky!, person!]) {
+        expect(inside.frameClipId).toBe(panel!.id);
+        expect(inside.noClip).toBeUndefined();
+      }
+      // 컷 밖의 요소와 테두리는 자리가 컷과 겹쳐도 잘리지 않는다.
+      for (const outside of [margin!, border!, balloon!]) {
+        expect(outside.frameClipId).toBeUndefined();
+        expect(outside.noClip).toBe(true);
+      }
+      const nameOf = (groupId: string | undefined): string | undefined => result.groups.find(({ id }) => id === groupId)?.name;
+      expect(result.elements.map(({ groupId }) => nameOf(groupId))).toEqual([undefined, "1컷", "1컷 / 배경", "1컷", "1컷", undefined]);
+      expect(border).toMatchObject({ stroke: "#000000", strokeWidth: 4 });
+      expect(result.skipped).toEqual([]);
+      expect(result.summary).toMatchObject({ converted: 6, frame: 1, raster: 4 });
+    });
+
+    it("틀의 자리는 마스크의 오프셋까지 더해 정한다", async () => {
+      const { placement } = clipLayer({ index: 0, kind: "frame-folder" });
+      const result = await convert(clipDocument([
+        clipLayer({ index: 0, kind: "frame-folder", placement: { ...placement, layerOffsetX: 5, layerOffsetY: 7, maskOffsetX: -100, maskOffsetY: 200, renderOffsetX: 31, maskRenderOffsetX: 100, maskRenderOffsetY: -200 }, vector: frameVector(box(150, 100, 250, 300)) }),
+      ], FRAME_STYLES));
+      const [panel, border] = result.elements as readonly [El, DrawEl];
+      expect(panel).toMatchObject({ x: 55, y: 307, width: 100, height: 200 });
+      expect(border.points.slice(0, 2)).toEqual([55, 307]);
+    });
+
+    it("내용이 없는 컷도 만들고, 폴더의 숨김은 그룹에 적는다", async () => {
+      const result = await convert(clipDocument([
+        clipLayer({ index: 0, kind: "frame-folder", name: "빈 컷", visible: false, effectiveVisible: false, vector: frameVector(box(0, 0, 100, 100)) }),
+      ], FRAME_STYLES));
+      expect(result.elements.map(({ type }) => type)).toEqual(["frame", "draw"]);
+      // 숨긴 컷을 가리키는 요소는 내보낼 때 오류가 되므로 컷 자신은 숨기지 않는다.
+      expect(result.elements[0]!.hidden).toBeUndefined();
+      expect(result.groups).toEqual([expect.objectContaining({ name: "빈 컷", hidden: true })]);
+    });
+
+    it("컷 안의 요소는 종류와 관계없이 실시간 동기화 규격을 통과한다", async () => {
+      const result = await convert(clipDocument([
+        clipLayer({ index: 0, kind: "frame-folder", vector: frameVector(box(0, 0, 400, 300)) }),
+        clipLayer({ index: 1, kind: "adjustment", parentIndex: 0, adjustment: { typeCode: 4, kind: "hue-saturation-value", settings: null, parameters: { kind: "hue-saturation-value", hue: 10, saturation: 0, value: 0 } } }),
+        clipLayer({ index: 2, kind: "vector", parentIndex: 0, vector: vectorContent([clipStroke([{ x: 0, y: 0 }, { x: 90, y: 90 }])]) }),
+        raster(3, { parentIndex: 0 }),
+      ], FRAME_STYLES));
+
+      expect(result.elements.map(({ type }) => type)).toEqual(["frame", "image", "draw", "adjustment", "draw"]);
+      expect(result.elements.map(({ frameClipId }) => frameClipId !== undefined)).toEqual([false, true, true, false, false]);
+      for (const element of result.elements) {
+        expect(() => element.type === "draw" ? studioDrawElementToCrdtStroke("p", element) : studioElementToCrdtSceneElement("p", element), element.type).not.toThrow();
+      }
+    });
+
+    it("겹쳐 든 컷은 안쪽 컷으로 자르고, 안쪽 컷의 테두리는 바깥 컷으로 자른다", async () => {
+      const result = await convert(clipDocument([
+        clipLayer({ index: 0, kind: "frame-folder", name: "바깥", vector: frameVector(box(0, 0, 400, 400)) }),
+        clipLayer({ index: 1, kind: "frame-folder", name: "안쪽", parentIndex: 0, vector: frameVector(box(100, 100, 200, 200)) }),
+        raster(2, { parentIndex: 1 }),
+      ], FRAME_STYLES));
+      const [outer, inner, content, innerBorder, outerBorder] = result.elements;
+      expect(result.elements.map(({ name }) => name)).toEqual(["바깥", "안쪽", "레이어 3", "안쪽 테두리", "바깥 테두리"]);
+      expect([content!.frameClipId, innerBorder!.frameClipId]).toEqual([inner!.id, outer!.id]);
+      expect(outerBorder).toMatchObject({ noClip: true });
+      expect(result.skipped).toEqual([expect.objectContaining({ layerName: "안쪽", kind: "컷 틀 폴더" })]);
+    });
+
+    it("틀 모양을 읽지 못한 폴더는 일반 폴더로 두고 알린다", async () => {
+      const result = await convert(clipDocument([
+        clipLayer({ index: 0, kind: "frame-folder", name: "1컷", vector: null }),
+        raster(1, { parentIndex: 0 }),
+      ], FRAME_STYLES));
+      expect(result.elements).toHaveLength(1);
+      expect(result.elements[0]!.frameClipId).toBeUndefined();
+      expect(result.elements[0]!.noClip).toBeUndefined();
+      expect(result.groups).toEqual([expect.objectContaining({ name: "1컷" })]);
+      expect(result.skipped).toEqual([expect.objectContaining({ layerName: "1컷", reason: expect.stringContaining("일반 폴더") as unknown })]);
+    });
   });
 
   it("텍스트 묶음을 편집 가능한 텍스트 요소로 바꾼다", async () => {
