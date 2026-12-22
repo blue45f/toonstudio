@@ -5,8 +5,8 @@
  *   "예시"라고 밝힌다(REA 12).
  * - 데이터셋 점검 안내·전문 작가 협업 가이드·포즈 요약은 사전 문구라 화면 언어를 따른다. 내장 프리셋과 기본 화풍
  *   이름은 화면 언어로 바뀌고, 작가가 붙인 이름(학습한 LoRA 등)은 그대로 보인다.
- * - AI 스토리보드 연출 코칭의 컷 테두리·손가락 파지법 띠는 AI를 실행하기 전에는 고정 점수(95점·97점) 대신 점검 목록
- *   제목을 보인다(REA 12 후속, 띠 자체는 StudioStoryboardBorderGripStrip 테스트).
+ * - AI 스토리보드 연출 코칭의 컷 테두리·소품 띠는 AI가 답하기 전에는 보이지 않는다(띠 자체는
+ *   StudioStoryboardBorderGripStrip 테스트).
  */
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -82,19 +82,12 @@ describe("StudioWebtoonMasterPipelineCard — 권리·데이터셋 표시", () =
 });
 
 describe("StudioWebtoonMasterPipelineCard — 연출 코칭 띠", () => {
-  it("AI를 실행하기 전 컷 테두리·손가락 파지법 띠는 고정 점수 대신 점검 목록 제목을 보인다", () => {
+  it("AI를 실행하기 전에는 컷 테두리·소품 제안을 보이지 않는다", () => {
     useI18n.setState({ lang: "ko" });
     renderCard();
 
-    expect(screen.getByTestId("storyboard-border-heading").textContent).toBe(
-      "컷 테두리·여백 점검 목록 (기본 템플릿 · 점수 없음):",
-    );
-    expect(screen.getByTestId("storyboard-grip-heading").textContent).toBe(
-      "손가락 관절·파지법 점검 목록 (기본 템플릿 · 점수 없음):",
-    );
-    expect(screen.getByTestId("storyboard-border-grip-consistency-strip").textContent ?? "").not.toMatch(
-      /\(\d+점\)|파지법 고정/u,
-    );
+    expect(screen.queryByTestId("storyboard-border-grip-consistency-strip")).toBeNull();
+    expect(screen.getByTestId("claude-storyboard-assist-panel").textContent ?? "").not.toMatch(/청류검|파지법|\(\d+점\)/u);
   });
 });
 

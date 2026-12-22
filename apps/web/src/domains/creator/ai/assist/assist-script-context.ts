@@ -39,6 +39,28 @@ export function describeAssistCast(input: WebtoonProductionAssistInput): string 
     : `주요 인물: 대본에 이름이 없어요. 주인공과 상대역으로 부르고 이름을 새로 짓지 마세요.${relationship}`;
 }
 
+/**
+ * AI에 보낼 작품 정보. 작가가 적은 것만 보낸다.
+ * 빈 칸을 예시 장르나 갈등으로 채워 보내면 AI가 남의 이야기로 답한다.
+ */
+export function describeAssistStory(input: WebtoonProductionAssistInput): readonly string[] {
+  const genre = cleanSingleLineText(input.genre ?? "", 40);
+  const conflict = cleanSingleLineText(input.coreConflict ?? "", 160);
+  const style = cleanSingleLineText(input.artistLabel ?? "", 60);
+  const trigger = cleanSingleLineText(input.triggerWord ?? "", 60);
+  return [
+    `장르: ${genre || "작가가 적지 않았어요. 대본에서 읽어 주세요."}`,
+    `핵심 갈등: ${conflict || "작가가 적지 않았어요. 대본에서 읽어 주세요."}`,
+    describeAssistCast(input),
+    ...(style ? [`작가 화풍: ${style}${trigger ? ` (트리거: ${trigger})` : ""}`] : []),
+  ];
+}
+
+/** AI가 답한 컷 번호. 보낸 대본의 번호를 그대로 쓰므로 큰 번호도 자르지 않는다. */
+export function readCutNumber(raw: number, fallback: number): number {
+  return Number.isFinite(raw) ? Math.max(1, Math.round(raw)) : fallback;
+}
+
 /** AI에 보내는 대본의 글자 수 상한. 60~80컷짜리 한 화가 통째로 들어간다. */
 const SCRIPT_CHAR_BUDGET = 6_000;
 /** 번호를 붙여 보내는 대본 줄 수 상한(앞부분 + 끝부분). 결과의 컷 번호는 대본 번호를 그대로 쓴다. */

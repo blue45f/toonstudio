@@ -10,17 +10,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 
 import { runAssistScrollEyePathDoctor } from "./assist/ai-webtoon-production-assist";
-import { runAiWebtoonStoryboardAssist } from "./assist/ai-webtoon-storyboard-assist";
+import {
+  AssistHandPropGripLockSchema,
+  AssistPanelBorderGutterLockSchema,
+  runAiWebtoonStoryboardAssist,
+} from "./assist/ai-webtoon-storyboard-assist";
 import { readScriptCast } from "./assist/assist-script-context";
-import { runAssistSketchToLineartLayerSplitter } from "./assist/assist-competitor-full-suite";
+import {
+  buildLocalSketchToLineartLayerSplit,
+  runAssistSketchToLineartLayerSplitter,
+} from "./assist/assist-competitor-full-suite";
 import {
   buildLocalMangaFlowIdentityVerificationReport,
   runAssistMangaFlowIdentityVerificationDirector,
 } from "./assist/assist-ecosystem-suite";
 import { runSnaptoonFrameoShaper3dDirectorAssist } from "./assist/assist-rea15-webtoon-ecosystem-suite";
-import { runAssistReaderRetentionSimulator } from "./assist/assist-webtoon-episodic-doctor";
+import {
+  buildDeterministicReaderRetentionReport,
+  runAssistReaderRetentionSimulator,
+} from "./assist/assist-webtoon-episodic-doctor";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
 import { HERITAGE_DIRECTION_GROUP, SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
+import { StudioAiStoryboardDirectorSection } from "./StudioAiStoryboardDirectorSection";
 import { StudioAssistResultSource } from "./StudioAssistResultSource";
 import { StudioPhase6EcosystemSuitePanel } from "./StudioEcosystemSuitePanel";
 import { StudioOneClickDirectionBar } from "./StudioOneClickDirectionBar";
@@ -55,10 +66,14 @@ const TEST_ROUTE = { apiKey: "sk-ant-test-key", revision: 1, model: "claude-opus
 
 const parseMock = vi.mocked(assistParse);
 
+/** 요청마다 AI가 읽는 사용자 글. */
+function sentTexts(): string[] {
+  return parseMock.mock.calls.map(([, request]) => (request as { messages: { content: string }[] }).messages[0]!.content);
+}
+
 /** 첫 요청에서 AI가 읽는 사용자 글. */
 function sentText(): string {
-  const [message] = (parseMock.mock.calls[0]![1] as { messages: { content: string }[] }).messages;
-  return message!.content;
+  return sentTexts()[0]!;
 }
 
 /** 한 줄이 한 컷인 대본. */
@@ -85,6 +100,22 @@ function visibleLines(root: HTMLElement): string[] {
   };
   walk(root);
   return lines;
+}
+
+function card(scriptInput: string, onApplyScript: (next: string) => void, story = INPUT) {
+  return (
+    <MemoryRouter>
+      <StudioWebtoonMasterPipelineCard
+        scriptInput={scriptInput}
+        storyGenre={story.genre}
+        coreConflict={story.coreConflict}
+        creatorLevel="pro"
+        targetLocale="ko"
+        activeArtistStyle={null}
+        onApplyScript={onApplyScript}
+      />
+    </MemoryRouter>
+  );
 }
 
 beforeEach(() => {
@@ -231,6 +262,25 @@ describe("AI에 보내는 요청", () => {
     expect(sentText()).not.toContain("생략");
   });
 
+  it.each([
+    ...DIRECTORS,
+    ["스토리보드", (input) => runAiWebtoonStoryboardAssist(input)],
+  ] satisfies typeof DIRECTORS)("%s: 작가가 적지 않은 장르·갈등·화풍을 지어내 보내지 않는다", async (_label, run) => {
+    await run({ scriptText: SCRIPT });
+    expect(sentText()).toContain("핵심 갈등: 작가가 적지 않았어요");
+    expect(sentText()).not.toMatch(/판타지|봉인|작가 화풍|custom_artist_style|fated-rivals|dynamic-slash/u);
+  });
+
+  it.each([
+    ["선화·화풍", buildLocalSketchToLineartLayerSplit, runAssistSketchToLineartLayerSplitter],
+    ["회차 점검", buildDeterministicReaderRetentionReport, runAssistReaderRetentionSimulator],
+  ])("%s: 대본의 컷 번호가 50번을 넘어도 그대로 보여 준다", async (_label, build, run) => {
+    const reply = JSON.parse(JSON.stringify(build(INPUT)).replace(/"cutNumber":1\b/u, '"cutNumber":72')) as unknown;
+    parseMock.mockResolvedValue(liveReply(reply));
+    const result = await run({ ...INPUT, scriptText: scriptOf(80) }, { route: TEST_ROUTE });
+    expect(JSON.stringify(result)).toContain('"cutNumber":72');
+  });
+
   it("대본에 이름이 없으면 예시 이름 대신 이름을 짓지 말라고 부탁한다", async () => {
     await runAssistMangaFlowIdentityVerificationDirector({ ...INPUT, scriptText: "비가 내린다." }, { route: TEST_ROUTE });
     expect(sentText()).not.toMatch(EXAMPLE_CAST);
@@ -276,20 +326,6 @@ describe("한 번에 대본에 넣는 연출 버튼", () => {
 });
 
 describe("AI를 기다리는 동안 고친 대본", () => {
-  const card = (scriptInput: string, onApplyScript: (next: string) => void) => (
-    <MemoryRouter>
-      <StudioWebtoonMasterPipelineCard
-        scriptInput={scriptInput}
-        storyGenre={INPUT.genre}
-        coreConflict={INPUT.coreConflict}
-        creatorLevel="pro"
-        targetLocale="ko"
-        activeArtistStyle={null}
-        onApplyScript={onApplyScript}
-      />
-    </MemoryRouter>
-  );
-
   const courtMusicReply = {
     pyeonjongPyeongyeongChukEoRitualKo: "편종은 열여섯 개를 두 단으로 걸어요.",
     gayageum12AnjokAndGeomungoSuldaeKo: "가야금은 줄 열두 가닥에 안족을 세워요.",
@@ -323,6 +359,77 @@ describe("AI를 기다리는 동안 고친 대본", () => {
     await act(async () => { settle(liveReply(COLLAR_REPLY)); });
     expect(onApply).not.toHaveBeenCalled();
   });
+});
+
+describe("연출 코칭 실행", () => {
+  const runCoaching = () => act(async () => { fireEvent.click(screen.getByTestId("run-claude-storyboard-assist-btn")); });
+
+  it("보내는 요청마다 작가의 대본을 싣고, 고르지 않은 관계·포즈나 예시 소품은 싣지 않는다", async () => {
+    render(card(SCRIPT, () => {}, { ...INPUT, genre: "", coreConflict: "" }));
+    await runCoaching();
+    expect(sentTexts()).toHaveLength(3);
+    for (const text of sentTexts()) {
+      expect(text).toContain("민지가 떡볶이를 먹는다");
+      expect(text).not.toMatch(/판타지|봉인|결투|서진|청류검|fated-rivals|dynamic-slash|abyss/u);
+    }
+
+    parseMock.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "비밀 계약 동맹" }));
+    await runCoaching();
+    expect(sentText()).toContain("(관계성: contract-allies)");
+  });
+
+  it("컷 테두리와 소품 제안은 AI가 답했을 때만, 답한 컷 번호 그대로 보여 준다", async () => {
+    const strip = () => screen.queryByTestId("storyboard-border-grip-consistency-strip")?.textContent ?? "";
+    render(card(scriptOf(80), () => {}));
+    expect(strip()).toBe("");
+    await runCoaching();
+    expect(strip()).toBe("");
+
+    parseMock.mockImplementation((_route, _request, schema) => {
+      if (schema === (AssistPanelBorderGutterLockSchema as unknown)) {
+        const spec = { borderThicknessPx: 3, diagonalTiltDeg: -8, gutterHeightPx: 220, popOutBreakthroughElementKo: "국물 방울" };
+        const gutter = { gutterGradientFromHex: "#FFFFFF", gutterGradientToHex: "#FFF1E0" };
+        return Promise.resolve(liveReply({ panelBorderSpecs: [{ cutNumber: 72, frameStyle: "diagonal-slash-cut", ...spec, ...gutter }] }));
+      }
+      if (schema === (AssistHandPropGripLockSchema as unknown)) {
+        const directive = { cutNumber: 74, activeHand: "right-hand", thumbAndIndexArticulationKo: "엄지와 검지로 포크를 가볍게 집어요." };
+        return Promise.resolve(liveReply({ characterName: "민지", propNameKo: "포크", cutGripDirectives: [directive] }));
+      }
+      return Promise.reject(new Error("이 요청은 답하지 못했어요."));
+    });
+    await runCoaching();
+    expect(strip()).toContain("컷 72 · 비스듬한 컷 · 기울기 -8° · 테두리 3px · 아래 여백 220px · #FFFFFF → #FFF1E0 · 컷 밖으로 국물 방울");
+    expect(strip()).toContain("민지 · 포크");
+    expect(strip()).toContain("컷 74 · 오른손 · 엄지와 검지로 포크를 가볍게 집어요.");
+    expect(strip()).not.toMatch(/점수|\d+점|slash|hand/u);
+  });
+});
+
+it("추천용 견본 장르와 갈등은 작가가 고르거나 적기 전에는 AI에 보내지 않는다", async () => {
+  render(
+    <MemoryRouter>
+      <StudioAiStoryboardDirectorSection
+        idPrefix="claims"
+        scriptInput={SCRIPT}
+        onScriptInputChange={() => {}}
+        statusForCopy={() => null}
+        onCopy={() => {}}
+      />
+    </MemoryRouter>,
+  );
+  const conflict = screen.getByLabelText<HTMLInputElement>("현재 화 핵심 갈등 키워드");
+  const runAi = () => act(async () => { fireEvent.click(screen.getByTestId("phase6-ecosystem-run-claude-btn")); });
+  expect(conflict.value).toBe("");
+  await runAi();
+  expect(sentText()).toContain("장르: 작가가 적지 않았어요");
+  expect(sentText()).not.toMatch(/판타지|봉인/u);
+
+  parseMock.mockClear();
+  fireEvent.click(within(screen.getByRole("group", { name: "스토리라인 추천 장르" })).getByRole("button", { name: "로맨스" }));
+  fireEvent.change(conflict, { target: { value: "떡볶이 값을 누가 낼지 다툰다" } });
+  await runAi();
+  expect(sentText()).toContain("장르: 로맨스\n핵심 갈등: 떡볶이 값을 누가 낼지 다툰다");
 });
 
 it("실행 함수가 오류를 던져도 기본 템플릿을 두고 이유를 남긴다", async () => {

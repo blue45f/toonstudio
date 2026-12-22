@@ -22,7 +22,7 @@ import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
 
-import { describeAssistCast, describeAssistScript, SCRIPT_READING_RULE } from "./assist-script-context";
+import { describeAssistScript, describeAssistStory, SCRIPT_READING_RULE } from "./assist-script-context";
 import { resolveCreatorTaskModelRoute } from "./assist-creator-model-router";
 import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
 import {
@@ -150,18 +150,8 @@ function resolveActiveAssistRoute(
 }
 
 function buildUserContextPrompt(input: WebtoonProductionAssistInput, directiveKo: string): string {
-  const genre = cleanSingleLineText(input.genre ?? "판타지", 40) || "판타지";
-  const conflict =
-    cleanSingleLineText(input.coreConflict ?? "봉인된 기억의 각성과 세계의 균열", 160) ||
-    "봉인된 기억의 각성과 세계의 균열";
-  const artistLabel = cleanSingleLineText(input.artistLabel ?? "K-웹툰 마스터 화풍", 60);
-  const triggerWord = cleanSingleLineText(input.triggerWord ?? "custom_artist_style", 60);
-
   return [
-    `장르: ${genre}`,
-    `핵심 갈등: ${conflict}`,
-    describeAssistCast(input),
-    `작가 화풍 모델: ${artistLabel} (${triggerWord})`,
+    ...describeAssistStory(input),
     `타깃 로케일: ${input.targetLocale ?? "ko"}`,
     ...describeAssistScript(input.scriptText),
     "",

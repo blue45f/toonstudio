@@ -13,7 +13,7 @@ import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
 
-import { describeAssistCast, describeAssistScript, SCRIPT_ONLY_RULE } from "./assist-script-context";
+import { describeAssistScript, describeAssistStory, SCRIPT_ONLY_RULE } from "./assist-script-context";
 import {
   resolveCreatorTaskModelRoute,
   type AssistCreatorTaskId,
@@ -73,17 +73,8 @@ function buildEcosystemPromptContext(
   input: WebtoonProductionAssistInput,
   directiveKo: string,
 ): string {
-  const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
-  const conflict =
-    cleanSingleLineText(input.coreConflict ?? "봉인된 고대 유물의 각성과 두 주인공의 숙명적 대립", 160) ||
-    "봉인된 고대 유물의 각성과 두 주인공의 숙명적 대립";
-  const artistLabel = cleanSingleLineText(input.artistLabel ?? "K-웹툰 마스터 화풍", 60);
-
   return [
-    `장르: ${genre}`,
-    `핵심 갈등: ${conflict}`,
-    describeAssistCast(input),
-    `작가 화풍: ${artistLabel} (트리거: ${input.triggerWord ?? "ts_signature_webtoon"})`,
+    ...describeAssistStory(input),
     ...describeAssistScript(input.scriptText),
     "",
     directiveKo,

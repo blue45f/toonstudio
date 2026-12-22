@@ -472,7 +472,7 @@ export function buildDeterministicContinuityForeshadowReport(
 
   const protagonist = (input.protagonistName ?? "주인공").trim() || "주인공";
   const partner = (input.partnerName ?? "조력자").trim() || "조력자";
-  const conflict = (input.coreConflict ?? "봉인된 기억의 각성과 세계의 균열").trim();
+  const conflict = (input.coreConflict ?? "").trim();
 
   return Object.freeze({
     mode: "continuity-foreshadow",
@@ -498,7 +498,7 @@ export function buildDeterministicContinuityForeshadowReport(
     ]),
     foreshadowPayoffs: Object.freeze([
       {
-        seedTitle: `${conflict}의 핵심 단서`,
+        seedTitle: conflict ? `${conflict}의 핵심 단서` : "이번 화의 핵심 단서",
         recommendedCutNumber: Math.max(1, master.enrichedCuts.length),
         payoffStrategy: "cliffhanger-twist" as const,
         suggestedVisualDetailKo: `엔딩 클로즈업 컷 배경 유리에 반사된 붉은 균열 문양을 소품 복선으로 배치하세요.`,

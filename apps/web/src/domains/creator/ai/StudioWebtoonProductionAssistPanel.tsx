@@ -108,8 +108,9 @@ export interface StudioWebtoonProductionAssistPanelProps {
   readonly scriptInput: string;
   readonly storyGenre: string;
   readonly coreConflict: string;
-  readonly relationshipDynamic: CharacterRelationshipDynamicId;
-  readonly posePresetId: GenvasPosePresetId;
+  /** 작가가 고른 관계와 포즈. 고르지 않았으면 비운다. */
+  readonly relationshipDynamic?: CharacterRelationshipDynamicId;
+  readonly posePresetId?: GenvasPosePresetId;
   readonly targetLocale: "ko" | "en" | "ja" | "es";
   readonly artistLabel?: string;
   readonly triggerWord?: string;

@@ -23,8 +23,6 @@ import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO } from "./assist/assist-alt-text";
 import {
-  buildDeterministicHandPropGripLock,
-  buildDeterministicPanelBorderGutterLock,
   buildDeterministicStoryboardAssistFallback,
   runAssistHandPropGripAnatomyDirector,
   runAssistPanelBorderGutterTensionDirector,
@@ -119,9 +117,11 @@ export function StudioWebtoonMasterPipelineCard({
 }: StudioWebtoonMasterPipelineCardProps): ReactElement {
   const t = useT();
   const [voiceArchetype, setVoiceArchetype] = useState<CharacterVoiceArchetype>("cold-strategist");
-  const [relationshipDynamic, setRelationshipDynamic] =
-    useState<CharacterRelationshipDynamicId>("fated-rivals");
-  const [posePresetId, setPosePresetId] = useState<GenvasPosePresetId>("pose-dynamic-slash");
+  // 고르기 전에도 견본 관계와 포즈는 보여 주지만, 작가가 고른 것처럼 AI에 보내지는 않는다.
+  const [chosenRelationship, setChosenRelationship] = useState<CharacterRelationshipDynamicId>();
+  const [chosenPose, setChosenPose] = useState<GenvasPosePresetId>();
+  const relationshipDynamic = chosenRelationship ?? "fated-rivals";
+  const posePresetId = chosenPose ?? "pose-dynamic-slash";
   const [selectedShotTypes, setSelectedShotTypes] = useState<readonly ArtistTrainingSampleShotType[]>([
     "close-up",
     "bust",
@@ -202,34 +202,23 @@ export function StudioWebtoonMasterPipelineCard({
   const [aiAssistOverride, setAiAssistOverride] = useState<AiStoryboardAssistView | null>(
     null,
   );
-  const [borderGutterLock, setBorderGutterLock] = useState<AssistPanelBorderGutterLockView>(() =>
-    buildDeterministicPanelBorderGutterLock({ sceneSummaryKo: coreConflict || "클라이맥스 결투 컷" }),
-  );
-  const [handPropGripLock, setHandPropGripLock] = useState<AssistHandPropGripLockView>(() =>
-    buildDeterministicHandPropGripLock({ characterName: "서진", propNameKo: "청류검(장검)" }),
-  );
+  const [borderGutterLock, setBorderGutterLock] = useState<AssistPanelBorderGutterLockView | null>(null);
+  const [handPropGripLock, setHandPropGripLock] = useState<AssistHandPropGripLockView | null>(null);
   const [isRunningAiAssist, setIsRunningAiAssist] = useState(false);
 
-  const defaultAiAssist = useMemo(
-    () =>
-      buildDeterministicStoryboardAssistFallback({
-        scriptText: scriptInput,
-        genre: storyGenre,
-        coreConflict,
-        relationshipDynamic,
-        posePresetId,
-        artistLabel: activeArtistStyle?.artistLabel,
-        triggerWord: activeArtistStyle?.triggerWord,
-      }),
-    [
-      scriptInput,
-      storyGenre,
+  const coachingInput = useMemo(
+    () => ({
+      scriptText: scriptInput,
+      genre: storyGenre,
       coreConflict,
-      relationshipDynamic,
-      posePresetId,
-      activeArtistStyle,
-    ],
+      relationshipDynamic: chosenRelationship,
+      posePresetId: chosenPose,
+      artistLabel: activeArtistStyle?.artistLabel,
+      triggerWord: activeArtistStyle?.triggerWord,
+    }),
+    [scriptInput, storyGenre, coreConflict, chosenRelationship, chosenPose, activeArtistStyle],
   );
+  const defaultAiAssist = useMemo(() => buildDeterministicStoryboardAssistFallback(coachingInput), [coachingInput]);
 
   const activeAiAssist = aiAssistOverride ?? defaultAiAssist;
   const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
@@ -242,25 +231,9 @@ export function StudioWebtoonMasterPipelineCard({
     setIsRunningAiAssist(true);
     try {
       const [res, nextBorder, nextGrip] = await Promise.all([
-        runAiWebtoonStoryboardAssist({
-          scriptText: scriptInput,
-          genre: storyGenre,
-          coreConflict,
-          relationshipDynamic,
-          posePresetId,
-          artistLabel: activeArtistStyle?.artistLabel,
-          triggerWord: activeArtistStyle?.triggerWord,
-        }),
-        runAssistPanelBorderGutterTensionDirector({
-          sceneSummaryKo: coreConflict || "클라이맥스 결투 시퀀스",
-          cutCount: 3,
-          peakTensionCutIndex: 2,
-        }),
-        runAssistHandPropGripAnatomyDirector({
-          characterName: "서진",
-          propNameKo: "청류검(장검)",
-          dominantHand: "right-hand",
-        }),
+        runAiWebtoonStoryboardAssist(coachingInput),
+        runAssistPanelBorderGutterTensionDirector(coachingInput),
+        runAssistHandPropGripAnatomyDirector(coachingInput),
       ]);
       setAiAssistOverride(res);
       setBorderGutterLock(nextBorder);
@@ -456,7 +429,7 @@ export function StudioWebtoonMasterPipelineCard({
                   key={rel.id}
                   type="button"
                   aria-pressed={relationshipDynamic === rel.id}
-                  onClick={() => setRelationshipDynamic(rel.id)}
+                  onClick={() => setChosenRelationship(rel.id)}
                   className={cn(
                     "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                     STUDIO_EASE,
@@ -521,7 +494,7 @@ export function StudioWebtoonMasterPipelineCard({
                 key={pose.id}
                 type="button"
                 aria-pressed={posePresetId === pose.id}
-                onClick={() => setPosePresetId(pose.id)}
+                onClick={() => setChosenPose(pose.id)}
                 className={cn(
                   "inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors [word-break:keep-all]",
                   STUDIO_EASE,
@@ -697,8 +670,8 @@ export function StudioWebtoonMasterPipelineCard({
         scriptInput={scriptInput}
         storyGenre={storyGenre}
         coreConflict={coreConflict}
-        relationshipDynamic={relationshipDynamic}
-        posePresetId={posePresetId}
+        relationshipDynamic={chosenRelationship}
+        posePresetId={chosenPose}
         targetLocale={targetLocale}
         artistLabel={activeArtistStyle?.artistLabel}
         triggerWord={activeArtistStyle?.triggerWord}
@@ -711,7 +684,7 @@ export function StudioWebtoonMasterPipelineCard({
       {/* 4대 카테고리 12대 AI 웹툰·인스타툰 보조 어플 REA 역공학 내재화 통합 워크벤치 */}
       <StudioAiWebtoonEcosystemWorkbenchPanel
         scriptInput={scriptInput}
-        storyGenre={storyGenre}
+        storyGenre={storyGenre || "웹툰"}
         onApplyScript={onApplyScript}
       />
 

@@ -40,9 +40,10 @@ import {
 import {
   resolveCreatorTaskModelRoute,
   type AssistCreateOptions,
+  type AssistCreatorTaskId,
 } from "./assist-creator-model-router";
 import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
-import { describeAssistScript, SCRIPT_READING_RULE } from "./assist-script-context";
+import { describeAssistScript, describeAssistStory, SCRIPT_ONLY_RULE, SCRIPT_READING_RULE } from "./assist-script-context";
 
 import type { ArtDirectorReview } from "./assist-art-director";
 import type { LocalizeResultView } from "./assist-localize";
@@ -132,19 +133,9 @@ export function buildAiStoryboardAssistRequest(
   model: string,
   input: AiStoryboardAssistInput,
 ): Anthropic.MessageCreateParamsNonStreaming {
-  const genre = cleanSingleLineText(input.genre ?? "판타지", 40) || "판타지";
-  const conflict =
-    cleanSingleLineText(input.coreConflict ?? "봉인된 기억의 각성과 세계의 균열", 160) ||
-    "봉인된 기억의 각성과 세계의 균열";
-  const artistLabel = cleanSingleLineText(input.artistLabel ?? "K-웹툰 작가 화풍", 60);
-  const triggerWord = cleanSingleLineText(input.triggerWord ?? "custom_artist_style", 60);
-
   const userLines = [
-    `장르: ${genre}`,
-    `핵심 갈등: ${conflict}`,
-    `작가 화풍 모델: ${artistLabel} (${triggerWord})`,
-    `캐릭터 관계성: ${input.relationshipDynamic ?? "fated-rivals"}`,
-    `대표 포즈 프리셋: ${input.posePresetId ?? "pose-dynamic-slash"}`,
+    ...describeAssistStory(input),
+    ...(input.posePresetId ? [`대표 포즈 프리셋: ${input.posePresetId}`] : []),
     ...describeAssistScript(input.scriptText),
     "",
     "위 설정을 바탕으로 웹툰 스토리보드·대사·4레이어 연출 보강안을 JSON으로 작성해 주세요.",
@@ -402,13 +393,10 @@ export function evaluateLocalizeWebtoonBubbleHealth(
 }
 
 /* ============================================================================
- * Wave 10: 컷 테두리·사선 프레임·여백(Gutter) 그라데이션 연속성 디렉터
- *          & 손가락 관절 해부학·소품 파지(Grip) 양손 연속성 고정기
+ * 대본을 읽고 컷 테두리·여백과 손에 쥐는 물건을 제안하는 디렉터
  * ============================================================================ */
 
 export const AssistPanelBorderGutterLockSchema = z.object({
-  sequenceTitleKo: z.string(),
-  overallTensionCurveScore: z.number(),
   panelBorderSpecs: z
     .array(
       z.object({
@@ -430,273 +418,88 @@ export const AssistPanelBorderGutterLockSchema = z.object({
     )
     .min(2)
     .max(6),
-  scrollTransitionNoteKo: z.string(),
 });
 
-export type AssistPanelBorderGutterLockView = Omit<
-  z.infer<typeof AssistPanelBorderGutterLockSchema>,
-  "overallTensionCurveScore"
-> & {
-  /** AI 감수 결과의 점수. 기본 템플릿은 장면을 분석하지 않으므로 점수가 없다(null). */
-  readonly overallTensionCurveScore: number | null;
-  readonly source: "claude-live" | "deterministic-fallback";
-  readonly model: string;
-  readonly taskId: "production:panel-border-gutter-tension-lock";
-};
-
-export interface PanelBorderGutterLockInput {
-  readonly sceneSummaryKo: string;
-  readonly cutCount?: number;
-  readonly peakTensionCutIndex?: number;
-  readonly moodMode?: "daylight-romance" | "abyss-combat" | "flashback-fade";
-}
-
-export function buildDeterministicPanelBorderGutterLock(
-  input: PanelBorderGutterLockInput,
-): AssistPanelBorderGutterLockView {
-  const cutCount = Math.max(2, Math.min(6, input.cutCount ?? 3));
-  const peakIdx = input.peakTensionCutIndex ?? 2;
-  const isDark = (input.moodMode ?? "abyss-combat") === "abyss-combat";
-  const panelBorderSpecs = Array.from({ length: cutCount }, (_, idx) => {
-    const cutNumber = idx + 1;
-    const isPeak = cutNumber === peakIdx;
-    return {
-      cutNumber,
-      frameStyle: isPeak
-        ? ("diagonal-slash-cut" as const)
-        : cutNumber === cutCount
-          ? ("frameless-full-bleed" as const)
-          : ("rectangular-standard" as const),
-      borderThicknessPx: isPeak ? 4 : cutNumber === cutCount ? 0 : 2,
-      diagonalTiltDeg: isPeak ? -14 : 0,
-      popOutBreakthroughElementKo: isPeak
-        ? "검기 궤적과 캐릭터 앞머리가 상단 컷 테두리 바깥 여백으로 48px 돌파(Z-Index Pop-Out)"
-        : "패널 내부 표준 마스킹 유지",
-      gutterHeightPx: isPeak ? 260 : 160,
-      gutterGradientFromHex: isDark ? "#111318" : "#FFFFFF",
-      gutterGradientToHex: isPeak ? "#050608" : isDark ? "#1B1F2A" : "#F5F3FF",
-    };
-  });
-
-  return Object.freeze({
-    source: "deterministic-fallback",
-    model: "claude-haiku-5-5",
-    taskId: "production:panel-border-gutter-tension-lock",
-    sequenceTitleKo: cleanSingleLineText(input.sceneSummaryKo, 120) || "클라이맥스 사선 컷 & 여백 암전 시퀀스",
-    overallTensionCurveScore: null,
-    panelBorderSpecs,
-    scrollTransitionNoteKo:
-      "클라이맥스 타격 컷에서 -14° 사선 프레임과 260px 암전 그라데이션 여백(Gutter)을 결합해 모바일 스크롤 체류 시간을 극대화해요.",
-  });
-}
-
-export async function runAssistPanelBorderGutterTensionDirector(
-  input: PanelBorderGutterLockInput,
-  options: AssistCreateOptions & {
-    readonly route?: AssistRoute | null;
-    readonly fallbackOnError?: boolean;
-    readonly signal?: AbortSignal;
-  } = {},
-): Promise<AssistPanelBorderGutterLockView> {
-  const taskRoute = resolveCreatorTaskModelRoute(
-    "production:panel-border-gutter-tension-lock",
-    options,
-  );
-  const activeRoute = options.route ?? resolveAssistRoute();
-  if (!activeRoute) {
-    if (options.fallbackOnError !== false) {
-      return buildDeterministicPanelBorderGutterLock(input);
-    }
-    throw new Error("사용 가능한 Claude 연결이 없어요.");
-  }
-
-  const requestedModel = resolveAssistRequestModel(
-    taskRoute.model,
-    activeRoute.model || ASSIST_DEFAULT_MODEL_ID,
-  );
-  const request: Anthropic.MessageCreateParamsNonStreaming = {
-    model: requestedModel,
-    max_tokens: taskRoute.maxTokens,
-    system:
-      "당신은 한국 웹툰 연출 감독입니다. 컷별 프레임 형태(직사각형/사선/프레임리스/오버랩), 테두리 두께(px), 사선 각도(deg), 컷 밖 돌출(Pop-out) 요소, 컷간 여백(Gutter) 그라데이션 HEX를 JSON으로 설계하세요.",
-    messages: [
-      {
-        role: "user",
-        content: `장면: ${input.sceneSummaryKo}\n컷 수: ${input.cutCount ?? 3}\n최고조 컷 번호: ${input.peakTensionCutIndex ?? 2}\n무드: ${input.moodMode ?? "abyss-combat"}`,
-      },
-    ],
-  };
-
-  try {
-    const { message, parsed } = await assistParse(
-      activeRoute,
-      request,
-      AssistPanelBorderGutterLockSchema,
-      {
-        signal: options.signal,
-        capUsd: estimateStructuredCostCapUsd({
-          model: requestedModel,
-          request,
-          schema: AssistPanelBorderGutterLockSchema,
-        }),
-      },
-    );
-    return Object.freeze({
-      ...parsed,
-      source: "claude-live",
-      model: message.model || requestedModel,
-      taskId: "production:panel-border-gutter-tension-lock",
-    });
-  } catch (error) {
-    if (options.fallbackOnError !== false && !options.signal?.aborted) {
-      return buildDeterministicPanelBorderGutterLock(input);
-    }
-    throw error;
-  }
-}
+export type AssistPanelBorderGutterLockView = z.infer<typeof AssistPanelBorderGutterLockSchema>;
 
 export const AssistHandPropGripLockSchema = z.object({
   characterName: z.string(),
   propNameKo: z.string(),
-  dominantHand: z.enum(["right-hand", "left-hand", "two-handed"]),
-  anatomyConsistencyScore: z.number(),
   cutGripDirectives: z
     .array(
       z.object({
         cutNumber: z.number(),
         activeHand: z.enum(["right-hand", "left-hand", "two-handed"]),
-        gripArchetype: z.enum([
-          "sword-saber-hammer-grip",
-          "teacup-delicate-pinch",
-          "smartphone-onehand-cradle",
-          "bowstring-three-finger-draw",
-          "spellbook-open-palm-support",
-        ]),
         thumbAndIndexArticulationKo: z.string(),
-        wristAngleDeg: z.number(),
-        propContactAnchorKo: z.string(),
-        negativeAnatomyGuardPrompt: z.string(),
       }),
     )
-    .min(2)
     .max(5),
-  mirroringPreventionRuleKo: z.string(),
 });
 
-export type AssistHandPropGripLockView = Omit<z.infer<typeof AssistHandPropGripLockSchema>, "anatomyConsistencyScore"> & {
-  /** AI 감수 결과의 점수. 기본 템플릿은 컷을 분석하지 않으므로 점수가 없다(null). */
-  readonly anatomyConsistencyScore: number | null;
-  readonly source: "claude-live" | "deterministic-fallback";
-  readonly model: string;
-  readonly taskId: "production:hand-prop-grip-anatomy-continuity-lock";
-};
+export type AssistHandPropGripLockView = z.infer<typeof AssistHandPropGripLockSchema>;
 
-export interface HandPropGripLockInput {
-  readonly characterName: string;
-  readonly propNameKo: string;
-  readonly dominantHand?: "right-hand" | "left-hand" | "two-handed";
-  readonly cutActionsKo?: readonly string[];
+export interface ScriptDirectorOptions extends AssistCreateOptions {
+  readonly route?: AssistRoute | null;
+  readonly signal?: AbortSignal;
 }
 
-export function buildDeterministicHandPropGripLock(
-  input: HandPropGripLockInput,
-): AssistHandPropGripLockView {
-  const dominantHand = input.dominantHand ?? "right-hand";
-  const actions =
-    input.cutActionsKo && input.cutActionsKo.length >= 2
-      ? input.cutActionsKo
-      : ["검자루를 뽑아 정안세로 겨눔", "대각선 참격 후 검을 거두며 손목 회전"];
-  const isTea = /찻잔|티컵|잔|와인/.test(input.propNameKo);
-  const isPhone = /스마트폰|휴대폰|폰/.test(input.propNameKo);
-  const gripArchetype = isTea
-    ? ("teacup-delicate-pinch" as const)
-    : isPhone
-      ? ("smartphone-onehand-cradle" as const)
-      : ("sword-saber-hammer-grip" as const);
+/** 작가의 대본만 보내고 답을 받는다. 답이 없으면 대신 보여 줄 예시가 없으므로 null을 준다. */
+async function askScriptDirector<TView>(
+  input: AiStoryboardAssistInput,
+  options: ScriptDirectorOptions,
+  task: { readonly id: AssistCreatorTaskId; readonly schema: z.ZodType<TView>; readonly rules: readonly string[] },
+): Promise<TView | null> {
+  const activeRoute = options.route ?? resolveAssistRoute();
+  if (!activeRoute) return null;
+  const taskRoute = resolveCreatorTaskModelRoute(task.id, options);
+  const model = resolveAssistRequestModel(taskRoute.model, activeRoute.model || ASSIST_DEFAULT_MODEL_ID);
+  const request: Anthropic.MessageCreateParamsNonStreaming = {
+    model,
+    max_tokens: taskRoute.maxTokens,
+    system: [...task.rules, SCRIPT_ONLY_RULE].join("\n"),
+    messages: [
+      { role: "user", content: [...describeAssistStory(input), ...describeAssistScript(input.scriptText)].join("\n") },
+    ],
+  };
+  try {
+    const { parsed } = await assistParse(activeRoute, request, task.schema, {
+      signal: options.signal,
+      capUsd: estimateStructuredCostCapUsd({ model, request, schema: task.schema }),
+    });
+    return parsed;
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    return null;
+  }
+}
 
-  return Object.freeze({
-    source: "deterministic-fallback",
-    model: "claude-sonnet-5-5",
-    taskId: "production:hand-prop-grip-anatomy-continuity-lock",
-    characterName: cleanSingleLineText(input.characterName, 80) || "강하준",
-    propNameKo: cleanSingleLineText(input.propNameKo, 80) || "청류검(장검)",
-    dominantHand,
-    anatomyConsistencyScore: null,
-    cutGripDirectives: actions.slice(0, 4).map((action, idx) => ({
-      cutNumber: idx + 1,
-      activeHand: dominantHand,
-      gripArchetype,
-      thumbAndIndexArticulationKo: `${action} — 엄지 첫마디(IP joint)가 검지 두 번째 마디 위를 감싸 쥐고 새끼손가락이 자루 하단 폼멜을 견고히 지지(5지 관절 고정)`,
-      wristAngleDeg: idx % 2 === 0 ? 15 : -22,
-      propContactAnchorKo: `${input.propNameKo || "소품"} 무게중심 축이 손바닥 생명선 홈(Thenar crease)을 관통하도록 접점 잠금`,
-      negativeAnatomyGuardPrompt:
-        "extra fingers, 6 fingers, polydactyly, fused knuckles, backwards thumb, floating sword hilt, mirrored left-right hand swap",
-    })),
-    mirroringPreventionRuleKo: `${input.characterName || "캐릭터"}의 주사용 손(${dominantHand})을 전 컷 고정하며, 카메라가 180도 회전해도 해부학적 오른손/왼손 반전이 발생하지 않도록 엄지 방향(내측/외측)을 잠가요.`,
+export function runAssistPanelBorderGutterTensionDirector(
+  input: AiStoryboardAssistInput,
+  options: ScriptDirectorOptions = {},
+): Promise<AssistPanelBorderGutterLockView | null> {
+  return askScriptDirector(input, options, {
+    id: "production:panel-border-gutter-tension-lock",
+    schema: AssistPanelBorderGutterLockSchema,
+    rules: [
+      "당신은 한국 웹툰 연출 감독입니다. 대본에서 가장 긴장되는 컷과 그 앞뒤 컷을 2~4개 골라 컷 테두리와 여백을 JSON으로 정하세요.",
+      "- 컷마다 테두리 모양, 두께(px), 기울기(도), 다음 컷까지의 여백(px)과 여백 색(위·아래 HEX)을 정하고, cutNumber는 대본의 컷 번호를 쓰세요.",
+      "- 컷 밖으로 나오는 요소가 없으면 popOutBreakthroughElementKo를 빈 문자열로 두고, 잔잔한 장면에는 네모난 컷을 그대로 쓰세요.",
+    ],
   });
 }
 
-export async function runAssistHandPropGripAnatomyDirector(
-  input: HandPropGripLockInput,
-  options: AssistCreateOptions & {
-    readonly route?: AssistRoute | null;
-    readonly fallbackOnError?: boolean;
-    readonly signal?: AbortSignal;
-  } = {},
-): Promise<AssistHandPropGripLockView> {
-  const taskRoute = resolveCreatorTaskModelRoute(
-    "production:hand-prop-grip-anatomy-continuity-lock",
-    options,
-  );
-  const activeRoute = options.route ?? resolveAssistRoute();
-  if (!activeRoute) {
-    if (options.fallbackOnError !== false) {
-      return buildDeterministicHandPropGripLock(input);
-    }
-    throw new Error("사용 가능한 Claude 연결이 없어요.");
-  }
-
-  const requestedModel = resolveAssistRequestModel(
-    taskRoute.model,
-    activeRoute.model || ASSIST_DEFAULT_MODEL_ID,
-  );
-  const request: Anthropic.MessageCreateParamsNonStreaming = {
-    model: requestedModel,
-    max_tokens: taskRoute.maxTokens,
-    system:
-      "당신은 웹툰 인체 해부학·작화 감독입니다. AI 생성 시 흔히 발생하는 육손/손가락 기형과 컷간 왼손·오른손 반전을 막기 위해, 컷별 5손가락 관절 파지법(Grip)과 소품 접점, 네거티브 가드 프롬프트를 JSON으로 설계하세요.",
-    messages: [
-      {
-        role: "user",
-        content: `캐릭터: ${input.characterName}\n소품: ${input.propNameKo}\n주사용 손: ${input.dominantHand ?? "right-hand"}\n컷별 동작: ${(input.cutActionsKo ?? []).join(" -> ") || "소품 파지 후 연속 액션"}`,
-      },
+export function runAssistHandPropGripAnatomyDirector(
+  input: AiStoryboardAssistInput,
+  options: ScriptDirectorOptions = {},
+): Promise<AssistHandPropGripLockView | null> {
+  return askScriptDirector(input, options, {
+    id: "production:hand-prop-grip-anatomy-continuity-lock",
+    schema: AssistHandPropGripLockSchema,
+    rules: [
+      "당신은 한국 웹툰 작화 감독입니다. 대본에서 인물이 손에 쥐는 물건을 하나 고르고, 그 물건이 나오는 컷마다 어느 손으로 어떻게 쥐는지 JSON으로 정하세요.",
+      "- thumbAndIndexArticulationKo에는 엄지와 나머지 손가락의 자리를 한 문장으로 쓰고, cutNumber는 대본의 컷 번호를 쓰세요.",
+      "- 이야기에서 손을 바꾸지 않았으면 모든 컷에서 같은 손을 쓰세요.",
+      "- 손에 쥐는 물건이 대본에 없으면 propNameKo를 빈 문자열로, cutGripDirectives를 빈 배열로 답하세요.",
     ],
-  };
-
-  try {
-    const { message, parsed } = await assistParse(
-      activeRoute,
-      request,
-      AssistHandPropGripLockSchema,
-      {
-        signal: options.signal,
-        capUsd: estimateStructuredCostCapUsd({
-          model: requestedModel,
-          request,
-          schema: AssistHandPropGripLockSchema,
-        }),
-      },
-    );
-    return Object.freeze({
-      ...parsed,
-      source: "claude-live",
-      model: message.model || requestedModel,
-      taskId: "production:hand-prop-grip-anatomy-continuity-lock",
-    });
-  } catch (error) {
-    if (options.fallbackOnError !== false && !options.signal?.aborted) {
-      return buildDeterministicHandPropGripLock(input);
-    }
-    throw error;
-  }
+  });
 }
