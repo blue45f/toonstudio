@@ -58,16 +58,15 @@
   color: var(--folio-ink);
   font-weight: 730;
 }
-/* 머리 오른쪽의 동그란 원고 표지(44px). 누르면 그 원고로 돌아간다. */
+/* 머리 오른쪽의 원고 표지(누르는 칸 44px). 계정 사진과 헷갈리지 않게 둥근 칸이 아니라 세로 종이로 그린다. */
 .active-manuscript-return {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   flex: none;
-  inline-size: 2.75rem;
+  min-inline-size: 2.75rem;
   block-size: 2.75rem;
-  border-radius: 999px;
-  border: 2px solid var(--folio-action);
-  background: var(--color-panel);
   color: var(--color-fg);
   text-decoration: none;
   transition: transform 120ms ease-out;
@@ -75,12 +74,17 @@
 .active-manuscript-return__cover {
   display: grid;
   place-items: center;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  border-radius: 999px;
-  background: var(--color-raised);
-  font-size: 0.9375rem;
+  inline-size: 1.625rem;
+  block-size: 2.125rem;
+  border: 2px solid var(--folio-action);
+  border-radius: 0.25rem;
+  background: var(--color-panel);
+  font-size: 0.875rem;
   font-weight: 800;
+}
+.active-manuscript-return__label { display: none; }
+@media (width >= 1280px) {
+  .active-manuscript-return__label { display: inline; font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
 }
 .active-manuscript-return:active { transform: scale(0.94); }
 .active-manuscript-return:focus-visible { outline: 2px solid var(--folio-ink); outline-offset: 0.2rem; }
