@@ -22,6 +22,17 @@ export interface StudioVrmJointLimit {
   readonly z: StudioVrmJointAxisLimit;
 }
 
+export interface StudioVrmJointFacing {
+  /** 관절이 -Z를 앞으로 보는 캐릭터(VRM 0.x)인지. 같은 동작이라도 X·Z 회전의 부호가 반대다. */
+  readonly modelFacesBack?: boolean;
+}
+
+/** 관절 한계를 어떤 캐릭터의 어떤 편집에 거는지 알려 준다. */
+export interface StudioVrmJointLimitContext extends StudioVrmJointFacing {
+  /** 고치기 전 회전. 이미 이 각도에 서 있던 관절은 한계 밖이라도 여기까지는 되돌려 당기지 않는다. */
+  readonly from?: StudioVrmJointRotation;
+}
+
 type JointLimitTable = Readonly<Partial<Record<VRMHumanBoneName, StudioVrmJointLimit>>>;
 
 function radians(degrees: number): number {
@@ -95,8 +106,10 @@ const CENTER_JOINT_LIMITS = {
 const LEFT_JOINT_LIMITS = {
   leftEye: joint(axis(-35, -25, 25, 35), axis(-35, -25, 25, 35), axis(-8, -3, 3, 8)),
   leftShoulder: joint(axis(-45, -30, 30, 45), axis(-50, -35, 35, 50), axis(-55, -38, 25, 38)),
-  leftUpperArm: joint(axis(-135, -105, 105, 135), axis(-110, -85, 85, 110), axis(-175, -145, 80, 110)),
-  leftLowerArm: joint(axis(-105, -80, 80, 105), axis(-25, -15, 15, 25), axis(-155, -135, 8, 15)),
+  // 팔짱을 끼거나 손을 모으면 위팔이 가슴 앞을 지나 안쪽(-Y)으로 126°까지 돈다.
+  leftUpperArm: joint(axis(-135, -105, 105, 135), axis(-140, -120, 85, 110), axis(-175, -145, 80, 110)),
+  // 팔꿈치가 접히는 축은 위팔이 비틀린 만큼 Y와 Z 사이에서 돈다. 뒤로 꺾이는 +Y만 좁게 두고 나머지는 접는 각도까지 연다.
+  leftLowerArm: joint(axis(-105, -80, 80, 105), axis(-150, -130, 45, 60), axis(-155, -135, 135, 155)),
   leftHand: joint(axis(-90, -65, 65, 90), axis(-55, -40, 40, 55), axis(-85, -65, 55, 75)),
   leftUpperLeg: joint(axis(-140, -110, 65, 85), axis(-70, -50, 50, 70), axis(-65, -45, 38, 55)),
   leftLowerLeg: joint(axis(-10, -3, 130, 155), axis(-25, -15, 15, 25), axis(-20, -12, 12, 20)),
@@ -138,16 +151,25 @@ function buildJointLimitTable(): JointLimitTable {
 /** Joint-specific limits keyed by the normalized VRM humanoid bone name. */
 export const STUDIO_VRM_JOINT_LIMITS = buildJointLimitTable();
 
-export function getStudioVrmJointLimit(boneName: unknown): StudioVrmJointLimit {
-  if (typeof boneName !== "string") return STUDIO_VRM_FALLBACK_JOINT_LIMIT;
-  if (!Object.hasOwn(STUDIO_VRM_JOINT_LIMITS, boneName)) {
-    return STUDIO_VRM_FALLBACK_JOINT_LIMIT;
-  }
-  return STUDIO_VRM_JOINT_LIMITS[boneName as VRMHumanBoneName]
-    ?? STUDIO_VRM_FALLBACK_JOINT_LIMIT;
+/** 손가락은 모델마다 굽는 방향을 재서 값을 맞추므로 표를 돌리지 않는다. */
+const FINGER_BONE = /Thumb|Index|Middle|Ring|Little/u;
+
+const JOINT_LIMITS_FACING_BACK: JointLimitTable = Object.freeze(Object.fromEntries(
+  Object.entries(STUDIO_VRM_JOINT_LIMITS).map(([boneName, limit]) => [
+    boneName,
+    FINGER_BONE.test(boneName) ? limit : joint(negateAxis(limit.x), limit.y, negateAxis(limit.z)),
+  ]),
+));
+
+export function getStudioVrmJointLimit(
+  boneName: unknown,
+  { modelFacesBack = false }: StudioVrmJointFacing = {},
+): StudioVrmJointLimit {
+  const table = modelFacesBack ? JOINT_LIMITS_FACING_BACK : STUDIO_VRM_JOINT_LIMITS;
+  if (typeof boneName !== "string" || !Object.hasOwn(table, boneName)) return STUDIO_VRM_FALLBACK_JOINT_LIMIT;
+  return table[boneName as VRMHumanBoneName] ?? STUDIO_VRM_FALLBACK_JOINT_LIMIT;
 }
 
-/** Canonical half-open angle range used by authored pose data: [-PI, PI). */
 export function canonicalizeStudioVrmJointAngle(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 0;
   if (value >= -Math.PI && value < Math.PI) return Object.is(value, -0) ? 0 : value;
@@ -169,18 +191,61 @@ function clampAxis(value: number, limit: StudioVrmJointAxisLimit): number {
   return Math.min(limit.hardMax, Math.max(limit.hardMin, value));
 }
 
+/** 170°에서 더 돌린 190°는 -170°로도 읽힌다. 한계 밖의 각도를 어느 쪽 한계에서 자를지는 읽는 방법이 정한다. */
+type StudioVrmJointAxisReading = (value: number, limit: StudioVrmJointAxisLimit, from: number) => number;
+
+/** 관절을 직접 돌릴 때는 고치기 전 각도에서 이어진 값으로 읽는다. */
+const readContinuedAxis: StudioVrmJointAxisReading = (value, _limit, from) => (
+  from + canonicalizeStudioVrmJointAngle(value - from)
+);
+
+/** 손·발 목표를 따라 푼 각도는 지나온 길이 없어 덜 잘리는 쪽으로 읽는다. 발을 높이 차올려도 다리가 뒤로 뒤집히지 않는다. */
+export const readNearestStudioVrmJointAxis: StudioVrmJointAxisReading = (value, limit, from) => {
+  const cut = (angle: number) => Math.max(
+    Math.min(limit.hardMin, from) - angle,
+    angle - Math.max(limit.hardMax, from),
+  );
+  const other = value > 0 ? value - Math.PI * 2 : value + Math.PI * 2;
+  return cut(other) < cut(value) ? other : value;
+};
+
+/**
+ * 한계가 덜어 낸 만큼을 고치기 전 각도까지는 돌려준다. 이미 한계를 넘어 있던 자세를 편집이 끌어당기거나,
+ * 같은 목표를 다시 풀 때마다 관절이 조금씩 밀리는 일을 막는다.
+ */
+export function keepReachedStudioVrmJointAngle(limited: number, requested: number, from: number | undefined): number {
+  if (from === undefined) return limited;
+  return requested > limited
+    ? Math.max(limited, Math.min(requested, from))
+    : Math.min(limited, Math.max(requested, from));
+}
+
+/** 축마다 한계를 거는 방법(`limitAxis`)만 다른 회전 제한들이 함께 쓴다. */
+export function limitStudioVrmJointRotation(
+  rotation: unknown,
+  limit: StudioVrmJointLimit,
+  from: StudioVrmJointRotation | undefined,
+  limitAxis: (value: number, limit: StudioVrmJointAxisLimit) => number,
+  readAxis: StudioVrmJointAxisReading = readContinuedAxis,
+): StudioVrmJointRotation {
+  const values = canonicalizeStudioVrmJointRotation(rotation);
+  const start = from && canonicalizeStudioVrmJointRotation(from);
+  const limited = (axis: StudioVrmJointAxis, index: 0 | 1 | 2) => {
+    const value = values[index];
+    const outside = value < limit[axis].hardMin || value > limit[axis].hardMax;
+    const requested = start && outside ? readAxis(value, limit[axis], start[index]) : value;
+    return keepReachedStudioVrmJointAngle(limitAxis(requested, limit[axis]), requested, start?.[index]);
+  };
+  return [limited("x", 0), limited("y", 1), limited("z", 2)];
+}
+
 /** Hard safety boundary for slider, gizmo, and IK outputs. Never mutates the supplied rotation. */
 export function clampStudioVrmJointRotation(
   boneName: unknown,
   rotation: unknown,
+  { from, ...facing }: StudioVrmJointLimitContext = {},
 ): StudioVrmJointRotation {
-  const canonical = canonicalizeStudioVrmJointRotation(rotation);
-  const limit = getStudioVrmJointLimit(boneName);
-  return [
-    clampAxis(canonical[0], limit.x),
-    clampAxis(canonical[1], limit.y),
-    clampAxis(canonical[2], limit.z),
-  ];
+  return limitStudioVrmJointRotation(rotation, getStudioVrmJointLimit(boneName, facing), from, clampAxis);
 }
 
 function canonicalizeStrength(value: unknown): number {
@@ -200,6 +265,14 @@ function softLimitProgress(value: number, limit: StudioVrmJointAxisLimit): numbe
   return 0;
 }
 
+function softLimitFactor(value: number, limit: StudioVrmJointAxisLimit, strength: unknown): number {
+  const curveStrength = canonicalizeStrength(strength) * SOFT_LIMIT_CURVE;
+  const progress = softLimitProgress(value, limit);
+  if (progress === 0 || curveStrength === 0) return 1;
+  const denominator = curveStrength * progress;
+  return -Math.expm1(-denominator) / denominator;
+}
+
 /**
  * Returns per-axis multipliers in [0, 1]. A multiplier is 1 inside the soft range and decreases
  * continuously as the hard boundary approaches. IK can apply these factors directly to deltas.
@@ -211,32 +284,23 @@ export function getStudioVrmJointSoftLimitDamping(
 ): StudioVrmJointRotation {
   const hardClamped = clampStudioVrmJointRotation(boneName, rotation);
   const limit = getStudioVrmJointLimit(boneName);
-  const curveStrength = canonicalizeStrength(strength) * SOFT_LIMIT_CURVE;
-  const factor = (value: number, axisLimit: StudioVrmJointAxisLimit) => {
-    const progress = softLimitProgress(value, axisLimit);
-    if (progress === 0 || curveStrength === 0) return 1;
-    const denominator = curveStrength * progress;
-    return -Math.expm1(-denominator) / denominator;
-  };
   return [
-    factor(hardClamped[0], limit.x),
-    factor(hardClamped[1], limit.y),
-    factor(hardClamped[2], limit.z),
+    softLimitFactor(hardClamped[0], limit.x, strength),
+    softLimitFactor(hardClamped[1], limit.y, strength),
+    softLimitFactor(hardClamped[2], limit.z, strength),
   ];
 }
 
 function dampAxis(
   value: number,
   limit: StudioVrmJointAxisLimit,
-  damping: number,
+  strength: unknown,
 ): number {
-  if (value < limit.softMin) {
-    return limit.softMin + (value - limit.softMin) * damping;
-  }
-  if (value > limit.softMax) {
-    return limit.softMax + (value - limit.softMax) * damping;
-  }
-  return value;
+  const clamped = clampAxis(value, limit);
+  const damping = softLimitFactor(clamped, limit, strength);
+  if (clamped < limit.softMin) return limit.softMin + (clamped - limit.softMin) * damping;
+  if (clamped > limit.softMax) return limit.softMax + (clamped - limit.softMax) * damping;
+  return clamped;
 }
 
 /**
@@ -247,13 +311,35 @@ export function dampStudioVrmJointRotation(
   boneName: unknown,
   rotation: unknown,
   strength: unknown = STUDIO_VRM_DEFAULT_SOFT_LIMIT_STRENGTH,
+  { from, ...facing }: StudioVrmJointLimitContext = {},
 ): StudioVrmJointRotation {
-  const hardClamped = clampStudioVrmJointRotation(boneName, rotation);
-  const limit = getStudioVrmJointLimit(boneName);
-  const damping = getStudioVrmJointSoftLimitDamping(boneName, hardClamped, strength);
-  return [
-    dampAxis(hardClamped[0], limit.x, damping[0]),
-    dampAxis(hardClamped[1], limit.y, damping[1]),
-    dampAxis(hardClamped[2], limit.z, damping[2]),
-  ];
+  return limitStudioVrmJointRotation(
+    rotation,
+    getStudioVrmJointLimit(boneName, facing),
+    from,
+    (value, limit) => dampAxis(value, limit, strength),
+    readNearestStudioVrmJointAxis,
+  );
+}
+
+/** 팔꿈치·무릎을 편 상태(0)에서 얼마나 접을 수 있는지. 축별 한계의 끝값과 같다. */
+const FOLD_LIMITS = Object.freeze({
+  hand: Object.freeze({ soft: radians(135), hard: radians(155) }),
+  foot: Object.freeze({ soft: radians(130), hard: radians(155) }),
+});
+
+/**
+ * 손·발을 끌 때 팔꿈치·무릎을 접는 각도에 한계를 건다. 접히는 축은 위팔·허벅지가 비틀린 만큼 돌기 때문에
+ * 축별 한계로 자르면 손·발이 목표에서 벗어난다. `from`은 끌기 전에 접혀 있던 각도다.
+ */
+export function dampStudioVrmJointFold(
+  kind: keyof typeof FOLD_LIMITS,
+  fold: number,
+  from: number,
+  strength: unknown = STUDIO_VRM_DEFAULT_SOFT_LIMIT_STRENGTH,
+  softRangeScale = 1,
+): number {
+  const { soft, hard } = FOLD_LIMITS[kind];
+  const limit = { hardMin: 0, softMin: 0, softMax: soft * softRangeScale, hardMax: hard };
+  return keepReachedStudioVrmJointAngle(dampAxis(fold, limit, strength), fold, from);
 }

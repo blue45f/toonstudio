@@ -1,9 +1,12 @@
 import {
-  canonicalizeStudioVrmJointRotation,
   dampStudioVrmJointRotation,
   getStudioVrmJointLimit,
+  limitStudioVrmJointRotation,
+  readNearestStudioVrmJointAxis,
   type StudioVrmJointAxisLimit,
+  type StudioVrmJointFacing,
   type StudioVrmJointLimit,
+  type StudioVrmJointLimitContext,
   type StudioVrmJointRotation,
 } from "./studio-vrm-joint-limits";
 
@@ -86,9 +89,10 @@ export function applyStudioVrmRigProfileToJointLimit(
 export function getEffectiveStudioVrmJointLimit(
   boneName: VRMHumanBoneName | unknown,
   profileInput: StudioVrmRigProfileInput | unknown,
+  facing: StudioVrmJointFacing = {},
 ): StudioVrmJointLimit | null {
   return applyStudioVrmRigProfileToJointLimit(
-    getStudioVrmJointLimit(boneName),
+    getStudioVrmJointLimit(boneName, facing),
     profileInput,
   );
 }
@@ -132,24 +136,21 @@ export function dampStudioVrmJointRotationForProfile(
   boneName: VRMHumanBoneName | unknown,
   rotation: unknown,
   profileInput: StudioVrmRigProfileInput | unknown,
+  context: StudioVrmJointLimitContext = {},
 ): StudioVrmJointRotation | null {
   const profile = normalizeStudioVrmRigProfile(profileInput);
   if (!profile) return null;
   // This preserves the exact legacy math and output when the profile does not narrow soft ranges.
   if (profile.softRangeScale === 1) {
-    return dampStudioVrmJointRotation(boneName, rotation, profile.damping);
+    return dampStudioVrmJointRotation(boneName, rotation, profile.damping, context);
   }
-  const limit = getEffectiveStudioVrmJointLimit(boneName, profile);
+  const limit = getEffectiveStudioVrmJointLimit(boneName, profile, context);
   if (!limit) return null;
-  const canonical = canonicalizeStudioVrmJointRotation(rotation);
-  const values: StudioVrmJointRotation = [
-    clampProfileAxis(canonical[0], limit.x),
-    clampProfileAxis(canonical[1], limit.y),
-    clampProfileAxis(canonical[2], limit.z),
-  ];
-  return [
-    dampProfileAxis(values[0], limit.x, profile.damping),
-    dampProfileAxis(values[1], limit.y, profile.damping),
-    dampProfileAxis(values[2], limit.z, profile.damping),
-  ];
+  return limitStudioVrmJointRotation(
+    rotation,
+    limit,
+    context.from,
+    (value, axisLimit) => dampProfileAxis(clampProfileAxis(value, axisLimit), axisLimit, profile.damping),
+    readNearestStudioVrmJointAxis,
+  );
 }

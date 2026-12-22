@@ -29,7 +29,7 @@ vi.mock("../workspace/local-database-runtime", async (importOriginal) => ({
 
 afterEach(() => { cleanup(); database.rows.clear(); });
 
-/** 팔꿈치 한계에 걸리지 않고 닿으면서, 위팔이 두 축으로 함께 도는 자리(m). */
+/** 팔이 넉넉히 닿으면서 위팔이 두 축으로 함께 도는 자리(m). */
 export const HAND_TARGET = [0.15, 1.1, 0.35] as const;
 /** 눈으로 구분할 수 없는 차이. 고치기 전에는 손을 놓고 0.4초 만에 20° 넘게 어긋났다. */
 const SAME_POSE_DEGREES = 0.05;
@@ -102,20 +102,25 @@ export async function openStudio({ withDocument, model = "sample.vrm" }: { withD
     entries: h().fullStateHistoryRef.current.entries.length, index: h().fullStateHistoryRef.current.index,
     canUndo: h().canUndo, canRedo: h().canRedo,
   });
-  const moveLeftHand = () => {
-    act(() => { expect(h().previewJointHandleIk("leftHand", HAND_TARGET)).not.toBeNull(); });
+  const leftHand = () => {
+    const hand = vrm.humanoid.getNormalizedBoneNode("leftHand");
+    if (!hand) throw new Error("왼손 관절이 없습니다.");
+    return hand.getWorldPosition(new Vector3());
+  };
+  let pin = new Vector3(...HAND_TARGET);
+  /** 왼손을 끌어 고정한다. 놓기 직전에 보인 자세를 돌려준다. */
+  const moveLeftHand = (target: readonly [number, number, number] = HAND_TARGET) => {
+    act(() => { expect(h().previewJointHandleIk("leftHand", target)).not.toBeNull(); });
     const preview = shown();
-    act(() => { h().handleJointHandleIkCommit("leftHand", HAND_TARGET); });
+    act(() => { h().handleJointHandleIkCommit("leftHand", target); });
+    pin = leftHand();
+    if (target === HAND_TARGET) expect(pin.distanceTo(new Vector3(...target))).toBeLessThan(0.001);
     return preview;
   };
   const undo = async () => { act(() => { h().doUndo(); }); await settle(); };
   const redo = async () => { act(() => { h().doRedo(); }); await settle(); };
-  /** 왼손이 고정점에서 떨어진 거리(m). */
-  const fromPin = () => {
-    const hand = vrm.humanoid.getNormalizedBoneNode("leftHand");
-    if (!hand) throw new Error("왼손 관절이 없습니다.");
-    return hand.getWorldPosition(new Vector3()).distanceTo(new Vector3(...HAND_TARGET));
-  };
+  /** 왼손이 고정한 자리에서 떨어진 거리(m). */
+  const fromPin = () => leftHand().distanceTo(pin);
   return { h, vrm, shown, history, settle, moveLeftHand, fromPin, undo, redo };
 }
 export type Studio = Awaited<ReturnType<typeof openStudio>>;

@@ -13,6 +13,8 @@ import {
   type VrmBodyCapsule,
 } from "./vrm-anatomy-garment-guard";
 
+import type { PoseBoneMap } from "./studio-vrm-poser-utils";
+
 const DEG = Math.PI / 180;
 
 describe("vrm-anatomy-garment-guard (#027/#029)", () => {
@@ -98,6 +100,34 @@ describe("vrm-anatomy-garment-guard (#027/#029)", () => {
     expect(bones.rightLowerLeg?.rotation?.[0]).toBe(0);
     expect(bones.leftLowerArm?.rotation?.[2]).toBe(0);
     expect(new Set(violations.map(({ bone }) => bone))).toEqual(new Set(["leftLowerArm", "rightLowerLeg"]));
+  });
+
+  it("손·발 IK가 푼 자세에서는 팔꿈치·무릎을 축별로 다시 자르지 않고, 어깨는 캐릭터가 보는 쪽에 맞춰 보정한다", () => {
+    const solved: PoseBoneMap = {
+      leftLowerArm: { rotation: [0, -80 * DEG, 30 * DEG] },
+      rightLowerLeg: { rotation: [-60 * DEG, 0, 0] },
+      leftShoulder: { rotation: [0, 0, 60 * DEG] },
+    };
+    const kept = clampVrmPoseAnatomicalJoints(solved, { solvedByIk: {} });
+    expect(kept.bones.leftLowerArm?.rotation).toEqual(solved.leftLowerArm?.rotation);
+    expect(kept.bones.rightLowerLeg?.rotation).toEqual(solved.rightLowerLeg?.rotation);
+    expect(kept.bones.leftShoulder?.rotation?.[2]).toBeCloseTo(60 * DEG, 6);
+    expect(kept.violations).toEqual([]);
+
+    const untouchedBones: PoseBoneMap = { leftShoulder: { rotation: [0, 0, 0] } };
+    const shoulder = (degrees: number, modelFacesBack: boolean) => {
+      const { bones, violations } = clampVrmPoseAnatomicalJoints(
+        { leftShoulder: { rotation: [0, 0, degrees * DEG] } },
+        { untouchedBones, solvedByIk: { modelFacesBack } },
+      );
+      expect(violations.length).toBeGreaterThan(0);
+      return bones.leftShoulder!.rotation![2] / DEG;
+    };
+    const [up, down] = [shoulder(70, false), shoulder(-70, false)];
+    expect(up).toBeLessThan(40);
+    expect(down).toBeGreaterThan(-60);
+    expect(shoulder(-70, true)).toBeCloseTo(-up, 6);
+    expect(shoulder(70, true)).toBeCloseTo(-down, 6);
   });
 
   describe("#029 garment-body capsule penetration guard & 2mm push-out", () => {

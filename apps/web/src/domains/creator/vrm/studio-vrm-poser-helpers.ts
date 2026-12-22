@@ -3,14 +3,12 @@
  * `StudioVrmPoser.tsx`에서 그대로 옮겨온 모듈 스코프 함수들이다(동작 동일).
  * React·상태 의존이 없어 단위 테스트에서 그대로 부를 수 있다.
  */
-import * as THREE from "three";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import { planStudio3dInsertCaptureSize } from "../scene-3d/studio-3d-insert-capture-plan";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES, pickNaturalIdlePose, POSER_FINGER_BONES } from "../studio-pose-presets";
 import { isStudioHumanoidBoneName } from "./humanoid-bones";
 import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
-import { createTwoBoneDefaultPoleTarget } from "../workspace/rig-two-bone-ik";
 
 import { STUDIO_VRM_HTML_FALLBACK_ERROR as HTML_FALLBACK_VRM_ERROR } from "./studio-vrm-asset-runtime";
 import { studioVrmCustomExpressionLabel } from "./studio-vrm-generate-expressions";
@@ -37,10 +35,8 @@ import {
   type Vec3,
 } from "./studio-vrm-poser-utils";
 import { applyStudioVrmRenderedFingers } from "./studio-vrm-rendered-fingers";
-import { STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
 import {
   STUDIO_VRM_JOINT_HANDLE_DEFINITIONS,
-  type StudioVrmIkEffectorBone,
   type StudioVrmJointHandleBone,
 } from "./StudioVrmJointHandles";
 import { findVrmActionSilhouettePreset } from "./vrm-action-silhouette-presets";
@@ -155,33 +151,6 @@ export function applyStudioVrmRotationPose(
     bodyScale,
   });
   applyStudioVrmRenderedFingers(targetVrm, pose.bones);
-}
-
-export function createStudioVrmIkPole(
-  targetVrm: VRM,
-  effector: StudioVrmIkEffectorBone,
-): THREE.Vector3 | undefined {
-  try {
-    const chain = STUDIO_VRM_USER_IK_CHAINS[effector];
-    const upper = targetVrm.humanoid.getNormalizedBoneNode(chain.upper);
-    const lower = targetVrm.humanoid.getNormalizedBoneNode(chain.lower);
-    const end = targetVrm.humanoid.getNormalizedBoneNode(chain.end);
-    if (!upper || !lower || !end) return undefined;
-    targetVrm.scene.updateMatrixWorld(true);
-    const startWorld = upper.getWorldPosition(new THREE.Vector3());
-    const middleWorld = lower.getWorldPosition(new THREE.Vector3());
-    const endWorld = end.getWorldPosition(new THREE.Vector3());
-    const values = [startWorld, middleWorld, endWorld].flatMap((point) => [point.x, point.y, point.z]);
-    if (!values.every(Number.isFinite)) return undefined;
-    const pole = createTwoBoneDefaultPoleTarget(
-      [startWorld.x, startWorld.y, startWorld.z],
-      [middleWorld.x, middleWorld.y, middleWorld.z],
-      [endWorld.x, endWorld.y, endWorld.z],
-    );
-    return new THREE.Vector3(pole[0], pole[1], pole[2]);
-  } catch {
-    return undefined;
-  }
 }
 
 export function categoryForStudioVrmJointHandle(bone: StudioVrmJointHandleBone): string | null {

@@ -32,6 +32,7 @@ import {
 import { cx } from "./studio-vrm-poser-helpers";
 import { SCENE_PROPS, SceneProp3D } from "./studio-vrm-procedural-scene-props";
 import { WARDROBE_SLOTS } from "./studio-vrm-wardrobe";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import { VrmActor } from "./StudioVrmActor";
 import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
 import { StudioVrmBroadcastPreviewBridge } from "./StudioVrmBroadcastPreview";
@@ -257,9 +258,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
   // 해부학 한계 근접 판정(표시 전용) — 관절 한계가 켜져 있을 때만 계산해 핸들 경고로 전달한다.
   const jointLimitProximity = useMemo(
     () => (jointLimitsEnabled
-      ? buildStudioVrmJointLimitProximityMap(customBones, rigJointProfile)
+      ? buildStudioVrmJointLimitProximityMap(customBones, rigJointProfile, vrmBonesFaceBack(vrm))
       : undefined),
-    [customBones, jointLimitsEnabled, rigJointProfile],
+    [customBones, jointLimitsEnabled, rigJointProfile, vrm],
   );
   // 균형·접지 실시간 판정(표시 전용) — 포즈 탭에서 직접 포징 중일 때만 브리지가 돌고,
   // stable/unknown이면 배지를 띄우지 않는다. 판정 계산은 studio-vrm-pose-balance 담당.

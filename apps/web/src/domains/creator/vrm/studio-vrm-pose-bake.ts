@@ -66,6 +66,77 @@ export function restoreStudioVrmBakedRotation(bone: VRMHumanBoneName, rotation: 
   return [pitch, Math.atan2(matrix[8], matrix[10]), Math.atan2(matrix[1], matrix[5])];
 }
 
+/** 같은 회전을 조절 순서로 적는 두 가지 각도. 가운데 축이 90°를 넘는지만 다르다. */
+function studioVrmControlRotations(bone: VRMHumanBoneName, quaternion: THREE.Quaternion): readonly Vec3[] {
+  const order = studioVrmPoseControlOrder(bone);
+  const { x, y, z } = new THREE.Euler().setFromQuaternion(quaternion, order);
+  const [turnedX, turnedY] = order === "YXZ" ? [Math.PI - x, y + Math.PI] : [x + Math.PI, Math.PI - y];
+  return [[x, y, z], [
+    canonicalizeStudioVrmPoseAngle(turnedX),
+    canonicalizeStudioVrmPoseAngle(turnedY),
+    canonicalizeStudioVrmPoseAngle(z + Math.PI),
+  ]];
+}
+
+/** 조절 각도 하나에 한계를 건다. `from`은 고치기 전 각도이고, 견줄 각도가 없으면 비어 있다. */
+export type StudioVrmControlLimiter = (rotation: Vec3, from?: Vec3) => Vec3 | null;
+
+export interface StudioVrmLimitedControl {
+  readonly quaternion: THREE.Quaternion;
+  /** `limit`이 돌려준 조절 각도. 한계에 걸리지 않았으면 `null`이다. */
+  readonly cutTo: Vec3 | null;
+}
+
+/**
+ * 조절 축마다 한계를 건다. 같은 자세를 적는 두 각도 가운데 한쪽만 한계를 넘기도 하므로 덜 잘리는 쪽을 쓴다.
+ * 고치기 전 자세도 덜 잘리는 쪽으로만 읽는다. 다른 쪽은 모든 축이 한계 밖이라, 견주면 어디로 돌려도 걸리지 않는다.
+ * `limit`이 값을 내지 못하면 `null`이다.
+ */
+export function limitStudioVrmControlQuaternion(
+  bone: VRMHumanBoneName,
+  requested: THREE.Quaternion,
+  from: THREE.Quaternion,
+  limit: StudioVrmControlLimiter,
+): StudioVrmLimitedControl | null {
+  const leastCut = (shown: THREE.Quaternion, startOf: (rotation: Vec3) => Vec3 | undefined) => {
+    let least: { rotation: Vec3; cutTo: Vec3; quaternion: THREE.Quaternion; turn: number } | null = null;
+    for (const rotation of studioVrmControlRotations(bone, shown)) {
+      const cutTo = limit(rotation, startOf(rotation));
+      if (!cutTo) return null;
+      const quaternion = studioVrmControlQuaternion(bone, cutTo);
+      const turn = isSameStudioVrmRotation(quaternion, shown) ? 0 : quaternion.angleTo(shown);
+      if (!least || turn < least.turn) least = { rotation, cutTo, quaternion, turn };
+    }
+    return least;
+  };
+  const start = leastCut(from, () => undefined)?.rotation;
+  if (!start) return null;
+  const apart = (rotation: Vec3) => rotation.reduce(
+    (sum, value, axis) => sum + Math.abs(canonicalizeStudioVrmPoseAngle(value - start[axis])),
+    0,
+  );
+  const continued = Math.min(...studioVrmControlRotations(bone, requested).map(apart));
+  const least = leastCut(requested, (rotation) => apart(rotation) === continued ? start : undefined);
+  if (!least) return null;
+  return least.turn === 0
+    ? { quaternion: requested.clone(), cutTo: null }
+    : { quaternion: least.quaternion, cutTo: least.cutTo };
+}
+
+/** 화면에서 읽은 XYZ 각도에 같은 한계를 건다. `rotation`도 XYZ다. 한계에 걸리지 않으면 `null`이다. */
+export function limitStudioVrmBakedRotation(
+  bone: VRMHumanBoneName,
+  rotation: Vec3,
+  from: Vec3,
+  limit: StudioVrmControlLimiter,
+): { readonly rotation: Vec3; readonly cutTo: Vec3 } | null {
+  const shown = (value: Vec3) => new THREE.Quaternion().setFromEuler(new THREE.Euler(...value, "XYZ"));
+  const limited = limitStudioVrmControlQuaternion(bone, shown(rotation), shown(from), limit);
+  if (!limited?.cutTo) return null;
+  const { x, y, z } = new THREE.Euler().setFromQuaternion(limited.quaternion, "XYZ");
+  return { rotation: [x, y, z], cutTo: limited.cutTo };
+}
+
 /** 앞을 +Z로 본 각도와 -Z로 본 각도를 서로 바꾼다. 축을 도는 순서와 상관없이 성립하고, 두 번 바꾸면 처음 값이다. */
 export function turnStudioVrmRotationAround([x, y, z]: Vec3): Vec3 {
   return [0 - x, y, 0 - z];

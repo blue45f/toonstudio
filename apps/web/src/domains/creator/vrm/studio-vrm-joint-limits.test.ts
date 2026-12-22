@@ -6,14 +6,17 @@ import {
   canonicalizeStudioVrmJointAngle,
   canonicalizeStudioVrmJointRotation,
   clampStudioVrmJointRotation,
+  dampStudioVrmJointFold,
   dampStudioVrmJointRotation,
   getStudioVrmJointLimit,
   getStudioVrmJointSoftLimitDamping,
 } from "./studio-vrm-joint-limits";
+import { dampStudioVrmJointRotationForProfile } from "./studio-vrm-rig-profile";
 
 import type { StudioVrmJointAxis, StudioVrmJointAxisLimit } from "./studio-vrm-joint-limits";
 
 const AXES = ["x", "y", "z"] as const satisfies readonly StudioVrmJointAxis[];
+const DEG = Math.PI / 180;
 
 function expectMirroredAxis(
   left: StudioVrmJointAxisLimit,
@@ -155,5 +158,64 @@ describe("VRM joint limits", () => {
     expect(malformed).toEqual([0, 0, 0]);
     expect(getStudioVrmJointSoftLimitDamping("head", [Number.NaN, null, undefined], "strong")
       .every((value) => Number.isFinite(value) && value >= 0 && value <= 1)).toBe(true);
+  });
+
+  it("관절이 -Z를 앞으로 보는 캐릭터에서는 X·Z 한계를 뒤집고 손가락은 그대로 둔다", () => {
+    const facing = { modelFacesBack: true };
+    // 무릎은 1.0에서 +X, 0.x에서 -X로 접힌다.
+    expect(clampStudioVrmJointRotation("leftLowerLeg", [120 * DEG, 0, 0])[0]).toBeCloseTo(120 * DEG, 12);
+    expect(clampStudioVrmJointRotation("leftLowerLeg", [120 * DEG, 0, 0], facing)[0]).toBeCloseTo(10 * DEG, 12);
+    expect(clampStudioVrmJointRotation("leftLowerLeg", [-120 * DEG, 0, 0], facing)[0]).toBeCloseTo(-120 * DEG, 12);
+    for (const [boneName, limit] of Object.entries(STUDIO_VRM_JOINT_LIMITS)) {
+      const turned = getStudioVrmJointLimit(boneName, facing);
+      if (/Thumb|Index|Middle|Ring|Little/u.test(boneName)) {
+        expect(turned, boneName).toBe(limit);
+        continue;
+      }
+      expectMirroredAxis(limit.x, turned.x);
+      expect(turned.y, boneName).toEqual(limit.y);
+      expectMirroredAxis(limit.z, turned.z);
+    }
+  });
+
+  it("이미 한계를 넘어 있던 관절은 그 각도까지는 끌어당기지 않고, 더 넘어가지도 않는다", () => {
+    const from = [0, 85 * DEG, 0] as const; // 머리 Y의 한계는 70°다.
+    const turnedTo = (degrees: number) => clampStudioVrmJointRotation("head", [0, degrees * DEG, 0], { from })[1] / DEG;
+    expect(turnedTo(85)).toBeCloseTo(85, 9);
+    expect(turnedTo(100)).toBeCloseTo(85, 9);
+    expect(turnedTo(78)).toBeCloseTo(78, 9);
+    expect(turnedTo(40)).toBeCloseTo(40, 9);
+    expect(turnedTo(-90)).toBeCloseTo(-70, 9);
+    expect(clampStudioVrmJointRotation("head", [0, 85 * DEG, 0])[1]).toBeCloseTo(70 * DEG, 12);
+    expect(dampStudioVrmJointRotation("head", [0, 85 * DEG, 0], 1, { from })[1]).toBeCloseTo(85 * DEG, 12);
+  });
+
+  it("한 바퀴를 넘겨 적힌 각도는 고치기 전 각도에서 이어진 값으로 읽는다", () => {
+    // 왼 위팔 Z의 한계는 -175°다. -170°에서 15° 더 내린 -185°는 +175°로도 적힌다.
+    const from = [0, 0, -170 * DEG] as const;
+    const wrapped = [0, 0, 175 * DEG] as const;
+    expect(clampStudioVrmJointRotation("leftUpperArm", wrapped, { from })[2]).toBeCloseTo(-175 * DEG, 12);
+    expect(clampStudioVrmJointRotation("leftUpperArm", wrapped)[2]).toBeCloseTo(110 * DEG, 12);
+  });
+
+  it("손·발 목표를 따라 푼 각도는 덜 잘리는 쪽 한계에서 멈춘다", () => {
+    // 왼 허벅지 X의 한계는 -140°(앞으로 들기)와 85°(뒤로 뻗기)다. 앞으로 190° 든 각도는 +170°로도 적힌다.
+    const [from, kicked] = [[-2 * DEG, 0, 0], [170 * DEG, 0, 0]] as const;
+    expect(dampStudioVrmJointRotation("leftUpperLeg", kicked, 0, { from })[0]).toBeCloseTo(-140 * DEG, 12);
+    expect(dampStudioVrmJointRotation("leftUpperLeg", [150 * DEG, 0, 0], 0, { from })[0]).toBeCloseTo(85 * DEG, 12);
+    expect(dampStudioVrmJointRotationForProfile("leftUpperLeg", kicked, "senior", { from })![0]).toBeLessThan(-90 * DEG);
+    // 관절을 직접 돌릴 때는 고치기 전 각도에서 이어서 돈 쪽이다.
+    expect(clampStudioVrmJointRotation("leftUpperLeg", kicked, { from: [10 * DEG, 0, 0] })[0]).toBeCloseTo(85 * DEG, 12);
+  });
+
+  it("팔꿈치·무릎은 접는 각도로 제한하고, 이미 더 접혀 있었으면 거기까지 둔다", () => {
+    expect(dampStudioVrmJointFold("hand", 120 * DEG, 0)).toBeCloseTo(120 * DEG, 12);
+    const deep = dampStudioVrmJointFold("hand", 170 * DEG, 0) / DEG;
+    expect(deep).toBeGreaterThan(135);
+    expect(deep).toBeLessThan(155);
+    expect(dampStudioVrmJointFold("hand", 170 * DEG, 0, 0)).toBeCloseTo(155 * DEG, 12);
+    expect(dampStudioVrmJointFold("foot", 170 * DEG, 160 * DEG)).toBeCloseTo(160 * DEG, 12);
+    // 접는 범위가 좁은 체형은 일찍부터 뻑뻑해진다.
+    expect(dampStudioVrmJointFold("foot", 120 * DEG, 0, 0.6, 0.56)).toBeLessThan(110 * DEG);
   });
 });

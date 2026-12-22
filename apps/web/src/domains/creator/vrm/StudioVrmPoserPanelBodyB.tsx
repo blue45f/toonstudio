@@ -59,6 +59,7 @@ import {
   VrmColorControl,
 } from "./StudioVrmColorControl";
 import { DEFAULT_VRM_CUSTOM_COLORS } from "./StudioVrmPoserTypes";
+import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import {
   StudioVrmCostumePresetVisual,
   StudioVrmWardrobeItemVisual,
@@ -833,6 +834,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                   {(() => {
                     const cat = BONE_CATEGORIES.find((c) => c.id === activeCategory);
                     if (!cat) return null;
+                    const modelFacesBack = vrmBonesFaceBack(vrm);
                     return cat.bones.map((boneName) => {
                       const label = BONE_LABELS[boneName] || boneName;
                       const isFinger = POSER_FINGER_BONES.includes(boneName);
@@ -844,7 +846,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       const yDeg = Math.round(THREE.MathUtils.radToDeg(yRad));
                       const zDeg = Math.round(THREE.MathUtils.radToDeg(zRad));
                       const locked = lockedPoseBones.includes(boneName);
-                      const jointLimit = getStudioVrmJointLimit(boneName);
+                      const jointLimit = getStudioVrmJointLimit(boneName, { modelFacesBack });
                       const axisBounds = jointLimitsEnabled
                         ? [jointLimit.x, jointLimit.y, jointLimit.z].map((axis) => ({
                             min: Math.ceil(THREE.MathUtils.radToDeg(axis.hardMin)),

@@ -82,4 +82,12 @@ describe("VRM joint limit proximity (해부학 한계 경고 판정)", () => {
     expect(evaluateStudioVrmJointLimitProximity("head", [Number.NaN, "x", null])).toBeNull();
     expect(evaluateStudioVrmJointLimitProximity("unknown-bone", [d(170), 0, 0])).not.toBeNull();
   });
+
+  it("관절이 -Z를 앞으로 보는 캐릭터에서는 무릎을 접는 쪽이 반대다", () => {
+    const folded = [d(-140), 0, 0];
+    expect(evaluateStudioVrmJointLimitProximity("leftLowerLeg", folded, undefined, true)?.softExcessProgress).toBeCloseTo(0.4, 6);
+    expect(evaluateStudioVrmJointLimitProximity("leftLowerLeg", [d(-90), 0, 0], "neutral", true)).toBeNull();
+    expect(evaluateStudioVrmJointLimitProximity("leftLowerLeg", [d(-90), 0, 0], "neutral")?.severity).toBe("at");
+    expect(Object.keys(buildStudioVrmJointLimitProximityMap({ leftLowerLeg: { rotation: folded } }, "neutral", true))).toEqual(["leftLowerLeg"]);
+  });
 });

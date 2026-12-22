@@ -28,7 +28,6 @@ import {
 import {
   applyStudioVrmRotationPose,
   categoryForStudioVrmJointHandle,
-  createStudioVrmIkPole,
   extractStudioVrmFingerRotations,
 } from "./studio-vrm-poser-helpers";
 import {
@@ -60,6 +59,7 @@ import {
 import {
   normalizeVrmSceneForwardAxis,
   resolveVrmForwardAxisFromVrm,
+  vrmBonesFaceBack,
   type NormalizeVrmSceneForwardResult,
   type VrmForwardAxisResolution,
 } from "./vrm-forward-axis-normalizer";
@@ -262,17 +262,6 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
           translations: cloneStudioVrmPoseTranslations(poseTranslations),
         },
         targetWorld: targetWorld.clone(),
-        poleWorld: poleWorldOverride ?? (() => {
-          const persistedPole = ikConstraints.find((constraint: StudioVrmIkConstraint) => (
-            constraint.effector === effector && constraint.enabled
-          ))?.pole;
-          const worldPole = persistedPole
-            ? studioVrmSceneLocalPointToWorld(coordinateScene, persistedPole)
-            : null;
-          return worldPole
-            ? new THREE.Vector3(worldPole[0], worldPole[1], worldPole[2])
-            : createStudioVrmIkPole(currentVrm, effector);
-        })(),
         latest: null,
       };
       jointIkTransactionRef.current = transaction;
@@ -280,7 +269,6 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
       // 매 move를 직전 preview가 아닌 같은 시작 자세에서 다시 풀어 누적 오차와 관절 뒤집힘을 막는다.
       applyStudioVrmRotationPose(currentVrm, transaction.baseline, bodyScale);
       transaction.targetWorld.copy(targetWorld);
-      if (poleWorldOverride) transaction.poleWorld = poleWorldOverride;
     }
 
     const lockedTargets: Array<{
@@ -323,7 +311,10 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
           primary: {
             effector,
             targetWorld,
-            poleWorld: transaction.poleWorld,
+            // 손·발을 끌 때는 기준점을 주지 않는다. 팔꿈치·무릎이 나온 방향이 팔다리를 따라간다.
+            poleWorld: poleWorldOverride,
+            // 바닥에 붙인 발은 닿지 않는 곳으로 끌어도 떠서는 안 된다.
+            mayStopShort: !(footPlantEnabled && chain.kind === "foot"),
           },
           baseTranslations: transaction.baseline.translations,
           jointProfile: rigJointProfile,
@@ -337,7 +328,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
       : solveStudioVrmUserIk(currentVrm, {
           effector,
           targetWorld,
-          poleWorld: transaction.poleWorld,
+          poleWorld: poleWorldOverride,
           jointProfile: rigJointProfile,
           fullBodyIk: false,
           footPlant: false,
@@ -360,18 +351,22 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
     const anatomicalGuard = clampVrmPoseAnatomicalJoints(result.bones, {
       clampAllHumanoidBones: false,
       untouchedBones: transaction.baseline.bones,
+      solvedByIk: { modelFacesBack: vrmBonesFaceBack(currentVrm) },
     });
     const guardedResult = anatomicalGuard.wasClamped
       ? { ...result, bones: anatomicalGuard.bones, limited: true }
       : result;
 
     transaction.latest = guardedResult;
+    transaction.poleWorld = poleWorldOverride ?? new THREE.Vector3(...guardedResult.poleWorld);
     applyStudioVrmRotationPose(currentVrm, {
       ...guardedResult,
       translations: "translations" in guardedResult
         ? guardedResult.translations
         : transaction.baseline.translations,
     }, bodyScale);
+    // 닿지 않는 곳까지 끌었으면 손·발이 멈춘 자리를 고정점으로 남긴다. 끈 곳에 남기면 다른 손을 끌거나 자세를 다듬을 수 없다.
+    currentVrm.humanoid.getNormalizedBoneNode(effector)?.getWorldPosition(transaction.targetWorld);
     setJointHandleStatus(
       "constraints" in guardedResult
         ? guardedResult.constraints.length > 1
@@ -433,19 +428,11 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
     const nextTranslations = "translations" in result
       ? result.translations
       : transaction.baseline.translations;
-    const persistedTargetWorld = "constraints" in result
-      ? result.constraints.find(
-          (constraint: { effector: StudioVrmIkEffectorBone; targetWorld: readonly [number, number, number] }) =>
-            constraint.effector === effector,
-        )?.targetWorld
-      : ([
-          transaction.targetWorld.x,
-          transaction.targetWorld.y,
-          transaction.targetWorld.z,
-        ] as const);
-    const targetLocal = persistedTargetWorld
-      ? studioVrmWorldPointToSceneLocal(transaction.coordinateScene, persistedTargetWorld)
-      : null;
+    const targetLocal = studioVrmWorldPointToSceneLocal(transaction.coordinateScene, [
+      transaction.targetWorld.x,
+      transaction.targetWorld.y,
+      transaction.targetWorld.z,
+    ]);
     const poleLocal = transaction.poleWorld
       ? studioVrmWorldPointToSceneLocal(transaction.coordinateScene, transaction.poleWorld)
       : null;

@@ -9,6 +9,8 @@ import {
   bakeStudioVrmRuntimePose,
   canonicalizeStudioVrmPoseAngle,
   isSameStudioVrmRotation,
+  limitStudioVrmBakedRotation,
+  limitStudioVrmControlQuaternion,
   restoreStudioVrmBakedPose,
   restoreStudioVrmBakedRotation,
   studioVrmControlQuaternion,
@@ -169,5 +171,49 @@ describe("VRM runtime pose bake", () => {
     }, ["head", "neck"]);
 
     expect(baked).toEqual({ bones: {}, yOffset: 0 });
+  });
+
+  describe("조절 각도에 거는 한계", () => {
+    const deg = Math.PI / 180;
+    const arm = (x: number, y: number, z: number) => studioVrmControlQuaternion("leftUpperArm", [x * deg, y * deg, z * deg]);
+    /** 축마다 ±`most`까지만 허락한다. `from`이 더 나가 있으면 거기까지 허락한다. */
+    const limitTo = (most: number) => (rotation: Vec3, from?: Vec3): Vec3 => {
+      const axis = (index: 0 | 1 | 2) => {
+        const start = from?.[index] ?? 0;
+        return Math.max(Math.min(-most * deg, start), Math.min(Math.max(most * deg, start), rotation[index]));
+      };
+      return [axis(0), axis(1), axis(2)];
+    };
+    const rest = new THREE.Quaternion();
+
+    it("같은 자세를 적는 두 각도 가운데 덜 걸리는 쪽을 쓴다", () => {
+      // X로 120° 돌린 팔은 (60°, 180°, 180°)로도 적힌다. 읽어 온 각도는 뒤쪽이라 Y·Z가 모두 한계 밖이다.
+      const raised = arm(60, 180, 180);
+      expect(limitStudioVrmControlQuaternion("leftUpperArm", raised, rest, limitTo(130))).toEqual({ quaternion: raised, cutTo: null });
+      const cut = limitStudioVrmControlQuaternion("leftUpperArm", raised, rest, limitTo(100))!;
+      expect(cut.quaternion.angleTo(arm(100, 0, 0))).toBeLessThan(1e-6);
+      expect(cut.cutTo![0]).toBeCloseTo(100 * deg, 9);
+      expect(limitStudioVrmControlQuaternion("leftUpperArm", raised, rest, () => null)).toBeNull();
+
+      const xyz = (quaternion: THREE.Quaternion): Vec3 => {
+        const { x, y, z } = new THREE.Euler().setFromQuaternion(quaternion, "XYZ");
+        return [x, y, z];
+      };
+      expect(limitStudioVrmBakedRotation("leftUpperArm", xyz(raised), [0, 0, 0], limitTo(130))).toBeNull();
+      const baked = limitStudioVrmBakedRotation("leftUpperArm", xyz(raised), [0, 0, 0], limitTo(100))!;
+      expect(new THREE.Quaternion().setFromEuler(new THREE.Euler(...baked.rotation, "XYZ")).angleTo(cut.quaternion)).toBeLessThan(1e-6);
+      expect(baked.cutTo).toEqual(cut.cutTo);
+    });
+
+    it("평범한 자세에서 시작하면 어느 쪽으로 돌려도 한계에 걸린다", () => {
+      for (const [x, y, z] of [[70, 0, 0], [-70, 0, 0], [0, 70, 0], [0, -70, 0], [0, 0, 70], [0, 0, -70]] as const) {
+        const { quaternion } = limitStudioVrmControlQuaternion("leftUpperArm", arm(x, y, z), rest, limitTo(40))!;
+        expect(quaternion.angleTo(rest) / deg, `${x},${y},${z}`).toBeCloseTo(40, 4);
+      }
+      // 이미 한계를 넘어 있던 축은 거기까지 그대로 둔다.
+      const { cutTo } = limitStudioVrmControlQuaternion("leftUpperArm", arm(0, 0, 60), arm(0, 0, 60), limitTo(40))!;
+      expect(cutTo).toBeNull();
+      expect(limitStudioVrmControlQuaternion("leftUpperArm", arm(0, 0, 75), arm(0, 0, 60), limitTo(40))!.cutTo![2]).toBeCloseTo(60 * deg, 9);
+    });
   });
 });

@@ -581,6 +581,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     if (!vrm) return;
     const straightenedBones = straightenStudioVrmUpperBody(customBones);
     const before = captureFullState();
+    // 몸통을 0°로 되돌릴 뿐이라 한계를 넘을 일이 없다. 한계를 걸면 건드리지 않은 팔다리가 잘린다.
     const plan = createStudioVrmPoseApplyPlan({
       currentBones: customBones,
       currentFingerEdits: fingerEdits,
@@ -591,13 +592,6 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         if (!humanoid) return true;
         return Boolean(humanoid.getNormalizedBoneNode(bone));
       },
-      clampRotation: jointLimitsEnabled
-        ? (bone, axisIndex, radians) => d(clampStudioVrmJointDegrees(
-            bone,
-            axisIndex,
-            THREE.MathUtils.radToDeg(radians),
-          ))
-        : undefined,
     });
     const after = serializeFullVrmState({
       ...before,
@@ -642,6 +636,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const naturalized = naturalizeStudioVrmPose({
       bones: restoreStudioVrmBakedPose(baked.bones, customBones),
       lockedBones: lockedPoseBones,
+      modelFacesBack: vrmBonesFaceBack(currentVrm),
     });
     if (naturalized.changedBones.length === 0) {
       const suffix = naturalized.skippedInvalid.length > 0
@@ -661,13 +656,6 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         const humanoid = currentVrm.humanoid;
         return Boolean(humanoid?.getNormalizedBoneNode(bone));
       },
-      clampRotation: jointLimitsEnabled
-        ? (bone, axisIndex, radiansValue) => d(clampStudioVrmJointDegrees(
-            bone,
-            axisIndex,
-            THREE.MathUtils.radToDeg(radiansValue),
-          ))
-        : undefined,
     });
     const after = serializeFullVrmState({
       ...before,
@@ -946,7 +934,10 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         value + THREE.MathUtils.degToRad(deltaDegrees[index] ?? 0)
       )) as [number, number, number];
       const nextRotation = jointLimitsEnabled
-        ? clampStudioVrmJointRotation(boneName, requestedRotation)
+        ? clampStudioVrmJointRotation(boneName, requestedRotation, {
+            modelFacesBack: vrmBonesFaceBack(currentVrm),
+            from: transaction.baselineRotation,
+          })
         : requestedRotation;
       const nextBones: PoseBoneMap = {
         ...transaction.baselineBones,
@@ -1174,6 +1165,8 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
 
     const nextBones: PoseBoneMap = { ...transaction.before.bones };
     const solvedBones = restoreStudioVrmBakedPose(baked.bones, transaction.before.bones);
+    const startBones = restoreStudioVrmBakedPose(transaction.baseline.bones, transaction.before.bones);
+    const modelFacesBack = vrmBonesFaceBack(currentVrm);
     for (const chainBone of transaction.chain) {
       const rotation = solvedBones[chainBone]?.rotation;
       if (!rotation) {
@@ -1182,7 +1175,10 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       }
       nextBones[chainBone] = {
         rotation: jointLimitsEnabled
-          ? clampStudioVrmJointRotation(chainBone, rotation)
+          ? clampStudioVrmJointRotation(chainBone, rotation, {
+              modelFacesBack,
+              from: startBones[chainBone]?.rotation,
+            })
           : [...rotation] as [number, number, number],
       };
     }
@@ -1248,12 +1244,15 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const baked = bakeStudioVrmRuntimePose(vrm, STUDIO_VRM_DIRECT_EDIT_BONES);
     setCustomBones((prev: PoseBoneMap) => {
       const base = baked ? restoreStudioVrmBakedPose(baked.bones, prev) : prev;
-      const current = [...getPoseBoneRotation(base[key])] as [number, number, number];
+      const from = getPoseBoneRotation(base[key]);
+      const current = [...from] as [number, number, number];
       current[axisIndex] = radians;
       return {
         ...base,
         [key]: {
-          rotation: jointLimitsEnabled ? clampStudioVrmJointRotation(key, current) : current,
+          rotation: jointLimitsEnabled
+            ? clampStudioVrmJointRotation(key, current, { modelFacesBack: vrmBonesFaceBack(vrm), from })
+            : current,
         },
       };
     });
