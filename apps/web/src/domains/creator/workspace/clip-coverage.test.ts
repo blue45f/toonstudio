@@ -82,7 +82,9 @@ describe("클리핑의 기준이 덮는 모양", () => {
       { kind: "shape", shape: { points: [0, 0, 2, 0, 2, 1, 0, 1], color: "#000000", opacity: 0.5 } },
       { kind: "ink", ink: { x: [5], y: [0.5], radius: [2] }, color: "#000000", opacity: 1 },
     ];
+    const picture: ClipArtPiece = { kind: "picture", picture: { x: 6, y: 0, pixel: 1, width: 2, height: 1, data: Uint8Array.of(9, 9, 9, 255, 9, 9, 9, 128) }, opacity: 0.5 };
     const vector = bar(1, 7, 8, { kind: "vector", mask: maskOf(0, 6) });
+    expect(await around([clipped(), { ...vector, mask: null }], { artOf: (index) => (index === 1 ? [picture] : undefined) })).toBe("00000052");
     expect(await around([clipped(), vector], { artOf: (index) => (index === 1 ? art : undefined) })).toBe("55099900");
     expect(await around([clipped(), { ...vector, mask: null }])).toBe("00000009");
   });
