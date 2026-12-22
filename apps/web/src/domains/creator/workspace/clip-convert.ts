@@ -141,6 +141,8 @@ export async function convertClipDocumentToStudioElements(
   const elements: El[] = [];
   /** Studio의 클리핑으로 이을 수 있는 묶음. 기준에서 요소가 하나만 나왔고 그 위에 클리핑된 요소만 쌓였을 때만 있다. */
   let clipRun: ClipRun | null = null;
+  /** 클리핑된 레이어를 따로 얹었다고 알린 기준. */
+  const spreadBases = new Set<number>();
   // `metadata()`는 한 레이어에서 여러 번 불릴 수 있어(픽셀 폴백 등) 합성 모드의
   // 안내를 레이어당 한 번만 기록한다.
   const blendModeReported = new Set<number>();
@@ -175,9 +177,17 @@ export async function convertClipDocumentToStudioElements(
   };
   const composite = createClipComposite(document.layers);
 
+  /**
+   * 레이어의 요소들을 Studio의 클리핑으로 자를 수 있는지. Studio는 바로 아래로 이어진 클리핑 묶음의 맨 아래 요소 하나를 기준으로 삼고, 묶음을 CSP처럼
+   * 한 장으로 합쳐 기준의 합성 모드로 얹는다. 이렇게 자른 레이어는 기준을 가리는 폴더의 마스크와 불투명도까지 기준에서 물려받는다. `directly`면 기준
+   * 바로 위일 때만 참이다.
+   */
+  const canClip = (layer: ClipLayer, directly = false): boolean =>
+    clipRun !== null && layer.clipBase === clipRun.base && (!directly || clipRun.size === 0);
+
   /** 레이어를 얹는 법. `pixels`는 레이어를 그림으로 옮길 때 화면에 보이는 화소다. */
   const blendOf = (layer: ClipLayer, pixels?: Uint8Array): ClipBlendMode =>
-    clipBlendMode(composite.modeOf(layer), pixels === undefined ? undefined : { pixels, opacity: clipOwnOpacity(layer), isClipBase: coverage.isWithinBase(layer) });
+    clipBlendMode(composite.modeOf(layer, canClip(layer)), pixels === undefined ? undefined : { pixels, opacity: clipOwnOpacity(layer), isClipBase: coverage.isWithinBase(layer) });
 
   /** 레이어의 획·도형·글자에 쓸 색. 레이어 컬러와 표현색을 걸고, 얹는 법에 맞춘다. */
   const colorOf = (layer: ClipLayer): ((color: ClipRgb) => string) => {
@@ -224,19 +234,21 @@ export async function convertClipDocumentToStudioElements(
     pace,
   });
 
-  /**
-   * 레이어에서 나올 요소 `count`개를 Studio의 클리핑으로 자를 수 있는지. Studio는 같은 그룹에서 바로 아래로 이어진 클리핑 묶음의 맨 아래 요소 하나를
-   * 기준으로 삼는다. 이렇게 자른 레이어는 기준을 가리는 폴더의 마스크와 불투명도까지 기준에서 물려받는다. `directly`면 기준 바로 위일 때만 참이다.
-   */
-  const canClip = (layer: ClipLayer, count: number, directly = false): boolean =>
-    count === 1 && clipRun !== null && layer.clipBase === clipRun.base && (!directly || clipRun.size === 0);
-
   /** 레이어의 요소들을 앞에 쌓는다. */
   const place = (layer: ClipLayer, added: readonly El[]): void => {
     elements.push(...added);
     summary.converted += added.length;
-    if (added[0]?.clipBelow === true) clipRun = clipRun === null ? null : { ...clipRun, size: clipRun.size + 1 };
-    else if (added.length > 0) clipRun = added.length === 1 ? { base: layer.index, size: 0 } : null;
+    if (added.length === 0) return;
+    if (added[0]?.clipBelow === true) {
+      clipRun = clipRun === null ? null : { ...clipRun, size: clipRun.size + 1 };
+      return;
+    }
+    clipRun = added.length === 1 ? { base: layer.index, size: 0 } : null;
+    for (const base of layer.effectiveVisible && isClipLayerShown(document.layers, layer) ? composite.spreadBases(layer) : []) {
+      if (spreadBases.has(base.index)) continue;
+      spreadBases.add(base.index);
+      skip(base, "클리핑", "이 레이어에 클리핑한 레이어를 하나로 합치지 않고 따로 얹었어요. 이 레이어의 불투명도나 합성 모드 때문에 겹친 곳의 색이 원본과 다를 수 있어요.");
+    }
   };
 
   /** 클리핑의 기준은 있는데 그 모양을 몰라 자르지 못하면 알린다. */
@@ -327,7 +339,7 @@ export async function convertClipDocumentToStudioElements(
   /** 레이어의 저장된 그림을 이미지 요소로 쌓는다. 그림이 없으면 false다. */
   const placeImage = async (layer: ClipLayer): Promise<boolean> => {
     const notes = new Set<string>();
-    const clipBelow = canClip(layer, 1);
+    const clipBelow = canClip(layer);
     const image = await clipLayerImage(layer, images, notes, { coverOf: async () => (clipBelow ? null : coverOf(layer, true)), blendOf: (pixels) => blendOf(layer, pixels) });
     if (image === null) return false;
     for (const note of notes) skip(layer, "이미지", note);
@@ -383,10 +395,7 @@ export async function convertClipDocumentToStudioElements(
     }
     if (coverage.hidingFolders.has(layer.index)) skip(layer, "폴더", "폴더의 마스크와 클리핑은 폴더에 남지 않고, 안에 든 이미지마다 마스크로 나눠 적었어요.");
     if (layer.effectiveVisible && composite.isSpread(layer)) {
-      const isFolder = layer.kind === "folder" || layer.kind === "frame-folder";
-      skip(layer, isFolder ? "폴더" : "클리핑", isFolder
-        ? "폴더의 불투명도와 합성 모드는 안에 든 레이어마다 나눠 적용했어요. 레이어끼리 겹친 곳의 색이 원본과 다를 수 있어요."
-        : "이 레이어에 클리핑한 레이어를 하나로 합치지 않고 따로 얹었어요. 이 레이어의 불투명도나 합성 모드 때문에 겹친 곳의 색이 원본과 다를 수 있어요.");
+      skip(layer, "폴더", "폴더의 불투명도와 합성 모드는 안에 든 레이어마다 나눠 적용했어요. 레이어끼리 겹친 곳의 색이 원본과 다를 수 있어요.");
     }
     if (layer.drawColorEnabled && layer.effectiveVisible && layer.kind !== "paper") {
       const isFolder = layer.kind === "folder" || layer.kind === "frame-folder";
@@ -450,7 +459,7 @@ export async function convertClipDocumentToStudioElements(
         summary.skipped += 1;
       }
       // Studio의 보정은 바로 아래 요소 하나에만 클리핑된다. 기준 위에 다른 요소가 쌓였으면 기준의 모양을 마스크로 적어 묶음 전체를 보정한다.
-      const clipBelow = canClip(layer, 1, true);
+      const clipBelow = canClip(layer, true);
       const masked = layer.clipBase !== null && !clipBelow;
       const plane = multiplyClipPlanes(masked ? await coverage.surroundings(layer, true) : null, await coverage.ownMask(layer));
       if (masked) noteUnknownBase(layer, "색조 보정");
@@ -482,7 +491,7 @@ export async function convertClipDocumentToStudioElements(
       recolorClipPixels(painter.colors, clipLayerColors(document.layers, layer, "drawn"));
       const blend = blendOf(layer, painter.colors);
       applyClipBlendColors({ pixels: painter.colors, opacity: clipOwnOpacity(layer) }, blend.colors);
-      const clipBelow = canClip(layer, 1);
+      const clipBelow = canClip(layer);
       const plane = multiplyClipPlanes(clipBelow ? null : await coverage.surroundings(layer, true), await coverage.ownMask(layer));
       const { fields, note } = await clipFillArt(painter, { grid: coverage.grid, plane, scale, page: { width: pageWidth, height: pageHeight }, encodeRgba: options.encodeRgba });
       if (note !== null) skip(layer, "채움", note);
@@ -501,11 +510,9 @@ export async function convertClipDocumentToStudioElements(
         continue;
       }
       if (coverage.isWithinBase(layer)) arts.set(layer.index, [...art.art, ...art.bubbles.flatMap((bubble) => bubble.art)]);
-      const mask = isEmpty ? null : await coverage.ownMask(layer);
-      const under = (plane: ClipPlane | null) => (ring: readonly number[]): ClipRingVisibility => clipRingVisibility(ring, plane === null ? null : { grid: coverage.grid, plane });
-      const clipBelow = canClip(layer, countClipTextArt(splitClipBubbles(art, under(mask))));
-      const plane = clipBelow || isEmpty ? mask : multiplyClipPlanes(await coverage.surroundings(layer, true), mask);
-      const visibilityOf = under(plane);
+      const clipBelow = canClip(layer);
+      const plane = isEmpty ? null : multiplyClipPlanes(clipBelow ? null : await coverage.surroundings(layer, true), await coverage.ownMask(layer));
+      const visibilityOf = (ring: readonly number[]): ClipRingVisibility => clipRingVisibility(ring, plane === null ? null : { grid: coverage.grid, plane });
       const { art: pieces, bubbles, labels } = splitClipBubbles(art, visibilityOf);
       const covered = await coverArt(pieces, plane);
       const lettering = [...bubbles, ...labels].map(({ fields, ring }) => ({ fields, visibility: visibilityOf(ring) }));
@@ -530,11 +537,9 @@ export async function convertClipDocumentToStudioElements(
       if (lists.some((list) => list.truncated)) skip(layer, "벡터", "벡터 목록이 잘려 일부 획이 빠졌을 수 있어요.");
       const art = await clipVectorArt(lists, vectorContext(layer));
       if (coverage.isWithinBase(layer)) arts.set(layer.index, art.pieces);
-      const mask = art.pieces.length === 0 ? null : await coverage.ownMask(layer);
-      let covered = await layArt(layer, art.pieces, mask);
-      const clipBelow = canClip(layer, covered.pieces.length);
-      const outer = clipBelow || art.pieces.length === 0 ? null : await coverage.surroundings(layer, true);
-      if (outer !== null) covered = await layArt(layer, art.pieces, multiplyClipPlanes(outer, mask));
+      const clipBelow = canClip(layer);
+      const plane = art.pieces.length === 0 ? null : multiplyClipPlanes(clipBelow ? null : await coverage.surroundings(layer, true), await coverage.ownMask(layer));
+      const covered = await layArt(layer, art.pieces, plane);
       for (const note of [...art.notes, ...covered.notes]) skip(layer, "벡터", note);
       if (!clipBelow && art.pieces.length > 0) noteUnknownBase(layer, "벡터");
       place(layer, await artElements(covered.pieces, metadata(layer, clipBelow)));

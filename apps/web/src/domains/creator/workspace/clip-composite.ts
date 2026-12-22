@@ -1,8 +1,9 @@
 /**
  * `.clip` 폴더의 불투명도와 합성 모드를 안의 레이어에 나눠 준다.
  *
- * CSP는 폴더의 내용을 빈 그림에 따로 합친 뒤, 그 결과를 폴더의 불투명도와 합성 모드로 바탕에 얹는다. 클리핑 묶음도 기준과 함께 따로 합쳐 기준의 것으로
- * 얹는다. Studio의 그룹에는 불투명도도 합성 모드도 없고 요소마다 페이지에 바로 얹히므로, PSD 가져오기처럼 레이어마다 얹을 값을 구한다.
+ * CSP는 폴더의 내용을 빈 그림에 따로 합친 뒤, 그 결과를 폴더의 불투명도와 합성 모드로 바탕에 얹는다. Studio의 그룹에는 불투명도도 합성 모드도 없고
+ * 요소마다 페이지에 바로 얹히므로, PSD 가져오기처럼 레이어마다 얹을 값을 구한다. 클리핑 묶음도 CSP는 기준과 함께 따로 합쳐 기준의 불투명도와 합성
+ * 모드로 얹는다. Studio의 클리핑으로 이은 레이어는 화면도 그렇게 합치므로 자기 값만 쓰고, 잇지 못해 따로 얹는 레이어만 기준의 값을 나눠 받는다.
  *
  * - 불투명도는 바깥 폴더의 것을 모두 곱한다.
  * - 따로 합치는 폴더에서 맨 아래에 보이는 레이어는 섞일 바탕이 없으므로, 합성 모드를 일반으로 본다.
@@ -18,10 +19,12 @@ import { clipOwnOpacity } from "./clip-layer-color";
 export interface ClipComposite {
   /** 바깥 폴더의 것까지 곱한 불투명도. `own`은 레이어 자신의 불투명도다. */
   readonly opacityOf: (layer: ClipLayer, own: number) => number;
-  /** 얹을 때 쓸 CSP 합성 모드. 일반 합성이면 null이다. */
-  readonly modeOf: (layer: ClipLayer) => string | null;
-  /** 폴더나 클리핑 기준의 불투명도·합성 모드를 나눠 받은 레이어가 여럿이라, 겹친 곳이 원본과 다를 수 있는지. */
-  readonly isSpread: (layer: ClipLayer) => boolean;
+  /** 얹을 때 쓸 CSP 합성 모드. 일반 합성이면 null이다. `isRun`이면 Studio의 클리핑으로 기준에 이은 레이어로 본다. */
+  readonly modeOf: (layer: ClipLayer, isRun?: boolean) => string | null;
+  /** 폴더의 불투명도·합성 모드를 나눠 받은 레이어가 여럿이라, 겹친 곳이 원본과 다를 수 있는지. */
+  readonly isSpread: (folder: ClipLayer) => boolean;
+  /** 레이어를 기준과 한 장으로 합치지 않고 따로 얹으면 색이 달라질 수 있는 기준들. 기준의 불투명도나 합성 모드를 나눠 받기 때문이다. */
+  readonly spreadBases: (layer: ClipLayer) => readonly ClipLayer[];
 }
 
 /** 스스로 그리는 것이 없는 종류. */
@@ -40,8 +43,6 @@ export function createClipComposite(layers: readonly ClipLayer[]): ClipComposite
   /** 폴더마다, 켜면 맨 아래에 보일 레이어의 순번과 보일 레이어의 수. 폴더 자신의 숨김은 보지 않는다. */
   const lowest = new Map<number, number>();
   const drawn = new Map<number, number>();
-  /** 켜면 그 위에 클리핑된 레이어가 보일 기준. */
-  const clippedBases = new Set<number>();
   for (const layer of [...layers].reverse()) {
     if (layer.parentIndex !== null) ends[layer.parentIndex] = Math.max(ends[layer.parentIndex] ?? 0, ends[layer.index] ?? 0);
     if (!isDrawn(layer)) continue;
@@ -53,25 +54,26 @@ export function createClipComposite(layers: readonly ClipLayer[]): ClipComposite
         if (!overBase && !lowest.has(step.index)) lowest.set(step.index, layer.index);
       }
       if (!isClipLayerShown(layers, step)) break;
-      if (step.clipBase === null) continue;
-      overBase = true;
-      clippedBases.add(step.clipBase);
+      if (step.clipBase !== null) overBase = true;
     }
   }
 
   /** 레이어를 따로 합치는 가장 안쪽 폴더. */
   const isolatedFolder = (layer: ClipLayer): ClipLayer | undefined => clipEnclosingFolders(layers, layer).find(({ passThrough }) => !passThrough);
 
-  const modeOf = (layer: ClipLayer): string | null => {
+  const modeOf = (layer: ClipLayer, isRun = false): string | null => {
     const base = layer.clipBase === null ? undefined : layers[layer.clipBase];
     const folder = isolatedFolder(layer);
     if (hasOwnMode(layer)) {
       const hasBackdrop = base !== undefined || folder === undefined || (lowest.get(folder.index) ?? -1) >= (ends[layer.index] ?? 0);
       if (hasBackdrop) return layer.compositeMode;
     }
+    if (isRun) return null;
     const outer = base ?? folder;
     return outer === undefined ? null : modeOf(outer);
   };
+
+  const isPlain = (layer: ClipLayer): boolean => clipOwnOpacity(layer) >= 1 && !hasOwnMode(layer);
 
   return {
     opacityOf: (layer, own) => {
@@ -79,6 +81,10 @@ export function createClipComposite(layers: readonly ClipLayer[]): ClipComposite
       return outer < 1 ? Math.round(own * outer * 1000) / 1000 : own;
     },
     modeOf,
-    isSpread: (layer) => (clipOwnOpacity(layer) < 1 || hasOwnMode(layer)) && ((drawn.get(layer.index) ?? 0) > 1 || clippedBases.has(layer.index)),
+    isSpread: (folder) => !isPlain(folder) && (drawn.get(folder.index) ?? 0) > 1,
+    spreadBases: (layer) => [layer, ...clipEnclosingFolders(layers, layer)].flatMap(({ clipBase }) => {
+      const base = clipBase === null ? undefined : layers[clipBase];
+      return base === undefined || isPlain(base) ? [] : [base];
+    }),
   };
 }

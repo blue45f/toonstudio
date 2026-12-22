@@ -52,22 +52,36 @@ describe("클리핑된 레이어", () => {
     expect(summary(await convert([bar(0, 0, 8, onto(1)), folder]))).toEqual([["레이어 1", false, "1x1:0"]]);
   });
 
-  it("묶음에 요소가 여럿인 레이어가 끼면 그 위부터는 마스크로 적는다", async () => {
+  const reachOf = ({ points }: DrawEl): readonly [number, number] => {
+    const xs = points.filter((_value, index) => index % 2 === 0);
+    return [Math.min(...xs), Math.max(...xs)];
+  };
+
+  it("획이 여럿인 레이어가 끼어도 묶음을 이어 가고, 획을 자르지 않는다", async () => {
     const vector = clipLayer({ index: 1, kind: "vector", vector: vectorContent([line(0), line(0)]), ...onto(3) });
     const result = await convert([bar(0, 0, 8, onto(3)), vector, bar(2, 0, 8, onto(3)), bar(3, 2, 6)]);
-    expect(summary(result).map(([name, clipped, mask]) => [name, clipped, mask])).toEqual([
+    expect(summary(result)).toEqual([
       ["레이어 4", false, undefined],
       ["레이어 3", true, undefined],
-      ["레이어 2", false, undefined],
-      ["레이어 2", false, undefined],
-      ["레이어 1", false, "8x1:00999900"],
+      ["레이어 2", true, undefined],
+      ["레이어 2", true, undefined],
+      ["레이어 1", true, undefined],
     ]);
-    // 벡터의 선은 기준이 덮은 2~6에서만 남는다.
-    const [, , ...rest] = result.elements;
-    for (const stroke of rest.slice(0, 2) as readonly DrawEl[]) {
-      const xs = stroke.points.filter((_value, index) => index % 2 === 0);
-      expect(Math.min(...xs)).toBeGreaterThan(1.9);
-      expect(Math.max(...xs)).toBeLessThan(6.1);
+    expect((result.elements.slice(2, 4) as readonly DrawEl[]).map(reachOf)).toEqual([[0, 100], [0, 100]]);
+  });
+
+  it("그릴 것이 없는 레이어가 끼어도 묶음을 이어 간다", async () => {
+    const empty = clipLayer({ index: 1, kind: "vector", vector: vectorContent([]), ...onto(2) });
+    expect(summary(await convert([bar(0, 0, 8, onto(2)), empty, bar(2, 2, 6)]))).toEqual([["레이어 3", false, undefined], ["레이어 1", true, undefined]]);
+  });
+
+  it("기준에서 요소가 여럿 나오면 획은 기준이 덮은 곳만 남기고 이미지는 마스크로 적는다", async () => {
+    const vector = clipLayer({ index: 1, kind: "vector", vector: vectorContent([line(0), line(0)]), ...onto(2) });
+    const result = await convert([bar(0, 0, 8, onto(2)), vector, clipLayer({ index: 2, kind: "folder" }), bar(3, 2, 4, { parentIndex: 2 }), bar(4, 4, 6, { parentIndex: 2 })]);
+    expect(summary(result).slice(2)).toEqual([["레이어 2", false, undefined], ["레이어 2", false, undefined], ["레이어 1", false, "8x1:00999900"]]);
+    for (const [left, right] of (result.elements.slice(2, 4) as readonly DrawEl[]).map(reachOf)) {
+      expect(left).toBeGreaterThan(1.9);
+      expect(right).toBeLessThan(6.1);
     }
   });
 
@@ -92,14 +106,28 @@ describe("클리핑된 레이어", () => {
     expect(reasons(result)).toContain("클리핑의 기준이 된 레이어의 모양을 알 수 없어 자르지 않고 가져왔어요.");
   });
 
-  it("선이 하나인 벡터는 Studio의 클리핑으로, 자신의 마스크로 갈라지면 잘린 선으로 옮긴다", async () => {
-    const vector = (mask: ClipLayer["mask"]): ClipLayer => clipLayer({ index: 0, kind: "vector", vector: vectorContent([line(0)]), mask, ...onto(1) });
-    expect(summary(await convert([vector(null), bar(1, 2, 6)]))).toEqual([["레이어 2", false, undefined], ["레이어 1", true, undefined]]);
+  it("Studio의 클리핑으로 옮긴 벡터도 자신의 마스크로는 자른다", async () => {
     const holed = { extent: EXTENT, defaultValue: 255, values: Uint8Array.of(255, 255, 255, 0, 0, 255, 255, 255), storedBlocks: 1, enabled: true };
-    // 가운데가 가려져 둘로 나뉘면 하나하나를 기준의 모양으로 자른다.
-    const split = await convert([vector(holed), bar(1, 1, 7)]);
-    expect(split.elements.slice(1).every((element) => element.type === "draw" && element.clipBelow === undefined)).toBe(true);
-    expect(split.elements).toHaveLength(3);
+    const vector = clipLayer({ index: 0, kind: "vector", vector: vectorContent([line(0)]), mask: holed, ...onto(1) });
+    // 가운데가 가려져 둘로 나뉜다. 기준(1~7)으로는 자르지 않는다.
+    const split = await convert([vector, bar(1, 1, 7)]);
+    expect(summary(split)).toEqual([["레이어 2", false, undefined], ["레이어 1", true, undefined], ["레이어 1", true, undefined]]);
+    const [left, right] = (split.elements.slice(1) as readonly DrawEl[]).map(reachOf);
+    expect(left?.[0]).toBe(0);
+    expect(right?.[1]).toBe(100);
+  });
+
+  it("Studio의 클리핑으로 이은 획은 기준의 합성 모드 때문에 색을 뒤집지 않는다", async () => {
+    const vector = (clipBase: number): ClipLayer => clipLayer({ index: 0, kind: "vector", vector: vectorContent([{ ...line(0), mainColor: { r: 255, g: 0, b: 0 } }]), ...onto(clipBase) });
+    const strokeOf = ({ elements }: StudioClipConvertResult) => {
+      const { stroke, blendMode, clipBelow } = elements.at(-1) as DrawEl;
+      return { stroke, blendMode, clipBelow };
+    };
+    const subtract = { compositeMode: "subtract" } as const;
+    expect(strokeOf(await convert([vector(1), bar(1, 0, 8, subtract)]))).toEqual({ stroke: "#ff0000", blendMode: undefined, clipBelow: true });
+    // 폴더가 기준이면 따로 얹으므로 폴더의 합성 모드를 나눠 받는다.
+    expect(strokeOf(await convert([vector(1), clipLayer({ index: 1, kind: "folder", ...subtract }), bar(2, 0, 8, { parentIndex: 1 })])))
+      .toEqual({ stroke: "#00ffff", blendMode: "multiply", clipBelow: undefined });
   });
 });
 
@@ -183,11 +211,24 @@ describe("폴더의 불투명도와 합성 모드", () => {
     expect(composites(baked)).toEqual([["레이어 5", 0.4, undefined], ["레이어 3", 0.4, undefined], ["레이어 2", 0.4, undefined]]);
   });
 
-  it("불투명도나 합성 모드가 있는 기준에 클리핑한 레이어가 보이면 알린다", async () => {
+  it("Studio의 클리핑으로 이은 레이어는 기준의 합성 모드를 다시 적지 않는다. 화면이 묶음째 기준의 합성 모드로 얹는다", async () => {
+    const result = await convert([bar(0, 0, 8, onto(1)), bar(1, 0, 8, { compositeMode: "overlay", opacity: 0.5 })]);
+    expect(composites(result)).toEqual([["레이어 2", 0.5, "overlay"], ["레이어 1", undefined, undefined]]);
+    expect(result.skipped).toEqual([]);
+  });
+
+  it("불투명도나 합성 모드가 있는 기준에 클리핑한 레이어를 따로 얹으면 기준마다 한 번 알린다", async () => {
     const note = "이 레이어에 클리핑한 레이어를 하나로 합치지 않고 따로 얹었어요. 이 레이어의 불투명도나 합성 모드 때문에 겹친 곳의 색이 원본과 다를 수 있어요.";
-    const result = await convert([bar(0, 0, 8, onto(1)), bar(1, 0, 8, { compositeMode: "overlay" })]);
-    expect(composites(result)).toEqual([["레이어 2", undefined, "overlay"], ["레이어 1", undefined, "overlay"]]);
-    expect(result.skipped).toEqual([{ layerName: "레이어 2", kind: "클리핑", reason: note }]);
+    const run = (base: Partial<ClipLayer>, top: Partial<ClipLayer> = {}) =>
+      convert([bar(0, 0, 8, { ...onto(2), ...top }), bar(1, 0, 8, { ...onto(2), ...top }), clipLayer({ index: 2, kind: "folder", ...base }), bar(3, 0, 8, { parentIndex: 2 })]);
+    const result = await run({ compositeMode: "overlay" });
+    expect(composites(result)).toEqual([["레이어 4", undefined, "overlay"], ["레이어 2", undefined, "overlay"], ["레이어 1", undefined, "overlay"]]);
+    expect(result.skipped.filter(({ kind }) => kind === "클리핑")).toEqual([{ layerName: "레이어 3", kind: "클리핑", reason: note }]);
+    expect(reasons(await run({ opacity: 0.5 }))).toContain(note);
+    expect(reasons(await run({}))).not.toContain(note);
+    expect(reasons(await run({ opacity: 0.5 }, { visible: false }))).not.toContain(note);
+    expect(reasons(await run({ opacity: 0.5 }, { effectiveVisible: false }))).not.toContain(note);
+    expect(reasons(await run({ opacity: 0.5 }, { timelineHidden: true }))).not.toContain(note);
   });
 
   it("Studio에 없는 폴더의 합성 모드는 받은 레이어마다 알린다", async () => {

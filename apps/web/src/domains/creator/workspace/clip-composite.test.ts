@@ -7,7 +7,10 @@ const raster = (index: number, partial: Partial<ClipLayer> = {}): ClipLayer => c
 const folder = (index: number, partial: Partial<ClipLayer> = {}): ClipLayer => clipLayer({ index, kind: "folder", ...partial });
 const passing = { compositeMode: "pass-through", passThrough: true } as const;
 const inside = (parentIndex: number, partial: Partial<ClipLayer> = {}): Partial<ClipLayer> => ({ parentIndex, ...partial });
-const modes = (layers: readonly ClipLayer[]): readonly (string | null)[] => layers.map(createClipComposite(layers).modeOf);
+const modes = (layers: readonly ClipLayer[], isRun = false): readonly (string | null)[] => {
+  const { modeOf } = createClipComposite(layers);
+  return layers.map((layer) => modeOf(layer, isRun));
+};
 const opacities = (layers: readonly ClipLayer[]): readonly number[] => {
   const { opacityOf } = createClipComposite(layers);
   return layers.map((layer) => opacityOf(layer, layer.opacity));
@@ -85,9 +88,15 @@ describe("합성 모드", () => {
     const clippedFolder = [folder(0), folder(1, onto(3, { compositeMode: "overlay" })), raster(2, inside(1, { compositeMode: "screen" })), folder(3, inside(0))];
     expect(modes(clippedFolder)).toEqual([null, "overlay", "overlay", null]);
   });
+
+  it("Studio의 클리핑으로 이은 레이어는 기준의 합성 모드를 받지 않고 자기 것만 쓴다", () => {
+    const run = [raster(0, { clipToBelow: true, clipBase: 2 }), raster(1, { clipToBelow: true, clipBase: 2, compositeMode: "screen" }), raster(2, { compositeMode: "multiply" })];
+    expect(modes(run, true)).toEqual([null, "screen", "multiply"]);
+    expect(modes(run)).toEqual(["multiply", "screen", "multiply"]);
+  });
 });
 
-describe("나눠 받은 레이어가 여럿인 폴더와 기준", () => {
+describe("원본과 겹친 색이 다를 수 있는 폴더와 기준", () => {
   it("불투명도나 합성 모드가 있고 보이는 레이어가 둘 이상인 폴더만 고른다", () => {
     const two = (partial: Partial<ClipLayer>, second: Partial<ClipLayer> = {}): readonly number[] =>
       spread([folder(0, partial), raster(1, inside(0)), folder(2, inside(0)), raster(3, inside(2, second))]);
@@ -99,12 +108,15 @@ describe("나눠 받은 레이어가 여럿인 폴더와 기준", () => {
     expect(two({ opacity: 0.5 }, { storedBlocks: 0 })).toEqual([]);
   });
 
-  it("클리핑된 레이어가 보이는 기준도 고른다", () => {
-    const run = (base: Partial<ClipLayer>, top: Partial<ClipLayer> = {}): readonly number[] => spread([raster(0, { clipToBelow: true, clipBase: 1, ...top }), raster(1, base)]);
-    expect(run({ opacity: 0.5 })).toEqual([1]);
-    expect(run({ compositeMode: "multiply" })).toEqual([1]);
-    expect(run({})).toEqual([]);
-    expect(run({ opacity: 0.5 }, { visible: false })).toEqual([]);
-    expect(run({ opacity: 0.5 }, { clipBase: null })).toEqual([]);
+  it("레이어와 바깥 폴더가 클리핑된 기준 가운데 불투명도나 합성 모드가 있는 것을 고른다", () => {
+    const bases = (first: Partial<ClipLayer>, second: Partial<ClipLayer>, clipBase: number | null = 2): readonly number[] => {
+      const layers = [folder(0, { clipToBelow: true, clipBase: 3 }), raster(1, inside(0, { clipToBelow: true, clipBase })), raster(2, inside(0, first)), raster(3, second)];
+      return createClipComposite(layers).spreadBases(layers[1]!).map(({ index }) => index);
+    };
+    expect(bases({ opacity: 0.5 }, {})).toEqual([2]);
+    expect(bases({}, { compositeMode: "multiply" })).toEqual([3]);
+    expect(bases({ compositeMode: "screen" }, { opacity: 0.5 })).toEqual([2, 3]);
+    expect(bases({ opacity: 0.5 }, {}, null)).toEqual([]);
+    expect(bases({}, {})).toEqual([]);
   });
 });
