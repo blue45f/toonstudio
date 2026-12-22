@@ -44,12 +44,12 @@ describe("목록 이어하기 읽기 캐시", () => {
     const first = store.resolve(projects[0]);
     const second = store.resolve(projects[1]);
     for (const [pageId, zoom] of [["page-2", 1.25], ["page-3", 1.5]] as const) {
-      writeStudioExactResumeContext(window.localStorage, { projectId: projects[0].id, documentId: documents[0].id, workspace: "comic", pageId, zoom, updatedAt: DATE }, window);
+      writeStudioExactResumeContext(window.localStorage, { projectId: projects[0].id, documentId: documents[0].id, workspace: "comic", pageId, zoom, selectedElementIds: [pageId], updatedAt: DATE }, window);
     }
     await Promise.resolve();
     expect(notify).toHaveBeenCalledTimes(1);
     expect(store.resolve(projects[0])).not.toBe(first);
-    expect(store.resolve(projects[0])).toMatchObject({ documentId: documents[0].id, exact: true, summary: "최근 페이지 · 확대 150%" });
+    expect(store.resolve(projects[0])).toMatchObject({ documentId: documents[0].id, exact: true, summary: `${documents[0].title} · 선택 1개` });
     expect(store.resolve(projects[0]).summary).not.toMatch(/page-[23]/u);
     expect(readStudioExactResumeContext(window.localStorage, projects[0].id, documents[0].id)).toMatchObject({ pageId: "page-3", zoom: 1.5 });
     expect(store.resolve(projects[1])).toBe(second);
@@ -96,7 +96,7 @@ describe("목록 이어하기 읽기 캐시", () => {
     store.resolve(projects[0]);
     writeStudioExactResumeContext(window.localStorage, { projectId: projects[0].id, documentId: documents[0].id, workspace: "comic", pageId: "page-gap", selectedElementIds: ["panel-kept"], updatedAt: DATE });
     detachments.push(store.subscribe(vi.fn()));
-    expect(store.resolve(projects[0])).toMatchObject({ documentId: documents[0].id, exact: true, summary: "최근 페이지 · 확대 100% · 선택 1개" });
+    expect(store.resolve(projects[0])).toMatchObject({ documentId: documents[0].id, exact: true, summary: `${documents[0].title} · 선택 1개` });
     expect(store.resolve(projects[0]).summary).not.toContain("page-gap");
     expect(readStudioExactResumeContext(window.localStorage, projects[0].id, documents[0].id)).toMatchObject({ pageId: "page-gap", selectedElementIds: ["panel-kept"] });
     const unavailable = createStudioProjectLibraryResumeCache({ projects, locale: "ko", readStorage: () => { throw new Error("합성 저장소 접근 실패"); } });

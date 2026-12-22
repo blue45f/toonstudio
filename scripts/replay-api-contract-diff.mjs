@@ -3,7 +3,7 @@
 // Replay: node scripts/replay-api-contract-diff.mjs --nest URL --rust URL --cases FILE [--smoke]
 // FILE (or - for stdin) is an ordered array. Copy inventory entries, substitute path
 // parameters in `path` (leave `route` unchanged), add headers, body or bodyBase64,
-// expectedStatus, or Socket.IO auth, payload, setup events and optional replyEvent.
+// expectedStatus, SSE eventTypes, or Socket.IO auth, payload, setup events and optional replyEvent.
 // Only use isolated disposable databases: both sides receive the same mutations.
 // CI seed jobs supply NEST_PG17_SEED_SHA256 and RUST_PG17_SEED_SHA256 separately.
 import { createHash } from 'node:crypto';
@@ -54,7 +54,7 @@ async function inventory() {
           if (name === 'SubscribeMessage') {
             const event = events.get(arg.getText()) ?? literal(arg);
             entries.push({ module, method: 'WS', event });
-          } else if (root && /^(Get|Head|Post|Put|Delete|Patch|Options|All)$/.test(name)) {
+          } else if (root && /^(Get|Head|Post|Put|Delete|Patch|Options|All|Sse)$/.test(name)) {
             const route = `/api/${literal(root[1])}/${literal(arg)}`.replace(/\/+/g, '/').replace(/\/$/, '');
             entries.push({ module, method: name.toUpperCase(), route, path: route });
           }
@@ -64,8 +64,9 @@ async function inventory() {
   }
   const modules = new Set(entries.map(e => e.module));
   const ws = entries.filter(e => e.method === 'WS').length;
-  console.error(`inventory: ${modules.size} modules, ${entries.length - ws} HTTP, ${ws} WS`);
-  check(modules.size >= 61 && ws >= 25 && entries.length - ws >= 1043, 'Incomplete controller inventory');
+  const sse = entries.filter(e => e.method === 'SSE').length;
+  console.error(`inventory: ${modules.size} modules, ${entries.length - ws - sse} HTTP, ${ws} WS, ${sse} SSE`);
+  check(modules.size >= 61 && ws >= 25 && sse >= 1 && entries.length - ws - sse >= 1043, 'Incomplete controller inventory');
   check(new Set(entries.map(key)).size === entries.length, 'Ambiguous controller entries');
   return entries;
 }
@@ -103,6 +104,10 @@ async function http(base, c) {
   const data = Buffer.from(await res.arrayBuffer());
   const payload = !data.length ? null : /[/+]json$/.test(mime)
     ? shape(JSON.parse(data.toString('utf8'))) : createHash('sha256').update(data).digest('hex');
+  return responseContract(res, mime, payload);
+}
+
+function responseContract(res, mime, payload) {
   const cookies = res.headers.getSetCookie().map(v => v.split(';').map((part, i) => {
     const [name, arg] = part.trim().split('=');
     return !i || /^(expires|max-age)$/i.test(name) ? name : [name.toLowerCase(), arg];
@@ -110,6 +115,73 @@ async function http(base, c) {
   const contractHeaders = ['location', 'cache-control', 'allow', 'www-authenticate', 'content-disposition']
     .map(name => res.headers.get(name));
   return { status: res.status, mime, contractHeaders, cookies, payload };
+}
+
+// EOF까지 기다리면 긴 스트림이 시간을 초과한다. 지정한 첫 프레임을 순서대로
+// 비교하고 즉시 취소한다. 주석·빈 줄은 프레임 수에 넣지 않고, 데이터 크기도 제한한다.
+async function eventStream(base, c) {
+  const headers = new Headers(c.headers);
+  headers.set('accept', 'text/event-stream');
+  const res = await fetch(base + c.path, { method: 'GET', headers, redirect: 'manual',
+    signal: AbortSignal.timeout(timeout) });
+  const mime = res.headers.get('content-type')?.split(';')[0].toLowerCase() ?? '';
+  if (!res.ok) {
+    const body = await res.text();
+    const payload = !body ? null : /[/+]json$/.test(mime) ? shape(JSON.parse(body)) : body;
+    return responseContract(res, mime, payload);
+  }
+  check(mime === 'text/event-stream' && res.body, 'Invalid event stream response');
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = '';
+  let bytes = 0;
+  let type = '';
+  let hasId = false;
+  let data = [];
+  const events = [];
+  const maxSseBytes = 256 * 1024;
+  const nextLine = (line) => {
+    if (!line) {
+      if (data.length) {
+        const eventType = type || 'message';
+        check(eventType === c.eventTypes[events.length], 'Unexpected event stream sequence');
+        const raw = data.join('\n');
+        let payload;
+        try { payload = shape(JSON.parse(raw)); } catch { payload = raw; }
+        events.push({ eventType, hasId, payload });
+      }
+      type = '';
+      hasId = false;
+      data = [];
+      return;
+    }
+    const colon = line.indexOf(':');
+    const field = colon < 0 ? line : line.slice(0, colon);
+    const value = colon < 0 ? '' : line.slice(colon + 1).replace(/^ /, '');
+    if (field === 'event') type = value;
+    if (field === 'id') hasId = !value.includes('\0') && value.length > 0;
+    if (field === 'data') data.push(value);
+  };
+  try {
+    while (events.length < c.eventTypes.length) {
+      const { value, done } = await reader.read();
+      check(!done, 'Event stream ended before the expected frames');
+      bytes += value.byteLength;
+      check(bytes <= maxSseBytes, 'Event stream sample is too large');
+      pending += decoder.decode(value, { stream: true });
+      // CRLF가 두 청크로 갈리면 마지막 CR은 다음 읽기까지 둔다.
+      for (let end = pending.search(/[\r\n]/); end >= 0 && events.length < c.eventTypes.length;
+        end = pending.search(/[\r\n]/)) {
+        if (end === pending.length - 1 && pending[end] === '\r') break;
+        const width = pending.startsWith('\r\n', end) ? 2 : 1;
+        nextLine(pending.slice(0, end));
+        pending = pending.slice(end + width);
+      }
+    }
+    return responseContract(res, mime, events);
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
 }
 
 async function socket(base, c) {
@@ -152,6 +224,11 @@ async function main() {
   for (const c of cases) {
     check(opts.smoke || known.has(key(c)), 'Unknown fixture route');
     if (c.method !== 'WS') validatePath(c);
+    if (c.method === 'SSE' && (c.expectedStatus === undefined || c.expectedStatus < 400)) {
+      check(Array.isArray(c.eventTypes) && c.eventTypes.length > 0 && c.eventTypes.length <= 32
+        && c.eventTypes.every(type => typeof type === 'string' && type.length > 0),
+      'Successful event streams require an expected eventTypes sequence (1–32 frames)');
+    }
     if (c.expectedStatus === undefined || c.expectedStatus < 400) covered.add(key(c));
   }
   const missing = required.filter(e => !covered.has(key(e)));
@@ -166,7 +243,7 @@ async function main() {
   }
   let diffs = 0;
   for (const [index, c] of cases.entries()) {
-    const replay = c.method === 'WS' ? socket : http;
+    const replay = c.method === 'WS' ? socket : c.method === 'SSE' ? eventStream : http;
     const results = await Promise.allSettled(origins.map(base => replay(base, c)));
     const [a, b] = results.map(r => r.value);
     const invalid = results.some(r => r.status !== 'fulfilled') || a === undefined ||

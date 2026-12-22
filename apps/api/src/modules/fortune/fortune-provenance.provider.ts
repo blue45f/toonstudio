@@ -22,7 +22,7 @@ export class FortuneProvenanceProvider {
   private openUntil = 0;
   private readonly cache = new Map<string, { until: number; text: string }>();
   private readonly inFlight = new Map<string, Promise<{ text: string | null; status: SourcedFortune["provenance"]["externalStatus"] }>>();
-  constructor(private readonly config = DISABLED_FORTUNE_PROVIDER, private readonly network = fetchFortuneJson, private readonly local = new FortuneService(), private readonly clock = Date.now) {}
+  constructor(private readonly config = DISABLED_FORTUNE_PROVIDER, private readonly network = fetchFortuneJson, private readonly local: Pick<FortuneService, "drawZodiacText"> = new FortuneService(), private readonly clock = Date.now) {}
   private async external(sign: FortuneSign, date: string) {
     if (!this.config.enabled || !this.config.commercialPermissionVerified || !this.config.cachePermissionVerified) return { text: null, status: "disabled" as const };
     const now = this.clock(), key = `${date}:${sign}`, hit = this.cache.get(key);
@@ -53,7 +53,7 @@ export class FortuneProvenanceProvider {
     const generatedAt = new Date(this.clock()).toISOString();
     if (external.text) return { sign, text: external.text, provenance: { provider: this.config.providerId, source: "external-licensed", sourceDate, timeZone: "Asia/Seoul", generatedAt, status: "external-current", externalStatus: "current" } };
     // Reuse the existing deterministic engine. Representative sign dates are internal constants, never personal dates.
-    const result = await this.local.drawZodiac("ara", ...signDate[sign]);
-    return { sign, text: result.interpretation, provenance: { provider: "ToonStudio local", source: "local-deterministic", sourceDate: fortuneSourceDate(this.clock()), timeZone: "Asia/Seoul", generatedAt, status: external.status === "disabled" ? "local-default" : "local-after-provider-failure", externalStatus: external.status } };
+    const text = await this.local.drawZodiacText("ara", ...signDate[sign]);
+    return { sign, text, provenance: { provider: "ToonStudio local", source: "local-deterministic", sourceDate: fortuneSourceDate(this.clock()), timeZone: "Asia/Seoul", generatedAt, status: external.status === "disabled" ? "local-default" : "local-after-provider-failure", externalStatus: external.status } };
   }
 }

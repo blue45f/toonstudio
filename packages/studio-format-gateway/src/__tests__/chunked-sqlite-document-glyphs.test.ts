@@ -33,8 +33,8 @@ function glyphSpec(options: { readonly first?: Parameters<typeof encodeTextAttri
         id: BALLOON_LIST,
         layerId: 2,
         data: encodeVectorData([
-          { headerSize: 96, shapeType: 0x111, bounds: [100, 100, 120, 120], points: [{ x: 0, y: 0 }] },
-          { headerSize: 96, shapeType: 0x130, flags: 0x1148, bounds: [30, 40, 41, 51], points: [{ x: 30, y: 40 }] },
+          { kind: "balloon", balloonFlags: 0x111, bounds: [100, 100, 120, 120], points: [{ x: 0, y: 0 }] },
+          { kind: "balloon", balloonFlags: 0x130, flags: 0x118, bounds: [30, 40, 41, 51], points: [{ x: 30, y: 40 }] },
         ]),
       },
     ],

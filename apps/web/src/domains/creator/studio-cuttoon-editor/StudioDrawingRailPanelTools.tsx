@@ -63,6 +63,8 @@ export function StudioDrawingRailPanelTools({
   };
 
   const name = bt("컷·말풍선", "Cuts · bubbles");
+  // 좁은 레일에서 가운뎃점 뒤에서만 줄이 바뀐다.
+  const breakAt = name.indexOf("·") + 1;
   return (
     <div ref={wrapRef} className="studio-drawing-rail-panel-tools" data-studio-rail-panel-tools="true">
       <button
@@ -81,7 +83,7 @@ export function StudioDrawingRailPanelTools({
         onClick={() => setOpen((value) => !value)}
       >
         <StudioToolArtwork tool="bubble" />
-        <span className="studio-drawing-rail-label">{name}</span>
+        <span className="studio-drawing-rail-label">{name.slice(0, breakAt)}<wbr />{name.slice(breakAt)}</span>
       </button>
       {open ? (
         <div id={flyoutId} role="group" aria-label={name} className="studio-drawing-rail-flyout" data-studio-rail-flyout="true">

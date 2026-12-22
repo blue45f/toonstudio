@@ -10,9 +10,13 @@ import {
   alignWebGpuBufferBytes,
   computePowerOfTwoBucketBytes,
   configureStudioWebGpuDevicePool,
+  disposeStudioWebGpuComputeDevicePool,
   disposeStudioWebGpuDevicePool,
+  getOrCreateStudioWebGpuComputeDevicePool,
+  getStudioWebGpuDeviceLostDisposalCount,
   getStudioWebGpuDevicePoolStats,
   invalidatePersistentOutputSlot,
+  isStudioWebGpuDeviceLost,
   readbackWebGpuBufferBytes,
   releasePooledBuffer,
   resolveStudioWebGpuBufferUsage,
@@ -268,5 +272,68 @@ describe("StudioWebGpuDeviceComputePool (영속 파이프라인 캐시 · 2의 �
     await Promise.resolve();
     expect(getStudioWebGpuDevicePoolStats(mock.device)).toBeNull();
     expect(mock.buffers.every((buf) => buf.destroyed)).toBe(true);
+  });
+
+  it("device.lost reject·단일 부착·활성 대여 중 버퍼 회수·폐기 풀 fail-closed 및 새 디바이스 격리를 검증한다", async () => {
+    const U = STUDIO_WEBGPU_BUFFER_USAGE;
+    const deferred: { reject?: (reason: Error) => void } = {};
+    const lostPromise = new Promise<void>((_, reject) => { deferred.reject = reject; });
+    const thenSpy = vi.spyOn(lostPromise, "then");
+
+    const base = createMockPoolDevice();
+    const deviceWithRejectedLost = { ...base.device, lost: lostPromise };
+    const onLost = vi.fn(() => { throw new Error("callback failure must be isolated"); });
+    const disposalBefore = getStudioWebGpuDeviceLostDisposalCount();
+
+    const poolA = getOrCreateStudioWebGpuComputeDevicePool(deviceWithRejectedLost, { onDeviceLost: onLost });
+    const poolB = getOrCreateStudioWebGpuComputeDevicePool(deviceWithRejectedLost, { maxBuffersPerBucket: 4 });
+    expect(poolB).toBe(poolA);
+    expect(thenSpy).toHaveBeenCalledTimes(1);
+
+    // 대여 중인(active) 버퍼 + 유휴 버퍼 + 영속 슬롯 버퍼가 모두 존재하는 상태에서 device.lost reject 발동
+    const activeLease = acquirePooledBuffer(deviceWithRejectedLost, U.STORAGE | U.COPY_DST, 512, "in-flight");
+    const idleLease = acquirePooledBuffer(deviceWithRejectedLost, U.UNIFORM | U.COPY_DST, 256, "idle-buf");
+    idleLease.release();
+    acquirePersistentOutputBuffer(deviceWithRejectedLost, "persist-slot", U.STORAGE | U.COPY_SRC, 512, "persist");
+    expect(getStudioWebGpuDevicePoolStats(deviceWithRejectedLost)?.peakPooledBytes).toBeGreaterThanOrEqual(1280);
+
+    let unhandledCount = 0;
+    const onUnhandled = () => { unhandledCount += 1; };
+    process.on("unhandledRejection", onUnhandled);
+    try {
+      deferred.reject?.(new Error("gpu-device-lost-rejected"));
+      await Promise.resolve();
+      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+
+    expect(unhandledCount).toBe(0);
+    expect(onLost).toHaveBeenCalledTimes(1);
+    expect(isStudioWebGpuDeviceLost(deviceWithRejectedLost)).toBe(true);
+    expect(getStudioWebGpuDeviceLostDisposalCount()).toBe(disposalBefore + 1);
+    expect(getStudioWebGpuDevicePoolStats(deviceWithRejectedLost)).toBeNull();
+    expect(poolA.getStats().disposed).toBe(true);
+    expect(poolA.getStats().activeBuffers).toBe(0);
+    expect(poolA.getStats().deviceLostDisposals).toBe(1);
+    expect(base.buffers.every((buf) => buf.destroyed)).toBe(true);
+
+    // 대여 중이던 버퍼를 뒤늦게 release해도 안전하게 무시된다
+    expect(() => activeLease.release()).not.toThrow();
+
+    // 손실된 디바이스·폐기된 풀에 대한 추가 acquire 시도는 fail-closed 에러를 던진다
+    expect(() => getOrCreateStudioWebGpuComputeDevicePool(deviceWithRejectedLost)).toThrow(/device\.lost/u);
+    expect(() => acquirePooledBuffer(deviceWithRejectedLost, U.STORAGE, 256)).toThrow(/device\.lost/u);
+    expect(() => poolA.acquireBuffer(deviceWithRejectedLost, U.STORAGE, 256)).toThrow(/해제된 WebGPU 디바이스 풀/u);
+
+    // 교체 디바이스는 독립된 신규 풀로 정상 동작한다
+    const replacement = createMockPoolDevice();
+    const freshLease = acquirePooledBuffer(replacement.device, U.STORAGE | U.COPY_DST, 512, "fresh");
+    expect(freshLease.reused).toBe(false);
+    expect(isStudioWebGpuDeviceLost(replacement.device)).toBe(false);
+    freshLease.release();
+    disposeStudioWebGpuComputeDevicePool(replacement.device);
+    expect(replacement.buffers.every((buf) => buf.destroyed)).toBe(true);
   });
 });

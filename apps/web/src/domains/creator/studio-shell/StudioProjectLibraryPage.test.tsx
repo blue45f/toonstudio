@@ -300,7 +300,7 @@ describe("StudioProjectLibraryPage", () => {
     // 일반적인 기억됨 문구 대신 같은 카드의 실제 위치 요약과 이동 결과를 확인한다.
     const card = (await screen.findByRole("heading", { name: "이어보기 작품" })).closest("article");
     if (!card) throw new Error("이어보기 작품 카드가 없습니다.");
-    const context = within(card).getByText("최근 페이지 · 확대 140% · 선택 1개");
+    const context = within(card).getByText(`${document.title} · 선택 1개`);
     expect(context.closest("details")).toBeNull();
     const continueWork = within(card).getByRole("link", { name: "이어서 작업: 이어보기 작품" });
     const destination = `/studio/p/${project.id}/d/${document.id}?focus=cut%3A44&language=ko-KR&resume=latest&version=approved-9&workspace=comic`;

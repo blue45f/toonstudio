@@ -15,6 +15,9 @@ use crate::lt_canonical_stages::{
     LT_DEPTH_FLAG_ORTHO_OFFSET, LT_STROKE_FLAG_DIAGONAL_MIDPOINTS, READBACK_FLAG_FLIP_Y,
     READBACK_FLAG_ZERO_TRANSPARENT_RGB,
 };
+use crate::lt_fused_pipeline::{
+    render_lt_fused_line_responses, LtFusedLineConfig, LT_FUSED_PARAMS_LEN,
+};
 use crate::pose_ik_kinematics::{
     distribute_quat_twist_and_gaze_f32, solve_batch_two_bone_ik_f32, GAZE_IN_STRIDE,
     GAZE_OUT_STRIDE, IK_LIMB_IN_STRIDE, IK_LIMB_OUT_STRIDE, TWIST_IN_STRIDE, TWIST_OUT_STRIDE,
@@ -563,5 +566,80 @@ pub unsafe extern "C" fn wasm_scene3d_distribute_quat_twist_and_gaze_f32(
         distribute_quat_twist_and_gaze_f32(t_in, t_out, g_in, g_out)
             .map(count_to_i32)
             .map_err(map_kernel_error)
+    })
+}
+
+/// 단일 호출 Zero-Copy 융합 정본 LT 선 반응(주선 + 선택적 재질선) FFI (`params_f64_ptr`: 15×f64).
+///
+/// # Safety
+/// 모든 비-null 포인터는 지정 길이·정렬·비중첩 유효 선형 메모리여야 한다.
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn studio_scene3d_lt_fused_line_responses(
+    width: u32,
+    height: u32,
+    full_width: u32,
+    full_height: u32,
+    rgba_ptr: *const u8,
+    luminance_ptr: *const f32,
+    depth_ptr: *const f32,
+    normal_rgba_ptr: *const u8,
+    outline_widths_ptr: *const f32,
+    params_f64_ptr: *const f64,
+    flags: u32,
+    out_main_ptr: *mut u8,
+    out_texture_ptr: *mut u8,
+) -> i32 {
+    run_ffi(|| {
+        let px = cmul(width as usize, height as usize)?;
+        let rgba_len = cmul(px, 4)?;
+        let depth_len = if depth_ptr.is_null() { 0 } else { px };
+        let normal_len = if normal_rgba_ptr.is_null() { 0 } else { rgba_len };
+        let ow_len = if outline_widths_ptr.is_null() { 0 } else { px };
+        let tex_len = if out_texture_ptr.is_null() { 0 } else { px };
+        check_alias(&[
+            reg_r(rgba_ptr, rgba_len)?,
+            reg_r(luminance_ptr, px)?,
+            reg_r(depth_ptr, depth_len)?,
+            reg_r(normal_rgba_ptr, normal_len)?,
+            reg_r(outline_widths_ptr, ow_len)?,
+            reg_r(params_f64_ptr, LT_FUSED_PARAMS_LEN)?,
+            reg_w(out_main_ptr, px)?,
+            reg_w(out_texture_ptr, tex_len)?,
+        ])?;
+        // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
+        let (rgba, lum, depth, normal_rgba, outline_widths, params, out_main, out_tex) = unsafe {
+            (
+                ro(rgba_ptr, rgba_len),
+                ro(luminance_ptr, px),
+                opt_ro(depth_ptr, depth_len),
+                opt_ro(normal_rgba_ptr, normal_len),
+                opt_ro(outline_widths_ptr, ow_len),
+                ro(params_f64_ptr, LT_FUSED_PARAMS_LEN),
+                rw(out_main_ptr, px),
+                opt_rw(out_texture_ptr, tex_len),
+            )
+        };
+        let cfg = LtFusedLineConfig::from_ffi_params(
+            full_width as usize,
+            full_height as usize,
+            params,
+            flags,
+        )
+        .map_err(map_kernel_error)?;
+        render_lt_fused_line_responses(
+            width as usize,
+            height as usize,
+            rgba,
+            lum,
+            depth,
+            normal_rgba,
+            outline_widths,
+            &cfg,
+            out_main,
+            out_tex,
+        )
+        .map(count_to_i32)
+        .map_err(map_kernel_error)
     })
 }

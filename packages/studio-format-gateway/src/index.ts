@@ -133,7 +133,8 @@ export type {
 } from "./chunked-sqlite-blocks";
 export {
   importChunkedSqliteDocument, CLIP_DOCUMENT_LIMITS, CLIP_SQLITE_MAX_IN_VALUES,
-  CLIP_STREAMING_MAX_WORK_BYTES, CLIP_VECTOR_POINT_VALUE, ClipDocumentError, clipCompositeModeId,
+  CLIP_STREAMING_MAX_WORK_BYTES, CLIP_VECTOR_BALLOON_FLAG, CLIP_VECTOR_OBJECT_FLAG,
+  CLIP_VECTOR_POINT_FLAG, CLIP_VECTOR_POINT_VALUE, ClipDocumentError, clipCompositeModeId,
   CLIP_BRUSH_DEFAULT_GRAPH_POINTS, CLIP_BRUSH_EFFECTOR_COLUMNS, CLIP_BRUSH_EFFECTOR_FLAG,
   applyClipBrushEffector, clipBrushFlow, clipBrushSize, clipBrushThickness,
   createClipBrushDefaultGraphs, evaluateClipBrushGraph, nextClipBrushRandom,
@@ -141,6 +142,10 @@ export {
   CLIP_BRUSH_INTEGER_DEFAULTS, CLIP_BRUSH_VALUE_COLUMNS, CLIP_BRUSH_VALUE_DEFAULTS,
   clipBrushLineDirection, clipBrushStamp, clipBrushUsesLineDirection,
   interpolateClipBrushPenAngle, wrapClipBrushAngle, CLIP_BY_DESIGN_UNSUPPORTED_CODES,
+  CLIP_FILL_COMPOSITE, clipBalloonOutline, clipBalloonOutlinePieces, clipMainBalloons,
+  clipVectorFillComposite, clipVectorFillPaint, isClipBalloonStampVisible, clipVectorFillPolygon,
+  clipVectorPolyline, clipVectorSegmentCount, clipVectorSegmentCurve, clipVectorShape,
+  isClipVectorPathFinite, isInsideClipVectorShape,
 } from "./chunked-sqlite-document";
 export type {
   ClipBrushDefaultGraphs, ClipBrushStamp, ClipBrushStampOptions, ClipBrushStampPoint,
@@ -151,10 +156,11 @@ export type {
   ClipAdjustmentKind, ClipAdjustment, ClipLevelsChannel, ClipRgbValues, ClipAdjustmentParameters,
   ClipBinaryTraceLine, ClipGradientStop, ClipLayerGradient, ClipTextBounds, ClipTextContent,
   ClipTextGroup, ClipTextLayout, ClipTextRecord, ClipBrushEffector, ClipBrushEffectorColumn,
-  ClipBrushGraph, ClipBrushInput, ClipBrushIntegerColumn, ClipBrushStyle, ClipBrushValueColumn,
-  ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorPointDetails,
-  ClipVectorPoints, ClipCanvasUnit, ClipCanvasInfo, ClipDiagnosticCounts,
-  ClipDocumentImportResult,
+  ClipBrushGraph, ClipBrushInput, ClipBrushIntegerColumn, ClipBrushStyle, ClipBrushValueColumn, ClipFillStyle,
+  ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorObjectKind, ClipVectorPointDetails,
+  ClipVectorPoints, ClipBalloonOutline, ClipBalloonOutlineOptions, ClipVectorFillPaint,
+  ClipVectorPolyline, ClipVectorPosition, ClipVectorSegmentCurve, ClipVectorShape, ClipCanvasUnit,
+  ClipCanvasInfo, ClipDiagnosticCounts, ClipDocumentImportResult,
 } from "./chunked-sqlite-document";
 export { adler32, inflateZlib, ZlibInflateError } from "./zlib-inflate";
 export type { ZlibInflateErrorCode, ZlibInflateOptions, ZlibInflateResult } from "./zlib-inflate";

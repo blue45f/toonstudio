@@ -231,7 +231,7 @@ describe("실제 VRMLookAt과 파일 캡처 권위", () => {
     const capturing = condition === "capture";
     const h = makeHost({ vrm: { scene: vrm.scene, lookAt }, isCapturing: capturing,
       dialogRef: { current: null }, closeButtonRef: { current: null }, onClose: vi.fn() });
-    gazeViewport.state = { camera, gl: h.captureRef.current.gl, invalidate: vi.fn() };
+    gazeViewport.state = { camera, events: {}, gl: h.captureRef.current.gl, invalidate: vi.fn() };
     render(<CharacterShaperSessionSettingsProvider gazeAvailable={Boolean(lookAt)} locked={capturing}>
       <StudioCharacterShaperDialog h={h} binding={makeBinding()} />
       <CharacterShaperOrbitControls lookAt={lookAt} captureFrozen={capturing} />
@@ -252,7 +252,7 @@ describe("실제 VRMLookAt과 파일 캡처 권위", () => {
     const previousTarget = lookAt.target;
     const camera = new PerspectiveCamera(); camera.position.set(2, 2, 4); camera.updateMatrixWorld(true);
     const base = makeHost({ vrm, captureRef: { current: { gl: { domElement: document.createElement("canvas") }, scene: vrm.scene, camera } } });
-    gazeViewport.state = { camera, gl: base.captureRef.current.gl, invalidate: vi.fn() };
+    gazeViewport.state = { camera, events: {}, gl: base.captureRef.current.gl, invalidate: vi.fn() };
     function App() {
       const [capturing, setCapturing] = useState(false);
       const h = { ...base, isCapturing: capturing, setIsCapturing: setCapturing };

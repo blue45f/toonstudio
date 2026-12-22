@@ -1,6 +1,6 @@
 /** 흐름 높이는 유지하면서 안내의 클릭 영역을 실제 협업 도구 아래로 배치한다. */
 export function observeStudioCanvasNoticePlacement(
-  rail: HTMLDivElement,
+  rail: HTMLElement,
   mobileImmersive: boolean,
 ): (() => void) | undefined {
   const host = rail.parentElement;

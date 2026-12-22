@@ -1,12 +1,15 @@
 /**
  * 3D 펜선 뷰포트 포인터 입력(G03). 그리기 모드가 켜져 있는 동안 캔버스에 캡처 단계 포인터 처리기를 달고, 고른 도구로
  * 펜 한 획 또는 지우개 한 번을 처리한다. 어느 쪽이든 떼는 순간 문서 커밋은 한 번이다(되돌리기 한 단계).
- * 떼기 없이 끝나는 경우(취소 · 포인터 캡처를 잃음 · 누른 채로 도구를 바꿈 · 그리기 종료 · 모델 바뀜)는 커밋하지 않고,
- * 지우개 미리보기로 숨긴 리본을 모두 되돌린다.
+ * 떼기 없이 끝나는 경우(취소 · 포인터 캡처를 잃음 · 누른 채로 도구를 바꿈 · 둘째 손가락이 닿음 · 그리기 종료 · 모델
+ * 바뀜)는 커밋하지 않고, 지우개 미리보기로 숨긴 리본을 모두 되돌린다.
  */
 import { useEffect, useRef } from "react";
 
+import { characterCameraContacts } from "../sculpt-workspace/character-camera-contacts";
+
 import { characterSurfaceInkBvhLoader } from "./character-surface-ink-bvh";
+import { planCharacterSurfaceInkContact } from "./character-surface-ink-contacts";
 import { beginCharacterSurfaceInkErase } from "./character-surface-ink-erase-gesture";
 import { createCharacterSurfaceInkEraseCache } from "./character-surface-ink-erase-hit";
 import { createCharacterSurfaceInkId } from "./character-surface-ink-ids";
@@ -120,6 +123,8 @@ export function useCharacterSurfaceInkCanvasInput({
     const surface: CharacterSurfaceInkPenSurface = { canvas, scene, camera, modelRoot, modelKey };
     const invalidate = () => h.texturePaintInvalidateRef?.current?.();
     let current: CanvasGesture | null = null;
+    /** 진행 중인 획 · 지우기의 마지막 포인터 이벤트. */
+    let latest: PointerEvent | null = null;
     let disposed = false;
 
     const release = (pointerId: number) => {
@@ -225,8 +230,17 @@ export function useCharacterSurfaceInkCanvasInput({
       return gesture ? { kind: "pen", gesture } : null;
     };
 
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0 || current) return;
+    /** 떼기 없이 끝낸다 — 커밋하지 않고, 지우개 미리보기로 숨긴 리본을 되돌린다. */
+    const cancelGesture = (gesture: CanvasGesture, notice = gesture.kind === "erase" ? notices.eraseCancelled() : notices.cancelled()) => {
+      if (gesture.kind === "erase") {
+        gesture.gesture.cancel();
+        invalidate();
+      }
+      notify(notice);
+    };
+
+    /** 획 · 지우기를 시작한다. 막힌 레이어거나 캐릭터 밖이면 가로채지 않는다 — 그 접촉은 카메라가 받는다. */
+    const start = (event: PointerEvent) => {
       const tools = toolsRef.current;
       const block = characterSurfaceInkLayerEditBlock(documentRef.current, tools.layerId);
       if (block) {
@@ -238,11 +252,35 @@ export function useCharacterSurfaceInkCanvasInput({
       consume(event);
       canvas.setPointerCapture?.(event.pointerId);
       current = next;
+      latest = event;
+      // 펜으로 긋는 동안 배경에 먼저 댄 손바닥이 화면을 돌리지 않게 한다.
+      characterCameraContacts(canvas)?.release();
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const cameraContacts = characterCameraContacts(canvas);
+      cameraContacts?.settle(event);
+      const gesture = current;
+      const plan = planCharacterSurfaceInkContact(gesture && latest, event, cameraContacts?.busy() ?? false);
+      if (plan === "ignore") { consume(event); return; }
+      if (gesture && latest && plan === "hand-over") {
+        // 캡처는 풀지 않는다 — 첫 손가락도 캔버스에 묶인 채로 카메라가 이어받는다.
+        current = null;
+        cancelGesture(gesture, gesture.kind === "erase" ? notices.eraseSecondFinger() : notices.secondFinger());
+        cameraContacts?.follow(latest);
+      } else if (gesture && plan === "take-over") {
+        current = null;
+        release(gesture.gesture.pointerId);
+        cancelGesture(gesture);
+      }
+      if (plan === "start" || plan === "take-over") start(event);
     };
 
     const onPointerMove = (event: PointerEvent) => {
       const gesture = current;
       if (!gesture || gesture.gesture.pointerId !== event.pointerId) return;
+      latest = event;
       consume(event);
       if (gesture.kind === "erase") {
         if (gesture.gesture.sample(event, canvas.getBoundingClientRect()).previewChanged) invalidate();
@@ -252,17 +290,6 @@ export function useCharacterSurfaceInkCanvasInput({
         current = null;
         release(event.pointerId);
         notify(notices.topologyChanged());
-      }
-    };
-
-    /** 떼기 없이 끝낸다 — 커밋하지 않고, 지우개 미리보기로 숨긴 리본을 되돌린다. */
-    const cancelGesture = (gesture: CanvasGesture) => {
-      if (gesture.kind === "erase") {
-        gesture.gesture.cancel();
-        invalidate();
-        notify(notices.eraseCancelled());
-      } else {
-        notify(notices.cancelled());
       }
     };
 

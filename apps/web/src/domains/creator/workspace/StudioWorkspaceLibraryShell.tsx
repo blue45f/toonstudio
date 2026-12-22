@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 import { Search } from "lucide-react";
-import Link from "@/shared/navigation/router-link";
 import { OpenSearchButton } from "@/shared/components/open-search-button";
 import { WorkspaceAccountAction, WorkspaceBrand, WorkspaceSidebar } from "@/shared/components/workspace/WorkspaceChrome";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { STUDIO_DISCOVERY_ROUTE_IDS, studioRouteRegistration } from "./route-registry";
 import "@/shared/components/workspace/workspace.css";
 import "@/shared/components/workspace/workspace-redesign.css";
 import "@/shared/components/workspace/workspace-appearance.css";
@@ -21,7 +19,6 @@ const LIBRARY_TOPBAR_FLAT_STYLE = { backdropFilter: "none", WebkitBackdropFilter
 
 export function StudioWorkspaceLibraryShell({ children }: { readonly children: ReactNode }) {
   const bt = useBilingual("StudioWorkspaceLibraryShell");
-  const specialistToolCount = STUDIO_DISCOVERY_ROUTE_IDS.length + 1;
   return <div className="workspace-shell workspace-library-shell" data-studio-illustrated-workspace="true" data-workspace-surface="works">
     <header className="workspace-topbar relative z-30" style={LIBRARY_TOPBAR_FLAT_STYLE}>
       <WorkspaceBrand />
@@ -41,22 +38,6 @@ export function StudioWorkspaceLibraryShell({ children }: { readonly children: R
     <WorkspaceSidebar activeId="studio" />
     <section className="workspace-main" aria-label={bt("작품 관리", "Work management")}>
       {children}
-      {/* 처음 온 사람에게도 목록 뒤에 둔다. ⌘K·더보기에 이 경로들이 아직 없어서, 여기가 전문 도구로 가는 길이다. */}
-      <details className="workspace-library-tools" data-studio-specialist-tools="true">
-        <summary className="workspace-library-tools__summary">
-          <span>{bt("전문 도구와 확장 작업공간", "Specialist tools and extended workspaces")}</span>
-          <span className="workspace-library-tools__count tabular-nums" data-studio-specialist-tool-count={specialistToolCount}>
-            {bt(`${specialistToolCount}개 도구`, `${specialistToolCount} tools`)}
-          </span>
-        </summary>
-        <nav aria-label={bt("확장 창작 도구", "Extended creation tools")}>
-          {STUDIO_DISCOVERY_ROUTE_IDS.map((id) => {
-            const route = studioRouteRegistration(id);
-            return <Link key={id} href={route.pattern}>{bt(route.titleKo, route.titleEn)}</Link>;
-          })}
-          <Link href="/read/spatial">{bt("공간 웹툰 감상", "Read spatial webtoons")}</Link>
-        </nav>
-      </details>
     </section>
   </div>;
 }

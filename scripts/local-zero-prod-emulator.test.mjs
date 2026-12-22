@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -125,12 +127,31 @@ test("P1-8: 저장소 실제 Cloudflare 감사(--audit-cloudflare-config)가 시
   assert.equal(report.r2ReadUsesCachesDefault, false);
   assert.equal(report.workersDevExposed.staticWorker, true);
   assert.equal(report.workersDevExposed.realtimeWorker, true);
-  assert.ok(report.retiredCspDomains.includes("supabase.co"));
+  assert.deepEqual(report.retiredCspDomains, []);
   assert.equal(report.durableObjectsHibernation.verified, true);
   assert.equal(report.turnGuardReadiness.currentlyStunOnly, true);
   assert.equal(report.turnGuardReadiness.hasTurnSecretOrVar, false);
   assert.equal(report.turnGuardReadiness.hasTurnUrlInCode, false);
   assert.equal(report.turnGuardReadiness.requiredHardCutoffGiB, 850);
+});
+
+test("P1-8: 정적 Worker 보안 정책에 퇴역 도메인이 다시 들어오면 감사가 찾아낸다", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "cloudflare-audit-"));
+  try {
+    for (const file of auditCloudflareRepoConfig(REPO_ROOT).auditedFiles) {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.copyFileSync(path.join(REPO_ROOT, file), path.join(root, file));
+    }
+    const workerPath = path.join(root, "deploy/cloudflare-static/src/index.ts");
+    const source = fs.readFileSync(workerPath, "utf8");
+    const withRetiredDomain = source.replace("connect-src 'self'", "connect-src 'self' https://project.supabase.co");
+    assert.notEqual(withRetiredDomain, source);
+    fs.writeFileSync(workerPath, withRetiredDomain);
+
+    assert.deepEqual(auditCloudflareRepoConfig(root).retiredCspDomains, ["supabase.co"]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("P1-8: 로컬 풀스택 계획은 로컬 PG17 DSN을 명시 주입하고 실제 127.0.0.1 Mock TURN 게이트웨이가 850 GiB 컷오프를 집행한다", async () => {

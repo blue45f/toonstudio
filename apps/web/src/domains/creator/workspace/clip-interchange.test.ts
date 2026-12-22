@@ -94,6 +94,7 @@ function stubDocument(layers: readonly ClipLayer[]): ClipDocumentImportResult {
     diagnosticCounts: { warnings: { "clip-canvas-resolution-default": 1 }, unsupported: { "clip-layer-effect-not-applied": 1 } },
     source: { byteLength: 100, sha256: "00".repeat(32) },
     brushStyles: null,
+    fillStyles: null,
   };
 }
 

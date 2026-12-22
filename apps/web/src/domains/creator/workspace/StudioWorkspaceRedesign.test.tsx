@@ -41,15 +41,6 @@ describe("studio-first visual redesign retains real actions", () => {
     expect(topbar?.className).toMatch(/\bz-30\b/u);
   });
 
-  it("처음 온 사람에게도 전문 도구 접이를 목록 뒤에 둔다", () => {
-    const { container } = render(<MemoryRouter><StudioWorkspaceLibraryShell><section data-studio-first-work="true" /></StudioWorkspaceLibraryShell></MemoryRouter>);
-    const tools = container.querySelector("details.workspace-library-tools");
-    expect(tools).not.toBeNull();
-    // 첫 방문 상태에서 숨기는 규칙이 없어야 한다(⌘K·더보기에 이 경로들이 아직 없다).
-    expect(tools?.className).not.toMatch(/hidden/u);
-    expect(within(tools as HTMLElement).getByRole("link", { name: "PDF 워크벤치" }).getAttribute("href")).toBe("/studio/pdf-workbench");
-  });
-
   it("presents actual empty state instead of invented work or live statistics", () => {
     render(<MemoryRouter><StudioWorkspaceActivityRail project={null} links={workspaceProjectLinks(null)} resume={null} resumeLabel={null} /></MemoryRouter>);
     expect(screen.getByRole("link", { name: "내 첫 작품 만들기" }).getAttribute("href")).toBe("/create");

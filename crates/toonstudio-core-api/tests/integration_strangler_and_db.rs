@@ -138,6 +138,24 @@ fn traffic_analytics_og_and_strangler_proxy() {
 }
 
 #[test]
+fn developer_manifest_candidate_leaves_production_fallback_unchanged() {
+    // Keep the native candidate out of dispatch until the shared Nest read
+    // request budget can migrate without being split across two runtimes.
+    let (_app, handle) = spawn_server(base_config());
+    let mut client = KeepAliveClient::connect(handle.addr());
+    for path in [
+        "/api/integrations/developer-manifest",
+        "/api/integrations/catalog",
+        "/api/integrations/runtime",
+    ] {
+        let res = client.send("GET", path, &[], &[]);
+        assert_eq!(res.status, 501, "unexpected native ownership for {path}");
+        assert_eq!(res.json()["code"], "NOT_MIGRATED_YET");
+    }
+    handle.shutdown();
+}
+
+#[test]
 fn rust_db_wal_persistence_across_server_restart() {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)

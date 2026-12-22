@@ -7,6 +7,7 @@ pub mod catalog_episodes;
 pub mod catalog_store;
 pub mod config;
 pub mod crypto;
+pub mod fortune_zodiac;
 pub mod gzip_inflate;
 pub mod http_server;
 pub mod http_types;

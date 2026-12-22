@@ -17,6 +17,7 @@ mod allocator;
 pub mod bvh_cull_indirect;
 pub mod live_ink_lt;
 pub mod lt_canonical_stages;
+pub mod lt_fused_pipeline;
 pub mod mesh_sculpt_and_skp;
 pub mod pose_ik_kinematics;
 pub mod simd_math;

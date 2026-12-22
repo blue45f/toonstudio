@@ -62,4 +62,35 @@ describe("Studio raster edit surface cache", () => {
     expect(listener).toHaveBeenCalledTimes(2);
     unsubscribe();
   });
+
+  it("등록한 뒤 크기가 바뀐 캔버스는 없는 것으로 다뤄 정본 PNG 표시로 넘긴다", () => {
+    const emptied = surface(64, 48);
+    const kept = surface(20, 10);
+    rememberStudioRasterEditSurface("emptied", emptied);
+    rememberStudioRasterEditSurface("kept", kept);
+    const listener = vi.fn();
+    const unsubscribe = subscribeStudioRasterEditSurfaces(listener);
+    emptied.width = 0;
+    emptied.height = 0;
+
+    expect(getStudioRasterEditSurfaceSnapshot("emptied")).toBeNull();
+    expect(getStudioRasterEditSurfaceSnapshot("emptied")).toBeNull();
+    expect(takeStudioRasterEditSurface("emptied")).toBeNull();
+    expect(studioRasterEditSurfaceCacheStats()).toEqual({ entries: 1, pixels: 200 });
+    // 렌더 도중 부르는 읽기이므로 구독자에게 곧바로 알리지 않는다.
+    expect(listener).not.toHaveBeenCalled();
+    expect(getStudioRasterEditSurfaceSnapshot("kept")).toBe(kept);
+    expect(getStudioRasterEditSurfaceSnapshot("kept")).toBe(getStudioRasterEditSurfaceSnapshot("kept"));
+    unsubscribe();
+  });
+
+  it("같은 캔버스를 다른 크기로 다시 등록하면 새 크기를 기준으로 삼는다", () => {
+    const reused = surface(10, 10);
+    rememberStudioRasterEditSurface("reused", reused);
+    reused.width = 30;
+    rememberStudioRasterEditSurface("reused", reused);
+
+    expect(takeStudioRasterEditSurface("reused")).toBe(reused);
+    expect(studioRasterEditSurfaceCacheStats()).toEqual({ entries: 1, pixels: 300 });
+  });
 });

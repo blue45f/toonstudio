@@ -19,8 +19,8 @@ function watch(project = fixture().project) {
   const notify = vi.fn(); disposers.push(store.subscribe(notify));
   return { store, notify, project };
 }
-const exact = (projectId = "work", zoom = 2) => writeStudioExactResumeContext(storage(), {
-  projectId, documentId: "first", workspace: "draw", pageId: "page-2", zoom,
+const exact = (projectId = "work", zoom = 2, selectedElementIds: string[] = []) => writeStudioExactResumeContext(storage(), {
+  projectId, documentId: "first", workspace: "draw", pageId: "page-2", zoom, selectedElementIds,
 }, window);
 const signal = (key: string | null, storageArea = storage()) => window.dispatchEvent(new StorageEvent("storage", { key, storageArea }));
 beforeEach(() => storage().clear());
@@ -66,10 +66,10 @@ describe("read-only live workspace resume", () => {
   it("coalesces same-turn resume events and keeps unchanged snapshot identity", async () => {
     const { store, notify } = watch(); const before = store.getSnapshot();
     expect(store.refresh()).toBe(before);
-    for (let i = 0; i < 20; i++) exact("work", 3);
+    for (let i = 0; i < 20; i++) exact("work", 3, ["panel-1", "bubble-1"]);
     await Promise.resolve();
     expect(notify).toHaveBeenCalledOnce();
-    expect(store.getSnapshot().target?.summary).toContain("300%");
+    expect(store.getSnapshot().target?.summary).toBe("원고 첫째 · 선택 2개");
     const after = store.getSnapshot(); store.refresh(); expect(store.getSnapshot()).toBe(after);
   });
   it("re-reads canonical state and ignores forged event destinations", async () => {
@@ -99,9 +99,9 @@ describe("read-only live workspace resume", () => {
   });
   it("refreshes exact resume metadata from another tab", () => {
     const { store } = watch();
-    writeStudioExactResumeContext(storage(), { projectId: "work", documentId: "first", workspace: "draw", zoom: 4 });
+    writeStudioExactResumeContext(storage(), { projectId: "work", documentId: "first", workspace: "draw", zoom: 4, selectedElementIds: ["panel-1"] });
     signal(studioExactResumeStorageKey("work", "first"));
-    expect(store.getSnapshot().target?.summary).toContain("400%");
+    expect(store.getSnapshot().target?.summary).toBe("원고 첫째 · 선택 1개");
   });
   it.each(["focus", "pageshow"])("rechecks saved document metadata on %s", (event) => {
     const { store } = watch(); trashStudioProjectDocument(storage(), "work", "first");

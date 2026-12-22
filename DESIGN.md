@@ -29,7 +29,8 @@
    - `집중(focus)`: 캔버스와 핵심 그리기·말풍선 레일, 작은 상태 점만 남기는 몰입 모드다. `` ` `` 단축키로 바로 켜고 끈다.
    - `심플(simple, 신규·일반 기본값)`: 5단계 공정 스위처, 기본 도구 그룹 9개, 오른쪽의 선택 속성·레이어 통합 도킹 패널을 보여 준다. 자주 쓰지 않는 전문 제어는 접어 둔다.
    - `프로(full)`: 3D 고급 DCC(Model/Sculpt/CAD), 다중 창 타일링(`⌘/Ctrl+Shift+M`), 브러시 커브와 필터 전체 팩, 팀 공정 칸반까지 늘 보여 준다.
-5. **한 개념에는 이름 하나, 아이콘 하나 (Single Vocabulary & Icon Ownership)**: 아이콘과 용어는 제품 전체에서 목적지 하나만 가리킨다(`site-navigation.ts`의 아이콘 단일 소유 규칙). `revision`, `lease`, `crdt`, `opfs`, `sqlite`, `leader tab`, `server lock` 같은 내부 구현 용어(`STUDIO_FORBIDDEN_DEFAULT_UI_TERMS`)는 기본 사용자 UI 라벨에 절대 쓰지 않는다.
+   - 분포 막대와 음성 브리핑 같은 **보조 숫자**(`SurfaceTelemetryAudioHud`)는 어느 화면에서나 `숫자로 보기` 한 줄로 접어 둔다. 찾기, 고르기, 쓰기처럼 그 화면에서 할 일이 먼저 보여야 한다.
+5. **한 개념에는 이름 하나, 아이콘 하나 (Single Vocabulary & Icon Ownership)**: 아이콘과 용어는 제품 전체에서 목적지 하나만 가리킨다(`site-navigation.ts`의 아이콘 단일 소유 규칙). `revision`, `lease`, `crdt`, `opfs`, `sqlite`, `leader tab`, `server lock` 같은 내부 구현 용어(`STUDIO_FORBIDDEN_DEFAULT_UI_TERMS`)는 기본 사용자 UI 라벨에 절대 쓰지 않는다. 메뉴 이름은 화면 너비에 따라 줄여 쓰지 않는다. 그림만으로 뜻이 드러나지 않는 단추에는 이름을 함께 보인다(에디터 `간단히` 레일의 그림 아래 이름, 넓은 화면 머리의 `작품 시작하기`).
 
 ## 2. 테마와 OKLCH 색상 체계
 
