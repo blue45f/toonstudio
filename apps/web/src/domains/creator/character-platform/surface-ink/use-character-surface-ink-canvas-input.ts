@@ -6,8 +6,10 @@
  */
 import { useEffect, useRef } from "react";
 
+import { characterCameraContacts } from "../sculpt-workspace/character-camera-contacts";
+
 import { characterSurfaceInkBvhLoader } from "./character-surface-ink-bvh";
-import { notifyCharacterCameraTouch, planCharacterSurfaceInkContact } from "./character-surface-ink-contacts";
+import { planCharacterSurfaceInkContact } from "./character-surface-ink-contacts";
 import { beginCharacterSurfaceInkErase } from "./character-surface-ink-erase-gesture";
 import { createCharacterSurfaceInkEraseCache } from "./character-surface-ink-erase-hit";
 import { createCharacterSurfaceInkId } from "./character-surface-ink-ids";
@@ -123,10 +125,6 @@ export function useCharacterSurfaceInkCanvasInput({
     let current: CanvasGesture | null = null;
     /** 진행 중인 획 · 지우기의 마지막 포인터 이벤트. */
     let latest: PointerEvent | null = null;
-    /** 카메라에 넘긴 채 아직 닿아 있는 손가락. */
-    const cameraTouches = new Set<number>();
-    /** 카메라 조작기에 접촉을 알리는 중. 우리가 보낸 이벤트는 펜선이 다시 받지 않는다. */
-    let notifyingCamera = false;
     let disposed = false;
 
     const release = (pointerId: number) => {
@@ -241,53 +239,42 @@ export function useCharacterSurfaceInkCanvasInput({
       notify(notice);
     };
 
-    const notifyCamera = (type: "pointerdown" | "pointercancel", pointerId: number, at: PointerEvent) => {
-      notifyingCamera = true;
-      try { notifyCharacterCameraTouch(canvas, type, pointerId, at); } finally { notifyingCamera = false; }
-    };
-
-    /** 획 · 지우기를 시작한다. 막힌 레이어거나 캐릭터 밖이면 false — 그 접촉은 카메라가 받는다. */
-    const start = (event: PointerEvent): boolean => {
+    /** 획 · 지우기를 시작한다. 막힌 레이어거나 캐릭터 밖이면 가로채지 않는다 — 그 접촉은 카메라가 받는다. */
+    const start = (event: PointerEvent) => {
       const tools = toolsRef.current;
       const block = characterSurfaceInkLayerEditBlock(documentRef.current, tools.layerId);
       if (block) {
         notify(notices.blocked(block, tools.tool === "eraser" ? "erase" : "draw"));
-        return false;
+        return;
       }
       const next = tools.tool === "eraser" ? beginErase(event, tools) : beginPen(event, tools);
-      if (!next) return false;
+      if (!next) return;
       consume(event);
       canvas.setPointerCapture?.(event.pointerId);
       current = next;
       latest = event;
-      if (event.pointerType === "touch") return true;
-      // 펜으로 긋는 동안 배경에 먼저 댄 손바닥이 화면을 돌리지 않게, 카메라가 쥔 손가락을 거둔다.
-      for (const pointerId of cameraTouches) notifyCamera("pointercancel", pointerId, event);
-      cameraTouches.clear();
-      return true;
+      // 펜으로 긋는 동안 배경에 먼저 댄 손바닥이 화면을 돌리지 않게 한다.
+      characterCameraContacts(canvas)?.release();
     };
 
     const onPointerDown = (event: PointerEvent) => {
-      if (notifyingCamera || event.button !== 0) return;
-      const touch = event.pointerType === "touch";
-      // 첫 손가락이 새로 닿았으면 앞선 손가락은 모두 떨어졌다 — 떼기를 놓친 기록이 남아 그리기를 막지 않게 비운다.
-      if (touch && event.isPrimary) cameraTouches.clear();
+      if (event.button !== 0) return;
+      const cameraContacts = characterCameraContacts(canvas);
+      cameraContacts?.settle(event);
       const gesture = current;
-      const plan = planCharacterSurfaceInkContact(gesture && latest, event, cameraTouches);
+      const plan = planCharacterSurfaceInkContact(gesture && latest, event, cameraContacts?.busy() ?? false);
       if (plan === "ignore") { consume(event); return; }
       if (gesture && latest && plan === "hand-over") {
         // 캡처는 풀지 않는다 — 첫 손가락도 캔버스에 묶인 채로 카메라가 이어받는다.
         current = null;
         cancelGesture(gesture, gesture.kind === "erase" ? notices.eraseSecondFinger() : notices.secondFinger());
-        cameraTouches.add(latest.pointerId);
-        notifyCamera("pointerdown", latest.pointerId, latest);
+        cameraContacts?.follow(latest);
       } else if (gesture && plan === "take-over") {
         current = null;
         release(gesture.gesture.pointerId);
         cancelGesture(gesture);
       }
-      if ((plan === "start" || plan === "take-over") && start(event)) return;
-      if (touch) cameraTouches.add(event.pointerId);
+      if (plan === "start" || plan === "take-over") start(event);
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -325,16 +312,15 @@ export function useCharacterSurfaceInkCanvasInput({
       cancelGesture(gesture);
     };
 
-    const onPointerUp = (event: PointerEvent) => { cameraTouches.delete(event.pointerId); end(event, false); };
-    const onPointerCancel = (event: PointerEvent) => { cameraTouches.delete(event.pointerId); end(event, true); };
-    const onLostCapture = (event: PointerEvent) => end(event, true);
+    const onPointerUp = (event: PointerEvent) => end(event, false);
+    const onPointerCancel = (event: PointerEvent) => end(event, true);
     canvas.addEventListener("pointerdown", onPointerDown, true);
     canvas.addEventListener("pointermove", onPointerMove, true);
     canvas.addEventListener("pointerup", onPointerUp, true);
     canvas.addEventListener("pointercancel", onPointerCancel, true);
     // 캡처를 잃으면(다른 요소가 캡처를 가져가거나 창이 포커스를 잃는 등) 떼기가 오지 않을 수 있어 취소로 끝낸다. 정상으로
     // 뗀 뒤 브라우저가 보내는 캡처 해제는 이미 끝난 획이라 아무것도 하지 않는다.
-    canvas.addEventListener("lostpointercapture", onLostCapture, true);
+    canvas.addEventListener("lostpointercapture", onPointerCancel, true);
     return () => {
       disposed = true;
       abortMismatchRef.current = null;
@@ -352,7 +338,7 @@ export function useCharacterSurfaceInkCanvasInput({
       canvas.removeEventListener("pointermove", onPointerMove, true);
       canvas.removeEventListener("pointerup", onPointerUp, true);
       canvas.removeEventListener("pointercancel", onPointerCancel, true);
-      canvas.removeEventListener("lostpointercapture", onLostCapture, true);
+      canvas.removeEventListener("lostpointercapture", onPointerCancel, true);
     };
   }, [active, commitDocument, deactivate, documentRef, editable, h.captureRef, h.captureSceneGeneration, h.texturePaintInvalidateRef, h.vrm, inkGroupRef, modelKey, notify, styleRef, toolsRef]);
 

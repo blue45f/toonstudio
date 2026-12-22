@@ -1,9 +1,10 @@
 import { OrbitControls } from "@react-three/drei/core/OrbitControls.js";
 import { useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 
+import { bindCharacterCameraContacts, createCharacterCameraContacts } from "./character-camera-contacts";
 import { characterShaperOrbitMouseButtons, installCharacterShaperGaze } from "./character-sculpt-camera-runtime";
 import { useCharacterShaperSessionSettings } from "./character-sculpt-session-settings";
 
@@ -19,7 +20,11 @@ export function CharacterShaperOrbitControls({ lookAt, gazePaused, captureFrozen
 }) {
   const settings = useCharacterShaperSessionSettings();
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const { camera, gl, invalidate } = useThree();
+  const { camera, events, gl, invalidate } = useThree();
+  // 조작기는 자기가 받지 않은 접촉의 움직임도 따라가므로, 받아들인 접촉만 들려주는 입구를 거친다.
+  const viewport: HTMLElement = events.connected ?? gl.domElement;
+  const contacts = useMemo(() => createCharacterCameraContacts(viewport, () => controls.current?.enabled !== false), [viewport]);
+  useLayoutEffect(() => bindCharacterCameraContacts(gl.domElement, contacts), [contacts, gl]);
   const shaper = presentation === "shaper";
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const style = settings?.cameraStyle;
@@ -65,7 +70,7 @@ export function CharacterShaperOrbitControls({ lookAt, gazePaused, captureFrozen
     invalidate();
   }, [camera, captureFrozen, gazeMode, gazeOffset, gazePaused, invalidate, lookAt]);
   // 기본 작업실은 매 갱신에 잔여 이동의 32%를 적용한다. 12회 안에 99% 이상 정착한다.
-  return <OrbitControls {...props} ref={controls} enablePan={settings ? true : props.enablePan}
+  return <OrbitControls {...props} ref={controls} domElement={contacts.element} enablePan={settings ? true : props.enablePan}
     enableDamping={!(shaper && reducedMotion) && (props.enableDamping ?? true)}
     dampingFactor={props.dampingFactor ?? (shaper ? 0.32 : 0.08)} />;
 }
