@@ -10,8 +10,6 @@
  * - 그 밖의 레인: 기존 출력 그대로(인과 v2 = 웻 리본 캐리어, 레거시 = 원 dab).
  */
 
-import { zlibSync } from "fflate";
-
 import {
   applyStudioBrushAliasWatercolorMaterial,
   mapStudioBrushAliasPressureSamples,
@@ -49,43 +47,11 @@ import {
 } from "../workspace/causal-watercolor-brush";
 
 import { addSkip } from "./studio-svg-export-defs";
-import { StudioSvgTextureBudgetError } from "./studio-svg-export-fidelity";
 import { escapeXml, fmt, fmtDabOpacity } from "./studio-svg-export-geometry";
-import {
-  joinSvgPngBytes,
-  nextId,
-  STUDIO_SVG_BRUSH_TEXTURE_SERIALIZED_UTF16_BYTE_BUDGET,
-  svgPngChunk,
-} from "./studio-svg-export-png";
+import { countSvgRasterMarkup, encodeSvgRasterPng, nextId } from "./studio-svg-export-png";
 
 import type { StudioBrushEngineProgramSet } from "../brush/studio-brush-engine-program-set";
-import type { StudioWetPaperRaster } from "../brush/wet-paper/studio-wet-paper-composite";
 import type { ExportCtx, SvgDrawElLike } from "./studio-svg-export-types";
-
-/** 젖은 종이 래스터 → RGBA8 PNG(필터 0, zlib 6 — 순수 JS라 플랫폼과 무관하게 바이트 결정적). */
-function encodeWetPaperRasterPng(raster: StudioWetPaperRaster): Uint8Array | null {
-  const header = new Uint8Array(13);
-  const view = new DataView(header.buffer);
-  view.setUint32(0, raster.width, false);
-  view.setUint32(4, raster.height, false);
-  header.set([8, 6, 0, 0, 0], 8);
-  const rowBytes = raster.width * 4;
-  const scanlines = new Uint8Array((rowBytes + 1) * raster.height);
-  for (let row = 0; row < raster.height; row += 1) {
-    scanlines[row * (rowBytes + 1)] = 0;
-    scanlines.set(raster.rgba.subarray(row * rowBytes, (row + 1) * rowBytes), row * (rowBytes + 1) + 1);
-  }
-  const headerChunk = svgPngChunk("IHDR", header);
-  const dataChunk = svgPngChunk("IDAT", zlibSync(scanlines, { level: 6 }));
-  const endChunk = svgPngChunk("IEND", new Uint8Array());
-  if (!headerChunk || !dataChunk || !endChunk) return null;
-  return joinSvgPngBytes([
-    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
-    headerChunk,
-    dataChunk,
-    endChunk,
-  ]);
-}
 
 /**
  * 내보내기 한 번에 젖은 종이 굽기에 쓸 수 있는 작업량(격자 셀 × 스텝). 넘는 획은 굽지 않고 베이스 워시로 내보내고
@@ -134,21 +100,14 @@ function serializeWetPaperBake(
   if (!result) return null;
   const raster = compositeStudioWetPaperRaster(result, stroke);
   if (!raster) return null;
-  const png = encodeWetPaperRasterPng(raster);
+  const png = encodeSvgRasterPng({ width: raster.width, height: raster.height, cells: raster.rgba });
   if (!png) return null;
-  const markup =
+  return countSvgRasterMarkup(ctx,
     `<g data-brush-engine="wet-paper-bake-v1" data-wet-paper-program="${programId}" `
     + `data-pigment-color="${escapeXml(stroke)}" opacity="${fmtDabOpacity(strokeOpacity)}">`
     + `<image x="${fmt(raster.originXPx)}" y="${fmt(raster.originYPx)}" `
     + `width="${fmt(raster.width * raster.pixelPx)}" height="${fmt(raster.height * raster.pixelPx)}" `
-    + `preserveAspectRatio="none" href="data:image/png;base64,${encodeStudioBrushTipAlphaMapBase64(png)}"/></g>`;
-  // 내장 래스터는 브러시 텍스처와 같은 직렬화 예산을 쓴다(넘으면 텍스처와 같은 오류로 멈춘다).
-  const nextBytes = ctx.brushTextureSerializedUtf16Bytes + markup.length * 2;
-  if (!Number.isSafeInteger(nextBytes) || nextBytes > STUDIO_SVG_BRUSH_TEXTURE_SERIALIZED_UTF16_BYTE_BUDGET) {
-    throw new StudioSvgTextureBudgetError(STUDIO_SVG_BRUSH_TEXTURE_SERIALIZED_UTF16_BYTE_BUDGET);
-  }
-  ctx.brushTextureSerializedUtf16Bytes = nextBytes;
-  return markup;
+    + `preserveAspectRatio="none" href="data:image/png;base64,${encodeStudioBrushTipAlphaMapBase64(png)}"/></g>`);
 }
 
 export function serializeStudioSvgWatercolorStroke(
