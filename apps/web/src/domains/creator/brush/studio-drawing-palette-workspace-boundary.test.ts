@@ -300,7 +300,8 @@ describe("Studio drawing palette workspace integration boundary", () => {
     expect(pageHandlers).toContain(
       "setDrawingPaletteDragging: changeDrawingPaletteDragging",
     );
-    expect(pageHandlers).toContain('if (isMobile) {');
+    // 폰은 시트, 작업 패널이 옆에 붙은 태블릿과 데스크톱은 떠 있는 창. 판단은 아래 도우미 하나가 맡는다.
+    expect(pageHandlers).toContain("if (studioBrushCatalogOpensAsSheet({ isMobile, isTablet, mobileSheet })) {");
     expect(pageHandlers).toContain('setMobileSheet("draw")');
     expect(pageHandlers).toContain('"mobile-sheet",');
     expect(pageHandlers).toContain(
