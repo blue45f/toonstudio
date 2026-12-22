@@ -192,9 +192,9 @@ describe.each(CHARACTERS)("%s 캐릭터의 팔다리", (_version, model) => {
     }
   });
 
-  it("「포즈 자연스럽게」는 접은 팔을 펴지 않고 조금만 다듬는다", async () => {
+  it("「포즈 자연스럽게」는 접은 팔다리를 펴지 않고 조금만 다듬는다", async () => {
     const studio = await openStudio({ withDocument: false, model });
-    for (const id of ["crossArms", "xp_chin_rest", "xp_archer", "pray"]) {
+    for (const id of ["crossArms", "xp_chin_rest", "xp_archer", "pray", "run", "xp_kick"]) {
       pose(studio, id);
       const before = studio.shown();
       act(() => { studio.h().handleNaturalizePose(); });

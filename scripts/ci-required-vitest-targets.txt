@@ -1182,6 +1182,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-png.worker.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-bake.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-pose-history.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-pose-solver-limbs.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-rendered-fingers.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skinned-garment.test.ts
