@@ -48,7 +48,7 @@ import {
   serializeStudioVrmSceneDocument,
 } from "../contracts/studio-vrm-scene-document";
 
-const STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER = 10_000;
+export const STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER = 10_000;
 
 export { STUDIO_PROJECT_MAX_PAGES };
 export const STUDIO_PROJECT_MAX_CANVAS_HEIGHT = 100_000;

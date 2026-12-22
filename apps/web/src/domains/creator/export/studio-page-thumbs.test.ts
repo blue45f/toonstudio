@@ -395,6 +395,34 @@ describe("studio-page-thumbs — buildThumbNodes(요소 프록시)", () => {
     expect(rect.w).toBe(100);
   });
 
+  it("여러 선을 묶은 캡슐 획은 필압이 0인 사이를 잇지 않고 선마다 그린다", () => {
+    const bundled = {
+      id: "bundle", type: "draw", stroke: "#111111", strokeWidth: 8, opacity: 0.5, outlineStroke: { engine: "croquis-capsule-outline" },
+      points: [10, 10, 10.01, 10, 50.123, 20, 50, 20, 200, 90, 200, 90.01, 260, 95, 260, 95],
+      pressures: [0, 1, 0.5, 0, 0, 1, 1, 0],
+    };
+    const single = { ...bundled, id: "single", pressures: [0, 1, 0.5, 0, 0.1, 1, 1, 0] };
+    const other = { ...bundled, id: "other", outlineStroke: { engine: "perfect-freehand-outline" } };
+    const { nodes } = buildThumbNodes(pageWith([bundled, single, other]));
+    expect(nodes.map(({ kind }) => kind)).toEqual(["path", "polyline", "polyline"]);
+    expect(nodes[0]).toEqual({
+      kind: "path", key: "bundle", d: "M10 10 L10.01 10 50.12 20 50 20 M200 90 L200 90.01 260 95 260 95",
+      fill: null, stroke: "#111111", strokeWidth: 8, dashed: false, transform: null, opacity: 0.5,
+    });
+  });
+
+  it("묶은 선이 많으면 선마다 점을 줄이되 양 끝은 남긴다", () => {
+    const lines = Array.from({ length: 60 }, (_value, row) => Array.from({ length: 6 }, (_point, column) => [column * 10, row * 5]));
+    const bundled = {
+      id: "bundle", type: "draw", stroke: "#111111", strokeWidth: 8, outlineStroke: { engine: "croquis-capsule-outline" },
+      points: lines.flat(2), pressures: lines.flatMap(() => [0, 1, 1, 1, 1, 0]),
+    };
+    const [node] = buildThumbNodes(pageWith([bundled])).nodes;
+    if (node.kind !== "path") throw new Error("path 노드가 아님");
+    expect(node.d.split("M")).toHaveLength(61);
+    expect(node.d.startsWith("M0 0 L50 0 M0 5 L50 5 ")).toBe(true);
+  });
+
   it("프리핸드 한 점은 채운 원으로 만들고 지우개와 미완성 도형은 생략한다", () => {
     const tap = { id: "tap", type: "draw", points: [223.2, 278.1], stroke: "#7c5cfc", strokeWidth: 6, opacity: 0.7 };
     const { nodes } = buildThumbNodes(pageWith([

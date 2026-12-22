@@ -88,6 +88,15 @@ function meanDensity({ x, y, radius, density }: ClipVectorStrokeLine): number {
   return ink > 0 ? weighted / ink : density.reduce((widest, value) => Math.max(widest, value), 0);
 }
 
+/**
+ * 진하기를 바꾼 만큼 고친 반지름(페이지 px). `ratio`는 원래 진하기를 새 진하기로 나눈 값이다. 가는 선은 폭과 진하기가 구별되지 않아 칠하는 양을 맞추고,
+ * 굵은 선은 폭을 그대로 둔다.
+ */
+export function clipInkRadiusAtDensity(radius: number, ratio: number): number {
+  const share = Math.min(1, Math.max(0, (BROAD_WIDTH - 2 * radius) / (BROAD_WIDTH - FINE_WIDTH)));
+  return radius * ratio ** share;
+}
+
 /** 선을 페이지 좌표로 옮긴다. 보이지 않는 선이면 null이다. */
 export function clipInkStroke(line: ClipVectorStrokeLine, placement: ClipPagePlacement): ClipInkStroke | null {
   const mean = meanDensity(line);
@@ -95,9 +104,7 @@ export function clipInkStroke(line: ClipVectorStrokeLine, placement: ClipPagePla
   if (!(density > 0)) return null;
   let widest = 0;
   const radius = Array.from(line.radius, (value, index) => {
-    const own = value * placement.scale;
-    const share = Math.min(1, Math.max(0, (BROAD_WIDTH - 2 * own) / (BROAD_WIDTH - FINE_WIDTH)));
-    const fitted = own * (line.density[index]! / density) ** share;
+    const fitted = clipInkRadiusAtDensity(value * placement.scale, line.density[index]! / density);
     widest = Math.max(widest, fitted);
     return fitted;
   });

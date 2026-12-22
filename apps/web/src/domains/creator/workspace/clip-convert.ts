@@ -19,6 +19,7 @@ import { mapClipColor, recolorClipPixels, type ClipRgb } from "../../../../../..
 import { createClipPacer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-pacing";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
+import { STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER } from "../project/project-file";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
 import { clipColorPatchElement, coverClipArt, type ClipCoveredArt } from "./clip-art-cover";
 import { applyClipBlendColors, clipBlendMode, type ClipBlendMode } from "./clip-blend-mode";
@@ -35,6 +36,7 @@ import {
   type ClipImageContext,
   type StudioClipRgbaEncoder,
 } from "./clip-image-convert";
+import { bundleClipInk, CLIP_BUNDLE_POINTS } from "./clip-ink-bundle";
 import { clipLayerColors, clipOwnOpacity } from "./clip-layer-color";
 import { createClipPictures, type StudioClipLayerMedia } from "./clip-layer-picture";
 import { multiplyClipPlanes, type ClipCover, type ClipPlane } from "./clip-plane";
@@ -96,6 +98,11 @@ function displayName(layer: ClipLayer): string {
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException("CLIP 변환이 취소됐어요.", "AbortError");
 }
+
+/** 한 페이지의 획이 이보다 많으면 묶어 가져온다. */
+const SEPARATE_STROKES = 1_000;
+/** 겹친 곳이 진해지면 안 되는 레이어(반투명하거나 섞는 레이어)에서 요소 하나에 넣는 점의 수. 실시간 동기화가 받는 크기 안에서 되도록 크게 둔다. */
+const BLENDED_BUNDLE_POINTS = 1_000;
 
 /** 컷 틀 폴더에서 나온 컷과, 페이지에서의 모양. */
 interface ClipFrame {
@@ -238,6 +245,19 @@ export async function convertClipDocumentToStudioElements(
     const factory = { createId: options.createId, meta };
     for (const piece of pieces) made.push(piece.kind === "patch" ? await clipColorPatchElement(piece.patch, factory, options.encodeRgba) : clipArtElement(piece, factory));
     return made;
+  };
+
+  const strokeCount = document.layers.flatMap(({ vector }) => vector?.lists ?? []).reduce((sum, { role, objects }) => (role === "stroke" ? sum + objects.length : sum), 0);
+  /** 묶은 획의 수와, 묶어서 나온 요소의 수. */
+  const bundled = { strokes: 0, elements: 0 };
+
+  /** 벡터 레이어의 그림에서 `plane`이 가린 곳을 뺀다. 획이 많거나 겹친 곳이 진해지면 안 되면 획을 묶는다. `separate`는 묶기 전의 조각 수다. */
+  const layArt = async (layer: ClipLayer, pieces: readonly ClipArtPiece[], plane: ClipPlane | null): Promise<ClipCoveredArt & { readonly separate: number }> => {
+    const covered = await coverArt(pieces, plane);
+    const separate = covered.pieces.length;
+    const isBlended = composite.opacityOf(layer, clipOwnOpacity(layer)) < 1 || blendOf(layer).canvas !== undefined;
+    if (!isBlended && strokeCount <= SEPARATE_STROKES) return { ...covered, separate };
+    return { ...covered, pieces: await bundleClipInk(covered.pieces, isBlended ? BLENDED_BUNDLE_POINTS : CLIP_BUNDLE_POINTS, pace), separate };
   };
 
   /** 레이어를 가리는 모양 전부. 바깥에서 가리는 것이 없으면 null이고, 그때는 레이어 자신의 마스크만 있을 수 있다. */
@@ -573,14 +593,18 @@ export async function convertClipDocumentToStudioElements(
       const art = await clipVectorArt(lists, vectorContext(layer));
       if (coverage.isWithinBase(layer)) arts.set(layer.index, art.pieces);
       const mask = art.pieces.length === 0 ? null : await coverage.ownMask(layer);
-      let covered = await coverArt(art.pieces, mask);
+      let covered = await layArt(layer, art.pieces, mask);
       const clipBelow = canClip(layer, covered.pieces.length);
       const outer = clipBelow || art.pieces.length === 0 ? null : await coverage.surroundings(layer, true);
-      if (outer !== null) covered = await coverArt(art.pieces, multiplyClipPlanes(outer, mask));
+      if (outer !== null) covered = await layArt(layer, art.pieces, multiplyClipPlanes(outer, mask));
       for (const note of [...art.notes, ...covered.notes]) skip(layer, "벡터", note);
       if (!clipBelow && art.pieces.length > 0) noteUnknownBase(layer, "벡터");
       place(layer, await artElements(covered.pieces, metadata(layer, clipBelow)));
       summary.vector += covered.pieces.length;
+      if (covered.pieces.length < covered.separate) {
+        bundled.strokes += covered.separate;
+        bundled.elements += covered.pieces.length;
+      }
       continue;
     }
 
@@ -600,6 +624,16 @@ export async function convertClipDocumentToStudioElements(
         ? "빈 레이어라 가져올 픽셀이 없어요."
         : "픽셀을 읽지 못해 가져오지 않았어요.",
     );
+  }
+
+  if (bundled.strokes > 0) {
+    skipped.push({ layerName: "벡터 레이어", kind: "벡터", reason: `색이 같은 획을 묶어 가져왔어요(획 ${bundled.strokes.toLocaleString("ko-KR")}개 → 요소 ${bundled.elements.toLocaleString("ko-KR")}개). 묶인 획은 함께 움직이고 하나씩 고칠 수 없어요.` });
+    summary.skipped += 1;
+  }
+
+  if (elements.length > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER) {
+    skipped.push({ layerName: "문서", kind: "요소 수", reason: `가져온 요소가 ${elements.length.toLocaleString("ko-KR")}개라 프로젝트를 저장할 수 없어요. 한 페이지에 ${STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER.toLocaleString("ko-KR")}개까지 저장되니 요소를 줄여 주세요.` });
+    summary.skipped += 1;
   }
 
   return {

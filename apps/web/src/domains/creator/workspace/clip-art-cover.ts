@@ -29,8 +29,10 @@ export interface ClipColorPatch {
   readonly cutout: ClipCutout;
 }
 
+export type ClipCoveredPiece = ClipArtPiece | { readonly kind: "patch"; readonly patch: ClipColorPatch };
+
 export interface ClipCoveredArt {
-  readonly pieces: readonly (ClipArtPiece | { readonly kind: "patch"; readonly patch: ClipColorPatch })[];
+  readonly pieces: readonly ClipCoveredPiece[];
   readonly notes: readonly string[];
 }
 
@@ -74,7 +76,7 @@ export async function clipColorPatchElement({ color, opacity, cutout }: ClipColo
 /** 도형과 선에서 가려진 곳을 뺀다. 차례는 그대로다. */
 export async function coverClipArt(pieces: readonly ClipArtPiece[], cover: ClipCover, budget: ClipEraseBudget, pace: () => Promise<void>): Promise<ClipCoveredArt> {
   const cut = createClipInkCutter(cover, budget);
-  const covered: ClipCoveredArt["pieces"][number][] = [];
+  const covered: ClipCoveredPiece[] = [];
   const notes = new Set<string>();
   for (const piece of pieces) {
     await pace();
