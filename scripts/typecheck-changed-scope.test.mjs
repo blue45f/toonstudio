@@ -81,6 +81,19 @@ test("package.json의 dependencies/exports/type 변경 또는 git show 실패는
   assert.equal(errorResult.mode, "fallback-full");
 });
 
+test("실제 CanvasKit 타입으로 짠 Skia 엔진 패키지는 웹 변경 범위 검사에서 빼고 다른 패키지는 남긴다", (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), "typecheck-scope-skia-"));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(cwd, { recursive: true, force: true }));
+  const files = ["packages/studio-engine-skia/src/render.ts", "packages/studio-engine-registry/src/index.ts"];
+  for (const file of files) {
+    mkdirSync(join(cwd, file, ".."), { recursive: true });
+    writeFileSync(join(cwd, file), "export const ok = 1;\n");
+  }
+  const mixed = collectChangedTypecheckTargets({ cwd, explicitFiles: files });
+  assert.deepEqual(mixed.files, [join(cwd, files[1])]);
+  assert.equal(collectChangedTypecheckTargets({ cwd, explicitFiles: [files[0]] }).mode, "empty");
+});
+
 test("buildScopedTsconfig는 node 타입이 설치돼 있으면 넣고, 원본이 types를 정했으면 그대로 둔다", (t) => {
   const root = mkdtempSync(join(tmpdir(), "typecheck-scope-node-types-"));
   (t.onTestFinished ?? t.after.bind(t))(() => rmSync(root, { recursive: true, force: true }));

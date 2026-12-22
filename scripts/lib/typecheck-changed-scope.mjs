@@ -28,6 +28,8 @@ const EXCLUDED_SCOPED_PREFIXES = Object.freeze([
   "apps/mobile/",
   "apps/desktop-sync/",
   "deploy/",
+  // 실제 CanvasKit 타입으로 짠 패키지라 웹 설정의 좁은 대역 타입으로는 검사할 수 없다. agent-harness가 패키지 설정으로 검사한다.
+  "packages/studio-engine-skia/",
   "artifacts/",
   "dist/",
   "worktrees/",

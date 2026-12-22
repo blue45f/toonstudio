@@ -200,6 +200,17 @@ test("텍스트 품질 측정은 실제 엔진 타입으로 검사하고 웹·�
   assert.deepEqual(resolveTypecheckCommands(["tests/benchmarks/harness/unregistered.ts"]), [["pnpm", ["run", "typecheck"]]]);
 });
 
+test("Skia 엔진 패키지의 변경 범위 검사는 웹의 좁은 대역 타입이 아니라 패키지 자기 설정을 쓴다", () => {
+  const packageCommand = ["pnpm", ["exec", "tsc", "-b", "packages/studio-engine-skia"]];
+  const packageFile = "packages/studio-engine-skia/src/document-renderer.ts";
+  const webCommand = [process.execPath, ["scripts/typecheck-shards.mjs", "--changed-only", "--base=origin/main"]];
+  assert.deepEqual(resolveTypecheckCommands([packageFile], { changedOnly: true }), [packageCommand]);
+  assert.deepEqual(resolveTypecheckCommands(["apps/web/src/app/main.tsx", packageFile], { changedOnly: true }), [webCommand, packageCommand]);
+  // 다른 패키지는 웹 설정으로 그대로 검사하고, 전체 검사는 이 패키지가 바뀌어도 줄이지 않는다.
+  assert.deepEqual(resolveTypecheckCommands(["packages/studio-engine-registry/src/index.ts"], { changedOnly: true }), [webCommand]);
+  assert.deepEqual(resolveTypecheckCommands([packageFile]), [["pnpm", ["run", "typecheck"]]]);
+});
+
 test("의존성 변경은 architecture, typecheck, audit 대상으로 분류한다", () => {
   const result = classifyChangedFiles(["package.json", "pnpm-lock.yaml"]);
   assert.equal(result.needsArchitecture, true);
