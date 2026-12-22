@@ -1,6 +1,9 @@
 import * as THREE from "three";
 
 import {
+  lowestStudioVrmBodyHeight, sampleStudioVrmBodySurface, type StudioVrmBodySurfaceSource,
+} from "./studio-vrm-body-surface";
+import {
   STUDIO_VRM_SPINE_TRANSLATION_LIMIT,
 } from "./studio-vrm-pose-translations";
 
@@ -19,6 +22,8 @@ export interface StudioVrmGroundBalanceSample {
   readonly chest?: Vec3;
   readonly upperChest?: Vec3;
   readonly head?: Vec3;
+  /** 몸 겉면에서 가장 낮은 높이. 없으면 발목을 발바닥으로 본다. */
+  readonly lowestBodyY?: number;
 }
 
 export interface StudioVrmGroundBalancePlan {
@@ -31,9 +36,8 @@ export interface StudioVrmGroundBalancePlan {
   readonly correctionDistanceM: number;
   readonly floorDeltaM: number;
 }
-export interface StudioVrmGroundBalanceSource {
-  readonly scene: THREE.Object3D;
-  readonly humanoid?: {
+export interface StudioVrmGroundBalanceSource extends StudioVrmBodySurfaceSource {
+  readonly humanoid?: NonNullable<StudioVrmBodySurfaceSource["humanoid"]> & {
     getNormalizedBoneNode(name: VRMHumanBoneName): THREE.Object3D | null;
   } | null;
 }
@@ -111,6 +115,7 @@ export function planStudioVrmGroundBalance(
     || !finiteTuple(sample.hips)
     || !Number.isFinite(floorHeight)
     || Math.abs(floorHeight) > 10
+    || (sample.lowestBodyY !== undefined && !Number.isFinite(sample.lowestBodyY))
   ) return null;
 
   const left = new THREE.Vector3(...sample.leftFoot);
@@ -146,7 +151,8 @@ export function planStudioVrmGroundBalance(
     outsideDistanceM,
     correctionWorld: tuple(correction),
     correctionDistanceM: correction.length(),
-    floorDeltaM: floorHeight - lowestFoot,
+    // 발목을 바닥에 맞추면 신발이 묻힌다. 앉거나 누운 자세는 엉덩이 · 등이 가장 낮다.
+    floorDeltaM: floorHeight - (sample.lowestBodyY ?? lowestFoot),
   });
 }
 
@@ -175,6 +181,7 @@ export function sampleStudioVrmGroundBalance(
     chest: nodeWorldPoint(humanoid.getNormalizedBoneNode("chest")),
     upperChest: nodeWorldPoint(humanoid.getNormalizedBoneNode("upperChest")),
     head: nodeWorldPoint(humanoid.getNormalizedBoneNode("head")),
+    lowestBodyY: lowestStudioVrmBodyHeight(sampleStudioVrmBodySurface(source)) ?? undefined,
   };
 }
 

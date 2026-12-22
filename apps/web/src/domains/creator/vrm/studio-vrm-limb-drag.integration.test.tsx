@@ -7,6 +7,7 @@ import { act } from "@testing-library/react";
 import { Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
+import { lowestStudioVrmBodyHeight, sampleStudioVrmBodySurface } from "./studio-vrm-body-surface";
 import { differences, openStudio, type Studio } from "./studio-vrm-pose-history.test-fixture";
 
 import type { StudioHumanoidBoneName } from "./humanoid-bones";
@@ -140,6 +141,33 @@ describe.each(CHARACTERS)("%s 캐릭터의 팔다리", (_version, model) => {
       await studio.settle();
       expect(differences(dropped, studio.shown()), `${id} ${effector}`).toEqual({});
       await studio.undo(); // 다음 경우에 고정점이 남지 않게 되돌린다.
+    }
+  });
+
+  it("「발 접지·균형 맞춤」은 밑창을 바닥에 붙이고, 양발을 고정한 채 손을 끌어도 떨어지지 않는다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    const soles = () => {
+      const surface = sampleStudioVrmBodySurface(studio.vrm);
+      return (["leftFoot", "rightFoot"] as const).map((foot) => lowestStudioVrmBodyHeight(surface, foot)! * 100);
+    };
+    pose(studio, "default");
+    act(() => { studio.h().setCustomYOffset(0.2); });
+    await studio.settle();
+    expect(Math.min(...soles())).toBeGreaterThan(15);
+    act(() => { studio.h().handleGroundAndBalancePose(); });
+    await studio.settle();
+    expect(Math.min(...soles())).toBeCloseTo(0, 0);
+    act(() => { studio.h().handleGroundAndBalancePose(); });
+    expect(studio.h().jointHandleStatus).toContain("이미 바닥에 접지되어 있고");
+
+    act(() => { studio.h().setFullBodyIkEnabled(true); studio.h().setFootPlantEnabled(true); });
+    for (const by of [[0, 0.05, 0.1], [0, -0.15, 0.1]] as const) {
+      const hand = at(studio, "leftHand").add(new Vector3(...by));
+      act(() => { studio.h().previewJointHandleIk("leftHand", [hand.x, hand.y, hand.z]); });
+      act(() => { studio.h().handleJointHandleIkCommit("leftHand", [hand.x, hand.y, hand.z]); });
+      await studio.settle();
+      expect(at(studio, "leftHand").distanceTo(hand) * 100, `손 ${by.join(",")}`).toBeLessThan(1);
+      for (const sole of soles()) expect(Math.abs(sole), `밑창 ${by.join(",")}`).toBeLessThan(1.5);
     }
   });
 

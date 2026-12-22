@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { studioVrmSoleDrop } from "./studio-vrm-body-surface";
 import { bakeStudioVrmRuntimePose } from "./studio-vrm-pose-bake";
 import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 import {
@@ -18,6 +19,8 @@ import {
   solveStudioVrmUserIk,
 } from "./studio-vrm-user-ik";
 
+import type { VRMHumanBoneName } from "@pixiv/three-vrm";
+import type { StudioVrmBodySurfaceSource } from "./studio-vrm-body-surface";
 import type { PoseBoneMap, Vec3 } from "./studio-vrm-poser-utils";
 import type { StudioVrmPoseTranslations } from "./studio-vrm-scene-document";
 import type {
@@ -38,12 +41,17 @@ const MAX_ITERATIONS = 16;
 /** 고정점에 닿았다고 보는 거리(m). */
 export const STUDIO_VRM_FULL_BODY_IK_TOLERANCE = 0.002;
 const MAX_TOLERANCE = 0.05;
+/** 바닥에 붙인 발은 두 발의 밑창 높이가 조금 달라 다리가 모자라면 이만큼(m)은 떠도 붙은 것으로 본다. */
+const FOOT_PLANT_TOLERANCE = 0.015;
 const MAX_TARGET_COORDINATE = 10_000;
 const MAX_ROOT_CORRECTION = 2;
 const MAX_HIPS_CORRECTION = 1.25;
 const MAX_SPINE_CORRECTION = 0.75;
 const MAX_ITERATION_STEP = 0.25;
 const LENGTH_EPSILON = 1e-8;
+
+/** 발을 바닥에 붙이려면 관절뿐 아니라 밑창이 어디 있는지도 알아야 한다. */
+export type StudioVrmFullBodyIkSource = StudioVrmUserIkSource & StudioVrmBodySurfaceSource;
 
 export interface StudioVrmFullBodyIkPrimaryTarget {
   readonly effector: StudioVrmUserIkEffector;
@@ -102,7 +110,10 @@ export interface StudioVrmFullBodyIkResult {
   readonly constraints: readonly StudioVrmFullBodyIkConstraintResult[];
   /** Includes the final simultaneous analytic chain pass, so a valid result is always at least 1. */
   readonly iterations: number;
-  /** Every post-limit residual is within the requested tolerance, except a primary that may stop short. */
+  /**
+   * Every post-limit residual is within the requested tolerance, except a primary that may stop short and
+   * feet planted on the floor, which may hover by `FOOT_PLANT_TOLERANCE`.
+   */
   readonly converged: boolean;
   /** Largest post-damping, post-hard-limit end-effector residual. */
   readonly maxResidual: number;
@@ -124,6 +135,8 @@ interface Constraint {
   readonly target: THREE.Vector3;
   readonly pole?: THREE.Vector3;
   readonly locked: boolean;
+  /** 「양발 바닥 고정」이 붙인 발. 다리가 굽어도 바닥을 딛은 각도를 지킨다. */
+  readonly planted: boolean;
   readonly start: THREE.Vector3;
   readonly end: THREE.Vector3;
   readonly maximumReach: number;
@@ -202,6 +215,7 @@ function createConstraint(
   target: THREE.Vector3,
   pole: THREE.Vector3 | undefined,
   locked: boolean,
+  planted: boolean,
 ): Constraint | null {
   const chain = STUDIO_VRM_USER_IK_CHAINS[effector];
   const upper = source.humanoid.getNormalizedBoneNode(chain.upper);
@@ -224,6 +238,7 @@ function createConstraint(
     target: target.clone(),
     pole: pole?.clone(),
     locked,
+    planted,
     start: startWorld.clone(),
     end: endWorld.clone(),
     maximumReach: Math.max(LENGTH_EPSILON, upperLength + lowerLength - 1e-7),
@@ -232,13 +247,14 @@ function createConstraint(
 }
 
 function buildConstraints(
-  source: StudioVrmUserIkSource,
+  source: StudioVrmFullBodyIkSource,
   request: StudioVrmFullBodyIkRequest,
 ): Constraint[] | null {
   const requested = new Map<StudioVrmUserIkEffector, {
     target: THREE.Vector3;
     pole?: THREE.Vector3;
     locked: boolean;
+    planted?: boolean;
   }>();
   for (const lockedTarget of request.lockedTargets ?? []) {
     if (requested.has(lockedTarget.effector)) return null;
@@ -258,19 +274,21 @@ function buildConstraints(
       const position = worldPosition(node);
       if (!position) return null;
       if (!requested.has(effector)) requested.set(effector, {
-        target: new THREE.Vector3(position.x, plant.floorHeight, position.z),
+        target: new THREE.Vector3(position.x, plant.floorHeight + studioVrmSoleDrop(source, effector, position.y), position.z),
         locked: true,
+        planted: true,
       });
     }
   }
   const primaryTarget = request.primary.targetWorld.clone();
-  if (plant?.enabled && request.primary.effector.endsWith("Foot")) {
-    primaryTarget.y = plant.floorHeight;
-  }
+  // 끌고 있는 발도 위에서 바닥 높이를 받아 두었다. 끈 만큼 옆으로만 옮긴다.
+  const plantedPrimary = requested.get(request.primary.effector);
+  if (plantedPrimary?.planted) primaryTarget.y = plantedPrimary.target.y;
   requested.set(request.primary.effector, {
     target: primaryTarget,
     pole: request.primary.poleWorld?.clone(),
     locked: false,
+    planted: plantedPrimary?.planted,
   });
 
   const constraints: Constraint[] = [];
@@ -283,11 +301,25 @@ function buildConstraints(
       entry.target,
       entry.pole,
       entry.locked,
+      entry.planted === true,
     );
     if (!constraint) return null;
     constraints.push(constraint);
   }
   return constraints;
+}
+
+/** 허벅지와 종아리가 움직인 뒤에도 발이 끌기 전에 바닥을 딛던 각도를 지키는 발목 회전. */
+function plantedFootRotation(before: PoseBoneMap, after: PoseBoneMap, foot: StudioVrmUserIkEffector): Vec3 {
+  const chain = STUDIO_VRM_USER_IK_CHAINS[foot];
+  const turnOf = (bones: PoseBoneMap, bone: VRMHumanBoneName) => {
+    const [x, y, z] = bones[bone]?.rotation ?? [0, 0, 0];
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, "XYZ"));
+  };
+  const stood = turnOf(before, chain.upper).multiply(turnOf(before, chain.lower)).multiply(turnOf(before, chain.end));
+  const shin = turnOf(after, chain.upper).multiply(turnOf(after, chain.lower));
+  const { x, y, z } = new THREE.Euler().setFromQuaternion(shin.invert().multiply(stood), "XYZ");
+  return [x, y, z];
 }
 
 function localVectorToWorld(
@@ -369,7 +401,7 @@ function maxConstraintResidual(
  * No Three object is mutated; callers may preview the returned pose and commit it once on release.
  */
 export function solveStudioVrmFullBodyIk(
-  source: StudioVrmUserIkSource,
+  source: StudioVrmFullBodyIkSource,
   request: StudioVrmFullBodyIkRequest,
   dependencies: StudioVrmFullBodyIkDependencies = DEFAULT_DEPENDENCIES,
 ): StudioVrmFullBodyIkResult | null {
@@ -631,6 +663,7 @@ export function solveStudioVrmFullBodyIk(
         [chain.upper]: solved.bones[chain.upper],
         [chain.lower]: solved.bones[chain.lower],
       };
+      if (constraint.planted) bones[chain.end] = { rotation: plantedFootRotation(baked.bones, bones, constraint.effector) };
       const effectiveTarget = _fullScratch.vec3[2]!.set(...solved.effectiveTargetWorld).add(influence);
       const residual = effectiveTarget.distanceTo(constraint.target);
       if (!Number.isFinite(residual)) return null;
@@ -667,8 +700,8 @@ export function solveStudioVrmFullBodyIk(
       poleWorld: primaryPole,
       constraints: Object.freeze(constraintResults),
       iterations: iterationsUsed,
-      converged: constraintResults.every((constraint) => (
-        constraint.residual <= tolerance
+      converged: constraintResults.every((constraint, index) => (
+        constraint.residual <= (constraints[index]!.planted ? FOOT_PLANT_TOLERANCE : tolerance)
         || (request.primary.mayStopShort === true && constraint === primaryConstraint)
       )),
       maxResidual,

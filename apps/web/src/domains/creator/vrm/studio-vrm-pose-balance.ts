@@ -57,6 +57,13 @@ export interface StudioVrmPoseBalanceReport {
   readonly warnings: readonly string[];
 }
 
+/** 몸 겉면의 점. three의 벡터를 그대로 넘길 수 있다. */
+export interface StudioVrmPoseBalancePoint {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
 export interface StudioVrmPoseBalancePropAnchor {
   readonly id: string;
   readonly position: CharacterVector3;
@@ -75,9 +82,14 @@ export interface StudioVrmPoseBalanceOptions {
   readonly allowImbalance?: boolean;
   /** 소품 앵커(월드 위치). 손이 닿으면 prop 접점으로 기록한다. */
   readonly propAnchors?: readonly StudioVrmPoseBalancePropAnchor[];
+  /**
+   * 부위마다 몸 겉면의 점(월드 위치). 발목은 밑창보다 7~10cm 위라서, 겉면이 있으면 관절 대신 겉면으로
+   * 접지를 가린다. 없으면(메시를 읽지 못한 리그) 관절 자리로 어림한다.
+   */
+  readonly surface?: ReadonlyMap<string, readonly StudioVrmPoseBalancePoint[]>;
 }
 
-/** 접지로 인정하는 본 — 발·발끝·손(엎드린 포즈)·무릎(아래다리). */
+/** 겉면을 모를 때 접지로 인정하는 본 — 발·발끝·손(엎드린 포즈)·무릎(아래다리). */
 const GROUND_CONTACT_BONES: readonly string[] = [
   "leftFoot", "rightFoot", "leftToes", "rightToes",
   "leftHand", "rightHand", "leftLowerLeg", "rightLowerLeg",
@@ -101,6 +113,18 @@ const SELF_CONTACT_TARGETS: Readonly<Record<string, readonly string[]>> = {
 /** 소품 앵커에 손이 이 거리 안이면 prop 접점(m). */
 const PROP_CONTACT_DISTANCE = 0.12;
 
+/**
+ * 바닥에 닿은 점에서 이 기울기(약 14°)보다 완만하게 이어지는 겉면은 함께 몸을 받친다. 발이 몇 도 기울면
+ * 뒤꿈치나 발끝이 3cm 넘게 뜨지만, 까치발처럼 뒤꿈치를 든 발과는 다르다.
+ */
+const SUPPORT_SLOPE = 0.25;
+
+/**
+ * 무게중심은 관절 자리로 어림한 값이라 앞뒤로 몇 cm 어긋난다. 실제 발바닥 넓이로 견줄 때는 그만큼 봐준다(m).
+ * 관절로 어림할 때는 `FOOTPRINT_RADIUS`가 이미 발보다 넓다.
+ */
+const CENTER_OF_MASS_ERROR = 0.04;
+
 /** 한쪽 발만 접지인데 다른 발이 이 높이 안에 있으면 "살짝 뜸" 경고(m). */
 const FLOATING_FOOT_MAX = 0.08;
 
@@ -123,6 +147,50 @@ function finitePoint(value: CharacterVector3 | undefined): value is CharacterVec
 
 function distance(a: CharacterVector3, b: CharacterVector3): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+
+interface GroundReading {
+  readonly bone: string;
+  /** 부위에서 가장 낮은 점. */
+  readonly position: CharacterVector3;
+  /** 바닥에 닿았을 때 몸을 받치는 넓이의 꼭짓점. */
+  readonly support: readonly CharacterPoint2[];
+}
+
+/** 부위마다 가장 낮은 점과, 그 점이 `reach` 높이까지 내려왔을 때 몸을 받칠 점을 읽는다. */
+function readGround(
+  bones: Readonly<Partial<Record<string, CharacterVector3>>>,
+  surface: StudioVrmPoseBalanceOptions["surface"],
+  reach: number,
+): GroundReading[] {
+  if (surface && surface.size > 0) {
+    return [...surface].flatMap(([bone, points]) => {
+      const lowest = points.reduce<StudioVrmPoseBalancePoint | null>(
+        (low, point) => (Number.isFinite(point.y) && (!low || point.y < low.y) ? point : low), null,
+      );
+      if (!lowest) return [];
+      return [{
+        bone,
+        position: [lowest.x, lowest.y, lowest.z],
+        support: points
+          .filter((point) => point.y <= Math.max(
+            reach, lowest.y + SUPPORT_SLOPE * Math.hypot(point.x - lowest.x, point.z - lowest.z),
+          ))
+          .map((point): CharacterPoint2 => [point.x, point.z]),
+      }];
+    });
+  }
+  return GROUND_CONTACT_BONES.flatMap((bone) => {
+    const position = bones[bone];
+    if (!finitePoint(position)) return [];
+    const radius = FOOTPRINT_RADIUS[bone] ?? 0.05;
+    const [x, , z] = position;
+    return [{
+      bone,
+      position,
+      support: [[x - radius, z - radius], [x + radius, z - radius], [x + radius, z + radius], [x - radius, z + radius]],
+    }];
+  });
 }
 
 const UNKNOWN_REPORT: StudioVrmPoseBalanceReport = Object.freeze({
@@ -165,27 +233,15 @@ export function evaluateStudioVrmPoseBalance(
   const penetratingBones: string[] = [];
   const supportPoints: CharacterPoint2[] = [];
 
-  for (const bone of GROUND_CONTACT_BONES) {
-    const position = bones[bone];
-    if (!finitePoint(position)) continue;
-    const penetration = groundY - position[1];
-    if (penetration > penetrationTolerance) {
-      penetratingBones.push(bone);
-      contacts.push({ kind: "ground", bone, position, penetration });
-      groundedBones.push(bone);
-    } else if (position[1] - groundY <= contactTolerance) {
-      contacts.push({ kind: "ground", bone, position, penetration: 0 });
-      groundedBones.push(bone);
-    }
-    if (groundedBones.includes(bone)) {
-      const radius = FOOTPRINT_RADIUS[bone] ?? 0.05;
-      supportPoints.push(
-        [position[0] - radius, position[2] - radius],
-        [position[0] + radius, position[2] - radius],
-        [position[0] + radius, position[2] + radius],
-        [position[0] - radius, position[2] + radius],
-      );
-    }
+  const ground = readGround(bones, options.surface, groundY + contactTolerance);
+  for (const { bone, position, support } of ground) {
+    if (position[1] - groundY > contactTolerance) continue;
+    const depth = groundY - position[1];
+    const penetration = depth > penetrationTolerance ? depth : 0;
+    if (penetration > 0) penetratingBones.push(bone);
+    contacts.push({ kind: "ground", bone, position, penetration });
+    groundedBones.push(bone);
+    supportPoints.push(...support);
   }
 
   for (const [hand, targets] of Object.entries(SELF_CONTACT_TARGETS)) {
@@ -214,14 +270,14 @@ export function evaluateStudioVrmPoseBalance(
   const supportPolygon = buildCharacterSupportPolygon(supportPoints);
   const projected: CharacterPoint2 = [centerOfMass[0], centerOfMass[2]];
   const supportMargin = groundedBones.length > 0
-    ? characterSupportMargin(projected, supportPolygon)
+    ? characterSupportMargin(projected, supportPolygon) + (options.surface?.size ? CENTER_OF_MASS_ERROR : 0)
     : null;
 
   const warnings: string[] = [];
   let severity: StudioVrmPoseBalanceSeverity;
 
   if (penetratingBones.length > 0) {
-    warnings.push("발이나 손이 바닥 아래로 파고들었어요. 접지 스냅으로 올려 보세요.");
+    warnings.push("몸이 바닥 아래로 파고들었어요. 「발 접지·균형 맞춤」으로 올려 보세요.");
   }
 
   if (groundedBones.length === 0) {
@@ -246,13 +302,11 @@ export function evaluateStudioVrmPoseBalance(
   const leftGrounded = groundedBones.some((bone) => bone.startsWith("left") && bone.includes("Foot") || bone === "leftToes");
   const rightGrounded = groundedBones.some((bone) => bone.startsWith("right") && bone.includes("Foot") || bone === "rightToes");
   if (leftGrounded !== rightGrounded) {
-    const floating = leftGrounded ? bones.rightFoot : bones.leftFoot;
-    if (finitePoint(floating)) {
-      const height = floating[1] - groundY;
-      if (height > contactTolerance && height <= FLOATING_FOOT_MAX) {
-        warnings.push("한쪽 발이 바닥에서 살짝 떠 있어요. 접지 스냅을 확인해 보세요.");
-        if (severity === "stable") severity = "marginal";
-      }
+    const floating = leftGrounded ? ["rightFoot", "rightToes"] : ["leftFoot", "leftToes"];
+    const height = Math.min(...ground.filter(({ bone }) => floating.includes(bone)).map(({ position }) => position[1])) - groundY;
+    if (height > contactTolerance && height <= FLOATING_FOOT_MAX) {
+      warnings.push("한쪽 발이 바닥에서 살짝 떠 있어요. 발을 바닥까지 내려 보세요.");
+      if (severity === "stable") severity = "marginal";
     }
   }
 
