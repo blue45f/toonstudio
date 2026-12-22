@@ -158,9 +158,24 @@ describe("studio brush tip alpha maps", () => {
       });
     }
 
-    const rebuilt = buildStudioBrushTipAlphaMap(firstTip);
+    // 같은 설정 객체의 캐시와 내용 키 LRU는 별개다.
+    expect(buildStudioBrushTipAlphaMap(firstTip)).toBe(first);
+    const rebuilt = buildStudioBrushTipAlphaMap({ ...firstTip });
     expect(rebuilt).not.toBe(first);
     expect(Array.from(rebuilt.alphas)).toEqual(Array.from(first.alphas));
+  });
+
+  it("invalidates the identity cache when a live tip setting changes", () => {
+    const bytes = new Uint8Array(64);
+    bytes[27] = 255;
+    const tip = { alphaMapBase64: encodeStudioBrushTipAlphaMapBase64(bytes), alphaMapSize: 8, softness: 0 };
+    const sharp = buildStudioBrushTipAlphaMap(tip);
+    expect(buildStudioBrushTipAlphaMap(tip)).toBe(sharp);
+    tip.softness = 1;
+    const soft = buildStudioBrushTipAlphaMap(tip);
+    expect(soft).not.toBe(sharp);
+    expect(soft.alphas[26]).toBeGreaterThan(sharp.alphas[26] ?? 0);
+    expect(buildStudioBrushTipAlphaMap({ ...tip })).toBe(soft);
   });
 
   it("applies the edge-softness control to imported PNG alpha without mutating its payload", () => {
