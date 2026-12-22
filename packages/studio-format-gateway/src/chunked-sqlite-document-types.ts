@@ -575,7 +575,7 @@ export interface ClipAdjustment {
 /** 레벨 보정 기록 하나. 값은 16비트(0~65535)이고 8비트 값을 두 번 쓴 꼴로 저장된다(R0: 0x6363 = 99). */
 export interface ClipLevelsChannel {
   readonly inputBlack: number;
-  /** 감마점(기본 0x7FFF). */
+  /** 감마점(기본 0x7FFF). 감마 값이 아니라 결과가 한가운데가 되는 입력의 자리다. */
   readonly gamma: number;
   readonly inputWhite: number;
   readonly outputBlack: number;
