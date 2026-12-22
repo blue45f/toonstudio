@@ -4,12 +4,14 @@
  */
 import { readFileSync } from "node:fs";
 import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
-import { MathUtils, Quaternion, Texture, Vector3 } from "three";
+import { Group, MathUtils, Matrix4, Quaternion, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ADVANCED_WEBTOON_POSES } from "../scene-3d/studio-3d-advanced-poses-library";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
+import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "./studio-vrm-asset-runtime";
+import { LIMB_BONE_ORDER, solveStudioVrmFacingFront } from "./studio-vrm-limb-aim";
 import { applyPoserVisualState, POSE_PRESETS, type PoseBoneMap } from "./studio-vrm-poser-utils";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { convertWebtoonPresetToVrmPoseBones } from "./studio-vrm-webtoon-preset-adapter";
@@ -17,6 +19,7 @@ import { VRM_ACTION_SILHOUETTE_PRESETS } from "./vrm-action-silhouette-presets";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
 const SIDES = ["left", "right"] as const;
+const LIMB_END = { UpperArm: "LowerArm", LowerArm: "Hand", UpperLeg: "LowerLeg", LowerLeg: "Foot" } as const;
 
 /** 고급 편집·메인 화면의 프리셋, 액션 실루엣, 웹툰 포즈를 모두 앱이 입히는 값으로 옮긴다. */
 const posesFor = (vrm: VRM): readonly (readonly [id: string, bones: PoseBoneMap])[] => [
@@ -31,6 +34,7 @@ async function loadCharacter(file: string): Promise<VRM> {
   const gltf = await loader.parseAsync(Uint8Array.from(readFileSync(`apps/web/public/vrm/${file}`)).buffer, "");
   const vrm: VRM = gltf.userData.vrm;
   if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
+  vrm.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] = vrm.scene.rotation.y;
   return vrm;
 }
 
@@ -60,4 +64,54 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"]])("%s �
     });
     expect(backward).toEqual([]);
   });
+
+  it("팔다리는 적어 둔 방향 그대로 놓이고, 바깥쪽은 왼쪽·오른쪽 모두 몸 바깥이다", () => {
+    const astray = posesFor(vrm).flatMap(([id, bones]) => {
+      applyPoserVisualState(vrm, { bones });
+      return LIMB_BONE_ORDER.flatMap((bone) => {
+        const direction = bones[bone]?.direction;
+        if (!direction || !("sideX" in direction)) return [];
+        const [side, part] = bone.startsWith("left") ? ["left", bone.slice(4)] as const : ["right", bone.slice(5)] as const;
+        // 앞(+Z)을 보고 선 캐릭터의 왼쪽은 화면의 +X다.
+        const written = new Vector3(side === "left" ? direction.sideX : -direction.sideX, direction.y, direction.z ?? 0);
+        const shown = at(`${side}${LIMB_END[part as keyof typeof LIMB_END]}`).sub(at(bone));
+        const off = MathUtils.radToDeg(shown.angleTo(written));
+        return off > 0.1 ? [`${id} ${bone} ${off.toFixed(0)}°`] : [];
+      });
+    });
+    expect(astray).toEqual([]);
+  });
+
+  it("몸을 돌리거나 기울여 두어도 관절은 앞을 볼 때와 같고, 몸이 놓인 각도는 그대로다", () => {
+    const joints = () => Object.keys(vrm.humanoid.normalizedHumanBones)
+      .map((bone) => [bone, node(bone as VRMHumanBoneName).quaternion.clone()] as const);
+    const front = vrm.scene.quaternion.clone();
+    const different = posesFor(vrm).flatMap(([id, bones]) => {
+      applyPoserVisualState(vrm, { bones });
+      const facingFront = joints();
+      vrm.scene.quaternion.copy(front).premultiply(new Quaternion().setFromAxisAngle(new Vector3(0.2, 1, -0.3).normalize(), 2.2));
+      const turned = vrm.scene.quaternion.toArray();
+      applyPoserVisualState(vrm, { bones });
+      expect(vrm.scene.quaternion.toArray()).toEqual(turned);
+      const moved = joints().filter(([, rotation], index) => rotation.angleTo(facingFront[index]![1]) > 0.001).map(([bone]) => bone);
+      vrm.scene.quaternion.copy(front);
+      return moved.length > 0 ? [`${id} ${moved.join(" ")}`] : [];
+    });
+    expect(different).toEqual([]);
+  });
+});
+
+it("행렬을 직접 놓아 둔 캐릭터는 푸는 동안만 앞을 보고, 도중에 실패해도 제자리로 돌아온다", () => {
+  const scene = new Group();
+  scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] = 0;
+  scene.matrixAutoUpdate = false;
+  const placed = new Matrix4().makeRotationY(2).setPosition(1, 2, 3);
+  scene.matrix.copy(placed);
+
+  const ahead = solveStudioVrmFacingFront(scene, () => new Vector3(0, 0, 1).transformDirection(scene.matrixWorld));
+  expect(ahead.toArray()).toEqual([0, 0, 1]);
+  expect(() => solveStudioVrmFacingFront(scene, () => { throw new Error("풀이 실패"); })).toThrow("풀이 실패");
+  expect(scene.matrix.toArray()).toEqual(placed.toArray());
+  expect(scene.matrixWorld.toArray()).toEqual(placed.toArray());
+  expect(scene.matrixAutoUpdate).toBe(false);
 });

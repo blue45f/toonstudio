@@ -65,7 +65,8 @@ function legVerticesInsideBook(vrm: VRM, book: Object3D, fit: ResolvedPropAttach
 describe("자연 대기 자세의 책과 허벅지", () => {
   it.each([
     ["ts-vrm-hero-v1-chibi-mascot", "toonstudio-hero-v1/chibi-mascot.vrm", true],
-    ["sample-vrm", "sample.vrm", false],
+    ["sample-vrm", "sample.vrm", true],
+    ["kate", "Kate.vrm", false],
   ] as const)("%s의 실제 겹침만 해소하고 장착을 해제하면 원래 팔로 돌아간다", async (id, file, overlaps) => {
     const loader = new GLTFLoader();
     loader.register(parser => new VRMLoaderPlugin(parser));

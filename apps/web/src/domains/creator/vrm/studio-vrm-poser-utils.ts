@@ -21,6 +21,12 @@ import {
   parseStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
 import {
+  LIMB_BONE_ORDER,
+  aimBoneToWorldDirection,
+  normalizeDirection,
+  solveStudioVrmFacingFront,
+} from "./studio-vrm-limb-aim";
+import {
   isStudioVrmMtoonMaterial,
   type StudioVrmMtoonBrand,
 } from "./studio-vrm-mtoon-brand";
@@ -378,10 +384,12 @@ export const POSE_PRESETS: PosePreset[] = [
       head: rotate([d(8), d(3), d(5)]),
       leftShoulder: rotate([0, 0, d(-2)]),
       rightShoulder: rotate([0, 0, d(2.5)]),
-      leftUpperArm: aim(-0.2, -0.56, 0.8),
-      rightUpperArm: aim(-0.24, -0.6, 0.76),
-      leftLowerArm: aim(-0.18, 0.15, 0.97),
-      rightLowerArm: aim(-0.22, 0.09, 0.97),
+      leftUpperArm: aim(0.13, -0.86, 0.5),
+      rightUpperArm: aim(0.13, -0.86, 0.5),
+      leftLowerArm: aim(-0.49, -0.63, 0.61),
+      leftHand: rotate([d(14), d(29), d(-8)]),
+      rightLowerArm: aim(-0.49, -0.63, 0.61),
+      rightHand: rotate([d(14), d(-29), d(8)]),
     }),
   },
   {
@@ -392,10 +400,12 @@ export const POSE_PRESETS: PosePreset[] = [
       spine: rotate([d(-3), d(-1), 0]),
       chest: rotate([d(-2), d(1), 0]),
       head: rotate([d(-4), d(2), d(1.5)]),
-      leftUpperArm: aim(-0.5, -0.22, 0.5),
-      leftLowerArm: aim(-0.82, 0.2, 0.44),
-      rightUpperArm: aim(-0.6, -0.18, 0.4),
-      rightLowerArm: aim(-0.88, 0.15, 0.36),
+      leftUpperArm: aim(0.22, -0.7, 0.65),
+      leftLowerArm: aim(-0.95, 0.25, 0.18),
+      leftHand: rotate([d(-6), d(-13), d(-28)]),
+      rightUpperArm: aim(0.12, -0.68, 0.7),
+      rightLowerArm: aim(-0.87, 0.13, 0.47),
+      rightHand: rotate([d(-15), d(4), d(60)]),
     }),
   },
   {
@@ -479,12 +489,12 @@ export const POSE_PRESETS: PosePreset[] = [
       chest: rotate([d(2), d(-4), 0]),
       neck: rotate([d(2), d(4), 0]),
       head: rotate([d(8), d(-6), d(-5)]),
-      rightUpperArm: aim(0.35, -0.2, 0.3),
-      rightLowerArm: aim(-0.35, 0.6, 0.7),
-      rightHand: rotate([d(20), d(15), d(-10)]),
-      leftUpperArm: aim(-0.4, -0.3, 0.5),
-      leftLowerArm: aim(-0.6, 0.15, 0.78),
-      leftHand: rotate([d(5), 0, d(5)]),
+      rightUpperArm: aim(-0.13, -0.73, 0.67),
+      rightLowerArm: aim(-0.36, 0.75, 0.55),
+      rightHand: rotate([d(-36), d(35), d(-12)]),
+      leftUpperArm: aim(0.17, -0.79, 0.58),
+      leftLowerArm: aim(-0.98, -0.09, 0.19),
+      leftHand: rotate([d(-16), d(-7), d(7)]),
     }),
   },
   {
@@ -496,12 +506,12 @@ export const POSE_PRESETS: PosePreset[] = [
       chest: rotate([d(2), 0, 0]),
       neck: rotate([d(4), 0, 0]),
       head: rotate([d(8), 0, 0]),
-      leftUpperArm: aim(-0.4, -0.25, 0.6),
-      leftLowerArm: aim(-0.55, 0.35, 0.75),
-      leftHand: rotate([d(10), d(-15), d(15)]),
-      rightUpperArm: aim(-0.4, -0.25, 0.6),
-      rightLowerArm: aim(-0.55, 0.35, 0.75),
-      rightHand: rotate([d(10), d(15), d(-15)]),
+      leftUpperArm: aim(0.13, -0.8, 0.59),
+      leftLowerArm: aim(-0.55, 0.4, 0.72),
+      leftHand: rotate([d(10), d(-36), d(31)]),
+      rightUpperArm: aim(0.13, -0.8, 0.59),
+      rightLowerArm: aim(-0.55, 0.4, 0.72),
+      rightHand: rotate([d(10), d(36), d(-31)]),
     }),
   },
   {
@@ -595,12 +605,12 @@ export const POSE_PRESETS: PosePreset[] = [
       spine: rotate([d(3), d(-3), 0]),
       chest: rotate([d(2), d(-2), 0]),
       head: rotate([d(10), d(6), d(5)]),
-      leftUpperArm: aim(-0.3, -0.55, 0.72),
-      leftLowerArm: aim(-0.5, 0.2, 0.84),
-      leftHand: rotate([d(5), 0, d(5)]),
-      rightUpperArm: aim(-0.3, -0.55, 0.72),
-      rightLowerArm: aim(-0.5, 0.2, 0.84),
-      rightHand: rotate([d(5), 0, d(-5)]),
+      leftUpperArm: aim(0.11, -0.78, 0.62),
+      leftLowerArm: aim(-0.51, 0.67, 0.54),
+      leftHand: rotate([d(-30), d(-45), d(25)]),
+      rightUpperArm: aim(0.11, -0.78, 0.62),
+      rightLowerArm: aim(-0.51, 0.67, 0.54),
+      rightHand: rotate([d(-30), d(45), d(-25)]),
       leftUpperLeg: aim(0.15, -0.98, 0.1),
       rightUpperLeg: aim(0.03, -1, 0), rightLowerLeg: aim(0.05, -0.95, -0.3),
     }),
@@ -617,7 +627,7 @@ export const POSE_PRESETS: PosePreset[] = [
       head: rotate([d(-3), d(-3), d(-2)]),
       leftUpperArm: aim(0.35, -0.94),
       rightUpperArm: aim(-0.2, -0.4, 0.5),
-      rightLowerArm: aim(-0.6, 0.3, 0.72),
+      rightLowerArm: aim(0.6, 0.3, 0.72),
       rightHand: rotate([0, d(-10), d(-5)]),
       leftUpperLeg: aim(0.1, -0.85, 0.52),
       rightUpperLeg: aim(0.08, -0.92, -0.38),
@@ -632,12 +642,12 @@ export const POSE_PRESETS: PosePreset[] = [
       spine: rotate([d(-2), d(1), 0]),
       chest: rotate([d(-3), d(-1), 0]),
       head: rotate([d(-3), d(-2), d(1)]),
-      leftUpperArm: aim(-0.52, -0.22, 0.52),
-      leftLowerArm: aim(-0.85, 0.16, 0.42),
-      leftHand: rotate([d(4), d(-9), d(9)]),
-      rightUpperArm: aim(-0.58, -0.28, 0.44),
-      rightLowerArm: aim(-0.9, 0.09, 0.34),
-      rightHand: rotate([d(6), d(11), d(-7)]),
+      leftUpperArm: aim(0.1, -0.78, 0.6),
+      leftLowerArm: aim(-0.86, 0.08, 0.45),
+      leftHand: rotate([d(4), d(-4), d(-60)]),
+      rightUpperArm: aim(0.2, -0.8, 0.52),
+      rightLowerArm: aim(-0.93, 0.22, 0.28),
+      rightHand: rotate([d(9), d(14), d(38)]),
     }),
   },
   {
@@ -684,16 +694,6 @@ export const POSE_PRESETS: PosePreset[] = [
   },
 ];
 
-const LIMB_BONE_ORDER = [
-  "leftUpperArm",
-  "rightUpperArm",
-  "leftLowerArm",
-  "rightLowerArm",
-  "leftUpperLeg",
-  "rightUpperLeg",
-  "leftLowerLeg",
-  "rightLowerLeg",
-] as const satisfies readonly VRMHumanBoneName[];
 // 손가락 본(오일러 회전 전용) — 모델에 해당 본이 없으면 그대로 건너뛴다.
 const FINGER_ROTATION_BONE_ORDER = [
   "leftThumbMetacarpal",
@@ -752,27 +752,6 @@ const POST_DIRECTION_ROTATION_BONE_ORDER = STUDIO_VRM_APPLIED_HUMANOID_BONES.fil
   (boneName) => POST_DIRECTION_ROTATION_BONE_SET.has(boneName)
 );
 export const ZERO_ROTATION: Vec3 = [0, 0, 0];
-const MIN_DIRECTION_LENGTH_SQ = 0.000001;
-
-type LimbBoneName = (typeof LIMB_BONE_ORDER)[number];
-
-const LIMB_CHILD_BONE: Record<LimbBoneName, VRMHumanBoneName> = {
-  leftUpperArm: "leftLowerArm",
-  rightUpperArm: "rightLowerArm",
-  leftLowerArm: "leftHand",
-  rightLowerArm: "rightHand",
-  leftUpperLeg: "leftLowerLeg",
-  rightUpperLeg: "rightLowerLeg",
-  leftLowerLeg: "leftFoot",
-  rightLowerLeg: "rightFoot",
-};
-
-function normalizeDirection(direction: THREE.Vector3) {
-  const lengthSq = direction.lengthSq();
-  if (lengthSq < MIN_DIRECTION_LENGTH_SQ) return false;
-  direction.multiplyScalar(1 / Math.sqrt(lengthSq));
-  return true;
-}
 
 export function getPoseBoneRotation(poseBone: PoseBone | undefined) {
   return poseBone?.rotation ?? ZERO_ROTATION;
@@ -786,55 +765,6 @@ function applyEulerRotation(humanoid: NonNullable<VRM["humanoid"]>, boneName: VR
 }
 
 const _poserScratch = STUDIO_VRM_MATH_SCRATCH_LANES.poserUtils;
-
-function getBoneWorldDirection(bone: THREE.Object3D, child: THREE.Object3D, out: THREE.Vector3) {
-  bone.getWorldPosition(_poserScratch.vec3[0]!);
-  child.getWorldPosition(_poserScratch.vec3[1]!);
-  out.subVectors(_poserScratch.vec3[1]!, _poserScratch.vec3[0]!);
-  return normalizeDirection(out);
-}
-
-function isVec3Direction(target: DirectionTarget): target is Vec3 {
-  return Array.isArray(target);
-}
-
-function resolveTargetWorldDirection(target: DirectionTarget, restWorldDirection: THREE.Vector3, out: THREE.Vector3) {
-  if (isVec3Direction(target)) {
-    out.set(target[0], target[1], target[2]);
-  } else {
-    const sideSign = Math.abs(restWorldDirection.x) > MIN_DIRECTION_LENGTH_SQ ? Math.sign(restWorldDirection.x) : 0;
-    out.set(sideSign * target.sideX, target.y, target.z ?? 0);
-  }
-
-  return normalizeDirection(out);
-}
-
-function aimBoneToWorldDirection(humanoid: NonNullable<VRM["humanoid"]>, boneName: LimbBoneName, target: DirectionTarget) {
-  const bone = humanoid.getNormalizedBoneNode(boneName);
-  const child = humanoid.getNormalizedBoneNode(LIMB_CHILD_BONE[boneName]);
-  if (!bone || !child) return;
-
-  const restParentDirection = _poserScratch.vec3[2]!;
-  if (!getBoneWorldDirection(bone, child, restParentDirection)) return;
-
-  const targetParentDirection = _poserScratch.vec3[3]!;
-  if (!resolveTargetWorldDirection(target, restParentDirection, targetParentDirection)) return;
-
-  const parentInverseWorldQuaternion = _poserScratch.quat[0]!;
-  if (bone.parent) {
-    bone.parent.getWorldQuaternion(parentInverseWorldQuaternion).invert();
-  } else {
-    parentInverseWorldQuaternion.identity();
-  }
-
-  restParentDirection.applyQuaternion(parentInverseWorldQuaternion);
-  targetParentDirection.applyQuaternion(parentInverseWorldQuaternion);
-  if (!normalizeDirection(restParentDirection) || !normalizeDirection(targetParentDirection)) return;
-
-  const aimQuaternion = _poserScratch.quat[1]!.setFromUnitVectors(restParentDirection, targetParentDirection);
-  bone.quaternion.premultiply(aimQuaternion);
-  bone.updateMatrixWorld(true);
-}
 
 /**
  * World-space palm normal (out of the palm face, not the dorsal/back).
@@ -883,10 +813,9 @@ export function correctVrmHangingHandPalmTwist(vrm: VRM, bones?: PoseBoneMap): n
   const humanoid = vrm.humanoid;
   if (!humanoid) return 0;
 
-  let corrected = 0;
-  for (const side of ["left", "right"] as const) {
-    if (canAutoOrientStudioVrmWrist(bones, side) && orientRelaxedHandPalm(humanoid, side)) corrected += 1;
-  }
+  const corrected = solveStudioVrmFacingFront(vrm.scene, () => (["left", "right"] as const).filter((side) => (
+    canAutoOrientStudioVrmWrist(bones, side) && orientRelaxedHandPalm(humanoid, side)
+  )).length);
   if (corrected > 0) {
     // 트위스트는 normalized 손 본 quaternion을 직접 쓰므로 raw 스키튼에 즉시 동기화한다.
     // 이후 vrm.update()가 없는 경로(테스트·bg3d·저장 직전 스냅샷)에서도 결과가 보이게 한다.
@@ -1149,26 +1078,8 @@ function applyPoseTranslations(
   return true;
 }
 
-export function applyPoseToVrm(
-  vrm: VRM,
-  bones: PoseBoneMap,
-  yOffset: number,
-  rawTranslations: StudioVrmPoseTranslations = EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
-  options: { readonly skipPalmCorrect?: boolean } = {},
-) {
-  const humanoid = vrm.humanoid;
-  if (!humanoid) return false;
-  const translations = normalizeStudioVrmPoseTranslations(rawTranslations);
-  if (!translations) return false;
-
-  humanoid.resetNormalizedPose();
-  const hips = humanoid.getNormalizedBoneNode("hips");
-  const spine = humanoid.getNormalizedBoneNode("spine");
-  restoreTranslatedBoneBase(hips);
-  restoreTranslatedBoneBase(spine);
-  vrm.scene.position.set(translations.root[0], yOffset, translations.root[2]);
-  vrm.scene.updateMatrixWorld(true);
-
+/** 앞을 보고 선 캐릭터에 관절 회전, 팔다리 방향, 손끝 회전, 손가락을 차례로 입힌다. */
+function applyPoseJoints(vrm: VRM, humanoid: VRM["humanoid"], bones: PoseBoneMap) {
   PRE_DIRECTION_ROTATION_BONE_ORDER.forEach((boneName) => {
     const rotation = bones[boneName]?.rotation;
     if (rotation) {
@@ -1209,6 +1120,27 @@ export function applyPoseToVrm(
   if (Object.keys(fingerEdits).length > 0) {
     applyFingerRotations(vrm, fingerEdits);
   }
+}
+
+export function applyPoseToVrm(
+  vrm: VRM,
+  bones: PoseBoneMap,
+  yOffset: number,
+  rawTranslations: StudioVrmPoseTranslations = EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
+  options: { readonly skipPalmCorrect?: boolean } = {},
+) {
+  const humanoid = vrm.humanoid;
+  if (!humanoid) return false;
+  const translations = normalizeStudioVrmPoseTranslations(rawTranslations);
+  if (!translations) return false;
+
+  humanoid.resetNormalizedPose();
+  const hips = humanoid.getNormalizedBoneNode("hips");
+  const spine = humanoid.getNormalizedBoneNode("spine");
+  restoreTranslatedBoneBase(hips);
+  restoreTranslatedBoneBase(spine);
+  vrm.scene.position.set(translations.root[0], yOffset, translations.root[2]);
+  solveStudioVrmFacingFront(vrm.scene, () => { applyPoseJoints(vrm, humanoid, bones); });
 
   // One hanging-palm pass after limbs + hand euler + fingers (unless caller defers).
   // Stacking this with a second call after applyPoserVisualState fingers spun wrists.

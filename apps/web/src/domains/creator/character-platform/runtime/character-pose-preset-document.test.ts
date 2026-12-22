@@ -80,6 +80,24 @@ describe("VRM 포즈 preset의 문서 선계산", () => {
     expect(different).toEqual([]);
   });
 
+  it.each(["1", "0"] as const)("몸을 돌려 둔 VRM %s 캐릭터에서도 앞을 볼 때와 같은 관절로 계산한다", (version) => {
+    const source = createAuthoringPoseVrm(version);
+    const presets = [...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS];
+    const resolveAll = () => {
+      const previous = captureCharacterPoseRuntimeV3({ source, poseId: "pose:before", generationId: 0 });
+      return presets.map(({ id }) => resolveCharacterPosePresetDocument(source, id, previous).bones);
+    };
+    const facingFront = resolveAll();
+    source.scene.rotation.y += 1.9;
+    const turnedAround = resolveAll();
+    const different = presets.flatMap(({ id }, index) => {
+      const turned = turnedAround[index]!;
+      return Object.entries(facingFront[index]!).flatMap(([bone, rotation]) =>
+        new Quaternion(...rotation).angleTo(new Quaternion(...turned[bone]!)) > 0.001 ? [`${id} ${bone}`] : []);
+    });
+    expect(different).toEqual([]);
+  });
+
   it("부족한 런타임이나 존재하지 않는 프리셋은 성공 상태를 만들지 않는다", () => {
     const source = fixture();
     const previous = captureCharacterPoseRuntimeV3({ source, poseId: "pose:before", generationId: 0 });
