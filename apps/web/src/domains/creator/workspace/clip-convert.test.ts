@@ -202,6 +202,8 @@ describe("convertClipDocumentToStudioElements", () => {
           drawToRenderOffscreenType: null,
         },
         vector: {
+          vectorType: 0,
+          source: "index",
           lists: [
             {
               id: 1,
@@ -210,8 +212,11 @@ describe("convertClipDocumentToStudioElements", () => {
               truncated: false,
               objects: [
                 {
+                  kind: "stroke",
                   headerSize: 88,
+                  commonSize: 72,
                   pointSize: 88,
+                  commonPointSize: 88,
                   flags: 0,
                   curve: "polyline",
                   closed: false,
@@ -219,11 +224,13 @@ describe("convertClipDocumentToStudioElements", () => {
                   mainColor: { r: 255, g: 0, b: 0 },
                   subColor: { r: 0, g: 0, b: 0 },
                   opacity: 1,
-                  brushStyleId: null,
+                  redraw: null,
+                  brushStyleId: 0,
                   brushSize: 3,
-                  shapeType: null,
-                  shapeBrushStyleIds: null,
+                  fillStyleId: null,
                   lineSize: null,
+                  balloonFlags: null,
+                  seed: 0,
                   points: {
                     count: 3,
                     x: new Float64Array([0, 5, 10]),
