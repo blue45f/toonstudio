@@ -110,14 +110,22 @@ describe("홈·전역 셸·만들기·투어·쇼케이스 비비드 브랜드 &
     expect(container.querySelectorAll(".site-purpose-graphic[data-spectrum-domain]")).toHaveLength(6);
   });
 
-  it("공개 홈 CSS는 첫 컷을 끝까지 채우고 제목은 한 줄, 장면 컷은 사선 거터로 자르며 모션 감소에서는 장면을 고정한다", () => {
+  it("공개 홈 첫 컷은 충분한 높이와 제목 줄바꿈을 보장하고 사선 거터·모션 감소 계약을 유지한다", () => {
     const coverCss = stripComments(readRepo("apps/web/src/domains/marketing/home-scene-reel/home-cover.css"));
     const bandsCss = stripComments(readRepo("apps/web/src/domains/marketing/home-bands/home-bands.css"));
 
-    expect(coverCss).toMatch(/\.home-cover__title \{[^}]*white-space: nowrap;/u);
-    expect(coverCss).toMatch(/\.home-cover \{[^}]*block-size: calc\(100svh - var\(--home-cover-header\) - var\(--home-cover-tabbar\)\);/u);
-    // 넓은 화면에는 하단 탭 막대가 없으니 첫 컷이 화면 끝까지 내려간다.
-    expect(coverCss).toMatch(/@media \(width >= 1024px\)[^{]*\{\s*\.home-cover \{[^}]*--home-cover-tabbar: 0px;/u);
+    // 작은 폭과 큰 글꼴에서는 어절을 우선 보존하되 긴 제목이 잘리지 않게 줄바꿈한다.
+    const titleRule = coverCss.match(/\.home-cover \.home-cover__title \{([^}]+)\}/u)?.[1];
+    expect(titleRule).toBeDefined();
+    expect(titleRule).toMatch(/word-break:\s*keep-all;/u);
+    expect(titleRule).toMatch(/overflow-wrap:\s*anywhere;/u);
+    expect(titleRule).not.toMatch(/white-space:\s*nowrap/u);
+    // 고정 높이 대신 뷰포트·최소 높이를 함께 사용해 내용이 늘어도 잘리지 않게 한다.
+    expect(coverCss).toMatch(/\.home-cover \{[^}]*min-block-size: max\(30rem, calc\(100svh - var\(--home-cover-header\) - var\(--home-cover-tabbar\)\)\);/u);
+    // 넓은 화면은 탭 막대 공간을 없애고 원화와 다음 작업 영역의 균형을 유지한다.
+    const desktopRule = coverCss.match(/@media \(width >= 1024px\)[^{]*\{\s*\.home-cover \{([^}]+)\}/u)?.[1];
+    expect(desktopRule).toMatch(/--home-cover-tabbar: 0px;/u);
+    expect(desktopRule).toMatch(/min-block-size: clamp\(34rem, 74svh, 46rem\);/u);
     expect(bandsCss).toMatch(/\.home-cut \{[^}]*clip-path: polygon\(/u);
     // 홈 장면 컷은 컷 전체가 단추다. 누르면 이름표가 그림 쪽으로 눌려 들어간다.
     expect(bandsCss).toMatch(/\.home-cut__link:active \.home-cut__tag \{[^}]*transform: translate\(3px, 3px\)/u);

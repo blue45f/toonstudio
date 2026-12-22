@@ -276,9 +276,11 @@ describe("BetaOpenEventGate", () => {
 
   it("광장의 접힌 칩은 무대 바닥 줄(걷기 안내 글)과 겹치면 그 줄 위로 비켜선다", () => {
     // 폰 375 광장에서 잰 자리: 칩 {12,613,92x44}, 무대 바닥 줄 {0,595,375x62}(안내 글만 있고 단추는 오른쪽 끝).
+    const chipBounds = new DOMRect(12, 613, 92, 44);
+    const footerBounds = new DOMRect(0, 595, 375, 62);
     const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      if (this.getAttribute("aria-label") === "가입 혜택 펼치기") return new DOMRect(12, 613, 92, 44);
-      if (this.hasAttribute("data-plaza-stage-footer")) return new DOMRect(0, 595, 375, 62);
+      if (this.getAttribute("aria-label") === "가입 혜택 펼치기") return chipBounds;
+      if (this.hasAttribute("data-plaza-stage-footer")) return footerBounds;
       return new DOMRect(0, 0, 0, 0);
     });
     try {
@@ -297,7 +299,10 @@ describe("BetaOpenEventGate", () => {
       const chipRegion = screen.getByRole("region", { name: "베타 오픈 혜택" });
       expect(chipRegion.dataset.betaOpenVariant).toBe("collapsed");
       // 칩 아래끝(657) - 바닥 줄 위끝(595) + 간격 12 = 74px 위로.
-      expect(chipRegion.style.translate, "칩이 무대 안내 글을 덮으면 안 된다").toBe("0 -74px");
+      // CSSOM은 단위 없는 0을 0px로 직렬화할 수 있다. 실제 이동량과 간격을 검사한다.
+      expect(chipRegion.style.translate).toMatch(/^0(?:px)?\s+-74px$/u);
+      const [, y] = chipRegion.style.translate.split(/\s+/u).map(Number.parseFloat);
+      expect(chipBounds.bottom + y, "칩이 무대 안내 글을 덮으면 안 된다").toBe(footerBounds.top - 12);
     } finally {
       rect.mockRestore();
     }
