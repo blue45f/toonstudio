@@ -90,10 +90,11 @@ function Swatches({ colors, title }: { readonly colors: readonly EpisodeColor[];
         const content = (
           <>
             <span aria-hidden className="size-5 shrink-0 rounded border border-line" style={{ backgroundColor: hex }} />
-            {copied === label[0] ? bt("복사했어요", "Copied") : color}
+            {copied === label[0] ? bt("복사했어요", "Copied") : <><span>{bt(...label)}</span><span>{hex}</span></>}
           </>
         );
-        const look = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-2 text-fg-2";
+        // 글자를 크게 키운 좁은 화면에서는 견본, 이름, 색 코드를 줄을 나눠 놓는다. 한 줄에 두면 코드가 한 글자씩 끊긴다.
+        const look = "inline-flex min-h-11 flex-wrap items-center gap-x-1.5 rounded-lg border border-line bg-panel px-2 py-1 text-left text-fg-2";
         return canCopy ? (
           <button
             key={label[0]}

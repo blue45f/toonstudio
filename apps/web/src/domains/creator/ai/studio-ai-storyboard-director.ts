@@ -235,11 +235,6 @@ export function readCutSpeakers(cut: StoryboardCutPlan): readonly string[] {
   return [cut.speaker, ...(cut.replies ?? []).map((reply) => reply.speaker)].filter((name): name is string => Boolean(name?.trim()));
 }
 
-export interface GlobalKWebtoonReadiness {
-  /** 모바일 세로 스크롤 호흡 점수 (0..100). */
-  readonly verticalScrollRhythmScore: number;
-}
-
 export interface StoryboardDirectingResult {
   readonly rawText: string;
   readonly cuts: readonly StoryboardCutPlan[];
@@ -247,10 +242,8 @@ export interface StoryboardDirectingResult {
   readonly notes: readonly string[];
   readonly totalCuts: number;
   readonly estimatedEpisodeReadingSec: number;
-  readonly pacingScore: number;
   readonly appliedArtistStyle?: StoryboardArtistStyleBinding | null;
   readonly sketchMatchedCutCount?: number;
-  readonly globalKWebtoonReadiness?: GlobalKWebtoonReadiness;
 }
 
 const ACTION_PATTERN = /(?:결투|공격|타격|대검|장검|단검|마검|검(?=$|[\s,.:;!?)]|을|이|으로|과|도|만|날|집|자루|끝)|칼(?=$|[\s,.:;!?)]|을|이|로|과|도|만|날|자루|끝)|주먹|때리|폭발|쾅|쿵)/u;
@@ -438,12 +431,8 @@ export class StudioAiStoryboardDirector {
         notes,
         totalCuts: 0,
         estimatedEpisodeReadingSec: 0,
-        pacingScore: 100,
         appliedArtistStyle: options.artistStyle ?? null,
         sketchMatchedCutCount: 0,
-        globalKWebtoonReadiness: {
-          verticalScrollRhythmScore: 100,
-        },
       };
     }
 
@@ -459,20 +448,14 @@ export class StudioAiStoryboardDirector {
       scrollGapAfterPx: studioCutGapPx(cut.beatKind, analyzed[index + 1]?.beatKind === "transition"),
     }));
 
-    const pacingScore = Math.min(100, Math.max(50, 95 - Math.abs(cuts.length - 8) * 3));
-
     return {
       rawText: scriptText,
       cuts,
       notes,
       totalCuts: cuts.length,
       estimatedEpisodeReadingSec: cuts.length * 6,
-      pacingScore,
       appliedArtistStyle: options.artistStyle ?? null,
       sketchMatchedCutCount,
-      globalKWebtoonReadiness: {
-        verticalScrollRhythmScore: pacingScore,
-      },
     };
   }
 

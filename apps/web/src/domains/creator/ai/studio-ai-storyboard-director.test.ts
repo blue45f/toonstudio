@@ -28,7 +28,7 @@ describe("StudioAiStoryboardDirector", () => {
   it("handles empty script gracefully", () => {
     const res = director.direct("");
     expect(res.totalCuts).toBe(0);
-    expect(res.pacingScore).toBe(100);
+    expect(res.cuts).toEqual([]);
   });
 
   it("parses lines into structured cuts with shot scales and emotions", () => {
@@ -211,7 +211,6 @@ describe("StudioAiStoryboardDirector", () => {
     expect(res.cuts[0]?.artistLoraFileUrl).toBe("https://cdn.example/inknoir.safetensors");
     expect(res.cuts[0]?.sketchIntentApplied).toBe(true);
     expect(res.cuts[0]?.cameraAngle).toBe("low-angle");
-    expect(res.globalKWebtoonReadiness?.verticalScrollRhythmScore).toBeGreaterThanOrEqual(70);
   });
 
   it("supports rough-sketch-only storyboard generation without script text", () => {

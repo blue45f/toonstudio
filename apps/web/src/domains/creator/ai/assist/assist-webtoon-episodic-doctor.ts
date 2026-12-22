@@ -577,5 +577,3 @@ export const EPISODE_CHECK_GROUPS: readonly EpisodeTaskGroup<EpisodeCheckId>[] =
     tasks: pickChecks("cut-continuity", "weather-time", "outfits", "real-details", "shoes-ground", "crowd-depth"),
   },
 ];
-
-export const EPISODE_CHECKS = EPISODE_CHECK_GROUPS.flatMap(({ tasks }) => tasks);

@@ -10,7 +10,6 @@ import { z } from "zod";
 
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 
-import { runAssistScrollEyePathDoctor } from "./assist/ai-webtoon-production-assist";
 import { readScriptCast } from "./assist/assist-script-context";
 import {
   buildLocalSketchToLineartLayerSplit,
@@ -31,7 +30,7 @@ import {
 } from "./assist/assist-ecosystem-suite";
 import { EPISODE_CHECK_REPLIES } from "./assist/__fixtures__/episode-check-replies";
 import { EPISODE_MATERIALS } from "./assist/assist-episode-materials";
-import { EPISODE_CHECKS } from "./assist/assist-webtoon-episodic-doctor";
+import { EPISODE_CHECK_GROUPS } from "./assist/assist-webtoon-episodic-doctor";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
 import { SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
 import { StudioAiStoryboardDirectorSection } from "./StudioAiStoryboardDirectorSection";
@@ -346,10 +345,9 @@ describe("AI에 보내는 요청", () => {
   });
 
   const DIRECTORS: readonly [string, (input: WebtoonProductionAssistInput) => Promise<unknown>][] = [
-    ["제작 감수", (input) => runAssistScrollEyePathDoctor(input, { route: TEST_ROUTE })],
     ["생태계 확장", (input) => runAssistMangaFlowIdentityVerificationDirector(input, { route: TEST_ROUTE })],
     ["선화·화풍", (input) => runAssistSketchToLineartLayerSplitter(input, { route: TEST_ROUTE })],
-    ["연재 점검", (input) => EPISODE_CHECKS[0]!.run(input)],
+    ["연재 점검", (input) => EPISODE_CHECK_GROUPS[0]!.tasks[0]!.run(input)],
     ["이 화로 만들기", (input) => EPISODE_MATERIALS[0]!.run(input)],
   ];
 
@@ -377,7 +375,7 @@ describe("AI에 보내는 요청", () => {
       buildLocalSketchToLineartLayerSplit(INPUT),
       (input: WebtoonProductionAssistInput) => runAssistSketchToLineartLayerSplitter(input, { route: TEST_ROUTE }),
     ],
-    ["연재 점검", EPISODE_CHECK_REPLIES["reading-flow"], (input: WebtoonProductionAssistInput) => EPISODE_CHECKS[0]!.run(input)],
+    ["연재 점검", EPISODE_CHECK_REPLIES["reading-flow"], (input: WebtoonProductionAssistInput) => EPISODE_CHECK_GROUPS[0]!.tasks[0]!.run(input)],
   ])("%s: 대본의 컷 번호가 50번을 넘어도 그대로 보여 준다", async (_label, answer, run) => {
     const reply = JSON.parse(JSON.stringify(answer).replace(/"cutNumber":\d+/u, '"cutNumber":72')) as unknown;
     parseMock.mockResolvedValue(liveReply(reply));

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EPISODE_CHECK_REPLIES, EPISODE_SCRIPT } from "./assist/__fixtures__/episode-check-replies";
-import { EPISODE_CHECKS, type EpisodeCheckId } from "./assist/assist-webtoon-episodic-doctor";
+import { EPISODE_CHECK_GROUPS, type EpisodeCheckId } from "./assist/assist-webtoon-episodic-doctor";
 import { toScriptNote } from "./assist/script-cut-lines";
 import { StudioAiStoryboardDirector } from "./studio-ai-storyboard-director";
 import { StudioDocumentRuntimeContext } from "../studio-router/studio-document-runtime-context";
@@ -68,7 +68,7 @@ function holdReply() {
   };
 }
 
-const ALL_CHECKS = EPISODE_CHECKS.map((check) => [check.label[0], check] as const);
+const ALL_CHECKS = EPISODE_CHECK_GROUPS.flatMap(({ tasks }) => tasks.map((check) => [check.label[0], check] as const));
 
 describe("AI를 실행하기 전", () => {
   it.each(ALL_CHECKS)("%s: 무엇을 찾는지만 알리고 예시나 점수, 대본에 넣을 글을 보여 주지 않는다", (_label, check) => {

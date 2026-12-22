@@ -11,8 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { useI18n } from "@/shared/lib/i18n";
 
-import { appendStageDirectionToCut } from "./assist/ai-webtoon-production-assist";
 import { describeAssistScript, isAssistScriptShortened, readScriptCast } from "./assist/assist-script-context";
+import { writeCutDirection } from "./assist/script-cut-directions";
 import { findDialogueCut, readScriptCuts, readScriptNotes, replaceCutDialogue, scriptCutsId, toScriptNote } from "./assist/script-cut-lines";
 import { StudioAiStoryboardDirector } from "./studio-ai-storyboard-director";
 import { formatStoryboardDirectionMarkdown } from "./studio-ai-super-suite-chain";
@@ -138,10 +138,10 @@ describe("AI에 보내는 대본", () => {
 });
 
 describe("컷 번호로 대본을 고칠 때", () => {
-  it("연출 지문은 메모를 건너뛰고 그 컷에 붙이며, 그 컷이 없으면 새 컷 대신 메모로 남긴다", () => {
-    expect(appendStageDirectionToCut("※ 앞머리 유지\n첫 컷\n둘째 컷", 2, "롱 샷")).toBe("※ 앞머리 유지\n첫 컷\n둘째 컷 [롱 샷]");
-    expect(appendStageDirectionToCut("한 컷", 5, "롱 샷")).toBe("한 컷\n※ 롱 샷");
-    expect(appendStageDirectionToCut("한 컷\n※ 롱 샷", 5, "롱 샷")).toBe("한 컷\n※ 롱 샷");
+  it("연출은 메모를 건너뛰고 그 컷에 적으며, 그 컷이 없으면 다른 컷이나 새 컷에 적지 않는다", () => {
+    const longShot = { kind: "shot", shotScale: "long-shot", cameraAngle: "eye-level" } as const;
+    expect(writeCutDirection("※ 앞머리 유지\n첫 컷\n둘째 컷", 2, longShot, "ko")).toBe("※ 앞머리 유지\n첫 컷\n둘째 컷 [롱 샷, 아이레벨]");
+    expect(writeCutDirection("한 컷", 5, longShot, "ko")).toBe("한 컷");
   });
 
   it.each([

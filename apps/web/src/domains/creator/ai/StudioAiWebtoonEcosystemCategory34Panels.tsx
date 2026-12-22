@@ -35,7 +35,7 @@ import {
   runAssistHeraldryCrestEmblemGeometryLockDirector, runAssistMusicalInstrumentFingeringLockDirector,
   runAssistSpeedlineImpactFrameFocusLockDirector, runAssistTankobonPrintBleedCmykProofDirector,
   runAssistVariableFontBalloonDiamondCopyfitDirector, runAssistWoundBandageHealingTimelineLockDirector,
-} from "./assist/ai-webtoon-production-assist";
+} from "./assist/assist-command-plan";
 import { stripScriptNotes } from "./assist/script-cut-lines";
 import {
   buildMidjourneyStableDiffusionConceptPlan, buildPhotoshopFireflyGenerativePlan,

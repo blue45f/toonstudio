@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { EPISODE_CHECK_REPLIES, EPISODE_SCRIPT } from "./__fixtures__/episode-check-replies";
 import { SCRIPT_ONLY_RULE } from "./assist-script-context";
-import { EPISODE_CHECK_GROUPS, EPISODE_CHECKS, type EpisodeCheckId } from "./assist-webtoon-episodic-doctor";
+import { EPISODE_CHECK_GROUPS, type EpisodeCheckId } from "./assist-webtoon-episodic-doctor";
 import { StudioAiStoryboardDirector } from "../studio-ai-storyboard-director";
 
 import { resolveAssistRoute } from "@/shared/ai/assist/assist-route";
@@ -22,6 +22,7 @@ vi.mock("@/shared/ai/assist/assist-route", async (importOriginal) => {
 
 const parseMock = vi.mocked(assistParse);
 const INPUT = { scriptText: EPISODE_SCRIPT };
+const EPISODE_CHECKS = EPISODE_CHECK_GROUPS.flatMap(({ tasks }) => tasks);
 
 /** 실제 전송과 같이 스키마로 답을 걸러 돌려준다. */
 function replyWith(reply: unknown) {
@@ -236,10 +237,9 @@ describe("연재 점검이 샷, 효과음, 색을 읽는 법", () => {
 });
 
 it("모든 점검을 한 묶음에 한 번씩만 넣는다", () => {
-  const ids = EPISODE_CHECK_GROUPS.flatMap(({ tasks }) => tasks.map(({ id }) => id));
+  const ids = EPISODE_CHECKS.map(({ id }) => id);
   expect(new Set(ids).size).toBe(ids.length);
   expect([...ids].sort()).toEqual(Object.keys(EPISODE_CHECK_REPLIES).sort());
-  expect(EPISODE_CHECKS.map(({ id }) => id)).toEqual(ids);
 });
 
 describe("연재 점검이 답을 받지 못할 때", () => {

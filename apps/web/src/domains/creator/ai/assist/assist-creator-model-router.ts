@@ -45,7 +45,6 @@ export type AssistCreatorTaskId =
   // 2. Storyboard & Production Suite (17)
   | "production:storyboard-cut-breakdown"
   | "production:episode-materials"
-  | "production:scroll-rhythm-doctor"
   | "production:color-mood-script"
   | "production:continuity-foreshadow"
   | "production:sfx-typo-director"
@@ -276,7 +275,6 @@ export const ASSIST_CREATOR_TASK_ROUTES: Readonly<
   // 2. Storyboard & Production Suite
   "production:storyboard-cut-breakdown": defineRoute("production:storyboard-cut-breakdown", "웹툰 컷 콘티 브레이크다운", "storyboard-production", "creative-production", "대본→컷 구도·카메라·조명·말풍선 분해는 Sonnet 5.5 표준 연출 티어", 2_560),
   "production:episode-materials": defineRoute("production:episode-materials", "대본으로 소개 글·퀴즈·도구용 설명 쓰기", "storyboard-production", "creative-production", "한 화 대본을 읽고 독자에게 보일 글과 다른 도구에 넣을 설명을 쓴다"),
-  "production:scroll-rhythm-doctor": defineRoute("production:scroll-rhythm-doctor", "모바일 스크롤 호흡·시선 유도 닥터", "storyboard-production", "creative-production", "390×844 뷰포트 여백·시선 S-curve 진단은 Sonnet 5.5 적용", 2_048),
   "production:color-mood-script": defineRoute("production:color-mood-script", "컬러·조명 무드 스크립트 디렉터", "storyboard-production", "creative-production", "감정선 기반 HEX 팔레트·4레이어 조명 설계는 Sonnet 5.5 적용", 2_048),
   "production:continuity-foreshadow": defineRoute("production:continuity-foreshadow", "설정 연속성·복선 감수 어시스턴트", "storyboard-production", "deep-architecture", "다중 컷 의상·소품 연속성 및 복선 회수 감수는 Opus 5.5 심층 추론 적용", 3_072),
   "production:sfx-typo-director": defineRoute("production:sfx-typo-director", "효과음(SFX)·타이포 연출 디렉터", "storyboard-production", "creative-production", "의성어/의태어 타이포그래피·워프·배치 연출은 Sonnet 5.5 적용", 2_048),
