@@ -261,10 +261,15 @@ describe("바꾸지 않을 것", () => {
     expect(shown()).toEqual(before);
   });
 
-  it("잴 몸이 없으면 자세를 그대로 돌려준다", () => {
+  it("잴 몸이 없으면 자세를 그대로 돌려준다", async () => {
     vrm = createAuthoringPoseVrm("1");
     const bones: PoseBoneMap = { hips: { rotation: [-1, 0, 0] } };
     expect(restStudioVrmBodyOnFloor(vrm, { bones })).toBe(bones);
     expect(restStudioVrmBodyOnFloor(null, { bones })).toBe(bones);
+
+    // 몸을 숨기고 얼굴만 남기면 머리를 견줄 바닥이 없다.
+    vrm = await loadBundledCharacter("sample.vrm");
+    vrm.scene.traverse((node) => { if (node.name.startsWith("Body")) node.visible = false; });
+    expect(restStudioVrmBodyOnFloor(vrm, { bones })).toBe(bones);
   });
 });
