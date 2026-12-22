@@ -2,7 +2,6 @@
  * Tooning Stories (TG) & Cut Splitter & TG→TD 3D Studio Interlock Engine
  *
  * Grounded in REA static/runtime analysis of https://plus.tooning.io/stories:
- * - StudioService enum (`CM`, `TG`, `TD`, `ED`, `MG`, `DV`, `TB`)
  * - 3 AI Story Agents (`webtoon`, `novel`, `movie`) + starter sample prompts
  * - Concept Builder (`TgConceptType`: `OnlyInput` | `DropDownAndInput`, `TgConceptRecommendType` 0..4, `maxConceptAddCnt`)
  * - Plot Suggestion (`ReceiveSuggestion`), 3 follow-up questions, answer evaluation (`Good` | `Bad`)
@@ -13,78 +12,10 @@
  * - 4 Export Formats (`PDF`, `Docx`, `Html` with UTF-8 BOM, `Txt` with UTF-8 BOM) & Explore (`OnlyOne` vs `Multiple` KnowHow)
  */
 
-export type CreatorPlusStudioServiceCode = "CM" | "TG" | "TD" | "ED" | "MG" | "DV" | "TB";
-
-export interface CreatorPlusServiceDescriptor {
-  readonly code: CreatorPlusStudioServiceCode;
-  readonly nameKo: string;
-  readonly nameEn: string;
-  readonly routePath: string;
-  readonly summaryKo: string;
-}
-
-export const CREATOR_PLUS_SERVICES: readonly CreatorPlusServiceDescriptor[] = [
-  {
-    code: "CM",
-    nameKo: "투닝 플러스 공통 (Common & Credit)",
-    nameEn: "Common Platform",
-    routePath: "/",
-    summaryKo: "통합 워크스페이스·크레딧·플랜(Free/Basic/Pro)·다국어(KO/EN/JA) 관리",
-  },
-  {
-    code: "TG",
-    nameKo: "투닝 스토리 (Tooning Stories)",
-    nameEn: "Tooning Stories",
-    routePath: "/stories",
-    summaryKo: "웹툰·웹소설·영화 AI 스토리 에이전트, 설정 빌더, 컷 분할기 및 3D 스튜디오 연동",
-  },
-  {
-    code: "TD",
-    nameKo: "투닝 3D 스튜디오 (3D Studio & Asset Store)",
-    nameEn: "Tooning 3D Studio",
-    routePath: "/3d-studio",
-    summaryKo: "21종 체형 본 슬라이더, 비대칭 표정·3×3 시선, 23종 카메라 프리셋, 웹캠 포즈 트래킹",
-  },
-  {
-    code: "ED",
-    nameKo: "투닝 에디터 (Tooning Editor)",
-    nameEn: "Tooning Editor",
-    routePath: "/editor",
-    summaryKo: "9종 대지, 절차적 말풍선 6종·병합, 16파츠 스마트 캐릭터, 3D 마네킹·다각도 카메라",
-  },
-  {
-    code: "MG",
-    nameKo: "투닝 매직 (Tooning Magic)",
-    nameEn: "Tooning Magic",
-    routePath: "/editor?tab=magic",
-    summaryKo: "Inhouse/Outside/MyStyle(B-LoRA) 작화 생성, 컷 자동 태깅, 5장 멀티 이미지 AI 리터치",
-  },
-  {
-    code: "DV",
-    nameKo: "디브 (Deev AI Character Chat & Lorebook)",
-    nameEn: "Deev AI Chat",
-    routePath: "/deev",
-    summaryKo: "6단계 AI 캐릭터 제작, 키워드 로어북, 17종 챗 모드·장기 기억·대화 중 이미지 재생성",
-  },
-  {
-    code: "TB",
-    nameKo: "툰비 (ToonBe Webtoon & Novel Platform)",
-    nameEn: "ToonBe Platform",
-    routePath: "/toonbe",
-    summaryKo: "10종 작가 크레딧 롤, 웹툰 원고 검증기(700px/5MB/50MB), 웹소설 뷰어(스크롤/탭·4폰트)",
-  },
-] as const;
-
 export const CREATOR_PLUS_CREDIT_COSTS = {
   TG_PROMPT: 3,
   TG_SPLIT_CUT: 3,
   TG_EXPORT_TO_TD_PER_CUT: 5,
-  MG_TXT_TO_IMG: 5,
-  MG_IMG_TO_IMG: 5,
-  MG_MY_STYLE_LORA_TRAIN: 100,
-  MG_AI_RETOUCH: 5,
-  ED_MULTI_ANGLE_CAMERA: 5,
-  ED_VOICE_TTS: 2,
 } as const;
 
 export type TgAgentCategory = "webtoon" | "novel" | "movie";
@@ -425,7 +356,7 @@ export function addTgConceptInstance(
 }
 
 /**
- * Compiles structured concept instances into a Tooning Stories system prompt block.
+ * 작가가 적은 이야기 설정을 AI 요청 앞에 붙이는 글로 바꾼다.
  */
 export function compileTgConceptsToPrompt(
   agentCategory: TgAgentCategory,
@@ -441,8 +372,8 @@ export function compileTgConceptsToPrompt(
       return `- ${spec?.labelKo ?? c.fieldId}: ${prefix}${c.inputText.trim()}`;
     });
   return [
-    `[투닝 스토리 ${agentLabel} 에이전트 설정]`,
-    ...(lines.length > 0 ? lines : ["- 기본 자유 창작 모드"]),
+    `[${agentLabel} 이야기 설정]`,
+    ...(lines.length > 0 ? lines : ["- 정해 둔 설정 없음"]),
   ].join("\n");
 }
 

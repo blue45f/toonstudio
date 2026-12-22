@@ -45,7 +45,7 @@ function withHead(version: number, body: Uint8Array, total?: number): Uint8Array
   return concat(bytesOf(total ?? body.byteLength + 8, version), body);
 }
 
-/** 스톱 하나(28바이트): R·G·B·A(32비트로 펼친 값), 색 종류, 위치(0~32768), 곡선 점 수. */
+/** 스톱 하나(28바이트): R·G·B·A(32비트로 펼친 값), 플래그, 위치(0~32768), 곡선 점 수. */
 const stop = (rgba: readonly [number, number, number, number], kind: number, position: number, points = 0): number[] => [...rgba, kind, position, points];
 /** `GradationData` 안쪽(길이 칸 뒤): 16바이트 머리(머리 크기, 스톱 크기, 스톱 수, 곡선 점 크기) + 스톱들 + 곡선 점들. */
 const data16 = (stops: readonly number[][], points: readonly string[] = []): Uint8Array => bytesOf(16, 28, stops.length, 16, ...stops.flat(), ...points);
@@ -53,11 +53,11 @@ const dataSection = (inner: Uint8Array): Uint8Array => concat(bytesOf("Gradation
 /** `GradationSetting`(68바이트, 길이 칸 없음): u32 셋과 f64 일곱. */
 const setting = (shapeCode: number, reals: readonly number[] = [100, 100, 0, 10, 20, 110, 220], words: readonly [number, number] = [0, 1]): Uint8Array =>
   bytesOf("GradationSetting", words[0], shapeCode, words[1], ...reals.map((value) => `f64:${value}`));
-const add0001 = (solid: number, rgb: readonly [number, number, number], extra: number | null = 1): Uint8Array =>
-  bytesOf("GradationSettingAdd0001", extra === null ? 16 : 20, solid, ...rgb, ...(extra === null ? [] : [extra]));
+const add0001 = (solid: number, rgb: readonly [number, number, number], dither: number | null = 1): Uint8Array =>
+  bytesOf("GradationSettingAdd0001", dither === null ? 16 : 20, solid, ...rgb, ...(dither === null ? [] : [dither]));
 
 const ROSE: [number, number, number] = [0xffff_ffff, 0, 0x8080_8080];
-/** 실제 샘플의 단색 채움과 같은 배치(판 2, 292바이트): 스톱 둘(색 종류 1·2, 위치 0·32768), 직선, 단색 채움 표지 1. */
+/** 실제 샘플의 단색 채움과 같은 배치(판 2, 292바이트): 스톱 둘(플래그 1·2, 위치 0·32768), 직선, 단색 채움 표지 1. */
 function solidFillInfo(): Uint8Array {
   return withHead(
     2,
@@ -77,14 +77,14 @@ describe("parseClipGradientInfo", () => {
       gradient: {
         version: 2,
         stops: [
-          { color: { r: 255, g: 0, b: 128, a: 255 }, colorKind: 1, position: 0, positionRaw: 0, curve: [] },
-          { color: { r: 255, g: 255, b: 255, a: 255 }, colorKind: 2, position: 1, positionRaw: 32_768, curve: [] },
+          { color: { r: 255, g: 0, b: 128, a: 255 }, flags: 1, position: 0, positionRaw: 0, curve: [] },
+          { color: { r: 255, g: 255, b: 255, a: 255 }, flags: 2, position: 1, positionRaw: 32_768, curve: [] },
         ],
         blendMethod: 0,
         luminanceCorrection: 3,
-        shape: { kind: "linear", code: 0, word0: 0, word2: 1, ellipseWidth: 100, ellipseHeight: 100, rotation: 0, start: { x: 10, y: 20 }, end: { x: 110, y: 220 } },
+        shape: { kind: "linear", code: 0, repeat: "clamp", repeatCode: 0, antiAlias: true, ellipseWidth: 100, ellipseHeight: 100, rotation: 0, start: { x: 10, y: 20 }, end: { x: 110, y: 220 } },
         solidFill: { r: 255, g: 0, b: 128 },
-        extra: 1,
+        dither: true,
       },
       issue: null,
     });
@@ -101,9 +101,9 @@ describe("parseClipGradientInfo", () => {
     const parsed = parseClipGradationData(inner);
     expect(parsed).toEqual({
       stops: [
-        { color: { r: 0, g: 0, b: 0, a: 255 }, colorKind: 0, position: 0, positionRaw: 0, curve: [{ x: 0.25, y: 0.1 }, { x: 0.75, y: 0.9 }] },
-        { color: { r: 128, g: 64, b: 32, a: 128 }, colorKind: 0, position: 0.5, positionRaw: 16_384, curve: [] },
-        { color: { r: 255, g: 255, b: 255, a: 0 }, colorKind: 0, position: 32_640 / 32_768, positionRaw: 32_640, curve: [{ x: 0.5, y: 0.5 }] },
+        { color: { r: 0, g: 0, b: 0, a: 255 }, flags: 0, position: 0, positionRaw: 0, curve: [{ x: 0.25, y: 0.1 }, { x: 0.75, y: 0.9 }] },
+        { color: { r: 128, g: 64, b: 32, a: 128 }, flags: 0, position: 0.5, positionRaw: 16_384, curve: [] },
+        { color: { r: 255, g: 255, b: 255, a: 0 }, flags: 0, position: 32_640 / 32_768, positionRaw: 32_640, curve: [{ x: 0.5, y: 0.5 }] },
       ],
       blendMethod: 2,
       luminanceCorrection: 1,
@@ -120,8 +120,8 @@ describe("parseClipGradientInfo", () => {
     );
     expect(parseClipGradationData(wide)).toEqual({
       stops: [
-        { color: { r: 16, g: 32, b: 48, a: 255 }, colorKind: -1, position: 100 / 32_768, positionRaw: 100, curve: [{ x: 1, y: 2 }, { x: 3, y: 4 }] },
-        { color: { r: 64, g: 80, b: 96, a: 112 }, colorKind: 3, position: 200 / 32_768, positionRaw: 200, curve: [] },
+        { color: { r: 16, g: 32, b: 48, a: 255 }, flags: -1, position: 100 / 32_768, positionRaw: 100, curve: [{ x: 1, y: 2 }, { x: 3, y: 4 }] },
+        { color: { r: 64, g: 80, b: 96, a: 112 }, flags: 3, position: 200 / 32_768, positionRaw: 200, curve: [] },
       ],
       blendMethod: 1,
       luminanceCorrection: 3,
@@ -134,11 +134,12 @@ describe("parseClipGradientInfo", () => {
 
   it("판 0은 Add0001을 읽지 않고, 판 1은 마지막 칸을 읽지 않는다. GradationSetting이 없으면 Add0001도 읽지 않는다(CSP와 같다)", () => {
     const body = concat(dataSection(data16([])), setting(1), add0001(1, ROSE, 5));
-    expect(parseClipGradientInfo(withHead(0, body)).gradient).toMatchObject({ version: 0, stops: [], shape: { kind: "circle", code: 1 }, solidFill: null, extra: null });
-    expect(parseClipGradientInfo(withHead(1, body)).gradient).toMatchObject({ version: 1, solidFill: { r: 255, g: 0, b: 128 }, extra: null });
-    expect(parseClipGradientInfo(withHead(2, body)).gradient).toMatchObject({ version: 2, extra: 5 });
+    expect(parseClipGradientInfo(withHead(0, body)).gradient).toMatchObject({ version: 0, stops: [], shape: { kind: "circle", code: 1 }, solidFill: null, dither: false });
+    expect(parseClipGradientInfo(withHead(1, body)).gradient).toMatchObject({ version: 1, solidFill: { r: 255, g: 0, b: 128 }, dither: false });
+    expect(parseClipGradientInfo(withHead(2, body)).gradient).toMatchObject({ version: 2, dither: true });
+    expect(parseClipGradientInfo(withHead(2, concat(dataSection(data16([])), setting(1), add0001(1, ROSE, 0)))).gradient).toMatchObject({ dither: false });
     expect(parseClipGradientInfo(withHead(2, concat(dataSection(data16([])), add0001(1, ROSE))))).toEqual({
-      gradient: { version: 2, stops: [], blendMethod: 0, luminanceCorrection: 3, shape: null, solidFill: null, extra: null },
+      gradient: { version: 2, stops: [], blendMethod: 0, luminanceCorrection: 3, shape: null, solidFill: null, dither: true },
       issue: null,
     });
   });
@@ -151,9 +152,9 @@ describe("parseClipGradientInfo", () => {
         stops: null,
         blendMethod: null,
         luminanceCorrection: null,
-        shape: { kind: null, code: 2, word0: 3, word2: 0, ellipseWidth: 1, ellipseHeight: 2, rotation: 3, start: { x: 4, y: 5 }, end: { x: 6, y: 7 } },
+        shape: { kind: "ellipse", code: 2, repeat: "none", repeatCode: 3, antiAlias: false, ellipseWidth: 1, ellipseHeight: 2, rotation: 3, start: { x: 4, y: 5 }, end: { x: 6, y: 7 } },
         solidFill: null,
-        extra: null,
+        dither: false,
       },
       issue: null,
     });
@@ -164,7 +165,7 @@ describe("parseClipGradientInfo", () => {
     expect(parseClipGradientInfo(new Uint8Array(CLIP_GRADIENT_INFO_MAX_BYTES + 1))).toMatchObject({ gradient: null, issue: { code: "clip-layer-gradient-info-too-large", resource: true } });
     const future = parseClipGradientInfo(withHead(3, concat(dataSection(data16([])), setting(0), add0001(1, ROSE, 9))));
     expect(future).toMatchObject({
-      gradient: { version: 3, solidFill: { r: 255, g: 0, b: 128 }, extra: 9 },
+      gradient: { version: 3, solidFill: { r: 255, g: 0, b: 128 }, dither: true },
       issue: { code: "clip-layer-gradient-version-unknown", message: "GradationFillInfo 판 3은 판 2와 같은 배치로 읽었다(0~2만 안다)", resource: false },
     });
   });

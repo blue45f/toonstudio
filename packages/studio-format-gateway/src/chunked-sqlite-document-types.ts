@@ -9,6 +9,9 @@
 
 import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
 import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
+import type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
+import type { ClipPreviewColor, ClipRgb } from "./chunked-sqlite-layer-color";
+import type { ClipLayerMaterial } from "./chunked-sqlite-material";
 import type { ClipTextContent } from "./chunked-sqlite-text-types";
 import type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
 import type { ClipVectorContent } from "./chunked-sqlite-vector-types";
@@ -251,10 +254,12 @@ export type ClipLayerKind =
   | "vector"
   | "fill"
   | "adjustment"
+  /** 타임라인의 소리를 담은 레이어(31차 개정). 그릴 것이 없다. */
+  | "audio"
   | "model3d"
   | "image-material"
   | "story-info"
-  /** 애니메이션 키프레임이 켜진 `LayerType` 0 레이어(R0 실측). 키프레임은 해석하지 않고 저장된 렌더 캐시 픽셀만 읽는다. */
+  /** 애니메이션 키프레임이 켜진 `LayerType` 0 레이어(R0 실측). 변환 전 그림을 읽고 현재 프레임의 변환은 `ClipLayer.transform`에 싣는다(31차 개정). */
   | "keyframe"
   | "other";
 
@@ -265,7 +270,10 @@ export interface ClipExtent {
   readonly height: number;
 }
 
-/** 위치 계산에 쓴 원본 값. 픽셀의 왼쪽 위 = `layerOffset + renderOffset`, 마스크의 왼쪽 위 = `layerOffset + maskOffset + maskRenderOffset`(제3자 명세 S1). */
+/**
+ * 위치 계산에 쓴 원본 값. 픽셀의 왼쪽 위 = `layerOffset + renderOffset`, 마스크의 왼쪽 위 = `layerOffset + maskOffset + maskRenderOffset`(제3자 명세 S1).
+ * 변환 전 그림을 읽은 키프레임 레이어는 렌더 오프셋 대신 원본의 오프셋을 더하므로 `extent`가 이 식과 다르다(31차 개정).
+ */
 export interface ClipLayerPlacement {
   readonly layerOffsetX: number;
   readonly layerOffsetY: number;
@@ -311,12 +319,21 @@ export interface ClipLayer {
   readonly uuid: string | null;
   /** `LayerVisibility`의 비트 0(레이어 팔레트의 눈 표시). 타임라인이 숨긴 레이어도 저장된 비트 그대로다. */
   readonly visible: boolean;
-  /** 자신과 모든 조상 폴더가 보이고, 타임라인이 자신이나 조상을 숨기지 않는지(31차 개정). CSP가 현재 프레임에 그리는 레이어다. */
+  /**
+   * CSP가 현재 프레임에 그리는 레이어인지(31차 개정): 자신과 모든 조상 폴더가 보이고 타임라인이 숨기지 않으며, 클리핑된 것은 그 기준도 그렇다.
+   */
   readonly effectiveVisible: boolean;
   /** 현재 타임라인에서 이 레이어의 상태(31차 개정). 타임라인이 없거나 꺼져 있거나 이 레이어의 항목이 없으면 null이다. */
   readonly timeline: ClipTimelineItem | null;
   /** 타임라인이 이 레이어를 숨기는지: 현재 프레임이 구간 밖이거나, 애니메이션 폴더에서 고르지 않은 셀이다. 조상이 숨은 것은 여기 싣지 않는다. */
   readonly timelineHidden: boolean;
+  /**
+   * 키프레임이 정한 현재 프레임의 변환 가운데 아직 적용하지 않은 것(31차 개정, 설계 문서 3.14절). `pixels`·`extent`와 `vector`·`text`·`gradient`는
+   * 변환 전의 것이고, 폴더의 변환은 안의 모든 것에 (안쪽 변환을 먼저 하고) 걸린다. 적용할 것이 없으면 null이다. 변환된 렌더만 있는 레이어도 null이다.
+   */
+  readonly transform: ClipTimelineTransform | null;
+  /** `mask`에 아직 적용하지 않은 변환. 마스크는 그림과 따로 움직인다. null이면 마스크는 캔버스에 놓인 그대로다. */
+  readonly maskTransform: ClipTimelineTransform | null;
   /** `Layer.LayerVisibility` 원본 값(비트 0 표시, 비트 1 마스크 사용, 비트 2 자 표시. CSP 내부 함수). */
   readonly visibilityRaw: number;
   /** `LayerLock` 비트 0(편집 잠금, CSP 내부 함수). */
@@ -329,8 +346,15 @@ export interface ClipLayer {
   readonly imageLocked: boolean;
   /** `Layer.LayerLock` 원본 값(CSP는 비트 0·4·5·6만 쓴다. 설계 문서 3.3절). */
   readonly lockRaw: number;
-  /** 아래 레이어에 클리핑되는지(`LayerClip` 비트 0, CSP 내부 함수). */
+  /** 클리핑이 켜졌는지(`LayerClip` 비트 0, CSP 내부 함수). 실제로 잘리는지는 `clipBase`가 알려 준다. */
   readonly clipToBelow: boolean;
+  /**
+   * 이 레이어를 자르는 기준의 `index`(31차 개정, 설계 문서 3.15절). 같은 폴더에서 아래로 가며 처음 만나는, 클리핑이 꺼진 레이어다. 클리핑이 꺼졌거나
+   * 기준이 없으면 null이다. 클리핑이 켜졌는데 null이면 CSP는 자르지 않고 그린다.
+   */
+  readonly clipBase: number | null;
+  /** 출력 속성(31차 개정): 0 보통, 1 밑그림(CSP가 내보내기에서 뺀다), 그 밖은 특수(R0의 작품 정보 레이어는 3). */
+  readonly outputAttribute: number;
   /** `Layer.LayerFolder` 원본 값(비트 0 = 폴더, 비트 4 = 접힘). */
   readonly folderFlags: number;
   /**
@@ -338,20 +362,23 @@ export interface ClipLayer {
    * 15차 개정에서 R1로 접힘임을 확인했다(설계 문서 4절).
    */
   readonly folderCollapsed: boolean;
-  /** 0~1. 원본은 0~256(256 = 100%)이다. */
+  /** 0~1. 원본은 0~256(256 = 100%)이다. 키프레임이 켜진 레이어는 현재 프레임의 값이다(31차 개정). */
   readonly opacity: number;
+  /** `Layer.LayerOpacity` 원본 값. */
   readonly opacityRaw: number;
   /** `Layer.LayerComposite` 원본 값. */
   readonly compositeRaw: number;
   /** 알려진 합성 모드의 ID(예: `multiply`). 목록에 없으면 null이며 원본 값은 `compositeRaw`에 남는다. */
   readonly compositeMode: string | null;
-  /** 폴더의 통과(pass-through) 합성 여부. */
+  /** 폴더를 따로 합치지 않고 바탕 위에 바로 그리는지. 합성 모드가 통과여도 레이어 효과가 켜진 폴더는 일반 합성으로 따로 합치므로 false다(31차 개정). */
   readonly passThrough: boolean;
   readonly placement: ClipLayerPlacement;
   /** `DrawColorMain*` 열의 레이어 색(S1: 용지의 색도 여기 든다). 세 채널이 모두 없으면 null. 켜진 색인지는 `drawColorEnabled`가 알려 준다. */
-  readonly drawColor: { readonly r: number; readonly g: number; readonly b: number } | null;
-  /** `DrawColorEnable`이 0이 아닌지. */
+  readonly drawColor: ClipRgb | null;
+  /** `DrawColorEnable`이 0이 아닌지. 켜져 있으면 레이어의 색을 바꿔 얹는다(`chunked-sqlite-layer-color.ts`). 용지는 `drawColor`가 곧 그 색이다. */
   readonly drawColorEnabled: boolean;
+  /** `DrawColorSub*` 열의 레이어 컬러 보조 색. 밝은 색이 이 색이 된다. 열이 없거나 비어 있으면 null이고 흰색으로 본다(31차 개정). */
+  readonly drawSubColor: ClipRgb | null;
   /**
    * 표현색(설계 문서 3.3절, R0 실측): `LayerColorTypeIndex`의 모드(0 컬러, 1 그레이, 2 모노크롬, 모르는 번호는 null)와 원본 번호, 검정·흰색 체크.
    * 그레이·모노크롬이고 하나만 켜진 레이어는 렌더가 덮임 정도만 저장돼 있어 그 색(검정 또는 흰색)의 회색 픽셀로 읽는다. 열이 없으면 null이다.
@@ -362,6 +389,8 @@ export interface ClipLayer {
     readonly black: boolean;
     readonly white: boolean;
   } | null;
+  /** 켜져 있는 표현색 미리보기. `pixels`에는 걸려 있지 않다(`convertClipPreviewPixels`, 31차 개정). */
+  readonly previewColor: ClipPreviewColor | null;
   /**
    * `pixels`가 덮는 이미지 좌표 사각형. 픽셀이 없으면 null. 넘겨받는 함수(`pixelSink`)가 있으면 넘긴 버퍼의 사각형이고, 초기 색이 투명하면
    * 저장된 블록의 범위로 잘라 낸 것이다(저장된 블록이 없으면 크기 0).
@@ -424,6 +453,11 @@ export interface ClipLayer {
    * 칸을 읽지 못했으면(`clip-layer-gradient-unreadable`, `clip-layer-rows-crowded`) null이다.
    */
   readonly gradient: ClipLayerGradient | null;
+  /**
+   * 이미지 소재 레이어(`image-material`)가 그림을 놓는 법(`Layer.ResizableImageInfo`, 31차 개정, 설계 문서 3.18절). `pixels`가 놓기 전의 원본이면
+   * `material.original`이 있다. 다른 종류의 레이어거나 읽지 못했으면(`clip-layer-material-*` 진단) null이다.
+   */
+  readonly material: ClipLayerMaterial | null;
 }
 
 /**
@@ -603,17 +637,20 @@ export interface ClipBinaryTraceLine {
 export interface ClipGradientStop {
   /** 색과 불투명도(8비트. 파일은 32비트로 펼친 값을 저장하고 상위 8비트를 쓴다). */
   readonly color: { readonly r: number; readonly g: number; readonly b: number; readonly a: number };
-  /** 색 종류 원본 번호(R0: 그라데이션은 0, 단색 채움은 첫 스톱 1·둘째 2. 뜻은 확인하지 않았다). */
-  readonly colorKind: number;
+  /**
+   * 원본 비트(R1): 0x1 도구에서 메인 컬러로 바꾸는 스톱, 0x2 서브 컬러로 바꾸는 스톱, 0x10 저장된 곡선을 쓰는 스톱. 채움 레이어는 앞의 두 비트와 상관없이
+   * 저장된 색을 쓴다. R0에서 그라데이션은 0, 단색 채움은 첫 스톱 0x1·둘째 0x2였다.
+   */
+  readonly flags: number;
   /** 위치(0~1 = 원본 / 32768). */
   readonly position: number;
   /** 위치 원본(0~32768). */
   readonly positionRaw: number;
-  /** 이 스톱과 다음 스톱 사이 보간 곡선의 제어점(x, y). 비어 있으면 CSP의 기본 S자 곡선을 쓴다(제3자 명세 S1의 검증 기록 V6b). */
+  /** 이 스톱과 다음 스톱 사이 보간 곡선의 제어점(x, y). `flags`에 0x10이 없으면 CSP는 이 점들 대신 기본 S자 곡선을 쓴다(R1, S1 V6b). */
   readonly curve: readonly { readonly x: number; readonly y: number }[];
 }
 
-/** 그라데이션·단색 채움 레이어의 설정(`Layer.GradationFillInfo`, 설계 문서 3.12절). 채움은 그리지 않는다. */
+/** 그라데이션·단색 채움 레이어의 설정(`Layer.GradationFillInfo`, 설계 문서 3.12절). 색과 자리는 `chunked-sqlite-gradient-paint.ts`가 계산한다. */
 export interface ClipLayerGradient {
   /** 머리의 판(R0: 2). */
   readonly version: number;
@@ -631,12 +668,14 @@ export interface ClipLayerGradient {
    * 옮길 때 두 점에 같은 양을 더한다). 절이 없으면 null(CSP는 직선, 타원 100x100, 시작점 (0, 0), 끝점 (0, 100)을 쓴다).
    */
   readonly shape: {
-    /** 0 직선, 1 원(시작점이 중심이고 타원 폭의 절반이 반지름, S1 V6b). 모르는 번호는 null. */
-    readonly kind: "linear" | "circle" | null;
+    /** 0 직선, 1 원(시작점이 중심이고 타원 폭의 절반이 반지름), 그 밖은 타원(폭·높이의 절반이 반지름이고 `rotation`만큼 돈다). R1. */
+    readonly kind: "linear" | "circle" | "ellipse";
     readonly code: number;
-    /** 뜻을 모르는 첫째·셋째 값(R0: 0·1). */
-    readonly word0: number;
-    readonly word2: number;
+    /** 끝 밖을 칠하는 법(R1): 0 끝 색으로 채움, 1 처음부터 되풀이, 2 되접기, 그 밖은 칠하지 않음. */
+    readonly repeat: "clamp" | "repeat" | "mirror" | "none";
+    readonly repeatCode: number;
+    /** 색이 끊어지는 곳을 부드럽게 하는지. */
+    readonly antiAlias: boolean;
     readonly ellipseWidth: number;
     readonly ellipseHeight: number;
     readonly rotation: number;
@@ -645,8 +684,8 @@ export interface ClipLayerGradient {
   } | null;
   /** 단색 채움이면 그 색(8비트, R0에서는 첫 스톱의 색과 같았다). 그라데이션이거나 판 0이거나 절이 없으면 null. */
   readonly solidFill: { readonly r: number; readonly g: number; readonly b: number } | null;
-  /** `GradationSettingAdd0001`의 마지막 값(뜻 모름, R0: 1). 판 2 미만이거나 칸이 없으면 null. */
-  readonly extra: number | null;
+  /** 디더링을 하는지(R1). `GradationSettingAdd0001`의 마지막 값이고, 판 2 미만이거나 칸이 없으면 false다. `GradationSetting` 절이 없으면 true다. */
+  readonly dither: boolean;
 }
 
 // 글자 묶음 타입은 `chunked-sqlite-text-types.ts`에 있다(22차 개정에서 옮김).
@@ -665,6 +704,7 @@ export type {
 export type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 // 타임라인 타입은 `chunked-sqlite-timeline.ts`와 `chunked-sqlite-motion.ts`에 있다(31차 개정).
 export type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
+export type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
 export type { ClipMotionValue } from "./chunked-sqlite-motion";
 
 // 벡터 목록 타입은 `chunked-sqlite-vector-types.ts`에 있다(28차 개정에서 옮김).

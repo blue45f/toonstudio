@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioPageDnd } from "../project/page-dnd";
 import { StudioStoryboardGridPanel, type StoryboardGridPage } from "../planning/StudioStoryboardGridPanel";
+import { analyzeTensionMap, tensionCutsFromStoryboardPlan } from "../assistant/webtoon-tension-map";
+import { describeTensionPoint } from "../assistant/webtoon-tension-text";
+import { analyzeWebtoonDialogueReadability } from "../lettering/studio-dialogue-suggest";
 import { StudioAiStoryboardDirector } from "./studio-ai-storyboard-director";
 import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStrip";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 const idleDnd: StudioPageDnd = {
   dragIndex: null,
@@ -22,48 +27,121 @@ const idleDnd: StudioPageDnd = {
   indicatorFor: () => null,
 };
 
+const previousLanguage = useI18n.getState().lang;
+
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
+  useI18n.setState({ lang: "ko" });
 });
 
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: previousLanguage });
 });
 
-describe("375px 모바일 세로 스크롤 콘티 시뮬레이터 & 리듬 코치", () => {
-  it("StudioContiScrollSimulatorStrip이 화자 필터와 행동 연출 변환·절단신공 강화 및 되돌리기를 수행한다", () => {
+const SCRIPT = '비 오는 골목에 민지가 서 있다.\n준호가 주먹을 날린다!\n민지: "괜찮아?"\n준호가 고개를 끄덕인다.';
+
+function renderPreview(script: string) {
+  const director = new StudioAiStoryboardDirector();
+  const result = director.direct(script);
+  const plan = director.toStudioStoryboardPlan(result);
+  render(<StudioContiScrollSimulatorStrip storyboardResult={result} plan={plan} />);
+  return { result, plan };
+}
+function EnglishPreview() {
+  const director = new StudioAiStoryboardDirector();
+  const result = director.direct('Mina: "Where are you going?" Jun: "Home."\nNarration: The rain stopped.\nThe door opens.');
+  return <StudioContiScrollSimulatorStrip storyboardResult={result} plan={director.toStudioStoryboardPlan(result)} />;
+}
+const phone = () => screen.getByRole("region", { name: "휴대폰 한 화면 미리보기" });
+const cutRows = () => within(phone()).getAllByRole("listitem");
+const tensionPoints = () => within(screen.getByRole("group", { name: "컷별 긴장도 곡선" })).getAllByRole("button");
+
+describe("콘티 세로 스크롤 미리보기", () => {
+  it("장면이 다르면 긴장도도 다르게, 텐션 맵과 같은 값으로 보여 준다", () => {
+    const { result } = renderPreview(SCRIPT);
+    const { cuts } = analyzeTensionMap(tensionCutsFromStoryboardPlan(result.cuts));
+    expect(tensionPoints().map((point) => point.getAttribute("aria-label"))).toEqual(cuts.map(describeTensionPoint));
+    expect(cuts[1]!.tension).toBeGreaterThan(cuts[0]!.tension);
+    expect(screen.getByText(/최고 \d\.\d\d\(컷 2\)/u)).toBeTruthy();
+    expect(screen.getByText(/독자 반응을 예측하는 값이 아니에요/u)).toBeTruthy();
+  });
+
+  it("컷과 여백을 콘티가 정한 높이대로 줄여 그린다", () => {
+    const { plan } = renderPreview(SCRIPT);
+    const ratios = (selector: string) => cutRows().map((row) => row.querySelector<HTMLElement>(selector)?.style.aspectRatio);
+    expect(ratios("[data-cut-frame]")).toEqual(plan.shots.map(({ estimatedHeightPx }) => `800 / ${estimatedHeightPx}`));
+    expect(ratios("[data-cut-gap]")).toEqual(plan.shots.map(({ scrollGapAfterPx }) => `800 / ${scrollGapAfterPx}`));
+    expect(cutRows()[0]!.textContent).toContain(`여백 ${plan.shots[0]!.scrollGapAfterPx}px`);
+    expect(screen.getByText(/최소 200px, 장면이 바뀌면 600px/u)).toBeTruthy();
+  });
+
+  it("샷과 앵글을 코드가 아니라 이름으로 적고, 장면과 말풍선을 따로 보여 준다", () => {
+    renderPreview('준호가 주먹을 날린다! "비켜!"\n나레이션: 비가 그쳤다.');
+    const [first, last] = cutRows();
+    expect(first!.textContent).toContain("풀 샷 · 로우 앵글");
+    expect(first!.textContent).not.toMatch(/full-shot|low-angle/u);
+    expect(within(first!).getByText("준호가 주먹을 날린다!")).toBeTruthy();
+    expect(within(first!).getByText("“비켜!”")).toBeTruthy();
+    expect(within(last!).getByText("(비가 그쳤다.)")).toBeTruthy();
+  });
+
+  it("나누면 좋은 대사를 컷 카드와 같은 기준으로 알린다", () => {
+    const long = "네가 떠난 뒤로 나는 매일 이 자리에서 너를 기다리고 있었어.";
+    renderPreview(`민지: "${long}"\n준호: "미안해."`);
+    const { charCount, recommendedBubbleCount } = analyzeWebtoonDialogueReadability(long);
+    expect(recommendedBubbleCount).toBe(2);
+    expect(within(cutRows()[0]!).getByText(`${charCount}자 · 권장 말풍선 2개`)).toBeTruthy();
+    expect(cutRows()[1]!.textContent).not.toContain("권장 말풍선");
+  });
+
+  it("곡선에서 컷을 고르면 미리보기가 그 컷으로 간다", () => {
+    renderPreview(SCRIPT);
+    Object.defineProperty(cutRows()[2]!, "offsetTop", { value: 640 });
+    expect(cutRows().filter((row) => row.getAttribute("aria-current"))).toEqual([]);
+    fireEvent.click(tensionPoints()[2]!);
+    expect(phone().scrollTop).toBe(640);
+    expect(cutRows().map((row) => row.getAttribute("aria-current"))).toEqual([null, null, "true", null]);
+  });
+
+  it("대본을 줄여 고른 컷이 없어지면 다시 가장 높은 컷을 고른다", () => {
     const director = new StudioAiStoryboardDirector();
-    function SimulatorHarness() {
-      const [script, setScript] = useState(
-        '이안: "지금 당장 저 봉인된 유적 문을 열지 않으면 우리가 지금까지 지켜온 모든 단서가 사라지고 말 거야!"\n서윤: "알았어, 내가 뒤를 맡을게."',
-      );
+    const preview = (script: string) => {
       const result = director.direct(script);
-      return (
-        <div>
-          <output data-testid="current-script">{script}</output>
-          <StudioContiScrollSimulatorStrip
-            storyboardResult={result}
-            scriptInput={script}
-            onApplyRefinedScript={setScript}
-          />
-        </div>
-      );
+      return <StudioContiScrollSimulatorStrip storyboardResult={result} plan={director.toStudioStoryboardPlan(result)} />;
+    };
+    const { rerender } = render(preview(SCRIPT));
+    fireEvent.click(tensionPoints()[3]!);
+    rerender(preview("준호가 주먹을 날린다!\n문이 닫힌다."));
+    expect(screen.getByText(/최고 \d\.\d\d\(컷 1\)/u)).toBeTruthy();
+    expect(tensionPoints().map((point) => point.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
+    expect(cutRows().filter((row) => row.getAttribute("aria-current"))).toEqual([]);
+  });
+
+  it("한 컷에서 대답한 인물도 세고, 고른 인물이 나오는 컷을 글로도 알린다", () => {
+    renderPreview('민지: "어디 가?" 준호: "집에 가."\n민지: "같이 가."\n나레이션: 비가 그쳤다.');
+    const people = within(screen.getByRole("group", { name: "인물이 나오는 컷 찾기" }));
+    expect(people.getAllByRole("button").map((button) => button.textContent)).toEqual(["민지 2컷", "준호 1컷"]);
+    expect(within(phone()).getByText("“어디 가?”")).toBeTruthy();
+    expect(within(phone()).getByText("“집에 가.”")).toBeTruthy();
+
+    fireEvent.click(people.getByRole("button", { name: /민지/u }));
+    expect(screen.getByRole("status").textContent).toBe("민지: 컷 1, 2");
+    fireEvent.click(people.getByRole("button", { name: /준호/u }));
+    expect(screen.getByRole("status").textContent).toBe("준호: 컷 1");
+    fireEvent.click(people.getByRole("button", { name: /준호/u }));
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+
+  it("영어 화면에는 한국어가 남지 않는다", () => {
+    useI18n.setState({ lang: "en" });
+    const { container } = render(<EnglishPreview />);
+    expect(container.textContent).toContain("Vertical scroll preview");
+    expect(container.textContent).not.toMatch(/[가-힣]/u);
+    for (const element of container.querySelectorAll("[aria-label]")) {
+      expect(element.getAttribute("aria-label")).not.toMatch(/[가-힣]/u);
     }
-
-    render(<SimulatorHarness />);
-    expect(screen.getByTestId("studio-conti-scroll-simulator")).toBeTruthy();
-    expect(screen.getByTestId("conti-mobile-scroll-viewport").textContent).toContain("MOBILE 375px VIEW");
-
-    const beforeScript = screen.getByTestId("current-script").textContent;
-    fireEvent.click(screen.getByTestId("conti-show-dont-tell-btn"));
-    expect(screen.getByTestId("current-script").textContent).toContain("시선과 손끝 멈칫 클로즈업");
-
-    fireEvent.click(screen.getByTestId("conti-polish-undo-btn"));
-    expect(screen.getByTestId("current-script").textContent).toBe(beforeScript);
-
-    fireEvent.click(screen.getByTestId("conti-boost-cliffhanger-btn"));
-    expect(screen.getByTestId("current-script").textContent).toContain("세로 여백 클리프행어");
   });
 
   it("StudioStoryboardGridPanel의 세로 연출 리듬 코치가 미지정 페이지에 표준 샷 리듬을 배정하고 되돌린다", () => {

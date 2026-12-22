@@ -9,6 +9,7 @@
  * 모양대로 오목하다).
  */
 import type { ClipInk } from "./clip-ink";
+import { createClipInkTracks, type ClipInkSpan } from "./clip-ink-sections";
 
 interface Bounds {
   readonly left: number;
@@ -159,28 +160,16 @@ function hullSpan(hull: EraserHull, cx: number, cy: number, nx: number, ny: numb
   return high > low ? [low, high] : null;
 }
 
-/** 이어지고 있는 새 선. 마지막 단면에서 남은 구간의 두 끝(페이지 좌표)을 함께 둔다. */
-interface Track {
-  readonly x: number[];
-  readonly y: number[];
-  readonly radius: number[];
-  ends: readonly [number, number, number, number];
-}
-
 const overlaps = (a: Bounds, b: Bounds): boolean => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-/**
- * 선 `ink`에서 지우개가 지나간 자리를 뺀 선들을 돌려준다. 닿지 않으면 `ink` 하나, 모두 지워졌으면 빈 배열, 남은 계산 횟수가 모자라면 null이다. 선이
- * 갈라지거나 합쳐지는 자리에서는 새 선을 시작한다.
- */
+/** 선 `ink`에서 지우개가 지나간 자리를 뺀 선들을 돌려준다. 닿지 않으면 `ink` 하나, 모두 지워졌으면 빈 배열, 남은 계산 횟수가 모자라면 null이다. */
 export function eraseClipInk(ink: ClipInk, eraser: ClipInkEraser, { step, budget }: ClipEraseOptions): readonly ClipInk[] | null {
-  const tracks: Track[] = [];
-  let active: Track[] = [];
+  const tracks = createClipInkTracks();
   let touched = false;
 
   /** 가운데 (cx, cy)에서 (nx, ny) 방향으로 자른 단면을 새 선에 잇는다. */
   const section = (cx: number, cy: number, radius: number, nx: number, ny: number, hulls: readonly EraserHull[]): void => {
-    let spans: (readonly [number, number])[] = [[-radius, radius]];
+    let spans: ClipInkSpan[] = [[-radius, radius]];
     for (const hull of hulls) {
       const cut = hullSpan(hull, cx, cy, nx, ny);
       if (cut === null) continue;
@@ -190,21 +179,8 @@ export function eraseClipInk(ink: ClipInk, eraser: ClipInkEraser, { step, budget
         return ([[low, Math.min(high, cut[0])], [Math.max(low, cut[1]), high]] as const).filter((rest) => rest[1] - rest[0] > TINY);
       });
     }
-    const links = active.map((track) => {
-      const [ax, ay, bx, by] = track.ends;
-      const from = (ax - cx) * nx + (ay - cy) * ny;
-      const to = (bx - cx) * nx + (by - cy) * ny;
-      return spans.flatMap(([low, high], index) => (Math.min(high, Math.max(from, to)) - Math.max(low, Math.min(from, to)) > -1e-6 ? [index] : []));
-    });
-    active = spans.map(([low, high], index): Track => {
-      const linked = links.flatMap((own, at) => (own.includes(index) ? [at] : []));
-      const before = linked.length === 1 && links[linked[0]!]!.length === 1 ? active[linked[0]!] : undefined;
-      const track = before ?? { x: [], y: [], radius: [], ends: [0, 0, 0, 0] };
-      if (before === undefined) tracks.push(track);
-      const middle = (low + high) / 2;
-      const x = cx + nx * middle;
-      const y = cy + ny * middle;
-      let own = (high - low) / 2;
+    tracks.add({ x: cx, y: cy, nx, ny }, spans, (x, y, half) => {
+      let own = half;
       for (const hull of hulls) {
         const free = Math.max(0, hullDistance(hull, x, y));
         if (free < own) {
@@ -212,11 +188,7 @@ export function eraseClipInk(ink: ClipInk, eraser: ClipInkEraser, { step, budget
           touched = true;
         }
       }
-      track.x.push(x);
-      track.y.push(y);
-      track.radius.push(own);
-      track.ends = [cx + nx * low, cy + ny * low, cx + nx * high, cy + ny * high];
-      return track;
+      return own;
     });
   };
 
@@ -260,7 +232,7 @@ export function eraseClipInk(ink: ClipInk, eraser: ClipInkEraser, { step, budget
         const distance = hullDistance(hull, x + spanX * middle, y + spanY * middle);
         if (distance <= -half - own) {
           touched = true;
-          active = [];
+          tracks.stop();
           return;
         }
         if (distance < half + own) {
@@ -296,6 +268,5 @@ export function eraseClipInk(ink: ClipInk, eraser: ClipInkEraser, { step, budget
     const away = Math.hypot(awayX, awayY);
     section(x, y, ink.radius[0]!, away > 0 ? awayX / away : 1, away > 0 ? awayY / away : 0, eraser.hulls);
   }
-  if (!touched) return [ink];
-  return tracks.map(({ x, y, radius }) => ({ x, y, radius }));
+  return touched ? tracks.inks() : [ink];
 }

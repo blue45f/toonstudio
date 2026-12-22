@@ -19,9 +19,8 @@ const DICTIONARY = read("./studio-lora-style-i18n.ts");
 const CONSUMERS: Readonly<Record<string, string>> = {
   keyless: read("./StudioAiLoraKeylessRoutes.tsx"),
   director: read("./StudioAiStoryboardDirectorSection.tsx"),
-  master: read("./StudioWebtoonMasterPipelineCard.tsx"),
+  master: read("./StudioContiReferenceSection.tsx"),
   presets: read("./studio-artist-style-dna.ts"),
-  pipeline: read("./studio-webtoon-storyboard-pipeline.ts"),
 };
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
 const OWNED_KEY = /^studio\.loraStyle\.[A-Za-z0-9.]+$/u;

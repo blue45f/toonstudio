@@ -12,7 +12,7 @@
 
 ## 조사 범위와 중복
 
-Studio 편집기·생성 도구 47행, 공개 웹·계정·관리자·자산 제작 26행을 살폈다. 한 행에 같은 화면의 여러 동작이 들어가며, 같은 기능의 다른 진입점도 포함한다. 콘티 전문 패널 12개의 하위 색인에는 실제 소스 줄과 대조한 고유 함수 식별자 170개를 담았다. 실제 사용자 기능 수와 청구 단위는 이 숫자로 계산할 수 없다.
+Studio 편집기·생성 도구 47행, 공개 웹·계정·관리자·자산 제작 26행을 살폈다. 한 행에 같은 화면의 여러 동작이 들어가며, 같은 기능의 다른 진입점도 포함한다. 콘티 전문 패널 11개의 하위 색인에는 실제 소스 줄과 대조한 고유 함수 식별자 103개를 담았다. 실제 사용자 기능 수와 청구 단위는 이 숫자로 계산할 수 없다.
 
 - **같은 동작의 다른 입구**에는 `/create`의 ‘내 이야기’와 Studio 표의 나레이션 제안, 프로젝트 기획의 스토리 씨앗, `/studio/ai-settings`에서 이동하는 `/settings/ai`가 있다. 중복 행은 진입점과 저장 정책을 함께 확인하기 위해 남겼다.
 - **비슷한 이름이지만 별도 경로**인 사례는 공개 홈 Luna와 AI 랩 디렉터, 일반 고객센터와 Studio 고객센터, 기기 채색과 외부 이미지 편집, 웹 셰이퍼와 독립 Character Lab이다. 팬과 작가 테스트는 같은 챗 엔진을 쓰지만 사용자 역할과 세션을 별도로 시험한다.
@@ -115,7 +115,7 @@ Studio 편집기·생성 도구 47행, 공개 웹·계정·관리자·자산 제
 | 캐릭터 캐논 > 사진→캐릭터 | 선택 사진을 BYOK 이미지 편집으로 변환하거나 원본 참조를 사용. 생성·저장 별도 | 사진/생성본을 캐논 시트로 IDB 보관 | 합성 사진으로 원본 보관/변환 후보 구분, 재열기·삭제·출처 확인. [StudioPhotoCharacterWizard.tsx](../../apps/web/src/domains/creator/ai/canon/StudioPhotoCharacterWizard.tsx), [useStudioCharacterCanon.ts](../../apps/web/src/domains/creator/ai/canon/useStudioCharacterCanon.ts) |
 | AI 작업 바로가기(예전 생성 큐) | (2026-12-03 갱신, REA 11회차) AI 도구 팝오버 아래의 바로가기 일곱 줄. 아무것도 만들거나 보내지 않고 실제 도구만 연다: 선화 정리·밑색 채색은 이미지 검사기 '채우기·선화' 탭의 선화 정리·자동 채색 힌트 카드(열기 요청 60초, 선택한 그림이 없으면 탭만 열어 두고 1분 안에 고르면 바로 열림, 마스터 편집·숨김·검토 잠금·공동 편집 잠금·읽을 수 없는 원본(자동 채색만)·팀 소재 원본(선화 정리만)이면 사유를 알림), 캐릭터 일관성·콘티 구성·대사 다듬기는 같은 팝오버 위쪽 보조 도구로 바꾸고 스크롤, 영역 채우기·캔버스 확장은 'AI로 지우기·채우기·넓히기'(REA 8회차), 조명 보정은 '자동 명암'(REA 9회차). 스토리 개요·현지화·음성 연출·애니매틱·홍보 디자인·연재 소개문은 실제 경로가 없어 줄에서 뺐다. 예전 기본 실행기의 가짜 진행률·자리표시 SVG·예시 텍스트와 '외부 전송 동의·크레딧' 문구는 없앴고, 기본 실행기는 모든 종류를 실패로 돌린다 | 원고 변경 없음. 예전 작업 기록은 보기·취소·지우기만 남는다. 불러올 때 미완료 작업(초안·확인 대기·대기·실행 중·미리보기·승인)은 취소하고 결과물을 버린다. 취소 사유는 `moved-to-fill-tools`·`moved-to-assist-tool`·`moved-to-layer-edit`·`moved-to-shading`·`no-real-route`이고 옮긴 곳을 알린다. 이미 적용·실패·취소된 기록은 그대로 둔다 | 일곱 버튼이 각각 해당 탭·카드·보조 도구·대화 상자를 여는지, 채우기·선화 카드는 첫 실행 단추에 초점이 가는지, 그림 미선택·잠금·팀 소재 원본에서 사유 알림이 맞는지 확인. 예전 저장 기록을 다시 열어 미완료 작업이 위 사유로 취소되는지, 적용한 기록이 남는지 확인. 예전 큐가 원고에 이미 넣은 자리표시 SVG 초안 레이어와 메모는 자동으로 지우지 않으므로 사용자가 레이어 패널에서 직접 지워야 한다. 네트워크 요청 0회. [StudioAiGenerationQueuePanel.tsx](../../apps/web/src/domains/creator/ai/StudioAiGenerationQueuePanel.tsx), [StudioAiQueueMovedSkillsNotice.tsx](../../apps/web/src/domains/creator/ai/StudioAiQueueMovedSkillsNotice.tsx), [studio-image-fill-tools-open-request.ts](../../apps/web/src/domains/creator/ai/studio-image-fill-tools-open-request.ts), [studio-ai-generation-queue-artifacts.ts](../../apps/web/src/domains/creator/ai/studio-ai-generation-queue-artifacts.ts) |
 | 슈퍼 스위트 > 기본 5탭 | 화풍 변환 툰필터·음영·프롬프트 증강·콘티·감정/말풍선 기본 계산은 로컬. 콘티 탭의 전문 디렉터 버튼은 다음 행 | 레시피·지시·대본 초안. 탭/설정 기기 저장, 복사 또는 프롬프트 인계. 탭 이름만으로 실제 이미지 생성 판단 불가 | 각 탭 기본 조작 시 원격 0, 인계 프롬프트로 이미지 도구에서 새 명시 실행 전 전송 0. [StudioAiSuperSuiteModal.tsx](../../apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.tsx), [studio-ai-super-suite-options.ts](../../apps/web/src/domains/creator/ai/studio-ai-super-suite-options.ts) |
-| 콘티 자동 디렉터 > 마스터·제작·회차·경쟁 도구·플랫폼별 세부 워크벤치 | (2026-12-03 갱신, REA 12회차) 아래 실행 색인의 세부 도구. 대본·회차·장르·도구별 맥락에서 관리형/Claude 구조화 응답 요청 또는 로컬 규칙 폴백. 회차 닥터의 요청은 `fallbackOnError:false`. 버튼 하나가 복수 요청을 묶는 경우도 있어 단일 생성으로 계수할 수 없음. 제작 보조 패널의 제복/문장·날씨 탭과 마스터 카드 연출 코칭 띠(컷 테두리·파지법)는 기본 템플릿이면 점수 없이 '… 점검 목록 (기본 템플릿 · 점수 없음)'으로 보이고, 점수는 AI 감수 결과일 때만 'AI 감수 결과'·'AI 점수'로 붙는다. 제작 보조 '실시간 감수'가 실패해 기본 템플릿이 돌아오면 그 탭·입력에 role="status" 알림을 띄워 연결 확인과 다시 실행을 안내한다 | 구조화 텍스트, 연출/품질 지시, 일부는 버튼 결과가 즉시 대본에 추가됨. 텍스트 지시와 실제 이미지/오디오/3D 결과 구분. 세부별 영속성 미확인 | 아래 호출부마다 데이터·개별 승인·배치 크기·취소 시 부분 반영·폴백 출처·새로 열 때 자동 실행 수를 기록. 기본 템플릿에서 예전 고정 점수(97%·96%·95점·97점)·방패 확인 배지·'원천 차단'·'고정' 문구가 없는지, 실시간 감수 실패를 모사해 알림이 그 탭·입력에서만 보이고 다시 실행해 AI 결과를 받으면 사라지는지 확인. [StudioWebtoonMasterPipelineCard.tsx](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx), [StudioStoryboardBorderGripStrip.tsx](../../apps/web/src/domains/creator/ai/StudioStoryboardBorderGripStrip.tsx), [StudioWebtoonProductionAssistPanel.tsx](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx), [StudioProductionAssistWardrobeWeatherTabs.tsx](../../apps/web/src/domains/creator/ai/StudioProductionAssistWardrobeWeatherTabs.tsx), [StudioWebtoonEpisodicDoctorPanel.tsx](../../apps/web/src/domains/creator/ai/StudioWebtoonEpisodicDoctorPanel.tsx) |
+| 콘티 자동 디렉터 > 마스터·제작·연재 점검·이 화로 만들기·작화 지시·생태계 도구 | (2026-12-03 갱신, REA 12회차) 아래 실행 색인의 세부 도구. 대본·회차·장르·도구별 맥락에서 관리형/Claude 구조화 응답 요청 또는 로컬 규칙 폴백. 연재 점검(2026-12-22 갱신, REA 20회차)은 세 묶음의 열여덟 항목 모두 점수와 예시가 없고, AI 답이 없거나 실패하면 결과를 비워 둔다. 샷과 앵글, 효과음 글자 제안은 대본의 그 컷에 바로 적을 수 있고 콘티가 그대로 읽는다. 고증은 주제가 정해진 버튼 44개를 없애고 연재 점검의 한 항목으로 옮겨, 대본에 실제로 나오는 것만 찾는다. 이 화로 만들기(2026-12-22 추가)는 소개 글과 태그, 네 컷 만화 대본, 독자 퀴즈, 인물 그림·3D 소품·음악·영상 AI에 붙여 넣을 설명, 번역가에게 줄 메모, 굿즈 아이디어를 글로만 쓴다. 다른 회사 이름을 붙였던 플랫폼 워크벤치의 탭 16개와, 고정 점수·지어낸 인물의 대사·만들지 않는 그림의 크레딧을 보이던 작업대 두 개(12종 제작 보조, 인스타툰·릴스·굿즈)를 대신한다. 두 작업대와 주제가 정해진 가이드 버튼은 2026-12-22에 없앴다. 버튼 하나가 복수 요청을 묶는 경우도 있어 단일 생성으로 계수할 수 없음. 제작 보조 패널에서 기본 템플릿으로 채워 두던 연출 점검 탭 6개(스크롤, 색, 복선, 연기, 제복, 날씨)는 2026-12-22에 없애고, 같은 주제를 연재 점검의 항목으로 옮겼다. 카드 위쪽(2026-12-22 갱신)은 AI를 부르지 않는 예시와 참고 자료다. 플랫폼 적합도·훅 강도 같은 숫자와 요청을 세 번 보내던 코칭 상자를 없앴고, 엔딩 대사와 컷 테두리 제안은 연재 점검의 마지막 컷과 컷 모양 항목이 맡는다. | 구조화 텍스트, 연출/품질 지시, 일부는 버튼 결과가 즉시 대본에 추가됨. 텍스트 지시와 실제 이미지/오디오/3D 결과 구분. 세부별 영속성 미확인 | 아래 호출부마다 데이터·개별 승인·배치 크기·취소 시 부분 반영·폴백 출처·새로 열 때 자동 실행 수를 기록. 연재 점검에서 실패를 모사해 이유가 보이고 앞서 받은 결과가 남는지, 샷과 효과음 제안을 넣은 컷이 콘티에서 바뀌는지, 넣은 뒤에도 나머지 제안이 남는지 확인. [StudioWebtoonMasterPipelineCard.tsx](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx), [StudioContiReferenceSection.tsx](../../apps/web/src/domains/creator/ai/StudioContiReferenceSection.tsx), [StudioWebtoonProductionAssistPanel.tsx](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx), [StudioWebtoonEpisodicDoctorPanel.tsx](../../apps/web/src/domains/creator/ai/StudioWebtoonEpisodicDoctorPanel.tsx), [StudioEpisodeMaterialsPanel.tsx](../../apps/web/src/domains/creator/ai/StudioEpisodeMaterialsPanel.tsx) |
 | /studio/ai-lab > Luna 크리에이티브 디렉터 | 이야기 확장·캐릭터 분석·장면 구도·연출 스타일·번역/현지화. 로그인 서버 무료 텍스트 경로/사용자 텍스트 연결. 상태 조회 후 선택·입력·제출 | 결과 검토·복사, 최근 작업은 컴포넌트의 상태. 6개 공정 소개 카드는 다른 화면으로 이동 | 각 제안별 요청, 상태 조회 실패·이중 제출·취소, 페이지 재진입 시 원고 무변경 확인. [PersonalInferencePage.tsx](../../apps/web/src/domains/creator/ai/PersonalInferencePage.tsx), [AiCreativeDirectorPanel.tsx](../../apps/web/src/domains/creator/ai/AiCreativeDirectorPanel.tsx) |
 | /studio/ai-runtime → AI 허브의 내 런타임 | 사용자 지정 HTTPS 런타임. 주소·토큰과 엔진 설정 뒤 파일·설명과 모드를 선택해 명시 제출. 이미지→영상/3D, 모델→2D | 런타임 작업과 내려받은 파일. 해시 검증 및 재접속 작업 목록. 원고 삽입 별도 | 미연결, 모의 작업/중지·해시 불일치, 접근 거부와 재개. [CreatorInferencePage.tsx](../../apps/web/src/domains/creator/ai/CreatorInferencePage.tsx), [PersonalRuntimeWorkspace.tsx](../../apps/web/src/domains/creator/ai/PersonalRuntimeWorkspace.tsx), [personal-inference-client.ts](../../apps/web/src/domains/creator/ai/personal-inference-client.ts) |
 | /studio/generate 생성 실험실 | ToonStudio 미디어 추론 API의 세 엔진. 합성 이미지/로컬 GLB 렌더와 프롬프트로 명시 접수. 엔진/권한 상태에 의존 | 이미지→짧은 WebM, 이미지→GLB, 3D 렌더→PNG. 작업 조회·다운로드·저장본 재사용 구분 | 3모드별 알 수 없는 상태/취소, 동일 입력 재제출 키, 재접속 후 작업 목록·다운로드 형식. [generative-modes.ts](../../apps/web/src/domains/creator/generative/generative-modes.ts), [useMediaInference.ts](../../apps/web/src/domains/creator/generative/useMediaInference.ts) |
@@ -138,72 +138,48 @@ Studio 편집기·생성 도구 47행, 공개 웹·계정·관리자·자산 제
 
 ## 콘티 전문 도구 호출 색인
 
-콘티 탭에서 마운트되는 전문 패널 12개를 대상으로 실제 UI가 참조하는 assist 모듈의 run 함수와 최초 호출 줄을 수집했다. 아래 170개는 **고유 코드 식별자 수**다. 하나의 디스패처에 여러 모드가 있고 여러 함수가 한 번의 클릭에 묶이기도 한다. 화면 기능 수나 공급자 호출 횟수의 측정값으로 사용하지 않는다. 아래 모든 항목의 UI·모의·실제 공급자 상태는 각각 미검증이다. 입력은 작품/장르/대본 요약과 선택한 전문 항목, 결과는 검토 문구 또는 대본 반영이다. 공급자 경로·기기 대체·저장 조건은 위 전문 도구 행을 따른다. 후속 시험은 각 항목에서 명시 실행 전후 요청 수와 결과 출처, 도중 취소, 원고 반영 및 재열기를 개별 기록한다.
+콘티 탭에서 마운트되는 전문 패널 8개를 대상으로 실제 UI가 참조하는 assist 모듈의 run 함수와 최초 호출 줄을 수집했다. 아래 26개는 **고유 코드 식별자 수**다. 하나의 디스패처에 여러 모드가 있고 여러 함수가 한 번의 클릭에 묶이기도 한다. 화면 기능 수나 공급자 호출 횟수의 측정값으로 사용하지 않는다. 아래 모든 항목의 UI·모의·실제 공급자 상태는 각각 미검증이다. 입력은 작품/장르/대본 요약과 선택한 전문 항목, 결과는 검토 문구 또는 대본 반영이다. 공급자 경로·기기 대체·저장 조건은 위 전문 도구 행을 따른다. 후속 시험은 각 항목에서 명시 실행 전후 요청 수와 결과 출처, 도중 취소, 원고 반영 및 재열기를 개별 기록한다.
 
 **StudioWebtoonMasterPipelineCard**
-코드에 이름이 붙은 선택지에 냉철한 지략가 (반말), 열혈 액션 주인공 (반말), 다정한 조력자 (해요체), 냉소적 라이벌 (반말), 로판·사극 귀족 (격식체), 숙명적 라이벌, 비밀 계약 동맹, 사제·전승 성장, 혐관·적대 로맨스, 표정 클로즈업, 반신 바스트, 전신 등신대, 역동 액션, 배경 세계관 등이 있다.
-
-[StudioWebtoonMasterPipelineCard](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx)에서 확인한 호출 식별자는 19개다.
-
-- [runAiWebtoonStoryboardAssist](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L245)
-- [runAssistPanelBorderGutterTensionDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L254)
-- [runAssistHandPropGripAnatomyDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L259)
-- [runAssistJongmyoGayageumGeomungoDaegeumJangguDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L699)
-- [runAssistHahoeMaskLianpuKabukiTogaThuribleDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L700)
-- [runAssistPipeOrganPedalHarpAccordionBagpipeDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L701)
-- [runAssistF1KerbWrcRollcageSkydivingSurfingYachtDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L702)
-- [runAssistMarshallerLighthouseAntarcticObservatoryClockDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L703)
-- [runAssistGlassblowingLuthierDiamondLoupeShoemakerDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L704)
-- [runAssist3dgsNerfControlnet4FacsSfx3dSaccadeDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L705)
-- [runAssistToonstudio1140HyperSynthesisLegalOstDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L706)
-- [runAssistEnigmaMorseDarkroomLetterpressPhonographDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L726)
-- [runAssistOceanLiner4FunnelStreetcarBiplaneSemaphoreDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L727)
-- [runAssistDavyLampRickshawDivingDressSwitchboardSundialDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L728)
-- [runAssistJangdokdaeKimjangHanjiOnggiNajeonchilgiDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L729)
-- [runAssistWineBarriqueCheeseJamonChocolatePotStillDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L730)
-- [runAssistBangpaeyeonSsireumSatbaTaekkyeonMaedeupDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L731)
-- [runAssistCrossover1000EpParadoxWrinkleBakerSfxRedrawDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L732)
-- [runAssistToonstudio1200GrandMillenniumSimulpubChromaDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonMasterPipelineCard.tsx#L733)
+예시와 참고 자료([StudioContiReferenceSection](../../apps/web/src/domains/creator/ai/StudioContiReferenceSection.tsx)) 아래에 나머지 전문 패널을 차례로 놓는 카드다. 예시 대사 말투는 냉철한 지략가, 열혈 주인공, 다정한 조력자, 냉소적인 라이벌, 로판·사극 귀족이고, 인물 관계는 숙명의 라이벌, 비밀 계약 동맹, 스승과 제자, 앙숙에서 연인으로다. 관계는 고른 뒤에만 아래 패널의 AI 요청에 들어간다.
+이 카드가 직접 부르는 assist 모듈의 run 함수는 없다. 예시를 대본 끝에 넣는 버튼은 요청을 보내지 않는다.
 
 **StudioWebtoonProductionAssistPanel**
-코드에 이름이 붙은 선택지에 모바일 스크롤 시선·데드존 닥터, 컬러 스크립트 · 4레이어 조명, 설정 연속성 · 복선 회수 감수, 다각도 연기 · SFX 오케스트레이터, 다중 인물·군중 제복/문장 락, 날씨·젖은 모발/의상·그림자 연속성 등이 있다.
+대본을 읽는 AI 도구를 차례로 놓는 묶음이다. 이 패널에서 바로 쓰는 것은 대본에 한 줄 메모를 넣는 버튼 6개이고, 연재 점검과 이 화로 만들기, 작화 지시는 아래에 따로 적는다.
 
-[StudioWebtoonProductionAssistPanel](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx)에서 확인한 호출 식별자는 12개다.
+버튼 6개는 [SCENE_DIRECTION_GROUP](../../apps/web/src/domains/creator/ai/studio-one-click-directions.ts)에 정의한다. 호출 식별자는 6개다.
 
-- [runAssistScrollEyePathDoctor](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L242)
-- [runAssistColorScriptDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L245)
-- [runAssistContinuityForeshadowAuditor](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L248)
-- [runAssistActingSfxChoreographer](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L251)
-- [runAssistMultiCharacterWardrobeUniformDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L254)
-- [runAssistWeatherTimeProgressionContinuityDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L257)
-- [runAssistCollarTieLapelNecklineLockDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L670)
-- [runAssistTattooStigmaUvTopologyLockDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L682)
-- [runAssistCompanionFamiliarScaleLockDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L694)
-- [runAssistInteriorRoomGeographyLockDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L706)
-- [runAssistScrollPaceSilentBeatRhythmDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L718)
-- [runAssistSubsurfaceScatteringTearSpecularLockDirector](../../apps/web/src/domains/creator/ai/StudioWebtoonProductionAssistPanel.tsx#L730)
+- [runAssistCollarTieLapelNecklineLockDirector](../../apps/web/src/domains/creator/ai/studio-one-click-directions.ts#L65)
+- [runAssistTattooStigmaUvTopologyLockDirector](../../apps/web/src/domains/creator/ai/studio-one-click-directions.ts#L66)
+- [runAssistCompanionFamiliarScaleLockDirector](../../apps/web/src/domains/creator/ai/studio-one-click-directions.ts#L67)
+- [runAssistInteriorRoomGeographyLockDirector](../../apps/web/src/domains/creator/ai/studio-one-click-directions.ts#L68)
+- [runAssistScrollPaceSilentBeatRhythmDirector](../../apps/web/src/domains/creator/ai/studio-one-click-directions.ts#L69)
+- [runAssistSubsurfaceScatteringTearSpecularLockDirector](../../apps/web/src/domains/creator/ai/studio-one-click-directions.ts#L70)
 
 **StudioWebtoonEpisodicDoctorPanel**
-코드에 이름이 붙은 선택지에 캐릭터 말투 캐붕(OOC) 레이더, 3D 배경 · 소품 · DoF 카메라, 웹툰 BGM · 오디오툰 큐시트, 컷간 작붕(흉터·검집·부상) 린터, 장편 연재(1~100화) 캐논 볼트, 신발 굽 · 계단 접지 보폭 잠금, 군중 엑스트라 · 대기원근 안개 잠금 등이 있다.
+연재 점검은 이야기와 대사(읽는 흐름, 인물 말투, 마지막 컷, 복선, 이어 갈 설정), 컷 연출(샷과 앵글, 컷 모양과 여백, 표정과 몸짓, 색과 조명, 배경과 카메라, 효과음 글자, 음악과 소리), 이어 그리기와 자료(컷 사이 어긋남, 날씨와 시간, 옷과 소속, 고증, 신발과 바닥, 군중과 거리감) 세 묶음이다. 묶음은 [EPISODE_CHECK_GROUPS](../../apps/web/src/domains/creator/ai/assist/assist-webtoon-episodic-doctor.ts)에 정의한다.
 
-[StudioWebtoonEpisodicDoctorPanel](../../apps/web/src/domains/creator/ai/StudioWebtoonEpisodicDoctorPanel.tsx)에서 확인한 호출 식별자는 1개다.
+**StudioEpisodeMaterialsPanel**
+이 화로 만들기 항목은 소개 글과 태그, 네 컷 만화로 줄이기, 독자 퀴즈, 인물 그림 설명, 3D 소품 설명, 음악 설명, 움직일 장면, 번역 메모, 굿즈 아이디어다. 항목은 [EPISODE_MATERIALS](../../apps/web/src/domains/creator/ai/assist/assist-episode-materials.ts)에 정의한다. 그림·음악·영상을 만들지 않고 복사할 글만 쓴다.
 
-- [runAssistWebtoonEpisodicDoctor](../../apps/web/src/domains/creator/ai/StudioWebtoonEpisodicDoctorPanel.tsx#L181)
+두 화면은 [StudioEpisodeAiPanel](../../apps/web/src/domains/creator/ai/StudioEpisodeAiPanel.tsx) 하나를 함께 쓴다. AI를 부르는 곳은 1개이고, 누를 때마다 고른 항목 하나를 요청한다.
+
+- [EpisodeTask.run](../../apps/web/src/domains/creator/ai/StudioEpisodeAiPanel.tsx#L119)
 
 **StudioCompetitorFullSuitePanel**
-코드에 이름이 붙은 선택지에 스케치→선화 4레이어 분리, 30+ 화풍 & 3D 리라이팅, 33종 표정 · 사쿠가 모션웹툰, 3D 핸드·헤드 & LT 리그, 액션 비트 & LoRA 브리지, 360° 5뷰 정투영 턴어라운드, 3D 배경 투시 · 발 접지 스케일, 말풍선·SFX 안면 비가림 & 꼬리 락, 검격·마법 궤적 & 잔상(Smear) 락, 로판 소프트 수채화·글로우, 웹툰 팝 고채도 셀채색, 느와르 고대비 잉크·림라이트, 정통 흑백 만화 스크린톤, SF 사이버펑크 네온 림, 정통 무협 수묵 담채 등이 있다.
+작화 지시 탭은 선 굵기 · 레이어 나누기, 화풍 · 빛 방향, 표정 · 카메라 움직임, 손 모양 · 고개 각도, 칸 나누기 · 같은 인물 유지, 인물 시트 5방향, 배경 원근 · 발 위치, 말풍선 · 효과음 자리, 액션 동작 4단계다.
 
 [StudioCompetitorFullSuitePanel](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx)에서 확인한 호출 식별자는 9개다.
 
-- [runAssistSketchToLineartLayerSplitter](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L244)
-- [runAssistStyleTransferAndRelightingDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L247)
-- [runAssistSakugaMotionAndFacialMatrixDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L252)
-- [runAssist3dHandHeadPoseAndLtRigDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L254)
-- [runAssistScreenplayBeatAndLoraLockBridge](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L256)
-- [runAssistTurnaroundOrthographicSheetDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L258)
-- [runAssistBackgroundPerspectivePropScaleDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L260)
-- [runAssistSpeechBubbleTailOcclusionDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L262)
-- [runAssistActionWeaponMotionArcDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L264)
+- [runAssistSketchToLineartLayerSplitter](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L202)
+- [runAssistStyleTransferAndRelightingDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L187)
+- [runAssistSakugaMotionAndFacialMatrixDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L208)
+- [runAssist3dHandHeadPoseAndLtRigDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L213)
+- [runAssistScreenplayBeatAndLoraLockBridge](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L218)
+- [runAssistTurnaroundOrthographicSheetDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L223)
+- [runAssistBackgroundPerspectivePropScaleDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L228)
+- [runAssistSpeechBubbleTailOcclusionDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L233)
+- [runAssistActionWeaponMotionArcDirector](../../apps/web/src/domains/creator/ai/StudioCompetitorFullSuitePanel.tsx#L238)
 
 **StudioPhase6EcosystemSuitePanel**
 코드에 이름이 붙은 선택지에 다중 캐릭터 좌표 · Vibe Transfer, ArcFace 동일성 · 말풍선 꼬리 벡터, 브러시 컬러 힌트 · Close-Gap 채색, 3D 배경 툰셰이더 · 창문 발광, 웹소설 각색 · 2차 IP OSMU, 인비트윈 동화 · Comistitch 분할, 비대칭 복식·흉터·무기 비례·부상 원장, 180° 시선 축 · 다중 인물 키 차이 락, 컷간 피부·의상 고유색(Albedo) 고정기, FACS 미세 표정 · 시선 궤적 연속성 등이 있다.
@@ -221,155 +197,11 @@ Studio 편집기·생성 도구 47행, 공개 웹·계정·관리자·자산 제
 - [runAssistCrossCutColorScriptAlbedoLockDirector](../../apps/web/src/domains/creator/ai/StudioEcosystemSuitePanel.tsx#L270)
 - [runAssistMicroExpressionActingContinuityDirector](../../apps/web/src/domains/creator/ai/StudioEcosystemSuitePanel.tsx#L272)
 
-**StudioRea15PlatformsWorkbenchPanel**
+**StudioSerialScriptDraftSection**
+카드 맨 앞의 «줄거리로 대본 초안 만들기»다. 줄거리를 장면 코덱 프롬프트(개인정보 가림)로 `completeStudioServerText`(task `scenario`, 개인 키 → 프리미엄 → 무료 순)에 한 번 보내고, 답을 대본 줄 미리보기로만 보여 준다. [대본 끝에 붙이기]를 눌러야 호스트 대본에 덧붙이고 [붙인 초안 빼기]로 되돌리며, 멈추기·로그인 필요·형식 오류는 대본을 바꾸지 않는다. 검증: 모의 응답·로그인 필요·429·형식 오류·멈춤 각각에서 대본 변화 0, 붙이기/빼기 뒤 대본 비교. [StudioSerialScriptDraftSection.tsx](../../apps/web/src/domains/creator/ai/StudioSerialScriptDraftSection.tsx), [serial-script-draft.ts](../../apps/web/src/domains/creator/ai/serial-script-draft.ts)
+(2026-12-22 갱신, REA 20회차) 이 칸이 셋째 탭에 들어 있던 연재 스튜디오 패널은 지웠다. 나머지 탭은 이미지를 만들지 않는 후보 자리, 손으로 적은 파일 이름 검사, 예시 숫자로만 계산하는 지갑·출석·정산이었다.
 
-[StudioRea15PlatformsWorkbenchPanel](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx)에서 확인한 호출 식별자는 48개다.
-
-- [runGlimnaviRelightAndLineartV23Assist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L170)
-- [runKaistorySingleEnvelopeAndKaionAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L174)
-- [runSnaptoonFrameoShaper3dDirectorAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L178)
-- [runManhwaKomikoAnifusionFlowAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L182)
-- [runCreativeDopamineAndUxSynthesizerAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L186)
-- [runTootoonGentoonTooningKrSuiteAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L190)
-- [runKreaSplineLumiereRealtimeShaderAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L194)
-- [runLtxBoordsCascadeurRiveAnimaticAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L198)
-- [runCotransVroidSkyboxWorldLocalizerAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L202)
-- [runStoryboarderDreamsKritaArtbreederDirectorAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L206)
-- [runNijiPixaiCivitaiLoraSrefDirectorAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L210)
-- [runTripoMeshyHeroforgeSunoElevenlabsOsmuAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L214)
-- [runRunwayLumaPikaViggleLive2dSpineMotionAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L218)
-- [runSketchupBlenderPetalicaMagmaRecraftStudioAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L222)
-- [runTapasTappytoonRidiPostypeSudowriteNovelcrafterAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L226)
-- [runMixamoMarvelousCoolorsNoonnuBlambotToonboomEagleAssist](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L230)
-- [runAssistJoseonGatBinyeoKatanaSayaDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L713)
-- [runAssistMensSuitBottomButtonTieHeelStrapDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L714)
-- [runAssistHwachaGeobukseonTrebuchetJoustDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L715)
-- [runAssistHanokOndolBongsuWatermillMatchlockDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L716)
-- [runAssistZombieBarricadeGasMaskLockpickLaserDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L717)
-- [runAssistCyberTerminalServerRackCctvRooftopDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L718)
-- [runAssistAnimalPupilSpider8LegOctopusSharkDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L719)
-- [runAssistSignLanguageHearingAidLegalDepositDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L720)
-- [runAssistMurimPlumBlossomTangClanBaguaDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L730)
-- [runAssistXianxiaFlyingSwordInnBambooScrollDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L731)
-- [runAssistCasinoBaccaratHoldemChipsAuctionDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L732)
-- [runAssistGrandPianoLidViolinCigarWhiskyDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L733)
-- [runAssistSupercarDoorF1HaloYachtPrivateJetDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L734)
-- [runAssistDeepSeaSubmersibleSpacesuitCryoPodDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L735)
-- [runAssistVolcanoLavaGlacierCrevasseDesertDuneDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L736)
-- [runAssistAircraftCarrierCatapultBunkerBsl4Director](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L737)
-- [runAssistAncientMythologyTriremeKhopeshRuneDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L746)
-- [runAssistKoreanMilitaryBeretK2RifleDogtagDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L747)
-- [runAssistSteampunkAirshipAutomatonDivingPlagueDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L748)
-- [runAssistFloatingIslandWorldTreeDragonMimicGolemDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L749)
-- [runAssistKoreanMarketBunsikBbqJjimjilbangDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L750)
-- [runAssistKoreanWeddingPaebaekJesaHwatuTransitDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L751)
-- [runAssistAutonomous7StagePipelineDnaHashPsdDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L752)
-- [runAssistToonstudio1020PlatformSupremeMetaDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L753)
-- [runAssistAgeOfSailGalleonWheelCannonCutlassDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L762)
-- [runAssistWesternRevolverWinchesterSaloonLocomotiveDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L763)
-- [runAssistNoirTrenchcoatFedoraVenetianBlindSpyDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L764)
-- [runAssistSurgicalLightEcmoTriageBloodBagBdnaDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L765)
-- [runAssistSuspensionBridgeArchKeystoneHanokDoorTbmDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L766)
-- [runAssistStreamerMicRingLightCintiqBlenderNodeDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L767)
-- [runAssistGitDiffKanbanDiscordSuperchatShortsSafezoneDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L768)
-- [runAssistToonstudio1080OmniverseDcfStrokeSupremeDirector](../../apps/web/src/domains/creator/ai/StudioRea15PlatformsWorkbenchPanel.tsx#L769)
-
-**StudioRea39ExtendedTabPanels**
-명시된 assist 모듈의 run 함수 참조 없음. 해당 패널 안의 편집·샘플·프롬프트 조립·콜백 구현을 별도로 보아야 한다.
-
-**StudioAiWebtoonEcosystemWorkbenchPanel**
-코드에 이름이 붙은 선택지에 내 썰 (1,600자), 내 원고, 세로 스크롤 웹툰, 인스타툰, 4컷 만화, 캐릭터 형질 합성 (최대 3인), 완성할 캐릭터 설명 등이 있다.
-
-[StudioAiWebtoonEcosystemWorkbenchPanel](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx)에서 확인한 호출 식별자는 17개다.
-
-- [runAssistEsportsHudGamerPeripheralsDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L131)
-- [runAssistCourtroomTrialPrisonHandcuffDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L132)
-- [runAssistKpopStageChoreoLightstickIemDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L133)
-- [runAssistAviationCockpitZeroGSubmarineDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L134)
-- [runAssistArcheryFencingCombatStanceCueDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L135)
-- [runAssistOrchestraPianoGuitarTeaCalligraphyDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L136)
-- [runAssistBotanicalFloraBlacksmithAlchemyDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L137)
-- [runAssistHeavyMachinerySignboardTaxErpDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L138)
-- [runAssistGazeSaccadePupilHighlightLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L154)
-- [runAssistBreathFrostSmokePlumeLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L157)
-- [runAssistWetFabricRainTranslucencyLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L160)
-- [runAssistCastShadowSundialAzimuthLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L163)
-- [runAssistImpactDebrisCraterPersistenceLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L166)
-- [runAssistBinauralSpatialAudioFoleyLufsDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L169)
-- [runAidStudioPipeline](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L240)
-- [runNaverWebtoonAiHintPainter](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L249)
-- [runClipStudioPaintAiAssist](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemWorkbenchPanel.tsx#L254)
-
-**StudioAiWebtoonEcosystemCategory34Panels**
-코드에 이름이 붙은 선택지에 세로 배경 확장, 불필요 사물 지우기, 캐릭터 의상 부분 수정, 단추·여밈·버클 고정, 집중선·임팩트 초점, 부상·붕대 타임라인, 가문 문장·엠블럼, 악기 운지·보잉 고증, 말풍선 마름모 식자, 단행본 도련·CMYK, 아이트래킹·스크롤 AOI, 4:5 (1080×1350), 1:1 (1080×1080), 한복·기모노 우임, 총기 탄피·울외손가락, 무협 경맥·검결, ICU 바이탈·무균, 셰프 칼그립·플레이팅, 아크릴·포카 칼선, 궁궐 공포·단청, 독자 사이다·별점예측, 초승달 별침범 차단, SD 이모티콘 24종, 드래곤·사족 관절, 한국 지하철·옥탑방, 아랍어RTL·태국성조, TV애니 3단색지정표, OTT 8부작 바이블, 글로벌 MG·RS 정산, 좌우핸들·안전벨트·체인링, 망점모아레·G펜선위계, 아나모픽·어안·더치틸트, 7대주름·벨벳실크BRDF, 질주교차보행·스포츠그립, 버튜버ARKit·캔배지도련, SSR스플래시·3초궁극기, ADR대본·촉각점자·손목보호, 코르셋버스·훈장띠·찻잔, 시계IIII·체스백색칸·바둑, 성탑시계방향·마차·왈츠, 5인레이드·아공간·포션수평, 의체·강화복·4안야투경, 무당방울부채·구마·부적, 루미놀청백광·취조거울, 밀실평면도·암호·UV감정 등이 있다.
-
-[StudioAiWebtoonEcosystemCategory34Panels](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx)에서 확인한 호출 식별자는 40개다.
-
-- [runAssistFastenerOverlapBeltBuckleLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L79)
-- [runAssistSpeedlineImpactFrameFocusLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L83)
-- [runAssistWoundBandageHealingTimelineLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L87)
-- [runAssistHeraldryCrestEmblemGeometryLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L91)
-- [runAssistMusicalInstrumentFingeringLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L95)
-- [runAssistVariableFontBalloonDiamondCopyfitDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L99)
-- [runAssistTankobonPrintBleedCmykProofDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L103)
-- [runAssistEyetrackScrollVelocityAoiDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L107)
-- [runAssistTraditionalClothingCollarGoreumLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L343)
-- [runAssistFirearmTacticalSlideEjectionLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L347)
-- [runAssistMartialArtsQigongMeridianTrajectoryDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L351)
-- [runAssistMedicalIcuVitalMonitorSterileDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L355)
-- [runAssistCulinaryKnifeGripPlatingSteamDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L359)
-- [runAssistAcrylicStandPhotocardDielineDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L363)
-- [runAssistEastAsianPalaceDancheongBracketDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L367)
-- [runAssistReaderCommentSentimentCatharsisDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L371)
-- [runAssistLunarPhaseStarSkyLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L385)
-- [runAssistEmoticon24PackChibiSpecDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L389)
-- [runAssistQuadrupedCreatureWingAnatomyDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L393)
-- [runAssistKoreanUrbanEverydayGeographyDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L397)
-- [runAssistThaiVietnameseArabicRtlShapingDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L401)
-- [runAssistAnimeSettei3ToneModelSheetDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L405)
-- [runAssistOttLiveActionShowrunnerBibleDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L409)
-- [runAssistGlobalIpMgRsRoyaltyWaterfallDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L413)
-- [runAssistVehicleCockpitSeatbeltDrivetrainDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L427)
-- [runAssistScreentoneMoireGpenHierarchyDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L431)
-- [runAssistAnamorphicFisheyeLensOpticsDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L435)
-- [runAssistDrapery7FoldsMaterialBrdfDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L439)
-- [runAssistSportsBiomechanicsGaitGripDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L443)
-- [runAssistVtuberArkit52VnSpriteMerchDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L447)
-- [runAssistGachaSsrSplashRpgSkillCutsceneDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L451)
-- [runAssistAudiotoonAdrTactileErgonomicsDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L455)
-- [runAssistRofanCorsetSashSignetEtiquetteDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L469)
-- [runAssistPocketWatchIiiiChessBadukBoardDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L473)
-- [runAssistCastleClockwiseStairCarriageWaltzDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L477)
-- [runAssistHunterGateRaidPartyInventoryDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L481)
-- [runAssistCyberpunkProstheticMechaTacticalDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L485)
-- [runAssistShamanGutExorcismTalismanDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L489)
-- [runAssistForensicLuminolAutopsySceneDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L493)
-- [runAssistLockedRoomAlibiCipherArchaeologyDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonEcosystemCategory34Panels.tsx#L497)
-
-**StudioAiWebtoonPlatformSuitePanel**
-코드에 이름이 붙은 선택지에 인스타툰·릴스·굿즈, 클릭&드래그 템플릿 에셋, 1.618 세로 웹툰 레이아웃, 문장 → 표정·포즈·배경, 6분할 스티커 시트, 양면 머그컵 (2슬롯), 단품 전면 (0.85배) 등이 있다.
-
-[StudioAiWebtoonPlatformSuitePanel](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx)에서 확인한 호출 식별자는 14개다.
-
-- [runAssistDentalOphthalmologyXrayMarkerDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L122)
-- [runAssistRotaryPhoneTurntableCameraInstantDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L123)
-- [runAssistChemistryMicroscopeCentrifugeAstronomyDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L124)
-- [runAssistEquestrianFalconryHorologyGemstoneDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L125)
-- [runAssistFilmSetClapperboardBroadcastSwitchDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L126)
-- [runAssistSchoolCsatOmrTcgDiceMahjongDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L127)
-- [runAssistAmusementCoasterFerrisCampingSkiDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L128)
-- [runAssistHourglassCandleScaleBookGutterPaywallDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L129)
-- [runAssistPropScreenUiHologramLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L145)
-- [runAssistBraidPonytailAccessoryKnotLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L148)
-- [runAssistCapeCloakHemLiningFlutterLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L151)
-- [runAssistSwordHiltGuardScabbardLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L154)
-- [runAssistCharacterAgeFlashbackProportionLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L157)
-- [runAssistMultiPlaneParallaxBokehLockDirector](../../apps/web/src/domains/creator/ai/StudioAiWebtoonPlatformSuitePanel.tsx#L160)
-
-**StudioSerialStudioSuitePanel**
-코드에 이름이 붙은 선택지에 1. 스타일 · 캐릭터 시트, 2. 장면 생성 · 인페인팅 · 여백, 3. 대본 초안 AI · 파일 규칙 · 원고검증, 4. 연재 · 지갑 · 기다무 · 정산 등이 있다.
-(2026-12-03 갱신, REA 17회차) 1·2·4번 탭과 인물 인식은 '예시 계획'으로 표시하는 기기 계산이며 이미지·결제·번역 요청이 없다(크레딧·충전 버튼·가짜 이미지 주소·`/api/...` 표기 삭제). 3번 탭의 대본 초안만 실제 AI다: 줄거리를 장면 코덱 프롬프트(개인정보 가림)로 `completeStudioServerText`(task `scenario`, 개인 키 → 프리미엄 → 무료 순)에 한 번 보내고, 답을 대본 줄 미리보기로만 보여 준다. [대본 끝에 붙이기]를 눌러야 호스트 대본에 덧붙이고 [붙인 초안 빼기]로 되돌리며, 멈추기·로그인 필요·형식 오류는 대본을 바꾸지 않는다. 뷰어 영문 칸은 번역하지 않는다. 검증: 모의 응답·로그인 필요·429·형식 오류·멈춤 각각에서 대본 변화 0, 붙이기/빼기 뒤 대본 비교. [StudioSerialScriptDraftSection.tsx](../../apps/web/src/domains/creator/ai/StudioSerialScriptDraftSection.tsx), [serial-script-draft.ts](../../apps/web/src/domains/creator/ai/serial-script-draft.ts)
-
-**StudioCreatorPlusSuitePanel**
-코드에 이름이 붙은 선택지에 TG 스토리·컷분할, ED/MG 다각도·매직·리터치, DV 디브 캐릭터·로어북, TB 툰비 원고검증·뷰어, 웹툰 스토리 에이전트, 웹소설 에이전트, 영화 시나리오 에이전트 등이 있다.
-명시된 assist 모듈의 run 함수 참조 없음. 해당 패널 안의 편집·샘플·프롬프트 조립·콜백 구현을 별도로 보아야 한다.
+**StudioStoryWorkspace**
+카드의 «이야기 쓰기»다. 웹툰, 웹소설, 영화 시나리오 가운데 형식을 고르고 본문을 써서 컷으로 나눈다. 스토리즈 화면과 같은 편집기다.
+(2026-12-22 갱신, REA 20회차) 골라도 결과가 쓰이지 않던 다각도·매직, 디브 캐릭터, 툰비 원고 검증 탭을 지웠다.
+명시된 assist 모듈의 run 함수 참조 없음. AI 요청은 [story-workspace-ai.ts](../../apps/web/src/domains/creator/ai/story-workspace-ai.ts)가 보낸다.

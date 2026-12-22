@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioStoryboard } from "../planning/storyboard-planner";
+import { CANVAS_MIN_GUTTER_PX, CANVAS_SCENE_TRANSITION_PX } from "../assistant/webtoon-scroll-pacing-simulator";
+import { planStudioStoryboard, type StudioStoryBeatKind } from "../planning/storyboard-planner";
 
 describe("Studio storyboard planner", () => {
   it("turns ordered story beats into deterministic webtoon shots", () => {
@@ -12,10 +13,23 @@ describe("Studio storyboard planner", () => {
     expect(plan.status).toBe("ready");
     expect(plan.shots).toMatchObject([
       { shotSize: "wide", camera: "eye-level establishing" },
-      { shotSize: "medium", camera: "shot-reverse-shot", composition: "multi-character readable staging", scrollGapAfterPx: 240 },
+      { shotSize: "medium", camera: "shot-reverse-shot", composition: "multi-character readable staging", scrollGapAfterPx: 600 },
       { shotSize: "extreme-close-up", camera: "controlled push-in" },
     ]);
     expect(plan.estimatedCanvasHeightPx).toBeGreaterThan(2000);
+  });
+
+  it("keeps every gap at or above the published minimum and opens the scene-change range only where the scene changes", () => {
+    const beat = (order: number, kind: StudioStoryBeatKind, sceneId = "scene-1") => ({
+      id: `beat-${order}`, sceneId, order, kind, summary: "장면", dialogue: "", characterIds: ["hero"], locationId: null,
+    });
+    const { shots } = planStudioStoryboard([
+      beat(0, "setup"), beat(1, "action"), beat(2, "reveal"), beat(3, "dialogue"),
+      beat(4, "transition"), beat(5, "reaction"), beat(6, "dialogue", "scene-2"),
+    ]);
+    const gaps = shots.map(({ scrollGapAfterPx }) => scrollGapAfterPx);
+    expect(gaps).toEqual([300, CANVAS_MIN_GUTTER_PX, 400, CANVAS_SCENE_TRANSITION_PX.min, 300, CANVAS_SCENE_TRANSITION_PX.min, 300]);
+    expect(Math.min(...gaps)).toBe(CANVAS_MIN_GUTTER_PX);
   });
 
   it("flags long dialogue and missing characters for human review", () => {

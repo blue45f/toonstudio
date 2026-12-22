@@ -6,7 +6,8 @@
  */
 
 import { chunkClipIds, selectRows, tableColumns, type ClipReaderContext } from "./chunked-sqlite-document-reader";
-import { CLIP_SQLITE_MAX_IN_VALUES, type ClipSqliteColumn, type ClipSqliteSelect, type ClipSqliteValue } from "./chunked-sqlite-document-types";
+import { CLIP_SQLITE_MAX_IN_VALUES, ClipDocumentError, type ClipSqliteColumn, type ClipSqliteSelect, type ClipSqliteValue } from "./chunked-sqlite-document-types";
+import { clipDiagnosticText, type ClipIssueList } from "./chunked-sqlite-issues";
 import {
   CLIP_CANVAS_ID_COLUMN,
   CLIP_LAYER_VECTOR_COLUMNS,
@@ -207,6 +208,69 @@ function deliverCells(batch: readonly number[], rows: Map<number, readonly ClipS
   } finally {
     rows.clear();
   }
+}
+
+/** 설정 칸을 읽을 레이어: 결과 배열의 위치, `Layer.MainId`, 진단에 붙일 경로. */
+export interface ClipLayerSettingTarget {
+  readonly index: number;
+  readonly id: number;
+  readonly path: string;
+}
+
+/** 설정 칸 하나를 푼 결과. `issue`는 알릴 것이 있을 때만 있다(`resource`면 한도 진단이다). */
+export interface ClipLayerSettingParse<Setting> {
+  readonly setting: Setting | null;
+  readonly issue: { readonly code: string; readonly message: string; readonly resource: boolean } | null;
+}
+
+export interface ClipLayerSettingSource<Setting> {
+  /** 진단에 쓸 이름. */
+  readonly what: string;
+  readonly column: string;
+  /** 칸 하나의 상한. 판독기에는 1바이트를 더 요청하므로 `parse`가 길이로 넘친 칸을 알아챈다. */
+  readonly maxBytes: number;
+  /** 열이 없는 표에서는 null로 부른다. */
+  readonly parse: (cell: ClipSqliteValue) => ClipLayerSettingParse<Setting>;
+  /** 판독기가 끝까지 읽지 못했을 때의 진단. */
+  readonly unreadable: { readonly code: string; readonly message: string };
+}
+
+/** 설정 칸을 한 번에 묻는 레이어 수. */
+const SETTING_CELL_BATCH = 16;
+
+/**
+ * 대상 레이어의 설정 칸(BLOB) 하나를 `SETTING_CELL_BATCH`개씩 레이어 행에서 다시 읽어 푼다. 결과는 대상의 `index`로 찾고, 칸을 읽지 못했거나 풀지
+ * 못한 레이어는 결과에 없다. 판독기가 실패해도 가져오기를 멈추지 않고 알린다(중단 신호는 그대로 던진다).
+ */
+export async function readClipLayerSettings<Setting>(
+  ctx: ClipReaderContext,
+  unsupported: ClipIssueList,
+  targets: readonly ClipLayerSettingTarget[],
+  source: ClipLayerSettingSource<Setting>,
+): Promise<Map<number, Setting>> {
+  const settings = new Map<number, Setting>();
+  if (targets.length === 0) return settings;
+  const byId = new Map<number, ClipLayerSettingTarget[]>();
+  for (const target of targets) byId.set(target.id, [...(byId.get(target.id) ?? []), target]);
+  const settle = (id: number, cell: ClipSqliteValue): void => {
+    const { setting, issue } = source.parse(cell);
+    for (const target of byId.get(id) ?? []) {
+      if (issue !== null) {
+        if (issue.resource) unsupported.add("resource", issue.code, issue.message, target.path);
+        else ctx.warnings.add("semantic", issue.code, issue.message, target.path);
+      }
+      if (setting !== null) settings.set(target.index, setting);
+    }
+  };
+  try {
+    const column = { name: source.column, limit: source.maxBytes + 1, textLimit: 0 };
+    const present = await readClipLayerCell(ctx, source.what, column, [...byId.keys()], SETTING_CELL_BATCH, settle);
+    if (!present) for (const id of byId.keys()) settle(id, null);
+  } catch (error) {
+    if (!(error instanceof ClipDocumentError && error.code === "reader-failed")) throw error;
+    ctx.warnings.add("semantic", source.unreadable.code, `${source.unreadable.message}: ${clipDiagnosticText(error.message, 200)}`);
+  }
+  return settings;
 }
 
 /** 텍스트 칸을 한 번에 묻는 레이어 수(칸을 읽는 조회 하나도 이 행 수를 넘지 않는다). 배열 칸 하나가 1 MiB까지 올 수 있어 작게 잡는다. */

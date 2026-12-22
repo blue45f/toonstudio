@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { WebtoonScrollPacingSimulator } from "../assistant/webtoon-scroll-pacing-simulator";
+import { TENSION_MAP_CONFIG } from "../assistant/webtoon-tension-map";
+
 import { loadEffectiveStudioAiSettings } from "./studio-ai-settings";
 import {
   analyzeRoughSketchIntent,
@@ -7,7 +10,6 @@ import {
   StudioAiStoryboardDirector,
 } from "./studio-ai-storyboard-director";
 import {
-  auditStoryboardStyleConsistency,
   blendArtistStyleModels,
   buildArtistStyleDnaProfile,
   BUILTIN_ARTIST_STYLE_PRESET_LABELS,
@@ -26,7 +28,7 @@ describe("StudioAiStoryboardDirector", () => {
   it("handles empty script gracefully", () => {
     const res = director.direct("");
     expect(res.totalCuts).toBe(0);
-    expect(res.pacingScore).toBe(100);
+    expect(res.cuts).toEqual([]);
   });
 
   it("parses lines into structured cuts with shot scales and emotions", () => {
@@ -209,8 +211,6 @@ describe("StudioAiStoryboardDirector", () => {
     expect(res.cuts[0]?.artistLoraFileUrl).toBe("https://cdn.example/inknoir.safetensors");
     expect(res.cuts[0]?.sketchIntentApplied).toBe(true);
     expect(res.cuts[0]?.cameraAngle).toBe("low-angle");
-    expect(res.globalKWebtoonReadiness?.verticalScrollRhythmScore).toBeGreaterThanOrEqual(70);
-    expect(res.globalKWebtoonReadiness?.localizationSafeBubbleRatio).toBeGreaterThan(0);
   });
 
   it("supports rough-sketch-only storyboard generation without script text", () => {
@@ -243,7 +243,43 @@ describe("StudioAiStoryboardDirector", () => {
     expect(plan.shots[0]?.beatId).toBe("directed-beat-1");
   });
 
-  it("builds style prompt profiles, blends two styles by prompt weight, and audits trigger-word coverage", () => {
+  it("컷 사이 여백은 시간이나 장소가 바뀌기 앞에서 가장 넓고, 앱의 스크롤 점검에서도 좁다는 말이 나오지 않는다", () => {
+    const directed = director.direct("민지가 창밖을 본다.\n준호가 주먹을 날린다!\n다음 날, 텅 빈 교실.\n문이 닫힌다.");
+    expect(directed.cuts.map(({ scrollGapAfterPx }) => scrollGapAfterPx)).toEqual([300, 600, 300, 400]);
+
+    let bottomY = 0;
+    const panels = director.toStudioStoryboardPlan(directed).shots.map((shot) => {
+      const topY = bottomY;
+      bottomY = topY + shot.estimatedHeightPx + shot.scrollGapAfterPx;
+      return { id: shot.id, topY, bottomY: topY + shot.estimatedHeightPx, heightPx: shot.estimatedHeightPx };
+    });
+    expect(new WebtoonScrollPacingSimulator().analyze(panels, bottomY).beats.map(({ beatType }) => beatType)).toEqual([
+      "dialogue-beat", "scene-transition", "dialogue-beat",
+    ]);
+  });
+
+  it("동작 컷의 조언은 콘티가 정한 여백과 반대로 말하지 않는다", () => {
+    const [punch, next] = director.direct("준호가 주먹을 날린다!\n민지가 쓰러진다.").cuts;
+    expect(punch!.scrollGapAfterPx).toBeLessThan(next!.scrollGapAfterPx);
+    expect(punch!.creatorCoachingTip).not.toMatch(/여백을 넓혀/u);
+    expect(punch!.creatorCoachingTip).toMatch(/가까이 붙여/u);
+  });
+
+  it("작화 계획의 컷 높이와 여백은 콘티가 정한 값을 따른다", () => {
+    const directed = director.direct("준호가 주먹을 날린다!\n민지가 창밖을 본다.\n문이 닫힌다.", {
+      sketches: [null, { presetId: "diagonal-action" }],
+    });
+    const plan = director.toStudioStoryboardPlan(directed);
+    expect(plan.shots.map(({ estimatedHeightPx }) => estimatedHeightPx)).toEqual(
+      directed.cuts.map(({ panelHeightRatio }) => Math.round(panelHeightRatio * TENSION_MAP_CONFIG.plan.referencePanelHeightPx)),
+    );
+    expect(plan.shots.map(({ scrollGapAfterPx }) => scrollGapAfterPx)).toEqual(directed.cuts.map(({ scrollGapAfterPx }) => scrollGapAfterPx));
+    expect(plan.estimatedCanvasHeightPx).toBe(
+      plan.shots.reduce((sum, { estimatedHeightPx, scrollGapAfterPx }) => sum + estimatedHeightPx + scrollGapAfterPx, 0),
+    );
+  });
+
+  it("builds style prompt profiles, blends two styles by prompt weight, and puts both trigger words in every cut prompt", () => {
     const primary = BUILTIN_ARTIST_STYLE_PRESETS[0]!;
     const secondary = BUILTIN_ARTIST_STYLE_PRESETS[2]!;
 
@@ -270,9 +306,7 @@ describe("StudioAiStoryboardDirector", () => {
       '주인공이 분노하며 검을 뽑는다. "물러서라!"\n적장이 차갑게 미소 짓는다.',
       { artistStyle: blended }
     );
-    const audit = auditStoryboardStyleConsistency(directed, { genre: "액션" });
-    expect(audit.consistencyScore).toBeGreaterThanOrEqual(80);
-    expect(audit.triggerCoverageRatio).toBe(1);
+    for (const cut of directed.cuts) expect(cut.artistStylePrompt).toContain(blended.triggerWord);
   });
 
   it("analyzes freehand 2D rough sketch strokes to infer camera angles, motion vectors, and SVG paths", () => {

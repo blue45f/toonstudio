@@ -13,6 +13,7 @@ import {
   importStudioClipBytes,
 } from "./clip-interchange";
 import type { StudioClipConvertResult } from "./clip-convert";
+import { summarizeStudioInterchangeLoss } from "./interchange-loss-preview";
 import { clipDocument, clipLayer, stubEncoder } from "./clip-convert-test-kit";
 
 const rasterLayer = (index: number): ClipLayer =>
@@ -24,7 +25,10 @@ function stubDocument(layers: readonly ClipLayer[]): ClipDocumentImportResult {
     ...document,
     canvas: { ...document.canvas, widthValue: 100, heightValue: 80, width: 100, height: 80 },
     warnings: [{ code: "clip-canvas-resolution-default", message: "해상도가 없어 72dpi로 읽었어요.", scope: "metadata" }],
-    unsupported: [{ code: "clip-layer-effect-not-applied", message: "레이어 효과를 적용하지 않았어요.", scope: "semantic" }],
+    unsupported: [
+      { code: "clip-layer-effect-not-applied", message: "레이어 효과를 적용하지 않았어요.", scope: "semantic" },
+      { code: "clip-layer-kind-unknown", message: "종류를 알 수 없는 레이어예요.", scope: "semantic" },
+    ],
   };
 }
 
@@ -65,7 +69,8 @@ describe("importStudioClipBytes", () => {
     expect(result.lossPreview.format).toBe("clip");
     expect(result.lossPreview.fileName).toBe("작업.clip");
     expect(result.codecWarnings).toEqual(["해상도가 없어 72dpi로 읽었어요."]);
-    expect(result.codecUnsupported).toEqual(["레이어 효과를 적용하지 않았어요."]);
+    // 코덱이 해석하지 않기로 한 것(레이어 효과)은 변환기가 따로 알리므로 빠진다.
+    expect(result.codecUnsupported).toEqual(["종류를 알 수 없는 레이어예요."]);
   });
 
   it("코덱 오류를 가져오기 오류로 바꿔 던진다", async () => {
@@ -99,10 +104,11 @@ describe("createStudioClipImportLossPreview", () => {
     const messages = (preview.constraints ?? []).map((constraint) => constraint.message);
     expect(messages).toEqual(expect.arrayContaining([
       expect.stringContaining("해상도가 없어 72dpi로 읽었어요"),
-      expect.stringContaining("레이어 효과를 적용하지 않았어요"),
+      expect.stringContaining("종류를 알 수 없는 레이어예요"),
       expect.stringContaining("효과 레이어: 테두리 효과는 적용하지 않았어요"),
       expect.stringContaining("원본 .clip 파일은 프로젝트에 보관되지 않아요"),
     ]));
+    expect(messages.join("\n")).not.toContain("레이어 효과를 적용하지 않았어요");
   });
 
   it("포함 예산을 넘으면 blocking 제약을 넣는다", () => {
@@ -117,5 +123,21 @@ describe("createStudioClipImportLossPreview", () => {
       maxEmbeddedBytes: 10,
     });
     expect(preview.constraints?.some((constraint) => constraint.gate === "blocking")).toBe(true);
+  });
+});
+
+describe("CLIP 요소 수 미리보기", () => {
+  it.each([9_999, 10_000, 10_001, 13_821])("%i개 요소의 저장 가능 여부를 확인 전에 표시한다", (count) => {
+    const elements = Array.from({ length: count }, (_, index) => ({
+      id: `clip-${index}`, type: "draw" as const, points: [0, 0, 10, 10],
+      stroke: "#000000", strokeWidth: 2, hidden: index % 2 === 0,
+    }));
+    const preview = createStudioClipImportLossPreview("작업.clip", stubDocument([rasterLayer(0)]), {
+      elements, skipped: [],
+      summary: { layers: 1, converted: count, skipped: 0, raster: 0, vector: 1, text: 0, adjustment: 0, fill: 0, frame: 0 },
+    }, { canvasWidth: 100, maxEmbeddedBytes: 128 * 1024 * 1024 });
+    expect(preview.result.layerCount).toBe(count);
+    expect(summarizeStudioInterchangeLoss(preview).canConfirm).toBe(count <= 10_000);
+    expect(preview.constraints?.some((constraint) => constraint.gate === "blocking")).toBe(count > 10_000);
   });
 });

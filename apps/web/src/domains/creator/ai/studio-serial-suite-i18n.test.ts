@@ -7,17 +7,15 @@ import { resolveI18nValue } from "@/shared/lib/i18n";
 
 import "./studio-serial-suite-i18n";
 
-// 연재 스튜디오 스위트 문구 사전의 계약(studio-ai-queue-route-i18n.test.ts와 같은 방식): ko/en 키가 짝을 이루고(en에 한글
+// 대본 초안 칸 문구 사전의 계약(studio-ai-queue-route-i18n.test.ts와 같은 방식): ko/en 키가 짝을 이루고(en에 한글
 // 없음, 자리표시 같음), 화면이 쓰는 키는 모두 등록돼 있고 등록한 키는 모두 쓰이며, 소스의 한국어 기본 문구는 사전의
-// ko 값과 같다. 예시 계획을 실제 생성·결제·번역처럼 말하는 문구가 다시 들어오지 않게도 막는다.
+// ko 값과 같다. 하지 않는 결제·생성·번역을 한 것처럼 말하는 문구가 다시 들어오지 않게도 막는다.
 
 const HANGUL = /[가-힣]/u;
 const read = (relative: string) => readFileSync(new URL(relative, import.meta.url), "utf8");
 const DICTIONARY = read("./studio-serial-suite-i18n.ts");
 const CONSUMERS: Readonly<Record<string, string>> = {
   draft: read("./StudioSerialScriptDraftSection.tsx"),
-  suite: read("./StudioSerialStudioSuitePanel.tsx"),
-  platform: read("./StudioSerialPlatformSubPanel.tsx"),
 };
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
 const OWNED_KEY = /^studio\.serialSuite\.[A-Za-z0-9.]+$/u;
@@ -53,11 +51,11 @@ function consumerFallbacks(): Array<{ key: string; fallback: string }> {
   return pairs;
 }
 
-describe("연재 스튜디오 스위트 문구 사전", () => {
+describe("대본 초안 칸 문구 사전", () => {
   const { ko, en } = blocks();
 
   it("ko/en 키가 짝을 이루고 en에는 한글이 없으며 자리표시가 같다", () => {
-    expect(Object.keys(ko).length).toBeGreaterThan(30);
+    expect(Object.keys(ko).length).toBeGreaterThan(20);
     expect(Object.keys(en).sort()).toEqual(Object.keys(ko).sort());
     for (const key of Object.keys(ko)) {
       expect(OWNED_KEY.test(key), `소유하지 않는 키: ${key}`).toBe(true);
@@ -77,12 +75,10 @@ describe("연재 스튜디오 스위트 문구 사전", () => {
     }
   });
 
-  it("예시 계획을 실제 생성·결제·번역처럼 말하지 않는다", () => {
+  it("하지 않는 결제·생성·번역을 한 것처럼 말하지 않는다", () => {
     for (const text of [...Object.values(ko), ...Object.values(en)]) {
       expect(text).not.toMatch(/크레딧|충전|생성 완료|파싱 완료|실시간 번역|credit|recharge/iu);
     }
-    expect(ko["studio.serialSuite.samplePlan.slots"]).toContain("이미지는 만들지 않아요");
-    expect(ko["studio.serialSuite.viewer.englishToggle"]).toContain("번역하지 않아요");
   });
 
   it("모듈을 불러오면 ko·en 사전에 그대로 등록된다", () => {

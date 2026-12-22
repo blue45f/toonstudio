@@ -129,6 +129,12 @@ describe("StudioDialogueSuggestPanel mount-time render contract", () => {
     expect(html).not.toContain("선택한 말풍선에 삽입");
   });
 
+  it("does not show an English line next to a candidate, because nothing translated it", () => {
+    const html = renderPanel({ configured: true, candidates: [{ speaker: "민수", text: "여기서 절대 물러설 곳은 없어.", kind: "speech" }] });
+    expect(html).toContain("여기서 절대 물러설 곳은 없어.");
+    expect(html).not.toMatch(/EN:|turning back/u);
+  });
+
   it("also offers 'insert into selected' per candidate when canInsertToSelected is true", () => {
     const html = renderPanel({ configured: true, candidates: CANDIDATES, canInsertToSelected: true });
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildClipDocument, type FixtureLayer } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
 import { codeOf, codes, importSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
-import { encodeLengthPrefixed, encodeTextAttributes, encodeTextRecords, u32le, utf8 } from "../../../../tests/corpus/formats/chunked-sqlite-text-fixtures";
+import { encodeFontSpan, encodeLengthPrefixed, encodeRubySpan, encodeTextAttributes, encodeTextRecords, encodeTextSpans, u32le, utf8 } from "../../../../tests/corpus/formats/chunked-sqlite-text-fixtures";
 import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
 import { CLIP_DOCUMENT_LIMITS, ClipDocumentError, type ClipLayer, type ClipSqliteDatabase, type ClipSqliteOpener, type ClipSqliteSelect } from "../chunked-sqlite-document";
 import { readClipLayerRows } from "../chunked-sqlite-document-reader";
@@ -353,6 +353,23 @@ describe("readClipLayerTexts: 문서 전체 한도", () => {
     }
   });
 
+  it("구간 서식은 레코드 수에, 구간의 글꼴 이름과 루비는 글자 수에 센다", async () => {
+    const span = (value: Uint8Array) => encodeTextSpans([{ start: 0, length: 1, value }]);
+    const attributes = encodeTextRecords([{ id: 11, payload: span(encodeFontSpan({ flags: 0, name: "가나다" })) }, { id: 19, payload: span(encodeRubySpan("よみ")) }]);
+    const { ctx, targets, close } = await setup([2, 3].map((id) => textLayer(id, "a", { TextLayerAttributes: attributes })));
+    try {
+      const read = async (maxCharacters: number, maxRecords: number): Promise<string[]> => {
+        const issues = new ClipIssueList(100);
+        await readClipLayerTexts(ctx, issues, targets, CLIP_TEXT_LIMITS, { maxCharacters, maxRecords, maxGroups: 2 });
+        return codes(issues.toArray());
+      };
+      // 레이어마다 본문 1자 + 글꼴 이름 3자 + 루비 2자 = 6자, 레코드 2개 + 구간 2개 = 4개다.
+      expect([await read(12, 8), await read(11, 8), await read(12, 7)]).toEqual([[], ["clip-text-document-limit"], ["clip-text-document-limit"]]);
+    } finally {
+      await close();
+    }
+  });
+
   it("같은 id의 대상이 둘이면 처음 것의 위치에 넣는다", async () => {
     const { ctx, unsupported, close } = await setup([textLayer(2, "abc")]);
     try {
@@ -403,7 +420,7 @@ describe("텍스트 칸 판독의 경계", () => {
         if (!isTextRequest(request)) return rows;
         const rest = Array.from({ length: request.columns.length - 1 }, () => null);
         // 레이어 2의 행만 남기고 그 앞에 엉뚱한 행을 섞어 한도를 채운다.
-        return [[999n, ...rest], [null, ...rest], ...rows.filter((row) => row[0] === 2n)].slice(0, request.limit);
+        return [[BigInt(999), ...rest], [null, ...rest], ...rows.filter((row) => row[0] === BigInt(2))].slice(0, request.limit);
       },
     });
     const result = await importSpec({ layers: [{ id: 1, children: [2, 3, 4] }, textLayer(2, "본문"), textLayer(3, "b"), textLayer(4, "c")] }, { openSqlite: opener });
@@ -435,7 +452,7 @@ describe("텍스트 칸 판독의 경계", () => {
     expect(duplicated.result.warnings).toEqual([]);
 
     // 행이 한도보다 적게 오면 다른 행이 한도를 채운 것이 아니므로 다시 묻지 않고 알린다.
-    const omitted = await importWith((rows) => rows.filter((row) => row[0] !== 3n));
+    const omitted = await importWith((rows) => rows.filter((row) => row[0] !== BigInt(3)));
     expect([2, 3, 4].map((id) => byId(omitted.result.layers, id).text?.groups[0]?.text ?? null)).toEqual(["본문", null, "c"]);
     expect(batchShapes(omitted.log)).toEqual([["_PW_ID", 3, 3]]);
     expect(omitted.result.warnings.map((issue) => [issue.code, issue.message])).toEqual([crowdedWarning(1)]);
@@ -446,7 +463,7 @@ describe("텍스트 칸 판독의 경계", () => {
       transformRows: (request, rows) => {
         if (!isTextRequest(request)) return rows;
         // 레이어 3의 행은 MainId를 4로, 레이어 4의 행은 행 ID를 999로 바꿔 돌려준다.
-        return rows.map((row) => (row[0] === 3n ? [4n, ...row.slice(1)] : row[0] === 4n ? [...row.slice(0, -1), 999n] : row));
+        return rows.map((row) => (row[0] === BigInt(3) ? [BigInt(4), ...row.slice(1)] : row[0] === BigInt(4) ? [...row.slice(0, -1), BigInt(999)] : row));
       },
     });
     const result = await importSpec({ layers: [{ id: 1, children: [2, 3, 4] }, textLayer(2, "본문"), textLayer(3, "b"), textLayer(4, "c")] }, { openSqlite: opener });

@@ -1,6 +1,7 @@
 # 4대 카테고리 12대 AI 웹툰·인스타툰 보조 어플 REA 역공학 분석 및 내재화 보고서 (2026-10-26)
 
-- 상태: **역사 자료 · 벤치마크 증거 (현재 구현 내재화 완료)**
+- 상태: **역사 자료 · 벤치마크 증거**
+- 정정(2026-12-22, REA 20회차): 3절에서 내재화했다고 적은 세 모듈과 화면은 없앴다. 그림을 만들거나 재지 않으면서 고정 점수(97점, 95% 등)와 다른 회사 제품 이름을 보였고, 대본에 없는 인물의 대사를 결과처럼 내놓았다. 쓸모 있던 일은 대본을 실제로 읽는 [연재 점검](../../apps/web/src/domains/creator/ai/assist/assist-webtoon-episodic-doctor.ts)과 [이 화로 만들기](../../apps/web/src/domains/creator/ai/assist/assist-episode-materials.ts)로 옮겼다. 아래 내용은 당시 기록으로 남긴다.
 - 작성일: **2026-10-26**
 - 대상 도메인: `apps/web/src/domains/creator/ai/`
 
@@ -54,7 +55,7 @@
 
 1. **젠툰 (GenToon, `gentoon.ai`)**
    - **관찰(Observation)**: Next.js 번들(`source-35`, `source-100`)에서 `내 원고`와 `내 썰`(1,600자 상한) 듀얼 입력 모드, 4종 종횡비(`1:1`, `4:5`, `2:3`, `9:16`), 3대 포맷(`4컷 만화`, `세로 스크롤 웹툰`, `인스타툰`), 6대 대표 화풍(1,500+ 스타일 카탈로그), 21개 다국어 지원, 그리고 `character-continuity-sheet.txt` 및 `scene-to-panels-worksheet.txt` 템플릿이 확인되었다. 특히 왼손·오른손 소품 상태(`left-hand`, `right-hand`, `before -> after`)와 `viewer-left`/`viewer-right` 시점 축, 연속성 결정 상태(`open / accepted / superseded`)를 명시적으로 관리한다.
-   - **내재화(Internalization)**: [`all-in-one-webtoon-accelerator-suite.ts`](../../apps/web/src/domains/creator/ai/all-in-one-webtoon-accelerator-suite.ts)의 `runGenToonStoryToComicPipeline`에 100% 반영했다.
+   - **내재화(Internalization)**: `all-in-one-webtoon-accelerator-suite.ts`(2026-12-22 삭제)의 `runGenToonStoryToComicPipeline`에 100% 반영했다.
 2. **투닝 (Tooning, `tooning.io`)**
    - **관찰(Observation)**: 정적 AST(`ev_d7d85c94e96273e6e2dc7969b366e60cc57c67f30d86038fbe5d2e31cb9192c7`)에서 `aiLimit`, `skinLimit`, `bitmapFilterLimit`, `layerSeparationLimit`, `faceHidingLimit`, `maskedCut`, `guideMaskedCut`, `chatBubbleSvg` 식별자와 대사 기반 자동 동작 연출 구조가 확인되었다.
    - **내재화(Internalization)**: `runTooningTextToCharacterActing`에서 대사별 화행(`exclamation`, `question`, `command`, `confession`, `monologue`, `statement`)과 감정을 분석해 포즈 코드, 표정, 말풍선 SVG 경로(`chatBubbleSvg`), 마스크 컷(`guideMaskedCut`/`maskedCut`)을 자동 생성한다.
@@ -69,7 +70,7 @@
 
 1. **에이드 (AiD 3.1, `aid-raw.com`)**
    - **관찰(Observation)**: `index-CZwBVDky.js` 분석 결과 `01 스케치`(`liveSketch`) → `02 선화`(`characterListModalInPentouch`) → `03 채색`(`characterListModalInColor`) → `04 배경`(`backgrounds`) 4단계 파이프라인, `2,048×2,048` 캔버스(`잉크 펜 12px`, `선 보정 35%`, `필압 곡선 1`, `#232128`), `하나의 캐릭터 · 5가지 구도 · 선화와 채색`(정면·측면·후면 + 감정·포즈 2종 = 선화 5장 + 채색 5장 총 10장 시트), `캐릭터 형질 합성`(최대 3인 조합), 업로드 체크리스트(흰 배경 검정 선화, 선화 제거 투명 PNG 채색본), 그리고 CLIP STUDIO PAINT 호환 멀티레이어 `PSD`/`PSB`(`psdClip`) 내보내기가 확인되었다.
-   - **내재화(Internalization)**: [`pro-drawing-coloring-assist-suite.ts`](../../apps/web/src/domains/creator/ai/drawing-coloring-assist-suite.ts)의 `runAidStudioPipeline`에 전 공정을 구현했다.
+   - **내재화(Internalization)**: `drawing-coloring-assist-suite.ts`(2026-12-22 삭제)의 `runAidStudioPipeline`에 전 공정을 구현했다.
 2. **네이버웹툰 AI 페인터 (Webtoon AI Painter)**
    - **관찰 및 추론(Observation & Inference)**: 스케치 위 색상 힌트 포인트 3~6곳만 찍으면 선화 경계를 침범하지 않고 그라데이션 밑색·명암을 확산한다.
    - **내재화(Internalization)**: `runNaverWebtoonAiHintPainter`에서 힌트 포인트별 밑색·그림자·하이라이트 색상 확산과 실시간 SVG Data URL 프리뷰를 생성한다.
@@ -81,7 +82,7 @@
 
 1. **LlamaGen AI (`llamagen.ai`)**
    - **관찰(Observation)**: `20920-e6499f58cb2e797b.js` 스토어에서 `pageShape: "portrait"`, `Layout0`~`Layout4`, `comicRoles`, `comicLocations`, `upscaleQueue`, `comicDataGzip`, 500ms 디바운스 리비전 동기화, `PDF/CBZ/ZIP/EPUB/JSON` 코믹 에디터 및 `ZIP turnarounds/CSV rosters` 캐릭터 에디터 호환이 확인되었다.
-   - **내재화(Internalization)**: [`storyboard-style-transfer-suite.ts`](../../apps/web/src/domains/creator/ai/storyboard-style-transfer-suite.ts)의 `runLlamaGenWebtoonStoryboardDraft`로 내재화했다.
+   - **내재화(Internalization)**: `storyboard-style-transfer-suite.ts`(2026-12-22 삭제)의 `runLlamaGenWebtoonStoryboardDraft`로 내재화했다.
 2. **미드저니 (Midjourney v6.1) / 스테이블 디퓨전 & 포토샵 AI (Adobe Firefly)**
    - **내재화(Internalization)**: `buildMidjourneyStableDiffusionConceptPlan`(`--cref`/`--cw`, `--sref`/`--sw`, ControlNet 3단 스택, 의상 고증, 5색 무드보드)과 `buildPhotoshopFireflyGenerativePlan`(세로 배경 확장, 불필요 사물 제거, 의상 부분 수정)으로 내재화했다.
 3. **원더쉐어 필모라 (Filmora) & 캔바 (Canva) AI**

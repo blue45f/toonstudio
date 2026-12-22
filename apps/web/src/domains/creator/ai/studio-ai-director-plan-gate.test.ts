@@ -74,6 +74,25 @@ describe("AI 코믹 디렉터 사전 레이아웃 게이트·캐논 자동 바�
     expect(updates[0]!.nextImagePrompt).toContain("흑단발과 왼쪽 눈 밑 점");
   });
 
+  it("글이 없거나 메모, 음악만 적은 컷이 앞에 있어도 화자를 다른 컷에 붙이지 않고, 나레이션은 화자로 세지 않는다", () => {
+    const report = evaluateComicDirectorPreRenderPlan({
+      items: [
+        makeScene({ dialogue: "", summary: "" }),
+        makeScene({ dialogue: "※ 유진: 다시 쓸 대사" }),
+        makeScene({ dialogue: "BGM: 잔잔한 피아노" }),
+        makeScene({ dialogue: "나레이션: 그날 밤이었다.\n서하(놀라며): 누구야?" }),
+        makeScene({ dialogue: "나레이션: 비가 그쳤다." }),
+      ],
+      selectedIndexes: [0, 1, 2, 3, 4],
+      canonSheets: [],
+      referenceSignature: "sig-3",
+      referencesLoading: false,
+      missingReferenceCount: 0,
+      referenceCount: 0,
+    });
+    expect(report.cutMetrics.map(({ speaker }) => speaker)).toEqual([null, "유진", null, "서하", null]);
+  });
+
   it("직전 승인 컷의 후보를 추출해 location 연속성 앵커 레퍼런스로 안전하게 연결한다", () => {
     const cut1 = makeScene({
       approvedImageCandidateId: "cand-approved",

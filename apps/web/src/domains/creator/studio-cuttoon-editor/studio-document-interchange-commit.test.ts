@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { prepareStudioDocumentInterchangeCommit } from "../project/document-interchange-commit";
+import { prepareStudioDocumentInterchangeCommit, type PendingStudioInterchangeImport } from "../project/document-interchange-commit";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
+import type { DrawEl } from "../studio-element-model";
+import type { StudioInterchangeLossPreviewInput } from "../workspace/interchange-loss-preview";
 
 import type { PageState } from "../project/page-state";
 
@@ -159,5 +162,76 @@ describe("studio document interchange commit runtime", () => {
       loadArchiveApplyRuntime,
     })).rejects.toThrow(/기준 페이지/u);
     expect(loadArchiveApplyRuntime).not.toHaveBeenCalled();
+  });
+});
+
+describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
+  function strokes(count: number, prefix = "clip"): DrawEl[] {
+    return Array.from({ length: count }, (_, index) => ({
+      id: `${prefix}-${index}`, type: "draw", points: [0, 0, 10, 10],
+      stroke: "#000000", strokeWidth: 2, hidden: index % 2 === 0,
+    }));
+  }
+
+  function clipImport(elements: DrawEl[]): PendingStudioInterchangeImport {
+    const preview: StudioInterchangeLossPreviewInput = {
+      format: "clip", source: { pageCount: 1 }, result: { layerCount: elements.length },
+    };
+    return {
+      kind: "clip", fileName: "artwork.clip", preview,
+      result: {
+        fileName: "artwork.clip", sourceWidth: 1_080, sourceHeight: 1_080,
+        canvasWidth: 1_080, canvasHeight: 1_080, elements, groups: [], skipped: [],
+        summary: { layers: 2, converted: elements.length, skipped: 0, raster: 0, vector: 2, text: 0, adjustment: 0, fill: 0, frame: 0 },
+        codecWarnings: [], codecUnsupported: [], originalFile: new File([], "artwork.clip"), lossPreview: preview,
+      },
+    };
+  }
+
+  function options(source: PageState[], choice: "new-page" | "current-page") {
+    return {
+      pages: source, anchorPageId: "anchor", choice,
+      canvasWidth: 1_080, createId: ids(), createBlankPage: blankPage,
+      maxEmbeddedBytes: 1_000,
+    };
+  }
+
+  it.each([9_999, 10_000])("새 페이지의 %i개 요소와 숨긴 획을 저장하고 다시 읽는다", async (count) => {
+    const elements = strokes(count);
+    const source = [page("anchor")];
+    const draft = await prepareStudioDocumentInterchangeCommit(clipImport(elements), options(source, "new-page"));
+    const reopened = parseStudioProjectFile(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: draft.pages })));
+    expect(reopened.pagesList[1].elements).toEqual(elements);
+    expect(source).toEqual([page("anchor")]);
+  });
+
+  it.each([10_001, 13_821])("저장 불가능한 %i개 요소는 새 페이지를 만들기 전에 거절한다", async (count) => {
+    const source = [page("anchor")];
+    const createBlankPage = vi.fn(blankPage);
+    await expect(prepareStudioDocumentInterchangeCommit(
+      clipImport(strokes(count)), { ...options(source, "new-page"), createBlankPage },
+    )).rejects.toThrow(/저장 한도 10,000개/u);
+    expect(createBlankPage).not.toHaveBeenCalled();
+    expect(source).toEqual([page("anchor")]);
+  });
+
+  it("현재 페이지의 기존 요소까지 합산해 정확히 한도인 원고는 보존한다", async () => {
+    const existing = strokes(2, "existing");
+    const source = [{ ...page("anchor"), elements: existing }];
+    const elements = strokes(9_998);
+    const draft = await prepareStudioDocumentInterchangeCommit(clipImport(elements), options(source, "current-page"));
+    const reopened = parseStudioProjectFile(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: draft.pages })));
+    expect(reopened.pagesList[0].elements).toEqual([...existing, ...elements]);
+    expect(source[0].elements).toEqual(existing);
+  });
+
+  it("현재 페이지와 합쳐 한도를 넘으면 원본을 유지하고 새 페이지 선택은 허용한다", async () => {
+    const existing = strokes(2, "existing");
+    const source = [{ ...page("anchor"), elements: existing }];
+    const pending = clipImport(strokes(9_999));
+    await expect(prepareStudioDocumentInterchangeCommit(pending, options(source, "current-page"))).rejects.toThrow(/저장 한도 10,000개/u);
+    expect(source[0].elements).toEqual(existing);
+    const draft = await prepareStudioDocumentInterchangeCommit(pending, options(source, "new-page"));
+    expect(draft.pages[1].elements).toHaveLength(9_999);
   });
 });

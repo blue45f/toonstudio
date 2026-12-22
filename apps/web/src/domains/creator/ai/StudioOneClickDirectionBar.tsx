@@ -43,7 +43,7 @@ export function StudioOneClickDirectionBar({
 
   let message = "";
   if (result && "line" in result) {
-    message = bt("대본 끝에 넣었어요: {line}", "Added to the end of your script: {line}")
+    message = bt("대본 끝에 메모로 넣었어요: {line}", "Added to the end of your script as a note: {line}")
       .replace("{line}", () => result.line);
     if (result.scriptShortened) {
       message += ` ${bt(

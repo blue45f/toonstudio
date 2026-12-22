@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClipFillStyle, ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { clipBalloon, clipBox, clipFill, clipFillStyle } from "./clip-convert-test-kit";
+import { clipHexColor } from "./clip-element-meta";
 import { clipFillDrawFields, clipFillShape, type ClipFillContext, type ClipFillShape } from "./clip-fill-convert";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 
@@ -9,7 +10,7 @@ const ERASE_NOTE = "아래를 지우는 채움은 가져오지 못했어요.";
 /** 도형과 남은 안내. `main`을 주지 않으면 자신이 주 말풍선이다. */
 function fill(object: ClipVectorObject, context: Partial<ClipFillContext> = {}, main = object): { readonly shape: ClipFillShape | null; readonly notes: readonly string[] } {
   const notes = new Set<string>();
-  const shape = clipFillShape(object, main, { scale: 1, offsetX: 0, offsetY: 0, fillStyles: new Map([[1, clipFillStyle()]]), budget: createClipVectorBudget(), ...context }, notes);
+  const shape = clipFillShape(object, main, { scale: 1, offsetX: 0, offsetY: 0, fillStyles: new Map([[1, clipFillStyle()]]), budget: createClipVectorBudget(), colorOf: clipHexColor, ...context }, notes);
   return { shape, notes: [...notes] };
 }
 const styled = (style: Partial<ClipFillStyle>): Partial<ClipFillContext> => ({ fillStyles: new Map([[1, clipFillStyle(style)]]) });

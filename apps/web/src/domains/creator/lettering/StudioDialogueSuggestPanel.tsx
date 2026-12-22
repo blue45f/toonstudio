@@ -20,7 +20,6 @@ import { AnswerTuningControls } from "../ai/AnswerTuningControls";
 import type { AnswerTuning } from "../ai/answer-tuning";
 import {
   analyzeWebtoonDialogueReadability,
-  buildGlobalLocalizedDialoguePreview,
   formatDialogueSuggestionLine,
   type DialogueSuggestionCandidate,
 } from "./studio-dialogue-suggest";
@@ -108,9 +107,7 @@ export function StudioDialogueSuggestPanel({
       candidates?.map((candidate) => {
         const line = formatDialogueSuggestionLine(candidate);
         const readability = analyzeWebtoonDialogueReadability(candidate.text);
-        const globalPreview = buildGlobalLocalizedDialoguePreview(candidate.text);
-        const enPreview = globalPreview.find((entry) => entry.locale === "en");
-        return { candidate, line, readability, enPreview };
+        return { candidate, line, readability };
       }) ?? null,
     [candidates],
   );
@@ -228,7 +225,7 @@ export function StudioDialogueSuggestPanel({
                 <p className="mt-0.5 whitespace-pre-wrap text-fg-2">“{effectiveOriginalText}”</p>
               </div>
             ) : null}
-            {enrichedCandidates.map(({ candidate, line, readability, enPreview }, i) => {
+            {enrichedCandidates.map(({ candidate, line, readability }, i) => {
               return (
                 <div key={`${i}-${line}`} className="flex flex-col gap-1 rounded-lg border border-line bg-card/70 p-2">
                   <p className="whitespace-pre-wrap text-xs leading-relaxed text-fg-2">{line}</p>
@@ -236,11 +233,6 @@ export function StudioDialogueSuggestPanel({
                     <span className="rounded bg-panel px-1.5 py-0.5 font-medium">
                       모바일 가독성 {readability.mobileReadabilityScore}점 · 권장 말풍선 {readability.recommendedBubbleCount}개
                     </span>
-                    {enPreview ? (
-                      <span className="truncate text-fg-3" title={enPreview.localizedText}>
-                        EN: {enPreview.localizedText}
-                      </span>
-                    ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button

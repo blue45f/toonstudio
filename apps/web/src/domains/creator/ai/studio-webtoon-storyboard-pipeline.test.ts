@@ -1,22 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { recommendCharacterVoiceDialogueExchange } from "../lettering/studio-dialogue-suggest";
-import {
-  evaluateStorylineCliffhangerAndPacing,
-  generateEpisodeStorylineArc,
-} from "../planning/studio-plot-development";
 import { analyzeArtistDatasetSamples } from "./studio-artist-style-dna";
 import { ROUGH_SKETCH_STROKE_TEMPLATES } from "./studio-rough-sketch-analyzer";
 import {
   buildFabulatorNarrativeChain,
   buildGenvasCharacterPoseLock,
-  buildGlobalKWebtoonExportBundle,
   decomposeCutIntoProductionLayers,
-  evaluateWebtoonAiCompetitorParity,
   renderStoryboardCutWireframeDataUrl,
   runWebtoonStoryboardMasterPipeline,
-  WEBTOON_AI_SERVICE_BENCHMARK_MATRIX,
 } from "./studio-webtoon-storyboard-pipeline";
+import { evaluateWebtoonAiCompetitorParity, WEBTOON_AI_SERVICE_BENCHMARK_MATRIX } from "./studio-webtoon-industry-benchmarks";
 
 describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", () => {
   it("작가가 제공한 학습 데이터셋 샘플에서 화풍 DNA(선화·채색·색감)와 트리거 캡션·준비도 점수를 정확히 추론한다", () => {
@@ -88,7 +82,6 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     expect(coldExchange.beats).toHaveLength(3);
     expect(coldExchange.beats[0]?.speaker).toBe("강현");
     expect(coldExchange.beats[0]?.suggestedSfx).toBe("스르륵");
-    expect(coldExchange.scriptBlock).toContain("강현:");
 
     const nobleExchange = recommendCharacterVoiceDialogueExchange({
       situationText: "황궁 연회장의 탄핵",
@@ -98,21 +91,6 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     });
     expect(nobleExchange.speechEndingStyle).toBe("하십시오/격식체");
     expect(nobleExchange.beats[0]?.mobileBubbles.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("4막(기·승·전·결) 스토리라인 아크의 클리프행어 훅 강도와 스크롤 유지율을 진단한다", () => {
-    const arc = generateEpisodeStorylineArc({
-      genre: "액션",
-      coreConflict: "봉인된 마검의 각성",
-      turningPoints: ["도입", "촉발", "위기", "결전"],
-      cliffhanger: "검 끝에서 검은 불꽃이 치솟으며 진실이 드러난다",
-    });
-    const diag = evaluateStorylineCliffhangerAndPacing(arc);
-
-    expect(diag.hookPowerScore).toBeGreaterThanOrEqual(80);
-    expect(diag.scrollRetentionScore).toBeGreaterThanOrEqual(75);
-    expect(diag.tensionContrastDelta).toBeGreaterThan(0);
-    expect(diag.plotDoctorNotes.length).toBeGreaterThanOrEqual(2);
   });
 
   it("지시만 있는 '이름: [지시]' 컷은 화자를 지키고 '이름:'만 남은 말풍선을 만들지 않는다", () => {
@@ -131,7 +109,6 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
       },
       protagonistName: "시우",
       partnerName: "하린",
-      voiceArchetype: "passionate-hero",
       artistTrainingSamples: [
         {
           id: "s-1",
@@ -171,15 +148,12 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     expect(firstCut.cutWireframeDataUrl).toMatch(/^data:image\/svg\+xml;base64,/u);
     // 키 없는 로컬 '화풍 미리보기' 그림 합성은 걷어 냈다(REA 12) — 결과는 와이어프레임 설계뿐이다.
     expect("stylePreviewDataUrl" in firstCut).toBe(false);
-    expect(firstCut.localizedDialogues.map((d) => d.locale)).toEqual(["ko", "en", "ja", "es"]);
+    // 번역하지 않는 로컬 규칙이므로 번역문처럼 보이는 값을 만들지 않는다.
+    expect("localizedDialogues" in firstCut).toBe(false);
     expect(firstCut.emotionBubble.recommendedBubbleShape).toBeTruthy();
-
-    expect(output.creatorEcosystemReport.estimatedTimeSavedMinutes).toBeGreaterThanOrEqual(100);
-    expect(output.creatorEcosystemReport.aspiringCreatorCurriculum).toHaveLength(4);
-    expect(output.creatorEcosystemReport.globalKContentPlatformScore).toBeGreaterThanOrEqual(80);
   });
 
-  it("컷 와이어프레임 SVG Data URL 렌더러와 글로벌 K-웹툰 프로덕션 번들이 유효한 규격을 생성한다", () => {
+  it("컷 와이어프레임을 SVG 데이터 주소로 그린다", () => {
     const output = runWebtoonStoryboardMasterPipeline({
       scriptText: '[익스트림 클로즈업] 시우: "절대 물러서지 않아!!"',
       artistPresetId: "k-action-sharp",
@@ -187,16 +161,8 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     const cut = output.directingResult.cuts[0]!;
     const wireframeUrl = renderStoryboardCutWireframeDataUrl(cut);
     expect(wireframeUrl).toMatch(/^data:image\/svg\+xml;base64,/u);
-
-    const bundle = buildGlobalKWebtoonExportBundle(output);
-    expect(bundle.totalCuts).toBe(1);
-    expect(bundle.platformSpecs.map((p) => p.platformId)).toEqual([
-      "naver-webtoon-global",
-      "line-manga-piccoma",
-      "tapas-manta",
-    ]);
-    expect(bundle.productionSheetMarkdown).toContain("# 글로벌 K-웹툰 프로덕션 스토리보드 시트");
-    expect(bundle.productionSheetMarkdown).toContain("EN 식자:");
+    // 샷과 앵글은 그림 옆에 이름으로 적으므로 그림 안에는 코드를 넣지 않는다.
+    expect(Buffer.from(wireframeUrl.split(",")[1]!, "base64").toString("utf8")).not.toMatch(/extreme-close-up|eye-level|low-angle/u);
   });
 
   it("젠버스(Genvas)·페뷸레이터(Fabulator)·리얼드로우(RealDraw) 벤치마크 엔진이 5단계 서사 체인·포즈 고정·4레이어 분해를 수행한다", () => {
@@ -214,7 +180,6 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
 
     const output = runWebtoonStoryboardMasterPipeline({
       scriptText: chain.readyToDirectScript,
-      relationshipDynamic: "contract-allies",
       posePresetId: "pose-lookback-closeup",
       protagonistName: "아델리아",
       partnerName: "카시안",
@@ -223,7 +188,8 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     expect(output.genvasCharacterPoseLock.posePreset.id).toBe("pose-lookback-closeup");
     // ToonStudio는 원고 권리를 인증하지 않는다 — '클린 학습 인증' 배지를 걷어 냈다(REA 12).
     expect("copyrightProvenanceBadge" in output.genvasCharacterPoseLock).toBe(false);
-    expect(output.benchmarkMatrix).toEqual(WEBTOON_AI_SERVICE_BENCHMARK_MATRIX);
+    // 경쟁 서비스 비교표는 연출 결과가 아니다. 조사 기록은 docs/architecture에 있다.
+    expect("benchmarkMatrix" in output).toBe(false);
 
     const directPoseLock = buildGenvasCharacterPoseLock({
       artistStyle: output.resolvedArtistStyle,
