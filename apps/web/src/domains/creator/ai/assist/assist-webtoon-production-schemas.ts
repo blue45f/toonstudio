@@ -351,7 +351,6 @@ export function buildDeterministicScrollEyePathReport(
   const master = runWebtoonStoryboardMasterPipeline({
     scriptText: input.scriptText,
     storylineInput: { genre: input.genre, coreConflict: input.coreConflict },
-    relationshipDynamic: input.relationshipDynamic,
     posePresetId: input.posePresetId,
     protagonistName: input.protagonistName,
     partnerName: input.partnerName,
@@ -406,7 +405,6 @@ export function buildDeterministicColorScriptReport(
   const master = runWebtoonStoryboardMasterPipeline({
     scriptText: input.scriptText,
     storylineInput: { genre: input.genre, coreConflict: input.coreConflict },
-    relationshipDynamic: input.relationshipDynamic,
     posePresetId: input.posePresetId,
     protagonistName: input.protagonistName,
     partnerName: input.partnerName,
@@ -464,7 +462,6 @@ export function buildDeterministicContinuityForeshadowReport(
   const master = runWebtoonStoryboardMasterPipeline({
     scriptText: input.scriptText,
     storylineInput: { genre: input.genre, coreConflict: input.coreConflict },
-    relationshipDynamic: input.relationshipDynamic,
     posePresetId: input.posePresetId,
     protagonistName: input.protagonistName,
     partnerName: input.partnerName,
@@ -516,7 +513,6 @@ export function buildDeterministicActingSfxReport(
   const master = runWebtoonStoryboardMasterPipeline({
     scriptText: input.scriptText,
     storylineInput: { genre: input.genre, coreConflict: input.coreConflict },
-    relationshipDynamic: input.relationshipDynamic,
     posePresetId: input.posePresetId,
     protagonistName: input.protagonistName,
     partnerName: input.partnerName,

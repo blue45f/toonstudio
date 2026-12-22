@@ -5,6 +5,7 @@ import {
   applyDevelopmentSuggestion,
   compileEpisodeArcToScript,
   compileStorylinePackageToScript,
+  evaluateStorylineCliffhangerAndPacing,
   generateEpisodeStorylineArc,
   inferPlotStage,
   nextEpisodeSeedFromSuggestion,
@@ -202,6 +203,19 @@ describe("recommendStorylineAndDialogues & recommendLocalDialogueCandidates", ()
   });
 });
 
+describe("evaluateStorylineCliffhangerAndPacing", () => {
+  it("4막(기·승·전·결) 스토리라인 아크의 클리프행어 훅 강도와 스크롤 유지율을 진단한다", () => {
+    const arc = generateEpisodeStorylineArc({
+      genre: "액션",
+      coreConflict: "봉인된 마검의 각성",
+      turningPoints: ["도입", "촉발", "위기", "결전"],
+      cliffhanger: "검 끝에서 검은 불꽃이 치솟으며 진실이 드러난다",
+    });
+    const diag = evaluateStorylineCliffhangerAndPacing(arc);
 
-
-
+    expect(diag.hookPowerScore).toBeGreaterThanOrEqual(80);
+    expect(diag.scrollRetentionScore).toBeGreaterThanOrEqual(75);
+    expect(diag.tensionContrastDelta).toBeGreaterThan(0);
+    expect(diag.plotDoctorNotes.length).toBeGreaterThanOrEqual(2);
+  });
+});

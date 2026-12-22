@@ -101,7 +101,6 @@ export interface FabulatorNarrativeChainInput {
 export interface FabulatorNarrativeStage {
   readonly stageNumber: 1 | 2 | 3 | 4 | 5;
   readonly stageCode: "logline" | "worldview" | "synopsis" | "treatment" | "cut-script";
-  readonly stageLabel: string;
   readonly content: string;
 }
 
@@ -187,24 +186,21 @@ export function buildFabulatorNarrativeChain(
   ].join("\n");
 
   const stages: readonly FabulatorNarrativeStage[] = Object.freeze([
-    { stageNumber: 1, stageCode: "logline", stageLabel: "1단계: 로그라인 (Logline)", content: logline },
+    { stageNumber: 1, stageCode: "logline", content: logline },
     {
       stageNumber: 2,
       stageCode: "worldview",
-      stageLabel: "2단계: 세계관 3대 법칙 (Worldview)",
       content: worldviewPillars.join(" / "),
     },
-    { stageNumber: 3, stageCode: "synopsis", stageLabel: "3단계: 시놉시스 (Synopsis)", content: synopsis },
+    { stageNumber: 3, stageCode: "synopsis", content: synopsis },
     {
       stageNumber: 4,
       stageCode: "treatment",
-      stageLabel: "4단계: 회차 트리트먼트 (Treatment)",
       content: episodeTreatmentBeats.join(" → "),
     },
     {
       stageNumber: 5,
       stageCode: "cut-script",
-      stageLabel: "5단계: 투툰형 컷 대본 (Cut Script)",
       content: readyToDirectScript,
     },
   ]);

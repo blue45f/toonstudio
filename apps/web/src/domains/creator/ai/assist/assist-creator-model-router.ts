@@ -52,7 +52,6 @@ export type AssistCreatorTaskId =
   | "production:multi-character-crowd-wardrobe-lock"
   | "production:weather-particle-time-progression-lock"
   | "production:panel-border-gutter-tension-lock"
-  | "production:hand-prop-grip-anatomy-continuity-lock"
   | "production:hair-silhouette-ahoge-parting-lock"
   | "production:eyewear-jewelry-reflection-rig-lock"
   | "production:vehicle-steed-carriage-harness-lock"
@@ -284,7 +283,6 @@ export const ASSIST_CREATOR_TASK_ROUTES: Readonly<
   "production:multi-character-crowd-wardrobe-lock": defineRoute("production:multi-character-crowd-wardrobe-lock", "다중 등장인물·조연·엑스트라 제복/문장(Crest)/계급장 복식 규율 일관성 디렉터", "storyboard-production", "creative-production", "학원·황궁·기사단·길드 제복 컬러코드·견장/휘장 위치·신분별 소품 혼선 차단은 Sonnet 5.5 적용", 3_072),
   "production:weather-particle-time-progression-lock": defineRoute("production:weather-particle-time-progression-lock", "컷간 날씨(비·눈·안개)·젖은 머리카락/의상 투과도·시간 경과(그림자 길이·노을→야간) 물리 연속성 고정기", "storyboard-production", "fast-inline", "컷간 강우/강설 파티클 밀도·젖은 의상/모발 광택 지속 시간·태양 고도각에 따른 그림자 비율 잠금은 Haiku 5.5 적용", 2_560),
   "production:panel-border-gutter-tension-lock": defineRoute("production:panel-border-gutter-tension-lock", "컷 테두리(사선·오버랩·프레임리스 블리드) 두께 & 컷간 여백(Gutter) 배경색 그라데이션 연속성 디렉터", "storyboard-production", "fast-inline", "긴장도에 따른 컷 테두리 두께/기울기(Deg)·프레임 돌파(Pop-out) 레이어·컷간 여백(Gutter) 그라데이션 색상 잠금은 Haiku 5.5 적용", 2_560),
-  "production:hand-prop-grip-anatomy-continuity-lock": defineRoute("production:hand-prop-grip-anatomy-continuity-lock", "손가락 관절 해부학·소품 파지법(검자루·찻잔·스마트폰 Grip) & 양손 교대 연속성 고정기", "storyboard-production", "creative-production", "AI 작화에서 가장 흔한 육손/관절 역꺾임 방지·소품별 정밀 파지(Grip) 해부학·컷간 주손(왼손/오른손) 반전 차단은 Sonnet 5.5 적용", 3_584),
   "production:hair-silhouette-ahoge-parting-lock": defineRoute("production:hair-silhouette-ahoge-parting-lock", "캐릭터 헤어 실루엣·가르마(좌/우 Parting)·바보털(Ahoge)·뒷머리 기장 & 바람 탄성 일관성 고정기", "storyboard-production", "fast-inline", "컷간 앞머리 가르마 좌우 반전 방지·시그니처 바보털(Ahoge)/옆머리 가닥 수·뒷머리 기장 비율 고정은 Haiku 5.5 적용", 2_560),
   "production:eyewear-jewelry-reflection-rig-lock": defineRoute("production:eyewear-jewelry-reflection-rig-lock", "안경테·모노클·귀걸이·티아라·목걸이 금속 반사율(Specular) & 귀/콧대 착용 접점(Anchor) 연속성 고정기", "storyboard-production", "fast-inline", "모노클 체인 위치·안경다리 귀걸이 접점 증발 방지·보석 굴절/금박 하이라이트 레이어 잠금은 Haiku 5.5 적용", 2_560),
   "production:vehicle-steed-carriage-harness-lock": defineRoute("production:vehicle-steed-carriage-harness-lock", "말(마필)·마차·자동차·메카닉 탑승물 스케일 & 고삐/안장/운전석 착석 자세(Seated Posture) 연속성 감독", "storyboard-production", "creative-production", "로판 마차/전투마 등자·고삐 파지·차량 좌핸들/우핸들 규격 및 탑승자 상체 비례 일관성은 Sonnet 5.5 적용", 3_584),

@@ -84,9 +84,9 @@ describe("assist-creator-model-router (Task-Aware Smart Model Router)", () => {
 
   it("작업 목록의 개수와, 작업마다 고른 모델을 검증한다", () => {
     const summary = summarizeCreatorModelRouterCatalog();
-    expect(summary.totalTasks).toBe(133);
+    expect(summary.totalTasks).toBe(132);
     expect(summary.byProfile["fast-inline"]).toBe(36);
-    expect(summary.byProfile["creative-production"]).toBe(67);
+    expect(summary.byProfile["creative-production"]).toBe(66);
     expect(summary.byProfile["deep-architecture"]).toBe(30);
 
     expect(
@@ -366,9 +366,6 @@ describe("assist-creator-model-router (Task-Aware Smart Model Router)", () => {
     expect(
       resolveCreatorTaskModelRoute("production:panel-border-gutter-tension-lock").model,
     ).toBe("claude-haiku-5-5");
-    expect(
-      resolveCreatorTaskModelRoute("production:hand-prop-grip-anatomy-continuity-lock").model,
-    ).toBe("claude-sonnet-5-5");
     expect(
       resolveCreatorTaskModelRoute("production:hair-silhouette-ahoge-parting-lock").model,
     ).toBe("claude-haiku-5-5");

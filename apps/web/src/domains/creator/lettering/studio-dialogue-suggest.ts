@@ -367,10 +367,7 @@ export interface CharacterVoiceExchangeRecommendation {
   readonly partnerName: string;
   readonly archetype: CharacterVoiceArchetype;
   readonly speechEndingStyle: "해체/반말" | "하십시오/격식체" | "해요체";
-  readonly voiceConsistencyScore: number;
   readonly beats: readonly CharacterVoiceExchangeBeat[];
-  readonly scriptBlock: string;
-  readonly pacingAdvice: string;
 }
 
 /**
@@ -400,7 +397,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           readonly text: string;
           readonly sfx: string;
         }[];
-        readonly pacingAdvice: string;
       }
     >
   > = {
@@ -426,7 +422,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "터억",
         },
       ],
-      pacingAdvice: "짧고 단호한 평서문 뒤 상대방의 경악 리액션 컷을 붙여 지략전의 쾌감을 극대화하세요.",
     },
     "passionate-hero": {
       speechEndingStyle: "해체/반말",
@@ -450,7 +445,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "부우웅",
         },
       ],
-      pacingAdvice: "외침 말풍선과 대각선 타격 효과음(콰아앙)을 함께 배치해 스크롤 속도감을 높이세요.",
     },
     "warm-healer": {
       speechEndingStyle: "해요체",
@@ -474,7 +468,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "사르르",
         },
       ],
-      pacingAdvice: "부드러운 해요체 대사 사이에는 여백이 넓은 클로즈업 컷을 배치해 감정 여운을 살리세요.",
     },
     "cynical-rival": {
       speechEndingStyle: "해체/반말",
@@ -498,7 +491,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "번쩍",
         },
       ],
-      pacingAdvice: "2인 대치 역샷(Two-shot) 구도에서 좌우 말풍선을 엇갈리게 배치해 신경전 텐션을 강조하세요.",
     },
     "noble-formal": {
       speechEndingStyle: "하십시오/격식체",
@@ -522,7 +514,6 @@ export function recommendCharacterVoiceDialogueExchange(input: {
           sfx: "스산",
         },
       ],
-      pacingAdvice: "로맨스판타지·사극 격식체 대사는 문장이 길어지기 쉬우므로 말풍선 2단 분할을 적극 활용하세요.",
     },
   };
 
@@ -541,25 +532,12 @@ export function recommendCharacterVoiceDialogueExchange(input: {
     });
   });
 
-  const scriptBlock = beats
-    .map((beat) =>
-      formatDialogueSuggestionLine({
-        speaker: beat.speaker,
-        text: beat.text,
-        kind: beat.kind,
-      }),
-    )
-    .join("\n");
-
   return Object.freeze({
     protagonistName,
     partnerName,
     archetype,
     speechEndingStyle: selected.speechEndingStyle,
-    voiceConsistencyScore: 96,
     beats: Object.freeze(beats),
-    scriptBlock,
-    pacingAdvice: selected.pacingAdvice,
   });
 }
 

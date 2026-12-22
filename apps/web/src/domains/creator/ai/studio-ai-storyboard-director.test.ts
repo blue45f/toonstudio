@@ -7,7 +7,6 @@ import {
   StudioAiStoryboardDirector,
 } from "./studio-ai-storyboard-director";
 import {
-  auditStoryboardStyleConsistency,
   blendArtistStyleModels,
   buildArtistStyleDnaProfile,
   BUILTIN_ARTIST_STYLE_PRESET_LABELS,
@@ -242,7 +241,7 @@ describe("StudioAiStoryboardDirector", () => {
     expect(plan.shots[0]?.beatId).toBe("directed-beat-1");
   });
 
-  it("builds style prompt profiles, blends two styles by prompt weight, and audits trigger-word coverage", () => {
+  it("builds style prompt profiles, blends two styles by prompt weight, and puts both trigger words in every cut prompt", () => {
     const primary = BUILTIN_ARTIST_STYLE_PRESETS[0]!;
     const secondary = BUILTIN_ARTIST_STYLE_PRESETS[2]!;
 
@@ -269,9 +268,7 @@ describe("StudioAiStoryboardDirector", () => {
       '주인공이 분노하며 검을 뽑는다. "물러서라!"\n적장이 차갑게 미소 짓는다.',
       { artistStyle: blended }
     );
-    const audit = auditStoryboardStyleConsistency(directed, { genre: "액션" });
-    expect(audit.consistencyScore).toBeGreaterThanOrEqual(80);
-    expect(audit.triggerCoverageRatio).toBe(1);
+    for (const cut of directed.cuts) expect(cut.artistStylePrompt).toContain(blended.triggerWord);
   });
 
   it("analyzes freehand 2D rough sketch strokes to infer camera angles, motion vectors, and SVG paths", () => {

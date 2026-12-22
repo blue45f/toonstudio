@@ -1,16 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { recommendCharacterVoiceDialogueExchange } from "../lettering/studio-dialogue-suggest";
-import {
-  evaluateStorylineCliffhangerAndPacing,
-  generateEpisodeStorylineArc,
-} from "../planning/studio-plot-development";
 import { analyzeArtistDatasetSamples } from "./studio-artist-style-dna";
 import { ROUGH_SKETCH_STROKE_TEMPLATES } from "./studio-rough-sketch-analyzer";
 import {
   buildFabulatorNarrativeChain,
   buildGenvasCharacterPoseLock,
-  buildGlobalKWebtoonExportBundle,
   decomposeCutIntoProductionLayers,
   renderStoryboardCutWireframeDataUrl,
   runWebtoonStoryboardMasterPipeline,
@@ -87,7 +82,6 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     expect(coldExchange.beats).toHaveLength(3);
     expect(coldExchange.beats[0]?.speaker).toBe("강현");
     expect(coldExchange.beats[0]?.suggestedSfx).toBe("스르륵");
-    expect(coldExchange.scriptBlock).toContain("강현:");
 
     const nobleExchange = recommendCharacterVoiceDialogueExchange({
       situationText: "황궁 연회장의 탄핵",
@@ -97,21 +91,6 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     });
     expect(nobleExchange.speechEndingStyle).toBe("하십시오/격식체");
     expect(nobleExchange.beats[0]?.mobileBubbles.length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("4막(기·승·전·결) 스토리라인 아크의 클리프행어 훅 강도와 스크롤 유지율을 진단한다", () => {
-    const arc = generateEpisodeStorylineArc({
-      genre: "액션",
-      coreConflict: "봉인된 마검의 각성",
-      turningPoints: ["도입", "촉발", "위기", "결전"],
-      cliffhanger: "검 끝에서 검은 불꽃이 치솟으며 진실이 드러난다",
-    });
-    const diag = evaluateStorylineCliffhangerAndPacing(arc);
-
-    expect(diag.hookPowerScore).toBeGreaterThanOrEqual(80);
-    expect(diag.scrollRetentionScore).toBeGreaterThanOrEqual(75);
-    expect(diag.tensionContrastDelta).toBeGreaterThan(0);
-    expect(diag.plotDoctorNotes.length).toBeGreaterThanOrEqual(2);
   });
 
   it("지시만 있는 '이름: [지시]' 컷은 화자를 지키고 '이름:'만 남은 말풍선을 만들지 않는다", () => {
@@ -130,7 +109,6 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
       },
       protagonistName: "시우",
       partnerName: "하린",
-      voiceArchetype: "passionate-hero",
       artistTrainingSamples: [
         {
           id: "s-1",
@@ -173,13 +151,9 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     // 번역하지 않는 로컬 규칙이므로 번역문처럼 보이는 값을 만들지 않는다.
     expect("localizedDialogues" in firstCut).toBe(false);
     expect(firstCut.emotionBubble.recommendedBubbleShape).toBeTruthy();
-
-    expect(output.creatorEcosystemReport.estimatedTimeSavedMinutes).toBeGreaterThanOrEqual(100);
-    expect(output.creatorEcosystemReport.aspiringCreatorCurriculum).toHaveLength(4);
-    expect(output.creatorEcosystemReport.globalKContentPlatformScore).toBeGreaterThanOrEqual(80);
   });
 
-  it("컷 와이어프레임 SVG Data URL 렌더러와 글로벌 K-웹툰 프로덕션 번들이 유효한 규격을 생성한다", () => {
+  it("컷 와이어프레임을 SVG 데이터 주소로 그린다", () => {
     const output = runWebtoonStoryboardMasterPipeline({
       scriptText: '[익스트림 클로즈업] 시우: "절대 물러서지 않아!!"',
       artistPresetId: "k-action-sharp",
@@ -187,17 +161,6 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     const cut = output.directingResult.cuts[0]!;
     const wireframeUrl = renderStoryboardCutWireframeDataUrl(cut);
     expect(wireframeUrl).toMatch(/^data:image\/svg\+xml;base64,/u);
-
-    const bundle = buildGlobalKWebtoonExportBundle(output);
-    expect(bundle.totalCuts).toBe(1);
-    expect(bundle.platformSpecs.map((p) => p.platformId)).toEqual([
-      "naver-webtoon-global",
-      "line-manga-piccoma",
-      "tapas-manta",
-    ]);
-    expect(bundle.productionSheetMarkdown).toContain("# 글로벌 K-웹툰 프로덕션 스토리보드 시트");
-    expect(bundle.productionSheetMarkdown).toContain("- 지문/요약:");
-    expect(bundle.productionSheetMarkdown).not.toMatch(/식자:|turning back|後戻り/u);
   });
 
   it("젠버스(Genvas)·페뷸레이터(Fabulator)·리얼드로우(RealDraw) 벤치마크 엔진이 5단계 서사 체인·포즈 고정·4레이어 분해를 수행한다", () => {
@@ -215,7 +178,6 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
 
     const output = runWebtoonStoryboardMasterPipeline({
       scriptText: chain.readyToDirectScript,
-      relationshipDynamic: "contract-allies",
       posePresetId: "pose-lookback-closeup",
       protagonistName: "아델리아",
       partnerName: "카시안",

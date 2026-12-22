@@ -8,19 +8,12 @@
  * (REA 12에서 화풍 미리보기 그림 합성을 걷어 냈다). 실제 화풍 그림은 fal 학습 LoRA나 참조 이미지 도구로 그린다.
  */
 
-import {
-  recommendCharacterVoiceDialogueExchange,
-  splitDialogueIntoWebtoonBubbles,
-  type CharacterVoiceArchetype,
-  type CharacterVoiceExchangeRecommendation,
-} from "../lettering/studio-dialogue-suggest";
+import { splitDialogueIntoWebtoonBubbles } from "../lettering/studio-dialogue-suggest";
 import {
   compileEpisodeArcToScript,
-  evaluateStorylineCliffhangerAndPacing,
   generateEpisodeStorylineArc,
   type EpisodeStorylineArc,
   type PlotDevelopmentInput,
-  type StorylineCliffhangerDiagnostic,
 } from "../planning/studio-plot-development";
 import {
   StudioAiEmotionBubbleMatcher,
@@ -36,13 +29,10 @@ import {
 } from "./studio-ai-storyboard-director";
 import {
   analyzeArtistDatasetSamples,
-  auditStoryboardStyleConsistency,
   BUILTIN_ARTIST_STYLE_PRESETS,
   getArtistStyleDnaPreset,
   type ArtistDatasetAnalysisReport,
-  type ArtistStyleDnaProfile,
   type ArtistStyleTrainingSample,
-  type StoryboardStyleConsistencyAudit,
 } from "./studio-artist-style-dna";
 import {
   analyzeFreehandRoughSketchStrokes,
@@ -78,10 +68,6 @@ export interface WebtoonStoryboardMasterInput {
   readonly scriptText?: string;
   /** 스토리라인·대사 자동 생성 및 추천용 플롯 시드 입력. */
   readonly storylineInput?: Partial<PlotDevelopmentInput>;
-  /** 캐릭터 말투 아키타입 (대사 티키타카 추천용). */
-  readonly voiceArchetype?: CharacterVoiceArchetype;
-  /** 오노마AI 페뷸레이터형 캐릭터 관계성 텐션 설정. */
-  readonly relationshipDynamic?: CharacterRelationshipDynamicId;
   /** 라이언로켓 젠버스형 웹툰 포즈 프리셋 ID. */
   readonly posePresetId?: GenvasPosePresetId;
   readonly protagonistName?: string;
@@ -114,40 +100,14 @@ export interface EnrichedStoryboardCutSpec {
   readonly productionLayers: RealDrawCutDecomposition;
 }
 
-/**
- * 전문 작가용 협업 가이드 문구(사전 키·ko 기본 문구). 화면은 report.proProductionGuideValues로 자리표시를 채워 현재
- * 언어로 보인다. 사전은 ai/studio-lora-style-i18n이 등록한다.
- */
-export const PRO_PRODUCTION_GUIDE_COPY: readonly [key: string, ko: string] = ["studio.loraStyle.master.proGuide", "[{label}] 화풍 프롬프트와 캐릭터 토큰({token})을 전 컷({cuts}컷) 프롬프트에 넣어 콘티·선화·밑색·명암 4레이어 분업과 다국어 식자 준비를 도와요. 수작업 대비 약 {minutes}분을 아끼는 것으로 어림해요."];
-
-export interface CreatorEcosystemImpactReport {
-  readonly creatorLevel: "pro" | "aspiring";
-  /** 기존 수작업 콘티·식자 대비 예상 절감 시간(분). */
-  readonly estimatedTimeSavedMinutes: number;
-  /** 전문 작가용 작화·어시스턴트 협업 가이드(PRO_PRODUCTION_GUIDE_COPY)의 자리표시 값. */
-  readonly proProductionGuideValues: Readonly<{ label: string; token: string; cuts: number; minutes: number }>;
-  /** 예비 웹툰 작가 지망생용 단계별 연출 학습 로드맵. */
-  readonly aspiringCreatorCurriculum: readonly string[];
-  /** 글로벌 K-웹툰 플랫폼(네이버웹툰 글로벌·라인망가·픽코마·타파스) 규격 적합 점수 (0..100). */
-  readonly globalKContentPlatformScore: number;
-  readonly supportedGlobalPlatforms: readonly string[];
-}
-
 export interface WebtoonStoryboardMasterOutput {
   readonly resolvedArtistStyle: StoryboardArtistStyleBinding;
-  readonly artistStyleDna: ArtistStyleDnaProfile;
   readonly datasetAnalysis: ArtistDatasetAnalysisReport | null;
   readonly storylineArc: EpisodeStorylineArc;
-  readonly cliffhangerDiagnostic: StorylineCliffhangerDiagnostic;
-  readonly dialogueExchange: CharacterVoiceExchangeRecommendation;
-  /** 오노마AI 페뷸레이터 & 투툰 벤치마크: 5단계 서사 빌드업 체인. */
-  readonly fabulatorNarrativeChain: FabulatorNarrativeChainResult;
   /** 라이언로켓 젠버스 벤치마크 대응: 캐릭터 토큰 + 포즈 프리셋 프롬프트(원고 권리 확인은 작가 몫이다). */
   readonly genvasCharacterPoseLock: GenvasCharacterPoseLockSpec;
   readonly directingResult: StoryboardDirectingResult;
-  readonly styleConsistencyAudit: StoryboardStyleConsistencyAudit;
   readonly enrichedCuts: readonly EnrichedStoryboardCutSpec[];
-  readonly creatorEcosystemReport: CreatorEcosystemImpactReport;
 }
 
 /**
@@ -231,7 +191,7 @@ export function runWebtoonStoryboardMasterPipeline(
         BUILTIN_ARTIST_STYLE_PRESETS[0]!
       : BUILTIN_ARTIST_STYLE_PRESETS[0]!);
 
-  // 2. 4막(기·승·전·결) 스토리라인 아크 및 클리프행어 진단
+  // 2. 4막(기·승·전·결) 스토리라인 아크
   const storylineSeed: PlotDevelopmentInput = {
     genre: input.storylineInput?.genre ?? "판타지",
     coreConflict: input.storylineInput?.coreConflict ?? "봉인된 기억의 각성과 세계의 균열",
@@ -243,24 +203,8 @@ export function runWebtoonStoryboardMasterPipeline(
     protagonistName: input.protagonistName ?? "주인공",
     partnerName: input.partnerName ?? "조력자",
   });
-  const cliffhangerDiagnostic = evaluateStorylineCliffhangerAndPacing(storylineArc);
 
-  // 3. 캐릭터 말투 기반 대사·독백·효과음(SFX) 교차 추천 + 페뷸레이터 5단계 내러티브 체인 + 젠버스 캐릭터·포즈 고정
-  const dialogueExchange = recommendCharacterVoiceDialogueExchange({
-    situationText: storylineArc.coreConflict,
-    protagonistName: input.protagonistName,
-    partnerName: input.partnerName,
-    archetype: input.voiceArchetype ?? "cold-strategist",
-  });
-
-  const fabulatorNarrativeChain = buildFabulatorNarrativeChain({
-    genre: storylineArc.genre,
-    coreConflict: storylineArc.coreConflict,
-    protagonistName: input.protagonistName,
-    partnerName: input.partnerName,
-    relationshipDynamic: input.relationshipDynamic ?? "fated-rivals",
-  });
-
+  // 3. 캐릭터 토큰과 포즈 프롬프트
   const genvasCharacterPoseLock = buildGenvasCharacterPoseLock({
     artistStyle: resolvedArtistStyle,
     posePresetId: input.posePresetId,
@@ -301,13 +245,7 @@ export function runWebtoonStoryboardMasterPipeline(
     targetLocale,
   });
 
-  // 6. 전 컷 프롬프트의 화풍 트리거 워드 포함 점검
-  const styleConsistencyAudit = auditStoryboardStyleConsistency(directingResult, {
-    genre: storylineArc.genre,
-  });
-  const artistStyleDna = styleConsistencyAudit.dnaProfile!;
-
-  // 7. 컷별 말풍선 감정 매칭 · 모바일 말풍선 분할 · 와이어프레임 · 리얼드로우 4레이어 분해
+  // 6. 컷별 말풍선 감정 매칭 · 모바일 말풍선 분할 · 와이어프레임 · 리얼드로우 4레이어 분해
   const bubbleMatcher = new StudioAiEmotionBubbleMatcher();
   const enrichedCuts: EnrichedStoryboardCutSpec[] = directingResult.cuts.map((cut, idx) => {
     // 대사·나레이션이 없는 컷은 요약으로 말풍선을 만들므로 [ ] 연출 지시는 빼고 쓴다.
@@ -333,134 +271,12 @@ export function runWebtoonStoryboardMasterPipeline(
     });
   });
 
-  // 8. 전문 작가 & 미래 웹툰 작가 지망생 저변 확대 및 글로벌 K-콘텐츠 리포트 산출
-  const estimatedTimeSavedMinutes = Math.max(15, directingResult.totalCuts * 18);
-  const globalKContentPlatformScore = Math.min(
-    100,
-    Math.round(
-      (directingResult.globalKWebtoonReadiness?.verticalScrollRhythmScore ?? 90) * 0.4 +
-        styleConsistencyAudit.consistencyScore * 0.3 +
-        cliffhangerDiagnostic.hookPowerScore * 0.3,
-    ),
-  );
-
-  const creatorEcosystemReport: CreatorEcosystemImpactReport = Object.freeze({
-    creatorLevel,
-    estimatedTimeSavedMinutes,
-    proProductionGuideValues: Object.freeze({
-      label: resolvedArtistStyle.artistLabel,
-      token: genvasCharacterPoseLock.characterIdentityToken,
-      cuts: directingResult.totalCuts,
-      minutes: estimatedTimeSavedMinutes,
-    }),
-    aspiringCreatorCurriculum: Object.freeze([
-      "1단계 (구도·스케치): 간단한 도형·실루엣과 동세선만으로 샷 스케일(CU/FS)과 카메라 앵글을 설계해요.",
-      "2단계 (스토리라인·호흡): 기·승·전·결 4막 텐션 곡선과 회차 엔딩 클리프행어 직전 180px 스크롤 여백 원리를 익혀요.",
-      "3단계 (대사·말풍선): 모바일 1말풍선 28자 이내 분할과 감정별 말풍선 외곽선(외침·속삭임·독백)을 매칭해요.",
-      "4단계 (글로벌 K-웹툰): 영어·일본어·스페인어 번역 팽창률(최대 1.42배)을 고려해 말풍선 안전 여백을 확보해요.",
-    ]),
-    globalKContentPlatformScore,
-    supportedGlobalPlatforms: Object.freeze([
-      "NAVER WEBTOON Global (EN/ES)",
-      "LINE Manga & Piccoma (JA)",
-      "Tapas & Manta (North America)",
-      "Kakaopage & Webtoon Standard Scroll (KO)",
-    ]),
-  });
-
   return Object.freeze({
     resolvedArtistStyle,
-    artistStyleDna,
     datasetAnalysis,
     storylineArc,
-    cliffhangerDiagnostic,
-    dialogueExchange,
-    fabulatorNarrativeChain,
     genvasCharacterPoseLock,
     directingResult,
-    styleConsistencyAudit,
     enrichedCuts: Object.freeze(enrichedCuts),
-    creatorEcosystemReport,
   });
 }
-
-export interface GlobalKWebtoonPlatformSpec {
-  readonly platformId: "naver-webtoon-global" | "line-manga-piccoma" | "tapas-manta";
-  readonly platformLabel: string;
-  readonly targetLocales: readonly ("ko" | "en" | "ja" | "es")[];
-  readonly recommendedWidthPx: number;
-  readonly maxSliceHeightPx: number;
-  readonly typesettingRule: string;
-}
-
-export interface GlobalKWebtoonExportBundle {
-  readonly artistModelSummary: string;
-  readonly totalCuts: number;
-  readonly platformSpecs: readonly GlobalKWebtoonPlatformSpec[];
-  readonly productionSheetMarkdown: string;
-}
-
-export const GLOBAL_K_WEBTOON_PLATFORM_SPECS: readonly GlobalKWebtoonPlatformSpec[] = Object.freeze([
-  {
-    platformId: "naver-webtoon-global",
-    platformLabel: "NAVER WEBTOON Global (KO/EN/ES)",
-    targetLocales: Object.freeze(["ko", "en", "es"] as const),
-    recommendedWidthPx: 800,
-    maxSliceHeightPx: 1280,
-    typesettingRule: "가로쓰기 중앙 정렬 · 영문/스페인어 번역 시 말풍선 가로폭 35~42% 여유 확보",
-  },
-  {
-    platformId: "line-manga-piccoma",
-    platformLabel: "LINE Manga & Piccoma (JA)",
-    targetLocales: Object.freeze(["ja"] as const),
-    recommendedWidthPx: 800,
-    maxSliceHeightPx: 1280,
-    typesettingRule: "일본어 세로쓰기(타테구미) 겸용 세로 타원형 말풍선 여백 확보",
-  },
-  {
-    platformId: "tapas-manta",
-    platformLabel: "Tapas & Manta (North America)",
-    targetLocales: Object.freeze(["en"] as const),
-    recommendedWidthPx: 940,
-    maxSliceHeightPx: 1280,
-    typesettingRule: "북미 모바일 가독성 기준 1말풍선 22단어 이내 · 효과음(SFX) 병기 권장",
-  },
-]);
-
-/**
- * 마스터 파이프라인 실행 결과를 전문 작화팀·어시스턴트·글로벌 번역 식자팀에 즉시 전달할 수 있는
- * K-웹툰 통합 프로덕션 시트(`GlobalKWebtoonExportBundle`)로 직렬화한다.
- */
-export function buildGlobalKWebtoonExportBundle(
-  output: WebtoonStoryboardMasterOutput,
-): GlobalKWebtoonExportBundle {
-  const { resolvedArtistStyle, artistStyleDna, storylineArc, cliffhangerDiagnostic, enrichedCuts } =
-    output;
-  const artistModelSummary = `${resolvedArtistStyle.artistLabel} (${resolvedArtistStyle.triggerWord}) · ${artistStyleDna.summaryKo}`;
-
-  const cutLines = enrichedCuts.map((item) => {
-    const cut = item.cutPlan;
-    return [
-      `### CUT #${cut.cutNumber} [${cut.shotScale} / ${cut.cameraAngle}] (감정: ${cut.emotion}, 말풍선: ${item.emotionBubble.recommendedBubbleShape})`,
-      `- 지문/요약: ${cut.summary}`,
-      `- 화풍 프롬프트: ${cut.artistStylePrompt ?? cut.backgroundPrompt}`,
-    ].join("\n");
-  });
-
-  const productionSheetMarkdown = [
-    `# 글로벌 K-웹툰 프로덕션 스토리보드 시트 (${storylineArc.genre})`,
-    `- 작가 그림체 모델: ${artistModelSummary}`,
-    `- 4막 페이싱: ${storylineArc.pacingSummary}`,
-    `- 클리프행어 훅 강도: ${cliffhangerDiagnostic.hookPowerScore}점 / 스크롤 유지율: ${cliffhangerDiagnostic.scrollRetentionScore}점`,
-    "",
-    ...cutLines,
-  ].join("\n");
-
-  return Object.freeze({
-    artistModelSummary,
-    totalCuts: enrichedCuts.length,
-    platformSpecs: GLOBAL_K_WEBTOON_PLATFORM_SPECS,
-    productionSheetMarkdown,
-  });
-}
-

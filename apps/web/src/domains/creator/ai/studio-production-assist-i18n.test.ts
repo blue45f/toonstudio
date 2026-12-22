@@ -10,8 +10,7 @@ import "./studio-production-assist-i18n";
 // 제작 보조 문구 사전의 계약(studio-lora-style-i18n.test.ts와 같은 방식): ko/en 키가 짝을 이루고(en에 한글 없음,
 // 자리표시 같음), 화면·문구 표가 쓰는 키는 모두 등록돼 있고 등록한 키는 모두 쓰이며, 소스의 한국어 기본 문구는 사전의
 // ko 값과 같다. 기본 템플릿의 고정 점수·방패 배지·'원천 차단' 문구가 되살아나지 않는지는 소스 문자열이 아니라 실제로
-// 그린 화면으로 확인한다(StudioWebtoonProductionAssistPanel·StudioStoryboardBorderGripStrip·
-// StudioWebtoonMasterPipelineCard 테스트, REA 12 후속).
+// 그린 화면으로 확인한다(StudioWebtoonProductionAssistPanel·StudioContiReferenceSection 테스트, REA 12 후속).
 
 const HANGUL = /[가-힣]/u;
 const read = (relative: string) => readFileSync(new URL(relative, import.meta.url), "utf8");
@@ -19,7 +18,6 @@ const DICTIONARY = read("./studio-production-assist-i18n.ts");
 const CONSUMERS: Readonly<Record<string, string>> = {
   tabs: read("./StudioProductionAssistWardrobeWeatherTabs.tsx"),
   schemas: read("./assist/assist-webtoon-production-schemas.ts"),
-  strip: read("./StudioStoryboardBorderGripStrip.tsx"),
   panel: read("./StudioWebtoonProductionAssistPanel.tsx"),
 };
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
@@ -119,7 +117,7 @@ describe("제작 보조 문구 사전", () => {
 
   it("문구를 그리는 청크가 사전을 등록한다", () => {
     const sideEffect = 'import "./studio-production-assist-i18n";';
-    for (const name of ["tabs", "strip", "panel"] as const) expect(CONSUMERS[name], name).toContain(sideEffect);
+    for (const name of ["tabs", "panel"] as const) expect(CONSUMERS[name], name).toContain(sideEffect);
   });
 
   it("소스의 한국어 기본 문구는 사전의 ko 값과 같다", () => {

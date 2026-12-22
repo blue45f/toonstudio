@@ -81,7 +81,7 @@ import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n
  * 19차 등록 (REA 12 화풍 학습 정직화, 2026-12-03): ai/StudioAiLoraKeylessRoutes 1파일.
  * 표시 정본은 studio.loraStyle.* (ai/studio-lora-style-i18n 등록) 키(studio-lora-style-i18n 계약과 짝).
  * 20차 등록 (REA 12 후속 제작 보조 템플릿 정직화, 2026-12-03): ai/StudioProductionAssistWardrobeWeatherTabs·
- * StudioStoryboardBorderGripStrip·StudioWebtoonProductionAssistPanel(실시간 감수 실패 알림) 3파일.
+ * StudioWebtoonProductionAssistPanel(실시간 감수 실패 알림) 2파일.
  * 표시 정본은 studio.productionAssist.* (ai/studio-production-assist-i18n 등록) 키(studio-production-assist-i18n 계약과 짝).
  * 21차 등록 (REA 15 모션 웹툰 키 없는 오디오 전사, 2026-12-03): motion-webtoon/MotionWebtoonTranscriptionSection·
  * MotionWebtoonGroqTranscriptionBlock·on-device-asr/MotionWebtoonOnDeviceTranscription·
@@ -183,7 +183,6 @@ const GUARDED_FILES = [
   "ai/StudioAiGenerationQueueGateway.tsx",
   "ai/StudioAiLoraKeylessRoutes.tsx",
   "ai/StudioProductionAssistWardrobeWeatherTabs.tsx",
-  "ai/StudioStoryboardBorderGripStrip.tsx",
   "ai/StudioWebtoonProductionAssistPanel.tsx",
   "ai/StudioAssistResultSource.tsx",
   "ai/StudioOneClickDirectionBar.tsx",
