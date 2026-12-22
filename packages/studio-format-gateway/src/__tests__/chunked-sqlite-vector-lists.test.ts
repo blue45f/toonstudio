@@ -345,6 +345,68 @@ describe("readClipLayerVectors: 인라인 데이터의 몫과 중단", () => {
     });
   });
 
+  it("몫이 바닥난 뒤의 인라인 데이터는 남은 몫에 들어맞아도 풀지 않고, 큰 칸과 옛 열의 칸은 묻지도 않는다", async () => {
+    const one = encodeVectorData([{ points: [{ x: 9, y: 9 }] }]);
+    const lists: FixtureVectorList[] = [
+      { id: 21, layerId: 2, role: "stroke", vectorDataCell: encodeVectorData([stroke(1)]) },
+      { id: 22, layerId: 2, role: "fill", vectorDataCell: encodeVectorData([fill(2)]) },
+      { id: 31, layerId: 3, role: "stroke", vectorDataCell: one },
+      { id: 32, layerId: 3, role: "fill", vectorDataCell: inlineStroke(5000, 1) },
+    ];
+    const log = newLog();
+    await withDocument(
+      { layers: spec.layers, vectorLists: lists },
+      async ({ ctx, unsupported, lookup }) => {
+        // 점 몫 3 가운데 2를 쓴 뒤 채움 22에서 바닥난다. 남은 몫 1에 들어맞는 획 31도 풀지 않는다.
+        const contents = await readClipLayerVectors(ctx, unsupported, CANVAS, targets, lookup, { documentLimits: limitsOf({ maxPoints: 3 }) });
+        expect(summary(contents.values())).toEqual([
+          [21, "stroke", 1, 2, false],
+          [22, "fill", 0, 0, true],
+          [31, "stroke", 0, 0, true],
+          [32, "fill", 0, 0, true],
+        ]);
+        expect([codes(unsupported.toArray()), ctx.warnings.toArray()]).toEqual([["clip-vector-point-budget-exceeded"], []]);
+        expect(log.selects.filter(isVectorListRequest)).toHaveLength(1);
+      },
+      { log },
+    );
+
+    // 옛 열의 외부 ID 칸은 몫이 바닥나도 읽어, 이미 푼 블록의 객체를 쓰고 없는 블록은 데이터가 없다고 본다.
+    const shared = fixtureVectorExternalId(77);
+    const cell = (id: string) => new TextEncoder().encode(id);
+    const storedLog = newLog();
+    await withDocument(
+      {
+        layers: [
+          { id: 1, children: [2, 3] },
+          { id: 2, name: "a", layerType: 0, overrides: { VectorNormalStroke: cell(shared) } },
+          { id: 3, name: "b", layerType: 0, overrides: { VectorNormalStroke: cell(shared), VectorNormalFill: cell(fixtureVectorExternalId(78)), VectorNormalBalloon: one } },
+        ],
+      },
+      async ({ ctx, unsupported }) => {
+        const lookup = (externalId: string) => (externalId === shared ? ({ kind: "found", data: encodeVectorData([stroke(1), stroke(2)]) } as const) : ({ kind: "absent" } as const));
+        const contents = await readClipLayerVectors(ctx, unsupported, CANVAS, targets, lookup, { documentLimits: limitsOf({ maxObjects: 1 }) });
+        expect(summary(contents.values())).toEqual([
+          [null, "stroke", 1, 2, true],
+          [null, "fill", 0, 0, false],
+          [null, "balloon", 0, 0, false],
+          [null, "stroke", 1, 2, true],
+          [null, "fill", 0, 0, false],
+          [null, "balloon", 0, 0, true],
+        ]);
+        expect(codes(unsupported.toArray())).toEqual(["clip-vector-object-budget-exceeded"]);
+        expect(ctx.warnings.toArray().map((issue) => [issue.code, issue.path])).toEqual([["clip-vector-external-absent", "b 채움 목록(VectorNormalFill)"]]);
+        const asked = storedLog.selects.flatMap((request) => request.columns.filter((column) => column.mode === undefined && ["VectorNormalStroke", "VectorNormalFill", "VectorNormalBalloon"].includes(column.name)).map((column) => [request.where!.in, column.name]));
+        expect(asked).toEqual([
+          [[2], "VectorNormalStroke"],
+          [[3], "VectorNormalStroke"],
+          [[3], "VectorNormalFill"],
+        ]);
+      },
+      { log: storedLog },
+    );
+  });
+
   it("판독기가 중단(aborted) 오류를 던지면 어느 조회에서든 경고로 삼키지 않고 그대로 던진다", async () => {
     const aborted = new ClipDocumentError("중단", "aborted");
     const rejecting = (columns: Readonly<Record<string, readonly string[]>>, failing: (request: ClipSqliteSelect) => boolean, rows: (request: ClipSqliteSelect) => (number | Uint8Array | null)[][]): ClipSqliteDatabase => ({
@@ -492,13 +554,14 @@ describe("벡터 목록 행 조회의 경계", () => {
     expect((await read(2)).limits).toEqual([[500, 3], [1, 2]]);
   });
 
-  it("열쇠가 맞는 첫 행을 쓰고 같은 MainId로 온 순서를 함께 둔다", async () => {
+  it("열쇠가 맞는 첫 행만 쓰고 같은 MainId로 온 순서를 함께 둔다(묻지 않은 레이어의 행은 결과에 없다)", async () => {
     const cell = (byte: number) => new Uint8Array(41).fill(byte);
     const lists: FixtureVectorList[] = [
       { id: 21, layerId: 2, canvasId: 2, vectorDataCell: cell(1) },
       { id: 21, layerId: 3, vectorDataCell: cell(2) },
       { id: 21, layerId: 2, vectorDataCell: cell(3) },
       { id: 21, layerId: 2, vectorDataCell: cell(4) },
+      { id: 21, layerId: 9, vectorDataCell: cell(5) },
     ];
     await withDocument({ layers: spec.layers, vectorLists: lists }, async ({ ctx }) => {
       const listed = await readClipVectorListRows(ctx, [{ id: 21, layerId: 2 }, { id: 21, layerId: 3 }], CANVAS, 100);
