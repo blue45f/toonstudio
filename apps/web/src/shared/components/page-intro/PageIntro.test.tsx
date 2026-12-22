@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,8 +27,8 @@ function renderIntro(initialPath = "/market") {
   );
 }
 
-function veil(): HTMLElement | null {
-  return document.querySelector(".page-intro__veil");
+function state(): string | null {
+  return document.querySelector(".page-intro")?.getAttribute("data-page-intro") ?? null;
 }
 
 beforeEach(() => {
@@ -44,73 +44,40 @@ afterEach(() => {
 });
 
 describe("PageIntro", () => {
-  it("진입 시 베일을 보여주고 1초 내외로 자동으로 닫는다", () => {
-    renderIntro();
-    expect(veil()).not.toBeNull();
-    expect(document.querySelector('[data-page-intro="playing"]')).not.toBeNull();
-    act(() => {
-      vi.advanceTimersByTime(PAGE_INTRO_DURATION_MS + 250);
-    });
-    expect(veil()).toBeNull();
-    expect(document.querySelector('[data-page-intro="done"]')).not.toBeNull();
+  it("화면을 덮는 층이나 건너뛰기 안내 없이 본문만 그린다", () => {
+    const { container, getByText } = renderIntro();
+    expect(getByText("본문 콘텐츠")).not.toBeNull();
+    expect(container.querySelector(".page-intro")?.children).toHaveLength(1);
+    expect(container.textContent).toBe("본문 콘텐츠");
   });
 
-  it("ESC를 누르면 즉시 건너뛴다", () => {
+  it("진입 때 본문 연출을 시작하고 1초 안에 끝낸다", () => {
     renderIntro();
-    expect(veil()).not.toBeNull();
-    fireEvent.keyDown(window, { key: "Escape" });
-    act(() => {
-      vi.advanceTimersByTime(250);
-    });
-    expect(veil()).toBeNull();
+    expect(state()).toBe("playing");
+    expect(PAGE_INTRO_DURATION_MS).toBeLessThan(1000);
+    act(() => { vi.advanceTimersByTime(PAGE_INTRO_DURATION_MS); });
+    expect(state()).toBe("done");
   });
 
-  it("베일을 클릭하면 즉시 건너뛴다", () => {
-    renderIntro();
-    const target = veil();
-    expect(target).not.toBeNull();
-    fireEvent.click(target!);
-    act(() => {
-      vi.advanceTimersByTime(250);
-    });
-    expect(veil()).toBeNull();
-  });
-
-  it("세션에서 이미 본 페이지는 베일을 생략한다", () => {
+  it("세션에서 이미 본 페이지는 다시 재생하지 않고, 다른 페이지는 각자 1회씩 재생한다", () => {
     window.sessionStorage.setItem("ts-page-intro:v1:/market", "1");
-    renderIntro("/market");
-    expect(veil()).toBeNull();
-  });
-
-  it("다른 페이지는 각자 1회씩 재생한다", () => {
-    window.sessionStorage.setItem("ts-page-intro:v1:/market", "1");
+    const seen = renderIntro("/market");
+    expect(state()).toBe("done");
+    seen.unmount();
     renderIntro("/market/browse");
-    expect(veil()).not.toBeNull();
+    expect(state()).toBe("playing");
   });
 
-  it("prefers-reduced-motion이면 베일을 렌더하지 않는다", () => {
+  it("prefers-reduced-motion이면 움직이지 않는다", () => {
     stubMatchMedia(true);
     renderIntro();
-    expect(veil()).toBeNull();
-    expect(document.querySelector('[data-page-intro="done"]')).not.toBeNull();
+    expect(state()).toBe("done");
   });
 
-  it("인트로가 끝나면 세션에 기록한다", () => {
+  it("연출이 끝나면 세션에 기록한다", () => {
     renderIntro();
-    act(() => {
-      vi.advanceTimersByTime(PAGE_INTRO_DURATION_MS + 250);
-    });
+    act(() => { vi.advanceTimersByTime(PAGE_INTRO_DURATION_MS); });
     expect(window.sessionStorage.getItem("ts-page-intro:v1:/market")).toBe("1");
-  });
-
-  it("본문 children은 항상 렌더한다", () => {
-    const { getByText } = renderIntro();
-    expect(getByText("본문 콘텐츠")).not.toBeNull();
-  });
-
-  it("베일은 장식 요소로 보조기술 트리에서 제외한다", () => {
-    renderIntro();
-    expect(veil()?.getAttribute("aria-hidden")).toBe("true");
   });
 });
 
