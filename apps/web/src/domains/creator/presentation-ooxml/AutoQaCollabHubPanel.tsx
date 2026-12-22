@@ -2,6 +2,7 @@ import { CheckCircle2, Clapperboard, GitBranch, Globe2, LayoutList, MapPin, Mess
 import { lazy, Suspense, useId, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import type {
   OneLineOrchestratorSession,
@@ -37,7 +38,11 @@ const LazyStudioDistributedCrdtSyncPanel = lazy(() => loadAutoQaCollabPack().the
 const LazyStudioHumanInkLedgerPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioHumanInkLedgerPanel })));
 const LazyStudioShaderPrewarmWebCodecsPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioShaderPrewarmWebCodecsPanel })));
 const LazyStudioLoomOfflineCollabPanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioLoomOfflineCollabPanel })));
-const LazyStudioAiQaCompliancePanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioAiQaCompliancePanel })));
+// 이 패널은 묶음과 다른 청크로 두고 여기서 한 번만 lazy로 감싼다(두 번 감싸면 화면 전체가 멈춘다).
+const LazyStudioAiQaCompliancePanel = lazyRetry(
+  () => import("../ai-qa-compliance/StudioAiQaCompliancePanel").then((m) => ({ default: m.StudioAiQaCompliancePanel })),
+  "StudioAiQaCompliancePanel",
+);
 const LazyStudioWebRtcMirrorAndVoicePanel = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioWebRtcMirrorAndVoicePanel })));
 const LazyStudioLiveLayerSeatDivisionBench = lazy(() => loadAutoQaCollabPack().then((m) => ({ default: m.StudioLiveLayerSeatDivisionBench })));
 

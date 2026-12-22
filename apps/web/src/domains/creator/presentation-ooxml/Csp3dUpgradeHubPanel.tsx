@@ -2,6 +2,7 @@ import { Box, Brush, Camera, FlaskConical, Hand, Layers, Move, Palette, Pencil, 
 import { lazy, Suspense, useId, useState } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { StudioHubCalmTabNavigator } from "./StudioHubCalmTabNavigator";
 
@@ -38,7 +39,11 @@ const LazyStudioAtelierOpticalFilterPanel = lazy(() => loadThreeDCharacterPack()
 const LazyStudioAtelierSolidCadProPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierSolidCadProPanel })));
 const LazyStudioAtelierStyleOndevicePanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioAtelierStyleOndevicePanel })));
 const LazyStudioSfxHarmonizerFlipbookPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioSfxHarmonizerFlipbookPanel })));
-const LazyStudioVisualAi4SuitesPanel = lazy(() => loadThreeDCharacterPack().then((m) => ({ default: m.StudioVisualAi4SuitesPanel })));
+// 이 패널은 묶음과 다른 청크로 두고 여기서 한 번만 lazy로 감싼다(두 번 감싸면 화면 전체가 멈춘다).
+const LazyStudioVisualAi4SuitesPanel = lazyRetry(
+  () => import("../ai-creative-suites/StudioVisualAi4SuitesPanel").then((m) => ({ default: m.StudioVisualAi4SuitesPanel })),
+  "StudioVisualAi4SuitesPanel",
+);
 const LazyVectorStrokeEditorBridge = lazy(() =>
   import("./vector-stroke-editor-bridge").then((m) => ({ default: m.VectorStrokeEditorBridge })),
 );
