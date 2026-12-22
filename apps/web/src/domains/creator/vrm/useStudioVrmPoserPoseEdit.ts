@@ -35,6 +35,7 @@ import {
 import {
   cloneStudioVrmIkConstraints,
   mirrorStudioVrmIkConstraints,
+  turnStudioVrmIkConstraints,
 } from "./studio-vrm-ik-constraints";
 import {
   canonicalizeStudioVrmJointAngle,
@@ -489,7 +490,11 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     const mirroredBones = mirrorStudioVrmPoseBones(customBones, scope);
     const mirroredFingers = mirrorStudioVrmFingerRotations(fingerEdits, scope);
     const mirroredTranslations = mirrorStudioVrmPoseTranslations(poseTranslations, scope);
-    const mirroredConstraints = mirrorStudioVrmIkConstraints(ikConstraints, scope);
+    // 몸을 기준으로 좌우를 바꾼다. 돌아선 캐릭터를 화면 기준으로 뒤집으면 손이 닿지 않는 뒤쪽에 고정된다.
+    const facingFront = turnStudioVrmIkConstraints(ikConstraints, -bodyRotation, poseTranslations.root);
+    const mirroredConstraints = turnStudioVrmIkConstraints(
+      mirrorStudioVrmIkConstraints(facingFront, scope), bodyRotation, mirroredTranslations.root,
+    );
     const before = captureFullState();
     const plan = createStudioVrmPoseApplyPlan({
       currentBones: customBones,

@@ -51,6 +51,7 @@ import {
 import {
   applyRotationToVrm,
 } from "./StudioVrmViewportUtils";
+import { useStudioVrmPinnedFacing } from "./useStudioVrmPinnedFacing";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import type { StudioVrmPoserAfterIk } from "./StudioVrmPoserHost";
@@ -283,6 +284,8 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     rigFloorHeight,
     rigJointProfile,
   ]);
+
+  useStudioVrmPinnedFacing(h);
 
   // Any authoritative FK/root/body edit must preserve enabled locked pins immediately. Waiting
   // until the next handle drag would leave the visible target and the actual effector divergent.
