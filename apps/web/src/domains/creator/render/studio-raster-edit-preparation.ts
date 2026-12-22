@@ -13,7 +13,7 @@ import {
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { createStudioVectorReferenceSourceBudgetReceipt } from "../studio-vector-reference-source-budget-receipt";
 
-import type { SvgExportResult, SvgExportTheme, SvgExportWetPaperBake } from "../export/studio-svg-export-types";
+import type { SvgExportResult, SvgExportTheme } from "../export/studio-svg-export-types";
 import type { El, ImageEl } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
 import type {
@@ -772,7 +772,7 @@ interface StudioRasterPreparationAnalysis {
 
 function analyzeStudioRasterPreparationSources(
   input: StudioRasterPreparationSourceSummaryInput,
-  preparedExport?: SvgExportResult, wetPaperBake: SvgExportWetPaperBake = "bake",
+  preparedExport?: SvgExportResult, census = false,
 ): StudioRasterPreparationAnalysis {
   const groups = [...(input.groups ?? [])];
   const visible = input.elements.filter((element) => !isEffectivelyHidden(element, groups));
@@ -858,7 +858,7 @@ function analyzeStudioRasterPreparationSources(
     height: input.height,
     elements: svgExportElements(migration.replayable),
     groups,
-    theme: input.theme, wetPaperBake,
+    theme: input.theme, census,
     transparentBg: !(input.hasPageBackground ?? true),
     bg: input.bg,
     bgGrad: input.bgGrad,
@@ -904,7 +904,7 @@ function analyzeStudioRasterPreparationSources(
 export function summarizeStudioRasterPreparationSources(
   input: StudioRasterPreparationSourceSummaryInput,
 ): StudioRasterPreparationSourceSummary {
-  return analyzeStudioRasterPreparationSources(input, undefined, "base-wash").summary; // 집계는 픽셀을 쓰지 않아 굽지 않는다.
+  return analyzeStudioRasterPreparationSources(input, undefined, true).summary; // 집계는 픽셀을 쓰지 않아 그림을 만들지 않는다.
 }
 
 /**
@@ -1146,7 +1146,7 @@ function preflightStudioEditableRasterCopy(
 
 function finalizeStudioEditableRasterCopyPlan(
   candidate: StudioEditableRasterCopyCandidate,
-  preparedExport?: SvgExportResult,
+  preparedExport?: SvgExportResult, census = false,
 ): StudioEditableRasterCopyPlanResult {
   const sourceAnalysis = analyzeStudioRasterPreparationSources({
     width: candidate.width,
@@ -1157,7 +1157,7 @@ function finalizeStudioEditableRasterCopyPlan(
     bg: candidate.bg,
     bgGrad: candidate.bgGrad,
     hasPageBackground: candidate.includeBackground,
-  }, preparedExport);
+  }, preparedExport, census);
   const sourceSummary = sourceAnalysis.summary;
   if (sourceSummary.unsupportedVisibleCount > 0) {
     return {
@@ -1229,15 +1229,15 @@ function finalizeStudioEditableRasterCopyPlan(
 }
 
 /**
- * Established synchronous planner retained for menus, summaries and compatibility callers.
- * It still performs one exact main-realm SVG export as its fidelity preflight.
+ * Established synchronous planner: one exact main-realm SVG export as its fidelity preflight. `census` makes no pictures,
+ * for checks that run after every stroke; the plan is the same, but only the render step then sees the SVG size limit.
  */
 export function planStudioEditableRasterCopy(
-  input: StudioEditableRasterCopyInput,
+  input: StudioEditableRasterCopyInput, census = false,
 ): StudioEditableRasterCopyPlanResult {
   const preflight = preflightStudioEditableRasterCopy(input);
   if (!preflight.ok) return preflight;
-  return finalizeStudioEditableRasterCopyPlan(preflight.candidate);
+  return finalizeStudioEditableRasterCopyPlan(preflight.candidate, undefined, census);
 }
 
 function editableRasterCopyVectorInput(

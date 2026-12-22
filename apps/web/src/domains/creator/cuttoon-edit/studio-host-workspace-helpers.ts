@@ -556,7 +556,7 @@ export function runStudioFilterPreflightEffect<
         const buildContext = studioFilterPreflightContextRef.current;
         if (!buildContext) return;
         const context = buildContext("필터 사전점검", rasterRuntime, studioSelectedFilterLayerId ?? undefined);
-        const planned = rasterRuntime.planStudioEditableRasterCopy(context.input);
+        const planned = rasterRuntime.planStudioEditableRasterCopy(context.input, true);
         setStudioFilterDocumentPreflightReason(
           planned.ok ? null : rasterI18n.resolveStudioRasterEditReason(planned.reason),
         );

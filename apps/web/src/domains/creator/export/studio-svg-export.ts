@@ -604,7 +604,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
     brushTextureAssetsByAlphaMap: new Map(),
     brushTextureSerializedUtf16Bytes: 0,
     r8EmbeddedRgbaBytes: 0,
-    seq: 0, wetPaperBake: input.wetPaperBake,
+    seq: 0, wetPaperBake: input.census ? "base-wash" : input.wetPaperBake, census: input.census,
   };
   const groups: LayerGroup[] = [...(input.groups ?? [])];
   const backgroundBody: string[] = [];

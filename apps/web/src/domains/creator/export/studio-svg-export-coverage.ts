@@ -135,7 +135,8 @@ export function serializeStudioDynamicCoverageMark(
     );
   }
 
-  if (mark.texture?.kind === "alpha-map") {
+  // 집계는 그림을 쓰지 않는다. 도장마다 질감 PNG를 만들면 굵은 획 몇 개로 몇 초가 걸리고 용량 한도를 넘는다.
+  if (mark.texture?.kind === "alpha-map" && !ctx.census) {
     const asset = svgAlphaMapTextureAsset(
       ctx,
       mark.texture.alphaMap,
