@@ -927,11 +927,15 @@ describe("importChunkedSqliteDocument: SQLite 판독기 약속과 실패", () =>
     expect(modes.TextLayerString).toBe("length");
     expect(modes.GradationFillInfo).toBe("length");
     expect(modes.FilterLayerInfo).toBe("length");
-    // 벡터 연결 열 셋은 레이어 속성과 함께 값을 읽는다(정수 열이라 수만 받는다).
+    // 벡터 관리자 표지와 연결 열은 레이어 속성과 함께 값을 읽고(정수 열이라 수만 받는다), 옛 BLOB 목록 열은 길이만 묻는다(30차 개정).
     expect(layerSelect.columns.filter((column) => column.name.startsWith("VectorNormal"))).toEqual([
+      { name: "VectorNormalType", limit: 16, textLimit: 0 },
       { name: "VectorNormalStrokeIndex", limit: 16, textLimit: 0 },
       { name: "VectorNormalFillIndex", limit: 16, textLimit: 0 },
       { name: "VectorNormalBalloonIndex", limit: 16, textLimit: 0 },
+      { name: "VectorNormalStroke", mode: "length" },
+      { name: "VectorNormalFill", mode: "length" },
+      { name: "VectorNormalBalloon", mode: "length" },
     ]);
     expect(modes.LayerName).toBe("value");
     expect(Object.keys(modes)).not.toContain("LayerEffectInfo");

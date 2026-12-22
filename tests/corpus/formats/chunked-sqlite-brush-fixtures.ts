@@ -140,16 +140,24 @@ export function standardBrushes(run: BrushRun): void {
 
 export type BrushVectorObjects = Parameters<typeof encodeVectorData>[0];
 const at = { x: 0, y: 0 };
-/** 머리 88 객체(브러시 설정 하나). */
+/** 획 객체(브러시 설정 하나). */
 export const stroke = (brushStyleId: number): BrushVectorObjects[number] => ({ brushStyleId, brushSize: 4, points: [at] });
-/** 머리 96 객체(테두리의 브러시 설정 번호와 안쪽 채움의 `FillStyle` 번호). */
-export const shape = (first: number, second: number): BrushVectorObjects[number] => ({ headerSize: 96, shapeType: 0x130, shapeBrushStyleIds: [first, second], points: [at] });
+/** 말풍선 객체(테두리의 브러시 설정 번호와 안쪽 채움의 `FillStyle` 번호). */
+export const shape = (brushStyleId: number, fillStyleId: number): BrushVectorObjects[number] => ({ kind: "balloon", brushStyleId, fillStyleId, points: [at] });
 
-/** 벡터 레이어 하나에 `objects`를 담은 문서. `afterBuild`에서 브러시 표를 만든다. */
+/**
+ * 벡터 레이어 하나에 `objects`를 담은 문서. 말풍선 객체는 말풍선 목록(22)에, 나머지는 획 목록(21)에 넣는다(목록마다 객체 종류가 하나다).
+ * `afterBuild`에서 브러시 표를 만든다.
+ */
 export function brushSpec(objects: BrushVectorObjects, afterBuild?: (run: BrushRun) => void): FixtureDocumentSpec {
+  const balloons = objects.filter((object) => object.kind === "balloon");
+  const strokes = objects.filter((object) => object.kind !== "balloon");
   return {
-    layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } }],
-    vectorLists: [{ id: 21, layerId: 2, data: encodeVectorData(objects) }],
+    layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0 }],
+    vectorLists: [
+      { id: 21, layerId: 2, role: "stroke", data: encodeVectorData(strokes) },
+      ...(balloons.length === 0 ? [] : [{ id: 22, layerId: 2, role: "balloon" as const, data: encodeVectorData(balloons) }]),
+    ],
     ...(afterBuild === undefined ? {} : { afterBuild }),
   };
 }

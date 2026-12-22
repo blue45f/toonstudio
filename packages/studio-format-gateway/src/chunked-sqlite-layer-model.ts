@@ -113,8 +113,22 @@ export const CLIP_TEXT_CELL_LIMIT = CLIP_DOCUMENT_LIMITS.maxTextCharacters * 4;
 const bounded = (name: string): ClipSqliteColumn => ({ name, limit: CLIP_TEXT_CELL_LIMIT, textLimit: CLIP_DOCUMENT_LIMITS.maxTextCharacters });
 
 /**
- * `Layer`에서 읽는 열. 큰 BLOB 열(텍스트·그라데이션·필터 정보)은 내용을 옮기지 않고 바이트 길이만 묻고, 이름·UUID는 앞 4,096바이트만, 정수
- * 열(벡터 연결 열 셋 포함)은 수만 읽는다(`clipNumberColumn`). 파일에 없는 열은 가져오기가
+ * 벡터 관리자 열(30차 개정, `projectClipVectorManager`가 읽는 열): 관리자 표지, 연결 열 셋, 옛 BLOB 목록 열 셋. 옛 BLOB 열은 내용을 옮기지
+ * 않고 바이트 길이만 묻는다(내용은 목록을 읽을 때 레이어 하나씩 따로 읽는다).
+ */
+export const CLIP_LAYER_VECTOR_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
+  numeric("VectorNormalType"),
+  numeric("VectorNormalStrokeIndex"),
+  numeric("VectorNormalFillIndex"),
+  numeric("VectorNormalBalloonIndex"),
+  lengthOf("VectorNormalStroke"),
+  lengthOf("VectorNormalFill"),
+  lengthOf("VectorNormalBalloon"),
+]);
+
+/**
+ * `Layer`에서 읽는 열. 큰 BLOB 열(텍스트·그라데이션·필터 정보, 옛 벡터 목록 열)은 내용을 옮기지 않고 바이트 길이만 묻고, 이름·UUID는 앞
+ * 4,096바이트만, 정수 열(벡터 연결 열 셋 포함)은 수만 읽는다(`clipNumberColumn`). 파일에 없는 열은 가져오기가
  * `tableColumns`로 걸러내고 "값 없음"으로 다룬다(명세: 표와 열은 처음 필요할 때 만들어지므로 없는 열은 오류가 아니다).
  */
 export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
@@ -151,9 +165,7 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("FirstLayerObject"),
   lengthOf("ResizableImageInfo"),
   numeric("ComicFrameLineMipmap"),
-  numeric("VectorNormalStrokeIndex"),
-  numeric("VectorNormalFillIndex"),
-  numeric("VectorNormalBalloonIndex"),
+  ...CLIP_LAYER_VECTOR_COLUMNS,
   numeric("LayerEffectAttached"),
   // 표현색(R0 실측, 설계 문서 3.3절)과 애니메이션 키프레임 표지(R0, 3.3절).
   numeric("LayerColorTypeIndex"),
@@ -210,11 +222,37 @@ export function clipCompositeModeId(raw: number): string | null {
 // 행 모델
 // ---------------------------------------------------------------------------
 
-/** `Layer.VectorNormal*Index`: 획·채움·말풍선 목록의 `VectorObjectList.MainId`(S1 05). 열이 없거나 정수가 아니면 null. */
+/**
+ * `Layer.VectorNormal*Index`: 획·채움·말풍선 목록의 `VectorObjectList.MainId`(S1 05). CSP처럼 부호 없는 32비트로 읽는다(30차 개정, R1: 음수는
+ * 2^32를 더한 값). 열이 없거나 NULL이거나 정수가 아니면 null이다(CSP는 0으로 두고 목록을 찾지 않는다).
+ */
 export interface ClipLayerVectorLinks {
   readonly stroke: number | null;
   readonly fill: number | null;
   readonly balloon: number | null;
+}
+
+/** 옛 BLOB 목록 열(`VectorNormalStroke`·`VectorNormalFill`·`VectorNormalBalloon`)의 바이트 길이. 열이 없거나 NULL이면 null. */
+export interface ClipLayerVectorStored {
+  readonly stroke: number | null;
+  readonly fill: number | null;
+  readonly balloon: number | null;
+}
+
+/**
+ * 레이어의 벡터 관리자(30차 개정, R1: CSP 5.1.5가 레이어 행을 읽는 함수, 설계 문서 3.9절). CSP는 `VectorNormalType`이 NULL이 아니고(값은 보지
+ * 않는다) 연결 열 셋이나 옛 BLOB 목록 열 셋 가운데 NULL이 아닌 칸이 있을 때만 레이어의 벡터를 읽는다. 연결 열에 NULL이 아닌 칸이 하나라도
+ * 있으면 연결 열로 목록 행을 찾고(`index`), 없으면 옛 BLOB 열 셋을 목록 데이터로 읽는다(`columns`). CSP는 캔버스에 브러시 설정 관리자가 없을
+ * 때도 벡터를 읽지 않지만 이 판독기는 그 조건을 보지 않는다.
+ */
+export interface ClipLayerVectorManager {
+  /** `VectorNormalType`(R0: 0·2 일반, 1 말풍선 목록만 그림, 3 컷 테두리 목록). CSP처럼 부호 있는 32비트로 읽는다. 정수가 아니면 null. */
+  readonly type: number | null;
+  readonly source: "index" | "columns";
+  /** 연결 열 셋. 0이거나 null인 목록은 찾지 않는다(`source`가 `index`일 때만 쓴다). */
+  readonly links: ClipLayerVectorLinks;
+  /** 옛 BLOB 목록 열의 바이트 길이(`source`가 `columns`일 때만 쓴다). */
+  readonly stored: ClipLayerVectorStored;
 }
 
 export interface ClipLayerMarkers {
@@ -255,8 +293,8 @@ export interface ClipLayerRow {
   /** `DrawToRenderOffscreenType` 원본 값. 열이 없거나 정수가 아니면 null. 렌더 오프셋 해석(S1과 S2의 어긋남)을 검증할 때 상관을 보려고 노출한다. */
   readonly drawToRenderType: number | null;
   readonly markers: ClipLayerMarkers;
-  /** 벡터 목록 연결 열 셋. 레이어 속성과 같은 행에서 읽는다. */
-  readonly vectorLinks: ClipLayerVectorLinks;
+  /** 벡터 관리자(30차 개정). CSP가 이 레이어의 벡터를 읽지 않으면 null이다. 레이어 속성과 같은 행에서 읽는다. */
+  readonly vectorManager: ClipLayerVectorManager | null;
   /** `LayerEffectAttached`가 1인지(S1 03·스키마 목록: 레이어 효과가 켜짐). 효과의 설정은 `chunked-sqlite-effects.ts`가 따로 읽는다. */
   readonly effectsAttached: boolean;
   /**
@@ -297,6 +335,37 @@ function isPresent(cell: ClipSqliteValue | undefined): boolean {
 }
 
 const NO_COLUMNS: readonly string[] = Object.freeze([]);
+
+const VECTOR_INDEX_COLUMNS = ["VectorNormalStrokeIndex", "VectorNormalFillIndex", "VectorNormalBalloonIndex"] as const;
+type VectorStoredColumn = "VectorNormalStroke" | "VectorNormalFill" | "VectorNormalBalloon";
+
+/**
+ * 벡터 관리자 열(`CLIP_LAYER_VECTOR_COLUMNS`)을 환산한다. `projectClipLayerRow`와 레이어 행 없이 칸을 읽는 경로가 함께 쓴다. `integer`는 정수
+ * 열을 읽는 함수다(행 투영은 안전 정수가 아닌 값을 `invalidColumns`에 남기는 함수를 넘긴다).
+ */
+export function projectClipVectorManager(
+  cells: ClipRowCells,
+  integer: (column: string) => number | null = (column) => readClipInteger(cells(column)),
+): ClipLayerVectorManager | null {
+  if (!isPresent(cells("VectorNormalType"))) return null;
+  // CSP는 결과(값을 받았는지)만 본다: 연결 열이 NULL이 아니면 0이어도 연결 열로 찾는다(R0에 셋 다 0인 레이어가 있다).
+  const indexed = VECTOR_INDEX_COLUMNS.some((column) => isPresent(cells(column)));
+  const stored = (column: VectorStoredColumn): number | null => (isPresent(cells(column)) ? (integer(column) ?? 0) : null);
+  const blobs: ClipLayerVectorStored = { stroke: stored("VectorNormalStroke"), fill: stored("VectorNormalFill"), balloon: stored("VectorNormalBalloon") };
+  if (!indexed && blobs.stroke === null && blobs.fill === null && blobs.balloon === null) return null;
+  // 연결 열은 부호 없는 32비트, 관리자 표지는 부호 있는 32비트로 받는다(CSP의 칸 형식).
+  const link = (column: (typeof VECTOR_INDEX_COLUMNS)[number]): number | null => {
+    const value = integer(column);
+    return value === null ? null : value >>> 0;
+  };
+  const type = integer("VectorNormalType");
+  return {
+    type: type === null ? null : type | 0,
+    source: indexed ? "index" : "columns",
+    links: { stroke: link("VectorNormalStrokeIndex"), fill: link("VectorNormalFillIndex"), balloon: link("VectorNormalBalloonIndex") },
+    stored: blobs,
+  };
+}
 
 /**
  * 한 행을 `ClipLayerRow`로 환산한다. `MainId`가 없거나 양의 정수가 아니면 null(그 행은 건너뛴다).
@@ -361,11 +430,7 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
       frameLine: exists("ComicFrameLineMipmap"),
       vectorStroke: isPresent(cells("VectorNormalStrokeIndex")),
     },
-    vectorLinks: {
-      stroke: integer("VectorNormalStrokeIndex"),
-      fill: integer("VectorNormalFillIndex"),
-      balloon: integer("VectorNormalBalloonIndex"),
-    },
+    vectorManager: projectClipVectorManager(cells, integer),
     effectsAttached: integer("LayerEffectAttached") === 1,
     expressionColor:
       colorTypeIndex === null
@@ -405,8 +470,9 @@ const LAYER_TYPE_MASK_BIT = 2;
 /**
  * 레이어 종류를 판정한다. 순서는 S1의 판정 표를 따른다(앞선 조건이 먼저 이긴다): 용지(1584) → 작품 정보(800) → 폴더(`LayerFolder` 비트 0) →
  * 텍스트 → 그라데이션·단색 채움 → 색조 보정(필터 정보 또는 `LayerType` 비트 12) → 3D → 화상 소재 → 벡터(`VectorObjectList`에 든 레이어)
- * → 래스터(`LayerType` 비트 0) → 아무것도 그리지 않은 벡터(`LayerType` 0 + 벡터 획 열) → 애니메이션 키프레임 레이어(`LayerType` 0 +
- * `TimeLineLayerKeyFrameEnabled` 1, R0 실측: S1의 판정 표에 없다). 어느 것도 아니면 `other`.
+ * → 래스터(`LayerType` 비트 0) → 아무것도 그리지 않은 벡터(`LayerType` 0 + 벡터 획 열)와 옛 목록 열만 쓰는 벡터(`LayerType` 0 + 벡터 관리자,
+ * 30차 개정) → 애니메이션 키프레임 레이어(`LayerType` 0 + `TimeLineLayerKeyFrameEnabled` 1, R0 실측: S1의 판정 표에 없다). 어느 것도 아니면
+ * `other`.
  * `LayerType`의 비트 1(2)은 레이어에 마스크가 있다는 표지라서 값을 비교하기 전에 뗀다(S1 03: 마스크를 붙이면 폴더·벡터는 2, 래스터는 3이 된다).
  * 폴더 가운데 `ComicFrameLineMipmap`이 있는 것은 컷 틀 폴더(`frame-folder`)다(S1만 적음: 마스크를 저장하지 않는다).
  */
@@ -423,7 +489,7 @@ export function classifyClipLayer(row: ClipLayerRow, inVectorObjectList: boolean
   if (markers.imageMaterial) return "image-material";
   if (inVectorObjectList) return "vector";
   if ((layerType & LAYER_TYPE_RASTER_BIT) !== 0) return "raster";
-  if (layerType === 0 && markers.vectorStroke) return "vector";
+  if (layerType === 0 && (markers.vectorStroke || row.vectorManager !== null)) return "vector";
   if (layerType === 0 && row.keyframeEnabled) return "keyframe";
   return "other";
 }

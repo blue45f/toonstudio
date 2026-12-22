@@ -7,18 +7,16 @@
  */
 
 import { chunkClipIds, roundClipCanvasPixel, type ClipOffscreenRowReader, type ClipReaderContext } from "./chunked-sqlite-document-reader";
+import { CLIP_VECTOR_BALLOON_FLAG, type ClipVectorObject } from "./chunked-sqlite-document-types";
 import { decodeClipImageOffscreen, describeClipExternalId, releaseClipDecodedBytes, reserveClipDecodedBytes, type ClipLayerPixelOutcome, type ClipPixelDecodeSetup } from "./chunked-sqlite-pixels";
 
 import type { ClipOffscreenPixels } from "./chunked-sqlite-blocks";
-import type { ClipVectorObject } from "./chunked-sqlite-document-types";
 import type { ClipIssueList } from "./chunked-sqlite-issues";
 import type { ClipFlatLayer } from "./chunked-sqlite-layer-model";
 import type { ClipTextGroup, ClipTextLayout } from "./chunked-sqlite-text-types";
 
 /** 좌표로 인정하는 절댓값 상한(부호 있는 32비트 정수의 최댓값). 픽셀 해독과 같다. */
 const MAX_COORDINATE = 2 ** 31 - 1;
-/** 꼬리 객체의 도형 종류(S1 05). CSP는 내부 함수(본 말풍선이 자기가 아닌 객체)로 가린다(R1, 3.8절). */
-const TAIL_SHAPES: ReadonlySet<number> = new Set([0x111, 0x311]);
 /** CSP의 도 → 라디안 상수. `Math.PI / 180`과 같은 배정밀도 값이다. */
 const RADIANS_PER_DEGREE = Math.PI / 180;
 /** 레코드 66과 함께 기울기·정렬 오프셋을 끄는 렌더러 판의 하한 아래 값(R1: 판이 이보다 크고 레코드 66이 1이면 쓰지 않는다). */
@@ -156,7 +154,9 @@ export function placeClipTextImage(group: ClipTextGroup, balloons: readonly Clip
     if (balloons === null) return { placed: false, code: "clip-text-image-unplaced", message: "말풍선 목록을 다 읽지 못해 글자 이미지를 놓을 자리를 정할 수 없다" };
     let seen = 0;
     const balloon = balloons.find((object) => {
-      if (object.shapeType !== null && TAIL_SHAPES.has(object.shapeType)) return false;
+      // 꼬리 객체(말풍선 플래그 0x1, 30차 개정 R1)는 세지 않는다. 29차 개정까지는 S1 05의 도형 종류 0x111·0x311로 가렸다(R0에서 0x1이 있는 객체는
+      // 모두 0x111이었다).
+      if (((object.balloonFlags ?? 0) & CLIP_VECTOR_BALLOON_FLAG.tail) !== 0) return false;
       seen += 1;
       return seen === balloonNumber;
     });

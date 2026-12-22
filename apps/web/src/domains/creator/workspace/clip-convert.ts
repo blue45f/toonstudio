@@ -25,6 +25,9 @@ import type { StudioGradientSpec } from "./gradient-engine";
 import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
 
+/** 컷 틀 말풍선의 플래그(게이트웨이 `CLIP_VECTOR_BALLOON_FLAG.frame`, 30차 개정 R1). 29차 개정까지는 도형 종류 0x410으로 가렸다. */
+const CLIP_BALLOON_FRAME_FLAG = 0x400;
+
 /** 변환기가 받는 레이어 하나의 픽셀·마스크 원본(가져오기 싱크가 모은 값). */
 export interface StudioClipLayerMedia {
   /** RGBA8(직선 알파, 가로 우선). `extent` 사각형만큼이다. */
@@ -659,15 +662,14 @@ export async function convertClipDocumentToStudioElements(
             Math.round((originX + point.x) * scale),
             Math.round((originY + point.y) * scale),
           ]);
-          const strokeWidth = object.brushSize !== null
-            ? Math.max(1, Math.round(object.brushSize * 2 * scale))
-            : object.lineSize !== null
-              ? Math.max(1, Math.round(object.lineSize * scale))
-              : 2;
-          if (list.role === "fill" || object.shapeType === 0x410) {
+          // 획의 브러시 크기와 말풍선의 선 두께는 반지름으로 저장된다(30차 개정: CSP는 선 두께의 절반을 저장한다).
+          const radius = object.brushSize ?? object.lineSize;
+          const strokeWidth = radius !== null ? Math.max(1, Math.round(radius * 2 * scale)) : 2;
+          const frame = ((object.balloonFlags ?? 0) & CLIP_BALLOON_FRAME_FLAG) !== 0;
+          if (list.role === "fill" || frame) {
             // 채움 목록·컷 틀은 닫힌 도형으로 가져온다. 컷 틀은 틀 요소로 바꾸지 못하고
             // 채움 도형으로 가져오므로 리포트에 남긴다.
-            if (object.shapeType === 0x410) {
+            if (frame) {
               skipped.push({ layerName: displayName(layer), kind: "벡터", reason: "컷 틀은 Studio 틀 요소가 아니라 채움 도형으로 가져왔어요." });
               summary.skipped += 1;
             }
