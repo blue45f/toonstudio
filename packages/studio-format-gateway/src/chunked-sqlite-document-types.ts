@@ -631,17 +631,20 @@ export interface ClipBinaryTraceLine {
 export interface ClipGradientStop {
   /** 색과 불투명도(8비트. 파일은 32비트로 펼친 값을 저장하고 상위 8비트를 쓴다). */
   readonly color: { readonly r: number; readonly g: number; readonly b: number; readonly a: number };
-  /** 색 종류 원본 번호(R0: 그라데이션은 0, 단색 채움은 첫 스톱 1·둘째 2. 뜻은 확인하지 않았다). */
-  readonly colorKind: number;
+  /**
+   * 원본 비트(R1): 0x1 도구에서 메인 컬러로 바꾸는 스톱, 0x2 서브 컬러로 바꾸는 스톱, 0x10 저장된 곡선을 쓰는 스톱. 채움 레이어는 앞의 두 비트와 상관없이
+   * 저장된 색을 쓴다. R0에서 그라데이션은 0, 단색 채움은 첫 스톱 0x1·둘째 0x2였다.
+   */
+  readonly flags: number;
   /** 위치(0~1 = 원본 / 32768). */
   readonly position: number;
   /** 위치 원본(0~32768). */
   readonly positionRaw: number;
-  /** 이 스톱과 다음 스톱 사이 보간 곡선의 제어점(x, y). 비어 있으면 CSP의 기본 S자 곡선을 쓴다(제3자 명세 S1의 검증 기록 V6b). */
+  /** 이 스톱과 다음 스톱 사이 보간 곡선의 제어점(x, y). `flags`에 0x10이 없으면 CSP는 이 점들 대신 기본 S자 곡선을 쓴다(R1, S1 V6b). */
   readonly curve: readonly { readonly x: number; readonly y: number }[];
 }
 
-/** 그라데이션·단색 채움 레이어의 설정(`Layer.GradationFillInfo`, 설계 문서 3.12절). 채움은 그리지 않는다. */
+/** 그라데이션·단색 채움 레이어의 설정(`Layer.GradationFillInfo`, 설계 문서 3.12절). 색과 자리는 `chunked-sqlite-gradient-paint.ts`가 계산한다. */
 export interface ClipLayerGradient {
   /** 머리의 판(R0: 2). */
   readonly version: number;
@@ -659,12 +662,14 @@ export interface ClipLayerGradient {
    * 옮길 때 두 점에 같은 양을 더한다). 절이 없으면 null(CSP는 직선, 타원 100x100, 시작점 (0, 0), 끝점 (0, 100)을 쓴다).
    */
   readonly shape: {
-    /** 0 직선, 1 원(시작점이 중심이고 타원 폭의 절반이 반지름, S1 V6b). 모르는 번호는 null. */
-    readonly kind: "linear" | "circle" | null;
+    /** 0 직선, 1 원(시작점이 중심이고 타원 폭의 절반이 반지름), 그 밖은 타원(폭·높이의 절반이 반지름이고 `rotation`만큼 돈다). R1. */
+    readonly kind: "linear" | "circle" | "ellipse";
     readonly code: number;
-    /** 뜻을 모르는 첫째·셋째 값(R0: 0·1). */
-    readonly word0: number;
-    readonly word2: number;
+    /** 끝 밖을 칠하는 법(R1): 0 끝 색으로 채움, 1 처음부터 되풀이, 2 되접기, 그 밖은 칠하지 않음. */
+    readonly repeat: "clamp" | "repeat" | "mirror" | "none";
+    readonly repeatCode: number;
+    /** 색이 끊어지는 곳을 부드럽게 하는지. */
+    readonly antiAlias: boolean;
     readonly ellipseWidth: number;
     readonly ellipseHeight: number;
     readonly rotation: number;
@@ -673,8 +678,8 @@ export interface ClipLayerGradient {
   } | null;
   /** 단색 채움이면 그 색(8비트, R0에서는 첫 스톱의 색과 같았다). 그라데이션이거나 판 0이거나 절이 없으면 null. */
   readonly solidFill: { readonly r: number; readonly g: number; readonly b: number } | null;
-  /** `GradationSettingAdd0001`의 마지막 값(뜻 모름, R0: 1). 판 2 미만이거나 칸이 없으면 null. */
-  readonly extra: number | null;
+  /** 디더링을 하는지(R1). `GradationSettingAdd0001`의 마지막 값이고, 판 2 미만이거나 칸이 없으면 false다. `GradationSetting` 절이 없으면 true다. */
+  readonly dither: boolean;
 }
 
 // 글자 묶음 타입은 `chunked-sqlite-text-types.ts`에 있다(22차 개정에서 옮김).

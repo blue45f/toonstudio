@@ -288,8 +288,8 @@ describe("parseClipAdjustmentInfo: 종류별 설정 값(13차 개정, CSP 5.1.5�
       kind: "gradient-map",
       gradient: {
         stops: [
-          { color: { r: 0, g: 0, b: 0, a: 255 }, colorKind: 0, position: 0, positionRaw: 0, curve: [] },
-          { color: { r: 255, g: 255, b: 255, a: 255 }, colorKind: 0, position: 1, positionRaw: 32_768, curve: [] },
+          { color: { r: 0, g: 0, b: 0, a: 255 }, flags: 0, position: 0, positionRaw: 0, curve: [] },
+          { color: { r: 255, g: 255, b: 255, a: 255 }, flags: 0, position: 1, positionRaw: 32_768, curve: [] },
         ],
         blendMethod: 0,
         luminanceCorrection: 3,

@@ -1,19 +1,19 @@
 /**
- * `.clip` 그라데이션·단색 채움 레이어의 설정(`Layer.GradationFillInfo`)을 읽는다. 채움은 그리지 않는다. 사실의 출처는 설계 문서 3.12절에 있다:
+ * `.clip` 그라데이션·단색 채움 레이어의 설정(`Layer.GradationFillInfo`)을 읽는다. 사실의 출처는 설계 문서 3.12절에 있다:
  * 배치는 CLIP STUDIO PAINT 5.1.5(macOS)의 읽기 함수와 그라데이션 데이터 해석 함수를 정적 분석해 알아냈고
- * (R1), CELSYS 공식 샘플의 실제 BLOB 26개(R0)와 맞춰 보았다. 칸의 뜻(혼색 방법, 모양, 단색 채움 표지)은 제3자 명세 S1의 검증 기록 V6b(MIT)를
- * 따랐다. 디컴파일한 코드는 옮기지 않았고 아래 배치만 자체 표현으로 적었다.
+ * (R1), CELSYS 공식 샘플의 실제 BLOB 26개(R0)와 맞춰 보았다. 칸의 뜻은 R1과 제3자 명세 S1의 검증 기록 V6b(MIT)를 따랐다. 디컴파일한 코드는 옮기지
+ * 않았고 아래 배치만 자체 표현으로 적었다. 색과 자리의 계산은 `chunked-sqlite-gradient-paint.ts`에 있다.
  *
  * 배치(모두 빅엔디언):
  * - 머리: `u32 전체 길이`(BLOB 시작부터), `u32 판`(R0는 모두 2).
  * - 절 이름: `u32 글자 수` + UTF-16BE 이름. 절은 아래 순서로 오고 빠질 수 있다.
  * - `GradationData`: `u32 길이` 뒤에 그만큼의 바이트. 안은 `u32 머리 크기`(16 또는 24), `u32 스톱 크기`(28), `u32 스톱 수`,
  *   `u32 곡선 점 크기`(16)이고, 머리가 16바이트보다 크면 `u32 혼색 방법`과 `u32 밝기 보정`이 이어진다. 스톱은 머리 뒤에 스톱 크기 간격으로
- *   `i32` R·G·B·A(32비트 값, 0xFFFFFFFF가 최대), `i32 색 종류`, `u32 위치`(0~32768), `u32 곡선 점 수`다. 곡선 점(`f64 x`, `f64 y`)은 모든
+ *   `i32` R·G·B·A(32비트 값, 0xFFFFFFFF가 최대), `i32 플래그`, `u32 위치`(0~32768), `u32 곡선 점 수`다. 곡선 점(`f64 x`, `f64 y`)은 모든
  *   스톱 뒤에 스톱 순서대로 곡선 점 크기 간격으로 이어진다.
- * - `GradationSetting`(길이 칸 없음, 68바이트): `u32` 셋(둘째가 모양), `f64` 일곱(타원의 폭·높이·회전, 시작점 x·y, 끝점 x·y).
+ * - `GradationSetting`(길이 칸 없음, 68바이트): `u32` 셋(반복, 모양, 안티에일리어싱), `f64` 일곱(타원의 폭·높이·회전, 시작점 x·y, 끝점 x·y).
  * - `GradationSettingAdd0001`(판이 0이 아니고 `GradationSetting`이 있을 때만 읽는다): `u32 길이`(20), `u32 단색 채움`, `i32` R·G·B,
- *   판이 2 이상이고 길이가 20 이하면 `i32` 하나가 더 온다.
+ *   판이 2 이상이고 길이가 20 이하면 `i32 디더링`이 더 온다.
  */
 
 import { ClipDocumentError } from "./chunked-sqlite-document-types";
@@ -36,11 +36,12 @@ const STOP_MIN_BYTES = 28;
 const CURVE_POINT_MIN_BYTES = 16;
 const SETTING_BYTES = 68;
 const ADD_FIELDS_BYTES = 16;
-const ADD_EXTRA_MAX_LENGTH = 20;
+const ADD_DITHER_MAX_LENGTH = 20;
 /** 머리 칸이 없을 때 CSP가 쓰는 값: 혼색 0(보통), 밝기 보정 3. 혼색 번호가 4 이상이면 CSP는 1과 3으로 바꾼다. */
 const DEFAULT_LUMINANCE_CORRECTION = 3;
 const KNOWN_BLEND_METHODS = 4;
 const SHAPES: readonly ("linear" | "circle")[] = ["linear", "circle"];
+const REPEATS: readonly ("clamp" | "repeat" | "mirror")[] = ["clamp", "repeat", "mirror"];
 const KNOWN_VERSIONS = 3;
 
 /** 설정 칸 하나를 푼 결과. `issue`는 알릴 것이 있을 때만 있다(`resource`면 한도 진단이다). */
@@ -101,7 +102,7 @@ export function parseClipGradationData(
     }
     stops.push({
       color: { r: channel(view.getUint32(at, false)), g: channel(view.getUint32(at + 4, false)), b: channel(view.getUint32(at + 8, false)), a: channel(view.getUint32(at + 12, false)) },
-      colorKind: view.getInt32(at + 16, false),
+      flags: view.getInt32(at + 16, false),
       position: positionRaw / CLIP_GRADIENT_POSITION_SCALE,
       positionRaw,
       curve,
@@ -157,13 +158,15 @@ export function parseClipGradientInfo(cell: ClipSqliteValue): ClipLayerGradientP
   if (hasSetting === null) return invalid("GradationSetting 절 이름이 BLOB 밖으로 나간다");
   if (hasSetting) {
     if (at + SETTING_BYTES > end) return invalid("GradationSetting 절이 BLOB 밖으로 나간다");
+    const repeatCode = view.getUint32(at, false);
     const code = view.getUint32(at + 4, false);
     const real = (index: number): number => view.getFloat64(at + 12 + index * 8, false);
     shape = {
-      kind: SHAPES[code] ?? null,
+      kind: SHAPES[code] ?? "ellipse",
       code,
-      word0: view.getUint32(at, false),
-      word2: view.getUint32(at + 8, false),
+      repeat: REPEATS[repeatCode] ?? "none",
+      repeatCode,
+      antiAlias: view.getUint32(at + 8, false) !== 0,
       ellipseWidth: real(0),
       ellipseHeight: real(1),
       rotation: real(2),
@@ -174,7 +177,7 @@ export function parseClipGradientInfo(cell: ClipSqliteValue): ClipLayerGradientP
   }
 
   let solidFill: ClipLayerGradient["solidFill"] = null;
-  let extra: number | null = null;
+  let dither = !hasSetting;
   if (version !== 0 && hasSetting) {
     const hasAdd = takeName("GradationSettingAdd0001");
     if (hasAdd === null) return invalid("GradationSettingAdd0001 절 이름이 BLOB 밖으로 나간다");
@@ -184,9 +187,9 @@ export function parseClipGradientInfo(cell: ClipSqliteValue): ClipLayerGradientP
       if (view.getUint32(at + 4, false) !== 0) {
         solidFill = { r: channel(view.getUint32(at + 8, false)), g: channel(view.getUint32(at + 12, false)), b: channel(view.getUint32(at + 16, false)) };
       }
-      if (version >= 2 && length <= ADD_EXTRA_MAX_LENGTH && length >= ADD_FIELDS_BYTES + 4) {
+      if (version >= 2 && length <= ADD_DITHER_MAX_LENGTH && length >= ADD_FIELDS_BYTES + 4) {
         if (at + 4 + ADD_FIELDS_BYTES + 4 > end) return invalid("GradationSettingAdd0001 절의 마지막 칸이 BLOB 밖으로 나간다");
-        extra = view.getInt32(at + 4 + ADD_FIELDS_BYTES, false);
+        dither = view.getInt32(at + 4 + ADD_FIELDS_BYTES, false) !== 0;
       }
     }
   }
@@ -198,7 +201,7 @@ export function parseClipGradientInfo(cell: ClipSqliteValue): ClipLayerGradientP
     luminanceCorrection: data?.luminanceCorrection ?? null,
     shape,
     solidFill,
-    extra,
+    dither,
   };
   if (version >= KNOWN_VERSIONS) {
     return { gradient, issue: { code: "clip-layer-gradient-version-unknown", message: `GradationFillInfo 판 ${version}은 판 2와 같은 배치로 읽었다(0~2만 안다)`, resource: false } };
