@@ -53,7 +53,7 @@ export function preparePublicOpening(html: string, root: string, stage = true): 
   const styles = readFileSync(join(root, "src/app/styles/design-themes.css"), "utf8");
   const css = readFileSync(join(root, "config/public-opening.css"), "utf8");
   const cover = readFileSync(join(root, "src/domains/marketing/home-scene-reel/home-cover.css"), "utf8");
-  const shared = html.replace("/* HOME_COVER_STYLES */", () => cover);
+  const shared = html.replace(/(<section id="public-opening"[^>]*>\s*<style>)/u, (tag) => tag + cover);
   const palette = openingPalette(styles) + css;
   if (!stage) return shared.replace(/(<section id="public-opening"[^>]*>\s*<style>)/u, (tag) => tag + palette);
   const snapshot = join(root, "public/data/home.json");
