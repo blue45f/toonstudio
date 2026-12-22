@@ -1,0 +1,25 @@
+diff --git a/dist/ios/lib/client/usbmuxd.js b/dist/ios/lib/client/usbmuxd.js
+index b7eccd127336308f281e9c58f6faca79a0024f95..03b8f1ea6a423846eb581b01c54cde173b0716b2 100644
+--- a/dist/ios/lib/client/usbmuxd.js
++++ b/dist/ios/lib/client/usbmuxd.js
+@@ -81,15 +81,17 @@ class UsbmuxdClient extends client_1.ServiceClient {
+             extraFields: { PairRecordID: udid },
+         });
+         if (isUsbmuxdPairRecordResponse(resp)) {
++            // plist >=4 returns <data> as Uint8Array; bplist-parser and toString() below need a Buffer
++            const pairRecordData = Buffer.from(resp.PairRecordData);
+             // the pair record can be created as a binary plist
+             const BPLIST_MAGIC = Buffer.from('bplist00');
+-            if (BPLIST_MAGIC.compare(resp.PairRecordData, 0, 8) === 0) {
++            if (BPLIST_MAGIC.compare(pairRecordData, 0, 8) === 0) {
+                 debug('Binary plist pair record detected.');
+                 const bplistParser = await Promise.resolve().then(() => require('bplist-parser'));
+-                return bplistParser.parseBuffer(resp.PairRecordData)[0];
++                return bplistParser.parseBuffer(pairRecordData)[0];
+             }
+             else {
+-                return plist.parse(resp.PairRecordData.toString()); // TODO: type guard
++                return plist.parse(pairRecordData.toString()); // TODO: type guard
+             }
+         }
+         else {
