@@ -51,7 +51,7 @@
 - 실제 DOCX, PDF, HTML, TXT 다운로드. DOCX는 OOXML 압축 컨테이너, PDF는 실제 PDF 페이지로 생성한다. **PDF 본문은 브라우저 글꼴로 그린 이미지이며 검색 가능한 텍스트 PDF는 아니다.**
 - 본문과 분할 컷이 달라지면 이전 컷 전달을 차단한다. 비동기 백업 읽기·다운로드·전달에 문서 수명과 요청 순서를 적용한다.
 
-`StudioAiSuperSuiteModal → StudioAiStoryboardDirectorSection → StudioWebtoonMasterPipelineCard → StudioCreatorPlusSuitePanel`이 실제 연결 경로다. 기존 문서 수명 컨텍스트의 documentKey와 로그인 사용자 ID를 조합해 스토리 범위를 정한다. 원고의 AI 도구 진입점에서는 기존 LiveCanvasBridge로 실제 원고에 전달한다. 캔버스 bridge가 없는 진입점에는 원고 전달 버튼을 표시하지 않는다.
+`StudioAiSuperSuiteModal → StudioAiStoryboardDirectorSection → StudioWebtoonMasterPipelineCard → StudioStoryWorkspace`가 실제 연결 경로다. 기존 문서 수명 컨텍스트의 documentKey와 로그인 사용자 ID를 조합해 스토리 범위를 정한다. 원고의 AI 도구 진입점에서는 기존 LiveCanvasBridge로 실제 원고에 전달한다. 캔버스 bridge가 없는 진입점에는 원고 전달 버튼을 표시하지 않는다.
 
 ### 스토리에서 실제 원고로 전달
 

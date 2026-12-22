@@ -78,3 +78,5 @@ REA(`reverse-engineer-anything`) 런타임 브라우저 시나리오 캡처(`cap
 | AI 창작 스튜디오 (스타일·캐릭터·장면·인페인팅·여백·웹소설·원고검증) | `apps/web/src/domains/creator/ai/ggumtoon-studio-suite.ts` | `StudioGgumtoonSuitePanel.tsx` (`StudioWebtoonMasterPipelineCard.tsx` 내장) | `apps/web/src/domains/creator/ai/__tests__/ggumtoon-suite.test.tsx` |
 | 말풍선 66종 · 한국어 40서체 · 클립 프레임 9종 · 60단계 히스토리 (`BubbleEditor`) | `apps/web/src/domains/creator/lettering/ggumtoon-bubble-editor-engine.ts` | `StudioGgumtoonBubbleEditorPanel.tsx` (`StudioBubbleToolPopoverBody.tsx` 내장) | `apps/web/src/domains/creator/lettering/__tests__/ggumtoon-bubble-editor.test.tsx` |
 | 플랫폼 경제 (이중 지갑·출석·기다무·공유 15꿈·뷰어·3.3% 정산·어드민 16모듈) | `apps/web/src/domains/creator/ai/ggumtoon-platform-economy.ts` | `StudioGgumtoonPlatformSubPanel.tsx` (`StudioGgumtoonSuitePanel.tsx` 내장) | `apps/web/src/domains/creator/ai/__tests__/ggumtoon-suite.test.tsx` |
+
+정정(2026-12-22, REA 20회차): 위 표의 AI 창작 스튜디오와 플랫폼 경제 화면(뒤에 `StudioSerialStudioSuitePanel.tsx`, `StudioSerialPlatformSubPanel.tsx`로 이름을 바꿈)과 두 엔진을 지웠다. 이미지를 만들지 않는 후보 자리, 손으로 적은 파일 이름 검사, 예시 숫자로만 계산하는 지갑·출석·정산이었다. 실제 AI로 동작하던 대본 초안 칸(`StudioSerialScriptDraftSection.tsx`)은 콘티 카드 맨 앞으로 옮겼다. 말풍선 편집기는 그대로다.

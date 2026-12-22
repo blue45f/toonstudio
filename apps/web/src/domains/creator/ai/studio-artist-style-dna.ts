@@ -2,14 +2,11 @@
  * studio-artist-style-dna.ts
  *
  * 화풍 바인딩(fal에서 학습한 LoRA 또는 내장 화풍 프롬프트 프리셋)에서 화풍 프롬프트 특성을 뽑고, 두 화풍을
- * 프롬프트 가중치로 섞고, 스토리보드 전 컷 프롬프트에 트리거 워드가 들어갔는지 점검한다. 모델을 부르거나
- * 이미지를 만들지 않는 순수 규칙 모듈이다(REA 12에서 키 없는 로컬 미리보기 그림 합성을 걷어 냈다).
+ * 프롬프트 가중치로 섞는다. 모델을 부르거나 이미지를 만들지 않는 순수 규칙 모듈이다(REA 12에서 키 없는 로컬
+ * 미리보기 그림 합성을 걷어 냈다).
  */
 
-import type {
-  StoryboardArtistStyleBinding,
-  StoryboardDirectingResult,
-} from "./studio-ai-storyboard-director";
+import type { StoryboardArtistStyleBinding } from "./studio-ai-storyboard-director";
 import {
   describeStudioArtistStyleTraits,
   STUDIO_ARTIST_LINE_WEIGHT_LABELS,
@@ -143,13 +140,11 @@ export interface ArtistStyleDnaProfile {
   readonly paletteMood: StudioArtistPaletteMood;
   readonly strokePressureCurve: ArtistStrokePressureCurve;
   readonly shadowLayering: ArtistShadowLayering;
-  readonly colorHarmonyRule: string;
   readonly recommendedLoraScale: number;
   readonly recommendedGuidanceScale: number;
   readonly recommendedSteps: number;
   readonly positiveStylePrompt: string;
   readonly stylePreservationNegativePrompt: string;
-  readonly genreCompatibility: Readonly<Record<string, number>>;
   readonly summaryKo: string;
 }
 
@@ -165,13 +160,6 @@ const SHADOW_LAYERING_BY_SHADING: Readonly<Record<StudioArtistShadingMode, Artis
   "soft-gradient": "soft-airbrush-gradient",
   hatching: "cross-hatch-screentone",
   painterly: "dimensional-painterly",
-};
-
-const COLOR_HARMONY_BY_MOOD: Readonly<Record<StudioArtistPaletteMood, string>> = {
-  vibrant: "고채도 K-웹툰 포인트 컬러 + 피부톤 웜/쿨 명확 대비",
-  pastel: "저채도 고명도 파스텔 하모니 + 역광 블룸 하이라이트",
-  monochrome: "먹색 농담 5단계 + 스크린톤 밀도 대비",
-  noir: "로우키 키아로스쿠로 암부 65% + 고대비 림라이트",
 };
 
 const NEGATIVE_PROMPT_BY_LINE: Readonly<Record<StudioArtistLineWeight, string>> = {
@@ -213,33 +201,6 @@ export function buildArtistStyleDnaProfile(
     "style drift, inconsistent brushwork, speech bubbles, readable text, watermark",
   ].join(", ");
 
-  const genreCompatibility: Record<string, number> = {
-    판타지:
-      75 +
-      (paletteMood === "vibrant" ? 15 : 0) +
-      (shadingMode === "painterly" || shadingMode === "cel" ? 8 : 0),
-    로맨스:
-      72 +
-      (lineWeight === "fine" ? 18 : 0) +
-      (paletteMood === "pastel" || shadingMode === "soft-gradient" ? 10 : 0),
-    로판:
-      74 +
-      (lineWeight === "fine" ? 14 : 0) +
-      (shadingMode === "soft-gradient" || shadingMode === "painterly" ? 12 : 0),
-    액션:
-      70 +
-      (lineWeight === "bold" || lineWeight === "brush" ? 20 : 0) +
-      (shadingMode === "cel" || shadingMode === "hatching" ? 10 : 0),
-    스릴러:
-      68 +
-      (paletteMood === "noir" || paletteMood === "monochrome" ? 22 : 0) +
-      (shadingMode === "hatching" ? 10 : 0),
-    일상:
-      76 +
-      (lineWeight === "balanced" || lineWeight === "fine" ? 12 : 0) +
-      (paletteMood === "pastel" || paletteMood === "vibrant" ? 10 : 0),
-  };
-
   const recommendedLoraScale =
     lineWeight === "brush" || paletteMood === "noir" ? 0.95 : lineWeight === "fine" ? 0.85 : 0.9;
   const recommendedGuidanceScale = shadingMode === "painterly" ? 4.0 : 3.5;
@@ -254,13 +215,11 @@ export function buildArtistStyleDnaProfile(
     paletteMood,
     strokePressureCurve: PRESSURE_CURVE_BY_LINE[lineWeight],
     shadowLayering: SHADOW_LAYERING_BY_SHADING[shadingMode],
-    colorHarmonyRule: COLOR_HARMONY_BY_MOOD[paletteMood],
     recommendedLoraScale,
     recommendedGuidanceScale,
     recommendedSteps,
     positiveStylePrompt,
     stylePreservationNegativePrompt,
-    genreCompatibility: Object.freeze(genreCompatibility),
     summaryKo: `${STUDIO_ARTIST_LINE_WEIGHT_LABELS[lineWeight]} · ${STUDIO_ARTIST_SHADING_MODE_LABELS[shadingMode]} · ${STUDIO_ARTIST_PALETTE_MOOD_LABELS[paletteMood]}`,
   });
 }
@@ -293,87 +252,6 @@ export function blendArtistStyleModels(
     lineWeight: primary.lineWeight ?? "balanced",
     shadingMode: secondary.shadingMode ?? primary.shadingMode ?? "cel",
     paletteMood: secondary.paletteMood ?? primary.paletteMood ?? "vibrant",
-  });
-}
-
-export interface StoryboardStyleConsistencyAudit {
-  readonly consistencyScore: number;
-  readonly artistStyleBound: boolean;
-  readonly triggerCoverageRatio: number;
-  readonly genreMatchScore: number;
-  readonly warnings: readonly string[];
-  readonly cutRecommendations: readonly string[];
-  readonly dnaProfile: ArtistStyleDnaProfile | null;
-}
-
-/**
- * 스토리보드 전체 컷에 작가 그림체 모델이 일관되게 적용되었는지 감사(audit)하고,
- * 화풍 흔들림(drift) 경고 및 컷별 보정 가이드를 반환한다.
- */
-export function auditStoryboardStyleConsistency(
-  result: StoryboardDirectingResult,
-  options: { readonly genre?: string } = {},
-): StoryboardStyleConsistencyAudit {
-  const style = result.appliedArtistStyle ?? null;
-  if (!style || result.cuts.length === 0) {
-    return Object.freeze({
-      consistencyScore: result.cuts.length === 0 ? 100 : 60,
-      artistStyleBound: Boolean(style),
-      triggerCoverageRatio: style ? 1 : 0,
-      genreMatchScore: 75,
-      warnings: style
-        ? []
-        : ["연결된 화풍이 없어 기본 웹툰 연출 프롬프트만 썼어요. 화풍을 연결하면 컷마다 같은 화풍 프롬프트가 들어가요."],
-      cutRecommendations: [],
-      dnaProfile: style ? buildArtistStyleDnaProfile(style) : null,
-    });
-  }
-
-  const dna = buildArtistStyleDnaProfile(style);
-  const trigger = style.triggerWord.trim();
-  const matchedCuts = result.cuts.filter((c) =>
-    (c.artistStylePrompt ?? "").includes(trigger),
-  ).length;
-  const triggerCoverageRatio = Number((matchedCuts / result.cuts.length).toFixed(2));
-  const genreKey = options.genre?.trim() || "판타지";
-  const genreMatchScore = dna.genreCompatibility[genreKey] ?? 82;
-
-  const warnings: string[] = [];
-  const cutRecommendations: string[] = [];
-
-  if (triggerCoverageRatio < 1) {
-    warnings.push("일부 컷 프롬프트에 작가 그림체 트리거 워드가 누락됐어요.");
-  }
-
-  const extremeCuts = result.cuts.filter((c) => c.shotScale === "extreme-close-up");
-  if (extremeCuts.length > 0 && dna.lineWeight === "bold") {
-    cutRecommendations.push(
-      `굵은 외곽선(${dna.artistLabel}) 화풍에서는 익스트림 클로즈업(컷 ${extremeCuts.map((c) => c.cutNumber).join(", ")})의 눈동자·속눈썹 내부 선 두께를 한 단계 줄여야 표정이 뭉개지지 않아요.`,
-    );
-  }
-  if (dna.paletteMood === "noir" || dna.paletteMood === "monochrome") {
-    cutRecommendations.push(
-      `${STUDIO_ARTIST_PALETTE_MOOD_LABELS[dna.paletteMood]} 화풍 특성상 말풍선 테두리와 어두운 배경이 섞이지 않도록 말풍선 외곽에 밝은 여백(halo)을 확보하세요.`,
-    );
-  } else {
-    cutRecommendations.push(
-      `${dna.artistLabel} 화풍의 ${dna.colorHarmonyRule} 규칙을 전 컷 공통 컬러 스크립트로 고정하세요.`,
-    );
-  }
-
-  const consistencyScore = Math.min(
-    100,
-    Math.round(triggerCoverageRatio * 65 + (genreMatchScore / 100) * 35),
-  );
-
-  return Object.freeze({
-    consistencyScore,
-    artistStyleBound: true,
-    triggerCoverageRatio,
-    genreMatchScore,
-    warnings: Object.freeze(warnings),
-    cutRecommendations: Object.freeze(cutRecommendations),
-    dnaProfile: dna,
   });
 }
 

@@ -8,27 +8,16 @@ import { CreatorEcosystemPage } from "../ecosystem/CreatorEcosystemPage";
 import { CreatorEcosystemWorkbench } from "../ecosystem/CreatorEcosystemWorkbench";
 import { loadCreatorEcosystemState } from "../ecosystem/creator-ecosystem-model";
 import { StudioAiSupportCenterChat } from "../support-chat-ai/StudioAiSupportCenterChat";
-import { StudioWebtoonProductionAssistPanel } from "./StudioWebtoonProductionAssistPanel";
 
 const {
-  runColorScriptMock,
   sendSupportChatMock,
   requestAutofillMock,
   completeAutomaticFreeTextMock,
 } = vi.hoisted(() => ({
-  runColorScriptMock: vi.fn(),
   sendSupportChatMock: vi.fn(),
   requestAutofillMock: vi.fn(),
   completeAutomaticFreeTextMock: vi.fn(),
 }));
-
-vi.mock("./assist/ai-webtoon-production-assist", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./assist/ai-webtoon-production-assist")>();
-  return {
-    ...actual,
-    runAssistColorScriptDirector: runColorScriptMock,
-  };
-});
 
 vi.mock("../support-chat-ai/support-ai-chat-client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../support-chat-ai/support-ai-chat-client")>();
@@ -50,68 +39,12 @@ vi.mock("../workspace/server-ai-client", async (importOriginal) => {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
-  runColorScriptMock.mockReset();
   sendSupportChatMock.mockReset();
   requestAutofillMock.mockReset();
   completeAutomaticFreeTextMock.mockReset();
 });
 
 describe("비편집기·프로덕션 보조 AI 비동기 경합·취소·대상 고정 가드 (E13 · P8 · P11)", () => {
-  it("E13 프로덕션 보조: 실행 중 취소와 대본 변경 시 낡은 컬러 스크립트 결과 무효화가 동작한다", async () => {
-    let capturedSignal: AbortSignal | undefined;
-    let resolveColor: ((value: unknown) => void) | null = null;
-    runColorScriptMock.mockImplementationOnce((_input, opts) => {
-      capturedSignal = opts?.signal;
-      return new Promise((resolve) => {
-        resolveColor = resolve;
-      });
-    });
-
-    const baseProps = {
-      scriptInput: "서연: 비 오는 밤이야.",
-      storyGenre: "미스터리",
-      coreConflict: "사라진 필름",
-      relationshipDynamic: "contract-allies" as const,
-      posePresetId: "pose-over-shoulder-confront" as const,
-      targetLocale: "ko" as const,
-      onApplyScript: vi.fn(),
-    };
-
-    const { rerender } = render(<StudioWebtoonProductionAssistPanel {...baseProps} />);
-    fireEvent.click(screen.getByTestId("production-assist-tab-color-script"));
-    fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
-
-    const cancelBtn = await screen.findByTestId("cancel-claude-production-assist-btn");
-    fireEvent.click(cancelBtn);
-    expect(capturedSignal?.aborted).toBe(true);
-
-    resolveColor!({
-      source: "claude-live",
-      model: "claude-live-mock",
-      emotionalTurningPointCutNumber: 1,
-      episodeArcColorSummaryKo: "취소된 늦은 컬러 응답",
-      cutDirectives: [],
-    });
-    await Promise.resolve();
-    expect(screen.queryByText("취소된 늦은 컬러 응답")).toBeNull();
-
-    // 성공 응답 후 scriptInput이 바뀌면 낡은 liveColor가 즉시 무효화된다
-    runColorScriptMock.mockResolvedValueOnce({
-      source: "claude-live",
-      model: "claude-live-mock",
-      emotionalTurningPointCutNumber: 1,
-      episodeArcColorSummaryKo: "1번 대본 전용 컬러 스크립트",
-      cutDirectives: [],
-    });
-    fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
-    await waitFor(() => {
-      expect(screen.getByText("1번 대본 전용 컬러 스크립트")).toBeTruthy();
-    });
-
-    rerender(<StudioWebtoonProductionAssistPanel {...baseProps} scriptInput="윤태오: 새 대본입니다." />);
-    expect(screen.queryByText("1번 대본 전용 컬러 스크립트")).toBeNull();
-  });
-
   it("P8 AI 고객센터: 전송 중 새 상담 초기화 시 AbortSignal이 중단되고 늦은 응답이 새 세션에 섞이지 않는다", async () => {
     let chatSignal: AbortSignal | undefined;
     let resolveChat: ((value: unknown) => void) | null = null;

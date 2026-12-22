@@ -6,7 +6,9 @@
  */
 import type { Dispatch, SetStateAction } from "react";
 
-import type { StoryboardDirectingResult } from "./studio-ai-storyboard-director";
+import { CUT_CAMERA_ANGLE_LABELS, CUT_EMOTION_LABELS, CUT_SHOT_SCALE_LABELS } from "../assistant/webtoon-cut-vocabulary";
+import { readScriptCuts } from "./assist/script-cut-lines";
+import { readCutLines, type StoryboardCutLine, type StoryboardDirectingResult } from "./studio-ai-storyboard-director";
 import type { AiSuperSuiteTab } from "./studio-ai-super-suite-options";
 
 export interface SuperSuiteChainAction {
@@ -127,8 +129,9 @@ export function buildSuperSuiteChainActions(
         label: "콘티 대사를 감정 말풍선 매처로 넘기기",
         targetTab: "emotion-bubble",
         onTrigger: () => {
-          const quoted = /["“]([^"”]+)["”]/u.exec(scriptInput);
-          const firstLine = scriptInput.split(/\n+/u).map((l) => l.trim()).find(Boolean) ?? "";
+          const cuts = readScriptCuts(scriptInput);
+          const quoted = /["“]([^"”]+)["”]/u.exec(cuts.join("\n"));
+          const firstLine = cuts[0] ?? "";
           const nextLine = (quoted?.[1] ?? firstLine).trim();
           if (nextLine) setTestDialogue(nextLine);
           setActiveTab("emotion-bubble");
@@ -171,7 +174,18 @@ export function buildSuperSuiteChainActions(
 export function formatStoryboardDirectionMarkdown(
   result: StoryboardDirectingResult,
   genre: string,
+  translation?: { readonly language: string; readonly translated: ReadonlyMap<string, string> },
 ): string {
+  /** 번역해 둔 줄이면 원문 바로 아래에 번역도 적는다. */
+  const formatLine = ({ kind, text, speaker }: StoryboardCutLine) => {
+    const label = kind === "dialogue" ? "대사" : "나레이션";
+    const wrap = (line: string) => (kind === "dialogue" ? `"${line}"` : `(${line})`);
+    const translated = translation?.translated.get(text);
+    return [
+      `- ${label}${speaker ? `(${speaker})` : ""}: ${wrap(text)}`,
+      ...(translation && translated ? [`- ${label} 번역(${translation.language}): ${wrap(translated)}`] : []),
+    ];
+  };
   const header = [
     `# 웹툰 세로 스크롤 콘티 연출표${genre ? ` (${genre})` : ""}`,
     "",
@@ -180,14 +194,14 @@ export function formatStoryboardDirectionMarkdown(
     "",
   ];
   const body = result.cuts.flatMap((cut) => [
-    `## 컷 #${cut.cutNumber} — ${cut.shotScale} · ${cut.cameraAngle} (${cut.emotion})`,
+    `## 컷 #${cut.cutNumber} — ${CUT_SHOT_SCALE_LABELS[cut.shotScale].ko} · ${CUT_CAMERA_ANGLE_LABELS[cut.cameraAngle].ko} (${CUT_EMOTION_LABELS[cut.emotion].ko})`,
     `- 장면 연출: ${cut.summary}`,
-    ...(cut.dialogue ? [`- 대사: "${cut.dialogue}"`] : []),
-    ...(cut.narration ? [`- 나레이션: (${cut.narration})`] : []),
+    ...readCutLines(cut).flatMap(formatLine),
     ...(cut.suggestedSfx ? [`- 추천 효과음: ${cut.suggestedSfx}`] : []),
-    `- 하단 스크롤 호흡 여백: ${cut.scrollGapAfterPx ?? 100}px`,
+    `- 하단 스크롤 호흡 여백: ${cut.scrollGapAfterPx}px`,
     `- 작화/배경 프롬프트: \`${cut.artistStylePrompt ?? cut.backgroundPrompt}\``,
     "",
   ]);
-  return [...header, ...body].join("\n").trim();
+  const notes = result.notes.length > 0 ? ["## 작업 메모", ...result.notes.map((note) => `- ${note}`)] : [];
+  return [...header, ...body, ...notes].join("\n").trim();
 }

@@ -52,3 +52,5 @@ REA(`reverse-engineer-anything`) 런타임 브라우저 시나리오 캡처, 스
 | `TD` · `3dasset` | `apps/web/src/domains/creator/scene-3d/studio-3d-tooning-plus-suite.ts` | `StudioTooning3DStudioInspectorPanel.tsx` (`StudioBg3dShaperTooningStudioPanel.tsx` 내장) | `apps/web/src/domains/creator/scene-3d/__tests__/studio-3d-tooning-plus-suite.test.tsx` |
 | `ED` · `MG` | `apps/web/src/domains/creator/lettering/studio-tooning-editor-magic-suite.ts` | `StudioTooningEditorBubbleCharacterPanel.tsx` (`StudioBubbleToolPopoverBody.tsx` 내장) & `StudioTooningPlusSuitePanel.tsx` | `apps/web/src/domains/creator/lettering/__tests__/studio-tooning-editor-magic-suite.test.tsx` |
 | `DV` · `TB` | `apps/web/src/domains/creator/ai/tooning-deev-toonbe-suite.ts` | `StudioTooningPlusSuitePanel.tsx` | `apps/web/src/domains/creator/ai/__tests__/tooning-plus-suite.test.tsx` |
+
+정정(2026-12-22, REA 20회차): `StudioTooningPlusSuitePanel.tsx`(뒤에 `StudioCreatorPlusSuitePanel.tsx`로 이름을 바꿈)의 `ED`·`MG`, `DV`, `TB` 탭과 `DV`·`TB` 엔진을 지웠다. 골라도 결과가 쓰이지 않았고, 없는 원고 파일 두 개를 «규격 통과»로 보였다. 이야기 편집기(`TG`)는 콘티 카드의 «이야기 쓰기»로 남아 있다. 캐릭터와 나누는 대화는 `/character-chat`이, 플랫폼 규격 점검은 원고 내보내기의 점검 카드가 맡는다. 말풍선과 스마트 캐릭터 화면은 그대로다.

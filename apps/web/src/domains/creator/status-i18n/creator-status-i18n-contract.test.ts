@@ -80,9 +80,8 @@ import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n
  * CharacterOutputSizeControls·use-character-output-size-issue 3파일. 표시 정본은 useBilingual 쌍이다.
  * 19차 등록 (REA 12 화풍 학습 정직화, 2026-12-03): ai/StudioAiLoraKeylessRoutes 1파일.
  * 표시 정본은 studio.loraStyle.* (ai/studio-lora-style-i18n 등록) 키(studio-lora-style-i18n 계약과 짝).
- * 20차 등록 (REA 12 후속 제작 보조 템플릿 정직화, 2026-12-03): ai/StudioProductionAssistWardrobeWeatherTabs·
- * StudioStoryboardBorderGripStrip·StudioWebtoonProductionAssistPanel(실시간 감수 실패 알림) 3파일.
- * 표시 정본은 studio.productionAssist.* (ai/studio-production-assist-i18n 등록) 키(studio-production-assist-i18n 계약과 짝).
+ * 20차 등록 (REA 12 후속 제작 보조 템플릿 정직화, 2026-12-03): 2파일. 기본 템플릿 탭을 연재 점검으로 바꾸며
+ * 두 파일의 상태 문구가 사라져, 연재 점검이 상태 문구를 띄우는 ai/StudioEpisodeAiPanel을 대신 등록했다(2026-12-22).
  * 21차 등록 (REA 15 모션 웹툰 키 없는 오디오 전사, 2026-12-03): motion-webtoon/MotionWebtoonTranscriptionSection·
  * MotionWebtoonGroqTranscriptionBlock·on-device-asr/MotionWebtoonOnDeviceTranscription·
  * on-device-asr/useMotionWebtoonOnDeviceTranscription 4파일.
@@ -182,9 +181,7 @@ const GUARDED_FILES = [
   "ai/StudioAiGenerationQueuePanel.tsx",
   "ai/StudioAiGenerationQueueGateway.tsx",
   "ai/StudioAiLoraKeylessRoutes.tsx",
-  "ai/StudioProductionAssistWardrobeWeatherTabs.tsx",
-  "ai/StudioStoryboardBorderGripStrip.tsx",
-  "ai/StudioWebtoonProductionAssistPanel.tsx",
+  "ai/StudioEpisodeAiPanel.tsx",
   "ai/StudioAssistResultSource.tsx",
   "ai/StudioOneClickDirectionBar.tsx",
   "StudioFileControlCenter.tsx",

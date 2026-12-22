@@ -1,3 +1,5 @@
+import { CANVAS_MIN_GUTTER_PX, CANVAS_SCENE_TRANSITION_PX } from "../assistant/webtoon-scroll-pacing-simulator";
+
 export type StudioStoryBeatKind = "setup" | "dialogue" | "action" | "reaction" | "reveal" | "transition";
 export type StudioShotSize = "extreme-wide" | "wide" | "medium" | "close-up" | "extreme-close-up";
 
@@ -77,6 +79,16 @@ function shotHeight(kind: StudioStoryBeatKind): number {
   return 680;
 }
 
+/**
+ * 컷 아래 여백(가로 800px 원고 기준). 최소값과 장면 전환 값은 WEBTOON CANVAS 제작 안내서에서 왔고,
+ * 그 사이의 300px과 400px은 출처 없는 어림값이다.
+ */
+export function studioCutGapPx(kind: StudioStoryBeatKind, changesSceneNext: boolean): number {
+  if (changesSceneNext) return CANVAS_SCENE_TRANSITION_PX.min;
+  if (kind === "action") return CANVAS_MIN_GUTTER_PX;
+  return kind === "reveal" ? 400 : 300;
+}
+
 export function planStudioStoryboard(
   beats: readonly StudioStoryBeat[],
 ): StudioStoryboardPlan {
@@ -115,10 +127,7 @@ export function planStudioStoryboard(
       warnings.push(`character-missing:${beat.id}`);
     }
     const next = ordered[index + 1];
-    const sceneBreak = next !== undefined && next.sceneId !== beat.sceneId;
-    const scrollGapAfterPx = sceneBreak
-      ? 240
-      : beat.kind === "reveal" ? 180 : beat.kind === "action" ? 60 : 100;
+    const changesSceneNext = next !== undefined && (next.sceneId !== beat.sceneId || next.kind === "transition");
     return Object.freeze({
       id: `shot:${beat.id}`,
       beatId: beat.id,
@@ -129,7 +138,7 @@ export function planStudioStoryboard(
       camera: CAMERA_BY_KIND[beat.kind],
       composition: beat.characterIds.length > 1 ? "multi-character readable staging" : "single focal subject",
       reserveDialogueAreaRatio: dialogueRatio(beat.dialogue),
-      scrollGapAfterPx,
+      scrollGapAfterPx: studioCutGapPx(beat.kind, changesSceneNext),
       estimatedHeightPx: shotHeight(beat.kind),
     });
   });

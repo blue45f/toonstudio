@@ -31,6 +31,7 @@ function renderDirector() {
       idPrefix="director-test"
       scriptInput={"주인공: 여기서 끝낼 수는 없어.\n조력자: 봉인이 풀리고 있어!"}
       onScriptInputChange={() => {}}
+      onApplyScript={() => {}}
       statusForCopy={() => null}
       onCopy={() => {}}
     />,
