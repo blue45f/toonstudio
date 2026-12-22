@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib/utils";
 
 import { MoreMenu } from "./MoreMenu";
 import type { MoreItem } from "./MoreMenu";
+import { PageExtrasDock } from "./PageExtras";
 import { SceneAction } from "./SceneAction";
 import type { SceneActionSpec } from "./SceneAction";
 import { ScenePanel } from "./ScenePanel";
@@ -29,7 +30,7 @@ export interface SceneHeadProps {
   readonly className?: string;
 }
 
-/** 쪽 머리: 장면 한 장, 제목 하나, 할 일 하나. 나머지는 더보기에 있다. */
+/** 쪽 머리: 장면 한 장, 제목 하나, 할 일 하나. 나머지 할 일은 더보기에, 소개·소리·숫자는 그림 귀퉁이 단추에 있다. */
 export function SceneHead({
   scene, title, action, more, moreLabel = "⋯", size = "hero", priority = true, titleId, children, corner, className,
 }: SceneHeadProps) {
@@ -45,6 +46,7 @@ export function SceneHead({
           <MoreMenu label={moreLabel} items={more} icon={MoreHorizontal} className="scene-head__more" />
         ) : null}
       </div>
+      <PageExtrasDock />
     </header>
   );
 }

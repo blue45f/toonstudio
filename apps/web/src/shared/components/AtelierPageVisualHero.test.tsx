@@ -1,15 +1,23 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { AtelierPageVisualHero } from "./AtelierPageVisualHero";
+import { SceneHead } from "./scene/SceneHead";
+import { SCENES } from "./scene/scene-media";
+
+const PICTURE = {
+  imageSrc: "/brand/atelier-page-heroes/hero-studio-manual.webp",
+  imageAlt: "펼친 설명서 일러스트",
+} as const;
+
+afterEach(cleanup);
 
 describe("AtelierPageVisualHero", () => {
-  it("renders a 16:9 framed visual, headline, subtitle, and at most 3 data chips", () => {
+  it("장면 한 장만 보이고, 제목·설명·숫자는 귀퉁이 단추 안에 있다", () => {
     render(
       <AtelierPageVisualHero
-        imageSrc="/brand/atelier-page-heroes/hero-team-workspace.webp"
-        imageAlt="따뜻한 자연광이 드는 팀 웹툰 작업실 일러스트"
+        {...PICTURE}
         eyebrow="협업 작업실"
         title="함께 마감하는 팀 작업실"
         subtitle="역할·초대·진행 상태를 한 화면에서 확인해요."
@@ -22,22 +30,59 @@ describe("AtelierPageVisualHero", () => {
       />,
     );
 
-    const img = screen.getByRole("img", { name: "따뜻한 자연광이 드는 팀 웹툰 작업실 일러스트" });
-    expect(img.getAttribute("src")).toBe("/brand/atelier-page-heroes/hero-team-workspace.webp");
-    expect(screen.getByRole("heading", { name: "함께 마감하는 팀 작업실" })).toBeTruthy();
-    expect(screen.getByText("역할·초대·진행 상태를 한 화면에서 확인해요.")).toBeTruthy();
+    const card = screen.getByTestId("atelier-page-visual-hero");
+    const scene = within(card).getByRole("img", { name: SCENES.guide.ko });
+    expect(scene.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/guide.webp");
+
+    const panel = card.querySelector<HTMLElement>("[data-page-extras-panel]");
+    expect(panel?.dataset.open).toBe("false");
+    fireEvent.click(within(card).getByRole("button", { name: "소개·소리·숫자" }));
+    expect(panel?.dataset.open).toBe("true");
+    expect(panel?.contains(screen.getByRole("heading", { name: "함께 마감하는 팀 작업실" }))).toBe(true);
+    expect(panel?.contains(screen.getByText("역할·초대·진행 상태를 한 화면에서 확인해요."))).toBe(true);
     expect(screen.queryByText("초과분")).toBeNull();
   });
 
-  it("keeps optional prose inside a collapsed details disclosure until opened", () => {
+  it("바로 할 일은 접지 않고, 딸린 일만 단추 안에 둔다", () => {
     render(
       <AtelierPageVisualHero
-        imageSrc="/brand/atelier-page-heroes/hero-webtoon-process.webp"
-        imageAlt="웹툰 제작 6단계 작업대 일러스트"
-        title="콘티부터 출고까지"
-        subtitle="핵심 제작 단계를 차례로 따라가요."
-        disclosureLabel="자세한 안내 보기"
-        disclosureCount={2}
+        {...PICTURE} title="사용량" subtitle="이번 달 쓴 만큼 보여요."
+        primaryAction={<button type="button">로그인</button>}
+        actions={<button type="button">링크 복사</button>}
+      />,
+    );
+    const panel = document.querySelector("[data-page-extras-panel]");
+    expect(panel?.contains(screen.getByRole("button", { name: "로그인" }))).toBe(false);
+    expect(panel?.contains(screen.getByRole("button", { name: "링크 복사" }))).toBe(true);
+  });
+
+  it("쪽 머리가 있으면 그림을 되풀이하지 않고 그 단추 안으로 들어가되, 바로 할 일은 제자리에 남는다", () => {
+    render(
+      <>
+        <SceneHead scene="shells" title="포인트" />
+        <main>
+          <AtelierPageVisualHero
+            {...PICTURE} title="사용량" subtitle="이번 달 쓴 만큼 보여요."
+            primaryAction={<button type="button">로그인</button>}
+          />
+        </main>
+      </>,
+    );
+    expect(document.querySelectorAll(".scene-panel")).toHaveLength(1);
+    expect(document.querySelector("[data-page-extras-panel]")?.contains(screen.getByTestId("atelier-page-visual-hero"))).toBe(true);
+    expect(screen.getByRole("main").contains(screen.getByRole("button", { name: "로그인" }))).toBe(true);
+  });
+
+  it("짝지은 장면이 없는 그림은 받은 그대로 보인다", () => {
+    render(<AtelierPageVisualHero imageSrc="/brand/seller-booth.webp" imageAlt="판매 좌판" title="판매" subtitle="올려 봐요." />);
+    expect(screen.getByRole("img", { name: "판매 좌판" }).getAttribute("src")).toBe("/brand/seller-booth.webp");
+  });
+
+  it("긴 안내는 누르기 전까지 접혀 있다", () => {
+    render(
+      <AtelierPageVisualHero
+        {...PICTURE} title="콘티부터 출고까지" subtitle="핵심 제작 단계를 차례로 따라가요."
+        disclosureLabel="자세한 안내 보기" disclosureCount={2}
       >
         <p>세부 설명 본문</p>
       </AtelierPageVisualHero>,

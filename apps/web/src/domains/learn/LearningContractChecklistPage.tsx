@@ -134,7 +134,7 @@ export function LearningContractChecklistPage() {
           label: bt(chip.labelKo, chip.labelEn),
           value: bt(chip.valueKo, chip.valueEn),
         }))}
-        actions={
+        primaryAction={
           <Link
             className={buttonClass({
               variant: "outline",

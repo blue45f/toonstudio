@@ -177,7 +177,7 @@ function CreatorMembershipPageContent({
             { label: pickLang("용도", "Purpose"), value: pickLang("팬 후원", "Fan support") },
             { label: pickLang("정기 수익", "Recurring"), value: pickLang("월 단위", "Monthly") },
           ]}
-          actions={
+          primaryAction={
             <button
               type="button"
               onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "creator-membership", mode: "login" })}

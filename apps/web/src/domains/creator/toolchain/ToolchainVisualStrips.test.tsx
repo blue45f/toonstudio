@@ -31,7 +31,7 @@ describe("ToolchainVisualHeroStrip & McpAutomationVisualStrip", () => {
     const { container } = render(<ToolchainVisualHeroStrip />);
 
     const hero = screen.getByTestId("toolchain-visual-hero-strip");
-    expect(hero.querySelector('img[src="/brand/atelier-page-heroes/hero-studio-toolchain.webp"]')).toBeTruthy();
+    expect(hero.querySelector('img[src="/brand/ink-tide/scenes/engine.webp"]')).toBeTruthy();
     expect(hero.querySelector('img[src="/brand/gemini-ultra-studio-craft/craft-mcp-automation-loom.webp"]')).toBeTruthy();
     expect(container.querySelectorAll("audio")).toHaveLength(0);
 
@@ -57,7 +57,7 @@ describe("ToolchainVisualHeroStrip & McpAutomationVisualStrip", () => {
     const { container } = render(<McpAutomationVisualStrip />);
 
     const hero = screen.getByTestId("mcp-automation-visual-strip");
-    expect(hero.querySelector('img[src="/brand/atelier-page-heroes/hero-studio-mcp.webp"]')).toBeTruthy();
+    expect(hero.querySelector('img[src="/brand/ink-tide/scenes/engine.webp"]')).toBeTruthy();
     expect(hero.querySelector('img[src="/brand/gemini-ultra-studio-craft/craft-mcp-automation-loom.webp"]')).toBeTruthy();
     expect(container.querySelectorAll("audio")).toHaveLength(0);
 

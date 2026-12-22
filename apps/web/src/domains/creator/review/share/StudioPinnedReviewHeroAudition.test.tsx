@@ -27,7 +27,7 @@ describe("StudioPinnedReviewHeroAudition", () => {
 
     const hero = screen.getByTestId("hero-pinned-review");
     expect(hero.querySelector("img")?.getAttribute("src")).toBe(
-      "/brand/atelier-page-heroes/hero-pinned-review.webp",
+      "/brand/ink-tide/scenes/note.webp",
     );
     expect(container.querySelector("h1")).toBeNull();
     expect(container.querySelector("audio")).toBeNull();

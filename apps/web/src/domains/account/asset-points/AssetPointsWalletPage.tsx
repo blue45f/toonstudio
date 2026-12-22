@@ -154,7 +154,7 @@ export function AssetPointsWalletPage() {
               { label: t("유효기간", "Validity"), value: t("365일", "365d") },
               { label: t("적립 경로", "Earn rules"), value: `${liveRules.length}${t("종", "")}` },
             ]}
-            actions={
+            primaryAction={
               <button
                 type="button"
                 onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "asset-points-wallet", mode: "login" })}

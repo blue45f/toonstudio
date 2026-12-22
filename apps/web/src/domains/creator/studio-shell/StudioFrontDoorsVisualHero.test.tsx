@@ -59,7 +59,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
 
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-brush-lab");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-page-heroes/hero-brush-lab.webp");
+    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/brushes.webp");
     expect(hero.querySelector("details")?.hasAttribute("open")).toBe(false);
     expect(container.querySelector('img[src="/brand/gemini-ultra-audiovisual/av-brush-pigment.webp"]')).not.toBeNull();
     expect(container.querySelector("video")).toBeNull();
@@ -91,7 +91,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
 
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-studio-templates");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-page-heroes/hero-studio-templates.webp");
+    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/panel.webp");
     expect(hero.querySelector("details")?.hasAttribute("open")).toBe(false);
     expect(screen.getByTestId("studio-templates-design-workbench-disclosure").hasAttribute("open")).toBe(false);
     expect(container.querySelector("video")).toBeNull();
@@ -135,7 +135,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
     );
     expect(custom.container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-studio-new");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-page-heroes/hero-studio-new.webp");
+    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/panel.webp");
     expect(custom.container.querySelector("audio")).toBeNull();
 
     fireEvent.click(screen.getByTestId("studio-custom-mood-romance"));
@@ -165,7 +165,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
 
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-studio-asset-hub");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-page-heroes/hero-studio-asset-hub.webp");
+    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/drawer.webp");
     expect(hero.querySelector("details")?.hasAttribute("open")).toBe(false);
     expect(container.querySelector("audio")).toBeNull();
 
@@ -202,7 +202,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
 
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-character-sculpt");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-page-heroes/hero-character-sculpt.webp");
+    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/figure.webp");
     expect(container.querySelector("video")).toBeNull();
     expect(container.querySelector("audio")).toBeNull();
 
@@ -237,7 +237,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector('img[src*="/images/"]')).toBeNull();
     const hero = screen.getByTestId("hero-character-onboarding");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-page-heroes/hero-character-onboarding.webp");
+    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/alive.webp");
     expect(container.querySelector("audio")).toBeNull();
 
     fireEvent.click(screen.getByTestId("onboarding-art-style-pastel"));

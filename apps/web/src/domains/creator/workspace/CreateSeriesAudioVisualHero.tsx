@@ -8,6 +8,7 @@ import {
   type StudioAudiovisualPreset,
 } from "@/shared/audio/studio-audiovisual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -97,141 +98,143 @@ export function CreateSeriesAudioVisualHero({
         {disclosureBody}
       </AtelierPageVisualHero>
 
-      <section
-        data-testid="series-sound-audition-strip"
-        aria-label={t("시리즈 사운드 무드 및 연출 스터디 미리듣기", "Series sound mood and motion study audition")}
-        className="rounded-2xl border border-line bg-card p-3.5 sm:p-4 [word-break:keep-all]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
-            <span className="text-xs font-bold text-fg">
-              {t("연재 사운드 무드 오디션", "Series mood soundtrack audition")}
-            </span>
-            <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
-              {artworkTag} · {presetBadge}
-            </span>
-          </div>
+      <PageExtra>
+        <section
+          data-testid="series-sound-audition-strip"
+          aria-label={t("시리즈 사운드 무드 및 연출 스터디 미리듣기", "Series sound mood and motion study audition")}
+          className="rounded-2xl border border-line bg-card p-3.5 sm:p-4 [word-break:keep-all]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Headphones size={15} className="shrink-0 text-accent" aria-hidden="true" />
+              <span className="text-xs font-bold text-fg">
+                {t("연재 사운드 무드 오디션", "Series mood soundtrack audition")}
+              </span>
+              <span className="rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
+                {artworkTag} · {presetBadge}
+              </span>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <AudioSpectrumMeter
-              active={audioOpen || videoOpen}
-              mode="ost"
-              size="compact"
-              bars={6}
-              bpm={112}
-            />
-            <button
-              type="button"
-              data-testid="series-audition-audio-btn"
-              aria-pressed={audioOpen}
-              onClick={() => setAudioOpen((prev) => !prev)}
-              className={cn(
-                PILL_BTN,
-                audioOpen
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent",
-              )}
-            >
-              {audioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-              {audioOpen ? t("오디오 닫기", "Close audio") : t("배경음 미리듣기", "Audition BGM")}
-            </button>
-            {activePreset.videoSrc ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <AudioSpectrumMeter
+                active={audioOpen || videoOpen}
+                mode="ost"
+                size="compact"
+                bars={6}
+                bpm={112}
+              />
               <button
                 type="button"
-                data-testid="series-audition-video-btn"
-                aria-pressed={videoOpen}
-                onClick={() => setVideoOpen((prev) => !prev)}
+                data-testid="series-audition-audio-btn"
+                aria-pressed={audioOpen}
+                onClick={() => setAudioOpen((prev) => !prev)}
                 className={cn(
                   PILL_BTN,
-                  videoOpen
+                  audioOpen
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent",
                 )}
               >
-                {videoOpen ? <X size={13} aria-hidden="true" /> : <Film size={13} aria-hidden="true" />}
-                {videoOpen ? t("영상 닫기", "Close study") : t("무드 영상 보기", "Watch mood study")}
+                {audioOpen ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
+                {audioOpen ? t("오디오 닫기", "Close audio") : t("배경음 미리듣기", "Audition BGM")}
               </button>
-            ) : null}
+              {activePreset.videoSrc ? (
+                <button
+                  type="button"
+                  data-testid="series-audition-video-btn"
+                  aria-pressed={videoOpen}
+                  onClick={() => setVideoOpen((prev) => !prev)}
+                  className={cn(
+                    PILL_BTN,
+                    videoOpen
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent",
+                  )}
+                >
+                  {videoOpen ? <X size={13} aria-hidden="true" /> : <Film size={13} aria-hidden="true" />}
+                  {videoOpen ? t("영상 닫기", "Close study") : t("무드 영상 보기", "Watch mood study")}
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
 
-        <div
-          role="group"
-          aria-label={t("시리즈 배경음 분위기 선택", "Select series soundtrack mood")}
-          className="mt-2.5 flex flex-wrap gap-2"
-        >
-          {SERIES_PRESETS.map((preset) => {
-            const active = preset.id === activePreset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                data-testid={`series-mood-preset-${preset.id}`}
-                aria-pressed={active}
-                onClick={() => handleSelectPreset(preset.id)}
-                className={cn(
-                  PILL_BTN,
-                  active
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line bg-panel text-fg-2 hover:border-accent/50 hover:text-fg",
-                )}
+          <div
+            role="group"
+            aria-label={t("시리즈 배경음 분위기 선택", "Select series soundtrack mood")}
+            className="mt-2.5 flex flex-wrap gap-2"
+          >
+            {SERIES_PRESETS.map((preset) => {
+              const active = preset.id === activePreset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  data-testid={`series-mood-preset-${preset.id}`}
+                  aria-pressed={active}
+                  onClick={() => handleSelectPreset(preset.id)}
+                  className={cn(
+                    PILL_BTN,
+                    active
+                      ? "border-accent bg-accent-soft text-accent"
+                      : "border-line bg-panel text-fg-2 hover:border-accent/50 hover:text-fg",
+                  )}
+                >
+                  {isKo ? preset.titleKo : preset.titleEn}
+                </button>
+              );
+            })}
+          </div>
+
+          {audioOpen ? (
+            <div data-testid="series-audition-audio-slot" className="mt-3 rounded-xl border border-accent/40 bg-panel p-3">
+              <span className="mb-2 block text-xs font-semibold text-fg">
+                {presetAudioLabel} · {activePreset.loudnessLufs} LUFS
+              </span>
+              <audio
+                key={activePreset.id}
+                data-testid="series-audition-audio"
+                controls
+                preload="none"
+                src={activePreset.audioSrc}
+                aria-label={presetAudioLabel}
+                className="w-full"
               >
-                {isKo ? preset.titleKo : preset.titleEn}
-              </button>
-            );
-          })}
-        </div>
+                <track
+                  kind="captions"
+                  src={buildSeriesCaptionVtt(presetTitle, artworkCaption)}
+                  srcLang={isKo ? "ko" : "en"}
+                  label={t("자막", "Captions")}
+                  default
+                />
+              </audio>
+            </div>
+          ) : null}
 
-        {audioOpen ? (
-          <div data-testid="series-audition-audio-slot" className="mt-3 rounded-xl border border-accent/40 bg-panel p-3">
-            <span className="mb-2 block text-xs font-semibold text-fg">
-              {presetAudioLabel} · {activePreset.loudnessLufs} LUFS
-            </span>
-            <audio
-              key={activePreset.id}
-              data-testid="series-audition-audio"
-              controls
-              preload="none"
-              src={activePreset.audioSrc}
-              aria-label={presetAudioLabel}
-              className="w-full"
-            >
-              <track
-                kind="captions"
-                src={buildSeriesCaptionVtt(presetTitle, artworkCaption)}
-                srcLang={isKo ? "ko" : "en"}
-                label={t("자막", "Captions")}
-                default
-              />
-            </audio>
-          </div>
-        ) : null}
-
-        {videoOpen && activePreset.videoSrc ? (
-          <div data-testid="series-audition-video-slot" className="mt-3 overflow-hidden rounded-xl border border-accent/40 bg-panel p-2">
-            <video
-              key={activePreset.id}
-              data-testid="series-audition-video"
-              controls
-              preload="none"
-              playsInline
-              poster={activePreset.videoPoster}
-              src={activePreset.videoSrc}
-              aria-label={`${presetTitle} ${t("무드 스터디 영상", "mood study video")}`}
-              className="aspect-video w-full rounded-lg object-cover"
-            >
-              <track
-                kind="captions"
-                src={buildSeriesCaptionVtt(presetTitle, artworkCaption)}
-                srcLang={isKo ? "ko" : "en"}
-                label={t("자막", "Captions")}
-                default
-              />
-            </video>
-          </div>
-        ) : null}
-      </section>
+          {videoOpen && activePreset.videoSrc ? (
+            <div data-testid="series-audition-video-slot" className="mt-3 overflow-hidden rounded-xl border border-accent/40 bg-panel p-2">
+              <video
+                key={activePreset.id}
+                data-testid="series-audition-video"
+                controls
+                preload="none"
+                playsInline
+                poster={activePreset.videoPoster}
+                src={activePreset.videoSrc}
+                aria-label={`${presetTitle} ${t("무드 스터디 영상", "mood study video")}`}
+                className="aspect-video w-full rounded-lg object-cover"
+              >
+                <track
+                  kind="captions"
+                  src={buildSeriesCaptionVtt(presetTitle, artworkCaption)}
+                  srcLang={isKo ? "ko" : "en"}
+                  label={t("자막", "Captions")}
+                  default
+                />
+              </video>
+            </div>
+          ) : null}
+        </section>
+      </PageExtra>
     </div>
   );
 }

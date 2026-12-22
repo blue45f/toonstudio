@@ -2,6 +2,7 @@ import { Film, Pause, Volume2 } from "lucide-react";
 import { useState } from "react";
 
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
 import { useI18n } from "@/shared/lib/i18n";
@@ -150,138 +151,140 @@ export function CharacterSculptCraftHeroStrip() {
           </p>
         </AtelierPageVisualHero>
 
-        <section
-          aria-label={bt("캐릭터 아키타입 프리셋과 3D 턴테이블·보이스 미리보기", "Character archetype presets, turnaround video, and voice audition")}
-          className="grid gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-bold text-fg">
-              {bt("6종 캐릭터 아키타입 · Live Ink 공정 미리보기", "6 Character archetypes & Live Ink craft preview")}
-            </span>
-            <span className="rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-xs text-accent tabular-nums">
-              {activeRatio}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {ARCHETYPE_PRESETS.map((preset) => {
-              const selected = preset.id === active.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  data-testid={`sculpt-archetype-${preset.id}`}
-                  aria-pressed={selected}
-                  onClick={() => setSelectedId(preset.id)}
-                  className={`flex min-h-11 flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                    selected
-                      ? "border-accent bg-accent-soft/45 text-fg"
-                      : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
-                  }`}
-                >
-                  <strong className="truncate text-xs font-bold text-fg">{bt(preset.labelKo, preset.labelEn)}</strong>
-                  <span className="mt-0.5 truncate text-xs text-fg-3">{bt(preset.ratioKo, preset.ratioEn)}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <ol
-            aria-label={bt("3D에서 Live Ink까지 4단계", "Four stages from 3D to Live Ink")}
-            className="grid grid-cols-2 gap-2 lg:grid-cols-4"
+        <PageExtra>
+          <section
+            aria-label={bt("캐릭터 아키타입 프리셋과 3D 턴테이블·보이스 미리보기", "Character archetype presets, turnaround video, and voice audition")}
+            className="grid gap-3 rounded-2xl border border-line bg-card p-3 sm:p-4"
           >
-            {LIVE_INK_STAGES.map((stage) => (
-              <li key={stage.step} className="flex items-center gap-2 rounded-xl border border-line/80 bg-panel px-3 py-2 text-xs">
-                <span className="font-mono font-bold text-accent tabular-nums">{stage.step}</span>
-                <span className="min-w-0 font-semibold text-fg">{bt(stage.ko, stage.en)}</span>
-              </li>
-            ))}
-          </ol>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
-            <span className="text-xs text-fg-2">
-              <strong className="text-fg">{activeLabel}</strong>
-              {" · "}
-              {activeInkNote}
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="sculpt-turnaround-video-toggle"
-                aria-pressed={videoOpen}
-                onClick={() => setVideoOpen((prev) => !prev)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {videoOpen ? <Pause size={14} aria-hidden="true" /> : <Film size={14} aria-hidden="true" />}
-                <span>
-                  {videoOpen
-                    ? bt("턴테이블 클립 닫기", "Hide turnaround clip")
-                    : bt("3D 턴테이블 클립 보기", "Watch 3D turnaround")}
-                </span>
-              </button>
-              <button
-                type="button"
-                data-testid="sculpt-voice-audition-toggle"
-                aria-pressed={audioOpen}
-                onClick={() => setAudioOpen((prev) => !prev)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {audioOpen ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
-                <span>
-                  {audioOpen
-                    ? bt("보이스 큐 닫기", "Hide voice cue")
-                    : bt("캐릭터 보이스 듣기", "Audition character voice")}
-                </span>
-              </button>
-              <AudioSpectrumMeter active={audioOpen} bpm={104} bars={7} mode="speech" size="compact" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-fg">
+                {bt("6종 캐릭터 아키타입 · Live Ink 공정 미리보기", "6 Character archetypes & Live Ink craft preview")}
+              </span>
+              <span className="rounded-lg border border-line bg-panel px-2.5 py-1 font-mono text-xs text-accent tabular-nums">
+                {activeRatio}
+              </span>
             </div>
-          </div>
 
-          {videoOpen ? (
-            <div className="overflow-hidden rounded-xl border border-accent/40 bg-panel p-2">
-              <video
-                data-testid="sculpt-turnaround-video"
-                controls
-                preload="none"
-                playsInline
-                poster="/brand/feature-captures/character-workbench.webp"
-                src="/brand/brand-clips/atelier-craft-04-character-maquette.mp4"
-                aria-label={bt("3D 캐릭터 마케트 턴테이블 미리보기", "3D character maquette turnaround preview")}
-                className="aspect-video w-full max-w-2xl rounded-lg object-cover"
-              >
-                <track
-                  kind="captions"
-                  src={buildCaptionDataUrl(activeLabel, activeInkNote)}
-                  srcLang={isKo ? "ko" : "en"}
-                  label={bt("턴테이블 설명 자막", "Turnaround preview captions")}
-                  default
-                />
-              </video>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+              {ARCHETYPE_PRESETS.map((preset) => {
+                const selected = preset.id === active.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    data-testid={`sculpt-archetype-${preset.id}`}
+                    aria-pressed={selected}
+                    onClick={() => setSelectedId(preset.id)}
+                    className={`flex min-h-11 flex-col justify-center rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                      selected
+                        ? "border-accent bg-accent-soft/45 text-fg"
+                        : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
+                    }`}
+                  >
+                    <strong className="truncate text-xs font-bold text-fg">{bt(preset.labelKo, preset.labelEn)}</strong>
+                    <span className="mt-0.5 truncate text-xs text-fg-3">{bt(preset.ratioKo, preset.ratioEn)}</span>
+                  </button>
+                );
+              })}
             </div>
-          ) : null}
 
-          {audioOpen ? (
-            <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
-              <audio
-                key={`${active.id}-${isKo ? "ko" : "en"}`}
-                data-testid="sculpt-voice-audition-audio"
-                controls
-                preload="none"
-                src={voiceSrc}
-                aria-label={`${activeLabel} ${bt("캐릭터 보이스 큐", "character voice cue")}`}
-                className="w-full"
-              >
-                <track
-                  kind="captions"
-                  src={buildCaptionDataUrl(activeLabel, activeRatio)}
-                  srcLang={isKo ? "ko" : "en"}
-                  label={bt("보이스 대사 자막", "Voice cue captions")}
-                  default
-                />
-              </audio>
+            <ol
+              aria-label={bt("3D에서 Live Ink까지 4단계", "Four stages from 3D to Live Ink")}
+              className="grid grid-cols-2 gap-2 lg:grid-cols-4"
+            >
+              {LIVE_INK_STAGES.map((stage) => (
+                <li key={stage.step} className="flex items-center gap-2 rounded-xl border border-line/80 bg-panel px-3 py-2 text-xs">
+                  <span className="font-mono font-bold text-accent tabular-nums">{stage.step}</span>
+                  <span className="min-w-0 font-semibold text-fg">{bt(stage.ko, stage.en)}</span>
+                </li>
+              ))}
+            </ol>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+              <span className="text-xs text-fg-2">
+                <strong className="text-fg">{activeLabel}</strong>
+                {" · "}
+                {activeInkNote}
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="sculpt-turnaround-video-toggle"
+                  aria-pressed={videoOpen}
+                  onClick={() => setVideoOpen((prev) => !prev)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {videoOpen ? <Pause size={14} aria-hidden="true" /> : <Film size={14} aria-hidden="true" />}
+                  <span>
+                    {videoOpen
+                      ? bt("턴테이블 클립 닫기", "Hide turnaround clip")
+                      : bt("3D 턴테이블 클립 보기", "Watch 3D turnaround")}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="sculpt-voice-audition-toggle"
+                  aria-pressed={audioOpen}
+                  onClick={() => setAudioOpen((prev) => !prev)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {audioOpen ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                  <span>
+                    {audioOpen
+                      ? bt("보이스 큐 닫기", "Hide voice cue")
+                      : bt("캐릭터 보이스 듣기", "Audition character voice")}
+                  </span>
+                </button>
+                <AudioSpectrumMeter active={audioOpen} bpm={104} bars={7} mode="speech" size="compact" />
+              </div>
             </div>
-          ) : null}
-        </section>
+
+            {videoOpen ? (
+              <div className="overflow-hidden rounded-xl border border-accent/40 bg-panel p-2">
+                <video
+                  data-testid="sculpt-turnaround-video"
+                  controls
+                  preload="none"
+                  playsInline
+                  poster="/brand/feature-captures/character-workbench.webp"
+                  src="/brand/brand-clips/atelier-craft-04-character-maquette.mp4"
+                  aria-label={bt("3D 캐릭터 마케트 턴테이블 미리보기", "3D character maquette turnaround preview")}
+                  className="aspect-video w-full max-w-2xl rounded-lg object-cover"
+                >
+                  <track
+                    kind="captions"
+                    src={buildCaptionDataUrl(activeLabel, activeInkNote)}
+                    srcLang={isKo ? "ko" : "en"}
+                    label={bt("턴테이블 설명 자막", "Turnaround preview captions")}
+                    default
+                  />
+                </video>
+              </div>
+            ) : null}
+
+            {audioOpen ? (
+              <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
+                <audio
+                  key={`${active.id}-${isKo ? "ko" : "en"}`}
+                  data-testid="sculpt-voice-audition-audio"
+                  controls
+                  preload="none"
+                  src={voiceSrc}
+                  aria-label={`${activeLabel} ${bt("캐릭터 보이스 큐", "character voice cue")}`}
+                  className="w-full"
+                >
+                  <track
+                    kind="captions"
+                    src={buildCaptionDataUrl(activeLabel, activeRatio)}
+                    srcLang={isKo ? "ko" : "en"}
+                    label={bt("보이스 대사 자막", "Voice cue captions")}
+                    default
+                  />
+                </audio>
+              </div>
+            ) : null}
+          </section>
+        </PageExtra>
       </div>
     </Container>
   );

@@ -2,6 +2,7 @@ import { Film, Pause, Volume2 } from "lucide-react";
 import { useState } from "react";
 
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
@@ -160,78 +161,80 @@ export function StudioTemplatesHeroShowcase({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="templates-clip-toggle"
-              aria-pressed={videoOpen}
-              onClick={() => setVideoOpen((prev) => !prev)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              {videoOpen ? <Pause size={14} aria-hidden="true" /> : <Film size={14} aria-hidden="true" />}
-              <span>{videoOpen ? bt("판형 클립 닫기", "Hide format clip") : bt("판형 시작 클립 보기", "Preview format clip")}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="templates-ambience-toggle"
-              aria-pressed={audioOpen}
-              onClick={() => setAudioOpen((prev) => !prev)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              {audioOpen ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
-              <span>{audioOpen ? bt("작업실 BGM 닫기", "Hide studio BGM") : bt("작업실 집중 BGM 듣기", "Audition studio focus BGM")}</span>
-            </button>
+        <PageExtra>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="templates-clip-toggle"
+                aria-pressed={videoOpen}
+                onClick={() => setVideoOpen((prev) => !prev)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {videoOpen ? <Pause size={14} aria-hidden="true" /> : <Film size={14} aria-hidden="true" />}
+                <span>{videoOpen ? bt("판형 클립 닫기", "Hide format clip") : bt("판형 시작 클립 보기", "Preview format clip")}</span>
+              </button>
+              <button
+                type="button"
+                data-testid="templates-ambience-toggle"
+                aria-pressed={audioOpen}
+                onClick={() => setAudioOpen((prev) => !prev)}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {audioOpen ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                <span>{audioOpen ? bt("작업실 BGM 닫기", "Hide studio BGM") : bt("작업실 집중 BGM 듣기", "Audition studio focus BGM")}</span>
+              </button>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-fg-3">
+              <span className="font-mono tabular-nums">-14 LUFS</span>
+              <AudioSpectrumMeter active={audioOpen} bpm={82} bars={8} mode="ost" size="compact" />
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-xs text-fg-3">
-            <span className="font-mono tabular-nums">-14 LUFS</span>
-            <AudioSpectrumMeter active={audioOpen} bpm={82} bars={8} mode="ost" size="compact" />
-          </div>
-        </div>
 
-        {videoOpen ? (
-          <div className="overflow-hidden rounded-xl border border-accent/40 bg-panel p-2">
-            <video
-              data-testid="templates-format-video"
-              controls
-              preload="none"
-              playsInline
-              poster="/brand/atelier-editorial/start-webtoon-vertical.webp"
-              src="/brand/page-clips/page-start.mp4"
-              aria-label={bt("템플릿 시작 화면 미리보기 영상", "Template start preview video")}
-              className="aspect-video w-full max-w-2xl rounded-lg object-cover"
-            >
-              <track
-                kind="captions"
-                src={videoCaption}
-                srcLang={isKo ? "ko" : "en"}
-                label={bt("판형 시작 자막", "Format preview captions")}
-                default
-              />
-            </video>
-          </div>
-        ) : null}
+          {videoOpen ? (
+            <div className="overflow-hidden rounded-xl border border-accent/40 bg-panel p-2">
+              <video
+                data-testid="templates-format-video"
+                controls
+                preload="none"
+                playsInline
+                poster="/brand/atelier-editorial/start-webtoon-vertical.webp"
+                src="/brand/page-clips/page-start.mp4"
+                aria-label={bt("템플릿 시작 화면 미리보기 영상", "Template start preview video")}
+                className="aspect-video w-full max-w-2xl rounded-lg object-cover"
+              >
+                <track
+                  kind="captions"
+                  src={videoCaption}
+                  srcLang={isKo ? "ko" : "en"}
+                  label={bt("판형 시작 자막", "Format preview captions")}
+                  default
+                />
+              </video>
+            </div>
+          ) : null}
 
-        {audioOpen ? (
-          <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
-            <audio
-              data-testid="templates-ambience-audio"
-              controls
-              preload="none"
-              src="/audio/flow-cues/atelier-focus.mp3"
-              aria-label={bt("작업실 집중 BGM 오디오", "Studio focus BGM audio")}
-              className="w-full"
-            >
-              <track
-                kind="captions"
-                src={audioCaption}
-                srcLang={isKo ? "ko" : "en"}
-                label={bt("오디오 설명 자막", "Audio description captions")}
-                default
-              />
-            </audio>
-          </div>
-        ) : null}
+          {audioOpen ? (
+            <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
+              <audio
+                data-testid="templates-ambience-audio"
+                controls
+                preload="none"
+                src="/audio/flow-cues/atelier-focus.mp3"
+                aria-label={bt("작업실 집중 BGM 오디오", "Studio focus BGM audio")}
+                className="w-full"
+              >
+                <track
+                  kind="captions"
+                  src={audioCaption}
+                  srcLang={isKo ? "ko" : "en"}
+                  label={bt("오디오 설명 자막", "Audio description captions")}
+                  default
+                />
+              </audio>
+            </div>
+          ) : null}
+        </PageExtra>
       </section>
     </div>
   );

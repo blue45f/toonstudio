@@ -140,7 +140,7 @@ export function MyMembershipsPage() {
           title={bt(MY_MEMBERSHIPS_HERO.titleKo, MY_MEMBERSHIPS_HERO.titleEn)}
           subtitle={bt(MY_MEMBERSHIPS_HERO.subtitleKo, MY_MEMBERSHIPS_HERO.subtitleEn)}
           chips={heroChips}
-          actions={
+          primaryAction={
             <button
               type="button"
               onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "my-memberships", mode: "login" })}

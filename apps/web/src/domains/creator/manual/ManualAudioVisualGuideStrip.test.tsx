@@ -44,7 +44,7 @@ describe("ManualAudioVisualGuideStrip", () => {
     const { container } = render(<ManualAudioVisualGuideStrip />);
 
     const hero = screen.getByTestId("manual-audiovisual-guide-strip");
-    expect(hero.querySelector('img[src="/brand/atelier-page-heroes/hero-studio-manual.webp"]')).toBeTruthy();
+    expect(hero.querySelector('img[src="/brand/ink-tide/scenes/guide.webp"]')).toBeTruthy();
     expect(container.querySelectorAll("audio")).toHaveLength(0);
 
     for (const guide of NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6) {

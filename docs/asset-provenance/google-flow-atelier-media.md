@@ -241,6 +241,12 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 
 물리 QC 합계(신규 56파일): 빈 파일 `0건`, 중복 SHA-256 `0건`, 전 MP4 `h264`/`yuv420p` 확인, 밀착 시트 3종 육안 검수 통과.
 
+### 4.13 2026-12-22 화면 머리 장면 73종 — 임시 그림을 전용 장면으로 교체
 
+`2026-12-17` Google Flow에서 만든 장면을 `2026-12-22`에 내려받아 웹용으로 변환했다. 정지 그림은 `Nano Banana 3`, 짧은 영상은 `Omni 1.2 Flash`로 만들었고 새로 결제한 금액은 없다. 하루에 같은 책장 그림을 나눠 쓰던 화면이 이제 저마다 다른 장면을 쓴다. 장면은 분위기를 전하는 삽화이며 제품 화면을 찍은 것이 아니다.
 
-
+| 묶음 | 저장 경로 | 규격 / 수량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 장면 정지 그림 73종 | `apps/web/public/brand/ink-tide/scenes/<이름>.webp`, `<이름>-small.webp` | `1280×720` 73장 + `640×360` 73장, WebP | Flow `Nano Banana 3`. 이름표를 붙인 밀착 시트로 장면마다 한 장을 골랐다. `apps/web/src/shared/components/scene/scene-media.ts`에서 이름으로 부른다. |
+| 2. 장면 영상 73종 | `apps/web/public/brand/ink-tide/scenes/<이름>-small.mp4`, `<이름>.mp4` | 소리 없는 H.264 `12fps`, 작은 영상 73편 + 넓은 영상 58편 | Flow `Omni 1.2 Flash`. 도구 장면 15종은 타일에만 쓰므로 작은 영상만 둔다. 데이터 절약, 움직임 줄이기, 차분한 화면에서는 내려받지 않는다. |
+| 3. 파일 목록 | `apps/web/public/brand/ink-tide/scenes/manifest.json` | 새 파일 277개, 합계 `71.1 MB` | 파일마다 크기와 SHA-256을 적었다. 목록에 적힌 파일이 모두 있는지는 `scene-kit.test.tsx`가 검사한다. |

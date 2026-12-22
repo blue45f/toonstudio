@@ -238,7 +238,7 @@ export function StudioImmersiveHubPage() {
               { label: bt("WebGL2", "WebGL2"), value: studioImmersiveSupportLabel(capabilities?.webgl2 ?? unknown, locale) },
               { label: bt("AR/VR", "AR/VR"), value: xrReady ? bt("가능", "Ready") : bt("2D 폴백", "2D fallback") },
             ]}
-            actions={
+            primaryAction={
               <>
                 <Link href="/studio/new" className={buttonClass({ size: "lg", className: "min-h-11 gap-2" })}>
                   {bt("새 프로젝트 시작", "Start a project")}
@@ -248,6 +248,10 @@ export function StudioImmersiveHubPage() {
                   <Glasses size={17} className="pointer-events-none shrink-0" aria-hidden />
                   {bt("내 원고 공간에서 보기", "Preview my pages")}
                 </Link>
+              </>
+            }
+            actions={
+              <>
                 <button
                   type="button"
                   onClick={() => void handleCopyImmersiveLink()}

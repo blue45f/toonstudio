@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Play } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
@@ -11,6 +14,8 @@ import { ScenePanel } from "./ScenePanel";
 import { SceneSwitch } from "./SceneSwitch";
 import { SCENES, sceneMedia } from "./scene-media";
 import type { SceneId } from "./scene-media";
+
+const PUBLIC_DIR = ["apps/web/public", "public"].map((path) => resolve(process.cwd(), path)).find((path) => existsSync(path)) ?? "public";
 
 function media(matching: readonly string[]) {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -33,6 +38,19 @@ describe("장면 목록", () => {
       expect(scene.wide.width * scene.wide.height, id).toBeGreaterThan(0);
     }
   });
+
+  it("목록에 적힌 그림과 영상이 모두 공개 폴더에 있고, 두 장면이 한 그림을 나눠 쓰지 않는다", () => {
+    const owners = new Map<string, string>();
+    for (const id of Object.keys(SCENES) as SceneId[]) {
+      const { wide, tall, clip } = sceneMedia(id);
+      const files = [wide.src, wide.small, tall?.src, tall?.small, clip?.small, clip?.wide, clip?.tall];
+      for (const file of files.filter((entry): entry is string => Boolean(entry))) {
+        expect(existsSync(join(PUBLIC_DIR, file)), `${id}: ${file}`).toBe(true);
+      }
+      expect(owners.get(wide.src), `${id}: ${wide.src}`).toBeUndefined();
+      owners.set(wide.src, id);
+    }
+  });
 });
 
 describe("ScenePanel", () => {
@@ -42,14 +60,6 @@ describe("ScenePanel", () => {
     expect(image?.getAttribute("src")).toContain("/feature-atelier.webp");
     expect(image?.getAttribute("srcset")).toContain("/feature-atelier-small.webp");
     expect(container.querySelector("video, button")).toBeNull();
-  });
-
-  it("그림이 아직 없는 장면은 실제 그림과 그 설명만 보여 준다", () => {
-    const { container } = render(<ScenePanel scene="pinboard" />);
-    expect(screen.getByRole("img", { name: SCENES.crew.ko })).toBeTruthy();
-    expect(container.querySelector("img")?.getAttribute("src")).toBe(SCENES.crew.wide.src);
-    expect(container.querySelector("video")).toBeNull();
-    expect(SCENES.pinboard.clip).toBeUndefined();
   });
 
   it("그림을 이름과 함께 보여 주고, 곁에 이름표가 있으면 화면 읽기에서 건너뛴다", () => {

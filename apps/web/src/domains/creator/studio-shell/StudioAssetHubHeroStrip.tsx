@@ -6,6 +6,7 @@ import {
   findStudioAudiovisualArtwork,
 } from "@/shared/audio/studio-audiovisual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
 import { useI18n } from "@/shared/lib/i18n";
@@ -152,64 +153,66 @@ export function StudioAssetHubHeroStrip({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {auditionPresets.map((preset, index) => {
-                const selected = index === selectedPresetIndex;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    data-testid={`asset-hub-audio-preset-${preset.id}`}
-                    aria-pressed={selected}
-                    onClick={() => setSelectedPresetIndex(index)}
-                    className={`min-h-11 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                      selected
-                        ? "border-accent bg-accent-soft/45 text-accent"
-                        : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
-                    }`}
-                  >
-                    {bt(preset.titleKo, preset.titleEn)}
-                  </button>
-                );
-              })}
+          <PageExtra>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {auditionPresets.map((preset, index) => {
+                  const selected = index === selectedPresetIndex;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={`asset-hub-audio-preset-${preset.id}`}
+                      aria-pressed={selected}
+                      onClick={() => setSelectedPresetIndex(index)}
+                      className={`min-h-11 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                        selected
+                          ? "border-accent bg-accent-soft/45 text-accent"
+                          : "border-line bg-panel text-fg-2 hover:border-accent/45 hover:text-fg"
+                      }`}
+                    >
+                      {bt(preset.titleKo, preset.titleEn)}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="asset-hub-audio-toggle"
+                  aria-pressed={audioOpen}
+                  onClick={() => setAudioOpen((prev) => !prev)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {audioOpen ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+                  <span>{audioOpen ? bt("큐 닫기", "Hide cue") : activeAudioLabel}</span>
+                </button>
+                <AudioSpectrumMeter active={audioOpen} bpm={112} bars={7} mode="sfx" size="compact" />
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="asset-hub-audio-toggle"
-                aria-pressed={audioOpen}
-                onClick={() => setAudioOpen((prev) => !prev)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg transition-colors hover:border-accent/55 hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {audioOpen ? <Pause size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
-                <span>{audioOpen ? bt("큐 닫기", "Hide cue") : activeAudioLabel}</span>
-              </button>
-              <AudioSpectrumMeter active={audioOpen} bpm={112} bars={7} mode="sfx" size="compact" />
-            </div>
-          </div>
 
-          {audioOpen ? (
-            <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
-              <audio
-                key={activePreset.id}
-                data-testid="asset-hub-audition-audio"
-                controls
-                preload="none"
-                src={activePreset.audioSrc}
-                aria-label={`${activeTitle} ${bt("소재 오디오 미리 듣기", "audio asset preview")}`}
-                className="w-full"
-              >
-                <track
-                  kind="captions"
-                  src={buildCaptionDataUrl(activeTitle, bt(activePreset.badgeKo, activePreset.badgeEn))}
-                  srcLang={isKo ? "ko" : "en"}
-                  label={bt("소재 큐 자막", "Asset cue captions")}
-                  default
-                />
-              </audio>
-            </div>
-          ) : null}
+            {audioOpen ? (
+              <div className="rounded-xl border border-accent/40 bg-panel p-2.5">
+                <audio
+                  key={activePreset.id}
+                  data-testid="asset-hub-audition-audio"
+                  controls
+                  preload="none"
+                  src={activePreset.audioSrc}
+                  aria-label={`${activeTitle} ${bt("소재 오디오 미리 듣기", "audio asset preview")}`}
+                  className="w-full"
+                >
+                  <track
+                    kind="captions"
+                    src={buildCaptionDataUrl(activeTitle, bt(activePreset.badgeKo, activePreset.badgeEn))}
+                    srcLang={isKo ? "ko" : "en"}
+                    label={bt("소재 큐 자막", "Asset cue captions")}
+                    default
+                  />
+                </audio>
+              </div>
+            ) : null}
+          </PageExtra>
         </section>
       </div>
     </Container>
