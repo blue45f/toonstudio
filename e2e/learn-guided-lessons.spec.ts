@@ -143,9 +143,9 @@ test("the learning hub resumes a later active lesson before untouched earlier st
   await page.goto("/learn");
   // 장면형 학습 홈에서 진행 중인 수업과 이어서 링크를 함께 확인한다.
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { level: 1, name: "이어 배우기", exact: true })).toBeVisible();
+  await expect(main.getByRole("heading", { level: 1, name: "배우기", exact: true })).toBeVisible();
   await expect(main.locator(".learn-scene-next__title")).toHaveText(active.title);
-  const resume = main.getByRole("link", { name: "이어서", exact: true });
+  const resume = main.getByRole("link", { name: "이어서 배우기", exact: true });
   await expect(resume).toBeVisible();
   await expect(resume).toHaveAttribute("href", `/learn/lessons/${encodeURIComponent(active.id)}?from=${encodeURIComponent(path.id)}`);
   await resume.click();
