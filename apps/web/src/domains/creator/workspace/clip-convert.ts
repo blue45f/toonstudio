@@ -19,7 +19,6 @@ import { clipDrawnLimits, mapClipColor, recolorClipPixels, type ClipRgb } from "
 import { createClipPacer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-pacing";
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "../layer/layers";
-import { STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER } from "../project/project-file";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
 import { clipColorPatchElement, clipRingVisibility, coverClipArt, type ClipCoveredArt, type ClipRingVisibility } from "./clip-art-cover";
 import { applyClipBlendColors, clipBlendMode, type ClipBlendMode } from "./clip-blend-mode";
@@ -567,11 +566,6 @@ export async function convertClipDocumentToStudioElements(
 
   if (bundled.strokes > 0) {
     skipped.push({ layerName: "벡터 레이어", kind: "벡터", reason: `색이 같은 획을 묶어 가져왔어요(획 ${bundled.strokes.toLocaleString("ko-KR")}개 → 요소 ${bundled.elements.toLocaleString("ko-KR")}개). 묶인 획은 함께 움직이고 하나씩 고칠 수 없어요.` });
-    summary.skipped += 1;
-  }
-
-  if (elements.length > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER) {
-    skipped.push({ layerName: "문서", kind: "요소 수", reason: `가져온 요소가 ${elements.length.toLocaleString("ko-KR")}개라 프로젝트를 저장할 수 없어요. 한 페이지에 ${STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER.toLocaleString("ko-KR")}개까지 저장되니 요소를 줄여 주세요.` });
     summary.skipped += 1;
   }
 

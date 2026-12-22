@@ -63,14 +63,11 @@ describe("벡터 레이어의 획 묶기", () => {
     expect(draws(await convert([folder, vector(1, CROSS, { parentIndex: 0, depth: 1 })]))).toHaveLength(1);
   });
 
-  it("묶지 못한 획이 저장 한도를 넘으면 알린다", async () => {
-    // 색이 번갈아 나오면 차례를 바꿀 수 없어 묶이지 않는다.
-    const striped = (count: number): readonly ClipVectorObject[] => strokes(count).map((stroke, index) => ({ ...stroke, mainColor: { r: index % 2 === 0 ? 0 : 255, g: 0, b: 0 } }));
-    const limitNotes = ({ skipped }: StudioClipConvertResult): readonly string[] => skipped.filter(({ kind }) => kind === "요소 수").map(({ reason }) => reason);
-    const over = await convert([vector(0, striped(10_001))]);
-    expect(draws(over)).toHaveLength(10_001);
-    expect(limitNotes(over)).toEqual(["가져온 요소가 10,001개라 프로젝트를 저장할 수 없어요. 한 페이지에 10,000개까지 저장되니 요소를 줄여 주세요."]);
-    expect(limitNotes(await convert([vector(0, striped(10_000))]))).toEqual([]);
+  it("색이 번갈아 나오는 획은 겹치는 차례를 지키느라 묶지 않는다", async () => {
+    const striped = strokes(1_001).map((stroke, index) => ({ ...stroke, mainColor: { r: index % 2 === 0 ? 0 : 255, g: 0, b: 0 } }));
+    const result = await convert([vector(0, striped)]);
+    expect(draws(result)).toHaveLength(1_001);
+    expect(bundleNotes(result)).toEqual([]);
   });
 
   it("요소 하나로 묶인 레이어는 위 레이어를 자르는 기준이 된다", async () => {
