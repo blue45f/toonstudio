@@ -3,6 +3,16 @@ import type { StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-t
 import { parseStudioBg3dSixPassLtSettings } from "../contracts/studio-bg3d-six-pass-settings";
 import { buildSketchUpWebtoonSixPassLtRecipe } from "./studio-bg3d-six-pass-lt-recipe";
 
+const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x01020304]).buffer)[0] === 0x04;
+
+/**
+ * 0..255 두 바이트의 정규화 곱 `Math.round((a * b) / 255)`와 전 65,536쌍에서 0-ULP 비트 동등한 정수식.
+ */
+export function multiplyStudioBg3dByteRounded(a: number, b: number): number {
+  const productPlusHalf = a * b + 128;
+  return (productPlusHalf + (productPlusHalf >> 8)) >> 8;
+}
+
 export function isStudioBg3dSixPassLtSettings(value: unknown): value is StudioBg3dSixPassLtSettings {
   return parseStudioBg3dSixPassLtSettings(value) !== null;
 }
@@ -39,24 +49,49 @@ export function assembleStudioBg3dSixPassLtLayers(
   assertStudioBg3dSixPassLtInput(input, settings);
   const { flatColorRgba, shadowRgba, linearDepth, linearDepthNearMeters: near, linearDepthFarMeters: far } = input;
   if (!flatColorRgba || !shadowRgba || !linearDepth || near === undefined || far === undefined) throw new Error("6패스 캡처가 없어요.");
+  const pixelCount = input.width * input.height;
   const color = new Uint8ClampedArray(flatColorRgba);
   const shadow = new Uint8ClampedArray(color.length);
   const depth = new Uint8ClampedArray(color.length);
-  const tint = [1, 3, 5].map((offset) => Number.parseInt(settings.fogTintHex.slice(offset, offset + 2), 16));
-  for (let pixel = 0; pixel < input.width * input.height; pixel += 1) {
+  const color32 = new Uint32Array(color.buffer);
+  const depth32 = IS_LITTLE_ENDIAN ? new Uint32Array(depth.buffer) : null;
+  const tintR = Number.parseInt(settings.fogTintHex.slice(1, 3), 16);
+  const tintG = Number.parseInt(settings.fogTintHex.slice(3, 5), 16);
+  const tintB = Number.parseInt(settings.fogTintHex.slice(5, 7), 16);
+  const tintPacked = tintR | (tintG << 8) | (tintB << 16);
+  const depthRange = far - near;
+  const fogNear = settings.fogNearMeters;
+  const fogFar = settings.fogFarMeters;
+  const invFogRange = 1 / (fogFar - fogNear);
+
+  for (let pixel = 0; pixel < pixelCount; pixel += 1) {
     const offset = pixel * 4;
     const sourceAlpha = color[offset + 3];
-    if (sourceAlpha === 0) {
-      color.fill(0, offset, offset + 4);
+    if (!sourceAlpha) {
+      color32[pixel] = 0;
       continue;
     }
-    shadow[offset + 3] = Math.round(shadowRgba[offset + 3] * sourceAlpha / 255);
-    const distance = near + linearDepth[pixel] * (far - near);
-    const fog = Math.max(0, Math.min(1, (distance - settings.fogNearMeters) / (settings.fogFarMeters - settings.fogNearMeters)));
-    depth[offset] = tint[0];
-    depth[offset + 1] = tint[1];
-    depth[offset + 2] = tint[2];
-    depth[offset + 3] = Math.round(fog * sourceAlpha);
+    const shadowAlpha = shadowRgba[offset + 3];
+    if (shadowAlpha) {
+      shadow[offset + 3] = multiplyStudioBg3dByteRounded(shadowAlpha, sourceAlpha);
+    }
+    const distance = near + (linearDepth[pixel] ?? 0) * depthRange;
+    let depthAlpha: number;
+    if (distance <= fogNear) {
+      depthAlpha = 0;
+    } else if (distance >= fogFar) {
+      depthAlpha = sourceAlpha;
+    } else {
+      depthAlpha = Math.round((distance - fogNear) * invFogRange * sourceAlpha);
+    }
+    if (depth32) {
+      depth32[pixel] = (tintPacked | (depthAlpha << 24)) >>> 0;
+    } else {
+      depth[offset] = tintR;
+      depth[offset + 1] = tintG;
+      depth[offset + 2] = tintB;
+      depth[offset + 3] = depthAlpha;
+    }
   }
   const dataByRole = {
     color, shadow, depth,
