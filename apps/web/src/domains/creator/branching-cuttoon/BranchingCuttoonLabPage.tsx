@@ -11,7 +11,10 @@ import {
 import { FileJson, FileSpreadsheet, FlaskConical, Pencil, Play } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/container";
+import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 import { type BranchingJumpRequest } from "./branching-cuttoon-dom";
@@ -83,6 +86,8 @@ function isPristine(graph: BranchingCuttoonGraph): boolean {
  */
 export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProps): ReactElement {
   const t = useBranchingT();
+  const lang = useI18n((state) => state.lang);
+  const heroCopy = resolveAtelierHorizonHeroLocale("branching-cuttoon", lang);
   const initialLabQuery = parseBranchingLabQuery(typeof window !== "undefined" ? window.location.search : "");
   const [topologyMode, setTopologyMode] = useState<(typeof TOPOLOGY_MODES)[number]["id"]>(initialLabQuery.topologyMode);
   const [auditRule, setAuditRule] = useState<(typeof AUDIT_RULES)[number]["id"]>(initialLabQuery.auditRule);
@@ -199,13 +204,24 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
           <h1 id="branching-cuttoon-title" className="mt-3 text-balance text-3xl font-bold tracking-[-0.03em] text-fg sm:text-4xl">
             {t("branchingCuttoon.page.title")}
           </h1>
-          <p className="mt-3 max-w-3xl text-base leading-7 text-fg-2">{t("branchingCuttoon.page.intro")}</p>
           <ul className="mt-4 flex flex-wrap gap-2 text-xs font-bold text-fg-2">
             <li className="inline-flex min-h-7 items-center rounded-full border border-warn/50 bg-warn/10 px-3">{t("branchingCuttoon.page.badgeExperimental")}</li>
             <li className="inline-flex min-h-7 items-center rounded-full border border-line bg-card px-3">{t("branchingCuttoon.page.badgeLocal")}</li>
           </ul>
-          <BranchingNotice tone="info" className="mt-4 max-w-3xl">{t("branchingCuttoon.page.limitsNote")}</BranchingNotice>
         </header>
+
+        <div className="my-5">
+          <AtelierPageVisualHero
+            {...heroCopy}
+            disclosureCount={2}
+            testId="branching-cuttoon-hero"
+          >
+            <p className="m-0 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+              {t("branchingCuttoon.page.intro")}
+            </p>
+            <BranchingNotice tone="info">{t("branchingCuttoon.page.limitsNote")}</BranchingNotice>
+          </AtelierPageVisualHero>
+        </div>
 
         <details className="rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{t("branchingCuttoon.rea.advancedSettings")}</summary>        <section
           data-testid="branching-cuttoon-rea-graph-bar"

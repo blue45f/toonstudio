@@ -14,7 +14,9 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
@@ -50,6 +52,7 @@ export function CharacterChatPage() {
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
+  const chatHero = resolveAtelierHorizonHeroLocale("character-chat", lang);
   const { engine, ready } = useCharacterChatEngine();
   const hydrated = useCharacterChatHydrated();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -382,6 +385,32 @@ export function CharacterChatPage() {
           ) : null}
         </div>
       )}
+      <div className="mt-6">
+        <AtelierPageVisualHero
+          testId="character-chat-atelier-visual-hero"
+          imageSrc={chatHero.imageSrc}
+          imageAlt={chatHero.imageAlt}
+          eyebrow={chatHero.eyebrow}
+          title={chatHero.title}
+          subtitle={chatHero.subtitle}
+          chips={chatHero.chips}
+          disclosureLabel={chatHero.disclosureLabel}
+          disclosureCount={2}
+        >
+          <p className="m-0 [word-break:keep-all]">
+            {pickLang(
+              "작가가 공개를 허용한 캐릭터 설정과 금지 주제 규칙을 그대로 유지한 채 대화를 주고받아요.",
+              "Conversations follow the author's approved canon profile and keep off-limits topics blocked.",
+            )}
+          </p>
+          <p className="m-0 [word-break:keep-all]">
+            {pickLang(
+              "아래 대화 설정 예시 영역에서 스포일러 안전선과 말투 온도를 조정하거나 캐릭터 목록을 내보낼 수 있어요.",
+              "Open the tools section below to tune the spoiler safety line, adjust voice tone, or export the character list.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
       <SiteDisclosure title={pickLang("대화 설정 예시 · 작가 도구", "Conversation examples and author tools")} className="mt-5">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <Link

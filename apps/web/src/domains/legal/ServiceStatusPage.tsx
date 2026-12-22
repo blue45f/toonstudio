@@ -30,6 +30,8 @@ import {
   type ServiceCapabilitiesReport,
   useServiceCapabilityState,
 } from "@/platform/service-capability-state";
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -197,6 +199,7 @@ export function ServiceStatusPage() {
   useBilingualI18nRevision();
   const lang = useI18n((state) => state.lang);
   const locale: "ko" | "en" = lang === "en" ? "en" : "ko";
+  const { chips: statusHeroChips, ...statusHeroCopy } = resolveAtelierHorizonHeroLocale("service-status", lang);
   useDocumentTitle(bi("서비스 상태", "Service status"));
   const [searchParams, setSearchParams] = useSearchParams();
   const [stateFilter, setStateFilter] = useState<ServiceCapabilityFilterState>(
@@ -357,6 +360,24 @@ export function ServiceStatusPage() {
               </div>
             ) : null}
           </dl>
+
+          <AtelierPageVisualHero
+            {...statusHeroCopy}
+            testId="service-status-hero"
+            actions={
+              <div className="flex flex-wrap gap-1.5 [word-break:keep-all]">
+                {statusHeroChips.slice(0, 3).map((chip) => (
+                  <span
+                    key={`${chip.label}-${chip.value}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-medium text-fg tabular-nums"
+                  >
+                    <span className="text-fg-2">{chip.label}</span>
+                    <strong className="font-semibold text-fg">{chip.value}</strong>
+                  </span>
+                ))}
+              </div>
+            }
+          />
 
           {state.lastError ? (
             <section

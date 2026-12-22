@@ -22,9 +22,11 @@ import {
 } from "@/platform/creator-client";
 import { buildCreatorProfileShowcase } from "./creator-profile-showcase";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CoverImage } from "@/shared/components/cover-image";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -255,6 +257,7 @@ type DirectoryQueryState =
 export function CreatorDirectoryPage() {
   const t = useBilingual("CreatorDirectoryPage");
   const lang = useI18n((state) => state.lang);
+  const heroCopy = resolveAtelierHorizonHeroLocale("creator-directory", lang);
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [draft, setDraft] = useState<DirectoryFilters>(() => readDirectoryFiltersFromParams(searchParams));
@@ -568,11 +571,23 @@ export function CreatorDirectoryPage() {
               ))}
             </div>
           ) : null}
-          <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-fg-2">
-            <Compass size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-            {t("공개 동의한 정보만 검색 결과와 프로필에 표시돼요.", "Only information creators consented to make public is shown in results and profiles.")}
-          </p>
         </section>
+
+        <div className="mt-6">
+          <AtelierPageVisualHero
+            {...heroCopy}
+            disclosureCount={2}
+            testId="creator-directory-hero"
+          >
+            <p className="m-0 flex items-start gap-2 [word-break:keep-all]">
+              <Compass size={14} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+              <span>{t("공개 동의한 정보만 검색 결과와 프로필에 표시돼요.", "Only information creators consented to make public is shown in results and profiles.")}</span>
+            </p>
+            <p className="m-0 [word-break:keep-all]">
+              {t("최신 가입 순 · 공개 프로필 기준", "Newest first · public profiles only")}
+            </p>
+          </AtelierPageVisualHero>
+        </div>
 
         {result.status === "loading" ? (
           <LoadingState
@@ -637,7 +652,6 @@ export function CreatorDirectoryPage() {
             />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-fg">{t(`공개 창작자 ${result.items.length}명${result.nextOffset !== null ? "+" : ""}`, `Public creators: ${result.items.length}${result.nextOffset !== null ? "+" : ""}`)}</h2>
-              <p className="text-xs text-fg-3">{t("최신 가입 순 · 공개 프로필 기준", "Newest first · public profiles only")}</p>
             </div>
             <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {result.items.map((creator) => (

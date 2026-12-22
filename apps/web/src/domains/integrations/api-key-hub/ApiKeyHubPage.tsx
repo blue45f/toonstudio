@@ -1,4 +1,4 @@
-import { Images, KeyRound, Layers, Mail, ShieldCheck, Trash2 } from "lucide-react";
+import { Film, Headphones, Images, KeyRound, Layers, Mail, Play, ShieldCheck, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -20,6 +20,12 @@ import {
   saveNewsletterResendApiKey,
 } from "@/domains/newsletter/public/newsletter-mail-key";
 import { useUserAi } from "@/shared/ai/user-ai-store";
+import {
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4,
+  resolveAtelierHorizonHeroLocale,
+} from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
@@ -32,6 +38,11 @@ import { UnsplashKeyConnectCard } from "./UnsplashKeyConnectCard";
 import { summarizeAiKeyStatus, summarizeHubConnections } from "./api-key-hub-model";
 
 type ConnectionFilterId = "all" | "connected" | "unconnected";
+
+const API_KEY_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[2];
+const API_KEY_VIDEO_OVERVIEW = NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4[2];
+const MEDIA_TOGGLE_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 function browserSessionStorage(): Storage | null {
   try {
@@ -138,10 +149,13 @@ export function ApiKeyHubPage() {
   }, [selectedKey]);
   const lang = useI18n((state) => state.lang);
   const ko = lang.startsWith("ko");
+  const heroCopy = resolveAtelierHorizonHeroLocale("api-key-hub", lang);
   useDocumentTitle(ko ? "API 키 허브 · ToonStudio" : "API key hub · ToonStudio");
 
   const [statusFilter, setStatusFilter] = useState<ConnectionFilterId>("all");
   const [sessionClearedNotice, setSessionClearedNotice] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [audioOpen, setAudioOpen] = useState(false);
 
   const { configuration } = useUserAi();
   const aiSummary = summarizeAiKeyStatus(configuration);
@@ -205,6 +219,110 @@ export function ApiKeyHubPage() {
             </p>
         </div>
       </header>
+
+      <div className="mb-6">
+        <AtelierPageVisualHero
+          {...heroCopy}
+          testId="api-key-hub-atelier-hero"
+          disclosureCount={3}
+        >
+          <p className="m-0">
+            {ko
+              ? "키를 저장하지 않아도 기본 무료 기능으로 작업할 수 있으며, 등록한 키는 로컬 경계 안에서만 사용되고 언제든 지울 수 있어요."
+              : "Built-in free features stay usable without keys; any saved key stays inside local browser boundaries and can be cleared anytime."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {API_KEY_VIDEO_OVERVIEW ? (
+              <button
+                type="button"
+                data-testid="api-key-hub-video-brief-toggle"
+                aria-pressed={videoOpen}
+                onClick={() => setVideoOpen((open) => !open)}
+                className={`${MEDIA_TOGGLE_CLASS} ${
+                  videoOpen
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                }`}
+              >
+                {videoOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <Film size={14} aria-hidden="true" />
+                <span>
+                  {videoOpen
+                    ? ko
+                      ? "동영상 개요 닫기"
+                      : "Close video overview"
+                    : ko
+                      ? `동영상 개요 보기 (${API_KEY_VIDEO_OVERVIEW.durationLabel})`
+                      : `Watch video overview (${API_KEY_VIDEO_OVERVIEW.durationLabel})`}
+                </span>
+              </button>
+            ) : null}
+            {API_KEY_AUDIO_GUIDE ? (
+              <button
+                type="button"
+                data-testid="api-key-hub-audio-guide-toggle"
+                aria-pressed={audioOpen}
+                onClick={() => setAudioOpen((open) => !open)}
+                className={`${MEDIA_TOGGLE_CLASS} ${
+                  audioOpen
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                }`}
+              >
+                {audioOpen ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <Headphones size={14} aria-hidden="true" />
+                <span>
+                  {audioOpen
+                    ? ko
+                      ? "오디오 브리핑 닫기"
+                      : "Close audio briefing"
+                    : ko
+                      ? "한국어 오디오 브리핑 듣기"
+                      : "Listen to Korean audio briefing"}
+                </span>
+              </button>
+            ) : null}
+          </div>
+          {videoOpen && API_KEY_VIDEO_OVERVIEW && API_KEY_AUDIO_GUIDE ? (
+            <video
+              data-testid="api-key-hub-video-brief-player"
+              controls
+              preload="none"
+              playsInline
+              poster={API_KEY_VIDEO_OVERVIEW.posterSrc}
+              src={API_KEY_VIDEO_OVERVIEW.videoSrc}
+              aria-label={ko ? API_KEY_VIDEO_OVERVIEW.titleKo : API_KEY_VIDEO_OVERVIEW.titleEn}
+              className="aspect-video w-full max-w-lg rounded-xl border border-line bg-card"
+            >
+              <track
+                kind="captions"
+                src={API_KEY_AUDIO_GUIDE.captionsSrc}
+                srcLang="ko"
+                label={ko ? "한국어 동영상 개요 자막" : "Korean video overview captions"}
+                default
+              />
+            </video>
+          ) : null}
+          {audioOpen && API_KEY_AUDIO_GUIDE ? (
+            <audio
+              data-testid="api-key-hub-audio-guide-player"
+              controls
+              preload="none"
+              src={API_KEY_AUDIO_GUIDE.src}
+              aria-label={ko ? API_KEY_AUDIO_GUIDE.titleKo : API_KEY_AUDIO_GUIDE.titleEn}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={API_KEY_AUDIO_GUIDE.captionsSrc}
+                srcLang="ko"
+                label={ko ? "한국어 오디오 브리핑 자막" : "Korean audio briefing captions"}
+                default
+              />
+            </audio>
+          ) : null}
+        </AtelierPageVisualHero>
+      </div>
 
       <section
         className="mb-6 rounded-2xl border border-line bg-panel/50 p-4"
@@ -390,23 +508,6 @@ export function ApiKeyHubPage() {
           </div>
         </div>
       </section>
-
-        <figure className="relative mb-6 overflow-hidden rounded-[1.75rem] border border-line">
-          <img
-            src="/brand/hero/api-keys-hero.webp"
-            srcSet="/brand/hero/api-keys-hero-960.webp 960w, /brand/hero/api-keys-hero.webp 1680w"
-            sizes="(max-width: 1280px) 100vw, 1216px"
-            width={1680}
-            height={560}
-            alt="어두운 보드 위에 놓인 황금 열쇠 고리에서 각 서비스 아이콘으로 빛줄기가 이어지는 모습"
-            fetchPriority="high"
-            decoding="async"
-            className="block aspect-[3/1] w-full object-cover motion-safe:animate-fade-up"
-          />
-          <figcaption className="absolute bottom-3 left-3 rounded-full bg-scrim/45 px-2.5 py-1 text-xs font-semibold text-on-scrim/90 backdrop-blur-sm">
-            {ko ? "CLI·API 연동 설정 아틀리에 일러스트" : "CLI and API integration illustration"}
-          </figcaption>
-        </figure>
       </details>
       <section
         className="grid max-w-3xl gap-4"

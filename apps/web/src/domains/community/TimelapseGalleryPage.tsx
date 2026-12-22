@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Check, Clapperboard, Link2, Plus } from "lucide-react";
+import { ArrowLeftRight, Check, Clapperboard, Film, Link2, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -15,7 +15,13 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useGuestSession } from "@/domains/auth/public/session/guest-session";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SitePageHeader } from "@/domains/legal/public/site-page-header";
+import {
+  ATELIER_HORIZON_PAGE_HEROES_24,
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4,
+} from "@/shared/audio/atelier-horizon-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -24,6 +30,11 @@ import Link from "@/shared/navigation/router-link";
 import { TimelapseTelemetryAudioPreview } from "./TimelapseTelemetryAudioPreview";
 
 const SCOPE = "domains.community.TimelapseGalleryPage";
+const TIMELAPSE_HERO = ATELIER_HORIZON_PAGE_HEROES_24["timelapse-gallery"];
+const TIMELAPSE_VIDEO_OVERVIEW = NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4[0];
+const TIMELAPSE_CAPTIONS_SRC =
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[0]?.captionsSrc ??
+  "/audio/notebooklm-guides/guide-reader-tags-chat.vtt";
 
 export function TimelapseGalleryPage() {
   const b = useBilingual(SCOPE);
@@ -37,6 +48,7 @@ export function TimelapseGalleryPage() {
   const copyTimerRef = useRef<number | null>(null);
   const [telemetryMode, setTelemetryMode] = useState<"stroke-heatmap" | "layer-chronology" | "c2pa-human-proof">("stroke-heatmap");
   const [replaySpeed, setReplaySpeed] = useState<"1x" | "4x" | "16x">("4x");
+  const [videoBriefOpen, setVideoBriefOpen] = useState(false);
 
   useEffect(() => {
     setQuery(urlQuery);
@@ -218,6 +230,95 @@ export function TimelapseGalleryPage() {
           </label>
         </div>
       </SitePageHeader>
+
+      <div className="mt-5">
+        <AtelierPageVisualHero
+          testId="timelapse-atelier-visual-hero"
+          imageSrc={TIMELAPSE_HERO.src}
+          imageAlt={b(TIMELAPSE_HERO.altKo, TIMELAPSE_HERO.altEn)}
+          eyebrow={b(TIMELAPSE_HERO.eyebrowKo, TIMELAPSE_HERO.eyebrowEn)}
+          title={b(TIMELAPSE_HERO.titleKo, TIMELAPSE_HERO.titleEn)}
+          subtitle={b(TIMELAPSE_HERO.subtitleKo, TIMELAPSE_HERO.subtitleEn)}
+          chips={TIMELAPSE_HERO.chips.map((chip) => ({
+            label: b(chip.labelKo, chip.labelEn),
+            value: b(chip.valueKo, chip.valueEn),
+          }))}
+          actions={
+            TIMELAPSE_VIDEO_OVERVIEW ? (
+              <div className="flex w-full flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="timelapse-video-brief-toggle"
+                    aria-pressed={videoBriefOpen}
+                    onClick={() => setVideoBriefOpen((prev) => !prev)}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                      videoBriefOpen
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    }`}
+                  >
+                    <Film size={14} aria-hidden="true" />
+                    <span>
+                      {videoBriefOpen
+                        ? b("동영상 브리핑 닫기", "Close video brief")
+                        : b(
+                            `동영상 브리핑 보기 (${TIMELAPSE_VIDEO_OVERVIEW.durationLabel})`,
+                            `Watch video brief (${TIMELAPSE_VIDEO_OVERVIEW.durationLabel})`,
+                          )}
+                    </span>
+                  </button>
+                </div>
+                {videoBriefOpen ? (
+                  <div
+                    data-testid="timelapse-video-brief-player"
+                    className="rounded-xl border border-line bg-panel p-2.5 [word-break:keep-all]"
+                  >
+                    <p className="mb-1.5 text-xs font-semibold text-fg">
+                      {b(TIMELAPSE_VIDEO_OVERVIEW.titleKo, TIMELAPSE_VIDEO_OVERVIEW.titleEn)}
+                    </p>
+                    <video
+                      controls
+                      preload="none"
+                      playsInline
+                      poster={TIMELAPSE_VIDEO_OVERVIEW.posterSrc}
+                      src={TIMELAPSE_VIDEO_OVERVIEW.videoSrc}
+                      aria-label={b(
+                        TIMELAPSE_VIDEO_OVERVIEW.titleKo,
+                        TIMELAPSE_VIDEO_OVERVIEW.titleEn,
+                      )}
+                      className="aspect-video w-full max-w-lg rounded-lg border border-line bg-card"
+                    >
+                      <track
+                        kind="captions"
+                        src={TIMELAPSE_CAPTIONS_SRC}
+                        srcLang="ko"
+                        label={b("한국어 자막", "Korean captions")}
+                        default
+                      />
+                    </video>
+                  </div>
+                ) : null}
+              </div>
+            ) : undefined
+          }
+          disclosureLabel={b(TIMELAPSE_HERO.disclosureLabelKo, TIMELAPSE_HERO.disclosureLabelEn)}
+          disclosureCount={2}
+        >
+          <p className="m-0 [word-break:keep-all]">
+            {b(
+              "공개된 클립은 정렬·검색·내 클립만 필터로 좁힐 수 있고, 현재 조건 주소를 그대로 복사해 공유할 수 있어요.",
+              "Filter public clips by sort, search query, or your own uploads, and copy the current URL to share your view.",
+            )}
+          </p>
+          <p className="m-0 [word-break:keep-all]">
+            {b(
+              "하단 영상 분석 도구에서 필압 밀도, 5단계 공정 타임라인, 직접 작화 서명(C2PA) 모드를 비교해 볼 수 있어요.",
+              "Expand the clip inspection tools below to compare stroke pressure density, 5-stage layer chronology, and C2PA human-drawn proof.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
 
       <section aria-labelledby="timelapse-results-title" className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-2">

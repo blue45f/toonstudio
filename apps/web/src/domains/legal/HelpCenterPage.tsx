@@ -31,7 +31,9 @@ import { helpSearchTokens, rankHelpItems, rankRelatedScreens } from "./help-sear
 import { SiteLinkCard } from "./public/site-link-card";
 import { SITEMAP_DIRECTORY_ENTRIES } from "./site-directory-data";
 
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
@@ -170,7 +172,8 @@ export function HelpCenterPage() {
   useDocumentTitle(bt("도움말", "Help Center"));
 
   return (
-    <div className="help-page">
+    <>
+      <div className="help-page">
       <SceneHead scene="story" size="strip" title={bt("도움말", "Help")} more={more} moreLabel={bt("더보기", "More")} />
 
       <div className="help-search" role="search">
@@ -342,6 +345,13 @@ export function HelpCenterPage() {
           ) : null}
         </>
       )}
-    </div>
+      </div>
+      <div className="mx-auto mt-6 max-w-5xl px-4 pb-8">
+        <AtelierPageVisualHero
+          {...resolveAtelierHorizonHeroLocale("help-center", lang)}
+          testId="help-center-hero"
+        />
+      </div>
+    </>
   );
 }
