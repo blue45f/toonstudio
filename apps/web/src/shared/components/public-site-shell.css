@@ -348,8 +348,9 @@
 }
 
 @media (width >= 1280px) {
-  .site-header .site-header__create { width: auto; gap: 6px; padding-inline: 12px; }
-  .site-header__create-label { display: inline; font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
+  /* 그리던 원고가 있으면 그 자리는 '원고로 돌아가기'가 쓴다. 두 이름을 함께 펴면 영문 메뉴에서 머리가 넘친다. */
+  .site-header .site-header__utilities:not(:has(.active-manuscript-return)) > .site-header__create { width: auto; gap: 6px; padding-inline: 12px; }
+  .site-header__utilities:not(:has(.active-manuscript-return)) .site-header__create-label { display: inline; font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
 }
 
 @media (width < 768px) {

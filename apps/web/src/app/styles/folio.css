@@ -83,7 +83,7 @@
   font-weight: 800;
 }
 .active-manuscript-return__label { display: none; }
-@media (width >= 1280px) {
+@media (width >= 1440px) {
   .active-manuscript-return__label { display: inline; font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
 }
 .active-manuscript-return:active { transform: scale(0.94); }

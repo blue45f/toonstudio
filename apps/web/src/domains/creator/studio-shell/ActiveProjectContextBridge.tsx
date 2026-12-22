@@ -228,7 +228,7 @@ export function ActiveProjectContextBridge() {
           data-tooltip={korean ? `${selectedProject.title} 원고로 돌아가기` : `Back to draft: ${selectedProject.title}`}
         >
           <span aria-hidden="true" className="active-manuscript-return__cover">{selectedProject.title.trim().slice(0, 1) || "·"}</span>
-          <span className="active-manuscript-return__label">{korean ? "원고로 돌아가기" : "Back to draft"}</span>
+          <span className="active-manuscript-return__label">{korean ? "원고로 돌아가기" : "Draft"}</span>
         </Link>
       )}
       <details
