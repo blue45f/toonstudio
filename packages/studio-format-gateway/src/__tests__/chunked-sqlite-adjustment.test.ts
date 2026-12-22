@@ -50,7 +50,7 @@ describe("parseClipAdjustmentInfo", () => {
 
   it("없거나 BLOB이 아니거나 머리보다 짧으면 adjustment는 null이다", () => {
     expect(parseClipAdjustmentInfo(null)).toEqual({ adjustment: null, issue: { code: "clip-adjustment-info-missing", message: "색조 보정 레이어에 FilterLayerInfo가 없어 보정 종류를 모른다", resource: false } });
-    for (const cell of ["", 6, 6n]) expect(parseClipAdjustmentInfo(cell).issue).toEqual({ code: "clip-adjustment-info-invalid", message: "FilterLayerInfo가 BLOB이 아니라서 읽지 않았다", resource: false });
+    for (const cell of ["", 6, BigInt(6)]) expect(parseClipAdjustmentInfo(cell).issue).toEqual({ code: "clip-adjustment-info-invalid", message: "FilterLayerInfo가 BLOB이 아니라서 읽지 않았다", resource: false });
     expect(parseClipAdjustmentInfo(Uint8Array.of(0, 0, 0, 6, 0, 0, 0))).toEqual({
       adjustment: null,
       issue: { code: "clip-adjustment-info-invalid", message: "FilterLayerInfo가 머리(8바이트)보다 짧다(7바이트)", resource: false },
