@@ -16,10 +16,13 @@ mod allocator;
 
 pub mod bvh_cull_indirect;
 pub mod lift3d_depth_and_symmetry;
+pub mod lift3d_mask_and_grid;
 pub mod live_ink_lt;
 pub mod lt_canonical_stages;
 pub mod lt_fused_pipeline;
+pub mod lt_six_pass_compositor;
 pub mod mesh_sculpt_and_skp;
+pub mod pathtrace_sah_bvh;
 pub mod pose_ik_kinematics;
 pub mod simd_math;
 pub mod skp_topology_and_hybrid_sculpt;
@@ -34,8 +37,14 @@ pub mod wasm_ffi;
 #[allow(unsafe_code)]
 pub mod wasm_ffi_extended;
 
+/// BVH 빌드·Lift3D 마스크/리샘플/사각형·6패스 LT 합성 FFI 경계 모듈.
+#[allow(unsafe_code)]
+pub mod wasm_ffi_bvh_lift3d_lt;
+
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_bvh_lift3d_lt;
 
 /// 3D 가속 커널 ABI 버전.
 pub const SCENE3D_KERNELS_ABI_VERSION: u32 = 1;
