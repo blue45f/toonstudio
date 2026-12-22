@@ -345,6 +345,61 @@ describe("wetMixStroke bristleStreak, paperGrainDepth & solventDilution (Wave 12
     expect(maxW - minW).toBeGreaterThan(0.25);
   });
 
+  // 구현은 같은 값을 모아 셈한다. 픽셀마다 처음부터 셈하는 아래 식과 한 값도 달라서는 안 된다.
+  const plainWeight = (
+    x: number, y: number, center: { x: number; y: number }, radius: number,
+    { tangentX, tangentY, bristleStreak, paperGrainDepth }: Record<"tangentX" | "tangentY" | "bristleStreak" | "paperGrainDepth", number>,
+  ): number => {
+    const unit = (value: number) => Math.min(1, Math.max(0, value));
+    const length = Math.hypot(tangentX, tangentY);
+    const across = ((x - center.x) * (-tangentY / length) + (y - center.y) * (tangentX / length)) / Math.max(2, radius);
+    const tines = 0.5 + 0.35 * Math.cos(across * Math.PI * 6) + 0.15 * Math.sin(across * Math.PI * 13 + 0.7);
+    const weave = 0.5 + 0.25 * Math.sin(x * 1.570796) * Math.cos(y * 1.570796) + 0.25 * Math.cos((x + y) * 1.11072);
+    return unit((1 - bristleStreak * (1 - unit(tines))) * (1 - paperGrainDepth * (1 - unit(weave))));
+  };
+  const TEXTURES = [
+    { tangentX: 1, tangentY: 0, bristleStreak: 0.85, paperGrainDepth: 0.6 },
+    { tangentX: -2.5, tangentY: 7.25, bristleStreak: 0.4, paperGrainDepth: 1 },
+    { tangentX: 0.3, tangentY: -0.1, bristleStreak: 1, paperGrainDepth: 0 },
+    { tangentX: 3, tangentY: 3, bristleStreak: 0, paperGrainDepth: 0.35 },
+  ];
+
+  it.each(TEXTURES)("질감이 걸린 도장은 픽셀마다 무게를 따로 구해 얹은 것과 같다: $bristleStreak / $paperGrainDepth", (texture) => {
+    const w = 72;
+    const h = 56;
+    const ground = () => makeImageData(w, h, (x, y) => [(x * 37 + y * 11) % 256, (x * 5 + y * 71) % 256, (x * y) % 256, (x * 29 + y * 53) % 256]);
+    const actual = ground();
+    const expected = ground();
+    const [radius, hardness, strength, deposit] = [17.5, 0.3, 0.72, { r: 201, g: 96, b: 33 }] as const;
+    for (const center of [{ x: 30.25, y: 27.5 }, { x: 2, y: 50.75 }, { x: 69.5, y: 9 }]) {
+      applyWetMixDab(actual, w, h, center, deposit, radius, hardness, strength, texture);
+      for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+        const distance = Math.sqrt((x - center.x) * (x - center.x) + (y - center.y) * (y - center.y));
+        const soft = radius * hardness;
+        const falloff = distance <= soft ? 1 : Math.max(0, 1 - (distance - soft) * (1 / (radius - soft)));
+        const over = strength * falloff * plainWeight(x, y, center, radius, texture);
+        if (over <= 0) continue;
+        const at = (y * w + x) * 4;
+        const under = expected[at + 3]! / 255;
+        const alpha = over + under * (1 - over);
+        [deposit.r, deposit.g, deposit.b].forEach((channel, index) => {
+          expected[at + index] = channel * (over / alpha) + expected[at + index]! * ((under * (1 - over)) / alpha);
+        });
+        expected[at + 3] = alpha * 255;
+      }
+    }
+    expect(Array.from(actual)).toEqual(Array.from(expected));
+  });
+
+  it("아주 큰 그림이나 픽셀 사이 자리에서도 질감 무게가 같다", () => {
+    const center = { x: 40, y: 40 };
+    for (const texture of TEXTURES) {
+      for (const [x, y] of [[12, 12], [3.5, 7.25], [4095, 1], [4096, 4096], [9000, 20], [20, 9000], [-3, 4]] as const) {
+        expect(evaluateWetMixBristleGrainWeight(x, y, center, 18, texture), `${x},${y}`).toBe(plainWeight(x, y, center, 18, texture));
+      }
+    }
+  });
+
   it("applies bristleStreak, paperGrainDepth, and solventDilution during wetMixStroke", () => {
     const plain = makeImageData(24, 24, () => CLEAR);
     const textured = makeImageData(24, 24, () => CLEAR);

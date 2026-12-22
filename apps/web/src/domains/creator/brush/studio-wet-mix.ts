@@ -154,53 +154,83 @@ function clampChannel(v: number): number {
   return v < 0 ? 0 : v > 255 ? 255 : v;
 }
 
+/** 도장에 거는 질감. 진행 접선(tangentX, tangentY)에 수직인 강모 결과 캔버스 직조 요철. */
+interface WetMixDabTexture {
+  readonly tangentX?: number;
+  readonly tangentY?: number;
+  readonly bristleStreak?: number;
+  readonly paperGrainDepth?: number;
+}
+
+const WEAVE_AXIS_FREQUENCY = 1.570796;
+const WEAVE_DIAGONAL_FREQUENCY = 1.11072;
+const WEAVE_TABLE_SIZE = 4096;
+
+function buildWeaveTables() {
+  const table = (height: (at: number) => number) => Float64Array.from({ length: WEAVE_TABLE_SIZE }, (_, at) => height(at));
+  return {
+    sinX: table((x) => Math.sin(x * WEAVE_AXIS_FREQUENCY)),
+    cosY: table((y) => Math.cos(y * WEAVE_AXIS_FREQUENCY)),
+    cosDiagonal: table((at) => Math.cos(at * WEAVE_DIAGONAL_FREQUENCY)),
+  };
+}
+
+/** 직조 요철은 픽셀 자리만 따르므로 한 번 구한 값을 모든 도장이 다시 쓴다. 표에 없는 자리는 그때 셈한다. */
+let weaveTables: ReturnType<typeof buildWeaveTables> | null = null;
+
 /**
- * 진행 접선(tangentX, tangentY)에 수직인 강모 결(Bristle Streak) 및
- * 캔버스 직조 요철(Paper Grain Depth) 가중치(0..1)를 결정론적으로 계산한다.
+ * 강모 결과 캔버스 직조 요철의 가중치(0..1)를 픽셀마다 돌려주는 함수를 만든다. 걸 질감이 없으면 null.
+ * 긴 유화 획은 그리는 동안 이 셈을 수천만 번 되풀이한다. 도장마다 같은 값은 여기서 한 번만 구한다. 결정론적이다.
  */
+function planWetMixDabTexture(
+  center: WetMixPixelPoint,
+  radiusPx: number,
+  options: WetMixDabTexture,
+): ((x: number, y: number) => number) | null {
+  const streak = radiusPx > 0 ? clamp01(options.bristleStreak ?? 0) : 0;
+  const grain = clamp01(options.paperGrainDepth ?? 0);
+  if (streak <= 0 && grain <= 0) return null;
+
+  const tx = Number.isFinite(options.tangentX) ? (options.tangentX ?? 1) : 1;
+  const ty = Number.isFinite(options.tangentY) ? (options.tangentY ?? 0) : 0;
+  const tLen = Math.hypot(tx, ty) || 1;
+  // 접선에 수직인 법선 벡터 (-ny, nx) 방향 횡단 좌표
+  const nx = -ty / tLen;
+  const ny = tx / tLen;
+  const span = Math.max(2, radiusPx);
+  const weave = grain > 0 ? (weaveTables ??= buildWeaveTables()) : null;
+
+  return (x, y) => {
+    let weight = 1;
+    if (streak > 0) {
+      const normCross = ((x - center.x) * nx + (y - center.y) * ny) / span;
+      const tineWave =
+        0.5 +
+        0.35 * Math.cos(normCross * Math.PI * 6) +
+        0.15 * Math.sin(normCross * Math.PI * 13 + 0.7);
+      weight *= 1 - streak * (1 - clamp01(tineWave));
+    }
+    if (weave) {
+      // 캔버스 평직(Canvas Weave) 결정론적 높이장 (0..1)
+      const height =
+        0.5 +
+        0.25 * (weave.sinX[x] ?? Math.sin(x * WEAVE_AXIS_FREQUENCY)) * (weave.cosY[y] ?? Math.cos(y * WEAVE_AXIS_FREQUENCY)) +
+        0.25 * (weave.cosDiagonal[x + y] ?? Math.cos((x + y) * WEAVE_DIAGONAL_FREQUENCY));
+      weight *= 1 - grain * (1 - clamp01(height));
+    }
+    return clamp01(weight);
+  };
+}
+
+/** 한 픽셀의 질감 가중치(0..1). 질감이 없으면 1. */
 export function evaluateWetMixBristleGrainWeight(
   x: number,
   y: number,
   center: WetMixPixelPoint,
   radiusPx: number,
-  options: {
-    readonly tangentX?: number;
-    readonly tangentY?: number;
-    readonly bristleStreak?: number;
-    readonly paperGrainDepth?: number;
-  } = {},
+  options: WetMixDabTexture = {},
 ): number {
-  const streak = clamp01(options.bristleStreak ?? 0);
-  const grain = clamp01(options.paperGrainDepth ?? 0);
-  if (streak <= 0 && grain <= 0) return 1;
-
-  let weight = 1;
-  if (streak > 0 && radiusPx > 0) {
-    const tx = Number.isFinite(options.tangentX) ? (options.tangentX ?? 1) : 1;
-    const ty = Number.isFinite(options.tangentY) ? (options.tangentY ?? 0) : 0;
-    const tLen = Math.hypot(tx, ty) || 1;
-    // 접선에 수직인 법선 벡터 (-ny, nx) 방향 횡단 좌표
-    const nx = -ty / tLen;
-    const ny = tx / tLen;
-    const crossCoord = (x - center.x) * nx + (y - center.y) * ny;
-    const normCross = crossCoord / Math.max(2, radiusPx);
-    const tineWave =
-      0.5 +
-      0.35 * Math.cos(normCross * Math.PI * 6) +
-      0.15 * Math.sin(normCross * Math.PI * 13 + 0.7);
-    weight *= 1 - streak * (1 - clamp01(tineWave));
-  }
-
-  if (grain > 0) {
-    // 캔버스 평직(Canvas Weave) 결정론적 높이장 (0..1)
-    const weave =
-      0.5 +
-      0.25 * Math.sin(x * 1.570796) * Math.cos(y * 1.570796) +
-      0.25 * Math.cos((x + y) * 1.11072);
-    weight *= 1 - grain * (1 - clamp01(weave));
-  }
-
-  return clamp01(weight);
+  return planWetMixDabTexture(center, radiusPx, options)?.(x, y) ?? 1;
 }
 
 /**
@@ -284,12 +314,7 @@ export function applyWetMixDab(
   radiusPx: number,
   hardness: number,
   strength: number,
-  modulation?: {
-    readonly tangentX?: number;
-    readonly tangentY?: number;
-    readonly bristleStreak?: number;
-    readonly paperGrainDepth?: number;
-  },
+  modulation?: WetMixDabTexture,
 ): void {
   const R = Number.isFinite(radiusPx) && radiusPx > 0 ? radiusPx : 0;
   const S = clamp01(strength);
@@ -299,9 +324,7 @@ export function applyWetMixDab(
   const depR = clampChannel(deposit.r);
   const depG = clampChannel(deposit.g);
   const depB = clampChannel(deposit.b);
-  const hasModulation =
-    modulation !== undefined &&
-    ((modulation.bristleStreak ?? 0) > 0 || (modulation.paperGrainDepth ?? 0) > 0);
+  const textureAt = modulation ? planWetMixDabTexture(center, R, modulation) : null;
 
   const minX = clampInt(Math.floor(center.x - R), 0, w - 1);
   const maxX = clampInt(Math.ceil(center.x + R), 0, w - 1);
@@ -324,10 +347,7 @@ export function applyWetMixDab(
       if (dSq > rSq) continue;
       const falloff = dSq <= edgeStartSq ? 1 : Math.max(0, 1 - (Math.sqrt(dSq) - edgeStart) * invSpan);
       if (falloff <= 0) continue;
-      const modWeight = hasModulation
-        ? evaluateWetMixBristleGrainWeight(x, y, center, R, modulation)
-        : 1;
-      const srcA = S * falloff * modWeight;
+      const srcA = S * falloff * (textureAt ? textureAt(x, y) : 1);
       if (srcA <= 0) continue;
       const destA = data[idx + 3]! / 255;
       const outA = srcA + destA * (1 - srcA);
