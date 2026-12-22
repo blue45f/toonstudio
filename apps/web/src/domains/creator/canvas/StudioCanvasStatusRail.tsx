@@ -2,7 +2,7 @@ import { ArrowDownToLine, ArrowUpToLine, AlignCenter, AlignCenterHorizontal, Ali
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
+import { studioSelectionCommandsInOptionRow, useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { presentStudioAutosaveDocumentLeadership, type StudioAutosaveDocumentLeadershipBasis, type StudioAutosaveDocumentRole } from "../storage/autosave-document-leader";
 import { StudioRecoveryNotice } from "./StudioRecoveryNotice";
 import { observeStudioCanvasNoticePlacement } from "./studio-canvas-notice-placement";
@@ -350,9 +350,12 @@ export function StudioCanvasStatusRail({
   const bt = useBilingual("studio.canvasStatusRail");
   const hasAdvancedFillPreview = advancedFillPreviewMessage !== null;
   const normalizedActiveGroupName = activeGroupName?.trim() || null;
-  // 모바일의 선택 명령은 플로팅 도구가 맡는다. 데스크톱은 고정된 도구줄을 사용해
+  const isMobile = useIsMobile();
+  const optionRowHoldsCommands = studioSelectionCommandsInOptionRow(useStudioDrawingClarity());
+  // 폰의 선택 명령은 플로팅 도구가 맡는다. 데스크톱은 고정된 도구줄을 사용해
   // 드래그 도중 선택이 바뀌어도 캔버스의 입력 좌표가 밀리지 않게 한다.
-  const selectionCommandLaneMounted = !useIsMobile();
+  // 태블릿은 폭으로는 모바일이지만 상단 옵션 줄이 있어 그 줄에 보인다(엄지 막대는 닫힌 레이어 칸 안이라 보이지 않는다).
+  const selectionCommandLaneMounted = !isMobile || optionRowHoldsCommands;
   const strokeReadError = useStudioRejectedStrokeStorageError();
   /**
    * 후발(follower) 탭에는 **복구 버튼이 뜨면 안 된다.** 누르면 선행 탭의 문서를 메모리에
@@ -369,10 +372,10 @@ export function StudioCanvasStatusRail({
   // 모바일에서는 획 복구 목록도 상단 고지 띠에 모아 하단 보기 설정과 겹치지 않게 한다.
   const mobileNoticeStripFilled =
     followerNotice !== null
-    || (!selectionCommandLaneMounted && Boolean(strokeReadError))
+    || (isMobile && Boolean(strokeReadError))
     || hasAutosave
     || normalizedActiveGroupName !== null
-    || selectionCommandLaneMounted
+    || !isMobile
     || advancedFillBusy
     || hasAdvancedFillPreview;
 
@@ -395,15 +398,15 @@ export function StudioCanvasStatusRail({
         data-studio-reliability-overlay-anchor
         className="contents"
         style={
-          selectionCommandLaneMounted
-            ? undefined
-            : ({
+          isMobile
+            ? ({
                 "--studio-reliability-rail-bottom":
                   "calc(5.5rem + env(safe-area-inset-bottom))",
               } as CSSProperties)
+            : undefined
         }
       >
-        <StudioReliabilityStatusRail strokeReadNoticeInCanvas={!selectionCommandLaneMounted} />
+        <StudioReliabilityStatusRail strokeReadNoticeInCanvas={isMobile} />
       </div>
 
       <div
@@ -426,7 +429,7 @@ export function StudioCanvasStatusRail({
             : "contents"
         )}
       >
-      {!selectionCommandLaneMounted && strokeReadError ? <StudioStrokeRecoveryReadNotice message={strokeReadError} /> : null}
+      {isMobile && strokeReadError ? <StudioStrokeRecoveryReadNotice message={strokeReadError} /> : null}
       {followerNotice ? (
         <div
           data-studio-autosave-document-follower
@@ -674,7 +677,10 @@ export function StudioCanvasStatusRail({
                 ))}
               </div>
             ) : null)}
-            <div className="mx-1 h-4 w-px shrink-0 bg-line/60" />
+          </div>
+          {/* 가장 자주 쓰는 셋은 옆으로 미는 묶음 밖에 둔다. 줄이 화면보다 긴 태블릿에서도 밀려나지 않는다. */}
+          <div data-studio-selection-pinned-actions="true" className="flex shrink-0 items-center gap-1 pb-0.5">
+            <div className="mr-1 h-4 w-px shrink-0 bg-line/60" />
             <SelectionLayoutAction
               hint={SELECTION_LAYOUT_HINTS.duplicate}
               label={bt("선택 복제", "Duplicate selection")}

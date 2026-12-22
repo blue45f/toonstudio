@@ -256,7 +256,7 @@ export const TRADEMARK_RULES: readonly TrademarkRule[] = [
   { canonical: "구찌", patterns: [/구찌/iu, /\bgucci\b/iu], parodySuggestion: "루체 / 구치오" },
   { canonical: "샤넬", patterns: [/샤넬/iu, /\bchanel\b/iu], parodySuggestion: "메종 클레르" },
   { canonical: "삼성 갤럭시", patterns: [/갤럭시\s?s\d+/iu, /삼성\s*로고/iu, /\bsamsung\b/iu], parodySuggestion: "스텔라폰 / 네오S" },
-  { canonical: "카카오톡", patterns: [/카카오톡/iu, /\bkakaotalk\b/iu], parodySuggestion: "톡톡 메신저" },
+  { canonical: "카카오톡", patterns: [/카카오톡/iu, /(?<![가-힣])카톡/iu, /\bkakaotalk\b/iu], parodySuggestion: "톡톡 메신저" },
   { canonical: "편의점 상표(GS25/CU/세븐일레븐)", patterns: [/\bgs25\b/iu, /세븐일레븐/iu, /\b7-eleven\b/iu, /cu\s*편의점/iu], parodySuggestion: "24시 블루마트" },
   { canonical: "참이슬/진로/카스", patterns: [/참이슬/iu, /진로\s*소주/iu, /카스\s*맥주/iu], parodySuggestion: "맑은이슬 / 골드라거", alsoAlcohol: true },
 ];
@@ -268,16 +268,20 @@ export interface ContentSignalRule {
   readonly labelKo: string;
 }
 
+/**
+ * 붙여 넣은 대사에도 쓰는 규칙이라, 다른 낱말 속에 우연히 든 글자('다음주'의 음주, '혼자해'의 자해,
+ * '사절단'의 절단)는 앞 글자를 보고 건너뛴다. 새 낱말을 넣을 때는 이런 겹침부터 확인한다.
+ */
 export const CONTENT_SIGNAL_RULES: readonly ContentSignalRule[] = [
-  { category: "self-harm", intensity: "high", patterns: [/자해/iu, /손목.{0,6}긋/iu, /극단적\s*선택/iu, /투신/iu, /self[\s-]?harm/iu, /suicide/iu], labelKo: "자해·극단적 선택 묘사" },
-  { category: "violence", intensity: "high", patterns: [/절단/iu, /선혈\s*낭자/iu, /유혈/iu, /과다\s*출혈/iu, /고어/iu, /gore/iu, /dismember/iu, /흉기\s*찌름/iu], labelKo: "고수위 유혈·흉기 폭력" },
-  { category: "violence", intensity: "medium", patterns: [/피\s*흘림/iu, /혈흔/iu, /칼부림/iu, /구타/iu, /blood/iu, /knife\s*attack/iu], labelKo: "중수위 폭력·혈흔 묘사" },
-  { category: "exposure", intensity: "high", patterns: [/전신\s*노출/iu, /나체/iu, /속옷\s*노출/iu, /과도한\s*노출/iu, /nudity/iu, /lingerie\s*closeup/iu], labelKo: "직접 신체·속옷 노출" },
+  { category: "self-harm", intensity: "high", patterns: [/(?<![가-힣])자해/iu, /손목.{0,6}긋/iu, /극단적\s*선택/iu, /(?<![가-힣])투신/iu, /(?<![가-힣])자살(?!골)/iu, /목을?\s*매달[가-힣]*/iu, /self[\s-]?harm/iu, /suicide/iu, /\bkill(?:ing|ed)?\s+(?:my|him|her|your)self\b/iu], labelKo: "자해·극단적 선택 묘사" },
+  { category: "violence", intensity: "high", patterns: [/(?<!사)절단/iu, /선혈\s*낭자/iu, /유혈/iu, /과다\s*출혈/iu, /(?<![가-힣])고어(?!텍스)/iu, /\bgore\b(?![\s-]?tex)/iu, /dismember/iu, /흉기\s*찌름/iu], labelKo: "고수위 유혈·흉기 폭력" },
+  { category: "violence", intensity: "medium", patterns: [/(?<![가-힣])피(?:를|가|도)?\s*(?:흘|튀|토하|토했|철철|범벅|투성이)[가-힣]*/iu, /혈흔/iu, /칼부림/iu, /칼(?:로|에)\s*(?:찔|찌르|베)[가-힣]*/iu, /(?<!야)구타/iu, /blood/iu, /knife\s*attack/iu, /\bstab(?:bed|bing)?\b/iu], labelKo: "중수위 폭력·혈흔 묘사" },
+  { category: "exposure", intensity: "high", patterns: [/전신\s*노출/iu, /(?<![가-힣])나체/iu, /(?<![가-힣])알몸/iu, /벌거벗[가-힣]*/iu, /속옷\s*노출/iu, /과도한\s*노출/iu, /nudity/iu, /\bnude\b/iu, /\bnaked\b(?!\s+eye)/iu, /lingerie\s*closeup/iu], labelKo: "직접 신체·속옷 노출" },
   { category: "exposure", intensity: "medium", patterns: [/수영복\s*클로즈업/iu, /가슴골/iu, /허벅지\s*강조/iu, /cleavage/iu, /swimsuit\s*closeup/iu], labelKo: "부분 신체 강조 노출" },
   { category: "smoking", intensity: "high", patterns: [/미성년\s*흡연/iu, /교복.{0,6}담배/iu, /underage\s*smoking/iu], labelKo: "미성년 흡연 묘사" },
-  { category: "smoking", intensity: "medium", patterns: [/담배/iu, /흡연/iu, /전자담배/iu, /라이터.{0,6}불/iu, /cigarette/iu, /smoking/iu, /vape/iu], labelKo: "흡연·담배 연기 노출" },
-  { category: "alcohol", intensity: "high", patterns: [/미성년\s*음주/iu, /교복.{0,6}술/iu, /폭음/iu, /underage\s*drinking/iu], labelKo: "미성년 음주·과음 묘사" },
-  { category: "alcohol", intensity: "medium", patterns: [/소주병/iu, /맥주캔/iu, /음주/iu, /술잔/iu, /술병/iu, /alcohol/iu, /beer\s*can/iu, /soju/iu], labelKo: "음주·주류 용기 노출" },
+  { category: "smoking", intensity: "medium", patterns: [/담배/iu, /흡연/iu, /전자담배/iu, /(?<![가-힣])라이터.{0,6}불/iu, /cigarette/iu, /smoking/iu, /vape/iu], labelKo: "흡연·담배 연기 노출" },
+  { category: "alcohol", intensity: "high", patterns: [/미성년\s*음주/iu, /교복.{0,6}(?<![가-힣])술/iu, /폭음[을도]?\s*(?:했|하고|하는|하지|하며)/iu, /underage\s*drinking/iu], labelKo: "미성년 음주·과음 묘사" },
+  { category: "alcohol", intensity: "medium", patterns: [/소주병/iu, /맥주캔/iu, /(?<![가-힣])음주/iu, /술잔/iu, /(?<![가-힣])술병/iu, /(?<![가-힣])소주(?!제|문|체)/iu, /(?<![가-힣])맥주(?!소)/iu, /막걸리/iu, /위스키/iu, /(?<![가-힣])와인(?!드|딩)/iu, /(?<![가-힣])술[은이을도만에]?\s*(?:한\s*잔|마시|마셔|마셨|먹|취)[가-힣]*/iu, /alcohol/iu, /beer\s*can/iu, /soju/iu, /\b(?:beer|wine|whiske?y|vodka|drunk)\b/iu], labelKo: "음주·주류 용기 노출" },
 ];
 
 export interface SpellingRule {

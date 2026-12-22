@@ -41,6 +41,14 @@ export const DrawingClarityContext = createContext<DrawingClarityState | null>(n
 
 export function useStudioDrawingClarity() { return useContext(DrawingClarityContext); }
 
+/**
+ * 상단 옵션 줄이 떠 있어 선택 명령을 거기에 보이는 화면인지. 태블릿은 폭으로는 모바일이지만 이 줄이 있고 폰은 없다.
+ * 옵션 줄과 엄지 막대가 이 답 하나를 나눠 쓰므로 선택 명령은 늘 한 곳에만 있다.
+ */
+export function studioSelectionCommandsInOptionRow(clarity: DrawingClarityState | null): boolean {
+  return Boolean(clarity?.active && clarity.selectionHost);
+}
+
 export function useStudioExclusiveSurfaceSync(
   historyPanelOpen: boolean,
   setBrushCatalogSession: (value: null) => void,

@@ -3,8 +3,8 @@
  * 한눈에 두고, 캐릭터 외형 맞춤·세부 효과·AI 프롬프트 묶음은 접힘 영역으로 정리한다.
  */
 
-import { ChevronDown, Copy, Globe, Music2, Palette, SlidersHorizontal, Wand2 } from "lucide-react";
-import { useState } from "react";
+import { ChevronDown, Copy, Music2, Palette, SlidersHorizontal, Wand2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { playSfx } from "@/shared/fx";
@@ -37,7 +37,8 @@ export interface EasyComicInspectorProps {
     characterId: string,
     patch: Partial<Pick<EasyComicCharacter, "name" | "hairColor" | "outfitColor" | "accessory">>,
   ) => void;
-  readonly onRegenerateLocalizedBubble?: (locale: "ko" | "en" | "ja" | "es") => void;
+  /** 대사 칸 아래에 붙는 도구(번역). 모든 컷을 다루므로 페이지가 원고와 이어 넣는다. */
+  readonly dialogueTools?: ReactNode;
   readonly onSaveCastCanon?: () => void;
   readonly onLoadCastCanon?: () => void;
 }
@@ -52,10 +53,9 @@ export function EasyComicInspector({
   panel, panelIndex, formatId = "four-cut-grid", characters, promptBundle,
   onUpdatePanel, onUpdateBubble, onReadabilityAutoFixNotice, activeQaPinId, onQaOverlayChange,
   onUpdateCastMember, onSetCastCount, onApplyEmotionDirection, onUpdateCharacter,
-  onRegenerateLocalizedBubble, onSaveCastCanon, onLoadCastCanon,
+  dialogueTools, onSaveCastCanon, onLoadCastCanon,
 }: EasyComicInspectorProps) {
   const [editingSlotIndex, setEditingSlotIndex] = useState(0);
-  const [bubbleLocale, setBubbleLocale] = useState<"ko" | "en" | "ja" | "es">("en");
   const [bgmPulse, setBgmPulse] = useState(0);
   const [customizingCharacterId, setCustomizingCharacterId] = useState(
     () => panel.cast[0]?.characterId ?? characters[0]?.id ?? "char-haneul",
@@ -189,38 +189,7 @@ export function EasyComicInspector({
           대사 감정 자동 연출 적용
         </button>
 
-        {onRegenerateLocalizedBubble ? (
-          <details className="group/localize mt-2.5 border-t border-line/60 pt-2">
-            <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 hover:text-fg [&::-webkit-details-marker]:hidden">
-              <span className="inline-flex items-center gap-1.5">
-                <Globe size={13} aria-hidden="true" className="text-accent" />
-                <span>다국어 말풍선 변환</span>
-              </span>
-              <ChevronDown size={14} aria-hidden="true" className="transition-transform group-open/localize:rotate-180 motion-reduce:transition-none" />
-            </summary>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <select
-                aria-label="다국어 말풍선 언어"
-                value={bubbleLocale}
-                onChange={(event) => setBubbleLocale(event.target.value as "ko" | "en" | "ja" | "es")}
-                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-medium text-fg"
-              >
-                <option value="en">영어(EN)</option>
-                <option value="ja">일본어(JA)</option>
-                <option value="es">스페인어(ES)</option>
-                <option value="ko">한국어(KO)</option>
-              </select>
-              <button
-                type="button"
-                data-testid="easy-comic-localize-bubble-btn"
-                onClick={() => onRegenerateLocalizedBubble(bubbleLocale)}
-                className="min-h-11 flex-1 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg transition-colors hover:border-accent/50"
-              >
-                다국어 말풍선 재생성
-              </button>
-            </div>
-          </details>
-        ) : null}
+        {dialogueTools}
       </section>
 
       {/* 2. 실시간 장면 효과 (VFX) & 분위기 */}

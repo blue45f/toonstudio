@@ -2141,6 +2141,13 @@ describe("명료한 그리기의 기존 모바일 도크 재사용", () => {
     // 재탭으로 여는 시트의 첫 화면은 굵기·불투명도이고 제목은 "브러시 설정"이다. 안내가 다른 이름("브러시 고르기")을 쓰면 약속과 화면이 어긋난다.
     expect(description?.textContent).not.toContain("고르기");
   });
+  it("상단 옵션 줄이 선택 명령을 보이는 화면(태블릿)에서는 엄지 막대를 또 띄우지 않는다", () => {
+    const props = createProps({ isMobile: true, tool: "select", marqueeIds: ["el-1"] });
+    const bar = () => document.querySelector('[data-studio-mobile-selection-actions="true"]');
+    const editor = (selectionHost: HTMLDivElement | null) => <DrawingClarityContext.Provider value={{ ...clarity(true), selectionHost }}><StudioMobileEditingDock {...props} /></DrawingClarityContext.Provider>;
+    const view = render(editor(null)); expect(bar()).not.toBeNull();
+    view.rerender(editor(document.createElement("div"))); expect(bar()).toBeNull();
+  });
   it("선택이 있을 때만 뜨는 선택 작업 줄이 문서 빠른 모드 포털 자리를 맡고, 선택이 풀리면 자리도 사라진다", async () => {
     const props = createProps({ isMobile: true, tool: "select", marqueeIds: ["el-1"] }), view = render(surface(props));
     const row = await screen.findByRole("toolbar", { name: "선택 항목 빠른 작업" });

@@ -1,5 +1,5 @@
 /**
- * 쉬운 웹툰 제작실 — 다국어 말풍선 인플레이스 재생성, 의미론적 세로 컷 분할,
+ * 쉬운 웹툰 제작실 — 받은 번역문을 말풍선에 넣기, 의미론적 세로 컷 분할,
  * 회차 간 출연진 외형 고정(CharacterCanonSheet 연동) 엔진.
  */
 import {
@@ -11,14 +11,12 @@ import {
 } from "../ai/canon/studio-character-canon";
 import {
   getEasyComicFormat,
-  type EasyComicBubble,
   type EasyComicCharacter,
-  type EasyComicFormatId,
   type EasyComicPanel,
   type EasyComicProject,
 } from "./easy-comic-catalog";
 import { buildEasyComicPromptBundle } from "./easy-comic-director";
-import { computeReadabilityAutoFixPatch } from "./easy-comic-readability-qa";
+import { auditComicPanelReadability, computeReadabilityAutoFixPatch } from "./easy-comic-readability-qa";
 
 export type EasyComicBubbleLocale = "ko" | "en" | "ja" | "es";
 
@@ -26,76 +24,44 @@ export const EASY_COMIC_CAST_LOCK_STORAGE_KEY = "toonstudio.easy-comic.cast-lock
 
 const SENTENCE_SPLIT_PATTERN = /(?<=[.!?…]|[다요죠네야지])\s+/u;
 
-const LOCALE_SAMPLE_TRANSLATIONS: Readonly<Record<Exclude<EasyComicBubbleLocale, "ko">, (text: string) => string>> = {
-  en: (text) => {
-    const trimmed = text.trim();
-    if (/뭐\?!|진짜|설마/u.test(trimmed)) return "Wait—are you serious right now?!";
-    if (/고마|행복|좋아/u.test(trimmed)) return "Thank you… let's walk together again.";
-    if (/마감|카페|아이디어/u.test(trimmed)) return "Ten minutes before deadline—got it!";
-    return `"[EN] ${trimmed.slice(0, 44)}"`.replace(/^"|"$/gu, "");
-  },
-  ja: (text) => {
-    const trimmed = text.trim();
-    if (/뭐\?!|진짜|설마/u.test(trimmed)) return "えっ、本当なの？！";
-    if (/고마|행복|좋아/u.test(trimmed)) return "ありがとう…また一緒に帰ろう。";
-    if (/마감|카페|아이디어/u.test(trimmed)) return "締切10分前、ひらめいた！";
-    return `${trimmed.slice(0, 26)} (JP)`;
-  },
-  es: (text) => {
-    const trimmed = text.trim();
-    if (/뭐\?!|진짜|설마/u.test(trimmed)) return "¿¡En serio dices eso ahora?!";
-    if (/고마|행복|좋아/u.test(trimmed)) return "Gracias… volvamos a caminar juntos.";
-    if (/마감|카페|아이디어/u.test(trimmed)) return "¡A diez minutos del cierre, lo tengo!";
-    return `[ES] ${trimmed.slice(0, 40)}`;
-  },
-};
+export interface EasyComicTranslatedLine {
+  readonly panelId: string;
+  /** 번역을 요청할 때의 대사. 지금 대사와 다르면 그 컷은 덮어쓰지 않는다. */
+  readonly sourceText: string;
+  readonly translatedText: string;
+}
 
-export interface LocalizedBubbleRegenResult {
-  readonly nextBubble: EasyComicBubble;
-  readonly locale: EasyComicBubbleLocale;
-  readonly beforeOverlapAreaPx: number;
-  readonly afterOverlapAreaPx: number;
-  readonly resolvesCollision: boolean;
-  readonly reasonKo: string;
+/** 실제로 바뀐 컷과, 번역문이 길어 그림에서 뒷부분이 잘리는 컷의 번호(1부터). */
+export interface EasyComicTranslationReceipt {
+  readonly replaced: readonly number[];
+  readonly truncated: readonly number[];
 }
 
 /**
- * 컷 원화·배치·표정은 건드리지 않고 선택한 로케일에 맞게 말풍선 텍스트만 재작성하고
- * 얼굴/효과음 겹침을 자동 회피(`computeReadabilityAutoFixPatch`)한다.
+ * 받은 번역문으로 말풍선 글자만 바꾸고 얼굴·효과음과 겹치지 않는 자리로 옮긴다. 원화·표정·연출은 건드리지 않는다.
+ * 번역문은 자르지 않는다. 말풍선에 다 들어가지 않으면 `truncated`로 알려 작가가 직접 줄이게 한다.
  */
-export function regenerateLocalizedComicBubble(input: {
-  readonly panel: EasyComicPanel;
-  readonly targetLocale: EasyComicBubbleLocale;
-  readonly formatId: EasyComicFormatId;
-  readonly overrideText?: string;
-}): LocalizedBubbleRegenResult {
-  const { panel, targetLocale, formatId, overrideText } = input;
-  const localizedText = overrideText?.trim()
-    ? overrideText.trim().slice(0, 90)
-    : targetLocale === "ko"
-      ? panel.bubble.text.trim()
-      : LOCALE_SAMPLE_TRANSLATIONS[targetLocale](panel.bubble.text);
-
-  const draftPanel: EasyComicPanel = {
-    ...panel,
-    bubble: {
-      ...panel.bubble,
-      text: localizedText,
-    },
-  };
-  const patch = computeReadabilityAutoFixPatch(draftPanel, formatId);
-  return {
-    nextBubble: {
-      ...draftPanel.bubble,
-      offsetX: patch.offsetX,
-      offsetY: patch.offsetY,
-    },
-    locale: targetLocale,
-    beforeOverlapAreaPx: patch.beforeOverlapAreaPx,
-    afterOverlapAreaPx: patch.afterOverlapAreaPx,
-    resolvesCollision: patch.resolvesCollision,
-    reasonKo: patch.reasonKo,
-  };
+export function applyTranslatedComicDialogue(
+  project: EasyComicProject,
+  lines: readonly EasyComicTranslatedLine[],
+): EasyComicTranslationReceipt & { readonly project: EasyComicProject } {
+  const lineByPanel = new Map(lines.map((line) => [line.panelId, line]));
+  const replaced: number[] = [];
+  const truncated: number[] = [];
+  const panels = project.panels.map((panel, index) => {
+    const line = lineByPanel.get(panel.id);
+    const text = line?.translatedText.trim();
+    if (!line || !text || text === panel.bubble.text || panel.bubble.text !== line.sourceText) return panel;
+    const draft: EasyComicPanel = { ...panel, bubble: { ...panel.bubble, text } };
+    const { offsetX, offsetY } = computeReadabilityAutoFixPatch(draft, project.formatId);
+    const placed: EasyComicPanel = { ...draft, bubble: { ...draft.bubble, offsetX, offsetY } };
+    replaced.push(index + 1);
+    if (auditComicPanelReadability(placed, project.formatId).wrappedTruncated) truncated.push(index + 1);
+    return placed;
+  });
+  if (replaced.length === 0) return { project, replaced, truncated };
+  const updated: EasyComicProject = { ...project, panels };
+  return { project: { ...updated, promptBundle: buildEasyComicPromptBundle(updated) }, replaced, truncated };
 }
 
 function splitDialogueInTwoBeats(rawText: string): readonly [string, string] {

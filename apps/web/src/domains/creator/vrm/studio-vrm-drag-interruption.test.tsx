@@ -56,10 +56,11 @@ beforeEach(() => {
     camera,
     scene: new THREE.Scene(),
     gl: {
-      domElement: {
+      domElement: Object.assign(document.createElement("canvas"), {
         getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }),
-      },
+      }),
     },
+    events: { connected: document.body },
   };
 });
 

@@ -202,24 +202,6 @@ export function detectKoreanDialogueTypoHints(text: string): readonly KoreanTypo
   return hints;
 }
 
-function countFullWrappedLines(text: string, style: EasyComicPanel["bubble"]["style"], panelWidth: number, fontSize: number): number {
-  const cleaned = text.replace(/\r\n?/gu, "\n").trim();
-  if (!cleaned) return 1;
-  const limit = Math.max(8, Math.floor((Math.round(panelWidth * (style === "narration" ? 0.78 : 0.64)) - 32) / (fontSize * 0.96)));
-  let total = 0;
-  for (const paragraph of cleaned.split("\n")) {
-    let lineLen = 0;
-    for (const word of paragraph.trim().split(/\s+/u).filter(Boolean)) {
-      if (lineLen > 0 && lineLen + 1 + word.length <= limit) { lineLen += 1 + word.length; continue; }
-      if (lineLen > 0) total += 1;
-      total += Math.floor((word.length - 1) / limit);
-      lineLen = ((word.length - 1) % limit) + 1;
-    }
-    if (lineLen > 0) total += 1;
-  }
-  return Math.max(1, total);
-}
-
 function evaluateCandidateMetrics(
   panel: EasyComicPanel, formatId: EasyComicFormatId, faceBoxes: readonly CharacterFaceBox[], sfxBounds: RectBox | null, offsetX: number, offsetY: number,
 ) {
@@ -294,9 +276,9 @@ export function auditComicPanelReadability(
   const sfxBounds = computeSfxStampBounds(panel, formatId);
   const m = evaluateCandidateMetrics(panel, formatId, faceBoxes, sfxBounds, panel.bubble.offsetX, panel.bubble.offsetY);
   const charCount = panel.bubble.text.trim().length;
-  const fullLines = countFullWrappedLines(panel.bubble.text, panel.bubble.style, w, m.layout.fontSize);
-  const wrappedTruncated = fullLines > 5;
+  const fullLines = m.layout.fullLineCount;
   const lineCount = m.layout.lines.length;
+  const wrappedTruncated = fullLines > lineCount;
   const effectiveMobileFontPx = Math.round(m.layout.fontSize * Math.min(1, MOBILE_SCROLL_CONTENT_WIDTH_PX / w) * 10) / 10;
   const bubbleAreaRatio = (m.bubbleBounds.width * m.bubbleBounds.height) / (w * h);
   const bubblePos = boxCenterPct(m.bubbleBounds, w, h);

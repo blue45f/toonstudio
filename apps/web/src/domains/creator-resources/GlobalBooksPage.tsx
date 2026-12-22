@@ -1,4 +1,4 @@
-import { Download, ExternalLink, LibraryBig, Link2, Search } from "lucide-react";
+import { Download, ExternalLink, LibraryBig, Link2, PlayCircle, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -28,15 +28,24 @@ import {
 } from "@/shared/lib/creator-resources";
 import {
   formatI18nTemplate,
+  getCurrentUiLocale,
   translateCurrentStaticSourceText,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import {
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4,
+  resolveAtelierHorizonHeroLocale,
+} from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { TypographicCover } from "@/shared/components/typographic-cover";
 import { MotionEmptyState } from "@/shared/motion-assets";
 import { apiFetch, apiPath } from "@/platform/api";
 
 const SCOPE = "domains.creator.resources.GlobalBooksPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
+const ARCHIVE_VIDEO_OVERVIEW = NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4[1];
+const ARCHIVE_CAPTIONS_SRC = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[1]?.captionsSrc ?? "";
 
 const EXAMPLES = ["webtoon drawing", "manga art", "graphic novel", "9784088820118"] as const;
 const SEARCH_PROVIDERS: ResourceProvider[] = ["openlibrary", "googlebooks", "openbd"];
@@ -147,6 +156,10 @@ async function requestProvider(
 
 export function GlobalBooksPage() {
   useBilingualI18nRevision();
+  const locale = getCurrentUiLocale();
+  const isKo = locale.toLowerCase().startsWith("ko");
+  const heroCopy = resolveAtelierHorizonHeroLocale("global-books", locale);
+  const [guideVideoOpen, setGuideVideoOpen] = useState(false);
   const [params, setParams] = useSearchParams();
   const query = params.get("q") ?? "";
   const providerFilter = parseBookProviderFilter(params.get("provider"));
@@ -289,6 +302,66 @@ export function GlobalBooksPage() {
       title={tx("글로벌 만화·도서 판본 탐색")}
       intro={tx("공급자를 고르지 않아도 Open Library와 무료 Google Books API의 글로벌 서지, openBD의 일본 ISBN 정보를 함께 확인해요. 결과는 판본 조사와 원문 연결을 위한 메타데이터이며, 표지·본문 이용 권한을 의미하지 않아요.")}
     >
+      <AtelierPageVisualHero
+        {...heroCopy}
+        disclosureCount={2}
+        testId="global-books-hero"
+        actions={ARCHIVE_VIDEO_OVERVIEW ? (
+          <div className="flex w-full flex-col gap-2">
+            <button
+              type="button"
+              data-testid="global-books-guide-video-toggle"
+              aria-pressed={guideVideoOpen}
+              onClick={() => setGuideVideoOpen((open) => !open)}
+              className={`inline-flex min-h-11 min-w-11 w-fit items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+                guideVideoOpen
+                  ? "border-accent bg-accent text-on-accent"
+                  : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+              }`}
+            >
+              {guideVideoOpen ? <X size={14} aria-hidden="true" /> : <PlayCircle size={14} aria-hidden="true" />}
+              <span>
+                {guideVideoOpen
+                  ? tx("동영상 브리핑 닫기")
+                  : formatI18nTemplate(tx("한국어 동영상 브리핑 ({v0})"), { v0: ARCHIVE_VIDEO_OVERVIEW.durationLabel })}
+              </span>
+            </button>
+            {guideVideoOpen ? (
+              <div className="grid gap-1.5 rounded-xl border border-line bg-panel p-2.5">
+                <p className="m-0 text-xs font-semibold text-fg [word-break:keep-all]">
+                  {isKo ? ARCHIVE_VIDEO_OVERVIEW.titleKo : ARCHIVE_VIDEO_OVERVIEW.titleEn}
+                </p>
+                <video
+                  data-testid="global-books-guide-video-player"
+                  controls
+                  preload="none"
+                  playsInline
+                  poster={ARCHIVE_VIDEO_OVERVIEW.posterSrc}
+                  src={ARCHIVE_VIDEO_OVERVIEW.videoSrc}
+                  aria-label={isKo ? ARCHIVE_VIDEO_OVERVIEW.titleKo : ARCHIVE_VIDEO_OVERVIEW.titleEn}
+                  className="aspect-video w-full rounded-lg bg-canvas object-cover"
+                >
+                  <track
+                    kind="captions"
+                    src={ARCHIVE_CAPTIONS_SRC}
+                    srcLang="ko"
+                    label={tx("한국어 자막")}
+                    default
+                  />
+                </video>
+              </div>
+            ) : null}
+          </div>
+        ) : undefined}
+      >
+        <p className="m-0 [word-break:keep-all]">
+          {tx("Open Library와 무료 Google Books API로 글로벌 서지를 찾고, 정확한 ISBN을 입력하면 openBD 일본 판본도 함께 조회해요.")}
+        </p>
+        <p className="m-0 [word-break:keep-all]">
+          {tx("결과는 판본 조사와 원문 연결을 위한 메타데이터이며, 표지·본문 이용 권한을 의미하지 않아요.")}
+        </p>
+      </AtelierPageVisualHero>
+
       <section aria-labelledby="global-books-providers-title" className="space-y-3">
         <h2 id="global-books-providers-title" className="sr-only">{tx("검색 제공처 상태")}</h2>
         <div className="grid gap-3 md:grid-cols-3">

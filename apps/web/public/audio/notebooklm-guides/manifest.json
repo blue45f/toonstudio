@@ -288,7 +288,71 @@
       "bytes": 1440713,
       "sha256": "870be5b706249a711ce9fafe1443b48cd46c483bd7b0dcda5ab25610ac29aaf1",
       "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-reader-tags-chat",
+      "titleKo": "태그 탐색·랜덤 추천·레퍼런스·컷 리워드·캐릭터 챗 가이드",
+      "titleEn": "Tag Index, Random Picks, References, Rewards & Character Chat Guide",
+      "badgeKo": "탐색·대화",
+      "badgeEn": "Tags & Chat",
+      "cover": "/brand/notebooklm-studio-av/studio-reader-tags-chat.webp",
+      "src": "/audio/notebooklm-guides/guide-reader-tags-chat.mp3",
+      "captions": "/audio/notebooklm-guides/guide-reader-tags-chat.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "286e483160fc29ba20cc1f04cef8aea06ec71c80008a3bdccc05f659fb2dbc9d",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-branching-open-archive",
+      "titleKo": "작가 디렉터리·분기 컷툰·협업 모집·오픈 창작 아카이브 가이드",
+      "titleEn": "Creator Directory, Branching Cuttoon, Positions & Open Archive Guide",
+      "badgeKo": "분기·아카이브",
+      "badgeEn": "Branch & Archive",
+      "cover": "/brand/notebooklm-studio-av/studio-branching-open-archive.webp",
+      "src": "/audio/notebooklm-guides/guide-branching-open-archive.mp3",
+      "captions": "/audio/notebooklm-guides/guide-branching-open-archive.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "11db4c373a1f1105547f49372b92c69a875a682f3dd7a4ac21ffbf44ca29c544",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-workspace-alerts-apikeys",
+      "titleKo": "기본 설정·역할 워크스페이스·알림·뉴스레터·API 키 보안 가이드",
+      "titleEn": "Settings, Role Workspace, Alerts, Newsletters & API Key Security Guide",
+      "badgeKo": "워크스페이스",
+      "badgeEn": "Workspace",
+      "cover": "/brand/notebooklm-studio-av/studio-workspace-alerts-apikeys.webp",
+      "src": "/audio/notebooklm-guides/guide-workspace-alerts-apikeys.mp3",
+      "captions": "/audio/notebooklm-guides/guide-workspace-alerts-apikeys.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "0d0a4264f211321ee0fb1c678805ef1ad705a93d9521b1e89ec56cc2b64091dc",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-tour-tech-reliability",
+      "titleKo": "기능 개요·제품 투어·이벤트·기술 구조·도움말·서비스 상태 가이드",
+      "titleEn": "Features, Product Tour, Events, Architecture, Help & Status Guide",
+      "badgeKo": "투어·기술",
+      "badgeEn": "Tour & Tech",
+      "cover": "/brand/notebooklm-comics/slide-tour-tech-reliability-cover.webp",
+      "src": "/audio/notebooklm-guides/guide-tour-tech-reliability.mp3",
+      "captions": "/audio/notebooklm-guides/guide-tour-tech-reliability.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "e3619ae2e7eacec309743dc2d5c997c205cc1c06049be77357c575cad94b24fa",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
     }
   ],
-  "count": 19
+  "count": 23
 }

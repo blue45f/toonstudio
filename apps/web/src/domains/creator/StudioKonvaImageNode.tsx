@@ -1900,19 +1900,17 @@ export function StudioKonvaImageNode({
   const settleAppliedFilter = useStudioAppliedFilterDraw(el, filterCacheKey, rasterPresentationRequestKey,
     rasterPresentationEligible && !!displayImg && filterPipelineActive && workerRequiredFailureKey !== workerRequestKey);
   useEffect(() => {
-    if (!rasterPresentationSource || !rasterPresentationEligible) return;
-    const identity = {
-      elementId: el.id,
-      src: el.src,
-      requestKey: rasterPresentationRequestKey,
-    } as const;
     const node = imageRef.current;
     const layer = node?.getLayer();
-    if (!node || !layer) return;
+    if (!rasterPresentationSource || !node || !layer) return;
 
     // A cached blend/mask ancestor can still contain the previous image despite this node's new
     // image prop. Rebuild those owners once per exact presentation, preserving their cache policy.
-    if (!refreshStudioRasterPresentationCaches(node)) { settleAppliedFilter?.(); return; }
+    // 마스크 사본은 표시 확인 대상이 아니다. 그래도 사본을 담은 캐시는 늦게 도착한 그림으로 다시 만들어야 한다.
+    const refreshed = refreshStudioRasterPresentationCaches(node);
+    if (!rasterPresentationEligible) { layer.batchDraw(); return; }
+    if (!refreshed) { settleAppliedFilter?.(); return; }
+    const identity = { elementId: el.id, src: el.src, requestKey: rasterPresentationRequestKey } as const;
 
     let active = true;
     const acknowledgeAfterDraw = () => {

@@ -526,6 +526,8 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       effects: null,
       adjustment: null,
       gradient: null,
+      timeline: null,
+      timelineHidden: false,
     }));
 
     const preflightInput = buildPreflightInputFromClipLayers(clipLayers, {
@@ -563,7 +565,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       visibilityRaw: 1, editLocked: false, transparencyLocked: false, positionLocked: false, imageLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, folderCollapsed: false, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
-      drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null, effectsAttached: false, effects: null, adjustment: null, gradient: null,
+      drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null, effectsAttached: false, effects: null, adjustment: null, gradient: null, timeline: null, timelineHidden: false,
       text: { groups: [group(" 나눔명조 ", "NanumMyeongjo"), group("Jua", "Jua-Regular"), group("나눔명조", null), group(null, "OnlyPostScript"), group("", null), group("A", null)] },
     };
     const raster: ClipLayer = { ...base, index: 1, id: 8, kind: "raster", text: null };
@@ -585,7 +587,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
-      effectsAttached: false, effects: null, adjustment: { typeCode: 3, kind: "tone-curve", settings: new Uint8Array(0), parameters: null }, gradient: null,
+      effectsAttached: false, effects: null, adjustment: { typeCode: 3, kind: "tone-curve", settings: new Uint8Array(0), parameters: null }, gradient: null, timeline: null, timelineHidden: false,
     };
     const unknown: ClipLayer = { ...base, index: 1, id: 8, adjustment: { typeCode: 13, kind: null, settings: null, parameters: null } };
     const missing: ClipLayer = { ...base, index: 2, id: 9, adjustment: null };
@@ -614,7 +616,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
-      effectsAttached: true, adjustment: null, gradient: null,
+      effectsAttached: true, adjustment: null, gradient: null, timeline: null, timelineHidden: false,
       effects: { version: 2, enabled: ["edge", "water-edge"], edge: { enabled: true, width: 7, color: { r: 255, g: 255, b: 255 } }, tone: null, textureMap: null, waterEdge: null },
     };
     const none: ClipLayer = { ...base, index: 1, id: 12, effects: { version: 2, enabled: [], edge: null, tone: null, textureMap: null, waterEdge: null } };
@@ -644,7 +646,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: 70 },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null,
-      text: null, vector: null, effectsAttached: false, effects: null, adjustment: null, gradient: null,
+      text: null, vector: null, effectsAttached: false, effects: null, adjustment: null, gradient: null, timeline: null, timelineHidden: false,
     };
     const input = buildPreflightInputFromClipLayers([base, { ...base, index: 1, id: 22, kind: "other" }], { sourceFileName: "anim.clip" });
     expect(input.layers.map((layer) => layer.kind)).toEqual(["raster", "unknown"]);

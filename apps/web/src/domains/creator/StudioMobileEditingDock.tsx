@@ -1,7 +1,7 @@
 import { useStudioMobileDockMetrics } from "./hardware/useStudioMobileDockMetrics";
 import { useStudioDockPressFeedback } from "./studio-cuttoon-editor/use-studio-dock-press-feedback";
 import { useIsTablet } from "@/shared/hooks/use-media-query";
-import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
+import { studioSelectionCommandsInOptionRow, useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   ArrowDownToLine,
   ArrowUpToLine,
@@ -483,7 +483,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   useStudioMobileDockMetrics(phoneDockVisible, measuredDockRef, drawSheetRef);
   const t = useT();
   const bt = useBilingual("studio.mobileDock");
-  const mobileClarity = useStudioDrawingClarity()?.active === true && phoneDockVisible;
+  const clarity = useStudioDrawingClarity(), mobileClarity = clarity?.active === true && phoneDockVisible;
   useStudioDockPressFeedback(measuredDockRef, phoneDockVisible);
   const localizedWorkspaceToggle = localizeStudioText(t, "작업 메뉴", "studio.mobileDock.workspaceToggle");
   // 도크 라벨은 로케일 팩 키를 우선하고, 팩이 아직 안 붙었거나 키가 없으면 저작 한국어로 되돌아온다.
@@ -716,7 +716,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             모바일에는 상단 선택 레인(선택 옵션 44px + 선택 명령 51px)이 아예 없다 — 그 95px 은
             전부 그리기 면적으로 돌아갔다. 대신 레인에만 있던 두 명령(잠금 · 대사/글자 편집)을
             이 바가 넘겨받는다. 라벨과 아이콘은 데스크톱 레인과 같은 용어를 쓴다. */}
-        {isMobile && !mobileSheet && !quickActionsOpen && !showMobileHint && !colorToolsOpen && (selected || marqueeIds.length > 0) ? (
+        {isMobile && !studioSelectionCommandsInOptionRow(clarity) && !mobileSheet && !quickActionsOpen && !showMobileHint && !colorToolsOpen && (selected || marqueeIds.length > 0) ? (
           <div
             role="toolbar"
             aria-label="선택 항목 빠른 작업"

@@ -8,7 +8,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Title } from "@/shared/lib/types";
 
 import Link from "@/shared/navigation/router-link";
+import { ATELIER_HORIZON_PAGE_HEROES_24 } from "@/shared/audio/atelier-horizon-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Container } from "@/shared/components/section";
@@ -31,6 +33,7 @@ interface TitleDetailResponse {
 type RandomPhase = "loading" | "ready" | "empty" | "failed";
 
 const MAX_PICK_HISTORY = 6;
+const RANDOM_HERO = ATELIER_HORIZON_PAGE_HEROES_24["random-pick"];
 
 export function RandomPage() {
   const bt = useBilingual("RandomPage");
@@ -170,6 +173,36 @@ export function RandomPage() {
         </div>
       ) : null}
       </section>
+
+      <div className="mx-auto mt-8 max-w-4xl">
+        <AtelierPageVisualHero
+          testId="random-atelier-visual-hero"
+          imageSrc={RANDOM_HERO.src}
+          imageAlt={bt(RANDOM_HERO.altKo, RANDOM_HERO.altEn)}
+          eyebrow={bt(RANDOM_HERO.eyebrowKo, RANDOM_HERO.eyebrowEn)}
+          title={bt(RANDOM_HERO.titleKo, RANDOM_HERO.titleEn)}
+          subtitle={bt(RANDOM_HERO.subtitleKo, RANDOM_HERO.subtitleEn)}
+          chips={RANDOM_HERO.chips.map((chip) => ({
+            label: bt(chip.labelKo, chip.labelEn),
+            value: bt(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={bt(RANDOM_HERO.disclosureLabelKo, RANDOM_HERO.disclosureLabelEn)}
+          disclosureCount={2}
+        >
+          <p className="m-0 [word-break:keep-all]">
+            {bt(
+              "현재 탐색 주소의 장르·상태 필터가 그대로 적용되어 원하는 범위 안에서 새 작품을 골라요.",
+              "Active genre and status filters from the URL apply automatically so every roll stays within your preferences.",
+            )}
+          </p>
+          <p className="m-0 [word-break:keep-all]">
+            {bt(
+              "두 편 이상 뽑으면 아래 후보 기록이 열리며, 이전 후보로 바로 돌아가거나 두 작품을 나란히 비교할 수 있어요.",
+              "After two or more rolls, the recent history strip opens so you can restore earlier picks or compare two titles side by side.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
 
       {recentPicks.length >= 2 ? (
         <section

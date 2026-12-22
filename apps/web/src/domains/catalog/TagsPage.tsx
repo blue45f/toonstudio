@@ -1,6 +1,6 @@
 import { catalogStatusText } from "./catalog-status-i18n";
 import { useLocalCatalogFallback } from "./local-catalog-fallback";
-import { ArrowRight, Check, Hash, Layers, Link2, Search, X } from "lucide-react";
+import { ArrowRight, Check, Hash, Headphones, Layers, Link2, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -11,6 +11,11 @@ import {
   type TagDirectorySort,
 } from "./tag-directory";
 
+import {
+  ATELIER_HORIZON_PAGE_HEROES_24,
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -29,6 +34,8 @@ interface TagsResponse {
 const INITIAL_VISIBLE = 24;
 const VISIBLE_STEP = 48;
 const MAX_COMBINED_TAGS = 5;
+const TAGS_HERO = ATELIER_HORIZON_PAGE_HEROES_24["tags-index"];
+const TAGS_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[0];
 
 export function TagsPage() {
   const b = useBilingual("domains.catalog.TagsPage");
@@ -46,6 +53,7 @@ export function TagsPage() {
   const [combineMode, setCombineMode] = useState(false);
   const [selectedTags, setSelectedTags] = useState<readonly string[]>([]);
   const [limitNotice, setLimitNotice] = useState(false);
+  const [audioGuideOpen, setAudioGuideOpen] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const copyTimerRef = useRef<number | null>(null);
   const locale = b("ko-KR", "en-US");
@@ -148,6 +156,87 @@ export function TagsPage() {
           </button>
         </div>
       </header>
+
+      <div className="mb-5">
+        <AtelierPageVisualHero
+          testId="tags-atelier-visual-hero"
+          imageSrc={TAGS_HERO.src}
+          imageAlt={b(TAGS_HERO.altKo, TAGS_HERO.altEn)}
+          eyebrow={b(TAGS_HERO.eyebrowKo, TAGS_HERO.eyebrowEn)}
+          title={b(TAGS_HERO.titleKo, TAGS_HERO.titleEn)}
+          subtitle={b(TAGS_HERO.subtitleKo, TAGS_HERO.subtitleEn)}
+          chips={TAGS_HERO.chips.map((chip) => ({
+            label: b(chip.labelKo, chip.labelEn),
+            value: b(chip.valueKo, chip.valueEn),
+          }))}
+          actions={
+            TAGS_AUDIO_GUIDE ? (
+              <div className="flex w-full flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="tags-audio-guide-toggle"
+                    aria-pressed={audioGuideOpen}
+                    onClick={() => setAudioGuideOpen((prev) => !prev)}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold [word-break:keep-all] transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${
+                      audioGuideOpen
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+                    }`}
+                  >
+                    <Headphones size={14} aria-hidden="true" />
+                    <span>
+                      {audioGuideOpen
+                        ? b("오디오 가이드 닫기", "Close audio guide")
+                        : b("탐색 오디오 가이드 듣기", "Listen to browsing audio guide")}
+                    </span>
+                  </button>
+                </div>
+                {audioGuideOpen ? (
+                  <div
+                    data-testid="tags-audio-guide-player"
+                    className="rounded-xl border border-line bg-panel p-2.5 [word-break:keep-all]"
+                  >
+                    <p className="mb-1.5 text-xs font-semibold text-fg">
+                      {b(TAGS_AUDIO_GUIDE.titleKo, TAGS_AUDIO_GUIDE.titleEn)}
+                    </p>
+                    <audio
+                      controls
+                      preload="none"
+                      src={TAGS_AUDIO_GUIDE.src}
+                      aria-label={b(TAGS_AUDIO_GUIDE.titleKo, TAGS_AUDIO_GUIDE.titleEn)}
+                      className="w-full"
+                    >
+                      <track
+                        kind="captions"
+                        src={TAGS_AUDIO_GUIDE.captionsSrc}
+                        srcLang="ko"
+                        label={b("한국어 자막", "Korean captions")}
+                        default
+                      />
+                    </audio>
+                  </div>
+                ) : null}
+              </div>
+            ) : undefined
+          }
+          disclosureLabel={b(TAGS_HERO.disclosureLabelKo, TAGS_HERO.disclosureLabelEn)}
+          disclosureCount={2}
+        >
+          <p className="m-0 [word-break:keep-all]">
+            {b(
+              "다중 태그 조합 모드를 켜면 최대 5개 태그를 골라 교집합 작품 목록으로 바로 이동할 수 있어요.",
+              "Turn on multi-tag combine mode to pick up to 5 tags and open the matching stories shelf directly.",
+            )}
+          </p>
+          <p className="m-0 [word-break:keep-all]">
+            {b(
+              "검색어와 정렬 기준(인기순·이름순)은 주소창에 반영되어 현재 탐색 조건을 그대로 공유할 수 있어요.",
+              "Search queries and sort order (Popular or A–Z) stay in the URL so you can share the exact view.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
 
       <section className="mb-3" aria-labelledby="tag-filter-title">
         <h2 id="tag-filter-title" className="sr-only">{b("태그 검색과 정렬", "Search and sort tags")}</h2>

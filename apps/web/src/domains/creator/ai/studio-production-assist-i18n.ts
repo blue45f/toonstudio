@@ -1,9 +1,9 @@
 /**
  * 제작 보조(프로덕션 감수) 표면의 ko/en 문구 사전.
  *
- * 모델을 부르지 않은 기본 템플릿이 고정 점수(제복/문장 97%·날씨 96%, 마스터 카드 연출 코칭 띠의 컷 테두리 95점·손가락
- * 파지법 97점)나 '원천 차단해요' 같은 보장 문구를 내세우지 않게, 기본 템플릿은 점검 목록과 확인할 거리로 보이고 점수는
- * AI 감수 결과일 때만 'AI 감수 결과'·'AI 점수'로 밝혀 보인다(REA 12 후속). 실시간 감수를 눌렀는데 연결이 없거나 호출이
+ * 모델을 부르지 않은 기본 템플릿이 고정 점수(제복/문장 97%·날씨 96%)나 '원천 차단해요' 같은 보장 문구를 내세우지 않게,
+ * 기본 템플릿은 점검 목록과 확인할 거리로 보이고 점수는 AI 감수 결과일 때만 'AI 감수 결과'로 밝혀 보인다(REA 12 후속).
+ * 마스터 카드 연출 코칭 띠(border·grip)는 AI가 대본을 읽고 답했을 때만 보이며 점수가 없다. 실시간 감수를 눌렀는데 연결이 없거나 호출이
  * 실패해 기본 템플릿이 돌아오면, 그 사실과 다음 행동을 role="status" 알림으로 보인다.
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다(studio-lora-style-i18n.ts와 같은 지연 등록 패턴). 화면은
@@ -24,10 +24,22 @@ registerI18nLocaleEntries("ko", {
   "studio.productionAssist.weather.checklistTitle": "날씨·젖은 모발/의상·그림자 길이 점검 목록 (기본 템플릿 · 점수 없음)",
   "studio.productionAssist.weather.liveScore": "AI 감수 결과 · 날씨·젖음·그림자 길이 연속성 {score}%",
   "studio.productionAssist.weather.templateSummary": "아래 컷별 수치는 예시 템플릿이에요. 비를 맞은 뒤 다음 컷에서 머리카락과 옷이 갑자기 마르지 않는지, 빗줄기 각도와 시간에 따른 그림자 길이가 거꾸로 가지 않는지 컷마다 확인해 보세요.",
-  "studio.productionAssist.border.checklistTitle": "컷 테두리·여백 점검 목록 (기본 템플릿 · 점수 없음)",
-  "studio.productionAssist.border.liveScore": "컷 테두리·여백 연속성 (AI 점수 {score}점)",
-  "studio.productionAssist.grip.checklistTitle": "손가락 관절·파지법 점검 목록 (기본 템플릿 · 점수 없음)",
-  "studio.productionAssist.grip.liveScore": "손가락 관절·파지법 연속성 (AI 점수 {score}점)",
+  "studio.productionAssist.cutLabel": "컷 {cut}",
+  "studio.productionAssist.border.title": "컷 테두리와 여백",
+  "studio.productionAssist.border.frame.rectangle": "네모난 컷",
+  "studio.productionAssist.border.frame.diagonal": "비스듬한 컷",
+  "studio.productionAssist.border.frame.fullBleed": "테두리 없이 화면 가득",
+  "studio.productionAssist.border.frame.inset": "겹쳐 넣은 작은 컷",
+  "studio.productionAssist.border.frame.shattered": "깨진 테두리",
+  "studio.productionAssist.border.tilt": "기울기 {degrees}°",
+  "studio.productionAssist.border.thickness": "테두리 {px}px",
+  "studio.productionAssist.border.gutter": "아래 여백 {px}px",
+  "studio.productionAssist.border.popOut": "컷 밖으로",
+  "studio.productionAssist.grip.title": "손에 쥐는 물건",
+  "studio.productionAssist.grip.hand.right": "오른손",
+  "studio.productionAssist.grip.hand.left": "왼손",
+  "studio.productionAssist.grip.hand.both": "두 손",
+  "studio.productionAssist.grip.none": "대본에 손에 쥐는 물건이 나오지 않아요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -38,8 +50,20 @@ registerI18nLocaleEntries("en", {
   "studio.productionAssist.weather.checklistTitle": "Weather, wet hair and clothes, and shadow length checklist (basic template · no score)",
   "studio.productionAssist.weather.liveScore": "AI check result · weather, wetness and shadow length continuity {score}%",
   "studio.productionAssist.weather.templateSummary": "The per-cut values below are a sample template. Check in every cut that hair and clothes do not suddenly dry after the rain, and that the rain angle and the shadow length over time do not run backwards.",
-  "studio.productionAssist.border.checklistTitle": "Panel border and gutter checklist (basic template · no score)",
-  "studio.productionAssist.border.liveScore": "Panel border and gutter continuity (AI score {score})",
-  "studio.productionAssist.grip.checklistTitle": "Finger joint and grip checklist (basic template · no score)",
-  "studio.productionAssist.grip.liveScore": "Finger joint and grip continuity (AI score {score})",
+  "studio.productionAssist.cutLabel": "Cut {cut}",
+  "studio.productionAssist.border.title": "Panel borders and gutters",
+  "studio.productionAssist.border.frame.rectangle": "rectangular panel",
+  "studio.productionAssist.border.frame.diagonal": "slanted panel",
+  "studio.productionAssist.border.frame.fullBleed": "borderless, full width",
+  "studio.productionAssist.border.frame.inset": "small overlapping panel",
+  "studio.productionAssist.border.frame.shattered": "broken border",
+  "studio.productionAssist.border.tilt": "tilt {degrees}°",
+  "studio.productionAssist.border.thickness": "border {px}px",
+  "studio.productionAssist.border.gutter": "gutter below {px}px",
+  "studio.productionAssist.border.popOut": "breaking out of the panel:",
+  "studio.productionAssist.grip.title": "Hand-held object",
+  "studio.productionAssist.grip.hand.right": "right hand",
+  "studio.productionAssist.grip.hand.left": "left hand",
+  "studio.productionAssist.grip.hand.both": "both hands",
+  "studio.productionAssist.grip.none": "No one holds an object in this script.",
 });

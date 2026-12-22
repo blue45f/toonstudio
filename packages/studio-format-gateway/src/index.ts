@@ -160,7 +160,7 @@ export type {
   ClipVectorContent, ClipVectorCurve, ClipVectorList, ClipVectorObject, ClipVectorObjectKind, ClipVectorPointDetails,
   ClipVectorPoints, ClipBalloonOutline, ClipBalloonOutlineOptions, ClipVectorFillPaint,
   ClipVectorPolyline, ClipVectorPosition, ClipVectorSegmentCurve, ClipVectorShape, ClipCanvasUnit,
-  ClipCanvasInfo, ClipDiagnosticCounts, ClipDocumentImportResult,
+  ClipCanvasInfo, ClipDiagnosticCounts, ClipDocumentImportResult, ClipTimeline, ClipTimelineItem, ClipMotionValue,
 } from "./chunked-sqlite-document";
 export { adler32, inflateZlib, ZlibInflateError } from "./zlib-inflate";
 export type { ZlibInflateErrorCode, ZlibInflateOptions, ZlibInflateResult } from "./zlib-inflate";

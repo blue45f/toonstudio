@@ -289,6 +289,10 @@ export async function importStudioClipBytes(
         limits: readOptions.limits,
         signal: readOptions.signal,
         pixelSink: readOptions.pixelSink,
+        // 획의 폭·진하기와 말풍선 색칠을 CSP처럼 옮기는 데 드는 값들.
+        vectorPointDetails: true,
+        vectorBrushStyles: true,
+        vectorFillStyles: true,
       }));
     document = await readClipDocument(bytes, {
       limits: options.limits,

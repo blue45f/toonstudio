@@ -93,14 +93,14 @@ export function AtelierPageVisualHero({
       {place?.kind === "docked" ? (
         <>
           {action}
-          {createPortal(<section data-testid={testId}><HeroNotes {...notes} /></section>, place.panel)}
+          {createPortal(<div data-testid={testId}><HeroNotes {...notes} /></div>, place.panel)}
         </>
       ) : null}
       {place?.kind === "nested" ? (
-        <section data-testid={testId}>
+        <div data-testid={testId}>
           <HeroNotes {...notes} />
           {action}
-        </section>
+        </div>
       ) : null}
       {place?.kind === "inline" ? (
         <section data-testid={testId} className="scene-head" data-size="strip">

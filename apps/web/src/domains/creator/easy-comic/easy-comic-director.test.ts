@@ -8,6 +8,7 @@ import {
   EASY_COMIC_FORMATS,
   EASY_COMIC_POSES,
   EASY_COMIC_SHOT_ANGLES,
+  getEasyComicFormat,
   type EasyComicBubble,
 } from "./easy-comic-catalog";
 import {
@@ -93,6 +94,59 @@ describe("스마트 말풍선 자석 꼬리 및 한국어 줄바꿈 (computeSmar
       330,
     );
     expect(longLayout.fontSize).toBeLessThan(shortLayout.fontSize);
+  });
+
+  it("로마자로만 쓴 대사는 실제 글자 폭으로 재서 한글보다 한 줄에 더 많이 담는다", () => {
+    const line = "Whoa, hold on! All the notes I prepared are gone!";
+    const wrapped = wrapKoreanDialogue(line, 16);
+    expect(wrapped).toHaveLength(2);
+    expect(wrapped.join(" ")).toBe(line);
+    // 띄어쓰기 없이 이어 쓴 글자도 폭에 맞춰 나누고 한 글자도 잃지 않는다.
+    const scream = "NOOOOOOOOOOOOOOOOOOOOOOOOOOOO!!!";
+    const pieces = wrapKoreanDialogue(scream, 12);
+    expect(pieces.length).toBeGreaterThan(1);
+    expect(pieces.join("")).toBe(scream);
+  });
+
+  it.each([
+    "SERIOUSLY?! ONLY TEN MINUTES LEFT UNTIL THE DEADLINE, WHAT DO WE DO?!",
+    "Seriously?! There are only ten minutes left until the deadline, what do we do?!",
+    "¿¡En serio?! ¡Solo quedan diez minutos para la entrega! ¿Qué hacemos?!",
+    "No way!",
+  ])("외침 말풍선의 로마자 대사는 뾰족한 테두리 안쪽에 들어가게 나눈다: %s", (text) => {
+    for (const formatId of ["four-cut-grid", "vertical-scroll"] as const) {
+      const { panelWidth, panelHeight } = getEasyComicFormat(formatId);
+      const layout = computeSmartBubbleLayout(
+        { id: "b", text, style: "shout", speakerSlot: "center", offsetX: 0, offsetY: 0 }, "bust", panelWidth, panelHeight,
+      );
+      expect(layout.lines.join(" ")).toBe(text);
+      // 굵은 고딕의 평균 글자 폭: 소문자가 섞인 문장 0.47배, 대문자 문장 0.6배(브라우저에서 잰 값).
+      const averageGlyph = text === text.toUpperCase() ? 0.6 : 0.47;
+      layout.lines.forEach((line, index) => {
+        const fromCenter = Math.abs(index - (layout.lines.length - 1) / 2) * layout.lineHeight + layout.fontSize * 0.36;
+        const inside = layout.width * 0.9 * Math.sqrt(1 - (fromCenter / (layout.height * 0.44)) ** 2);
+        expect(line.length * averageGlyph * layout.fontSize, `${formatId} ${line}`).toBeLessThanOrEqual(inside);
+      });
+    }
+  });
+
+  it("한글·일본어가 섞인 대사의 줄 나눔과 말풍선 크기는 글자 수로 재던 때와 같다", () => {
+    const layout = (text: string) => {
+      const { fontSize, width, height, lines } = computeSmartBubbleLayout(
+        { id: "b", text, style: "speech", speakerSlot: "left", offsetX: 0, offsetY: 0 }, "bust", 420, 330,
+      );
+      return { fontSize, width, height, lines };
+    };
+    expect(layout("마감 10분 전 단골 카페에서 영감이 번…! 오늘따라 예감이 남달라."))
+      .toEqual({ fontSize: 13, width: 242, height: 80, lines: ["마감 10분 전 단골 카페에서", "영감이 번…! 오늘따라 예감이", "남달라."] });
+    expect(layout("헐, 잠깐만! 준비해 둔 메모가 몽땅 사라졌어!"))
+      .toEqual({ fontSize: 14, width: 269, height: 64, lines: ["헐, 잠깐만! 준비해 둔 메모가", "몽땅 사라졌어!"] });
+    expect(layout("OK, 진짜?! WEBTOON 마감까지 딱 10분 남았는데 어떡해?!")).toEqual(
+      { fontSize: 13, width: 242, height: 80, lines: ["OK, 진짜?! WEBTOON", "마감까지 딱 10분 남았는데", "어떡해?!"] },
+    );
+    expect(layout("締切まであと10分しかないのに、どうしよう？！ ありがとう、また一緒に帰ろう。")).toEqual(
+      { fontSize: 13, width: 267, height: 80, lines: ["締切まであと10分しかないのに、どう", "しよう？！", "ありがとう、また一緒に帰ろう。"] },
+    );
   });
 });
 

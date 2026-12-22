@@ -1,3 +1,4 @@
+import { Headphones, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
@@ -22,10 +23,16 @@ import { TranslatedQueryNotice } from "./TranslatedQueryNotice";
 import { useTranslatedResearchQuery } from "./use-translated-research-query";
 import { downloadText, useCreatorWorkspace } from "./workspace";
 
+import {
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  resolveAtelierHorizonHeroLocale,
+} from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { copyText } from "@/shared/lib/copy-text";
 import {
   formatI18nTemplate,
+  getCurrentUiLocale,
   translateCurrentStaticSourceText,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
@@ -33,6 +40,7 @@ import { MotionEmptyState } from "@/shared/motion-assets";
 
 const SCOPE = "domains.creator.resources.OpenCreationPage";
 const tx = (source: string): string => translateCurrentStaticSourceText(SCOPE, "ko", source);
+const ARCHIVE_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[1];
 
 const PACKS: { title: string; query: string; format: KitFormat; description: string }[] = [
   { title: "한복에서 시작하는 주인공", query: "한복", format: "character", description: "복식의 실루엣·장식에서 캐릭터 단서 찾기" },
@@ -77,6 +85,10 @@ function ReferenceTile({ item, saved, disabled, toggle, order }: { item: OpenRef
 
 export function OpenCreationPage() {
   useBilingualI18nRevision();
+  const locale = getCurrentUiLocale();
+  const isKo = locale.toLowerCase().startsWith("ko");
+  const heroCopy = resolveAtelierHorizonHeroLocale("open-creation", locale);
+  const [guideAudioOpen, setGuideAudioOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const [provider, setProvider] = useState<OpenProvider>(() => parseOpenProviderParam(searchParams.get("provider")));
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
@@ -201,12 +213,61 @@ export function OpenCreationPage() {
   const items = tab === "board" ? board : tab === "existing" ? existing : result;
   const selectedItems = board.filter((item) => selected.includes(item.id)).slice(0, 12);
   return <ResourceLayout title={tx("무료 창작 재료실")} intro={tx("공개 자료를 찾아 나만의 재료 보드에 모으고, 출처가 있는 콘티·설정집·연습 과제를 만드세요. API 키·유료 AI·추가 서버 없이 동작하는 로컬 제작 도구예요.")}>
+    <AtelierPageVisualHero
+      {...heroCopy}
+      disclosureCount={3}
+      testId="open-creation-hero"
+      actions={ARCHIVE_AUDIO_GUIDE ? (
+        <div className="flex w-full flex-col gap-2">
+          <button
+            type="button"
+            data-testid="open-creation-guide-audio-toggle"
+            aria-pressed={guideAudioOpen}
+            onClick={() => setGuideAudioOpen((open) => !open)}
+            className={`inline-flex min-h-11 min-w-11 w-fit items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${
+              guideAudioOpen
+                ? "border-accent bg-accent text-on-accent"
+                : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"
+            }`}
+          >
+            {guideAudioOpen ? <X size={14} aria-hidden="true" /> : <Headphones size={14} aria-hidden="true" />}
+            <span>{guideAudioOpen ? tx("오디오 브리핑 닫기") : tx("한국어 오디오 브리핑 듣기")}</span>
+          </button>
+          {guideAudioOpen ? (
+            <div className="grid gap-1.5 rounded-xl border border-line bg-panel p-2.5">
+              <p className="m-0 text-xs font-semibold text-fg [word-break:keep-all]">
+                {isKo ? ARCHIVE_AUDIO_GUIDE.titleKo : ARCHIVE_AUDIO_GUIDE.titleEn}
+              </p>
+              <audio
+                data-testid="open-creation-guide-audio-player"
+                controls
+                preload="none"
+                src={ARCHIVE_AUDIO_GUIDE.src}
+                aria-label={isKo ? ARCHIVE_AUDIO_GUIDE.titleKo : ARCHIVE_AUDIO_GUIDE.titleEn}
+                className="w-full"
+              >
+                <track
+                  kind="captions"
+                  src={ARCHIVE_AUDIO_GUIDE.captionsSrc}
+                  srcLang="ko"
+                  label={tx("한국어 자막")}
+                  default
+                />
+              </audio>
+            </div>
+          ) : null}
+        </div>
+      ) : undefined}
+    >
+      <p className="m-0 [word-break:keep-all]">{formatI18nTemplate(tx("{v0} · {v1}"), { v0: tx(OPEN_PROVIDERS.find((item) => item.id === provider)?.detail ?? ""), v1: tx("한글 추천어는 공개된 로컬 사전으로 치환하며, 지원하지 않는 단어는 그대로 검색해요.") })}</p>
+      <p className="m-0 [word-break:keep-all]">{tx("유료 모델 대신 6종의 구성 규칙을 사용해요. 사실·각색·이미지·영상 자체를 자동 생성하지 않아요. 입력 중인 메모와 초안은 자동 저장되지 않으니 파일로 내보내세요.")}</p>
+      <p className="m-0 [word-break:keep-all]">{tx("신규 외부 API 사용료와 생성형 모델 비용은 없어요. 기존 호스팅·도메인·전송량의 비용과 무료 한도는 별도예요. 호출 한도 초과 시 자동 업그레이드·유료 대체·우회 호출을 하지 않아요.")}</p>
+    </AtelierPageVisualHero>
     <section aria-labelledby="open-creation-search-title">
     <h2 id="open-creation-search-title" className="sr-only">{tx("무료 자료 검색")}</h2>
     <form className="space-y-3 rounded-2xl border border-line bg-panel p-5" onSubmit={(event) => { event.preventDefault(); void search(); }}>
       <div className="grid gap-3 sm:grid-cols-3"><label className="text-sm font-semibold">{tx("무료 제공처")}<select className={`${RESOURCE_INPUT} mt-2`} value={provider} onChange={(event) => { const nextProvider = event.target.value as OpenProvider; invalidateSearch(); setProvider(nextProvider); syncUrlParams({ provider: nextProvider }); }}>{OPEN_PROVIDERS.map((item) => <option key={item.id} value={item.id}>{tx(item.name)}</option>)}</select></label>
         <label className="text-sm font-semibold sm:col-span-2">{tx("찾을 소재")}<input className={`${RESOURCE_INPUT} mt-2`} type="search" onKeyDown={(event) => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }} value={query} required minLength={1} maxLength={80} placeholder={tx("한복, 갑옷, 도자기, architecture…")} onChange={(event) => { invalidateSearch(); setQuery(event.target.value); }} /></label></div>
-      <p className="text-xs leading-6 text-fg-2">{formatI18nTemplate(tx("{v0} · {v1}"), { v0: tx(OPEN_PROVIDERS.find((item) => item.id === provider)?.detail ?? ""), v1: tx("한글 추천어는 공개된 로컬 사전으로 치환하며, 지원하지 않는 단어는 그대로 검색해요.") })}</p>
       <div className="flex flex-wrap gap-2">{OPEN_TOPICS.map((topic) => <button key={topic} className={RESOURCE_BUTTON} style={{ minInlineSize: 44 }} type="button" onClick={() => { invalidateSearch(); setQuery(topic); syncUrlParams({ q: topic }); }}>{tx(topic)}</button>)}</div>
       <div className="flex flex-wrap gap-2"><button className={`${RESOURCE_BUTTON} bg-accent-soft`} type="submit" disabled={pending}>{pending ? tx("자료 확인 중…") : tx("무료 자료 검색")}</button><a className={RESOURCE_BUTTON} href={OPEN_PROVIDERS.find((item) => item.id === provider)?.url} target="_blank" rel="noopener noreferrer">{tx("제공처 공식 안내 ↗")}</a><button className={RESOURCE_BUTTON} type="button" onClick={() => void copyWorkspaceLink()}>{tx("구성 링크 복사")}</button></div>
     </form>
@@ -243,7 +304,6 @@ export function OpenCreationPage() {
     </section>
     <section aria-labelledby="creation-kit-title" className="space-y-4 rounded-2xl border border-line bg-panel p-5">
       <h2 id="creation-kit-title" className="break-keep text-xl font-bold">{tx("자료를 제작 브리프로")}</h2>
-      <p className="text-sm leading-7 text-fg-2">{tx("유료 모델 대신 6종의 구성 규칙을 사용해요. 사실·각색·이미지·영상 자체를 자동 생성하지 않아요. 입력 중인 메모와 초안은 자동 저장되지 않으니 파일로 내보내세요.")}</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{KIT_FORMATS.map((item) => <button type="button" className={`${RESOURCE_BUTTON} flex-col items-start text-left ${format === item.id ? "bg-accent-soft" : ""}`} key={item.id} aria-pressed={format === item.id} onClick={() => { setFormat(item.id); setCopyStatus(""); syncUrlParams({ format: item.id }); }}><span>{tx(item.title)}</span><span className="text-xs font-normal text-fg-2">{tx(item.detail)}</span></button>)}</div>
       <label className="block text-sm font-semibold">{tx("작품·콘텐츠 주제")}<input className={`${RESOURCE_INPUT} mt-2`} value={subject} maxLength={120} placeholder={tx("예: 잊힌 도자기를 고치는 소녀")} onChange={(event) => setSubject(event.target.value)} /></label>
       <label className="block text-sm font-semibold">{tx("작가 메모 (외부 전송 안 함)")}<textarea className={`${RESOURCE_INPUT} mt-2 min-h-24`} value={notes} maxLength={2000} placeholder={tx("장르, 주인공의 목표, 넣고 싶은 장면…")} onChange={(event) => setNotes(event.target.value)} /></label>
@@ -269,6 +329,5 @@ export function OpenCreationPage() {
         <div className="mt-3 flex flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/research/packs">{tx("12개 장면 팩으로 연습하기")}</Link><Link className={RESOURCE_BUTTON} to="/insights/resources">{tx("API·출처 안내")}</Link><Link className={RESOURCE_BUTTON} to="/research/assets">{tx("기존 Met 자료 검색")}</Link><Link className={RESOURCE_BUTTON} to="/research/books">{tx("도서·판본 검색")}</Link><Link className={RESOURCE_BUTTON} to="/research/3d-assets">{tx("CC0 3D·HDRI 검색")}</Link><Link className={RESOURCE_BUTTON} to="/research/material-assets">{tx("PBR·3D 소재")}</Link><Link className={RESOURCE_BUTTON} to="/research/space-assets">{tx("우주·과학 자료")}</Link><Link className={RESOURCE_BUTTON} to="/research/vam">{tx("복식·디자인 고증")}</Link><Link className={RESOURCE_BUTTON} to="/research/fonts">{tx("폰트 매처")}</Link><Link className={RESOURCE_BUTTON} to="/opportunities">{tx("지원사업 찾기")}</Link></div>
       </div>
     </details>
-    <p className="text-xs leading-6 text-fg-2">{tx("신규 외부 API 사용료와 생성형 모델 비용은 없어요. 기존 호스팅·도메인·전송량의 비용과 무료 한도는 별도예요. 호출 한도 초과 시 자동 업그레이드·유료 대체·우회 호출을 하지 않아요.")}</p>
   </ResourceLayout>;
 }

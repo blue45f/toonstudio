@@ -22,6 +22,7 @@ import { STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i
 import { studioBrushGrainTextureEditPatch, studioBrushGrainTextureEnablePatch, studioBrushGrainTextureIsOn, studioBrushGrainTextureMinimumStrength, studioBrushGrainTextureProceduralSourcePatch, studioBrushGrainTextureStrength } from "./studio-brush-grain-texture-edit";
 import { STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
 import { CompactRange } from "./StudioBrushCompactRange";
+import { StudioBrushDensityProfileControls } from "./StudioBrushDensityProfileControls";
 import { StudioBrushGrainMovementRange } from "./StudioBrushGrainMovementRange";
 import { StudioBrushGrainTextureSection } from "./StudioBrushGrainTextureSection";
 import { StudioBrushStrokeInputFilterControls } from "./StudioBrushStrokeInputFilterControls";
@@ -521,6 +522,7 @@ export function StudioBrushTaperAdvancedControls({
           display={`${Math.round(strokeFalloff * 100)}%`}
           onChange={(next) => onSettingsChange(updateStudioBrushDynamicsStrokeFalloff(settings, next))}
         />
+        <StudioBrushDensityProfileControls settings={settings} onSettingsChange={onSettingsChange} />
       </div>
     </details>
   );

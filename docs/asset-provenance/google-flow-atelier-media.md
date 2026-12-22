@@ -241,7 +241,20 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 
 물리 QC 합계(신규 56파일): 빈 파일 `0건`, 중복 SHA-256 `0건`, 전 MP4 `h264`/`yuv420p` 확인, 밀착 시트 3종 육안 검수 통과.
 
-### 4.13 2026-12-22 화면 머리 장면 73종 — 임시 그림을 전용 장면으로 교체
+### 4.13 2026-12-22 오후 롤링 0크레딧 히어로 24종 · 스토리카드 11종 · NotebookLM ULTRA 멀티모달 15종 · 24개 정적 라우트 시청각 개편
+
+`2026-12-22` 오후(`15:52–16:12 KST`) 7대 Google 구독·무료 표면 재실측에서 유료 초과 과금 **`$0`** 및 CAPTCHA 우회 `0건` 원칙으로 Google Flow 영상 지갑 `0 cr`, Flow Music `0 credits`, Google One AI 크레딧 `0`, Colab 유료 컴퓨팅 단위 `0`, AI Studio 무료 관측 전용 상태를 확인한 뒤, 오후 롤링 창구가 열린 Flow `Nano Banana 3` (`0 cr`)·NotebookLM `ULTRA`·Gemini Ultra 웹 앱의 가용 할당을 소진해 신규 **66개 파일(`15.98 MiB`)**을 수록·배선했다. 전 파일 빈 파일 `0건`, 고유 SHA-256 `66/66`, 전 MP4 `h264`/`yuv420p` `+faststart` 및 밀착 시트 4종 육안 검수를 통과했다.
+
+| 묶음 | 저장 경로 | 규격 / 수량 | 출처 및 배선 |
+| --- | --- | --- | --- |
+| 1. 탐색·대화·분기·아카이브·설정·투어 전용 히어로 24종 | `apps/web/public/brand/atelier-page-heroes/*.webp` | `960×540` WebP 24종 (누적 `131종`) | Google Flow `Nano Banana 3`(`0 cr` 오후 롤링 창구) 22종 직접 생성(이후 연속 속도 제한으로 `heroQuotaStop: true` 도달 실측) + `image-generator` 2종(`creator-directory-hero.webp`, `role-workspace-hero.webp`) 보완, 4×6 밀착 시트 육안 검수 통과. `/tags`, `/random`, `/references`, `/cuts/rewards`, `/character-chat`, `/community/timelapses`, `/creators`, `/studio/branching-cuttoon`, `/collaborate/positions`, `/research/books`, `/research/open-creation`, `/research/packs`, `/settings`, `/settings/role`, `/settings/notifications`, `/notifications`, `/newsletter`, `/settings/api-keys`, `/features`, `/product-tour`, `/events`, `/about/technology`, `/help`, `/status` 24개 정적 라우트 마운트. |
+| 2. Calm Atelier 스토리카드 11종 | `apps/web/public/brand/flow-atelier-storycards/*.webp` | `800×600` WebP 11종 | Flow `Nano Banana 3` 오후 한도 도달 이후 구독 포함 `image-generator`로 11종 생성(`storycard-ink-timelapse` 1건은 서버 503 용량 부족으로 중복 없이 제외), 4×3 밀착 시트 11/11 육안 검수 통과. `atelier-horizon-media-packs.ts` 및 `CreatorBriefingExtras.tsx` 배선. |
+| 3. Gemini Ultra Horizon 공예 원화 8종 | `apps/web/public/brand/gemini-ultra-horizon-craft/*.webp` | `800×600` WebP 8종 | Gemini Ultra 웹 앱(`gemini.google.com/app`, `이미지 생성하기`) 2종(`horizon-timelapse-ink`, `horizon-letter-press`) + `image-generator` 6종 보완, 4×2 밀착 시트 8/8 육안 검수 통과. `atelier-horizon-media-packs.ts` 및 `CreatorBriefingExtras.tsx` 배선. |
+| 4. NotebookLM `ULTRA` 한국어 동영상 개요 4편 · 심층 오디오 4편 · 인포그래픽 3종 · 슬라이드 표지 4종 | `brand/notebooklm-studio-videos/nbvid-*.{mp4,webp}`, `audio/notebooklm-guides/guide-*.{mp3,vtt}`, `brand/notebooklm-studio-av/studio-*.webp`, `brand/notebooklm-comics/slide-*-cover.webp` | `960×540` `24fps` `yuv420p/tv` H.264 + AAC `96k` `+faststart` MP4 4편(`1:19–1:37`) + 포스터 4종, `-16 LUFS` `48 kHz` `96k` MP3 4편(`120s` + `.vtt`, `manifest.json` 누적 `23편`), `1200×675` 인포그래픽 3종, `1200×675` 슬라이드 표지 4종 | 신규 4개 도메인 노트북(`reader-tags-chat`, `branching-open-archive`, `workspace-alerts-apikeys`, `tour-tech-reliability`)에서 **15/15 전량** 수확(4번째 노트북에서 오후 일일 `ULTRA` 인포그래픽 상한 도달 확인). `atelier-horizon-media-packs.ts`, `CreatorBriefingExtras.tsx`, 및 각 도메인 정적 라우트 클릭 마운트(`<audio preload="none">`, `<video preload="none">`) 배선. |
+
+물리 QC 합계(신규 66파일, `15.98 MiB`): 빈 파일 `0건`, 중복 SHA-256 `0건`, 전 MP4 `h264`/`yuv420p` 확인, 밀착 시트 4종 육안 검수 통과.
+
+### 4.14 2026-12-22 화면 머리 장면 73종 — 임시 그림을 전용 장면으로 교체
 
 `2026-12-17` Google Flow에서 만든 장면을 `2026-12-22`에 내려받아 웹용으로 변환했다. 정지 그림은 `Nano Banana 3`, 짧은 영상은 `Omni 1.2 Flash`로 만들었고 새로 결제한 금액은 없다. 하루에 같은 책장 그림을 나눠 쓰던 화면이 이제 저마다 다른 장면을 쓴다. 장면은 분위기를 전하는 삽화이며 제품 화면을 찍은 것이 아니다.
 

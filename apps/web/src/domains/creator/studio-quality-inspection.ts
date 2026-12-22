@@ -26,6 +26,7 @@ import {
   hasContiguousLayerGroups,
   missingLayerGroupIds,
 } from "./layer/layers";
+import { studioElementClipBases } from "./layer/studio-clip-base";
 import { normalizePageReviewState } from "./studio-page-review";
 
 import type {
@@ -1215,6 +1216,7 @@ export function inspectStudioQuality(
     let visibleElementCount = 0;
     let hiddenMeaningfulCount = 0;
 
+    const clipBases = studioElementClipBases(page.elements);
     for (let elementIndex = 0; elementIndex < page.elements.length; elementIndex += 1) {
       const sourceElement = page.elements[elementIndex]!;
       const invalidText =
@@ -1369,12 +1371,9 @@ export function inspectStudioQuality(
       }
 
       if (el.clipBelow) {
-        const below = page.elements[elementIndex - 1];
-        if (
-          !below ||
-          effectiveHidden(below, page) ||
-          (el.groupId ?? null) !== (below.groupId ?? null)
-        ) {
+        // 묶음의 둘째 요소부터는 바로 아래가 아니라 묶음의 기준이 보여야 한다.
+        const base = page.elements[clipBases[elementIndex] ?? -1];
+        if (!base || effectiveHidden(base, page) || (el.groupId ?? null) !== (base.groupId ?? null)) {
           add({
             code: "ORPHAN_CLIPPING_LAYER",
             category: "layer",

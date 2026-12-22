@@ -120,6 +120,8 @@ export function planStudioShadingCommit(
     // 대상에 이미 클리핑된 레이어 묶음(바로 위부터 이어진 clipBelow)의 끝.
     let runEnd = index;
     while (next[runEnd + 1]?.clipBelow === true) runEnd += 1;
+    // 같은 그룹의 묶음이면 그림자도 묶음에 들어가 대상의 알파로 잘린다. 다른 그룹의 요소가 끼면 그 요소가 기준이 되므로 클리핑하지 않는다.
+    const joinsRun = next.slice(index + 1, runEnd + 1).every((el) => el.groupId === target.groupId);
     const provenance = request.provenance ? { aiProvenance: request.provenance } : {};
     const shadowId = context.newId();
     const shadow: El = {
@@ -130,7 +132,7 @@ export function planStudioShadingCommit(
       opacity: 1,
       name: request.shadow.name,
       blendMode: request.shadow.blendMode,
-      ...(runEnd === index ? { clipBelow: true } : {}),
+      ...(joinsRun ? { clipBelow: true } : {}),
       ...provenance,
     };
     const inserted: El[] = [shadow];

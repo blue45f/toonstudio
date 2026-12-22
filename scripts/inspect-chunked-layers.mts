@@ -53,6 +53,7 @@ function buildLayerReport(doc: ClipDocumentImportResult, probes: readonly Probe[
     nameSha256: textHash(layer.name),
     visible: layer.visible,
     effectiveVisible: layer.effectiveVisible,
+    timelineHidden: layer.timelineHidden,
     editLocked: layer.editLocked,
     transparencyLocked: layer.transparencyLocked,
     opacity: layer.opacity,
@@ -73,7 +74,7 @@ function buildLayerReport(doc: ClipDocumentImportResult, probes: readonly Probe[
       listsTruncated: layer.vector.listsTruncated,
     },
   }));
-  return { sha256: doc.source.sha256, width, height, resolution, layers, probes: sampled };
+  return { sha256: doc.source.sha256, width, height, resolution, timeline: doc.timeline, layers, probes: sampled };
 }
 
 async function runLayerInspectCli(argv: readonly string[]): Promise<number> {

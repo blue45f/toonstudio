@@ -31,7 +31,7 @@ function ratingLabelKo(rating: AgeRatingTier): string {
 }
 
 /**
- * 탭 1: 국가별·연령등급 심의 & 실제 상표권 로고 자동 스캐너
+ * 예시 1: 국가별·연령등급 심의 낱말과 상표 이름 찾기
  */
 export function RegionalComplianceTabView({
   region,
@@ -64,7 +64,7 @@ export function RegionalComplianceTabView({
           <div>
             <div className="qa-row">
               <ShieldAlert size={16} aria-hidden />
-              <strong>{bt("1. 국가별·연령등급 심의 & 상표권 로고 스캐너", "1. Regional Compliance & Trademark Scanner")}</strong>
+              <strong>{bt("1. 지역·연령 등급별 심의 낱말과 상표 이름", "1. Rating words and brand names by region")}</strong>
               <span
                 className="qa-badge"
                 data-testid="qa-compliance-verdict"
@@ -91,7 +91,7 @@ export function RegionalComplianceTabView({
             onClick={onApplyAllRemediations}
           >
             <CheckCircle2 size={15} aria-hidden />
-            {bt("1클릭 모자이크·상표 대체 일괄 적용", "Apply all cover & parody layers")}
+            {bt("예시에 가림·대체 모두 적용해 보기", "Try every cover and replacement on the sample")}
           </button>
         </div>
 
@@ -145,10 +145,10 @@ export function RegionalComplianceTabView({
                   onClick={() => onToggleRemediation(finding.id)}
                 >
                   {isApplied
-                    ? bt("레이어 적용 취소", "Undo layer")
+                    ? bt("예시 되돌리기", "Undo in the sample")
                     : finding.suggestedReplacementText
-                      ? bt(`"${finding.suggestedReplacementText}" 대체`, `Replace with "${finding.suggestedReplacementText}"`)
-                      : bt("모자이크/가림 레이어 추가", "Add cover layer")}
+                      ? bt('"{name}"(으)로 바꿔 보기', 'Try "{name}" instead').replace("{name}", finding.suggestedReplacementText)
+                      : bt("가림 레이어 추가해 보기", "Try a cover layer")}
                 </button>
               </div>
               <p className="qa-item-meta">{finding.reasonKo}</p>
@@ -204,7 +204,7 @@ export function GrammarRegisterTabView({
             data-testid="qa-grammar-apply-all-btn"
             onClick={onApplyAllFixes}
           >
-            {bt("교정안 일괄 반영", "Apply all corrections")}
+            {bt("예시에 교정안 모두 반영해 보기", "Try every correction on the sample")}
           </button>
         </div>
 
