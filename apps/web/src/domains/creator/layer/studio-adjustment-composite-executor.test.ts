@@ -116,6 +116,19 @@ describe("applyAdjustmentKindPixels — 종류별 번역·디스패치", () => {
     expect(pixelAt(shifted)).toEqual([0, 255, 0, 255]);
   });
 
+  it("hsl: colorModel이 hsv면 밝기 대신 명도로 계산한다", () => {
+    const adjusted = (parameters: Record<string, number | string>) => {
+      const img = makeImg([[200, 100, 50, 255]]);
+      expect(applyAdjustmentKindPixels(img, "hsl", parameters)).toBe(true);
+      return pixelAt(img);
+    };
+    // HSV는 명도 200 → 222, 채도 0.75 → 0.45다. HSL은 밝기를 흰색 쪽으로 40% 옮긴다.
+    expect(adjusted({ hue: 0, saturation: 0, lightness: 40, colorModel: "hsv" })).toEqual([222, 155, 122, 255]);
+    expect(adjusted({ hue: 0, saturation: 0, lightness: 40 })).not.toEqual([222, 155, 122, 255]);
+    expect(adjusted({ hue: 0, saturation: 0, lightness: 40, colorModel: "hsl" })).toEqual(adjusted({ hue: 0, saturation: 0, lightness: 40 }));
+    expect(adjusted({ hue: 120, saturation: 300, lightness: 0, colorModel: "hsv" })).toEqual(adjusted({ hue: 120, saturation: 100, lightness: 0, colorModel: "hsv" }));
+  });
+
   it("기존 실행기 10종으로 위임된다 (invert·black-white)", () => {
     const inverted = makeImg([[10, 20, 30, 255]]);
     expect(applyAdjustmentKindPixels(inverted, "invert", {})).toBe(true);

@@ -14,7 +14,8 @@
  *  - levels/curves/color-balance/channel-mixer/gradient-map: PSD 파라미터를
  *    전용 엔진의 구조체로 번역해 위임한다(아래 번역 규칙 참조).
  *  - hsl: 마스터 색조/채도/명도만 적용한다(범위별 조정은 변환 단계 고지대로
- *    파라미터 보존 전용 — B4 대응표의 근사 판정과 일치).
+ *    파라미터 보존 전용 — B4 대응표의 근사 판정과 일치). `colorModel`이
+ *    "hsv"면 밝기 대신 명도로 계산한다(`.clip`의 색상·채도·명도 보정).
  *  - 마스크: 요소에 실물 마스크 픽셀(maskSrc에서 디코드한 커버리지)이
  *    공급되면 픽셀별 반영 비율에 곱한다. maskHash만으로는 픽셀을 복원할
  *    수 없어 적용 대상이 아니다(아래 AdjustmentMaskCoverage 참조).
@@ -39,6 +40,7 @@ import {
   type StudioAdjustmentParameters,
 } from "../filter/studio-adjustment-executor";
 import type { StudioAdjustmentKind } from "../filter/studio-adjustment-effect-graph";
+import { applyStudioHsvAdjustment } from "../filter/studio-hsv-adjustment";
 import { applyChannelMixer, type ChannelMixer, type MixerChannel } from "../workspace/channel-mixer";
 import { applyColorBalance, type ColorBalance } from "../studio-color-balance";
 import { applyCurveChannels, DEFAULT_CURVE, type CurvePoint } from "../workspace/curves";
@@ -234,6 +236,10 @@ function applyHslMasterFromPsdParameters(
   const hue = clamp(numParam(parameters, "hue") ?? 0, -180, 180);
   const saturation = clamp(numParam(parameters, "saturation") ?? 0, -100, 100);
   const lightness = clamp(numParam(parameters, "lightness") ?? 0, -100, 100);
+  if (parameters.colorModel === "hsv") {
+    applyStudioHsvAdjustment(img, { hue, saturation, value: lightness });
+    return;
+  }
   if (hue === 0 && saturation === 0 && lightness === 0) return;
   const shift = (value: number, amount: number): number =>
     amount >= 0 ? value + (1 - value) * (amount / 100) : value + value * (amount / 100);

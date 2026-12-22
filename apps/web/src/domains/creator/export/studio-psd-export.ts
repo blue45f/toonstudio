@@ -1323,6 +1323,7 @@ export async function exportPagePsd(
         }
         layers.push(layer);
         capturedElements.push(el);
+        if (converted.notice) skipped.push(`${label}: ${converted.notice}`);
         nativeAdjustmentCount += 1;
       } else {
         droppedAdjustmentCount += 1;
