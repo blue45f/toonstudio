@@ -1,5 +1,5 @@
 import { Download, Save, Scissors, Upload } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
+import { Suspense, useEffect, useId, useMemo, useRef, useState, type ReactElement } from "react";
 
 import {
   addTgConceptInstance, buildTgToTdExportPackage,
@@ -24,6 +24,8 @@ import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./st
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp } from "@/shared/lib/store";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 
@@ -50,6 +52,11 @@ export interface StudioStoryWorkspaceProps {
   readonly remixWorkId?: string;
   readonly onWorkSaved?: (work: StorySavedWork) => void;
 }
+
+const StudioWritingPolishPanel = lazyRetry(
+  () => import("../writing-polish/StudioWritingPolishPanel").then((module) => ({ default: module.StudioWritingPolishPanel })),
+  "StudioWritingPolishPanel",
+);
 
 const exportFormats: readonly TgFileType[] = ["PDF", "Docx", "Html", "Txt"];
 
@@ -88,7 +95,9 @@ export function StudioStoryWorkspace(props: StudioStoryWorkspaceProps): ReactEle
 function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, onOpenScenes, onGenerateStory = generateStory, onTextChange,
   actorId = null, authReady = false, workId, remixWorkId, onWorkSaved }: StudioStoryWorkspaceProps): ReactElement {
   const t = useT();
+  const bt = useBilingual("StudioStoryWorkspace");
   const id = useId();
+  const [polishing, setPolishing] = useState(false);
   const workspace = useStoryWorkspace(workspaceId, scriptInput, { awaitServerDocument: Boolean(workId || remixWorkId) });
   const { document: story, update } = workspace;
   const publication = useStoryPublication({ workspace, actorId, authReady, workId, remixWorkId, onWorkSaved });
@@ -319,6 +328,12 @@ function StoryWorkspaceContent({ workspaceId, scriptInput = "", onApplyScript, o
         <span className="text-fg-3">{t("studio.story.characters", { count: story.canvasText.length }, "{count}자")}</span>
       </div>
       <textarea id={`${id}-body`} className={`${fieldClass} min-h-48 resize-y`} rows={10} value={story.canvasText} style={{ fontFamily: `'${story.font}', sans-serif` }} onChange={(event) => update({ canvasText: event.target.value })} />
+      <details data-testid="story-polish" className="rounded-lg border border-line p-2" onToggle={(event) => setPolishing(event.currentTarget.open)}>
+        <summary className="min-h-11 cursor-pointer font-semibold">{bt("본문 문장 다듬기", "Polish Korean sentences")}</summary>
+        {polishing && <Suspense fallback={<p role="status">{bt("여는 중…", "Opening…")}</p>}>
+          <StudioWritingPolishPanel key={`${story.id}:${story.canvases?.activeId ?? "main"}`} text={story.canvasText} onApplyText={(canvasText) => update({ canvasText })} />
+        </Suspense>}
+      </details>
       <div className="flex flex-wrap gap-1">
         {scriptInput.trim() && scriptInput !== story.canvasText && <button type="button" className={buttonClass} onClick={() => update({ canvasText: scriptInput })}>{t("studio.story.importScript", "현재 콘티 대본을 본문으로 가져오기")}</button>}
         <button type="button" className={primaryClass} onClick={() => update({ cuts: [...splitTgStoryIntoCuts(story.canvasText).cuts], splitSourceText: story.canvasText })}>
