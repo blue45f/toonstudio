@@ -26,11 +26,14 @@ import { ResourceLayout } from "./ResourceLayout";
 import { ResearchSourceCardCover } from "./ResearchSourceCover";
 import { downloadText } from "./workspace";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { copyText } from "@/shared/lib/copy-text";
 import { RESOURCE_LABELS } from "@/shared/lib/creator-resources";
 import {
+  getActiveI18nLocale,
   translateCurrentStaticSourceText,
+  useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { MotionIllustration } from "@/shared/motion-assets";
@@ -65,6 +68,7 @@ function parsePurposeParam(raw: string | null): OpenDataPurposeId {
 
 export function OpenDataLabPage() {
   useBilingualI18nRevision();
+  const bt = useBilingual(SCOPE);
   const [searchParams, setSearchParams] = useSearchParams();
   const [copiedLink, setCopiedLink] = useState(false);
   const purpose = parsePurposeParam(searchParams.get("purpose"));
@@ -232,6 +236,18 @@ export function OpenDataLabPage() {
         </div>
       </div>
     </section>
+    <SurfaceTelemetryAudioHud
+      testId="open-data-telemetry-hud"
+      audioButtonTestId="open-data-telemetry-audio-btn"
+      locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+      title={bt("공개 데이터 제공처 권리·연동 분포", "Open-data provider access & rights mix")}
+      summaryBadge={`${filteredProviders.length}/${OPEN_DATA_PROVIDERS.length}`}
+      segments={[
+        { id: "keyless", label: bt("무키 즉시 연동", "Keyless instant"), value: keylessCount, unit: bt("곳", " srcs"), tone: "good" },
+        { id: "keyed", label: bt("서버 키 연동", "Server-keyed"), value: keyedCount, unit: bt("곳", " srcs"), tone: "accent" },
+        { id: "matched", label: bt("조건 일치", "Filtered match"), value: filteredProviders.length, unit: bt("곳", " srcs"), tone: "cool" },
+      ]}
+    />
     <OpenDataPurposeFilterBar
       purpose={purpose}
       query={query}

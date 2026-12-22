@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioVirtualDynamicSpriteWorkspace } from "./StudioVirtualDynamicSpriteWorkspace";
+import { mapDynamicSpriteToLiveStudioSync } from "./studio-virtual-space-dynamic-sprite-live-sync";
 import { StudioVirtualSpaceCollaborationHub } from "./StudioVirtualSpaceCollaborationHub";
 import { StudioVirtualSpaceWorkstationLiveModal } from "./StudioVirtualSpaceWorkstationLiveModal";
 import { ILLUSTRATED_2D_WORKSTATIONS } from "./studio-virtual-space-illustrated-2d-runtime";
@@ -116,8 +117,9 @@ describe("studio-virtual-space-dynamic-sprite-engine & StudioVirtualDynamicSprit
     expect(state.globalFps).toBe(24);
   });
 
-  it("renders StudioVirtualDynamicSpriteWorkspace and supports interactive sprite & collaboration controls", () => {
-    render(<StudioVirtualDynamicSpriteWorkspace />);
+  it("renders StudioVirtualDynamicSpriteWorkspace and supports 4-direction rotation, onion-skin, frame lock, and live studio sync", () => {
+    const onApplyToLiveStudio = vi.fn();
+    render(<StudioVirtualDynamicSpriteWorkspace onApplyToLiveStudio={onApplyToLiveStudio} />);
 
     expect(
       screen.getByTestId("studio-virtual-dynamic-sprite-workspace"),
@@ -130,6 +132,22 @@ describe("studio-virtual-space-dynamic-sprite-engine & StudioVirtualDynamicSprit
     expect(
       screen.getByTestId("dynamic-inspector-hero-sprite").getAttribute("data-persona-id"),
     ).toBe("cgi-director");
+
+    // 4-direction rotation & onion-skin & frame-lock scrub
+    fireEvent.click(screen.getByTestId("dynamic-facing-left-btn"));
+    expect(
+      screen.getByTestId("dynamic-inspector-hero-sprite").getAttribute("data-facing"),
+    ).toBe("left");
+
+    fireEvent.click(screen.getByTestId("dynamic-onion-skin-btn"));
+    expect(
+      screen.getByTestId("dynamic-inspector-hero-sprite").getAttribute("data-onion-skin"),
+    ).toBe("true");
+
+    fireEvent.click(screen.getByTestId("dynamic-sprite-sheet-frame-4"));
+    expect(
+      screen.getByTestId("dynamic-inspector-hero-sprite").getAttribute("data-frame-index"),
+    ).toBe("4");
 
     // Switch expression, action, and VFX
     fireEvent.click(screen.getByTestId("dynamic-expr-joyful-wink-btn"));
@@ -146,6 +164,30 @@ describe("studio-virtual-space-dynamic-sprite-engine & StudioVirtualDynamicSprit
     expect(
       screen.getByTestId("dynamic-inspector-hero-sprite").getAttribute("data-vfx-id"),
     ).toBe("manga-speedlines");
+
+    // Sync to live Virtual Studio
+    fireEvent.click(screen.getByTestId("dynamic-apply-live-studio-btn"));
+    expect(onApplyToLiveStudio).toHaveBeenCalledOnce();
+    const syncPayload = onApplyToLiveStudio.mock.calls[0]?.[0];
+    expect(syncPayload).toMatchObject({
+      personaId: "cgi-director",
+      customization: {
+        accessoryKey: "vr-visor",
+        auraKey: "focus",
+        trailKey: "ink-drop",
+        nameplateKey: "cyber",
+      },
+      emoteId: "party",
+    });
+
+    const mapped = mapDynamicSpriteToLiveStudioSync({
+      personaId: "colorist",
+      actionId: "awakening-skill-burst",
+      vfxId: "prism-stardust-burst",
+      headTallUnits: 5.8,
+    });
+    expect(mapped.customization.accessoryKey).toBe("beret");
+    expect(mapped.emoteId).toBe("fireworks");
 
     // Approve cut & trigger fever awakening
     fireEvent.click(screen.getByTestId("dynamic-task-approve-btn"));

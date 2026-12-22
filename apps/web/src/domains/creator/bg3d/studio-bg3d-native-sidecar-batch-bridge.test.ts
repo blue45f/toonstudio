@@ -125,6 +125,127 @@ function createMinimalGlbBytes(minY: number, height = 1.6): Uint8Array {
   return glb;
 }
 
+function createVariedMultishotLtInput(
+  index: number,
+  width: number,
+  height: number,
+): StudioBg3dSidecarLtShotInput {
+  const pixels = width * height;
+  const colorRgba = new Uint8Array(pixels * 4);
+  const depthF32 = new Float32Array(pixels);
+  const normalRgba = new Uint8Array(pixels * 4);
+  const marginX = Math.min(Math.floor(width / 3), Math.floor(width / 8) + (index % 5) * 2);
+  const marginY = Math.min(Math.floor(height / 3), Math.floor(height / 8) + (index % 4) * 2);
+  const splitX = Math.floor(width / 2) - 4 + (index % 5) * 2;
+  const accent = (index * 17) % 64;
+  for (let y = 0; y < height; y += 1) {
+    const inY = y >= marginY && y < height - marginY;
+    for (let x = 0; x < width; x += 1) {
+      const idx = y * width + x;
+      const off = idx * 4;
+      const inFg = inY && x >= marginX && x < width - marginX;
+      colorRgba[off] = inFg ? Math.min(255, 180 + accent) : 120 + Math.floor(accent / 3);
+      colorRgba[off + 1] = inFg ? Math.max(0, 175 - Math.floor(accent / 3)) : 145;
+      colorRgba[off + 2] = inFg ? Math.min(255, 135 + Math.floor(accent / 2)) : 185;
+      colorRgba[off + 3] = 255;
+      depthF32[idx] = inFg ? 0.22 + (index % 4) * 0.03 : 0.91;
+      if (inFg && x >= splitX) {
+        normalRgba.set([245, 132, 128, 255], off);
+      } else {
+        normalRgba.set([128, 128, 255, 255], off);
+      }
+    }
+  }
+  const toneModes = ["cel", "screentone", "flat", "none"] as const;
+  return {
+    shotId: `multicore-cut-${String(index).padStart(2, "0")}`,
+    width,
+    height,
+    windowX: index * 7,
+    windowY: index * 5,
+    depthThreshold: 0.05,
+    creaseAngleDeg: 32 + (index % 4) * 4,
+    lineStrength: 0.95,
+    hiddenLineRemoval: index % 3 !== 0,
+    toneMode: toneModes[index % toneModes.length]!,
+    toneLevels: 4,
+    toneOpacityU8: 204,
+    toneFrequency: 12 + (index % 3) * 2,
+    toneAngleDeg: 30 + (index % 4) * 15,
+    inkColorRgb: [18, 22, 30],
+    outputFlags:
+      STUDIO_BG3D_LT_OUTPUT_FLAGS.COMPOSITE_RGBA |
+      STUDIO_BG3D_LT_OUTPUT_FLAGS.LINE_RGBA |
+      STUDIO_BG3D_LT_OUTPUT_FLAGS.TONE_RGBA,
+    colorRgba,
+    depthF32,
+    normalRgba,
+  };
+}
+
+function computeExpectedLtBatchCrc32(result: StudioBg3dSidecarLtBakeBatchResult): number {
+  const feed = new Uint8Array(result.shots.length * 12);
+  const view = new DataView(feed.buffer);
+  result.shots.forEach((shot, index) => {
+    const off = index * 12;
+    view.setUint32(off, shot.lineLayerCrc32 >>> 0, true);
+    view.setUint32(off + 4, shot.toneLayerCrc32 >>> 0, true);
+    view.setUint32(off + 8, shot.compositeCrc32 >>> 0, true);
+  });
+  return computeStudioBg3dTsnbCrc32(feed);
+}
+
+function computeExpectedGlbBatchCrc32(result: StudioBg3dSidecarGlbPreflightBatchResult): number {
+  const feed = new Uint8Array(result.items.length * 8);
+  const view = new DataView(feed.buffer);
+  result.items.forEach((item, index) => {
+    const off = index * 8;
+    view.setUint32(off, item.glbCrc32 >>> 0, true);
+    view.setUint32(off + 4, item.violationMask >>> 0, true);
+  });
+  return computeStudioBg3dTsnbCrc32(feed);
+}
+
+interface DaemonSelfTestMulticorePayload {
+  readonly ok: boolean;
+  readonly lt_bake: { readonly shot_count: number };
+  readonly glb_preflight: { readonly item_count: number };
+  readonly multicore_benchmark: {
+    readonly shot_count: number;
+    readonly width: number;
+    readonly height: number;
+    readonly hardware_threads: number;
+    readonly single_thread_us: number;
+    readonly parallel_us: number;
+    readonly speedup_ratio: number;
+    readonly crc32_parity: boolean;
+  };
+}
+
+function resolveCompiledDaemonBinary(): string | undefined {
+  const repoRoot = path.resolve(process.cwd());
+  const candidates = [
+    path.join(repoRoot, "crates/target/release/studio-gpu-npu-bridge-daemon"),
+    path.join(repoRoot, "crates/target/debug/studio-gpu-npu-bridge-daemon"),
+  ];
+  return candidates.find((candidate) => fs.existsSync(candidate));
+}
+
+function createRealDaemonTransport(daemonBin: string): StudioBg3dNativeSidecarTransport {
+  return {
+    id: "real-rust-daemon-stdio",
+    vendor: "apple",
+    async sendTsnbPacket(packetBytes) {
+      const framedIn = frameStudioBg3dStdioTsnbPacket(packetBytes);
+      const proc = spawnSync(daemonBin, [], { input: Buffer.from(framedIn) });
+      if (proc.status !== 0) {
+        throw new Error(`데몬 실행 실패(exit=${String(proc.status)}): ${proc.stderr.toString("utf8")}`);
+      }
+      return unframeStudioBg3dStdioTsnbPacket(new Uint8Array(proc.stdout));
+    },
+  };
+}
+
 describe("studio-bg3d-native-sidecar-batch-bridge", () => {
   it("IEEE CRC-32 및 TSNB 패킷 와이어 레이아웃이 Rust 크레이트 골든 벡터와 일치한다", () => {
     expect(computeStudioBg3dTsnbCrc32(new TextEncoder().encode("123456789"))).toBe(0xcbf43926);
@@ -353,28 +474,12 @@ describe("studio-bg3d-native-sidecar-batch-bridge", () => {
   });
 
   it("실제 컴파일된 Rust 데몬(studio-gpu-npu-bridge-daemon)과 TSNB 배치 패킷을 바이트-정확히 왕복 실행한다", async () => {
-    const repoRoot = path.resolve(process.cwd());
-    const daemonCandidates = [
-      path.join(repoRoot, "crates/target/release/studio-gpu-npu-bridge-daemon"),
-      path.join(repoRoot, "crates/target/debug/studio-gpu-npu-bridge-daemon"),
-    ];
-    const daemonBin = daemonCandidates.find((candidate) => fs.existsSync(candidate));
+    const daemonBin = resolveCompiledDaemonBinary();
     if (!daemonBin) {
       return;
     }
 
-    const daemonTransport: StudioBg3dNativeSidecarTransport = {
-      id: "real-rust-daemon-stdio",
-      vendor: "apple",
-      async sendTsnbPacket(packetBytes) {
-        const framedIn = frameStudioBg3dStdioTsnbPacket(packetBytes);
-        const proc = spawnSync(daemonBin, [], { input: Buffer.from(framedIn) });
-        if (proc.status !== 0) {
-          throw new Error(`데몬 실행 실패(exit=${String(proc.status)}): ${proc.stderr.toString("utf8")}`);
-        }
-        return unframeStudioBg3dStdioTsnbPacket(new Uint8Array(proc.stdout));
-      },
-    };
+    const daemonTransport = createRealDaemonTransport(daemonBin);
 
     const seq = createStudioBg3dSidecarSequenceCounter(BigInt(1));
     const ltOutcome = await dispatchStudioBg3dBatchToSidecar(
@@ -436,5 +541,154 @@ describe("studio-bg3d-native-sidecar-batch-bridge", () => {
     expect(glbOutcome.result.items[1]!.violations).toContain("ground-y-offset");
     expect(glbOutcome.result.items[1]!.violations).toContain("texture-dim-over-budget");
     expect(glbOutcome.result.items[1]!.violations).toContain("texture-vram-over-budget");
+  });
+
+  it("컴파일된 릴리스 데몬과 12샷 멀티샷 LT·대량 GLB TSNB 왕복에서 순서 보존·CRC-32 무결성·처리 시간·셀프 벤치마크를 검증한다", async () => {
+    const daemonBin = resolveCompiledDaemonBinary();
+    if (!daemonBin) {
+      return;
+    }
+
+    const daemonTransport = createRealDaemonTransport(daemonBin);
+    const seq = createStudioBg3dSidecarSequenceCounter(BigInt(100));
+    const shots = Array.from({ length: 12 }, (_, index) => createVariedMultishotLtInput(index, 64, 64));
+
+    const firstLt = await dispatchStudioBg3dBatchToSidecar(
+      { kind: "lt-bake", shots },
+      {
+        transport: daemonTransport,
+        frameBudgetUs: 2_000_000,
+        nextSequence: seq,
+        fallbackExecute: () => {
+          throw new Error("멀티코어 12샷 LT 왕복에서 폴백이 호출되면 안 돼요.");
+        },
+      },
+    );
+    const secondLt = await dispatchStudioBg3dBatchToSidecar(
+      { kind: "lt-bake", shots },
+      {
+        transport: daemonTransport,
+        frameBudgetUs: 2_000_000,
+        nextSequence: seq,
+        fallbackExecute: () => {
+          throw new Error("멀티코어 12샷 LT 반복 왕복에서 폴백이 호출되면 안 돼요.");
+        },
+      },
+    );
+
+    expect(firstLt.executionLane).toBe("native64-sidecar");
+    expect(secondLt.executionLane).toBe("native64-sidecar");
+    expect(firstLt.result.shots).toHaveLength(12);
+    expect(firstLt.result.shots.map((shot) => shot.shotId)).toEqual(shots.map((shot) => shot.shotId));
+    expect(firstLt.result.batchCrc32).toBe(computeExpectedLtBatchCrc32(firstLt.result));
+    expect(secondLt.result.batchCrc32).toBe(firstLt.result.batchCrc32);
+    expect(secondLt.result.totalActiveInkPixels).toBe(firstLt.result.totalActiveInkPixels);
+    expect(firstLt.result.totalProcessingUs).toBeGreaterThan(0);
+    expect(firstLt.result.totalProcessingUs).toBeLessThan(2_000_000);
+    expect(firstLt.roundTripUs).toBeGreaterThan(0);
+
+    for (let i = 0; i < shots.length; i += 1) {
+      const a = firstLt.result.shots[i]!;
+      const b = secondLt.result.shots[i]!;
+      expect(a.compositeRgba.byteLength).toBe(64 * 64 * 4);
+      expect(a.lineRgba.byteLength).toBe(64 * 64 * 4);
+      expect(a.toneRgba.byteLength).toBe(64 * 64 * 4);
+      expect(computeStudioBg3dTsnbCrc32(a.compositeRgba)).toBe(a.compositeCrc32);
+      expect(computeStudioBg3dTsnbCrc32(a.lineRgba)).toBe(a.lineLayerCrc32);
+      expect(computeStudioBg3dTsnbCrc32(a.toneRgba)).toBe(a.toneLayerCrc32);
+      expect(b.compositeCrc32).toBe(a.compositeCrc32);
+      expect(b.lineLayerCrc32).toBe(a.lineLayerCrc32);
+      expect(b.toneLayerCrc32).toBe(a.toneLayerCrc32);
+      expect(b.compositeRgba).toEqual(a.compositeRgba);
+    }
+
+    const glbItems: readonly StudioBg3dSidecarGlbPreflightItem[] = Array.from({ length: 12 }, (_, index) => {
+      if (index % 3 === 0) {
+        return {
+          assetId: `multicore-glb-ok-${String(index).padStart(2, "0")}`,
+          profile: "desktop-hero",
+          declaredMaxTextureDim: 2_048,
+          declaredTextureVramBytes: 32 * 1024 * 1024,
+          glbBytes: createMinimalGlbBytes(0.0, 1.6 + index * 0.05),
+        };
+      }
+      if (index % 3 === 1) {
+        return {
+          assetId: `multicore-glb-float-${String(index).padStart(2, "0")}`,
+          profile: "mobile-hero",
+          declaredMaxTextureDim: 1_024,
+          declaredTextureVramBytes: 16 * 1024 * 1024,
+          glbBytes: createMinimalGlbBytes(0.15 + index * 0.01, 1.2),
+        };
+      }
+      return {
+        assetId: `multicore-glb-corrupt-${String(index).padStart(2, "0")}`,
+        profile: "webtoon-scene-cluster",
+        declaredMaxTextureDim: 512,
+        declaredTextureVramBytes: 4 * 1024 * 1024,
+        glbBytes: new TextEncoder().encode(`INVALID_GLB_${String(index)}`),
+      };
+    });
+
+    const firstGlb = await dispatchStudioBg3dBatchToSidecar(
+      { kind: "glb-preflight", items: glbItems },
+      {
+        transport: daemonTransport,
+        frameBudgetUs: 2_000_000,
+        nextSequence: seq,
+        fallbackExecute: () => {
+          throw new Error("멀티코어 12건 GLB 프리플라이트 왕복에서 폴백이 호출되면 안 돼요.");
+        },
+      },
+    );
+    const secondGlb = await dispatchStudioBg3dBatchToSidecar(
+      { kind: "glb-preflight", items: glbItems },
+      {
+        transport: daemonTransport,
+        frameBudgetUs: 2_000_000,
+        nextSequence: seq,
+        fallbackExecute: () => {
+          throw new Error("멀티코어 12건 GLB 반복 왕복에서 폴백이 호출되면 안 돼요.");
+        },
+      },
+    );
+
+    expect(firstGlb.executionLane).toBe("native64-sidecar");
+    expect(secondGlb.executionLane).toBe("native64-sidecar");
+    expect(firstGlb.result.passedCount).toBe(4);
+    expect(firstGlb.result.failedCount).toBe(8);
+    expect(firstGlb.result.items.map((item) => item.assetId)).toEqual(glbItems.map((item) => item.assetId));
+    expect(firstGlb.result.batchCrc32).toBe(computeExpectedGlbBatchCrc32(firstGlb.result));
+    expect(secondGlb.result.batchCrc32).toBe(firstGlb.result.batchCrc32);
+    expect(firstGlb.result.totalProcessingUs).toBeGreaterThan(0);
+
+    for (let i = 0; i < glbItems.length; i += 1) {
+      const item = firstGlb.result.items[i]!;
+      expect(item.glbCrc32).toBe(computeStudioBg3dTsnbCrc32(glbItems[i]!.glbBytes));
+      if (i % 3 === 0) {
+        expect(item.passed).toBe(true);
+      } else if (i % 3 === 1) {
+        expect(item.passed).toBe(false);
+        expect(item.violations).toContain("ground-y-offset");
+      } else {
+        expect(item.passed).toBe(false);
+        expect(item.violations).toContain("invalid-glb-header");
+      }
+    }
+
+    const selfTestProc = spawnSync(daemonBin, ["--batch3d-self-test"], { encoding: "utf8" });
+    expect(selfTestProc.status).toBe(0);
+    const parsed = JSON.parse(selfTestProc.stdout.trim()) as DaemonSelfTestMulticorePayload;
+    expect(parsed.ok).toBe(true);
+    expect(parsed.lt_bake.shot_count).toBe(2);
+    expect(parsed.glb_preflight.item_count).toBe(2);
+    expect(parsed.multicore_benchmark.shot_count).toBe(16);
+    expect(parsed.multicore_benchmark.width).toBe(256);
+    expect(parsed.multicore_benchmark.height).toBe(256);
+    expect(parsed.multicore_benchmark.hardware_threads).toBeGreaterThanOrEqual(1);
+    expect(parsed.multicore_benchmark.single_thread_us).toBeGreaterThan(0);
+    expect(parsed.multicore_benchmark.parallel_us).toBeGreaterThan(0);
+    expect(parsed.multicore_benchmark.speedup_ratio).toBeGreaterThan(0);
+    expect(parsed.multicore_benchmark.crc32_parity).toBe(true);
   });
 });

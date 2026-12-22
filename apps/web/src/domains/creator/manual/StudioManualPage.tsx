@@ -11,6 +11,7 @@ import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneAction } from "@/shared/components/scene/SceneAction";
 
 import { ManualArticleView } from "./ManualArticleView";
+import { ManualAudioVisualGuideStrip } from "./ManualAudioVisualGuideStrip";
 import { ManualPictureMap } from "./ManualPictureMap";
 import { ManualToolTiles } from "./ManualToolTiles";
 import { buildManualCatalogCsv, parseManualSearchParams } from "./manual-catalog-csv";
@@ -298,6 +299,7 @@ export function StudioManualPage() {
                 </div>
                 {searchBar}
                 {searching ? null : <ManualPictureMap currentSearch={location.search} onNavigate={navigateDocument} />}
+                {searching ? null : <ManualAudioVisualGuideStrip className="manual-no-print" />}
                 {searching ? null : (
                   <details className="manual-map-more manual-no-print">
                     <summary>{bt("도구 그림 안내", "Visual tool guide")}</summary>
@@ -365,6 +367,7 @@ export function StudioManualPage() {
               />
             ) : sceneMode || contentsView ? null : !articleId ? (
               <>
+                <ManualAudioVisualGuideStrip className="manual-no-print mb-6" />
                 <PageMotionExplainerBanner
                   id="manual-motion-guide"
                   locale={language.startsWith("en") ? "en" : "ko"}

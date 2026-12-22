@@ -11,7 +11,7 @@ import type { CollaborationDetail } from "@toonstudio/contracts/collaboration";
 import type { CollaborationAction } from "./collaboration-application-panel";
 import Link from "@/shared/navigation/router-link";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   useDocumentTitle,
   useMetaDescription,
@@ -32,6 +32,7 @@ import { HiringPublicPositions } from "./hiring/HiringPositionsPage";
 
 import { HiringPostPanel } from "./hiring/HiringPostPanel";
 import { CollaborationMultiHomingBriefSuite } from "./CollaborationMultiHomingBriefSuite";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 
 const SCOPE = "domains.collaboration.CollaborationPostPage";
 
@@ -177,6 +178,34 @@ function PostContent({ id, userId }: { id: string; userId: string | null }) {
           <h1 className="mt-5 break-words text-2xl font-bold leading-snug text-fg sm:text-4xl">{post.title}</h1>
           <p className="mt-5 text-2xl font-bold text-accent">{collaborationBudget(post)}</p>
           <p className="mt-4 flex flex-wrap items-center gap-1.5 text-sm text-fg-3"><Link href={`/u/${encodeURIComponent(post.author.id)}`} className="inline-flex min-h-11 items-center font-semibold text-fg-2 underline-offset-4 hover:text-accent hover:underline">{post.author.name}</Link><span>· {new Date(post.createdAt).toLocaleDateString("ko-KR")} {bt("등록", "posted")}</span></p>
+          <SurfaceTelemetryAudioHud
+            className="mt-4"
+            testId="collab-post-telemetry-hud"
+            audioButtonTestId="collab-post-telemetry-audio-btn"
+            locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+            title={bt("협업 공고 명세 완성도", "Collaboration spec telemetry")}
+            summaryBadge={post.details.deadline ? bt("마감일 지정", "Dated deadline") : bt("상시 모집", "Rolling open")}
+            segments={[
+              {
+                id: "sections",
+                label: bt("상세 항목", "Spec sections"),
+                value: [post.details.description, post.details.deliverables, post.details.compensation, post.details.terms].filter((s) => Boolean(s?.trim())).length,
+                tone: "good",
+              },
+              {
+                id: "tools",
+                label: bt("사용 도구", "Tools"),
+                value: post.details.tools?.length ?? 0,
+                tone: "accent",
+              },
+              {
+                id: "portfolio",
+                label: bt("포트폴리오", "Portfolio"),
+                value: post.details.portfolioUrl ? 1 : 0,
+                tone: "cool",
+              },
+            ]}
+          />
           {post.hidden && <div className="mt-4"><CollabNotice error>{bt("운영자가 비공개 처리한 공고예요. 공개 목록에는 나타나지 않으며 새 지원을 받지 않아요.", "This post was hidden by a moderator. It doesn't appear in public lists and takes no new applications.")}</CollabNotice></div>}
         </header>
         {userId ? <HiringPostPanel key={`${id}:${reload}`} postId={id} postVersion={post.version} canManage={data.canManage} /> : <HiringPublicPositions postId={id} />}

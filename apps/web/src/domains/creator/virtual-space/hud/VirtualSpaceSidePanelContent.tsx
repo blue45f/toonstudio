@@ -50,8 +50,10 @@ import { SpaceAvatar } from "./SpaceAvatar";
 import { SpaceAvatarDetailSection } from "./SpaceAvatarDetailSection";
 import { SpaceSelfCard } from "./SpaceSelfCard";
 import { distanceBetween, TALK_DISTANCE } from "../studio-virtual-space-page-helpers";
+import type { StudioSpaceEmoteId } from "../studio-virtual-space-emote-catalog";
 import {
   StudioPrivateRoomPanel,
+  StudioVirtualDynamicSpriteStudioDisclosure,
   StudioVirtualSpaceConversationPanel,
   StudioVirtualSpaceEnvironmentPanel,
   StudioVirtualSpaceExperiencePanel,
@@ -180,6 +182,7 @@ export interface VirtualSpaceSidePanelContentProps {
   readonly openWorldEditor: () => void;
   readonly closeWorldEditor: () => void;
   readonly onBroadcastChat?: ((message: string) => void) | undefined;
+  readonly onTriggerEmote?: ((id: StudioSpaceEmoteId) => void) | undefined;
   readonly notify: (msg: string, tone?: "info" | "success" | "warn" | "error") => void;
   readonly onOpenSoloBoard?: (tab: "whiteboard" | "stickies" | "annotation" | "handoffs") => void;
 }
@@ -207,7 +210,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
     cancelGuideTour, replayMiniTour, boothSpaces, boothConfig, boothBookings, setBoothBookings,
     boothWaitlist, setBoothWaitlist, galleryFrames, galleryStats, setGalleryStats,
     requestSaveLogin, handleBoothProjectAsset, inviteRecord, inviteLink, spaceUrlBase,
-    initialSessionId, setPanel, setHelpOpen, openWorldEditor, closeWorldEditor, onBroadcastChat, notify, onOpenSoloBoard,
+    initialSessionId, setPanel, setHelpOpen, openWorldEditor, closeWorldEditor, onBroadcastChat, onTriggerEmote, notify, onOpenSoloBoard,
   } = props;
 
   const conversationMemberIds = socialAndMedia.activeConversation?.memberIds ?? socialAndMedia.pairConversation?.memberIds ?? [];
@@ -505,6 +508,13 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
               : <StudioVirtualThemeCharacterPicker mode="all" includeAuto stageKind={stageKind} identity={fallbackIdentity} artStyle={artStyle} spaceTheme={preferences.spaceTheme} avatarIndex={avatarIndex} onSelect={selectAvatar} />}
           </section>
           <SpaceAvatarDetailSection identity={fallbackIdentity} />
+          <StudioVirtualDynamicSpriteStudioDisclosure
+            onApplyToLiveStudio={(payload) => {
+              preferences.selectCharacterCustomization(payload.customization);
+              onTriggerEmote?.(payload.emoteId);
+              notify(payload.summaryKo, "success");
+            }}
+          />
           <fieldset className="space-panel-section studio-vspace-art-style-picker">
             <legend>{bt("공간 아트 스타일", "World art direction")}</legend>
             <p className="space-panel-note">{bt(studioVirtualArtStyleScopeNote(stageKind).ko, studioVirtualArtStyleScopeNote(stageKind).en)}</p>

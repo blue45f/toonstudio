@@ -18,6 +18,7 @@ import {
   type MarketDetailFocusTab,
 } from "./market-resource-detail-csv";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { ErrorState } from "@/shared/components/feedback/error-state";
@@ -196,6 +197,17 @@ export function MarketResourceDetailPage() {
             copied={copiedLink}
             onCopy={() => void handleCopyDetailLink()}
             onExport={handleExportDetailCsv}
+          />
+          <SurfaceTelemetryAudioHud
+            testId="market-resource-detail-telemetry-hud"
+            locale={isKo ? "ko" : "en"}
+            title={t("리소스 연관 소재·호환 구성", "Resource related assets & compatibility")}
+            summaryBadge={record.license}
+            segments={[
+              { id: "tags", label: t("태그", "Tags"), value: record.tags?.length ?? 0, tone: "accent" },
+              { id: "related", label: t("유사 소재", "Related"), value: relatedItems.length, tone: "good" },
+              { id: "publisher", label: t("같은 배급자", "Same publisher"), value: publisherItems.length, tone: "cool" },
+            ]}
           />
           {supports3dTurntable ? (
             <Suspense

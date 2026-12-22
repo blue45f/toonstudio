@@ -30,6 +30,8 @@ import { useNotificationClock } from "./use-notification-clock";
 import { useRoleNotificationSettings } from "./use-role-notification-settings";
 
 import Link from "@/shared/navigation/router-link";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
@@ -336,7 +338,6 @@ export function NotificationCenterPage() {
     { value: "availability", label: "가격·제공처" },
     { value: "production", label: "제작" },
     { value: "market", label: "마켓" },
-    { value: "community", label: "커뮤니티" },
     { value: "system", label: "서비스" },
     { value: "archived", label: `보관 ${archivedCount}` },
   ];
@@ -350,11 +351,10 @@ export function NotificationCenterPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">알림 센터</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
-            연재일, 이 기기에서 관찰한 제공처 변화, 제작 업무를 한곳에서 확인해요.
-            플랫폼의 실제 공개 여부와 가격은 이동한 제공처에서 마지막으로 확인해 주세요.
+            연재 일정·제공처 변화·제작 업무를 한곳에서 모아 보고, 실제 공개·가격은 제공처에서 확인해요.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => markAllNotificationsRead(enabledActive.filter((item) => !item.readAt).map((item) => item.id))}
@@ -363,23 +363,15 @@ export function NotificationCenterPage() {
           >
             <CheckCheck size={15} aria-hidden="true" /> 모두 읽음
           </button>
-          {filter !== "archived" && readActiveItems.length > 0 ? (
-            <button
-              type="button"
-              data-testid="notification-archive-read-btn"
-              onClick={archiveAllRead}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-            >
-              <Archive size={15} aria-hidden="true" />
-              {t(`읽은 알림 보관 (${readActiveItems.length})`, `Archive read (${readActiveItems.length})`)}
-            </button>
-          ) : null}
-          <Link
-            href="/settings/notifications"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-          >
-            <Settings2 size={15} aria-hidden="true" /> 알림 설정
-          </Link>
+          <MoreMenu
+            label="더보기"
+            items={[
+              ...(filter !== "archived" && readActiveItems.length > 0
+                ? [{ id: "archive-read", label: t(`읽은 알림 보관 (${readActiveItems.length})`, `Archive read (${readActiveItems.length})`), icon: Archive, onSelect: archiveAllRead }]
+                : []),
+              { id: "notification-settings", label: t("알림 설정", "Notification settings"), icon: Settings2, to: "/settings/notifications" },
+            ]}
+          />
           {filter === "archived" && archivedCount > 0 ? (
             confirmingClearArchived ? (
               <div role="alert" data-testid="notification-clear-archived-confirm" className="flex flex-wrap items-center gap-2 rounded-xl border border-bad/40 bg-bad/10 px-3 py-1.5">
@@ -421,6 +413,18 @@ export function NotificationCenterPage() {
       </header>
 
       <p className="sr-only" role="status">읽지 않은 알림 {unreadCount}개</p>
+
+      <SurfaceTelemetryAudioHud
+        testId="notification-center-telemetry-hud"
+        title={t("알림 상태 분포", "Notification status distribution")}
+        summaryBadge={t(`표시 ${visible.length}건`, `${visible.length} shown`)}
+        className="mt-4"
+        segments={[
+          { id: "unread", label: t("안 읽음", "Unread"), value: unreadCount, unit: t("건", ""), tone: unreadCount > 0 ? "warn" : "good" },
+          { id: "read", label: t("읽음", "Read"), value: readActiveItems.length, unit: t("건", ""), tone: "good" },
+          { id: "archived", label: t("보관", "Archived"), value: archivedCount, unit: t("건", ""), tone: "cool" },
+        ]}
+      />
 
       {syncStatus === "error" ? (
         <div role="alert" className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/30 bg-warn/10 p-4">

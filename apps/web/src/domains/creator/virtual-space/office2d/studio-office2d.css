@@ -526,3 +526,186 @@
 .studio-office2d-pipeline__quick-studio {
   flex: none;
 }
+
+.studio-office2d__canvas[data-cursor-kind="default"] {
+  cursor: default;
+}
+
+.studio-office2d__canvas[data-cursor-kind="pointer"] {
+  cursor: pointer;
+}
+
+.studio-office2d__canvas[data-cursor-kind="grabbing"] {
+  cursor: grabbing;
+}
+
+/* 2D 공간 우클릭·Q 단축키 퀵 액션 메뉴 (평상시 언마운트 0Hz VDOM, 단일 패널 서피스, 중첩 테두리 카드 금지) */
+.studio-office2d-context-menu {
+  position: absolute;
+  z-index: 24;
+  width: min(284px, calc(100vw - 24px));
+  padding: 10px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 18px;
+  background: color-mix(in oklch, var(--color-panel) 98%, transparent);
+  box-shadow: var(--space-shadow, 0 14px 36px color-mix(in oklch, var(--color-fg) 22%, transparent));
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  word-break: keep-all;
+}
+
+.studio-office2d-context-menu__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 8px 6px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.studio-office2d-context-menu__badge {
+  display: block;
+  color: var(--color-accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.studio-office2d-context-menu__title {
+  display: block;
+  overflow: hidden;
+  color: var(--color-fg);
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.studio-office2d-context-menu__close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--color-fg-2);
+  background: transparent;
+  cursor: pointer;
+}
+
+.studio-office2d-context-menu__close:hover {
+  color: var(--color-fg);
+  background: var(--color-raised);
+}
+
+.studio-office2d-context-menu__close:focus-visible,
+.studio-office2d-context-menu__emote-btn:focus-visible,
+.studio-office2d-context-menu__action:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.studio-office2d-context-menu__emotes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.studio-office2d-context-menu__emote-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.studio-office2d-context-menu__emote-btn:hover {
+  background: var(--color-accent-soft);
+}
+
+.studio-office2d-context-menu__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+}
+
+.studio-office2d-context-menu__action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--color-fg);
+  background: transparent;
+  font-size: 0.82rem;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.studio-office2d-context-menu__action[data-accent="true"] {
+  color: var(--color-accent);
+  background: color-mix(in oklch, var(--color-accent-soft) 55%, transparent);
+  font-weight: 750;
+}
+
+.studio-office2d-context-menu__action:hover {
+  background: var(--color-accent-soft);
+}
+
+.studio-office2d-context-menu__kbd {
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  color: var(--color-fg-2);
+  background: var(--color-raised);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .studio-office2d-context-menu {
+    animation: office2d-context-pop 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .studio-office2d-context-menu__action,
+  .studio-office2d-context-menu__emote-btn,
+  .studio-office2d-context-menu__close {
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+}
+
+@keyframes office2d-context-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (forced-colors: active) {
+  .studio-office2d-context-menu {
+    border: 2px solid CanvasText;
+    background: Canvas;
+  }
+}

@@ -1,5 +1,10 @@
 /** Pure row-stride/Y-axis normalization shared by future WebGPU and current GPU readback tests. */
 
+import { tryWasmNormalizeWebGpuRgbaReadback } from "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import { assertStudioBg3dCaptureBudget } from "./studio-bg3d-capture-budget";
 
 export interface NormalizeStudioBg3dRgbaReadbackInput {
@@ -10,6 +15,8 @@ export interface NormalizeStudioBg3dRgbaReadbackInput {
   readonly rowStrideBytes?: number;
   /** Set when the source begins with the framebuffer's bottom row. */
   readonly flipY?: boolean;
+  /** 기본 경로는 1회 네이티브 TypedArray.set()을 사용한다. WASM 상주 파이프라인·패리티 검증 시에만 true로 지정한다. */
+  readonly preferWasm?: boolean;
 }
 
 function assertShape(input: NormalizeStudioBg3dRgbaReadbackInput): number {
@@ -56,6 +63,25 @@ export function normalizeStudioBg3dRgbaReadback(
   const expectedLength = (input.height - 1) * rowStrideBytes + tightRowBytes;
   if (input.rgba.length !== expectedLength) {
     throw new RangeError("3D RGBA readback length does not match its row stride and dimensions.");
+  }
+
+  if (input.preferWasm) {
+    const kernel = getReadyScene3dWasmKernel();
+    if (kernel) {
+      const wasmPacked = tryWasmNormalizeWebGpuRgbaReadback(
+        {
+          width: input.width,
+          height: input.height,
+          rgba: input.rgba,
+          rowStrideBytes,
+          flipY: input.flipY === true,
+        },
+        kernel
+      );
+      if (wasmPacked) return wasmPacked;
+    } else {
+      void preloadScene3dWasmKernel();
+    }
   }
 
   const packed = new Uint8ClampedArray(pixels * 4);

@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { useModalFocus } from "@/shared/lib/use-modal-focus";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
@@ -37,6 +39,7 @@ const readBgmPref = (): boolean => {
 const SCENE_NODES = [...SCENE_NODES_A, ...SCENE_NODES_B];
 
 export function IrPresentPage() {
+  const presentLocale: "ko" | "en" = useI18n((state) => state.lang) === "en" ? "en" : "ko";
   useDocumentTitle(bi("툰스튜디오 IR · 발표 플레이어", "ToonStudio IR · Presentation player"));
   const narrationAvailable = isIrNarrationCurrent()
     && SCENE_META.every((scene) => getIrNarrationSource(scene.audio) !== null);
@@ -554,6 +557,18 @@ export function IrPresentPage() {
                 {bi("큐시트 CSV 저장", "Save cue sheet CSV")}
               </button>
             </div>
+            <SurfaceTelemetryAudioHud
+              testId="ir-present-telemetry-hud"
+              locale={presentLocale}
+              title={bi("발표 씬 진행·검색 분포", "Presentation scene progress & filter")}
+              summaryBadge={`${idx + 1} / ${TOTAL}`}
+              className="mb-3"
+              segments={[
+                { id: "done", label: bi("진행 완료", "Completed"), value: idx, tone: "good" },
+                { id: "current", label: bi("현재 씬", "Current"), value: 1, tone: "accent" },
+                { id: "remaining", label: bi("남은 씬", "Remaining"), value: Math.max(0, TOTAL - idx - 1), tone: "cool" },
+              ]}
+            />
             <div className="chapter-grid">
               {visibleChapters.map((sceneRow) => (
                 <button

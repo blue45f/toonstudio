@@ -51,52 +51,52 @@ const fn map_guard_error(err: FfiGuardError) -> i32 {
 }
 
 #[inline]
-fn run_ffi(f: impl FnOnce() -> Result<i32, i32>) -> i32 {
+pub(crate) fn run_ffi(f: impl FnOnce() -> Result<i32, i32>) -> i32 {
     match f() {
         Ok(v) | Err(v) => v,
     }
 }
 
 #[inline]
-fn reg_r<T>(ptr: *const T, len: usize) -> Result<FfiRegion, i32> {
+pub(crate) fn reg_r<T>(ptr: *const T, len: usize) -> Result<FfiRegion, i32> {
     FfiRegion::readable(ptr, len).map_err(map_guard_error)
 }
 
 #[inline]
-fn reg_w<T>(ptr: *mut T, len: usize) -> Result<FfiRegion, i32> {
+pub(crate) fn reg_w<T>(ptr: *mut T, len: usize) -> Result<FfiRegion, i32> {
     FfiRegion::writable(ptr, len).map_err(map_guard_error)
 }
 
 #[inline]
-fn check_alias(regions: &[FfiRegion]) -> Result<(), i32> {
+pub(crate) fn check_alias(regions: &[FfiRegion]) -> Result<(), i32> {
     if regions_alias_free(regions) { Ok(()) } else { Err(FFI_ERR_NULL_OR_ALIAS) }
 }
 
 #[inline]
-fn cmul(a: usize, b: usize) -> Result<usize, i32> {
+pub(crate) fn cmul(a: usize, b: usize) -> Result<usize, i32> {
     a.checked_mul(b).ok_or(FFI_ERR_INVALID_DIMENSIONS)
 }
 
 #[inline]
-unsafe fn ro<'a, T>(ptr: *const T, len: usize) -> &'a [T] {
+pub(crate) unsafe fn ro<'a, T>(ptr: *const T, len: usize) -> &'a [T] {
     // SAFETY: 호출자가 `reg_r`과 `check_alias` 검증을 마쳤다.
     unsafe { slice_from_ffi(ptr, len).unwrap_or(&[]) }
 }
 
 #[inline]
-unsafe fn rw<'a, T>(ptr: *mut T, len: usize) -> &'a mut [T] {
+pub(crate) unsafe fn rw<'a, T>(ptr: *mut T, len: usize) -> &'a mut [T] {
     // SAFETY: 호출자가 `reg_w`와 `check_alias` 검증을 마쳤다.
     unsafe { slice_from_ffi_mut(ptr, len).unwrap_or(&mut []) }
 }
 
 #[inline]
-unsafe fn opt_ro<'a, T>(ptr: *const T, len: usize) -> Option<&'a [T]> {
+pub(crate) unsafe fn opt_ro<'a, T>(ptr: *const T, len: usize) -> Option<&'a [T]> {
     // SAFETY: 호출자가 `reg_r`과 `check_alias` 검증을 마쳤다.
     if len == 0 { None } else { unsafe { slice_from_ffi(ptr, len).ok() } }
 }
 
 #[inline]
-unsafe fn opt_rw<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
+pub(crate) unsafe fn opt_rw<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
     // SAFETY: 호출자가 `reg_w`와 `check_alias` 검증을 마쳤다.
     if len == 0 { None } else { unsafe { slice_from_ffi_mut(ptr, len).ok() } }
 }

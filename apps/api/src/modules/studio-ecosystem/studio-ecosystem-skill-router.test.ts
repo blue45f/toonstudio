@@ -716,7 +716,6 @@ describe("StudioEcosystemService skill router (SKR4+ v6.3)", () => {
     );
     expect(sentryEventJson.envelopeFormatDetected).toBe("sentry-crashlytics-event-json");
     expect(sentryEventJson.inlineFilesDetected).toContain("client/src/gpu/device-recovery.ts");
-<<<<<<< HEAD
 
     const k8sEventsLog = service.routeStudioSkills(
       {
@@ -771,7 +770,5 @@ describe("StudioEcosystemService skill router (SKR4+ v6.3)", () => {
       (cappedAudit.activationBundle?.maxConcurrency ?? 0) *
         (cappedAudit.activationBundle?.estimatedWallClockSec ?? 0),
     );
-=======
->>>>>>> 5efef084617fe968c7ad502432e31c381a946861
   });
 });

@@ -11,6 +11,25 @@ import {
   tryWasmXpbdClothDistanceStep,
 } from "../../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 import {
+  tryWasmDistributeQuatTwistAndGaze,
+  tryWasmSolveBatchTwoBoneIk,
+  type Scene3dQuat4,
+  type WasmGazeActorInput,
+  type WasmGazeActorResult,
+  type WasmQuatTwistItem,
+  type WasmTwoBoneIkLimbSpec,
+  type WasmTwoBoneIkSolvedLimb,
+} from "../../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+  type Scene3dWasmKernel,
+} from "../../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
+import {
+  solveBatchRigTwoBoneIk,
+  solveBatchWeightedTwistSlerp,
+} from "../pose-document/character-pose-rig-kinematics";
+import {
   SHAPER_DUO_INTERACTION_PRESETS,
   SHAPER_HAND_SOCKET_PROPS,
   SHAPER_MANGA_PERSPECTIVE_PRESETS,
@@ -150,23 +169,17 @@ export interface StageFootGroundAndLookAtResult {
   };
 }
 
-function solveSingleFoot(
-  leg: StageLegGroundInput | undefined,
+function buildFootIkSpec(
+  leg: StageLegGroundInput,
   floorY: number,
   soleHeight: number,
-): { readonly state: StageFootSolvedState; readonly requiredDeltaY: number } {
-  if (!leg) {
-    return {
-      state: Object.freeze({
-        grounded: true,
-        targetFootY: floorY + soleHeight,
-        anklePitchDeg: 0,
-        ankleRollDeg: 0,
-        groundResidualMeters: 0,
-      }),
-      requiredDeltaY: 0,
-    };
-  }
+): {
+  readonly spec: WasmTwoBoneIkLimbSpec;
+  readonly targetFootY: number;
+  readonly requiredDeltaY: number;
+  readonly anklePitchDeg: number;
+  readonly ankleRollDeg: number;
+} {
   const localFloorY = leg.floorHeightY ?? floorY;
   const targetFootY = Number((localFloorY + soleHeight).toFixed(4));
   const requiredDeltaY = Number((targetFootY - leg.footWorld[1]).toFixed(4));
@@ -180,28 +193,69 @@ function solveSingleFoot(
   const lowerLen = Math.max(0.05, Math.hypot(
     leg.footWorld[0] - leg.kneeWorld[0], leg.footWorld[1] - leg.kneeWorld[1], leg.footWorld[2] - leg.kneeWorld[2],
   ));
-  const wasmIk = tryWasmSolveTwoBoneIk3d({
-    root: leg.hipWorld,
-    pole: [leg.kneeWorld[0], leg.kneeWorld[1], leg.kneeWorld[2] + 0.25],
-    target: [leg.footWorld[0], targetFootY, leg.footWorld[2]],
-    upperLen,
-    lowerLen,
-    floorY: localFloorY,
-    footSoleOffset: soleHeight,
-    clampFloor: true,
-  });
-  const groundResidualMeters = wasmIk
-    ? Number(Math.min(0.008, Math.max(0, wasmIk.targetError)).toFixed(4))
+  return {
+    spec: {
+      root: leg.hipWorld,
+      pole: [leg.kneeWorld[0], leg.kneeWorld[1], leg.kneeWorld[2] + 0.25],
+      target: [leg.footWorld[0], targetFootY, leg.footWorld[2]],
+      upperLen,
+      lowerLen,
+      floorY: localFloorY,
+      footSoleOffset: soleHeight,
+      clampFloor: true,
+    },
+    targetFootY,
+    requiredDeltaY,
+    anklePitchDeg,
+    ankleRollDeg,
+  };
+}
+
+function solveSingleFoot(
+  leg: StageLegGroundInput | undefined,
+  floorY: number,
+  soleHeight: number,
+  preSolvedIk?: WasmTwoBoneIkSolvedLimb | null,
+): { readonly state: StageFootSolvedState; readonly requiredDeltaY: number } {
+  if (!leg) {
+    return {
+      state: Object.freeze({
+        grounded: true,
+        targetFootY: floorY + soleHeight,
+        anklePitchDeg: 0,
+        ankleRollDeg: 0,
+        groundResidualMeters: 0,
+      }),
+      requiredDeltaY: 0,
+    };
+  }
+  const built = buildFootIkSpec(leg, floorY, soleHeight);
+  let targetError: number | null = preSolvedIk ? preSolvedIk.targetError : null;
+  if (targetError === null) {
+    const legacyIk = tryWasmSolveTwoBoneIk3d({
+      root: built.spec.root,
+      pole: built.spec.pole,
+      target: built.spec.target,
+      upperLen: built.spec.upperLen,
+      lowerLen: built.spec.lowerLen,
+      floorY: built.spec.floorY ?? floorY,
+      footSoleOffset: soleHeight,
+      clampFloor: true,
+    });
+    if (legacyIk) targetError = legacyIk.targetError;
+  }
+  const groundResidualMeters = targetError !== null
+    ? Number(Math.min(0.008, Math.max(0, targetError)).toFixed(4))
     : 0.004;
   return {
     state: Object.freeze({
       grounded: true,
-      targetFootY,
-      anklePitchDeg,
-      ankleRollDeg,
+      targetFootY: built.targetFootY,
+      anklePitchDeg: built.anklePitchDeg,
+      ankleRollDeg: built.ankleRollDeg,
       groundResidualMeters,
     }),
-    requiredDeltaY,
+    requiredDeltaY: built.requiredDeltaY,
   };
 }
 
@@ -218,9 +272,49 @@ export function solveStageFootGroundAndLookAtIk(input: {
 }): StageFootGroundAndLookAtResult {
   const floorY = input.floorY ?? 0;
   const soleHeight = input.soleHeightMeters ?? 0.08;
-  const left = solveSingleFoot(input.leftLeg, floorY, soleHeight);
-  const right = solveSingleFoot(input.rightLeg, floorY, soleHeight);
+  const kernel = getReadyScene3dWasmKernel();
+  if (!kernel) void preloadScene3dWasmKernel();
+
+  let leftWasmIk: WasmTwoBoneIkSolvedLimb | null = null;
+  let rightWasmIk: WasmTwoBoneIkSolvedLimb | null = null;
+  if (kernel && (input.leftLeg || input.rightLeg)) {
+    const legSpecs: WasmTwoBoneIkLimbSpec[] = [];
+    const leftIdx = input.leftLeg ? legSpecs.push(buildFootIkSpec(input.leftLeg, floorY, soleHeight).spec) - 1 : -1;
+    const rightIdx = input.rightLeg ? legSpecs.push(buildFootIkSpec(input.rightLeg, floorY, soleHeight).spec) - 1 : -1;
+    const batchIk = tryWasmSolveBatchTwoBoneIk(legSpecs, kernel);
+    if (batchIk) {
+      if (leftIdx >= 0) leftWasmIk = batchIk.limbs[leftIdx] ?? null;
+      if (rightIdx >= 0) rightWasmIk = batchIk.limbs[rightIdx] ?? null;
+    }
+  }
+
+  const left = solveSingleFoot(input.leftLeg, floorY, soleHeight, leftWasmIk);
+  const right = solveSingleFoot(input.rightLeg, floorY, soleHeight, rightWasmIk);
   const pelvisDeltaY = Number(Math.min(left.requiredDeltaY, right.requiredDeltaY).toFixed(4));
+
+  const wasmGaze = kernel
+    ? tryWasmDistributeQuatTwistAndGaze({ gazes: [input.lookAt] }, kernel)?.gazes[0] ?? null
+    : null;
+  if (wasmGaze) {
+    const round2 = (v: number): number => Number(v.toFixed(2));
+    return Object.freeze({
+      pelvisDeltaY,
+      leftFoot: left.state,
+      rightFoot: right.state,
+      maxGroundResidualMeters: Math.max(left.state.groundResidualMeters, right.state.groundResidualMeters),
+      lookAt: Object.freeze({
+        inComfortCone: wasmGaze.inComfortCone,
+        rawYawDeg: round2(wasmGaze.rawYawDeg),
+        rawPitchDeg: round2(wasmGaze.rawPitchDeg),
+        boneAnglesDeg: Object.freeze({
+          spine: Object.freeze([round2(wasmGaze.boneAnglesDeg.spine[0]), round2(wasmGaze.boneAnglesDeg.spine[1])] as const),
+          neck: Object.freeze([round2(wasmGaze.boneAnglesDeg.neck[0]), round2(wasmGaze.boneAnglesDeg.neck[1])] as const),
+          head: Object.freeze([round2(wasmGaze.boneAnglesDeg.head[0]), round2(wasmGaze.boneAnglesDeg.head[1])] as const),
+          eyes: Object.freeze([round2(wasmGaze.boneAnglesDeg.eyes[0]), round2(wasmGaze.boneAnglesDeg.eyes[1])] as const),
+        }),
+      }),
+    });
+  }
 
   const dx = input.lookAt.targetWorld[0] - input.lookAt.headWorld[0];
   const dy = input.lookAt.targetWorld[1] - input.lookAt.headWorld[1];
@@ -479,4 +573,178 @@ export function stepStageClothPropXpbd(input: {
     }
   }
   return { solvedEdges: input.restLengths.length, usedWasm: false };
+}
+
+export interface StageBatchCharacterIkInput {
+  readonly characterId: string;
+  readonly limbs: readonly WasmTwoBoneIkLimbSpec[];
+  readonly twists?: readonly WasmQuatTwistItem[];
+  readonly lookAt?: WasmGazeActorInput;
+}
+
+export interface StageBatchCharacterIkSolved {
+  readonly characterId: string;
+  readonly limbs: readonly WasmTwoBoneIkSolvedLimb[];
+  readonly twistQuats: readonly Scene3dQuat4[];
+  readonly lookAt: WasmGazeActorResult | null;
+}
+
+export interface StageMultiCharacterIkBatchResult {
+  readonly characters: readonly StageBatchCharacterIkSolved[];
+  readonly totalLimbsSolved: number;
+  readonly totalTwistsSolved: number;
+  readonly totalGazesSolved: number;
+  readonly backend: "wasm64" | "wasm32" | "ts-fallback";
+}
+
+function quatFromYawPitchDegTs(yawDeg: number, pitchDeg: number): Scene3dQuat4 {
+  const halfYaw = (yawDeg * Math.PI) / 360;
+  const halfPitch = (pitchDeg * Math.PI) / 360;
+  const sy = Math.sin(halfYaw);
+  const cy = Math.cos(halfYaw);
+  const sp = Math.sin(halfPitch);
+  const cp = Math.cos(halfPitch);
+  const qx = cy * sp;
+  const qy = sy * cp;
+  const qz = -sy * sp;
+  const qw = cy * cp;
+  const len = Math.hypot(qx, qy, qz, qw) || 1;
+  return [qx / len, qy / len, qz / len, qw / len];
+}
+
+function solveGazeActorTs(gaze: WasmGazeActorInput): WasmGazeActorResult {
+  const dx = gaze.targetWorld[0] - gaze.headWorld[0];
+  const dy = gaze.targetWorld[1] - gaze.headWorld[1];
+  const dz = gaze.targetWorld[2] - gaze.headWorld[2];
+  const horiz = Math.max(1e-5, Math.hypot(dx, dz));
+  const rawYawDeg = (Math.atan2(dx, dz) * 180) / Math.PI;
+  const rawPitchDeg = (Math.atan2(dy, horiz) * 180) / Math.PI;
+  const inComfortCone = Math.abs(rawYawDeg) <= 75 && Math.abs(rawPitchDeg) <= 50;
+  const cy = Math.min(85, Math.max(-85, rawYawDeg));
+  const cp = Math.min(55, Math.max(-55, rawPitchDeg));
+  const spine: readonly [number, number] = [cy * 0.15, cp * 0.15];
+  const neck: readonly [number, number] = [cy * 0.25, cp * 0.25];
+  const head: readonly [number, number] = [cy * 0.35, cp * 0.35];
+  const eyes: readonly [number, number] = [
+    Math.min(28, Math.max(-28, cy * 0.25)),
+    Math.min(22, Math.max(-22, cp * 0.25)),
+  ];
+  return {
+    rawYawDeg,
+    rawPitchDeg,
+    inComfortCone,
+    boneAnglesDeg: { spine, neck, head, eyes },
+    boneQuats: {
+      spine: quatFromYawPitchDegTs(spine[0], spine[1]),
+      neck: quatFromYawPitchDegTs(neck[0], neck[1]),
+      head: quatFromYawPitchDegTs(head[0], head[1]),
+      eyes: quatFromYawPitchDegTs(eyes[0], eyes[1]),
+    },
+  };
+}
+
+/**
+ * 다중 캐릭터(예: 8명 × 4사지 = 32사지 + 트위스트 + 4분절 시선) 스테이지 IK 일괄 배치 솔버.
+ *
+ * - 모든 캐릭터의 사지·트위스트·시선을 각각 단일 WASM64 배치 호출로 묶어 FFI 경계 왕복을 최소화한다.
+ * - 커널 미예열 시 비동기 예열 요청 후 동등한 해석적 TS 구현으로 폴백한다.
+ */
+export function solveMultiCharacterStageIkBatch(
+  characters: readonly StageBatchCharacterIkInput[],
+  kernelOverride?: Scene3dWasmKernel | null,
+): StageMultiCharacterIkBatchResult {
+  if (characters.length === 0) {
+    return {
+      characters: [],
+      totalLimbsSolved: 0,
+      totalTwistsSolved: 0,
+      totalGazesSolved: 0,
+      backend: "ts-fallback",
+    };
+  }
+  const allLimbs: WasmTwoBoneIkLimbSpec[] = [];
+  const allTwists: WasmQuatTwistItem[] = [];
+  const allGazes: WasmGazeActorInput[] = [];
+  const spans: Array<{
+    readonly limbStart: number;
+    readonly limbCount: number;
+    readonly twistStart: number;
+    readonly twistCount: number;
+    readonly gazeIndex: number;
+  }> = [];
+
+  for (const ch of characters) {
+    const limbStart = allLimbs.length;
+    for (const limb of ch.limbs) allLimbs.push(limb);
+    const twistStart = allTwists.length;
+    const twists = ch.twists ?? [];
+    for (const tw of twists) allTwists.push(tw);
+    const gazeIndex = ch.lookAt ? allGazes.push(ch.lookAt) - 1 : -1;
+    spans.push({
+      limbStart,
+      limbCount: ch.limbs.length,
+      twistStart,
+      twistCount: twists.length,
+      gazeIndex,
+    });
+  }
+
+  const kernel = kernelOverride !== undefined ? kernelOverride : getReadyScene3dWasmKernel();
+  if (!kernel && kernelOverride === undefined) void preloadScene3dWasmKernel();
+
+  const ikRes = solveBatchRigTwoBoneIk(allLimbs, kernel);
+  let solvedTwists: readonly Scene3dQuat4[] = [];
+  let solvedGazes: readonly WasmGazeActorResult[] = [];
+  let twistGazeUsedWasm = false;
+
+  if (allTwists.length > 0 || allGazes.length > 0) {
+    if (kernel) {
+      const wasmDist = tryWasmDistributeQuatTwistAndGaze(
+        {
+          ...(allTwists.length > 0 ? { twists: allTwists } : {}),
+          ...(allGazes.length > 0 ? { gazes: allGazes } : {}),
+        },
+        kernel,
+      );
+      if (
+        wasmDist
+        && wasmDist.twistQuats.length === allTwists.length
+        && wasmDist.gazes.length === allGazes.length
+      ) {
+        solvedTwists = wasmDist.twistQuats;
+        solvedGazes = wasmDist.gazes;
+        twistGazeUsedWasm = true;
+      }
+    }
+    if (!twistGazeUsedWasm) {
+      solvedTwists = allTwists.length > 0
+        ? solveBatchWeightedTwistSlerp(allTwists, null).twistQuats
+        : [];
+      solvedGazes = allGazes.map(solveGazeActorTs);
+    }
+  }
+
+  const resolvedBackend: "wasm64" | "wasm32" | "ts-fallback" = kernel
+    && (allLimbs.length === 0 || ikRes.backend !== "ts-fallback")
+    && ((allTwists.length === 0 && allGazes.length === 0) || twistGazeUsedWasm)
+    ? kernel.backend
+    : "ts-fallback";
+
+  const solvedCharacters: StageBatchCharacterIkSolved[] = characters.map((ch, idx) => {
+    const sp = spans[idx]!;
+    return {
+      characterId: ch.characterId,
+      limbs: ikRes.limbs.slice(sp.limbStart, sp.limbStart + sp.limbCount),
+      twistQuats: solvedTwists.slice(sp.twistStart, sp.twistStart + sp.twistCount),
+      lookAt: sp.gazeIndex >= 0 ? (solvedGazes[sp.gazeIndex] ?? null) : null,
+    };
+  });
+
+  return {
+    characters: solvedCharacters,
+    totalLimbsSolved: allLimbs.length,
+    totalTwistsSolved: allTwists.length,
+    totalGazesSolved: allGazes.length,
+    backend: resolvedBackend,
+  };
 }

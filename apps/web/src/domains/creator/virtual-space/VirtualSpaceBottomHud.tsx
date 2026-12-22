@@ -236,9 +236,14 @@ export function VirtualSpaceBottomHud({
           popover={overlays.dockPopover}
           moreItems={calmMoreItems}
           dockRef={mobileDockRef}
+          characterOpen={overlays.panel === "build"}
           onPopover={overlays.setDockPopover}
           onEmote={onEmote}
           onTalk={onOpenTalk}
+          onCharacter={() => {
+            overlays.setDockPopover(null);
+            overlays.setPanel(overlays.panel === "build" ? null : "build");
+          }}
           onInvite={onOpenInvite}
         />
       ) : desktop ? (

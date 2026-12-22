@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { disposeStudioWebGpuDevicePool } from "../scene-3d/core-runtime/studio-webgpu-compute-device-pool";
 import {
   bakeLiveInkCutWithWebGpuCompute,
   clearBakedManuscriptCutLayers,
@@ -146,7 +147,7 @@ function createMockGpuDevice(options: {
       bindGroupEntries.push(
         descriptor.entries.map((entry) => ({
           binding: entry.binding,
-          size: bufferToRecord.get(entry.resource.buffer)?.size ?? -1,
+          size: entry.resource.size ?? bufferToRecord.get(entry.resource.buffer)?.size ?? -1,
         })),
       );
       return { label: descriptor.label };
@@ -372,6 +373,7 @@ describe("studio-bg3d-webgpu-live-ink-compute (WGSL 정적 계약·버퍼/워크
       line: makeLine(),
       tone: makeTone(),
       readback: true,
+      useDevicePool: false,
     });
 
     expect(result.status).toBe("dispatched");
@@ -381,6 +383,8 @@ describe("studio-bg3d-webgpu-live-ink-compute (WGSL 정적 계약·버퍼/워크
     expect(result.workgroups).toEqual([Math.ceil(width / 8), Math.ceil(height / 8), 1]);
     expect(result.autoFallbackOccurred).toBe(false);
     expect(result.readbackCompleted).toBe(true);
+    expect(result.warmPipelineHit).toBe(false);
+    expect(result.pooledBuffersReused).toBe(0);
     expect(result.bufferBytes).toEqual({
       uniform: 144,
       colorRgba: pixelBytes,
@@ -413,9 +417,45 @@ describe("studio-bg3d-webgpu-live-ink-compute (WGSL 정적 계약·버퍼/워크
     expect(result.giFogHarmonyRgba?.length).toBe(pixelBytes);
     expect(result.mainLineRgba?.[0]).toBe(173);
 
-    // 7개 GPU 버퍼 + 3개 readback 스테이징 버퍼 모두 누수 없이 destroy 호출
+    // 비풀 경로: 7개 GPU 버퍼 + 3개 readback 스테이징 버퍼 모두 누수 없이 즉시 destroy 호출
     expect(harness.buffers).toHaveLength(10);
     expect(harness.buffers.every((buf) => buf.destroyed)).toBe(true);
+
+    // 기본 영속 디바이스 풀(useDevicePool=true): 프레임 2 웜 디스패치에서 createPipeline=0, createBuffer=0 달성
+    const pooledHarness = createMockGpuDevice({ seedReadbackByte: 199 });
+    const coldRes = await dispatchStudioBg3dLiveInkWebGpuCompute({
+      device: pooledHarness.device,
+      gbuffer: makeGbuffer(width, height),
+      line: makeLine(),
+      tone: makeTone(),
+      readback: true,
+    });
+    expect(coldRes.status).toBe("dispatched");
+    if (coldRes.status === "dispatched") {
+      expect(coldRes.warmPipelineHit).toBe(false);
+      expect(coldRes.pooledBuffersReused).toBe(0);
+    }
+    expect(pooledHarness.shaderCodes).toHaveLength(1);
+    expect(pooledHarness.pipelineEntryPoints).toHaveLength(1);
+    expect(pooledHarness.buffers).toHaveLength(10);
+
+    const warmRes = await dispatchStudioBg3dLiveInkWebGpuCompute({
+      device: pooledHarness.device,
+      gbuffer: makeGbuffer(width, height),
+      line: makeLine(),
+      tone: makeTone(),
+      readback: true,
+    });
+    expect(warmRes.status).toBe("dispatched");
+    if (warmRes.status === "dispatched") {
+      expect(warmRes.warmPipelineHit).toBe(true);
+      expect(warmRes.pooledBuffersReused).toBe(10);
+    }
+    expect(pooledHarness.shaderCodes).toHaveLength(1);
+    expect(pooledHarness.pipelineEntryPoints).toHaveLength(1);
+    expect(pooledHarness.buffers).toHaveLength(10);
+    disposeStudioWebGpuDevicePool(pooledHarness.device);
+    expect(pooledHarness.buffers.every((buf) => buf.destroyed)).toBe(true);
 
     // readback=false일 때는 스테이징 버퍼·복사를 생략한다.
     const noReadbackHarness = createMockGpuDevice();
@@ -425,6 +465,7 @@ describe("studio-bg3d-webgpu-live-ink-compute (WGSL 정적 계약·버퍼/워크
       line: makeLine(),
       tone: makeTone(),
       readback: false,
+      useDevicePool: false,
     });
     expect(noReadback.status).toBe("dispatched");
     if (noReadback.status === "dispatched") {
@@ -486,7 +527,7 @@ describe("studio-bg3d-webgpu-live-ink-compute (WGSL 정적 계약·버퍼/워크
       autoFallbackOccurred: false,
     });
 
-    // 실행 중 파이프라인 실패 시에도 할당한 GPU 버퍼를 모두 해제하고 자동 폴백 없이 unavailable 반환
+    // 실행 중 파이프라인 실패 및 큐 제출 실패 시에도 대여/할당 GPU 버퍼를 모두 폐기하고 자동 폴백 없이 unavailable 반환
     const failing = createMockGpuDevice({ failOnPipeline: true });
     const failed = await dispatchStudioBg3dLiveInkWebGpuCompute({
       device: failing.device,
@@ -499,8 +540,24 @@ describe("studio-bg3d-webgpu-live-ink-compute (WGSL 정적 계약·버퍼/워크
       reason: "dispatch-failed",
       autoFallbackOccurred: false,
     });
-    expect(failing.buffers.length).toBeGreaterThan(0);
     expect(failing.buffers.every((buf) => buf.destroyed)).toBe(true);
+    disposeStudioWebGpuDevicePool(failing.device);
+
+    const submitFailing = createMockGpuDevice({ failOnSubmit: true });
+    const submitFailed = await dispatchStudioBg3dLiveInkWebGpuCompute({
+      device: submitFailing.device,
+      gbuffer,
+      line: makeLine(),
+      tone: makeTone(),
+    });
+    expect(submitFailed).toMatchObject({
+      status: "unavailable",
+      reason: "dispatch-failed",
+      autoFallbackOccurred: false,
+    });
+    expect(submitFailing.buffers.length).toBeGreaterThan(0);
+    expect(submitFailing.buffers.every((buf) => buf.destroyed)).toBe(true);
+    disposeStudioWebGpuDevicePool(submitFailing.device);
   });
 
   it("프로덕션 브리지(studio-bg3d-live-ink-bake-bridge)에서 WebGPU 컴퓨트 Live Ink 굽기·영속화·실패 격리가 연결된다", async () => {

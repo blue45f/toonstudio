@@ -15,6 +15,7 @@ import { resolveStudioEcosystemWorkbenchTabId } from "./studio-ecosystem-workben
 import { StudioProductionJobWorkspace } from "./StudioProductionJobWorkspace";
 import { StudioToonBridgeConnectionCard } from "./StudioToonBridgeConnectionCard";
 import { ToolchainPipelineVisualHud } from "./ToolchainPipelineVisualHud";
+import { ToolchainVisualHeroStrip } from "./ToolchainVisualHeroStrip";
 import {
   ProfileSelector,
   ToolchainCategoryIcon,
@@ -251,6 +252,8 @@ function OverviewContent({
           </>
         )}
       />
+
+      <ToolchainVisualHeroStrip />
 
       <ToolchainPipelineVisualHud
         connected={connection.connected}

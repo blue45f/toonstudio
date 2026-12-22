@@ -111,12 +111,12 @@ const LazyStudioVirtualSpaceAmbientAudio = lazyRetry(
 );
 
 const CURSOR_COLORS = [
-  "oklch(0.62 0.19 266)",
+  "oklch(0.62 0.19 258)",
   "oklch(0.65 0.21 352)",
   "oklch(0.7 0.14 205)",
   "oklch(0.76 0.16 74)",
   "oklch(0.7 0.15 162)",
-  "oklch(0.64 0.2 292)",
+  "oklch(0.71 0.16 42)",
 ] as const;
 export function VirtualSpaceExperience({
   projectId, preparing, signedIn, publication, homeHeader, personal = false,
@@ -678,7 +678,7 @@ export function VirtualSpaceExperience({
                   boothSpaces={boothSpaces} boothConfig={boothConfig} boothBookings={boothBookings} setBoothBookings={setBoothBookings} boothWaitlist={boothWaitlist} setBoothWaitlist={setBoothWaitlist}
                   galleryFrames={galleryFrames} galleryStats={galleryStats} setGalleryStats={setGalleryStats} requestSaveLogin={requestSaveLogin} handleBoothProjectAsset={handleBoothProjectAsset}
                   inviteRecord={inviteRecord} inviteLink={inviteLink} spaceUrlBase={spaceUrlBase} initialSessionId={searchParams.get("session")}
-                  setPanel={overlays.setPanel} setHelpOpen={overlays.setHelpOpen} onBroadcastChat={(msg) => sendSpaceChat("all", msg)} openWorldEditor={openWorldEditor} closeWorldEditor={closeWorldEditor} notify={notify} onOpenSoloBoard={personal ? setSoloBoardOpen : undefined}
+                  setPanel={overlays.setPanel} setHelpOpen={overlays.setHelpOpen} onBroadcastChat={(msg) => sendSpaceChat("all", msg)} onTriggerEmote={sendReaction} openWorldEditor={openWorldEditor} closeWorldEditor={closeWorldEditor} notify={notify} onOpenSoloBoard={personal ? setSoloBoardOpen : undefined}
                 />
               </Suspense>
             </SpaceSidePanel>

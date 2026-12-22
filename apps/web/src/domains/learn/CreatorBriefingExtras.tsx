@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, Download, Layers, LayoutGrid, Play, PlayCircle, X } from "lucide-react";
+import { BookOpen, ChevronDown, Download, Headphones, Layers, LayoutGrid, Play, PlayCircle, X } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -12,6 +12,11 @@ import {
   NOTEBOOKLM_COMIC_CRDT_COLLAB,
   NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3,
 } from "@/shared/audio/studio-audiovisual-packs";
+import {
+  NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6,
+  NOTEBOOKLM_WAVE8_INFOGRAPHICS_2,
+  NOTEBOOKLM_WAVE8_SLIDES_3,
+} from "@/shared/audio/studio-craft-visual-packs";
 import { CreatorInteractiveQuizDeck } from "./CreatorInteractiveQuizDeck";
 
 export interface CreatorBriefingExtrasProps {
@@ -31,9 +36,65 @@ export function CreatorBriefingExtras({
 }: CreatorBriefingExtrasProps) {
   const t = (koText: string, enText: string) => (ko ? koText : enText);
   const [activeNbVideoId, setActiveNbVideoId] = useState<string | null>(null);
+  const [activeDeepAudioId, setActiveDeepAudioId] = useState<string | null>(null);
 
   return (
     <>
+      <details data-testid="notebooklm-studio-audio-guides-disclosure" className="group rounded-2xl border border-line bg-panel">
+        <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] ${focusClass}`}>
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <Headphones size={15} aria-hidden="true" className="shrink-0 text-accent" />
+            <span>{t("스튜디오 3D·오디오·MCP 심층 오디오 브리핑", "Studio 3D, Audio & MCP Deep Briefings")}</span>
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
+              {NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6.length}
+            </span>
+          </span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="grid grid-cols-1 gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-3">
+          {NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6.map((guide) => {
+            const title = ko ? guide.titleKo : guide.titleEn;
+            const badge = ko ? guide.badgeKo : guide.badgeEn;
+            const isOpen = activeDeepAudioId === guide.id;
+            return (
+              <article key={guide.id} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card">
+                <div className="aspect-video w-full overflow-hidden border-b border-line bg-canvas">
+                  <img src={guide.cover} alt={title} loading="lazy" decoding="async" width={640} height={360} className="h-full w-full object-cover" />
+                </div>
+                <div className="flex flex-1 flex-col gap-2 p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">{badge}</span>
+                    <span className="font-mono text-xs text-fg-2 tabular-nums">2:00</span>
+                  </div>
+                  <h4 className="m-0 text-xs font-semibold leading-snug text-fg [word-break:keep-all]">{title}</h4>
+                  <div className="mt-auto grid grid-cols-2 gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      data-testid={`studio-deep-audio-play-${guide.id}`}
+                      aria-pressed={isOpen}
+                      onClick={() => setActiveDeepAudioId((prev) => (prev === guide.id ? null : guide.id))}
+                      className={`${actionBtnClass} ${isOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+                    >
+                      {isOpen ? <X size={14} aria-hidden="true" className="shrink-0" /> : <Play size={14} aria-hidden="true" className="shrink-0" />}
+                      <span className="truncate">{isOpen ? t("닫기", "Close") : t("청음", "Listen")}</span>
+                    </button>
+                    <a href={guide.src} download={`${guide.id}.mp3`} className={downloadLinkClass}>
+                      <Download size={14} aria-hidden="true" className="shrink-0" />
+                      <span className="truncate">MP3</span>
+                    </a>
+                  </div>
+                  {isOpen ? (
+                    <audio controls preload="none" src={guide.src} aria-label={title} className="w-full">
+                      <track kind="captions" src={guide.captionsSrc} srcLang="ko" label={t("한국어 자막", "Korean captions")} default />
+                    </audio>
+                  ) : null}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </details>
+
       <details data-testid="notebooklm-video-guides-disclosure" className="group rounded-2xl border border-line bg-panel">
         <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] ${focusClass}`}>
           <span className="inline-flex min-w-0 items-center gap-2">
@@ -129,14 +190,14 @@ export function CreatorBriefingExtras({
             <LayoutGrid size={15} aria-hidden="true" className="shrink-0 text-accent" />
             <span>{t("제작·시청각 가이드 한눈에 보기 인포그래픽", "Visual Craft & Audio-Visual Infographics")}</span>
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-              {NOTEBOOKLM_INFOGRAPHICS_6.length + NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3.length}
+              {NOTEBOOKLM_INFOGRAPHICS_6.length + NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3.length + NOTEBOOKLM_WAVE8_INFOGRAPHICS_2.length}
             </span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="space-y-3 border-t border-line p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[...NOTEBOOKLM_INFOGRAPHICS_6, ...NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3].map((sheet) => {
+            {[...NOTEBOOKLM_INFOGRAPHICS_6, ...NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3, ...NOTEBOOKLM_WAVE8_INFOGRAPHICS_2].map((sheet) => {
               const title = ko ? sheet.titleKo : sheet.titleEn;
               return (
                 <figure key={sheet.id} className="m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card">
@@ -163,13 +224,13 @@ export function CreatorBriefingExtras({
             <BookOpen size={15} aria-hidden="true" className="shrink-0 text-accent" />
             <span>{t("학습 만화·슬라이드·작업실 화보", "Study Comics, Slides & Atelier Art")}</span>
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-              {NOTEBOOKLM_COMICS_AND_SLIDES_7.length + 1 + GEMINI_ULTRA_COMMUNITY_4.length}
+              {NOTEBOOKLM_COMICS_AND_SLIDES_7.length + 1 + NOTEBOOKLM_WAVE8_SLIDES_3.length + GEMINI_ULTRA_COMMUNITY_4.length}
             </span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="grid grid-cols-1 gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[...NOTEBOOKLM_COMICS_AND_SLIDES_7, NOTEBOOKLM_COMIC_CRDT_COLLAB].map((item) => {
+          {[...NOTEBOOKLM_COMICS_AND_SLIDES_7, NOTEBOOKLM_COMIC_CRDT_COLLAB, ...NOTEBOOKLM_WAVE8_SLIDES_3].map((item) => {
             const title = ko ? item.titleKo : item.titleEn;
             const badge = ko ? item.badgeKo : item.badgeEn;
             return (

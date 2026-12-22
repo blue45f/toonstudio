@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe("SurfaceTelemetryAudioHud", () => {
-  it("비례 SVG 분포 막대, 6막대 오디오 스펙트럼 미터, 44px(min-h-11) 음성 브리핑 토글을 렌더링하고 img/heading/status 충돌이 없다", () => {
+  it("비례 SVG 분포 막대, 비중(%), 호버·클릭 핀 스포트라이트, 6막대 스펙트럼 미터, 44px(min-h-11) 음성 브리핑 토글을 렌더링한다", () => {
     const speak = vi.fn();
     const cancel = vi.fn();
     vi.stubGlobal("speechSynthesis", { speak, cancel });
@@ -31,12 +31,12 @@ describe("SurfaceTelemetryAudioHud", () => {
     const { container } = render(
       <SurfaceTelemetryAudioHud
         title="학습 진도 분포"
-        summaryBadge="총 12건"
+        summaryBadge="총 10건"
         locale="ko"
         segments={[
-          { id: "done", label: "완료", value: 7, unit: "개", tone: "good" },
+          { id: "done", label: "완료", value: 6, unit: "개", tone: "good" },
           { id: "doing", label: "진행", value: 3, unit: "개", tone: "accent" },
-          { id: "notes", label: "메모", value: 2, unit: "개", tone: "cool" },
+          { id: "notes", label: "메모", value: 1, unit: "개", tone: "cool" },
         ]}
       />,
     );
@@ -47,6 +47,11 @@ describe("SurfaceTelemetryAudioHud", () => {
     expect(screen.queryAllByRole("img")).toHaveLength(0);
     expect(screen.queryAllByRole("heading")).toHaveLength(0);
     expect(screen.queryAllByRole("status")).toHaveLength(0);
+    expect(hud.querySelectorAll("button")).toHaveLength(1);
+
+    expect(hud.textContent).toContain("60%");
+    expect(hud.textContent).toContain("30%");
+    expect(hud.textContent).toContain("10%");
 
     const rects = hud.querySelectorAll("svg rect");
     expect(rects).toHaveLength(3);
@@ -54,6 +59,19 @@ describe("SurfaceTelemetryAudioHud", () => {
       expect(Number.isNaN(Number(rect.getAttribute("width")))).toBe(false);
       expect(Number.isNaN(Number(rect.getAttribute("x")))).toBe(false);
     }
+
+    const doneLegend = hud.querySelector("[data-segment-id='done']")!;
+    fireEvent.pointerEnter(doneLegend);
+    expect(screen.getByTestId("surface-telemetry-audio-hud-spotlight").textContent).toContain("완료 · 60%");
+    expect(rects[0]?.getAttribute("opacity")).toBe("1");
+    expect(rects[1]?.getAttribute("opacity")).toBe("0.34");
+    fireEvent.pointerLeave(doneLegend);
+    expect(screen.queryByTestId("surface-telemetry-audio-hud-spotlight")).toBeNull();
+
+    const doingLegend = hud.querySelector("[data-segment-id='doing']")!;
+    fireEvent.click(doingLegend);
+    expect(doingLegend.getAttribute("data-pinned")).toBe("true");
+    expect(screen.getByTestId("surface-telemetry-audio-hud-spotlight").textContent).toContain("진행 · 30%");
 
     const btn = screen.getByTestId("surface-telemetry-audio-btn");
     expect(btn.className).toContain("min-h-11");
@@ -63,10 +81,15 @@ describe("SurfaceTelemetryAudioHud", () => {
     expect(btn.getAttribute("aria-pressed")).toBe("true");
     expect(btn.textContent).toContain("브리핑 정지");
     expect(speak).toHaveBeenCalledTimes(1);
+    const spokenUtter = speak.mock.calls[0]?.[0] as { text: string };
+    expect(spokenUtter.text).toContain("진행 집중 3개 (30%)");
 
     fireEvent.click(btn);
     expect(btn.getAttribute("aria-pressed")).toBe("false");
     expect(cancel).toHaveBeenCalled();
+
+    fireEvent.click(doingLegend);
+    expect(screen.queryByTestId("surface-telemetry-audio-hud-spotlight")).toBeNull();
   });
 
   it("영문(en) 로케일과 0값 세그먼트에서도 한글 노출 및 NaN 없이 안전하게 렌더링한다", () => {

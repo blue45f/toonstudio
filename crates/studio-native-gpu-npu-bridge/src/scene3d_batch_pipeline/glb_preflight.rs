@@ -5,6 +5,7 @@
 use std::time::Instant;
 
 use crate::ipc_protocol::crc32_ieee;
+use crate::parallel_pool::parallel_map_deterministic;
 use crate::BridgeError;
 
 use super::{
@@ -17,6 +18,8 @@ const GLB_MAGIC: u32 = 0x4654_6C67; // "glTF"
 const GLB_CHUNK_JSON: u32 = 0x4E4F_534A; // "JSON"
 const GLB_CHUNK_BIN: u32 = 0x004E_4942; // "BIN\0"
 const MAX_JSON_DEPTH: usize = 32;
+const GLB_PARALLEL_MIN_ITEMS: usize = 4;
+const GLB_PARALLEL_MIN_TOTAL_BYTES: usize = 8_192;
 
 #[derive(Debug, Clone)]
 enum JsonVal {
@@ -511,19 +514,13 @@ fn preflight_single_glb(
     })
 }
 
-/// 대량 GLB 에셋의 헤더·청크·정점 바운딩·바닥 접지(`groundY = 0`)·프로필 예산을 일괄 검증한다.
-pub fn execute_batch3d_glb_preflight(
-    items: &[Batch3dGlbPreflightItem],
-) -> Result<Batch3dGlbPreflightBatchResult, BridgeError> {
-    if items.len() > BATCH3D_MAX_GLB_ITEMS {
-        return Err(bad_payload("item_count", "한 번에 검증할 수 있는 최대 GLB 수(128)를 초과했습니다"));
-    }
-    let started = Instant::now();
-    let mut results = Vec::with_capacity(items.len());
+fn finalize_glb_preflight_batch(
+    started: Instant,
+    results: Vec<Batch3dGlbPreflightItemResult>,
+) -> Batch3dGlbPreflightBatchResult {
     let (mut passed_count, mut failed_count) = (0u32, 0u32);
-    let mut crc_feed = Vec::with_capacity(items.len() * 8);
-    for item in items {
-        let res = preflight_single_glb(item)?;
+    let mut crc_feed = Vec::with_capacity(results.len() * 8);
+    for res in &results {
         if res.passed {
             passed_count = passed_count.saturating_add(1);
         } else {
@@ -531,20 +528,53 @@ pub fn execute_batch3d_glb_preflight(
         }
         crc_feed.extend_from_slice(&res.glb_crc32.to_le_bytes());
         crc_feed.extend_from_slice(&res.violation_mask.to_le_bytes());
-        results.push(res);
     }
-    let total_processing_us = if items.is_empty() {
+    let total_processing_us = if results.is_empty() {
         0
     } else {
         u32::try_from(started.elapsed().as_micros().max(1)).unwrap_or(u32::MAX)
     };
-    Ok(Batch3dGlbPreflightBatchResult {
+    Batch3dGlbPreflightBatchResult {
         passed_count,
         failed_count,
         total_processing_us,
         batch_crc32: crc32_ieee(&crc_feed),
         items: results,
-    })
+    }
+}
+
+/// 단일 스레드 결정론 경로로 대량 GLB 에셋을 순차 프리플라이트 검증한다.
+pub fn execute_batch3d_glb_preflight_serial(
+    items: &[Batch3dGlbPreflightItem],
+) -> Result<Batch3dGlbPreflightBatchResult, BridgeError> {
+    if items.len() > BATCH3D_MAX_GLB_ITEMS {
+        return Err(bad_payload("item_count", "한 번에 검증할 수 있는 최대 GLB 수(128)를 초과했습니다"));
+    }
+    let started = Instant::now();
+    let mut results = Vec::with_capacity(items.len());
+    for item in items {
+        results.push(preflight_single_glb(item)?);
+    }
+    Ok(finalize_glb_preflight_batch(started, results))
+}
+
+/// 대량 GLB 에셋의 헤더·청크·정점 바운딩·바닥 접지(`groundY = 0`)·프로필 예산을 멀티코어로 일괄 검증한다.
+pub fn execute_batch3d_glb_preflight(
+    items: &[Batch3dGlbPreflightItem],
+) -> Result<Batch3dGlbPreflightBatchResult, BridgeError> {
+    if items.len() > BATCH3D_MAX_GLB_ITEMS {
+        return Err(bad_payload("item_count", "한 번에 검증할 수 있는 최대 GLB 수(128)를 초과했습니다"));
+    }
+    let total_bytes = items
+        .iter()
+        .map(|item| item.glb_bytes.len())
+        .fold(0usize, usize::saturating_add);
+    if items.len() < 2 || (items.len() < GLB_PARALLEL_MIN_ITEMS && total_bytes < GLB_PARALLEL_MIN_TOTAL_BYTES) {
+        return execute_batch3d_glb_preflight_serial(items);
+    }
+    let started = Instant::now();
+    let results = parallel_map_deterministic(items, preflight_single_glb)?;
+    Ok(finalize_glb_preflight_batch(started, results))
 }
 
 /// 셀프 테스트·단위 테스트용 최소 규격 glTF 2.0 GLB 바이트를 생성한다.
@@ -593,4 +623,86 @@ pub fn build_minimal_test_glb(min_y: f32, height: f32) -> Vec<u8> {
     glb.extend_from_slice(&GLB_CHUNK_BIN.to_le_bytes());
     glb.extend_from_slice(&bin);
     glb
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scene3d_batch_pipeline::Batch3dGlbPreflightProfile;
+
+    fn build_mixed_glb_batch(count: usize) -> Vec<Batch3dGlbPreflightItem> {
+        (0..count)
+            .map(|idx| match idx % 4 {
+                0 => Batch3dGlbPreflightItem {
+                    asset_id: format!("hero-grounded-{idx:02}"),
+                    profile: Batch3dGlbPreflightProfile::DesktopHero,
+                    declared_max_texture_dim: 2_048,
+                    declared_texture_vram_bytes: 32 * 1024 * 1024,
+                    glb_bytes: build_minimal_test_glb(0.0, 1.7 + (idx as f32) * 0.05),
+                },
+                1 => Batch3dGlbPreflightItem {
+                    asset_id: format!("mobile-floating-{idx:02}"),
+                    profile: Batch3dGlbPreflightProfile::MobileHero,
+                    declared_max_texture_dim: 1_024,
+                    declared_texture_vram_bytes: 16 * 1024 * 1024,
+                    glb_bytes: build_minimal_test_glb(0.12 + (idx as f32) * 0.01, 1.1),
+                },
+                2 => Batch3dGlbPreflightItem {
+                    asset_id: format!("cluster-over-tex-{idx:02}"),
+                    profile: Batch3dGlbPreflightProfile::WebtoonSceneCluster,
+                    declared_max_texture_dim: 4_096,
+                    declared_texture_vram_bytes: 64 * 1024 * 1024,
+                    glb_bytes: build_minimal_test_glb(0.0, 1.4),
+                },
+                _ => Batch3dGlbPreflightItem {
+                    asset_id: format!("corrupt-header-{idx:02}"),
+                    profile: Batch3dGlbPreflightProfile::DesktopHero,
+                    declared_max_texture_dim: 0,
+                    declared_texture_vram_bytes: 0,
+                    glb_bytes: format!("BROKEN_GLB_{idx:02}").into_bytes(),
+                },
+            })
+            .collect()
+    }
+
+    #[test]
+    fn multicore_glb_preflight_matches_serial_bit_for_bit_across_mixed_profiles() {
+        let items = build_mixed_glb_batch(24);
+        let serial = execute_batch3d_glb_preflight_serial(&items).expect("단일 스레드 GLB 프리플라이트");
+        let parallel = execute_batch3d_glb_preflight(&items).expect("멀티코어 GLB 프리플라이트");
+
+        assert_eq!(parallel.passed_count, 6);
+        assert_eq!(parallel.failed_count, 18);
+        assert_eq!(parallel.passed_count, serial.passed_count);
+        assert_eq!(parallel.failed_count, serial.failed_count);
+        assert_eq!(parallel.batch_crc32, serial.batch_crc32);
+        assert_eq!(parallel.items.len(), serial.items.len());
+        for (a, b) in serial.items.iter().zip(parallel.items.iter()) {
+            assert_eq!(a.asset_id, b.asset_id);
+            assert_eq!(a.profile, b.profile);
+            assert_eq!(a.passed, b.passed);
+            assert_eq!(a.violation_mask, b.violation_mask);
+            assert_eq!(a.file_bytes, b.file_bytes);
+            assert_eq!(a.triangle_count, b.triangle_count);
+            assert_eq!(a.draw_call_count, b.draw_call_count);
+            assert_eq!(a.material_count, b.material_count);
+            assert_eq!(a.max_texture_dimension, b.max_texture_dimension);
+            assert_eq!(a.estimated_texture_vram_bytes, b.estimated_texture_vram_bytes);
+            assert_eq!(a.bounds_min, b.bounds_min);
+            assert_eq!(a.bounds_max, b.bounds_max);
+            assert_eq!(a.ground_y_offset_m, b.ground_y_offset_m);
+            assert_eq!(a.glb_crc32, b.glb_crc32);
+        }
+    }
+
+    #[test]
+    fn multicore_glb_preflight_returns_identical_error_as_serial() {
+        let mut items = build_mixed_glb_batch(12);
+        items[5].asset_id.clear();
+        items[10].asset_id = "x".repeat(300);
+
+        let serial_err = execute_batch3d_glb_preflight_serial(&items).expect_err("단일 스레드 오류");
+        let parallel_err = execute_batch3d_glb_preflight(&items).expect_err("멀티코어 오류");
+        assert_eq!(parallel_err, serial_err);
+    }
 }

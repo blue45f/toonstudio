@@ -47,7 +47,7 @@ export function HomeSceneReelHero() {
         />
         {/* WebKit은 React가 아직 picture에 붙이지 않은 img의 src도 읽으므로 원격 폴백 요청을 두지 않는다. */}
         <img
-          className="scene-panel__still"
+          className="scene-panel__still home-cover__art"
           src={COVER_PLACEHOLDER}
           width={1280}
           height={720}
@@ -58,18 +58,22 @@ export function HomeSceneReelHero() {
         />
       </picture>
       <div className="home-cover__narration">
-        <h1 id="creator-hero-title" className="home-cover__title" data-script={bi("hangul", "latin")}>
+        <h1 id="creator-hero-title" className="home-cover__title">
           {headline}
         </h1>
-        <p className="mt-2 text-sm">
+        <p className="home-cover__detail">
+          {bi("웹툰을 그리고, 함께 고치고, 마감을 챙겨요.", "Draw your webtoon, review it together and plan the next deadline.")}
+        </p>
+        <p className="home-cover__meta">
           {bi("베타 운영 중 · 지금은 결제 없음 · 1인 개발", "In beta · no payment yet · built by one person")}
         </p>
       </div>
+      <div className="home-cover__context"><HomeNowCard /></div>
       <div className="home-cover__dock">
-        <HomeNowCard />
         <Link
           className="scene-action home-cover__start"
           data-tone="fill"
+          data-home-action="draw"
           href={START_FALLBACK_HREF}
           prefetch={false}
           aria-busy={quickDraw.state === "starting" ? true : undefined}
@@ -79,12 +83,12 @@ export function HomeSceneReelHero() {
           onFocus={quickDraw.warm}
           onTouchStart={quickDraw.warm}
         >
-          <SpectrumNavIcon id="make" href="/create" fallbackIcon={PenLine} size={22} tone="on-accent" bare />
+          <span className="home-cover__icon" aria-hidden="true"><SpectrumNavIcon id="make" href="/create" fallbackIcon={PenLine} size={22} tone="on-accent" bare /></span>
           <span>{bi("그리기", "Draw")}</span>
         </Link>
-        <Link className="scene-action home-cover__team" href="/production">
-          <SpectrumNavIcon id="workspace-team" href="/production" fallbackIcon={UsersRound} size={20} bare />
-          {bi("팀 협업·승인 시작", "Start team review")}
+        <Link className="scene-action home-cover__team" data-home-action="team" href="/production">
+          <span className="home-cover__icon" aria-hidden="true"><SpectrumNavIcon id="workspace-team" href="/production" fallbackIcon={UsersRound} size={20} bare /></span>
+          <span>{bi("팀 협업·승인 시작", "Start team review")}</span>
         </Link>
       </div>
       {quickDraw.state === "blocked" && <HomeQuickDrawBlockedNotice id={noticeId} className="home-cover__notice" />}
