@@ -33,13 +33,13 @@ export function discoverShelfCopies(
       title: isToday
         ? bt("오늘 업데이트되는 웹툰", "Webtoons updating today")
         : formatI18nTemplate(bt("{v0}요일 연재 인기작", "Popular {v0} serials"), { v0: bt(day, englishWeekDay(day)) }),
-      desc: bt("연재 중인 웹툰을 조회 신호가 높은 순서로 보여 줘요.", "Ongoing webtoons, highest view signals first."),
+      desc: bt("연재 중인 웹툰 가운데 많이 보는 작품이에요.", "Popular webtoons that are still running."),
       action: bt("연재 캘린더", "Release calendar"),
     },
     "top-rated": {
       eyebrow: "",
-      title: bt("평점 랭킹 상위 작품", "Top of the rating ranking"),
-      desc: bt("통합 랭킹의 평점 산식으로 고른 작품이에요.", "Picked with the unified ranking's rating formula."),
+      title: bt("평점 높은 작품", "Highest rated"),
+      desc: bt("독자 평점이 높은 작품을 모았어요.", "Stories that readers rated highly."),
       action: bt("평점 랭킹 보기", "Rating ranking"),
     },
     free: {
