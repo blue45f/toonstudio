@@ -5,11 +5,12 @@
  * 되돌리기를 두지 않고 대본을 가진 창이 한 번에 기억한다.
  * - 단추가 바꾸기 직전의 대본과, 그 뒤에 작가가 직접 고친 글을 차례로 되돌릴 수 있다.
  * - 같은 원고를 열어 둔 동안에는 창을 닫았다 열어도, 메뉴와 AI 어시스트 어느 쪽에서 열어도 이어진다.
- * - `documentKey`에 계정과 원고가 들어 있어 다른 계정이나 원고에는 보이지 않는다. 메모리에만 두므로 새로고침하면 사라진다.
+ * - 원고를 닫으면 대본도 사라진다. 저장하지 않은 새 원고는 `documentKey`가 누구에게나 같아서, 열쇠 글자로 기억하면
+ *   같은 탭에서 다음에 로그인한 사람에게 앞사람의 대본이 보인다. 그래서 열어 둔 원고 객체에 묶는다.
  */
 import { useContext, useMemo, useState, useSyncExternalStore, type SetStateAction } from "react";
 
-import { StudioDocumentRuntimeContext } from "../studio-router/studio-document-runtime-context";
+import { StudioDocumentRuntimeContext, type StudioDocumentRuntimeLifecycle } from "../studio-router/studio-document-runtime-context";
 
 export type ScriptChange =
   | { readonly kind: "added"; readonly lines: number }
@@ -112,19 +113,19 @@ function createScriptStore(script: string) {
 
 type ScriptStore = ReturnType<typeof createScriptStore>;
 
-const documentStores = new Map<string, ScriptStore>();
+const documentStores = new WeakMap<StudioDocumentRuntimeLifecycle, ScriptStore>();
 
-function documentStore(documentKey: string, script: string): ScriptStore {
-  const store = documentStores.get(documentKey) ?? createScriptStore(script);
-  documentStores.set(documentKey, store);
+function documentStore(openDocument: StudioDocumentRuntimeLifecycle, script: string): ScriptStore {
+  const store = documentStores.get(openDocument) ?? createScriptStore(script);
+  documentStores.set(openDocument, store);
   return store;
 }
 
 export function useScriptHistory(exampleScript: string): ScriptHistory {
-  const documentKey = useContext(StudioDocumentRuntimeContext)?.documentKey;
+  const openDocument = useContext(StudioDocumentRuntimeContext);
   // 원고 밖에서 연 창은 이어 줄 원고가 없어 그 창 안에서만 기억한다.
   const [windowStore] = useState(() => createScriptStore(exampleScript));
-  const store = documentKey === undefined ? windowStore : documentStore(documentKey, exampleScript);
+  const store = openDocument ? documentStore(openDocument, exampleScript) : windowStore;
   const state = useSyncExternalStore(store.subscribe, store.read, store.read);
   const actions = useMemo(() => ({
     type: (next: string) => store.update((current) => typed(current, next)),

@@ -5,7 +5,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { StudioDocumentRuntimeContext } from "../studio-router/studio-document-runtime-context";
+import { StudioDocumentRuntimeBoundary } from "../studio-router/StudioDocumentRuntimeBoundary";
 
 import { StudioScriptHistoryBar } from "./StudioScriptHistoryBar";
 import { useScriptHistory } from "./use-script-history";
@@ -29,11 +29,12 @@ function ScriptWindow({ name = "" }: { readonly name?: string }) {
   );
 }
 
-function inDocument(documentKey: string, name = "") {
+/** 실제 편집기처럼 원고 경계 안에서 창을 여닫는다. 저장하지 않은 새 원고의 열쇠에는 계정이 들어 있지 않다. */
+function Editor({ windows, documentKey = '["new",0]' }: { readonly windows: readonly string[]; readonly documentKey?: string }) {
   return (
-    <StudioDocumentRuntimeContext value={{ documentKey, instanceId: "test" }}>
-      <ScriptWindow name={name} />
-    </StudioDocumentRuntimeContext>
+    <StudioDocumentRuntimeBoundary documentKey={documentKey}>
+      {windows.map((name) => <ScriptWindow key={name} name={name} />)}
+    </StudioDocumentRuntimeBoundary>
   );
 }
 
@@ -116,13 +117,14 @@ describe("콘티 대본 되돌리기", () => {
     expect(status()).toBe("");
   });
 
-  it("창을 닫았다 다시 열거나 다른 창에서 열어도 같은 원고의 대본과 되돌리기가 이어진다", () => {
-    const first = render(inDocument("원고-1"));
+  it("편집기를 열어 둔 동안에는 창을 닫았다 열거나 다른 창에서 열어도 대본과 되돌리기가 이어진다", () => {
+    const editor = render(<Editor windows={[""]} />);
     write(AUTHORED);
     press("전체 바꾸기");
-    first.unmount();
+    editor.rerender(<Editor windows={[]} />);
+    expect(screen.queryByRole("textbox")).toBeNull();
 
-    render(<>{inDocument("원고-1")}{inDocument("원고-1", " 둘째")}</>);
+    editor.rerender(<Editor windows={["", " 둘째"]} />);
     expect(script()).toBe(TEMPLATE);
     expect(script(" 둘째")).toBe(TEMPLATE);
     fireEvent.click(screen.getAllByRole("button", { name: "되돌리기" })[0]!);
@@ -130,11 +132,17 @@ describe("콘티 대본 되돌리기", () => {
     expect(script(" 둘째")).toBe(AUTHORED);
   });
 
-  it("다른 원고나 다른 계정에는 이 대본이 보이지 않는다", () => {
-    render(<>{inDocument("원고-2")}{inDocument("원고-3", " 둘째")}</>);
+  it("편집기를 나간 뒤 연 새 원고나 다른 원고에는 앞사람의 대본이 보이지 않는다", () => {
+    const editor = render(<Editor windows={[""]} />);
     write(AUTHORED);
-    expect(script()).toBe(AUTHORED);
-    expect(script(" 둘째")).toBe("예시 대본");
+    editor.unmount();
+
+    // 같은 탭에서 다른 계정이 새 원고를 열어도 열쇠는 똑같다.
+    const next = render(<Editor windows={[""]} />);
+    expect(script()).toBe("예시 대본");
+    write(AUTHORED);
+    next.rerender(<Editor windows={[""]} documentKey='["new",1]' />);
+    expect(script()).toBe("예시 대본");
   });
 
   it("원고 밖에서 열면 창마다 예시 대본으로 시작한다", () => {
