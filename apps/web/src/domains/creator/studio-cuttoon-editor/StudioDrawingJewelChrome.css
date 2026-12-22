@@ -59,7 +59,7 @@
 
 .studio-drawing-classic-menubar .studio-drawing-classic-menu-item:hover:not(:disabled)::before,
 .studio-drawing-header-utility-cluster :is(.studio-drawing-omnibox, .studio-drawing-clarity-compact-btn, [data-studio-clarity-history-btn="true"]):hover:not(:disabled)::before,
-.studio-drawing-instrument-pod :is(.studio-drawing-ergonomics-chip, .studio-drawing-stepper-btn, .studio-drawing-stepper-readout):hover:not(:disabled)::before,
+.studio-drawing-instrument-pod :is(.studio-drawing-ergonomics-chip, .studio-drawing-stepper-btn, .studio-drawing-stepper-readout):hover:not(:disabled, [aria-pressed="true"], [aria-expanded="true"])::before,
 .studio-drawing-clarity-context-row:not(.studio-drawing-clarity-mobile-context) .studio-drawing-clarity-history button:hover:not(:disabled)::before {
   background: color-mix(in oklch, var(--color-card) 86%, var(--color-raised));
   box-shadow:
