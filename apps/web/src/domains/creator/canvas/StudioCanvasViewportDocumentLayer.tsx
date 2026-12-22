@@ -283,10 +283,7 @@ export function StudioCanvasViewportDocumentLayer({
                     node
                   );
                 const wrapClip = (node: ReactNode) => {
-                  const composite = (opts.compositeOverride ??
-                    (el.blendMode || "source-over")) as NonNullable<
-                    Konva.NodeConfig["globalCompositeOperation"]
-                  >;
+                  const composite = (opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation;
                   // 합성 모드가 켜진 요소는 캐시 그룹으로 평탄화해야 한다. 평범한 Group에
                   // globalCompositeOperation을 걸면 자식 스탬프 하나하나가 레이어와 개별
                   // 합성되어, 한 획(스탬프 수십 개)이 같은 물리를 그만큼 반복 적용받는다.

@@ -2,6 +2,10 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { studioElementComposite } from "../live/live-adjustment";
+
+import type { DrawEl } from "../studio-element-model";
+
 function source(fileName: string): string {
   return readFileSync(new URL(fileName, import.meta.url), "utf8");
 }
@@ -35,6 +39,18 @@ describe("blend modes composite once per element", () => {
     const bareClipGroup = /<Group\s+\{\.\.\.studioKonvaPanelClip\(clip\)\}[^>]*>/u.exec(panel)?.[0] ?? "";
     expect(bareClipGroup).not.toBe("");
     expect(bareClipGroup).not.toContain("globalCompositeOperation");
+  });
+
+  it("지우개 획은 레이어의 혼합 모드를 바꿔도 아래를 지운다", () => {
+    const viewport = source("../canvas/StudioCanvasViewportDocumentLayer.tsx");
+    // 지우는 획을 혼합 모드로 한 장에 모으면 빈 장에서 지우게 되어, 지운 자리가 도로 나타난다.
+    expect(viewport).toContain("const composite = (opts.compositeOverride ?? studioElementComposite(el)) as GlobalCompositeOperation;");
+    const eraser: DrawEl = {
+      id: "eraser", type: "draw", kind: "freehand", mode: "eraser",
+      points: [0, 0, 10, 0], stroke: "#000000", strokeWidth: 8, blendMode: "multiply",
+    };
+    expect(studioElementComposite(eraser)).toBe("destination-out");
+    expect(studioElementComposite({ ...eraser, mode: "pen" })).toBe("multiply");
   });
 
   it("puts the composite on the group that gets cached, not on a child", () => {
