@@ -11,6 +11,7 @@ import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
 import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 import type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
 import type { ClipPreviewColor, ClipRgb } from "./chunked-sqlite-layer-color";
+import type { ClipLayerMaterial } from "./chunked-sqlite-material";
 import type { ClipTextContent } from "./chunked-sqlite-text-types";
 import type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
 import type { ClipVectorContent } from "./chunked-sqlite-vector-types";
@@ -452,6 +453,11 @@ export interface ClipLayer {
    * 칸을 읽지 못했으면(`clip-layer-gradient-unreadable`, `clip-layer-rows-crowded`) null이다.
    */
   readonly gradient: ClipLayerGradient | null;
+  /**
+   * 이미지 소재 레이어(`image-material`)가 그림을 놓는 법(`Layer.ResizableImageInfo`, 31차 개정, 설계 문서 3.18절). `pixels`가 놓기 전의 원본이면
+   * `material.original`이 있다. 다른 종류의 레이어거나 읽지 못했으면(`clip-layer-material-*` 진단) null이다.
+   */
+  readonly material: ClipLayerMaterial | null;
 }
 
 /**

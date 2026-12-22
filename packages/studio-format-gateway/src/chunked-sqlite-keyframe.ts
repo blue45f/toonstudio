@@ -3,19 +3,22 @@
  * @description 키프레임이 켜진 레이어의 변환과 불투명도(31차 개정, 설계 문서 3.14절). 타임라인 항목의 값으로 변환을 만들고, 레이어마다 어느 변환과 어느
  *              그림을 쓸지 정한다. 항목의 값은 `chunked-sqlite-timeline.ts`가 현재 프레임에서 계산한 것이다.
  *
- * CSP는 키프레임이 켜진 레이어의 그림을 변환 전 원본으로 따로 두고(`TimeLineOriginalMipmap`, 화상 소재면 `ResizableOriginalMipmap`), 렌더 밉맵에는
- * 현재 프레임의 변환을 적용한 결과를 둔다. R0의 파일에는 그 결과의 블록이 없어(CSP가 열 때 다시 만든다) 원본을 읽어 변환해야 그림이 나온다.
+ * CSP는 키프레임이 켜진 레이어의 그림을 변환 전 원본으로 따로 두고(`TimeLineOriginalMipmap`, 이미지 소재면 `ResizableOriginalMipmap`), 렌더 밉맵에는
+ * 현재 프레임의 변환을 적용한 결과를 둔다. R0의 파일에는 그 결과의 블록이 없어(CSP가 열 때 다시 만든다) 원본을 읽어 변환해야 그림이 나온다. 이미지 소재는
+ * 키프레임이 꺼져 있어도 그렇다: 놓은 결과가 저장되어 있지 않아 원본과 놓는 법(`chunked-sqlite-material.ts`)을 함께 읽는다.
  *
  * 근거: 식은 제3자 명세(S1 08), 좌표와 어느 항목을 쓰는지는 CLIP STUDIO PAINT 5.1.5(macOS)의 정적 분석(R1, 디컴파일한 코드는 옮기지 않았다)이다. R0의
  * 화상 소재 하나를 이 식으로 놓아 CSP가 저장한 미리보기와 견주었다.
  *
  * - 점 p는 `위치 + R(회전)·diag(배율)·(p - 중심)`으로 옮겨진다. 중심·위치는 캔버스 좌표, 회전은 화면에서 시계 방향의 도, 배율은 백분율이다.
  * - 원본 화소의 캔버스 좌표는 `레이어 오프셋 + 원본 오프셋 + 화소 번호`다.
+ * - 이미지 소재의 키프레임은 놓기 정보의 자리·배율·회전을 자기 값으로 바꾼다. 되풀이와 품질은 놓기 정보의 것이 그대로 쓰인다(R1, R0의 미리보기로 확인).
  * - 애니메이션 폴더 안의 레이어는 자기 항목이 아니라 그 폴더의 변환을 쓴다. 키프레임이 켜진 일반 폴더의 변환은 안의 모든 것에 걸린다.
  * - 마스크는 `Mask`로 시작하는 자기 값을 따로 갖는다. 애니메이션 폴더 안의 마스크는 폴더의 그림 변환을 쓴다(R1만, R0에는 예가 없다).
  * - 2D 카메라 폴더의 값은 내보내기에만 쓰이고 캔버스의 그림을 옮기지 않는다(R0).
  */
 
+import { clipMaterialPlacement, type ClipMaterialInfo, type ClipMaterialOriginal } from "./chunked-sqlite-material";
 import { CLIP_TIMELINE_ITEM_KIND, type ClipTimelineItem } from "./chunked-sqlite-timeline";
 
 import type { ClipFlatLayer, ClipLayerRow } from "./chunked-sqlite-layer-model";
@@ -103,21 +106,26 @@ export interface ClipKeyframePlan {
   readonly transforms: ReadonlyMap<number, ClipTimelineTransform>;
   /** 레이어의 차례마다 그 마스크에 아직 적용하지 않은 변환. */
   readonly maskTransforms: ReadonlyMap<number, ClipTimelineTransform>;
+  /** 놓기 정보를 읽은 이미지 소재 가운데 원본을 읽을 레이어의 차례마다 원본이 있는 자리와 놓는 변환. */
+  readonly originals: ReadonlyMap<number, ClipMaterialOriginal>;
   /** 그림이나 마스크를 원본에서 읽을 레이어는 연결과 오프셋을 원본의 것으로 바꾼 목록. 픽셀을 푸는 데만 쓴다. */
   readonly sources: readonly ClipFlatLayer[];
 }
 
 /**
  * 레이어마다 걸 변환과 읽을 그림을 정한다. `flat`은 부모가 자식보다 앞선다. `readsPixels`는 저장된 그림을 읽는 레이어인지다: 그런 레이어는 원본이 있을
- * 때만 변환을 남긴다. 원본이 없으면 렌더 밉맵을 읽으므로 이미 변환된 그림이다. 벡터·텍스트처럼 내용을 따로 읽는 레이어는 늘 변환을 남긴다.
+ * 때만 변환을 남긴다. 원본이 없으면 렌더 밉맵을 읽으므로 이미 변환된 그림이다. 벡터·텍스트처럼 내용을 따로 읽는 레이어는 늘 변환을 남긴다. `materials`는
+ * 읽어 낸 이미지 소재의 놓기 정보다: 그런 레이어는 원본이 있으면 늘 원본을 읽는다.
  */
 export function planClipKeyframes(
   flat: readonly ClipFlatLayer[],
   items: ReadonlyMap<number, ClipTimelineItem>,
   readsPixels: (index: number) => boolean,
+  materials: ReadonlyMap<number, ClipMaterialInfo>,
 ): ClipKeyframePlan {
   const transforms = new Map<number, ClipTimelineTransform>();
   const maskTransforms = new Map<number, ClipTimelineTransform>();
+  const originals = new Map<number, ClipMaterialOriginal>();
   const put = (target: Map<number, ClipTimelineTransform>, index: number, transform: ClipTimelineTransform): void => {
     if (!isIdentity(transform)) target.set(index, transform);
   };
@@ -142,7 +150,16 @@ export function planClipKeyframes(
     // 애니메이션 폴더의 변환은 폴더가 아니라 안의 레이어마다 적는다. 두 군데에 적으면 두 번 걸린다.
     const drawnKind = isFolder ? keyframeFolder : keyframeLayer;
     const transform = isFolder || around === undefined ? (own?.kind === drawnKind ? clipTimelineTransform(own) : null) : around;
-    if (transform !== null) {
+    const material = original.mipmap > 0 || original.materialMipmap <= 0 ? undefined : materials.get(index);
+    if (material !== undefined) {
+      // 자기 키프레임은 놓기 정보의 변환을 갈음한다. 애니메이션 폴더의 변환은 놓은 그림에 한 번 더 걸린다.
+      const isKeyed = around === undefined && transform !== null;
+      const [renderOffsetX, renderOffsetY] = isKeyed ? [original.offsetX, original.offsetY] : [0, 0];
+      const origin = { x: row.offsetX + renderOffsetX, y: row.offsetY + renderOffsetY };
+      originals.set(index, { origin, placement: isKeyed ? null : clipMaterialPlacement(material, origin) });
+      if (transform !== null) put(transforms, index, transform);
+      source = { ...source, renderMipmap: original.materialMipmap, renderOffsetX, renderOffsetY };
+    } else if (transform !== null) {
       if (!readsPixels(index)) {
         put(transforms, index, transform);
       } else {
@@ -155,5 +172,5 @@ export function planClipKeyframes(
     }
     return source === row ? entry : { ...entry, row: source };
   });
-  return { transforms, maskTransforms, sources };
+  return { transforms, maskTransforms, originals, sources };
 }

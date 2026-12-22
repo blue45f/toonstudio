@@ -90,6 +90,7 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
     effects: null,
     adjustment: null,
     gradient: null,
+    material: null,
     timeline: null,
     timelineHidden: false,
     transform: null,

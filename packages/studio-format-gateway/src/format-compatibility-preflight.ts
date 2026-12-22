@@ -304,7 +304,7 @@ export function scanFormatCompatibilityPreflight(
     } else if (layer.kind === "model3d") {
       rasterReasons.push("외부 3D 레이어는 2D 래스터 스냅샷으로 대체됩니다.");
     } else if (layer.kind === "image-material") {
-      rasterReasons.push("이미지 소재 레이어는 현재 변형 상태로 래스터화됩니다.");
+      rasterReasons.push("이미지 소재 레이어는 이미지로 바뀝니다. 배율과 회전은 다시 고칠 수 있지만 되풀이와 원근은 보이는 모습 그대로 굳습니다.");
     } else if (layer.kind === "audio") {
       unsupportedReasons.push("오디오 레이어의 소리는 가져오지 않습니다. 화면에 보이는 내용은 그대로입니다.");
     } else if (layer.kind === "unknown") {

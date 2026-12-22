@@ -16,9 +16,7 @@
  *   판이 2 이상이고 길이가 20 이하면 `i32 디더링`이 더 온다.
  */
 
-import { ClipDocumentError } from "./chunked-sqlite-document-types";
-import { clipDiagnosticText } from "./chunked-sqlite-issues";
-import { readClipLayerCell } from "./chunked-sqlite-layer-cells";
+import { readClipLayerSettings, type ClipLayerSettingTarget } from "./chunked-sqlite-layer-cells";
 
 import type { ClipReaderContext } from "./chunked-sqlite-document-reader";
 import type { ClipGradientStop, ClipLayerGradient, ClipSqliteValue } from "./chunked-sqlite-document-types";
@@ -28,7 +26,6 @@ import type { ClipIssueList } from "./chunked-sqlite-issues";
 export const CLIP_GRADIENT_INFO_MAX_BYTES = 65_536;
 /** 스톱 위치의 끝 값(CSP에 딸린 기본 그라데이션 세트에서 끝 스톱은 32768, 가운데는 16384였다). */
 export const CLIP_GRADIENT_POSITION_SCALE = 32_768;
-const GRADIENT_BATCH = 16;
 const MAX_NAME_CHARS = 64;
 const DATA_HEADER_MIN_BYTES = 16;
 const DATA_HEADER_METHOD_BYTES = 24;
@@ -209,52 +206,20 @@ export function parseClipGradientInfo(cell: ClipSqliteValue): ClipLayerGradientP
   return { gradient, issue: null };
 }
 
-/** 설정을 읽을 레이어: 결과 배열의 위치, `Layer.MainId`, 진단에 붙일 경로. */
-export interface ClipGradientTarget {
-  readonly index: number;
-  readonly id: number;
-  readonly path: string;
-}
-
-/**
- * 대상 레이어(채움 레이어)의 `GradationFillInfo`를 레이어 16개씩 레이어 행에서 다시 읽어 푼다(`readClipLayerCell`). 결과는 대상의 `index`로
- * 찾는다. 열이 없거나 칸을 읽지 못한 레이어는 결과에 없다(`ClipLayer.gradient`가 null). 판독기가 실패해도 가져오기를 멈추지 않고 알린다(중단
- * 신호는 그대로 던진다).
- */
-export async function readClipLayerGradients(
+/** 대상 레이어(채움 레이어)의 `GradationFillInfo`를 읽어 푼다. 읽지 못한 레이어는 결과에 없다(`ClipLayer.gradient`가 null). */
+export function readClipLayerGradients(
   ctx: ClipReaderContext,
   unsupported: ClipIssueList,
-  targets: readonly ClipGradientTarget[],
+  targets: readonly ClipLayerSettingTarget[],
 ): Promise<Map<number, ClipLayerGradient>> {
-  const gradients = new Map<number, ClipLayerGradient>();
-  if (targets.length === 0) return gradients;
-  const byId = new Map<number, ClipGradientTarget[]>();
-  for (const target of targets) byId.set(target.id, [...(byId.get(target.id) ?? []), target]);
-  const settle = (id: number, parsed: ClipLayerGradientParse): void => {
-    for (const target of byId.get(id) ?? []) {
-      if (parsed.issue !== null) {
-        if (parsed.issue.resource) unsupported.add("resource", parsed.issue.code, parsed.issue.message, target.path);
-        else ctx.warnings.add("semantic", parsed.issue.code, parsed.issue.message, target.path);
-      }
-      if (parsed.gradient !== null) gradients.set(target.index, parsed.gradient);
-    }
-  };
-  try {
-    const present = await readClipLayerCell(
-      ctx,
-      "채움 설정",
-      { name: "GradationFillInfo", limit: CLIP_GRADIENT_INFO_MAX_BYTES + 1, textLimit: 0 },
-      [...byId.keys()],
-      GRADIENT_BATCH,
-      (id, cell) => settle(id, parseClipGradientInfo(cell)),
-    );
-    if (!present) for (const id of byId.keys()) settle(id, parseClipGradientInfo(null));
-  } catch (error) {
-    if (error instanceof ClipDocumentError && error.code === "reader-failed") {
-      ctx.warnings.add("semantic", "clip-layer-gradient-unreadable", `채움 설정을 끝까지 읽지 못해 남은 레이어의 gradient는 null이다: ${clipDiagnosticText(error.message, 200)}`);
-      return gradients;
-    }
-    throw error;
-  }
-  return gradients;
+  return readClipLayerSettings(ctx, unsupported, targets, {
+    what: "채움 설정",
+    column: "GradationFillInfo",
+    maxBytes: CLIP_GRADIENT_INFO_MAX_BYTES,
+    parse: (cell) => {
+      const { gradient, issue } = parseClipGradientInfo(cell);
+      return { setting: gradient, issue };
+    },
+    unreadable: { code: "clip-layer-gradient-unreadable", message: "채움 설정을 끝까지 읽지 못해 남은 레이어의 gradient는 null이다" },
+  });
 }
