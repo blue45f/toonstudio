@@ -4,7 +4,7 @@
  *              레이어 마스크 값, 미리보기 PNG 원본, 진단.
  *
  * 범위는 읽기다. 레이어 합성, 블렌드 모드 계산, 텍스트·벡터·필터·3D 레이어의 편집 정보 해석, 색 변환(ICC), 애니메이션, 쓰기는 하지 않는다.
- * 래스터·화상 소재·3D 레이어는 저장된 픽셀을 읽는다(화상 소재·3D는 편집 정보가 아니라 렌더 캐시만 읽는다고 `unsupported`에 남긴다). 텍스트·벡터·
+ * 래스터·이미지 소재·3D 레이어는 저장된 픽셀을 읽는다(3D는 편집 정보가 아니라 렌더 캐시만, 이미지 소재는 놓기 전의 원본과 놓는 법을 읽는다고 `unsupported`에 남긴다). 텍스트·벡터·
  * 채움 레이어와 색조 보정 레이어는 저장된 픽셀이 있어도 읽지 않고 그 사실을 `unsupported`에 남긴다. SQLite는 번들하지 않는다: 호출자가
  * `openSqlite`로 읽기 전용 판독기를 넘긴다(앱 연결은 이 코덱의 범위 밖이고, 이 저장소에서 쓰는 판독기는 시험과 검사 도구의 `node:sqlite`뿐이다).
  * 원본 파일의 바이트는 호출자가 가지고 있고, 결과는
@@ -29,7 +29,7 @@
  * 오프셋이 이미 래스터에 반영돼 있을 수 있다고 경고한다(S2 자신의 측정이 아니라 다른 도구의 경고를 옮긴 것). 이 불일치는 풀리지 않았으므로 결과는
  * 위치 계산에 쓴 원본 값을 `placement`에 그대로 남긴다.
  *
- * 레이어 종류별 읽기 정책: 래스터·화상 소재·3D 레이어는 저장된 픽셀을 읽는다. 텍스트·벡터 레이어는 픽셀을 읽지 않고 알린다. S1 03의 합성
+ * 레이어 종류별 읽기 정책: 래스터·이미지 소재·3D 레이어는 저장된 픽셀을 읽는다(키프레임이 켜졌으면 변환 전 원본, `chunked-sqlite-keyframe.ts`. 이미지 소재는 늘 원본, `chunked-sqlite-material.ts`). 텍스트·벡터 레이어는 픽셀을 읽지 않고 알린다. S1 03의 합성
  * 규칙은 저장된 화소가 있으면 쓰라고 하지만 S1 05는 벡터 레이어가 화소를 대개 저장하지 않는다고 적었다. S2는 실측 파일에서 텍스트 레이어의
  * 원본 크기 밉맵에 데이터가 없고(글자 이미지는 어느 표의 외래 키로도 닿지 않는 외접 사각형 크기의 오프스크린에 있다) 벡터 레이어에는 섬네일
  * 말고 래스터가 없었다고 적었다. 그래서 연결을 따라 읽으면 대개 빈 레이어가 나온다. 대신 글자 묶음(`text`)과 벡터 객체(`vector`)를 읽는다.
@@ -65,14 +65,16 @@ import { readClipLayerEffects } from "./chunked-sqlite-effects";
 import { readClipFillStyles } from "./chunked-sqlite-fill-style";
 import { readClipLayerGradients } from "./chunked-sqlite-gradient";
 import { ClipIssueList, clipDiagnosticText, quoteDiagnosticText } from "./chunked-sqlite-issues";
+import { clipLayerOpacityRaw, planClipKeyframes, type ClipKeyframePlan } from "./chunked-sqlite-keyframe";
+import { findClipBases, isClipPassThroughFolder, resolveClipVisibility } from "./chunked-sqlite-layer-clipping";
 import {
-  CLIP_PASS_THROUGH_COMPOSITE,
   classifyClipLayer,
   clipCompositeModeId,
   clipExpressionColorMode,
   flattenClipLayerTree,
   type ClipFlatLayer,
 } from "./chunked-sqlite-layer-model";
+import { readClipLayerMaterials, type ClipMaterialInfo } from "./chunked-sqlite-material";
 import { createClipPacer } from "./chunked-sqlite-pacing";
 import {
   clipExternalKey,
@@ -85,7 +87,7 @@ import {
 } from "./chunked-sqlite-pixels";
 import { readClipLayerTexts } from "./chunked-sqlite-text";
 import { decodeClipTextLayerPixels, placeClipTextImage, type ClipTextLayerTarget } from "./chunked-sqlite-text-glyphs";
-import { hideClipLayers, readClipTimeline } from "./chunked-sqlite-timeline";
+import { readClipTimeline } from "./chunked-sqlite-timeline";
 import { readClipLayerVectors, type ClipVectorChunkLookup } from "./chunked-sqlite-vector";
 import { openRasterSha256Hex } from "./openraster";
 
@@ -164,7 +166,9 @@ export const CLIP_BY_DESIGN_UNSUPPORTED_CODES: ReadonlySet<string> = new Set([
   "clip-layer-text-glyphs-only",
   "clip-text-image-absent",
   "clip-layer-cache-only",
+  "clip-layer-material-not-placed",
   "clip-layer-adjustment-not-applied",
+  "clip-layer-transform-not-applied",
   "clip-layer-effect-not-applied",
   "clip-layer-kind-unsupported",
   "clip-layer-frame-mask-not-stored",
@@ -249,8 +253,9 @@ const INCOMPLETE_CONTAINER_CODES: ReadonlySet<string> = new Set(["clip-external-
 // 가져오기
 // ---------------------------------------------------------------------------
 
-/** 저장된 픽셀을 읽는 레이어 종류. 화상 소재·3D·키프레임 레이어는 편집 정보가 아니라 저장된 렌더 캐시만 읽는다. */
+/** 저장된 픽셀을 읽는 레이어 종류. 3D·키프레임 레이어는 편집 정보가 아니라 저장된 그림(키프레임이 켜졌으면 변환 전 원본)만 읽는다. */
 const PIXEL_KINDS: ReadonlySet<ClipLayerKind> = new Set(["raster", "image-material", "model3d", "keyframe"]);
+/** 저장된 그림만 읽는 종류. 이미지 소재는 놓기 정보나 원본이 없을 때만 그렇다. */
 const CACHE_ONLY_KINDS: ReadonlySet<ClipLayerKind> = new Set(["image-material", "model3d", "keyframe"]);
 /** 글자 묶음(`ClipLayer.text`)을 읽는 종류. 작품 정보 레이어도 같은 텍스트 열을 쓴다(S1 06). */
 const TEXT_KINDS: ReadonlySet<ClipLayerKind> = new Set(["text", "story-info"]);
@@ -262,6 +267,7 @@ const TEXT_KINDS: ReadonlySet<ClipLayerKind> = new Set(["text", "story-info"]);
  */
 const NOT_RENDERED_REASONS: Readonly<Partial<Record<ClipLayerKind, string>>> = {
   vector: "벡터 레이어: 제3자 명세 S1은 화소를 대개 저장하지 않고 CSP가 `VectorObjectList.VectorData`(외부 청크)에서 다시 그린다고 적었고, S2는 실측 파일의 벡터 레이어에 섬네일 말고 래스터가 없었다고 적었다. 벡터 객체는 `vector`로 읽지만 그리지 않고 픽셀도 읽지 않는다(브러시 엔진은 공개되지 않았다)",
+  audio: "오디오 레이어: 타임라인의 소리를 담은 레이어라 그릴 것이 없고, 소리는 읽지 않는다",
   fill: "채움(그라데이션·단색) 레이어: 설정은 `gradient`로 읽지만 그리지 않고, 저장된 픽셀은 낡았을 수 있다고 제3자 명세 S1이 적어 읽지 않는다",
 };
 
@@ -346,11 +352,11 @@ export async function importChunkedSqliteDocument(
     }
     const vectorIds = await readClipVectorLayerIds(ctx);
 
-    const tree = flattenClipLayerTree(rows, canvas.rootFolderId, { maxLayers: limits.maxLayers, maxDepth: limits.maxGroupDepth }, (code, message) => {
+    const flat = flattenClipLayerTree(rows, canvas.rootFolderId, { maxLayers: limits.maxLayers, maxDepth: limits.maxGroupDepth }, (code, message) => {
       warnings.add("semantic", code, message);
     });
-    if (rows.size - 1 > tree.length) {
-      warnings.add("semantic", "clip-layer-unreachable", `루트에서 닿지 않는 Layer 행 ${rows.size - 1 - tree.length}개는 읽지 않았다`);
+    if (rows.size - 1 > flat.length) {
+      warnings.add("semantic", "clip-layer-unreachable", `루트에서 닿지 않는 Layer 행 ${rows.size - 1 - flat.length}개는 읽지 않았다`);
     }
     const external: ClipVectorChunkLookup = (externalId) => {
       const block = externals.get(clipExternalKey(externalId));
@@ -358,15 +364,18 @@ export async function importChunkedSqliteDocument(
       return { kind: externalsComplete ? "absent" : "missing" };
     };
     // 31차 개정(R1·R0): 애니메이션 폴더의 셀과 구간 밖의 레이어 가운데 CSP가 현재 프레임에 그리지 않는 것을 가른다.
-    const timeline = await readClipTimeline(ctx, unsupported, tree, external, { pace });
-    const flat = hideClipLayers(tree, timeline.hidden);
+    const timeline = await readClipTimeline(ctx, unsupported, flat, external, { pace });
 
     const kinds = flat.map((entry) => classifyClipLayer(entry.row, vectorIds.has(entry.row.id)));
     const outcomes: ClipLayerPixelOutcome[] = flat.map(() => emptyClipLayerPixelOutcome());
-    reportKinds(flat, kinds, unsupported);
     // 레이어 속성을 읽은 행들을 넘긴다. 벡터 관리자 열은 그 행의 값을 쓰고, 텍스트 칸과 옛 벡터 목록 열은 그 행의 행 ID(`_PW_ID`가 없으면
     // `MainId`)로 다시 읽으며 돌아온 행의 캔버스를 그 행의 `CanvasId` 셀과 견준다.
     const layerCtx: ClipReaderContext = { ...ctx, layerRows: rows };
+    const settingTargets = (kind: ClipLayerKind) => flat.flatMap((entry, index) => (kinds[index] === kind ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : []));
+    const materials = await readClipLayerMaterials(layerCtx, unsupported, settingTargets("image-material"));
+    // 31차 개정(R1·R0): 키프레임이 켜진 레이어와 이미지 소재는 저장된 렌더 대신 변환 전 그림을 읽고, 현재 프레임의 변환과 놓는 법을 따로 싣는다.
+    const keyframes = planClipKeyframes(flat, timeline.items, (index) => PIXEL_KINDS.has(kinds[index]!), materials);
+    reportKinds(flat, kinds, keyframes, unsupported);
     const texts = await readClipLayerTexts(
       layerCtx,
       unsupported,
@@ -421,43 +430,46 @@ export async function importChunkedSqliteDocument(
       texts.set(index, { ...content, groups });
       glyphTargets.push({ index, images });
     }
-    const adjustments = await readClipLayerAdjustments(
-      layerCtx,
-      unsupported,
-      flat.flatMap((entry, index) => (kinds[index] === "adjustment" ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
-    );
+    const adjustments = await readClipLayerAdjustments(layerCtx, unsupported, settingTargets("adjustment"));
     const effects = await readClipLayerEffects(
       layerCtx,
       unsupported,
       flat.flatMap((entry, index) => (entry.row.effectsAttached ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
     );
-    const gradients = await readClipLayerGradients(
-      layerCtx,
-      unsupported,
-      flat.flatMap((entry, index) => (kinds[index] === "fill" ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
-    );
+    const gradients = await readClipLayerGradients(layerCtx, unsupported, settingTargets("fill"));
 
     if (decodePixels) {
       const setup: ClipPixelDecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace, sink: pixelSink };
       const readOffscreens = await createClipOffscreenReader(ctx);
       const pathOf = (index: number): string => layerPath(flat[index]!, index);
-      const pixelTargets = flat.flatMap((entry, index) => (PIXEL_KINDS.has(kinds[index]!) && entry.row.renderMipmap > 0 ? [index] : []));
-      await decodeClipLayerPixels(ctx, setup, readOffscreens, flat, pixelTargets, outcomes, unsupported, pathOf);
-      await decodeClipLayerMasks(ctx, setup, readOffscreens, flat, maskTargets(flat, kinds, unsupported), outcomes, unsupported, pathOf);
+      const { sources } = keyframes;
+      const pixelTargets = sources.flatMap((entry, index) => (PIXEL_KINDS.has(kinds[index]!) && entry.row.renderMipmap > 0 ? [index] : []));
+      await decodeClipLayerPixels(ctx, setup, readOffscreens, sources, pixelTargets, outcomes, unsupported, pathOf);
+      await decodeClipLayerMasks(ctx, setup, readOffscreens, sources, maskTargets(sources, kinds, unsupported), outcomes, unsupported, pathOf);
       await decodeClipTextLayerPixels(ctx, setup, readOffscreens, flat, glyphTargets, outcomes, unsupported, pathOf);
     }
 
     const previewPng = await readClipPreviewPng(ctx, canvas.id);
 
+    // 31차 개정(R1): 클리핑된 레이어의 기준과, 기준이 숨어서 함께 숨는 레이어를 CSP처럼 가른다.
+    const passThrough = flat.map((entry, index) => isClipPassThroughFolder(entry.row, kinds[index]!, effects.get(index)));
+    const clipBases = findClipBases(flat, kinds, passThrough);
+    const visibility = resolveClipVisibility(flat, clipBases, timeline.hidden);
     const layers = flat.map((entry, index) =>
       buildLayer(entry, index, kinds[index]!, outcomes[index]!, {
+        effectiveVisible: visibility[index]!,
+        clipBase: clipBases[index]!,
+        passThrough: passThrough[index]!,
         text: texts.get(index) ?? null,
         vector: vectors.get(index) ?? null,
         adjustment: adjustments.get(index) ?? null,
         effects: effects.get(index) ?? null,
         gradient: gradients.get(index) ?? null,
+        material: layerMaterial(materials.get(index), index, keyframes),
         timeline: timeline.items.get(index) ?? null,
         timelineHidden: timeline.hidden.has(index),
+        transform: keyframes.transforms.get(index) ?? null,
+        maskTransform: keyframes.maskTransforms.get(index) ?? null,
       }),
     );
     return {
@@ -500,19 +512,30 @@ function vectorStyleIds(contents: Iterable<ClipVectorContent>, field: "brushStyl
   return ids;
 }
 
+/** 이미지 소재의 놓기 정보에, 원본을 읽었으면 원본의 자리를 붙인다. */
+function layerMaterial(info: ClipMaterialInfo | undefined, index: number, { originals }: ClipKeyframePlan): ClipLayer["material"] {
+  return info === undefined ? null : { ...info, original: originals.get(index) ?? null };
+}
+
 function layerPath(entry: ClipFlatLayer, index: number): string {
   return `layers[${index}] (id ${entry.row.id} ${quoteDiagnosticText(entry.row.name, 40)})`;
 }
 
-function reportKinds(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKind[], unsupported: ClipIssueList): void {
+function reportKinds(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKind[], keyframes: ClipKeyframePlan, unsupported: ClipIssueList): void {
   flat.forEach((entry, index) => {
     const kind = kinds[index]!;
     const path = layerPath(entry, index);
+    if (keyframes.transforms.has(index) || keyframes.maskTransforms.has(index)) {
+      unsupported.add("semantic", "clip-layer-transform-not-applied", "키프레임이 켜진 레이어: 그림과 내용은 변환 전의 것이고, 현재 프레임의 변환은 적용하지 않고 `transform`·`maskTransform`에 싣는다", path);
+    }
     const notRendered = NOT_RENDERED_REASONS[kind];
     if (notRendered !== undefined) {
       unsupported.add("semantic", "clip-layer-kind-not-rendered", notRendered, path);
+    } else if (keyframes.originals.has(index)) {
+      unsupported.add("semantic", "clip-layer-material-not-placed", "이미지 소재 레이어: 그림은 놓기 전의 원본이고, 놓는 법은 적용하지 않고 `material`에 싣는다", path);
     } else if (CACHE_ONLY_KINDS.has(kind)) {
-      unsupported.add("semantic", "clip-layer-cache-only", `${kind} 레이어: 편집 정보는 해석하지 않고 저장된 렌더 캐시 픽셀만 읽는다`, path);
+      const picture = keyframes.sources[index]!.row.renderMipmap === entry.row.renderMipmap ? "렌더 캐시" : "변환 전 그림의";
+      unsupported.add("semantic", "clip-layer-cache-only", `${kind} 레이어: 편집 정보는 해석하지 않고 저장된 ${picture} 픽셀만 읽는다`, path);
     } else if (kind === "adjustment") {
       unsupported.add("semantic", "clip-layer-adjustment-not-applied", "색조 보정 레이어: 보정을 적용하지 않으며 픽셀도 읽지 않는다(종류와 설정 바이트는 adjustment)", path);
     } else if (kind === "text") {
@@ -545,10 +568,12 @@ function buildLayer(
   index: number,
   kind: ClipLayerKind,
   outcome: ClipLayerPixelOutcome,
-  { text, vector, adjustment, effects, gradient, timeline, timelineHidden }: Pick<ClipLayer, "text" | "vector" | "adjustment" | "effects" | "gradient" | "timeline" | "timelineHidden">,
+  parts: Pick<
+    ClipLayer,
+    "text" | "vector" | "adjustment" | "effects" | "gradient" | "material" | "timeline" | "timelineHidden" | "transform" | "maskTransform" | "effectiveVisible" | "clipBase" | "passThrough"
+  >,
 ): ClipLayer {
   const { row } = entry;
-  const opacityRaw = row.opacity;
   return {
     index,
     id: row.id,
@@ -559,9 +584,11 @@ function buildLayer(
     name: row.name,
     uuid: row.uuid,
     visible: (row.visibility & 1) !== 0,
-    effectiveVisible: entry.effectiveVisible,
-    timeline,
-    timelineHidden,
+    effectiveVisible: parts.effectiveVisible,
+    timeline: parts.timeline,
+    timelineHidden: parts.timelineHidden,
+    transform: parts.transform,
+    maskTransform: parts.maskTransform,
     visibilityRaw: row.visibility,
     editLocked: (row.lock & LOCK_EDIT_BIT) !== 0,
     transparencyLocked: (row.lock & LOCK_TRANSPARENCY_BIT) !== 0,
@@ -570,13 +597,15 @@ function buildLayer(
     lockRaw: row.lock,
     // CSP의 내부 함수처럼 비트 0만 본다(R0의 값은 0·1뿐이었다).
     clipToBelow: (row.clip & 1) !== 0,
+    clipBase: parts.clipBase,
+    outputAttribute: row.outputAttribute,
     folderFlags: row.folder,
     folderCollapsed: (row.folder & FOLDER_COLLAPSED_BITS) === FOLDER_COLLAPSED_BITS,
-    opacity: Math.min(1, Math.max(0, opacityRaw / 256)),
-    opacityRaw,
+    opacity: Math.min(1, Math.max(0, clipLayerOpacityRaw(row, parts.timeline ?? undefined) / 256)),
+    opacityRaw: row.opacity,
     compositeRaw: row.composite,
     compositeMode: clipCompositeModeId(row.composite),
-    passThrough: (kind === "folder" || kind === "frame-folder") && row.composite === CLIP_PASS_THROUGH_COMPOSITE,
+    passThrough: parts.passThrough,
     placement: {
       layerOffsetX: row.offsetX,
       layerOffsetY: row.offsetY,
@@ -590,6 +619,8 @@ function buildLayer(
     },
     drawColor: row.drawColor,
     drawColorEnabled: row.drawColorEnabled,
+    drawSubColor: row.drawSubColor,
+    previewColor: row.previewColor,
     expressionColor: row.expressionColor === null ? null : { ...row.expressionColor, mode: clipExpressionColorMode(row.expressionColor.index) },
     extent: outcome.extent,
     colorMode: outcome.colorMode,
@@ -597,11 +628,12 @@ function buildLayer(
     pixels: outcome.pixels,
     storedBlocks: outcome.storedBlocks,
     mask: outcome.mask,
-    text,
-    vector,
+    text: parts.text,
+    vector: parts.vector,
     effectsAttached: row.effectsAttached,
-    effects,
-    adjustment,
-    gradient,
+    effects: parts.effects,
+    adjustment: parts.adjustment,
+    gradient: parts.gradient,
+    material: parts.material,
   };
 }

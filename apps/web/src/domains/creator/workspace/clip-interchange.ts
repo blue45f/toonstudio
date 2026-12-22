@@ -17,6 +17,7 @@ import type {
   ClipPixelDelivery,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import {
+  CLIP_BY_DESIGN_UNSUPPORTED_CODES,
   CLIP_DOCUMENT_LIMITS,
   ClipDocumentError,
   importChunkedSqliteDocument,
@@ -27,9 +28,9 @@ import {
   convertClipDocumentToStudioElements,
   type StudioClipConvertResult,
   type StudioClipConvertSkipEntry,
-  type StudioClipLayerMedia,
-  type StudioClipRgbaEncoder,
 } from "./clip-convert";
+import type { StudioClipRgbaEncoder } from "./clip-image-convert";
+import type { StudioClipLayerMedia } from "./clip-layer-picture";
 import { createClipSqliteOpener } from "./clip-sqlite-reader";
 import type {
   StudioInterchangeLossConstraint,
@@ -83,7 +84,7 @@ export interface StudioClipImportResult {
   readonly summary: StudioClipConvertResult["summary"];
   /** 코덱이 남긴 보존 알림(한글 메시지). */
   readonly codecWarnings: readonly string[];
-  /** 코덱이 남긴 손실 알림(한글 메시지). */
+  /** 코덱이 읽지 못한 것(한글 메시지). 해석하지 않기로 한 것은 `skipped`가 알린다. */
   readonly codecUnsupported: readonly string[];
   /** 원본 파일(프로젝트에 보관하지 않고 결과에만 들고 간다). */
   readonly originalFile: File;
@@ -150,6 +151,14 @@ function resolveClipDocumentError(cause: unknown): StudioClipImportError {
 }
 
 /**
+ * 코덱이 읽지 못한 것. 해석하지 않기로 한 것(벡터 그리기, 보정 적용 따위)은 뺀다: 변환기가 옮겼거나 `skipped`로 알리므로, 함께 적으면 옮긴 것까지
+ * 빠졌다고 말하게 된다.
+ */
+function unexpectedUnsupported(document: ClipDocumentImportResult): ClipDocumentImportResult["unsupported"] {
+  return document.unsupported.filter(({ code }) => !CLIP_BY_DESIGN_UNSUPPORTED_CODES.has(code));
+}
+
+/**
  * `.clip` 문서 1건의 손실 미리보기를 만든다. PSD·ORA 미리보기와 같은
  * `StudioInterchangeLossPreviewInput` 형태라 기존 확인 대화상자를 그대로 쓴다.
  */
@@ -166,7 +175,7 @@ export function createStudioClipImportLossPreview(
 
   // 코덱 진단(경고·미지원)은 코드별로 묶어 한 줄로 보여 준다.
   const codecGroups = new Map<string, { first: string; count: number }>();
-  for (const issue of [...document.warnings, ...document.unsupported]) {
+  for (const issue of [...document.warnings, ...unexpectedUnsupported(document)]) {
     const current = codecGroups.get(issue.code);
     if (current) current.count += 1;
     else codecGroups.set(issue.code, { first: issue.message, count: 1 });
@@ -344,7 +353,7 @@ export async function importStudioClipBytes(
     skipped: converted.skipped,
     summary: converted.summary,
     codecWarnings: document.warnings.map((issue) => issue.message),
-    codecUnsupported: document.unsupported.map((issue) => issue.message),
+    codecUnsupported: unexpectedUnsupported(document).map((issue) => issue.message),
     originalFile: options.originalFile,
     lossPreview: createStudioClipImportLossPreview(fileName, document, converted, {
       canvasWidth: options.canvasWidth,

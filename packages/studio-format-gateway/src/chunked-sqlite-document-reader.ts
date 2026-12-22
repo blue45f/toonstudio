@@ -178,23 +178,27 @@ export interface ClipCanvasPixelSize {
 }
 
 /**
- * 캔버스 크기를 픽셀로 환산한다(16차 개정에서 R1의 캔버스 픽셀 함수와 단위 변환 함수에 맞췄다). 단위 코드는
- * 0 px, 1 cm, 2 mm, 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트다. 픽셀이 아닌 단위는 `값 × dpi / (단위/인치)`를 이 순서로 계산해
- * CSP처럼 반올림한다(`roundClipCanvasPixel`, 예: 297 mm, 600 dpi → 7016). 폭과 높이는 같은 단위다(CSP는 읽은 뒤 높이의 단위를 `CanvasUnit`으로
- * 맞춘다). 단위를 모르거나 값이 유한하지 않으면 null. 픽셀 단위는 해상도를 쓰지 않으므로 해상도가 없어도(null) 된다.
+ * 단위 번호가 붙은 길이를 픽셀로 바꾼다(반올림하지 않는다). 캔버스 크기와 글자 테두리의 두께가 같은 번호를 쓴다: 0 px, 1 cm, 2 mm,
+ * 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트. 픽셀이 아닌 단위는 `값 × dpi / (단위/인치)`를 이 순서로 계산한다. 단위를
+ * 모르거나, 값이 유한하지 않거나, 픽셀이 아닌 단위에 쓸 해상도가 없으면 null이다.
+ */
+export function clipLengthPixels(unitCode: number, value: number, resolution: number | null): number | null {
+  const unit = UNITS.get(unitCode);
+  if (unit === undefined || !Number.isFinite(value)) return null;
+  if (unit === "px") return value;
+  return resolution === null || !Number.isFinite(resolution) || resolution <= 0 ? null : (value * resolution) / UNITS_PER_INCH[unit];
+}
+
+/**
+ * 캔버스 크기를 픽셀로 환산하고 CSP처럼 반올림한다(16차 개정에서 R1의 캔버스 픽셀 함수와 단위 변환 함수에 맞췄다. `roundClipCanvasPixel`,
+ * 예: 297 mm, 600 dpi → 7016). 폭과 높이는 같은 단위다(CSP는 읽은 뒤 높이의 단위를 `CanvasUnit`으로 맞춘다). 환산할 수 없으면 null이다.
  */
 export function computeClipCanvasPixels(unitCode: number, widthValue: number, heightValue: number, resolution: number | null): ClipCanvasPixelSize | null {
   const unit = UNITS.get(unitCode);
-  if (unit === undefined || !Number.isFinite(widthValue) || !Number.isFinite(heightValue)) return null;
-  if (unit === "px") return { unit, width: roundClipCanvasPixel(widthValue), height: roundClipCanvasPixel(heightValue), source: "pixel-unit" };
-  if (resolution === null || !Number.isFinite(resolution) || resolution <= 0) return null;
-  const perInch = UNITS_PER_INCH[unit];
-  return {
-    unit,
-    width: roundClipCanvasPixel((widthValue * resolution) / perInch),
-    height: roundClipCanvasPixel((heightValue * resolution) / perInch),
-    source: "unit-conversion",
-  };
+  const width = clipLengthPixels(unitCode, widthValue, resolution);
+  const height = clipLengthPixels(unitCode, heightValue, resolution);
+  if (unit === undefined || width === null || height === null) return null;
+  return { unit, width: roundClipCanvasPixel(width), height: roundClipCanvasPixel(height), source: unit === "px" ? "pixel-unit" : "unit-conversion" };
 }
 
 /** CSP의 내부 함수 생성자가 해상도 칸에 두는 값(19차 개정, R1). `CanvasResolution` 셀이 NULL이면 이 값이 남는다. */

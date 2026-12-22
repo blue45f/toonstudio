@@ -25,7 +25,10 @@ function stubDocument(layers: readonly ClipLayer[]): ClipDocumentImportResult {
     ...document,
     canvas: { ...document.canvas, widthValue: 100, heightValue: 80, width: 100, height: 80 },
     warnings: [{ code: "clip-canvas-resolution-default", message: "해상도가 없어 72dpi로 읽었어요.", scope: "metadata" }],
-    unsupported: [{ code: "clip-layer-effect-not-applied", message: "레이어 효과를 적용하지 않았어요.", scope: "semantic" }],
+    unsupported: [
+      { code: "clip-layer-effect-not-applied", message: "레이어 효과를 적용하지 않았어요.", scope: "semantic" },
+      { code: "clip-layer-kind-unknown", message: "종류를 알 수 없는 레이어예요.", scope: "semantic" },
+    ],
   };
 }
 
@@ -66,7 +69,8 @@ describe("importStudioClipBytes", () => {
     expect(result.lossPreview.format).toBe("clip");
     expect(result.lossPreview.fileName).toBe("작업.clip");
     expect(result.codecWarnings).toEqual(["해상도가 없어 72dpi로 읽었어요."]);
-    expect(result.codecUnsupported).toEqual(["레이어 효과를 적용하지 않았어요."]);
+    // 코덱이 해석하지 않기로 한 것(레이어 효과)은 변환기가 따로 알리므로 빠진다.
+    expect(result.codecUnsupported).toEqual(["종류를 알 수 없는 레이어예요."]);
   });
 
   it("코덱 오류를 가져오기 오류로 바꿔 던진다", async () => {
@@ -100,10 +104,11 @@ describe("createStudioClipImportLossPreview", () => {
     const messages = (preview.constraints ?? []).map((constraint) => constraint.message);
     expect(messages).toEqual(expect.arrayContaining([
       expect.stringContaining("해상도가 없어 72dpi로 읽었어요"),
-      expect.stringContaining("레이어 효과를 적용하지 않았어요"),
+      expect.stringContaining("종류를 알 수 없는 레이어예요"),
       expect.stringContaining("효과 레이어: 테두리 효과는 적용하지 않았어요"),
       expect.stringContaining("원본 .clip 파일은 프로젝트에 보관되지 않아요"),
     ]));
+    expect(messages.join("\n")).not.toContain("레이어 효과를 적용하지 않았어요");
   });
 
   it("포함 예산을 넘으면 blocking 제약을 넣는다", () => {

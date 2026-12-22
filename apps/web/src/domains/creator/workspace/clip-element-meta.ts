@@ -14,8 +14,6 @@ export interface ClipElementMeta {
   readonly noClip?: boolean;
   readonly clipBelow?: boolean;
   readonly alphaLocked?: boolean;
-  readonly maskSrc?: string;
-  readonly maskEnabled?: boolean;
 }
 
 export function clipHexColor(color: { readonly r: number; readonly g: number; readonly b: number }): string {
