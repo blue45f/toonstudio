@@ -10,13 +10,14 @@ import {
 } from "./recommend-taste-csv";
 
 import { useEngagement } from "@/domains/engagement/public/engagement-store";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { RecommendView } from "@/shared/components/recommend-view";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { RecommendSwipeDeck } from "./RecommendSwipeDeck";
 import { parseCatalogDiscoveryState } from "@/shared/lib/catalog-discovery-state";
 import { copyText } from "@/shared/lib/copy-text";
-import { useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 
 export function RecommendPage() {
   useBilingualI18nRevision();
@@ -108,7 +109,21 @@ export function RecommendPage() {
         })}
       </div>
 
-      <section aria-label={bt("카드 넘기기", "Swipe cards")} className="mt-6">
+      <SurfaceTelemetryAudioHud
+        className="mt-4"
+        testId="recommend-telemetry-hud"
+        audioButtonTestId="recommend-telemetry-audio-btn"
+        locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+        title={bt("취향 추천 신호 분포", "Taste recommendation signal mix")}
+        summaryBadge={bt(`라운드 ${round + 1}`, `Round ${round + 1}`)}
+        segments={[
+          { id: "active", label: bt("선택 장르", "Active genres"), value: initialGenres.length, tone: "accent" },
+          { id: "saved", label: bt("저장 취향", "Saved taste"), value: savedTaste?.genres?.length ?? 0, tone: "good" },
+          { id: "pool", label: bt("빠른 장르 풀", "Quick genre pool"), value: RECOMMEND_QUICK_GENRES.length, tone: "cool" },
+        ]}
+      />
+
+      <section aria-label={bt("카드 넘기기", "Swipe cards")} className="mt-5">
         <RecommendSwipeDeck genres={initialGenres} round={round} />
       </section>
 

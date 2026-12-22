@@ -20,10 +20,11 @@ import { usePreferredRoleLens } from "./use-preferred-role-lens";
 import { useProductionProjectSession } from "./use-production-project-session";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { LAYOUT_TOKENS } from "@/shared/components/layout/layout-tokens";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { SitePageArt } from "@/domains/legal/public/site-page-art";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
@@ -243,6 +244,19 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
             </div>
           ) : null}
           {project.isDemo ? <ProductionSampleJourneyGuide location={surface} /> : null}
+          <SurfaceTelemetryAudioHud
+            className="mb-4"
+            testId="production-hub-telemetry-hud"
+            audioButtonTestId="production-hub-telemetry-audio-btn"
+            locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+            title={bt("연재 프로젝트 운영 분포", "Production project operations mix")}
+            summaryBadge={project.isDemo ? bt("샘플 워크스페이스", "Sample project") : `Rev ${aggregate.revision}`}
+            segments={[
+              { id: "episodes", label: bt("회차", "Episodes"), value: aggregate.episodes?.length ?? 0, tone: "accent" },
+              { id: "parties", label: bt("참여자", "Parties"), value: aggregate.parties?.length ?? 0, tone: "good" },
+              { id: "assignments", label: bt("배정 공정", "Assignments"), value: aggregate.assignments?.length ?? 0, tone: "cool" },
+            ]}
+          />
           <ProductionSurfaceHeader aggregate={aggregate} surface={surface} />
           <Suspense fallback={<ProductionProjectLoading />}>
           <SurfaceContent

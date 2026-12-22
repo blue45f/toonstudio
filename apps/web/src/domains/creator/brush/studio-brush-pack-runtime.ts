@@ -562,7 +562,7 @@ function clamp01(value: number): number {
 
 function buildCustomTipBytes(motif: StudioBrushPackCustomTipMotif, variant: number, size = CUSTOM_TIP_SIZE): Uint8Array {
   const seed = Number.isFinite(variant) ? Math.trunc(variant) : 0;
-  return studioProceduralTipCache.get(
+  return studioProceduralTipCache.getReadonly(
     `legacy-motif:${motif}:${seed}`,
     size,
     compileStudioBrushPackCustomTipEvaluator(motif, seed),

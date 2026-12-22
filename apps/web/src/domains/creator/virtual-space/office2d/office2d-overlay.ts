@@ -112,14 +112,16 @@ export function office2dStatusDotColor(status: string | null | undefined): strin
 }
 
 export function drawOffice2dKeycap(ctx: Office2dCanvas2D, x: number, y: number, key: string): void {
-  office2dRoundRect(ctx, x - 13, y - 26, 26, 24, 6);
+  const fontPx = key.length > 2 ? 11.5 : 13;
+  ctx.font = `800 ${fontPx}px ${OFFICE2D_OVERLAY_FONT}`;
+  const width = Math.max(26, Math.ceil(ctx.measureText(key).width) + 14);
+  office2dRoundRect(ctx, x - width / 2, y - 26, width, 24, 6);
   ctx.fillStyle = "rgba(255, 248, 232, 0.96)";
   ctx.fill();
   ctx.strokeStyle = "#7a5a3c";
   ctx.lineWidth = 1.5;
   ctx.stroke();
   ctx.fillStyle = "#4a3426";
-  ctx.font = `800 13px ${OFFICE2D_OVERLAY_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(key, x, y - 13.5);

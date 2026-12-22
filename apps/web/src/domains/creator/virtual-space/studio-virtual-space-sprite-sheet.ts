@@ -207,9 +207,9 @@ export const STUDIO_SPRITE_SHEET_PRESETS: readonly StudioSpriteSheetPreset[] = O
     key: "chibi-mage",
     labelKo: "치비 마법사",
     labelEn: "Chibi Mage",
-    descriptionKo: "별 장식 로브의 장난꾸러기 마법사 스타일",
-    descriptionEn: "Playful mage in a star-trimmed robe",
-    palette: Object.freeze({ skin: "#ffe0bd", hair: "#7c3aed", hairHighlight: "#a78bfa", outfit: "#5b21b6", accent: "#fbbf24" }),
+    descriptionKo: "별 장식 코발트 로브의 마법사 스타일",
+    descriptionEn: "Playful mage in a star-trimmed cobalt robe",
+    palette: Object.freeze({ skin: "#ffe0bd", hair: "#1e3a8a", hairHighlight: "#38bdf8", outfit: "#0f766e", accent: "#f59e0b" }),
     parts: Object.freeze({ hairStyle: "long", outfitStyle: "dress", accessory: "star" }),
   },
   {
@@ -220,6 +220,33 @@ export const STUDIO_SPRITE_SHEET_PRESETS: readonly StudioSpriteSheetPreset[] = O
     descriptionEn: "Ranger in a leaf-trimmed hoodie",
     palette: Object.freeze({ skin: "#e8b58a", hair: "#22543d", hairHighlight: "#38a169", outfit: "#276749", accent: "#d69e2e" }),
     parts: Object.freeze({ hairStyle: "ponytail", outfitStyle: "hoodie", accessory: "leaf" }),
+  },
+  {
+    key: "webtoon-director",
+    labelKo: "웹툰 총괄 작가",
+    labelEn: "Webtoon Director",
+    descriptionKo: "작가 베레모와 아틀리에 재킷의 메인 작가 스타일",
+    descriptionEn: "Lead creator in an atelier beret and tailored jacket",
+    palette: Object.freeze({ skin: "#f6d3b8", hair: "#292524", hairHighlight: "#57534e", outfit: "#c2410c", accent: "#fbbf24" }),
+    parts: Object.freeze({ hairStyle: "bob", outfitStyle: "jacket", accessory: "beret" }),
+  },
+  {
+    key: "bg3d-architect",
+    labelKo: "3D 배경 감독",
+    labelEn: "3D Stage Architect",
+    descriptionKo: "헤드폰과 테크 후드의 3D 공간 아티스트 스타일",
+    descriptionEn: "3D stage artist with studio headphones and tech hoodie",
+    palette: Object.freeze({ skin: "#eec3a3", hair: "#0f172a", hairHighlight: "#0284c7", outfit: "#1e3a5f", accent: "#14b8a6" }),
+    parts: Object.freeze({ hairStyle: "crop", outfitStyle: "hoodie", accessory: "headphones" }),
+  },
+  {
+    key: "color-specialist",
+    labelKo: "채색·조명 디렉터",
+    labelEn: "Color & Light Specialist",
+    descriptionKo: "꽃 장식과 에메랄드 작업복의 채색 아티스트 스타일",
+    descriptionEn: "Colorist in an emerald tunic with floral pin",
+    palette: Object.freeze({ skin: "#fde2cc", hair: "#7c2d12", hairHighlight: "#ea580c", outfit: "#047857", accent: "#f59e0b" }),
+    parts: Object.freeze({ hairStyle: "bun", outfitStyle: "overalls", accessory: "flower" }),
   },
 ]);
 
@@ -240,6 +267,29 @@ export function studioSpriteSheetPresetConfig(preset: StudioSpriteSheetPreset): 
     anchorX: 0.5,
     anchorY: 0.95,
     frameRate: 8,
+    displayHeight: 128,
+  });
+}
+
+/**
+ * 아바타 커스터마이저의 팔레트·파츠 조합을 즉시 8방향 × 10프레임 커스텀 스프라이트 시트 설정으로 굽는다.
+ */
+export function buildProceduralCharacterSheetConfig(
+  palette: ProceduralCharacterPalette,
+  parts: ProceduralCharacterParts,
+  deps: ProceduralSheetDeps = defaultProceduralSheetDeps(),
+): StudioSpriteSheetConfig {
+  const sheet = buildProceduralCharacterSheet(palette, parts, deps);
+  return spriteSheetConfigSchema.parse({
+    image: sheet.dataUrl,
+    frameWidth: PROCEDURAL_TEXTURE_FRAME_WIDTH,
+    frameHeight: PROCEDURAL_TEXTURE_FRAME_HEIGHT,
+    framesPerDirection: 10,
+    walkFrames: 6,
+    directionCount: 8,
+    anchorX: 0.5,
+    anchorY: 0.95,
+    frameRate: 10,
     displayHeight: 128,
   });
 }
@@ -265,15 +315,17 @@ export function resolveCustomSpriteSheetImage(
   return sheet.dataUrl;
 }
 
-/* ---------------- 업로드 검증 ---------------- */
+/* ---------------- 업로드 검증·격자 추론·스트립 자동 합성·피벗 보정 ---------------- */
 
 export type StudioSpriteSheetFileError = "type" | "size" | "dimensions" | "grid";
 
-/** PNG 타입·용량을 검사한다. 실제 파일(File)의 부분집합만 요구한다. */
+const ACCEPTED_SPRITE_MIME_TYPES: ReadonlySet<string> = new Set(["image/png", "image/webp"]);
+
+/** PNG 및 WebP 타입·용량을 검사한다. 실제 파일(File)의 부분집합만 요구한다. */
 export function validateSpriteSheetFile(file: { readonly type: string; readonly size: number }):
   | { readonly ok: true }
   | { readonly ok: false; readonly reason: "type" | "size" } {
-  if (file.type !== "image/png") return { ok: false, reason: "type" };
+  if (!ACCEPTED_SPRITE_MIME_TYPES.has(file.type)) return { ok: false, reason: "type" };
   if (!Number.isFinite(file.size) || file.size <= 0 || file.size > STUDIO_SPRITE_SHEET_MAX_FILE_BYTES) {
     return { ok: false, reason: "size" };
   }
@@ -286,9 +338,11 @@ export interface StudioSpriteSheetGridGuess {
   readonly framesPerDirection: number;
 }
 
+const CANDIDATE_GRID_COLUMNS = [4, 3, 6, 8, 9, 10, 12, 2, 1] as const;
+
 /**
  * 이미지 크기에서 셀 격자를 추측한다. directionCount 행으로 정확히 나뉘어야 하고,
- * 가로 열 수는 4·3·6·2·1 순서로 나누어떨어지는 값을 고른다.
+ * 세로형·정방형 캐릭터 셀 비율(aspect = frameWidth / frameHeight ∈ [0.48, 1.22])에 가까운 열 수를 우선 선택한다.
  */
 export function guessSpriteSheetGrid(
   imageWidth: number,
@@ -304,22 +358,263 @@ export function guessSpriteSheetGrid(
   if (imageHeight % directionCount !== 0) return null;
   const frameHeight = imageHeight / directionCount;
   if (frameHeight < 8 || frameHeight > 1024) return null;
-  for (const columns of [4, 3, 6, 2, 1]) {
+
+  let bestScore = -Infinity;
+  let bestNatural: StudioSpriteSheetGridGuess | null = null;
+  let fallbackValid: StudioSpriteSheetGridGuess | null = null;
+  for (const columns of CANDIDATE_GRID_COLUMNS) {
     if (imageWidth % columns !== 0) continue;
     const frameWidth = imageWidth / columns;
     if (frameWidth < 8 || frameWidth > 1024) continue;
-    return { frameWidth, frameHeight, framesPerDirection: columns };
+    const candidate = { frameWidth, frameHeight, framesPerDirection: columns };
+    if (!fallbackValid) fallbackValid = candidate;
+    const aspect = frameWidth / frameHeight;
+    if (aspect < 0.48 || aspect > 1.22) continue;
+    const targetAspect = frameHeight >= 128 ? 2 / 3 : 1;
+    const aspectScore = 1 - Math.abs(aspect - targetAspect);
+    const powerOfTwoBonus = (frameWidth & (frameWidth - 1)) === 0 ? 0.18 : 0;
+    const rpgStandardBonus = (columns === 4 || columns === 3) && Math.abs(aspect - 1) <= 0.08 ? 0.35 : 0;
+    const score = aspectScore + powerOfTwoBonus + rpgStandardBonus;
+    if (score > bestScore) {
+      bestScore = score;
+      bestNatural = candidate;
+    }
+  }
+  return bestNatural ?? fallbackValid;
+}
+
+/**
+ * 단일 행(1×N) 가로 애니메이션 스트립인지 판별하고 프레임 치수를 돌려준다.
+ * Aseprite·클립스튜디오 등에서 가로 1줄 보행 스트립만 내보낸 경우 4방향 시트로 자동 확장하는 데 쓴다.
+ */
+export function detectHorizontalSpriteStrip(
+  imageWidth: number,
+  imageHeight: number,
+): StudioSpriteSheetGridGuess | null {
+  if (!Number.isSafeInteger(imageWidth) || !Number.isSafeInteger(imageHeight)
+    || imageWidth <= 0 || imageHeight < 16
+    || imageWidth > STUDIO_SPRITE_SHEET_MAX_IMAGE_DIMENSION
+    || imageHeight > 512
+    || imageWidth < imageHeight * 2) {
+    return null;
+  }
+  for (const columns of [8, 6, 4, 10, 9, 12, 3, 2] as const) {
+    if (imageWidth % columns !== 0) continue;
+    const frameWidth = imageWidth / columns;
+    const aspect = frameWidth / imageHeight;
+    if (frameWidth >= 16 && aspect >= 0.45 && aspect <= 1.35) {
+      return { frameWidth, frameHeight: imageHeight, framesPerDirection: columns };
+    }
   }
   return null;
 }
 
-/** 브라우저에서 PNG 파일의 data URL을 읽는다. */
+/**
+ * 단일 행(1×N) 가로 스트립 이미지를 4방향(down, left(좌우 반전), right, up) RPG Maker 표준 시트 PNG data URL로 합성한다.
+ */
+export function synthesizeFourDirectionSheetFromStrip(
+  source: CanvasImageSource,
+  frameWidth: number,
+  frameHeight: number,
+  framesPerDirection: number,
+  createCanvas: (width: number, height: number) => HTMLCanvasElement = (w, h) => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    return c;
+  },
+): string {
+  const safeCols = Math.max(1, Math.min(16, Math.round(framesPerDirection)));
+  const sheetWidth = frameWidth * safeCols;
+  const sheetHeight = frameHeight * 4;
+  const canvas = createCanvas(sheetWidth, sheetHeight);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("캔버스 2D 컨텍스트를 열 수 없어요.");
+  ctx.clearRect(0, 0, sheetWidth, sheetHeight);
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.drawImage(source, 0, 0, sheetWidth, frameHeight, 0, 0, sheetWidth, frameHeight);
+  for (let col = 0; col < safeCols; col += 1) {
+    const sx = col * frameWidth;
+    ctx.save();
+    ctx.translate(sx + frameWidth, frameHeight);
+    ctx.scale(-1, 1);
+    ctx.drawImage(source, sx, 0, frameWidth, frameHeight, 0, 0, frameWidth, frameHeight);
+    ctx.restore();
+  }
+  ctx.drawImage(source, 0, 0, sheetWidth, frameHeight, 0, frameHeight * 2, sheetWidth, frameHeight);
+  ctx.drawImage(source, 0, 0, sheetWidth, frameHeight, 0, frameHeight * 3, sheetWidth, frameHeight);
+
+  return canvas.toDataURL("image/png");
+}
+
+export interface CalibratedSpriteAnchor {
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly opaquePixelCount: number;
+}
+
+/**
+ * RGBA8 픽셀 버퍼의 첫 행(정면 프레임들)에서 불투명 픽셀(`alpha >= 16`)의 좌우 무게중심과 최하단 발끝 Y좌표를 스캔해
+ * 캐릭터가 접지 그림자 위에 정확히 서도록 `anchorX`, `anchorY`를 자동 보정한다.
+ */
+export function calibrateSpriteSheetFootAnchor(
+  rgba: Uint8ClampedArray | Uint8Array,
+  sheetWidth: number,
+  sheetHeight: number,
+  frameWidth: number,
+  frameHeight: number,
+  framesPerDirection: number,
+): CalibratedSpriteAnchor {
+  if (
+    sheetWidth <= 0 ||
+    sheetHeight <= 0 ||
+    frameWidth <= 0 ||
+    frameHeight <= 0 ||
+    rgba.length < sheetWidth * sheetHeight * 4
+  ) {
+    return { anchorX: 0.5, anchorY: 0.95, opaquePixelCount: 0 };
+  }
+  const sampleCols = Math.max(1, Math.min(framesPerDirection, Math.floor(sheetWidth / frameWidth)));
+  const maxY = Math.min(frameHeight, sheetHeight);
+  let weightedX = 0;
+  let totalAlpha = 0;
+  let maxFootY = -1;
+  let opaqueCount = 0;
+
+  for (let col = 0; col < sampleCols; col += 1) {
+    const xOffset = col * frameWidth;
+    for (let y = 0; y < maxY; y += 1) {
+      const rowBase = (y * sheetWidth + xOffset) * 4;
+      for (let localX = 0; localX < frameWidth; localX += 1) {
+        const alpha = rgba[rowBase + localX * 4 + 3] ?? 0;
+        if (alpha < 16) continue;
+        opaqueCount += 1;
+        weightedX += (localX + 0.5) * alpha;
+        totalAlpha += alpha;
+        if (y > maxFootY) maxFootY = y;
+      }
+    }
+  }
+
+  if (opaqueCount === 0 || totalAlpha === 0 || maxFootY < 0) {
+    return { anchorX: 0.5, anchorY: 0.95, opaquePixelCount: 0 };
+  }
+
+  const rawAnchorX = weightedX / totalAlpha / frameWidth;
+  const rawAnchorY = (maxFootY + 1) / frameHeight;
+  return {
+    anchorX: Number(Math.max(0.15, Math.min(0.85, rawAnchorX)).toFixed(3)),
+    anchorY: Number(Math.max(0.5, Math.min(1, rawAnchorY)).toFixed(3)),
+    opaquePixelCount: opaqueCount,
+  };
+}
+
+/**
+ * 2D 속도 벡터(vx, vy)에서 8방향(`StudioSpriteDirection`)을 안정적으로 계산한다.
+ * 속도가 정지 임계값 이하이면 4방향 `fallbackFacing`을 그대로 반환한다.
+ */
+export function resolveSpriteDirectionFromVelocity(
+  vx: number,
+  vy: number,
+  fallbackFacing: StudioVirtualSpaceFacing,
+): StudioSpriteDirection {
+  const speed = Math.hypot(vx, vy);
+  if (!Number.isFinite(speed) || speed < 14) return fallbackFacing;
+  const deg = ((Math.atan2(vy, vx) * 180) / Math.PI + 360) % 360;
+  if (deg >= 337.5 || deg < 22.5) return "right";
+  if (deg < 67.5) return "down-right";
+  if (deg < 112.5) return "down";
+  if (deg < 157.5) return "down-left";
+  if (deg < 202.5) return "left";
+  if (deg < 247.5) return "up-left";
+  if (deg < 292.5) return "up";
+  return "up-right";
+}
+
+export interface Office2dCustomSpriteDrawPlan {
+  readonly row: number;
+  readonly column: number;
+  readonly sourceX: number;
+  readonly sourceY: number;
+  readonly sourceWidth: number;
+  readonly sourceHeight: number;
+  readonly destX: number;
+  readonly destY: number;
+  readonly destWidth: number;
+  readonly destHeight: number;
+}
+
+/**
+ * Office2dRenderer(2D 메인 무대)에서 사용자 커스텀 스프라이트 시트를 보폭 동기화·8방향·앵커 보정으로 그리기 위한
+ * 소스/목적지 사각형을 계산한다.
+ */
+export function planOffice2dCustomSpriteDraw(
+  config: StudioSpriteSheetConfig,
+  input: {
+    readonly direction: StudioSpriteDirection;
+    readonly facing: StudioVirtualSpaceFacing;
+    readonly moving: boolean;
+    readonly seated: boolean;
+    readonly stridePx: number;
+    readonly baseActorHeight: number;
+    readonly scaleMultiplier?: number;
+  },
+): Office2dCustomSpriteDrawPlan {
+  const walkFrames = spriteSheetWalkFrameCount(config);
+  const strideCycle = spriteSheetStrideDistance(config);
+  let row: number;
+  let column: number;
+  if (!input.moving || input.seated) {
+    const idle =
+      config.directionCount === 8 && !input.seated
+        ? { row: spriteSheetDirectionRow(config, input.direction), column: spriteSheetIdleColumn(config) }
+        : spriteSheetIdleCell(config, input.facing);
+    row = idle.row;
+    column = idle.column;
+  } else {
+    const normalized = ((input.stridePx % strideCycle) + strideCycle) % strideCycle;
+    const frameIdx = Math.floor((normalized / strideCycle) * walkFrames) % walkFrames;
+    const cell = spriteSheetCell(config, input.direction, frameIdx);
+    row = cell.row;
+    column = cell.column;
+  }
+
+  const cropRatio = input.seated ? 0.88 : 1;
+  const scaleMult = input.scaleMultiplier ?? 1;
+  const worldHeight =
+    input.baseActorHeight * (config.displayHeight / STUDIO_CUSTOM_SPRITE_REFERENCE_HEIGHT) * cropRatio * scaleMult;
+  const aspect = config.frameWidth / Math.max(1, config.frameHeight * cropRatio);
+  const worldWidth = worldHeight * aspect;
+  const origin = spriteSheetOrigin(config);
+
+  return {
+    row,
+    column,
+    sourceX: column * config.frameWidth,
+    sourceY: row * config.frameHeight,
+    sourceWidth: config.frameWidth,
+    sourceHeight: Math.round(config.frameHeight * cropRatio),
+    destX: -worldWidth * origin.originX,
+    destY: -worldHeight * origin.originY,
+    destWidth: worldWidth,
+    destHeight: worldHeight,
+  };
+}
+
+/** 브라우저에서 PNG/WebP 파일의 data URL을 읽는다. */
 export function readSpriteSheetDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === "string" && reader.result.startsWith("data:image/png")) resolve(reader.result);
-      else reject(new Error("PNG data URL을 읽지 못했어요."));
+      if (
+        typeof reader.result === "string" &&
+        (reader.result.startsWith("data:image/png") || reader.result.startsWith("data:image/webp"))
+      ) {
+        resolve(reader.result);
+      } else {
+        reject(new Error("PNG 또는 WebP data URL을 읽지 못했어요."));
+      }
     };
     reader.onerror = () => reject(new Error("파일을 읽지 못했어요."));
     reader.readAsDataURL(file);

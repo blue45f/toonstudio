@@ -169,3 +169,114 @@ export function resolveOffice2dTapTarget(
   }
   return { kind: "approach", target: world, pending: null, redirectedBanner: null };
 }
+
+export type Office2dHoverKind =
+  | "peer"
+  | "npc"
+  | "interaction"
+  | "toggle-object"
+  | "seat"
+  | "prop"
+  | "portal";
+
+export interface Office2dHoverTarget {
+  readonly kind: Office2dHoverKind;
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+  readonly radiusX: number;
+  readonly radiusY: number;
+  readonly liftY: number;
+  readonly labelKo: string;
+  readonly labelEn: string;
+  readonly actionKo: string;
+  readonly actionEn: string;
+}
+
+/**
+ * 마우스·펜 포인터 호버 시 월드 오브젝트·좌석·포털 중 상호작용 가능한 대상을 찾는다.
+ */
+export function resolveOffice2dSceneHoverTarget(
+  scene: Pick<Office2dScene, "objects" | "seats" | "portals">,
+  interactions: readonly StudioWorldInteractionDefinition[],
+  occupiedSeatIds: ReadonlySet<string>,
+  world: StudioVirtualSpacePoint,
+): Office2dHoverTarget | null {
+  const object = scene.objects.find((candidate) => {
+    if (!candidate.footprint) return false;
+    const box = candidate.footprint;
+    return world.x >= box.x - 6 && world.x <= box.x + box.width + 6 && world.y >= box.y - 70 && world.y <= box.y + box.height + 10;
+  });
+  if (object?.interactionId) {
+    const interaction = interactions.find((item) => item.id === object.interactionId);
+    if (interaction) {
+      const fw = object.footprint?.width ?? object.width;
+      const fh = object.footprint?.height ?? 24;
+      return {
+        kind: "interaction",
+        id: interaction.id,
+        x: object.x,
+        y: object.y - 4,
+        radiusX: Math.max(24, fw * 0.54),
+        radiusY: Math.max(10, fh * 0.55),
+        liftY: Math.max(54, object.width * 0.72),
+        labelKo: interaction.labelKo,
+        labelEn: interaction.labelEn,
+        actionKo: "클릭해 이동 · 사용",
+        actionEn: "Click to use",
+      };
+    }
+  } else if (object?.sprite === "floor-lamp") {
+    return {
+      kind: "toggle-object",
+      id: object.id,
+      x: object.x,
+      y: object.y - 2,
+      radiusX: 20,
+      radiusY: 8,
+      liftY: 66,
+      labelKo: "스탠드 조명",
+      labelEn: "Floor lamp",
+      actionKo: "클릭해 켜기 · 끄기",
+      actionEn: "Toggle lamp",
+    };
+  }
+
+  const hoveredSeat = scene.seats.find((seat) => seatDistance(world, seat.anchor) <= 24);
+  if (hoveredSeat) {
+    const taken = occupiedSeatIds.has(hoveredSeat.id);
+    return {
+      kind: "seat",
+      id: hoveredSeat.id,
+      x: hoveredSeat.anchor.x,
+      y: hoveredSeat.anchor.y + 2,
+      radiusX: 20,
+      radiusY: 8,
+      liftY: 44,
+      labelKo: taken ? "사용 중인 좌석" : "작업 좌석",
+      labelEn: taken ? "Occupied seat" : "Desk seat",
+      actionKo: taken ? "가까운 빈 좌석 안내" : "클릭해 착석",
+      actionEn: taken ? "Find empty seat" : "Click to sit",
+    };
+  }
+
+  const hoveredPortal = scene.portals.find((portal) => seatDistance(world, portal.point) <= 48);
+  if (hoveredPortal) {
+    return {
+      kind: "portal",
+      id: hoveredPortal.id,
+      x: hoveredPortal.point.x,
+      y: hoveredPortal.point.y,
+      radiusX: 52,
+      radiusY: 16,
+      liftY: 28,
+      labelKo: "공간 이동 포털",
+      labelEn: "Portal",
+      actionKo: "클릭해 이동",
+      actionEn: "Click to enter",
+    };
+  }
+
+  return null;
+}
+

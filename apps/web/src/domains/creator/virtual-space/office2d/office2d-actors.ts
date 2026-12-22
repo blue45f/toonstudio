@@ -78,6 +78,8 @@ export interface Office2dActor {
   emote: { readonly glyph: string; readonly until: number; readonly kind: string; readonly startedAt?: number } | null;
   /** 이모트에 딸린 몸짓(손 흔들기·만세·엄지·생각). 서서 멈춰 있을 때만 작업 자세 시트 제스처 행으로 보인다. */
   gesture: { readonly kind: Office2dGesture; readonly until: number } | null;
+  /** 원격 동료 프레즌스가 공유한 외형 액세서리(로컬 설정과 격리). */
+  accessory?: string | null;
   /** NPC·아바타 실시간 기분/표정 배지 (근접 손인사·집중·반짝임·휴식). */
   mood?: Office2dActorMood | null;
   /** 대화 가능 NPC 강조. */

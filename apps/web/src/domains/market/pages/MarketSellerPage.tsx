@@ -13,6 +13,7 @@ import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
+import { MarketFitVisualHeroStrip } from "../components/MarketFitVisualHeroStrip";
 import { MarketGroupBuyCard } from "../components/MarketGroupBuyCard";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { MarketSellerCenterTabs } from "../components/MarketSellerCenterTabs";
@@ -37,6 +38,7 @@ import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-i
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { NowCard } from "@/shared/components/layout/NowCard";
 import { deriveNowCard } from "@/shared/components/layout/now-card-model";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -249,6 +251,12 @@ export function MarketSellerPage() {
         </p>
       </header>
 
+      <MarketFitVisualHeroStrip
+        variant="seller"
+        totalCount={seller.allListings.length}
+        openCampaignCount={groupBuy.openCampaigns.length}
+      />
+
       <TaskScreenNavigation
         label={bt("판매자 작업 화면", "Seller task screen")}
         items={[
@@ -259,6 +267,18 @@ export function MarketSellerPage() {
         ]}
         activeScreen={activeScreen}
         defaultScreen={defaultScreen}
+      />
+      <SurfaceTelemetryAudioHud
+        testId="market-seller-telemetry-hud"
+        locale={isKo ? "ko" : "en"}
+        title={bt("판매자 리스팅·공동구매 활동 분포", "Seller listings & group-buy activity")}
+        summaryBadge={bt(`표시 리스팅 ${filteredListings.length}건`, `${filteredListings.length} listings shown`)}
+        className="mt-4"
+        segments={[
+          { id: "listings", label: bt("전체 리스팅", "Listings"), value: seller.allListings.length, tone: "accent" },
+          { id: "groupbuys", label: bt("진행 공동구매", "Open group buys"), value: groupBuy.openCampaigns.length, tone: "good" },
+          { id: "owned", label: bt("보유 교환", "Owned trades"), value: ownedIds.size, tone: "cool" },
+        ]}
       />
       <div hidden={activeScreen !== "listings"}>
         <section aria-label={bt("판매자 리스팅", "Seller listings")} className="mt-8">

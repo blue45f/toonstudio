@@ -65,6 +65,11 @@ function renderDisplay(input: {
   return { ...view, onControl };
 }
 
+function referenceImageTransform(container: HTMLElement): string | undefined {
+  // CSSOM은 z축의 0을 0px로 직렬화할 수 있다. 이동 좌표와 배율은 그대로 비교한다.
+  return container.querySelector("img")?.style.transform.replace(/(translate3d\([^)]*,\s*)0px\)/u, (_match, prefix: string) => `${prefix}0)`);
+}
+
 function setViewportBounds(viewport: HTMLElement, width = 300, height = 300) {
   Object.defineProperty(viewport, "getBoundingClientRect", {
     configurable: true,
@@ -339,8 +344,8 @@ describe("StudioCompanionReferenceDisplay", () => {
       clientY: 112,
     });
 
-    expect(container.querySelector("img")?.style.transform)
-      .toContain("translate3d(24px, 12px, 0)");
+    expect(referenceImageTransform(container))
+      .toBe("translate3d(24px, 12px, 0) scale(1)");
     expect(screen.getByRole("status").textContent).toContain("위치를 옮겼어요");
   });
 
@@ -385,7 +390,7 @@ describe("StudioCompanionReferenceDisplay", () => {
     });
 
     expect(moveAccepted).toBe(false);
-    expect(container.querySelector("img")?.style.transform)
+    expect(referenceImageTransform(container))
       .toBe("translate3d(75px, 25px, 0) scale(1.5)");
     expect(screen.getByRole("status").textContent).not.toContain("두 손가락 중심을 유지했습니다");
 
@@ -410,7 +415,7 @@ describe("StudioCompanionReferenceDisplay", () => {
       clientY: 110,
     });
 
-    expect(container.querySelector("img")?.style.transform)
+    expect(referenceImageTransform(container))
       .toBe("translate3d(95px, 35px, 0) scale(1.5)");
     expect(screen.getByRole("status").textContent).toContain("핀치 확대를 마쳤어요");
     expect(setPointerCapture).toHaveBeenCalledTimes(2);
@@ -565,7 +570,7 @@ describe("StudioCompanionReferenceDisplay", () => {
     expect(cancelAnimationFrame).toHaveBeenCalledWith(91);
     expect(releasePointerCapture).toHaveBeenCalledWith(61);
     expect(releasePointerCapture).toHaveBeenCalledWith(62);
-    expect(view.container.querySelector("img")?.style.transform)
+    expect(referenceImageTransform(view.container))
       .toBe("translate3d(0px, 0px, 0) scale(1)");
 
     const replacementViewport = screen.getByRole("button", { name: "합성된 레퍼런스 캔버스" });
@@ -631,7 +636,7 @@ describe("StudioCompanionReferenceDisplay", () => {
       clientX: 150,
       clientY: 150,
     });
-    expect(view.container.querySelector("img")?.style.transform)
+    expect(referenceImageTransform(view.container))
       .toBe("translate3d(0px, 0px, 0) scale(1)");
   });
 
@@ -653,7 +658,7 @@ describe("StudioCompanionReferenceDisplay", () => {
     fireEvent(viewport, wheel);
 
     expect(wheel.defaultPrevented).toBe(true);
-    expect(container.querySelector("img")?.style.transform)
+    expect(referenceImageTransform(container))
       .toBe("translate3d(-12.5px, 12.5px, 0) scale(1.25)");
     expect(screen.getByRole("status").textContent)
       .not.toContain("포인터 위치는 그대로예요");
@@ -728,11 +733,11 @@ describe("StudioCompanionReferenceDisplay", () => {
     fireEvent.wheel(viewport, { clientX: 200, clientY: 100, deltaY: -20 });
     fireEvent.wheel(viewport, { clientX: 200, clientY: 100, deltaY: -20 });
     expect(requestAnimationFrame).toHaveBeenCalledOnce();
-    expect(container.querySelector("img")?.style.transform)
+    expect(referenceImageTransform(container))
       .toBe("translate3d(0px, 0px, 0) scale(1)");
 
     act(() => frame?.(16));
-    expect(container.querySelector("img")?.style.transform).not.toContain("scale(1)");
+    expect(referenceImageTransform(container)).not.toContain("scale(1)");
   });
 
   it("handles Ctrl/Cmd wheel locally and keeps zoom inside the 25%–800% limits", () => {
@@ -750,7 +755,7 @@ describe("StudioCompanionReferenceDisplay", () => {
     });
     fireEvent(viewport, ctrlWheel);
     expect(ctrlWheel.defaultPrevented).toBe(true);
-    expect(container.querySelector("img")?.style.transform).toContain("scale(1.25)");
+    expect(referenceImageTransform(container)).toContain("scale(1.25)");
 
     const metaWheel = new WheelEvent("wheel", {
       bubbles: true,
@@ -762,7 +767,7 @@ describe("StudioCompanionReferenceDisplay", () => {
     });
     fireEvent(viewport, metaWheel);
     expect(metaWheel.defaultPrevented).toBe(true);
-    expect(container.querySelector("img")?.style.transform).toContain("scale(1)");
+    expect(referenceImageTransform(container)).toContain("scale(1)");
 
     for (let index = 0; index < 40; index += 1) {
       fireEvent.wheel(viewport, { clientX: 150, clientY: 150, deltaY: -100 });
@@ -802,10 +807,10 @@ describe("StudioCompanionReferenceDisplay", () => {
 
     fireEvent.doubleClick(viewport, { button: 0, clientX: 200, clientY: 200 });
     expect(screen.getByRole("button", { name: "원본 100% 크기" }).textContent).toBe("100%");
-    expect(container.querySelector("img")?.style.transform).toContain("scale(0.5)");
+    expect(referenceImageTransform(container)).toContain("scale(0.5)");
     fireEvent.doubleClick(viewport, { button: 0, clientX: 200, clientY: 200 });
     expect(screen.getByRole("button", { name: "원본 100% 크기" }).textContent).toBe("맞춤");
-    expect(container.querySelector("img")?.style.transform).toContain("scale(1)");
+    expect(referenceImageTransform(container)).toContain("scale(1)");
 
     fireEvent.click(screen.getByRole("button", { name: "스포이드" }));
     fireEvent.click(viewport, { button: 0, detail: 1, clientX: 200, clientY: 200 });

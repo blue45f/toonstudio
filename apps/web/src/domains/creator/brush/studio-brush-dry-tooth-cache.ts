@@ -238,10 +238,13 @@ export function studioStampOssTipCoverage(
     const disk = clamp01(1 - (radial + rimWobble - plateau) / shoulderWidth);
     const waxyBody = disk * waxyCatch * grooveMask * (0.88 + 0.22 * hard);
     // 가장자리 왁스 부스러기(Crumb Flecks) — 실루엣 외곽에 붙어 거친 톱니 림 형성(고립 섬 방지)
-    const crumbNoise = studioOssValueNoise2d(sx * 26.0, sy * 26.0, seed ^ 0x3e1);
-    const crumbRim = radial > 0.58 && radial < 0.96 && crumbNoise > 0.64 && rawRidge > 0.44
-      ? (crumbNoise - 0.64) * 2.4 * clamp01(1 - (radial - 0.58) / 0.38)
-      : 0;
+    let crumbRim = 0;
+    if (radial > 0.58 && radial < 0.96 && rawRidge > 0.44) {
+      const crumbNoise = studioOssValueNoise2d(sx * 26.0, sy * 26.0, seed ^ 0x3e1);
+      if (crumbNoise > 0.64) {
+        crumbRim = (crumbNoise - 0.64) * 2.4 * clamp01(1 - (radial - 0.58) / 0.38);
+      }
+    }
     return clamp01(waxyBody + crumbRim);
   }
 

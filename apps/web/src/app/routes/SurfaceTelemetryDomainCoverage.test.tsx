@@ -5,14 +5,31 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AiSettingsPage } from "@/domains/account/AiSettingsPage";
+import { MySpaceHubPage } from "@/domains/account/MySpaceHubPage";
+import { SsoLoginCard } from "@/domains/auth/components/sso-login-card";
+import { AuthorNoticeManager } from "@/domains/author-notices/AuthorNoticeManager";
+import { RecommendPage } from "@/domains/catalog/RecommendPage";
 import { EducationHubPage } from "@/domains/creator-ecosystem/EducationHubPage";
 import { FandomCosplayPage } from "@/domains/creator-ecosystem/FandomCosplayPage";
+import { CreatorMentorChatPanel } from "@/domains/creator-mentor-chat/CreatorMentorChatPanel";
+import { OpenDataLabPage } from "@/domains/creator-resources/OpenDataLabPage";
+import { CharacterShaperLandingPage } from "@/domains/creator/CharacterSculptLandingPage";
 import { WatchCompanionPage } from "@/domains/devices/WatchCompanionPage";
+import { CreatorGrowthLabPage } from "@/domains/engagement/CreatorGrowthLabPage";
+import { NotificationCenterPage } from "@/domains/engagement/NotificationCenterPage";
 import { NotificationSettingsPage } from "@/domains/engagement/NotificationSettingsPage";
 import { DirectionLearningPage } from "@/domains/learn/direction/DirectionLearningPage";
 import { LearningContractChecklistPage } from "@/domains/learn/LearningContractChecklistPage";
+import { AccessibilityPage } from "@/domains/legal/AccessibilityPage";
+import { TermsPage } from "@/domains/legal/PolicyPage";
+import { ProductPrinciplesPage } from "@/domains/legal/ProductPrinciplesPage";
 import { BenchmarkBrushesPage } from "@/domains/legal/technology/benchmarks/BenchmarkDetailPage";
 import { BenchmarkHubPage } from "@/domains/legal/technology/benchmarks/BenchmarkHubPage";
+import { MarketCartPage } from "@/domains/market/pages/MarketCartPage";
+import { MarketSellerPage } from "@/domains/market/pages/MarketSellerPage";
+import { BrandFilmPage } from "@/domains/marketing/BrandFilmPage";
+import { CompetitorComparisonPage } from "@/domains/marketing/CompetitorComparisonPage";
+import { IrPitchPage } from "@/domains/marketing/IrPitchPage";
 import { MyNewslettersPage } from "@/domains/newsletter/MyNewslettersPage";
 import { NewsletterComposePage } from "@/domains/newsletter/NewsletterComposePage";
 import { useNewsletterStore } from "@/domains/newsletter/newsletter-store";
@@ -154,7 +171,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
   });
 
-  it("NotificationSettingsPage 및 AiSettingsPage는 설정 상태 분포를 시각화하고 음성 브리핑한다", () => {
+  it("NotificationSettingsPage, AiSettingsPage, MySpaceHubPage는 계정·내 공간 분포를 시각화하고 브리핑한다", () => {
     const notifView = render(
       <MemoryRouter initialEntries={["/settings/notifications"]}>
         <NotificationSettingsPage />
@@ -169,7 +186,7 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
     notifView.unmount();
 
-    render(
+    const aiView = render(
       <MemoryRouter initialEntries={["/settings/ai?section=assist"]}>
         <AiSettingsPage />
       </MemoryRouter>,
@@ -178,6 +195,19 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     expect(aiHud.textContent).toContain("어시스턴트");
     fireEvent.click(screen.getByTestId("ai-settings-audio-btn"));
     expect(spokenUtterances.at(-1)?.text).toContain("AI 설정 구역 현황");
+    aiView.unmount();
+
+    useI18n.getState().setLang("en");
+    render(
+      <MemoryRouter initialEntries={["/my"]}>
+        <MySpaceHubPage />
+      </MemoryRouter>,
+    );
+    const spaceHud = screen.getByTestId("my-space-telemetry-hud");
+    expect(spaceHud.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(screen.getByTestId("my-space-telemetry-audio-btn"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
+    expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
   });
 
   it("LearningContractChecklistPage 및 DirectionLearningPage는 RS 비율·실습 진행도를 시각화하고 브리핑한다", () => {
@@ -228,5 +258,191 @@ describe("전 도메인 시청각 텔레메트리 HUD 커버리지 검증", () =
     expect(composeHud.textContent).toContain("준비 1/3");
     fireEvent.click(screen.getByTestId("newsletter-compose-audio-btn"));
     expect(spokenUtterances.at(-1)?.text).toContain("발송 준비·수신 현황");
+  });
+
+  it("NotificationCenterPage 및 CreatorGrowthLabPage는 알림·실험 상태 분포를 SVG와 음성으로 브리핑한다", () => {
+    const centerView = render(
+      <MemoryRouter initialEntries={["/notifications"]}>
+        <NotificationCenterPage />
+      </MemoryRouter>,
+    );
+    const centerHud = screen.getByTestId("notification-center-telemetry-hud");
+    expect(centerHud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(within(centerHud).getByRole("button"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
+    centerView.unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/creator/growth"]}>
+        <CreatorGrowthLabPage />
+      </MemoryRouter>,
+    );
+    const growthHud = screen.getByTestId("creator-growth-telemetry-hud");
+    expect(growthHud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(within(growthHud).getByRole("button"));
+    expect(spokenUtterances.at(-1)?.text).toContain("성장 실험 상태 분포");
+  });
+
+  it("CompetitorComparisonPage, BrandFilmPage, IrPitchPage는 한/영 양방향 무누수 SVG·음성 HUD를 제공한다", () => {
+    useI18n.getState().setLang("en");
+    const compareView = render(
+      <MemoryRouter initialEntries={["/compare/studio"]}>
+        <CompetitorComparisonPage />
+      </MemoryRouter>,
+    );
+    const compareHud = screen.getByTestId("competitor-comparison-telemetry-hud");
+    expect(compareHud.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(within(compareHud).getByRole("button"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
+    expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
+    compareView.unmount();
+
+    const filmView = render(
+      <MemoryRouter initialEntries={["/brand-film"]}>
+        <BrandFilmPage />
+      </MemoryRouter>,
+    );
+    const filmHud = screen.getByTestId("brand-film-telemetry-hud");
+    expect(filmHud.textContent).not.toMatch(/[가-힣]/u);
+    filmView.unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/ir"]}>
+        <IrPitchPage />
+      </MemoryRouter>,
+    );
+    const irHud = screen.getByTestId("ir-pitch-telemetry-hud");
+    expect(irHud.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(within(irHud).getByRole("button"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
+  });
+
+  it("MarketCartPage 및 MarketSellerPage는 마켓 수용량·활동 분포 HUD와 영문 무누수 브리핑을 제공한다", () => {
+    useI18n.getState().setLang("en");
+    const cartView = render(
+      <MemoryRouter initialEntries={["/market/cart"]}>
+        <MarketCartPage />
+      </MemoryRouter>,
+    );
+    const cartHud = screen.getByTestId("market-cart-telemetry-hud");
+    expect(cartHud.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(within(cartHud).getByRole("button"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
+    expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
+    cartView.unmount();
+
+    useI18n.getState().setLang("ko");
+    render(
+      <MemoryRouter initialEntries={["/market/seller"]}>
+        <MarketSellerPage />
+      </MemoryRouter>,
+    );
+    const sellerHud = screen.getByTestId("market-seller-telemetry-hud");
+    expect(sellerHud.querySelectorAll("svg[viewBox='0 0 360 10'] rect").length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(within(sellerHud).getByRole("button"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("ko-KR");
+  });
+
+  it("SsoLoginCard, AuthorNoticeManager, CreatorMentorChatPanel은 신규 UI 도메인의 한/영 무누수 SVG·음성 브리핑을 제공한다", () => {
+    useI18n.getState().setLang("en");
+    const ssoView = render(
+      <MemoryRouter>
+        <SsoLoginCard />
+      </MemoryRouter>,
+    );
+    const ssoHud = screen.getByTestId("sso-login-telemetry-hud");
+    expect(ssoHud.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(screen.getByTestId("sso-login-telemetry-audio-btn"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
+    expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
+    ssoView.unmount();
+
+    const noticeView = render(
+      <MemoryRouter>
+        <AuthorNoticeManager
+          authorName="Starlight"
+          actorId="reader-audit"
+          works={[{ id: "w-1", title: "Moon Blade" }]}
+        />
+      </MemoryRouter>,
+    );
+    const noticeHud = screen.getByTestId("author-notices-telemetry-hud");
+    expect(noticeHud.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(screen.getByTestId("author-notices-telemetry-audio-btn"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
+    expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
+    noticeView.unmount();
+
+    render(
+      <MemoryRouter>
+        <CreatorMentorChatPanel />
+      </MemoryRouter>,
+    );
+    const mentorHud = screen.getByTestId("creator-mentor-telemetry-hud");
+    expect(mentorHud.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(screen.getByTestId("creator-mentor-telemetry-audio-btn"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
+    expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
+  });
+
+  it("RecommendPage, OpenDataLabPage, AccessibilityPage, TermsPage, ProductPrinciplesPage, CharacterShaperLandingPage는 클릭 핀 고정 및 영문 무누수 HUD를 제공한다", () => {
+    useI18n.getState().setLang("en");
+    const recView = render(
+      <MemoryRouter initialEntries={["/recommend"]}>
+        <RecommendPage />
+      </MemoryRouter>,
+    );
+    const recHud = screen.getByTestId("recommend-telemetry-hud");
+    expect(recHud.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(recHud.querySelector("[data-segment-id='pool']")!);
+    expect(screen.getByTestId("recommend-telemetry-hud-spotlight").getAttribute("data-pinned")).toBe("true");
+    fireEvent.click(screen.getByTestId("recommend-telemetry-audio-btn"));
+    expect(spokenUtterances.at(-1)?.text).toContain("Focus Quick genre pool");
+    expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
+    recView.unmount();
+
+    const openDataView = render(
+      <MemoryRouter initialEntries={["/research/open-data"]}>
+        <OpenDataLabPage />
+      </MemoryRouter>,
+    );
+    const openHud = screen.getByTestId("open-data-telemetry-hud");
+    expect(openHud.textContent).not.toMatch(/[가-힣]/u);
+    openDataView.unmount();
+
+    const a11yView = render(
+      <MemoryRouter initialEntries={["/accessibility"]}>
+        <AccessibilityPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("accessibility-telemetry-hud").textContent).not.toMatch(/[가-힣]/u);
+    a11yView.unmount();
+
+    const termsView = render(
+      <MemoryRouter initialEntries={["/terms"]}>
+        <TermsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("policy-telemetry-hud").textContent).not.toMatch(/[가-힣]/u);
+    termsView.unmount();
+
+    const principlesView = render(
+      <MemoryRouter initialEntries={["/about/principles"]}>
+        <ProductPrinciplesPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId("product-principles-telemetry-hud").textContent).not.toMatch(/[가-힣]/u);
+    principlesView.unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/studio/assets/characters/new"]}>
+        <CharacterShaperLandingPage />
+      </MemoryRouter>,
+    );
+    const sculptHud = screen.getByTestId("character-sculpt-telemetry-hud");
+    expect(sculptHud.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(screen.getByTestId("character-sculpt-telemetry-audio-btn"));
+    expect(spokenUtterances.at(-1)?.lang).toBe("en-US");
+    expect(spokenUtterances.at(-1)?.text).not.toMatch(/[가-힣]/u);
   });
 });

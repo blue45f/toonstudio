@@ -30,6 +30,7 @@ export const StudioVirtualSpaceSpaceBookingPanel = createStudioVirtualSpacePanel
 export const StudioVirtualSpaceGalleryViewer = createStudioVirtualSpacePanel(() => import("../StudioVirtualSpaceGalleryViewer").then((module) => ({ default: module.StudioVirtualSpaceGalleryViewer })));
 export const StudioVirtualSpaceEnvironmentPanel = createStudioVirtualSpacePanel(() => import("../StudioVirtualSpaceEnvironmentPanel").then((module) => ({ default: module.StudioVirtualSpaceEnvironmentPanel })));
 export const VirtualAtelierInteractiveStationsPanel = createStudioVirtualSpacePanel(() => import("../interactive-stations/VirtualAtelierInteractiveStationsPanel").then((module) => ({ default: module.VirtualAtelierInteractiveStationsPanel })));
+export const StudioVirtualDynamicSpriteStudioDisclosure = createStudioVirtualSpacePanel(() => import("../StudioVirtualDynamicSpriteStudioDisclosure").then((module) => ({ default: module.StudioVirtualDynamicSpriteStudioDisclosure })));
 export const WorkSessionWorkspace = createStudioVirtualSpacePanel(() => import("../../work-session/StudioWorkSessionWorkspace").then((module) => ({ default: module.StudioWorkSessionWorkspace })));
 export const StudioP2pHuddleLauncher = createStudioVirtualSpacePanel<{ readonly placement?: "floating" | "inline" }>(
   () => import("../../live/huddle/StudioP2pHuddleLauncher"),

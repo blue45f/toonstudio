@@ -41,6 +41,7 @@ import {
   readMultiDeviceUrlState,
   syncMultiDeviceUrlState,
 } from "./multi-device-guide-csv";
+import { MultiDeviceSetupVisualStrip } from "./MultiDeviceSetupVisualStrip";
 import { MultiDeviceTestPadCard } from "./MultiDeviceTestPadCard";
 import {
   DEFAULT_FOOT_PEDAL_KEYMAP,
@@ -460,6 +461,8 @@ export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDevi
             {report.safariLimitationNoticeKo}
           </div>
         ) : null}
+
+        <MultiDeviceSetupVisualStrip />
 
         <DeviceWorkflowTopologyBanner focusGroup={deviceFocusGroup} onSelectGroup={selectDeviceFocusGroup} />
 

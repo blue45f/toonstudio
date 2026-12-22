@@ -275,6 +275,40 @@ function isPreviousBuildMetaPayload(bytes, previousMeta, previousReleaseSha) {
   return tryParseBuildMetaSha(bytes) === previousReleaseSha;
 }
 
+function extractSwBuildIds(swText) {
+  return [...swText.matchAll(/["']?buildId["']?\s*:\s*(["'`])([a-f0-9]{8,64})\1/gu)].map((match) => match[2]);
+}
+
+function isPreviousSidecarSkew({ meta, manifestBytes, swBytes, studioBytes, previousBuildId, previousEntryPath }) {
+  if (!previousBuildId) return { stalePaths: [] };
+  const swText = swBytes.toString("utf8");
+  if (/^\s*</u.test(swText)) return { stalePaths: [] };
+  const swIds = extractSwBuildIds(swText);
+  if (swIds.length === 0) return { stalePaths: [] };
+  const stalePaths = [];
+  if (swIds.every((id) => id === previousBuildId)) {
+    stalePaths.push("/sw.js");
+  } else if (!swIds.every((id) => id === meta.buildId)) {
+    return { stalePaths: [] };
+  }
+
+  let manifest;
+  try { manifest = JSON.parse(manifestBytes.toString("utf8")); }
+  catch { return { stalePaths: [] }; }
+  const entry = manifest && typeof manifest === "object" && !Array.isArray(manifest) ? manifest["index.html"] : null;
+  if (entry?.isEntry !== true || !/\.m?js$/u.test(entry?.file ?? "")) return { stalePaths: [] };
+  const manifestEntryPath = `/${entry.file}`;
+  if (previousEntryPath && manifestEntryPath === previousEntryPath) {
+    stalePaths.push("/.vite/manifest.json");
+  }
+
+  const studioHtml = studioBytes.toString("utf8");
+  if (previousEntryPath && (studioHtml.includes(`src="${previousEntryPath}"`) || studioHtml.includes(`src='${previousEntryPath}'`))) {
+    stalePaths.push("/studio");
+  }
+  return { stalePaths };
+}
+
 async function readInitialBuildMeta(reader, { retryPreviousSha = null, retryDelaysMs = [], sleepImpl = defaultSleep } = {}) {
   let attempt = await reader.readWithObservation("/.vite/build-meta.json");
   let retries = 0;
@@ -293,22 +327,71 @@ async function readInitialBuildMeta(reader, { retryPreviousSha = null, retryDela
     }
   }
   if (retries > 0) attempt.observation.propagationRetries = retries;
-  return attempt.bytes;
+  return { bytes: attempt.bytes, retries };
 }
 
 async function readLiveLayout(reader, expectedSha, {
   concurrency = DEFAULT_CONCURRENCY,
   retryPreviousSha = null,
+  retryPreviousBuildId = null,
+  retryPreviousEntryPath = null,
   retryDelaysMs = [],
   sleepImpl = defaultSleep,
 } = {}) {
-  const metaBytes = await readInitialBuildMeta(reader, { retryPreviousSha, retryDelaysMs, sleepImpl });
-  const data = new Map([["/.vite/build-meta.json", metaBytes]]);
-  const result = await pool(SIDECARS.filter((path) => !data.has(path)), async (path) => data.set(path, await reader.read(path)), concurrency);
-  for (const item of result) if (item.error) throw item.error;
-  const layout = releaseLayout(parseJson(metaBytes, "빌드 메타데이터"), parseJson(data.get("/.vite/manifest.json"), "Vite 매니페스트"),
-    data.get("/sw.js").toString("utf8"), data.get("/studio").toString("utf8"), expectedSha);
-  return { layout, data };
+  const initialMeta = await readInitialBuildMeta(reader, { retryPreviousSha, retryDelaysMs, sleepImpl });
+  const metaBytes = initialMeta.bytes;
+  const parsedMeta = parseJson(metaBytes, "빌드 메타데이터");
+  const otherSidecars = SIDECARS.filter((path) => path !== "/.vite/build-meta.json");
+  let retries = initialMeta.retries;
+  let sidecarRetries = 0;
+  for (;;) {
+    const entries = new Map();
+    const result = await pool(otherSidecars, async (path) => {
+      entries.set(path, await reader.readWithObservation(path));
+    }, concurrency);
+    for (const item of result) if (item.error) throw item.error;
+    try {
+      const layout = releaseLayout(
+        parsedMeta,
+        parseJson(entries.get("/.vite/manifest.json").bytes, "Vite 매니페스트"),
+        entries.get("/sw.js").bytes.toString("utf8"),
+        entries.get("/studio").bytes.toString("utf8"),
+        expectedSha,
+      );
+      if (sidecarRetries > 0) {
+        for (const entry of entries.values()) entry.observation.propagationRetries = sidecarRetries;
+      }
+      const data = new Map([["/.vite/build-meta.json", metaBytes]]);
+      for (const [path, entry] of entries) data.set(path, entry.bytes);
+      return { layout, data };
+    } catch (error) {
+      const { stalePaths } = isPreviousSidecarSkew({
+        meta: parsedMeta,
+        manifestBytes: entries.get("/.vite/manifest.json").bytes,
+        swBytes: entries.get("/sw.js").bytes,
+        studioBytes: entries.get("/studio").bytes,
+        previousBuildId: retryPreviousBuildId,
+        previousEntryPath: retryPreviousEntryPath,
+      });
+      if (stalePaths.length > 0 && retries < retryDelaysMs.length) {
+        for (const entry of entries.values()) reader.discardObservation(entry.observation);
+        await sleepImpl(retryDelaysMs[retries]);
+        retries += 1;
+        sidecarRetries += 1;
+        continue;
+      }
+      if (stalePaths.length > 0) {
+        for (const stalePath of stalePaths) {
+          const obs = entries.get(stalePath)?.observation;
+          if (!obs) continue;
+          obs.ok = false;
+          obs.reason = error instanceof Error ? error.message : "이전 배포 사이드카가 엣지에 남아 전파 재시도 한도를 초과했습니다.";
+          if (sidecarRetries > 0) obs.propagationRetries = sidecarRetries;
+        }
+      }
+      throw error;
+    }
+  }
 }
 
 function writeArchivedAsset(archiveDirectory, assetPath, bytes) {
@@ -443,11 +526,16 @@ async function missingChecks(reader, releaseSha, concurrency = DEFAULT_CONCURREN
 async function readAndCompareExpectedAsset(reader, file, mode, {
   preview,
   previousMeta,
+  previousFilesByPath,
   previousReleaseSha,
   retryDelaysMs,
   sleepImpl,
 }) {
   const canRetryCanonicalBuildMeta = !preview && file.path === "/.vite/build-meta.json" && mode === "canonical";
+  const canRetryMutableSidecarOrRoute = !preview
+    && file.path !== "/.vite/build-meta.json"
+    && (SIDECARS.includes(file.path) || TRANSITION_ROUTES.includes(file.path));
+  const previousFile = previousFilesByPath?.get(file.path) ?? null;
   let retries = 0;
   for (;;) {
     const { bytes, observation } = await reader.readWithObservation(file.path, mode);
@@ -458,10 +546,17 @@ async function readAndCompareExpectedAsset(reader, file, mode, {
       if (retries > 0) observation.propagationRetries = retries;
       return;
     }
-    const shouldRetry = canRetryCanonicalBuildMeta
-      && observation.edgeCache === "HIT"
-      && isPreviousBuildMetaPayload(comparable, previousMeta, previousReleaseSha)
-      && retries < retryDelaysMs.length;
+    const matchesPreviousMutableAsset = canRetryMutableSidecarOrRoute
+      && (mode === "revalidated" || observation.edgeCache === "HIT")
+      && previousFile !== null
+      && comparable.length === previousFile.bytes
+      && hash(comparable) === previousFile.sha256;
+    const shouldRetry = retries < retryDelaysMs.length && (
+      (canRetryCanonicalBuildMeta
+        && observation.edgeCache === "HIT"
+        && isPreviousBuildMetaPayload(comparable, previousMeta, previousReleaseSha))
+      || matchesPreviousMutableAsset
+    );
     if (shouldRetry) {
       reader.discardObservation(observation);
       await sleepImpl(retryDelaysMs[retries]);
@@ -511,10 +606,17 @@ export async function verifyWebReleaseTransition({
   const shell = expected.get("/studio");
   for (const path of TRANSITION_ROUTES) expected.set(path, { ...shell, path });
   const previousMeta = previous.files.find((file) => file.path === "/.vite/build-meta.json") ?? null;
+  const previousFilesByPath = new Map(previous.files.map((file) => [file.path, file]));
+  const previousShell = previousFilesByPath.get("/studio") ?? null;
+  if (previousShell) {
+    for (const path of TRANSITION_ROUTES) previousFilesByPath.set(path, { ...previousShell, path });
+  }
   try {
     const { layout } = await readLiveLayout(reader, target.releaseSha, {
       concurrency: effectiveConcurrency,
       retryPreviousSha: preview ? null : previous.releaseSha,
+      retryPreviousBuildId: preview ? null : previous.buildId,
+      retryPreviousEntryPath: preview ? null : previous.entryPath,
       retryDelaysMs,
       sleepImpl,
     });
@@ -526,6 +628,7 @@ export async function verifyWebReleaseTransition({
         await readAndCompareExpectedAsset(reader, file, mode, {
           preview,
           previousMeta,
+          previousFilesByPath,
           previousReleaseSha: previous.releaseSha,
           retryDelaysMs,
           sleepImpl,

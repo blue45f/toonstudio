@@ -29,6 +29,7 @@ import {
 } from "./engagement-model";
 import { useEngagement, useEngagementHydrated } from "./engagement-store";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
@@ -485,7 +486,19 @@ export function CreatorGrowthLabPage() {
         </nav>
       </header>
 
-      <div className="mt-8">
+      <SurfaceTelemetryAudioHud
+        testId="creator-growth-telemetry-hud"
+        title="성장 실험 상태 분포"
+        summaryBadge={`전체 ${experiments.length}건 · 표시 ${visibleExperiments.length}건`}
+        className="mt-5"
+        segments={[
+          { id: "running", label: "진행 중", value: experiments.filter((e) => e.status === "running").length, unit: "건", tone: "good" },
+          { id: "completed", label: "종료", value: experiments.filter((e) => e.status === "completed").length, unit: "건", tone: "accent" },
+          { id: "pending", label: "초안·정지", value: experiments.filter((e) => e.status === "draft" || e.status === "paused").length, unit: "건", tone: "cool" },
+        ]}
+      />
+
+      <div className="mt-6">
         <ProjectGrowthDashboard experiments={experiments} />
       </div>
 

@@ -45,6 +45,7 @@ import {
   relaxSubwayImpossibleTravelDelays,
 } from "./story-subway-geodesic-world-atlas";
 import { StorySubwayCurtainDropToolbar } from "./StorySubwayCurtainDropToolbar";
+import { StorySubwayTrackGapToolbar } from "./StorySubwayTrackGapToolbar";
 import "./story-beat-story-atelier.css";
 
 export interface PlotrDualSubwayTimelineViewProps {
@@ -572,6 +573,13 @@ export function PlotrDualSubwayTimelineView({
             </div>
           </div>
           <StorySubwayCurtainDropToolbar
+            document={document}
+            onChange={(next, feedbackKo) => {
+              onChange(next);
+              setCanvasFeedback(feedbackKo);
+            }}
+          />
+          <StorySubwayTrackGapToolbar
             document={document}
             onChange={(next, feedbackKo) => {
               onChange(next);

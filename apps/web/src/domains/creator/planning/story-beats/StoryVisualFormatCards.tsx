@@ -25,6 +25,10 @@ import {
   exportPlatformUploadSlicePlanJson,
   planPlatformUploadSlicesAndBudget,
 } from "./story-format-platform-upload-slice-planner";
+import {
+  exportFormatDwellMonetizationJson,
+  planFormatDwellAndBreathingSlots,
+} from "./story-format-reading-dwell-slot-planner";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 
 function FormatAspectMiniatureSvg({
@@ -110,6 +114,10 @@ export function StoryVisualFormatCards({
     () => planCoverTitleTypographySafezone(activeFormat, "신작 대표 타이틀 로고"),
     [activeFormat],
   );
+  const dwellPlan = useMemo(
+    () => planFormatDwellAndBreathingSlots(activeFormat, 8),
+    [activeFormat],
+  );
   return (
     <div className="space-y-3">
       <div
@@ -158,8 +166,26 @@ export function StoryVisualFormatCards({
           <span data-testid="story-cover-title-safezone-badge" className="font-semibold text-fg-2">
             {titleSafezone.summaryKo}
           </span>
+          <span data-testid="story-format-dwell-plan-badge" className="font-semibold text-fg-2">
+            {dwellPlan.summaryKo}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="story-export-dwell-plan-json-btn"
+            onClick={() =>
+              triggerStoryTextDownload(
+                `format-dwell-slots-${activeFormat}.dwell-plan.json`,
+                exportFormatDwellMonetizationJson(activeFormat, 8),
+                "application/json;charset=utf-8",
+              )
+            }
+            className="plotr-btn-tactile inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>체류 호흡 슬롯(.json)</span>
+          </button>
           <button
             type="button"
             data-testid="story-export-aspect-reticle-svg-btn"

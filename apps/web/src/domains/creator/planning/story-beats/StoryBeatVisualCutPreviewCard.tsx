@@ -12,6 +12,7 @@ import {
   PLOTR_EXPRESSION_LOCK_META,
   type PlotrCharacterBibleProfile,
 } from "./story-beat-character-sheet-model";
+import { StoryCutArmatureGuideBar } from "./StoryCutArmatureGuideBar";
 import {
   CameraFramingVisualCards,
   LightingMoodVisualCards,
@@ -600,6 +601,7 @@ export function PlotrVisualCutPreviewCard({
             onSelect={(id) => onChangeLightingMood(cut.id, id)}
           />
         </div>
+        <StoryCutArmatureGuideBar cut={cut} />
       </div>
     </div>
   );

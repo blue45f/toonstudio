@@ -30,6 +30,7 @@ import {
   type EnvironmentFilter,
 } from "./environment-guide-csv";
 import { CapabilityGrid, PwaStatusPanel } from "./EnvironmentStatus";
+import { GrowthIpVisualHeroStrip } from "./GrowthIpVisualHeroStrip";
 import { requestPwaInstallMessage, usePwaInstallSnapshot } from "./pwa-status";
 
 const bi = <T,>(ko: T, en: T): T =>
@@ -111,6 +112,10 @@ export function CreatorEnvironmentGuidePage() {
           </div>
         </div>
       </header>
+
+      <div className="mt-6">
+        <GrowthIpVisualHeroStrip variant="environment" />
+      </div>
 
       <p role="status" className={notice ? "mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm leading-6 text-fg-2" : "sr-only"}>{notice ?? ""}</p>
 

@@ -19,6 +19,11 @@ import {
   weaveDramaticIronySubtextIntoPremise,
 } from "./story-premise-subtext-irony-hook-composer";
 import {
+  auditPremiseTickingClockStakes,
+  exportTickingClockStakesJson,
+  injectTickingClockStakesIntoPremise,
+} from "./story-premise-ticking-clock-stakes-architect";
+import {
   auditOneLinePremiseKishotenketsu,
   exportPremiseKishotenketsuBlueprintJson,
   sharpenOneLinePremiseWithTwist,
@@ -70,6 +75,10 @@ export function PlotrIdeaToWebtoonBar({
   );
   const subtextIrony = useMemo(
     () => auditPremiseDramaticIronySubtext(ideaInput),
+    [ideaInput],
+  );
+  const tickingClock = useMemo(
+    () => auditPremiseTickingClockStakes(ideaInput),
     [ideaInput],
   );
 
@@ -149,8 +158,41 @@ export function PlotrIdeaToWebtoonBar({
           <span data-testid="plotr-subtext-irony-badge" className="font-semibold text-fg-2">
             {subtextIrony.summaryKo}
           </span>
+          <span data-testid="plotr-ticking-clock-badge" className="font-semibold text-fg-2">
+            {tickingClock.summaryKo}
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="plotr-inject-ticking-clock-btn"
+            disabled={busy}
+            onClick={() => {
+              const injected = injectTickingClockStakesIntoPremise(ideaInput);
+              setIdeaInput(injected.escalatedPremise);
+              if (activePresetId) setActivePresetId(null);
+            }}
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
+          >
+            <Flame className="size-3.5 text-accent" aria-hidden="true" />
+            <span>시한·상실 대가 보강</span>
+          </button>
+          <button
+            type="button"
+            data-testid="plotr-export-ticking-clock-json-btn"
+            disabled={!ideaInput.trim()}
+            onClick={() =>
+              triggerStoryTextDownload(
+                "premise-ticking-clock.stakes-blueprint.json",
+                exportTickingClockStakesJson(ideaInput),
+                "application/json;charset=utf-8",
+              )
+            }
+            className={`${BTN} border-line bg-panel text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Download className="size-3.5 text-accent" aria-hidden="true" />
+            <span>시한·대가표(.json)</span>
+          </button>
           <button
             type="button"
             data-testid="plotr-sharpen-kishotenketsu-btn"

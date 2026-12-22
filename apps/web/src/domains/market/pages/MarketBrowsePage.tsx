@@ -64,6 +64,7 @@ import {
   parseMarketBrowseDisplaySortParam,
 } from "./market-browse-csv";
 
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { ListTemplate } from "@/shared/components/layout/ListTemplate";
@@ -252,66 +253,23 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   };
 
   const resetFilters = useCallback(() => {
-    cancelPendingSearchCommit();
-    setDraftSearch("");
-    patchParams({
-      q: null,
-      tag: null,
-      publisher: null,
-      kind: null,
-      license: null,
-      sort: null,
-      containsAi: null,
-      engine: null,
-      commercial: null,
-      origin: null,
-      exclude: null,
-      hideAcquired: null,
-      displaySort: null,
-    });
+    cancelPendingSearchCommit(); setDraftSearch("");
+    patchParams({ q: null, tag: null, publisher: null, kind: null, license: null, sort: null, containsAi: null, engine: null, commercial: null, origin: null, exclude: null, hideAcquired: null, displaySort: null });
   }, [cancelPendingSearchCommit, patchParams, setDraftSearch]);
 
-  const applySentenceFilters = useCallback((patch: Readonly<Record<string, string | null>>) => {
-    cancelPendingSearchCommit();
-    patchParams({ ...patch });
-  }, [cancelPendingSearchCommit, patchParams]);
+  const applySentenceFilters = useCallback((patch: Readonly<Record<string, string | null>>) => { cancelPendingSearchCommit(); patchParams({ ...patch }); }, [cancelPendingSearchCommit, patchParams]);
 
   const applyPresetSearch = useCallback((rawSearch: string) => {
     cancelPendingSearchCommit();
     const next = new URLSearchParams(rawSearch.startsWith("?") ? rawSearch.slice(1) : rawSearch);
     const currentLayout = searchParamsRef.current.get("layout");
     if (currentLayout === "list" || currentLayout === "grid") next.set("layout", currentLayout);
-    searchParamsRef.current = next;
-    setDraftSearch(next.get("q") ?? "");
+    searchParamsRef.current = next; setDraftSearch(next.get("q") ?? "");
     setSearchParams(next, { replace: true, preventScrollReset: true });
   }, [cancelPendingSearchCommit, setSearchParams, setDraftSearch]);
 
-  const hasActiveFilters = Boolean(
-    query.search ||
-      query.tag ||
-      query.publisher ||
-      activeKind ||
-      activeLicense ||
-      query.containsAi !== undefined ||
-      query.engine ||
-      query.commercial !== undefined ||
-      query.origin ||
-      (query.excludeTerms && query.excludeTerms.length > 0) ||
-      query.hideAcquired,
-  );
-
-  const activeFilterCount = [
-    activeKind,
-    activeLicense,
-    query.tag,
-    query.publisher,
-    query.containsAi !== undefined,
-    query.engine,
-    query.commercial !== undefined,
-    query.origin,
-    Boolean(query.excludeTerms && query.excludeTerms.length > 0),
-    query.hideAcquired === true,
-  ].filter(Boolean).length;
+  const hasActiveFilters = Boolean(query.search || query.tag || query.publisher || activeKind || activeLicense || query.containsAi !== undefined || query.engine || query.commercial !== undefined || query.origin || (query.excludeTerms && query.excludeTerms.length > 0) || query.hideAcquired);
+  const activeFilterCount = [activeKind, activeLicense, query.tag, query.publisher, query.containsAi !== undefined, query.engine, query.commercial !== undefined, query.origin, Boolean(query.excludeTerms && query.excludeTerms.length > 0), query.hideAcquired === true].filter(Boolean).length;
 
   const filteredItems = filterVisibleMarketResources(page.items, {
     excludeTerms: query.excludeTerms,
@@ -490,6 +448,20 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       ) : null}
 
       <Container size="wide" className="py-3 sm:py-6">
+        {!embedded && !hasInvalidQuery ? (
+          <SurfaceTelemetryAudioHud
+            testId="market-browse-telemetry-hud"
+            locale={isKo ? "ko" : "en"}
+            title={t("탐색 소재 무료·상업·보유 분포", "Browse materials free, commercial & acquired mix")}
+            summaryBadge={t(`표시 ${visibleItems.length}건 · 필터 ${activeFilterCount}개`, `${visibleItems.length} shown · ${activeFilterCount} filters`)}
+            className="mb-4"
+            segments={[
+              { id: "free", label: t("무료·CC", "Free / CC"), value: visibleItems.filter((r) => (r.catalog?.priceKrw ?? 0) === 0).length, tone: "good" },
+              { id: "paid", label: t("유료 라이선스", "Paid license"), value: visibleItems.filter((r) => (r.catalog?.priceKrw ?? 0) > 0).length, tone: "accent" },
+              { id: "owned", label: t("보유 소재", "Acquired"), value: visibleItems.filter((r) => isAcquired(r.id)).length, tone: "cool" },
+            ]}
+          />
+        ) : null}
         {compareCount > 0 ? (
           <div
             data-market-compare-tray-banner="true"

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { StudioEcosystemService } from "./studio-ecosystem.service";
 
-describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
+describe("StudioEcosystemService skill router (SKR4+ v6.3)", () => {
   const actor = "user-router-tester";
 
   it("자모·초성·한영 연쇄 오타 복구, 방향성 전환 부정, 병렬 웨이브 실행 DAG를 합성한다", () => {
@@ -252,7 +252,7 @@ describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
       },
       actor,
     );
-    expect(checklist.engine).toContain("SKR4+ v6.2");
+    expect(checklist.engine).toContain("SKR4+ v6.3");
     expect(checklist.envelopeFormatDetected).toBe("markdown-checklist");
     expect(checklist.completedTasksDetected.length).toBe(1);
     expect(checklist.skills.some((s) => s.name === "postgres-drizzle-migrations")).toBe(false);
@@ -716,5 +716,59 @@ describe("StudioEcosystemService skill router (SKR4+ v6.2)", () => {
     );
     expect(sentryEventJson.envelopeFormatDetected).toBe("sentry-crashlytics-event-json");
     expect(sentryEventJson.inlineFilesDetected).toContain("client/src/gpu/device-recovery.ts");
+
+    const k8sEventsLog = service.routeStudioSkills(
+      {
+        query: [
+          "NAME                          READY   STATUS             RESTARTS   AGE",
+          "studio-sync-worker-7c9f8d-2k  0/1     CrashLoopBackOff   5          9m",
+          "Events:",
+          "  Warning  BackOff  12s  kubelet  SQLite WASM OPFS offline durability lock failure in client/src/storage/opfs-sync.ts",
+        ].join("\n"),
+        topK: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(k8sEventsLog.envelopeFormatDetected).toBe("kubernetes-kubectl-events-log");
+    expect(k8sEventsLog.inlineFilesDetected).toContain("client/src/storage/opfs-sync.ts");
+
+    const terraformIacLog = service.routeStudioSkills(
+      {
+        query: [
+          "│ Error: Invalid PostgreSQL Row-Level Security policy expression in Drizzle migration",
+          "│   on infra/postgres_rls.tf line 28, in resource \"postgresql_policy\" \"tenant_isolation\":",
+        ].join("\n"),
+        topK: 3,
+        maxParallelAgents: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(terraformIacLog.envelopeFormatDetected).toBe("terraform-iac-plan-log");
+    expect(terraformIacLog.inlineFilesDetected).toContain("infra/postgres_rls.tf");
+
+    const cappedAudit = service.routeStudioSkills(
+      {
+        query: "코드는 수정하지 말고 레드팀 적대적 검증, 서비스 완성도 게이트, 플레이라이트 접근성 감사만 수행해줘",
+        topK: 3,
+        maxParallelAgents: 2,
+        includePlan: true,
+      },
+      actor,
+    );
+    expect(cappedAudit.activationBundle?.realizedSaveSec).toBeGreaterThan(0);
+    expect(cappedAudit.activationBundle?.idleWorkerSlotSec).toBeGreaterThan(0);
+    expect(
+      (cappedAudit.activationBundle?.estimatedWallClockSec ?? 0) +
+        (cappedAudit.activationBundle?.realizedSaveSec ?? 0),
+    ).toBe(cappedAudit.activationBundle?.estimatedSequentialSec);
+    expect(
+      (cappedAudit.activationBundle?.estimatedSequentialSec ?? 0) +
+        (cappedAudit.activationBundle?.idleWorkerSlotSec ?? 0),
+    ).toBe(
+      (cappedAudit.activationBundle?.maxConcurrency ?? 0) *
+        (cappedAudit.activationBundle?.estimatedWallClockSec ?? 0),
+    );
   });
 });

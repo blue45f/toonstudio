@@ -18,6 +18,7 @@ import type { Title } from "@/shared/lib/types";
 
 import { MiniPoster } from "@/shared/components/rank-row";
 import { ONBOARDING_GENRES } from "@/shared/components/recommend-view-types";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { PageIntro } from "@/shared/components/page-intro";
@@ -104,12 +105,7 @@ export function TasteOnboardingPage() {
   const [selectedFormat, setSelectedFormat] = useState<TasteFormat>(existing?.format ?? "all");
   const [selectedStatus, setSelectedStatus] = useState<TasteStatus>(existing?.status ?? "all");
   const [avoidTags, setAvoidTags] = useState<string[]>([...(existing?.avoidTags ?? [])]);
-  const [contentIntensity, setContentIntensity] = useState<ContentIntensity>(
-    existing?.contentIntensity ?? "balanced",
-  );
-  // 복원이 끝나면 저장돼 있던 취향을 폼에 반영한다. 단, 사용자가 이미 손댄 뒤에는
-  // 복원값으로 되돌리지 않는다. 이 동기화가 없으면 재방문자가 기본값 폼을 그대로
-  // 완료해 저장된 취향이 조용히 사라진다.
+  const [contentIntensity, setContentIntensity] = useState<ContentIntensity>(existing?.contentIntensity ?? "balanced");
   const formTouchedRef = useRef(false);
   useEffect(() => {
     if (!hydrated || formTouchedRef.current || !existing) return;
@@ -323,8 +319,19 @@ export function TasteOnboardingPage() {
           </ol>
           <span className="shrink-0 font-semibold text-fg-3">{step}/4단계</span>
         </div>
-        <div className="mt-4">
+        <div className="mt-4 space-y-3">
           <TasteSpectrumBar genres={selectedGenres} />
+          <SurfaceTelemetryAudioHud
+            testId="taste-onboarding-telemetry-hud"
+            title="취향 스펙트럼 구성 현황"
+            summaryBadge={`${step}/4단계 · ${intensityLabel}`}
+            segments={[
+              { id: "genres", label: "선호 장르", value: selectedGenres.length, unit: "개", tone: "good" },
+              { id: "codes", label: "전개 코드", value: selectedCodes.length, unit: "개", tone: "accent" },
+              { id: "titles", label: "선택 작품", value: selectedTitles.length, unit: "편", tone: "cool" },
+              { id: "avoid", label: "회피 태그", value: avoidTags.length, unit: "개", tone: avoidTags.length > 0 ? "warn" : "muted" },
+            ]}
+          />
         </div>
 
         {step === 1 ? (

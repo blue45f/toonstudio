@@ -1,48 +1,76 @@
-/* 첫 화면 단순 HUD: 공간이 화면을 채우고, 도구는 아래 한 줄(말하기·몸짓·초대·⋯)만 */
+/* 첫 화면 아틀리에 플로팅 도크: 공간이 화면을 채우고, 하단 알약 도크에서 핵심 액션에 즉시 닿는다 */
 .space-calm-dock {
   position: relative;
   display: flex;
+  align-items: center;
   gap: 4px;
   width: max-content;
+  max-width: calc(100vw - 16px);
   margin-inline: auto;
-  padding: 4px;
-  border: 1px solid var(--space-border);
-  border-radius: 8px;
-  background: var(--space-surface-solid, var(--color-card));
+  padding: 5px;
+  border: 1px solid color-mix(in oklch, var(--color-line-strong, var(--space-border)) 78%, var(--color-accent) 22%);
+  border-radius: 18px;
+  background: color-mix(in oklch, var(--space-surface-solid, var(--color-card)) 96%, var(--color-raised) 4%);
   box-shadow: var(--space-shadow);
   pointer-events: auto;
+  word-break: keep-all;
 }
+
 .space-calm-dock__slot {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  min-width: 56px;
+  gap: 3px;
+  min-width: 54px;
   min-height: 48px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 8px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 13px;
   background: transparent;
   color: var(--color-fg);
-  font-size: 12px;
+  font: 600 11.5px/1.1 var(--font-sans);
+  white-space: nowrap;
   cursor: pointer;
 }
-.space-calm-dock__slot:hover,
-.space-calm-dock__slot[aria-expanded="true"] { background: var(--color-accent-soft); }
-.space-calm-dock__slot:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.space-calm-dock__slot--more {
+  min-width: 48px;
+  padding-inline: 8px;
+}
+
+.space-calm-dock__slot:hover {
+  background: color-mix(in oklch, var(--color-accent-soft) 68%, transparent);
+}
+
+.space-calm-dock__slot[aria-expanded="true"],
+.space-calm-dock__slot[aria-pressed="true"] {
+  border-color: color-mix(in oklch, var(--color-accent) 55%, transparent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.space-calm-dock__slot:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .space-calm-dock__gestures {
   position: absolute;
-  bottom: calc(100% + 8px);
+  bottom: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%);
-  padding: 4px;
+  padding: 6px;
   border: 1px solid var(--space-border);
-  border-radius: 8px;
+  border-radius: 16px;
   background: var(--space-surface-solid, var(--color-card));
   box-shadow: var(--space-shadow);
 }
-[data-space-hud="calm"] .studio-office2d-pipeline { display: none; }
+
+[data-space-hud="calm"] .studio-office2d-pipeline {
+  display: none;
+}
+
 .space-tap-hint {
   display: grid;
   place-items: center;
@@ -51,16 +79,58 @@
   margin-top: 8px;
   padding: 4px;
   border: 1px solid var(--space-border);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--space-surface-solid, var(--color-card));
   color: var(--color-accent);
   box-shadow: var(--space-shadow);
   cursor: pointer;
   pointer-events: auto;
 }
-.space-tap-hint:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.space-tap-hint__ripple { opacity: .45; transform-origin: 40px 60px; }
-@media (prefers-reduced-motion: no-preference) {
-  .space-tap-hint__ripple { animation: space-tap-ripple 1.2s ease-out 4; }
+
+.space-tap-hint:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
-@keyframes space-tap-ripple { from { transform: scale(.4); opacity: .8; } to { transform: scale(1); opacity: 0; } }
+
+.space-tap-hint__ripple {
+  opacity: 0.45;
+  transform-origin: 40px 60px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .space-calm-dock__slot {
+    transition:
+      background-color 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease,
+      transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .space-calm-dock__slot:active {
+    transform: scale(0.95);
+  }
+  .space-tap-hint__ripple {
+    animation: space-tap-ripple 1.2s ease-out 4;
+  }
+}
+
+@keyframes space-tap-ripple {
+  from {
+    transform: scale(0.4);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .space-calm-dock,
+  .space-calm-dock__gestures {
+    border: 2px solid CanvasText;
+  }
+  .space-calm-dock__slot[aria-expanded="true"],
+  .space-calm-dock__slot[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}

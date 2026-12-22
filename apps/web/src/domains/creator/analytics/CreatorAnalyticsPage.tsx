@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { SectionArt } from "@/shared/components/section-art";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -18,6 +19,7 @@ import "./analytics.css";
 import "./creator-analytics-i18n";
 import { buildAnalyticsCsv } from "./creator-analytics-csv";
 import { AnalyticsPanel } from "./AnalyticsPanel";
+import { AnalyticsVisualOverviewStrip } from "./AnalyticsVisualOverviewStrip";
 import { AnalyticsNextActions, AnalyticsSampleBanner, type AnalyticsSampleReason } from "./AnalyticsGuides";
 import type {
   CreatorAnalyticsPeriod,
@@ -300,6 +302,10 @@ export function CreatorAnalyticsPage() {
         </Container>
       </section>
 
+      <Container size="wide" className="pt-6 sm:pt-8">
+        <AnalyticsVisualOverviewStrip />
+      </Container>
+
       <Container size="wide" className="py-6 sm:py-10">
         {!displayed && loading ? (
           <AnalyticsSkeleton label={t("creatorAnalytics.loading", "애널리틱스를 불러오는 중…")} />
@@ -381,6 +387,19 @@ export function CreatorAnalyticsPage() {
                 {bt("연결이 불안정해 마지막으로 불러온 지표를 보여 주고 있어요.", "The connection is unstable, so the last loaded metrics are shown.")}
               </p>
             ) : null}
+
+            <SurfaceTelemetryAudioHud
+              testId="creator-analytics-telemetry-hud"
+              audioButtonTestId="creator-analytics-telemetry-audio-btn"
+              locale={lang.startsWith("ko") ? "ko" : "en"}
+              title={bt("시리즈 성과 데이터 커버리지", "Series analytics coverage")}
+              summaryBadge={sample ? bt("예시 모드", "Sample mode") : payload.period.toUpperCase()}
+              segments={[
+                { id: "episodes", label: bt("집계 회차", "Episodes"), value: payload.episodes?.length ?? 0, tone: "good" },
+                { id: "retention", label: bt("리텐션 구간", "Retention points"), value: payload.retention?.length ?? 0, tone: "accent" },
+                { id: "traffic", label: bt("유입 채널", "Traffic channels"), value: payload.trafficSources?.length ?? 0, tone: "cool" },
+              ]}
+            />
 
             <div
               data-testid="creator-analytics-visual-funnel"

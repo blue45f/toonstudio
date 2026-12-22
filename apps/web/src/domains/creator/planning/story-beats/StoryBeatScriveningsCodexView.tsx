@@ -55,6 +55,7 @@ import {
   analyzeScriveningsStylometryAndEchoes,
   diversifyScriveningsProximityEchoes,
 } from "./story-scrivenings-stylometry-cliche";
+import { StoryScriveningsInMediasResToolbar } from "./StoryScriveningsInMediasResToolbar";
 import { StoryScriveningsMruToolbar } from "./StoryScriveningsMruToolbar";
 import "./story-beat-story-atelier.css";
 
@@ -611,6 +612,16 @@ export function PlotrScriveningsCodexView({
                 </button>
               </div>
               <StoryScriveningsMruToolbar
+                scenes={scenes}
+                snapshots={snapshots}
+                onApply={(patch) => {
+                  setUndoScenes(scenes);
+                  onChange({ scenes: patch.scenes, snapshots: patch.snapshots });
+                  setDraftComposite(null);
+                  setStatusMessage(patch.messageKo);
+                }}
+              />
+              <StoryScriveningsInMediasResToolbar
                 scenes={scenes}
                 snapshots={snapshots}
                 onApply={(patch) => {

@@ -14,6 +14,7 @@ import { LegalRelatedDocs } from "./LegalDocTools";
 import "./legal-scene.css";
 
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { PageShell } from "@/shared/components/layout/PageShell";
 
@@ -124,6 +125,20 @@ export function AccessibilityPage() {
           action={{ label: copy.feedback, to: "/feedback?type=bug&tag=accessibility", icon: MessageSquarePlus }}
           more={more}
           moreLabel={bi("더보기", "More")}
+        />
+
+        <SurfaceTelemetryAudioHud
+          className="mb-4"
+          testId="accessibility-telemetry-hud"
+          audioButtonTestId="accessibility-telemetry-audio-btn"
+          locale={locale}
+          title={bi("접근성 지원 원칙 분포", "Accessibility support principles")}
+          summaryBadge={normalizedQuery ? bi("원칙 필터 활성", "Filter active") : bi("전체 6대 원칙", "6 core pillars")}
+          segments={[
+            { id: "matched", label: bi("일치 원칙", "Matched pillars"), value: indexedItems.length, tone: "good" },
+            { id: "total", label: bi("전체 원칙", "Total pillars"), value: copy.items.length, tone: "accent" },
+            { id: "filter", label: bi("검색 필터", "Query filter"), value: normalizedQuery ? 1 : 0, tone: "cool" },
+          ]}
         />
 
         <AccessibilityLab />

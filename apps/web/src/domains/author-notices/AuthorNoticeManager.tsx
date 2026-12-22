@@ -9,7 +9,8 @@
 import { Megaphone, Pencil, Plus, Send, Trash2, Undo2 } from "lucide-react";
 import { useState } from "react";
 
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { HiatusReturnKitPanel, type ReturnRecapSource } from "./HiatusReturnKitPanel";
 import { validateAuthorNoticeDraft } from "./author-notice-model";
@@ -42,6 +43,7 @@ export function AuthorNoticeManager({
   recapByWorkId,
 }: AuthorNoticeManagerProps) {
   const t = useBilingual("author-notices");
+  const locale = getCurrentUiLocale();
   const hydrated = useAuthorNoticesHydrated();
   const notices = useAuthorNoticeStore((state) => state.notices);
   const createNotice = useAuthorNoticeStore((state) => state.createNotice);
@@ -59,6 +61,11 @@ export function AuthorNoticeManager({
   const myNotices = notices.filter(
     (item) => item.ownerId === actorId && item.authorName.trim() === authorName.trim(),
   );
+  const publishedCount = myNotices.filter((item) => item.status === "published").length;
+  const draftCount = myNotices.length - publishedCount;
+  const hiatusOrScheduleCount = myNotices.filter(
+    (item) => item.kind === "hiatus" || item.kind === "schedule",
+  ).length;
 
   const kindLabel = (value: AuthorNoticeKind): string => {
     switch (value) {
@@ -168,14 +175,28 @@ export function AuthorNoticeManager({
   };
 
   const inputClass =
-    "w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg outline-none transition placeholder:text-fg-3 focus:border-accent focus:ring-2 focus:ring-accent/25";
+    "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm text-fg outline-none transition placeholder:text-fg-3 focus:border-accent focus:ring-2 focus:ring-accent/25";
 
   return (
     <section aria-label={t("작가 공지 관리", "Manage author notices")} className={className}>
-      <h2 className="flex items-center gap-1.5 text-sm font-bold text-fg">
+      <h2 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
         <Megaphone size={15} className="text-accent" aria-hidden />
         {t("작가 공지", "Author notices")}
       </h2>
+
+      <SurfaceTelemetryAudioHud
+        className="mt-3"
+        testId="author-notices-telemetry-hud"
+        audioButtonTestId="author-notices-telemetry-audio-btn"
+        locale={locale === "en" ? "en" : "ko"}
+        title={t("작가 공지 운영 현황", "Author notice distribution")}
+        summaryBadge={t(`${works.length}개 작품`, `${works.length} works`)}
+        segments={[
+          { id: "published", label: t("게시 중", "Published"), value: publishedCount, tone: "good" },
+          { id: "draft", label: t("초안", "Drafts"), value: draftCount, tone: "accent" },
+          { id: "schedule", label: t("휴재·일정", "Schedule alerts"), value: hiatusOrScheduleCount, tone: hiatusOrScheduleCount > 0 ? "warn" : "cool" },
+        ]}
+      />
 
       {!hydrated ? (
         <p className="mt-3 text-sm text-fg-3">{t("공지를 불러오는 중이에요…", "Loading notices…")}</p>
@@ -232,7 +253,7 @@ export function AuthorNoticeManager({
               <textarea
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
-                rows={5}
+                rows={4}
                 placeholder={t("독자에게 전할 내용을 적어 주세요.", "Write what readers should know.")}
                 className={inputClass}
               />
@@ -241,7 +262,7 @@ export function AuthorNoticeManager({
               <button
                 type="button"
                 onClick={handleSubmit}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-2"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent transition hover:bg-accent-2"
               >
                 <Plus size={14} aria-hidden />
                 {editingId
@@ -252,7 +273,7 @@ export function AuthorNoticeManager({
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg-2 transition hover:bg-panel"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-fg-2 transition hover:bg-panel"
                 >
                   {t("수정 취소", "Cancel editing")}
                 </button>
@@ -276,10 +297,10 @@ export function AuthorNoticeManager({
           />
 
           {myNotices.length === 0 ? (
-            <p className="mt-3 rounded-2xl border border-dashed border-line bg-card/40 p-6 text-center text-sm text-fg-3">
+            <p className="mt-3 rounded-2xl border border-dashed border-line bg-card/40 p-6 text-center text-sm text-fg-3 [word-break:keep-all]">
               {t(
-                "아직 쓴 공지가 없어요. 휴재·일정 변경처럼 독자가 알아야 할 소식을 위에서 적어 보세요.",
-                "No notices yet. Write news readers should know, like a hiatus or a schedule change.",
+                "아직 쓴 공지가 없어요. 휴재·일정 변경 소식을 위에서 작성해 보세요.",
+                "No notices yet. Draft hiatus or schedule updates above.",
               )}
             </p>
           ) : (
@@ -313,7 +334,7 @@ export function AuthorNoticeManager({
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(item)}
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent transition hover:bg-accent/10"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-accent transition hover:bg-accent/10"
                       >
                         {item.status === "published" ? (
                           <>
@@ -330,7 +351,7 @@ export function AuthorNoticeManager({
                       <button
                         type="button"
                         onClick={() => handleEdit(item)}
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-fg-2 transition hover:bg-panel"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-fg-2 transition hover:bg-panel"
                       >
                         <Pencil size={12} aria-hidden />
                         {t("수정", "Edit")}
@@ -338,7 +359,7 @@ export function AuthorNoticeManager({
                       <button
                         type="button"
                         onClick={() => handleDelete(item)}
-                        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-danger transition hover:bg-danger/10"
+                        className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-danger transition hover:bg-danger/10"
                       >
                         <Trash2 size={12} aria-hidden />
                         {t("삭제", "Delete")}

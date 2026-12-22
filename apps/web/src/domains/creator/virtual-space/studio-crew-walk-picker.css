@@ -1,9 +1,119 @@
-/* 걷는 초상화 격자: 칸 비율 = 시트 칸 128×192 */
+/* 걷는 초상화 격자 + 선택 캐릭터 헤더 + 4방향 보행 미리보기 + 직군 필터 */
+.crew-walk-picker-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  word-break: keep-all;
+}
+
+.crew-walk-picker__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.crew-walk-picker__active {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.crew-walk-picker__active-kicker {
+  color: var(--color-fg-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.crew-walk-picker__active-name {
+  color: var(--color-fg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.crew-walk-picker__facings {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.crew-walk-picker__facing-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--space-border, var(--color-line));
+  border-radius: 10px;
+  background: var(--color-card);
+  color: var(--color-fg-2);
+  font: 700 13px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.crew-walk-picker__facing-btn[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.crew-walk-picker__facing-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.crew-walk-picker__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.crew-walk-picker__filter-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 11px;
+  border: 1px solid var(--space-border, var(--color-line));
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-fg-2);
+  font: 600 11.5px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.crew-walk-picker__filter-chip[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.crew-walk-picker__filter-chip:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .crew-walk-picker {
+  --crew-walk-row-y: 0%;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
   gap: 6px;
 }
+
+.crew-walk-picker[data-facing-row="1"] {
+  --crew-walk-row-y: 33.333%;
+}
+
+.crew-walk-picker[data-facing-row="2"] {
+  --crew-walk-row-y: 66.667%;
+}
+
+.crew-walk-picker[data-facing-row="3"] {
+  --crew-walk-row-y: 100%;
+}
+
 .crew-walk-picker__tile {
   position: relative;
   min-width: 44px;
@@ -11,29 +121,79 @@
   aspect-ratio: 2 / 3;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--space-border, var(--color-border));
-  border-radius: 8px;
+  border: 1px solid var(--space-border, var(--color-line));
+  border-radius: 10px;
   background: var(--color-card);
   cursor: pointer;
 }
-.crew-walk-picker__tile[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 2px var(--color-accent); }
-.crew-walk-picker__tile:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.crew-walk-picker__tile:hover {
+  border-color: var(--color-line-strong);
+}
+
+.crew-walk-picker__tile[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: color-mix(in oklch, var(--color-accent-soft) 42%, var(--color-card));
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.crew-walk-picker__tile:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .crew-walk-picker__sprite {
   position: absolute;
   inset: 0;
   background-repeat: no-repeat;
   background-size: 900% 400%;
-  background-position: 0 0;
+  background-position: 0 var(--crew-walk-row-y);
 }
+
 /* 열면 몇 바퀴 걷고 멈춘다. 가리키거나 초점이 오면 다시 걷는다. 동작 줄이기 설정이면 정지 그림만. */
 @media (prefers-reduced-motion: no-preference) {
-  .crew-walk-picker__sprite { animation: crew-walk-cycle .66s steps(8) 8; }
+  .crew-walk-picker__tile {
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 140ms ease;
+  }
+  .crew-walk-picker__tile:active {
+    transform: scale(0.96);
+  }
+  .crew-walk-picker__sprite {
+    animation: crew-walk-cycle 0.66s steps(8) 8;
+  }
   .crew-walk-picker__tile:hover .crew-walk-picker__sprite,
-  .crew-walk-picker__tile:focus-visible .crew-walk-picker__sprite { animation-iteration-count: infinite; }
-  .crew-walk-picker__tile[data-stepping] .crew-walk-picker__sprite { animation: crew-walk-step .66s steps(8) 1; }
+  .crew-walk-picker__tile:focus-visible .crew-walk-picker__sprite {
+    animation-iteration-count: infinite;
+  }
+  .crew-walk-picker__tile[data-stepping] .crew-walk-picker__sprite {
+    animation: crew-walk-step 0.66s steps(8) 1;
+  }
 }
-@keyframes crew-walk-cycle { from { background-position: 12.5% 0; } to { background-position: 112.5% 0; } }
+
+@keyframes crew-walk-cycle {
+  from {
+    background-position: 12.5% var(--crew-walk-row-y);
+  }
+  to {
+    background-position: 112.5% var(--crew-walk-row-y);
+  }
+}
+
 @keyframes crew-walk-step {
-  from { background-position: 12.5% 0; transform: translateY(0); }
-  to { background-position: 112.5% 0; transform: translateY(4px); }
+  from {
+    background-position: 12.5% var(--crew-walk-row-y);
+    transform: translateY(0);
+  }
+  to {
+    background-position: 112.5% var(--crew-walk-row-y);
+    transform: translateY(4px);
+  }
+}
+
+@media (forced-colors: active) {
+  .crew-walk-picker__tile[aria-pressed="true"],
+  .crew-walk-picker__facing-btn[aria-pressed="true"],
+  .crew-walk-picker__filter-chip[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
 }
