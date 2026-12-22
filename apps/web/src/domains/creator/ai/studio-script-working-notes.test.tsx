@@ -72,6 +72,26 @@ describe("작업 메모 줄", () => {
     expect(readScriptNotes(script)).toEqual(["앞머리 유지", "배경은 나중에"]);
   });
 
+  it("배경음악이나 메모, 제목만 적은 줄도 그릴 컷으로 세지 않는다", () => {
+    const script = "제목: 첫눈\n민지가 웃는다.\n- BGM: 잔잔한 피아노\n(메모: 여기서 숨 고르기)\n준호: \"왔어?\"\n3컷: (음악: 멈춤)\n민지가 돌아선다. (BGM: 빗소리)";
+    expect(readScriptCuts(script)).toEqual(["민지가 웃는다.", '준호: "왔어?"', "3컷: (음악: 멈춤)", "민지가 돌아선다. (BGM: 빗소리)"]);
+    expect(readScriptNotes(script)).toEqual(["제목: 첫눈", "- BGM: 잔잔한 피아노", "(메모: 여기서 숨 고르기)"]);
+    expect(director.direct(script).totalCuts).toBe(4);
+  });
+
+  it("배경음악은 어느 컷에서 바뀌는지가 중요하므로 자리와 함께 AI에 보낸다", () => {
+    const script = `제목: 첫눈\n민지가 웃는다.\nBGM: 잔잔한 피아노\n준호: "왔어?"\n※ ${DIRECTION}\n※`;
+    expect(describeAssistScript(script)).toEqual([
+      "현재 대본 초안(한 줄 = 한 컷):",
+      "1. 민지가 웃는다.",
+      '2. 준호: "왔어?"',
+      "작가 메모(컷이 아니에요):",
+      "- (1번 컷 앞) 제목: 첫눈",
+      "- (1번과 2번 컷 사이) BGM: 잔잔한 피아노",
+      `- ${DIRECTION}`,
+    ]);
+  });
+
   it("여러 줄로 온 지시도 메모 한 줄로 만들고, 이미 메모인 글에는 표시를 또 붙이지 않는다", () => {
     expect(toScriptNote(" [빛] 왼쪽에서 비춰요.\n\n그림자는 오른쪽 ")).toBe("※ [빛] 왼쪽에서 비춰요. 그림자는 오른쪽");
     expect(toScriptNote("※ 앞머리 유지")).toBe("※ 앞머리 유지");
@@ -93,13 +113,13 @@ describe("작업 메모 줄", () => {
 });
 
 describe("AI에 보내는 대본", () => {
-  it("메모에는 컷 번호를 붙이지 않고 따로 보낸다", () => {
+  it("메모에는 컷 번호를 붙이지 않고 따로 보내되, 컷 사이에 적었으면 그 자리를 알린다", () => {
     expect(describeAssistScript(`교실.\n※ ${DIRECTION}\n민지: "늦었어."`)).toEqual([
       "현재 대본 초안(한 줄 = 한 컷):",
       "1. 교실.",
       '2. 민지: "늦었어."',
       "작가 메모(컷이 아니에요):",
-      `- ${DIRECTION}`,
+      `- (1번과 2번 컷 사이) ${DIRECTION}`,
     ]);
   });
 
@@ -206,12 +226,14 @@ describe("콘티 화면", () => {
     expect(lines).toHaveLength(4);
   });
 
-  it("메모 줄을 쓰는 법을 대본 칸 아래에 알린다", () => {
+  it("메모 줄과 대사 표기를 쓰는 법을 대본 칸 아래에 알린다", () => {
     render(<Conti />);
     expect(scriptBox().getAttribute("aria-describedby")).toBeTruthy();
     expect(screen.getByText("※로 시작하는 줄은 작업 메모예요. 컷으로 세지 않아요.")).toBeTruthy();
+    expect(screen.getByText(/^‘민지: 안녕\?’, .*‘효과음: 쾅’처럼 적으면/u)).toBeTruthy();
     act(() => useI18n.setState({ lang: "en" }));
     expect(screen.getByText("Lines that start with ※ are working notes. They are not counted as cuts.")).toBeTruthy();
+    expect(screen.getByText(/^Write lines like ‘Mia: Hi!’, .*‘SFX: Bang’ to keep/u)).toBeTruthy();
   });
 
   it("연출표에는 메모를 컷과 나눠 적는다", () => {

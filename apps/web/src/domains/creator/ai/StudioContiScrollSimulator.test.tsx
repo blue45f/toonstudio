@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -64,6 +64,25 @@ describe("375px 모바일 세로 스크롤 콘티 시뮬레이터 & 리듬 코�
 
     fireEvent.click(screen.getByTestId("conti-boost-cliffhanger-btn"));
     expect(screen.getByTestId("current-script").textContent).toContain("세로 여백 클리프행어");
+  });
+
+  it("한 컷에서 대답한 인물도 등장 인물에 넣고, 두 대사를 각각의 말풍선으로 보여 준다", () => {
+    const script = '민지: "어디 가?" 준호: "집에 가."\n민지: "같이 가."\n나레이션: 비가 그쳤다.';
+    render(
+      <StudioContiScrollSimulatorStrip
+        storyboardResult={new StudioAiStoryboardDirector().direct(script)}
+        scriptInput={script}
+        onApplyRefinedScript={vi.fn()}
+      />,
+    );
+    const people = within(screen.getByRole("group", { name: "등장 화자 연속성 필터" }));
+    expect(people.getAllByRole("button").map((button) => button.textContent)).toEqual(["민지(2컷)", "준호(1컷)"]);
+    expect(screen.getByText("“어디 가?”")).toBeTruthy();
+    expect(screen.getByText("“집에 가.”")).toBeTruthy();
+
+    fireEvent.click(people.getByRole("button", { name: /준호/u }));
+    const dimmed = [...screen.getByTestId("conti-mobile-scroll-viewport").querySelectorAll(".opacity-40")];
+    expect(dimmed.map((cut) => /#\d/u.exec(cut.textContent ?? "")?.[0])).toEqual(["#2", "#3"]);
   });
 
   it("StudioStoryboardGridPanel의 세로 연출 리듬 코치가 미지정 페이지에 표준 샷 리듬을 배정하고 되돌린다", () => {

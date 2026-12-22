@@ -9,6 +9,7 @@
 import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import type { CharacterCanonSheet } from "./canon/studio-character-canon";
 import { compileCanonScenePrompt } from "./canon/studio-character-canon-prompt";
+import { stripNoteMark } from "./assist/script-cut-lines";
 import { analyzeStudioAiComicDirectorQuality } from "./studio-ai-comic-director";
 import {
   buildPreviousCutVisualAnchorReference,
@@ -52,7 +53,6 @@ export interface PreviousCutVisualAnchor {
   readonly reference: StudioAiImageReference | null;
 }
 
-const SPEAKER_PREFIX_PATTERN = /^\s*([^\s:：[\]()]{1,20})\s*[:：]/u;
 const MAX_SAFE_DIALOGUE_AREA_CHARS = 180;
 
 function fnv1aHex(value: string): string {
@@ -66,13 +66,6 @@ function fnv1aHex(value: string): string {
 
 function normalizeNameToken(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/gu, "");
-}
-
-function extractPanelSpeaker(item: ScenarioPreviewItem): string | null {
-  const firstLine = item.dialogue.split(/\r?\n/u).find((line) => line.trim().length > 0);
-  if (!firstLine) return null;
-  const match = SPEAKER_PREFIX_PATTERN.exec(firstLine);
-  return match?.[1]?.trim() || null;
 }
 
 function matchCanonForSpeaker(
@@ -129,8 +122,9 @@ export function evaluateComicDirectorPreRenderPlan(input: {
   }
 
   const scriptLines = items.map((item) => {
+    // 빈 줄이나 메모 줄은 컷으로 세지 않으므로, 남겨 두면 뒤 컷의 화자가 한 칸씩 밀린다.
     const trimmed = item.dialogue.trim() || item.summary.trim();
-    return trimmed.replace(/\s*\n+\s*/gu, " / ");
+    return stripNoteMark(trimmed.replace(/\s*\n+\s*/gu, " / ")) || "컷";
   });
   const storyboard = new StudioAiStoryboardDirector();
   const directed = storyboard.direct(scriptLines.join("\n"));
@@ -169,7 +163,7 @@ export function evaluateComicDirectorPreRenderPlan(input: {
       0.48,
       Math.max(0.18, Math.round((0.18 + dialogueTextLen * 0.0022) * 100) / 100),
     );
-    const speaker = cutPlan?.speaker ?? extractPanelSpeaker(item);
+    const speaker = cutPlan?.speaker ?? null;
     const matchedCanon = matchCanonForSpeaker(speaker, item.imagePrompt, canonSheets);
     const canonAlreadyInjected = matchedCanon
       ? item.imagePrompt.includes(`[캐릭터: ${matchedCanon.name}`) ||

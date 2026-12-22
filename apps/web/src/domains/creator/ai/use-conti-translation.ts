@@ -9,9 +9,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { createOpenDocumentState } from "./open-document-state";
+import { readCutLines, type StoryboardCutPlan } from "./studio-ai-storyboard-director";
 
 import type { EasyComicDialogueTranslation } from "../easy-comic/easy-comic-dialogue-translation";
-import type { StoryboardCutPlan } from "./studio-ai-storyboard-director";
 import type { AiRecoveryCode } from "@/shared/ai/ai-recovery-code";
 
 export type ContiTranslationLocale = "en" | "ja" | "es";
@@ -87,7 +87,7 @@ export function useContiTranslation(cuts: readonly StoryboardCutPlan[], serialLo
   const translated = saved[locale];
   // 같은 문장이 여러 컷에 나오면 한 번만 보낸다.
   const lines = useMemo(
-    () => [...new Set(cuts.flatMap((cut) => [cut.dialogue, cut.narration]).filter((text): text is string => Boolean(text?.trim())))],
+    () => [...new Set(cuts.flatMap(readCutLines).map(({ text }) => text))],
     [cuts],
   );
   const pending = lines.filter((line) => !translated.has(line));

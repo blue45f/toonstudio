@@ -1,8 +1,8 @@
 import { cleanSingleLineText, cleanSingleLineTextDetailed } from "@/shared/ai/assist/assist-text";
 
-import { readStorySpeaker, STORY_CUT_MARKER } from "../../planning/story-beats/story-script-parser";
 import type { WebtoonProductionAssistInput } from "./assist-webtoon-production-schemas";
-import { readScriptCuts, readScriptNotes, scriptCutsId } from "./script-cut-lines";
+import { readPlacedScriptNotes, readScriptCuts, scriptCutsId } from "./script-cut-lines";
+import { readScriptCut } from "./script-cut-notation";
 
 const MAX_CAST = 6;
 const MAX_NAME_CHARS = 30;
@@ -12,12 +12,16 @@ function isSamePerson(known: string, name: string): boolean {
   return known === name || known.endsWith(` ${name}`) || name.endsWith(` ${known}`);
 }
 
-/** 대본에서 대사를 맡은 인물을 나온 순서대로 읽는다. 내레이션과 "장소:" 같은 연출 지시는 뺀다. */
+/** 대본에서 대사나 속마음이 있는 인물을 나온 순서대로 읽는다. 나레이션과 "장소:" 같은 이름표는 뺀다. */
 export function readScriptCast(scriptText: string): readonly string[] {
   const cast: string[] = [];
-  for (const cut of readScriptCuts(scriptText)) {
-    const line = STORY_CUT_MARKER.exec(cut)?.[5] ?? cut;
-    const name = cleanSingleLineText(readStorySpeaker(line)?.speaker ?? "", MAX_NAME_CHARS);
+  const speakers = readScriptCuts(scriptText).flatMap((cut) => {
+    const { speaker = "", replies } = readScriptCut(cut);
+    // '민지, 준호:'처럼 함께 말하면 한 사람씩 센다.
+    return [...speaker.split(/\s*[,/&]\s*/u), ...replies.map((reply) => reply.speaker)];
+  });
+  for (const speaker of speakers) {
+    const name = cleanSingleLineText(speaker, MAX_NAME_CHARS);
     if (!name || cast.some((known) => isSamePerson(known, name))) continue;
     cast.push(name);
     if (cast.length === MAX_CAST) break;
@@ -93,9 +97,15 @@ function readScriptLines(scriptText: string): string[] {
 /** AI에 보내는 작업 메모의 글자 수 상한. 넘으면 최근에 적은 메모부터 남긴다. */
 const NOTE_CHAR_BUDGET = 1_500;
 
+/** 'BGM: 피아노'는 어디에 적었는지도 뜻이 있다. 대본 끝에 모아 둔 메모는 어느 컷 이야기인지 알 수 없어 자리를 적지 않는다. */
+function describeNotePlace(nextCut: number | null): string {
+  if (!nextCut) return "";
+  return nextCut === 1 ? "(1번 컷 앞) " : `(${nextCut - 1}번과 ${nextCut}번 컷 사이) `;
+}
+
 function readRecentNotes(scriptText: string): { readonly kept: readonly string[]; readonly omitted: number } {
-  const notes = readScriptNotes(scriptText)
-    .map((note) => cleanSingleLineText(note, NOTE_CHAR_BUDGET - 1))
+  const notes = readPlacedScriptNotes(scriptText)
+    .map(({ note, nextCut }) => cleanSingleLineText(`${describeNotePlace(nextCut)}${note}`, NOTE_CHAR_BUDGET - 1))
     .filter((note) => note.length > 0);
   let used = 0;
   let start = notes.length;

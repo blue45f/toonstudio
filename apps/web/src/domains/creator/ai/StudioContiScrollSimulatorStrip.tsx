@@ -8,7 +8,7 @@ import { useMemo, useState, type ReactElement } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
 import { mapScriptCuts } from "./assist/script-cut-lines";
-import type { StoryboardDirectingResult } from "./studio-ai-storyboard-director";
+import { readCutLines, readCutSpeakers, type StoryboardDirectingResult } from "./studio-ai-storyboard-director";
 import { PANEL_CARD_CLASS } from "./studio-ai-super-suite-options";
 
 import { cn } from "@/shared/lib/utils";
@@ -18,6 +18,9 @@ export interface StudioContiScrollSimulatorStripProps {
   readonly scriptInput: string;
   readonly onApplyRefinedScript: (nextScript: string) => void;
 }
+
+/** 말풍선 하나에 넣기 좋은 글자 수의 상한. */
+const MAX_BUBBLE_CHARS = 45;
 
 function estimateTensionFromEmotion(emotion: string, shotScale: string): number {
   let score = 48;
@@ -39,10 +42,7 @@ export function StudioContiScrollSimulatorStrip({
   const speakers = useMemo(() => {
     const counts = new Map<string, number>();
     for (const cut of storyboardResult.cuts) {
-      const speaker = cut.speaker?.trim();
-      if (speaker) {
-        counts.set(speaker, (counts.get(speaker) ?? 0) + 1);
-      }
+      for (const speaker of readCutSpeakers(cut)) counts.set(speaker, (counts.get(speaker) ?? 0) + 1);
     }
     return [...counts.entries()].map(([name, count]) => ({ name, count }));
   }, [storyboardResult.cuts]);
@@ -50,7 +50,9 @@ export function StudioContiScrollSimulatorStrip({
   const cutMetrics = useMemo(
     () =>
       storyboardResult.cuts.map((cut) => {
-        const dialogueLen = Array.from(cut.dialogue?.trim() ?? "").length;
+        const bubbles = readCutLines(cut)
+          .filter(({ kind }) => kind === "dialogue")
+          .map(({ text }) => ({ text, length: Array.from(text).length }));
         const gapPx = cut.scrollGapAfterPx ?? 110;
         const tension = estimateTensionFromEmotion(cut.emotion, `${cut.shotScale} ${cut.cameraAngle}`);
         const frameHeightClass = /풀샷|와이드|전경/u.test(cut.shotScale)
@@ -60,8 +62,8 @@ export function StudioContiScrollSimulatorStrip({
             : "min-h-16";
         return {
           cut,
-          dialogueLen,
-          overBudget: dialogueLen > 45,
+          bubbles,
+          overBudget: bubbles.some(({ length }) => length > MAX_BUBBLE_CHARS),
           gapPx,
           tension,
           frameHeightClass,
@@ -236,8 +238,8 @@ export function StudioContiScrollSimulatorStrip({
               <span>{storyboardResult.totalCuts} CUTS</span>
             </div>
             <div className="flex flex-col">
-              {cutMetrics.map(({ cut, dialogueLen, overBudget, gapPx, frameHeightClass }, idx) => {
-                const dimmed = focusedSpeaker !== null && cut.speaker !== focusedSpeaker;
+              {cutMetrics.map(({ cut, bubbles, gapPx, frameHeightClass }, idx) => {
+                const dimmed = focusedSpeaker !== null && !readCutSpeakers(cut).includes(focusedSpeaker);
                 const spacerHeight = Math.max(12, Math.min(44, Math.round(gapPx / 6)));
                 return (
                   <div key={cut.cutNumber} className={cn(dimmed && "opacity-40")}>
@@ -256,21 +258,23 @@ export function StudioContiScrollSimulatorStrip({
                       <p className="my-1.5 line-clamp-2 text-xs leading-5 text-fg [word-break:keep-all]">
                         {cut.summary}
                       </p>
-                      {cut.dialogue ? (
+                      {bubbles.map(({ text, length }, index) => (
                         <div
+                          key={index}
                           className={cn(
                             "rounded-xl border px-2.5 py-1 text-xs font-medium [word-break:keep-all]",
-                            overBudget
+                            index > 0 && "mt-1",
+                            length > MAX_BUBBLE_CHARS
                               ? "border-warn/50 bg-warn/10 text-fg"
                               : "border-line bg-panel text-fg",
                           )}
                         >
-                          <span className="line-clamp-2">&ldquo;{cut.dialogue}&rdquo;</span>
+                          <span className="line-clamp-2">{`“${text}”`}</span>
                           <span className="mt-0.5 block font-mono text-xs tabular-nums text-fg-3">
-                            {dialogueLen}자 {overBudget ? "· 2버블 분할 권장" : "· 1버블 적정"}
+                            {length}자 {length > MAX_BUBBLE_CHARS ? "· 2버블 분할 권장" : "· 1버블 적정"}
                           </span>
                         </div>
-                      ) : null}
+                      ))}
                     </div>
                     {idx < cutMetrics.length - 1 ? (
                       <div

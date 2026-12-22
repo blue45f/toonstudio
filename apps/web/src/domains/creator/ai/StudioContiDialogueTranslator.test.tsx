@@ -131,6 +131,30 @@ describe("콘티 대사 번역", () => {
     expect(copySheet()).toContain("- 나레이션: (그날 밤이었다)\n- 나레이션 번역(영어): (It was that night)");
   });
 
+  it("한 컷에서 두 사람이 말하면 이름과 함께 모두 보여 주고, 모두 번역해 연출표에도 넣는다", async () => {
+    render(<Conti initial={'민지: "약속은 지켜." 준호: "늦었어."\n민지(속마음): "비켜."'} />);
+    expect(cut(1).getByText("대사(민지): “약속은 지켜.”")).toBeTruthy();
+    expect(cut(1).getByText("대사(준호): “늦었어.”")).toBeTruthy();
+    expect(cut(2).getByText("나레이션(민지): (비켜.)")).toBeTruthy();
+
+    fireEvent.click(translateButton());
+    expect(await cut(1).findByText("You're late.")).toBeTruthy();
+    expect(cut(2).getByText("Move.")).toBeTruthy();
+    expect(sentLines(0)).toEqual(["약속은 지켜.", "늦었어.", "비켜."]);
+
+    fireEvent.click(screen.getByRole("button", { name: "전체 콘티 연출표 복사" }));
+    const sheet = copied.mock.calls.at(-1)![1];
+    expect(sheet).toContain('- 대사(민지): "약속은 지켜."\n- 대사 번역(영어): "I keep my promises, whatever it takes."\n- 대사(준호): "늦었어."\n- 대사 번역(영어): "You\'re late."');
+    expect(sheet).toContain("- 나레이션(민지): (비켜.)\n- 나레이션 번역(영어): (Move.)");
+  });
+
+  it("영어 화면에서는 대사와 나레이션 이름표도 영어로 보인다", () => {
+    useI18n.setState({ lang: "en" });
+    render(<Conti />);
+    expect(cut(1).getByText("Dialogue: “약속은 지켜.”")).toBeTruthy();
+    expect(cut(3).getByText("Narration: (그날 밤이었다)")).toBeTruthy();
+  });
+
   it("대본을 고친 줄은 번역이 사라지고, 다시 누르면 그 줄만 보낸다", async () => {
     render(<Conti />);
     fireEvent.click(translateButton());

@@ -21,7 +21,8 @@ import {
   type StudioStoryBeat,
   type StudioStoryBeatKind,
 } from "../planning/storyboard-planner";
-import { readScriptCuts, readScriptNotes, stripBracketDirectives, stripNoteMark } from "./assist/script-cut-lines";
+import { readScriptCuts, readScriptNotes, stripNoteMark } from "./assist/script-cut-lines";
+import { readScriptCut } from "./assist/script-cut-notation";
 import {
   describeStudioArtistStyleTraits,
   type StudioArtistLineWeight,
@@ -189,6 +190,9 @@ export interface StoryboardCutPlan {
   readonly dialogue?: string;
   readonly narration?: string;
   readonly speaker?: string;
+  /** 같은 컷에서 이어 말한 다른 인물의 대사. */
+  readonly replies?: readonly { readonly speaker: string; readonly dialogue: string }[];
+  /** 그림으로 그릴 글. 대사, 나레이션, 효과음은 들어가지 않는다. */
   readonly stageDirection?: string;
   readonly shotScale: StoryboardShotScale;
   readonly cameraAngle: StoryboardCameraAngle;
@@ -204,6 +208,28 @@ export interface StoryboardCutPlan {
   readonly scrollGapAfterPx?: number;
   readonly creatorCoachingTip?: string;
   readonly panelHeightRatio: number;
+}
+
+export interface StoryboardCutLine {
+  readonly kind: "dialogue" | "narration";
+  readonly text: string;
+  /** 누가 하는 말인지 헷갈릴 때만 있다. 한 컷에서 둘 이상이 말하거나, 나레이션이 인물의 속마음일 때다. */
+  readonly speaker?: string;
+}
+
+/** 컷에 들어갈 대사와 나레이션을 순서대로. */
+export function readCutLines(cut: StoryboardCutPlan): readonly StoryboardCutLine[] {
+  const { speaker, dialogue, replies, narration } = cut;
+  return [
+    ...(dialogue ? [{ kind: "dialogue" as const, text: dialogue, speaker: replies && speaker }] : []),
+    ...(replies ?? []).map((reply) => ({ kind: "dialogue" as const, text: reply.dialogue, speaker: reply.speaker })),
+    ...(narration ? [{ kind: "narration" as const, text: narration, speaker: dialogue ? undefined : speaker }] : []),
+  ];
+}
+
+/** 컷에서 말하거나 생각하는 인물. */
+export function readCutSpeakers(cut: StoryboardCutPlan): readonly string[] {
+  return [cut.speaker, ...(cut.replies ?? []).map((reply) => reply.speaker)].filter((name): name is string => Boolean(name?.trim()));
 }
 
 export interface GlobalKWebtoonReadiness {
@@ -225,21 +251,7 @@ export interface StoryboardDirectingResult {
 }
 
 const ACTION_PATTERN = /(?:결투|공격|타격|대검|장검|단검|마검|검(?=$|[\s,.:;!?)]|을|이|으로|과|도|만|날|집|자루|끝)|칼(?=$|[\s,.:;!?)]|을|이|로|과|도|만|날|자루|끝)|주먹|때리|폭발|쾅|쿵)/u;
-const QUOTED_DIALOGUE_PATTERN = /["“](.+?)["”]/u;
-const SPEAKER_DIALOGUE_PATTERN = /^\s*([^:：\n(["“]{1,20})[:：]\s*(.+)$/u;
-const PAREN_NARRATION_PATTERN = /\((?:나레이션|독백|해설|N)[:：]?\s*([^)]+)\)/u;
 const BRACKET_DIRECTIVE_PATTERN = /\[([^\]]+)\]/gu;
-
-function visualPromptSource(line: string): string {
-  const withoutDialogue = line
-    .replace(BRACKET_DIRECTIVE_PATTERN, "")
-    .replace(PAREN_NARRATION_PATTERN, "")
-    .replace(/["“][^"”]*["”]/gu, "")
-    .replace(/^\s*[^:：\n]{1,20}[:：]\s*/u, "")
-    .replace(/\s+/gu, " ")
-    .trim();
-  return (withoutDialogue || "character reaction and visual acting").slice(0, 80);
-}
 
 /** 학습이 완료된 `StudioLoraTrainingJob`을 스토리보드 작가 그림체 바인딩으로 변환한다. */
 export function bindLoraJobAsArtistStyle(
@@ -517,19 +529,22 @@ export class StudioAiStoryboardDirector {
     const sceneId = options.sceneId?.trim() || "directed-scene-1";
     const episodeId = options.episodeId?.trim() || null;
     return Object.freeze(
-      result.cuts.map((cut, index): StudioStoryBeat =>
-        Object.freeze({
+      result.cuts.map((cut, index): StudioStoryBeat => {
+        const lines = readCutLines(cut);
+        const spoken = lines.filter(({ kind }) => kind === "dialogue");
+        const speakers = readCutSpeakers(cut);
+        return Object.freeze({
           id: `directed-beat-${cut.cutNumber}`,
           sceneId,
           order: index,
           kind: cut.beatKind ?? "dialogue",
           summary: cut.stageDirection || cut.summary,
-          dialogue: cut.dialogue ?? cut.narration ?? "",
-          characterIds: cut.speaker ? Object.freeze([cut.speaker]) : Object.freeze(["protagonist"]),
+          dialogue: (spoken.length > 0 ? spoken : lines).map(({ text }) => text).join(" "),
+          characterIds: Object.freeze(speakers.length > 0 ? speakers : ["protagonist"]),
           locationId: null,
           ...(episodeId ? { episodeId } : {}),
-        }),
-      ),
+        });
+      }),
     );
   }
 
@@ -555,18 +570,8 @@ export class StudioAiStoryboardDirector {
     let suggestedSfx: string | undefined;
     let heightRatio = 1.0;
 
-    // [ ] 안은 연출 지시라 화자·대사·나레이션 추출에서는 뺀다. 그래야 줄 끝에 붙인 지문이 따옴표 없는
-    // '이름: 대사'의 말풍선 글이 되지 않는다. 감정·비트 판정은 원칙 1대로 지시를 포함한 줄 전체로 한다([잠시 후] 등).
-    const textLine = stripBracketDirectives(line);
-    const narrationMatch = textLine.match(PAREN_NARRATION_PATTERN);
-    const narration = narrationMatch?.[1]?.trim() || undefined;
-    const quoteMatch = textLine.match(QUOTED_DIALOGUE_PATTERN);
-    const speakerMatch = textLine.match(SPEAKER_DIALOGUE_PATTERN);
-    // '카엘: [침묵]'은 지시를 빼면 '카엘:'만 남아 대사가 없지만, 화자는 원래 줄의 카엘이다(이름 칸은 '['를 받지 않는다).
-    const speaker = (speakerMatch ?? line.match(SPEAKER_DIALOGUE_PATTERN))?.[1]?.trim() || undefined;
-    const rawSpeakerDialogue = speakerMatch?.[2]?.trim().replace(/^["“]|["”]$/gu, "");
-    const dialogue: string | undefined =
-      quoteMatch?.[1]?.trim() || rawSpeakerDialogue?.trim() || undefined;
+    // 감정·비트 판정은 원칙 1대로 [ ] 지시를 포함한 줄 전체로 한다([잠시 후] 등).
+    const { speaker, dialogue, replies, narration, sound, scene } = readScriptCut(line);
 
     if (ACTION_PATTERN.test(line)) {
       shotScale = "full-shot";
@@ -610,7 +615,8 @@ export class StudioAiStoryboardDirector {
       );
     }
 
-    const stageDirection = visualPromptSource(line);
+    // 작가가 적은 효과음이 있으면 낱말로 고른 효과음보다 먼저 쓴다.
+    suggestedSfx = sound ?? suggestedSfx;
     const beatKind = inferBeatKind(
       cutNum,
       totalCuts,
@@ -625,7 +631,8 @@ export class StudioAiStoryboardDirector {
 
     const localeBoost =
       options.targetLocale && options.targetLocale !== "ko" ? 0.04 : 0;
-    const textLength = (dialogue?.length ?? 0) + (narration?.length ?? 0);
+    const textLength = [dialogue, narration, ...replies.map((reply) => reply.dialogue)]
+      .reduce((sum, text) => sum + (text?.length ?? 0), 0);
     const reserveDialogueAreaRatio = Number(
       Math.min(
         0.42,
@@ -638,7 +645,8 @@ export class StudioAiStoryboardDirector {
     const scrollGapAfterPx =
       beatKind === "reveal" ? 180 : beatKind === "action" ? 60 : beatKind === "transition" ? 220 : 100;
 
-    const backgroundPrompt = `Webtoon panel staging for ${stageDirection}, cinematic lighting, clean manhwa cel aesthetic, no speech bubbles, no readable text`;
+    const staging = (scene || "character reaction and visual acting").slice(0, 80);
+    const backgroundPrompt = `Webtoon panel staging for ${staging}, cinematic lighting, clean manhwa cel aesthetic, no speech bubbles, no readable text`;
     const artistStylePrompt = buildArtistStyleCutPrompt(
       backgroundPrompt,
       options.artistStyle,
@@ -660,7 +668,8 @@ export class StudioAiStoryboardDirector {
       dialogue,
       ...(narration ? { narration } : {}),
       ...(speaker ? { speaker } : {}),
-      stageDirection,
+      ...(replies.length > 0 ? { replies } : {}),
+      ...(scene ? { stageDirection: scene } : {}),
       shotScale,
       cameraAngle,
       emotion,

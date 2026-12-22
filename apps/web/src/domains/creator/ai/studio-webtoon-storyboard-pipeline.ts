@@ -19,7 +19,7 @@ import {
   StudioAiEmotionBubbleMatcher,
   type EmotionBubbleRecommendation,
 } from "./studio-ai-emotion-bubble-matcher";
-import { readScriptCuts, stripBracketDirectives } from "./assist/script-cut-lines";
+import { readScriptCuts } from "./assist/script-cut-lines";
 import {
   StudioAiStoryboardDirector,
   type StoryboardArtistStyleBinding,
@@ -248,14 +248,9 @@ export function runWebtoonStoryboardMasterPipeline(
   // 6. 컷별 말풍선 감정 매칭 · 모바일 말풍선 분할 · 와이어프레임 · 리얼드로우 4레이어 분해
   const bubbleMatcher = new StudioAiEmotionBubbleMatcher();
   const enrichedCuts: EnrichedStoryboardCutSpec[] = directingResult.cuts.map((cut, idx) => {
-    // 대사·나레이션이 없는 컷은 요약으로 말풍선을 만들므로 [ ] 연출 지시는 빼고 쓴다.
-    // 지시만 있던 '카엘: [침묵]'은 '카엘:'만 남으므로 그 이름표도 지워 말풍선을 만들지 않는다([ ]가 없던 줄은 그대로).
-    const summaryText = stripBracketDirectives(cut.summary);
-    const lineText =
-      cut.dialogue ??
-      cut.narration ??
-      (cut.summary.includes("[") ? summaryText.replace(/^[^:：\n(["“]{1,20}[:：]$/u, "") : summaryText);
-    const emotionBubble = bubbleMatcher.match(lineText);
+    // 대사도 나레이션도 없는 컷은 말풍선이 없다. 인물의 속마음은 괄호로 감싸야 생각 풍선으로 고른다.
+    const lineText = cut.dialogue ?? cut.narration ?? "";
+    const emotionBubble = bubbleMatcher.match(cut.dialogue || !cut.speaker ? lineText : `(${lineText})`);
     const mobileBubbles = splitDialogueIntoWebtoonBubbles(lineText);
     const sketchAnalysis = freehandAnalyses[idx] ?? null;
     const cutWireframeDataUrl = renderStoryboardCutWireframeDataUrl(cut, sketchAnalysis);

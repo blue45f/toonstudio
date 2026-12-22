@@ -8,7 +8,7 @@
  * 대사 번역만 단추를 누를 때 서버 AI를 부른다.
  */
 import { Clapperboard, Compass, MessageSquareQuote, Palette, Layers } from "lucide-react";
-import { useMemo, useState, type ReactElement } from "react";
+import { Fragment, useMemo, useState, type ReactElement } from "react";
 
 import {
   analyzeWebtoonDialogueReadability,
@@ -29,6 +29,7 @@ import type { StudioCopyFeedbackStatus } from "../workspace/use-studio-copy-feed
 
 import {
   bindLoraJobAsArtistStyle,
+  readCutLines,
   STORYBOARD_ROUGH_SKETCH_PRESETS,
   StudioAiStoryboardDirector,
   type StoryboardArtistStyleBinding,
@@ -36,6 +37,7 @@ import {
   type StoryboardRoughSketchPresetId,
 } from "./studio-ai-storyboard-director";
 import { readScriptCuts, replaceCutDialogue } from "./assist/script-cut-lines";
+import { SCRIPT_NOTATION_EXAMPLES } from "./assist/script-cut-notation";
 import { PANEL_CARD_CLASS, TEXT_FIELD_CLASS } from "./studio-ai-super-suite-options";
 import { blendArtistStyleModels, buildArtistStyleDnaProfile, BUILTIN_ARTIST_STYLE_PRESET_LABELS, BUILTIN_ARTIST_STYLE_PRESETS } from "./studio-artist-style-dna";
 import { listCompletedStudioStyleModels } from "./studio-lora-training";
@@ -50,7 +52,7 @@ import { useContiTranslation } from "./use-conti-translation";
 
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -83,6 +85,7 @@ export function StudioAiStoryboardDirectorSection({
 }: StudioAiStoryboardDirectorSectionProps): ReactElement {
   const t = useT();
   const bt = useBilingual("StudioAiStoryboardDirectorSection");
+  const lang = useI18n((state) => state.lang);
   const storyboardDirector = useMemo(() => new StudioAiStoryboardDirector(), []);
 
   const loraJobs = useStudioLoraModelLibrary();
@@ -546,9 +549,15 @@ export function StudioAiStoryboardDirectorSection({
           aria-describedby={scriptReady ? `${idPrefix}-script-notes` : `${idPrefix}-script-notes ${idPrefix}-script-error`}
           className={cn(TEXT_FIELD_CLASS, "resize-none font-mono")}
         />
-        <p id={`${idPrefix}-script-notes`} className="text-xs text-fg-3 [word-break:keep-all]">
-          {bt("※로 시작하는 줄은 작업 메모예요. 컷으로 세지 않아요.", "Lines that start with ※ are working notes. They are not counted as cuts.")}
-        </p>
+        <div id={`${idPrefix}-script-notes`} className="flex flex-col gap-0.5 text-xs text-fg-3 [word-break:keep-all]">
+          <p>
+            {bt(
+              "{examples}처럼 적으면 대사와 속마음, 나레이션, 효과음을 나눠 읽어요. 나머지 글은 그릴 장면으로 봐요.",
+              "Write lines like {examples} to keep dialogue, inner voice, narration and sound effects apart. Everything else is read as the scene to draw.",
+            ).replace("{examples}", () => Object.values(SCRIPT_NOTATION_EXAMPLES[lang === "ko" ? "ko" : "en"]).map((line) => `‘${line}’`).join(", "))}
+          </p>
+          <p>{bt("※로 시작하는 줄은 작업 메모예요. 컷으로 세지 않아요.", "Lines that start with ※ are working notes. They are not counted as cuts.")}</p>
+        </div>
         {!scriptReady && (
           <p
             id={`${idPrefix}-script-error`}
@@ -593,8 +602,6 @@ export function StudioAiStoryboardDirectorSection({
                     emotion: cut.emotion,
                   })
                 : [];
-              const readability = cut.dialogue ? analyzeWebtoonDialogueReadability(cut.dialogue) : null;
-              const splitBubbles = cut.dialogue ? splitDialogueIntoWebtoonBubbles(cut.dialogue) : [];
 
               return (
                 <li
@@ -637,25 +644,32 @@ export function StudioAiStoryboardDirectorSection({
                   </div>
 
                   <p className="text-fg [word-break:keep-all]">{cut.summary}</p>
-                  {cut.dialogue && (
-                    <div className="flex flex-wrap items-center justify-between gap-1 border-l-2 border-accent pl-2">
-                      <p className="font-semibold text-accent">대사: &ldquo;{cut.dialogue}&rdquo;</p>
-                      {readability ? (
-                        <span className="text-xs tabular-nums text-fg-3">
-                          모바일 가독성 {readability.mobileReadabilityScore}점 · 권장 말풍선{" "}
-                          {readability.recommendedBubbleCount}개
-                          {splitBubbles.length > 1 ? ` (${splitBubbles.join(" / ")})` : ""}
-                        </span>
-                      ) : null}
-                    </div>
-                  )}
-                  {cut.dialogue && <ContiLineTranslation source={cut.dialogue} translation={translation} />}
-                  {cut.narration && (
-                    <p className="border-l-2 border-line pl-2 text-xs text-fg-2">
-                      나레이션: ({cut.narration})
-                    </p>
-                  )}
-                  {cut.narration && <ContiLineTranslation source={cut.narration} translation={translation} />}
+                  {readCutLines(cut).map(({ kind, text, speaker }, index) => {
+                    const owner = speaker ? `(${speaker})` : "";
+                    if (kind === "narration") {
+                      return (
+                        <Fragment key={index}>
+                          <p className="border-l-2 border-line pl-2 text-xs text-fg-2">{`${bt("나레이션", "Narration")}${owner}: (${text})`}</p>
+                          <ContiLineTranslation source={text} translation={translation} />
+                        </Fragment>
+                      );
+                    }
+                    const readability = analyzeWebtoonDialogueReadability(text);
+                    const splitBubbles = splitDialogueIntoWebtoonBubbles(text);
+                    return (
+                      <Fragment key={index}>
+                        <div className="flex flex-wrap items-center justify-between gap-1 border-l-2 border-accent pl-2">
+                          <p className="font-semibold text-accent">{`${bt("대사", "Dialogue")}${owner}: “${text}”`}</p>
+                          <span className="text-xs tabular-nums text-fg-3">
+                            모바일 가독성 {readability.mobileReadabilityScore}점 · 권장 말풍선{" "}
+                            {readability.recommendedBubbleCount}개
+                            {splitBubbles.length > 1 ? ` (${splitBubbles.join(" / ")})` : ""}
+                          </span>
+                        </div>
+                        <ContiLineTranslation source={text} translation={translation} />
+                      </Fragment>
+                    );
+                  })}
                   <p className="text-xs text-fg-3">배경 프롬프트: {cut.backgroundPrompt}</p>
                   {activeArtistStyle && cut.artistStylePrompt ? (
                     <p className="font-mono text-xs text-fg-2">
