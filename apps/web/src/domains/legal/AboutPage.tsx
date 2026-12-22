@@ -163,7 +163,7 @@ const EXPLORE_FILMS = [
  */
 const MORE_LINKS = [
   { href: "/features", icon: LayoutGrid, ko: "전체 기능 보기", en: "All features at a glance" },
-  { href: "/promo-library", icon: CirclePlay, ko: "홍보 영상 자료실 (219편)", en: "Promo video library (219 clips)" },
+  { href: "/promo-library", icon: CirclePlay, ko: "홍보 영상 자료실", en: "Promo video library" },
   { href: "/showcase/promo", icon: Play, ko: "작품 홍보 영상 만들기", en: "Make a promo for my work" },
   { href: "/about/technology/videos", icon: Presentation, ko: "기술 영상 제작 구조", en: "Engineering video system" },
   { href: "/about/technology/architecture", icon: Network, ko: "기술 아키텍처 해설", en: "Architecture guide" },

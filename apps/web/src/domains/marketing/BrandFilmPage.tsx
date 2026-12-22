@@ -211,7 +211,7 @@ export function BrandFilmPage() {
             { id: "film-start", label: copy.start, icon: PenLine, to: "/create" },
             { id: "film-publish", label: bi("연재 준비", "Prepare to publish"), icon: Send, to: "/studio/publish" },
             { id: "film-promo", label: copy.promo, icon: Film, to: "/showcase/promo" },
-            { id: "film-library", label: bi("홍보 영상 자료실 219편", "Promo video library (219 clips)"), icon: Library, to: "/promo-library" },
+            { id: "film-library", label: bi("홍보 영상 자료실", "Promo video library"), icon: Library, to: "/promo-library" },
             { id: "film-promote", label: bi("작품 홍보", "Promote"), icon: Megaphone, to: "/community/promote" },
             { id: "film-about", label: copy.back, icon: Info, to: "/about" },
           ] satisfies MoreItem[]}

@@ -389,7 +389,7 @@ describe("글로벌 웹툰·창작·에셋·교육·협업 플랫폼 28종 REA �
     // 이름표는 단추 하나이고, 열면 같은 묶음의 항목이 나오며 현재 항목 하나에만 aria-current가 붙는다.
     fireEvent.keyDown(within(nav).getByRole("button"), { key: "Enter" });
     const activeLink = screen.getByRole("menuitem", {
-      name: /홍보 영상 자료실 \(219편\)/u,
+      name: "홍보 영상 자료실",
     });
     expect(activeLink.getAttribute("aria-current")).toBe("page");
     expect(screen.getAllByRole("menuitem").filter((item) => item.getAttribute("aria-current") === "page")).toHaveLength(1);

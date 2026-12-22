@@ -152,6 +152,53 @@ describe("BetaOpenEventGate", () => {
     }
   });
 
+  it("요금 그릇처럼 큰 타일 위라도 숫자나 이름표에 걸리면 비켜 준다", () => {
+    const tile = document.createElement("a");
+    tile.href = "/pricing#free";
+    tile.innerHTML = "<svg></svg><strong>10GB</strong>";
+    const tileBox = vi.spyOn(tile, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 80, 220));
+    let under: Element = tile.querySelector("strong")!;
+    Object.defineProperty(document, "elementsFromPoint", { configurable: true, value: () => [under] });
+    try {
+      renderGate();
+      act(() => vi.advanceTimersByTime(32_000));
+      const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      expect(region.hasAttribute("inert"), "숫자를 덮지 않는다").toBe(true);
+      under = tile.querySelector("svg")!;
+      fireEvent(window, new Event("resize"));
+      act(() => vi.advanceTimersByTime(50));
+      expect(region.hasAttribute("inert"), "그림 위에는 서도 된다").toBe(false);
+    } finally {
+      tileBox.mockRestore();
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    }
+  });
+
+  it("투명한 링크가 표지 전체를 덮어도 그 밑의 제목은 가리지 않는다", () => {
+    const link = document.createElement("a");
+    link.href = "/title/1";
+    const linkBox = vi.spyOn(link, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 300, 388));
+    const title = document.createElement("div");
+    title.textContent = "작품 제목";
+    const cover = document.createElement("img");
+    let stack: Element[] = [link, title, cover];
+    Object.defineProperty(document, "elementsFromPoint", { configurable: true, value: () => stack });
+    try {
+      renderGate();
+      act(() => vi.advanceTimersByTime(32_000));
+      const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      expect(region.hasAttribute("inert"), "제목을 덮지 않는다").toBe(true);
+      // 그림 뒤에 숨은 글은 보이지 않으므로 피하지 않는다.
+      stack = [link, cover, title];
+      fireEvent(window, new Event("resize"));
+      act(() => vi.advanceTimersByTime(50));
+      expect(region.hasAttribute("inert"), "그림 위에는 서도 된다").toBe(false);
+    } finally {
+      linkBox.mockRestore();
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    }
+  });
+
   it("포인터를 누르고 떼는 사이에는 안내를 표시하지 않고 원래 클릭을 완료한다", () => {
     const onClick = vi.fn();
     render(

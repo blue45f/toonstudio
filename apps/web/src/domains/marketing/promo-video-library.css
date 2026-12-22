@@ -181,12 +181,6 @@
   gap: 6px;
 }
 
-.promo-library__rea-item code {
-  font-size: 0.75rem;
-  color: var(--mk-fg-3);
-  word-break: break-all;
-}
-
 .promo-library__rea-flows {
   margin-top: 14px;
 }

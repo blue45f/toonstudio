@@ -73,15 +73,31 @@ function intersects(a: DOMRect, b: DOMRect): boolean {
 const READING_SELECTOR = "p, h1, h2, h3, h4, li, dt, dd, label, figcaption, a[href], button, input, select, textarea, summary";
 const TILE_HEIGHT_PX = 96;
 
-/** 카드가 설 자리에 글이나 단추가 있으면 참. 자리의 모서리와 가운데 여섯 점만 짚는다. */
+/** 글자를 직접 담은 요소. 큰 타일이라도 그 안의 이름표와 숫자는 읽는 글이다. */
+function holdsText(element: Element): boolean {
+  return [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim()));
+}
+
+/** 읽는 글이나 작은 조작이면 참. 문단은 길어도 글이고, 큰 타일은 글자를 직접 담은 곳만 글이다. */
+function isReading(element: Element): boolean {
+  const text = holdsText(element);
+  if (text && element.matches("p")) return true;
+  const target = text ? element : element.closest(READING_SELECTOR);
+  return target !== null && target.getBoundingClientRect().height <= TILE_HEIGHT_PX;
+}
+
+/**
+ * 카드가 설 자리에 글이나 단추가 있으면 참. 자리의 모서리와 가운데 여섯 점만 짚는다.
+ * 표지 카드처럼 투명한 링크가 전체를 덮어도 그 밑의 제목까지 보고, 그림을 만나면 거기서 멈춘다.
+ */
 function coversReading(card: Element, spot: DOMRect): boolean {
   if (typeof document.elementsFromPoint !== "function") return false;
   const columns = [spot.left + 4, spot.left + spot.width / 2, spot.right - 4];
   const rows = [spot.top + 4, spot.bottom - 4];
   return columns.some((x) => rows.some((y) => {
-    const under = document.elementsFromPoint(x, y).find((element) => !card.contains(element));
-    const reading = under?.closest(READING_SELECTOR);
-    return reading != null && reading.getBoundingClientRect().height <= TILE_HEIGHT_PX;
+    const stack = document.elementsFromPoint(x, y).filter((element) => !card.contains(element));
+    const picture = stack.findIndex((element) => element.matches("img, video, canvas"));
+    return (picture < 0 ? stack : stack.slice(0, picture)).some(isReading);
   }));
 }
 

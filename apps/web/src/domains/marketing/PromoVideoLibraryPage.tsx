@@ -573,7 +573,6 @@ export function PromoVideoLibraryPage() {
                     <strong>{isKo ? step.koTitle : step.enTitle}</strong>
                   </Link>
                   <span>{isKo ? step.koSummary : step.enSummary}</span>
-                  <code>{step.mantaRoute} · {step.naverRoute}</code>
                 </li>
               ))}
             </ul>

@@ -209,7 +209,7 @@ export function ProductTourPage() {
             { id: "tour-csv", label: bi("챕터 목록 CSV", "Export chapters CSV"), icon: Download, onSelect: handleExportChaptersCsv },
             { id: "tour-ir", label: copy.irDeck, icon: Presentation, to: "/ir" },
             { id: "tour-brand", label: copy.brandFilm, icon: Clapperboard, to: "/brand-film" },
-            { id: "tour-promo", label: bi("홍보 영상 자료실 219편", "Promo video library (219 clips)"), icon: Library, to: "/promo-library" },
+            { id: "tour-promo", label: bi("홍보 영상 자료실", "Promo video library"), icon: Library, to: "/promo-library" },
             { id: "tour-studio", label: bi("작품 홍보 영상 스튜디오", "Promo video studio"), icon: Film, to: "/showcase/promo" },
             { id: "tour-features", label: copy.nextFeatures, icon: LayoutGrid, to: "/features" },
             { id: "tour-workflow", label: copy.nextWorkflow, icon: Workflow, to: "/about/workflow" },
