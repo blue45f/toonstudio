@@ -62,18 +62,19 @@
     var discover = location.pathname === "/discover" || location.pathname === "/discover/";
     if ((!home && !discover) || !document.head || typeof document.createElement !== "function") return;
     if (window.navigator && window.navigator.connection && window.navigator.connection.saveData) return;
-    if (home && media) {
+    if (home && !location.search && media) {
       var cover = document.createElement("link");
-      cover.rel = "preload";
-      cover.as = "image";
-      cover.setAttribute("fetchpriority", "high");
-      if (media("(max-width: 480px)").matches) {
-        cover.href = "/brand/ink-tide/courier-small.jpg";
-      } else if ("imageSrcset" in cover) {
-        cover.imageSrcset = "/brand/ink-tide/courier-small.jpg 768w, /brand/ink-tide/courier.jpg 1536w";
-        cover.imageSizes = "(max-width: 767px) 94vw, (max-width: 1536px) 55vw, 810px";
+      if ("imageSrcset" in cover) {
+        cover.rel = "preload";
+        cover.as = "image";
+        cover.setAttribute("fetchpriority", "high");
+        var base = "/brand/ink-tide/scenes/courier-cover";
+        cover.imageSrcset = media("(width < 768px)").matches
+          ? base + "-portrait-450.webp 450w, " + base + "-portrait-810.webp 810w, " + base + "-portrait-1422.webp 1422w"
+          : base + "-1280.webp 1280w, " + base + "-1920.webp 1920w, " + base + "-2720.webp 2720w";
+        cover.imageSizes = "100vw";
+        document.head.appendChild(cover);
       }
-      if (cover.href || cover.imageSrcset) document.head.appendChild(cover);
     }
     var script = document.currentScript;
     var hints = script && script.getAttribute(home ? "data-first-home" : "data-first-discover");

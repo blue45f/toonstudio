@@ -142,7 +142,7 @@ async function firstPageResources(page, output, label, home) {
         clearTimeout(timeout);
         resolve({
           element: last.element?.localName,
-          cover: last.element?.matches(".comic-plate__art, .opening-art") ?? false,
+          cover: last.element?.matches(".home-cover__art, .opening-art") ?? false,
           ms: Math.round(last.startTime),
           loaded: Math.round(last.loadTime),
           rendered: Math.round(last.renderTime),

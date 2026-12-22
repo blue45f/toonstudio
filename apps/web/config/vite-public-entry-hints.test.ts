@@ -25,7 +25,7 @@ function hints(pathname: string, phone = true, saveData = false, hash = "") {
     location: { pathname, hash },
     localStorage: { getItem() { throw new Error("차단"); } },
     window: {
-      matchMedia: (query: string) => ({ matches: phone && query === "(max-width: 480px)" }),
+      matchMedia: (query: string) => ({ matches: phone && query === "(width < 768px)" }),
       navigator: { connection: { saveData } },
     },
     document: {
@@ -52,13 +52,16 @@ describe("공개 첫 화면의 빠른 읽기", () => {
 
   it("휴대폰은 작은 첫 장 한 개만 받고 큰 화면에서는 실제 원화와 같은 크기 후보를 쓴다", () => {
     const small = hints("/");
-    expect(small.filter((link) => link.as === "image").map((link) => link.href)).toEqual(["/brand/ink-tide/courier-small.jpg"]);
+    const portrait = small.filter((link) => link.as === "image");
+    expect(portrait).toHaveLength(1);
+    expect(portrait[0]?.imageSrcset).toContain("courier-cover-portrait-450.webp 450w");
+    expect(index).toContain(`srcset="${portrait[0]?.imageSrcset}"`);
     expect(small.filter((item) => item.rel === "modulepreload")).toHaveLength(2);
     expect(small.some((item) => item.href?.includes("DiscoverHubPage"))).toBe(false);
     const large = hints("/", false).find((link) => link.as === "image");
-    expect(large?.imageSrcset).toBe("/brand/ink-tide/courier-small.jpg 768w, /brand/ink-tide/courier.jpg 1536w");
-    const plate = readFileSync(new URL("../src/domains/marketing/home-scene-reel/ComicPlate.tsx", import.meta.url), "utf8");
-    expect(plate).toContain(`sizes="${large?.imageSizes}"`);
+    expect(large?.imageSrcset).toContain("courier-cover-1280.webp 1280w");
+    expect(index).toContain(`srcset="${large?.imageSrcset}"`);
+    expect(index).toContain(`sizes="${large?.imageSizes}"`);
   });
 
   it("탐색은 홈 원화를 받지 않고 데이터 절약·앵커 이동·작업실에서는 요청이 없다", () => {

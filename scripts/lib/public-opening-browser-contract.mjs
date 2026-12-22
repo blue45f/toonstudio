@@ -21,7 +21,7 @@ export async function checkPublicOpening({ browser, origin, output, check, width
       const unused = new Set();
       page.on("request", (request) => {
         const path = new URL(request.url()).pathname;
-        if (path.startsWith("/brand/ink-tide/courier")) seen.add(path);
+        if (path.startsWith("/brand/ink-tide/scenes/courier-cover-")) seen.add(path);
         if (/\/assets\/(?:FloatingControls|public-site-wayfinder|DiscoverMoreTools)-[^/]+\.js$/u.test(path)) unused.add(path);
       });
       await page.route(/\/assets\/index-[\w-]+\.js(?:\?|$)/u, async (route) => {
@@ -36,15 +36,20 @@ export async function checkPublicOpening({ browser, origin, output, check, width
         await expect.poll(() => held, { timeout: 5000, message: "실제 앱 진입 파일 요청" }).toBe(true);
         await expect(early.getByRole("heading", { level: 1 })).toHaveCount(1);
         await expect(early.locator('a[href="/studio"]')).toBeVisible();
-        await expect(early.getByRole("link", { name: "연재 관리" })).toHaveAttribute("href", "/production");
+        if (!home) await expect(early.getByRole("link", { name: "연재 관리" })).toHaveAttribute("href", "/production");
         const pending = early.locator('input[type="search"]');
+        const boxes = async (surface) => surface.locator(".home-cover__narration, .home-cover__dock").evaluateAll((nodes) =>
+          nodes.map((node) => { const { x, y, width, height } = node.getBoundingClientRect(); return [x, y, width, height]; }));
+        let openingBoxes;
         if (home) {
-          await expect(early.getByRole("link", { name: "바로 그리기" })).toHaveAttribute("href", "/create");
-          const browse = early.getByRole("link", { name: "작품 둘러보기" });
-          await expect(browse).toHaveAttribute("href", "/discover");
-          await expect.poll(() => early.locator(".opening-art").evaluate((art) => art.naturalWidth)).toBeGreaterThan(0);
-          await browse.focus();
-          await expect(browse).toBeFocused();
+          const draw = early.getByRole("link", { name: "그리기", exact: true });
+          await expect(draw).toHaveAttribute("href", "/create");
+          await expect(early.getByRole("link", { name: "팀 협업·승인 시작" })).toHaveAttribute("href", "/production");
+          await expect(early.getByRole("link", { name: "작품 찾기" })).toHaveAttribute("href", "/discover");
+          await expect.poll(() => early.locator(".opening-art").evaluate((art) => art.naturalWidth)).toBeGreaterThan(100);
+          openingBoxes = await boxes(early);
+          await draw.focus();
+          await expect(draw).toBeFocused();
         } else {
           await expect(early.getByRole("search")).toHaveAttribute("action", "/search");
           const destinations = early.getByRole("navigation", { name: "작품 탐색 목적" }).locator("a");
@@ -72,8 +77,13 @@ export async function checkPublicOpening({ browser, origin, output, check, width
         assert(held, "앱을 내려받기 전에 화면 사용");
         release();
         if (home) {
-          await expect(page.locator(".home-reel__browse")).toBeFocused({ timeout: 25000 });
-          await expect(page.locator(".comic-plate__art")).toBeVisible();
+          const hero = page.locator('#root [data-home-band="hero"]');
+          await expect(hero.locator('[data-home-action="draw"]')).toBeFocused({ timeout: 25000 });
+          await expect(hero.locator(".home-cover__art")).toBeVisible();
+          const mountedBoxes = await boxes(hero);
+          assert.equal(mountedBoxes.length, 2);
+          assert(mountedBoxes.every((box, index) => box.every((value, dimension) =>
+            Math.abs(value - openingBoxes[index][dimension]) <= 2)), "첫 화면에서 제목과 동작 영역의 위치·크기가 유지됨");
           assert.equal(unused.size, 0, "숨겨진 설정과 접힌 도구는 첫 화면에서 내려받지 않음");
           assert.equal(seen.size, 1, "같은 첫 원화를 재사용");
         } else {
