@@ -6,6 +6,7 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useServiceCapabilityState } from "@/platform/service-capability-state";
 import { useElementHeight } from "@/shared/lib/overlay-clearance";
 import Link from "@/shared/navigation/router-link";
+import { coversReading } from "./beta-event-reading-spot";
 import { betaOpenEventGateEligible } from "./beta-open-event-gate-policy";
 import { BETA_OPEN_EVENT, resolveMarketingEventStatus } from "./event-catalog";
 import {
@@ -24,6 +25,8 @@ const CLEARANCE_PX = 12;
 /** 스크롤이 이만큼 멎으면 글을 다 옮겨 읽은 것으로 보고 알약을 다시 보인다. */
 const SCROLL_SETTLE_MS = 450;
 const SCROLL_NOISE_PX = 4;
+/** 설 자리에 글이 있는지 다시 짚는 최소 간격. */
+const LOOK_GAP_MS = 120;
 /** 본문이 이미 요금·혜택을 설명하는 화면. 같은 혜택 알약을 바로 띄우면 같은 말을 되풀이한다. */
 const BENEFIT_PAGE_PREFIXES = ["/pricing", "/membership"] as const;
 const isBenefitPage = (path: string) => BENEFIT_PAGE_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
@@ -67,38 +70,6 @@ function primaryActions(card: Element, accent: string): Element[] {
 
 function intersects(a: DOMRect, b: DOMRect): boolean {
   return !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
-}
-
-/** 읽는 글과 누르는 조작. 그림 타일처럼 큰 누름 면은 뺀다(그림 위에는 떠 있어도 된다). */
-const READING_SELECTOR = "p, h1, h2, h3, h4, li, dt, dd, label, figcaption, a[href], button, input, select, textarea, summary";
-const TILE_HEIGHT_PX = 96;
-
-/** 글자를 직접 담은 요소. 큰 타일이라도 그 안의 이름표와 숫자는 읽는 글이다. */
-function holdsText(element: Element): boolean {
-  return [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && Boolean(node.textContent?.trim()));
-}
-
-/** 읽는 글이나 작은 조작이면 참. 문단은 길어도 글이고, 큰 타일은 글자를 직접 담은 곳만 글이다. */
-function isReading(element: Element): boolean {
-  const text = holdsText(element);
-  if (text && element.matches("p")) return true;
-  const target = text ? element : element.closest(READING_SELECTOR);
-  return target !== null && target.getBoundingClientRect().height <= TILE_HEIGHT_PX;
-}
-
-/**
- * 카드가 설 자리에 글이나 단추가 있으면 참. 자리의 모서리와 가운데 여섯 점만 짚는다.
- * 표지 카드처럼 투명한 링크가 전체를 덮어도 그 밑의 제목까지 보고, 그림을 만나면 거기서 멈춘다.
- */
-function coversReading(card: Element, spot: DOMRect): boolean {
-  if (typeof document.elementsFromPoint !== "function") return false;
-  const columns = [spot.left + 4, spot.left + spot.width / 2, spot.right - 4];
-  const rows = [spot.top + 4, spot.bottom - 4];
-  return columns.some((x) => rows.some((y) => {
-    const stack = document.elementsFromPoint(x, y).filter((element) => !card.contains(element));
-    const picture = stack.findIndex((element) => element.matches("img, video, canvas"));
-    return (picture < 0 ? stack : stack.slice(0, picture)).some(isReading);
-  }));
 }
 
 function eligibleRouteVisits(): number {
@@ -224,6 +195,8 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
     const surface = collapsed ? card.querySelector("button") ?? card : card;
     let frame = 0;
     let applied = 0;
+    let lookedAt = Number.NEGATIVE_INFINITY;
+    let lookTimer = 0;
     let primaries = primaryActions(card, accent);
     let stale = false;
     const measure = () => {
@@ -251,7 +224,21 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
       setLift((current) => (current === next ? current : next));
       // 직접 펼쳤거나 초점이 안에 있으면 발밑에서 사라지지 않는다.
       const held = userExpanded || card.contains(document.activeElement);
-      setYielded(!held && coversReading(card, new DOMRect(resting.left, resting.top - next, resting.width, resting.height)));
+      if (held) {
+        setYielded(false);
+        return;
+      }
+      // 스크롤하는 동안 프레임마다 짚지 않는다. 멈추면 마지막 자리를 한 번 더 본다.
+      const now = performance.now();
+      if (now - lookedAt >= LOOK_GAP_MS) {
+        lookedAt = now;
+        setYielded(coversReading(card, new DOMRect(resting.left, resting.top - next, resting.width, resting.height)));
+      } else if (lookTimer === 0) {
+        lookTimer = window.setTimeout(() => {
+          lookTimer = 0;
+          schedule();
+        }, LOOK_GAP_MS);
+      }
     };
     const schedule = () => {
       if (frame === 0) frame = window.requestAnimationFrame(measure);
@@ -279,6 +266,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
     sizes?.observe(document.body);
     return () => {
       if (frame !== 0) window.cancelAnimationFrame(frame);
+      window.clearTimeout(lookTimer);
       mutations?.disconnect();
       sizes?.disconnect();
       window.removeEventListener("scroll", schedule);

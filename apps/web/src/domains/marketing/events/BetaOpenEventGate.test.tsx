@@ -144,7 +144,7 @@ describe("BetaOpenEventGate", () => {
       expect(region.style.opacity).toBe("0");
       under = picture;
       fireEvent(window, new Event("resize"));
-      act(() => vi.advanceTimersByTime(50));
+      act(() => vi.advanceTimersByTime(200));
       expect(region.hasAttribute("inert")).toBe(false);
       expect(region.style.opacity).toBe("");
     } finally {
@@ -166,7 +166,7 @@ describe("BetaOpenEventGate", () => {
       expect(region.hasAttribute("inert"), "숫자를 덮지 않는다").toBe(true);
       under = tile.querySelector("svg")!;
       fireEvent(window, new Event("resize"));
-      act(() => vi.advanceTimersByTime(50));
+      act(() => vi.advanceTimersByTime(200));
       expect(region.hasAttribute("inert"), "그림 위에는 서도 된다").toBe(false);
     } finally {
       tileBox.mockRestore();
@@ -191,10 +191,45 @@ describe("BetaOpenEventGate", () => {
       // 그림 뒤에 숨은 글은 보이지 않으므로 피하지 않는다.
       stack = [link, cover, title];
       fireEvent(window, new Event("resize"));
-      act(() => vi.advanceTimersByTime(50));
+      act(() => vi.advanceTimersByTime(200));
       expect(region.hasAttribute("inert"), "그림 위에는 서도 된다").toBe(false);
     } finally {
       linkBox.mockRestore();
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    }
+  });
+
+  it("스크롤하는 동안에는 프레임마다 짚지 않고, 멈추면 마지막 자리를 다시 본다", () => {
+    const heading = document.createElement("h2");
+    heading.textContent = "강의";
+    let under: Element[] = [];
+    let looks = 0;
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: () => {
+        looks += 1;
+        return under;
+      },
+    });
+    try {
+      renderGate();
+      act(() => vi.advanceTimersByTime(32_000));
+      const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+      act(() => vi.advanceTimersByTime(500));
+      looks = 0;
+      fireEvent(window, new Event("resize"));
+      act(() => vi.advanceTimersByTime(20));
+      const once = looks;
+      expect(once).toBeGreaterThan(0);
+      under = [heading];
+      for (let step = 0; step < 4; step += 1) {
+        fireEvent(window, new Event("resize"));
+        act(() => vi.advanceTimersByTime(16));
+      }
+      expect(looks, "0.12초 안에는 한 번만 짚는다").toBe(once);
+      act(() => vi.advanceTimersByTime(200));
+      expect(region.hasAttribute("inert"), "멈춘 자리의 제목은 비켜 준다").toBe(true);
+    } finally {
       Reflect.deleteProperty(document, "elementsFromPoint");
     }
   });
