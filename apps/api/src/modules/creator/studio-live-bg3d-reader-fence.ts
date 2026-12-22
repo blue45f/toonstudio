@@ -10,6 +10,7 @@ export function studioBg3dReaderRoom(room: string): string { return `${room}:rea
 export function studioRequiredReaderRoom(room: string, required: readonly string[]): string {
   return `${room}:reader:${[...new Set(required)].sort().join("+")}`;
 }
+const AUTHORING_READERS: ReadonlySet<string> = new Set(STUDIO_AUTHORING_READER_CAPABILITIES);
 const TEXT_LAYOUT_COMPANION_READERS = [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY, STUDIO_BG3D_SIX_PASS_VRM_BUNDLE_CAPABILITY,
   STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY,
   ...STUDIO_AUTHORING_READER_CAPABILITIES.filter((capability) => capability !== STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY)];
@@ -81,7 +82,8 @@ export async function broadcastStudioBg3dReaderSafe(host: StudioLiveGatewayHost,
   room: string, event: string, payload: unknown, required: readonly string[] | undefined): Promise<void> {
   if (!required?.length) { sender.to(room).emit(event, payload); return; }
   // 검증된 기능 방으로 즉시 보낸다. 구 peer 알림을 위한 분산 탐색이 정상 peer 전파를 지연시키지 않는다.
-  if (required.includes(STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY)) {
+  // 조판까지 읽는 편집기는 읽을 수 있는 기능을 모두 적은 방에 있다. 대지 너비나 벡터 원본만 적은 방에는 아무도 없다.
+  if (required.some((capability) => AUTHORING_READERS.has(capability))) {
     const rooms = studioTextLayoutReaderRooms(room, required);
     if (rooms.length) sender.to(rooms).emit(event, payload);
   } else {
