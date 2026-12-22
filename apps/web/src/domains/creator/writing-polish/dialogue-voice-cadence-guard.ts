@@ -9,6 +9,9 @@
  */
 
 import type { BubbleVariant } from "../studio-assets";
+import { classifyKoreanSentenceRegister, cleanSentenceTail, type SpeechRegister } from "./korean-sentence-register";
+
+export { classifyKoreanSentenceRegister, type SpeechRegister } from "./korean-sentence-register";
 
 export {
   SFX_CULTURAL_DICTIONARY,
@@ -21,8 +24,6 @@ export {
 } from "./sfx-cultural-dictionary";
 
 export const MOBILE_VIEWPORT_WIDTH_PX = 390;
-
-export type SpeechRegister = "banmal" | "haeyo" | "hapsyo" | "haoche" | "archaic";
 
 export type VoiceMismatchKind =
   | "register-mismatch"
@@ -207,22 +208,6 @@ export function getBubbleCadenceThreshold(
   return BUBBLE_CADENCE_THRESHOLDS[resolveBubbleCadenceCategory(variant)];
 }
 
-const NON_HAEYO_YO_NOUNS =
-  /(?:필요|중요|개요|소요|대중가요|유행가요|^가요|동요|민요|요요|수요|강요|주요|일요|월요|화요|목요|금요|토요)$/u;
-const HAPSYO_END_PATTERN =
-  /(?:합니다|합니까|됩니다|됩니까|봅니다|갑니다|줍니다|습니다|ㅂ니다|습니까|ㅂ니까|십시오|시옵소서|옵니다|옵소서|입니다|였습니다|었습니다|았습니다|겠습니다|드립니다)$/u;
-const HAEYO_END_PATTERN =
-  /(?:해요|세요|예요|이에요|군요|네요|까요|을까요|ㄹ까요|나요|아요|어요|여요|죠|지요|래요|대요|거예요|건가요|인가요|신가요|잖아요|거든요|던가요|데요|을게요|ㄹ게요|게요|볼게요|할게요|요)$/u;
-const HAOCHE_END_PATTERN =
-  /(?:하오|겠소|었소|았소|였소|구려|시오|이오|라오|는구려|겠구려|지오|마오|소)$/u;
-const ARCHAIC_END_PATTERN = /(?:느냐|거라|도다|노라|이니라|하거라|로다|렷다|지어다)$/u;
-const BANMAL_END_PATTERN =
-  /(?:잖아|거든|거야|할게|갈게|볼게|줄게|할래|갈래|볼래|했어|갔어|왔어|봤어|줬어|먹어|알아|몰라|맞아|아니야|뭐야|누구야|어디야|왜야|진짜야|그랬어|그럴게|할거야|있어|없어|됐어|싫어|좋아|해줘|줘|봐|와|가|해|야|어|아|지|냐|니|네|군|구나|다|란다|더라|래|대|응|아니)$/u;
-
-function cleanSentenceTail(sentence: string): string {
-  return sentence.trim().replace(/[.!?…~"'”’)\]\s]+$/gu, "");
-}
-
 function splitDialogueSentences(
   text: string,
 ): readonly { readonly text: string; readonly start: number; readonly end: number }[] {
@@ -237,27 +222,6 @@ function splitDialogueSentences(
     result.push({ text: trimmed, start, end: start + trimmed.length });
   }
   return result;
-}
-
-/** 한국어 대사 한 문장의 종결 말투를 로컬 분류한다. */
-export function classifyKoreanSentenceRegister(sentence: string): SpeechRegister | "neutral" {
-  const cleaned = cleanSentenceTail(sentence);
-  if (cleaned.length === 0) return "neutral";
-  if (/^(?:네|예)$/u.test(cleaned)) return "haeyo";
-  if (/^(?:응|어|어어|그래|야)$/u.test(cleaned)) return "banmal";
-  if (cleaned.length <= 1) return "neutral";
-
-  if (HAPSYO_END_PATTERN.test(cleaned)) return "hapsyo";
-  if (ARCHAIC_END_PATTERN.test(cleaned)) return "archaic";
-  if (
-    HAOCHE_END_PATTERN.test(cleaned) &&
-    !/(?:미소|주소|장소|장교|청소|취소|축소|요소)$/u.test(cleaned)
-  ) {
-    return "haoche";
-  }
-  if (HAEYO_END_PATTERN.test(cleaned) && !NON_HAEYO_YO_NOUNS.test(cleaned)) return "haeyo";
-  if (BANMAL_END_PATTERN.test(cleaned)) return "banmal";
-  return "neutral";
 }
 
 function suggestRegisterRewrite(sentence: string, expected: SpeechRegister): string {

@@ -337,8 +337,8 @@ export const MANUAL_CROSS_TOOL_CONCEPTS: readonly ManualCrossToolConcept[] = [
   {
     id: "style-dna-copilot",
     domain: "output",
-    familiarTerm: { ko: "화풍 일관성 · 작가 습관 매크로", en: "Style DNA consistency & workflow macros" },
-    studioFeature: { ko: "온디바이스 화풍 DNA(ΔE) · 습관 코파일럿 · 60컷 매크로", en: "On-device Style DNA (ΔE), habit copilot & macros" },
+    familiarTerm: { ko: "화풍 일관성 · 대사 말투", en: "Style consistency & speech style" },
+    studioFeature: { ko: "온디바이스 화풍 DNA(ΔE) · 존댓말·반말 점검", en: "On-device Style DNA (ΔE) & polite or casual speech check" },
     shortcut: "F1 → 화풍",
     articleId: "ai-director",
     sectionAnchor: "style-habit-tone-automation",
