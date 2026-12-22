@@ -1,9 +1,10 @@
 import { isStudioCanvasWidth, isStudioFramePolygonPoints, parseStudioEditableFrameSource, STUDIO_AUTHORING_GEOMETRY_CAPABILITY } from "./studio-authoring-geometry";
+import { STUDIO_COMPOSITE_FOLDER_CAPABILITY } from "./studio-composite-folder";
 import { parseStudioProceduralSvgSource, parseStudioProceduralSvgRenderUri, STUDIO_PROCEDURAL_SVG_CAPABILITY } from "./studio-procedural-svg";
 
 export const STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY = "studio-crdt-text-layout-v1";
 export const STUDIO_AUTHORING_READER_CAPABILITIES = [
-  STUDIO_PROCEDURAL_SVG_CAPABILITY, STUDIO_AUTHORING_GEOMETRY_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY,
+  STUDIO_PROCEDURAL_SVG_CAPABILITY, STUDIO_AUTHORING_GEOMETRY_CAPABILITY, STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY, STUDIO_COMPOSITE_FOLDER_CAPABILITY,
 ] as const;
 
 const isBoolean = (value: unknown) => typeof value === "boolean";
@@ -45,6 +46,7 @@ export function studioAuthoringDocumentReaders(value: unknown): string[] {
       if ((Array.isArray(current.elements) && Object.hasOwn(current, "canvasW"))
         || (current.type === "frame" && (Object.hasOwn(current, "editableFrame")
           || (Array.isArray(current.points) && current.points.length !== 8)))) required.add(STUDIO_AUTHORING_GEOMETRY_CAPABILITY);
+      if (Object.hasOwn(current, "compositePath")) required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
     }
     pending.push(...Object.values(current));
   }
@@ -64,11 +66,12 @@ export function studioAuthoringCrdtReaders(doc: AuthoringCrdtDocument, decodePen
     if (key === "base:proceduralSvg" || key === "prop:proceduralSvg") required.add(STUDIO_PROCEDURAL_SVG_CAPABILITY);
     if (["base:canvasW", "prop:canvasW", "base:editableFrame", "prop:editableFrame"].includes(key ?? "")
       || ((key === "base:points" || key === "prop:points") && Array.isArray(value) && value.length !== 8)) required.add(STUDIO_AUTHORING_GEOMETRY_CAPABILITY);
+    if (key === "base:compositePath" || key === "prop:compositePath") required.add(STUDIO_COMPOSITE_FOLDER_CAPABILITY);
     if (key === null && record(value) && value.generatorVersion === 1
       && ["bubble", "merged-bubble", "character"].includes(String(value.kind))) required.add(STUDIO_PROCEDURAL_SVG_CAPABILITY);
   };
   for (const name of doc.share.keys()) {
-    if (!name.startsWith("studio-page:") && !name.startsWith("scene-element:")) continue;
+    if (!name.startsWith("studio-page:") && !name.startsWith("scene-element:") && !name.startsWith("layer-group:")) continue;
     for (const [key, value] of doc.getMap(name)) inspect(key, value);
   }
   if (doc.store.pendingStructs && decodePending) {

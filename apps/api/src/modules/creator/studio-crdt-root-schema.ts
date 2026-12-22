@@ -29,6 +29,7 @@ import {
   canonicalReservedLayerGroupKey,
   isValidStudioCrdtDrawingAssist,
   isValidStudioCrdtLayerComps,
+  isValidStudioCrdtLayerGroupProperty,
   isValidStudioCrdtPaperSurface,
   parseStudioCrdtLayerGroupKey,
   type StudioCrdtLayerGroupIdentity,
@@ -502,21 +503,13 @@ function validateLayerGroupRoot(
   ) {
     return false;
   }
+  // `prop:` 값에 가려진 `base:` 값도 나중에 다시 드러날 수 있으므로 적힌 값을 모두 검사한다.
   for (const [key, value] of record) {
     if (metadataKeys.has(key) || key.startsWith("unset:")) continue;
-    const separator = key.indexOf(":");
-    const property = separator >= 0 ? key.slice(separator + 1) : "";
-    if (property === "name") {
-      if (!boundedExactText(value, 512)) return false;
-    } else if ((property === "hidden" || property === "locked") && typeof value !== "boolean") {
-      return false;
-    }
+    if (!isValidStudioCrdtLayerGroupProperty(key.slice(key.indexOf(":") + 1), value)) return false;
   }
   const props = readReservedProperties(record, STUDIO_CRDT_LAYER_GROUP_KEYS, metadataKeys);
   if (!props || !boundedExactText(props.name, 512)) return false;
-  for (const key of ["hidden", "locked"] as const) {
-    if (key in props && typeof props[key] !== "boolean") return false;
-  }
   const byteLength = encodedJsonByteLength({ version: 1, props });
   return byteLength !== null && byteLength <= STUDIO_CRDT_LAYER_GROUP_PAYLOAD_MAX_BYTES;
 }

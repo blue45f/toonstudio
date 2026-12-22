@@ -119,14 +119,14 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
     const required = authoringReaders(candidate);
     if (required.some((capability) => !meta.requiredReaderCapabilities?.includes(capability))
       || !authoritative && !supportsStudioCrdtReaders(meta, required)) {
-      throw new Error("벡터 원본과 대지 정보를 지원하는 최신 편집기로 동기화해 주세요.");
+      throw new Error("이 원고의 편집 정보를 모두 지원하는 최신 편집기로 동기화해 주세요.");
     }
   };
   const incomingItems = Y.decodeUpdate(bytes).structs;
   const candidateAuthoring = authoringReaders(host.doc).length > 0 || host.doc.store.pendingStructs !== null
     || STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => meta.requiredReaderCapabilities?.includes(capability))
     || incomingItems.some((item) => item instanceof Y.Item && (
-      /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points)$/.test(item.parentSub ?? "")
+      /^(?:base|prop):(?:proceduralSvg|canvasW|editableFrame|points|compositePath)$/.test(item.parentSub ?? "")
       || isStudioCrdtTextLayoutRecordKey(item.parentSub)
       || item.parentSub === null && item.content.getContent().some((value) => value !== null
         && typeof value === "object" && ("generatorVersion" in value || "vertices" in value))));

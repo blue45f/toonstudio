@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_COMPOSITE_PATH_MAX_DEPTH, isStudioCompositePath } from "./studio-composite-folder";
+import { STUDIO_COMPOSITE_PATH_MAX_DEPTH, isSameStudioCompositePath, isStudioCompositePath } from "./studio-composite-folder";
 
 const folders = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `folder-${index}` }));
 
@@ -44,5 +44,28 @@ describe("isStudioCompositePath", () => {
     ["뒤에 섞인 잘못된 폴더", [{ id: "outer" }, { id: "inner", opacity: 2 }]],
   ])("%s은(는) 받지 않는다", (_name, value) => {
     expect(isStudioCompositePath(value)).toBe(false);
+  });
+});
+
+describe("isSameStudioCompositePath", () => {
+  const path = [{ id: "outer", opacity: 0.5 }, { id: "inner", blendMode: "multiply", clipBelow: true }];
+
+  it("다른 객체라도 내용이 같으면 같은 목록이다", () => {
+    expect(isSameStudioCompositePath(path, structuredClone(path))).toBe(true);
+    expect(isSameStudioCompositePath(undefined, undefined)).toBe(true);
+  });
+
+  it.each([
+    ["없는 목록", undefined],
+    ["바깥 폴더만 있는 목록", path.slice(0, 1)],
+    ["한 겹 더 있는 목록", [...path, { id: "core" }]],
+    ["순서를 바꾼 목록", path.toReversed()],
+    ["이름표가 다른 목록", [path[0]!, { ...path[1]!, id: "other" }]],
+    ["합성 모드가 다른 목록", [path[0]!, { ...path[1]!, blendMode: "screen" }]],
+    ["불투명도가 다른 목록", [{ ...path[0]!, opacity: 0.4 }, path[1]!]],
+    ["클리핑이 다른 목록", [path[0]!, { ...path[1]!, clipBelow: false }]],
+  ])("%s은(는) 다른 목록이다", (_name, other) => {
+    expect(isSameStudioCompositePath(path, other)).toBe(false);
+    expect(isSameStudioCompositePath(other, path)).toBe(false);
   });
 });

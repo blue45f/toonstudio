@@ -1,5 +1,6 @@
 import { assertStudioAutoColorLayerPairElement } from "../studio-auto-color-layer-pair";
 import { parseStudioBg3dSixPassBundleImageReference } from "../studio-bg3d-six-pass-reference";
+import { isStudioCompositePath } from "../studio-composite-folder";
 import { STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS, isStudioFilterMaskReferenceProps } from "../studio-filter-mask-surface-contract";
 import { parseStudioLegacyPigmentArchive, STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION, STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS } from "../studio-legacy-pigment-archive";
 import { isStudioProceduralSvgReference, parseStudioProceduralSvgSource, studioProceduralSvgRenderUri } from "../studio-procedural-svg";
@@ -129,9 +130,11 @@ export function projectStudioCrdtSceneElement(record: StudioCrdtAuthoringSceneRe
 
 export function projectStudioCrdtLayerGroup(record: StudioCrdtAuthoringGroupRecord, collapsed?: boolean) {
   if (typeof record.payload.props.name !== "string") fail("레이어 그룹 이름이 올바르지 않아요.");
+  const { compositePath } = record.payload.props;
   return { id: record.id, name: String(record.payload.props.name),
     ...(typeof record.payload.props.hidden === "boolean" ? { hidden: record.payload.props.hidden } : {}),
     ...(typeof record.payload.props.locked === "boolean" ? { locked: record.payload.props.locked } : {}),
+    ...(isStudioCompositePath(compositePath) ? { compositePath } : {}),
     ...(collapsed === undefined ? {} : { collapsed }) };
 }
 
