@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { serializeFullVrmState } from "./studio-vrm-poser-utils";
 import {
+  amendStudioVrmFullStateHistory,
   appendStudioVrmFullStateHistory,
   commitStudioVrmFullStateHistoryTransaction,
   createStudioVrmFullStateHistory,
@@ -100,6 +101,24 @@ describe("studio VRM full-state history ownership", () => {
     expect(undo.snapshot?.bodyRotation).toBe(0);
     const redo = stepStudioVrmFullStateHistory(undo.history, 1, "model");
     expect(redo.snapshot?.bodyRotation).toBe(0.7);
+  });
+
+  it("적는 방식만 바뀐 상태는 지금 기록에 덮어쓰고, 다시 실행할 기록을 남긴다", () => {
+    let history = createStudioVrmFullStateHistory();
+    for (const rotation of [0, 0.25, 0.5]) {
+      history = appendStudioVrmFullStateHistory(history, state("model", rotation), history.generation, "model");
+    }
+    const undone = stepStudioVrmFullStateHistory(history, -1, "model").history;
+    const rewritten = serializeFullVrmState({ ...state("model", 0.25), bones: { head: { rotation: [0, 0, 0] } } });
+    const amended = amendStudioVrmFullStateHistory(undone, state("model", 0.25), rewritten);
+    expect(amended).toMatchObject({ index: 1, generation: undone.generation });
+    expect(amended.entries).toEqual([state("model", 0), rewritten, state("model", 0.5)]);
+    expect(stepStudioVrmFullStateHistory(amended, 1, "model").snapshot).toEqual(state("model", 0.5));
+
+    // 아직 기록하지 않은 편집이 있으면 지금 기록은 다른 자세다.
+    expect(amendStudioVrmFullStateHistory(undone, state("model", 0.3), rewritten)).toBe(undone);
+    const empty = createStudioVrmFullStateHistory();
+    expect(amendStudioVrmFullStateHistory(empty, state("model", 0), rewritten)).toBe(empty);
   });
 
   it("deduplicates an already-recorded before state and fails closed across model ownership", () => {

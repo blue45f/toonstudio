@@ -665,6 +665,7 @@ apps/web/src/domains/creator/catalog/studio-bundle-project-archive.test.ts
 apps/web/src/domains/creator/catalog/studio-bundle-source-credit.test.ts
 apps/web/src/domains/creator/catalog/studio-illustration-pack.test.ts
 apps/web/src/domains/creator/catalog/studio-illustration-template-insertion.test.ts
+apps/web/src/domains/creator/character-platform/pose-document/character-pose-host-state.test.ts
 apps/web/src/domains/creator/character-platform/presets/character-part-preset-ink.test.ts
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptArtStyleSection.test.tsx
 apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOrbitControls.test.tsx
@@ -1169,9 +1170,14 @@ apps/web/src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment.test.ts
 apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-pinned-pose.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-png-worker-client.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-png.worker.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-pose-bake.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-pose-history.integration.test.tsx
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-rendered-fingers.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skinned-garment.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-body-profile.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-contact-projection.test.ts

@@ -113,6 +113,7 @@ const PREFIX = "studio.frozenStatus6.";
 const EXTRACTED_CONSUMERS = [
   "page/studio-page-set-commit-admission.ts",
   "bg3d/studio-bg3d-asset-placement-actions.ts",
+  "vrm/studio-vrm-pin-status-text.ts",
 ] as const;
 const CONSUMERS = [
   "studio-pdf-conformance-profile.ts",
@@ -132,7 +133,7 @@ const CONSUMERS = [
   "vrm/useStudioVrmPoserRuntimeE.ts",
   "studio-cuttoon-editor/studio-deferred-stroke-commit.ts",
   "studio-page-save-pipeline.ts",
-  "character-platform/sculpt-workspace/useCharacterShaperBinding.ts",
+  "character-platform/sculpt-workspace/useCharacterSculptBinding.ts",
   "live/studio-live-collaboration-room.ts",
   "studio-creator-pack-runtime.ts",
   "studio-document-envelope.ts",
@@ -160,7 +161,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "vrm/useStudioVrmPoserRuntimeE.ts": 878,
   "studio-cuttoon-editor/studio-deferred-stroke-commit.ts": 1094,
   "studio-page-save-pipeline.ts": 985,
-  "character-platform/sculpt-workspace/useCharacterShaperBinding.ts": 1146,
+  "character-platform/sculpt-workspace/useCharacterSculptBinding.ts": 1146,
   "live/studio-live-collaboration-room.ts": 2587,
   "studio-creator-pack-runtime.ts": 928,
   "studio-document-envelope.ts": 1656,
@@ -188,7 +189,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "vrm/useStudioVrmPoserRuntimeE.ts": 0,
   "studio-cuttoon-editor/studio-deferred-stroke-commit.ts": 0,
   "studio-page-save-pipeline.ts": 0,
-  "character-platform/sculpt-workspace/useCharacterShaperBinding.ts": 0,
+  "character-platform/sculpt-workspace/useCharacterSculptBinding.ts": 0,
   "live/studio-live-collaboration-room.ts": 0,
   "studio-creator-pack-runtime.ts": 0,
   "studio-document-envelope.ts": 0,

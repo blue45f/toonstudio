@@ -159,6 +159,8 @@ export interface VrmPoseAnatomicalClampOptions {
   readonly clampAllHumanoidBones?: boolean;
   /** 팔꿈치·무릎 과신전 허용 여유 각도(deg, 기본 0° = 완전 역꺾임 차단). */
   readonly hyperextensionSlackDeg?: number;
+  /** 보정 전의 자세. 이 자세와 각도가 같은 관절은 이번 편집이 움직이지 않은 것이므로 보정하지 않는다. */
+  readonly untouchedBones?: PoseBoneMap;
 }
 
 export interface VrmPoseAnatomicalClampResult {
@@ -297,7 +299,9 @@ export function clampVrmPoseAnatomicalJoints(
       nextBones[boneName as keyof PoseBoneMap] = poseBone;
       continue;
     }
-    if (!clampAll && !isGuardBone(boneName)) {
+    const untouched = options.untouchedBones?.[boneName as keyof PoseBoneMap]?.rotation;
+    const moved = !untouched || poseBone.rotation.some((value, axis) => Math.abs(value - (untouched[axis] ?? 0)) > EPSILON);
+    if (!moved || (!clampAll && !isGuardBone(boneName))) {
       nextBones[boneName as keyof PoseBoneMap] = {
         rotation: [poseBone.rotation[0], poseBone.rotation[1], poseBone.rotation[2]],
       };

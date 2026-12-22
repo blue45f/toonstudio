@@ -7,6 +7,8 @@ import type { PoseBoneMap, Vec3 } from "./studio-vrm-poser-utils";
 import type { VRMHumanBoneName } from "@pixiv/three-vrm";
 
 const QUATERNION_EPSILON = 1e-12;
+/** 약 0.0006°. 각도 표기를 오가며 생기는 끝자리 차이만 같은 자세로 본다. */
+const SAME_ROTATION_RADIANS = 1e-5;
 
 /** The complete semantic VRM vocabulary, shared with portable pose materials. */
 export const STUDIO_VRM_DIRECT_EDIT_BONES: readonly VRMHumanBoneName[] =
@@ -43,6 +45,15 @@ export function canAutoOrientStudioVrmWrist(bones: PoseBoneMap | undefined, side
   return Boolean(bones[`${side}UpperArm`]?.direction && bones[`${side}LowerArm`]?.direction);
 }
 
+/** 보이는 회전이 같은지 본다. 숫자가 달라도(190°와 −170°) 자세가 같으면 같다. */
+export function isSameStudioVrmRotation(left: THREE.Quaternion, right: THREE.Quaternion): boolean {
+  return left.angleTo(right) < SAME_ROTATION_RADIANS;
+}
+
+export function studioVrmControlQuaternion(bone: VRMHumanBoneName, rotation: Vec3): THREE.Quaternion {
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation, studioVrmPoseControlOrder(bone)));
+}
+
 /** V6 stores baked XYZ radians even when the wrist/arm control uses YXZ. */
 export function restoreStudioVrmBakedRotation(bone: VRMHumanBoneName, rotation: Vec3): Vec3 {
   if (studioVrmPoseControlOrder(bone) === "XYZ" || rotation[0] === 0 || rotation[1] === 0) return [...rotation];
@@ -55,12 +66,21 @@ export function restoreStudioVrmBakedRotation(bone: VRMHumanBoneName, rotation: 
   return [pitch, Math.atan2(matrix[8], matrix[10]), Math.atan2(matrix[1], matrix[5])];
 }
 
-/** 원고와 PNG에 저장한 XYZ를 제어축으로 돌린다. 손가락은 별도 저작값이라 여기서 변환하지 않는다. */
-export function restoreStudioVrmBakedPose(bones: PoseBoneMap): PoseBoneMap {
+/**
+ * 원고와 PNG에 저장했거나 모델에서 읽은 XYZ를 제어축으로 돌린다. 손가락은 별도 저작값이라 여기서 변환하지 않는다.
+ * `authored`에 같은 자세를 뜻하는 회전이 있으면 그 숫자를 그대로 쓴다. 한 관절을 고칠 때 다른 슬라이더가 같은 자세의
+ * 다른 각도로 건너뛰거나, 90°를 넘긴 팔이 뒤집히지 않는다.
+ */
+export function restoreStudioVrmBakedPose(bones: PoseBoneMap, authored: PoseBoneMap = {}): PoseBoneMap {
   const controls: PoseBoneMap = {};
   for (const name of STUDIO_VRM_HUMANOID_BONES) {
-    const bone = bones[name];
-    if (bone?.rotation) controls[name] = { rotation: restoreStudioVrmBakedRotation(name, bone.rotation) };
+    const rotation = bones[name]?.rotation;
+    if (!rotation) continue;
+    const kept = authored[name]?.rotation;
+    const unchanged = kept && isSameStudioVrmRotation(
+      studioVrmControlQuaternion(name, kept), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation, "XYZ")),
+    );
+    controls[name] = { rotation: kept && unchanged ? [...kept] : restoreStudioVrmBakedRotation(name, rotation) };
   }
   return controls;
 }

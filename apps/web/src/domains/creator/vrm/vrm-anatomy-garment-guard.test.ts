@@ -90,6 +90,16 @@ describe("vrm-anatomy-garment-guard (#027/#029)", () => {
     });
   });
 
+  it("이번 편집이 움직이지 않은 관절은 한계를 살짝 넘어 서 있어도 그대로 둔다", () => {
+    const standing = { leftLowerLeg: { rotation: [-1.8 * DEG, 0, 0] as const }, rightLowerLeg: { rotation: [-1.8 * DEG, 0, 0] as const } };
+    const edited = { ...standing, rightLowerLeg: { rotation: [-9 * DEG, 0, 0] as const }, leftLowerArm: { rotation: [0, 0, 25 * DEG] as const } };
+    const { bones, violations } = clampVrmPoseAnatomicalJoints(edited, { clampAllHumanoidBones: true, untouchedBones: standing });
+    expect(bones.leftLowerLeg?.rotation).toEqual(standing.leftLowerLeg.rotation);
+    expect(bones.rightLowerLeg?.rotation?.[0]).toBe(0);
+    expect(bones.leftLowerArm?.rotation?.[2]).toBe(0);
+    expect(new Set(violations.map(({ bone }) => bone))).toEqual(new Set(["leftLowerArm", "rightLowerLeg"]));
+  });
+
   describe("#029 garment-body capsule penetration guard & 2mm push-out", () => {
     it("exports exact 0.002 m (2mm) push-out offset and builds standard body capsules", () => {
       expect(VRM_GARMENT_PUSHOUT_OFFSET_M).toBe(0.002);

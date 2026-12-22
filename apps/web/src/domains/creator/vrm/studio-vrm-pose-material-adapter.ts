@@ -16,7 +16,7 @@ import {
 } from "../character-platform/pose-material";
 import { blendStudioPoseMaterialMergePlan } from "../character-platform/pose-material-blend";
 
-import { bakeStudioVrmRuntimeBoneRotation } from "./studio-vrm-pose-bake";
+import { bakeStudioVrmRuntimeBoneRotation, restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 
 import type { FingerRotationMap, PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { VRMHumanBoneName, VRMPose } from "@pixiv/three-vrm";
@@ -44,6 +44,8 @@ export interface StudioVrmPoseMaterialApplyOptions {
   readonly strength?: number;
   readonly bones: PoseBoneMap;
   readonly fingerEdits: FingerRotationMap;
+  /** 모델에 입힌 손가락을 저작값으로 읽는다. 모델 축 각도를 그대로 저장하면 다시 적용할 때 엄지가 반대로 꺾인다. */
+  readonly readAuthoredFingers?: () => FingerRotationMap;
 }
 
 export interface StudioVrmPoseMaterialApplyResult {
@@ -248,25 +250,29 @@ export function applyStudioVrmPoseMaterial(
     return null;
   }
 
-  const projected = new Map<StudioHumanoidBoneName, readonly [number, number, number]>();
+  const projected: PoseBoneMap = {};
   for (const operation of runtimeOperations) {
     const rotation = bakeStudioVrmRuntimeBoneRotation(operation.node);
     if (!rotation) {
       restoreNormalizedPose(humanoid, rollbackPose);
       return null;
     }
-    projected.set(operation.bone, rotation);
+    projected[operation.bone] = { rotation };
   }
+  const controls = restoreStudioVrmBakedPose(projected, options.bones);
+  const authoredFingers = options.readAuthoredFingers?.();
 
   const appliedBones: StudioHumanoidBoneName[] = [];
   for (const operation of runtimeOperations) {
-    const rotation = projected.get(operation.bone);
-    if (!rotation) continue;
     if (getStudioHumanoidBoneDescriptor(operation.bone).region === "finger") {
+      const rotation = authoredFingers?.[operation.bone] ?? projected[operation.bone]?.rotation;
+      if (!rotation) continue;
       delete nextBones[operation.bone];
       nextFingerEdits[operation.bone] = rotation;
     } else {
-      nextBones[operation.bone] = { rotation };
+      const control = controls[operation.bone];
+      if (!control) continue;
+      nextBones[operation.bone] = control;
     }
     appliedBones.push(operation.bone);
   }

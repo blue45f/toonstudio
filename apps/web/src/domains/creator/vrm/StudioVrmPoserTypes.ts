@@ -249,6 +249,8 @@ export type PendingStudioVrmPersistentIkCommand = {
   candidateAfter: FullVrmState;
   inputSignature: string;
   historyGeneration: number;
+  /** 새로 고른 자세다. 닿지 않는 고정점은 풀고 자세를 입힌다. 없으면 누르기 전으로 되돌린다. */
+  releasesPins?: boolean;
 };
 
 export function applyCameraPreset(camera: THREE.Camera, preset: CameraPreset, invalidate: () => void) {

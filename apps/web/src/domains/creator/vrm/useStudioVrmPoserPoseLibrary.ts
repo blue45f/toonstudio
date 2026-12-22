@@ -312,7 +312,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
     if (!isPoseMixPercent(percent) || !percent) return false;
     if (!open || status !== "ready" || !vrm || vrmRef.current !== vrm || broadcastPreviewActive
       || h.poseMaterialRuntimeDisabled || pendingPersistentIkCommandRef.current
-      || jointIkTransactionRef.current || !h.persistentIkCaptureIsReady() || !isStudioPoseScope(scope)) {
+      || jointIkTransactionRef.current || !isStudioPoseScope(scope)) {
       notify?.(bt("현재 편집이 끝난 뒤 포즈를 적용해 주세요.", "Finish the current edit before applying a pose."), "info");
       return false;
     }
@@ -342,7 +342,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
         expressionWeights: weights,
       } : {}),
     });
-    commitStudioVrmPoseCommand(h, before, after);
+    commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });
     if (scope === "full") {
       setCustomYOffset(after.yOffset);
       setPoseTranslations(cloneStudioVrmPoseTranslations(after.poseTranslations));

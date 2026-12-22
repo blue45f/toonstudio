@@ -82,6 +82,7 @@ import {
 import {
   useStudioVrmWebcamSession,
 } from "./use-studio-vrm-webcam-session";
+import { commitStudioVrmPoseCommand } from "./useStudioVrmPoserBroadcast";
 
 import type { TrackingCalibration } from "./studio-vrm-tracking-calibration";
 import type { StudioVrmPoserAfterBroadcast } from "./StudioVrmPoserHost";
@@ -691,12 +692,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     const after = planStudioVrmWebcamFreeze(before, trackingDataRef.current, h.lockedPoseBones,
       (name) => Boolean(vrm.humanoid.getNormalizedBoneNode(name)));
     if (!after) return;
-    const history = commitStudioVrmFullStateHistoryTransaction(fullStateHistoryRef.current, before, after, activeModelId);
-    fullStateHistoryRef.current = history;
-    setCanUndo(history.index > 0);
-    setCanRedo(history.index < history.entries.length - 1);
-    setCustomBones(after.bones);
-    h.setFingerEdits(after.fingerOverrides ?? {});
+    commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });
     setExpressionWeights(after.expressionWeights ?? {});
     setWebcamActive(false);
   };

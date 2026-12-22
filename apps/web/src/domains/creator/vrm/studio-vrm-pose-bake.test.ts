@@ -8,8 +8,10 @@ import {
   bakeStudioVrmRuntimeBoneRotation,
   bakeStudioVrmRuntimePose,
   canonicalizeStudioVrmPoseAngle,
+  isSameStudioVrmRotation,
   restoreStudioVrmBakedPose,
   restoreStudioVrmBakedRotation,
+  studioVrmControlQuaternion,
 } from "./studio-vrm-pose-bake";
 import { applyPoseToVrm, type Vec3 } from "./studio-vrm-poser-utils";
 import {
@@ -85,6 +87,36 @@ describe("VRM runtime pose bake", () => {
       }
     }
     expect(restoreStudioVrmBakedRotation("head", [0.1, 0.2, 0.3])).toEqual([0.1, 0.2, 0.3]);
+  });
+
+  it("같은 자세를 뜻하는 저작 각도는 숫자를 그대로 두고, 바뀐 관절만 다시 적는다", () => {
+    const readBack = (bone: VRMHumanBoneName, rotation: Vec3): Vec3 => {
+      const { x, y, z } = new THREE.Euler().setFromQuaternion(studioVrmControlQuaternion(bone, rotation), "XYZ");
+      return [x, y, z];
+    };
+    const authored = {
+      leftUpperArm: { rotation: [-0.93, -0.37, -1.25] as const },
+      // 90°를 넘긴 팔. 다시 읽으면 세 축이 모두 다른 숫자가 된다.
+      rightUpperArm: { rotation: [2.2, 0.3, 0.4] as const },
+      leftHand: { rotation: [0.2, 0.3, 0.1] as const },
+      rightLowerArm: { direction: [-1, 0.2, 0.1] as const },
+    };
+    const baked: Record<keyof typeof authored, { rotation: Vec3 }> = {
+      leftUpperArm: { rotation: readBack("leftUpperArm", authored.leftUpperArm.rotation) },
+      rightUpperArm: { rotation: readBack("rightUpperArm", authored.rightUpperArm.rotation) },
+      leftHand: { rotation: readBack("leftHand", [0.2, 0.3, 0.6]) },
+      rightLowerArm: { rotation: [0.3, 0.5, 0.2] },
+    };
+    const controls = restoreStudioVrmBakedPose(baked, authored);
+    expect(controls.leftUpperArm).toEqual(authored.leftUpperArm);
+    expect(controls.rightUpperArm).toEqual(authored.rightUpperArm);
+    expect(controls.leftHand!.rotation).not.toEqual(authored.leftHand.rotation);
+    for (const bone of ["leftHand", "rightLowerArm"] as const) {
+      const visible = new THREE.Quaternion().setFromEuler(new THREE.Euler(...baked[bone].rotation, "XYZ"));
+      expect(isSameStudioVrmRotation(studioVrmControlQuaternion(bone, controls[bone]!.rotation!), visible)).toBe(true);
+      expect(controls[bone]!.direction).toBeUndefined();
+    }
+    expect(restoreStudioVrmBakedPose(baked).leftUpperArm).not.toEqual(authored.leftUpperArm);
   });
 
   it("captures hips and shoulders with the runtime y offset", () => {

@@ -36,9 +36,8 @@ describe("studio VRM lock-aware pose/expression apply integration boundary", () 
     expect(body).toContain("createStudioVrmPoseApplyPlan({");
     expect(body).toContain("incomingBones: strippedBones");
     expect(body).toContain("lockedBones: lockedPoseBones");
-    expect(body).toContain("commitStudioVrmFullStateHistoryTransaction(");
-    expect(body).toContain("setCustomBones(plan.bones)");
-    expect(body).toContain("setFingerEdits(plan.fingerEdits)");
+    // 새로 고르는 자세는 닿지 않는 고정점을 풀고, 다듬는 명령(반전·펴기)은 되돌린다.
+    expect(body).toContain("commitStudioVrmPoseCommand(h, before, after, { releasesPins: true });");
     expect(body).toContain("잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 포즈를 적용했어요.");
   });
 
@@ -50,7 +49,7 @@ describe("studio VRM lock-aware pose/expression apply integration boundary", () 
     expect(mirrorBody).toContain("createStudioVrmPoseApplyPlan({");
     expect(mirrorBody).toContain("incomingBones: mirroredBones");
     expect(mirrorBody).toContain("incomingFingerEdits: mirroredFingers");
-    expect(mirrorBody).toContain("commitStudioVrmFullStateHistoryTransaction(");
+    expect(mirrorBody).toContain("commitStudioVrmPoseCommand(h, before, after);");
     expect(mirrorBody).toContain("mirrorStudioVrmPoseTranslations");
     expect(mirrorBody).toContain("mirrorStudioVrmIkConstraints");
 
@@ -60,7 +59,7 @@ describe("studio VRM lock-aware pose/expression apply integration boundary", () 
     );
     expect(straightenBody).toContain("createStudioVrmPoseApplyPlan({");
     expect(straightenBody).toContain("incomingBones: straightenedBones");
-    expect(straightenBody).toContain("commitStudioVrmFullStateHistoryTransaction(");
+    expect(straightenBody).toContain("commitStudioVrmPoseCommand(h, before, after);");
   });
 
   it("wires expression preset select through expression apply plan + history", () => {

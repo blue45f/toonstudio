@@ -20,6 +20,8 @@ import {
   type StudioVrmPoseMaterialRuntime,
 } from "./studio-vrm-pose-material-adapter";
 
+import { studioVrmControlQuaternion } from "./studio-vrm-pose-bake";
+
 import type { VRMPose } from "@pixiv/three-vrm";
 
 type QuaternionTuple = [number, number, number, number];
@@ -194,8 +196,30 @@ describe("Studio VRM portable pose-material adapter", () => {
     const expectedVisible = new THREE.Quaternion()
       .fromArray(sourceMaterial.bones.find((entry) => entry.bone === "leftHand")!.rotation)
       .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1, 0, 0)));
-    expect(Math.abs(quaternionFromEuler(handEuler!).dot(expectedVisible))).toBeCloseTo(1, 10);
+    expect(Math.abs(studioVrmControlQuaternion("leftHand", handEuler!).dot(expectedVisible))).toBeCloseTo(1, 10);
     expect(Math.abs(nodes.get("leftHand")!.quaternion.dot(expectedVisible))).toBeCloseTo(1, 10);
+  });
+
+  it("손가락은 모델 축 각도가 아니라 다시 적용할 수 있는 저작값으로 저장한다", () => {
+    const { runtime } = createRuntime({ bones: ["leftThumbProximal", "leftIndexProximal"] });
+    const thumb = material([{ bone: "leftThumbProximal", rotation: [0, 0.3, 0, 0.95] }, { bone: "leftIndexProximal", rotation: [0, 0, -0.3, 0.95] }]);
+    const result = applyStudioVrmPoseMaterial(runtime, thumb, {
+      bones: {}, fingerEdits: {}, readAuthoredFingers: () => ({ leftThumbProximal: [0, -0.61, 0], rightThumbProximal: [0, 0.2, 0] }),
+    });
+    expect(result?.fingerEdits.leftThumbProximal).toEqual([0, -0.61, 0]);
+    // 저작값을 읽지 못한 손가락은 보이는 각도로 남기고, 이번에 입히지 않은 손가락은 건드리지 않는다.
+    expect(result?.fingerEdits.leftIndexProximal?.[2]).toBeLessThan(-0.5);
+    expect(result?.fingerEdits.rightThumbProximal).toBeUndefined();
+  });
+
+  it("이미 같은 각도로 서 있던 관절은 슬라이더 숫자를 바꾸지 않는다", () => {
+    const authored = { rotation: [2.2, 0.3, 0.4] as const };
+    const shown = studioVrmControlQuaternion("leftUpperArm", authored.rotation);
+    const { runtime } = createRuntime({ bones: ["leftUpperArm"], rotations: { leftUpperArm: shown.toArray() } });
+    const result = applyStudioVrmPoseMaterial(runtime, material([{ bone: "leftUpperArm", rotation: shown.toArray() }]), {
+      bones: { leftUpperArm: authored }, fingerEdits: {},
+    });
+    expect(result?.bones.leftUpperArm).toEqual(authored);
   });
 
   it("reports missing target bones without injecting their state for a later model switch", () => {

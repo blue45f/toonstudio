@@ -16,6 +16,7 @@ import { STUDIO_VRM_HTML_FALLBACK_ERROR as HTML_FALLBACK_VRM_ERROR } from "./stu
 import { studioVrmCustomExpressionLabel } from "./studio-vrm-generate-expressions";
 import { createRestingHand, createStudioVrmHandPose, type StudioVrmHandPoseType } from "./studio-vrm-hand-poses";
 import { StudioVrmPngWorkerError } from "./studio-vrm-png-worker-client";
+import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "./studio-vrm-pose-translations";
 import {
   BONE_CATEGORIES,
@@ -35,6 +36,7 @@ import {
   type PosePreset,
   type Vec3,
 } from "./studio-vrm-poser-utils";
+import { applyStudioVrmRenderedFingers } from "./studio-vrm-rendered-fingers";
 import { STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
 import {
   STUDIO_VRM_JOINT_HANDLE_DEFINITIONS,
@@ -136,6 +138,7 @@ export function mergeStudioVrmFingerRotationsIntoBones(
   return merged;
 }
 
+/** 모델에서 읽었거나 IK가 푼 자세(XYZ, 화면에 보이는 손가락)를 그대로 다시 입힌다. */
 export function applyStudioVrmRotationPose(
   targetVrm: VRM,
   pose: {
@@ -146,12 +149,12 @@ export function applyStudioVrmRotationPose(
   bodyScale: BodyScale,
 ) {
   applyPoserVisualState(targetVrm, {
-    bones: stripFingerBones(pose.bones),
+    bones: restoreStudioVrmBakedPose(pose.bones),
     yOffset: pose.yOffset,
     poseTranslations: pose.translations ?? EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
-    fingerEdits: extractStudioVrmFingerRotations(pose.bones),
     bodyScale,
   });
+  applyStudioVrmRenderedFingers(targetVrm, pose.bones);
 }
 
 export function createStudioVrmIkPole(

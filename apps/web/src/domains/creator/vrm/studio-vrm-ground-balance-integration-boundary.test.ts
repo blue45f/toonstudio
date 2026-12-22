@@ -33,11 +33,10 @@ describe("studio VRM ground balance integration boundary", () => {
     expect(body).toContain("applyStudioVrmGroundBalanceTranslation(");
     expect(body).toContain("before.poseTranslations");
     expect(body).toContain("before.yOffset + balancePlan.floorDeltaM");
-    expect(body).toContain("commitStudioVrmFullStateHistoryTransaction(");
-    expect(body).toContain('setActivePoseId("grounded-balanced-pose")');
+    expect(body).toContain('poseId: "grounded-balanced-pose"');
+    expect(body).toContain("commitStudioVrmPoseCommand(h, before, after);");
     expect(body).toContain("setCustomYOffset(nextYOffset)");
     expect(body).toContain("setPoseTranslations(nextTranslations)");
-    expect(body).toContain("applyPoserVisualState(currentVrm");
   });
 
   it("exposes a live-motion-safe action in the pose panel", () => {

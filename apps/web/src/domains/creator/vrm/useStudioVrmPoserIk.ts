@@ -16,6 +16,7 @@ import {
 } from "./studio-vrm-ik-constraints";
 import {
   bakeStudioVrmRuntimePose,
+  restoreStudioVrmBakedPose,
 } from "./studio-vrm-pose-bake";
 import {
   cloneStudioVrmPoseTranslations,
@@ -34,6 +35,7 @@ import {
   serializeFullVrmState,
   stripFingerBones,
 } from "./studio-vrm-poser-utils";
+import { readStudioVrmAuthoredFingers } from "./studio-vrm-rendered-fingers";
 import {
   commitStudioVrmFullStateHistoryTransaction,
 } from "./studio-vrm-state-history";
@@ -78,6 +80,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
     status,
     vrm,
     setActivePoseId,
+    customBones,
     setCustomBones,
     setCustomYOffset,
     poseTranslations,
@@ -353,8 +356,10 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
     }
 
     // 어깨·팔꿈치·무릎 과신전 방지 해부학 클램프를 IK 프리뷰 결과에 즉시 적용한다(#027).
+    // 손을 끌 때 IK가 움직이지 않은 무릎까지 펴지 않도록 시작 자세와 같은 관절은 그대로 둔다.
     const anatomicalGuard = clampVrmPoseAnatomicalJoints(result.bones, {
       clampAllHumanoidBones: false,
+      untouchedBones: transaction.baseline.bones,
     });
     const guardedResult = anatomicalGuard.wasClamped
       ? { ...result, bones: anatomicalGuard.bones, limited: true }
@@ -423,8 +428,8 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
       return;
     }
 
-    const nextFingers = extractStudioVrmFingerRotations(result.bones);
-    const nextBones = stripFingerBones(result.bones);
+    // IK는 손가락을 움직이지 않는다. 화면에서 읽은 손가락을 저작값으로 저장하면 방향 보정이 두 번 걸린다.
+    const nextBones = restoreStudioVrmBakedPose(result.bones, customBones);
     const nextTranslations = "translations" in result
       ? result.translations
       : transaction.baseline.translations;
@@ -463,14 +468,12 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
       ...before,
       poseId: "manual-ik",
       bones: nextBones,
-      fingerOverrides: nextFingers,
       yOffset: result.yOffset,
       poseTranslations: nextTranslations,
       ikConstraints: nextConstraints,
     });
     persistentIkResolvedSignatureRef.current = currentPersistentIkSignature({
       bones: nextBones,
-      fingerEdits: nextFingers,
       yOffset: result.yOffset,
       translations: nextTranslations,
       constraints: nextConstraints,
@@ -489,7 +492,6 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
     jointIkTransactionRef.current = null;
     setActivePoseId("manual-ik");
     setCustomBones(nextBones);
-    setFingerEdits(nextFingers);
     setCustomYOffset(result.yOffset);
     setPoseTranslations(cloneStudioVrmPoseTranslations(nextTranslations));
     setIkConstraints(nextConstraints);
@@ -553,8 +555,8 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
       return;
     }
     setActivePoseId("manual-pose");
-    setCustomBones(stripFingerBones(baked.bones));
-    setFingerEdits(extractStudioVrmFingerRotations(baked.bones));
+    setCustomBones(restoreStudioVrmBakedPose(baked.bones, customBones));
+    setFingerEdits(readStudioVrmAuthoredFingers(currentVrm));
     setCustomYOffset(baked.yOffset);
     applyStudioVrmRotationPose(currentVrm, {
       ...baked,
@@ -572,8 +574,8 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
     const applied = applyVrmActionSilhouettePreset(currentVrm, presetId, { lookAtPin });
     if (!applied.applied || !applied.preset) return false;
     const baked = bakeStudioVrmRuntimePose(currentVrm);
-    const nextBones = stripFingerBones(baked?.bones ?? applied.preset.bones);
-    const nextFingers = extractStudioVrmFingerRotations(baked?.bones ?? applied.preset.bones, presetId);
+    const nextBones = baked ? restoreStudioVrmBakedPose(baked.bones) : stripFingerBones(applied.preset.bones);
+    const nextFingers = extractStudioVrmFingerRotations(applied.preset.bones, presetId);
     setActivePoseId(presetId);
     setCustomBones(nextBones);
     setFingerEdits(nextFingers);
@@ -590,7 +592,7 @@ export function useStudioVrmPoserIk(h: StudioVrmPoserAfterRuntimeA) {
     const solution = applyVrmLookAtPinToVrm(currentVrm, pin);
     const baked = bakeStudioVrmRuntimePose(currentVrm);
     if (baked) {
-      setCustomBones(stripFingerBones(baked.bones));
+      setCustomBones(restoreStudioVrmBakedPose(baked.bones, customBones));
     }
     setJointHandleStatus(
       solution.enabled

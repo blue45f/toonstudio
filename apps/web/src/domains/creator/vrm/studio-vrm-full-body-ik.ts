@@ -36,7 +36,8 @@ const MIN_ITERATIONS = 2;
 const DEFAULT_ITERATIONS = 8;
 const _fullScratch = STUDIO_VRM_MATH_SCRATCH_LANES.fullBodyIk;
 const MAX_ITERATIONS = 16;
-const DEFAULT_TOLERANCE = 0.002;
+/** 고정점에 닿았다고 보는 거리(m). */
+export const STUDIO_VRM_FULL_BODY_IK_TOLERANCE = 0.002;
 const MAX_TOLERANCE = 0.05;
 const MAX_TARGET_COORDINATE = 10_000;
 const MAX_ROOT_CORRECTION = 2;
@@ -376,7 +377,7 @@ export function solveStudioVrmFullBodyIk(
     request.baseTranslations ?? EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
   );
   const iterations = request.iterations ?? DEFAULT_ITERATIONS;
-  const tolerance = request.tolerance ?? DEFAULT_TOLERANCE;
+  const tolerance = request.tolerance ?? STUDIO_VRM_FULL_BODY_IK_TOLERANCE;
   if (
     !profile
     || !baseTranslations
