@@ -1,8 +1,8 @@
 # 젖은 종이 정착 굽기 (수채·수묵 확산 레인)
 
-작성 기준일: 2026-12-17 · 대상: 브러시 패널 수채·수묵 탭의 **젖은 종이 확산** 레인 4종
+작성 기준일: 2026-12-23 · 대상: 브러시 패널 수채·수묵 탭의 **젖은 종이 확산** 레인 4종
 
-이 문서는 커밋된 수채·수묵 획을 종이 위 물·안료 시뮬레이션으로 다시 굽는 기능의 **현재 구현(current)**, 실행 경로, 모델, 상한, 한계를 적는다. 분석·내재화 경위는 [`reports/brush-filter-rea-internalization-2026-10-29.md`](../reports/brush-filter-rea-internalization-2026-10-29.md) 8절에 있다.
+이 문서는 수채·수묵 획을 종이 위 물·안료 시뮬레이션으로 그리는 기능의 **현재 구현(current)**, 실행 경로, 모델, 상한, 한계를 적는다. 그리는 동안에는 **라이브 그림**이 붓을 따라 번지고, 획을 마치면(커밋) 같은 모델로 처음부터 다시 구운 **정착 결과**로 이어진다. 저장·내보내기가 쓰는 것은 정착 결과뿐이다. 분석·내재화 경위는 [`reports/brush-filter-rea-internalization-2026-10-29.md`](../reports/brush-filter-rea-internalization-2026-10-29.md) 8절에 있다.
 
 ## 1. 상태 요약
 
@@ -11,10 +11,11 @@
 | 레인 4종 등록(레인 종류 `wet-paper`, 수채·수묵 탭, 아이콘, 변형군) | current, 실험 단계(`experimental`) | `brush/studio-brush-engine-lane-catalog.ts`, `brush/studio-brush-catalog-lifecycle.ts`, `brush/studio-brush-variant-group-manifest.ts` |
 | 솔버(종이·물·안료·갈필)와 Beer–Lambert 합성 | current | `brush/wet-paper/studio-wet-paper-{paper,water,pigment,bristle,deposit,lbm,kernel,solver,composite,state,math}.ts` |
 | Canvas 커밋 획 굽기(시분할 호스트) | current | `brush/wet-paper/studio-wet-paper-host.ts`, `brush/wet-paper/studio-watercolor-settled-surface.ts`, `brush/StudioDrawNode.tsx` |
+| 그리는 동안 번지는 라이브 그림(먹 번짐·백런·입자 침전), 갈필의 라이브 침착 | current | `brush/wet-paper/studio-wet-live{,-host,-spread,-window,-ink,-surface}.ts`, `brush/wet-paper/studio-dry-live-stroke.ts`, `brush/studio-wet-wash-live-pipeline.ts` |
 | SVG 내보내기(동기 굽기, 무손실 PNG) | current | `export/studio-svg-export-watercolor.ts` |
 | 획별 젖은 종이 환경(기울기·건조) 기록 | current | `packages/contracts/src/studio-wet-paper-environment.ts`, `studio-cuttoon-editor/studio-cuttoon-stage-pointers-down-draw.ts`, `brush/wet-paper/studio-wet-paper-{program-ids,host,kernel}.ts` |
 | 흐름층 WGSL 컴퓨트 커널 | 구현됨. 호스트는 파이프라인을 만들어 준비 상태만 확인하고 계산은 CPU 가 한다(3절) | `brush/wet-paper/studio-wet-paper-lbm-{wgsl,webgpu-runtime}.ts` |
-| 라이브 초안·썸네일 굽기, GPU 디스패치(버퍼 업로드·되읽기) | 미구현 | 6절 |
+| 썸네일 굽기, GPU 디스패치(버퍼 업로드·되읽기) | 미구현 | 6절 |
 
 `packages/` 로 시작하는 공유 계약 경로를 빼면 경로는 모두 `apps/web/src/domains/creator/` 아래다.
 
@@ -35,8 +36,19 @@
 
 - **입력**: 제품 수채 플래너가 만든 dab 계획(같은 레인의 베이스 워시와 같다), 획 고정 시드(요소 id에서 계산), 획에 기록된 젖은 종이 환경(`wetPaperEnvironment`, 없으면 중립).
 - **환경 기록**: 포인터를 누를 때 혼색 패널의 종이 기울기·건조를 한 번 읽어 획에 고정한다(`resolveStudioWetPaperStrokeEnvironment`). 렌더러가 이 획을 젖은 종이 굽기로 그릴 수 있을 때만 쓰고(자유 곡선 펜 획, 재질 프로그램 없음, 블룸·리빙잉크 오버라이드 없음), 중립이면 키를 쓰지 않는다. 패널은 다음에 그을 획을 정할 뿐이라, 그리는 중이나 그은 뒤에 패널을 바꿔도 이미 그은 획은 바뀌지 않는다.
+- **그리는 동안(라이브 그림)**
+  - 획(요소 id와 대칭 변형 번호)마다 세션 하나를 둔다(`studio-wet-live-host.ts`). 초안 렌더가 새 dab 을 가져오면 그 자리에서 놓고 그려 돌려주므로 붓을 따라오는 그림에는 기다림이 없다. 흘리고 마르는 일만 타이머가 한다: 8 ms 안팎 일하고 그 두 배를 쉬며, 초당 30스텝을 흘리고 66 ms 마다 화면에 옮긴다.
+  - 물과 안료의 계산은 정착 굽기와 같은 함수(`stepWetPaperWater`·`stepWetPaperPigment`)다. 다른 것은 놓는 때와 마르는 때다. 정착 굽기는 획 전체를 정해진 침착 구간에 고르게 펴 놓지만, 라이브는 실제로 그은 순서와 빠르기로 놓고 타일마다 따로 늙어 먼저 그은 자리부터 마른다(`stepWetPaperWater`의 타일별 증발 배율).
+  - 붓이 한 셀을 한 번 지나가는 동안 넣는 물에 상한이 있다(붓 자리는 적심 목표의 1.25배, 후광은 2.5배). 안료도 한 번 지나가는 몫만 놓는다. 그래서 천천히 그어도 같은 자리가 계속 젖어 더 넓게 번지거나 더 진해지지 않고, 멀리 갔다 돌아와 다시 지나가면 더 진해진다. 후광 상한이 없던 처음 구현은 초당 80px 로 그은 획을 최종보다 10~17% 넓게 번지게 했다.
+  - 계산은 젖은 자리를 따라다니는 창(한 변 128타일, 모두 4,096타일까지) 안에서만 한다. 창을 벗어난 자리는 그때 모습으로 굳는다. 획이 길어져도 이동마다 드는 일이 늘지 않는 까닭이다.
+  - 획 초반 0.4초 동안은 필압이 자리 잡으며 굵기가 10% 넘게 달라지면 셀 크기를 다시 정하고 지금까지의 번짐을 되풀이한다. 셀이 다르면 번지는 폭도 달라, 손을 뗀 뒤 최종 그림으로 바뀔 때 획이 갑자기 넓어지거나 좁아지기 때문이다.
+  - 갈필은 물이 거의 없어 놓는 즉시 끝나는 침착으로 그린다(`studio-dry-live-stroke.ts`). 예전에는 포인터가 움직일 때마다 획 전체를 새로 풀었고, 새 결과가 나오기 전 프레임은 베이스 워시라 획이 계속 깜빡였다.
+  - 붓을 떼면 같은 키로 찾아온 커밋 렌더가 세션을 이어받는다. 남은 dab 을 놓고, 정착 굽기가 이 획에 마저 주는 물·안료와 끝 물웅덩이를 이어서 준 뒤 마를 때까지 더 번진다. 다 마르거나 최종 결과가 준비되고 2.5초가 지나면 8장면에 걸쳐 최종 그림으로 바뀐다. 한 캔버스 안에서 라이브를 걷어낸 만큼 최종을 더해, 바뀌는 동안 옅어졌다 돌아오지 않는다.
+  - 대칭 획은 4개까지 함께 번진다. 넘으면 일부만 번지지 않도록 모두 베이스 워시로 그린다. 세션은 8개까지 두고, 넘으면 끝난 획의 세션부터 닫아 최종 그림으로 넘긴다.
+  - 라이브 그림은 화면에만 쓴다. 정착 결과와 그 캐시, 저장, 내보내기에는 쓰지 않는다. 저장된 원고를 열 때는 세션이 없으므로 다시 번지지 않고 최종 그림만 그린다.
+  - 코드는 젖은 붓을 고르거나 처음 그을 때 내려받는다. Studio 진입 그래프에는 입구(`studio-wet-live.ts`)만 실린다. 받기 전이나 받지 못했을 때는 베이스 워시를 그린다.
 - **Canvas(커밋 획)**
-  - 렌더 본문이 `requestStudioWetPaperBake`를 부른다. 결과가 없으면 이번 프레임은 베이스 워시를 그린다.
+  - 렌더 본문이 `requestStudioWetPaperBake`를 부른다. 결과가 없으면 이번 프레임은 그리던 라이브 그림을, 그것도 없으면(저장된 원고를 연 직후) 베이스 워시를 그린다.
   - 요청 키(`normalizeStudioWetPaperBakeRequestKey`)와 캐시 키가 획의 환경을 담는다. 캐시 키 꼬리 `|env:기울기X,기울기Y,중력,건조`(예: `|env:30,-15,0.5,dry`)는 환경이 중립이 아닐 때만 붙으므로, 환경이 없는 획의 캐시 키는 전과 글자까지 같다. 같은 획이라도 환경이 다르면 다른 항목이다.
   - 호스트는 setTimeout 0 조각마다 8 ms 예산 안에서 솔버 스텝을 하나씩, 합성은 약 16k 픽셀씩 전진한다. 끝나면 `onReady`가 한 번 불리고 다음 렌더에서 굽힌 래스터를 `drawImage`로 그린다.
   - 솔버·합성 코드와 프로그램 표(물·안료·종이 계수)는 `studio-wet-paper-runtime.ts` 동적 import 뒤에 있어 Studio 진입 청크에 실리지 않는다. 진입 그래프에는 호스트, 프로그램 id·요청 키(`studio-wet-paper-program-ids.ts`), 정착 표면 해석만 실린다.
@@ -47,7 +59,7 @@
   - 합성과 풀이는 단위마다 번갈아 진행한다. 예전에는 합성이 늘 먼저라 색을 여러 번 바꾸는 동안 다른 획의 풀이가 굶었다.
   - 합성하는 사이 결과가 LRU에서 밀려나면 래스터를 보관하지 않고 다시 요청하게 한다.
   - 굽기가 끝나 획 노드가 다시 렌더되면, 캐시된 조상 그룹(블렌드·마스크·조정)을 가장 가까운 캐시 소유자부터 다시 만든다(늦게 도착한 이미지와 같은 규칙). 예전에는 캐시된 조상이 베이스 워시 픽셀을 계속 그렸다.
-  - 캡처 준비(`waitForStudioCaptureReady`)는 대기 중인 굽기가 있으면 남은 시간의 절반 안에서 `waitForStudioWetPaperBakesIdle` 을 기다리고, 두 프레임을 더 그린 뒤 캡처한다. 그 안에 끝나지 않으면 베이스 워시로 캡처한다(굽기는 캡처 실패 사유가 아니다). 예전에는 페이지를 바꾼 직후 내보내면 굽기 전 베이스 워시가 찍혔다.
+  - 캡처 준비(`waitForStudioCaptureReady`)는 대기 중인 굽기나 아직 라이브 그림을 쓰는 커밋 획이 있으면 남은 시간의 절반 안에서 `waitForStudioWetPaperBakesIdle` 을 기다리고, 두 프레임을 더 그린 뒤 캡처한다. 이 함수는 먼저 라이브 그림을 끝내고 정착 결과를 기다리므로, 획을 긋자마자 저장해도 나중에 저장한 것과 같은 그림이 나온다. 그 안에 끝나지 않으면 베이스 워시로 캡처한다(굽기는 캡처 실패 사유가 아니다). 예전에는 페이지를 바꾼 직후 내보내면 굽기 전 베이스 워시가 찍혔다.
 - **SVG 내보내기**
   - 같은 프로그램 해석과 같은 create → advance(1)·N → finish 순서를 동기로 돌린다. 같은 스레드의 호스트 캐시에 결과가 있으면 다시 쓴다. 제품 내보내기는 매번 새 Worker 에서 돌아 캐시가 비어 있으므로 모든 젖은 종이 획을 다시 굽는다.
   - 환경은 Canvas 와 같은 요소 필드(`wetPaperEnvironment`)를 같은 정규화로 읽어 같은 요청 키·캐시 키로 굽는다. 패널의 현재 상태는 읽지 않는다. Worker 내보내기는 페이지 요소를 구조적 복제로 받으므로 필드가 그대로 건너가고, 결과가 Canvas 와 같다.
@@ -81,20 +93,24 @@
 - **메모리·시간**: 상태는 `Float32Array`다. 스텝 안에서 할당하지 않고, 4×4 타일 단위로 정확히 건너뛰며, 바깥 벽 타일로 경계 검사를 없앴다. 최대 격자 실행 시간은 성능 예산 시험(`studio-wet-paper-runtime-budget.test.ts`)이 지킨다.
   - 타일 생략은 모든 타일을 매 스텝 처리한 결과와 비트 단위로 같다. 한 번도 젖지 않은 셀의 마른 시점을 "스텝 0부터 마름"으로 두어, 지연 경화가 타일이 깬 순서에 따르지 않는다(시험이 고정한다).
   - 갈필 강모 지도는 처음 한 번 만드는 데 수십 ms 가 걸린다. 호스트는 다발 지도 32행·강모 8가닥·잡음·평활화를 한 단위씩 나눠 만들고, 동기 경로(SVG 내보내기)는 한 번에 만든다. 결과 바이트는 같다. 결정적 지수의 2^k 는 표로 구한다(반복 곱셈과 비트 단위로 같다).
-- **결정성**: `Math.random`·`Date.now`를 쓰지 않고, 결과 경로에서 `Math.exp`·`Math.log`·`Math.sin` 대신 결정적 근사를 쓴다. 종이 기울기의 사인도 이 폴더의 `detSin` 으로 구한다. 커널은 모듈 상태(패널 저장소)를 읽지 않고 획에 기록된 환경만 읽는다. 한 번에 굽든 조각으로 나눠 굽든, 언제 어느 기기에서 굽든 바이트가 같다.
+- **결정성**: `Math.random`·`Date.now`를 쓰지 않고, 결과 경로에서 `Math.exp`·`Math.log`·`Math.sin` 대신 결정적 근사를 쓴다. 종이 기울기의 사인도 이 폴더의 `detSin` 으로 구한다. 커널은 모듈 상태(패널 저장소)를 읽지 않고 획에 기록된 환경만 읽는다. 한 번에 굽든 조각으로 나눠 굽든, 언제 어느 기기에서 굽든 바이트가 같다. 라이브 그림은 이 약속 밖이다. 그은 빠르기와 기기 속도에 따라 번진 정도가 달라지고, 화면에만 쓴다.
 - **획 방향**: 첫 core dab 과 그 앞 dab 도 획의 첫 진행 방향을 쓴다(현 정규화·강모 좌표). 예전에는 자리 표시 방향 (1, 0)을 받아 +x 가 아닌 획의 시작 끝이 비뚤었다.
 - **이식(MIT)**: `brush/wet-paper/studio-wet-paper-bristle.ts`는 [Sumi](https://github.com/Aureliaar/sumi) 커밋 `89b8c443`의 `public/sumi.js` `buildBristleTexture`·`equalize`·`pnoise`와 `FS_DAB` 셰이더의 갈필 문턱 수식을 옮겼다. 지도 크기(128×512, 강모 64가닥, 다발 6개), 결정적 다항식, `Float32Array`와 쌍선형 샘플러로 바꿨다. 라이선스 사본과 이식 범위는 [`../../third_party/sumi/README.md`](../../third_party/sumi/README.md), 고지는 [`../../THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md)에 있다.
 - **개념만 참고**: Sumi의 dab 현(chord) 정규화·물 MAX 블렌딩·섬유 결 노이즈·Beer–Lambert 합성이라는 선택, `volcomix/ink-drop`(MIT)의 안정 유체 단계 구성, `AndrewVoirol/watercolor-workbook`(MIT)의 WGSL 단계 분할. 코드는 쓰지 않았다.
 
 ## 6. 한계와 미구현
 
-- 굽기는 커밋된 획에만 적용된다. 그리는 중의 라이브 초안과 썸네일은 언제나 베이스 워시다.
+- 썸네일과 옮기거나 변형하는 중의 획은 언제나 베이스 워시다.
+- 라이브 그림과 정착 결과는 같은 모델이지만 놓는 때와 마르는 때가 달라 똑같지는 않다.
+  - 굵기 24·43px, 필압 0.35·0.95, 길이 24~960px 를 초당 60~2,000px 로 그은 획에서 번진 넓이의 차이는 레인마다 평균 3~5%, 최대 17%(960px 획)이고 진하기 차이는 평균 1~2%다.
+  - 긴 획은 정착 굽기가 격자 상한 때문에 셀을 굵게 잡으므로(5절) 라이브 그림이 최종보다 섬세해 보일 수 있다.
+  - 빠르고 긴 획에서는 앞부분이 아직 젖은 채 계산 창을 벗어나 일찍 굳는다.
 - 젖은 종이 환경의 한계:
   - 종이 기울기는 페이지 축이다. 획을 옮기거나 돌려도 흐르는 방향은 돌지 않는다.
-  - 그리는 중의 초안과 갈필 침착 미리보기는 환경을 쓰지 않는다. 환경은 정착 굽기 결과에서만 보인다.
+  - 그리는 동안의 번짐도 획에 기록된 환경을 따른다. 갈필은 라이브에서 물을 풀지 않아 기울기와 건조가 정착 결과에서만 보인다.
   - 이 키를 모르는 이전 앱 버전은 중립으로 그린다. 그런 버전의 협업 상대가 획을 다시 인코딩하면 키가 빠진다. 서버도 같은 이유로 웹과 같은 커밋(또는 먼저)으로 배포해야 한다.
   - 스마트 도형(`quickShapeActive`)이 획을 도형으로 바꿔도 키는 남는다. 도형은 굽지 않으므로 쓰이지 않는 바이트다.
-- 굽기가 끝나기 전 프레임은 베이스 워시를 그리므로, 획을 놓은 뒤 결과가 잠깐 늦게 바뀐다.
+- 저장된 원고를 열면 굽기가 끝나기 전 프레임은 베이스 워시라, 결과가 잠깐 늦게 바뀐다. 방금 그은 획은 라이브 그림이 그 사이를 잇는다.
 - 흐름층 WGSL 커널은 단위 시험에서 CPU 미러와 12스텝 동안 분포·밀도·속도가 상대 오차 1e-5 안에서 같다. 2026-11-29 소프트웨어 WebGPU(Chromium 158, SwiftShader 어댑터, xvfb 위 헤드 모드)에서 실제로 디스패치해 제품 CPU 물 패스(`stepWetPaperWater`, 교환·증발을 끈 구성)와 비교했다.
   - 처음 돌렸을 때 커널이 저장 버퍼 11개를 묶어, 호스트처럼 한도를 올려 달라고 하지 않은 장치(maxStorageBuffersPerShaderStage 8)에서 파이프라인을 만들지 못했다. 그런데도 런타임은 `ready` 라고 했고, 균일 버퍼 상수도 제품 커널과 달랐다(100스텝 뒤 밀도 차이 최대 0.3). 읽기 전용 평면을 `fields` 하나로 묶어 저장 버퍼를 7개로 줄이고, 런타임이 파이프라인을 만들어 본 뒤에만 `ready` 가 되며 제품 커널 상수를 쓰도록 고쳤다.
   - 고친 뒤 같은 장치에서 셰이더 컴파일 메시지와 검증 오류가 없고, `prepare()` 와 호스트 prewarm 이 `ready` 가 된다(약 0.4초). 같은 장치에서 예전 11버퍼 커널은 거부된다.
@@ -108,6 +124,11 @@
   네 레인을 골라 획을 그었다. 먹 번짐 확산은 부드러운 후광, 백런·가장자리 짙어짐은 짙은 테두리와 획 끝 백런, 입자 침전은
   얼룩진 입자 결, 갈필은 획이 진행할수록 강모 줄무늬와 비백으로 그려졌다. 획을 놓고 4초 뒤와 24초 뒤 화면이 같아 굽기가
   몇 초 안에 끝났고, 페이지 오류는 없었다. 다른 기기·GPU·느린 환경에서의 굽기 시간은 재지 않았다.
+- 실브라우저 확인(2026-12-23, Playwright·Chromium 소프트웨어 렌더링, 게스트 `/studio/canvas` 1100×700, 마우스, 굵기 43px): 같은 물결 획을 7~11초에 걸쳐 그으며 화면을 재고, 뗀 뒤 7초까지 지켜봤다.
+  - 갈필이 긋는 동안 밝기가 6(0~255) 넘게 뒤집힌 횟수는 예전 50번에서 0번이 됐다.
+  - 다 마른 라이브의 넓이는 최종의 0.94~0.96배(먹 번짐, 두 번), 0.97배(백런), 1.00배(입자 침전·갈필)였다. 예전 먹 번짐 획은 긋는 동안 고른 회색이다가 뗀 뒤 한 프레임에 넓이가 15.8%에서 38.0%로 뛰었다.
+  - 프레임 간격은 네 레인 모두 중앙값 17 ms, 상위 5% 33 ms 이하였다. 펜을 댈 때와 뗄 때 0.15~0.24초짜리 긴 작업이 있다. 예전 코드에서도 같은 자리에 0.14~0.21초로 나타났고, 라이브 그림이 첫 획에 더하는 몫은 15~20 ms 다.
+  - 획을 긋자마자 저장한 PNG 와 9초 뒤 저장한 PNG 가 모든 화소에서 같았다(먹 번짐·백런). 투명색으로 지우기, 좌우 대칭, 펜 필압 0.12·0.5·1.0 에서도 번졌고 페이지 오류는 없었다.
 - Sumi 업스트림 `LICENSE`의 저작권 줄은 템플릿 자리 표시자(`YOUR NAME`)다. 허가 문구를 바꾸지 않으려고 사본을 그대로 두었다. 저작권자 표기가 정해지면 사본을 바꾼다.
 
 ## 7. 시험과 다시 재는 법
@@ -117,7 +138,7 @@ pnpm exec vitest run apps/web/src/domains/creator/brush/wet-paper apps/web/src/d
 ```
 
 ```bash
-pnpm exec vitest run --config vitest.perf.config.ts apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-runtime-budget.test.ts
+pnpm exec vitest run --config vitest.perf.config.ts apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-runtime-budget.test.ts apps/web/src/domains/creator/brush/studio-long-stroke-per-move-cost.test.ts
 ```
 
 ```bash
@@ -125,3 +146,5 @@ pnpm exec vitest run packages/contracts/src/studio-wet-paper-environment.test.ts
 ```
 
 시험이 고정하는 것: 결정성(반복·시분할 바이트 일치), 물·안료 장부 보존, 가장자리 짙어짐, 재적심 백런, 갈필 줄무늬 틈, MoXi 번짐, 격자 상한, 레인 등록·탭 노출·실험 단계, 커밋 렌더만 굽기 요청, SVG PNG 결정성, Studio 진입 그래프에서 솔버 제외, WGSL 커널과 CPU 미러 일치. 리뷰 확정 결함 회귀(`studio-wet-paper-review-fixes.test.ts`): 긴 가는 획의 굽지 않음, 셀보다 가는 직선의 연속 침착, 타일 생략의 비트 동일성, 첫 dab 방향, 2^k 표의 비트 동일성, 강모 지도 시분할의 비트 동일성. 내보내기 방식(`studio-wet-paper-export-modes.test.ts`): 집계·미리보기의 굽지 않음, 작업량 한도와 근사 표시·결정성, 굽지 않는 색. 젖음 전선(`studio-wet-paper-wet-front.test.ts`): 완만한 전선의 곧음, 안쪽 바이트 불변, 결정적 전선 장. 호스트 스케줄링(`studio-wet-paper-host-scheduling.test.ts`): 같은 요청자의 지나간 풀이 버림(다른 요청자·익명 요청은 유지), 색 미리보기의 마지막 합성만 남김, 핀으로 대칭 획의 되풀이 합성 없음, 하드 상한 거절과 재요청 억제, 합성·풀이 번갈아 진행, 대기 완료 약속과 중단. 캡처 준비(`studio-capture-readiness.test.ts`): 굽기 대기 예산(남은 시간의 절반)과 추가 프레임. 획별 젖은 종이 환경: 공유 정규화 규칙의 표·멱등·−0 없음·상속 속성 무시(`packages/contracts/src/studio-wet-paper-environment.test.ts`), 중립 커널의 동일성·`detSin` 가속도·건조 배율·패널 저장소와 무관(`studio-wet-paper-kernel.test.ts`), 요청 키 모양·환경이 있는 Canvas 바이트와 동기 풀이의 일치·환경별 캐시 항목(`studio-wet-paper-host.test.ts`), 중립 SVG 바이트 동일·환경이 있는 SVG 의 결정성과 저장소 무관(`studio-wet-paper-export-modes.test.ts`), 기록 게이트(`studio-wet-paper-lanes.test.ts`), 포인터를 누를 때 기록(`studio-cuttoon-stage-pointers-admission.test.ts`), CRDT 쓰기·읽기 정규화와 v7 허용(`live/studio-crdt-wet-paper-environment.test.ts`, `packages/contracts/src/studio-legacy-pigment-archive.test.ts`), 웹·서버 투영 일치(`live/studio-crdt-authoring-projection.test.ts`), 패널 안내 문구와 칩 끄기(`brush/StudioWetMixPanel.test.tsx`).
+
+그리는 동안의 라이브 그림: 계산 창의 이동과 굳는 자리(`studio-wet-live-window.test.ts`), 놓는 즉시 보임·안료 보존·펜 빠르기와 무관한 먹 양·뗀 뒤 넓이와 안료가 정착 결과와 맞음·아주 느린 획의 후광 상한·먼저 그은 자리부터 마름(`studio-wet-live-spread.test.ts`), 타일별 증발(`studio-wet-paper-tile-evaporation.test.ts`), 바뀐 블록만 다시 그린 표면이 정착 합성과 같음(`studio-wet-live-surface.test.ts`), 갈필 침착의 이어 붙이기와 정착 침착과의 일치(`studio-dry-live-stroke.test.ts`), 세션 이어받기·바꾸기·버리기와 최종 캐시 불변(`studio-wet-live-host.test.ts`), 늦게 받은 코드와 받지 못한 경우(`studio-wet-live.test.ts`·`studio-wet-live-loading.test.ts`), 획 노드 연결과 다시 그리기(`StudioDrawNode.wet-live.test.tsx`), 획이 길어져도 늘지 않는 이동당 시간(`brush/studio-long-stroke-per-move-cost.test.ts`).
