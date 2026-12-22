@@ -74,6 +74,9 @@ export interface WetLiveBox { readonly x0: number; readonly y0: number; readonly
 export interface WetLiveInkSample {
   readonly columns: number;
   readonly rows: number;
+  /** 첫 셀 왼쪽 위 모서리의 문서 좌표. */
+  readonly originXPx: number;
+  readonly originYPx: number;
   readonly density: Float32Array;
   readonly wet: Uint8Array;
   /** 광학 밀도의 합과 덮인 셀 수(정착 굽기와 같은 판정). */
@@ -84,10 +87,12 @@ export interface WetLiveInkSample {
 
 /** 문서 좌표 상자 안의 잉크. */
 export function readWetLiveInk(source: StudioWetLiveSource, box: WetLiveBox): WetLiveInkSample {
-  const cellX = Math.floor(box.x0 / source.cellPx);
-  const cellY = Math.floor(box.y0 / source.cellPx);
-  const columns = Math.ceil(box.x1 / source.cellPx) - cellX;
-  const rows = Math.ceil(box.y1 / source.cellPx) - cellY;
+  const column = (x: number) => (x - source.originXPx) / source.cellPx;
+  const row = (y: number) => (y - source.originYPx) / source.cellPx;
+  const cellX = Math.floor(column(box.x0));
+  const cellY = Math.floor(row(box.y0));
+  const columns = Math.ceil(column(box.x1)) - cellX;
+  const rows = Math.ceil(row(box.y1)) - cellY;
   const density = new Float32Array(columns * rows);
   const wet = new Uint8Array(columns * rows);
   source.readCells(cellX, cellY, columns, rows, density, wet);
@@ -98,8 +103,9 @@ export function readWetLiveInk(source: StudioWetLiveSource, box: WetLiveBox): We
     if (value > 0.015 || wet[index] === 1) covered += 1;
   }
   return {
-    columns, rows, density, wet, total, covered,
-    at: (x, y) => density[(Math.floor(y / source.cellPx) - cellY) * columns + Math.floor(x / source.cellPx) - cellX] ?? 0,
+    columns, rows, originXPx: source.originXPx + cellX * source.cellPx, originYPx: source.originYPx + cellY * source.cellPx,
+    density, wet, total, covered,
+    at: (x, y) => density[(Math.floor(row(y)) - cellY) * columns + Math.floor(column(x)) - cellX] ?? 0,
   };
 }
 

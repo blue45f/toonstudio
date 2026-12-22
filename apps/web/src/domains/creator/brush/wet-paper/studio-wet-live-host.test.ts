@@ -79,11 +79,25 @@ function inkSum(bake: StudioWetPaperCanvasBake | null): number {
   return sum * (bake.width / canvas.width) ** 2;
 }
 
-/** 작은 네모의 평균 알파. 두 그림의 픽셀 눈금이 조금 달라도 결의 가장자리에서 튀지 않는다. */
+/** 앉은 잉크의 무게 중심(가로, 문서 px). */
+function inkCenterX(bake: StudioWetPaperCanvasBake | null): number {
+  const canvas = canvases.find((candidate) => Object.is(candidate, bake?.image));
+  if (!bake || !canvas) return Number.NaN;
+  let sum = 0;
+  let weighted = 0;
+  for (let at = 3; at < canvas.pixels.length; at += 4) {
+    const alpha = canvas.pixels[at] ?? 0;
+    sum += alpha;
+    weighted += alpha * (((at - 3) / 4) % canvas.width);
+  }
+  return bake.x + (weighted / sum + 0.5) * (bake.width / canvas.width);
+}
+
+/** 한 변 13px 네모의 평균 알파. 시험 캔버스는 가장 가까운 픽셀로 옮기므로, 눈금이 다르면 결의 가장자리가 한 줄씩 밀린다. */
 function softAlphaAt(bake: StudioWetPaperCanvasBake | null, x: number, y: number): number {
   let sum = 0;
-  for (let dy = -3; dy <= 3; dy += 1) for (let dx = -3; dx <= 3; dx += 1) sum += alphaAt(bake, x + dx, y + dy);
-  return sum / 49;
+  for (let dy = -6; dy <= 6; dy += 1) for (let dx = -6; dx <= 6; dx += 1) sum += alphaAt(bake, x + dx, y + dy);
+  return sum / 169;
 }
 
 /** 세로 한 줄의 알파. */
@@ -108,8 +122,8 @@ function drawSlowly(
 }
 
 /** 정착 굽기가 같은 획에서 내는 최종 그림. */
-function settledBake(programId: StudioWetPaperBakeProgramId, dabs: readonly WetPaperInputDab[]): StudioWetPaperCanvasBake {
-  const settings = normalizeStudioWetPaperBakeSettings({ programId, seed: WET_LIVE_TEST_SEED, phase: "settled" });
+function settledBake(programId: StudioWetPaperBakeProgramId, dabs: readonly WetPaperInputDab[], seed = WET_LIVE_TEST_SEED): StudioWetPaperCanvasBake {
+  const settings = normalizeStudioWetPaperBakeSettings({ programId, seed, phase: "settled" });
   const result = settings && solveStudioWetPaperBakeUncached(dabs, settings);
   const raster = result && compositeStudioWetPaperRaster(result, COLOR);
   const bake = raster && createStudioWetPaperCanvasBake(raster);
@@ -166,6 +180,38 @@ describe("그리는 동안", () => {
       expect(ratio).toBeGreaterThan(0.93);
       expect(ratio).toBeLessThan(1.07);
     });
+  });
+
+  it.each([0.12, 0.92])("갈필: 한 번에 길게 그어 필압이 %s로 바뀌어도 먹이 앉은 자리가 최종 그림과 맞는다", (pressure) => {
+    const points = [60, 160, 564, 164];
+    const dabs = wetLiveStrokeDabs(DRY.brush, 24, points, [0.5, pressure]);
+    const dot = wetLiveStrokeDabs(DRY.brush, 24, points.slice(0, 2), [0.5]);
+    for (const seed of [101, 8_020, 15_939, 23_858]) {
+      const draft = draftOf(DRY.programId, dabs, { seed });
+      drawStudioWetLiveStroke({ ...draft, dabs: dot, stableDabCount: 0 }, viewerOf());
+      // 포인터 표본이 하나 더 왔을 뿐이라 새 구간은 아직 모두 미리보기다.
+      const live = drawStudioWetLiveStroke({ ...draft, stableDabCount: dot.length }, viewerOf());
+      const final = settledBake(DRY.programId, dabs, seed);
+      expect(Math.abs(inkCenterX(live) - inkCenterX(final))).toBeLessThan(2);
+      expect(inkSum(live) / inkSum(final)).toBeCloseTo(1, 1);
+      resetStudioWetLiveHostForTests();
+    }
+  });
+
+  it("갈필: 자란 만큼 이어 그리는 동안에는 이미 그은 결의 눈금을 바꾸지 않는다", () => {
+    const dabs = wetLiveStrokeDabs(DRY.brush, 44, LINE);
+    const seen: string[] = [];
+    let settledColumns: number[] | null = null;
+    drawSlowly(DRY.programId, dabs, (live) => {
+      const column = readColumn(live, 126);
+      // 첫 자리에서 붓이 충분히 멀어진 뒤로는 그 자리의 결이 그대로다.
+      if (seen.length > 14) {
+        settledColumns ??= column;
+        expect(column).toEqual(settledColumns);
+      }
+      seen.push(column.join());
+    });
+    expect(settledColumns).not.toBeNull();
   });
 
   it("필압이 오르며 굵기를 다시 맞추는 동안에도 그려 둔 먹이 줄거나 사라지지 않는다", () => {

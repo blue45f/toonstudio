@@ -1,8 +1,8 @@
 /**
  * 그리는 획의 라이브 표면 — 잉크가 바뀐 자리만 다시 그려 한 장의 캔버스에 쌓는다.
  *
- * 픽셀 계산은 정착 굽기와 같은 합성(`advanceStudioWetPaperRasterJob`)이다. 다른 점은 전체를 한 번에 그리지 않고 문서
- * 원점에 고정한 블록(타일 묶음) 단위로 그린다는 것뿐이라, 같은 잉크라면 같은 그림이 나온다. 전선을 펴고 셀 사이를
+ * 픽셀 계산은 정착 굽기와 같은 합성(`advanceStudioWetPaperRasterJob`)이다. 다른 점은 전체를 한 번에 그리지 않고 셀
+ * 눈금에 고정한 블록(타일 묶음) 단위로 그린다는 것뿐이라, 같은 잉크라면 같은 그림이 나온다. 전선을 펴고 셀 사이를
  * 보간하려면 블록 바깥 셀이 셋 필요하므로 그만큼 더 읽는다.
  */
 
@@ -150,8 +150,8 @@ export function createStudioWetLiveSurface(color: unknown): StudioWetLiveSurface
     const pixelPx = source.cellPx / scale;
     current = Object.freeze({
       image: created.canvas,
-      x: next.x0 * blockPx * pixelPx,
-      y: next.y0 * blockPx * pixelPx,
+      x: source.originXPx + next.x0 * blockPx * pixelPx,
+      y: source.originYPx + next.y0 * blockPx * pixelPx,
       width: created.canvas.width * pixelPx,
       height: created.canvas.height * pixelPx,
     });
@@ -174,7 +174,7 @@ export function createStudioWetLiveSurface(color: unknown): StudioWetLiveSurface
 
   function paintBlock(source: StudioWetLiveSource, { tilesPerBlock, scale, blockPx, luts, preset }: Shape, key: number): number {
     if (!sheet || !surface || !block) return 0;
-    const { cellPx, program } = source;
+    const { cellPx, originXPx, originYPx, program } = source;
     const blockCells = tilesPerBlock * WET_PAPER_TILE;
     const side = blockCells + 2 * MARGIN;
     const x = wetLiveKeyX(key);
@@ -195,11 +195,11 @@ export function createStudioWetLiveSurface(color: unknown): StudioWetLiveSurface
     advanceStudioWetPaperRasterJob({
       raster: {
         width: blockPx, height: blockPx, pixelPx: cellPx / scale, rgba: block.data,
-        originXPx: x * blockCells * cellPx, originYPx: y * blockCells * cellPx,
+        originXPx: originXPx + x * blockCells * cellPx, originYPx: originYPx + y * blockCells * cellPx,
       },
       nextRow: 0,
       result: {
-        width: side, height: side, originXPx: cellX * cellPx, originYPx: cellY * cellPx,
+        width: side, height: side, originXPx: originXPx + cellX * cellPx, originYPx: originYPx + cellY * cellPx,
         density, coverage, edge: smoothStudioWetPaperWetFront(coverage, side, side),
         sheet: program.sheet, grainDetail: program.grainDetail,
       },

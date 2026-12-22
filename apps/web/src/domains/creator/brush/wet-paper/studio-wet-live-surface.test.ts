@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createStudioDryLiveStroke } from "./studio-dry-live-stroke";
 import { createStudioWetLiveSpread } from "./studio-wet-live-spread";
 import {
   installWetLiveTestCanvas,
@@ -17,6 +18,7 @@ import { normalizeStudioWetPaperBakeSettings } from "./studio-wet-paper-programs
 import { createWetPaperSolve, finishWetPaperSolve } from "./studio-wet-paper-solver";
 import { createWetPaperState } from "./studio-wet-paper-state";
 
+import type { StudioWetLiveSource } from "./studio-wet-live-ink";
 import type { StudioWetLiveSpread } from "./studio-wet-live-spread";
 import type { WetLiveTestCanvas } from "./studio-wet-live-stroke.test-support";
 import type { StudioWetLiveSurface } from "./studio-wet-live-surface";
@@ -41,21 +43,28 @@ const alphaAt = (surface: StudioWetLiveSurface, x: number, y: number): number =>
   readWetLivePixel(surface.bake(), canvases, x, y)[3] ?? 0;
 
 describe("그리는 획의 라이브 표면", () => {
-  /** 같은 상태를 라이브 표면과 정착 합성으로 그려 정착 합성의 픽셀마다 견준다(알파 차이의 평균은 잉크가 있는 픽셀만). */
   function compareWithSettled(brush: string, programId: StudioWetPaperBakeProgramId, width: number) {
     const dabs = wetLiveStrokeDabs(brush, width, wetLiveLine(120, 160, 120 + width * 5, 160 + width));
     const { spread, surface } = open(programId, dabs);
     spread.deposit(dabs, 0, dabs.length);
     for (let index = 0; index < 12; index += 1) spread.step();
-    surface.mark(spread);
-    const painted = surface.paint(spread);
+    return paintBoth(spread, surface, dabs, programId, width);
+  }
+
+  /** 같은 상태를 라이브 표면과 정착 합성으로 그려 정착 합성의 픽셀마다 견준다(알파 차이의 평균은 잉크가 있는 픽셀만). */
+  function paintBoth(
+    source: StudioWetLiveSource, surface: StudioWetLiveSurface, dabs: readonly WetPaperInputDab[],
+    programId: StudioWetPaperBakeProgramId, width: number,
+  ) {
+    surface.mark(source);
+    const painted = surface.paint(source);
     // 라이브가 들고 있는 셀을 정착 굽기의 상태로 옮겨 정착 굽기의 마감과 합성을 거친다.
-    const { cellPx } = spread;
     const box = { x0: 0, y0: 0, x1: width * 8 + 200, y1: width * 4 + 400 };
-    const ink = readWetLiveInk(spread, box);
+    const ink = readWetLiveInk(source, box);
     const state = createWetPaperState({
       width: ink.columns, height: ink.rows, cells: ink.columns * ink.rows,
-      tilesX: Math.ceil(ink.columns / 4), tilesY: Math.ceil(ink.rows / 4), originXPx: 0, originYPx: 0, cellPx,
+      tilesX: Math.ceil(ink.columns / 4), tilesY: Math.ceil(ink.rows / 4),
+      originXPx: ink.originXPx, originYPx: ink.originYPx, cellPx: source.cellPx,
     });
     state.dep.set(ink.density);
     state.wetMax.set(ink.wet);
@@ -89,6 +98,18 @@ describe("그리는 획의 라이브 표면", () => {
   it.each(WET_LIVE_TEST_BRUSHES)("$brush 의 같은 상태를 정착 합성과 같은 그림으로 그린다", ({ brush, programId }) => {
     const { inked, worst } = compareWithSettled(brush, programId, 44);
     expect(inked).toBeGreaterThan(5_000);
+    expect(worst).toBeLessThanOrEqual(1);
+  });
+
+  it("갈필: 셀 눈금이 문서 원점에서 시작하지 않아도 정착 합성과 같은 자리에 같은 그림을 그린다", () => {
+    const dabs = wetLiveStrokeDabs("ink-wash--dry-brush", 44, LINE);
+    const surface = createStudioWetLiveSurface(COLOR);
+    const stroke = createStudioDryLiveStroke({ seed: WET_LIVE_TEST_SEED, dabs });
+    if (!surface || !stroke) throw new Error("라이브 표면이 없습니다.");
+    expect(Math.abs((stroke.originXPx / stroke.cellPx) % 1)).toBeGreaterThan(0.05);
+    stroke.place(dabs, dabs.length);
+    const { inked, worst } = paintBoth(stroke, surface, dabs, "chu-tai-dry-brush", 44);
+    expect(inked).toBeGreaterThan(3_000);
     expect(worst).toBeLessThanOrEqual(1);
   });
 

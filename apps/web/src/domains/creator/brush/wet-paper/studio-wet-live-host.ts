@@ -9,6 +9,9 @@
  * 펜이 닿으며 눌리는 획 초반에는 굵기가 달라질 때마다 칸을 다시 잡고 그동안의 번짐을 되풀이한다. 칸이 다르면 번지는
  * 폭도 달라, 손을 뗀 뒤 최종 그림으로 바뀔 때 획이 갑자기 넓어지거나 좁아진다.
  *
+ * 갈필은 칸이 놓인 자리까지 결을 정한다. 단숨에 길게 그은 획은 첫 점만 보고 잡은 칸으로는 최종 그림과 다른 결이
+ * 나오므로, 한 차례에 두 배 넘게 자라면 칸을 다시 잡는다. 천천히 자란 획은 이미 보인 결이 바뀌지 않게 그대로 둔다.
+ *
  * 획이 커밋되면 같은 키로 찾아온 렌더가 세션을 이어받는다. 남은 dab을 놓고 마를 때까지 더 번지다가, 최종 그림이 준비돼
  * 있으면 서서히 바꾼 뒤 세션을 닫는다. 저장된 원고를 열 때는 세션이 없으므로 처음부터 최종 그림만 쓴다. 여기서 만든
  * 그림은 화면에만 쓰고, 최종 결과와 그 캐시에는 손대지 않는다.
@@ -78,8 +81,11 @@ const MAX_COPIES = 4;
 const MAX_SESSIONS = 8;
 /** 획을 시작하고 이만큼 동안은 굵기가 달라지면 칸을 다시 잡는다. 그 뒤로는 되풀이할 번짐이 길어 그대로 둔다. */
 const YOUNG_MS = 400;
-/** 몸통 굵기가 칸을 정한 굵기에서 이만큼 벗어나면 다시 잡는다. */
+/** 몸통 굵기가 칸을 정한 굵기에서 이만큼 벗어나면 다시 잡는다. 갈필은 칸이 바뀌면 결이 통째로 바뀌어 더 참는다. */
 const RADIUS_TOLERANCE = 0.1;
+const DRY_RADIUS_TOLERANCE = 0.25;
+/** 갈필이 한 차례에 이 배수 넘게 자라면 칸을 다시 잡는다. */
+const DRY_REGROWTH = 2;
 
 interface LiveInk {
   readonly source: StudioWetLiveSource;
@@ -89,9 +95,6 @@ interface LiveInk {
   /** 한 스텝 흘린다. 더 흐를 것이 없으면 false 다. */
   step(): boolean;
 }
-
-/** 획의 몸통 굵기와 진하기. 칸 크기와 갈필의 필압 기준을 정한다. */
-interface Core { readonly radiusPx: number; readonly opacity: number }
 
 type Picture = { -readonly [Field in keyof StudioWetPaperCanvasBake]: StudioWetPaperCanvasBake[Field] };
 
@@ -103,7 +106,10 @@ interface Session {
   readonly openedAt: number;
   ink: LiveInk;
   surface: StudioWetLiveSurface;
-  core: Core;
+  /** 칸을 정할 때의 몸통 굵기. */
+  coreRadiusPx: number;
+  /** 지난번에 그린 dab 수(미리보기 포함). */
+  drawn: number;
   /** 지금까지 흘린 스텝 수. */
   flowed: number;
   readonly viewers: Map<string, StudioWetLiveViewer>;
@@ -144,30 +150,29 @@ function identityOf(stroke: StudioWetLiveStroke): string | null {
   return request && `${request.programId}|${request.seed}${studioWetPaperBakeEnvironmentCacheSuffix(request)}|${stroke.color}`;
 }
 
-/** `from`번째부터 센 core dab의 평균. */
-function meanCore(dabs: readonly WetPaperInputDab[], from: number): Core | null {
+/** `from`번째부터 센 core dab의 평균 굵기. */
+function meanCore(dabs: readonly WetPaperInputDab[], from: number): number | null {
   let count = 0;
   let radius = 0;
-  let opacity = 0;
   for (let index = from; index < dabs.length; index += 1) {
     const dab = dabs[index];
     if (dab?.role !== "core" || !(dab.radius > 0) || !Number.isFinite(dab.radius + dab.opacity)) continue;
     count += 1;
     radius += dab.radius;
-    opacity += dab.opacity;
   }
-  return count > 0 ? { radiusPx: radius / count, opacity: opacity / count } : null;
+  return count > 0 ? radius / count : null;
 }
 
-/** 획 뒤쪽 절반의 평균. 펜이 닿으며 눌리는 구간과 dab마다의 흔들림을 거른다. */
-const bodyCore = (dabs: readonly WetPaperInputDab[]): Core | null =>
+/** 획 뒤쪽 절반의 평균 굵기. 펜이 닿으며 눌리는 구간과 dab마다의 흔들림을 거른다. */
+const bodyCore = (dabs: readonly WetPaperInputDab[]): number | null =>
   meanCore(dabs, Math.floor(dabs.length / 2)) ?? meanCore(dabs, 0);
 
-function openInk(stroke: StudioWetLiveStroke, core: Core): LiveInk | null {
+const isDry = (stroke: StudioWetLiveStroke): boolean => stroke.programId === "chu-tai-dry-brush";
+
+function openInk(stroke: StudioWetLiveStroke, coreRadiusPx: number): LiveInk | null {
   const { programId, wetPaperEnvironment } = stroke;
-  const coreRadiusPx = core.radiusPx;
-  if (programId === "chu-tai-dry-brush") {
-    const dry = createStudioDryLiveStroke({ seed: Math.floor(stroke.seed) | 0, coreRadiusPx, coreOpacity: core.opacity });
+  if (isDry(stroke)) {
+    const dry = createStudioDryLiveStroke({ seed: Math.floor(stroke.seed) | 0, dabs: stroke.dabs });
     return dry && { source: dry, place: dry.place, lift: () => undefined, step: () => false };
   }
   const spread = createStudioWetLiveSpread({ programId, wetPaperEnvironment, coreRadiusPx });
@@ -184,9 +189,9 @@ function openInk(stroke: StudioWetLiveStroke, core: Core): LiveInk | null {
   };
 }
 
-function openSession(draft: StudioWetLiveDraft, identity: string, core: Core): Session | null {
+function openSession(draft: StudioWetLiveDraft, identity: string, coreRadiusPx: number): Session | null {
   const surface = createStudioWetLiveSurface(draft.color);
-  const ink = surface && openInk(draft, core);
+  const ink = surface && openInk(draft, coreRadiusPx);
   if (!surface || !ink) return null;
   while (sessions.size >= MAX_SESSIONS) {
     const oldest = [...sessions.values()].find((session) => session.settled || session.viewers.size === 0);
@@ -197,8 +202,8 @@ function openSession(draft: StudioWetLiveDraft, identity: string, core: Core): S
   }
   const at = now();
   const session: Session = {
-    key: draft.key, identity, generation: draft.generation, openedAt: at, ink, surface, core, flowed: 0, viewers: new Map(),
-    picture: null, placed: 0, firstDab: null, lastDab: null, settled: false,
+    key: draft.key, identity, generation: draft.generation, openedAt: at, ink, surface, coreRadiusPx,
+    drawn: draft.dabs.length, flowed: 0, viewers: new Map(), picture: null, placed: 0, firstDab: null, lastDab: null, settled: false,
     shownAt: at, steppedAt: at, due: Infinity, steps: 0, dry: true, unseen: false,
     final: null, finalAt: 0, fade: null,
   };
@@ -218,12 +223,18 @@ function attach(session: Session, viewer: StudioWetLiveViewer): void {
   session.shownAt = now();
 }
 
-/** 획 초반에 굵기가 달라졌으면 칸을 다시 잡고, 지금까지 놓고 흘린 순서를 되풀이한다. */
-function fitCore(session: Session, stroke: StudioWetLiveStroke, core: Core | null, stable: number): void {
-  if (!core || now() - session.openedAt > YOUNG_MS) return;
-  if (Math.abs(core.radiusPx / session.core.radiusPx - 1) <= RADIUS_TOLERANCE) return;
+/** 획이 자라 지금 칸이 맞지 않는가. */
+function outgrown(session: Session, stroke: StudioWetLiveStroke, coreRadiusPx: number): boolean {
+  if (isDry(stroke) && stroke.dabs.length > DRY_REGROWTH * session.drawn) return true;
+  if (now() - session.openedAt > YOUNG_MS) return false;
+  return Math.abs(coreRadiusPx / session.coreRadiusPx - 1) > (isDry(stroke) ? DRY_RADIUS_TOLERANCE : RADIUS_TOLERANCE);
+}
+
+/** 칸이 맞지 않게 됐으면 다시 잡고, 지금까지 놓고 흘린 순서를 되풀이한다. */
+function refit(session: Session, stroke: StudioWetLiveStroke, coreRadiusPx: number | null, stable: number): void {
+  if (!coreRadiusPx || !outgrown(session, stroke, coreRadiusPx)) return;
   const surface = createStudioWetLiveSurface(stroke.color);
-  const ink = surface && openInk(stroke, core);
+  const ink = surface && openInk(stroke, coreRadiusPx);
   if (!surface || !ink) return;
   for (let step = 1; step <= session.flowed; step += 1) {
     ink.place(stroke.dabs, Math.round((stable * step) / session.flowed));
@@ -231,13 +242,14 @@ function fitCore(session: Session, stroke: StudioWetLiveStroke, core: Core | nul
   }
   session.ink = ink;
   session.surface = surface;
-  session.core = core;
+  session.coreRadiusPx = coreRadiusPx;
 }
 
 /** 새 dab을 놓고 그 자리를 바로 그린다. */
 function place(session: Session, dabs: readonly WetPaperInputDab[], stable: number): void {
   const { ink, surface } = session;
   ink.place(dabs, stable);
+  session.drawn = dabs.length;
   const last = dabs[stable - 1];
   if (stable > session.placed && last) {
     session.firstDab ??= { ...(dabs[0] ?? last) };
@@ -412,7 +424,7 @@ export function drawStudioWetLiveStroke(draft: StudioWetLiveDraft, viewer: Studi
     sessions.delete(draft.key);
     session = null;
   }
-  if (session && !session.settled) fitCore(session, draft, core, draft.stableDabCount);
+  if (session && !session.settled) refit(session, draft, core, draft.stableDabCount);
   if (!session && identity && core && draft.copies <= MAX_COPIES) session = openSession(draft, identity, core);
   if (session) {
     attach(session, viewer);
@@ -441,7 +453,7 @@ export function settleStudioWetLiveStroke(
   attach(session, viewer);
   if (!session.settled) {
     session.settled = true;
-    fitCore(session, stroke, meanCore(stroke.dabs, 0), stroke.dabs.length);
+    refit(session, stroke, meanCore(stroke.dabs, 0), stroke.dabs.length);
     place(session, stroke.dabs, stroke.dabs.length);
     session.ink.lift(stroke.dabs);
   }

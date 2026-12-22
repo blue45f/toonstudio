@@ -388,6 +388,8 @@ export function createStudioWetLiveSpread(options: StudioWetLiveSpreadOptions): 
   return {
     program,
     cellPx,
+    originXPx: 0,
+    originYPx: 0,
     drainChangedTiles(visit) {
       for (const [tileX, tileY] of leftUnseen.splice(0)) visit(tileX, tileY);
       if (!window) return;

@@ -2,7 +2,7 @@
  * 라이브 표면이 읽는 잉크의 경계와, 잉크가 있는 타일만 담는 저장소.
  *
  * 번지는 획(물·안료 시뮬레이션)과 갈필(물 없이 바로 앉는 침착)은 잉크를 만드는 방법이 다르지만, 그리는 쪽에 필요한
- * 것은 같다: 문서 눈금의 어느 타일이 바뀌었고, 그 셀들의 광학 밀도와 덮임이 얼마인가.
+ * 것은 같다: 셀 눈금의 어느 타일이 바뀌었고, 그 셀들의 광학 밀도와 덮임이 얼마인가.
  */
 
 import { WET_PAPER_TILE } from "./studio-wet-paper-state";
@@ -13,7 +13,10 @@ export interface StudioWetLiveSource {
   readonly program: StudioWetPaperBakeProgram;
   /** 셀 한 변의 문서 px. 획이 끝날 때까지 바뀌지 않는다. */
   readonly cellPx: number;
-  /** 지난번 뒤로 바뀐 타일(문서 원점에 고정한 4×4 셀 눈금)을 알리고 비운다. */
+  /** 셀 (0, 0)의 왼쪽 위 모서리 문서 좌표. 셀 번호는 음수일 수 있다. */
+  readonly originXPx: number;
+  readonly originYPx: number;
+  /** 지난번 뒤로 바뀐 타일(셀 (0, 0)에서 시작하는 4×4 셀 묶음)을 알리고 비운다. */
   drainChangedTiles(visit: (tileX: number, tileY: number) => void): void;
   /** 셀 사각형의 광학 밀도를 `density`에 더하고, 물이 닿았던 셀은 `wet`에 1로 적는다. */
   readCells(cellX: number, cellY: number, columns: number, rows: number, density: Float32Array, wet: Uint8Array): void;

@@ -2,17 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { createStudioDryLiveStroke } from "./studio-dry-live-stroke";
 import { applyWetPaperDepositEvent, buildWetPaperDepositEvents } from "./studio-wet-paper-deposit";
-import {
-  readWetLiveInk,
-  WET_LIVE_TEST_SEED,
-  wetLiveLine,
-  wetLiveMeanCoreRadius,
-  wetLiveStrokeDabs,
-} from "./studio-wet-live-stroke.test-support";
-import { wetLiveWindowGrid } from "./studio-wet-live-window";
+import { readWetLiveInk, WET_LIVE_TEST_SEED, wetLiveLine, wetLiveStrokeDabs } from "./studio-wet-live-stroke.test-support";
 import { createWetPaperTileFiller } from "./studio-wet-paper-paper";
 import { STUDIO_WET_PAPER_BAKE_PROGRAMS } from "./studio-wet-paper-programs";
-import { createWetPaperState, WET_PAPER_TILE } from "./studio-wet-paper-state";
+import { createWetPaperState, planWetPaperGrid, WET_PAPER_TILE } from "./studio-wet-paper-state";
 
 import type { StudioDryLiveStroke } from "./studio-dry-live-stroke";
 import type { WetPaperInputDab } from "./studio-wet-paper-deposit";
@@ -20,40 +13,86 @@ import type { WetPaperInputDab } from "./studio-wet-paper-deposit";
 const BRUSH = "ink-wash--dry-brush";
 const PROGRAM = STUDIO_WET_PAPER_BAKE_PROGRAMS["chu-tai-dry-brush"];
 const BOX = { x0: 0, y0: 0, x1: 640, y1: 320 };
-const LINE = wetLiveLine(100, 120, 560, 200);
+const LINE_X0 = 100;
+const LINE_X1 = 560;
+const LINE = wetLiveLine(LINE_X0, 120, LINE_X1, 200);
 
-function strokeOf(dabs: readonly WetPaperInputDab[], coreOpacity = 0.66): StudioDryLiveStroke {
-  const stroke = createStudioDryLiveStroke({
-    seed: WET_LIVE_TEST_SEED, coreRadiusPx: wetLiveMeanCoreRadius(dabs), coreOpacity,
-  });
+/** `dabs`까지 그었을 때 눈금을 잡은 획. */
+function strokeOf(dabs: readonly WetPaperInputDab[]): StudioDryLiveStroke {
+  const stroke = createStudioDryLiveStroke({ seed: WET_LIVE_TEST_SEED, dabs });
   if (!stroke) throw new Error("갈필 획이 없습니다.");
   return stroke;
 }
 
-/** 굵기·농도·간격이 고른 획. 평균으로 정하는 값이 라이브와 정착에서 같아진다. */
+/** 굵기·농도·간격이 고른 획. */
 function evenDabs(count: number, radius: number, spacing: number, dirX: number, dirY: number): WetPaperInputDab[] {
   return Array.from({ length: count }, (_, index) => ({
     x: 300 + index * spacing * dirX, y: 160 + index * spacing * dirY, radius, opacity: 0.66, role: "core" as const,
   }));
 }
 
-/** 정착 굽기의 침착 함수로 같은 눈금에 전부 놓은 밀도(물 스텝 없음). */
-function settledDeposit(dabs: readonly WetPaperInputDab[], cellPx: number): { columns: number; density: Float32Array } {
+function depositEvents(dabs: readonly WetPaperInputDab[]) {
   const events = buildWetPaperDepositEvents(dabs, PROGRAM, 40, WET_LIVE_TEST_SEED);
   if (!events) throw new Error("침착 이벤트가 없습니다.");
-  const tiles = (px: number) => Math.ceil(px / cellPx / WET_PAPER_TILE);
-  const state = createWetPaperState(wetLiveWindowGrid({ tileX: 0, tileY: 0, tilesX: tiles(BOX.x1), tilesY: tiles(BOX.y1) }, cellPx));
+  return events;
+}
+
+/** 정착 굽기의 침착 함수로 라이브와 같은 눈금에 전부 놓고(물 스텝 없음), 라이브와 자리마다 견준다. */
+function compareWithSettled(stroke: StudioDryLiveStroke, dabs: readonly WetPaperInputDab[]) {
+  const live = readWetLiveInk(stroke, BOX);
+  const tilesX = Math.ceil(live.columns / WET_PAPER_TILE);
+  const tilesY = Math.ceil(live.rows / WET_PAPER_TILE);
+  const width = tilesX * WET_PAPER_TILE;
+  const cells = width * tilesY * WET_PAPER_TILE;
+  const state = createWetPaperState({
+    width, height: tilesY * WET_PAPER_TILE, cells, tilesX, tilesY,
+    originXPx: live.originXPx, originYPx: live.originYPx, cellPx: stroke.cellPx,
+  });
+  const events = depositEvents(dabs);
   const fillPaper = createWetPaperTileFiller(PROGRAM.sheet);
   for (let index = 0; index < events.count; index += 1) {
     applyWetPaperDepositEvent(state, events, index, PROGRAM, fillPaper, { bristle: 0, tuft: 0 });
   }
-  const { cells, width } = state.grid;
+  let total = 0;
+  let worst = 0;
+  let off = 0;
+  const sections = Array.from({ length: 5 }, () => ({ live: 0, settled: 0 }));
+  for (let y = 0; y < live.rows; y += 1) {
+    for (let x = 0; x < live.columns; x += 1) {
+      const at = y * width + x;
+      const expected = [at, cells + at].reduce((sum, i) => sum + (state.gCur[i] ?? 0) + (state.dep[i] ?? 0), 0);
+      const placed = live.density[y * live.columns + x] ?? 0;
+      const section = sections[Math.floor(((live.originXPx + x * stroke.cellPx - LINE_X0) / (LINE_X1 - LINE_X0)) * sections.length)];
+      if (section) {
+        section.live += placed;
+        section.settled += expected;
+      }
+      total += expected;
+      off += Math.abs(placed - expected);
+      worst = Math.max(worst, Math.abs(placed - expected));
+    }
+  }
   return {
-    columns: width,
-    density: Float32Array.from({ length: cells }, (_, i) =>
-      [0, cells].reduce((sum, base) => sum + (state.gCur[base + i] ?? 0) + (state.dep[base + i] ?? 0), 0)),
+    total, worst, inkRatio: live.total / total,
+    /** 자리마다 다른 양의 합 ÷ 정착 굽기가 놓는 양. */
+    mismatch: off / total,
+    /** 획을 다섯 토막으로 나눠, 토막마다 다른 양 ÷ 정착 굽기가 획에 놓는 양. */
+    sectionGaps: sections.map((section) => Math.abs(section.live - section.settled) / total),
   };
 }
+
+/** 필압이 획을 따라 변하는 획. 빠르게 그으면 표본이 둘뿐이고 그 사이를 이어 간다. */
+const CHANGING = [
+  { name: "빠르게 그으며 힘을 뺀 획", points: [LINE_X0, 160, LINE_X1, 164], pressures: [0.5, 0.12] },
+  { name: "빠르게 그으며 힘을 준 획", points: [LINE_X0, 160, LINE_X1, 164], pressures: [0.5, 0.92] },
+  ...[
+    { name: "점점 세게 누른 획", at: (t: number) => 0.15 + 0.8 * t },
+    { name: "점점 살살 누른 획", at: (t: number) => 0.95 - 0.8 * t },
+    { name: "세게 눌렀다 놓은 획", at: (t: number) => 0.2 + 0.75 * Math.sin(Math.PI * t) },
+  ].map(({ name, at }) => ({
+    name, points: LINE, pressures: LINE.filter((_, index) => index % 2 === 0).map((x) => at((x - LINE_X0) / (LINE_X1 - LINE_X0))),
+  })),
+];
 
 describe("그리는 갈필", () => {
   it.each([
@@ -64,19 +103,33 @@ describe("그리는 갈필", () => {
     const dabs = evenDabs(40, radius, spacing, dir[0] ?? 1, dir[1] ?? 0);
     const stroke = strokeOf(dabs);
     stroke.place(dabs, dabs.length);
-    const live = readWetLiveInk(stroke, BOX);
-    const settled = settledDeposit(dabs, stroke.cellPx);
-    let worst = 0;
-    let total = 0;
-    for (let y = 0; y < live.rows; y += 1) {
-      for (let x = 0; x < live.columns; x += 1) {
-        const expected = settled.density[y * settled.columns + x] ?? 0;
-        total += expected;
-        worst = Math.max(worst, Math.abs((live.density[y * live.columns + x] ?? 0) - expected));
-      }
-    }
+    const { total, worst } = compareWithSettled(stroke, dabs);
     expect(total).toBeGreaterThan(5);
     expect(worst).toBeLessThan(1e-4);
+  });
+
+  it.each(CHANGING)("$name: 한 번에 그은 획은 정착 굽기가 잡을 눈금에 같은 결로 앉는다", ({ points, pressures }) => {
+    const dabs = wetLiveStrokeDabs(BRUSH, 24, points, pressures);
+    const stroke = strokeOf(dabs);
+    stroke.place(dabs, dabs.length);
+    expect(planWetPaperGrid(depositEvents(dabs).extent, PROGRAM.cellsAcross)).toMatchObject({
+      cellPx: stroke.cellPx, originXPx: stroke.originXPx, originYPx: stroke.originYPx,
+    });
+    expect(compareWithSettled(stroke, dabs).mismatch).toBeLessThan(0.01);
+  });
+
+  it.each(CHANGING)("$name: 조금씩 그으면 지나간 자리의 결은 그대로 두고, 토막마다 놓은 먹 양은 정착 굽기에서 크게 벗어나지 않는다", ({ points, pressures }) => {
+    const dabs = wetLiveStrokeDabs(BRUSH, 24, points, pressures);
+    const share = Math.ceil(dabs.length / 24);
+    const stroke = strokeOf(dabs.slice(0, share));
+    for (let stable = share; stable < dabs.length + share; stable += share) {
+      const passed = (dabs[Math.max(0, Math.min(stable, dabs.length) - share * 5)]?.x ?? 0) - 48;
+      stroke.place(dabs.slice(0, stable), stable);
+      let touched = Infinity;
+      stroke.drainChangedTiles((tileX) => { touched = Math.min(touched, stroke.originXPx + (tileX + 1) * WET_PAPER_TILE * stroke.cellPx); });
+      expect(touched).toBeGreaterThan(passed);
+    }
+    for (const gap of compareWithSettled(stroke, dabs).sectionGaps) expect(gap).toBeLessThan(0.07);
   });
 
   it("늘어난 만큼만 놓아도, 미리보기 끝점이 흔들려도, 한 번에 놓은 것과 같다", () => {
@@ -101,7 +154,7 @@ describe("그리는 갈필", () => {
     const stroke = strokeOf(dabs);
     const drain = () => {
       const columns: number[] = [];
-      stroke.drainChangedTiles((tileX) => columns.push(tileX * WET_PAPER_TILE * stroke.cellPx));
+      stroke.drainChangedTiles((tileX) => columns.push(stroke.originXPx + tileX * WET_PAPER_TILE * stroke.cellPx));
       return columns;
     };
     const cores = dabs.filter((dab) => dab.role === "core").length;
@@ -135,17 +188,18 @@ describe("그리는 갈필", () => {
     const dabs = wetLiveStrokeDabs(BRUSH, 44, LINE).map((dab) => ({ ...dab, opacity: dab.opacity * scale }));
     const stroke = strokeOf(dabs);
     stroke.place(dabs, dabs.length);
-    const settled = settledDeposit(dabs, stroke.cellPx).density.reduce((sum, value) => sum + value, 0);
-    const live = readWetLiveInk(stroke, BOX).total;
-    expect(live / settled).toBeGreaterThan(0.9);
-    expect(live / settled).toBeLessThan(1.05);
+    const { inkRatio } = compareWithSettled(stroke, dabs);
+    expect(inkRatio).toBeGreaterThan(0.98);
+    expect(inkRatio).toBeLessThan(1.02);
   });
 
   it("망가진 dab은 건너뛰고, 굵기가 없으면 다루지 않는다", () => {
     const stroke = strokeOf(evenDabs(4, 10, 3, 1, 0));
     stroke.place([{ x: Number.NaN, y: 1, radius: 4, opacity: 1, role: "core" }], 1);
     expect(readWetLiveInk(stroke, BOX).total).toBe(0);
-    expect(createStudioDryLiveStroke({ seed: 1, coreRadiusPx: 0, coreOpacity: 0.6 })).toBeNull();
-    expect(createStudioDryLiveStroke({ seed: 1, coreRadiusPx: Number.NaN, coreOpacity: 0.6 })).toBeNull();
+    const halo = evenDabs(3, 10, 3, 1, 0).map((dab) => ({ ...dab, role: "diffuse" as const }));
+    for (const dabs of [[], halo, [{ x: Number.NaN, y: 1, radius: 4, opacity: 1, role: "core" as const }]]) {
+      expect(createStudioDryLiveStroke({ seed: 1, dabs })).toBeNull();
+    }
   });
 });
