@@ -10,6 +10,7 @@
 import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
 import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 import type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
+import type { ClipPreviewColor, ClipRgb } from "./chunked-sqlite-layer-color";
 import type { ClipTextContent } from "./chunked-sqlite-text-types";
 import type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
 import type { ClipVectorContent } from "./chunked-sqlite-vector-types";
@@ -372,9 +373,11 @@ export interface ClipLayer {
   readonly passThrough: boolean;
   readonly placement: ClipLayerPlacement;
   /** `DrawColorMain*` 열의 레이어 색(S1: 용지의 색도 여기 든다). 세 채널이 모두 없으면 null. 켜진 색인지는 `drawColorEnabled`가 알려 준다. */
-  readonly drawColor: { readonly r: number; readonly g: number; readonly b: number } | null;
-  /** `DrawColorEnable`이 0이 아닌지. */
+  readonly drawColor: ClipRgb | null;
+  /** `DrawColorEnable`이 0이 아닌지. 켜져 있으면 레이어의 색을 바꿔 얹는다(`chunked-sqlite-layer-color.ts`). 용지는 `drawColor`가 곧 그 색이다. */
   readonly drawColorEnabled: boolean;
+  /** `DrawColorSub*` 열의 레이어 컬러 보조 색. 밝은 색이 이 색이 된다. 열이 없거나 비어 있으면 null이고 흰색으로 본다(31차 개정). */
+  readonly drawSubColor: ClipRgb | null;
   /**
    * 표현색(설계 문서 3.3절, R0 실측): `LayerColorTypeIndex`의 모드(0 컬러, 1 그레이, 2 모노크롬, 모르는 번호는 null)와 원본 번호, 검정·흰색 체크.
    * 그레이·모노크롬이고 하나만 켜진 레이어는 렌더가 덮임 정도만 저장돼 있어 그 색(검정 또는 흰색)의 회색 픽셀로 읽는다. 열이 없으면 null이다.
@@ -385,6 +388,8 @@ export interface ClipLayer {
     readonly black: boolean;
     readonly white: boolean;
   } | null;
+  /** 켜져 있는 표현색 미리보기. `pixels`에는 걸려 있지 않다(`convertClipPreviewPixels`, 31차 개정). */
+  readonly previewColor: ClipPreviewColor | null;
   /**
    * `pixels`가 덮는 이미지 좌표 사각형. 픽셀이 없으면 null. 넘겨받는 함수(`pixelSink`)가 있으면 넘긴 버퍼의 사각형이고, 초기 색이 투명하면
    * 저장된 블록의 범위로 잘라 낸 것이다(저장된 블록이 없으면 크기 0).

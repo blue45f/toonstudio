@@ -614,6 +614,8 @@ function buildLayer(
     },
     drawColor: row.drawColor,
     drawColorEnabled: row.drawColorEnabled,
+    drawSubColor: row.drawSubColor,
+    previewColor: row.previewColor,
     expressionColor: row.expressionColor === null ? null : { ...row.expressionColor, mode: clipExpressionColorMode(row.expressionColor.index) },
     extent: outcome.extent,
     colorMode: outcome.colorMode,

@@ -19,6 +19,8 @@
 import { CLIP_DOCUMENT_LIMITS, type ClipLayerKind, type ClipSqliteColumn, type ClipSqliteValue } from "./chunked-sqlite-document-types";
 import { decodeLegacyLayerNameBytes } from "./legacy-layer-name-decoder";
 
+import type { ClipPreviewColor, ClipRgb } from "./chunked-sqlite-layer-color";
+
 // ---------------------------------------------------------------------------
 // 값 환산
 // ---------------------------------------------------------------------------
@@ -187,6 +189,18 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("SelectAreaLayerInfo"),
   numeric("AudioLayer"),
   lengthOf("VoiceSpeakParam"),
+  // 레이어 컬러의 보조 색과 표현색 미리보기(31차 개정, 3.16절).
+  numeric("DrawColorSubRed"),
+  numeric("DrawColorSubGreen"),
+  numeric("DrawColorSubBlue"),
+  numeric("UsePreviewColorType"),
+  numeric("PreviewColorTypeIndex"),
+  numeric("PreviewColorTypeBlackChecked"),
+  numeric("PreviewColorTypeWhiteChecked"),
+  numeric("PreviewColorTypeColorToAlpha"),
+  numeric("PreviewColorTypeApplyOpacity"),
+  numeric("PreviewColorTypeThresholdImage"),
+  numeric("PreviewColorTypeThresholdAlpha"),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -327,7 +341,11 @@ export interface ClipLayerRow {
   readonly renderMipmap: number;
   readonly maskMipmap: number;
   readonly drawColorEnabled: boolean;
-  readonly drawColor: { readonly r: number; readonly g: number; readonly b: number } | null;
+  readonly drawColor: ClipRgb | null;
+  /** `DrawColorSub*`: 레이어 컬러의 보조 색(31차 개정). 열이 없는 파일이 있다. */
+  readonly drawSubColor: ClipRgb | null;
+  /** 켜져 있는 표현색 미리보기(31차 개정). 폴더에는 걸리지 않는다. */
+  readonly previewColor: ClipPreviewColor | null;
   /** `DrawToRenderOffscreenType` 원본 값. 열이 없거나 정수가 아니면 null. 렌더 오프셋 해석(S1과 S2의 어긋남)을 검증할 때 상관을 보려고 노출한다. */
   readonly drawToRenderType: number | null;
   readonly markers: ClipLayerMarkers;
@@ -411,6 +429,32 @@ export function projectClipVectorManager(
 }
 
 /**
+ * 켜져 있는 표현색 미리보기. CSP처럼 필요한 열이 하나라도 비었거나 폴더면 없는 것으로 본다. 기준값은 32비트 값의 맨 위 바이트이고, 0이면 1로 읽는다.
+ */
+function projectClipPreviewColor(integer: (column: string) => number | null, isFolder: boolean): ClipPreviewColor | null {
+  const index = integer("PreviewColorTypeIndex");
+  const black = integer("PreviewColorTypeBlackChecked");
+  const white = integer("PreviewColorTypeWhiteChecked");
+  const applyOpacity = integer("PreviewColorTypeApplyOpacity");
+  const imageThreshold = integer("PreviewColorTypeThresholdImage");
+  const alphaThreshold = integer("PreviewColorTypeThresholdAlpha");
+  const isUsed = (integer("UsePreviewColorType") ?? 0) !== 0;
+  const colorToAlpha = (integer("PreviewColorTypeColorToAlpha") ?? 0) !== 0;
+  if (!isUsed || isFolder || (index !== 1 && index !== 2)) return null;
+  if (black === null || white === null || applyOpacity === null || imageThreshold === null || alphaThreshold === null) return null;
+  const threshold = (value: number): number => Math.max(1, value >>> 24);
+  return {
+    mode: index === 1 ? "gray" : "monochrome",
+    black: black !== 0,
+    white: white !== 0,
+    colorToAlpha,
+    applyOpacity: applyOpacity !== 0,
+    imageThreshold: threshold(imageThreshold),
+    alphaThreshold: threshold(alphaThreshold),
+  };
+}
+
+/**
  * 한 행을 `ClipLayerRow`로 환산한다. `MainId`가 없거나 양의 정수가 아니면 null(그 행은 건너뛴다).
  * 값이 없거나 형식이 맞지 않는 열은 기본값을 쓴다: 표시 1, 불투명도 256, 나머지는 0(색·연결 열은 null). 값이 있는데 안전 정수가 아니라
  * 기본값을 쓴 정수 열은 `invalidColumns`에, `LayerVisibility`가 없어 보임으로 읽은 것은 `visibilityMissing`에 남긴다(읽는 쪽이 알린다).
@@ -425,19 +469,22 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
     if (value === null && cell !== null && cell !== undefined) invalid.push(column);
     return value;
   };
-  const red = integer("DrawColorMainRed");
-  const green = integer("DrawColorMainGreen");
-  const blue = integer("DrawColorMainBlue");
-  const drawColor =
-    red !== null && green !== null && blue !== null && red >= 0 && green >= 0 && blue >= 0
+  const layerColor = (name: "DrawColorMain" | "DrawColorSub"): ClipRgb | null => {
+    const red = integer(`${name}Red`);
+    const green = integer(`${name}Green`);
+    const blue = integer(`${name}Blue`);
+    return red !== null && green !== null && blue !== null && red >= 0 && green >= 0 && blue >= 0
       ? { r: colorChannel(red), g: colorChannel(green), b: colorChannel(blue) }
       : null;
+  };
+  const drawColor = layerColor("DrawColorMain");
   // 종류 표지 열이 "있다"고 보는 기준은 이 구현의 가정이다: 열 값은 BLOB 열이면 바이트 길이, 정수 열이면 값 자체이고 0보다 커야 한다. S1은
   // 표지 열이 NULL이 아니면 그 종류라고만 적었으므로, 길이가 0인 BLOB을 그 종류로 보지 않는 것은 출처가 없는 선택이다. 획 연결 열
   // (`VectorNormalStrokeIndex`)만은 NULL이 아니면(0이어도) 획이 있다고 본다(3.3절).
   const exists = (column: string): boolean => (integer(column) ?? 0) > 0;
   const visibilityCell = cells("LayerVisibility");
   const colorTypeIndex = integer("LayerColorTypeIndex");
+  const folder = integer("LayerFolder") ?? 0;
   return {
     id,
     name: readClipText(cells("LayerName"), maxTextCharacters) ?? "",
@@ -448,7 +495,7 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
     composite: integer("LayerComposite") ?? 0,
     clip: integer("LayerClip") ?? 0,
     lock: integer("LayerLock") ?? 0,
-    folder: integer("LayerFolder") ?? 0,
+    folder,
     firstChild: integer("LayerFirstChildIndex") ?? 0,
     next: integer("LayerNextIndex") ?? 0,
     offsetX: integer("LayerOffsetX") ?? 0,
@@ -463,6 +510,8 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
     maskMipmap: integer("LayerLayerMaskMipmap") ?? 0,
     drawColorEnabled: (integer("DrawColorEnable") ?? 0) !== 0,
     drawColor,
+    drawSubColor: layerColor("DrawColorSub"),
+    previewColor: projectClipPreviewColor(integer, (folder & 1) !== 0),
     drawToRenderType: integer("DrawToRenderOffscreenType"),
     markers: {
       text: exists("TextLayerString"),

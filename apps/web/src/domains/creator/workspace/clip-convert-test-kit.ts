@@ -75,6 +75,8 @@ export function clipLayer(partial: Partial<ClipLayer> & { readonly index: number
     },
     drawColor: null,
     drawColorEnabled: false,
+    drawSubColor: null,
+    previewColor: null,
     expressionColor: null,
     extent: null,
     colorMode: null,
