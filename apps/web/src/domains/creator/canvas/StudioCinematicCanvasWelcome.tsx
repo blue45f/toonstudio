@@ -15,6 +15,7 @@ import {
   type StudioCreationMode,
 } from "../workspace/creation-mode";
 import { readStudioLaunchPrimaryTool } from "../workspace/launch-mode";
+import { observeStudioCanvasNoticePlacement } from "./studio-canvas-notice-placement";
 import {
   readStudioCanvasStartDockCollapsed,
   rememberStudioCanvasStartDockCollapsed,
@@ -22,6 +23,12 @@ import {
 import { setStudioCanvasStartDockExpanded } from "./studio-canvas-start-dock-state";
 import type { StudioCanvasStartMethodsProps } from "./StudioCanvasStartMethods";
 import "./studio-canvas-start-dock.css";
+
+// 협업 버튼 줄은 두 번째 참여자가 들어오면 나타나고 인원이 늘면 두 줄이 된다.
+// 높이를 어림하지 않고 실제 아래쪽을 재서 시작 안내의 버튼이 그 밑에 깔리지 않게 한다.
+function keepBelowCollaborationControls(dock: HTMLElement | null) {
+  return dock ? observeStudioCanvasNoticePlacement(dock, false) : undefined;
+}
 
 // 실패한 청크를 다시 열면 새 lazy 인스턴스로 시도하되 공통 복구 가드는 그대로 따른다.
 function createStartMethods() {
@@ -186,7 +193,7 @@ export function StudioCinematicCanvasWelcome({
 
   if (!expanded) {
     return (
-      <div className="studio-canvas-start studio-canvas-start--collapsed" data-studio-cinematic-canvas-welcome="collapsed">
+      <div ref={keepBelowCollaborationControls} className="studio-canvas-start studio-canvas-start--collapsed" data-studio-cinematic-canvas-welcome="collapsed">
         <button
           type="button"
           ref={reopenRef}
@@ -212,6 +219,7 @@ export function StudioCinematicCanvasWelcome({
 
   return (
     <section
+      ref={keepBelowCollaborationControls}
       className="studio-canvas-start"
       aria-label={bt("빈 캔버스 시작 방법", "Ways to start a blank canvas")}
       data-studio-cinematic-canvas-welcome="true"

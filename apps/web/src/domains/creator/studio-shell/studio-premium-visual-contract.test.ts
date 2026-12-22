@@ -50,14 +50,8 @@ const PREMIUM_ICON_NAMES = [
   "team.webp",
 ] as const;
 
-/** 좌측 메뉴 제작 바로가기 묶음의 목적지 id. WorkspaceNavigation의 WORKSPACE_SHORTCUTS와 한 쌍이다. */
-const WORKSPACE_SHORTCUT_IDS = [
-  "shortcut-canvas",
-  "shortcut-bg3d",
-  "shortcut-character",
-  "shortcut-production",
-  "shortcut-virtual-studio",
-] as const;
+/** 넓은 화면 왼쪽 레일의 다섯 목적지. WorkspaceNavigation의 WORKSPACE_RAIL_ITEMS와 한 쌍이다. */
+const WORKSPACE_RAIL_IDS = ["workspace-home", "studio", "production", "explore", "community"] as const;
 
 describe("ToonStudio premium visual flow contract", () => {
   it("ships the complete generated premium icon family", () => {
@@ -70,10 +64,11 @@ describe("ToonStudio premium visual flow contract", () => {
   });
 
   it("keeps line icons and the ink rail in the global workspace navigation", () => {
-    // 내 작업의 그림 위주 로비(생성 일러스트 카드 7종)는 지웠다. 제작 경로는 선 아이콘 메뉴가 맡는다.
-    // 주 메뉴 다섯 목적지와 제작 바로가기 여섯 목적지 전원이 일관된 lucide-react 선 아이콘과 수직 잉크 레일을 갖는다.
-    const shortcutDeclarations = [...new Set([...workspaceNavigation.matchAll(/id:\s*"(shortcut-[\w-]+)"/gu)].map((entry) => entry[1]))];
-    expect(shortcutDeclarations.sort()).toEqual([...WORKSPACE_SHORTCUT_IDS].sort());
+    // 내 작업의 그림 위주 로비(생성 일러스트 카드 7종)와 제작 바로가기 묶음은 지웠다. 제작 경로는 선 아이콘 메뉴가 맡는다.
+    // 왼쪽 레일은 '전체'를 뺀 주 메뉴 다섯 목적지이고, 모두 일관된 선 아이콘과 수직 잉크 레일을 갖는다.
+    expect(TOONSTUDIO_PRIMARY_NAVIGATION.map((item) => item.id)).toEqual([...WORKSPACE_RAIL_IDS, "all-menu"]);
+    expect(workspaceNavigation).toContain('TOONSTUDIO_PRIMARY_NAVIGATION.filter((item) => item.id !== "all-menu")');
+    expect(workspaceNavigation).not.toMatch(/id:\s*"shortcut-[\w-]+"/u);
     expect(TOONSTUDIO_PRIMARY_NAVIGATION.every((item) => Boolean(item.icon))).toBe(true);
     expect(workspaceNavigation).toContain("workspace-nav-line-icon");
     expect(workspaceNavigation).toContain('className="workspace-nav-ink"');
