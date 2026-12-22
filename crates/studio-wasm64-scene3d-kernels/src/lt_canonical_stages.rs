@@ -20,13 +20,14 @@ use crate::{
 
 /// `[0, +inf)` 비음수 정규화 응답을 `Math.round(clamp01(v) * 255)`와 비트 동등하게 `u8` 변환.
 #[inline]
-fn round_unit_u8(v: f64) -> u8 {
-    if v <= 0.0 {
+pub(crate) fn round_unit_u8(v: f64) -> u8 {
+    if !v.is_finite() || v <= 0.0 {
         0
     } else if v >= 1.0 {
         255
     } else {
-        (v * 255.0 + 0.5) as u8
+        let x = v * 255.0;
+        if x < 0.5 { 0 } else { (x + 0.5) as u8 }
     }
 }
 
@@ -235,6 +236,13 @@ pub fn extract_lt_normal_edges(
     let compare = |a: usize, b: usize, response: &mut [u8]| {
         let (oa, ob) = (a * 4, b * 4);
         if normal_rgba[oa + 3] == 0 || normal_rgba[ob + 3] == 0 { return; }
+        // 동일 RGB 법선은 내적 1.0 > threshold(<= 0.9999)이므로 즉시 스킵 (비트 동등).
+        if normal_rgba[oa] == normal_rgba[ob]
+            && normal_rgba[oa + 1] == normal_rgba[ob + 1]
+            && normal_rgba[oa + 2] == normal_rgba[ob + 2]
+        {
+            return;
+        }
         let (za, zb) = (f64::from(depth[a]), f64::from(depth[b]));
         if za >= 1.0 || zb >= 1.0
             || (za - zb).abs() > LARGE_DISCONTINUITY * lt_depth_range(za.min(zb), ortho_offset)
@@ -450,6 +458,120 @@ fn paint_variable_disc(
     Ok(())
 }
 
+/// 가변 선폭 스탬프 내부 구현 (`clear_output=false`면 `out_stroked`에 최대값 누적).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn stroke_lt_variable_with_fn(
+    response: &[u8],
+    width: usize,
+    height: usize,
+    diagonal_midpoints: bool,
+    clear_output: bool,
+    out_stroked: &mut [u8],
+    width_at: &dyn Fn(usize) -> f64,
+) -> Result<usize, Scene3dKernelError> {
+    if width == 0 || height == 0 {
+        return Err(Scene3dKernelError::InvalidDimensions);
+    }
+    let pixels = width.checked_mul(height).ok_or(Scene3dKernelError::InvalidDimensions)?;
+    if response.len() != pixels || out_stroked.len() != pixels {
+        return Err(Scene3dKernelError::BufferLengthMismatch);
+    }
+    if clear_output {
+        out_stroked.fill(0);
+    }
+    for y in 0..height {
+        let row = y * width;
+        for x in 0..width {
+            let idx = row + x;
+            let val = response[idx];
+            if val == 0 { continue; }
+            let lw = width_at(idx);
+            paint_variable_disc(out_stroked, width, height, x as f64, y as f64, val, lw)?;
+            if !diagonal_midpoints || y + 1 >= height { continue; }
+            for dx_i in [-1isize, 1isize] {
+                let nx = x as isize + dx_i;
+                if nx < 0 || nx >= width as isize { continue; }
+                let n_idx = (idx as isize + width as isize + dx_i) as usize;
+                let nbr = response[n_idx];
+                if nbr != 0 {
+                    let mean = ((u16::from(val) + u16::from(nbr)) >> 1) as u8;
+                    paint_variable_disc(
+                        out_stroked, width, height, (x as f64) + (dx_i as f64) * 0.5,
+                        (y as f64) + 0.5, mean, (lw + width_at(n_idx)) * 0.5,
+                    )?;
+                }
+            }
+        }
+    }
+    Ok(count_nonzero(out_stroked))
+}
+
+/// 고정 선폭 스탬프 내부 구현 (`clear_output=false`면 `out_stroked`에 최대값 누적).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn stroke_lt_const_into(
+    response: &[u8],
+    width: usize,
+    height: usize,
+    width_px: f64,
+    diagonal_midpoints: bool,
+    clear_output: bool,
+    out_stroked: &mut [u8],
+) -> Result<usize, Scene3dKernelError> {
+    if width == 0 || height == 0 {
+        return Err(Scene3dKernelError::InvalidDimensions);
+    }
+    let pixels = width.checked_mul(height).ok_or(Scene3dKernelError::InvalidDimensions)?;
+    if response.len() != pixels || out_stroked.len() != pixels {
+        return Err(Scene3dKernelError::BufferLengthMismatch);
+    }
+    if !width_px.is_finite() || !(0.25..=16.0).contains(&width_px) {
+        return Err(Scene3dKernelError::InvalidParameter);
+    }
+    if clear_output {
+        out_stroked.fill(0);
+    }
+    let reach = (ceil_f64(width_px.max(1.0) * 0.5 + 0.5) as isize - 1).max(0);
+    let center = build_center_table(width_px, reach);
+    let diag = if diagonal_midpoints { build_midpoint_table(width_px, reach, 1) } else { SplatTable::new() };
+    let anti = if diagonal_midpoints { build_midpoint_table(width_px, reach, -1) } else { SplatTable::new() };
+    let margin = center.margin().max(diag.margin()).max(anti.margin());
+    let (c_off, d_off, a_off) = (
+        center.linear_offsets(width as isize),
+        diag.linear_offsets(width as isize),
+        anti.linear_offsets(width as isize),
+    );
+    for y in 0..height {
+        let row = y * width;
+        let row_int = y >= margin && y + margin < height;
+        for x in 0..width {
+            let idx = row + x;
+            let val = response[idx];
+            if val == 0 { continue; }
+            let interior = row_int && x >= margin && x + margin < width;
+            if interior { splat_interior(out_stroked, &c_off, &center.weight, idx, val); }
+            else { splat_checked(out_stroked, &center, width, height, x, y, val); }
+            if y + 1 >= height { continue; }
+            if !diag.weight.is_empty() && x + 1 < width {
+                let other = response[idx + width + 1];
+                if other != 0 {
+                    let mean = ((u16::from(val) + u16::from(other)) >> 1) as u8;
+                    if interior { splat_interior(out_stroked, &d_off, &diag.weight, idx, mean); }
+                    else { splat_checked(out_stroked, &diag, width, height, x, y, mean); }
+                }
+            }
+            if !anti.weight.is_empty() && x >= 1 {
+                let other = response[idx + width - 1];
+                if other != 0 {
+                    let mean = ((u16::from(val) + u16::from(other)) >> 1) as u8;
+                    if interior { splat_interior(out_stroked, &a_off, &anti.weight, idx, mean); }
+                    else { splat_checked(out_stroked, &anti, width, height, x, y, mean); }
+                }
+            }
+        }
+    }
+    Ok(count_nonzero(out_stroked))
+}
+
 /// 4) LT 연속 폭 선화 스탬프(고정 선폭 `width_px` 또는 가변 `variable_widths` + 선택적 대각 중점 보간).
 #[allow(clippy::too_many_arguments)]
 pub fn stroke_lt_line_response(
@@ -461,86 +583,18 @@ pub fn stroke_lt_line_response(
     diagonal_midpoints: bool,
     out_stroked: &mut [u8],
 ) -> Result<usize, Scene3dKernelError> {
-    if width == 0 || height == 0 {
-        return Err(Scene3dKernelError::InvalidDimensions);
-    }
-    let pixels = width.checked_mul(height).ok_or(Scene3dKernelError::InvalidDimensions)?;
-    if response.len() != pixels || out_stroked.len() != pixels {
-        return Err(Scene3dKernelError::BufferLengthMismatch);
-    }
-    out_stroked.fill(0);
-
     if let Some(widths) = variable_widths {
-        if widths.len() != pixels { return Err(Scene3dKernelError::BufferLengthMismatch); }
-        for y in 0..height {
-            let row = y * width;
-            for x in 0..width {
-                let idx = row + x;
-                let val = response[idx];
-                if val == 0 { continue; }
-                let lw = f64::from(widths[idx]);
-                paint_variable_disc(out_stroked, width, height, x as f64, y as f64, val, lw)?;
-                if !diagonal_midpoints || y + 1 >= height { continue; }
-                for dx_i in [-1isize, 1isize] {
-                    let nx = x as isize + dx_i;
-                    if nx < 0 || nx >= width as isize { continue; }
-                    let n_idx = (idx as isize + width as isize + dx_i) as usize;
-                    let nbr = response[n_idx];
-                    if nbr != 0 {
-                        let mean = ((u16::from(val) + u16::from(nbr)) >> 1) as u8;
-                        paint_variable_disc(
-                            out_stroked, width, height, (x as f64) + (dx_i as f64) * 0.5,
-                            (y as f64) + 0.5, mean, (lw + f64::from(widths[n_idx])) * 0.5,
-                        )?;
-                    }
-                }
-            }
+        let pixels = width.checked_mul(height).ok_or(Scene3dKernelError::InvalidDimensions)?;
+        if widths.len() != pixels {
+            return Err(Scene3dKernelError::BufferLengthMismatch);
         }
+        stroke_lt_variable_with_fn(
+            response, width, height, diagonal_midpoints, true, out_stroked,
+            &|i| f64::from(widths[i]),
+        )
     } else {
-        if !width_px.is_finite() || !(0.25..=16.0).contains(&width_px) {
-            return Err(Scene3dKernelError::InvalidParameter);
-        }
-        let reach = (ceil_f64(width_px.max(1.0) * 0.5 + 0.5) as isize - 1).max(0);
-        let center = build_center_table(width_px, reach);
-        let diag = if diagonal_midpoints { build_midpoint_table(width_px, reach, 1) } else { SplatTable::new() };
-        let anti = if diagonal_midpoints { build_midpoint_table(width_px, reach, -1) } else { SplatTable::new() };
-        let margin = center.margin().max(diag.margin()).max(anti.margin());
-        let (c_off, d_off, a_off) = (
-            center.linear_offsets(width as isize),
-            diag.linear_offsets(width as isize),
-            anti.linear_offsets(width as isize),
-        );
-        for y in 0..height {
-            let row = y * width;
-            let row_int = y >= margin && y + margin < height;
-            for x in 0..width {
-                let idx = row + x;
-                let val = response[idx];
-                if val == 0 { continue; }
-                let interior = row_int && x >= margin && x + margin < width;
-                if interior { splat_interior(out_stroked, &c_off, &center.weight, idx, val); }
-                else { splat_checked(out_stroked, &center, width, height, x, y, val); }
-                if y + 1 >= height { continue; }
-                if !diag.weight.is_empty() && x + 1 < width {
-                    let other = response[idx + width + 1];
-                    if other != 0 {
-                        let mean = ((u16::from(val) + u16::from(other)) >> 1) as u8;
-                        if interior { splat_interior(out_stroked, &d_off, &diag.weight, idx, mean); }
-                        else { splat_checked(out_stroked, &diag, width, height, x, y, mean); }
-                    }
-                }
-                if !anti.weight.is_empty() && x >= 1 {
-                    let other = response[idx + width - 1];
-                    if other != 0 {
-                        let mean = ((u16::from(val) + u16::from(other)) >> 1) as u8;
-                        if interior { splat_interior(out_stroked, &a_off, &anti.weight, idx, mean); }
-                        else { splat_checked(out_stroked, &anti, width, height, x, y, mean); }
-                    }
-                }
-            }
-        }
+        stroke_lt_const_into(response, width, height, width_px, diagonal_midpoints, true, out_stroked)
     }
-    Ok(count_nonzero(out_stroked))
 }
 
 /// 5) WebGPU 256B 행 정렬 패딩 제거 + 상하 반전(`flip_y`) + 선택적 투명 픽셀 RGB 0 정규화.

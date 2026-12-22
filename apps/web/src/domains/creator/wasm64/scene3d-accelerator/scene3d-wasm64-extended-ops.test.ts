@@ -9,6 +9,9 @@ import {
   extractStudioBg3dLtDepthEdges,
   studioBg3dLtOrthoDepthOffset,
 } from "../../bg3d/studio-bg3d-lt-depth-edges";
+import { renderStudioBg3dLtLineResponses } from "../../bg3d/studio-bg3d-lt-line-response";
+import { hasLtTransparency } from "../../bg3d/studio-bg3d-lt-raster-math";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "../../bg3d/studio-bg3d-scene-document";
 import { buildStudioBg3dLtOutlineProximity } from "../../bg3d/studio-bg3d-lt-line-suppression";
 import { strokeStudioBg3dLtResponse } from "../../bg3d/studio-bg3d-lt-line-stroke";
 import { extractStudioBg3dLtNormalEdges } from "../../bg3d/studio-bg3d-lt-normal-edges";
@@ -34,6 +37,7 @@ import {
   createSculptIcosphere,
 } from "../../studio-sculpt-mesh";
 import {
+  renderFusedLtLineResponsesWasm,
   SCENE3D_EXT_CAP,
   SCENE3D_HYBRID_SCULPT_BRUSH,
   SCENE3D_KERNELS_EXPECTED_EXT_CAPABILITIES,
@@ -350,5 +354,66 @@ describe("확장 3D WASM64/WASM32 커널(scene3d-wasm64-extended-ops) 정본 TS 
     // Fail-closed: 커널 미전달 시 예외 없이 null 반환
     expect(tryWasmBuildLtOutlineProximity(new Uint8Array(4), 2, 2, null)).toBeNull();
     expect(tryWasmSolveBatchTwoBoneIk([{ root: [0, 0, 0], pole: [0, 0, 1], target: [0, -0.5, 0], upperLen: 0.4, lowerLen: 0.4 }], null)).toBeNull();
+  });
+
+  it("5. 단일 호출 Zero-Copy 융합 정본 LT 파이프라인(renderFusedLtLineResponsesWasm)이 wasm64/wasm32에서 0/255 일치한다", () => {
+    const w = 24;
+    const h = 20;
+    const px = w * h;
+    const rgba = new Uint8ClampedArray(px * 4);
+    const luma = new Float32Array(px);
+    const depth = new Float32Array(px);
+    const normalRgba = new Uint8Array(px * 4);
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const i = y * w + x;
+        const o = i * 4;
+        const border = x < 2 || x >= w - 2;
+        const g = x < 12 ? 70 + ((x * 7 + y * 5) & 31) : 210 - ((x * 3 + y * 7) & 31);
+        rgba[o] = g; rgba[o + 1] = g; rgba[o + 2] = g; rgba[o + 3] = border ? 0 : 255;
+        luma[i] = g / 255;
+        depth[i] = x < 12 ? 0.25 : 0.82;
+        normalRgba[o] = y < 10 ? 128 : 240; normalRgba[o + 1] = 128;
+        normalRgba[o + 2] = y < 10 ? 255 : 135; normalRgba[o + 3] = border ? 0 : 255;
+      }
+    }
+    const line = {
+      ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.output.line,
+      enabled: true, widthPx: 2.0, strength: 1.0, accuracy: 0.8, scaleAwareAccuracy: true,
+      exteriorOutlineStrength: 1.0, depthEnabled: true, depthStrength: 1.0, depthOutlineOnly: false,
+      smoothing: 0.5, textureLineEnabled: true, textureLineStrength: 0.75, creaseAngleDegrees: 40,
+      hiddenLineRemoval: true, interiorSuppressionEnabled: true, interiorSuppressionStrength: 0.6,
+    };
+    const masked = hasLtTransparency(rgba);
+    const tsRef = renderStudioBg3dLtLineResponses(
+      { width: w, height: h, pixelCount: px, rgba, depth, normalRgba },
+      luma, line, masked, { preferWasm: false },
+    );
+
+    for (const kernel of [kernel64, kernel32]) {
+      expect(kernel.getRawAccess().hasFusedLtLineResponses).toBe(true);
+      const fused = renderFusedLtLineResponsesWasm({
+        width: w, height: h, rgba, luminance: luma, depth, normalRgba, masked,
+        widthPx: line.widthPx, strength: line.strength, accuracy: line.accuracy,
+        scaleAwareAccuracy: line.scaleAwareAccuracy, exteriorOutlineStrength: line.exteriorOutlineStrength,
+        depthEnabled: line.depthEnabled, depthStrength: line.depthStrength, depthOutlineOnly: line.depthOutlineOnly,
+        smoothing: line.smoothing, textureLineEnabled: line.textureLineEnabled,
+        textureLineStrength: line.textureLineStrength, creaseAngleDegrees: line.creaseAngleDegrees,
+        hiddenLineRemoval: line.hiddenLineRemoval, interiorSuppressionEnabled: true,
+        interiorSuppressionStrength: 0.6,
+      }, kernel);
+      expect(fused).not.toBeNull();
+      expect(fused!.backend).toBe(kernel.backend);
+      expect(Array.from(fused!.main)).toEqual(Array.from(tsRef.main));
+      expect(Array.from(fused!.texture!)).toEqual(Array.from(tsRef.texture!));
+    }
+
+    expect(renderFusedLtLineResponsesWasm({
+      width: w, height: h, rgba, luminance: luma, masked,
+      widthPx: 1, strength: 1, accuracy: 0.8, scaleAwareAccuracy: false,
+      exteriorOutlineStrength: 1, depthEnabled: false, depthStrength: 1, depthOutlineOnly: false,
+      smoothing: 0, textureLineEnabled: false, textureLineStrength: 0, creaseAngleDegrees: 45,
+      hiddenLineRemoval: false, interiorSuppressionEnabled: false, interiorSuppressionStrength: 0,
+    }, null)).toBeNull();
   });
 });

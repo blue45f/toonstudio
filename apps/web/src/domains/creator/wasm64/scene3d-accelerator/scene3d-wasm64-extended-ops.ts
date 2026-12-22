@@ -10,11 +10,20 @@
 
 import {
   getReadyScene3dWasmKernel,
+  SCENE3D_LT_FUSED_EXPORT_NAME,
+  SCENE3D_LT_FUSED_FLAG,
+  SCENE3D_LT_FUSED_PARAMS_LEN,
   type Scene3dRgbaBytes,
   type Scene3dVec3,
+  type Scene3dWasmBackend,
   type Scene3dWasmKernel,
   type Scene3dWasmRawAccess,
 } from "./scene3d-wasm64-loader";
+import {
+  createScene3dPersistentArena,
+  type Scene3dArenaSlot,
+  type Scene3dPersistentArena,
+} from "./scene3d-wasm64-persistent-arena";
 
 export const SCENE3D_KERNELS_EXPECTED_EXT_CAPABILITIES = 0x1f;
 export const SCENE3D_EXT_CAP = Object.freeze({
@@ -197,6 +206,27 @@ export interface WasmDistributeTwistAndGazeInput {
 export interface WasmDistributeTwistAndGazeResult {
   readonly twistQuats: readonly Scene3dQuat4[];
   readonly gazes: readonly WasmGazeActorResult[];
+}
+export interface WasmLtFusedLineResponsesInput {
+  readonly width: number; readonly height: number;
+  readonly fullWidth?: number; readonly fullHeight?: number;
+  readonly rgba: Scene3dRgbaBytes; readonly luminance: Float32Array;
+  readonly depth?: Float32Array | null; readonly normalRgba?: Scene3dRgbaBytes | null;
+  readonly outlineWidths?: Float32Array | null; readonly masked: boolean;
+  readonly widthPx: number; readonly strength: number; readonly accuracy: number;
+  readonly scaleAwareAccuracy: boolean; readonly exteriorOutlineStrength: number;
+  readonly depthEnabled: boolean; readonly depthStrength: number; readonly depthOutlineOnly: boolean;
+  readonly smoothing: number; readonly textureLineEnabled: boolean; readonly textureLineStrength: number;
+  readonly creaseAngleDegrees: number; readonly hiddenLineRemoval: boolean;
+  readonly interiorSuppressionEnabled: boolean; readonly interiorSuppressionStrength: number;
+  readonly widthReferenceHeight?: number | null;
+  readonly depthProjection?: { readonly kind: "perspective" | "orthographic"; readonly nearMeters: number; readonly farMeters: number } | null;
+  readonly distanceWidth?: { readonly nearPx: number; readonly farPx: number; readonly referenceMeters: number } | null;
+  readonly outMain?: Uint8ClampedArray; readonly outTexture?: Uint8ClampedArray;
+}
+export interface WasmLtFusedLineResponsesResult {
+  readonly main: Uint8ClampedArray; readonly texture: Uint8ClampedArray | null;
+  readonly activeMainPixels: number; readonly backend: Scene3dWasmBackend;
 }
 
 type WasmPtr = number | bigint;
@@ -649,4 +679,115 @@ export function tryWasmDistributeQuatTwistAndGaze(
     }
     return { twistQuats, gazes };
   });
+}
+
+interface FusedLtArenaCacheEntry {
+  readonly arena: Scene3dPersistentArena;
+  readonly rgba: Scene3dArenaSlot<Uint8Array>;
+  readonly luminance: Scene3dArenaSlot<Float32Array>;
+  readonly paramsBytes: Scene3dArenaSlot<Uint8Array>;
+  readonly outMain: Scene3dArenaSlot<Uint8ClampedArray>;
+  depth: Scene3dArenaSlot<Float32Array> | null;
+  normalRgba: Scene3dArenaSlot<Uint8Array> | null;
+  outlineWidths: Scene3dArenaSlot<Float32Array> | null;
+  outTexture: Scene3dArenaSlot<Uint8ClampedArray> | null;
+  paramsBuf: ArrayBufferLike | null;
+  paramsF64: Float64Array | null;
+}
+
+const fusedLtArenaCache = new WeakMap<Scene3dWasmKernel, FusedLtArenaCacheEntry>();
+
+function getOrCreateFusedLtArena(kernel: Scene3dWasmKernel, px: number): FusedLtArenaCacheEntry | null {
+  const existing = fusedLtArenaCache.get(kernel);
+  if (existing && !existing.arena.getStats().disposed) return existing;
+  const arena = createScene3dPersistentArena(kernel);
+  if (!arena) return null;
+  const entry: FusedLtArenaCacheEntry = {
+    arena, rgba: arena.allocU8("lt_fused_rgba", px * 4, 16),
+    luminance: arena.allocF32("lt_fused_luma", px, 16),
+    paramsBytes: arena.allocU8("lt_fused_params_f64", SCENE3D_LT_FUSED_PARAMS_LEN * 8, 16),
+    outMain: arena.allocU8Clamped("lt_fused_out_main", px, 16),
+    depth: null, normalRgba: null, outlineWidths: null, outTexture: null, paramsBuf: null, paramsF64: null,
+  };
+  fusedLtArenaCache.set(kernel, entry);
+  kernel.getRawAccess().onDispose(() => { fusedLtArenaCache.delete(kernel); entry.arena.dispose(); });
+  return entry;
+}
+
+/** 12) 단일 호출 Zero-Copy 상주 아레나 융합 정본 LT 선 반응(주선 + 선택적 재질선). */
+export function renderFusedLtLineResponsesWasm(
+  input: WasmLtFusedLineResponsesInput,
+  kernelOverride?: Scene3dWasmKernel | null,
+): WasmLtFusedLineResponsesResult | null {
+  const kernel = kernelOverride ?? getReadyScene3dWasmKernel();
+  if (!kernel) return null;
+  const raw = kernel.getRawAccess();
+  const fn = raw.exports[SCENE3D_LT_FUSED_EXPORT_NAME];
+  if (raw.isDisposed() || !raw.hasFusedLtLineResponses || typeof fn !== "function") return null;
+
+  const { width, height } = input;
+  const px = width * height;
+  const wantTexture = input.textureLineEnabled && input.textureLineStrength > 0;
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || !Number.isSafeInteger(px)
+    || input.rgba.length !== px * 4 || input.luminance.length !== px
+    || (input.depth && input.depth.length !== px) || (input.normalRgba && input.normalRgba.length !== px * 4)
+    || (input.outlineWidths && input.outlineWidths.length !== px)
+    || (input.outMain && input.outMain.length !== px)
+    || (wantTexture && input.outTexture && input.outTexture.length !== px)) return null;
+
+  try {
+    const cache = getOrCreateFusedLtArena(kernel, px);
+    if (!cache) return null;
+    // 모든 상주 슬롯 리사이즈/지연 할당을 선행해 memory.buffer detach 안전성을 보장한다.
+    cache.rgba.resize(px * 4); cache.luminance.resize(px); cache.outMain.resize(px);
+    if (input.depth) cache.depth = cache.depth ? (cache.depth.resize(px), cache.depth) : cache.arena.allocF32("lt_fused_depth", px, 16);
+    if (input.normalRgba) cache.normalRgba = cache.normalRgba ? (cache.normalRgba.resize(px * 4), cache.normalRgba) : cache.arena.allocU8("lt_fused_normal", px * 4, 16);
+    if (input.outlineWidths) cache.outlineWidths = cache.outlineWidths ? (cache.outlineWidths.resize(px), cache.outlineWidths) : cache.arena.allocF32("lt_fused_ow", px, 16);
+    if (wantTexture) cache.outTexture = cache.outTexture ? (cache.outTexture.resize(px), cache.outTexture) : cache.arena.allocU8Clamped("lt_fused_out_tex", px, 16);
+
+    cache.rgba.getView().set(input.rgba);
+    cache.luminance.getView().set(input.luminance);
+    if (input.depth && cache.depth) cache.depth.getView().set(input.depth);
+    if (input.normalRgba && cache.normalRgba) cache.normalRgba.getView().set(input.normalRgba);
+    if (input.outlineWidths && cache.outlineWidths) cache.outlineWidths.getView().set(input.outlineWidths);
+
+    const pBytes = cache.paramsBytes.getView();
+    if (cache.paramsBuf !== pBytes.buffer || !cache.paramsF64) {
+      cache.paramsBuf = pBytes.buffer;
+      cache.paramsF64 = new Float64Array(pBytes.buffer, pBytes.byteOffset, SCENE3D_LT_FUSED_PARAMS_LEN);
+    }
+    const p = cache.paramsF64, proj = input.depthProjection ?? null, dist = input.distanceWidth ?? null;
+    p[0] = input.widthPx; p[1] = input.strength; p[2] = input.accuracy; p[3] = input.exteriorOutlineStrength;
+    p[4] = input.depthStrength; p[5] = input.smoothing; p[6] = input.textureLineStrength; p[7] = input.creaseAngleDegrees;
+    p[8] = input.interiorSuppressionStrength; p[9] = input.widthReferenceHeight ?? 0;
+    p[10] = proj?.nearMeters ?? 0; p[11] = proj?.farMeters ?? 0;
+    p[12] = dist?.nearPx ?? 0; p[13] = dist?.farPx ?? 0; p[14] = dist?.referenceMeters ?? 0;
+
+    const F = SCENE3D_LT_FUSED_FLAG;
+    const flags = (input.masked ? F.Masked : 0) | (input.scaleAwareAccuracy ? F.ScaleAwareAccuracy : 0)
+      | (input.depthEnabled ? F.DepthEnabled : 0) | (input.depthOutlineOnly ? F.DepthOutlineOnly : 0)
+      | (input.hiddenLineRemoval ? F.HiddenLineRemoval : 0) | (input.interiorSuppressionEnabled ? F.InteriorSuppression : 0)
+      | (input.textureLineEnabled ? F.TextureLineEnabled : 0) | (proj ? F.HasDepthProjection : 0)
+      | (proj?.kind === "orthographic" ? F.OrthoProjection : 0) | (dist ? F.HasDistanceWidth : 0);
+
+    const rc = Number((fn as RawWasmFn)(
+      width >>> 0, height >>> 0, (input.fullWidth ?? width) >>> 0, (input.fullHeight ?? height) >>> 0,
+      cache.rgba.ptr, cache.luminance.ptr,
+      input.depth && cache.depth ? cache.depth.ptr : raw.nullPtr,
+      input.normalRgba && cache.normalRgba ? cache.normalRgba.ptr : raw.nullPtr,
+      input.outlineWidths && cache.outlineWidths ? cache.outlineWidths.ptr : raw.nullPtr,
+      cache.paramsBytes.ptr, flags >>> 0, cache.outMain.ptr,
+      wantTexture && cache.outTexture ? cache.outTexture.ptr : raw.nullPtr,
+    ));
+    if (rc < 0) return null;
+
+    const mainView = cache.outMain.getView();
+    const main = input.outMain ? (input.outMain.set(mainView), input.outMain) : mainView.slice();
+    let texture: Uint8ClampedArray | null = null;
+    if (wantTexture && cache.outTexture) {
+      const texView = cache.outTexture.getView();
+      texture = input.outTexture ? (input.outTexture.set(texView), input.outTexture) : texView.slice();
+    }
+    return { main, texture, activeMainPixels: rc, backend: kernel.backend };
+  } catch { return null; }
 }

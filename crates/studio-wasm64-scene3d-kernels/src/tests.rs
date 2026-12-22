@@ -44,7 +44,9 @@ use crate::wasm_ffi::{
     wasm_scene3d_kernels_abi_version, wasm_scene3d_kernels_capabilities,
     wasm_slab_arena_used_bytes,
 };
-use crate::wasm_ffi_extended::wasm_scene3d_kernels_ext_capabilities;
+use crate::wasm_ffi_extended::{
+    studio_scene3d_lt_fused_line_responses, wasm_scene3d_kernels_ext_capabilities,
+};
 use crate::{
     SCENE3D_KERNELS_ABI_VERSION, SCENE3D_KERNELS_CAPABILITIES, SCENE3D_KERNELS_EXT_CAPABILITIES,
 };
@@ -730,4 +732,28 @@ fn skp_topology_merge_hybrid_8brush_sculpt_and_batch_ik_gaze() {
     assert!((twist_out[1] - (core::f32::consts::FRAC_PI_8).sin()).abs() < 1e-5);
     assert!((gaze_out[0] - 45.0).abs() < 1e-3 && gaze_out[2] == 1.0);
     assert!((gaze_out[3] - 45.0 * 0.15).abs() < 1e-3 && (gaze_out[7] - 45.0 * 0.35).abs() < 1e-3);
+
+    // 4) 단일 호출 융합 정본 LT FFI 스모크 검증
+    let (lw, lh) = (8usize, 8usize);
+    let rgba = vec![255u8; lw * lh * 4];
+    let mut lum = vec![0.1f32; lw * lh];
+    for y in 0..lh {
+        for x in 4..lw {
+            lum[y * lw + x] = 0.9;
+        }
+    }
+    let params = [
+        1.5_f64, 1.0, 0.8, 1.0, 1.0, 0.0, 0.5, 45.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ];
+    let mut main_out = vec![0u8; lw * lh];
+    let mut tex_out = vec![0u8; lw * lh];
+    #[allow(unsafe_code)]
+    let rc = unsafe {
+        studio_scene3d_lt_fused_line_responses(
+            lw as u32, lh as u32, lw as u32, lh as u32,
+            rgba.as_ptr(), lum.as_ptr(), core::ptr::null(), core::ptr::null(),
+            core::ptr::null(), params.as_ptr(), 1 << 6, main_out.as_mut_ptr(), tex_out.as_mut_ptr(),
+        )
+    };
+    assert!(rc > 0 && main_out.iter().any(|&v| v > 0));
 }
