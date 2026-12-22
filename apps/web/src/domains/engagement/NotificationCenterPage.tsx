@@ -30,10 +30,13 @@ import { useNotificationClock } from "./use-notification-clock";
 import { useRoleNotificationSettings } from "./use-role-notification-settings";
 
 import Link from "@/shared/navigation/router-link";
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
@@ -226,6 +229,8 @@ function NotificationCard({
 
 export function NotificationCenterPage() {
   const t = useBilingual("domains.engagement.NotificationCenterPage");
+  const lang = useI18n((state) => state.lang);
+  const heroCopy = resolveAtelierHorizonHeroLocale("notification-center", lang);
   useDocumentTitle("알림 센터");
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -350,9 +355,6 @@ export function NotificationCenterPage() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">알림 센터</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
-            연재 일정·제공처 변화·제작 업무를 한곳에서 모아 보고, 실제 공개·가격은 제공처에서 확인해요.
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -413,6 +415,28 @@ export function NotificationCenterPage() {
       </header>
 
       <p className="sr-only" role="status">읽지 않은 알림 {unreadCount}개</p>
+
+      <div className="mt-4">
+        <AtelierPageVisualHero
+          {...heroCopy}
+          disclosureLabel={t("필터 분류 · 안내 보기", "Filter categories & notes")}
+          testId="notification-center-atelier-hero"
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {t(
+              "연재 일정·제공처 변화·제작 업무를 한곳에서 모아 보고, 실제 공개·가격은 제공처에서 확인해요.",
+              "Review release schedules, store changes, and production updates in one inbox, and verify live pricing at each provider.",
+            )}
+          </p>
+          <p className="m-0">
+            {t(
+              "8개 유형 필터와 키워드 검색은 주소에 함께 남아 같은 조건으로 다시 열 수 있어요.",
+              "The 8 category filters and keyword query stay synced in the URL so you can reopen the same view.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
 
       <SurfaceTelemetryAudioHud
         testId="notification-center-telemetry-hud"

@@ -8,6 +8,7 @@ import {
   Clock3,
   Database,
   Download,
+  Film,
   GitCompareArrows,
   Link2,
   Play,
@@ -15,6 +16,7 @@ import {
   Presentation,
   Scale,
   ShieldCheck,
+  X,
 } from "lucide-react";
 
 import { AboutSectionNav } from "./AboutSectionNav";
@@ -56,6 +58,12 @@ import { TechnologyStackShowcase } from "./technology/TechnologyStackShowcase";
 import { TechnologyInteractiveShowcaseSection } from "./technology/interactive-showcase/TechnologyInteractiveShowcaseSection";
 
 import Link from "@/shared/navigation/router-link";
+import {
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4,
+  resolveAtelierHorizonHeroLocale,
+} from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { cx } from "@/shared/lib/cx";
@@ -70,6 +78,8 @@ const DECK_TALK_MINUTES = findEngineeringPage("deck").talkMinutes ?? 0;
 
 const RESOURCE_PAGE_IDS = ["glossary", "drawing-compare", "references", "licenses", "videos"] as const satisfies readonly EngineeringPageId[];
 const RESOURCE_PAGES: readonly EngineeringPageEntry[] = RESOURCE_PAGE_IDS.map((id) => findEngineeringPage(id));
+const TOUR_TECH_VIDEO_BRIEF = NOTEBOOKLM_HORIZON_VIDEO_OVERVIEWS_4[3];
+const TOUR_TECH_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[3];
 
 function pageMeta(page: EngineeringPageEntry): string {
   if (page.readingMinutes) {
@@ -139,7 +149,9 @@ export function TechnologyPage() {
     () => parseTechHubStatusParam(searchParams.get("status")),
   );
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showVideoBrief, setShowVideoBrief] = useState(false);
   const engineeringChapters = usePublishedEngineeringChapters();
+  const heroCopy = resolveAtelierHorizonHeroLocale("technology-overview", locale);
 
   const statusCounts =
     engineeringChapters.length > 0
@@ -260,6 +272,76 @@ export function TechnologyPage() {
       </header>
 
       <AboutSectionNav variant="compact" className="mt-5" />
+
+      <div className="mt-5">
+        <AtelierPageVisualHero
+          {...heroCopy}
+          testId="technology-overview-hero"
+          actions={
+            TOUR_TECH_VIDEO_BRIEF && TOUR_TECH_AUDIO_GUIDE ? (
+              <div className="grid w-full gap-2 [word-break:keep-all]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="technology-overview-video-toggle"
+                    aria-pressed={showVideoBrief}
+                    onClick={() => setShowVideoBrief((open) => !open)}
+                    className={cx(
+                      "inline-flex min-h-11 items-center gap-2 rounded-lg border px-3.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                      showVideoBrief
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-panel text-fg hover:border-accent hover:text-accent",
+                    )}
+                  >
+                    {showVideoBrief ? (
+                      <X size={15} aria-hidden="true" className="shrink-0" />
+                    ) : (
+                      <Film size={15} aria-hidden="true" className="shrink-0" />
+                    )}
+                    <span>
+                      {showVideoBrief
+                        ? bi("동영상 브리핑 닫기", "Close video brief")
+                        : bi(
+                            `한국어 동영상 브리핑 재생 (${TOUR_TECH_VIDEO_BRIEF.durationLabel})`,
+                            `Play Korean video brief (${TOUR_TECH_VIDEO_BRIEF.durationLabel})`,
+                          )}
+                    </span>
+                  </button>
+                </div>
+                {showVideoBrief ? (
+                  <div className="overflow-hidden rounded-xl border border-line bg-panel p-2.5">
+                    <div className="mb-2 flex items-center justify-between gap-2 text-xs text-fg-2">
+                      <span className="font-semibold text-fg">
+                        {locale === "ko" ? TOUR_TECH_VIDEO_BRIEF.titleKo : TOUR_TECH_VIDEO_BRIEF.titleEn}
+                      </span>
+                      <span className="shrink-0 font-mono tabular-nums text-fg-3">
+                        {TOUR_TECH_VIDEO_BRIEF.durationLabel}
+                      </span>
+                    </div>
+                    <video
+                      controls
+                      preload="none"
+                      playsInline
+                      poster={TOUR_TECH_VIDEO_BRIEF.posterSrc}
+                      src={TOUR_TECH_VIDEO_BRIEF.videoSrc}
+                      aria-label={locale === "ko" ? TOUR_TECH_VIDEO_BRIEF.titleKo : TOUR_TECH_VIDEO_BRIEF.titleEn}
+                      className="aspect-video w-full rounded-lg bg-canvas object-cover"
+                    >
+                      <track
+                        kind="captions"
+                        src={TOUR_TECH_AUDIO_GUIDE.captionsSrc}
+                        srcLang="ko"
+                        label={bi("한국어 자막", "Korean captions")}
+                        default
+                      />
+                    </video>
+                  </div>
+                ) : null}
+              </div>
+            ) : undefined
+          }
+        />
+      </div>
 
       <EngineeringTrackHub className="mt-6 sm:mt-8" />
       <EngineeringHubStart className="mt-10 sm:mt-12" />

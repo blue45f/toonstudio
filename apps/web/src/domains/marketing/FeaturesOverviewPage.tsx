@@ -1,5 +1,5 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { ArrowRight, Check, Download, LayoutGrid, Link2, Map as MapIcon, Search } from "lucide-react";
+import { ArrowRight, Check, Download, Headphones, LayoutGrid, Link2, Map as MapIcon, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -8,6 +8,11 @@ import { PictureTile } from "@/shared/components/scene/PictureTile";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import type { SceneId } from "@/shared/components/scene/scene-media";
 
+import {
+  NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4,
+  resolveAtelierHorizonHeroLocale,
+} from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { useI18n } from "@/shared/lib/i18n";
 import { resolveSiteRouteMetadata } from "@/shared/lib/site-route-metadata";
@@ -164,6 +169,7 @@ function ConditionBadges({
 }
 
 const VALID_CATEGORY_IDS = FEATURE_OVERVIEW_CATEGORIES.map((c) => c.id);
+const TOUR_TECH_AUDIO_GUIDE = NOTEBOOKLM_HORIZON_AUDIO_GUIDES_4[3];
 
 export function FeaturesOverviewPage() {
   useBilingualI18nRevision();
@@ -176,6 +182,7 @@ export function FeaturesOverviewPage() {
   const input = useRef<HTMLInputElement>(null);
   const [copiedLink, setCopiedLink] = useState("");
   const [manualLink, setManualLink] = useState("");
+  const [showAudioGuide, setShowAudioGuide] = useState(false);
   const sharePath = new URLSearchParams();
   if (areaFilter !== "all") sharePath.set("area", areaFilter);
   if (queryFilter) sharePath.set("q", queryFilter);
@@ -190,6 +197,7 @@ export function FeaturesOverviewPage() {
   const isKo = language.toLowerCase().startsWith("ko");
   const locale = isKo ? "ko-KR" : "en-US";
   const docLocale: "ko" | "en" = isKo ? "ko" : "en";
+  const heroCopy = resolveAtelierHorizonHeroLocale("features-overview", docLocale);
 
   useDocumentTitle(copy.pageTitle);
   useMetaDescription(copy.metaDescription);
@@ -301,6 +309,63 @@ export function FeaturesOverviewPage() {
           )}
         </div>
       </SceneHead>
+
+      <AtelierPageVisualHero
+        {...heroCopy}
+        testId="features-overview-hero"
+        actions={
+          TOUR_TECH_AUDIO_GUIDE ? (
+            <div className="grid w-full gap-2 [word-break:keep-all]">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="features-overview-audio-toggle"
+                  aria-pressed={showAudioGuide}
+                  onClick={() => setShowAudioGuide((open) => !open)}
+                  className={
+                    showAudioGuide
+                      ? "inline-flex min-h-11 items-center gap-2 rounded-lg border border-accent bg-accent px-3.5 text-xs font-semibold text-on-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                      : "inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-3.5 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  }
+                >
+                  {showAudioGuide ? (
+                    <X size={15} aria-hidden="true" className="shrink-0" />
+                  ) : (
+                    <Headphones size={15} aria-hidden="true" className="shrink-0" />
+                  )}
+                  <span>
+                    {showAudioGuide
+                      ? bi("오디오 브리핑 닫기", "Close audio brief")
+                      : bi("한국어 오디오 브리핑 청음", "Listen to Korean audio brief")}
+                  </span>
+                </button>
+              </div>
+              {showAudioGuide ? (
+                <div className="rounded-xl border border-line bg-panel p-2.5">
+                  <p className="m-0 mb-2 text-xs font-semibold text-fg [word-break:keep-all]">
+                    {isKo ? TOUR_TECH_AUDIO_GUIDE.titleKo : TOUR_TECH_AUDIO_GUIDE.titleEn}
+                  </p>
+                  <audio
+                    controls
+                    preload="none"
+                    src={TOUR_TECH_AUDIO_GUIDE.src}
+                    aria-label={isKo ? TOUR_TECH_AUDIO_GUIDE.titleKo : TOUR_TECH_AUDIO_GUIDE.titleEn}
+                    className="w-full"
+                  >
+                    <track
+                      kind="captions"
+                      src={TOUR_TECH_AUDIO_GUIDE.captionsSrc}
+                      srcLang="ko"
+                      label={bi("한국어 자막", "Korean captions")}
+                      default
+                    />
+                  </audio>
+                </div>
+              ) : null}
+            </div>
+          ) : undefined
+        }
+      />
 
       <FeatureMapVisualHud
         locale={docLocale}

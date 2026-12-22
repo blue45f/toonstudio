@@ -12,7 +12,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+import { ATELIER_HORIZON_PAGE_HEROES_24 } from "@/shared/audio/atelier-horizon-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -45,6 +47,7 @@ const ROLE_FILTER_IDS: ReadonlySet<RoleFilterId> = new Set([
   "remix-original",
   "remix-creator",
 ]);
+const CUTS_REWARDS_HERO = ATELIER_HORIZON_PAGE_HEROES_24["cuts-rewards"];
 
 function parseRoleFilter(raw: string | null): RoleFilterId {
   return raw && ROLE_FILTER_IDS.has(raw as RoleFilterId) ? (raw as RoleFilterId) : "all";
@@ -249,23 +252,44 @@ export function CutsRewardsPage() {
           {t("창작자 수익·정산 대시보드", "Creator revenue dashboard")}
         </Link>
       </nav>
-      <h1 className="break-keep">
+      <h1 className="[word-break:keep-all]">
         <Coins size={24} aria-hidden="true" /> {t("리워드 펀드 정산", "Reward fund settlement")}
       </h1>
-      <p className="cuts-rewards__intro break-keep">
-        {t(
-          "절반 이상 본 유효 조회 기준으로 월간 펀드를 배분해요(팬 리믹스 조회는 팬 70% · 원작자 30%).",
-          "Monthly fund payouts follow 50%+ qualified views (fan remix views split 70% fan · 30% original).",
-        )}
-      </p>
 
-      <div className="cuts-studio__notice cuts-rewards__guest" role="note">
-        <p>
-          {t(
-            "베타 파일럿 예시 원장이에요(정책 확정 전 실제 지급 없음).",
-            "Beta pilot demo ledger (no actual payouts before policy launch).",
-          )}
-        </p>
+      <div className="my-4">
+        <AtelierPageVisualHero
+          testId="cuts-rewards-atelier-visual-hero"
+          imageSrc={CUTS_REWARDS_HERO.src}
+          imageAlt={t(CUTS_REWARDS_HERO.altKo, CUTS_REWARDS_HERO.altEn)}
+          eyebrow={t(CUTS_REWARDS_HERO.eyebrowKo, CUTS_REWARDS_HERO.eyebrowEn)}
+          title={t(CUTS_REWARDS_HERO.titleKo, CUTS_REWARDS_HERO.titleEn)}
+          subtitle={t(CUTS_REWARDS_HERO.subtitleKo, CUTS_REWARDS_HERO.subtitleEn)}
+          chips={CUTS_REWARDS_HERO.chips.map((chip) => ({
+            label: t(chip.labelKo, chip.labelEn),
+            value: t(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={t(CUTS_REWARDS_HERO.disclosureLabelKo, CUTS_REWARDS_HERO.disclosureLabelEn)}
+          disclosureCount={3}
+        >
+          <p className="m-0 [word-break:keep-all]">
+            {t(
+              "절반 이상 본 유효 조회 기준으로 월간 펀드를 배분해요(팬 리믹스 조회는 팬 70% · 원작자 30%).",
+              "Monthly fund payouts follow 50%+ qualified views (fan remix views split 70% fan · 30% original).",
+            )}
+          </p>
+          <p className="m-0 [word-break:keep-all]">
+            {t(
+              "베타 파일럿 예시 원장이에요(정책 확정 전 실제 지급 없음).",
+              "Beta pilot demo ledger (no actual payouts before policy launch).",
+            )}
+          </p>
+          <p className="m-0 [word-break:keep-all]">
+            {t(
+              "서버 정산 정식 오픈 시 동일 화면에서 실제 지급 원장으로 전환돼요.",
+              "This screen switches to the live payout ledger once server settlement launches.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
       </div>
 
       {!actorId ? (
@@ -573,13 +597,6 @@ export function CutsRewardsPage() {
               })}
             </ul>
           </section>
-
-          <p className="cuts-rewards__footnote">
-            {t(
-              "서버 정산 정식 오픈 시 동일 화면에서 실제 지급 원장으로 전환돼요.",
-              "This screen switches to the live payout ledger once server settlement launches.",
-            )}
-          </p>
         </>
       ) : null}
 

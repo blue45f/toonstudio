@@ -27,6 +27,8 @@ import { useRegionSettingsSync } from "./use-region-settings-sync";
 import { SettingsDataFootprintVisualHud } from "./settings-visual/SettingsDataFootprintVisualHud";
 import { SettingsResetScope } from "./settings-visual/SettingsResetScope";
 
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AppearanceSettings } from "@/shared/components/appearance/AppearanceSettings";
 import { StudioInteractionSfxSettingsSection } from "@/domains/account/StudioInteractionSfxSettingsSection";
 import { RegionalPreferences } from "@/shared/components/RegionalPreferences";
@@ -282,6 +284,11 @@ export function SettingsPage() {
     ...RELATED_SETTINGS.map((item) => ({ label: bi(...item.label), icon: item.icon, to: item.href })),
   ];
 
+  const settingsHero = useMemo(
+    () => resolveAtelierHorizonHeroLocale("account-settings", lang),
+    [lang],
+  );
+
   return (
     <Container size="default" className="settings-workspace py-3 sm:py-6">
       <SceneHead
@@ -306,6 +313,26 @@ export function SettingsPage() {
           openAnchor={handleOpenAnchor}
         />
       ) : null}
+      <div className="mb-4">
+        <AtelierPageVisualHero
+          {...settingsHero}
+          testId="account-settings-atelier-hero"
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {bi(
+              "화면·음향·언어·로컬 서재·계정 탭으로 나뉘며, 자주 바꾸지 않는 고급 항목은 접어 두었어요.",
+              "Preferences are grouped across Display, Sound, Language, Local Library, and Account tabs with advanced options folded.",
+            )}
+          </p>
+          <p className="m-0">
+            {bi(
+              "상단 더보기 메뉴의 ‘설정 찾기’로 원하는 항목에 바로 이동할 수 있어요.",
+              "Open Find a setting from the top More menu to jump directly to any control.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
       <div className="settings-page-body">
       <SettingsTileTabs
         tabs={tabs}

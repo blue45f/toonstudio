@@ -16,10 +16,12 @@ import type { EngagementNotificationCategory } from "./engagement-model";
 import type { CreatorRoleNotificationEvent } from "@/shared/lib/creator-role-workspace-contract";
 
 import Link from "@/shared/navigation/router-link";
-import { SitePageArt } from "@/domains/legal/public/site-page-art";
+import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { SwitchIndicator } from "@/shared/components/ui/switch";
+import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle, useMetaRobots } from "@/shared/seo/use-document-title";
 import { NOINDEX_PRIVATE_ROBOTS } from "@/shared/lib/seo-route-policy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -187,6 +189,9 @@ function RoleNotificationSummary() {
 export function NotificationSettingsPage() {
   useDocumentTitle("알림 설정");
   useMetaRobots(NOINDEX_PRIVATE_ROBOTS);
+  const lang = useI18n((state) => state.lang);
+  const isKo = lang.startsWith("ko");
+  const heroCopy = resolveAtelierHorizonHeroLocale("notification-settings", lang);
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryQuery = searchParams.get("q") ?? "";
 
@@ -252,23 +257,34 @@ export function NotificationSettingsPage() {
           설정 홈
         </Link>
       </div>
-      <header className="mb-7 mt-3">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="max-w-3xl">
-            <p className="eyebrow text-accent">알림 설정</p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">알림 설정</h1>
-            <p className="mt-3 text-sm leading-7 text-fg-2">
-              어떤 알림을 받을지 종류별로 정해요. 끈 종류는 목록·뱃지에서만 숨겨지며 기존 알림은 유지돼요.
-            </p>
-          </div>
-          <div className="hidden w-full max-w-sm shrink-0 lg:block">
-            <SitePageArt
-              kind="community"
-              caption="연재·작업 알림 설정 아틀리에 일러스트"
-            />
-          </div>
+      <header className="mb-5 mt-3">
+        <div className="max-w-3xl">
+          <p className="eyebrow text-accent">알림 설정</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">알림 설정</h1>
+          <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+            어떤 알림을 받을지 종류별로 정해요.
+          </p>
         </div>
       </header>
+
+      <div className="mb-6">
+        <AtelierPageVisualHero
+          {...heroCopy}
+          testId="notification-settings-atelier-hero"
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {isKo
+              ? "끈 종류는 목록·뱃지에서만 숨겨지며 기존 알림은 유지돼요."
+              : "Muted categories are hidden from the list and badge while keeping existing notifications."}
+          </p>
+          <p className="m-0">
+            {isKo
+              ? "직군 알림 설정과 함께 적용되며, 한쪽이라도 끄면 해당 제작 알림을 숨겨요."
+              : "Role alert rules combine with category switches so turning off either side hides matching alerts."}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
 
       <section aria-label="알림 종류별 설정" className="rounded-2xl border border-line bg-panel/60 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
