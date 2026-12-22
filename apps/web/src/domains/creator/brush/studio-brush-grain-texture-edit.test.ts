@@ -202,6 +202,9 @@ function samePlan(left: readonly StudioDynamicBrushCoverageMark[], right: readon
   });
 }
 
+/** 획이 이름으로 들고 다니는 내장 질감. */
+const BUILTIN_TILE = { kind: "builtin", id: "pattern:noise" } as const;
+
 /** 공유 레지스트리에 16×16 종이 질감(R8)을 올리고 그 소스를 돌려준다. 렌더러의 획 계획이 이 레지스트리를 쓴다. */
 function hydratePaperSource(): NonNullable<StudioBrushGrainSettings["source"]> {
   const bytes = new Uint8Array(16 * 16);
@@ -285,8 +288,9 @@ describe("질감 진하기는 하나다", () => {
     }
   });
 
-  it("종이 질감(R8) 브러시는 amount 가 0 이면 섹션에 깊이가 남아 있어도 꺼짐·진하기 0 이고, 진하기가 아닌 편집으로 켜지지 않는다", () => {
+  it.each(["파일", "타일"])("질감 그림(%s) 브러시는 amount 가 0 이면 섹션에 깊이가 남아 있어도 꺼짐·진하기 0 이고, 진하기가 아닌 편집으로 켜지지 않는다", (kind) => {
     const source = hydratePaperSource();
+    const image = kind === "파일" ? { source } : { tile: BUILTIN_TILE };
     try {
       const staleSections = [
         { mode: "multiply", depth: 0.6, soft: true },
@@ -297,14 +301,14 @@ describe("질감 진하기는 하나다", () => {
         { mode: "height", depth: 0.3, soft: true },
       ] as const;
       for (const tip of ALL_TIPS) {
-        const off = plan(brush({ amount: 0, source }, tip));
+        const off = plan(brush({ amount: 0, ...image }, tip));
         // 대조군: 같은 섹션이라도 amount 가 있으면 그려지고 켜짐이다.
-        const live = brush({ amount: 0.5, source, texture: { mode: "multiply", depth: 0.5, soft: true } }, tip);
+        const live = brush({ amount: 0.5, ...image, texture: { mode: "multiply", depth: 0.5, soft: true } }, tip);
         expect(studioBrushGrainTextureIsOn(live.grain)).toBe(true);
         expect(samePlan(plan(live), off)).toBe(false);
         for (const texture of staleSections) {
           // 예전 화면에서 종이 질감을 고르고 섹션을 만든 뒤 amount 만 0 으로 내린 저장본: 렌더러는 그레인을 쓰지 않는다.
-          const stale = brush({ amount: 0, source, texture }, tip);
+          const stale = brush({ amount: 0, ...image, texture }, tip);
           expect(samePlan(plan(stale), off)).toBe(true);
           expect(studioBrushGrainTextureIsOn(stale.grain)).toBe(false);
           expect(studioBrushGrainTextureStrength(stale.grain)).toBe(0);
@@ -340,7 +344,7 @@ describe("질감 진하기는 하나다", () => {
           });
         }
       }
-      const stale = brush({ amount: 0, source, texture: { mode: "multiply", depth: 0.6, soft: true } });
+      const stale = brush({ amount: 0, ...image, texture: { mode: "multiply", depth: 0.6, soft: true } });
       // 끈 뒤 남는 것이 없으면 섹션을 지우고 꺼진 채로 둔다.
       expect(studioBrushGrainTextureEditPatch(stale.grain, { soft: false })).toEqual({ amount: 0, texture: null });
       // 높이 계열을 고르면 다른 꺼진 브러시처럼 기본 진하기로 켠다.
@@ -353,8 +357,9 @@ describe("질감 진하기는 하나다", () => {
     }
   });
 
-  it("꺼진 종이 질감 브러시에서 절차적 노이즈를 고르면 꺼진 채로 옮긴다 — 섹션에 숨어 있던 깊이로 켜지지 않는다", () => {
+  it.each(["파일", "타일"])("꺼진 질감 그림(%s) 브러시에서 절차적 노이즈를 고르면 꺼진 채로 옮긴다 — 섹션에 숨어 있던 깊이로 켜지지 않는다", (kind) => {
     const source = hydratePaperSource();
+    const image = kind === "파일" ? { source } : { tile: BUILTIN_TILE };
     try {
       const cases: readonly { readonly texture: NonNullable<StudioBrushGrainSettings["texture"]>; readonly kept: object | null }[] = [
         { texture: { mode: "multiply", depth: 0.5, soft: true }, kept: { mode: "multiply", depth: 0, soft: true } },
@@ -372,15 +377,16 @@ describe("질감 진하기는 하나다", () => {
       for (const tip of ALL_TIPS) {
         const proceduralOff = plan(brush({ amount: 0 }, tip));
         for (const { texture, kept } of cases) {
-          const stale = brush({ amount: 0, source, texture }, tip);
+          const stale = brush({ amount: 0, ...image, texture }, tip);
           expect(studioBrushGrainTextureIsOn(stale.grain)).toBe(false);
           // 대조군: 소스만 바꾸던 예전 단추는 숨은 깊이를 드러냈다(부드럽지 않은 높이 계열은 깊이가 진하기로 보였다).
-          const sourceOnly = updateStudioBrushDynamicsGrain(stale, { source: null });
+          const sourceOnly = updateStudioBrushDynamicsGrain(stale, { source: null, tile: null });
           expect(studioBrushGrainTextureStrength(sourceOnly.grain)).toBe(texture.depth);
           const patch = studioBrushGrainTextureProceduralSourcePatch(stale.grain);
           expect(patch).not.toBeNull();
-          const switched = updateStudioBrushDynamicsGrain(stale, { source: null, ...patch });
+          const switched = updateStudioBrushDynamicsGrain(stale, { source: null, tile: null, ...patch });
           expect(switched.grain.source).toBeUndefined();
+          expect(switched.grain.tile).toBeUndefined();
           expect(switched.grain.amount).toBe(0);
           expect(studioBrushGrainTextureIsOn(switched.grain)).toBe(false);
           expect(studioBrushGrainTextureStrength(switched.grain)).toBe(0);
@@ -391,8 +397,8 @@ describe("질감 진하기는 하나다", () => {
       }
       // 꺼진 종이 질감 브러시가 아니면 소스만 바꾼다: 켜진 종이 질감 브러시와 절차적 노이즈 브러시.
       const nonStale: readonly StudioBrushGrainSettings[] = [
-        { amount: 0.4, source, texture: { mode: "height", depth: 0.4 } },
-        { amount: 0.4, source },
+        { amount: 0.4, ...image, texture: { mode: "height", depth: 0.4 } },
+        { amount: 0.4, ...image },
         { amount: 0, texture: { mode: "multiply", depth: 0.5, soft: true } },
         { amount: 0 },
       ];
@@ -1390,13 +1396,14 @@ describe("실제 렌더러의 획 계획에서", () => {
     }
   });
 
-  it("종이 질감(R8) 소스에서는 열 가지 방식이 모두 다른 획이라 안내하지 않는다", () => {
+  it.each(["파일", "타일"])("질감 그림(%s)에서는 열 가지 방식이 모두 다른 획이라 안내하지 않는다", (kind) => {
     const source = hydratePaperSource();
+    const image = kind === "파일" ? { source } : { tile: BUILTIN_TILE };
     try {
       for (const tip of ALL_TIPS) {
-        const base = brush({ amount: 0.6, source }, tip);
-        expect(base.grain.source).toBeDefined();
-        const off = plan(brush({ amount: 0, source }, tip));
+        const base = brush({ amount: 0.6, ...image }, tip);
+        expect(kind === "파일" ? base.grain.source : base.grain.tile).toBeDefined();
+        const off = plan(brush({ amount: 0, ...image }, tip));
         const plans = STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1.map((mode) => {
           const settings = edit(base, { mode });
           expect(studioBrushGrainTextureView(settings.grain).proceduralNote).toBeNull();

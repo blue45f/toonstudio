@@ -155,12 +155,17 @@ export interface StudioBrushGrainTextureView {
   readonly proceduralNote: StudioBrushGrainTextureProceduralNote | null;
 }
 
+/** 그레인이 종이·무늬 그림을 읽는가. 그림은 획이 든 타일이거나 작품에 저장된 파일(R8)이다. */
+function readsPaperImage(grain: NormalizedStudioBrushGrainSettings): boolean {
+  return grain.source !== undefined || grain.tile !== undefined;
+}
+
 /**
- * 종이 질감(R8) 소스인데 amount 가 0 인가. 이때 렌더러는 섹션 깊이와 상관없이 그레인을 쓰지 않는다 — 종이 질감
- * 경로는 amount > 0 일 때만 켜지고, 절차적 샘플러는 R8 소스에서 언제나 1 을 돌려준다.
+ * 종이 질감 그림을 쓰는데 amount 가 0 인가. 이때 렌더러는 섹션 깊이와 상관없이 그레인을 쓰지 않는다 — 종이 질감
+ * 경로는 amount > 0 일 때만 켜지고, 절차적 샘플러는 그림이 있으면 언제나 1 을 돌려준다.
  */
 function paperGrainIsOff(grain: NormalizedStudioBrushGrainSettings): boolean {
-  return grain.source !== undefined && grain.amount <= 0;
+  return readsPaperImage(grain) && grain.amount <= 0;
 }
 
 /** 화면의 "질감 진하기" 값. 섹션이 있으면 texture.depth, 없으면 amount. 꺼진 종이 질감 브러시는 0 이다. */
@@ -339,8 +344,8 @@ function proceduralNoteOf(
   grain: NormalizedStudioBrushGrainSettings,
   section: NormalizedStudioBrushTextureSettingsV1,
 ): StudioBrushGrainTextureProceduralNote | null {
-  // 종이 질감(R8) 소스는 팁 알파를 커버리지로 섞어 방식마다 그림이 달라 알릴 것이 없다.
-  if (grain.source !== undefined) return null;
+  // 종이 질감 그림은 팁 알파를 커버리지로 섞어 방식마다 그림이 달라 알릴 것이 없다.
+  if (readsPaperImage(grain)) return null;
   if (isHeightMode(section.mode) && section.soft === true) return "soft-no-texture";
   if (section.mode === "hard-mix") return hardMixProceduralNoteOf(grain, section);
   return PROCEDURAL_NOTES[section.mode] ?? null;

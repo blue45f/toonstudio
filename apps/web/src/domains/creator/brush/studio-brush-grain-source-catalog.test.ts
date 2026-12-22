@@ -1,93 +1,40 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { STUDIO_BRUSH_BUILTIN_GRAIN_TILE_IDS } from "./studio-brush-grain-tile";
+import { bakeStudioBrushPatternTileBytes, bakeStudioPaperMediaTileBytes } from "./studio-brush-grain-tile-fields";
+import { STUDIO_BRUSH_GRAIN_SOURCES } from "./studio-brush-grain-source-catalog";
 import { normalizeStudioBrushGrainSettings } from "./studio-brush-material-dynamics";
-import { StudioBrushR8GrainRegistry, resolveStudioBrushR8GrainSampler } from "./studio-brush-r8-grain-runtime";
-import {
-  findStudioBrushGrainSourceEntryV1,
-  listStudioBrushGrainSourcesV1,
-  registerStudioBrushGrainSourcesV1,
-} from "./studio-brush-grain-source-catalog";
 
-describe("listStudioBrushGrainSourcesV1", () => {
-  it("종이 6종과 패턴 4종이 함께 10종으로 뜬다", () => {
-    const entries = listStudioBrushGrainSourcesV1();
-    expect(entries).toHaveLength(10);
-    expect(entries.filter((e) => e.kind === "paper")).toHaveLength(6);
-    expect(entries.filter((e) => e.kind === "pattern").map((e) => e.styleKey)).toEqual([
-      "noise",
-      "paper-fibre",
-      "canvas-weave",
-      "halftone-dots",
+vi.mock("./studio-brush-grain-tile-fields", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./studio-brush-grain-tile-fields")>();
+  return {
+    ...original,
+    bakeStudioBrushPatternTileBytes: vi.fn(original.bakeStudioBrushPatternTileBytes),
+    bakeStudioPaperMediaTileBytes: vi.fn(original.bakeStudioPaperMediaTileBytes),
+  };
+});
+
+describe("고를 수 있는 질감 목록", () => {
+  it("종이 여섯 장과 무늬 네 가지를 타일 이름 순서 그대로 보인다", () => {
+    expect(STUDIO_BRUSH_GRAIN_SOURCES.map((entry) => entry.id)).toEqual(STUDIO_BRUSH_BUILTIN_GRAIN_TILE_IDS);
+    // «캔버스 직조»는 종이에도 무늬에도 있어 무늬 이름에 머리말을 붙여 가른다.
+    expect(STUDIO_BRUSH_GRAIN_SOURCES.map((entry) => entry.label)).toEqual([
+      "수채 황목", "수채 세목", "켄트지", "캔버스 직조", "신문지", "판화지",
+      "패턴 · 거친 노이즈", "패턴 · 종이 섬유", "패턴 · 캔버스 직조", "패턴 · 망점 도트",
     ]);
-    // assetId가 전부 다르고 해시 형식이 계약(sha256:)을 따른다.
-    expect(new Set(entries.map((e) => e.source.asset.assetId)).size).toBe(10);
-    for (const entry of entries) {
-      expect(entry.encodedSha256).toMatch(/^sha256:[0-9a-f]{64}$/);
-      expect(entry.decodedSha256).toBe(entry.source.asset.decodedSha256);
+    for (const entry of STUDIO_BRUSH_GRAIN_SOURCES) expect(entry.description).not.toBe("");
+  });
+
+  it("고른 질감은 이름만 적히고 정규화를 거쳐도 그대로다", () => {
+    for (const { id, tile } of STUDIO_BRUSH_GRAIN_SOURCES) {
+      expect(tile).toEqual({ kind: "builtin", id });
+      expect(normalizeStudioBrushGrainSettings({ amount: 0.6, tile }).tile).toEqual(tile);
     }
   });
 
-  it("목록은 메모이즈되어 같은 참조를 돌려준다", () => {
-    expect(listStudioBrushGrainSourcesV1()).toBe(listStudioBrushGrainSourcesV1());
-  });
-});
-
-describe("registerStudioBrushGrainSourcesV1", () => {
-  it("10종 전부 ready이고 영수증에 소스 해시가 남는다", () => {
-    const registry = new StudioBrushR8GrainRegistry();
-    const registrations = registerStudioBrushGrainSourcesV1(registry);
-    expect(registrations).toHaveLength(10);
-    for (const registration of registrations) {
-      expect(registration.status).toBe("ready");
-      expect(registration.receipt?.assetId).toBe(registration.entry.source.asset.assetId);
-      expect(registration.receipt?.decodedSha256).toBe(registration.entry.decodedSha256);
-      expect(registration.receipt?.encodedSha256).toBe(registration.entry.encodedSha256);
-    }
-  });
-
-  it("등록된 패턴 소스는 샘플러로 조회되어 획 질감 샘플을 낸다", () => {
-    const registry = new StudioBrushR8GrainRegistry();
-    registerStudioBrushGrainSourcesV1(registry);
-    const pattern = listStudioBrushGrainSourcesV1().find((e) => e.id === "pattern:halftone-dots");
-    expect(pattern).toBeTruthy();
-    const sampler = registry.resolve(pattern!.source);
-    expect(sampler).not.toBeNull();
-    const values = new Set<number>();
-    for (let i = 0; i < 32; i += 1) {
-      values.add(sampler!.sampleAlphaMultiplierAt({
-        x: i * 3,
-        y: i * 5,
-        strokeOriginX: 0,
-        strokeOriginY: 0,
-        strokeSeed: 1,
-        space: "canvas-fixed",
-        scale: 256,
-        amount: 1,
-        contrast: 0.5,
-        seed: 1,
-      }));
-    }
-    expect(values.size).toBeGreaterThan(1);
-  });
-});
-
-describe("선택 배선", () => {
-  it("패턴 엔트리의 source는 그레인 정규화를 통과해 그대로 남는다", () => {
-    const entry = listStudioBrushGrainSourcesV1().find((e) => e.id === "pattern:canvas-weave");
-    const normalized = normalizeStudioBrushGrainSettings({ amount: 0.6, source: entry!.source });
-    expect(normalized.source?.asset.assetId).toBe(entry!.source.asset.assetId);
-    expect(findStudioBrushGrainSourceEntryV1(normalized.source)?.id).toBe("pattern:canvas-weave");
-  });
-
-  it("source가 없으면 카탈로그 엔트리가 아니다(절차적 기본)", () => {
-    expect(findStudioBrushGrainSourceEntryV1(null)).toBeNull();
-    expect(findStudioBrushGrainSourceEntryV1(undefined)).toBeNull();
-    expect(findStudioBrushGrainSourceEntryV1({ asset: { assetId: "nope" } })).toBeNull();
-  });
-
-  it("공유 레지스트리에도 패턴 소스가 등록된다(기본 인자 경로)", () => {
-    registerStudioBrushGrainSourcesV1();
-    const entry = listStudioBrushGrainSourcesV1().find((e) => e.id === "pattern:noise");
-    expect(resolveStudioBrushR8GrainSampler(entry!.source)).not.toBeNull();
+  it("목록을 읽고 고르는 것만으로 그림을 굽지 않는다", () => {
+    expect(STUDIO_BRUSH_GRAIN_SOURCES).toHaveLength(10);
+    expect(bakeStudioPaperMediaTileBytes).not.toHaveBeenCalled();
+    expect(bakeStudioBrushPatternTileBytes).not.toHaveBeenCalled();
   });
 });
