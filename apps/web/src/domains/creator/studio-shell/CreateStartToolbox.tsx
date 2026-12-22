@@ -68,7 +68,7 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
   return <div className="create-start-tools" data-open={open ? "true" : undefined}>
     <div className="create-start-iconrow" role="group" aria-label={bt("바로 시작", "Quick starts")}>
       <Link href="/studio/new" className="create-start-icon">
-        <span aria-hidden="true"><Shapes size={22} /></span>{bt("모양", "Shapes")}
+        <span aria-hidden="true"><Shapes size={22} /></span>{bt("형식 고르기", "Pick a format")}
       </Link>
       <Link href="/studio/templates" className="create-start-icon">
         <span aria-hidden="true"><LayoutTemplate size={22} /></span>{bt("템플릿", "Templates")}
