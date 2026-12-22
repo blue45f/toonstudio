@@ -24,3 +24,10 @@ it.each([[false, "people"], [true, "board"]] as const)("프로젝트의 실제 �
   expect(href.pathname).toBe("/studio/p/comic/space");
   expect(initialPanel(href.search)).toBe(activity);
 });
+it.each([false, true])("작품의 증빙·검사·리모컨을 흉내 내는 도구를 협업 도구에 두지 않는다 (보드 %s)", (board) => {
+  const { container } = render(<MemoryRouter initialEntries={["/studio/p/comic/edit"]}><Routes>
+    <Route path="/studio/p/:projectId/edit" element={<Tools board={board} />} />
+  </Routes></MemoryRouter>);
+  expect(container.querySelector("details")).toBeNull();
+  expect(container.textContent).not.toMatch(/C2PA|저작권 증빙|QR|리모컨|굿즈|떡밥/u);
+});
