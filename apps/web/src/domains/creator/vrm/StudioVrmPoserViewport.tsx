@@ -627,7 +627,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
 
                 {vrm && !broadcastPreviewActive && presentation === "poser" ? (
                   <>
-                    <div className="absolute left-2.5 top-2.5 z-10 flex flex-col gap-1.5">
+                    {/* 손을 든 자세에서 관절 핸들(층 최대 80)이 단추를 덮지 않게 그 위에 둔다. */}
+                    <div className="absolute left-2.5 top-2.5 z-[81] flex flex-col gap-1.5">
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.undo}
                         disabled={!viewportCanUndo}
@@ -684,7 +685,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                         </button>
                       </div>
                     ) : null}
-                    <div className="absolute right-2.5 top-2.5 z-10 flex flex-col gap-1.5">
+                    <div className="absolute right-2.5 top-2.5 z-[81] flex flex-col gap-1.5">
                       <StudioToolHintTarget
                         hint={VRM_VIEWPORT_HINTS.zoomIn}
                         disabled={viewportCameraInteractionLocked}

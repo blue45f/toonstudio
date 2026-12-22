@@ -9,6 +9,7 @@ const libraryPanelSource = readFileSync(
   new URL("./StudioVrmCharacterLibraryPanel.tsx", import.meta.url),
   "utf8",
 );
+const jointHandleSource = readFileSync(new URL("./StudioVrmJointHandles.tsx", import.meta.url), "utf8");
 
 describe("Studio VRM poser accessibility boundary", () => {
   it("names file, search, state, expression, joint, and color controls", () => {
@@ -40,6 +41,15 @@ describe("Studio VRM poser accessibility boundary", () => {
     expect(poserSource).toMatch(/<label[^>]*>[\s\S]*?거울 모드 \(좌우 반전\)[\s\S]*?trackingOptions\.mirrorMode[\s\S]*?<\/label>/u);
     expect(poserSource).toMatch(/<label[^>]*>[\s\S]*?시선 고정 \(정면 바라보기\)[\s\S]*?trackingOptions\.gazeLock[\s\S]*?<\/label>/u);
     expect(poserSource).toMatch(/<label[^>]*>[\s\S]*?손가락 추적 \(재시작 시 적용\)[\s\S]*?trackingOptions\.fingerTracking[\s\S]*?<\/label>/u);
+  });
+
+  it("keeps the undo and camera buttons above the joint handles", () => {
+    // 좁은 화면에서 손을 들면 손 핸들이 단추 자리까지 온다.
+    const handleLayers = [...jointHandleSource.matchAll(/zIndexRange=\{\[(\d+), \d+\]\}/gu)].map(([, top]) => Number(top));
+    const buttonLayers = [...poserSource.matchAll(/absolute (?:left|right)-2\.5 top-2\.5 z-\[(\d+)\]/gu)].map(([, layer]) => Number(layer));
+    expect(handleLayers.length).toBeGreaterThan(0);
+    expect(buttonLayers).toHaveLength(2);
+    expect(Math.min(...buttonLayers)).toBeGreaterThan(Math.max(...handleLayers));
   });
 
   it("composes the library panel without moving VRM persistence or renderer ownership", () => {
