@@ -36,6 +36,7 @@ mod domain_users;
 pub mod feedback;
 pub mod health;
 pub mod incidents;
+pub mod integrations_developer_manifest;
 mod ip_governance;
 pub mod learning;
 pub mod legal;
