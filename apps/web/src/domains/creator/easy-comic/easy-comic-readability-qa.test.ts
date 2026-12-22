@@ -154,6 +154,32 @@ describe("easy-comic-readability-qa (₩0 로컬 기하 점검 + 자동 좌표 �
   });
 });
 
+describe("로마자 번역문의 잘림 판정", () => {
+  const TRANSLATIONS = [
+    ["Ten minutes before the deadline, inspiration strikes at my usual café…! I've got a really good feeling today.", "A diez minutos del cierre, ¡la inspiración me llega en mi café de siempre…! Hoy tengo un buen presentimiento."],
+    ["Whoa, hold on! All the notes I prepared are gone!", "¡Eh, espera! ¡Han desaparecido todas las notas que había preparado!"],
+    ["Seriously?! There are only ten minutes left until the deadline, what do we do?!", "¿¡En serio?! ¡Solo quedan diez minutos para la entrega! ¿Qué hacemos?!"],
+    ["It's perfect! With this one scene, readers will be hooked in an instant!", "¡Perfecto! ¡Con esta sola escena, los lectores quedarán enganchados al instante!"],
+  ] as const;
+
+  it.each(["four-cut-grid", "vertical-scroll"] as const)("%s 예시 대사의 영어·스페인어 번역문은 잘리지 않는다", (formatId) => {
+    const { panels } = createStarterEasyComicProject(formatId);
+    for (const [index, texts] of TRANSLATIONS.entries()) {
+      const panel = panels[index]!;
+      for (const text of texts) {
+        const audit = auditComicPanelReadability({ ...panel, bubble: { ...panel.bubble, text } }, formatId);
+        expect({ text, truncated: audit.wrappedTruncated }).toEqual({ text, truncated: false });
+      }
+    }
+  });
+
+  it("다섯 줄에 다 들어가지 않는 번역문은 여전히 잘린다고 알린다", () => {
+    const panel = createStarterEasyComicProject("vertical-scroll").panels[0]!;
+    const text = Array.from({ length: 60 }, () => "word").join(" ");
+    expect(auditComicPanelReadability({ ...panel, bubble: { ...panel.bubble, text } }, "vertical-scroll").wrappedTruncated).toBe(true);
+  });
+});
+
 describe("Gemini Free Tier 비전 점검 어댑터", () => {
   it("무료 Gemini 키가 미등록이면 호출을 막고 /studio/ai-lab 연결 안내를 반환한다", async () => {
     const fetchSpy = vi.fn();
