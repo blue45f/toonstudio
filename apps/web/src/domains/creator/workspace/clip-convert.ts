@@ -16,7 +16,6 @@
  */
 import type {
   ClipDocumentImportResult,
-  ClipExtent,
   ClipLayer,
   ClipLayerGradient,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
@@ -28,24 +27,17 @@ import { convertClipAdjustment } from "./clip-adjustment-convert";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
 import { clipEnclosingFolders, clipFolderGroup, splitClipGroupRuns } from "./clip-folder-groups";
 import { clipFrameArt, clipFramePanel, type ClipFrameArt } from "./clip-frame-convert";
+import {
+  clipLayerImage,
+  clipLayerMaskSrc,
+  clipLayerTransforms,
+  type ClipImageContext,
+  type StudioClipLayerMedia,
+  type StudioClipRgbaEncoder,
+} from "./clip-image-convert";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipTimelineNotes } from "./clip-timeline-convert";
 import { clipInkElement, convertClipVectorLists, type ClipVectorContext } from "./clip-vector-convert";
-
-/** 변환기가 받는 레이어 하나의 픽셀·마스크 원본(가져오기 싱크가 모은 값). */
-export interface StudioClipLayerMedia {
-  /** RGBA8(직선 알파, 가로 우선). `extent` 사각형만큼이다. */
-  readonly pixels?: { readonly extent: ClipExtent; readonly data: Uint8Array };
-  /** 마스크 값(픽셀당 1바이트). `extent` 사각형만큼이다. */
-  readonly mask?: { readonly extent: ClipExtent; readonly data: Uint8Array };
-}
-
-/** RGBA 버퍼를 데이터 URL PNG로 인코딩한다(주입 지점). */
-export type StudioClipRgbaEncoder = (
-  rgba: Uint8Array,
-  width: number,
-  height: number,
-) => Promise<string>;
 
 export interface StudioClipConvertSkipEntry {
   /** 건너뛴 레이어 이름(없으면 종류로 표기). */
@@ -122,6 +114,9 @@ const CLIP_BLEND_APPROXIMATIONS: Readonly<Record<string, string>> = {
   "lighter-color": "밝은 색",
 };
 
+/** 키프레임의 변환을 적용하지 못하는 종류. */
+const UNMOVED_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["vector", "text", "fill", "frame-folder"]);
+
 function clampInt(value: number, min: number, max: number): number {
   return Math.round(Math.min(max, Math.max(min, value)));
 }
@@ -132,37 +127,6 @@ function displayName(layer: ClipLayer): string {
 
 function throwIfAborted(signal?: AbortSignal): void {
   if (signal?.aborted) throw new DOMException("CLIP 변환이 취소됐어요.", "AbortError");
-}
-
-/** 마스크 값을 레이어 크기 RGBA(흰색 + 알파)로 합성한다. 마스크 바깥은 기본값으로 채운다. */
-export function composeClipLayerMaskRgba(
-  layer: ClipLayer,
-  mask: { readonly extent: ClipExtent; readonly data: Uint8Array },
-): { readonly data: Uint8Array; readonly width: number; readonly height: number } | null {
-  const extent = layer.extent;
-  if (extent === null || extent.width <= 0 || extent.height <= 0) return null;
-  const data = new Uint8Array(extent.width * extent.height * 4);
-  // 기본값으로 채운다(마스크가 덮지 않는 곳).
-  for (let index = 0; index < extent.width * extent.height; index += 1) {
-    data[index * 4] = 255;
-    data[index * 4 + 1] = 255;
-    data[index * 4 + 2] = 255;
-    data[index * 4 + 3] = layer.mask?.defaultValue ?? 255;
-  }
-  const offsetX = mask.extent.x - extent.x;
-  const offsetY = mask.extent.y - extent.y;
-  for (let y = 0; y < mask.extent.height; y += 1) {
-    const targetY = y + offsetY;
-    if (targetY < 0 || targetY >= extent.height) continue;
-    for (let x = 0; x < mask.extent.width; x += 1) {
-      const targetX = x + offsetX;
-      if (targetX < 0 || targetX >= extent.width) continue;
-      const sourceIndex = y * mask.extent.width + x;
-      const targetIndex = targetY * extent.width + targetX;
-      data[targetIndex * 4 + 3] = mask.data[sourceIndex] ?? 255;
-    }
-  }
-  return { data, width: extent.width, height: extent.height };
 }
 
 /** 레벨·커브 기록 0번 마스터, 1·2·3번 빨강·초록·파랑(R1 확정, 설계 문서 3.10절). */
@@ -332,49 +296,14 @@ export async function convertClipDocumentToStudioElements(
     return meta;
   };
 
-  const maskSrcForLayer = async (layer: ClipLayer): Promise<string | undefined> => {
-    if (layer.mask === null) return undefined;
-    const media = options.mediaByLayerIndex.get(layer.index);
-    const maskMedia = media?.mask;
-    if (maskMedia === undefined) {
-      if (layer.mask.values !== null) {
-        const composed = composeClipLayerMaskRgba(layer, { extent: layer.mask.extent, data: layer.mask.values });
-        if (composed !== null) return options.encodeRgba(composed.data, composed.width, composed.height);
-      }
-      return undefined;
-    }
-    const composed = composeClipLayerMaskRgba(layer, maskMedia);
-    if (composed === null) return undefined;
-    return options.encodeRgba(composed.data, composed.width, composed.height);
-  };
-
-  const pixelSrcForLayer = async (layer: ClipLayer): Promise<string | undefined> => {
-    const media = options.mediaByLayerIndex.get(layer.index);
-    const pixelMedia = media?.pixels;
-    if (pixelMedia !== undefined) {
-      return options.encodeRgba(pixelMedia.data, pixelMedia.extent.width, pixelMedia.extent.height);
-    }
-    if (layer.pixels !== null && layer.extent !== null) {
-      return options.encodeRgba(layer.pixels, layer.extent.width, layer.extent.height);
-    }
-    return undefined;
-  };
+  const images: ClipImageContext = { layers: document.layers, scale, mediaByLayerIndex: options.mediaByLayerIndex, encodeRgba: options.encodeRgba };
 
   const imageElementForLayer = async (layer: ClipLayer): Promise<El | null> => {
-    const src = await pixelSrcForLayer(layer);
-    if (src === undefined || layer.extent === null) return null;
-    const maskSrc = await maskSrcForLayer(layer);
-    return {
-      id: options.createId(),
-      type: "image",
-      src,
-      x: Math.round(layer.extent.x * scale),
-      y: Math.round(layer.extent.y * scale),
-      width: Math.max(1, Math.round(layer.extent.width * scale)),
-      height: Math.max(1, Math.round(layer.extent.height * scale)),
-      rotation: 0,
-      ...metadata(layer, maskSrc),
-    } as El;
+    const notes = new Set<string>();
+    const image = await clipLayerImage(layer, images, notes);
+    if (image === null) return null;
+    for (const note of notes) skip(layer, "이미지", note);
+    return { id: options.createId(), type: "image", src: image.src, ...image.box, ...metadata(layer, image.maskSrc) } as El;
   };
 
   for (const layer of document.layers) {
@@ -413,6 +342,9 @@ export async function convertClipDocumentToStudioElements(
   for (const layer of ordered) {
     throwIfAborted(options.signal);
     placeFrames(layer);
+    if (UNMOVED_KINDS.has(layer.kind) && clipLayerTransforms(document.layers, layer).length > 0) {
+      skip(layer, "타임라인", "키프레임의 이동·크기·회전은 이미지로 가져온 레이어에만 적용돼서, 이 레이어는 변환 전 자리에 놓았어요.");
+    }
     if (layer.kind === "folder") continue;
     if (layer.kind === "frame-folder") {
       // 폴더는 내용보다 뒤에 나오므로, 여기서 넣는 테두리는 내용 위에 온다.
@@ -488,7 +420,7 @@ export async function convertClipDocumentToStudioElements(
     }
 
     if (layer.kind === "fill") {
-      const maskSrc = await maskSrcForLayer(layer);
+      const maskSrc = await clipLayerMaskSrc(layer, images);
       const meta = metadata(layer, maskSrc);
       if (layer.gradient?.solidFill !== undefined && layer.gradient?.solidFill !== null) {
         const color = clipHexColor(layer.gradient.solidFill);
@@ -530,7 +462,7 @@ export async function convertClipDocumentToStudioElements(
     }
 
     if (layer.kind === "text") {
-      const maskSrc = await maskSrcForLayer(layer);
+      const maskSrc = await clipLayerMaskSrc(layer, images);
       const meta = metadata(layer, maskSrc);
       const groups = layer.text?.groups ?? [];
       if (groups.length === 0) {
@@ -649,10 +581,6 @@ export async function convertClipDocumentToStudioElements(
       elements.push(element);
       if (layer.kind === "model3d" || layer.kind === "image-material") {
         skipped.push({ layerName: displayName(layer), kind: "3D·소재", reason: "3D 모델·이미지 소재는 편집 객체가 아니라 그린 이미지로 가져왔어요." });
-        summary.skipped += 1;
-      }
-      if (layer.kind === "keyframe") {
-        skipped.push({ layerName: displayName(layer), kind: "타임라인", reason: "애니메이션 키프레임은 가져오지 않고 해당 순간의 그린 이미지로 가져왔어요." });
         summary.skipped += 1;
       }
       if (layer.expressionColor !== null && layer.expressionColor.mode !== "color") {

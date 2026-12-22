@@ -27,9 +27,8 @@ import {
   convertClipDocumentToStudioElements,
   type StudioClipConvertResult,
   type StudioClipConvertSkipEntry,
-  type StudioClipLayerMedia,
-  type StudioClipRgbaEncoder,
 } from "./clip-convert";
+import type { StudioClipLayerMedia, StudioClipRgbaEncoder } from "./clip-image-convert";
 import { createClipSqliteOpener } from "./clip-sqlite-reader";
 import type {
   StudioInterchangeLossConstraint,

@@ -15,11 +15,9 @@ import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import type { DrawEl, El } from "../studio-element-model";
 import {
-  composeClipLayerMaskRgba,
   convertClipDocumentToStudioElements,
   type StudioClipConvertOptions,
   type StudioClipConvertResult,
-  type StudioClipLayerMedia,
 } from "./clip-convert";
 import {
   CLIP_SIZE_BY_PRESSURE,
@@ -35,6 +33,7 @@ import {
   clipVectorList,
   stubEncoder,
 } from "./clip-convert-test-kit";
+import type { StudioClipLayerMedia } from "./clip-image-convert";
 
 /** 1번 브러시가 굳은 불투명 펜인 문서의 설정. */
 const STYLES = { brushStyles: new Map([[1, clipBrushStyle()]]) };
@@ -592,24 +591,5 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.skipped.map((entry) => entry.kind)).toEqual(
       expect.arrayContaining(["타임라인", "용지", "작품 정보", "래스터"]),
     );
-  });
-
-  it("마스크 합성은 레이어 크기 버퍼에 기본값과 마스크 값을 놓는다", () => {
-    const layer = clipLayer({
-      index: 0,
-      kind: "raster",
-      extent: { x: 10, y: 10, width: 4, height: 4 },
-      mask: { extent: { x: 11, y: 11, width: 2, height: 2 }, defaultValue: 200, values: new Uint8Array([0, 255, 255, 0]), storedBlocks: 1, enabled: true },
-    });
-    const composed = composeClipLayerMaskRgba(layer, {
-      extent: { x: 11, y: 11, width: 2, height: 2 },
-      data: new Uint8Array([0, 255, 255, 0]),
-    });
-    expect(composed?.width).toBe(4);
-    expect(composed?.height).toBe(4);
-    // (0,0)은 마스크 바깥이라 기본값 200, (1,1)은 마스크 값 0이다.
-    expect(composed?.data[3]).toBe(200);
-    expect(composed?.data[(1 * 4 + 1) * 4 + 3]).toBe(0);
-    expect(composed?.data[(1 * 4 + 2) * 4 + 3]).toBe(255);
   });
 });

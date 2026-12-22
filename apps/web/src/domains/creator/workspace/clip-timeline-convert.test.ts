@@ -38,4 +38,10 @@ describe("타임라인이 있는 .clip 변환", () => {
     expect(clipTimelineNotes({ layers: [folder, child] })).toEqual(["현재 프레임에 나오지 않는 레이어 1개는 숨겨 가져왔어요."]);
     expect(clipTimelineNotes({ layers: [clipLayer({ index: 0, kind: "folder", ...animation(null) }), clipLayer({ index: 1, kind: "raster", parentIndex: 0 })] })).toEqual([]);
   });
+
+  it("키프레임이 걸린 레이어는 움직임을 옮기지 않았다고 알린다", () => {
+    const transform = { center: { x: 0, y: 0 }, position: { x: 1, y: 0 }, scaleX: 1, scaleY: 1, rotationDegrees: 0 };
+    const layers = [clipLayer({ index: 0, kind: "keyframe" }), clipLayer({ index: 1, kind: "image-material", transform }), clipLayer({ index: 2, kind: "raster", maskTransform: transform }), clipLayer({ index: 3, kind: "raster" })];
+    expect(clipTimelineNotes({ layers })).toEqual(["키프레임이 걸린 레이어 3개는 현재 프레임의 자리와 크기로 가져왔어요. 움직임은 가져오지 않아요."]);
+  });
 });
