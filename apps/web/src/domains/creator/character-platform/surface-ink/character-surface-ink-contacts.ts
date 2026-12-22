@@ -17,23 +17,24 @@ export type CharacterSurfaceInkContactPlan =
   | "ignore"
   /** 손가락 획을 버리고 두 손가락을 모두 카메라에 넘긴다. */
   | "hand-over"
-  /** 손가락 · 손바닥 획을 버리고 펜으로 새로 시작한다. */
+  /** 손가락 · 손바닥 획을 버리고 새 접촉으로 다시 시작한다. */
   | "take-over";
 
-type Contact = Pick<PointerEvent, "pointerType">;
-
 /**
+ * 첫 손가락(isPrimary)은 다른 손가락이 하나도 없을 때만 생긴다. 그러니 손가락 획 도중 첫 손가락이 새로 닿으면 앞선
+ * 손가락은 이미 떨어졌고 떼기만 놓친 것이다 — 사라진 손가락을 카메라에 넘기지 않고 새로 시작한다.
+ *
  * @param drawing 지금 획 · 지우기를 하고 있는 접촉. 없으면 null.
  * @param cameraTouches 카메라에 넘긴 채 아직 닿아 있는 손가락.
  */
 export function planCharacterSurfaceInkContact(
-  drawing: Contact | null,
-  incoming: Contact,
+  drawing: Pick<PointerEvent, "pointerType"> | null,
+  incoming: Pick<PointerEvent, "pointerType" | "isPrimary">,
   cameraTouches: ReadonlySet<number>,
 ): CharacterSurfaceInkContactPlan {
   const touch = incoming.pointerType === "touch";
   if (!drawing) return touch && cameraTouches.size > 0 ? "camera" : "start";
-  if (drawing.pointerType === "touch") return touch ? "hand-over" : "take-over";
+  if (drawing.pointerType === "touch") return touch && !incoming.isPrimary ? "hand-over" : "take-over";
   return touch ? "ignore" : "camera";
 }
 

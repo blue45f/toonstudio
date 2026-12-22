@@ -151,6 +151,26 @@ describe("3D 펜선 캔버스 입력: 여러 손가락", () => {
     f.touch("pointerup", 2, 54);
     expect(f.strokes()).toHaveLength(1);
   });
+
+  it("떼기를 놓친 손가락 획이 남아도 새 첫 손가락으로 그리고, 사라진 손가락을 카메라에 넘기지 않는다", () => {
+    const f = fixture();
+    const before = f.view();
+    f.touch("pointerdown", 1, 48);
+    f.touch("pointermove", 1, 52);
+    f.loseRelease(1);
+
+    f.touch("pointerdown", 2, 44);
+    f.touch("pointermove", 2, 50);
+    f.touch("pointerup", 2, 50);
+    expect(f.strokes()).toHaveLength(1);
+
+    // 사라진 손가락이 조작기에 남으면 한 손가락 회전이 두 손가락 확대로 바뀐다.
+    f.touch("pointerdown", 3, 12);
+    f.touch("pointermove", 3, 20);
+    f.touch("pointerup", 3, 20);
+    expect(f.view().distance).toBeCloseTo(before.distance, 6);
+    expect(Math.abs(f.view().turn - before.turn)).toBeGreaterThan(0.1);
+  });
 });
 
 describe("3D 펜선 캔버스 입력: 펜과 손바닥", () => {
