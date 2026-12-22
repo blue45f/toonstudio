@@ -73,6 +73,11 @@ describe("연재 점검이 AI에 묻는 것", () => {
 });
 
 describe("연재 점검이 고증을 다루는 법", () => {
+  it("방향이나 자리가 정해져 있어 뒤집히기 쉬운 것부터 살피게 한다", async () => {
+    await reportOf("real-details");
+    expect(JSON.stringify(parseMock.mock.calls[0]![1])).toMatch(/옷을 여미는 방향.*악기.*운전석/u);
+  });
+
   it("대본에 나온 것만 묻고, 확실하지 않은 내용은 그렇다고 적게 한다", async () => {
     replyWith(EPISODE_CHECK_REPLIES["real-details"]);
     await checkOf("real-details").run(INPUT);

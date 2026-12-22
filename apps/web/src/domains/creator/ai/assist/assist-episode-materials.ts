@@ -8,12 +8,14 @@ import { z } from "zod";
 
 import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 
+import { WEBTOON_OPTIMAL_BUBBLE_MAX_CHARS } from "../../lettering/studio-dialogue-suggest";
 import { SCRIPT_FACTS_RULE } from "./assist-script-context";
-import { detail, episodeTaskFactory, measure, type EpisodeTask } from "./episode-ai-task";
+import { detail, episodeTaskFactory, measure, writeReplyCut, type EpisodeTask } from "./episode-ai-task";
 import { unwrapQuotes } from "./script-cut-lines";
 
 export type EpisodeMaterialId =
   | "intro"
+  | "four-panels"
   | "reader-quiz"
   | "look-prompts"
   | "prop-prompts"
@@ -42,6 +44,8 @@ const TRANSLATION_NOTE_LABELS = {
   sound: ["효과음", "Sound effect"],
   name: ["이름", "Name"],
 } as const;
+
+const PANEL = z.object({ scene: z.string(), speaker: z.string(), line: z.string() });
 
 const undecided = (text: string) => detail("작가가 정할 것", "For you to decide", text);
 
@@ -81,6 +85,37 @@ export const EPISODE_MATERIALS: readonly EpisodeTask<EpisodeMaterialId>[] = [
         { tag: ["소개 글", "Introduction"], text: reply.introduction, details: [] },
         { tag: ["태그", "Tags"], text: writeTags(reply.tags), details: [] },
       ],
+    }),
+  }),
+  defineMaterial({
+    id: "four-panels",
+    label: ["네 컷 만화로 줄이기", "Four-panel version"],
+    note: ["SNS에 올릴 네 칸 대본", "A four-panel script for social posts"],
+    about: [
+      "이 화를 네 칸으로 줄인 대본을 써요. 새 원고의 콘티 대본에 붙여 넣으면 네 컷 콘티가 돼요. 이 화의 결말은 밝히지 않아요.",
+      "Writes a four-panel version of this episode. Paste it into the storyboard script of a new manuscript to get a four-cut storyboard. It does not give away how this episode ends.",
+    ],
+    task: TASK,
+    role: "당신은 긴 화를 네 칸 만화로 줄이는 웹툰 작가입니다.",
+    ask: [
+      "이 화를 네 칸 만화로 줄여 주세요. 이 화를 읽지 않은 사람도 네 칸만 보고 무슨 일인지 알 수 있어야 합니다. 대본에 쓰인 언어로 쓰세요.",
+      "- opening: 누가 어디에 있는지 보여 주는 칸",
+      "- build: 일이 벌어지는 칸",
+      "- turn: 뜻밖의 말이나 행동이 나오는 칸",
+      "- ending: 다음이 궁금해지는 칸. 이 화의 결말은 밝히지 마세요.",
+      "- scene: 그 칸에 그릴 것 한 문장. 괄호와 쌍점(:)은 쓰지 마세요.",
+      "- speaker: 말하는 인물의 이름. 대본에 나온 인물만 쓰세요. 나레이션이면 '나레이션', 말이 없는 칸이면 비우세요.",
+      `- line: 대사나 나레이션. ${WEBTOON_OPTIMAL_BUBBLE_MAX_CHARS}자 이내로 쓰고, 이름과 따옴표는 붙이지 마세요. 말이 없는 칸이면 비우세요.`,
+    ],
+    schema: z.object({ summaryKo: z.string(), opening: PANEL, build: PANEL, turn: PANEL, ending: PANEL }),
+    read: ({ summaryKo, opening, build, turn, ending }) => ({
+      summary: summaryKo,
+      details: [],
+      cards: [{
+        tag: ["네 컷 대본", "Four-panel script"],
+        text: [opening, build, turn, ending].map(writeReplyCut).filter(Boolean).join("\n"),
+        details: [],
+      }],
     }),
   }),
   defineMaterial({

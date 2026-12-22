@@ -21,7 +21,7 @@ import { resolveCreatorTaskModelRoute, type AssistCreatorTaskId } from "./assist
 import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
 import { describeAssistScript, describeAssistStory } from "./assist-script-context";
 import { cutSceneId, type CutDirection } from "./script-cut-directions";
-import { readScriptCuts } from "./script-cut-lines";
+import { readScriptCuts, unwrapQuotes, writeScriptCut } from "./script-cut-lines";
 
 import type { WebtoonProductionAssistInput } from "./assist-webtoon-production-schemas";
 import type { AiRecoveryCode } from "@/shared/ai/ai-recovery-code";
@@ -119,6 +119,19 @@ export const detail = (ko: string, en: string, text: string): EpisodeDetail => (
 /** 숫자에 단위를 붙인다. 범위를 벗어난 값은 고쳐 쓰지 않고 뺀다. */
 export function measure(value: number, min: number, max: number, unit = ""): string {
   return value >= min && value <= max ? `${Math.round(value * 100) / 100}${unit}` : "";
+}
+
+/** 대사만 남긴다. AI가 이름이나 따옴표를 붙여 보내기도 한다. */
+export function readSpokenText(line: string, speaker: string): string {
+  const text = cleanSingleLineText(line, MAX_EPISODE_TEXT_CHARS);
+  const isNamed = speaker && [":", "："].some((colon) => text.startsWith(speaker + colon));
+  return unwrapQuotes(isNamed ? text.slice(speaker.length + 1) : text);
+}
+
+/** AI가 나눠 보낸 장면, 말한 사람, 대사를 대본의 한 컷으로 적는다. 셋 다 비었으면 빈 글이다. */
+export function writeReplyCut(reply: Readonly<Record<"scene" | "speaker" | "line", string>>): string {
+  const speaker = cleanSingleLineText(reply.speaker, MAX_NAME_CHARS);
+  return writeScriptCut({ scene: cleanSingleLineText(reply.scene, 200), speaker, line: readSpokenText(reply.line, speaker) });
 }
 
 const tidyText = (text: string) => cleanSingleLineText(text, MAX_EPISODE_TEXT_CHARS);

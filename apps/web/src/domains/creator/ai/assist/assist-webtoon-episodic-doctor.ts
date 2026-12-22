@@ -9,18 +9,10 @@ import { cleanSingleLineText } from "@/shared/ai/assist/assist-text";
 
 import { CANVAS_MIN_GUTTER_PX, CANVAS_SCENE_TRANSITION_PX } from "../../assistant/webtoon-scroll-pacing-simulator";
 import { EPISODE_SCENE_CHECKS } from "./assist-episode-scene-checks";
-import { detail, MAX_EPISODE_TEXT_CHARS, measure, type EpisodeTaskGroup } from "./episode-ai-task";
+import { detail, measure, readSpokenText, writeReplyCut, type EpisodeTaskGroup } from "./episode-ai-task";
 import { CUT_FIELDS, defineCheck, keysOf, type EpisodeCheckId } from "./episode-check-definition";
-import { unwrapQuotes, writeScriptCut } from "./script-cut-lines";
 
 export type { EpisodeCheckId } from "./episode-check-definition";
-
-/** 대사만 남긴다. AI가 이름이나 따옴표를 붙여 보내기도 한다. */
-function readSpokenText(line: string, speaker: string): string {
-  const text = cleanSingleLineText(line, MAX_EPISODE_TEXT_CHARS);
-  const isNamed = speaker && [":", "："].some((colon) => text.startsWith(speaker + colon));
-  return unwrapQuotes(isNamed ? text.slice(speaker.length + 1) : text);
-}
 
 const VOICE_FIT_LABELS = {
   fits: ["말투가 잘 맞아요", "Sounds like them"],
@@ -197,19 +189,12 @@ const CHECKS = [
     read: (reply) => ({
       summary: reply.summaryKo,
       details: [],
-      cards: reply.items.map((item) => {
-        const speaker = cleanSingleLineText(item.speakerKo, 40);
-        return {
-          name: speaker,
-          tag: ENDING_LABELS[item.kind],
-          newCut: writeScriptCut({
-            scene: cleanSingleLineText(item.sceneKo, 200),
-            speaker,
-            line: readSpokenText(item.lineKo, speaker),
-          }),
-          details: [detail("이유", "Why", item.reasonKo)],
-        };
-      }),
+      cards: reply.items.map((item) => ({
+        name: item.speakerKo,
+        tag: ENDING_LABELS[item.kind],
+        newCut: writeReplyCut({ scene: item.sceneKo, speaker: item.speakerKo, line: item.lineKo }),
+        details: [detail("이유", "Why", item.reasonKo)],
+      })),
     }),
   }),
   defineCheck({
@@ -461,6 +446,7 @@ const CHECKS = [
       "- mistakeKo: 흔히 틀리게 그리는 점",
       "- correctKo: 맞게 그리는 방법. 시대나 지역에 따라 다르면 어떻게 다른지 적고, 확실하지 않으면 확실하지 않다고 적으세요.",
       "- searchWordsKo: 실제 사진이나 자료를 찾을 때 쓸 검색어",
+      "- 방향이나 자리가 정해져 있어 뒤집히기 쉬운 것부터 살피세요: 옷을 여미는 방향, 총과 활을 잡는 손, 악기를 짚는 손, 조리 도구와 의료 기구를 쓰는 법, 차의 운전석, 시계판과 바둑판과 체스판, 법정과 수술실의 자리, 건물의 구조, 의식과 인사의 순서",
       "- 시대나 장소가 대본에 없어 정할 수 없으면, 작가가 먼저 정할 것을 summaryKo에 적으세요.",
     ],
     schema: z.object({

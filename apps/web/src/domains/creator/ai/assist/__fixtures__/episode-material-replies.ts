@@ -6,6 +6,13 @@ export const EPISODE_MATERIAL_REPLIES = {
     introduction: "비 오는 날, 민지는 준호에게 약속 하나를 남긴다. 준호는 대답만 남기고 계단으로 달려간다.",
     tags: ["학원물", "# 비밀 약속", "비밀약속", "비오는날"],
   },
+  "four-panels": {
+    summaryKo: "우산과 약속만 남겨 줄였어요.",
+    opening: { scene: "비 오는 학교 복도에서 민지가 우산을 들고 서 있다", speaker: "나레이션", line: "비가 그치지 않던 날" },
+    build: { scene: "민지가 준호를 똑바로 본다", speaker: "민지", line: "약속은 꼭 지켜." },
+    turn: { scene: "준호가 눈을 피한다", speaker: "준호", line: "알겠습니다, 선배님." },
+    ending: { scene: "준호가 계단을 뛰어 내려간다", speaker: "", line: "" },
+  },
   "reader-quiz": {
     summaryKo: "소품을 눈여겨봤는지 물어요.",
     items: [{

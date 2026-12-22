@@ -160,7 +160,7 @@ Studio 편집기·생성 도구 47행, 공개 웹·계정·관리자·자산 제
 연재 점검은 이야기와 대사(읽는 흐름, 인물 말투, 마지막 컷, 복선, 이어 갈 설정), 컷 연출(샷과 앵글, 컷 모양과 여백, 표정과 몸짓, 색과 조명, 배경과 카메라, 효과음 글자, 음악과 소리), 이어 그리기와 자료(컷 사이 어긋남, 날씨와 시간, 옷과 소속, 고증, 신발과 바닥, 군중과 거리감) 세 묶음이다. 묶음은 [EPISODE_CHECK_GROUPS](../../apps/web/src/domains/creator/ai/assist/assist-webtoon-episodic-doctor.ts)에 정의한다.
 
 **StudioEpisodeMaterialsPanel**
-이 화로 만들기 항목은 소개 글과 태그, 독자 퀴즈, 인물 그림 설명, 3D 소품 설명, 음악 설명, 움직일 장면, 번역 메모, 굿즈 아이디어다. 항목은 [EPISODE_MATERIALS](../../apps/web/src/domains/creator/ai/assist/assist-episode-materials.ts)에 정의한다. 그림·음악·영상을 만들지 않고 복사할 글만 쓴다.
+이 화로 만들기 항목은 소개 글과 태그, 네 컷 만화로 줄이기, 독자 퀴즈, 인물 그림 설명, 3D 소품 설명, 음악 설명, 움직일 장면, 번역 메모, 굿즈 아이디어다. 항목은 [EPISODE_MATERIALS](../../apps/web/src/domains/creator/ai/assist/assist-episode-materials.ts)에 정의한다. 그림·음악·영상을 만들지 않고 복사할 글만 쓴다.
 
 두 화면은 [StudioEpisodeAiPanel](../../apps/web/src/domains/creator/ai/StudioEpisodeAiPanel.tsx) 하나를 함께 쓴다. AI를 부르는 곳은 1개이고, 누를 때마다 고른 항목 하나를 요청한다.
 

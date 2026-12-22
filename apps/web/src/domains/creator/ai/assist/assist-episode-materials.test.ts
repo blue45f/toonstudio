@@ -5,6 +5,7 @@ import { EPISODE_SCRIPT } from "./__fixtures__/episode-check-replies";
 import { EPISODE_MATERIAL_REPLIES } from "./__fixtures__/episode-material-replies";
 import { EPISODE_MATERIALS, type EpisodeMaterialId } from "./assist-episode-materials";
 import { SCRIPT_FACTS_RULE } from "./assist-script-context";
+import { StudioAiStoryboardDirector } from "../studio-ai-storyboard-director";
 
 import { assistParse } from "@/shared/ai/assist/assist-transport";
 
@@ -47,7 +48,7 @@ describe("AI에 부탁하는 것", () => {
     expect(JSON.stringify(z.toJSONSchema(schema as z.ZodType))).not.toMatch(/score|rating|margin|price|sales|likes|views|probab|confidence/iu);
   });
 
-  it.each(["intro", "reader-quiz"] as const)("%s: 독자가 읽을 글은 대본의 언어로 쓰게 한다", async (id) => {
+  it.each(["intro", "four-panels", "reader-quiz"] as const)("%s: 독자가 읽을 글은 대본의 언어로 쓰게 한다", async (id) => {
     await reportOf(id);
     expect(JSON.stringify(parseMock.mock.calls[0]![1])).toContain("대본에 쓰인 언어");
   });
@@ -68,6 +69,38 @@ describe("답을 읽는 법", () => {
       ["소개 글", EPISODE_MATERIAL_REPLIES.intro.introduction],
       ["태그", "#학원물 #비밀약속 #비오는날"],
     ]);
+  });
+
+  it("네 컷 만화는 콘티 대본에 붙여 넣으면 네 컷으로 읽히는 글 하나로 쓴다", async () => {
+    const { cards } = await reportOf("four-panels");
+    expect(cards).toHaveLength(1);
+    const { cuts } = new StudioAiStoryboardDirector().direct(cards[0]!.text!);
+    expect(cuts.map(({ speaker, dialogue, narration }) => [speaker, dialogue, narration])).toEqual([
+      [undefined, undefined, "비가 그치지 않던 날"],
+      ["민지", "약속은 꼭 지켜.", undefined],
+      ["준호", "알겠습니다, 선배님.", undefined],
+      [undefined, undefined, undefined],
+    ]);
+  });
+
+  it("네 컷 만화에서 AI가 대사에 이름과 따옴표를 붙여 보내도 한 번만 적고, 빈 칸은 뺀다", async () => {
+    const reply = EPISODE_MATERIAL_REPLIES["four-panels"];
+    const messy = { ...reply, opening: { scene: " ", speaker: "", line: "" }, build: { ...reply.build, line: "민지: “약속은\n꼭 지켜.”" } };
+    const [card] = (await reportOf("four-panels", messy)).cards;
+    expect(card!.text!.split("\n")).toEqual([
+      "민지: (민지가 준호를 똑바로 본다) \"약속은 꼭 지켜.\"",
+      "준호: (준호가 눈을 피한다) \"알겠습니다, 선배님.\"",
+      "준호가 계단을 뛰어 내려간다",
+    ]);
+  });
+
+  it("영어 대본으로 만든 네 컷 만화에는 한국어 이름표를 섞지 않는다", async () => {
+    const reply = EPISODE_MATERIAL_REPLIES["four-panels"];
+    const opening = { scene: "Rain falls outside the school", speaker: "나레이션", line: "It rained all day." };
+    const [card] = (await reportOf("four-panels", { ...reply, opening })).cards;
+    const [first] = card!.text!.split("\n");
+    expect(first).toBe("Rain falls outside the school (Narration: It rained all day.)");
+    expect(new StudioAiStoryboardDirector().direct(first!).cuts[0]).toMatchObject({ narration: "It rained all day." });
   });
 
   it("퀴즈는 문제와 보기만 복사할 글에 담고 정답은 따로 보여 준다", async () => {

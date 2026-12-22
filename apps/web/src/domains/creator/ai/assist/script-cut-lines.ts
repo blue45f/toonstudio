@@ -141,7 +141,7 @@ export function writeScriptCut({ scene, speaker, line }: Readonly<Record<"scene"
   const setting = scene.replace(/[()[\]]/gu, "").trim();
   if (!line) return setting;
   const parts = !speaker.trim() || readLabelKind(speaker) === "narration"
-    ? [setting, `(나레이션: ${line.replace(/[()]/gu, "")})`]
+    ? [setting, `(${/\p{Script=Hangul}/u.test(line) ? "나레이션" : "Narration"}: ${line.replace(/[()]/gu, "")})`]
     : [`${speaker}:`, setting && `(${setting})`, `"${toQuotableDialogue(line)}"`];
   return parts.filter(Boolean).join(" ");
 }
