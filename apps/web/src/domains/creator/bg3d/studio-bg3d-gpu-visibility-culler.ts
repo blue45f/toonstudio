@@ -11,7 +11,7 @@
 import {
   CULL_INSTANCE_STRIDE_BYTES, CULL_UNIFORM_BYTES, DRAW_INDEXED_INDIRECT_BYTES,
   HI_Z_CULL_WORKGROUP_SIZE, HI_Z_INDIRECT_BUFFER_USAGE, MAX_LOD_TIERS,
-  WGSL_HI_Z_FRUSTUM_CULL, extractFrustumPlanesGribbHartmann,
+  WGSL_HI_Z_FRUSTUM_CULL as RAW_WGSL_HI_Z_FRUSTUM_CULL, extractFrustumPlanesGribbHartmann,
   type HiZPyramidData, type LodLevelRange,
 } from "../wasm64/procedural-pbr-frustum-culler/webgpu-frustum-hi-z-culler";
 import type { GiGpuBufferLike, GiGpuDeviceLike, Vec3Tuple } from "../wasm64/procedural-pbr-frustum-culler/webgpu-gi-bvh-types-wgsl";
@@ -19,16 +19,36 @@ import {
   SCENE3D_ARCH_ROLE, getReadyScene3dWasmKernel,
   type Scene3dBvhRaycastResult, type Scene3dFlatBvh, type Scene3dWasmKernel,
 } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
+import {
+  createStudioWebGpuDispatchBufferScope, resolveStudioWebGpuComputePipeline, writeAlignedWebGpuBuffer,
+} from "../scene-3d/core-runtime/studio-webgpu-compute-device-pool";
 import type { ArchitecturalComponentRole } from "../scene-3d/studio-3d-scene-auto-culling";
 import { extractStudioBg3dSkpVisibilityObjects, type StudioBg3dSkpInstancedScene } from "./studio-bg3d-skp-instanced-scene";
+import {
+  dispatchStudioBg3dPrefixSumCompactionWebGpu, runStudioBg3dPrefixSumCompactionCpu,
+  type StudioBg3dPrefixSumCompactionCpuResult, type StudioBg3dPrefixSumCompactionWebGpuResult,
+  type StudioBg3dPrefixSumDeviceLike, type StudioBg3dPrefixSumDrawTemplate,
+} from "./studio-bg3d-webgpu-prefix-sum-compaction";
+
+export {
+  STUDIO_BG3D_PREFIX_SUM_BLOCK_ELEMENTS, STUDIO_BG3D_PREFIX_SUM_COMPACT_ENTRY_POINT,
+  STUDIO_BG3D_PREFIX_SUM_SCAN_ENTRY_POINT, STUDIO_BG3D_PREFIX_SUM_WORKGROUP_SIZE,
+  WGSL_STUDIO_BG3D_PREFIX_SUM_COMPACTION, dispatchStudioBg3dPrefixSumCompactionWebGpu,
+  runStudioBg3dPrefixSumCompactionCpu, validateStudioBg3dPrefixSumCompactionWgsl,
+  type StudioBg3dPrefixSumCompactionCpuResult, type StudioBg3dPrefixSumCompactionWebGpuResult,
+  type StudioBg3dPrefixSumCompactionWgslValidation, type StudioBg3dPrefixSumDeviceLike,
+  type StudioBg3dPrefixSumDrawTemplate,
+} from "./studio-bg3d-webgpu-prefix-sum-compaction";
 
 export {
   CULL_INSTANCE_STRIDE_BYTES, CULL_UNIFORM_BYTES, DRAW_INDEXED_INDIRECT_BYTES,
   HI_Z_CULL_WORKGROUP_SIZE, HI_Z_INDIRECT_BUFFER_USAGE, MAX_LOD_TIERS,
-  WGSL_HI_Z_FRUSTUM_CULL, buildHiZPyramid, createLookAtMatrix, createPerspectiveMatrixWebGpu,
+  buildHiZPyramid, createLookAtMatrix, createPerspectiveMatrixWebGpu,
   extractFrustumPlanesGribbHartmann, multiplyMat4, validateHiZFrustumCullWgsl,
   type HiZCullWgslValidation, type HiZPyramidData, type LodLevelRange,
 } from "../wasm64/procedural-pbr-frustum-culler/webgpu-frustum-hi-z-culler";
+/** WGSL 1.0 예약어(`meta`) 충돌을 제거해 Chromium Tint / Metal-3에서 오류 없이 컴파일되는 Hi-Z 컬링 셰이더. */
+export const WGSL_HI_Z_FRUSTUM_CULL: string = RAW_WGSL_HI_Z_FRUSTUM_CULL.replace(/\bmeta\b/gu, "mip_info");
 
 export type StudioBg3dVisibilityBackend = "webgpu-compute" | "wasm64-bvh" | "ts-reference";
 export type StudioBg3dVisibilityRole = ArchitecturalComponentRole | "generic";
@@ -36,60 +56,37 @@ export const STUDIO_BG3D_VISIBILITY_CODE = Object.freeze({ Culled: 0, Opaque: 1,
 export const STUDIO_BG3D_DEFAULT_LOD_DISTANCES_M: readonly [number, number, number] = Object.freeze([12, 32, 75]);
 
 export interface StudioBg3dVisibilityObject {
-  readonly id: string;
-  readonly instanceId?: number;
-  readonly boundsMin: Vec3Tuple;
-  readonly boundsMax: Vec3Tuple;
-  readonly normal?: Vec3Tuple;
-  readonly archRole?: StudioBg3dVisibilityRole;
-  readonly materialGroupId?: number;
-  readonly indexCount?: number;
-  readonly instanceCount?: number;
-  readonly firstIndex?: number;
-  readonly baseVertex?: number;
-  readonly firstInstance?: number;
+  readonly id: string; readonly instanceId?: number;
+  readonly boundsMin: Vec3Tuple; readonly boundsMax: Vec3Tuple;
+  readonly normal?: Vec3Tuple; readonly archRole?: StudioBg3dVisibilityRole;
+  readonly materialGroupId?: number; readonly indexCount?: number;
+  readonly instanceCount?: number; readonly firstIndex?: number;
+  readonly baseVertex?: number; readonly firstInstance?: number;
 }
-
 export interface StudioBg3dVisibilityEntry {
-  readonly isVisible: boolean;
-  readonly opacity: number;
-  readonly lodTier: number;
-  readonly cutaway: boolean;
+  readonly isVisible: boolean; readonly opacity: number; readonly lodTier: number; readonly cutaway: boolean;
 }
-
 export interface StudioBg3dVisibilityCullOptions {
   readonly viewProjectionMatrix: Float32Array;
-  readonly cameraPosition: Vec3Tuple;
-  readonly targetPosition: Vec3Tuple;
+  readonly cameraPosition: Vec3Tuple; readonly targetPosition: Vec3Tuple;
   readonly lodDistancesMeters?: readonly [number, number, number];
   readonly lodLevels?: readonly LodLevelRange[];
-  readonly cutawayOpacity?: number;
-  readonly autoCutaway?: boolean;
-  readonly ndcDepthZeroToOne?: boolean;
-  readonly hiZPyramid?: HiZPyramidData | null;
-  readonly hiZDepthBias?: number;
-  readonly requestedBackend?: StudioBg3dVisibilityBackend | "auto";
-  readonly device?: GiGpuDeviceLike | null;
-  readonly kernel?: Scene3dWasmKernel | null;
-  readonly label?: string;
+  readonly cutawayOpacity?: number; readonly autoCutaway?: boolean;
+  readonly ndcDepthZeroToOne?: boolean; readonly hiZPyramid?: HiZPyramidData | null;
+  readonly hiZDepthBias?: number; readonly requestedBackend?: StudioBg3dVisibilityBackend | "auto";
+  readonly device?: GiGpuDeviceLike | StudioBg3dPrefixSumDeviceLike<GiGpuBufferLike> | null;
+  readonly kernel?: Scene3dWasmKernel | null; readonly useDevicePool?: boolean;
+  readonly usePrefixSumCompaction?: boolean; readonly readbackCompacted?: boolean; readonly label?: string;
 }
-
 export interface StudioBg3dVisibilityCullResult {
-  readonly backend: StudioBg3dVisibilityBackend;
-  readonly wasmAddressBits: 64 | 32 | null;
-  readonly status: "ok" | "unavailable" | "failed";
-  readonly failureReasonKo: string | null;
-  readonly totalObjects: number;
-  readonly visibleDrawCount: number;
-  readonly cutawayCount: number;
-  readonly groupCount: number;
-  readonly workgroupCountX: number;
-  readonly visibility: Uint8Array;
-  readonly opacity: Float32Array;
-  readonly lodTiers: Uint8Array;
-  readonly indirectDraws: Uint32Array;
-  readonly groupSpans: Uint32Array;
-  readonly gpuIndirectBuffer: GiGpuBufferLike | null;
+  readonly backend: StudioBg3dVisibilityBackend; readonly wasmAddressBits: 64 | 32 | null;
+  readonly status: "ok" | "unavailable" | "failed"; readonly failureReasonKo: string | null;
+  readonly totalObjects: number; readonly visibleDrawCount: number; readonly cutawayCount: number;
+  readonly groupCount: number; readonly workgroupCountX: number;
+  readonly visibility: Uint8Array; readonly opacity: Float32Array; readonly lodTiers: Uint8Array;
+  readonly indirectDraws: Uint32Array; readonly groupSpans: Uint32Array;
+  readonly gpuIndirectBuffer: GiGpuBufferLike | null; readonly gpuCompactedIdsBuffer: GiGpuBufferLike | null;
+  readonly warmPipelineHit: boolean; readonly pooledBuffersReused: number;
   readonly visibilityById: ReadonlyMap<string, StudioBg3dVisibilityEntry>;
 }
 
@@ -144,14 +141,22 @@ function clamp01(value: number): number {
   return !Number.isFinite(value) ? 0 : value < 0 ? 0 : value > 1 ? 1 : value;
 }
 
-function hasComputeDevice(device: GiGpuDeviceLike | null | undefined): device is GiGpuDeviceLike {
+const ZERO_CULL_STATS_32B = new Uint32Array(8);
+
+function hasComputeDevice(
+  device: GiGpuDeviceLike | StudioBg3dPrefixSumDeviceLike<GiGpuBufferLike> | null | undefined,
+): device is GiGpuDeviceLike {
   return Boolean(device && (typeof device.createComputePipelineAsync === "function" || typeof device.createComputePipeline === "function"));
+}
+
+function asPrefixSumDevice(device: GiGpuDeviceLike | StudioBg3dPrefixSumDeviceLike<GiGpuBufferLike>): StudioBg3dPrefixSumDeviceLike<GiGpuBufferLike> {
+  return device as unknown as StudioBg3dPrefixSumDeviceLike<GiGpuBufferLike>;
 }
 
 /** 작업 시작 전 단일 실행 백엔드를 결정한다(ADR-0018 사전 협상 원칙). */
 export function resolveStudioBg3dVisibilityBackend(options: {
   readonly requestedBackend?: StudioBg3dVisibilityBackend | "auto";
-  readonly device?: GiGpuDeviceLike | null;
+  readonly device?: GiGpuDeviceLike | StudioBg3dPrefixSumDeviceLike<GiGpuBufferLike> | null;
   readonly kernel?: Scene3dWasmKernel | null;
 }): StudioBg3dVisibilityBackend {
   const requested = options.requestedBackend ?? "auto";
@@ -172,7 +177,7 @@ function emptyFailureResult(
     visibleDrawCount: 0, cutawayCount: 0, groupCount: 0, workgroupCountX: 0,
     visibility: new Uint8Array(0), opacity: new Float32Array(0), lodTiers: new Uint8Array(0),
     indirectDraws: new Uint32Array(0), groupSpans: new Uint32Array(0),
-    gpuIndirectBuffer: null, visibilityById: new Map(),
+    gpuIndirectBuffer: null, gpuCompactedIdsBuffer: null, warmPipelineHit: false, pooledBuffersReused: 0, visibilityById: new Map(),
   };
 }
 
@@ -209,6 +214,16 @@ function buildVisibilityMap(
   return map;
 }
 
+function isAabbInsideFrustum(
+  planes: Float32Array, minX: number, minY: number, minZ: number, maxX: number, maxY: number, maxZ: number,
+): boolean {
+  for (let p = 0; p < 6; p += 1) {
+    const a = planes[p * 4]!, b = planes[p * 4 + 1]!, c = planes[p * 4 + 2]!, d = planes[p * 4 + 3]!;
+    if (a * (a >= 0 ? maxX : minX) + b * (b >= 0 ? maxY : minY) + c * (c >= 0 ? maxZ : minZ) + d < 0) return false;
+  }
+  return true;
+}
+
 function cullCutawayAndPackTsReference(
   objects: readonly StudioBg3dVisibilityObject[],
   bn: Float32Array,
@@ -243,15 +258,7 @@ function cullCutawayAndPackTsReference(
     const lod = distSq <= lod0Sq ? 0 : distSq <= lod1Sq ? 1 : distSq <= lod2Sq ? 2 : 3;
     lodTiers[i] = lod;
 
-    let inside = true;
-    for (let p = 0; p < 6; p += 1) {
-      const [pa, pb, pc, pd] = [planes[p * 4]!, planes[p * 4 + 1]!, planes[p * 4 + 2]!, planes[p * 4 + 3]!];
-      if (pa * (pa >= 0 ? maxX : minX) + pb * (pb >= 0 ? maxY : minY) + pc * (pc >= 0 ? maxZ : minZ) + pd < 0) {
-        inside = false;
-        break;
-      }
-    }
-    if (!inside) { visibility[i] = 0; opacity[i] = 0; continue; }
+    if (!isAabbInsideFrustum(planes, minX, minY, minZ, maxX, maxY, maxZ)) { visibility[i] = 0; opacity[i] = 0; continue; }
 
     let isCutaway = false;
     if (autoCutaway) {
@@ -295,7 +302,8 @@ function cullCutawayAndPackTsReference(
     totalObjects: count, visibleDrawCount: visibleEntries.length, cutawayCount,
     groupCount: spansList.length / 3, workgroupCountX: 0,
     visibility, opacity, lodTiers, indirectDraws, groupSpans: new Uint32Array(spansList),
-    gpuIndirectBuffer: null, visibilityById: buildVisibilityMap(objects, visibility, opacity, lodTiers, options),
+    gpuIndirectBuffer: null, gpuCompactedIdsBuffer: null, warmPipelineHit: false, pooledBuffersReused: 0,
+    visibilityById: buildVisibilityMap(objects, visibility, opacity, lodTiers, options),
   };
 }
 
@@ -501,58 +509,89 @@ async function dispatchWebGpuComputeCullStrict(
   }
 
   const label = options.label ?? "studio-bg3d-gpu-visibility-cull";
+  const usePool = options.useDevicePool !== false;
   const U = HI_Z_INDIRECT_BUFFER_USAGE;
-  const upload = (data: ArrayBufferLike | ArrayBufferView, usage: number, suffix: string) => {
-    const size = data instanceof ArrayBuffer ? data.byteLength : data.byteLength;
-    const buf = device.createBuffer({ size, usage, label: `${label}-${suffix}` });
-    device.queue.writeBuffer(buf, 0, data);
-    return buf;
-  };
-  const gpuUniform = upload(uniformBuf, U.UNIFORM | U.COPY_DST, "uniforms");
-  const gpuInst = upload(instBuf, U.STORAGE | U.COPY_DST, "instances");
-  const gpuHiz = upload(hiz ? hiz.data : new Float32Array([1]), U.STORAGE | U.COPY_DST, "hiz");
-  const gpuHizMeta = upload(hiz ? hiz.mipMetaU32 : new Uint32Array([1, 1, 0, 0]), U.STORAGE | U.COPY_DST, "hiz-meta");
-  const gpuIndirect = upload(indirectBuf, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC, "indirect");
-  const gpuVisIds = device.createBuffer({ size: Math.max(4, count * 4), usage: U.STORAGE | U.COPY_SRC, label: `${label}-visible-ids` });
-  const gpuStats = device.createBuffer({ size: 32, usage: U.STORAGE | U.COPY_SRC, label: `${label}-stats` });
-  const tempBuffers = [gpuUniform, gpuInst, gpuHiz, gpuHizMeta, gpuVisIds, gpuStats];
+  const hizData = hiz ? hiz.data : new Float32Array([1]);
+  const hizMeta = hiz ? hiz.mipMetaU32 : new Uint32Array([1, 1, 0, 0]);
+  const visIdBytes = Math.max(4, count * 4);
+  const scope = createStudioWebGpuDispatchBufferScope(device, usePool, label);
 
   try {
-    const module = device.createShaderModule({ code: WGSL_HI_Z_FRUSTUM_CULL, label: `${label}-wgsl` });
-    const desc = { label: `${label}-pipeline`, layout: "auto" as const, compute: { module, entryPoint: "main" as const } };
-    const pipeline = device.createComputePipelineAsync ? await device.createComputePipelineAsync(desc) : device.createComputePipeline?.(desc) ?? null;
-    if (!pipeline) {
-      gpuIndirect.destroy();
-      return emptyFailureResult("webgpu-compute", "unavailable", "WebGPU Compute 파이프라인을 생성하지 못했습니다(자동 폴백 금지).", count);
-    }
+    const pipelineRes = await resolveStudioWebGpuComputePipeline(device, usePool, "studio-bg3d-hiz-frustum-cull", {
+      wgsl: WGSL_HI_Z_FRUSTUM_CULL, entryPoint: "main" as const, label: `${label}-pipeline`,
+    });
+    const storageRw = usePool ? U.STORAGE | U.COPY_DST | U.COPY_SRC : U.STORAGE | U.COPY_DST;
+    const gpuUniform = scope.temp(U.UNIFORM | U.COPY_DST, CULL_UNIFORM_BYTES, "uniforms");
+    const gpuInst = scope.temp(storageRw, instBuf.byteLength, "instances");
+    const gpuHiz = scope.temp(storageRw, hizData.byteLength, "hiz");
+    const gpuHizMeta = scope.temp(storageRw, hizMeta.byteLength, "hiz-meta");
+    const gpuIndirect = scope.persistentOutput(`${label}:indirect`, U.STORAGE | U.INDIRECT | U.COPY_DST | U.COPY_SRC, indirectBuf.byteLength, "indirect");
+    const gpuVisIds = scope.temp(usePool ? storageRw : U.STORAGE | U.COPY_SRC, visIdBytes, "visible-ids");
+    const gpuStats = scope.temp(usePool ? storageRw : U.STORAGE | U.COPY_DST | U.COPY_SRC, 32, "stats");
+
+    writeAlignedWebGpuBuffer(device.queue, gpuUniform, uniformBuf);
+    writeAlignedWebGpuBuffer(device.queue, gpuInst, instBuf);
+    writeAlignedWebGpuBuffer(device.queue, gpuHiz, hizData);
+    writeAlignedWebGpuBuffer(device.queue, gpuHizMeta, hizMeta);
+    writeAlignedWebGpuBuffer(device.queue, gpuIndirect, indirectBuf);
+    writeAlignedWebGpuBuffer(device.queue, gpuStats, ZERO_CULL_STATS_32B);
+
+    const bindEntries: readonly (readonly [GiGpuBufferLike, number])[] = [
+      [gpuUniform, CULL_UNIFORM_BYTES], [gpuInst, instBuf.byteLength], [gpuHiz, hizData.byteLength],
+      [gpuHizMeta, hizMeta.byteLength], [gpuIndirect, indirectBuf.byteLength], [gpuVisIds, visIdBytes], [gpuStats, 32],
+    ];
     const bindGroup = device.createBindGroup({
-      label: `${label}-bind-group`,
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [gpuUniform, gpuInst, gpuHiz, gpuHizMeta, gpuIndirect, gpuVisIds, gpuStats].map((buffer, binding) => ({
-        binding, resource: { buffer, offset: 0, size: buffer.size },
-      })),
+      label: `${label}-bind-group`, layout: pipelineRes.pipeline.getBindGroupLayout(0),
+      entries: bindEntries.map(([buffer, size], binding) => ({ binding, resource: { buffer, offset: 0, size } })),
     });
     const encoder = device.createCommandEncoder({ label: `${label}-encoder` });
     const pass = encoder.beginComputePass({ label: `${label}-pass` });
-    pass.setPipeline(pipeline);
-    pass.setBindGroup(0, bindGroup);
+    pass.setPipeline(pipelineRes.pipeline); pass.setBindGroup(0, bindGroup);
     if (workgroupCountX > 0) pass.dispatchWorkgroups(workgroupCountX, 1, 1);
     pass.end();
     device.queue.submit([encoder.finish({ label: `${label}-cmd` })]);
 
+    let finalIndirect = gpuIndirect, gpuCompactedIdsBuffer: GiGpuBufferLike | null = null;
+    let warmPipelineHit = pipelineRes.warmPipelineHit, pooledBuffersReused = scope.getReusedCount();
+    let finalIndirectDraws: Uint32Array = new Uint32Array(indirectBuf);
+    let visibleDrawCount: number = MAX_LOD_TIERS;
+
+    if (options.usePrefixSumCompaction) {
+      const flags = new Uint32Array(count), ids = new Uint32Array(count);
+      for (let i = 0; i < count; i += 1) {
+        const o = objects[i]!; ids[i] = (o.instanceId ?? i) >>> 0;
+        flags[i] = isAabbInsideFrustum(frustum.packedF32, o.boundsMin[0], o.boundsMin[1], o.boundsMin[2], o.boundsMax[0], o.boundsMax[1], o.boundsMax[2]) ? 1 : 0;
+      }
+      const leadTier = lodLevels[0];
+      const compactRes = await dispatchStudioBg3dPrefixSumCompactionWebGpu<GiGpuBufferLike>({
+        device: asPrefixSumDevice(device), visibilityFlags: flags, instanceIds: ids,
+        drawTemplate: { indexCount: leadTier?.indexCount ?? 36, firstIndex: leadTier?.firstIndex ?? 0, baseVertex: leadTier?.baseVertex ?? 0 },
+        readback: options.readbackCompacted === true, useDevicePool: usePool, label: `${label}:prefix-sum`,
+      });
+      if (compactRes.status !== "dispatched") {
+        scope.markFailed();
+        return emptyFailureResult("webgpu-compute", compactRes.status, compactRes.messageKo, count);
+      }
+      finalIndirect = compactRes.gpuIndirectArgsBuffer; gpuCompactedIdsBuffer = compactRes.gpuCompactedIdsBuffer;
+      warmPipelineHit = warmPipelineHit && compactRes.warmPipelineHit;
+      pooledBuffersReused += compactRes.pooledBuffersReused;
+      if (compactRes.indirectArgsU32) finalIndirectDraws = compactRes.indirectArgsU32;
+      if (compactRes.visibleCount !== null) visibleDrawCount = compactRes.visibleCount;
+    }
+
     return {
       backend: "webgpu-compute", wasmAddressBits: null, status: "ok", failureReasonKo: null,
-      totalObjects: count, visibleDrawCount: MAX_LOD_TIERS, cutawayCount: 0, groupCount: 1, workgroupCountX,
+      totalObjects: count, visibleDrawCount, cutawayCount: 0, groupCount: 1, workgroupCountX,
       visibility: new Uint8Array(0), opacity: new Float32Array(0), lodTiers: new Uint8Array(0),
-      indirectDraws: new Uint32Array(indirectBuf), groupSpans: new Uint32Array([0, 0, MAX_LOD_TIERS]),
-      gpuIndirectBuffer: gpuIndirect, visibilityById: new Map(),
+      indirectDraws: finalIndirectDraws, groupSpans: new Uint32Array([0, 0, MAX_LOD_TIERS]),
+      gpuIndirectBuffer: finalIndirect, gpuCompactedIdsBuffer, warmPipelineHit, pooledBuffersReused, visibilityById: new Map(),
     };
   } catch (error) {
-    gpuIndirect.destroy();
+    scope.markFailed();
     const detail = error instanceof Error ? error.message : String(error);
     return emptyFailureResult("webgpu-compute", "failed", `WebGPU Hi-Z/절두체 컬링 디스패치 실패(자동 폴백 금지): ${detail}`, count);
   } finally {
-    for (const buf of tempBuffers) buf.destroy();
+    scope.finish();
   }
 }
 
@@ -619,7 +658,8 @@ export class StudioBg3dGpuVisibilityCuller implements StudioBg3dVisibilityCuller
         totalObjects: objects.length, visibleDrawCount: res.visibleDrawCount, cutawayCount: res.cutawayCount,
         groupCount: res.groupCount, workgroupCountX: 0, visibility: res.visibility, opacity: res.opacity,
         lodTiers: res.lodTiers, indirectDraws: res.indirectDraws, groupSpans: res.groupSpans,
-        gpuIndirectBuffer: null, visibilityById: buildVisibilityMap(objects, res.visibility, res.opacity, res.lodTiers, options),
+        gpuIndirectBuffer: null, gpuCompactedIdsBuffer: null, warmPipelineHit: false, pooledBuffersReused: 0,
+        visibilityById: buildVisibilityMap(objects, res.visibility, res.opacity, res.lodTiers, options),
       };
     }
     return cullCutawayAndPackTsReference(objects, packed.boundsAndNormals, packed.rolesAndGroups, packed.drawTemplates, options);
@@ -689,6 +729,21 @@ export class StudioBg3dGpuVisibilityCuller implements StudioBg3dVisibilityCuller
 
   public cullSkpInstancedSceneAsync(scene: StudioBg3dSkpInstancedScene, options: StudioBg3dVisibilityCullOptions): Promise<StudioBg3dVisibilityCullResult> {
     return this.cullAsync(extractStudioBg3dSkpVisibilityObjects(scene), options);
+  }
+
+  public compactVisibleStreamCpu(visibilityFlags: Uint8Array | Uint32Array, instanceIds: Uint32Array, drawTemplate: StudioBg3dPrefixSumDrawTemplate): StudioBg3dPrefixSumCompactionCpuResult {
+    return runStudioBg3dPrefixSumCompactionCpu({ visibilityFlags, instanceIds, drawTemplate });
+  }
+
+  public compactVisibleStreamWebGpu(
+    device: GiGpuDeviceLike | StudioBg3dPrefixSumDeviceLike<GiGpuBufferLike> | null | undefined,
+    visibilityFlags: Uint8Array | Uint32Array, instanceIds: Uint32Array, drawTemplate: StudioBg3dPrefixSumDrawTemplate,
+    options: { readonly readback?: boolean; readonly useDevicePool?: boolean; readonly label?: string } = {},
+  ): Promise<StudioBg3dPrefixSumCompactionWebGpuResult<GiGpuBufferLike>> {
+    return dispatchStudioBg3dPrefixSumCompactionWebGpu<GiGpuBufferLike>({
+      device: device ? asPrefixSumDevice(device) : null, visibilityFlags, instanceIds, drawTemplate,
+      readback: options.readback, useDevicePool: options.useDevicePool, label: options.label,
+    });
   }
 }
 

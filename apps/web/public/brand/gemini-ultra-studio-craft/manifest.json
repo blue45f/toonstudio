@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "createdOn": "2026-12-22",
+  "generator": "Gemini Ultra Web App (5x) + Antigravity image-generator (3x, $0 included)",
+  "totalBytes": 807826,
+  "assets": [
+    {
+      "id": "craft-3d-poser-rig",
+      "file": "craft-3d-poser-rig.webp",
+      "src": "/brand/gemini-ultra-studio-craft/craft-3d-poser-rig.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 94062,
+      "sha256": "1a5fa96eda1425de6a47f31a8b5bc95aaaac0cf52b772e429c79ac136d9b8939",
+      "generator": "Antigravity image-generator (Nano Banana, $0 included)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "craft-lift3d-maquette",
+      "file": "craft-lift3d-maquette.webp",
+      "src": "/brand/gemini-ultra-studio-craft/craft-lift3d-maquette.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 93114,
+      "sha256": "f441b326c93db678326007ba6c28b23330795f6f46519f859799dff407feeafe",
+      "generator": "Gemini Ultra Web App (이미지 생성하기)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "craft-spatial-depth-scroll",
+      "file": "craft-spatial-depth-scroll.webp",
+      "src": "/brand/gemini-ultra-studio-craft/craft-spatial-depth-scroll.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 87568,
+      "sha256": "8f6fb9938ccb21da0e687004407201e4af7fec2dc2708f23674fca029503bf1b",
+      "generator": "Antigravity image-generator (Nano Banana, $0 included)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "craft-cmyk-print-bleed",
+      "file": "craft-cmyk-print-bleed.webp",
+      "src": "/brand/gemini-ultra-studio-craft/craft-cmyk-print-bleed.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 114476,
+      "sha256": "5457cd978cb649785a92396702db20caa59cab3a5750924988efb825b96eef8f",
+      "generator": "Antigravity image-generator (Nano Banana, $0 included)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "craft-local-ai-workbench",
+      "file": "craft-local-ai-workbench.webp",
+      "src": "/brand/gemini-ultra-studio-craft/craft-local-ai-workbench.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 108806,
+      "sha256": "c7019ceba2cde3fb3c923b013f6cabe0f1457c38bd63678ba2be5297e908850e",
+      "generator": "Gemini Ultra Web App (이미지 생성하기)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "craft-mcp-automation-loom",
+      "file": "craft-mcp-automation-loom.webp",
+      "src": "/brand/gemini-ultra-studio-craft/craft-mcp-automation-loom.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 108552,
+      "sha256": "4a1ae8907e88a78ad20384336b17d3384b6d855bdb0af66e6a860f8678fe9c45",
+      "generator": "Gemini Ultra Web App (이미지 생성하기)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "craft-multidevice-pen-display",
+      "file": "craft-multidevice-pen-display.webp",
+      "src": "/brand/gemini-ultra-studio-craft/craft-multidevice-pen-display.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 88318,
+      "sha256": "f7df85c204c880713c939d2ce3bd0c1db5f918b61be3031a5dfe4a7e23ed7ace",
+      "generator": "Gemini Ultra Web App (이미지 생성하기)",
+      "generatedArtwork": true
+    },
+    {
+      "id": "craft-market-fit-atelier",
+      "file": "craft-market-fit-atelier.webp",
+      "src": "/brand/gemini-ultra-studio-craft/craft-market-fit-atelier.webp",
+      "width": 960,
+      "height": 540,
+      "bytes": 112930,
+      "sha256": "db78b00532d5f1247ec928949cddbcd1455ea2c971f9319011fc7cd1fc811d34",
+      "generator": "Gemini Ultra Web App (이미지 생성하기)",
+      "generatedArtwork": true
+    }
+  ]
+}

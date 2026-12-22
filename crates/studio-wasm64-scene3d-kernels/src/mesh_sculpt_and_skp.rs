@@ -8,6 +8,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::simd_math::{sculpt_dist_sq_4, sculpt_falloff_from_dist_sq_4, vec3_len_4_f32};
 use crate::{sqrt_f32, Scene3dKernelError};
 
 /// SKP 중복 삼각형 해시 버킷 최대 체인 길이 (초과 시 부분 변경 없이 `skipped = true` 반환).
@@ -391,83 +392,122 @@ pub fn sculpt_deform_symmetric_f32(
         let cx = pass.center[0];
         let cy = pass.center[1];
         let cz = pass.center[2];
-        for v in 0..vertex_count {
-            let base = v * 3;
-            let px = positions[base];
-            let py = positions[base + 1];
-            let pz = positions[base + 2];
-            let dx = px - cx;
-            let dy = py - cy;
-            let dz = pz - cz;
-            let dist_sq = dx * dx + dy * dy + dz * dz;
-            if dist_sq >= radius_sq {
-                continue;
+        let mut v = 0usize;
+        while v < vertex_count {
+            let block_end = (v + 4).min(vertex_count);
+            let mut falloff_block = [0.0f32; 4];
+            let mut dist_sq_block = [f32::INFINITY; 4];
+            if v + 4 <= vertex_count {
+                let b0 = v * 3;
+                let d2 = sculpt_dist_sq_4(
+                    [positions[b0], positions[b0 + 3], positions[b0 + 6], positions[b0 + 9]],
+                    [positions[b0 + 1], positions[b0 + 4], positions[b0 + 7], positions[b0 + 10]],
+                    [positions[b0 + 2], positions[b0 + 5], positions[b0 + 8], positions[b0 + 11]],
+                    pass.center,
+                );
+                if d2[0] >= radius_sq
+                    && d2[1] >= radius_sq
+                    && d2[2] >= radius_sq
+                    && d2[3] >= radius_sq
+                {
+                    v += 4;
+                    continue;
+                }
+                dist_sq_block = d2;
+                falloff_block = sculpt_falloff_from_dist_sq_4(d2, inv_radius);
+            } else {
+                for lane in 0..(block_end - v) {
+                    let b = (v + lane) * 3;
+                    let dx = positions[b] - cx;
+                    let dy = positions[b + 1] - cy;
+                    let dz = positions[b + 2] - cz;
+                    let d2 = dx * dx + dy * dy + dz * dz;
+                    dist_sq_block[lane] = d2;
+                    if d2 < radius_sq {
+                        let t = 1.0 - sqrt_f32(d2) * inv_radius;
+                        falloff_block[lane] = t * t * (3.0 - 2.0 * t);
+                    }
+                }
             }
-            let t = 1.0 - sqrt_f32(dist_sq) * inv_radius;
-            let falloff = t * t * (3.0 - 2.0 * t);
-            let weight = falloff * strength;
-            if weight.abs() <= 1e-8 {
-                continue;
-            }
-            match params.mode {
-                SculptDeformMode::Grab => {
-                    positions[base] = px + pass.delta[0] * weight;
-                    positions[base + 1] = py + pass.delta[1] * weight;
-                    positions[base + 2] = pz + pass.delta[2] * weight;
+            for lane in 0..(block_end - v) {
+                if dist_sq_block[lane] >= radius_sq {
+                    continue;
                 }
-                SculptDeformMode::Inflate => {
-                    let dir = if let Some(n) = normals {
-                        normalize3_or([n[base], n[base + 1], n[base + 2]], pass.normal)
-                    } else {
-                        normalize3_or([dx, dy, dz], pass.normal)
-                    };
-                    positions[base] = px + dir[0] * weight;
-                    positions[base + 1] = py + dir[1] * weight;
-                    positions[base + 2] = pz + dir[2] * weight;
+                let vi = v + lane;
+                let base = vi * 3;
+                let px = positions[base];
+                let py = positions[base + 1];
+                let pz = positions[base + 2];
+                let dx = px - cx;
+                let dy = py - cy;
+                let dz = pz - cz;
+                let weight = falloff_block[lane] * strength;
+                if weight.abs() <= 1e-8 {
+                    continue;
                 }
-                SculptDeformMode::Flatten => {
-                    let factor = weight.clamp(0.0, 1.0);
-                    let signed_dist =
-                        dx * pass.normal[0] + dy * pass.normal[1] + dz * pass.normal[2];
-                    positions[base] = px - pass.normal[0] * signed_dist * factor;
-                    positions[base + 1] = py - pass.normal[1] * signed_dist * factor;
-                    positions[base + 2] = pz - pass.normal[2] * signed_dist * factor;
-                }
-                SculptDeformMode::Pinch => {
-                    let factor = weight.clamp(-1.0, 1.0);
-                    positions[base] = px - dx * factor;
-                    positions[base + 1] = py - dy * factor;
-                    positions[base + 2] = pz - dz * factor;
-                }
-                SculptDeformMode::Smooth => {
-                    let factor = weight.clamp(0.0, 1.0);
-                    if let (Some(offsets), Some(neighbors)) = (csr_offsets, csr_neighbors) {
-                        if offsets.len() == vertex_count + 1 {
-                            let start = offsets[v] as usize;
-                            let end = (offsets[v + 1] as usize).min(neighbors.len());
-                            if start < end {
-                                let mut sx = 0.0f32;
-                                let mut sy = 0.0f32;
-                                let mut sz = 0.0f32;
-                                let mut valid = 0u32;
-                                for &nbr in &neighbors[start..end] {
-                                    let ni = nbr as usize;
-                                    if ni < vertex_count {
-                                        let nb = ni * 3;
-                                        sx += positions[nb];
-                                        sy += positions[nb + 1];
-                                        sz += positions[nb + 2];
-                                        valid += 1;
+                match params.mode {
+                    SculptDeformMode::Grab => {
+                        positions[base] = px + pass.delta[0] * weight;
+                        positions[base + 1] = py + pass.delta[1] * weight;
+                        positions[base + 2] = pz + pass.delta[2] * weight;
+                    }
+                    SculptDeformMode::Inflate => {
+                        let dir = if let Some(n) = normals {
+                            normalize3_or([n[base], n[base + 1], n[base + 2]], pass.normal)
+                        } else {
+                            normalize3_or([dx, dy, dz], pass.normal)
+                        };
+                        positions[base] = px + dir[0] * weight;
+                        positions[base + 1] = py + dir[1] * weight;
+                        positions[base + 2] = pz + dir[2] * weight;
+                    }
+                    SculptDeformMode::Flatten => {
+                        let factor = weight.clamp(0.0, 1.0);
+                        let signed_dist =
+                            dx * pass.normal[0] + dy * pass.normal[1] + dz * pass.normal[2];
+                        positions[base] = px - pass.normal[0] * signed_dist * factor;
+                        positions[base + 1] = py - pass.normal[1] * signed_dist * factor;
+                        positions[base + 2] = pz - pass.normal[2] * signed_dist * factor;
+                    }
+                    SculptDeformMode::Pinch => {
+                        let factor = weight.clamp(-1.0, 1.0);
+                        positions[base] = px - dx * factor;
+                        positions[base + 1] = py - dy * factor;
+                        positions[base + 2] = pz - dz * factor;
+                    }
+                    SculptDeformMode::Smooth => {
+                        let factor = weight.clamp(0.0, 1.0);
+                        let mut smoothed = false;
+                        if let (Some(offsets), Some(neighbors)) = (csr_offsets, csr_neighbors) {
+                            if offsets.len() == vertex_count + 1 {
+                                smoothed = true;
+                                let start = offsets[vi] as usize;
+                                let end = (offsets[vi + 1] as usize).min(neighbors.len());
+                                if start < end {
+                                    let mut sx = 0.0f32;
+                                    let mut sy = 0.0f32;
+                                    let mut sz = 0.0f32;
+                                    let mut valid = 0u32;
+                                    for &nbr in &neighbors[start..end] {
+                                        let ni = nbr as usize;
+                                        if ni < vertex_count {
+                                            let nb = ni * 3;
+                                            sx += positions[nb];
+                                            sy += positions[nb + 1];
+                                            sz += positions[nb + 2];
+                                            valid += 1;
+                                        }
+                                    }
+                                    if valid > 0 {
+                                        let inv = 1.0 / (valid as f32);
+                                        positions[base] = px + (sx * inv - px) * factor;
+                                        positions[base + 1] = py + (sy * inv - py) * factor;
+                                        positions[base + 2] = pz + (sz * inv - pz) * factor;
                                     }
                                 }
-                                if valid > 0 {
-                                    let inv = 1.0 / (valid as f32);
-                                    positions[base] = px + (sx * inv - px) * factor;
-                                    positions[base + 1] = py + (sy * inv - py) * factor;
-                                    positions[base + 2] = pz + (sz * inv - pz) * factor;
-                                }
                             }
-                        } else {
+                        }
+                        if !smoothed {
                             let signed_dist =
                                 dx * pass.normal[0] + dy * pass.normal[1] + dz * pass.normal[2];
                             positions[base] = px - pass.normal[0] * signed_dist * (factor * 0.5);
@@ -476,16 +516,11 @@ pub fn sculpt_deform_symmetric_f32(
                             positions[base + 2] =
                                 pz - pass.normal[2] * signed_dist * (factor * 0.5);
                         }
-                    } else {
-                        let signed_dist =
-                            dx * pass.normal[0] + dy * pass.normal[1] + dz * pass.normal[2];
-                        positions[base] = px - pass.normal[0] * signed_dist * (factor * 0.5);
-                        positions[base + 1] = py - pass.normal[1] * signed_dist * (factor * 0.5);
-                        positions[base + 2] = pz - pass.normal[2] * signed_dist * (factor * 0.5);
                     }
                 }
+                modified_hits += 1;
             }
-            modified_hits += 1;
+            v = block_end;
         }
     }
 
@@ -538,7 +573,30 @@ pub fn recompute_area_weighted_normals_f32(
         out_normals[cb + 2] += nz;
     }
 
-    for n in out_normals.as_chunks_mut::<3>().0 {
+    // 4정점 동시 f32x4 SIMD128 법선 정규화
+    let simd_blocks = vertex_count / 4;
+    for b in 0..simd_blocks {
+        let o = b * 12;
+        let lens = vec3_len_4_f32(
+            [out_normals[o], out_normals[o + 3], out_normals[o + 6], out_normals[o + 9]],
+            [out_normals[o + 1], out_normals[o + 4], out_normals[o + 7], out_normals[o + 10]],
+            [out_normals[o + 2], out_normals[o + 5], out_normals[o + 8], out_normals[o + 11]],
+        );
+        for (lane, &len) in lens.iter().enumerate() {
+            let k = o + lane * 3;
+            if len > 1e-6 && len.is_finite() {
+                let inv = 1.0 / len;
+                out_normals[k] *= inv;
+                out_normals[k + 1] *= inv;
+                out_normals[k + 2] *= inv;
+            } else {
+                out_normals[k] = 0.0;
+                out_normals[k + 1] = 1.0;
+                out_normals[k + 2] = 0.0;
+            }
+        }
+    }
+    for n in out_normals[simd_blocks * 12..].as_chunks_mut::<3>().0 {
         let unit = normalize3_or([n[0], n[1], n[2]], [0.0, 1.0, 0.0]);
         n[0] = unit[0];
         n[1] = unit[1];

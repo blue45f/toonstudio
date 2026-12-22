@@ -231,6 +231,55 @@ export function recomputeSculptNormals(
   for (let v = 0; v < mesh.vertexCount; v += 1) normalizeInPlace(normals, v * 3);
 }
 
+/**
+ * 순수 콜백 주입형 고속 법선 가속기 시그니처.
+ * 호출부가 WASM64(`kernel.recomputeAreaWeightedNormals` 등)를 주입해
+ * `studio-sculpt-mesh.ts`의 결정성·무외부의존 경계를 유지한 채 법선을 가속 계산한다.
+ */
+export type SculptNormalsFastAccelerator = (
+  positions: Float32Array,
+  indices: Uint32Array,
+) => Float32Array | null;
+
+/**
+ * 선택적 외부 가속기(`accelerator`)를 주입해 법선을 재계산한다.
+ * - `mesh.normals`가 `Float32Array`이고 가속기가 동일 길이의 유한 법선 배열을 반환하면 제자리 반영 후 `true`.
+ * - `Float64Array` 출력·미주입·길이 불일치·비유한 값·예외 시 기본 `recomputeSculptNormals`로 폴백 후 `false`.
+ */
+export function recomputeSculptNormalsFast(
+  mesh: Omit<SculptMesh, "normals"> & { readonly normals: Float32Array | Float64Array },
+  accelerator?: SculptNormalsFastAccelerator | null,
+): boolean {
+  if (
+    accelerator
+    && mesh.normals instanceof Float32Array
+    && mesh.vertexCount > 0
+    && mesh.positions.length === mesh.vertexCount * 3
+    && mesh.indices.length === mesh.triangleCount * 3
+  ) {
+    try {
+      const computed = accelerator(mesh.positions, mesh.indices);
+      if (computed && computed.length === mesh.normals.length) {
+        let allFinite = true;
+        for (let i = 0; i < computed.length; i += 1) {
+          if (!Number.isFinite(computed[i])) {
+            allFinite = false;
+            break;
+          }
+        }
+        if (allFinite) {
+          mesh.normals.set(computed);
+          return true;
+        }
+      }
+    } catch {
+      // 가속기 실패 시 결정적 기본 경로로 폴백한다.
+    }
+  }
+  recomputeSculptNormals(mesh);
+  return false;
+}
+
 function accumulateTriangleNormal(mesh: SculptMesh, t: number, vertex: number): void {
   const { positions, normals, indices } = mesh;
   const ia = indices[t * 3] * 3;

@@ -240,11 +240,27 @@ export interface Scene3dStitchHaloTileInput {
   readonly dstY: number;
 }
 
+export interface Scene3dWasmRawAccess {
+  readonly memory: WebAssembly.Memory;
+  readonly exports: WebAssembly.Exports;
+  readonly memory64Active: boolean;
+  readonly extCapabilities: number;
+  readonly nullPtr: number | bigint;
+  readonly toUsize: (n: number) => number | bigint;
+  readonly toOffset: (ptr: number | bigint) => number;
+  readonly alloc: (bytes: number, align?: number) => number | bigint;
+  readonly free: (ptr: number | bigint, bytes: number, align?: number) => void;
+  readonly allocSlab: (bytes: number, align?: number) => number | bigint;
+  readonly resetSlab: () => number;
+  readonly isDisposed: () => boolean;
+}
+
 export interface Scene3dWasmKernel {
   readonly backend: Scene3dWasmBackend;
   readonly addressBits: 64 | 32;
   readonly memory64Active: boolean;
   readonly getMetadata: () => Scene3dWasmKernelMetadata;
+  readonly getRawAccess: () => Scene3dWasmRawAccess;
   readonly getSlabUsedBytes: () => number;
   readonly resetSlabArena: () => number;
   readonly skpDedupOrientedTriangles: (
@@ -472,9 +488,22 @@ export async function loadScene3dWasmKernelFromBytes(
     wasmByteLength: bytes.byteLength, resolvedUrl: options.resolvedUrl ?? null,
   });
 
+  const extCapabilities = typeof ex.wasm_scene3d_kernels_ext_capabilities === "function"
+    ? Number((ex.wasm_scene3d_kernels_ext_capabilities as RawWasmFn)())
+    : 0;
+  const rawAccess: Scene3dWasmRawAccess = Object.freeze({
+    memory, exports: ex, memory64Active, extCapabilities, nullPtr, toUsize, toOffset: toOff,
+    alloc: (bytesLen: number, align = 16) => rawAlloc(toUsize(bytesLen), toUsize(Math.max(16, align))) as WasmPtr,
+    free: (ptr: WasmPtr, bytesLen: number, align = 16) => { rawFree(ptr, toUsize(bytesLen), toUsize(Math.max(16, align))); },
+    allocSlab: (bytesLen: number, align = 16) => rawAllocSlab(bytesLen >>> 0, Math.max(16, align) >>> 0) as WasmPtr,
+    resetSlab: () => Number(rawResetSlab()),
+    isDisposed: () => disposed,
+  });
+
   const kernel: Scene3dWasmKernel = {
     backend: metadata.backend, addressBits: metadata.addressBits, memory64Active,
     getMetadata: () => metadata,
+    getRawAccess: () => rawAccess,
     getSlabUsedBytes: () => Number(rawSlabUsed()),
     resetSlabArena: () => Number(rawResetSlab()),
 

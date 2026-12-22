@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { disposeStudioWebGpuDevicePool } from "../scene-3d/core-runtime/studio-webgpu-compute-device-pool";
 import {
   loadScene3dWasmKernelFromBytes,
   resetScene3dWasmKernelCache,
@@ -115,6 +116,7 @@ function createMockVrmGpuDevice(options: { readonly failPipeline?: boolean } = {
   const dispatches: Array<readonly [number, number, number]> = [];
   let entryPointSeen: string | null = null;
   let submits = 0;
+  let pipelineCreates = 0;
 
   const device: VrmComputeGpuDeviceLike = {
     queue: {
@@ -132,6 +134,7 @@ function createMockVrmGpuDevice(options: { readonly failPipeline?: boolean } = {
       };
     },
     async createComputePipelineAsync(desc) {
+      pipelineCreates += 1;
       entryPointSeen = desc.compute.entryPoint;
       if (options.failPipeline) throw new Error("mock vrm compute error");
       return {
@@ -154,7 +157,7 @@ function createMockVrmGpuDevice(options: { readonly failPipeline?: boolean } = {
       };
     },
   };
-  return { device, buffers, dispatches, getEntryPoint: () => entryPointSeen, getSubmits: () => submits };
+  return { device, buffers, dispatches, getEntryPoint: () => entryPointSeen, getSubmits: () => submits, getPipelineCreates: () => pipelineCreates };
 }
 
 describe("VRM WebGPU Compute 희소 모프 + 4-bone LBS/DQS 스키닝 및 WASM64 SIMD128 브리지", () => {
@@ -317,5 +320,55 @@ describe("VRM WebGPU Compute 희소 모프 + 4-bone LBS/DQS 스키닝 및 WASM64
     console.info(
       `[BENCH][vrm-sparse-morph] 8192v×100t(32active) wasm64-simd=${wasmMs.toFixed(2)}ms js=${jsMs.toFixed(2)}ms speedup=${(jsMs / Math.max(0.01, wasmMs)).toFixed(2)}x maxErr=${maxErr.toExponential(2)}`,
     );
+  });
+
+  it("5. 영속 디바이스 풀 웜 프레임에서 VRM 스키닝·모프 createPipeline=0, createBuffer=0 및 안전한 자원 정리를 검증한다", async () => {
+    const fixture = buildMorphSkinFixture(257, 40, 18);
+    const mock = createMockVrmGpuDevice();
+
+    const frame1 = await dispatchVrmSkinMorphCompute({
+      ...fixture,
+      skinMode: "dqs",
+      requestedBackend: "webgpu-compute",
+      device: mock.device,
+    });
+    expect(frame1.status).toBe("ok");
+    expect(frame1.warmPipelineHit).toBe(false);
+    expect(frame1.pooledBuffersReused).toBe(0);
+    expect(mock.getPipelineCreates()).toBe(1);
+    const bufsAfterFrame1 = mock.buffers.length;
+    expect(bufsAfterFrame1).toBe(8);
+
+    const frame2 = await dispatchVrmSkinMorphCompute({
+      ...fixture,
+      skinMode: "lbs",
+      requestedBackend: "webgpu-compute",
+      device: mock.device,
+    });
+    expect(frame2.status).toBe("ok");
+    expect(frame2.warmPipelineHit).toBe(true);
+    expect(frame2.pooledBuffersReused).toBe(8);
+    expect(frame2.gpuOutputBuffer).toBe(frame1.gpuOutputBuffer);
+    expect(mock.getPipelineCreates()).toBe(1);
+    expect(mock.buffers.length - bufsAfterFrame1).toBe(0);
+
+    disposeStudioWebGpuDevicePool(mock.device);
+    expect(mock.buffers.every((b) => b.destroyed)).toBe(true);
+
+    // useDevicePool=false 경로는 임시 버퍼 7개를 즉시 파괴하고 호출자 소유 출력 버퍼를 반환한다
+    const unpooledMock = createMockVrmGpuDevice();
+    const unpooled = await dispatchVrmSkinMorphCompute({
+      ...fixture,
+      skinMode: "dqs",
+      requestedBackend: "webgpu-compute",
+      device: unpooledMock.device,
+      useDevicePool: false,
+    });
+    expect(unpooled.status).toBe("ok");
+    expect(unpooled.warmPipelineHit).toBe(false);
+    expect(unpooled.pooledBuffersReused).toBe(0);
+    expect(unpooledMock.buffers.filter((b) => b.destroyed)).toHaveLength(7);
+    unpooled.gpuOutputBuffer?.destroy();
+    expect(unpooledMock.buffers.every((b) => b.destroyed)).toBe(true);
   });
 });

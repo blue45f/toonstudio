@@ -39,6 +39,7 @@ import { MultiActorPhysicsCompositorPanel } from "./MultiActorPhysicsCompositorP
 import type { LightingMoodId } from "./multi-actor-stage-types";
 import type { MultiHandGripPresetId } from "../bg3d/studio-head-guide-and-hand-sync";
 import { StudioPoserBootNotice } from "./StudioPoserBootNotice";
+import { PoserLightingVisualStrip } from "./PoserLightingVisualStrip";
 import { StudioPoserStoryboardStagingBar } from "./StudioPoserStoryboardStagingBar";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 
@@ -390,6 +391,14 @@ export function StudioPoserPage(): ReactElement {
             </button>
           </div>
         </header>
+
+        <PoserLightingVisualStrip
+          activeLensMm={activeLens.lensMm}
+          activeSolverLabel={pickLang(activeSolver.shortKo, activeSolver.shortEn)}
+          lightingMoodId={lightingMoodRequest.moodId}
+          onSelectLightingMood={(moodId) =>
+            setLightingMoodRequest((prev) => ({ moodId, nonce: prev.nonce + 1 }))}
+        />
 
         {workbenchOpen ? (
           <aside

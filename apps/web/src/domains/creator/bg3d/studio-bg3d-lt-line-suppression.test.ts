@@ -1,5 +1,15 @@
-import { describe, expect, it } from "vitest";
+/// <reference types="node" />
 
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import {
+  loadScene3dWasmKernelFromBytes,
+  resetScene3dWasmKernelCache,
+  SCENE3D_WASM64_URL,
+  type Scene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import {
   STUDIO_BG3D_LT_OUTLINE_BAND_PX,
   STUDIO_BG3D_LT_OUTLINE_BAND_WEIGHTS,
@@ -114,5 +124,113 @@ describe("번짐 가중치 표", () => {
     );
     expect([...STUDIO_BG3D_LT_OUTLINE_BAND_WEIGHTS]).toEqual(derived);
     expect([...STUDIO_BG3D_LT_OUTLINE_BAND_WEIGHTS]).toEqual([...BAND_WEIGHT]);
+  });
+});
+
+function readWasm64Bytes(): Uint8Array {
+  const binaryPath = path.join(
+    path.resolve(process.cwd()),
+    "apps/web/public/wasm/studio-wasm64-scene3d-kernels-memory64.wasm"
+  );
+  expect(existsSync(binaryPath)).toBe(true);
+  const raw = readFileSync(binaryPath);
+  return new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+}
+
+function wrapExportCounter(
+  kernel: Scene3dWasmKernel,
+  exportName: string
+): { readonly kernel: Scene3dWasmKernel; readonly getCalls: () => number } {
+  const baseRaw = kernel.getRawAccess();
+  const originalFn = baseRaw.exports[exportName];
+  if (typeof originalFn !== "function") {
+    throw new Error(`Missing WASM export: ${exportName}`);
+  }
+  let calls = 0;
+  const wrappedExports: WebAssembly.Exports = {
+    ...baseRaw.exports,
+    [exportName]: (...args: readonly unknown[]) => {
+      calls += 1;
+      return Reflect.apply(originalFn, undefined, args);
+    },
+  };
+  const wrappedRaw = { ...baseRaw, exports: wrappedExports };
+  return {
+    kernel: { ...kernel, getRawAccess: () => wrappedRaw },
+    getCalls: () => calls,
+  };
+}
+
+describe("buildStudioBg3dLtOutlineProximity WASM64 SIMD128 byte-exact parity", () => {
+  let kernel64: Scene3dWasmKernel;
+
+  beforeAll(async () => {
+    kernel64 = await loadScene3dWasmKernelFromBytes(readWasm64Bytes(), {
+      expectMemory64: true,
+      resolvedUrl: SCENE3D_WASM64_URL,
+    });
+  });
+
+  afterEach(() => {
+    resetScene3dWasmKernelCache(null);
+  });
+
+  afterAll(() => {
+    resetScene3dWasmKernelCache(null);
+    kernel64.dispose();
+  });
+
+  it("matches TS reference byte-for-byte (0/255 diff) across corners, sparse/dense maps, and subarrays", () => {
+    const counter = wrapExportCounter(kernel64, "wasm_scene3d_build_lt_outline_proximity");
+    const cases: readonly { readonly width: number; readonly height: number; readonly evidence: Uint8ClampedArray }[] = [
+      { width: 1, height: 1, evidence: new Uint8ClampedArray([255]) },
+      { width: 7, height: 1, evidence: evidenceAt(7, 1, [[0, 0, 255], [6, 0, 127]]) },
+      { width: 1, height: 7, evidence: evidenceAt(1, 7, [[0, 0, 200], [0, 5, 255]]) },
+      { width: 8, height: 8, evidence: evidenceAt(8, 8, [[0, 0, 255], [7, 0, 180], [0, 7, 90], [7, 7, 255]]) },
+      { width: 13, height: 13, evidence: new Uint8ClampedArray(169).fill(0) },
+      { width: 11, height: 9, evidence: new Uint8ClampedArray(99).fill(255) },
+      (() => {
+        const w = 64;
+        const h = 48;
+        const backing = new Uint8ClampedArray(w * h + 13);
+        const sub = backing.subarray(13);
+        let state = 0x243f_6a88;
+        for (let i = 0; i < sub.length; i += 1) {
+          state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+          sub[i] = (state & 7) === 0 ? (state >>> 24) & 255 : 0;
+        }
+        return { width: w, height: h, evidence: sub };
+      })(),
+    ];
+
+    for (const testCase of cases) {
+      const snapshot = testCase.evidence.slice();
+      resetScene3dWasmKernelCache(null);
+      const tsOut = buildStudioBg3dLtOutlineProximity(testCase.evidence, testCase.width, testCase.height);
+
+      resetScene3dWasmKernelCache(counter.kernel);
+      const defaultOut = buildStudioBg3dLtOutlineProximity(testCase.evidence, testCase.width, testCase.height);
+      expect(defaultOut).toEqual(tsOut);
+      const callsBeforePrefer = counter.getCalls();
+
+      const wasmOut = buildStudioBg3dLtOutlineProximity(testCase.evidence, testCase.width, testCase.height, {
+        preferWasm: true,
+      });
+
+      expect(counter.getCalls()).toBe(callsBeforePrefer + 1);
+      expect(wasmOut).toEqual(tsOut);
+      expect(wasmOut).not.toBe(testCase.evidence);
+      expect(testCase.evidence).toEqual(snapshot);
+    }
+
+    expect(counter.getCalls()).toBe(cases.length);
+    expect(kernel64.getSlabUsedBytes()).toBe(0);
+  });
+
+  it("preserves fail-closed length validation when WASM64 is active", () => {
+    resetScene3dWasmKernelCache(kernel64);
+    expect(() => buildStudioBg3dLtOutlineProximity(new Uint8ClampedArray(5), 3, 2, { preferWasm: true })).toThrow(
+      RangeError
+    );
   });
 });

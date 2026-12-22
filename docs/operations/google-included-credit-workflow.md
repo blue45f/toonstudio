@@ -171,4 +171,10 @@ API 모델 지원과 가격은 Flow 웹의 모델 목록과 따로 확인한다.
     - **Flow Music (`0` cr 유지):** `MEMBER` 로그인 세션을 재확인하고 유료 업그레이드·충전 클릭 없이 기수록 `-14 LUFS` 실음원(`flow-cues`, `flow-vocal-ost`, `flow-stingers`, `flow-radio`, `flow-social-hooks`)을 스튜디오 시청각 오디션 덱에 재활용 배선했다.
     - **Gemini Ultra 웹 앱 (`gemini.google.com/app`):** `동영상 만들기` 1회 점검 후 중단하고, 정상 동작한 `이미지 생성하기` 6종 + `image-generator` 2종으로 스튜디오 시청각 연출 레퍼런스 8종(`gemini-ultra-audiovisual/`, `812.4 KiB`)을 완성했다.
     - **NotebookLM (`ULTRA`):** 신규 스튜디오 시청각 노트북 3종의 인포그래픽 3종(`notebooklm-studio-av/`, `219.2 KiB`)과 Wave 6에서 생성 중이던 `crdt-collab` 6번째 학습 만화 표지(`67.6 KiB`)를 다운로드·수록했다(신규 노트북 3종의 한국어 오디오 오버뷰는 수확 시점 `생성 중` 상태로 기록만 남기고 미수록).
+  - **2026-12-22 Wave 8 (3D·공간·AI·툴체인·마켓·협업·학습 24개 화면 시각화 및 NotebookLM 심층 오디오 6편 확장, `$0` 추가 과금):**
+    - **Google Flow (`Nano Banana 3`, `0 cr`):** 유료 충전 클릭 없이 `0 cr` `Nano Banana 3`로 24개 화면용 전용 히어로 18/18종 전량을 직접 생성·육안 검수해 `atelier-page-heroes/`를 누적 `59종`으로 확장했다(`labs.google/fx/tools/whisk`는 `flow.google.com/?from=whisk` 리다이렉트 확인).
+    - **NotebookLM (`ULTRA`):** Wave 7 야간 완료 오디오 3편과 신규 3개 노트북(`studio-3d-poser-lift3d`, `studio-mcp-print-preflight`, `studio-market-fit-collab`)의 심층 오디오 3편을 합쳐 한국어 오디오 브리핑 6편(`-16 LUFS`, 누적 `12편`), 인포그래픽 2종(누적 `11종`), 슬라이드 표지 3종(누적 만화·슬라이드 `11종`)을 전량 수확·수록했다.
+    - **Gemini Ultra 웹 앱 (`gemini.google.com/app`):** `음악 만들기`(`♪ 음악`)는 180초 대기 및 사이드바 재조회 모두 오디오 출력 미생성 상태로 확인해 중단했고, `동영상 만들기` 1회 점검 역시 타임아웃으로 중단했다. 정상 동작한 `이미지 생성하기` 5종 + `image-generator` 3종으로 스튜디오 공예·디렉팅 원화 8종(`gemini-ultra-studio-craft/`, `788.9 KiB`)을 완성했다.
+    - **Flow Music (`0` cr 유지):** `MEMBER` 로그인 세션을 확인하고 추가 충전 없이 기수록 `-14 LUFS` 포커스 라디오(`background-3d-ambient`, `storyboard-rain-piano`, `ink-lineart-lofi`)를 공간 리더·집필·트레이싱 오디션 스트립에 배선했다.
+
 

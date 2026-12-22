@@ -6,6 +6,7 @@ import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAu
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { matchesSearch } from "../learning-model";
+import { TraceDirectionVisualStrip } from "../TraceDirectionVisualStrip";
 import { useLearningProgress } from "../use-learning-progress";
 import { DIRECTION_LESSONS } from "./direction-course";
 import { DIRECTION_MODES, directionLessonLink, type DirectionMode } from "./direction-lab-registry";
@@ -76,6 +77,12 @@ export function DirectionLearningPage() {
       </div>
       <div className="direction-hero-art" aria-hidden="true"><div><DirectionArt mood={4} light={2} /></div><div><DirectionArt mood={3} /></div><div><DirectionArt mood={0} light={0} /></div></div>
     </header>
+
+    <TraceDirectionVisualStrip
+      variant="direction"
+      completedCount={completed}
+      totalLessons={DIRECTION_LESSONS.length}
+    />
 
     <div className="direction-progress-row"><span>{t("내 학습", "My progress")} <strong>{completed}/{DIRECTION_LESSONS.length}</strong></span><progress value={completed} max={DIRECTION_LESSONS.length} aria-label={t("연출 과정 완료", "Direction course completion")} /><Link to="/learn/records">{t("기록", "Records")}</Link></div>
     <SurfaceTelemetryAudioHud

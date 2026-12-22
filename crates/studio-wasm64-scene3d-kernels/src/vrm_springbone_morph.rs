@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+use crate::simd_math::{add_scaled_f32_simd, vec3_len_4_f32};
 use crate::{floor_f64, sqrt_f64, Scene3dKernelError};
 
 /// 0 나눗셈 방지 임계값 (`studio-vrm-springbone-core.ts` 일치).
@@ -245,9 +246,44 @@ fn resolve_tail_constraints(
         return;
     }
     let passes = iterations.max(1);
+    let cols = colliders.as_chunks::<SPRING_COLLIDER_STRIDE>().0;
+    let col_blocks = cols.len() / 4;
+    let hit_r_f32 = hit_radius as f32;
     for _ in 0..passes {
         let mut penetrated = false;
-        for col in colliders.as_chunks::<SPRING_COLLIDER_STRIDE>().0 {
+        // 4-콜라이더 f32x4 광역 구 거리 판정 후 근접 후보만 정밀 f64 해석
+        for blk in 0..col_blocks {
+            let base = blk * 4;
+            let (tx, ty, tz) = (tail[0] as f32, tail[1] as f32, tail[2] as f32);
+            let mut dx = [0.0f32; 4];
+            let mut dy = [0.0f32; 4];
+            let mut dz = [0.0f32; 4];
+            let mut fast_sphere = [false; 4];
+            let mut thresh = [0.0f32; 4];
+            for lane in 0..4 {
+                let c = &cols[base + lane];
+                dx[lane] = tx - c[1];
+                dy[lane] = ty - c[2];
+                dz[lane] = tz - c[3];
+                fast_sphere[lane] = c[0] < 0.5 && c[8] < 0.5;
+                thresh[lane] = c[7].max(0.0) + hit_r_f32 + 1e-3;
+            }
+            let dists = vec3_len_4_f32(dx, dy, dz);
+            for lane in 0..4 {
+                if fast_sphere[lane] && dists[lane] > thresh[lane] {
+                    continue;
+                }
+                let (dist, normal) = evaluate_collider(&cols[base + lane], *tail, hit_radius);
+                if dist < 0.0 {
+                    let push = -dist;
+                    tail[0] += normal[0] * push;
+                    tail[1] += normal[1] * push;
+                    tail[2] += normal[2] * push;
+                    penetrated = true;
+                }
+            }
+        }
+        for col in &cols[(col_blocks * 4)..] {
             let (dist, normal) = evaluate_collider(col, *tail, hit_radius);
             if dist < 0.0 {
                 let push = -dist;
@@ -460,53 +496,6 @@ pub fn settle_vrm_springbone_chains_f32(
     })
 }
 
-#[cfg(all(
-    any(target_arch = "wasm32", target_arch = "wasm64"),
-    target_feature = "simd128"
-))]
-#[inline]
-fn add_scaled_f32_dispatch(out: &mut [f32], delta: &[f32], weight: f32) {
-    #[cfg(target_arch = "wasm32")]
-    use core::arch::wasm32::{f32x4, f32x4_add, f32x4_extract_lane, f32x4_mul, f32x4_splat};
-    #[cfg(target_arch = "wasm64")]
-    use core::arch::wasm64::{f32x4, f32x4_add, f32x4_extract_lane, f32x4_mul, f32x4_splat};
-
-    let wv = f32x4_splat(weight);
-    let (out_chunks, out_rem) = out.as_chunks_mut::<4>();
-    let (delta_chunks, delta_rem) = delta.as_chunks::<4>();
-    for (o, d) in out_chunks.iter_mut().zip(delta_chunks.iter()) {
-        let vo = f32x4(o[0], o[1], o[2], o[3]);
-        let vd = f32x4(d[0], d[1], d[2], d[3]);
-        let res = f32x4_add(vo, f32x4_mul(vd, wv));
-        o[0] = f32x4_extract_lane::<0>(res);
-        o[1] = f32x4_extract_lane::<1>(res);
-        o[2] = f32x4_extract_lane::<2>(res);
-        o[3] = f32x4_extract_lane::<3>(res);
-    }
-    for (o, &d) in out_rem.iter_mut().zip(delta_rem.iter()) {
-        *o += d * weight;
-    }
-}
-
-#[cfg(not(all(
-    any(target_arch = "wasm32", target_arch = "wasm64"),
-    target_feature = "simd128"
-)))]
-#[inline]
-fn add_scaled_f32_dispatch(out: &mut [f32], delta: &[f32], weight: f32) {
-    let (out_chunks, out_rem) = out.as_chunks_mut::<4>();
-    let (delta_chunks, delta_rem) = delta.as_chunks::<4>();
-    for (o, d) in out_chunks.iter_mut().zip(delta_chunks.iter()) {
-        o[0] += d[0] * weight;
-        o[1] += d[1] * weight;
-        o[2] += d[2] * weight;
-        o[3] += d[3] * weight;
-    }
-    for (o, &d) in out_rem.iter_mut().zip(delta_rem.iter()) {
-        *o += d * weight;
-    }
-}
-
 /// 활성 가중치(`|w| > weight_eps`, 기본 `1e-5`) 모프 타깃 델타만 WASM SIMD128 `f32x4` / 호스트 스칼라
 /// 동등 경로로 누적한다. 반환값은 실제 적용된 활성 타깃 수.
 pub fn accumulate_sparse_morph_targets_simd(
@@ -539,7 +528,7 @@ pub fn accumulate_sparse_morph_targets_simd(
         }
         let start = t * coord_count;
         let delta_slice = &target_deltas[start..start + coord_count];
-        add_scaled_f32_dispatch(out_positions, delta_slice, w);
+        add_scaled_f32_simd(out_positions, delta_slice, w);
         active_targets += 1;
     }
 

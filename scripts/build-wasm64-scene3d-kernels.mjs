@@ -43,6 +43,7 @@ export const PUBLIC_WASM32_PATH = join(
 
 export const EXPECTED_ABI_VERSION = 1;
 export const EXPECTED_CAPABILITIES_MASK = 0x1f;
+export const EXPECTED_EXT_CAPABILITIES_MASK = 0x1f;
 export const MAX_WASM_BYTE_LENGTH = 160 * 1024;
 const FORBIDDEN_PATH_MARKERS = Object.freeze(["/Users/", "/home/", "\\Users\\"]);
 
@@ -50,6 +51,7 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "memory",
   "wasm_scene3d_kernels_abi_version",
   "wasm_scene3d_kernels_capabilities",
+  "wasm_scene3d_kernels_ext_capabilities",
   "wasm_pointer_width_bits",
   "wasm_alloc",
   "wasm_free",
@@ -71,6 +73,17 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_accumulate_sparse_morph_targets_simd",
   "wasm_scene3d_plan_vram_residency_actions",
   "wasm_scene3d_stitch_halo_tile_rgba",
+  "wasm_scene3d_extract_lt_depth_edge_channels",
+  "wasm_scene3d_extract_lt_normal_edges",
+  "wasm_scene3d_build_lt_outline_proximity",
+  "wasm_scene3d_stroke_lt_line_response",
+  "wasm_scene3d_normalize_webgpu_rgba_readback",
+  "wasm_scene3d_analyze_skp_mesh_topology",
+  "wasm_scene3d_merge_skp_indexed_primitives",
+  "wasm_scene3d_build_sculpt_csr_adjacency",
+  "wasm_scene3d_hybrid_sculpt_deform_f32",
+  "wasm_scene3d_solve_batch_two_bone_ik_f32",
+  "wasm_scene3d_distribute_quat_twist_and_gaze_f32",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -434,6 +447,35 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     h.free(savPtr, 16);
     h.free(totPtr, 32);
   }
+
+  // 6. 확장 커널 스모크: 정본 LT(윤곽 근접도/리드백) + SKP 토폴로지 + 배치 Two-Bone IK
+  const evPtr = h.alloc(16);
+  const prPtr = h.alloc(16);
+  const ikInPtr = h.alloc(16 * 4);
+  const ikOutPtr = h.alloc(18 * 4);
+  try {
+    new Uint8Array(exportsObj.memory.buffer, h.off(evPtr), 16).set([
+      255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    ]);
+    const proxCnt = Number(exportsObj.wasm_scene3d_build_lt_outline_proximity(evPtr, 4, 4, prPtr));
+    assert.ok(proxCnt >= 4);
+    const prox = new Uint8Array(exportsObj.memory.buffer, h.off(prPtr), 16);
+    assert.equal(prox[0], 255);
+    assert.equal(prox[1], 191);
+
+    new Float32Array(exportsObj.memory.buffer, h.off(ikInPtr), 16).set([
+      0, 1, 0, 0, 0.5, 1, 0, 0.2, 0.2, 0.5, 0.5, 0, 0, 0.05, 1, 0.999,
+    ]);
+    const solved = Number(exportsObj.wasm_scene3d_solve_batch_two_bone_ik_f32(ikInPtr, 1, ikOutPtr));
+    assert.equal(solved, 1);
+    const ikOut = new Float32Array(exportsObj.memory.buffer, h.off(ikOutPtr), 18);
+    assert.ok(Math.abs(ikOut[4] - 0.2) < 1e-4);
+  } finally {
+    h.free(evPtr, 16);
+    h.free(prPtr, 16);
+    h.free(ikInPtr, 16 * 4);
+    h.free(ikOutPtr, 18 * 4);
+  }
 }
 
 export async function verifyScene3dKernelsBinary(wasmPath, { expectMemory64 }) {
@@ -477,9 +519,11 @@ export async function verifyScene3dKernelsBinary(wasmPath, { expectMemory64 }) {
 
   const abiVersion = Number(exportsObj.wasm_scene3d_kernels_abi_version());
   const capabilities = Number(exportsObj.wasm_scene3d_kernels_capabilities());
+  const extCapabilities = Number(exportsObj.wasm_scene3d_kernels_ext_capabilities());
   const pointerBits = Number(exportsObj.wasm_pointer_width_bits());
   assert.equal(abiVersion, EXPECTED_ABI_VERSION);
   assert.equal(capabilities, EXPECTED_CAPABILITIES_MASK);
+  assert.equal(extCapabilities, EXPECTED_EXT_CAPABILITIES_MASK);
   assert.equal(pointerBits, expectMemory64 ? 64 : 32);
 
   verifyScene3dKernelsSmoke(exportsObj, expectMemory64);
@@ -494,6 +538,7 @@ export async function verifyScene3dKernelsBinary(wasmPath, { expectMemory64 }) {
     pointerBits,
     abiVersion,
     capabilities,
+    extCapabilities,
     sha256,
     exportCount: Object.keys(exportsObj).length,
   };

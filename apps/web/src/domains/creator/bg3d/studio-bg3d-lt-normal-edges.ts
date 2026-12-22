@@ -1,4 +1,9 @@
 /** Worker-safe geometric crease extraction. Lighting and texture edges are handled separately. */
+import { tryWasmExtractLtNormalEdges } from "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops";
+import {
+  getReadyScene3dWasmKernel,
+  preloadScene3dWasmKernel,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import type { StudioBg3dDepthProjection } from "./studio-bg3d-depth-projection";
 import {
   STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PIXELS,
@@ -29,10 +34,21 @@ export function extractStudioBg3dLtNormalEdges(input: StudioBg3dLtNormalEdgeInpu
   if (!Number.isFinite(creaseAngleDegrees) || creaseAngleDegrees < 0 || creaseAngleDegrees > 180) {
     throw new RangeError("Normal crease angle must be in [0, 180].");
   }
-  for (const sample of depth) {
+  for (let index = 0; index < pixels; index += 1) {
+    const sample = depth[index]!;
     if (!Number.isFinite(sample) || sample < 0 || sample > 1) throw new RangeError("Invalid normal-edge depth.");
   }
   const orthoOffset = studioBg3dLtOrthoDepthOffset(input.depthProjection);
+  const kernel = getReadyScene3dWasmKernel();
+  if (kernel) {
+    const wasmResponse = tryWasmExtractLtNormalEdges(
+      { width, height, normalRgba, depth, orthoOffset, creaseAngleDegrees },
+      kernel
+    );
+    if (wasmResponse) return wasmResponse;
+  } else {
+    void preloadScene3dWasmKernel();
+  }
   const response = new Uint8ClampedArray(pixels);
   const thresholdCosine = Math.cos(creaseAngleDegrees * Math.PI / 180);
   const compare = (a: number, b: number) => {
