@@ -3,7 +3,7 @@
   "image_model": "Nano Banana 3",
   "video_model": "Omni 1.2 Flash",
   "created": "2026-12-17",
-  "note": "툰스튜디오 키아트를 화풍 기준으로 쓴 생성 그림과 영상이다. 실제 제품 화면이 아니다. seal·pact·assist·shelter·plug·build·grow·portrait·seat·mail·window·warm·paste·chest·bonfire·versus·flyers·badge·noticeboard·twobrushes·seachart·filming·wristwatch·stairs·jars·paperboats·townmap·gathering·threeboats·unveil·boathouse·sailscreen·crate·minitown·cabin·drying·champion·devices·bookstacks·crossroads·armor·robe·teacup·bronze·lantern·archbridge·peony·breaker·snowpath·motif·potter·ballroom·pier·train·attic·puppets·scales·twoframes·printing·cabinet·reading·signboard·planes·islandmap·booklet·bindery·zoetrope·goggles·soundmix·engineroom·surveyor·tent·lanternstairs·greenhouse·compartment·vaultdoor·planboard·handshake·slidesort·bicycle·drawerwall·bigcamera·parcels·nightgarden·bigbrush·nightboat·magnify·rooftop·swatchwall·cablecar·pagecircle·turntable·longroll·printvan·lamproom·aprons·awning·gangway·busts·threads·tophat·clocktower·revolving·switchboard·pocketlight·patterntable·sortdesk·loom·bookstall·keysmith·clockbird 111장은 2026-12-22에 Gemini 앱의 Nano Banana 3로 같은 화풍을 이어 만든 정지 그림이다.",
+  "note": "툰스튜디오 키아트를 화풍 기준으로 쓴 생성 그림과 영상이다. 실제 제품 화면이 아니다. seal·pact·assist·shelter·plug·build·grow·portrait·seat·mail·window·warm·paste·chest·bonfire·versus·flyers·badge·noticeboard·twobrushes·seachart·filming·wristwatch·stairs·jars·paperboats·townmap·gathering·threeboats·unveil·boathouse·sailscreen·crate·minitown·cabin·drying·champion·devices·bookstacks·crossroads·armor·robe·teacup·bronze·lantern·archbridge·peony·breaker·snowpath·motif·potter·ballroom·pier·train·attic·puppets·scales·twoframes·printing·cabinet·reading·signboard·planes·islandmap·booklet·bindery·zoetrope·goggles·soundmix·engineroom·surveyor·tent·lanternstairs·greenhouse·compartment·vaultdoor·planboard·handshake·slidesort·bicycle·drawerwall·bigcamera·parcels·nightgarden·bigbrush·nightboat·magnify·rooftop·swatchwall·cablecar·pagecircle·turntable·longroll·printvan·lamproom·aprons·awning·gangway·busts·threads·tophat·clocktower·revolving·switchboard·pocketlight·patterntable·sortdesk·loom·bookstall·keysmith·clockbird·artclass·clothesline·cutouts·rotunda·corridor·palace·photoring·signallamps·roundtable·ninepanels·onecard·robotrace 123장은 2026-12-22~23에 Gemini 앱의 Nano Banana 3로 같은 화풍을 이어 만든 정지 그림이다.",
   "scenes": {
     "adjust": {
       "kind": "hero"
@@ -21,6 +21,9 @@
       "kind": "still"
     },
     "armor": {
+      "kind": "still"
+    },
+    "artclass": {
       "kind": "still"
     },
     "assist": {
@@ -146,10 +149,16 @@
     "clocktower": {
       "kind": "still"
     },
+    "clothesline": {
+      "kind": "still"
+    },
     "color": {
       "kind": "tool"
     },
     "compartment": {
+      "kind": "still"
+    },
+    "corridor": {
       "kind": "still"
     },
     "courier": {
@@ -171,6 +180,9 @@
       "kind": "tool"
     },
     "crossroads": {
+      "kind": "still"
+    },
+    "cutouts": {
       "kind": "still"
     },
     "desk": {
@@ -362,10 +374,16 @@
     "nightgarden": {
       "kind": "still"
     },
+    "ninepanels": {
+      "kind": "still"
+    },
     "note": {
       "kind": "page"
     },
     "noticeboard": {
+      "kind": "still"
+    },
+    "onecard": {
       "kind": "still"
     },
     "pact": {
@@ -376,6 +394,9 @@
     },
     "pair": {
       "kind": "page"
+    },
+    "palace": {
+      "kind": "still"
     },
     "panel": {
       "kind": "tool"
@@ -393,6 +414,9 @@
       "kind": "still"
     },
     "peony": {
+      "kind": "still"
+    },
+    "photoring": {
       "kind": "still"
     },
     "pier": {
@@ -464,7 +488,16 @@
     "robe": {
       "kind": "still"
     },
+    "robotrace": {
+      "kind": "still"
+    },
     "rooftop": {
+      "kind": "still"
+    },
+    "rotunda": {
+      "kind": "still"
+    },
+    "roundtable": {
       "kind": "still"
     },
     "sailscreen": {
@@ -504,6 +537,9 @@
       "kind": "page"
     },
     "shelter": {
+      "kind": "still"
+    },
+    "signallamps": {
       "kind": "still"
     },
     "signboard": {
@@ -747,6 +783,14 @@
     "armor.webp": {
       "bytes": 147976,
       "sha256": "e09260de220725c36d1276e2938df92f1d5f49d43fde61007e80a470ed146ab1"
+    },
+    "artclass-small.webp": {
+      "bytes": 64052,
+      "sha256": "04c18c23d62ceac2acd0815fde8c8a60d41d1eaca901a87888c3894f5eea3cbd"
+    },
+    "artclass.webp": {
+      "bytes": 164564,
+      "sha256": "6c25d977f1623ac1607bc8e575b8828fd758c190959e8e1fe6b9067ac226f6f9"
     },
     "assist-small.webp": {
       "bytes": 48640,
@@ -1200,6 +1244,14 @@
       "bytes": 158852,
       "sha256": "2137b9bdc12fd6554b771a4eadee22c0d92c3cabbaa63020eb67ba576d1f3c65"
     },
+    "clothesline-small.webp": {
+      "bytes": 59884,
+      "sha256": "c70aa754c6c376e3a0548631ce14472b64ba5c161eb01d729a6eb25a35cef6ee"
+    },
+    "clothesline.webp": {
+      "bytes": 159040,
+      "sha256": "00b04f7bc9aaa732e3a514888ad7cff7d3fbdbe02d3339bf229d45d96772888a"
+    },
     "color-small.mp4": {
       "bytes": 95690,
       "sha256": "6a635bb3353b96c0743a611de17c8f5059ce4b42347a0180d0f1aa7489f42ef7"
@@ -1219,6 +1271,14 @@
     "compartment.webp": {
       "bytes": 138586,
       "sha256": "cb11b066f1b8c242e215f911d1664a3db72c4a41eb4c868d78599ab81130663d"
+    },
+    "corridor-small.webp": {
+      "bytes": 59364,
+      "sha256": "a0c13278ec4448555609d6a9450a6200c9f83d6d149567713622d207dc4bee80"
+    },
+    "corridor.webp": {
+      "bytes": 169278,
+      "sha256": "e8bce8ac72e83924eff827bc1ffeec88ae24c51b2e7ffa03898d069f02208a94"
     },
     "courier-small.mp4": {
       "bytes": 252194,
@@ -1303,6 +1363,14 @@
     "crossroads.webp": {
       "bytes": 120222,
       "sha256": "0bce607c4e04a3ee120250ebaa530d007c0f9d82892d488e8a7211b9d08ccc85"
+    },
+    "cutouts-small.webp": {
+      "bytes": 75230,
+      "sha256": "9227f3a0de8510ef35a2abe531f28dc23d6b63a2cfc7d4b8ef5ec604d4c53fc3"
+    },
+    "cutouts.webp": {
+      "bytes": 193602,
+      "sha256": "9e0ae48ea5ac9421452d56bad19250ec2dd8228472d8d6a7dcf88dfe17ecc4d2"
     },
     "desk-small.mp4": {
       "bytes": 120894,
@@ -2148,6 +2216,14 @@
       "bytes": 119238,
       "sha256": "d8f0369b68203dd24f5bb36feaf608f464ddb38b56a42700ca260d7ddd966f0a"
     },
+    "ninepanels-small.webp": {
+      "bytes": 15100,
+      "sha256": "ab770739afda2f88dd78d4869d114ae3742ccdaa6788dd4460e8c8f1404b62d1"
+    },
+    "ninepanels.webp": {
+      "bytes": 39796,
+      "sha256": "7fdcd7e64005c92b72c089943e81521ba42af7d2f820bd762832ae222538eeda"
+    },
     "note-small.mp4": {
       "bytes": 107861,
       "sha256": "368533793e0c8c5dc17fb4b3e52c61b0ff5e1f8f61aaa6068dfaea6f7f3a6aad"
@@ -2171,6 +2247,14 @@
     "noticeboard.webp": {
       "bytes": 103608,
       "sha256": "e96390493e78ea4a6409cb184c71f430df3ae0a911a9496949d08aba0ada6d12"
+    },
+    "onecard-small.webp": {
+      "bytes": 56744,
+      "sha256": "3c9a27e4db91d65511295d105e50a4794c1a2ff0a0226b0ef8f31808f3a34e67"
+    },
+    "onecard.webp": {
+      "bytes": 152534,
+      "sha256": "016074128b0c40cc6d768b9993a1875475dc7fad8141a0be6281fd8476ce8e7b"
     },
     "pact-small.webp": {
       "bytes": 45896,
@@ -2203,6 +2287,14 @@
     "pair.webp": {
       "bytes": 201808,
       "sha256": "8efd130385dcf785a869b518276022a81fdcd890d36a7fc2007c7efc658f3b4d"
+    },
+    "palace-small.webp": {
+      "bytes": 47754,
+      "sha256": "72a1f73fa48b73af4dcf45ad832c6e061228d5e8bb126fb2084a6933d0e08dd5"
+    },
+    "palace.webp": {
+      "bytes": 143454,
+      "sha256": "190b0d376d51cca6169aa23b393ee946efac657a6fcd32c4b72e1ecfedaf1796"
     },
     "panel-small.mp4": {
       "bytes": 107384,
@@ -2255,6 +2347,14 @@
     "peony.webp": {
       "bytes": 180918,
       "sha256": "61089b85592b891daf19050f5c13b61348ff905c56913d0d2935b56ddec1e81a"
+    },
+    "photoring-small.webp": {
+      "bytes": 71810,
+      "sha256": "6fe15e1b9ac85e0e467645fd955560c44c87618678749140f798f5706bb1a97d"
+    },
+    "photoring.webp": {
+      "bytes": 191412,
+      "sha256": "7563853f67c3340f6a429f8747180b460f0367c902190eb96713ea146ce6e915"
     },
     "pier-small.webp": {
       "bytes": 45216,
@@ -2520,6 +2620,14 @@
       "bytes": 155146,
       "sha256": "28531c24359081261f120b3f959a7ed93b5c8b2d0ff1fcd7bf38742dfe6ee2d7"
     },
+    "robotrace-small.webp": {
+      "bytes": 45542,
+      "sha256": "f0a3b871677298008f931706c1ed0f81ed7630fa123b2976295e02bbd464d9d6"
+    },
+    "robotrace.webp": {
+      "bytes": 115166,
+      "sha256": "6f298b0239284ead900995e5917e6a586f00692132eb49d5561f417ef31edc1d"
+    },
     "rooftop-small.webp": {
       "bytes": 33202,
       "sha256": "3e7fa53650c6f4b32fa763a3ae9d80b810d0df5d171d5c40efb2e95b3a2a1a43"
@@ -2527,6 +2635,22 @@
     "rooftop.webp": {
       "bytes": 77130,
       "sha256": "85fad9446b5b8e4285e304da47b463e23e336526788f3a36921808dde3261ba7"
+    },
+    "rotunda-small.webp": {
+      "bytes": 105536,
+      "sha256": "cc740ef951ca8216779f5b06c66d0eb566a0c6d0e517f44f7d7867ec231cb2df"
+    },
+    "rotunda.webp": {
+      "bytes": 301020,
+      "sha256": "82ae961e8f6dc9bddbcaad614fb51f430ea64898eccb9919b62c43f223eab5d9"
+    },
+    "roundtable-small.webp": {
+      "bytes": 47668,
+      "sha256": "1acafdc38a48510a9d29ec1f9969b4728a5bc572818523f2ce5e48991b84b706"
+    },
+    "roundtable.webp": {
+      "bytes": 119226,
+      "sha256": "f1760bd2fc9a50121767796b8ccc761d143ad50a39d3ab8b1798178260840df5"
     },
     "sailscreen-small.webp": {
       "bytes": 35302,
@@ -2695,6 +2819,14 @@
     "shelter.webp": {
       "bytes": 146346,
       "sha256": "0bc21f99f7ad85314e1acfcb202ff22ddfe53d1610af545f2a96ab616d66de9e"
+    },
+    "signallamps-small.webp": {
+      "bytes": 59956,
+      "sha256": "b2146bff08f7e24043075fadb77fa05993823ba2ebb7ea4726fc6e4a211165df"
+    },
+    "signallamps.webp": {
+      "bytes": 166320,
+      "sha256": "c0690a3cdc51741ab42ea7ffe3565ebccabb8104618fa2b3d72da7ada848ad11"
     },
     "signboard-small.webp": {
       "bytes": 56656,

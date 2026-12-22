@@ -10,6 +10,7 @@ import {
   estimateShotDurationMs,
   formatClipDuration,
   kenBurnsForShot,
+  kenBurnsKeyframes,
   shotIndexAt,
 } from "./cuts-clip-builder";
 import type { EpisodeSource } from "./cuts-types";
@@ -139,5 +140,29 @@ describe("formatClipDuration", () => {
     expect(formatClipDuration(24000)).toBe("0:24");
     expect(formatClipDuration(90000)).toBe("1:30");
     expect(formatClipDuration(0)).toBe("0:00");
+  });
+});
+
+describe("kenBurnsKeyframes", () => {
+  // 바꾼 뒤의 자리 = 확대율 × 민 정도. 확대로 생긴 여분의 절반보다 많이 밀면 그림 끝이 화면 안으로 들어온다.
+  const readMove = (frame: Keyframe) => {
+    const [scale, x, y] = (String(frame.transform).match(/-?\d+(?:\.\d+)?/gu) ?? []).map(Number);
+    return { scale: scale ?? 0, x: x ?? 0, y: y ?? 0 };
+  };
+
+  it("움직이는 내내 그림이 화면을 꽉 채운다", () => {
+    for (const amplitude of [0.82, 1, 1.35]) {
+      for (let index = 0; index < 5; index += 1) {
+        const [first, last] = kenBurnsKeyframes(kenBurnsForShot(index), amplitude).map(readMove);
+        if (!first || !last) throw new Error("움직임의 처음과 끝이 있어야 한다");
+        for (let step = 0; step <= 20; step += 1) {
+          const at = (from: number, to: number) => from + ((to - from) * step) / 20;
+          const scale = at(first.scale, last.scale);
+          const spare = 50 * (scale - 1) + 0.03;
+          expect(Math.abs(at(first.x, last.x)) * scale).toBeLessThanOrEqual(spare);
+          expect(Math.abs(at(first.y, last.y)) * scale).toBeLessThanOrEqual(spare);
+        }
+      }
+    }
   });
 });

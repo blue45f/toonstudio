@@ -35,6 +35,23 @@ const KEN_BURNS_CYCLE: ReadonlyArray<KenBurnsMove> = [
   { from: { scale: 1.0, x: 0, y: 4 }, to: { scale: 1.16, x: 0, y: -4 }, direction: "pan-up" },
 ];
 
+/** 확대한 만큼만 밀 수 있다. 그보다 더 밀면 그림 끝이 드러나 검은 띠가 보인다. */
+function withinPicture(scale: number, offsetPercent: number): number {
+  const room = Math.max(0, (50 * (scale - 1)) / scale);
+  return Math.max(-room, Math.min(room, offsetPercent));
+}
+
+/** 컷 한 장을 천천히 훑는 카메라 움직임. 처음과 끝 모두 그림이 화면을 꽉 채운다. */
+export function kenBurnsKeyframes(move: KenBurnsMove, amplitude = 1): Keyframe[] {
+  const along = (from: number, to: number) => from + (to - from) * amplitude;
+  return [0, 1].map((end) => {
+    const scale = Math.max(1, end === 0 ? move.from.scale : along(move.from.scale, move.to.scale));
+    const x = withinPicture(scale, end === 0 ? move.from.x : along(move.from.x, move.to.x));
+    const y = withinPicture(scale, end === 0 ? move.from.y : along(move.from.y, move.to.y));
+    return { transform: `scale(${scale.toFixed(3)}) translate(${x.toFixed(2)}%, ${y.toFixed(2)}%)` };
+  });
+}
+
 /** 샷 인덱스로 켄 번즈 이동을 결정 — 결정적이라 미리보기·피드가 같은 연출을 쓴다. */
 export function kenBurnsForShot(index: number): KenBurnsMove {
   return KEN_BURNS_CYCLE[index % KEN_BURNS_CYCLE.length];

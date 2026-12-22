@@ -13,13 +13,13 @@ import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerE
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { shotIndexAt } from "./cuts-clip-builder";
+import { kenBurnsKeyframes, shotIndexAt } from "./cuts-clip-builder";
 import {
   getCutsRhythmPreset,
   type CutsPlaybackRate,
   type CutsRhythmPresetId,
 } from "./cuts-rhythm-director";
-import type { CutsClip, CutsShot, KenBurnsMove } from "./cuts-types";
+import type { CutsClip, CutsShot } from "./cuts-types";
 import { useCutsNarration } from "./use-cuts-narration";
 
 import "./cuts.css";
@@ -57,15 +57,6 @@ function resolveMotionProfile(
     default:
       return { amplitude: 1, easing: presetEasing, rateFactor: 1 };
   }
-}
-
-function kenBurnsKeyframes(move: KenBurnsMove, amplitude = 1): Keyframe[] {
-  const scaleDelta = (move.to.scale - move.from.scale) * amplitude;
-  const xDelta = (move.to.x - move.from.x) * amplitude;
-  const yDelta = (move.to.y - move.from.y) * amplitude;
-  const from = `scale(${move.from.scale}) translate(${move.from.x}%, ${move.from.y}%)`;
-  const to = `scale(${(move.from.scale + scaleDelta).toFixed(3)}) translate(${(move.from.x + xDelta).toFixed(2)}%, ${(move.from.y + yDelta).toFixed(2)}%)`;
-  return [{ transform: from }, { transform: to }];
 }
 
 function prefersReducedMotion(): boolean {

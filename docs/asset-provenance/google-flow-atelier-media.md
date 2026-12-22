@@ -257,9 +257,9 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | 2. 장면 영상 73종 | `apps/web/public/brand/ink-tide/scenes/<이름>-small.mp4`, `<이름>.mp4` | 소리 없는 H.264 `12fps`, 작은 영상 73편 + 넓은 영상 58편 | Flow `Omni 1.2 Flash`. 도구 장면 15종은 타일에만 쓰므로 작은 영상만 둔다. 데이터 절약, 움직임 줄이기, 차분한 화면에서는 내려받지 않는다. |
 | 3. 파일 목록 | `apps/web/public/brand/ink-tide/scenes/manifest.json` | 새 파일 277개, 합계 `71.1 MB` | 파일마다 크기와 SHA-256을 적었다. 목록에 적힌 파일이 모두 있는지는 `scene-kit.test.tsx`가 검사한다. |
 
-### 4.15 2026-12-22 작은 먹선 그림 73종과 넓은 장면 16종, 연습 원고 컷 4종 — 글 대신 보이는 그림
+### 4.15 2026-12-22~23 작은 먹선 그림 73종과 넓은 장면 123종, 연습 원고 컷 4종 — 글 대신 보이는 그림
 
-`2026-12-22`에 Gemini 앱(Google AI Ultra 구독에 포함)의 `Nano Banana 3`으로 만들었다. 추가로 결제한 금액은 없다. 한 번에 여러 칸짜리 밀착 시트를 받아 칸마다 잘라 WebP로 바꾸었다. 인물은 모두 장면 묶음(`4.14`)의 어른 주인공과 같은 가상 인물이고, 실제 제품 화면으로 쓰지 않는다.
+`2026-12-22`~`2026-12-23`에 Gemini 앱(Google AI Ultra 구독에 포함)의 `Nano Banana 3`으로 만들었다. 추가로 결제한 금액은 없다. 한 번에 여러 칸짜리 밀착 시트를 받아 칸마다 잘라 WebP로 바꾸었다. 인물은 모두 장면 묶음(`4.14`)의 어른 주인공과 같은 가상 인물이고, 실제 제품 화면으로 쓰지 않는다.
 
 주문서 뼈대: `a sheet in exactly the same style: a perfectly regular grid of N columns by M rows, straight pure white gutters, white outer margin. Bold black brush outlines, light hatching, flat gouache colours, ultramarine, vermilion and cream. Absolutely no text, letters, numbers, captions, logos or watermark anywhere.` 뒤에 칸마다 그릴 물건이나 동작을 한 줄씩 적었다.
 
@@ -271,7 +271,21 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | 4. 도구 | `apps/web/public/brand/ink-tide/tools/` | `480×480` WebP 12장 | 도움말·배우기·기술 화면의 도구 타일 |
 | 5. 맡은 일 | `apps/web/public/brand/ink-tide/jobs/` | `480×480` WebP 13장 | `shared/lib/job-art.ts` |
 | 6. 설정·계정 물건 | `apps/web/public/brand/ink-tide/objects/` | `480×480` WebP 12장 | 설정·계정 화면 타일 |
-| 7. 넓은 장면 | `apps/web/public/brand/ink-tide/scenes/{seal,pact,assist,shelter,plug,build,grow,portrait,seat,mail,window,warm,paste,chest,bonfire,versus,flyers,badge,noticeboard,twobrushes,seachart,filming,wristwatch,stairs,jars,paperboats,townmap,gathering,threeboats,unveil,boathouse,sailscreen,crate,minitown,cabin,drying,champion,devices,bookstacks,crossroads,armor,robe,teacup,bronze,lantern,archbridge,peony,breaker,snowpath,motif,potter,ballroom,pier,train,attic,puppets,scales,twoframes,printing,cabinet,reading,signboard,planes,islandmap,booklet,bindery,zoetrope,goggles,soundmix,engineroom,surveyor,tent,lanternstairs,greenhouse,compartment,vaultdoor,planboard,handshake,slidesort,bicycle,drawerwall,bigcamera,parcels,nightgarden,bigbrush,nightboat,magnify,rooftop,swatchwall,cablecar,pagecircle,turntable,longroll,printvan,lamproom,aprons,awning,gangway,busts,threads,tophat,clocktower,revolving,switchboard,pocketlight,patterntable,sortdesk,loom,bookstall,keysmith,clockbird}.webp`, `-small.webp` | `1280×720` 111장 + `640×360` 111장 | `shared/components/scene/scene-media.ts`, 크기와 SHA-256은 `scenes/manifest.json` |
+| 7. 넓은 장면 | `apps/web/public/brand/ink-tide/scenes/{seal,pact,assist,shelter,plug,build,grow,portrait,seat,mail,window,warm,paste,chest,bonfire,versus,flyers,badge,noticeboard,twobrushes,seachart,filming,wristwatch,stairs,jars,paperboats,townmap,gathering,threeboats,unveil,boathouse,sailscreen,crate,minitown,cabin,drying,champion,devices,bookstacks,crossroads,armor,robe,teacup,bronze,lantern,archbridge,peony,breaker,snowpath,motif,potter,ballroom,pier,train,attic,puppets,scales,twoframes,printing,cabinet,reading,signboard,planes,islandmap,booklet,bindery,zoetrope,goggles,soundmix,engineroom,surveyor,tent,lanternstairs,greenhouse,compartment,vaultdoor,planboard,handshake,slidesort,bicycle,drawerwall,bigcamera,parcels,nightgarden,bigbrush,nightboat,magnify,rooftop,swatchwall,cablecar,pagecircle,turntable,longroll,printvan,lamproom,aprons,awning,gangway,busts,threads,tophat,clocktower,revolving,switchboard,pocketlight,patterntable,sortdesk,loom,bookstall,keysmith,clockbird,artclass,clothesline,cutouts,rotunda,corridor,palace,photoring,signallamps,roundtable,ninepanels,onecard,robotrace}.webp`, `-small.webp` | `1280×720` 123장 + `640×360` 123장 | `shared/components/scene/scene-media.ts`, 크기와 SHA-256은 `scenes/manifest.json` |
 | 8. 연습 원고 컷 | `apps/web/public/assets/studio/samples/{rain-harbour,rain-letter,reply}-{colour,ink,sketch}.webp`, `first-panel-{colour,ink}.webp` | 컷 3종 × 색판·먹선·밑그림 + 첫 컷 색판·먹선 = 11장 | `domains/creator/workspace/{example-project-content,sample-manuscript-content}.ts`. 받은 그림을 컷마다 잘라 밝기로 나누어 층을 만들었다 |
 
-여덟 묶음의 파일은 306개다. 저장된 크기는 앞의 일곱 묶음이 `23.7 MB`, 연습 원고 컷이 `1.0 MB`쯤이다.
+여덟 묶음의 파일은 330개다. 저장된 크기는 앞의 일곱 묶음이 `26.3 MB`, 연습 원고 컷이 `1.0 MB`쯤이다.
+
+### 4.16 2026-12-23 컷츠 샘플 이야기 12컷 — 그라데이션 바탕을 실제 컷 그림으로
+
+`2026-12-23`에 Gemini 앱(Google AI Ultra 구독에 포함)의 `Nano Banana 3`으로 만들었다. 추가로 결제한 금액은 없다. 이야기마다 세로 2×2 시트 한 장을 받아 칸마다 잘랐다. 인물과 이야기는 모두 지어낸 것이고, 실제 작품이나 사람을 본뜨지 않았다.
+
+주문서 뼈대: `a sheet with a perfectly regular grid of 2 columns by 2 rows, four equal portrait 9:16 panels … four moments of one webtoon story … Very bold rough black brush outlines, black ink hatching, flat gouache colours limited to ultramarine, vermilion, warm yellow and cream, strong black shadows … No text, letters, numbers, speech balloons, logos or watermark.`
+
+| 이야기 | 저장 경로 | 규격 / 수량 | 배선 |
+| --- | --- | --- | --- |
+| 심야 국수집 | `apps/web/public/brand/ink-tide/cuts/noodle-{street,owner,bowl,window}.webp` | `720×1280` WebP 4장 | `domains/cuts/cuts-seed.ts` |
+| 하늘 고래 | `apps/web/public/brand/ink-tide/cuts/whale-{clouds,rider,eye,sunset}.webp` | `720×1280` WebP 4장 | 위와 같음 |
+| 분식집 탐정단 | `apps/web/public/brand/ink-tide/cuts/snack-{empty-jar,trail,cat,feast}.webp` | `720×1280` WebP 4장 | 위와 같음 |
+
+12장의 크기는 모두 더해 `2.0 MB`다. 파일마다 크기와 SHA-256은 같은 폴더의 `manifest.json`에 적었다.

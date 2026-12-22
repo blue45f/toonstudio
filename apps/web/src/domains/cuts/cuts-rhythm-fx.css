@@ -29,9 +29,7 @@
 
 .cuts-player[data-rhythm-preset] {
   border-color: color-mix(in oklch, var(--cuts-mood-a, var(--color-accent)) 56%, var(--color-line));
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, var(--cuts-mood-b, var(--color-accent-2)) 26%, transparent),
-    0 20px 54px -18px color-mix(in oklch, var(--cuts-mood-a, var(--color-accent)) 36%, var(--color-canvas));
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--cuts-mood-b, var(--color-accent-2)) 26%, transparent);
 }
 
 .cuts-player__prism-rim {
@@ -74,7 +72,8 @@
 
 .cuts-player[data-letterbox="true"] .cuts-player__letterbox-top,
 .cuts-player[data-letterbox="true"] .cuts-player__letterbox-bottom {
-  opacity: 0.94;
+  /* 띠 너머로 그림이 비치면 화면비 효과가 아니라 고장처럼 보인다. */
+  opacity: 1;
   transform: translateY(0);
 }
 
