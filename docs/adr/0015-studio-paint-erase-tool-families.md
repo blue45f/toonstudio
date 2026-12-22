@@ -162,6 +162,11 @@ every frame rather than cached, so a stroke holds no bitmap of its own and expor
 resolution. Most brushes draw directly on the canvas and cannot report their size, so the group's
 extent is computed from the recorded points and the largest reach the brush settings allow.
 
+While the pen is down the whole stroke so far is redrawn each time. When one drawing of it takes
+longer than 32 ms, the live view rests for twice the excess and then draws only the latest shape,
+so a long stroke with a heavy brush does not fall further and further behind the pen. Lifting the
+pen always shows the final stroke at once.
+
 A stroke that is clipped to the layer below is drawn without erasing first, cut to that layer, and
 only then used to erase. The clip group keeps that image in memory, so its extent is limited to the
 page. Without the limit a wide brush would exceed the largest canvas some tablets allow.
