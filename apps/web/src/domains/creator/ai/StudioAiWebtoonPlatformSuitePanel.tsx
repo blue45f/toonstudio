@@ -60,6 +60,7 @@ import {
   runAssistPropScreenUiHologramLockDirector,
   runAssistSwordHiltGuardScabbardLockDirector,
 } from "./assist/ai-creator-domain-assist";
+import { readScriptCuts, stripScriptNotes } from "./assist/script-cut-lines";
 import { PANEL_CARD_CLASS } from "./studio-ai-super-suite-options";
 import { useAppendScriptLine } from "./use-append-script-line";
 
@@ -106,7 +107,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
 
   // 4. Tooning sentence state
   const [tooningSentence, setTooningSentence] = useState<string>(
-    scriptInput.trim().split("\n")[0] ||
+    readScriptCuts(scriptInput)[0] ||
       "학교 교실에서 개인정보 보호 수칙을 꼭 주의해서 확인하세요!",
   );
   const formatLiveOrTemplateBadge = (source: "claude-live" | "deterministic-fallback", model: string): string =>
@@ -208,7 +209,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
 
   const reelTimeline = useMemo(() => {
     const rawLines = (
-      scriptInput.trim() ||
+      stripScriptNotes(scriptInput).trim() ||
       "오늘도 평화로운 인스타툰 작업실!\n마감 10분 전인데 파일이 날아갔다?!\n다행히 자동 저장으로 4컷 모두 복구 완료!\n릴스 숏폼까지 한 번에 뽑아보자!"
     )
       .split("\n")
@@ -272,10 +273,7 @@ export function StudioAiWebtoonPlatformSuitePanel({
   );
 
   const llamaEpisode = useMemo(() => {
-    const lines = scriptInput
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
+    const lines = readScriptCuts(scriptInput);
     return buildComicGenComicV2EpisodeSequence({
       artworkId: "llama-ep-01",
       seriesTitle: "서울 네온 시퀀스",

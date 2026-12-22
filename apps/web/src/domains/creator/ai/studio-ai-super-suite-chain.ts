@@ -6,6 +6,7 @@
  */
 import type { Dispatch, SetStateAction } from "react";
 
+import { readScriptCuts } from "./assist/script-cut-lines";
 import type { StoryboardDirectingResult } from "./studio-ai-storyboard-director";
 import type { AiSuperSuiteTab } from "./studio-ai-super-suite-options";
 
@@ -127,8 +128,9 @@ export function buildSuperSuiteChainActions(
         label: "콘티 대사를 감정 말풍선 매처로 넘기기",
         targetTab: "emotion-bubble",
         onTrigger: () => {
-          const quoted = /["“]([^"”]+)["”]/u.exec(scriptInput);
-          const firstLine = scriptInput.split(/\n+/u).map((l) => l.trim()).find(Boolean) ?? "";
+          const cuts = readScriptCuts(scriptInput);
+          const quoted = /["“]([^"”]+)["”]/u.exec(cuts.join("\n"));
+          const firstLine = cuts[0] ?? "";
           const nextLine = (quoted?.[1] ?? firstLine).trim();
           if (nextLine) setTestDialogue(nextLine);
           setActiveTab("emotion-bubble");
@@ -195,5 +197,6 @@ export function formatStoryboardDirectionMarkdown(
     `- 작화/배경 프롬프트: \`${cut.artistStylePrompt ?? cut.backgroundPrompt}\``,
     "",
   ]);
-  return [...header, ...body].join("\n").trim();
+  const notes = result.notes.length > 0 ? ["## 작업 메모", ...result.notes.map((note) => `- ${note}`)] : [];
+  return [...header, ...body, ...notes].join("\n").trim();
 }

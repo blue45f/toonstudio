@@ -7,6 +7,7 @@ import { Eye, Film, RotateCcw, Smartphone, Users, Wand2 } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
+import { mapScriptCuts } from "./assist/script-cut-lines";
 import type { StoryboardDirectingResult } from "./studio-ai-storyboard-director";
 import { PANEL_CARD_CLASS } from "./studio-ai-super-suite-options";
 
@@ -80,13 +81,7 @@ export function StudioContiScrollSimulatorStrip({
   }
 
   function handleShowDontTellPolish() {
-    const lines = scriptInput
-      .split(/\n+/)
-      .map((line) => line.trim())
-      .filter(Boolean);
-    if (lines.length === 0) return;
-
-    const refined = lines.map((line) => {
+    const refined = mapScriptCuts(scriptInput, (line) => {
       const quoteMatch = /[“"]([^”"]+)[”"]/u.exec(line);
       if (quoteMatch && Array.from(quoteMatch[1] ?? "").length > 36) {
         const fullQuote = quoteMatch[1] ?? "";
@@ -98,21 +93,14 @@ export function StudioContiScrollSimulatorStrip({
       }
       return line;
     });
-    applyWithUndo(refined.join("\n"));
+    applyWithUndo(refined);
   }
 
   function handleBoostCliffhangerEnding() {
-    const lines = scriptInput
-      .split(/\n+/)
-      .map((line) => line.trim())
-      .filter(Boolean);
-    if (lines.length === 0) return;
-    const lastIdx = lines.length - 1;
-    const lastLine = lines[lastIdx] ?? "";
-    if (!lastLine.includes("세로 여백 클리프행어")) {
-      lines[lastIdx] = `${lastLine} [세로 여백 클리프행어 · 로우앵글 반전 컷]`;
-    }
-    applyWithUndo(lines.join("\n"));
+    applyWithUndo(mapScriptCuts(scriptInput, (line, index, total) =>
+      index === total - 1 && !line.includes("세로 여백 클리프행어")
+        ? `${line} [세로 여백 클리프행어 · 로우앵글 반전 컷]`
+        : line));
   }
 
   function handleUndoScriptPolish() {

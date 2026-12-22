@@ -36,6 +36,7 @@ import {
   runAssistSpeedlineImpactFrameFocusLockDirector, runAssistTankobonPrintBleedCmykProofDirector,
   runAssistVariableFontBalloonDiamondCopyfitDirector, runAssistWoundBandageHealingTimelineLockDirector,
 } from "./assist/ai-webtoon-production-assist";
+import { stripScriptNotes } from "./assist/script-cut-lines";
 import {
   buildMidjourneyStableDiffusionConceptPlan, buildPhotoshopFireflyGenerativePlan,
   FILMORA_WEBTOON_FILTER_PRESETS, runCanvaInstatoonCarouselPipeline,
@@ -113,7 +114,7 @@ export function StudioAiWebtoonCategory3Panel({
   const llamaGenResult = useMemo(
     () =>
       runLlamaGenWebtoonStoryboardDraft({
-        scriptText: scriptInput,
+        scriptText: stripScriptNotes(scriptInput),
         format: llamaFormat,
         activeLayout: llamaLayout,
       }),

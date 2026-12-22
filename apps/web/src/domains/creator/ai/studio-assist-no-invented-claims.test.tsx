@@ -435,7 +435,7 @@ describe("한 번에 대본에 넣는 연출 버튼", () => {
     render(<StudioOneClickDirectionBar group={SCENE_DIRECTION_GROUP} assistInput={INPUT} onAppendLine={onAppend} />);
     await act(async () => { fireEvent.click(screen.getByTestId("wave15-collar-tie-lock-btn")); });
     expect(onAppend).toHaveBeenCalledExactlyOnceWith(COLLAR_REPLY.readyNecklineGuardLine);
-    expect(screen.getByRole("status").textContent).toContain("대본 끝에 넣었어요");
+    expect(screen.getByRole("status").textContent).toContain("대본 끝에 메모로 넣었어요");
   });
 });
 
@@ -460,7 +460,7 @@ describe("AI를 기다리는 동안 고친 대본", () => {
     const edited = `${SCRIPT}\n민지: 기다리는 동안 쓴 대사.`;
     rerender(card(edited, onApply));
     await act(async () => { settle(liveReply(reply)); });
-    expect(onApply).toHaveBeenCalledExactlyOnceWith(`${edited}\n${addedLine}`);
+    expect(onApply).toHaveBeenCalledExactlyOnceWith(`${edited}\n※ ${addedLine}`);
   });
 
   it("화면을 닫은 뒤에 온 답은 그사이 고친 대본을 덮어쓰지 않는다", async () => {

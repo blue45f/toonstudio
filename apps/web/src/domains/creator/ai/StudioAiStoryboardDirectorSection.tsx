@@ -35,6 +35,7 @@ import {
   type StoryboardRoughSketchInput,
   type StoryboardRoughSketchPresetId,
 } from "./studio-ai-storyboard-director";
+import { readScriptCuts, replaceCutDialogue } from "./assist/script-cut-lines";
 import { PANEL_CARD_CLASS, TEXT_FIELD_CLASS } from "./studio-ai-super-suite-options";
 import { blendArtistStyleModels, buildArtistStyleDnaProfile, BUILTIN_ARTIST_STYLE_PRESET_LABELS, BUILTIN_ARTIST_STYLE_PRESETS } from "./studio-artist-style-dna";
 import { listCompletedStudioStyleModels } from "./studio-lora-training";
@@ -50,6 +51,7 @@ import { useContiTranslation } from "./use-conti-translation";
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-lora-style-i18n";
@@ -80,6 +82,7 @@ export function StudioAiStoryboardDirectorSection({
   onSendCutToStyleFilter, onSendDialogueToEmotionLab, workspaceId, onOpenScenes, onGenerateStory,
 }: StudioAiStoryboardDirectorSectionProps): ReactElement {
   const t = useT();
+  const bt = useBilingual("StudioAiStoryboardDirectorSection");
   const storyboardDirector = useMemo(() => new StudioAiStoryboardDirector(), []);
 
   const loraJobs = useStudioLoraModelLibrary();
@@ -167,12 +170,8 @@ export function StudioAiStoryboardDirectorSection({
   }, [storyboardDirector, storyboardResult]);
 
   const storylinePackages = useMemo(() => {
-    const currentLines = scriptInput
-      .split(/\n+/)
-      .map((l) => l.trim())
-      .filter(Boolean);
     return recommendStorylineAndDialogues(
-      { genre: recommendedGenre, turningPoints: currentLines.slice(0, 4), coreConflict },
+      { genre: recommendedGenre, turningPoints: readScriptCuts(scriptInput).slice(0, 4), coreConflict },
       { limit: 2 },
     );
   }, [recommendedGenre, scriptInput, coreConflict]);
@@ -210,21 +209,7 @@ export function StudioAiStoryboardDirectorSection({
   };
 
   const applyDialogueCandidateToCut = (cutNumber: number, candidate: DialogueSuggestionCandidate) => {
-    const lines = scriptInput
-      .split(/\n+/)
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
-    const targetIndex = cutNumber - 1;
-    if (targetIndex < 0 || targetIndex >= lines.length) return;
-    const baseLine = (lines[targetIndex] ?? "")
-      .replace(/["“][^"”]*["”]/gu, "")
-      .replace(/\((?:나레이션|독백|해설|N)[:：]?[^)]+\)/gu, "")
-      .trim();
-    lines[targetIndex] =
-      candidate.kind === "narration"
-        ? `${baseLine} (나레이션: ${candidate.text})`.trim()
-        : `${baseLine} "${candidate.text}"`.trim();
-    onApplyScript(lines.join("\n"));
+    onApplyScript(replaceCutDialogue(scriptInput, cutNumber, candidate.text, candidate.kind === "narration" ? "narration" : "dialogue"));
   };
 
   return (
@@ -558,9 +543,12 @@ export function StudioAiStoryboardDirectorSection({
           onChange={(e) => onScriptInputChange(e.target.value)}
           placeholder="한 줄이 한 컷이 돼요. 장면을 줄바꿈으로 나눠 적어 주세요."
           aria-invalid={!scriptReady}
-          aria-describedby={scriptReady ? undefined : `${idPrefix}-script-error`}
+          aria-describedby={scriptReady ? `${idPrefix}-script-notes` : `${idPrefix}-script-notes ${idPrefix}-script-error`}
           className={cn(TEXT_FIELD_CLASS, "resize-none font-mono")}
         />
+        <p id={`${idPrefix}-script-notes`} className="text-xs text-fg-3 [word-break:keep-all]">
+          {bt("※로 시작하는 줄은 작업 메모예요. 컷으로 세지 않아요.", "Lines that start with ※ are working notes. They are not counted as cuts.")}
+        </p>
         {!scriptReady && (
           <p
             id={`${idPrefix}-script-error`}

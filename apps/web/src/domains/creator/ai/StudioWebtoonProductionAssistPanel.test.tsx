@@ -6,6 +6,7 @@ import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION, EMPTY_AI_CONNECTION } from "@/shared/ai/user-ai-types";
 import { useI18n } from "@/shared/lib/i18n";
 
+import { buildDeterministicColorScriptReport } from "./assist/assist-webtoon-production-schemas";
 import { StudioWebtoonProductionAssistPanel } from "./StudioWebtoonProductionAssistPanel";
 
 const previousLanguage = useI18n.getState().lang;
@@ -308,6 +309,30 @@ describe("StudioWebtoonProductionAssistPanel (연출 점검)", () => {
     expect(screen.getByTestId("production-assist-engine-status").textContent).not.toContain("AI 결과 (");
     fireEvent.click(screen.getByTestId("apply-production-assist-script-btn"));
     expect(onApplyScript.mock.lastCall?.[0]).not.toContain("바스트 샷 로우 앵글");
+  });
+});
+
+describe("StudioWebtoonProductionAssistPanel — 받은 지문을 대본에 넣을 때", () => {
+  it("지문은 컷이 아니라 메모로 들어가고, 넣은 뒤에도 받은 AI 결과가 그대로 남는다", async () => {
+    connectAssist("claude-haiku-5-5");
+    const template = buildDeterministicColorScriptReport({ scriptText: PANEL_PROPS.scriptInput });
+    assistParseMock.mockResolvedValueOnce({
+      message: liveMessage("claude-haiku-5-5"),
+      parsed: {
+        ...template,
+        cutDirectives: [{ ...template.cutDirectives[0]!, readyColorStageLine: "[빛] 왼쪽 창문에서 노란 빛이 들어와요." }],
+      },
+    });
+    let script: string = PANEL_PROPS.scriptInput;
+    const panel = () => <StudioWebtoonProductionAssistPanel {...PANEL_PROPS} scriptInput={script} onApplyScript={(next) => { script = next; }} />;
+    const { rerender } = render(panel());
+    fireEvent.click(screen.getByTestId("production-assist-tab-color-script"));
+    fireEvent.click(screen.getByTestId("run-claude-production-assist-btn"));
+    await waitFor(() => expect(screen.getByTestId("production-assist-engine-status").textContent).toContain("AI 결과 ("));
+    fireEvent.click(screen.getByTestId("apply-production-assist-script-btn"));
+    expect(script).toBe(`${PANEL_PROPS.scriptInput}\n※ [빛] 왼쪽 창문에서 노란 빛이 들어와요.`);
+    rerender(panel());
+    expect(screen.getByTestId("production-assist-engine-status").textContent).toContain("AI 결과 (");
   });
 });
 

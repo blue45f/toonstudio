@@ -21,6 +21,7 @@ import {
   type StudioStoryBeat,
   type StudioStoryBeatKind,
 } from "../planning/storyboard-planner";
+import { readScriptCuts, readScriptNotes, stripBracketDirectives, stripNoteMark } from "./assist/script-cut-lines";
 import {
   describeStudioArtistStyleTraits,
   type StudioArtistLineWeight,
@@ -213,6 +214,8 @@ export interface GlobalKWebtoonReadiness {
 export interface StoryboardDirectingResult {
   readonly rawText: string;
   readonly cuts: readonly StoryboardCutPlan[];
+  /** 대본에 적은 작업 메모. 컷으로 세지 않는다. */
+  readonly notes: readonly string[];
   readonly totalCuts: number;
   readonly estimatedEpisodeReadingSec: number;
   readonly pacingScore: number;
@@ -226,17 +229,6 @@ const QUOTED_DIALOGUE_PATTERN = /["“](.+?)["”]/u;
 const SPEAKER_DIALOGUE_PATTERN = /^\s*([^:：\n(["“]{1,20})[:：]\s*(.+)$/u;
 const PAREN_NARRATION_PATTERN = /\((?:나레이션|독백|해설|N)[:：]?\s*([^)]+)\)/u;
 const BRACKET_DIRECTIVE_PATTERN = /\[([^\]]+)\]/gu;
-
-/**
- * 대본 줄에서 [ ] 연출 지시를 뺀 본문. 지시는 샷·앵글에만 쓰고 대사·나레이션·말풍선에는 넣지 않는다.
- * 따옴표 안의 [ ](시스템창·스킬 이름 대사)는 대사로 남기고, 따옴표 밖에서 시작한 [ ]만 뺀다(그 안의 따옴표도 함께).
- */
-export function stripBracketDirectives(line: string): string {
-  return line
-    .replace(/(["“][^"”]*["”])|\[[^\]]+\]/gu, (_match, quoted?: string) => quoted ?? " ")
-    .replace(/\s+/gu, " ")
-    .trim();
-}
 
 function visualPromptSource(line: string): string {
   const withoutDialogue = line
@@ -454,18 +446,17 @@ export class StudioAiStoryboardDirector {
     scriptText: string,
     options: StoryboardDirectingOptions = {},
   ): StoryboardDirectingResult {
-    const lines = scriptText
-      .split(/\n+/)
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0);
+    const lines = readScriptCuts(scriptText);
+    const notes = readScriptNotes(scriptText);
 
     if (lines.length === 0) {
       if (options.defaultSketch) {
-        return this.directFromSketchOnly(options.defaultSketch, options);
+        return { ...this.directFromSketchOnly(options.defaultSketch, options), notes };
       }
       return {
         rawText: scriptText,
         cuts: [],
+        notes,
         totalCuts: 0,
         estimatedEpisodeReadingSec: 0,
         pacingScore: 100,
@@ -492,6 +483,7 @@ export class StudioAiStoryboardDirector {
     return {
       rawText: scriptText,
       cuts,
+      notes,
       totalCuts: cuts.length,
       estimatedEpisodeReadingSec: cuts.length * 6,
       pacingScore,
@@ -509,7 +501,8 @@ export class StudioAiStoryboardDirector {
     options: StoryboardDirectingOptions = {},
   ): StoryboardDirectingResult {
     const analyzed = analyzeRoughSketchIntent(sketch);
-    const syntheticLine = sketch.sketchNote?.trim() || analyzed.summaryHint;
+    // 스케치 메모가 메모 표시로 시작해도 컷 한 줄이 되어야 한다. 그러지 않으면 direct와 서로 끝없이 부른다.
+    const syntheticLine = stripNoteMark(sketch.sketchNote ?? "") || analyzed.summaryHint;
     return this.direct(syntheticLine, {
       ...options,
       defaultSketch: sketch,

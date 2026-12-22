@@ -23,6 +23,7 @@ import { assistParse } from "@/shared/ai/assist/assist-transport";
 import { toAssistTokenUsage } from "@/shared/ai/assist/assist-usage-meter";
 
 import { describeAssistScript, describeAssistStory, SCRIPT_READING_RULE } from "./assist-script-context";
+import { isScriptNote, readScriptNotes, toScriptNote } from "./script-cut-lines";
 import { resolveCreatorTaskModelRoute } from "./assist-creator-model-router";
 import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
 import {
@@ -111,8 +112,8 @@ const CONTINUITY_FORESHADOW_SYSTEM_PROMPT = [
 
 /**
  * 스크롤 연출 감수의 컷 지문을 대본의 그 컷 줄 끝에 [ ]로 붙인다. 대본은 한 줄이 한 컷이고(StudioAiStoryboardDirector.direct와
- * 같은 규칙으로 빈 줄은 세지 않는다), 앱은 [ ] 안의 샷 크기·앵글을 그 컷의 연출 지시로 읽는다. 대본 끝에 새 줄로 붙이면
- * 지문이 새 마지막 컷이 되어 엔딩 판정까지 옮겨 가므로, 그 컷 줄이 없을 때만 끝에 붙인다.
+ * 같은 규칙으로 빈 줄과 작업 메모는 세지 않는다), 앱은 [ ] 안의 샷 크기·앵글을 그 컷의 연출 지시로 읽는다.
+ * 그 컷 줄이 없으면 대본 끝에 작업 메모로 남긴다. 그냥 새 줄로 붙이면 지문이 마지막 컷이 되어 엔딩 연출까지 옮겨 간다.
  */
 export function appendStageDirectionToCut(scriptText: string, cutNumber: number, direction: string): string {
   const cleaned = cleanSingleLineText(direction.replace(/[[\]]/gu, " "), 180);
@@ -120,21 +121,18 @@ export function appendStageDirectionToCut(scriptText: string, cutNumber: number,
   const lines = scriptText.split("\n");
   let seen = 0;
   for (const [index, line] of lines.entries()) {
-    if (line.trim().length === 0) continue;
+    if (line.trim().length === 0 || isScriptNote(line)) continue;
     seen += 1;
     if (seen !== cutNumber) continue;
     const carriageReturn = line.endsWith("\r") ? "\r" : "";
     const body = line.replace(/\s+$/u, "");
-    // 같은 지문이 이미 붙어 있거나, 앞선 반영이 이 지문으로 새 컷 줄을 만들었으면 그대로 둔다(두 번 눌러도 한 번만).
+    // 같은 지문이 이미 붙어 있거나, 그 컷의 글이 지문과 같으면 그대로 둔다(두 번 눌러도 한 번만).
     if (body.endsWith(`[${cleaned}]`) || body.trim() === cleaned) return scriptText;
     lines[index] = `${body} [${cleaned}]${carriageReturn}`;
     return lines.join("\n");
   }
-  // 그 컷이 아직 없으면 새 마지막 컷으로 붙이되, 방금 같은 지문을 붙였으면 다시 붙이지 않는다.
-  const nonEmptyLines = scriptText.split("\n").map((line) => line.trim()).filter(Boolean);
-  const lastLine = nonEmptyLines[nonEmptyLines.length - 1];
-  if (lastLine === cleaned || lastLine?.endsWith(`[${cleaned}]`)) return scriptText;
-  return scriptText.trim() ? `${scriptText.trim()}\n${cleaned}` : cleaned;
+  if (readScriptNotes(scriptText).includes(cleaned)) return scriptText;
+  return [scriptText.trim(), toScriptNote(cleaned)].filter(Boolean).join("\n");
 }
 
 function safeHex(raw: string, fallback: string): string {

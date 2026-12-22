@@ -43,6 +43,7 @@ import {
   type AssistVisualContinuityLinterView,
   type WebtoonEpisodicDoctorMode,
 } from "./assist/assist-webtoon-episodic-doctor";
+import { assistRequestId } from "./assist/assist-script-context";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
 
 import { useAssistTask } from "./assist/use-assist-task";
@@ -100,12 +101,16 @@ const EPISODIC_DOCTOR_TABS: readonly {
 
 export interface StudioWebtoonEpisodicDoctorPanelProps {
   readonly assistInput: WebtoonProductionAssistInput;
+  /** 연출 지시를 대본에 메모로 넣는다. */
   readonly onAppendDirectionLine: (line: string) => void;
+  /** 고른 컷의 대사를 새 대사로 바꾼다. */
+  readonly onReplaceCutDialogue: (cutNumber: number, line: string) => void;
 }
 
 export function StudioWebtoonEpisodicDoctorPanel({
   assistInput,
   onAppendDirectionLine,
+  onReplaceCutDialogue,
 }: StudioWebtoonEpisodicDoctorPanelProps): ReactElement {
   const [activeMode, setActiveMode] = useState<WebtoonEpisodicDoctorMode>(
     "reader-retention-simulator",
@@ -114,7 +119,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
   const bt = useBilingual("StudioWebtoonEpisodicDoctorPanel");
   const task = useAssistTask();
   const isRunningClaude = task.running;
-  const inputRevision = JSON.stringify(assistInput);
+  const inputRevision = assistRequestId(assistInput);
   const resetTask = task.reset;
 
   const [liveRetentionView, setLiveRetentionView] =
@@ -407,12 +412,11 @@ export function StudioWebtoonEpisodicDoctorPanel({
                     <strong>모바일 42자 압축:</strong> &ldquo;{d.conciseMobileLine}&rdquo;
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-1">
+                {/* 예시 대사로 작가의 대사를 덮어쓰지 않도록 AI가 답했을 때만 바꾸기 단추를 둔다. */}
+                {oocView.source === "claude-live" ? <div className="flex flex-wrap gap-1">
                   <button
                     type="button"
-                    onClick={() =>
-                      onAppendDirectionLine(`${d.speakerName}: ${d.highTensionSubtextLine}`)
-                    }
+                    onClick={() => onReplaceCutDialogue(d.cutNumber, d.highTensionSubtextLine)}
                     className={cn(
                       "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
                       STUDIO_EASE,
@@ -423,9 +427,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      onAppendDirectionLine(`${d.speakerName}: ${d.conciseMobileLine}`)
-                    }
+                    onClick={() => onReplaceCutDialogue(d.cutNumber, d.conciseMobileLine)}
                     className={cn(
                       "rounded border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-card",
                       STUDIO_EASE,
@@ -434,7 +436,7 @@ export function StudioWebtoonEpisodicDoctorPanel({
                   >
                     모바일 압축 대사 적용
                   </button>
-                </div>
+                </div> : null}
               </div>
             ))}
           </div>

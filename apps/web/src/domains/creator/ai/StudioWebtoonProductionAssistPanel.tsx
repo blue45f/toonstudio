@@ -42,6 +42,8 @@ import {
   type WebtoonProductionAssistInput,
   type WebtoonProductionAssistMode,
 } from "./assist/ai-webtoon-production-assist";
+import { assistRequestId } from "./assist/assist-script-context";
+import { replaceCutDialogue } from "./assist/script-cut-lines";
 import { SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
 import type {
   CharacterRelationshipDynamicId,
@@ -51,7 +53,7 @@ import { StudioCompetitorFullSuitePanel } from "./StudioCompetitorFullSuitePanel
 import { StudioOneClickDirectionBar } from "./StudioOneClickDirectionBar";
 import { ProductionAssistWardrobeTab, ProductionAssistWeatherTab } from "./StudioProductionAssistWardrobeWeatherTabs";
 import { StudioWebtoonEpisodicDoctorPanel } from "./StudioWebtoonEpisodicDoctorPanel";
-import { useAppendScriptLine } from "./use-append-script-line";
+import { useAppendScriptLine, useAppendScriptNote } from "./use-append-script-line";
 
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -141,6 +143,7 @@ export function StudioWebtoonProductionAssistPanel({
   const t = useT();
   const bt = useBilingual("StudioWebtoonProductionAssistPanel");
   const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
+  const appendScriptNote = useAppendScriptNote(scriptInput, onApplyScript);
 
   const assistInput: WebtoonProductionAssistInput = useMemo(
     () => ({
@@ -165,7 +168,7 @@ export function StudioWebtoonProductionAssistPanel({
     ],
   );
 
-  const assistInputId = useMemo(() => JSON.stringify(assistInput), [assistInput]);
+  const assistInputId = useMemo(() => assistRequestId(assistInput), [assistInput]);
   const liveScrollView = liveScroll?.inputId === assistInputId ? liveScroll.view : null;
   const liveColorView = liveColor?.inputId === assistInputId ? liveColor.view : null;
   const liveContinuityView = liveContinuity?.inputId === assistInputId ? liveContinuity.view : null;
@@ -289,13 +292,6 @@ export function StudioWebtoonProductionAssistPanel({
         firstScrollCut.cutNumber,
         firstScrollCut.readyStageDirectionLine,
       );
-      // [ ]만 붙이면 기존 컷 번호가 그대로라, 반영한 대본에서도 실시간 결과를 계속 쓴다.
-      if (liveScrollView) {
-        setLiveScroll({
-          view: liveScrollView,
-          inputId: JSON.stringify({ ...assistInput, scriptText: nextScript }),
-        });
-      }
       onApplyScript(nextScript);
       return;
     }
@@ -306,9 +302,13 @@ export function StudioWebtoonProductionAssistPanel({
         currentColorView.cutDirectives[0]?.readyColorStageLine ??
         currentColorView.episodeArcColorSummaryKo;
     } else if (activeMode === "continuity-foreshadow") {
-      stageLine =
-        currentContinuityView.foreshadowPayoffs[0]?.suggestedSubtextLineKo ??
-        currentContinuityView.executiveSummaryKo;
+      const suggestedLine = currentContinuityView.foreshadowPayoffs[0]?.suggestedSubtextLineKo;
+      if (suggestedLine) {
+        // 복선 회수 제안은 지시가 아니라 새로 넣을 대사라 컷이 된다.
+        appendScriptLine(suggestedLine);
+        return;
+      }
+      stageLine = currentContinuityView.executiveSummaryKo;
     } else if (activeMode === "acting-sfx") {
       stageLine =
         currentActingView.cutChoreographies[0]?.readyActingScriptLine ??
@@ -322,7 +322,7 @@ export function StudioWebtoonProductionAssistPanel({
         currentWeatherView.cutWeatherLocks[0]?.readyWeatherStageLine ??
         currentWeatherView.atmosphericArcSummaryKo;
     }
-    appendScriptLine(stageLine);
+    appendScriptNote(stageLine);
   };
 
   return (
@@ -616,12 +616,16 @@ export function StudioWebtoonProductionAssistPanel({
       <StudioOneClickDirectionBar
         group={SCENE_DIRECTION_GROUP}
         assistInput={assistInput}
-        onAppendLine={appendScriptLine}
+        onAppendLine={appendScriptNote}
       />
 
-      <StudioWebtoonEpisodicDoctorPanel assistInput={assistInput} onAppendDirectionLine={appendScriptLine} />
+      <StudioWebtoonEpisodicDoctorPanel
+        assistInput={assistInput}
+        onAppendDirectionLine={appendScriptNote}
+        onReplaceCutDialogue={(cutNumber, line) => onApplyScript(replaceCutDialogue(scriptInput, cutNumber, line))}
+      />
 
-      <StudioCompetitorFullSuitePanel assistInput={assistInput} onAppendDirectionLine={appendScriptLine} />
+      <StudioCompetitorFullSuitePanel assistInput={assistInput} onAppendDirectionLine={appendScriptNote} />
     </div>
   );
 }

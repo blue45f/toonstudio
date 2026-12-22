@@ -39,6 +39,7 @@ import {
   artistStyleLabelCopy,
   type ArtistTrainingSampleShotType,
 } from "./studio-artist-style-dna";
+import { stripScriptNotes } from "./assist/script-cut-lines";
 import { HERITAGE_DIRECTION_GROUP, PERIOD_PROP_DIRECTION_GROUP } from "./studio-one-click-directions";
 import {
   buildGlobalKWebtoonExportBundle,
@@ -55,7 +56,7 @@ import { StudioCreatorPlusSuitePanel } from "./StudioCreatorPlusSuitePanel";
 import { StudioOneClickDirectionBar } from "./StudioOneClickDirectionBar";
 import { StudioStoryboardBorderGripStrip } from "./StudioStoryboardBorderGripStrip";
 import { StudioWebtoonProductionAssistPanel } from "./StudioWebtoonProductionAssistPanel";
-import { useAppendScriptLine } from "./use-append-script-line";
+import { useAppendScriptLine, useAppendScriptNote } from "./use-append-script-line";
 
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
@@ -222,6 +223,7 @@ export function StudioWebtoonMasterPipelineCard({
 
   const activeAiAssist = aiAssistOverride ?? defaultAiAssist;
   const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
+  const appendScriptNote = useAppendScriptNote(scriptInput, onApplyScript);
   const directionInput = useMemo(
     () => ({ scriptText: scriptInput, genre: storyGenre, coreConflict }),
     [scriptInput, storyGenre, coreConflict],
@@ -657,12 +659,12 @@ export function StudioWebtoonMasterPipelineCard({
         <StudioOneClickDirectionBar
           group={HERITAGE_DIRECTION_GROUP}
           assistInput={directionInput}
-          onAppendLine={appendScriptLine}
+          onAppendLine={appendScriptNote}
         />
         <StudioOneClickDirectionBar
           group={PERIOD_PROP_DIRECTION_GROUP}
           assistInput={directionInput}
-          onAppendLine={appendScriptLine}
+          onAppendLine={appendScriptNote}
         />
       </div>
 
@@ -679,7 +681,7 @@ export function StudioWebtoonMasterPipelineCard({
       />
 
       {/* 투닝 플러스 (Tooning Plus: TG·TD·ED·MG·DV·TB·CM) 전 제품군 통합 워크스페이스 */}
-      <StudioCreatorPlusSuitePanel scriptInput={scriptInput} onApplyScript={onApplyScript} workspaceId={workspaceId} onOpenScenes={onOpenScenes} onGenerateStory={onGenerateStory} />
+      <StudioCreatorPlusSuitePanel scriptInput={stripScriptNotes(scriptInput)} onApplyScript={onApplyScript} workspaceId={workspaceId} onOpenScenes={onOpenScenes} onGenerateStory={onGenerateStory} />
 
       {/* 4대 카테고리 12대 AI 웹툰·인스타툰 보조 어플 REA 역공학 내재화 통합 워크벤치 */}
       <StudioAiWebtoonEcosystemWorkbenchPanel

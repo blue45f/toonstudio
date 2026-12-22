@@ -25,6 +25,7 @@ describe("StudioWebtoonEpisodicDoctorPanel", () => {
       <StudioWebtoonEpisodicDoctorPanel
         assistInput={defaultAssistInput}
         onAppendDirectionLine={onAppendDirectionLine}
+        onReplaceCutDialogue={vi.fn()}
       />,
     );
 
@@ -43,37 +44,36 @@ describe("StudioWebtoonEpisodicDoctorPanel", () => {
     // 탭 2: 캐릭터 말투 캐붕(OOC) 레이더
     fireEvent.click(screen.getByTestId("episodic-doctor-tab-character-ooc-radar"));
     expect(screen.getByTestId("episodic-panel-character-ooc-radar")).toBeTruthy();
-    const applySubtextButtons = screen.getAllByText("서브텍스트 대사 적용");
-    fireEvent.click(applySubtextButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(2);
+    // 예시 대사로 작가의 대사를 덮어쓰지 않는다.
+    expect(screen.queryByText("서브텍스트 대사 적용")).toBeNull();
 
     // 탭 3: 3D 배경 · 소품 · DoF 카메라
     fireEvent.click(screen.getByTestId("episodic-doctor-tab-bg3d-lighting-asset-director"));
     expect(screen.getByTestId("episodic-panel-bg3d-lighting-asset-director")).toBeTruthy();
     const apply3dButtons = screen.getAllByText("3D 배경·카메라 지문 삽입");
     fireEvent.click(apply3dButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(3);
+    expect(onAppendDirectionLine).toHaveBeenCalledTimes(2);
 
     // 탭 4: 웹툰 BGM · 오디오툰 큐시트
     fireEvent.click(screen.getByTestId("episodic-doctor-tab-bgm-audiotoon-cuesheet"));
     expect(screen.getByTestId("episodic-panel-bgm-audiotoon-cuesheet")).toBeTruthy();
     const applyAudioButtons = screen.getAllByText("오디오툰 큐시트 지문 삽입");
     fireEvent.click(applyAudioButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(4);
+    expect(onAppendDirectionLine).toHaveBeenCalledTimes(3);
 
     // 탭 5: 컷간 작붕(흉터·검집·부상) 린터
     fireEvent.click(screen.getByTestId("episodic-doctor-tab-episodic-visual-continuity-linter"));
     expect(screen.getByTestId("episodic-panel-episodic-visual-continuity-linter")).toBeTruthy();
     const applyLinterButtons = screen.getAllByText("작붕 방지 가드 지문 삽입");
     fireEvent.click(applyLinterButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(5);
+    expect(onAppendDirectionLine).toHaveBeenCalledTimes(4);
 
     // 탭 6: 장편 연재(1~100화) 캐논 볼트
     fireEvent.click(screen.getByTestId("episodic-doctor-tab-multi-episode-canon-memory-vault"));
     expect(screen.getByTestId("episodic-panel-multi-episode-canon-memory-vault")).toBeTruthy();
     const applyCanonButtons = screen.getAllByText("장편 캐논 볼트 지문 삽입");
     fireEvent.click(applyCanonButtons[0]!);
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(6);
+    expect(onAppendDirectionLine).toHaveBeenCalledTimes(5);
 
     // 탭 7: 신발 굽 · 계단 접지 보폭 잠금
     fireEvent.click(
@@ -83,7 +83,7 @@ describe("StudioWebtoonEpisodicDoctorPanel", () => {
       screen.getByTestId("episodic-panel-episodic-footwear-floor-contact-stride-lock"),
     ).toBeTruthy();
     fireEvent.click(screen.getByTestId("episodic-footwear-insert-btn"));
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(7);
+    expect(onAppendDirectionLine).toHaveBeenCalledTimes(6);
 
     // 탭 8: 군중 엑스트라 · 대기원근 안개 잠금
     fireEvent.click(
@@ -93,7 +93,30 @@ describe("StudioWebtoonEpisodicDoctorPanel", () => {
       screen.getByTestId("episodic-panel-episodic-crowd-silhouette-depth-fog-lock"),
     ).toBeTruthy();
     fireEvent.click(screen.getByTestId("episodic-crowd-depth-insert-btn"));
-    expect(onAppendDirectionLine).toHaveBeenCalledTimes(8);
+    expect(onAppendDirectionLine).toHaveBeenCalledTimes(7);
+  });
+});
+
+describe("AI가 고쳐 쓴 대사", () => {
+  it("그 컷의 대사를 바꾸라고 알리고, 지시를 메모로 넣어도 받은 결과를 지우지 않는다", async () => {
+    const input = { scriptText: "하나: 창문을 닫아 줘.\n두나: 비가 오기 전에 닫을게." };
+    const template = episodic.buildDeterministicCharacterOocRadarReport(input);
+    vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor").mockResolvedValueOnce({
+      ...template,
+      source: "claude-live",
+      dialogueAudits: [{ ...template.dialogueAudits[0]!, cutNumber: 2, speakerName: "두나", highTensionSubtextLine: "비 냄새가 나네." }],
+    });
+    const onReplace = vi.fn();
+    const panel = (scriptText: string) => (
+      <StudioWebtoonEpisodicDoctorPanel assistInput={{ scriptText }} onAppendDirectionLine={vi.fn()} onReplaceCutDialogue={onReplace} />
+    );
+    const { rerender } = render(panel(input.scriptText));
+    fireEvent.click(screen.getByTestId("episodic-doctor-tab-character-ooc-radar"));
+    fireEvent.click(screen.getByTestId("run-claude-episodic-doctor-btn"));
+    fireEvent.click(await screen.findByText("서브텍스트 대사 적용"));
+    expect(onReplace).toHaveBeenCalledExactlyOnceWith(2, "비 냄새가 나네.");
+    rerender(panel(`${input.scriptText}\n※ [빛] 창문 쪽에서 비춰요.`));
+    expect(screen.getByText("서브텍스트 대사 적용")).toBeTruthy();
   });
 });
 
@@ -105,7 +128,7 @@ describe("에피소드 AI 실제 요청의 실패·취소·재시도", () => {
     model: "ToonStudio AI (test-model)",
     scrollVelocitySummaryKo: "입력 대본의 대사 전환을 확인한 AI 제안",
   });
-  const mount = () => render(<StudioWebtoonEpisodicDoctorPanel assistInput={input} onAppendDirectionLine={vi.fn()} />);
+  const mount = () => render(<StudioWebtoonEpisodicDoctorPanel assistInput={input} onAppendDirectionLine={vi.fn()} onReplaceCutDialogue={vi.fn()} />);
 
   it("실패는 예시 성공으로 바뀌지 않고, 원시 오류를 숨기며 명시적 재시도로만 복구한다", async () => {
     const run = vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor")
@@ -164,7 +187,7 @@ describe("에피소드 AI 실제 요청의 실패·취소·재시도", () => {
     const run = vi.spyOn(episodic, "runAssistWebtoonEpisodicDoctor").mockReturnValueOnce(pending);
     const view = mount();
     fireEvent.click(screen.getByRole("button", { name: "현재 탭 AI 검토" }));
-    view.rerender(<StudioWebtoonEpisodicDoctorPanel assistInput={{ ...input, scriptText: "다른 대본" }} onAppendDirectionLine={vi.fn()} />);
+    view.rerender(<StudioWebtoonEpisodicDoctorPanel assistInput={{ ...input, scriptText: "다른 대본" }} onAppendDirectionLine={vi.fn()} onReplaceCutDialogue={vi.fn()} />);
     expect(run.mock.calls[0]?.[2]?.signal?.aborted).toBe(true);
     await act(async () => { finish?.(live()); });
     expect(screen.queryByText("입력 대본의 대사 전환을 확인한 AI 제안")).toBeNull();

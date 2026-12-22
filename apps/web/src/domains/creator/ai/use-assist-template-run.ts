@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import type { AssistTokenUsage } from "@/shared/ai/assist/assist-models";
 
-import { isAssistScriptShortened } from "./assist/assist-script-context";
+import { assistRequestId, isAssistScriptShortened } from "./assist/assist-script-context";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
 
 /** 실행 함수가 돌려주는 봉투 가운데 화면에 필요한 부분. */
@@ -22,7 +22,7 @@ export interface AssistRunStatus {
     readonly modelUsed: string;
     readonly totalTokens: number;
     readonly estimatedCostUsd: number;
-    /** 결과를 받은 뒤 대본이나 설정이 바뀌었는지. */
+    /** 결과를 받은 뒤 대본이나 설정이 바뀌었는지. 메모나 [ ] 지시를 더한 것은 바뀐 것으로 보지 않는다. */
     readonly outdated: boolean;
     /** 대본이 너무 길어 AI에 일부만 보냈는지. */
     readonly scriptShortened: boolean;
@@ -47,7 +47,7 @@ export function useAssistTemplateRun<TReport, TInput extends WebtoonProductionAs
   buildTemplate: (input: TInput) => TReport,
   runDirector: (input: TInput) => Promise<AssistRunEnvelope<TReport>>,
 ): AssistTemplateRun<TReport> {
-  const inputId = JSON.stringify(input);
+  const inputId = assistRequestId(input);
   const [liveResult, setLiveResult] = useState<{
     readonly envelope: AssistRunEnvelope<TReport>;
     readonly inputId: string;

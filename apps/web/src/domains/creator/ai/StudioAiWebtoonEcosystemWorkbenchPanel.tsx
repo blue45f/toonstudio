@@ -51,6 +51,7 @@ import {
   runAssistWetFabricRainTranslucencyLockDirector,
 } from "./assist/assist-n7-and-llm-runners";
 import { ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO } from "./assist/assist-alt-text";
+import { stripScriptNotes } from "./assist/script-cut-lines";
 import {
   DEFAULT_NAVER_AI_PAINTER_HINTS,
   runAidStudioPipeline,
@@ -115,6 +116,7 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
 }: StudioAiWebtoonEcosystemWorkbenchPanelProps): ReactElement {
   const [activeTab, setActiveTab] = useState<EcosystemCategoryTabId>("cat-1-all-in-one");
   const appendScriptLine = useAppendScriptLine(scriptInput, onApplyScript);
+  const sceneScript = useMemo(() => stripScriptNotes(scriptInput), [scriptInput]);
   const formatLiveOrTemplateBadge = (source: "claude-live" | "deterministic-fallback", model: string): string =>
     source === "claude-live" ? model : ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO;
 
@@ -216,19 +218,19 @@ export function StudioAiWebtoonEcosystemWorkbenchPanel({
   const gentoonResult = useMemo(
     () =>
       runGenToonStoryToComicPipeline({
-        rawText: scriptInput,
+        rawText: sceneScript,
         inputMode: gentoonMode,
         outputFormat: gentoonFormat,
         aspectRatio: gentoonRatio,
         styleFamilyId: gentoonStyleId,
         languageCode: gentoonLang,
       }),
-    [scriptInput, gentoonMode, gentoonFormat, gentoonRatio, gentoonStyleId, gentoonLang],
+    [sceneScript, gentoonMode, gentoonFormat, gentoonRatio, gentoonStyleId, gentoonLang],
   );
 
   const tooningResult = useMemo(
-    () => runTooningTextToCharacterActing(scriptInput),
-    [scriptInput],
+    () => runTooningTextToCharacterActing(sceneScript),
+    [sceneScript],
   );
 
   const comicAiResult = useMemo(

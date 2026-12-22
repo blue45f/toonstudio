@@ -26,9 +26,9 @@ import {
   StudioAiEmotionBubbleMatcher,
   type EmotionBubbleRecommendation,
 } from "./studio-ai-emotion-bubble-matcher";
+import { readScriptCuts, stripBracketDirectives } from "./assist/script-cut-lines";
 import {
   StudioAiStoryboardDirector,
-  stripBracketDirectives,
   type StoryboardArtistStyleBinding,
   type StoryboardCutPlan,
   type StoryboardDirectingResult,
@@ -288,7 +288,7 @@ export function runWebtoonStoryboardMasterPipeline(
 
   // 5. 지문 + 스케치 + 화풍 프롬프트 결합 콘티(로컬 규칙)
   const effectiveScript =
-    input.scriptText && input.scriptText.trim().length > 0
+    input.scriptText && readScriptCuts(input.scriptText).length > 0
       ? input.scriptText
       : compileEpisodeArcToScript(storylineArc);
 

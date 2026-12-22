@@ -25,6 +25,7 @@ import {
   type SerialStudioSceneTextMode,
   type SerialStudioSceneItem,
 } from "./serial-studio-suite";
+import { stripScriptNotes } from "./assist/script-cut-lines";
 import { StudioSerialPlatformSubPanel } from "./StudioSerialPlatformSubPanel";
 import { StudioSerialScriptDraftSection } from "./StudioSerialScriptDraftSection";
 
@@ -68,7 +69,7 @@ export function StudioSerialStudioSuitePanel({
   const [isCuttoonMode, setIsCuttoonMode] = useState<boolean>(false);
   const [sceneState, setSceneState] = useState<SerialStudioSceneItem>({
     id: "scene-1",
-    prompt: scriptInput.trim() || "달빛 아래 두 남녀가 마주보며 서 있는 영화적 클로즈업 장면",
+    prompt: stripScriptNotes(scriptInput).trim() || "달빛 아래 두 남녀가 마주보며 서 있는 영화적 클로즈업 장면",
     mode: "normal",
     size: "1024x1536",
     textMode: "no_text",
