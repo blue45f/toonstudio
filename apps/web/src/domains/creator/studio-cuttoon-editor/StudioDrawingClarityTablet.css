@@ -1,5 +1,5 @@
 /* 태블릿 셸(`data-studio-drawing-clarity-tablet`, 판정은 use-studio-clarity-tablet-shell.ts).
- * 배치는 데스크톱 간단히와 같다(행1·행2·레일·가장자리 슬라이더). 다른 점만 여기 둔다.
+ * 배치는 데스크톱 간단히와 같다(행1·행2·레일·가장자리 슬라이더·옆 칸). 다른 점만 여기 둔다.
  * - 손가락·펜으로 누르는 조작은 마우스가 붙어 있어도 44×44를 지킨다.
  * - 캔버스 위에 떠 있는 것은 줄인다: 이상이 없는 세션 진단 방패, 혼자일 때의 '함께 작업' 접힘 칩.
  *   (둘 다 이상이 생기거나 따라가기 중이면 그대로 보인다.) */
@@ -11,6 +11,28 @@
 @media (min-width: 768px) and (max-width: 1023px) {
   #studio-app-shell[data-studio-drawing-clarity-tablet=true] .studio-drawing-clarity-header:not(.studio-drawing-clarity-mobile-header) .studio-drawing-omnibox {
     width:44px;
+  }
+}
+/* 페이지·레이어 칸의 내용은 폰에서 아래 시트로 뜨는 요소와 같고, 1024px 미만에서는 기본 모양이 시트(화면 아래 고정, 닫히면 화면 밖)다.
+ * 옆 칸 안에서는 그 자리에 붙인다. 칸 클래스는 옆 칸으로 그릴 때만 있으므로 폰 시트에는 닿지 않는다. 불러오는 동안의 뼈대도 같은 규칙을 탄다. */
+@media (max-width: 1023px) {
+  :is(.studio-drawing-clarity-pane--pages [data-studio-sheet-id="pages"], .studio-drawing-clarity-pane--inspector [data-studio-sheet-id="props"]) {
+    position:static;
+    max-width:100%;
+    max-height:none;
+    min-height:0;
+    border-width:0;
+    border-radius:0;
+    box-shadow:none;
+    translate:none;
+    transition:none;
+  }
+  /* 폭 조절 손잡이가 없는 너비라 데스크톱에서 정해 둔 폭(폰에서 펼치면 최소 240px) 대신 칸을 가득 쓴다. */
+  #studio-app-shell .studio-drawing-clarity-pane--inspector #studio-inspector {
+    width:100%!important;
+    max-width:none!important;
+    flex:none;
+    align-self:stretch;
   }
 }
 #studio-app-shell[data-studio-drawing-clarity-tablet=true] [data-studio-endurance-guard][data-endurance-status=healthy]{display:none}

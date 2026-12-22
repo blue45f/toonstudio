@@ -23,7 +23,7 @@ import { useStudioInspectorDockResize } from "./use-studio-inspector-dock-resize
 import type { El } from "../studio-element-model";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
-export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSession) {
+export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSession & { readonly inspectorAsSheet?: boolean }) {
   const {
     activeCatalogBrush,
     activePage,
@@ -138,7 +138,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     historyPanelOpen,
     inspectorLayout,
     invertQuickMask,
-    isMobile,
+    isMobile, inspectorAsSheet = isMobile,
     isometricAngleDeg,
     isometricCellSize,
     isometricGridActive,
@@ -422,7 +422,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     proDrawPrefs,
     visibleRightPanelOpen,
   } = s;
-  const autoColorLifetime = useStudioAutoColorInspectorLifetime(isMobile, mobileSheet === "props", () => setMobileSheet("props"));
+  const autoColorLifetime = useStudioAutoColorInspectorLifetime(inspectorAsSheet, mobileSheet === "props", () => setMobileSheet("props"));
   const { commandSearch } = autoColorLifetime;
   const openReferenceCanvas = setReferencePanelOpen
     ? () => {
@@ -460,7 +460,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           <Suspense
             fallback={(
               <StudioInspectorAsideFallback
-                isMobile={isMobile}
+                isMobile={inspectorAsSheet}
                 keyboardInset={mobileKeyboardInset}
                 propsSheetRef={propsSheetRef}
                 snap={mobileInspectorSnap}
@@ -571,7 +571,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           historyBrushSourceSrc={historyBrushSourceSrc}
           historyPanelOpen={historyPanelOpen}
           inspectorLayout={inspectorLayout}
-          isMobile={isMobile}
+          isMobile={inspectorAsSheet}
           isometricAngleDeg={isometricAngleDeg}
           isometricCellSize={isometricCellSize}
           isometricGridActive={isometricGridActive}

@@ -61,6 +61,7 @@ import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import type { ReactNode } from "react";
 
+import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
@@ -152,7 +153,9 @@ export function StudioInspectorAsideShell({
   const [detached, setDetached] = useState(() =>
     loadStudioDetachablePanelState("inspector")
   );
-  const desktopDetached = !isMobile && detached;
+  // 떠 있는 창은 1024px부터다. 태블릿에서는 떼어 둔 값을 지우지 않고 옆에 붙여 그린다.
+  const narrowScreen = useIsMobile();
+  const desktopDetached = !isMobile && !narrowScreen && detached;
   // 간단한 그리기 화면의 레이어 시트는 머리 영역을 줄인 만큼 중간 높이(58dvh)로 열어, 시트를 연 채로 원고의 변화가 보이게 한다.
   const clarityActive = useStudioDrawingClarity()?.active === true;
   const tallLayersSheet = inspectorLayout.primary === "layers" && mobileInspectorSnap !== "compact" && !clarityActive;
@@ -360,9 +363,9 @@ export function StudioInspectorAsideShell({
             }
             layerCount={elements.length}
             layersIntegrated={layersSplitWithProperties}
-            mobileSheetHandle={
+            mobileSheetHandle={isMobile ? (
               <StudioMobileSheetHandle
-                active={isMobile && mobileSheet === "props"}
+                active={mobileSheet === "props"}
                 kind="props"
                 label="작업 패널"
                 onDismiss={() => setMobileSheet(null)}
@@ -370,7 +373,7 @@ export function StudioInspectorAsideShell({
                 sheetRef={propsSheetRef}
                 snap={mobileInspectorSnap}
               />
-            }
+            ) : undefined}
             onRequestClose={() => setMobileSheet(null)}
             onChange={(next) => {
               executeStudioInspectorRouteTransition(
