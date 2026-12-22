@@ -30,6 +30,8 @@ import {
   clipIds,
   clipLayer,
   clipStroke,
+  clipTextGroup,
+  clipTextLayout,
   clipVectorList,
   stubEncoder,
 } from "./clip-convert-test-kit";
@@ -200,9 +202,9 @@ describe("convertClipDocumentToStudioElements", () => {
   it("글자에는 가리는 것을 적용하지 못한다고, 실제로 가릴 때만 알린다", async () => {
     const extent = { x: 0, y: 0, width: 2, height: 1 };
     const mask = { extent, defaultValue: 255, values: new Uint8Array([255, 255]), storedBlocks: 1, enabled: true };
-    const group = { text: "안녕", textTruncated: false, fontSizePt: 12, fontName: "A", fontPostScriptName: null, bounds: { left: 0, top: 0, right: 9, bottom: 9 }, balloonIndex: 0, renderedOffscreenId: 0, size: null, cornersCentipixels: null, records: [], layout: null, imageOrigin: null };
+    const group = clipTextGroup("안녕", { bounds: { left: 0, top: 0, right: 9, bottom: 9 }, size: null, layout: null, imageOrigin: null });
     const reasons = async (layerMask: ClipLayer["mask"], around: readonly ClipLayer[] = [], own: Partial<ClipLayer> = {}, media = new Map<number, StudioClipLayerMedia>()): Promise<readonly string[]> => {
-      const text = clipLayer({ index: 0, kind: "text", extent, mask: layerMask, text: { groups: [group], truncated: false } as never, ...own });
+      const text = clipLayer({ index: 0, kind: "text", extent, mask: layerMask, text: { groups: [group] }, ...own });
       const { elements, skipped } = await convert(clipDocument([text, ...around]), { mediaByLayerIndex: media });
       expect(elements.filter(({ type }) => type === "text")).toHaveLength(1);
       return skipped.map(({ reason }) => reason).filter((reason) => reason.includes("적용할 수 없어"));
@@ -363,43 +365,7 @@ describe("convertClipDocumentToStudioElements", () => {
   });
 
   it("텍스트 묶음을 편집 가능한 텍스트 요소로 바꾼다", async () => {
-    const document = clipDocument([
-      clipLayer({
-        index: 0,
-        kind: "text",
-        text: {
-          groups: [
-            {
-              text: "안녕",
-              textTruncated: false,
-              fontSizePt: 12,
-              fontName: "나눔고딕",
-              fontPostScriptName: null,
-              bounds: { left: 0, top: 0, right: 100, bottom: 20 },
-              balloonIndex: 0,
-              renderedOffscreenId: 0,
-              size: { width: 100, height: 20 },
-              cornersCentipixels: null,
-              records: [],
-              layout: {
-                rotationDegrees: 0,
-                skewXDegrees: 0,
-                skewYDegrees: 0,
-                flipHorizontal: false,
-                flipVertical: false,
-                rendererVersion: 1000,
-                alignmentOffset: false,
-                alignmentMode: 0,
-                vertical: true,
-                modernLayout: false,
-                background: false,
-              },
-              imageOrigin: { x: 50, y: 30 },
-            },
-          ],
-        },
-      }),
-    ]);
+    const document = clipDocument([clipLayer({ index: 0, kind: "text", text: { groups: [clipTextGroup("안녕", { layout: clipTextLayout({ vertical: true }) })] } })]);
     const result = await convertClipDocumentToStudioElements(document, {
       canvasWidth: 1000,
       createId: () => "id-1",

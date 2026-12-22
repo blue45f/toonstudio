@@ -33,6 +33,7 @@ function group(overrides: Partial<ClipTextGroup> = {}): ClipTextGroup {
     cornersCentipixels: null,
     records: [],
     layout: PLAIN_LAYOUT,
+    format: null,
     imageOrigin: null,
     ...overrides,
   };

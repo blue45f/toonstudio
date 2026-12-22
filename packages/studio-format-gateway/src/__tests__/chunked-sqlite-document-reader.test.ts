@@ -4,6 +4,7 @@ import {
   CLIP_ATTRIBUTE_MAX_BYTES,
   CLIP_EXTERNAL_ID_READ_LIMIT,
   chunkClipIds,
+  clipLengthPixels,
   computeClipCanvasPixels,
   createClipOffscreenReader,
   readClipCanvas,
@@ -81,6 +82,19 @@ describe("roundClipCanvasPixel(CSP의 캔버스 픽셀 반올림, 16차 개정)"
     [7015.748, 7016], [4960.63, 4961], [-0.4, 0], [-0.5, -1], [-1.5, -2], [-2.5, -3], [-0.6, -1],
   ])("%f → %f", (value, expected) => {
     expect(roundClipCanvasPixel(value)).toBe(expected);
+  });
+});
+
+describe("clipLengthPixels", () => {
+  it("픽셀은 그대로, 다른 단위는 해상도로 바꾸고 반올림하지 않는다", () => {
+    expect(clipLengthPixels(0, 2.25, null)).toBe(2.25);
+    expect(clipLengthPixels(2, 1, 127)).toBe(5);
+    expect(clipLengthPixels(5, 1.5, 48)).toBe(1);
+    expect(clipLengthPixels(3, 0.013, 100)).toBeCloseTo(1.3, 12);
+  });
+
+  it("단위를 모르거나 값·해상도를 쓸 수 없으면 null이다", () => {
+    expect([clipLengthPixels(9, 1, 100), clipLengthPixels(0, Number.NaN, 100), clipLengthPixels(2, 1, null), clipLengthPixels(2, 1, 0), clipLengthPixels(2, 1, Number.POSITIVE_INFINITY)]).toEqual([null, null, null, null, null]);
   });
 });
 

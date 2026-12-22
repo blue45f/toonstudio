@@ -20,6 +20,7 @@ import {
   type ClipVectorList,
   type ClipVectorObject,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import type { ClipTextFormat, ClipTextGroup, ClipTextLayout, ClipTextSpans } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-text-types";
 
 const CANVAS = {
   id: 1,
@@ -263,5 +264,54 @@ export function clipBrushStyle(
 /** 겹쳐 찍어도 진해지지 않는, 진하기가 `flow`인 설정. */
 export const clipFaintBrushStyle = (flow: number, integers: Partial<Record<ClipBrushIntegerColumn, number>> = {}): ClipBrushStyle =>
   clipBrushStyle({ StyleFlag: 0x1000, ...integers }, { FlowBase: flow }, { FlowEffector: CLIP_BASE_EFFECT });
+
+/** 기본 서식(검은 글자, `start` 맞춤, 줄 간격 0)에서 바꿀 값만 적는다. */
+export const clipTextFormat = ({ spans, ...overrides }: Partial<Omit<ClipTextFormat, "spans">> & { readonly spans?: Partial<ClipTextSpans> } = {}): ClipTextFormat => ({
+  bold: false,
+  italic: false,
+  underline: false,
+  strikeout: false,
+  color: { r: 0, g: 0, b: 0 },
+  align: "start",
+  lineSpace: { mode: "gap", gapPt: 0, percent: 100 },
+  edge: null,
+  ...overrides,
+  spans: { font: [], align: [], lineSpace: [], letterSpace: [], scale: [], underline: [], strikeout: [], outline: [], horizontalInVertical: [], ruby: [], ...spans },
+});
+
+/** 변환이 없는 가로쓰기 배치에서 바꿀 값만 적는다. */
+export const clipTextLayout = (overrides: Partial<ClipTextLayout> = {}): ClipTextLayout => ({
+  rotationDegrees: 0,
+  skewXDegrees: 0,
+  skewYDegrees: 0,
+  flipHorizontal: false,
+  flipVertical: false,
+  rendererVersion: 1000,
+  alignmentOffset: false,
+  alignmentMode: 0,
+  vertical: false,
+  modernLayout: false,
+  background: false,
+  ...overrides,
+});
+
+/** 말풍선 없이 캔버스 (50, 30)에 100×20으로 그려 둔 글자 묶음. */
+export const clipTextGroup = (text: string, overrides: Partial<ClipTextGroup> = {}): ClipTextGroup => ({
+  text,
+  textTruncated: false,
+  fontSizePt: 12,
+  fontName: "나눔고딕",
+  fontPostScriptName: null,
+  bounds: { left: 50, top: 30, right: 149, bottom: 49 },
+  balloonIndex: 0,
+  renderedOffscreenId: 1,
+  size: { width: 100, height: 20 },
+  cornersCentipixels: null,
+  records: [],
+  layout: clipTextLayout(),
+  format: clipTextFormat(),
+  imageOrigin: { x: 50, y: 30 },
+  ...overrides,
+});
 
 export const clipFillStyle = (overrides: Partial<ClipFillStyle> = {}): ClipFillStyle => ({ id: 1, styleFlags: 0, antiAlias: 0, compositeMode: 0, textureDensity: 1, ...overrides });

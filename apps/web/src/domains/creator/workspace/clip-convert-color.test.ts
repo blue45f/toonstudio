@@ -4,7 +4,7 @@ import type { ClipLayer, ClipLayerGradient, ClipVectorContent } from "../../../.
 import type { ClipPreviewColor } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import type { DrawEl, El, ImageEl, TextEl } from "../studio-element-model";
 import { convertClipDocumentToStudioElements, type StudioClipConvertResult } from "./clip-convert";
-import { clipBrushStyle, clipDocument, clipIds, clipLayer, clipStroke, clipVectorList } from "./clip-convert-test-kit";
+import { clipBrushStyle, clipDocument, clipIds, clipLayer, clipStroke, clipTextGroup, clipVectorList } from "./clip-convert-test-kit";
 
 const STYLES = { brushStyles: new Map([[1, clipBrushStyle()]]) };
 const NOTE_FOLDER = "레이어 컬러는 폴더 안의 레이어에 입혀 가져왔어요. Studio에서는 끄거나 바꿀 수 없어요.";
@@ -30,13 +30,7 @@ const text = (index: number, partial: Partial<ClipLayer> = {}): ClipLayer =>
   clipLayer({
     index,
     kind: "text",
-    text: {
-      groups: [{
-        text: "글", textTruncated: false, fontSizePt: 10, fontName: "Pretendard", fontPostScriptName: null, bounds: { left: 0, top: 0, right: 9, bottom: 9 }, balloonIndex: 0,
-        renderedOffscreenId: null, size: null, cornersCentipixels: null, records: [], layout: null, imageOrigin: null,
-      }],
-      groupsTruncated: false,
-    } as unknown as ClipLayer["text"],
+    text: { groups: [clipTextGroup("글")] },
     ...partial,
   });
 

@@ -16,6 +16,7 @@ import {
 } from "../format-compatibility-preflight";
 
 import type { ClipLayer } from "../chunked-sqlite-document-types";
+import type { ClipTextFormat } from "../chunked-sqlite-text-types";
 
 /** Python `cp949` 코덱으로 교차 검증한 구버전 한국어 PSD/CLIP 레이어명 골든 바이트 테이블. */
 const GOLDEN_CP949_LAYER_NAMES: readonly { readonly expected: string; readonly bytes: readonly number[] }[] = [
@@ -545,7 +546,14 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
   });
 
   it("CLIP 텍스트 레이어의 글자 묶음 글꼴을 패밀리 이름만 중복 없이 넘기고, 없는 글꼴 미리보기에 쓴다", () => {
-    const group = (fontName: string | null, fontPostScriptName: string | null) => ({
+    const format = (names: readonly (string | null)[]): ClipTextFormat => ({
+      bold: false, italic: false, underline: false, strikeout: false, color: null, align: "start", lineSpace: { mode: "gap", gapPt: 0, percent: 100 }, edge: null,
+      spans: {
+        font: names.map((name, index) => ({ start: index, end: index + 1, value: { bold: false, italic: false, color: null, sizePt: null, name } })),
+        align: [], lineSpace: [], letterSpace: [], scale: [], underline: [], strikeout: [], outline: [], horizontalInVertical: [], ruby: [],
+      },
+    });
+    const group = (fontName: string | null, fontPostScriptName: string | null, spanFonts: readonly (string | null)[] = []) => ({
       text: "대사",
       textTruncated: false,
       fontSizePt: 12,
@@ -558,6 +566,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       cornersCentipixels: null,
       records: [],
       layout: null,
+      format: spanFonts.length === 0 ? null : format(spanFonts),
       imageOrigin: null,
     });
     const base: ClipLayer = {
@@ -570,14 +579,20 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
     };
     const raster: ClipLayer = { ...base, index: 1, id: 8, kind: "raster", text: null };
     const single: ClipLayer = { ...base, index: 2, id: 9, text: { groups: [group("Jua", null)] } };
+    // 구간만 다른 글꼴을 쓰는 글자: 묶음의 글꼴을 그대로 쓰는 구간(null)은 새 이름이 아니다.
+    const mixed: ClipLayer = { ...base, index: 3, id: 10, text: { groups: [group("Jua", null, [null, " 구간 글꼴 ", "Jua", ""])] } };
 
-    const input = buildPreflightInputFromClipLayers([base, raster, single], { sourceFileName: "fonts.clip" });
+    const input = buildPreflightInputFromClipLayers([base, raster, single, mixed], { sourceFileName: "fonts.clip" });
     expect(input.layers.map((layer) => [layer.fontFamily, layer.fontFamilies, layer.fontPostScriptName])).toEqual([
       ["나눔명조", ["Jua", "A"], undefined],
       [undefined, undefined, undefined],
       ["Jua", undefined, undefined],
+      ["Jua", ["구간 글꼴"], undefined],
     ]);
-    expect(buildMissingFontSubstitutionPreviews(input.layers, ["Jua", "A"]).map((preview) => [preview.requestedFont, preview.affectedLayerIds])).toEqual([["나눔명조", ["clip-7"]]]);
+    expect(buildMissingFontSubstitutionPreviews(input.layers, ["Jua", "A"]).map((preview) => [preview.requestedFont, preview.affectedLayerIds])).toEqual([
+      ["나눔명조", ["clip-7"]],
+      ["구간 글꼴", ["clip-10"]],
+    ]);
   });
 
   it("CLIP 색조 보정 종류를 프리플라이트의 보정 이름으로, 켜진 레이어 효과를 빠지는 효과로 넘긴다", () => {

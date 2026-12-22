@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildClipDocument, type FixtureLayer } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
 import { codeOf, codes, importSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
-import { encodeLengthPrefixed, encodeTextAttributes, encodeTextRecords, u32le, utf8 } from "../../../../tests/corpus/formats/chunked-sqlite-text-fixtures";
+import { encodeFontSpan, encodeLengthPrefixed, encodeRubySpan, encodeTextAttributes, encodeTextRecords, encodeTextSpans, u32le, utf8 } from "../../../../tests/corpus/formats/chunked-sqlite-text-fixtures";
 import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
 import { CLIP_DOCUMENT_LIMITS, ClipDocumentError, type ClipLayer, type ClipSqliteDatabase, type ClipSqliteOpener, type ClipSqliteSelect } from "../chunked-sqlite-document";
 import { readClipLayerRows } from "../chunked-sqlite-document-reader";
@@ -348,6 +348,23 @@ describe("readClipLayerTexts: 문서 전체 한도", () => {
       const contents = await readClipLayerTexts(ctx, unsupported, targets, CLIP_TEXT_LIMITS, { maxCharacters: 15, maxRecords: 1000, maxGroups: 1000 });
       expect([...contents.keys()]).toEqual([0, 1]);
       expect(unsupported.toArray().map((issue) => [issue.code, issue.path])).toEqual([["clip-text-document-limit", "p3"]]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("구간 서식은 레코드 수에, 구간의 글꼴 이름과 루비는 글자 수에 센다", async () => {
+    const span = (value: Uint8Array) => encodeTextSpans([{ start: 0, length: 1, value }]);
+    const attributes = encodeTextRecords([{ id: 11, payload: span(encodeFontSpan({ flags: 0, name: "가나다" })) }, { id: 19, payload: span(encodeRubySpan("よみ")) }]);
+    const { ctx, targets, close } = await setup([2, 3].map((id) => textLayer(id, "a", { TextLayerAttributes: attributes })));
+    try {
+      const read = async (maxCharacters: number, maxRecords: number): Promise<string[]> => {
+        const issues = new ClipIssueList(100);
+        await readClipLayerTexts(ctx, issues, targets, CLIP_TEXT_LIMITS, { maxCharacters, maxRecords, maxGroups: 2 });
+        return codes(issues.toArray());
+      };
+      // 레이어마다 본문 1자 + 글꼴 이름 3자 + 루비 2자 = 6자, 레코드 2개 + 구간 2개 = 4개다.
+      expect([await read(12, 8), await read(11, 8), await read(12, 7)]).toEqual([[], ["clip-text-document-limit"], ["clip-text-document-limit"]]);
     } finally {
       await close();
     }
