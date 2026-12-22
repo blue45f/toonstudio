@@ -72,7 +72,7 @@ export const STUDIO_EDIT_MENU_COMMANDS = {
     id: "duplicate",
     label: "복제",
     labelKey: "studio.mainMenu.edit.command.duplicate",
-    shortcut: "⌘D",
+    shortcut: "⌘J",
   },
   "bring-front": {
     id: "bring-front",

@@ -41,8 +41,12 @@ const BRUSH_LAB_MENU_ID = "brush/brush-lab";
 const FLOATING_LAYOUT_MENU_ID = "view/floating-layout";
 const FILTER_GALLERY_MENU_ID = "filter/filter-gallery";
 const TIMELAPSE_MENU_ID = "file/timelapse";
-const TRANSPARENT_COLOR_COMMAND_ID: CommandId = "color.toggle-transparent";
-const TRANSPARENT_COLOR_SHORTCUT = "Shift+C";
+/** 처음 정한 뒤 편집기가 옮긴 기본 키(투명색: `normalizeStudioShortcuts`, 손·캔버스 반전: `planStudioHandShortcutMigration`). */
+const MOVED_SHORTCUTS: Readonly<Partial<Record<CommandId, string>>> = {
+  "color.toggle-transparent": "Shift+C",
+  "tool.hand": "H",
+  "view.flip-horizontal": "⌥H",
+};
 const BRUSH_STUDIO_COMMAND_ID: CommandId = "brush.studio";
 
 /**
@@ -62,18 +66,18 @@ const NORMALIZED_BASE_CATALOG: readonly StudioCommandCatalogEntry[] = Object.fre
         note: "미구현 키맵 이력은 보존하지만 실행 단축키로 광고하지 않는다. 실제 패널·다이얼은 기존 create-group 권위로 새 그리기 대상을 만든다.",
       });
     }
-    if (entry.id === TRANSPARENT_COLOR_COMMAND_ID) {
+    const movedShortcut = MOVED_SHORTCUTS[entry.id];
+    if (movedShortcut) {
       return Object.freeze({
         ...entry,
-        shortcut: TRANSPARENT_COLOR_SHORTCUT,
+        shortcut: movedShortcut,
         origins: Object.freeze(
           entry.origins.map((origin) =>
-            origin.source === "keymap"
-              ? Object.freeze({ ...origin, shortcut: TRANSPARENT_COLOR_SHORTCUT })
-              : origin,
+            origin.shortcut === undefined
+              ? origin
+              : Object.freeze({ source: origin.source, nativeId: origin.nativeId, shortcut: movedShortcut }),
           ),
         ),
-        note: "Crop uses C; transparent-colour drawing uses Shift+C after the guided-UX migration.",
       });
     }
 

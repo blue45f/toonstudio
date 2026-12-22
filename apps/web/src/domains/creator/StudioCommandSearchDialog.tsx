@@ -32,6 +32,7 @@ import {
   type StudioCommandExecutionBinding,
 } from "./hardware/command-execution-registry";
 import { searchStudio } from "./studio-command-search";
+import { getStudioShortcuts, studioShortcutFor, subscribeStudioShortcuts } from "./shortcuts/studio-command-shortcut";
 import { studioSearchCopy, studioSearchEntryName } from "./planning/studio-command-search-copy";
 import { handleStudioCommandSearchScopeKey } from "./planning/studio-command-search-scope-keyboard";
 import {
@@ -260,6 +261,8 @@ export function StudioCommandSearchDialog({
     getStudioCommandExecutionBindings,
     getStudioCommandExecutionBindings,
   );
+
+  const shortcuts = useSyncExternalStore(subscribeStudioShortcuts, getStudioShortcuts, getStudioShortcuts);
 
   const searchIndex = useMemo(() => studioDiscoverableSearchIndex(), []);
   const scopeKinds = STUDIO_COMMAND_SEARCH_SCOPE_KINDS[scope];
@@ -702,6 +705,7 @@ export function StudioCommandSearchDialog({
                     <ul role="presentation" className="space-y-0.5">
                       {rows.map(({ result, index, optionId, action, unavailability }) => {
                         const note = matchNote(result, say("다른 이름"));
+                        const shortcut = studioShortcutFor(result.entry.id, shortcuts, result.entry.shortcut);
                         const inert = action.kind === "none";
                         const ActionIcon = ACTION_ICON[action.kind];
                         return (
@@ -746,9 +750,9 @@ export function StudioCommandSearchDialog({
                                 ) : null}
                               </span>
                               <span className="flex shrink-0 items-center gap-1.5">
-                                {result.entry.shortcut ? (
+                                {shortcut ? (
                                   <kbd className="rounded border border-line bg-card px-1.5 py-px text-xs text-fg-3">
-                                    {result.entry.shortcut}
+                                    {shortcut}
                                   </kbd>
                                 ) : null}
                                 <span className="rounded-full border border-line px-1.5 py-px text-xs text-fg-3">

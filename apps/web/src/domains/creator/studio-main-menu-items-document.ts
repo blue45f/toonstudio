@@ -331,7 +331,7 @@ export function buildStudioViewMenuItems({
       commandId: "view.flip-horizontal",
       label: "수평 반전",
       icon: FlipHorizontal2,
-      shortcut: "H",
+      shortcut: "⌥H",
       checked: state.canvasFlipH,
       disabled: state.viewTransformSuppressed,
       onSelect: () => {

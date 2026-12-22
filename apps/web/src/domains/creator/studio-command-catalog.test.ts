@@ -310,7 +310,8 @@ describe("studio command catalog — coverage of the five live lists", () => {
         .filter((origin) => origin.source === "keymap" && origin.status === "dead")
         .map((origin) => origin.nativeId),
     ).sort();
-    expect(dead).toEqual(["redo", "tool-hand", "undo"]);
+    // 손 도구 키는 `useStudioHandShortcutController`가 설정을 읽어 받으므로 여기 없다.
+    expect(dead).toEqual(["redo", "undo"]);
   });
 
   it("⌘S is still recorded as advertised-only on both surfaces that show it", () => {

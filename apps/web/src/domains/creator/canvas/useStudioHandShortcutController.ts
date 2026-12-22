@@ -4,6 +4,7 @@ import {
   matchStudioShortcut,
   type StudioAppSettings,
 } from "../studio-app-settings";
+import { publishStudioShortcuts } from "../shortcuts/studio-command-shortcut";
 import {
   isStudioPersistentHandShortcut,
   planStudioHandShortcutMigration,
@@ -67,6 +68,9 @@ export function useStudioHandShortcutController({
       onToggleHandTool,
     };
   }, [appSettings.shortcuts, onToggleHandTool]);
+
+  // 메뉴 밖의 화면(검색창·도움말·빠른 액세스)도 작가가 바꾼 키를 보여 주게 알린다.
+  useEffect(() => publishStudioShortcuts(appSettings.shortcuts), [appSettings.shortcuts]);
 
   useEffect(() => {
     if (!settingsReady) return;

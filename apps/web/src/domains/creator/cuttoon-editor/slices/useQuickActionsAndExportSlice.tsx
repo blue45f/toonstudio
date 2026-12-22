@@ -13,6 +13,7 @@ import {
 import { requireStudioDrawingPointerTransport } from "../../brush/studio-drawing-pointer-transport";
 import { isEffectivelyHidden } from "../../layer/layers";
 import { bindStudioMainMenuEditorActions } from "../../studio-main-menu-editor-bindings";
+import { withStudioMenuShortcuts } from "../../shortcuts/studio-command-shortcut";
 import { buildStudioMainMenuGroups } from "../../studio-main-menu-groups";
 import { studioBrushLabHref } from "../../studio-main-menu-items-brush";
 import { bindStudioMainMenuSurfaceActions } from "../../studio-main-menu-surface-bindings";
@@ -107,7 +108,7 @@ export function useQuickActionsAndExportSlice({
   canvasInsertionSlice, layerMaskSlice, stagePointerBindingSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, mainMenuSlice, forwardSlots
 }: QuickActionsAndExportSliceDeps) {
   const {
-    navigate, location, t, workId, setError, studioAuthUserId, studioCrdtDocumentRef, setAppSettingsInitialTab,
+    navigate, location, t, workId, setError, studioAuthUserId, studioCrdtDocumentRef, appSettings, setAppSettingsInitialTab,
     setAppSettingsOpen, collaborationDocumentLocked, studioRevisionProjectGenerationRef, autosaveKey,
     collaborationAccessRef, studioProjectDocumentSessionScopeRef, sharedDocument, captureStudioMutationTicket,
     canApplyStudioMutation, editorMountedRef, loggedIn, workHydrated, sourceHydrationPending,
@@ -202,7 +203,7 @@ export function useQuickActionsAndExportSlice({
   );
   const studioMainMenuGroups = useMemo(
     () =>
-      buildStudioMainMenuGroups({
+      withStudioMenuShortcuts(buildStudioMainMenuGroups({
         state: {
           ...studioMainMenuSurfaceState,
           sharedNonOwnerSave: menuSharedNonOwnerSave,
@@ -348,9 +349,9 @@ export function useQuickActionsAndExportSlice({
           openNaturalMediaBrushes: studioMainMenuActions.openNaturalMediaBrushesFromMenu,
         },
         t,
-      }),
+      }), appSettings.shortcuts),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- capture-free host function from an upstream slice; the original single component proved it stable, so it stays out of deps (adding it would re-run every render)
-    [studioMainMenuSurfaceState, menuSharedNonOwnerSave, saving, collaborationDocumentLocked, scopedDraftSaveState.available, scopedDraftSaveState.pendingConfirmation, workId, projectArchiveBusy, projectBackupUnavailableReason, interchangeImportBusy, psdImportBusy, menuEditUndoDisabled, menuEditRedoDisabled, menuEditCutDisabled, menuEditCopyDisabled, menuEditPasteDisabled, menuEditSelectAllDisabled, menuEditDeselectDisabled, menuEditInvertDisabled, menuEditClearDisabled, menuEditDuplicateDisabled, menuEditReorderDisabled, menuEditCropDisabled, menuFilterDisabled, studioFilterUnavailableReason, viewTransformSuppressed, canvasFlipH, canvasRotation, isFullscreen, showRulers, colorBlindPreview, referencePanelOpen, pageSequenceOpen, menuHasSavedView, perspectiveRulerActive, menuHasLocallyHiddenLayers, quickAccessPaletteOpen, quickAccessPaletteLoading, visibleLeftPanelOpen, visibleRightPanelOpen, leftPanelOpen, rightPanelOpen, presentationPanelsHidden, lastStudioFilterDraft, menuClippingMaskActive, menuClippingMaskDisabled, menuImageLayerSelected, menuActiveToolCommandId, studioMainMenuActions, studioMainMenuSurfaceActions, toggleCanvasWideMode, t, projectImportInputRef, setError, interchangeImportInputRef, psdImportInputRef, setHistoryPanelOpen, setAppSettingsInitialTab, setAppSettingsOpen, editMenuImageInputRef, setMannequinPoserOpen, setReferencePanelOpen, setZoom, setPageSequenceOpen, setProductionInsightsOpen, setLeftPanelOpenWithOverride, setRightPanelOpenWithOverride, ensureStudioToolsCompanionRuntime, companionRuntimeRef, companionWindowRef, setShortcutsOpen, setQuickShapeActive, navigate, location.pathname],
+    [appSettings.shortcuts, studioMainMenuSurfaceState, menuSharedNonOwnerSave, saving, collaborationDocumentLocked, scopedDraftSaveState.available, scopedDraftSaveState.pendingConfirmation, workId, projectArchiveBusy, projectBackupUnavailableReason, interchangeImportBusy, psdImportBusy, menuEditUndoDisabled, menuEditRedoDisabled, menuEditCutDisabled, menuEditCopyDisabled, menuEditPasteDisabled, menuEditSelectAllDisabled, menuEditDeselectDisabled, menuEditInvertDisabled, menuEditClearDisabled, menuEditDuplicateDisabled, menuEditReorderDisabled, menuEditCropDisabled, menuFilterDisabled, studioFilterUnavailableReason, viewTransformSuppressed, canvasFlipH, canvasRotation, isFullscreen, showRulers, colorBlindPreview, referencePanelOpen, pageSequenceOpen, menuHasSavedView, perspectiveRulerActive, menuHasLocallyHiddenLayers, quickAccessPaletteOpen, quickAccessPaletteLoading, visibleLeftPanelOpen, visibleRightPanelOpen, leftPanelOpen, rightPanelOpen, presentationPanelsHidden, lastStudioFilterDraft, menuClippingMaskActive, menuClippingMaskDisabled, menuImageLayerSelected, menuActiveToolCommandId, studioMainMenuActions, studioMainMenuSurfaceActions, toggleCanvasWideMode, t, projectImportInputRef, setError, interchangeImportInputRef, psdImportInputRef, setHistoryPanelOpen, setAppSettingsInitialTab, setAppSettingsOpen, editMenuImageInputRef, setMannequinPoserOpen, setReferencePanelOpen, setZoom, setPageSequenceOpen, setProductionInsightsOpen, setLeftPanelOpenWithOverride, setRightPanelOpenWithOverride, ensureStudioToolsCompanionRuntime, companionRuntimeRef, companionWindowRef, setShortcutsOpen, setQuickShapeActive, navigate, location.pathname],
   );
   const quickActionsDisabledActions = useMemo(
     () => deriveStudioQuickActionsDisabledSet({

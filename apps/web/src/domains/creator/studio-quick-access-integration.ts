@@ -172,7 +172,7 @@ const COMMAND_CATALOG: readonly Omit<
     description: "선택한 요소를 복제해요.",
     category: "편집",
     keywords: ["복사", "duplicate"],
-    shortcut: "⌘D",
+    shortcut: "⌘J",
   },
   {
     id: "delete",
