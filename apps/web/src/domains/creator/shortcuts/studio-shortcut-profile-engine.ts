@@ -26,7 +26,6 @@ import {
   type RadialDialContextId,
 } from "./studio-radial-quick-dial-engine";
 import { autoResolveStudioShortcutConflicts } from "./studio-shortcut-conflict-guide";
-import type { ShortcutCommandBinding } from "../workspace-layout/shortcut-bindings";
 
 export const STUDIO_SHORTCUT_PROFILE_SCHEMA_VERSION = 1 as const;
 export const STUDIO_SHORTCUT_PROFILE_MAX_BYTES = 100_000 as const;
@@ -623,50 +622,6 @@ export function diffShortcutProfiles(
     dialHysteresisChanged,
     changedDialSlots: Object.freeze(changedDialSlots),
     totalChanges,
-  });
-}
-
-const COMMAND_ID_TO_STUDIO_ACTION: Readonly<Record<string, StudioShortcutActionId>> = {
-  undo: "undo",
-  redo: "redo",
-  brush: "tool-pen",
-  eraser: "tool-eraser",
-  fill: "tool-fill",
-};
-
-/** `ShortcutCustomizer`의 간이 바인딩 배열을 통합 단축키 프로필로 반영한다. */
-export function bridgeBindingsToShortcutProfile(
-  bindings: readonly ShortcutCommandBinding[],
-  baseProfile: StudioShortcutAndDialProfile,
-): StudioShortcutAndDialProfile {
-  const nextShortcuts: Record<StudioShortcutActionId, string> = {
-    ...baseProfile.shortcuts,
-  };
-  for (const binding of bindings) {
-    const actionId = COMMAND_ID_TO_STUDIO_ACTION[binding.commandId];
-    if (!actionId) continue;
-    nextShortcuts[actionId] = normalizeProfileShortcutChord(binding.keys);
-  }
-  return Object.freeze({
-    ...baseProfile,
-    shortcuts: Object.freeze(nextShortcuts),
-  });
-}
-
-/** 통합 단축키 프로필에서 `ShortcutCustomizer` 테이블 바인딩 배열을 갱신한다. */
-export function extractShortcutBindingsFromProfile(
-  profile: StudioShortcutAndDialProfile,
-  baseBindings: readonly ShortcutCommandBinding[],
-): ShortcutCommandBinding[] {
-  return baseBindings.map((binding) => {
-    const actionId = COMMAND_ID_TO_STUDIO_ACTION[binding.commandId];
-    if (!actionId) return { ...binding };
-    const chord = profile.shortcuts[actionId] ?? "";
-    const displayForTable = chord.replace(/^Mod\+/u, "Ctrl+");
-    return {
-      ...binding,
-      keys: displayForTable,
-    };
   });
 }
 

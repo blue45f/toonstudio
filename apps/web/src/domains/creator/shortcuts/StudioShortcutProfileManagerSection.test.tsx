@@ -9,7 +9,6 @@ import {
   StudioDrawingQuickErgonomicsBar,
   type StudioDrawingErgonomicsSession,
 } from "../studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar";
-import { ShortcutCustomizer } from "../workspace-layout/ShortcutCustomizer";
 import { createDefaultShortcutAndDialProfile, exportShortcutProfileToJson } from "./studio-shortcut-profile-engine";
 import { StudioShortcutProfileManagerSection } from "./StudioShortcutProfileManagerSection";
 
@@ -155,8 +154,8 @@ describe("StudioShortcutProfileManagerSection & 실진입점 연결", () => {
     expect(setExportMenuOpen).toHaveBeenCalledWith(true);
   });
 
-  it("StudioAppSettingsPanel(단축키 탭)과 ShortcutCustomizer 양쪽에서 프로필 관리 섹션에 도달한다", () => {
-    const { unmount } = render(
+  it("StudioAppSettingsPanel(단축키 탭)에서 프로필 관리 섹션에 도달한다", () => {
+    render(
       <StudioAppSettingsPanel
         open
         settings={defaultStudioAppSettings()}
@@ -166,12 +165,6 @@ describe("StudioShortcutProfileManagerSection & 실진입점 연결", () => {
         onResetAll={vi.fn()}
       />,
     );
-    expect(
-      screen.getByText("8방향 퀵 다이얼 · 단축키 프로필 관리 (JSON 가져오기/내보내기)"),
-    ).toBeTruthy();
-    unmount();
-
-    render(<ShortcutCustomizer />);
     expect(
       screen.getByText("8방향 퀵 다이얼 · 단축키 프로필 관리 (JSON 가져오기/내보내기)"),
     ).toBeTruthy();

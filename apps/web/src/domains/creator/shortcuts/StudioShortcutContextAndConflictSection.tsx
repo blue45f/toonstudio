@@ -14,11 +14,20 @@ import {
   resolveStudioShortcutConflictDetails,
   resolveStudioShortcutRowConflictStatus,
 } from "./studio-shortcut-conflict-guide";
+import { studioShortcutActionName } from "./studio-shortcut-action-name";
 import { StudioShortcutProfileManagerSection } from "./StudioShortcutProfileManagerSection";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+
+/** 화면 언어에 맞춘 동작 이름. */
+function useShortcutActionName() {
+  const t = useT();
+  const bt = useBilingual("studio.shortcutActionName");
+  return (actionId: StudioShortcutActionId) => studioShortcutActionName(actionId, t, bt);
+}
 
 export function StudioShortcutConflictBanner({
   shortcuts,
@@ -31,6 +40,7 @@ export function StudioShortcutConflictBanner({
   onAutoResolve?: () => void;
   onOpenShortcutSettings?: () => void;
 }): ReactElement | null {
+  const nameOf = useShortcutActionName();
   const conflicts = useMemo(
     () => resolveStudioShortcutConflictDetails(shortcuts),
     [shortcuts],
@@ -100,7 +110,7 @@ export function StudioShortcutConflictBanner({
               <span className="rounded bg-good/15 px-1.5 py-0.5 text-xs font-semibold text-good">
                 {isKo ? "우선 실행" : "Runs"}
               </span>
-              <span className="font-semibold text-fg">{group.winner.label}</span>
+              <span className="font-semibold text-fg">{nameOf(group.winner.actionId)}</span>
             </div>
             {group.shadowed.map((shadowed) => (
               <div
@@ -110,7 +120,7 @@ export function StudioShortcutConflictBanner({
                 <span className="rounded bg-warn/20 px-1.5 py-0.5 text-xs font-semibold text-fg">
                   {isKo ? "충돌로 가려짐" : "Shadowed"}
                 </span>
-                <span className="font-semibold text-fg">{shadowed.label}</span>
+                <span className="font-semibold text-fg">{nameOf(shadowed.actionId)}</span>
                 <span className="text-fg-3">
                   → {isKo ? "보이는 대체 경로:" : "Visible path:"}{" "}
                   <strong className="font-medium text-fg-2">
@@ -234,6 +244,7 @@ export function StudioShortcutSettingsTabContent({
   onPatchShortcuts: (nextShortcuts: StudioAppSettings["shortcuts"]) => void;
 }): ReactElement {
   const t = useT();
+  const nameOf = useShortcutActionName();
   const conflicts = useMemo(
     () => resolveStudioShortcutConflictDetails(settings.shortcuts),
     [settings.shortcuts],
@@ -271,11 +282,11 @@ export function StudioShortcutSettingsTabContent({
           const recording = recordingAction === action.id;
           const rowConflict = resolveStudioShortcutRowConflictStatus(settings.shortcuts, action.id);
           const hasConflict = rowConflict !== null;
-          const peerLabels = rowConflict ? rowConflict.peerLabels.join(", ") : "";
+          const peerLabels = rowConflict ? rowConflict.peerIds.map(nameOf).join(", ") : "";
           return (
             <li key={action.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
               <span className="min-w-0 flex-1 text-xs text-fg">
-                <span className="block font-medium">{action.label}</span>
+                <span className="block font-medium">{nameOf(action.id)}</span>
                 {rowConflict ? (
                   <span
                     className="mt-0.5 block text-xs leading-relaxed text-warn"
@@ -291,8 +302,8 @@ export function StudioShortcutSettingsTabContent({
                           ? "중복 · 우선 실행됨"
                           : "Conflict · Runs first"
                         : isKo
-                          ? `중복 · ${rowConflict.winnerLabel}에 가려짐`
-                          : `Conflict · Shadowed by ${rowConflict.winnerLabel}`}
+                          ? `중복 · ${nameOf(rowConflict.winnerId)}에 가려짐`
+                          : `Conflict · Shadowed by ${nameOf(rowConflict.winnerId)}`}
                     </strong>
                     {peerLabels ? ` (${peerLabels})` : ""}
                     {" · "}

@@ -1,7 +1,7 @@
 // 창작 스튜디오 키보드 단축키 도움말 — "?" 키 또는 단축키 버튼으로 토글.
 // StudioPage 내부 상태에 의존하지 않는 자체완결 모달(open/onClose만 받음).
 // optional `shortcuts` prop이 있으면 커스터마이즈된 코드를 formatStudioShortcutChord로 표시.
-import { BookOpen, Hand, MousePointer2, RotateCcw, Search, X } from "lucide-react";
+import { BookOpen, Hand, MousePointer2, RotateCcw, Search, Settings2, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -300,7 +300,7 @@ const FAMILIAR_OPERATION_ICONS = {
 } as const;
 
 function displayKeysForRow(
-  row: ShortcutRow,
+  row: Pick<ShortcutRow, "keys" | "actionId" | "actionIds">,
   shortcuts: Partial<Record<StudioShortcutActionId, string>> | Record<string, string> | undefined
 ): string {
   if (!shortcuts) return row.keys;
@@ -513,6 +513,16 @@ export function StudioShortcutsHelp({
               <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {copy.subtitle}
               </p>
+              {onOpenShortcutSettings ? (
+                <button
+                  type="button"
+                  onClick={onOpenShortcutSettings}
+                  className="mt-2 inline-flex min-h-11 touch-manipulation items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg"
+                >
+                  <Settings2 className="size-3.5" aria-hidden />
+                  {copy.changeKeys}
+                </button>
+              ) : null}
             </div>
           <button
             ref={closeButtonRef}
@@ -580,13 +590,13 @@ export function StudioShortcutsHelp({
                 <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                   {copy.top8Shortcuts.map((item) => (
                     <div
-                      key={item.key}
+                      key={item.keys}
                       className="flex flex-col justify-between rounded-lg border border-line/70 bg-card px-2.5 py-1.5"
                     >
-                      <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-1">
                         <span className="text-xs font-bold text-fg">{item.label}</span>
                         <kbd className="shrink-0 rounded border border-line bg-canvas px-1.5 py-0.5 font-mono text-xs font-semibold text-accent">
-                          {item.key}
+                          {displayKeysForRow(item, effectiveShortcuts)}
                         </kbd>
                       </div>
                       <span className="mt-0.5 text-xs text-fg-3">{item.detail}</span>

@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_SHORTCUT_BINDINGS } from "../workspace-layout/shortcut-bindings";
 import { RADIAL_DIAL_CONTEXT_IDS } from "./studio-radial-quick-dial-engine";
 import {
   BUILTIN_SHORTCUT_AND_DIAL_PROFILES,
   STUDIO_SHORTCUT_PROFILE_SCHEMA_VERSION,
   autoResolveShortcutProfileConflicts,
-  bridgeBindingsToShortcutProfile,
   createDefaultShortcutAndDialProfile,
   detectShortcutProfileConflicts,
   diffShortcutProfiles,
   exportShortcutProfileToJson,
-  extractShortcutBindingsFromProfile,
   importShortcutProfileFromJson,
   normalizeProfileShortcutChord,
 } from "./studio-shortcut-profile-engine";
@@ -139,18 +136,5 @@ describe("studio-shortcut-profile-engine", () => {
     expect(partialCorrupt.warnings.length).toBeGreaterThanOrEqual(3);
     expect(partialCorrupt.profile.dialContexts.drawing).toHaveLength(8);
     expect(partialCorrupt.profile.dialContexts.drawing[0]).toBe("undo");
-  });
-
-  it("ShortcutCustomizer 간이 바인딩과 통합 프로필 간 양방향 브리지가 정상 동작한다", () => {
-    const base = createDefaultShortcutAndDialProfile();
-    const modifiedBindings = DEFAULT_SHORTCUT_BINDINGS.map((item) =>
-      item.commandId === "brush" ? { ...item, keys: "Ctrl+K" } : item,
-    );
-
-    const bridged = bridgeBindingsToShortcutProfile(modifiedBindings, base);
-    expect(bridged.shortcuts["tool-pen"]).toBe("Mod+K");
-
-    const extracted = extractShortcutBindingsFromProfile(bridged, DEFAULT_SHORTCUT_BINDINGS);
-    expect(extracted.find((b) => b.commandId === "brush")?.keys).toBe("Ctrl+K");
   });
 });

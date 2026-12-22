@@ -90,6 +90,7 @@
 - 키프레임 3차 에르미트 함수 곡선(`Function Curve`) 및 2D 카메라 폴더 궤적(`Locus`): `animation/studio-function-curve.ts`, `animation/studio-anim-camera-2d.ts`
 - 무외부의존 순수 RIFF `ANIM`/`ANMF` 애니메이션 WebP 먹서 및 동영상→셀 임포트 플래너: `animation/studio-webp-anim-muxer.ts`, `animation/studio-movie-import.ts`, `animation/StudioAnimProToolsDrawer.tsx` (`StudioAnimTimelinePanel.tsx`, `StudioFrameAnimationPanel.tsx`)
 - 보조키(`Shift`/`Alt`/`Cmd`/`Space`) 임시 도구 오버라이드 상태 머신 및 단축키 허브 연결: `workspace-layout/studio-modifier-key-map.ts`, `workspace-layout/useStudioModifierKeyController.ts`, `workspace-layout/StudioModifierKeySettingsSection.tsx`, `workspace-layout/ShortcutCustomizer.tsx` (`StudioHelpHubDialog.tsx`)
+  - 정정(2026-12-22, REA 20회차): 이 상태 머신과 도움말 홈의 키 표는 설정 화면 안에서만 움직였고 편집기에 연결되지 않아 걷어냈다. 키를 바꾸는 곳은 앱 설정의 «단축키» 탭이고, 도움말 홈은 편집기가 지금 받는 키를 보여 준다.
 - 3D 마네킹 손가락 관절 프리셋·개별 컬 슬라이더 실시간 본(Bone) 직결: `scene-3d/StudioMannequinPoserPoseSection.tsx`, `scene-3d/StudioMannequinPoserPanel.tsx`, `scene-3d/StudioMannequinPoserHandPose.test.tsx`
 - 에지 마스킹 블루노이즈 스크래핑 억제 보조 필터(`canvasToBlob` 전역 이미지·PDF·EPUB 비파괴 적용 및 한계 고지): `export/studio-export-perturbation-shield.ts`, `export/studio-export.ts`, `export/StudioExportEpubAndShieldHost.tsx`
 

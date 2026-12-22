@@ -7,9 +7,12 @@ import {
   normalizeStudioQuickActionsPreferences,
   QUICK_ACTION_IDS,
   QUICK_ACTION_SLOTS,
+  quickActionOctantFromVector,
   quickActionSlotFromVector,
+  resolveNestedRadialActionFromVector,
   saveStudioQuickActionsPreferences,
   STUDIO_QUICK_ACTIONS_STORAGE_KEY,
+  STUDIO_RADIAL_MENU_PRESETS,
   updateStudioQuickActionSlot,
   type StudioQuickActionsStorage,
 } from "./studio-quick-actions";
@@ -312,5 +315,30 @@ describe("studio quick actions persistence", () => {
     expect(loadStudioQuickActionsPreferences(readFailure)).toEqual(DEFAULT_STUDIO_QUICK_ACTIONS);
     expect(() => saveStudioQuickActionsPreferences(writeFailure, DEFAULT_STUDIO_QUICK_ACTIONS)).not.toThrow();
     expect(() => saveStudioQuickActionsPreferences(undefined, DEFAULT_STUDIO_QUICK_ACTIONS)).not.toThrow();
+  });
+
+  it("8방향(Octant) 및 2단 중첩 서브링(Nested Radial Menu) 프리셋을 해석하고 정규화한다", () => {
+    expect(quickActionOctantFromVector(100, 0)).toBe("east");
+    expect(quickActionOctantFromVector(-100, 0)).toBe("west");
+    expect(quickActionOctantFromVector(0, -100)).toBe("north");
+
+    const octantPreset = STUDIO_RADIAL_MENU_PRESETS.find((p) => p.id === "pro-8-octant")!;
+    expect(
+      resolveNestedRadialActionFromVector(100, 0, octantPreset.preferences),
+    ).toEqual({ ring: "inner", action: "advanced-fill" });
+
+    const nestedPreset = STUDIO_RADIAL_MENU_PRESETS.find((p) => p.id === "nested-subring")!;
+    const roundTrip = normalizeStudioQuickActionsPreferences(
+      JSON.stringify(nestedPreset.preferences),
+    );
+    expect(roundTrip.subRings?.south).toEqual(["wet-mix", "dodge-burn", "advanced-fill"]);
+    expect(resolveNestedRadialActionFromVector(0, 90, roundTrip)).toEqual({
+      ring: "inner",
+      action: "pen",
+    });
+    expect(resolveNestedRadialActionFromVector(0, 180, roundTrip)).toEqual({
+      ring: "outer",
+      action: "dodge-burn",
+    });
   });
 });

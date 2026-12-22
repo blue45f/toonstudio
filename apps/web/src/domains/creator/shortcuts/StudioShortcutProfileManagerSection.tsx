@@ -62,7 +62,7 @@ function buildSyncedProfile(
 /**
  * 커스텀 단축키 프로필 · 충돌 진단 · JSON 내보내기/가져오기 · 8방향 퀵 다이얼 설정 섹션.
  *
- * `StudioAppSettingsEditor`(단축키 탭)와 `ShortcutCustomizer`(도움말 허브)에 공통 마운트된다.
+ * `StudioAppSettingsEditor`(단축키 탭)에 마운트된다.
  */
 export function StudioShortcutProfileManagerSection({
   shortcuts,
