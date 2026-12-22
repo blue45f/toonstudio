@@ -10,8 +10,8 @@
  *   자르는 컷과 그 위의 테두리 선도 만든다.
  * - 변환할 수 없는 요소는 버리지 않고 `skipped`에 남겨 손실 보고에 쓴다.
  *   (원본 유지: 래스터가 있으면 렌더 캐시 이미지로 남기고, 없으면 건너뜀으로 기록한다.)
- * - 합성 모드는 ORA와 같은 규칙으로 캔버스 합성 모드에 맞춘다. 맞지 않는 모드는
- *   `source-over`로 바꾸고 건너뜀으로 기록한다.
+ * - 합성 모드는 캔버스 합성 모드에 맞춘다. 없는 모드는 가장 가까운 것으로 바꾸고
+ *   건너뜀으로 기록한다.
  * - 순수 변환기: PNG 인코딩만 `encodeRgba`로 주입받는다(테스트에서 스텁으로 바꾼다).
  */
 import type {
@@ -25,6 +25,8 @@ import type { StudioGradientSpec } from "./gradient-engine";
 import type { LayerGroup } from "../layer/layers";
 import { convertClipAdjustment } from "./clip-adjustment-convert";
 import { clipColorPatchElement, coverClipArt, type ClipCoveredArt } from "./clip-art-cover";
+import { clipBlendMode } from "./clip-blend-mode";
+import { createClipComposite } from "./clip-composite";
 import { createClipCoverage, isClipLayerShown, type ClipFrameShape } from "./clip-coverage";
 import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
 import { clipEnclosingFolders, clipFolderGroup, splitClipGroupRuns } from "./clip-folder-groups";
@@ -81,41 +83,6 @@ export interface StudioClipConvertResult {
     readonly frame: number;
   };
 }
-
-/** CSP 합성 모드 id → 캔버스 합성 모드. ORA와 같은 규칙이다. */
-const CLIP_BLEND_MODES: Readonly<Record<string, string>> = {
-  multiply: "multiply",
-  screen: "screen",
-  overlay: "overlay",
-  darken: "darken",
-  lighten: "lighten",
-  "color-dodge": "color-dodge",
-  "color-burn": "color-burn",
-  "hard-light": "hard-light",
-  "soft-light": "soft-light",
-  difference: "difference",
-  exclusion: "exclusion",
-  hue: "hue",
-  saturation: "saturation",
-  color: "color",
-  luminosity: "luminosity",
-  add: "lighter",
-  "glow-add": "lighter",
-};
-
-/** 캔버스 합성 모드가 없어 근사로 바꾸는 CSP 합성 모드. */
-const CLIP_BLEND_APPROXIMATIONS: Readonly<Record<string, string>> = {
-  "glow-dodge": "발광 닷지",
-  "linear-burn": "리니어 번",
-  "vivid-light": "비비드 라이트",
-  "linear-light": "리니어 라이트",
-  "pin-light": "핀 라이트",
-  "hard-mix": "하드 믹스",
-  divide: "나누기",
-  subtract: "빼기",
-  "darker-color": "어두운 색",
-  "lighter-color": "밝은 색",
-};
 
 /** 키프레임의 변환을 적용하지 못하는 종류. */
 const UNMOVED_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["vector", "text", "fill", "frame-folder"]);
@@ -201,8 +168,8 @@ export async function convertClipDocumentToStudioElements(
   const elements: El[] = [];
   /** Studio의 클리핑으로 이을 수 있는 묶음. 기준에서 요소가 하나만 나왔고 그 위에 클리핑된 요소만 쌓였을 때만 있다. */
   let clipRun: ClipRun | null = null;
-  // `metadata()`는 한 레이어에서 여러 번 불릴 수 있어(픽셀 폴백 등) 합성 모드
-  // 건너뜀을 레이어당 한 번만 기록한다.
+  // `metadata()`는 한 레이어에서 여러 번 불릴 수 있어(픽셀 폴백 등) 합성 모드의
+  // 안내를 레이어당 한 번만 기록한다.
   const blendModeReported = new Set<number>();
   const summary = {
     layers: document.layers.length,
@@ -253,9 +220,11 @@ export async function convertClipDocumentToStudioElements(
     pace,
   });
 
+  const composite = createClipComposite(document.layers);
+
   /**
    * 레이어에서 나올 요소 `count`개를 Studio의 클리핑으로 자를 수 있는지. Studio는 같은 그룹에서 바로 아래로 이어진 클리핑 묶음의 맨 아래 요소 하나를
-   * 기준으로 삼는다. 이렇게 자른 레이어는 기준을 가리는 폴더의 마스크까지 기준에서 물려받는다. `directly`면 기준 바로 위일 때만 참이다.
+   * 기준으로 삼는다. 이렇게 자른 레이어는 기준을 가리는 폴더의 마스크와 불투명도까지 기준에서 물려받는다. `directly`면 기준 바로 위일 때만 참이다.
    */
   const canClip = (layer: ClipLayer, count: number, directly = false): boolean =>
     count === 1 && clipRun !== null && layer.clipBase === clipRun.base && (!directly || clipRun.size === 0);
@@ -334,24 +303,19 @@ export async function convertClipDocumentToStudioElements(
 
   const metadata = (layer: ClipLayer, clipBelow = false): ClipElementMeta => {
     const folder = layer.parentIndex === null ? undefined : document.layers[layer.parentIndex];
-    let blendMode: string | undefined;
-    if (!layer.passThrough && layer.compositeMode !== null && layer.compositeMode !== "normal") {
-      const mapped = CLIP_BLEND_MODES[layer.compositeMode];
-      if (mapped !== undefined) {
-        blendMode = mapped;
-      } else if (!blendModeReported.has(layer.index)) {
-        blendModeReported.add(layer.index);
-        const label = CLIP_BLEND_APPROXIMATIONS[layer.compositeMode] ?? layer.compositeMode;
-        skip(layer, "합성 모드", `합성 모드(${label})는 Studio에 없어 일반 합성으로 가져왔어요.`);
-      }
+    const blend = clipBlendMode(composite.modeOf(layer));
+    if (blend.note !== null && !blendModeReported.has(layer.index)) {
+      blendModeReported.add(layer.index);
+      skip(layer, "합성 모드", blend.note);
     }
+    const opacity = clipBelow ? layer.opacity : composite.opacityOf(layer);
     const meta: ClipElementMeta = {
       name: displayName(layer),
       // 폴더의 숨김은 그룹에 적는다. 요소마다 적으면 폴더를 다시 켤 때 요소를 하나하나 켜야 한다.
       hidden: isClipLayerShown(document.layers, layer) ? undefined : true,
       locked: layer.editLocked ? true : undefined,
-      opacity: layer.opacity < 1 ? layer.opacity : undefined,
-      blendMode,
+      opacity: opacity < 1 ? opacity : undefined,
+      blendMode: blend.canvas,
       groupId: folder === undefined ? undefined : groupOfFolder(folder).id,
       ...frameClip(layer),
       clipBelow: clipBelow ? true : undefined,
@@ -420,6 +384,13 @@ export async function convertClipDocumentToStudioElements(
       skip(layer, "타임라인", "키프레임의 이동·크기·회전은 이미지로 가져온 레이어에만 적용돼서, 이 레이어는 변환 전 자리에 놓았어요.");
     }
     if (coverage.hidingFolders.has(layer.index)) skip(layer, "폴더", "폴더의 마스크와 클리핑은 폴더에 남지 않고, 안에 든 이미지마다 마스크로 나눠 적었어요.");
+    if (layer.effectiveVisible && composite.isSpread(layer)) {
+      const isFolder = layer.kind === "folder" || layer.kind === "frame-folder";
+      skip(layer, isFolder ? "폴더" : "클리핑", isFolder
+        ? "폴더의 불투명도와 합성 모드는 안에 든 레이어마다 나눠 적용했어요. 레이어끼리 겹친 곳의 색이 원본과 다를 수 있어요."
+        : "이 레이어에 클리핑한 레이어를 하나로 합치지 않고 따로 얹었어요. 이 레이어의 불투명도나 합성 모드 때문에 겹친 곳의 색이 원본과 다를 수 있어요.");
+    }
+    if (layer.outputAttribute === 1 && layer.effectiveVisible) skip(layer, "밑그림", "밑그림 레이어는 CSP에서 내보낼 때 빠지지만, Studio에서는 함께 내보내져요.");
     if (layer.kind === "folder") continue;
     if (layer.kind === "frame-folder") {
       // 폴더는 내용보다 뒤에 나오므로, 여기서 넣는 테두리는 내용 위에 온다.

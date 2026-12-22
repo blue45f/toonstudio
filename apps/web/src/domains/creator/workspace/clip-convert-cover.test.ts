@@ -1,4 +1,4 @@
-/** 폴더의 마스크와 클리핑이 요소의 마스크·클리핑·잘린 선으로 바뀌는지 변환기 전체로 확인한다. */
+/** 폴더의 마스크·클리핑·불투명도·합성 모드와 클리핑 묶음이 요소에 나뉘어 적히는지 변환기 전체로 확인한다. */
 import { describe, expect, it } from "vitest";
 import type { ClipLayer, ClipVectorContent, ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
@@ -155,6 +155,52 @@ describe("폴더가 가리는 레이어", () => {
     expect(inside.elements[0]).toMatchObject({ maskSrc: "8x1:09999000" });
     expect((inside.elements[0] as ImageEl).maskEnabled).toBeUndefined();
     expect(reasons(inside)).toContain("꺼 둔 레이어 마스크는 폴더의 마스크나 클리핑과 함께 적을 수 없어 빼고 가져왔어요.");
+  });
+});
+
+describe("폴더의 불투명도와 합성 모드", () => {
+  const composites = ({ elements }: StudioClipConvertResult) => elements.map((element) => [element.name, element.opacity, (element as ImageEl).blendMode]);
+  const SPREAD_NOTE = "폴더의 불투명도와 합성 모드는 안에 든 레이어마다 나눠 적용했어요. 레이어끼리 겹친 곳의 색이 원본과 다를 수 있어요.";
+
+  it("안의 레이어마다 곱하고, 보이는 레이어가 여럿일 때만 알린다", async () => {
+    const folder = clipLayer({ index: 0, kind: "folder", opacity: 0.5, compositeMode: "multiply" });
+    const one = await convert([folder, bar(1, 0, 8, { parentIndex: 0, opacity: 0.4 }), bar(2, 0, 8, { parentIndex: 0, visible: false })]);
+    expect(composites(one)).toEqual([["레이어 3", 0.5, "multiply"], ["레이어 2", 0.2, "multiply"]]);
+    expect(reasons(one)).toEqual([]);
+    const two = await convert([folder, bar(1, 0, 8, { parentIndex: 0, compositeMode: "screen" }), bar(2, 0, 8, { parentIndex: 0 })]);
+    expect(composites(two)).toEqual([["레이어 3", 0.5, "multiply"], ["레이어 2", 0.5, "screen"]]);
+    expect(reasons(two)).toEqual([SPREAD_NOTE]);
+    expect(reasons(await convert([{ ...folder, effectiveVisible: false, visible: false }, bar(1, 0, 8, { parentIndex: 0 }), bar(2, 0, 8, { parentIndex: 0 })]))).toEqual([]);
+  });
+
+  it("Studio의 클리핑으로 자른 레이어는 폴더의 불투명도를 기준에서 물려받는다", async () => {
+    const inside = { parentIndex: 0, opacity: 0.8 };
+    const run = [clipLayer({ index: 0, kind: "folder", opacity: 0.5 }), bar(1, 0, 8, { ...inside, ...onto(3) }), bar(2, 0, 8, { ...inside, ...onto(3) })];
+    const native = await convert([...run, bar(3, 0, 8, inside)]);
+    expect(composites(native)).toEqual([["레이어 4", 0.4, undefined], ["레이어 3", 0.8, undefined], ["레이어 2", 0.8, undefined]]);
+    // 기준이 폴더면 마스크로 자르므로 폴더의 불투명도를 직접 곱한다.
+    const baked = await convert([...run, clipLayer({ index: 3, kind: "folder", ...inside }), bar(4, 0, 8, { parentIndex: 3 })]);
+    expect(composites(baked)).toEqual([["레이어 5", 0.4, undefined], ["레이어 3", 0.4, undefined], ["레이어 2", 0.4, undefined]]);
+  });
+
+  it("불투명도나 합성 모드가 있는 기준에 클리핑한 레이어가 보이면 알린다", async () => {
+    const note = "이 레이어에 클리핑한 레이어를 하나로 합치지 않고 따로 얹었어요. 이 레이어의 불투명도나 합성 모드 때문에 겹친 곳의 색이 원본과 다를 수 있어요.";
+    const result = await convert([bar(0, 0, 8, onto(1)), bar(1, 0, 8, { compositeMode: "overlay" })]);
+    expect(composites(result)).toEqual([["레이어 2", undefined, "overlay"], ["레이어 1", undefined, "overlay"]]);
+    expect(result.skipped).toEqual([{ layerName: "레이어 2", kind: "클리핑", reason: note }]);
+  });
+
+  it("Studio에 없는 폴더의 합성 모드는 받은 레이어마다 알린다", async () => {
+    const result = await convert([clipLayer({ index: 0, kind: "folder", compositeMode: "glow-dodge" }), bar(1, 0, 8, { parentIndex: 0 })]);
+    expect(composites(result)).toEqual([["레이어 2", undefined, "color-dodge"]]);
+    expect(result.skipped).toEqual([{ layerName: "레이어 2", kind: "합성 모드", reason: "합성 모드(발광 닷지)는 Studio에 없어 가장 가까운 '색상 닷지'로 가져왔어요." }]);
+  });
+
+  it("보이는 밑그림 레이어는 Studio에서 함께 내보내진다고 알린다", async () => {
+    const note = "밑그림 레이어는 CSP에서 내보낼 때 빠지지만, Studio에서는 함께 내보내져요.";
+    expect(reasons(await convert([bar(0, 0, 8, { outputAttribute: 1 })]))).toEqual([note]);
+    expect(reasons(await convert([bar(0, 0, 8, { outputAttribute: 1, visible: false, effectiveVisible: false })]))).toEqual([]);
+    expect(reasons(await convert([bar(0, 0, 8, { outputAttribute: 3 })]))).toEqual([]);
   });
 });
 
