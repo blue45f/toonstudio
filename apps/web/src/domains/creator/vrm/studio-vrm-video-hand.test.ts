@@ -1,5 +1,7 @@
+import { Euler, Quaternion } from "three";
 import { describe, expect, it } from "vitest";
 
+import { studioVrmControlQuaternion } from "./studio-vrm-pose-bake";
 import { planStudioVrmWebcamFreeze } from "./studio-vrm-webcam-freeze";
 import { serializeFullVrmState } from "./studio-vrm-poser-utils";
 import { commitStudioVrmFullStateHistoryTransaction, createStudioVrmFullStateHistory, stepStudioVrmFullStateHistory } from "./studio-vrm-state-history";
@@ -153,6 +155,12 @@ describe("고급 포저의 웹캠 고정", () => {
     expect(undone.snapshot).toEqual(before);
     expect(stepStudioVrmFullStateHistory(undone.history, 1, "shion").snapshot).toEqual(after);
     expect(serializeFullVrmState(JSON.parse(JSON.stringify(after)))).toEqual(after);
+  });
+  it("추적하던 팔을 화면에서 본 각도 그대로 고정한다", () => {
+    const leftUpperArm = [0.5, -0.7, 0.3] as const;
+    const after = planStudioVrmWebcamFreeze(before, { faceDetected: true, bones: { leftUpperArm }, expressions: {} }, [], () => true);
+    const shown = new Quaternion().setFromEuler(new Euler(...leftUpperArm, "XYZ"));
+    expect(studioVrmControlQuaternion("leftUpperArm", after!.bones.leftUpperArm!.rotation!).angleTo(shown)).toBeLessThan(1e-5);
   });
   it("손이 사라지거나 검출된 관절이 잠겼으면 고정을 건너뛴다", () => {
     const frame = { faceDetected: false, bones: {}, expressions: {} };

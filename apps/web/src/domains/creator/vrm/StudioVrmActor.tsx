@@ -35,12 +35,9 @@ import type {
   VrmTrackingData,
 } from "./studio-vrm-webcam-tracking";
 import {
-  CANONICAL_LIMB_BONES,
   isStudioVrmTexturePaintBrushProductBlocked,
-  LIMB_BONE_RE,
-  LIMB_FADE_HALF_LIFE,
   LOOK_EXPRESSION_NAMES,
-  ZERO_EULER,
+  WEBCAM_FADE_HALF_LIFE,
 } from "./StudioVrmPoserTypes";
 import type {
   StudioVrmTexturePaintPanelSettings,
@@ -49,6 +46,7 @@ import {
   VRM_FRAME_BASE_PRIORITY,
   applyLookAtToVrm,
   applyRotationToVrm,
+  readVrmWebcamRest,
   studioVrmTexturePaintHit,
   studioVrmTexturePaintPressure,
   studioVrmSurfacePaintPointerSample,
@@ -478,10 +476,12 @@ export function VrmActor({
     texturePaintOneShotBusyRef.current = false;
   }, [cancelTexturePaintPendingOneShotTap, texturePaintEnabled]);
 
+  const webcamRestRef = useRef<ReturnType<typeof readVrmWebcamRest>>(new Map());
   useEffect(() => {
     applyPoserVisualState(vrm, {
       bones: customBones, yOffset: customYOffset, poseTranslations, fingerEdits, bodyScale,
     });
+    webcamRestRef.current = readVrmWebcamRest(vrm);
     applyExpressionWeightsToVrm(vrm, expressionWeights);
     // 뼈대만 바꾼 경우에도 정지 화면에서 다음 프레임을 그린다. 카메라가 움직일 때까지 기다리지 않는다.
     invalidate();
@@ -531,15 +531,13 @@ export function VrmActor({
       const data = trackingDataRef.current;
       if (humanoid) {
         const smoother = boneSmootherRef.current;
-        const present = new Set<string>();
         Object.entries(data.bones).forEach(([boneName, rot]) => {
           const bone = humanoid.getNormalizedBoneNode(boneName as VRMHumanBoneName);
           if (!bone) return;
-          // 팔/다리/발/손은 quaternion 슬러프로 스무딩(떨림 제거).
+          // 몸 관절은 quaternion 슬러프로 스무딩(떨림 제거).
           // head/neck 은 One-Euro 채널 필터 위에 본 레벨 스무딩을 한 겹 더 —
           // 시선이 머무는 채널이라 잔여 지터까지 흡수한다.
-          if (LIMB_BONE_RE.test(boneName)) {
-            present.add(boneName);
+          if (webcamRestRef.current.has(boneName)) {
             bone.quaternion.copy(smoother.smooth(boneName, rot, dVal));
           } else if (boneName === "head" || boneName === "neck") {
             bone.quaternion.copy(headSmootherRef.current.smooth(boneName, rot, dVal));
@@ -547,14 +545,11 @@ export function VrmActor({
             bone.rotation.set(rot[0], rot[1], rot[2]);
           }
         });
-        // 추적이 끊긴 팔다리 본은 얼어붙지 않고 사용자 포즈(customBones, 기본 항등)로 부드럽게 복귀.
-        for (const boneName of CANONICAL_LIMB_BONES) {
-          if (present.has(boneName)) continue;
-          const bone = humanoid.getNormalizedBoneNode(boneName as VRMHumanBoneName);
-          if (!bone) continue;
-          const rest = customBones[boneName]?.rotation ?? ZERO_EULER;
-          const faded = smoother.fadeToward(boneName, rest, dVal, LIMB_FADE_HALF_LIFE);
-          if (faded) bone.quaternion.copy(faded);
+        // 추적이 끊긴 몸 관절은 얼어붙지 않고 사용자 포즈로 부드럽게 복귀.
+        for (const [boneName, rest] of webcamRestRef.current) {
+          if (data.bones[boneName]) continue;
+          const faded = smoother.fadeToward(boneName, rest, dVal, WEBCAM_FADE_HALF_LIFE);
+          if (faded) humanoid.getNormalizedBoneNode(boneName as VRMHumanBoneName)?.quaternion.copy(faded);
         }
 
         // 손가락 추적 결과 적용 — 팔다리와 같은 One-Euro quaternion 스무딩으로 떨림 제거.

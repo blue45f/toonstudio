@@ -20,7 +20,8 @@ describe("사진·손 입력의 문서 선계산", () => {
     expect(pose.bones.leftMiddleProximal).toEqual(previous.bones.leftMiddleProximal);
     expect(pose.bones.rightIndexProximal).toEqual(previous.bones.rightIndexProximal);
     expect(pose.bones.leftIndexProximal).not.toEqual(previous.bones.leftIndexProximal);
-    expect(new Quaternion(...pose.bones.leftUpperArm!).angleTo(new Quaternion().setFromEuler(new Euler(0.2, 0.3, 0.4, "YXZ")))).toBeLessThan(1e-6);
+    // 사진 솔버는 모든 관절의 각도를 XYZ로 낸다.
+    expect(new Quaternion(...pose.bones.leftUpperArm!).angleTo(new Quaternion().setFromEuler(new Euler(0.2, 0.3, 0.4, "XYZ")))).toBeLessThan(1e-6);
     expect(pose.confidence.overall).toBe(0.9);
     applyCharacterPoseRuntimeV3(source, pose);
     expect(capture(source).bones).toEqual(pose.bones);

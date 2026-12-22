@@ -22,6 +22,7 @@ import { createStudioVrmProportionFitTransaction } from "./studio-vrm-proportion
 import {
   adaptThreeRaycastIntersection,
   } from "./studio-vrm-surface-brush-provider";
+import { WEBCAM_BODY_BONES } from "./StudioVrmPoserTypes";
 
 import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
 import type { StudioVrmPoseTranslations } from "./studio-vrm-scene-document";
@@ -46,6 +47,17 @@ export function applyRotationToVrm(vrm: VRM, bodyRotation: number) {
 }
 
 // ── StudioVrmProportionPoseTransaction ──────────────────────────────
+
+/**
+ * 웹캠이 놓친 관절이 돌아갈 자세. 포즈를 입힌 직후 모델에서 읽어야 각도 순서가 다른 관절도, 조준 방향으로만 적힌 팔도
+ * 보이던 그대로 돌아간다.
+ */
+export function readVrmWebcamRest(vrm: VRM): ReadonlyMap<string, THREE.Quaternion> {
+  return new Map(WEBCAM_BODY_BONES.flatMap((name) => {
+    const node = vrm.humanoid?.getNormalizedBoneNode(name);
+    return node ? [[name, node.quaternion.clone()] as const] : [];
+  }));
+}
 
 export type StudioVrmProportionPoseTransactionInput = {
   readonly bones: PoseBoneMap;

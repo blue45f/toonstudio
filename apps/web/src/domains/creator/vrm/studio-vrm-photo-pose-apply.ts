@@ -3,12 +3,14 @@ import {
   isStudioHumanoidBoneName,
   type StudioHumanoidBoneName,
 } from "./humanoid-bones";
+import { restoreStudioVrmBakedRotation } from "./studio-vrm-pose-bake";
 
 import type { FingerRotationMap, PoseBoneMap, Vec3 } from "./studio-vrm-poser-utils";
 
 export interface StudioVrmPhotoPoseApplyInput {
   readonly currentBones: PoseBoneMap;
   readonly currentFingerEdits: FingerRotationMap;
+  /** 사진·웹캠 솔버가 낸 XYZ 라디안. 팔과 손은 저장하기 전에 제어축으로 바꾼다. */
   readonly scannedBones: Readonly<Record<string, readonly [number, number, number]>>;
   readonly scannedFingerEdits?: Readonly<Record<string, readonly [number, number, number]>>;
   readonly lockedBones?: readonly string[];
@@ -36,10 +38,12 @@ function copyRotation(
   clampRotation: StudioVrmPhotoPoseApplyInput["clampRotation"],
 ): Vec3 | null {
   if (!Array.isArray(value) || value.length !== 3) return null;
+  if (!value.every((radians) => typeof radians === "number" && Number.isFinite(radians))) return null;
+  // 관절 한계는 제어축의 각도다. 손가락은 축 순서가 같아 값이 그대로다.
+  const controls = restoreStudioVrmBakedRotation(bone, [value[0], value[1], value[2]]);
   const rotation: number[] = [];
   for (let axisIndex = 0; axisIndex < 3; axisIndex += 1) {
-    const radians = value[axisIndex];
-    if (typeof radians !== "number" || !Number.isFinite(radians)) return null;
+    const radians = controls[axisIndex]!;
     let next = radians;
     if (clampRotation) {
       try {
