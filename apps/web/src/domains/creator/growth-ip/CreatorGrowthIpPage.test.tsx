@@ -49,7 +49,7 @@ describe("CreatorGrowthIpPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "작가 성장" })).toBeTruthy();
     // 처음에는 지금 단계 하나만 보이고, 누르면 나머지가 펼쳐진다.
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(screen.getByRole("button", { name: "단계 고르기, 지금 연령 정책" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("button", { name: /^단계 고르기, 지금 연령 정책 \d+\/\d+$/u }).getAttribute("aria-expanded")).toBe("false");
 
     const tabs = within(stepTabs()).getAllByRole("tab");
     expect(tabs).toHaveLength(9);

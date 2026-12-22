@@ -25,7 +25,7 @@ afterEach(() => {
 });
 
 function openMenu(name: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(name) }), { key: "Enter" });
 }
 
 describe("CutsRewardsPage 정산 구분 필터·URL 동기화·명세 요약 복사", () => {

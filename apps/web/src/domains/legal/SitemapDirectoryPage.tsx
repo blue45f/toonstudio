@@ -194,8 +194,8 @@ export function SitemapDirectoryPage() {
         title={bi("전체 기능", "All features")}
         titleId="sitemap-title"
         corner={(
-          <Link href="/sitemap" className="sitemap-menu-back" aria-label={bi("전체 메뉴로 돌아가기", "Back to all menus")}>
-            <ArrowLeft size={18} aria-hidden="true" />{bi("메뉴", "Menus")}
+          <Link href="/sitemap" className="sitemap-menu-back">
+            <ArrowLeft size={18} aria-hidden="true" />{bi("전체 메뉴", "All menus")}
           </Link>
         )}
         action={{ label: copy.newProject, to: "/create", icon: SquarePen }}

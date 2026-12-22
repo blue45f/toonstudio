@@ -53,7 +53,7 @@ async function renderPage() {
   render(<MemoryRouter><CommunityParticipationPage /></MemoryRouter>);
   await screen.findByText("서버 접수를 이용할 수 있어요");
 }
-function openReader() { fireEvent.click(screen.getByRole("button", { name: /^독자\./ })); }
+function openReader() { fireEvent.click(screen.getByRole("button", { name: /^독자( 작성 중)?\./ })); }
 function skipRemaining() {
   for (let index = 0; index < 10; index += 1) {
     const skip = screen.queryByRole("button", { name: "이 질문 건너뛰기" });

@@ -586,7 +586,7 @@ export function TechPresentationDeckPage() {
                     active ? "tech-ppt-filmstrip-active" : "tech-ppt-filmstrip-idle",
                   )}
                 >
-                  <span className="font-display text-xs font-bold tabular-nums opacity-85">
+                  <span className="font-display text-xs font-bold tabular-nums">
                     {String(slide.slideNumber).padStart(2, "0")}
                   </span>
                   <span className="sr-only">

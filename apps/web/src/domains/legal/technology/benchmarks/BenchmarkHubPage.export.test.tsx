@@ -38,7 +38,7 @@ describe("BenchmarkHubPage URL Sync & CSV", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.keyDown(screen.getByRole("button", { name: "하는 일" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /하는 일$/u }), { key: "Enter" });
     expect(screen.getAllByRole("menuitemcheckbox", { checked: true })).toHaveLength(1);
     expect(screen.getByRole("menuitemcheckbox", { checked: true }).textContent).toContain("PD");
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });

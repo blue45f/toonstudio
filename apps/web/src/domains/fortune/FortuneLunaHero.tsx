@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -96,7 +96,7 @@ export function FortuneLunaHero({ cards }: { readonly cards: readonly FortuneTod
             aria-label={`오늘의 카드 ${cards.map((card) => card.name).join(", ")}. 타로 열기`}
             className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4 rounded-xl sm:gap-3"
           >
-            {cards.map((card) => <TodayCardArt key={card.id} card={card} />)}
+            {cards.map((card) => <Fragment key={card.id}>{" "}<TodayCardArt card={card} /></Fragment>)}
           </button>
         </div>
     </section>

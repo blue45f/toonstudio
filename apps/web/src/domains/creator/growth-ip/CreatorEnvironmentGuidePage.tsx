@@ -81,7 +81,7 @@ export function CreatorEnvironmentGuidePage() {
   return (
     <Container size="wide" className="break-keep py-4 sm:py-8">
       <SceneHead
-        scene="devices"
+        scene="cablecar"
         size="strip"
         title={bi("내 기기 확인", "Check my device")}
         action={{

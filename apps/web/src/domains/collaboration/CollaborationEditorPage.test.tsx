@@ -39,7 +39,7 @@ function selectEditorScreen(value: "write" | "preview") {
 }
 
 function openStep(name: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name: /^작성 단계/u }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: /작성 단계$/u }), { key: "Enter" });
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
 }
 
@@ -193,7 +193,7 @@ describe("공고 실시간 미리 보기", () => {
     vi.mocked(collaborationClient.detail).mockResolvedValue({ post, application: null, canManage: true, canModerate: false });
     renderEditor("/collaborate/post-1/edit");
 
-    await screen.findByRole("button", { name: /^작성 단계/u });
+    await screen.findByRole("button", { name: /작성 단계$/u });
     openStep("소개");
     const title = await screen.findByRole("textbox", { name: /공고 제목/u });
     if (!(title instanceof HTMLInputElement)) throw new Error("공고 제목 입력칸이 없습니다.");

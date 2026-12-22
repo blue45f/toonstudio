@@ -4,6 +4,7 @@ import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid } from "@/shared/components/scene/PictureTile";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { SceneActionSpec } from "@/shared/components/scene/SceneAction";
+import { spokenName } from "@/shared/components/scene/spoken-name";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { ReactNode } from "react";
@@ -68,7 +69,7 @@ export function CreatorEcosystemLayout({
             <NavLink
               key={to}
               to={to}
-              aria-label={`${label}. ${description}`}
+              aria-label={spokenName(short, `${label}. ${description}`)}
               className="picture-tile ecosystem-navigation-card"
             >
               <span className="picture-tile__art" data-ratio="wide">

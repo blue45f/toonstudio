@@ -81,7 +81,7 @@ describe("TeamWorkspaceUsagePage scope deep-link & CSV export", () => {
       </MemoryRouter>,
     );
 
-    const filter = await screen.findByRole("button", { name: "사용량 상태 필터" });
+    const filter = await screen.findByRole("button", { name: /사용량 상태 필터$/u });
     expect(filter.textContent).toBe("여유 있음");
 
     fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });

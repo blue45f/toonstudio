@@ -98,7 +98,7 @@ afterEach(() => {
 });
 
 function openMenu(name: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(name) }), { key: "Enter" });
 }
 function closeMenu() {
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });

@@ -39,7 +39,7 @@ for (const width of [320, 390, 1440]) {
       await expect(card).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("data-design-theme", theme);
       // 거르기는 이름표 하나다. 폰에서는 아래 시트, 넓은 화면에서는 메뉴로 여덟 가지가 열린다.
-      const filterTrigger = page.getByRole("button", { name: /^알림 필터/u });
+      const filterTrigger = page.getByRole("button", { name: /알림 필터$/u });
       const filterItems = page.locator(".more-menu__item");
       const chooseFilter = async (label: RegExp) => {
         await filterTrigger.click();
@@ -83,7 +83,7 @@ for (const width of [320, 390, 1440]) {
       expect((menuBounds?.y ?? 0) + (menuBounds?.height ?? 0)).toBeLessThanOrEqual(1000);
       await page.screenshot({ path: testInfo.outputPath("notification-menu.png"), fullPage: false });
       const accessibility = await new AxeBuilder({ page })
-        .include('button[aria-label^="알림 필터"]')
+        .include('button[aria-label$="알림 필터"]')
         .include('article[aria-label]')
         .include('[role="menu"]')
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])

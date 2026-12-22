@@ -152,8 +152,8 @@ describe("MarketHomePage", () => {
     }
     expect(tiles.getByRole("link", { name: /템플릿/ }).getAttribute("href")).toBe("/market/browse?kind=template");
     const navigation = within(screen.getByRole("navigation", { name: "마켓" }));
-    fireEvent.click(navigation.getByRole("button", { name: "마켓 홈, 마켓" }));
-    const menu = within(screen.getByRole("dialog", { name: "마켓 홈, 마켓" }));
+    fireEvent.click(navigation.getByRole("button", { name: "마켓 홈" }));
+    const menu = within(screen.getByRole("dialog", { name: "마켓" }));
     for (const [name, href] of [
       ["찾아보기", "/market/browse"], ["내 소재", "/market/library"], ["찜", "/market/wishlist"],
       ["판매", "/market/seller"], ["맞춤", "/market/fit"], ["비교", "/market/compare"],
@@ -436,7 +436,7 @@ it("거르기는 탭을 가장하지 않고, 켜짐을 알리는 버튼 하나�
   fireEvent.click(sheet.getByRole("button", { name: "3D 배경" }));
   const again = openSheet("거르기");
   expect(again.getByRole("button", { name: "3D 배경" }).getAttribute("aria-pressed")).toBe("true");
-  expect(again.getByRole("button", { name: "전체" }).getAttribute("aria-pressed")).toBe("false");
+  expect(again.getByRole("button", { name: /전체$/u }).getAttribute("aria-pressed")).toBe("false");
 });
 
 it("고른 종류의 스튜디오 장착 길과 전체 목록 진입은 더보기와 '모두'에 남는다", () => {

@@ -1538,7 +1538,7 @@ export function StudioMannequinPoserPanel({
                 ref={viewportRef}
                 className={cn("absolute inset-0", STUDIO_FOCUS_RING)}
                 data-studio-mannequin-viewport="true"
-                aria-label="3D 데생 인형 뷰포트"
+                role="group" aria-label="3D 데생 인형 뷰포트"
                 {...viewportGestures.handlers}
               />
             )}

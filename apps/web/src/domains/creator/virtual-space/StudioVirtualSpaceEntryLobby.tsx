@@ -181,7 +181,7 @@ export function StudioVirtualSpaceEntryLobby({
   return <div className="studio-vspace-entry space-lobby" data-own-control-size="true" data-route-ready={onboarding ? "studio-character-onboarding" : "studio-virtual-entry"}
     data-art-style={artStyle} data-entry-variant={variant}>
     {onboarding ? <div className="space-lobby__head">
-      <SceneHead scene="alive" size="strip" title={title} titleId="studio-vspace-entry-title" moreLabel={bt("더보기", "More")}
+      <SceneHead scene="revolving" size="strip" title={title} titleId="studio-vspace-entry-title" moreLabel={bt("더보기", "More")}
         more={[{ label: resolvedBackLabel, icon: House, to: backHref }, ...headMore]} />
       <PageExtra>
         <div className="grid gap-4">

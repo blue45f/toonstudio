@@ -40,7 +40,7 @@ async function openMenu() {
 }
 
 function openFilters() {
-  fireEvent.keyDown(screen.getByRole("button", { name: "알림 필터" }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: /알림 필터$/u }), { key: "Enter" });
 }
 
 async function pickedFilterLabel() {
@@ -52,7 +52,7 @@ async function pickFilter(name: string) {
   openFilters();
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
   // 메뉴가 닫히며 초점이 필터 단추로 돌아온 뒤에 다음 조작을 한다.
-  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "알림 필터" })));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: /알림 필터$/u })));
 }
 
 function askClearArchived() {
@@ -63,7 +63,7 @@ function askClearArchived() {
 describe("알림 센터 조작과 모바일 레이아웃", () => {
   it("필터 여덟 개를 단추 하나에 담고 지금 고른 필터를 단추 글과 체크로 알린다", async () => {
     renderPage();
-    const trigger = screen.getByRole("button", { name: "알림 필터" });
+    const trigger = screen.getByRole("button", { name: /알림 필터$/u });
     expect(trigger.textContent).toBe(await pickedFilterLabel());
     expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(8);
     expect(screen.getAllByRole("menuitemcheckbox", { checked: true })).toHaveLength(1);

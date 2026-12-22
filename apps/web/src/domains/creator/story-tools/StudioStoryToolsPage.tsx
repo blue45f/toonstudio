@@ -108,7 +108,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
   };
   const retryClass = buttonClass({ variant: "outline", className: "h-auto min-h-11 whitespace-normal px-3 py-2" });
   const Surface = embedded ? "section" : "main";
-  const costLink = <Link href="/studio/ai-settings" aria-label={bt("AI 연결과 비용 설정 확인", "Check AI connection and cost settings")}
+  const costLink = <Link href="/studio/ai-settings" aria-label={bt("비용·키, AI 연결과 비용 설정 확인", "Cost and key, check AI connection and cost settings")}
     className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-fg-2 underline underline-offset-4 hover:text-fg">
     <Coins size={16} aria-hidden="true" />{bt("비용·키", "Cost and key")}
   </Link>;

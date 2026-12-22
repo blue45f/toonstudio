@@ -171,7 +171,7 @@ export function StudioTemplatesPage() {
     <div data-studio-illustrated-surface="templates" className="min-h-[70dvh] bg-canvas">
       <Container size="wide" className="py-4 sm:py-6">
         <SceneHead
-          scene="guide"
+          scene="patterntable"
           size="strip"
           title={bt("템플릿", "Templates")}
           titleId="studio-templates-title"

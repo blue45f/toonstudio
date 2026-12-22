@@ -10,6 +10,7 @@ import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 import { SCENE_NARROW } from "./scene-breakpoint";
+import { spokenName } from "./spoken-name";
 import "./scene.css";
 
 export interface MoreItem {
@@ -119,7 +120,7 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>
-        <button ref={handoff.trigger} type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={label}>
+        <button ref={handoff.trigger} type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={spokenName(text, label)}>
           <TriggerBody icon={icon} text={text} />
         </button>
       </Dialog.Trigger>
@@ -161,7 +162,7 @@ function MorePopover({ label, items, icon, text, className, open, onOpenChange }
   return (
     <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>
-        <button ref={handoff.trigger} type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={label}>
+        <button ref={handoff.trigger} type="button" className={cn("more-menu__trigger", className)} data-named={text ? true : undefined} aria-label={spokenName(text, label)}>
           <TriggerBody icon={icon} text={text} />
         </button>
       </DropdownMenu.Trigger>

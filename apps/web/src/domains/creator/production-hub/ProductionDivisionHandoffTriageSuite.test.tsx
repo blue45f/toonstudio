@@ -109,7 +109,7 @@ describe("ProductionDivisionHandoffTriageSuite 실제 작업", () => {
     openRow(/^분업 작업/u);
     expect(screen.getByRole("heading", { name: "실제 선화 인계" })).toBeTruthy();
     closeSheet();
-    fireEvent.keyDown(screen.getByRole("button", { name: "인계 선택" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /인계 선택$/u }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /episode-11/ }));
     expect(screen.getByTestId("handoff-test-location").textContent).toBe("?episode=episode-11");
     openRow(/^분업 작업/u);

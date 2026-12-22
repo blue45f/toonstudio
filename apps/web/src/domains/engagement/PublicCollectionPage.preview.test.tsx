@@ -42,7 +42,7 @@ const snapshot = encodePublicCollectionSnapshot({
 
 const initialLang = useI18n.getState().lang;
 
-const openMenu = (name: string) => fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+const openMenu = (name: string) => fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(name) }), { key: "Enter" });
 
 function openCollection(extra = "") {
   const router = createMemoryRouter(

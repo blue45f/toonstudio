@@ -69,7 +69,9 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function openSwitch(current: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name: `${current}, 직군·작업환경 설정` }), { key: "Enter" });
+  const tag = screen.getByRole("button", { name: /직군·작업환경 설정$/u });
+  expect(tag.textContent).toBe(current);
+  fireEvent.keyDown(tag, { key: "Enter" });
 }
 
 describe("내 직군 · 작업환경 설정 (R-3)", () => {

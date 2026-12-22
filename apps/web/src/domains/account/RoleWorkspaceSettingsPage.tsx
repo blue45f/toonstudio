@@ -76,7 +76,7 @@ export function RoleWorkspaceSettingsPage() {
   return (
     <Container className="space-y-5 py-4 sm:py-7">
       <SceneHead
-        scene="crew"
+        scene="aprons"
         size="strip"
         title={tab === "profile" ? bi("내 직군", "My role") : bi("작업환경", "Workspace")}
         corner={

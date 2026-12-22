@@ -143,7 +143,7 @@ export function TeamWorkspaceJoinPage() {
   const completedStepCount = (tokenReady ? 1 : 0) + (userId ? 1 : 0);
   return <div data-creator-workflow="team-join" data-route-ready="team-workspace-join" className="min-h-dvh bg-canvas px-4 py-4 text-fg [word-break:keep-all]"><div className="mx-auto max-w-3xl space-y-4">
     <SceneHead
-      scene="door"
+      scene="gangway"
       size="strip"
       title={bt("팀 합류", "Join a team")}
       titleId="team-join-title"

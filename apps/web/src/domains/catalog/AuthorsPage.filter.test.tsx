@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 function openMenu(name: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(name) }), { key: "Enter" });
 }
 
 describe("AuthorsPage 매체 필터·정렬·딥링크 동기화", () => {

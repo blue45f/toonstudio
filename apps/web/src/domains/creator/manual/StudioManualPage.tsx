@@ -309,7 +309,7 @@ export function StudioManualPage() {
             {sceneMode ? (
               <section className="manual-scene" aria-labelledby="manual-title">
                 <SceneHead
-                  scene="guide"
+                  scene="bigbrush"
                   size="strip"
                   title={bt("매뉴얼", "Manual")}
                   titleId="manual-title"

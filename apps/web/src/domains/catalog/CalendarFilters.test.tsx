@@ -27,17 +27,17 @@ function closeMenu() {
 }
 /** 이용권·연재 방식 메뉴에서 지금 체크된 이름. */
 function pickedPresets() {
-  openMenu(/^이용권·연재 방식/u);
+  openMenu(/이용권·연재 방식/u);
   const names = screen.getAllByRole("menuitemcheckbox", { hidden: true }).filter((item) => item.getAttribute("aria-checked") === "true").map((item) => item.textContent);
   closeMenu();
   return names;
 }
 function pickPreset(name: string) {
-  openMenu(/^이용권·연재 방식/u);
+  openMenu(/이용권·연재 방식/u);
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
 }
 async function openPanel() {
-  openMenu(/^이용권·연재 방식/u);
+  openMenu(/이용권·연재 방식/u);
   fireEvent.click(screen.getByRole("menuitem", { name: "필터 더 보기" }));
   await screen.findByRole("region", { name: "연재 조건과 플랫폼" });
 }
@@ -46,7 +46,7 @@ describe("시안 기반 캘린더 조건줄", () => {
   it("다섯 가지 빠른 조건을 메뉴 하나에 모으고 상세 조건은 접어서 시작한다", () => {
     const input = props();
     render(<CalendarFilters {...input} />);
-    openMenu(/^이용권·연재 방식/u);
+    openMenu(/이용권·연재 방식/u);
     expect(screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent))
       .toEqual(["전체 연재작", "기다리면 무료", "무료 공개", "2025·2026 신작", "완결 정주행"]);
     closeMenu();
@@ -65,7 +65,7 @@ describe("시안 기반 캘린더 조건줄", () => {
     rerender(<CalendarFilters {...input} filters={{ ...input.filters, pricing: ["free", "wait-free"] }} />);
     expect(pickedPresets()).toEqual([]);
     // 플랫폼처럼 이름에 없는 조건은 수로 드러난다.
-    expect(screen.getByRole("button", { name: "이용권·연재 방식, 필터 1개 적용 중" }).textContent).toBe("직접 고른 조건 +1");
+    expect(screen.getByRole("button", { name: "직접 고른 조건 +1, 이용권·연재 방식, 필터 1개 적용 중" }).textContent).toBe("직접 고른 조건 +1");
     rerender(<CalendarFilters {...input} filters={EMPTY_TITLE_FILTERS} />);
     expect(pickedPresets()).toEqual(["전체 연재작"]);
   });
@@ -95,6 +95,6 @@ describe("시안 기반 캘린더 조건줄", () => {
     expect(input.onChange).toHaveBeenLastCalledWith({ ...input.filters, platforms: [] });
     fireEvent.click(close);
     expect(screen.queryByRole("region", { name: "연재 조건과 플랫폼" })).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^이용권·연재 방식/u }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /이용권·연재 방식/u }));
   });
 });

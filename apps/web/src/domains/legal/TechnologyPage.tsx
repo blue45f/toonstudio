@@ -102,7 +102,7 @@ export function TechnologyPage() {
       <Container size="wide" className="py-4 sm:py-6">
         <div className="mx-auto grid min-w-0 max-w-5xl gap-6 pb-12">
           <SceneHead
-            scene="engine"
+            scene="clocktower"
             size="strip"
             title={bi("기술", "Engineering")}
             action={{ label: bi("발표 모드", "Presentation"), icon: Presentation, to: "/about/technology/deck" }}

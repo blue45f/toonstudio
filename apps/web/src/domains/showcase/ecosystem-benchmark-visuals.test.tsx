@@ -279,17 +279,17 @@ describe("ExclusiveCapabilitiesPage — 3상태 일관성 · 5계층 SVG 접근�
     );
 
     // 빈 상태 진입 후 필터 초기화 클릭 시 첫 거르기 단추로 포커스 복구 + role=status 결과 수 알림
-    const choose = (trigger: string, item: string) => {
+    const choose = (trigger: RegExp, item: string) => {
       fireEvent.keyDown(screen.getByRole("button", { name: trigger }), { key: "Enter" });
       fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
     };
-    choose("분야", "분광 엔진·로컬 정본");
-    choose("구현 상태", ECOSYSTEM_STATUS_LABELS.target.ko);
+    choose(/분야$/u, "분광 엔진·로컬 정본");
+    choose(/구현 상태$/u, ECOSYSTEM_STATUS_LABELS.target.ko);
     expect(screen.getByTestId("exclusive-empty-state")).toBeTruthy();
     expect(screen.getByTestId("exclusive-result-status").textContent).toContain("0개");
 
     fireEvent.click(screen.getByTestId("exclusive-reset-filters"));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "분야" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "전체 분야" }));
     expect(screen.getByTestId("exclusive-result-status").textContent).toContain(
       `${EXCLUSIVE_CAPABILITY_ITEMS.length}개`,
     );

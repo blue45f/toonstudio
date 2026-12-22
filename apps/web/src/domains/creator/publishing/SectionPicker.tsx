@@ -34,6 +34,7 @@ export function SectionPicker<TId extends string>({
   const current = tabs[index];
   if (!current) return null;
   const Icon = current.icon;
+  const place = `${index + 1}/${tabs.length}`;
   return (
     <div className={cn("mt-5", className)}>
       <button
@@ -41,13 +42,13 @@ export function SectionPicker<TId extends string>({
         type="button"
         aria-expanded={open}
         aria-controls={listId}
-        aria-label={bt(`${pickLabel}, 지금 ${current.label}`, `${pickLabel}, now ${current.label}`)}
+        aria-label={bt(`${pickLabel}, 지금 ${current.label} ${place}`, `${pickLabel}, now ${current.label} ${place}`)}
         onClick={() => setOpen((value) => !value)}
         className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-card px-4 text-left text-base font-bold text-fg transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-80"
       >
         <Icon size={20} strokeWidth={1.5} aria-hidden className="shrink-0 text-accent" />
-        <span className="min-w-0 flex-1 truncate">{current.label}</span>
-        <span className="text-sm font-medium tabular-nums text-fg-2">{index + 1}/{tabs.length}</span>
+        <span className="min-w-0 flex-1 truncate">{current.label}</span>{" "}
+        <span className="text-sm font-medium tabular-nums text-fg-2">{place}</span>
         <ChevronDown size={18} aria-hidden className={open ? "rotate-180" : undefined} />
       </button>
       <div id={listId} hidden={!open}>

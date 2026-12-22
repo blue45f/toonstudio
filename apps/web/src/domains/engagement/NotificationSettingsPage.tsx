@@ -258,7 +258,7 @@ export function NotificationSettingsPage() {
   return (
     <Container size="wide" className="py-5 sm:py-7">
       <SceneHead
-        scene="bell"
+        scene="switchboard"
         size="strip"
         title="알림 설정"
         titleId="notification-settings-title"

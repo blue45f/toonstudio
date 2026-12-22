@@ -94,7 +94,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
 
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-studio-templates");
-    expect(container.querySelector('header.scene-head img[src*="/brand/ink-tide/scenes/guide"]')).not.toBeNull();
+    expect(container.querySelector('header.scene-head img[src*="/brand/ink-tide/scenes/patterntable"]')).not.toBeNull();
     expect(hero.closest(".page-extras__panel")).not.toBeNull();
     expect(hero.querySelector("details")?.hasAttribute("open")).toBe(false);
     expect(screen.getByTestId("studio-templates-design-workbench-disclosure").querySelector("details")?.open).toBe(false);
@@ -240,7 +240,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
     expect(container.querySelector('img[src*="/images/"]')).toBeNull();
     const hero = screen.getByTestId("hero-character-onboarding");
     // 장면은 쪽 머리에 한 번만 있고, 소개 카드는 그림 귀퉁이 단추 안으로 들어간다.
-    expect(container.querySelector(`header.scene-head img[src*="/brand/ink-tide/scenes/alive"]`)).not.toBeNull();
+    expect(container.querySelector(`header.scene-head img[src*="/brand/ink-tide/scenes/revolving"]`)).not.toBeNull();
     expect(hero.closest(".page-extras__panel")).not.toBeNull();
     expect(container.querySelector("audio")).toBeNull();
 

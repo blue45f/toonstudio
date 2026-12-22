@@ -205,7 +205,7 @@ export function StudioCreatorSupportPage() {
   return (
     <div className="min-h-dvh bg-canvas py-5 sm:py-8">
       <Container size="wide">
-        <SceneHead scene="ring" size="strip" title={bt("도움 받기", "Get help")}
+        <SceneHead scene="greenhouse" size="strip" title={bt("도움 받기", "Get help")}
           action={{ label: asking ? bt("돌아가기", "Back") : bt("물어보기", "Ask"), icon: asking ? ArrowLeft : MessageCircle, onSelect: () => { setAsking(!asking); setAsked(true); } }}
           moreLabel={bt("더보기", "More")}
           more={[

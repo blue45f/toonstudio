@@ -127,7 +127,7 @@ describe("기술 쇼케이스 탭과 펼침 접근성", () => {
 
   it("주제 줄은 접혀 있다가 단추로 펼치고, 고르면 접히며 초점이 단추로 돌아온다", () => {
     renderShowcase();
-    const picker = screen.getByRole("button", { name: "주제 고르기, 지금 아키텍처 지도" });
+    const picker = screen.getByRole("button", { name: /^주제 고르기, 지금 아키텍처 지도 \d+\/\d+$/u });
     expect(screen.queryByRole("tablist")).toBeNull();
     fireEvent.click(picker);
     fireEvent.click(within(screen.getByRole("tablist")).getByRole("tab", { name: "Remotion 파이프라인" }));

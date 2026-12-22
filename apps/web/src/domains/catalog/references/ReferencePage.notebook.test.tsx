@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 function openMenu(name: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(name) }), { key: "Enter" });
 }
 
 describe("ReferencePage recent searches & notebook curation tools", () => {

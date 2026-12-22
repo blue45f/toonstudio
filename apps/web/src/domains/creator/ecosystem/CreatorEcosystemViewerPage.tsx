@@ -194,7 +194,7 @@ export function CreatorEcosystemViewerPage() {
 
   return <Container size="wide" className="py-4 sm:py-8">
     <SceneHead
-      scene="post"
+      scene="lamproom"
       size="strip"
       title={bt("받은 원고 보기", "Open a review file")}
       action={{ label: loaded ? bt("다른 파일 열기", "Open another file") : bt("파일 열기", "Open a file"), icon: FileUp, onSelect: openPicker }}

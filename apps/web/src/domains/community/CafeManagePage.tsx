@@ -422,7 +422,7 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
     <div lang={pageLang}>
       <Container size="wide" className="py-8 lg:py-10 [word-break:keep-all]">
         <SceneHead
-          scene="crew"
+          scene="awning"
           size="strip"
           title={t(COPY.manageTitle, { name: cafe.name })}
           moreLabel={pageLang === "ko" ? "더보기" : "More"}

@@ -28,7 +28,7 @@ function view(onSubmit = vi.fn()) {
 }
 
 function openStep(name: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name: /^작성 단계/u }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: /작성 단계$/u }), { key: "Enter" });
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
 }
 

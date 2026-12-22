@@ -148,7 +148,7 @@ function PromotionReports({ userId }: { userId: string | null }) {
 
   return (
     <div className="pc-shell pc-narrow">
-      <SceneHead scene="check" size="strip" title={bt("홍보 신고", "Promo reports")} className="mb-5"
+      <SceneHead scene="magnify" size="strip" title={bt("홍보 신고", "Promo reports")} className="mb-5"
         {...(userId ? {} : { action: { label: bt("로그인", "Sign in"), icon: LogIn, to: "/auth/login" } })}
         moreLabel={bt("더보기", "More")}
         more={[

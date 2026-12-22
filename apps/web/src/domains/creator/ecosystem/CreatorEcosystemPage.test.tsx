@@ -54,7 +54,7 @@ describe("CreatorEcosystemPage", () => {
     expect(screen.getByRole("tabpanel").id).toBe("ecosystem-preflight");
     // 고르면 줄이 접히고 초점은 고르는 단추로 돌아온다.
     expect(screen.queryByRole("tablist")).toBeNull();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "구역 고르기, 지금 원고 검수" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^구역 고르기, 지금 원고 검수 \d+\/\d+$/u }));
     expect(window.location.hash).toBe("#ecosystem-preflight");
 
     const source = within(screen.getByRole("tabpanel")).getByRole("textbox");

@@ -38,7 +38,7 @@ function renderRoom(overrides?: Partial<Parameters<typeof MusicListeningRoom>[0]
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 function openMenu(name: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(name) }), { key: "Enter" });
 }
 function pickShelf(name: RegExp) {
   openMenu("소리 갈래 고르기");
@@ -204,7 +204,7 @@ describe("MusicListeningRoom", () => {
     useI18n.setState({ lang: "en" });
     const { container } = renderRoom();
     for (const shelf of SOUND_SHELVES) {
-      fireEvent.keyDown(screen.getByRole("button", { name: "Choose a kind of sound" }), { key: "Enter" });
+      fireEvent.keyDown(screen.getByRole("button", { name: /Choose a kind of sound$/u }), { key: "Enter" });
       fireEvent.click(screen.getByRole("menuitemcheckbox", { name: `${shelf.en} ${shelf.count}` }));
       if (shelf.items[0]) fireEvent.click(screen.getByRole("group", { name: shelf.en }).querySelector("button")!);
       expect(container.textContent).not.toMatch(HANGUL);

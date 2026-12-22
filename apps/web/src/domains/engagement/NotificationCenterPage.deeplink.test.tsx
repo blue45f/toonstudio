@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 function openMore() { fireEvent.keyDown(screen.getAllByRole("button", { name: "더보기" })[0]!, { key: "Enter" }); }
-function openFilters() { fireEvent.keyDown(screen.getByRole("button", { name: "알림 필터" }), { key: "Enter" }); }
+function openFilters() { fireEvent.keyDown(screen.getByRole("button", { name: /알림 필터$/u }), { key: "Enter" }); }
 function menuItem(name: string | RegExp) { return screen.getByRole("menuitem", { name }); }
 
 describe("NotificationCenterPage URL deep-linking, search & archive-all-read", () => {

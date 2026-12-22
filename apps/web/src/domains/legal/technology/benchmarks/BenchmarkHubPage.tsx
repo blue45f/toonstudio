@@ -149,11 +149,11 @@ export function BenchmarkHubPage() {
                 >
                   <Link
                     href={dataset.path}
-                    aria-label={`${pickBenchmarkText(dataset.title, locale)}. ${pickBenchmarkText(dataset.subtitle, locale)}`}
+                    aria-label={`${nav ? nav.label[locale] : pickBenchmarkText(dataset.shortLabel, locale)} ${summary.full}/${summary.total}. ${pickBenchmarkText(dataset.title, locale)}. ${pickBenchmarkText(dataset.subtitle, locale)}`}
                     className="grid min-h-14 grid-cols-[6rem_minmax(0,1fr)_auto_auto] items-center gap-4 focus-visible:outline-2 focus-visible:outline-accent"
                   >
                     <span className="font-bold text-fg">{nav ? nav.label[locale] : pickBenchmarkText(dataset.shortLabel, locale)}</span>
-                    <BenchmarkSupportBar summary={summary} locale={locale} />
+                    <span aria-hidden="true" className="contents"><BenchmarkSupportBar summary={summary} locale={locale} /></span>{" "}
                     <span className="text-sm tabular-nums text-fg-2">{summary.full}/{summary.total}</span>
                     <ArrowRight size={18} aria-hidden="true" className="text-fg-2" />
                   </Link>

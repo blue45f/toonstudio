@@ -210,7 +210,7 @@ export function ComparePage() {
   return (
     <Container size="wide" className="py-6 sm:py-10">
       <SceneHead
-        scene="versus"
+        scene="busts"
         size="strip"
         title={bt("작품 비교", "Compare titles")}
         titleId="compare-title"
@@ -283,12 +283,8 @@ export function ComparePage() {
         </dl>
       </SiteDisclosure>
 
-      <details className="mt-3 rounded-2xl border border-line bg-panel/60 p-4">
-        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-fg [word-break:keep-all]">
-          <span>{bt("세부 비교 가중치 프리셋 · 제작 도구 비교 바로가기", "Detailed weight presets & creative tool comparisons")}</span>
-          <span className="text-xs font-medium text-fg-3">{bt("펼쳐 보기", "Expand")}</span>
-        </summary>
-        <div className="mt-4 space-y-4 border-t border-line/70 pt-4">
+      <SiteDisclosure className="mt-3" title={bt("비교 더 보기", "More comparisons")}>
+        <div className="space-y-4">
           <section
             data-testid="compare-rea-radar-synergy-bar"
             aria-label={bt("추가 지표 강조 프리셋", "Additional metric emphasis presets")}
@@ -404,7 +400,7 @@ export function ComparePage() {
             </Link>
           </div>
         </div>
-      </details>
+      </SiteDisclosure>
     </Container>
   );
 }

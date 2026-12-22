@@ -56,7 +56,7 @@ describe("ExclusiveCapabilitiesPage ?domain & ?status deep-link + CSV export", (
       </MemoryRouter>,
     );
 
-    for (const [trigger, checked] of [["분야", "분광 엔진·로컬 정본"], ["구현 상태", ECOSYSTEM_STATUS_LABELS.current.ko]] as const) {
+    for (const [trigger, checked] of [["분광 엔진·로컬 정본, 분야", "분광 엔진·로컬 정본"], [`${ECOSYSTEM_STATUS_LABELS.current.ko}, 구현 상태`, ECOSYSTEM_STATUS_LABELS.current.ko]] as const) {
       fireEvent.keyDown(screen.getByRole("button", { name: trigger }), { key: "Enter" });
       expect(screen.getByRole("menuitemcheckbox", { checked: true }).textContent).toBe(checked);
       fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });

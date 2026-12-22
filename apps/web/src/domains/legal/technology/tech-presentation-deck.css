@@ -133,7 +133,7 @@
 
 .tech-ppt-filmstrip-active {
   background: var(--ppt-forest);
-  color: #faf8f3;
+  color: var(--color-on-accent);
   border-color: var(--ppt-forest);
 }
 

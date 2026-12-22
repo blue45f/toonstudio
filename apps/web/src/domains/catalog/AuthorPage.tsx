@@ -258,7 +258,7 @@ export function AuthorPage() {
   return (
     <Container size="wide" className="py-4 sm:py-6">
       <SceneHead
-        scene="shelf"
+        scene="nightboat"
         size="strip"
         title={author}
         moreLabel={pickLang("더보기", "More")}

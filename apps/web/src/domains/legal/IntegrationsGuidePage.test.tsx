@@ -43,7 +43,7 @@ describe("IntegrationsGuidePage (/integrations)", () => {
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     // Tab 1: MCP 클라이언트 스니펫 전환 + 복사
-    fireEvent.keyDown(screen.getByRole("button", { name: "MCP 클라이언트 선택" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /MCP 클라이언트 선택$/u }), { key: "Enter" });
     fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Cursor IDE" }));
     expect(screen.getByTestId("copy-snippet-mcp-cursor")).toBeTruthy();
 

@@ -146,7 +146,7 @@ export function TagsPage() {
   return (
     <Container size="wide" className="py-4 sm:py-6">
       <SceneHead
-        scene="types"
+        scene="threads"
         size="strip"
         title={b("태그", "Tags")}
         titleId="tags-title"

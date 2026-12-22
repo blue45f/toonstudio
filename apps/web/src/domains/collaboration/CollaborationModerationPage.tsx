@@ -27,7 +27,7 @@ export function CollaborationModerationPage() {
   const { gate, uid } = useAdminGate();
   useDocumentTitle(bt("구인·의뢰 신고 검토 · ToonStudio", "Gig & commission report review · ToonStudio"));
   return <Container size="wide" className="max-w-4xl py-6 sm:py-8">
-    <SceneHead scene="check" size="strip" title={bt("신고 검토", "Report review")}
+    <SceneHead scene="sortdesk" size="strip" title={bt("신고 검토", "Report review")}
       {...(gate.kind === "guest" ? { action: { label: bt("로그인", "Log in"), icon: LogIn, to: "/me" } } : {})}
       moreLabel={bt("더보기", "More")}
       more={[{ label: bt("구인·의뢰로 돌아가기", "Back to gigs & commissions"), icon: ArrowLeft, to: "/collaborate" }]} />

@@ -270,7 +270,7 @@ function SharedCollection({ token }: { token: string }) {
   return (
     <Container size="standard" className="collection-shelf">
       <SceneHead
-        scene="shelf"
+        scene="nightgarden"
         size="strip"
         title={snapshot.name}
         action={{ label: text(cloned ? "saved" : "clone"), icon: cloned ? CheckCircle2 : Copy, disabled: cloned, onSelect: clone }}

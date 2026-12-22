@@ -472,7 +472,7 @@ export function ApiKeyHubPage() {
                       <img src={item.art} alt="" width={480} height={480} decoding="async" className="size-full object-cover" />
                     </span>
                     <span className="picture-tile__label">
-                      <span>{ko ? item.name.ko : item.name.en}</span>
+                      <span>{ko ? item.name.ko : item.name.en}</span>{" "}
                       <span className={`picture-tile__note inline-flex items-center gap-1.5 ${connected ? "text-good" : ""}`}>
                         <span aria-hidden className={`size-2 shrink-0 rounded-full ${connected ? "bg-good" : "border border-line-strong"}`} />
                         {connected ? (ko ? "연결됨" : "Connected") : ko ? "미연결" : "Not connected"}

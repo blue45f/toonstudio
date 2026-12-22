@@ -67,7 +67,7 @@ function PanelAction({ href, label }: { href: string; label: string }) {
 function InsightsPageHeading() {
   const b = useBilingual("domains.catalog.InsightsPage");
   return (
-    <SceneHead scene="bars" size="strip" title={b("통계", "Stats")} titleId="insights-title" corner={<SiteContextualSubNav pathnameOverride="/insights" />} className="mb-4" />
+    <SceneHead scene="surveyor" size="strip" title={b("통계", "Stats")} titleId="insights-title" corner={<SiteContextualSubNav pathnameOverride="/insights" />} className="mb-4" />
   );
 }
 
@@ -165,7 +165,7 @@ export function InsightsPage() {
     <div>
       <section>
         <Container size="wide" className="pt-6">
-          <SceneHead scene="bars" size="strip" title={b("통계", "Stats")} titleId="insights-title" corner={<SiteContextualSubNav pathnameOverride="/insights" />}
+          <SceneHead scene="surveyor" size="strip" title={b("통계", "Stats")} titleId="insights-title" corner={<SiteContextualSubNav pathnameOverride="/insights" />}
             moreLabel={b("더보기", "More")}
             more={[
               { id: "copy", label: b("핵심 지표 요약 복사", "Copy key summary"), icon: Copy, onSelect: () => void handleCopySummary() },

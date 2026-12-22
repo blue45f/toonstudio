@@ -211,6 +211,7 @@ export function ToonStudioTechShowcasePage() {
 
   const currentTab = tabs.find((tab) => tab.id === activeTab) ?? tabs[0]!;
   const CurrentTabIcon = currentTab.icon;
+  const topicCount = `${tabs.indexOf(currentTab) + 1}/${tabs.length}`;
 
   const copyLinkLabel =
     locale === "en"
@@ -267,13 +268,13 @@ export function ToonStudioTechShowcasePage() {
           data-testid="tech-topic-picker"
           aria-expanded={topicsOpen}
           aria-controls="tech-topics"
-          aria-label={locale === "en" ? `Choose a topic, now ${currentTab.label}` : `주제 고르기, 지금 ${currentTab.label}`}
+          aria-label={`${locale === "en" ? "Choose a topic, now" : "주제 고르기, 지금"} ${currentTab.label} ${topicCount}`}
           onClick={() => setTopicsOpen((open) => !open)}
           className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-line bg-card px-4 text-left text-base font-bold text-fg transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-96"
         >
           <CurrentTabIcon size={20} aria-hidden="true" className="shrink-0 text-accent" />
-          <span className="min-w-0 flex-1 truncate">{currentTab.label}</span>
-          <span className="text-sm font-medium tabular-nums text-fg-2">{tabs.indexOf(currentTab) + 1}/{tabs.length}</span>
+          <span className="min-w-0 flex-1 truncate">{currentTab.label}</span>{" "}
+          <span className="text-sm font-medium tabular-nums text-fg-2">{topicCount}</span>
           <ChevronDown size={18} aria-hidden="true" className={topicsOpen ? "rotate-180" : undefined} />
         </button>
         <div id="tech-topics" hidden={!topicsOpen}>

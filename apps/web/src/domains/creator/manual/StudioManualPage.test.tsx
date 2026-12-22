@@ -56,7 +56,7 @@ describe("StudioManualPage", () => {
 
   it("화면 바꾸기로 3D·AI 등 다른 작업 화면 지도를 연다", () => {
     renderManual("/studio/manual");
-    fireEvent.keyDown(screen.getByRole("button", { name: "화면 바꾸기" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /화면 바꾸기$/u }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "3D 캐릭터·배경 작업실" }));
     const map = screen.getByRole("region", { name: "3D 캐릭터·배경 작업실 위치 도식" });
     expect(within(map).getByRole("button", { name: "3D 뷰포트" })).toBeTruthy();

@@ -282,7 +282,7 @@ export function TasteOnboardingPage() {
     <Container size="wide" className="py-5 sm:py-7">
       <PageIntro variant="unfold">
       <SceneHead
-        scene="cards"
+        scene="swatchwall"
         size="strip"
         title="취향"
         titleId="taste-title"

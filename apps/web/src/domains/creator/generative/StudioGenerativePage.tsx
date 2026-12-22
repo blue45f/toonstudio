@@ -320,7 +320,7 @@ export function StudioGenerativePage() {
       <Container size="wide" className="space-y-6 py-7 sm:space-y-8 sm:py-10">
         <div ref={switchRef}>
           <SceneHead
-            scene="zoetrope"
+            scene="tophat"
             size="strip"
             title={bt("그림에서 영상까지", "From artwork to motion")}
             corner={

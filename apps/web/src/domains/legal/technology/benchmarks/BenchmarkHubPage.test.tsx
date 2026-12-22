@@ -183,7 +183,7 @@ describe("5대 세부 기술 벤치마크 데이터 무결성", () => {
 
 /** 메뉴를 열어 켜고 끄는 항목을 누른다. */
 function choose(trigger: string, item: string | RegExp): void {
-  fireEvent.keyDown(screen.getByRole("button", { name: trigger }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.startsWith(trigger) || spoken.endsWith(trigger) }), { key: "Enter" });
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
 }
 

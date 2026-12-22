@@ -3,13 +3,16 @@
   "image_model": "Nano Banana 3",
   "video_model": "Omni 1.2 Flash",
   "created": "2026-12-17",
-  "note": "툰스튜디오 키아트를 화풍 기준으로 쓴 생성 그림과 영상이다. 실제 제품 화면이 아니다. seal·pact·assist·shelter·plug·build·grow·portrait·seat·mail·window·warm·paste·chest·bonfire·versus·flyers·badge·noticeboard·twobrushes·seachart·filming·wristwatch·stairs·jars·paperboats·townmap·gathering·threeboats·unveil·boathouse·sailscreen·crate·minitown·cabin·drying·champion·devices·bookstacks·crossroads·armor·robe·teacup·bronze·lantern·archbridge·peony·breaker·snowpath·motif·potter·ballroom·pier·train·attic·puppets·scales·twoframes·printing·cabinet·reading·signboard·planes·islandmap·booklet·bindery·zoetrope·goggles·soundmix·engineroom·surveyor·tent·lanternstairs·greenhouse·compartment·vaultdoor·planboard·handshake·slidesort·bicycle·drawerwall·bigcamera·parcels·nightgarden·bigbrush·nightboat·magnify·rooftop·swatchwall·cablecar·pagecircle·turntable·longroll·printvan·lamproom 95장은 2026-12-22에 Gemini 앱의 Nano Banana 3로 같은 화풍을 이어 만든 정지 그림이다.",
+  "note": "툰스튜디오 키아트를 화풍 기준으로 쓴 생성 그림과 영상이다. 실제 제품 화면이 아니다. seal·pact·assist·shelter·plug·build·grow·portrait·seat·mail·window·warm·paste·chest·bonfire·versus·flyers·badge·noticeboard·twobrushes·seachart·filming·wristwatch·stairs·jars·paperboats·townmap·gathering·threeboats·unveil·boathouse·sailscreen·crate·minitown·cabin·drying·champion·devices·bookstacks·crossroads·armor·robe·teacup·bronze·lantern·archbridge·peony·breaker·snowpath·motif·potter·ballroom·pier·train·attic·puppets·scales·twoframes·printing·cabinet·reading·signboard·planes·islandmap·booklet·bindery·zoetrope·goggles·soundmix·engineroom·surveyor·tent·lanternstairs·greenhouse·compartment·vaultdoor·planboard·handshake·slidesort·bicycle·drawerwall·bigcamera·parcels·nightgarden·bigbrush·nightboat·magnify·rooftop·swatchwall·cablecar·pagecircle·turntable·longroll·printvan·lamproom·aprons·awning·gangway·busts·threads·tophat·clocktower·revolving·switchboard·pocketlight·patterntable·sortdesk 107장은 2026-12-22에 Gemini 앱의 Nano Banana 3로 같은 화풍을 이어 만든 정지 그림이다.",
   "scenes": {
     "adjust": {
       "kind": "hero"
     },
     "alive": {
       "kind": "page"
+    },
+    "aprons": {
+      "kind": "still"
     },
     "arcade": {
       "kind": "page"
@@ -24,6 +27,9 @@
       "kind": "still"
     },
     "attic": {
+      "kind": "still"
+    },
+    "awning": {
       "kind": "still"
     },
     "badge": {
@@ -95,6 +101,9 @@
     "burst": {
       "kind": "tool"
     },
+    "busts": {
+      "kind": "still"
+    },
     "cabin": {
       "kind": "still"
     },
@@ -127,6 +136,9 @@
     },
     "cinema": {
       "kind": "page"
+    },
+    "clocktower": {
+      "kind": "still"
     },
     "color": {
       "kind": "tool"
@@ -226,6 +238,9 @@
     },
     "gallery": {
       "kind": "hero"
+    },
+    "gangway": {
+      "kind": "still"
     },
     "gathering": {
       "kind": "still"
@@ -362,6 +377,9 @@
     "paste": {
       "kind": "still"
     },
+    "patterntable": {
+      "kind": "still"
+    },
     "peony": {
       "kind": "still"
     },
@@ -381,6 +399,9 @@
       "kind": "still"
     },
     "plug": {
+      "kind": "still"
+    },
+    "pocketlight": {
       "kind": "still"
     },
     "podium": {
@@ -421,6 +442,9 @@
     },
     "relay": {
       "kind": "page"
+    },
+    "revolving": {
+      "kind": "still"
     },
     "ring": {
       "kind": "page"
@@ -491,6 +515,9 @@
     "snowpath": {
       "kind": "still"
     },
+    "sortdesk": {
+      "kind": "still"
+    },
     "soundmix": {
       "kind": "still"
     },
@@ -530,10 +557,16 @@
     "swatchwall": {
       "kind": "still"
     },
+    "switchboard": {
+      "kind": "still"
+    },
     "teacup": {
       "kind": "still"
     },
     "tent": {
+      "kind": "still"
+    },
+    "threads": {
       "kind": "still"
     },
     "threeboats": {
@@ -544,6 +577,9 @@
     },
     "tone": {
       "kind": "tool"
+    },
+    "tophat": {
+      "kind": "still"
     },
     "townmap": {
       "kind": "still"
@@ -660,6 +696,14 @@
       "bytes": 188858,
       "sha256": "33d792bff4657777a451cd1a173cb7262e292232eddd0d8a66ac3192d89c741d"
     },
+    "aprons-small.webp": {
+      "bytes": 51306,
+      "sha256": "4f1bc2e65577dee6c09b2150baa4a7f46ceea280805e824c224f32e5b6cfead7"
+    },
+    "aprons.webp": {
+      "bytes": 124616,
+      "sha256": "41aac735e41bf1b5f6a095650e1d8e8d0576316caecde67940599c1c553b4ee9"
+    },
     "arcade-small.mp4": {
       "bytes": 236432,
       "sha256": "8b34e657378e71bbccfb40d20b3de0e49b8423103f3a3ba85eb8311e37464b0c"
@@ -707,6 +751,14 @@
     "attic.webp": {
       "bytes": 170944,
       "sha256": "325c6f6af9c9c1366507dd99ef255da1a590311d782f6b2f5a77169521d27344"
+    },
+    "awning-small.webp": {
+      "bytes": 50974,
+      "sha256": "4b8652623be0a68d4cc0d19c4e1c3ab5b98308df7112e73cd52d95e6cbf25c53"
+    },
+    "awning.webp": {
+      "bytes": 125688,
+      "sha256": "4f0928151948223382a58fd341624a0fcea0ba3285c666385b283ba312782d85"
     },
     "badge-small.webp": {
       "bytes": 38412,
@@ -956,6 +1008,14 @@
       "bytes": 224850,
       "sha256": "7061a7192111bc4893acb1ba871d0b60062ff93682c57f09779cdef5fb32eff0"
     },
+    "busts-small.webp": {
+      "bytes": 46964,
+      "sha256": "646f6b34159c9067a8b3d0a152fc28516e3240357916d13d514ca2caf55e6d10"
+    },
+    "busts.webp": {
+      "bytes": 115228,
+      "sha256": "92dc33a17a4ec955f093e10a0a1bd768450145138d8f1701e2a8e3ecd5fe2c9f"
+    },
     "cabin-small.webp": {
       "bytes": 54300,
       "sha256": "1785a3dfd6829058de50f387eabb05070ab6b4a98e25fa2795190f482f1078a9"
@@ -1103,6 +1163,14 @@
     "cinema.webp": {
       "bytes": 206074,
       "sha256": "6646f760afa42ca3f1a2c7ac101d6a49e53a41afdd057f416deece3f51e412f3"
+    },
+    "clocktower-small.webp": {
+      "bytes": 63098,
+      "sha256": "49193e53c4006d3b1e5d2d8200c617b1bd3259cadf57c22965e5307af89585d5"
+    },
+    "clocktower.webp": {
+      "bytes": 158852,
+      "sha256": "2137b9bdc12fd6554b771a4eadee22c0d92c3cabbaa63020eb67ba576d1f3c65"
     },
     "color-small.mp4": {
       "bytes": 95690,
@@ -1559,6 +1627,14 @@
     "gallery.webp": {
       "bytes": 182670,
       "sha256": "ccf42b7ae646d28549dd33fed56c4203ef64f143ea1e71f6f286b8e6bbe1e89b"
+    },
+    "gangway-small.webp": {
+      "bytes": 56464,
+      "sha256": "994bcf7288ead8110eacfc2551b38e0318a3696bb67784ede0b14d5ce0a4db88"
+    },
+    "gangway.webp": {
+      "bytes": 142388,
+      "sha256": "e5c16653a9984b0cd66a85f90a78a711a4579c73aa7bd0fa6a2652f7391bc202"
     },
     "gathering-small.webp": {
       "bytes": 52786,
@@ -2120,6 +2196,14 @@
       "bytes": 121004,
       "sha256": "b012a193ec78a3910b2cc8c8297c768c4c97503838110ab1bb9aa83fbedeb951"
     },
+    "patterntable-small.webp": {
+      "bytes": 55214,
+      "sha256": "3ccb35b8a8e00669cf98b069e88fa3df45b362934fe715abed7f24c81c122ef5"
+    },
+    "patterntable.webp": {
+      "bytes": 141486,
+      "sha256": "d161b71359725f5474002939e98e3fac5baa656f66872231b57d06906eb43cd4"
+    },
     "peony-small.webp": {
       "bytes": 70040,
       "sha256": "1bd4a53a79f69bb17f172ac8c4199ce3f7f1dbb2e57457a5e5c0f6906d50df67"
@@ -2191,6 +2275,14 @@
     "plug.webp": {
       "bytes": 113316,
       "sha256": "69b6bd26a5397b7adb4d84c88e30a628cbcb80590e9197d066190b4ddf402682"
+    },
+    "pocketlight-small.webp": {
+      "bytes": 42216,
+      "sha256": "9a0f2d0b358aa208e6eb785dc04851a89d9e4b1321d5f7f22d36c190fb1ed565"
+    },
+    "pocketlight.webp": {
+      "bytes": 111006,
+      "sha256": "2095ed8147c7c0ce52c76d630eb85a32997e6fbab5f618603f0833dae4c4b320"
     },
     "podium-small.mp4": {
       "bytes": 186450,
@@ -2351,6 +2443,14 @@
     "relay.webp": {
       "bytes": 236274,
       "sha256": "adb5cbf8fce7b05c4bd4f9c11e2622576f08d212662384fd5dda5ee04f2f055c"
+    },
+    "revolving-small.webp": {
+      "bytes": 40186,
+      "sha256": "72beca95aa3f3c0e8051c6a440304014310d6892959237e93af2bf09206d73c9"
+    },
+    "revolving.webp": {
+      "bytes": 108108,
+      "sha256": "38940427be0eb2ed40e49018a07b9094645e5c7dbc9dfd4d2bc81e39279cfb68"
     },
     "ring-small.mp4": {
       "bytes": 235546,
@@ -2636,6 +2736,14 @@
       "bytes": 155678,
       "sha256": "8efd8481ec3e35e68b9ce7a7eb664de1680591699d0cc11587e806b2c16c9464"
     },
+    "sortdesk-small.webp": {
+      "bytes": 52960,
+      "sha256": "eaf102c7f648ce1646cf737e89f5e593e967d4cd3c4a45ac57ad92eb991f11d4"
+    },
+    "sortdesk.webp": {
+      "bytes": 139548,
+      "sha256": "331ac88ccf4467681dda0b4a38ec05eb6eab8bcbb5331b83df734cf326b0aec1"
+    },
     "soundmix-small.webp": {
       "bytes": 55904,
       "sha256": "b411b46d9f7d6300712c14db307d7306f0585dfa3d6f65948cfbcf20f51ed85a"
@@ -2824,6 +2932,14 @@
       "bytes": 140062,
       "sha256": "ef63677a43b3ed3728be8cd8a3f497f8adb7014017063af09452a9a97f5e6041"
     },
+    "switchboard-small.webp": {
+      "bytes": 49042,
+      "sha256": "0ccd5844b858745ae7a94bcd6ce17aad214152715e35a4c69f4c35ad1477dca0"
+    },
+    "switchboard.webp": {
+      "bytes": 127232,
+      "sha256": "edc3798ae08a8b4e85208e0fad39345e1f12f0f68117690536f8b6582b6a6180"
+    },
     "teacup-small.webp": {
       "bytes": 40902,
       "sha256": "afc94beb84b8f28bbb617bfb14a9273f061af437c2185f15801f666f196918ba"
@@ -2839,6 +2955,14 @@
     "tent.webp": {
       "bytes": 108732,
       "sha256": "643705451ff7c3fc049bf0151cf488ad6201dcaf62e0566701427b2102c2a048"
+    },
+    "threads-small.webp": {
+      "bytes": 55044,
+      "sha256": "02317f8e91740cec94450552dce00a9e2e5d767c62b3e67bd49478e1000c5fe3"
+    },
+    "threads.webp": {
+      "bytes": 146142,
+      "sha256": "275db9aaafee00334185568b645aa54d2e3dcf7bb2e89042abaf3d80b503d5d8"
     },
     "threeboats-small.webp": {
       "bytes": 42946,
@@ -2875,6 +2999,14 @@
     "tone.webp": {
       "bytes": 187644,
       "sha256": "7dab6beff0f23578d45594dd5d26a385b4e13c5956eb102f77da3a1b40f6d9fa"
+    },
+    "tophat-small.webp": {
+      "bytes": 52378,
+      "sha256": "63ce5c438d6842224ab9635892384452b1eb253967b04b3794a2b09bac190307"
+    },
+    "tophat.webp": {
+      "bytes": 133894,
+      "sha256": "f40d716e4de5f6236aab02437e01a26234186089bee4361037ed0de7952dea68"
     },
     "townmap-small.webp": {
       "bytes": 56866,

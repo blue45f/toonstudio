@@ -273,7 +273,7 @@ export function PencafePage() {
   return (
     <Container size="wide" className="relative py-4 sm:py-6">
       <SceneHead
-        scene="letters"
+        scene="rooftop"
         size="strip"
         title={shareTitle}
         corner={<SiteContextualSubNav pathnameOverride="/community/pencafe" />}

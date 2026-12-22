@@ -32,13 +32,13 @@ export function ProductTourSceneTiles({ onWatch }: ProductTourSceneTilesProps) {
               className="picture-tile"
               href={productTourChapterHref(chapter.start)}
               onClick={onWatch(chapter.start)}
-              aria-label={`${label}. ${bi(chapter.ko, chapter.en)}, ${time}`}
+              aria-label={`${label} ${time}. ${bi(chapter.ko, chapter.en)}`}
             >
               <span className="picture-tile__art" data-ratio="wide">
                 <ScenePanel scene={tile.scene} ratio="wide" playback="hover" decorative />
               </span>
               <span className="picture-tile__label">
-                <span>{label}</span>
+                <span>{label}</span>{" "}
                 <span className="picture-tile__note">{time}</span>
               </span>
             </a>

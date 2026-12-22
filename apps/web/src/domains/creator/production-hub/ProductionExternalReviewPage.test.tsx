@@ -333,7 +333,7 @@ describe("ProductionExternalReviewPage", () => {
     renderPage();
     await openResponses();
     expect(await screen.findByText("김검수")).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole("button", { name: "태그로 거르기" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /태그로 거르기$/u }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "#레이아웃" }));
     expect(screen.getByText("응답 1건 표시 중")).toBeTruthy();
     expect(screen.queryByText("Lee")).toBeNull();

@@ -49,7 +49,7 @@ const HANGUL = /[\uAC00-\uD7A3\u3131-\u318E]/u;
 
 /** 메뉴를 열어 이름이 같은 켜고 끄는 항목을 누른다. */
 function choose(trigger: string, item: string): void {
-  fireEvent.keyDown(screen.getByRole("button", { name: trigger }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(trigger) }), { key: "Enter" });
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
 }
 

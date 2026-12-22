@@ -6,6 +6,7 @@ import {
   type DrawingToolId,
 } from "./drawing-tool-comparison-data";
 
+import { spokenName } from "@/shared/components/scene/spoken-name";
 import { cx } from "@/shared/lib/cx";
 
 const PARTS = [
@@ -34,7 +35,7 @@ export function EngineeringSupportBars({ locale, value, onSelect, className }: {
             type="button"
             data-testid={`drawing-support-bar-${profile.id}`}
             aria-pressed={active}
-            aria-label={`${profile.name}: ${PARTS.map(({ status }) => `${statusLabel(status)} ${String(stats[status])}`).join(", ")}`}
+            aria-label={`${spokenName(profile.shortName, profile.name)}: ${PARTS.map(({ status }) => `${statusLabel(status)} ${String(stats[status])}`).join(", ")}`}
             onClick={() => onSelect(profile.id)}
             className={cx(
               "grid min-h-11 grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 rounded-xl px-2 text-left transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none sm:grid-cols-[9rem_minmax(0,1fr)]",

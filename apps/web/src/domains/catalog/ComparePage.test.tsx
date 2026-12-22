@@ -14,11 +14,11 @@ vi.mock("@/shared/components/compare-view", () => ({
 }));
 
 function choose(menu: string, item: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name: menu }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(menu) }), { key: "Enter" });
   fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
 }
 function picked(menu: string) {
-  fireEvent.keyDown(screen.getByRole("button", { name: menu }), { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(menu) }), { key: "Enter" });
   const names = screen.getAllByRole("menuitemcheckbox").filter((item) => item.getAttribute("aria-checked") === "true").map((item) => item.textContent);
   fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
   return names;

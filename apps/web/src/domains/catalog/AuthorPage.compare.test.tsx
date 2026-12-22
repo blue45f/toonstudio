@@ -102,7 +102,7 @@ describe("AuthorPage 참여작 정렬·매체 필터·대표 2작 비교 브리�
     expect(menuItem("더보기", "대표 2작 비교").getAttribute("href")).toBe("/compare?a=beta-toon&b=alpha-novel");
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
-    const filter = screen.getByRole("button", { name: "참여작 거르기와 순서" });
+    const filter = screen.getByRole("button", { name: /참여작 거르기와 순서$/u });
     expect(filter.textContent).toBe("전체 · 평점 높은 순");
     fireEvent.keyDown(filter, { key: "Enter" });
     expect(screen.getByRole("menuitemcheckbox", { name: "평점 높은 순" }).getAttribute("aria-checked")).toBe("true");

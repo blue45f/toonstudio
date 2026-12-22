@@ -100,7 +100,7 @@ describe("CollaborationEditorPage query prefill and draft spec CSV export", () =
     const roles = within(screen.getByRole("group", { name: "작업 분야" }));
     expect(roles.getByRole("button", { name: "배경" }).getAttribute("aria-pressed")).toBe("true");
     expect(roles.getAllByRole("button", { pressed: true })).toHaveLength(1);
-    fireEvent.keyDown(screen.getByRole("button", { name: /^작성 단계/u }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: /작성 단계$/u }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "일정" }));
     const modeSelect = screen.getByRole("combobox", { name: /작업 방식/u }) as HTMLSelectElement;
     expect(modeSelect.value).toBe("hybrid");
