@@ -199,33 +199,35 @@ describe("convertClipDocumentToStudioElements", () => {
     expect((elements as readonly DrawEl[]).map(({ fill, stroke }) => [fill, stroke])).toEqual([["#000000", "transparent"], ["#ffffff", "transparent"], [undefined, "#000000"]]);
   });
 
-  it("글자에는 가리는 것을 적용하지 못한다고, 실제로 가릴 때만 알린다", async () => {
+  it("글자에는 가리는 것을 적용하지 못한다고, 일부를 가릴 때만 알린다", async () => {
     const extent = { x: 0, y: 0, width: 2, height: 1 };
     const mask = { extent, defaultValue: 255, values: new Uint8Array([255, 255]), storedBlocks: 1, enabled: true };
-    const group = clipTextGroup("안녕", { bounds: { left: 0, top: 0, right: 9, bottom: 9 }, size: null, layout: null, imageOrigin: null });
-    const reasons = async (layerMask: ClipLayer["mask"], around: readonly ClipLayer[] = [], own: Partial<ClipLayer> = {}, media = new Map<number, StudioClipLayerMedia>()): Promise<readonly string[]> => {
+    const group = clipTextGroup("안녕", { bounds: { left: 0, top: 0, right: 10, bottom: 10 }, size: null, layout: null, imageOrigin: null });
+    const reasons = async (layerMask: ClipLayer["mask"], around: readonly ClipLayer[] = [], own: Partial<ClipLayer> = {}, media = new Map<number, StudioClipLayerMedia>()): Promise<readonly (string | boolean)[]> => {
       const text = clipLayer({ index: 0, kind: "text", extent, mask: layerMask, text: { groups: [group] }, ...own });
       const { elements, skipped } = await convert(clipDocument([text, ...around]), { mediaByLayerIndex: media });
-      expect(elements.filter(({ type }) => type === "text")).toHaveLength(1);
-      return skipped.map(({ reason }) => reason).filter((reason) => reason.includes("적용할 수 없어"));
+      const texts = elements.filter(({ type }) => type === "text");
+      return [...texts.map(({ hidden }) => hidden === true), ...skipped.map(({ reason }) => reason).filter((reason) => reason.includes("글자"))];
     };
-    const note = "레이어 마스크는 편집 요소에 적용할 수 없어 가린 부분까지 가져왔어요.";
-    expect(await reasons(null)).toEqual([]);
-    expect(await reasons(mask)).toEqual([]);
-    expect(await reasons({ ...mask, defaultValue: 0 })).toEqual([note]);
-    expect(await reasons({ ...mask, values: new Uint8Array([255, 254]) })).toEqual([note]);
-    expect(await reasons({ ...mask, enabled: false, defaultValue: 0 })).toEqual([]);
-    // 값을 싱크로 받았으면 그 값을 보고, 받지 못했으면 가린다고 본다.
-    expect(await reasons({ ...mask, values: null })).toEqual([note]);
-    expect(await reasons({ ...mask, values: null }, [], {}, new Map([[0, { mask: { extent, data: new Uint8Array([255, 255]) } }]]))).toEqual([]);
-    expect(await reasons({ ...mask, values: null }, [], {}, new Map([[0, { mask: { extent, data: new Uint8Array([0, 255]) } }]]))).toEqual([note]);
+    const cut = "글자에는 마스크나 클리핑을 적용할 수 없어 가린 글자까지 가져왔어요.";
+    const covered = "마스크나 클리핑에 모두 가려진 글자는 숨겨 두었어요.";
+    expect(await reasons(null)).toEqual([false]);
+    expect(await reasons(mask)).toEqual([false]);
+    expect(await reasons({ ...mask, defaultValue: 0 })).toEqual([false, cut]);
+    expect(await reasons({ ...mask, defaultValue: 0, values: new Uint8Array(2) })).toEqual([true, covered]);
+    expect(await reasons({ ...mask, values: new Uint8Array([255, 254]) })).toEqual([false, cut]);
+    expect(await reasons({ ...mask, enabled: false, defaultValue: 0 })).toEqual([false]);
+    // 값을 싱크로 받았으면 그 값을 본다.
+    expect(await reasons({ ...mask, values: null }, [], {}, new Map([[0, { mask: { extent, data: new Uint8Array([255, 255]) } }]]))).toEqual([false]);
+    expect(await reasons({ ...mask, values: null }, [], {}, new Map([[0, { mask: { extent, data: new Uint8Array([0, 255]) } }]]))).toEqual([false, cut]);
 
     const folder = clipLayer({ index: 1, kind: "folder", mask: { ...mask, defaultValue: 0 } });
-    expect(await reasons(null, [folder], { parentIndex: 1 })).toEqual(["폴더의 마스크와 클리핑은 편집 요소에 적용할 수 없어 가린 부분까지 가져왔어요."]);
-    expect(await reasons(null, [clipLayer({ index: 1, kind: "folder" })], { clipToBelow: true, clipBase: 1 })).toEqual(["아래 레이어에 맞춰 자르는 클리핑은 이미지가 아닌 요소에 적용할 수 없어 빼고 가져왔어요."]);
+    expect(await reasons(null, [folder], { parentIndex: 1 })).toEqual([false, cut]);
+    // 빈 폴더에 맞춰 자른 글자는 보이지 않는다.
+    expect(await reasons(null, [clipLayer({ index: 1, kind: "folder" })], { clipToBelow: true, clipBase: 1 })).toEqual([true, covered]);
     // 글자 하나와 이미지 하나면 Studio의 클리핑으로 이어진다.
     const base = clipLayer({ index: 1, kind: "raster", extent, pixels: new Uint8Array(8), storedBlocks: 1 });
-    expect(await reasons(null, [base], { clipToBelow: true, clipBase: 1 })).toEqual([]);
+    expect(await reasons(null, [base], { clipToBelow: true, clipBase: 1 })).toEqual([false]);
   });
 
   it("벡터 목록이 없으면 그려 둔 이미지로, 이미지도 없으면 건너뜀으로 남긴다", async () => {
@@ -376,11 +378,12 @@ describe("convertClipDocumentToStudioElements", () => {
     expect(result.elements[0]).toMatchObject({
       type: "text",
       text: "안녕",
-      x: 50,
+      // 세로쓰기의 폭은 한 줄의 길이다. 가운데 칸이 100×20인 자리의 가운데에 온다.
+      x: 94,
       y: 30,
-      width: 100,
+      width: expect.closeTo(24 * 1.04 + 1, 2) as number,
       fontSize: 12,
-      font: "나눔고딕",
+      font: "'나눔고딕', Pretendard, sans-serif",
       vertical: true,
     });
     expect(result.summary).toMatchObject({ text: 1 });

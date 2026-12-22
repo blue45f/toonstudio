@@ -43,7 +43,7 @@ export interface ClipCoverageSource {
   readonly pictures: ClipPictures;
   /** 레이어의 마스크. */
   readonly mediaByLayerIndex: ReadonlyMap<number, StudioClipLayerMedia>;
-  /** 벡터 레이어의 그림. 요소로 옮기지 않은 레이어면 undefined이고, 저장된 그림을 쓴다. */
+  /** 벡터 레이어의 획과 도형, 텍스트 레이어의 말풍선. 요소로 옮기지 않은 레이어면 undefined이고, 저장된 그림을 쓴다. */
   readonly artOf: (index: number) => readonly ClipArtPiece[] | undefined;
   /** 컷으로 옮긴 폴더의 틀. */
   readonly frameOf: (index: number) => ClipFrameShape | undefined;
@@ -125,7 +125,8 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
 
   const isShapeUnknown = (layer: ClipLayer): boolean => {
     if (SHAPELESS_KINDS.has(layer.kind) || ["paper", "fill", "folder", "frame-folder"].includes(layer.kind)) return false;
-    return source.artOf(layer.index) === undefined && !pictures.hasPicture(layer) && layer.storedBlocks !== 0;
+    // 텍스트 레이어의 말풍선은 알아도 글자의 모양은 그림에만 있다.
+    return (layer.kind === "text" || source.artOf(layer.index) === undefined) && !pictures.hasPicture(layer) && layer.storedBlocks !== 0;
   };
 
   /** 레이어가 덮는 모양. 레이어의 불투명도와 클리핑은 넣지 않는다. 모든 곳을 덮으면 null이다. */
@@ -152,14 +153,14 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
       return framed;
     }
     const art = source.artOf(layer.index);
-    if (art === undefined) {
-      const picture = await pictures.pictureOf(layer);
-      if (picture === null) return plane;
+    // 텍스트 레이어의 그림에는 글자만 있다. 말풍선은 도형과 선으로 더한다.
+    const picture = art === undefined || layer.kind === "text" ? await pictures.pictureOf(layer) : null;
+    if (picture !== null) {
       const toImage = undoTransforms(clipLayerTransforms(layers, layer, picture.transforms));
       const shown = { extent: picture.extent, data: clipShownPixels(layer, picture.data) };
-      return multiplyClipPlanes(await clipImagePlane(grid, { ...shown, stride: 4, channel: 3, outside: 0 }, toImage, pace), await ownMask(layer));
+      plane.set(await clipImagePlane(grid, { ...shown, stride: 4, channel: 3, outside: 0 }, toImage, pace));
     }
-    for (const piece of art) {
+    for (const piece of art ?? []) {
       await pace();
       if (piece.kind === "shape") paintClipRings(plane, grid, [piece.shape.points], "evenodd", piece.shape.opacity);
       else paintClipInk(plane, grid, piece.ink, piece.opacity);

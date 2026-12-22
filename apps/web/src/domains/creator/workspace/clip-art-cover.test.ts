@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clipColorPatchElement, clipCutout, coverClipArt } from "./clip-art-cover";
+import { clipColorPatchElement, clipCutout, clipRingVisibility, coverClipArt } from "./clip-art-cover";
 import { clipIds } from "./clip-convert-test-kit";
 import type { ClipPlane } from "./clip-plane";
 import type { ClipArtPiece } from "./clip-vector-convert";
@@ -50,6 +50,35 @@ describe("coverClipArt", () => {
   it("쉬다가 던진 오류를 넘긴다", async () => {
     const stopped = new Error("취소");
     await expect(cover([ink], right, 1e7, () => Promise.reject(stopped))).rejects.toBe(stopped);
+  });
+});
+
+describe("clipRingVisibility", () => {
+  // 페이지는 20×10이고, 가로 10부터 보인다.
+  const visibility = (left: number, top: number, end: number, bottom: number, plane: ClipPlane = right) => clipRingVisibility([left, top, end, top, end, bottom, left, bottom], { grid, plane });
+
+  it("둘레 안이 얼마나 보이는지를 셋으로 나눈다", () => {
+    expect(visibility(12, 1, 18, 9)).toBe("all");
+    expect(visibility(10, 0, 20, 10)).toBe("all");
+    expect(visibility(5, 2, 15, 4)).toBe("some");
+    expect(visibility(1, 1, 10, 9)).toBe("none");
+    expect(visibility(12, 1, 18, 9, planeOf(() => 254))).toBe("some");
+    expect(clipRingVisibility([1, 1, 9, 1, 9, 9], null)).toBe("all");
+  });
+
+  it("둘레를 감싼 네모가 아니라 둘레 안만 본다", () => {
+    // 오른쪽 아래를 비운 꺾인 모양. 비운 곳만 가린다.
+    const plane = planeOf((column, row) => (column >= 10 && column < 20 && row >= 10 ? 0 : 255));
+    expect(clipRingVisibility([0, 0, 10, 0, 10, 5, 5, 5, 5, 10, 0, 10], { grid, plane })).toBe("all");
+    expect(visibility(0, 0, 10, 10, plane)).toBe("some");
+    // 한 칸보다 작은 둘레도 그 칸으로 본다.
+    expect(visibility(6.1, 6.1, 6.3, 6.3, plane)).toBe("none");
+  });
+
+  it("페이지를 벗어난 부분은 보지 않는다", () => {
+    expect(visibility(12, -50, 90, 90)).toBe("all");
+    expect(visibility(-50, -50, 5, 90)).toBe("none");
+    for (const ring of [[], [-9, 1, -5, 1, -5, 5], [25, 1, 30, 1, 30, 5], [1, 11, 5, 11, 5, 15], [3, 3, 3, 3, 3, 3]]) expect(clipRingVisibility(ring, { grid, plane: planeOf(() => 0) })).toBe("all");
   });
 });
 

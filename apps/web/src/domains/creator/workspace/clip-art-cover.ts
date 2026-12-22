@@ -73,6 +73,34 @@ export async function clipColorPatchElement({ color, opacity, cutout }: ClipColo
   return { id: createId(), ...(await clipCutoutImage(cutout, src, encodeRgba)), ...withClipOpacity(meta, opacity) };
 }
 
+/** 둘레 안이 모두 보이는지, 일부만 보이는지, 조금도 보이지 않는지. */
+export type ClipRingVisibility = "all" | "some" | "none";
+
+/** `cover`로 가렸을 때 둘레(페이지 px, x와 y가 번갈아 온다) 안이 얼마나 보이는지. 넓이가 없거나 페이지를 벗어난 둘레는 가려지지 않은 것으로 본다. */
+export function clipRingVisibility(ring: readonly number[], cover: ClipCover | null): ClipRingVisibility {
+  if (cover === null) return "all";
+  const { grid, plane } = cover;
+  // 둘레를 감싼 칸만 칠해 본다.
+  const range = (axis: 0 | 1, limit: number): readonly [number, number] => {
+    const cells = ring.filter((_value, at) => at % 2 === axis).map((value) => value * grid.density);
+    return [Math.max(0, Math.floor(cells.reduce((low, value) => Math.min(low, value), limit))), Math.min(limit, Math.ceil(cells.reduce((high, value) => Math.max(high, value), 0)))];
+  };
+  const [[left, right], [top, bottom]] = [range(0, grid.width), range(1, grid.height)];
+  if (left >= right || top >= bottom) return "all";
+  const part = { ...grid, width: right - left, height: bottom - top };
+  const drawn = new Uint8Array(part.width * part.height);
+  paintClipRings(drawn, part, [ring.map((value, at) => value - (at % 2 === 0 ? left : top) / grid.density)], "evenodd", 1);
+  let [least, most] = [255, 0];
+  drawn.forEach((value, index) => {
+    if (value === 0) return;
+    const shown = plane[(top + Math.floor(index / part.width)) * grid.width + left + (index % part.width)]!;
+    least = Math.min(least, shown);
+    most = Math.max(most, shown);
+  });
+  // 칠한 칸이 없으면 `least`가 255로 남는다.
+  return least === 255 ? "all" : most === 0 ? "none" : "some";
+}
+
 /** 도형과 선에서 가려진 곳을 뺀다. 차례는 그대로다. */
 export async function coverClipArt(pieces: readonly ClipArtPiece[], cover: ClipCover, budget: ClipEraseBudget, pace: () => Promise<void>): Promise<ClipCoveredArt> {
   const cut = createClipInkCutter(cover, budget);

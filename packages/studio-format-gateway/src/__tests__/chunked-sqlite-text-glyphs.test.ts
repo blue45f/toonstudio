@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { placeClipTextImage } from "../chunked-sqlite-text-glyphs";
+import { placeClipTextImage, usesClipTextSkew } from "../chunked-sqlite-text-glyphs";
 
 import type { ClipVectorObject } from "../chunked-sqlite-document-types";
 import type { ClipTextGroup, ClipTextLayout } from "../chunked-sqlite-text-types";
@@ -183,6 +183,7 @@ describe("placeClipTextImage: 글자 이미지의 자리(22차 개정, R1·R0)",
 
   it("판이 1002보다 크고 레코드 66이 1이면 CSP처럼 기울기와 정렬 오프셋을 보지 않는다", () => {
     const modern = { ...PLAIN_LAYOUT, rendererVersion: 1003, modernLayout: true };
+    expect([modern, { ...modern, rendererVersion: 1002 }, { ...modern, rendererVersion: null }, { ...modern, modernLayout: false }].map(usesClipTextSkew)).toEqual([false, true, true, true]);
     expect(box({ ...modern, skewXDegrees: 45, skewYDegrees: 45, alignmentOffset: true })).toMatchObject({ placed: true, x: 0, y: 0 });
     expect(box({ ...modern, rendererVersion: 1002, skewXDegrees: 45 })).toMatchObject({ placed: true, x: -2, y: 0 });
     expect(box({ ...modern, modernLayout: false, skewYDegrees: 45 })).toMatchObject({ placed: true, x: 0, y: -5 });
