@@ -19,12 +19,9 @@
 
 import { sha256HexPortable } from "../studio-sha256";
 
+import { bakeStudioPaperMediaTileBytes } from "./studio-brush-grain-tile-fields";
 import { hydrateStudioBrushR8GrainAsset } from "./studio-brush-r8-grain-runtime";
-import {
-  STUDIO_PAPER_PRESET_IDS_V1,
-  getStudioPaperPresetV1,
-  samplePaperHeightV1,
-} from "./studio-paper-media-profile";
+import { STUDIO_PAPER_PRESET_IDS_V1 } from "./studio-paper-media-profile";
 
 import type { StudioBrushR8TextureGrainSource } from "./studio-brush-r8-grain-asset-contract";
 import type {
@@ -49,21 +46,6 @@ export interface StudioPaperMediaR8GrainBakeV1 {
   readonly decodedBytes: Uint8Array;
   /** 결정적 그레이스케일 PNG 인코딩(호출마다 새 사본) — encodedSha256 의 원본 바이트. */
   readonly encodedBytes: Uint8Array;
-}
-
-function clamp01(value: number): number {
-  return value <= 0 ? 0 : value >= 1 ? 1 : value;
-}
-
-/** 낱장 시드 — FNV-1a(`studio-paper-media-r8-v1:{presetId}`). 프리셋마다 고정된 한 장. */
-function paperTileSeed(presetId: string): number {
-  const key = `studio-paper-media-r8-v1:${presetId}`;
-  let hash = 2166136261;
-  for (let index = 0; index < key.length; index += 1) {
-    hash ^= key.charCodeAt(index);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -198,40 +180,6 @@ export function encodeStudioPaperMediaR8PngV1(
 // W7 높이 필드 → seamless R8 타일 bake
 // ---------------------------------------------------------------------------
 
-/**
- * 비주기 W7 높이 필드의 표준 타일화 — 4-탭 토러스 크로스페이드.
- * t(x,y) = Σ h(x−iS, y−jS)·w — x=0 과 x=S 가 같은 값으로 이어져 반복 경계가 사라진다.
- * 대비가 가장자리로 갈수록 다소 눌리는 것은 크로스페이드의 알려진 비용이며, 이빨 분산은
- * 테스트가 하한을 고정한다(질감 우선 계약).
- */
-function bakeSeamlessHeightTile(
-  presetId: StudioPaperPresetIdV1,
-  size: number,
-): Uint8Array {
-  const preset = getStudioPaperPresetV1(presetId);
-  const seed = paperTileSeed(presetId);
-  const bytes = new Uint8Array(size * size);
-  for (let y = 0; y < size; y += 1) {
-    const py = y + 0.5;
-    const fy = py / size;
-    for (let x = 0; x < size; x += 1) {
-      const px = x + 0.5;
-      const fx = px / size;
-      const h00 = samplePaperHeightV1(preset, px, py, seed);
-      const h10 = samplePaperHeightV1(preset, px - size, py, seed);
-      const h01 = samplePaperHeightV1(preset, px, py - size, seed);
-      const h11 = samplePaperHeightV1(preset, px - size, py - size, seed);
-      const height =
-        h00 * (1 - fx) * (1 - fy)
-        + h10 * fx * (1 - fy)
-        + h01 * (1 - fx) * fy
-        + h11 * fx * fy;
-      bytes[y * size + x] = Math.round(clamp01(height) * 255);
-    }
-  }
-  return bytes;
-}
-
 interface BakedTileCacheEntry {
   readonly source: Readonly<StudioBrushR8TextureGrainSource>;
   readonly decodedBytes: Uint8Array;
@@ -258,7 +206,7 @@ export function bakeStudioPaperMediaR8GrainTileV1(
     });
   }
   const size = STUDIO_PAPER_MEDIA_R8_TILE_SIZE_V1;
-  const decodedBytes = bakeSeamlessHeightTile(presetId, size);
+  const decodedBytes = bakeStudioPaperMediaTileBytes(presetId, size);
   const encodedBytes = encodeStudioPaperMediaR8PngV1(size, size, decodedBytes);
   const source: StudioBrushR8TextureGrainSource = Object.freeze({
     kind: "r8-texture-v1" as const,

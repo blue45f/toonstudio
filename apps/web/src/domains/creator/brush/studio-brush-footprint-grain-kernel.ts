@@ -111,7 +111,7 @@ export function createStudioBrushFootprintGrainKernel(
   settings: NormalizedStudioBrushGrainSettings,
 ): StudioBrushFootprintGrainKernel {
   const active =
-    settings.source?.kind !== "r8-texture-v1" && (Boolean(settings.texture) || settings.amount > 0);
+    settings.source === undefined && settings.tile === undefined && (Boolean(settings.texture) || settings.amount > 0);
   return {
     active,
     moving: Boolean(settings.movement),

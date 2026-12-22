@@ -106,7 +106,7 @@ export function studioCanonicalDryMediaDynamicsIneligibilityReason(
     || color?.inputColor
     || cspColor?.perStrokeColorJitter
     || (cspColor && cspColor.subColorMixSource !== "off" && cspColor.subColorMaxMix > 0)) return "unsupported-color-dynamics";
-  if (settings?.grain?.source) return "unsupported-grain-source";
+  if (settings?.grain?.source || settings?.grain?.tile) return "unsupported-grain-source";
   // The specialist shader only multiplies paper into coverage. Its per-dab depth covers a pen-driven
   // depth, and the eraser-only inversion never applies to the pen strokes admitted here.
   const texture = settings?.grain?.texture;

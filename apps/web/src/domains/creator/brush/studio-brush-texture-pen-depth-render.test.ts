@@ -58,7 +58,7 @@ interface RenderPath {
   readonly paper?: boolean;
 }
 
-/** 렌더러 안의 질감 길마다 하나씩: 타원, 부드러운 팁, 표본 팁, 온전한 팁 그림, R8 종이, 굴러가는 결, 지우개. */
+/** 렌더러 안의 질감 길마다 하나씩: 타원, 부드러운 팁, 표본 팁, 온전한 팁 그림, R8 종이, 굴러가는 결, 질감 타일, 지우개. */
 const PATHS: Readonly<Record<string, RenderPath>> = {
   "타원 팁": { settings: { tip: { shape: "round", softness: 0 } } },
   "부드러운 팁": { settings: { tip: { shape: "soft", softness: 0.6 } } },
@@ -74,6 +74,15 @@ const PATHS: Readonly<Record<string, RenderPath>> = {
   "R8 종이에 지우개": {
     settings: { depositPipeline: STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V2, tip: { shape: "hard", softness: 0, alphaMapSize: 8 } },
     paper: true,
+    input: { erasing: true },
+  },
+  "질감 타일": {
+    settings: { tip: { shape: "hard", softness: 0 } },
+    grain: { tile: { kind: "builtin", id: "pattern:noise" }, scale: 1 },
+  },
+  "질감 타일에 지우개": {
+    settings: { tip: { shape: "hard", softness: 0 } },
+    grain: { tile: { kind: "builtin", id: "pattern:noise" }, scale: 1 },
     input: { erasing: true },
   },
 };
@@ -117,6 +126,7 @@ describe.each(Object.entries(PATHS))("%s", (_name, path) => {
     const expected = scales.flatMap((scale, index) => marksOf(path, fixed(mode, scale), [dab(index)]));
     expect(painted.length).toBeGreaterThan(0);
     expect(painted).toEqual(expected);
+    if (path.grain?.tile) expect(painted.every((mark) => Array.isArray(mark.texture))).toBe(true);
     // 깊이가 다르면 자국도 다르다(기준이 늘 같은 그림이면 위 비교가 뜻이 없다).
     expect(marksOf(path, live(mode), [dab(0, 0.1)])).not.toEqual(marksOf(path, live(mode), [dab(0, 0.9)]));
   });

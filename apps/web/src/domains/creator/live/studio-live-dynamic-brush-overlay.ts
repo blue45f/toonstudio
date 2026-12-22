@@ -26,6 +26,7 @@ import {
   type NormalizedStudioBrushDynamicsSettings,
   type StudioDynamicBrushDab,
 } from "../brush/studio-brush-dynamics";
+import { studioBrushGrainSamplesImage } from "../brush/studio-brush-material-dynamics";
 import {
   planStudioDynamicBrushRenderBudget,
   selectStudioDynamicBrushCausalStampGrid,
@@ -1471,7 +1472,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       };
     }
     const dryMediaIncrementalUnion = causal
-      && active.style.dynamics.grain.source === undefined
+      && !studioBrushGrainSamplesImage(active.style.dynamics.grain)
       && studioDryMediaUnionRibbonCarrierOwnsMaterial(
         active.style.materialIdentity,
         active.style.dynamics,
@@ -1715,9 +1716,9 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     if (
       planned.replaceInitialTap
       // This branch relies on appendDabs' incremental-union rebuild to clear the replaced tap.
-      // A grain-source stroke never enters that rebuild, so it must keep the explicit
+      // A stroke with a texture image never enters that rebuild, so it must keep the explicit
       // clear-then-replay replacement path below instead of double-painting the tap.
-      && active.style.dynamics.grain.source === undefined
+      && !studioBrushGrainSamplesImage(active.style.dynamics.grain)
       && studioDryMediaUnionRibbonCarrierOwnsMaterial(
         active.style.materialIdentity,
         active.style.dynamics,

@@ -220,6 +220,7 @@ describe("canonical dry-media renderer selection", () => {
     ["CSP sub colour", { cspBrushExtensions: { strokeColorAndScale: { subColorMixSource: "pressure", subColorMaxMix: 1 } } }, "unsupported-color-dynamics"],
     ["CSP per-stroke colour", { cspBrushExtensions: { strokeColorAndScale: { perStrokeColorJitter: true, strokeHueJitterDeg: 20 } } }, "unsupported-color-dynamics"],
     ["external grain", { grain: { source: { kind: "r8-texture-v1", asset: { assetId: "paper.test", encodedSha256: `sha256:${"a".repeat(64)}`, decodedSha256: `sha256:${"b".repeat(64)}`, byteLength: 2048, mediaType: "image/png", width: 32, height: 32, channel: "luminance", encoding: "r8-unorm" } } } }, "unsupported-grain-source"],
+    ["carried texture tile", { grain: { amount: 0.6, tile: { kind: "builtin", id: "pattern:noise" } } }, "unsupported-grain-source"],
     // The specialist shader multiplies paper into coverage and knows nothing else.
     ["height texture", { grain: { amount: 0.6, texture: { mode: "height", depth: 0.6 } } }, "unsupported-grain-texture"],
     ["texture levels", { grain: { amount: 0.6, texture: { mode: "multiply", depth: 0.6, brightness: 0.2 } } }, "unsupported-grain-texture"],

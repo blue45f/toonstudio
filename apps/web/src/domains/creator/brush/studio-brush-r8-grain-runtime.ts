@@ -147,7 +147,8 @@ function positiveModulo(value: number, divisor: number): number {
   return ((value % divisor) + divisor) % divisor;
 }
 
-function mixedUnit(seed: number, salt: number): number {
+/** 시드와 소금으로 정하는 0..1 값. 질감이 시작하는 자리(위상)를 정한다. */
+export function mixedUnit(seed: number, salt: number): number {
   let value = ((Math.trunc(seed) >>> 0) ^ salt) >>> 0;
   value ^= value >>> 16;
   value = Math.imul(value, 0x7feb_352d);

@@ -118,6 +118,8 @@ export interface StudioBrushTipAlphaMap {
    * after an in-place update to retain caching safely.
    */
   readonly revision?: string | number;
+  /** The map computes `alphas` when read (always size*size values), so checks must not read it early. */
+  readonly deferred?: boolean;
 }
 
 export interface StudioBrushTipStampSample {
