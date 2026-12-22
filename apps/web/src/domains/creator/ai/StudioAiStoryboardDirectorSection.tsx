@@ -3,15 +3,15 @@
  *
  * AI 슈퍼 스위트 탭 4(콘티 자동 디렉터) — 화풍 바인딩(fal 학습 LoRA·화풍 프롬프트 프리셋)과 프롬프트 가중치 7:3 섞기,
  * 간단한 스케치(프리셋 + 내장 스트로크 템플릿 기하 분석) 의도 결합, 375px 모바일 세로 스크롤 콘티 시뮬레이터,
- * 웹툰 스토리라인(단계별 패키지 + 1화 기승전결 4막 아크)·대사 추천·다국어 식자 프리뷰를 묶는 섹션. 콘티는 모델을
- * 부르지 않는 로컬 규칙으로 만든다(REA 12에서 근거 없는 일관성 점수·스트로크 신뢰도 표시와 권장 LoRA/CFG 수치를 걷어 냈다).
+ * 웹툰 스토리라인(단계별 패키지 + 1화 기승전결 4막 아크)·대사 추천·대사 번역을 묶는 섹션. 콘티는 모델을 부르지 않는
+ * 로컬 규칙으로 만들고(REA 12에서 근거 없는 일관성 점수·스트로크 신뢰도 표시와 권장 LoRA/CFG 수치를 걷어 냈다),
+ * 대사 번역만 단추를 누를 때 서버 AI를 부른다.
  */
-import { Clapperboard, Compass, Globe, MessageSquareQuote, Palette, Layers } from "lucide-react";
+import { Clapperboard, Compass, MessageSquareQuote, Palette, Layers } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import {
   analyzeWebtoonDialogueReadability,
-  buildGlobalLocalizedDialoguePreview,
   formatDialogueSuggestionLine,
   recommendLocalDialogueCandidates,
   splitDialogueIntoWebtoonBubbles,
@@ -41,9 +41,11 @@ import { listCompletedStudioStyleModels } from "./studio-lora-training";
 import { useStudioLoraModelLibrary } from "./use-studio-lora-model-library";
 import { analyzeFreehandRoughSketchStrokes, ROUGH_SKETCH_STROKE_TEMPLATES } from "./studio-rough-sketch-analyzer";
 import { StudioAiSuiteInputNeeded, StudioCopyTextButton } from "./StudioAiSuperSuiteControls";
+import { ContiLineTranslation, StudioContiDialogueTranslator } from "./StudioContiDialogueTranslator";
 import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStrip";
 import { StudioContiSheetExportBar } from "./StudioContiSheetExportBar";
 import { StudioWebtoonMasterPipelineCard } from "./StudioWebtoonMasterPipelineCard";
+import { useContiTranslation } from "./use-conti-translation";
 
 import type { StudioStoryWorkspaceProps } from "./StudioStoryWorkspace";
 
@@ -152,6 +154,8 @@ export function StudioAiStoryboardDirectorSection({
       }),
     [storyboardDirector, scriptInput, activeArtistStyle, defaultSketch, creatorLevel, targetLocale],
   );
+
+  const translation = useContiTranslation(storyboardResult.cuts, targetLocale);
 
   const plannedStoryboard = useMemo(() => {
     if (storyboardResult.totalCuts === 0) return null;
@@ -570,7 +574,7 @@ export function StudioAiStoryboardDirectorSection({
       {scriptReady ? (
         <>
           <StudioContiScrollSimulatorStrip storyboardResult={storyboardResult} scriptInput={scriptInput} onApplyRefinedScript={onApplyScript} />
-          <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={chosenGenre} statusForCopy={statusForCopy} onCopy={onCopy} />
+          <StudioContiSheetExportBar storyboardResult={storyboardResult} storyGenre={chosenGenre} translation={translation} statusForCopy={statusForCopy} onCopy={onCopy} />
         </>
       ) : null}
 
@@ -586,17 +590,10 @@ export function StudioAiStoryboardDirectorSection({
               {plannedStoryboard ? (
                 <span>· 예상 캔버스 높이: {plannedStoryboard.estimatedCanvasHeightPx}px</span>
               ) : null}
-              {storyboardResult.globalKWebtoonReadiness ? (
-                <span>
-                  · 번역 말풍선 안전율:{" "}
-                  {Math.round(
-                    storyboardResult.globalKWebtoonReadiness.localizationSafeBubbleRatio * 100,
-                  )}
-                  %
-                </span>
-              ) : null}
             </div>
           </div>
+
+          <StudioContiDialogueTranslator translation={translation} />
 
           <ol className="flex list-none flex-col gap-2 p-0">
             {storyboardResult.cuts.map((cut) => {
@@ -610,14 +607,6 @@ export function StudioAiStoryboardDirectorSection({
                 : [];
               const readability = cut.dialogue ? analyzeWebtoonDialogueReadability(cut.dialogue) : null;
               const splitBubbles = cut.dialogue ? splitDialogueIntoWebtoonBubbles(cut.dialogue) : [];
-              const previewSourceText = cut.dialogue ?? cut.narration ?? localDialogues[0]?.text ?? "";
-              const localizedPreviews =
-                isDialogueOpen && previewSourceText
-                  ? buildGlobalLocalizedDialoguePreview(previewSourceText, {
-                      speaker: cut.speaker,
-                      emotion: cut.emotion,
-                    })
-                  : [];
 
               return (
                 <li
@@ -672,11 +661,13 @@ export function StudioAiStoryboardDirectorSection({
                       ) : null}
                     </div>
                   )}
+                  {cut.dialogue && <ContiLineTranslation source={cut.dialogue} translation={translation} />}
                   {cut.narration && (
                     <p className="border-l-2 border-line pl-2 text-xs text-fg-2">
                       나레이션: ({cut.narration})
                     </p>
                   )}
+                  {cut.narration && <ContiLineTranslation source={cut.narration} translation={translation} />}
                   <p className="text-xs text-fg-3">배경 프롬프트: {cut.backgroundPrompt}</p>
                   {activeArtistStyle && cut.artistStylePrompt ? (
                     <p className="font-mono text-xs text-fg-2">
@@ -729,26 +720,6 @@ export function StudioAiStoryboardDirectorSection({
                           </li>
                         ))}
                       </ul>
-                      {localizedPreviews.length > 0 ? (
-                        <div
-                          data-testid={`cut-global-locale-preview-${cut.cutNumber}`}
-                          className="border-t border-line pt-1.5 text-xs tabular-nums text-fg-3"
-                        >
-                          <span className="inline-flex items-center gap-1 font-bold text-fg-2">
-                            <Globe size={11} aria-hidden /> 글로벌 K-웹툰 번역·식자 프리뷰:
-                          </span>
-                          <ul className="mt-0.5 grid grid-cols-1 gap-0.5 sm:grid-cols-3">
-                            {localizedPreviews
-                              .filter((item) => item.locale !== "ko")
-                              .map((item) => (
-                                <li key={item.locale} className="rounded bg-card px-1.5 py-1">
-                                  <strong className="text-accent">{item.locale.toUpperCase()}</strong>:{" "}
-                                  {item.localizedText} (팽창 {Math.round(item.bubbleExpansionRatio * 100)}%)
-                                </li>
-                              ))}
-                          </ul>
-                        </div>
-                      ) : null}
                     </div>
                   ) : null}
                 </li>

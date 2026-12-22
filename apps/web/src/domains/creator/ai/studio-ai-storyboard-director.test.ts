@@ -210,7 +210,6 @@ describe("StudioAiStoryboardDirector", () => {
     expect(res.cuts[0]?.sketchIntentApplied).toBe(true);
     expect(res.cuts[0]?.cameraAngle).toBe("low-angle");
     expect(res.globalKWebtoonReadiness?.verticalScrollRhythmScore).toBeGreaterThanOrEqual(70);
-    expect(res.globalKWebtoonReadiness?.localizationSafeBubbleRatio).toBeGreaterThan(0);
   });
 
   it("supports rough-sketch-only storyboard generation without script text", () => {

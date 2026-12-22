@@ -171,7 +171,13 @@ export function buildSuperSuiteChainActions(
 export function formatStoryboardDirectionMarkdown(
   result: StoryboardDirectingResult,
   genre: string,
+  translation?: { readonly language: string; readonly translated: ReadonlyMap<string, string> },
 ): string {
+  /** 번역해 둔 줄이면 원문 바로 아래에 적는다. */
+  const translationLine = (label: string, source: string, open: string, close: string) => {
+    const text = translation?.translated.get(source);
+    return translation && text ? [`- ${label} 번역(${translation.language}): ${open}${text}${close}`] : [];
+  };
   const header = [
     `# 웹툰 세로 스크롤 콘티 연출표${genre ? ` (${genre})` : ""}`,
     "",
@@ -182,8 +188,8 @@ export function formatStoryboardDirectionMarkdown(
   const body = result.cuts.flatMap((cut) => [
     `## 컷 #${cut.cutNumber} — ${cut.shotScale} · ${cut.cameraAngle} (${cut.emotion})`,
     `- 장면 연출: ${cut.summary}`,
-    ...(cut.dialogue ? [`- 대사: "${cut.dialogue}"`] : []),
-    ...(cut.narration ? [`- 나레이션: (${cut.narration})`] : []),
+    ...(cut.dialogue ? [`- 대사: "${cut.dialogue}"`, ...translationLine("대사", cut.dialogue, '"', '"')] : []),
+    ...(cut.narration ? [`- 나레이션: (${cut.narration})`, ...translationLine("나레이션", cut.narration, "(", ")")] : []),
     ...(cut.suggestedSfx ? [`- 추천 효과음: ${cut.suggestedSfx}`] : []),
     `- 하단 스크롤 호흡 여백: ${cut.scrollGapAfterPx ?? 100}px`,
     `- 작화/배경 프롬프트: \`${cut.artistStylePrompt ?? cut.backgroundPrompt}\``,

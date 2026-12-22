@@ -171,7 +171,8 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
     expect(firstCut.cutWireframeDataUrl).toMatch(/^data:image\/svg\+xml;base64,/u);
     // 키 없는 로컬 '화풍 미리보기' 그림 합성은 걷어 냈다(REA 12) — 결과는 와이어프레임 설계뿐이다.
     expect("stylePreviewDataUrl" in firstCut).toBe(false);
-    expect(firstCut.localizedDialogues.map((d) => d.locale)).toEqual(["ko", "en", "ja", "es"]);
+    // 번역하지 않는 로컬 규칙이므로 번역문처럼 보이는 값을 만들지 않는다.
+    expect("localizedDialogues" in firstCut).toBe(false);
     expect(firstCut.emotionBubble.recommendedBubbleShape).toBeTruthy();
 
     expect(output.creatorEcosystemReport.estimatedTimeSavedMinutes).toBeGreaterThanOrEqual(100);
@@ -196,7 +197,8 @@ describe("studio-webtoon-storyboard-pipeline (200%+ 고도화 통합 검증)", (
       "tapas-manta",
     ]);
     expect(bundle.productionSheetMarkdown).toContain("# 글로벌 K-웹툰 프로덕션 스토리보드 시트");
-    expect(bundle.productionSheetMarkdown).toContain("EN 식자:");
+    expect(bundle.productionSheetMarkdown).toContain("- 지문/요약:");
+    expect(bundle.productionSheetMarkdown).not.toMatch(/식자:|turning back|後戻り/u);
   });
 
   it("젠버스(Genvas)·페뷸레이터(Fabulator)·리얼드로우(RealDraw) 벤치마크 엔진이 5단계 서사 체인·포즈 고정·4레이어 분해를 수행한다", () => {

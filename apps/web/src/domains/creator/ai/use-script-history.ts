@@ -4,13 +4,11 @@
  * 대본을 바꾸는 단추가 여러 패널에 흩어져 있고, 그중에는 대본 전체를 갈아 치우는 단추도 있다. 그래서 패널마다
  * 되돌리기를 두지 않고 대본을 가진 창이 한 번에 기억한다.
  * - 단추가 바꾸기 직전의 대본과, 그 뒤에 작가가 직접 고친 글을 차례로 되돌릴 수 있다.
- * - 같은 원고를 열어 둔 동안에는 창을 닫았다 열어도, 메뉴와 AI 어시스트 어느 쪽에서 열어도 이어진다.
- * - 원고를 닫으면 대본도 사라진다. 저장하지 않은 새 원고는 `documentKey`가 누구에게나 같아서, 열쇠 글자로 기억하면
- *   같은 탭에서 다음에 로그인한 사람에게 앞사람의 대본이 보인다. 그래서 열어 둔 원고 객체에 묶는다.
+ * - 원고를 열어 둔 동안에는 창을 닫았다 열어도 이어지고, 원고를 닫으면 사라진다(`createOpenDocumentState`).
  */
-import { useContext, useMemo, useState, useSyncExternalStore, type SetStateAction } from "react";
+import { useMemo, type SetStateAction } from "react";
 
-import { StudioDocumentRuntimeContext, type StudioDocumentRuntimeLifecycle } from "../studio-router/studio-document-runtime-context";
+import { createOpenDocumentState } from "./open-document-state";
 
 export type ScriptChange =
   | { readonly kind: "added"; readonly lines: number }
@@ -93,47 +91,17 @@ function redone(state: ScriptHistoryState): ScriptHistoryState {
   };
 }
 
-function createScriptStore(script: string) {
-  let state: ScriptHistoryState = { script, past: [], future: [], change: null };
-  const listeners = new Set<() => void>();
-  return {
-    read: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => { listeners.delete(listener); };
-    },
-    update: (change: (current: ScriptHistoryState) => ScriptHistoryState) => {
-      const next = change(state);
-      if (next === state) return;
-      state = next;
-      for (const listener of listeners) listener();
-    },
-  };
-}
-
-type ScriptStore = ReturnType<typeof createScriptStore>;
-
-const documentStores = new WeakMap<StudioDocumentRuntimeLifecycle, ScriptStore>();
-
-function documentStore(openDocument: StudioDocumentRuntimeLifecycle, script: string): ScriptStore {
-  const store = documentStores.get(openDocument) ?? createScriptStore(script);
-  documentStores.set(openDocument, store);
-  return store;
-}
+const useScriptState = createOpenDocumentState<ScriptHistoryState>();
 
 export function useScriptHistory(exampleScript: string): ScriptHistory {
-  const openDocument = useContext(StudioDocumentRuntimeContext);
-  // 원고 밖에서 연 창은 이어 줄 원고가 없어 그 창 안에서만 기억한다.
-  const [windowStore] = useState(() => createScriptStore(exampleScript));
-  const store = openDocument ? documentStore(openDocument, exampleScript) : windowStore;
-  const state = useSyncExternalStore(store.subscribe, store.read, store.read);
+  const [state, update] = useScriptState(() => ({ script: exampleScript, past: [], future: [], change: null }));
   const actions = useMemo(() => ({
-    type: (next: string) => store.update((current) => typed(current, next)),
+    type: (next: string) => update((current) => typed(current, next)),
     apply: (next: SetStateAction<string>) =>
-      store.update((current) => applied(current, typeof next === "function" ? next(current.script) : next)),
-    undo: () => store.update(undone),
-    redo: () => store.update(redone),
-  }), [store]);
+      update((current) => applied(current, typeof next === "function" ? next(current.script) : next)),
+    undo: () => update(undone),
+    redo: () => update(redone),
+  }), [update]);
   return {
     ...actions,
     script: state.script,

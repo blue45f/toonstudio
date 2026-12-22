@@ -208,9 +208,6 @@ export interface StoryboardCutPlan {
 export interface GlobalKWebtoonReadiness {
   /** 모바일 세로 스크롤 호흡 점수 (0..100). */
   readonly verticalScrollRhythmScore: number;
-  /** 다국어(영어·일본어·스페인어) 번역 시 말풍선 안전 여유 비율 (0..1). */
-  readonly localizationSafeBubbleRatio: number;
-  readonly summary: string;
 }
 
 export interface StoryboardDirectingResult {
@@ -476,8 +473,6 @@ export class StudioAiStoryboardDirector {
         sketchMatchedCutCount: 0,
         globalKWebtoonReadiness: {
           verticalScrollRhythmScore: 100,
-          localizationSafeBubbleRatio: 1,
-          summary: "대본 또는 간단한 스케치를 입력하면 글로벌 K-웹툰 연출 지표가 계산돼요.",
         },
       };
     }
@@ -493,8 +488,6 @@ export class StudioAiStoryboardDirector {
     });
 
     const pacingScore = Math.min(100, Math.max(50, 95 - Math.abs(cuts.length - 8) * 3));
-    const safeBubbleCuts = cuts.filter((c) => (c.reserveDialogueAreaRatio ?? 0.15) <= 0.36).length;
-    const localizationSafeBubbleRatio = Number((safeBubbleCuts / cuts.length).toFixed(2));
 
     return {
       rawText: scriptText,
@@ -506,11 +499,6 @@ export class StudioAiStoryboardDirector {
       sketchMatchedCutCount,
       globalKWebtoonReadiness: {
         verticalScrollRhythmScore: pacingScore,
-        localizationSafeBubbleRatio,
-        summary:
-          localizationSafeBubbleRatio >= 0.85
-            ? "모바일 세로 스크롤 호흡과 다국어 번역 말풍선 여유 공간이 모두 안정적이에요."
-            : "일부 컷의 대사 밀도가 높아요. 글로벌 번역(영어·스페인어)을 위해 대사를 두 컷으로 나누는 것을 권장해요.",
       },
     };
   }

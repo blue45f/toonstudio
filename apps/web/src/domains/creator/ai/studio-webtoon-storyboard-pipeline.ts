@@ -2,19 +2,17 @@
  * studio-webtoon-storyboard-pipeline.ts
  *
  * 화풍 프롬프트 바인딩(Artist Style DNA) + 지문·간단한 러프 스케치 기반 콘티 + 4막(기·승·전·결) 스토리라인·
- * 캐릭터 대사 추천 + 다국어(KO/EN/JA/ES) 식자 미리보기를 한 번에 묶는 로컬 규칙 파이프라인.
+ * 캐릭터 대사 추천을 한 번에 묶는 로컬 규칙 파이프라인. 대사 번역은 하지 않는다(콘티 화면의 `use-conti-translation`이 맡는다).
  *
  * 모델을 부르지 않는 결정적 규칙이라 키 없이 돌지만, 결과는 콘티·프롬프트·와이어프레임 설계이지 그림이 아니다
  * (REA 12에서 화풍 미리보기 그림 합성을 걷어 냈다). 실제 화풍 그림은 fal 학습 LoRA나 참조 이미지 도구로 그린다.
  */
 
 import {
-  buildGlobalLocalizedDialoguePreview,
   recommendCharacterVoiceDialogueExchange,
   splitDialogueIntoWebtoonBubbles,
   type CharacterVoiceArchetype,
   type CharacterVoiceExchangeRecommendation,
-  type GlobalLocalizedDialogueEntry,
 } from "../lettering/studio-dialogue-suggest";
 import {
   compileEpisodeArcToScript,
@@ -123,7 +121,6 @@ export interface EnrichedStoryboardCutSpec {
   readonly sketchAnalysis: FreehandRoughSketchAnalysis | null;
   readonly emotionBubble: EmotionBubbleRecommendation;
   readonly mobileBubbles: readonly string[];
-  readonly localizedDialogues: readonly GlobalLocalizedDialogueEntry[];
   readonly cutWireframeDataUrl: string;
   /** 리얼드로우(RealDraw) 벤치마크: 4레이어(3D배경/밑색/명암/선화) 및 카메라 초점거리 분해 사양. */
   readonly productionLayers: RealDrawCutDecomposition;
@@ -323,7 +320,7 @@ export function runWebtoonStoryboardMasterPipeline(
   });
   const artistStyleDna = styleConsistencyAudit.dnaProfile!;
 
-  // 7. 컷별 말풍선 감정 매칭 · 모바일 말풍선 분할 · 다국어 현지화 식자 · 와이어프레임 · 리얼드로우 4레이어 분해
+  // 7. 컷별 말풍선 감정 매칭 · 모바일 말풍선 분할 · 와이어프레임 · 리얼드로우 4레이어 분해
   const bubbleMatcher = new StudioAiEmotionBubbleMatcher();
   const enrichedCuts: EnrichedStoryboardCutSpec[] = directingResult.cuts.map((cut, idx) => {
     // 대사·나레이션이 없는 컷은 요약으로 말풍선을 만들므로 [ ] 연출 지시는 빼고 쓴다.
@@ -335,10 +332,6 @@ export function runWebtoonStoryboardMasterPipeline(
       (cut.summary.includes("[") ? summaryText.replace(/^[^:：\n(["“]{1,20}[:：]$/u, "") : summaryText);
     const emotionBubble = bubbleMatcher.match(lineText);
     const mobileBubbles = splitDialogueIntoWebtoonBubbles(lineText);
-    const localizedDialogues = buildGlobalLocalizedDialoguePreview(lineText, {
-      speaker: cut.speaker,
-      emotion: cut.emotion,
-    });
     const sketchAnalysis = freehandAnalyses[idx] ?? null;
     const cutWireframeDataUrl = renderStoryboardCutWireframeDataUrl(cut, sketchAnalysis);
     const productionLayers = decomposeCutIntoProductionLayers(cut, resolvedArtistStyle);
@@ -348,7 +341,6 @@ export function runWebtoonStoryboardMasterPipeline(
       sketchAnalysis,
       emotionBubble,
       mobileBubbles,
-      localizedDialogues,
       cutWireframeDataUrl,
       productionLayers,
     });
@@ -462,14 +454,10 @@ export function buildGlobalKWebtoonExportBundle(
 
   const cutLines = enrichedCuts.map((item) => {
     const cut = item.cutPlan;
-    const enEntry = item.localizedDialogues.find((d) => d.locale === "en");
-    const jaEntry = item.localizedDialogues.find((d) => d.locale === "ja");
     return [
       `### CUT #${cut.cutNumber} [${cut.shotScale} / ${cut.cameraAngle}] (감정: ${cut.emotion}, 말풍선: ${item.emotionBubble.recommendedBubbleShape})`,
       `- 지문/요약: ${cut.summary}`,
       `- 화풍 프롬프트: ${cut.artistStylePrompt ?? cut.backgroundPrompt}`,
-      `- EN 식자: ${enEntry?.localizedText ?? "-"}`,
-      `- JA 식자: ${jaEntry?.localizedText ?? "-"}`,
     ].join("\n");
   });
 

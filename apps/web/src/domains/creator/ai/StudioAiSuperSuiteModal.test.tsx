@@ -430,7 +430,8 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     expect(scriptTextarea.value).toContain("주인공:");
 
     expect(director.getAllByText(/화풍 프롬프트 \(K-액션 먹선 작가체\)/u).length).toBeGreaterThan(0);
-    expect(director.getByText(/번역 말풍선 안전율:/u)).toBeTruthy();
+    // 말풍선 자리 비율을 "번역 안전율"이라고 부르던 표시는 없앴다.
+    expect(director.queryByText(/번역 말풍선 안전율/u)).toBeNull();
 
     // 대본이 비어 있어도 스케치 구도가 선택되어 있으면 스케치 단독 모드로 1컷 콘티를 유지한다.
     fireEvent.change(scriptTextarea, { target: { value: "   " } });
@@ -474,7 +475,10 @@ describe("StudioAiSuperSuiteModal — 고도화 콘티 디렉터 (그림체·스
     if (!firstCut) throw new Error("대사 추천을 펼칠 첫 번째 컷이 없습니다.");
     const expandButtons = within(firstCut).getAllByRole("button", { name: "이 컷 추천 대사·나레이션 보기" });
     fireEvent.click(expandButtons[0]!);
-    expect(director.getByTestId("cut-global-locale-preview-1").textContent).toContain("EN");
+    expect(within(firstCut).getAllByRole("button", { name: "이 대사로 반영" }).length).toBeGreaterThan(0);
+    // 번역은 "대사 번역" 칸에서 단추를 눌러야 받는다. 누르기 전에는 번역문처럼 보이는 글이 없다.
+    expect(director.getByRole("region", { name: "대사 번역" })).toBeTruthy();
+    expect(firstCut.textContent).not.toMatch(/\bEN\b|turning back|後戻り/u);
 
     expect(director.getByTestId("studio-webtoon-master-pipeline-card")).toBeTruthy();
     const master = within(director.getByRole("region", { name: "K-웹툰 마스터 파이프라인 및 캐릭터 대사·클리프행어 진단" }));
