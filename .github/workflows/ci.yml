@@ -744,6 +744,23 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/night-walk-mobile.glb
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-desktop.glb
         /apps/web/public/assets/3d/webtoon-scenes/sunset-books-mobile.glb
+      # 캐릭터 회귀가 읽는 실제 VRM. 뒤의 여덟은 머리 · 손발 · 팔 길이나 엄지 · 보조 뼈가 다른 몸이다.
+      STUDIO_CHARACTER_PATHS: |-
+        /apps/web/public/vrm/Sendagaya_Shibu.vrm
+        /apps/web/public/vrm/Sendagaya_Shino.vrm
+        /apps/web/public/vrm/Sakurada_Fumiriya.vrm
+        /apps/web/public/vrm/AliciaSolid.vrm
+        /apps/web/public/vrm/Darkness_Shibu.vrm
+        /apps/web/public/vrm/Jimmy.vrm
+        /apps/web/public/vrm/Jennifer.vrm
+        /apps/web/public/vrm/Teddy.vrm
+        /apps/web/public/vrm/Nightmare.vrm
+        /apps/web/public/vrm/CoolRamen.vrm
+        /apps/web/public/vrm/Witch.vrm
+        /apps/web/public/vrm/Astronaut.vrm
+        /apps/web/public/vrm/BluePixie.vrm
+        /apps/web/public/vrm/Seed_san.vrm
+        /apps/web/public/vrm/Avatar_Orion.vrm
     strategy:
       fail-fast: false
       matrix:
@@ -945,13 +962,7 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/action-hunter.vrm' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/vrm/toonstudio-hero-v1/chibi-mascot.vrm' || '' }}
             ${{ matrix.shard == 'studio-3d' && env.STUDIO_STAGE_PATHS || '' }}
-            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Sendagaya_Shibu.vrm' || '' }}
-            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Sendagaya_Shino.vrm' || '' }}
-            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Sakurada_Fumiriya.vrm' || '' }}
-            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/AliciaSolid.vrm' || '' }}
-            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Darkness_Shibu.vrm' || '' }}
-            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Jimmy.vrm' || '' }}
-            ${{ matrix.shard == 'studio-character' && '/apps/web/public/vrm/Jennifer.vrm' || '' }}
+            ${{ matrix.shard == 'studio-character' && env.STUDIO_CHARACTER_PATHS || '' }}
       - name: Restore documentation inputs for product contracts
         if: matrix.shard == 'product' || (github.event_name == 'workflow_dispatch' && matrix.shard == 'studio-editing')
         # 동적 문서 링크에 필요한 읽기 인증은 이 단계의 Git 자식에만 전달하고 저장하지 않는다.

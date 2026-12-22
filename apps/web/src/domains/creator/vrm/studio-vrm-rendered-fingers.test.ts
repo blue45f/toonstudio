@@ -99,7 +99,7 @@ describe("모델에서 읽은 손가락과 저작값", () => {
   // 세 모델은 쉬는 엄지가 손바닥 쪽으로 27° 내려가 있다. 아리시아는 끝마디까지 손가락 쪽으로 굽어 있다.
   it.each([
     ["AliciaSolid", 15],
-    ["Clown", 8],
+    ["Jennifer", 8],
     ["Avatar_Orion", 8],
   ])("%s: 같은 손 모양이면 엄지가 루미의 엄지와 같은 쪽을 향한다", async (file, tolerance) => {
     const reference = thumbsOf(await loadModel("sample"));

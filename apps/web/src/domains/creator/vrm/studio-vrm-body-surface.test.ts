@@ -205,7 +205,7 @@ describe("바닥을 딛는 몸으로 볼 것", () => {
   });
 
   it("신발이 발이 아니라 종아리에 묶인 캐릭터도 밑창을 찾는다", async () => {
-    const booted = await loadBundledCharacter("MushroomFairy.vrm");
+    const booted = await loadBundledCharacter("BluePixie.vrm");
     pose(booted, "default");
     expect(sampleStudioVrmBodySurface(booted).has("leftFoot")).toBe(false);
     const ankle = booted.humanoid.getNormalizedBoneNode("leftFoot")!.getWorldPosition(new Vector3()).y;

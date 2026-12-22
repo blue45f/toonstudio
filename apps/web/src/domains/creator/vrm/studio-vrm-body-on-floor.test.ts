@@ -195,7 +195,7 @@ describe("몸이 다른 캐릭터", () => {
     expect(heightOf(["head"])).toBeGreaterThan(-0.3);
     VRMUtils.deepDispose(vrm.scene);
 
-    vrm = await loadBundledCharacter("LadyKoi.vrm");
+    vrm = await loadBundledCharacter("Astronaut.vrm");
     const neck = () => vrm.humanoid.getNormalizedBoneNode("neck")!.quaternion.clone();
     show(presetBones("xp_lying_down"));
     const before = neck();
