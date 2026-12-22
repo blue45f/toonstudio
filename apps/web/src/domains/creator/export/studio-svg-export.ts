@@ -65,6 +65,7 @@ import { resolveSvgExportResultMessage } from "../status-i18n/studio-producer-er
 
 import { addSkip, gradientDef, shadowFilterDef } from "./studio-svg-export-defs";
 import { serializeDraw, serializeEraserMaskDraw } from "./studio-svg-export-draw";
+import { StudioSvgSurface, studioSvgCompositeFolder, studioSvgElementTree } from "./studio-svg-export-surface";
 import {
   containingPanel, serializeFocusLines, serializeFrame, serializeFramePaperBackdrop, serializeImage, serializeSpeedLines, serializeSticker, studioSvgCssBlendMode,
 } from "./studio-svg-export-elements";
@@ -88,10 +89,12 @@ import {
   verticalTextBlockMarkup,
 } from "./studio-svg-text-block";
 
+import type { StudioClipNode } from "@toonstudio/contracts/studio-clip-run";
 import type { El, TextEl } from "../studio-element-model";
 import type {
   ExportCtx,
   SvgBubbleElLike,
+  SvgExportEl,
   SvgExportPageInput,
   SvgExportResult,
   SvgExportTheme,
@@ -608,12 +611,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
   };
   const groups: LayerGroup[] = [...(input.groups ?? [])];
   const backgroundBody: string[] = [];
-  // Each eraser masks only the content that precedes it. Keeping one segment per effective eraser
-  // lets us emit the nested causal groups in O(elements + erasers) instead of repeatedly copying
-  // an ever-growing SVG string.
-  const contentSegments: string[][] = [[]];
-  const causalEraserMaskIds: string[] = [];
-  let hasSerializedContent = false;
+  const page = new StudioSvgSurface();
 
   // 배경 — 캔버스 bg 레이어와 동일(그라데이션은 세로 2색).
   if (!input.transparentBg) {
@@ -637,16 +635,16 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
   }
 
   let elementCount = 0;
-  for (const el of input.elements) {
-    if (isEffectivelyHidden(el, groups)) continue; // 숨긴 레이어/그룹은 캔버스 내보내기와 동일하게 제외
+  const drawElement = (el: SvgExportEl, surface: StudioSvgSurface): void => {
+    if (isEffectivelyHidden(el, groups)) return; // 숨긴 레이어/그룹은 캔버스 내보내기와 동일하게 제외
     elementCount += 1;
 
     if (el.type === "draw" && el.mode === "eraser") {
       // destination-out is causal: it subtracts only pixels already accumulated in the document
       // content layer. The page background lives on its own layer and must remain untouched.
-      if (!hasSerializedContent) continue;
+      if (!surface.hasContent) return;
       let eraserMarkup = serializeEraserMaskDraw(ctx, el);
-      if (!eraserMarkup) continue;
+      if (!eraserMarkup) return;
 
       if (el.clipBelow) {
         addSkip(ctx, el, "approximated", { code: "clipMaskUnsupported" });
@@ -675,9 +673,8 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
           + `<g filter="url(#${blackAlphaFilterId})">${eraserMarkup}</g>`
           + `</mask>`
       );
-      causalEraserMaskIds.push(maskId);
-      contentSegments.push([]);
-      continue;
+      surface.erase(maskId);
+      return;
     }
 
     let markup = "";
@@ -714,7 +711,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
         markup = serializeBubble(ctx, el);
         break;
     }
-    if (!markup) continue;
+    if (!markup) return;
 
     // 아래 레이어 클리핑(알파 마스크) — SVG 로 재현 불가, 자르지 않고 표시(근사 고지).
     if (el.clipBelow) {
@@ -734,18 +731,24 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
     } else if (blendStyle) {
       markup = `<g${blendStyle}>${markup}</g>`;
     }
-    contentSegments[contentSegments.length - 1]!.push(markup);
-    hasSerializedContent = true;
-  }
-
-  const causalContent: string[] = [];
-  for (let index = causalEraserMaskIds.length - 1; index >= 0; index -= 1) {
-    causalContent.push(`<g mask="url(#${causalEraserMaskIds[index]})">`);
-  }
-  causalContent.push(contentSegments[0]!.join(""));
-  for (let index = 0; index < causalEraserMaskIds.length; index += 1) {
-    causalContent.push(`</g>`, contentSegments[index + 1]!.join(""));
-  }
+    surface.draw(markup);
+  };
+  const drawNodes = (nodes: readonly StudioClipNode[], surface: StudioSvgSurface): void => {
+    for (const node of nodes) {
+      if (node.kind === "item") {
+        const el = input.elements[node.index];
+        if (el) drawElement(el, surface);
+        continue;
+      }
+      const sheet = new StudioSvgSurface();
+      drawNodes(node.children, sheet);
+      if (!sheet.hasContent) continue;
+      const lowest = input.elements.slice(node.first, node.last + 1).find((el) => !isEffectivelyHidden(el, groups));
+      if (lowest && node.folder.clipBelow) addSkip(ctx, lowest, "approximated", { code: "clipMaskUnsupported" });
+      surface.draw(studioSvgCompositeFolder(node.folder, sheet.toMarkup()));
+    }
+  };
+  drawNodes(studioSvgElementTree(input.elements, groups), page);
 
   const caveats: string[] = [];
   if (ctx.fonts.size > 0) {
@@ -757,7 +760,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${fmt(input.width)}" height="${fmt(input.height)}" viewBox="0 0 ${fmt(input.width)} ${fmt(input.height)}">` +
     defsMarkup +
     backgroundBody.join("") +
-    causalContent.join("") +
+    page.toMarkup() +
     `</svg>`;
 
   return {

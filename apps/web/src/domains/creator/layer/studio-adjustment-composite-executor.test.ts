@@ -349,6 +349,20 @@ describe("executeAdjustmentElComposite — 순서·범위·비파괴", () => {
     expect(trace.map((entry) => entry.layerId)).toEqual(["adj"]);
   });
 
+  it("합성 폴더 안의 조정은 그 폴더에만 닿고, 폴더의 불투명도와 클리핑은 합친 한 장에 한 번 적용된다", () => {
+    const run = (elements: readonly El[], folder: { opacity?: number }) => pixelAt(executeAdjustmentElComposite(elements, {
+      width: 1, height: 1,
+      renderContent: solidRenderer({ a: [0, 255, 0, 255], b: [255, 0, 0, 255], c: [255, 0, 0, 255], d: [255, 255, 255, 255] }).renderContent,
+      groups: [{ id: "sheet", name: "폴더", compositePath: [{ id: "folder", ...folder }] }],
+    }).imageData);
+    const inFolder = [rasterEl("b", "sheet"), rasterEl("c", "sheet"), { ...adjustmentEl("adj", "invert"), groupId: "sheet" }];
+    // b와 c를 합친 빨강을 청록으로 뒤집은 한 장을 반만 얹는다. 폴더 밖의 초록 a는 뒤집히지 않는다.
+    expect(run([rasterEl("a"), ...inFolder], { opacity: 0.5 })).toEqual([0, 255, 128, 255]);
+    // 흰 d는 청록 한 장의 모양으로 잘린다. 기준이 반투명하면 d도 그만큼만 놓인다.
+    expect(run([...inFolder, { ...rasterEl("d"), clipBelow: true }], {})).toEqual([255, 255, 255, 255]);
+    expect(run([...inFolder, { ...rasterEl("d"), clipBelow: true }], { opacity: 0 })).toEqual([0, 0, 0, 0]);
+  });
+
   it("라이브 조정 레이어가 섞이면 조용히 건너뛰지 않고 실패로 닫는다", () => {
     const live = {
       id: "live", type: "image", x: 0, y: 0, width: 1, height: 1, rotation: 0,

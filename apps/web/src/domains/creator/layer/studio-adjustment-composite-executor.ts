@@ -52,6 +52,7 @@ import type { El } from "../studio-element-model";
 import type { StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 import { buildStudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 
+import type { LayerGroup } from "./layers";
 import { adjustmentSpecFromEl, type AdjustmentElement } from "./studio-adjustment-layer-elements";
 
 // ── 파라미터 읽기 보조 ────────────────────────────────────────────────────────
@@ -613,6 +614,8 @@ export interface ExecuteAdjustmentCompositeInput {
    * 그 조정은 마스크 없이 전체 적용된다(기존 동작).
    */
   readonly maskCoverageFor?: (element: AdjustmentElement) => AdjustmentMaskCoverage | undefined;
+  /** 요소가 든 그룹. 합성 폴더가 적힌 그룹의 요소는 먼저 한 장으로 합친다. */
+  readonly groups?: readonly LayerGroup[];
 }
 
 export interface ExecuteAdjustmentCompositeResult {
@@ -638,6 +641,7 @@ export function executeAdjustmentElComposite(
   const tree = buildStudioLiveAdjustmentRenderTree(
     elements,
     input.visible ?? ((element) => element.hidden !== true),
+    { groups: input.groups },
   );
   const evaluate = (nodes: readonly StudioLiveAdjustmentRenderTree[]): StudioImageDataLike => {
     let acc = transparentBuffer(input.width, input.height);
