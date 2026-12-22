@@ -218,7 +218,7 @@ describe("StudioFloatingSurface", () => {
     expect(document.body.style.cursor).toBe("crosshair");
     expect(document.body.style.userSelect).toBe("text");
     expect(screen.getByRole("dialog", { name: "테스트 팔레트" }).style.transform)
-      .toBe("translate3d(0, 0, 0)");
+      .toBe("translate3d(0px, 0px, 0px)");
   });
 
   it("resizes with pointer input and supports keyboard movement/reset", () => {

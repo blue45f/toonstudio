@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -28,6 +29,13 @@ class MemoryStorage {
   }
 }
 
+/** CI 조각은 그림을 뺀 채 내려받는다. 디스크에 없으면 저장소가 그 파일을 갖고 있는지 묻는다. */
+function isShipped(file: string): boolean {
+  if (existsSync(file)) return true;
+  const listed = execFileSync("git", ["ls-files", "--", file], { cwd: import.meta.dirname, encoding: "utf8" });
+  return listed.trim().length > 0;
+}
+
 describe("example project page content", () => {
   it("contains line art, colour fills and a speech balloon on one page", () => {
     const page = buildExampleProjectPage();
@@ -51,8 +59,7 @@ describe("example project page content", () => {
     const images = elements.filter((element) => element.type === "image");
     expect(images.map((image) => image.id)).toEqual(["example-colour-art", "example-ink-art"]);
     for (const image of images) {
-      const file = resolve(import.meta.dirname, "../../../../public", image.src.slice(1));
-      expect(existsSync(file), image.src).toBe(true);
+      expect(isShipped(resolve(import.meta.dirname, "../../../../public", image.src.slice(1))), image.src).toBe(true);
     }
     const order = (id: string) => elements.findIndex((element) => element.id === id);
     // 고칠 획과 도형은 두 그림보다 앞에 있어야 눌렀을 때 그림 대신 잡힌다.

@@ -25,7 +25,7 @@ export async function assertPublicDashboardHeader(page) {
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "전체 메뉴", exact: true });
   await expect(dialog).toBeVisible();
-  const settings = dialog.getByRole("link", { name: "화면·언어", exact: true });
+  const settings = dialog.getByRole("link", { name: "설정", exact: true });
   await expect(settings).toHaveCount(1);
   await expect(settings).toHaveAttribute("href", "/settings");
   await settings.scrollIntoViewIfNeeded();

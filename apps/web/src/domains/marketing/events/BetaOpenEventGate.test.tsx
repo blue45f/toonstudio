@@ -8,10 +8,10 @@ import { BetaOpenEventGate } from "./BetaOpenEventGate";
 import { BETA_OPEN_EVENT } from "./event-catalog";
 import { eventSeenStorageKey } from "./event-seen";
 
-const session = {
+const session: { data: { user: { id: string } } | null; ready: boolean; status: "authenticated" | "unauthenticated"; update: () => Promise<null> } = {
   data: null,
   ready: true,
-  status: "unauthenticated" as const,
+  status: "unauthenticated",
   update: async () => null,
 };
 
@@ -27,8 +27,10 @@ vi.mock("@/platform/service-capability-state", async (importOriginal) => ({
 
 beforeEach(() => {
   service.status = "available";
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-09-26T05:00:00+09:00"));
+  session.data = null;
+  session.status = "unauthenticated";
+  // 시계를 나중에 되돌리면 가짜 프레임 간격이 실행 시각을 따라 16~31ms로 흔들린다. 처음부터 이 시각에서 시작한다.
+  vi.useFakeTimers({ now: new Date("2026-09-26T05:00:00+09:00") });
   window.localStorage.clear();
   window.sessionStorage.clear();
 });
@@ -78,6 +80,8 @@ describe("BetaOpenEventGate", () => {
       fireEvent.click(within(region).getByRole("button", { name: "가입 혜택 펼치기" }));
       expect(screen.getByRole("region", { name: "베타 오픈 혜택" }).dataset.betaOpenVariant).toBe("compact");
       expect(screen.getByRole("link", { name: "받기" }).getAttribute("href")).toBe("/events/beta-open");
+      // 눌렀던 칩은 사라지므로 초점이 펼친 알약 안으로 이어진다.
+      expect(document.activeElement).toBe(screen.getByRole("link", { name: "받기" }));
     } finally {
       vi.unstubAllGlobals();
     }
@@ -99,6 +103,17 @@ describe("BetaOpenEventGate", () => {
     expect(window.localStorage.getItem(eventSeenStorageKey(BETA_OPEN_EVENT.id))).toBe("1");
     fireEvent.click(screen.getByRole("button", { name: "작품 둘러보기" }));
     expect(screen.queryByRole("region", { name: "베타 오픈 혜택" })).toBeNull();
+  });
+
+  it("로그인한 사람에게는 받을 동작이 없으니 보기라고 적고, 저절로 뜰 때 초점을 빼앗지 않는다", () => {
+    session.data = { user: { id: "member-1" } };
+    session.status = "authenticated";
+    renderGate();
+    act(() => vi.advanceTimersByTime(32_000));
+    const region = screen.getByRole("region", { name: "베타 오픈 혜택" });
+    expect(within(region).getByRole("link", { name: "보기" }).getAttribute("href")).toBe("/events/beta-open");
+    expect(within(region).queryByRole("link", { name: "받기" })).toBeNull();
+    expect(region.contains(document.activeElement)).toBe(false);
   });
 
   it("아래로 읽어 내려가는 동안 숨고, 위로 가거나 멈추면 돌아온다", () => {
@@ -218,7 +233,7 @@ describe("BetaOpenEventGate", () => {
       act(() => vi.advanceTimersByTime(500));
       looks = 0;
       fireEvent(window, new Event("resize"));
-      act(() => vi.advanceTimersByTime(20));
+      act(() => vi.advanceTimersByTime(16));
       const once = looks;
       expect(once).toBeGreaterThan(0);
       under = [heading];

@@ -43,7 +43,9 @@ test("workspace primary controls keep their explicit foreground colors", async (
 
   await page.goto("/membership");
   await expectReadableControl(page.getByRole("main").getByRole("link", { name: "시작", exact: true }));
-  await expectReadableControl(page.getByRole("button", { name: "비교 요약 듣기", exact: true }));
+  // 듣기는 그림 귀퉁이 단추 안에 있다.
+  await page.getByRole("button", { name: "소개·소리·숫자", exact: true }).click();
+  await expectReadableControl(page.getByRole("button", { name: "요약 듣기", exact: true }));
 
   await page.goto("/about/workflow");
   await expectReadableControl(page.getByRole("main").getByRole("link", { name: "연재 열기", exact: true }));
