@@ -84,10 +84,10 @@ describe("assist-creator-model-router (Task-Aware Smart Model Router)", () => {
 
   it("작업 목록의 개수와, 작업마다 고른 모델을 검증한다", () => {
     const summary = summarizeCreatorModelRouterCatalog();
-    expect(summary.totalTasks).toBe(149);
-    expect(summary.byProfile["fast-inline"]).toBe(38);
-    expect(summary.byProfile["creative-production"]).toBe(75);
-    expect(summary.byProfile["deep-architecture"]).toBe(36);
+    expect(summary.totalTasks).toBe(133);
+    expect(summary.byProfile["fast-inline"]).toBe(36);
+    expect(summary.byProfile["creative-production"]).toBe(67);
+    expect(summary.byProfile["deep-architecture"]).toBe(30);
 
     expect(
       resolveCreatorTaskModelRoute("localize:dental-ophthalmology-xray-marker-lock").model,

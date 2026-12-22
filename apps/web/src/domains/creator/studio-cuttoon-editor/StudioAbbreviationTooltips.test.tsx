@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import rea39Source from "../ai/StudioRea39ExtendedTabPanels.tsx?raw";
 import brushSource from "../StudioProceduralArtisticBrushPanel.tsx?raw";
 import onnxSource from "../StudioOnnxUpscalePanel.tsx?raw";
 import workFxSource from "../WorkFxPanel.tsx?raw";
@@ -11,9 +10,8 @@ import workFxSource from "../WorkFxPanel.tsx?raw";
  * 테스트가 없어 소스 계약으로 고정한다.
  */
 describe("약어·기술 용어 풀네임 설명", () => {
-  it("OST 링크와 카드 제목에 오리지널 사운드트랙 설명을 단다", () => {
+  it("OST 링크에 오리지널 사운드트랙 설명을 단다", () => {
     expect(workFxSource).toContain('title="OST: 오리지널 사운드트랙(Original Soundtrack)');
-    expect(rea39Source).toContain('data-tooltip="OST: 오리지널 사운드트랙(Original Soundtrack)');
   });
 
   it("WebGPU 언급에 <abbr>로 풀네임·한글 설명을 단다", () => {

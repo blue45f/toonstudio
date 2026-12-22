@@ -34,8 +34,8 @@ import {
   buildLocalMangaFlowIdentityVerificationReport,
   runAssistMangaFlowIdentityVerificationDirector,
 } from "./assist/assist-ecosystem-suite";
-import { runSnaptoonFrameoShaper3dDirectorAssist } from "./assist/assist-rea15-webtoon-ecosystem-suite";
 import { EPISODE_CHECK_REPLIES } from "./assist/__fixtures__/episode-check-replies";
+import { EPISODE_MATERIALS } from "./assist/assist-episode-materials";
 import { EPISODE_CHECKS } from "./assist/assist-webtoon-episodic-doctor";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
 import { SCENE_DIRECTION_GROUP } from "./studio-one-click-directions";
@@ -354,8 +354,8 @@ describe("AI에 보내는 요청", () => {
     ["제작 감수", (input) => runAssistScrollEyePathDoctor(input, { route: TEST_ROUTE })],
     ["생태계 확장", (input) => runAssistMangaFlowIdentityVerificationDirector(input, { route: TEST_ROUTE })],
     ["선화·화풍", (input) => runAssistSketchToLineartLayerSplitter(input, { route: TEST_ROUTE })],
-    ["3D 연출", (input) => runSnaptoonFrameoShaper3dDirectorAssist(input, { route: TEST_ROUTE })],
     ["연재 점검", (input) => EPISODE_CHECKS[0]!.run(input)],
+    ["이 화로 만들기", (input) => EPISODE_MATERIALS[0]!.run(input)],
   ];
 
   it.each(DIRECTORS)("%s: 예시 인물이 아니라 대본의 인물을 보낸다", async (_label, run) => {
