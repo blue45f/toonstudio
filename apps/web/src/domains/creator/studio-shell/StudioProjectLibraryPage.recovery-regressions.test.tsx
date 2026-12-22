@@ -46,10 +46,10 @@ describe("회수한 홈 후보의 이어하기 캐시", () => {
     const link = card().getByRole("link", { name: "이어서 작업: 이어하기 회귀" });
     expect(link.getAttribute("href")).not.toContain("focus=cut%3A9");
     await act(async () => {
-      writeStudioExactResumeContext(window.localStorage, { projectId: project.id, documentId: document.id, workspace: "comic", pageId: "page-9", focus: "cut:9", zoom: 1.5, updatedAt: DATE }, window);
+      writeStudioExactResumeContext(window.localStorage, { projectId: project.id, documentId: document.id, workspace: "comic", pageId: "page-9", focus: "cut:9", zoom: 1.5, selectedElementIds: ["panel-9"], updatedAt: DATE }, window);
     });
     await waitFor(() => expect(link.getAttribute("href")).toContain("focus=cut%3A9"));
-    expect(card().getByText("최근 페이지 · 확대 150%")).toBeTruthy();
+    expect(card().getByText(`${document.title} · 선택 1개`)).toBeTruthy();
     expect(readStudioProjectLibrary(window.localStorage)).toEqual(before);
   });
 
@@ -65,14 +65,14 @@ describe("회수한 홈 후보의 이어하기 캐시", () => {
 
   it.each(["exact", "documents", "clear"] as const)("다른 탭의 %s 저장소 변경도 다시 렌더링한다", async (kind) => {
     const { project, document } = seedResume();
-    writeStudioExactResumeContext(window.localStorage, { projectId: project.id, documentId: document.id, workspace: "comic", pageId: "page-old", zoom: 1.25, updatedAt: DATE });
+    writeStudioExactResumeContext(window.localStorage, { projectId: project.id, documentId: document.id, workspace: "comic", pageId: "page-old", zoom: 1.25, selectedElementIds: ["panel-old"], updatedAt: DATE });
     showLibrary();
-    expect(card().getByText("최근 페이지 · 확대 125%")).toBeTruthy();
+    expect(card().getByText(`${document.title} · 선택 1개`)).toBeTruthy();
     expect(readStudioExactResumeContext(window.localStorage, project.id, document.id)?.pageId).toBe("page-old");
     await act(async () => {
       let key: string | null = null;
       if (kind === "exact") {
-        writeStudioExactResumeContext(window.localStorage, { projectId: project.id, documentId: document.id, workspace: "comic", pageId: "page-new", zoom: 1.5, updatedAt: DATE });
+        writeStudioExactResumeContext(window.localStorage, { projectId: project.id, documentId: document.id, workspace: "comic", pageId: "page-new", zoom: 1.5, selectedElementIds: ["panel-new", "bubble-new"], updatedAt: DATE });
         key = studioExactResumeStorageKey(project.id, document.id);
       } else if (kind === "documents") {
         trashStudioProjectDocument(window.localStorage, project.id, document.id);
@@ -82,9 +82,9 @@ describe("회수한 홈 후보의 이어하기 캐시", () => {
       }
       window.dispatchEvent(new StorageEvent("storage", { key, storageArea: window.localStorage }));
     });
-    await waitFor(() => expect(card().queryByText("최근 페이지 · 확대 125%")).toBeNull());
+    await waitFor(() => expect(card().queryByText(`${document.title} · 선택 1개`)).toBeNull());
     if (kind === "exact") {
-      expect(card().getByText("최근 페이지 · 확대 150%")).toBeTruthy();
+      expect(card().getByText(`${document.title} · 선택 2개`)).toBeTruthy();
       expect(readStudioExactResumeContext(window.localStorage, project.id, document.id)).toMatchObject({ pageId: "page-new", zoom: 1.5 });
     }
     if (kind === "documents") expect(card().getByRole("link", { name: "이어서 작업: 이어하기 회귀" }).getAttribute("href")).toBe(`/studio/p/${project.id}/overview`);
