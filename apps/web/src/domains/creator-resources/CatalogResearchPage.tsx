@@ -9,11 +9,14 @@ import { ResourceLayout } from "./ResourceLayout";
 import { countResearchFacets, readResearchFilters, readResearchSelection, RESEARCH_LIMIT, RESEARCH_PAGE_SIZE, RESEARCH_STATUSES, RESEARCH_STATUS_LABELS, researchCsv, selectResearchWorks } from "@/shared/lib/catalog-research";
 import {
   formatI18nTemplate,
+  getActiveI18nLocale,
   translateCurrentStaticSourceText,
+  useBilingual,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
 import { MotionEmptyState } from "@/shared/motion-assets";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { StaggerReveal } from "@/shared/components/stagger-reveal";
 import { GenreSpectrum } from "@/shared/components/ui/spectrum-bar";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
@@ -86,6 +89,7 @@ function WorkMetadata({ work }: { work: ResearchWork }) {
 }
 export function CatalogResearchPage() {
   useBilingualI18nRevision();
+  const bt = useBilingual(SCOPE);
   const [params, setParams] = useSearchParams(); const { pathname } = useLocation(); const notebookView = pathname.endsWith("/notebook");
   const [state, setState] = useState<{ data: LoadedResearch | null; error: string; loading: boolean }>({ data: null, error: "", loading: true });
   const [attempt, setAttempt] = useState(0); const [message, setMessage] = useState("");
@@ -170,6 +174,18 @@ export function CatalogResearchPage() {
     {state.loading && <div className={BOX}><MotionEmptyState kind="loading" title={tx("작품 리서치 색인을 불러오고 있어요")} description={tx("수록 표본 색인을 읽는 중이에요.")} /></div>}
     {state.error && <div role="alert" className={BOX}><p>{state.error}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} onClick={retry}>{tx("색인 다시 불러오기")}</button></div>}
     {snapshot && <>
+      <SurfaceTelemetryAudioHud
+        testId="catalog-research-telemetry-hud"
+        audioButtonTestId="catalog-research-telemetry-audio-btn"
+        locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+        title={bt("수록 표본 리서치 분포", "Catalog sample research distribution")}
+        summaryBadge={`${selected.length}/${RESEARCH_LIMIT}`}
+        segments={[
+          { id: "works", label: bt("일치 작품", "Matched works"), value: filtered.length, tone: "accent" },
+          { id: "genres", label: bt("기록 장르", "Indexed genres"), value: genres.length, tone: "good" },
+          { id: "platforms", label: bt("기록 플랫폼", "Platforms"), value: platforms.length, tone: "cool" },
+        ]}
+      />
       {!notebookView && <>
         <section className={BOX} aria-label={tx("작품 검색 조건")}><form key={filters.q} className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); update("q", String(new FormData(event.currentTarget).get("q") ?? "").trim().slice(0, 100)); }}>
           <label className="flex-1 text-sm font-semibold">{tx("작품명·작가·장르·태그 검색")}<input name="q" type="search" maxLength={100} defaultValue={filters.q} placeholder={tx("예: 회귀 학원, 작가명, 작품명")} className={`${RESOURCE_INPUT} mt-2`} /></label>

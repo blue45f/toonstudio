@@ -68,7 +68,7 @@ export function mapOffice2dCustomizationAccessory(
 }
 
 const NAMEPLATE_ACCENT_COLORS: Readonly<Record<StudioVirtualNameplateKey, string>> = Object.freeze({
-  violet: "#8b5cf6",
+  violet: "#2563eb",
   rose: "#f43f5e",
   sky: "#0ea5e9",
   amber: "#f59e0b",
@@ -78,17 +78,35 @@ const NAMEPLATE_ACCENT_COLORS: Readonly<Record<StudioVirtualNameplateKey, string
   obsidian: "#64748b",
 });
 
+/**
+ * 원격 피어의 프레즌스 외형 패킷에서 액세서리 및 이름표 강조색을 추출한다.
+ * 로컬 사용자의 `selfAvatarProfile`을 절대 섞지 않으며, 기본값(`"violet"`)일 때는 피어 고유 식별 색상을 유지한다.
+ */
+export function resolveOffice2dPeerAppearance(
+  appearance: { readonly accessoryKey?: string | null; readonly nameplateKey?: StudioVirtualNameplateKey | null } | undefined,
+  fallbackAccent: string,
+): { readonly accessory: Office2dAvatarAccessory; readonly accent: string } {
+  const accessory = mapOffice2dCustomizationAccessory(appearance?.accessoryKey);
+  const nameplateKey = appearance?.nameplateKey;
+  const accent =
+    nameplateKey && nameplateKey !== "violet"
+      ? (NAMEPLATE_ACCENT_COLORS[nameplateKey] ?? fallbackAccent)
+      : fallbackAccent;
+  return { accessory, accent };
+}
+
 function resolveOffice2dAvatarProfile(preferCustomization = false): StudioVirtualAvatarProfile | null {
   const base = readStudioVirtualAvatarProfile();
   const customization = readStudioVirtualCharacterCustomization();
   const mapped = mapOffice2dCustomizationAccessory(customization.accessoryKey);
-  if (!preferCustomization && base && base.accessory !== "none") return base;
+  if (!preferCustomization && base && (base.accessory !== "none" || Boolean(base.spriteSheet))) return base;
   if (mapped === "none") return base;
   const fallback = base ?? studioVirtualAvatarProfile("local");
   return {
     ...fallback,
     accent: preferCustomization ? (NAMEPLATE_ACCENT_COLORS[customization.nameplateKey] ?? fallback.accent) : fallback.accent,
     accessory: mapped as StudioVirtualAvatarAccessory,
+    ...(base?.spriteSheet ? { spriteSheet: base.spriteSheet } : {}),
   };
 }
 

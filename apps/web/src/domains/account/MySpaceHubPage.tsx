@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -198,6 +199,19 @@ export function MySpaceHubPage() {
             { id: "ratings", label: bt("평가", "Rated"), count: counts.ratings },
             { id: "collections", label: bt("모음", "Lists"), count: counts.collections },
             { id: "work", label: bt("작업", "Work"), count: creatorRecent },
+          ]}
+        />
+        <SurfaceTelemetryAudioHud
+          className="mt-3"
+          testId="my-space-telemetry-hud"
+          audioButtonTestId="my-space-telemetry-audio-btn"
+          locale={locale}
+          title={bt("내 공간 활동 밸런스", "My Space activity balance")}
+          summaryBadge={recent ? bt("최근 세션 활성", "Recent active") : bt("새 시작 대기", "Ready to start")}
+          segments={[
+            { id: "reads", label: bt("감상", "Reads"), value: counts.reads, tone: "accent" },
+            { id: "ratings", label: bt("평가·모음", "Ratings & lists"), value: counts.ratings + counts.collections, tone: "cool" },
+            { id: "work", label: bt("창작 동선", "Creator steps"), value: creatorRecent, tone: "good" },
           ]}
         />
         {sessionStatus === "authenticated" ? null : (

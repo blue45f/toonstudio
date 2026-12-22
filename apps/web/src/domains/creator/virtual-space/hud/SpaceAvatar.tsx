@@ -45,6 +45,8 @@ export const SpaceAvatar = memo(function SpaceAvatar({
   const { skin, clip } = resolveStudioCharacterAppearance({ avatarIndex, appearance }, identity, requestedMotion);
   const motion = motionForClip(clip);
   return <span className={cn("space-avatar", `space-avatar--${size}`, self && "space-avatar--self")} data-activity={activity} aria-hidden>
-    {stageKind === "office2d" ? <Office2dAvatarPreview avatarIndex={avatarIndex} identity={identity} facing={facing} /> : <StudioVirtualCharacterPortrait skin={studioCharacterSkinForArtStyle(skin, artStyle)} facing={facing} motion={motion} className="studio-vspace-reference-compact-player" />}
+    {stageKind === "office2d"
+      ? <Office2dAvatarPreview avatarIndex={avatarIndex} identity={identity} facing={facing} self={self} appearance={appearance} />
+      : <StudioVirtualCharacterPortrait skin={studioCharacterSkinForArtStyle(skin, artStyle)} facing={facing} motion={motion} className="studio-vspace-reference-compact-player" />}
   </span>;
 });

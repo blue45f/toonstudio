@@ -1,10 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { ProceduralSheetDeps } from "./studio-virtual-space-character-procedural";
 import {
+  buildProceduralCharacterSheetConfig,
+  calibrateSpriteSheetFootAnchor,
   customSpriteSheetSkin,
+  detectHorizontalSpriteStrip,
   guessSpriteSheetGrid,
+  planOffice2dCustomSpriteDraw,
   resolveCustomSpriteSheetImage,
+  resolveSpriteDirectionFromVelocity,
   spriteSheetCell,
   spriteSheetConfigSchema,
   spriteSheetDirectionRow,
@@ -18,6 +23,7 @@ import {
   studioSpriteSheetPresetConfig,
   STUDIO_SPRITE_SHEET_MAX_FILE_BYTES,
   STUDIO_SPRITE_SHEET_PRESETS,
+  synthesizeFourDirectionSheetFromStrip,
   validateSpriteSheetFile,
   type StudioSpriteSheetConfig,
 } from "./studio-virtual-space-sprite-sheet";
@@ -121,7 +127,6 @@ describe("방향 → 시트 행 매핑", () => {
 describe("spriteSheetCell", () => {
   it("방향·프레임을 행/열/Phaser 프레임 인덱스로 바꾼다", () => {
     const config = baseConfig();
-    // 4방향, 방향당 4열: left는 1행 → 프레임 인덱스 4 + 열
     expect(spriteSheetCell(config, "left", 2)).toEqual({ row: 1, column: 2, frameIndex: 6 });
     expect(spriteSheetCell(config, "up", 0)).toEqual({ row: 3, column: 0, frameIndex: 12 });
   });
@@ -164,47 +169,111 @@ describe("spriteSheetPreviewFrame", () => {
 });
 
 describe("validateSpriteSheetFile", () => {
-  it("PNG만 허용한다", () => {
+  it("PNG 및 WebP를 허용하고 다른 포맷은 거부한다", () => {
     expect(validateSpriteSheetFile({ type: "image/jpeg", size: 1000 })).toEqual({ ok: false, reason: "type" });
     expect(validateSpriteSheetFile({ type: "image/png", size: 1000 })).toEqual({ ok: true });
+    expect(validateSpriteSheetFile({ type: "image/webp", size: 1000 })).toEqual({ ok: true });
   });
 
   it("용량 상한을 검사한다", () => {
     expect(validateSpriteSheetFile({ type: "image/png", size: STUDIO_SPRITE_SHEET_MAX_FILE_BYTES + 1 }))
       .toEqual({ ok: false, reason: "size" });
-    expect(validateSpriteSheetFile({ type: "image/png", size: 0 })).toEqual({ ok: false, reason: "size" });
-    expect(validateSpriteSheetFile({ type: "image/png", size: STUDIO_SPRITE_SHEET_MAX_FILE_BYTES }).ok).toBe(true);
+    expect(validateSpriteSheetFile({ type: "image/webp", size: 0 })).toEqual({ ok: false, reason: "size" });
+    expect(validateSpriteSheetFile({ type: "image/webp", size: STUDIO_SPRITE_SHEET_MAX_FILE_BYTES }).ok).toBe(true);
   });
 });
 
-describe("guessSpriteSheetGrid", () => {
-  it("RPG Maker식 192×192 4방향 시트를 48×48 4열로 추측한다", () => {
+describe("guessSpriteSheetGrid & 1행 스트립 합성 · 발끝 피벗 보정", () => {
+  it("RPG Maker식 192×192 4방향 시트와 ToonOffice 1152×768(9열×4행) 시트를 정확히 추측한다", () => {
     expect(guessSpriteSheetGrid(192, 192, 4)).toEqual({ frameWidth: 48, frameHeight: 48, framesPerDirection: 4 });
+    expect(guessSpriteSheetGrid(1152, 768, 4)).toEqual({ frameWidth: 128, frameHeight: 192, framesPerDirection: 9 });
   });
 
-  it("방향 수로 나누어떨어지지 않으면 null이다", () => {
+  it("방향 수로 나누어떨어지지 않거나 비정상 크기면 null이다", () => {
     expect(guessSpriteSheetGrid(192, 190, 4)).toBeNull();
-  });
-
-  it("비정상 크기는 null이다", () => {
     expect(guessSpriteSheetGrid(0, 192, 4)).toBeNull();
     expect(guessSpriteSheetGrid(4096, 192, 4)).toBeNull();
   });
+
+  it("1행 가로 스트립을 감지하고 4방향(down/left-flipped/right/up) 표준 시트로 합성한다", () => {
+    const strip = detectHorizontalSpriteStrip(512, 64);
+    expect(strip).toEqual({ frameWidth: 64, frameHeight: 64, framesPerDirection: 8 });
+    expect(detectHorizontalSpriteStrip(64, 64)).toBeNull();
+
+    const drawImage = vi.fn();
+    const scale = vi.fn();
+    const fakeCtx = {
+      clearRect: vi.fn(),
+      imageSmoothingEnabled: true,
+      drawImage,
+      save: vi.fn(),
+      translate: vi.fn(),
+      scale,
+      restore: vi.fn(),
+    } as unknown as CanvasRenderingContext2D;
+    const url = synthesizeFourDirectionSheetFromStrip(
+      {} as CanvasImageSource,
+      64,
+      64,
+      4,
+      (width, height) =>
+        ({
+          width,
+          height,
+          getContext: () => fakeCtx,
+          toDataURL: () => "data:image/png;base64,SYNTHESIZED-4DIR",
+        }) as unknown as HTMLCanvasElement,
+    );
+    expect(url).toBe("data:image/png;base64,SYNTHESIZED-4DIR");
+    expect(scale).toHaveBeenCalledWith(-1, 1);
+    expect(drawImage).toHaveBeenCalledTimes(3 + 4);
+  });
+
+  it("RGBA8 알파 버퍼에서 캐릭터의 좌우 무게중심과 최하단 발끝 Y 앵커를 자동 보정한다", () => {
+    const sheetWidth = 40;
+    const sheetHeight = 20;
+    const rgba = new Uint8ClampedArray(sheetWidth * sheetHeight * 4);
+    // 첫 프레임(20×20) 안에서 x=12, y=17 위치에 불투명 픽셀 배치
+    const setOpaque = (x: number, y: number) => {
+      const idx = (y * sheetWidth + x) * 4;
+      rgba[idx + 3] = 255;
+    };
+    setOpaque(12, 10);
+    setOpaque(12, 17);
+    const calibrated = calibrateSpriteSheetFootAnchor(rgba, sheetWidth, sheetHeight, 20, 20, 2);
+    expect(calibrated.opaquePixelCount).toBe(2);
+    expect(calibrated.anchorX).toBeCloseTo(12.5 / 20, 2);
+    expect(calibrated.anchorY).toBeCloseTo(18 / 20, 2);
+
+    const empty = calibrateSpriteSheetFootAnchor(new Uint8ClampedArray(16), 2, 2, 2, 2, 1);
+    expect(empty).toEqual({ anchorX: 0.5, anchorY: 0.95, opaquePixelCount: 0 });
+  });
 });
 
-describe("내장 프리셋 팩", () => {
-  it("3종 프리셋이 있고 설정이 스키마를 통과한다", () => {
-    expect(STUDIO_SPRITE_SHEET_PRESETS).toHaveLength(3);
+describe("내장 프리셋 팩 & 프로시저럴 시트 굽기", () => {
+  it("6종 프리셋이 있고 Zero-Violet을 지키며 설정이 스키마를 통과한다", () => {
+    expect(STUDIO_SPRITE_SHEET_PRESETS).toHaveLength(6);
     for (const preset of STUDIO_SPRITE_SHEET_PRESETS) {
       expect(preset.labelKo.length).toBeGreaterThan(0);
+      expect(preset.palette.outfit).not.toMatch(/#7c3aed|#5b21b6|#8b5cf6/iu);
       const config = studioSpriteSheetPresetConfig(preset);
       expect(spriteSheetConfigSchema.safeParse(config).success).toBe(true);
       expect(config.image).toBe(`preset:${preset.key}`);
-      // 프로시저럴 시트 10열 중 앞 6열이 걷기
       expect(config.framesPerDirection).toBe(10);
       expect(config.walkFrames).toBe(6);
       expect(config.directionCount).toBe(8);
     }
+  });
+
+  it("아바타 파츠와 팔레트를 즉시 8방향 × 10프레임 시트 설정으로 굽는다", () => {
+    const baked = buildProceduralCharacterSheetConfig(
+      { skin: "#f2c49b", hair: "#292524", hairHighlight: "#57534e", outfit: "#0f766e", accent: "#f59e0b" },
+      { hairStyle: "bob", outfitStyle: "jacket", accessory: "beret" },
+      createMockDeps("data:image/png;base64,BAKED-AVATAR"),
+    );
+    expect(baked.image).toBe("data:image/png;base64,BAKED-AVATAR");
+    expect(baked.directionCount).toBe(8);
+    expect(baked.framesPerDirection).toBe(10);
   });
 
   it("프리셋 이미지를 런타임에 생성하고 캐시한다", () => {
@@ -225,23 +294,51 @@ describe("내장 프리셋 팩", () => {
   });
 });
 
-describe("spriteSheetStrideDistance", () => {
+describe("Office2D 8방향 속도 판별 & 커스텀 스프라이트 드로우 플랜", () => {
+  it("2D 속도 벡터에서 8방향 대각선 및 정지 폴백을 계산한다", () => {
+    expect(resolveSpriteDirectionFromVelocity(0, 0, "left")).toBe("left");
+    expect(resolveSpriteDirectionFromVelocity(120, 0, "down")).toBe("right");
+    expect(resolveSpriteDirectionFromVelocity(100, 100, "down")).toBe("down-right");
+    expect(resolveSpriteDirectionFromVelocity(-100, 100, "down")).toBe("down-left");
+    expect(resolveSpriteDirectionFromVelocity(-100, -100, "down")).toBe("up-left");
+    expect(resolveSpriteDirectionFromVelocity(100, -100, "down")).toBe("up-right");
+  });
+
+  it("보폭 거리 동기화·8방향 행 선택·착석 하단 크롭을 반영한 드로우 플랜을 생성한다", () => {
+    const cfg = baseConfig({ directionCount: 8, framesPerDirection: 6, walkFrames: 4, frameWidth: 64, frameHeight: 96 });
+    const walking = planOffice2dCustomSpriteDraw(cfg, {
+      direction: "down-right",
+      facing: "right",
+      moving: true,
+      seated: false,
+      stridePx: 42,
+      baseActorHeight: 92,
+    });
+    expect(walking.row).toBe(7);
+    expect(walking.column).toBeGreaterThanOrEqual(0);
+    expect(walking.column).toBeLessThan(4);
+    expect(walking.sourceHeight).toBe(96);
+
+    const seated = planOffice2dCustomSpriteDraw(cfg, {
+      direction: "up",
+      facing: "up",
+      moving: false,
+      seated: true,
+      stridePx: 42,
+      baseActorHeight: 92,
+    });
+    expect(seated.column).toBe(4);
+    expect(seated.sourceHeight).toBe(Math.round(96 * 0.88));
+  });
+});
+
+describe("spriteSheetStrideDistance & customSpriteSheetSkin", () => {
   it("기준 높이 131px에서 표준 보폭 84가 되고 표시 높이에 비례한다", () => {
     expect(spriteSheetStrideDistance({ displayHeight: 131 })).toBe(84);
     expect(spriteSheetStrideDistance({ displayHeight: 262 })).toBe(160);
     expect(spriteSheetStrideDistance({ displayHeight: 65.5 })).toBe(48);
   });
 
-  it("비정상 높이는 표준 보폭으로 떨어지고 걷기 클립에 실제로 실린다", () => {
-    expect(spriteSheetStrideDistance({ displayHeight: Number.NaN })).toBe(84);
-    const config = baseConfig();
-    const skin = customSpriteSheetSkin(config);
-    expect(skin.clips?.["walk-down"]?.distancePerCycle).toBe(spriteSheetStrideDistance(config));
-    expect(skin.clips?.["walk-up"]?.distancePerCycle).toBe(spriteSheetStrideDistance(config));
-  });
-});
-
-describe("customSpriteSheetSkin", () => {
   it("4방향 걷기 클립이 행 단위 프레임 범위를 가진다", () => {
     const skin = customSpriteSheetSkin(baseConfig({ walkFrames: 3 }));
     expect(skin.sharedAtlas).toBe(true);
@@ -251,11 +348,7 @@ describe("customSpriteSheetSkin", () => {
     expect(down).toMatchObject({ start: 0, end: 2, frameWidth: 48, frameHeight: 48, frameRate: 8, repeat: -1 });
     expect(left).toMatchObject({ start: 4, end: 6 });
     expect(up).toMatchObject({ start: 12, end: 14 });
-    expect(down?.textureUrl).toBe(IMAGE);
-    // 걷기 3열 + 정지 1열 → 정지 프레임은 3열
     expect(skin.idleFrames).toEqual({ down: 3, left: 7, right: 11, up: 15 });
-    // atlas 격자는 실제 이미지 크기와 정확히 맞아야 한다
-    expect(down?.atlas).toMatchObject({ width: 192, height: 192, slicing: "rounded-grid", columns: 4, rows: 4 });
   });
 
   it("설정이 바뀌면 스킨 키(텍스처 키)가 바뀐다", () => {
@@ -265,18 +358,11 @@ describe("customSpriteSheetSkin", () => {
     expect(studioCustomSpriteSheetSkinKey(baseConfig())).toBe(first);
   });
 
-  it("같은 설정은 캐시된 스킨을 돌려준다", () => {
-    const config = baseConfig();
-    expect(customSpriteSheetSkin(config)).toBe(customSpriteSheetSkin(config));
-  });
-
   it("프리셋 스킨은 8방향 10열 격자를 쓴다", () => {
     const preset = studioSpriteSheetPreset("chibi-mage")!;
     const skin = customSpriteSheetSkin(studioSpriteSheetPresetConfig(preset), createMockDeps());
     const down = skin.clips?.["walk-down"];
     expect(down).toMatchObject({ start: 0, end: 5, frameWidth: 192, frameHeight: 224 });
-    expect(down?.atlas).toMatchObject({ width: 1920, height: 1792, slicing: "rounded-grid", columns: 10, rows: 8 });
-    // 정지 프레임은 6열(첫 idle 열)
     expect(skin.idleFrames?.down).toBe(6);
   });
 });

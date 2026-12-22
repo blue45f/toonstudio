@@ -1,0 +1,145 @@
+import type { Office2dVisibleRect } from "./office2d-camera";
+import { office2dRoundRect, paintOffice2dFallbackObject, type Office2dCanvas2D } from "./office2d-procedural-art";
+import type { Office2dDrawable, Office2dPropVisual } from "./office2d-renderer";
+import type { Office2dScene } from "./office2d-scene";
+import { OFFICE2D_SPRITE_SPECS, office2dObjectUrl } from "./office2d-sprite-catalog";
+
+function withAlpha(hex: string, alpha: number): string {
+  const value = Number.parseInt(hex.replace("#", ""), 16);
+  if (!Number.isFinite(value) || hex.length !== 7) return `rgba(255, 255, 255, ${alpha})`;
+  return `rgba(${(value >> 16) & 0xff}, ${(value >> 8) & 0xff}, ${value & 0xff}, ${Math.max(0, alpha)})`;
+}
+
+export function paintOffice2dPortals(
+  ctx: Office2dCanvas2D,
+  scene: Office2dScene,
+  time: number,
+  reducedMotion: boolean,
+): void {
+  for (const portal of scene.portals) {
+    const pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(time * 3) * 0.25;
+    ctx.fillStyle = "rgba(90, 70, 52, 0.85)";
+    office2dRoundRect(ctx, portal.point.x - 48, portal.point.y - 14, 96, 28, 8);
+    ctx.fill();
+    ctx.strokeStyle = `rgba(255, 214, 140, ${pulse})`;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = `rgba(255, 228, 170, ${0.55 + pulse * 0.4})`;
+    for (let index = 0; index < 3; index += 1) {
+      const cx = portal.point.x - 16 + index * 16;
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, portal.point.y - 4);
+      ctx.lineTo(cx, portal.point.y + 3);
+      ctx.lineTo(cx + 5, portal.point.y - 4);
+      ctx.lineTo(cx + 5, portal.point.y - 1);
+      ctx.lineTo(cx, portal.point.y + 6);
+      ctx.lineTo(cx - 5, portal.point.y - 1);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+}
+
+export function paintOffice2dPropVisual(
+  ctx: Office2dCanvas2D,
+  prop: Office2dPropVisual,
+  getImage: (url: string) => Office2dDrawable | null,
+): void {
+  const image = getImage(office2dObjectUrl(prop.sprite));
+  const height = image
+    ? prop.width * (image.height / image.width)
+    : prop.width * OFFICE2D_SPRITE_SPECS[prop.sprite].fallbackAspect;
+  const baseY = prop.y + prop.radius * 0.55;
+  const vx = prop.vx ?? 0;
+  const vy = prop.vy ?? 0;
+  const speed = Math.hypot(vx, vy);
+  if (speed > 95) {
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 248, 230, 0.28)";
+    ctx.lineWidth = Math.min(5, prop.radius * 0.32);
+    ctx.beginPath();
+    ctx.moveTo(prop.x, prop.y);
+    ctx.lineTo(prop.x - vx * 0.065, prop.y - vy * 0.065);
+    ctx.stroke();
+    ctx.restore();
+  }
+  const squash = Math.max(0, Math.min(0.22, prop.impactSquash ?? 0));
+  const scaleX = 1 + squash;
+  const scaleY = 1 / scaleX;
+  const bodyAngle = prop.angle ?? 0;
+  if (prop.rolls) {
+    ctx.save();
+    ctx.translate(prop.x, baseY - height / 2);
+    ctx.scale(scaleX, scaleY);
+    ctx.rotate(prop.spin + bodyAngle);
+    if (image) ctx.drawImage(image, -prop.width / 2, -height / 2, prop.width, height);
+    else {
+      ctx.fillStyle = OFFICE2D_SPRITE_SPECS[prop.sprite].tone;
+      ctx.beginPath();
+      ctx.arc(0, 0, prop.width / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+  const wobble = Math.sin(prop.spin * 3) * 0.03 + Math.sin(bodyAngle) * 0.32;
+  ctx.save();
+  ctx.translate(prop.x, baseY);
+  ctx.scale(scaleX, scaleY);
+  ctx.rotate(wobble);
+  if (image) ctx.drawImage(image, -prop.width / 2, -height, prop.width, height);
+  else paintOffice2dFallbackObject(ctx, 0, 0, prop.width, height, OFFICE2D_SPRITE_SPECS[prop.sprite].tone);
+  ctx.restore();
+}
+
+export function paintOffice2dLighting(
+  ctx: Office2dCanvas2D,
+  scene: Office2dScene,
+  daylight: number,
+  time: number,
+  reducedMotion: boolean,
+  visible: Office2dVisibleRect,
+): void {
+  const night = Math.max(0, Math.min(1, 1 - daylight));
+  if (night > 0.02) {
+    ctx.fillStyle = `rgba(22, 28, 64, ${0.42 * night})`;
+    ctx.fillRect(visible.minX, visible.minY, visible.maxX - visible.minX, visible.maxY - visible.minY);
+  }
+  ctx.globalCompositeOperation = "lighter";
+  for (const light of scene.lights) {
+    if (
+      light.x + light.radius < visible.minX ||
+      light.x - light.radius > visible.maxX ||
+      light.y + light.radius < visible.minY ||
+      light.y - light.radius > visible.maxY
+    ) {
+      continue;
+    }
+    if (light.kind === "window") {
+      const strength = 0.1 * daylight;
+      if (strength < 0.01) continue;
+      const gradient = ctx.createLinearGradient(0, light.y - 60, 0, light.y + light.radius);
+      gradient.addColorStop(0, `rgba(255, 244, 214, ${strength})`);
+      gradient.addColorStop(1, "rgba(255, 244, 214, 0)");
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.moveTo(light.x - 40, light.y - 60);
+      ctx.lineTo(light.x + 40, light.y - 60);
+      ctx.lineTo(light.x + 78, light.y + light.radius);
+      ctx.lineTo(light.x - 26, light.y + light.radius);
+      ctx.closePath();
+      ctx.fill();
+      continue;
+    }
+    const flicker = light.kind === "screen" && !reducedMotion ? 0.92 + Math.sin(time * 7 + light.x) * 0.04 : 1;
+    const strength = (light.kind === "lamp" ? 0.1 + night * 0.22 : 0.06 + night * 0.16) * flicker;
+    const gradient = ctx.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.radius);
+    gradient.addColorStop(0, withAlpha(light.color, strength));
+    gradient.addColorStop(1, withAlpha(light.color, 0));
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(light.x, light.y, light.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = "source-over";
+}

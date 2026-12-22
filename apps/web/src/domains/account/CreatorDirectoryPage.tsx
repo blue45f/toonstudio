@@ -24,6 +24,7 @@ import { buildCreatorProfileShowcase } from "./creator-profile-showcase";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { CoverImage } from "@/shared/components/cover-image";
 import { LoadingState } from "@/shared/components/LoadingState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -606,7 +607,35 @@ export function CreatorDirectoryPage() {
           </ActionableEmptyState>
         ) : (
           <section aria-label={t("검색 결과", "Search results")}>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+            <SurfaceTelemetryAudioHud
+              className="mt-6"
+              testId="creator-directory-telemetry-hud"
+              audioButtonTestId="creator-directory-telemetry-audio-btn"
+              locale={lang.startsWith("ko") ? "ko" : "en"}
+              title={t("공개 창작자 협업 가능 분포", "Public creator availability mix")}
+              summaryBadge={t(`${appliedChips.length}개 조건`, `${appliedChips.length} filters`)}
+              segments={[
+                {
+                  id: "available",
+                  label: t("협업 제안 가능", "Available"),
+                  value: result.items.filter((c) => c.creatorRoleProfile?.collaborationStatus === "available").length,
+                  tone: "good",
+                },
+                {
+                  id: "limited",
+                  label: t("조건부 협업", "Limited"),
+                  value: result.items.filter((c) => c.creatorRoleProfile?.collaborationStatus === "limited").length,
+                  tone: "accent",
+                },
+                {
+                  id: "specialized",
+                  label: t("전문 분야 등록", "With specialties"),
+                  value: result.items.filter((c) => (c.creatorRoleProfile?.specialties?.length ?? 0) > 0).length,
+                  tone: "cool",
+                },
+              ]}
+            />
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-fg">{t(`공개 창작자 ${result.items.length}명${result.nextOffset !== null ? "+" : ""}`, `Public creators: ${result.items.length}${result.nextOffset !== null ? "+" : ""}`)}</h2>
               <p className="text-xs text-fg-3">{t("최신 가입 순 · 공개 프로필 기준", "Newest first · public profiles only")}</p>
             </div>

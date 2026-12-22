@@ -171,3 +171,111 @@ for (const width of [390, 1440]) {
     });
   }
 }
+
+test("Calm 도크 캐릭터 1클릭 진입 · 4방향 크루 피커 · 프로 스프라이트 랩 · 8프레임 다이내믹 스튜디오 실시간 동기화 및 2D 캔버스 인터랙션이 동작한다", async ({ page }) => {
+  test.setTimeout(180_000);
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => {
+    pageErrors.push(error.message);
+  });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await prepareLocalSpace(page);
+  await page.goto("/studio/space", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("virtual-space-stage-root")).toBeVisible({ timeout: 75_000 });
+  await expect(page.locator('[data-office2d-stage="ready"]')).toBeVisible({ timeout: 45_000 });
+
+  // 1) Calm Dock 캐릭터 슬롯 1클릭으로 '꾸미기(build)' 사이드 패널 오픈
+  const calmCharacterBtn = page.locator('[data-calm-slot="character"]');
+  await expect(calmCharacterBtn).toBeVisible();
+  await calmCharacterBtn.click();
+
+  const panel = page.locator(".space-side-panel:visible");
+  const body = panel.locator(':scope > [role="tabpanel"]');
+  await expect(body).toHaveAttribute("data-panel", "build");
+
+  // 2) StudioCrewWalkPicker 4방향 회전 & 직군 필터 검증
+  const walkGrid = body.locator(".crew-walk-picker");
+  await expect(walkGrid).toHaveAttribute("data-facing-row", "0");
+  await body.getByRole("button", { name: "좌측 보행" }).click();
+  await expect(walkGrid).toHaveAttribute("data-facing-row", "1");
+  await body.getByRole("group", { name: "직군 필터" }).getByRole("button", { name: "작화·채색" }).click();
+
+  // 3) 아바타 세부 꾸미기 -> 프로 스프라이트 랩 프리셋·어니언스킨·트레드밀·크로마키/정렬·실시간 적용 검증
+  await body.locator("details.space-avatar-detail > summary").click();
+  const spriteSection = body.getByRole("region", { name: "스프라이트 시트" });
+  await expect(spriteSection).toBeVisible();
+  await spriteSection.getByRole("button", { name: "웹툰 총괄 작가" }).click();
+  await spriteSection.getByTestId("sprite-lab-onion-skin-btn").click();
+  await expect(spriteSection.getByTestId("sprite-lab-onion-skin-btn")).toHaveAttribute("aria-pressed", "true");
+  await spriteSection.getByTestId("sprite-lab-treadmill-plaza-tile").click();
+  await expect(spriteSection.getByRole("img", { name: "스프라이트 애니메이션 미리보기" })).toHaveAttribute(
+    "data-treadmill-surface",
+    "plaza-tile",
+  );
+  await spriteSection.getByTestId("sprite-lab-remove-bg-btn").click();
+  await spriteSection.getByTestId("sprite-lab-stabilize-frames-btn").click();
+  await spriteSection.getByRole("button", { name: "시트 적용하기" }).click();
+  await expect(spriteSection).toContainText("스프라이트 시트를 적용했어요");
+
+  // 참가자(people) 탭 내 카드의 HUD 아바타 프리뷰에도 커스텀 스프라이트 시트 정지 프레임이 즉시 반영되는지 검증
+  await panel.locator('[role="tab"][data-tab="people"]').click();
+  await expect(panel.getByTestId("office2d-custom-sprite-avatar-preview")).toBeVisible();
+  await panel.locator('[role="tab"][data-tab="build"]').click();
+
+  // 4) 8프레임 다이내믹 스프라이트 · VFX 스튜디오 지연 로딩 및 실시간 동기화 검증
+  const dynamicDisclosure = body.getByTestId("space-build-dynamic-sprite-disclosure");
+  await dynamicDisclosure.locator("summary").click();
+  const dynamicWs = dynamicDisclosure.getByTestId("studio-virtual-dynamic-sprite-workspace");
+  await expect(dynamicWs).toBeVisible();
+  await dynamicWs.getByTestId("dynamic-facing-left-btn").click();
+  await expect(dynamicWs.getByTestId("dynamic-facing-left-btn")).toHaveAttribute("aria-pressed", "true");
+  await dynamicWs.getByTestId("dynamic-apply-live-studio-btn").click();
+  await expect(dynamicWs.getByTestId("dynamic-workspace-event-banner")).toContainText("동기화");
+
+  await panel.getByRole("button", { name: "패널 닫기", exact: true }).click();
+  await expect(panel).toHaveCount(0);
+
+  // 5) 2D 캔버스 포인터 호버 · 우클릭 공간 컨텍스트 메뉴 · Q 단축키 · 더블클릭 질주 이동 검증
+  const canvas = page.locator("canvas.studio-office2d__canvas");
+  await expect(canvas).toBeVisible();
+  const box = await canvas.boundingBox();
+  if (!box) throw new Error("2D 캔버스 영역을 찾지 못했어요.");
+  await page.mouse.move(box.x + box.width * 0.52, box.y + box.height * 0.55);
+  await expect(canvas).toHaveAttribute("data-cursor-kind", /^(?:default|pointer)$/u);
+
+  // 우클릭으로 2D 공간 퀵 액션 메뉴 오픈 -> 빠른 감정 리액션 발화 및 닫힘 검증
+  await page.mouse.click(box.x + box.width * 0.54, box.y + box.height * 0.56, { button: "right" });
+  const spatialMenu = page.getByTestId("office2d-spatial-context-menu");
+  await expect(spatialMenu).toBeVisible();
+  await spatialMenu.getByTestId("office2d-spatial-emote-sparkles").click();
+  await expect(spatialMenu).toHaveCount(0);
+
+  // Q 키 단축키로도 공간 메뉴가 열리고 Escape로 닫히는지 검증
+  await canvas.focus();
+  await page.keyboard.press("KeyQ");
+  await expect(spatialMenu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(spatialMenu).toHaveCount(0);
+
+  await page.mouse.dblclick(box.x + box.width * 0.58, box.y + box.height * 0.6);
+
+  const overflowDesktop = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflowDesktop).toBeLessThanOrEqual(2);
+
+  // 6) 모바일(390×844) 뷰포트에서도 공간 메뉴 클램핑 및 가로 오버플로우 2px 이하 검증
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileBox = await canvas.boundingBox();
+  if (mobileBox) {
+    await page.mouse.click(mobileBox.x + mobileBox.width * 0.85, mobileBox.y + mobileBox.height * 0.8, {
+      button: "right",
+    });
+    await expect(spatialMenu).toBeVisible();
+    const overflowMobile = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflowMobile).toBeLessThanOrEqual(2);
+    await page.keyboard.press("Escape");
+    await expect(spatialMenu).toHaveCount(0);
+  }
+
+  expect(pageErrors).toEqual([]);
+});

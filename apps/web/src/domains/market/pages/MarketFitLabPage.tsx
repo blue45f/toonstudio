@@ -34,6 +34,7 @@ import {
   readActiveProjectContext,
   resolveActiveProjectStudioTarget,
 } from "@/domains/creator/public/active-project-context";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { useCampus } from "@/shared/components/spatial-campus/campus-context";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -232,6 +233,18 @@ export function MarketFitLabPage() {
 
       <Container size="wide" className="py-6 sm:py-8">
         <MarketFitVisualSummaryBar counts={counts} isKo={isKo} />
+        <SurfaceTelemetryAudioHud
+          testId="market-fit-telemetry-hud"
+          locale={isKo ? "ko" : "en"}
+          title={t("제작 적합성 판정 분포", "Production fit evaluation mix")}
+          summaryBadge={t(`표시 ${visible.length}/${counts.all}건`, `${visible.length}/${counts.all} shown`)}
+          className="mb-5"
+          segments={[
+            { id: "ready", label: t("조건 일치", "Ready"), value: counts.ready, tone: "good" },
+            { id: "review", label: t("확인 필요", "Needs review"), value: counts.review, tone: "accent" },
+            { id: "blocked", label: t("차단", "Blocked"), value: counts.blocked, tone: counts.blocked > 0 ? "warn" : "muted" },
+          ]}
+        />
 
         <MarketProductionProfileEditor
           profile={profile}

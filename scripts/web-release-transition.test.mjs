@@ -570,3 +570,47 @@ test("동시성 기본값(24)·1..64 클램핑 및 병렬 실행 한도를 지�
     assert.ok(peakInFlight > 6 && peakInFlight <= 64, `expected 6 < peak <= 64, got ${peakInFlight}`);
   } finally { await fixture.close(); }
 });
+
+test("build-meta.json 선전파 뒤 sw.js·사이드카가 일시적으로 이전 배포를 반환하면 재시도 후 수렴하고 제3 buildId는 즉시 실패한다", async () => {
+  const fixture = await createDeployment();
+  try {
+    const options = await capturedTransition(fixture);
+    const sleepCalls = [];
+    let staleSwReads = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/sw.js" || !url.search) return false;
+      staleSwReads += 1;
+      if (staleSwReads > 2) return false;
+      response.writeHead(200, { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+      response.end(fixture.versions.a.get("/sw.js"));
+      return true;
+    };
+    const converged = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [11, 22, 33],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(converged.ok, true, converged.error ?? "");
+    assert.deepEqual(sleepCalls, [11, 22]);
+    assert.ok(converged.checks.every(({ ok }) => ok === true));
+    assert.ok(converged.checks.some((c) => c.path === "/sw.js" && c.mode === "revalidated" && c.ok === true && c.propagationRetries === 2));
+
+    sleepCalls.length = 0;
+    fixture.state.fault = ({ url, response }) => {
+      if (url.pathname !== "/sw.js" || !url.search) return false;
+      response.writeHead(200, { "content-type": "application/javascript; charset=utf-8", "cache-control": "no-cache", "cf-cache-status": "MISS" });
+      response.end(`const manifest = ${JSON.stringify({ buildId: buildFor("c"), criticalUrls: ["/assets/entry-c.js"] })};`);
+      return true;
+    };
+    const thirdBuildFail = await verifyWebReleaseTransition({
+      ...options,
+      preview: false,
+      buildMetaRetryDelaysMs: [11, 22],
+      sleepImpl: async (ms) => { sleepCalls.push(ms); },
+    });
+    assert.equal(thirdBuildFail.ok, false);
+    assert.deepEqual(sleepCalls, []);
+    assert.match(thirdBuildFail.error ?? "", /Service Worker.*buildId/u);
+  } finally { await fixture.close(); }
+});

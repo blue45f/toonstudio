@@ -9,6 +9,7 @@ import type { Title } from "@/shared/lib/types";
 
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { ErrorState } from "@/shared/components/feedback/error-state";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
@@ -16,7 +17,7 @@ import { TitleCard } from "@/shared/components/title-card";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { RandomDie } from "./RandomDie";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { getActiveI18nLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useSearchParams } from "@/shared/navigation/navigation";
 
 interface RandomResponse {
@@ -149,7 +150,19 @@ export function RandomPage() {
           </Link>
         </div>
       ) : title ? (
-        <div key={title.slug} className="random-pick mx-auto mt-6 max-w-sm">
+        <div key={title.slug} className="random-pick mx-auto mt-6 max-w-sm space-y-4">
+          <SurfaceTelemetryAudioHud
+            testId="random-telemetry-hud"
+            audioButtonTestId="random-telemetry-audio-btn"
+            locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
+            title={bt("랜덤 발견 텔레메트리", "Random roll telemetry")}
+            summaryBadge={bt(`주사위 ${face}`, `Die ${face}`)}
+            segments={[
+              { id: "history", label: bt("누적 후보", "Rolled picks"), value: recentPicks.length, tone: "accent" },
+              { id: "genres", label: bt("장르 태그", "Genres"), value: title.genres?.length ?? 0, tone: "good" },
+              { id: "face", label: bt("주사위 눈", "Die value"), value: face, tone: "cool" },
+            ]}
+          />
           <TitleCard title={title} size="md" />
           <Link href={`/title/${title.slug}`} className={buttonClass({ variant: "outline", size: "md", className: "mt-4 min-h-11 w-full justify-center gap-1.5" })}>
             {bt("열기", "Open")}<ArrowRight size={15} aria-hidden="true" />

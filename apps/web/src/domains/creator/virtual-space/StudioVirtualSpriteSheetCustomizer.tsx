@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import type { StudioVirtualAvatarProfile } from "./studio-virtual-space-model";
 import type { StudioSpriteDirection } from "./studio-virtual-space-sprite";
 import {
@@ -9,9 +10,6 @@ import {
   requestMotionState,
   sampleCustomSheetMotionCell,
   STUDIO_EMOTION_KINDS,
-  STUDIO_EMOTION_LABELS,
-  STUDIO_MOTION_KINDS,
-  STUDIO_MOTION_PROFILES,
   type StudioMotionKind,
   type StudioMotionState,
 } from "./studio-virtual-space-character-motion";
@@ -21,80 +19,46 @@ import {
   renderProceduralCharacterPreview,
 } from "./studio-virtual-space-character-procedural";
 import {
+  removeSpriteSheetSolidBackground,
+  runSpriteSheetCanvasPixelTransform,
+  stabilizeSpriteSheetCellAlignment,
+} from "./studio-virtual-space-sprite-pixel-tools";
+import {
+  buildProceduralCharacterSheetConfig,
+  calibrateSpriteSheetFootAnchor,
+  detectHorizontalSpriteStrip,
   guessSpriteSheetGrid,
   readSpriteSheetDataUrl,
   readSpriteSheetDimensions,
   resolveCustomSpriteSheetImage,
   spriteSheetConfigSchema,
+  STUDIO_SPRITE_SHEET_DIRECTIONS_4,
+  STUDIO_SPRITE_SHEET_DIRECTIONS_8,
   STUDIO_SPRITE_SHEET_MAX_FILE_BYTES,
   STUDIO_SPRITE_SHEET_PRESETS,
   studioSpriteSheetPresetConfig,
+  synthesizeFourDirectionSheetFromStrip,
   validateSpriteSheetFile,
   type StudioSpriteSheetConfig,
+  type StudioSpriteSheetGridGuess,
 } from "./studio-virtual-space-sprite-sheet";
+import {
+  drawSpriteLabFullSheetOverlay,
+  drawSpriteLabPreviewFrame,
+  SPRITE_LAB_DIRECTIONS,
+  type SpriteLabPlaybackSpeed,
+  type SpriteLabTreadmillSurface,
+} from "./studio-virtual-sprite-sheet-lab-canvas";
+import {
+  StudioSpriteSheetEmotionPreviewStrip,
+  StudioSpriteSheetGridDimensionsDetails,
+  StudioSpriteSheetUploadAndPresetsSection,
+} from "./StudioVirtualSpriteSheetLabSections";
+import { StudioVirtualSpriteSheetPreviewCard } from "./StudioVirtualSpriteSheetPreviewCard";
 
 /**
- * 커스텀 스프라이트 시트 커스터마이저
- *
- * PNG 업로드(검증·격자 자동 감지·드래그 앤 드롭) + 설정 폼(프레임 수·방향 수·셀 크기·
- * 앵커·프레임레이트) + 실시간 미리보기(8방향 × 14종 모션 애니메이션, 6종 감정 표정) +
- * 내장 프리셋 3종 + 적용/되돌리기. 저장은 부모가 넘긴 onSave로 위임한다.
+ * 프로 스프라이트 랩 (커스텀 스프라이트 시트 워크벤치)
  */
-
-const DIRECTIONS: readonly { readonly key: StudioSpriteDirection; readonly ko: string; readonly en: string }[] = [
-  { key: "down", ko: "아래", en: "Down" },
-  { key: "down-left", ko: "왼쪽 아래", en: "Bottom left" },
-  { key: "left", ko: "왼쪽", en: "Left" },
-  { key: "up-left", ko: "왼쪽 위", en: "Top left" },
-  { key: "up", ko: "위", en: "Up" },
-  { key: "up-right", ko: "오른쪽 위", en: "Top right" },
-  { key: "right", ko: "오른쪽", en: "Right" },
-  { key: "down-right", ko: "오른쪽 아래", en: "Bottom right" },
-];
-
-const chipStyle = (selected: boolean): React.CSSProperties => ({
-  padding: "6px 10px",
-  borderRadius: 999,
-  border: selected ? "2px solid #1a1a22" : "1px solid rgba(0,0,0,0.25)",
-  background: selected ? "#1a1a22" : "#fff",
-  color: selected ? "#fff" : "#1a1a22",
-  cursor: "pointer",
-  fontSize: 12,
-});
-
-const groupStyle: React.CSSProperties = { display: "flex", flexWrap: "wrap", gap: 6, margin: "8px 0" };
-
-const labelStyle: React.CSSProperties = { fontSize: 13, fontWeight: 600, margin: "14px 0 4px", display: "block" };
-
-function NumberField({ label, value, min, max, step, onChange }: {
-  readonly label: string;
-  readonly value: number;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
-  readonly onChange: (value: number) => void;
-}): React.ReactElement {
-  return (
-    <label style={{ display: "inline-flex", flexDirection: "column", gap: 2, fontSize: 12, minWidth: 92 }}>
-      <span style={{ opacity: 0.8 }}>{label}</span>
-      <input
-        type="number"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        onChange={(event) => {
-          const next = Number(event.target.value);
-          if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, next)));
-        }}
-        style={{ padding: "6px 8px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.25)", fontSize: 13 }}
-      />
-    </label>
-  );
-}
-
-const PREVIEW_SIZE = 264;
-
 export function StudioVirtualSpriteSheetCustomizer(props: {
   readonly profile: StudioVirtualAvatarProfile;
   readonly onSave: (profile: StudioVirtualAvatarProfile) => boolean;
@@ -112,6 +76,21 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
   const [dragging, setDragging] = useState(false);
   const [gridInfo, setGridInfo] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [stripCandidate, setStripCandidate] = useState<{
+    readonly dataUrl: string;
+    readonly guess: StudioSpriteSheetGridGuess;
+  } | null>(null);
+
+  const [paused, setPaused] = useState(false);
+  const [lockedColumn, setLockedColumn] = useState<number | null>(null);
+  const [playbackSpeed, setPlaybackSpeed] = useState<SpriteLabPlaybackSpeed>(1);
+  const [onionSkin, setOnionSkin] = useState(false);
+  const [showPivotGuide, setShowPivotGuide] = useState(true);
+  const [treadmillSurface, setTreadmillSurface] = useState<SpriteLabTreadmillSurface>("atelier-wood");
+  const [activeCell, setActiveCell] = useState<{ readonly row: number; readonly column: number }>({
+    row: 0,
+    column: 0,
+  });
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sheetCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -119,13 +98,36 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const motionRef = useRef<StudioMotionState>(createMotionStateMachine("idle", 0));
+  const motionKindRef = useRef<StudioMotionKind>(motionKind);
+  motionKindRef.current = motionKind;
   const directionRef = useRef(direction);
   directionRef.current = direction;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const lockedColumnRef = useRef(lockedColumn);
+  lockedColumnRef.current = lockedColumn;
+  const playbackSpeedRef = useRef(playbackSpeed);
+  playbackSpeedRef.current = playbackSpeed;
+  const onionSkinRef = useRef(onionSkin);
+  onionSkinRef.current = onionSkin;
+  const showPivotGuideRef = useRef(showPivotGuide);
+  showPivotGuideRef.current = showPivotGuide;
+  const treadmillSurfaceRef = useRef<SpriteLabTreadmillSurface>(treadmillSurface);
+  treadmillSurfaceRef.current = treadmillSurface;
+  const activeCellRef = useRef(activeCell);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const pivotDragRef = useRef<{
+    readonly pointerId: number;
+    readonly startX: number;
+    readonly startY: number;
+    readonly baseAnchorX: number;
+    readonly baseAnchorY: number;
+    readonly drawW: number;
+    readonly drawH: number;
+  } | null>(null);
 
   const applied = Boolean(profile.spriteSheet);
 
-  // 프리셋/업로드 이미지 URL 풀기 (프리셋은 동기 프로시저럴 생성).
   useEffect(() => {
     try {
       setImageUrl(resolveCustomSpriteSheetImage({ image: draft.image }));
@@ -134,92 +136,74 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
     }
   }, [draft.image]);
 
-  // 애니메이션 미리보기 루프.
+  const redrawFullSheetOverlay = useCallback((highlightRow: number, highlightCol: number) => {
+    const target = sheetCanvasRef.current;
+    const img = imageRef.current;
+    if (!target || !img) return;
+    drawSpriteLabFullSheetOverlay(target, img, draftRef.current, highlightRow, highlightCol);
+  }, []);
+
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) return undefined;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const reduced = typeof window !== "undefined"
-      && typeof window.matchMedia === "function"
-      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!ctx) return undefined;
+    const reduced =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0;
     const render = (now: number) => {
       const config = draftRef.current;
-      // 단발 모션(점프·인사)이 끝나면 자동으로 대기로 복귀.
+      const scaledNow = now * playbackSpeedRef.current;
       const current = motionRef.current;
-      if (motionOneShotFinished(current, now)) {
-        motionRef.current = requestMotionState(current, "idle", now);
+      if (!pausedRef.current && motionOneShotFinished(current, scaledNow)) {
+        motionRef.current = requestMotionState(current, "idle", scaledNow);
       }
-      const sample = sampleCustomSheetMotionCell(config, motionRef.current, directionRef.current, now, reduced);
-      const img = imageRef.current;
-      ctx.clearRect(0, 0, PREVIEW_SIZE, PREVIEW_SIZE);
-      if (img && img.complete && img.naturalWidth > 0) {
-        const scale = Math.min(200 / config.frameWidth, 200 / config.frameHeight);
-        const dw = config.frameWidth * scale;
-        const dh = config.frameHeight * scale;
-        ctx.save();
-        ctx.translate(PREVIEW_SIZE / 2, PREVIEW_SIZE * 0.74 + sample.bobYPx * scale);
-        ctx.rotate(sample.tiltRad + (sample.rotationDeg * Math.PI) / 180);
-        ctx.scale(1, sample.scaleY);
-        ctx.drawImage(
-          img,
-          sample.column * config.frameWidth,
-          sample.row * config.frameHeight,
-          config.frameWidth,
-          config.frameHeight,
-          -dw * config.anchorX,
-          -dh * config.anchorY,
-          dw,
-          dh,
-        );
-        ctx.restore();
+      const sample = sampleCustomSheetMotionCell(
+        config,
+        motionRef.current,
+        directionRef.current,
+        scaledNow,
+        reduced || pausedRef.current,
+      );
+      const column =
+        lockedColumnRef.current !== null
+          ? Math.max(0, Math.min(config.framesPerDirection - 1, lockedColumnRef.current))
+          : sample.column;
+      const row = sample.row;
+      if (activeCellRef.current.row !== row || activeCellRef.current.column !== column) {
+        activeCellRef.current = { row, column };
+        setActiveCell({ row, column });
       }
+      drawSpriteLabPreviewFrame({
+        ctx,
+        canvas,
+        img: imageRef.current,
+        config,
+        sample,
+        row,
+        column,
+        paused: pausedRef.current,
+        onionSkin: onionSkinRef.current,
+        showPivotGuide: showPivotGuideRef.current,
+        treadmillSurface: treadmillSurfaceRef.current,
+        direction: directionRef.current,
+        motionKind: motionKindRef.current,
+        scaledNowMs: scaledNow,
+      });
       raf = requestAnimationFrame(render);
     };
     raf = requestAnimationFrame(render);
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  // 시트 전체 + 격자 오버레이.
   useEffect(() => {
-    const canvas = sheetCanvasRef.current;
     const url = imageUrl;
-    if (!canvas || !url || typeof Image === "undefined") return;
+    if (!url || typeof Image === "undefined") return undefined;
     const img = new Image();
     imageRef.current = img;
-    img.onload = () => {
-      const target = sheetCanvasRef.current;
-      if (!target) return;
-      const config = draftRef.current;
-      const maxW = 300;
-      const scale = Math.min(1, maxW / img.naturalWidth);
-      target.width = Math.max(1, Math.round(img.naturalWidth * scale));
-      target.height = Math.max(1, Math.round(img.naturalHeight * scale));
-      const ctx = target.getContext("2d");
-      if (!ctx) return;
-      ctx.clearRect(0, 0, target.width, target.height);
-      ctx.drawImage(img, 0, 0, target.width, target.height);
-      // 감지된 셀 격자를 점선으로 표시.
-      ctx.strokeStyle = "rgba(26,26,34,0.55)";
-      ctx.setLineDash([4, 3]);
-      ctx.lineWidth = 1;
-      const cellW = (config.frameWidth * target.width) / img.naturalWidth;
-      const cellH = (config.frameHeight * target.height) / img.naturalHeight;
-      for (let row = 0; row <= config.directionCount; row++) {
-        ctx.beginPath();
-        ctx.moveTo(0, row * cellH);
-        ctx.lineTo(target.width, row * cellH);
-        ctx.stroke();
-      }
-      for (let column = 0; column <= config.framesPerDirection; column++) {
-        ctx.beginPath();
-        ctx.moveTo(column * cellW, 0);
-        ctx.lineTo(column * cellW, target.height);
-        ctx.stroke();
-      }
-      ctx.setLineDash([]);
-    };
+    img.onload = () => redrawFullSheetOverlay(activeCellRef.current.row, activeCellRef.current.column);
     img.onerror = () => {
       imageRef.current = null;
     };
@@ -228,10 +212,20 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
       img.onload = null;
       img.onerror = null;
     };
-    // 격자는 프레임 기하를 읽으므로 기하가 바뀌면 다시 그린다.
-  }, [imageUrl, draft.frameWidth, draft.frameHeight, draft.directionCount, draft.framesPerDirection]);
+  }, [imageUrl, redrawFullSheetOverlay]);
 
-  // 감정 표정 미니 미리보기 (프로시저럴 얼굴 기준).
+  useEffect(() => {
+    redrawFullSheetOverlay(activeCell.row, activeCell.column);
+  }, [
+    activeCell.column,
+    activeCell.row,
+    draft.directionCount,
+    draft.frameHeight,
+    draft.frameWidth,
+    draft.framesPerDirection,
+    redrawFullSheetOverlay,
+  ]);
+
   const emotionPreviews = useMemo(() => {
     try {
       const palette = proceduralPaletteFromAvatarProfile(profile);
@@ -255,14 +249,15 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
     if (!file) return;
     setUploadError(null);
     setStatus(null);
+    setStripCandidate(null);
     const validation = validateSpriteSheetFile(file);
     if (!validation.ok) {
       setUploadError(
         validation.reason === "type"
-          ? bt("PNG 파일만 올릴 수 있어요.", "Only PNG files can be uploaded.")
+          ? bt("PNG 또는 WebP 파일만 올릴 수 있어요.", "Only PNG or WebP files can be uploaded.")
           : bt(
-              `파일이 너무 커요. ${(STUDIO_SPRITE_SHEET_MAX_FILE_BYTES / 1024).toFixed(0)}KB 이하의 PNG를 올려주세요.`,
-              `The file is too large. Please upload a PNG under ${(STUDIO_SPRITE_SHEET_MAX_FILE_BYTES / 1024).toFixed(0)}KB.`,
+              `파일이 너무 커요. ${(STUDIO_SPRITE_SHEET_MAX_FILE_BYTES / 1024).toFixed(0)}KB 이하의 PNG/WebP를 올려주세요.`,
+              `The file is too large. Please upload a PNG or WebP under ${(STUDIO_SPRITE_SHEET_MAX_FILE_BYTES / 1024).toFixed(0)}KB.`,
             ),
       );
       return;
@@ -270,10 +265,21 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
     try {
       const dataUrl = await readSpriteSheetDataUrl(file);
       const { width, height } = await readSpriteSheetDimensions(dataUrl);
-      const guess = guessSpriteSheetGrid(width, height, draft.directionCount);
+      const guess =
+        guessSpriteSheetGrid(width, height, draft.directionCount) ??
+        guessSpriteSheetGrid(width, height, draft.directionCount === 8 ? 4 : 8);
+      const detectedDirections: 4 | 8 =
+        guess && height === guess.frameHeight * 8
+          ? 8
+          : guess && height === guess.frameHeight * 4
+            ? 4
+            : draft.directionCount;
+
       if (guess) {
+        setLockedColumn(null);
         updateDraft({
           image: dataUrl,
+          directionCount: detectedDirections,
           frameWidth: guess.frameWidth,
           frameHeight: guess.frameHeight,
           framesPerDirection: guess.framesPerDirection,
@@ -281,28 +287,195 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
         });
         setGridInfo(
           bt(
-            `격자 자동 감지: ${draft.directionCount}방향 × ${guess.framesPerDirection}프레임 (${guess.frameWidth}×${guess.frameHeight}px)`,
-            `Auto-detected grid: ${draft.directionCount} directions × ${guess.framesPerDirection} frames (${guess.frameWidth}×${guess.frameHeight}px)`,
+            `격자 자동 감지: ${detectedDirections}방향 × ${guess.framesPerDirection}프레임 (${guess.frameWidth}×${guess.frameHeight}px)`,
+            `Auto-detected grid: ${detectedDirections} directions × ${guess.framesPerDirection} frames (${guess.frameWidth}×${guess.frameHeight}px)`,
           ),
         );
       } else {
+        const strip = detectHorizontalSpriteStrip(width, height);
         updateDraft({ image: dataUrl });
-        setGridInfo(
-          bt(
-            `이미지 크기는 ${width}×${height}px예요. 격자를 자동으로 찾지 못했어요. 아래에서 직접 맞춰 주세요.`,
-            `Image is ${width}×${height}px — couldn't auto-detect the grid. Adjust it below.`,
-          ),
-        );
+        if (strip) {
+          setStripCandidate({ dataUrl, guess: strip });
+          setGridInfo(
+            bt(
+              `1행 가로 스트립 감지 (${strip.framesPerDirection}프레임 · ${strip.frameWidth}×${strip.frameHeight}px). 아래 버튼으로 4방향 시트를 자동 합성할 수 있어요.`,
+              `1-row horizontal strip detected (${strip.framesPerDirection} frames · ${strip.frameWidth}×${strip.frameHeight}px). Expand to a 4-direction sheet below.`,
+            ),
+          );
+        } else {
+          setGridInfo(
+            bt(
+              `이미지 크기는 ${width}×${height}px예요. 격자를 자동으로 찾지 못했어요. 아래에서 직접 맞춰 주세요.`,
+              `Image is ${width}×${height}px — couldn't auto-detect the grid. Adjust it below.`,
+            ),
+          );
+        }
       }
     } catch {
-      setUploadError(bt("이미지를 읽지 못했어요. 다른 PNG로 다시 시도해주세요.", "Couldn't read the image. Please try another PNG."));
+      setUploadError(
+        bt("이미지를 읽지 못했어요. 다른 PNG/WebP로 다시 시도해주세요.", "Couldn't read the image. Please try another PNG or WebP."),
+      );
     }
+  };
+
+  const handleSynthesizeStrip = () => {
+    const img = imageRef.current;
+    if (!stripCandidate || !img || !img.complete || img.naturalWidth <= 0) return;
+    try {
+      const { frameWidth, frameHeight, framesPerDirection } = stripCandidate.guess;
+      const synthesizedUrl = synthesizeFourDirectionSheetFromStrip(img, frameWidth, frameHeight, framesPerDirection);
+      setLockedColumn(null);
+      updateDraft({
+        image: synthesizedUrl,
+        directionCount: 4,
+        frameWidth,
+        frameHeight,
+        framesPerDirection,
+        walkFrames: framesPerDirection,
+      });
+      setStripCandidate(null);
+      setGridInfo(
+        bt(
+          `1행 스트립을 4방향 × ${framesPerDirection}프레임 표준 시트로 합성했어요.`,
+          `Synthesized 4 directions × ${framesPerDirection} frames from the horizontal strip.`,
+        ),
+      );
+    } catch {
+      setUploadError(bt("4방향 시트 합성에 실패했어요.", "Could not synthesize a 4-direction sheet."));
+    }
+  };
+
+  const handleAutoCalibrateFootPivot = () => {
+    const img = imageRef.current;
+    if (!img || !img.complete || img.naturalWidth <= 0) {
+      setStatus(bt("시트 이미지를 먼저 불러와 주세요.", "Load a sprite sheet image first."));
+      return;
+    }
+    const probe = document.createElement("canvas");
+    probe.width = img.naturalWidth;
+    probe.height = img.naturalHeight;
+    const ctx = probe.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(img, 0, 0);
+    const pixels = ctx.getImageData(0, 0, probe.width, probe.height);
+    const calibrated = calibrateSpriteSheetFootAnchor(
+      pixels.data,
+      probe.width,
+      probe.height,
+      draft.frameWidth,
+      draft.frameHeight,
+      draft.framesPerDirection,
+    );
+    updateDraft({ anchorX: calibrated.anchorX, anchorY: calibrated.anchorY, offsetX: 0, offsetY: 0 });
+    setStatus(
+      bt(
+        `발끝 피벗 자동 보정 완료 (앵커 X ${calibrated.anchorX}, Y ${calibrated.anchorY})`,
+        `Auto-calibrated foot pivot (Anchor X ${calibrated.anchorX}, Y ${calibrated.anchorY})`,
+      ),
+    );
+  };
+
+  const handleRemoveBackground = () => {
+    const img = imageRef.current;
+    const outcome = img
+      ? runSpriteSheetCanvasPixelTransform(img, (rgba, width, height) =>
+          removeSpriteSheetSolidBackground(rgba, width, height, draft.frameWidth, draft.frameHeight),
+        )
+      : null;
+    if (!outcome) {
+      setStatus(bt("시트 이미지를 먼저 불러와 주세요.", "Load a sprite sheet image first."));
+      return;
+    }
+    if (outcome.removedPixels <= 0) {
+      setStatus(
+        bt(
+          "이미 투명 배경이 적용되어 있어요. 내부 색상은 그대로 보존했어요.",
+          "Background is already transparent. Interior highlights were preserved.",
+        ),
+      );
+      return;
+    }
+    updateDraft({ image: outcome.dataUrl });
+    setStatus(
+      bt(
+        `외곽 배경색(${outcome.detectedHex ?? "단색"}) ${outcome.removedPixels.toLocaleString()}px을 투명화했어요.`,
+        `Removed ${outcome.removedPixels.toLocaleString()}px of ${outcome.detectedHex ?? "solid"} background.`,
+      ),
+    );
+  };
+
+  const handleStabilizeFrames = () => {
+    const img = imageRef.current;
+    const outcome = img
+      ? runSpriteSheetCanvasPixelTransform(img, (rgba, width, height) =>
+          stabilizeSpriteSheetCellAlignment(
+            rgba,
+            width,
+            height,
+            draft.frameWidth,
+            draft.frameHeight,
+            draft.directionCount,
+            draft.framesPerDirection,
+          ),
+        )
+      : null;
+    if (!outcome) {
+      setStatus(bt("시트 이미지를 먼저 불러와 주세요.", "Load a sprite sheet image first."));
+      return;
+    }
+    if (outcome.adjustedCells <= 0) {
+      setStatus(
+        bt(
+          "모든 프레임의 수평 중심과 발끝 접지선이 이미 균일하게 정렬되어 있어요.",
+          "All frame centroids and foot baselines are already aligned.",
+        ),
+      );
+      return;
+    }
+    updateDraft({ image: outcome.dataUrl });
+    setStatus(
+      bt(
+        `${outcome.adjustedCells}개 프레임의 무게중심·접지선을 정렬했어요 (최대 보정 X ${outcome.maxShiftX}px · Y ${outcome.maxShiftY}px).`,
+        `Stabilized ${outcome.adjustedCells} frames (max shift X ${outcome.maxShiftX}px · Y ${outcome.maxShiftY}px).`,
+      ),
+    );
+  };
+
+  const handleBakeCurrentAvatar = () => {
+    try {
+      const palette = proceduralPaletteFromAvatarProfile(profile);
+      const parts = proceduralPartsFromAvatarProfile(profile);
+      const baked = buildProceduralCharacterSheetConfig(palette, parts);
+      setDraft(baked);
+      setLockedColumn(null);
+      setStripCandidate(null);
+      setUploadError(null);
+      setGridInfo(
+        bt(
+          `현재 아바타 파츠를 8방향 × ${baked.framesPerDirection}프레임 시트로 구웠어요.`,
+          `Baked current avatar parts into an 8-direction × ${baked.framesPerDirection}-frame sheet.`,
+        ),
+      );
+      setStatus(null);
+    } catch {
+      setStatus(bt("아바타 시트를 생성하지 못했어요.", "Could not bake avatar sprite sheet."));
+    }
+  };
+
+  const handleDownloadSheetPng = () => {
+    if (!imageUrl || typeof document === "undefined") return;
+    const link = document.createElement("a");
+    link.href = imageUrl;
+    link.download = "toonstudio-sprite-sheet.png";
+    link.click();
   };
 
   const applyPreset = (presetKey: string) => {
     const preset = STUDIO_SPRITE_SHEET_PRESETS.find((item) => item.key === presetKey);
     if (!preset) return;
     setDraft(studioSpriteSheetPresetConfig(preset));
+    setLockedColumn(null);
+    setStripCandidate(null);
     setGridInfo(null);
     setUploadError(null);
     setStatus(null);
@@ -335,223 +508,223 @@ export function StudioVirtualSpriteSheetCustomizer(props: {
 
   const requestMotion = (kind: StudioMotionKind, now: number) => {
     setMotionKind(kind);
-    motionRef.current = requestMotionState(motionRef.current, kind, now);
+    setLockedColumn(null);
+    setPaused(false);
+    motionRef.current = requestMotionState(motionRef.current, kind, now * playbackSpeed);
+  };
+
+  const stepFrame = (delta: -1 | 1) => {
+    const total = Math.max(1, draft.framesPerDirection);
+    const currentCol = lockedColumn ?? activeCell.column;
+    const nextCol = (currentCol + delta + total) % total;
+    setPaused(true);
+    setLockedColumn(nextCol);
+  };
+
+  const handleTransportKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      stepFrame(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      stepFrame(1);
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      const idx = SPRITE_LAB_DIRECTIONS.findIndex((item) => item.key === direction);
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      const next = SPRITE_LAB_DIRECTIONS[(idx + step + SPRITE_LAB_DIRECTIONS.length) % SPRITE_LAB_DIRECTIONS.length];
+      if (next) setDirection(next.key);
+    }
+  };
+
+  const handleSheetCanvasClick = (event: React.MouseEvent<HTMLCanvasElement>) => {
+    const canvas = sheetCanvasRef.current;
+    if (!canvas || canvas.width <= 0 || canvas.height <= 0) return;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const ratioX = (event.clientX - rect.left) / rect.width;
+    const ratioY = (event.clientY - rect.top) / rect.height;
+    const col = Math.max(0, Math.min(draft.framesPerDirection - 1, Math.floor(ratioX * draft.framesPerDirection)));
+    const row = Math.max(0, Math.min(draft.directionCount - 1, Math.floor(ratioY * draft.directionCount)));
+    const nextDirection =
+      draft.directionCount === 4
+        ? (STUDIO_SPRITE_SHEET_DIRECTIONS_4[row] ?? "down")
+        : (STUDIO_SPRITE_SHEET_DIRECTIONS_8[row] ?? "down");
+    setDirection(nextDirection);
+    setPaused(true);
+    setLockedColumn(col);
+  };
+
+  const handlePreviewPointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!showPivotGuide || event.button !== 0) return;
+    const scale = Math.min(196 / draft.frameWidth, 196 / draft.frameHeight);
+    pivotDragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      baseAnchorX: draft.anchorX,
+      baseAnchorY: draft.anchorY,
+      drawW: Math.max(16, draft.frameWidth * scale),
+      drawH: Math.max(16, draft.frameHeight * scale),
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const handlePreviewPointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    const drag = pivotDragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    const nextAnchorX = Number(Math.max(0, Math.min(1, drag.baseAnchorX - dx / drag.drawW)).toFixed(3));
+    const nextAnchorY = Number(Math.max(0, Math.min(1, drag.baseAnchorY - dy / drag.drawH)).toFixed(3));
+    updateDraft({ anchorX: nextAnchorX, anchorY: nextAnchorY });
+  };
+
+  const handlePreviewPointerUp = (event: React.PointerEvent<HTMLCanvasElement>) => {
+    if (pivotDragRef.current?.pointerId === event.pointerId) {
+      pivotDragRef.current = null;
+      try {
+        event.currentTarget.releasePointerCapture?.(event.pointerId);
+      } catch {
+        // 포인터 캡처 해제 무시
+      }
+    }
   };
 
   return (
-    <section aria-label={bt("스프라이트 시트", "Sprite sheet")} style={{ marginTop: 20, borderTop: "1px solid rgba(0,0,0,0.12)", paddingTop: 16 }}>
-      <h3 style={{ fontSize: 15, margin: "0 0 4px" }}>{bt("커스텀 스프라이트 시트", "Custom sprite sheet")}</h3>
-      <p style={{ fontSize: 12.5, opacity: 0.75, margin: "0 0 8px" }}>
-        {bt(
-          "PNG 시트를 올리면 내 아바타가 그 캐릭터로 바뀌어요. 방향별 행(4/8방향)과 프레임 열을 맞춰주세요.",
-          "Upload a PNG sheet to turn your avatar into that character. Match the direction rows (4/8) and frame columns.",
-        )}
-      </p>
-      {applied ? (
-        <p style={{ fontSize: 12.5, color: "#1a7a3a", margin: "0 0 8px" }}>
-          {bt("적용 중: 커스텀 스프라이트 시트", "Active: custom sprite sheet")}
-        </p>
-      ) : (
-        <p style={{ fontSize: 12.5, opacity: 0.7, margin: "0 0 8px" }}>
-          {bt("현재는 기본 캐릭터를 사용 중이에요.", "Currently using the default character.")}
-        </p>
-      )}
-
-      {/* 업로드 */}
-      <span id="sprite-sheet-upload-label" style={labelStyle}>{bt("PNG 업로드", "Upload PNG")}</span>
-      <div
-        role="button"
-        tabIndex={0}
-        aria-labelledby="sprite-sheet-upload-label"
-        onClick={() => fileInputRef.current?.click()}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") fileInputRef.current?.click();
-        }}
-        onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => { event.preventDefault(); setDragging(false); void handleFiles(event.dataTransfer.files); }}
-        style={{
-          border: `2px dashed ${dragging ? "#1a1a22" : "rgba(0,0,0,0.3)"}`,
-          borderRadius: 12,
-          padding: "18px 12px",
-          textAlign: "center",
-          cursor: "pointer",
-          background: dragging ? "rgba(0,0,0,0.04)" : undefined,
-          fontSize: 13,
-        }}
-      >
-        {bt("클릭하거나 PNG 파일을 끌어다 놓으세요 (768KB 이하)", "Click or drag a PNG here (under 768KB)")}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/png"
-          style={{ display: "none" }}
-          onChange={(event) => { void handleFiles(event.target.files); event.target.value = ""; }}
-          aria-label={bt("스프라이트 시트 PNG 선택", "Choose sprite sheet PNG")}
-        />
-      </div>
-      {uploadError && (
-        <p role="alert" style={{ fontSize: 12.5, color: "#b3261e", margin: "6px 0 0" }}>{uploadError}</p>
-      )}
-      {gridInfo && <p style={{ fontSize: 12.5, color: "#1a5fb4", margin: "6px 0 0" }}>{gridInfo}</p>}
-
-      {/* 프리셋 */}
-      <span style={labelStyle}>{bt("내장 프리셋", "Built-in presets")}</span>
-      <div style={groupStyle} role="group" aria-label={bt("프리셋", "Presets")}>
-        {STUDIO_SPRITE_SHEET_PRESETS.map((preset) => (
-          <button
-            key={preset.key}
-            type="button"
-            aria-pressed={draft.image === `preset:${preset.key}`}
-            onClick={() => applyPreset(preset.key)}
-            style={chipStyle(draft.image === `preset:${preset.key}`)}
-          >
-            {bt(preset.labelKo, preset.labelEn)}
-          </button>
-        ))}
-      </div>
-
-      {/* 설정 폼 */}
-      <span style={labelStyle}>{bt("시트 설정", "Sheet settings")}</span>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "flex-end" }}>
-        <label style={{ display: "inline-flex", flexDirection: "column", gap: 2, fontSize: 12 }}>
-          <span style={{ opacity: 0.8 }}>{bt("방향 수", "Directions")}</span>
-          <select
-            value={draft.directionCount}
-            onChange={(event) => updateDraft({ directionCount: Number(event.target.value) === 8 ? 8 : 4 })}
-            style={{ padding: "6px 8px", borderRadius: 8, border: "1px solid rgba(0,0,0,0.25)", fontSize: 13 }}
-          >
-            <option value={4}>{bt("4방향", "4 directions")}</option>
-            <option value={8}>{bt("8방향", "8 directions")}</option>
-          </select>
-        </label>
-        <NumberField label={bt("방향당 프레임", "Frames / direction")} value={draft.framesPerDirection} min={1} max={16} step={1}
-          onChange={(value) => updateDraft({ framesPerDirection: Math.round(value) })} />
-        <NumberField label={bt("셀 너비(px)", "Cell width (px)")} value={draft.frameWidth} min={8} max={1024} step={1}
-          onChange={(value) => updateDraft({ frameWidth: Math.round(value) })} />
-        <NumberField label={bt("셀 높이(px)", "Cell height (px)")} value={draft.frameHeight} min={8} max={1024} step={1}
-          onChange={(value) => updateDraft({ frameHeight: Math.round(value) })} />
-        <NumberField label={bt("걷기 프레임", "Walk frames")} value={draft.walkFrames ?? draft.framesPerDirection} min={1} max={draft.framesPerDirection} step={1}
-          onChange={(value) => updateDraft({ walkFrames: Math.round(value) })} />
-        <NumberField label={bt("프레임레이트", "Frame rate")} value={draft.frameRate} min={1} max={30} step={1}
-          onChange={(value) => updateDraft({ frameRate: Math.round(value) })} />
-        <NumberField label={bt("표시 높이(px)", "Display height (px)")} value={draft.displayHeight} min={48} max={256} step={1}
-          onChange={(value) => updateDraft({ displayHeight: Math.round(value) })} />
-        <NumberField label={bt("앵커 X", "Anchor X")} value={draft.anchorX} min={0} max={1} step={0.05}
-          onChange={(value) => updateDraft({ anchorX: value })} />
-        <NumberField label={bt("앵커 Y", "Anchor Y")} value={draft.anchorY} min={0} max={1} step={0.05}
-          onChange={(value) => updateDraft({ anchorY: value })} />
-        <NumberField label={bt("오프셋 X", "Offset X")} value={draft.offsetX} min={-64} max={64} step={1}
-          onChange={(value) => updateDraft({ offsetX: Math.round(value) })} />
-        <NumberField label={bt("오프셋 Y", "Offset Y")} value={draft.offsetY} min={-64} max={64} step={1}
-          onChange={(value) => updateDraft({ offsetY: Math.round(value) })} />
-      </div>
-
-      {/* 미리보기 */}
-      <span style={labelStyle}>{bt("실시간 미리보기", "Live preview")}</span>
-      <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-start" }}>
-        <div style={{ textAlign: "center" }}>
-          <canvas
-            ref={canvasRef}
-            width={PREVIEW_SIZE}
-            height={PREVIEW_SIZE}
-            role="img"
-            aria-label={bt("스프라이트 애니메이션 미리보기", "Sprite animation preview")}
-            style={{ border: "1px solid rgba(0,0,0,0.15)", borderRadius: 12, background: "rgba(0,0,0,0.03)" }}
-          />
-          <p style={{ fontSize: 12, opacity: 0.7, margin: "4px 0 0" }}>
-            {bt(STUDIO_MOTION_PROFILES[motionKind].labelKo, STUDIO_MOTION_PROFILES[motionKind].labelEn)}
-            {" · "}
-            {bt(DIRECTIONS.find((item) => item.key === direction)?.ko ?? "", DIRECTIONS.find((item) => item.key === direction)?.en ?? "")}
+    <section
+      aria-label={bt("스프라이트 시트", "Sprite sheet")}
+      className="mt-5 space-y-4 border-t border-line/70 pt-4 text-fg [word-break:keep-all]"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-bold text-fg">
+            {bt("프로 스프라이트 랩 · 커스텀 시트", "Pro Sprite Lab · Custom Sheet")}
+          </h3>
+          <p className="mt-0.5 text-xs text-fg-2">
+            {bt(
+              "PNG·WebP 시트나 1행 보행 스트립을 올리면 2D 가상 스튜디오 내 캐릭터에 실시간 반영돼요.",
+              "Upload a PNG/WebP sheet or 1-row walk strip to render live in the 2D virtual studio.",
+            )}
           </p>
         </div>
-        <div>
-          <span style={{ fontSize: 12, fontWeight: 600 }}>{bt("방향", "Direction")}</span>
-          <div style={groupStyle} role="group" aria-label={bt("방향", "Direction")}>
-            {DIRECTIONS.map((item) => (
-              <button key={item.key} type="button" aria-pressed={direction === item.key}
-                onClick={() => setDirection(item.key)} style={chipStyle(direction === item.key)}>
-                {bt(item.ko, item.en)}
-              </button>
-            ))}
-          </div>
-          <span style={{ fontSize: 12, fontWeight: 600 }}>{bt("모션", "Motion")}</span>
-          <div style={{ ...groupStyle, maxWidth: 320 }} role="group" aria-label={bt("모션", "Motion")}>
-            {STUDIO_MOTION_KINDS.map((kind) => (
-              <button key={kind} type="button" aria-pressed={motionKind === kind}
-                onClick={() => requestMotion(kind, typeof performance !== "undefined" ? performance.now() : Date.now())} style={chipStyle(motionKind === kind)}>
-                {bt(STUDIO_MOTION_PROFILES[kind].labelKo, STUDIO_MOTION_PROFILES[kind].labelEn)}
-              </button>
-            ))}
-          </div>
-        </div>
+        <span
+          className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${
+            applied ? "border-good bg-raised text-good" : "border-line bg-panel text-fg-2"
+          }`}
+        >
+          {applied
+            ? bt("적용 중: 커스텀 스프라이트 시트", "Active: custom sprite sheet")
+            : bt("현재는 기본 캐릭터를 사용 중이에요.", "Currently using the default character.")}
+        </span>
       </div>
 
-      {/* 시트 전체 + 격자 */}
-      {imageUrl && (
-        <div style={{ marginTop: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 600 }}>{bt("시트 전체 (격자 확인)", "Full sheet (grid check)")}</span>
-          <div>
-            <canvas ref={sheetCanvasRef} role="img" aria-label={bt("스프라이트 시트 격자", "Sprite sheet grid")}
-              style={{ border: "1px solid rgba(0,0,0,0.15)", borderRadius: 8, marginTop: 4, maxWidth: "100%" }} />
+      <StudioSpriteSheetUploadAndPresetsSection
+        draftImage={draft.image}
+        imageUrl={imageUrl}
+        dragging={dragging}
+        uploadError={uploadError}
+        gridInfo={gridInfo}
+        stripCandidate={stripCandidate}
+        fileInputRef={fileInputRef}
+        onSetDragging={setDragging}
+        onFiles={(files) => {
+          void handleFiles(files);
+        }}
+        onBakeAvatar={handleBakeCurrentAvatar}
+        onAutoCalibrate={handleAutoCalibrateFootPivot}
+        onRemoveBackground={handleRemoveBackground}
+        onStabilizeFrames={handleStabilizeFrames}
+        onDownloadPng={handleDownloadSheetPng}
+        onSynthesizeStrip={handleSynthesizeStrip}
+        onApplyPreset={applyPreset}
+      />
+
+      <StudioVirtualSpriteSheetPreviewCard
+        canvasRef={canvasRef}
+        draft={draft}
+        activeCell={activeCell}
+        motionKind={motionKind}
+        direction={direction}
+        paused={paused}
+        lockedColumn={lockedColumn}
+        playbackSpeed={playbackSpeed}
+        onionSkin={onionSkin}
+        showPivotGuide={showPivotGuide}
+        treadmillSurface={treadmillSurface}
+        onPreviewPointerDown={handlePreviewPointerDown}
+        onPreviewPointerMove={handlePreviewPointerMove}
+        onPreviewPointerUp={handlePreviewPointerUp}
+        onTransportKeyDown={handleTransportKeyDown}
+        onStepFrame={stepFrame}
+        onTogglePlay={() => {
+          if (paused) {
+            setPaused(false);
+            setLockedColumn(null);
+          } else {
+            setPaused(true);
+            setLockedColumn(activeCell.column);
+          }
+        }}
+        onToggleOnionSkin={() => setOnionSkin((prev) => !prev)}
+        onTogglePivotGuide={() => setShowPivotGuide((prev) => !prev)}
+        onScrubFrame={(frameIndex) => {
+          setPaused(true);
+          setLockedColumn(frameIndex);
+        }}
+        onSelectPlaybackSpeed={setPlaybackSpeed}
+        onSelectTreadmillSurface={setTreadmillSurface}
+        onSelectDirection={setDirection}
+        onRequestMotion={(kind) =>
+          requestMotion(kind, typeof performance !== "undefined" ? performance.now() : Date.now())
+        }
+      />
+
+      {imageUrl ? (
+        <div className="space-y-1.5">
+          <span className="block text-xs font-semibold text-fg">
+            {bt("시트 전체 · 셀 클릭 시 해당 방향·프레임으로 즉시 이동", "Full sheet · Click any cell to inspect that frame")}
+          </span>
+          <div className="overflow-x-auto rounded-xl bg-panel p-2">
+            <canvas
+              ref={sheetCanvasRef}
+              role="img"
+              aria-label={bt("스프라이트 시트 격자", "Sprite sheet grid")}
+              onClick={handleSheetCanvasClick}
+              className="max-w-full cursor-crosshair rounded-lg border border-line bg-card"
+            />
           </div>
         </div>
-      )}
+      ) : null}
 
-      {/* 감정 표정 */}
-      <span style={labelStyle}>{bt("감정 표정 미리보기", "Emotion preview")}</span>
-      <p style={{ fontSize: 12, opacity: 0.7, margin: "0 0 6px" }}>
-        {bt("이모트·상태에 따라 바뀌는 얼굴 표정이에요 (프로시저럴 캐릭터 기준).", "Face expressions that change with emotes and status (procedural character).")}
-      </p>
-      <div style={groupStyle} role="group" aria-label={bt("감정", "Emotion")}>
-        {emotionPreviews.map((item) => (
-          <figure
-            key={item.emotion}
-            style={{
-              ...chipStyle(false),
-              margin: 0,
-              padding: 4,
-              display: "inline-flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: 2,
-            }}
-          >
-            <img src={item.url} alt={bt(STUDIO_EMOTION_LABELS[item.emotion].ko, STUDIO_EMOTION_LABELS[item.emotion].en)}
-              width={48} height={56} style={{ imageRendering: "pixelated" }} />
-            <figcaption>{bt(STUDIO_EMOTION_LABELS[item.emotion].ko, STUDIO_EMOTION_LABELS[item.emotion].en)}</figcaption>
-          </figure>
-        ))}
-      </div>
+      <StudioSpriteSheetGridDimensionsDetails draft={draft} onUpdateDraft={updateDraft} />
+      <StudioSpriteSheetEmotionPreviewStrip previews={emotionPreviews} />
 
-      {/* 적용/되돌리기 */}
-      <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
+      <div className="flex flex-wrap gap-2 pt-1">
         <button
           type="button"
           onClick={applySheet}
-          style={{
-            padding: "10px 18px", borderRadius: 10, border: "none", background: "#1a1a22", color: "#fff",
-            fontSize: 14, fontWeight: 600, cursor: "pointer",
-          }}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-accent bg-accent px-4 py-2 text-sm font-bold text-on-accent shadow-xs transition-opacity hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {bt("시트 적용하기", "Apply sheet")}
         </button>
-        {applied && (
+        {applied ? (
           <button
             type="button"
             onClick={clearSheet}
-            style={{
-              padding: "10px 18px", borderRadius: 10, border: "1px solid rgba(0,0,0,0.3)", background: "#fff",
-              fontSize: 14, cursor: "pointer",
-            }}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-card px-4 py-2 text-sm font-semibold text-fg transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {bt("되돌리기 (기본 캐릭터)", "Revert to default")}
           </button>
-        )}
+        ) : null}
       </div>
-      {status && (
-        <p role="status" style={{ fontSize: 13, margin: "8px 0 0", color: "#1a5fb4" }}>{status}</p>
-      )}
+
+      {status ? (
+        <p role="status" className="text-xs font-semibold text-accent">
+          {status}
+        </p>
+      ) : null}
     </section>
   );
 }

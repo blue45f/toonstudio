@@ -22,6 +22,7 @@ import {
 } from "./ir-pitch-data";
 
 import Link from "@/shared/navigation/router-link";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
 import { IntroSectionHeading } from "@/domains/marketing/public/intro-primitives";
@@ -121,28 +122,12 @@ export function IrPitchPage() {
       if (event.key === "Tab") {
         const dialog = overlayRef.current;
         if (!dialog) return;
-        const focusables = Array.from(
-          dialog.querySelectorAll<HTMLElement>(
-            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), video[controls], [tabindex]:not([tabindex="-1"])',
-          ),
-        ).filter((el) => !el.hasAttribute("disabled") && el.getClientRects().length > 0);
-        if (focusables.length === 0) {
-          event.preventDefault();
-          dialog.focus();
-          return;
-        }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
+        const focusables = Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), video[controls], [tabindex]:not([tabindex="-1"])')).filter((el) => !el.hasAttribute("disabled") && el.getClientRects().length > 0);
+        if (focusables.length === 0) { event.preventDefault(); dialog.focus(); return; }
+        const first = focusables[0], last = focusables[focusables.length - 1];
         const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        if (event.shiftKey) {
-          if (!active || !dialog.contains(active) || active === first) {
-            event.preventDefault();
-            last.focus();
-          }
-        } else if (!active || !dialog.contains(active) || active === last) {
-          event.preventDefault();
-          first.focus();
-        }
+        if (event.shiftKey && (!active || !dialog.contains(active) || active === first)) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && (!active || !dialog.contains(active) || active === last)) { event.preventDefault(); first.focus(); }
         return;
       }
       if (event.key === "Escape") { event.preventDefault(); closePresentation(); }
@@ -383,25 +368,20 @@ export function IrPitchPage() {
           <IrDecisionProofStage />
           <IrVerifiedSnapshotStrip surface="site" lang={activeLang} />
           {renderWaveMilestones(bi("2026-11-25 소스·예제 기록과 남은 검증", "Source examples and verification still required (2026-11-25)"))}
+          <SurfaceTelemetryAudioHud
+            testId="ir-pitch-telemetry-hud"
+            locale={activeLang}
+            title={bi("IR 핵심 역량·수익모델·검증목표 분포", "IR capabilities, business tiers & validation goals")}
+            summaryBadge={bi(`${IR_DECK_SLIDE_COUNT}씬 덱 기준`, `${IR_DECK_SLIDE_COUNT}-slide deck`)}
+            segments={[
+              { id: "capabilities", label: bi("제품 역량", "Capabilities"), value: CAPABILITIES.length, tone: "good" },
+              { id: "bm", label: bi("수익 등급", "Pricing tiers"), value: BUSINESS_MODEL.length, tone: "accent" },
+              { id: "goals", label: bi("검증 목표", "Validation goals"), value: VALIDATION_GOALS.length, tone: "cool" },
+            ]}
+          />
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="ir-pitch-copy-link"
-              onClick={() => void copyIrBriefLink()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              {copiedIrLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-              {copiedIrLink ? bi("IR 주소 복사됨", "IR link copied") : bi("IR 주소 복사", "Copy IR link")}
-            </button>
-            <button
-              type="button"
-              data-testid="ir-pitch-export-csv"
-              onClick={exportIrSummaryCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-            >
-              <Download size={14} aria-hidden="true" />
-              {bi("IR 핵심지표 CSV", "Export IR metrics CSV")}
-            </button>
+            <button type="button" data-testid="ir-pitch-copy-link" onClick={() => void copyIrBriefLink()} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg">{copiedIrLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}{copiedIrLink ? bi("IR 주소 복사됨", "IR link copied") : bi("IR 주소 복사", "Copy IR link")}</button>
+            <button type="button" data-testid="ir-pitch-export-csv" onClick={exportIrSummaryCsv} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"><Download size={14} aria-hidden="true" />{bi("IR 핵심지표 CSV", "Export IR metrics CSV")}</button>
           </div>
         </div>
       ) : null}

@@ -29,7 +29,7 @@ afterEach(cleanup);
 describe("tags page progressive directory", () => {
   it("renders a bounded initial set and expands on demand", () => {
     render(<MemoryRouter initialEntries={["/tags"]}><TagsPage /></MemoryRouter>);
-    expect(screen.getByRole("navigation", { name: "작품 탐색 · 큐레이션" })).toBeDefined();
+    expect(screen.getByRole("navigation", { name: /작품 탐색/u })).toBeDefined();
     const tagList = screen.getByRole("list", { name: "태그 목록" });
     expect(within(tagList).getAllByRole("link")).toHaveLength(24);
     expect(screen.getByRole("status").textContent).toContain("130개 태그 중 24개 표시");

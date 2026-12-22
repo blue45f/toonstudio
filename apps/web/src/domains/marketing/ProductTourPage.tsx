@@ -18,6 +18,7 @@ import { useMemo, useRef, useState, type MouseEvent } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { useDocumentTitle, useJsonLd, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 import { useI18n } from "@/shared/lib/i18n";
@@ -201,6 +202,18 @@ export function ProductTourPage() {
         <div className="product-tour__more-head">
           <h2 id="product-tour-features-title" className="mk-h2">{copy.featuresTitle}</h2>
         </div>
+        <SurfaceTelemetryAudioHud
+          testId="product-tour-telemetry-hud"
+          locale={isKo ? "ko" : "en"}
+          title={bi("제품 투어 챕터·직군 구성", "Product tour chapters & role tracks")}
+          summaryBadge={bi(`챕터 ${visibleChapters.length}/${PRODUCT_TOUR.chapters.length}`, `${visibleChapters.length}/${PRODUCT_TOUR.chapters.length} chapters`)}
+          className="mt-3"
+          segments={[
+            { id: "capture", label: bi("실제 캡처", "Captures"), value: visibleChapters.filter((c) => c.visual === "capture").length, tone: "good" },
+            { id: "concept", label: bi("개념 도해", "Concepts"), value: visibleChapters.filter((c) => c.visual === "concept").length, tone: "accent" },
+            { id: "roles", label: bi("직군 동선", "Role tracks"), value: PRODUCT_ROLES.length, tone: "cool" },
+          ]}
+        />
         <IntroTabs
           tabs={moreTabs}
           fallback="chapters"
