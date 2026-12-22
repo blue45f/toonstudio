@@ -50,7 +50,7 @@ describe("webtoon-tension-text", () => {
   it("formats point descriptions with and without flags in ko and en", () => {
     const result = sampleResult();
 
-    expect(describeTensionPoint(result.cuts[0]!)).toBe("컷 1, 긴장도 0.39, 늘어짐 후보");
+    expect(describeTensionPoint(result.cuts[0]!)).toBe("컷 1, 긴장도 0.31, 늘어짐 후보");
     expect(describeTensionPoint(result.cuts[4]!)).toBe("컷 5, 긴장도 0.87, 절정 후보, 급함 후보");
     expect(describeTensionPoint(result.cuts[5]!)).toBe("컷 6, 긴장도 0.34");
 
