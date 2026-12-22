@@ -1,5 +1,5 @@
 /**
- * 페이지 진입 인트로 유틸 — PageIntro.tsx(컴포넌트 전용)와 분리된 모듈.
+ * 페이지 진입 연출 유틸: PageIntro.tsx(컴포넌트 전용)와 분리된 모듈.
  * react-refresh/only-export-components 규칙을 지키기 위해 상수·함수는 여기에 둔다.
  */
 import type { CSSProperties } from "react";
@@ -12,8 +12,8 @@ export type PageIntroVariant =
   | "promote"
   | "default";
 
-/** 인트로 재생 시간(ms). 베일 페이드아웃 200ms 포함해 첫 클릭을 가로막지 않도록 짧게 끝낸다. */
-export const PAGE_INTRO_DURATION_MS = 420;
+/** 본문이 차례로 떠오르는 시간(ms). 첫 화면을 읽는 데 걸리지 않게 짧게 끝낸다. */
+export const PAGE_INTRO_DURATION_MS = 620;
 
 const SESSION_KEY_PREFIX = "ts-page-intro:v1:";
 

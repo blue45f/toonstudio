@@ -143,14 +143,14 @@ export function DiscoverHubPage() {
       <div className="discover-hub-hero" data-searching={localMatches ? "true" : undefined}>
         <header className="discover-hub-header discover-hub-bar" aria-labelledby="discover-title">
           <h1 id="discover-title" className="discover-hub-title">{bt("작품 찾기", "Discover")}</h1>
-          <form onSubmit={submit} role="search" className="discover-hub-search-form"
-            data-open={query ? "true" : undefined}>
+          <form onSubmit={submit} role="search" className="discover-hub-search-form">
             <label className="discover-hub-search-field">
               <span className="sr-only">{searchLabel}</span>
               <input
                 ref={searchInputRef}
                 type="search"
                 aria-label={searchLabel}
+                placeholder={bt("작품명·작가·태그", "Title, creator or tag")}
                 value={query}
                 onCompositionStart={() => {
                   isComposingRef.current = true;

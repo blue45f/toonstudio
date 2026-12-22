@@ -186,8 +186,8 @@ test("Local My work resumes the exact document context and keeps it after return
   await expect(projectCard).toBeVisible();
   await expect(projectCard).toHaveAttribute("data-recent-primary", "true");
   await expect(projectCard.getByRole("heading", { name: "정확히 이어보는 작품", exact: true })).toBeVisible();
-  await expect(projectCard.locator("details").getByText("최근 페이지 · 확대 160% · 선택 1개", { exact: true })).toHaveCount(0);
-  await expect(projectCard.getByText("최근 페이지 · 확대 160% · 선택 1개", { exact: true })).toBeVisible();
+  await expect(projectCard.locator("details").getByText("EP01 원고 · 선택 1개", { exact: true })).toHaveCount(0);
+  await expect(projectCard.getByText("EP01 원고 · 선택 1개", { exact: true })).toBeVisible();
 
   const continueLink = projectCard.getByRole("link", { name: "이어서 작업: 정확히 이어보는 작품", exact: true });
   await expect(continueLink).toHaveAttribute(
@@ -270,7 +270,7 @@ test("Local My work resumes the exact document context and keeps it after return
     "href",
     `/studio/p/${PROJECT_ID}/d/${DOCUMENT_ID}?focus=cut%3A2&language=ko-KR&resume=latest&version=draft-7&workspace=comic`,
   );
-  await expect(projectCard.getByText("최근 페이지 · 확대 160% · 선택 1개", { exact: true })).toBeVisible();
+  await expect(projectCard.getByText("EP01 원고 · 선택 1개", { exact: true })).toBeVisible();
   await capturePageEvidence(page, testInfo, "studio-exact-resume-library-mobile");
   expect(pageErrors).toEqual([]);
 });

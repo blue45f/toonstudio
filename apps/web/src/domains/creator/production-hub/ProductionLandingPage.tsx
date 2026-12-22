@@ -577,7 +577,7 @@ function SeriesHome({ userId }: { readonly userId: string | null }) {
     : (
       <button type="button" className="scene-action" data-tone="fill"
         onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "production-landing", mode: "login" })}>
-        <LogIn size={20} aria-hidden="true" />{bt("내 작품 연결", "Connect my work")}
+        <LogIn size={20} aria-hidden="true" />{bt("로그인하고 내 작품 연결하기", "Sign in to connect my work")}
       </button>
     );
 

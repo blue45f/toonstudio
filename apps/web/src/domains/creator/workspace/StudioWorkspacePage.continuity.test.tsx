@@ -215,8 +215,8 @@ describe("workspace live resume integration", () => {
     createStudioProjectDocument(localStorage, "older", { id: "last", title: "최근 원고", kind: "webtoon" });
     createStudioProjectDocument(localStorage, "older", { id: "other", title: "다른 원고", kind: "webtoon" });
     render(<App entries={["/home?project=older"]} />);
-    await act(async () => { writeStudioExactResumeContext(localStorage, { projectId: "older", documentId: "last", workspace: "draw", zoom: 3 }, window); });
-    expect(document.querySelector(".workspace-statusbar small")?.textContent).toContain("300%");
+    await act(async () => { writeStudioExactResumeContext(localStorage, { projectId: "older", documentId: "last", workspace: "draw", zoom: 3, selectedElementIds: ["panel-1"] }, window); });
+    expect(document.querySelector(".workspace-statusbar small")?.textContent).toBe("최근 원고 · 선택 1개");
     act(() => { trashStudioProjectDocument(localStorage, "older", "last", { target: window }); });
     expect(document.querySelector('[data-workspace-resume-notice="unavailable"]')).toBeTruthy();
     expect(document.querySelector('.workspace-statusbar .workspace-primary')?.getAttribute("href")).toBe("/studio/p/older/production?view=documents");

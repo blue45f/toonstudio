@@ -570,6 +570,7 @@
 
 /* 첫 안내를 읽거나 펼치는 동안에도 시작 그림을 누를 수 있다. */
 .create-notice-slot:empty { display: none; }
+.create-notice-slot:not(:empty) { margin-block-end: 1rem; }
 .create-notice-slot .site-beta-notice[data-placement="inline"] {
   display: grid;
   gap: .25rem 1rem;

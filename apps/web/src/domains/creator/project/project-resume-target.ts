@@ -54,7 +54,7 @@ export function resolveStudioProjectResumeTarget(
       }),
       documentId: document.id,
       summary: context
-        ? studioExactResumeSummary(context, locale)
+        ? studioExactResumeSummary(context, locale, document.title, { includeZoom: false })
         : `${document.title} · ${locale === "ko" ? workspaceDefinition.labelKo : workspaceDefinition.labelEn}`,
       exact: Boolean(context),
     };

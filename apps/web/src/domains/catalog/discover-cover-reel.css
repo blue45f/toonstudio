@@ -150,9 +150,10 @@
   }
 }
 
-/* 쪽 머리 — 이름 하나, 돋보기, 더보기. */
+/* 쪽 머리: 이름, 늘 열려 있는 검색칸, 더보기. 폰에서는 검색칸이 다음 줄을 가득 채운다. */
 .discover-hub-page .discover-hub-header.discover-hub-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
@@ -168,6 +169,8 @@
 }
 .discover-hub-page .discover-hub-bar .discover-hub-search-form {
   display: flex;
+  flex: 1 0 100%;
+  order: 1;
   align-items: center;
   gap: 0.25rem;
   max-width: none;
@@ -175,21 +178,14 @@
 }
 .discover-hub-page .discover-hub-bar .discover-hub-search-field {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
-  width: 0;
+  min-width: 0;
   min-height: 2.75rem;
-  padding: 0;
+  padding: 0 0.25rem 0 0.875rem;
   overflow: hidden;
-  border: 1px solid transparent;
+  border: 1px solid var(--color-line-strong);
   border-radius: 999px;
-  background: transparent;
-  transition: width 220ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
-}
-.discover-hub-page .discover-hub-bar .discover-hub-search-form:focus-within .discover-hub-search-field,
-.discover-hub-page .discover-hub-bar .discover-hub-search-form[data-open="true"] .discover-hub-search-field {
-  width: min(52vw, 18rem);
-  padding-inline: 0.875rem 0.25rem;
-  border-color: var(--color-line-strong);
   background: var(--color-card);
 }
 .discover-hub-page .discover-hub-bar .discover-hub-search-input {
@@ -282,9 +278,9 @@
 [data-shape="notch"] > .discover-hub-genre__mark { transform: rotate(45deg) scale(0.85); }
 [data-shape="square"] > .discover-hub-genre__mark { border-radius: 0.125rem; }
 @media (prefers-reduced-motion: reduce) {
-  .discover-hub-page .discover-hub-bar .discover-hub-search-field,
   .discover-hub-page .discover-hub-genre-row .discover-hub-genre { transition: none; }
 }
 @media (min-width: 48rem) {
+  .discover-hub-page .discover-hub-bar .discover-hub-search-form { flex: 0 1 22rem; order: 0; }
   .discover-hub-page .discover-hub-genre-row .discover-hub-quick-genres { margin-top: 1.5rem; }
 }

@@ -209,7 +209,8 @@ export function ActiveProjectContextBridge() {
     } catch { /* 복귀 표식이 없어도 기존 링크 이동은 계속한다. */ }
   };
 
-  // 머리 오른쪽의 동그란 표지 단추(44px): 누르면 그 원고로 돌아간다. 작품 바꾸기·연결 행동은 옆 접힘 메뉴에 그대로 있다.
+  // 머리 오른쪽의 원고 표지 단추(44px): 누르면 그 원고로 돌아간다. 작품 바꾸기·연결 행동은 옆 접힘 메뉴에 그대로 있다.
+  // 계정 사진으로 보이지 않게 세로 종이 모양으로 그리고, 넓은 화면에서는 하는 일을 글로도 보인다.
   const bridge = (
     <aside
       ref={asideRef}
@@ -223,9 +224,11 @@ export function ActiveProjectContextBridge() {
           href={returnHref}
           className="active-manuscript-return"
           data-active-manuscript-return="true"
-          aria-label={korean ? `${selectedProject.title} 원고로 돌아가기` : `Return to ${selectedProject.title}`}
+          aria-label={korean ? `${selectedProject.title} 원고로 돌아가기` : `Back to draft: ${selectedProject.title}`}
+          data-tooltip={korean ? `${selectedProject.title} 원고로 돌아가기` : `Back to draft: ${selectedProject.title}`}
         >
           <span aria-hidden="true" className="active-manuscript-return__cover">{selectedProject.title.trim().slice(0, 1) || "·"}</span>
+          <span className="active-manuscript-return__label">{korean ? "원고로 돌아가기" : "Draft"}</span>
         </Link>
       )}
       <details

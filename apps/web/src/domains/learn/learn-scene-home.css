@@ -87,10 +87,6 @@
 .learn-scene-tiles__bar .more-menu__trigger { margin-inline-start: auto; }
 .learn-scene-tiles__more { justify-self: center; }
 
-/* 걸리는 시간 점(5분에 한 점) */
-.learn-scene-dots { display: inline-flex; gap: 3px; padding-block-start: 0.375rem; }
-.learn-scene-dots > span { inline-size: 6px; block-size: 6px; border-radius: 999px; background: var(--color-fg-2); }
-
 .learn-scene-empty {
   display: grid;
   justify-items: center;

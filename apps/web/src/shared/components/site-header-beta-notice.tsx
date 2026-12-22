@@ -19,7 +19,7 @@ const COPY = {
   ko: {
     title: "툰스튜디오는 현재 베타 테스트 중이에요",
     message: "베타예요. 저장한 작업이 지워질 수 있으니 중요한 원고는 파일로 내보내 두세요.",
-    strip: "베타 · 원고는 파일로도 저장",
+    strip: "베타예요. 중요한 원고는 파일로도 저장해 두세요.",
     stripRest: "저장한 작업이 지워질 수 있어요.",
     confirm: "확인",
     intro: "저장 정책과 기능이 바뀔 수 있어요. 캔버스 작업은 계속할 수 있지만, 중요한 결과물은 따로 백업해 주세요.",
@@ -42,7 +42,7 @@ const COPY = {
   en: {
     title: "ToonStudio is currently in beta testing",
     message: "This is a beta. Saved work may be erased, so export important pages to a file.",
-    strip: "Beta · Save pages to a file too",
+    strip: "This is a beta. Save important pages to a file too.",
     stripRest: "Saved work may be erased.",
     confirm: "OK",
     intro: "Storage policies and features may change. You can keep working on the canvas, but keep a separate backup of important results.",
@@ -135,7 +135,8 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * 첫 방문 안내: 쪽 맨 위에 밀려 들어오는 한 줄(아이콘 + 짧은 말 + 확인). 내용을 가리지 않는다.
+ * 첫 방문 안내: 쪽 맨 위에 밀려 들어오는 한 줄(아이콘 + 할 일 한 문장 + 확인). 내용을 가리지 않는다.
+ * 까닭(지워질 수 있음)은 자리가 넉넉한 화면에서 같은 줄에 이어 보이고, 좁은 화면에서는 화면 읽기로만 읽는다.
  * 데이터 손실 경고라 확인하기 전에는 사라지지 않고, 확인하면 다시 나오지 않는다. 자세한 말은 머리의 BETA에서 본다.
  * 자리가 없는 몰입 화면(에디터)에서만 머리 아래에 같은 한 줄로 뜬다.
  */
@@ -182,7 +183,7 @@ function SiteBetaNoticeStrip({ request, inline }: { readonly request: SiteBetaNo
       <Info size={18} strokeWidth={1.8} aria-hidden="true" className="site-beta-strip__icon" />
       <p aria-live="polite" className="site-beta-strip__text">
         {copy.strip}
-        <span className="sr-only"> {copy.stripRest}</span>
+        <span className="site-beta-strip__rest"> {copy.stripRest}</span>
       </p>
       <button type="button" data-site-beta-notice-acknowledge="true" onClick={acknowledge} className="site-beta-strip__ok">
         <Check size={16} strokeWidth={2} aria-hidden="true" />

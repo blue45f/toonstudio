@@ -85,7 +85,7 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
           <WorkspaceBetaChip />
         </span>
         <nav className="sr-only" data-slot="breadcrumb" aria-label={bt("현재 위치", "Current location")}>
-          <Link href={route.section === "explore" ? "/hub" : route.section === "support" ? homeHref : "/studio"}>{route.section === "explore" ? bt("둘러보기", "Explore") : route.section === "support" ? bt("스튜디오", "Studio") : bt("작품", "Works")}</Link>
+          <Link href={route.section === "explore" ? "/hub" : route.section === "support" ? homeHref : "/studio"}>{route.section === "explore" ? bt("둘러보기", "Explore") : route.section === "support" ? bt("작업 홈", "Work home") : bt("내 작업", "My work")}</Link>
           <span aria-current="page">{bt(route.titleKo, route.titleEn)}</span>
         </nav>
         <div className="workspace-utilities">

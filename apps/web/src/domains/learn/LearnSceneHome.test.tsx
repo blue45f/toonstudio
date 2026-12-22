@@ -35,7 +35,7 @@ describe("/learn 장면 첫 화면", () => {
   it("장면 하나·시작 하나·강의 그림 타일만 두고 탭과 설명 문단은 없다", () => {
     mount();
     expect(screen.getByRole("heading", { level: 1, name: "배우기" })).toBeTruthy();
-    const start = screen.getByRole("link", { name: "시작" });
+    const start = screen.getByRole("link", { name: "첫 강의 시작" });
     expect(start.getAttribute("href")).toContain(`/learn/lessons/${LESSONS[0]?.id}`);
     expect(screen.queryAllByRole("tab")).toHaveLength(0);
     expect(document.querySelectorAll(".learn-scene-home p")).toHaveLength(0);
@@ -43,6 +43,8 @@ describe("/learn 장면 첫 화면", () => {
     const tiles = within(grid).getAllByRole("link");
     expect(tiles).toHaveLength(Math.min(8, LESSONS.length));
     expect(tiles[0]?.getAttribute("aria-label")).toContain(`약 ${LESSONS[0]?.minutes}분`);
+    // 걸리는 시간은 점이 아니라 숫자로 보인다.
+    expect(tiles[0]?.querySelector(".picture-tile__note")?.textContent).toBe(`약 ${LESSONS[0]?.minutes}분`);
   });
 
   it("하는 중인 강의가 있으면 그 강의가 첫 화면이 되고 컷이 채워진 만큼 진행을 그린다", () => {
@@ -50,8 +52,8 @@ describe("/learn 장면 첫 화면", () => {
     if (!first) throw new Error("강의 없음");
     state.progress.lessons[first.id] = { checks: [0], answer: null, notes: "", completed: false };
     mount();
-    expect(screen.getByRole("heading", { level: 1, name: "이어 배우기" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "이어서" }).getAttribute("href")).toContain(first.id);
+    expect(screen.getByRole("heading", { level: 1, name: "배우기" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "이어서 배우기" }).getAttribute("href")).toContain(first.id);
     expect(screen.getAllByText(first.title).length).toBeGreaterThan(0);
     const cuts = screen.getByRole("img", { name: /추천 경로 \d+컷 중 0컷 완료/ });
     expect(cuts.querySelector('[data-state="in-progress"]')).toBeTruthy();

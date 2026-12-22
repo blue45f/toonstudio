@@ -130,7 +130,7 @@ export function StudioShapePicker() {
   return (
     <div className="studio-shape-page" data-route-ready="studio-new" data-studio-shape-picker="true">
       <header className="studio-shape-head">
-        <h1>{bt("새 작품", "New work")}</h1>
+        <h1>{bt("어떤 형식으로 그릴까요?", "Which format will you draw?")}</h1>
         <MoreMenu
           // 머리줄의 사이트 ⋯('더보기')와 헷갈리지 않게 이 메뉴가 하는 일로 부른다.
           label={bt("다른 시작", "Other starts")}

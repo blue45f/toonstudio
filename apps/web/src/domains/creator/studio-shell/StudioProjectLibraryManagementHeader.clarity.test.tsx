@@ -61,10 +61,10 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     const { container } = showHeader("/studio", true);
     const stages = screen.getByRole("navigation", { name: "포구 · 작품 단계" });
     expect(stages.closest("a")).toBeNull();
-    // 단계 바로가기는 '단계' 단추 하나로 접혀 있다가 펼치면 보인다.
+    // 단계 바로가기는 '작품 단계로 이동' 단추 하나로 접혀 있다가 펼치면 보인다.
     const fold = stages.closest("details");
     expect(fold?.open).toBe(false);
-    expect(fold?.querySelector("summary")?.textContent).toBe("단계");
+    expect(fold?.querySelector("summary")?.textContent).toBe("작품 단계로 이동");
     expect(container.querySelectorAll('[data-studio-library-primary-action="resume"]')).toHaveLength(1);
     expect(within(stages).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "/studio/p/local-comic/story?view=script",
@@ -139,6 +139,18 @@ describe("작업 홈의 첫 행동과 상태 안내", () => {
     expect(screen.getByRole("menuitem", { name: "보관함" }).getAttribute("href")).toBe("/studio?view=archived");
     expect(screen.getByRole("menuitem", { name: "휴지통" }).getAttribute("href")).toBe("/studio?view=trash");
     expect(screen.queryByRole("menuitem", { name: "파일 가져오기" })).toBeNull();
+  });
+
+  it.each([["처음 온 사람", false], ["이어 갈 작품이 있는 사람", true]] as const)("%s에게도 전문 도구는 도구 모음 한 곳에 있다", (_who, returning) => {
+    if (returning) createStudioProject(window.localStorage, { id: "returning", title: "이어 갈 작품", kind: "webtoon", createdAt: "2026-11-11T00:00:00.000Z" });
+    const { container } = showHeader("/studio", true);
+    const toolbox = container.querySelector<HTMLDetailsElement>('[data-studio-specialty-tools="true"]');
+    expect(toolbox).not.toBeNull();
+    const tools = container.querySelector<HTMLElement>('[data-studio-specialist-tools="true"]');
+    expect(tools?.closest("details")).toBe(toolbox);
+    // 통합 검색과 더보기에 아직 없는 경로라 여기에서 빠지면 들어갈 길이 없다.
+    expect(within(tools!).getByRole("link", { name: "PDF 워크벤치" }).getAttribute("href")).toBe("/studio/pdf-workbench");
+    expect(within(tools!).getByRole("link", { name: "공간 웹툰 감상" }).getAttribute("href")).toBe("/read/spatial");
   });
 
   it("이어 갈 작품이 있으면 새 작업 4종과 샘플 연습을 원고 뒤의 도구 모음에 접어 둔다", () => {

@@ -105,16 +105,6 @@
 .workspace-destination-list>a>span:not(.workspace-destination-index){display:grid;gap:8px;flex:1;min-width:0}.workspace-destination-list strong{font-size:15px;line-height:1.5}.workspace-destination-list small{font-size:12px;line-height:1.7;color:var(--color-fg-2)}
 .workspace-destination-list>a:hover{border-color:var(--ts-dest-tone);background:color-mix(in oklch,var(--ts-dest-tone) 9%,var(--color-raised))}.workspace-destination-list>a:hover strong{color:var(--ts-dest-tone)}.workspace-destination-list svg{flex:none;color:var(--ts-dest-tone)}
 .workspace-library-shell .workspace-main>section{max-width:none;padding-inline:0}
-.workspace-library-tools{margin-top:16px;padding:0;border:1px solid var(--color-line);border-radius:var(--ts-radius-mid,12px);background:var(--color-panel);color:var(--color-fg-2);font-size:13px}
-.workspace-library-tools>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:10px 14px;cursor:pointer;list-style:none;font-size:13px;font-weight:500;color:var(--color-fg-2);border-radius:var(--ts-radius-mid,12px);transition:background-color 150ms ease,color 150ms ease}
-.workspace-library-tools>summary::-webkit-details-marker{display:none}
-.workspace-library-tools>summary::after{content:"▾";font-size:12px;color:var(--color-fg-3);transition:transform .18s var(--ink-ease,ease)}
-.workspace-library-tools[open]>summary{color:var(--color-fg)}
-.workspace-library-tools[open]>summary::after{transform:rotate(180deg)}
-.workspace-library-tools>summary:hover{background:var(--color-raised);color:var(--color-fg)}
-.workspace-library-tools nav{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 14px 12px;border-top:1px solid var(--color-line);transition:opacity 160ms cubic-bezier(.22,1,.36,1),transform 160ms cubic-bezier(.22,1,.36,1)}
-.workspace-library-tools a{display:inline-flex;align-items:center;min-height:44px;color:var(--color-fg-2);font-size:13px;transition:color 150ms ease}
-.workspace-library-tools a:hover{color:var(--ts-spectrum-3d,var(--color-accent))}
 
 @media (hover:hover){
   .workspace-hotspot:hover,
@@ -153,7 +143,6 @@
 }
 @media(prefers-reduced-motion:no-preference){
   @starting-style{
-    .workspace-library-tools[open] nav,
     .workspace-library-personalize[open]>div{opacity:0;transform:translateY(-4px)}
   }
   @keyframes ts-redesign-scroll-reveal{
@@ -180,7 +169,7 @@
 .workspace-library-personalize[open]>summary::after{transform:rotate(180deg)}
 .workspace-library-personalize>summary:hover{background:var(--color-raised);color:var(--color-fg)}
 .workspace-library-personalize>div{padding:10px 14px 14px;border-top:1px solid var(--color-line);margin-top:0;transition:opacity 160ms cubic-bezier(.22,1,.36,1),transform 160ms cubic-bezier(.22,1,.36,1)}
-.workspace-library-personalize>summary:focus-visible,.workspace-library-tools>summary:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
+.workspace-library-personalize>summary:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}
 /* Keep font shorthand valid when the optional display-font preload has not run. */
 .workspace-shell{--font-display:var(--font-space-grotesk,"Space Grotesk"),var(--font-sans)}
 .workspace-heading h1{font-weight:650}

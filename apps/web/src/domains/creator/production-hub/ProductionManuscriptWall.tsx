@@ -92,6 +92,12 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
   return (
     <section ref={root} className={["manuscript-wall", className].filter(Boolean).join(" ")} aria-label={bt("이번 주 원고 벽", "This week's manuscript wall")}
       data-example={example || undefined} data-dragging={drag ? "true" : undefined}>
+      {example ? (
+        <p className="manuscript-wall__example">
+          <b>{bt("예시 일정이에요.", "This is a sample schedule.")}</b>{" "}
+          {bt("원고를 끌어 요일을 옮겨 보세요. 새로고침하면 처음으로 돌아가요.", "Drag a page to another day. It resets when you reload.")}
+        </p>
+      ) : null}
       <div className="manuscript-wall__scroller">
         <ScenePanel scene="harbor" ratio="fill" decorative className="manuscript-wall__scene" />
         <svg className="manuscript-wall__line" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
@@ -133,12 +139,6 @@ export function ProductionManuscriptWall({ pages, releases = [], today, example 
             <li key={stage}><ManuscriptPageArt stage={stage} className="manuscript-wall__legend-art" /><span>{bt(...STAGE_NAMES[stage])}</span></li>
           ))}
         </ul>
-        {example ? (
-          <span className="manuscript-wall__example">
-            <b>{bt("예시", "Example")}</b>
-            <span>{bt("새로고침하면 초기화", "Resets on reload")}</span>
-          </span>
-        ) : null}
         {history.length > 0 ? (
           <button type="button" className="manuscript-wall__undo" onClick={undo}>
             <Undo2 size={18} aria-hidden="true" />{bt("되돌리기", "Undo")}
