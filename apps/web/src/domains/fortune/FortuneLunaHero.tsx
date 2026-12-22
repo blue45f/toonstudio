@@ -22,7 +22,7 @@ const LUNA_MODES: readonly { tab: FortuneTab; label: string }[] = [
 function TodayCardArt({ card }: { card: FortuneTodayCard }) {
   const visual = getTarotVisual(card.id);
   const accent = tarotAccent(visual.hue);
-  // 사진풍 아트가 있으면 배너로 깔고, 없거나 로드 실패 시 그라디언트+글리프.
+  // 카드 그림을 깔고, 받지 못하면 그라디언트와 문양으로 대신한다.
   const artPath = getTarotArtPath(card.id);
   const [artFailed, setArtFailed] = useState(false);
   return (

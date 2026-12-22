@@ -263,7 +263,7 @@ export function FortuneResultPanel({
               <div key={i} className="flex flex-col items-center gap-2">
                 <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">{c.position}</span>
                 <motion.div
-                  className="w-full max-w-[160px]"
+                  className="w-full max-w-56"
                   style={{ perspective: 1000 }}
                   initial={{ rotateY: 180, scale: 0.7, opacity: 0 }}
                   animate={{ rotateY: 0, scale: 1, opacity: 1 }}

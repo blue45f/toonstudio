@@ -14,6 +14,7 @@ import { TarotSpreadPicker } from "./TarotSpreadPicker";
 import { TAROT_SPREADS } from "@toonstudio/contracts/fortune";
 import type { TarotSpreadId } from "@toonstudio/contracts/fortune";
 import type { FortuneTab } from "./fortune-page-data";
+import { TAROT_BACK_ART_PATH } from "./tarot-art";
 
 /**
  * 운세 도구별 입력 폼 및 타로 셔플·드로우 인터랙션 뷰 —
@@ -212,12 +213,12 @@ export function FortuneToolInputForms({
         <div className="mx-auto w-full max-w-md space-y-4 text-center">
           {tarotStep === "idle" && (
             <>
-              <div className="flex justify-center pt-2" aria-hidden="true">
+              <div className="flex justify-center pb-4 pt-2" aria-hidden="true">
                 {[-1, 0, 1].map((turn) => (
                   <span
                     key={turn}
                     className="-mx-3 aspect-[2/3] w-24 rounded-xl border border-warn/20 bg-cover bg-center shadow-md"
-                    style={{ backgroundImage: `url('${resolveAssetUrl("/images/tarot/tarot-back.jpg")}')`, transform: `translateY(${Math.abs(turn) * 6}px) rotate(${turn * 9}deg)` }}
+                    style={{ backgroundImage: `url('${resolveAssetUrl(TAROT_BACK_ART_PATH)}')`, transform: `translateY(${Math.abs(turn) * 6}px) rotate(${turn * 9}deg)` }}
                   />
                 ))}
               </div>
@@ -247,7 +248,7 @@ export function FortuneToolInputForms({
                       ease: "easeInOut"
                     }}
                     className="w-24 aspect-[2/3] rounded-xl border border-warn/20 bg-cover bg-center shadow-md"
-                    style={{ backgroundImage: `url('${resolveAssetUrl("/images/tarot/tarot-back.jpg")}')` }}
+                    style={{ backgroundImage: `url('${resolveAssetUrl(TAROT_BACK_ART_PATH)}')` }}
                   />
                 ))}
               </div>
@@ -257,7 +258,7 @@ export function FortuneToolInputForms({
 
           {/* 카드 드로우 선택 단계 */}
           {tarotStep === "spread" && (
-            <div className="space-y-4">
+            <div className="grid gap-4">
               <h3 className="text-sm font-bold text-fg-2">한 장 고르세요</h3>
               <div className="flex justify-center gap-4">
                 {[0, 1, 2].map((idx) => (
@@ -268,7 +269,7 @@ export function FortuneToolInputForms({
                     whileHover={{ y: -10, scale: 1.03 }}
                     onClick={() => onSelectTarotCard(idx)}
                     className="w-28 cursor-pointer aspect-[2/3] rounded-xl border border-warn/20 bg-cover bg-center flex items-center justify-center relative overflow-hidden shadow-lg transition-[background-color,border-color,color,transform,opacity] hover:border-warn focus-visible:border-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warn"
-                    style={{ backgroundImage: `url('${resolveAssetUrl("/images/tarot/tarot-back.jpg")}')` }}
+                    style={{ backgroundImage: `url('${resolveAssetUrl(TAROT_BACK_ART_PATH)}')` }}
                   >
                     {/* 카드 뒷면에 호버 시 미세한 골드 이펙트 오버레이 */}
                     <div className="absolute inset-0 bg-scrim/10 hover:bg-transparent transition-colors" />
