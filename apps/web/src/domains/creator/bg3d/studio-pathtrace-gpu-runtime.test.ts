@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  STUDIO_PATHTRACE_REQUIRED_STORAGE_BUFFERS_PER_STAGE,
   acquireStudioPathtraceGpuRuntime,
   disposeStudioPathtraceGpuRuntime,
   studioPathtraceAccumByteLength,
@@ -27,9 +28,17 @@ interface FakeDeviceState {
   pipelines: string[];
   destroyed: boolean;
   submits: number;
+  requestDeviceCalls: number;
+  requestDeviceDescriptors: unknown[];
 }
 
-function createFakeGpu(options: { adapter?: boolean; throwOnDevice?: boolean } = {}) {
+function createFakeGpu(
+  options: {
+    adapter?: boolean;
+    throwOnDevice?: boolean;
+    maxStorageBuffersPerShaderStage?: number;
+  } = {},
+) {
   const state: FakeDeviceState = {
     buffers: [],
     writes: [],
@@ -37,6 +46,8 @@ function createFakeGpu(options: { adapter?: boolean; throwOnDevice?: boolean } =
     pipelines: [],
     destroyed: false,
     submits: 0,
+    requestDeviceCalls: 0,
+    requestDeviceDescriptors: [],
   };
   let resolveLost: ((info: unknown) => void) | null = null;
   const lost = new Promise<unknown>((resolve) => {
@@ -95,8 +106,20 @@ function createFakeGpu(options: { adapter?: boolean; throwOnDevice?: boolean } =
         options.adapter === false
           ? null
           : {
-              requestDevice: () =>
-                options.throwOnDevice ? Promise.reject(new Error("no device")) : Promise.resolve(device),
+              ...(options.maxStorageBuffersPerShaderStage !== undefined
+                ? {
+                    limits: {
+                      maxStorageBuffersPerShaderStage: options.maxStorageBuffersPerShaderStage,
+                    },
+                  }
+                : {}),
+              requestDevice: (descriptor?: unknown) => {
+                state.requestDeviceCalls += 1;
+                state.requestDeviceDescriptors.push(descriptor);
+                return options.throwOnDevice
+                  ? Promise.reject(new Error("no device"))
+                  : Promise.resolve(device);
+              },
             },
       ),
   };
@@ -181,6 +204,26 @@ describe("acquireStudioPathtraceGpuRuntime — 폴백 계약", () => {
     disposeStudioPathtraceGpuRuntime();
     await expect(pending).resolves.toBeNull();
     expect(state.destroyed).toBe(true);
+  });
+
+  it("requestDevice 에 maxStorageBuffersPerShaderStage=9 requiredLimits 를 전달한다", async () => {
+    const { gpu, state } = createFakeGpu({ maxStorageBuffersPerShaderStage: 10 });
+    const runtime = await acquireStudioPathtraceGpuRuntime({ gpu });
+    expect(runtime).not.toBeNull();
+    expect(state.requestDeviceCalls).toBe(1);
+    expect(state.requestDeviceDescriptors[0]).toEqual({
+      requiredLimits: {
+        maxStorageBuffersPerShaderStage: STUDIO_PATHTRACE_REQUIRED_STORAGE_BUFFERS_PER_STAGE,
+      },
+    });
+    expect(STUDIO_PATHTRACE_REQUIRED_STORAGE_BUFFERS_PER_STAGE).toBe(9);
+    runtime?.dispose();
+  });
+
+  it("어댑터 maxStorageBuffersPerShaderStage 가 9 미만이면 requestDevice 미호출 후 null(fail-closed)", async () => {
+    const { gpu, state } = createFakeGpu({ maxStorageBuffersPerShaderStage: 8 });
+    await expect(acquireStudioPathtraceGpuRuntime({ gpu })).resolves.toBeNull();
+    expect(state.requestDeviceCalls).toBe(0);
   });
 });
 

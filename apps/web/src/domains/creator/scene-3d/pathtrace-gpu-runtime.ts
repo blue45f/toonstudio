@@ -31,6 +31,9 @@ const USAGE_UNIFORM = 0x0040;
 const USAGE_STORAGE = 0x0080;
 const MAP_MODE_READ = 0x0001;
 
+/** 패스트레이스 메가커널이 요구하는 컴퓨트 스테이지당 스토리지 버퍼 수(read 8 + read_write 1). */
+export const STUDIO_PATHTRACE_REQUIRED_STORAGE_BUFFERS_PER_STAGE = 9;
+
 export interface StudioPathtraceGpuRuntimeOptions {
   /**
    * 테스트/하니스 주입용 GPU 오버라이드. 지정되면 공유 싱글턴을 우회해 매 호출 새로
@@ -209,7 +212,21 @@ async function createRuntime(
   try {
     const adapter = await (gpu as GPU).requestAdapter();
     if (!adapter) return null;
-    const device = await adapter.requestDevice();
+    const adapterLimits = (
+      adapter as { readonly limits?: { readonly maxStorageBuffersPerShaderStage?: number } }
+    ).limits;
+    const maxStorageBuffers = adapterLimits?.maxStorageBuffersPerShaderStage;
+    if (
+      typeof maxStorageBuffers === "number" &&
+      maxStorageBuffers < STUDIO_PATHTRACE_REQUIRED_STORAGE_BUFFERS_PER_STAGE
+    ) {
+      return null;
+    }
+    const device = await adapter.requestDevice({
+      requiredLimits: {
+        maxStorageBuffersPerShaderStage: STUDIO_PATHTRACE_REQUIRED_STORAGE_BUFFERS_PER_STAGE,
+      },
+    });
     if (generation !== lifecycleGeneration) {
       // 획득 도중 dispose 됨 — 새 디바이스를 조용히 정리하고 실패로 처리한다.
       safeDestroyDevice(device);
