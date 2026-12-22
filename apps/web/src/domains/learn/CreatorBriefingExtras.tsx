@@ -13,6 +13,14 @@ import {
   NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3,
 } from "@/shared/audio/studio-audiovisual-packs";
 import {
+  FLOW_ATELIER_BGM_6,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+  NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3,
+  NOTEBOOKLM_DOMAIN_INFOGRAPHICS_3,
+  NOTEBOOKLM_DOMAIN_SLIDES_3,
+  NOTEBOOKLM_STUDIO_VIDEO_OVERVIEWS_3,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import {
   NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6,
   NOTEBOOKLM_WAVE8_INFOGRAPHICS_2,
   NOTEBOOKLM_WAVE8_SLIDES_3,
@@ -37,6 +45,25 @@ export function CreatorBriefingExtras({
   const t = (koText: string, enText: string) => (ko ? koText : enText);
   const [activeNbVideoId, setActiveNbVideoId] = useState<string | null>(null);
   const [activeDeepAudioId, setActiveDeepAudioId] = useState<string | null>(null);
+  const [activeBgmId, setActiveBgmId] = useState<string | null>(null);
+  const allDeepAudioGuides = [...NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6, ...NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3];
+  const allVideoBriefings = [
+    ...NOTEBOOKLM_VIDEO_GUIDES_6,
+    ...NOTEBOOKLM_STUDIO_VIDEO_OVERVIEWS_3,
+    ...FLOW_ATELIER_VIDEO_CLIPS_10.slice(0, 6),
+  ];
+  const allInfographics = [
+    ...NOTEBOOKLM_INFOGRAPHICS_6,
+    ...NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3,
+    ...NOTEBOOKLM_WAVE8_INFOGRAPHICS_2,
+    ...NOTEBOOKLM_DOMAIN_INFOGRAPHICS_3,
+  ];
+  const allComicsAndSlides = [
+    ...NOTEBOOKLM_COMICS_AND_SLIDES_7,
+    NOTEBOOKLM_COMIC_CRDT_COLLAB,
+    ...NOTEBOOKLM_WAVE8_SLIDES_3,
+    ...NOTEBOOKLM_DOMAIN_SLIDES_3,
+  ];
 
   return (
     <>
@@ -44,15 +71,15 @@ export function CreatorBriefingExtras({
         <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] ${focusClass}`}>
           <span className="inline-flex min-w-0 items-center gap-2">
             <Headphones size={15} aria-hidden="true" className="shrink-0 text-accent" />
-            <span>{t("스튜디오 3D·오디오·MCP 심층 오디오 브리핑", "Studio 3D, Audio & MCP Deep Briefings")}</span>
+            <span>{t("스튜디오·마켓·커리어 심층 오디오 브리핑", "Studio, Market & Career Deep Audio Briefings")}</span>
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-              {NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6.length}
+              {allDeepAudioGuides.length}
             </span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="grid grid-cols-1 gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-3">
-          {NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6.map((guide) => {
+          {allDeepAudioGuides.map((guide) => {
             const title = ko ? guide.titleKo : guide.titleEn;
             const badge = ko ? guide.badgeKo : guide.badgeEn;
             const isOpen = activeDeepAudioId === guide.id;
@@ -99,15 +126,15 @@ export function CreatorBriefingExtras({
         <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] ${focusClass}`}>
           <span className="inline-flex min-w-0 items-center gap-2">
             <PlayCircle size={15} aria-hidden="true" className="shrink-0 text-accent" />
-            <span>{t("핵심 동영상 브리핑 6편", "6 Short Video Briefings")}</span>
+            <span>{t("핵심 동영상 브리핑 · 스튜디오 모션 릴", "Video Briefings & Studio Motion Reels")}</span>
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-              {NOTEBOOKLM_VIDEO_GUIDES_6.length}
+              {allVideoBriefings.length}
             </span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="grid grid-cols-1 gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-3">
-          {NOTEBOOKLM_VIDEO_GUIDES_6.map((vg) => {
+          {allVideoBriefings.map((vg) => {
             const vgTitle = ko ? vg.titleKo : vg.titleEn;
             const isOpen = activeNbVideoId === vg.id;
             return (
@@ -157,6 +184,56 @@ export function CreatorBriefingExtras({
         </div>
       </details>
 
+      <details data-testid="flow-atelier-bgm-disclosure" className="group rounded-2xl border border-line bg-panel">
+        <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] ${focusClass}`}>
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <Headphones size={15} aria-hidden="true" className="shrink-0 text-accent" />
+            <span>{t("작업실 집중 오리지널 BGM (-14 LUFS)", "Original Atelier Focus BGM (-14 LUFS)")}</span>
+            <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
+              {FLOW_ATELIER_BGM_6.length}
+            </span>
+          </span>
+          <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="grid grid-cols-1 gap-2.5 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-3">
+          {FLOW_ATELIER_BGM_6.map((track) => {
+            const title = ko ? track.titleKo : track.titleEn;
+            const mood = ko ? track.moodKo : track.moodEn;
+            const isOpen = activeBgmId === track.id;
+            return (
+              <article key={track.id} className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">{mood}</span>
+                  <span className="font-mono text-xs text-fg-2 tabular-nums">{track.durationLabel}</span>
+                </div>
+                <h4 className="m-0 text-xs font-semibold leading-snug text-fg [word-break:keep-all]">{title}</h4>
+                <div className="mt-auto grid grid-cols-2 gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    data-testid={`atelier-bgm-play-${track.id}`}
+                    aria-pressed={isOpen}
+                    onClick={() => setActiveBgmId((prev) => (prev === track.id ? null : track.id))}
+                    className={`${actionBtnClass} ${isOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent hover:bg-accent-soft hover:text-accent"}`}
+                  >
+                    {isOpen ? <X size={14} aria-hidden="true" className="shrink-0" /> : <Play size={14} aria-hidden="true" className="shrink-0" />}
+                    <span className="truncate">{isOpen ? t("닫기", "Close") : t("청음", "Listen")}</span>
+                  </button>
+                  <a href={track.src} download={`${track.id}.mp3`} className={downloadLinkClass}>
+                    <Download size={14} aria-hidden="true" className="shrink-0" />
+                    <span className="truncate">MP3</span>
+                  </a>
+                </div>
+                {isOpen ? (
+                  <audio controls preload="none" src={track.src} aria-label={title} className="w-full">
+                    <track kind="captions" src={buildCaptionVtt(title, mood)} srcLang={ko ? "ko" : "en"} label={t("자막", "Captions")} />
+                  </audio>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      </details>
+
       <details data-testid="gemini-process-steps-disclosure" className="group rounded-2xl border border-line bg-panel">
         <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg [&::-webkit-details-marker]:hidden [word-break:keep-all] ${focusClass}`}>
           <span className="inline-flex min-w-0 items-center gap-2">
@@ -190,14 +267,14 @@ export function CreatorBriefingExtras({
             <LayoutGrid size={15} aria-hidden="true" className="shrink-0 text-accent" />
             <span>{t("제작·시청각 가이드 한눈에 보기 인포그래픽", "Visual Craft & Audio-Visual Infographics")}</span>
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-              {NOTEBOOKLM_INFOGRAPHICS_6.length + NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3.length + NOTEBOOKLM_WAVE8_INFOGRAPHICS_2.length}
+              {allInfographics.length}
             </span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="space-y-3 border-t border-line p-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[...NOTEBOOKLM_INFOGRAPHICS_6, ...NOTEBOOKLM_STUDIO_AV_INFOGRAPHICS_3, ...NOTEBOOKLM_WAVE8_INFOGRAPHICS_2].map((sheet) => {
+            {allInfographics.map((sheet) => {
               const title = ko ? sheet.titleKo : sheet.titleEn;
               return (
                 <figure key={sheet.id} className="m-0 flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-card">
@@ -224,13 +301,13 @@ export function CreatorBriefingExtras({
             <BookOpen size={15} aria-hidden="true" className="shrink-0 text-accent" />
             <span>{t("학습 만화·슬라이드·작업실 화보", "Study Comics, Slides & Atelier Art")}</span>
             <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs text-accent tabular-nums">
-              {NOTEBOOKLM_COMICS_AND_SLIDES_7.length + 1 + NOTEBOOKLM_WAVE8_SLIDES_3.length + GEMINI_ULTRA_COMMUNITY_4.length}
+              {allComicsAndSlides.length + GEMINI_ULTRA_COMMUNITY_4.length}
             </span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="grid grid-cols-1 gap-3 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[...NOTEBOOKLM_COMICS_AND_SLIDES_7, NOTEBOOKLM_COMIC_CRDT_COLLAB, ...NOTEBOOKLM_WAVE8_SLIDES_3].map((item) => {
+          {allComicsAndSlides.map((item) => {
             const title = ko ? item.titleKo : item.titleEn;
             const badge = ko ? item.badgeKo : item.badgeEn;
             return (

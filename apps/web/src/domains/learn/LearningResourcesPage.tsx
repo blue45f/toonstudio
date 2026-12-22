@@ -1,7 +1,9 @@
-import { Box, Download, Link2, Palette, PanelsTopLeft, PenTool } from "lucide-react";
+import { Box, ChevronDown, Download, Link2, Palette, PanelsTopLeft, PenTool } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MotionIllustration, type MotionIllustrationName } from "@/shared/motion-assets";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
@@ -51,6 +53,7 @@ const PRACTICE_TRACKS = [
 }[];
 
 const FILTER_KEYS = ["track", "q", "role", "step", "source", "format", "level", "practice"] as const;
+const RESOURCES_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["learning-resources"];
 
 const LEVEL_LABELS: Readonly<Record<LearningLevel, string>> = {
   starter: "처음 시작",
@@ -237,13 +240,43 @@ export function LearningResourcesPage() {
       <header className="academy-page-hero">
         <div>
           <h1>{bt("좋은 강의를 찾고, 바로 실습하세요", "Find a lesson and try it")}</h1>
-          <p className="learn-intro">{bt("자체 강좌와 공식 교육 자료 모음이에요(외부 자료는 원문 연결).", "Browse ToonStudio lessons and official resources (external links open originals).")}</p>
+          <p className="learn-intro">{bt("자체 강좌와 공식 교육 자료 모음이에요.", "Curated ToonStudio lessons and official resources.")}</p>
         </div>
         <aside>
           <strong>{CURATED_LEARNING_RESOURCES.length}</strong>
           <span>{bt("선별 자료", "Curated resources")}</span>
         </aside>
       </header>
+
+      <div className="my-5">
+        <AtelierPageVisualHero
+          testId="learning-resources-visual-hero"
+          imageSrc={RESOURCES_HERO.src}
+          imageAlt={bt(RESOURCES_HERO.altKo, RESOURCES_HERO.altEn)}
+          eyebrow={bt(RESOURCES_HERO.eyebrowKo, RESOURCES_HERO.eyebrowEn)}
+          title={bt(RESOURCES_HERO.titleKo, RESOURCES_HERO.titleEn)}
+          subtitle={bt(RESOURCES_HERO.subtitleKo, RESOURCES_HERO.subtitleEn)}
+          chips={RESOURCES_HERO.chips.map((chip) => ({
+            label: bt(chip.labelKo, chip.labelEn),
+            value: bt(chip.valueKo, chip.valueEn),
+          }))}
+          disclosureLabel={bt("자료 선별 기준 · 출처 안내", "Resource curation & source policy")}
+          disclosureCount={2}
+        >
+          <p className="m-0">
+            {bt(
+              "자체 강좌와 공식 검증 교육 자료를 직군·제작 단계별로 정리했으며 외부 자료는 원문 페이지로 연결해요.",
+              "Original lessons and verified external education sources are indexed by role and stage; external links open their official originals.",
+            )}
+          </p>
+          <p className="m-0">
+            {bt(
+              "바로 실습 필터를 켜면 스튜디오 캔버스와 연동되는 연습 자료만 추려 CSV로 보관할 수 있어요.",
+              "Enable the practice filter to isolate hands-on Studio exercises and export the filtered list as CSV.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
+      </div>
 
       <section className="academy-resource-discovery" aria-labelledby="resource-library-title">
         <h2 className="sr-only" id="resource-library-title">{bt("제작 단계별 학습 자료", "Resources by production step")}</h2>
@@ -398,81 +431,87 @@ export function LearningResourcesPage() {
           )}
       </section>
 
-      <section className="academy-youtube-search" aria-labelledby="academy-youtube-title">
-        <div className="academy-youtube-copy">
-          <h2 id="academy-youtube-title">공개 영상도 필요할 때만 검색</h2>
-          <p>{bt("공식 강좌와 구분해 공개 영상 정보만 검색해요(영상·자막은 원문 확인).", "Lists public video metadata separately from official lessons (open source for video/captions).")}</p>
-          <form onSubmit={(event) => void searchYouTube(event)}>
-            <label htmlFor="academy-youtube-query">찾고 싶은 기술
-              <input id="academy-youtube-query" className="min-h-11" value={youtubeQuery} maxLength={120} placeholder="예: 손 그리기, 액션 연출, 배경 투시" onChange={(event) => setYoutubeQuery(event.currentTarget.value)} />
-            </label>
-            <button
-              type="submit"
-              className="min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              disabled={youtubeQuery.trim().length < 2 || youtubeState === "loading"}
-            >
-              {youtubeState === "loading" ? learnStatusText("learn.status.resources.searching", "검색 중…") : "YouTube에서 찾기"}
-            </button>
-          </form>
-        </div>
+      <details className="group my-5 rounded-2xl border border-line bg-panel px-4 py-1">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span>{bt("공개 영상도 필요할 때만 검색 (YouTube 메타데이터)", "Optional public video search (YouTube metadata)")}</span>
+          <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <section className="academy-youtube-search border-t border-line/70 pt-4" aria-labelledby="academy-youtube-title">
+          <div className="academy-youtube-copy">
+            <h2 id="academy-youtube-title">{bt("공개 영상 보조 검색", "Public video metadata search")}</h2>
+            <p>{bt("공식 강좌와 구분해 공개 영상 정보만 검색해요(영상·자막은 원문 확인).", "Lists public video metadata separately from official lessons (open source for video/captions).")}</p>
+            <form onSubmit={(event) => void searchYouTube(event)}>
+              <label htmlFor="academy-youtube-query">찾고 싶은 기술
+                <input id="academy-youtube-query" className="min-h-11" value={youtubeQuery} maxLength={120} placeholder="예: 손 그리기, 액션 연출, 배경 투시" onChange={(event) => setYoutubeQuery(event.currentTarget.value)} />
+              </label>
+              <button
+                type="submit"
+                className="min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                disabled={youtubeQuery.trim().length < 2 || youtubeState === "loading"}
+              >
+                {youtubeState === "loading" ? learnStatusText("learn.status.resources.searching", "검색 중…") : "YouTube에서 찾기"}
+              </button>
+            </form>
+          </div>
 
-        <div className="academy-youtube-results" aria-live="polite">
-          {youtubeState === "idle" && <p>검색어를 입력하면 YouTube의 공개 영상 메타데이터를 별도 영역에서 확인할 수 있어요.</p>}
-          {youtubeState === "error" && <p>{learnStatusText("learn.status.resources.apiUnavailable", "현재 API 검색을 사용할 수 없어요. 잠시 후 다시 시도하거나 YouTube 검색으로 이동하세요.")}</p>}
-          {youtubeResult && !youtubeResult.configured && (
-            <div className="academy-youtube-fallback">
-              <strong>YouTube API가 아직 연결되지 않았어요.</strong>
-              <p>서비스 동작은 유지돼요. API 키를 설정하기 전에는 외부 검색 페이지로 안전하게 연결해요.</p>
+          <div className="academy-youtube-results" aria-live="polite">
+            {youtubeState === "idle" && <p>검색어를 입력하면 YouTube의 공개 영상 메타데이터를 별도 영역에서 확인할 수 있어요.</p>}
+            {youtubeState === "error" && <p>{learnStatusText("learn.status.resources.apiUnavailable", "현재 API 검색을 사용할 수 없어요. 잠시 후 다시 시도하거나 YouTube 검색으로 이동하세요.")}</p>}
+            {youtubeResult && !youtubeResult.configured && (
+              <div className="academy-youtube-fallback">
+                <strong>YouTube API가 아직 연결되지 않았어요.</strong>
+                <p>서비스 동작은 유지돼요. API 키를 설정하기 전에는 외부 검색 페이지로 안전하게 연결해요.</p>
+                <a
+                  className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  href={youtubeResult.fallbackUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  YouTube 검색 열기 ↗
+                </a>
+              </div>
+            )}
+            {youtubeResult?.configured && youtubeResult.items.length === 0 && <p>{learnStatusText("learn.status.resources.youtubeLoadFailed", "검색 결과를 가져오지 못했어요. 검색어를 바꾸거나 직접 YouTube 검색을 열어보세요.")}</p>}
+            {youtubeResult?.configured && youtubeResult.items.length > 0 && (
+              <div className="academy-youtube-grid">
+                {youtubeResult.items.map((video) => (
+                  <article key={video.id}>
+                    {video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" width={320} height={180} loading="lazy" referrerPolicy="no-referrer" />}
+                    <div>
+                      <span>검수 전 외부 영상 · {video.channelTitle}</span>
+                      <h3>{video.title}</h3>
+                      <p>{video.description}</p>
+                      <a
+                        className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        href={video.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        YouTube에서 보기 ↗
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+            {youtubeResult && (
               <a
-                className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="academy-youtube-direct inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 href={youtubeResult.fallbackUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                YouTube 검색 열기 ↗
+                YouTube 전체 검색 결과 ↗
               </a>
-            </div>
-          )}
-          {youtubeResult?.configured && youtubeResult.items.length === 0 && <p>{learnStatusText("learn.status.resources.youtubeLoadFailed", "검색 결과를 가져오지 못했어요. 검색어를 바꾸거나 직접 YouTube 검색을 열어보세요.")}</p>}
-          {youtubeResult?.configured && youtubeResult.items.length > 0 && (
-            <div className="academy-youtube-grid">
-              {youtubeResult.items.map((video) => (
-                <article key={video.id}>
-                  {video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" width={320} height={180} loading="lazy" referrerPolicy="no-referrer" />}
-                  <div>
-                    <span>검수 전 외부 영상 · {video.channelTitle}</span>
-                    <h3>{video.title}</h3>
-                    <p>{video.description}</p>
-                    <a
-                      className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      href={video.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      YouTube에서 보기 ↗
-                    </a>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-          {youtubeResult && (
-            <a
-              className="academy-youtube-direct inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              href={youtubeResult.fallbackUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              YouTube 전체 검색 결과 ↗
-            </a>
-          )}
-        </div>
-      </section>
+            )}
+          </div>
+        </section>
+      </details>
 
       <section className="learn-banner">
         <div>
-          <h2>좋은 자료를 수업 흐름으로 묶으세요.</h2>
-          <p>교육기관용 Classroom에서 주차별 자체 강좌와 외부 자료, 과제를 하나의 커리큘럼으로 구성할 수 있어요.</p>
+          <h2>{bt("좋은 자료를 수업 흐름으로 묶으세요.", "Organize lessons into a class curriculum.")}</h2>
+          <p>{bt("Classroom에서 주차별 강좌·외부 자료·과제를 커리큘럼으로 구성해요.", "Combine weekly lessons, resources, and assignments in Classroom.")}</p>
         </div>
         <Link
           className="learn-secondary inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"

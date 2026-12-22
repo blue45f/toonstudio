@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -78,7 +78,8 @@ describe("AuthorsPage 매체 필터·정렬·딥링크 동기화", () => {
     fireEvent.click(screen.getByTestId("authors-type-all"));
     fireEvent.change(screen.getByTestId("authors-sort-select"), { target: { value: "works" } });
 
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((el) => el.textContent);
+    const grid = screen.getByTestId("authors-card-grid");
+    const headings = within(grid).getAllByRole("heading", { level: 2 }).map((el) => el.textContent);
     expect(headings).toEqual(["박액션", "김판타지"]);
     expect(screen.getByTestId("authors-location").textContent).toBe("/authors?sort=works");
 

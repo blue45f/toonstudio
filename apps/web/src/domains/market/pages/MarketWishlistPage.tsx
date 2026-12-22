@@ -18,7 +18,9 @@ import { useMarketWishlist } from "../hooks/use-market-wishlist";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { Container } from "@/shared/components/section";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -31,6 +33,8 @@ import {
   useMetaDescription,
 } from "@/shared/seo/use-document-title";
 import { buildMarketWishlistCsv } from "./market-wishlist-csv";
+
+const MARKET_WISHLIST_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["market-wishlist"];
 
 export function MarketWishlistPage() {
   const bt = useBilingual("MarketWishlistPage");
@@ -155,20 +159,12 @@ export function MarketWishlistPage() {
       <MarketNavHeader />
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-6">
-        <div>
-          <div className="flex items-center gap-2">
-            <FolderHeart className="size-5 text-warn" />
-            <h1 className="text-xl font-bold text-fg sm:text-2xl">{bt("찜한 소재", "Wishlist")}</h1>
-            <span className="numeral tnum rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-bold text-fg">
-              {bt(`${wishlistCount}개`, `${wishlistCount} items`)}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-fg-3">
-            {bt(
-              "이 브라우저에 저장된 찜·무드보드이며 공개 상태와 사용권은 상세에서 확인해요.",
-              "Browser-saved wishlist & moodboards; check live availability and license on each item.",
-            )}
-          </p>
+        <div className="flex items-center gap-2">
+          <FolderHeart className="size-5 text-warn" />
+          <h1 className="text-xl font-bold text-fg sm:text-2xl">{bt("찜한 소재", "Wishlist")}</h1>
+          <span className="numeral tnum rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-bold text-fg">
+            {bt(`${wishlistCount}개`, `${wishlistCount} items`)}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -192,6 +188,26 @@ export function MarketWishlistPage() {
             <ArrowRight className="size-3.5" />
           </Link>
         </div>
+      </div>
+
+      <div className="mt-5">
+        <AtelierPageVisualHero
+          testId="market-wishlist-visual-hero"
+          imageSrc={MARKET_WISHLIST_HERO.src}
+          imageAlt={bt(MARKET_WISHLIST_HERO.altKo, MARKET_WISHLIST_HERO.altEn)}
+          eyebrow={bt(MARKET_WISHLIST_HERO.eyebrowKo, MARKET_WISHLIST_HERO.eyebrowEn)}
+          title={bt(MARKET_WISHLIST_HERO.titleKo, MARKET_WISHLIST_HERO.titleEn)}
+          subtitle={bt(MARKET_WISHLIST_HERO.subtitleKo, MARKET_WISHLIST_HERO.subtitleEn)}
+          disclosureLabel={bt("저장 위치 · 사용권 확인 안내", "Storage & license note")}
+          disclosureCount={1}
+        >
+          <p className="m-0">
+            {bt(
+              "이 브라우저에 저장된 찜·무드보드이며 공개 상태와 사용권은 상세에서 확인해요.",
+              "Browser-saved wishlist & moodboards; check live availability and license on each item.",
+            )}
+          </p>
+        </AtelierPageVisualHero>
       </div>
 
       {storageError ? (
@@ -221,10 +237,7 @@ export function MarketWishlistPage() {
             className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/60 px-4 py-3"
           >
             <span className="text-xs font-semibold text-fg-2">
-              {bt(
-                "찜한 소재를 구매하기 전에 내 원고 컷에서 시험하거나 스펙을 나란히 비교해 보세요.",
-                "Before buying saved assets, test them on your manuscript cut or compare specs side by side.",
-              )}
+              {bt("구매 전 원고 컷 시험·스펙 비교", "Test on your cut or compare specs before buying")}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               <label className="relative min-w-0 sm:w-56">

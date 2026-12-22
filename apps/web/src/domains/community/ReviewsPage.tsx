@@ -18,7 +18,9 @@ import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import { fetchApiResource, useCommunityResource } from "./use-community-resource";
 import { getMemberBlockRefreshRevision, getMemberBlockVisibilityKey } from "@/domains/community/public/member-block-visibility";
 import { useCommunityRefreshRevision, useCommunityVisibilityKey } from "./use-community-visibility";
+import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -30,6 +32,7 @@ const REVIEWS_PAGE_SIZE = 30;
 const SKELETON_CARD_COUNT = 9;
 
 const REVIEWS_FETCH_ERROR = communityStatusText("community.status.reviews.loadFailed", "리뷰 데이터를 불러오지 못했어요.");
+const REVIEWS_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["reader-reviews"];
 
 interface FollowingPages {
   readonly base: ReviewsPageData;
@@ -189,10 +192,6 @@ export function ReviewsPage() {
           icon={MessageSquareQuote}
           eyebrow={t("커뮤니티", "Community")}
           title={t("독자 리뷰", "Reader reviews")}
-          description={t(
-            "독자가 남긴 별점과 감상을 만나보세요.",
-            "Explore readers’ ratings and impressions.",
-          )}
           actions={
             <Link
               href="/discover"
@@ -203,6 +202,25 @@ export function ReviewsPage() {
             </Link>
           }
         />
+        <div className="mt-5">
+          <AtelierPageVisualHero
+            testId="reader-reviews-visual-hero"
+            imageSrc={REVIEWS_HERO.src}
+            imageAlt={t(REVIEWS_HERO.altKo, REVIEWS_HERO.altEn)}
+            eyebrow={t(REVIEWS_HERO.eyebrowKo, REVIEWS_HERO.eyebrowEn)}
+            title={t(REVIEWS_HERO.titleKo, REVIEWS_HERO.titleEn)}
+            subtitle={t(REVIEWS_HERO.subtitleKo, REVIEWS_HERO.subtitleEn)}
+            chips={REVIEWS_HERO.chips.map((chip) => ({
+              label: t(chip.labelKo, chip.labelEn),
+              value: t(chip.valueKo, chip.valueEn),
+            }))}
+            disclosureLabel={t("리뷰 탐색 · 스포일러 가림 안내", "Review browsing & spoiler guide")}
+            disclosureCount={2}
+          >
+            <p className="m-0">{t("독자가 남긴 별점과 감상을 정렬·별점·스포일러 숨김 조건으로 바로 추려 볼 수 있어요.", "Filter reader ratings and impressions by sort order, stars, and spoiler hiding.")}</p>
+            <p className="m-0">{t("현재 필터 조건은 주소에 동기화되어 리뷰 링크 복사로 같은 화면을 공유할 수 있어요.", "Active filter settings sync to the URL so you can share the exact view with one click.")}</p>
+          </AtelierPageVisualHero>
+        </div>
       </Container>
 
       <Container size="wide" className="pb-8 pt-4 lg:pb-10">

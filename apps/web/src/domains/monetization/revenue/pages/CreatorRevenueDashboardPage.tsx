@@ -6,7 +6,7 @@
  */
 // 수익화 i18n 네임스페이스는 셸 번들에서 분리됨 — 페이지 평가 시점에 동기 등록한다.
 import "../../monetization-i18n";
-import { ChartColumn, Check, FileSpreadsheet, Info, Link2, LogIn } from "lucide-react";
+import { ChartColumn, Check, FileSpreadsheet, Film, Headphones, Info, Link2, LogIn, Music2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -16,7 +16,14 @@ import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-i
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_BGM_6,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+  NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3,
+} from "@/shared/audio/atelier-saturation-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { copyText } from "@/shared/lib/copy-text";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -91,6 +98,13 @@ const SETTLEMENT_NOT_CONNECTED_NOTICE = defineBilingualText(
 );
 
 const SOURCE_ORDER: readonly RevenueSourceId[] = ["tips", "membership", "early-access", "market", "custom"];
+const CREATOR_REVENUE_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["creator-revenue"];
+const REVENUE_BGM = FLOW_ATELIER_BGM_6[3];
+const REVENUE_GUIDE = NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3[1];
+const REVENUE_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[3];
+const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function sourceLabelKey(sourceId: RevenueSourceId): string {
   return `revenue.source.${sourceId}`;
@@ -108,6 +122,7 @@ export function CreatorRevenueDashboardPage() {
   const [payoutOpen, setPayoutOpen] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const [linkCopyFailed, setLinkCopyFailed] = useState(false);
+  const [activeHeroMedia, setActiveHeroMedia] = useState<"bgm" | "guide" | "reel" | null>(null);
 
   const setPeriodKey = (next: PeriodKey) => {
     const params = new URLSearchParams(searchParams);
@@ -117,6 +132,82 @@ export function CreatorRevenueDashboardPage() {
   };
 
   const reaPayoutBar = <CreatorRevenueSimulatorPanel isKo={isKo} />;
+  const revenueVisualHero = (
+    <AtelierPageVisualHero
+      testId="creator-revenue-visual-hero"
+      imageSrc={CREATOR_REVENUE_HERO.src}
+      imageAlt={pickLang(CREATOR_REVENUE_HERO.altKo, CREATOR_REVENUE_HERO.altEn)}
+      eyebrow={pickLang(CREATOR_REVENUE_HERO.eyebrowKo, CREATOR_REVENUE_HERO.eyebrowEn)}
+      title={pickLang(CREATOR_REVENUE_HERO.titleKo, CREATOR_REVENUE_HERO.titleEn)}
+      subtitle={pickLang(CREATOR_REVENUE_HERO.subtitleKo, CREATOR_REVENUE_HERO.subtitleEn)}
+      chips={CREATOR_REVENUE_HERO.chips.map((chip) => ({
+        label: pickLang(chip.labelKo, chip.labelEn),
+        value: pickLang(chip.valueKo, chip.valueEn),
+      }))}
+      disclosureLabel={pickLang("정산 브리핑 · 집중 오디오 · 모션 릴", "Settlement briefing · focus audio · motion reel")}
+      disclosureCount={3}
+    >
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          aria-pressed={activeHeroMedia === "bgm"}
+          onClick={() => setActiveHeroMedia((prev) => (prev === "bgm" ? null : "bgm"))}
+          className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "bgm" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+        >
+          <Music2 size={14} aria-hidden="true" />
+          <span>{pickLang(`${REVENUE_BGM.titleKo} (${REVENUE_BGM.durationLabel})`, `${REVENUE_BGM.titleEn} (${REVENUE_BGM.durationLabel})`)}</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={activeHeroMedia === "guide"}
+          onClick={() => setActiveHeroMedia((prev) => (prev === "guide" ? null : "guide"))}
+          className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "guide" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+        >
+          <Headphones size={14} aria-hidden="true" />
+          <span>{pickLang(`${REVENUE_GUIDE.titleKo} (2:00)`, `${REVENUE_GUIDE.titleEn} (2:00)`)}</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={activeHeroMedia === "reel"}
+          onClick={() => setActiveHeroMedia((prev) => (prev === "reel" ? null : "reel"))}
+          className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "reel" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+        >
+          <Film size={14} aria-hidden="true" />
+          <span>{pickLang(`${REVENUE_REEL.titleKo} (${REVENUE_REEL.durationLabel})`, `${REVENUE_REEL.titleEn} (${REVENUE_REEL.durationLabel})`)}</span>
+        </button>
+      </div>
+      {activeHeroMedia === "bgm" ? (
+        <div className="rounded-xl border border-line bg-card p-2.5">
+          <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+            {pickLang(REVENUE_BGM.titleKo, REVENUE_BGM.titleEn)} · {pickLang(REVENUE_BGM.moodKo, REVENUE_BGM.moodEn)}
+          </p>
+          <audio controls preload="none" src={REVENUE_BGM.src} aria-label={pickLang(REVENUE_BGM.titleKo, REVENUE_BGM.titleEn)} className="w-full">
+            <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={isKo ? "ko" : "en"} label={pickLang("자막", "Captions")} />
+          </audio>
+        </div>
+      ) : null}
+      {activeHeroMedia === "guide" ? (
+        <div className="rounded-xl border border-line bg-card p-2.5">
+          <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+            {pickLang(REVENUE_GUIDE.titleKo, REVENUE_GUIDE.titleEn)} · {REVENUE_GUIDE.lufsTarget} LUFS
+          </p>
+          <audio controls preload="none" src={REVENUE_GUIDE.src} aria-label={pickLang(REVENUE_GUIDE.titleKo, REVENUE_GUIDE.titleEn)} className="w-full">
+            <track kind="captions" src={REVENUE_GUIDE.captionsSrc} srcLang={isKo ? "ko" : "en"} label={pickLang("한국어 자막", "Korean captions")} default />
+          </audio>
+        </div>
+      ) : null}
+      {activeHeroMedia === "reel" ? (
+        <div className="rounded-xl border border-line bg-card p-2.5">
+          <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+            {pickLang(REVENUE_REEL.titleKo, REVENUE_REEL.titleEn)} · {pickLang(REVENUE_REEL.badgeKo, REVENUE_REEL.badgeEn)}
+          </p>
+          <video controls muted={REVENUE_REEL.mutedDefault} playsInline preload="none" poster={REVENUE_REEL.posterSrc} src={REVENUE_REEL.videoSrc} aria-label={pickLang(REVENUE_REEL.titleKo, REVENUE_REEL.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
+            <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={isKo ? "ko" : "en"} label={pickLang("자막", "Captions")} />
+          </video>
+        </div>
+      ) : null}
+    </AtelierPageVisualHero>
+  );
 
   const creatorId = session?.user.id ?? null;
   const authenticated = ready && status === "authenticated" && Boolean(creatorId);
@@ -169,6 +260,7 @@ export function CreatorRevenueDashboardPage() {
       <Container className="py-10">
         <SceneHead scene="shells" title={pickLang("수익", "Revenue")} titleId="revenue-title"
           action={{ label: pickLang("로그인", "Log in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "creator-revenue", mode: "login" }) }} />
+        <div className="mt-5">{revenueVisualHero}</div>
         <SiteDisclosure title={pickLang("수익화 메뉴 · 정산 시뮬레이터", "Monetization menu and payout simulator")} className="mt-5">
           <CreatorMonetizationNav current="/creator/revenue" />
           {reaPayoutBar}
@@ -283,6 +375,8 @@ export function CreatorRevenueDashboardPage() {
           {pickLang("IP 확장·시즌 펀딩 스튜디오", "Open IP expansion & season funding")}
         </Link>
       </nav>
+
+      <div className="mt-4">{revenueVisualHero}</div>
 
       <section aria-label={t("revenue.dashboard.summaryTitle")} className="mt-6">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

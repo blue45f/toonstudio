@@ -1,7 +1,14 @@
-import { Download, Link2, Search } from "lucide-react";
+import { Download, Headphones, Link2, Play, Search, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_BGM_6,
+  NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3,
+  NOTEBOOKLM_DOMAIN_INFOGRAPHICS_3,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { copyText } from "@/shared/lib/copy-text";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -39,6 +46,14 @@ const ROLE_ILLUSTRATIONS: Readonly<Record<string, MotionIllustrationName>> = {
 const ROLE_ILLUSTRATION_FALLBACK: MotionIllustrationName = "sparkles";
 
 const ROLE_GOALS: readonly EducationGoal[] = ["debut", "story", "art", "production", "pd"];
+const CAREER_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["webtoon-career"];
+const CAREER_BGM = FLOW_ATELIER_BGM_6[5];
+const CAREER_AUDIO_GUIDE = NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3[2];
+const CAREER_INFOGRAPHIC = NOTEBOOKLM_DOMAIN_INFOGRAPHICS_3[2];
+
+function buildCaptionVtt(title: string, note: string): string {
+  return `data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:08.000\n${title} — ${note}\n`)}`;
+}
 
 export function WebtoonCareerPage() {
   useDocumentTitle("웹툰 진로·직무 안내 · 툰스튜디오");
@@ -48,6 +63,8 @@ export function WebtoonCareerPage() {
   );
   const [query, setQuery] = useState(() => (searchParams.get("q") ?? "").slice(0, 80));
   const [copiedCareerUrl, setCopiedCareerUrl] = useState(false);
+  const [showGuideAudio, setShowGuideAudio] = useState(false);
+  const [showBgmAudio, setShowBgmAudio] = useState(false);
 
   const selectGoalFilter = (nextGoal: CareerGoalFilter) => {
     setGoalFilter(nextGoal);
@@ -136,20 +153,106 @@ export function WebtoonCareerPage() {
         caption: "한 편은 글·연출·선화·배경·채색·운영, 여러 역할의 손을 거쳐 완성돼요.",
       }}
     >
-      <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-labelledby="career-use-title">
-        <h2 id="career-use-title" className="mt-2 break-keep text-2xl font-bold">직무명보다 내가 반복해서 잘하고 싶은 일을 먼저 찾으세요.</h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <article className="rounded-2xl bg-raised/70 p-5"><strong>1. 업무 확인</strong><p className="mt-2 text-sm leading-6 text-fg-2">글·연출·그림·운영 중 에너지를 오래 쓸 수 있는 일을 골라요.</p></article>
-          <article className="rounded-2xl bg-raised/70 p-5"><strong>2. 작은 결과물</strong><p className="mt-2 text-sm leading-6 text-fg-2">완성 작품만이 아니라 과정과 판단이 보이는 자료를 남겨요.</p></article>
-          <article className="rounded-2xl bg-raised/70 p-5"><strong>3. 교육 목적 설정</strong><p className="mt-2 text-sm leading-6 text-fg-2">입시·데뷔·PD·작화 등 목표가 정해지면 교육기관 비교가 쉬워져요.</p></article>
+      <AtelierPageVisualHero
+        testId="webtoon-career-visual-hero"
+        imageSrc={CAREER_HERO.src}
+        imageAlt={CAREER_HERO.altKo}
+        eyebrow={CAREER_HERO.eyebrowKo}
+        title={CAREER_HERO.titleKo}
+        subtitle={CAREER_HERO.subtitleKo}
+        chips={CAREER_HERO.chips.map((chip) => ({ label: chip.labelKo, value: chip.valueKo }))}
+        disclosureLabel="직무 탐색 기준 · 오디오 브리핑"
+        disclosureCount={3}
+      >
+        <p id="career-use-title" className="m-0 font-semibold text-fg">
+          직무명보다 내가 반복해서 잘하고 싶은 일을 먼저 찾으세요. 포트폴리오는 결과물의 양보다 맡은 문제·판단·수정 과정을 설명할 수 있는지가 중요해요.
+        </p>
+        <div className="grid gap-3 md:grid-cols-3">
+          <article className="rounded-xl border border-line bg-card p-3.5">
+            <strong className="text-fg">1. 업무 확인</strong>
+            <p className="mt-1.5 mb-0 text-xs leading-5 text-fg-2">글·연출·그림·운영 중 에너지를 오래 쓸 수 있는 일을 골라요.</p>
+          </article>
+          <article className="rounded-xl border border-line bg-card p-3.5">
+            <strong className="text-fg">2. 작은 결과물</strong>
+            <p className="mt-1.5 mb-0 text-xs leading-5 text-fg-2">완성 작품만이 아니라 과정과 판단이 보이는 자료를 남겨요.</p>
+          </article>
+          <article className="rounded-xl border border-line bg-card p-3.5">
+            <strong className="text-fg">3. 교육 목적 설정</strong>
+            <p className="mt-1.5 mb-0 text-xs leading-5 text-fg-2">입시·데뷔·PD·작화 등 목표가 정해지면 교육기관 비교가 쉬워져요.</p>
+          </article>
         </div>
-      </section>
+        <div className="grid gap-3 border-t border-line/70 pt-3 md:grid-cols-2">
+          {CAREER_AUDIO_GUIDE ? (
+            <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                  <Headphones size={14} aria-hidden="true" className="shrink-0 text-accent" />
+                  <span>{CAREER_AUDIO_GUIDE.titleKo}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">2:00</span>
+              </div>
+              <button
+                type="button"
+                aria-pressed={showGuideAudio}
+                onClick={() => setShowGuideAudio((prev) => !prev)}
+                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {showGuideAudio ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <span>{showGuideAudio ? "브리핑 닫기" : "커리어 브리핑 듣기"}</span>
+              </button>
+              {showGuideAudio ? (
+                <audio controls preload="none" src={CAREER_AUDIO_GUIDE.src} aria-label={CAREER_AUDIO_GUIDE.titleKo} className="w-full">
+                  <track kind="captions" src={CAREER_AUDIO_GUIDE.captionsSrc} srcLang="ko" label="한국어 자막" default />
+                </audio>
+              ) : null}
+            </div>
+          ) : null}
+          {CAREER_BGM ? (
+            <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                  <Headphones size={14} aria-hidden="true" className="shrink-0 text-accent" />
+                  <span>{CAREER_BGM.titleKo}</span>
+                </span>
+                <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">{CAREER_BGM.durationLabel}</span>
+              </div>
+              <button
+                type="button"
+                aria-pressed={showBgmAudio}
+                onClick={() => setShowBgmAudio((prev) => !prev)}
+                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {showBgmAudio ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
+                <span>{showBgmAudio ? "BGM 닫기" : "작업 BGM 듣기"}</span>
+              </button>
+              {showBgmAudio ? (
+                <audio controls preload="none" src={CAREER_BGM.src} aria-label={CAREER_BGM.titleKo} className="w-full">
+                  <track kind="captions" src={buildCaptionVtt(CAREER_BGM.titleKo, CAREER_BGM.moodKo)} srcLang="ko" label="연주곡 자막" />
+                </audio>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        {CAREER_INFOGRAPHIC ? (
+          <figure className="m-0 grid gap-1.5 rounded-xl border border-line bg-card p-2.5">
+            <img
+              src={CAREER_INFOGRAPHIC.src}
+              alt={CAREER_INFOGRAPHIC.titleKo}
+              width={CAREER_INFOGRAPHIC.width}
+              height={CAREER_INFOGRAPHIC.height}
+              loading="lazy"
+              decoding="async"
+              className="aspect-video w-full rounded-lg object-cover"
+            />
+            <figcaption className="text-[11px] text-fg-3">{CAREER_INFOGRAPHIC.titleKo}</figcaption>
+          </figure>
+        ) : null}
+      </AtelierPageVisualHero>
 
       <section id="career-roles" className="scroll-mt-24" aria-labelledby="career-roles-title">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 id="career-roles-title" className="mt-2 break-keep text-3xl font-bold">웹툰 제작 직무 8가지</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-fg-2">포트폴리오는 결과물의 양보다 맡은 문제·판단·수정 과정을 설명할 수 있는지가 중요해요.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button

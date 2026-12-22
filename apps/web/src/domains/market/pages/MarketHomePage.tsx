@@ -5,9 +5,12 @@ import {
   Check,
   Compass,
   Download,
+  Film,
+  Headphones,
   HelpCircle,
   Library,
   Link2,
+  Music2,
   RefreshCw,
   Store,
   Upload,
@@ -59,6 +62,13 @@ import {
 import { SiteShowMoreButton } from "@/domains/legal/public/site-rail";
 import { useMobileShowMore } from "@/domains/legal/public/site-show-more";
 import { useServiceCapabilityState } from "@/platform/service-capability-state";
+import {
+  ATELIER_DOMAIN_PAGE_HEROES_24,
+  FLOW_ATELIER_BGM_6,
+  FLOW_ATELIER_VIDEO_CLIPS_10,
+  NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3,
+} from "@/shared/audio/atelier-saturation-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
@@ -84,6 +94,13 @@ import "../components/market-sheets.css";
 
 const MOBILE_RECENT_LIMIT = 6;
 const POPULAR_TAG_LIMIT = 8;
+const MARKET_HOME_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["market-home"];
+const MARKET_HOME_BGM = FLOW_ATELIER_BGM_6[1];
+const MARKET_HOME_GUIDE = NOTEBOOKLM_DOMAIN_AUDIO_GUIDES_3[1];
+const MARKET_HOME_REEL = FLOW_ATELIER_VIDEO_CLIPS_10[1];
+const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function normalizeRightsFilter(id: MarketBeginnerQuickFilterId | undefined): MarketRightsFilterId {
   if (id === "free-cc0" || id === "commercial" || id === "no-ai" || id === "team-ready") {
@@ -118,6 +135,7 @@ export function MarketHomePage() {
   );
   const [searchDraft, setSearchDraft] = useState("");
   const [copiedHomeLink, setCopiedHomeLink] = useState(false);
+  const [activeHeroMedia, setActiveHeroMedia] = useState<"bgm" | "guide" | "reel" | null>(null);
   const latest = useMarketResources({ limit: 12, sort: "newest" });
   const { isPaidMode } = useCommerceConfig();
   const hasLatestItems = latest.items.length > 0;
@@ -348,6 +366,82 @@ export function MarketHomePage() {
               />
             </div>
             <MarketKindTiles rights={quickFilterId} />
+            <div className="mt-4">
+              <AtelierPageVisualHero
+                testId="market-home-visual-hero"
+                imageSrc={MARKET_HOME_HERO.src}
+                imageAlt={t(MARKET_HOME_HERO.altKo, MARKET_HOME_HERO.altEn)}
+                eyebrow={t(MARKET_HOME_HERO.eyebrowKo, MARKET_HOME_HERO.eyebrowEn)}
+                title={t(MARKET_HOME_HERO.titleKo, MARKET_HOME_HERO.titleEn)}
+                subtitle={t(MARKET_HOME_HERO.subtitleKo, MARKET_HOME_HERO.subtitleEn)}
+                chips={MARKET_HOME_HERO.chips.map((chip) => ({
+                  label: t(chip.labelKo, chip.labelEn),
+                  value: t(chip.valueKo, chip.valueEn),
+                }))}
+                disclosureLabel={t("공방 사운드 · 마켓 브리핑 · 모션 릴", "Studio sound · market briefing · motion reel")}
+                disclosureCount={3}
+              >
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={activeHeroMedia === "bgm"}
+                    onClick={() => setActiveHeroMedia((prev) => (prev === "bgm" ? null : "bgm"))}
+                    className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "bgm" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+                  >
+                    <Music2 size={14} aria-hidden="true" />
+                    <span>{t(`${MARKET_HOME_BGM.titleKo} (${MARKET_HOME_BGM.durationLabel})`, `${MARKET_HOME_BGM.titleEn} (${MARKET_HOME_BGM.durationLabel})`)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={activeHeroMedia === "guide"}
+                    onClick={() => setActiveHeroMedia((prev) => (prev === "guide" ? null : "guide"))}
+                    className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "guide" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+                  >
+                    <Headphones size={14} aria-hidden="true" />
+                    <span>{t(`${MARKET_HOME_GUIDE.titleKo} (2:00)`, `${MARKET_HOME_GUIDE.titleEn} (2:00)`)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={activeHeroMedia === "reel"}
+                    onClick={() => setActiveHeroMedia((prev) => (prev === "reel" ? null : "reel"))}
+                    className={`${HERO_MEDIA_BTN_CLASS} ${activeHeroMedia === "reel" ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+                  >
+                    <Film size={14} aria-hidden="true" />
+                    <span>{t(`${MARKET_HOME_REEL.titleKo} (${MARKET_HOME_REEL.durationLabel})`, `${MARKET_HOME_REEL.titleEn} (${MARKET_HOME_REEL.durationLabel})`)}</span>
+                  </button>
+                </div>
+                {activeHeroMedia === "bgm" ? (
+                  <div className="rounded-xl border border-line bg-card p-2.5">
+                    <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                      {t(MARKET_HOME_BGM.titleKo, MARKET_HOME_BGM.titleEn)} · {t(MARKET_HOME_BGM.moodKo, MARKET_HOME_BGM.moodEn)}
+                    </p>
+                    <audio controls preload="none" src={MARKET_HOME_BGM.src} aria-label={t(MARKET_HOME_BGM.titleKo, MARKET_HOME_BGM.titleEn)} className="w-full">
+                      <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={isKo ? "ko" : "en"} label={t("자막", "Captions")} />
+                    </audio>
+                  </div>
+                ) : null}
+                {activeHeroMedia === "guide" ? (
+                  <div className="rounded-xl border border-line bg-card p-2.5">
+                    <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                      {t(MARKET_HOME_GUIDE.titleKo, MARKET_HOME_GUIDE.titleEn)} · {MARKET_HOME_GUIDE.lufsTarget} LUFS
+                    </p>
+                    <audio controls preload="none" src={MARKET_HOME_GUIDE.src} aria-label={t(MARKET_HOME_GUIDE.titleKo, MARKET_HOME_GUIDE.titleEn)} className="w-full">
+                      <track kind="captions" src={MARKET_HOME_GUIDE.captionsSrc} srcLang={isKo ? "ko" : "en"} label={t("한국어 자막", "Korean captions")} default />
+                    </audio>
+                  </div>
+                ) : null}
+                {activeHeroMedia === "reel" ? (
+                  <div className="rounded-xl border border-line bg-card p-2.5">
+                    <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                      {t(MARKET_HOME_REEL.titleKo, MARKET_HOME_REEL.titleEn)} · {t(MARKET_HOME_REEL.badgeKo, MARKET_HOME_REEL.badgeEn)}
+                    </p>
+                    <video controls muted={MARKET_HOME_REEL.mutedDefault} playsInline preload="none" poster={MARKET_HOME_REEL.posterSrc} src={MARKET_HOME_REEL.videoSrc} aria-label={t(MARKET_HOME_REEL.titleKo, MARKET_HOME_REEL.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
+                      <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={isKo ? "ko" : "en"} label={t("자막", "Captions")} />
+                    </video>
+                  </div>
+                ) : null}
+              </AtelierPageVisualHero>
+            </div>
           </Container>
 
           <Container size="wide" className="market-shop-results pb-10 pt-6 sm:pb-12 sm:pt-10">
