@@ -63,7 +63,7 @@ import {
 import { sharpenStrokeCornerSamples } from "./studio-stroke-corner-sharpen";
 import { smoothStudioBrushPressureSeries } from "./studio-brush-pressure-smoothing";
 import { filterStudioBrushMotionPoints } from "./studio-brush-motion-filter";
-import { studioBrushStrokeFalloffOpacity } from "./studio-brush-stroke-falloff";
+import { studioBrushStrokeDistanceOpacity } from "./studio-brush-density-profile";
 import { transformStrokeWithRuledLine } from "./studio-stroke-ruled-line";
 
 const MAX_COORDINATE_ABS = 1_000_000;
@@ -525,6 +525,7 @@ function planStudioDynamicBrushFromInput(
   // incorrectly force the minimum tip size on the only dab.
   const applyStrokeTaper = totalLength > POINT_EPSILON;
   let previousSegmentFrame: StudioDynamicBrushSegmentStartFrame | undefined;
+  let stationGap = 0; // 같은 위치에 더 찍는 도장은 이동 거리가 0이라 그 위치의 간격을 이어 쓴다.
   const dabForStation = (
     station: StrokeStation,
     recipe: StudioBrushDynamicsRecipe,
@@ -532,6 +533,7 @@ function planStudioDynamicBrushFromInput(
     index: number,
     distanceFromPrevious: number
   ): StudioDynamicBrushDab => {
+    stationGap = distanceFromPrevious || stationGap;
     const taper = applyStrokeTaper
       ? studioBrushTaperFactors(station.progress, settings.taper)
       : { size: 1, opacity: 1 };
@@ -548,7 +550,7 @@ function planStudioDynamicBrushFromInput(
       STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.max
     );
     const opacity = clamp01(
-      recipe.opacity * taper.opacity * studioBrushStrokeFalloffOpacity(settings.strokeFalloff, distance),
+      recipe.opacity * taper.opacity * studioBrushStrokeDistanceOpacity(settings, distance, index, recipe, station.direction, stationGap),
     );
     const contactFactor = studioDynamicBrushContactFactor(
       size,

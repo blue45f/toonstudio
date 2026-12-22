@@ -43,7 +43,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
   // 간결한 화면의 태블릿은 폰 시트가 아니라 옆 칸을 쓴다. 두 칸의 내용은 이 값만 보고 시트인지 정한다.
   const panesAsSheets = s.isMobile && !compact;
   useStudioCompactInspectorOpen(s.studioRootRef, compact, clarity);
-  useStudioSheetRequestsAsPanes({ docked: s.isMobile && compact, mobileSheet: s.mobileSheet, setMobileSheet: s.setMobileSheet, clarity });
+  useStudioSheetRequestsAsPanes({ docked: s.isMobile && compact, mobileSheet: s.mobileSheet, setMobileSheet: s.setMobileSheet, clarity, dock: s.studioMobileEditingDockHandlers });
   const [pinnedToolHost, setPinnedToolHost] = useState<HTMLDivElement | null>(null);
   const compactViewport = useMediaQuery("(max-width: 1279px)");
   const [compactBrushPanelWidth, setCompactBrushPanelWidth] = useState(224);

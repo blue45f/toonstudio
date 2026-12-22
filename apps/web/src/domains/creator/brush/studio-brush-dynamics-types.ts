@@ -1,5 +1,6 @@
 import type { StudioBrushBlendMode } from "./studio-brush-composite-settings";
 import type { StudioScatterCountSettings } from "./studio-brush-scatter-count";
+import type { NormalizedStudioBrushDensityProfile, StudioBrushDensityProfileSettings } from "./studio-brush-density-profile";
 import {
   DEFAULT_STUDIO_STROKE_BUDGET,
   resolveStrokeDabCapacity,
@@ -249,13 +250,13 @@ export interface StudioBrushDynamicsSettings {
   /** Procreate Motion Filtering amount·Expression 0..1 (studio-brush-motion-filter). */
   motionFilter?: number; motionFilterExpression?: number;
   /** Procreate Jitter Lateral·Linear shares 0..1 of the scatter disk (studio-brush-dynamics-scatter-count). */
-  scatterLateral?: number;
-  scatterLinear?: number;
+  scatterLateral?: number; scatterLinear?: number;
   /** Procreate Flip X·Y / Photoshop Flip Jitter: chance 0..1 that a dab mirrors its tip (studio-brush-tip-flip). */
-  tipFlipX?: number;
-  tipFlipY?: number;
+  tipFlipX?: number; tipFlipY?: number;
   /** Shared start/end taper applied after property mappings. */
   taper?: StudioBrushTaperSettings | null;
+  /** Distance density curve (studio-brush-density-profile); absent or off draws exactly as before. */
+  densityProfile?: StudioBrushDensityProfileSettings | null;
   /** PNG-alpha tip stamp shape (procedural or custom alpha map). */
   tip?: StudioBrushTipSettings | null;
   /** Deterministic foreground/background and HSV colour variation. */
@@ -579,12 +580,11 @@ export interface NormalizedStudioBrushDynamicsSettings {
   pressureSmoothing?: number;
   motionFilter?: number; motionFilterExpression?: number; // 0..1; both omitted at zero amount.
   /** 0..1; omitted at 1 (round scatter). */
-  scatterLateral?: number;
-  scatterLinear?: number;
+  scatterLateral?: number; scatterLinear?: number;
   /** 0..1; omitted at 0. */
-  tipFlipX?: number;
-  tipFlipY?: number;
+  tipFlipX?: number; tipFlipY?: number;
   taper: NormalizedStudioBrushTaperSettings;
+  densityProfile?: NormalizedStudioBrushDensityProfile; // Omitted while off and untouched.
   tip: NormalizedStudioBrushTipSettings;
   colorDynamics: NormalizedStudioBrushColorDynamicsSettings;
   grain: NormalizedStudioBrushGrainSettings;

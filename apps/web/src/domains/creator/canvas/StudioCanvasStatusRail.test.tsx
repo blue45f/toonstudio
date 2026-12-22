@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -301,6 +301,34 @@ describe("StudioCanvasStatusRail", () => {
     }
   });
 
+  it("태블릿은 폭이 모바일이어도 상단 옵션 줄이 떠 있으면 선택 명령을 그 줄에 보인다", () => {
+    // 태블릿의 엄지 막대는 닫힌 레이어 칸 안에 있다. 여기서도 빼면 복제·삭제를 누를 곳이 한 군데도 없다.
+    viewportState.mobile = true;
+    const selectionHost = document.createElement("div");
+    document.body.append(selectionHost);
+    const props = createProps({ mobileImmersive: true });
+    const state = { active: true, available: true, panel: null, selectionHost,
+      open: vi.fn(), reveal: vi.fn(), close: vi.fn(), chooseSimple: vi.fn(), showSavedLayout: vi.fn() };
+    const editor = (selectionCount: number) => <DrawingClarityContext.Provider value={state}>
+      <StudioCanvasStatusRail {...props} selectionCount={selectionCount} />
+    </DrawingClarityContext.Provider>;
+    try {
+      const view = render(editor(0));
+      expect(selectionHost.childElementCount).toBe(0);
+      view.rerender(editor(1));
+      fireEvent.click(within(selectionHost).getByRole("button", { name: "선택 복제" }));
+      expect(props.onDuplicateSelection).toHaveBeenCalledOnce();
+      fireEvent.click(within(selectionHost).getByRole("button", { name: "삭제" }));
+      expect(props.onRemoveSelection).toHaveBeenCalledOnce();
+      // 명령은 옵션 줄로 갔으므로 캔버스 위 고지 띠는 담은 것이 없는 채로 접혀 있어야 한다.
+      const rail = view.container.querySelector("[data-studio-canvas-status-rail]");
+      expect(rail?.getAttribute("data-studio-canvas-status-rail-filled")).toBe("false");
+      expect(rail?.className).toContain("hidden");
+    } finally {
+      selectionHost.remove();
+    }
+  });
+
   it("reserves the selection command lane so selecting cannot move the canvas", () => {
     // 측정된 결함(#15): 이 바가 선택될 때만 마운트돼 아래 캔버스를 51px 밀어 내렸고, 이미
     // 시작된 Konva 드래그가 낡은 스테이지 원점을 계속 써서 요소가 정확히 그만큼 위로 튀었다.
@@ -349,6 +377,22 @@ describe("StudioCanvasStatusRail", () => {
     expect(lock.parentElement?.className.split(/\s/u)).toContain("shrink-0");
     const remove = screen.getByRole("button", { name: "삭제" });
     expect(remove.className.split(/\s/u)).toContain("shrink-0");
+  });
+
+  it("선택 동작 줄: 복제·삭제·해제는 옆으로 미는 묶음 밖이라 좁은 폭에서도 보이고, 순서는 정렬 다음 그대로다", () => {
+    // 768px 태블릿에서 이 줄은 화면보다 길다. 셋이 미는 묶음 끝에 있으면 가장 자주 쓰는 명령만 화면 밖으로 밀린다.
+    render(<StudioCanvasStatusRail {...createProps({ selectionCount: 1 })} />);
+    const button = (name: string) => screen.getByRole("button", { name });
+    const scroller = button("선택 요소 아래쪽 정렬").closest(".overflow-x-auto");
+    expect(scroller).not.toBeNull();
+    const pinned = ["선택 복제", "삭제", "해제"].map(button);
+    for (const item of pinned) {
+      expect(scroller?.contains(item)).toBe(false);
+      expect(item.closest("[data-studio-selection-pinned-actions]")?.className.split(/\s/u)).toContain("shrink-0");
+    }
+    const order = screen.getAllByRole("button");
+    expect(order.slice(-3)).toEqual(pinned);
+    expect(order.at(-4)).toBe(button("선택 요소 아래쪽 정렬"));
   });
 
   it("drops the selection command lane entirely below lg, selected or not", () => {

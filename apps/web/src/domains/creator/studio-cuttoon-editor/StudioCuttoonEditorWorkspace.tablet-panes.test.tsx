@@ -3,10 +3,12 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { resetStudioInspectorFocusForTest, studioInspectorFocusSnapshot } from "../studio-inspector-focus";
+
 import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
 import { DrawingClarityContext, type DrawingClarityState, type StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
 
-import type { StudioMobileSheet } from "../StudioMobileEditingDock";
+import type { StudioMobileEditingDockHandlers, StudioMobileSheet } from "../StudioMobileEditingDock";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 // 작업면이 두 칸에 "폰 시트로 그릴지, 화면 옆에 붙일지"를 어떻게 넘기는지만 본다. 무거운 자식은 받은 값을 적어 둔다.
@@ -50,6 +52,8 @@ function setScreen(width: number, height: number) {
   });
 }
 
+const openInspectorRoute = vi.fn<StudioMobileEditingDockHandlers["openInspectorRoute"]>();
+const dock: Pick<StudioMobileEditingDockHandlers, "openInspectorRoute"> = { openInspectorRoute };
 const revealedFrom = vi.fn<(panel: StudioDrawingClarityPanel, trigger: HTMLElement) => void>();
 
 function Editor({ narrow, clarityActive = true, startPanel = null, startSheet = null }: {
@@ -66,11 +70,12 @@ function Editor({ narrow, clarityActive = true, startPanel = null, startSheet = 
     isMobile: narrow, mobileSheet, setMobileSheet, modalMobileSheet: null,
     studioRootRef: { current: null }, visibleLeftPanelOpen: true, visibleRightPanelOpen: true,
     studioOptionsBarsDrawModel: { libraryDockOpen: false },
+    studioMobileEditingDockHandlers: dock,
   } as StudioCuttoonEditorViewSession;
   return (
     <DrawingClarityContext.Provider value={clarity}>
       <StudioCuttoonEditorWorkspace {...session} />
-      {(["props", "pages"] as const).map((sheet) => <button key={sheet} type="button" onClick={() => setMobileSheet(sheet)}>시트 요청 {sheet}</button>)}
+      {(["props", "pages", "brushes", "color-vision", "draw"] as const).map((sheet) => <button key={sheet} type="button" onClick={() => setMobileSheet(sheet)}>시트 요청 {sheet}</button>)}
       <button type="button" onClick={() => setPanel(null)}>칸 닫기</button>
       <output>{mobileSheet ?? "시트 없음"}</output>
     </DrawingClarityContext.Provider>
@@ -82,7 +87,7 @@ const openSheet = () => screen.getByRole("status").textContent;
 const pages = () => screen.findByTestId("pages");
 const inspector = () => screen.findByTestId("inspector");
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); revealedFrom.mockClear(); });
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); revealedFrom.mockClear(); openInspectorRoute.mockClear(); resetStudioInspectorFocusForTest(); });
 
 describe("작업면이 페이지·속성 칸을 그리는 방식", () => {
   it.each([[768, 1024], [820, 1180], [1023, 768]])("간결한 화면의 태블릿 %i×%i는 두 칸을 시트가 아니라 옆 칸으로 그린다", async (width, height) => {
@@ -126,6 +131,43 @@ describe("작업면이 페이지·속성 칸을 그리는 방식", () => {
     expect(openSheet()).toBe("시트 없음");
   });
 
+  // 저장한 브러시 시트는 닫힌 칸 안에 그려져 보이지 않으면서 캔버스만 잠갔다. 넓은 화면은 같은 목록을 속성 칸에서 보여 준다.
+  it("태블릿에서 '내 브러시'를 열라는 요청은 속성 칸의 저장한 브러시로 간다", async () => {
+    setScreen(768, 1024);
+    render(<Editor narrow />);
+    await pages();
+    press("시트 요청 brushes");
+    expect((await inspector()).dataset.open).toBe("true");
+    expect(openSheet()).toBe("시트 없음");
+    expect(openInspectorRoute).toHaveBeenCalledExactlyOnceWith({ primary: "properties" }, null);
+    expect(studioInspectorFocusSnapshot()?.target).toBe("brush.saved-library");
+  });
+
+  it("브러시 관리를 연 채 휴대전화를 펼쳐도 보이지 않는 시트가 남지 않는다", async () => {
+    setScreen(884, 1104);
+    render(<Editor narrow startSheet="brushes" />);
+    expect((await inspector()).dataset.open).toBe("true");
+    expect(openSheet()).toBe("시트 없음");
+  });
+
+  it("짝이 되는 칸이 없는 시트는 태블릿에서 닫기만 한다", async () => {
+    setScreen(768, 1024);
+    render(<Editor narrow />);
+    await pages();
+    press("시트 요청 color-vision");
+    expect(openSheet()).toBe("시트 없음");
+    expect(revealedFrom).not.toHaveBeenCalled();
+  });
+
+  it("그리기 설정 시트는 캔버스를 잠그지 않으므로 태블릿에서도 건드리지 않는다", async () => {
+    setScreen(768, 1024);
+    render(<Editor narrow />);
+    await pages();
+    press("시트 요청 draw");
+    expect(openSheet()).toBe("draw");
+    expect(revealedFrom).not.toHaveBeenCalled();
+  });
+
   // 패널을 한 번 열면 기능 찾기를 패널 안의 창이 맡는다. 그 결과가 칸을 열 때 머리 줄에 없는 단추를 찾다 그만두면 아무 일도 일어나지 않는다.
   it.each([[768, 1024], [1280, 800]])("%i×%i에서 닫힌 작업 패널은 패널 쪽 요청만으로 열리고, 닫을 때 돌아갈 단추를 함께 넘긴다", async (width, height) => {
     setScreen(width, height);
@@ -139,11 +181,12 @@ describe("작업면이 페이지·속성 칸을 그리는 방식", () => {
     expect(revealedFrom).toHaveBeenCalledExactlyOnceWith("layers", screen.getByRole("button", { name: "레이어" }));
   });
 
-  it("휴대전화의 시트 요청은 옮기지 않는다", async () => {
+  it.each(["props", "brushes", "color-vision"] as const)("휴대전화의 %s 시트 요청은 옮기지 않는다", async (sheet) => {
     setScreen(375, 812);
     render(<Editor narrow />);
     await pages();
-    press("시트 요청 props");
-    expect(openSheet()).toBe("props");
+    press(`시트 요청 ${sheet}`);
+    expect(openSheet()).toBe(sheet);
+    expect(openInspectorRoute).not.toHaveBeenCalled();
   });
 });
