@@ -5,11 +5,11 @@
  * 비운다(짝홀 규칙).
  */
 import type { ClipFillStyle } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-fill-style";
+import type { ClipRgb } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
 import { CLIP_FILL_COMPOSITE, clipVectorFillComposite, clipVectorFillPaint } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-paint";
 import { clipVectorPolyline, isClipVectorPathFinite } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-path";
 import type { DrawEl } from "../studio-element-model";
-import { clipHexColor } from "./clip-element-meta";
 import { CLIP_PAGE_TOLERANCE, clipPagePath, simplifyClipInk, type ClipPagePlacement } from "./clip-ink";
 import type { ClipVectorBudget } from "./clip-stroke-convert";
 
@@ -17,6 +17,8 @@ export interface ClipFillContext extends ClipPagePlacement {
   /** 문서에서 읽은 채움 설정. 읽지 않았으면 null이고, 보통 색칠로 본다. */
   readonly fillStyles: ReadonlyMap<number, ClipFillStyle> | null;
   readonly budget: ClipVectorBudget;
+  /** 원본의 색을 화면에 보이는 색으로 바꿔 적는다. */
+  readonly colorOf: (color: ClipRgb) => string;
 }
 
 export interface ClipFillShape {
@@ -66,7 +68,7 @@ export function clipFillShape(object: ClipVectorObject, main: ClipVectorObject, 
   context.budget.vertices -= count;
   const points: number[] = [];
   for (let index = 0; index < count; index += 1) points.push(Math.round(outline.x[index]! * 100) / 100, Math.round(outline.y[index]! * 100) / 100);
-  return { points, color: clipHexColor(paint.color), opacity: Math.min(1, paint.opacity) };
+  return { points, color: context.colorOf(paint.color), opacity: Math.min(1, paint.opacity) };
 }
 
 /** 색칠한 도형의 칸. 이미 곡선을 나눈 둘레라, 그릴 때 다시 다듬지 않게 표본 간격을 적는다. */

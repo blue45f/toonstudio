@@ -8,7 +8,7 @@
 import type { ClipVectorList } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
 import type { DrawEl } from "../studio-element-model";
 import { clipBalloonArt, type ClipBalloonContext, type ClipBalloonLine } from "./clip-balloon-convert";
-import { clipHexColor, withClipOpacity, type ClipElementMeta } from "./clip-element-meta";
+import { withClipOpacity, type ClipElementMeta } from "./clip-element-meta";
 import { clipFillDrawFields, clipFillShape, type ClipFillShape } from "./clip-fill-convert";
 import { clipInkDrawFields, type ClipInk } from "./clip-ink";
 import { convertClipStrokes, type ClipStrokeContext } from "./clip-stroke-convert";
@@ -59,7 +59,7 @@ export async function clipVectorArt(lists: readonly ClipVectorList[], context: C
     const converted = await convertClipStrokes(objects, context);
     for (const note of converted.notes) notes.add(note);
     if (filled && converted.hasEraser) notes.add(NOTE_ERASED_FILL);
-    for (const { object, ink, density } of converted.strokes) pieces.push({ kind: "ink", ink, color: clipHexColor(object.mainColor), opacity: object.opacity * density });
+    for (const { object, ink, density } of converted.strokes) pieces.push({ kind: "ink", ink, color: context.colorOf(object.mainColor), opacity: object.opacity * density });
   }
   for (const objects of objectsOf("balloon")) {
     await context.pace();

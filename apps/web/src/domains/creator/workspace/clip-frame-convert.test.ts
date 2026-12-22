@@ -5,6 +5,7 @@ import { studioFrameClip, traceStudioFrameClip } from "@toonstudio/studio-projec
 import { CLIP_VECTOR_BALLOON_FLAG } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { ClipBalloonContext } from "./clip-balloon-convert";
 import { clipBalloon, clipBox, clipBrushStyle, clipFillStyle, type ClipPointSpec } from "./clip-convert-test-kit";
+import { clipHexColor } from "./clip-element-meta";
 import { clipFrameArt, clipFramePanel, type ClipFrameOutline } from "./clip-frame-convert";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 
@@ -16,6 +17,7 @@ const context = (overrides: Partial<ClipBalloonContext> = {}): ClipBalloonContex
   brushStyles: new Map([[1, clipBrushStyle()]]),
   fillStyles: new Map([[1, clipFillStyle()]]),
   budget: createClipVectorBudget(),
+  colorOf: clipHexColor,
   ...overrides,
 });
 const frame = (points: readonly ClipPointSpec[], flags: number = FRAME) => clipBalloon(points, flags);

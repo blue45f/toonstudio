@@ -19,6 +19,7 @@ import type {
   ClipLayer,
   ClipLayerGradient,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
+import { mapClipColor, type ClipRgb } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import { createClipPacer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-pacing";
 import type { El } from "../studio-element-model";
 import type { StudioGradientSpec } from "./gradient-engine";
@@ -39,6 +40,7 @@ import {
   type StudioClipLayerMedia,
   type StudioClipRgbaEncoder,
 } from "./clip-image-convert";
+import { clipLayerColors } from "./clip-layer-color";
 import { multiplyClipPlanes, type ClipCover, type ClipPlane } from "./clip-plane";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipTimelineNotes } from "./clip-timeline-convert";
@@ -102,6 +104,7 @@ function throwIfAborted(signal?: AbortSignal): void {
 /** 레벨·커브 기록 0번 마스터, 1·2·3번 빨강·초록·파랑(R1 확정, 설계 문서 3.10절). */
 function clipGradientToStudioSpec(
   gradient: ClipLayerGradient,
+  colorOf: (color: ClipRgb) => string,
 ): { readonly spec: StudioGradientSpec; readonly notes: readonly string[] } | null {
   if (gradient.stops === null || gradient.stops.length === 0) return null;
   const shape = gradient.shape;
@@ -115,7 +118,7 @@ function clipGradientToStudioSpec(
     }
   }
   const stops = gradient.stops
-    .map((stop) => ({ offset: Math.round(stop.position * 100) / 100, color: clipHexColor(stop.color) }))
+    .map((stop) => ({ offset: Math.round(stop.position * 100) / 100, color: colorOf(stop.color) }))
     .sort((left, right) => left.offset - right.offset);
   const spec: StudioGradientSpec = {
     type: shape?.kind === "circle" ? "radial" : "linear",
@@ -200,6 +203,11 @@ export async function convertClipDocumentToStudioElements(
     await rest();
     throwIfAborted(options.signal);
   };
+  /** 레이어의 획·도형·글자에 쓸 색. 레이어 컬러와 표현색을 건다. */
+  const colorOf = (layer: ClipLayer): ((color: ClipRgb) => string) => {
+    const colors = clipLayerColors(document.layers, layer, "drawn");
+    return (color) => clipHexColor(mapClipColor(color, colors));
+  };
   const vectorContext = (layer: ClipLayer): ClipVectorContext => ({
     scale,
     offsetX: layer.placement.layerOffsetX,
@@ -207,6 +215,7 @@ export async function convertClipDocumentToStudioElements(
     brushStyles: document.brushStyles,
     fillStyles: document.fillStyles,
     budget,
+    colorOf: colorOf(layer),
     pace,
   });
 
@@ -308,7 +317,7 @@ export async function convertClipDocumentToStudioElements(
       blendModeReported.add(layer.index);
       skip(layer, "합성 모드", blend.note);
     }
-    const opacity = clipBelow ? layer.opacity : composite.opacityOf(layer);
+    const opacity = clipBelow ? composite.ownOpacityOf(layer) : composite.opacityOf(layer);
     const meta: ClipElementMeta = {
       name: displayName(layer),
       // 폴더의 숨김은 그룹에 적는다. 요소마다 적으면 폴더를 다시 켤 때 요소를 하나하나 켜야 한다.
@@ -389,6 +398,10 @@ export async function convertClipDocumentToStudioElements(
       skip(layer, isFolder ? "폴더" : "클리핑", isFolder
         ? "폴더의 불투명도와 합성 모드는 안에 든 레이어마다 나눠 적용했어요. 레이어끼리 겹친 곳의 색이 원본과 다를 수 있어요."
         : "이 레이어에 클리핑한 레이어를 하나로 합치지 않고 따로 얹었어요. 이 레이어의 불투명도나 합성 모드 때문에 겹친 곳의 색이 원본과 다를 수 있어요.");
+    }
+    if (layer.drawColorEnabled && layer.effectiveVisible && layer.kind !== "paper") {
+      const isFolder = layer.kind === "folder" || layer.kind === "frame-folder";
+      skip(layer, "레이어 컬러", `레이어 컬러는 ${isFolder ? "폴더 안의 레이어" : "레이어"}에 입혀 가져왔어요. Studio에서는 끄거나 바꿀 수 없어요.`);
     }
     if (layer.outputAttribute === 1 && layer.effectiveVisible) skip(layer, "밑그림", "밑그림 레이어는 CSP에서 내보낼 때 빠지지만, Studio에서는 함께 내보내져요.");
     if (layer.kind === "folder") continue;
@@ -474,7 +487,7 @@ export async function convertClipDocumentToStudioElements(
     if (layer.kind === "fill") {
       const meta = metadata(layer, canClip(layer, 1));
       if (layer.gradient?.solidFill !== undefined && layer.gradient?.solidFill !== null) {
-        const color = clipHexColor(layer.gradient.solidFill);
+        const color = colorOf(layer)(layer.gradient.solidFill);
         await placeUnmasked(layer, "채움", [{
           id: options.createId(),
           type: "draw",
@@ -487,7 +500,7 @@ export async function convertClipDocumentToStudioElements(
         summary.fill += 1;
         continue;
       }
-      const gradient = layer.gradient === null ? null : clipGradientToStudioSpec(layer.gradient);
+      const gradient = layer.gradient === null ? null : clipGradientToStudioSpec(layer.gradient, colorOf(layer));
       if (gradient !== null) {
         await placeUnmasked(layer, "채움", [{
           id: options.createId(),
@@ -557,7 +570,7 @@ export async function convertClipDocumentToStudioElements(
           y,
           width: w,
           fontSize: fontSizePx,
-          fill: "#000000",
+          fill: colorOf(layer)({ r: 0, g: 0, b: 0 }),
           rotation,
           ...(group.fontName !== null ? { font: group.fontName } : {}),
           ...(layout?.vertical === true ? { vertical: true } : {}),
@@ -621,7 +634,7 @@ export async function convertClipDocumentToStudioElements(
         summary.skipped += 1;
       }
       if (layer.expressionColor !== null && layer.expressionColor.mode !== "color") {
-        skipped.push({ layerName: displayName(layer), kind: "표현색", reason: "그레이·모노크롬 표현색은 회색 이미지로 가져왔어요." });
+        skipped.push({ layerName: displayName(layer), kind: "표현색", reason: "그레이·모노크롬 표현색은 남지 않아요. 보이는 색 그대로 일반 이미지로 가져왔어요." });
         summary.skipped += 1;
       }
       continue;

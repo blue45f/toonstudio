@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClipVectorList } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { DrawEl } from "../studio-element-model";
 import { clipBalloon, clipBox, clipBrushStyle, clipFaintBrushStyle, clipFill, clipFillStyle, clipIds, clipStroke, clipVectorList } from "./clip-convert-test-kit";
-import type { ClipElementMeta } from "./clip-element-meta";
+import { clipHexColor, type ClipElementMeta } from "./clip-element-meta";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipArtElement, clipVectorArt, type ClipVectorContext } from "./clip-vector-convert";
 
@@ -17,6 +17,7 @@ const convert = async (lists: readonly ClipVectorList[], context: Partial<ClipVe
     brushStyles: new Map([[1, clipBrushStyle()], [2, clipBrushStyle({ CompositeMode: 27 })], [3, clipFaintBrushStyle(0.5)]]),
     fillStyles: new Map([[1, clipFillStyle()]]),
     budget: createClipVectorBudget(),
+    colorOf: clipHexColor,
     pace: async () => {},
     ...context,
   });

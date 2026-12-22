@@ -16,6 +16,7 @@ import {
   type ClipTimelineTransform,
 } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import { clipEnclosingFolders } from "./clip-folder-groups";
+import { clipLayerColors, clipShownPixels } from "./clip-layer-color";
 import type { ClipCover } from "./clip-plane";
 import { SKEW_MAX_DEG, serializeSkewValue } from "./skew";
 
@@ -208,7 +209,8 @@ export async function clipLayerImage(
   if (layer.extent === null) return null;
   const media = context.mediaByLayerIndex.get(layer.index)?.pixels ?? (layer.pixels === null ? undefined : { extent: layer.extent, data: layer.pixels });
   if (media === undefined) return null;
-  const src = await context.encodeRgba(media.data, media.extent.width, media.extent.height);
+  const pixels = clipShownPixels(layer, media.data, clipLayerColors(context.layers, layer, "stored"));
+  const src = await context.encodeRgba(pixels, media.extent.width, media.extent.height);
   const transforms = clipLayerTransforms(context.layers, layer);
   const box = clipImageBox(layer.extent, transforms, context.scale, notes);
   const isMaskOff = layer.mask !== null && !layer.mask.enabled;
