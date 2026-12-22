@@ -3,9 +3,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { decideStudioLiveInkBackend } from "../live/studio-live-ink-backend";
+import { toStudioBrushEraseStroke } from "../brush/studio-brush-erase-stroke";
+import { isDirectLiveDraftEl } from "../brush/studio-draw-rendering";
 import { selectStudioLiveStrokeMedia } from "../live/studio-live-stroke-media-selection";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import type { DrawEl } from "../studio-element-model";
+import { isStudioPixelPencilRenderMode, STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../workspace/pixel-pencil";
 import { bindStudioDrawLiveSurfaces } from "./studio-live-surface-start";
 
 type StudioLiveSurfaceHost = Parameters<typeof bindStudioDrawLiveSurfaces>[0];
@@ -45,6 +48,7 @@ function createHost(overrides: {
   postCorrection?: number;
   pendingGpuStrokes?: unknown[];
   mediaSelector?: typeof selectStudioLiveStrokeMedia;
+  predicates?: Record<string, unknown>;
 } = {}) {
   const gpuLiveInkSessionDemotedRef = { current: overrides.demoted ?? false };
   const webGpuCanvasHandleRef = {
@@ -86,7 +90,7 @@ function createHost(overrides: {
     beginStudioLivingInkStroke: vi.fn(),
     discardStudioHokusaiLiveStroke: vi.fn(),
     discardStudioLivingInkStroke: vi.fn(),
-    draftPreviewStoreRef: { current: { clear: vi.fn() } },
+    draftPreviewStoreRef: { current: { clear: vi.fn(), setActive: vi.fn() } },
     drawingGesturePreviewPublisherRef: { current: { begin: vi.fn(), cancel: vi.fn() } },
     drawingInputSettingsRef: { current: { appSettings: defaultStudioAppSettings() } },
     drawingPointerTransportRef: { current: { getSession: () => null } },
@@ -185,9 +189,11 @@ function createHost(overrides: {
     studioStrokeSurfaceRouteRef: { current: null },
     webGpuBackendRef: { current: "webgpu" },
     webGpuCanvasHandleRef,
+    ...overrides.predicates,
   };
   return {
     begin: bindStudioDrawLiveSurfaces(host as unknown as StudioLiveSurfaceHost),
+    host,
     selectSpy,
     gpuLiveInkSessionDemotedRef,
   };
@@ -251,5 +257,25 @@ describe("studio-live-surface-start WebGPU 4x Retina 및 세션 강등 사전 �
     expect(selectSpy).toHaveBeenCalledOnce();
     expect(selectSpy.mock.calls[0]?.[1]?.hardwareReady).toBe(false);
     expect(selectSpy.mock.results[0]?.value).toEqual({ kind: "canvas2d" });
+  });
+});
+
+describe("브러시로 지우는 획의 시작", () => {
+  const predicates = { isDirectLiveDraftEl, isStudioPixelPencilRenderMode };
+
+  it.each(["pen", "calligraphy", "watercolor", STUDIO_PIXEL_PENCIL_RENDER_MODE])("%s: 직접 그리는 길로 가지 않고 초안 저장소에 올린다", (brush) => {
+    const { begin, host } = createHost({ predicates });
+    const erase = toStudioBrushEraseStroke(makePenStroke({ brush }));
+    expect(begin(erase, makePointerEvent(), { x: 10, y: 10 })).toBe(true);
+    expect(host).toMatchObject({ liveDraftDirectRef: { current: false }, liveDraftVisualRef: { current: null } });
+    expect(host.draftPreviewStoreRef).toMatchObject({ current: { setActive: expect.any(Function) } });
+    expect(Reflect.get(Reflect.get(host.draftPreviewStoreRef ?? {}, "current"), "setActive")).toHaveBeenCalledWith(erase);
+  });
+
+  it("둥근 지우개는 지금처럼 바로 그린다", () => {
+    const { begin, host } = createHost({ predicates });
+    const round = makePenStroke({ mode: "eraser" });
+    expect(begin(round, makePointerEvent(), { x: 10, y: 10 })).toBe(true);
+    expect(host).toMatchObject({ liveDraftDirectRef: { current: true }, liveDraftVisualRef: { current: round } });
   });
 });

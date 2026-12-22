@@ -301,8 +301,8 @@ const VISIBLE_ALTERNATIVE_BY_ACTION: Readonly<
     en: "Top app bar '?' Shortcuts Help button or Help menu",
   },
   "toggle-transparent-color": {
-    ko: "색상 패널 「투명색」 토글 또는 좌측 「지우개」 도구 버튼",
-    en: "Color panel 'Transparent color' toggle or left 'Eraser' tool",
+    ko: "그리기 옵션 줄 색상 옆 「투명색으로 칠하기」 단추 (휴대전화는 아래 「색상」 창)",
+    en: "'Draw with transparent color' button beside the colors in the draw options bar (on phones, the Color sheet)",
   },
   "merge-layer-down": {
     ko: "우측 레이어 패널 메뉴 ▸ 「아래 레이어와 합치기」",

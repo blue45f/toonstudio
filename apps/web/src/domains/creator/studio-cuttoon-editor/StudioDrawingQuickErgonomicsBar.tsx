@@ -53,6 +53,8 @@ import { cycleLiveNibVfxMode, getLiveNibVfxMode, subscribeLiveNibVfxMode } from 
 import { cycleStudioTactileReliefMode, getStudioTactileReliefMode, hydrateInteractiveStudioTactileReliefMode, subscribeStudioTactileReliefMode } from "../brush/studio-tactile-physical-relief-runtime";
 import { StudioDrawingOptionsPopoverFrame, StudioDrawingZoomMenu } from "./StudioDrawingOptionsRowControls";
 import { StudioDrawingEngineStatusChip, StudioDrawingOptionSegments } from "./StudioDrawingOptionSegments";
+import { StudioDrawingTransparentColorButton } from "./StudioDrawingTransparentColorButton";
+import { StudioTransparentColorChipMark } from "../workspace/StudioTransparentColorToggle";
 import { studioRowPopoverAnchor, useStudioRowPopoverDismiss, type StudioRowPopoverAnchor } from "./use-studio-row-popover";
 import type { StudioDrawingOptionActions, StudioDrawingOptionId } from "./studio-drawing-option-commands";
 import { loadRadialQuickMenuSlots } from "./studio-radial-quickmenu-preferences";
@@ -570,6 +572,7 @@ export function StudioDrawingQuickErgonomicsBar({
               style={{ backgroundColor: normalizedColor }}
               aria-hidden="true"
             />
+            <StudioTransparentColorChipMark className="inset-[11px] rounded-full" />
             <input
               ref={colorInputRef}
               type="color"
@@ -585,6 +588,7 @@ export function StudioDrawingQuickErgonomicsBar({
             />
           </span>
         ) : null}
+        {activeDrawMode === "pen" ? <StudioDrawingTransparentColorButton settings={s.appSettings} disabledReason={blockedReason} disabledReasonId={blockedReasonId} /> : null}
         {optionsInline ? null : optionsStrip}
       </div>
 

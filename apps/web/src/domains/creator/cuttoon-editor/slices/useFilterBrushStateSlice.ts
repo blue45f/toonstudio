@@ -8,6 +8,7 @@ import { type SetStateAction, useEffect, useReducer, useRef, useState, useSyncEx
 import type { StudioBrushSnapshot, StudioBrushStampTuning } from "../../brush/studio-brush-library";
 import { planStudioDrawModeChange, planStudioStrokeWidthChange } from "../../brush/studio-brush-mode-width";
 import { preloadStudioBrushCatalogSelection } from "../../brush/studio-brush-selection";
+import { useStudioPaintColorState, useStudioTransparentColorToolSync } from "../../brush/studio-transparent-color-store";
 import { useStudioBrushQuickSlots } from "../../brush/useStudioBrushQuickSlots";
 import type { BubbleVariant } from "../../studio-assets";
 import { BRUSH_PRESETS } from "../../brush/brush";
@@ -98,7 +99,7 @@ export function useFilterBrushStateSlice({
   } = workspacePanelsSlice;
   const {
     canvasInteractionUnitIds, setClipStorageState, clipMemoryModeRef, clipHydrationGenerationRef,
-    replaceSavedClips, setTool, groupResizeRef
+    replaceSavedClips, tool, setTool, groupResizeRef
   } = workspacePersistenceSlice;
   function addEl(...args: Parameters<EditorForwardSlots["addEl"]>): ReturnType<EditorForwardSlots["addEl"]> {
     return forwardSlots.addEl(...args);
@@ -296,7 +297,7 @@ export function useFilterBrushStateSlice({
   );
   const currentBrushSnapshotRef = useRef<StudioBrushSnapshot | null>(null);
   const applyToolOperationSnapshotRef = useRef<(snapshot: StudioBrushSnapshot) => void>(() => undefined);
-  const [color, setColor] = useState(initialToolOperationMemory.paint.color);
+  const [color, setColor] = useStudioPaintColorState(initialToolOperationMemory.paint.color);
   const inspectorColorSampleApplyRef = useRef<((color: string) => void) | null>(null);
   const [pixelArtMode, setPixelArtMode] = useState<StudioPixelArtModeState>(() => createStudioPixelArtMode());
   const [silkGenerativeSpec, setSilkGenerativeSpec] = useState<StudioSilkGenerativeSpec>(
@@ -457,6 +458,7 @@ export function useFilterBrushStateSlice({
     initialToolOperationMemory.paint.strokeWidth,
   );
   const [drawMode, setDrawModeState] = useState<DrawMode>("pen");
+  useStudioTransparentColorToolSync(tool, drawMode);
   // Pixel pencil is intentionally fixed to one device-independent document pixel, but that
   // temporary constraint must never overwrite the artist's last raster/vector brush size.
   // Synchronous refs make rapid keyboard/menu transitions deterministic inside one React batch.

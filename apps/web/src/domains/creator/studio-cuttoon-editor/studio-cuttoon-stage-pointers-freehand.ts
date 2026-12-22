@@ -7,6 +7,7 @@
 import { flushSync } from "react-dom";
 
 import { resolveStudioCapturedBrushDynamicsPresetId } from "../brush/studio-brush-dynamics";
+import { studioStrokeUsesBrushInput } from "../brush/studio-brush-erase-stroke";
 import {
   advanceStudioBrushVelocityPressure,
   initializeStudioBrushVelocityPressure,
@@ -305,6 +306,7 @@ export function bindStudioCuttoonStagePointersFreehand(
   ) {
     const current = drawingRef.current;
     if (!current) return;
+    const brushInput = studioStrokeUsesBrushInput(current);
     const inputSettings = drawingInputSettingsRef.current;
     const rawLastX = current.points[current.points.length - 2] ?? pos.x;
     const rawLastY = current.points[current.points.length - 1] ?? pos.y;
@@ -330,7 +332,7 @@ export function bindStudioCuttoonStagePointersFreehand(
       },
       {
         brushId: current.brush,
-        rawMaterialPressure: current.mode === "pen" && Boolean(current.brushEnginePrograms?.material),
+        rawMaterialPressure: brushInput && Boolean(current.brushEnginePrograms?.material),
         pressureCurve: inputSettings?.pressureCurve ?? pressureCurve,
         pressureMinSize: inputSettings?.pressureMinSize ?? pressureMinSize,
         useVelocityPressure: inputSettings?.useVelocityPressure ?? useVelocityPressure,
@@ -386,7 +388,7 @@ export function bindStudioCuttoonStagePointersFreehand(
 
     // Commercial freehand + Shift: force a clean straight line from stroke origin (0/45/90°).
     // Applied before perspective/isometric so the artist's explicit Shift intent wins.
-    if (pointerSample.shiftKey && current.mode !== "eraser" && current.points.length >= 2) {
+    if (pointerSample.shiftKey && brushInput && current.points.length >= 2) {
       const transition = resolveShiftFreehandTransition({
         currentPoints: current.points,
         currentPressures: current.pressures,
@@ -495,7 +497,7 @@ export function bindStudioCuttoonStagePointersFreehand(
     }
     const strokeVanishingPoints = inputSettings?.vanishingPoints ?? vanishingPoints;
     const strokeAdvancedRuler = inputSettings?.advancedRuler;
-    if (strokeAdvancedRuler && current.mode !== "eraser") {
+    if (strokeAdvancedRuler && brushInput) {
       const snapped = snapPointToAdvancedRuler(
         strokeAdvancedRuler,
         {
@@ -510,7 +512,7 @@ export function bindStudioCuttoonStagePointersFreehand(
       }
     } else if (
       (inputSettings?.perspectiveActive ?? perspectiveRulerActive)
-      && current.mode !== "eraser"
+      && brushInput
       && strokeVanishingPoints.length > 0
     ) {
       // 스트로크 시작점 기준으로 소실점 하나를 골라(가장 가까운 방향) 락을 걸고, 이후 포인트를
@@ -522,7 +524,7 @@ export function bindStudioCuttoonStagePointersFreehand(
       }
       [targetX, targetY] = snapStrokePointToPerspective(targetX, targetY, perspectiveRayRef.current);
     } else if (
-      current.mode !== "eraser"
+      brushInput
       && drawingPerspectiveGuide?.enabled
       && drawingPerspectiveGuide.snapEnabled
       && drawingPerspectiveGuide.guide
@@ -566,12 +568,12 @@ export function bindStudioCuttoonStagePointersFreehand(
         );
       }
       [targetX, targetY] = snapStrokePointToIsometricGrid(targetX, targetY, isometricAxisRayRef.current);
-    } else if (current.mode !== "eraser" && !pointerSample.shiftKey) {
+    } else if (brushInput && !pointerSample.shiftKey) {
       // Freehand uses latch-based object-edge following when snap and/or alignment guides are on.
       // Guide-only mode paints overlays without rewriting ink coordinates.
       const sampleIndex = Math.max(0, Math.floor(current.points.length / 2));
       const snapped = applyStrokeObjectSnapToPoint(targetX, targetY, {
-        mode: current.mode,
+        mode: "pen",
         kind: current.kind ?? "freehand",
         sampleIndex,
         directionalRulerActive: false,
@@ -742,13 +744,10 @@ export function bindStudioCuttoonStagePointersFreehand(
       if (!drawingPredictionPreviewRef.current) scheduleDraft(nextPixelPerfect);
       return;
     }
-    const capturePointerDynamics = current.mode === "pen"
-      && resolveStudioCapturedBrushDynamicsPresetId(current) !== null;
-    const captureInkSensorChannels =
-      current.mode === "pen" && current.inkInput !== undefined;
-    const captureExtendedInkSensorChannels =
-      current.mode === "pen" && isStudioInkInputContractV2(current.inkInput);
-    const captureStylus = current.mode === "pen" && (
+    const capturePointerDynamics = brushInput && resolveStudioCapturedBrushDynamicsPresetId(current) !== null;
+    const captureInkSensorChannels = brushInput && current.inkInput !== undefined;
+    const captureExtendedInkSensorChannels = brushInput && isStudioInkInputContractV2(current.inkInput);
+    const captureStylus = brushInput && (
       current.brush === "calligraphy"
       || capturePointerDynamics
       || captureInkSensorChannels

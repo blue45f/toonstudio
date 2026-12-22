@@ -1,3 +1,4 @@
+import { parseStudioCrdtBrushEraseExtension, type StudioCrdtBrushEraseExtension } from "@toonstudio/contracts/studio-crdt-authoring/element-projection";
 import { isStudioLegacyPigmentArchiveSource, parseStudioLegacyPigmentArchive, STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS, type StudioLegacyPigmentArchive } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { normalizeStudioWetPaperEnvironment, type StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import { isStudioBrushEngineProgramWireValue } from "../../../shared/lib/studio-brush-material-program-contract";
@@ -82,6 +83,7 @@ export interface StudioCrdtCompatibleDrawElement {
   pressureModel?: StudioInkPressureModel;
   paperModel?: StudioPaperSubstrateModel;
   wetPaperEnvironment?: StudioWetPaperEnvironment;
+  eraseWithBrush?: StudioCrdtBrushEraseExtension;
   outlineStroke?: StudioOutlineStrokeContractV1;
   materialPressureModel?: StudioMaterialPressureModel;
   materialMinimumDiameterRatio?: StudioMaterialMinimumDiameterRatio;
@@ -348,6 +350,9 @@ function extensionsOf(element: StudioCrdtCompatibleDrawElement): StudioCrdtJsonO
   // 망가뜨리면 두 클라이언트가 같은 획을 서로 다르게 굽는다.
   const wetPaperEnvironment = normalizeStudioWetPaperEnvironment(element.wetPaperEnvironment);
   if (wetPaperEnvironment) extensions.wetPaperEnvironment = jsonObject(wetPaperEnvironment)!;
+  // 모르는 표시를 그대로 흘려보내면 그것을 아는 화면과 모르는 화면이 같은 획을 다르게 지운다.
+  const eraseWithBrush = parseStudioCrdtBrushEraseExtension(element.eraseWithBrush, element.mode);
+  if (eraseWithBrush) extensions.eraseWithBrush = jsonObject(eraseWithBrush)!;
   if (element.outlineStroke !== undefined) {
     const outlineStroke = normalizeStudioOutlineStrokeContract(element.outlineStroke);
     if (!outlineStroke) {

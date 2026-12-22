@@ -5,6 +5,7 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 
+import { studioStrokeUsesBrushInput } from "../brush/studio-brush-erase-stroke";
 import { resolveStudioBrushReleasePressure } from "../brush/studio-brush-velocity-pressure";
 import { studioInkFallbackPressure } from "../brush/studio-ink-pressure-model";
 import { transitionFixedRateStrokeFilter } from "../workspace/fixed-rate-stroke-filter";
@@ -13,6 +14,7 @@ import {
   planStudioPointerReleaseEndpoint,
   type StudioPointerReleaseEndpointSample,
 } from "../canvas/studio-pointer-release-endpoint-plan";
+import { planStudioPointerReleaseLiftTail } from "../canvas/studio-pointer-release-lift-tail";
 import type { StudioStagePointerBatchMapper } from "../canvas/studio-stage-pointer-coordinate";
 import { flushStudioStrokeStabilizerEndpoint } from "../brush/studio-stroke-stabilizer";
 import { flushStudioThinLineInkInput } from "../workspace/thin-line-ink-input";
@@ -145,7 +147,7 @@ export function bindStudioCuttoonStagePointersRelease(
       && stage
     ) {
       const rawMaterialPressure =
-        drawingRef.current.mode === "pen"
+        studioStrokeUsesBrushInput(drawingRef.current)
         && Boolean(drawingRef.current.brushEnginePrograms?.material);
       const guardedRawPressure = sanitizeStudioLiftReleaseRawPressure({
         pointerType: pointerEvent.pointerType,
@@ -227,6 +229,16 @@ export function bindStudioCuttoonStagePointersRelease(
             h.exitDirectLiveDraft();
           }
         }
+        // 튐을 걷어 낸 끝에서 이어야 하므로 위 보정 뒤에, 대기열·공동 작업·물리 매체가 획을 받기 전에 붙인다.
+        drawingRef.current = planStudioPointerReleaseLiftTail({
+          stroke: drawingRef.current,
+          amount: inputSettings?.liftTail,
+          coordinateScale: inputSettings?.coordinateScale ?? h.effScale,
+          releaseTimeOffset: releaseEndpointPointerSample(pointerEvent, drawingRef.current).sampleTimeOffset,
+          quickShapeActive: Boolean(h.quickShapeActive),
+          advancedRulerSnap: h.advancedRulerSnapRef?.current ?? null,
+          perspectiveSnap: h.perspectiveGuideSnapRef?.current ?? null,
+        }).stroke;
       }
       if (drawingRef.current && h.pendingStrokeAdmissionRef?.current?.has(drawingRef.current.id)) {
         h.pendingStrokeAdmissionRef.current.update(drawingRef.current);

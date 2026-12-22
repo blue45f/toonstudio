@@ -316,6 +316,27 @@ describe("PSD custom draw node capture", () => {
     expect(source.canvas.width).toBe(0);
   });
 
+  it("지운 획은 그려 넣지 않고 빈 레이어로 자리만 지킨다", async () => {
+    // 브러시로 지운 획을 따로 그리면 브러시 모양의 잉크가 나온다. 그대로 담으면 지운 자리에 색이 칠해진다.
+    const below = addDraw("below");
+    const erased = addDraw("erased", 90);
+    const round = addDraw("round", 90, true);
+    const above = addDraw("above", 110);
+    const result = await exportPagePsd(stage, [
+      below.element,
+      { ...erased.element, mode: "eraser", clipBelow: true },
+      { ...round.element, mode: "eraser" },
+      { ...above.element, clipBelow: true },
+    ], 32, 48, 1, { includeBackground: false });
+    const psd = readPsd(await result.blob.arrayBuffer(), { useImageData: true, skipCompositeImageData: true });
+    // 그 위에 가둔 레이어의 기준이 바뀌지 않도록 레이어 수와 가두기는 그대로 둔다.
+    expect(psd.children?.map((child) => child.clipping)).toEqual([false, true, false, true]);
+    expect(psd.children?.map((child) => child.imageData?.data[3])).toEqual([255, 0, 0, 255]);
+    expect(erased.capture).not.toHaveBeenCalled();
+    expect(round.capture).not.toHaveBeenCalled();
+    expect(result.skipped.filter((line) => line.includes("지우기 전 모습"))).toHaveLength(2);
+  });
+
   it("keeps native PSD bottom-to-top sibling and nested folder order with an optional bottom background", async () => {
     const paths = [{ id: "outer", name: "바깥" }, { id: "inner", name: "안쪽" }];
     const leaf = (id: string, color: number): PsdExportEl => ({

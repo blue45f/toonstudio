@@ -28,6 +28,7 @@ import {
   type PixelSelectionHistoryOperation,
 } from "./workspace/pixel-selection-session-history";
 import { cycleStudioStabilizerStrength, type StudioProDrawPrefs } from "./workspace/draw-prefs";
+import { planStudioTransparentColorToggle, setStudioTransparentColorActive } from "./brush/studio-transparent-color-store";
 import {
   isSelectionUsable,
   planSelectionAdjust,
@@ -542,13 +543,11 @@ export function buildStudioShortcutHandler(
         closeViewToolWithFocus();
         return;
       }
+      // ⇧C는 댓글 핀을 숨기지만, 그리는 중에는 설정에 적힌 투명색 단축키가 먼저다.
       if (
-        e.code === "KeyC"
-        && e.shiftKey
-        && !e.metaKey
-        && !e.ctrlKey
-        && !e.altKey
-        && !e.repeat
+        e.code === "KeyC" && e.shiftKey && !mod && !e.altKey && !e.repeat
+        && !(drawingShortcutStateRef.current.tool === "draw"
+          && matchStudioShortcut(appSettingsRef.current.shortcuts["toggle-transparent-color"], e))
       ) {
         e.preventDefault();
         setStudioCommentPinsHidden((hidden) => {
@@ -936,11 +935,12 @@ export function buildStudioShortcutHandler(
           announceDrawingShortcut({ code: "eraser" });
         } else if (drawingShortcut.type === "toggle-transparent-color") {
           const currentDrawing = drawingShortcutStateRef.current;
-          const nextMode = currentDrawing.drawMode === "eraser" ? "pen" : "eraser";
+          const transparent = planStudioTransparentColorToggle(currentDrawing);
           currentDrawing.tool = "draw";
-          currentDrawing.drawMode = nextMode;
-          activatePrimaryCanvasTool("draw", nextMode);
-          announceDrawingShortcut({ code: nextMode === "eraser" ? "transparentColor" : "penColor" });
+          currentDrawing.drawMode = "pen";
+          activatePrimaryCanvasTool("draw", "pen");
+          setStudioTransparentColorActive(transparent); // 펜으로 바꾸면 꺼지므로 바꾼 다음에 켠다.
+          announceDrawingShortcut({ code: transparent ? "transparentColor" : "penColor" });
         } else if (drawingShortcut.type === "swap-colors") {
           setColor(secondaryColor);
           setSecondaryColor(color);

@@ -2,8 +2,9 @@
  * 로컬 `--changed-only` 고속 타입체크 대상 수집 및 스코프 tsconfig 빌더.
  * CI에서는 호출하지 않고 로컬 개발/하네스 검증에서만 변경 파일과 그 전이 의존성만 검사한다.
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
 
 const GLOBAL_CONFIG_PATTERN = /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json)$/u;
@@ -36,6 +37,13 @@ const EXCLUDED_SCOPED_PREFIXES = Object.freeze([
 ]);
 const SCOPED_SOURCE_EXTENSIONS = Object.freeze(new Set([".ts", ".tsx", ".mts", ".cts"]));
 const ROOT_JS_PROGRAM_FILES = Object.freeze(new Set(["eslint.config.mjs", "postcss.config.mjs"]));
+/**
+ * 웹 설정 대신 자기 설정으로 검사하는 패키지.
+ * 웹 설정은 canvaskit-wasm을 좁은 대역 타입으로 바꿔 읽어, 실제 엔진 타입으로 짠 이 패키지는 고치지 않은 파일도 실패한다.
+ * 웹 대상에서 빼는 일과 자기 설정으로 검사하는 일이 어긋나면 아무도 보지 않는 파일이 생기므로 이 목록 하나로 둘 다 정한다.
+ */
+const OWN_PROJECT_PACKAGES = Object.freeze(["packages/studio-engine-skia"]);
+const ownProjectPackageOf = (repoPath) => OWN_PROJECT_PACKAGES.find((dir) => repoPath.startsWith(`${dir}/`));
 
 function normalizeRepoPath(filePath, cwd) {
   const rel = isAbsolute(filePath) ? relative(cwd, filePath) : filePath;
@@ -109,6 +117,7 @@ function isNonTypePackageJsonOnlyChange(file, { cwd, base, staged, run }) {
 export function isScopedWebTypecheckPath(repoPath) {
   if (!repoPath || repoPath.startsWith("../")) return false;
   if (EXCLUDED_SCOPED_PREFIXES.some((prefix) => repoPath.startsWith(prefix))) return false;
+  if (ownProjectPackageOf(repoPath)) return false;
   if (repoPath.startsWith("e2e/") && !repoPath.endsWith(".mts")) return false;
   if (ROOT_JS_PROGRAM_FILES.has(repoPath)) return true;
   if (!SCOPED_SOURCE_EXTENSIONS.has(extname(repoPath).toLowerCase())) return false;
@@ -119,6 +128,7 @@ export function isScopedWebTypecheckPath(repoPath) {
 /**
  * 로컬 `--changed-only` 대상 파일 목록을 수집한다.
  * 전역 설정·lockfile·선언 파일(.d.ts)이 바뀌면 안전하게 전체 샤드 검사(`fallback-full`)로 승격한다.
+ * `ownProjects`는 어느 mode에서든 `runOwnProjectTypechecks`로 따로 검사해야 하는 패키지다.
  */
 export function collectChangedTypecheckTargets({
   cwd,
@@ -146,6 +156,7 @@ export function collectChangedTypecheckTargets({
   }
 
   const normalized = [...new Set(candidates.map((file) => normalizeRepoPath(file, cwd)))].sort((a, b) => a.localeCompare(b, "en"));
+  const ownProjects = [...new Set(normalized.map(ownProjectPackageOf).filter(Boolean))];
   for (const file of normalized) {
     if (GLOBAL_CONFIG_PATTERN.test(file)) {
       if (isNonTypePackageJsonOnlyChange(file, { cwd, base, staged, run })) {
@@ -155,6 +166,7 @@ export function collectChangedTypecheckTargets({
         mode: "fallback-full",
         reason: `전역 설정 파일(${file}) 변경으로 전체 샤드 타입 검사를 실행합니다.`,
         files: [],
+        ownProjects,
       };
     }
     if (file.endsWith(".d.ts") && !EXCLUDED_SCOPED_PREFIXES.some((prefix) => file.startsWith(prefix))) {
@@ -162,6 +174,7 @@ export function collectChangedTypecheckTargets({
         mode: "fallback-full",
         reason: `전역 선언 파일(${file}) 변경으로 전체 샤드 타입 검사를 실행합니다.`,
         files: [],
+        ownProjects,
       };
     }
   }
@@ -176,9 +189,21 @@ export function collectChangedTypecheckTargets({
       mode: "empty",
       reason: "변경된 웹·루트 TypeScript 소스 파일이 없어 로컬 변경 범위 검사를 건너뜁니다.",
       files: [],
+      ownProjects,
     };
   }
-  return { mode: "scoped", reason: null, files: absFiles };
+  return { mode: "scoped", reason: null, files: absFiles, ownProjects };
+}
+
+/** `ownProjects`를 자기 tsconfig와 그 참조로 검사한다. 하나라도 실패하면 그 종료 코드를 돌려준다. */
+export function runOwnProjectTypechecks(ownProjects, cwd) {
+  const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
+  for (const dir of ownProjects) {
+    const { status } = spawnSync(process.execPath, [tsc, "-b", dir], { cwd, stdio: "inherit" });
+    if (status !== 0) return status ?? 1;
+    process.stdout.write(`[typecheck-shards] ${dir}: 패키지 자기 설정으로 타입 검사 통과\n`);
+  }
+  return 0;
 }
 
 function readBaseTsconfig(projectPath) {

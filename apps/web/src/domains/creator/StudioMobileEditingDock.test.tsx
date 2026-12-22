@@ -3,6 +3,7 @@ import { STUDIO_FILTER_DIALOG_CATALOG } from "./filter/studio-filter-catalog";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runMobileDockLateNotice } from "./brush/studio-mobile-brush-readiness.test.helper";
+import { isStudioTransparentColorActive } from "./brush/studio-transparent-color-store";
 import { StudioColorWorkspaceProvider } from "./color/StudioColorWorkspaceContext";
 import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./brush/living-ink-gpu-protocol";
 import {
@@ -2170,6 +2171,17 @@ describe("명료한 그리기의 기존 모바일 도크 재사용", () => {
     // 옅은 선(line-strong)은 3:1을 넘지 못한다.
     expect(chip?.className).toContain("shadow-[0_0_0_2px_var(--color-panel),0_0_0_3.5px_var(--color-fg-2)]");
     expect(chip?.className).not.toContain("line-strong");
+  });
+  it("펜일 때 색 창에서 투명색으로 칠하기를 켜고, 창을 닫아도 색 칸 무늬로 켜진 것을 알 수 있다", () => {
+    const view = render(surface(createProps({ isMobile: true, tool: "draw", drawMode: "pen" })));
+    const color = screen.getByRole("button", { name: "브러시 색상" }), mark = () => color.querySelector("[data-studio-transparent-color-chip]");
+    fireEvent.click(color); expect(mark()).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "투명색으로 칠하기" })); expect(isStudioTransparentColorActive()).toBe(true);
+    fireEvent.click(color); expect(mark()).not.toBeNull();
+    fireEvent.click(color); fireEvent.click(screen.getByRole("button", { name: "투명색으로 칠하기" }));
+    expect(isStudioTransparentColorActive()).toBe(false); expect(mark()).toBeNull();
+    view.rerender(surface(createProps({ isMobile: true, tool: "draw", drawMode: "eraser" })));
+    expect(screen.queryByRole("button", { name: "투명색으로 칠하기", hidden: true })).toBeNull();
   });
   it("명료한 표시에서도 첫 펜 선택과 재탭 설정의 원래 차이를 유지한다", () => {
     const props = createProps({ isMobile: true, tool: "select", drawMode: "pen" }), view = render(surface(props)); fireEvent.click(screen.getByRole("button", { name: "펜" }));

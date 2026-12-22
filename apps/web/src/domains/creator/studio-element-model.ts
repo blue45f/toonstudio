@@ -1,6 +1,7 @@
 import type { StudioAutoColorLayerPair } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import type { StudioProceduralSvgSource } from "@toonstudio/contracts/studio-procedural-svg";
 import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
+import type { StudioCrdtBrushEraseExtension } from "@toonstudio/contracts/studio-crdt-authoring/element-projection";
 import type { StudioLegacyPigmentArchive } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import type { StudioWetPaperEnvironment } from "@toonstudio/contracts/studio-wet-paper-environment";
 import type { StudioNormalLightingDocument, StudioNormalLightingAttachment } from "./shading/studio-normal-lighting-document";
@@ -480,6 +481,11 @@ export interface DrawEl extends StudioBrushCatalogIdentityMetadata, StudioElemen
    * opacity so overlapping dabs cannot darken an already visible prefix.
    */
   paintModel?: StudioStrokePaintModel;
+  /**
+   * 지금 브러시의 모양·질감·필압으로 지운 획의 표시. `mode: "eraser"` 자유곡선에서만 뜻이 있고, 없으면 평범한
+   * 둥근 지우개다. 나머지 필드는 같은 브러시로 칠했을 때와 같으며, 그릴 때만 펜 획으로 되돌려 그 모양만큼 지운다.
+   */
+  eraseWithBrush?: StudioCrdtBrushEraseExtension;
   fill?: string;
   /** 겹친 면을 비울지. 없으면 겹친 곳도 채운다. */
   fillRule?: "nonzero" | "evenodd";

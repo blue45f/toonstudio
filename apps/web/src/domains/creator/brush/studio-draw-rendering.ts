@@ -36,6 +36,7 @@ import {
   studioInkFallbackPressure,
 } from "./studio-ink-pressure-model";
 import { isStudioBrushBlendMode, type StudioBrushBlendMode } from "./studio-brush-composite-settings";
+import { isStudioBrushEraseStroke } from "./studio-brush-erase-stroke";
 import { isStudioStrokePaintModelCompatible } from "./studio-stroke-paint-model";
 
 import type { StudioBrushSymmetrySpec } from "./studio-brush-symmetry";
@@ -487,10 +488,11 @@ export function drawStudioCausalInkContract(
 /**
  * 다이렉트 라이브 초안 대상인지 — StudioDrawNode 의 Default(pen/marker/eraser) 브랜치와 정확히
  * 같은 집합만 참이어야 미리보기가 커밋과 픽셀 단위로 일치한다. 지우개는 모든 브러시에서 Default
- * 경로를 타고, dynamics 프리셋 브러시(mode "pen")는 dab 브랜치라 제외한다.
+ * 경로를 타고, dynamics 프리셋 브러시(mode "pen")는 dab 브랜치라 제외한다. 브러시로 지우는 획은
+ * 지우개여도 그 브러시의 모양이라 이 길로 그릴 수 없다.
  */
 export function isDirectLiveDraftEl(el: DrawEl): boolean {
-  if ((el.kind ?? "freehand") !== "freehand") return false;
+  if ((el.kind ?? "freehand") !== "freehand" || isStudioBrushEraseStroke(el)) return false;
   if (el.mode === "eraser") return true;
   if (isStudioBrushBlendMode(el.blendMode)) return false;
   if (isStudioPixelPencilRenderMode(el.brush)) return true;

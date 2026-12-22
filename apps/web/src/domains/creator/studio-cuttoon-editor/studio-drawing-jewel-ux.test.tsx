@@ -86,6 +86,23 @@ afterEach(() => {
 });
 
 describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 퀵 휠 계약", () => {
+  it("윗줄 단추는 켜져 있으면 마우스가 위에 있어도 켜진 모양을 잃지 않는다", () => {
+    const css = readSource("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingJewelChrome.css");
+    const hoverSelectors = [...css.matchAll(/^\.studio-drawing-instrument-pod .*ergonomics-chip.*:hover.*(?=::before)/gmu)]
+      .map(([selector]) => selector.replace(":hover", ""));
+    expect(hoverSelectors).not.toEqual([]);
+
+    const pod = document.createElement("div");
+    pod.className = "studio-drawing-instrument-pod";
+    pod.innerHTML = ["", 'aria-pressed="false"', 'aria-pressed="true"', 'aria-expanded="true"']
+      .map((state) => `<button class="studio-drawing-ergonomics-chip" ${state}></button>`).join("");
+    document.body.append(pod);
+    for (const selector of hoverSelectors) {
+      expect([...pod.children].map((chip) => chip.matches(selector)), selector).toEqual([true, true, false, false]);
+    }
+    pod.remove();
+  });
+
   it("주얼 도구 계열별 OKLCH 규칙·동심원 라운드·자동 후퇴·왼손 미러·원시색 0건·transition-all 0건·backdrop-filter -webkit- 쌍을 충족한다", () => {
     const clarityCss = readSource(
       "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.css",

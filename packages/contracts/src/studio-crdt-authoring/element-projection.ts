@@ -15,9 +15,28 @@ export interface StudioCrdtProjectedDrawElement extends StudioCrdtProjectedEleme
 export interface StudioCrdtProjectionStrokePayload {
   points: number[]; stroke: string; strokeWidth: number; version?: unknown; extensions?: Record<string, unknown>;
 }
+/** 지금 브러시의 모양·질감·필압으로 지운 획. `mode: "eraser"` 자유곡선에 붙고, 없으면 평범한 둥근 지우개다. */
+export interface StudioCrdtBrushEraseExtension {
+  readonly version: 1;
+  /** 지우개 획의 최상위에는 둘 수 없는 칠 모델을 여기에 보관한다. */
+  readonly paintModel?: "layered-flow-v1" | "bounded-flow-v2";
+}
 const ARRAY_KEYS = ["points", "pressures", "tiltXs", "tiltYs", "twists", "speeds", "tangentialPressures", "altitudeAngles", "azimuthAngles", "contactWidths", "contactHeights", "sampleTimeOffsets"] as const;
 const SCALAR_KEYS = ["kind", "mode", "opacity", "fill", "fillRule", "gradient", "pattern", "brush", "brushCatalogId", "brushCatalogName", "sampleSpacing", "brushDynamics", "brushTip", "strokeStyle", "shapeParams", "sketch", "symmetry", "blendMode"] as const;
 const EXTENSION_KEYS = ["smartShape", "stamp", "stampPipeline", "watercolorPipeline", "name", "hidden", "locked", "noClip", "frameClipId", "lockAspect", "groupId", "clipBelow", "alphaLocked", "maskSrc", "maskEnabled", "layerRole", "layerColor", "emeresSourceId"] as const;
+
+/**
+ * 웹의 쓰기·읽기와 서버 투영이 함께 쓰는 유일한 해석기다. 모르는 판·모르는 키·잘못된 값은 읽지 않으므로
+ * 그 획은 색을 칠하지 않고 둥근 지우개로 남는다.
+ */
+export function parseStudioCrdtBrushEraseExtension(value: unknown, mode: unknown): StudioCrdtBrushEraseExtension | null {
+  if (mode !== "eraser" || typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  if (Object.keys(value).some((key) => key !== "version" && key !== "paintModel")) return null;
+  if (!("version" in value) || value.version !== 1) return null;
+  if (!("paintModel" in value) || value.paintModel === undefined) return { version: 1 };
+  return value.paintModel === "layered-flow-v1" || value.paintModel === "bounded-flow-v2"
+    ? { version: 1, paintModel: value.paintModel } : null;
+}
 
 /** 이미 admission에서 의미 검증한 페이로드를 손실 없이 Authoring 필드로 옮긴다. 렌더러를 추정하지 않는다. */
 export function projectStudioCrdtDrawStroke(record: { id: string; layerId: string; payload: StudioCrdtProjectionStrokePayload }): StudioCrdtProjectedDrawElement {
@@ -61,6 +80,8 @@ export function projectValidatedStudioCrdtDrawStroke(record: { id: string; layer
     result.materialPressureModel = extensions.materialPressureModel; result.materialMinimumDiameterRatio = extensions.materialMinimumDiameterRatio;
   }
   if (extensions.paintModel === "layered-flow-v1" || extensions.paintModel === "bounded-flow-v2") result.paintModel = extensions.paintModel;
+  const eraseWithBrush = parseStudioCrdtBrushEraseExtension(extensions.eraseWithBrush, result.mode);
+  if (eraseWithBrush) result.eraseWithBrush = eraseWithBrush;
   if (!result.groupId && record.layerId !== "page-root") result.groupId = record.layerId;
   return result;
 }

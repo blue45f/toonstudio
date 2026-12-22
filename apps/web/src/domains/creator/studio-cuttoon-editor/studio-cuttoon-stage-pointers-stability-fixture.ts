@@ -50,7 +50,9 @@ export function createTestStagePointerEvent(
   }) as unknown as PointerEvent;
 }
 
-export function createLiveStageStabilityHarness(options: { palmRejectionSetting?: boolean } = {}) {
+export function createLiveStageStabilityHarness(
+  options: { palmRejectionSetting?: boolean; host?: Readonly<Record<string, unknown>> } = {},
+) {
   const windowTarget = new EventTarget();
   let visibilityState: DocumentVisibilityState = "visible";
   const documentTarget = new EventTarget() as EventTarget & {
@@ -365,6 +367,7 @@ export function createLiveStageStabilityHarness(options: { palmRejectionSetting?
       committedBatches.push(nextElements);
       return true;
     },
+    ...options.host,
   };
 
   const pointers = bindStudioCuttoonStagePointers(
@@ -381,6 +384,7 @@ export function createLiveStageStabilityHarness(options: { palmRejectionSetting?
   });
 
   return {
+    host,
     pointers,
     stage,
     stageEvent,
