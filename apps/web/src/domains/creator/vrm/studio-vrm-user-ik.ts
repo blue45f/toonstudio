@@ -127,6 +127,8 @@ export interface StudioVrmUserIkRequest {
   readonly floorHeight?: number;
   /** Trusted drag-start bake reused across coalesced previews to avoid rebaking every VRM bone. */
   readonly bakedPose?: StudioVrmBakedRuntimePose;
+  /** 지금 자세가 손·발을 끌기 시작한 자세인지. 이미 저항 구간에 들어가 있던 관절은 끝 한계까지 막힘없이 움직인다. */
+  readonly dragging?: boolean;
 }
 
 export interface StudioVrmUserIkDependencies {
@@ -584,6 +586,7 @@ export function solveStudioVrmUserIk(
       foldBefore,
       strength,
       profile?.softRangeScale,
+      request.dragging,
     );
     const foldWanted = studioVrmLimbFoldForReach(upperLength, lowerLength, reach);
     const foldAfter = limitFold(foldWanted);
@@ -635,7 +638,7 @@ export function solveStudioVrmUserIk(
       upperWanted,
       localRotation(upperParentSpace, upperSpace),
       (rotation, from) => {
-        const context = { modelFacesBack, from };
+        const context = { modelFacesBack, from, dragging: request.dragging };
         return profile
           ? (dependencies.dampProfiledJointRotation?.(chain.upper, rotation, profile, context)
             ?? dampStudioVrmJointRotationForProfile(chain.upper, rotation, profile, context))

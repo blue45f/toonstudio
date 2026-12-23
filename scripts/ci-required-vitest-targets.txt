@@ -1187,8 +1187,10 @@ apps/web/src/domains/creator/vrm/StudioVrmWebcamDetectionStatus.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmWebcamGround.test.tsx
 apps/web/src/domains/creator/vrm/StudioVrmXpbdSkirtAttachment.test.ts
 apps/web/src/domains/creator/vrm/studio-mediapipe-vision-init-boundary.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-adaptive-face-deformer.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-on-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-surface.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-character-quality-closure.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ground-balance-status-text.test.ts
@@ -1211,6 +1213,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-preset-limbs.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-preset-retarget.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-rendered-fingers.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-semantic-face-morph.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skinned-garment.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-body-profile.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-skirt-contact-projection.test.ts
