@@ -11,6 +11,28 @@
   overflow: hidden;
 }
 
+/* 원고 편집기는 화면 높이를 통째로 쓴다. 안내가 위에 놓인 동안에는 남은 높이만 쓰게 해, 편집기 아래쪽이
+ * 화면 밖으로 밀려 닿을 수 없게 되는 일을 막는다. 글자를 키우면 안내도 높아지므로 높이를 적어 두지 않는다. */
+#main-content:has(> .site-notice-slot:not(:empty)):has([data-studio-editor="true"]) {
+  display: flex;
+  flex-direction: column;
+}
+
+#main-content > .site-notice-slot:not(:empty) {
+  flex: none;
+}
+
+#main-content:has(> .site-notice-slot:not(:empty)) .route-stage:has([data-studio-editor="true"]) {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+#main-content:has(> .site-notice-slot:not(:empty)) [data-studio-editor="true"] {
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
+}
+
 .site-beta-strip[data-placement="floating-strip"] {
   position: fixed;
   z-index: 60;
