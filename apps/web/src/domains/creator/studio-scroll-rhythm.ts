@@ -7,6 +7,9 @@
  * (`OVERSIZED_PANEL` when `panel.height / viewportHeight > 1.4`).
  */
 
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
+import { STUDIO_CANVAS_WIDTH } from "./canvas/studio-canvas-constants";
+
 import type { StudioShotSize } from "./planning/storyboard-planner";
 
 export const STUDIO_SCROLL_RHYTHM_LIMITS = Object.freeze({
@@ -36,6 +39,8 @@ export interface StudioScrollRhythmElementLike {
 
 export interface StudioScrollRhythmPageLike {
   readonly id: string;
+  /** 없으면 기본 폭이다. */
+  readonly canvasW?: number;
   readonly canvasH: number;
   readonly elements: readonly StudioScrollRhythmElementLike[];
 }
@@ -306,13 +311,29 @@ function pushInsight(
   if (insights.length < STUDIO_SCROLL_RHYTHM_LIMITS.maxInsights) insights.push(insight);
 }
 
+/** 독자 화면에서는 모든 페이지가 같은 폭으로 보인다. 폭이 다른 페이지를 기본 폭의 길이로 맞춘다. */
+export function studioScrollPageAtBaseWidth(page: StudioScrollRhythmPageLike): StudioScrollRhythmPageLike {
+  const scale = STUDIO_CANVAS_WIDTH / studioPageCanvasWidth(page);
+  if (scale === 1) return page;
+  return {
+    ...page,
+    canvasH: page.canvasH * scale,
+    elements: page.elements.map((element) => ({
+      ...element,
+      ...(element.y === undefined ? {} : { y: element.y * scale }),
+      ...(element.height === undefined ? {} : { height: element.height * scale }),
+      ...(element.points ? { points: element.points.map((value) => value * scale) } : {}),
+    })),
+  };
+}
+
 export function analyzeStudioScrollRhythm(
   sourcePages: readonly StudioScrollRhythmPageLike[],
   options: AnalyzeStudioScrollRhythmOptions = {},
 ): StudioScrollRhythmAnalysis {
   const viewportHeight = Math.max(1, finiteOr(options.viewportHeightPx, DEFAULT_VIEWPORT_HEIGHT));
   const pageGap = Math.max(0, finiteOr(options.pageGapPx, DEFAULT_PAGE_GAP));
-  const pages = sourcePages.slice(0, STUDIO_SCROLL_RHYTHM_LIMITS.maxPages);
+  const pages = sourcePages.slice(0, STUDIO_SCROLL_RHYTHM_LIMITS.maxPages).map(studioScrollPageAtBaseWidth);
   let truncated = pages.length !== sourcePages.length;
   const insights: StudioScrollRhythmInsight[] = [];
   const metrics: StudioScrollRhythmPageMetric[] = [];

@@ -8,6 +8,7 @@
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
 import {
   isStudioScrollRhythmSfxElement,
+  studioScrollPageAtBaseWidth,
   type StudioScrollRhythmElementLike,
   type StudioScrollRhythmPageLike,
 } from "../studio-scroll-rhythm";
@@ -79,7 +80,7 @@ export function extractMobileScrollCutsFromPages(
   const positioned: PositionedCutDraft[] = [];
   let pageOffsetY = 0;
 
-  for (const page of pages) {
+  for (const page of pages.map(studioScrollPageAtBaseWidth)) {
     const canvasH =
       Number.isFinite(page.canvasH) && page.canvasH > 0 ? page.canvasH : 1_080;
     const visible = page.elements.filter(

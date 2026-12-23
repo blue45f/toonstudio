@@ -37,13 +37,14 @@ import {
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
-import { CANVAS_W } from "../studio-assets";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { pageDisplayName } from "../studio-page-meta";
 import { analyzeStudioScrollRhythm, planStudioAutoScrollStep } from "../studio-scroll-rhythm";
 import { StudioPageThumbnail } from "../StudioPageThumbnails";
 import type { ThumbPageLike } from "../studio-page-thumbs";
 
 import {
+  READER_PREVIEW_CANVAS_WIDTH_PX,
   READER_PREVIEW_DEFAULT_DEVICE_PRESET_ID,
   READER_PREVIEW_DEVICE_PRESETS,
   READER_PREVIEW_PAGE_GAP_PX,
@@ -98,12 +99,16 @@ const LazyReaderScrollRhythmBundle = lazy(async () => {
   return {
     default: function ReaderScrollRhythmBundle(props: {
       readonly pages: readonly ReaderPreviewPage[];
-      readonly viewportHeightPx: number;
+      readonly device: { readonly widthPx: number; readonly viewportHeightPx: number };
       readonly onJumpToPage: (pageId: string) => void;
     }) {
+      // 분석은 폭 720인 원고의 길이로 센다. 기기 화면과 페이지 사이 여백도 같은 길이로 바꾼다.
+      const perPixel = READER_PREVIEW_CANVAS_WIDTH_PX / props.device.widthPx;
+      const viewportHeightPx = props.device.viewportHeightPx * perPixel;
+      const pageGapPx = READER_PREVIEW_PAGE_GAP_PX * perPixel;
       const rhythmAnalysis = useMemo(
-        () => analyzeStudioScrollRhythm(props.pages, { viewportHeightPx: props.viewportHeightPx, pageGapPx: READER_PREVIEW_PAGE_GAP_PX }),
-        [props.pages, props.viewportHeightPx],
+        () => analyzeStudioScrollRhythm(props.pages, { viewportHeightPx, pageGapPx }),
+        [props.pages, viewportHeightPx, pageGapPx],
       );
       const episodes = useMemo(() => [{
         episodeId: "current-episode",
@@ -114,13 +119,13 @@ const LazyReaderScrollRhythmBundle = lazy(async () => {
             shotId: page.id,
             beatId: page.id,
             order: index + 1,
-            heightPx: page.canvasH,
-            gapAfterPx: READER_PREVIEW_PAGE_GAP_PX,
+            heightPx: page.canvasH * READER_PREVIEW_CANVAS_WIDTH_PX / studioPageCanvasWidth(page),
+            gapAfterPx: pageGapPx,
             dialogueRatio: page.elements.length > 0 ? Math.min(1, dialogueCount / page.elements.length) : 0,
             shotSize: "medium" as const,
           };
         }),
-      }], [props.pages]);
+      }], [props.pages, pageGapPx]);
       return (
         <div className="space-y-2.5">
           <panelMod.StudioScrollRhythmPanel episodes={episodes} episodeId="current-episode" onSelectShot={(_ep, beatId) => props.onJumpToPage(beatId)} />
@@ -304,7 +309,7 @@ function ReaderFramePage({
       <section
         aria-label={`${pageIndex + 1}/${pageCount}페이지 — ${pageLabel}`}
         className="relative w-full overflow-hidden rounded-lg bg-[oklch(0.99_0_0)] shadow-sm"
-        style={{ aspectRatio: `${CANVAS_W} / ${canvasH}` }}
+        style={{ aspectRatio: `${studioPageCanvasWidth(page)} / ${canvasH}` }}
       >
         <StudioPageThumbnail page={page} className="h-full w-full rounded-none border-0" />
 
@@ -713,7 +718,7 @@ export function ReaderPreviewPanel({
                 {rhythmOpen ? (
                   <div className="border-t border-line p-2.5">
                     <Suspense fallback={<p className="text-xs text-fg-3">스크롤 리듬 분석을 준비하고 있어요.</p>}>
-                      <LazyReaderScrollRhythmBundle pages={pages} viewportHeightPx={device.viewportHeightPx} onJumpToPage={jumpToPage} />
+                      <LazyReaderScrollRhythmBundle pages={pages} device={device} onJumpToPage={jumpToPage} />
                     </Suspense>
                   </div>
                 ) : null}
@@ -751,7 +756,7 @@ export function ReaderPreviewPanel({
                           pageAnalysisById.get(page.id) ??
                           ({
                             pageId: page.id,
-                            scale: device.widthPx / CANVAS_W,
+                            scale: device.widthPx / studioPageCanvasWidth(page),
                             cuts: [],
                             warnings: [],
                             screenCount: 0,
