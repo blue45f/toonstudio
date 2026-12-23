@@ -160,3 +160,13 @@ describe("studio layer merge planners", () => {
     expect(rasterPlan.plan.resultName).toBe("채색 병합");
   });
 });
+
+it("지우개를 쓴 레이어를 다른 레이어와 합치지 못하면, 폴더 대신 지우개 때문이라고 알린다", () => {
+  const groups: LayerGroup[] = [createLayerGroup("color", "채색"), { ...createLayerGroup("line", "선화"), compositePath: [{ id: "erase:line" }] }];
+  const strokes: LayerItemLike[] = [{ id: "a", groupId: "color" }, { id: "b", groupId: "line" }, { id: "c", groupId: "line" }];
+  expect(planStudioLayerFlattenVisible({ items: strokes, groups })).toEqual({
+    ok: false, reason: "«선화» 레이어는 지우개를 써서 다른 레이어와 합칠 수 없어요. 합치면 아래 그림까지 지워져요.",
+  });
+  // 같은 레이어의 것끼리는 합칠 수 있고, 합친 것도 그 레이어처럼 따로 합성한다.
+  expect(planStudioLayerMergeSelected({ items: strokes, groups, selectedIds: ["b", "c"] })).toMatchObject({ ok: true, plan: { compositePath: [{ id: "erase:line" }] } });
+});

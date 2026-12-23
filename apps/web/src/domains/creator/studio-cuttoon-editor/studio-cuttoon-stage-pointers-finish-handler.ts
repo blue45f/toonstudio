@@ -37,6 +37,9 @@ import {
   type StudioStagePointerBatchMapper,
 } from "../canvas/studio-stage-pointer-coordinate";
 import { mergeStudioPendingStrokeElements } from "../workspace/pending-stroke-durability";
+import { announceStudioErase } from "../layer/studio-erase-notice";
+import { studioErasedLayerPatch } from "../layer/studio-layer-erase-scope";
+import { canPatchStudioLayers } from "../team-collab/studio-scoped-write-mutation";
 import type { DrawEl, El, FrameEl, ImageEl } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
@@ -400,6 +403,10 @@ export function createStudioCuttoonStagePointerFinishHandler(
         // WebGPU always leaves pointer-up through the receipt-gated deferred transaction. Even an
         // otherwise immediate brush cannot commit before its asynchronous terminal frame arrives.
         const deferCommit = releasePlan.commitMode === "deferred" || gpuPinnedAtRelease;
+        const canPatchLayers = canPatchStudioLayers(collaborationAccessRef);
+        if (!masterEditMode) {
+          announceStudioErase(activePage, finished, { waiting: pendingStrokeCommitsRef.current?.strokes ?? [], canPatchLayers }, announceDrawingShortcut);
+        }
         if (deferCommit) {
           deferInkCleanup = true;
           if (!liveDraftDirectRef.current && finished.mode !== "eraser") {
@@ -458,7 +465,8 @@ export function createStudioCuttoonStagePointerFinishHandler(
             baseElements,
             completedStrokes,
           );
-          const committed = commit(committedElements, undefined, activePage.id);
+          const layerPatch = masterEditMode || !canPatchLayers ? undefined : studioErasedLayerPatch(latestPage?.groups, baseElements, completedStrokes);
+          const committed = commit(committedElements, layerPatch, activePage.id);
           if (committed) {
             const document = studioCrdtDocumentRef.current;
             try {

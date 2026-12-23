@@ -12,7 +12,7 @@ import { useStudioPaintColorState, useStudioTransparentColorToolSync } from "../
 import { useStudioBrushQuickSlots } from "../../brush/useStudioBrushQuickSlots";
 import type { BubbleVariant } from "../../studio-assets";
 import { BRUSH_PRESETS } from "../../brush/brush";
-import { createStudioDrawingShortcutNoticeStore } from "../../brush/studio-drawing-shortcut-notice-store";
+import { createStudioDrawingShortcutNoticeStore, studioDrawingShortcutNoticeMs } from "../../brush/studio-drawing-shortcut-notice-store";
 import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import type { StudioLetteringEditTarget } from "../../lettering/studio-pending-text-insert";
 import type { ImageFilterFields } from "../../render/studio-konva-filter-fields";
@@ -279,7 +279,7 @@ export function useFilterBrushStateSlice({
       if (drawingShortcutNoticeTimerRef.current === timer) {
         drawingShortcutNoticeTimerRef.current = null;
       }
-    }, 1_400);
+    }, studioDrawingShortcutNoticeMs(message));
     drawingShortcutNoticeTimerRef.current = timer;
   }
   announceDrawingShortcutRef.current = announceDrawingShortcut;

@@ -114,7 +114,7 @@ describe("studio pointer-release endpoint planning ownership boundary", () => {
       "planStudioDrawPointerRelease({",
       "const finished = releasePlan.stroke",
       "finishStudioSpecialistStroke(finished)",
-      "const committed = commit(committedElements, undefined, activePage.id)",
+      "const committed = commit(committedElements, layerPatch, activePage.id)",
       "finally {",
       "releaseDrawingPointerSession()",
     ]);

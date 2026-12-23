@@ -5,6 +5,7 @@ import { applyStudioBundleSourcePatch } from "../../workspace/studio-2d-source-s
 import { useEffect, useLayoutEffect } from "react";
 import { isLayerMetadataPatch } from "../../studio-cuttoon-editor/studio-layer-metadata-patch";
 import { commitStudioDeferredStrokeBatch } from "../../studio-cuttoon-editor/studio-deferred-stroke-commit";
+import { canPatchStudioLayers } from "../../team-collab/studio-scoped-write-mutation";
 import { resolveStudioCanvasPresetSize } from "../../canvas/studio-canvas-size";
 import { studioPageCanvasSizeError } from "../../canvas/studio-page-canvas-size";
 import {
@@ -239,7 +240,7 @@ export function useElementMutationSlice({
       if (targetPage && !masterEditMode) {
         baseElements = targetPage.elements;
         committed = commitStudioDeferredStrokeBatch({
-          baseElements, batch, commit,
+          baseElements, baseGroups: canPatchStudioLayers(collaborationAccessRef) ? targetPage.groups : undefined, batch, commit,
           document: studioCrdtDocumentRef.current, reportError: setError,
         });
       }

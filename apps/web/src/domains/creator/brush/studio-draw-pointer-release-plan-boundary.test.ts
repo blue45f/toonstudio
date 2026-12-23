@@ -124,7 +124,7 @@ describe("studio draw pointer-release planning ownership boundary", () => {
       "finishStudioSpecialistStroke(finished)",
       'releasePlan.commitMode === "deferred"',
       "queueDeferredStrokeCommit(finished)",
-      "const committed = commit(committedElements, undefined, activePage.id)",
+      "const committed = commit(committedElements, layerPatch, activePage.id)",
       "restorePendingStrokeCommits({",
       "studioCrdtDocumentRef.current?.deleteStroke(drawingRef.current.id)",
       "finally {",

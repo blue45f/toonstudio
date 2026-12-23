@@ -210,7 +210,7 @@ describe("Studio canvas viewport module boundary", () => {
     expect(page.source).toContain("const drawingShortcutNotice = useSyncExternalStore(");
     expect(page.source).toContain("if (!publishedNotice) return;");
     expect(page.source).toContain("drawingShortcutNoticeStore.clear(publishedNotice.id);");
-    expect(page.source).toContain("}, 1_400);");
+    expect(page.source).toContain("}, studioDrawingShortcutNoticeMs(message));");
     expect(page.source).toContain("drawingShortcutNotice === null;");
     expect(page.source).toContain(
       "drawingShortcutNoticeStore={drawingShortcutNoticeStore}",

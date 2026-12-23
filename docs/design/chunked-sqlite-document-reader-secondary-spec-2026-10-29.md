@@ -976,6 +976,7 @@ R0 26개를 넘겨받는 함수로 가져온 결과는 7.1절 끝에 있다.
 
 - 캔버스는 폴더의 내용을 투명한 판에 합친 뒤 폴더의 합성 모드·불투명도·클리핑을 한 번만 건다(`canvas/studio-document-tree.tsx`, `canvas/StudioCompositeFolderGroup.tsx`). 레이어 패널에서 보고 바꿀 수 있다.
 - GPU로 그리는 화면과 GPU로 뜨는 내보내기도 폴더의 내용을 빈 장에 합친 뒤 한 장으로 얹는다(`packages/studio-engine-skia/src/document-folder.ts`, `render/studio-skia-document-plan.ts`). 폴더를 아래에 클리핑했거나 캔버스에 없는 혼합 모드를 건 쪽은 맡지 않고 캔버스에 넘긴다.
+- 레이어를 처음 지울 때 그 레이어에 합성 폴더를 적는다(`layer/studio-layer-erase-scope.ts`). 그래야 지우개가 아래 레이어까지 지우지 않는다. 합치면 모습이 달라지는 레이어는 그대로 두고 화면에서 알린다.
 - 합성 폴더를 모르는 판의 편집기에는 실시간 문서를 열어 주지 않는다(`layer-composite-folder.v1`).
 - PSD에는 폴더의 합성 모드·불투명도·클리핑으로, SVG에는 묶음의 합성 모드와 불투명도로 내보낸다. SVG는 폴더의 클리핑을 나타내지 못해 알린다.
 
