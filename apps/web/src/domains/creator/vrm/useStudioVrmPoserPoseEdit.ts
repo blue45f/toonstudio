@@ -54,7 +54,7 @@ import {
   countSpringBoneJoints,
 } from "./studio-vrm-physics";
 import { createStudioVrmPoseApplyPlan, type StudioVrmPoseApplyPlan } from "./studio-vrm-pose-apply";
-import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
+import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import {
   STUDIO_VRM_DIRECT_EDIT_BONES,
   bakeStudioVrmRuntimePose,
@@ -299,7 +299,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
         : undefined,
     });
     const plan = { ...presetPlan, bones: retargetStudioVrmPresetPose(vrmRef.current, presetPlan.bones, presetPlan.appliedBodyBones) };
-    if (pose.bodyOnFloor) plan.bones = restStudioVrmBodyOnFloor(vrmRef.current, plan, lockedPoseBones);
+    plan.bones = fitStudioVrmPresetToBody(vrmRef.current, pose, plan, { lockedBones: lockedPoseBones });
     const nextYOffset = studioVrmPoseHeightOnFloor(vrmRef.current, plan, { floorHeight: rigFloorHeight, clearanceM: pose.clearanceM });
     const after = serializeFullVrmState({
       ...before,

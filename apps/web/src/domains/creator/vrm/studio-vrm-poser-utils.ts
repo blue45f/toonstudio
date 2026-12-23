@@ -52,6 +52,7 @@ import { parseSceneProps, type SerializedSceneProps } from "./studio-vrm-scene-p
 import { studioVrmThumbFromReference, studioVrmThumbToReference } from "./studio-vrm-thumb-rest";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
+import type { StudioVrmHandsTogether } from "./studio-vrm-hands-together";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
 export type Vec3 = readonly [number, number, number];
@@ -75,6 +76,8 @@ export type PosePreset = {
   clearanceM?: number;
   /** 엉덩이 · 무릎 · 등을 바닥에 대는 자세. 고를 때 두 발과 손 · 머리를 캐릭터의 몸이 놓인 높이에 맞춘다. */
   bodyOnFloor?: boolean;
+  /** 두 손이 서로 만나는 자세. 고를 때 캐릭터의 어깨너비와 손 크기에 맞춰 모은다. */
+  handsTogether?: StudioVrmHandsTogether;
   bones: PoseBoneMap;
 };
 
@@ -362,7 +365,8 @@ export const POSE_PRESETS: PosePreset[] = [
   {
     id: "heart",
     label: "하트",
-    tone: "볼하트 연출",
+    tone: "머리 위로 큰 하트",
+    handsTogether: { apart: [2.61, 0, -0.17] },
     bones: naturalPose({
       hips: rotate([0, d(3), 0]),
       spine: rotate([d(2), 0, 0]),
@@ -380,6 +384,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "shy",
     label: "부끄럼",
     tone: "수줍은 자세",
+    handsTogether: { apart: [0.95, 0.01, 0.11], clear: "front" },
     bones: naturalPose({
       spine: rotate([d(1), d(-2), 0]),
       head: rotate([d(8), d(3), d(5)]),
@@ -501,6 +506,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "pray",
     label: "기도",
     tone: "합장/기도",
+    handsTogether: { apart: [0.53, 0, 0], clear: "front" },
     bones: naturalPose({
       spine: rotate([d(3), 0, 0]),
       chest: rotate([d(2), 0, 0]),
@@ -555,6 +561,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "crouch",
     label: "쪼그림",
     tone: "웅크리기",
+    handsTogether: { apart: [1.92, 0.17, 0.09], clear: "front" },
     bones: naturalPose({
       hips: rotate([d(30), 0, 0]),
       spine: rotate([d(15), 0, 0]),
@@ -596,6 +603,7 @@ export const POSE_PRESETS: PosePreset[] = [
     id: "shy2",
     label: "수줍음",
     tone: "수줍은 자세",
+    handsTogether: { apart: [0.69, -0.02, 0.06], clear: "front" },
     bones: naturalPose({
       hips: rotate([d(2), d(4), 0]),
       spine: rotate([d(3), d(-3), 0]),
