@@ -17,6 +17,7 @@ import { projectCharacterFingerAuthoringEdits } from "../runtime/character-finge
 import { HAND_COMPARISON_PREFIX } from "../pose-document/character-hand-comparison";
 import { resolveStudioVrmFingerAuthority } from "../../vrm/studio-vrm-auto-grip-authority";
 import { createAutoGripFingerOverrides } from "../../vrm/studio-vrm-prop-rig";
+import { withoutLockedBones, type VrmTrackingData } from "../../vrm/studio-vrm-webcam-frame";
 
 import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
@@ -24,7 +25,6 @@ import type { StudioVrmPhotoPoseApplyPayload } from "../../vrm/StudioVrmPhotoPos
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { StudioVrmFingerName } from "../../vrm/studio-vrm-finger-curl";
 import type { FingerRotationMap } from "../../vrm/studio-vrm-poser-utils";
-import type { VrmTrackingData } from "../../vrm/studio-vrm-webcam-tracking";
 
 /** 손가락·사진·추적 확정은 호스트를 먼저 변경하지 않고 V3 명령으로 들어온다. */
 export function useCharacterAuthoringInputs(
@@ -191,7 +191,7 @@ export function useCharacterAuthoringInputs(
         && !locked.has(name) && current.source.humanoid.getNormalizedBoneNode(name)));
       const hasFingers = Object.keys(fingers).length > 0;
       if (!live && !hasFingers) throw new Error("얼굴이나 손이 보일 때 고정할 수 있습니다.");
-      let bones = live ? { ...previous.bones, ...live.bones } : previous.bones;
+      let bones = live ? { ...previous.bones, ...withoutLockedBones(live.bones, [...locked]) } : previous.bones;
       if (hasFingers) {
         bones = planCharacterPoseAuthoringInput({ source: current.source, previous: { ...previous, bones },
           kind: "manual", bones: {}, fingers, lockedBones: current.host.lockedPoseBones }).bones;
