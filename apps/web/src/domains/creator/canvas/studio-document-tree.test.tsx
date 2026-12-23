@@ -232,6 +232,10 @@ describe("합성 폴더", () => {
     near(page.pixel(4, 2), onPage(base(lower!), late!));
     near(page.pixel(7, 2), onPage(base(upper!), late!));
     near(page.pixel(11, 2), PAGE);
+
+    // 잘라 둔 그림은 폴더의 내용이 달라지면 다시 만든다.
+    page.show([elements[0]!, image("upper", upper!, 8, 4, inSheet), ...elements.slice(2)]);
+    near(page.pixel(11, 2), onPage(base(upper!), late!));
   });
 
   it("다른 요소에 잘리는 폴더가 묶음에 들지 못하면 폴더를 통째로 자른다", () => {
@@ -239,6 +243,16 @@ describe("합성 폴더", () => {
     const groups = [sheet("내용", { id: "sheet", clipBelow: true, blendMode: "multiply" })];
     const page = drawPage([image("base", base!, 2, 5), erasing(3), image("lower", lower!, 4, 6, inSheet), image("upper", upper!, 4, 6, inSheet)], groups);
     near(page.pixel(5, 2), onPage(base!, { ...stack(lower!, upper!), mode: "multiply" }));
+    near(page.pixel(8, 2), PAGE);
+  });
+});
+
+describe("다른 캔버스가 그리는 요소", () => {
+  it("이 레이어에는 그리지 않지만, 잘릴 요소의 기준으로는 쓴다", () => {
+    const [base, late]: readonly Layer[] = [{ color: RED, alpha: 1 }, { color: GRAY, alpha: 1 }];
+    const page = drawPage([image("base", base!, 2, 5), clippedImage("late", late!, 4, 5)], [], { isDrawn: ({ id }) => id !== "base" });
+    near(page.pixel(3, 2), PAGE);
+    near(page.pixel(5, 2), onPage(late!));
     near(page.pixel(8, 2), PAGE);
   });
 });
@@ -295,6 +309,13 @@ describe("합성 폴더와 보정", () => {
     near(page.pixel(5, 2), onPage(below!, inverted(base!)));
   });
 
+  it("지우개 획에 클리핑한 보정은 지운 자리를 되살리지 않는다", () => {
+    const base: Layer = { color: RED, alpha: 1 };
+    const page = drawPage([image("base", base, 2, 9), { ...erasing(6), clipBelow: false }, invert("tone", { clipToBelow: true })]);
+    expect(page.pixel(4, 2)[3]).toBe(0);
+    near(page.pixel(8, 2), onPage(base));
+  });
+
   it("보정이 거느린 클리핑 묶음도 한 장으로 합친 뒤에 보정한다", () => {
     const [below, base, shade]: readonly Layer[] = [{ color: GRAY, alpha: 1 }, { color: RED, alpha: 0.5, mode: "multiply" }, { color: BLUE, alpha: 0.8 }];
     const elements = [image("below", below!, 1, 20), image("base", base!, 3, 6), clippedImage("shade", shade!, 5, 9), invert("tone")];
@@ -348,11 +369,11 @@ describe("크기를 모르는 획", () => {
     ({ id, type: "draw", kind: "freehand", points, stroke: "#000", strokeWidth: 2, opacity: 1, ...extra }) as unknown as DrawEl;
   const drafted = new Map<string, number[]>();
   /** 실제 붓처럼 캔버스에 직접 칠하는 획. 점마다 2픽셀 네모를 찍는다. */
-  const renderStroke = (element: El): ReactNode => {
+  const renderStroke = (element: El, _index: number, { compositeOverride }: { readonly compositeOverride?: string | undefined }): ReactNode => {
     const points = drafted.get(element.id) ?? (element as DrawEl).points;
     return (
       <Group key={element.id} studioElementId={element.id} name={element.id}>
-        <Shape sceneFunc={(context) => {
+        <Shape globalCompositeOperation={(compositeOverride ?? "source-over") as GlobalCompositeOperation} sceneFunc={(context) => {
           context.setAttr("fillStyle", css(element.id === "base" ? RED : BLUE));
           for (let i = 0; i < points.length; i += 2) context.fillRect(points[i]! - 1, points[i + 1]! - 1, 2, 2);
         }} />
@@ -368,6 +389,15 @@ describe("크기를 모르는 획", () => {
 
   it("묶음은 획이 칠한 자리를 모두 담는다", () => {
     expect(drawStrokes(AT_LEFT).pixel(10, 10)).toEqual([...BLUE, 255]);
+  });
+
+  it("화면을 키우고 옮겨도 획이 칠한 자리를 모두 담는다", () => {
+    const page = drawStrokes([draw("base", [10, 10]), draw("clip", [300, 10], { groupId: "내용" })], [sheet("내용", { id: "sheet", opacity: 0.5 })]);
+    page.layer.setAttrs({ x: -300, scaleX: 1.5, scaleY: 1.5 });
+    near(page.pixel(150, 15), onPage({ color: BLUE, alpha: 0.5 }));
+    // 잘라 두는 그림의 장은 화면이 아니라 그 그림을 품은 그룹에서 잰다.
+    page.show([draw("base", [300, 10]), draw("eraser", [10, 10], { mode: "eraser", clipBelow: true }), draw("late", [300, 10], { clipBelow: true })], []);
+    expect(page.pixel(150, 15)).toEqual([...BLUE, 255]);
   });
 
   it("끄는 동안 칠할 자리가 획을 따라간다", () => {

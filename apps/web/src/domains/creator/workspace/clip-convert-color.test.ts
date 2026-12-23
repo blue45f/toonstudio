@@ -154,6 +154,18 @@ describe("합성 모드에 맞춘 색", () => {
       const partly = await convert([FOLDER, light(1), half(2)]);
       expect(colors(partly)[1]).toEqual(["transparent", "#ffffff"]);
       expect(blends(partly)[1]).toEqual(["color-dodge", 0.5]);
+      // 비어 있는 곳을 채움의 마스크가 가리면 보이는 곳의 아래는 모두 차 있다.
+      const mask = { extent: { x: 0, y: 0, width: 1, height: 1 }, defaultValue: 0, values: Uint8Array.of(255), storedBlocks: 1, enabled: true };
+      const masked = await convert([FOLDER, { ...light(1), mask }, half(2)]);
+      expect(blends(masked)[1]).toEqual(["color-dodge", undefined]);
+    });
+
+    it("다른 레이어를 자르는 폴더를 합칠 수 없어도, 기준에 이은 레이어는 폴더의 모양을 바꾸지 않으므로 불투명도를 색에 넣는다", async () => {
+      const over = pair(0, { clipToBelow: true, clipBase: 1 });
+      const base = clipLayer({ index: 1, kind: "folder", compositeMode: "subtract" });
+      const result = await convert([over, base, glow(2, { parentIndex: 1, clipToBelow: true, clipBase: 3 }), pair(3, { parentIndex: 1 }), pair(4)]);
+      expect(result.elements.map(({ name, clipBelow }) => [name, clipBelow])).toEqual([["레이어 5", undefined], ["레이어 4", undefined], ["레이어 3", true], ["레이어 1", undefined]]);
+      expect(colors(result)[2]).toBe("100,100,100,255,100,100,100,255");
     });
   });
 

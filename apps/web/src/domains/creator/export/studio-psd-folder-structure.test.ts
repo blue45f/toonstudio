@@ -5,14 +5,18 @@ import { groupPsdExportLayers, type StudioPsdFolderElement } from "./studio-psd-
 
 import type { LayerGroup } from "../layer/layers";
 
-interface Sheet { readonly name: string; readonly groupId?: string; readonly clipping?: boolean; readonly folders?: StudioPsdFolderElement["psdFolderPath"] }
+interface Sheet {
+  readonly name: string; readonly groupId?: string; readonly clipping?: boolean; readonly folders?: StudioPsdFolderElement["psdFolderPath"];
+  /** PSD에서 왔을 때의 그룹. 적지 않으면 지금 그룹과 같다. */
+  readonly psdGroupId?: string;
+}
 
 /** 레이어를 PSD로 쓴 뒤 다시 읽어, 폴더의 합성 방법까지 한 줄씩 적는다. */
 function written(sheets: readonly Sheet[], groups: readonly LayerGroup[]): string[] {
   const layers: Layer[] = sheets.map(({ name, clipping }) => ({
     name, left: 0, top: 0, clipping, imageData: { width: 1, height: 1, data: new Uint8ClampedArray(4) },
   }));
-  const elements = sheets.map(({ groupId, folders }) => ({ groupId, psdGroupId: folders ? groupId : undefined, psdFolderPath: folders }));
+  const elements = sheets.map(({ groupId, folders, psdGroupId = groupId }) => ({ groupId, psdGroupId: folders ? psdGroupId : undefined, psdFolderPath: folders }));
   const psd = readPsd(writePsd({ width: 4, height: 4, children: groupPsdExportLayers(layers, elements, groups) }), {
     skipLayerImageData: true, skipCompositeImageData: true, skipThumbnail: true,
   });
@@ -50,6 +54,21 @@ describe("PSD 폴더에 옮기는 합성 폴더", () => {
         { id: "a2", name: "인물", compositePath: [{ id: "outer", opacity: 0.5 }] },
       ],
     )).toEqual(["인물 (normal, 50%)", "  살색", "  인물 / 얼굴 (screen, 100%)", "    눈", "  머리"]);
+  });
+
+  it("합성 폴더의 이름은 하위 폴더 이름이 덧붙지 않은 그룹에서 온다. 그룹의 차례와는 상관없다", () => {
+    const compositePath = [{ id: "f", opacity: 0.5 }];
+    expect(written(
+      [{ name: "리본", groupId: "pass" }, { name: "몸", groupId: "own" }],
+      [{ id: "pass", name: "인물 / 장식", compositePath }, { id: "own", name: "인물", compositePath }],
+    )).toEqual(["인물 (normal, 50%)", "  인물 / 장식 (pass through, 100%)", "    리본", "  몸"]);
+  });
+
+  it("이름이 같아도 다른 합성 폴더면 나눠 담는다", () => {
+    expect(written(
+      [{ name: "앞", groupId: "a" }, { name: "뒤", groupId: "b" }],
+      [{ id: "a", name: "효과", compositePath: [{ id: "f1" }] }, { id: "b", name: "효과", compositePath: [{ id: "f2" }] }],
+    )).toEqual(["효과 (normal, 100%)", "  앞", "효과 (normal, 100%)", "  뒤"]);
   });
 
   it("직접 담은 그룹이 없는 합성 폴더에는 이름을 지어 붙인다", () => {
@@ -99,6 +118,15 @@ describe("PSD 폴더에 옮기는 합성 폴더", () => {
       [{ name: "아래", groupId: "outer", folders: [outer] }, { name: "기준", groupId: "inner", folders: inner }, { name: "위", groupId: "top", folders: [outer], clipping: true }],
       [{ id: "outer", name: "바깥" }, { id: "inner", name: "바깥 / 안쪽", compositePath: [{ id: "f", blendMode: "multiply" }] }, { id: "top", name: "바깥" }],
     )).toEqual(["바깥 (pass through, 100%)", "  아래", "  안쪽 (multiply, 100%)", "    기준", "  위 (클리핑)"]);
+  });
+
+  it("다른 그룹으로 옮긴 레이어는 원본의 폴더가 아니라 지금 그룹으로 적는다", () => {
+    const folders = [{ id: "outer", name: "바깥" }, { id: "inner", name: "안쪽" }];
+    const compositePath = [{ id: "f", blendMode: "multiply" }];
+    expect(written(
+      [{ name: "몸", groupId: "own" }, { name: "리본", groupId: "pass", folders, psdGroupId: "inner" }],
+      [{ id: "own", name: "인물", compositePath }, { id: "pass", name: "인물 / 장식", compositePath }],
+    )).toEqual(["인물 (multiply, 100%)", "  몸", "  인물 / 장식 (pass through, 100%)", "    리본"]);
   });
 
   it("쓸 수 없는 합성 폴더 목록은 없는 것으로 보고 통과 폴더로 적는다", () => {

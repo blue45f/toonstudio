@@ -78,7 +78,6 @@ export function renderStudioDocumentTree(tree: readonly StudioLiveAdjustmentRend
   const renderNode = (node: StudioLiveAdjustmentRenderTree, place: Place): ReactNode => {
     const { neutral, maskPrefix, sized } = place;
     if (node.kind === "underlay") return <Fragment key={node.id}>{host.underlay}</Fragment>;
-    if (node.kind === "content" && !host.isDrawn(node.element)) return null;
     if (node.kind === "content" || node.kind === "folder") {
       if (!node.clipBase) return renderBare(node, place);
       // 알파 정밀 클리핑: 기준 사본(마스크)과 자를 그림(source-in)을 캐시 그룹에 담아 기준의 알파로만 자른다.

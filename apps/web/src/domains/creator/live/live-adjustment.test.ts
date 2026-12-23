@@ -188,6 +188,25 @@ describe("recovered graph review regressions", () => {
     ]);
     expect(tree[2]).toHaveProperty("clipBase", tree[1]);
   });
+  it("클리핑한 합성 폴더는 기준을 가리키고, 폴더 위의 보정은 폴더 앞에 놓인 그룹까지 묶지 않는다", () => {
+    const groups = [{ id: "sheet", name: "한 장", compositePath: [{ id: "sheet", blendMode: "multiply", clipBelow: true }] }];
+    const [ink, pen, red]: El[] = [{ ...image("ink"), groupId: "a" }, { ...image("pen"), groupId: "sheet" }, { ...image("red"), groupId: "a" }];
+    const build = (...elements: readonly El[]) => buildStudioLiveAdjustmentRenderTree(elements, () => true, { groups });
+    expect(build(ink!, pen!)).toMatchObject([{ id: "ink" }, { kind: "folder", id: "sheet", clipBase: { id: "ink" } }]);
+    // 바로 아래 하나에만 거는 보정은 폴더 한 장을 받고, 그 한 장을 폴더의 합성 모드로 얹는다.
+    const onFolder = { ...invert(), adjustmentLayer: { version: 1 as const, scope: "clip-previous" as const } };
+    expect(build(ink!, pen!, onFolder)).toMatchObject([{ kind: "content", id: "ink" }, { kind: "adjustment", composite: "multiply", children: [{ kind: "folder", id: "sheet" }] }]);
+    // 폴더를 사이에 두고 갈라진 그룹에서는 보정이 폴더 아래까지 내려가지 않는다.
+    expect(build(ink!, pen!, red!, { ...invert(), groupId: "a" })).toMatchObject([
+      { kind: "content", id: "ink" }, { kind: "folder", id: "sheet" }, { kind: "group", id: "a", children: [{ kind: "adjustment", children: [{ id: "red" }] }] },
+    ]);
+  });
+  it("클리핑한 보정은 바로 아래에 깔린 마스터 페이지를 거두지 않는다", () => {
+    const onMaster = { ...invert(), adjustmentLayer: { version: 1 as const, scope: "clip-previous" as const } };
+    expect(buildStudioLiveAdjustmentRenderTree([onMaster], () => true, { underlayId: "master" })).toMatchObject([
+      { kind: "underlay", id: "master" }, { kind: "adjustment", children: [] },
+    ]);
+  });
   it("보이는 것이 없는 합성 폴더는 그리지 않고, 떨어져 놓인 같은 폴더는 이름이 겹치지 않는다", () => {
     const groups = [{ id: "a", name: "가", compositePath: [{ id: "sheet" }] }];
     const inSheet = (id: string, hidden = false): El => ({ ...image(id), groupId: "a", ...(hidden ? { hidden } : {}) });

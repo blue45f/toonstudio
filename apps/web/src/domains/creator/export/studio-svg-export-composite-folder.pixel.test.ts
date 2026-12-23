@@ -17,8 +17,8 @@ beforeAll(async () => {
 const rect = (id: string, fill: string, groupId?: string, extra: Partial<Extract<SvgExportEl, { type: "draw" }>> = {}): SvgExportEl => ({
   id, type: "draw", kind: "rect", points: [0, 0, 32, 32], stroke: fill, strokeWidth: 0, fill, groupId, ...extra,
 });
-const eraser = (id: string, groupId?: string): SvgExportEl => ({
-  id, type: "draw", kind: "freehand", mode: "eraser", points: [0, 16, 32, 16], stroke: "#000000", strokeWidth: 12, groupId,
+const eraser = (id: string, groupId?: string, y = 16): SvgExportEl => ({
+  id, type: "draw", kind: "freehand", mode: "eraser", points: [0, y, 32, y], stroke: "#000000", strokeWidth: 12, groupId,
 });
 
 function exported(elements: SvgExportEl[], groups: LayerGroup[]) {
@@ -28,7 +28,7 @@ function exported(elements: SvgExportEl[], groups: LayerGroup[]) {
   const pixels = new Uint8Array(rendered.pixels);
   rendered.free();
   renderer.free();
-  return { skipped, pixel: (x: number, y: number) => [...pixels.subarray((y * 32 + x) * 4, (y * 32 + x) * 4 + 3)] };
+  return { svg, skipped, pixel: (x: number, y: number) => [...pixels.subarray((y * 32 + x) * 4, (y * 32 + x) * 4 + 3)] };
 }
 
 describe("SVG에 옮기는 합성 폴더", () => {
@@ -50,6 +50,25 @@ describe("SVG에 옮기는 합성 폴더", () => {
       [{ id: "g", name: "폴더", compositePath: [{ id: "f" }] }],
     );
     expect(pixel(8, 8)).toEqual([0, 0, 255]);
+  });
+
+  it("지우개가 여럿이면 저마다 먼저 그린 것만 지운다", () => {
+    const { pixel } = exported([
+      rect("red", "#ff0000"), eraser("first", undefined, 6), rect("blue", "#0000ff", undefined, { points: [16, 0, 32, 32] }), eraser("second", undefined, 26),
+    ], []);
+    expect(pixel(8, 6)).toEqual([255, 255, 255]);
+    expect(pixel(8, 16)).toEqual([255, 0, 0]);
+    // 파랑은 첫 지우개보다 나중에 그렸으므로 둘째 지우개만 지운다.
+    expect(pixel(24, 6)).toEqual([0, 0, 255]);
+    expect(pixel(24, 26)).toEqual([255, 255, 255]);
+  });
+
+  it("보이는 것이 없는 폴더는 적지 않는다", () => {
+    const { svg, skipped } = exported(
+      [rect("paper", "#ff0000"), rect("blue", "#0000ff", "g", { hidden: true })], [{ id: "g", name: "폴더", compositePath: [{ id: "f", clipBelow: true }] }],
+    );
+    expect(svg).not.toContain("isolation");
+    expect(skipped).toEqual([]);
   });
 
   it("폴더 안의 지우개는 그 폴더에 먼저 그린 것만 지운다", () => {

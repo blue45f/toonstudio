@@ -79,6 +79,23 @@ describe("편집 원본과 가로 대지의 실제 CRDT 전달", () => {
       expect(applyUpdate).not.toHaveBeenCalled(); expect(peer.getPages()).toEqual([]);
     } finally { author.destroy(); peer.destroy(); }
   });
+  it("합성 폴더를 새로 건 증분은 요구 메타가 있어야 적용한다", () => {
+    const author = new StudioCrdtDocument(), peer = new StudioCrdtDocument();
+    const grouped = (extra: object) => [{ id: "page-a", bg: "#ffffff", bgGrad: null, canvasH: 1080, elements: [], groups: [{ id: "cast", name: "인물", ...extra }] }];
+    const compositePath = [{ id: "sheet", blendMode: "multiply" }];
+    try {
+      publishStudioCrdtSceneGraphDiff(author, [], grouped({})); apply(author, peer);
+      expect(studioCrdtBg3dReaderMetadata(peer)).not.toHaveProperty("requiredReaderCapabilities");
+      publishStudioCrdtSceneGraphDiff(author, grouped({}), grouped({ compositePath }));
+      const bytes = author.encodeStateAsUpdate(peer.encodeStateVector()), applyUpdate = vi.fn(() => peer.applyUpdate(bytes));
+      const receive = (meta: ReturnType<typeof studioCrdtBg3dReaderMetadata>) =>
+        applyStudioCrdtBg3dReaderUpdate(peer, bytes, meta, "work-a", false, { isActive: () => true, apply: applyUpdate });
+      expect(() => receive({})).toThrow(/최신 편집기/);
+      expect(applyUpdate).not.toHaveBeenCalled();
+      receive(studioCrdtBg3dReaderMetadata(author));
+      expect(peer.getLayerGroup("page-a", "cast")?.payload.props).toMatchObject({ compositePath });
+    } finally { author.destroy(); peer.destroy(); }
+  });
   it("부모보다 먼저 도착한 원본 변경도 복원과 중계에서 요구 capability를 유지한다", () => {
     const author = new StudioCrdtDocument(), receiver = new StudioCrdtDocument();
     try {

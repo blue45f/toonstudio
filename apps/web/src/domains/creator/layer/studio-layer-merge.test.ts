@@ -103,6 +103,10 @@ describe("studio layer merge planners", () => {
       const plain = grouped.filter(({ groupId }) => groupId === undefined || groupId === "ink");
       const result = planStudioLayerMergeSelected({ items: plain, groups, selectedIds: ["sky", "ink-1"] });
       expect(result.ok && applyStudioLayerMergePlan(plain, result.plan, { id: "merged" })[0]).toEqual({ id: "merged" });
+      // 맨 아래 원본이 그룹에 들었어도, 위의 원본이 그 그룹의 것이 아니면 들어가지 않는다.
+      const under = [...plain.slice(1), { id: "top" }];
+      const upward = planStudioLayerMergeSelected({ items: under, groups, selectedIds: ["ink-3", "top"] });
+      expect(upward.ok && applyStudioLayerMergePlan(under, upward.plan, { id: "merged" }).at(-1)).toEqual({ id: "merged" });
     });
   });
 

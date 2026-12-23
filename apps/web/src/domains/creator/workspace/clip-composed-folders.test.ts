@@ -19,9 +19,13 @@ const picture = (partial: Partial<Layer> = {}): Node => ({ layer: { kind: "raste
 const strokes = (partial: Partial<Layer> = {}): Node => ({
   layer: { kind: "vector", vector: { vectorType: 0, source: "index", lists: [clipVectorList("stroke", [clipStroke([{ x: 0, y: 0 }, { x: 9, y: 0 }])])], listsTruncated: false }, ...partial },
 });
+const text = (): Node => ({ layer: { kind: "text", text: { groups: [] } } });
+const fill = (partial: Partial<Layer> = {}): Node => ({ layer: { kind: "fill", ...partial } });
 const folder = (inside: readonly Node[], partial: Partial<Layer> = {}): Node => ({ layer: { kind: "folder", ...partial }, inside });
 const passing = (inside: readonly Node[], partial: Partial<Layer> = {}): Node => folder(inside, { passThrough: true, ...partial });
 const invert = (partial: Partial<Layer> = {}): Node => ({ layer: { kind: "adjustment", adjustment: { typeCode: 6, kind: "invert", settings: null, parameters: { kind: "invert" } }, ...partial } });
+/** 읽지 못한 보정. 설정이 아예 없거나, 종류만 알고 값을 풀지 못했다. */
+const UNREAD = [{ adjustment: null }, { adjustment: { typeCode: 6, kind: "invert", settings: null, parameters: null } }] satisfies readonly Partial<Layer>[];
 const onto = (node: Node): Node => ({ ...node, isClipped: true });
 
 /** 적은 것을 문서의 레이어 순서(깊이 우선, 위에 있는 것부터)로 늘어놓는다. */
@@ -67,7 +71,7 @@ describe("한 장으로 합칠 폴더", () => {
       { name: "그리는 것이 없다", nodes: [onto(picture()), folder([picture({ storedBlocks: 0 }), picture({ visible: false })])], expected: [] },
       { name: "클리핑된 레이어가 숨었다", nodes: [onto(picture({ visible: false })), folder([picture(), picture()])], expected: [] },
       { name: "클리핑된 레이어가 비었다", nodes: [onto(picture({ storedBlocks: 0 })), folder([picture(), picture()])], expected: [] },
-      { name: "클리핑된 보정을 읽지 못했다", nodes: [onto(invert({ adjustment: null })), folder([picture(), picture()])], expected: [] },
+      ...UNREAD.map((unread) => ({ name: `클리핑된 보정을 읽지 못했다(${unread.adjustment === null ? "설정 없음" : "값 없음"})`, nodes: [onto(invert(unread)), folder([picture(), picture()])], expected: [] })),
     ] satisfies readonly { name: string; nodes: readonly Node[]; expected: readonly number[] }[])("$name", ({ nodes, expected }) => {
       expect(composed(nodes)).toEqual(expected);
     });
@@ -89,6 +93,11 @@ describe("한 장으로 합칠 폴더", () => {
       { name: "불투명도가 있는 통과 폴더", nodes: [passing([picture(), picture()], FAINT), picture()], expected: [0] },
       { name: "안쪽 폴더의 것까지 센다", nodes: [folder([folder([picture()]), folder([picture()])], FAINT), picture()], expected: [0] },
       { name: "컷 틀의 테두리도 센다", nodes: [folder([picture()], { kind: "frame-folder", ...FAINT }), picture()], expected: [0] },
+      { name: "빈 컷에서는 테두리만 보인다", nodes: [folder([folder([], { kind: "frame-folder" })], FAINT), picture()], expected: [] },
+      { name: "글자가 든 레이어 하나", nodes: [folder([text()], FAINT), picture()], expected: [0] },
+      { name: "채움과 채움의 테두리", nodes: [folder([fill(clipEdgeEffects())], FAINT), picture()], expected: [0] },
+      { name: "테두리가 없는 채움 하나", nodes: [folder([fill()], FAINT), picture()], expected: [] },
+      { name: "그림의 테두리는 그림에 합쳐진다", nodes: [folder([picture(clipEdgeEffects())], FAINT), picture()], expected: [] },
       { name: "숨은 폴더", nodes: [folder([picture(), picture()], { ...FAINT, visible: false }), picture()], expected: [] },
       { name: "색을 뒤집어야 하는 합성 모드는 폴더에 걸 수 없다", nodes: [folder([picture(), picture()], { compositeMode: "subtract" }), folder([picture(), picture()], { compositeMode: "divide" }), picture()], expected: [] },
     ] satisfies readonly { name: string; nodes: readonly Node[]; expected: readonly number[] }[])("$name", ({ nodes, expected }) => {
@@ -132,7 +141,7 @@ describe("한 장으로 합칠 폴더", () => {
       { name: "자기 그룹에 담길 레이어를 보정한다", nodes: [folder([invert(), strokes(FAINT)]), picture()], expected: [0] },
       { name: "요소 하나인 옅은 레이어를 보정한다", nodes: [folder([invert(), picture(FAINT)]), picture()], expected: [] },
       { name: "폴더에 합성 모드가 있다", nodes: [folder([invert(), picture()], MULTIPLY), picture()], expected: [0] },
-      { name: "읽지 못한 보정은 가져오지 않는다", nodes: [folder([invert({ adjustment: null }), folder([picture()])]), picture()], expected: [] },
+      { name: "읽지 못한 보정은 가져오지 않는다", nodes: [folder([...UNREAD.map((unread) => invert(unread)), folder([picture()])]), picture()], expected: [] },
       { name: "숨은 보정", nodes: [folder([invert({ visible: false }), folder([picture()])]), picture()], expected: [] },
       { name: "통과 폴더의 보정은 바탕까지 바꾼다", nodes: [passing([invert(), folder([picture()])]), picture()], expected: [] },
     ] satisfies readonly { name: string; nodes: readonly Node[]; expected: readonly number[] }[])("$name", ({ nodes, expected }) => {
@@ -177,6 +186,6 @@ describe("합성 폴더를 묻는 물음", () => {
       return findClipComposedFolders(layers).isBase(layers.at(-1)!);
     };
     expect([picture(), folder([picture()]), invert(), folder([], { kind: "frame-folder" })].map(isBase)).toEqual([true, true, true, true]);
-    expect([picture({ visible: false }), picture({ storedBlocks: 0 }), folder([picture({ visible: false })]), invert({ adjustment: null })].map(isBase)).toEqual([false, false, false, false]);
+    expect([picture({ visible: false }), picture({ storedBlocks: 0 }), folder([picture({ visible: false })]), ...UNREAD.map((unread) => invert(unread))].map(isBase)).toEqual([false, false, false, false, false]);
   });
 });

@@ -263,7 +263,7 @@ export async function convertClipDocumentToStudioElements(
     }
     // 켠 레이어인데 모두 가려져 숨긴 요소만 나왔으면 Studio에는 자를 기준이 없다.
     runs.start(layer, isOne && (added.some(({ hidden }) => hidden !== true) || !isClipLayerShown(document.layers, layer)));
-    for (const base of layer.effectiveVisible && isClipLayerShown(document.layers, layer) ? composite.spreadBases(layer, (step) => step !== layer && runs.isJoined(step)) : []) {
+    for (const base of layer.effectiveVisible && isClipLayerShown(document.layers, layer) ? composite.spreadBases(layer, runs.isJoined) : []) {
       if (spreadBases.has(base.index)) continue;
       spreadBases.add(base.index);
       skip(base, "클리핑", "이 레이어에 클리핑한 레이어를 하나로 합치지 않고 따로 얹었어요. 이 레이어의 불투명도나 합성 모드 때문에 겹친 곳의 색이 원본과 다를 수 있어요.");

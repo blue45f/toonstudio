@@ -14,6 +14,7 @@ import {
   clipIds,
   clipLayer,
   clipStroke,
+  clipTextGroup,
   clipVectorList,
   clipWithinDeepFolders,
 } from "./clip-convert-test-kit";
@@ -127,6 +128,8 @@ describe("클리핑된 레이어", () => {
   it("기준이 숨으면 함께 숨기고, 기준을 찾지 못하면 자르지 않는다", async () => {
     const hidden = await convert([bar(0, 0, 8, onto(1)), bar(1, 2, 6, { visible: false })]);
     expect(hidden.elements.map((element) => element.hidden)).toEqual([true, true]);
+    // 기준을 켜면 클리핑도 함께 살아나야 하므로, 숨은 기준에도 Studio의 클리핑으로 잇는다.
+    expect(summary(hidden)).toEqual([["레이어 2", false, undefined], ["레이어 1", true, undefined]]);
     const free = await convert([bar(0, 0, 8, onto(null)), bar(1, 2, 6)]);
     expect(summary(free)).toEqual([["레이어 2", false, undefined], ["레이어 1", false, undefined]]);
     expect(free.elements.map((element) => element.hidden)).toEqual([undefined, undefined]);
@@ -166,10 +169,24 @@ describe("클리핑된 레이어", () => {
   });
 
   it("보이는 것이 없는 기준에는 잇지 않는다. Studio는 기준이 숨으면 자르지 않고 보여 준다", async () => {
-    // 폴더는 켜져 있지만 안에 든 레이어는 모두 꺼져 있다.
+    // 폴더는 켜져 있지만 안에 든 것은 모두 보이지 않는다.
     const folder = clipLayer({ index: 1, kind: "folder" });
-    const result = await convert([bar(0, 0, 8, onto(1)), folder, bar(2, 0, 2, { parentIndex: 1, visible: false }), bar(3, 5, 7, { parentIndex: 1, visible: false })]);
-    expect(summary(result).at(-1)).toEqual(["레이어 1", false, "1x1:0"]);
+    const off = { parentIndex: 1, visible: false };
+    const run = async (...inside: readonly ClipLayer[]) => summary(await convert([bar(0, 0, 8, onto(1)), folder, ...inside])).at(-1);
+    expect(await run(bar(2, 0, 2, off), bar(3, 5, 7, off))).toEqual(["레이어 1", false, "1x1:0"]);
+    expect(await run(bar(2, 0, 2, off))).toEqual(["레이어 1", false, "1x1:0"]);
+    // 안쪽 폴더의 숨김은 요소가 아니라 그룹에 적힌다.
+    expect(await run(clipLayer({ index: 2, kind: "folder", ...off }), bar(3, 0, 2, { parentIndex: 2 }))).toEqual(["레이어 1", false, "1x1:0"]);
+    // 모두 가려진 글자는 숨겨 둔다. 글자는 요소가 여럿 나올 수 있어 폴더를 한 장으로 합치지만, 거기에도 보이는 것이 없다.
+    const covered = clipLayer({ index: 2, kind: "text", text: { groups: [clipTextGroup("글")] }, mask: { ...maskOf(0, 1), values: Uint8Array.of(0) }, parentIndex: 1 });
+    expect(await run(covered)).toEqual(["레이어 1", false, "1x1:0"]);
+  });
+
+  it("아무것도 나오지 않은 합성 폴더는 묶음에 놓은 것으로 세지 않는다", async () => {
+    const empty = { kind: "vector", vector: vectorContent([]), parentIndex: 1 } as const;
+    const result = await convert([adjustment(0, onto(4)), clipLayer({ index: 1, kind: "folder", opacity: 0.5, ...onto(4) }), clipLayer({ index: 2, ...empty }), clipLayer({ index: 3, ...empty }), bar(4, 2, 6)]);
+    expect(result.elements.map(({ name }) => name)).toEqual(["레이어 5", "레이어 1"]);
+    expect(result.elements[1]).toMatchObject({ clipToBelow: true, clipBelow: true });
   });
 });
 
@@ -209,6 +226,8 @@ describe("폴더가 가리는 레이어", () => {
     expect((image as ImageEl).maskSrc).toBe("8x1:00999900");
     expect(Math.max(...(stroke as DrawEl).points)).toBeLessThan(6.1);
     expect(reasons(deep)).toContain(FOLDER_NOTE);
+    // 기준이 옅어도 폴더가 기준에 이어져 있으므로, 안의 레이어가 기준의 불투명도를 나눠 받지 않는다.
+    expect(reasons(await convert([...layers.slice(0, 3), bar(3, 2, 6, { opacity: 0.5 })]))).toEqual([]);
   });
 
   it("컷 틀의 테두리도 바깥 폴더의 마스크로 자른다", async () => {
@@ -307,6 +326,18 @@ describe("폴더의 불투명도와 합성 모드", () => {
     expect(reasons(await run({ opacity: 0.5 }, { timelineHidden: true }))).not.toContain(note);
   });
 
+  it("한 장으로 합치는 레이어의 요소에도 컷과 투명 픽셀 잠금을 적는다. 숨김과 잠금은 그룹에 적는다", async () => {
+    const strokes = { kind: "vector", vector: vectorContent([line(0), line(0)]), opacity: 0.5, transparencyLocked: true, editLocked: true } as const;
+    const frame = clipLayer({ index: 0, kind: "frame-folder", vector: { vectorType: 3, source: "index", lists: [clipVectorList("balloon", [clipBalloon(clipBox(0, 0, 90, 90), 0)])], listsTruncated: false } });
+    const result = await convert([frame, clipLayer({ index: 1, ...strokes, parentIndex: 0 }), clipLayer({ index: 2, ...strokes, visible: false, effectiveVisible: false })]);
+    const panel = result.elements.find(({ type }) => type === "frame")!;
+    const marksOf = (name: string) => result.elements.filter((element) => element.name === name).map(({ frameClipId, noClip, alphaLocked, hidden, locked }) => ({ frameClipId, noClip, alphaLocked, hidden, locked }));
+    const plain = { alphaLocked: true, hidden: undefined, locked: undefined };
+    expect(marksOf("레이어 2")).toEqual(new Array(2).fill({ ...plain, frameClipId: panel.id, noClip: undefined }));
+    expect(marksOf("레이어 3")).toEqual(new Array(2).fill({ ...plain, frameClipId: undefined, noClip: true }));
+    expect(result.groups.map(({ name, hidden, locked }) => [name, hidden === true, locked === true])).toEqual([["레이어 3", true, true], ["레이어 1", false, false], ["레이어 1 / 레이어 2", false, true]]);
+  });
+
   it("Studio에 없는 폴더의 합성 모드는 받은 레이어마다 알린다", async () => {
     const result = await convert([clipLayer({ index: 0, kind: "folder", compositeMode: "glow-dodge" }), bar(1, 0, 8, { parentIndex: 0 })]);
     expect(composites(result)).toEqual([["레이어 2", undefined, "color-dodge"]]);
@@ -331,6 +362,23 @@ describe("색조 보정", () => {
     ]);
     // 기준 바로 위의 보정은 묶음을 끊지 않는다.
     expect(summary(result)[2]).toEqual(["레이어 2", true, undefined]);
+  });
+
+  it("합성 모드가 걸린 폴더를 합칠 수 없으면 안의 보정을 폴더 밖에 두고, 폴더의 그림이 있는 곳에만 건다", async () => {
+    const inside = { parentIndex: 0 };
+    const result = await convert([clipLayer({ index: 0, kind: "folder", compositeMode: "subtract" }), adjustment(1, inside), bar(2, 2, 6, inside), bar(3, 0, 8)]);
+    const [, picture, element] = result.elements;
+    expect([picture, element].map((one) => [one?.name, one?.groupId === undefined])).toEqual([["레이어 3", false], ["레이어 2", true]]);
+    expect(element).toMatchObject({ clipToBelow: false, maskSrc: "1000x800:0099990000000000" });
+    expect(reasons(result)).toContain("아래에 있는 레이어에 모두 걸리도록 보정을 폴더 밖에 두었어요. 폴더를 숨기거나 옮겨도 이 보정은 따라가지 않아요.");
+  });
+
+  it("합성 폴더 안의 보정은 그 안에서 물려받은 불투명도까지 지닌다", async () => {
+    // 통과 폴더의 보정이 폴더 밖의 레이어 5까지 바꾸므로, 바깥 폴더를 한 장으로 합친다.
+    const passing = clipLayer({ index: 1, kind: "folder", passThrough: true, opacity: 0.5, parentIndex: 0 });
+    const result = await convert([clipLayer({ index: 0, kind: "folder", opacity: 0.4 }), passing, adjustment(2, { parentIndex: 1, opacity: 0.8 }), bar(3, 0, 8, { parentIndex: 1 }), bar(4, 0, 8, { parentIndex: 0 })]);
+    expect(result.elements.map(({ name, opacity }) => [name, opacity])).toEqual([["레이어 5", undefined], ["레이어 4", 0.5], ["레이어 3", 0.4]]);
+    expect(paths(result)).toEqual(new Array(3).fill([{ opacity: 0.4 }]));
   });
 
   it("보정 자신의 마스크를 페이지 크기로 적는다", async () => {

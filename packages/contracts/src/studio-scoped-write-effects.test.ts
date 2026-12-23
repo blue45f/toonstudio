@@ -88,12 +88,31 @@ describe("명시 매핑 구역과 기존 전체 편집 ACL의 공존", () => {
     // 읽을 수 없는 폴더 목록은 없는 것으로 본다. 그때 기준은 바로 아래 요소뿐이다.
     const unread = project([base, first, second], [{ id: "sheet", opacity: 7 }]);
     expect(change(unread, project([base, faded(first!), second], [{ id: "sheet", opacity: 7 }])).targetIds).toEqual([]);
+    // 지운 그룹에 남은 폴더 목록도 세지 않는다.
+    const removed = (state: ReturnType<typeof project>) => {
+      const key = scopedEntityKey("group", "folder", "page"), folder = state.entities.get(key);
+      return folder ? { ...state, entities: new Map(state.entities).set(key, { ...folder, deleted: true }) } : state;
+    };
+    expect(change(removed(before), removed(project([base, faded(first!), second], [{ id: "sheet" }]))).targetIds).toEqual([]);
+    // 매핑 밖의 요소만 자르는 폴더는 자유롭게 바꾼다.
+    const apart = (inside: object) => project([inside, { ...base, id: "shade", clipBelow: true }], [{ id: "sheet" }], { groupId: "loose" });
+    expect(change(apart(first!), apart(faded(first!))).targetIds).toEqual([]);
 
     // 매핑 요소가 클리핑된 폴더 안에 있으면 폴더의 기준이 그 요소까지 자른다.
     const path = [{ id: "sheet", clipBelow: true }], held = { groupId: "folder", clipBelow: false };
     const within = project([base, first], path, held);
     expect(change(within, project([base, faded(first!)], path, held)).targetIds).toEqual([]);
     expect(() => change(within, project([faded(base), first], path, held))).toThrow();
+  });
+  it("클리핑한 보정은 묶음의 기준이 아니라 바로 아래 요소를 읽는다. 담당 밖의 보정이 걸린 요소는 바꿀 수 없다", () => {
+    const base = { ...outside, id: "base", noClip: true }, own = { ...stroke, clipBelow: true };
+    const tone = { id: "tone", type: "adjustment", groupId: "outside-layer", adjustment: "invert", clipToBelow: true };
+    const project = (...elements: readonly unknown[]) => projectStudioScopedAuthoringDocument(
+      document([base, ...elements, frame], groups.map((group) => ({ ...group, compositePath: [{ id: "sheet" }] }))));
+    const change = (before: ReturnType<typeof project>, after: ReturnType<typeof project>) => admitStudioScopedWriteEffects({ before, after,
+      context: emptyContext, targets: [target], ownership: new Map([["stroke:own", "target"]]) });
+    expect(change(project(own), project({ ...own, opacity: 0.5 })).targetIds).toEqual(["target"]);
+    expect(() => change(project(own, tone), project({ ...own, opacity: 0.5 }, tone))).toThrow();
   });
   it("미매핑 페이지 추가는 허용하고 읽기 전용 매핑에 영향을 주는 전역 크기 변경은 막는다", () => {
     const before = document(), after = { ...before, pagesList: [...before.pagesList,

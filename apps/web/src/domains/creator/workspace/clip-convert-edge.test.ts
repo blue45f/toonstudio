@@ -345,6 +345,9 @@ describe("폴더의 테두리", () => {
     const nested = [folder(0), adjustment(1, { parentIndex: 0 }), clipLayer({ index: 2, kind: "folder", parentIndex: 0 }), raster(3, { parentIndex: 2 })];
     const composed = await convert(nested);
     expect(composed.elements.map((element) => [element.name, clipCompositePathOf(composed, element)])).toEqual([["레이어 1 테두리", []], ["레이어 4", [{}]], ["레이어 2", [{}]]]);
+    // 안쪽 통과 폴더에 든 보정도 폴더에서 아래에 있는 것을 모두 바꾼다.
+    const passing = await convert([folder(0), clipLayer({ index: 1, kind: "folder", passThrough: true, parentIndex: 0 }), adjustment(2, { parentIndex: 1 }), raster(3, { parentIndex: 1 }), raster(4, { parentIndex: 0 })]);
+    expect(passing.elements.map((element) => [element.name, clipCompositePathOf(passing, element)])).toEqual([["레이어 1 테두리", []], ["레이어 5", [{}]], ["레이어 4", [{}]], ["레이어 3", [{}]]]);
     // 합칠 수 없으면 보정이 폴더의 그룹 밖에 놓인다. 그러면 테두리는 폴더의 그룹에 남는다.
     const deep = await convert(clipWithinDeepFolders(nested));
     const groupOf = (name: string) => deep.groups.find(({ id }) => id === deep.elements[indexOf(deep, name)]!.groupId)!.name.split(" / ").length;

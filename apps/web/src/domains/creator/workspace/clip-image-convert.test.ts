@@ -192,6 +192,8 @@ describe("clipLayerImage", () => {
     it("화소마다 놓일 자리의 바탕이 차 있는지 보고 바꾼다", async () => {
       expect(await drawnWith(wide, glow())).toEqual([full, full, empty, empty, full, full, empty, empty]);
       expect(await drawnWith(wide, { ...glow(), groundOf: async () => null })).toEqual(new Array(8).fill(full));
+      // 가로 2, 세로 4인 그림은 아래쪽 두 줄이 비어 있는 칸에 놓인다.
+      expect(await drawnWith({ ...wide, extent: { x: 2, y: 4, width: 2, height: 4 } }, glow())).toEqual([full, full, full, full, empty, empty, empty, empty]);
     });
 
     it("키프레임으로 옮긴 그림은 옮긴 자리의 바탕을 본다", async () => {
