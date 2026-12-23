@@ -94,7 +94,6 @@ describe("StoryToolAudioVisualBar & studio visual/audio-visual HUDs", () => {
           driftGuard="cosine-094-strict"
           frameCount={2}
           shotCount={3}
-          simScore="0.962"
           isKo={false}
         />
         <PdfTrimBleedPreviewSvg
@@ -106,7 +105,9 @@ describe("StoryToolAudioVisualBar & studio visual/audio-visual HUDs", () => {
       </>,
     );
 
-    expect(screen.getByTestId("anchor-turnaround-radar").textContent).toContain("0.962");
+    // 고리는 실제로 넣은 각도만 센다: 네 방향 가운데 두 장.
+    expect(screen.getByTestId("anchor-turnaround-radar").textContent).toContain("2/4");
+    expect(screen.getByTestId("anchor-turnaround-radar").textContent).not.toContain("0.962");
     expect(screen.getByTestId("anchor-turnaround-radar").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("pdf-trim-bleed-preview").textContent).toContain("A5 Spread");
     expect(screen.getByTestId("pdf-trim-bleed-preview").textContent).not.toMatch(/[가-힣]/u);

@@ -1,19 +1,25 @@
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_LAYER_BLEND_MODE_OPTIONS } from "../studio-blend-preview";
 import { mapPsdBlendMode } from "../studio-psd-import";
 
 import { PSD_TO_STUDIO_BLEND_MODE, STUDIO_TO_PSD_BLEND_MODE } from "./studio-psd-blend-modes";
 
 describe("PSD 혼합 모드 대응표", () => {
-  it("더하기(발광) lighter 는 Linear Dodge 로 나가고, 가져올 때 다시 lighter 가 된다", () => {
+  it("더하기(발광) lighter 는 Linear Dodge 로 나가고, 가져올 때는 식이 똑같은 linear-dodge 가 된다", () => {
     expect(STUDIO_TO_PSD_BLEND_MODE.lighter).toBe("linear dodge");
-    expect(PSD_TO_STUDIO_BLEND_MODE["linear dodge"]).toBe("lighter");
-    expect(mapPsdBlendMode("linear dodge")).toBe("lighter");
+    expect(STUDIO_TO_PSD_BLEND_MODE["linear-dodge"]).toBe("linear dodge");
+    expect(PSD_TO_STUDIO_BLEND_MODE["linear dodge"]).toBe("linear-dodge");
+    expect(mapPsdBlendMode("linear dodge")).toBe("linear-dodge");
   });
 
-  it("모든 Studio 값이 같은 값으로 왕복하고 PSD 이름이 겹치지 않는다", () => {
-    const entries = Object.entries(STUDIO_TO_PSD_BLEND_MODE);
-    expect(entries).toHaveLength(17);
+  it("인스펙터에서 고를 수 있는 모드를 모두 담는다", () => {
+    expect(Object.keys(STUDIO_TO_PSD_BLEND_MODE).toSorted()).toEqual(STUDIO_LAYER_BLEND_MODE_OPTIONS.map(({ id }) => id).toSorted());
+  });
+
+  it("lighter 말고는 같은 값으로 왕복하고 PSD 이름이 겹치지 않는다", () => {
+    const entries = Object.entries(STUDIO_TO_PSD_BLEND_MODE).filter(([studio]) => studio !== "lighter");
+    expect(entries).toHaveLength(26);
     expect(new Set(entries.map(([, psd]) => psd)).size).toBe(entries.length);
     for (const [studio, psd] of entries) {
       expect(PSD_TO_STUDIO_BLEND_MODE[psd]).toBe(studio);
@@ -22,8 +28,12 @@ describe("PSD 혼합 모드 대응표", () => {
     expect(Object.keys(PSD_TO_STUDIO_BLEND_MODE)).toHaveLength(entries.length);
   });
 
+  it("PSD 이름은 빈칸으로 띄어 쓴 같은 이름이다. 보통과 더하기(발광)만 다르다", () => {
+    const renamed = Object.entries(STUDIO_TO_PSD_BLEND_MODE).filter(([studio, psd]) => psd !== studio.replaceAll("-", " "));
+    expect(renamed).toEqual([["source-over", "normal"], ["lighter", "linear dodge"]]);
+  });
+
   it("표에 없는 PSD 모드는 가져올 때 source-over 로 방어한다", () => {
-    expect(mapPsdBlendMode("linear burn")).toBe("source-over");
     expect(mapPsdBlendMode("dissolve")).toBe("source-over");
     expect(mapPsdBlendMode("pass through")).toBe("source-over");
   });

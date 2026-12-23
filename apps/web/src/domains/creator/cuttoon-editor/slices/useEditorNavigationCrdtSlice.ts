@@ -230,7 +230,7 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
   const [studioMarketplaceCloudSyncRetryPending, setStudioMarketplaceCloudSyncRetryPending] =
     useState(false);
   const studioMarketplaceCloudSyncRetryControllerRef = useRef<AbortController | null>(null);
-  // 확장 블렌드(포토샵 전용 10모드) — 라이브 합성 불가(Konva 백드롭 미지원)라 "아래와 병합" bake 전용.
+  // 확장 블렌드 "아래와 병합" 패널의 상태. 병합하지 않고 거는 모드는 "혼합 모드" 목록이 맡는다.
   // 엔진은 lazy 청크에 남기려고 기본값을 리터럴로 초기화한다(type-only import).
   const [extendedBlendMode, setExtendedBlendMode] = useState<StudioExtendedBlendModeId>("linear-dodge");
   const [extendedBlendOpacity, setExtendedBlendOpacity] = useState(1);

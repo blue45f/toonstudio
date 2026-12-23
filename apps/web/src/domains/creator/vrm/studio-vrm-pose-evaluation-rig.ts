@@ -2,6 +2,7 @@ import { VRM, VRMHumanoid } from "@pixiv/three-vrm";
 import { Group, Object3D } from "three";
 
 import { STUDIO_HUMANOID_BONE_NAMES } from "./humanoid-bones";
+import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "./studio-vrm-asset-runtime";
 
 import type { VRMHumanBones, VRMRequiredHumanBoneName } from "@pixiv/three-vrm";
 
@@ -60,5 +61,7 @@ export function createStudioVrmPoseEvaluationRig(
     scene.quaternion.copy(source.scene.quaternion);
   }
   scene.scale.copy(source.scene.scale);
+  // 앞을 보는 각도를 함께 넘겨야 몸을 돌려 둔 캐릭터에서도 앞을 보고 선 자세로 푼다.
+  scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY] = source.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY];
   return new VRM({ scene, humanoid, meta: source.meta });
 }

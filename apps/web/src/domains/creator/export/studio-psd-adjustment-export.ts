@@ -38,7 +38,8 @@ export type StudioPsdAdjustmentParameters = Readonly<
 >;
 
 export type StudioPsdAdjustmentExportConversion =
-  | { readonly status: "converted"; readonly adjustment: AdjustmentLayer }
+  /** `notice`는 파라미터는 그대로 적지만 Photoshop의 그림이 Studio와 달라질 때의 안내다. */
+  | { readonly status: "converted"; readonly adjustment: AdjustmentLayer; readonly notice?: string }
   | { readonly status: "unsupported"; readonly kind: StudioAdjustmentKind; readonly reason: string };
 
 const CHANNELS = ["rgb", "red", "green", "blue"] as const;
@@ -96,11 +97,12 @@ function convertLevels(
     ) {
       continue;
     }
+    // PSD는 네 점을 정수로 적는다. 반올림하지 않으면 소수가 버려진다.
     adjustment[channel] = {
-      shadowInput: shadowInput ?? 0,
-      highlightInput: highlightInput ?? 255,
-      shadowOutput: shadowOutput ?? 0,
-      highlightOutput: highlightOutput ?? 255,
+      shadowInput: Math.round(shadowInput ?? 0),
+      highlightInput: Math.round(highlightInput ?? 255),
+      shadowOutput: Math.round(shadowOutput ?? 0),
+      highlightOutput: Math.round(highlightOutput ?? 255),
       midtoneInput: midtoneInput ?? 1,
     };
   }
@@ -420,6 +422,14 @@ function convertColorLookup(
   return adjustment;
 }
 
+/** Photoshop의 색조/채도는 HSL로만 계산한다. 색조만 돌리면 두 계산이 같다. */
+function hslModelNotice(parameters: StudioPsdAdjustmentParameters): { readonly notice?: string } {
+  const isHueOnly = (numParam(parameters, "saturation") ?? 0) === 0 && (numParam(parameters, "lightness") ?? 0) === 0;
+  return parameters.colorModel !== "hsv" || isHueOnly
+    ? {}
+    : { notice: "명도 기준(HSV)으로 계산한 색조/채도는 Photoshop이 밝기 기준(HSL)으로 계산해서 색이 조금 다르게 보일 수 있어요." };
+}
+
 const UNSUPPORTED_REASONS: Readonly<Partial<Record<StudioAdjustmentKind, string>>> = {
   lab: "Lab 조정은 PSD 조정 레이어에 대응 종류가 없어 네이티브 조정 레이어로 기록할 수 없어요.",
 };
@@ -439,7 +449,7 @@ export function convertStudioAdjustmentToPsd(
     case "curves":
       return { status: "converted", adjustment: convertCurves(parameters) };
     case "hsl":
-      return { status: "converted", adjustment: convertHueSaturation(parameters) };
+      return { status: "converted", adjustment: convertHueSaturation(parameters), ...hslModelNotice(parameters) };
     case "color-balance":
       return { status: "converted", adjustment: convertColorBalance(parameters) };
     case "channel-mixer":
@@ -503,7 +513,7 @@ export const PSD_ADJUSTMENT_DESCRIPTOR_TAGS: Readonly<
   "color-lookup": "clrL",
 });
 
-export type StudioPsdAdjustmentDescriptorFidelity = "exact" | "oklab-resampled";
+export type StudioPsdAdjustmentDescriptorFidelity = "exact" | "oklab-resampled" | "approximated";
 
 export interface StudioPsdAdjustmentDescriptorExported {
   readonly status: "exported";
@@ -590,7 +600,7 @@ export function serializeAdjustmentLayerPsdDescriptor(
     converted.adjustment.type === "gradient map" &&
     (converted.adjustment.colorStops?.length ?? 0) >= 2;
 
-  const notes: string[] = [];
+  const notes: string[] = converted.notice === undefined ? [] : [converted.notice];
   if (isOklabResampled) {
     notes.push(
       "OKLab 지각 균일 보간 그라데이션 맵을 17스톱 고밀도 PSD 스톱으로 재샘플링해 색감 왜곡을 최소화했어요.",
@@ -612,7 +622,7 @@ export function serializeAdjustmentLayerPsdDescriptor(
     opacityByte: Math.round(clampedOpacity * 255),
     blendMode: spec.blendMode || "source-over",
     hidden: !spec.enabled,
-    fidelity: isOklabResampled ? "oklab-resampled" : "exact",
+    fidelity: isOklabResampled ? "oklab-resampled" : converted.notice === undefined ? "exact" : "approximated",
     notes,
   };
 }

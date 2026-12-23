@@ -2,31 +2,14 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 // 연재 시리즈 상세 — 회차 목록(episodeNo 순) + 첫화부터/최신화 보기 + 소유자 관리.
 import {
-  ArrowLeft,
-  ArrowUpDown,
-  BookOpen,
-  Check,
-  ChevronDown,
-  Eye,
-  FileSpreadsheet,
-  Heart,
-  Layers,
-  Link2,
-  MessageCircle,
-  Pencil,
-  PenLine,
-  Play,
-  RotateCcw,
-  Search,
-  SkipForward,
-  Trash2,
+  ArrowUpDown, BookOpen, ChevronDown, Eye, FileSpreadsheet, Heart, Layers, Link2, Megaphone, MessageCircle, Pencil, PenLine, Play,
+  RotateCcw, Search, SkipForward, Trash2,
 } from "lucide-react";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { AuthorAvatar, SeriesForm } from "./creator-community-ui";
 import { CreateSeriesAudioVisualHero } from "./workspace/CreateSeriesAudioVisualHero";
-import { StudioPageIntro } from "./page-intro/StudioPageIntro";
 import { SeriesEpisodeCadenceVisualHud } from "./publishing/SeriesEpisodeCadenceVisualHud";
 import { buildSeriesEpisodesCsv, parseSeriesEpisodeSortOrder, type SeriesEpisodeSortOrder } from "./publishing/series-episodes-csv";
 import {
@@ -36,13 +19,20 @@ import {
   SHOWCASE_HOME_PATH,
   showcaseGalleryHref,
 } from "./publishing/showcase-links";
-import { SERIES_STATUS_CLASS } from "./workspace/creator-community-utils";
 import { buildStudioHref } from "./creator-studio-links";
 import { spatialShowcaseSeriesObjects } from "./workspace/spatial-showcase-placement";
 import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
 import { studioDeleteSeriesRequest } from "./workspace/destructive-command-catalog";
 import { StudioDestructiveConfirmHost } from "./workspace/StudioDestructiveConfirmHost";
 
+import { PostStage } from "@/domains/community/public/PostStage";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import type { SceneActionSpec } from "@/shared/components/scene/SceneAction";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { toast } from "@/shared/lib/toast-store";
 import { CoverImage } from "@/shared/components/cover-image";
 import { Container } from "@/shared/components/section";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
@@ -72,10 +62,8 @@ import {
 } from "@/domains/author-notices/public/author-notices";
 
 
-const SharePageButton = lazy(async () => {
-  const module = await import("@/shared/components/share-page-button");
-  return { default: module.SharePageButton };
-});
+const EPISODES_SHOWN = 5;
+const EDIT_FORM = "series-edit";
 
 /** 시리즈 목록(창작 갤러리의 시리즈 탭) — 링크는 publishing/showcase-links 한 곳에서 만든다. */
 const SERIES_LIST_HREF = showcaseGalleryHref({ tab: "series" });
@@ -86,12 +74,9 @@ function EpisodeRow({ episode }: { episode: WorkSummary }) {
   return (
     <Link
       href={creatorWorkHref(episode.id)}
-      className="group flex min-h-11 items-center gap-3 rounded-xl border border-line bg-card/50 px-3 py-2.5 transition-colors hover:border-line-strong hover:bg-card"
+      className="group flex min-h-11 items-center gap-3 rounded-xl py-1.5 pr-2 transition-colors hover:bg-raised"
     >
-      <span className="numeral w-10 shrink-0 text-center font-display text-lg font-bold text-accent">
-        {episode.episodeNo != null ? episode.episodeNo : "—"}
-      </span>
-      <span className="relative aspect-[4/3] w-16 shrink-0 overflow-hidden rounded-lg bg-raised/40">
+      <span className="relative aspect-[4/3] w-28 shrink-0 sm:w-36 overflow-hidden rounded-lg bg-raised/40">
         <CoverImage
           src={episode.cover}
           alt=""
@@ -104,7 +89,7 @@ function EpisodeRow({ episode }: { episode: WorkSummary }) {
         />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-fg group-hover:text-accent">
+        <span className="block truncate text-base font-bold text-fg">
           {episode.title}
           {episode.status === "draft" && <span className="ml-1.5 text-xs text-warn">{t("(초안)", "(Draft)")}</span>}
         </span>
@@ -121,7 +106,7 @@ function EpisodeRow({ episode }: { episode: WorkSummary }) {
           <span className="sr-only">{t("댓글", "Comments")}</span>
           <span className="numeral">{formatCount(episode.comments)}</span>
         </span>
-        <span className="inline-flex items-center gap-1">
+        <span className="hidden items-center gap-1 sm:inline-flex">
           <Eye size={12} aria-hidden />
           <span className="sr-only">{t("조회", "Views")}</span>
           <span className="numeral">{formatCount(episode.views)}</span>
@@ -148,7 +133,7 @@ export function CreateSeriesPage() {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [copiedSeriesLink, setCopiedSeriesLink] = useState(false);
+  const [allEpisodes, setAllEpisodes] = useState(false);
   /** 연재 상태 전환으로 공지 초안이 자동 생성됐을 때만 보이는 안내. */
   const [transitionNoticeCreated, setTransitionNoticeCreated] = useState(false);
   const publishedEpisodes = series?.episodeList.filter((episode) => episode.status === "published") ?? [];
@@ -226,10 +211,7 @@ export function CreateSeriesPage() {
   async function handleCopySeriesLink() {
     const qs = searchParams.toString();
     const ok = await copyText(`${window.location.origin}${sharePath}${qs ? `?${qs}` : ""}`);
-    if (ok) {
-      setCopiedSeriesLink(true);
-      window.setTimeout(() => setCopiedSeriesLink(false), 2000);
-    }
+    toast(ok ? t("시리즈 주소 복사됨", "Series link copied") : t("주소를 복사하지 못했어요.", "Couldn't copy the link."), { tone: ok ? "success" : "error" });
   }
 
   function handleExportEpisodesCsv() {
@@ -305,177 +287,95 @@ export function CreateSeriesPage() {
     : series.status === "hiatus"
       ? t("휴재", "On hiatus")
       : t("완결", "Completed");
-  const seriesDetailCount = (series.description ? 1 : 0) + (series.tags.length > 0 ? 1 : 0) + 1;
+  const seriesDetailCount = (series.tags.length > 0 ? 1 : 0) + 1;
+
+  const shownEpisodes = allEpisodes ? visibleEpisodes : visibleEpisodes.slice(0, EPISODES_SHOWN);
+  const openEditing = () => {
+    setEditing(true);
+    requestAnimationFrame(() => document.getElementById(EDIT_FORM)?.scrollIntoView?.({ block: "start" }));
+  };
+  const read: SceneActionSpec = firstEpisode
+    ? { label: t("첫 화 읽기", "Read episode 1"), icon: Play, to: creatorWorkHref(firstEpisode.id) }
+    : { label: t("첫 화 준비 중", "Episode 1 is coming"), icon: BookOpen, disabled: true };
+  const action: SceneActionSpec = series.isOwner
+    ? { label: series.episodeList.length > 0 ? t("다음화 만들기", "Create next episode") : t("1화 만들기", "Create Ep. 1"), icon: PenLine, to: buildStudioHref({ seriesId: series.id }) }
+    : read;
+  const more: MoreItem[] = [
+    ...(series.isOwner && firstEpisode ? [read] : []),
+    ...(latestEpisode && latestEpisode.id !== firstEpisode?.id ? [{ label: t("최신화 보기", "Latest episode"), icon: SkipForward, to: creatorWorkHref(latestEpisode.id) }] : []),
+    { label: t("시리즈 주소 복사", "Copy series link"), icon: Link2, onSelect: () => { void handleCopySeriesLink(); } },
+    { label: t("회차 목록 CSV", "Episodes CSV"), icon: FileSpreadsheet, onSelect: handleExportEpisodesCsv },
+    ...(series.isOwner ? [
+      { label: t("정보 수정", "Edit info"), icon: Pencil, opensPanel: true, onSelect: openEditing },
+      { label: t("삭제", "Delete"), icon: Trash2, danger: true, disabled: deleting, opensPanel: true, onSelect: () => { void onDelete(); } },
+    ] : []),
+  ];
 
   return (
-    <Container size="wide" className="py-8 lg:py-10">
+    <Container size="wide" className="py-5 lg:py-10">
       {/* 스튜디오 밖 라우트에도 승인 표면을 둔다 — 없으면 네이티브 confirm 으로 떨어진다. */}
       <StudioDestructiveConfirmHost />
       <CampusObjectSource objects={spatialShowcaseSeriesObjects([series])} />
-      <Link
-        href={SERIES_LIST_HREF}
-        className="mb-4 inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-2 text-sm text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      <PostStage
+        className="post-stage--tall"
+        back={{ to: SERIES_LIST_HREF, label: t("시리즈 목록", "Series list") }}
+        picture={
+          <CoverImage
+            src={series.cover}
+            alt={series.title}
+            className="h-full w-full object-contain"
+            fallback={<ScenePanel scene="scroll" ratio="fill" decorative />}
+          />
+        }
+        title={series.title}
+        byline={<>
+          <Link
+            href={series.author.id ? creatorProfileHref(series.author.id) : SHOWCASE_HOME_PATH}
+            className="inline-flex min-h-11 items-center gap-2 font-semibold text-fg hover:underline"
+          >
+            <AuthorAvatar name={series.author.name} avatar={series.author.avatar} size="sm" />
+            {series.author.name}
+          </Link>
+          <span>{statusLabel}</span>
+          <span><span className="numeral">{series.episodes}</span>{t("화", " eps")}</span>
+        </>}
+        action={action}
+        moreLabel={t("더보기", "More")}
+        more={more}
+        share={shareable ? {
+          label: t("시리즈 공유", "Share series"),
+          payload: { title: shareTitle, text: shareDescription, url: sharePath, imageUrl: shareImage, buttonLabel: t("시리즈 감상하기", "Read series") },
+        } : undefined}
       >
-        <ArrowLeft size={15} aria-hidden />
-        {t("시리즈 목록", "Series list")}
-      </Link>
+        {series.description ? <p className="m-0 max-w-[62ch] whitespace-pre-wrap text-base leading-relaxed text-fg-2">{series.description}</p> : null}
+        {actionError && <div role="alert" className="text-sm text-bad">{actionError}</div>}
+      </PostStage>
 
-      <header className="overflow-hidden rounded-2xl border border-line bg-panel/45 p-5 surface-hl sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row">
-          <div className="relative aspect-[3/4] w-36 shrink-0 overflow-hidden rounded-xl bg-raised/40 sm:w-44">
-            <CoverImage
-              src={series.cover}
-              alt={series.title}
-              className="h-full w-full object-cover"
-              fallback={
-                <span className="grid h-full w-full place-items-center bg-gradient-to-br from-raised to-card text-fg-3">
-                  <BookOpen size={32} />
-                </span>
+      {editing && series.isOwner && (
+        <div id={EDIT_FORM} className="mt-6 scroll-mt-24">
+          <SeriesForm
+            initial={series}
+            onSaved={(saved) => {
+              const previousStatus = series.status;
+              setEditing(false);
+              setSeries((current) => (current ? { ...current, ...saved } : current));
+              // 휴재 진입·연재 재개로 상태가 바뀌면 공지 초안을 제안한다(자동 게시 아님).
+              if (saved.status !== previousStatus) {
+                const draft = createStatusTransitionNoticeDraft({
+                  actorId,
+                  authorName: series.author.name,
+                  workId: series.id,
+                  workTitle: series.title,
+                  from: previousStatus,
+                  to: saved.status,
+                });
+                if (draft) setTransitionNoticeCreated(true);
               }
-            />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span
-                className={cn(
-                  "inline-flex items-center rounded-md border px-1.5 py-0.5 text-xs font-medium leading-none",
-                  SERIES_STATUS_CLASS[series.status]
-                )}
-              >
-                {statusLabel}
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs text-fg-3">
-                <Layers size={12} />
-                <span className="numeral">{series.episodes}</span>{t("화", " eps")}
-              </span>
-            </div>
-            <h1 className="mt-2 text-pretty text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
-              {series.title}
-            </h1>
-            <StudioPageIntro motif="cards" className="mt-1" />
-            <Link
-              href={series.author.id ? creatorProfileHref(series.author.id) : SHOWCASE_HOME_PATH}
-              className="mt-2.5 inline-flex min-h-11 items-center gap-2 text-sm text-fg-2 transition-colors hover:text-accent"
-            >
-              <AuthorAvatar name={series.author.name} avatar={series.author.avatar} size="sm" />
-              {series.author.name}
-            </Link>
-
-            <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-line pt-4">
-              {firstEpisode && (
-                <Link
-                  href={creatorWorkHref(firstEpisode.id)}
-                  className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}
-                >
-                  <Play size={14} />
-                  {t("첫화부터 보기", "Read from Ep. 1")}
-                </Link>
-              )}
-              {latestEpisode && latestEpisode.id !== firstEpisode?.id && (
-                <Link
-                  href={creatorWorkHref(latestEpisode.id)}
-                  className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
-                >
-                  <SkipForward size={14} />
-                  {t("최신화 보기", "Latest episode")}
-                </Link>
-              )}
-              {shareable && (
-                <Suspense fallback={null}>
-                  <SharePageButton
-                    path={sharePath}
-                    text={shareTitle}
-                    description={shareDescription}
-                    imageUrl={shareImage}
-                    label={t("시리즈 공유", "Share series")}
-                    actionLabel={t("시리즈 감상하기", "Read series")}
-                    className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
-                  />
-                </Suspense>
-              )}
-              <button
-                type="button"
-                data-testid="series-copy-link"
-                onClick={() => { void handleCopySeriesLink(); }}
-                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
-              >
-                {copiedSeriesLink ? <Check size={14} /> : <Link2 size={14} />}
-                {copiedSeriesLink ? t("시리즈 주소 복사됨", "Series link copied") : t("시리즈 주소 복사", "Copy series link")}
-              </button>
-              <button
-                type="button"
-                data-testid="series-export-episodes-csv"
-                onClick={handleExportEpisodesCsv}
-                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
-              >
-                <FileSpreadsheet size={14} />
-                {t("회차 목록 CSV", "Episodes CSV")}
-              </button>
-              {series.isOwner && (
-                <Link
-                  href={buildStudioHref({ seriesId: series.id })}
-                  className={buttonClass({ size: "sm", variant: "solid", className: "min-h-11 gap-1.5" })}
-                >
-                  <PenLine size={14} />
-                  {t("다음화 만들기", "Create next episode")}
-                </Link>
-              )}
-              {series.isOwner && (
-                <div className="ml-auto flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditing((value) => !value)}
-                    className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}
-                  >
-                    <Pencil size={14} />
-                    {t("정보 수정", "Edit info")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onDelete}
-                    disabled={deleting}
-                    className={buttonClass({
-                      size: "sm",
-                      variant: "quiet",
-                      className: "min-h-11 gap-1.5 text-bad hover:text-bad",
-                    })}
-                  >
-                    <Trash2 size={14} />
-                    {t("삭제", "Delete")}
-                  </button>
-                </div>
-              )}
-            </div>
-            {actionError && <div role="alert" className="mt-2 text-xs text-bad">{actionError}</div>}
-          </div>
+            }}
+            onCancel={() => setEditing(false)}
+          />
         </div>
-
-        {editing && series.isOwner && (
-          <div className="mt-5 border-t border-line pt-5">
-            <SeriesForm
-              initial={series}
-              onSaved={(saved) => {
-                const previousStatus = series.status;
-                setEditing(false);
-                setSeries((current) => (current ? { ...current, ...saved } : current));
-                // 휴재 진입·연재 재개로 상태가 바뀌면 공지 초안을 제안한다(자동 게시 아님).
-                if (saved.status !== previousStatus) {
-                  const draft = createStatusTransitionNoticeDraft({
-                    actorId,
-                    authorName: series.author.name,
-                    workId: series.id,
-                    workTitle: series.title,
-                    from: previousStatus,
-                    to: saved.status,
-                  });
-                  if (draft) setTransitionNoticeCreated(true);
-                }
-              }}
-              onCancel={() => setEditing(false)}
-            />
-          </div>
-        )}
-      </header>
+      )}
 
       <CreateSeriesAudioVisualHero
         seriesTitle={series.title}
@@ -485,11 +385,6 @@ export function CreateSeriesPage() {
         disclosureCount={seriesDetailCount}
         disclosureBody={
           <div className="space-y-3">
-            {series.description ? (
-              <p className="m-0 whitespace-pre-wrap text-pretty text-xs leading-relaxed text-fg-2">
-                {series.description}
-              </p>
-            ) : null}
             {series.tags.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {series.tags.map((tag) => (
@@ -545,25 +440,28 @@ export function CreateSeriesPage() {
             <Layers size={15} className="text-accent" />
             {t("회차 목록", "Episodes")}<span className="numeral text-fg-3">{series.episodeList.length}</span>
           </h2>
-          {series.episodeList.length > 0 && (
-            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 sm:max-w-xl">
-              <div className="relative min-w-[180px] flex-1">
-                <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
-                <input
-                  type="search"
-                  data-testid="series-episode-search"
-                  value={episodeQuery}
-                  onChange={(event) => updateEpisodeParams(event.target.value, episodeOrder)}
-                  aria-label={t("회차 제목 또는 번호 검색", "Search episode title or number")}
-                  placeholder={t("회차 제목 또는 번호 검색", "Search episode title or number")}
-                  className="min-h-11 w-full rounded-xl border border-line-strong bg-canvas pl-9 pr-3 text-sm text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                />
-              </div>
+        </div>
+        {series.episodeList.length > 0 && (
+          <details className="group" open={hasEpisodeFilter ? true : undefined}>
+            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
+              <Search size={16} aria-hidden />
+              {t("찾기·정렬", "Find & sort")}
+            </summary>
+            <input
+              type="search"
+              data-testid="series-episode-search"
+              value={episodeQuery}
+              onChange={(event) => updateEpisodeParams(event.target.value, episodeOrder)}
+              aria-label={t("회차 제목 또는 번호 검색", "Search episode title or number")}
+              placeholder={t("회차 제목 또는 번호 검색", "Search episode title or number")}
+              className="min-h-11 w-full rounded-xl border border-line-strong bg-canvas px-3 text-sm text-fg placeholder:text-fg-3 focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            />
+            <div className="mt-1 flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 data-testid="series-episode-order-toggle"
                 onClick={() => updateEpisodeParams(episodeQuery, episodeOrder === "asc" ? "desc" : "asc")}
-                className={buttonClass({ size: "sm", variant: "outline", className: "min-h-11 gap-1.5" })}
+                className={buttonClass({ size: "sm", variant: "quiet", className: "min-h-11 gap-1.5" })}
               >
                 <ArrowUpDown size={14} />
                 {episodeOrder === "desc" ? t("최신화부터", "Latest first") : t("1화부터", "From Ep. 1")}
@@ -580,78 +478,65 @@ export function CreateSeriesPage() {
                 </button>
               )}
             </div>
-          )}
-        </div>
+          </details>
+        )}
         {series.episodeList.length > 0 ? (
-          <SeriesEpisodeCadenceVisualHud
-            seriesTitle={series.title}
-            episodes={visibleEpisodes.length > 0 ? visibleEpisodes : series.episodeList}
-          />
+          <PageExtra>
+            <SeriesEpisodeCadenceVisualHud
+              seriesTitle={series.title}
+              episodes={visibleEpisodes.length > 0 ? visibleEpisodes : series.episodeList}
+            />
+          </PageExtra>
         ) : null}
         {series.episodeList.length === 0 ? (
-          <div className="mt-3 rounded-2xl border border-dashed border-line bg-card/40 p-10 text-center">
-            <PenLine size={24} className="mx-auto mb-2.5 text-fg-3" />
-            <div className="text-sm font-medium text-fg">{t("아직 등록된 회차가 없어요.", "No episodes published yet.")}</div>
-            <details className="group mx-auto mt-3 max-w-md rounded-xl border border-line bg-panel/70 px-3 py-1 text-left">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                <span>{t("첫 회차 등록 안내 보기", "First episode guide")}</span>
-                <ChevronDown size={15} aria-hidden className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-              </summary>
-              <p className="m-0 border-t border-line/70 py-2.5 text-xs text-fg-3">
-                {series.isOwner
-                  ? t("‘다음화 만들기’를 누르면 이 시리즈에 연결된 채로 스튜디오가 열려요.", "Selecting Create next episode opens Studio linked directly to this series.")
-                  : t("창작자가 첫 회차를 준비하고 있어요.", "The creator is preparing the first episode.")}
-              </p>
-            </details>
-            {series.isOwner && (
-              <Link
-                href={buildStudioHref({ seriesId: series.id })}
-                className={buttonClass({ size: "sm", variant: "outline", className: "mt-4 min-h-11 gap-1.5" })}
-              >
-                <PenLine size={14} />
-                {t("1화 만들기", "Create Ep. 1")}
-              </Link>
-            )}
-          </div>
+          <SceneEmpty scene="drying" text={series.isOwner ? t("첫 화를 그려 볼까요?", "Ready to draw episode 1?") : t("첫 화를 준비하고 있어요.", "Episode 1 is on the way.")} />
         ) : visibleEpisodes.length === 0 ? (
-          <div role="status" className="mt-3 rounded-2xl border border-dashed border-line bg-card/40 p-8 text-center text-sm text-fg-3">
+          <div role="status" className="mt-3 py-8 text-center text-sm text-fg-2">
             {t("입력한 검색 조건과 일치하는 회차가 없어요.", "No episodes match your filter.")}
           </div>
         ) : (
-          <ol className="mt-3 flex flex-col gap-2" aria-label={t("회차 목록", "Episode list")}>
-            {visibleEpisodes.map((episode) => (
+          <>
+          <ol className="m-0 grid list-none gap-1 p-0 lg:grid-cols-2 lg:gap-x-8" aria-label={t("회차 목록", "Episode list")}>
+            {shownEpisodes.map((episode) => (
               <li key={episode.id}>
                 <EpisodeRow episode={episode} />
               </li>
             ))}
           </ol>
+          {shownEpisodes.length < visibleEpisodes.length ? (
+            <button
+              type="button"
+              onClick={() => setAllEpisodes(true)}
+              className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 min-h-11 w-full gap-1.5 sm:w-auto" })}
+            >
+              <ChevronDown size={16} aria-hidden />
+              {t(`${visibleEpisodes.length - shownEpisodes.length}화 더 보기`, `${visibleEpisodes.length - shownEpisodes.length} more`)}
+            </button>
+          ) : null}
+          </>
         )}
       </section>
 
-      <details
+      <SiteDisclosure
         id="author-notices"
-        open={transitionNoticeCreated}
-        className="group mt-7 scroll-mt-24 rounded-2xl border border-line bg-panel/40 px-4 py-1"
+        icon={Megaphone}
+        title={t("작가 공지", "Author notices")}
+        defaultOpen={transitionNoticeCreated}
+        className="mt-6"
       >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <span>{t("작가 공지", "Author notices")}</span>
-          <ChevronDown size={15} aria-hidden className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-        </summary>
-        <div className="border-t border-line/70 py-4">
-          <AuthorNoticeSection
+        <AuthorNoticeSection
+          authorName={series.author.name}
+          workTitle={series.title}
+        />
+        {series.isOwner && actorId && (
+          <AuthorNoticeManager
             authorName={series.author.name}
-            workTitle={series.title}
+            actorId={actorId}
+            works={[{ id: series.id, title: series.title }]}
+            className="mt-5"
           />
-          {series.isOwner && actorId && (
-            <AuthorNoticeManager
-              authorName={series.author.name}
-              actorId={actorId}
-              works={[{ id: series.id, title: series.title }]}
-              className="mt-5"
-            />
-          )}
-        </div>
-      </details>
+        )}
+      </SiteDisclosure>
     </Container>
   );
 }

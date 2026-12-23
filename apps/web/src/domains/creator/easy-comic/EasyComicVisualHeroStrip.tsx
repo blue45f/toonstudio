@@ -60,7 +60,7 @@ export function EasyComicVisualHeroStrip({
   const genreMeta = GENRE_COPY[genre] ?? GENRE_COPY.daily;
 
   return (
-    <div data-testid="easy-comic-visual-hero-strip" className="mt-4 [word-break:keep-all]">
+    <div data-testid="easy-comic-visual-hero-strip" className="[word-break:keep-all]">
       <AtelierPageVisualHero
         testId="hero-easy-comic"
         imageSrc="/brand/atelier-page-heroes/hero-easy-comic.webp"

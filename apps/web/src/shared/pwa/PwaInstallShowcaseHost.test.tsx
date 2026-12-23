@@ -103,7 +103,7 @@ describe("비필수 PWA 설치 안내의 로드 경계", () => {
     expect(mocks.escaped).not.toHaveBeenCalled();
     mocks.load.mockResolvedValue(undefined);
     installShowcaseModule();
-    fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
+    fireEvent.click(screen.getByRole("button", { name: "재시도" }));
     expect(await screen.findByRole("dialog", { name: "설치 쇼케이스" })).toBeTruthy();
     expect(mocks.load).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole("button", { name: "설치 완료" }));

@@ -116,7 +116,7 @@ describe("선택한 학습 경로의 연속성", () => {
 
   it("경로를 시작해 끝까지 클릭하면 같은 경로와 현재 수업 번호를 유지한다", () => {
     renderLearning("/learn/paths/first-three-panels");
-    fireEvent.click(screen.getByRole("link", { name: /경로 시작하기/ }));
+    fireEvent.click(screen.getByRole("link", { name: "시작" }));
     for (const [index, id] of ["story-board", "scroll-rhythm", "lettering", "studio-first-page"].entries()) {
       expect(currentUrl()).toBe(pathLesson(id));
       // 경로 이름과 n/m은 머리의 뒤로 단추가 말한다(보이는 글은 n/m 숫자만).
@@ -129,7 +129,8 @@ describe("선택한 학습 경로의 연속성", () => {
     expect(currentUrl()).toBe("/learn/paths/first-three-panels");
     expect(screen.getByRole("heading", { level: 1, name: "첫 3컷 완성" })).toBeTruthy();
     // 마지막 강좌를 열었다고 완료 기록을 만들지 않는다.
-    expect(screen.getByText("완료 0/4")).toBeTruthy();
+    const progress = screen.getByRole("progressbar", { name: "첫 3컷 완성 완료율" });
+    expect([progress.getAttribute("aria-valuenow"), progress.getAttribute("aria-valuemax")]).toEqual(["0", "4"]);
   });
 
   it("클릭과 키보드의 이전·다음 목적지가 같고 입력 중에는 이동하지 않는다", () => {
@@ -243,7 +244,7 @@ describe("늦게 준비된 강좌의 기존 입력 초점", () => {
     document.body.append(outside);
     try {
       renderLearning("/learn/paths/first-three-panels"); outside.focus();
-      fireEvent.click(screen.getByRole("link", { name: /경로 시작하기/ }));
+      fireEvent.click(screen.getByRole("link", { name: "시작" }));
       expect(currentUrl()).toBe(pathLesson("story-board"));
       expect(document.activeElement).toBe(outside);
     } finally { outside.remove(); }

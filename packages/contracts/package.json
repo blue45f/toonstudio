@@ -752,6 +752,11 @@
       "import": "./src/studio-clip-run.ts",
       "default": "./src/studio-clip-run.ts"
     },
+    "./studio-composite-folder": {
+      "types": "./src/studio-composite-folder.ts",
+      "import": "./src/studio-composite-folder.ts",
+      "default": "./src/studio-composite-folder.ts"
+    },
     "./studio-authoring-reader": {
       "types": "./src/studio-authoring-reader.ts",
       "import": "./src/studio-authoring-reader.ts",

@@ -1,11 +1,15 @@
-import { ChevronDown, Cpu } from "lucide-react";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { ChevronDown, Clapperboard, Cpu, KeyRound, LayoutGrid, Lightbulb, PenLine, Rows3, ShieldCheck } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import { GEMINI_GROUNDING_FILES_ANCHOR } from "@/shared/ai/gemini-native-tools-files";
 import { useUnifiedAiAuxSettings } from "@/shared/ai/unified-ai-settings";
 import { setUserAiConfiguration, useUserAi } from "@/shared/ai/user-ai-store";
 import type { UserAiConfiguration, UserAiConnection } from "@/shared/ai/user-ai-types";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { Container } from "@/shared/components/section";
 import { SiteArtSurfaceSpotlight } from "@/shared/components/site-experience/SiteArtSurfaceSpotlight";
 import { copyText } from "@/shared/lib/copy-text";
@@ -28,7 +32,10 @@ import { getStudioServerAiStatus, type StudioServerAiStatus } from "../workspace
 import { StudioStoryToolsHubLinks } from "../story-tools/StudioStoryToolsHubLinks";
 
 import { AiCreativeDirectorPanel } from "./AiCreativeDirectorPanel";
-import { AiStudioPageHeader, AiStudioSurfaceCards } from "./AiStudioSurfaceNav";
+import { AiStudioSurfaceCards } from "./AiStudioSurfaceNav";
+import { useAiStudioSurfaceItems } from "./ai-studio-surface-items";
+import { AiToolPicker } from "./AiToolPicker";
+import type { AiToolGroupId } from "./ai-tool-groups";
 import { CreditCascadePriorityPanel } from "./CreditCascadePriorityPanel";
 import { CreditUtilizationPlaybookSection } from "./CreditUtilizationPlaybookSection";
 import { PersonalInferenceVisualStrip } from "./PersonalInferenceVisualStrip";
@@ -73,7 +80,8 @@ const HUB_ANCHORS: readonly string[] = [
   AI_RUNTIME_ANCHOR,
   GENERATION_SETTINGS_ANCHOR,
 ];
-/** 이 해시로 들어오면 접어 둔 "내 AI 런타임"을 먼저 펼친다(접힌 안쪽은 화면에 없어 스크롤할 곳이 없다). */
+const STAGE_HASH = "#ai-stage-workbench";
+/** 이 해시로 들어오면 "영상·3D" 갈래를 먼저 고른다(감춘 갈래는 화면에 없어 스크롤할 곳이 없다). */
 const RUNTIME_HASHES: readonly string[] = [`#${AI_RUNTIME_ANCHOR}`, `#${GENERATION_SETTINGS_ANCHOR}`];
 const CREDIT_WORKBENCH_HASHES: readonly string[] = [
   "#ai-credit-cascade",
@@ -81,6 +89,16 @@ const CREDIT_WORKBENCH_HASHES: readonly string[] = [
   `#${GEMINI_CACHE_BATCH_ANCHOR}`,
   `#${GEMINI_GROUNDING_FILES_ANCHOR}`,
 ];
+
+/** 섹션 주소가 가리키는 갈래. 감춰 둔 섹션은 먼저 보여야 스크롤할 수 있다. */
+function groupForHash(hash: string): AiToolGroupId | null {
+  if (hash === `#${AI_DIRECTOR_ANCHOR}`) return "idea";
+  if (hash === STAGE_HASH) return "stage";
+  if (hash === "#ai-tools") return "terms";
+  if (RUNTIME_HASHES.includes(hash)) return "runtime";
+  return CREDIT_WORKBENCH_HASHES.includes(hash) ? "setup" : null;
+}
+
 const AI_LAB_SIMPLE_PREFS_STORAGE_KEY = "toonstudio:ai-lab:simple-preferences:v1";
 
 type ServerAiStatusWithPremium = StudioServerAiStatus & {
@@ -133,19 +151,28 @@ function writeStoredSimpleAiPreferences(next: AiSimpleModePreferences): void {
  */
 export function PersonalInferencePage() {
   const bt = useBilingual("PersonalInferencePage");
+  const surfaceItems = useAiStudioSurfaceItems("director");
   useDocumentTitle(bt("AI 크리에이티브 디렉터 · ToonStudio", "AI creative director · ToonStudio"));
   useHashAnchorScroll(HUB_ANCHORS);
 
-  const { hash } = useLocation();
+  const { hash, key: locationKey } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const stageCategory = parseAiStageCategoryParam(searchParams.get("stage"));
   const aux = useUnifiedAiAuxSettings();
   const userAi = useUserAi();
   const runtimeConnected = Boolean(aux.settings.creatorRuntimeBaseUrl && aux.settings.creatorRuntimeToken);
-  const [runtimeOpen, setRuntimeOpen] = useState(() => runtimeConnected || RUNTIME_HASHES.includes(hash));
-  const [toolsOpen, setToolsOpen] = useState(() => hash === "#ai-tools");
   const [creditWorkbenchOpen, setCreditWorkbenchOpen] = useState(() => CREDIT_WORKBENCH_HASHES.includes(hash));
   const [simpleAiSetupOpen, setSimpleAiSetupOpen] = useState(false);
+  const [picked, setPicked] = useState<AiToolGroupId | null>(
+    () => groupForHash(hash) ?? (searchParams.has("stage") ? "stage" : runtimeConnected ? "runtime" : null),
+  );
+  const groupRef = useRef<HTMLDivElement>(null);
+  const pickGroup = (next: AiToolGroupId | null) => {
+    setPicked(next);
+    if (next === "setup") setSimpleAiSetupOpen(true);
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() => groupRef.current?.scrollIntoView?.({ behavior: smooth ? "smooth" : "auto", block: "start" }));
+  };
   const [copiedLink, setCopiedLink] = useState(false);
   const [serverAiStatus, setServerAiStatus] = useState<ServerAiStatusWithPremium | null>(null);
   const [serverStatusChecked, setServerStatusChecked] = useState(false);
@@ -156,10 +183,11 @@ export function PersonalInferencePage() {
   const [setupFeedbackKo, setSetupFeedbackKo] = useState<string | null>(null);
 
   useEffect(() => {
-    if (RUNTIME_HASHES.includes(hash)) setRuntimeOpen(true);
-    if (hash === "#ai-tools") setToolsOpen(true);
+    const group = groupForHash(hash);
+    if (group) setPicked(group);
     if (CREDIT_WORKBENCH_HASHES.includes(hash)) setCreditWorkbenchOpen(true);
-  }, [hash]);
+    // 같은 해시의 링크를 다시 눌러도 갈래가 열리게 이동마다 바뀌는 key도 함께 본다.
+  }, [hash, locationKey]);
 
   useEffect(() => {
     let active = true;
@@ -300,6 +328,14 @@ export function PersonalInferencePage() {
     ? `내 키 연결됨 (${getUserByokProviderGuide(activeUserByok.providerId).labelKo} · ${activeUserByok.keyFingerprint ?? "보관 중"})`
     : "내 연결 키 없음 (키 없이도 기본 편집 가능)";
 
+  const groupItems: readonly { readonly id: AiToolGroupId; readonly label: string; readonly icon: LucideIcon }[] = [
+    { id: "idea", label: bt("아이디어 받기", "Get ideas"), icon: Lightbulb },
+    { id: "write", label: bt("글·코믹", "Write"), icon: PenLine },
+    { id: "stage", label: bt("단계별", "By stage"), icon: Rows3 },
+    { id: "setup", label: bt("AI 연결", "Connect"), icon: KeyRound },
+    { id: "runtime", label: bt("영상·3D", "Video & 3D"), icon: Clapperboard },
+    { id: "terms", label: bt("쓰는 조건", "Terms"), icon: ShieldCheck },
+  ];
   const visibleStageCards = stageCategory === "all"
     ? AI_STAGE_CARDS
     : AI_STAGE_CARDS.filter((card) => card.category === stageCategory);
@@ -327,23 +363,42 @@ export function PersonalInferencePage() {
 
   return (
     <div data-ai-hub="director" className="min-w-0 break-keep">
-      <Container size="wide" className="space-y-5 py-4 sm:space-y-10 sm:py-10">
-        <AiStudioPageHeader
-          current="director"
-          eyebrow={bt("AI 창작 허브", "AI Creative Hub")}
-          title={bt("AI와 함께, 아이디어를 장면으로", "Turn ideas into scenes with AI")}
-          lede={bt("루나 제안부터 3D·영상 변환까지, 비용·키 조건을 먼저 확인해요.", "From Luna ideas to 3D and video, with clear cost and key terms up front.")}
-          introMotif="spark"
+      <Container size="wide" className="space-y-4 py-4 sm:space-y-6 sm:py-6">
+        <div ref={groupRef} className="scroll-mt-24">
+        <SceneHead
+          scene="cabin"
+          size="strip"
+          title={bt("AI 도우미", "AI helper")}
+          corner={picked ? (
+            <SceneSwitch
+              label={bt("AI 도구 갈래", "AI tool groups")}
+              items={[
+                { id: "all", label: bt("모두 보기", "All tools"), icon: LayoutGrid, active: false, onSelect: () => pickGroup(null) },
+                ...groupItems.map((item) => ({ ...item, active: item.id === picked, onSelect: () => pickGroup(item.id) })),
+              ]}
+            />
+          ) : undefined}
+          {...(picked ? {} : { action: { label: bt("아이디어 받기", "Get ideas"), icon: Lightbulb, onSelect: () => pickGroup("idea") } })}
+          moreLabel={bt("더보기", "More")}
+          more={[
+            { id: "terms", label: bt("AI로 할 수 있는 일", "What AI can do"), icon: ShieldCheck, onSelect: () => pickGroup("terms") },
+            ...surfaceItems,
+          ]}
         />
-
-        <PersonalInferenceVisualStrip />
-
-        <StudioStoryToolsHubLinks />
-
-        <div className="hidden md:block">
-          <SiteArtSurfaceSpotlight pathname="/studio/ai-lab" defaultLensId="recipe" compact />
         </div>
 
+        {picked ? null : <AiToolPicker picked={picked} onPick={pickGroup} />}
+
+        <PersonalInferenceVisualStrip />
+        <PageExtra>
+          <p className="m-0 text-sm text-fg-2">{bt("루나 제안부터 3D·영상 변환까지, 비용·키 조건을 먼저 확인해요.", "From Luna ideas to 3D and video, with clear cost and key terms up front.")}</p>
+          <SiteArtSurfaceSpotlight pathname="/studio/ai-lab" defaultLensId="recipe" compact />
+        </PageExtra>
+
+        <div>
+        <div hidden={picked !== "write"}><StudioStoryToolsHubLinks /></div>
+
+        <div hidden={picked !== "setup"} className="space-y-4">
         <details
           data-testid="studio-simple-ai-setup-disclosure"
           open={simpleAiSetupOpen}
@@ -355,8 +410,8 @@ export function PersonalInferencePage() {
               <Cpu className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 [word-break:keep-all]">
                 {bt(
-                  "1초 AI 설정 · 무료 토큰 우선 → 내 키 연결",
-                  "1-Second AI Setup · Free Pool → BYOK",
+                  "지금 연결 상태",
+                  "Connection status",
                 )}
               </span>
             </span>
@@ -368,9 +423,9 @@ export function PersonalInferencePage() {
               >
                 {[
                   { id: "pool", ko: "공용", en: "Pool", active: serverPoolConnected && !simplePreferences.preferOfflineZeroCost },
-                  { id: "router", ko: "라우터", en: "Router", active: Boolean(serverAiStatus?.configured) && !simplePreferences.preferOfflineZeroCost },
-                  { id: "byok", ko: "내 키", en: "BYOK", active: Boolean(activeUserByok?.configured) && !simplePreferences.preferOfflineZeroCost },
-                  { id: "local", ko: "로컬 ₩0", en: "Local ₩0", active: Boolean(simplePreferences.preferOfflineZeroCost) || (!serverPoolConnected && !activeUserByok?.configured) },
+                  { id: "router", ko: "무료", en: "Free", active: Boolean(serverAiStatus?.configured) && !simplePreferences.preferOfflineZeroCost },
+                  { id: "byok", ko: "내 키", en: "My key", active: Boolean(activeUserByok?.configured) && !simplePreferences.preferOfflineZeroCost },
+                  { id: "local", ko: "내 기기 ₩0", en: "On device ₩0", active: Boolean(simplePreferences.preferOfflineZeroCost) || (!serverPoolConnected && !activeUserByok?.configured) },
                 ].map((tier, idx) => (
                   <span key={tier.id} className="inline-flex items-center gap-1">
                     {idx > 0 ? <span className="text-fg-3">→</span> : null}
@@ -426,7 +481,7 @@ export function PersonalInferencePage() {
                   href="/settings/ai"
                   className="inline-flex min-h-11 items-center text-xs font-bold text-accent underline-offset-4 hover:underline"
                 >
-                  암호화 키 보관함 관리 →
+                  AI 설정 열기 →
                 </Link>
               </div>
               {setupFeedbackKo ? (
@@ -450,18 +505,6 @@ export function PersonalInferencePage() {
           ) : null}
         </details>
 
-        <AiCreativeDirectorPanel />
-
-        <PersonalInferenceWorkbenchSection
-          stageCategory={stageCategory}
-          visibleStageCards={visibleStageCards}
-          copiedLink={copiedLink}
-          bt={bt}
-          onSelectStageCategory={selectStageCategory}
-          onCopyWorkbenchLink={() => void handleCopyWorkbenchLink()}
-          onExportWorkbenchCsv={handleExportWorkbenchCsv}
-        />
-
         <details
           open={creditWorkbenchOpen}
           onToggle={(event) => setCreditWorkbenchOpen(event.currentTarget.open)}
@@ -470,11 +513,8 @@ export function PersonalInferencePage() {
         >
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
             <span className="min-w-0">
-              <span className="block text-xs font-bold uppercase tracking-[0.16em] text-accent">
-                {bt("크레딧 · 캐시 · 고증 워크벤치", "Credits · Cache · Grounding")}
-              </span>
-              <span className="mt-0.5 block text-base font-bold text-fg">
-                {bt("크레딧 우선순위 · 컨텍스트 캐시 배치 · 고증 원고 검수", "Credit Cascade · Context Cache Batch · Grounded Audit")}
+              <span className="block text-base font-bold text-fg">
+                {bt("무료 사용량 · 긴 글 재사용 · 자료 확인", "Free usage · long-text reuse · fact check")}
               </span>
             </span>
             <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open/credit-workbench:rotate-180 motion-reduce:transition-none" />
@@ -522,54 +562,35 @@ export function PersonalInferencePage() {
             </Suspense>
           </div>
         </details>
+        </div>
 
-        <details
-          id="ai-tools"
-          open={toolsOpen}
-          onToggle={(event) => setToolsOpen(event.currentTarget.open)}
-          data-testid="ai-tools-disclosure"
-          aria-labelledby="ai-tools-title"
-          className="group/ai-tools scroll-mt-24 rounded-2xl border border-line bg-panel/60"
-        >
-          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <div className="min-w-0 max-w-3xl">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">{bt("지원 범위와 조건", "What AI can do")}</p>
-              <h2 id="ai-tools-title" className="mt-0.5 text-lg font-bold tracking-[-0.02em] text-fg sm:text-xl">
-                {bt("AI로 할 수 있는 일 · 사용 조건", "What AI can do · conditions")}
-              </h2>
-              <p className="mt-1 text-xs leading-5 text-fg-2">
-                {bt("자동 반영 없이 조건과 대안을 먼저 보여 드려요.", "Never edits your work automatically; shows clear conditions first.")}
-              </p>
-            </div>
-            <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open/ai-tools:rotate-180 motion-reduce:transition-none" />
-          </summary>
-          <div className="border-t border-line p-4 sm:p-5">
-            <AiStudioSurfaceCards current="director" />
-          </div>
-        </details>
+        <div hidden={picked !== "idea"}><AiCreativeDirectorPanel /></div>
 
-        <details
-          open={runtimeOpen}
-          onToggle={(event) => setRuntimeOpen(event.currentTarget.open)}
-          data-ai-runtime-disclosure
-          className="group"
-        >
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl border border-line bg-panel/60 px-4 py-3 text-left transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
-              <Cpu size={18} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-base font-bold text-fg">{bt("내 AI 런타임 · 고급", "My AI runtime · advanced")}</span>
-              <span className="mt-0.5 block text-sm leading-6 text-fg-2">
-                {bt("연결한 클라우드 런타임으로 영상·3D를 변환해요.", "Convert video and 3D on your own cloud runtime.")}
-              </span>
-            </span>
-            <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" />
-          </summary>
-          <div className="mt-4">
-            <PersonalRuntimeWorkspace />
-          </div>
-        </details>
+        <div hidden={picked !== "stage"}>
+        <PersonalInferenceWorkbenchSection
+          stageCategory={stageCategory}
+          visibleStageCards={visibleStageCards}
+          copiedLink={copiedLink}
+          bt={bt}
+          onSelectStageCategory={selectStageCategory}
+          onCopyWorkbenchLink={() => void handleCopyWorkbenchLink()}
+          onExportWorkbenchCsv={handleExportWorkbenchCsv}
+        />
+        </div>
+
+        <div hidden={picked !== "terms"}>
+        <section id="ai-tools" data-testid="ai-tools-disclosure" aria-labelledby="ai-tools-title" className="scroll-mt-24 outline-none!">
+          <h2 id="ai-tools-title" className="mb-4 text-xl font-bold text-fg">
+            {bt("AI로 할 수 있는 일 · 사용 조건", "What AI can do · conditions")}
+          </h2>
+          <AiStudioSurfaceCards current="director" />
+        </section>
+        </div>
+
+        <div hidden={picked !== "runtime"} data-ai-runtime-group="">
+          <PersonalRuntimeWorkspace />
+        </div>
+        </div>
       </Container>
     </div>
   );

@@ -410,7 +410,7 @@ export function PwaInstallShowcase({
   if (page) {
     return (
       <div className="pwa-showcase pwa-showcase--page" data-trigger={trigger ?? "manual"}>
-        <SceneHead scene="key" size="hero" title={bt("설치", "Install")} titleId={titleId} action={pageAction} />
+        <SceneHead scene="pocketlight" size="hero" title={bt("설치", "Install")} titleId={titleId} action={pageAction} />
         {installNotice ? (
           <p role="status" className="pwa-showcase__install-notice">
             {installNotice === "dismissed"

@@ -15,6 +15,7 @@ const { describe, it } = process.env.VITEST ? await import("vitest") : await imp
 import {
   PRODUCT_TOUR_LIVE_EXPECTATIONS,
   evaluateProductTourObservation,
+  openPlayerUrl,
 } from "./verify-product-tour-live.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -88,5 +89,12 @@ describe("evaluateProductTourObservation", () => {
       chapterStarts[PRODUCT_TOUR_LIVE_EXPECTATIONS.seekChapterIndex],
       PRODUCT_TOUR_LIVE_EXPECTATIONS.seekChapterStartSeconds,
     );
+  });
+});
+
+describe("openPlayerUrl", () => {
+  it("상자 주소가 없으면 붙이고, 이미 있으면 그대로 둔다", () => {
+    assert.equal(openPlayerUrl("https://example.test/product-tour"), "https://example.test/product-tour#product-tour-video");
+    assert.equal(openPlayerUrl("https://example.test/product-tour?t=66#here"), "https://example.test/product-tour?t=66#here");
   });
 });

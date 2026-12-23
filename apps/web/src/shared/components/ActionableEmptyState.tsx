@@ -64,8 +64,8 @@ export function ActionableEmptyState({
           <img
             src={EMPTY_STATE_ART[art]}
             alt=""
-            width={800}
-            height={800}
+            width={560}
+            height={560}
             loading="lazy"
             decoding="async"
             onError={() => setArtFailed(true)}

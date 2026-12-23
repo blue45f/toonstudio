@@ -24,7 +24,7 @@ function download(blob: Blob, filename: string) {
     else URL.revokeObjectURL(url);
   }
 }
-const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line px-3 text-xs hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
+const actionClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line px-3 text-xs hover:bg-panel focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
 export function MusicTrackCard({ track, saved, busy, pending, onDelete, onSave, onReuse }: {
   track: LocalMusicTrack; saved: boolean; busy: boolean; pending: boolean;
   onDelete: () => Promise<void>; onSave: () => Promise<void>; onReuse: () => void;
@@ -72,7 +72,7 @@ export function MusicTrackCard({ track, saved, busy, pending, onDelete, onSave, 
       {/* eslint-disable-next-line jsx-a11y/media-has-caption -- Music-only playback; requested lyrics are provided below, not claimed as a transcript. */}
       {url && <audio aria-label={`${b.title} 미리듣기`} className="w-full" src={url} controls preload="metadata" loop={repeat} onLoadedMetadata={(event) => { const seconds = event.currentTarget.duration; setDuration(Number.isFinite(seconds) && seconds > 0 ? seconds : null); }} onError={() => setError(subStatusText("studio.subStatus.track.playbackFailed", "브라우저에서 재생하지 못했어요. 음원 파일을 다운로드해 확인해 주세요."))} onPlay={(event) => { const current = event.currentTarget; document.querySelectorAll<HTMLAudioElement>("audio[data-toon-music]").forEach((audio) => { if (audio !== current) audio.pause(); }); }} data-toon-music />}
       {b.vocals && <details className="text-sm"><summary className="cursor-pointer">요청한 가사 보기</summary><p className="mt-2 whitespace-pre-wrap text-fg-2">{b.lyrics}</p><p className="mt-2 text-xs text-fg-3">생성 음원의 실제 가창과 다를 수 있어요.</p></details>}
-      <label className="flex min-h-8 items-center gap-2 text-xs text-fg-2"><input type="checkbox" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} />반복 재생</label>
+      <label className="flex min-h-11 items-center gap-2 text-xs text-fg-2"><input type="checkbox" checked={repeat} onChange={(event) => setRepeat(event.target.checked)} />반복 재생</label>
       {!saved && <div className="rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs leading-relaxed"><p>아래 버튼은 같은 음원을 기기에 다시 저장해요. 음악을 재생성하거나 외부 AI를 다시 호출하지 않아요. 화면을 닫기 전에 음원 파일을 다운로드해 주세요.</p><button type="button" className={`${actionClass} mt-2`} onClick={() => void run("save")} disabled={disabled}><Save size={14} aria-hidden />{action === "save" ? subStatusText("studio.subStatus.track.saving", "기기에 저장 중…") : "기기에 다시 저장"}</button></div>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className={actionClass} onClick={downloadAudio}><Download size={14} aria-hidden />{extension.toUpperCase()} 저장</button>
@@ -82,7 +82,8 @@ export function MusicTrackCard({ track, saved, busy, pending, onDelete, onSave, 
       </div>
       {confirming && <div className="rounded-lg border border-line p-3 text-sm"><p>이 기기의 음원을 삭제할까요? 필요한 음원 파일을 먼저 다운로드해 주세요.</p><div className="mt-2 flex gap-2"><button type="button" className={actionClass} disabled={disabled} onClick={() => void run("delete")}>삭제 확인</button><button type="button" className={actionClass} onClick={() => setConfirming(false)} disabled={disabled}>유지</button></div></div>}
       {error && <p role="alert" className="text-sm text-bad">{error}</p>}
-      <div className="text-xs leading-relaxed text-fg-3">
+      <details className="text-xs leading-relaxed text-fg-3">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold">음원 정보</summary>
         <p>
           {providerLabel}{track.metadata.model === "music_v2_5" ? " v2.5" : track.metadata.model === "music_v1" ? " v1" : ""}
           {" · "}{new Date(track.metadata.createdAt).toLocaleDateString("ko-KR")}
@@ -96,7 +97,7 @@ export function MusicTrackCard({ track, saved, busy, pending, onDelete, onSave, 
             이용 조건<ExternalLink size={12} aria-hidden />
           </a>
         </p>
-      </div>
+      </details>
     </article>
   );
 }

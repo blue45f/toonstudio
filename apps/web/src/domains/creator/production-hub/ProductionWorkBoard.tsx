@@ -41,10 +41,12 @@ import {
   matchesProductionFlowStageFilter,
   type ProductionFlowStageFilter,
 } from "./production-flow-stage-filter";
-import { ProductionWorkBoardFlowStrip } from "./ProductionWorkBoardFlowStrip";
+import { ProductionEpisodeWizard, ProductionFlowStageFilterChips } from "./ProductionWorkBoardFlowStrip";
 import { ProductionWorkflowDesigner } from "./ProductionWorkflowDesigner";
 import { ProductionWorkBoardDialogs } from "./ProductionWorkBoardDialogs";
 import { isProductionTaskBulkEditable } from "./production-bulk-task-edit";
+import { boardMenuItems, selectableTaskIds } from "./production-board-menu";
+import { FILTER_ONLY_KEYS, VIEW_KEYS } from "./production-board-view-keys";
 import { productionText, useProductionCopy } from "./production-workboard-copy";
 import {
   BOARD_COLUMNS,
@@ -76,24 +78,6 @@ interface Props {
 }
 const FIELD =
   "min-h-11 min-w-0 rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
-/** 보기 저장에 함께 담는 주소 값. 열 배치·접힘·묶기·정렬도 팀 보기의 일부다. */
-const VIEW_KEYS = [
-  "boardQuery",
-  "boardEpisode",
-  "boardProcess",
-  "boardAssignment",
-  "boardFocus",
-  "boardDue",
-  "boardPriority",
-  "boardArchived",
-  "boardSort",
-  "boardGroup",
-  "boardLayout",
-  "boardColumns",
-  "boardCollapsed",
-] as const;
-/** "필터 초기화"가 지우는 값. 보기 방식(레이아웃·열·묶기·정렬)은 필터가 아니므로 남긴다. */
-const FILTER_ONLY_KEYS = ["boardQuery", "boardEpisode", "boardProcess", "boardAssignment", "boardFocus", "boardDue", "boardPriority", "boardArchived"] as const;
 const NO_IDS: readonly string[] = [];
 const PAGE_SIZE = 40;
 const ProductionTaskOutputEntry = lazy(() => import("./ProductionTaskOutputEntry"));
@@ -156,6 +140,7 @@ function ProductionWorkBoardForProject({
   const [viewName, setViewName] = useState("");
   const [saveViewOpen, setSaveViewOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [flowStageFilter, setFlowStageFilter] = useState<ProductionFlowStageFilter>("all");
   const saving = useRef(false);
 
@@ -166,6 +151,8 @@ function ProductionWorkBoardForProject({
           const next = new URLSearchParams(previous);
           if (value) next.set(key, value);
           else next.delete(key);
+          // 거르기 값만으로 연 보드도 거르기를 풀 때 작업 더미 화면으로 바뀌지 않게 한다.
+          next.set("productionView", "board");
           return next;
         },
         { replace: true },
@@ -477,11 +464,13 @@ function ProductionWorkBoardForProject({
 
   // ───── 저장 동작 ─────
   const clearFilters = () => {
+    setFlowStageFilter("all");
     setRoleDefaultActive(false);
     setParams(
       (previous) => {
         const next = new URLSearchParams(previous);
         FILTER_ONLY_KEYS.forEach((key) => next.delete(key));
+        next.set("productionView", "board");
         return next;
       },
       { replace: true },
@@ -505,6 +494,7 @@ function ProductionWorkBoardForProject({
       setDialogBusy(false);
     }
   };
+  const selectVisible = () => setSelection(selectableTaskIds(visible));
   const moveSelected = async () => {
     const column = BOARD_COLUMNS.find((entry) => entry.statuses.includes(bulkTarget));
     const saved = await actions.moveStatus(selectedIds, bulkTarget, { columnLabel: column ? bt(column.title, column.titleEn) : bulkTarget });
@@ -527,6 +517,7 @@ function ProductionWorkBoardForProject({
         if (value) next.set(key, value);
         else next.delete(key);
       });
+      next.set("productionView", "board");
       return next;
     });
     actions.announce(`${view.name} 보기를 적용했어요.`);
@@ -683,18 +674,22 @@ function ProductionWorkBoardForProject({
           setDialogError(null);
           setGenerationOpen(true);
         }}
+        menuItems={boardMenuItems({
+          canEdit, bt, selectionLocked: dialogBusy || visible.length === 0,
+          onWizard: () => setWizardOpen(true), onSelectAll: selectVisible, onShortcuts: () => setHelpOpen(true),
+        })}
       />
-      <ProductionWorkBoardFlowStrip
-        aggregate={aggregate}
-        stageFilter={flowStageFilter}
-        onStageFilterChange={setFlowStageFilter}
-        episodeFilter={filters.episode}
-        canEdit={canEdit}
-        busy={dialogBusy}
-        fieldClassName={FIELD}
-        bt={bt}
-        onAddCards={actions.addCards}
-      />
+      {wizardOpen && canEdit ? (
+        <ProductionEpisodeWizard
+          aggregate={aggregate}
+          episodeFilter={filters.episode}
+          busy={dialogBusy}
+          fieldClassName={FIELD}
+          bt={bt}
+          onAddCards={actions.addCards}
+          onClose={() => setWizardOpen(false)}
+        />
+      ) : null}
       <ProductionBoardFilters
         aggregate={aggregate}
         filters={filters}
@@ -708,6 +703,8 @@ function ProductionWorkBoardForProject({
         shown={visible.length}
         total={aggregate.tasks.length}
         roleDefaultActive={roleDefaultActive}
+        stageActive={flowStageFilter !== "all"}
+        stageTools={<ProductionFlowStageFilterChips aggregate={aggregate} stageFilter={flowStageFilter} onStageFilterChange={setFlowStageFilter} bt={bt} />}
         viewTools={
           layout === "board" ? (
             <ProductionBoardColumnSettings order={params.get("boardColumns")} collapsed={params.get("boardCollapsed")} busy={dialogBusy} onChange={setFilter} />
@@ -721,7 +718,6 @@ function ProductionWorkBoardForProject({
           setDialogError(null);
           setSaveViewOpen(true);
         }}
-        onShowShortcuts={() => setHelpOpen(true)}
       />
       {!canEdit ? (
         <p className="rounded-xl border border-line bg-raised p-3 text-sm text-fg-2">
@@ -758,27 +754,6 @@ function ProductionWorkBoardForProject({
             <p className="mt-1 text-xs text-fg-2">{bt("Enter로 놓기 · Esc로 취소", "Enter to drop · Esc to cancel")}</p>
           ) : null}
         </div>
-      ) : null}
-      {canEdit && visible.length > 0 ? (
-        <BoardSelectionBar
-          visible={visible}
-          selectedIds={selectedIds}
-          canBulkEdit={canBulkEdit}
-          busy={dialogBusy}
-          target={bulkTarget}
-          onTargetChange={setBulkTarget}
-          onSelectAll={() =>
-            setSelection(
-              visible
-                .filter((task) => !["done", "cancelled", "out-of-scope"].includes(task.status))
-                .slice(0, 200)
-                .map((task) => task.id),
-            )
-          }
-          onClear={() => setSelection([])}
-          onMove={() => void moveSelected()}
-          onBulkEdit={() => setBulkTasks(selectedTasks)}
-        />
       ) : null}
       {visible.length === 0 && aggregate.tasks.length > 0 ? (
         <div className="rounded-3xl border border-dashed border-line bg-card p-8 text-center">
@@ -833,6 +808,20 @@ function ProductionWorkBoardForProject({
           </ProductionBoardScroller>
         </>
       )}
+      {canEdit && selection.length > 0 ? (
+        <BoardSelectionBar
+          visible={visible}
+          selectedIds={selectedIds}
+          canBulkEdit={canBulkEdit}
+          busy={dialogBusy}
+          target={bulkTarget}
+          onTargetChange={setBulkTarget}
+          onSelectAll={selectVisible}
+          onClear={() => setSelection([])}
+          onMove={() => void moveSelected()}
+          onBulkEdit={() => setBulkTasks(selectedTasks)}
+        />
+      ) : null}
       <Suspense fallback={null}><ProductionTaskOutputEntry aggregate={aggregate} task={selectedTasks.length === 1 ? selectedTasks[0] : null} canEdit={canEdit} execute={execute} /></Suspense><BoardToast toast={actions.toast} onDismiss={actions.dismissToast} />
       {helpOpen ? <BoardShortcutHelp onClose={() => setHelpOpen(false)} /> : null}
       {bulkTasks ? (

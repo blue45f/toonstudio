@@ -177,3 +177,7 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.learn-class-details { margin-block: 12px; }
+.learn-class-details h3 { margin-top: 18px; }
+.learn-class-meta { flex: none; color: var(--learn-muted); font-size: 13px; font-weight: 650; }

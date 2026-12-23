@@ -7,8 +7,8 @@ import { ENGINEERING_ATLAS_CATEGORIES, ENGINEERING_ATLAS_LINK_KIND_LABEL, type E
 import { externalLinkForName } from "./engineering-external-links";
 import type { LocalizedText } from "./engineering-story-content";
 import { TECHNOLOGY_SUMMARY_INDEX } from "./engineering-technology-index";
-import { EngineeringDisclosure } from "./EngineeringLongform";
-import { EngineeringStatusBadge } from "./EngineeringStoryUi";
+import { SiteDisclosure } from "../public/site-disclosure";
+import { EngineeringStatusBadge, EngineeringStatusMark } from "./EngineeringStoryUi";
 
 import Link from "@/shared/navigation/router-link";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -85,48 +85,44 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
     <article
       id={entry.id}
       aria-labelledby={headingId}
-      className="min-w-0 scroll-mt-32 rounded-3xl border border-line/70 bg-panel/55 p-4 shadow-sm sm:p-5"
+      className="min-w-0 scroll-mt-32"
       data-atlas-card=""
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p id={categoryAnchor ? `category-${entry.category}` : undefined} className="font-display text-xs font-bold tracking-[0.025em] text-accent-2">
-          {category ? text(category.label) : entry.category}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <EngineeringStatusBadge status={entry.status} />
-          <span className="text-xs font-bold text-fg-3">{bi("코드 대조", "Verified")} {entry.reviewedAt}</span>
-        </div>
-      </div>
-      <h3 id={headingId} className="mt-3 text-balance break-keep text-lg font-bold tracking-tight text-fg">
-        {entry.name}
-        <span className="mt-1 block text-base font-bold text-fg-2">{text(entry.title)}</span>
-      </h3>
-      <p className="mt-3 max-w-4xl text-sm leading-7 text-fg-2">{text(entry.tagline)}</p>
-      <EngineeringDisclosure
-        className="mt-4"
+      {categoryAnchor ? <span id={`category-${entry.category}`} className="block scroll-mt-32" /> : null}
+      <SiteDisclosure
+        className="rounded-none border-0 border-b border-line bg-transparent"
+        bodyClassName="min-w-0 border-t-0 px-0 pt-1 sm:px-0"
         defaultOpen={printing || targeted}
         onToggle={(open) => {
           if (open && !printing) setOpened(true);
         }}
-        summary={(
-          <>
-            <BookOpen size={17} className="shrink-0 text-accent" aria-hidden="true" />
-            <span>{bi("자세히 보기", "View details")}<span className="sr-only"> · {entry.name}</span></span>
-          </>
+        title={(
+          <h3 id={headingId} className="m-0 break-keep text-base font-bold leading-snug text-fg [font-family:inherit]">
+            {entry.name}
+            <span className="sr-only"> · {text(entry.title)}</span>
+          </h3>
         )}
+        badge={<EngineeringStatusMark status={entry.status} />}
       >
+        <div className="flex flex-wrap items-center gap-2">
+          <EngineeringStatusBadge status={entry.status} />
+          <span className="text-xs font-bold text-fg-3">{category ? text(category.label) : entry.category}</span>
+          <span className="text-xs font-bold text-fg-3">{bi("코드 대조", "Verified")} {entry.reviewedAt}</span>
+        </div>
+        <p className="mt-3 text-base font-bold text-fg">{text(entry.title)}</p>
+        <p className="mt-1.5 text-sm leading-7 text-fg-2">{text(entry.tagline)}</p>
         {showBody ? (
           <div className="grid gap-8">
             <ul className="mt-4 grid gap-2 sm:grid-cols-2" aria-label={bi("핵심 요점", "Key points")}>
               {entry.keyPoints.map((point) => (
-                <li key={point.ko} className="flex gap-2.5 rounded-2xl border border-line/60 bg-card/55 px-3.5 py-2.5 text-sm leading-6 text-fg">
+                <li key={point.ko} className="flex gap-2.5 text-sm leading-6 text-fg">
                   <span className="mt-2 size-1.5 shrink-0 rounded-full bg-accent-2" aria-hidden="true" />
                   <span>{text(point)}</span>
                 </li>
               ))}
             </ul>
 
-            <div className="mt-5 rounded-3xl border border-line/65 bg-card/70 p-3 sm:p-5">
+            <div className="mt-5">
               <EngineeringDiagramFrame diagram={entry.diagram} />
             </div>
 
@@ -145,7 +141,7 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
                 <p key={paragraph.ko} className="max-w-4xl text-sm leading-8 text-fg-2">{text(paragraph)}</p>
               ))}
               {entry.talk.analogy ? (
-                <p className="flex items-start gap-2.5 rounded-2xl border border-accent-2/35 bg-accent-2/10 px-4 py-3 text-sm leading-7 text-fg-2">
+                <p className="flex items-start gap-2.5 text-sm leading-7 text-fg-2">
                   <Lightbulb size={16} className="mt-1 shrink-0 text-accent-2" aria-hidden="true" />
                   <span><strong className="mr-1 text-fg">{bi("쉬운 비유", "In plain words")}</strong>{text(entry.talk.analogy)}</span>
                 </p>
@@ -156,7 +152,7 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
             <SectionTitle id={`${entry.id}-usage`} icon={MapPinned}>{bi("서비스에서 쓰인 곳", "Where it is used in the service")}</SectionTitle>
             <ul className="grid gap-3 lg:grid-cols-2">
               {entry.usage.map((usage) => (
-                <li key={usage.feature.ko} className="rounded-3xl border border-line/65 bg-card/65 p-4">
+                <li key={usage.feature.ko} className="min-w-0">
                   <p className="text-sm font-bold text-fg">{text(usage.feature)}</p>
                   <p className="mt-1.5 text-sm leading-7 text-fg-2">{text(usage.role)}</p>
                   <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={bi("근거 파일", "Evidence files")}>
@@ -178,7 +174,7 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
             {entry.facts?.length ? (
               <dl className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {entry.facts.map((fact) => (
-                  <div key={fact.label.ko} className="rounded-2xl border border-line/65 bg-card/65 p-3.5">
+                  <div key={fact.label.ko} className="min-w-0">
                     <dt className="text-xs font-bold text-fg-3">{text(fact.label)}</dt>
                     <dd className="mt-1 font-display text-xl font-bold text-fg">{fact.value}</dd>
                     <dd className="mt-1 break-all font-mono text-xs text-fg-3">{fact.source}</dd>
@@ -199,7 +195,7 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
             <SectionTitle id={`${entry.id}-links`} icon={Link2}>{bi("참고 링크", "References")}</SectionTitle>
             <div className="grid gap-4 lg:grid-cols-2">
               {linkGroups.map(({ kind, links }) => (
-                <div key={kind} className="rounded-3xl border border-line/65 bg-card/65 p-4">
+                <div key={kind} className="min-w-0">
                   <p className="font-display text-xs font-bold tracking-[0.025em] text-fg-3">{text(ENGINEERING_ATLAS_LINK_KIND_LABEL[kind])}</p>
                   <ul className="mt-2 grid gap-2.5">
                     {links.map((link) => (
@@ -239,20 +235,20 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
 
           <section aria-labelledby={`${entry.id}-talk`} className="grid gap-3">
             <SectionTitle id={`${entry.id}-talk`} icon={MessageCircleQuestion}>{bi("발표 보조", "Talk aids")}</SectionTitle>
-            <p className="rounded-2xl border border-line/65 bg-card/65 p-4 text-sm leading-7 text-fg-2">
+            <p className="text-sm leading-7 text-fg-2">
               <strong className="mr-1.5 text-fg">{bi("30초 설명", "30-second pitch")}</strong>
               {text(entry.talk.pitch)}
             </p>
             <dl className="grid gap-3">
               {entry.talk.questions.map((item) => (
-                <div key={item.question.ko} className="rounded-2xl border border-line/65 bg-card/65 p-4">
+                <div key={item.question.ko} className="min-w-0">
                   <dt className="text-sm font-bold text-fg"><span className="mr-2 text-accent" aria-hidden="true">Q</span>{text(item.question)}</dt>
                   <dd className="mt-2 text-sm leading-7 text-fg-2"><span className="mr-2 font-bold text-accent-2" aria-hidden="true">A</span>{text(item.answer)}</dd>
                 </div>
               ))}
             </dl>
             {entry.talk.pitfall ? (
-              <p className="flex items-start gap-2.5 rounded-2xl border border-warn/35 bg-warn/10 px-4 py-3 text-sm leading-7 text-fg-2">
+              <p className="flex items-start gap-2.5 text-sm leading-7 text-fg-2">
                 <TriangleAlert size={16} className="mt-1 shrink-0 text-warn" aria-hidden="true" />
                 <span><strong className="mr-1 text-fg">{bi("과장하지 않기", "Do not overclaim")}</strong>{text(entry.talk.pitfall)}</span>
               </p>
@@ -260,7 +256,7 @@ export function EngineeringAtlasCard({ entry, locale, printing, hashTarget, cate
           </section>
         </div>
         ) : null}
-      </EngineeringDisclosure>
+      </SiteDisclosure>
     </article>
   );
 }

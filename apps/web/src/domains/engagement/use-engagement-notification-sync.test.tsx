@@ -346,6 +346,27 @@ describe("구독 작품의 오늘 연재 예정 다이제스트", () => {
     expect(useEngagement.getState().notificationSyncStatus).toBe("idle");
   });
 
+  it("목록이 빠진 제작 알림 응답이 와도 멈추지 않고 이미 받은 알림을 남긴다", async () => {
+    bindOwner("owner");
+    const kept: EngagementNotification = {
+      id: "production-kept",
+      category: "system",
+      title: "이미 받은 제작 알림",
+      body: "검토 요청",
+      href: "/production",
+      createdAt: "2026-12-22T00:00:00.000Z",
+      readAt: null,
+      archivedAt: null,
+      snoozedUntil: null,
+      sourceKey: "production-inbox:kept",
+    };
+    useEngagement.getState().replaceNotificationsBySourcePrefix("production-inbox:", [kept]);
+    vi.mocked(getProductionPersonalInbox).mockResolvedValueOnce({} as Awaited<ReturnType<typeof getProductionPersonalInbox>>);
+    renderHook(useEngagementNotificationSync);
+    await flush();
+    expect(useEngagement.getState().notifications.filter((item) => item.sourceKey === kept.sourceKey)).toHaveLength(1);
+  });
+
   it("조회에 실패한 마지막 구독을 해제하면 더 조회할 예정 목록의 오류도 정리한다", async () => {
     useApp.setState({ subscriptions: { one: true } });
     controls.apiFetch.mockResolvedValueOnce(response({}, 503));

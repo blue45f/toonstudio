@@ -25,8 +25,10 @@ describe("투자 소개 목적별 페이지", () => {
     expect(screen.getByTestId("route").textContent).toBe("/ir?from=meeting&brief=problem#ir-problem-title");
     expect(container.querySelectorAll("[data-ir-brief-section]")).toHaveLength(1);
     expect(document.activeElement).toBe(document.getElementById("ir-problem-title"));
-    expect(screen.getByRole("navigation", { name: "현재 주제의 세부 목차" }).querySelectorAll("a")).toHaveLength(5);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "현재 주제의 세부 목차" })).getByRole("link", { name: "경쟁 지형" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "창작자의 문제, 투자 소개 주제" }), { key: "Enter" });
+    // 개요와 아홉 주제를 어디서든 바로 옮겨 다닌다.
+    expect(screen.getAllByRole("menuitem")).toHaveLength(10);
+    fireEvent.click(screen.getByRole("menuitem", { name: "경쟁 지형" }));
     expect(container.querySelector('[data-ir-brief-section="landscape"]')).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "검증용 뒤로" }));
     expect(container.querySelector('[data-ir-brief-section="problem"]')).not.toBeNull();
@@ -39,7 +41,8 @@ describe("투자 소개 목적별 페이지", () => {
     expect(container.querySelector(`a[href="${IR_DECK_PPTX}"]`)?.hasAttribute("download")).toBe(true);
     expect(screen.getByText(new RegExp(`${IR_DECK_UPDATED_AT} 검토본`))).toBeTruthy();
     expect(screen.getByRole("link", { name: "최신 웹 발표 보기" }).getAttribute("href")).toBe("/ir/present");
-    expect(screen.getByRole("link", { name: "전체 발표 · 24씬" }).getAttribute("href")).toBe("/ir/present");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "전체 발표 · 24씬" }).getAttribute("href")).toBe("/ir/present");
     expect(resolveIrBriefSection("?brief=unknown", "#ir-market-title")).toBe("market");
     expect(resolveIrBriefSection("?brief=problem", "#ir-market-title")).toBe("problem");
   });
@@ -58,6 +61,7 @@ describe("투자 소개 목적별 페이지", () => {
     expect(screen.getByRole("dialog").textContent).toContain("2 / 10");
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
     expect(document.activeElement).toBe(trigger);
   });
   it.each([{

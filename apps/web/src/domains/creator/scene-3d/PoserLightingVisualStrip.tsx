@@ -81,7 +81,7 @@ export function PoserLightingVisualStrip({
           { label: pick("관절 보정", "Balance"), value: activeSolverLabel },
           { label: pick("조명 분위기", "Lighting"), value: pick(activeMood.ko, activeMood.en) },
         ]}
-        actions={
+        primaryAction={
           <div
             role="group"
             aria-label={pick("빠른 조명 분위기 전환", "Quick lighting mood switch")}

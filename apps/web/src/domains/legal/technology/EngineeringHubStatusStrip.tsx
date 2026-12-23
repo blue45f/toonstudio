@@ -62,7 +62,7 @@ export function EngineeringHubStatusStrip() {
   return (
     <section
       aria-label={bi("서비스 상태 요약", "Service status summary")}
-      className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-3xl border border-line/70 bg-panel/70 px-5 py-4 shadow-sm"
+      className="flex flex-wrap items-center gap-x-5 gap-y-3"
     >
       <div className="flex min-w-0 items-center gap-3">
         <Icon size={20} className={`shrink-0 ${iconClassName}`} aria-hidden="true" />

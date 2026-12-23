@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useToastStore } from "@/shared/lib/toast-store";
+
 import {
   buildPinnedReviewShowcaseCsv,
   escapePinnedReviewCsvCell,
@@ -105,13 +107,21 @@ describe("StudioPinnedReviewShowcasePage search, URL sync & CSV export", () => {
     expect(screen.getByRole("heading", { name: "승인된 1화 스페셜" })).toBeTruthy();
     expect(screen.getByTestId("loc-probe").textContent).toContain("q=");
 
-    fireEvent.click(screen.getByRole("button", { name: "검수 뷰 링크 복사" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "검수 뷰 링크 복사" }));
     await waitFor(() => {
       expect(mocks.copyText).toHaveBeenCalledOnce();
     });
-    expect(screen.getByRole("button", { name: "검수 뷰 링크 복사됨" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: "검수 뷰 링크 복사됨" })).toBeTruthy();
+    expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "링크를 복사했어요", tone: "success" });
+    // 막힌 클립보드도 조용히 끝나지 않는다.
+    mocks.copyText.mockResolvedValueOnce(false);
+    fireEvent.click(screen.getByRole("menuitem", { name: /링크 복사/u }));
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "링크를 복사하지 못했어요", tone: "error" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
 
-    fireEvent.click(screen.getByRole("button", { name: "승인본 목록 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "승인본 목록 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

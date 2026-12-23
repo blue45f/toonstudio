@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
-import { Lock, UsersRound } from "lucide-react";
+import { Lock, LogIn, UsersRound } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "@/platform/api";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
+import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import type { FanCafePost } from "@/shared/lib/types";
@@ -14,6 +17,7 @@ import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { getCommunityActorKey, useCommunityActorKey } from "./components/community-draft-scope";
 import { FanCafePanel } from "./components/fan-cafe-panel";
+import { SceneEmpty } from "./public/SceneEmpty";
 import { BoardPostLink } from "./components/BoardPostLink";
 import type { IncomingFanCafeDraft } from "./components/fan-cafe-incoming-draft-model";
 import { clearPostedCreationShareDraft, readCreationShareDraft, type CreationShareDraft } from "./creation-share-draft";
@@ -104,12 +108,11 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
 
   return (
     <Container size="wide" className="space-y-5 overflow-x-clip py-6 [word-break:keep-all] sm:py-9">
-      <header className="space-y-2">
-        <Link href="/community/cafes" className="inline-flex min-h-11 items-center text-sm text-fg-2">
-          {bi("그룹 둘러보기", "Browse groups")}
-        </Link>
-        <h1 className="text-2xl font-bold text-fg">{bi("그룹 보드로 공유", "Share to a group board")}</h1>
-      </header>
+      <SceneHead scene="share" size="strip" title={bi("그룹 공유", "Share to a group")}
+        corner={<SiteContextualSubNav pathnameOverride="/community" />}
+        {...(ownerId ? {} : { action: { label: bi("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "creation-share", mode: "login" }) } })}
+        moreLabel={bi("더보기", "More")}
+        more={[{ label: bi("그룹 둘러보기", "Browse groups"), icon: UsersRound, to: "/community/cafes" }]} />
       <AtelierPageVisualHero
         testId="creation-share-visual-hero"
         imageSrc={CREATION_SHARE_HERO.src}
@@ -128,17 +131,12 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
         <p className="m-0">{bi("원본 작품과 작업 대화는 변경되지 않으며, 선택한 컷만 그룹 보드에 첨부돼요.", "Your original work and conversation stay untouched; only selected panels attach to the post.")}</p>
       </AtelierPageVisualHero>
       {!ownerId ? (
-        <section className="rounded-2xl border border-line bg-panel p-5">
-          <p className="text-sm leading-6 text-fg">{bi("그룹에 공유하려면 로그인해 주세요. 로그인 후 원래 작업 화면에서 다시 보내면 해당 계정으로 초안을 준비할 수 있어요.", "Sign in to share with a group. Then send the result again from its original workspace to prepare a draft for that account.")}</p>
-          <button type="button" onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "creation-share", mode: "login" })}
-            className="mt-4 min-h-11 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent">{bi("로그인", "Sign in")}</button>
-        </section>
+        <p className="m-0 text-base text-fg-2">{bi("로그인하고 작업 화면에서 다시 보내 주세요.", "Sign in, then send it again from your workspace.")}</p>
       ) : !draft ? (
-        <section role={source.failed ? "alert" : "status"} className="rounded-2xl border border-line bg-panel p-5">
-          <h2 className="font-semibold text-fg">{bi("공유할 초안을 불러오지 못했어요.", "The draft could not be loaded.")}</h2>
-          <p className="mt-2 text-sm leading-6 text-fg-2">{bi("원래 작업 화면에서 다시 보내 주세요. 원본 작품과 대화는 그대로 남아 있어요.", "Send it again from the original workspace. Your original work and conversation are unchanged.")}</p>
-          <Link href="/create" className="mt-3 inline-flex min-h-11 items-center text-sm text-accent">{bi("작품 만들기로 이동", "Open your workspace")}</Link>
-        </section>
+        <SceneEmpty role={source.failed ? "alert" : "status"} scene="lost" text={bi("공유할 초안을 불러오지 못했어요.", "The draft could not be loaded.")}
+          action={{ label: bi("작품 만들기로 이동", "Open your workspace"), to: "/create" }}>
+          <p className="m-0 text-sm text-fg-2">{bi("작업 화면에서 다시 보내 주세요. 원본은 그대로예요.", "Send it again from your workspace. The original is unchanged.")}</p>
+        </SceneEmpty>
       ) : (
         <>
           {postedId && (<section className="rounded-2xl border border-line bg-panel p-5">
@@ -149,6 +147,7 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
         </section>)}
           <section className="space-y-3 rounded-2xl border border-line bg-panel p-4 sm:p-5" aria-label={bi("공유할 그룹", "Destination group")}>
             <h2 className="flex items-center gap-2 text-base font-semibold text-fg"><UsersRound size={18} aria-hidden="true" />{bi("그룹 선택", "Choose a group")}</h2>
+            <PageExtra>
             <SurfaceTelemetryAudioHud
               testId="creation-share-telemetry-hud"
               audioButtonTestId="creation-share-audio-btn"
@@ -161,6 +160,7 @@ function CreationShareWorkspace({ actorKey, draftId }: { readonly actorKey: stri
                 { id: "picked", label: bi("대상 지정", "Group picked"), value: selected ? 1 : 0, tone: "cool" },
               ]}
             />
+            </PageExtra>
             {loading ? <p role="status" className="text-sm text-fg-2">{bi("내 그룹을 불러오는 중…", "Loading your groups…")}</p>
               : failed ? <div role="alert">
                 <p className="text-sm text-fg">{bi("그룹을 불러오지 못했어요. 초안은 그대로 있어요.", "Groups could not be loaded. Your draft is still available.")}</p>

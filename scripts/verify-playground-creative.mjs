@@ -21,6 +21,24 @@ const open = async (game) => {
   await page.goto(`${base}/play${game ? `?game=${game}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.locator(game ? '.play-lab-content' : '.play-card-grid').waitFor({ timeout: 60000 });
 };
+/** 스크롤하지 않은 첫 화면에 그림까지 온전히 들어온 놀이 카드 수. */
+const cardsInFirstScreen = () => page.locator('.play-content-card').evaluateAll((cards) => cards.filter((card) => {
+  const art = (card.querySelector('.play-card-art') ?? card).getBoundingClientRect();
+  return scrollY === 0 && art.height > 0 && art.top >= 0 && art.bottom <= innerHeight;
+}).length);
+const openFinder = async () => {
+  // 찾기 칸은 처음에 접혀 있고 그림 머리의 ⋯에서 연다. 열면 검색칸에 바로 쓸 수 있다.
+  const more = page.locator('main .scene-head__more');
+  await expect(more).toHaveAccessibleName('더보기');
+  await expect(page.locator('#play-finder')).toBeHidden();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await more.press('Enter');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  const item = page.locator('.more-menu__popover[role="menu"]').locator('[role^="menuitem"]').filter({ hasText: /^놀이 찾기$/u });
+  await item.press('Enter');
+  await expect(page.locator('#play-finder')).toBeVisible();
+  await expect(page.getByRole('searchbox', { name: '놀이터 콘텐츠 검색' })).toBeFocused();
+};
 const download = async (button, name) => {
   const wait = page.waitForEvent('download'); await button.click();
   const file = await wait; const target = path.join(output, name); await file.saveAs(target);
@@ -29,17 +47,29 @@ const download = async (button, name) => {
 };
 try {
   await open();
-  await expect(page.locator('.play-content-card')).toHaveCount(11);
-  await page.getByRole('button', { name: '드로잉 스프린트 즐겨찾기', exact: true }).click();
-  await page.getByRole('button', { name: '즐겨찾기', exact: true }).click();
+  await expect(page.locator('.play-content-card')).toHaveCount(12);
+  // 넓은 화면의 첫 줄은 큰 카드 둘이다. 첫 줄이 온전히 보이고 둘째 줄 세 장도 첫 화면에서 시작해야 한다.
+  await expect.poll(cardsInFirstScreen).toBeGreaterThanOrEqual(2);
+  await expect.poll(() => page.locator('.play-content-card').evaluateAll((cards) => cards
+    .filter((card) => scrollY === 0 && card.getBoundingClientRect().top < innerHeight).length)).toBeGreaterThanOrEqual(5);
+  // 즐겨찾기는 게임 안에서 담고, 목록에서는 표시와 거르기로 확인한다.
+  await page.locator('.play-card-open').filter({ has: page.getByRole('heading', { name: '드로잉 스프린트', exact: true }) }).click();
+  const favorite = page.locator('.play-game-heading').getByRole('button', { name: '즐겨찾기', exact: true });
+  await expect(favorite).toHaveAttribute('aria-pressed', 'false');
+  await favorite.click();
+  await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+  await open();
+  await openFinder();
+  await page.locator('#play-finder').getByRole('button', { name: '즐겨찾기', exact: true }).click();
   await expect(page.locator('.play-content-card')).toHaveCount(1);
+  await expect(page.locator('.play-content-card')).toContainText('드로잉 스프린트');
   await page.locator('.play-filter-tabs').getByRole('button', { name: /^전체/ }).click();
-  await expect(page.locator('.play-content-card')).toHaveCount(11);
+  await expect(page.locator('.play-content-card')).toHaveCount(12);
   await page.getByRole('searchbox', { name: '놀이터 콘텐츠 검색' }).fill('콘티');
   await expect(page.locator('.play-content-card')).toHaveCount(1);
   await page.getByRole('searchbox', { name: '놀이터 콘텐츠 검색' }).fill('');
   await page.screenshot({ path: path.join(output, 'desktop.png'), fullPage: true });
-  done('11 experiences, favorites, category and Korean search');
+  done('12 experiences, favorites, category and Korean search');
 
   await open('sketch-sprint&seed=e2e-browser');
   let canvas = page.getByRole('application', { name: '드로잉 캔버스', exact: true });
@@ -124,6 +154,7 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await open();
+  await expect.poll(cardsInFirstScreen).toBeGreaterThanOrEqual(1);
   const mobile = await page.evaluate(() => ({ width: innerWidth, scroll: document.documentElement.scrollWidth }));
   assert(mobile.scroll <= mobile.width + 1, JSON.stringify(mobile));
   await page.screenshot({ path: path.join(output, 'mobile.png'), fullPage: true });

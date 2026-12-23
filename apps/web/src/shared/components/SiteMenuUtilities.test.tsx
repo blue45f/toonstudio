@@ -31,7 +31,7 @@ function MenuOwner({ activeHref }: { readonly activeHref?: string }) {
 describe("전체 메뉴의 설정과 음악", () => {
   it("메뉴에 설정을 한 번만 두고 음악·앱 설치 단추에 보이는 목적 이름을 제공한다", async () => {
     render(<MemoryRouter><MenuOwner /></MemoryRouter>);
-    expect((await screen.findByRole("link", { name: /^화면·언어$/u })).getAttribute("href")).toBe("/settings");
+    expect((await screen.findByRole("link", { name: /^설정$/u })).getAttribute("href")).toBe("/settings");
     expect(document.querySelectorAll('a[href="/settings"]')).toHaveLength(1);
     expect(screen.getByRole("button", { name: /배경 음악/u })).toBeTruthy();
     expect(screen.getByRole("button", { name: /앱 설치/u })).toBeTruthy();
@@ -50,7 +50,7 @@ describe("전체 메뉴의 설정과 음악", () => {
 
   it("설정 화면에서는 새 설정 진입점에도 현재 위치를 유지한다", async () => {
     render(<MemoryRouter initialEntries={["/settings"]}><MenuOwner activeHref="/settings" /></MemoryRouter>);
-    expect((await screen.findByRole("link", { name: /^화면·언어$/u })).getAttribute("aria-current")).toBe("page");
+    expect((await screen.findByRole("link", { name: /^설정$/u })).getAttribute("aria-current")).toBe("page");
   });
 
   it("배경 차단과 메뉴를 먼저 해제한 뒤 음악 패널 열기 요청을 한 번 보낸다", async () => {

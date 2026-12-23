@@ -1,5 +1,5 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { Clock3, Heart, Star } from "lucide-react";
+import { Clock3, Heart } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { siteDirectoryEntryMetadata, type SiteDirectoryEntry } from "./site-directory-search";
@@ -67,8 +67,7 @@ export function SiteDirectoryPersonalized({ entries, locale }: {
           const metadata = siteDirectoryEntryMetadata(entry);
           return <li key={metadata.canonicalPath}>
             <Link href={metadata.canonicalPath}>
-              <strong>{siteNavigationText(entry.label, locale)}</strong>
-              <span>{siteNavigationText(entry.description, locale)}</span>
+              {siteNavigationText(entry.label, locale)}
             </Link>
             {favoriteSection ? <button
               type="button"
@@ -83,17 +82,10 @@ export function SiteDirectoryPersonalized({ entries, locale }: {
 
   return (
     <section className="directory-personalized" aria-labelledby="directory-personalized-title">
-      <div className="directory-personalized__heading">
-        <Star size={18} aria-hidden="true" />
-        <div>
-          <h2 id="directory-personalized-title">{bi("내가 자주 쓰는 공간", "Your quick destinations")}</h2>
-          <p>{bi("즐겨찾기와 최근 방문을 이 기기에만 저장해요.", "Favorites and recent visits stay on this device.")}</p>
-        </div>
-      </div>
-      <div className="directory-personalized__grid">
-        {renderSection("directory-favorites-title", bi("즐겨찾기", "Favorites"), Heart, favorites, true)}
-        {renderSection("directory-recent-title", bi("최근 방문", "Recently visited"), Clock3, recent, false)}
-      </div>
+      <h2 id="directory-personalized-title" className="sr-only">{bi("내가 자주 쓰는 공간", "Your quick destinations")}</h2>
+      {renderSection("directory-favorites-title", bi("즐겨찾기", "Favorites"), Heart, favorites, true)}
+      {renderSection("directory-recent-title", bi("최근 방문", "Recently visited"), Clock3, recent, false)}
+      <p className="directory-personalized__note">{bi("이 기기에만 저장돼요.", "Saved on this device only.")}</p>
     </section>
   );
 }

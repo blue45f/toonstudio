@@ -86,7 +86,7 @@ describe("MotionWebtoonPage", () => {
 
   it("저장된 회차가 없으면 새 회차로 시작한다", () => {
     render(<MotionWebtoonPage />);
-    expect(screen.queryByText("컷이, 영상이 되는 순간")).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 1, name: "모션 웹툰" })).toBeTruthy();
     const titleInput = screen.getByPlaceholderText("회차 제목") as HTMLInputElement;
     expect(titleInput.value).toBe("새 회차");
   });
@@ -117,9 +117,15 @@ describe("MotionWebtoonPage", () => {
     expect(document.title).toContain("모션 웹툰");
   });
 
-  it("REA 패럴랙스 워크벤치에서 스크롤 리그·동기화 페이싱을 전환하고 그룹 시맨틱·44px 터치 타깃·en 로케일 순수성을 유지한다", () => {
+  it("REA 패럴랙스 워크벤치에서 스크롤 리그·동기화 페이싱을 전환하고 그룹 시맨틱·44px 터치 타깃·en 로케일 순수성을 유지한다", async () => {
     render(<MotionWebtoonPage />);
     const bar = screen.getByTestId("motion-webtoon-rea-parallax-bar");
+    const fold = document.getElementById("motion-staging") as HTMLDetailsElement;
+    expect(fold.open).toBe(false);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "깊이·음악·더빙" }));
+    await waitFor(() => expect(fold.open).toBe(true));
+    expect(fold.contains(bar)).toBe(true);
     const advanced = bar.closest("details")!;
     expect(advanced.open).toBe(false);
     fireEvent.click(advanced.querySelector("summary")!);
@@ -169,17 +175,19 @@ describe("MotionWebtoonPage", () => {
   it("상·하단 Calm Atelier 이동 바에서 작업실·쉬운 웹툰·프로 캔버스·홍보 쇼케이스·출고로 바로 이동할 수 있다", () => {
     render(<MotionWebtoonPage />);
     const expectedHrefs = ["/studio", "/studio/easy-comic", "/studio/canvas", "/showcase/promo", "/studio/publish"];
-    for (const testId of ["motion-webtoon-top-nav", "motion-webtoon-footer-nav"]) {
-      const nav = screen.getByTestId(testId);
-      const links = within(nav).getAllByRole("link");
-      expect(links.map((link) => link.getAttribute("href"))).toEqual(expectedHrefs);
-    }
+    const footerLinks = within(screen.getByTestId("motion-webtoon-footer-nav")).getAllByRole("link");
+    expect(footerLinks.map((link) => link.getAttribute("href"))).toEqual(expectedHrefs);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitem").map((item) => item.getAttribute("href")).filter(Boolean)).toEqual(expectedHrefs);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.getAllByRole("heading")[0]?.tagName).toBe("H1");
 
     act(() => {
       useI18n.setState({ lang: "en" });
     });
-    expect(screen.getByTestId("motion-webtoon-top-nav").textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.keyDown(screen.getByRole("button", { name: "More" }), { key: "Enter" });
+    expect(screen.getByRole("menu").textContent).toContain("Studio Home");
+    expect(screen.getByRole("menu").textContent).not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("motion-webtoon-footer-nav").textContent).not.toMatch(/[가-힣]/u);
   });
 });

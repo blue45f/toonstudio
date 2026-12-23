@@ -169,7 +169,7 @@ export const RankRow = memo(function RankRow({
           )}
         </div>
 
-        <Link href={`/title/${title.slug}`} className="block w-[54px] shrink-0" aria-label={`${title.title} 작품 상세`}>
+        <Link href={`/title/${title.slug}`} className="block w-[54px] shrink-0" aria-label={`${title.title} 작품 상세`} data-app-tooltip-exclude="true">
           <MiniPoster
             title={title}
             priority={entryIndex !== undefined && entryIndex < 6}
@@ -188,7 +188,6 @@ export const RankRow = memo(function RankRow({
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
-            <span className="hidden text-line-strong sm:inline">·</span>
             <span className="hidden text-xs text-fg-3 sm:inline">
               {title.author} · {STATUS_LABEL[title.status]}
             </span>
@@ -199,9 +198,6 @@ export const RankRow = memo(function RankRow({
               </span>
             )}
           </div>
-          <p className="mt-1 line-clamp-1 max-w-3xl text-xs leading-relaxed text-fg-3 sm:line-clamp-2">
-            {title.synopsis}
-          </p>
         </Link>
 
         <div className="flex items-center gap-2.5 sm:gap-3">
@@ -253,6 +249,9 @@ export const RankRow = memo(function RankRow({
           data-testid="rank-row-score-breakdown"
           className="border-t border-line/60 bg-canvas/45 px-3 py-3 text-xs rounded-b-xl animate-fade-in motion-reduce:animate-none"
         >
+          {title.synopsis ? (
+            <p className="mb-3 line-clamp-3 max-w-3xl leading-relaxed text-fg-2">{title.synopsis}</p>
+          ) : null}
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium text-accent text-xs tracking-[0.02em]">
               {t("ranking.breakdownTitle")}

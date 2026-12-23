@@ -217,8 +217,9 @@ describe("ProductionLandingPage 제작 품질 도구 연결", () => {
     );
 
     await screen.findByRole("article", { name: "안정 프로젝트" });
-    const toggle = screen.getByRole("button", { name: "품질 도구" });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.keyDown(screen.getByRole("button", { name: "제작 도구" }), { key: "Enter" });
+    expect(screen.getByRole("menuitemcheckbox", { name: "품질 도구" }).getAttribute("aria-checked")).toBe("false");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(document.getElementById("production-quality-gaps-title")).toBeNull();
     expect(screen.queryByRole("heading", { name: "제작 품질 도구" })).toBeNull();
   });
@@ -235,10 +236,11 @@ describe("ProductionLandingPage 제작 품질 도구 연결", () => {
       );
 
       const title = await screen.findByRole("heading", { name: "제작 품질 도구" }, { timeout: 15000 });
-      const toggle = screen.getByRole("button", { name: "품질 도구" });
-      expect(toggle.getAttribute("aria-expanded")).toBe("true");
-      expect(toggle.className).toContain("min-h-11");
-      expect(toggle.className).toContain("focus-visible:ring-2");
+      // 44px 높이와 초점 테두리는 공용 이름표 단추가 맡는다.
+      const toggle = screen.getByRole("button", { name: "품질 도구, 제작 도구" });
+      expect(toggle.textContent).toBe("품질 도구");
+      expect(toggle.className).toContain("more-menu__trigger");
+      expect(screen.getByRole("region", { name: "품질 도구" })).toBeTruthy();
       expect(screen.getByText(/베타 시범 서비스/u)).toBeTruthy();
       await waitFor(() => expect(document.activeElement).toBe(title), { timeout: 15000 });
       expect(scrollIntoView.mock.contexts).toContain(title);

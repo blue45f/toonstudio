@@ -15,6 +15,7 @@ export function SectionTabs<TId extends string>({
   tabs,
   active,
   onSelect,
+  onPick,
   tabId,
   panelId,
   numbered = false,
@@ -25,6 +26,8 @@ export function SectionTabs<TId extends string>({
   readonly tabs: readonly SectionTab<TId>[];
   readonly active: TId;
   readonly onSelect: (id: TId) => void;
+  /** 눌러서 골랐을 때만 부른다(화살표로 옮길 때는 부르지 않는다). 접히는 줄이 닫힐 때를 안다. */
+  readonly onPick?: () => void;
   readonly tabId: (id: TId) => string;
   readonly panelId: (id: TId) => string;
   /** 탭 앞에 01·02… 순번을 붙인다(순서대로 진행하는 작업대). */
@@ -84,7 +87,10 @@ export function SectionTabs<TId extends string>({
               aria-selected={selected}
               aria-controls={panelId(tab.id)}
               tabIndex={selected ? 0 : -1}
-              onClick={() => onSelect(tab.id)}
+              onClick={() => {
+                onSelect(tab.id);
+                onPick?.();
+              }}
               onKeyDown={(event) => moveFocus(event, index)}
               className={cn(
                 "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition-colors duration-150",

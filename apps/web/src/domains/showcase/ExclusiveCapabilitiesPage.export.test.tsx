@@ -9,6 +9,7 @@ import {
   parseExclusiveStatusParam,
 } from "./exclusive-capabilities-csv";
 import { EXCLUSIVE_CAPABILITY_ITEMS } from "./exclusive-capabilities-data";
+import { ECOSYSTEM_STATUS_LABELS } from "./ecosystem-benchmark-data";
 import { ExclusiveCapabilitiesPage } from "./ExclusiveCapabilitiesPage";
 
 vi.mock("@/shared/seo/use-document-title", () => ({
@@ -41,7 +42,7 @@ describe("ExclusiveCapabilitiesPage ?domain & ?status deep-link + CSV export", (
     expect(csv).toContain("'=7밴드 분광");
   });
 
-  it("restores ?domain=engine-paint&status=current, copies link, and exports 44px CSV", async () => {
+  it("restores ?domain=engine-paint&status=current, copies link, and exports CSV from the menu", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
     const createObjectURL = vi.fn(() => "blob:exclusive");
@@ -55,23 +56,21 @@ describe("ExclusiveCapabilitiesPage ?domain & ?status deep-link + CSV export", (
       </MemoryRouter>,
     );
 
-    expect(
-      screen.getByTestId("exclusive-domain-engine-paint").getAttribute("aria-pressed"),
-    ).toBe("true");
-    expect(
-      screen.getByTestId("exclusive-status-current").getAttribute("aria-pressed"),
-    ).toBe("true");
+    for (const [trigger, checked] of [["분광 엔진·로컬 정본, 분야", "분광 엔진·로컬 정본"], [`${ECOSYSTEM_STATUS_LABELS.current.ko}, 구현 상태`, ECOSYSTEM_STATUS_LABELS.current.ko]] as const) {
+      fireEvent.keyDown(screen.getByRole("button", { name: trigger }), { key: "Enter" });
+      expect(screen.getByRole("menuitemcheckbox", { checked: true }).textContent).toBe(checked);
+      fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    }
 
-    const copyBtn = screen.getByTestId("exclusive-copy-link");
-    const exportBtn = screen.getByTestId("exclusive-export-csv");
-    expect(copyBtn.className).toContain("min-h-11");
-    expect(exportBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    const pickMore = (name: string) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitem", { name }));
+    };
+    pickMore("주소 복사");
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("domain=engine-paint");
 
-    fireEvent.click(exportBtn);
+    pickMore("CSV 저장");
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

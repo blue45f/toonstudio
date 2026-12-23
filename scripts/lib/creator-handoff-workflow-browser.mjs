@@ -169,6 +169,8 @@ export async function runMotionWorkflow({ page, base, fixtureModule, result, cap
   await boundary.activate(page);
   const route = `/studio/generate?view=media&projectId=${PROJECT}`;
   await page.goto(base + route, { waitUntil: "domcontentloaded", timeout: 120000 });
+  // 움직임 제작은 "이미지로 만들기" 아래에 접혀 있다.
+  await page.locator('[data-ai-hub="generate"] summary').filter({ hasText: /^움직임 자세히 만들기$/u }).click({ timeout: 120000 });
   const production = page.getByTestId("motion-production-panel"); await production.waitFor({ timeout: 120000 });
   await page.waitForFunction((owner) => {
     const state = JSON.parse(localStorage.getItem("toonstudio-store") ?? "null")?.state;

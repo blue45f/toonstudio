@@ -80,7 +80,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
       localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
     }, { vault: await fixtureVault(), vaultKey: USER_AI_VAULT_KEY, origin: appOrigin });
     await page.goto("/settings/ai", { waitUntil: "domcontentloaded" });
-    await page.getByRole("tab", { name: "고급 설정", exact: true }).click();
+    await page.getByRole("button", { name: /, AI 설정 화면$/u }).click();
+    await page.locator(".more-menu__item").filter({ hasText: /^고급 설정$/u }).click();
     await page.getByLabel("보관함 비밀번호 (12자 이상)").fill(PASSPHRASE);
     await page.getByRole("button", { name: "잠금 해제", exact: true }).click();
     await expect(page.getByText(/보관함 잠금을 해제했어요/u).first()).toBeVisible();

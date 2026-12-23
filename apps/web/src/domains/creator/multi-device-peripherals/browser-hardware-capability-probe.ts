@@ -82,6 +82,7 @@ export interface BrowserHardwareCapabilityReport {
   readonly readyDevicesCount: number;
   readonly safariLimitationNoticeKo: string | null;
   readonly headlineSummaryKo: string;
+  readonly headlineSummaryEn: string;
 }
 
 export const BROWSER_PROBE_PRESETS: Readonly<
@@ -449,7 +450,8 @@ export function probeBrowserHardwareCapabilities(
         ? `${browserLabelKo}에서는 일부 고급 직접 연결(블루투스·HID·MIDI)이 제한됩니다. 다이얼·워치 직접 연결은 Chrome · Edge를 권장하며, QR 팔레트·풋 페달·E-Ink 교정 보드는 지금 바로 사용할 수 있습니다.`
         : null;
 
-  const headlineSummaryKo = `${browserLabelKo} 기준 보조 기기 5종 중 ${readyDevicesCount}종을 바로 연결할 수 있습니다.`;
+  const headlineSummaryKo = `${browserLabelKo} · 5종 중 ${readyDevicesCount}종 연결 가능`;
+  const headlineSummaryEn = `${readyDevicesCount} of 5 devices ready`;
 
   return Object.freeze({
     browserFamily,
@@ -465,5 +467,6 @@ export function probeBrowserHardwareCapabilities(
     readyDevicesCount,
     safariLimitationNoticeKo,
     headlineSummaryKo,
+    headlineSummaryEn,
   });
 }

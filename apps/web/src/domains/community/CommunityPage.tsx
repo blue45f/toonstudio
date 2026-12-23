@@ -42,7 +42,6 @@ import { normalizeFanCafeSearch } from "./components/use-fan-cafe-search";
 import type { FanCafeScopeFilter } from "@/shared/lib/types";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
 import {
   ATELIER_DOMAIN_PAGE_HEROES_24,
   FLOW_ATELIER_BGM_6,
@@ -51,12 +50,11 @@ import {
 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
-import { SceneAction } from "@/shared/components/scene/SceneAction";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
-import { buttonClass } from "@/shared/components/ui/button-utils";
 import { COMMUNITY_SCOPE_DIRECTORIES } from "@/shared/lib/community-ui";
 import { useT } from "@/shared/lib/i18n";
 import {
@@ -64,10 +62,12 @@ import {
   formatI18nTemplate,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { toast } from "@/shared/lib/toast-store";
 import Link from "@/shared/navigation/router-link";
 import { COMMUNITY_PROMOTION_LEAGUE_TIERS } from "@/shared/navigation/webtoon-platform-router-ux-model";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
+const COMMUNITY_SCOPE_SCENES = { title: "shelf", author: "desk", pencafe: "cafe" } as const;
 const SCOPES = ["title", "author", "pencafe"] as const;
 type SectionViewId = "feed" | "league" | "promote" | "all";
 type CommunityHeroMediaId = "bgm" | "guide" | "reel";
@@ -144,6 +144,7 @@ const COMMUNITY_DOORS = [
 
 /** 예전 빠른 길잡이의 일곱 갈래. 이제 더보기 안에 있다. */
 const QUICK_ROUTES = [
+  { href: "/community/cafes?topic=work-checkin", label: COPY.quickCheckin },
   { href: "/reviews", label: COPY.quickReviews },
   { href: "/community/timelapses", label: COPY.quickTimelapse },
   { href: "/community/promote/new", label: COPY.quickPromoteNew },
@@ -196,16 +197,6 @@ export function CommunityPage() {
   const rawProvenance = searchParams.get("provenance");
   const activeProvenance: "human-verified" | "ai-assisted" | null =
     rawProvenance === "human-verified" || rawProvenance === "ai-assisted" ? rawProvenance : null;
-  const [copiedViewLink, setCopiedViewLink] = useState(false);
-  const [copyViewLinkFailed, setCopyViewLinkFailed] = useState(false);
-  useEffect(() => {
-    setCopiedViewLink(false);
-    setCopyViewLinkFailed(false);
-  }, [location.key]);
-  const copyViewTimerRef = useRef<number | null>(null);
-  useEffect(() => () => {
-    if (copyViewTimerRef.current !== null) window.clearTimeout(copyViewTimerRef.current);
-  }, []);
 
   const clearParam = useCallback((key: "q" | "provenance") => {
     const next = new URLSearchParams(searchParams);
@@ -214,18 +205,14 @@ export function CommunityPage() {
   }, [replaceSearch, searchParams]);
 
   const copyViewLink = useCallback(async () => {
-    setCopyViewLinkFailed(false);
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard-unavailable");
       await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
-      setCopiedViewLink(true);
-      if (copyViewTimerRef.current !== null) window.clearTimeout(copyViewTimerRef.current);
-      copyViewTimerRef.current = window.setTimeout(() => setCopiedViewLink(false), 2200);
+      toast(t(COPY.copiedViewLink), { tone: "success" });
     } catch {
-      setCopiedViewLink(false);
-      setCopyViewLinkFailed(true);
+      toast(t(COPY.copyViewLinkFailed), { tone: "error" });
     }
-  }, [location.hash, location.pathname, location.search]);
+  }, [location.hash, location.pathname, location.search, t]);
 
   const effectiveFeedQuery = feedQuery
     || (activeProvenance === "human-verified" ? "직접" : activeProvenance === "ai-assisted" ? "AI" : "");
@@ -248,23 +235,20 @@ export function CommunityPage() {
     { label: t(COPY.ctaEvents), icon: CalendarDays, to: "/community/events" },
     { label: t(COPY.directoriesCta), icon: PenTool, to: "/studio/new" },
     ...QUICK_ROUTES.map((item) => ({ label: t(item.label), icon: ArrowRight, to: item.href })),
-    { label: copiedViewLink ? t(COPY.copiedViewLink) : t(COPY.copyViewLink), icon: Link2, onSelect: () => void copyViewLink() },
+    { label: t(COPY.copyViewLink), icon: Link2, onSelect: () => void copyViewLink() },
   ];
 
   return (
     <PageEntrance variant="rise">
       <div data-spectrum-domain="collab">
         <Container size="wide" className="community-layout py-4 sm:py-6 lg:py-8">
-          <header className="community-head">
-            <h1 className="community-head__title">{t(COPY.heroTitle)}</h1>
-            <SceneAction to="/community/cafes" icon={PenLine} label={t(COPY.writeCta)} />
-            <MoreMenu label={t(COPY.moreMenu)} items={moreItems} />
-          </header>
-          {copyViewLinkFailed ? <p role="status" className="mt-2 text-xs text-fg-2">{t(COPY.copyViewLinkFailed)}</p> : null}
+          <SceneHead scene="together" size="strip" title={t(COPY.heroTitle)}
+            action={{ to: "/community/cafes", icon: PenLine, label: t(COPY.writeCta) }}
+            more={moreItems} moreLabel={t(COPY.moreMenu)} />
 
           <PictureGrid label={t(COPY.doorsLabel)} min="6rem" className="community-doors">
             {COMMUNITY_DOORS.map((door) => (
-              <PictureTile key={door.id} scene={door.scene} ratio="square" to={door.href} label={t(door.label)} />
+              <PictureTile key={door.id} scene={door.scene} ratio="photo" to={door.href} label={t(door.label)} />
             ))}
           </PictureGrid>
 
@@ -304,7 +288,7 @@ export function CommunityPage() {
                 <section className="community-conversations" aria-label={t(COPY.unifiedFeedRegion)}>
                   <FanCafePanel scope="all" targetLabel={t(COPY.unifiedFeedLabel)} compact hideSpaceGuide collapseFilters routeSearch={{ query: effectiveFeedQuery, onChange: updateFeedQuery }} />
                 </section>
-                <CommunityFanPulseStrip />
+                <PageExtra><CommunityFanPulseStrip /></PageExtra>
                 <AtelierPageVisualHero
                   testId="community-lounge-visual-hero"
                   imageSrc={COMMUNITY_HERO.src}
@@ -559,31 +543,22 @@ export function CommunityScopePage() {
       : t(COPY.scopeNotFoundTitle),
   );
   if (rawScope === "cafe" || rawScope === "cafes") return <Navigate to="/community/cafes" replace />;
-  const backToCommunity = (
-    <Link href="/community" className={buttonClass({ variant: scope ? "ghost" : "solid", size: "sm", className: "min-h-11 gap-1.5 rounded-lg" })}>
-      <UsersRound size={15} aria-hidden="true" />
-      {t(COPY.scopeNotFoundCta)}
-    </Link>
-  );
   if (!scope) {
     return (
-      <Container size="wide" className="py-10 sm:py-14">
-        <SitePageHeader surface="plain" icon={UsersRound} eyebrow={t(COPY.scopeEyebrow)} title={t(COPY.scopeNotFoundTitle)} actions={backToCommunity} />
+      <Container size="wide" className="py-6 sm:py-8">
+        <SceneHead scene="gathering" title={t(COPY.scopeNotFoundTitle)}
+          action={{ to: "/community", icon: UsersRound, label: t(COPY.scopeNotFoundCta) }} />
       </Container>
     );
   }
   return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
-      <SiteContextualSubNav pathnameOverride="/community" className="mb-5" />
-      <SitePageHeader
-        surface="plain"
-        className="mb-6 sm:mb-8"
-        icon={COMMUNITY_SCOPE_ICONS[scope]}
-        eyebrow={t(COPY.scopeEyebrow)}
+    <Container size="wide" className="py-6 sm:py-8">
+      <SceneHead scene={COMMUNITY_SCOPE_SCENES[scope]} size="strip" className="mb-5"
         title={formatI18nTemplate(t(COPY.scopeTitleTemplate), { v0: scopeLabel })}
-        description={t(COMMUNITY_SCOPE_DESCRIPTION_KEYS[scope])}
-        actions={backToCommunity}
-      />
+        corner={<SiteContextualSubNav pathnameOverride="/community" />}
+        moreLabel={t(COPY.moreMenu)}
+        more={[{ label: t(COPY.scopeNotFoundCta), icon: UsersRound, to: "/community" }]} />
+      <PageExtra><p className="m-0">{t(COMMUNITY_SCOPE_DESCRIPTION_KEYS[scope])}</p></PageExtra>
       <CommunityScopeDirectory key={scope} scope={scope} />
     </Container>
   );

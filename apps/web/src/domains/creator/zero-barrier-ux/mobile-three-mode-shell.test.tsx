@@ -23,6 +23,13 @@ import {
 const BANNED_TRANSLATIONESE =
   /(하는 것을 가능하게 합니다|직관적인 경험을 제공합니다|원활한 워크플로우를 보장)/u;
 
+/** 브라우저가 `0`을 `0px`로 바꿔 적어도 같은 값으로 보도록 세 축을 숫자로 읽는다. */
+function translate3dPx(transform: string): number[] {
+  const match = /^translate3d\((-?[\d.]+)(?:px)?, (-?[\d.]+)(?:px)?, (-?[\d.]+)(?:px)?\)$/.exec(transform);
+  if (!match) throw new Error(`translate3d 값이 아니에요: ${transform}`);
+  return match.slice(1).map(Number);
+}
+
 class MockVisualViewport extends EventTarget {
   height: number;
   offsetTop: number;
@@ -272,7 +279,7 @@ describe("StudioMobileThreeModeShell 컴포넌트 · visualViewport 보정 · Ze
     });
     expect(dock.getAttribute("data-keyboard-open")).toBe("true");
     expect(dock.getAttribute("data-keyboard-offset-px")).toBe("288");
-    expect(dock.style.transform).toBe("translate3d(0, -288px, 0)");
+    expect(translate3dPx(dock.style.transform)).toEqual([0, -288, 0]);
 
     // 키보드 닫힘 시 원위치 복귀
     act(() => {

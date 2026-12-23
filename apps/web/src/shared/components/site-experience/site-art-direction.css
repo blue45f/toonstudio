@@ -1,60 +1,22 @@
 /* The public atelier: artwork leads, warm ink frames it. Never target the editor. */
-[data-site-experience] .site-artwork { position: relative; isolation: isolate; width: 100%; height: 100%; min-width: 0; overflow: hidden; background: var(--color-card); }
-[data-site-experience] .site-artwork > img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 240ms cubic-bezier(0.16,1,0.3,1), filter 220ms ease; }
-[data-site-experience] .site-artwork[data-artwork-view="values"] > img { filter: grayscale(1); }
-[data-site-experience] .site-artwork__guides { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: oklch(0.97 0.012 80); stroke-width: 1.2; opacity: 0; transition: opacity 220ms ease; filter: drop-shadow(0 1px 2px oklch(0.2 0.01 70)); }
-[data-site-experience] .site-artwork[data-artwork-view="composition"] .site-artwork__guides { opacity: 0.9; }
-[data-site-experience] .site-artwork__frame { stroke-width: 2; }
-[data-site-experience] .site-artwork__grain { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, oklch(0.18 0.01 68 / 0.22), transparent 36%); }
-[data-site-experience] .public-story-hero__figure > .site-artwork { position: absolute; z-index: -2; inset: 0; }
-[data-site-experience] .public-story-hero__edition { position: absolute; inset: 22px auto auto 24px; padding: 8px 11px; border: 1px solid oklch(0.8 0.02 70 / 0.35); background: oklch(0.18 0.01 68 / 0.8); color: oklch(0.95 0.01 85); font: 600 0.6rem var(--font-display); letter-spacing: 0.08em; }
-[data-site-experience] .public-story-hero__views { position: absolute; bottom: 96px; left: 24px; display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; border: 1px solid oklch(0.8 0.02 70 / 0.4); border-radius: 12px; background: oklch(0.17 0.01 68 / 0.92); }
-[data-site-experience] .public-story-hero__views button { min-height: 44px; min-width: 58px; padding: 8px 13px; border: 1px solid transparent; border-radius: 8px; font-size: 0.75rem; color: oklch(0.92 0.012 80); cursor: pointer; transition: background-color 180ms ease; }
-[data-site-experience] .public-story-hero__views button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); font-weight: 700; }
-[data-site-experience] .public-story-hero__figure figcaption div { min-width: 0; }
-[data-site-experience] .public-story-hero__figure figcaption small { display: block; margin-top: 4px; font-size: 0.75rem; letter-spacing: 0; color: oklch(0.86 0.015 80); }
-[data-site-experience] .public-story-hero__views button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
-@media (hover: hover) and (pointer: fine) {
-  [data-site-experience] .public-story-hero__views button:not([aria-pressed="true"]):hover { background: oklch(0.34 0.02 68); }
-}
-@media (width < 768px) {
-  /* 휴대폰 첫 화면을 아끼도록 접힌 상태에서는 한 줄 요약만 두고, 펼쳤을 때 행동 버튼을 보인다. */
-  [data-site-experience] .public-story-hero__figure { min-height: 320px; }
-  [data-site-experience] .public-story-hero__views { left: 20px; bottom: 98px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-site-experience] .site-artwork > img, [data-site-experience] .site-artwork__guides { transition: none; }
-}
-[data-site-experience="calm"] .site-artwork > img, [data-site-experience="calm"] .site-artwork__guides { transition: none; }
 [data-site-experience][data-site-visibility="hidden"] .site-experience-ambient::before { animation-play-state: paused; }
-@media (prefers-contrast: more), (forced-colors: active) {
-  [data-site-experience] .public-story-hero__views { border: 2px solid currentColor; background: Canvas; }
-  [data-site-experience] .public-story-hero__views button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
-}
-@media print {
-  [data-site-experience] .public-story-hero__views { display: none; }
-}
 /* Unify legacy public-page themes without changing the drawing workspace tokens. */
 [data-site-experience] { --experience-violet: var(--color-accent); --experience-cyan: var(--color-cool); --experience-coral: var(--color-accent-2, var(--color-accent)); }
 [data-site-experience="vivid"] #main-content .creator-home.creator-experience.creator-flagship { --cf-paper: var(--color-canvas); --cf-card: var(--color-card); --cf-raised: var(--color-raised); --cf-line: var(--color-line); background: radial-gradient(ellipse 58rem 42rem at 96% 5%, color-mix(in oklch, var(--color-accent) 9%, transparent), transparent), radial-gradient(ellipse 45rem 30rem at 0 70%, color-mix(in oklch, var(--color-cool) 7%, transparent), transparent), var(--cf-paper); }
 [data-site-experience="vivid"] .creator-flagship .cf-hero h1 em { color: var(--color-accent); -webkit-text-fill-color: currentColor; }
 [data-site-experience="vivid"] .creator-flagship .cf-kicker { color: var(--color-fg-2); }
 [data-site-experience="vivid"] .creator-flagship .cf-signal { box-shadow: 0 0 0 5px var(--color-accent-soft), 0 0 18px var(--color-accent-soft); }
-[data-site-experience="vivid"] .creator-flagship .cf-art-study { border-color: var(--color-line-strong); box-shadow: 0 20px 64px -38px color-mix(in oklch, var(--color-fg) 20%, transparent), 0 0 0 6px color-mix(in oklch, var(--color-fg) 3%, transparent); }
-[data-site-experience="vivid"] .creator-flagship .cf-study-heading { background: linear-gradient(95deg, var(--color-accent-soft), transparent); }
 [data-site-experience="vivid"] .creator-flagship .cf-primary { box-shadow: 0 10px 30px -18px var(--color-accent-soft); }
 [data-site-experience="vivid"] .creator-flagship .cf-secondary { background: var(--color-panel); border-color: var(--color-line-strong); }
 [data-site-experience="vivid"] .creator-flagship .cf-editorial-strip { background: linear-gradient(90deg, var(--color-accent-soft), transparent, color-mix(in oklch, var(--color-cool) 10%, transparent)); }
 [data-site-experience="vivid"] .creator-flagship :is(.cf-tool-card, .cf-recent-card, .cf-storage-card, .cf-intent), [data-site-experience="vivid"] .creator-flagship .cf-tool-card:nth-child(3n+2), [data-site-experience="vivid"] .creator-flagship .cf-tool-card:nth-child(3n) { border-color: var(--color-line); background: linear-gradient(135deg, color-mix(in oklch, var(--color-accent) 5%, var(--color-card)), var(--color-panel) 78%); }
 [data-site-experience="vivid"] .creator-flagship .cf-closing { background: radial-gradient(ellipse at 50% 100%, var(--color-accent-soft), transparent 70%); }
-[data-site-experience="vivid"] .public-story-hero__figure::after { background: linear-gradient(0deg, color-mix(in oklch, var(--color-canvas) 92%, transparent), transparent 60%), linear-gradient(90deg, var(--color-panel), transparent 20%); }
 @media (prefers-contrast: more), (forced-colors: active) {
   [data-site-experience="vivid"] .creator-flagship .cf-hero h1 em { background: none; color: var(--color-fg); -webkit-text-fill-color: currentColor; }
 }
 /* The lazy public journey uses the same solid ink-and-paper surface tokens as its parent. */
 [data-site-experience] #main-content[data-public-experience="atelier"] { background: var(--color-canvas); }
 [data-site-experience] #main-content .creator-flagship .cf-hero h1 em { color: var(--color-accent); -webkit-text-fill-color: currentColor; }
-[data-site-experience] #main-content .creator-flagship .cf-art-study { border-color: var(--color-line-strong); box-shadow: 0 20px 60px -36px color-mix(in oklch, var(--color-fg) 18%, transparent); }
 [data-site-experience] #main-content .creator-flagship .cf-tool-card { --atelier-card-accent: var(--color-accent); }
 [data-site-experience] .public-site-next__card { --next-accent: var(--color-accent); color: var(--color-fg); background: var(--color-panel); border-color: var(--color-line-strong); }
 [data-site-experience] .public-site-next__art { background: var(--color-card); }

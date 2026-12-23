@@ -1,0 +1,56 @@
+{
+  "tool": "Gemini (gemini.google.com)",
+  "image_model": "Nano Banana 3",
+  "created": "2026-12-23",
+  "note": "Gemini 앱(Google AI Ultra 구독에 포함)에서 세로 2×2 시트 세 장을 받아 칸마다 720×1280 WebP로 잘랐다. 추가로 결제한 금액은 없다. 인물과 이야기는 모두 지어낸 것이다.",
+  "files": {
+    "noodle-bowl.webp": {
+      "bytes": 177200,
+      "sha256": "f5e4e939122a2492cb020c2795725f6320979342315440e7160d084854b04169"
+    },
+    "noodle-owner.webp": {
+      "bytes": 169536,
+      "sha256": "889d9fe6b912e8d87e957a17c20801972a1380e342dd02c98e21f6ed7bb3c002"
+    },
+    "noodle-street.webp": {
+      "bytes": 149812,
+      "sha256": "b9a85d96173a86a44d6aaec4b94fcf68d5a15985cc8d7291afcc7c22fb7ce044"
+    },
+    "noodle-window.webp": {
+      "bytes": 162854,
+      "sha256": "018c4ff297a6c2bcfe8b81a77861d30a94ed53ce7f27d5173468c3ff881effc0"
+    },
+    "snack-cat.webp": {
+      "bytes": 171058,
+      "sha256": "d2f0ef79765f06d7cadb58b149b5ae9fc7f08af652347b5a1b86e4e5b4b35acb"
+    },
+    "snack-empty-jar.webp": {
+      "bytes": 146328,
+      "sha256": "0f2e8fe5ec332336fea87011b5d7bd0d8140e6ef611d11ad60d8b45c3975c68b"
+    },
+    "snack-feast.webp": {
+      "bytes": 174876,
+      "sha256": "1b0045c9107dcc8bc826dde7610bfaca32158d7c45438493e2ae2f0f89309eb1"
+    },
+    "snack-trail.webp": {
+      "bytes": 168602,
+      "sha256": "7c8cb386fab13c724073a48b95591b914da16b669b11bf6124bd31f2dc6cf97d"
+    },
+    "whale-clouds.webp": {
+      "bytes": 157680,
+      "sha256": "3cf585e8a5d97202fbfbb56895b7e2ac29e32572fd27e9c8f3d670c996e0f438"
+    },
+    "whale-eye.webp": {
+      "bytes": 253160,
+      "sha256": "73e4f291c4869a905441fec415fec73b71db856208b5f8a1b89e95e8b26e4596"
+    },
+    "whale-rider.webp": {
+      "bytes": 162056,
+      "sha256": "5637909fdf53a2189cc7d1b6e22470f2d8c221917229112a2a1431ae66b83bda"
+    },
+    "whale-sunset.webp": {
+      "bytes": 96674,
+      "sha256": "fc46d1ab6aecc4ae8d37ac29e96bd014808fe389567fbeb01707738a7a06e295"
+    }
+  }
+}

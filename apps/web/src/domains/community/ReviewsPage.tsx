@@ -1,5 +1,5 @@
 import { communityStatusText } from "./community-status-i18n";
-import { BarChart3, Check, ChevronDown, Link2, MessageSquareQuote, PenLine, RefreshCw, Search, X } from "lucide-react";
+import { BarChart3, ChevronDown, Link2, PenLine, RefreshCw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -14,18 +14,18 @@ import { TopReviewedList, type TopReviewedStatus } from "./reviews-components/to
 
 import type { ReviewFeedItem, ReviewsResponse } from "@/shared/lib/types";
 
-import { SitePageHeader } from "@/domains/legal/public/site-page-header";
+import { SceneEmpty } from "./public/SceneEmpty";
 import { fetchApiResource, useCommunityResource } from "./use-community-resource";
 import { getMemberBlockRefreshRevision, getMemberBlockVisibilityKey } from "@/domains/community/public/member-block-visibility";
 import { useCommunityRefreshRevision, useCommunityVisibilityKey } from "./use-community-visibility";
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import Link from "@/shared/navigation/router-link";
+import { toast } from "@/shared/lib/toast-store";
 
 /** 한 번에 가져오는 리뷰 수 — 무제한 렌더 방지용 페이지 크기. */
 const REVIEWS_PAGE_SIZE = 30;
@@ -86,9 +86,6 @@ export function ReviewsPage() {
   const [loadingMoreFor, setLoadingMoreFor] = useState<string | null>(null);
   const loadingMore = loadingMoreFor === readKey;
   const [keyword, setKeyword] = useState("");
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [copyLinkFailed, setCopyLinkFailed] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const loadingMoreRef = useRef<{ key: string; controller: AbortController } | null>(null);
 
@@ -98,12 +95,6 @@ export function ReviewsPage() {
       loadingMoreRef.current = null;
     }
   }, [readKey]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    };
-  }, []);
 
   const current = data && following?.base === data ? following : null;
   const feed = useMemo<readonly ReviewFeedItem[]>(
@@ -125,16 +116,12 @@ export function ReviewsPage() {
   const moreFailed = data !== null && moreFailedFor === data;
 
   const copyReviewsLink = async () => {
-    setCopyLinkFailed(false);
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard-unavailable");
       await navigator.clipboard.writeText(`${window.location.origin}${location.pathname}${location.search}${location.hash}`);
-      setCopiedLink(true);
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2200);
+      toast(t("리뷰 링크 복사됨", "Reviews link copied"), { tone: "success" });
     } catch {
-      setCopiedLink(false);
-      setCopyLinkFailed(true);
+      toast(t("복사하지 못했어요. 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL manually."), { tone: "error" });
     }
   };
 
@@ -181,27 +168,20 @@ export function ReviewsPage() {
   }, [loadMore, nextOffset]);
 
   const firstLoad = loading && !data;
+  const filtered = sort !== "recent" || rating !== "all" || spoilerHidden;
   const topStatus: TopReviewedStatus = data ? "ready" : error ? "unavailable" : "loading";
 
   return (
     <div>
       <Container size="wide" className="pt-6 sm:pt-8 lg:pt-10">
-        <SiteContextualSubNav pathnameOverride="/reviews" className="mb-5" />
-        <SitePageHeader
-          surface="plain"
-          icon={MessageSquareQuote}
-          eyebrow={t("커뮤니티", "Community")}
-          title={t("독자 리뷰", "Reader reviews")}
-          actions={
-            <Link
-              href="/discover"
-              className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 gap-1.5 rounded-lg px-4 text-sm font-medium" })}
-            >
-              <PenLine size={15} aria-hidden="true" />
-              {t("리뷰할 작품 찾기", "Find a story to review")}
-            </Link>
-          }
-        />
+        <SceneHead scene="bookstacks" size="strip" title={t("독자 리뷰", "Reader reviews")}
+          corner={<SiteContextualSubNav pathnameOverride="/reviews" />}
+          action={{ label: t("리뷰 쓰기", "Write a review"), icon: PenLine, to: "/discover" }}
+          moreLabel={t("더보기", "More")}
+          more={[
+            { label: t("새로고침", "Refresh"), icon: RefreshCw, onSelect: reload },
+            { label: t("리뷰 링크 복사", "Copy reviews link"), icon: Link2, onSelect: () => void copyReviewsLink() },
+          ]} />
         <div className="mt-5">
           <AtelierPageVisualHero
             testId="reader-reviews-visual-hero"
@@ -226,9 +206,11 @@ export function ReviewsPage() {
       <Container size="wide" className="pb-8 pt-4 lg:pb-10">
         <div className="grid gap-8 lg:grid-cols-[1fr_276px] lg:items-start">
           <section className="min-w-0 lg:order-1" aria-label={t("리뷰 피드", "Review feed")}>
-            <div className="mb-4">
-              <ReviewControls />
-            </div>
+            {feed.length > 0 || firstLoad || filtered ? (
+              <div className="mb-4">
+                <ReviewControls />
+              </div>
+            ) : null}
 
             {feed.length > 0 ? (
               <div className="mb-4 flex items-center gap-2">
@@ -266,82 +248,29 @@ export function ReviewsPage() {
               />
             ) : null}
 
-            <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-              {data ? (
-                <h2 className="text-sm font-normal text-fg-3" aria-live="polite">
-                  <span className="font-medium tabular-nums text-fg-2">{data.total.toLocaleString(uiLocale)}</span>
-                  <span className="ml-1">{t("개의 리뷰", "reviews")}</span>
-                  {visibleFeed.length < data.total ? (
-                    <span className="ml-1.5 tabular-nums">
-                      · {formatI18nTemplate(t("{v0}개 표시", "showing {v0}"), { v0: visibleFeed.length.toLocaleString(uiLocale) })}
-                    </span>
-                  ) : null}
-                </h2>
-              ) : firstLoad ? (
-                <p role="status" className="flex items-center gap-2 text-sm text-fg-3">
-                  <span className="skeleton inline-block h-4 w-24" aria-hidden="true" />
-                  <span className="sr-only">{t("리뷰를 불러오는 중", "Loading reviews")}</span>
-                </p>
-              ) : (
-                <span />
-              )}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  data-testid="reviews-copy-filter-link"
-                  onClick={() => void copyReviewsLink()}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none"
-                >
-                  {copiedLink ? <Check size={14} aria-hidden="true" className="text-good" /> : <Link2 size={14} aria-hidden="true" />}
-                  {copiedLink ? t("리뷰 링크 복사됨", "Reviews link copied") : t("리뷰 링크 복사", "Copy reviews link")}
-                </button>
-                {copyLinkFailed ? (
-                  <span role="status" className="text-xs text-fg-2">
-                    {t("복사하지 못했어요. 주소를 직접 복사해 주세요.", "Could not copy. Copy the URL manually.")}
+            {data ? (
+              <h2 className={feed.length > 0 ? "mb-4 text-sm font-normal text-fg-3" : "sr-only"} aria-live="polite">
+                <span className="font-medium tabular-nums text-fg-2">{data.total.toLocaleString(uiLocale)}</span>
+                <span className="ml-1">{t("개의 리뷰", "reviews")}</span>
+                {visibleFeed.length < data.total ? (
+                  <span className="ml-1.5 tabular-nums">
+                    · {formatI18nTemplate(t("{v0}개 표시", "showing {v0}"), { v0: visibleFeed.length.toLocaleString(uiLocale) })}
                   </span>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={reload}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none"
-                >
-                  <RefreshCw size={14} className={loading ? "animate-spin motion-reduce:animate-none" : ""} aria-hidden="true" />
-                  {t("갱신", "Refresh")}
-                </button>
-              </div>
-            </div>
+              </h2>
+            ) : firstLoad ? (
+              <p role="status" className="sr-only">{t("리뷰를 불러오는 중", "Loading reviews")}</p>
+            ) : null}
 
             {firstLoad ? (
               <ReviewFeedSkeleton />
             ) : error && !data ? (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/50 px-4 py-4 sm:px-5"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-fg">{t("리뷰 데이터를 불러오지 못했어요.", "Couldn't load reviews.")}</p>
-                  <p className="mt-1 text-xs leading-relaxed text-fg-2">{error}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={reload}
-                  className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line bg-raised px-3.5 text-xs font-medium text-fg transition-colors duration-150 hover:border-accent/50 motion-reduce:transition-none"
-                >
-                  <RefreshCw size={14} aria-hidden="true" />
-                  {t("재시도", "Retry")}
-                </button>
-              </div>
+              <SceneEmpty role="alert" scene="lost" text={error}
+                action={{ label: t("재시도", "Retry"), icon: RefreshCw, onSelect: reload }} />
             ) : feed.length === 0 ? (
-              <ActionableEmptyState
-                art="generic"
-                icon={PenLine}
-                title={t("아직 등록된 리뷰가 없어요", "No reviews have been posted yet")}
-                description={t(
-                  "작품 상세에서 리뷰를 남기면 여기에 보여요.",
-                  "Reviews you leave on a story page show up here.",
-                )}
-                primary={{ href: "/discover", label: t("작품 찾고 첫 리뷰 남기기", "Find a title and write the first review") }}
-              />
+              <SceneEmpty scene={filtered ? "seek" : "note"} text={filtered
+                ? t("조건에 맞는 리뷰가 없어요", "No reviews match these filters")
+                : t("아직 등록된 리뷰가 없어요", "No reviews have been posted yet")} />
             ) : visibleFeed.length === 0 ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-line bg-panel/45 px-4 py-5 text-xs text-fg-2">
                 <span>{t("입력한 검색어와 일치하는 리뷰가 없어요.", "No loaded reviews match your keyword.")}</span>
@@ -395,7 +324,7 @@ export function ReviewsPage() {
           </section>
 
           <aside className="lg:sticky lg:top-[var(--site-header-sticky-offset,5rem)] lg:order-2">
-            <TopReviewedList items={data?.topReviewed ?? []} status={topStatus} />
+            {topStatus === "ready" && !data?.topReviewed.length ? null : <TopReviewedList items={data?.topReviewed ?? []} status={topStatus} />}
             <details className="group mt-5 border-t border-line">
               <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-1 text-sm font-medium text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                 <BarChart3 size={17} aria-hidden="true" />

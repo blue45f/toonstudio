@@ -564,6 +564,22 @@ describe("StudioLayerNavigatorItemRow", () => {
     expect(screen.getByRole("treeitem").querySelector<HTMLElement>('[data-studio-layer-drop-indicator="back"]')?.className).toMatch(/(^|\s)bottom-0(\s|$)/);
   });
 
+  it("keeps at least 5rem for the layer name and folds the opacity number and badges first in narrow rows", () => {
+    const { rerender } = renderRow(rowProps());
+    const row = screen.getByRole("treeitem");
+    expect(row.className).toContain("@container/layerrow");
+    expect(row.querySelector('[data-studio-layer-name-cell="true"]')?.className).toContain("min-w-20");
+    expect(row.querySelector('[data-studio-layer-row-action="opacity"]')?.className).toContain("/layerrow:hidden");
+    // 표시·잠금·메뉴는 좁아도 접지 않는다.
+    for (const action of ["visibility", "lock", "menu"]) {
+      expect(row.querySelector(`[data-studio-layer-row-action="${action}"]`)?.className).not.toContain("/layerrow:hidden");
+    }
+    const marker = () => screen.getByRole("treeitem").querySelector("[data-studio-layer-selection-marker]");
+    expect(marker()?.className).toContain("/layerrow:hidden");
+    rerender(<ul role="tree"><StudioLayerNavigatorItemRow {...rowProps({ mobileMultiSelect: true })} /></ul>);
+    expect(marker()?.className).not.toContain("/layerrow:hidden");
+  });
+
   it("uses the whole row as the drag image and styles the lifted and make-room states from data attributes", () => {
     const onItemDragStart = vi.fn();
     renderRow(rowProps({ dragEnabled: true, stableHandlers: rowHandlers({ onItemDragStart }) }));

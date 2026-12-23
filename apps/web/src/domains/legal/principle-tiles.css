@@ -1,0 +1,18 @@
+/* 원칙 열두 가지: 그림 타일을 누르면 그 자리에서 글이 펼쳐진다. */
+.principle-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.principle-tiles > li:has(details[open]) { grid-column: 1 / -1; }
+.principle-tile > summary { display: grid; gap: 0.5rem; cursor: pointer; list-style: none; border-radius: 0.5rem; }
+.principle-tile > summary::-webkit-details-marker { display: none; }
+.principle-tile > summary > span { min-block-size: 1.75rem; color: var(--color-fg); font-weight: 700; }
+.principle-tile > summary:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+.principle-tile[open] > summary { max-inline-size: 20rem; }
+.principle-tile__body { display: grid; gap: 0.5rem; max-inline-size: 65ch; padding-block: 0.75rem; color: var(--color-fg-2); line-height: 1.7; }
+.principle-tile__body > p { margin: 0; }

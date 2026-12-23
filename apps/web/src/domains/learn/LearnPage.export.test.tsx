@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LearnPage } from "./LearnPage";
 import { buildLearnCurriculumRoutesCsv, escapeLearnRoutesCsvCell } from "./learn-routes-csv";
 import * as clipboard from "@/shared/lib/copy-text";
+import { openMoreItem } from "./learn-scene-head.test-support";
 
 afterEach(() => {
   cleanup();
@@ -44,10 +45,12 @@ describe("LearnPage Curriculum CSV & Share", () => {
     expect(button.textContent).toContain("현재 학습 링크 복사");
   });
 
-  it("강의 도구가 넘긴 연결 주소에는 일반 링크 복사 단추를 표시하지 않는다", () => {
+  it("강의 도구가 넘긴 연결 주소에는 일반 링크 복사 단추를 표시하지 않는다", async () => {
     render(<MemoryRouter initialEntries={["/learn/lti/deep-linking"]}><LearnPage /></MemoryRouter>);
     expect(screen.queryByTestId("learn-copy-route-link")).toBeNull();
-    expect(screen.getByTestId("learn-export-curriculum-csv")).toBeTruthy();
+    await screen.findByRole("heading", { level: 1, name: "과제 연결" });
+    expect(openMoreItem("학습 목차 CSV")).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "주소 복사" })).toBeNull();
   });
 
   it("44px 이상의 학습 목차 CSV 다운로드 버튼과 링크 복사를 렌더링한다", () => {

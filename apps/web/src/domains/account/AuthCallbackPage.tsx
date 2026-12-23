@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, RotateCw } from "lucide-react";
+import { FileSpreadsheet, Loader2, RotateCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -10,6 +10,7 @@ import {
 
 import { completeOAuthLogin } from "@/domains/auth/public/session/auth-session-store";
 import { api, apiPath } from "@/platform/api";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { Container } from "@/shared/components/section";
 import { ToonStudioMark } from "@/shared/components/toonstudio-mark";
 import { useT } from "@/shared/lib/i18n";
@@ -231,8 +232,8 @@ export function AuthCallbackPage() {
         </div>
         <div className="mt-6 flex flex-col items-center gap-4">
           {phase === "working" && <Loader2 className="size-8 animate-spin text-accent" aria-hidden="true" />}
-          {phase === "done" && <CheckCircle2 className="size-8 text-good" aria-hidden="true" />}
-          {phase === "error" && <AlertCircle className="size-8 text-bad" aria-hidden="true" />}
+          {phase === "done" && <StatePicture art="stamp" />}
+          {phase === "error" && <StatePicture art="lost" />}
           <div role={phase === "error" ? "alert" : "status"}>
             <h1 className="text-sm font-medium text-fg">{t(messageKey)}</h1>
           </div>

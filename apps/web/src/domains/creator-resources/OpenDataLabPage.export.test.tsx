@@ -10,6 +10,7 @@ import {
   parseOpenDataAccessFilter,
 } from "./open-data-providers-csv";
 import { OpenDataLabPage } from "./OpenDataLabPage";
+import { lastToast, pickMore } from "./scene-test-helpers";
 
 const clipboardWrite = vi.fn(async (_text: string): Promise<void> => undefined);
 
@@ -82,12 +83,12 @@ describe("공개 데이터 창작실 연동 방식 필터 및 카탈로그 CSV",
     expect(container.querySelectorAll("article.research-source")).toHaveLength(8);
     expect(screen.getByTestId("open-data-location").textContent).toContain("access=keyless");
 
-    fireEvent.click(screen.getByRole("button", { name: "필터 링크 복사" }));
+    pickMore("필터 링크 복사");
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(clipboardWrite.mock.calls[0]![0]).toContain("access=keyless");
-    expect(screen.getByRole("button", { name: "필터 링크 복사됨" })).toBeTruthy();
+    await waitFor(() => expect(lastToast()).toEqual({ message: "필터 링크 복사됨", tone: "success" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "제공처 권리표 CSV 내보내기" }));
+    pickMore("제공처 권리표 CSV 내보내기");
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "toonstudio-open-data-providers.csv");
   });

@@ -1,7 +1,7 @@
 import { BookOpen, Coffee, PenLine, UsersRound, type LucideIcon } from "lucide-react";
 
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
-import type { MotionIllustrationName } from "@/shared/motion-assets";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import type {
   CommunityCafeJoinPolicy,
   CommunityCafeKind,
@@ -49,15 +49,15 @@ export const CAFE_ROLE_LABEL_KEYS: Readonly<Record<CommunityCafeRole, string>> =
 };
 
 /**
- * 카페 유형별 카드 커버 일러스트. CafesPage 카드와 CafeDetailPage 헤더 배너가 공유한다.
+ * 카페 유형을 글 없이 알아보게 하는 카드 그림.
  */
-export const CAFE_KIND_ILLUSTRATIONS: Readonly<Record<CommunityCafeKind, MotionIllustrationName>> = {
-  creator: "hero-silhouette",
-  work: "webtoon-panels",
-  genre: "layers",
-  project: "pen-tool",
-  study: "lightbulb",
-  social: "sparkles",
+export const CAFE_KIND_SCENES: Readonly<Record<CommunityCafeKind, SceneId>> = {
+  creator: "draw",
+  work: "wall",
+  genre: "motif",
+  project: "crew",
+  study: "lesson",
+  social: "bonfire",
 } as const;
 
 type CommunityScope = Exclude<FanCafeScopeFilter, "all">;

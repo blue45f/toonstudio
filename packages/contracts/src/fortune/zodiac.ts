@@ -17,18 +17,18 @@ export interface ZodiacSign {
 }
 
 const SIGNS: Record<string, ZodiacSign> = {
-  aries: { id: "aries", ko: "양자리", en: "Aries", glyph: "♈", element: "불", dateRange: "3.21~4.19", traits: ["열정", "도전", "리더십"], ruling: "화성" },
-  taurus: { id: "taurus", ko: "황소자리", en: "Taurus", glyph: "♉", element: "흙", dateRange: "4.20~5.20", traits: ["안정", "끈기", "심미안"], ruling: "금성" },
-  gemini: { id: "gemini", ko: "쌍둥이자리", en: "Gemini", glyph: "♊", element: "바람", dateRange: "5.21~6.21", traits: ["호기심", "재치", "소통"], ruling: "수성" },
-  cancer: { id: "cancer", ko: "게자리", en: "Cancer", glyph: "♋", element: "물", dateRange: "6.22~7.22", traits: ["다정", "보호본능", "감수성"], ruling: "달" },
-  leo: { id: "leo", ko: "사자자리", en: "Leo", glyph: "♌", element: "불", dateRange: "7.23~8.22", traits: ["자신감", "관대함", "표현력"], ruling: "태양" },
-  virgo: { id: "virgo", ko: "처녀자리", en: "Virgo", glyph: "♍", element: "흙", dateRange: "8.23~9.22", traits: ["분석력", "완벽주의", "실용"], ruling: "수성" },
-  libra: { id: "libra", ko: "천칭자리", en: "Libra", glyph: "♎", element: "바람", dateRange: "9.23~10.22", traits: ["균형", "조화", "심미"], ruling: "금성" },
-  scorpio: { id: "scorpio", ko: "전갈자리", en: "Scorpio", glyph: "♏", element: "물", dateRange: "10.23~11.22", traits: ["통찰", "집중", "열망"], ruling: "명왕성" },
-  sagittarius: { id: "sagittarius", ko: "사수자리", en: "Sagittarius", glyph: "♐", element: "불", dateRange: "11.23~12.24", traits: ["자유", "모험", "낙천"], ruling: "목성" },
-  capricorn: { id: "capricorn", ko: "염소자리", en: "Capricorn", glyph: "♑", element: "흙", dateRange: "12.25~1.19", traits: ["성실", "야망", "인내"], ruling: "토성" },
-  aquarius: { id: "aquarius", ko: "물병자리", en: "Aquarius", glyph: "♒", element: "바람", dateRange: "1.20~2.18", traits: ["독창", "개혁", "박애"], ruling: "천왕성" },
-  pisces: { id: "pisces", ko: "물고기자리", en: "Pisces", glyph: "♓", element: "물", dateRange: "2.19~3.20", traits: ["감성", "공감", "상상력"], ruling: "해왕성" },
+  aries: { id: "aries", ko: "양자리", en: "Aries", glyph: "♈\uFE0E", element: "불", dateRange: "3.21~4.19", traits: ["열정", "도전", "리더십"], ruling: "화성" },
+  taurus: { id: "taurus", ko: "황소자리", en: "Taurus", glyph: "♉\uFE0E", element: "흙", dateRange: "4.20~5.20", traits: ["안정", "끈기", "심미안"], ruling: "금성" },
+  gemini: { id: "gemini", ko: "쌍둥이자리", en: "Gemini", glyph: "♊\uFE0E", element: "바람", dateRange: "5.21~6.21", traits: ["호기심", "재치", "소통"], ruling: "수성" },
+  cancer: { id: "cancer", ko: "게자리", en: "Cancer", glyph: "♋\uFE0E", element: "물", dateRange: "6.22~7.22", traits: ["다정", "보호본능", "감수성"], ruling: "달" },
+  leo: { id: "leo", ko: "사자자리", en: "Leo", glyph: "♌\uFE0E", element: "불", dateRange: "7.23~8.22", traits: ["자신감", "관대함", "표현력"], ruling: "태양" },
+  virgo: { id: "virgo", ko: "처녀자리", en: "Virgo", glyph: "♍\uFE0E", element: "흙", dateRange: "8.23~9.22", traits: ["분석력", "완벽주의", "실용"], ruling: "수성" },
+  libra: { id: "libra", ko: "천칭자리", en: "Libra", glyph: "♎\uFE0E", element: "바람", dateRange: "9.23~10.22", traits: ["균형", "조화", "심미"], ruling: "금성" },
+  scorpio: { id: "scorpio", ko: "전갈자리", en: "Scorpio", glyph: "♏\uFE0E", element: "물", dateRange: "10.23~11.22", traits: ["통찰", "집중", "열망"], ruling: "명왕성" },
+  sagittarius: { id: "sagittarius", ko: "사수자리", en: "Sagittarius", glyph: "♐\uFE0E", element: "불", dateRange: "11.23~12.24", traits: ["자유", "모험", "낙천"], ruling: "목성" },
+  capricorn: { id: "capricorn", ko: "염소자리", en: "Capricorn", glyph: "♑\uFE0E", element: "흙", dateRange: "12.25~1.19", traits: ["성실", "야망", "인내"], ruling: "토성" },
+  aquarius: { id: "aquarius", ko: "물병자리", en: "Aquarius", glyph: "♒\uFE0E", element: "바람", dateRange: "1.20~2.18", traits: ["독창", "개혁", "박애"], ruling: "천왕성" },
+  pisces: { id: "pisces", ko: "물고기자리", en: "Pisces", glyph: "♓\uFE0E", element: "물", dateRange: "2.19~3.20", traits: ["감성", "공감", "상상력"], ruling: "해왕성" },
 };
 
 // (시작 md, id) — md = month*100 + day. 마지막은 연말 염소자리.

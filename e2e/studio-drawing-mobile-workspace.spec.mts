@@ -45,7 +45,9 @@ test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 �
     await expect(editor.getByRole("button", { name: label, exact: true }).filter({ visible: true }).first()).toBeVisible();
   }
   const redo = dock.getByRole("button", { name: "다시 하기", exact: true });
-  await expect(redo).toBeHidden();
+  // 되돌린 것이 없을 때도 자리를 지키고 흐리게만 보인다. 나타나며 옆 단추를 밀지 않는다.
+  await expect(redo).toBeVisible();
+  await expect(redo).toBeDisabled();
   const viewport = editor.locator("[data-studio-canvas-viewport]");
   await expect(viewport).toHaveAttribute("data-studio-canvas-input-state", "ready");
   const canvas = await viewport.boundingBox();
@@ -56,7 +58,7 @@ test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 �
   await page.mouse.up();
   const undo = dock.getByRole("button", { name: "되돌리기", exact: true });
   await undo.click();
-  await expect(redo).toBeVisible();
+  await expect(redo).toBeEnabled();
   const normal = await read();
   expect(normal.usable).toBeGreaterThanOrEqual(0.82);
   expect(normal.buttonCount).toBeGreaterThanOrEqual(10);
@@ -65,7 +67,7 @@ test("390px 원고는 44px 도구와 안전 여백을 지키며 도크 위에 �
   expect(normal.leftmost).toBeGreaterThanOrEqual(0);
   expect(normal.rightmost).toBeLessThanOrEqual(390);
   await redo.click();
-  await expect(redo).toBeHidden();
+  await expect(redo).toBeDisabled();
   await expect(undo).toBeEnabled();
   if (browserName === "chromium") {
     const cdp = await page.context().newCDPSession(page);
@@ -125,7 +127,7 @@ test("휴대폰·태블릿의 핵심 도구 6개는 확대와 안전 여백에�
         return controls.filter(({ element, rect }) => rect.width >= 44 && rect.height >= 44
           && rect.left >= 0 && rect.right <= innerWidth + 0.5 && rect.top >= 0 && rect.bottom <= innerHeight + 0.5
           && element.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2))).length;
-      })).toBe(6);
+      })).toBe(7);
       if (cdp) {
         await expect.poll(async () => coreActions.evaluate(node => Math.max(...[...node.querySelectorAll("button,summary,select")].map(e => e.getBoundingClientRect().bottom))))
           .toBeLessThanOrEqual(height - bottom + 0.5);

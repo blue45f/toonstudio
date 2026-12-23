@@ -12,8 +12,17 @@ function themeEnvelope() {
   });
 }
 
+async function openFold(page: Page, name: RegExp) {
+  const summary = page.locator("main summary").filter({ hasText: name });
+  await expect(summary).toBeVisible();
+  const details = summary.locator("..");
+  if (!await details.evaluate((element) => (element as HTMLDetailsElement).open)) await summary.click();
+  await expect(details).toHaveJSProperty("open", true);
+}
+
 async function openOperationsDetail(page: Page) {
   await expect(page.getByRole("heading", { name: "개요", exact: true })).toBeVisible();
+  await openFold(page, /^더 보기$/u);
   const summary = page.locator("summary").filter({ hasText: "운영 자세히 보기" });
   const details = summary.locator("..");
   await expect(summary).toBeVisible();
@@ -79,8 +88,11 @@ test("schedule workspace exposes predicted risk as a distinct operational filter
 
   await page.goto("/production/projects/sample-project/schedule", { waitUntil: "domcontentloaded" });
 
+  await openFold(page, /일정 작업실/u);
   await expect(page.getByRole("heading", { name: "일정·용량 작업실" })).toBeVisible();
   await expect(page.getByText("예측 위험", { exact: true }).first()).toBeVisible();
+  // 거르기는 "보기·거르기"를 펼쳐야 나온다.
+  await openFold(page, /보기·거르기/u);
   const filter = page.getByLabel("위험 필터");
   await expect(filter.locator('option[value="predicted"]')).toHaveText("예측 위험");
   await filter.selectOption("predicted");

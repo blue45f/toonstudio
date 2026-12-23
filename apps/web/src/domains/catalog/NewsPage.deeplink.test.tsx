@@ -66,17 +66,23 @@ describe("NewsPage 딥링크 쿼리 동기화 및 수록 작품 연결 필터", 
     // 단일 role="status" 계약 유지 확인
     expect(screen.getAllByRole("status")).toHaveLength(1);
 
-    const relatedToggle = screen.getByTestId("news-related-only-toggle");
-    expect(relatedToggle.className).toContain("min-h-11");
-    fireEvent.click(relatedToggle);
+    const openMore = () => fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    openMore();
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "작품 소식만" }));
 
     expect(list()).toHaveLength(1);
     expect(screen.getByTestId("news-location").textContent).toBe("/news?cat=adaptation&withWorks=1");
 
-    const copyBtn = screen.getByTestId("news-copy-filter-link");
-    expect(copyBtn.className).toContain("min-h-11");
-    fireEvent.click(copyBtn);
+    openMore();
+    fireEvent.click(screen.getByRole("menuitem", { name: "링크 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText.mock.calls[0]?.[0]).toContain("/news?cat=adaptation&withWorks=1");
+
+    // 메뉴에 숨은 거르기가 켜져 있으면 목록 위에 보이고, 그 자리에서 끌 수 있다.
+    const clear = screen.getByRole("button", { name: "작품 소식만 보기 끄기" });
+    expect(clear.className).toContain("min-h-11");
+    fireEvent.click(clear);
+    expect(list()).toHaveLength(2);
+    expect(screen.getByTestId("news-location").textContent).toBe("/news?cat=adaptation");
   });
 });

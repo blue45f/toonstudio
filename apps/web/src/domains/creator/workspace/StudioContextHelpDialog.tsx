@@ -121,7 +121,6 @@ function HomePanel({
   return (
     <div className="mx-auto w-full max-w-5xl space-y-8 px-5 py-6 sm:px-8 sm:py-8">
       <section className="relative grid overflow-hidden rounded-3xl border border-accent/20 bg-gradient-to-br from-accent/12 via-card to-card p-6 sm:p-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,.9fr)] lg:items-center lg:gap-8">
-        <div className="pointer-events-none absolute -right-16 -top-16 size-52 rounded-full bg-accent/10 blur-3xl" />
         <div className="relative max-w-2xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
             <HelpCircle className="size-3.5" aria-hidden="true" />

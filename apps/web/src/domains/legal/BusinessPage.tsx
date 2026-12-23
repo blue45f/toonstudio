@@ -1,7 +1,6 @@
 import {
   Building2,
   CalendarClock,
-  Check,
   CheckCircle2,
   Download,
   FileText,
@@ -9,6 +8,7 @@ import {
   Handshake,
   Link2,
   LockKeyhole,
+  Mail,
   Search,
   Send,
   Sparkles,
@@ -29,7 +29,7 @@ import {
   parseBusinessQueryParam,
 } from "./business-inquiry-csv";
 import { DocumentToneSurface } from "./document-tone-surface";
-import "./legal-story-hero.css";
+import { copyPageAddress } from "./copy-page-address";
 
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -110,7 +110,6 @@ export function BusinessPage() {
   const initialType = isBusinessInquiryType(requestedType) ? requestedType : "partnership";
   const [type, setType] = useState<BusinessInquiryType>(initialType);
   const [pathQuery, setPathQuery] = useState(() => parseBusinessQueryParam(searchParams.get("q")));
-  const [copiedLink, setCopiedLink] = useState(false);
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -171,14 +170,7 @@ export function BusinessPage() {
     params.set("type", type);
     if (pathQuery.trim()) params.set("q", pathQuery.trim());
     const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        setCopiedLink(true);
-      }
-    } catch {
-      setCopiedLink(false);
-    }
+    await copyPageAddress(shareUrl);
   };
 
   const handleExportCsv = () => {
@@ -226,15 +218,21 @@ export function BusinessPage() {
     }
   };
 
+  const more: MoreItem[] = [
+    { label: bi("일반 문의 경로 보기", "See general inquiry paths"), to: "/contact", icon: Mail },
+    { label: bi("문의 주소 복사", "Copy inquiry link"), icon: Link2, onSelect: () => void handleCopyInquiryLink() },
+    { label: bi("문의 경로 CSV", "Export paths CSV"), icon: Download, onSelect: handleExportCsv },
+  ];
+
   return (
     <DocumentToneSurface kind="explanation">
-      <Container size="wide" className="legal-story-hero-page py-8 sm:py-12 lg:py-16">
+      <Container size="wide" className="py-8 sm:py-12 lg:py-16">
         <SceneHead
-          scene="baton"
+          scene="press"
           title={bi("함께하기", "Partner")}
           titleId="business-title"
           action={{ label: bi("문의", "Inquire"), href: "#business-inquiry-form", icon: Send }}
-          more={[{ label: bi("일반 문의 경로 보기", "See general inquiry paths"), to: "/contact" }] satisfies MoreItem[]}
+          more={more}
           moreLabel={bi("더보기", "More")}
         />
 
@@ -249,40 +247,18 @@ export function BusinessPage() {
             </p>
           </div>
 
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/70 px-3.5 py-2.5">
-            <label className="relative flex min-w-[220px] flex-1 items-center">
-              <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
-              <input
-                type="search"
-                data-testid="business-path-search"
-                value={pathQuery}
-                onChange={(event) => updatePathQuery(event.target.value)}
-                placeholder={bi("문의 유형 검색 (IR, 제휴, IP, 스폰서십…)", "Filter inquiry types (IR, partnership, IP…)")}
-                aria-label={bi("문의 유형 검색", "Filter inquiry types")}
-                className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
-              />
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                data-testid="business-copy-link"
-                onClick={() => void handleCopyInquiryLink()}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-              >
-                {copiedLink ? <Check size={14} className="text-good" aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                {copiedLink ? bi("문의 주소 복사됨", "Link copied") : bi("문의 주소 복사", "Copy inquiry link")}
-              </button>
-              <button
-                type="button"
-                data-testid="business-export-csv"
-                onClick={handleExportCsv}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg"
-              >
-                <Download size={14} aria-hidden="true" />
-                {bi("문의 경로 CSV", "Export paths CSV")}
-              </button>
-            </div>
-          </div>
+          <label className="relative mb-4 flex items-center">
+            <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
+            <input
+              type="search"
+              data-testid="business-path-search"
+              value={pathQuery}
+              onChange={(event) => updatePathQuery(event.target.value)}
+              placeholder={bi("IR, 제휴, 스폰서십", "IR, partnership, IP")}
+              aria-label={bi("문의 유형 검색", "Filter inquiry types")}
+              className="min-h-11 w-full rounded-xl border border-line bg-panel pl-9 pr-3 text-sm text-fg outline-none transition-colors focus:border-accent"
+            />
+          </label>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {visibleInquiryTypes.map((item) => {

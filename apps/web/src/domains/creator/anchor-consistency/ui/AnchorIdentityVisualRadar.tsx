@@ -5,31 +5,29 @@ export function AnchorTurnaroundRadarSvg({
   driftGuard,
   frameCount,
   shotCount,
-  simScore,
   isKo,
 }: {
   readonly anglePreset: AnchorAnglePresetId;
   readonly driftGuard: AnchorDriftGuardId;
   readonly frameCount: number;
   readonly shotCount: number;
-  readonly simScore: string;
   readonly isKo: boolean;
 }) {
-  const simNum = Math.max(0, Math.min(1, Number(simScore) || 0.95));
-  const circumference = 2 * Math.PI * 22;
-  const dashOffset = circumference * (1 - simNum);
-
   const spokes =
     anglePreset === "front-side-back-4view"
       ? [0, 90, 180, 270]
       : anglePreset === "3quarter-expression-sheet"
         ? [-35, 0, 35, 65]
         : [-60, -20, 25, 75, 140];
+  // 고리는 실제로 넣은 각도만 센다. 아직 아무것도 없으면 빈 고리와 0이 보인다.
+  const covered = Math.min(frameCount, spokes.length);
+  const circumference = 2 * Math.PI * 22;
+  const dashOffset = circumference * (1 - covered / spokes.length);
 
   return (
     <div
       data-testid="anchor-turnaround-radar"
-      aria-label={isKo ? "360도 턴어라운드 커버리지 및 코사인 일관성 게이지" : "360 turnaround coverage and cosine consistency gauge"}
+      aria-label={isKo ? `필요한 각도 ${spokes.length}개 가운데 ${covered}개를 넣었어요` : `${covered} of ${spokes.length} angles added`}
       className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-card px-4 py-3"
     >
       <div className="flex items-center gap-4">
@@ -63,13 +61,13 @@ export function AnchorTurnaroundRadarSvg({
             r="22"
             stroke="var(--color-accent)"
             strokeWidth="4"
-            strokeLinecap="round"
+            strokeLinecap={covered > 0 ? "round" : "butt"}
             strokeDasharray={circumference}
             strokeDashoffset={dashOffset}
             transform="rotate(-90 102 30)"
           />
           <text x="102" y="33" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="currentColor">
-            {simScore}
+            {covered}/{spokes.length}
           </text>
         </svg>
 

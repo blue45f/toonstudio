@@ -15,7 +15,8 @@ function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>, id: string) {
   event.preventDefault();
   const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  target.querySelector<HTMLElement>("canvas, button")?.focus({ preventScroll: true });
+  // 종이(canvas)는 초점을 받지 못한다. 도구가 아직 없으면 칸 자체로 옮겨 다음 Tab 이 여기서 이어지게 한다.
+  (target.querySelector<HTMLElement>('button:not([tabindex="-1"])') ?? target).focus({ preventScroll: true });
 }
 
 function CutBody({ cut }: { readonly cut: HomeStoryCut }) {

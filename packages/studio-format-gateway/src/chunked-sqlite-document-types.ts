@@ -7,7 +7,9 @@
  * 가정인지 필드 설명에 적었다.
  */
 
+import type { ClipBrushPictures } from "./chunked-sqlite-brush-tips";
 import type { ClipBrushStyle } from "./chunked-sqlite-brush-types";
+import type { ClipLayerEffects } from "./chunked-sqlite-effect-types";
 import type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 import type { ClipTimelineTransform } from "./chunked-sqlite-keyframe";
 import type { ClipPreviewColor, ClipRgb } from "./chunked-sqlite-layer-color";
@@ -213,6 +215,11 @@ export interface ClipDocumentImportOptions {
    * 3.13절). 기본은 false(null).
    */
   readonly vectorBrushStyles?: boolean;
+  /**
+   * 참이면 `vectorBrushStyles`로 읽은 설정이 쓰는 끝 모양 묶음과 종이 질감을 그림까지 읽어 결과의 `brushPictures`에 싣는다(31차 개정, 설계 문서
+   * 3.19·3.20절). `decodePixels`가 false여도 읽고, 그림은 `maxDecodedBytes`에 든다. 기본은 false(null).
+   */
+  readonly vectorBrushPictures?: boolean;
   /**
    * 참이면 벡터 객체가 가리키는 채움 설정(채움 객체와 말풍선 안쪽의 `fillStyleId`)을 읽어 결과의 `fillStyles`에 싣는다(31차 개정, 설계 문서
    * 3.13절). 기본은 false(null).
@@ -432,9 +439,14 @@ export interface ClipLayer {
   readonly vector: ClipVectorContent | null;
   /**
    * `LayerEffectAttached`가 1인지(설계 문서 3.10절. S1 03과 스키마 목록: 레이어 효과가 켜짐). 테두리·톤 같은 효과는 적용하지 않으며
-   * (`clip-layer-effect-not-applied`) `pixels`는 효과 전 픽셀이다. 열이 없으면 false다.
+   * (`clip-layer-effect-not-applied`) `pixels`는 효과 전 픽셀이다. 테두리는 `chunked-sqlite-edge-paint.ts`로 그릴 수 있다. 열이 없으면 false다.
    */
   readonly effectsAttached: boolean;
+  /**
+   * 레이어 효과를 마스크로 자른 모양에 거는지(`Layer.EffectRangeType`이 0이 아님, 31차 개정, 설계 문서 3.11절). 아니면 자르기 전의 그림에 걸고 결과를
+   * 마스크로 자른다. 열이 없거나 비어 있으면 false다.
+   */
+  readonly masksBeforeEffects: boolean;
   /**
    * 레이어 효과 설정(`Layer.LayerEffectInfo`, 설계 문서 3.11절). `effectsAttached`가 true인 레이어만 읽는다. 설정이 없거나
    * (`clip-layer-effect-info-missing`) 읽을 수 없거나(`clip-layer-effect-info-invalid`·`clip-layer-effect-info-too-large`·
@@ -458,76 +470,6 @@ export interface ClipLayer {
    * `material.original`이 있다. 다른 종류의 레이어거나 읽지 못했으면(`clip-layer-material-*` 진단) null이다.
    */
   readonly material: ClipLayerMaterial | null;
-}
-
-/**
- * 레이어 효과의 종류(설계 문서 3.11절): `edge` 테두리, `water-edge` 수채 경계(둘 다 `EffectEdge`의 테두리 효과이고 `EffectWaterEdge` 절의 종류
- * 칸이 1이면 수채 경계다), `tone` 톤(`EffectTone`), `texture-map` 텍스처(`EffectTextureMap`), `line` 선 추출(`EffectLine`).
- */
-export type ClipLayerEffectKind = "edge" | "tone" | "texture-map" | "water-edge" | "line";
-
-/** `Layer.LayerEffectInfo`를 푼 결과(설계 문서 3.11절). 효과는 적용하지 않는다. */
-export interface ClipLayerEffects {
-  /** 머리의 판(0~2). */
-  readonly version: number;
-  /** 켜진 효과(절 순서. 테두리 효과는 종류에 따라 `edge`나 `water-edge` 하나다). */
-  readonly enabled: readonly ClipLayerEffectKind[];
-  /** 테두리 효과의 켜짐·굵기(원본 값)·색(8비트). 절이 없으면 null이다. */
-  readonly edge: {
-    readonly enabled: boolean;
-    readonly width: number;
-    readonly color: { readonly r: number; readonly g: number; readonly b: number };
-  } | null;
-  /**
-   * 톤 효과의 설정(12차 개정). 절이 없으면 null. 칸의 뜻은 제3자 명세 S1의 검증 기록 V6 6장이고 자리와 형은 R1의 읽기 함수와 같다. 싣지 않는 칸의
-   * CSP 이름(19차 개정): +32 `ToneLineAdjust`, +36 늘 0, +44 `ToneNoiseSize`, +48 `ToneNoiseDW`, 판 1의 `ToneOffset`, 판 2의 `ToneUserOffset`.
-   */
-  readonly tone: {
-    readonly enabled: boolean;
-    /** 선 수의 기준 해상도(dpi). S1이 본 작품 87개에서는 모두 캔버스 해상도와 같았다. */
-    readonly resolution: number;
-    /** 망점 모양: 1 원, 2 사각, 4 선(S1. 그 밖의 번호는 뜻을 모른다). */
-    readonly dotShape: number;
-    /** 농도 방식: 0 이미지에서, 2 고정(S1). */
-    readonly densitySource: number;
-    /** 고정 농도(%). */
-    readonly fixedDensity: number;
-    /** 선 수(선/인치). */
-    readonly frequency: number;
-    /** 각도(도). */
-    readonly angle: number;
-    /** 레이어 불투명도를 톤 농도에 반영하는지(`EffectApplyOpacity`, 16차 개정). 절이 없으면 null. */
-    readonly reflectLayerOpacity: boolean | null;
-    /**
-     * 톤의 포스터화(`EffectTonePosterize`, 16차 개정): 켜짐과 (밝기 문턱 0~255, 농도 %) 쌍. CSP는 이 쌍으로 256칸 농도 조회표를 만든다(R1). 절이
-     * 없거나 쌍의 수가 절 길이와 맞지 않으면(CSP는 이때 기본값을 쓴다) null.
-     */
-    readonly posterize: { readonly enabled: boolean; readonly levels: readonly { readonly threshold: number; readonly density: number }[] } | null;
-  } | null;
-  /** 텍스처 효과(`EffectTextureMap`, UI의 "Overlay texture", 16차 개정. 19차 개정에서 칸 이름을 바로잡았다). 절이 없으면 null. */
-  readonly textureMap: {
-    readonly enabled: boolean;
-    /** 강도(CSP `TextureMapEffectRate`, UI의 "Strength". R0: 30). 절이 짧으면 null. */
-    readonly effectRate: number | null;
-    /** 평균 농도(CSP `TextureMapAverageDensity`, 8비트. 파일은 32비트로 펼친 값을 저장한다. R0: 128). 절이 짧으면 null. */
-    readonly averageDensity: number | null;
-  } | null;
-  /**
-   * 테두리 효과의 종류와 수채 경계 설정(`EffectWaterEdge`, 16차 개정). 칸 이름은 CSP의 접근 함수 이름(CSP 내부 함수·`AlphaPower`·
-   * `ValuePower`·`BlurPower`·`Style`·`Strength`·`Vividness`, 19차 개정)과 맞는다. 절이 40바이트보다 짧거나 없으면 null.
-   */
-  readonly waterEdge: {
-    /** 테두리 효과의 종류(CSP `EdgeType`): 1 수채 경계, 그 밖(R0는 0)은 테두리. 효과가 켜졌는지는 `edge.enabled`다(19차 개정). */
-    readonly edgeType: number;
-    readonly radius: number;
-    readonly opacity: number;
-    readonly darkness: number;
-    readonly blurWidth: number;
-    /** 새 판에만 있는 칸(R0의 40바이트 절에는 없다). 없으면 null(CSP는 스타일 0, 강도 100, 선명도 50으로 읽는다). */
-    readonly style: number | null;
-    readonly strength: number | null;
-    readonly vividness: number | null;
-  } | null;
 }
 
 /**
@@ -569,7 +511,7 @@ export interface ClipAdjustment {
 /** 레벨 보정 기록 하나. 값은 16비트(0~65535)이고 8비트 값을 두 번 쓴 꼴로 저장된다(R0: 0x6363 = 99). */
 export interface ClipLevelsChannel {
   readonly inputBlack: number;
-  /** 감마점(기본 0x7FFF). */
+  /** 감마점(기본 0x7FFF). 감마 값이 아니라 결과가 한가운데가 되는 입력의 자리다. */
   readonly gamma: number;
   readonly inputWhite: number;
   readonly outputBlack: number;
@@ -701,6 +643,7 @@ export type {
   ClipBrushValueColumn,
 } from "./chunked-sqlite-brush-types";
 // 채움 설정 타입은 `chunked-sqlite-fill-style.ts`에 있다(31차 개정).
+export type { ClipLayerEffectKind, ClipLayerEffects } from "./chunked-sqlite-effect-types";
 export type { ClipFillStyle } from "./chunked-sqlite-fill-style";
 // 타임라인 타입은 `chunked-sqlite-timeline.ts`와 `chunked-sqlite-motion.ts`에 있다(31차 개정).
 export type { ClipTimeline, ClipTimelineItem } from "./chunked-sqlite-timeline";
@@ -771,6 +714,11 @@ export interface ClipDocumentImportResult {
    * 열은 늘 다 차 있고(없는 열과 NULL 칸은 CSP의 기본값), 이중 브러시의 둘째 설정은 `dualStyle`에 딸려 온다(29차 개정).
    */
   readonly brushStyles: ReadonlyMap<number, ClipBrushStyle> | null;
+  /**
+   * `brushStyles`가 쓰는 끝 모양 묶음과 종이 질감(31차 개정). 가져오기의 `vectorBrushPictures`와 `vectorBrushStyles`가 모두 참일 때만 만들고 아니면
+   * null이다. 사슬에 없는 것은 없다(`clip-tip-style-unresolved`, `clip-tip-texture-unresolved`).
+   */
+  readonly brushPictures: ClipBrushPictures | null;
   /**
    * 벡터 객체가 가리키는 채움 설정(`FillStyle.MainId` → 설정, 31차 개정). 가져오기의 `vectorFillStyles`가 참일 때만 만들고 아니면 null이다. 브러시
    * 설정처럼 관리자 사슬에 든 설정만 싣고(찾지 못한 번호는 `clip-fill-style-unresolved`), 없는 열과 NULL 칸은 CSP의 기본값이다. CSP는 설정을 찾지

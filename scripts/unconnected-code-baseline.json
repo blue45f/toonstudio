@@ -337,7 +337,6 @@
     "test-only-module:apps/web/src/domains/legal/technology/engineering-map.fixtures.ts",
     "test-only-module:apps/web/src/domains/legal/technology/interactive-showcase/index.ts",
     "test-only-module:apps/web/src/domains/market/public/market-preview.ts",
-    "test-only-module:apps/web/src/domains/marketing/CreatorArtworkStudy.tsx",
     "test-only-module:apps/web/src/domains/marketing/CreatorHomeNavigation.tsx",
     "test-only-module:apps/web/src/domains/marketing/CreatorReferenceSearch.tsx",
     "test-only-module:apps/web/src/domains/marketing/CreatorWorkflowPicker.tsx",

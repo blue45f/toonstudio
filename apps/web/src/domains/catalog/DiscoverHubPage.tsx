@@ -6,7 +6,7 @@ import "./discover-cover-reel.css";
 import {
   CalendarDays, Compass, NotebookPen, PenLine, Search, SlidersHorizontal, TrendingUp, X,
 } from "lucide-react";
-import { Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -16,30 +16,26 @@ import {
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierFoldedPageGuide } from "@/shared/components/AtelierFoldedPageGuide";
 import { PageEntrance } from "@/shared/components/page-entrance/PageEntrance";
-import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
 import { catalogDiscoveryHref } from "@/shared/lib/catalog-discovery-state";
-import { genreBorder, genreColor, genreTint } from "@/shared/lib/genre-color";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { takePublicOpening } from "@/shared/lib/public-opening";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { GENRES } from "@/shared/lib/taxonomy";
-import Link from "@/shared/navigation/router-link";
 import { useApiResource } from "@/platform/use-api-resource";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { DiscoverBelowFold } from "./DiscoverBelowFold";
 import { DiscoverCoverReel } from "./DiscoverCoverReel";
+import { GenrePictures } from "./GenrePictures";
 import { DiscoverQuickMatches } from "./DiscoverQuickMatches";
 import { NightMailExcerpt } from "./NightMailExcerpt";
 import { DISCOVER_HOME_SNAPSHOT_URL, webtoonDiscoverSnapshot, type DiscoverHomeSnapshot } from "./discover-home";
 import { collectDiscoverLocalMatches } from "./local-catalog-fallback";
 
 /** 장르 조각 수 — 나머지는 "전체"(탐색)로 이어진다. */
-const QUICK_GENRE_COUNT = 7;
-/** 장르마다 다른 모양을 돌려 쓴다. 색만으로 가르지 않는다. */
-const GENRE_SHAPES = ["pill", "tab", "notch", "square"] as const;
 const DISCOVER_HERO = ATELIER_ECOSYSTEM_PAGE_HEROES_24["discover-hub"];
 const DISCOVER_AUDIO_GUIDE =
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4.find((item) => item.id === "guide-discover-ranking-cuts")
@@ -150,8 +146,15 @@ export function DiscoverHubPage() {
     <PageEntrance variant="rise">
     <Container size="wide" className="discover-hub-page min-w-0 py-3 sm:py-5 lg:py-6">
       <div className="discover-hub-hero" data-searching={localMatches ? "true" : undefined}>
-        <header className="discover-hub-header discover-hub-bar" aria-labelledby="discover-title">
-          <h1 id="discover-title" className="discover-hub-title">{bt("작품 찾기", "Discover")}</h1>
+        <SceneHead
+          scene="lantern"
+          size="strip"
+          title={bt("작품 찾기", "Discover")}
+          titleId="discover-title"
+          className="discover-hub-bar"
+          moreLabel={bt("더보기", "More")}
+          more={moreItems}
+        >
           <form onSubmit={submit} role="search" className="discover-hub-search-form">
             <label className="discover-hub-search-field">
               <span className="sr-only">{searchLabel}</span>
@@ -185,49 +188,25 @@ export function DiscoverHubPage() {
                   className="discover-hub-search-clear">
                   <X size={15} aria-hidden="true" />
                 </button>
-              ) : null}
+              ) : <Search size={18} aria-hidden="true" className="shrink-0 text-fg-3" />}
             </label>
-            <button type="submit" aria-label={bt("작품 검색", "Search stories")} title={bt("검색", "Search")}
+            {query ? <button type="submit" aria-label={bt("작품 검색", "Search stories")} title={bt("검색", "Search")}
               className="discover-hub-submit">
               <Search size={20} strokeWidth={2} aria-hidden="true" />
-            </button>
+            </button> : null}
           </form>
-          <MoreMenu label={bt("더보기", "More")} items={moreItems} />
-        </header>
+        </SceneHead>
 
         {localMatches ? null : (
           <>
             <DiscoverCoverReel snapshot={webtoonSnapshot} loading={home.loading} />
-            <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")} className="discover-hub-genre-row">
-              <ul className="discover-hub-quick-genres">
-                {GENRES.slice(0, QUICK_GENRE_COUNT).map((genre, index) => {
-                  const pigment = genreColor(genre, 0.72);
-                  const border = genreBorder(genre, 0.45);
-                  return (
-                    <li key={genre} className="discover-hub-quick-genre">
-                      <Link
-                        href={`/explore?genre=${encodeURIComponent(genre)}`}
-                        data-shape={GENRE_SHAPES[index % GENRE_SHAPES.length]}
-                        style={{
-                          "--genre-pigment": pigment,
-                          backgroundColor: genreTint(genre, 0.18),
-                          borderColor: border,
-                        } as CSSProperties}
-                        className="discover-hub-genre"
-                      >
-                        <span aria-hidden="true" className="discover-hub-genre__mark" />
-                        {genre}
-                      </Link>
-                    </li>
-                  );
-                })}
-                <li className="shrink-0">
-                  <Link href="/explore" className="discover-hub-genre" data-shape="all">
-                    <Compass size={15} aria-hidden="true" />
-                    {bt("전체", "All")}
-                  </Link>
-                </li>
-              </ul>
+            <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")} className="mt-4">
+              <GenrePictures
+                genres={GENRES}
+                label={bt("장르", "Genres")}
+                to={(genre) => `/explore?genre=${encodeURIComponent(genre)}`}
+                lead={4}
+              />
             </nav>
             {hasHistory ? (
               <Suspense fallback={null}>

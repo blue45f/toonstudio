@@ -387,9 +387,9 @@
       "kind": "app-route",
       "id": "catalog-tech-infrastructure",
       "pattern": "/tech/infrastructure",
-      "element": "<StudioInfraArchitecturePage />",
+      "element": "<EngineeringInfrastructureBlueprintPage />",
       "tags": [
-        "StudioInfraArchitecturePage"
+        "EngineeringInfrastructureBlueprintPage"
       ],
       "redirectTargets": [],
       "routeKind": "page-registration",
@@ -404,9 +404,9 @@
       "kind": "app-route",
       "id": "catalog-docs-infrastructure",
       "pattern": "/docs/infrastructure",
-      "element": "<StudioInfraArchitecturePage />",
+      "element": "<EngineeringInfrastructureBlueprintPage />",
       "tags": [
-        "StudioInfraArchitecturePage"
+        "EngineeringInfrastructureBlueprintPage"
       ],
       "redirectTargets": [],
       "routeKind": "page-registration",

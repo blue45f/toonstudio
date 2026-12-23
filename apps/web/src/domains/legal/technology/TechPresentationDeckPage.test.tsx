@@ -12,6 +12,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { openMoreItem } from "./engineering-page-test-helpers";
 import { TechPresentationDeckPage } from "./TechPresentationDeckPage";
 import { TECH_PRESENTATION_DECK_SLIDES } from "./tech-presentation-deck-data";
 
@@ -126,7 +127,7 @@ describe("TechPresentationDeckPage 상호작용 및 발표 제어", () => {
     fireEvent.click(screen.getByRole("button", { name: /발표자 노트|Speaker notes/u }));
     expect(screen.queryByTestId("tech-ppt-speaker-notes")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /인쇄 · PDF|Print · PDF/u }));
+    fireEvent.click(openMoreItem(/인쇄·PDF|Print · PDF/u));
     expect(printSpy).toHaveBeenCalledTimes(1);
 
     const printDeck = document.querySelector("[data-tech-ppt-print-deck]");

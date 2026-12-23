@@ -61,7 +61,12 @@ describe("pricing page", () => {
     renderPricing();
     const compare = document.querySelector("details#compare") as HTMLDetailsElement;
     expect(compare.open).toBe(false);
-    expect(within(compare).getByRole("heading", { name: "정식 요금 (사업계획서 기준)" })).toBeTruthy();
+    // 베타 등급 이름표 곁의 연결이 접힌 묶음을 펴고 정식 요금으로 데려간다.
+    const regular = screen.getByRole("link", { name: "정식 요금 보기" });
+    expect(compare.querySelector(regular.getAttribute("href") ?? "")).not.toBeNull();
+    fireEvent.click(regular);
+    expect(compare.open).toBe(true);
+    expect(within(compare).getByRole("heading", { name: "정식 요금 (2027년 6월 예정)" })).toBeTruthy();
     const text = compare.textContent ?? "";
     for (const price of ["9,900원/월", "29,000원/월", "79,000원/월", "990,000원/월"]) expect(text).toContain(price);
     expect(text).toContain("요금제가 아니에요");

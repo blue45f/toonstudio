@@ -12,7 +12,7 @@ afterEach(cleanup);
 function renderPage(art?: { kind: "publish"; caption: string }) {
   return render(
     <MemoryRouter initialEntries={["/publish"]}>
-      <IntegrationPage eyebrow="배포" title="게시 센터" description="설명" art={art}>
+      <IntegrationPage scene="press" title="게시 센터" description="설명" art={art}>
         <p>본문</p>
       </IntegrationPage>
     </MemoryRouter>,
@@ -20,13 +20,13 @@ function renderPage(art?: { kind: "publish"; caption: string }) {
 }
 
 describe("IntegrationPage 헤더 아트 슬롯", () => {
-  it("art를 넘긴 페이지는 헤더에 콘셉트 아트와 캡션을 렌더한다", () => {
+  it("art를 넘긴 페이지는 소개 칸에 콘셉트 아트와 캡션을 렌더한다", () => {
     const { container } = renderPage({
       kind: "publish",
       caption: "게시 센터 연동 아틀리에 일러스트",
     });
     const figure = screen.getByRole("figure");
-    expect(container.querySelector("header figure")).toBe(figure);
+    expect(container.querySelectorAll("figure")).toHaveLength(1);
     expect(within(figure).getByText("게시 센터 연동 아틀리에 일러스트").tagName).toBe("FIGCAPTION");
     const art = within(figure).getByRole("img", { name: /\S/u });
     expect(art.closest("[data-visual-purpose]")?.getAttribute("data-visual-purpose")).toBe("publish");

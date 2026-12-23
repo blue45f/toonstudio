@@ -26,7 +26,7 @@ describe("제작 레시피 라우트 요소(LearnRecipesRoute)", () => {
 
     // 로딩 중에는 라우트 경계의 폴백만 보이고, 끝나면 셸과 화면이 같은 순간에 붙는다.
     expect(
-      await screen.findByRole("heading", { level: 1, name: "웹툰 제작 레시피" }, { timeout: LAZY_LOAD_TIMEOUT_MS }),
+      await screen.findByRole("heading", { level: 1, name: "연출 실습" }, { timeout: LAZY_LOAD_TIMEOUT_MS }),
     ).toBeTruthy();
     const navigation = screen.getAllByRole("navigation", { name: "배우기 영역" });
     expect(navigation).toHaveLength(1);

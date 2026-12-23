@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Download, Link2, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Command, Download, Link2, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Navigate, useLocation, useParams, useSearchParams } from "react-router-dom";
 
@@ -20,13 +20,18 @@ import {
 } from "@/shared/components/site-navigation";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { searchSiteMenu, supplementalMenuDestinations } from "@/shared/components/site-menu-search";
-import { OpenSearchButton } from "@/shared/components/open-search-button";
+import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import type { SceneId } from "@/shared/components/scene/scene-media";
 import { SpectrumNavIcon } from "@/shared/components/icons/SpectrumNavIcon";
-import { SitePurposeGraphic } from "@/shared/components/SiteMenuDestinations";
 import { useI18n } from "@/shared/lib/i18n";
+import { useUi } from "@/shared/lib/ui-store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+import "./legal-scene.css";
 import "./sitemap-menu.css";
 
 const DIRECTORY_QUERY_KEYS = new Set([
@@ -41,21 +46,32 @@ function useLegacyDirectoryTarget(): string | null {
   return hasFilter || hash.startsWith("#sitemap-") ? `/sitemap/all${search}${hash}` : null;
 }
 
-function MenuDestination({
-  item,
-  tone = "domain",
-}: {
-  readonly item: SiteNavigationItem;
-  readonly tone?: "domain" | "on-accent";
-}) {
+function MenuDestination({ item, compact = false }: { readonly item: SiteNavigationItem; readonly compact?: boolean }) {
   const locale = useI18n((state) => state.lang);
   const Icon = item.icon;
-  return <Link href={item.href} aria-label={siteNavigationText(item.label, locale)} className="sitemap-menu-destination">
-    <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={20} strokeWidth={1.7} badge tone={tone} />
-    <span><strong>{siteNavigationText(item.label, locale)}</strong><small>{siteNavigationText(item.description, locale)}</small></span>
-    <ChevronRight size={18} aria-hidden="true" />
+  const description = siteNavigationText(item.description, locale);
+  return <Link
+    href={item.href}
+    aria-label={siteNavigationText(item.label, locale)}
+    aria-description={description}
+    title={compact ? description : undefined}
+    className="sitemap-menu-destination"
+  >
+    <SpectrumNavIcon id={item.id} href={item.href} fallbackIcon={Icon} size={20} strokeWidth={1.7} badge tone="domain" />
+    <span><strong>{siteNavigationText(item.label, locale)}</strong>{compact ? null : <small>{description}</small>}</span>
   </Link>;
 }
+
+/** 목적마다 한 장면. 그림 아래에는 짧은 이름만 둔다. */
+const SECTION_LOOK: Readonly<Record<string, { readonly scene: SceneId; readonly ko: string; readonly en: string }>> = {
+  create: { scene: "desk", ko: "그리기", en: "Draw" },
+  stage3d: { scene: "engine", ko: "3D", en: "3D" },
+  publish: { scene: "harbor", ko: "연재·팀", en: "Publish" },
+  grow: { scene: "lesson", ko: "소재·배움", en: "Learn" },
+  discover: { scene: "gallery", ko: "작품", en: "Works" },
+  connect: { scene: "together", ko: "커뮤니티", en: "Community" },
+  personal: { scene: "key", ko: "내 공간", en: "My space" },
+};
 
 const PERSONAL_SECTION_GROUP: SiteNavigationGroup = {
   id: "personal",
@@ -85,6 +101,7 @@ export function SitemapPage() {
   const bt = useBilingual("SitemapPage");
   const locale = useI18n((state) => state.lang);
   const langKey = siteNavigationLocale(locale);
+  const openCommandPalette = useUi((state) => state.openCommandPalette);
   const ime = usePaletteImeGuard();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = parseSitemapHubQueryParam(searchParams.get("q"));
@@ -175,14 +192,25 @@ export function SitemapPage() {
 
   if (legacyTarget) return <Navigate to={legacyTarget} replace />;
 
-  return <div className="sitemap-menu-page" data-sitemap-view="hub">
-    <header className="sitemap-menu-header">
-      <h1>{bt("무엇을 하고 싶으세요?", "What would you like to do?")}</h1>
-      <p>{bt("기능 이름이나 초성으로 찾아 바로 열어요.", "Find any feature by name or keyword and open it.")}</p>
-    </header>
+  const more: MoreItem[] = [
+    { label: siteNavigationText(SITE_NAVIGATION_ITEMS.studio.label, locale), to: SITE_NAVIGATION_ITEMS.studio.href, icon: SITE_NAVIGATION_ITEMS.studio.icon },
+    { label: bt("작품·명령 검색", "Search works and commands"), icon: Command, onSelect: openCommandPalette },
+    { label: copyState === "copied" ? bt("주소 복사됨", "Link copied") : bt("메뉴 필터 주소 복사", "Copy menu link"), icon: copyState === "copied" ? Check : Link2, onSelect: () => void handleCopyHubLink() },
+    { label: bt("목적별 메뉴 CSV", "Export menu CSV"), icon: Download, onSelect: handleExportHubCsv },
+  ];
+
+  return <div className="legal-scene" data-sitemap-view="hub">
+    <SceneHead
+      scene="islandmap"
+      size="strip"
+      title={bt("무엇을 할까요?", "What next?")}
+      action={{ label: siteNavigationText(SITE_NAVIGATION_ITEMS.make.label, locale), to: SITE_NAVIGATION_ITEMS.make.href, icon: SITE_NAVIGATION_ITEMS.make.icon }}
+      more={more}
+      moreLabel={bt("더보기", "More")}
+    />
     <div className="sitemap-lookup">
-      <label className="sitemap-field">
-        <Search size={22} aria-hidden="true" />
+      <label className="legal-scene__search">
+        <Search size={18} aria-hidden="true" />
         <input
           type="search"
           value={searchQuery}
@@ -196,7 +224,7 @@ export function SitemapPage() {
           }}
           data-testid="sitemap-inline-search"
           aria-label={bt("기능 찾기", "Find a feature")}
-          placeholder={bt("말풍선, ㅁㅍㅅ, 콘티 쓰기", "Speech bubble, storyboard, import")}
+          placeholder={bt("말풍선, ㅁㅍㅅ", "Speech bubble")}
         />
       </label>
       <select
@@ -210,67 +238,48 @@ export function SitemapPage() {
           <option key={group.id} value={group.id}>{siteNavigationText(group.label, locale)}</option>
         ))}
       </select>
-      <OpenSearchButton className="sitemap-menu-search min-h-11">
-        <span>{bt("작품·명령 검색", "Search works and commands")}</span>
-        <kbd aria-hidden="true">⌘ K</kbd>
-      </OpenSearchButton>
     </div>
+    {copyState === "failed" ? <p role="alert">{bt("주소창의 링크를 복사해 주세요.", "Copy the link from your address bar.")}</p> : null}
 
     {filtering ? <div className="sitemap-results-summary">
       <p role="status">{bt("검색 결과", "Results")} · {filteredGroups.reduce((sum, entry) => sum + entry.cards.length, 0)}</p>
       <button type="button" onClick={resetHubFilters}>{bt("필터 초기화", "Reset filter")}</button>
     </div> : (
-      <nav className="sitemap-menu-start" aria-label={bt("바로 시작", "Quick start")}>
-        <MenuDestination item={SITE_NAVIGATION_ITEMS.make} tone="on-accent" />
-        <MenuDestination item={SITE_NAVIGATION_ITEMS.studio} />
+      <nav aria-label={bt("목적별 메뉴", "Menus by purpose")}>
+        <PictureGrid min="9rem">
+          {SITE_NAVIGATION_GROUPS.map((group) => {
+            const look = SECTION_LOOK[group.id];
+            const name = siteNavigationText(group.label, locale);
+            return <PictureTile key={group.id} to={`/sitemap/${group.id}`} scene={look?.scene ?? "door"} ratio="wide" label={look ? bt(look.ko, look.en) : name} description={name} />;
+          })}
+        </PictureGrid>
       </nav>
     )}
 
-    <div className="sitemap-layout" data-filtering={filtering || undefined}>
-      <nav hidden={filtering} className="sitemap-menu-sections" aria-label={bt("목적별 메뉴", "Menus by purpose")}>
-        {SITE_NAVIGATION_GROUPS.map((group, index) => (
-          <Link key={group.id} href={`/sitemap/${group.id}`} className="sitemap-menu-section">
-            <span aria-hidden="true" className="sitemap-index">{String(index + 1).padStart(2, "0")}</span>
-            <span>{siteNavigationText(group.label, locale)}</span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </Link>
-        ))}
-      </nav>
-      <section aria-label={bt("목적별 기능 목록", "Features by purpose")} data-testid="sitemap-zero-click-directory">
-        {filteredGroups.length ? filteredGroups.map(({ group, cards, index }) => (
-          <article key={group.id} className="sitemap-entry-group">
-            <div className="sitemap-entry-title">
-              <span aria-hidden="true" className="sitemap-index">{String(index + 1).padStart(2, "0")}</span>
-              <h2>{siteNavigationText(group.label, locale)}</h2>
-              <SitePurposeGraphic group={group} />
-            </div>
-            <ul className="sitemap-entry-list">
-              {cards.map((item) => <li key={item.id}><MenuDestination item={item} /></li>)}
-            </ul>
-          </article>
-        )) : <div className="sitemap-empty">
-          <p>{bt("일치하는 기능이 없어요. 검색어를 지우거나 전체 기능 목록에서 찾아보세요.", "No features match. Clear the query or look in the full feature list.")}</p>
-        </div>}
-      </section>
-    </div>
-
-    {!filtering && <nav className="sitemap-menu-utilities" aria-label={bt("내 공간과 도움말", "My Space and help")}>
-      {SITE_UTILITY_NAVIGATION.map((item) => <Link key={item.id} href={item.href}>{siteNavigationText(item.label, locale)}</Link>)}
-    </nav>}
-    <div className="sitemap-actions">
-      <Link href="/sitemap/all" className="sitemap-menu-directory">
-        <span>{bt("전체 기능 목록 보기", "Browse every feature")}</span><ArrowRight size={17} aria-hidden="true" />
-      </Link>
-      <button type="button" className="min-h-11" data-testid="sitemap-hub-copy-link" onClick={() => void handleCopyHubLink()}>
-        {copyState === "copied" ? <Check size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
-        {copyState === "copied" ? bt("주소 복사됨", "Link copied") : bt("메뉴 필터 주소 복사", "Copy menu link")}
-      </button>
-      <button type="button" className="min-h-11" data-testid="sitemap-hub-export-csv" onClick={handleExportHubCsv}>
-        <Download size={16} aria-hidden="true" />
-        {bt("목적별 메뉴 CSV", "Export menu CSV")}
-      </button>
-    </div>
-    {copyState === "failed" ? <p role="alert">{bt("주소창의 링크를 복사해 주세요.", "Copy the link from your address bar.")}</p> : null}
+    <section className="legal-scene__folds" aria-label={bt("목적별 기능 목록", "Features by purpose")} data-testid="sitemap-zero-click-directory">
+      {filteredGroups.length ? filteredGroups.map(({ group, cards }) => (
+        <details key={`${group.id}-${filtering}`} className="legal-fold" open={filtering || undefined}>
+          <summary>
+            <h2 className="text-base font-bold">{siteNavigationText(group.label, locale)}</h2>
+            <span className="legal-fold__count">{cards.length}</span>
+          </summary>
+          <ul className="sitemap-entry-list">
+            {cards.map((item) => <li key={item.id}><MenuDestination item={item} /></li>)}
+          </ul>
+        </details>
+      )) : <div className="sitemap-empty">
+        <p>{bt("일치하는 기능이 없어요. 검색어를 지우거나 전체 기능 목록에서 찾아보세요.", "No features match. Clear the query or look in the full feature list.")}</p>
+      </div>}
+      {!filtering && <details className="legal-fold">
+        <summary>{siteNavigationText(PERSONAL_SECTION_GROUP.label, locale)}<span className="legal-fold__count">{SITE_UTILITY_NAVIGATION.length}</span></summary>
+        <nav className="sitemap-menu-utilities" aria-label={bt("내 공간과 도움말", "My Space and help")}>
+          {SITE_UTILITY_NAVIGATION.map((item) => <Link key={item.id} href={item.href}>{siteNavigationText(item.label, locale)}</Link>)}
+        </nav>
+      </details>}
+    </section>
+    <Link href="/sitemap/all" className="sitemap-menu-directory">
+      <span>{bt("전체 기능 목록 보기", "Browse every feature")}</span><ArrowRight size={17} aria-hidden="true" />
+    </Link>
   </div>;
 }
 
@@ -279,19 +288,23 @@ export function SitemapSectionPage() {
   const bt = useBilingual("SitemapPage");
   const locale = useI18n((state) => state.lang);
   const { group, extra } = resolveSitemapSection(section);
+  const description = group ? siteNavigationText(group.description, locale) : null;
 
-  return <div className="sitemap-menu-page" data-sitemap-view="section">
-    <Link href="/sitemap" className="sitemap-menu-back"><ArrowLeft size={18} aria-hidden="true" />{bt("전체 메뉴", "All menus")}</Link>
-    <header className="sitemap-menu-header">
-      <h1>{group ? siteNavigationText(group.label, locale) : bt("메뉴를 찾을 수 없어요", "Menu not found")}</h1>
-      <p>{group ? siteNavigationText(group.description, locale) : bt("전체 메뉴에서 하려는 일을 다시 골라주세요.", "Return to all menus and choose what you want to do.")}</p>
-    </header>
+  return <div className="legal-scene" data-sitemap-view="section">
+    <SceneHead
+      scene={group ? SECTION_LOOK[group.id]?.scene ?? "door" : "lost"}
+      size="strip"
+      title={group ? siteNavigationText(group.label, locale) : bt("메뉴를 찾을 수 없어요", "Menu not found")}
+      corner={<Link href="/sitemap" className="sitemap-menu-back"><ArrowLeft size={18} aria-hidden="true" />{bt("전체 메뉴", "All menus")}</Link>}
+    />
+    {description ? <PageExtra><p className="m-0 text-sm leading-6 text-fg-2">{description}</p></PageExtra>
+      : <p className="m-0 text-fg-2">{bt("전체 메뉴에서 하려는 일을 다시 골라주세요.", "Return to all menus and choose what you want to do.")}</p>}
     {group ? <nav className="sitemap-menu-destinations" aria-label={siteNavigationText(group.label, locale)}>
-      {group.items.map((item) => <MenuDestination key={item.id} item={item} />)}
+      {group.items.map((item) => <MenuDestination key={item.id} item={item} compact />)}
     </nav> : null}
-    {extra.length ? <div className="sitemap-extra">
-      <h2>{bt("관련 도구", "Related tools")}</h2>
-      {extra.map((item) => <MenuDestination key={item.id} item={item} />)}
-    </div> : null}
+    {extra.length ? <details className="legal-fold">
+      <summary><h2 className="text-base font-bold">{bt("관련 도구", "Related tools")}</h2><span className="legal-fold__count">{extra.length}</span></summary>
+      <div className="sitemap-entry-list">{extra.map((item) => <MenuDestination key={item.id} item={item} />)}</div>
+    </details> : null}
   </div>;
 }

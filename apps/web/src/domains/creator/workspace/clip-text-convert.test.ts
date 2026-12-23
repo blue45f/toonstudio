@@ -8,6 +8,7 @@ import {
   clipBalloon,
   clipBox,
   clipBrushStyle,
+  clipCompositePathOf,
   clipDocument,
   clipFillStyle,
   clipIds,
@@ -16,8 +17,10 @@ import {
   clipTextGroup,
   clipTextLayout,
   clipVectorList,
+  clipWithinDeepFolders,
   stubEncoder,
 } from "./clip-convert-test-kit";
+import { CLIP_EDGE_NOTE } from "./clip-edge-convert";
 import { clipHexColor } from "./clip-element-meta";
 import { createClipVectorBudget } from "./clip-stroke-convert";
 import { clipTextArt, countClipTextArt, splitClipBubbles, type ClipTextArt, type ClipTextContext } from "./clip-text-convert";
@@ -36,12 +39,13 @@ function read(groups: readonly ClipTextGroup[], objects: readonly ClipVectorObje
     offsetX: 0,
     offsetY: 0,
     brushStyles: new Map([[1, clipBrushStyle()]]),
+    brushPictures: null,
     fillStyles: new Map([[1, clipFillStyle()]]),
     budget: createClipVectorBudget(),
     colorOf: clipHexColor,
-    pace: async () => undefined,
     resolution: 72,
     picture: undefined,
+    edge: null,
     ...overrides,
   };
   return { art: clipTextArt({ text: { groups }, vector: vectorOf(objects) }, context, notes), notes: [...notes] };
@@ -206,7 +210,13 @@ describe("clipTextArt: 글자", () => {
 
   it("글자 테두리는 바깥쪽만 보이게 두 배로 긋고, 구간 서식과 읽는 소리를 적는다", () => {
     const edge = clipTextFormat({ edge: { width: 2, unitCode: 0, color: { r: 255, g: 255, b: 255 } } });
-    expect(labelOf(clipTextGroup("글", { format: edge })).fields).toMatchObject({ stroke: "#ffffff", strokeWidth: 4, paintOrder: "stroke" });
+    const outlined = labelOf(clipTextGroup("글", { format: edge })).fields;
+    expect(outlined).toMatchObject({ stroke: "#ffffff", strokeWidth: 4 });
+    expect(outlined.paintOrder).not.toBe("fill");
+    // 레이어의 테두리 효과는 자기 테두리가 없는 글자에만 걸고, 나머지는 알린다.
+    const { art, notes } = read([clipTextGroup("글", { format: edge }), clipTextGroup("쾅")], [], { edge: { width: 4.5, color: "#ff0000" } });
+    expect(art.labels.map(({ fields: { stroke, strokeWidth } }) => [stroke, strokeWidth])).toEqual([["#ffffff", 4], ["#ff0000", 9]]);
+    expect(notes).toEqual([CLIP_EDGE_NOTE.covered, CLIP_EDGE_NOTE.lettering]);
     const font = [{ start: 0, end: 1, value: { bold: true, italic: false, color: null, sizePt: null, name: null } }];
     expect(labelOf(clipTextGroup("가나다", { format: clipTextFormat({ spans: { font } }) })).fields.rangeFormats).toHaveLength(1);
     expect(labelOf(clipTextGroup("가나다", { format: clipTextFormat({ spans: { ruby: [{ start: 0, end: 1, value: "ㄱ" }] } }) })).fields.rubySpans).toEqual([{ start: 0, end: 1, ruby: "ㄱ" }]);
@@ -363,7 +373,7 @@ describe("clipTextArt: 말풍선", () => {
   it("말풍선 목록이 잘렸으면 알린다", () => {
     const notesOf = (vector: ClipLayer["vector"]): readonly string[] => {
       const notes = new Set<string>();
-      const context = { scale: 1, offsetX: 0, offsetY: 0, brushStyles: null, fillStyles: null, budget: createClipVectorBudget(), colorOf: clipHexColor, pace: async () => undefined, resolution: 72, picture: undefined };
+      const context = { scale: 1, offsetX: 0, offsetY: 0, brushStyles: null, brushPictures: null, fillStyles: null, budget: createClipVectorBudget(), colorOf: clipHexColor, resolution: 72, picture: undefined, edge: null };
       clipTextArt({ text: { groups: [] }, vector }, context, notes);
       return [...notes];
     };
@@ -393,13 +403,18 @@ describe("텍스트 레이어 변환", () => {
   const maskTo = (right: number): NonNullable<ClipLayer["mask"]> => ({ extent: { x: 0, y: 0, width: right, height: 800 }, defaultValue: 0, values: new Uint8Array(right * 800).fill(255), storedBlocks: 1, enabled: true });
   const kinds = (elements: readonly El[]): readonly string[] => elements.map((element) => (element.type === "draw" ? (element.fill === undefined ? "line" : "shape") : element.type));
 
-  it("말풍선과 글자에 레이어의 이름과 불투명도를 주고 글의 수를 센다", async () => {
-    const { elements, summary, skipped } = await convert([clipLayer({ index: 0, kind: "text", name: "대사", opacity: 0.5, text: { groups: [...groups, clipTextGroup("밖")] }, vector: BALLOONS })]);
+  it("말풍선과 글자에 레이어의 이름을 주고, 레이어의 불투명도는 한 장으로 합쳐 건다. 글의 수를 센다", async () => {
+    const result = await convert([clipLayer({ index: 0, kind: "text", name: "대사", opacity: 0.5, text: { groups: [...groups, clipTextGroup("밖")] }, vector: BALLOONS })]);
+    const { elements, summary, skipped } = result;
     expect(elements).toMatchObject([
-      { type: "bubble", text: "하나", name: "대사", opacity: 0.5 },
-      { type: "bubble", text: "둘", name: "대사", opacity: 0.5 },
-      { type: "text", text: "밖", name: "대사", opacity: 0.5 },
+      { type: "bubble", text: "하나", name: "대사" },
+      { type: "bubble", text: "둘", name: "대사" },
+      { type: "text", text: "밖", name: "대사" },
     ]);
+    expect(elements.map((element) => [element.opacity, clipCompositePathOf(result, element)])).toEqual(Array.from({ length: 3 }, () => [undefined, [{ opacity: 0.5 }]]));
+    // 글이 하나뿐이면 글에 바로 적는다.
+    const alone = await convert([clipLayer({ index: 0, kind: "text", opacity: 0.5, text: { groups: [clipTextGroup("밖")] } })]);
+    expect([alone.elements.map(({ opacity }) => opacity), alone.groups]).toEqual([[0.5], []]);
     expect(summary).toMatchObject({ text: 3, vector: 0 });
     expect(skipped).toEqual([]);
   });
@@ -426,11 +441,23 @@ describe("텍스트 레이어 변환", () => {
     expect(skipped.map(({ reason }) => reason)).toEqual(["마스크나 클리핑에 모두 가려진 글자는 숨겨 두었어요."]);
   });
 
-  it("글자의 모양을 모르는 텍스트 레이어에는 맞춰 자르지 않는다", async () => {
+  it("텍스트 레이어는 한 장으로 합쳐 위 레이어를 자르는 기준이 된다. 합칠 수 없는데 글자의 모양도 모르면 자르지 않는다", async () => {
     const image = clipLayer({ index: 0, kind: "raster", extent: { x: 0, y: 0, width: 1, height: 1 }, pixels: new Uint8Array(4), storedBlocks: 1, clipToBelow: true, clipBase: 1 });
-    const { elements, skipped } = await convert([image, clipLayer({ index: 1, kind: "text", text: { groups }, vector: BALLOONS })]);
-    expect(elements.at(-1)).toMatchObject({ type: "image", clipBelow: undefined, maskSrc: undefined });
-    expect(skipped.map(({ reason }) => reason)).toEqual(["클리핑의 기준이 된 레이어의 모양을 알 수 없어 자르지 않고 가져왔어요."]);
+    const layers = [image, clipLayer({ index: 1, kind: "text", text: { groups }, vector: BALLOONS })];
+    const result = await convert(layers);
+    expect(result.elements.map((element) => [element.type, element.clipBelow === true, clipCompositePathOf(result, element)])).toEqual([["bubble", false, [{}]], ["bubble", false, [{}]], ["image", true, []]]);
+    expect(result.skipped).toEqual([]);
+    const deep = await convert(clipWithinDeepFolders(layers));
+    expect(deep.elements.at(-1)).toMatchObject({ type: "image", clipBelow: undefined, maskSrc: undefined });
+    expect(deep.skipped.map(({ reason }) => reason)).toContain("클리핑의 기준이 된 레이어의 모양을 알 수 없어 자르지 않고 가져왔어요.");
+  });
+
+  it("글자가 모두 가려진 기준에는 잇지 않는다. Studio는 기준이 숨으면 자르지 않고 보여 준다", async () => {
+    const image = clipLayer({ index: 0, kind: "raster", extent: { x: 0, y: 0, width: 1, height: 1 }, pixels: new Uint8Array(4), storedBlocks: 1, clipToBelow: true, clipBase: 1 });
+    const outside = [clipTextGroup("밖", { imageOrigin: { x: 700, y: 30 } }), clipTextGroup("밖", { imageOrigin: { x: 800, y: 30 } })];
+    const { elements } = await convert([image, clipLayer({ index: 1, kind: "text", text: { groups: outside }, mask: maskTo(250), extent: { x: 700, y: 30, width: 1, height: 1 }, pixels: new Uint8Array(4), storedBlocks: 1 })]);
+    expect(elements.map(({ type, hidden, clipBelow }) => [type, hidden === true, clipBelow === true])).toEqual([["text", true, false], ["text", true, false], ["image", false, false]]);
+    expect(elements.at(-1)).toMatchObject({ maskSrc: expect.any(String) });
   });
 
   it("글자를 읽지 못했으면 그려 둔 그림을 쓰고, 빈 글만 있으면 아무것도 두지 않는다", async () => {
@@ -442,18 +469,20 @@ describe("텍스트 레이어 변환", () => {
     expect(await convert([clipLayer({ index: 0, kind: "text", text: { groups: [clipTextGroup(" ")] } })])).toMatchObject({ elements: [], skipped: [] });
   });
 
-  it("텍스트 레이어에 맞춰 자른 레이어는 글자와 말풍선이 있는 곳에 보인다", async () => {
+  it("합칠 수 없는 텍스트 레이어에 맞춰 자른 레이어는 글자와 말풍선이 있는 곳에 보인다", async () => {
     // 글자 그림은 (600, 0)의 한 화소뿐이고, 말풍선 둘은 0~200과 300~500이다.
     const glyph = { extent: { x: 600, y: 0, width: 1, height: 1 }, data: Uint8Array.of(0, 0, 0, 255) };
     const image = { extent: { x: 0, y: 0, width: 1000, height: 100 }, data: new Uint8Array(1000 * 100 * 4).fill(255) };
     const pictures: { readonly width: number; readonly rgba: Uint8Array }[] = [];
+    const layers = clipWithinDeepFolders([
+      clipLayer({ index: 0, kind: "raster", name: "그림", extent: image.extent, storedBlocks: 1, clipToBelow: true, clipBase: 1 }),
+      clipLayer({ index: 1, kind: "text", name: "글자", text: { groups }, vector: BALLOONS, extent: glyph.extent, storedBlocks: 1 }),
+    ]);
+    const indexOf = (name: string): number => layers.findIndex((layer) => layer.name === name);
     const { elements } = await convert(
-      [
-        clipLayer({ index: 0, kind: "raster", extent: image.extent, storedBlocks: 1, clipToBelow: true, clipBase: 1 }),
-        clipLayer({ index: 1, kind: "text", text: { groups }, vector: BALLOONS, extent: glyph.extent, storedBlocks: 1 }),
-      ],
+      layers,
       {
-        mediaByLayerIndex: new Map([[0, { pixels: image }], [1, { pixels: glyph }]]),
+        mediaByLayerIndex: new Map([[indexOf("그림"), { pixels: image }], [indexOf("글자"), { pixels: glyph }]]),
         encodeRgba: async (rgba, width) => {
           pictures.push({ width, rgba: rgba.slice() });
           return `data:image/png;base64,${pictures.length}`;

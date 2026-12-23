@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { WEEK_DAYS } from "@/shared/lib/taxonomy";
 
+import { useToastStore } from "@/shared/lib/toast-store";
+
 import { CalendarPage } from "./CalendarPage";
 
 const resource = vi.hoisted(() => ({ read: vi.fn(), reload: vi.fn() }));
@@ -80,12 +82,30 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(name) }), { key: "Enter" });
+}
+function closeMenu() {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
+}
+/** 이용권·연재 방식 메뉴에서 지금 체크된 이름. */
+function pickedPresets() {
+  openMenu("이용권·연재 방식");
+  const names = screen.getAllByRole("menuitemcheckbox", { hidden: true }).filter((item) => item.getAttribute("aria-checked") === "true").map((item) => item.textContent);
+  closeMenu();
+  return names;
+}
+function pickPreset(name: string) {
+  openMenu("이용권·연재 방식");
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+
 describe("CalendarPage 요일·BM 딥링크 동기화 및 일정 링크 복사", () => {
   it("?day=mon&bm=wait-free 진입 시 월요일과 기다리면 무료 필터를 동시에 복원한다", () => {
     renderCalendar("/calendar?day=mon&bm=wait-free#weekly");
 
     expect(screen.getAllByRole("tab")[0]?.getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByRole("button", { name: "기다리면 무료" }).getAttribute("aria-pressed")).toBe("true");
+    expect(pickedPresets()).toEqual(["기다리면 무료"]);
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).getByText("월요 기다무 연재작")).toBeTruthy();
     expect(within(panel).queryByText("월요 무료 연재작")).toBeNull();
@@ -94,32 +114,30 @@ describe("CalendarPage 요일·BM 딥링크 동기화 및 일정 링크 복사",
   it("BM 프리셋을 전환하면 기존 day·utm 쿼리와 해시를 보존하면서 ?bm= 파라미터를 갱신한다", () => {
     renderCalendar("/calendar?day=mon&utm_source=share#weekly");
 
-    fireEvent.click(screen.getByRole("button", { name: "무료 공개" }));
+    pickPreset("무료 공개");
     const afterFree = new URL(screen.getByTestId("calendar-deeplink-url").textContent ?? "", "http://localhost");
     expect(afterFree.searchParams.get("day")).toBe("mon");
     expect(afterFree.searchParams.get("bm")).toBe("free");
     expect(afterFree.searchParams.get("utm_source")).toBe("share");
     expect(afterFree.hash).toBe("#weekly");
 
-    fireEvent.click(screen.getByRole("button", { name: "전체 연재작" }));
+    pickPreset("전체 연재작");
     const afterAll = new URL(screen.getByTestId("calendar-deeplink-url").textContent ?? "", "http://localhost");
     expect(afterAll.searchParams.has("bm")).toBe(false);
     expect(afterAll.searchParams.get("day")).toBe("mon");
   });
 
-  it("44px(min-h-11) 일정 링크 복사 버튼이 현재 요일·필터 URL을 클립보드에 복사한다", async () => {
+  it("더보기의 일정 링크 복사가 현재 요일·필터 URL을 클립보드에 복사한다", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
 
     renderCalendar("/calendar?day=mon&bm=wait-free");
-    const copyBtn = screen.getByTestId("calendar-copy-share-link");
-    expect(copyBtn.className).toContain("min-h-11");
-
-    fireEvent.click(copyBtn);
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitem", { name: "일정 링크 복사" }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
     expect(writeText.mock.calls[0]?.[0]).toContain("/calendar?day=mon&bm=wait-free");
-    expect(copyBtn.textContent).toContain("일정 링크 복사됨");
+    await waitFor(() => expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "일정 링크를 복사했어요", tone: "success" }));
   });
 });

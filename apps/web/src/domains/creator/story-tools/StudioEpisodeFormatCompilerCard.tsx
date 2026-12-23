@@ -172,23 +172,23 @@ export function StudioEpisodeFormatCompilerCard({
 
   return (
     <details
-      className="rounded-2xl border border-line bg-card p-4 sm:p-5 [word-break:keep-all]"
+      className="border-b border-line [word-break:keep-all]"
       data-testid="episode-format-compiler-card"
     >
       <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 text-base font-bold text-fg">
         <span className="inline-flex items-center gap-2">
           <ListChecks size={17} aria-hidden="true" />
           {bt(
-            "원고·소설 → 5종 포맷 컷 콘티 컴파일러 (인물 고정 · 크레딧 보호 · 리롤)",
-            "Manuscript-to-Panel 5-Format Compiler (Character Lock · Credit Gate · Reroll)",
+            "글을 컷 콘티로 바꾸기",
+            "Turn writing into panels",
           )}
-        </span>
-        <span className="text-xs font-semibold text-fg-2 tabular-nums">
-          {bt(`완독 예측 ${activePlan.forecast.predictedCompletionScore}점 · 후킹 ${activePlan.forecast.cliffhangerPullScore}점`, `Completion ${activePlan.forecast.predictedCompletionScore} · Hook ${activePlan.forecast.cliffhangerPullScore}`)}
         </span>
       </summary>
 
-      <div className="mt-4 space-y-4 border-t border-line pt-4">
+      <div className="space-y-4 pb-4">
+        <p className="text-xs font-semibold text-fg-2 tabular-nums">
+          {bt(`완독 예측 ${activePlan.forecast.predictedCompletionScore}점 · 후킹 ${activePlan.forecast.cliffhangerPullScore}점`, `Completion ${activePlan.forecast.predictedCompletionScore} · Hook ${activePlan.forecast.cliffhangerPullScore}`)}
+        </p>
         {seedManuscript?.trim() ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-2">
             <span>{bt("방금 생성한 집필 초안을 콘티 원고로 바로 불러올 수 있어요.", "Load the current writing draft directly into the panel compiler.")}</span>

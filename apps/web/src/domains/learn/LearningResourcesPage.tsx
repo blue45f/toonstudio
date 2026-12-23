@@ -1,14 +1,15 @@
-import { Box, ChevronDown, Download, Link2, Palette, PanelsTopLeft, PenTool } from "lucide-react";
+import { Box, ChevronDown, Download, GraduationCap, Palette, PanelsTopLeft, PenTool, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
-import { MotionIllustration, type MotionIllustrationName } from "@/shared/motion-assets";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
-import { WorkflowIllustration } from "@/shared/components/site-experience/WorkflowIllustration";
-import { learningLessonVisual } from "./learning-lesson-visual";
-import { copyText } from "@/shared/lib/copy-text";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { LearnFilterRow } from "./LearnFilterRow";
+import { LearnSceneHead } from "./LearnSceneHead";
+import { learningResourceScene } from "./learning-resource-scenes";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { searchYouTubeLearningResources, type YouTubeLearningSearchResponse } from "./learning-resource-client";
@@ -25,7 +26,6 @@ import {
   filterLearningResources,
   rankLearningResources,
   type LearningResource,
-  type LearningResourceFormat,
   type LearningRole,
   type ProductionStep,
 } from "./learning-resources";
@@ -40,9 +40,9 @@ import { learnStatusText } from "./learn-status-i18n";
 import "./learning-resources-shelf.css";
 
 const PRACTICE_TRACKS = [
-  { id: "storyboard-pacing", role: "story", step: "storyboard", icon: PanelsTopLeft, label: ["스토리·콘티", "Story and storyboard"] },
-  { id: "anatomy-croquis", role: "artist", step: "drawing", icon: PenTool, label: ["인체·선화", "Anatomy and line art"] },
-  { id: "bg3d-perspective", role: "artist", step: "background", icon: Box, label: ["배경·투시", "Settings and perspective"] },
+  { id: "storyboard-pacing", role: "story", step: "storyboard", icon: PanelsTopLeft, label: ["스토리·콘티", "Storyboard"] },
+  { id: "anatomy-croquis", role: "artist", step: "drawing", icon: PenTool, label: ["인체·선화", "Figure & line"] },
+  { id: "bg3d-perspective", role: "artist", step: "background", icon: Box, label: ["배경·투시", "Background"] },
   { id: "color-lighting", role: "artist", step: "color", icon: Palette, label: ["채색·조명", "Color and lighting"] },
 ] as const satisfies readonly {
   id: ResourceSkillTrackId;
@@ -55,19 +55,26 @@ const PRACTICE_TRACKS = [
 const FILTER_KEYS = ["track", "q", "role", "step", "source", "format", "level", "practice"] as const;
 const RESOURCES_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["learning-resources"];
 
-const LEVEL_LABELS: Readonly<Record<LearningLevel, string>> = {
-  starter: "처음 시작",
-  growing: "기초를 익힌 뒤",
-  advanced: "완성·연재 단계",
+const LEVEL_LABELS: Readonly<Record<LearningLevel, readonly [ko: string, en: string]>> = {
+  starter: ["입문", "Starter"],
+  growing: ["기초", "Basics"],
+  advanced: ["완성", "Advanced"],
 };
 
-const RESOURCE_FORMAT_ILLUSTRATIONS: Readonly<Record<LearningResourceFormat, MotionIllustrationName>> = {
-  course: "lightbulb",
-  video: "camera",
-  article: "scroll",
-  guide: "sparkles",
-  worksheet: "pen-tool",
-} as const;
+/** learning-resources의 한국어 이름표와 짝을 이루는 영어 이름표. */
+const ROLE_LABELS_EN: Readonly<Record<keyof typeof ROLE_LABELS, string>> = {
+  artist: "Artist", story: "Writer", assistant: "Assistant", producer: "Producer", educator: "Teacher",
+};
+const RESOURCE_FORMAT_LABELS_EN: Readonly<Record<keyof typeof RESOURCE_FORMAT_LABELS, string>> = {
+  course: "Course", video: "Video", article: "Article", guide: "Guide", worksheet: "Worksheet",
+};
+const RESOURCE_SOURCE_LABELS_EN: Readonly<Record<keyof typeof RESOURCE_SOURCE_LABELS, string>> = {
+  ...RESOURCE_SOURCE_LABELS, kocca: "EduKOCCA",
+};
+const PRODUCTION_STEP_LABELS_EN: Readonly<Record<keyof typeof PRODUCTION_STEP_LABELS, string>> = {
+  story: "Story", character: "Character", storyboard: "Storyboard", drawing: "Drawing", color: "Color", background: "Background",
+  lettering: "Dialogue & balloons", "3d": "3D", publish: "Publishing & portfolio", workflow: "Production workflow",
+};
 
 function oneOf<T extends string>(value: string | null, values: readonly T[]): value is T {
   return typeof value === "string" && values.includes(value as T);
@@ -86,29 +93,26 @@ function ResourceAction({ resource }: { readonly resource: LearningResource }) {
 
 function ResourceCard({ resource }: { readonly resource: LearningResource }) {
   const bt = useBilingual("LearningResourcesPage");
-  const thumbnail = RESOURCE_FORMAT_ILLUSTRATIONS[resource.format];
   return (
     <article className="academy-resource-card" aria-label={resource.title}>
       <div className="academy-resource-thumbnail" aria-hidden="true">
-        {resource.lessonId
-          ? <WorkflowIllustration kind={learningLessonVisual(resource.lessonId)} decorative sizes="(min-width: 768px) 18vw, 40vw" />
-          : <MotionIllustration name={thumbnail} size="lg" animated={false} />}
+        <ScenePanel scene={learningResourceScene(resource)} playback="still" decorative />
       </div>
       <div className="academy-resource-card-head">
-        <span>{RESOURCE_SOURCE_LABELS[resource.source]}</span>
+        <span>{bt(RESOURCE_SOURCE_LABELS[resource.source], RESOURCE_SOURCE_LABELS_EN[resource.source])}</span>
         {resource.verified && <span className="academy-verified">{bt("공식·검증 출처", "Verified source")}</span>}
       </div>
       <div className="academy-resource-meta">
-        <span>{RESOURCE_FORMAT_LABELS[resource.format]}</span>
-        <span>{LEVEL_LABELS[resource.level]}</span>
-        <span>{resource.language === "ko" ? "한국어" : "영어"}</span>
+        <span>{bt(RESOURCE_FORMAT_LABELS[resource.format], RESOURCE_FORMAT_LABELS_EN[resource.format])}</span>
+        <span>{bt(...LEVEL_LABELS[resource.level])}</span>
+        <span>{resource.language === "ko" ? bt("한국어", "Korean") : bt("영어", "English")}</span>
       </div>
       <h2>{resource.title}</h2>
       <p>{resource.summary}</p>
       <details className="academy-resource-details">
         <summary>{bt("제작 단계와 출처", "Production steps and source")}</summary>
         <div className="academy-resource-tags" role="group" aria-label={bt("관련 제작 단계", "Related steps")}>
-          {resource.steps.map((step) => <span key={step}>{PRODUCTION_STEP_LABELS[step]}</span>)}
+          {resource.steps.map((step) => <span key={step}>{bt(PRODUCTION_STEP_LABELS[step], PRODUCTION_STEP_LABELS_EN[step])}</span>)}
         </div>
         <p className="academy-resource-provider">{resource.provider} · {resource.rights === "internal" ? bt("자체 콘텐츠", "Original lessons") : bt("외부 사이트 링크", "External link")}</p>
       </details>
@@ -148,7 +152,6 @@ export function LearningResourcesPage() {
   const [youtubeQuery, setYoutubeQuery] = useState("");
   const [youtubeState, setYoutubeState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [youtubeResult, setYoutubeResult] = useState<YouTubeLearningSearchResponse | null>(null);
-  const [copiedQuery, setCopiedQuery] = useState<string | null>(null);
 
   useEffect(() => { document.title = "강좌·자료 라이브러리 · 툰스튜디오"; }, []);
 
@@ -181,10 +184,10 @@ export function LearningResourcesPage() {
   const showOtherFormats = practiceOnly && matches.length > 0 && !visibleResources.length;
   const internalCount = visibleResources.filter((resource) => !resource.external).length;
   const verifiedExternalCount = visibleResources.filter((resource) => resource.external && resource.verified).length;
+  const activeConditions = [role, step, source, format, level].filter((value) => value !== "all").length;
   const practiceReadyCount = visibleResources.filter((resource) => Boolean(resource.practicePath)).length;
 
   function applyFilters(next: URLSearchParams, replace = false) {
-    setCopiedQuery(null);
     navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace, state: location.state });
   }
   function setFilter(key: typeof FILTER_KEYS[number], value: string, replace = false) {
@@ -204,16 +207,13 @@ export function LearningResourcesPage() {
     applyFilters(next);
   }
 
-  const handleCopyResourcesUrl = async () => {
-    const publicFilters = new URLSearchParams();
-    for (const key of FILTER_KEYS) {
-      const value = params.get(key);
-      if (value) publicFilters.set(key, value);
-    }
-    const suffix = publicFilters.toString();
-    const ok = await copyText(`${window.location.origin}/learn/resources${suffix ? `?${suffix}` : ""}`);
-    setCopiedQuery(ok ? location.search : null);
-  };
+  // 나눌 주소에는 거르기 값만 남긴다.
+  const publicFilters = new URLSearchParams();
+  for (const key of FILTER_KEYS) {
+    const value = params.get(key);
+    if (value) publicFilters.set(key, value);
+  }
+  const sharePath = `/learn/resources${publicFilters.size > 0 ? `?${publicFilters.toString()}` : ""}`;
 
   const handleExportResourcesCsv = () => {
     const csv = buildLearningResourcesCsv(visibleResources);
@@ -237,19 +237,18 @@ export function LearningResourcesPage() {
 
   return (
     <div className="learn-page academy-resources-page" data-own-control-size="" lang="ko">
-      <header className="academy-page-hero">
-        <div>
-          <h1>{bt("좋은 강의를 찾고, 바로 실습하세요", "Find a lesson and try it")}</h1>
-          <p className="learn-intro">{bt("자체 강좌와 공식 교육 자료 모음이에요.", "Curated ToonStudio lessons and official resources.")}</p>
-        </div>
-        <aside>
-          <strong>{CURATED_LEARNING_RESOURCES.length}</strong>
-          <span>{bt("선별 자료", "Curated resources")}</span>
-        </aside>
-      </header>
+      <LearnSceneHead
+        scene="bookstall"
+        title={bt("강좌·자료", "Resources")}
+        sharePath={sharePath}
+        showProgress
+        more={[
+          { id: "resources-csv", label: bt("자료 목록 CSV", "Export resources CSV"), icon: Download, onSelect: handleExportResourcesCsv },
+          { id: "resources-classroom", label: bt("수업으로 묶기", "Build a class"), icon: GraduationCap, to: "/learn/classroom" },
+        ]}
+      />
 
-      <div className="my-5">
-        <AtelierPageVisualHero
+      <AtelierPageVisualHero
           testId="learning-resources-visual-hero"
           imageSrc={RESOURCES_HERO.src}
           imageAlt={bt(RESOURCES_HERO.altKo, RESOURCES_HERO.altEn)}
@@ -275,8 +274,7 @@ export function LearningResourcesPage() {
               "Enable the practice filter to isolate hands-on Studio exercises and export the filtered list as CSV.",
             )}
           </p>
-        </AtelierPageVisualHero>
-      </div>
+      </AtelierPageVisualHero>
 
       <section className="academy-resource-discovery" aria-labelledby="resource-library-title">
         <h2 className="sr-only" id="resource-library-title">{bt("제작 단계별 학습 자료", "Resources by production step")}</h2>
@@ -287,37 +285,21 @@ export function LearningResourcesPage() {
           aria-label={bt("직무별 학습 자료 찾기", "Find lessons for your work")}
           className="academy-resource-tracks"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <strong>{bt("연습 분야", "Practice area")}</strong>
-            <span data-testid="learn-resources-rea-match-badge" aria-hidden="true">
-              {bt(`찾은 자료 ${visibleResources.length}개`, `${visibleResources.length} resources found`)}
-            </span>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={bt("연습 분야", "Practice area")}>
-            {PRACTICE_TRACKS.map((track) => (
-              <button
-                key={track.id}
-                type="button"
-                aria-pressed={skillTrack === track.id}
-                data-testid={`learn-resources-rea-track-${track.id}`}
-                onClick={() => {
-                  const next = new URLSearchParams(params);
-                  next.set("track", track.id);
-                  next.set("role", track.role);
-                  next.set("step", track.step);
-                  applyFilters(next);
-                }}
-                className={
-                  skillTrack === track.id
-                    ? "inline-flex min-h-11 items-center rounded-lg border border-accent bg-accent px-3.5 py-2 font-bold text-on-accent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    : "inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3.5 py-2 text-fg-2 transition-colors hover:border-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                }
-              >
-                <track.icon size={17} aria-hidden="true" /> {bt(track.label[0], track.label[1])}
-              </button>
-            ))}
-          </div>
-          <p data-testid="learn-resources-rea-skilltree-status" className="mt-2 text-xs leading-relaxed text-fg-2">
+          <LearnFilterRow
+            label={bt("연습 분야", "Practice area")}
+            value={skillTrack || null}
+            onChange={(id) => {
+              const track = PRACTICE_TRACKS.find((item) => item.id === id);
+              if (!track) return;
+              const next = new URLSearchParams(params);
+              next.set("track", track.id);
+              next.set("role", track.role);
+              next.set("step", track.step);
+              applyFilters(next);
+            }}
+            options={PRACTICE_TRACKS.map((track) => ({ id: track.id, label: bt(track.label[0], track.label[1]), icon: track.icon, testId: `learn-resources-rea-track-${track.id}` }))}
+          />
+          <p data-testid="learn-resources-rea-skilltree-status" className="sr-only">
             {noArea ? bt("제작 단계 전체를 둘러보거나 위에서 연습할 분야를 골라 보세요.", "Browse all stages or choose a practice area above.")
               : !skillTrack ? bt("선택한 직군과 제작 단계에 맞춘 자료예요.", "Results match your role and production step.")
               : skillTrack === "storyboard-pacing"
@@ -329,41 +311,51 @@ export function LearningResourcesPage() {
                   : bt("색과 빛을 다루는 연습 자료를 보고 있어요.", "Showing resources for working with color and light.")}
           </p>
         </div>
-        <div className="academy-resource-filters" role="group" aria-label="자료 검색 및 필터">
-          <label className="academy-wide-filter" htmlFor="academy-resource-search">자료 검색
-            <input id="academy-resource-search" className="min-h-11" type="search" maxLength={200} value={query} placeholder="예: 액션 콘티, 투시, 채색, 포트폴리오" onChange={(event) => setFilter("q", event.currentTarget.value, true)} />
+        <div className="academy-resource-filters" role="group" aria-label={bt("자료 검색 및 필터", "Search and filter resources")}>
+          <label className="academy-wide-filter" htmlFor="academy-resource-search"><span className="sr-only">{bt("자료 검색", "Search resources")}</span>
+            <input id="academy-resource-search" className="min-h-11" type="search" maxLength={200} value={query} placeholder={bt("예: 액션 콘티, 투시, 채색, 포트폴리오", "e.g. action, perspective, color")} onChange={(event) => setFilter("q", event.currentTarget.value, true)} />
           </label>
-          <label htmlFor="academy-role-filter">직군
+        </div>
+        <SiteDisclosure
+          className="mb-4"
+          icon={SlidersHorizontal}
+          title={bt("조건", "Filters")}
+          badge={activeConditions > 0 ? <span className="learn-tag tabular-nums">{activeConditions}</span> : null}
+          defaultOpen={activeConditions > 0 && (!skillTrack || activeConditions > 2)}
+        >
+        <div className="academy-resource-filters" role="group" aria-label={bt("자세한 조건", "More filters")}>
+          <label htmlFor="academy-role-filter">{bt("직군", "Role")}
             <select id="academy-role-filter" className="min-h-11" value={role} onChange={(event) => setFilter("role", event.currentTarget.value)}>
-              <option value="all">모든 직군</option>
-              {LEARNING_ROLES.map((item) => <option key={item} value={item}>{ROLE_LABELS[item]}</option>)}
+              <option value="all">{bt("모든 직군", "All roles")}</option>
+              {LEARNING_ROLES.map((item) => <option key={item} value={item}>{bt(ROLE_LABELS[item], ROLE_LABELS_EN[item])}</option>)}
             </select>
           </label>
-          <label htmlFor="academy-step-filter">제작 단계
+          <label htmlFor="academy-step-filter">{bt("제작 단계", "Production step")}
             <select id="academy-step-filter" className="min-h-11" value={step} onChange={(event) => setFilter("step", event.currentTarget.value)}>
-              <option value="all">모든 단계</option>
-              {PRODUCTION_STEPS.map((item) => <option key={item} value={item}>{PRODUCTION_STEP_LABELS[item]}</option>)}
+              <option value="all">{bt("모든 단계", "All steps")}</option>
+              {PRODUCTION_STEPS.map((item) => <option key={item} value={item}>{bt(PRODUCTION_STEP_LABELS[item], PRODUCTION_STEP_LABELS_EN[item])}</option>)}
             </select>
           </label>
-          <label htmlFor="academy-source-filter">출처
+          <label htmlFor="academy-source-filter">{bt("출처", "Source")}
             <select id="academy-source-filter" className="min-h-11" value={source} onChange={(event) => setFilter("source", event.currentTarget.value)}>
-              <option value="all">모든 출처</option>
-              {LEARNING_RESOURCE_SOURCES.filter((item) => item !== "youtube").map((item) => <option key={item} value={item}>{RESOURCE_SOURCE_LABELS[item]}</option>)}
+              <option value="all">{bt("모든 출처", "All sources")}</option>
+              {LEARNING_RESOURCE_SOURCES.filter((item) => item !== "youtube").map((item) => <option key={item} value={item}>{bt(RESOURCE_SOURCE_LABELS[item], RESOURCE_SOURCE_LABELS_EN[item])}</option>)}
             </select>
           </label>
-          <label htmlFor="academy-format-filter">형식
+          <label htmlFor="academy-format-filter">{bt("형식", "Format")}
             <select id="academy-format-filter" className="min-h-11" value={format} onChange={(event) => setFilter("format", event.currentTarget.value)}>
-              <option value="all">모든 형식</option>
-              {LEARNING_RESOURCE_FORMATS.map((item) => <option key={item} value={item}>{RESOURCE_FORMAT_LABELS[item]}</option>)}
+              <option value="all">{bt("모든 형식", "All formats")}</option>
+              {LEARNING_RESOURCE_FORMATS.map((item) => <option key={item} value={item}>{bt(RESOURCE_FORMAT_LABELS[item], RESOURCE_FORMAT_LABELS_EN[item])}</option>)}
             </select>
           </label>
-          <label htmlFor="academy-level-filter">난이도
+          <label htmlFor="academy-level-filter">{bt("난이도", "Level")}
             <select id="academy-level-filter" className="min-h-11" value={level} onChange={(event) => setFilter("level", event.currentTarget.value)}>
-              <option value="all">모든 난이도</option>
-              {LEARNING_LEVELS.map((item) => <option key={item} value={item}>{LEVEL_LABELS[item]}</option>)}
+              <option value="all">{bt("모든 난이도", "All levels")}</option>
+              {LEARNING_LEVELS.map((item) => <option key={item} value={item}>{bt(...LEVEL_LABELS[item])}</option>)}
             </select>
           </label>
         </div>
+        </SiteDisclosure>
         <div className="academy-resource-result-row flex flex-wrap items-center justify-between gap-2">
           <label className="academy-resource-practice">
             <input type="checkbox" checked={practiceOnly} onChange={(event) => setFilter("practice", event.currentTarget.checked ? "1" : "")} />
@@ -380,22 +372,6 @@ export function LearningResourcesPage() {
                 {bt("필터 초기화", "Reset filters")}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => void handleCopyResourcesUrl()}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Link2 className="size-4" aria-hidden="true" />
-              {copiedQuery === location.search ? bt("자료 필터 링크 복사됨", "Copied link") : bt("자료 필터 링크 복사", "Copy filter link")}
-            </button>
-            <button
-              type="button"
-              onClick={handleExportResourcesCsv}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <Download className="size-4" aria-hidden="true" />
-              {bt("자료 목록 CSV", "Export resources CSV")}
-            </button>
           </div>
         </div>
         <SurfaceTelemetryAudioHud
@@ -441,33 +417,33 @@ export function LearningResourcesPage() {
             <h2 id="academy-youtube-title">{bt("공개 영상 보조 검색", "Public video metadata search")}</h2>
             <p>{bt("공식 강좌와 구분해 공개 영상 정보만 검색해요(영상·자막은 원문 확인).", "Lists public video metadata separately from official lessons (open source for video/captions).")}</p>
             <form onSubmit={(event) => void searchYouTube(event)}>
-              <label htmlFor="academy-youtube-query">찾고 싶은 기술
-                <input id="academy-youtube-query" className="min-h-11" value={youtubeQuery} maxLength={120} placeholder="예: 손 그리기, 액션 연출, 배경 투시" onChange={(event) => setYoutubeQuery(event.currentTarget.value)} />
+              <label htmlFor="academy-youtube-query">{bt("찾고 싶은 기술", "Skill to find")}
+                <input id="academy-youtube-query" className="min-h-11" value={youtubeQuery} maxLength={120} placeholder={bt("예: 손 그리기, 액션 연출, 배경 투시", "e.g. drawing hands, action, perspective")} onChange={(event) => setYoutubeQuery(event.currentTarget.value)} />
               </label>
               <button
                 type="submit"
                 className="min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 disabled={youtubeQuery.trim().length < 2 || youtubeState === "loading"}
               >
-                {youtubeState === "loading" ? learnStatusText("learn.status.resources.searching", "검색 중…") : "YouTube에서 찾기"}
+                {youtubeState === "loading" ? learnStatusText("learn.status.resources.searching", "검색 중…") : bt("YouTube에서 찾기", "Search YouTube")}
               </button>
             </form>
           </div>
 
           <div className="academy-youtube-results" aria-live="polite">
-            {youtubeState === "idle" && <p>검색어를 입력하면 YouTube의 공개 영상 메타데이터를 별도 영역에서 확인할 수 있어요.</p>}
+            {youtubeState === "idle" && <p>{bt("검색어를 입력하면 YouTube의 공개 영상 메타데이터를 별도 영역에서 확인할 수 있어요.", "Enter a search to see public YouTube video details here.")}</p>}
             {youtubeState === "error" && <p>{learnStatusText("learn.status.resources.apiUnavailable", "현재 API 검색을 사용할 수 없어요. 잠시 후 다시 시도하거나 YouTube 검색으로 이동하세요.")}</p>}
             {youtubeResult && !youtubeResult.configured && (
               <div className="academy-youtube-fallback">
-                <strong>YouTube API가 아직 연결되지 않았어요.</strong>
-                <p>서비스 동작은 유지돼요. API 키를 설정하기 전에는 외부 검색 페이지로 안전하게 연결해요.</p>
+                <strong>{bt("YouTube API가 아직 연결되지 않았어요.", "The YouTube API is not connected yet.")}</strong>
+                <p>{bt("서비스 동작은 유지돼요. API 키를 설정하기 전에는 외부 검색 페이지로 안전하게 연결해요.", "Everything else keeps working. Until an API key is set, we link to the external search page.")}</p>
                 <a
                   className="inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   href={youtubeResult.fallbackUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  YouTube 검색 열기 ↗
+                  {bt("YouTube 검색 열기 ↗", "Open YouTube search ↗")}
                 </a>
               </div>
             )}
@@ -478,7 +454,7 @@ export function LearningResourcesPage() {
                   <article key={video.id}>
                     {video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" width={320} height={180} loading="lazy" referrerPolicy="no-referrer" />}
                     <div>
-                      <span>검수 전 외부 영상 · {video.channelTitle}</span>
+                      <span>{bt("검수 전 외부 영상", "Unreviewed external video")} · {video.channelTitle}</span>
                       <h3>{video.title}</h3>
                       <p>{video.description}</p>
                       <a
@@ -487,7 +463,7 @@ export function LearningResourcesPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        YouTube에서 보기 ↗
+                        {bt("YouTube에서 보기 ↗", "Watch on YouTube ↗")}
                       </a>
                     </div>
                   </article>
@@ -501,25 +477,13 @@ export function LearningResourcesPage() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                YouTube 전체 검색 결과 ↗
+                {bt("YouTube 전체 검색 결과 ↗", "All YouTube results ↗")}
               </a>
             )}
           </div>
         </section>
       </details>
 
-      <section className="learn-banner">
-        <div>
-          <h2>{bt("좋은 자료를 수업 흐름으로 묶으세요.", "Organize lessons into a class curriculum.")}</h2>
-          <p>{bt("Classroom에서 주차별 강좌·외부 자료·과제를 커리큘럼으로 구성해요.", "Combine weekly lessons, resources, and assignments in Classroom.")}</p>
-        </div>
-        <Link
-          className="learn-secondary inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          to="/learn/classroom"
-        >
-          Classroom 열기 →
-        </Link>
-      </section>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import {
   parseTraceFocusParam,
   parseTraceGuideCheckParam,
 } from "./trace-practice-csv";
+import { openMoreItem } from "./learn-scene-head.test-support";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -47,14 +48,12 @@ describe("TracePracticePage deep-link & guide CSV", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByText("연습 방법과 가이드 도구 알아보기"));
+    fireEvent.click(screen.getByText("연습 방법과 도구"));
     const guide = within(screen.getByRole("region", { name: "연습 방법 참고" }));
     expect(guide.getByRole("button", { name: "투시 확인" }).getAttribute("aria-pressed")).toBe("true");
     expect(guide.getByRole("button", { name: "흑백·반전 비교" }).getAttribute("aria-pressed")).toBe("true");
 
-    const exportBtn = screen.getByRole("button", { name: "따라 그리기 가이드 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("따라 그리기 가이드 CSV"));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

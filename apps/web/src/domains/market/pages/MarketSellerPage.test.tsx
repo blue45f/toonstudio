@@ -21,6 +21,10 @@ import {
   useAssetPointsStore,
 } from "@/domains/account/public/asset-points";
 
+function openMore() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+}
+
 const auth = vi.hoisted(() => ({
   userId: null as string | null,
   listeners: new Set<(session: { user: { id: string } } | null) => void>(),
@@ -88,9 +92,16 @@ function seedListing(pointPrice = 100) {
   return result.listing;
 }
 
-function selectSellerScreen(value: string) {
-  const select = screen.getByRole("combobox", { name: "판매자 작업 화면" }) as HTMLSelectElement;
-  if (select.value !== value) fireEvent.change(select, { target: { value } });
+const SELLER_SCREENS = {
+  listings: "판매 리스팅", "group-buys": "공동구매", manage: "판매 관리", simulator: "정산 시뮬레이터",
+} as const;
+type SellerScreen = keyof typeof SELLER_SCREENS;
+function selectSellerScreen(value: SellerScreen) {
+  const label = SELLER_SCREENS[value];
+  const menu = screen.getByRole("button", { name: /^판매자 작업 화면/u });
+  if (menu.textContent === label) return;
+  fireEvent.keyDown(menu, { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name: label }));
 }
 function SellerRouteProbe() {
   const location = useLocation();
@@ -124,16 +135,18 @@ describe("MarketSellerPage", () => {
   it("게스트에게는 빈 상태를 빈 상태로 보여주고 판매 관리는 로그인으로 유도한다", () => {
     mount();
     expect(screen.getByRole("heading", { name: "판매자 센터" })).toBeTruthy();
-    const center = screen.getByRole("link", { name: "판매자 센터" });
+    openMore();
+    const center = screen.getByRole("menuitem", { name: "판매자 센터" });
     expect(center.getAttribute("href")).toBe("/market/seller");
     expect(center.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("menuitem", { name: "패키지 관리" }).getAttribute("href")).toBe("/market/manage");
+    fireEvent.keyDown(center, { key: "Escape" });
     fireEvent.keyDown(screen.getByRole("button", { name: "판매, 마켓" }), { key: "Enter" });
     const sceneLink = screen.getByRole("menuitem", { name: "판매" });
     expect(sceneLink.getAttribute("href")).toBe("/market/seller");
     expect(sceneLink.getAttribute("aria-current")).toBe("page");
     fireEvent.keyDown(sceneLink, { key: "Escape" });
     expect(screen.getByRole("link", { name: "소재 등록" }).getAttribute("href")).toBe("/market/publish");
-    expect(screen.getByRole("link", { name: "패키지 관리" }).getAttribute("href")).toBe("/market/manage");
     expect(screen.getByText("아직 등록된 판매 리스팅이 없어요")).toBeTruthy();
     selectSellerScreen("group-buys");
     expect(screen.getByText(/아직 공동구매가 없어요/)).toBeTruthy();
@@ -253,10 +266,12 @@ describe("MarketSellerPage", () => {
     mount();
     selectSellerScreen("simulator");
 
-    expect(screen.getByRole("link", { name: "내 배급자 스토어 보기" }).getAttribute("href"))
+    openMore();
+    expect(screen.getByRole("menuitem", { name: "내 스토어" }).getAttribute("href"))
       .toBe(`/market/creator/${SELLER}`);
-    expect(screen.getByRole("link", { name: "서버 게시 패키지·버전 관리" }).getAttribute("href"))
+    expect(screen.getByRole("menuitem", { name: "패키지 관리" }).getAttribute("href"))
       .toBe("/market/manage");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     const netBefore = screen.getByTestId("seller-sim-net-payout").textContent;
     fireEvent.click(screen.getByRole("button", { name: "프로 파트너 (10%)" }));
@@ -285,10 +300,10 @@ it("판매자 목적 URL과 Back이 진행 중인 등록 폼·query·fragment를
   expect(screen.getByTestId("seller-route").textContent).toBe("/market/seller?x=1&x=2#seller-tools");
 });
 
-it.each([["#seller-group-buys", "group-buys"], ["#seller-revenue-simulator", "simulator"], ["#seller-tools", "manage"]])("기존 %s 앵커가 해당 작업을 열고 목록으로도 돌아갈 수 있다", (hash, value) => {
+it.each<[string, SellerScreen]>([["#seller-group-buys", "group-buys"], ["#seller-revenue-simulator", "simulator"], ["#seller-tools", "manage"]])("기존 %s 앵커가 해당 작업을 열고 목록으로도 돌아갈 수 있다", (hash, value) => {
   mount(`/market/seller${hash}`);
-  expect((screen.getByRole("combobox", { name: "판매자 작업 화면" }) as HTMLSelectElement).value).toBe(value);
+  expect(screen.getByRole("button", { name: /^판매자 작업 화면/u }).textContent).toBe(SELLER_SCREENS[value]);
   selectSellerScreen("listings");
-  expect((screen.getByRole("combobox", { name: "판매자 작업 화면" }) as HTMLSelectElement).value).toBe("listings");
+  expect(screen.getByRole("button", { name: /^판매자 작업 화면/u }).textContent).toBe(SELLER_SCREENS.listings);
   expect(screen.getByText("아직 등록된 판매 리스팅이 없어요")).toBeTruthy();
 });

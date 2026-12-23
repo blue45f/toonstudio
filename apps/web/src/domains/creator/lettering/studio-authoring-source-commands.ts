@@ -3,6 +3,7 @@ import { isStudioFramePolygonPoints, parseStudioEditableFrameSource, type Studio
 import type { El, FrameEl, ImageEl } from "../studio-element-model";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
+import { isWithinOneCompositeFolder } from "../layer/studio-composite-folders";
 import type { StudioEditableFrameBuilder } from "./studio-authoring-insertion";
 import type { StudioSmartEditorAsset } from "./studio-smart-editor-insertion";
 
@@ -42,7 +43,7 @@ function selectionKey(snapshot: StudioAuthoringSourceSnapshot): string {
   }
   return JSON.stringify([...snapshot.selectedIds].sort());
 }
-const GROUP_FIELDS = new Set(["id", "name", "collapsed", "hidden", "locked"]);
+const GROUP_FIELDS = new Set(["id", "name", "collapsed", "hidden", "locked", "compositePath"]);
 function editable(element: El, snapshot: StudioAuthoringSourceSnapshot): boolean {
   const groups = [...snapshot.groups];
   if (isEffectivelyLocked(element, groups) || isEffectivelyHidden(element, groups) || element.alphaLocked) return false;
@@ -113,6 +114,7 @@ function checkMergeContext(snapshot: StudioAuthoringSourceSnapshot): void {
   if (firstIndex === undefined || lastIndex === undefined || lastIndex - firstIndex + 1 !== selected.length) {
     throw new Error("다른 레이어가 사이에 없는 말풍선들을 선택해 주세요. 겹침 순서를 보존해야 해요.");
   }
+  if (!isWithinOneCompositeFolder(selected, snapshot.groups)) throw new Error("한 장으로 합쳐 얹는 폴더 안팎의 말풍선은 함께 합칠 수 없어요.");
   if (selected.some((element) => !editable(element, snapshot) || element.clipBelow)
     || snapshot.elements[lastIndex + 1]?.clipBelow) throw new Error("잠금 또는 아래 레이어 클리핑 관계가 있는 말풍선은 병합할 수 없어요.");
   const frames = snapshot.elements.filter((element) => element.type === "frame");

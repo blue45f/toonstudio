@@ -15,7 +15,7 @@ export function SceneSwitch({ label, items, className }: SceneSwitchProps) {
   const text = items.find((item) => item.active)?.label ?? label;
   return (
     <nav aria-label={label} className={className}>
-      <MoreMenu label={text === label ? label : `${text}, ${label}`} text={text} items={items} className="scene-switch" />
+      <MoreMenu label={label} text={text} items={items} className="scene-switch" />
     </nav>
   );
 }

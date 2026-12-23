@@ -1,3 +1,4 @@
+import { resolveDocumentCanonicalUrl, withDocumentCanonical } from "./document-canonical";
 import {
   CROSS_ORIGIN_ISOLATION_HEADERS,
   isCrossOriginIsolatedRoute,
@@ -185,7 +186,13 @@ export async function serveStaticNavigation(
       applyDocumentRouteHeaders(decodedPath, headers);
       headers.set("cache-control", "no-cache");
       headers.append("vary", "Accept, Sec-Fetch-Mode, Sec-Fetch-Dest");
-      return new Response(shell.body, { status: shell.status, headers });
+      const canonicalUrl = resolveDocumentCanonicalUrl(url.pathname);
+      if (canonicalUrl === null) return new Response(shell.body, { status: shell.status, headers });
+      // 본문이 경로마다 달라지므로 루트 문서의 검증자와 길이를 물려주지 않는다.
+      headers.delete("etag");
+      headers.delete("content-length");
+      const body = request.method === "HEAD" ? null : withDocumentCanonical(await shell.text(), canonicalUrl);
+      return new Response(body, { status: shell.status, headers });
     }
   }
   // 존재하지 않는 청크에 HTML이나 장기 캐시를 주면 새로고침으로도 복구되지 않는다.

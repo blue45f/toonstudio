@@ -101,6 +101,16 @@
   color: var(--studio-diagram-ink, var(--color-fg-2));
 }
 
+.studio-drawing-task-action-visual > .studio-drawing-task-icon {
+  justify-self: center;
+  color: var(--color-fg-2);
+}
+
+.studio-drawing-task-action-visual > .studio-drawing-tool-diagram-compact {
+  width: 20px;
+  height: 16px;
+}
+
 .studio-drawing-tool-diagram-compact {
   width: 58px;
   height: 40px;
@@ -108,10 +118,10 @@
 
 .studio-drawing-task-action.studio-drawing-task-action-visual {
   display: grid;
-  grid-template-columns: 58px minmax(0, 1fr) 18px;
+  grid-template-columns: 20px minmax(0, 1fr) 18px;
   align-items: center;
   min-height: 56px;
-  gap: 10px;
+  gap: 12px;
   word-break: keep-all;
 }
 

@@ -81,15 +81,17 @@ describe("StudioMcpCliGuidePage URL sync, search & CSV export", () => {
     fireEvent.click(snippets.getByRole("tab", { name: "Cursor · Windsurf" }));
     expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/mcp?client=cursor&q=rbac");
 
-    fireEvent.click(screen.getByRole("button", { name: "연동 링크 복사" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "연동 링크 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/studio/mcp?client=cursor&q=rbac`,
       );
     });
-    expect(screen.getByRole("button", { name: "연동 링크 복사됨" })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "연동 링크 복사됨" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "MCP 툴 레퍼런스 CSV" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "MCP 툴 레퍼런스 CSV" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

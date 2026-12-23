@@ -212,6 +212,7 @@ describe("Full-Episode & Multi-Episode Series Suite", () => {
     });
 
     expect(screen.getByTestId("mw-series-pending-arc-banner").textContent).toContain("4부작");
+    expect((document.getElementById("motion-series") as HTMLDetailsElement).open).toBe(true);
 
     // 영문 모드에서도 예약 배너 한글 누출이 없어야 한다
     act(() => {

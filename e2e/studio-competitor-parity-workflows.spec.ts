@@ -10,8 +10,10 @@ import type { Page } from "@playwright/test";
 const THEME_STORAGE_KEY = "toonstudio-theme";
 const DEMO_PROJECT_ID = "competitor-parity-e2e-demo";
 
-const STORY_SEVEN_VIEWS = [
+const STORY_VIEWS = [
   "episodes",
+  "structure",
+  "planning-detail",
   "characters",
   "world",
   "timeline",
@@ -107,15 +109,19 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
     const bento = page.locator('[data-studio-home-bento="true"]');
     await expect(bento).toBeVisible({ timeout: 20_000 });
 
-    const startNav = page.getByRole("navigation", { name: "작업 시작 방식" });
-    await expect(startNav).toBeVisible();
     const resumeRegion = page.getByRole("region", { name: /최근 작업 빠른 이어하기/u });
     await expect(resumeRegion).toBeVisible();
     await expect(resumeRegion).toContainText("경쟁 우위 통합 검증 파일럿");
+    await expect(page.getByRole("link", { name: "새 작업", exact: true })).toBeVisible();
+
+    // 형식별 시작은 "도구 모음"을 펼치면 나온다.
+    await page.getByText("도구 모음", { exact: true }).click();
+    const startNav = page.getByRole("navigation", { name: "작업 시작 방식" });
+    await expect(startNav).toBeVisible();
 
     // 1클릭 새 웹툰 진입 (로그인 차단 벽 없음)
-    const verticalStart = startNav.getByRole("link", { name: /세로 웹툰 시작/u }).or(
-      startNav.getByRole("button", { name: /세로 웹툰 시작/u }),
+    const verticalStart = startNav.getByRole("link", { name: /^세로 웹툰/u }).or(
+      startNav.getByRole("button", { name: /^세로 웹툰/u }),
     );
     await expect(verticalStart.first()).toBeVisible();
     await verticalStart.first().click();
@@ -251,6 +257,8 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
 
     // /studio/poser 풀뷰포트 18/35/85mm 렌즈 전환 + 2D 컷 레이어 삽입 출력 모드
     await page.goto("/studio/poser", { waitUntil: "domcontentloaded" });
+    await page.getByRole("navigation", { name: "데생 인형 설정 탭" }).getByRole("button", { name: "더 많은 도구" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "투시·균형" }).click();
     const foreshortenBar = page.getByTestId("studio-poser-rea-foreshortening-bar");
     await expect(foreshortenBar).toBeVisible({ timeout: 20_000 });
 
@@ -265,6 +273,8 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
       await expect(lensBtn).toHaveAttribute("aria-pressed", "true");
     }
 
+    await page.getByRole("button", { name: "포즈 더보기" }).click();
+    await page.getByRole("menuitem", { name: "넣을 곳" }).click();
     const canvasModeBtn = page.getByTestId("studio-poser-capture-mode-canvas");
     const downloadModeBtn = page.getByTestId("studio-poser-capture-mode-download");
     await expect(canvasModeBtn).toBeVisible();
@@ -327,6 +337,7 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
     await expect(atelier.getByTestId("plotr-expert-tab-cuts")).toBeFocused();
     const scene = atelier.getByRole("region", { name: "장면별 콘티 작업" });
     await expect(scene.getByRole("combobox", { name: "작업할 장면" })).not.toHaveValue("");
+    await atelier.getByText("일괄 다듬기 더보기", { exact: true }).click();
     await atelier.getByRole("button", { name: "여러 컷 선택" }).click();
     const secondCut = atelier.getByTestId("plotr-cut-strip-list").getByRole("listitem").nth(1);
     await secondCut.getByRole("button", { pressed: false }).first().click();
@@ -356,7 +367,7 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   });
 
-  test("5. /studio/p/:id/story 7대 뷰 전환 및 /studio/storyworld 4대 핵심 섹션 전환을 검증한다", async ({
+  test("5. /studio/p/:id/story 아홉 뷰 전환 및 /studio/storyworld 4대 핵심 섹션 전환을 검증한다", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -369,9 +380,9 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
     await expect(storyTablist).toBeVisible({ timeout: 20_000 });
 
     const tabs = storyTablist.getByRole("tab");
-    await expect(tabs).toHaveCount(STORY_SEVEN_VIEWS.length);
+    await expect(tabs).toHaveCount(STORY_VIEWS.length);
 
-    for (let i = 0; i < STORY_SEVEN_VIEWS.length; i += 1) {
+    for (let i = 0; i < STORY_VIEWS.length; i += 1) {
       const tab = tabs.nth(i);
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");

@@ -117,7 +117,8 @@ describe("StudioBrushLabPage — REA 습식 안료 & 스타일러스 커브 워�
     expect(screen.getByTestId("route").textContent).toBe("/studio/brush-lab?project=p1&brushTask=edit#brush");
     expect(workbench.closest("[hidden]")).toBeNull();
     expect(document.activeElement?.textContent).toBe("브러시 조절");
-    fireEvent.click(screen.getByRole("link", { name: "입력·엔진" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "브러시 조절, 브러시 작업 선택" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "입력·엔진" }));
     expect(workbench.closest("[hidden]")).not.toBeNull();
     expect(screen.getByTestId("brush-lab-rea-wetmix-wgsl-bar").closest("[hidden]")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "검증용 뒤로" }));
@@ -240,12 +241,12 @@ describe("StudioBrushLabPage — REA 습식 안료 & 스타일러스 커브 워�
       "brush-lab-restore-favorites-order-btn",
       "brush-lab-live-pad-replay-btn",
       "brush-lab-live-pad-clear-btn",
-      "brush-lab-live-preset-razor-gpen",
-      "brush-lab-live-preset-romance-glow",
     ] as const;
 
     for (const testId of requiredMinH11TestIds) {
       expect(screen.getByTestId(testId).className).toContain("min-h-11");
     }
+    // 붓 고르기는 44px 이상으로 고정된 공용 이름표 단추다.
+    expect(screen.getByRole("button", { name: "마스터 면도날 G펜, 붓 고르기" }).className).toContain("more-menu__trigger");
   });
 });

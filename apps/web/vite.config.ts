@@ -19,6 +19,7 @@ import { engineeringTalkCiTargetCount } from "./config/vite-engineering-talk-ci-
 import { adminQualityEntryPlugin } from "./config/vite-admin-quality-entry";
 import { studioFoleyImportHashPlugin, studioFoleyPreloads } from "./config/vite-studio-foley-preload";
 import { studioHeaderWarmup } from "./config/vite-studio-header-warmup";
+import { OFFLINE_PAGE_PICTURES } from "./src/app/service-worker/studio-service-worker-policy";
 import {
   resolveStudioServiceWorkerStaticCriticalUrls,
   planStudioServiceWorkerPrecache,
@@ -357,13 +358,15 @@ function studioCrossOriginIsolationPlugin(): Plugin {
 /**
  * Same-origin URLs the Studio route *blocks* on but that are not part of any JS
  * module graph: `AppRouter` `Promise.all`s these two dictionaries with the route
- * chunk, so the route cannot commit until they resolve.
+ * chunk, so the route cannot commit until they resolve. The `/offline` picture rides
+ * along because that page is only opened once the network is already gone.
  */
 
 const STUDIO_SERVICE_WORKER_WARM_URLS = [
   "/i18n/studio/ko.json",
   "/i18n/studio/en.json",
-] as const;
+  ...OFFLINE_PAGE_PICTURES,
+];
 
 /**
  * Compiles `src/app/service-worker/studio-service-worker-entry.ts` into

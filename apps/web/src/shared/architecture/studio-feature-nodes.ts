@@ -407,6 +407,7 @@ export const STUDIO_FEATURE_NODES: readonly StudioFeatureNode[] = Object.freeze(
       "자동 마감 점검",
       "원고 출고 전 규격·권리 점검하기",
       "마감 전 최종 검사 실행하기",
+      "출고 준비 열기",
       "출고 프리플라이트 열기",
     ],
     keywords: [

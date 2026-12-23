@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { useUi } from "@/shared/lib/ui-store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { siteBgmSuspension } from "@/shared/lib/site-bgm-suspension";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { setTopNoticeSlot } from "../site-header-beta-notice-store";
 import { WorkspaceBetaChip, WorkspaceAccountAction, WorkspaceBrand, WorkspaceSidebar } from "./WorkspaceChrome";
@@ -82,9 +83,9 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
       <header className="workspace-topbar" data-slot="workspace-topbar" key="header">
         <span className="workspace-identity">
           <WorkspaceBrand href={homeHref} />
-          <WorkspaceBetaChip />
+          {narrow ? null : <WorkspaceBetaChip />}
         </span>
-        <nav className="sr-only" data-slot="breadcrumb" aria-label={bt("현재 위치", "Current location")}>
+        <nav className="sr-only focus-within:not-sr-only focus-within:fixed focus-within:left-3 focus-within:top-3 focus-within:z-[300] focus-within:flex focus-within:min-h-11 focus-within:items-center focus-within:gap-2 focus-within:rounded-xl focus-within:border focus-within:border-line-strong focus-within:bg-raised focus-within:px-4 focus-within:text-sm focus-within:font-semibold" data-slot="breadcrumb" aria-label={bt("현재 위치", "Current location")}>
           <Link href={route.section === "explore" ? "/hub" : route.section === "support" ? homeHref : "/studio"}>{route.section === "explore" ? bt("둘러보기", "Explore") : route.section === "support" ? bt("작업 홈", "Work home") : bt("내 작업", "My work")}</Link>
           <span aria-current="page">{bt(route.titleKo, route.titleEn)}</span>
         </nav>
@@ -101,8 +102,9 @@ export function WorkspaceTaskFrame({ route, owner = "local", children, campusMod
               <Search size={20} aria-hidden="true" />
             </button>
           )}
-          <div id="workspace-audio-dock" className="relative flex shrink-0 items-center" />
-          <WorkspaceMoreEntry withSearch={narrow} />
+          {/* 폰에서는 배경 음악도 ⋯ 안에서 연다. 음악이 멈추는 화면에는 열 판이 없어 넣지 않는다. */}
+          {narrow ? null : <div id="workspace-audio-dock" className="relative flex shrink-0 items-center" />}
+          <WorkspaceMoreEntry withSearch={narrow} withMusic={narrow && siteBgmSuspension(pathname) === null} />
           <WorkspaceAccountAction showCampusControls={false} />
         </div>
       </header>

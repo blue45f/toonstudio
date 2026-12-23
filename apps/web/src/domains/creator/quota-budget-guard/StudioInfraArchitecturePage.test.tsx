@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +11,9 @@ import {
   type InfraSvgPoint,
   type InfraSvgRect,
 } from "./studio-infra-architecture-diagrams";
+import { INFRA_MAP_COLUMNS, INFRA_MAP_VIEWS, infraMapRoute } from "./studio-infra-map";
 
+import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { estimateSvgTextWidth } from "@/shared/lib/svg-text-wrap";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
@@ -29,70 +31,115 @@ function renderInfraPage() {
   );
 }
 
+/** 접힌 자료는 화면 읽기에서도 숨는다. 사람이 하듯 먼저 펼친다. */
+function openFolds(root: HTMLElement) {
+  root.querySelectorAll("details").forEach((fold) => { fold.open = true; });
+}
+
+function openView(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /구성도 고르기$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+
+/** 폭을 바꾸는 함수를 돌려준다. */
+function stubNarrow(initial: boolean) {
+  let matches = initial;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal("matchMedia", (media: string) => ({
+    media,
+    get matches() { return matches && media.includes("max-width"); },
+    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+    addListener: () => undefined,
+    removeListener: () => undefined,
+  }));
+  return (next: boolean) => {
+    matches = next;
+    listeners.forEach((listener) => listener());
+  };
+}
+
 describe("StudioInfraArchitecturePage 시각적 분산 인프라 구성도 페이지 (P1-10 · P2 · 홈 P2P · 월 기본 크레딧)", () => {
-  it("P1-10 & P2: 4종 WAI-ARIA 탭 키보드 포커스 이동(Arrow/Home/End), 모든 tabpanel 마운트, aria-live 인스펙터를 보장한다", () => {
+  it("첫 화면은 구성도와 고른 칸의 이름·한 줄이고, 긴 규칙과 자료는 모두 접혀 있다", () => {
     const { container } = renderInfraPage();
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("초저지연 분산 아키텍처");
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
     expect(container.textContent).not.toContain("운영비 0원");
+    expect(screen.getByRole("button", { name: "전체 흐름, 구성도 고르기" })).toBeTruthy();
+    const folds = [...container.querySelectorAll<HTMLDetailsElement>("details[data-site-disclosure]")];
+    expect(folds).toHaveLength(7);
+    expect(folds.every((fold) => !fold.open)).toBe(true);
 
-    const tablist = screen.getByRole("tablist", { name: "인프라 구성도 보기 선택" });
-    const tabs = within(tablist).getAllByRole("tab");
-    expect(tabs).toHaveLength(4);
-    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
-
-    // P2: 모든 탭의 aria-controls 대상 tabpanel이 DOM에 존재하며 비활성 패널은 hidden 상태
-    for (const [idx, tab] of tabs.entries()) {
-      const panelId = tab.getAttribute("aria-controls");
-      expect(panelId).toBeTruthy();
-      const panel = container.querySelector(`#${panelId}`);
-      expect(panel).toBeTruthy();
-      expect(panel?.getAttribute("role")).toBe("tabpanel");
-      expect(panel?.hasAttribute("hidden")).toBe(idx !== 0);
-    }
-
-    // 1번 탭 SVG 접근성 및 노드 클릭 -> aria-live 인스펙터 갱신 확인
-    expect(screen.getByRole("img", { name: /글로벌 엣지/u })).toBeTruthy();
-    const onpodNode = container.querySelector('[data-node-id="seoul-onpod-core"]');
-    expect(onpodNode).toBeTruthy();
-    fireEvent.click(onpodNode!);
-
+    fireEvent.click(within(screen.getByTestId("infra-map")).getByRole("button", { name: "서울 서버" }));
     const inspector = screen.getByTestId("infra-node-inspector");
-    expect(inspector.getAttribute("aria-live")).toBe("polite");
+    const spoken = inspector.querySelector('[aria-live="polite"]');
+    expect(spoken?.textContent).toBe("서울 서버계정과 작품의 원본을 지켜요");
     expect(inspector.textContent).toContain("서울 Onpod Core + PG17");
     expect(inspector.textContent).toContain("월 정기 유료 지출 ₩0 고정");
+  });
 
-    // P1-10: ArrowRight -> End -> Home -> ArrowLeft 시 실제 DOM 포커스 이동 검증
-    tabs[0]!.focus();
-    fireEvent.keyDown(tabs[0]!, { key: "ArrowRight" });
-    expect(tabs[1]?.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabs[1]);
+  it("고르개를 키보드로 열어 네 구성도를 오가고, 구성도마다 고른 칸을 기억한다", async () => {
+    renderInfraPage();
+    fireEvent.click(within(screen.getByTestId("infra-map")).getByRole("button", { name: "파일 창고" }));
 
-    fireEvent.keyDown(tabs[1]!, { key: "End" });
-    expect(tabs[3]?.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabs[3]);
+    for (const view of [...INFRA_MAP_VIEWS.slice(1), INFRA_MAP_VIEWS[0]!]) {
+      openView(view.name.ko);
+      const map = screen.getByTestId("infra-map");
+      expect(within(map).getAllByRole("button")).toHaveLength(view.nodes.length);
+      expect(screen.getByRole("button", { name: `${view.name.ko}, 구성도 고르기` })).toBeTruthy();
+    }
+    expect(screen.getByRole("button", { name: "파일 창고" }).getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.keyDown(tabs[3]!, { key: "Home" });
-    expect(tabs[0]?.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabs[0]);
-
-    fireEvent.keyDown(tabs[0]!, { key: "ArrowLeft" });
-    expect(tabs[3]?.getAttribute("aria-selected")).toBe("true");
-    expect(document.activeElement).toBe(tabs[3]);
-
-    // 3번 탭(BYOK AI 워터폴) 클릭 및 홈 P2P 노드 확인
-    fireEvent.click(tabs[2]!);
-    expect(tabs[2]?.getAttribute("aria-selected")).toBe("true");
-    const homeP2pNode = container.querySelector('[data-node-id="ai-l0-webgpu"]');
-    expect(homeP2pNode).toBeTruthy();
-    fireEvent.click(homeP2pNode!);
+    openView("AI 순서");
+    fireEvent.click(screen.getByRole("button", { name: "내 컴퓨터" }));
     expect(screen.getByTestId("infra-node-inspector").textContent).toContain("10초 QR");
+  });
+
+  it("폰에서는 칸을 눌러야 시트가 열리고, 닫으면 누른 칸으로 초점이 돌아간다", async () => {
+    stubNarrow(true);
+    renderInfraPage();
+    expect(screen.queryByTestId("infra-node-inspector")).toBeNull();
+
+    const tile = screen.getByRole("button", { name: "큰 GPU" });
+    fireEvent.click(tile);
+    const sheet = screen.getByRole("dialog", { name: "큰 GPU" });
+    expect(sheet.textContent).toContain("승인한 큰 작업에만 켜요");
+    expect(sheet.textContent).toContain("Onpod 인천 H100 버스트");
+    fireEvent.click(within(sheet).getByRole("button", { name: "닫기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(tile));
+  });
+
+  it("화면 폭이 오가도 React Hooks 순서가 바뀌지 않는다", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const resize = stubNarrow(false);
+    renderInfraPage();
+    fireEvent.click(screen.getByRole("button", { name: "서울 서버" }));
+    for (const narrow of [true, false, true]) {
+      act(() => resize(narrow));
+      expect(screen.queryByTestId("infra-node-inspector") === null).toBe(narrow);
+    }
+    const hookErrors = errors.mock.calls.filter((call) => /hook/iu.test(call.map(String).join(" ")));
+    errors.mockRestore();
+    expect(hookErrors).toEqual([]);
+  });
+
+  it("다른 화면의 한 칸으로 들어가면 그 화면의 창 제목을 건드리지 않는다", () => {
+    const setTitle = vi.mocked(useDocumentTitle);
+    setTitle.mockClear();
+    const { unmount } = render(<MemoryRouter><StudioInfraArchitecturePage embedded /></MemoryRouter>);
+    expect(setTitle).not.toHaveBeenCalled();
+    unmount();
+    renderInfraPage();
+    expect(setTitle).toHaveBeenCalledWith("글로벌 분산 인프라 · 아키텍처 구성도 · ToonStudio");
   });
 
   it("암호화 WebRTC P2P 내 집 데스크톱 오프로드 4단계 폴백, 월 기본 크레딧, 사업자 등록 전 모드를 명확히 표시한다", () => {
     const { container } = renderInfraPage();
+    openFolds(container);
 
-    expect(screen.getByRole("heading", { level: 2, name: /암호화 WebRTC P2P 내 집 데스크톱 CPU\+GPU 원격 렌더 오프로드/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "내 집 PC로 그리기" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: /암호화 WebRTC P2P 내 집 데스크톱 CPU\+GPU 원격 렌더 오프로드/u })).toBeTruthy();
     expect(screen.getByTestId("infra-home-gpu-stun-turn-guard-card").textContent).toContain(
       "내 집 PC 남는 GPU · 로컬 AI(Ollama/LLaMA) + 무료 STUN/TURN 0원 방어 구조",
     );
@@ -121,8 +168,8 @@ describe("StudioInfraArchitecturePage 시각적 분산 인프라 구성도 페�
   it("실시간 정책 시뮬레이터가 TURN 850 GiB 차단, R2 9.2GB 차단, 홈 P2P(0 크레딧) 및 BYOK 전환을 반영한다", () => {
     renderInfraPage();
 
-    const simulator = screen.getByTestId("infra-policy-simulator") as HTMLDetailsElement;
-    simulator.open = true;
+    const simulator = screen.getByTestId("infra-policy-simulator");
+    openFolds(simulator);
 
     expect(screen.getByTestId("sim-turn-result").textContent).toContain("429");
     expect(screen.getByTestId("sim-r2-result").textContent).toContain("hard-block");
@@ -428,27 +475,59 @@ describe("4대 SVG 인프라 구성도 기하학 · 비겹침 · 텍스트 줄�
     }
   });
 
-  it("4개 탭 전환 시 모든 엣지 경로·라벨·노드 빠른 선택 버튼이 정상 렌더링되고 인스펙터를 갱신한다", () => {
+  it("네 구성도 모두 상세 도면의 엣지 경로·라벨·노드 빠른 선택이 정상 렌더링되고 규칙을 갱신한다", () => {
     const { container } = renderInfraPage();
-    const tablist = screen.getByRole("tablist", { name: "인프라 구성도 보기 선택" });
-    const tabs = within(tablist).getAllByRole("tab");
+    openFolds(container);
 
-    for (const [index, diagram] of INFRA_ARCHITECTURE_DIAGRAMS.entries()) {
-      fireEvent.click(tabs[index]!);
-      const panel = container.querySelector(`#infra-panel-${diagram.id}`);
-      expect(panel?.hasAttribute("hidden")).toBe(false);
+    for (const diagram of INFRA_ARCHITECTURE_DIAGRAMS) {
+      openView(INFRA_MAP_VIEWS.find((view) => view.id === diagram.id)!.name.ko);
+      const panel = screen.getByTestId("infra-blueprint");
+      expect(within(panel).getByRole("img", { name: new RegExp(diagram.titleKo.slice(3, 9), "u") })).toBeTruthy();
 
       for (const edge of diagram.edges) {
-        expect(panel?.querySelector(`[data-edge-id="${edge.id}"]`)).toBeTruthy();
-        expect(panel?.querySelector(`[data-edge-label-id="${edge.id}"]`)).toBeTruthy();
+        expect(panel.querySelector(`[data-edge-id="${edge.id}"]`)).toBeTruthy();
+        expect(panel.querySelector(`[data-edge-label-id="${edge.id}"]`)).toBeTruthy();
       }
 
-      const quickSelect = within(panel as HTMLElement).getByRole("group", {
-        name: "구성도 노드 빠른 선택",
-      });
+      const quickSelect = within(panel).getByRole("group", { name: "구성도 노드 빠른 선택" });
       const lastNode = diagram.nodes[diagram.nodes.length - 1]!;
       fireEvent.click(within(quickSelect).getByRole("button", { name: lastNode.labelKo }));
       expect(screen.getByTestId("infra-node-inspector").textContent).toContain(lastNode.labelKo);
+      expect(screen.getByTestId("infra-blueprint-facts").textContent).toContain(lastNode.labelKo);
+
+      const firstNode = diagram.nodes[0]!;
+      fireEvent.click(panel.querySelector(`[data-node-id="${firstNode.id}"]`)!);
+      expect(screen.getByTestId("infra-blueprint-facts").textContent).toContain(firstNode.labelKo);
+    }
+  });
+});
+
+describe("그림 구성도 자리", () => {
+  it.each(INFRA_MAP_VIEWS)("$id: 도면의 칸과 연결을 빠짐없이 옮기고, 선이 다른 칸을 지나지 않는다", (view) => {
+    const diagram = INFRA_ARCHITECTURE_DIAGRAMS.find((item) => item.id === view.id)!;
+    expect(view.nodes.map((node) => node.id).sort()).toEqual(diagram.nodes.map((node) => node.id).sort());
+    expect(view.nodes.some((node) => node.id === view.start)).toBe(true);
+    expect(new Set(view.nodes.map((node) => `${node.col}:${node.row}`)).size).toBe(view.nodes.length);
+    for (const node of view.nodes) {
+      expect(node.col).toBeLessThan(INFRA_MAP_COLUMNS);
+      expect(node.row).toBeLessThan(view.rows);
+      expect(node.name.ko.length, node.id).toBeLessThanOrEqual(6);
+    }
+    for (const edge of diagram.edges) {
+      const route = infraMapRoute(view, edge);
+      expect(route.length, edge.id).toBeGreaterThanOrEqual(2);
+      const others = new Set(view.nodes.filter((node) => node.id !== edge.fromId && node.id !== edge.toId).map((node) => `${node.col}:${node.row}`));
+      for (let index = 1; index < route.length; index++) {
+        const from = route[index - 1]!;
+        const to = route[index]!;
+        expect(from.col === to.col || from.row === to.row, `${edge.id} 곧은 선`).toBe(true);
+        const steps = Math.abs(to.col - from.col) + Math.abs(to.row - from.row);
+        for (let step = 0; step <= steps; step++) {
+          const col = from.col + Math.sign(to.col - from.col) * step;
+          const row = from.row + Math.sign(to.row - from.row) * step;
+          expect(others.has(`${col}:${row}`), `${edge.id} ${col}:${row}`).toBe(false);
+        }
+      }
     }
   });
 });

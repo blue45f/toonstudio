@@ -101,54 +101,6 @@ export function StepPreviewIllustration({ className }: IllustrationProps) {
   );
 }
 
-/** 빈 회차 상태 — 클래퍼보드와 스포트라이트. */
-export function EditorEmptyIllustration({ className }: IllustrationProps) {
-  return (
-    <svg viewBox="0 0 240 180" className={className} role="img" aria-hidden="true">
-      <defs>
-        <linearGradient id="mw-empty-ray" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--color-warn)" stopOpacity="0.35" />
-          <stop offset="1" stopColor="var(--color-warn)" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="mw-empty-board" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="var(--color-raised)" />
-          <stop offset="1" stopColor="var(--color-reader-panel)" />
-        </linearGradient>
-      </defs>
-      {/* 스포트라이트 */}
-      <polygon points="120,0 60,150 180,150" fill="url(#mw-empty-ray)" className="mw-ray" />
-      <polygon points="120,0 92,150 148,150" fill="url(#mw-empty-ray)" opacity={0.6} className="mw-ray" />
-      <g className="mw-illus-float">
-        {/* 클래퍼보드 */}
-        <g transform="rotate(-6 120 110)">
-          <rect x="62" y="72" width="116" height="72" rx="8" fill="url(#mw-empty-board)" stroke="var(--color-line-strong)" strokeWidth="2" />
-          <g transform="rotate(-12 120 72)">
-            <rect x="62" y="56" width="116" height="18" rx="6" fill="var(--color-reader-panel)" stroke="var(--color-line-strong)" strokeWidth="2" />
-            {Array.from({ length: 6 }).map((_, i) => (
-              <polygon
-                key={i}
-                points={`${70 + i * 19},56 ${79 + i * 19},56 ${74 + i * 19},74 ${65 + i * 19},74`}
-                fill="var(--color-fg)"
-                opacity={0.9}
-              />
-            ))}
-          </g>
-          <rect x="76" y="92" width="60" height="7" rx="3.5" fill="var(--color-cool)" opacity={0.55} />
-          <rect x="76" y="106" width="88" height="7" rx="3.5" fill="var(--color-cool)" opacity={0.35} />
-          <rect x="76" y="120" width="44" height="7" rx="3.5" fill="var(--color-accent)" opacity={0.5} />
-        </g>
-        {/* 필름 조각 */}
-        <g transform="translate(196 128) rotate(14)">
-          <rect x="-16" y="-10" width="32" height="20" rx="3" fill="var(--color-reader-panel)" stroke="var(--color-line-strong)" strokeWidth="1.5" />
-          {[0, 1, 2].map((i) => (
-            <rect key={i} x={-12 + i * 10} y={-6} width={6} height={12} rx="1.5" fill="var(--color-cool)" opacity={0.5} />
-          ))}
-        </g>
-      </g>
-    </svg>
-  );
-}
-
 /** 플레이어 스플래시 — 시네마 스크린과 필름 프레임. */
 export function PlayerSplashIllustration({ className }: IllustrationProps) {
   return (

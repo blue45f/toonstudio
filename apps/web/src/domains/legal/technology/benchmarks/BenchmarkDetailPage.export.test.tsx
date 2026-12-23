@@ -45,9 +45,8 @@ describe("BenchmarkDetailPage URL Sync & CSV", () => {
     const searchbox = screen.getByRole("searchbox") as HTMLInputElement;
     expect(searchbox.value).toBe("Shapr3D");
 
-    const exportBtn = screen.getByTestId("benchmark-detail-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "CSV 저장" }));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
   });

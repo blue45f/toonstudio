@@ -14,7 +14,7 @@ import {
   Star,
   Target,
 } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { Fragment, useRef, useState, type KeyboardEvent } from "react";
 
 import {
   CAPABILITY_STATUS_META,
@@ -30,6 +30,7 @@ import {
   type CompetitorId,
 } from "./competitor-comparison-data";
 import { PeerBenchmarkVisualBriefHud } from "./components/PeerBenchmarkVisualBriefHud";
+import "./public/intro-panels.css";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -89,60 +90,69 @@ function StatusBadge({
 const FOCUS_RING_CLASS =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-accent";
 
-function EvidenceBlock({
+function EvidenceToggle({
   criterion,
   locale,
   expanded,
+  panelId,
   onToggle,
 }: {
   readonly criterion: ComparisonCriterion;
   readonly locale: "ko" | "en";
   readonly expanded: boolean;
+  readonly panelId: string;
   readonly onToggle: () => void;
 }) {
-  const { toonStudioEvidence } = criterion;
-  const maturityStatus: CapabilityStatus = toonStudioEvidence.maturity;
+  const count = criterion.toonStudioEvidence.repoPaths.length;
   return (
-    <div className="mt-2.5 border-t border-line/60 pt-2.5">
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={expanded}
-        data-testid={`compare-evidence-toggle-${criterion.id}`}
-        className={cn(
-          "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-raised",
-          FOCUS_RING_CLASS,
-        )}
-      >
-        <FileCode2 size={14} aria-hidden="true" />
-        <span>
-          {locale === "ko"
-            ? `ToonStudio 구현 근거 (${toonStudioEvidence.repoPaths.length}건)`
-            : `ToonStudio code evidence (${toonStudioEvidence.repoPaths.length})`}
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={expanded}
+      aria-controls={expanded ? panelId : undefined}
+      data-testid={`compare-evidence-toggle-${criterion.id}`}
+      className={cn(
+        "-ms-2.5 mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-raised",
+        FOCUS_RING_CLASS,
+      )}
+    >
+      <FileCode2 size={14} aria-hidden="true" />
+      <span>{locale === "ko" ? `구현 근거 ${count}건` : `Code evidence (${count})`}</span>
+      {expanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
+    </button>
+  );
+}
+
+function EvidencePanel({
+  criterion,
+  locale,
+  id,
+}: {
+  readonly criterion: ComparisonCriterion;
+  readonly locale: "ko" | "en";
+  readonly id: string;
+}) {
+  const { toonStudioEvidence } = criterion;
+  return (
+    <div
+      id={id}
+      data-testid={`compare-evidence-panel-${criterion.id}`}
+      className="rounded-xl bg-raised/70 px-3.5 py-3 text-xs leading-5 text-fg-2"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusBadge status={toonStudioEvidence.maturity} locale={locale} />
+        <span className="font-semibold text-fg">
+          {locale === "ko" ? "저장소 실측 근거" : "Verified repository evidence"}
         </span>
-        {expanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
-      </button>
-      {expanded ? (
-        <div
-          data-testid={`compare-evidence-panel-${criterion.id}`}
-          className="mt-2 rounded-xl bg-raised/70 px-3.5 py-3 text-xs leading-5 text-fg-2"
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={maturityStatus} locale={locale} />
-            <span className="font-semibold text-fg">
-              {locale === "ko" ? "저장소 실측 근거" : "Verified repository evidence"}
-            </span>
-          </div>
-          <p className="mt-1.5 break-keep">{pick(toonStudioEvidence.summary, locale)}</p>
-          <ul className="mt-2 space-y-1 font-mono text-xs text-fg-3">
-            {toonStudioEvidence.repoPaths.map((repoPath) => (
-              <li key={repoPath} className="break-all">
-                {repoPath}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      </div>
+      <p className="mt-1.5 break-keep">{pick(toonStudioEvidence.summary, locale)}</p>
+      <ul className="mt-2 space-y-1 font-mono text-xs text-fg-3">
+        {toonStudioEvidence.repoPaths.map((repoPath) => (
+          <li key={repoPath} className="break-all">
+            {repoPath}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -186,7 +196,7 @@ function StatusLegend({ locale }: { readonly locale: "ko" | "en" }) {
     <div
       role="group"
       aria-label={locale === "ko" ? "상태 범례" : "Status legend"}
-      className="mt-4 rounded-2xl border border-line/70 bg-card/60 p-4"
+      className="border-t border-line/70 pt-4"
     >
       <p className="text-xs font-bold text-fg">
         {locale === "ko" ? "상태 표기 읽는 방법" : "How to read the status labels"}
@@ -218,9 +228,7 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
   const [selectedOthers, setSelectedOthers] = useState<readonly CompetitorId[]>(
     COMPETITOR_FOCUS_GROUPS[0]!.competitors,
   );
-  const [expandedEvidenceIds, setExpandedEvidenceIds] = useState<ReadonlySet<string>>(
-    () => new Set(["spectral-pigment-km7"]),
-  );
+  const [expandedEvidenceIds, setExpandedEvidenceIds] = useState<ReadonlySet<string>>(() => new Set());
   const [minToolNotice, setMinToolNotice] = useState(false);
   const tabRefs = useRef<Partial<Record<ComparisonAxisId, HTMLButtonElement | null>>>({});
 
@@ -287,23 +295,13 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
     <section
       aria-labelledby="comparison-matrix-heading"
       data-testid="competitor-comparison-matrix"
-      className="mt-10 rounded-3xl border border-line bg-panel p-5 sm:p-7"
     >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-display text-xs font-bold tracking-[0.06em] text-accent">
-            {locale === "ko" ? "5대 제작 축 실측 대조" : "5-AXIS CAPABILITY MATRIX"}
-          </p>
-          <h2
-            id="comparison-matrix-heading"
-            className="mt-1 break-keep text-xl font-bold tracking-[-0.02em] text-fg sm:text-2xl"
-          >
-            {locale === "ko"
-              ? "5대 비교 축별 기능·품질·비용 실측 대조"
-              : "Side-by-side comparison across 5 production axes"}
-          </h2>
-        </div>
-      </div>
+      <h2
+        id="comparison-matrix-heading"
+        className="break-keep text-xl font-bold tracking-[-0.02em] text-fg sm:text-2xl"
+      >
+        {locale === "ko" ? "5대 제작 축 비교" : "Five production axes compared"}
+      </h2>
 
       <PeerBenchmarkVisualBriefHud
         locale={locale}
@@ -334,22 +332,14 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
             count: activeAxis.criteria.filter((c) => c.toonStudioEvidence.maturity === "target").length,
             tone: "accent",
           },
-          {
-            id: "competitors",
-            label: locale === "ko" ? "비교 도구" : "Competitors",
-            count: selectedOthers.length,
-            tone: "muted",
-          },
         ]}
       />
-
-      <StatusLegend locale={locale} />
 
       {/* 5개 비교 축 탭 */}
       <div
         role="tablist"
         aria-label={locale === "ko" ? "비교 영역 선택" : "Select comparison axis"}
-        className="mt-5 flex flex-wrap gap-2 border-b border-line/70 pb-4"
+        className="mt-5 flex flex-wrap gap-2"
       >
         {COMPARISON_AXES.map((axis, index) => {
           const selected = axis.id === activeAxisId;
@@ -380,84 +370,97 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
         })}
       </div>
 
-      {/* 비교 대상 그룹 및 개별 툴 필터 */}
-      <div className="mt-4 grid gap-3 border-b border-line/70 pb-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-        <div>
-          <p className="text-xs font-semibold text-fg-3">
-            {locale === "ko" ? "비교 묶음 프리셋" : "Comparison presets"}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={locale === "ko" ? "비교 묶음 프리셋" : "Comparison presets"}>
-            {COMPETITOR_FOCUS_GROUPS.map((group) => {
-              const active = focusGroupId === group.id
-                && group.competitors.length === selectedOthers.length
-                && group.competitors.every((id) => selectedOthers.includes(id));
-              return (
-                <button
-                  key={group.id}
-                  type="button"
-                  aria-pressed={active}
-                  data-testid={`compare-group-${group.id}`}
-                  onClick={() => handleSelectFocusGroup(group.id)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
-                    FOCUS_RING_CLASS,
-                    active
-                      ? "border-accent bg-accent-soft text-accent"
-                      : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
-                  )}
-                >
-                  {pick(group.label, locale)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div>
-          <p className="text-xs font-semibold text-fg-3">
+      {/* 비교 묶음·도구·상태 범례는 한 곳에 접어 둔다. 접힌 줄에도 지금 무엇을 보는지는 적는다. */}
+      <details className="intro-more mt-4" data-testid="compare-tool-picker">
+        <summary className="gap-3">
+          <span>{locale === "ko" ? "도구 고르기" : "Choose tools"}</span>
+          <span className="text-xs font-semibold tabular-nums text-fg-2">
             {locale === "ko"
-              ? "비교할 도구 선택 (ToonStudio 기준 고정 · 최소 1종 유지)"
-              : "Toggle compared tools (ToonStudio pinned · minimum 1 competitor)"}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={locale === "ko" ? "비교 도구 선택" : "Toggle compared tools"}>
-            {OTHER_COMPETITORS.map((profile) => {
-              const selected = selectedOthers.includes(profile.id);
-              const isLastSelected = selected && selectedOthers.length <= 1;
-              return (
-                <button
-                  key={profile.id}
-                  type="button"
-                  aria-pressed={selected}
-                  aria-disabled={isLastSelected || undefined}
-                  data-testid={`compare-tool-toggle-${profile.id}`}
-                  onClick={() => handleToggleCompetitor(profile.id)}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
-                    FOCUS_RING_CLASS,
-                    selected
-                      ? "border-line-strong bg-raised text-fg"
-                      : "border-line/70 bg-card/50 text-fg-3 hover:text-fg-2",
-                    isLastSelected && "cursor-not-allowed opacity-85",
-                  )}
-                >
-                  {profile.name}
-                </button>
-              );
-            })}
+              ? `표시 중: ToonStudio + ${selectedOthers.length}종`
+              : `Showing: ToonStudio + ${selectedOthers.length} tools`}
+          </span>
+        </summary>
+        <div className="intro-more__body">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+            <div>
+              <p className="text-xs font-semibold text-fg-3">
+                {locale === "ko" ? "비교 묶음 프리셋" : "Comparison presets"}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={locale === "ko" ? "비교 묶음 프리셋" : "Comparison presets"}>
+                {COMPETITOR_FOCUS_GROUPS.map((group) => {
+                  const active = focusGroupId === group.id
+                    && group.competitors.length === selectedOthers.length
+                    && group.competitors.every((id) => selectedOthers.includes(id));
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      aria-pressed={active}
+                      data-testid={`compare-group-${group.id}`}
+                      onClick={() => handleSelectFocusGroup(group.id)}
+                      className={cn(
+                        "inline-flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                        FOCUS_RING_CLASS,
+                        active
+                          ? "border-accent bg-accent-soft text-accent"
+                          : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+                      )}
+                    >
+                      {pick(group.label, locale)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold text-fg-3">
+                {locale === "ko"
+                  ? "비교할 도구 선택 (ToonStudio 기준 고정 · 최소 1종 유지)"
+                  : "Toggle compared tools (ToonStudio pinned · minimum 1 competitor)"}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={locale === "ko" ? "비교 도구 선택" : "Toggle compared tools"}>
+                {OTHER_COMPETITORS.map((profile) => {
+                  const selected = selectedOthers.includes(profile.id);
+                  const isLastSelected = selected && selectedOthers.length <= 1;
+                  return (
+                    <button
+                      key={profile.id}
+                      type="button"
+                      aria-pressed={selected}
+                      aria-disabled={isLastSelected || undefined}
+                      data-testid={`compare-tool-toggle-${profile.id}`}
+                      onClick={() => handleToggleCompetitor(profile.id)}
+                      className={cn(
+                        "inline-flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                        FOCUS_RING_CLASS,
+                        selected
+                          ? "border-line-strong bg-raised text-fg"
+                          : "border-line/70 bg-card/50 text-fg-3 hover:text-fg-2",
+                        isLastSelected && "cursor-not-allowed opacity-85",
+                      )}
+                    >
+                      {profile.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <p
+                role="status"
+                aria-live="polite"
+                className={minToolNotice ? "mt-2 text-xs font-medium text-warn" : "sr-only"}
+              >
+                {minToolNotice
+                  ? (locale === "ko"
+                      ? "비교하려면 ToonStudio 외에 최소 1개 도구를 선택해 두어야 해요."
+                      : "Keep at least one competitor selected alongside ToonStudio.")
+                  : ""}
+              </p>
+            </div>
           </div>
-          <p
-            role="status"
-            aria-live="polite"
-            className={minToolNotice ? "mt-2 text-xs font-medium text-warn" : "sr-only"}
-          >
-            {minToolNotice
-              ? (locale === "ko"
-                  ? "비교하려면 ToonStudio 외에 최소 1개 도구를 선택해 두어야 해요."
-                  : "Keep at least one competitor selected alongside ToonStudio.")
-              : ""}
-          </p>
+          <StatusLegend locale={locale} />
         </div>
-      </div>
+      </details>
 
       {/* 활성 축 본문 */}
       <div
@@ -466,20 +469,13 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
         aria-labelledby={`compare-tab-${activeAxis.id}`}
         className="mt-5"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-3xl">
-            <h3 className="break-keep text-lg font-bold text-fg sm:text-xl">
-              {pick(activeAxis.title, locale)}
-            </h3>
-            <p className="mt-1 break-keep text-sm leading-6 text-fg-2">
-              {pick(activeAxis.subtitle, locale)}
-            </p>
-          </div>
-          <span className="rounded-full bg-raised px-3 py-1.5 font-display text-xs font-semibold tabular-nums text-fg-2">
-            {locale === "ko"
-              ? `표시 중: ToonStudio + ${selectedOthers.length}종`
-              : `Showing: ToonStudio + ${selectedOthers.length} tools`}
-          </span>
+        <div className="max-w-3xl">
+          <h3 className="break-keep text-lg font-bold text-fg sm:text-xl">
+            {pick(activeAxis.title, locale)}
+          </h3>
+          <p className="mt-1 break-keep text-sm leading-6 text-fg-2">
+            {pick(activeAxis.subtitle, locale)}
+          </p>
         </div>
 
         {/* 축별 객관적 선택 가이드 */}
@@ -502,8 +498,8 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
           <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-line bg-card/80">
-                <th scope="col" className="w-[18rem] px-4 py-3.5 align-bottom text-xs font-bold text-fg-2">
-                  {locale === "ko" ? "비교 항목 · ToonStudio 실측 근거" : "Criterion & ToonStudio evidence"}
+                <th scope="col" className="w-[18rem] min-w-[15rem] px-4 py-3.5 align-bottom text-xs font-bold text-fg-2">
+                  {locale === "ko" ? "비교 항목" : "Criterion"}
                 </th>
                 {visibleProfiles.map((profile) => (
                   <th
@@ -522,46 +518,60 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-line/70">
+            <tbody>
               {activeAxis.criteria.map((criterion) => {
                 const expanded = expandedEvidenceIds.has(criterion.id);
+                const panelId = `compare-evidence-table-${criterion.id}`;
                 return (
-                  <tr key={criterion.id} data-testid={`compare-row-${criterion.id}`} className="align-top">
-                    <th scope="row" className="bg-panel px-4 py-4 font-normal">
-                      <div className="break-keep text-sm font-bold text-fg">
-                        {pick(criterion.title, locale)}
-                      </div>
-                      <p className="mt-1 break-keep text-xs leading-5 text-fg-2">
-                        {pick(criterion.summary, locale)}
-                      </p>
-                      <EvidenceBlock
-                        criterion={criterion}
-                        locale={locale}
-                        expanded={expanded}
-                        onToggle={() => handleToggleEvidence(criterion.id)}
-                      />
-                    </th>
-                    {visibleProfiles.map((profile) => {
-                      const cell = criterion.cells[profile.id];
-                      return (
-                        <td
-                          key={profile.id}
-                          className={cn(
-                            "px-3.5 py-4",
-                            profile.id === "toonstudio" ? "bg-accent-soft/30" : "bg-card/30",
-                          )}
-                        >
-                          <StatusBadge status={cell.status} locale={locale} />
-                          <div className="mt-2 break-keep text-xs font-semibold text-fg">
-                            {pick(cell.label, locale)}
+                  <Fragment key={criterion.id}>
+                    <tr data-testid={`compare-row-${criterion.id}`} className="border-t border-line/70 align-top">
+                      <th scope="row" className="px-4 py-4 font-normal">
+                        <div className="break-keep text-sm font-bold text-fg">
+                          {pick(criterion.title, locale)}
+                        </div>
+                        <p className="mt-1 break-keep text-xs leading-5 text-fg-2">
+                          {pick(criterion.summary, locale)}
+                        </p>
+                        <EvidenceToggle
+                          criterion={criterion}
+                          locale={locale}
+                          expanded={expanded}
+                          panelId={panelId}
+                          onToggle={() => handleToggleEvidence(criterion.id)}
+                        />
+                      </th>
+                      {visibleProfiles.map((profile) => {
+                        const cell = criterion.cells[profile.id];
+                        return (
+                          <td
+                            key={profile.id}
+                            className={cn(
+                              "px-3.5 py-4",
+                              profile.id === "toonstudio" ? "bg-accent-soft/30" : "bg-card/30",
+                            )}
+                          >
+                            <StatusBadge status={cell.status} locale={locale} />
+                            <div className="mt-2 break-keep text-xs font-semibold text-fg">
+                              {pick(cell.label, locale)}
+                            </div>
+                            <p className="mt-1 break-keep text-xs leading-5 text-fg-2">
+                              {pick(cell.detail, locale)}
+                            </p>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    {/* 근거는 좁은 첫 칸이 아니라 표 전체 폭 줄에 편다. */}
+                    {expanded ? (
+                      <tr data-testid={`compare-evidence-row-${criterion.id}`}>
+                        <td colSpan={visibleProfiles.length + 1} className="px-4 pb-4">
+                          <div className="sticky start-4 max-w-3xl">
+                            <EvidencePanel criterion={criterion} locale={locale} id={panelId} />
                           </div>
-                          <p className="mt-1 break-keep text-xs leading-5 text-fg-2">
-                            {pick(cell.detail, locale)}
-                          </p>
                         </td>
-                      );
-                    })}
-                  </tr>
+                      </tr>
+                    ) : null}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -572,6 +582,7 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
         <div className="mt-5 space-y-5 lg:hidden">
           {activeAxis.criteria.map((criterion) => {
             const expanded = expandedEvidenceIds.has(criterion.id);
+            const panelId = `compare-evidence-card-${criterion.id}`;
             return (
               <article
                 key={criterion.id}
@@ -607,12 +618,14 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
                     );
                   })}
                 </dl>
-                <EvidenceBlock
+                <EvidenceToggle
                   criterion={criterion}
                   locale={locale}
                   expanded={expanded}
+                  panelId={panelId}
                   onToggle={() => handleToggleEvidence(criterion.id)}
                 />
+                {expanded ? <EvidencePanel criterion={criterion} locale={locale} id={panelId} /> : null}
               </article>
             );
           })}

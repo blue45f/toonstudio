@@ -1,6 +1,7 @@
-import { ArrowRight, ArrowUpRight, Captions, ChevronRight, Keyboard, Volume2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Captions, ChevronRight, Keyboard } from "lucide-react";
 
 import Link from "@/shared/navigation/router-link";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
@@ -15,20 +16,15 @@ import type { ProductTourSeek } from "./product-tour-playback";
 const CHAPTERS: readonly ProductTourChapter[] = PRODUCT_TOUR.chapters;
 const SCOPE = "domains.marketing.ProductTourChapters";
 
-/** 두 재생기(Remotion·호환 MP4)가 공유하는 제목·챕터·현재 장면·대본 UI. */
+/** 두 재생기(Remotion·호환 MP4)가 공유하는 제목·챕터·현재 장면·대본 UI. 설명은 쪽 머리의 소개 단추에 넣는다. */
 export function ProductTourPlayerHeading() {
   const bi = useBilingualLocalizer(SCOPE);
   const copy = bi(PRODUCT_TOUR_COPY.ko, PRODUCT_TOUR_COPY.en);
   return (
-    <header className="product-tour-player__heading">
-      <div>
-        <h2 id="product-tour-video-title" className="mk-h2">{copy.videoTitle}</h2>
-      </div>
-      <div>
-        <p>{copy.videoBody}</p>
-        <span><Volume2 size={15} aria-hidden="true" />{copy.audioNote}</span>
-      </div>
-    </header>
+    <>
+      <h2 id="product-tour-video-title" className="sr-only">{copy.videoTitle}</h2>
+      <PageExtra headOnly><p>{copy.videoBody} {copy.audioNote}</p></PageExtra>
+    </>
   );
 }
 
@@ -67,9 +63,11 @@ export function ProductTourChapterRail({ activeChapter, onSeek }: {
                 <small>{formatProductTourTime(chapter.start)}</small>
                 <i className="product-tour-player__chapter-progress" aria-hidden="true" />
               </button>
-              <Link href={chapter.feature.href} aria-label={`${title} — ${copy.visualOpen}: ${feature}`} title={`${copy.visualOpen}: ${feature}`}>
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </Link>
+              {active ? (
+                <Link href={chapter.feature.href} aria-label={`${title} — ${copy.visualOpen}: ${feature}`} title={`${copy.visualOpen}: ${feature}`}>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+              ) : null}
             </li>
           );
         })}

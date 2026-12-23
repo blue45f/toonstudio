@@ -1,7 +1,21 @@
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
+import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
-import { AlertTriangle, ChevronLeft, ChevronRight, LoaderCircle, MessageSquareText, RefreshCw, ShieldCheck } from "lucide-react";
+import {
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  GalleryHorizontal,
+  LoaderCircle,
+  MapPin,
+  MessageSquareText,
+  RefreshCw,
+  ShieldCheck,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   pinnedShareAccessSchema,
   type PinnedShareAccess,
@@ -22,11 +36,7 @@ import {
   viewPinnedReviewShare,
 } from "./studio-pinned-review-share-client";
 import { StudioMobileReviewBar } from "./mobile-review-bar";
-import {
-  bodyWithPin,
-  pinFromPointer,
-  type ReviewPin,
-} from "./mobile-review-pin";
+import { bodyWithPin, pinFromPointer, type ReviewPin } from "./mobile-review-pin";
 
 const DATE_TIME = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" });
 const formatDate = (value: string) => {
@@ -85,21 +95,32 @@ function PinnedReviewUnavailable({ message, canRetry, onRetry }: {
     bt("공유 기간이 끝났거나 공유한 사람이 링크를 폐기했을 수 있어요.", "The share may have expired or been revoked."),
     bt("검수본이 새 버전으로 바뀌어 새 링크가 필요할 수 있어요.", "A newer review version may need a new link."),
   ];
-  return <div className="flex min-h-dvh items-center justify-center bg-canvas p-6 text-fg">
-    <section className="w-full max-w-lg rounded-2xl border border-bad/35 bg-card p-7" role="alert">
-      <AlertTriangle className="mx-auto size-10 text-bad" aria-hidden="true" />
-      <h1 className="mt-4 text-balance break-keep text-center text-xl font-semibold">{creatorSub2StatusText("studio.creatorSub2.status.reviewShare.unavailableTitle", "고정 검수본을 열 수 없어요")}</h1>
-      <p className="mt-2 break-keep text-center text-sm leading-6 text-fg-2">{message}</p>
-      <ul className="mt-5 space-y-2 rounded-2xl border border-line bg-panel p-4 text-xs leading-5 text-fg-2">
-        {reasons.map((reason) => <li key={reason} className="flex gap-2 break-keep"><span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-fg-3" />{reason}</li>)}
-      </ul>
-      <p className="mt-3 text-center text-xs text-fg-3">{bt("링크를 보낸 분께 새 검수 링크를 요청해 주세요.", "Ask the sender for a new review link.")}</p>
-      <div className="mt-5 flex flex-wrap justify-center gap-2">
-        {canRetry ? <button type="button" onClick={onRetry} className={buttonClass({ className: "min-h-11 gap-1.5" })}><RefreshCw className="size-4" aria-hidden="true" />{bt("다시 시도", "Try again")}</button> : null}
-        <Link to="/showcase/reviews" className={buttonClass({ variant: "outline", className: "min-h-11" })}>{bt("공개 검수본 전시 보기", "See public reviews")}</Link>
-        <Link to="/production/projects/sample-project/episodes/episode-12" className={buttonClass({ variant: "ghost", className: "min-h-11" })}>{bt("샘플 검수 화면 둘러보기", "Explore a sample review")}</Link>
-      </div>
-    </section>
+  return <div className="min-h-dvh bg-canvas px-4 py-4 text-fg sm:py-6">
+    <div className="mx-auto w-full max-w-5xl">
+      <SceneHead
+        scene="lost"
+        size="strip"
+        title={bt("검수 링크", "Review link")}
+        action={canRetry
+          ? { label: bt("다시 시도", "Try again"), icon: RefreshCw, onSelect: onRetry }
+          : { label: bt("공개 검수본 보기", "See public reviews"), icon: GalleryHorizontal, to: "/showcase/reviews" }}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          ...(canRetry ? [{ label: bt("공개 검수본 보기", "See public reviews"), icon: GalleryHorizontal, to: "/showcase/reviews" }] : []),
+          { label: bt("샘플 검수 화면 둘러보기", "Explore a sample review"), icon: BookOpen, to: "/production/projects/sample-project/episodes/episode-12" },
+        ]}
+      />
+      <section role="alert" className="mt-8 text-center">
+        <h2 className="text-balance break-keep text-base font-semibold">{creatorSub2StatusText("studio.creatorSub2.status.reviewShare.unavailableTitle", "고정 검수본을 열 수 없어요")}</h2>
+        <p className="mt-1 break-keep text-sm leading-6 text-fg-2">{message}</p>
+      </section>
+      <SiteDisclosure title={bt("이유와 해결", "Why and what to do")} className="mt-6">
+        <ul className="space-y-2 text-sm leading-6 text-fg-2">
+          {reasons.map((reason) => <li key={reason} className="flex gap-2 break-keep"><span aria-hidden="true" className="mt-2.5 size-1.5 shrink-0 rounded-full bg-fg-3" />{reason}</li>)}
+        </ul>
+        <p className="mt-3 text-sm text-fg-2">{bt("링크를 보낸 분께 새 검수 링크를 요청해 주세요.", "Ask the sender for a new review link.")}</p>
+      </SiteDisclosure>
+    </div>
   </div>;
 }
 
@@ -128,7 +149,9 @@ export function StudioPinnedReviewSharePage() {
   const [decisionNote, setDecisionNote] = useState("");
   const [deciding, setDeciding] = useState(false);
   const [reviewPin, setReviewPin] = useState<ReviewPin | null>(null);
+  const pictureRef = useRef<HTMLElement>(null);
   const [pinArmed, setPinArmed] = useState(false);
+  const [commentOpen, setCommentOpen] = useState(false);
   const decisionAttempt = useRef<{ fingerprint: string; id: string } | null>(null);
   const generation = useRef<object>({});
   const authorityRequest = useRef(0);
@@ -234,6 +257,7 @@ export function StudioPinnedReviewSharePage() {
   useEffect(() => () => { if (imageUrl) URL.revokeObjectURL(imageUrl); }, [imageUrl]);
 
   const currentIndex = view?.pages.findIndex((page) => page.ordinal === selectedOrdinal) ?? -1;
+  const pageFeedback = view?.feedback.filter((item) => item.pageOrdinal === selectedOrdinal) ?? [];
   const currentPage = currentIndex >= 0 ? view?.pages[currentIndex] ?? null : null;
 
   const selectShareOrdinal = (nextOrdinal: number) => {
@@ -351,41 +375,31 @@ export function StudioPinnedReviewSharePage() {
 
   return (
     <div className="min-h-dvh bg-canvas text-fg">
-    <header className="border-b border-line bg-card">
-      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">ToonStudio · {purposeLabel(view.purpose)}</span>
-              <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-semibold text-fg-2">{view.role === "commenter" ? "댓글 가능" : "열람 전용"}</span>
-            </div>
-            <h1 className="mt-3 text-2xl font-semibold tracking-tight [word-break:keep-all] sm:text-3xl">{view.title}</h1>
-            {view.instructions ? <p className="mt-2 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-fg-2">{view.instructions}</p> : null}
-          </div>
-          <div className="rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
-            <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden="true" />현재 원고가 아닌 고정 검수 이미지</p>
-            <p className="mt-2 tabular-nums">만료 · {formatDate(view.expiresAt)}</p>
-            {view.downloadPolicy === "blocked" ? <p className="mt-1">{bt("앱 내 다운로드가 제한된 링크예요.", "In-app downloads are restricted for this link.")}</p> : null}
-            {view.versionPolicy === "latest-only" ? <p className="mt-1">{bt("최신 버전만 보여 주는 링크예요. 새 버전이 공유되면 이 링크는 닫혀요.", "This link shows only the latest version and closes when a newer version is shared.")}</p> : null}
-          </div>
-        </div>
+    <header className="scene-head mx-auto max-w-7xl px-4 pt-3 sm:px-6">
+      <div className="pr-14">
+        <h1 className="m-0 break-keep text-2xl font-extrabold tracking-tight sm:text-3xl">{view.title}</h1>
+        {view.instructions ? <p className="mt-1 max-w-3xl whitespace-pre-wrap text-base text-fg-2">{view.instructions}</p> : null}
       </div>
+      <PageExtrasDock>
+        <div className="grid gap-1.5 text-sm text-fg-2">
+          <p className="font-bold text-fg">ToonStudio · {purposeLabel(view.purpose)}</p>
+          <p>{view.role === "commenter" ? bt("의견을 남길 수 있어요", "You can comment") : bt("보기만 할 수 있어요", "View only")}</p>
+          <p className="flex items-center gap-2"><ShieldCheck className="size-4 text-good" aria-hidden="true" />{bt("현재 원고가 아닌 고정 검수 이미지", "Pinned review images, not the live manuscript")}</p>
+          <p className="tabular-nums">{bt("만료", "Expires")} · {formatDate(view.expiresAt)}</p>
+          {view.downloadPolicy === "blocked" ? <p>{bt("앱 내 다운로드가 제한된 링크예요.", "In-app downloads are restricted for this link.")}</p> : null}
+          {view.versionPolicy === "latest-only" ? <p>{bt("최신 버전만 보여 주는 링크예요. 새 버전이 공유되면 이 링크는 닫혀요.", "This link shows only the latest version and closes when a newer version is shared.")}</p> : null}
+          {view.role === "commenter" ? <p>{bt("의견은 고른 쪽에만 남고, 다른 원고나 팀 공간은 열리지 않아요.", "Comments stay on the chosen page. Other manuscripts and team spaces stay closed.")}</p> : null}
+        </div>
+        {view.rightsStatement ? <p className="whitespace-pre-wrap text-sm text-fg-2">{view.rightsStatement}</p> : null}
+        <div className="space-y-1 break-all font-mono text-xs text-fg-3">
+          {currentPage ? <p>{currentPage.width}×{currentPage.height}px · SHA-256 {currentPage.sha256}</p> : null}
+          <p>{bt("버전 지문", "Version fingerprint")} · {view.revisionFingerprint}</p>
+        </div>
+      </PageExtrasDock>
     </header>
 
-    <div className="mx-auto grid max-w-7xl gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <section className="min-w-0 rounded-2xl border border-line bg-card p-3 sm:p-5" aria-label="고정 검수 이미지">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold tabular-nums">{currentPage ? `${currentPage.ordinal + 1}페이지` : "페이지"}</h2>
-            {currentPage ? <p className="mt-1 text-xs tabular-nums text-fg-3">{currentPage.width}×{currentPage.height}px</p> : null}
-          </div>
-          <div className="flex gap-2">
-            <button type="button" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} disabled={currentIndex <= 0}
-              onClick={() => selectShareOrdinal(view.pages[currentIndex - 1]!.ordinal)} aria-label="이전 페이지"><ChevronLeft className="size-4" aria-hidden="true" />이전</button>
-            <button type="button" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} disabled={currentIndex < 0 || currentIndex >= view.pages.length - 1}
-              onClick={() => selectShareOrdinal(view.pages[currentIndex + 1]!.ordinal)} aria-label="다음 페이지">다음<ChevronRight className="size-4" aria-hidden="true" /></button>
-          </div>
-        </div>
+    <div className="mx-auto grid max-w-7xl gap-6 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <section ref={pictureRef} className="min-w-0 scroll-mt-4" aria-label={bt("고정 검수 이미지", "Pinned review image")}>
         {pageMismatch ? (
           <p role="alert" data-pinned-share-page-mismatch="true" className="mt-3 rounded-xl border border-bad/35 bg-bad/10 px-3 py-2 text-xs font-semibold text-fg">
             {bt(
@@ -394,9 +408,9 @@ export function StudioPinnedReviewSharePage() {
             )}
           </p>
         ) : null}
-        <div className="relative mt-4 min-h-[18rem] rounded-2xl border border-line bg-panel p-2 sm:min-h-[32rem]">
+        <div className="relative min-h-[14rem]">
           {imageLoading ? <p className="flex items-center gap-2 text-sm" role="status"><LoaderCircle className="size-4 animate-spin" aria-hidden="true" />{creatorSub2StatusText("studio.creatorSub2.status.reviewShare.imageChecking", "이미지 확인 중…")}</p> : null}
-          {currentPage ? <StudioReviewImageViewport key={`${view.revisionFingerprint}:${currentPage.ordinal}:${currentPage.sha256}`}
+          {currentPage ? <StudioReviewImageViewport pictureFirst key={`${view.revisionFingerprint}:${currentPage.ordinal}:${currentPage.sha256}`}
             renderWidth={currentPage.width} renderHeight={currentPage.height}
             label={bt(`${currentPage.ordinal + 1}페이지 검수 이미지 이동 영역`, `Page ${currentPage.ordinal + 1} review image viewport`)}>
             <div className="relative">
@@ -432,23 +446,29 @@ export function StudioPinnedReviewSharePage() {
             </div>
           ) : null}
         </div>
-        <div className="mt-3 flex flex-wrap gap-2" aria-label="페이지 선택">
-          {view.pages.map((page) => <button key={page.ordinal} type="button" className={cn("min-h-11 min-w-11 rounded-lg border px-3 text-sm tabular-nums", page.ordinal === selectedOrdinal ? "border-accent bg-accent-soft font-semibold text-accent" : "border-line")}
-            aria-current={page.ordinal === selectedOrdinal ? "page" : undefined} onClick={() => selectShareOrdinal(page.ordinal)}>{page.ordinal + 1}</button>)}
-        </div>
-        {view.rightsStatement ? <details className="mt-4 rounded-xl border border-line p-3 text-sm"><summary className="flex min-h-11 cursor-pointer items-center font-semibold">공유 권리 확인</summary><p className="mt-2 whitespace-pre-wrap text-fg-2">{view.rightsStatement}</p></details> : null}
-        <details className="mt-3 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs text-fg-3">
-          <summary className="flex min-h-11 cursor-pointer items-center font-medium text-fg-2">원본 무결성 정보</summary>
-          <div className="mt-1.5 space-y-1 pb-2 font-mono text-xs">
-            {currentPage ? <p className="break-all">SHA-256 · {currentPage.sha256}</p> : null}
-            <p className="break-all">버전 지문 · {view.revisionFingerprint}</p>
+        {view.pages.length > 1 ? (
+          <div className="mt-3 flex items-center justify-center gap-2">
+            <button type="button" className={buttonClass({ variant: "quiet", size: "icon", className: "hidden size-11 lg:inline-grid" })} disabled={currentIndex <= 0}
+              onClick={() => selectShareOrdinal(view.pages[currentIndex - 1]!.ordinal)} aria-label={bt("이전 페이지", "Previous page")}><ChevronLeft className="size-5" aria-hidden="true" /></button>
+            <MoreMenu
+              label={bt("페이지 선택", "Choose page")}
+              text={currentPage ? bt(`${currentPage.ordinal + 1}페이지`, `Page ${currentPage.ordinal + 1}`) : bt("페이지", "Pages")}
+              items={view.pages.map((page) => ({
+                id: String(page.ordinal),
+                label: bt(`${page.ordinal + 1}페이지`, `Page ${page.ordinal + 1}`),
+                active: page.ordinal === selectedOrdinal,
+                onSelect: () => selectShareOrdinal(page.ordinal),
+              }))}
+            />
+            <button type="button" className={buttonClass({ variant: "quiet", size: "icon", className: "hidden size-11 lg:inline-grid" })} disabled={currentIndex < 0 || currentIndex >= view.pages.length - 1}
+              onClick={() => selectShareOrdinal(view.pages[currentIndex + 1]!.ordinal)} aria-label={bt("다음 페이지", "Next page")}><ChevronRight className="size-5" aria-hidden="true" /></button>
           </div>
-        </details>
+        ) : null}
       </section>
 
       <aside className="space-y-4 lg:sticky lg:top-4 lg:self-start">
         {view.guestDecision === "approve-or-request-changes" ? (
-          <section id="pinned-review-decision" className="scroll-mt-4 rounded-2xl border border-line bg-card p-5" aria-label="승인 결정">
+          <section id="pinned-review-decision" className="scroll-mt-4" aria-label="승인 결정">
             <h2 className="font-semibold">이 버전을 승인할까요?</h2>
             <label className="mt-4 block text-xs font-semibold text-fg-2">검토자 이름<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
             <label className="mt-4 block text-xs font-semibold text-fg-2">수정 요청 사유<textarea className="mt-1.5 min-h-20 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={2000} value={decisionNote} onChange={(event) => setDecisionNote(event.target.value)} placeholder="수정 요청일 때만 필요해요" /></label>
@@ -469,25 +489,37 @@ export function StudioPinnedReviewSharePage() {
             ) : null}
           </section>
         ) : null}
-        {view.role === "commenter" ? <form id="pinned-review-comment" onSubmit={(event) => void submit(event)} className="scroll-mt-4 rounded-2xl border border-line bg-card p-5">
-          <div className="flex items-center gap-2"><MessageSquareText className="size-5 text-accent" aria-hidden="true" /><h2 className="font-semibold">이 페이지에 의견 남기기</h2></div>
-          <label className="mt-4 block text-xs font-semibold text-fg-2">검토자 이름<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
-          <label className="mt-4 block text-xs font-semibold text-fg-2">의견<textarea className="mt-1.5 min-h-32 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={4000} value={body} onChange={(event) => setBody(event.target.value)} /></label>
+        {view.role === "commenter" ? <details id="pinned-review-comment" className="scroll-mt-4" open={commentOpen} onToggle={(event) => setCommentOpen(event.currentTarget.open)}>
+          <summary className={cn(buttonClass({ variant: commentOpen ? "quiet" : "solid" }), "hidden min-h-11 w-full cursor-pointer list-none lg:flex [&::-webkit-details-marker]:hidden")}>
+            <MessageSquareText className="size-4" aria-hidden="true" />
+            {commentOpen ? bt("의견 접기", "Close comment") : bt("의견 쓰기", "Comment")}
+          </summary>
+          <form onSubmit={(event) => void submit(event)} className="lg:mt-4">
+          <h2 className="sr-only">{bt("이 페이지에 의견 남기기", "Comment on this page")}</h2>
+          <label className="block text-xs font-semibold text-fg-2">검토자 이름<input className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-panel px-3 text-sm text-fg" maxLength={120} autoComplete="name" value={reviewerName} onChange={(event) => setReviewerName(event.target.value)} /></label>
+          <label className="mt-4 block text-xs font-semibold text-fg-2">의견<textarea className="mt-1.5 min-h-28 w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg" maxLength={4000} value={body} onChange={(event) => setBody(event.target.value)} /></label>
           <button type="submit" className={cn(buttonClass({ className: "min-h-11" }), "mt-4 w-full")} disabled={submitting || selectedOrdinal === null || !reviewerName.trim() || !body.trim()}>{submitting ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <MessageSquareText className="size-4" aria-hidden="true" />}{submitting ? creatorSub2StatusText("studio.creatorSub2.status.reviewShare.saving", "저장 중…") : "의견 기록"}</button>
-          {reviewPin ? <p className="mt-3 text-xs leading-5 text-fg-2">핀 위치가 의견 앞에 함께 기록돼요. <button type="button" className="min-h-11 font-bold text-accent" onClick={() => setReviewPin(null)}>핀 지우기</button></p> : null}
-          <p className="mt-3 text-xs leading-5 text-fg-3">의견은 선택한 고정 페이지에만 연결돼요. 프로젝트의 다른 원고나 팀 공간에는 접근할 수 없어요.</p>
-        </form> : <section className="rounded-2xl border border-line bg-card p-5 text-sm text-fg-2"><h2 className="font-semibold text-fg">열람 전용 링크</h2><p className="mt-2">이 링크는 댓글과 원고 수정을 허용하지 않아요.</p></section>}
+          <button type="button" className={buttonClass({ variant: "quiet", className: "mt-2 min-h-11 w-full gap-2" })} aria-pressed={pinArmed} onClick={() => {
+            if (reviewPin) { setReviewPin(null); return; }
+            setPinArmed((armed) => !armed);
+            if (!pinArmed) pictureRef.current?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
+          }}>
+            <MapPin className="size-4" aria-hidden="true" />
+            {reviewPin ? bt("핀 지우기", "Remove pin") : pinArmed ? bt("그림에서 자리 고르기", "Pick a spot on the picture") : bt("자리 찍기", "Mark a spot")}
+          </button>
+        </form></details> : <h2 className="text-base font-semibold text-fg-2">{bt("열람 전용 링크", "View-only link")}</h2>}
 
-        <section className="rounded-2xl border border-line bg-card p-5">
-          <h2 className="font-semibold">기록된 의견</h2>
-          <div className="mt-3 space-y-2">
-            {view.feedback.filter((item) => item.pageOrdinal === selectedOrdinal).map((item) => <article key={item.id} className="rounded-xl border border-line bg-panel p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold">{item.reviewerName}</p><time className="text-xs tabular-nums text-fg-3" dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></div>
-              <p className="mt-2 whitespace-pre-wrap break-words text-xs leading-5 text-fg-2">{item.body}</p>
+        {pageFeedback.length > 0 ? <section>
+          <h2 className="font-semibold">{bt("기록된 의견", "Comments")} <span className="tabular-nums text-fg-3">{pageFeedback.length}</span></h2>
+          <div className="mt-2 divide-y divide-line">
+            {pageFeedback.map((item) => <article key={item.id} className="py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{item.reviewerName}</p><time className="text-xs tabular-nums text-fg-3" dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></div>
+              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-fg-2">{item.body}</p>
             </article>)}
-            {!view.feedback.some((item) => item.pageOrdinal === selectedOrdinal) ? <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.reviewShare.feedbackEmpty", "이 페이지에는 아직 의견이 없어요.")}</p> : null}
           </div>
-        </section>
+        </section> : view.role === "commenter" ? null : (
+          <p className="text-sm text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.reviewShare.feedbackEmpty", "이 페이지에는 아직 의견이 없어요.")}</p>
+        )}
 
         {notice ? <p className="rounded-xl border border-good/35 bg-good/10 p-3 text-sm" role="status">{notice}</p> : null}
         {error ? (
@@ -508,17 +540,17 @@ export function StudioPinnedReviewSharePage() {
         ) : null}
       </aside>
     </div>
-    <div aria-hidden="true" className="h-20 lg:hidden" />
     <StudioMobileReviewBar
       canPrev={currentIndex > 0}
       canNext={currentIndex >= 0 && currentIndex < view.pages.length - 1}
       canComment={view.role === "commenter"}
       canDecide={view.guestDecision === "approve-or-request-changes"}
-      pinArmed={pinArmed}
       onPrev={() => selectShareOrdinal(view.pages[currentIndex - 1]!.ordinal)}
       onNext={() => selectShareOrdinal(view.pages[currentIndex + 1]!.ordinal)}
-      onTogglePin={() => setPinArmed((armed) => !armed)}
-      onGoComment={() => document.getElementById("pinned-review-comment")?.scrollIntoView({ behavior: preferredScrollBehavior() })}
+      onGoComment={() => {
+        setCommentOpen(true);
+        requestAnimationFrame(() => document.getElementById("pinned-review-comment")?.scrollIntoView({ behavior: preferredScrollBehavior() }));
+      }}
       onGoDecision={() => document.getElementById("pinned-review-decision")?.scrollIntoView({ behavior: preferredScrollBehavior() })}
     />
   </div>

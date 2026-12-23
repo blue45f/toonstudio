@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { MATERIAL_INTENT_MAX_LENGTH, planMaterialIntent } from "@/domains/creator/public/material-intent-plan";
@@ -12,6 +12,7 @@ import {
 } from "../material-discovery/material-search-ux";
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "../navigation";
 import { ProviderStatus } from "../ProviderStatus";
+import "../resource-search.css";
 import { downloadText } from "../workspace";
 import {
   buildHubBrief,
@@ -234,17 +235,17 @@ export function MaterialSentencePanel({ saved, onToggleSaved, saveDisabled, refi
 
   return (
     <section id="material-sentence" aria-labelledby={titleId} className="scroll-mt-24 space-y-6">
-      {/* 카드는 이 하나뿐이다(DESIGN.md: 중첩 카드 금지). 이해 칩은 카드 안의 평면 구역이고, 결과 카드는 아래에서 페이지 위에 놓인다. */}
-      <div className="space-y-4 rounded-xl border border-line bg-panel p-4 sm:p-5">
-        <header className="space-y-1">
-          <h2 id={titleId} className="text-xl font-semibold sm:text-2xl">{bt("문장으로 소재 찾기", "Find materials from a sentence")}</h2>
-          <p className="max-w-3xl text-sm leading-6 text-fg-2 break-keep">
+      {/* 찾기 칸은 페이지 위에 바로 놓는다. 카드는 아래 결과에만 쓴다. */}
+      <div className="space-y-4">
+        <header className="sr-only">
+          <h2 id={titleId} >{bt("문장으로 소재 찾기", "Find materials from a sentence")}</h2>
+          <p>
             {bt("장면을 한 문장으로 적어 보세요. 출처·이용조건과 함께 찾아요.", "Describe a scene. Find materials with their sources and usage terms.")}
           </p>
         </header>
 
         <form role="search" aria-label={bt("문장으로 소재 찾기", "Find materials from a sentence")} className="space-y-3" onSubmit={onSubmit} noValidate>
-          <label htmlFor={inputId} className="block text-sm font-medium">{bt("찾고 싶은 장면이나 소재를 문장으로", "The scene or material, as a sentence")}</label>
+          <label htmlFor={inputId} className="sr-only">{bt("찾고 싶은 장면이나 소재를 문장으로", "The scene or material, as a sentence")}</label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative min-w-0 flex-1">
               <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
@@ -272,8 +273,8 @@ export function MaterialSentencePanel({ saved, onToggleSaved, saveDisabled, refi
               </button>
             ) : null}
           </div>
-          <p id={helpId} className="text-xs leading-5 text-fg-2">
-            {bt(`${MATERIAL_INTENT_MAX_LENGTH}자까지 · 찾기를 누를 때만 검색해요.`, `Up to ${MATERIAL_INTENT_MAX_LENGTH} characters · Search runs only when submitted.`)}
+          <p id={helpId} className={refineSentence ? "text-xs leading-5 text-fg-2" : "sr-only"}>
+            <span className="sr-only">{bt(`${MATERIAL_INTENT_MAX_LENGTH}자까지 · 찾기를 누를 때만 검색해요.`, `Up to ${MATERIAL_INTENT_MAX_LENGTH} characters · Search runs only when submitted.`)}</span>
             {refineSentence ? bt(" ‘AI로 다듬기’를 누르면 이 문장만 AI(무료 공유 풀 또는 내가 연결한 AI)로 보내요.", " Pressing ‘Refine with AI’ sends only this sentence to AI (the shared free pool or the AI you connected).") : null}
           </p>
           {invalid ? <p role="alert" className="text-sm font-semibold text-fg">{bt("찾을 수 있는 단서가 없어요. 장면이나 소재를 한두 낱말 더 적어 주세요.", "No searchable cue was found. Add a word or two about the scene or material.")}</p> : null}
@@ -286,12 +287,14 @@ export function MaterialSentencePanel({ saved, onToggleSaved, saveDisabled, refi
           ) : null}
 
           <div className="space-y-2">
-            <div role="group" aria-label={bt("예시 문장", "Example sentences")} className="-mx-1 flex flex-wrap items-center gap-2 px-1">
-              <span className="text-xs font-semibold text-fg-2">{bt("예시", "Try")}</span>
+            <details className="resource-refine">
+              <summary>{bt("예시 문장", "Examples")}<ChevronDown size={16} aria-hidden="true" /></summary>
+            <div role="group" aria-label={bt("예시 문장", "Example sentences")} className="flex flex-wrap gap-2">
               {[...SENTENCE_EXAMPLES, ...MATERIAL_SEARCH_EXAMPLES.slice(0, 3)].map((example) => (
-                <button key={example} type="button" className={`${RESOURCE_BUTTON} bg-canvas`} onClick={() => { changeDraft(example); }}>{example}</button>
+                <button key={example} type="button" className={`${RESOURCE_BUTTON}`} onClick={() => { changeDraft(example); }}>{example}</button>
               ))}
             </div>
+            </details>
             {recents.length > 0 ? (
               <div role="group" aria-label={bt("최근 검색", "Recent searches")} className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-semibold text-fg-2">{bt("최근", "Recent")}</span>
@@ -372,7 +375,7 @@ export function MaterialSentencePanel({ saved, onToggleSaved, saveDisabled, refi
         <p className="mt-1 text-xs leading-6 text-fg-2">{bt("한글 낱말은 내장 사전으로 영어 검색어에 연결하고, 사전에 없는 낱말은 지우지 않아요. 입력 중에는 ‘이렇게 이해했어요’만 바뀌며, Enter나 찾기 버튼으로 제출할 때만 제공처를 불러요.", "A built-in vocabulary maps Korean words to English search terms without dropping unknown words. Typing changes only the interpretation; providers are called when you submit with Enter or Find.")}</p>
       </details>
       <details className="border-t border-line pt-3" onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setProviderStatusOpen(event.currentTarget.open)}>
-        <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("제공처 연결 상태 확인", "Check provider connection status")}</summary>
+        <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("제공처 상태", "Provider status")}</summary>
         <p className="mt-1 text-xs leading-5 text-fg-2">{bt("펼칠 때만 서버의 인증키 설정 여부를 확인해요. 실제 연결 성공이나 이용 권한을 보증하지 않아요.", "Server key settings are checked only when you open this. It does not guarantee a working connection or usage rights.")}</p>
         {providerStatusOpen ? <div className="mt-3"><ProviderStatus /></div> : null}
       </details>

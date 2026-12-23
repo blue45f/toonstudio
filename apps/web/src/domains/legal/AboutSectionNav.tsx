@@ -2,6 +2,7 @@ import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from
 import { Layers, Scale, Sparkles, Wrench, type LucideIcon } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import Link from "@/shared/navigation/router-link";
 import { usePathname } from "@/shared/navigation/navigation";
 import { cx } from "@/shared/lib/cx";
@@ -52,8 +53,26 @@ interface AboutSectionNavProps {
   /**
    * `full`: 아이콘·이름·한 줄 설명 카드(소개 첫 화면용).
    * `compact`: 한 줄 탭(기술 하위 페이지처럼 본문이 긴 화면용).
+   * `switch`: 장면 머리(`SceneHead`)의 귀퉁이에 놓는 이름표 하나. 누르면 네 화면이 열린다.
    */
-  readonly variant?: "full" | "compact";
+  readonly variant?: "full" | "compact" | "switch";
+}
+
+/** 지금 있는 곳의 이름만 보이는 이름표. */
+function AboutSceneSwitch({ className }: { readonly className?: string | undefined }) {
+  const pathname = trimTrailingSlashes(usePathname()) || "/";
+  return (
+    <SceneSwitch
+      label={bi("소개", "About")}
+      {...(className ? { className } : {})}
+      items={ABOUT_ITEMS.map((item) => ({
+        label: bi(item.ko, item.en).label,
+        icon: item.icon,
+        to: item.href,
+        active: pathname === item.href || (Boolean(item.includesDescendants) && pathname.startsWith(`${item.href}/`)),
+      }))}
+    />
+  );
 }
 
 /**
@@ -62,8 +81,13 @@ interface AboutSectionNavProps {
  */
 export function AboutSectionNav({ className, variant = "full" }: AboutSectionNavProps) {
   useBilingualI18nRevision();
+  return variant === "switch"
+    ? <AboutSceneSwitch className={className} />
+    : <AboutTabStrip className={className} compact={variant === "compact"} />;
+}
+
+function AboutTabStrip({ className, compact }: { readonly className?: string | undefined; readonly compact: boolean }) {
   const pathname = trimTrailingSlashes(usePathname()) || "/";
-  const compact = variant === "compact";
   const scrollerRef = useRef<HTMLDivElement>(null);
 
   // 가로로 넘기는 좁은 화면에서도 현재 탭이 보이도록 가로 위치만 맞춘다(세로 스크롤은 바꾸지 않음).

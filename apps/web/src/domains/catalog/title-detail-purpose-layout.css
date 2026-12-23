@@ -8,13 +8,12 @@
   isolation: isolate;
   overflow: hidden;
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
-  padding: 1.125rem;
-  border: 1px solid var(--color-line);
-  border-radius: 1rem;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 1.25rem 1.25rem 1.5rem;
+  border-radius: 1.25rem;
   background: var(--color-panel);
+  text-align: center;
 }
 .title-detail-spectrum-edge {
   position: absolute;
@@ -52,39 +51,65 @@
   );
 }
 .title-detail-cover {
-  min-width: 0;
+  position: relative;
+  width: min(100%, 15rem, 42dvh);
   border-radius: 0.75rem;
+}
+/* 담기는 표지 귀퉁이의 단추 하나. */
+.title-detail-save {
+  position: absolute;
+  inset: 0.5rem 0.5rem auto auto;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background: var(--color-panel);
+  color: var(--color-fg);
+  box-shadow: var(--unified-shadow-soft);
+  transition: transform var(--motion-press, 120ms) var(--ease-out, ease-out);
+}
+.title-detail-save[aria-pressed="true"] {
+  color: var(--color-accent);
+}
+.title-detail-save:active {
+  transform: scale(0.92);
 }
 .title-detail-cover > div {
   border-radius: 0.75rem;
   box-shadow: var(--unified-shadow-soft);
 }
-/* 모바일(<640px)에서는 각 블록이 히어로 그리드에 직접 참여해 액션·줄거리·안내가 전체 폭을 쓴다. */
 .title-detail-hero-content {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  min-width: 0;
 }
 .title-detail-identity {
   min-width: 0;
 }
-.title-detail-badges {
-  display: flex;
+/* 매체·연재·연령·장르는 상자 없이 한 줄로 읽는다. */
+.title-detail-badges,
+.title-detail-genres {
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  justify-content: center;
+  margin-top: 0.5rem;
   color: var(--color-fg-2);
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
 }
-.title-detail-badges > span {
-  padding: 0.125rem 0.45rem;
-  border: 1px solid var(--color-line);
-  border-radius: 0.375rem;
-  background: var(--color-card);
+.title-detail-badges > span + span::before,
+.title-detail-genres > span::before {
+  content: "·";
+  margin-inline: 0.375rem;
+  color: var(--color-fg-3);
 }
 .title-detail-identity h1 {
-  margin-top: 0.625rem;
   color: var(--color-fg);
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.75rem;
+  font-weight: 700;
   line-height: 1.18;
   letter-spacing: -0.025em;
   word-break: keep-all;
@@ -112,25 +137,21 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.375rem;
+  justify-content: center;
+  gap: 0.5rem;
   margin-top: 0.5rem;
-  color: var(--color-fg-2);
+  color: var(--color-fg-3);
   font-size: 0.75rem;
 }
 .title-detail-rating > strong {
   color: var(--color-fg);
-  font-weight: 600;
-}
-.title-detail-genres {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  margin-top: 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 .title-detail-actions {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 0.5rem;
 }
 .title-detail-action {
@@ -162,7 +183,8 @@
   flex-shrink: 0;
 }
 .title-detail-action-primary {
-  grid-column: 1 / -1;
+  flex: 1;
+  max-width: 22rem;
   border-color: transparent;
   background: var(--color-accent);
   color: var(--color-on-accent);
@@ -172,93 +194,10 @@
   border-color: transparent;
   background: var(--color-accent-2);
 }
-.title-detail-action-saved {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-.title-detail-actions > button:first-child,
-.title-detail-actions > button:nth-child(2):last-child {
-  grid-column: 1 / -1;
-}
-.title-detail-synopsis-preview {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-.title-detail-synopsis-preview > p {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  color: var(--color-fg-2);
-  font-size: 0.875rem;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-}
-.title-detail-synopsis-preview > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-height: 2.75rem;
-  min-width: 3rem;
-  color: var(--color-fg-2);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-.title-detail-synopsis-preview > a:hover {
-  color: var(--color-accent);
-}
 .title-detail-reading-note {
-  grid-column: 1 / -1;
   color: var(--color-fg-3);
   font-size: 0.75rem;
   line-height: 1.5;
-}
-
-/* 목적 섹션 탭 — 슬라이딩 잉크 밑줄 */
-.title-detail-purpose-nav {
-  position: relative;
-  display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  margin-top: 1rem;
-  border-bottom: 1px solid var(--color-line);
-}
-.title-detail-purpose-nav > a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1 0 auto;
-  min-width: 3rem;
-  min-height: 3rem;
-  padding: 0.625rem 0.5rem;
-  color: var(--color-fg-2);
-  font-size: 0.875rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.title-detail-purpose-nav > a:hover,
-.title-detail-purpose-nav > a:focus-visible,
-.title-detail-purpose-nav > a[aria-current="location"] {
-  color: var(--color-fg);
-}
-.title-detail-purpose-nav:not([data-ink-ready="true"]) > a[aria-current="location"] {
-  box-shadow: inset 0 -2px var(--color-accent);
-}
-.title-detail-ink-indicator {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 1px;
-  height: 2px;
-  background: var(--color-accent);
-  pointer-events: none;
-  transform-origin: left center;
-  transform: translateX(var(--ink-x, 0px)) scaleX(var(--ink-w, 0));
-}
-.title-detail-purpose-nav[data-ink-ready="true"] > .title-detail-ink-indicator {
-  transition: transform 240ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1)), opacity 160ms var(--ink-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .title-detail-hero a:focus-visible,
@@ -403,93 +342,32 @@
   min-width: 3rem;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .title-detail-hero-stage {
-    grid-template-columns: 10.5rem minmax(0, 1fr);
-    gap: 1.25rem 1.75rem;
-    padding: 1.5rem;
+    grid-template-columns: minmax(14rem, 24rem) minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 3rem;
+    padding: 2rem;
+    text-align: start;
   }
   .title-detail-cover {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  /* 시놉시스 유무와 무관하게 빈 그리드 행을 만들지 않도록 우측 열을 단일 세로 플렉스로 묶는다. */
-  .title-detail-hero-content {
-    grid-column: 2;
-    grid-row: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.875rem;
-    min-width: 0;
-  }
-  .title-detail-actions,
-  .title-detail-synopsis-preview,
-  .title-detail-reading-note {
-    grid-column: auto;
+    width: min(100%, 44dvh);
   }
   .title-detail-identity h1 {
-    font-size: 2rem;
+    font-size: clamp(2rem, 4vw, 3rem);
   }
+  .title-detail-rating,
+  .title-detail-badges,
+  .title-detail-genres,
   .title-detail-actions {
-    display: flex;
-    flex-wrap: wrap;
+    justify-content: flex-start;
   }
-  .title-detail-action {
-    padding-inline: 1.125rem;
-  }
-  .title-detail-purpose-nav {
-    gap: 1rem;
-  }
-  .title-detail-purpose-nav > a {
-    flex: 0 0 auto;
-    padding-inline: 1rem;
+  .title-detail-action-primary {
+    flex: 0 1 20rem;
   }
   .title-introduction-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1024px) {
-  .title-detail-hero-stage {
-    grid-template-columns: 14rem minmax(0, 1fr);
-    gap: 1rem 2.25rem;
-    padding: 2rem;
-    border-radius: 1.25rem;
-  }
-  .title-detail-identity h1 {
-    font-size: 2.375rem;
-  }
-  .title-detail-badges {
-    font-size: 0.75rem;
-  }
-  .title-detail-synopsis-preview {
-    max-width: 44rem;
-  }
-  .title-detail-synopsis-preview > p {
-    font-size: 0.9375rem;
-  }
-}
-@media (max-width: 359px) {
-  .title-detail-hero-stage {
-    grid-template-columns: 6rem minmax(0, 1fr);
-    gap: 0.875rem;
-    padding: 0.875rem;
-  }
-  .title-detail-identity h1 {
-    font-size: 1.375rem;
-  }
-  .title-detail-badges {
-    gap: 0.25rem;
-    font-size: 0.75rem;
-  }
-  .title-detail-byline {
-    font-size: 0.75rem;
-  }
-  .title-detail-purpose-nav {
-    gap: 0.25rem;
-  }
-  .title-detail-purpose-nav > a {
-    padding-inline: 0.375rem;
-    font-size: 0.8125rem;
   }
 }
 :root[data-design-theme="contrast"] .title-detail-stage-backdrop,
@@ -509,8 +387,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .title-detail-hero *,
-  .title-episode-tools *,
-  .title-detail-ink-indicator {
+  .title-episode-tools * {
     transition: none !important;
     scroll-behavior: auto;
   }

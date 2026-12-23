@@ -1,13 +1,13 @@
-import { Check, ChevronLeft, ChevronRight, Copy, Download, FileUp, MessageSquareText, X } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Copy, Download, FileCheck2, FileUp, Layers, MessageSquareText, Send, X } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { copyText } from "@/shared/lib/copy-text";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { Container } from "@/shared/components/section";
-import { SectionArt } from "@/shared/components/section-art";
 
 import { BETA_FEEDBACK_PACKAGE_SCHEMA, BETA_PACKAGE_SCHEMA, BETA_REVIEW_PACKAGE_SCHEMA, PROCESS_PACKAGE_SCHEMA, type BetaPackage, type BetaReviewPackageFile, type ProcessPackage } from "./ecosystem-record";
 import { downloadEcosystemJson, readEcosystemJson } from "./ecosystem-preview";
@@ -43,6 +43,41 @@ function feedbackTarget(loaded: LoadedPackage | null): KnownFeedbackTarget | nul
   return null;
 }
 
+/** 연 파일이 무엇인지 한 줄로 말한다. */
+function packageSummary(loaded: LoadedPackage, bt: ReturnType<typeof useBilingual>): string {
+  if (loaded.kind === "beta") {
+    const cuts = loaded.value.pages.reduce((sum, page) => sum + page.panels.length, 0);
+    return bt(`그림 원고 · ${loaded.value.pages.length}페이지 · ${cuts}컷`, `Image pages · ${loaded.value.pages.length} pages · ${cuts} cuts`);
+  }
+  if (loaded.kind === "review") {
+    return bt(`글 원고 · 구성 ${loaded.value.pages.length}개 · 질문 ${loaded.value.questions.length}개`, `Text outline · ${loaded.value.pages.length} sections · ${loaded.value.questions.length} questions`);
+  }
+  return bt(`제작 과정 · ${loaded.value.checkpoints.length}단계`, `Process · ${loaded.value.checkpoints.length} steps`);
+}
+
+/** 파일을 열고, 읽고, 답을 보내는 세 걸음. */
+function ReviewPath() {
+  const bt = useBilingual("CreatorEcosystemViewerPage");
+  const steps = [
+    { icon: FileUp, label: bt("열기", "Open") },
+    { icon: BookOpen, label: bt("읽기", "Read") },
+    { icon: Send, label: bt("답 보내기", "Reply") },
+  ];
+  return (
+    <ol className="mx-auto mt-8 flex max-w-md list-none items-start justify-between p-0" aria-label={bt("검토 순서", "Review steps")}>
+      {steps.map(({ icon: Icon, label }, index) => (
+        <li key={label} className="contents">
+          {index > 0 ? <ArrowRight size={20} aria-hidden className="mt-5 shrink-0 text-fg-2" /> : null}
+          <span className="grid w-20 justify-items-center gap-2 text-sm font-semibold text-fg">
+            <span className="grid size-15 place-items-center rounded-full border-2 border-line-strong bg-card text-accent"><Icon size={24} aria-hidden /></span>
+            {label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function CreatorEcosystemViewerPage() {
   const bt = useBilingual("CreatorEcosystemViewerPage");
   useDocumentTitle(bt("검토·제작 과정 패키지 · ToonStudio", "Review & Process Package Viewer · ToonStudio"));
@@ -55,12 +90,8 @@ export function CreatorEcosystemViewerPage() {
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
   const [summaryCopied, setSummaryCopied] = useState(false);
-  const [notice, setNotice] = useState(() =>
-    bt(
-      "패키지는 이 브라우저에서만 읽으며 서버에 업로드하지 않아요.",
-      "Packages are read locally in this browser and are never uploaded to a server.",
-    ),
-  );
+  const [notice, setNotice] = useState("");
+  const fileInput = useRef<HTMLInputElement>(null);
   const [manualFeedback, setManualFeedback] = useState(false);
 
   const load = async (file: File | undefined) => {
@@ -108,8 +139,8 @@ export function CreatorEcosystemViewerPage() {
     setSummaryCopied(false);
     setNotice(
       bt(
-        "패키지를 닫았어요. 다른 JSON 패키지를 열 수 있어요.",
-        "Closed the package. You can open another JSON package.",
+        "파일을 닫았어요.",
+        "Closed the file.",
       ),
     );
   };
@@ -158,77 +189,51 @@ export function CreatorEcosystemViewerPage() {
 
   const known = feedbackTarget(loaded);
 
-  return <Container size="wide" className="py-8 sm:py-12">
-    <Link to="/studio/ecosystem" className="inline-flex min-h-11 items-center text-sm font-bold text-accent">
-      {bt("← 제작 생태계", "← Creator ecosystem")}
-    </Link>
-    <header className="mt-3 flex gap-6">
-      <div className="min-w-0 max-w-3xl flex-1"><p className="text-xs font-bold uppercase tracking-wide text-accent">PORTABLE REVIEW</p>
-        <h1 className="mt-2 text-3xl font-bold text-fg sm:text-5xl">
-          {bt("검토와 제작 과정을 파일 하나로 여세요.", "Open review and process packages from a single file.")}
-        </h1>
-        <p className="mt-3 text-sm leading-7 text-fg-2">
-          {bt(
-            "로그인이나 공개 링크 없이, 제작자가 보낸 축소 미리보기 패키지를 로컬에서 검토해요. 파일 자체의 출처와 권리를 별도로 확인하세요.",
-            "Review compact preview packages shared by a creator locally without signing in or exposing a public link. Verify file provenance and rights separately.",
-          )}
-        </p>
-      </div>
-      <div className="hidden w-60 shrink-0 self-center lg:block xl:w-72" aria-hidden="true">
-        <SectionArt image="community" className="aspect-[16/10] w-full rounded-2xl border border-line object-cover" />
-      </div>
-    </header>
-    <section className="mt-8 rounded-2xl border border-line bg-card p-5">
-      <label className="flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-panel text-sm font-bold text-fg-2 hover:bg-raised">
-        <FileUp size={18} aria-hidden /> {bt("검토·제작 과정 JSON 열기", "Open review or process JSON")}
-        <input type="file" accept="application/json,.json" className="sr-only" onChange={event => void load(event.target.files?.[0])} />
-      </label>
-      {loaded ? (
-        <div
-          data-testid="ecosystem-viewer-summary"
-          className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3.5 py-2.5 text-xs text-fg-2"
-        >
-          <span>
-            {loaded.kind === "beta"
-              ? bt(
-                  `이미지 검토 패키지 · ${loaded.value.pages.length}페이지 · ${loaded.value.pages.reduce((s, p) => s + p.panels.length, 0)}컷`,
-                  `Image review package · ${loaded.value.pages.length} pages · ${loaded.value.pages.reduce((s, p) => s + p.panels.length, 0)} cuts`,
-                )
-              : loaded.kind === "review"
-                ? bt(
-                    `텍스트 검토 패키지 · ${loaded.value.pages.length}개 구성 · 질문 ${loaded.value.questions.length}개`,
-                    `Text review package · ${loaded.value.pages.length} sections · ${loaded.value.questions.length} questions`,
-                  )
-                : bt(
-                    `제작 과정 패키지 · 체크포인트 ${loaded.value.checkpoints.length}단계`,
-                    `Process package · ${loaded.value.checkpoints.length} checkpoints`,
-                  )}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="ecosystem-viewer-copy-summary"
-              onClick={() => void copyPackageSummary()}
-              className={BUTTON}
-            >
-              {summaryCopied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-              {summaryCopied ? bt("요약 복사됨", "Summary copied") : bt("패키지 요약 복사", "Copy summary")}
-            </button>
-            <button
-              type="button"
-              data-testid="ecosystem-viewer-reset"
-              onClick={resetPackage}
-              className={BUTTON}
-            >
-              <X size={14} aria-hidden />
-              {bt("패키지 닫기", "Close package")}
-            </button>
-          </div>
-        </div>
-      ) : null}
-      {error ? <p className="mt-3 text-sm text-bad" role="alert">{error}</p> : null}
-      <p className="mt-3 text-sm text-fg-2" role="status">{notice}</p>
-    </section>
+  const summary = loaded ? packageSummary(loaded, bt) : null;
+  const openPicker = () => fileInput.current?.click();
+
+  return <Container size="wide" className="py-4 sm:py-8">
+    <SceneHead
+      scene="lamproom"
+      size="strip"
+      title={bt("받은 원고 보기", "Open a review file")}
+      action={{ label: loaded ? bt("다른 파일 열기", "Open another file") : bt("파일 열기", "Open a file"), icon: FileUp, onSelect: openPicker }}
+      moreLabel={bt("더보기", "More")}
+      more={[
+        ...(loaded ? [
+          { id: "copy-summary", label: bt("파일 요약 복사", "Copy summary"), icon: Copy, onSelect: () => void copyPackageSummary() },
+          { id: "reset", label: bt("파일 닫기", "Close file"), icon: X, onSelect: resetPackage },
+        ] : []),
+        { label: bt("창작 생태계", "Creator ecosystem"), icon: Layers, to: "/studio/ecosystem" },
+      ]}
+    />
+    <PageExtra>
+      <p className="m-0 text-sm leading-6 text-fg-2">
+        {bt(
+          "로그인이나 공개 링크 없이, 제작자가 보낸 축소 미리보기 파일을 이 기기에서 검토해요. 파일의 출처와 권리는 따로 확인하세요.",
+          "Review compact preview files from a creator on this device, without signing in or a public link. Check the source and rights of the file separately.",
+        )}
+      </p>
+    </PageExtra>
+    <input
+      ref={fileInput}
+      type="file"
+      accept="application/json,.json"
+      className="sr-only"
+      tabIndex={-1}
+      aria-label={bt("검토·제작 과정 JSON 열기", "Open review or process JSON")}
+      onChange={event => {
+        void load(event.target.files?.[0]);
+        event.target.value = "";
+      }}
+    />
+    {error ? <p className="mt-4 rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-fg" role="alert">{error}</p> : null}
+    {summary ? (
+      <p data-testid="ecosystem-viewer-summary" className="mt-4 flex items-center gap-2 text-sm font-semibold text-fg-2">
+        <FileCheck2 size={18} aria-hidden className="shrink-0 text-good" />{summary}
+      </p>
+    ) : <ReviewPath />}
+    <p className={loaded || notice ? "mt-2 text-sm text-fg-2" : "sr-only"} role="status">{summaryCopied ? bt("요약 복사됨", "Summary copied") : notice}</p>
     {loaded?.kind === "beta" ? <section className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="rounded-2xl border border-line bg-panel/50 p-4"><h2 className="text-xl font-bold text-fg">{loaded.value.title}</h2>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -293,11 +298,11 @@ export function CreatorEcosystemViewerPage() {
     </section> : null}
     {/* 폼 자신이 이름 있는 region(제목이 이름)이다. 바깥에 이름 비슷한 region 을 한 겹 더 두지 않는다(중첩된 landmark 이름 중복). */}
     {known ? <div className="mt-8"><ReaderFeedbackForm key={known.id} target={known} /></div> : null}
-    {loaded?.kind !== "process" && !known ? <div className="mt-8">
+    {loaded?.kind !== "process" && !known ? <div className="mt-6 text-center">
       <button type="button" className={BUTTON} aria-expanded={manualFeedback} aria-controls="ecosystem-manual-feedback" onClick={() => setManualFeedback(open => !open)}>
-        <MessageSquareText size={16} aria-hidden /> {bt("패키지 없이 회차 피드백만 남기기", "Leave episode feedback without a package")}
+        <MessageSquareText size={16} aria-hidden /> {bt("피드백만 남기기", "Leave feedback only")}
       </button>
-      {manualFeedback ? <div id="ecosystem-manual-feedback" className="mt-4"><ReaderFeedbackForm headingLevel={2} /></div> : null}
+      {manualFeedback ? <div id="ecosystem-manual-feedback" className="mt-4 text-start"><ReaderFeedbackForm headingLevel={2} /></div> : null}
     </div> : null}
     {loaded?.kind === "process" ? <section className="mt-8">
       <div className="max-w-3xl"><h2 className="text-2xl font-bold text-fg">{loaded.value.title}</h2><p className="mt-2 text-sm leading-6 text-fg-2">{loaded.value.credit}</p></div>

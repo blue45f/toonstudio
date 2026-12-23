@@ -35,7 +35,7 @@ describe("GrowthIpVisualHeroStrip", () => {
       const { container } = render(<GrowthIpVisualHeroStrip variant={variant} />);
 
       expect(
-        container.querySelector('img[src="/brand/atelier-page-heroes/hero-growth-ip.webp"]'),
+        container.querySelector('img[src="/brand/ink-tide/scenes/summit.webp"]'),
       ).toBeTruthy();
       expect(screen.queryAllByRole("region")).toHaveLength(0);
       expect(container.querySelector("audio")).toBeNull();

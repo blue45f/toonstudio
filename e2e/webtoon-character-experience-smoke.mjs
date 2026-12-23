@@ -18,7 +18,9 @@ const waitFrames = (frames = 2) => page.evaluate((count) => new Promise((resolve
 const overflow = async (label) => { for (const width of [320, 390, 768, 1440]) { await page.setViewportSize({ width, height: 950 }); await page.waitForFunction((targetWidth) => window.innerWidth === targetWidth, width); await waitFrames(2); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `${label}: overflow ${width}px`); } checks.push(`${label}: 320/390/768/1440px`); };
 try {
   await page.goto(`${base}/fortune?cast=danwoo`, { waitUntil: "domcontentloaded", timeout: 120000 });
-  await page.getByRole("heading", { name: /운세 관측소/ }).waitFor({ timeout: 120000 });
+  await page.getByRole("heading", { name: "운세", exact: true }).waitFor({ timeout: 120000 });
+  await page.locator(".scene-head").getByRole("button", { name: "더보기", exact: true }).click();
+  await page.getByRole("menuitem", { name: "마음으로 고르기", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "단우 유쾌한 참견", exact: true }).getAttribute("aria-pressed"), "true");
   await overflow("fortune landing");
   await page.screenshot({ path: join(output, "fortune-landing.png"), fullPage: true });
@@ -88,7 +90,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator(".motion-panel-lab").screenshot({ path: join(output, "motion-mobile.png") });
   await page.goto(`${base}/play?cast=leona`);
-  await page.getByRole("heading", { name: /캐릭터가 오늘의 놀이를 안내해요/ }).waitFor();
+  await page.getByRole("region", { name: "캐릭터와 함께하는 창작 놀이터", exact: true }).waitFor();
   assert.equal(await page.getByRole("button", { name: "레오나 상상력 한 스푼", exact: true }).getAttribute("aria-pressed"), "true");
   await overflow("play hub");
   await page.screenshot({ path: join(output, "play-hub.png"), fullPage: true });

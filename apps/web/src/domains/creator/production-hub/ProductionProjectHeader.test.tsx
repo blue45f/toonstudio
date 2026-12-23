@@ -8,6 +8,7 @@ import type { ProductionProjectAggregate } from "@toonstudio/contracts/productio
 
 import type { ProductionProjectAccess } from "./production-dashboard-api";
 import { createProductionDemoProject } from "./production-demo";
+import { openProjectMenuDialog } from "./production-fold-test-utils";
 import { ProductionProjectHeader } from "./ProductionProjectHeader";
 
 afterEach(() => cleanup());
@@ -71,18 +72,17 @@ describe("ProductionProjectHeader 표지 타일", () => {
 describe("ProductionProjectHeader 공정 렌즈", () => {
   beforeEach(() => window.localStorage.clear());
 
-  function processSelect(container: HTMLElement): HTMLSelectElement {
-    const summary = screen.getByText("보기");
-    if (!summary.closest("details")?.open) fireEvent.click(summary);
-    const selects = container.querySelectorAll("select");
-    expect(selects.length).toBeGreaterThanOrEqual(2);
-    return selects[1] as HTMLSelectElement;
+  async function processSelect(): Promise<HTMLSelectElement> {
+    if (!screen.queryByRole("dialog", { name: "보기·권한" })) {
+      await openProjectMenuDialog("보기·권한");
+    }
+    return screen.getByRole("combobox", { name: /내 공정/u }) as HTMLSelectElement;
   }
 
-  it("내 공정 선택지에 전체와 콘티/선화/채색/배경/식자가 공정 단위로 들어 있다", () => {
+  it("내 공정 선택지에 전체와 콘티/선화/채색/배경/식자가 공정 단위로 들어 있다", async () => {
     const aggregate = createProductionDemoProject();
-    const { container } = renderHeader(aggregate);
-    const select = processSelect(container);
+    renderHeader(aggregate);
+    const select = await processSelect();
     expect([...select.options].map((option) => option.value)).toEqual([
       "all",
       "storyboard",
@@ -94,30 +94,29 @@ describe("ProductionProjectHeader 공정 렌즈", () => {
     expect(select.value).toBe("all");
   });
 
-  it("공정을 고르면 프로젝트 단위로 저장되고 그 공정의 현황이 헤더에 표시된다", () => {
+  it("공정을 고르면 프로젝트 단위로 저장되고 그 공정의 현황이 헤더에 표시된다", async () => {
     const aggregate = createProductionDemoProject();
-    const { container } = renderHeader(aggregate);
-    fireEvent.change(processSelect(container), { target: { value: "storyboard" } });
+    renderHeader(aggregate);
+    fireEvent.change(await processSelect(), { target: { value: "storyboard" } });
     expect(window.localStorage.getItem(`toonstudio.production.process-lens.${aggregate.projectId}`)).toBe("storyboard");
-    expect(screen.getByText("콘티 작업 1건 · 검수 대기 1")).toBeTruthy();
-    fireEvent.click(screen.getByText("보기"));
-    expect(screen.getByText("보기").closest("details")?.open).toBe(false);
-    expect(screen.getByText("스토리 작가 · 콘티").closest("summary")).toBeTruthy();
-    expect(screen.getByText("콘티 작업 1건 · 검수 대기 1").closest("details")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "대화상자 닫기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // 판을 닫아도 고른 공정의 현황은 머리에 남는다.
+    expect(screen.getByText("콘티 작업 1건 · 검수 대기 1").closest("header")).toBeTruthy();
   });
 
-  it("저장된 공정이 있으면 다음 렌더에서 그대로 복원된다", () => {
+  it("저장된 공정이 있으면 다음 렌더에서 그대로 복원된다", async () => {
     const aggregate = createProductionDemoProject();
     window.localStorage.setItem(`toonstudio.production.process-lens.${aggregate.projectId}`, "line-art");
-    const { container } = renderHeader(aggregate);
-    expect(processSelect(container).value).toBe("line-art");
+    renderHeader(aggregate);
+    expect((await processSelect()).value).toBe("line-art");
     expect(screen.getByText("선화 작업 1건 · 진행 중 1")).toBeTruthy();
   });
 
-  it("다른 프로젝트에 저장된 공정은 이 프로젝트로 새지 않는다", () => {
+  it("다른 프로젝트에 저장된 공정은 이 프로젝트로 새지 않는다", async () => {
     const aggregate = createProductionDemoProject();
     window.localStorage.setItem("toonstudio.production.process-lens.some-other-project", "color");
-    const { container } = renderHeader(aggregate);
-    expect(processSelect(container).value).toBe("all");
+    renderHeader(aggregate);
+    expect((await processSelect()).value).toBe("all");
   });
 });

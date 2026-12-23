@@ -8,7 +8,6 @@
 }
 
 .promo-library__heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
-.promo-library__heading .mk-title { font-size: clamp(24px, 2.5vw, 32px); line-height: 1.3; letter-spacing: -0.045em; }
 .promo-library__concept { margin: 0; color: var(--mk-fg-2); font-size: 13px; line-height: 1.65; }
 .promo-library__facts { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 0; color: var(--mk-fg-2); font-size: 12px; }
 .promo-library__facts strong { color: var(--mk-fg); }
@@ -180,12 +179,6 @@
   font-size: 12.5px;
   display: grid;
   gap: 6px;
-}
-
-.promo-library__rea-item code {
-  font-size: 0.75rem;
-  color: var(--mk-fg-3);
-  word-break: break-all;
 }
 
 .promo-library__rea-flows {
@@ -361,7 +354,6 @@
 @media (max-width: 720px) {
   .promo-library__controls-row { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px; }
   .promo-library__search-box { grid-column: 1 / -1; }
-  .promo-library__heading .mk-title { font-size: 24px; }
   .promo-library__concept { font-size: 12px; }
   .promo-library__facts { gap: 4px 8px; font-size: 0.75rem; }
   .promo-library__related > summary { padding-inline: 10px; font-size: 12px; }

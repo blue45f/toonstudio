@@ -61,10 +61,10 @@
 }
 .ranking-score-track {
   position: relative;
-  height: 4px;
-  width: 100%;
+  height: 8px;
+  flex: 1;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: 4px;
   background: color-mix(in oklch, var(--color-line) 75%, transparent);
 }
 .ranking-score-bar {
@@ -77,9 +77,6 @@
 .ranking-score-bar.is-lead {
   background: var(--ranking-score-spectrum, var(--color-accent));
   opacity: 1;
-}
-.ranking-top3-why-chip {
-  padding-block: 0.25rem;
 }
 
 @media (min-width: 768px) {
@@ -137,12 +134,6 @@
   padding: 0.625rem 0.875rem;
   border-radius: 0.75rem;
 }
-.ranking-page-layout .ranking-page-support > summary > span:first-child {
-  width: 1.25rem;
-  height: 1.25rem;
-  border: 0;
-  background: transparent;
-}
 .ranking-page-layout .ranking-page-support > summary strong { font-size: 0.8125rem; font-weight: 500; }
 .ranking-page-layout .ranking-page-support > summary strong + span { font-size: 0.75rem; }
 .ranking-page-next-actions {
@@ -174,42 +165,6 @@
 /* 밝은 테마에서도 보드의 기존 접기 제목이 배경색과 구분되도록 한다. */
 .ranking-page-layout #ranking-board summary { color: var(--color-fg); }
 /* 연결 오류도 간결하게 표시하되 안내 문구와 재시도 영역을 보존한다. */
-.ranking-page-layout #ranking-board [data-slot="error-state"] {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr);
-  gap: 0.25rem 0.75rem;
-  padding: 1rem;
-  text-align: left;
-}
-.ranking-page-layout #ranking-board [data-slot="error-state"] > svg {
-  grid-column: 1;
-  grid-row: 1 / span 2;
-  margin: 0;
-}
-.ranking-page-layout #ranking-board [data-slot="error-state"] > p {
-  grid-column: 2;
-  min-width: 0;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.ranking-page-layout #ranking-board [data-slot="error-state"] > button {
-  grid-column: 2;
-  justify-self: start;
-  min-width: 44px;
-  min-height: 44px;
-  margin-top: 0.5rem;
-}
-@media (min-width: 640px) {
-  .ranking-page-layout #ranking-board [data-slot="error-state"] {
-    grid-template-columns: 24px minmax(0, 1fr) auto;
-  }
-  .ranking-page-layout #ranking-board [data-slot="error-state"] > button {
-    grid-column: 3;
-    grid-row: 1 / span 2;
-    align-self: center;
-    margin-top: 0;
-  }
-}
 :root[data-design-theme="contrast"] .ranking-top3-card--lead {
   background-image: none;
   box-shadow: none;

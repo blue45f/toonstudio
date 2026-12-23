@@ -23,7 +23,7 @@ describe("support center", () => {
     render(<MemoryRouter><SupportPage /></MemoryRouter>);
     const input = screen.getByRole("searchbox", { name: "지원 항목 검색" });
     fireEvent.change(input, { target: { value: "브러시" } });
-    expect(screen.getByRole("status").textContent).toContain("1개의 해결 경로");
+    expect(screen.getByRole("status").textContent).toContain("도움말 1개");
     expect(screen.getByRole("heading", { level: 3, name: "드로잉, 브러시, 편집기" })).toBeTruthy();
     expect(screen.queryByRole("heading", { level: 3, name: "계정, 로그인, 데이터" })).toBeNull();
     const diagnostic = screen.getByLabelText("복사될 진단 정보").textContent ?? "";
@@ -38,7 +38,7 @@ describe("support center", () => {
     expect(cards()).toHaveLength(6);
     // 넓은 화면은 모두 보이고, 휴대폰 스타일시트만 data-mobile-hidden 항목을 숨긴다.
     expect(cards().map((card) => card.hasAttribute("data-mobile-hidden"))).toEqual([false, false, false, true, true, true]);
-    fireEvent.click(screen.getByRole("button", { name: "해결 경로 3개 더 보기" }));
+    fireEvent.click(screen.getByRole("button", { name: "도움말 3개 더 보기" }));
     expect(cards().some((card) => card.hasAttribute("data-mobile-hidden"))).toBe(false);
     expect(screen.queryByRole("button", { name: /더 보기/u })).toBeNull();
 

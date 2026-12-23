@@ -85,3 +85,19 @@ export function buildPublishingChecklistCsv(
   const lines = [header, ...rows].map((cols) => cols.map(escapePublishingCsvCell).join(","));
   return `\uFEFF${lines.join("\r\n")}`;
 }
+
+/** 목록에 보이는 짧은 이름. 온전한 문장은 읽어 주는 이름과 설명에 남긴다. */
+export const PUBLISHING_SHORT_LABELS: Readonly<Record<string, readonly [ko: string, en: string]>> = {
+  pitch: ["한 줄 소개", "One-line pitch"],
+  synopsis: ["시놉시스", "Synopsis"],
+  audience: ["예상 독자", "Audience"],
+  format: ["원고 규격", "File format"],
+  reading: ["휴대폰 확인", "Phone reading"],
+  proof: ["오탈자", "Proofread"],
+  sources: ["이용조건", "Usage terms"],
+  partners: ["공동 작업자", "Credits"],
+  rights: ["계약 조건", "Contract terms"],
+  deadline: ["마감 시각", "Deadline"],
+  backup: ["백업", "Backup"],
+  receipt: ["접수 확인", "Receipt"],
+};

@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreateGalleryPage } from "../CreateGalleryPage";
-import { GalleryToolbar } from "./GalleryControls";
+import { ShowcaseFilterTag } from "./ShowcaseFilterTag";
 import { parseGalleryView } from "./gallery-query";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -97,38 +97,46 @@ afterEach(() => {
   useI18n.setState({ lang: "ko" });
 });
 
-describe("GalleryToolbar 조건 이름", () => {
+describe("ShowcaseFilterTag 이름표", () => {
+  const show = (search: string, onPatch: (patch: Readonly<Record<string, string | null>>) => void) =>
+    <ShowcaseFilterTag view={parseGalleryView(new URLSearchParams(search))} onPatch={onPatch} />;
+
   it.each([
-    { lang: "ko", purpose: "작품 조건 더 보기", latest: "최신", popular: "인기", works: "전체 작품", series: "시리즈" },
-    { lang: "en", purpose: "More work filters", latest: "Latest", popular: "Popular", works: "All works", series: "Series" },
-  ] as const)("$lang에서 현재 정렬을 읽고 같은 조건·키보드 조작을 유지한다", ({ lang, purpose, latest, popular, works, series }) => {
+    { lang: "ko", purpose: "거르기", latest: "최신", popular: "인기", works: "전체 작품", series: "시리즈" },
+    { lang: "en", purpose: "Filter", latest: "Latest", popular: "Popular", works: "All works", series: "Series" },
+  ] as const)("$lang에서 고른 값을 이름으로 보이고 같은 조건·키보드 조작을 유지한다", ({ lang, purpose, latest, popular, works, series }) => {
     useI18n.setState({ lang });
     const onPatch = vi.fn();
-    const { rerender } = render(<GalleryToolbar view={parseGalleryView(new URLSearchParams())} onPatch={onPatch} compactFilters />);
-    const details = screen.getByRole("group", { name: purpose });
-    const summary = details.querySelector("summary");
-    if (!summary) throw new Error("조건을 여는 native summary가 필요합니다.");
-    // 보이는 조건·정렬 문구가 native 이름을 이룬다. 고정 aria-label로 정렬을 가리지 않는다.
-    expect(summary.getAttribute("aria-label")).toBeNull();
-    expect(summary.getAttribute("aria-labelledby")).toBeNull();
-    expect(summary.textContent).toContain(latest);
-    expect(fireEvent.keyDown(summary, { key: "Enter" })).toBe(true);
-    expect(fireEvent.keyDown(summary, { key: " " })).toBe(true);
-    // jsdom은 native Enter 토글을 실행하지 않으므로 클릭 기본 동작으로 같은 disclosure를 연다.
-    fireEvent.click(summary);
-    expect(details.hasAttribute("open")).toBe(true);
-    fireEvent.click(within(details).getByRole("button", { name: popular }));
+    const { rerender } = render(show("", onPatch));
+    const trigger = screen.getByRole("button", { name: purpose });
+    expect(trigger.textContent).toBe(purpose);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+    if (!panel) throw new Error("이름표가 여는 조건 판이 필요합니다.");
+    expect(within(panel).getByRole("button", { name: latest }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(panel).getByRole("button", { name: popular }));
     expect(onPatch).toHaveBeenLastCalledWith({ sort: "likes" });
-    rerender(<GalleryToolbar view={parseGalleryView(new URLSearchParams("sort=likes"))} onPatch={onPatch} compactFilters />);
-    expect(summary.textContent).toContain(popular);
-    expect(summary.textContent).not.toContain(latest);
-    expect(within(details).getByRole("button", { name: popular }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("group", { name: purpose })).toBe(details);
+    rerender(show("sort=likes", onPatch));
+    expect(trigger.textContent).toBe(popular);
+    expect(trigger.getAttribute("aria-label")).toBe(`${purpose}: ${popular}`);
+    expect(within(panel).getByRole("button", { name: popular }).getAttribute("aria-pressed")).toBe("true");
     const currentTab = screen.getByRole("tab", { name: works });
     currentTab.focus();
     fireEvent.keyDown(currentTab, { key: "ArrowRight" });
     expect(onPatch).toHaveBeenLastCalledWith({ tab: "series" });
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: series }));
+    fireEvent.keyDown(screen.getByRole("tab", { name: series }), { key: "Escape" });
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("값이 셋을 넘으면 둘만 적고 나머지는 수로, 읽는 이름에는 모두 담는다", () => {
+    render(show("sort=views&tag=romance&content=webtoon&portfolio=1", vi.fn()));
+    const trigger = screen.getByRole("button", { name: "거르기: 조회, #romance, 웹툰·만화, 포트폴리오" });
+    expect(trigger.textContent).toBe("조회 · #romance +2");
   });
 });
 
@@ -166,7 +174,7 @@ describe("CreateGalleryPage", () => {
     const state = await screen.findByText("작품 목록을 잠시 불러올 수 없어요");
     const panel = state.closest("[data-slot='showcase-unavailable']");
     expect(panel).not.toBeNull();
-    expect(panel?.getAttribute("role")).toBe("status");
+    expect(panel?.contains(state.closest("[role='status']"))).toBe(true);
     const scope = within(panel as HTMLElement);
     expect(scope.getByRole("link", { name: "웹툰 그리기" }).getAttribute("href")).toBe("/studio");
     expect(scope.getByRole("link", { name: "창작 챌린지 보기" }).getAttribute("href")).toBe("/showcase/challenges");

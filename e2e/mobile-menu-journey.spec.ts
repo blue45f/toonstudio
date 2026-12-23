@@ -28,7 +28,7 @@ test("목적 선택부터 작품 시작·전문 화면·뒤로가기까지 연�
   await ready(page, "/sitemap");
   await expect(page.locator('[data-sitemap-view="hub"]')).toBeVisible();
   await expect(page.locator(".site-footer__more")).not.toHaveAttribute("open", "");
-  await page.locator('.sitemap-menu-sections a[href="/sitemap/create"]').click();
+  await page.locator('[data-sitemap-view="hub"] a[href="/sitemap/create"]').click();
   await expect(page).toHaveURL(/\/sitemap\/create$/u);
   await expect(page.getByRole("heading", { level: 1, name: "원고 제작", exact: true })).toBeVisible();
   await expect(page.locator(".sitemap-menu-destinations > a")).toHaveCount(6);
@@ -57,11 +57,11 @@ test("전체 메뉴는 검색·빈 결과 복구·Escape 초점 복귀를 제공
   await expect(menu).toBeVisible();
   await menu.getByRole("searchbox").fill("/studio/bg3d");
   await expect(menu.locator('.site-menu-results a[href="/studio/bg3d"]')).toBeVisible();
-  await expect(menu.locator(".site-menu-task")).toHaveCount(0);
+  await expect(menu.locator(".site-menu-tile")).toHaveCount(0);
   await menu.getByRole("searchbox").fill("없는메뉴123456");
   await expect(menu.getByRole("status")).toContainText("0");
   await menu.getByRole("button", { name: "목적별 메뉴 보기" }).click();
-  await expect(menu.locator(".site-menu-task")).toHaveCount(6);
+  await expect(menu.locator(".site-menu-tile")).toHaveCount(6);
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -115,6 +115,8 @@ test("새 목적 화면과 검색은 dark·light·contrast에서 접근할 수 �
 
 test("탐색 검색과 짧은 소재 검색어도 손가락으로 누를 크기를 유지한다", async ({ page }) => {
   await ready(page, "/discover");
+  // 검색 단추는 찾을 말을 적으면 나타난다.
+  await page.getByRole("searchbox", { name: "작품명·작가·태그 검색", exact: true }).fill("로맨스");
   const search = page.getByRole("button", { name: "작품 검색", exact: true });
   await expect(search).toBeVisible();
   const searchBox = await search.boundingBox();

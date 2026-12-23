@@ -16,7 +16,7 @@ export class StudioBg3dReaderUpgradeRequiredError extends Error {
   readonly requiredReaderCapabilities: readonly string[];
   constructor(required: readonly string[] = [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY]) {
     super(STUDIO_AUTHORING_READER_CAPABILITIES.some((capability) => required.includes(capability))
-      ? "이 원고의 벡터 원본과 대지 정보를 읽을 수 있는 앱으로 업데이트해 주세요."
+      ? "이 원고의 편집 정보를 모두 읽을 수 있는 앱으로 업데이트해 주세요."
       : required.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY)
       ? "이 원고의 보존된 획 편집 정보를 읽을 수 있는 앱으로 업데이트해 주세요."
       : "이 원고의 보존된 6패스를 읽을 수 있는 앱으로 업데이트해 주세요.");

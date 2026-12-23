@@ -1,4 +1,7 @@
+import { Import } from "lucide-react";
 import type { JSX } from "react";
+
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 
 import type { PendingMotionTimelineSeedPayload } from "../editorial-remix/storyboard/motion-timeline-bridge";
 
@@ -67,8 +70,7 @@ export function MotionWebtoonStudioSeedBanner({
         </section>
       ) : null}
 
-      <details className="mw-panel" aria-label="스튜디오 컷 가져오기">
-        <summary className="mw-panel-title min-h-11 cursor-pointer py-2.5">스튜디오 컷 가져오기</summary>
+      <SiteDisclosure title="스튜디오 컷 가져오기" icon={Import} className="mw-fold">
         <p className="mw-panel-desc">
           스튜디오 컷 목록을 JSON 배열([{`{"id, imageUrl, altKo, dialogues: [{text}]}`}] 형태)로
           붙여넣으면 모션 회차로 변환해요. 이미지 주소가 없는 컷이 있으면 전체
@@ -104,7 +106,7 @@ export function MotionWebtoonStudioSeedBanner({
         >
           컷 가져오기
         </button>
-      </details>
+      </SiteDisclosure>
     </>
   );
 }

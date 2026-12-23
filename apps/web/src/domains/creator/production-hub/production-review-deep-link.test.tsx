@@ -122,7 +122,7 @@ describe("검수 링크 동일 회차·컷·리비전 복귀 및 최신본 혼�
     });
 
     // 1. 더미 작가 컨텍스트
-    const writerRender = render(
+    render(
       <MemoryRouter initialEntries={[deepUrl]}>
         <Routes>
           <Route
@@ -139,7 +139,7 @@ describe("검수 링크 동일 회차·컷·리비전 복귀 및 최신본 혼�
         </Routes>
       </MemoryRouter>,
     );
-    const writerWorkspace = writerRender.container.querySelector("[data-production-review-workspace]")!;
+    const writerWorkspace = document.querySelector("[data-production-review-workspace]")!;
     expect(writerWorkspace.getAttribute("data-review-episode-id")).toBe("episode-12");
     expect(writerWorkspace.getAttribute("data-review-cut-id")).toBe("cut-12-002");
     expect(writerWorkspace.getAttribute("data-review-submission-id")).toBe("submission-thumbnail-12-r1");
@@ -148,7 +148,7 @@ describe("검수 링크 동일 회차·컷·리비전 복귀 및 최신본 혼�
     cleanup();
 
     // 2. 더미 PD 컨텍스트에서 동일 링크 진입 시 100% 일치 + 구버전 승인 잠금 + 1클릭 최신본 전환
-    const pdRender = render(
+    render(
       <MemoryRouter initialEntries={[deepUrl]}>
         <Routes>
           <Route
@@ -165,7 +165,7 @@ describe("검수 링크 동일 회차·컷·리비전 복귀 및 최신본 혼�
         </Routes>
       </MemoryRouter>,
     );
-    const pdWorkspace = pdRender.container.querySelector("[data-production-review-workspace]")!;
+    const pdWorkspace = document.querySelector("[data-production-review-workspace]")!;
     expect(pdWorkspace.getAttribute("data-review-episode-id")).toBe("episode-12");
     expect(pdWorkspace.getAttribute("data-review-cut-id")).toBe("cut-12-002");
     expect(pdWorkspace.getAttribute("data-review-submission-id")).toBe("submission-thumbnail-12-r1");

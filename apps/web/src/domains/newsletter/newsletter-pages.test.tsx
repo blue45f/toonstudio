@@ -35,19 +35,19 @@ afterEach(() => {
 describe("NewsletterSubscribeButton", () => {
   it("게스트가 누르면 구독이 생기지 않는다", () => {
     render(<NewsletterSubscribeButton authorName={AUTHOR} />);
-    fireEvent.click(screen.getByRole("button", { name: /작가 뉴스레터 구독/ }));
+    fireEvent.click(screen.getByRole("button", { name: /작가 소식 표시해 두기/ }));
     expect(useNewsletterStore.getState().subscriptions).toHaveLength(0);
   });
 
   it("로그인 독자는 구독과 해지를 토글할 수 있다", () => {
     authState.actorId = READER;
     render(<NewsletterSubscribeButton authorName={AUTHOR} />);
-    fireEvent.click(screen.getByRole("button", { name: /작가 뉴스레터 구독/ }));
+    fireEvent.click(screen.getByRole("button", { name: /작가 소식 표시해 두기/ }));
     expect(useNewsletterStore.getState().subscriptions).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /뉴스레터 구독 중/ }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("button", { name: /이 기기에 구독 표시됨/ }).getAttribute("aria-pressed")).toBe(
       "true",
     );
-    fireEvent.click(screen.getByRole("button", { name: /뉴스레터 구독 중/ }));
+    fireEvent.click(screen.getByRole("button", { name: /이 기기에 구독 표시됨/ }));
     expect(useNewsletterStore.getState().subscriptions).toHaveLength(0);
   });
 });
@@ -59,7 +59,8 @@ describe("MyNewslettersPage", () => {
         <MyNewslettersPage />
       </MemoryRouter>,
     );
-    expect(screen.getByText("로그인하면 구독을 관리할 수 있어요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "로그인" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "구독 해지" })).toBeNull();
   });
 
   it("구독 목록에서 바로 해지할 수 있다", () => {
@@ -84,7 +85,9 @@ describe("NewsletterComposePage", () => {
         <NewsletterComposePage />
       </MemoryRouter>,
     );
-    expect(screen.getByText("로그인하면 뉴스레터를 보낼 수 있어요")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "로그인" })).toBeTruthy();
+    expect(screen.queryByLabelText("제목")).toBeNull();
+    expect(screen.queryByRole("button", { name: "발송하기" })).toBeNull();
   });
 
   it("필명을 저장하고 글을 쓰면 미리보기와 발송 이력이 생긴다", async () => {

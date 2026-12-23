@@ -22,12 +22,12 @@ export function StudioExportPreflightFindingsList({
   if (findings.length === 0) return null;
 
   return (
-    <ul className="mt-4 space-y-2" data-testid="studio-export-preflight-findings">
+    <ul className="border-t border-line/60" data-testid="studio-export-preflight-findings">
       {findings.map((finding) => (
         <li
           key={finding.code}
           data-finding-code={finding.code}
-          className="rounded-xl border border-line bg-card/70 p-3 text-xs leading-5 text-fg-2"
+          className="break-keep border-b border-line/60 py-3 text-xs leading-5 text-fg-2"
         >
           <b
             className={
@@ -69,7 +69,7 @@ export function StudioExportPreflightFindingsList({
                     href={jumpHref}
                     onClick={onBeforeJump}
                     data-testid={`studio-export-finding-jump-${finding.code}-${index}`}
-                    className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent/45 bg-accent-soft/40 px-2.5 py-1 text-xs font-bold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/45 bg-accent-soft/40 px-2.5 py-1 text-xs font-bold text-accent transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     <span>{locationTitle}</span>
                     <ArrowUpRight size={12} aria-hidden="true" />

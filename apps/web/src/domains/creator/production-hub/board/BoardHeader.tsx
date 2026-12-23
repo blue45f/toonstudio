@@ -4,6 +4,7 @@ import { ChevronDown, Plus, Settings2, Workflow } from "lucide-react";
 
 import { productionText, useProductionCopy } from "../production-workboard-copy";
 
+import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -20,10 +21,12 @@ interface Props {
   readonly onCreate: () => void;
   readonly onOpenWorkflow: () => void;
   readonly onOpenGeneration: () => void;
+  /** 공정 항목 뒤에 이어 붙일 보드 동작. */
+  readonly menuItems?: readonly MoreItem[];
 }
 
 /**
- * 보드 맨 위 한 줄: 진행률과 주요 행동(작업 만들기·공정 설정·회차 공정 만들기).
+ * 보드 맨 위 한 줄: 진행률과 작업 만들기. 공정 설정·회차 공정 만들기 같은 나머지는 ⋯ 안에 있다.
  * 공정별 동시 작업 한도는 접어 두었다가, 한도에 닿은 공정이 있으면 자동으로 펼친다.
  */
 export function BoardHeader({
@@ -38,6 +41,7 @@ export function BoardHeader({
   onCreate,
   onOpenWorkflow,
   onOpenGeneration,
+  menuItems = [],
 }: Props) {
   useProductionCopy();
   const bt = useBilingual("ProductionBoardHeader");
@@ -62,10 +66,11 @@ export function BoardHeader({
                 {productionText("개")}
               </span>
             </p>
-            <p className="text-xs text-fg-3">{total ? formatI18nTemplate(bt("{v0}% 완료 · 보관 제외", "{v0}% done · excl. archived"), { v0: String(completion) }) : bt("아직 진행할 작업이 없어요", "Nothing in progress yet")}</p>
+            {total ? null : <p className="text-xs text-fg-3">{bt("아직 진행할 작업이 없어요", "Nothing in progress yet")}</p>}
           </div>
           <progress
             aria-label={productionText("작업 완료율")}
+            title={formatI18nTemplate(bt("{v0}% 완료 · 보관 제외", "{v0}% done · excl. archived"), { v0: String(completion) })}
             max={100}
             value={completion}
             className="mt-2 h-1.5 w-full max-w-md accent-[var(--color-accent)]"
@@ -76,32 +81,15 @@ export function BoardHeader({
             <Plus size={17} aria-hidden="true" />
             {productionText("작업 만들기")}
           </button>
-          <button
-            type="button"
-            className={cn(buttonClass({ variant: "outline" }), "min-h-11 bg-card")}
-            disabled={busy}
-            onClick={onOpenWorkflow}
-          >
-            <Settings2 size={16} aria-hidden="true" />
-            {canManage ? productionText("공정 설정") : productionText("공정 보기")}
-          </button>
-          <button
-            type="button"
-            disabled={!canEdit || busy || !profile || aggregate.episodes.length === 0}
-            className={cn(buttonClass({ variant: "outline" }), "min-h-11 bg-card")}
-            onClick={onOpenGeneration}
-          >
-            <Workflow size={16} aria-hidden="true" />
-            {productionText("회차 공정 만들기")}
-          </button>
+          <MoreMenu
+            label={bt("보드 메뉴", "Board menu")}
+            items={[
+              { id: "workflow", label: canManage ? productionText("공정 설정") : productionText("공정 보기"), icon: Settings2, disabled: busy, opensPanel: true, onSelect: onOpenWorkflow },
+              { id: "generation", label: productionText("회차 공정 만들기"), icon: Workflow, disabled: !canEdit || busy || !profile || aggregate.episodes.length === 0, opensPanel: true, onSelect: onOpenGeneration },
+              ...menuItems,
+            ]}
+          />
         </div>
-        {!profile ? (
-          <p className="w-full text-xs leading-5 text-fg-2">
-            {productionText(
-              "공정 설정을 저장하면 회차별 작업 자동 구성과 동시 진행 제한을 사용할 수 있어요. 기존 작업은 그대로 유지돼요.",
-            )}
-          </p>
-        ) : null}
       </header>
       {profile ? (
         <details

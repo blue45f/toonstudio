@@ -132,7 +132,7 @@ export function FortuneReveal({ score, label, children, className }: FortuneReve
           style={{
             height: 8,
             borderRadius: 999,
-            background: "rgba(127,127,160,0.25)",
+            background: "var(--color-line)",
             marginTop: "0.75rem",
             overflow: "hidden",
           }}
@@ -142,13 +142,13 @@ export function FortuneReveal({ score, label, children, className }: FortuneReve
               width: `${pct}%`,
               height: "100%",
               borderRadius: 999,
-              background: "linear-gradient(90deg, #2563eb, #ec4899, #f59e0b)",
+              background: "var(--color-accent)",
               transition: reduced ? "none" : "width 120ms linear",
             }}
           />
         </div>
         <p style={{ margin: "0.5rem 0 0", fontSize: "0.8rem", opacity: 0.7 }}>
-          {score >= 85 ? tx("별들이 당신 편이에요 ✨") : score >= 70 ? tx("흐름이 좋은 날이에요 🌙") : tx("차분히 내실을 다지는 날이에요 🌿")}
+          {score >= 85 ? tx("별들이 당신 편이에요") : score >= 70 ? tx("흐름이 좋아요") : tx("차분히 다져 가요")}
         </p>
       </div>
       <div

@@ -1,4 +1,4 @@
-import { BookOpen, TriangleAlert, X } from "lucide-react";
+import { SlidersHorizontal, TriangleAlert, X } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import {
@@ -21,6 +21,7 @@ import { SpatialReaderViewer, type SpatialView, type XrMode, type XrSupport } fr
 import { SpatialReaderViewSettingsBar } from "./SpatialReaderViewSettingsBar";
 import { SpatialAutoAudioPulseBar } from "./SpatialReaderVisualGlyphs";
 
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -81,6 +82,7 @@ export function StudioSpatialReaderPage() {
   const [brokenPanelIds, setBrokenPanelIds] = useState<string[]>([]);
   const [panelFilter, setPanelFilter] = useState("");
   const [panelFilterOpen, setPanelFilterOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const runtime = useRef<SpatialReaderRuntime | null>(null);
   const audio = useRef<HTMLAudioElement>(null);
@@ -196,7 +198,10 @@ export function StudioSpatialReaderPage() {
         viewerHeading.current.focus({ preventScroll: true });
         return;
       }
-      curveChipRefs.current[curvatureMode]?.focus();
+      // 접힌 설정 안의 단추는 초점을 받지 못하므로 접기 제목으로 보낸다.
+      const chip = curveChipRefs.current[curvatureMode];
+      const folded = chip?.closest("details:not([open])");
+      (folded?.querySelector("summary") ?? chip)?.focus();
     });
   }
 
@@ -345,9 +350,9 @@ export function StudioSpatialReaderPage() {
     const copy: SpatialSampleCopy = {
       bookTitle: bt("샘플 공간 웹툰 · 예시", "Sample spatial webtoon · example"),
       panels: [
-        { title: bt("고백", "Confession"), caption: bt("두근거려… 오늘은 고백하는 날이야.", "My heart is pounding… today I confess."), alt: bt("노을 진 언덕 위, 하트를 사이에 두고 선 두 사람의 실루엣", "Two silhouettes on a sunset hill with a heart between them") },
-        { title: bt("위기", "Danger"), caption: bt("조심해! 뒤에 뭔가 있어!", "Watch out! Something is behind you!"), alt: bt("밤거리의 속도선 사이로 달리는 인물 실루엣", "A figure running through speed lines on a night street") },
-        { title: bt("축하", "Celebration"), caption: bt("정말 행복해! 우리가 해냈어!", "I'm so happy! We did it!"), alt: bt("아침 해와 무지개 아래 두 팔을 들어 올린 두 사람", "Two people raising their arms under a morning sun and rainbow") },
+        { title: bt("고백", "Confession"), caption: bt("두근거려… 오늘은 고백하는 날이야.", "My heart is pounding… today I confess."), alt: bt("비 오는 날 우체통에 편지를 넣는 작가", "Posting a letter in the rain") },
+        { title: bt("위기", "Danger"), caption: bt("조심해! 뒤에 뭔가 있어!", "Watch out! Something is behind you!"), alt: bt("빗속 부두를 걷는 작가와 뒤따라오는 갈매기", "Walking a rainy pier with a seagull right behind") },
+        { title: bt("축하", "Celebration"), caption: bt("정말 행복해! 우리가 해냈어!", "I'm so happy! We did it!"), alt: bt("햇살 아래 답장을 읽으며 웃는 작가", "Smiling over a reply in the sunshine") },
       ],
     };
     void openWith(async () => {
@@ -460,26 +465,13 @@ export function StudioSpatialReaderPage() {
     : [];
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-col gap-6 px-4 py-8 [overflow-wrap:anywhere] sm:px-6">
+    <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-col gap-4 px-4 py-4 [overflow-wrap:anywhere] sm:px-6">
       <SpatialReaderIntro busy={busy} onOpenImages={openImages} onOpenBook={openBook} onOpenSample={openSample} />
 
       <SpatialReaderAmbientStrip
         curvatureLabel={pickLang(activeCurvature.ko, activeCurvature.en)}
         gazeLabel={pickLang(activeGaze.ko, activeGaze.en)}
         panelCount={book?.panels.length ?? 0}
-      />
-
-      <SpatialReaderViewSettingsBar
-        curvatureMode={curvatureMode}
-        gazeFocus={gazeFocus}
-        copiedPresetLink={copiedPresetLink}
-        viewerBook={viewerBook}
-        isKo={isKo}
-        curveChipRefs={curveChipRefs}
-        gazeChipRefs={gazeChipRefs}
-        onSelectCurvature={setCurvatureMode}
-        onSelectGaze={setGazeFocus}
-        onCopiedPresetLink={() => setCopiedPresetLink(true)}
       />
 
       {error ? (
@@ -667,14 +659,28 @@ export function StudioSpatialReaderPage() {
           />
         </>
       ) : !busy ? (
-        <div className="flex flex-col items-center gap-2 rounded-3xl border border-dashed border-line bg-panel/30 px-6 py-12 text-center">
-          <BookOpen size={28} aria-hidden className="text-accent" />
-          <p className="text-sm font-semibold text-fg">{bt("작품을 열면 이곳에서 감상해요", "Your work will appear here")}</p>
-          <p className="max-w-md text-xs leading-relaxed text-fg-2">
-            {bt("위에서 컷 이미지나 작품 파일을 고르거나, 샘플로 먼저 체험해 보세요.", "Choose panel images or a work file above, or try the sample first.")}
-          </p>
-        </div>
+        <p className="m-0 text-center text-sm text-fg-2">{bt("작품을 열면 이곳에서 감상해요", "Your work will appear here")}</p>
       ) : null}
+
+      <SiteDisclosure
+        title={bt("보기 설정", "View settings")}
+        icon={SlidersHorizontal}
+        open={settingsOpen}
+        onToggle={setSettingsOpen}
+      >
+        <SpatialReaderViewSettingsBar
+          curvatureMode={curvatureMode}
+          gazeFocus={gazeFocus}
+          copiedPresetLink={copiedPresetLink}
+          viewerBook={viewerBook}
+          isKo={isKo}
+          curveChipRefs={curveChipRefs}
+          gazeChipRefs={gazeChipRefs}
+          onSelectCurvature={setCurvatureMode}
+          onSelectGaze={setGazeFocus}
+          onCopiedPresetLink={() => setCopiedPresetLink(true)}
+        />
+      </SiteDisclosure>
     </div>
   );
 }

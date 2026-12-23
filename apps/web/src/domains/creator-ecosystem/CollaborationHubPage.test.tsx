@@ -68,6 +68,11 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
+function chooseScreen(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /협업 작업$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name }));
+}
+
 describe("협업 허브 페이지", () => {
   it("게스트에게 로그인 안내와 공개 작가 목록을 보여준다", async () => {
     renderPage();
@@ -95,10 +100,10 @@ describe("협업 허브 페이지", () => {
     fireEvent.click(creator);
     const title = screen.getByPlaceholderText("제안 제목");
     fireEvent.change(title, { target: { value: "미저장 협업 제안" } });
-    fireEvent.click(screen.getByRole("link", { name: "받은 제안" }));
-    expect(screen.getByRole("heading", { name: "받은 제안" })).toBeTruthy();
+    chooseScreen("받은 제안");
+    expect(screen.getByRole("heading", { level: 2, name: "받은 제안" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "보낸 제안" })).toBeNull();
-    fireEvent.click(screen.getByRole("link", { name: "제안 작성" }));
+    chooseScreen("제안 작성");
     expect(screen.getByPlaceholderText("제안 제목")).toBe(title);
     expect(title).toHaveProperty("value", "미저장 협업 제안");
   });
@@ -122,7 +127,7 @@ describe("협업 허브 페이지", () => {
     const tile = screen.getByRole("button", { name: /별작가/ });
     // 아바타가 없는 작가는 이름 타이포 커버 밴드(장식 영역)를 단다.
     expect(tile.querySelector("[aria-hidden='true']")).toBeTruthy();
-    fireEvent.click(screen.getByRole("link", { name: "공동 캔버스" }));
+    chooseScreen("공동 캔버스");
     expect(screen.getByRole("heading", { name: "실시간 공동 캔버스" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "협업 가능한 작가" })).toBeNull();
   });

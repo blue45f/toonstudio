@@ -1,14 +1,12 @@
 import {
   AlertTriangle,
   ArrowRight,
-  BookOpenText,
   Camera,
-  Check,
-  ChevronLeft,
-  ChevronRight,
   Clock3,
   Copy,
   Eye,
+  Gauge,
+  GitBranch,
   History,
   Keyboard,
   Layers3,
@@ -17,7 +15,6 @@ import {
   LockKeyhole,
   MessageSquare,
   RefreshCcw,
-  ShieldCheck,
   Compass,
   UploadCloud,
 } from "lucide-react";
@@ -29,13 +26,13 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "./production-hub-i18n";
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -62,6 +59,8 @@ import {
   type ProductionManuscriptProcess,
 } from "./production-manuscript-model";
 import { EpisodeStageHandoffSection } from "./EpisodeStageHandoffSection";
+import { ProductionFold } from "./ProductionFold";
+import { ProductionSceneFigure } from "./ProductionSceneFigure";
 import { ProductionManuscriptDeliveryHub } from "./ProductionManuscriptDeliveryHub";
 import { buildProductionReviewCandidates } from "./production-manuscript-competitive-model";
 import type { ProductionClientCommand } from "./production-api";
@@ -84,7 +83,7 @@ import {
 } from "./production-manuscript-ux";
 import { useT } from "@/shared/lib/i18n";
 
-import { Badge, CapabilityGrid, DemoWorkspace, ProcessNavigator } from "./ProductionManuscriptNavigator";
+import { Badge, CapabilityList, DemoWorkspace, ProcessNavigator } from "./ProductionManuscriptNavigator";
 import { VIEW_ITEMS, episodeLabels, type ManuscriptView } from "./production-manuscript-navigator-catalog";
 import { formatProductionShortDateTime } from "./production-format"; import { hubText } from "./production-hub-text"; import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -165,24 +164,6 @@ async function copyPlainText(value: string): Promise<boolean> {
   }
 }
 
-function handleViewTabKey(
-  event: ReactKeyboardEvent<HTMLButtonElement>,
-  view: ManuscriptView,
-  setView: (next: ManuscriptView) => void,
-): void {
-  const current = VIEW_ITEMS.findIndex((item) => item.id === view);
-  let next: number;
-  if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (current + 1) % VIEW_ITEMS.length;
-  else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (current - 1 + VIEW_ITEMS.length) % VIEW_ITEMS.length;
-  else if (event.key === "Home") next = 0;
-  else if (event.key === "End") next = VIEW_ITEMS.length - 1;
-  else return;
-  event.preventDefault();
-  setView(VIEW_ITEMS[next].id);
-  const tabs = event.currentTarget.closest('[role="tablist"]');
-  requestAnimationFrame(() => tabs?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus());
-}
-
 function accessLabel(project: StudioProjectRecord): string {
   switch (project.access.role) {
     case "owner": return "소유자";
@@ -211,22 +192,18 @@ function reviewStatusLabel(status: StudioReviewSummary["status"]): string {
   }
 }
 
+/** 숫자 하나를 한 줄로. 색은 확인이 필요한 정도를 뜻한다. */
 function Metric({ label, value, detail, tone = "neutral" }: {
   readonly label: string;
   readonly value: string;
   readonly detail: string;
   readonly tone?: "neutral" | "success" | "warning" | "danger";
 }) {
-  const tones = {
-    neutral: "border-line bg-panel",
-    success: "border-good/30 bg-good/10",
-    warning: "border-warn/30 bg-warn/10",
-    danger: "border-bad/30 bg-bad/10",
-  } as const;
-  return <div className={cn("rounded-2xl border p-4", tones[tone])}>
-    <p className="text-xs font-bold text-fg-3">{label}</p>
-    <p className="mt-1 text-2xl font-semibold text-fg">{value}</p>
-    <p className="mt-1 text-xs text-fg-2">{detail}</p>
+  const tones = { neutral: "bg-line-strong", success: "bg-good", warning: "bg-warn", danger: "bg-bad" } as const;
+  return <div className="flex min-h-11 items-center gap-3 border-b border-line text-sm" title={detail}>
+    <span className={cn("size-2.5 shrink-0 rounded-full", tones[tone])} aria-hidden="true" />
+    <dt className="flex-1 text-fg-2">{label}<span className="sr-only"> ({detail})</span></dt>
+    <dd className="font-bold tabular-nums text-fg">{value}</dd>
   </div>;
 }
 
@@ -246,30 +223,11 @@ function ManuscriptFeatureFallback({ label }: { readonly label: string }) {
 
 function ManuscriptWorkspaceSkeleton() {
   const t = useT();
-  return <div
-    className="space-y-4"
-    role="status"
-    aria-label={t("productionHub.manuscript.skeletonAria", "원고 운영 화면을 불러오는 중")}
-  >
-    <section className="overflow-hidden rounded-3xl border border-line bg-card">
-      <div className="border-b border-line p-5 motion-reduce:animate-none sm:p-6">
-        <div className="h-5 w-28 rounded-full bg-raised" />
-        <div className="mt-4 h-8 w-64 max-w-full rounded-xl bg-raised" />
-        <div className="mt-3 h-4 w-[36rem] max-w-full rounded bg-raised" />
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((index) => <div key={index} className="h-24 rounded-2xl border border-line bg-panel" />)}
-        </div>
-      </div>
-      <div className="flex gap-2 overflow-hidden p-4 motion-reduce:animate-none">
-        {[0, 1, 2, 3].map((index) => <div key={index} className="h-10 w-28 shrink-0 rounded-xl bg-raised" />)}
-      </div>
-    </section>
-    <section className="rounded-3xl border border-line bg-card p-4 motion-reduce:animate-none sm:p-6">
-      <div className="h-6 w-40 rounded bg-raised" />
-      <div className="mt-5 grid gap-3 xl:grid-cols-2">
-        {[0, 1].map((index) => <div key={index} className="h-60 rounded-2xl border border-line bg-panel" />)}
-      </div>
-    </section>
+  return <div className="space-y-4" role="status" aria-label={t("productionHub.manuscript.skeletonAria", "원고 운영 화면을 불러오는 중")}>
+    <div className="h-11 w-40 rounded-lg bg-raised" />
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {[0, 1, 2, 3].map((index) => <div key={index} className="aspect-[4/5] rounded-xl bg-raised" />)}
+    </div>
     <span className="sr-only">{t("productionHub.manuscript.skeletonStatus", "ProjectGraph에서 원고, 버전, 검수 이력을 불러오고 있어요.")}</span>
   </div>;
 }
@@ -498,13 +456,6 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     });
     patchSearch({ manuscriptView: "versions", artifact: target.artifact.id, manuscriptReview: null });
   }, [patchSearch, selectedProcess]);
-  const episodeIndex = episodeId ? episodeIds.indexOf(episodeId) : -1;
-  const previousEpisodeId = episodeIndex > 0 ? episodeIds[episodeIndex - 1] : null;
-  const nextEpisodeId = episodeIndex < 0
-    ? episodeIds[0] ?? null
-    : episodeIndex < episodeIds.length - 1
-      ? episodeIds[episodeIndex + 1]
-      : null;
   const chooseEpisode = useCallback((nextEpisodeId: string | null) => {
     patchSearch({ episode: nextEpisodeId, artifact: null });
   }, [patchSearch]);
@@ -592,16 +543,20 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
 
   if (loading && !data) return <ManuscriptWorkspaceSkeleton />;
 
-  if (missing) return <div className="space-y-4">
-    <section className="rounded-3xl border border-warn/35 bg-warn/10 p-5">
-      <div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 size-5 text-warn" aria-hidden="true" /><div className="min-w-0 flex-1"><h2 className="font-semibold text-fg">{hubText("Studio 프로젝트 연결이 필요해요")}</h2><p className="mt-1 text-sm leading-6 text-fg-2">{hubText("원고 파일을 Production에 복제하지 않아요. Studio에서 이 작품을 한 번 저장하면 공정별 revision과 검수 이력이 이 화면에 연결돼요.")}</p><Link to={`/studio/work/${encodeURIComponent(aggregate.workId)}/canvas`} className={cn(buttonClass({ size: "sm" }), "mt-3")}><UploadCloud className="size-4" aria-hidden="true" />{hubText("Studio에서 원고 저장")}</Link></div></div>
+  if (missing) return <div>
+    <section className="grid justify-items-center gap-4 py-6 text-center">
+      <ProductionSceneFigure scene="slidesort" />
+      <h3 className="text-lg font-bold text-fg">{hubText("Studio에 원고를 저장하면 여기에 이어져요")}</h3>
+      <Link to={`/studio/work/${encodeURIComponent(aggregate.workId)}/canvas`} className={buttonClass({ variant: "outline", className: "min-h-11" })}><UploadCloud className="size-4" aria-hidden="true" />{hubText("Studio에서 원고 저장")}</Link>
     </section>
-    <CapabilityGrid aggregate={aggregate} setView={setView} />
+    <CapabilityList aggregate={aggregate} />
   </div>;
 
   if (error || !data) return <section className="rounded-3xl border border-bad/35 bg-bad/10 p-5" role="alert"><div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 size-5 text-bad" aria-hidden="true" /><div><h2 className="font-semibold text-fg">{t("productionHub.manuscript.cannotOpen", "원고 운영 화면을 열 수 없어요")}</h2><p className="mt-1 text-sm text-fg-2">{error ?? t("productionHub.manuscript.noProjectData", "프로젝트 데이터가 없어요.")}</p><button type="button" onClick={() => void load()} className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-3")}><RefreshCcw className="size-4" aria-hidden="true" />{t("productionHub.manuscript.reload", "다시 불러오기")}</button></div></div></section>;
 
   const projectHref = `/studio/p/${encodeURIComponent(data.project.workId)}`;
+  const labels = episodeLabels(aggregate);
+  const activeView = VIEW_ITEMS.find((item) => item.id === view) ?? VIEW_ITEMS[0];
   const editorHref = processEditorHref(data.project.workId, selectedProcess);
   const defaultEditorHref = processEditorHref(data.project.workId, null);
   const canEditProject = canEdit && data.project.access.edit;
@@ -640,69 +595,72 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     {episodeId ? (
       <EpisodeStageHandoffSection aggregate={aggregate} episodeId={episodeId} targetStage="art" />
     ) : null}
-    <section
-      className="min-w-0 max-w-full overflow-hidden rounded-3xl border border-line bg-card"
-      aria-labelledby="manuscript-workspace-title"
-    >
-      <div className="border-b border-line bg-gradient-to-br from-accent-soft/35 via-card to-card p-5 sm:p-6">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2"><Badge className="border-accent/35 bg-accent-soft text-accent"><BookOpenText className="mr-1 size-3.5" aria-hidden="true" />{hubText("원고 운영")}</Badge><Badge className="border-line bg-panel text-fg-2"><ShieldCheck className="mr-1 size-3.5" aria-hidden="true" />{accessLabel(data.project)}</Badge>{loading ? <Badge className="border-line bg-panel text-fg-3"><LoaderCircle className="mr-1 size-3.5 animate-spin" aria-hidden="true" />{hubText("동기화 중")}</Badge> : null}</div>
-            <h2 id="manuscript-workspace-title" className="mt-3 text-2xl font-semibold tracking-tight text-fg sm:text-3xl">{hubText("공정별 원고, 버전, 피드백")}</h2>
-            <p className="mt-2 max-w-4xl text-sm leading-6 text-fg-2">{hubText("회차의 대본부터 게시본까지 동일 ProjectGraph revision으로 추적해요. 최종본, 비교, 피드백, 공유와 내보내기가 서로 다른 복사본을 만들지 않아요.")}</p>
+    <section aria-labelledby="manuscript-workspace-title">
+      <h3 id="manuscript-workspace-title" className="sr-only">{hubText("공정별 원고, 버전, 피드백")}</h3>
+      <div className="flex items-center gap-2">
+        <MoreMenu
+          label={`${activeView.label}, ${hubText("원고 운영 보기")}`}
+          text={activeView.label}
+          items={VIEW_ITEMS.map(({ id, label, icon }) => ({ id, label, icon, active: id === view, onSelect: () => setView(id) }))}
+        />
+        <MoreMenu
+          label={`${episodeId ? labels[episodeId] ?? episodeId : hubText("전체 회차")}, ${hubText("회차")}`}
+          text={episodeId ? (labels[episodeId] ?? episodeId).split(" · ")[0] : hubText("전체 회차")}
+          items={[
+            { id: "all", label: hubText("전체 회차"), active: episodeId === null, onSelect: () => chooseEpisode(null) },
+            ...episodeIds.map((id) => ({ id, label: labels[id] ?? id, active: id === episodeId, onSelect: () => chooseEpisode(id) })),
+          ]}
+        />
+        {loading ? <LoaderCircle className="size-4 animate-spin text-fg-3 motion-reduce:animate-none" aria-label={hubText("동기화 중")} /> : null}
+        <span className="ms-auto text-xs text-fg-3" role="status" aria-live="polite">
+          {copyStatus === "copied"
+            ? hubText("화면 링크 복사됨")
+            : copyStatus === "error"
+              ? t("productionHub.common.copyFailed", "복사하지 못했어요. 직접 복사해 주세요.")
+              : ""}
+        </span>
+        <MoreMenu label={hubText("원고 메뉴")} className="-me-2" items={[
+          ...(canEditProject ? [{ id: "edit", label: hubText("원고 작업"), icon: UploadCloud, to: editorHref }] : []),
+          ...(canEditProject && selectedProcess?.headRevision ? [{ id: "snapshot", label: hubText("스냅샷 저장"), icon: Camera, onSelect: takeHeaderSnapshot }] : []),
+          { id: "project", label: hubText("Studio 프로젝트"), icon: Link2, to: `${projectHref}/overview` },
+          { id: "refresh", label: hubText("새로고침"), icon: RefreshCcw, disabled: loading, onSelect: () => void load() },
+          { id: "copy", label: hubText("현재 화면 링크 복사"), icon: Copy, onSelect: () => void copyCurrentView() },
+          { id: "keys", label: hubText("단축키"), icon: Keyboard, active: shortcutsOpen, onSelect: () => setShortcutsOpen((current) => !current) },
+        ]} />
+      </div>
+      {shortcutsOpen ? <div id="manuscript-shortcuts" className="mt-3 rounded-xl bg-raised p-4" role="region" aria-label={hubText("원고 운영 단축키")}>
+          <div className="grid gap-2 text-xs text-fg-2 sm:grid-cols-2 lg:grid-cols-3">
+            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">1–9</kbd>{hubText("보기 탭 전환")}</p>
+            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">/</kbd>{hubText("원고 검색")}</p>
+            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">J / K</kbd>{hubText("다음·이전 공정")}</p>
+            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">G</kbd>{hubText("카드·한눈 보기")}</p>
+            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">?</kbd>{hubText("도움말 열기")}</p>
+            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">Esc</kbd>{hubText("도움말 닫기")}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => void copyCurrentView()}
-              className={buttonClass({ variant: "outline", size: "sm" })}
-            >
-              {copyStatus === "copied"
-                ? <Check className="size-4 text-good" aria-hidden="true" />
-                : <Copy className="size-4" aria-hidden="true" />}
-              {copyStatus === "copied" ? hubText("화면 링크 복사됨") : copyStatus === "error" ? t("productionHub.common.copyFailed", "복사하지 못했어요. 직접 복사해 주세요.") : hubText("현재 화면 링크 복사")}
-            </button>
-            <button
-              type="button"
-              aria-expanded={shortcutsOpen}
-              aria-controls="manuscript-shortcuts"
-              onClick={() => setShortcutsOpen((current) => !current)}
-              className={buttonClass({ variant: "outline", size: "sm" })}
-            >
-              <Keyboard className="size-4" aria-hidden="true" />{" "}{hubText("단축키")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void load()}
-              disabled={loading}
-              className={buttonClass({ variant: "outline", size: "sm" })}
-            >
-              <RefreshCcw className={cn("size-4", loading && "animate-spin")} aria-hidden="true" />{" "}{hubText("새로고침")}
-            </button>
-            <Link to={`${projectHref}/overview`} className={buttonClass({ variant: "outline", size: "sm" })}>
-              <Link2 className="size-4" aria-hidden="true" />{" "}{hubText("Studio 프로젝트")}
-            </Link>
-            {canEditProject && selectedProcess?.headRevision ? <button
-              type="button"
-              onClick={takeHeaderSnapshot}
-              title={hubText("현재 작업본을 버전 스냅샷으로 저장")}
-              className={buttonClass({ variant: "outline", size: "sm" })}
-            >
-              <Camera className="size-4" aria-hidden="true" />{" "}{hubText("스냅샷 저장")}
-            </button> : null}
-            {canEditProject ? <Link to={editorHref} className={buttonClass({ size: "sm" })}>
-              <UploadCloud className="size-4" aria-hidden="true" />{" "}{hubText("원고 작업")}
-            </Link> : null}
-            <span className="sr-only" role="status" aria-live="polite">
-              {copyStatus === "copied"
-                ? hubText("현재 원고 운영 화면 링크를 복사했어요.")
-                : copyStatus === "error"
-                  ? t("productionHub.status.screenLinkCopyFailed", "현재 화면 링크를 복사하지 못했어요. 주소창의 주소를 직접 복사해 주세요.")
-                  : ""}
-            </span>
-          </div>
-        </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        </div> : null}
+      {priorityProcess && priorityAttention ? <button type="button" className="production-row mt-2" onClick={() => selectProcess(priorityProcess, priorityAttention.recommendedView)}>
+        <span className={cn("size-2.5 rounded-full", { danger: "bg-bad", warning: "bg-warn", success: "bg-good", neutral: "bg-line-strong" }[priorityAttention.level])} aria-hidden="true" />
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold">{priorityProcess.artifact.title}</span>
+          <span className="block truncate text-xs text-fg-3">
+              {priorityAttention.kind === "required-feedback"
+                ? formatI18nTemplate(hubText("{v0}개 필수 수정을 해결해야 승인할 수 있어요."), { v0: priorityProcess.openRequiredFeedbackCount })
+                : priorityAttention.kind === "in-review"
+                  ? formatI18nTemplate(hubText("{v0}건의 검수 결과를 확인하세요."), { v0: priorityProcess.openReviewCount })
+                  : priorityAttention.kind === "missing-final"
+                    ? priorityProcess.hasUnapprovedChanges
+                      ? hubText("승인된 FINAL 이후 HEAD가 변경됐어요. 기존 FINAL은 유지하고 새 작업본을 다시 제출하세요.")
+                      : hubText("현재 작업본은 있지만 승인 기준 FINAL이 지정되지 않았어요.")
+                    : priorityProcess.lifecyclePhase === "released"
+                      ? hubText("승인 원본의 전달·게시 기록이 있어요. 수신과 출력 이력을 확인하세요.")
+                      : hubText("필수 수정 없이 승인된 FINAL이 준비됐어요. 공유·전달 조건을 확인하세요.")}
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-accent">{priorityAttention.actionLabel}<ArrowRight className="size-4" aria-hidden="true" /></span>
+      </button> : null}
+      <ProductionFold icon={Gauge} label={hubText("원고 상황")} count={metrics.processCount} testId="manuscript-status">
+        <p className="mb-1 text-xs text-fg-3">{accessLabel(data.project)}</p>
+        <dl className="grid gap-x-8 md:grid-cols-2">
           <Metric
             label={hubText("FINAL · 승인 기준")}
             value={`${metrics.approvedProcessCount}/${metrics.processCount || 0}`}
@@ -727,123 +685,14 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
             detail={hubText("승인 전 해결 필요")}
             tone={metrics.openRequiredFeedbackCount > 0 ? "danger" : "success"}
           />
-        </div>
-        {priorityProcess && priorityAttention ? <div className={cn(
-          "mt-4 flex flex-col gap-3 rounded-2xl border p-4 sm:flex-row sm:items-center sm:justify-between",
-          priorityAttention.level === "danger"
-            ? "border-bad/35 bg-bad/10"
-            : priorityAttention.level === "warning"
-              ? "border-warn/35 bg-warn/10"
-              : priorityAttention.level === "success"
-                ? "border-good/35 bg-good/10"
-                : "border-line bg-panel",
-        )} role="status">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-fg-3">{hubText("지금 확인할 항목")}</p>
-            <p className="mt-1 truncate text-sm font-semibold text-fg">{priorityProcess.artifact.title}</p>
-            <p className="mt-1 text-xs leading-5 text-fg-2">
-              {priorityAttention.kind === "required-feedback"
-                ? formatI18nTemplate(hubText("{v0}개 필수 수정을 해결해야 승인할 수 있어요."), { v0: priorityProcess.openRequiredFeedbackCount })
-                : priorityAttention.kind === "in-review"
-                  ? formatI18nTemplate(hubText("{v0}건의 검수 결과를 확인하세요."), { v0: priorityProcess.openReviewCount })
-                  : priorityAttention.kind === "missing-final"
-                    ? priorityProcess.hasUnapprovedChanges
-                      ? hubText("승인된 FINAL 이후 HEAD가 변경됐어요. 기존 FINAL은 유지하고 새 작업본을 다시 제출하세요.")
-                      : hubText("현재 작업본은 있지만 승인 기준 FINAL이 지정되지 않았어요.")
-                    : priorityProcess.lifecyclePhase === "released"
-                      ? hubText("승인 원본의 전달·게시 기록이 있어요. 수신과 출력 이력을 확인하세요.")
-                      : hubText("필수 수정 없이 승인된 FINAL이 준비됐어요. 공유·전달 조건을 확인하세요.")}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => selectProcess(priorityProcess, priorityAttention.recommendedView)}
-            className={buttonClass({ variant: priorityAttention.level === "danger" ? "solid" : "outline", size: "sm" })}
-          >
-            {priorityAttention.actionLabel} <ArrowRight className="size-4" aria-hidden="true" />
-          </button>
-        </div> : null}
-        {shortcutsOpen ? <div id="manuscript-shortcuts" className="mt-4 rounded-2xl border border-line bg-panel p-4" role="region" aria-label={hubText("원고 운영 단축키")}>
-          <div className="grid gap-2 text-xs text-fg-2 sm:grid-cols-2 lg:grid-cols-3">
-            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">1–9</kbd>{hubText("보기 탭 전환")}</p>
-            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">/</kbd>{hubText("원고 검색")}</p>
-            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">J / K</kbd>{hubText("다음·이전 공정")}</p>
-            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">G</kbd>{hubText("카드·한눈 보기")}</p>
-            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">?</kbd>{hubText("도움말 열기")}</p>
-            <p><kbd className="mr-2 rounded border border-line bg-card px-1.5 py-0.5 font-mono text-fg">Esc</kbd>{hubText("도움말 닫기")}</p>
-          </div>
-        </div> : null}
-      </div>
-
-      <div className="sticky top-0 z-20 flex min-w-0 max-w-full flex-col gap-3 border-t border-line bg-card/95 p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div
-          className="grid w-full min-w-0 max-w-full grid-cols-3 gap-1 overflow-hidden sm:flex sm:overflow-x-auto sm:[scrollbar-width:none] sm:[&::-webkit-scrollbar]:hidden lg:flex-1"
-          role="tablist"
-          aria-label={hubText("원고 운영 보기")}
-        >
-          {VIEW_ITEMS.map(({ id, label, icon: Icon }, index) => <button
-            key={id}
-            id={`manuscript-tab-${id}`}
-            data-manuscript-touch-target=""
-            type="button"
-            role="tab"
-            aria-selected={view === id}
-            aria-controls={`manuscript-panel-${id}`}
-            aria-keyshortcuts={String(index + 1)}
-            tabIndex={view === id ? 0 : -1}
-            onClick={() => setView(id)}
-            onKeyDown={(event) => handleViewTabKey(event, view, setView)}
-            className={cn(
-              "inline-flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-center text-xs font-bold",
-              "sm:shrink-0 sm:flex-row sm:gap-2 sm:px-3 sm:text-xs",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-              view === id ? "bg-accent text-on-accent" : "text-fg-2 hover:bg-raised hover:text-fg",
-            )}
-          >
-            <Icon className="size-4" aria-hidden="true" />{label}
-          </button>)}
-        </div>
-        <div className="flex items-center gap-1 self-start lg:self-auto">
-          <button
-            type="button"
-            aria-label={hubText("이전 회차")}
-            disabled={!previousEpisodeId}
-            onClick={() => chooseEpisode(previousEpisodeId)}
-            data-manuscript-touch-target=""
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-panel text-fg-2 hover:bg-raised disabled:opacity-40"
-          >
-            <ChevronLeft className="size-4" aria-hidden="true" />
-          </button>
-          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-xs font-bold text-fg-2">
-            {hubText("회차")}
-            <select
-              data-manuscript-touch-target=""
-              value={episodeId ?? "all"}
-              onChange={(event) => chooseEpisode(event.target.value === "all" ? null : event.target.value)}
-              className="min-h-11 max-w-[12rem] bg-transparent text-fg outline-none"
-            >
-              <option value="all">{hubText("전체 회차")}</option>
-              {episodeIds.map((id) => <option key={id} value={id}>{id}</option>)}
-            </select>
-          </label>
-          <button
-            type="button"
-            aria-label={hubText("다음 회차")}
-            disabled={!nextEpisodeId}
-            onClick={() => chooseEpisode(nextEpisodeId)}
-            data-manuscript-touch-target=""
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-line bg-panel text-fg-2 hover:bg-raised disabled:opacity-40"
-          >
-            <ChevronRight className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+        </dl>
+      </ProductionFold>
     </section>
 
     {view === "processes" ? <div
       id="manuscript-panel-processes"
       role="tabpanel"
-      aria-labelledby="manuscript-tab-processes"
+      aria-label={activeView.label}
       className="min-w-0 max-w-full space-y-4"
     >
       <div className="flex flex-wrap items-center justify-end gap-2">
@@ -859,11 +708,13 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
           onOpenProcess={(process, destination) => selectProcess(process, destination)}
         />
       </Suspense>
-      {browserSelectedProcess ? <ProductionManuscriptLifecyclePanel
-        process={browserSelectedProcess}
-        compact
-        onOpen={(destination) => selectProcess(browserSelectedProcess, destination)}
-      /> : null}
+      {browserSelectedProcess ? <ProductionFold icon={GitBranch} label={hubText("고른 공정의 흐름")} testId="manuscript-lifecycle">
+        <ProductionManuscriptLifecyclePanel
+          process={browserSelectedProcess}
+          compact
+          onOpen={(destination) => selectProcess(browserSelectedProcess, destination)}
+        />
+      </ProductionFold> : null}
       {processes.length > 0 ? <ProductionManuscriptProcessBrowser
         processes={processes}
         visibleProcesses={visibleProcesses}
@@ -896,7 +747,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     {view === "workbench" ? <div
       id="manuscript-panel-workbench"
       role="tabpanel"
-      aria-labelledby="manuscript-tab-workbench"
+      aria-label={activeView.label}
     >
       <Suspense fallback={<ManuscriptFeatureFallback label={hubText("전문 비교 작업대")} />}>
         <ProductionMultiManuscriptWorkbench
@@ -909,7 +760,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     {view === "versions" ? <div
       id="manuscript-panel-versions"
       role="tabpanel"
-      aria-labelledby="manuscript-tab-versions"
+      aria-label={activeView.label}
       className="space-y-4"
     >
       <ProcessNavigator processes={processes} selected={selectedProcess} view="versions" onSelect={selectProcess} />
@@ -940,7 +791,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     {view === "feedback" ? <div
       id="manuscript-panel-feedback"
       role="tabpanel"
-      aria-labelledby="manuscript-tab-feedback"
+      aria-label={activeView.label}
       className="space-y-4"
     >
       <ProcessNavigator processes={processes} selected={selectedProcess} view="feedback" onSelect={selectProcess} />
@@ -1045,7 +896,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     {view === "delivery" ? <div
       id="manuscript-panel-delivery"
       role="tabpanel"
-      aria-labelledby="manuscript-tab-delivery"
+      aria-label={activeView.label}
       className="space-y-4"
     >
       <ProcessNavigator processes={processes} selected={selectedProcess} view="delivery" onSelect={selectProcess} />
@@ -1069,7 +920,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     {view === "assistant" ? <div
       id="manuscript-panel-assistant"
       role="tabpanel"
-      aria-labelledby="manuscript-tab-assistant"
+      aria-label={activeView.label}
       className="space-y-4"
     >
       <ProcessNavigator processes={processes} selected={selectedProcess} view="assistant" onSelect={selectProcess} />
@@ -1101,7 +952,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     {view === "permissions" ? <div
       id="manuscript-panel-permissions"
       role="tabpanel"
-      aria-labelledby="manuscript-tab-permissions"
+      aria-label={activeView.label}
     >
       <Suspense fallback={<ManuscriptFeatureFallback label={hubText("초대 프리셋")} />}>
         <ProductionRolePresetPanel canManage={data.project.access.manageMembers} />
@@ -1111,7 +962,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     {view === "start" ? <div
       id="manuscript-panel-start"
       role="tabpanel"
-      aria-labelledby="manuscript-tab-start"
+      aria-label={activeView.label}
     >
       <Suspense fallback={<ManuscriptFeatureFallback label={hubText("역할별 시작 가이드")} />}>
         <ProductionAdoptionCenter
@@ -1128,7 +979,7 @@ export function ProductionManuscriptWorkspace({ aggregate, canEdit, isDemo, exec
     {view === "activity" ? <div
       id="manuscript-panel-activity"
       role="tabpanel"
-      aria-labelledby="manuscript-tab-activity"
+      aria-label={activeView.label}
     >
       <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="manuscript-activity-title"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="manuscript-activity-title" className="text-xl font-semibold text-fg">{hubText("원고 활동")}</h2><p className="mt-1 text-sm text-fg-2">{hubText("버전 생성과 검수 상태 변경을 ProjectGraph 시간순으로 표시해요.")}</p></div><Badge className="border-line bg-panel text-fg-2"><Clock3 className="mr-1 size-3.5" aria-hidden="true" />{formatI18nTemplate(hubText("최근 {v0}건"), { v0: activities.length })}</Badge></div><ol className="mt-5 space-y-2">{activities.map((activity) => <li key={activity.id} className="grid gap-3 rounded-2xl border border-line bg-panel p-4 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto]"><span className="flex size-10 items-center justify-center rounded-xl border border-line bg-card text-accent">{activity.kind === "revision" ? <History className="size-4" aria-hidden="true" /> : <MessageSquare className="size-4" aria-hidden="true" />}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="font-semibold text-fg">{activity.title}</p><Badge className="border-line bg-card text-fg-3">{activity.artifactTitle}</Badge></div><p className="mt-1 line-clamp-2 text-xs leading-5 text-fg-2">{activity.detail}</p></div><time className="text-xs text-fg-3" dateTime={activity.occurredAt}>{formatProductionShortDateTime(activity.occurredAt)}</time></li>)}{activities.length === 0 ? <li className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-fg-3">{t("productionHub.manuscript.emptyActivity", "표시할 활동이 없어요.")}</li> : null}</ol></section>
     </div> : null}

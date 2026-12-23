@@ -1,10 +1,11 @@
-import { CheckCircle2, Download, Inbox, Send } from "lucide-react";
+import { CheckCircle2, Download } from "lucide-react";
 
 import { buildCollaborationProposalsCsv, downloadCollaborationCsv } from "./collaboration-hub-csv";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { COLLABORATION_TYPE_LABELS } from "@/shared/lib/types";
 
 import type { BusinessVerificationStatus, CollaborationProposalStatus, CollaborationType } from "@/shared/lib/types";
+import { ScenePanel } from "@/shared/components/scene/ScenePanel";
 
 const COLLABORATION_TYPE_EN: Record<CollaborationType, string> = {
   goods: "Goods · merch",
@@ -167,9 +168,7 @@ export function CollaborationProposalListSection({
         ))}
         {!items.length ? (
           <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line bg-canvas/60 px-6 py-10 text-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-accent to-accent-2 text-on-accent shadow-lg">
-              {emptyArt === "inbox" ? <Inbox size={26} aria-hidden="true" /> : <Send size={26} aria-hidden="true" />}
-            </span>
+            <ScenePanel scene={emptyArt === "inbox" ? "mail" : "press"} playback="still" decorative className="w-full max-w-60" />
             <div>
               <h3 className="font-bold">
                 {emptyArt === "inbox"

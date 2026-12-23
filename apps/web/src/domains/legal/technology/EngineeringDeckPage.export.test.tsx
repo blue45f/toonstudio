@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EngineeringDeckPage } from "./EngineeringDeckPage";
 import { buildEngineeringDeckCueSheetCsv, escapeEngineeringDeckCsvCell } from "./engineering-deck-csv";
 import { buildDeckTrack } from "./engineering-deck-model";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -26,7 +27,7 @@ describe("EngineeringDeckPage Cue-Sheet CSV", () => {
     expect(csv).toContain("순번,트랙,슬라이드ID,구간,레이아웃,제목,핵심메시지,계획시간(초),시작시각(초),연결챕터");
   });
 
-  it("발표 도구 막대에서 현재 트랙의 큐시트 CSV를 내려받는다", () => {
+  it("더보기에서 현재 트랙의 큐시트 CSV를 내려받는다", () => {
     const createObjectURL = vi.fn(() => "blob:deck-csv");
     const revokeObjectURL = vi.fn();
     Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
@@ -44,8 +45,7 @@ describe("EngineeringDeckPage Cue-Sheet CSV", () => {
       </MemoryRouter>,
     );
 
-    const exportBtn = screen.getByTestId("engineering-deck-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    const exportBtn = openMoreItem("큐시트 CSV");
     fireEvent.click(exportBtn);
 
     expect(createObjectURL).toHaveBeenCalledTimes(1);

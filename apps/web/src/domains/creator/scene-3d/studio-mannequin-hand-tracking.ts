@@ -1,10 +1,10 @@
 /**
  * Studio 3D 데생 인형 전용 손(Hand) 추적 모듈.
  *
- * MediaPipe HandLandmarker 의 손 21개 랜드마크를 받아 데생 인형 손목 관절
- * (`leftHand`/`rightHand`, StudioMannequinJointId) 회전(Euler radians)으로 매핑한다.
+ * MediaPipe HandLandmarker 의 손 21개 랜드마크를 받아 화면에서 본 손의 회전으로 바꾼다.
  * 데생 인형의 손가락은 관절이 아니라 손목에 붙은 장식 프리미티브라서, 손 포즈는
- * 손바닥 프레임(손가락 방향·손바닥 법선)에서 유도한 손목 방향으로만 반영한다.
+ * 손바닥 프레임(손가락 방향·손바닥 법선)으로만 반영한다. 이 회전을 아래팔과 손목 관절로
+ * 나누는 일은 몸을 푸는 studio-mannequin-tracked-pose.ts 가 한다.
  *
  * 실시간(VIDEO) 프레임 루프는 절대 멈추면 안 되므로 경계 함수는 fail-soft 다:
  * 손상된 손은 해당 손만 버리고(빈 기여), 루프는 나머지 손/이전 프레임 값으로 계속 간다.
@@ -15,6 +15,8 @@
  *  - handedness 신뢰도가 기준 미만이면 그 손을 버린다(신체 경로는 유지).
  *  - 같은 마네킹 측으로 매핑되는 중복 검출은 그 측 전체를 버린다(fail-closed).
  */
+
+import { Matrix4, Quaternion, Vector3 } from "three";
 
 import {
   resolveStudioMediaPipeVisionWasmFileset,
@@ -27,11 +29,14 @@ import {
 } from "../workspace/mediapipe-vision-init-arbiter";
 import {
   avatarSideForHand,
+  bodySideOfHand,
+  handSideOfLabel,
   HAND_LM,
   type HandLandmark,
 } from "../vrm/studio-vrm-hand-solver";
 
 import type { StudioMannequinVec3 } from "./studio-mannequin-model";
+import type { MannequinHandTurns } from "./studio-mannequin-tracked-pose";
 
 export const STUDIO_MANNEQUIN_HAND_LANDMARK_COUNT = 21 as const;
 export const STUDIO_MANNEQUIN_HAND_MAX_HANDS = 2 as const;
@@ -65,118 +70,57 @@ export interface StudioMannequinHandFrameOptions {
   readonly mirror: boolean;
   /** handedness 신뢰도 하한(0~1). 기본 0.5. 범위 밖 값은 기본값으로 대체. */
   readonly minimumHandednessConfidence?: number;
+  /** 같은 프레임에서 찾은 몸(정규화 좌표). 있으면 손목이 가까운 팔의 손으로 본다. */
+  readonly bodyLandmarks?: readonly Readonly<{ x: number; y: number }>[];
 }
 
 export interface StudioMannequinHandFrameResult {
-  /** 손목 관절 ID → Euler radians. 버려진 손은 기여 없음. */
-  readonly wrists: Partial<Record<StudioMannequinHandJointId, StudioMannequinVec3>>;
-  /** 이번 프레임에서 실제로 손목 회전을 만든 마네킹 측. */
+  /** 마네킹 측 → 화면에서 본 손의 회전. 버려진 손은 기여 없음. */
+  readonly hands: MannequinHandTurns;
+  /** 이번 프레임에서 실제로 손을 읽은 마네킹 측. */
   readonly detectedSides: readonly StudioMannequinHandSide[];
   /** 중복 매핑으로 fail-closed 된 마네킹 측. */
   readonly droppedSides: readonly StudioMannequinHandSide[];
 }
 
 const EMPTY_HAND_FRAME_RESULT: StudioMannequinHandFrameResult = Object.freeze({
-  wrists: Object.freeze({}),
+  hands: Object.freeze({}),
   detectedSides: Object.freeze([]),
   droppedSides: Object.freeze([]),
 });
 
-function handJointIdForSide(side: StudioMannequinHandSide): StudioMannequinHandJointId {
-  return side === "left" ? "leftHand" : "rightHand";
-}
+// ── 손 회전 솔버 ─────────────────────────────────────────────────────────────
 
-// ── 손목 오일러 솔버 ─────────────────────────────────────────────────────────
-
-/** 퇴화한(길이가 0에 가까운) 벡터는 손목 방향을 정할 수 없으므로 null 을 돌린다. */
-type HandVec3 = readonly [number, number, number];
-
-function handVecBetween(a: HandVec3, b: HandVec3): HandVec3 {
-  return [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-}
-
-function handVecNormalize(v: HandVec3): HandVec3 | null {
-  const length = Math.hypot(v[0], v[1], v[2]);
-  if (!Number.isFinite(length) || length < 1e-8) return null;
-  return [v[0] / length, v[1] / length, v[2] / length];
-}
-
-function handVecCross(a: HandVec3, b: HandVec3): HandVec3 {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
-function readHandPoint(
-  landmarks: readonly HandLandmark[],
-  index: number,
-): HandVec3 | null {
-  const point = landmarks[index];
-  if (!point) return null;
-  const { x, y, z } = point;
-  if (
-    typeof x !== "number" || typeof y !== "number" || typeof z !== "number"
-    || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)
-  ) {
-    return null;
-  }
-  return [x, y, z];
+function readHandPoint(landmarks: readonly HandLandmark[], index: number): Vector3 | null {
+  const { x, y, z } = landmarks[index] ?? {};
+  // 인식기의 y는 아래로, z는 카메라에서 멀어질수록 커진다. 인형이 서 있는 공간은 둘 다 반대다.
+  return [x, y, z].every(Number.isFinite) ? new Vector3(x, -y!, -z!) : null;
 }
 
 /**
- * 한 손의 21개 랜드마크 → 손목 관절 Euler radians.
+ * 한 손의 21개 랜드마크 → 화면에서 본 손의 회전. 쉬는 인형의 손(손가락 아래, 손바닥 정면)이 0이다.
+ * 관절 각도가 아니다. 팔을 어떻게 돌렸는지 알아야 관절로 나눌 수 있어서, 몸과 함께 푸는 쪽이 나눈다.
  *
- * 손바닥 프레임에서 직관적인 세 각을 뽑는다(랜드마크 공간: x=오른쪽, y=아래, z=관찰자 쪽).
- * 뽑은 값은 `rotation.set` 에 바로 넣으면 화면에서 본 손 방향과 일치하도록 부호를 맞췄다:
- *  - X(pitch): 손가락 방향 f 의 상하 기울임. `atan2(-f.z, f.y)`.
- *  - Y(yaw): 손바닥 법선 n 의 좌우 방향(회내/회외). `atan2(n.x, n.z)`.
- *  - Z(roll): 손가락 축 둘레의 손목 기울임. `atan2(-m.y, m.x)` (m = f×n).
- * 휴식 자세(손가락 아래·손바닥 정면)에서는 세 각이 모두 0에 가깝다.
- *
- * `side` 는 랜드마크 기하 자체의 좌우(엄지가 +x 면 left)다. 아바타 관절 측과 다를 수
- * 있다(미러 모드에서는 반대가 된다). across 순서는 기하 측에 맞춰 손바닥 법선 부호를
- * 통일한다.
- *
- * 주의: 이 값은 카메라 기준 근사치다. 실제 관절 로컬 회전은 팔꿈치 체인의 영향을
- * 받으므로, 호출부에서 clampStudioMannequinJointRotation 과 EMA 스무딩을 함께 쓴다.
- * 미러(거울 따라하기)는 여기서 좌표를 뒤집지 않는다. 입력 x 를 뒤집어 재계산하면
- * 회전의 손잡이성이 깨진다는 신체 경로의 경고를 그대로 따른다: 미러는 프레임 경계에서
- * 하우스 미러 계약(YZ 평면 반사 = X 유지·Y/Z 부호 반전 + 관절 측 스왑)으로 적용한다.
+ * `side` 는 그림 속 사람의 실제 손, `labelSide` 는 인식기가 붙인 라벨이다. 둘이 다르면 인식기가 반대쪽 손으로 보고
+ * 손 너비의 깊이를 앞뒤로 뒤집어 놓는다. 손가락 쪽 깊이는 맞으므로 너비만 되돌린다.
  * 입력이 퇴화했으면(21개 미만·비유한·길이 0 분절) null 을 돌리고 절대 예외를 던지지 않는다.
  */
-export function solveMannequinHandWristEuler(
+export function solveMannequinHandTurn(
   landmarks: readonly HandLandmark[] | undefined,
   side: StudioMannequinHandSide,
-): StudioMannequinVec3 | null {
+  labelSide: StudioMannequinHandSide = side,
+): Quaternion | null {
   if (!landmarks || landmarks.length < STUDIO_MANNEQUIN_HAND_LANDMARK_COUNT) return null;
-  if (side !== "left" && side !== "right") return null;
-
-  const wrist = readHandPoint(landmarks, HAND_LM.wrist);
-  const middleMcp = readHandPoint(landmarks, HAND_LM.middleMcp);
-  const indexMcp = readHandPoint(landmarks, HAND_LM.indexMcp);
-  const littleMcp = readHandPoint(landmarks, HAND_LM.littleMcp);
-  if (!wrist || !middleMcp || !indexMcp || !littleMcp) return null;
-
-  const fingerDir = handVecNormalize(handVecBetween(wrist, middleMcp));
-  if (!fingerDir) return null;
-  // across 는 항상 "외측→내측"이 아니라 측별로 뒤집어 손바닥 법선 부호를 통일한다.
-  const acrossRaw = side === "left"
-    ? handVecBetween(indexMcp, littleMcp)
-    : handVecBetween(littleMcp, indexMcp);
-  const across = handVecNormalize(acrossRaw);
-  if (!across) return null;
-  const palmNormal = handVecNormalize(handVecCross(fingerDir, across));
-  if (!palmNormal) return null;
-  const thirdAxis = handVecNormalize(handVecCross(fingerDir, palmNormal));
-  if (!thirdAxis) return null;
-
-  const pitch = Math.atan2(-fingerDir[2], fingerDir[1]);
-  const yaw = Math.atan2(palmNormal[0], palmNormal[2]);
-  const roll = Math.atan2(-thirdAxis[1], thirdAxis[0]);
-  if (!Number.isFinite(pitch) || !Number.isFinite(yaw) || !Number.isFinite(roll)) return null;
-  return [pitch, yaw, roll];
+  const [wrist, middle, index, little] = [HAND_LM.wrist, HAND_LM.middleMcp, HAND_LM.indexMcp, HAND_LM.littleMcp]
+    .map((point) => readHandPoint(landmarks, point));
+  if (!wrist || !middle || !index || !little) return null;
+  // 손가락은 -Y로 뻗는다. 엄지 쪽은 왼손이 +X, 오른손이 -X다.
+  const y = wrist.sub(middle).normalize();
+  const x = side === "left" ? index.sub(little) : little.sub(index);
+  if (labelSide !== side) x.z = -x.z;
+  x.addScaledVector(y, -x.dot(y)).normalize();
+  if (y.lengthSq() < 0.5 || x.lengthSq() < 0.5) return null;
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, x.clone().cross(y)));
 }
 
 /**
@@ -190,58 +134,48 @@ export function mirrorStudioMannequinHandEuler(
   return [euler[0], -euler[1], -euler[2]];
 }
 
-/**
- * HandLandmarker 라벨 → 랜드마크 기하 자체의 좌우. 라벨은 셀카(미러) 입력을 가정해
- * 뒤집혀 나오므로, 기하 측을 복원하려면 미러와 무관하게 항상 스왑한다.
- * (`avatarSideForHand(label, false)` 와 같다.)
- */
-function geometrySideForHandLabel(label: "Left" | "Right"): StudioMannequinHandSide {
-  return avatarSideForHand(label, false);
-}
-
-// ── 사진 경로: 검증된 손 검출 → 손목 회전 ────────────────────────────────────
+// ── 사진 경로: 검증된 손 검출 → 손의 회전 ────────────────────────────────────
 
 export interface StudioMannequinHandDetectionInput {
   /** 구동할 아바타 관절 측. */
   readonly side: StudioMannequinHandSide;
-  /** 원시 handedness 라벨. 기하 측 복원에 쓴다(셀카 가정으로 뒤집혀 있음). */
+  /** HandLandmarker 라벨. 랜드마크가 어느 손의 모양인지 알려 준다. */
   readonly handedness: "Left" | "Right";
   readonly worldLandmarks: readonly HandLandmark[];
 }
 
-export interface StudioMannequinHandWristsResult {
-  readonly wrists: Partial<Record<StudioMannequinHandJointId, StudioMannequinVec3>>;
+export interface StudioMannequinHandTurnsResult {
+  readonly hands: MannequinHandTurns;
   readonly appliedSides: readonly StudioMannequinHandSide[];
   readonly skippedSides: readonly StudioMannequinHandSide[];
 }
 
 /**
- * 사진 스캐너의 검증된 손 검출 목록을 손목 회전으로 변환한다.
- * 사진은 "있는 그대로 복사" 경로라 미러 반사를 적용하지 않는다: 기하 측으로 푼
- * 오일러를 아바타 관절 측에 그대로 얹는다(사용자가 사진을 좌우반전했어도 픽셀에
- * 이미 반영돼 있어 복사하면 된다).
+ * 사진 스캐너의 검증된 손 검출 목록을 손의 회전으로 변환한다.
+ * 사진은 "있는 그대로 복사" 경로라 미러 반사를 적용하지 않는다(사용자가 사진을
+ * 좌우반전했어도 픽셀에 이미 반영돼 있어 복사하면 된다).
  * 같은 측 중복 검출은 그 측 전체를 fail-closed 로 버리고, 손상된 검출은 건너뛴다.
  * 절대 예외를 던지지 않는다(호출부는 skippedSides 를 skippedJoints 에 기록한다).
  */
-export function solveMannequinHandWristsFromDetections(
+export function solveMannequinHandTurnsFromDetections(
   detections: readonly StudioMannequinHandDetectionInput[] | undefined,
-): StudioMannequinHandWristsResult {
-  const wrists: Partial<Record<StudioMannequinHandJointId, StudioMannequinVec3>> = {};
+): StudioMannequinHandTurnsResult {
+  const hands: Partial<Record<StudioMannequinHandSide, Quaternion>> = {};
   const appliedSides: StudioMannequinHandSide[] = [];
   const skippedSides: StudioMannequinHandSide[] = [];
   if (!detections || detections.length === 0) {
-    return { wrists, appliedSides, skippedSides };
+    return { hands, appliedSides, skippedSides };
   }
   if (detections.length > STUDIO_MANNEQUIN_HAND_MAX_HANDS) {
     // 프로토콜 위반: 손이 3개 이상이면 전체를 버린다.
     return {
-      wrists,
+      hands,
       appliedSides,
       skippedSides: (["left", "right"] as const).slice(),
     };
   }
 
-  const candidates: Array<{ side: StudioMannequinHandSide; euler: StudioMannequinVec3 }> = [];
+  const candidates: Array<{ side: StudioMannequinHandSide; turn: Quaternion }> = [];
   for (const detection of detections) {
     const side = detection?.side;
     const handedness = detection?.handedness;
@@ -250,15 +184,12 @@ export function solveMannequinHandWristsFromDetections(
       if (!skippedSides.includes(side)) skippedSides.push(side);
       continue;
     }
-    const euler = solveMannequinHandWristEuler(
-      detection.worldLandmarks,
-      geometrySideForHandLabel(handedness),
-    );
-    if (!euler) {
+    const turn = solveMannequinHandTurn(detection.worldLandmarks, side, handSideOfLabel(handedness));
+    if (!turn) {
       if (!skippedSides.includes(side)) skippedSides.push(side);
       continue;
     }
-    candidates.push({ side, euler });
+    candidates.push({ side, turn });
   }
 
   const counts = new Map<StudioMannequinHandSide, number>();
@@ -271,10 +202,10 @@ export function solveMannequinHandWristsFromDetections(
       if (!skippedSides.includes(candidate.side)) skippedSides.push(candidate.side);
       continue;
     }
-    wrists[handJointIdForSide(candidate.side)] = candidate.euler;
+    hands[candidate.side] = candidate.turn;
     appliedSides.push(candidate.side);
   }
-  return { wrists, appliedSides, skippedSides };
+  return { hands, appliedSides, skippedSides };
 }
 
 // ── 실시간(VIDEO) 프레임 경계 ────────────────────────────────────────────────
@@ -321,7 +252,7 @@ function readHandednessLabel(
 }
 
 /**
- * VIDEO HandLandmarker 결과 한 프레임을 마네킹 손목 회전으로 변환한다.
+ * VIDEO HandLandmarker 결과 한 프레임을 마네킹 손의 회전으로 변환한다.
  * malformed 입력에는 절대 예외를 던지지 않고 빈 기여로 버린다.
  */
 export function createStudioMannequinHandFrameResult(
@@ -350,22 +281,20 @@ export function createStudioMannequinHandFrameResult(
       : [];
 
   const handCount = Math.min(normalizedSets.length, STUDIO_MANNEQUIN_HAND_MAX_HANDS);
-  const accepted: Array<{ side: StudioMannequinHandSide; euler: StudioMannequinVec3 }> = [];
+  const accepted: Array<{ side: StudioMannequinHandSide; turn: Quaternion }> = [];
   for (let index = 0; index < handCount; index += 1) {
     const label = readHandednessLabel(handednessSets, index, minimumConfidence);
     if (!label) continue;
-    // 구동할 관절 측은 미러 모드 기준, 기하 측(엄지 방향)은 라벨의 뒤집힘을 복원한 값.
-    // 신체 경로와 같은 "거울 따라하기": 기하 프레임에서 풀고 오일러만 YZ 반사한다.
-    // 입력 x 를 뒤집어 재계산하지 않는다(손잡이성이 깨진다는 신체 경로의 경고와 동일).
-    const side = avatarSideForHand(label, mirror);
-    const geometrySide = geometrySideForHandLabel(label);
     // 월드 좌표 우선, 무효하면 정규화 좌표로 폴백.
-    const landmarks = copyHandLandmarkArray(worldSets[index], false)
-      ?? copyHandLandmarkArray(normalizedSets[index], true);
+    const normalized = copyHandLandmarkArray(normalizedSets[index], true);
+    const landmarks = copyHandLandmarkArray(worldSets[index], false) ?? normalized;
     if (!landmarks) continue;
-    const euler = solveMannequinHandWristEuler(landmarks, geometrySide);
-    if (!euler) continue;
-    accepted.push({ side, euler: mirror ? mirrorStudioMannequinHandEuler(euler) : euler });
+    const bodySide = bodySideOfHand(label, normalized?.[0], options?.bodyLandmarks);
+    const turn = solveMannequinHandTurn(landmarks, bodySide, handSideOfLabel(label));
+    if (!turn) continue;
+    // 거울 따라하기는 신체 경로와 같다: 푼 회전을 YZ 평면에 비추고 반대쪽 손에 얹는다.
+    if (mirror) turn.set(turn.x, -turn.y, -turn.z, turn.w);
+    accepted.push({ side: avatarSideForHand(bodySide, mirror), turn });
   }
 
   const counts = new Map<StudioMannequinHandSide, number>();
@@ -376,15 +305,15 @@ export function createStudioMannequinHandFrameResult(
     .filter((side) => (counts.get(side) ?? 0) > 1);
   const solved = accepted.filter((candidate) => !droppedSides.includes(candidate.side));
 
-  const wrists: Partial<Record<StudioMannequinHandJointId, StudioMannequinVec3>> = {};
+  const hands: Partial<Record<StudioMannequinHandSide, Quaternion>> = {};
   const detectedSides: StudioMannequinHandSide[] = [];
   for (const candidate of solved) {
-    wrists[handJointIdForSide(candidate.side)] = candidate.euler;
+    hands[candidate.side] = candidate.turn;
     detectedSides.push(candidate.side);
   }
 
   return Object.freeze({
-    wrists: Object.freeze(wrists),
+    hands: Object.freeze(hands),
     detectedSides: Object.freeze(detectedSides),
     droppedSides: Object.freeze(droppedSides),
   });

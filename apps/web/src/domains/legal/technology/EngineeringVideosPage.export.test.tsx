@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EngineeringVideosPage } from "./EngineeringVideosPage";
 import { buildEngineeringVideosStoryboardCsv, escapeEngineeringVideosCsvCell } from "./engineering-videos-csv";
+import { openMoreItem } from "./engineering-page-test-helpers";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 
@@ -32,7 +33,7 @@ describe("EngineeringVideosPage URL Sync & CSV", () => {
     expect(csv).toContain("순번,장면ID,타임코드,장면제목,장면설명,핵심요점");
   });
 
-  it("44px 이상의 스토리보드 CSV 내보내기와 링크 복사를 지원한다", () => {
+  it("더보기에서 스토리보드 CSV를 내려받는다", () => {
     const createObjectURL = vi.fn(() => "blob:videos-csv");
     const revokeObjectURL = vi.fn();
     Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
@@ -45,8 +46,7 @@ describe("EngineeringVideosPage URL Sync & CSV", () => {
       </MemoryRouter>,
     );
 
-    const exportBtn = screen.getByTestId("videos-export-csv");
-    expect(exportBtn.className).toContain("min-h-11");
+    const exportBtn = openMoreItem("CSV 받기");
     fireEvent.click(exportBtn);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);

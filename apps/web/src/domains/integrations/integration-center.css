@@ -24,9 +24,7 @@
 .integration-desk :is(button, summary) { cursor: pointer; }
 .integration-desk button:disabled { cursor: not-allowed; opacity: .55; }
 
-.integration-desk-header,
 .integration-guide-head,
-.integration-desk-tools,
 .integration-guide-sources,
 .integration-guide-copy {
   display: flex;
@@ -35,23 +33,6 @@
   justify-content: space-between;
   gap: .75rem 1.25rem;
 }
-.integration-desk-header {
-  border-block-end: 2px solid var(--desk-ink);
-  margin-block-end: 1.5rem;
-  padding-block-end: .75rem;
-}
-.integration-desk-header h1 {
-  font: 800 var(--site-task-heading-size, 2rem)/1.2 var(--desk-face);
-  letter-spacing: -.035em;
-}
-.integration-desk-header nav { margin: 0; }
-.integration-desk-header nav a {
-  color: var(--desk-muted);
-  border: 1px solid transparent;
-  border-radius: .4rem;
-  background: transparent;
-}
-.integration-desk-header nav a[aria-current="page"],
 .integration-desk .integration-desk-button[aria-pressed="true"],
 .integration-desk .integration-guide-picker button[aria-pressed="true"] {
   color: var(--desk-paper);
@@ -281,38 +262,6 @@
 }
 
 /* 검색과 서비스 목록 */
-.integration-desk-preview {
-  display: flex;
-  width: 100%;
-  min-height: 2.75rem;
-  padding: .75rem 1.25rem .75rem .75rem;
-  align-items: center;
-  text-align: start;
-  border-block: 1px solid var(--desk-rule);
-  background: var(--desk-tint);
-}
-.integration-desk-preview img {
-  flex: none;
-  width: clamp(5rem, 9vw, 7.5rem);
-  height: auto;
-  aspect-ratio: 3 / 2;
-}
-.integration-desk-preview img + img { margin-inline-start: .25rem; }
-.integration-desk-preview > span {
-  display: grid;
-  gap: .15rem;
-  min-width: 0;
-  padding-inline: clamp(.875rem, 2.5vw, 1.75rem);
-  color: var(--desk-muted);
-  font-size: .9375rem;
-}
-.integration-desk-preview strong {
-  color: var(--desk-ink);
-  font-size: clamp(1rem, 1.5vw, 1.25rem);
-  letter-spacing: -.015em;
-  line-height: 1.35;
-}
-.integration-desk-preview > svg { margin-inline-start: auto; }
 .integration-desk-filters { margin-block: 1.25rem 1rem; }
 .integration-desk-search {
   display: grid;
@@ -334,14 +283,6 @@
 .integration-desk-query { width: 100%; font-size: 1rem; }
 .integration-desk-query { padding-inline-start: 2.375rem; }
 .integration-desk-query::placeholder { color: var(--desk-muted); opacity: 1; }
-.integration-desk-tools { margin-block-start: .7rem; gap: .4rem .75rem; }
-.integration-desk-export {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .45rem;
-}
-.integration-desk-export .integration-desk-button { border-color: transparent; }
 .integration-desk-services { border-top: 1px solid var(--desk-ink); }
 .integration-service {
   display: grid;
@@ -381,7 +322,7 @@
   padding-block-start: .5rem;
   border-block-start: 1px solid var(--desk-rule);
 }
-.integration-desk-related a { color: var(--desk-muted); }
+.integration-desk-related a { min-inline-size: 2.75rem; color: var(--desk-muted); }
 
 @media (hover: hover) {
   .integration-desk :is(.integration-guide-link, .integration-desk-related a, .integration-guide-copy button, .integration-service-links a):hover {
@@ -389,7 +330,7 @@
     text-decoration-color: currentColor;
     text-underline-offset: .24em;
   }
-  .integration-desk :is(.integration-desk-button:not(:disabled), .integration-guide-picker button, .integration-desk-header nav a):hover {
+  .integration-desk :is(.integration-desk-button:not(:disabled), .integration-guide-picker button):hover {
     border-color: var(--desk-ink);
   }
   .integration-desk .integration-guide-primary:hover {
@@ -397,17 +338,11 @@
     color: var(--desk-paper);
     border-color: var(--desk-ink);
   }
-  .integration-desk .integration-desk-preview:hover {
-    border-color: var(--desk-ink);
-    background: color-mix(in srgb, var(--desk-signal) 6%, var(--desk-paper));
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .integration-desk-preview > svg,
   .integration-desk :is(.integration-guide, .integration-guide-account, .integration-service) summary svg:last-child {
     transition: transform 160ms var(--folio-ease, ease-out);
   }
-  .integration-desk-preview:is(:hover, :focus-visible) > svg { transform: translateX(.2rem); }
 }
 
 @media (max-width: 54rem) {
@@ -440,27 +375,16 @@
   .integration-service-links details:only-child { grid-column: 1 / -1; }
 }
 @media (max-width: 40rem) {
-  .integration-desk-header nav { width: 100%; }
   .integration-guide-head { margin-block-end: .9rem; }
   .integration-guide-head p { font-size: .875rem; }
   .integration-guide-picker button { padding-inline: .5rem; gap: .25rem; font-size: .875rem; }
   .integration-guide-links { gap: .25rem .875rem; }
-  .integration-desk-preview { padding: .6rem; }
-  .integration-desk-preview img { width: 4.5rem; }
-  .integration-desk-preview img:first-child { display: none; }
-  .integration-desk-preview img + img { margin: 0; }
-  .integration-desk-preview > span { padding-inline: .625rem; font-size: .875rem; }
-  .integration-desk-preview strong { font-size: .9375rem; }
   .integration-desk-search { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
   .integration-desk-search .integration-desk-button { grid-column: 1 / -1; }
   .integration-desk-select { padding-inline: .5rem; }
-  .integration-desk-tools { align-items: start; }
   .integration-desk-button { padding-inline: .6rem; font-size: .875rem; }
-  .integration-desk-export { gap: 0; }
-  .integration-desk-export .integration-desk-button { padding-inline: .45rem; }
 }
 @media (max-width: 23rem) {
-  .integration-desk-preview img { display: none; }
   .integration-guide-totals,
   .integration-service-links { grid-template-columns: minmax(0, 1fr); }
   .integration-service-links { gap: .25rem; }

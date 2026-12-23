@@ -17,7 +17,12 @@ import {
 } from "../workspace/mediapipe-vision-init-arbiter";
 import { solvePoseToVrmBones, type PoseLandmark } from "../vrm/studio-vrm-pose-solver";
 
-import { isStudioMannequinJointId, type StudioMannequinJointId } from "./studio-mannequin-model";
+import {
+  blendMannequinJoints,
+  mannequinJointsFromTracking,
+  type MannequinHandTurns,
+  type MannequinJointRotations,
+} from "./studio-mannequin-tracked-pose";
 
 export type { PoseLandmark };
 
@@ -26,16 +31,17 @@ export interface StudioMannequinTrackingOptions {
   readonly mirrorMode?: boolean;
   /** 깊이(Z축) 노이즈 감쇠 (0.1~1.0). 기본값 0.85. */
   readonly zDamp?: number;
-  /** 스무딩 계수 (0.05=매우 부드러움, 1.0=즉각 반응). 기본값 0.35. */
-  readonly smoothing?: number;
   /** 가시성 미만 절단 기준. 기본값 0.2. */
   readonly minVisibility?: number;
+  /** 손 인식이 읽은 손의 회전. 몸의 손목 점으로 짐작한 손바닥 대신 쓴다. */
+  readonly hands?: MannequinHandTurns;
+  /** 인형의 지금 관절. 팔은 안 보이고 손만 보이면 이 팔에 손을 맞춘다. */
+  readonly current?: Readonly<Partial<MannequinJointRotations>>;
 }
 
 export const DEFAULT_MANNEQUIN_TRACKING_OPTIONS: Readonly<StudioMannequinTrackingOptions> = {
   mirrorMode: true,
   zDamp: 0.85,
-  smoothing: 0.35,
   minVisibility: 0.2,
 };
 
@@ -51,7 +57,10 @@ const STUDIO_MANNEQUIN_POSE_MODEL_TIMEOUT_MS = 20_000;
 export const STUDIO_MANNEQUIN_CAMERA_REQUEST_TIMEOUT_MS = 30_000;
 
 export interface StudioMannequinPoseDetection {
+  /** 화면 비율이 섞인 정규화 좌표. 손이 어느 팔에 붙었는지 볼 때만 쓴다. */
   readonly landmarks?: readonly (readonly PoseLandmark[])[];
+  /** 골반을 원점으로 한 미터 좌표. 관절 각도는 여기서 푼다. */
+  readonly worldLandmarks?: readonly (readonly PoseLandmark[])[];
   readonly close?: () => void;
 }
 
@@ -431,10 +440,8 @@ export function disposeStudioMannequinPoseLandmarker(): void {
   if (landmarker) safelyClosePoseLandmarker(landmarker);
 }
 
-export type MannequinJointRotations = Record<StudioMannequinJointId, readonly [number, number, number]>;
-
 /**
- * MediaPipe Pose 랜드마크 배열을 3D 데생 인형 관절 회전 맵으로 연산한다.
+ * MediaPipe Pose 월드 랜드마크 배열을 3D 데생 인형 관절 회전 맵으로 연산한다.
  */
 export function solvePoseToMannequinJoints(
   landmarks: readonly PoseLandmark[],
@@ -446,41 +453,17 @@ export function solvePoseToMannequinJoints(
     minVisibility: options.minVisibility ?? 0.2,
   });
 
-  const result: Partial<MannequinJointRotations> = {};
-  for (const [boneName, rotation] of Object.entries(bones)) {
-    // 데생 인형의 골반 관절은 VRM 의 hips 다. 인형에 없는 관절은 버린다.
-    const joint = boneName === "hips" ? "pelvis" : boneName;
-    if (isStudioMannequinJointId(joint)) result[joint] = rotation;
-  }
-
-  return result;
+  return mannequinJointsFromTracking(bones, options.hands, options.current);
 }
 
 /**
- * 연속된 관절 회전값에 지수 이동 평균(EMA) 스무딩을 적용한다.
+ * 앞 프레임의 자세에서 이번 프레임의 자세 쪽으로 조금씩 옮겨 떨림을 줄인다. 이번에 못 읽은 관절은 그대로 둔다.
+ * `smoothing` 은 0.05(매우 부드러움)에서 1(즉각 반응)까지다.
  */
 export function smoothMannequinJointRotations(
-  previous: Partial<MannequinJointRotations>,
-  current: Partial<MannequinJointRotations>,
+  previous: Readonly<Partial<MannequinJointRotations>>,
+  current: Readonly<Partial<MannequinJointRotations>>,
   smoothing: number = 0.35,
 ): Partial<MannequinJointRotations> {
-  const factor = Math.max(0.05, Math.min(1.0, smoothing));
-  const result: Partial<MannequinJointRotations> = { ...previous };
-
-  for (const [jointIdStr, currentRot] of Object.entries(current)) {
-    const jointId = jointIdStr as StudioMannequinJointId;
-    const prevRot = previous[jointId];
-    if (!prevRot || !currentRot) {
-      result[jointId] = currentRot;
-      continue;
-    }
-
-    result[jointId] = [
-      prevRot[0] + (currentRot[0] - prevRot[0]) * factor,
-      prevRot[1] + (currentRot[1] - prevRot[1]) * factor,
-      prevRot[2] + (currentRot[2] - prevRot[2]) * factor,
-    ];
-  }
-
-  return result;
+  return blendMannequinJoints(previous, current, Math.max(0.05, Math.min(1.0, smoothing)));
 }

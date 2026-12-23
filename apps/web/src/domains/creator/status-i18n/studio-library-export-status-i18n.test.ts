@@ -42,6 +42,8 @@ const MODULE_FILE = "studio-library-export-status-i18n.ts";
 const PREFIX = "studio.frozenStatus.";
 const CONSUMERS = [
   "StudioPaletteLibraryPanel.tsx",
+  // 불러오는 중·빈 상태 안내(emptyTitle·emptyDesc)는 패널에서 분리된 상태 화면이 소비한다.
+  "color/StudioPaletteLibraryStatus.tsx",
   "StudioCommentsPanel.tsx",
   "StudioReferencePanel.tsx",
   "brush/StudioBrushLibraryPanel.tsx",
@@ -55,6 +57,7 @@ const MIGRATED_FILES = CONSUMERS;
 /** 이관 전 줄 수(래칫 기준선) — 소비 파일은 이 줄 수를 넘을 수 없다. */
 const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "StudioPaletteLibraryPanel.tsx": 1043,
+  "color/StudioPaletteLibraryStatus.tsx": 26,
   "StudioCommentsPanel.tsx": 2075,
   "StudioReferencePanel.tsx": 2352,
   "brush/StudioBrushLibraryPanel.tsx": 1328,

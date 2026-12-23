@@ -1,9 +1,9 @@
 import { POSER_FINGER_BONES } from "../studio-pose-presets";
 import { bakeStudioVrmRuntimePose } from "./studio-vrm-pose-bake";
-import { resolveFingerAdductPolarity, resolveFingerCurlPolarity } from "./studio-vrm-poser-utils";
+import { ZERO_ROTATION, resolveFingerAxes } from "./studio-vrm-poser-utils";
 
-import type { FingerRotationMap, PoseBoneMap } from "./studio-vrm-poser-utils";
-import type { VRM } from "@pixiv/three-vrm";
+import type { FingerRotationMap, PoseBoneMap, Vec3 } from "./studio-vrm-poser-utils";
+import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
 
 /*
  * 손가락 각도는 두 가지다. 저작값은 어느 모델에나 쓰는 약속된 방향이고, 적용할 때 모델 축에 맞춰 부호가 바뀐다.
@@ -22,24 +22,22 @@ export function applyStudioVrmRenderedFingers(vrm: VRM, bones: PoseBoneMap): voi
 
 /** 모델 축 회전을 저작값으로 되돌린다. 방향을 재려면 한 손의 손가락이 모두 있어야 한다. 모델의 자세는 그대로 둔다. */
 export function toStudioVrmAuthoredFingers(vrm: VRM, rendered: FingerRotationMap): FingerRotationMap {
-  const held = POSER_FINGER_BONES.flatMap((name) => {
-    const node = vrm.humanoid.getNormalizedBoneNode(name);
-    return node ? [{ node, rotation: node.quaternion.clone() }] : [];
-  });
   const authored: FingerRotationMap = {};
   for (const side of ["left", "right"] as const) {
-    const curl = resolveFingerCurlPolarity(vrm, rendered, side);
-    const adduct = resolveFingerAdductPolarity(vrm, rendered, side);
+    const axes = resolveFingerAxes(vrm, rendered, side);
     for (const name of POSER_FINGER_BONES) {
       const rotation = name.startsWith(side) ? rendered[name] : undefined;
-      if (rotation) authored[name] = [rotation[0], rotation[1] * (name.includes("Thumb") ? -adduct : adduct), rotation[2] * curl];
+      if (rotation) authored[name] = axes.toAuthored(name, rotation);
     }
   }
-  // 방향을 처음 재는 동안에는 손가락이 움직인다.
-  for (const { node, rotation } of held) node.quaternion.copy(rotation);
-  vrm.humanoid.update();
   vrm.scene.updateMatrixWorld(true);
   return authored;
+}
+
+/** 편집하지 않은 손가락의 저작값. 엄지가 기준 자리에서 쉬지 않는 모델에서는 0이 아니다. */
+export function restingStudioVrmAuthoredFinger(vrm: VRM, name: VRMHumanBoneName): Vec3 {
+  return resolveFingerAxes(vrm, { [name]: ZERO_ROTATION }, name.startsWith("left") ? "left" : "right")
+    .toAuthored(name, ZERO_ROTATION);
 }
 
 /** 지금 보이는 손가락을 저작값으로 읽는다. */

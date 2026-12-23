@@ -1,19 +1,26 @@
 import { workflowEpisodePipeline } from "./production-workflow-episode-plan";
 import {
   AlertTriangle,
+  BookOpenText,
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
-  ChevronRight,
   CirclePlus,
   Clock3,
+  Compass,
   Disc3,
+  Gauge,
+  Handshake,
   Layers3,
+  ListChecks,
   RefreshCw,
   ShieldAlert,
-  Compass,
+  Table2,
   TimerReset,
+  TrafficCone,
+  Workflow,
 } from "lucide-react";
-import { Suspense, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -31,13 +38,11 @@ import {
   nextEpisodeNumber,
   suggestedReleaseAt,
   WEBTOON_EPISODE_PIPELINE,
-  type EpisodeDeadlineHealth,
   type EpisodeOperationsRow,
 } from "./production-episode-operations";
 import type { ProductionClientCommand } from "./production-api";
 import {
   episodeDeadlineHealthLabel,
-  episodeStateLabel,
   type ProductionLocalize,
   taskStatusLabel,
 } from "./production-labels";
@@ -51,10 +56,14 @@ import { ProductionStageDeadlinePlan } from "./ProductionStageDeadlinePlan";
 import { ProductionWorkspaceSheetDriveSuite } from "./ProductionWorkspaceSheetDriveSuite";
 import { deriveDashboardTodoQueue } from "./production-project-dashboard-model";
 import type { ProductionSurfaceProps } from "./production-surface-props";
-import { episodeDetailsId, episodeViews, taskBoardPath, type EpisodeView } from "./production-work-focus";
+import { EPISODE_VIEWS, episodeDetailsId, episodeViews, taskBoardPath, type EpisodeView } from "./production-work-focus";
+import { ProductionEpisodeShelf } from "./ProductionEpisodeShelf";
+import { ProductionFold } from "./ProductionFold";
+import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import { ProductionEpisodeNavigator } from "./ProductionEpisodeNavigator";
 import { useProductionWorkFocus } from "./use-production-work-focus";
 
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -70,14 +79,6 @@ interface ProductionEpisodeOperationsWorkspaceProps extends Pick<ProductionSurfa
   readonly execute: (command: ProductionClientCommand, message: string) => Promise<void>;
   readonly canEdit: boolean;
 }
-
-const HEALTH_STYLES: Readonly<Record<EpisodeDeadlineHealth, string>> = {
-  published: "border-good/35 bg-good/10 text-good",
-  critical: "border-bad/40 bg-bad/10 text-bad",
-  risk: "border-warn/40 bg-warn/10 text-warn",
-  healthy: "border-cool/35 bg-cool/10 text-cool",
-  unplanned: "border-line bg-raised text-fg-2",
-};
 
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
 
@@ -108,46 +109,22 @@ function relativeDeadline(days: number | null, bt: ProductionLocalize): string {
   return `D-${days}`;
 }
 
-function MetricCard({
-  label,
-  value,
-  detail,
-  icon: Icon,
-  tone = "neutral",
-}: {
+const METRIC_TONES = { neutral: "text-fg-2", accent: "text-accent", warning: "text-warn", danger: "text-bad", success: "text-good" } as const;
+
+/** 숫자 하나를 한 줄로. 자세한 뜻은 줄에 마우스를 올리거나 화면 읽기로 듣는다. */
+function MetricRow({ label, value, detail, icon: Icon, tone = "neutral" }: {
   readonly label: string;
   readonly value: string;
   readonly detail: string;
   readonly icon: typeof CalendarClock;
-  readonly tone?: "neutral" | "accent" | "warning" | "danger" | "success";
+  readonly tone?: keyof typeof METRIC_TONES;
 }) {
-  const toneClass = {
-    neutral: "border-line bg-card",
-    accent: "border-accent/35 bg-accent-soft",
-    warning: "border-warn/35 bg-warn/10",
-    danger: "border-bad/35 bg-bad/10",
-    success: "border-good/35 bg-good/10",
-  }[tone];
   return (
-    <div className={cn("rounded-2xl border p-4", toneClass)}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{label}</p>
-        <Icon className="size-4 text-fg-3" aria-hidden="true" />
-      </div>
-      <p className="mt-2 text-2xl font-bold tracking-tight text-fg">{value}</p>
-      <p className="mt-1 text-xs leading-5 text-fg-2">{detail}</p>
+    <div className="flex min-h-11 items-center gap-3 border-b border-line text-sm" title={detail}>
+      <Icon className={cn("size-5 shrink-0", METRIC_TONES[tone])} aria-hidden="true" />
+      <dt className="flex-1 text-fg-2">{label}<span className="sr-only"> ({detail})</span></dt>
+      <dd className="font-bold tabular-nums text-fg">{value}</dd>
     </div>
-  );
-}
-
-function HealthBadge({ health, bt }: { readonly health: EpisodeDeadlineHealth; readonly bt: ProductionLocalize }) {
-  return (
-    <span className={cn(
-      "inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs font-bold",
-      HEALTH_STYLES[health],
-    )}>
-      {episodeDeadlineHealthLabel(health, bt)}
-    </span>
   );
 }
 
@@ -167,21 +144,19 @@ function EpisodeOperationsCard({
   row,
   execute,
   canEdit,
-  visible,
-  view,
+  draft,
+  onDraft,
 }: {
   readonly aggregate: ProductionProjectAggregate;
   readonly row: EpisodeOperationsRow;
   readonly execute: ProductionEpisodeOperationsWorkspaceProps["execute"];
   readonly canEdit: boolean;
-  readonly visible: boolean;
-  readonly view: EpisodeView;
+  /** 저장하지 않은 게시 마감. 판을 닫거나 보기를 바꿔도 남도록 바깥에서 갖고 있다. */
+  readonly draft: string | null;
+  readonly onDraft: (value: string) => void;
 }) {
-  const [draft, setReleaseDraft] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const bt = useBilingual("ProductionEpisodeOperationsWorkspace.labels");
-  // 보기 전환 중에는 입력한 게시 마감을 유지하고 상세 계산만 건너뛴다.
-  if (!visible) return null;
   const releaseDraft = draft ?? toDateTimeLocal(row.releaseAt);
   const releaseChanged = releaseDraft !== toDateTimeLocal(row.releaseAt);
   const attention = row.health === "critical" || row.health === "risk";
@@ -222,45 +197,42 @@ function EpisodeOperationsCard({
   };
 
   const musicHref = `/studio/assets/audio?workId=${encodeURIComponent(aggregate.workId)}&episodeId=${encodeURIComponent(row.episode.episodeId)}`;
-  const episodeHref = `/production/projects/${encodeURIComponent(aggregate.projectId)}/episodes/${encodeURIComponent(row.episode.episodeId)}`;
 
   return (
     <article
       id={episodeDetailsId(row.episode.episodeId)}
       tabIndex={-1}
       aria-label={formatI18nTemplate(bt("{v0} 연재 운영", "{v0} operation(s)"), { v0: episodeLabel })}
-      className={cn(
-        "scroll-mt-24 rounded-2xl border bg-card p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:p-5",
-        row.health === "critical" ? "border-bad/45" : row.health === "risk" ? "border-warn/45" : "border-line",
-      )}
+      className="mt-4 scroll-mt-24 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg bg-raised px-2 py-1 text-xs font-bold text-accent">{episodeLabel}</span>
-            <HealthBadge health={row.health} bt={bt} />
-            <span className="text-xs text-fg-3">{episodeStateLabel(row.episode.state, bt)}</span>
+      {row.episode.state !== "published" ? (
+        <div>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
+            <label className="min-w-0 flex-1 text-xs font-semibold text-fg-2">
+              {bt("게시 마감", "Publish deadline")}
+              <input
+                aria-label={formatI18nTemplate(bt("{v0} 게시 마감", "{v0} publish deadline"), { v0: episodeLabel })}
+                className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                type="datetime-local"
+                value={releaseDraft}
+                onChange={(event) => onDraft(event.target.value)}
+                disabled={!canEdit || saving}
+              />
+            </label>
+            <button
+              type="button"
+              className={buttonClass({ size: "sm", className: "min-h-11" })}
+              onClick={() => void saveSchedule()}
+              disabled={!canEdit || saving || !releaseDraft || (!releaseChanged && row.missingProcessKeys.length === 0)}
+            >
+              <RefreshCw className={cn("size-3.5", saving && "motion-safe:animate-spin")} aria-hidden="true" />
+              {saving ? bt("일정 재배치 중…", "Rescheduling…") : row.missingProcessKeys.length > 0 ? bt("표준 공정 구성", "Set up workflow") : bt("미완료 공정 재배치", "Reschedule open steps")}
+            </button>
           </div>
-          <h3 className="mt-2 truncate text-lg font-bold text-fg">{row.title}</h3>
-          <p className="mt-1 text-xs text-fg-2">
-            {formatDateTime(row.releaseAt, bt)}
-            {row.episode.state !== "published" && row.episode.state !== "cancelled" && row.releaseAt ? (
-              <span className={attention ? "font-bold text-warn" : "font-semibold text-fg"}> · {relativeDeadline(row.daysUntilRelease, bt)}</span>
-            ) : null}
-          </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} to={musicHref}>
-            <Disc3 className="size-3.5" aria-hidden="true" /> {bt("회차 음악", "Episode music")}
-          </Link>
-          <Link className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} to={episodeHref} state={{ productionEpisodeView: view }}>
-            {bt("공동 작업실", "Episode room")} <ChevronRight className="size-3.5" aria-hidden="true" />
-          </Link>
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.6fr)]">
-        <div className="rounded-xl border border-line bg-panel p-3">
+      ) : null}
+      <div className="mt-5 space-y-4">
+        <div>
           <div className="flex items-center justify-between gap-3 text-xs">
             <span className="font-bold text-fg">{bt("공정 진행률", "Progress")}</span>
             <span className="font-bold text-fg">{row.progressPercent}%</span>
@@ -279,8 +251,8 @@ function EpisodeOperationsCard({
           ) : null}
         </div>
 
-        <div className="rounded-xl border border-line bg-panel p-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-fg-3">{bt("PM 확인 사유", "Schedule checks")}</p>
+        <div>
+          <p className="sr-only">{bt("PM 확인 사유", "Schedule checks")}</p>
           <ul className="mt-2 space-y-1.5 text-xs leading-5 text-fg-2">
             {row.healthReasons.map((reason) => (
               <li key={reason} className="flex gap-2">
@@ -298,12 +270,6 @@ function EpisodeOperationsCard({
         </div>
       </div>
 
-      <ProductionStageDeadlinePlan aggregate={aggregate} episodeId={row.episode.episodeId} />
-
-      <div className="mt-3">
-        <ProductionDeadlineRiskForecast aggregate={aggregate} episodeId={row.episode.episodeId} />
-      </div>
-
       {row.riskyTasks.length > 0 || row.overdueTasks.length > 0 ? (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {[...new Map([...row.overdueTasks, ...row.riskyTasks].map((task) => [task.id, task])).values()].slice(0, 6).map((task) => (
@@ -318,35 +284,18 @@ function EpisodeOperationsCard({
         </div>
       ) : null}
 
-      {row.episode.state !== "published" ? (
-        <div className="mt-4 rounded-xl border border-line bg-panel p-3">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
-            <label className="min-w-0 flex-1 text-xs font-semibold text-fg-2">
-              {bt("게시 마감", "Publish deadline")}
-              <input
-                aria-label={formatI18nTemplate(bt("{v0} 게시 마감", "{v0} publish deadline"), { v0: episodeLabel })}
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                type="datetime-local"
-                value={releaseDraft}
-                onChange={(event) => setReleaseDraft(event.target.value)}
-                disabled={!canEdit || saving}
-              />
-            </label>
-            <button
-              type="button"
-              className={buttonClass({ size: "sm", className: "min-h-11" })}
-              onClick={() => void saveSchedule()}
-              disabled={!canEdit || saving || !releaseDraft || (!releaseChanged && row.missingProcessKeys.length === 0)}
-            >
-              <RefreshCw className={cn("size-3.5", saving && "motion-safe:animate-spin")} aria-hidden="true" />
-              {saving ? bt("일정 재배치 중…", "Rescheduling…") : row.missingProcessKeys.length > 0 ? bt("표준 공정 구성", "Set up workflow") : bt("미완료 공정 재배치", "Reschedule open steps")}
-            </button>
-          </div>
-          <p className="mt-2 text-xs leading-5 text-fg-3">
-            {bt("게시일을 기준으로 대본, 콘티, 선화, 배경, 채색, 식자, 권리 검수, 공동 교정, 게시 준비를 역산해요. 완료된 작업의 마감은 바꾸지 않아요.", "Script, storyboard, line art, backgrounds, color, lettering, rights, proof and publishing are scheduled back from release. Deadlines for completed work stay unchanged.")}
-          </p>
-        </div>
-      ) : null}
+      <div className="mt-4 border-t border-line">
+        <ProductionFold icon={CalendarClock} label={bt("단계별 마감", "Stage deadlines")}>
+          <p className="mb-2 text-xs leading-5 text-fg-3">{bt("게시일에서 거꾸로 셌어요. 끝난 작업의 마감은 그대로예요.", "Counted back from release. Finished tasks keep their deadlines.")}</p>
+          <ProductionStageDeadlinePlan aggregate={aggregate} episodeId={row.episode.episodeId} />
+        </ProductionFold>
+        <ProductionFold icon={ShieldAlert} label={bt("마감 위험 예측", "Deadline risk")}>
+          <ProductionDeadlineRiskForecast aggregate={aggregate} episodeId={row.episode.episodeId} />
+        </ProductionFold>
+        <Link className="flex min-h-12 items-center gap-3 px-1 text-sm font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent" to={musicHref}>
+          <Disc3 className="size-5 text-fg-2" aria-hidden="true" />{bt("회차 음악", "Episode music")}
+        </Link>
+      </div>
     </article>
   );
 }
@@ -447,17 +396,8 @@ function NewEpisodeForm({
   };
 
   return (
-    <form className="border-y border-line bg-panel p-4 sm:p-5" onSubmit={(event) => void submit(event)} aria-label={bt("다음 회차 추가", "Add next episode")}>
-      <div className="flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent"><CirclePlus className="size-5" aria-hidden="true" /></span>
-        <div>
-          <h2 className="font-bold text-fg">{bt("다음 회차와 전체 공정을 한 번에 만들기", "Create the next episode and workflow")}</h2>
-          <p className="mt-1 text-xs leading-5 text-fg-2">
-            {bt("회차 기획 문서, 공정별 작업, 담당 역할, 의존성, 게시 마감을 한 번에 저장해요.", "Save the episode plan, tasks, roles, dependencies and publish deadline together.")}
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.55fr)_auto] lg:items-end">
+    <form onSubmit={(event) => void submit(event)} aria-label={bt("다음 회차 추가", "Add next episode")}>
+      <div className="grid gap-4">
         <label className="text-xs font-semibold text-fg-2">
           {bt("회차 제목", "Episode title")}
           <input
@@ -496,7 +436,9 @@ export function ProductionEpisodeOperationsWorkspace({
   viewerAssignmentIds,
 }: ProductionEpisodeOperationsWorkspaceProps) {
   const { params, change } = useProductionWorkFocus();
-  const [cutSignalsOpen, setCutSignalsOpen] = useState(false);
+  const [openEpisodeId, setOpenEpisodeId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [releaseDrafts, setReleaseDrafts] = useState<Readonly<Record<string, string>>>({});
   const bt = useBilingual("ProductionEpisodeOperationsWorkspace.labels");
   const viewerKey = viewerAssignmentIds.join("\u0000");
   const { now, overview, queue } = useMemo(() => {
@@ -524,7 +466,17 @@ export function ProductionEpisodeOperationsWorkspace({
   );
   const nextRelease = overview.nextRelease;
   const focus = episodeViews(overview.rows, queue.todos, params.get("episodeView"), params.get("episodeFocus"), nextRelease);
-  const visible = new Set(focus.visible);
+  const openRow = openEpisodeId ? focus.selected : undefined;
+  const openEpisode = (episodeId: string) => {
+    change({ episodeFocus: episodeId });
+    setOpenEpisodeId(episodeId);
+  };
+  const viewLabels: Readonly<Record<EpisodeView, string>> = {
+    active: bt("진행 회차", "Active"),
+    assigned: queue.scope === "account" ? bt("내 작업", "My tasks") : bt("내 역할 기준", "By role"),
+    attention: bt("주의 필요", "Needs attention"),
+    all: bt("전체", "All"),
+  };
   const operationsWarning = overview.criticalCount > 0
     ? formatI18nTemplate(bt("{v0}개 회차가 즉시 조치가 필요해요.", "Episodes needing immediate action: {v0}."), { v0: overview.criticalCount })
     : overview.readyBufferCount === 0
@@ -533,28 +485,39 @@ export function ProductionEpisodeOperationsWorkspace({
   const warningTone = overview.criticalCount > 0 ? "danger" : overview.readyBufferCount === 0 ? "warning" : "success";
 
   return (
-    <div className="space-y-4">
-      <ProductionEpisodeNavigator
-        projectId={aggregate.projectId}
-        now={now.getTime()}
-        account={queue.scope === "account"}
-        focus={focus}
-        onFilter={(key) => change({ episodeView: key === "active" ? null : key, episodeFocus: null })}
-        onSelect={(episodeId) => change({ episodeFocus: episodeId })}
-      />
+    <div>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <MoreMenu
+          label={formatI18nTemplate(bt("{v0}, 회차 표시 범위", "{v0}, filter episodes"), { v0: viewLabels[focus.view] })}
+          text={viewLabels[focus.view]}
+          items={EPISODE_VIEWS.map((key) => ({
+            id: key,
+            label: `${viewLabels[key]} ${focus.groups[key].length}`,
+            active: key === focus.view,
+            onSelect: () => change({ episodeView: key === "active" ? null : key, episodeFocus: null }),
+          }))}
+        />
+        <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })} disabled={!canEdit} onClick={() => setAdding(true)}>
+          <CirclePlus className="size-4" aria-hidden="true" />{bt("회차 추가", "Add episode")}
+        </button>
+      </div>
 
       <CollabThreadDeepLinkCard workId={aggregate.workId} />
+      <ProductionEpisodeShelf rows={focus.visible} onOpen={openEpisode} />
 
-      {/* 단계 인계: 운영 시작 화면에서 다음 게시 회차의 앞 단계 산출(기획·검수 맥락)을 자동 인용한다. */}
-      {nextRelease ? (
-        <section className="space-y-2">
-          <h2 className="text-sm font-bold text-fg">{bt("다음 게시 회차 인계", "Next release handoff")} · {nextRelease.title}</h2>
-          <EpisodeStageHandoffSection aggregate={aggregate} episodeId={nextRelease.episode.episodeId} targetStage="operate" />
-        </section>
-      ) : null}
-
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <MetricCard
+      <ProductionFold
+        icon={Gauge}
+        label={bt("연재 상황", "Series status")}
+        testId="episode-operations-status"
+        className="mt-8 border-t"
+        note={warningTone === "danger" ? <AlertTriangle className="size-4 shrink-0 text-bad" aria-label={operationsWarning} /> : null}
+      >
+        <p role="status" className={cn("mb-2 flex items-start gap-2 text-sm", warningTone === "danger" ? "text-bad" : "text-fg")}>
+          {warningTone === "success" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" /> : <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", warningTone === "danger" ? "text-bad" : "text-warn")} aria-hidden="true" />}
+          <span><span className="sr-only">{bt("오늘의 운영 판단", "Today’s priorities")}: </span>{operationsWarning}</span>
+        </p>
+        <dl className="grid gap-x-8 md:grid-cols-2">
+        <MetricRow
           label={bt("다음 게시", "Next release")}
           value={nextRelease ? relativeDeadline(nextRelease.daysUntilRelease, bt) : bt("미정", "Unscheduled")}
           detail={nextRelease
@@ -563,38 +526,27 @@ export function ProductionEpisodeOperationsWorkspace({
           icon={CalendarClock}
           tone={nextRelease?.health === "critical" ? "danger" : "accent"}
         />
-        <MetricCard label={bt("연재 주기", "Release cycle")}
+        <MetricRow label={bt("연재 주기", "Release cycle")}
           value={overview.cadenceDays ? formatI18nTemplate(bt("{v0}일", "{v0}d"), { v0: overview.cadenceDays }) : bt("미정", "Unknown")}
           detail={bt("시즌 계획 또는 게시 간격 기준", "From the season plan or release intervals")} icon={TimerReset} />
-        <MetricCard label={bt("준비 버퍼", "In reserve")} value={formatI18nTemplate(bt("{v0}화", "{v0}"), { v0: overview.readyBufferCount })}
+        <MetricRow label={bt("준비 버퍼", "In reserve")} value={formatI18nTemplate(bt("{v0}화", "{v0}"), { v0: overview.readyBufferCount })}
           detail={bt("다음 게시 외 공개 준비 완료 회차", "Ready beyond the next release")} icon={Layers3} tone={overview.readyBufferCount > 0 ? "success" : "warning"} />
-        <MetricCard label={bt("주의 회차", "At risk")} value={formatI18nTemplate(bt("{v0}화", "{v0}"), { v0: overview.criticalCount + overview.riskCount })}
+        <MetricRow label={bt("주의 회차", "At risk")} value={formatI18nTemplate(bt("{v0}화", "{v0}"), { v0: overview.criticalCount + overview.riskCount })}
           detail={formatI18nTemplate(bt("즉시 조치 {v0} · 주의 {v1}", "Critical {v0} · at risk {v1}"), { v0: overview.criticalCount, v1: overview.riskCount })}
           icon={ShieldAlert} tone={overview.criticalCount > 0 ? "danger" : overview.riskCount > 0 ? "warning" : "success"} />
-        <MetricCard label={bt("잔여 공수", "Work left")} value={`${overview.remainingHours}h`}
+        <MetricRow label={bt("잔여 공수", "Work left")} value={`${overview.remainingHours}h`}
           detail={formatI18nTemplate(bt("지연 {v0}건 · 차단 질문 {v1}건", "{v0} overdue · {v1} blocking questions"), { v0: overview.overdueTaskCount, v1: overview.openBlockerCount })}
           icon={Clock3} tone={overview.overdueTaskCount > 0 ? "warning" : "neutral"} />
-      </div>
-
-      <div className={cn(
-        "flex items-start gap-3 rounded-2xl border p-4",
-        warningTone === "danger" ? "border-bad/35 bg-bad/10" : warningTone === "warning" ? "border-warn/35 bg-warn/10" : "border-good/35 bg-good/10",
-      )} role="status">
-        {warningTone === "success" ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-good" aria-hidden="true" /> : <AlertTriangle className={cn("mt-0.5 size-5 shrink-0", warningTone === "danger" ? "text-bad" : "text-warn")} aria-hidden="true" />}
-        <div><p className="text-sm font-bold text-fg">{bt("오늘의 운영 판단", "Today’s priorities")}</p><p className="mt-1 text-xs leading-5 text-fg-2">{operationsWarning}</p></div>
-      </div>
-
-      <NewEpisodeForm aggregate={aggregate} execute={execute} canEdit={canEdit} suggestedDate={suggestedReleaseAt(overview)} />
-
-      <section className="space-y-3" aria-label={bt("회차 운영 목록", "Episode schedules")}>
-        {overview.rows.map((row) => (
-          <EpisodeOperationsCard key={row.episode.id} aggregate={aggregate} row={row} visible={visible.has(row)}
-            view={focus.view} execute={execute} canEdit={canEdit} />
-        ))}
-      </section>
-
-      <details className="rounded-2xl border border-line bg-card p-4">
-        <summary className="min-h-11 content-center cursor-pointer text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{aggregate.workflowProfile ? hubText("저장된 팀 제작 공정 보기") : hubText("표준 웹툰 제작 공정 보기")}</summary>
+        </dl>
+      </ProductionFold>
+      <ProductionFold icon={Layers3} label={bt("운영 도구", "Operations tools")} testId="episode-operations-tools">
+        {/* 단계 인계: 다음 게시 회차의 앞 단계 산출(기획·검수 맥락)을 자동 인용한다. */}
+        {nextRelease ? (
+          <ProductionFold icon={Handshake} label={`${bt("다음 게시 회차 인계", "Next release handoff")} · ${nextRelease.title}`}>
+            <EpisodeStageHandoffSection aggregate={aggregate} episodeId={nextRelease.episode.episodeId} targetStage="operate" />
+          </ProductionFold>
+        ) : null}
+        <ProductionFold icon={Workflow} label={aggregate.workflowProfile ? bt("팀 제작 공정", "Team workflow") : bt("표준 웹툰 제작 공정", "Standard webtoon workflow")}>
         {aggregate.workflowProfile ? <p className="mt-3 text-xs leading-5 text-fg-2">{hubText("공정 간격은 의존 경로의 예상 공수를 하루 8시간으로 환산한 계획 초안이에요. 실제 근무일, 휴일, 개인별 가용량은 별도로 확인하세요.")}</p> : null}
         <div className="mt-4 grid gap-2 md:grid-cols-3">
           {(workflowEpisodePipeline(aggregate) ?? WEBTOON_EPISODE_PIPELINE).map((step, index) => (
@@ -605,37 +557,30 @@ export function ProductionEpisodeOperationsWorkspace({
             </div>
           ))}
         </div>
-      </details>
+        </ProductionFold>
+        <ProductionFold icon={TrafficCone} label={bt("미완성 컷 신호등 규칙 점검", "Incomplete cut signal lights check")} count={cutSignalInputs.length} testId="episode-operations-cut-signal-lights-disclosure">
+          <LazyCutSignalLightsPanel cuts={cutSignalInputs} />
+        </ProductionFold>
+        <ProductionFold icon={ListChecks} label={bt("스프린트·문서 흐름", "Sprint and docs flow")}><ProductionJiraConfluenceWorkflowSuite /></ProductionFold>
+        <ProductionFold icon={CalendarDays} label={bt("콘텐츠 달력", "Content calendar")}><ProductionNotionContentCalendarSuite /></ProductionFold>
+        <ProductionFold icon={BookOpenText} label={bt("설정집", "Story wiki")}><ProductionNotionLorebookWikiSuite /></ProductionFold>
+        <ProductionFold icon={Table2} label={bt("시트·파일함", "Sheets and drive")}><ProductionWorkspaceSheetDriveSuite /></ProductionFold>
+      </ProductionFold>
 
-      <details
-        data-testid="episode-operations-cut-signal-lights-disclosure"
-        className="rounded-2xl border border-line bg-card p-4"
-        onToggle={(event) => {
-          if (event.currentTarget.open) setCutSignalsOpen(true);
-        }}
-      >
-        <summary
-          onClick={() => setCutSignalsOpen(true)}
-          className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-bold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <span>{bt("미완성 컷 신호등 규칙 점검", "Incomplete cut signal lights check")}</span>
-          <span className="font-mono text-xs tabular-nums text-fg-3">
-            {formatI18nTemplate(bt("{v0}컷 대상", "{v0} cut(s)"), { v0: cutSignalInputs.length })}
-          </span>
-        </summary>
-        {cutSignalsOpen ? (
-          <div className="mt-4 border-t border-line pt-4">
-            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("컷 신호등 점검을 여는 중…", "Opening cut signal lights…")}</p>}>
-              <LazyCutSignalLightsPanel cuts={cutSignalInputs} />
-            </Suspense>
-          </div>
-        ) : null}
-      </details>
-
-      <ProductionJiraConfluenceWorkflowSuite />
-      <ProductionNotionContentCalendarSuite />
-      <ProductionNotionLorebookWikiSuite />
-      <ProductionWorkspaceSheetDriveSuite />
+      {adding ? (
+        <ProductionWorkspaceDialog variant="drawer" title={bt("회차 추가", "Add episode")}
+          description={bt("기획 문서와 공정, 마감까지 한 번에 만들어요.", "Creates the plan, tasks and deadlines together.")} onClose={() => setAdding(false)}>
+          <NewEpisodeForm aggregate={aggregate} execute={execute} canEdit={canEdit} suggestedDate={suggestedReleaseAt(overview)} />
+        </ProductionWorkspaceDialog>
+      ) : null}
+      {openRow ? (
+        <ProductionWorkspaceDialog variant="drawer" title={openRow.title} description={episodeDeadlineHealthLabel(openRow.health, bt)} onClose={() => setOpenEpisodeId(null)}>
+          <ProductionEpisodeNavigator projectId={aggregate.projectId} now={now.getTime()} account={queue.scope === "account"} focus={focus} onSelect={openEpisode} />
+          <EpisodeOperationsCard key={openRow.episode.id} aggregate={aggregate} row={openRow} execute={execute} canEdit={canEdit}
+            draft={releaseDrafts[openRow.episode.episodeId] ?? null}
+            onDraft={(value) => setReleaseDrafts((drafts) => ({ ...drafts, [openRow.episode.episodeId]: value }))} />
+        </ProductionWorkspaceDialog>
+      ) : null}
     </div>
   );
 }

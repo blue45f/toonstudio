@@ -8,6 +8,8 @@ import { deriveStudioReviewPageMapping } from "@toonstudio/studio-project-model"
 
 import { submissionVisualFixture } from "../apps/web/src/domains/creator/production-hub/production-submission-visual-review.test-fixture";
 
+import { closeDeskPanel } from "./fixtures/production-desk";
+
 import type { StudioProjectRecord, StudioReviewSummary, StudioRevisionRecord } from "../apps/web/src/domains/creator/project-graph/studio-project-graph-contract";
 import type { ProductionProjectAggregate } from "@toonstudio/contracts/production";
 
@@ -224,6 +226,10 @@ test("응답 유실 후 새로고침해도 같은 요청으로 검수 질문을 
   expect(fixture.writes).toHaveLength(1);
   await expect(input).toHaveValue("응답 유실 후에도 보존할 실제 검수 질문");
   await page.reload({ waitUntil: "domcontentloaded" });
+  // 주소로 다시 열면 비교·주석 판이 앞에 있다. 저장 결과 확인 단추는 그 뒤 화면 머리에 있다.
+  const comparison = page.getByRole("dialog", { name: "원고 비교·주석", exact: true });
+  await expect(comparison).toBeVisible({ timeout: 120_000 });
+  await closeDeskPanel(page, comparison);
   await expect(page.getByRole("button", { name: "최신 상태 확인", exact: true })).toBeVisible({ timeout: 120_000 });
   await page.getByRole("button", { name: "최신 상태 확인", exact: true }).click();
   await expect.poll(() => fixture.writes.length).toBe(2);

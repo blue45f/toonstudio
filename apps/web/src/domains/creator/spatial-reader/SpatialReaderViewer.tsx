@@ -139,7 +139,6 @@ export function SpatialReaderViewer({
     <section aria-labelledby="spatial-reader-book-title" className="flex flex-col gap-4 rounded-3xl border border-line bg-card/60 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="eyebrow text-accent">NOW READING</p>
           <h2
             ref={headingRef}
             id="spatial-reader-book-title"

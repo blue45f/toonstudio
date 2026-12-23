@@ -17,12 +17,12 @@ import { describe, expect, it } from "vitest";
 const HANGUL = /[가-힣]/;
 
 function readJson(relativeToWeb: string): Readonly<Record<string, string>> {
-  const url = new URL(`../../../${relativeToWeb}`, import.meta.url);
+  const url = new URL(`../../../../${relativeToWeb}`, import.meta.url);
   return JSON.parse(readFileSync(url, "utf-8")) as Record<string, string>;
 }
 
 function readSource(relativePath: string): string {
-  return readFileSync(new URL(`./${relativePath}`, import.meta.url), "utf-8");
+  return readFileSync(new URL(`../${relativePath}`, import.meta.url), "utf-8");
 }
 
 /** 등록 모듈(registerI18nLocaleEntries)의 locale 블록을 파싱한다. */

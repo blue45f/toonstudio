@@ -44,8 +44,8 @@ describe("CollaborationModerationPage 역할 게이트", () => {
 
   it("게스트에게는 로그인 안내를 보여준다", () => {
     renderWithGate({ kind: "guest" });
-    // 손님 안내는 한 줄과 로그인 단추 하나(계정 화면으로 간다).
-    expect(screen.getByText("지원·저장은 로그인 후")).toBeTruthy();
+    // 손님에게는 로그인 단추 하나만 보인다(계정 화면으로 간다).
+    expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "로그인" }).getAttribute("href")).toBe("/me");
     expect(screen.queryByRole("button", { name: "공고 비공개" })).toBeNull();
   });

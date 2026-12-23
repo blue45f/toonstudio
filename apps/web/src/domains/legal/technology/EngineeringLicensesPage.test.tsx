@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { EngineeringLicensesPage } from "./EngineeringLicensesPage";
+import { ENGINEERING_LIBRARY_LICENSES } from "./engineering-license-inventory";
+import { foldOf } from "./engineering-page-test-helpers";
 import { ENGINEERING_LICENSE_GROUPS } from "./engineering-story-content";
 
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
@@ -19,31 +21,41 @@ function renderLicenses() {
 }
 
 function familiesSection(): HTMLElement {
-  const heading = screen.getByRole("heading", { level: 2, name: /종류별 기본 의무|Baseline obligations/u });
+  const heading = screen.getByRole("heading", { level: 2, name: /^(라이선스 종류|License families)$/u });
   const section = heading.closest("section");
   if (!section) throw new Error("license families section is missing");
   return section;
 }
 
 describe("문서 첫 화면", () => {
-  it("자료 · 라이선스 정체성 칩과 핵심 요약을 보여준다", () => {
+  it("제목과 핵심 요약을 보여준다", () => {
     renderLicenses();
 
-    expect(screen.getByText(/자료 · 라이선스|Resources · Licenses/u)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "라이선스" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: /핵심 요약|Key summary/u })).toBeTruthy();
   });
 
-  it("목차의 모든 항목이 본문 섹션으로 이어진다", () => {
+  it("예전 주소의 앵커가 모두 남아 있고 본문은 접힌 채로 시작한다", () => {
     renderLicenses();
-
-    const [toc] = screen.getAllByRole("navigation", { name: /라이선스 문서 목차|Licensing document contents/u });
-    if (!toc) throw new Error("licenses table of contents is missing");
-    const links = within(toc).getAllByRole("link");
-    expect(links).toHaveLength(5);
-    for (const link of links) {
-      const target = link.getAttribute("href")?.slice(1) ?? "";
-      expect(document.getElementById(target), target).not.toBeNull();
+    for (const id of ["license-families", "license-inventory", "license-roles", "rights-layers", "license-pipeline"]) {
+      expect(foldOf(id).open, id).toBe(false);
     }
+  });
+
+  it("라이선스 구성 띠의 합은 전체 라이브러리 수이고, 누르면 그 라이선스로 찾는다", () => {
+    renderLicenses();
+    const bar = screen.getByRole("group", { name: "라이브러리의 라이선스 구성" });
+    const count = (name: string): number => ENGINEERING_LIBRARY_LICENSES.filter((item) => item.license === name).length;
+    const mit = within(bar).getByRole("button", { name: new RegExp(`^MIT\\s*${String(count("MIT"))}$`, "u") });
+    const others = ENGINEERING_LIBRARY_LICENSES.length - count("MIT") - count("Apache-2.0") - count("MPL-2.0");
+    expect(within(bar).getByText(`그 밖 ${String(others)}`)).toBeTruthy();
+
+    fireEvent.click(mit);
+    expect(mit.getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByLabelText("라이선스 이름 검색") as HTMLInputElement).value).toBe("MIT");
+    expect(foldOf("license-families").open).toBe(true);
+    fireEvent.click(mit);
+    expect((screen.getByLabelText("라이선스 이름 검색") as HTMLInputElement).value).toBe("");
   });
 });
 
@@ -62,7 +74,7 @@ describe("라이선스 이름 검색", () => {
   it("이름으로 검색하면 맞는 종류만 남는다", () => {
     renderLicenses();
     const section = familiesSection();
-    const search = within(section).getByLabelText(/라이선스 이름 검색|Search by license name/u);
+    const search = screen.getByLabelText(/라이선스 이름 검색|Search by license name/u);
     fireEvent.change(search, { target: { value: "MIT" } });
 
     expect(within(section).getByRole("heading", { level: 3, name: "MIT · BSD · ISC" })).toBeTruthy();
@@ -74,7 +86,7 @@ describe("라이선스 이름 검색", () => {
   it("예시에 든 이름으로도 찾을 수 있다", () => {
     renderLicenses();
     const section = familiesSection();
-    const search = within(section).getByLabelText(/라이선스 이름 검색|Search by license name/u);
+    const search = screen.getByLabelText(/라이선스 이름 검색|Search by license name/u);
     fireEvent.change(search, { target: { value: "fonts" } });
 
     expect(within(section).getByRole("heading", { level: 3, name: /Creative Commons/u })).toBeTruthy();
@@ -84,7 +96,7 @@ describe("라이선스 이름 검색", () => {
   it("결과가 없으면 빈 상태를 보여주고 초기화로 전체를 되돌린다", () => {
     renderLicenses();
     const section = familiesSection();
-    const search = within(section).getByLabelText(/라이선스 이름 검색|Search by license name/u);
+    const search = screen.getByLabelText(/라이선스 이름 검색|Search by license name/u);
     fireEvent.change(search, { target: { value: "없는라이선스이름" } });
 
     expect(within(section).getByText(/검색과 일치하는 라이선스 종류가 없습니다|No license family matches/u)).toBeTruthy();
@@ -110,7 +122,7 @@ describe("라이선스 이름 검색", () => {
 
 describe("라이브러리 현황", () => {
   function inventorySection(): HTMLElement {
-    const heading = screen.getByRole("heading", { level: 2, name: /실제로 설치해 쓰는 라이브러리|actually installed/u });
+    const heading = screen.getByRole("heading", { level: 2, name: /^(설치한 라이브러리|Installed libraries)$/u });
     const section = heading.closest("section");
     if (!section) throw new Error("library inventory section is missing");
     return section;

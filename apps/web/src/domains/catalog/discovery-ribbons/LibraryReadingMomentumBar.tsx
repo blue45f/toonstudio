@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { apiFetch } from "@/platform/api";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import type { ReadState, Title } from "@/shared/lib/types";
@@ -118,11 +118,9 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
   const progressScale = summary.completionPercent / 100;
 
   return (
-    <section
-      aria-labelledby="library-momentum-heading"
-      data-testid="library-reading-momentum-bar"
-      className="catalog-w4-card mb-6 p-4 sm:p-5"
-    >
+    <section aria-labelledby="library-momentum-heading" data-testid="library-reading-momentum-bar" className="library-momentum">
+      {/* 숫자와 상태 거르기는 보조 내용이라 쪽 머리 그림의 단추 안에 있다. */}
+      <PageExtra>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
@@ -159,21 +157,17 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
         </div>}
 
         {summary.isEmpty ? (
-          <div data-testid="library-momentum-empty" className="library-momentum-empty">
-            <ScenePanel scene="shelf" ratio="wide" className="library-momentum-empty__scene" />
-            <div className="library-momentum-empty__actions">
-              <Link href="/discover" data-testid="library-empty-discover-link" className="scene-action" data-tone="fill">
-                <Compass size={20} aria-hidden="true" />
-                <span>{bt("작품 찾기", "Find stories")}</span>
-              </Link>
-              <Link href="/random" data-testid="library-empty-random-link" className="scene-action" data-tone="line"
-                aria-label={bt("아무 작품 보기", "Random pick")} title={bt("아무 작품 보기", "Random pick")}>
-                <Shuffle size={20} aria-hidden="true" />
-              </Link>
-            </div>
+          <div data-testid="library-momentum-empty" className="flex flex-wrap gap-2">
+            <Link href="/discover" data-testid="library-empty-discover-link" className="scene-action" data-tone="line">
+              <Compass size={20} aria-hidden="true" />
+              <span>{bt("작품 찾기", "Find stories")}</span>
+            </Link>
+            <Link href="/random" data-testid="library-empty-random-link" className="scene-action" data-tone="line">
+              <Shuffle size={20} aria-hidden="true" />
+              <span>{bt("아무 작품 보기", "Random pick")}</span>
+            </Link>
           </div>
         ) : (
-          <>
             <div
               role="group"
               aria-label={bt("서재 상태별 빠른 필터", "Quick shelf status filters")}
@@ -208,8 +202,11 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
                 );
               })}
             </div>
+        )}
+      </div>
+      </PageExtra>
 
-            {summary.continueCandidate ? (
+      {summary.isEmpty ? null : summary.continueCandidate ? (
               <div
                 data-testid="library-momentum-continue-card"
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised/65 px-3.5 py-3"
@@ -238,7 +235,7 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
                   <Link
                     href={`/title/${encodeURIComponent(resolvedCandidate.slug)}`}
                     data-testid="library-continue-title-link"
-                    className="catalog-w4-action inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent hover:bg-accent-2 [word-break:keep-all]"
+                    className="catalog-w4-action inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line-strong bg-panel px-3.5 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent [word-break:keep-all]"
                   >
                     {bt("이어 보기", "Continue")}
                     <ArrowRight size={13} strokeWidth={1.6} aria-hidden="true" />
@@ -271,10 +268,7 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
                   <ArrowRight size={13} strokeWidth={1.6} aria-hidden="true" />
                 </Link>
               </div>
-            )}
-          </>
-        )}
-      </div>
+      )}
     </section>
   );
 }

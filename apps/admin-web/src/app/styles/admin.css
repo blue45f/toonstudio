@@ -96,6 +96,31 @@
 
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
+    --color-canvas: oklch(0.982 0.006 88);
+    --color-panel: oklch(0.996 0.003 88);
+    --color-card: oklch(0.999 0.001 88);
+    --color-raised: oklch(0.953 0.007 88);
+    --color-line: oklch(0.859 0.009 88);
+    --color-line-strong: oklch(0.585 0.012 256);
+    --color-fg: oklch(0.208 0.023 261);
+    --color-fg-2: oklch(0.391 0.024 260);
+    --color-fg-3: oklch(0.462 0.019 260);
+    --color-accent: oklch(0.467 0.213 263);
+    --color-accent-2: oklch(0.394 0.179 262);
+    --color-accent-soft: oklch(0.467 0.213 263 / 0.09);
+    --color-on-accent: oklch(1 0 0);
+    --color-cool: oklch(0.45 0.13 232);
+    --color-good: oklch(0.445 0.15 150);
+    --color-warn: oklch(0.46 0.15 80);
+    --color-warning: var(--color-warn);
+    --color-warning-soft: oklch(0.46 0.15 80 / 0.14);
+    --color-bad: oklch(0.46 0.21 25);
+    --color-danger: var(--color-bad);
+    --color-danger-soft: oklch(0.46 0.21 25 / 0.14);
+    --color-success: var(--color-good);
+    --color-success-soft: oklch(0.445 0.15 150 / 0.14);
+    --color-good-soft: oklch(0.445 0.15 150 / 0.14);
+    --color-bad-soft: oklch(0.46 0.21 25 / 0.14);
     --admin-canvas: oklch(0.978 0.006 85);
     --admin-panel: oklch(0.955 0.008 85);
     --admin-raised: oklch(0.922 0.01 82);
@@ -237,11 +262,11 @@
 .operation-policy button:not(:disabled):hover { border-color: var(--admin-focus); background: var(--admin-raised); }
 .operation-policy :is(input, select, textarea):focus-visible { border-color: var(--admin-focus); }
 .operation-policy summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.policy-onboarding-guide { margin-top: 14px; padding: 12px 18px; border: 1px solid var(--admin-line); border-radius: 12px; background: oklch(0.21 0.01 60 / 0.72); }
+.policy-onboarding-guide { margin-top: 14px; padding: 12px 18px; border: 1px solid var(--admin-line); border-radius: 12px; background: var(--admin-panel); }
 .policy-onboarding-guide > summary { padding: 8px 4px; font-weight: 600; }
 .policy-onboarding-guide__body ol { margin: 8px 0 0; padding-left: 20px; }
 .policy-status__badge { padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; border: 1px solid var(--admin-line); background: var(--admin-raised); }
-.policy-status__badge[data-dirty="true"] { border-color: oklch(0.82 0.15 80); color: oklch(0.92 0.08 80); background: oklch(0.28 0.05 80); }
+.policy-status__badge[data-dirty="true"] { border-color: oklch(0.82 0.15 80); color: light-dark(oklch(.42 .088 80), oklch(0.92 0.08 80)); background: light-dark(oklch(.945 .03 80), oklch(0.28 0.05 80)); }
 .policy-btn--subtle, .policy-chip-btn { min-height: 44px !important; padding: 8px 14px !important; font-size: 0.875rem !important; border-color: var(--admin-line) !important; background: var(--admin-canvas) !important; }
 .policy-stepper { margin: 16px 0; }
 .policy-stepper__list { list-style: none; padding: 0; margin: 16px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
@@ -254,8 +279,8 @@
 .policy-comparison-chip { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--admin-line); background: var(--admin-canvas); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .policy-comparison-chip[data-active="true"] { border-color: var(--admin-focus); background: oklch(0.66 0.15 42 / 0.14); }
 .policy-review-pill { padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; border: 1px solid var(--admin-line); }
-.policy-review-pill[data-state="approved"] { border-color: var(--admin-good); color: oklch(0.92 0.08 155); background: oklch(0.32 0.08 155 / 0.35); }
-.policy-review-pill[data-state="blocked"] { border-color: oklch(0.72 0.17 22); color: oklch(0.92 0.07 22); background: oklch(0.30 0.09 22 / 0.35); }
+.policy-review-pill[data-state="approved"] { border-color: var(--admin-good); color: light-dark(oklch(.42 .088 155), oklch(0.92 0.08 155)); background: oklch(0.32 0.08 155 / 0.35); }
+.policy-review-pill[data-state="blocked"] { border-color: oklch(0.72 0.17 22); color: light-dark(oklch(.42 .077 22), oklch(0.92 0.07 22)); background: oklch(0.30 0.09 22 / 0.35); }
 .policy-reason-templates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
 .policy-reason-templates__label { font-size: 0.85rem; color: var(--admin-muted); }
 .policy-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 8px; }
@@ -290,7 +315,15 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   .admin-shell *, .admin-shell *::before, .admin-shell *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media (prefers-contrast: more) {
-  :root { --admin-line: oklch(0.72 0.02 60); --admin-muted: oklch(0.92 0.01 60); }
+  /* 밝은 화면 토큰(:root:not([data-theme="dark"]))과 우선순위를 맞춰야 이 값이 이긴다. */
+  :root:is([data-theme], :not([data-theme])) {
+    --admin-line: light-dark(oklch(0.45 0.014 65), oklch(0.72 0.02 60));
+    --admin-muted: light-dark(oklch(0.3 0.014 65), oklch(0.92 0.01 60));
+    --color-line: var(--admin-line);
+    --color-line-strong: var(--admin-line);
+    --color-fg-2: var(--admin-muted);
+    --color-fg-3: var(--admin-muted);
+  }
   .admin-shell { background: var(--admin-canvas); }
 }
 @media (forced-colors: active) {

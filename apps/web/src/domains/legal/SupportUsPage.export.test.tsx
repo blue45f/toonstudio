@@ -36,7 +36,7 @@ describe("SupportUsPage CSV & URL filter", () => {
     expect(csv).toContain("'@RULE()");
   });
 
-  it("hydrates ?q= and provides 44px controls", () => {
+  it("hydrates ?q= and keeps copy/CSV in the more menu", () => {
     render(
       <MemoryRouter initialEntries={["/support-us?q=noWallet"]}>
         <SupportUsPage />
@@ -44,8 +44,10 @@ describe("SupportUsPage CSV & URL filter", () => {
     );
 
     expect((screen.getByTestId("support-us-search") as HTMLInputElement).value).toBe("noWallet");
-    expect(screen.getByTestId("support-us-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("support-us-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "응원 안내 주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "후원 경로·원칙 CSV" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByTestId("support-us-search"), { target: { value: "" } });
     expect((screen.getByTestId("support-us-search") as HTMLInputElement).value).toBe("");

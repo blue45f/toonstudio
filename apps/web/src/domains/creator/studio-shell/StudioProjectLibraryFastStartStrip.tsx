@@ -23,8 +23,8 @@ export function StudioProjectLibraryFastStartStrip({
       aria-label={bi("작업 시작 방식", "Ways to start creating")}
       data-studio-fast-start-strip="true"
       className={cn(
-        "studio-vivid-start-grid grid h-full auto-rows-fr grid-cols-2 gap-3",
-        columns === 4 && "xl:grid-cols-4!",
+        "studio-vivid-start-grid grid grid-cols-2 gap-3",
+        columns === 4 && "sm:grid-cols-4!",
         className,
       )}
     >

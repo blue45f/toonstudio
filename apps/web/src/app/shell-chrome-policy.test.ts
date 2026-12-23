@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   IMMERSIVE_VIRTUAL_HOME_PATHS,
   isImmersiveTeamPath,
+  protectedCampusOmitsChrome,
   resolveShellChrome,
   usesFloatingServiceNotice,
 } from "./shell-chrome-policy";
@@ -80,6 +81,17 @@ describe("shell chrome policy — 몰입 예외 단일 기준", () => {
     expect(decide("/settings", { hasTaskRoute: true }).immersiveVirtualExperience).toBe(true);
     expect(decide("/settings").immersiveVirtualExperience).toBe(false);
     expect(decide("/anywhere", { protectedCampus: true }).immersiveVirtualExperience).toBe(true);
+  });
+
+  it("장바구니·주문만 보호 화면이면서 사이트 머리와 아래 메뉴를 그린다", () => {
+    for (const [routeId, path] of [["market-cart", "/market/cart"], ["market-orders", "/market/orders"]] as const) {
+      expect(protectedCampusOmitsChrome(routeId, "?order=1"), routeId).toBe(false);
+      expect(decide(path, { protectedCampus: protectedCampusOmitsChrome(routeId, "") }).immersiveVirtualExperience).toBe(false);
+      expect(protectedCampusOmitsChrome(routeId, "?shareToken=secret"), routeId).toBe(true);
+    }
+    for (const routeId of ["market-checkout", "admin", "account-auth-action", "not-found"]) {
+      expect(protectedCampusOmitsChrome(routeId, ""), routeId).toBe(true);
+    }
   });
 
   it("웹툰 뷰어 경로는 리더 몰입으로 판정한다", () => {

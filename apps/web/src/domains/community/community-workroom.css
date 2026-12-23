@@ -9,12 +9,12 @@
   font-family: var(--folio-face);
 }
 
-:is(.community-layout .community-layout-header, .event-desk > header) {
+:is(.community-layout .community-layout-header, .event-desk > header:not(.scene-head)) {
   border-bottom: 1px solid var(--talk-ink);
   padding-block: .25rem 1rem;
   align-items: center;
 }
-:is(.community-layout .community-layout-header, .event-desk > header, .cafe-directory) h1 {
+:is(.community-layout .community-layout-header, .event-desk > header:not(.scene-head)) h1 {
   font-size: clamp(1.875rem, 3.65vw, 3.25rem);
   font-weight: 770;
   color: var(--talk-ink);
@@ -24,12 +24,12 @@
 }
 .community-layout :is(.community-layout-header-actions, .community-layout-actions) a,
 .community-layout [data-testid="community-active-query-bar"],
-.event-desk > header :is(button, a), .event-posts > div:first-child button,
+.event-desk > header:not(.scene-head) :is(button, a), .event-posts > div:first-child button,
 .conversation-controls :is(input, button, [role="group"]), .cafe-filters :is(button, input, select) {
   border-radius: .25rem;
 }
 .community-layout .community-layout-header-actions a:first-child,
-.event-desk > header div > :first-child {
+.event-desk > header:not(.scene-head) div > :first-child {
   background: var(--talk-accent);
   color: var(--talk-contrast);
 }
@@ -208,8 +208,8 @@
 }
 .cafe-selectors p { color: var(--talk-muted); font-size: .875rem; line-height: 2.75rem; }
 .cafe-directory-entry { display: flex; flex-direction: column; min-width: 0; height: 100%; border-top: 2px solid var(--talk-ink); overflow-wrap: anywhere; }
-.cafe-entry-visual { display: flex; justify-content: space-between; align-items: center; gap: .625rem; height: 4rem; overflow: hidden; }
-.cafe-entry-visual > span:first-child { background: transparent; padding-inline: 0; font-size: .875rem; color: var(--talk-accent); }
+.cafe-entry-visual { display: grid; gap: .625rem; }
+.cafe-entry-kind { font-size: .875rem; font-weight: 600; color: var(--talk-accent); }
 .cafe-directory-entry > div:last-child { padding: .5rem 0; }
 .cafe-directory-entry h3 { color: var(--talk-ink); font-size: 1.125rem; font-weight: 760; word-break: keep-all; }
 .cafe-directory-entry:hover h3 { text-decoration: underline; text-underline-offset: .25rem; }

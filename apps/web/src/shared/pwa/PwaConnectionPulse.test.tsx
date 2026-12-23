@@ -9,7 +9,7 @@ import {
   PwaOutboxConflictError,
   getBrowserPwaOfflineOutbox,
 } from "./pwa-offline-outbox";
-import { registerPwaOutboxSyncHandler } from "./pwa-sync-handler";
+import { registerPwaOutboxSyncHandler, registerPwaOutboxSyncHandlerForKind } from "./pwa-sync-handler";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({
   translateBilingualValueForActiveLocale: (_scope: string, ko: unknown) => ko,
@@ -152,6 +152,23 @@ describe("PwaConnectionPulse", () => {
         await vi.advanceTimersByTimeAsync(4_500);
       });
       expect(screen.queryByRole("status")).toBeNull();
+    } finally {
+      unregister();
+    }
+  });
+
+  it("보내지 못한 한 건을 한 번만 세고 다시 시도할 수 있게 남겨 둔다", async () => {
+    const unregister = registerPwaOutboxSyncHandlerForKind("note", async () => {
+      throw new Error("network");
+    });
+    try {
+      getBrowserPwaOfflineOutbox().enqueue("note", "대기 메모", { text: "초안" });
+      render(<PwaConnectionPulse />);
+      await act(async () => {
+        window.dispatchEvent(new Event("online"));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByRole("status").textContent).toContain("0건 동기화, 1건 남았어요");
     } finally {
       unregister();
     }

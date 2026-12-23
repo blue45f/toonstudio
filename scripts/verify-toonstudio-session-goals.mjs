@@ -146,10 +146,14 @@ requireText("apps/web/src/domains/creator/studio-shell/StudioProjectFeatureSuite
   /analyzeStudioWebtoonQuality/u,
   /planStudioWebtoon3dRender/u,
   /planStudioVoiceRegeneration/u,
-  /planStudioTemplateApplication/u,
-  /auditStudioPresentation/u,
+  /StudioProjectDesignTemplatePanel/u,
   /aggregateStudioAnalytics/u,
   /planStudioAutomationRecipe/u,
+]);
+
+requireText("apps/web/src/domains/creator/studio-shell/StudioProjectDesignTemplatePanel.tsx", [
+  /planStudioTemplateApplication/u,
+  /auditStudioPresentation/u,
 ]);
 
 requireText("apps/web/src/domains/creator/project/project-view-destinations.ts", [

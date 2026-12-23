@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
 const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
@@ -107,37 +108,39 @@ export function PersonalInferenceVisualStrip() {
         ) : null}
       </AtelierPageVisualHero>
 
-      {audioOpen && FOCUS_AUDIO_PRESET ? (
-        <div
-          data-testid="personal-inference-audio-dock"
-          className="grid gap-2 rounded-2xl border border-line bg-panel p-3 sm:p-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-              <Play size={14} aria-hidden="true" className="text-accent" />
-              {focusLabel}
-            </span>
-            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">
-              {ko ? FOCUS_AUDIO_PRESET.badgeKo : FOCUS_AUDIO_PRESET.badgeEn}
-            </span>
-          </div>
-          <audio
-            data-testid="personal-inference-mounted-audio"
-            controls
-            preload="none"
-            src={FOCUS_AUDIO_PRESET.audioSrc}
-            aria-label={focusLabel}
-            className="w-full"
+      <PageExtra>
+        {audioOpen && FOCUS_AUDIO_PRESET ? (
+          <div
+            data-testid="personal-inference-audio-dock"
+            className="grid gap-2 rounded-2xl border border-line bg-panel p-3 sm:p-4"
           >
-            <track
-              kind="captions"
-              src={EMPTY_CAPTIONS_VTT}
-              srcLang={ko ? "ko" : "en"}
-              label={t("연주 트랙 자막", "Instrumental track captions")}
-            />
-          </audio>
-        </div>
-      ) : null}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <Play size={14} aria-hidden="true" className="text-accent" />
+                {focusLabel}
+              </span>
+              <span className="rounded-full border border-line bg-card px-2.5 py-0.5 font-mono text-xs text-fg-2 tabular-nums">
+                {ko ? FOCUS_AUDIO_PRESET.badgeKo : FOCUS_AUDIO_PRESET.badgeEn}
+              </span>
+            </div>
+            <audio
+              data-testid="personal-inference-mounted-audio"
+              controls
+              preload="none"
+              src={FOCUS_AUDIO_PRESET.audioSrc}
+              aria-label={focusLabel}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={EMPTY_CAPTIONS_VTT}
+                srcLang={ko ? "ko" : "en"}
+                label={t("연주 트랙 자막", "Instrumental track captions")}
+              />
+            </audio>
+          </div>
+        ) : null}
+      </PageExtra>
     </div>
   );
 }

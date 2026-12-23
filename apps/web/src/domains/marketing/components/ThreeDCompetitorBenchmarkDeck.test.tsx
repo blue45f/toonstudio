@@ -7,17 +7,15 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ThreeDCompetitorBenchmarkDeck } from "./ThreeDCompetitorBenchmarkDeck";
+import { computeDomainAxisLeaders, toggleDomainSelection } from "./domain-peer-benchmark-types";
+import { THREE_D_BENCHMARK_DATASET } from "./three-d-benchmark-dataset";
 import {
   THREE_D_BENCHMARK_AXES,
-  THREE_D_BENCHMARK_HUB_LINKS,
   THREE_D_BENCHMARK_SNAPSHOT_DATE,
   THREE_D_COMPARE_PRESETS,
   THREE_D_INTERNALIZATION_TAKEAWAYS,
   THREE_D_SERVICE_CATEGORIES,
-  computePeerAxisLeaders,
   deriveOfficialHostname,
-  toggleServiceSelection,
 } from "./three-d-competitor-benchmark-data";
 import {
   THREE_D_BENCHMARK_SERVICES,
@@ -152,13 +150,11 @@ describe("3D 전용 서비스 상호 비교 데이터 무결성 · 네이밍·�
 
   it("신규 3D 벤치마크 소스 파일들이 750줄 이하, 금지 상표·AI-슬롭·any 0건을 준수한다", () => {
     const newFiles = [
-      "apps/web/src/domains/marketing/components/three-d-competitor-benchmark.css",
       "apps/web/src/domains/marketing/components/three-d-competitor-benchmark-data.ts",
       "apps/web/src/domains/marketing/components/three-d-competitor-profiles-core.ts",
       "apps/web/src/domains/marketing/components/three-d-competitor-profiles-extended.ts",
       "apps/web/src/domains/marketing/components/three-d-competitor-profiles-data.ts",
-      "apps/web/src/domains/marketing/components/ThreeDCompetitorChartSection.tsx",
-      "apps/web/src/domains/marketing/components/ThreeDCompetitorBenchmarkDeck.tsx",
+      "apps/web/src/domains/marketing/components/three-d-benchmark-dataset.ts",
       "apps/web/src/domains/marketing/public/three-d-competitor-benchmark.ts",
       "apps/web/src/domains/showcase/ThreeDToolsBenchmarkPage.tsx",
       "apps/web/src/domains/showcase/public/three-d-tools-benchmark.ts",
@@ -176,104 +172,119 @@ describe("3D 전용 서비스 상호 비교 데이터 무결성 · 네이밍·�
   });
 
   it("2~4 슬롯 선택 토글과 축별 우위 판정이 결정론적으로 동작한다", () => {
-    const minGuard = toggleServiceSelection(["tooning-plus", "csp-3d"], "csp-3d", THREE_D_VALID_SERVICE_IDS);
+    const minGuard = toggleDomainSelection(["tooning-plus", "csp-3d"], "csp-3d");
     expect(minGuard.event).toBe("min-locked");
     expect(minGuard.nextIds).toEqual(["tooning-plus", "csp-3d"]);
 
-    const added = toggleServiceSelection(["tooning-plus", "csp-3d"], "abler", THREE_D_VALID_SERVICE_IDS);
+    const added = toggleDomainSelection(["tooning-plus", "csp-3d"], "abler");
     expect(added.event).toBe("added");
     expect(added.nextIds).toEqual(["tooning-plus", "csp-3d", "abler"]);
 
-    const replaced = toggleServiceSelection(
+    const replaced = toggleDomainSelection(
       ["tooning-plus", "csp-3d", "character-sculpt-app", "vroid-studio"],
       "snaptoon",
-      THREE_D_VALID_SERVICE_IDS,
     );
-    expect(replaced.event).toBe("replaced-oldest");
+    expect(replaced.event).toBe("added");
     expect(replaced.replacedId).toBe("tooning-plus");
     expect(replaced.nextIds).toEqual(["csp-3d", "character-sculpt-app", "vroid-studio", "snaptoon"]);
 
-    const leaders = computePeerAxisLeaders([
-      getThreeDServiceById("abler")!,
-      getThreeDServiceById("vroid-studio")!,
-    ]);
-    expect(leaders.bgSkp).toEqual(["abler"]);
-    expect(leaders.characterVrm).toEqual(["vroid-studio"]);
+    const pair = THREE_D_BENCHMARK_DATASET.services.filter((service) => ["abler", "vroid-studio"].includes(service.id));
+    expect([...computeDomainAxisLeaders(pair, "bgSkp")]).toEqual(["abler"]);
+    expect([...computeDomainAxisLeaders(pair, "characterVrm")]).toEqual(["vroid-studio"]);
+  });
+
+  it("공용 비교 화면으로 옮긴 자료가 원본 점수·근거·현재와 목표를 하나도 빠뜨리지 않는다", () => {
+    expect(THREE_D_BENCHMARK_DATASET.services).toHaveLength(THREE_D_BENCHMARK_SERVICES.length);
+    for (const source of THREE_D_BENCHMARK_SERVICES) {
+      const copied = THREE_D_BENCHMARK_DATASET.services.find((service) => service.id === source.id);
+      expect(copied?.roleBadge.ko.length, source.id).toBeGreaterThan(0);
+      expect(copied?.roleBadge.en.length, source.id).toBeGreaterThan(0);
+      for (const axis of THREE_D_BENCHMARK_AXES) {
+        expect(copied?.scores[axis.id], `${source.id}:${axis.id}`).toBe(source.axes[axis.id].score);
+        expect(copied?.scoreNotes?.[axis.id], `${source.id}:${axis.id}`).toBe(source.axes[axis.id].note);
+      }
+    }
+    const position = getThreeDServiceById("toonstudio")?.currentVsTarget;
+    expect(THREE_D_BENCHMARK_DATASET.selfPositionPoints.map((point) => point.title)).toEqual([...(position?.current ?? []), ...(position?.target ?? [])]);
+    expect(THREE_D_BENCHMARK_DATASET.positionNote?.evidencePaths).toBe(position?.evidencePaths);
   });
 });
 
-describe("ThreeDCompetitorBenchmarkDeck & ThreeDToolsBenchmarkPage — 상호 비교 인터랙션·접근성·로케일", () => {
-  it("기본 프리셋 1(Tooning Plus vs CSP 3D vs 3D Shaper vs VRoid)을 렌더하고 프리셋 전환·개별 추가/제거·검색 초기화를 처리한다", () => {
+describe("ThreeDToolsBenchmarkPage — 상호 비교 인터랙션·접근성·로케일", () => {
+  it("추천 비교를 바꾸고 서비스를 넣고 빼며, 찾기 조건을 지우면 검색칸으로 돌아온다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/about/technology/3d-benchmarks"]}>
-        <ThreeDCompetitorBenchmarkDeck locale="ko" currentPath="/about/technology/3d-benchmarks" />
+        <ThreeDToolsBenchmarkPage />
       </MemoryRouter>,
     );
+    const slots = () => [...screen.getByTestId("three-d-peer-selected-slots").children].map((slot) => slot.getAttribute("data-testid")?.replace("three-d-peer-slot-", ""));
+    const remove = (id: string) => {
+      fireEvent.click(within(screen.getByTestId(`three-d-peer-slot-${id}`)).getAllByRole("button")[0]!);
+      fireEvent.click(screen.getByTestId(`three-d-peer-remove-${id}`));
+    };
 
-    // 상단 기술 벤치마크 허브 내비게이션 활성 표시
-    expect(screen.getByTestId("three-d-hub-link-hub-3d-peers").getAttribute("aria-current")).toBe("page");
-    expect(THREE_D_BENCHMARK_HUB_LINKS.length).toBeGreaterThanOrEqual(5);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("3D");
+    expect(slots()).toEqual(["tooning-plus", "csp-3d", "character-sculpt-app", "vroid-studio"]);
 
-    // 기본 프리셋 1번 4개 슬롯 활성화
-    expect(screen.getByTestId("three-d-active-slot-tooning-plus")).toBeTruthy();
-    expect(screen.getByTestId("three-d-active-slot-csp-3d")).toBeTruthy();
-    expect(screen.getByTestId("three-d-active-slot-character-sculpt-app")).toBeTruthy();
-    expect(screen.getByTestId("three-d-active-slot-vroid-studio")).toBeTruthy();
-
-    // SVG 접근성 (<title>, <desc>, aria-describedby -> 10개 축 sr-only 목록)
-    const svg = screen.getByTestId("three-d-peer-comparison-svg");
+    const svg = screen.getByTestId("three-d-peer-peer-radar-svg");
     expect(svg.getAttribute("role")).toBe("img");
     const describedBy = svg.getAttribute("aria-describedby");
     expect(describedBy).toBeTruthy();
     expect(document.getElementById(describedBy!)?.querySelectorAll("li")).toHaveLength(10);
 
-    // 프리셋 2번(ABLER vs Snaptoon vs Toonit vs CSP 3D) 전환
-    fireEvent.click(screen.getByTestId("three-d-preset-bg-render-lt-four"));
-    expect(screen.getByTestId("three-d-active-slot-abler")).toBeTruthy();
-    expect(screen.getByTestId("three-d-active-slot-snaptoon")).toBeTruthy();
-    expect(screen.getByTestId("three-d-active-slot-toonit")).toBeTruthy();
-    expect(screen.getByTestId("three-d-active-slot-csp-3d")).toBeTruthy();
+    const preset = THREE_D_COMPARE_PRESETS.find((item) => item.id === "bg-render-lt-four");
+    fireEvent.keyDown(screen.getByRole("button", { name: "추천" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: preset?.label.ko }));
+    expect(slots()).toEqual(["abler", "snaptoon", "toonit", "csp-3d"]);
 
-    // 슬롯 1개 제거 후(3개) 다시 1개 제거(2개) -> 2개에서는 제거 버튼 비활성화 확인
-    fireEvent.click(screen.getByTestId("three-d-remove-slot-toonit"));
-    fireEvent.click(screen.getByTestId("three-d-remove-slot-csp-3d"));
-    expect(screen.getByTestId("three-d-remove-slot-abler").hasAttribute("disabled")).toBe(true);
+    // 두 개가 남으면 더 빼지 않고 이유를 알린다
+    remove("toonit");
+    remove("csp-3d");
+    remove("abler");
+    expect(slots()).toEqual(["abler", "snaptoon"]);
+    expect(screen.getByTestId("three-d-peer-live").textContent).toContain("2개는 있어야");
 
-    // 카탈로그에서 DesignDoll 직접 추가 -> 3개 활성화
-    fireEvent.click(screen.getByTestId("three-d-toggle-compare-designdoll"));
-    expect(screen.getByTestId("three-d-active-slot-designdoll")).toBeTruthy();
-    expect(screen.getByTestId("three-d-compare-live-status").textContent).toContain("DesignDoll");
+    fireEvent.click(screen.getByTestId("three-d-peer-toggle-compare-designdoll"));
+    expect(slots()).toEqual(["abler", "snaptoon", "designdoll"]);
+    expect(screen.getByTestId("three-d-peer-live").textContent).toContain("DesignDoll");
 
-    // 카테고리 필터 + 빈 검색어 -> 필터 초기화 시 첫 카테고리 버튼 포커스 복구
-    fireEvent.click(screen.getByTestId("three-d-category-ai-3d-factory"));
-    expect(screen.getByTestId("three-d-catalog-status").textContent).toContain("3개");
+    const category = THREE_D_SERVICE_CATEGORIES.find((item) => item.id === "ai-3d-factory");
+    fireEvent.keyDown(screen.getByRole("button", { name: "모든 분류" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: category?.label.ko }));
+    expect(screen.getByTestId("three-d-peer-catalog-status").textContent).toBe("19개 중 3개");
 
-    const searchInput = screen.getByTestId("three-d-search-input");
-    fireEvent.change(searchInput, { target: { value: "없는서비스키워드xyz" } });
-    expect(screen.getByTestId("three-d-empty-state")).toBeTruthy();
+    const search = screen.getByTestId("three-d-peer-search-input");
+    fireEvent.change(search, { target: { value: "없는서비스키워드xyz" } });
+    expect(screen.getByTestId("three-d-peer-empty-state")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("three-d-peer-reset-filters"));
+    expect(document.activeElement).toBe(search);
+    expect(screen.getByTestId("three-d-peer-catalog-status").textContent).toBe("19개");
 
-    fireEvent.click(screen.getByTestId("three-d-reset-filters"));
-    expect(document.activeElement).toBe(screen.getByTestId("three-d-category-all"));
-    expect(screen.getByTestId("three-d-catalog-status").textContent).toContain("19개");
-
-    // <dl> > div 첫 자식은 <dt>, 모든 button/a[href]는 min-h-11
     for (const dlItem of container.querySelectorAll("dl > div")) {
       expect(dlItem.firstElementChild?.tagName).toBe("DT");
     }
-    for (const control of container.querySelectorAll("button, a[href]")) {
-      expect(control.className, control.textContent ?? "control").toContain("min-h-11");
-    }
 
-    // 외부 공식 링크 보안 속성 및 새 창 힌트
-    const tooningLink = screen.getByTestId("three-d-official-link-tooning-plus");
-    expect(tooningLink.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(tooningLink.getAttribute("target")).toBe("_blank");
-    expect(tooningLink.textContent).toContain("새 탭에서 열림");
+    const official = screen.getByTestId("three-d-peer-official-link-tooning-plus");
+    expect(official.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(official.getAttribute("target")).toBe("_blank");
+    expect(official.textContent).toContain("새 탭에서 열림");
 
-    // 내부 에셋 공장 정직 배너 & TOP 6 인사이트 렌더 확인
-    expect(screen.getByTestId("three-d-factory-honesty-banner").textContent).toContain("오프라인 배치");
-    expect(screen.getByTestId("three-d-self-position-section")).toBeTruthy();
-    expect(within(screen.getByTestId("three-d-internalization-insights")).getAllByRole("article")).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
+    expect(screen.getByTestId("three-d-peer-honesty-banner").textContent).toContain("오프라인 배치");
+    expect(screen.getByTestId("three-d-peer-self-position-section")).toBeTruthy();
+    expect(screen.getByTestId("three-d-peer-position-note").textContent).toContain("0원");
+    expect(within(screen.getByTestId("three-d-peer-internalization-insights")).getAllByRole("article")).toHaveLength(6);
+
+    // 더보기에서 이웃 화면으로 간다
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const hrefs = screen.getAllByRole("menuitem").map((item) => item.getAttribute("href")).filter(Boolean);
+    expect(hrefs).toEqual([
+      "/studio/bg3d",
+      "/studio/poser",
+      "/about/technology/benchmarks/3d-studio",
+      "/about/technology/exclusive-capabilities",
+      "/about/technology/drawing-compare",
+    ]);
   });
 
   it("ThreeDToolsBenchmarkPage 영어 로케일에서 한글 누출 0건과 공개·SEO 계약을 검증한다", () => {
@@ -285,6 +296,8 @@ describe("ThreeDCompetitorBenchmarkDeck & ThreeDToolsBenchmarkPage — 상호 �
 
     const root = screen.getByTestId("three-d-tools-benchmark-page");
     expect(root.getAttribute("lang")).toBe("en");
+    // 상표·비제휴 고지는 전용 덱을 공용 비교 화면으로 합친 뒤에도 그대로 있어야 한다.
+    expect(screen.getByTestId("competitor-trademark-disclaimer").textContent).toContain(THREE_D_BENCHMARK_SNAPSHOT_DATE);
     expect(HANGUL_RE.test(container.textContent ?? "")).toBe(false);
     expect(isPublicCreativeRoute("/about/technology/3d-benchmarks")).toBe(true);
     expect(resolveSeoRoutePolicy("/about/technology/3d-benchmarks").indexable).toBe(true);

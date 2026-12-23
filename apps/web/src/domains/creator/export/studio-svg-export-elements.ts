@@ -22,6 +22,7 @@ import { textBlockMarkup } from "./studio-svg-text-block";
 import type {
   ExportCtx,
   SvgExportEl,
+  SvgExportSkipLabel,
   SvgExportTheme,
   SvgFocusLinesElLike,
   SvgFrameElLike,
@@ -279,4 +280,26 @@ export const CSS_BLEND_MODES = new Set([
 export function studioSvgCssBlendMode(blend: string): string | null {
   if (blend === "lighter") return "plus-lighter";
   return CSS_BLEND_MODES.has(blend) ? blend : null;
+}
+
+/** CSS 에 없는 합성 모드와 대신 쓸 모드. 바탕과 색이 고르게 퍼져 있을 때 결과의 평균 차이가 가장 작은 것이다. 나누기는 가까운 것이 없다. */
+const NEAREST_CSS_BLEND_MODES: ReadonlyMap<string, string> = new Map([
+  ["linear-dodge", "plus-lighter"],
+  ["linear-burn", "multiply"],
+  ["vivid-light", "hard-light"],
+  ["linear-light", "hard-light"],
+  ["pin-light", "hard-light"],
+  ["hard-mix", "hard-light"],
+  ["darker-color", "darken"],
+  ["lighter-color", "lighten"],
+  ["subtract", "difference"],
+]);
+
+/** 요소나 합성 폴더에 걸 CSS 합성 모드와, 그대로 옮기지 못했으면 알릴 말. 보통 합성이면 둘 다 null 이다. */
+export function studioSvgBlend(blend: string | undefined): { readonly css: string | null; readonly notice: SvgExportSkipLabel | null } {
+  if (!blend || blend === "source-over") return { css: null, notice: null };
+  const exact = studioSvgCssBlendMode(blend);
+  if (exact) return { css: exact, notice: null };
+  const css = NEAREST_CSS_BLEND_MODES.get(blend) ?? null;
+  return { css, notice: { code: css ? "blendModeApproximated" : "blendModeUnsupported", params: { blend } } };
 }

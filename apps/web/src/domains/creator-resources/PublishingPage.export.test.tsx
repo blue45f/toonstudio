@@ -12,6 +12,7 @@ import {
   PUBLISHING_CHECKLIST,
 } from "./publishing-checklist-csv";
 import { PublishingPage } from "./PublishingPage";
+import { lastToast, pickMore } from "./scene-test-helpers";
 
 const clipboardWrite = vi.fn(async (_text: string): Promise<void> => undefined);
 
@@ -87,12 +88,12 @@ describe("연재·출판 준비실 URL 필터 및 CSV 내보내기", () => {
     renderPublishing("/research/checklist?group=원고+점검");
     expect(screen.getAllByRole("checkbox")).toHaveLength(3);
 
-    fireEvent.click(screen.getByRole("button", { name: "필터 링크 복사" }));
+    pickMore("필터 링크 복사");
     await waitFor(() => expect(clipboardWrite).toHaveBeenCalledTimes(1));
     expect(decodeURIComponent(clipboardWrite.mock.calls[0]![0])).toContain("group=원고");
-    expect(screen.getByRole("button", { name: "필터 링크 복사됨" })).toBeTruthy();
+    await waitFor(() => expect(lastToast()).toEqual({ message: "필터 링크 복사됨", tone: "success" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "체크리스트 CSV 내보내기" }));
+    pickMore("체크리스트 CSV 내보내기");
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick.mock.instances[0]).toHaveProperty("download", "publishing-checklist.csv");
 
@@ -101,7 +102,10 @@ describe("연재·출판 준비실 URL 필터 및 CSV 내보내기", () => {
     });
     expect(screen.getByText("선택한 조건에 해당하는 준비 항목이 없어요.")).toBeTruthy();
 
+    // 조건을 풀면 할 일 네 개가 먼저 보이고, 나머지는 한 번에 펼친다.
     fireEvent.click(screen.getByRole("button", { name: "전체 항목 보기" }));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: `나머지 ${PUBLISHING_CHECKLIST.length - 4}개` }));
     expect(screen.getAllByRole("checkbox")).toHaveLength(PUBLISHING_CHECKLIST.length);
     expect(screen.getByTestId("publishing-location").textContent).toBe("/research/checklist");
   });

@@ -33,7 +33,7 @@ describe("AnalyticsVisualOverviewStrip", () => {
     const { container } = render(<AnalyticsVisualOverviewStrip />);
 
     expect(
-      container.querySelector('img[src="/brand/atelier-page-heroes/hero-creator-analytics.webp"]'),
+      container.querySelector('img[src="/brand/ink-tide/scenes/bars.webp"]'),
     ).toBeTruthy();
     expect(screen.queryAllByRole("article")).toHaveLength(0);
     expect(screen.queryByRole("note")).toBeNull();

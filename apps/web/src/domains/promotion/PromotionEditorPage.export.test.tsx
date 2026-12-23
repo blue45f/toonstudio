@@ -62,8 +62,9 @@ describe("PromotionEditorPage preset param & readiness CSV", () => {
 
     expect((screen.getByLabelText("소개 유형") as HTMLSelectElement).value).toBe("feedback");
 
-    const exportBtn = screen.getByRole("button", { name: "홍보 작성 점검표 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const exportBtn = screen.getByRole("menuitem", { name: "홍보 작성 점검표 CSV" });
+    expect(exportBtn.hasAttribute("data-disabled")).toBe(false);
     fireEvent.click(exportBtn);
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);

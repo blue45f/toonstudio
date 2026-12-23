@@ -4,7 +4,7 @@ import {
   ArrowRight,
   Check,
   Copy,
-  Download,
+  ChevronDown, Download,
   FileSpreadsheet,
   Film,
   LayoutGrid,
@@ -22,6 +22,7 @@ import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { copyText } from "@/shared/lib/copy-text";
+import { toast } from "@/shared/lib/toast-store";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
@@ -80,8 +81,8 @@ const COPY = {
     closingBrandFilm: "브랜드 필름 보기",
     closingTour: "제품 투어 보기",
     closingPromoStudio: "내 작품 홍보 영상 만들기",
-    closingPromoteBoard: "신작·작가 홍보 게시판",
-    closingCuts: "숏폼 컷츠 피드",
+    closingPromoteBoard: "작품 홍보",
+    closingCuts: "컷츠",
     wayfindingLabel: "영상·홍보 바로가기",
     viewModeLabel: "화면 보기 방식",
     aspectFilterLabel: "화면 비율 필터",
@@ -141,8 +142,8 @@ const COPY = {
     closingBrandFilm: "Watch the brand film",
     closingTour: "Watch the product tour",
     closingPromoStudio: "Make a promo for my work",
-    closingPromoteBoard: "Creator promotion board",
-    closingCuts: "Short-form Cuts feed",
+    closingPromoteBoard: "Promote",
+    closingCuts: "Cuts",
     wayfindingLabel: "Video & promotion shortcuts",
     viewModeLabel: "View mode",
     aspectFilterLabel: "Aspect ratio filter",
@@ -247,21 +248,27 @@ function PromoVideoCard({
         title={itemCopy.title}
       />
       <div className="promo-library__card-copy">
-        <p>{itemCopy.body}</p>
-        {note ? <p className="promo-library__note">{note}</p> : null}
-        <div className="promo-library__meta">
-          <span className="mk-badge">
-            <Film size={13} aria-hidden="true" />
-            {copy.conceptBadge}
-          </span>
-          <span className="promo-library__spec">
-            {copy.specLabel} {item.width}×{item.height} · {item.durationLabel}
-          </span>
-        </div>
-        <p className="promo-library__usage">
-          <span>{copy.usageLabel}</span>
-          {usage}
-        </p>
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            {bi("영상 정보", "Clip details")}
+            <ChevronDown size={16} aria-hidden="true" className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <p>{itemCopy.body}</p>
+          {note ? <p className="promo-library__note">{note}</p> : null}
+          <div className="promo-library__meta">
+            <span className="mk-badge">
+              <Film size={13} aria-hidden="true" />
+              {copy.conceptBadge}
+            </span>
+            <span className="promo-library__spec">
+              {copy.specLabel} {item.width}×{item.height} · {item.durationLabel}
+            </span>
+          </div>
+          <p className="promo-library__usage">
+            <span>{copy.usageLabel}</span>
+            {usage}
+          </p>
+        </details>
         <div className="promo-library__card-actions flex flex-wrap items-center gap-2">
           <a href={item.src} download aria-label={`${itemCopy.title} · ${copy.download} MP4`} className="mk-button min-h-11">
             <Download size={15} aria-hidden="true" />
@@ -299,7 +306,6 @@ export function PromoVideoLibraryPage() {
   const mounted = useRef(true);
   const [filter, setFilter] = useState<PromoMediaFilterState>(() => readPromoFilter(location.search));
   const [visibleLimit, setVisibleLimit] = useState(INITIAL_PROMO_VISIBLE);
-  const [urlCopied, setUrlCopied] = useState(false);
   const filterRef = useRef(filter);
   const authoredSearch = useRef<string | null>(null);
   const composing = useRef(false);
@@ -402,10 +408,9 @@ export function PromoVideoLibraryPage() {
     const fullUrl = `${window.location.origin}${location.pathname}${location.search}${location.hash}`;
     try {
       if (!(await copyText(fullUrl))) throw new Error("copy failed");
-      setUrlCopied(true);
-      window.setTimeout(() => setUrlCopied(false), 1800);
+      toast(copy.filterLinkCopied, { tone: "success" });
     } catch {
-      setUrlCopied(false);
+      toast(bi("복사하지 못했어요", "Could not copy"), { tone: "error" });
     }
   };
 
@@ -432,12 +437,16 @@ export function PromoVideoLibraryPage() {
     >
       <header className="mk-shell promo-library__hero">
         <SceneHead
-          scene="screens"
+          scene="filming"
           title={bi("영상 모음", "Clips")}
           titleId="promo-library-title"
           corner={<SiteContextualSubNav />}
           action={{ label: bi("재생", "Play"), icon: Film, onSelect: () => rootRef.current?.querySelector("[data-testid^='promo-copy-clip-']")?.closest("article, li")?.scrollIntoView({ block: "start" }) }}
-          more={[{ label: copy.closingPromoStudio, to: "/showcase/promo", icon: ArrowRight }] satisfies MoreItem[]}
+          more={[
+            { label: copy.closingPromoStudio, to: "/showcase/promo", icon: ArrowRight },
+            { label: copy.copyFilterLink, icon: Copy, onSelect: () => void handleCopyFilteredUrl() },
+            { label: copy.exportCsv, icon: FileSpreadsheet, disabled: resultCount === 0, onSelect: handleExportCsv },
+          ] satisfies MoreItem[]}
           moreLabel={bi("더보기", "More")}
         />
         <form className="promo-library__controls" aria-label={bi("홍보 영상 찾기", "Find promo clips")} onSubmit={(event) => {
@@ -517,25 +526,6 @@ export function PromoVideoLibraryPage() {
           <div className="promo-library__controls-secondary">
             <p role="status" aria-live="polite" aria-atomic="true" className="promo-library__results-count">{bi(`${resultCount} / ${PROMO_VIDEO_ITEMS.length}편`, `${resultCount} / ${PROMO_VIDEO_ITEMS.length} clips`)}</p>
             {hasActiveFilter && resultCount > 0 ? <button type="button" onClick={() => patchFilter(DEFAULT_PROMO_MEDIA_FILTER_STATE)} className="promo-library__filter-btn min-h-11"><RotateCcw size={14} aria-hidden="true" />{copy.resetFilter}</button> : null}
-            <button
-              type="button"
-              data-testid="promo-copy-filter-link"
-              onClick={() => { void handleCopyFilteredUrl(); }}
-              className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5"
-            >
-              {urlCopied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-              <span>{urlCopied ? copy.filterLinkCopied : copy.copyFilterLink}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="promo-export-csv-btn"
-              disabled={resultCount === 0}
-              onClick={handleExportCsv}
-              className="promo-library__filter-btn inline-flex min-h-11 items-center gap-1.5 disabled:opacity-45"
-            >
-              <FileSpreadsheet size={14} aria-hidden="true" />
-              <span>{copy.exportCsv}</span>
-            </button>
             <details className="promo-library__guidance" data-promo-disclosure="true">
               <summary>{copy.helpLabel}</summary>
               <div className="promo-library__guidance-panel">
@@ -583,7 +573,6 @@ export function PromoVideoLibraryPage() {
                     <strong>{isKo ? step.koTitle : step.enTitle}</strong>
                   </Link>
                   <span>{isKo ? step.koSummary : step.enSummary}</span>
-                  <code>{step.mantaRoute} · {step.naverRoute}</code>
                 </li>
               ))}
             </ul>

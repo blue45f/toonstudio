@@ -16,11 +16,10 @@ describe("FortuneBirthGate", () => {
         kind="monthly"
         birthDate=""
         birthTime=""
-        onBirthDateChange={() => {}}
-        onBirthTimeChange={() => {}}
+        onSubmit={() => {}}
       />
     );
-    expect(screen.getByText("이번 달의 흐름을 읽어드릴게요")).not.toBeNull();
+    expect(screen.getByText(/이번 달의 흐름을 읽어드릴게요/)).not.toBeNull();
     expect(screen.getByLabelText(/생년월일/)).not.toBeNull();
     expect(screen.getByLabelText(/태어난 시간/)).not.toBeNull();
     // 3단계 도식
@@ -35,25 +34,19 @@ describe("FortuneBirthGate", () => {
         kind="yearly"
         birthDate=""
         birthTime=""
-        onBirthDateChange={() => {}}
-        onBirthTimeChange={() => {}}
+        onSubmit={() => {}}
       />
     );
-    expect(screen.getByText("올해의 큰 흐름을 보여드릴게요")).not.toBeNull();
+    expect(screen.getByText(/올해의 큰 흐름을 보여드릴게요/)).not.toBeNull();
   });
 
-  it("생년월일 변경 콜백이 호출된다", () => {
-    const onBirthDateChange = vi.fn();
-    render(
-      <FortuneBirthGate
-        kind="monthly"
-        birthDate=""
-        birthTime=""
-        onBirthDateChange={onBirthDateChange}
-        onBirthTimeChange={() => {}}
-      />
-    );
+  it("생년월일을 치는 동안에는 넘기지 않고, 단추를 누르면 생일과 시간을 함께 넘긴다", () => {
+    const onSubmit = vi.fn();
+    render(<FortuneBirthGate kind="monthly" birthDate="" birthTime="" onSubmit={onSubmit} />);
     fireEvent.change(screen.getByLabelText(/생년월일/), { target: { value: "1990-01-01" } });
-    expect(onBirthDateChange).toHaveBeenCalledWith("1990-01-01");
+    fireEvent.change(screen.getByLabelText(/태어난 시간/), { target: { value: "09:30" } });
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "이번 달 보기" }));
+    expect(onSubmit).toHaveBeenCalledWith("1990-01-01", "09:30");
   });
 });

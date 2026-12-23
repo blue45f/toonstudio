@@ -20,9 +20,9 @@ interface StudioExportOutputSummaryProps {
   readonly watermark: WatermarkSettings;
   readonly summaryId: string;
   readonly summaryRef: Ref<HTMLElement>;
-  /** JPG·WebP 압축 품질(0–1). PNG처럼 무손실이면 비운다. */
-  readonly quality?: number;
 }
+
+const isLargeImage = (width: number, height: number) => width > 1_600 || height > 20_000;
 
 function megabytes(bytes: number): string {
   const mb = bytes / (1024 * 1024);
@@ -32,7 +32,7 @@ function megabytes(bytes: number): string {
 
 /** 접힌 설정도 내려받기 직전에 확인하며, 서명 문구와 별도 보호 옵션을 혼동하지 않는다. 수정은 바로 아래 "배경·서명 설정" 한 곳에서 한다. */
 export function StudioExportOutputSummary({
-  format, width, height, transparent, watermark, summaryId, summaryRef, quality,
+  format, width, height, transparent, watermark, summaryId, summaryRef,
 }: StudioExportOutputSummaryProps) {
   const appearance = studioExportAppearanceSummary(format, transparent, watermark);
   const background = appearance.background === "unsupported" ? exportMenuText("backgroundOpaque")
@@ -43,22 +43,7 @@ export function StudioExportOutputSummary({
       : appearance.signature === "invalid" ? exportMenuText("signatureInvalid")
         : appearance.signature === "invisible" ? exportMenuText("signatureInvisible")
         : exportMenuText("signatureOn");
-  const largeImage = width > 1_600 || height > 20_000;
-  const sizeGuidance = largeImage
-    ? bi("큰 이미지예요. 제출처의 가로·세로 제한을 확인하세요.", "Large image. Check the destination's width and height limits.")
-    : bi("선택한 이미지 크기예요.", "The image uses the selected dimensions.");
-  const tilePlan = planStudioLocalTileExport({
-    width,
-    height,
-    transparent,
-    requestedFormat: format,
-  });
-  const compare = tilePlan.pngVsWebp;
-  const compareText = bi(compare.summaryKo,
-    `PNG about ${megabytes(compare.pngBytes)} vs WebP about ${megabytes(compare.webpLossyBytes)} (about ${Math.max(0, Math.round(compare.webpLossySavingsPercent))}% smaller · lossless WebP about ${megabytes(compare.webpLosslessBytes)})`);
-  const tileBandwidthGuidance = tilePlan.requiresChunkedExport
-    ? bi(`${tilePlan.tiles.length}개 로컬 타일 · 워커 ${tilePlan.workerConcurrency}개 · ${compareText}`, `${tilePlan.tiles.length} local tiles · ${tilePlan.workerConcurrency} workers · ${compareText}`)
-    : compareText;
+  const largeImage = isLargeImage(width, height);
   const longestEdge = Math.max(1, width, height);
   const diagramWidth = 34 * width / longestEdge;
   const diagramHeight = 34 * height / longestEdge;
@@ -73,8 +58,8 @@ export function StudioExportOutputSummary({
       className="studio-export-output-summary mt-2 min-w-0 rounded-xl bg-panel/65 px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
     >
       <h3 id={`${summaryId}-title`} className="sr-only">{exportMenuText("outputSummary")}</h3>
-      <dl id={`${summaryId}-values`} aria-live="polite" aria-atomic="true" className="grid min-w-0 gap-1.5 text-xs text-fg-2">
-        <div className="flex min-w-0 items-center gap-2">
+      <dl id={`${summaryId}-values`} aria-live="polite" aria-atomic="true" className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-fg-2">
+        <div className="flex w-full min-w-0 items-center gap-2">
           <dt className="sr-only">{exportMenuText("outputImage")}</dt>
           <dd className="m-0 flex min-w-0 items-center gap-2 break-words font-semibold tabular-nums text-fg">
             <svg data-studio-export-aspect="true" viewBox="0 0 40 40" width="32" height="32" className="shrink-0 text-accent" aria-hidden="true" focusable="false">
@@ -102,23 +87,49 @@ export function StudioExportOutputSummary({
       </dl>
       {largeImage ? (
         <p className="mt-2 text-xs leading-5 text-fg-2" data-studio-export-size-guidance="true">
-          <span className="sr-only">{bi("이미지 크기 안내", "Image size guidance")} · </span>{sizeGuidance}
+          <span className="sr-only">{bi("이미지 크기 안내", "Image size guidance")} · </span>{bi("큰 이미지예요. 제출처의 가로·세로 제한을 확인하세요.", "Large image. Check the destination's width and height limits.")}
         </p>
       ) : null}
       {appearance.background === "unsupported" && transparent ? (
         <p className="mt-2 text-xs leading-5 text-fg-2">{exportMenuText("jpgTransparentHint")}</p>
       ) : null}
-      <details className="mt-1 min-w-0" data-studio-export-output-details="true">
-        <summary className="min-h-11 cursor-pointer py-3 text-xs text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          {bi("출력 정보", "Output details")}
-        </summary>
-        {!largeImage ? <p className="text-xs leading-5 text-fg-2" data-studio-export-size-guidance="true"><span className="sr-only">{bi("이미지 크기 안내", "Image size guidance")} · </span>{sizeGuidance}</p> : null}
-        {quality !== undefined ? <p className="mt-1 text-xs leading-5 tabular-nums text-fg-2" data-studio-export-quality="true">{bi(`압축 품질 ${Math.round(quality * 100)}%`, `Compression quality ${Math.round(quality * 100)}%`)}</p> : null}
-        <p className="mt-1 text-xs leading-5 text-fg-2" data-studio-export-tile-plan="true">
-          <span className="font-semibold">{bi("로컬 타일·포맷 비교", "Local tile & format comparison")}</span><br />
-          {tileBandwidthGuidance}
-        </p>
-      </details>
     </section>
+  );
+}
+
+/** 파일 용량 비교·압축 품질처럼 받기 전에 꼭 보지 않아도 되는 출력 정보. `자세히` 안에 둔다. */
+export function StudioExportOutputDetails({ format, width, height, transparent, quality }: {
+  readonly format: ExportFormat;
+  readonly width: number;
+  readonly height: number;
+  readonly transparent: boolean;
+  /** JPG·WebP 압축 품질(0–1). PNG처럼 무손실이면 비운다. */
+  readonly quality?: number;
+}) {
+  const tilePlan = planStudioLocalTileExport({
+    width,
+    height,
+    transparent,
+    requestedFormat: format,
+  });
+  const compare = tilePlan.pngVsWebp;
+  const compareText = bi(compare.summaryKo,
+    `PNG about ${megabytes(compare.pngBytes)} vs WebP about ${megabytes(compare.webpLossyBytes)} (about ${Math.max(0, Math.round(compare.webpLossySavingsPercent))}% smaller · lossless WebP about ${megabytes(compare.webpLosslessBytes)})`);
+  const tileBandwidthGuidance = tilePlan.requiresChunkedExport
+    ? bi(`${tilePlan.tiles.length}개 로컬 타일 · 워커 ${tilePlan.workerConcurrency}개 · ${compareText}`, `${tilePlan.tiles.length} local tiles · ${tilePlan.workerConcurrency} workers · ${compareText}`)
+    : compareText;
+
+  return (
+    <details className="mt-1 min-w-0" data-studio-export-output-details="true">
+      <summary className="min-h-11 cursor-pointer py-3 text-xs text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+        {bi("출력 정보", "Output details")}
+      </summary>
+      {!isLargeImage(width, height) ? <p className="text-xs leading-5 text-fg-2" data-studio-export-size-guidance="true"><span className="sr-only">{bi("이미지 크기 안내", "Image size guidance")} · </span>{bi("선택한 이미지 크기예요.", "The image uses the selected dimensions.")}</p> : null}
+      {quality !== undefined ? <p className="mt-1 text-xs leading-5 tabular-nums text-fg-2" data-studio-export-quality="true">{bi(`압축 품질 ${Math.round(quality * 100)}%`, `Compression quality ${Math.round(quality * 100)}%`)}</p> : null}
+      <p className="mt-1 text-xs leading-5 text-fg-2" data-studio-export-tile-plan="true">
+        <span className="font-semibold">{bi("로컬 타일·포맷 비교", "Local tile & format comparison")}</span><br />
+        {tileBandwidthGuidance}
+      </p>
+    </details>
   );
 }

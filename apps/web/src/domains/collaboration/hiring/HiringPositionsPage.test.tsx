@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -25,6 +25,8 @@ function pending<T>() {
 function mount(postId?: string) { return render(<MemoryRouter><HiringPublicPositions postId={postId} /></MemoryRouter>); }
 beforeEach(() => { get.mockReset(); });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
+
+const roleTile = (name: string) => within(screen.getByRole("group", { name: "역할로 거르기" })).getByRole("button", { name });
 
 describe("public hiring search recovery and request identity", () => {
   it.each([{}, { items: null, next: null }, { items: [{ id: "broken" }], next: null }, { ...page("bad terms"), items: [{ ...page("bad terms").items[0], terms: { model: "invalid" } }] }])("contains malformed API data in the optional section instead of breaking its host", async (invalid) => {
@@ -62,7 +64,7 @@ describe("public hiring search recovery and request identity", () => {
   it("resets all conditions and returns to the first page", async () => {
     get.mockResolvedValue(page("공개 공고", "next")); mount();
     await screen.findByRole("heading", { name: "공개 공고" });
-    fireEvent.change(screen.getByRole("combobox", { name: "역할" }), { target: { value: "lineart" } });
+    fireEvent.click(roleTile("선화"));
     await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
     await screen.findByRole("heading", { name: "공개 공고" });
     fireEvent.click(screen.getByRole("button", { name: "다음 페이지" }));
@@ -70,12 +72,12 @@ describe("public hiring search recovery and request identity", () => {
     fireEvent.click(screen.getByRole("button", { name: "검색 조건 초기화" }));
     await screen.findByText("1페이지 · 이 페이지 1개 · 한 번에 최대 30개");
     expect(get.mock.calls.at(-1)?.[1]?.params).toEqual({});
-    expect((screen.getByRole("combobox", { name: "역할" }) as HTMLSelectElement).value).toBe("");
+    expect(roleTile("선화").getAttribute("aria-pressed")).toBe("false");
   });
   it("ignores late responses after filter changes even if transport ignores abort", async () => {
     const old = pending<HiringPositionPage>();
     get.mockReturnValueOnce(old.promise).mockResolvedValueOnce(page("선화 모집")); mount();
-    fireEvent.change(screen.getByRole("combobox", { name: "역할" }), { target: { value: "lineart" } });
+    fireEvent.click(roleTile("선화"));
     await screen.findByRole("heading", { name: "선화 모집" });
     expect(get.mock.calls[0][1]?.signal?.aborted).toBe(true);
     await act(async () => old.resolve(page("오래된 공고")));
@@ -110,12 +112,12 @@ describe("public hiring search recovery and request identity", () => {
   it("clears filters from the empty state instead of linking to the same address", async () => {
     get.mockResolvedValueOnce(page("공개 공고")).mockResolvedValueOnce({ items: [], next: null }).mockResolvedValue(page("공개 공고"));
     mount(); await screen.findByRole("heading", { name: "공개 공고" });
-    fireEvent.change(screen.getByRole("combobox", { name: "역할" }), { target: { value: "lineart" } });
+    fireEvent.click(roleTile("선화"));
     await screen.findByText("이 조건에 맞는 공개 모집 자리가 없어요.");
     fireEvent.click(screen.getByRole("button", { name: "조건 모두 풀고 다시 보기" }));
     await screen.findByRole("heading", { name: "공개 공고" });
     expect(get.mock.calls.at(-1)?.[1]?.params).toEqual({});
-    expect((screen.getByRole("combobox", { name: "역할" }) as HTMLSelectElement).value).toBe("");
+    expect(roleTile("선화").getAttribute("aria-pressed")).toBe("false");
   });
   it("explains an unavailable search with retry and a way back instead of a bare error", async () => {
     get.mockRejectedValueOnce(new Error("offline")).mockResolvedValue(page("복구된 공고"));

@@ -81,11 +81,11 @@ describe("TeamWorkspaceUsagePage scope deep-link & CSV export", () => {
       </MemoryRouter>,
     );
 
-    const availableBtn = await screen.findByRole("button", { name: "여유 있음" });
-    expect(availableBtn.getAttribute("aria-pressed")).toBe("true");
+    const filter = await screen.findByRole("button", { name: /사용량 상태 필터$/u });
+    expect(filter.textContent).toBe("여유 있음");
 
-    const exportBtn = screen.getByRole("button", { name: "사용량·한도 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    const exportBtn = screen.getByRole("menuitem", { name: "사용량·한도 CSV" });
     fireEvent.click(exportBtn);
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);

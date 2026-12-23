@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   CalendarDays,
-  Check,
   Download,
   Gift,
   Headphones,
@@ -20,9 +19,11 @@ import {
   resolveAtelierHorizonHeroLocale,
 } from "@/shared/audio/atelier-horizon-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { copyText } from "@/shared/lib/copy-text";
+import { toast } from "@/shared/lib/toast-store";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { FanCafePanel } from "@/domains/community/public/fan-cafe-panel";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
@@ -79,6 +80,8 @@ const OFFICIAL_EMPTY = {
  * /events — 소개·영상 페이지(.mk-page)와 같은 히어로 문법(눈썹 → 제목 → 리드 → 행동)을 쓴다.
  * 공식 이벤트 카드와 커뮤니티 게시판은 기존 구성요소를 그대로 재사용한다.
  */
+const EVENTS_SEEN_AT_ONCE = 4;
+
 export function EventsHubPage() {
   const text = useMarketingEventText();
   const t = useT();
@@ -86,7 +89,8 @@ export function EventsHubPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const statusFilter = parseEventsStatusFilterParam(searchParams.get("status"));
   const searchQuery = (searchParams.get("q") ?? "").trim();
-  const [copiedLink, setCopiedLink] = useState(false);
+  // 행사가 몇 개뿐이면 한눈에 다 보인다. 거르기 도구는 목록이 길어지거나 조건이 걸린 주소로 들어왔을 때만 꺼낸다.
+  const showsFilters = MARKETING_EVENTS.length > EVENTS_SEEN_AT_ONCE || statusFilter !== "all" || searchQuery !== "";
   const [showAudioGuide, setShowAudioGuide] = useState(false);
   const language = useI18n((state) => state.lang);
   const isKo = normalizeLocaleCode(language) === "ko";
@@ -141,10 +145,9 @@ export function EventsHubPage() {
       if (!(await copyText(
         `${window.location.origin}${location.pathname}${location.search}${location.hash}`,
       ))) throw new Error("copy failed");
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 1800);
+      toast(text({ ko: "주소 복사됨", en: "Link copied" }), { tone: "success" });
     } catch {
-      setCopiedLink(false);
+      toast(text({ ko: "복사하지 못했어요", en: "Could not copy" }), { tone: "error" });
     }
   }
 
@@ -161,7 +164,11 @@ export function EventsHubPage() {
           title={text({ ko: "이벤트", en: "Events" })}
           titleId="events-hub-title"
           action={{ label: text({ ko: "참여", en: "Join" }), to: featuredHref, icon: ArrowRight }}
-          more={[{ label: t("page.events.hero.secondary"), to: "/community/events", icon: MessagesSquare }] satisfies MoreItem[]}
+          more={[
+            { label: t("page.events.hero.secondary"), to: "/community/events", icon: MessagesSquare },
+            { label: text({ ko: "이벤트 주소 복사", en: "Copy events link" }), icon: Link2, onSelect: () => void handleCopyEventsLink() },
+            { label: text({ ko: "공식 일정 CSV", en: "Export schedule CSV" }), icon: Download, disabled: visibleEvents.length === 0, onSelect: handleExportEventsCsv },
+          ] satisfies MoreItem[]}
           moreLabel={text({ ko: "더보기", en: "More" })}
         />
         {featured ? (
@@ -169,7 +176,6 @@ export function EventsHubPage() {
             <EventArtwork event={featured} priority />
             <span className="events-hub__featured-copy">
               <span className="mk-badge"><Gift size={13} aria-hidden="true" />{t(EVENT_STATUS_I18N_KEY[resolveMarketingEventStatus(featured)])}</span>
-              <small>{text(featured.eyebrow)}</small>
               <strong>{text(featured.title)}</strong>
               <span className="events-hub__featured-cta">{t("page.events.card.view")}<ArrowRight size={15} aria-hidden="true" /></span>
             </span>
@@ -248,65 +254,43 @@ export function EventsHubPage() {
       <section className="mk-shell events-hub__section" aria-labelledby="events-board-title">
         <div className="events-hub__board-head flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="mk-eyebrow">EVENTS</p>
             <h2 id="events-board-title" className="mk-h2">{t("page.events.board.title")}</h2>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="events-hub-copy-link"
-              onClick={() => void handleCopyEventsLink()}
-              className="mk-button min-h-11"
-            >
-              {copiedLink ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}
-              {copiedLink
-                ? text({ ko: "주소 복사됨", en: "Link copied" })
-                : text({ ko: "이벤트 주소 복사", en: "Copy events link" })}
-            </button>
-            <button
-              type="button"
-              data-testid="events-hub-export-csv"
-              disabled={visibleEvents.length === 0}
-              onClick={handleExportEventsCsv}
-              className="mk-button min-h-11"
-            >
-              <Download size={15} aria-hidden="true" />
-              {text({ ko: "공식 일정 CSV", en: "Export schedule CSV" })}
-            </button>
-          </div>
         </div>
-        <PeerBenchmarkVisualBriefHud
-          locale={isKo ? "ko" : "en"}
-          testId="events-hub-visual-hud"
-          buttonTestId="events-hub-audio-btn"
-          className="mt-4"
-          title={
-            text({
-              ko: `공식 이벤트 현황 · ${visibleEvents.length}/${MARKETING_EVENTS.length}건 표시`,
-              en: `Official events · ${visibleEvents.length}/${MARKETING_EVENTS.length} shown`,
-            })
-          }
-          segments={[
-            {
-              id: "active",
-              label: text({ ko: "진행 중", en: "Active" }),
-              count: MARKETING_EVENTS.filter((e) => resolveMarketingEventStatus(e) === "active").length,
-              tone: "good",
-            },
-            {
-              id: "upcoming",
-              label: text({ ko: "예정", en: "Upcoming" }),
-              count: MARKETING_EVENTS.filter((e) => resolveMarketingEventStatus(e) === "upcoming").length,
-              tone: "accent",
-            },
-            {
-              id: "ended",
-              label: text({ ko: "종료", en: "Ended" }),
-              count: MARKETING_EVENTS.filter((e) => resolveMarketingEventStatus(e) === "ended").length,
-              tone: "muted",
-            },
-          ]}
-        />
+        <PageExtra>
+          <PeerBenchmarkVisualBriefHud
+            locale={isKo ? "ko" : "en"}
+            testId="events-hub-visual-hud"
+            buttonTestId="events-hub-audio-btn"
+            className="mt-4"
+            title={
+              text({
+                ko: `공식 이벤트 현황 · ${visibleEvents.length}/${MARKETING_EVENTS.length}건 표시`,
+                en: `Official events · ${visibleEvents.length}/${MARKETING_EVENTS.length} shown`,
+              })
+            }
+            segments={[
+              {
+                id: "active",
+                label: text({ ko: "진행 중", en: "Active" }),
+                count: MARKETING_EVENTS.filter((e) => resolveMarketingEventStatus(e) === "active").length,
+                tone: "good",
+              },
+              {
+                id: "upcoming",
+                label: text({ ko: "예정", en: "Upcoming" }),
+                count: MARKETING_EVENTS.filter((e) => resolveMarketingEventStatus(e) === "upcoming").length,
+                tone: "accent",
+              },
+              {
+                id: "ended",
+                label: text({ ko: "종료", en: "Ended" }),
+                count: MARKETING_EVENTS.filter((e) => resolveMarketingEventStatus(e) === "ended").length,
+                tone: "muted",
+              },
+            ]}
+          />
+        </PageExtra>
 
         <IntroTabs
           tabs={tabs}
@@ -321,51 +305,53 @@ export function EventsHubPage() {
         >
           {(id) => id === "official" ? (
             <>
-              <div
-                data-testid="events-hub-filter-bar"
-                className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3"
-              >
+              {showsFilters ? (
                 <div
-                  role="group"
-                  aria-label={text({ ko: "이벤트 상태 필터", en: "Event status filter" })}
-                  className="flex flex-wrap items-center gap-1.5"
+                  data-testid="events-hub-filter-bar"
+                  className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card p-3"
                 >
-                  {statusOptions.map((option) => {
-                    const active = statusFilter === option.id;
-                    return (
-                      <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={active}
-                        data-testid={`events-hub-status-${option.id}`}
-                        onClick={() => updateStatusFilter(option.id)}
-                        className={cn(
-                          "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
-                          active
-                            ? "border-accent bg-accent text-on-accent"
-                            : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
-                        )}
-                      >
-                        {option.label}
-                      </button>
-                    );
-                  })}
+                  <div
+                    role="group"
+                    aria-label={text({ ko: "이벤트 상태 필터", en: "Event status filter" })}
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    {statusOptions.map((option) => {
+                      const active = statusFilter === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={active}
+                          data-testid={`events-hub-status-${option.id}`}
+                          onClick={() => updateStatusFilter(option.id)}
+                          className={cn(
+                            "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+                            active
+                              ? "border-accent bg-accent text-on-accent"
+                              : "border-line bg-panel text-fg-2 hover:border-line-strong hover:text-fg",
+                          )}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="sr-only" htmlFor="events-hub-search">
+                      {text({ ko: "공식 이벤트 검색", en: "Search official events" })}
+                    </label>
+                    <input
+                      id="events-hub-search"
+                      type="search"
+                      data-testid="events-hub-search-input"
+                      value={searchQuery}
+                      onChange={(event) => updateSearchQuery(event.target.value)}
+                      placeholder={text({ ko: "이벤트 제목·혜택 검색", en: "Search events" })}
+                      className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+                    />
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <label className="sr-only" htmlFor="events-hub-search">
-                    {text({ ko: "공식 이벤트 검색", en: "Search official events" })}
-                  </label>
-                  <input
-                    id="events-hub-search"
-                    type="search"
-                    data-testid="events-hub-search-input"
-                    value={searchQuery}
-                    onChange={(event) => updateSearchQuery(event.target.value)}
-                    placeholder={text({ ko: "이벤트 제목·혜택 검색", en: "Search events" })}
-                    className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                  />
-                </div>
-              </div>
+              ) : null}
               {visibleEvents.length > 0 ? (
                 <div id="board" className="events-hub__cards">
                   {visibleEvents.map((event) => <EventCard key={event.id} event={event} />)}
@@ -412,11 +398,9 @@ export function EventsHubPage() {
               initialKind="event"
               compact
               emptyGuide={{
-                icon: CalendarDays,
+                scene: "bell",
                 title: t("page.events.empty.title"),
-                description: t("page.events.empty.body"),
                 primary: { href: "#fan-cafe-composer", label: t("page.events.empty.primary") },
-                secondary: { href: "/community/events", label: t("page.events.empty.secondary") },
               }}
             />
           )}

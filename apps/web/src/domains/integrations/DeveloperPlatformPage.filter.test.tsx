@@ -65,7 +65,8 @@ describe("DeveloperPlatformPage URL contract search, cURL copy & CSV export", ()
     expect(screen.getByText("episode.published")).toBeTruthy();
     expect(screen.queryByText("project:write")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("developer-copy-curl"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "cURL 명령 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/api/integrations/developer-manifest");
 

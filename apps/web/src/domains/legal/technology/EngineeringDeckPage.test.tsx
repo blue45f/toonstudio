@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { openMoreItem } from "./engineering-page-test-helpers";
 import { EngineeringDeckPage } from "./EngineeringDeckPage";
 import { SEMINAR_LESSONS } from "./engineering-seminar-curriculum";
 import { TALK_SLIDES } from "./engineering-talk-deck";
@@ -42,6 +43,13 @@ function pageSelect(): HTMLSelectElement {
 
 function key(value: string, init: KeyboardEventInit = {}) {
   fireEvent.keyDown(document, { key: value, ...init });
+}
+
+/** 발표자 노트는 접힌 채로 시작한다. */
+function openSpeakerNotes(): void {
+  const button = screen.getByRole("button", { name: /^(발표자 노트|Speaker notes)$/u });
+  expect(button.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(button);
 }
 
 describe("발표 모드 기본 화면", () => {
@@ -99,7 +107,7 @@ describe("발표 모드 기본 화면", () => {
 
   it("트랙을 바꾸면 첫 슬라이드부터 해당 트랙을 보여주고 발표 준비실은 세미나 트랙에만 둔다", () => {
     renderDeck();
-    expect(screen.getByRole("heading", { name: /리허설에 필요한 세 가지|Three things to rehearse/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /발표 준비|Speaker prep/u })).toBeTruthy();
 
     const trackGroup = screen.getByRole("group", { name: /발표 트랙|Presentation track/u });
     const lecture = within(trackGroup).getByRole("button", { name: /심화 강의|Deep lecture/u });
@@ -108,11 +116,12 @@ describe("발표 모드 기본 화면", () => {
     expect(pageSelect().options).toHaveLength(SEMINAR_LESSONS.length);
     expect(stageSlideId()).toBe(SEMINAR_LESSONS[0]?.id);
     expect(window.location.search).toBe("?track=lecture");
-    expect(screen.queryByRole("heading", { name: /리허설에 필요한 세 가지|Three things to rehearse/u })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /발표 준비|Speaker prep/u })).toBeNull();
   });
 
   it("발표자 패널은 노트·구간 예산·다음 슬라이드를 보여주고 타이머를 조작한다", () => {
     renderDeck("/about/technology/deck?track=talk#slide-3");
+    openSpeakerNotes();
     const panel = screen.getByRole("region", { name: /발표자 도구|Presenter tools/u });
     const firstNoteLine = TALK_SLIDES[2]?.notes.ko.split("\n")[0] ?? "";
     expect(panel.textContent).toContain(firstNoteLine);
@@ -208,7 +217,7 @@ describe("발표 보조 도구", () => {
     });
 
     renderDeck();
-    fireEvent.click(screen.getByRole("button", { name: /오프라인 발표본|Offline deck/u }));
+    fireEvent.click(openMoreItem(/오프라인 발표본|Offline deck/u));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(click).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/오프라인 발표본을 만들었습니다|Offline deck created/u)).toBeTruthy();
@@ -217,7 +226,7 @@ describe("발표 보조 도구", () => {
   it("팝업이 막히면 발표자 창을 열 수 없다고 알려 준다", () => {
     vi.spyOn(window, "open").mockReturnValue(null);
     renderDeck("/about/technology/deck?track=talk#slide-4");
-    fireEvent.click(screen.getByRole("button", { name: /발표자 창 열기|Open presenter window/u }));
+    fireEvent.click(openMoreItem(/발표자 창 열기|Open presenter window/u));
     expect(window.open).toHaveBeenCalledWith(
       "/about/technology/deck?track=talk&view=presenter#slide-4",
       "toonstudio-deck-presenter",

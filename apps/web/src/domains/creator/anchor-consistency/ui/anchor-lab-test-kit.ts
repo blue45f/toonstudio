@@ -4,7 +4,7 @@
  * 화면 문구는 사전(public/i18n/app/anchorLab/ko.json)에서 읽어 와 시험이 문구를 중복해서 들고 있지 않게 한다. 디코더는 가짜 PNG
  * 헤더 바이트의 한 바이트로 합성 그림(anchor-synthetic-raster)을 골라 돌려준다.
  */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, vi } from "vitest";
@@ -114,6 +114,12 @@ export function anchorFiles(anchorId = "hero-01", baseSeed = 1): File[] {
 export async function fillIdentity(anchorId = "hero-01", characterId = "char-7"): Promise<void> {
   fireEvent.change(screen.getByLabelText(tk("identity.anchorId.label")), { target: { value: anchorId } });
   fireEvent.change(screen.getByLabelText(tk("identity.characterId.label")), { target: { value: characterId } });
+}
+
+/** 순서 이름표를 열어 그 단계로 간다. */
+export function openStep(name: "그림 넣기" | "비교하기" | "내려받기"): void {
+  fireEvent.keyDown(screen.getByRole("button", { name: /, 비교 순서$/u }), { key: "Enter" });
+  fireEvent.click(within(screen.getByRole("menu")).getByText(name));
 }
 
 export function confirmRights(): void {

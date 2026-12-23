@@ -55,6 +55,7 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
           strokeWidth={20}
           brushOpacity={0.5}
           currentColor="#112233"
+          viewScale={0.5}
           canvasHostRef={hostRef}
           onStrokeWidthChange={onStrokeWidthChange}
           onOpacityChange={onOpacityChange}
@@ -73,6 +74,8 @@ describe("StudioEdgeQuickSlidersAndHoldEyedropper (AC-002 T1 · T4 · T5 · T12)
     fireEvent.pointerMove(bar, { pointerId: 1, clientX: 21, clientY: 130 }); // upward -> thicker
     // 끄는 동안 종이 가운데에 실제 굵기 점이 비친다.
     expect(document.querySelector('[data-studio-edge-live-preview="brush-size"]')).not.toBeNull();
+    // 화면 배율 50%면 20px 붓은 화면에 10px로 찍힌다.
+    expect(document.querySelector<HTMLElement>('[data-studio-edge-live-preview="brush-size"] > span')?.style.width).toBe("10px");
     fireEvent.pointerUp(bar, { pointerId: 1, clientX: 21, clientY: 130 });
     expect(document.querySelector("[data-studio-edge-live-preview]")).toBeNull();
     expect(onStrokeWidthChange.mock.calls.at(-1)?.[0]).toBeGreaterThan(20);

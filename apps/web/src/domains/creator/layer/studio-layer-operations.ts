@@ -33,6 +33,8 @@ import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-sh
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
 import { applyStudioLayerClipDrop } from "./studio-layer-drag";
+import { changeStudioLayerGroup } from "./studio-layer-group-change";
+import { withStudioCompositePath } from "./studio-composite-folders";
 import { createStudioLayerMergeSources } from "./studio-layer-merge-source";
 import { setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import {
@@ -448,7 +450,7 @@ export function createStudioLayerOperations(
       }
       // Mixed vector/raster or bake unavailable — non-destructive group merge (single undo).
       if (!markStudioDocumentChanged()) return;
-      const group = createLayerGroup(uid(), plan.resultName);
+      const group = withStudioCompositePath(createLayerGroup(uid(), plan.resultName), plan.compositePath);
       updateActivePage({
         groups: [...groups, group],
         elements: groupItems(elements, [...plan.removeIds], group.id) as El[],
@@ -643,27 +645,12 @@ export function createStudioLayerOperations(
       case "rename-item":
         patchLayerItems([action.id], () => ({ name: action.name.trim().slice(0, 160) }));
         return;
-      case "rename-group": {
+      case "rename-group":
+      case "set-group-flag":
+      case "set-group-composite": {
         if (masterEditMode) return;
-        const name = action.name.trim().slice(0, 160);
-        const current = groups.find((group) => group.id === action.groupId);
-        if (!name || !current || current.name === name) return;
-        updateActivePage({
-          groups: groups.map((group) =>
-            group.id === action.groupId ? { ...group, name } : group
-          ),
-        });
-        return;
-      }
-      case "set-group-flag": {
-        if (masterEditMode) return;
-        const current = groups.find((group) => group.id === action.groupId);
-        if (!current || current[action.flag] === action.value) return;
-        updateActivePage({
-          groups: groups.map((group) =>
-            group.id === action.groupId ? { ...group, [action.flag]: action.value } : group
-          ),
-        });
+        const next = changeStudioLayerGroup(groups, action, uid);
+        if (next !== groups) updateActivePage({ groups: next });
         return;
       }
       case "set-items-hidden":

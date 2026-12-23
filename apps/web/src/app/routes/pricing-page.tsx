@@ -204,7 +204,7 @@ export function PricingPage() {
   return (
     <Container size="wide" className="pricing-scene py-3 sm:py-6">
       <SceneHead
-        scene="weigh"
+        scene="threeboats"
         size="strip"
         title={t(COPY.eyebrow)}
         action={{ label: t(COPY.startShort), icon: Plus, to: "/create" }}

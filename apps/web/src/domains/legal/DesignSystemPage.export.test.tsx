@@ -32,8 +32,10 @@ describe("DesignSystemPage CSV & routerless URL sync", () => {
 
     expect(screen.getByText("--color-canvas")).toBeTruthy();
     expect(screen.queryByText("--color-panel")).toBeNull();
-    expect(screen.getByTestId("design-copy-link").className).toContain("min-h-11");
-    expect(screen.getByTestId("design-export-csv").className).toContain("min-h-11");
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    expect(screen.getByRole("menuitem", { name: "토큰 주소 복사" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "OKLCH 토큰 CSV" })).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
 
     fireEvent.change(screen.getByTestId("design-token-search"), { target: { value: "" } });
     expect(screen.getByText("--color-panel")).toBeTruthy();

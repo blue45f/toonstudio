@@ -6,6 +6,8 @@
  * - 코드베이스 근거 경로와 공개 스펙 편집 지수(0~5)의 경계를 엄격히 구분한다.
  */
 
+import type { SceneId } from "@/shared/components/scene/scene-media";
+
 export type DomainBenchmarkLocale = "ko" | "en";
 
 export interface DomainBilingualText {
@@ -25,7 +27,8 @@ export type DomainPeerId =
   | "publish-benchmarks"
   | "runtime-benchmarks"
   | "monetization-benchmarks"
-  | "automation-benchmarks";
+  | "automation-benchmarks"
+  | "3d-benchmarks";
 
 export type ExtendedMetricStatus = "measured" | "contract" | "target";
 
@@ -57,6 +60,8 @@ export interface DomainServiceProfile {
   readonly platform: DomainBilingualText;
   readonly officialUrl: string;
   readonly scores: Readonly<Record<string, DomainPeerScore>>;
+  /** 점수마다 붙는 한 줄 근거. 점수표에서만 보인다. */
+  readonly scoreNotes?: Readonly<Record<string, DomainBilingualText>>;
 }
 
 export interface DomainComparePreset {
@@ -70,7 +75,7 @@ export interface DomainSelfPositionPoint {
   readonly id: string;
   readonly maturity: "current" | "target";
   readonly title: DomainBilingualText;
-  readonly detail: DomainBilingualText;
+  readonly detail?: DomainBilingualText;
 }
 
 export interface DomainInternalizationInsight {
@@ -78,7 +83,27 @@ export interface DomainInternalizationInsight {
   readonly sourceService: string;
   readonly title: DomainBilingualText;
   readonly takeaway: DomainBilingualText;
+  /** 지금 된 것과 앞으로 할 것. */
+  readonly progress?: readonly DomainBilingualText[];
   readonly evidencePaths: readonly string[];
+}
+
+export interface DomainPositionFigure {
+  readonly src: string;
+  readonly alt: DomainBilingualText;
+  readonly caption: DomainBilingualText;
+}
+
+export interface DomainPositionNote {
+  readonly title: DomainBilingualText;
+  readonly body: DomainBilingualText;
+  readonly evidencePaths: readonly string[];
+}
+
+export interface DomainRelatedLink {
+  readonly id: string;
+  readonly href: string;
+  readonly label: DomainBilingualText;
 }
 
 export interface DomainBenchmarkDataset {
@@ -86,7 +111,6 @@ export interface DomainBenchmarkDataset {
   readonly path: string;
   readonly routeSlug: string;
   readonly testIdPrefix: string;
-  readonly eyebrow: DomainBilingualText;
   readonly title: DomainBilingualText;
   readonly subtitle: DomainBilingualText;
   readonly honestyBannerTitle: DomainBilingualText;
@@ -97,11 +121,13 @@ export interface DomainBenchmarkDataset {
   readonly services: readonly DomainServiceProfile[];
   readonly presets: readonly DomainComparePreset[];
   readonly defaultPresetId: string;
-  readonly selfPositionHeading: DomainBilingualText;
   readonly selfPositionIntro: DomainBilingualText;
   readonly selfPositionPoints: readonly DomainSelfPositionPoint[];
-  readonly insightsHeading: DomainBilingualText;
   readonly insights: readonly DomainInternalizationInsight[];
+  readonly figures?: readonly DomainPositionFigure[];
+  readonly positionNote?: DomainPositionNote;
+  /** 더보기에 두는 이웃 화면. */
+  readonly relatedLinks?: readonly DomainRelatedLink[];
 }
 
 export interface ExtendedEngineMetricItem {
@@ -120,8 +146,9 @@ export interface ExtendedEngineMetricItem {
 export interface DomainBenchmarkNavItem {
   readonly id: string;
   readonly slug: string;
+  /** 쪽 제목이자 이웃 화면 이름표. */
   readonly label: DomainBilingualText;
-  readonly badge: DomainBilingualText;
+  readonly scene: SceneId;
 }
 
 export interface DomainSlotStyle {
@@ -136,78 +163,18 @@ export const DOMAIN_MAX_COMPARE_SLOTS = 4;
 export const DOMAIN_BENCHMARK_ROUTE_BASE = "/about/technology";
 
 export const DOMAIN_BENCHMARK_NAV_ITEMS: readonly DomainBenchmarkNavItem[] = [
-  {
-    id: "hub",
-    slug: "benchmarks",
-    label: { ko: "벤치마크 허브", en: "Benchmarks Hub" },
-    badge: { ko: "종합", en: "Hub" },
-  },
-  {
-    id: "3d",
-    slug: "3d-benchmarks",
-    label: { ko: "3D 보조", en: "3D Assist" },
-    badge: { ko: "19종", en: "19 Peers" },
-  },
-  {
-    id: "ai",
-    slug: "ai-benchmarks",
-    label: { ko: "AI 보조·생성", en: "AI Assist" },
-    badge: { ko: "8종", en: "8 Peers" },
-  },
-  {
-    id: "story",
-    slug: "story-benchmarks",
-    label: { ko: "스토리·콘티", en: "Story & Lore" },
-    badge: { ko: "9종", en: "9 Peers" },
-  },
-  {
-    id: "lettering",
-    slug: "lettering-benchmarks",
-    label: { ko: "식자·SFX", en: "Lettering & SFX" },
-    badge: { ko: "8종", en: "8 Peers" },
-  },
-  {
-    id: "collab",
-    slug: "collab-benchmarks",
-    label: { ko: "협업·리뷰", en: "Collab & Review" },
-    badge: { ko: "6종", en: "6 Peers" },
-  },
-  {
-    id: "publish",
-    slug: "publish-benchmarks",
-    label: { ko: "출판·권리 검수", en: "Publish & Rights" },
-    badge: { ko: "7종", en: "7 Peers" },
-  },
-  {
-    id: "runtime",
-    slug: "runtime-benchmarks",
-    label: { ko: "성능·로컬 GPU", en: "Runtime & GPU" },
-    badge: { ko: "8종", en: "8 Peers" },
-  },
-  {
-    id: "market",
-    slug: "market-benchmarks",
-    label: { ko: "소재 마켓", en: "Asset Markets" },
-    badge: { ko: "8종", en: "8 Peers" },
-  },
-  {
-    id: "monetization",
-    slug: "monetization-benchmarks",
-    label: { ko: "수익화·IP", en: "Monetization & IP" },
-    badge: { ko: "8종", en: "8 Peers" },
-  },
-  {
-    id: "automation",
-    slug: "automation-benchmarks",
-    label: { ko: "제작자 자동화", en: "Creator Automation" },
-    badge: { ko: "7종", en: "7 Peers" },
-  },
-  {
-    id: "virtual-office",
-    slug: "virtual-office-benchmarks",
-    label: { ko: "가상 오피스", en: "Virtual Offices" },
-    badge: { ko: "6종", en: "6 Peers" },
-  },
+  { id: "hub", slug: "benchmarks", label: { ko: "비교", en: "Compare" }, scene: "paperboats" },
+  { id: "3d", slug: "3d-benchmarks", label: { ko: "3D", en: "3D" }, scene: "model" },
+  { id: "ai", slug: "ai-benchmarks", label: { ko: "AI", en: "AI" }, scene: "robotrace" },
+  { id: "story", slug: "story-benchmarks", label: { ko: "스토리", en: "Story" }, scene: "puppets" },
+  { id: "lettering", slug: "lettering-benchmarks", label: { ko: "식자", en: "Lettering" }, scene: "types" },
+  { id: "collab", slug: "collab-benchmarks", label: { ko: "협업", en: "Teamwork" }, scene: "together" },
+  { id: "publish", slug: "publish-benchmarks", label: { ko: "출고", en: "Delivery" }, scene: "post" },
+  { id: "runtime", slug: "runtime-benchmarks", label: { ko: "성능", en: "Speed" }, scene: "dial" },
+  { id: "market", slug: "market-benchmarks", label: { ko: "마켓", en: "Markets" }, scene: "stall" },
+  { id: "monetization", slug: "monetization-benchmarks", label: { ko: "수익", en: "Income" }, scene: "jars" },
+  { id: "automation", slug: "automation-benchmarks", label: { ko: "자동화", en: "Automation" }, scene: "press" },
+  { id: "virtual-office", slug: "virtual-office-benchmarks", label: { ko: "가상 작업실", en: "Virtual studio" }, scene: "cafe" },
 ];
 
 export const DOMAIN_SLOT_STYLES: readonly DomainSlotStyle[] = [
@@ -311,7 +278,9 @@ export function filterDomainServices(
     if (!normalized) return true;
     const haystack = [
       service.name,
+      service.nameEn ?? "",
       service.shortName,
+      service.officialUrl,
       service.roleBadge.ko,
       service.roleBadge.en,
       service.summary.ko,
@@ -327,4 +296,25 @@ export function filterDomainServices(
       .toLowerCase();
     return haystack.includes(normalized);
   });
+}
+
+export interface DomainSelectionOutcome {
+  readonly nextIds: readonly string[];
+  readonly event: "added" | "removed" | "min-locked";
+  /** 자리가 다 차서 대신 빠진 서비스. */
+  readonly replacedId?: string;
+}
+
+/** 누르면 넣고 다시 누르면 뺀다. 자리가 다 차면 가장 먼저 고른 것과 바꾼다. */
+export function toggleDomainSelection(currentIds: readonly string[], targetId: string): DomainSelectionOutcome {
+  if (currentIds.includes(targetId)) {
+    return currentIds.length <= DOMAIN_MIN_COMPARE_SLOTS
+      ? { nextIds: currentIds, event: "min-locked" }
+      : { nextIds: currentIds.filter((id) => id !== targetId), event: "removed" };
+  }
+  const [oldest, ...rest] = currentIds;
+  if (currentIds.length >= DOMAIN_MAX_COMPARE_SLOTS && oldest) {
+    return { nextIds: [...rest, targetId], event: "added", replacedId: oldest };
+  }
+  return { nextIds: [...currentIds, targetId], event: "added" };
 }

@@ -6,18 +6,20 @@ import {
   ArrowRight,
   CalendarClock,
   Coins,
+  Compass,
   FileSpreadsheet,
   History,
   Info,
+  LogIn,
   Search,
   ShoppingBag,
-  Compass,
   Wallet,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
@@ -34,10 +36,7 @@ import {
   summarizeAssetPoints,
   type AssetPointEventKind,
 } from "./asset-points-ledger";
-import {
-  buildAssetPointsLedgerCsv,
-  formatAssetPointEventLabel,
-} from "./asset-points-ledger-csv";
+import { buildAssetPointsLedgerCsv, formatAssetPointEventLabel } from "./asset-points-ledger-csv";
 import { useAssetPointsStore, useCurrentOwnerAssetPointEvents } from "./asset-points-store";
 import { awardDailyLoginBonus } from "./asset-points-triggers";
 import { WalletPointsFlowVisualHud } from "./WalletPointsFlowVisualHud";
@@ -141,9 +140,11 @@ export function AssetPointsWalletPage() {
   if (!userId) {
     const liveRules = Object.values(ASSET_POINT_EARN_RULES).filter((rule) => rule.status === "live");
     return (
-      <Container size="prose" className="py-10 sm:py-16">
+      <Container size="wide" className="py-4 sm:py-6">
         <div data-own-control-size="" className="space-y-5 [word-break:keep-all]">
-          <SceneHead scene="shells" size="strip" title={t("조개", "Shells")} titleId="points-title" />
+          <SceneHead scene="chest" size="strip" title={t("조개", "Shells")} titleId="points-title"
+            action={{ label: t("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "asset-points-wallet", mode: "login" }) }} />
+          <StatePicture className="mt-8" art="key" title={t("로그인하면 모은 조개가 보여요", "Sign in to see your shells")} />
           <AtelierPageVisualHero
             imageSrc="/brand/atelier-page-heroes/hero-asset-points.webp"
             imageAlt={t("따뜻한 조개 토큰과 브러시 소재가 놓인 아틀리에 지갑 일러스트", "Illustration of an atelier wallet desk with shell tokens and brush assets")}
@@ -154,17 +155,6 @@ export function AssetPointsWalletPage() {
               { label: t("유효기간", "Validity"), value: t("365일", "365d") },
               { label: t("적립 경로", "Earn rules"), value: `${liveRules.length}${t("종", "")}` },
             ]}
-            actions={
-              <button
-                type="button"
-                onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "asset-points-wallet", mode: "login" })}
-                className={buttonClass({
-                  className: "min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                })}
-              >
-                {t("로그인하기", "Sign in")}
-              </button>
-            }
             disclosureLabel={t("포인트로 할 수 있는 일", "What points do")}
             disclosureCount={3}
           >
@@ -214,9 +204,9 @@ export function AssetPointsWalletPage() {
   }
 
   return (
-    <Container className="py-8 sm:py-14">
+    <Container size="wide" className="py-4 sm:py-6">
       <div data-own-control-size="" className="[word-break:keep-all]">
-        <SceneHead scene="shells" size="strip" title={t("조개", "Shells")} titleId="points-title"
+        <SceneHead scene="scales" size="strip" title={t("조개", "Shells")} titleId="points-title"
           action={{ label: t("모으기", "Earn"), icon: Compass, to: "/studio" }} />
 
         <div className="mt-5">

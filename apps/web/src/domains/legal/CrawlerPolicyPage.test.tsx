@@ -10,20 +10,21 @@ vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() })
 afterEach(cleanup);
 
 describe("CrawlerPolicyPage 읽기 도구", () => {
-  it("목차의 모든 앵커가 실제 섹션으로 연결된다", () => {
-    render(
+  it("접힌 조항 제목 일곱 줄이 목차가 되고, 주소로 열면 그 조항이 펼쳐진다", () => {
+    window.location.hash = "#crawler-section-never";
+    const { container } = render(
       <MemoryRouter>
         <CrawlerPolicyPage />
       </MemoryRouter>,
     );
 
-    const nav = screen.getByRole("navigation", { name: /문서 목차|Document outline/u });
-    const hrefs = within(nav).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs.length).toBeGreaterThanOrEqual(6);
-    for (const href of hrefs) {
-      expect(href?.startsWith("#")).toBe(true);
-      expect(document.getElementById(href?.slice(1) ?? "")).toBeTruthy();
+    const clauses = Array.from(container.querySelectorAll<HTMLElement>("section[id^='crawler-section-']"));
+    expect(clauses).toHaveLength(7);
+    for (const clause of clauses) {
+      expect(clause.querySelector("summary h2")?.textContent).toBeTruthy();
+      expect(clause.querySelector("details")?.open).toBe(clause.id === "crawler-section-never");
     }
+    window.location.hash = "";
   });
 
   it("각 섹션 제목에 그 섹션으로 연결되는 앵커 링크가 있다", () => {
@@ -34,7 +35,7 @@ describe("CrawlerPolicyPage 읽기 도구", () => {
     );
 
     const anchorLinks = screen.getAllByRole("link", { name: /섹션 링크|Link to section/u });
-    expect(anchorLinks.length).toBeGreaterThanOrEqual(6);
+    expect(anchorLinks.length).toBe(7);
     for (const link of anchorLinks) {
       const href = link.getAttribute("href");
       expect(document.getElementById(href?.slice(1) ?? "")).toBeTruthy();

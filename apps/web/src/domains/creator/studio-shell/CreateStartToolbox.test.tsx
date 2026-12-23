@@ -65,8 +65,8 @@ describe("CreateStartToolbox", () => {
     expect(within(row).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["형식 고르기", "/studio/new"], ["템플릿", "/studio/templates"], ["가져오기", "/studio/import"],
     ]);
-    // ⋯의 이름은 '다른 도구로 시작'이다. 접힌 동안 안쪽 바로가기는 그리지 않는다.
-    expect(disclosure("create-start-toolbox").querySelector(":scope > summary")?.getAttribute("aria-label")).toBe("다른 도구로 시작");
+    // ⋯의 이름은 '다른 도구'다. 접힌 동안 안쪽 바로가기는 그리지 않는다.
+    expect(disclosure("create-start-toolbox").querySelector(":scope > summary")?.textContent).toBe("다른 도구");
     expect(screen.queryByRole("navigation")).toBeNull();
     expect(screen.queryByTestId("create-atelier-disclosure")).toBeNull();
     expect(screen.queryByLabelText("가이드 메모")).toBeNull();

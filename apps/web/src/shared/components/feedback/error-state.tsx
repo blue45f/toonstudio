@@ -1,4 +1,5 @@
 import { RefreshCw } from "lucide-react";
+import { useState } from "react";
 
 import { LAYOUT_UI_TYPE } from "@/shared/components/layout/layout-tokens";
 import { useRoutePlate } from "@/shared/components/manuscript/core/route-plate";
@@ -11,7 +12,7 @@ import { cn } from "@/shared/lib/utils";
 
 // 데이터 로드 실패 시 페이지들이 공통으로 쓰는 에러 안내 + 재시도 블록.
 // role="alert"로 등장 시점에 스크린리더에 실패를 즉시 공지한다.
-// 빨간 면 대신 끊긴 컷 글리프가 "끊겼다"를 모양으로 말한다. 받은 문구는 고치지 않고 그대로 보인다.
+// 빨간 면 대신 뽑힌 전선에 감긴 갈매기가 "끊겼다"를 그림으로 말한다. 받은 문구는 고치지 않고 그대로 보인다.
 // 새 표면은 원인+다음 행동이 강제되는 GuidedErrorState를 쓴다 (shared/language/error-pattern).
 export function ErrorState({
   title,
@@ -35,17 +36,33 @@ export function ErrorState({
 }) {
   const t = useT();
   const plate = useRoutePlate();
+  const [artFailed, setArtFailed] = useState(false);
 
   return (
     <div
       data-slot="error-state"
       className={cn(
-        "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-1 rounded-2xl border border-line bg-panel p-5 text-left sm:p-6 [&>:not(svg)]:col-start-2",
+        "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 gap-y-1 rounded-2xl border border-line bg-panel p-4 text-left sm:p-5 [&>:not([data-art])]:col-start-2",
         className
       )}
       role="alert"
     >
-      <BrokenPanelGlyph size={64} plate={plate} className="row-span-5 max-sm:w-12" />
+      {/* 연결이 끊겨 그림도 못 받으면 코드로 그린 끊긴 컷이 자리를 지킨다. */}
+      <span data-art="" className="row-span-5 block w-20 overflow-hidden rounded-xl sm:w-28">
+        {artFailed ? (
+          <BrokenPanelGlyph size={64} plate={plate} className="mx-auto w-14" />
+        ) : (
+          <img
+            src="/brand/ink-tide/states/offline.webp"
+            alt=""
+            width={560}
+            height={560}
+            decoding="async"
+            className="aspect-square h-auto w-full object-cover"
+            onError={() => setArtFailed(true)}
+          />
+        )}
+      </span>
       <p className={cn("text-base", LAYOUT_UI_TYPE.title)}>{title}</p>
       <p className={LAYOUT_UI_TYPE.body}>{cause ?? message ?? t("common.retry.all")}</p>
       {dataSafetyNote ? (

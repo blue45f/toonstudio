@@ -39,3 +39,13 @@ export function placeEpisodeNotes(cuts: readonly CutPlan[], threads: readonly Cl
     loose,
   };
 }
+
+/** 질문·결정 목록에서 그 질문으로 옮겨 가고 초점을 둔다. 화면에 아직 없으면 false다. */
+export function focusEpisodeQuestion(threadId: string): boolean {
+  const target = document.getElementById(episodeQuestionAnchor(threadId));
+  if (!target) return false;
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  target.scrollIntoView?.({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  target.focus({ preventScroll: true });
+  return true;
+}

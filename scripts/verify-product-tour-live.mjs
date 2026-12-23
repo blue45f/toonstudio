@@ -107,6 +107,13 @@ export function evaluateProductTourObservation(observation) {
   return { ok: checks.every((check) => check.ok), checks };
 }
 
+/** 재생 상자는 접힌 채로 시작한다. 상자 주소로 들어가야 처음부터 열려 있다. */
+export function openPlayerUrl(url) {
+  const target = new URL(url);
+  if (!target.hash) target.hash = "product-tour-video";
+  return target.href;
+}
+
 function parseArgs(argv) {
   const args = {
     url: process.env.PRODUCT_TOUR_URL ?? "https://www.toonstudio.cloud/product-tour",
@@ -254,7 +261,7 @@ async function main() {
   const result = { url: args.url, measuredAt: new Date().toISOString(), ok: false, checks: [], observation: null };
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto(args.url, { waitUntil: "load", timeout: 60_000 });
+    await page.goto(openPlayerUrl(args.url), { waitUntil: "load", timeout: 60_000 });
     result.observation = await collectObservation(page);
     const evaluation = evaluateProductTourObservation(result.observation);
     result.checks = evaluation.checks;

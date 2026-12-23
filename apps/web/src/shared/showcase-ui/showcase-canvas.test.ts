@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createSpectacleOverlayCanvas, pickSpectacle } from "./showcase-canvas";
 
@@ -32,8 +32,11 @@ describe("pickSpectacle", () => {
 
 describe("createSpectacleOverlayCanvas", () => {
   it("2D 컨텍스트가 없으면 null을 반환하고 예외를 던지지 않는다", () => {
-    // jsdom에는 canvas 2D 구현이 없어 null이 정상이다
+    // node-canvas가 깔린 환경에서는 jsdom도 2D를 주므로, 못 받는 상황을 직접 만든다
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     const overlay = createSpectacleOverlayCanvas();
+    expect(getContext).toHaveBeenCalledWith("2d");
+    getContext.mockRestore();
     expect(overlay).toBeNull();
     expect(document.querySelector(".spectacle-confetti-canvas")).toBeNull();
   });

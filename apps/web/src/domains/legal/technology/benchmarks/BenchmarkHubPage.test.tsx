@@ -19,6 +19,7 @@ import {
   BenchmarkFiltersPage,
 } from "./BenchmarkDetailPage";
 import { ALL_BENCHMARK_DATASETS } from "./benchmark-datasets";
+import { CREATOR_BENCHMARK_ROLES } from "./benchmark-hub-roles-data";
 import { BenchmarkHubPage } from "./BenchmarkHubPage";
 import { BENCHMARK_CATEGORY_NAV, BENCHMARK_CROSS_LINKS } from "./benchmark-types";
 import { hubTrackForPath } from "../engineering-hub-tracks";
@@ -164,6 +165,9 @@ describe("5대 세부 기술 벤치마크 데이터 무결성", () => {
       "BenchmarkDetailPrimitives.tsx",
       "BenchmarkDetailPage.tsx",
       "BenchmarkHubPage.tsx",
+      "BenchmarkHubIntro.tsx",
+      "BenchmarkCrossLinks.tsx",
+      "BenchmarkSupportBar.tsx",
     ];
     for (const file of files) {
       const source = readFileSync(
@@ -177,15 +181,21 @@ describe("5대 세부 기술 벤치마크 데이터 무결성", () => {
   });
 });
 
+/** 메뉴를 열어 켜고 끄는 항목을 누른다. */
+function choose(trigger: string, item: string | RegExp): void {
+  fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.startsWith(trigger) || spoken.endsWith(trigger) }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name: item }));
+}
+
 describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션", () => {
   it("허브 페이지가 5개 세부 벤치마크 카드와 drawing-compare·/about/compare 교차 링크를 렌더링한다", () => {
-    const { container } = render(
+    render(
       <MemoryRouter initialEntries={["/about/technology/benchmarks"]}>
         <BenchmarkHubPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("기술 벤치마크 5종");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("비교");
 
     for (const dataset of ALL_BENCHMARK_DATASETS) {
       const card = screen.getByTestId(`benchmark-hub-card-${dataset.id}`);
@@ -198,6 +208,7 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
     expect(screen.getByTestId("benchmark-cross-link-service-compare").getAttribute("href")).toBe("/about/compare");
     expect(BENCHMARK_CROSS_LINKS.length).toBeGreaterThanOrEqual(14);
 
+    fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
     // 전체 커버리지 요약 스트립 (11대 상호 비교 · 94건 서비스 프로필 · 5대 코드 스위트 · 20페이지)
     const coverageStrip = screen.getByTestId("benchmark-total-coverage-strip");
     expect(coverageStrip.textContent).toContain("11");
@@ -206,7 +217,7 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
 
     // 11대 상호 비교 도메인 카드 확인
     const peerGrid = screen.getByTestId("benchmark-peer-domains-grid");
-    expect(within(peerGrid).getAllByRole("article")).toHaveLength(11);
+    expect(within(peerGrid).getAllByRole("link")).toHaveLength(11);
     expect(screen.getByTestId("benchmark-peer-domain-card-story")).toBeTruthy();
     expect(screen.getByTestId("benchmark-peer-domain-card-lettering")).toBeTruthy();
     expect(screen.getByTestId("benchmark-peer-domain-card-publish")).toBeTruthy();
@@ -215,45 +226,43 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
     expect(screen.getByTestId("benchmark-peer-domain-card-automation")).toBeTruthy();
 
     // 직군 포커스 필터 인터랙션 검증 (PD·편집자 -> 협업/출판/수익화 강조, 3D 비강조)
-    fireEvent.click(screen.getByTestId("benchmark-role-btn-pd-editor"));
-    expect(screen.getByTestId("benchmark-role-btn-pd-editor").getAttribute("aria-pressed")).toBe("true");
+    const editor = CREATOR_BENCHMARK_ROLES.find((role) => role.id === "pd-editor");
+    const everyone = CREATOR_BENCHMARK_ROLES.find((role) => role.id === "all");
+    choose("하는 일", editor?.label.ko ?? "");
+    expect(screen.getByTestId("benchmark-role-status").textContent).toBe(editor?.summary.ko);
     expect(screen.getByTestId("benchmark-peer-domain-card-publish").getAttribute("data-role-highlighted")).toBe("true");
     expect(screen.getByTestId("benchmark-peer-domain-card-monetization").getAttribute("data-role-highlighted")).toBe("true");
     expect(screen.getByTestId("benchmark-peer-domain-card-3d").getAttribute("data-role-highlighted")).toBe("false");
     expect(screen.getByTestId("benchmark-hub-card-collab-office").getAttribute("data-role-highlighted")).toBe("true");
 
     // 전체 직군으로 복귀
-    fireEvent.click(screen.getByTestId("benchmark-role-btn-all"));
+    choose("하는 일", everyone?.label.ko ?? "");
     expect(screen.getByTestId("benchmark-peer-domain-card-publish").getAttribute("data-role-highlighted")).toBe("false");
 
     // 7대 프로덕션 라이프사이클 공정 지도 및 단계 필터 검증
-    const lifecycleMap = screen.getByTestId("benchmark-lifecycle-map");
-    expect(within(lifecycleMap).getAllByRole("button")).toHaveLength(7);
-    fireEvent.click(screen.getByTestId("benchmark-lifecycle-stage-ops-fandom-auto"));
+    fireEvent.keyDown(screen.getByRole("button", { name: "제작 단계" }), { key: "Enter" });
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(1 + 7);
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /^7\. /u }));
     expect(screen.getByTestId("benchmark-peer-domain-card-automation").getAttribute("data-stage-highlighted")).toBe("true");
     expect(screen.getByTestId("benchmark-peer-domain-card-monetization").getAttribute("data-stage-highlighted")).toBe("true");
-    fireEvent.click(screen.getByTestId("benchmark-lifecycle-reset"));
+    choose("제작 단계", "모든 단계");
     expect(screen.getByTestId("benchmark-peer-domain-card-automation").getAttribute("data-stage-highlighted")).toBe("false");
-
-    for (const link of container.querySelectorAll("a[href]")) {
-      expect(link.className, link.textContent ?? "").toMatch(/\bmin-h-(?:11|20)\b/);
-    }
   });
 
   it.each([
-    ["brushes", "/about/technology/benchmarks/brushes", BenchmarkBrushesPage, "브러시 종류별"],
-    ["filters", "/about/technology/benchmarks/filters", BenchmarkFiltersPage, "필터 · 리터칭"],
-    ["collab-office", "/about/technology/benchmarks/collab-office", BenchmarkCollabOfficePage, "실시간 협업"],
-    ["3d-studio", "/about/technology/benchmarks/3d-studio", Benchmark3dStudioPage, "3D 배경"],
-    ["ai-assist", "/about/technology/benchmarks/ai-assist", BenchmarkAiAssistPage, "AI 보조"],
-  ] as const)("세부 벤치마크 라우트 %s (%s)를 정상 렌더링한다", (_id, path, PageComponent, headingPart) => {
+    ["brushes", "/about/technology/benchmarks/brushes", BenchmarkBrushesPage, "브러시"],
+    ["filters", "/about/technology/benchmarks/filters", BenchmarkFiltersPage, "필터"],
+    ["collab-office", "/about/technology/benchmarks/collab-office", BenchmarkCollabOfficePage, "협업 기능"],
+    ["3d-studio", "/about/technology/benchmarks/3d-studio", Benchmark3dStudioPage, "3D 기능"],
+    ["ai-assist", "/about/technology/benchmarks/ai-assist", BenchmarkAiAssistPage, "AI 기능"],
+  ] as const)("세부 벤치마크 라우트 %s (%s)를 정상 렌더링한다", (_id, path, PageComponent, heading) => {
     render(
       <MemoryRouter initialEntries={[path]}>
         <PageComponent />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain(headingPart);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(heading);
     expect(screen.getByRole("heading", { level: 2, name: /경쟁 도구가 앞서는 영역/u })).toBeTruthy();
   });
 
@@ -270,16 +279,20 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
     expect(screen.queryByTestId("benchmark-row-pbd-cloth-drape")).toBeNull();
 
     // 근거 패널 펼침 토글 확인
-    const toggleBtn = screen.getByTestId("benchmark-evidence-toggle-direct-cad-shapr3d");
-    fireEvent.click(toggleBtn);
+    const row = screen.getByTestId("benchmark-row-direct-cad-shapr3d").querySelector("details");
+    expect(row?.open).toBe(false);
+    fireEvent.click(screen.getByTestId("benchmark-evidence-toggle-direct-cad-shapr3d"));
+    expect(row?.open).toBe(true);
     const panel = screen.getByTestId("benchmark-evidence-table-direct-cad-shapr3d");
     expect(panel.textContent).toContain("studio-hybrid-cad-direct-gestures.ts");
 
     // 경쟁 도구 선택/해제 토글 확인
-    const shaprToggle = screen.getByTestId("benchmark-tool-toggle-shapr3d");
-    expect(shaprToggle.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(shaprToggle);
-    expect(shaprToggle.getAttribute("aria-pressed")).toBe("false");
+    const chart = screen.getByTestId("benchmark-support-chart");
+    expect(within(chart).getByText("Shapr3D")).toBeTruthy();
+    choose("비교할 도구", "Shapr3D");
+    expect(within(chart).queryByText("Shapr3D")).toBeNull();
+    choose("비교할 도구", "Shapr3D");
+    expect(within(chart).getByText("Shapr3D")).toBeTruthy();
   });
 
   it("영어 로케일에서 허브와 세부 페이지 UI에 한글이 섞이지 않는다", () => {

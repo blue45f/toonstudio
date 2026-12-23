@@ -1,15 +1,20 @@
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
+import { BadgeCheck, BookOpen, Clock3, Compass, Info, UserRound } from "lucide-react";
+import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { apiFetch } from "@/platform/api";
 import { observeApiResponse } from "@/platform/api-error";
 import { FortuneObservatory } from "./FortuneObservatory";
-import { drawFortuneTarotSpread, getCharacters, type TarotSpreadId } from "@toonstudio/contracts/fortune";
+import { FORTUNE_DISCLAIMER, drawFortuneTarotSpread, getCharacters, type TarotSpreadId } from "@toonstudio/contracts/fortune";
 import { MotionConfig } from "motion/react";
 import { Suspense, useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { cn } from "@/shared/lib/utils";
 
 import { useFortuneStore, computeStreak } from "./fortune-store";
 import { charThemeVars } from "./fortune-theme";
@@ -33,12 +38,12 @@ import { FortuneBirthGate } from "./FortuneBirthGate";
 
 import type { SavedFortune } from "./fortune-store";
 
-import { cn } from "@/shared/lib/utils";
-import { getCurrentUiLocale, translateAuthoredSourceText, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
+import { getCurrentUiLocale, translateAuthoredSourceText, useBilingual, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 
 import {
   FORTUNE_TAB_META,
   FORTUNE_TAB_ORDER,
+  FORTUNE_TAB_SCENE,
   fortuneSummary,
   kstDateString,
   type Character,
@@ -64,6 +69,7 @@ export type {
 function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   useBilingualI18nRevision();
   const locale = getCurrentUiLocale();
+  const bt = useBilingual("FortunePage");
   const tx = (source: string) => translateAuthoredSourceText(locale, "ko", "FortunePage", source);
 
   // 재방문 영속화 — 저장된 프로필로 입력 초기값을 채운다(재입력 제거)
@@ -84,7 +90,12 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   // 캐릭터 목록은 @toonstudio/contracts 의 정적 데이터(웹·API 단일 출처)로 즉시 채운다 —
   // API(/api/fortune/characters, 로컬은 dev:api 필요)가 없거나 실패해도 피커가 동작한다.
   const [characters, setCharacters] = useState<Character[]>(() => getCharacters());
-  const [selectedChar, setSelectedChar] = useState<Character | null>(null);
+  // 읽어 줄 캐릭터를 고르지 않아도 바로 시작한다. 지난번 캐릭터가 있으면 그대로 잇는다.
+  const [selectedChar, setSelectedChar] = useState<Character>(() => {
+    const list = getCharacters();
+    return list.find((item) => item.id === savedProfile.lastCharacterId) ?? list[0];
+  });
+  const [readerOpen, setReaderOpen] = useState(false);
   // 도구 하위 라우트(/fortune/<tool>)로 열리면 활성 도구가 URL을 따르고 전환도 URL 이동이 된다.
   // 라우트 없이(관측소 ?content=character) 열리면 기존처럼 내부 상태로 전환한다.
   const navigate = useNavigate();
@@ -140,20 +151,13 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
     });
   };
 
-  // 월간/연간 게이트 입력 — 제출 버튼 없이 입력 즉시 계산하는 흐름이라, 제출형
-  // 도구들의 callFortune/computeFortuneLocally가 하던 로컬 프로필 저장을 입력
-  // 시점에 대신 한다. 저장은 LOW-2 정책대로 이 기기(localStorage)에만 하고
-  // 서버로는 보내지 않는다 — 그래야 리로드 후에도 재입력 없이 패널이 열린다.
-  const handlePeriodBirthDateChange = (v: string) => {
-    setBirthDate(v);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) {
-      setProfile({ birthDate: v, birthTime, lastCharacterId: selectedChar?.id ?? null });
-    }
-  };
-  const handlePeriodBirthTimeChange = (v: string) => {
-    setBirthTime(v);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
-      setProfile({ birthDate, birthTime: v, lastCharacterId: selectedChar?.id ?? null });
+  // 월간/연간은 서버를 부르지 않고 이 기기에서 계산한다. 생일도 LOW-2 정책대로
+  // 이 기기(localStorage)에만 남겨, 다시 와도 입력 없이 결과가 열린다.
+  const handlePeriodSubmit = (date: string, time: string) => {
+    setBirthDate(date);
+    setBirthTime(time);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      setProfile({ birthDate: date, birthTime: time, lastCharacterId: selectedChar.id });
     }
   };
 
@@ -187,7 +191,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
       gender,
       partnerBirthDate,
       partnerBirthTime,
-      lastCharacterId: selectedChar?.id ?? null,
+      lastCharacterId: selectedChar.id,
     });
     setErrorMsg(null);
     setLiveMsg("");
@@ -230,16 +234,14 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
     setActiveTabResult(activeTab, data);
     onSuccess?.(data);
     recordView(); // 출석(스트릭)은 실제 새 조회에서만
-    if (selectedChar) {
-      addToHistory({
-        tab: activeTab,
-        characterId: selectedChar.id,
-        characterName: selectedChar.name,
-        characterAvatar: selectedChar.avatarUrl,
-        summary: fortuneSummary(activeTab, data),
-        result: data,
-      });
-    }
+    addToHistory({
+      tab: activeTab,
+      characterId: selectedChar.id,
+      characterName: selectedChar.name,
+      characterAvatar: selectedChar.avatarUrl,
+      summary: fortuneSummary(activeTab, data),
+      result: data,
+    });
     return data;
   };
 
@@ -259,7 +261,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
       gender,
       partnerBirthDate,
       partnerBirthTime,
-      lastCharacterId: selectedChar?.id ?? null,
+      lastCharacterId: selectedChar.id,
     });
     setErrorMsg(null);
     setLiveMsg("");
@@ -305,7 +307,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   // 결과 도착 시 결과 헤딩으로 포커스 이동 + 스크린리더 안내(접근성)
   useEffect(() => {
     if (!fortuneResult) return;
-    const name = selectedChar?.name ?? "캐릭터";
+    const name = selectedChar.name;
     const score = fortuneResult.today?.score ?? fortuneResult.score;
     setLiveMsg(`${name}의 운세 결과가 도착했어요.${score != null ? ` 지수 ${score}점.` : ""}`);
     resultHeadingRef.current?.focus();
@@ -324,6 +326,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
     playback.stop();
     setErrorMsg(null);
     setSelectedChar(char);
+    setReaderOpen(false);
     setActiveTab(saved.tab);
     setTarotStep(saved.tab === "tarot" ? "revealed" : "idle");
     setResultsByTab({ [saved.tab]: saved.result }); // 복원은 단일 결과로 교체(이전 캐시 제거)
@@ -339,7 +342,6 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   // 오늘의 운세 — 생년월일 입력 시 사주 오행으로 개인화(같은 날·같은 사람은 항상 동일).
   // 생년월일은 서버로 보내지 않고 이 기기에서 계산한다(F-B10-1).
   const handleAnalyzeToday = () => {
-    if (!selectedChar) return;
     computeFortuneLocally(
       "today",
       () =>
@@ -355,7 +357,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
 
   // 별자리(서양 점성) — 생년월일의 월/일만 사용. 역시 기기에서 계산한다.
   const handleAnalyzeZodiac = () => {
-    if (!selectedChar || !birthDate) return;
+    if (!birthDate) return;
     const [, m, d] = birthDate.split("-").map(Number);
     computeFortuneLocally(
       "zodiac",
@@ -367,7 +369,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   // 궁합
   const handleAnalyzeCompatibility = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!birthDate || !partnerBirthDate || !selectedChar) return;
+    if (!birthDate || !partnerBirthDate) return;
     computeFortuneLocally(
       "compatibility",
       () =>
@@ -385,7 +387,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   // 독서 처방
   const handleAnalyzePrescription = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prescriptionQuery.trim() || !selectedChar) return;
+    if (!prescriptionQuery.trim()) return;
     callFortune(
       "/api/fortune/prescription",
       { query: prescriptionQuery, characterId: selectedChar.id },
@@ -396,7 +398,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
   // 사주 분석
   const handleAnalyzeSaju = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!birthDate || !selectedChar) return;
+    if (!birthDate) return;
     computeFortuneLocally(
       "saju",
       () =>
@@ -455,7 +457,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
 
   // 타로 카드 선택 및 해석 요청 — 고른 카드 위치(cardIdx)가 결과를 결정한다
   const handleSelectTarotCard = (cardIdx: number) => {
-    if (!selectedChar || tarotStep !== "spread") return;
+    if (tarotStep !== "spread") return;
     if (tarotSpread === "celtic-cross" || tarotSpread === "relationship") {
       setIsLoading(true);
       try {
@@ -497,84 +499,50 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
     setGender("none");
   };
 
+  const hasReading = Boolean(fortuneResult) || ((activeTab === "monthly" || activeTab === "yearly") && birthDate !== "");
+  const openReader = () => {
+    setReaderOpen(true);
+    openTuckedFold("fortune-reader");
+  };
+
   return (
     <MotionConfig reducedMotion="user">
-    <div className="mx-auto min-h-dvh w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto w-full max-w-[1180px] px-4 pt-6 sm:px-6 sm:pt-8">
       {/* 스크린리더 전용 라이브 영역 — 운세 결과 도착 안내 */}
       <p className="sr-only" role="status" aria-live="polite">{liveMsg}</p>
 
-      <SceneHead scene="fortune" title="운세" titleId="fortune-title" action={{ label: "뽑기", onSelect: scrollToCharacterPicker }} />
-      <p className="mt-2 text-xs text-fg-3">재미로 보는 운세예요. 결정은 스스로 내려 주세요.</p>
-
-      {/* 1단계: 캐릭터 에이전트 선택 */}
-      {!selectedChar ? (
-        <FortuneCharacterPickerSection
-          characters={characters}
-          charLoadFailed={charLoadFailed}
-          history={history}
-          onContinueQuickToday={scrollToCharacterPicker}
-          onRestoreFortune={restoreFortune}
-          onClearHistory={clearHistory}
-          onRemoveFromHistory={removeFromHistory}
-          onRetryLoadCharacters={loadCharacters}
-          onSelectCharacter={(char) => {
-            setSelectedChar(char);
-            setResultsByTab({});
-          }}
-          tx={tx}
-        />
-      ) : (
-        /* 캐릭터가 선택되었을 때의 본문 인터페이스 — 캐릭터 무드색을 CSS 변수로 주입 */
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12" style={charThemeVars(selectedChar.id)}>
-
-          {/* 왼쪽: 에이전트 정보 및 말풍선 (3/12 cols) */}
-          <FortuneCharacterSidebar
-            selectedChar={selectedChar}
-            streak={streak}
-            hasPanels={Boolean(fortuneResult?.panels?.length)}
-            playback={playback}
-            onTogglePlay={handleTogglePlay}
-            onResetCharacter={() => {
-              setSelectedChar(null);
-              handleReset();
-            }}
-            tx={tx}
+      <SceneHead
+        scene={FORTUNE_TAB_SCENE[activeTab]}
+        size="strip"
+        title={bt(FORTUNE_TAB_META[activeTab].labelKo, FORTUNE_TAB_META[activeTab].labelEn)}
+        titleId="fortune-title"
+        corner={(
+          <SceneSwitch
+            label={bt("운세 종류", "Reading")}
+            items={FORTUNE_TAB_ORDER.map((key) => ({
+              id: key,
+              label: bt(FORTUNE_TAB_META[key].labelKo, FORTUNE_TAB_META[key].labelEn),
+              active: activeTab === key,
+              onSelect: () => { playback.stop(); setActiveTab(key); },
+            }))}
           />
+        )}
+        moreLabel={bt("더보기", "More")}
+        more={[
+          { id: "reader", label: bt("읽어 줄 사람", "Reader"), icon: UserRound, opensPanel: true, onSelect: openReader },
+          ...(activeTab === "compatibility" && !fortuneResult ? [{ id: "birth-time", label: bt("태어난 시간", "Birth time"), icon: Clock3, opensPanel: true, onSelect: () => openTuckedFold("fortune-pair-time") }] : []),
+          ...(routeTab ? [{ id: "intro", label: bt("이 운세 알아보기", "About this reading"), icon: BookOpen, opensPanel: true, onSelect: () => openTuckedFold("fortune-tool-intro") }] : []),
+          { id: "criteria", label: bt("운세를 보는 기준", "How readings work"), icon: Info, opensPanel: true, onSelect: () => openTuckedFold("fortune-criteria") },
+          ...(activeTab === "zodiac" ? [{ id: "source", label: bt("별자리 출처", "Zodiac sources"), icon: BadgeCheck, opensPanel: true, onSelect: () => { setZodiacSourceOpen(true); openTuckedFold("fortune-zodiac-source"); } }] : []),
+          { id: "observatory", label: bt("운세 관측소", "All readings"), icon: Compass, to: "/fortune" },
+        ]}
+      />
 
-          {/* 오른쪽: 메인 입력 및 결과창 (8/12 cols) */}
-          <div className="lg:col-span-8 flex flex-col gap-6">
-
-            {/* 탭 네비게이션 — 항상 노출(결과를 보면서도 전환, 탭별 결과 유지) · 모바일 가로 스크롤 + ARIA */}
-            <div role="tablist" aria-label={tx("운세 종류")} className="rail flex gap-1 overflow-x-auto rounded-xl border border-line bg-panel/30 p-1">
-              {FORTUNE_TAB_ORDER.map((key, idx) => (
-                <button
-                  key={key}
-                  id={`fortune-tab-${key}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === key}
-                  aria-controls={`fortune-tabpanel-${key}`}
-                  tabIndex={activeTab === key ? 0 : -1}
-                  onClick={() => { playback.stop(); setActiveTab(key); }}
-                  onKeyDown={(e) => {
-                    const len = FORTUNE_TAB_ORDER.length;
-                    const nextIdx = e.key === "ArrowRight" ? (idx + 1) % len : e.key === "ArrowLeft" ? (idx - 1 + len) % len : e.key === "Home" ? 0 : e.key === "End" ? len - 1 : -1;
-                    if (nextIdx < 0) return;
-                    e.preventDefault();
-                    const nextKey = FORTUNE_TAB_ORDER[nextIdx];
-                    playback.stop();
-                    setActiveTab(nextKey);
-                    document.getElementById(`fortune-tab-${nextKey}`)?.focus();
-                  }}
-                  className={cn("min-h-11 min-w-fit shrink-0 whitespace-nowrap rounded-lg px-3.5 text-xs font-semibold transition-[background-color,border-color,color,transform,opacity]", activeTab === key ? "bg-accent text-on-accent shadow" : "text-fg-3 hover:text-fg")}
-                >
-                  {FORTUNE_TAB_META[key].labelKo}
-                </button>
-              ))}
-            </div>
+      <div className="mt-6" style={charThemeVars(selectedChar.id)}>
+          <div className="flex flex-col gap-6">
 
             {/* 컨텐츠 카드 영역 */}
-            <div id={`fortune-tabpanel-${activeTab}`} role="tabpanel" aria-labelledby={`fortune-tab-${activeTab}`} tabIndex={0} className="rounded-2xl border border-line bg-panel/20 p-6 min-h-[400px] flex flex-col justify-center" aria-live="polite" aria-busy={isLoading}>
+            <section id={`fortune-panel-${activeTab}`} aria-label={`${FORTUNE_TAB_META[activeTab].labelKo} 풀이`} aria-live="polite" aria-busy={isLoading}>
 
               {/* 에러 + 재시도 */}
               {!isLoading && errorMsg && (
@@ -616,41 +584,23 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
 
               {/* 월간 운세 결과 — 생년월일이 있으면 명리 월운으로 클라이언트에서 직접 계산 */}
               {!isLoading && activeTab === "monthly" && birthDate && (
-                <FortunePeriodPanel kind="monthly" birthDate={birthDate} birthTime={birthTime} characterId={selectedChar?.id} />
+                <FortunePeriodPanel kind="monthly" birthDate={birthDate} birthTime={birthTime} characterId={selectedChar.id} />
               )}
 
               {/* 연간 운세 결과 — 생년월일이 있으면 세운+12개월 월운으로 클라이언트에서 직접 계산 */}
               {!isLoading && activeTab === "yearly" && birthDate && (
-                <FortunePeriodPanel kind="yearly" birthDate={birthDate} birthTime={birthTime} characterId={selectedChar?.id} />
+                <FortunePeriodPanel kind="yearly" birthDate={birthDate} birthTime={birthTime} characterId={selectedChar.id} />
               )}
 
-              {/* 빈 상태: 월간 운세 — 일러스트 + 단계 안내 + 생년월일 입력 */}
-              {!isLoading && activeTab === "monthly" && !birthDate && (
-                <FortuneBirthGate
-                  kind="monthly"
-                  birthDate={birthDate}
-                  birthTime={birthTime}
-                  onBirthDateChange={handlePeriodBirthDateChange}
-                  onBirthTimeChange={handlePeriodBirthTimeChange}
-                />
-              )}
-
-              {/* 빈 상태: 연간 운세 — 일러스트 + 단계 안내 + 생년월일 입력 */}
-              {!isLoading && activeTab === "yearly" && !birthDate && (
-                <FortuneBirthGate
-                  kind="yearly"
-                  birthDate={birthDate}
-                  birthTime={birthTime}
-                  onBirthDateChange={handlePeriodBirthDateChange}
-                  onBirthTimeChange={handlePeriodBirthTimeChange}
-                />
+              {/* 빈 상태: 월간·연간 — 생일 하나와 단추 하나 */}
+              {!isLoading && (activeTab === "monthly" || activeTab === "yearly") && !birthDate && (
+                <FortuneBirthGate key={activeTab} kind={activeTab} birthDate={birthDate} birthTime={birthTime} onSubmit={handlePeriodSubmit} />
               )}
 
               {/* 도구별 입력 폼 및 타로 셔플·드로우 인터랙션 */}
               {!isLoading && !fortuneResult && (
                 <FortuneToolInputForms
                   activeTab={activeTab}
-                  selectedChar={selectedChar}
                   birthDate={birthDate}
                   birthTime={birthTime}
                   gender={gender}
@@ -679,54 +629,82 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
                   tx={tx}
                 />
               )}
+            </section>
 
-              {activeTab === "zodiac" ? (
-                <details
-                  data-testid="fortune-zodiac-source-disclosure"
-                  className="mt-6 rounded-2xl bg-raised/65 p-4"
-                  onToggle={(event) => {
-                    if (event.currentTarget.open) setZodiacSourceOpen(true);
-                  }}
-                >
-                  <summary
-                    onClick={() => setZodiacSourceOpen(true)}
-                    className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    <span>별자리 운세 출처 · 로컬 계산 검증</span>
-                    <span className="font-mono text-xs text-fg-3">생년월일 미전송</span>
-                  </summary>
-                  {zodiacSourceOpen ? (
-                    <div className="mt-4 border-t border-line pt-4">
-                      <Suspense fallback={<p role="status" className="text-xs text-fg-2">별자리 출처 검증 패널을 여는 중…</p>}>
-                        <LazyFortuneSourcePanel />
-                      </Suspense>
-                    </div>
-                  ) : null}
-                </details>
-              ) : null}
-
-            </div>
+            {hasReading && (
+              <FortuneCharacterSidebar
+                selectedChar={selectedChar}
+                streak={streak}
+                onResetCharacter={() => { handleReset(); openReader(); }}
+                tx={tx}
+              />
+            )}
           </div>
+      </div>
 
-        </div>
-      )}
+      <SiteDisclosure id="fortune-reader" title={bt("읽어 줄 사람과 지난 운세", "Reader and past readings")} badge={<span className="text-sm text-fg-2">{selectedChar.name}</span>} className={cn("mt-10", selectedChar.id === characters[0]?.id && TUCKED_FOLD)} open={readerOpen} onToggle={setReaderOpen}>
+        <FortuneCharacterPickerSection
+          characters={characters}
+          charLoadFailed={charLoadFailed}
+          history={history}
+          onContinueQuickToday={scrollToCharacterPicker}
+          onRestoreFortune={restoreFortune}
+          onClearHistory={clearHistory}
+          onRemoveFromHistory={removeFromHistory}
+          onRetryLoadCharacters={loadCharacters}
+          onSelectCharacter={(char) => {
+            setSelectedChar(char);
+            setResultsByTab({});
+            setReaderOpen(false);
+          }}
+          tx={tx}
+        />
+      </SiteDisclosure>
+
+        {activeTab === "zodiac" ? (
+          <details
+            id="fortune-zodiac-source"
+            data-testid="fortune-zodiac-source-disclosure"
+            className={cn("mt-4 rounded-2xl border border-line bg-panel/60 p-2", TUCKED_FOLD)}
+            onToggle={(event) => {
+              if (event.currentTarget.open) setZodiacSourceOpen(true);
+            }}
+          >
+            <summary
+              onClick={() => setZodiacSourceOpen(true)}
+              className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-sm font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <span>별자리 운세 출처 · 로컬 계산 검증</span>
+              <span className="font-mono text-xs text-fg-3">생년월일 미전송</span>
+            </summary>
+            {zodiacSourceOpen ? (
+              <div className="mt-4 border-t border-line pt-4">
+                <Suspense fallback={<p role="status" className="text-xs text-fg-2">별자리 출처 검증 패널을 여는 중…</p>}>
+                  <LazyFortuneSourcePanel />
+                </Suspense>
+              </div>
+            ) : null}
+          </details>
+        ) : null}
+
 
       {/* 결과 {tx("공유·저장")} 모달 */}
-      {shareOpen && fortuneResult && selectedChar && (
+      {shareOpen && fortuneResult && (
         <FortuneShareModal result={fortuneResult} character={selectedChar} tab={activeTab} onClose={() => { setShareOpen(false); shareTriggerRef.current?.focus(); }} />
       )}
 
       {/* 법적 면책 조항 및 자체 캐릭터 안내문 (Disclaimer) */}
-      <footer className="mt-16 border-t border-line/40 pt-6 text-center max-w-2xl mx-auto space-y-2">
-        <p className="text-xs text-fg-3 leading-relaxed">
-          <strong>법적 고지</strong>: 이 운세 서비스는 가벼운 재미와 도서 추천을 위해 만들었어요.
-          풀이와 행운 지수는 인공지능이 만든 가상의 결과라서 법적·과학적 효력이 없어요.
+      <SiteDisclosure id="fortune-criteria" title={bt("운세를 보는 기준", "How readings work")} className={cn("mt-4", TUCKED_FOLD)}>
+        <p className="mb-2 text-xs text-fg-2">{FORTUNE_DISCLAIMER}</p>
+        <p className="m-0 text-xs leading-relaxed text-fg-3">
+          이 운세 서비스는 가벼운 재미와 도서 추천을 위해 만들었어요.
+          풀이와 행운 지수는 인공지능이 만든 가상의 결과라서 법적·과학적 효력이 없어요. 결정은 스스로 내려 주세요.
         </p>
-        <p className="text-xs text-fg-3 leading-relaxed">
-          본 서비스에 등장하는 에이전트(사서 아라, 도깨비 단우, 점술가 레오나, 검객 가온)는 ToonStudio이 독자적으로 기획·창작한 고유 캐릭터이며,
+        <p className="mt-2 text-xs leading-relaxed text-fg-3">
+          본 서비스에 등장하는 에이전트(사서 아라, 도깨비 단우, 점술가 레오나, 검객 가온)는 ToonStudio가 독자적으로 기획·창작한 고유 캐릭터예요.
           실존 인물이나 단체, 다른 회사의 웹툰 저작물과는 관계가 없어요.
         </p>
-      </footer>
+      </SiteDisclosure>
     </div>
     </MotionConfig>
   );

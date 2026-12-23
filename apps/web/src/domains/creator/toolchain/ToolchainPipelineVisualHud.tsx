@@ -1,6 +1,7 @@
-import { Volume2, VolumeX } from "lucide-react";
+import { FileImage, PackageCheck, ServerCog, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -103,141 +104,82 @@ export function ToolchainPipelineVisualHud({
   };
 
   const trackCopy = TRACK_SHORT_LABELS[activeTrack];
-  let cursorX = 0;
+  const bars = segments.filter((seg) => seg.count > 0).map((seg, index, shown) => ({
+    state: seg.state,
+    fill: seg.fill,
+    x: shown.slice(0, index).reduce((sum, before) => sum + before.count, 0) / safeTotal * 240,
+    width: (seg.count / safeTotal) * 240,
+  }));
+
+  const stations = [
+    { icon: FileImage, label: bt("원본", "Original"), live: true },
+    { icon: ServerCog, label: bt("실행기", "Runner"), live: connected },
+    { icon: PackageCheck, label: bt("결과", "Result"), live: connected },
+  ] as const;
 
   return (
     <div
       data-testid="toolchain-pipeline-visual-hud"
       role="region"
-      aria-label={bt("비파괴 격리 파이프라인 및 도구 준비도 도식", "Non-destructive isolation pipeline and tool readiness diagram")}
-      className={cn("rounded-2xl border border-line bg-panel/65 p-4 sm:p-5", className)}
+      aria-label={bt("원본에서 결과까지, 지금 연결 상태", "From original to result, current connection")}
+      className={className}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold",
-              connected ? "border-good/40 bg-good/12 text-fg" : "border-line bg-card text-fg-2",
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className={cn("size-2 rounded-full", connected ? "bg-good" : "bg-warn")}
-            />
-            {connected ? bt("ToonBridge 격리 연결됨", "ToonBridge isolated & online") : bt("ToonBridge 대기 · 원본 보호", "ToonBridge standby · original safe")}
-          </span>
-          <span className="rounded-full border border-accent/30 bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
-            {bt(trackCopy.ko, trackCopy.en)}
-          </span>
-        </div>
+      <ol className="m-0 grid list-none grid-cols-3 p-0 text-center">
+        {stations.map(({ icon: Icon, label, live }, index) => (
+          <li key={label} className="relative grid justify-items-center gap-1.5 text-sm font-semibold text-fg">
+            {index > 0 ? (
+              <span aria-hidden="true" className={cn("absolute -left-1/2 top-7 w-full border-t-2", live ? "border-good" : "border-dashed border-line-strong")} />
+            ) : null}
+            <span className={cn("relative grid size-14 place-items-center rounded-full border-2 bg-card", live ? "border-good text-good" : "border-dashed border-line-strong text-fg-2")}>
+              <Icon size={24} strokeWidth={1.75} aria-hidden="true" />
+            </span>
+            {label}
+          </li>
+        ))}
+      </ol>
 
-        <div className="flex items-center gap-2.5">
-          <AudioSpectrumMeter
-            active={pinging}
-            pulseKey={pulseKey}
-            bpm={connected ? 132 : 88}
-            bars={8}
-            mode="sfx"
-            size="compact"
-          />
-          <button
-            type="button"
-            data-testid="toolchain-runner-ping-btn"
-            aria-pressed={pinging}
-            onClick={handlePing}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-xs font-bold text-fg-2 transition-colors hover:border-accent hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
-          >
-            {pinging ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
-            {bt("실행기 음향 핑", "Runner acoustic ping")}
-          </button>
-        </div>
+      <div className="mt-4 flex items-center gap-3">
+        <svg viewBox="0 0 240 16" preserveAspectRatio="none" aria-hidden="true" className="h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-panel">
+          {bars.map((bar) => <rect key={bar.state} x={bar.x} y={0} width={Math.max(2, bar.width)} height={16} fill={bar.fill} />)}
+        </svg>
+        <span className="shrink-0 text-sm font-semibold tabular-nums text-fg-2">
+          {bt(`준비 ${counts.available}/${totalTools}`, `Ready ${counts.available}/${totalTools}`)}
+        </span>
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
-        <svg
-          viewBox="0 0 420 76"
-          role="img"
-          aria-label={bt("원본 원고에서 로컬 격리 실행기를 거쳐 재현 영수증만 남기는 3단계 구조", "Three-stage flow from read-only manuscript through isolated runner to SHA-256 receipt")}
-          className="h-auto w-full rounded-xl border border-line bg-card p-2"
-        >
-          <rect x="8" y="14" width="112" height="48" rx="10" fill="var(--color-panel)" stroke="var(--color-line-strong)" strokeWidth="1.4" />
-          <text x="64" y="34" textAnchor="middle" fill="var(--color-fg)" fontSize="11" fontWeight="700">
-            {bt("원본 원고", "Original File")}
-          </text>
-          <text x="64" y="50" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontWeight="700">
-            {bt("읽기 전용 보호", "Read-Only Safe")}
-          </text>
-
-          <path d="M124 38 H150 M145 33 L151 38 L145 43" fill="none" stroke="var(--color-accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-
-          <rect
-            x="154"
-            y="10"
-            width="116"
-            height="56"
-            rx="12"
-            fill="var(--color-accent-soft)"
-            stroke={connected ? "var(--color-good)" : "var(--color-accent)"}
-            strokeWidth="1.8"
-          />
-          <text x="212" y="33" textAnchor="middle" fill="var(--color-fg)" fontSize="11" fontWeight="700">
-            ToonBridge
-          </text>
-          <text x="212" y="50" textAnchor="middle" fill="var(--color-fg-2)" fontSize="9.5" fontWeight="600">
-            {connected ? bt("로컬 샌드박스 활성", "Local Sandbox Live") : bt("프로세스 분리 격리", "Process Isolated")}
-          </text>
-
-          <path d="M274 38 H300 M295 33 L301 38 L295 43" fill="none" stroke="var(--color-accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-
-          <rect x="304" y="14" width="108" height="48" rx="10" fill="var(--color-panel)" stroke="var(--color-line-strong)" strokeWidth="1.4" />
-          <text x="358" y="34" textAnchor="middle" fill="var(--color-fg)" fontSize="11" fontWeight="700">
-            {bt("결과 + 영수증", "Output + Receipt")}
-          </text>
-          <text x="358" y="50" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontWeight="700">
-            SHA-256 · BOM
-          </text>
-        </svg>
-
-        <div className="rounded-xl border border-line bg-card p-3">
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-bold text-fg">{bt("도구 준비도 분포", "Tool readiness split")}</span>
-            <span className="font-mono font-semibold tabular-nums text-fg-2">
-              {bt(`준비 ${counts.available}/${totalTools}`, `Ready ${counts.available}/${totalTools}`)}
-            </span>
-          </div>
-          <svg
-            viewBox="0 0 240 16"
-            aria-hidden="true"
-            className="mt-2 h-3.5 w-full overflow-hidden rounded-full bg-panel"
-          >
-            {segments.map((seg) => {
-              if (seg.count <= 0) return null;
-              const width = (seg.count / safeTotal) * 240;
-              const x = cursorX;
-              cursorX += width;
-              return (
-                <rect
-                  key={seg.state}
-                  x={x}
-                  y={0}
-                  width={Math.max(2, width)}
-                  height={16}
-                  fill={seg.fill}
-                />
-              );
-            })}
-          </svg>
-          <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-fg-2">
+      <PageExtra>
+        <div className="grid gap-3 pb-2 text-sm text-fg-2">
+          <p className="m-0">
+            <strong className="text-fg">
+              {connected ? bt("ToonBridge 격리 연결됨", "ToonBridge isolated & online") : bt("ToonBridge 대기 · 원본 보호", "ToonBridge standby · original safe")}
+            </strong>
+            {" · "}{bt(trackCopy.ko, trackCopy.en)}
+          </p>
+          <p className="m-0">{bt("원본은 읽기만 하고, 결과에는 SHA-256·BOM 영수증이 붙어요.", "The original is read-only; results carry a SHA-256 and BOM receipt.")}</p>
+          <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
             {segments.map((seg) => (
-              <li key={seg.state} className="inline-flex items-center gap-1 tabular-nums">
+              <li key={seg.state} className="inline-flex items-center gap-1.5 tabular-nums">
                 <span aria-hidden="true" className={cn("size-2 rounded-full", seg.dotClass)} />
-                <span>{bt(TOOL_STATE_LABELS[seg.state].ko, TOOL_STATE_LABELS[seg.state].en)}</span>
+                {bt(TOOL_STATE_LABELS[seg.state].ko, TOOL_STATE_LABELS[seg.state].en)}
                 <strong className="text-fg">{seg.count}</strong>
               </li>
             ))}
           </ul>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              data-testid="toolchain-runner-ping-btn"
+              aria-pressed={pinging}
+              onClick={handlePing}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-3.5 text-sm font-semibold text-fg hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {pinging ? <VolumeX size={16} aria-hidden="true" /> : <Volume2 size={16} aria-hidden="true" />}
+              {bt("소리로 확인", "Check by sound")}
+            </button>
+            <AudioSpectrumMeter active={pinging} pulseKey={pulseKey} bpm={connected ? 132 : 88} bars={8} mode="sfx" size="compact" />
+          </div>
         </div>
-      </div>
+      </PageExtra>
     </div>
   );
 }

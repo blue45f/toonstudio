@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, type ComponentProps, type PropsWithChildren } from "react";
 import { MemoryRouter, useLocation, useSearchParams } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,7 +43,6 @@ vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() })
 vi.mock("@/shared/components/section", () => ({ Container: ({ children }: PropsWithChildren) => <div>{children}</div> }));
 vi.mock("@/shared/components/site-experience/SiteArtSurfaceSpotlight", () => ({ SiteArtSurfaceSpotlight: () => null }));
 vi.mock("../components/StudioDetailSection", () => ({ StudioDetailSection: ({ children }: PropsWithChildren) => <div>{children}</div> }));
-vi.mock("../ai/AiStudioSurfaceNav", () => ({ AiStudioPageHeader: () => null }));
 vi.mock("../ai/studio-comfy-lineart-guide-bridge", () => ({ stageStudioComfyLineartGuide: vi.fn() }));
 vi.mock("../spatial-reader/spatial-book", () => ({ localSpatialImage: mocks.image }));
 vi.mock("./cloud-credit-media-adapter", () => ({ hasConfiguredUserApiKey: () => false }));
@@ -146,6 +145,21 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); });
 
+/** 머리의 이름표를 열어 만들기 방식을 바꾼다. */
+function switchWorkspace(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: /, 만들기 방식$/u }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitemcheckbox", { name }));
+}
+function currentWorkspace() {
+  return screen.getByRole("button", { name: /, 만들기 방식$/u }).textContent;
+}
+function workspaceNames() {
+  fireEvent.keyDown(screen.getByRole("button", { name: /, 만들기 방식$/u }), { key: "Enter" });
+  const names = screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent);
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  return names;
+}
+
 describe("생성 실험실의 이미지 → 모션 전달", () => {
   it("모션 이미지와 제작 도구가 같은 보드 대기열을 사용하며 늦은 콜백도 먼저 보낸 이미지를 지우지 않는다", async () => {
     renderPage("/studio/generate?view=media&projectId=project-a");
@@ -210,7 +224,7 @@ describe("생성 실험실의 이미지 → 모션 전달", () => {
     });
     expect(currentMotion().preparation?.id).toEqual(expect.any(String));
     expect(currentMotion().preparation?.id.length).toBeGreaterThan(0);
-    expect(screen.getByRole("tab", { name: "이미지로 만들기" }).getAttribute("aria-selected")).toBe("true");
+    expect(currentWorkspace()).toBe("이미지로 만들기");
     expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "연출·표현 설명" }).value).toBe(userPrompt.slice(0, 2_000));
     expect(screen.getByRole("img", { name: "변환 입력 미리보기" }).getAttribute("src")).toBe(SOURCE);
     expect(currentLocation().get("view")).toBe("media");
@@ -232,7 +246,7 @@ describe("생성 실험실의 이미지 → 모션 전달", () => {
     await sendSavedImage();
     const firstId = currentMotion().preparation?.id;
     expect(currentMotion().preparation?.prompt).toBe(SAVED_IMAGE.prompt);
-    fireEvent.click(screen.getByRole("tab", { name: "이미지 제작" }));
+    switchWorkspace("이미지 제작");
     await sendSavedImage();
     expect(currentMotion().preparation?.id).not.toBe(firstId);
     expect(currentMotion().preparation?.prompt).toBe(SAVED_IMAGE.prompt);
@@ -328,22 +342,21 @@ describe("생성 실험실의 이미지 → 모션 전달", () => {
 
   it("기존 다섯 탭을 유지하고 이미지·제작 도구에서 편집한 상태를 모션 탭 왕복 후에도 보존한다", async () => {
     renderPage();
-    const tabs = within(screen.getByRole("tablist", { name: "만들기 방식" })).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["레이어 작화", "이미지 제작", "제작 도구", "이미지로 만들기", "창작 작업실"]);
+    expect(workspaceNames()).toEqual(["레이어 작화", "이미지 제작", "제작 도구", "이미지로 만들기", "창작 작업실"]);
     const imageNote = await screen.findByRole<HTMLInputElement>("textbox", { name: "이미지 편집 메모" });
     fireEvent.change(imageNote, { target: { value: "그림 편집 유지" } });
-    fireEvent.click(screen.getByRole("tab", { name: "제작 도구" }));
+    switchWorkspace("제작 도구");
     const toolsNote = await screen.findByRole<HTMLInputElement>("textbox", { name: "제작 도구 편집 메모" });
     fireEvent.change(toolsNote, { target: { value: "도구 편집 유지" } });
-    fireEvent.click(screen.getByRole("tab", { name: "이미지로 만들기" }));
+    switchWorkspace("이미지로 만들기");
     await waitFor(() => expect(currentMotion().projectId).toBe("project-a"));
-    fireEvent.click(screen.getByRole("tab", { name: "이미지 제작" }));
+    switchWorkspace("이미지 제작");
     expect(screen.getByRole("textbox", { name: "이미지 편집 메모" })).toBe(imageNote);
     expect(imageNote.value).toBe("그림 편집 유지");
-    fireEvent.click(screen.getByRole("tab", { name: "제작 도구" }));
+    switchWorkspace("제작 도구");
     expect(screen.getByRole("textbox", { name: "제작 도구 편집 메모" })).toBe(toolsNote);
     expect(toolsNote.value).toBe("도구 편집 유지");
-    fireEvent.click(screen.getByRole("tab", { name: "창작 작업실" }));
+    switchWorkspace("창작 작업실");
     expect(await screen.findByText("창작 작업실 내용")).toBeTruthy();
     expect(mocks.inference.submit).not.toHaveBeenCalled();
   });

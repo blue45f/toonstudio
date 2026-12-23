@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { ArrowRight, Compass } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getCurrentUiLocale, translateAuthoredSourceText } from "@/shared/lib/i18n-bilingual-copy";
@@ -88,20 +88,12 @@ export function FortuneQuickToday({ date, onContinue, compute = buildQuickTodayF
       data-testid="fortune-quick-today"
       aria-labelledby="fortune-quick-today-title"
       aria-busy={status === "loading"}
-      className="mx-auto mb-10 w-full max-w-3xl rounded-2xl border border-accent/25 bg-panel/35 p-5 sm:p-6"
+      className="mx-auto mt-10 w-full max-w-3xl border-t border-line pt-8"
     >
-      <div className="mb-4 flex flex-wrap items-center justify-center gap-2 text-center">
-        <span className="inline-flex items-center gap-1 rounded-full border border-accent/25 bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
-          <Compass className="h-3 w-3" /> {tx("1단계 · 캐릭터 없이 바로 보기")}
-        </span>
-        <span className="text-xs font-semibold text-fg-3">{dateStr}</span>
-      </div>
       <h2 id="fortune-quick-today-title" className="text-center font-display text-xl font-extrabold tracking-tight text-fg">
         {tx("오늘의 운세")}
       </h2>
-      <p className="mx-auto mt-1.5 max-w-md text-center text-xs leading-relaxed text-fg-2">
-        {tx("캐릭터를 고르지 않아도, 생년월일을 입력하지 않아도 오늘의 운세를 바로 볼 수 있어요.")}
-      </p>
+      <p className="mt-1 text-center text-xs font-semibold text-fg-3">{dateStr}</p>
 
       {status === "loading" && (
         <div role="status" className="mt-5 space-y-3">

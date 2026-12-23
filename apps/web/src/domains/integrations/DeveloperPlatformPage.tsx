@@ -3,11 +3,9 @@ import {
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
-import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import {
   Braces,
-  Check,
   Code2,
   Copy,
   Download,
@@ -24,6 +22,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { getApiErrorMessage } from "@/platform/api";
+import { toast } from "@/shared/lib/toast-store";
 import { useI18n } from "@/shared/lib/i18n";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
@@ -216,7 +215,6 @@ export function DeveloperPlatformPage() {
   const [manifest, setManifest] = useState<DeveloperManifestResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
-  const [curlCopied, setCurlCopied] = useState(false);
   const [audioOpen, setAudioOpen] = useState(false);
   const [webhookEvent, setWebhookEvent] = useState<WebhookEventId>("episode-published-hmac");
   const [sandboxScope, setSandboxScope] = useState<SandboxScopeId>("readonly-canvas-ast");
@@ -278,11 +276,10 @@ export function DeveloperPlatformPage() {
   const copyCurlCommand = async () => {
     const origin = typeof window !== "undefined" ? window.location.origin : "https://www.toonstudio.cloud";
     try {
-      await navigator.clipboard?.writeText(`curl -fsSL ${origin}/api/integrations/developer-manifest`);
-      setCurlCopied(true);
-      window.setTimeout(() => setCurlCopied(false), 1800);
+      await navigator.clipboard.writeText(`curl -fsSL ${origin}/api/integrations/developer-manifest`);
+      toast(ko ? "cURL 명령을 복사했어요" : "cURL copied", { tone: "success" });
     } catch {
-      setCurlCopied(false);
+      toast(ko ? "복사하지 못했어요" : "Could not copy", { tone: "error" });
     }
   };
 
@@ -307,24 +304,25 @@ export function DeveloperPlatformPage() {
 
   return (
     <IntegrationPage
-      eyebrow={ko ? "API · Webhook · MCP" : "API · Webhook · MCP"}
-      title={ko ? "개발자 플랫폼" : "Developer platform"}
+      scene="build"
+      title={ko ? "개발자" : "Developers"}
+      screens={[
+        { id: "contract", label: ko ? "API 계약·다운로드" : "API contract" },
+        { id: "start", label: ko ? "시작 안내" : "Getting started" },
+        { id: "sandbox", label: ko ? "연결 미리보기" : "Connection preview" },
+      ]}
+      activeScreen={activeScreen}
+      action={manifest ? { label: ko ? "Manifest 받기" : "Get manifest", icon: Download, onSelect: () => downloadIntegrationJson("toonstudio-developer-manifest.json", manifest) } : undefined}
+      more={manifest ? [
+        { id: "developer-curl", label: ko ? "cURL 명령 복사" : "Copy cURL", icon: Copy, onSelect: () => void copyCurlCommand() },
+        { id: "developer-csv", label: ko ? "계약 표 CSV" : "Export CSV", icon: FileSpreadsheet, onSelect: exportCsv },
+      ] : undefined}
       description={
         ko
           ? "공개 카탈로그와 승인된 프로젝트 기능을 REST API·서명 Webhook·MCP 도구로 연결하는 권한 계약이에요."
           : "Scoped permission contract for public catalog, user-authorized REST APIs, signed webhooks, and MCP tools."
       }
     >
-      <TaskScreenNavigation
-        label={ko ? "개발자 작업 선택" : "Developer tasks"}
-        activeScreen={activeScreen}
-        defaultScreen="contract"
-        items={[
-          { id: "contract", label: ko ? "API 계약·다운로드" : "API contract" },
-          { id: "start", label: ko ? "시작 안내" : "Getting started" },
-          { id: "sandbox", label: ko ? "연결 미리보기" : "Connection preview" },
-        ]}
-      />
       <div hidden={activeScreen !== "start"}>
         <figure className="relative mb-6 overflow-hidden rounded-[1.75rem] border border-line">
           <img
@@ -515,33 +513,6 @@ export function DeveloperPlatformPage() {
                     </summary>
                     <p className="mt-1 font-mono text-xs text-fg-3">{manifest.schema}</p>
                   </details>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    data-testid="developer-copy-curl"
-                    onClick={() => void copyCurlCommand()}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-semibold text-fg-2 hover:text-fg"
-                  >
-                    {curlCopied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-                    {curlCopied ? (ko ? "cURL 복사됨" : "cURL copied") : (ko ? "cURL 명령 복사" : "Copy cURL")}
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="developer-export-csv"
-                    onClick={exportCsv}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line px-3 text-xs font-semibold text-fg-2 hover:text-fg"
-                  >
-                    <FileSpreadsheet size={14} aria-hidden />
-                    {ko ? "계약 표 CSV" : "Export CSV"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => downloadIntegrationJson("toonstudio-developer-manifest.json", manifest)}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-fg"
-                  >
-                    <Download size={15} aria-hidden /> {ko ? "Manifest 다운로드" : "Download manifest"}
-                  </button>
                 </div>
               </div>
               <label className="relative block max-w-md">

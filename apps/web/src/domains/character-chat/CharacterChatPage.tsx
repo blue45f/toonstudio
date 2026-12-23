@@ -8,25 +8,31 @@
  * 볼 수 있다.
  */
 
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
-import { Box, Check, ClipboardCopy, FileSpreadsheet, KeyRound, Link2, MessageCircle, Network, Search, X } from "lucide-react";
+import type { SceneId } from "@/shared/components/scene/scene-media";
+import { SceneEmpty } from "@/domains/community/public/SceneEmpty";
+import { toast } from "@/shared/lib/toast-store";
+import { Box, ChevronDown, Clapperboard, ClipboardCopy, FileSpreadsheet, Info, KeyRound, Link2, MessageCircle, Network, Search, SlidersHorizontal, Wrench, X } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
-import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
-import { buttonClass } from "@/shared/components/ui/button-utils";
 import { USER_AI_SETTINGS_HREF } from "@/shared/ai/user-ai-types";
+import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
 import { copyText } from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 
+import { openTuckedFold, TUCKED_FOLD } from "@/shared/components/scene/tucked-fold";
 import { CharacterChatSceneStarterBar } from "./CharacterChatSceneStarterBar";
 import { buildCharacterChatDirectoryCsv, parseCharacterChatGuardParams } from "./character-chat-directory-csv";
 import { CharacterAvatar, CharacterChatThread, type ScenePromptDraft } from "./CharacterChatThread";
@@ -35,6 +41,9 @@ import {
   selectPublicCharacterChatProfiles,
 } from "./character-chat-profile";
 import {
+  buildCharacterChatSceneStarters,
+  DEFAULT_PERSONA_TONE,
+  DEFAULT_SPOILER_FENCE,
   PERSONA_TONE_OPTIONS,
   resolvePersonaToneOption,
   resolveSpoilerFenceOption,
@@ -47,6 +56,8 @@ import {
 import { useCharacterChatHydrated, useCharacterChatStore } from "./character-chat-store";
 import { useCharacterChatEngine } from "./use-character-chat-engine";
 
+const OPENING_SCENE: Record<SceneStarterKind, SceneId> = { "first-meeting": "together", "world-secret": "key", "crisis-response": "storm" };
+
 export function CharacterChatPage() {
   const t = useBilingual("characterChat");
   const lang = useI18n((state) => state.lang);
@@ -56,18 +67,20 @@ export function CharacterChatPage() {
   const { engine, ready } = useCharacterChatEngine();
   const hydrated = useCharacterChatHydrated();
   const [searchParams, setSearchParams] = useSearchParams();
+  // 캐릭터가 몇 없으면 검색 칸을 숨긴다. 검색 주소로 들어왔을 때는 내내 보인다.
+  const [searchShown] = useState(() => searchParams.has("q"));
+  const [pickerOpen, setPickerOpen] = useState(searchShown);
+  const wide = !useIsMobile();
   const initialGuard = parseCharacterChatGuardParams(searchParams);
   const profiles = useCharacterChatStore((state) => state.profiles);
   const [characterQuery, setCharacterQuery] = useState(initialGuard.query);
   const [spoilerFence, setSpoilerFence] = useState<SpoilerFenceId>(initialGuard.spoilerFence);
   const [personaTone, setPersonaTone] = useState<PersonaToneId>(initialGuard.personaTone);
-  const [chatLinkCopied, setChatLinkCopied] = useState(false);
   const [activeSceneSelection, setActiveSceneSelection] = useState<{
     readonly profileId: string;
     readonly kind: SceneStarterKind;
   } | null>(null);
   const [scenePromptDraft, setScenePromptDraft] = useState<ScenePromptDraft | null>(null);
-  const [canonSheetCopied, setCanonSheetCopied] = useState(false);
   const sceneDraftSeqRef = useRef(0);
 
   const activeFence = resolveSpoilerFenceOption(spoilerFence);
@@ -113,6 +126,14 @@ export function CharacterChatPage() {
       ? activeSceneSelection.kind
       : null;
 
+  // 인사 바로 아래 놓는 말 걸 예시 세 장. 키가 있으면 입력창을 채우고, 없으면 작가가 정한 미리보기를 연다.
+  const openingScenes = selectedProfile
+    ? buildCharacterChatSceneStarters(selectedProfile, { spoilerFence, personaTone }).map((starter) => ({
+        starter,
+        scene: OPENING_SCENE[starter.kind],
+        label: starter.kind === "first-meeting" ? t("첫 만남", "First hello") : starter.kind === "world-secret" ? t("비밀", "A secret") : t("위기", "A crisis"),
+      }))
+    : [];
   const handleSelectScene = useCallback(
     (starter: CharacterChatSceneStarter, promptText: string) => {
       if (!selectedProfile) return;
@@ -161,8 +182,7 @@ export function CharacterChatPage() {
     next.set("tone", personaTone);
     const ok = await copyText(`${window.location.origin}/character-chat?${next.toString()}`);
     if (ok) {
-      setChatLinkCopied(true);
-      window.setTimeout(() => setChatLinkCopied(false), 2000);
+      toast(pickLang("대화 주소 복사됨", "Chat Link Copied"), { tone: "success" });
     }
   };
 
@@ -181,46 +201,62 @@ export function CharacterChatPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const copyCanonSheet = async () => {
+    if (!selectedProfile) return;
+    const summaryLines = isKo
+      ? [
+          `[공식 캐릭터 설정표] ${selectedProfile.characterName} (${selectedProfile.workTitle})`,
+          `- 성격: ${selectedProfile.personality}`,
+          `- 말투: ${selectedProfile.speechStyle}`,
+          `- 금지 주제: ${selectedProfile.forbiddenTopics.join(", ") || "없음"}`,
+          `- 대화 가드: ${activeFence.ko} / ${activeTone.ko}`,
+        ]
+      : [
+          `[Character Canon Sheet] ${selectedProfile.characterName} (${selectedProfile.workTitle})`,
+          `- Personality: ${selectedProfile.personality}`,
+          `- Speech style: ${selectedProfile.speechStyle}`,
+          `- Off-limits: ${selectedProfile.forbiddenTopics.join(", ") || "None"}`,
+          `- Guardrail: ${activeFence.en} / ${activeTone.en}`,
+        ];
+    if (!navigator.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(summaryLines.join("\n"));
+      toast(pickLang("설정 요약 복사됨", "Canon Summary Copied"), { tone: "success" });
+    } catch {
+      toast(pickLang("복사하지 못했어요.", "Could not copy."), { tone: "error" });
+    }
+};
+
   return (
     <Container size="wide" className="py-8">
-      <SceneHead scene="alive" title={t("말 걸기", "Talk")} titleId="character-chat-title" corner={<span className="rounded-lg bg-panel px-2 py-1 text-xs font-bold text-fg-2">{t("파일럿", "Pilot")}</span>} />
-      <details className="mb-6 mt-3 text-sm text-fg-2">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium">{t("대화 규칙", "Chat rules")}</summary>
-        <p className="max-w-xl leading-relaxed">
-            {t(
-              "작가가 승인한 설정 그대로, 작품 속 캐릭터와 대화해 보세요. 작가가 금지한 주제는 대화에 나오지 않아요.",
-              "Chat with characters exactly as their authors approved. Topics the author marked off-limits never come up.",
-            )}
-        </p>
-      </details>
-
-      {!ready ? (
-        <section
-          aria-label={t("AI 키 등록 안내", "AI key setup notice")}
-          className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-4"
-        >
-          <span className="grid size-11 place-items-center rounded-xl bg-accent-soft text-accent">
-            <KeyRound size={18} aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-fg">
-              {t("지금은 파일럿 기간이에요", "We're in pilot for now")}
-            </p>
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-              {t(
-                "등록한 AI 키로 대화가 열리며, 등록 전에는 캐릭터 프로필과 인사말을 둘러볼 수 있어요.",
-                "Runs on your registered AI key; browse characters and greetings freely before setup.",
-              )}
-            </p>
-          </div>
-          <Link
-            href={USER_AI_SETTINGS_HREF}
-            className={buttonClass({ size: "sm", className: "min-h-11" })}
-          >
-            {t("AI 키 등록하러 가기", "Register an AI key")}
-          </Link>
-        </section>
-      ) : null}
+      <SceneHead scene="alive" size="strip" title={t("말 걸기", "Talk")} titleId="character-chat-title" className="mb-5"
+        corner={<span className="rounded-lg bg-panel px-2 py-1 text-xs font-bold text-fg-2">{t("파일럿", "Pilot")}</span>}
+        {...(ready ? {} : { action: { label: t("AI 키 등록", "Add AI key"), icon: KeyRound, to: USER_AI_SETTINGS_HREF } })}
+        moreLabel={t("더보기", "More")}
+        more={[
+          ...(selectedProfile ? [
+            ...(ready ? [] : [{ label: t("대화 도구", "Chat tools"), icon: Wrench, opensPanel: true, onSelect: () => openTuckedFold("character-chat-tools") }]),
+            { label: t("장면 고르기", "Pick a scene"), icon: Clapperboard, opensPanel: true, onSelect: () => openTuckedFold("character-chat-scenes") },
+            { label: t("캐릭터 소개", "About them"), icon: Info, opensPanel: true, onSelect: () => openTuckedFold("character-chat-about") },
+          ] : []),
+          { label: t("대화 설정", "Chat settings"), icon: SlidersHorizontal, opensPanel: true, onSelect: () => openTuckedFold("character-chat-settings") },
+          { label: pickLang("내 캐릭터 챗 관리", "Manage my character chats"), icon: MessageCircle, to: "/character-chat/manage" },
+          { label: pickLang("3D 캐릭터 작업실 열기", "Open 3D Character Studio"), icon: Box, to: "/studio/assets/characters/new" },
+          { label: pickLang("공식 캐릭터 설정표 열기", "Open Official Character Sheet"), icon: Network, to: "/studio/storyworld?view=settings" },
+          ...(selectedProfile ? [{ label: pickLang("캐릭터 설정 요약 복사", "Copy Canon Summary"), icon: ClipboardCopy, onSelect: () => void copyCanonSheet() }] : []),
+          { label: pickLang("대화 주소 복사", "Copy Chat Link"), icon: Link2, onSelect: () => void handleCopyCharacterLink() },
+          { label: pickLang("캐릭터 목록 CSV", "Export Character CSV"), icon: FileSpreadsheet, onSelect: handleExportDirectoryCsv },
+        ]} />
+      <PageExtra>
+        <p className="m-0">{t(
+          "작가가 승인한 설정 그대로, 작품 속 캐릭터와 대화해 보세요. 작가가 금지한 주제는 대화에 나오지 않아요.",
+          "Chat with characters exactly as their authors approved. Topics the author marked off-limits never come up.",
+        )}</p>
+        {ready ? null : <p className="m-0">{t(
+          "지금은 파일럿 기간이에요. 등록한 AI 키로 대화가 열리며, 등록 전에는 캐릭터 프로필과 인사말을 둘러볼 수 있어요.",
+          "We're in pilot for now. Chat runs on your registered AI key; browse characters and greetings freely before setup.",
+        )}</p>}
+      </PageExtra>
 
       {hydrated && workSlugParam && !workMatched ? (
         <p role="status" className="mb-4 rounded-xl border border-line bg-panel px-4 py-3 text-xs text-fg-2">
@@ -232,20 +268,19 @@ export function CharacterChatPage() {
       ) : null}
 
       {publicProfiles.length === 0 ? (
-        <ActionableEmptyState
-          art="generic"
-          icon={MessageCircle}
-          title={t("아직 열린 캐릭터 챗이 없어요", "No character chats are open yet")}
-          description={t(
-            "작가가 캐릭터 챗을 공개하면 여기에 나타나요. 작가라면 먼저 내 캐릭터부터 열어 보세요.",
-            "When an author opens a character chat, it shows up here. If you're an author, try opening your own character first.",
-          )}
-          primary={{ href: "/character-chat/manage", label: t("캐릭터 챗 관리로 가기", "Go to chat management") }}
-        />
+        <SceneEmpty scene="clockbird" text={t("아직 열린 캐릭터 챗이 없어요", "No character chats are open yet")}
+          action={{ label: t("내 캐릭터 열기", "Open my character"), to: "/character-chat/manage" }} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
           <section aria-label={t("대화할 캐릭터", "Characters to chat with")}>
-            <div className="mb-2.5 flex items-center gap-1.5">
+            <details open={wide || pickerOpen} onToggle={(event) => { if (!wide) setPickerOpen(event.currentTarget.open); }}>
+            {/* 폰에서는 지금 캐릭터 이름 하나만 보이고, 누르면 목록이 열린다. */}
+            <summary className="mb-2 flex min-h-14 w-fit max-w-full cursor-pointer list-none items-center gap-3 rounded-2xl border border-line bg-card px-3 lg:hidden focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              {selectedProfile ? <CharacterAvatar profile={selectedProfile} size="sm" /> : null}
+              <strong className="truncate text-sm text-fg">{selectedProfile?.characterName}</strong>
+              <ChevronDown size={18} aria-hidden="true" className={cn("shrink-0 text-fg-2", pickerOpen && "rotate-180")} />
+            </summary>
+            {publicProfiles.length > 3 || searchShown ? <div className="mb-2.5 flex items-center gap-1.5">
               <label className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 focus-within:border-accent">
                 <Search size={14} className="shrink-0 text-fg-3" aria-hidden />
                 <span className="sr-only">{t("대화할 캐릭터 검색", "Search characters")}</span>
@@ -269,7 +304,7 @@ export function CharacterChatPage() {
                   <X size={14} aria-hidden />
                 </button>
               ) : null}
-            </div>
+            </div> : null}
             <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
               {filteredProfiles.map((profile) => {
                 const active = profile.id === selectedProfile?.id;
@@ -279,11 +314,11 @@ export function CharacterChatPage() {
                       type="button"
                       onClick={() => {
                         setSelectedId(profile.id);
-                        setCanonSheetCopied(false);
+                        setPickerOpen(false);
                       }}
                       aria-pressed={active}
                       className={cn(
-                        "flex min-h-11 w-56 items-center gap-3 rounded-2xl border p-3 text-left lg:w-full",
+                        "flex min-h-11 w-44 items-center gap-3 rounded-2xl border p-3 text-left lg:w-full",
                         active
                           ? "border-[var(--spectrum-pigment-character-border)] bg-[var(--spectrum-pigment-character-soft)]"
                           : "border-line bg-card hover:border-[var(--spectrum-pigment-character-border)]",
@@ -300,10 +335,7 @@ export function CharacterChatPage() {
                           ) : null}
                         </span>
                         <span className="block truncate text-xs text-fg-3">
-                          {profile.workTitle} · {profile.authorName}
-                        </span>
-                        <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-fg-2">
-                          {profile.description}
+                          {profile.workTitle}
                         </span>
                       </span>
                     </button>
@@ -311,37 +343,46 @@ export function CharacterChatPage() {
                 );
               })}
             </ul>
+            </details>
           </section>
 
           {selectedProfile ? (
             <section
               aria-label={t(`${selectedProfile.characterName}와의 대화`, `Chat with ${selectedProfile.characterName}`)}
-              className="flex flex-col overflow-hidden rounded-2xl border border-line bg-panel"
+              className="flex flex-col overflow-hidden rounded-2xl bg-panel"
             >
-              <div className="flex items-center gap-3 border-b border-line bg-card px-4 py-3">
-                <CharacterAvatar profile={selectedProfile} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-fg">
-                    {selectedProfile.characterName}
-                    <span className="ml-2 text-xs font-medium text-fg-3">{selectedProfile.workTitle}</span>
-                  </p>
-                  <p className="truncate text-xs text-fg-3">
-                    {t("작가가 승인한 설정으로 대화해요", "Chatting with author-approved canon")}
-                  </p>
-                </div>
-                {selectedProfile.workSlug ? (
-                  <Link
-                    href={`/title/${encodeURIComponent(selectedProfile.workSlug)}`}
-                    className="inline-flex min-h-11 items-center px-2 text-xs font-semibold text-accent hover:text-accent-2"
-                  >
-                    {t("작품 보러 가기", "View work")}
-                  </Link>
-                ) : null}
-              </div>
-              <details className="border-b border-line bg-card/60 px-4 py-1 text-xs text-fg-2">
-                <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-fg-2">
-                  {t("캐릭터 성격·말투·금지 주제 안내 보기", "View character personality, tone & off-limits topics")}
+              <CharacterChatThread
+                profile={selectedProfile}
+                engine={engine}
+                ready={ready}
+                spoilerFence={spoilerFence}
+                personaTone={personaTone}
+                scenePromptDraft={scenePromptDraft}
+                onConsumeScenePromptDraft={handleConsumeScenePromptDraft}
+                opening={(
+                  <PictureGrid min="5rem" label={t("말 걸 예시", "Ways to start")} className="max-w-xl">
+                    {openingScenes.map(({ starter, scene, label }) => (
+                      <PictureTile
+                        key={starter.kind}
+                        label={label}
+                        scene={scene}
+                        description={t(starter.promptKo, starter.promptEn)}
+                        onSelect={() => {
+                          handleSelectScene(starter, t(starter.promptKo, starter.promptEn));
+                          if (!ready) requestAnimationFrame(() => document.getElementById("character-chat-scenes")?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "nearest" }));
+                        }}
+                      />
+                    ))}
+                  </PictureGrid>
+                )}
+              />
+              <details id="character-chat-about" className={cn("border-t border-line px-4 text-sm text-fg-2", TUCKED_FOLD)}>
+                <summary className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <span className="min-w-0 flex-1 truncate font-semibold text-fg">{t(`${selectedProfile.characterName} 소개`, `About ${selectedProfile.characterName}`)}</span>
+                  <Info size={18} aria-hidden />
                 </summary>
+                <p className="mb-2 text-fg-2">{selectedProfile.workTitle} · {selectedProfile.authorName}</p>
+                <p className="mb-2 text-sm text-fg-2">{selectedProfile.description}</p>
                 <dl className="mt-1 mb-2 grid gap-1.5 text-xs sm:grid-cols-3">
                   <div>
                     <dt className="font-bold text-fg">{t("성격", "Personality")}</dt>
@@ -360,7 +401,19 @@ export function CharacterChatPage() {
                     </dd>
                   </div>
                 </dl>
+                {selectedProfile.workSlug ? (
+                  <Link
+                    href={`/title/${encodeURIComponent(selectedProfile.workSlug)}`}
+                    className="mb-2 inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:text-accent-2"
+                  >
+                    {t("작품 보러 가기", "View work")}
+                  </Link>
+                ) : null}
               </details>
+              <details id="character-chat-scenes" className={cn("border-t border-line text-sm", TUCKED_FOLD)} open={activeSceneKind !== null || undefined}>
+                <summary className="flex min-h-11 cursor-pointer items-center gap-2 px-4 font-semibold text-fg">
+                  {t("장면 고르기", "Pick a scene")}<span className="tabular-nums text-fg-2">3</span>
+                </summary>
               <CharacterChatSceneStarterBar
                 profile={selectedProfile}
                 ready={ready}
@@ -372,15 +425,7 @@ export function CharacterChatPage() {
                 onSelectScene={handleSelectScene}
                 onStartSceneNow={handleStartSceneNow}
               />
-              <CharacterChatThread
-                profile={selectedProfile}
-                engine={engine}
-                ready={ready}
-                spoilerFence={spoilerFence}
-                personaTone={personaTone}
-                scenePromptDraft={scenePromptDraft}
-                onConsumeScenePromptDraft={handleConsumeScenePromptDraft}
-              />
+              </details>
             </section>
           ) : null}
         </div>
@@ -411,92 +456,7 @@ export function CharacterChatPage() {
           </p>
         </AtelierPageVisualHero>
       </div>
-      <SiteDisclosure title={pickLang("대화 설정 예시 · 작가 도구", "Conversation examples and author tools")} className="mt-5">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <Link
-            href="/studio/assets/characters/new"
-            data-testid="character-chat-shaper-bridge"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
-          >
-            <Box size={14} aria-hidden />
-            {pickLang("3D 캐릭터 작업실 열기", "Open 3D Character Studio")}
-          </Link>
-          <Link
-            href="/studio/storyworld?view=settings"
-            data-testid="character-chat-storyworld-bridge"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
-          >
-            <Network size={14} aria-hidden />
-            {pickLang("공식 캐릭터 설정표 열기", "Open Official Character Sheet")}
-          </Link>
-          {selectedProfile ? (
-            <button
-              type="button"
-              data-testid="character-chat-copy-canon-sheet"
-              onClick={async () => {
-                const summaryLines = isKo
-                  ? [
-                      `[공식 캐릭터 설정표] ${selectedProfile.characterName} (${selectedProfile.workTitle})`,
-                      `- 성격: ${selectedProfile.personality}`,
-                      `- 말투: ${selectedProfile.speechStyle}`,
-                      `- 금지 주제: ${selectedProfile.forbiddenTopics.join(", ") || "없음"}`,
-                      `- 대화 가드: ${activeFence.ko} / ${activeTone.ko}`,
-                    ]
-                  : [
-                      `[Character Canon Sheet] ${selectedProfile.characterName} (${selectedProfile.workTitle})`,
-                      `- Personality: ${selectedProfile.personality}`,
-                      `- Speech style: ${selectedProfile.speechStyle}`,
-                      `- Off-limits: ${selectedProfile.forbiddenTopics.join(", ") || "None"}`,
-                      `- Guardrail: ${activeFence.en} / ${activeTone.en}`,
-                    ];
-                if (!navigator.clipboard?.writeText) return;
-                try {
-                  await navigator.clipboard.writeText(summaryLines.join("\n"));
-                  setCanonSheetCopied(true);
-                } catch {
-                  setCanonSheetCopied(false);
-                }
-              }}
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
-            >
-              {canonSheetCopied ? <Check size={14} aria-hidden /> : <ClipboardCopy size={14} aria-hidden />}
-              <span role="status">
-                {canonSheetCopied
-                  ? pickLang("설정 요약 복사됨", "Canon Summary Copied")
-                  : pickLang("캐릭터 설정 요약 복사", "Copy Canon Summary")}
-              </span>
-            </button>
-          ) : null}
-          <button
-            type="button"
-            data-testid="character-chat-copy-link"
-            onClick={() => { void handleCopyCharacterLink(); }}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
-          >
-            {chatLinkCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
-            {pickLang(
-              chatLinkCopied ? "대화 주소 복사됨" : "대화 주소 복사",
-              chatLinkCopied ? "Chat Link Copied" : "Copy Chat Link",
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid="character-chat-export-csv"
-            onClick={handleExportDirectoryCsv}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-3.5" })}
-          >
-            <FileSpreadsheet size={14} aria-hidden />
-            {pickLang("캐릭터 목록 CSV", "Export Character CSV")}
-          </button>
-          <Link
-            href="/character-chat/manage"
-            className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 rounded-full px-4" })}
-          >
-            <MessageCircle size={14} aria-hidden />
-            {pickLang("작가이신가요? 캐릭터 챗 열기", "Are you an author? Open a character chat")}
-          </Link>
-        </div>
-
+      <PageExtra>
       <SurfaceTelemetryAudioHud
         testId="character-chat-telemetry-hud"
         title={pickLang("캐릭터 디렉터리·안전 가드 현황", "Character directory & canon guard mix")}
@@ -509,6 +469,8 @@ export function CharacterChatPage() {
           { id: "guard", label: pickLang("금지 주제 가드", "Off-limit rules"), value: selectedProfile?.forbiddenTopics.length ?? 0, tone: "warn" },
         ]}
       />
+      </PageExtra>
+      <SiteDisclosure id="character-chat-settings" title={pickLang("대화 설정 예시", "Conversation settings")} className={cn("mt-5", spoilerFence === DEFAULT_SPOILER_FENCE && personaTone === DEFAULT_PERSONA_TONE && TUCKED_FOLD)}>
 
       <section
         data-testid="character-chat-rea-lorebook-bar"
@@ -567,7 +529,6 @@ export function CharacterChatPage() {
                 aria-pressed={active}
                 onClick={() => {
                   setSpoilerFence(item.id);
-                  setCanonSheetCopied(false);
                 }}
                 className={
                   active
@@ -598,7 +559,6 @@ export function CharacterChatPage() {
                 aria-pressed={active}
                 onClick={() => {
                   setPersonaTone(item.id);
-                  setCanonSheetCopied(false);
                 }}
                 className={
                   active

@@ -1,14 +1,16 @@
+import { ChartColumn, Star, TriangleAlert } from "lucide-react";
 import { useMemo } from "react";
 
 import {
   drawMonthlyFortune,
   drawYearlyFortune,
   type MonthlyFortune,
-  type TodayCategoryScores,
   type YearlyFortune,
 } from "@toonstudio/contracts/fortune";
 import { getCurrentUiLocale, translateAuthoredSourceText } from "@/shared/lib/i18n-bilingual-copy";
 
+import { FortuneCategoryBars } from "./FortuneCategoryBars";
+import { FortuneFold } from "./FortuneFold";
 import { FortuneReveal } from "./FortuneReveal";
 import { FortuneVoiceNarration } from "./FortuneVoiceNarration";
 
@@ -23,38 +25,6 @@ export interface FortunePeriodPanelProps {
 }
 
 type Tx = (source: string) => string;
-
-const CATEGORY_META = [
-  { key: "love", ko: "애정운", en: "Love", emoji: "💕" },
-  { key: "money", ko: "금전운", en: "Money", emoji: "💰" },
-  { key: "work", ko: "직장운", en: "Work", emoji: "💼" },
-  { key: "health", ko: "건강운", en: "Health", emoji: "🌿" },
-] as const;
-
-function CategoryBars({ scores, tx }: { scores: TodayCategoryScores; tx: Tx }) {
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      {CATEGORY_META.map(({ key, ko, en, emoji }) => {
-        const v = scores[key] ?? 0;
-        return (
-          <div key={key} className="rounded-xl border border-line/45 bg-card/20 p-3">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs font-bold text-fg-2">{emoji} {tx(ko)}</span>
-              <span className="text-sm font-extrabold text-fg">{v}<span className="text-xs font-semibold text-fg-3">{tx("점")}</span></span>
-            </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-line/40" aria-hidden="true">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-cool via-accent to-warn"
-                style={{ width: `${v}%` }}
-              />
-            </div>
-            <span className="sr-only">{`${en}: ${v}`}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 function ResultVoiceButton({ text, characterId }: { text: string; characterId?: string }) {
   return (
@@ -100,18 +70,17 @@ function MonthlyResultView({ result, characterId, tx, locale }: { result: Monthl
   return (
     <FortuneReveal score={m.monthLuck.score} label={tx("이달의 운세 지수")}>
       <div className="space-y-4 px-1 pb-2">
-        <div className="rounded-xl border border-line/45 bg-card/20 p-4 text-left">
-          <p className="text-sm font-bold text-fg">
-            {m.year}{tx("년")} {m.month}{tx("월")} · {m.monthLuck.pillar}{tx("월")} — {m.monthLuck.themeName}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-fg-2">{m.monthLuck.themeFocus}</p>
-          <p className="mt-2 text-xs text-fg-3">
+        <p className="text-center text-base font-bold text-fg">{m.monthLuck.themeName}</p>
+        <FortuneCategoryBars scores={m.categories} tx={tx} />
+        <FortuneFold title={tx("풀이 읽기")}>
+          <p className="text-sm font-bold text-fg">{m.year}{tx("년")} {m.month}{tx("월")} · {m.monthLuck.pillar}{tx("월")}</p>
+          <p className="text-sm leading-relaxed text-fg-2">{m.monthLuck.themeFocus}</p>
+          <p className="text-sm leading-relaxed text-fg-2">{summary}</p>
+          <p className="text-sm text-fg-3">
             {tx("일간")}: {m.dayMaster} · {tx("월간지와의 관계")}: {m.monthLuck.relationTenGod}
           </p>
-        </div>
-        <CategoryBars scores={m.categories} tx={tx} />
-        <p className="text-xs leading-relaxed text-fg-2">{summary}</p>
-        <ResultVoiceButton text={summary} characterId={characterId} />
+          <ResultVoiceButton text={summary} characterId={characterId} />
+        </FortuneFold>
       </div>
     </FortuneReveal>
   );
@@ -125,29 +94,21 @@ function YearlyResultView({ result, characterId, tx, locale }: { result: YearlyF
   return (
     <FortuneReveal score={y.score} label={tx("올해의 운세 지수")}>
       <div className="space-y-4 px-1 pb-2">
-        <div className="rounded-xl border border-line/45 bg-card/20 p-4 text-left">
-          <p className="text-sm font-bold text-fg">
-            {y.year}{tx("년")} · {y.yearPillar}{tx("년")} — {y.themeName}
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-fg-2">{y.themeFocus}</p>
-          <p className="mt-2 text-xs text-fg-3">
-            {tx("일간")}: {y.dayMaster} · {tx("세운 관계")}: {y.relationTenGod}
-          </p>
-        </div>
+        <p className="text-center text-base font-bold text-fg">{y.themeName}</p>
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl border border-good/30 bg-good/5 p-3">
-            <p className="text-xs font-bold text-good">🌟 {tx("최고의 달")}</p>
+            <p className="flex items-center gap-1 text-xs font-bold text-good"><Star size={14} aria-hidden />{tx("최고의 달")}</p>
             <p className="mt-1 text-lg font-extrabold text-fg">{y.bestMonth}{tx("월")}</p>
             <p className="text-xs text-fg-3">{best?.pillar}{tx("월")} · {best?.score}{tx("점")}</p>
           </div>
           <div className="rounded-xl border border-warn/30 bg-warn/5 p-3">
-            <p className="text-xs font-bold text-warn">⚠️ {tx("주의할 달")}</p>
+            <p className="flex items-center gap-1 text-xs font-bold text-warn"><TriangleAlert size={14} aria-hidden />{tx("주의할 달")}</p>
             <p className="mt-1 text-lg font-extrabold text-fg">{y.cautionMonth}{tx("월")}</p>
             <p className="text-xs text-fg-3">{caution?.pillar}{tx("월")} · {caution?.score}{tx("점")}</p>
           </div>
         </div>
         <div className="rounded-xl border border-line/45 bg-card/20 p-4">
-          <p className="mb-3 text-xs font-bold text-fg-2">📊 {tx("월별 흐름")}</p>
+          <p className="mb-3 flex items-center gap-1 text-xs font-bold text-fg-2"><ChartColumn size={14} aria-hidden />{tx("월별 흐름")}</p>
           <div className="flex items-end gap-1" role="img" aria-label={tx("월별 운세 흐름 차트")}>
             {y.months.map((mm) => {
               const h = Math.max(8, Math.round(((mm.score - 50) / 50) * 72));
@@ -168,8 +129,15 @@ function YearlyResultView({ result, characterId, tx, locale }: { result: YearlyF
             {tx("상반기 평균")} {y.firstHalfAvg}{tx("점")} · {tx("하반기 평균")} {y.secondHalfAvg}{tx("점")}
           </p>
         </div>
-        <p className="text-xs leading-relaxed text-fg-2">{summary}</p>
-        <ResultVoiceButton text={summary} characterId={characterId} />
+        <FortuneFold title={tx("풀이 읽기")}>
+          <p className="text-sm font-bold text-fg">{y.year}{tx("년")} · {y.yearPillar}{tx("년")}</p>
+          <p className="text-sm leading-relaxed text-fg-2">{y.themeFocus}</p>
+          <p className="text-sm leading-relaxed text-fg-2">{summary}</p>
+          <p className="text-sm text-fg-3">
+            {tx("일간")}: {y.dayMaster} · {tx("세운 관계")}: {y.relationTenGod}
+          </p>
+          <ResultVoiceButton text={summary} characterId={characterId} />
+        </FortuneFold>
       </div>
     </FortuneReveal>
   );

@@ -6,8 +6,8 @@
  * 벗어나면 이전 모드로 복원된다. 미리보기는 문서 커밋이 아니라 렌더 시점 override다.
  *
  * 렌더 경로는 필터 미리보기(studioFilterPreview)와 같다: 캔버스 문서 레이어가
- * 렌더할 요소 배열을 만들 때 미리보기 대상 요소의 blendMode만 갈아끼우고, Konva
- * globalCompositeOperation(BlendIsolationGroup 평탄화 포함)으로 그대로 그린다.
+ * 렌더할 요소 배열을 만들 때 미리보기 대상 요소의 blendMode만 갈아끼우고, 문서와 같은
+ * 렌더 트리로 그린다. 캔버스에 없는 합성 모드도 여기서 바탕과 직접 섞는다.
  * 미리보기 중에는 문서·히스토리·자동저장이 일절 바뀌지 않는다.
  */
 
@@ -45,6 +45,9 @@ export const STUDIO_BLEND_MODE_GROUPS: ReadonlyArray<{
 
 /**
  * 인스펙터 "혼합 모드" 목록 — 기존 순서·라벨 계약을 유지하면서 용도 그룹과 한 줄 설명을 포함한다.
+ *
+ * 앞의 17개는 캔버스에 있는 모드이고, 뒤의 10개는 `canvas/studio-blend-planes.ts`가 직접 섞는 모드다.
+ * 뒤의 10개는 확장 블렌드 병합 패널과 이름·설명을 맞춘다.
  */
 export const STUDIO_LAYER_BLEND_MODE_OPTIONS: readonly StudioLayerBlendModeOption[] =
   Object.freeze([
@@ -65,6 +68,16 @@ export const STUDIO_LAYER_BLEND_MODE_OPTIONS: readonly StudioLayerBlendModeOptio
     { id: "saturation", label: "채도 (Saturation)", group: "component", tip: "아래 밝기·색조는 두고 색의 맑고 탁한 정도만 바꿔요." },
     { id: "color", label: "색상 (Color)", group: "component", tip: "흑백 명암 위에 색을 입힐 때 가장 많이 써요." },
     { id: "luminosity", label: "광도 (Luminosity)", group: "component", tip: "아래 색상은 유지한 채 밝고 어두움만 덮어요." },
+    { id: "linear-dodge", label: "선형 닷지(더하기) (Linear Dodge)", group: "lighten", tip: "위아래 색을 더해 네온처럼 강하게 밝히고 발광 효과를 내요." },
+    { id: "linear-burn", label: "선형 번 (Linear Burn)", group: "darken", tip: "곱하기보다 진하고 어둡게 눌러 깊은 그림자를 만들어요." },
+    { id: "vivid-light", label: "비비드 라이트 (Vivid Light)", group: "contrast", tip: "어두운 곳은 더 진하게, 밝은 곳은 더 환하게 대비를 극대화해요." },
+    { id: "linear-light", label: "선형 라이트 (Linear Light)", group: "contrast", tip: "중간 톤을 기준으로 명암 차이를 강하고 선명하게 밀어내요." },
+    { id: "pin-light", label: "핀 라이트 (Pin Light)", group: "contrast", tip: "중간 밝기는 그대로 두고, 아주 어둡거나 밝은 색만 콕 집어 덮어요. 노이즈·질감 합성에 좋아요." },
+    { id: "hard-mix", label: "하드 믹스 (Hard Mix)", group: "contrast", tip: "중간 톤 없이 원색과 흑백 위주로 강렬한 포스터처럼 단순화해요." },
+    { id: "darker-color", label: "어두운 색상 (Darker Color)", group: "darken", tip: "두 레이어 중 더 어두운 색만 그대로 골라 남기고 색은 섞지 않아요." },
+    { id: "lighter-color", label: "밝은 색상 (Lighter Color)", group: "lighten", tip: "두 레이어 중 더 밝은 색만 그대로 골라 남기고 색은 섞지 않아요." },
+    { id: "subtract", label: "빼기 (Subtract)", group: "darken", tip: "아래 그림에서 위 색만큼 빛을 걷어내 어둡고 대비감 있게 만들어요." },
+    { id: "divide", label: "나누기 (Divide)", group: "lighten", tip: "위 색과 비슷한 색조·조명 끼를 중화해 바탕을 환하게 빼내요." },
   ]);
 
 /** 모드 id로 한글 라벨을 찾는다(모르는 id는 그대로 돌려준다). */

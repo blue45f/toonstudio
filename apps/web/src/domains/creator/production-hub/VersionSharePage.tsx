@@ -1,17 +1,8 @@
-import {
-  AlertTriangle,
-  Download,
-  Eye,
-  KeyRound,
-  LoaderCircle,
-  Lock,
-  MessageSquareText,
-  PencilLine,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertTriangle, Eye, FileText, KeyRound, LoaderCircle, Lock, MessageSquareText, Mic, PencilLine, Table2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
+import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -29,7 +20,11 @@ import {
   parseVersionSharePanelParam,
   type VersionSharePanelFilter,
 } from "./version-share-csv";
+import { DESK_ART } from "./production-desk-art";
+import { ProductionGuestSheet } from "./ProductionGuestSheet";
 import { VersionShareBriefVoiceCard } from "./VersionShareBriefVoiceCard";
+
+import "./guest-page.css";
 
 /**
  * CT-1: `/share/version/:token` 공유 링크 열람 페이지.
@@ -70,7 +65,7 @@ function shortHash(hash: string): string {
 function ShareStateShell({ children }: { readonly children: ReactNode }) {
   const bt = useBilingual("VersionSharePage");
   return <div className="flex min-h-dvh flex-col items-center justify-center bg-canvas p-6 text-fg">
-    <p className="mb-5 rounded-full border border-accent/35 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent">
+    <p className="mb-4 text-sm font-semibold text-fg-2">
       {bt("ToonStudio 버전 공유", "ToonStudio version share")}
     </p>
     {children}
@@ -180,7 +175,7 @@ export function VersionSharePage() {
 
   if (state.kind === "loading") {
     return <ShareStateShell>
-      <div className="flex items-center gap-3 rounded-2xl border border-line bg-card px-5 py-4 text-sm font-semibold">
+      <div className="flex items-center gap-3 text-sm font-semibold">
         <LoaderCircle className="size-5 animate-spin text-accent" aria-hidden="true" />
         {bt("공유 버전을 확인하는 중…", "Checking the shared version…")}
       </div>
@@ -191,20 +186,12 @@ export function VersionSharePage() {
     return <ShareStateShell>
       <form
         onSubmit={handlePasswordSubmit}
-        className="w-full max-w-md rounded-3xl border border-line bg-card p-7"
+        className="w-full max-w-md"
       >
-        <span className="flex size-11 items-center justify-center rounded-2xl bg-accent-soft text-accent">
-          <KeyRound className="size-5" aria-hidden="true" />
-        </span>
-        <h1 className="mt-4 text-xl font-bold">
+        <KeyRound className="mx-auto size-16 text-accent" strokeWidth={1.25} aria-hidden="true" />
+        <h1 className="mt-4 text-center text-xl font-bold">
           {bt("비밀번호가 필요한 링크예요", "This link needs a password")}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-fg-2">
-          {bt(
-            "공유한 사람에게 받은 비밀번호를 입력하면 버전을 볼 수 있어요.",
-            "Enter the password from the person who shared this link.",
-          )}
-        </p>
         <label className="mt-5 block text-xs font-bold text-fg-2" htmlFor="version-share-password">
           {bt("비밀번호", "Password")}
         </label>
@@ -252,7 +239,7 @@ export function VersionSharePage() {
           ? bt("공유한 사람에게 새 링크를 요청해 주세요.", "Ask the person who shared it for a new link.")
           : bt("링크가 잘못됐거나 삭제됐을 수 있어요. 공유한 사람에게 확인해 주세요.", "The link may be wrong or deleted. Please check with the person who shared it.");
     return <ShareStateShell>
-      <div role="alert" className="w-full max-w-lg rounded-3xl border border-line bg-card p-7 text-center">
+      <div role="alert" className="w-full max-w-lg text-center">
         <AlertTriangle className="mx-auto size-10 text-warn" aria-hidden="true" />
         <h1 className="mt-4 text-xl font-bold">{title}</h1>
         <p className="mt-2 text-sm leading-6 text-fg-2">{description}</p>
@@ -295,7 +282,7 @@ export function VersionSharePage() {
       ? productionManuscriptRevisionLabel(revisionKind)
       : share.revision.kind],
     [bt("원본 메시지", "Source message"), share.revision.message || "—"],
-    ["Revision ID", share.revision.id],
+    [bt("원본 번호", "Revision ID"), share.revision.id],
     [bt("원본 해시", "Source hash"), shortHash(share.revision.rootGraphHash)],
   ];
 
@@ -304,91 +291,67 @@ export function VersionSharePage() {
     downloadVersionShareCsv("toonstudio-version-share-manifest.csv", csv);
   };
 
-  return <div data-creator-workflow="version-share" className="min-h-dvh bg-canvas text-fg">
-    <header className="creator-workflow-topbar border-b border-line bg-card">
-      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-accent/35 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">
-              {bt("ToonStudio 버전 공유", "ToonStudio version share")}
-            </span>
-            {share.watermark ? <span className="rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
-              {bt("워터마크 보호", "Watermark on")}
-            </span> : null}
-            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-raised px-2.5 py-1 text-xs font-bold text-fg-2">
-              <PermissionIcon className="size-3" aria-hidden="true" /> {permissionLabel}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleExportManifestCsv}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-          >
-            <Download className="size-4" aria-hidden="true" />
-            {bt("버전 명세 CSV", "Export manifest CSV")}
-          </button>
-        </div>
-        <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">{share.workTitle}</h1>
-        <p className="mt-2 text-sm text-fg-2">{share.artifactTitle}</p>
-        <div role="group" aria-label={bt("공유 버전 패널 필터", "Shared version panel filter")} className="mt-4 flex flex-wrap gap-1.5">
-          {(
-            [
-              { id: "all" as const, ko: "전체 보기", en: "All panels" },
-              { id: "details" as const, ko: "버전 명세", en: "Version details" },
-              { id: "voice" as const, ko: "음성 브리핑", en: "Voice brief" },
-            ]
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={panelFilter === item.id}
-              onClick={() => selectPanelFilter(item.id)}
-              className={cn(
-                "min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                panelFilter === item.id
-                  ? "border-accent bg-accent text-on-accent"
-                  : "border-line bg-panel text-fg-2 hover:text-fg",
-              )}
-            >
-              {bt(item.ko, item.en)}
-            </button>
-          ))}
-        </div>
+  const closePanel = () => selectPanelFilter("all");
+
+  return <div data-creator-workflow="version-share" className="guest-page">
+    <header className="guest-page__head">
+      <div className="min-w-0">
+        <h1 className="truncate text-xl font-bold">{share.workTitle}</h1>
+        <p className="truncate text-sm text-fg-2">{share.artifactTitle}</p>
       </div>
+      <MoreMenu
+        label={bt("더보기", "More")}
+        items={[
+          { id: "details", label: bt("버전 명세", "Version details"), icon: FileText, opensPanel: true, onSelect: () => selectPanelFilter("details") },
+          { id: "voice", label: bt("음성 브리핑", "Voice brief"), icon: Mic, opensPanel: true, onSelect: () => selectPanelFilter("voice") },
+          { id: "csv", label: bt("버전 명세 CSV", "Export manifest CSV"), icon: Table2, onSelect: handleExportManifestCsv },
+          { id: "production", label: bt("연재 관리로 가기", "Go to production"), icon: PencilLine, to: "/production" },
+        ]}
+      />
     </header>
-    <div className="mx-auto max-w-4xl space-y-5 px-4 py-6 sm:px-6">
-      {panelFilter !== "voice" ? (
-        <section className="rounded-3xl border border-line bg-card p-5 sm:p-6" aria-label={bt("공유된 버전 정보", "Shared version details")}>
-          <p className="text-xs font-bold uppercase tracking-wide text-accent">
-            {bt("공유된 버전", "Shared version")}
+    <div className="guest-page__main">
+      {/* 서버가 원고 그림을 주지 않아 정해 둔 그림을 쓴다. 원고로 보이지 않게 이름 없는 장식으로 둔다. */}
+      <figure className="guest-cover">
+        <img src={DESK_ART.send} alt="" width={560} height={560} />
+        <figcaption>
+          <h2 className="truncate text-2xl font-bold">{share.snapshot.name}</h2>
+          <p className="flex items-center justify-center gap-1.5 text-sm text-fg-2">
+            <PermissionIcon className="size-4 shrink-0" aria-hidden="true" />{permissionLabel}
           </p>
-          <h2 className="mt-2 text-xl font-bold">{share.snapshot.name}</h2>
-          <dl className="mt-4 space-y-2.5">
-            {rows.map(([term, value]) => <div key={term} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 text-sm">
-              <dt className="font-bold text-fg-3">{term}</dt>
+        </figcaption>
+      </figure>
+    </div>
+    <div className="guest-page__bar">
+      <Link to={`/studio/p/${share.workId}`} className={buttonClass({ variant: "solid", className: "guest-page__main-action" })}>
+        {bt("스튜디오에서 이 작품 열기", "Open this work in the studio")}
+      </Link>
+    </div>
+    {panelFilter === "details" ? (
+      <ProductionGuestSheet title={bt("버전 명세", "Version details")} onClose={closePanel}>
+        <section aria-label={bt("공유된 버전 정보", "Shared version details")} className="text-sm">
+          <dl className="divide-y divide-line">
+            {rows.map(([term, value]) => <div key={term} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-2">
+              <dt className="text-fg-2">{term}</dt>
               <dd className="break-all font-semibold text-fg">{value}</dd>
             </div>)}
           </dl>
-          <div className="mt-5 flex items-start gap-2 rounded-2xl bg-panel px-4 py-3 text-xs leading-5 text-fg-2">
-            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
-            <p>
-              {bt(
-                "이 페이지는 공유한 시점의 버전 정보를 보여 줘요. 원고 본문과 댓글, 편집은 권한이 있으면 스튜디오에서 이어서 볼 수 있어요.",
-                "This page shows the version as shared. Open the studio to read the manuscript and continue with comments or edits within your permission.",
-              )}
-            </p>
-          </div>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Link to={`/studio/p/${share.workId}`} className={buttonClass({ variant: "solid", className: "min-h-11" })}>
-              {bt("스튜디오에서 이 작품 열기", "Open this work in the studio")}
-            </Link>
-            <Link to="/production" className={buttonClass({ variant: "outline", className: "min-h-11" })}>
-              {bt("연재 관리로 가기", "Go to production")}
-            </Link>
-          </div>
+          {share.watermark ? <p className="mt-3 font-semibold">{bt("워터마크 보호", "Watermark on")}</p> : null}
+          <p className="mt-3 text-fg-2">
+            {bt(
+              "이 페이지는 공유한 시점의 버전 정보를 보여 줘요. 원고 본문과 댓글, 편집은 권한이 있으면 스튜디오에서 이어서 볼 수 있어요.",
+              "This page shows the version as shared. Open the studio to read the manuscript and continue with comments or edits within your permission.",
+            )}
+          </p>
+          <button type="button" onClick={handleExportManifestCsv} className={buttonClass({ variant: "outline", className: "mt-4 min-h-11 gap-1.5" })}>
+            <Table2 className="size-4" aria-hidden="true" />{bt("버전 명세 CSV", "Export manifest CSV")}
+          </button>
         </section>
-      ) : null}
-      {panelFilter !== "details" ? <VersionShareBriefVoiceCard share={share} /> : null}
-    </div>
+      </ProductionGuestSheet>
+    ) : null}
+    {panelFilter === "voice" ? (
+      <ProductionGuestSheet title={bt("음성 브리핑", "Voice brief")} onClose={closePanel}>
+        <VersionShareBriefVoiceCard share={share} />
+      </ProductionGuestSheet>
+    ) : null}
   </div>;
 }

@@ -22,16 +22,11 @@ export function Container({
   children,
   className,
   size = "default",
-  style,
-}: {
-  children: React.ReactNode;
-  className?: string;
-  size?: ContainerSize;
-  style?: React.CSSProperties;
-}) {
+  ...rest
+}: React.ComponentPropsWithoutRef<"div"> & { size?: ContainerSize }) {
   return (
     <div
-      style={style}
+      {...rest}
       data-page-container={size}
       className={cx(
         // 좌우 여백은 CSS --layout-gutter 단계(16/24/32px: 기본/≥640/≥1280)와 동일해

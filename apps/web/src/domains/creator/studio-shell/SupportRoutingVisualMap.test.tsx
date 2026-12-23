@@ -31,7 +31,7 @@ describe("SupportRoutingVisualMap", () => {
     );
 
     expect(screen.queryByRole("status")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "4 · 판권" }));
+    fireEvent.click(screen.getByRole("button", { name: "판권" }));
     expect(onSelect).toHaveBeenCalledWith("rights");
 
     const voiceBtn = screen.getByTestId("support-visual-voice-btn");
@@ -53,6 +53,6 @@ describe("SupportRoutingVisualMap", () => {
 
     const map = screen.getByTestId("support-routing-visual-map");
     expect(map.textContent).not.toMatch(/[가-힣]/u);
-    expect(screen.getByTestId("support-visual-voice-btn").textContent).toContain("Support audio guide");
+    expect(screen.getByTestId("support-visual-voice-btn").textContent).toContain("Listen to the guide");
   });
 });

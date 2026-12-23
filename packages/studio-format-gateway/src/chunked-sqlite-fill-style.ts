@@ -66,7 +66,7 @@ export async function readClipFillStyles(
   options: ClipStyleReadOptions = {},
 ): Promise<Map<number, ClipFillStyle>> {
   const limits = options.limits ?? CLIP_STYLE_CHAIN_LIMITS;
-  const scope: ClipStyleReadScope = { ctx, unsupported, canvasId, limits, pace: options.pace, code: "clip-fill", subject: "채움 설정" };
+  const scope: ClipStyleReadScope = { ctx, unsupported, canvasId, limits, pace: options.pace, code: "clip-fill", subject: "채움 설정", pointedBy: "벡터 객체가" };
   const styles = new Map<number, ClipFillStyle>();
   const wanted = [...new Set(styleIds)].filter((id) => id !== 0).sort((left, right) => left - right);
   if (wanted.length === 0) return styles;

@@ -117,7 +117,6 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
   id: "filters",
   path: "/about/technology/benchmarks/filters",
   shortLabel: t("필터 15종", "15 Filters"),
-  eyebrow: `GRANULAR BENCHMARK · FILTERS · ${BENCHMARK_SNAPSHOT_DATE}`,
   title: t(
     "필터 · 리터칭 · 변형 항목별 1:1 정밀 벤치마크 (15종 × 6개 툴)",
     "1:1 Granular Filter, Retouching & Warp Benchmark (15 Items × 6 Tools)",

@@ -183,7 +183,7 @@ export function MembershipUsagePage() {
             { label: t("보존 정책", "Retention"), value: t("자동 삭제 없음", "No auto-delete") },
             { label: t("확인 항목", "Tracked"), value: t("용량 · 포인트", "Storage · points") },
           ]}
-          actions={
+          primaryAction={
             <button
               type="button"
               onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "membership-usage", mode: "login" })}

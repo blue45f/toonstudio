@@ -1,44 +1,24 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+import type { MarketTurntableSource } from "../models/market-turntable-source";
 import { useI18n } from "@/shared/lib/i18n";
 
 import Market3dTurntablePreviewCard from "./Market3dTurntablePreviewCard";
 
-const SAMPLE_3D_RECORD = {
-  id: "11111111-1111-4111-8111-111111111111",
-  schemaVersion: 1,
-  packageId: "studio-bg3d-cafe-rooftop",
-  name: "옥상 카페 3D 배경 세트",
-  description: "웹툰 노을 장면용 3D 옥상 카페 배경",
-  kind: "3d-asset",
-  resourceVersion: "1.2.0",
-  minimumStudioVersion: "1.0.0",
-  tags: ["카페", "옥상"],
-  license: "toonstudio-standard",
-  attributionText: "",
-  containsAi: false,
-  provenance: { origin: "original", authoredByPublisher: true },
-  compatibility: { engines: ["three", "webgpu"] },
-  entries: [
-    {
-      id: "cafe-main",
-      kind: "3d-asset",
-      name: "메인 카페 구조",
-      delivery: { mode: "builtin-ref", runtimeRef: "studio-3d-asset:cafe", byteSize: 0, sha256: "a".repeat(64) },
-    },
-  ],
-  manifestHash: "b".repeat(64),
-  manifestByteSize: 512,
-  publisher: { id: "pub-3d", name: "배경 공방", avatar: null },
-  createdAt: "2026-11-20T00:00:00.000Z",
-  updatedAt: "2026-11-20T00:00:00.000Z",
-  isOwner: false,
-  access: "free",
-} as unknown as CreatorMarketplaceResourceRecord;
+const stage = { setView: vi.fn(), resize: vi.fn(), dispose: vi.fn() };
+const createStage = vi.fn(async () => stage);
+vi.mock("../models/market-turntable-renderer", () => ({ createMarketTurntable: () => createStage() }));
+
+const SHAPES: MarketTurntableSource = { kind: "shapes", recipeId: "market-procedural/space/scifi-corridor" };
+const MODEL: MarketTurntableSource = { kind: "glb", url: "/chair.glb", poster: "/chair.png", bytes: 10 };
+
+function renderStage(source: MarketTurntableSource = SHAPES) {
+  return render(<Market3dTurntablePreviewCard name="SF 코리도어 베이" source={source} fallback={<img src="/chair.png" alt="의자" />} />);
+}
+const openPanel = () => fireEvent.click(screen.getByRole("button", { name: "각도·빛·선 조절" }));
 
 beforeEach(() => {
   useI18n.setState({ lang: "ko" });
@@ -46,24 +26,26 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
+  vi.clearAllMocks();
 });
 
 describe("Market3dTurntablePreviewCard (T-046)", () => {
-  it("솔리드·와이어프레임·웹툰 툰라인 모드를 전환하고 각도/키보드 회전·초기화를 처리한다", () => {
-    render(<Market3dTurntablePreviewCard record={SAMPLE_3D_RECORD} />);
+  it("솔리드·와이어프레임·웹툰 툰라인 모드를 전환하고 각도/키보드 회전·초기화를 처리한다", async () => {
+    renderStage();
+    openPanel();
 
     const card = screen.getByTestId("market-3d-turntable-card");
+    await waitFor(() => expect(card.getAttribute("data-stage")).toBe("ready"));
     expect(card.getAttribute("data-preview-mode")).toBe("solid");
     expect(screen.getByTestId("market-3d-angle-readout").textContent).toContain("수평 35°");
 
     fireEvent.click(screen.getByTestId("market-3d-mode-wireframe"));
     expect(card.getAttribute("data-preview-mode")).toBe("wireframe");
-    expect(screen.getByTestId("market-3d-angle-readout").textContent).toContain("매니폴드 정상");
+    expect(stage.setView).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "wireframe" }));
 
     fireEvent.click(screen.getByTestId("market-3d-mode-toon-line"));
     expect(card.getAttribute("data-preview-mode")).toBe("toon-line");
-    expect(screen.getByTestId("market-3d-angle-readout").textContent).toContain("먹선 2.4px");
+    expect(stage.setView).toHaveBeenLastCalledWith(expect.objectContaining({ mode: "toon-line" }));
 
     const viewport = screen.getByTestId("market-3d-turntable-viewport");
     fireEvent.keyDown(viewport, { key: "ArrowRight" });
@@ -96,10 +78,11 @@ describe("Market3dTurntablePreviewCard (T-046)", () => {
     });
 
     try {
-      render(<Market3dTurntablePreviewCard record={SAMPLE_3D_RECORD} />);
+      renderStage();
+    openPanel();
       const spinBtn = screen.getByTestId("market-3d-autospin-btn") as HTMLButtonElement;
       expect(spinBtn.disabled).toBe(true);
-      expect(spinBtn.textContent).toContain("모션 감소");
+      expect(spinBtn.getAttribute("aria-label")).toContain("움직임 줄이기");
     } finally {
       Object.defineProperty(window, "matchMedia", {
         configurable: true,
@@ -107,5 +90,34 @@ describe("Market3dTurntablePreviewCard (T-046)", () => {
         value: originalMatchMedia,
       });
     }
+  });
+
+  it("처음에는 그림과 조절 단추 하나만 보이고 Esc로 조절 판을 닫는다", () => {
+    renderStage();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    openPanel();
+    expect(screen.getByRole("group", { name: "빛" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("group", { name: "빛" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "각도·빛·선 조절" }));
+  });
+
+  it("그림을 끌면 돌아가고, 큰 모델은 그때 처음 받는다", async () => {
+    renderStage(MODEL);
+    expect(createStage).not.toHaveBeenCalled();
+    const viewport = screen.getByTestId("market-3d-turntable-viewport");
+    fireEvent.pointerDown(viewport, { clientX: 200, clientY: 100 });
+    fireEvent.pointerMove(viewport, { clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(viewport);
+    expect(viewport.getAttribute("aria-valuenow")).toBe("95");
+    await waitFor(() => expect(stage.setView).toHaveBeenCalledWith(expect.objectContaining({ yaw: 95 })));
+  });
+
+  it("3D를 그릴 수 없으면 소재 그림을 보이고 쓸 수 없는 조절은 감춘다", async () => {
+    createStage.mockRejectedValueOnce(new Error("WebGL 없음"));
+    const { container } = renderStage();
+    await waitFor(() => expect(screen.getByTestId("market-3d-turntable-card").getAttribute("data-stage")).toBe("failed"));
+    expect(container.querySelector('img[src="/chair.png"]')).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

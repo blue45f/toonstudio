@@ -265,31 +265,14 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
     filteredCriteria.length > 0 && filteredCriteria.every((item) => expandedIds.has(item.id));
 
   return (
-    <section
-      aria-labelledby="drawing-matrix-heading"
-      data-testid="drawing-comparison-matrix"
-      className="mt-8 rounded-4xl border border-line/80 bg-panel/75 p-4 shadow-sm sm:mt-10 sm:p-6 lg:p-7"
-    >
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow text-accent">7-DOMAIN · 8-TOOL TECHNICAL MATRIX</p>
-          <h2
-            id="drawing-matrix-heading"
-            className="mt-1.5 break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
-          >
-            {locale === "ko"
-              ? "7개 기술 영역 · 37개 드로잉 기능 실측 대조표"
-              : "37 drawing capabilities compared across 7 engineering domains"}
-          </h2>
-        </div>
-        <div
-          className="flex flex-wrap items-center gap-1.5"
-          aria-label={locale === "ko" ? "지원 상태 배지 범례" : "Support status legend"}
-        >
-          {ALL_STATUSES.map((status) => (
-            <DrawingSupportBadge key={status} status={status} locale={locale} />
-          ))}
-        </div>
+    <div data-testid="drawing-comparison-matrix" className="min-w-0">
+      <div
+        className="flex flex-wrap items-center gap-1.5"
+        aria-label={locale === "ko" ? "지원 상태 배지 범례" : "Support status legend"}
+      >
+        {ALL_STATUSES.map((status) => (
+          <DrawingSupportBadge key={status} status={status} locale={locale} />
+        ))}
       </div>
 
       {/* 카테고리 필터 탭 (전체 + 7개 영역) */}
@@ -361,8 +344,8 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
               data-testid="drawing-compare-search"
               placeholder={
                 locale === "ko"
-                  ? "기능, 알고리즘, 포맷 검색 (예: Kubelka-Munk, Watershed, PatchMatch, .sut, Magma, JFA)"
-                  : "Search features, algorithms or formats (e.g. Kubelka-Munk, Watershed, PatchMatch, .sut, Magma, JFA)"
+                  ? "기능·포맷 검색"
+                  : "Search features or formats"
               }
               className="min-h-11 w-full rounded-xl border border-line-strong bg-card pl-10 pr-10 text-sm text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             />
@@ -532,7 +515,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
       {filteredCriteria.length === 0 ? (
         <div
           data-testid="drawing-empty-state"
-          className="mt-6 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-card/60 px-6 py-10 text-center"
+          className="mt-6 flex flex-col items-center gap-3 px-6 py-10 text-center"
         >
           <p className="break-keep text-sm font-bold text-fg">
             {locale === "ko"
@@ -547,7 +530,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
           <button
             type="button"
             onClick={handleResetFilters}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line-strong bg-card px-4 text-xs font-bold text-fg hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <RotateCcw size={14} aria-hidden="true" />
             {locale === "ko" ? "필터 초기화" : "Reset filters"}
@@ -701,6 +684,6 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
           </div>
         </>
       )}
-    </section>
+    </div>
   );
 }

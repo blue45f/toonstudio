@@ -6,6 +6,8 @@ import { decodePng } from "image-js";
 
 import { openStudioExportPanel, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import { openFoldsAround } from "./fixtures/open-folds";
+
 async function bytes(download: Download) {
   const stream = await download.createReadStream();
   if (!stream) throw new Error("다운로드 스트림이 없습니다.");
@@ -28,6 +30,7 @@ async function openTestPanels(page: Page, elements: object[]) {
   await expect(page.getByRole("heading", { name: "저녁 우체국", exact: true }).first()).toBeVisible();
   const panel = await openStudioExportPanel(page);
   const section = panel.locator('[data-studio-export-section="panel-delivery"]');
+  await openFoldsAround(section);
   await section.locator("summary").click();
   return section;
 }

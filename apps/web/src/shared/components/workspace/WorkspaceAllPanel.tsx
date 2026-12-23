@@ -23,7 +23,7 @@ interface CreationTile {
 
 /** 예전 '제작 바로가기' 줄과 '작업실 바로가기' 줄의 목적지. 연재 관리는 레일의 '연재' 칸과 겹쳐서 뺐다. 목적지는 사이트 지도와 같다. */
 const CREATION_TILES: readonly CreationTile[] = [
-  { id: "canvas", ko: "작품 시작", en: "New work", to: SITE_NAVIGATION_ITEMS.make.href, scene: "draw" },
+  { id: "canvas", ko: "작품 시작", en: "New work", to: SITE_NAVIGATION_ITEMS.make.href, scene: "pier" },
   { id: "bg3d", ko: "배경·3D", en: "3D stage", to: SITE_NAVIGATION_ITEMS.bg3d.href, scene: "harbor" },
   { id: "character", ko: "캐릭터", en: "Characters", to: SITE_NAVIGATION_ITEMS.shaper.href, scene: "adjust" },
   { id: "virtual-studio", ko: "가상 스튜디오", en: "Studio space", to: SITE_NAVIGATION_ITEMS.virtualStudio.href, scene: "crew" },
@@ -76,7 +76,7 @@ export function WorkspaceAllPanel({ onClose: close, onReturnFocus }: {
               type="button"
               className="workspace-all__link"
               data-site-beta-entry="true"
-              onClick={() => { close(); requestSiteBetaNotice(null); }}
+              onClick={() => { close(); requestSiteBetaNotice(document.querySelector<HTMLElement>("[data-workspace-all]")); }}
             >
               <Info size={18} aria-hidden="true" />
               <span>{bt("베타 안내", "Beta notice")}</span>

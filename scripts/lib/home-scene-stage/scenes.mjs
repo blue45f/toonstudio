@@ -1,13 +1,11 @@
-// 2차: 원고 더미 위 네 장면. 좌표계 1000×1000(맨 위 종이의 왼쪽 위 모서리가 원점, 무대에서 −5° 기울어 있다).
+// 시작 카드와 마무리 그림이 가져다 쓰는 장면 조각. 좌표계 1000×1000(맨 위 종이의 왼쪽 위 모서리가 원점, 무대에서 −5° 기울어 있다).
 // 규칙: 마크업에 적힌 상태 = 끝 프레임. 애니메이션은 시작 상태만 keyframes로 준다.
-// 공유 정의(종이결·망점·안내선)는 늘 보이는 책상 SVG(deskSvg)에 두고 장면들이 참조한다.
-import { ribbon, balloon, focusLines, intersect, mulberry, fmt as f, P } from "./geometry.mjs";
-import { grainDataUri } from "./grain.mjs";
+// 망점·안내선 정의는 카드(cards.mjs)가 싣고 장면들이 참조한다.
+import { ribbon, balloon, focusLines, mulberry, fmt as f, P } from "./geometry.mjs";
 
 const st = (o) => Object.entries(o).map(([k, v]) => `--${k}:${v}`).join(";");
 const EASE_PEN = "cubic-bezier(.5,.02,.2,1)";
 const EASE_FAST = "cubic-bezier(.3,.1,.2,1)";
-const EASE_RULER = "cubic-bezier(.45,0,.35,1)";
 const EASE_WIPE = "cubic-bezier(.35,0,.15,1)";
 
 class Scene {
@@ -49,27 +47,12 @@ export function guides() {
   // <use>로 복제되면 바깥 CSS 선택자가 닿지 않는다. 그래서 색은 상속되는 변수를 인라인 style로 건다.
   return `<g style="fill:none;stroke:var(--guide,oklch(0.8 0.022 70));stroke-width:1.4"><rect x="24" y="24" width="952" height="952"/><rect x="60" y="60" width="880" height="880" stroke-width="2"/><path d="${ticks}${centers}"/></g>`;
 }
-export function paperFace() {
-  return `<rect x="0" y="0" width="2400" height="1060" style="fill:var(--paper)"/><rect x="0" y="0" width="2400" height="1060" mask="url(#grain-m)" style="fill:var(--ink)"/>${guides()}`;
-}
 export function toneDefs() {
   const radii = [3.3, 2.7, 2.1, 1.5, 0.9];
   return radii.map((r, i) => `<pattern id="tone-${i}" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4.5" cy="4.5" r="${r}" class="dot"/></pattern>`).join("")
     + `<pattern id="tone-flat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4" cy="4" r="1.8" class="dot"/></pattern>`
     + `<pattern id="tone-shadow" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3.5" cy="3.5" r="1.9" class="dot"/></pattern>`;
 }
-export function deskSvg() {
-  const grain = grainDataUri();
-  return `<svg class="ink-desk" viewBox="0 0 1000 1000" overflow="visible" aria-hidden="true" focusable="false"><defs>`
-    + `<pattern id="grain-p" width="64" height="64" patternUnits="userSpaceOnUse"><image href="${grain}" width="64" height="64"/></pattern>`
-    + `<mask id="grain-m" maskUnits="userSpaceOnUse" x="-100" y="-100" width="2600" height="2600"><rect x="-100" y="-100" width="2600" height="2600" fill="url(#grain-p)"/></mask>${toneDefs()}<g id="paper-face">${paperFace()}</g></defs>`
-    // 원고 더미: 아래 두 장은 어긋난 각도, 맨 위 장의 그림자는 번지지 않는 어긋난 면
-    + `<rect class="paper-under2" x="-30" y="40" width="2400" height="1060" transform="rotate(-5)"/>`
-    + `<rect class="paper-under" x="-6" y="-30" width="2400" height="1070" transform="rotate(3.2)"/>`
-    + `<rect class="paper-cast" x="16" y="22" width="2400" height="1060"/>`
-    + `<use href="#paper-face"/></svg>`;
-}
-
 const svgOpen = (key) => `<svg class="ink-scene" data-scene="${key}" viewBox="0 0 1000 1000" overflow="visible" focusable="false" aria-hidden="true">`;
 const burst = () => `<path class="burst a-burst" d="${focusLines({ cx: 520, cy: 470, count: 56, r0: 320, r1: 1400, seed: 11, wide: 22 })}" style="${st({ d: "0ms", t: "300ms" })}"/>`;
 const poly = (pts) => `M${pts.map(P).join("L")}Z`;
@@ -145,73 +128,12 @@ export function sceneDraw({ still = false, key = "s1" } = {}) {
   return { svg: `${svgOpen("draw")}<defs>${s.defs.join("")}</defs>${body}</svg>`, defs: s.defs.join(""), body };
 }
 
-/* -------------------------------------------------------------- 2. 컷·말풍선 */
-const C1a = [-40, 410], C1b = [1100, 540];
-const dir1 = [C1b[0] - C1a[0], C1b[1] - C1a[1]];
-const y1 = (x) => C1a[1] + (dir1[1] / dir1[0]) * (x - C1a[0]);
-const C2a = [590, y1(590)], C2b = [520, 1000];
-const dir2 = [C2b[0] - C2a[0], C2b[1] - C2a[1]];
-const x2 = (y) => C2a[0] + (dir2[0] / dir2[1]) * (y - C2a[1]);
-
-export function sceneCut({ still = false, key = "s2" } = {}) {
-  const s = new Scene(key, { still });
-  const k = 4;
-  const topPiece = poly([[0, 0], [2400, 0], [2400, y1(2400)], [0, y1(0)]]);
-  const blPiece = poly([[0, y1(0)], C2a, [x2(1060), 1060], [0, 1060]]);
-  const brPiece = poly([C2a, [2400, y1(2400)], [2400, 1060], [x2(1060), 1060]]);
-  const topB = poly([[60, 60], [940, 60], [940, y1(940) - k], [60, y1(60) - k]]);
-  const B = intersect([0, y1(0) + k], dir1, [C2a[0] - k, C2a[1]], dir2);
-  const Cc = intersect([C2a[0] - k, C2a[1]], dir2, [0, 940], [1, 0]);
-  const blB = poly([[60, y1(60) + k], B, Cc, [60, 940]]);
-  const B2 = intersect([0, y1(0) + k], dir1, [C2a[0] + k, C2a[1]], dir2);
-  const G = intersect([C2a[0] + k, C2a[1]], dir2, [0, 940], [1, 0]);
-  const brB = poly([B2, [940, y1(940) + k], [940, 940], G]);
-  s.defs.push(`<clipPath id="${key}-top"><path d="${topPiece}"/></clipPath><clipPath id="${key}-bl"><path d="${blPiece}"/></clipPath><clipPath id="${key}-br"><path d="${brPiece}"/></clipPath>`
-    + `<clipPath id="${key}-topin"><path d="${topB}"/></clipPath><clipPath id="${key}-blin"><path d="${blB}"/></clipPath><clipPath id="${key}-brin"><path d="${brB}"/></clipPath>`);
-  const piece = (clip) => `<g clip-path="url(#${clip})"><use href="#paper-face"/></g>`;
-  const border = (d, at) => (still ? `<path class="rule" d="${d}"/>` : `<path class="rule a-draw" pathLength="1" d="${d}" style="${st({ d: `${at}ms`, t: "420ms", e: EASE_RULER })}"/>`);
-  const move = (to, at, dur) => (still ? ` style="transform:${to}"` : ` class="a-from" style="${st({ from: "translate(0px,0px)", to, d: `${at}ms`, t: `${dur}ms`, e: "var(--ease-out-expo)" })};transform:var(--to)"`);
-  const cut1 = `M${P(C1a)} L${P(C1b)}`;
-  const cut2 = `M${P([x2(y1(590) - 20), y1(590) - 20])} L${P([x2(1040), 1040])}`;
-  const cutLine = (d, at, dur, fadeAt) => (still ? "" : `<g class="a-out" style="${st({ d: `${fadeAt}ms`, t: "120ms" })}"><path class="cut a-draw" pathLength="1" d="${d}" style="${st({ d: `${at + 40}ms`, t: `${dur}ms`, e: EASE_RULER })}"/></g>`);
-
-  // 위 칸: 그라데이션 톤(위가 진하다) + 큰 말풍선, 꼬리는 오른쪽 칸 밖(화면 밖 화자)을 가리킨다.
-  const tone = s.wipe(gradTone(56, 56, 890, 330), { x: 50, y: 50, w: 900, h: 340, at: 1620, dur: 460, dir: "y" });
-  const big = balloon({ cx: 470, cy: 236, rx: 268, ry: 128, tip: [1010, 236], spread: 0.14, w: 9, heavy: 2.5, ph: 0.4, bend: 0.06 });
-  const pop = (b, at, ox, oy, inner) => `<g${still ? "" : ` class="a-pop" style="${st({ d: `${at}ms`, t: "420ms" })};transform-origin:${ox}px ${oy}px"`}><path class="knock" d="${b.fill}" stroke-width="10"/><path class="balloon-fill" d="${b.fill}"/><path class="ink" fill-rule="evenodd" d="${b.outline}"/>${inner}</g>`;
-  const words = `<text class="t-say${still ? "" : " a-stamp"}" x="452" y="268" text-anchor="middle"${still ? "" : ` style="${st({ d: "2480ms", t: "160ms" })}"`}>여기야!</text>`;
-  // 왼쪽 아래 칸: 칸 아래 밖에 중심을 둔 집중선
-  const focus = `<g clip-path="url(#${key}-blin)"><g${s.anim("a-rush", { d: "2700ms", t: "300ms" })} style="transform-origin:330px 1090px">${panelFocus({ cx: 330, cy: 1090, r0: 300, count: 52, seed: 17, wide: 24 })}</g></g>`;
-  // 오른쪽 아래 칸: 먹칠 바탕 + 흰 말풍선 "…"
-  const beta = `<g clip-path="url(#${key}-brin)">${s.wipe(`<rect class="ink" x="480" y="420" width="520" height="560"/>`, { x: 470, y: 400, w: 540, h: 600, at: 3080, dur: 380, angle: -20 })}</g>`;
-  const small = balloon({ cx: 772, cy: 712, rx: 122, ry: 74, tip: [660, 830], spread: 0.34, w: 6, heavy: 2.2, ph: 1.7, bend: -0.16 });
-  const dots = [732, 772, 812].map((x, i) => `<circle class="ink${still ? "" : " a-in"}" cx="${x}" cy="716" r="9"${still ? "" : ` style="${st({ d: `${3760 + i * 140}ms`, t: "90ms" })}"`}/>`).join("");
-  const pencil = still ? "" : `<path class="pencil" d="${big.fill}"/><path class="pencil" d="${cut1}${cut2}"/>`;
-
-  const body = [
-    `<rect class="ink" x="0" y="0" width="2400" height="1060"/>`,
-    `<g${move("translate(-4px,-15px)", 470, 420)}>`, piece(`${key}-top`), pencil, `<g clip-path="url(#${key}-topin)">${tone}</g>`, border(topB, 1280), pop(big, 2100, 1010, 236, words), `</g>`,
-    `<g${move("translate(0px,15px)", 470, 420)}>`,
-    `<g${move("translate(-15px,0px)", 1020, 380)}>`, piece(`${key}-bl`), focus, border(blB, 1350), `</g>`,
-    `<g${move("translate(13px,0px)", 1020, 380)}>`, piece(`${key}-br`), beta, border(brB, 1420), pop(small, 3480, 660, 830, dots), `</g>`,
-    cutLine(cut2, 760, 260, 1030), `</g>`,
-    cutLine(cut1, 180, 280, 470),
-    s.nib(cut1, 180, 280, EASE_RULER), s.nib(cut2, 760, 260, EASE_RULER),
-    still ? "" : burst(),
-  ].join("");
-  return { svg: `${svgOpen("panel")}<defs>${s.defs.join("")}</defs>${body}</svg>`, defs: s.defs.join(""), body };
-}
-
 /* ---------------------------------------------------------------- 3. 이야기 */
 export const STORY_LINES = [
   { text: "비 오는 저녁, 우체통 앞.", w: 486, steps: 14 },
   { text: "뒤에서 누가 부른다.", w: 410, steps: 11 },
   { text: "“여기야!”", w: 196, steps: 5 },
 ];
-const BOX = { x: 64, w: 410, h: 252 };
-const BOXES = [92, 382, 672];
-export const CONTI = { BOX, BOXES };
-
 export function contiParts({ x, w, h, ys }) {
   const [b1, b2, b3] = ys;
   const x0 = x, x1 = x + w, kx = w / 448, ky = h / 226, k = Math.min(kx, ky);
@@ -239,40 +161,6 @@ export function contiParts({ x, w, h, ys }) {
   return { hy, horizon: `M${x0} ${f(hy)}H${x1}`, persp, rain, thirds, subj, slot, arrow, zoom, focus };
 }
 
-export function sceneStory() {
-  const s = new Scene("s3");
-  const { x, w, h } = BOX;
-  const parts = contiParts({ x, w, h, ys: BOXES });
-  const typeAt = [120, 1880, 3280], typeDur = [560, 460, 280];
-  const boxAt = [700, 2360, 3580];
-  const TX = 512, FS = 42 / 52;
-  const draw = (d, cls, at, t) => `<path class="${cls} a-draw" pathLength="1" d="${d}" style="${st({ d: `${at}ms`, t: `${t}ms`, e: EASE_RULER })}"/>`;
-  const lines = STORY_LINES.map((ln, i) => {
-    const y = BOXES[i] + 74, lw = Math.round(ln.w * FS);
-    const mid = `s3-type-${i}`;
-    s.defs.push(`<mask id="${mid}" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="1000"><rect class="wipe a-wipex" x="${TX - 8}" y="${y - 50}" width="${lw + 20}" height="70" style="${st({ d: `${typeAt[i]}ms`, t: `${typeDur[i]}ms`, e: `steps(${ln.steps},jump-start)` })}"/></mask>`);
-    const caret = `<rect class="caret a-caret" x="${TX}" y="${y - 40}" width="5" height="52" style="${st({ d: `${typeAt[i]}ms`, t: `${typeDur[i] + (i === 2 ? 900 : 160)}ms`, tm: `${typeDur[i]}ms`, cx: `${lw + 6}px`, e: `steps(${ln.steps},jump-start)` })}"/>`;
-    return `<text class="t-script" x="${TX}" y="${y}" textLength="${lw}" lengthAdjust="spacingAndGlyphs" mask="url(#${mid})">${ln.text}</text>${caret}`;
-  }).join("");
-  const draft = BOXES.map((y) => `<rect class="pencil" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("")
-    + `<path class="pencil" d="${parts.horizon}${parts.subj}${parts.focus}"/>`;
-  const box = (y, at, i) => `${draw(`M${x} ${y}H${x + w}V${y + h}H${x}Z`, "rule-thin", at, 360)}<text class="t-num a-in" x="${x + 14}" y="${y + 36}" style="${st({ d: `${at + 120}ms`, t: "180ms" })}">${i + 1}</text>`;
-  const [b1, b2] = BOXES;
-  const sky = s.wipe(gradTone(x, b1, w, parts.hy - b1), { x, y: b1, w, h: parts.hy - b1 + 2, at: 1500, dur: 420, dir: "y" });
-  const beta = s.wipe(`<path class="ink" d="${parts.subj}"/><path class="slot" d="${parts.slot}"/>`, { x, y: b2, w, h, at: 3020, dur: 260, dir: "y" });
-  const body = [
-    `<g class="story-place">`,
-    draft,
-    `<g clip-path="url(#s3-b1)">${sky}</g>`,
-    box(b1, boxAt[0], 0), draw(parts.horizon, "comp", 1000, 260), draw(parts.persp, "comp-soft", 1120, 380), draw(parts.rain, "comp", 1300, 300),
-    box(b2, boxAt[1], 1), draw(parts.thirds, "comp-faint", 2700, 320), draw(parts.subj, "comp-bold", 2780, 300), beta, draw(parts.arrow, "comp-bold", 3100, 300),
-    box(BOXES[2], boxAt[2], 2), draw(parts.zoom, "comp-bold", 3900, 380), draw(parts.focus, "comp", 4140, 320),
-    lines, `</g>`, burst(),
-  ].join("");
-  s.defs.push(`<clipPath id="s3-b1"><rect x="${x}" y="${b1}" width="${w}" height="${h}"/></clipPath>`);
-  return { svg: `${svgOpen("story")}<defs>${s.defs.join("")}</defs>${body}</svg>` };
-}
-
 /* ------------------------------------------------------------------ 4. 완성 */
 /**
  * scrollY: 휴대폰 화면 속 원고 줄이 끝에 멈추는 위치. from: 이 칸부터만 싣는다(화면 밖으로 밀려난 칸은 빼도 끝 그림이 같다).
@@ -280,7 +168,6 @@ export function sceneStory() {
  */
 export function sceneFinish({ scrollY = -470, from = 0 } = {}) {
   const s = new Scene("s4");
-  // 뒤에 깔리는 원고는 2장면 SVG를 끝 프레임 상태로 그대로 남겨 쓴다(data-backdrop). 같은 그림을 두 번 싣지 않는다.
   // 휴대폰(지금의 1.6배): 화면 안은 세로 원고 한 줄
   const PX = 330, PY = 58, PW = 640, PH = 1400, R = 86, IN = 20;
   const SX = PX + IN + 26, SW = PW - IN * 2 - 52;

@@ -51,6 +51,7 @@ import {
 import {
   applyRotationToVrm,
 } from "./StudioVrmViewportUtils";
+import { useStudioVrmPinnedFacing } from "./useStudioVrmPinnedFacing";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import type { StudioVrmPoserAfterIk } from "./StudioVrmPoserHost";
@@ -283,6 +284,8 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
     rigFloorHeight,
     rigJointProfile,
   ]);
+
+  useStudioVrmPinnedFacing(h);
 
   // Any authoritative FK/root/body edit must preserve enabled locked pins immediately. Waiting
   // until the next handle drag would leave the visible target and the actual effector divergent.
@@ -665,6 +668,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
       setJointHandleStatus("손·발 고정점 보정이 끝난 뒤 편집 기록을 복원해 주세요.");
       return;
     }
+    setJointHandleStatus("");
     if (jointHandleInteracting || jointIkTransactionRef.current) {
       cancelJointIkTransaction({
         status: "진행 중인 IK 이동을 취소한 뒤 편집 기록을 복원했어요.",

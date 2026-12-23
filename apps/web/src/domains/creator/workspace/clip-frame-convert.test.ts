@@ -15,6 +15,7 @@ const context = (overrides: Partial<ClipBalloonContext> = {}): ClipBalloonContex
   offsetX: 0,
   offsetY: 0,
   brushStyles: new Map([[1, clipBrushStyle()]]),
+  brushPictures: null,
   fillStyles: new Map([[1, clipFillStyle()]]),
   budget: createClipVectorBudget(),
   colorOf: clipHexColor,

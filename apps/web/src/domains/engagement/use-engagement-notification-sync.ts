@@ -272,7 +272,8 @@ export function useEngagementNotificationSync(): void {
     let active = true;
     void trackRequest(getProductionPersonalInbox(), "production")
       .then((response) => {
-        if (!active || !response) return;
+        // 목록이 빠진 응답(점검 화면 등)이면 이미 받은 알림을 지우지 않는다.
+        if (!active || !Array.isArray(response?.items)) return;
         replaceNotificationsBySourcePrefix(
           "production-inbox:",
           response.items.map(productionNotification),

@@ -56,8 +56,8 @@ export interface BrandFilmSceneClip extends BrandClip {
 
 /**
  * 브랜드 필름 4장면의 배경 클립 — 장면 분위기를 그린 생성형 AI 영상이라
- * 실제 필름 장면이나 제품 화면이 아니다. 그 성격은 장면 설명 패널의 배지로
- * 밝힌다.
+ * 실제 필름 장면이나 제품 화면이 아니다. 홍보 영상 목록에서 그 성격을 밝혀
+ * 보여 준다.
  */
 export const BRAND_FILM_SCENE_CLIPS: readonly BrandFilmSceneClip[] = [
   { sceneId: "imagine", src: "/brand/brand-clips/brand-1-dawn-studio.mp4", width: 1344, height: 768 },
@@ -65,10 +65,6 @@ export const BRAND_FILM_SCENE_CLIPS: readonly BrandFilmSceneClip[] = [
   { sceneId: "create", src: "/brand/brand-clips/brand-3-shared-canvas.mp4", width: 1344, height: 768 },
   { sceneId: "finish", src: "/brand/brand-clips/brand-6-publish-light.mp4", width: 1344, height: 768 },
 ];
-
-export function brandFilmSceneClip(sceneId: string): BrandFilmSceneClip | undefined {
-  return BRAND_FILM_SCENE_CLIPS.find((clip) => clip.sceneId === sceneId);
-}
 
 /** 브랜드 필름 페이지 마무리의 배경 — 웹툰 컷이 밤하늘로 번지는 생성형 AI 영상. */
 export const BRAND_FILM_CLOSING_CLIP: BrandClip = {

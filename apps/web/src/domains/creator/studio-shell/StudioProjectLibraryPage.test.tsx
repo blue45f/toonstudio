@@ -162,7 +162,7 @@ describe("StudioProjectLibraryPage", () => {
     expect(screen.queryByText(/작업 방식과 시작 가이드 설정|Work preferences and getting started/u)).toBeNull();
     expect(container.querySelector("[data-studio-creator-lobby]")).toBeNull();
     const firstWork = screen.getByRole("region", { name: /^첫 원고$|^First manuscript$/u });
-    expect(title.compareDocumentPosition(firstWork) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(firstWork.contains(title)).toBe(true);
     fireEvent.keyDown(within(firstWork).getByRole("button", { name: /^다른 시작$|^Other starts$/u }), { key: "Enter" });
     const practice = screen.getByRole("menuitem", { name: /실습 과정으로 배우기|Practice lessons/u });
     expect(practice.getAttribute("href")).toBe("/learn/studio");

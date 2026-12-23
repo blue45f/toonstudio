@@ -3,12 +3,13 @@ import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
+import { choosePoseFileOutput } from "./fixtures/poser-output";
+import { openPoserTool, poserPageFileItem } from "./fixtures/poser-page";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 import { createHumanoidFbxFixture, createHumanoidGlbFixture, HUMANOID_FIXTURE_JOINTS } from "./helpers/studio-imported-humanoid-fixtures";
 
 const RIG_PANEL = '[data-testid="studio-mannequin-imported-rig"]';
 const JOINT_NAMES = HUMANOID_FIXTURE_JOINTS.map(joint => joint.name).sort();
-const FILE_MENU_LABEL = "데생 인형 파일·공유 메뉴 (내보내기, 가져오기, 공유, 사진 포즈)";
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("실제 포즈 파일의 객체가 없습니다.");
@@ -70,29 +71,19 @@ async function readyPoser(page: Page): Promise<Locator> {
     return { width: element.width, height: element.height };
   });
   expect(backing.width).toBeGreaterThanOrEqual(100); expect(backing.height).toBeGreaterThanOrEqual(100);
-  await activate(page.getByTestId("studio-poser-capture-mode-download"));
+  await choosePoseFileOutput(page, activate);
   return poser;
 }
-async function section(poser: Locator, label: "관절" | "카메라·캡처"): Promise<void> {
-  await activate(poser.locator('nav[aria-label="데생 인형 설정 탭"] button').filter({ hasText: new RegExp("^" + label + "$", "u") }));
-}
 async function rigPanel(poser: Locator): Promise<Locator> {
-  await section(poser, "카메라·캡처");
+  await openPoserTool(poser, "카메라", activate);
   const panel = poser.locator(RIG_PANEL);
   await expect(panel).toHaveCount(1, { timeout: 10_000 });
   await panel.scrollIntoViewIfNeeded({ timeout: 10_000 });
   await expect(panel).toBeVisible({ timeout: 10_000 });
   return panel;
 }
-async function fileCommand(page: Page, poser: Locator, kind: "export" | "import"): Promise<Locator> {
-  if (!mobile(page)) return poser.getByRole("button", { name: kind === "export" ? "내보내기" : "가져오기", exact: true }).filter({ visible: true });
-  await activate(poser.getByRole("button", { name: FILE_MENU_LABEL, exact: true }));
-  const menu = page.getByRole("menu", { name: FILE_MENU_LABEL, exact: true });
-  await expect(menu).toBeVisible({ timeout: 10_000 });
-  return menu.getByRole("menuitem", { name: kind === "export" ? "내보내기 — 포즈 및 체형 JSON 다운로드" : "가져오기 — JSON 포즈 파일 불러오기", exact: true });
-}
-async function exportPose(page: Page, poser: Locator, info: TestInfo, label: string) {
-  const action = await fileCommand(page, poser, "export");
+async function exportPose(page: Page, info: TestInfo, label: string) {
+  const action = await poserPageFileItem(page, "export", activate);
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 30_000 }), activate(action)]);
   expect(await download.failure()).toBeNull();
   const path = info.outputPath(label + ".mannequin");
@@ -101,8 +92,8 @@ async function exportPose(page: Page, poser: Locator, info: TestInfo, label: str
   expect(document.params).toBeDefined(); expect(document.pose).toBeDefined();
   return { bytes, document };
 }
-async function importPose(page: Page, poser: Locator, bytes: Buffer): Promise<void> {
-  const action = await fileCommand(page, poser, "import");
+async function importPose(page: Page, bytes: Buffer): Promise<void> {
+  const action = await poserPageFileItem(page, "import", activate);
   const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 10_000 }), activate(action)]);
   await chooser.setFiles({ name: "owned-humanoid-roundtrip.mannequin", mimeType: "application/json", buffer: bytes });
 }
@@ -172,7 +163,7 @@ function importedState(document: Record<string, unknown>) {
   return actor;
 }
 async function capturePng(page: Page, poser: Locator, info: TestInfo, label: string): Promise<Buffer> {
-  await section(poser, "카메라·캡처");
+  await openPoserTool(poser, "카메라", activate);
   // 저장 안내가 차지하는 높이가 픽셀 비교의 기준 프레임을 바꾸지 않도록 같은 안정 상태에서 캡처한다.
   await expect(poser.getByText(/^(?:PNG로 저장했어요 \(|포즈 상태 저장 중$)/u)).toHaveCount(0, { timeout: 12_000 });
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -214,7 +205,7 @@ async function skinComparison(page: Page, before: Buffer, after: Buffer) {
   }, { left: "data:image/png;base64," + before.toString("base64"), right: "data:image/png;base64," + after.toString("base64") });
 }
 async function turnArm(page: Page, poser: Locator): Promise<number> {
-  await section(poser, "관절");
+  await openPoserTool(poser, "관절", activate);
   const joint = poser.getByRole("combobox", { name: "편집할 관절 선택", exact: true });
   await joint.selectOption("leftUpperArm");
   const angle = poser.getByRole("slider", { name: /^Z 회전 -?\d+°$/u });
@@ -258,19 +249,19 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await page.goto("/studio/poser", { waitUntil: "domcontentloaded" });
       let poser = await readyPoser(page);
       let panel: Locator; await rigPanel(poser);
-      const initial = await exportPose(page, poser, info, "pose-initial");
+      const initial = await exportPose(page, info, "pose-initial");
       expect(initial.document.imported).toBeUndefined();
       const facts: Record<string, unknown>[] = [];
       let finalPose: Awaited<ReturnType<typeof exportPose>> | null = null;
       let finalPng: Buffer | null = null;
       for (const format of ["glb", "fbx"] as const) {
         panel = await rigPanel(poser);
-        const beforeCandidate = await exportPose(page, poser, info, format + "-before-candidate");
+        const beforeCandidate = await exportPose(page, info, format + "-before-candidate");
         await chooseModel(page, panel, format);
         await activate(panel.locator("button").filter({ hasText: /^모델 가져오기 취소$/u }));
         await expect(panel.locator("fieldset")).toHaveCount(0);
         await expect(panel.getByRole("status").filter({ hasText: "모델 가져오기를 취소했어요. 현재 인물은 그대로예요." })).toBeVisible();
-        const cancelled = await exportPose(page, poser, info, format + "-cancelled");
+        const cancelled = await exportPose(page, info, format + "-cancelled");
         expect(snapshot(cancelled.document)).toEqual(snapshot(beforeCandidate.document));
         await chooseModel(page, panel, format);
         const rights = panel.getByRole("checkbox", { name: "이 모델을 사용할 권한을 확인했어요", exact: true });
@@ -278,14 +269,14 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         await expect(rights).not.toBeChecked();
         await expect(panel.locator("fieldset")).toHaveCount(0);
         await expect(panel.locator('input[type="file"]')).toBeDisabled();
-        const withdrawn = await exportPose(page, poser, info, format + "-withdrawn");
+        const withdrawn = await exportPose(page, info, format + "-withdrawn");
         expect(snapshot(withdrawn.document)).toEqual(snapshot(beforeCandidate.document));
         const mapping = await chooseModel(page, panel, format);
         await reviewMapping(panel, mapping);
         await mapping.scrollIntoViewIfNeeded();
         await page.screenshot({ path: info.outputPath(format + "-mapping-" + width + ".png"), timeout: 30_000 });
         await applyModel(panel);
-        const neutralDocument = await exportPose(page, poser, info, format + "-neutral");
+        const neutralDocument = await exportPose(page, info, format + "-neutral");
         const descriptor = importedState(neutralDocument.document);
         const neutral = await capturePng(page, poser, info, format + "-neutral-skin");
         const degrees = await turnArm(page, poser);
@@ -294,7 +285,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         expect(changed.before.width).toBe(changed.after.width); expect(changed.before.height).toBe(changed.after.height);
         expect(changed.before.magenta).toBeGreaterThan(100); expect(changed.after.magenta).toBeGreaterThan(100);
         expect(changed.changedMask).toBeGreaterThan(Math.max(40, changed.before.magenta * 0.015));
-        const edited = await exportPose(page, poser, info, format + "-edited");
+        const edited = await exportPose(page, info, format + "-edited");
         expect(importedState(edited.document)).toEqual(descriptor);
         const rotation = record(record(edited.document.pose).joints).leftUpperArm;
         if (!Array.isArray(rotation) || typeof rotation[2] !== "number") throw new Error("저장된 실제 위팔 회전이 없습니다.");
@@ -306,16 +297,16 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         expect(contrast.violations).toEqual([]); expect(contrast.incomplete).toEqual([]);
         expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
         await activate(panel.locator("button").filter({ hasText: /^기본 인형으로 돌아가기$/u }));
-        const removed = await exportPose(page, poser, info, format + "-removed");
+        const removed = await exportPose(page, info, format + "-removed");
         expect(removed.document.imported).toBeUndefined();
         const procedural = await capturePng(page, poser, info, format + "-default-skin");
         const removedPixels = await skinComparison(page, posed, procedural);
         expect(removedPixels.after.magenta).toBeLessThan(Math.max(20, removedPixels.before.magenta * 0.05));
-        await importPose(page, poser, edited.bytes);
+        await importPose(page, edited.bytes);
         panel = poser.locator(RIG_PANEL);
         await panel.scrollIntoViewIfNeeded({ timeout: 10_000 });
         await expect(panel.locator("button").filter({ hasText: /^기본 인형으로 돌아가기$/u })).toBeEnabled({ timeout: 90_000 });
-        const restored = await exportPose(page, poser, info, format + "-restored");
+        const restored = await exportPose(page, info, format + "-restored");
         expect(snapshot(restored.document)).toEqual(snapshot(edited.document));
         expect(importedState(restored.document)).toEqual(descriptor);
         const restoredPng = await capturePng(page, poser, info, format + "-restored-skin");
@@ -328,7 +319,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await page.reload({ waitUntil: "domcontentloaded" });
       poser = await readyPoser(page); panel = await rigPanel(poser);
       await expect(panel.locator("button").filter({ hasText: /^기본 인형으로 돌아가기$/u })).toBeEnabled({ timeout: 90_000 });
-      const reopened = await exportPose(page, poser, info, "pose-reopened");
+      const reopened = await exportPose(page, info, "pose-reopened");
       expect(snapshot(reopened.document)).toEqual(snapshot(finalPose.document));
       const reopenedPng = await capturePng(page, poser, info, "pose-reopened-skin");
       const reopenedPixels = await skinComparison(page, finalPng, reopenedPng);

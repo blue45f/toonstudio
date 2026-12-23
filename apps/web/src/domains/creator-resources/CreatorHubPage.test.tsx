@@ -5,6 +5,7 @@ import { Link, MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreatorHubPage } from "./CreatorHubPage";
+import { isIntroShown, openIntro } from "./scene-test-helpers";
 import { RESEARCH_DESK_SESSION_KEY } from "./research-desk-session";
 
 import type { CreatorResource, CreatorWorkspace } from "@/shared/lib/creator-resources";
@@ -48,7 +49,7 @@ function renderPage(entry = "/research") {
 }
 
 function openSourceTools() {
-  const summary = screen.getByText("자료 도구·공정별 추천 펼치기");
+  const summary = screen.getByText("자료 도구");
   fireEvent.click(summary);
   expect(summary.closest("details")?.open).toBe(true);
 }
@@ -132,8 +133,10 @@ describe("research command center", () => {
     const tools = container.querySelector<HTMLDetailsElement>("[data-research-tools-disclosure]")!;
     expect(tools.open).toBe(false);
     expect(workspaceRegion.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const guide = screen.getByText("장면으로 시작하기 · 처음이면 이 3단계로").closest("details")!;
-    expect(guide.open).toBe(false);
+    // 처음 온 사람에게는 접힌 글 대신 그림 세 칸이 작업 탭 바로 아래에 있다.
+    const guide = screen.getByTestId("research-visual-starter-card");
+    expect(within(guide).getAllByRole("listitem")).toHaveLength(3);
+    expect(guide.closest("details")).toBeNull();
     const tabs = screen.getByRole("tablist", { name: "리서치 데스크 작업 영역" });
     expect(tabs.compareDocumentPosition(guide) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByRole("tab")).toHaveLength(5);
@@ -142,7 +145,7 @@ describe("research command center", () => {
     fireEvent.change(title, { target: { value: "합성 리서치 초점" } });
     openSourceTools();
     expect(screen.getByRole("link", { name: /작품 메타데이터를 비교하려면/u }).getAttribute("href")).toBe("/research/catalog");
-    fireEvent.click(screen.getByText("자료 도구·공정별 추천 펼치기"));
+    fireEvent.click(screen.getByText("자료 도구"));
     expect(tools.open).toBe(false);
     openDeskTab("진행 현황");
     openDeskTab("리서치 초점");
@@ -153,11 +156,14 @@ describe("research command center", () => {
 
   it("starts with an honest empty state, validates a query, and navigates to the selected provider workflow", async () => {
     renderPage();
-    expect(screen.getByRole("heading", { name: "창작 리서치 데스크" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "리서치" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "첫 장면의 근거를 하나 저장하세요" })).toBeTruthy();
     // 아무것도 하지 않은 첫 방문에는 0으로 채운 통계 대신 다음 행동과 짧은 안내만 보인다.
     expect(screen.queryByText("저장한 자료")).toBeNull();
-    expect(screen.getByText(/자료를 저장하거나 리서치 초점·기획을 적으면/u)).toBeTruthy();
+    const steps = within(screen.getByTestId("research-visual-starter-card")).getAllByRole("listitem");
+    expect(steps.map((step) => step.textContent)).toEqual([
+      expect.stringContaining("장면 고르기"), expect.stringContaining("자료 찾기"), expect.stringContaining("노트에 붙이기"),
+    ]);
     expect(screen.queryByText("provider-status-loaded")).toBeNull();
 
     const query = screen.getByRole("searchbox", { name: "시각 레퍼런스 검색" });
@@ -227,8 +233,8 @@ describe("research command center", () => {
     const overview = screen.getByText("저장한 자료").closest("div")!;
     await waitFor(() => expect(within(overview).getByText("3")).toBeTruthy());
     expect(screen.getByRole("heading", { name: "다시 볼 자료" })).toBeTruthy();
-    const checks = screen.getByText("리서치 흐름·근거 공백·출처 점검 자세히").closest("details")!;
-    fireEvent.click(within(checks).getByText("리서치 흐름·근거 공백·출처 점검 자세히"));
+    const checks = screen.getByText("출처 점검").closest("details")!;
+    fireEvent.click(within(checks).getByText("출처 점검"));
     expect(checks.open).toBe(true);
     expect(screen.getByRole("heading", { name: "자료가 많은가보다 무엇이 비어 있는가" })).toBeTruthy();
     openSourceTools();
@@ -402,19 +408,26 @@ describe("research command center", () => {
 
     const studyStage = screen.getByTestId("research-scene-study-stage");
     expect(studyStage.className).toContain("atelier-chromatic-card");
+    // 관찰 무대는 그림 귀퉁이의 소개 안에 있다.
+    expect(isIntroShown(studyStage)).toBe(false);
+    openIntro();
+    expect(isIntroShown(studyStage)).toBe(true);
     expect(studyStage.getAttribute("data-spectrum-domain")).toBe("3d");
     expect(studyStage.querySelector("img")).toBeNull();
     fireEvent.click(within(studyStage).getByRole("button", { name: "빛과 색" }));
     expect(studyStage.getAttribute("data-spectrum-domain")).toBe("character");
 
     const starterCard = screen.getByTestId("research-visual-starter-card");
-    expect(starterCard.className).toContain("atelier-chromatic-card");
     expect(screen.queryByText("저장한 자료")).toBeNull();
-    const starterImg = starterCard.querySelector("img");
-    expect(starterImg?.getAttribute("src")).toBe("/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp");
-    expect(starterImg?.getAttribute("width")).toBe("640");
-    expect(starterImg?.getAttribute("height")).toBe("360");
-    expect(starterImg?.className).toContain("object-cover");
+    // 세 칸은 각각 장식 장면 하나와 이름 하나를 갖는다. 누르는 곳은 바로 위 탭이 맡는다.
+    const starterSteps = within(starterCard).getAllByRole("listitem");
+    expect(starterSteps).toHaveLength(3);
+    for (const step of starterSteps) {
+      const scene = step.querySelector(".scene-panel__frame");
+      expect(scene?.getAttribute("aria-hidden")).toBe("true");
+      expect(step.querySelectorAll(".scene-panel")).toHaveLength(1);
+    }
+    expect(within(starterCard).queryAllByRole("button")).toHaveLength(0);
 
     openSourceTools();
     const surfaceDistinction = screen.getByTestId("research-surface-distinction");

@@ -2,6 +2,7 @@ import { Check, Copy, Layers3, ShieldAlert } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import { EngineeringCodeBlock } from "./EngineeringCodeBlock";
+import { EngineeringFold } from "./EngineeringFold";
 import {
   EXTERNAL_WEBAPP_ADOPTION_GUIDES,
   type BilingualGuideText,
@@ -17,23 +18,21 @@ interface EngineeringAdoptionGuideSectionProps {
 
 const COPY = {
   ko: {
-    eyebrow: "이식 가능한 핵심 아키텍처 · 6가지 구현 패턴",
-    heading: "외부 웹앱 · 타 서비스 독자 기술 도입 아키텍처 가이드",
+    heading: "핵심 구조 옮기기",
     subtitle:
-      "ToonStudio가 브라우저 한계(WASM64 메모리, 1,000획 누적 지연, 오프라인 저장, WebGPU 폴백, 번들 폭증, AI 병렬 부채)를 풀며 검증한 6대 핵심 아키텍처를 타 웹앱이 바로 복제할 수 있도록 단계별로 정리했습니다.",
+      "브라우저의 한계(WASM64 메모리, 1,000획 누적 지연, 오프라인 저장, WebGPU 폴백, 번들 폭증, AI 병렬 부채)를 풀며 검증한 구조 여섯 가지를 다른 웹앱으로 옮기는 순서입니다.",
     tablistAria: "독자 기술 도입 가이드 아키텍처 선택",
-    problemLabel: "해결하려는 병목 (Bottleneck)",
-    metricLabel: "저장소 검증 실측 (Measured Baseline)",
-    stepsLabel: "단계별 도입 절차 (4-Step Adoption)",
-    drillLabel: "운영 전 실패 훈련 (Failure Drill)",
-    anchorsLabel: "대조 가능한 실제 저장소 구현 파일",
-    copyChecklist: "도입 체크리스트 복사 (Markdown)",
+    problemLabel: "해결하려는 병목",
+    metricLabel: "저장소에서 잰 값",
+    stepsLabel: "도입 순서",
+    drillLabel: "운영 전 실패 훈련",
+    anchorsLabel: "저장소의 구현 파일",
+    copyChecklist: "체크리스트 복사",
     copiedChecklist: "체크리스트 복사됨",
     copyFailed: "복사 실패 · 다시 눌러 주세요",
   },
   en: {
-    eyebrow: "PORTABLE ARCHITECTURE PLAYBOOKS · 6 CORE PATTERNS",
-    heading: "Step-by-Step Architecture Adoption Guides for External Web Apps",
+    heading: "Adopt the core architecture",
     subtitle:
       "Replicable engineering patterns from ToonStudio covering WASM64 dual-ABI bootstrapping, O(1) cumulative tile compositing, SQLite/OPFS + Yjs CRDT, WebGPU + Canvas2D fallback, intent preloaders, and automated ratchet harnesses.",
     tablistAria: "Select portable architecture adoption guide",
@@ -102,22 +101,14 @@ export function EngineeringAdoptionGuideSection({
   };
 
   return (
-    <section
+    <EngineeringFold
       id="adoption-architecture"
-      data-testid="external-adoption-guides-section"
-      aria-labelledby="adoption-architecture-title"
-      className="min-w-0 rounded-4xl border border-line/80 bg-panel/80 p-4 shadow-sm [word-break:keep-all] tabular-nums sm:p-6"
+      titleId="adoption-architecture-title"
+      title={copy.heading}
+      badge={EXTERNAL_WEBAPP_ADOPTION_GUIDES.length}
+      icon={Layers3}
     >
-      <div className="max-w-4xl">
-        <p className="eyebrow text-accent">{copy.eyebrow}</p>
-        <h2
-          id="adoption-architecture-title"
-          className="mt-1.5 break-keep text-xl font-bold tracking-tight text-fg sm:text-2xl"
-        >
-          {copy.heading}
-        </h2>
-        <p className="mt-2 break-keep text-xs leading-6 text-fg-2 sm:text-sm">{copy.subtitle}</p>
-      </div>
+      <p className="break-keep text-sm leading-7 text-fg-2">{copy.subtitle}</p>
 
       <div
         role="group"
@@ -138,15 +129,12 @@ export function EngineeringAdoptionGuideSection({
               className={cx(
                 "flex min-h-11 flex-col items-start justify-center rounded-2xl border px-3.5 py-2.5 text-left transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent forced-colors:focus-visible:outline forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-[Highlight]",
                 isSelected
-                  ? "border-accent bg-accent text-on-accent"
+                  ? "border-accent bg-accent-soft text-fg"
                   : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-accent",
               )}
             >
               <span
-                className={cx(
-                  "text-[11px] font-bold tracking-[0.025em]",
-                  isSelected ? "text-on-accent/90" : "text-accent",
-                )}
+                className="text-xs font-bold text-accent"
               >
                 {pick(guide.badge, locale)}
               </span>
@@ -162,7 +150,7 @@ export function EngineeringAdoptionGuideSection({
         id="adoption-tabpanel"
         aria-labelledby={`adoption-tab-${activeGuide.id}`}
         data-testid={`adoption-panel-${activeGuide.id}`}
-        className="mt-5 grid gap-5 rounded-2xl border border-line/75 bg-card p-4 sm:p-6"
+        className="mt-6 grid gap-5"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 max-w-3xl">
@@ -186,11 +174,11 @@ export function EngineeringAdoptionGuideSection({
         </div>
 
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-xl border border-line/70 bg-panel/70 p-3.5 text-xs leading-6 text-fg-2">
+          <div className="text-xs leading-6 text-fg-2">
             <p className="font-bold text-fg">{copy.problemLabel}</p>
             <p className="mt-1 break-keep">{pick(activeGuide.problem, locale)}</p>
           </div>
-          <div className="rounded-xl border border-good/35 bg-good/10 p-3.5 text-xs leading-6 text-fg-2">
+          <div className="text-xs leading-6 text-fg-2">
             <p className="font-bold text-good">{copy.metricLabel}</p>
             <p className="mt-1 break-keep">{pick(activeGuide.verifiedMetric, locale)}</p>
           </div>
@@ -202,7 +190,7 @@ export function EngineeringAdoptionGuideSection({
             {activeGuide.adoptionSteps.map((step) => (
               <li
                 key={step.stepNumber}
-                className="rounded-xl border border-line/70 bg-panel/60 p-3 text-xs leading-6"
+                className="text-xs leading-6"
               >
                 <p className="font-bold text-fg">
                   <span className="mr-1.5 text-accent">0{step.stepNumber}.</span>
@@ -222,16 +210,16 @@ export function EngineeringAdoptionGuideSection({
         />
 
         <div className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-xl border border-warn/35 bg-warn/10 p-3.5 text-xs leading-6 text-fg-2">
+          <div className="text-xs leading-6 text-fg-2">
             <p className="inline-flex items-center gap-1.5 font-bold text-warn">
               <ShieldAlert size={14} aria-hidden="true" />
               <span>{copy.drillLabel}</span>
             </p>
             <p className="mt-1 break-keep">{pick(activeGuide.failureDrill, locale)}</p>
           </div>
-          <div className="rounded-xl border border-line/70 bg-panel/70 p-3.5 text-xs leading-6">
+          <div className="text-xs leading-6">
             <p className="font-bold text-fg">{copy.anchorsLabel}</p>
-            <ul className="mt-1.5 space-y-1 font-mono text-[11px] text-fg-2">
+            <ul className="mt-1.5 space-y-1 font-mono text-xs text-fg-2">
               {activeGuide.repoAnchors.map((anchor) => (
                 <li key={anchor} className="truncate" title={anchor}>
                   {anchor}
@@ -241,6 +229,6 @@ export function EngineeringAdoptionGuideSection({
           </div>
         </div>
       </article>
-    </section>
+    </EngineeringFold>
   );
 }

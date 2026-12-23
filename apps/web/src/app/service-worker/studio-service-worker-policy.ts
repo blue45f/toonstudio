@@ -125,6 +125,16 @@ const SW_RUNTIME_PATHS = new Set([
 const STATIC_MEDIA_PREFIXES = ["/vrm/", "/audio/", "/images/", "/assets/media/"];
 const CATALOG_DATA_PREFIXES = ["/data/", "/i18n/", "/catalog/"];
 
+/**
+ * The two sizes of the picture on `/offline`. That page is only ever opened without
+ * a network, so its own picture has to be on the device beforehand. `/brand/` names
+ * carry no hash, hence "fast but eventually fresh" instead of cache-first.
+ */
+export const OFFLINE_PAGE_PICTURES: readonly string[] = [
+  "/brand/ink-tide/scenes/tent.webp",
+  "/brand/ink-tide/scenes/tent-small.webp",
+];
+
 /** Extensions whose files are orders of magnitude larger than a JS chunk. */
 const HEAVY_ASSET_EXTENSIONS = [".onnx", ".wasm"] as const;
 
@@ -200,6 +210,7 @@ export function classifyStudioServiceWorkerRequest(
   if (STATIC_MEDIA_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return "static-media";
   }
+  if (OFFLINE_PAGE_PICTURES.includes(pathname)) return "catalog-data";
   if (CATALOG_DATA_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     return "catalog-data";
   }

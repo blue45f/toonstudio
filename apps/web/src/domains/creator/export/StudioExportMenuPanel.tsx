@@ -75,6 +75,7 @@ import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { StudioPanelDeliverySection } from "./StudioPanelDeliverySection";
 import { StudioExportBasicOptions } from "./StudioExportBasicOptions";
 import { StudioExportSection } from "./StudioExportSection";
+import { downloadStudioLayeredPsd } from "./studio-psd-download";
 import { StudioExportSheetHeader } from "./StudioExportSheetHeader";
 import { StudioExportPrimaryActionBar } from "./StudioExportPrimaryActionBar";
 import { StudioExportProvenanceOptions } from "./StudioExportProvenanceOptions";
@@ -930,16 +931,8 @@ export function StudioExportMenuPanel({
         exportCurrentPageToPsd(),
         loadStudioPsdExportModule(),
       ]);
-      if (ctrl.signal.aborted || !mountedRef.current) return; // 취소·언마운트 후 도착한 결과는 버린다.
-      const url = URL.createObjectURL(await blobWithProvenance(result.blob, "psd"));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = psdExportFileName(exportTitle);
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      setPsdStatus({ tone: result.skipped.length > 0 ? "warn" : "good", text: psdExportResultMessage(result) });
+      const status = await downloadStudioLayeredPsd(result, psdExportFileName(exportTitle), psdExportResultMessage(result), () => !ctrl.signal.aborted && mountedRef.current);
+      if (status && mountedRef.current) setPsdStatus(status);
     } catch (err) {
       if (!mountedRef.current) return;
       setPsdStatus({ tone: "warn", text: isStudioExportAbortError(err) ? formatStudioExportInPanelAbortMessage(0, null) : resolveStudioPsdExportErrorFromCause(err) ?? (err instanceof Error ? err.message : frozenStatusText("studio.frozenStatus.export.psdFailed", "PSD 내보내기에 실패했어요.")) });
@@ -1058,6 +1051,7 @@ export function StudioExportMenuPanel({
     capturePages: captureMultiPageExportCanvases,
   };
 
+  const rangeNeedsAttention = Boolean(initialUrlSelection?.usePageSelection) || (!packagePreflight.canExport && nonPrintDpiErrors.length > 0);
   // Always fixed (never absolute): menubar uses overflow-x-auto which clips absolute
   // children to the chrome row — File → 내보내기 then looked like a dead click.
   return (
@@ -1081,19 +1075,17 @@ export function StudioExportMenuPanel({
         exportScale={exportScale} exportFormat={exportFormat} exportTransparent={exportTransparent}
         watermark={watermark} isExporting={isExporting} busy={packageContext.busy}
         activePage={activePreviewPage} headingId={sheetTitleId} downloadRef={downloadRef} quality={quality}
-        setExportScale={setExportScale} setExportFormat={setExportFormat}
-        setExportTransparent={setExportTransparent} setExportPresetId={setExportPresetId}
-        setWatermark={setWatermark} onCopyToClipboard={onCopyToClipboard}
+        {...{ setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard }}
+        moreOpen={rangeNeedsAttention} changedSettings={[usePageSelection || exportRangeIsPartial, exportPresetId !== null, geometryPresetId !== null, pdfPrintSpec.enabled, bookLayoutSpec.enabled, includeDialogueTxt]}
+        front={pageCount > 1 ? renderPrimaryExport?.(packageContext) : undefined}
       >
-        {renderPrimaryExport?.(packageContext)}
+        {pageCount > 1 ? null : renderPrimaryExport?.(packageContext)}
         <StudioPanelDeliverySection context={packageContext} pages={dialoguePages} title={exportTitle} width={canvasWidth}
           watermark={watermark} transparent={exportTransparent} onBusyChange={setPanelDeliveryBusy} />
-      </StudioExportBasicOptions>
-      {/* 9:16 스크롤·말풍선 회피 분할·레이어 보존 시각 요약 */}
       <StudioExportLayoutVisualStrip exportFormat={exportFormat} exportPresetId={exportPresetId} pageCount={Math.max(1, pageCount)} />
 
       <StudioExportSection id="range" title={exportMenuText("range")} description={exportMenuText("rangeHelp", { range: exportRangeLabel })}
-        defaultOpen={Boolean(initialUrlSelection?.usePageSelection) || (!packagePreflight.canExport && nonPrintDpiErrors.length > 0)}>
+        defaultOpen={rangeNeedsAttention}>
       <div data-studio-export-package-preflight="true" className="mb-2.5 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="block text-xs font-semibold text-fg-2">{bi("페이지 범위 · 사전검사", "Page range check")}</span>
@@ -1836,6 +1828,7 @@ export function StudioExportMenuPanel({
 
         {renderAdditionalExports?.(packageContext)}
       </StudioExportSection>
+      </StudioExportBasicOptions>
       {onDownloadCurrentPage ? <StudioExportPrimaryActionBar exportFormat={exportFormat} exportTransparent={exportTransparent} activePage={activePreviewPage}
         isExporting={isExporting} locked={packageContext.busy} buttonRef={downloadRef} onDownload={onDownloadCurrentPage} /> : null}
     </div>

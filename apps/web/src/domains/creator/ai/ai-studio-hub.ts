@@ -25,8 +25,8 @@ export interface AiStudioSurface {
 export const AI_HUB_PATH = "/studio/ai-lab";
 export const AI_RUNTIME_ANCHOR = "ai-runtime";
 export const AI_DIRECTOR_ANCHOR = "ai-director";
-/** AI 화면이 함께 쓰는 루나 일러스트(320·640px webp 두 벌이 public/brand에 있다). */
-export const LUNA_ART_BASE = "/brand/illustrated-20260928/luna";
+/** AI 화면이 함께 쓰는 연출가 루나의 그림. */
+export const LUNA_ART = "/brand/ink-tide/jobs/storyboard.webp";
 
 export const AI_STUDIO_CONDITION_LABELS: Readonly<Record<AiStudioConditionKind, BilingualCopy>> = Object.freeze({
   cost: { ko: "비용", en: "Cost" },
@@ -60,7 +60,7 @@ export const AI_STUDIO_SURFACES: readonly AiStudioSurface[] = Object.freeze([
       en: "Turn panels into short animation, 2D into 3D, and 3D poses into webtoon images.",
     },
     conditions: [
-      { kind: "cost", value: { ko: "ToonStudio GPU 서버에서 실행 · 외부 유료 서비스로 자동 전환 없음", en: "Runs on ToonStudio's GPU server · never switches to paid services" } },
+      { kind: "cost", value: { ko: "ToonStudio 서버에서 실행 · 외부 유료 서비스로 자동 전환 없음", en: "Runs on ToonStudio's GPU server · never switches to paid services" } },
       { kind: "key", value: { ko: "로그인 필요 · 별도 API 키 없음", en: "Sign-in required · no API key" } },
       { kind: "data", value: { ko: "선택한 이미지·3D 캡처가 ToonStudio 서버로 전송", en: "Your chosen image or 3D capture is sent to ToonStudio" } },
       { kind: "output", value: { ko: "원본은 그대로 · 결과는 별도 파일", en: "Original untouched · results are separate files" } },
@@ -69,16 +69,16 @@ export const AI_STUDIO_SURFACES: readonly AiStudioSurface[] = Object.freeze([
   {
     id: "runtime",
     href: `${AI_HUB_PATH}#${AI_RUNTIME_ANCHOR}`,
-    title: { ko: "내 AI 런타임", en: "My AI runtime" },
+    title: { ko: "내 컴퓨터로 만들기", en: "Create on my computer" },
     summary: {
-      ko: "내가 연결한 클라우드 런타임으로 같은 변환을 직접 실행해요.",
-      en: "Run the same conversions on a cloud runtime you connect.",
+      ko: "내가 연결한 컴퓨터로 영상과 3D를 만들어요.",
+      en: "Make video and 3D on a computer you connect.",
     },
     conditions: [
-      { kind: "cost", value: { ko: "내 런타임·공급자 비용만 · 운영측 결제 없음", en: "Only your runtime costs · no operator billing" } },
-      { kind: "key", value: { ko: "런타임 주소 + 32자 이상 토큰", en: "Runtime URL + 32+ character token" } },
-      { kind: "data", value: { ko: "원본이 내가 지정한 런타임으로만 업로드", en: "Sources upload only to your runtime" } },
-      { kind: "output", value: { ko: "SHA-256 확인 후 내려받기", en: "Downloaded after SHA-256 verification" } },
+      { kind: "cost", value: { ko: "내 컴퓨터 비용만 · ToonStudio에 내는 돈 없음", en: "Only your runtime costs · no operator billing" } },
+      { kind: "key", value: { ko: "컴퓨터 주소와 32자 이상 암호", en: "Runtime URL + 32+ character token" } },
+      { kind: "data", value: { ko: "원본은 내가 정한 컴퓨터로만 보냄", en: "Sources upload only to your runtime" } },
+      { kind: "output", value: { ko: "온전한지 확인하고 받기", en: "Downloaded after SHA-256 verification" } },
     ],
   },
   {
@@ -86,11 +86,11 @@ export const AI_STUDIO_SURFACES: readonly AiStudioSurface[] = Object.freeze([
     href: "/settings/ai",
     title: { ko: "AI 설정", en: "AI settings" },
     summary: {
-      ko: "무료 AI 순서, 개인 키, 런타임 연결을 한곳에서 관리해요.",
+      ko: "무료 AI 순서, 내 키, 컴퓨터 연결을 한곳에서 정해요.",
       en: "Manage free AI order, personal keys and runtime connections in one place.",
     },
     conditions: [
-      { kind: "cost", value: { ko: "무료·유료 경로와 우선순위를 직접 선택", en: "You choose free or paid routes and their order" } },
+      { kind: "cost", value: { ko: "무료·유료와 쓰는 순서를 직접 선택", en: "You choose free or paid routes and their order" } },
       { kind: "key", value: { ko: "개인 키는 이 브라우저에만 · 저장 시 암호화", en: "Personal keys stay in this browser · encrypted if saved" } },
       { kind: "data", value: { ko: "연결 확인 외에는 요청을 보내지 않음", en: "No requests beyond connection checks" } },
       { kind: "output", value: { ko: "모든 AI 화면에 같은 설정 적용", en: "One setting for every AI screen" } },

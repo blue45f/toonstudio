@@ -1,30 +1,23 @@
-import {
-  Pause,
-  Play,
-  RotateCcw,
-  Share2,
-  SkipBack,
-  SkipForward,
-  PanelsTopLeft,
-  Compass,
-  Square,
-  Volume2,
-} from "lucide-react";
+import { Compass } from "lucide-react";
 import { motion } from "motion/react";
 
 import { TitleCard } from "@/shared/components/title-card";
 import { cn } from "@/shared/lib/utils";
 
-import { ConfettiBurst, CountUp } from "./fortune-fx";
+import { CountUp } from "./fortune-fx";
 import {
-  ELEMENT_KO,
   FORTUNE_TAB_META,
   type Character,
   type FortuneResult,
   type FortuneTab,
 } from "./fortune-page-data";
+import { FortuneFold } from "./FortuneFold";
 import { FortuneGlobalHoroscope } from "./FortuneGlobalHoroscope";
+import { FortuneLuckyFacts } from "./FortuneLuckyFacts";
+import { FortunePlaybackBar } from "./FortunePlaybackBar";
+import { FortuneResultActions } from "./FortuneResultActions";
 import { FortuneSajuResult } from "./FortuneSajuResult";
+import { FortuneTodayResult } from "./FortuneTodayResult";
 import { FortuneVoiceNarration } from "./FortuneVoiceNarration";
 import { TarotCardFace } from "./TarotCardFace";
 import { WebtoonStrip } from "./WebtoonStrip";
@@ -34,7 +27,7 @@ import type { useFortunePlayback } from "./useFortunePlayback";
 /**
  * 운세 결과 출력 패널 — 오늘의 운세, 별자리, 독서 처방전, 궁합, 사주, 타로 결과 뷰와
  * 운세 웹툰 스트립(재생 컨트롤바 포함) 및 행운의 타이틀 추천 영역.
- * FortunePage에서 표현 계층을 분리한 순수 프레젠테이션 컴포넌트(동작·마크업 변경 없음).
+ * FortunePage에서 표현 계층을 분리한 순수 프레젠테이션 컴포넌트.
  */
 export interface FortuneResultPanelProps {
   activeTab: FortuneTab;
@@ -50,6 +43,12 @@ export interface FortuneResultPanelProps {
   tx: (source: string) => string;
 }
 
+function todayHeadline(score: number): string {
+  if (score >= 90) return "최고의 하루";
+  if (score >= 80) return "맑고 평온한 하루";
+  return "무난하고 조심스러운 하루";
+}
+
 export function FortuneResultPanel({
   activeTab,
   fortuneResult,
@@ -63,147 +62,36 @@ export function FortuneResultPanel({
   shareTriggerRef,
   tx,
 }: FortuneResultPanelProps) {
+  const today = activeTab === "today" ? fortuneResult.today : undefined;
+  const headline = today ? todayHeadline(today.score) : "";
+  const actionProps = { onOpenShare, onReset, shareTriggerRef, tx };
+
   return (
-    <div className="space-y-8 animate-reveal">
+    <div className="relative space-y-8 animate-reveal motion-reduce:animate-none">
 
-      {/* 결과 상단 공통 헤더 */}
-      <div className="border-b border-line/60 pb-4 flex justify-between items-center">
-        <div>
-          <h3
-            ref={resultHeadingRef}
-            tabIndex={-1}
-            className="text-xl font-extrabold text-fg font-display tracking-tight outline-none"
-          >
-            {tx(FORTUNE_TAB_META[activeTab].labelKo)}
-          </h3>
-          <p className="text-xs text-fg-3 mt-0.5">
-            {FORTUNE_TAB_META[activeTab].taglineKo}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button ref={shareTriggerRef} type="button" onClick={onOpenShare} className="flex items-center gap-1 rounded-full border border-accent/30 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent transition-colors hover:bg-accent hover:text-on-accent">
-            <Share2 className="h-3 w-3" /> {tx("공유·저장")}
-          </button>
-          <button
-            onClick={onReset}
-            className="flex items-center gap-1 text-xs text-fg-3 hover:text-fg"
-          >
-            <RotateCcw className="h-3 w-3" /> {tx("다시 보기")}
-          </button>
-        </div>
-      </div>
+      {/* 보이는 제목은 화면 머리의 h1 하나 — 여기 제목은 결과 도착 때 초점을 받는 읽기 도구용이다. */}
+      <h3 ref={resultHeadingRef} tabIndex={-1} className="sr-only">
+        {tx(FORTUNE_TAB_META[activeTab].labelKo)}
+      </h3>
 
-      {/* 오늘의 운세 전용 결과 디스플레이 */}
-      {activeTab === "today" && fortuneResult.today && (
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-
-          {/* 오늘의 운세 지수 원형 도넛/게이지 */}
-          <div className="md:col-span-4 flex flex-col items-center justify-center p-4 border border-line/45 rounded-2xl bg-card/30 relative overflow-hidden">
-            {/* 고득점 축포 — 컨페티 버스트 */}
-            {fortuneResult.today.score >= 85 && <ConfettiBurst count={28} />}
-            <span className="text-xs font-bold text-fg-3 mb-2">오늘의 점수</span>
-            <div className="relative flex items-center justify-center w-28 h-28">
-              {/* SVG 원형 프로그레스 */}
-              <svg className="w-full h-full transform -rotate-90">
-                <circle
-                  cx="56"
-                  cy="56"
-                  r="48"
-                  className="stroke-line/50"
-                  strokeWidth="8"
-                  fill="transparent"
-                />
-                <circle
-                  cx="56"
-                  cy="56"
-                  r="48"
-                  className="transition-[background-color,border-color,color,transform,opacity] duration-1000 ease-out"
-                  style={{ stroke: "var(--char-accent)" }}
-                  strokeWidth="8"
-                  fill="transparent"
-                  strokeDasharray={2 * Math.PI * 48}
-                  strokeDashoffset={2 * Math.PI * 48 * (1 - fortuneResult.today.score / 100)}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="absolute flex flex-col items-center">
-                <CountUp value={fortuneResult.today.score} className="text-3xl font-extrabold font-display text-fg" />
-                <span className="text-xs font-bold text-accent">오늘의 지수</span>
-              </div>
-            </div>
-            <p className="mt-3 text-xs font-semibold text-fg-2">
-              {fortuneResult.today.score >= 90 ? "★ 최고의 하루 ★" : fortuneResult.today.score >= 80 ? "☆ 맑음 & 평온 ☆" : "무난하고 조심스러운 하루"}
-            </p>
-            {/* 오늘의 운세 요약 음성 낭독 */}
-            <FortuneVoiceNarration
-              text={`오늘의 운세 ${fortuneResult.today.score}점. ${fortuneResult.today.score >= 90 ? "최고의 하루예요." : fortuneResult.today.score >= 80 ? "맑고 평온한 하루예요." : "무난하고 조심스러운 하루예요."} 행운의 컬러는 ${fortuneResult.today.color}, 행운의 방향은 ${fortuneResult.today.direction}, 행운의 시간대는 ${fortuneResult.today.time}, 행운의 숫자는 ${fortuneResult.today.luckyNumber}번이에요.`}
-              characterId={selectedChar?.id}
-              className="mt-3 rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-fg-2 hover:text-fg"
-            />
-          </div>
-
-          {/* 행운의 요소 그리드 */}
-          <div className="md:col-span-8 grid grid-cols-2 gap-3.5">
-            {[
-              { label: tx("행운의 컬러"), value: fortuneResult.today.color, desc: tx("의상이나 소품으로 챙겨보세요") },
-              { label: tx("행운의 방향"), value: fortuneResult.today.direction, desc: tx("이 방향으로 이동해 보세요") },
-              { label: tx("행운의 시간대"), value: fortuneResult.today.time, desc: tx("가장 좋은 일이 생길 타이밍") },
-              { label: tx("행운의 숫자"), value: fortuneResult.today.luckyNumber, desc: tx("오늘 나를 지켜 줄 숫자") },
-            ].map((item, idx) => (
-              <div key={idx} className="p-3 border border-line/45 bg-card/20 rounded-xl flex flex-col">
-                <span className="text-xs font-bold text-accent uppercase tracking-wider">{item.label}</span>
-                <span className="text-base font-extrabold text-fg mt-1 font-serif">{item.value}</span>
-                <span className="text-xs text-fg-3 mt-0.5">{item.desc}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* 사주 기반 개인화 안내 — 생년월일 입력 시 노출 */}
-          {fortuneResult.luckyElement && fortuneResult.saju && (
-            <div className="md:col-span-12 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-accent/20 bg-accent-soft/40 px-4 py-3">
-              <span className="text-xs font-bold uppercase tracking-wider text-accent">{tx("내 사주 연동")}</span>
-              <span className="text-xs text-fg-2">
-                일주 <strong className="text-fg">{fortuneResult.saju.dayPillar.kanKorean}{fortuneResult.saju.dayPillar.jiKorean}</strong>
-              </span>
-              <span className="text-xs text-fg-2">
-                오늘 보완하면 좋은 기운 <strong className="text-fg">{ELEMENT_KO[fortuneResult.luckyElement] ?? fortuneResult.luckyElement}</strong>
-              </span>
-              <span className="text-xs text-fg-3">→ 행운 컬러·방향이 이 기운에 맞춰졌어요</span>
-            </div>
+      {today ? (
+        <FortuneTodayResult
+          result={fortuneResult}
+          headline={headline}
+          tx={tx}
+          actions={(
+            <FortuneResultActions {...actionProps}>
+              <FortuneVoiceNarration
+                iconOnly
+                text={`오늘의 운세 ${today.score}점. ${headline}예요. 행운의 컬러는 ${today.color}, 행운의 방향은 ${today.direction}, 행운의 시간대는 ${today.time}, 행운의 숫자는 ${today.luckyNumber}번이에요.`}
+                characterId={selectedChar.id}
+                className="h-11 w-11 rounded-full text-fg-2 transition-colors hover:bg-card hover:text-fg"
+              />
+            </FortuneResultActions>
           )}
-
-          {/* 세부운 4분면 — 애정·금전·직장·건강 (일진 십성 기반) */}
-          {fortuneResult.categories && (
-            <div className="md:col-span-12 grid grid-cols-2 gap-x-5 gap-y-3 rounded-xl border border-line/45 bg-card/20 p-4 sm:grid-cols-4">
-              {([
-                { key: "love", label: "애정운", emoji: "💕", hue: 350 },
-                { key: "money", label: "금전운", emoji: "💰", hue: 90 },
-                { key: "work", label: "직장운", emoji: "💼", hue: 250 },
-                { key: "health", label: "건강운", emoji: "🌿", hue: 150 },
-              ] as const).map((cat) => {
-                const val = fortuneResult.categories![cat.key];
-                return (
-                  <div key={cat.key} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-fg-2">{cat.emoji} {cat.label}</span>
-                      <span className="font-display font-bold text-fg">{val}</span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-card">
-                      <motion.div
-                        className="h-full rounded-full"
-                        style={{ background: `oklch(0.72 0.15 ${cat.hue})` }}
-                        initial={{ width: 0 }}
-                        animate={{ width: `${val}%` }}
-                        transition={{ duration: 0.9, ease: "easeOut" }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-        </div>
+        />
+      ) : (
+        <FortuneResultActions {...actionProps} className="justify-end" />
       )}
 
       {/* 별자리 전용 결과 디스플레이 */}
@@ -240,16 +128,12 @@ export function FortuneResultPanel({
                 </span>
               ))}
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-line/45 bg-card/20 p-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-accent">행운 컬러</span>
-                <span className="mt-1 block font-serif text-base font-extrabold text-fg">{fortuneResult.zodiac.luckyColor}</span>
-              </div>
-              <div className="rounded-xl border border-line/45 bg-card/20 p-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-accent">행운 숫자</span>
-                <span className="mt-1 block font-serif text-base font-extrabold text-fg">{fortuneResult.zodiac.luckyNumber}</span>
-              </div>
-            </div>
+            <FortuneLuckyFacts
+              color={fortuneResult.zodiac.luckyColor}
+              luckyNumber={fortuneResult.zodiac.luckyNumber}
+              tx={tx}
+              className="max-w-xs"
+            />
             {/* 무료 글로벌 별자리 API 운세 (실패 시 자동 숨김) */}
             <FortuneGlobalHoroscope signId={fortuneResult.zodiac.id} signKo={fortuneResult.zodiac.ko} />
           </div>
@@ -270,12 +154,11 @@ export function FortuneResultPanel({
           <div className="h-px bg-warn/10" />
 
           {/* 독서 가이드 / 연출 문구 */}
-          <div className="space-y-2">
-            <span className="text-xs font-bold text-warn uppercase tracking-wider block">{tx("독서 처방 가이드")}</span>
+          <FortuneFold title={tx("독서 처방 가이드")}>
             <p className="text-xs leading-relaxed text-fg-3 italic">
               * 아래 추천한 책(웹툰)을 하루 한 번, 3화 이상 읽으며 마음에 평온을 채우세요. 너무 몰입하면 잠이 모자랄 수 있으니 조심하세요.
             </p>
-          </div>
+          </FortuneFold>
         </div>
       )}
 
@@ -380,7 +263,7 @@ export function FortuneResultPanel({
               <div key={i} className="flex flex-col items-center gap-2">
                 <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">{c.position}</span>
                 <motion.div
-                  className="w-full max-w-[160px]"
+                  className="w-full max-w-56"
                   style={{ perspective: 1000 }}
                   initial={{ rotateY: 180, scale: 0.7, opacity: 0 }}
                   animate={{ rotateY: 0, scale: 1, opacity: 1 }}
@@ -412,11 +295,11 @@ export function FortuneResultPanel({
                   className="rounded-lg border border-line px-2.5 py-1.5 text-xs font-bold text-fg-2 hover:text-fg"
                 />
               </div>
-              <div className="mt-2 space-y-2">
+              <FortuneFold title={tx("풀이 읽기")}>
                 {fortuneResult.interpretation.split("\n").map((line, i) => (
                   <p key={i} className="text-xs leading-relaxed text-fg-2">{line}</p>
                 ))}
-              </div>
+              </FortuneFold>
             </div>
           )}
         </div>
@@ -436,16 +319,13 @@ export function FortuneResultPanel({
 
           {/* 타로 카드 풀이 */}
           <div className="flex-1 space-y-4 text-left">
-            <div className="space-y-1">
-              <span className="text-xs tracking-wider text-accent font-bold">카드 풀이</span>
-              <h4 className="text-lg font-bold text-fg">
-                {fortuneResult.card.name} 카드의 수호 메시지
-              </h4>
-            </div>
+            <h4 className="text-lg font-bold text-fg">{fortuneResult.card.name}</h4>
+            <FortuneFold title={tx("카드 풀이")}>
             <p className="text-sm leading-relaxed text-fg-3">
               오늘 뽑은 <strong>{fortuneResult.card.name}</strong> 카드는 {fortuneResult.card.type === "upright" ? "순리적인 출발과 원활한 조화" : "통제하기 어려운 과잉 혹은 억압 상태"}를 상징해요.
               이 기운에 맞는 캐릭터의 조언을 떠올리며 오늘 하루 균형을 잘 잡아 보세요.
             </p>
+            </FortuneFold>
           </div>
         </div>
       )}
@@ -453,85 +333,7 @@ export function FortuneResultPanel({
       {/* 운세 웹툰 — 캐릭터가 컷·말풍선으로 풀어주는 해석 (음성+애니메이션 재생) */}
       {fortuneResult.panels && fortuneResult.panels.length > 0 && (
         <div className="border-t border-line/80 pt-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-fg-3">
-              <PanelsTopLeft className="h-3.5 w-3.5 text-accent" />
-              <span>{tx("운세 웹툰")} · {selectedChar.name}</span>
-            </h4>
-
-            {/* 재생 컨트롤바 */}
-            {playback.supported && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={playback.prev}
-                  aria-label={tx("이전 컷")}
-                  disabled={playback.status === "idle"}
-                  className="flex items-center justify-center rounded-full border border-line px-2 py-1.5 text-fg-2 transition-colors hover:bg-card disabled:opacity-40"
-                >
-                  <SkipBack className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onTogglePlay}
-                  className="flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent transition-colors hover:bg-accent hover:text-on-accent"
-                >
-                  {playback.status === "playing" ? (
-                    <><Pause className="h-3 w-3" /> {tx("일시정지")}</>
-                  ) : playback.status === "paused" ? (
-                    <><Play className="h-3 w-3" /> {tx("이어 보기")}</>
-                  ) : (
-                    <><Play className="h-3 w-3" /> {tx("웹툰 재생")}</>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={playback.next}
-                  aria-label={tx("다음 컷")}
-                  disabled={playback.status === "idle"}
-                  className="flex items-center justify-center rounded-full border border-line px-2 py-1.5 text-fg-2 transition-colors hover:bg-card disabled:opacity-40"
-                >
-                  <SkipForward className="h-3 w-3" />
-                </button>
-                {playback.status !== "idle" && (
-                  <button
-                    type="button"
-                    onClick={playback.stop}
-                    aria-label={tx("정지")}
-                    className="flex items-center justify-center rounded-full border border-line px-2 py-1.5 text-fg-2 transition-colors hover:bg-card"
-                  >
-                    <Square className="h-3 w-3" />
-                  </button>
-                )}
-                {/* 재생 속도 */}
-                <div className="flex items-center overflow-hidden rounded-full border border-line">
-                  {[0.8, 1, 1.3].map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => playback.setSpeed(s)}
-                      className={cn(
-                        "min-h-10 px-2.5 text-xs font-bold transition-colors",
-                        playback.speed === s ? "bg-accent text-on-accent" : "text-fg-3 hover:text-fg"
-                      )}
-                    >
-                      {s}×
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 음성 안내 — 아라·레오나만 음성, 그 외 캐릭터는 무음 자막 재생 */}
-          {playback.supported && (
-            <p className="mb-4 flex items-center gap-1.5 text-xs text-fg-3">
-              <Volume2 className="h-3.5 w-3.5" />
-              {selectedChar.id === "ara" || selectedChar.id === "leona"
-                ? "유나 보이스로 낭독돼요."
-                : "이 캐릭터는 아직 음성이 없어 자막으로 재생돼요. (아라·레오나는 음성 지원)"}
-            </p>
-          )}
+          <FortunePlaybackBar playback={playback} selectedChar={selectedChar} onTogglePlay={onTogglePlay} tx={tx} />
 
           <WebtoonStrip
             panels={fortuneResult.panels}

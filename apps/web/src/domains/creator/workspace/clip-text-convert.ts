@@ -22,18 +22,21 @@ import {
 import { BUBBLE_TEXT_MEASURER, verticalTextLayout } from "../lettering/studio-bubble-text-runtime";
 import type { BubbleEl, TextEl } from "../studio-element-model";
 import type { ClipRingVisibility } from "./clip-art-cover";
-import { clipBalloonArt } from "./clip-balloon-convert";
+import { clipBalloonArt , type ClipBalloonContext } from "./clip-balloon-convert";
 import { CLIP_TRANSPARENT, clipBalloonShapes, clipRingBounds, type ClipBalloonShape } from "./clip-balloon-shape";
+import { CLIP_EDGE_NOTE } from "./clip-edge-convert";
 import type { StudioClipLayerMedia } from "./clip-layer-picture";
 import { CLIP_LETTERING_NOTE, clipLettering, type ClipLettering } from "./clip-text-format";
-import { clipLinePieces, type ClipArtPiece, type ClipVectorContext } from "./clip-vector-convert";
+import { clipLinePieces, type ClipArtPiece } from "./clip-vector-convert";
 import { SKEW_MAX_DEG, serializeSkewValue } from "./skew";
 
-export interface ClipTextContext extends ClipVectorContext {
+export interface ClipTextContext extends ClipBalloonContext {
   /** 캔버스 해상도(dpi). */
   readonly resolution: number;
   /** 레이어의 글자를 CSP가 그려 둔 그림. */
   readonly picture: StudioClipLayerMedia["pixels"];
+  /** 레이어 효과의 테두리(페이지 px). 말풍선에 들지 않은 글자에 두른다. */
+  readonly edge: ClipLettering["edge"];
 }
 
 /** 글자 묶음 하나에서 나온 글자. */
@@ -223,8 +226,9 @@ const blockRing = ({ center, width, height, turn }: TextBlock): readonly number[
     return [center.x + corner.x, center.y + corner.y];
   });
 
-function textLabel(lettering: ClipLettering, block: TextBlock): ClipTextLabel {
-  const { text, font, fontSize, fontStyle, color, align, lineHeight, letterSpacing, vertical, edge, ranges, rubies } = lettering;
+/** `edge`는 글자에 두를 테두리다. */
+function textLabel(lettering: ClipLettering, block: TextBlock, edge: ClipLettering["edge"]): ClipTextLabel {
+  const { text, font, fontSize, fontStyle, color, align, lineHeight, letterSpacing, vertical, ranges, rubies } = lettering;
   const { turn, center } = block;
   const { line, room, depth } = letteringSize(lettering, letterSpacing, block);
   // 세로쓰기의 상자는 글에 꼭 맞고, 가로쓰기의 상자는 `width`만큼 넓다.
@@ -250,8 +254,8 @@ function textLabel(lettering: ClipLettering, block: TextBlock): ClipTextLabel {
       ...(vertical ? { vertical } : {}),
       ...(turn.skewX === 0 ? {} : { skewX: turn.skewX }),
       ...(turn.skewY === 0 ? {} : { skewY: turn.skewY }),
-      // 테두리는 글자의 둘레를 따라 양쪽으로 그어진다. 글자를 그 위에 얹어 바깥쪽만 남긴다.
-      ...(edge === null ? {} : { stroke: edge.color, strokeWidth: edge.width * 2, paintOrder: "stroke" as const }),
+      // 테두리는 글자의 둘레를 따라 양쪽으로 그어진다. Studio는 글자를 그 위에 얹으므로 바깥쪽만 남는다.
+      ...(edge === null ? {} : { stroke: edge.color, strokeWidth: edge.width * 2 }),
       ...(ranges.length === 0 ? {} : { rangeFormats: ranges }),
       ...(rubies.length === 0 ? {} : { rubySpans: rubies }),
     },
@@ -338,7 +342,10 @@ export function clipTextArt({ text, vector }: Pick<ClipLayer, "text" | "vector">
     if (group.textTruncated) notes.add(NOTE.truncated);
     const balloon = group.balloonIndex === null ? undefined : numbered[group.balloonIndex - 1];
     const block = textBlock(group, lettering, balloon === undefined ? undefined : objects[balloon], context, notes);
-    return [{ balloon, lettering, block, label: textLabel(lettering, block) }];
+    // 말풍선에 든 글자는 말풍선이 받치므로 레이어의 테두리가 보이지 않는다.
+    const outer = balloon === undefined ? context.edge : null;
+    if (outer !== null) notes.add(lettering.edge === null ? CLIP_EDGE_NOTE.lettering : CLIP_EDGE_NOTE.covered);
+    return [{ balloon, lettering, block, label: textLabel(lettering, block, lettering.edge ?? outer) }];
   });
   const partsOf = (indexes: readonly number[]): readonly ClipArtPiece[] => [
     ...indexes.flatMap((index) => balloonArt.fills[index] ?? []).map((shape): ClipArtPiece => ({ kind: "shape", shape })),

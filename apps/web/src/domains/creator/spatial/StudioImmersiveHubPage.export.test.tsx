@@ -86,15 +86,17 @@ describe("StudioImmersiveHubPage stage URL sync & CSV export", () => {
     expect(screen.getByTestId("loc-probe").textContent).toBe("/studio/immersive?stage=scene#immersive-kit-title");
     expect(screen.getByText("세로 원고 깊이 3단")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "공간 동선 링크 복사" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "주소 복사" }));
     await waitFor(() => {
       expect(copyTextMock).toHaveBeenCalledWith(
         `${window.location.origin}/studio/immersive?stage=scene#immersive-kit-title`,
       );
     });
-    expect(await screen.findByRole("button", { name: "공간 동선 링크 복사됨" })).toBeTruthy();
+    expect((await screen.findByText("주소를 복사했어요.")).getAttribute("role")).toBe("status");
 
-    fireEvent.click(screen.getByRole("button", { name: "공간 제작·진단 CSV" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "작업·진단 표 받기" }));
     expect(createObjectUrlSpy).toHaveBeenCalledOnce();
     expect(clickSpy).toHaveBeenCalledOnce();
 

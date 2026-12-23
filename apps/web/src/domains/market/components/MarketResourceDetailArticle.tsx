@@ -1,20 +1,25 @@
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
+  BookOpen,
   Box,
+  Boxes,
   CheckCircle2,
   Cpu,
   Download,
   Heart,
+  History,
+  Info,
   LogIn,
   ShieldCheck,
   Sliders,
   Compass,
+  Star,
   Store,
   Upload,
   UserCheck,
   UserPlus,
 } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
@@ -49,6 +54,7 @@ import { MarketBrushPreview } from "./MarketBrushPreview";
 import { MarketCartButton } from "./MarketCartButton";
 import { MarketCommentsSection } from "./MarketCommentsSection";
 import { MarketCompareToggle } from "./MarketCompareToggle";
+import { MarketDetailFold } from "./MarketDetailFold";
 import { MarketDetailLicenseAdvisor } from "./MarketDetailLicenseAdvisor";
 import { MarketDetailPackageInspector } from "./MarketDetailPackageInspector";
 import { MarketDetailRelatedShelves } from "./MarketDetailRelatedShelves";
@@ -59,7 +65,6 @@ import { MarketEditResourceModal } from "./MarketEditResourceModal";
 import { MarketFilterPreview } from "./MarketFilterPreview";
 import { MarketInstallJourney } from "./MarketInstallJourney";
 import { MarketPalettePreview } from "./MarketPalettePreview";
-import { MarketResourceCover } from "./MarketResourceCover";
 import { MarketResourceReleaseHistory } from "./MarketResourceReleaseHistory";
 import { MarketResourceVisualPassport } from "./MarketResourceVisualPassport";
 import { MarketReviewsSection } from "./MarketReviewsSection";
@@ -92,7 +97,7 @@ const LazyMarketCc0AssetPreview = lazyRetry(
   "MarketCc0AssetPreview",
 );
 
-function MetaRow({ label, children }: { label: string; children: React.ReactNode }) {
+function MetaRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3 py-2.5">
       <dt className="shrink-0 text-xs text-fg-3">{label}</dt>
@@ -121,6 +126,10 @@ export interface MarketResourceDetailArticleProps {
   publisherItems?: readonly CreatorMarketplaceResourceRecord[];
   staleSavedAt: string | null;
   onRetry: () => void;
+  /** 소개·숫자 줄 안에 이어 붙일 쪽 단위 정보. */
+  about?: ReactNode;
+  /** 같은 줄 목록에 이어질 쪽 단위 접기. */
+  children?: ReactNode;
 }
 
 /** 로딩이 끝난 단건 리소스 본문 — 상태 분기는 페이지가, 렌더는 이 컴포넌트가 맡는다. */
@@ -131,6 +140,8 @@ export function MarketResourceDetailArticle({
   publisherItems = [],
   staleSavedAt,
   onRetry,
+  about,
+  children,
 }: MarketResourceDetailArticleProps) {
   const bt = useBilingual("MarketResourceDetailArticle");
   const kind = marketKindMeta(record.kind);
@@ -204,7 +215,7 @@ export function MarketResourceDetailArticle({
 
 
   return (
-    <article className="market-sheet-article mt-6" aria-labelledby={headingId}>
+    <article className="market-sheet-article" aria-labelledby={headingId}>
       {staleSavedAt ? (
         <StaleNoticeBar
           savedAt={staleSavedAt}
@@ -212,77 +223,200 @@ export function MarketResourceDetailArticle({
           className="mb-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-fg-2 [&>button]:ml-auto"
         />
       ) : null}
-      <header
-        className="relative overflow-hidden rounded-xl border border-line bg-[var(--color-card)] p-6 text-fg sm:p-8"
-      >
-        <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,380px)]">
-          <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md bg-accent px-2 text-xs font-bold text-on-accent"
-          >
-            {kind.label}
-          </span>
-          <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md bg-raised px-2 text-xs font-semibold text-fg">
-            v{record.resourceVersion}
-          </span>
-          {record.containsAi ? (
-            <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md border border-warn/40 bg-raised px-2 text-xs font-semibold text-fg">
-              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 포함")}</span>
+      {!headingId && (
+        <h1 className="text-pretty text-2xl font-bold leading-tight text-fg sm:text-3xl">{record.name}</h1>
+      )}
+
+      {/* 필수 권리와 출처는 접지 않는다. 세부 조건만 접힌다. */}
+      <MarketDetailLicenseAdvisor record={record}>
+        <dl className="divide-y divide-line">
+            <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "라이선스")}>
+              <span className="flex max-w-full flex-col items-end gap-1">
+                <span className="inline-flex items-center gap-1">
+                  <ShieldCheck className="h-3.5 w-3.5 text-good" aria-hidden="true" />
+                  {license.url ? (
+                    <a
+                      href={license.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                    >
+                      {license.label}
+                    </a>
+                  ) : (
+                    <Link
+                      href="/terms"
+                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                    >
+                      {license.label}
+                    </Link>
+                  )}
+                </span>
+                <span className="font-normal leading-relaxed text-fg-2">{license.summary}</span>
+              </span>
+            </MetaRow>
+            {record.attributionText ? (
+              <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "출처 표기")}>
+                <span className="block max-w-full whitespace-normal break-words text-fg-2">
+                  {record.attributionText}
+                </span>
+              </MetaRow>
+            ) : null}
+        </dl>
+        {record.provenance.origin === "permissive" ? (
+            <div className="flex flex-wrap items-center gap-x-2 text-sm text-fg-2 [&>p]:mb-0">
+              <p className="mb-1 inline-flex items-center gap-1 font-medium text-fg">
+                <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+                {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "외부 허용 리소스")}</p>
+              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "출처: ")}{record.provenance.sourceName}
+              <br />
+              <a
+                href={record.provenance.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center break-all text-cool underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+              >
+                {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "원본 소스 ↗")}</a>
+            </div>
           ) : (
-            <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md border border-good/40 bg-raised px-2 text-xs font-semibold text-fg">
-              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 미포함으로 공개")}</span>
+            <div className="flex flex-wrap items-center gap-x-2 text-sm text-fg-2 [&>p]:mb-0">
+              <p className="mb-1 inline-flex items-center gap-1 font-medium text-fg">
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "오리지널 창작")}</p>
+              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자가 직접 만든 리소스예요.")}</div>
           )}
-        </div>
+      </MarketDetailLicenseAdvisor>
 
-        {!headingId && (
-          <h1 className="mt-3 max-w-2xl text-pretty text-2xl font-bold leading-tight text-fg sm:text-3xl">
-            {record.name}
-          </h1>
-        )}
-        {record.description ? (
-          <p className="mt-2.5 max-w-xl text-pretty font-serif text-sm italic leading-relaxed text-fg sm:text-base">
-            {record.description}
-          </p>
-        ) : null}
-
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
-          <MarketWebtoonSpecBadge
-            format={record.entries.length > 0 && record.entries.every((entry) => entry.delivery.mode === "portable-json") ? "portable-json" : undefined}
-          />
-          {record.kind.startsWith("3d") ? (
+      <div className="market-detail-folds">
+        <MarketDetailFold title={bt("받기·보관", "Get and keep")} icon={Download} id="market-get"
+          value={acquired ? bt("보관됨", "Saved") : undefined}>
+          <div className="grid gap-2 sm:grid-cols-2 sm:items-start">
+            <Link
+              href={studioHandoff.href}
+              className={buttonClass({ variant: "outline", size: "md", className: "w-full min-h-12 [--site-control-size:48px]" })}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {studioActionLabel}
+            </Link>
+            {!acquired ? (
+              <MarketGuestLoginNotice id={MARKET_GUEST_LOGIN_NOTICE_ID} />
+            ) : null}
+            {acquired ? (
+              <Link
+                href="/market/library"
+                className={buttonClass({
+                  variant: "outline",
+                  size: "sm",
+                  className: "w-full gap-1.5 border-good/40 text-good hover:bg-good/10",
+                })}
+              >
+                <CheckCircle2 className="size-3.5" />
+                <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "내 소재에 보관됨 (내 소재로 이동)")}</span>
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={handleAcquireClick}
+                aria-describedby={marketGuestLoginNoticeDescribedBy(
+                  guestLoginState,
+                  MARKET_GUEST_LOGIN_NOTICE_ID,
+                )}
+                className={buttonClass({
+                  variant: "outline",
+                  size: "sm",
+                  className: "w-full gap-1.5 border-accent text-accent hover:bg-accent/10",
+                })}
+              >
+                {guestMustLogin ? (
+                  <LogIn className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <Download className="size-3.5" />
+                )}
+                <span>내 소재에 추가하기</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setViewer3dOpen(true)}
-              className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center gap-1 rounded-md bg-accent/20 border border-accent/40 px-2 text-xs font-bold text-accent hover:bg-accent/30 transition-colors"
+              onClick={() => toggleWishlist(currentRecord)}
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: cn(
+                  "w-full gap-1.5",
+                  wishlisted && "border-warn/40 bg-warn/10 text-warn hover:bg-warn/20",
+                ),
+              })}
             >
-              <Box className="size-3" />
-              <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "3D 렌더 모드 예시 보기")}</span>
+              <Heart
+                className={cn("size-3.5", wishlisted && "fill-warn text-warn")}
+                aria-hidden="true"
+              />
+              <span>{wishlisted ? translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜 해제") : translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜하기")}</span>
             </button>
-          ) : null}
-        </div>
-        <MarketSocialProofBar resourceId={currentRecord.id} />
+            <MarketCompareToggle record={currentRecord} className="w-full" />
+            <MarketCartButton resourceId={currentRecord.id} resourceName={currentRecord.name} />
+            {/* 로그인 전에는 위의 로그인 안내 하나면 충분하다. 같은 단추를 두 번 두지 않는다. */}
+            {guestMustLogin ? null : <CreatorMarketplaceCloudLibraryAction record={record} />}
+            <MarketSellerMessageButton record={currentRecord.id === record.id ? currentRecord : record} />
+            <Link
+              href="/support#support-chat"
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 w-full whitespace-normal [word-break:keep-all]" })}
+            >
+              {bt("비공개 고객지원", "Private customer support")}
+            </Link>
+            <MarketDeviceInstallStatus
+              record={currentRecord}
+              snapshot={deviceInstall}
+            />
+            <MarketInstallJourney
+              acquired={acquired}
+              handoff={studioHandoff}
+              record={currentRecord}
+              snapshot={deviceInstall}
+            />
+            {currentRecord.isOwner ? (
+              <button
+                type="button"
+                onClick={() => setEditModalOpen(true)}
+                className={buttonClass({
+                  variant: "outline",
+                  size: "sm",
+                  className: "w-full gap-1.5 border-accent/60 text-accent hover:bg-accent/10",
+                })}
+              >
+                <Sliders className="size-3.5" />
+                <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "소재 정보 수정 / 판올림")}</span>
+              </button>
+            ) : null}
+            <Link
+              href={`/market/browse?kind=${encodeURIComponent(record.kind)}`}
+              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 w-full" })}
+            >
+              같은 종류의 리소스 더 보기
+            </Link>
+            <SharePageButton
+              path={`/market/resource/${encodeURIComponent(currentRecord.id)}`}
+              text={currentRecord.name}
+              description={compactPublicShareDescription(
+                currentRecord.description,
+                `${kind.label} 리소스의 구성과 사용권, Studio 적용 방법을 확인해 보세요.`,
+              )}
+              label="리소스 공유"
+              actionLabel="리소스 보기"
+              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 w-full" })}
+            />
+            <CreatorMarketplaceReportAction record={record} />
+            <p className="text-center text-xs leading-relaxed text-fg-3">
+              {studioActionSummary}
+            </p>
           </div>
-          {/* 상세 첫 화면의 주인공은 리소스 자체의 아트다 — 카드와 같은 커버를 큰 무대로 재사용한다. */}
-          <div aria-hidden="true" className="group relative aspect-[16/9] overflow-hidden rounded-xl border border-line/70 lg:aspect-[4/3]">
-            <MarketResourceCover record={record} />
-          </div>
-        </div>
-      </header>
+        </MarketDetailFold>
 
-      <MarketResourceVisualPassport
-        record={currentRecord}
-        installState={deviceInstall.state}
-        kindLabel={kind.label}
-        licenseLabel={license.label}
-      />
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-6">
+        <MarketDetailFold title={bt("미리보기와 구성", "Preview and contents")} icon={Boxes} id="market-contents"
+          defaultOpen={!record.kind.startsWith("3d")} value={record.entries.length}>
           <Suspense fallback={null}>
             <LazyMarketCc0AssetPreview record={currentRecord} entryIndex={safePreviewIndex} />
           </Suspense>
-          {/* Every valid pack entry remains inspectable; selection never changes install policy. */}
           {previewItems && previewItems.length > 0 ? (
             <section aria-label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "패키지 미리보기")}>
               {previewItems.length > 1 ? (
@@ -384,171 +518,35 @@ export function MarketResourceDetailArticle({
                 {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "이 패키지는 웹에서 재현할 수 있는 미리보기 데이터가 없어요. 실제 결과는 Studio에서 확인해 주세요.")}</p>
             </section>
           )}
-
-          <MarketDetailPackageInspector record={record} onDownloadMetadata={() => downloadMetadataSnapshot(record)} />
-
-          <MarketResourceReleaseHistory resourceId={record.id} />
-
-          <MarketDetailUsageGuide kind={record.kind} />
-
-          <MarketDetailLicenseAdvisor record={record} />
-
-          {/* Artist Reviews & Ratings (Real interactive submission & feedback) */}
-          <MarketReviewsSection resourceId={currentRecord.id} />
-
-          {/* Q&A Comments & Threaded Replies (Real interactive threaded discussions) */}
-          <MarketCommentsSection
-            resourceId={currentRecord.id}
-            publisherId={currentRecord.publisher.id}
-          />
-
-          {/* Tags */}
-          {record.tags.length > 0 ? (
-            <section aria-label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "태그")}>
-              <ul className="flex flex-wrap gap-1.5">
-                {record.tags.map((tag) => (
-                  <li key={tag}>
-                    <Link
-                      href={`/market/browse?tag=${encodeURIComponent(tag)}`}
-                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded bg-raised px-2.5 text-xs text-fg-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3"
-                    >
-                      #{tag}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <MarketDetailRelatedShelves
-            record={record}
-            relatedItems={relatedItems}
-            publisherItems={publisherItems}
-          />
-        </div>
-
-        <div className="space-y-4 lg:sticky lg:top-[var(--site-header-sticky-offset,5rem)] lg:self-start">
-          <div className="flex flex-col gap-2 rounded-xl border border-line bg-card p-4">
-            <CreatorMarketplaceCloudLibraryAction record={record} />
-            <MarketCartButton resourceId={currentRecord.id} resourceName={currentRecord.name} />
-            <MarketSellerMessageButton record={currentRecord.id === record.id ? currentRecord : record} />
-            <Link
-              href="/support#support-chat"
-              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 w-full whitespace-normal [word-break:keep-all]" })}
-            >
-              {bt("비공개 고객지원", "Private customer support")}
-            </Link>
-            <MarketDeviceInstallStatus
-              record={currentRecord}
-              snapshot={deviceInstall}
-            />
-            <MarketInstallJourney
-              acquired={acquired}
-              handoff={studioHandoff}
-              record={currentRecord}
-              snapshot={deviceInstall}
-            />
-            <Link
-              href={studioHandoff.href}
-              className={buttonClass({ variant: "solid", size: "md", className: "w-full min-h-12 [--site-control-size:48px]" })}
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              {studioActionLabel}
-            </Link>
-            {!acquired ? (
-              <MarketGuestLoginNotice id={MARKET_GUEST_LOGIN_NOTICE_ID} />
-            ) : null}
-            {acquired ? (
-              <Link
-                href="/market/library"
-                className={buttonClass({
-                  variant: "outline",
-                  size: "sm",
-                  className: "w-full gap-1.5 border-good/40 text-good hover:bg-good/10",
-                })}
-              >
-                <CheckCircle2 className="size-3.5" />
-                <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "내 소재에 보관됨 (내 소재로 이동)")}</span>
-              </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={handleAcquireClick}
-                aria-describedby={marketGuestLoginNoticeDescribedBy(
-                  guestLoginState,
-                  MARKET_GUEST_LOGIN_NOTICE_ID,
-                )}
-                className={buttonClass({
-                  variant: "outline",
-                  size: "sm",
-                  className: "w-full gap-1.5 border-accent text-accent hover:bg-accent/10",
-                })}
-              >
-                {guestMustLogin ? (
-                  <LogIn className="size-3.5" aria-hidden="true" />
-                ) : (
-                  <Download className="size-3.5" />
-                )}
-                <span>내 소재에 추가하기</span>
-              </button>
-            )}
+          {record.kind.startsWith("3d") ? (
             <button
               type="button"
-              onClick={() => toggleWishlist(currentRecord)}
-              className={buttonClass({
-                variant: "outline",
-                size: "sm",
-                className: cn(
-                  "w-full gap-1.5",
-                  wishlisted && "border-warn/40 bg-warn/10 text-warn hover:bg-warn/20",
-                ),
-              })}
+              onClick={() => setViewer3dOpen(true)}
+              className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center gap-1 rounded-md bg-accent/20 border border-accent/40 px-2 text-xs font-bold text-accent hover:bg-accent/30 transition-colors"
             >
-              <Heart
-                className={cn("size-3.5", wishlisted && "fill-warn text-warn")}
-                aria-hidden="true"
-              />
-              <span>{wishlisted ? translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜 해제") : translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜하기")}</span>
+              <Box className="size-3" />
+              <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "3D 렌더 모드 예시 보기")}</span>
             </button>
-            <MarketCompareToggle record={currentRecord} className="w-full" />
-            {currentRecord.isOwner ? (
-              <button
-                type="button"
-                onClick={() => setEditModalOpen(true)}
-                className={buttonClass({
-                  variant: "outline",
-                  size: "sm",
-                  className: "w-full gap-1.5 border-accent/60 text-accent hover:bg-accent/10",
-                })}
-              >
-                <Sliders className="size-3.5" />
-                <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "소재 정보 수정 / 판올림")}</span>
-              </button>
-            ) : null}
-            <Link
-              href={`/market/browse?kind=${encodeURIComponent(record.kind)}`}
-              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 w-full" })}
-            >
-              같은 종류의 리소스 더 보기
-            </Link>
-            <SharePageButton
-              path={`/market/resource/${encodeURIComponent(currentRecord.id)}`}
-              text={currentRecord.name}
-              description={compactPublicShareDescription(
-                currentRecord.description,
-                `${kind.label} 리소스의 구성과 사용권, Studio 적용 방법을 확인해 보세요.`,
-              )}
-              label="리소스 공유"
-              actionLabel="리소스 보기"
-              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 w-full" })}
-            />
-            <CreatorMarketplaceReportAction record={record} />
-            <p className="text-center text-xs leading-relaxed text-fg-3">
-              {studioActionSummary}
-            </p>
-          </div>
+          ) : null}
+          <MarketDetailPackageInspector record={record} onDownloadMetadata={() => downloadMetadataSnapshot(record)} />
+        </MarketDetailFold>
 
-          <dl className="divide-y divide-line rounded-xl border border-line bg-card px-4 py-1">
+        <MarketDetailFold title={bt("쓰는 법", "How to use")} icon={BookOpen}>
+          <MarketDetailUsageGuide kind={record.kind} />
+        </MarketDetailFold>
+
+        <MarketDetailFold title={bt("후기·질문", "Reviews and questions")} icon={Star} id="market-voices">
+          <MarketSocialProofBar resourceId={currentRecord.id} />
+          <MarketReviewsSection resourceId={currentRecord.id} />
+          <MarketCommentsSection resourceId={currentRecord.id} publisherId={currentRecord.publisher.id} />
+        </MarketDetailFold>
+
+        <MarketDetailFold title={bt("버전", "Versions")} icon={History} value={`v${record.resourceVersion}`}>
+          <MarketResourceReleaseHistory resourceId={record.id} />
+        </MarketDetailFold>
+
+        <MarketDetailFold title={bt("만든 곳", "Made by")} icon={Store} value={record.publisher.name}>
+          <dl className="divide-y divide-line">
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자")}>
               <span className="flex max-w-full flex-col items-end gap-1">
                 <span className="inline-flex max-w-full items-center">
@@ -604,73 +602,68 @@ export function MarketResourceDetailArticle({
                   {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "이 배급자의 마켓 리소스")}</Link>
               </span>
             </MetaRow>
-            <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "라이선스")}>
-              <span className="flex max-w-[190px] flex-col items-end gap-1">
-                <span className="inline-flex items-center gap-1">
-                  <ShieldCheck className="h-3.5 w-3.5 text-good" aria-hidden="true" />
-                  {license.url ? (
-                    <a
-                      href={license.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
-                    >
-                      {license.label}
-                    </a>
-                  ) : (
-                    <Link
-                      href="/terms"
-                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
-                    >
-                      {license.label}
-                    </Link>
-                  )}
-                </span>
-                <span className="font-normal leading-relaxed text-fg-2">{license.summary}</span>
-              </span>
-            </MetaRow>
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 사용")}>
               <span className="inline-flex items-center gap-1">
                 <Compass className={`h-3.5 w-3.5 ${record.containsAi ? "text-warn" : "text-good"}`} aria-hidden="true" />
                 {record.containsAi ? translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "포함") : translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "미포함")}
               </span>
             </MetaRow>
-            {record.attributionText ? (
-              <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "출처 표기")}>
-                <span className="block max-w-[180px] whitespace-normal break-words text-fg-2">
-                  {record.attributionText}
-                </span>
-              </MetaRow>
-            ) : null}
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "업데이트")}>
               <time dateTime={record.updatedAt}>{formatMarketDate(record.updatedAt)}</time>
             </MetaRow>
           </dl>
+        </MarketDetailFold>
 
-          {record.provenance.origin === "permissive" ? (
-            <div className="rounded-xl border border-line bg-panel p-4 text-xs leading-relaxed text-fg-2">
-              <p className="mb-1 inline-flex items-center gap-1 font-medium text-fg">
-                <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
-                {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "외부 허용 리소스")}</p>
-              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "출처: ")}{record.provenance.sourceName}
-              <br />
-              <a
-                href={record.provenance.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center break-all text-cool underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
-              >
-                {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "원본 소스 ↗")}</a>
-            </div>
+        <MarketDetailFold title={bt("소개·숫자", "About and numbers")} icon={Info}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md bg-raised px-2 text-xs font-bold text-fg"
+          >
+            {kind.label}
+          </span>
+          <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md bg-raised px-2 text-xs font-semibold text-fg">
+            v{record.resourceVersion}
+          </span>
+          {record.containsAi ? (
+            <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md border border-warn/40 bg-raised px-2 text-xs font-semibold text-fg">
+              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 포함")}</span>
           ) : (
-            <div className="rounded-xl border border-line bg-panel p-4 text-xs leading-relaxed text-fg-2">
-              <p className="mb-1 inline-flex items-center gap-1 font-medium text-fg">
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "오리지널 창작")}</p>
-              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자가 직접 만든 리소스예요.")}</div>
+            <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md border border-good/40 bg-raised px-2 text-xs font-semibold text-fg">
+              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 미포함으로 공개")}</span>
           )}
         </div>
+        {record.description ? <p className="text-pretty text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{record.description}</p> : null}
+          <MarketWebtoonSpecBadge
+            format={record.entries.length > 0 && record.entries.every((entry) => entry.delivery.mode === "portable-json") ? "portable-json" : undefined}
+          />
+          <MarketResourceVisualPassport
+            record={currentRecord}
+            installState={deviceInstall.state}
+            kindLabel={kind.label}
+            licenseLabel={license.label}
+          />
+          {record.tags.length > 0 ? (
+            <section aria-label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "태그")}>
+              <ul className="flex flex-wrap gap-1.5">
+                {record.tags.map((tag) => (
+                  <li key={tag}>
+                    <Link
+                      href={`/market/browse?tag=${encodeURIComponent(tag)}`}
+                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded bg-raised px-2.5 text-xs text-fg-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3"
+                    >
+                      #{tag}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {about}
+        </MarketDetailFold>
+        {children}
       </div>
+
+      <MarketDetailRelatedShelves record={record} relatedItems={relatedItems} publisherItems={publisherItems} />
 
       <MarketWebtoon3dViewerModal
         open={viewer3dOpen}

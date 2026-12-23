@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GlobalBooksPage } from "./GlobalBooksPage";
+import { closeMore, moreItem, pickMore } from "./scene-test-helpers";
 
 import type { CreatorResource, ResourceSearchResult } from "@/shared/lib/creator-resources";
 
@@ -67,7 +68,8 @@ describe("global book search and saved sources", () => {
   it("starts without a request and submits an edited query through the page URL", async () => {
     renderPage();
     expect(request).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "출처 내보내기" })).toHaveProperty("disabled", true);
+    expect(moreItem("출처 내보내기").getAttribute("aria-disabled")).toBe("true");
+    closeMore();
     submit(" manga art ");
     expect(await screen.findByRole("heading", { name: "Drawing reference" })).toBeTruthy();
     const url = new URL(String(request.mock.calls[0]![0]), "https://local.test");
@@ -175,7 +177,7 @@ describe("global book search and saved sources", () => {
     expect((await screen.findByRole("button", { name: "저장 해제" })).getAttribute("aria-pressed")).toBe("true");
     expect(JSON.parse(localStorage.getItem(GUEST_WORKSPACE_KEY)!).saved[0].title).toBe("Drawing reference");
     vi.useFakeTimers();
-    fireEvent.click(screen.getByRole("button", { name: "출처 내보내기" }));
+    pickMore("출처 내보내기");
     expect(createUrl.mock.calls[0]![0]).toBeInstanceOf(Blob);
     expect(click.mock.instances[0]).toHaveProperty("download", "toonstudio-global-book-sources.md");
     act(() => vi.advanceTimersByTime(10_000));
@@ -183,7 +185,7 @@ describe("global book search and saved sources", () => {
     vi.useRealTimers();
     fireEvent.click(screen.getByRole("button", { name: "저장 해제" }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem(GUEST_WORKSPACE_KEY)!).saved).toEqual([]));
-    expect(screen.getByRole("button", { name: "출처 내보내기" })).toHaveProperty("disabled", true);
+    expect(moreItem("출처 내보내기").getAttribute("aria-disabled")).toBe("true");
   });
 
   it("groups editions of the same work side by side with typographic cover fallback", async () => {

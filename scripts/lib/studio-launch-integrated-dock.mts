@@ -71,6 +71,7 @@ async function inspectTaskMenu(page: Page, dock: Locator) {
     return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: innerWidth, height: innerHeight,
       scrollWidth: dialog.scrollWidth, clientWidth: dialog.clientWidth, focusWithin: dialog.contains(document.activeElement) };
   });
+  await menu.locator("details.studio-drawing-all-tools:not([open]) > summary").click();
   await menu.locator('[data-drawing-task-category="document"]').click();
   const pageAction = menu.locator('[data-studio-clarity-action="pages"]');
   const layersAction = menu.locator('[data-studio-clarity-action="layers"]');

@@ -1,5 +1,5 @@
 import "../studio-shell/creator-workflow-surfaces.css";
-import { Download, Link2 } from "lucide-react";
+import { Download, LayoutDashboard, Link2, LogIn, UsersRound } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { TeamWorkspaceRole, TeamWorkspaceSummary } from "@toonstudio/contracts/production-workspace";
@@ -10,11 +10,14 @@ import {
   type OrganizationInvitePreview,
   type OrganizationSummary,
 } from "@toonstudio/contracts/production-organization";
+import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
+import { SceneHead } from "@/shared/components/scene/SceneHead";
+import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { useApp } from "@/shared/lib/store";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { getApiErrorMessage } from "@/platform/api";
-import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { TeamAreaNavigation } from "@/shared/components/TeamAreaNavigation";
@@ -22,7 +25,11 @@ import { copyText } from "@/shared/lib/copy-text";
 import { formatI18nTemplate, getCurrentUiLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { listTeamWorkspaces } from "./team-workspace-api";
 import { OrganizationBackupPanel } from "./OrganizationBackupPanel";
-import { OrganizationRoleMatrixCard, OrganizationRollupCard, OrganizationServerRoadmapCard } from "./OrganizationRoleCards";
+import {
+  OrganizationRoleMatrixCard,
+  OrganizationRollupCard,
+  OrganizationServerRoadmapCard,
+} from "./OrganizationRoleCards";
 import { ProductionHubDisclosure } from "./ProductionHubDisclosure";
 import { CorporateBillingPanel } from "./CorporateBillingPanel";
 import { CorporateQuotationPanel } from "./CorporateQuotationPanel";
@@ -371,33 +378,36 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
       ];
 
   return (
-    <div data-creator-workflow="organization" data-route-ready="organization-home" className="min-h-dvh bg-canvas px-4 py-6 text-fg">
+    <div data-creator-workflow="organization" data-route-ready="organization-home" className="min-h-dvh bg-canvas px-4 py-4 text-fg sm:py-6">
       <div className="mx-auto max-w-6xl space-y-5">
-        <TeamAreaNavigation />
-        <header className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="eyebrow text-accent">{bt("조직 · 회사·스튜디오", "ORGANIZATION · Company & Studio")}</p>
-              <h1 className="mt-2 text-2xl font-bold [word-break:keep-all]">{bt("조직", "Organization")} · {screens.find((screen) => screen.id === activeScreen)?.label}</h1>
-            </div>
-            {userId ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => void handleCopyOrganizationUrl()} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-                  <Link2 className="size-4" aria-hidden="true" />
-                  {copiedOrgUrl === "copied" ? bt("조직 화면 링크 복사됨", "Copied link") : copiedOrgUrl === "failed" ? bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar") : bt("조직 화면 링크 복사", "Copy organization link")}
-                </button>
-                <button type="button" onClick={handleExportOrganizationCsv} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}>
-                  <Download className="size-4" aria-hidden="true" />
-                  {bt("조직·팀 현황 CSV", "Export organization CSV")}
-                </button>
-              </div>
-            ) : null}
-          </div>
-          <nav aria-label={bt("조직 관련 화면", "Organization screens")} className="mt-3 flex flex-wrap gap-2 text-sm">
-            <Link className="inline-flex min-h-11 items-center rounded-lg px-2.5 font-medium underline underline-offset-4 transition-colors hover:bg-raised" to="/team/people">{bt("사람·권한 관리", "People & access")}</Link>
-            <Link className="inline-flex min-h-11 items-center rounded-lg px-2.5 font-medium underline underline-offset-4 transition-colors hover:bg-raised" to="/team">{bt("협업 홈", "Collaboration home")}</Link>
-          </nav>
-        </header>
+        <SceneHead
+          scene="archbridge"
+          size="strip"
+          title={bt("조직", "Organization")}
+          corner={<TeamAreaNavigation />}
+          action={userId ? undefined : { label: bt("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "organization-home", mode: "login" }) }}
+          moreLabel={bt("더보기", "More")}
+          more={[
+            { label: bt("사람·권한 관리", "People & access"), icon: UsersRound, to: "/team/people" },
+            { label: bt("협업 홈", "Collaboration home"), icon: LayoutDashboard, to: "/team" },
+            ...(userId ? [
+              { label: bt("조직 화면 링크 복사", "Copy organization link"), icon: Link2, onSelect: () => void handleCopyOrganizationUrl() },
+              { label: bt("조직·팀 현황 CSV", "Export organization CSV"), icon: Download, onSelect: handleExportOrganizationCsv },
+            ] : []),
+          ]}
+        >
+          <SceneSwitch
+            label={bt("조직 작업 선택", "Organization task")}
+            items={screens.map((screen) => {
+              const next = new URLSearchParams(searchParams);
+              if (screen.id === "teams") next.delete("view");
+              else next.set("view", screen.id);
+              const query = next.toString();
+              return { ...screen, to: `/team/organization${query ? `?${query}` : ""}`, active: screen.id === activeScreen };
+            })}
+          />
+        </SceneHead>
+        {copiedOrgUrl === "idle" ? null : <p role="status" className="text-sm text-fg-2">{copiedOrgUrl === "copied" ? bt("조직 화면 링크 복사됨", "Copied link") : bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar")}</p>}
         <AtelierPageVisualHero
           imageSrc="/brand/atelier-page-heroes/hero-organization-home.webp"
           imageAlt={bt("위층 제도실과 아래층 서재 회의실이 한 지붕 아래 놓인 2층 한옥풍 스튜디오 단면 수채화 일러스트", "Cutaway watercolor of a two-story hanok-inspired studio linking an upper drawing floor with a lower library meeting room")}
@@ -413,7 +423,6 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               "See your teams and projects rolled up at company or studio level. An organization only links existing teams (workspaces) — team and project permission contracts stay exactly as they are.")}
           </p>
         </AtelierPageVisualHero>
-        <TaskScreenNavigation label={bt("조직 작업 선택", "Organization task")} items={screens} activeScreen={activeScreen} defaultScreen="teams" />
 
         {error && (
           <div role="alert" className="rounded-xl border border-bad p-4">
@@ -424,16 +433,12 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
         {notice && <p role="status">{notice}</p>}
 
         {!userId ? (
-          <section aria-labelledby="organization-signed-out-title" className="rounded-2xl border border-accent/30 bg-card p-5 sm:p-6">
-            <h2 id="organization-signed-out-title" className="text-lg font-bold text-fg [word-break:keep-all]">{bt("로그인하면 조직을 만들고 팀을 묶을 수 있어요", "Sign in to create an organization and group your teams")}</h2>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" className={buttonClass({ className: "min-h-11" })} onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "organization-home", mode: "login" })}>{bt("로그인하고 조직 만들기", "Sign in to create an organization")}</button>
-              <Link className={buttonClass({ variant: "outline", className: "min-h-11" })} to="/team/people">{bt("팀 먼저 둘러보기", "Explore teams first")}</Link>
-            </div>
-            <ProductionHubDisclosure label={bt("조직 만들기 안내", "About creating an organization")}>
-              <p className="max-w-2xl">{bt("조직은 회사나 스튜디오별로 팀을 묶어요. 먼저 팀을 만든 뒤 이 화면에서 조직에 연결하세요.", "An organization groups things at company or studio level. Create a team first, then link it here.")}</p>
-            </ProductionHubDisclosure>
-          </section>
+          <>
+            <StatePicture className="mt-8" art="key" title={bt("로그인하면 팀을 조직으로 묶을 수 있어요", "Sign in to group your teams")} />
+            <PageExtra>
+              <p className="m-0 text-sm leading-6 text-fg-2">{bt("조직은 회사나 스튜디오별로 팀을 묶어요. 먼저 팀을 만든 뒤 이 화면에서 조직에 연결하세요.", "An organization groups things at company or studio level. Create a team first, then link it here.")}</p>
+            </PageExtra>
+          </>
         ) : (
           <>
             <div hidden={activeScreen !== "settings"}>

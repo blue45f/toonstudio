@@ -42,6 +42,8 @@ const snapshot = encodePublicCollectionSnapshot({
 
 const initialLang = useI18n.getState().lang;
 
+const openMenu = (name: string) => fireEvent.keyDown(screen.getByRole("button", { name: (spoken) => spoken.endsWith(name) }), { key: "Enter" });
+
 function openCollection(extra = "") {
   const router = createMemoryRouter(
     [{ path: "/lists/:slug", element: <PublicCollectionPage /> }],
@@ -104,6 +106,11 @@ describe("공개 컬렉션에서 작품 살펴보기", () => {
 
   it("작가와 장르를 함께 찾고 all도 일반 검색어로 유지하며 일치 항목이 없으면 초기화한다", async () => {
     const router = openCollection();
+    await screen.findByTestId("work-harbor");
+    // 찾기 칸은 더보기에서 연다.
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitem", { name: "작품·작가·장르 검색" }));
     const input = await screen.findByRole("searchbox");
     fireEvent.change(input, { target: { value: "해솔 일상" } });
     await waitFor(() => expect(screen.queryByTestId("work-harbor")).toBeNull());
@@ -122,13 +129,28 @@ describe("공개 컬렉션에서 작품 살펴보기", () => {
     mocks.copy.mockResolvedValueOnce(false);
     openCollection("&q=all&readFilter=reading&extra=discard");
     await screen.findByTestId("work-harbor");
-    fireEvent.click(screen.getByRole("button", { name: "공개 링크 복사" }));
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitem", { name: "공개 링크 복사" }));
     const address = await screen.findByRole<HTMLInputElement>("textbox", { name: "공유 주소" });
     const url = new URL(address.value);
     expect(url.origin).toBe(window.location.origin);
     expect([...url.searchParams.entries()]).toEqual([["snapshot", snapshot]]);
     expect(mocks.copy).toHaveBeenCalledWith(address.value);
-    expect(screen.getByTestId("public-collection-filter-reading").getAttribute("aria-pressed")).toBe("true");
+    openMenu("독서 상태 필터");
+    expect(screen.getByRole("menuitemcheckbox", { name: "보는 중" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("표지는 열두 편까지 보이고 더 보기로 나머지를 펴며 새 표지로 초점을 옮긴다", async () => {
+    const many = Array.from({ length: 15 }, (_, index) => ({ id: `m${index}`, title: `작품 ${index}`, slug: `m${index}`, author: "소라", ageRating: "all", synopsis: "" }));
+    mocks.apiFetch.mockImplementation(async () => Response.json({ items: many }));
+    const token = encodePublicCollectionSnapshot({ version: 1, name: "긴 목록", emoji: "bookmark", description: "", titleIds: many.map((work) => work.id), createdAt: "2026-12-12T00:00:00.000Z" });
+    const router = createMemoryRouter([{ path: "/lists/:slug", element: <PublicCollectionPage /> }], { initialEntries: ["/lists/long?snapshot=" + encodeURIComponent(token)] });
+    render(<RouterProvider router={router} />);
+    await screen.findByTestId("work-m0");
+    expect(screen.queryByTestId("work-m12")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "작품 3편 더 보기" }));
+    expect(screen.getByTestId("work-m14")).toBeTruthy();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("작품 12 미리보기");
   });
 
   it("불러오기가 실패해도 같은 목록에서 다시 시도하고 영문 안내를 제공한다", async () => {

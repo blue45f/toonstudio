@@ -11,6 +11,7 @@ import {
   parseContractClauseParam,
   parseContractRsRatioParam,
 } from "./learning-contract-checklist-csv";
+import { openMoreItem } from "./learn-scene-head.test-support";
 
 afterEach(() => {
   cleanup();
@@ -43,9 +44,7 @@ describe("LearningContractChecklistPage deep-link & clause CSV", () => {
     expect(screen.getByTestId("contract-rea-clause-hiatus-welfare").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("contract-rea-rs-50-50").getAttribute("aria-pressed")).toBe("true");
 
-    const exportBtn = screen.getByRole("button", { name: "계약 조항 요약 CSV" });
-    expect(exportBtn.className).toContain("min-h-11");
-    fireEvent.click(exportBtn);
+    fireEvent.click(openMoreItem("계약 조항 요약 CSV"));
     expect(createObjectUrl).toHaveBeenCalledTimes(1);
     expect(anchorClick).toHaveBeenCalledTimes(1);
 

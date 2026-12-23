@@ -19,10 +19,6 @@ const homeIdentityProofCss = readFileSync(
   new URL("../../domains/marketing/home-identity-proof/home-identity-proof.css", import.meta.url),
   "utf8",
 );
-const threeDBenchmarkCss = readFileSync(
-  new URL("../../domains/marketing/components/three-d-competitor-benchmark.css", import.meta.url),
-  "utf8",
-);
 const domainPeerBenchmarkCss = readFileSync(
   new URL("../../domains/marketing/components/domain-peer-benchmark.css", import.meta.url),
   "utf8",
@@ -377,12 +373,11 @@ describe("Atelier 전 페이지 촉각 마이크로-인터랙션 계약", () => 
     expect(cleanAtelier).toContain(".atelier-scroll-progress");
   });
 
-  it("홈 밴드·10초 체험·3D/도메인 벤치마크 CSS 4종에 원시 hex/rgb/hsl과 transition-all이 0건이다", () => {
+  it("홈 밴드·10초 체험·도메인 벤치마크 CSS 3종에 원시 hex/rgb/hsl과 transition-all이 0건이다", () => {
     const rawColorRegex = /#[0-9a-fA-F]{3,8}\b|\brgba?\s*\(|\bhsla?\s*\(/iu;
     for (const [label, css] of [
       ["home-bands.css", stripComments(homeBandsCss)],
       ["home-identity-proof.css", stripComments(homeIdentityProofCss)],
-      ["three-d-competitor-benchmark.css", stripComments(threeDBenchmarkCss)],
       ["domain-peer-benchmark.css", stripComments(domainPeerBenchmarkCss)],
     ] as const) {
       expect(css, `${label}: 원시 색상 금지`).not.toMatch(rawColorRegex);

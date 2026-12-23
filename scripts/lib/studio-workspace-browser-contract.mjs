@@ -75,10 +75,10 @@ async function assertMobileWorkspaceNavigation(page, home, navigation) {
     await followAndReturn(navigation.getByRole("link", { name }), href, destination);
   }
 
-  // 작품 찾기는 더보기 안에서 묶음을 펼쳐 열 수 있다.
+  // 작품 찾기는 더보기 안에서 묶음 타일을 눌러 열 수 있다.
   await menuTrigger.click();
-  const discoveryGroup = menuPanel.locator('details[data-menu-group="discover"]');
-  if (await discoveryGroup.getAttribute("open") === null) await discoveryGroup.locator(":scope > summary").click();
+  const discoveryGroup = menuPanel.locator('[data-menu-group="discover"]');
+  await menuPanel.locator('[data-menu-opener="discover"]').getByRole("button").click();
   const discover = discoveryGroup.getByRole("link", { name: /^(작품 찾기|Discover)$/u });
   await followAndReturn(discover, "/discover", "#discover-title");
 

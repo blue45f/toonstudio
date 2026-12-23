@@ -30,7 +30,7 @@ describe("집중 대본 화면", () => {
     render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused currentPanelCount={8} onApplyBeats={vi.fn()} />);
     expect(screen.getByRole("heading", { name: "내 대본" })).toBeTruthy();
     expect((screen.getByRole("textbox", { name: "대본" }) as HTMLTextAreaElement).value).toBe(SOURCE);
-    expect(screen.getByText(/현재 8컷 계획이 준비되어/u)).toBeTruthy();
+    expect(screen.getByText("컷 계획 8컷 준비됨")).toBeTruthy();
     expect(screen.getByText("이 기기에 대본 저장됨")).toBeTruthy();
     expect(screen.getByRole("button", { name: "새 컷 계획으로 교체" }).closest("details")?.open).toBe(false);
     expect(screen.getByRole("textbox", { name: "작품명" }).closest("details")?.open).toBe(false);
@@ -116,8 +116,8 @@ describe("집중 대본 화면", () => {
 
   it("빈 컷 계획을 준비 완료로 표시하지 않는다", () => {
     render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused currentPanelCount={0} onApplyBeats={vi.fn()} />);
-    expect(screen.queryByText(/현재 0컷 계획이 준비되어/u)).toBeNull();
-    expect(screen.getByText(/대본을 적고 아래에서 컷 계획을 만들어/u)).toBeTruthy();
+    expect(screen.queryByText(/컷 준비됨/u)).toBeNull();
+    expect(screen.getByText("컷 계획 전")).toBeTruthy();
   });
 
   it("전체 도구 화면의 기존 적용 동작과 추가 모드를 유지한다", () => {

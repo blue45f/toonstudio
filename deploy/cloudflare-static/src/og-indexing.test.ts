@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
 
+import { withDocumentCanonical } from "./document-canonical";
 import { withCrawlerVary } from "./og-crawler-response";
 import { isOgPagePath, mapDynamicPath } from "./og-share-routes";
 
@@ -154,6 +155,68 @@ describe("검색 색인용 문서와 상태 코드", () => {
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex,nofollow,noarchive");
     expect(cache.match).not.toHaveBeenCalled();
     expect(cache.put).not.toHaveBeenCalled();
+  });
+
+  describe("앱 셸의 첫 응답에 넣는 대표 주소", () => {
+    const shell = readFileSync(new URL("../../../apps/web/index.html", import.meta.url), "utf8");
+    const canonicals = (html: string) => [...html.matchAll(/<link\b[^>]*rel=["']canonical["'][^>]*href="([^"]*)"/giu)]
+      .map((match) => match[1]);
+
+    async function openDocument(pathname: string, init: RequestInit = {}) {
+      const env = {
+        ASSETS: {
+          fetch: vi.fn(async (request: Request) => (new URL(request.url).pathname === "/"
+            ? new Response(request.method === "HEAD" ? null : shell, {
+              headers: { "content-type": "text/html; charset=utf-8", etag: '"root-shell"' },
+            })
+            : new Response(null, { status: 404 }))),
+        },
+      };
+      return createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>() })(
+        new Request(`${ORIGIN}${pathname}`, { headers: { "User-Agent": "Googlebot/2.1", accept: "text/html" }, ...init }),
+        env,
+      );
+    }
+
+    it.each([
+      ["/recommend", "/recommend"],
+      ["/recommend/", "/recommend"],
+      ["/explore", "/explore"],
+      ["/explore?genre=%EC%95%A1%EC%85%98", "/explore"],
+      ["/explore?minRating=4.5&sort=rating", "/explore"],
+      ["/learn/lessons/color-script", "/learn/lessons/color-script"],
+    ])("%s 첫 응답의 대표 주소는 %s", async (pathname, expected) => {
+      const response = await openDocument(pathname);
+      const html = await response.text();
+      expect(response.status).toBe(200);
+      expect(canonicals(html)).toEqual([`${ORIGIN}${expected}`]);
+      expect(html).toContain(`<meta property="og:url" content="${ORIGIN}${expected}" />`);
+      expect(html.indexOf('rel="canonical"')).toBeLessThan(html.indexOf("</head>"));
+      expect(response.headers.get("etag")).toBeNull();
+    });
+
+    it.each(["/studio/character", "/create?topic=career", "/search?q=test", "/settings"])(
+      "색인하지 않는 %s에는 대표 주소를 넣지 않고 셸을 그대로 돌려준다",
+      async (pathname) => {
+        const response = await openDocument(pathname);
+        expect(await response.text()).toBe(shell);
+        expect(response.headers.get("etag")).toBe('"root-shell"');
+      },
+    );
+
+    it("HEAD는 본문 없이 같은 머리글을 돌려준다", async () => {
+      const response = await openDocument("/recommend", { method: "HEAD" });
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("");
+      expect(response.headers.get("etag")).toBeNull();
+    });
+
+    it("경로에 섞인 따옴표와 태그 문자를 속성 밖으로 내보내지 않는다", () => {
+      const html = withDocumentCanonical("<html><head></head></html>", `${ORIGIN}/learn/a'&"><script>`);
+      expect(html).toBe(
+        `<html><head><link rel="canonical" href="${ORIGIN}/learn/a&#39;&amp;&quot;&gt;&lt;script&gt;" /></head></html>`,
+      );
+    });
   });
 
   it.each(["*", "Origin, user-agent"])("기존 Vary %s를 중복하거나 약화하지 않는다", (vary) => {

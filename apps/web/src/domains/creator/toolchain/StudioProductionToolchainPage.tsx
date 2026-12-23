@@ -1,8 +1,9 @@
-import { ArrowRight, Box, CheckCircle2, CircleDashed, Download, FlaskConical, Link2, Search, ServerCog, Terminal, Workflow, Wrench } from "lucide-react";
+import { ArrowRight, Box, CheckCircle2, CircleDashed, Download, FlaskConical, Images, Link2, ListOrdered, Plug, Plus, Scale, Search, Settings2, Terminal, Workflow, Wrench } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
+import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
 import { copyText } from "@/shared/lib/copy-text";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -14,6 +15,7 @@ import { StudioProductionEcosystemWorkbench } from "./StudioProductionEcosystemW
 import { resolveStudioEcosystemWorkbenchTabId } from "./studio-ecosystem-workbench-tabs";
 import { StudioProductionJobWorkspace } from "./StudioProductionJobWorkspace";
 import { StudioToonBridgeConnectionCard } from "./StudioToonBridgeConnectionCard";
+import { focusToolchainSetup, TOOLCHAIN_SETUP_ID } from "./toolchain-setup";
 import { ToolchainPipelineVisualHud } from "./ToolchainPipelineVisualHud";
 import { ToolchainVisualHeroStrip } from "./ToolchainVisualHeroStrip";
 import {
@@ -58,8 +60,6 @@ import {
 import { projectIdFromSearch, withProject } from "./toolchain-links";
 import { useStudioToonBridgeConnection, type StudioToonBridgeConnectionState } from "./useStudioToonBridgeConnection";
 
-const PRIMARY_LINK = "inline-flex min-h-11 scroll-my-24 items-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent shadow-sm hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-const SECONDARY_LINK = "inline-flex min-h-11 scroll-my-24 items-center gap-2 rounded-xl border border-line-strong bg-card px-4 py-2 text-sm font-bold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const AREA_CARD_INITIAL = 6;
 
@@ -227,30 +227,13 @@ function OverviewContent({
       <ToolchainPageHeader
         mode="overview"
         projectId={projectId}
-        eyebrow={bt("스튜디오 제작 툴체인", "Studio production toolchain")}
-        title={<>{bt("그리기 이후의 제작을", "Everything after drawing,")}<br className="hidden sm:block" /> {bt("한 흐름으로 연결해요.", "in one connected flow.")}</>}
+        title={bt("제작 도구", "Toolchain")}
         lede={bt("외부 도구를 원본과 분리된 로컬 실행기로 연결하고 결과·재현 영수증만 남겨요.", "Connect external tools via an isolated local runner and keep only results and receipts.")}
-        actions={(
-          <>
-            <Link href={withProject("/studio/jobs", projectId)} style={{ minHeight: "44px" }} className={PRIMARY_LINK}>
-              <Workflow size={17} aria-hidden="true" /> {bt("제작 작업 시작", "Start a production job")} <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-            <Link href={withProject("/studio/engines", projectId)} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
-              <ServerCog size={17} aria-hidden="true" /> {bt("설치·라이선스 확인", "Check installs & licenses")}
-            </Link>
-            <Link href={withProject("/studio/mcp", projectId)} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
-              <Terminal size={17} aria-hidden="true" /> {bt("MCP·CLI 연동 안내", "MCP & CLI guide")}
-            </Link>
-            <button type="button" onClick={() => void handleCopyOverviewLink()} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
-              <Link2 size={15} aria-hidden="true" />
-              {copiedLink ? bt("도구체인 링크 복사됨", "Copied link") : bt("도구체인 링크 복사", "Copy toolchain link")}
-            </button>
-            <button type="button" onClick={handleExportToolchainCsv} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
-              <Download size={15} aria-hidden="true" />
-              {bt("제작 도구·라이선스 CSV", "Export tools CSV")}
-            </button>
-          </>
-        )}
+        action={{ label: bt("작업 시작", "Start a job"), icon: Workflow, to: withProject("/studio/jobs", projectId) }}
+        more={[
+          { id: "copy-link", label: copiedLink ? bt("도구체인 링크 복사됨", "Copied link") : bt("도구체인 링크 복사", "Copy toolchain link"), icon: Link2, onSelect: () => { void handleCopyOverviewLink(); } },
+          { id: "export-csv", label: bt("제작 도구·라이선스 CSV", "Export tools CSV"), icon: Download, onSelect: handleExportToolchainCsv },
+        ]}
       />
 
       <ToolchainVisualHeroStrip />
@@ -262,63 +245,11 @@ function OverviewContent({
         activeTrack={bridgeTrack}
       />
 
-      <details className="rounded-2xl border border-line bg-card px-4"><summary className="min-h-12 cursor-pointer py-3 text-sm font-semibold text-fg">{bt("전문 실행 트랙과 영수증 안내", "Advanced execution tracks and receipts")}</summary><section
-        aria-label={bt("로컬 실행기 파이프라인 및 재현 영수증 인스펙터", "Local Runner Pipeline & Reproducible Receipt Inspector")}
-        data-testid="toolchain-rea-pipeline-receipt-bar"
-        className="border-t border-line pb-4 pt-3"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="min-w-0 text-xs font-extrabold leading-snug text-fg break-words [overflow-wrap:anywhere]">
-            {bt("Blender Flamenco · ComfyUI · OpenToonz/Natron · Scribus/Vivliostyle 재현 영수증 인스펙터", "Blender Flamenco / ComfyUI / OpenToonz·Natron / Scribus·Vivliostyle Receipt Inspector")}
-          </span>
-          <span
-            data-testid="toolchain-rea-pipeline-receipt-status"
-            className="min-w-0 rounded-xl bg-accent/15 px-2.5 py-1 font-mono text-xs font-bold leading-snug text-accent break-words [overflow-wrap:anywhere]"
-          >
-            {bridgeTrack === "flamenco-render-queue"
-              ? bt("Flamenco·Deadline 분산 3D/6-Pass LT 배치 큐 · 원본 비파괴 격리 보장", "Flamenco/Deadline distributed 3D & 6-Pass LT queue · Non-destructive isolation")
-              : bridgeTrack === "comfy-deterministic-seed"
-                ? bt("ComfyUI·InvokeAI 시드/체크포인트 SHA-256 재현 영수증 + C2PA 매니페스트", "ComfyUI/InvokeAI seed & checkpoint SHA-256 receipt + C2PA manifest")
-                : bridgeTrack === "natron-opentoonz-comp"
-                  ? bt("OpenToonz·Tahoma2D·Natron·G'MIC 멀티패스 EXR/레이어 비파괴 합성", "OpenToonz/Tahoma2D/Natron/G'MIC multi-pass EXR non-destructive comp")
-                  : bt("Scribus·Vivliostyle·Potrace·VTracer PDF/X-4 350DPI CMYK 인쇄 영수증", "Scribus/Vivliostyle/Potrace/VTracer PDF/X-4 350DPI CMYK print receipt")}
-          </span>
-        </div>
-        <div
-          className="mt-3 flex flex-wrap items-center gap-2"
-          style={{ gap: "8px" }}
-          role="group"
-          aria-label={bt("로컬 실행기 파이프라인 트랙", "Local runner pipeline tracks")}
-          data-testid="toolchain-rea-track-group"
-        >
-          {([
-            ["flamenco-render-queue", bt("Flamenco · Deadline 3D/LT 렌더 큐", "Flamenco · Deadline 3D/LT Queue")],
-            ["comfy-deterministic-seed", bt("ComfyUI · InvokeAI 재현 영수증", "ComfyUI · InvokeAI Seed Receipt")],
-            ["natron-opentoonz-comp", bt("OpenToonz · Natron · G'MIC 합성", "OpenToonz · Natron · G'MIC Comp")],
-            ["scribus-cmyk-preflight", bt("Scribus · Vivliostyle CMYK 조판", "Scribus · Vivliostyle CMYK Print")],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              data-testid={`toolchain-rea-track-${id}`}
-              data-state={bridgeTrack === id ? "active" : "inactive"}
-              aria-pressed={bridgeTrack === id}
-              onClick={() => selectBridgeTrack(id)}
-              onKeyDown={handleToggleGroupKeyDown}
-              style={{ minHeight: "44px", minWidth: "44px" }}
-              className={cn(
-                "inline-flex min-h-11 min-w-11 max-w-full scroll-my-24 items-center justify-center rounded-lg border px-3.5 py-2 text-left text-xs font-bold leading-snug break-words [overflow-wrap:anywhere] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-                bridgeTrack === id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50 hover:text-fg",
-              )}
-            >
-              <span className="break-words [overflow-wrap:anywhere]">{label}</span>
-            </button>
-          ))}
-        </div>
-      </section></details>
-
+      <div className="grid gap-3">
+        <SiteDisclosure title={bt("시작 순서", "Getting started")} icon={ListOrdered} badge={<FoldCount value={3} />}>
       <ToolchainStartSteps projectId={projectId} connected={connection.connected} readyCount={readyCount} />
-
+        </SiteDisclosure>
+        <SiteDisclosure title={bt("영역별 도구", "Tools by area")} icon={Wrench} badge={<FoldCount value={admittedCount} />}>
       <section aria-labelledby="toolchain-areas-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -375,7 +306,8 @@ function OverviewContent({
           />
         </div>
       </section>
-
+        </SiteDisclosure>
+        <SiteDisclosure title={bt("화면으로 보기", "See the screens")} icon={Images} badge={<FoldCount value={FLOW_SCREENSHOTS.length} />}>
       <section aria-labelledby="toolchain-flow-title">
         <p className="font-display text-xs font-bold uppercase tracking-wide text-accent">In screens</p>
         <h2 id="toolchain-flow-title" className="mt-1 font-display text-xl font-bold text-fg sm:text-2xl">
@@ -395,10 +327,68 @@ function OverviewContent({
           ))}
         </ol>
       </section>
-
+        </SiteDisclosure>
+        <SiteDisclosure title={bt("연동 도구", "Connected tools")} icon={Plug} defaultOpen={Boolean(initialTab)}>
       <StudioProductionEcosystemWorkbench initialTab={initialTab} />
-
+        </SiteDisclosure>
+        <SiteDisclosure title={bt("사용 조건", "License terms")} icon={Scale}>
       <ProfileSelector profile={profile} onChange={onProfileChange} />
+        </SiteDisclosure>
+      <SiteDisclosure title={bt("전문 실행 트랙과 영수증 안내", "Advanced execution tracks and receipts")} icon={Workflow} badge={<FoldCount value={4} />} defaultOpen={bridgeTrack !== "flamenco-render-queue"}><section
+        aria-label={bt("로컬 실행기 파이프라인 및 재현 영수증 인스펙터", "Local Runner Pipeline & Reproducible Receipt Inspector")}
+        data-testid="toolchain-rea-pipeline-receipt-bar"
+        className="grid gap-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 text-xs font-extrabold leading-snug text-fg break-words [overflow-wrap:anywhere]">
+            {bt("Blender Flamenco · ComfyUI · OpenToonz/Natron · Scribus/Vivliostyle 재현 영수증 인스펙터", "Blender Flamenco / ComfyUI / OpenToonz·Natron / Scribus·Vivliostyle Receipt Inspector")}
+          </span>
+          <span
+            data-testid="toolchain-rea-pipeline-receipt-status"
+            className="min-w-0 rounded-xl bg-accent/15 px-2.5 py-1 font-mono text-xs font-bold leading-snug text-accent break-words [overflow-wrap:anywhere]"
+          >
+            {bridgeTrack === "flamenco-render-queue"
+              ? bt("Flamenco·Deadline 분산 3D/6-Pass LT 배치 큐 · 원본 비파괴 격리 보장", "Flamenco/Deadline distributed 3D & 6-Pass LT queue · Non-destructive isolation")
+              : bridgeTrack === "comfy-deterministic-seed"
+                ? bt("ComfyUI·InvokeAI 시드/체크포인트 SHA-256 재현 영수증 + C2PA 매니페스트", "ComfyUI/InvokeAI seed & checkpoint SHA-256 receipt + C2PA manifest")
+                : bridgeTrack === "natron-opentoonz-comp"
+                  ? bt("OpenToonz·Tahoma2D·Natron·G'MIC 멀티패스 EXR/레이어 비파괴 합성", "OpenToonz/Tahoma2D/Natron/G'MIC multi-pass EXR non-destructive comp")
+                  : bt("Scribus·Vivliostyle·Potrace·VTracer PDF/X-4 350DPI CMYK 인쇄 영수증", "Scribus/Vivliostyle/Potrace/VTracer PDF/X-4 350DPI CMYK print receipt")}
+          </span>
+        </div>
+        <div
+          className="mt-3 flex flex-wrap items-center gap-2"
+          style={{ gap: "8px" }}
+          role="group"
+          aria-label={bt("로컬 실행기 파이프라인 트랙", "Local runner pipeline tracks")}
+          data-testid="toolchain-rea-track-group"
+        >
+          {([
+            ["flamenco-render-queue", bt("Flamenco · Deadline 3D/LT 렌더 큐", "Flamenco · Deadline 3D/LT Queue")],
+            ["comfy-deterministic-seed", bt("ComfyUI · InvokeAI 재현 영수증", "ComfyUI · InvokeAI Seed Receipt")],
+            ["natron-opentoonz-comp", bt("OpenToonz · Natron · G'MIC 합성", "OpenToonz · Natron · G'MIC Comp")],
+            ["scribus-cmyk-preflight", bt("Scribus · Vivliostyle CMYK 조판", "Scribus · Vivliostyle CMYK Print")],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              data-testid={`toolchain-rea-track-${id}`}
+              data-state={bridgeTrack === id ? "active" : "inactive"}
+              aria-pressed={bridgeTrack === id}
+              onClick={() => selectBridgeTrack(id)}
+              onKeyDown={handleToggleGroupKeyDown}
+              style={{ minHeight: "44px", minWidth: "44px" }}
+              className={cn(
+                "inline-flex min-h-11 min-w-11 max-w-full scroll-my-24 items-center justify-center rounded-lg border px-3.5 py-2 text-left text-xs font-bold leading-snug break-words [overflow-wrap:anywhere] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                bridgeTrack === id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:border-accent/50 hover:text-fg",
+              )}
+            >
+              <span className="break-words [overflow-wrap:anywhere]">{label}</span>
+            </button>
+          ))}
+        </div>
+      </section></SiteDisclosure>
+      </div>
     </>
   );
 }
@@ -472,6 +462,7 @@ function EngineCenterContent({
   readonly onProfileChange: (profile: StudioToolchainProfileId) => void;
 }) {
   const bt = useBilingual("StudioProductionToolchainPage.engines");
+  const [setupOpen, setSetupOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const states = useToolStates(profile, connection);
   const [filter, setFilter] = useState<ToolchainStateFilter>(() =>
@@ -518,20 +509,15 @@ function EngineCenterContent({
       <ToolchainPageHeader
         mode="engines"
         projectId={projectId}
-        eyebrow="Engine & license center"
-        title={bt("설치·라이선스 상태", "Installs & licenses")}
+        title={bt("설치 상태", "Installs")}
         lede={bt("실행 파일과 번들·로컬·외부·비상업 라이선스 조건을 정직하게 구분해요.", "Detects real executables and separates bundled, local, external and non-commercial licenses.")}
-        actions={(
-          <>
-            <button type="button" onClick={handleExportVisibleCsv} style={{ minHeight: "44px" }} className={SECONDARY_LINK}>
-              <Download size={15} aria-hidden="true" />
-              {bt("제작 도구·라이선스 CSV", "Export tools CSV")}
-            </button>
-            <Link href={withProject("/studio/jobs", projectId)} style={{ minHeight: "44px" }} className={PRIMARY_LINK}>
-              {bt("작업 큐 열기", "Open the job queue")} <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </>
-        )}
+        action={connection.connected
+          ? { label: bt("작업 큐 열기", "Open job queue"), icon: Workflow, to: withProject("/studio/jobs", projectId) }
+          : setupOpen ? undefined : { label: bt("실행기 연결", "Connect runner"), icon: Plug, onSelect: () => { setSetupOpen(true); focusToolchainSetup(); } }}
+        more={[
+          ...(connection.connected ? [] : [{ id: "jobs", label: bt("작업 큐 열기", "Open job queue"), icon: Workflow, to: withProject("/studio/jobs", projectId) }]),
+          { id: "export-csv", label: bt("제작 도구·라이선스 CSV", "Export tools CSV"), icon: Download, onSelect: handleExportVisibleCsv },
+        ]}
       />
 
       <ToolchainPipelineVisualHud
@@ -539,10 +525,9 @@ function EngineCenterContent({
         counts={counts}
         totalTools={STUDIO_PRODUCTION_TOOLS.length}
       />
-      <StudioToonBridgeConnectionCard connection={connection} />
-      <StudioMcpCliBridgePanel showGuideLink />
-      <ProfileSelector profile={profile} onChange={onProfileChange} />
-
+      <div className="grid gap-3">
+        <RunnerSetupFold connection={connection} open={setupOpen} onToggle={setSetupOpen} />
+        <SiteDisclosure title={bt("도구 상태", "Tool status")} icon={Wrench} badge={<FoldCount value={STUDIO_PRODUCTION_TOOLS.length} />} defaultOpen={filter !== "all" || Boolean(query)}>
       <section aria-labelledby="engine-tools-title" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -617,6 +602,14 @@ function EngineCenterContent({
           </section>
         ))}
       </section>
+        </SiteDisclosure>
+        <SiteDisclosure title={bt("명령으로 연결", "Connect by command")} icon={Terminal}>
+          <StudioMcpCliBridgePanel showGuideLink />
+        </SiteDisclosure>
+        <SiteDisclosure title={bt("사용 조건", "License terms")} icon={Scale}>
+          <ProfileSelector profile={profile} onChange={onProfileChange} />
+        </SiteDisclosure>
+      </div>
     </>
   );
 }
@@ -645,6 +638,24 @@ function FilterChip({ active, onClick, label, count }: { readonly active: boolea
   );
 }
 
+function FoldCount({ value }: { readonly value: number }) {
+  return <span className="text-sm tabular-nums text-fg-2">{value}</span>;
+}
+
+/** 주소·토큰·시작 명령은 연결할 때만 펼친다. */
+function RunnerSetupFold({ connection, open, onToggle }: {
+  readonly connection: StudioToonBridgeConnectionState;
+  readonly open: boolean;
+  readonly onToggle: (open: boolean) => void;
+}) {
+  const bt = useBilingual("RunnerSetupFold");
+  return (
+    <SiteDisclosure id={TOOLCHAIN_SETUP_ID} title={bt("직접 설정", "Manual setup")} icon={Settings2} open={open} onToggle={onToggle}>
+      <StudioToonBridgeConnectionCard connection={connection} embedded />
+    </SiteDisclosure>
+  );
+}
+
 function JobsContent({
   profile,
   projectId,
@@ -657,19 +668,27 @@ function JobsContent({
   readonly onProfileChange: (profile: StudioToolchainProfileId) => void;
 }) {
   const bt = useBilingual("StudioProductionToolchainPage.jobs");
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [composing, setComposing] = useState(false);
+  const states = useToolStates(profile, connection);
+  const counts = countToolStates([...states.values()].map((entry) => entry.state));
   return (
     <>
       <ToolchainPageHeader
         mode="jobs"
         projectId={projectId}
-        art="explore"
-        eyebrow={bt("제작 작업 큐", "Production queue")}
-        title={bt("제작 작업 큐", "Production job queue")}
+        title={bt("작업 큐", "Job queue")}
         lede={bt("파일을 현재 컴퓨터의 로컬 실행기로 보내고 결과, 해시, 라이선스 영수증을 프로젝트별로 보관해요.", "Send files to the local runner on this computer and keep results, hashes and license receipts per project.")}
+        action={connection.connected
+          ? composing ? undefined : { label: bt("새 작업", "New job"), icon: Plus, onSelect: () => setComposing(true) }
+          : setupOpen ? undefined : { label: bt("실행기 연결", "Connect runner"), icon: Plug, onSelect: () => { setSetupOpen(true); focusToolchainSetup(); } }}
       />
-      <StudioToonBridgeConnectionCard connection={connection} />
-      <StudioProductionJobWorkspace projectId={projectId} profile={profile} connection={connection} />
-      <ProfileSelector profile={profile} onChange={onProfileChange} />
+      <ToolchainPipelineVisualHud connected={connection.connected} counts={counts} totalTools={STUDIO_PRODUCTION_TOOLS.length} />
+      <RunnerSetupFold connection={connection} open={setupOpen} onToggle={setSetupOpen} />
+      <StudioProductionJobWorkspace projectId={projectId} profile={profile} connection={connection} composing={composing} onComposingChange={setComposing} />
+      <SiteDisclosure title={bt("사용 조건", "License terms")} icon={Scale}>
+        <ProfileSelector profile={profile} onChange={onProfileChange} />
+      </SiteDisclosure>
     </>
   );
 }

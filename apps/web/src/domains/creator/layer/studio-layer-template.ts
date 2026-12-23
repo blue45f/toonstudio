@@ -233,7 +233,7 @@ export const BUILTIN_STUDIO_LAYER_TEMPLATES: readonly StudioLayerTemplate[] = Ob
       { slotId: "l-rofan-skin", name: "피부·홍조 수채", layerKind: "raster", groupSlotId: "g-rofan-char", role: "color", color: "orange", expressionColor: normalizeStudioLayerExpressionColorSettings({ watercolorEdge: { enabled: true, rangePx: 3, opacity: 45, darkness: 35, blurPx: 2 } }) },
       { slotId: "l-rofan-dress", name: "드레스·레이스 명암", layerKind: "raster", groupSlotId: "g-rofan-char", role: "color", color: "yellow", clipBelow: true },
       { slotId: "l-rofan-ink", name: "속눈썹·주선화", layerKind: "vector", groupSlotId: "g-rofan-ink", role: "lineart", color: "red", alphaLocked: true, fillReference: true },
-      { slotId: "l-rofan-sparkle", name: "보석·샤랄라 발광", layerKind: "raster", groupSlotId: "g-rofan-jewel", role: "effect", color: "violet", blendMode: "add" },
+      { slotId: "l-rofan-sparkle", name: "보석·샤랄라 발광", layerKind: "raster", groupSlotId: "g-rofan-jewel", role: "effect", color: "violet", blendMode: "lighter" },
     ],
   }),
   defineBuiltinTemplate({

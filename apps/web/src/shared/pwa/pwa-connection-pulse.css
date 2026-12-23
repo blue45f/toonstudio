@@ -7,7 +7,8 @@
 
 .pwa-pulse {
   position: fixed;
-  bottom: calc(max(1rem, var(--immersive-dock-clearance, 0px)) + env(safe-area-inset-bottom, 0px));
+  /* 하단 탭이 있는 화면(1023px까지)에서는 탭 위에 놓는다. --site-float-base에는 안전 영역이 이미 들어 있다. */
+  bottom: max(var(--site-float-base), calc(var(--immersive-dock-clearance, 0px) + env(safe-area-inset-bottom, 0px)));
   left: calc(1rem + env(safe-area-inset-left, 0px));
   z-index: 96;
   display: inline-flex;
@@ -62,7 +63,6 @@
   padding: 0.375rem 0.8rem;
   font-size: 0.75rem;
   max-width: min(19rem, calc(100vw - 2rem));
-  bottom: calc(max(1rem, var(--immersive-dock-clearance, 0px)) + env(safe-area-inset-bottom, 0px));
   opacity: 0.92;
 }
 
@@ -116,7 +116,6 @@
 /* 휴대폰: 하단 탭 위 기준선에 놓고 오른쪽 조작 열(⚙·음성 안내·맨 위로)을 비킨다. */
 @media (max-width: 767px) {
   .pwa-pulse {
-    bottom: max(var(--site-float-base), calc(var(--immersive-dock-clearance, 0px) + env(safe-area-inset-bottom, 0px)));
     left: 0.75rem;
     max-width: calc(100vw - 0.75rem - max(0.75rem, var(--site-float-column)));
     padding: 0.5rem 0.875rem;

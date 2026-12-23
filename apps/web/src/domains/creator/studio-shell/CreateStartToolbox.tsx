@@ -82,9 +82,8 @@ export function CreateStartToolbox({ storyHref, initialIdea, requestComposer, co
       setOpen(event.currentTarget.open);
       if (event.currentTarget.open) setActivated(true);
     }}>
-      <summary className="create-start-icon" aria-label={bt("다른 도구로 시작", "Start with other tools")}>
-        <span aria-hidden="true"><MoreHorizontal size={22} /></span>
-        <span aria-hidden="true">{bt("더보기", "More")}</span>
+      <summary className="create-start-icon">
+        <span aria-hidden="true"><MoreHorizontal size={22} /></span>{bt("다른 도구", "Other tools")}
       </summary>
       {activated ? <div className="create-start-toolbox-body">
         <CreateStartDestinations />

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ReviewFeedItem, ReviewsResponse, Title } from "@/shared/lib/types";
 
+import { useToastStore } from "@/shared/lib/toast-store";
 import { ReviewsPage } from "./ReviewsPage";
 
 const mocks = vi.hoisted(() => ({
@@ -127,13 +128,12 @@ describe("ReviewsPage 불러온 리뷰 즉시 검색 및 조건 링크 복사", 
     fireEvent.click(screen.getByRole("button", { name: "검색어 지우기" }));
     expect(screen.getAllByTestId("review-card")).toHaveLength(2);
 
-    const copyBtn = screen.getByTestId("reviews-copy-filter-link");
-    expect(copyBtn.className).toContain("min-h-11");
-    fireEvent.click(copyBtn);
+    fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "리뷰 링크 복사" }));
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/reviews?sort=likes&spoiler=hide");
-    expect(copyBtn.textContent).toContain("리뷰 링크 복사됨");
+    await waitFor(() => expect(useToastStore.getState().toasts.map((item) => item.message)).toContain("리뷰 링크 복사됨"));
   });
 });

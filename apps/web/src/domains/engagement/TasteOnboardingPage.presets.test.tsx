@@ -63,6 +63,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function openMenu(name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name }), { key: "Enter" });
+}
+
 describe("TasteOnboardingPage 빠른 프리셋·작품 검색·CSV 내보내기", () => {
   it("buildTasteSpectrumCsv가 UTF-8 BOM과 수식 인젝션 방어를 적용한다", () => {
     const csv = buildTasteSpectrumCsv({
@@ -95,20 +99,16 @@ describe("TasteOnboardingPage 빠른 프리셋·작품 검색·CSV 내보내기"
       </MemoryRouter>,
     );
 
-    const presetBtn = screen.getByTestId("taste-preset-fantasy-action");
-    const resetBtn = screen.getByTestId("taste-reset-selections");
-    expect(presetBtn.className).toContain("min-h-11");
-    expect(resetBtn).toHaveProperty("disabled", true);
+    openMenu("더보기");
+    expect(screen.getByRole("menuitem", { name: "선택 초기화" }).getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "판타지·액션 사이다" }));
 
-    fireEvent.click(presetBtn);
-    expect(presetBtn.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("img", { name: /고른 장르 2개로 채워진 취향 스펙트럼/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /다음/ })).toHaveProperty("disabled", false);
 
-    const nextBtn = screen.getByRole("button", { name: /다음/ });
-    expect(nextBtn).toHaveProperty("disabled", false);
-    expect(resetBtn).toHaveProperty("disabled", false);
-
-    fireEvent.click(resetBtn);
+    openMenu("더보기");
+    expect(screen.getByRole("menuitemcheckbox", { name: "판타지·액션 사이다" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("menuitem", { name: "선택 초기화" }));
     expect(screen.getByRole("img", { name: /비어 있는 취향 스펙트럼/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /장르를 2개 이상 골라 주세요/ })).toHaveProperty("disabled", true);
   });
@@ -134,7 +134,8 @@ describe("TasteOnboardingPage 빠른 프리셋·작품 검색·CSV 내보내기"
     expect(screen.getByText("별빛 아틀리에")).toBeTruthy();
     expect(screen.queryByText("창공의 회귀자")).toBeNull();
 
-    fireEvent.click(screen.getByTestId("taste-preset-romance-drama"));
+    openMenu("더보기");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "로맨스·로판 감성" }));
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
     await screen.findByRole("heading", { name: "감상 강도" });
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { ArrowRight, Heart } from "lucide-react";
 import { fortuneKstDate } from "@toonstudio/contracts/fortune";
+import { openTuckedFold } from "@/shared/components/scene/tucked-fold";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import { FortuneSceneArt } from "./FortuneSceneArt";
@@ -207,8 +208,13 @@ export function FortuneToolHero({ tab }: { tab: FortuneTab }) {
   const savedBirthDate = useFortuneStore((s) => s.birthDate);
   const savedPartnerBirthDate = useFortuneStore((s) => s.partnerBirthDate);
 
+  // 캐릭터 고르개는 접기 안에 있어, 접기가 있으면 먼저 연다.
   const scrollToToolStart = () => {
-    const next = sectionRef.current?.nextElementSibling;
+    if (document.getElementById("fortune-reader")) {
+      openTuckedFold("fortune-reader");
+      return;
+    }
+    const next = document.getElementById("fortune-character-picker") ?? sectionRef.current?.nextElementSibling;
     if (!next || typeof next.scrollIntoView !== "function") return;
     const reduceMotion =
       typeof window !== "undefined" &&

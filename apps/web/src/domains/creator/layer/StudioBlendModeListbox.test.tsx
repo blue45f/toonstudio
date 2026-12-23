@@ -35,10 +35,10 @@ describe("StudioBlendModeListbox", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
-  it("버튼 클릭 시 17개 모드를 모두 보여주고 확정 모드만 aria-selected이다", () => {
+  it("버튼 클릭 시 27개 모드를 모두 보여주고 확정 모드만 aria-selected이다", () => {
     renderListbox({ value: "screen" });
     openListbox("스크린 (Screen)");
-    expect(screen.getAllByRole("option")).toHaveLength(17);
+    expect(screen.getAllByRole("option")).toHaveLength(27);
     expect(
       screen.getByRole("option", { name: "스크린 (Screen)" }).getAttribute("aria-selected"),
     ).toBe("true");

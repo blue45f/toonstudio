@@ -4,28 +4,55 @@
    - 보라·네온 그라데이션이나 과장된 글로우를 배제하고 인쇄·프로젝터 겸용 고대비 편집 디자인 유지
    ───────────────────────────────────────────────────────────── */
 
+/* 화면에서는 고른 테마의 의미 토큰을 따르고, 인쇄본은 늘 밝은 종이색을 쓴다. */
 .tech-ppt-root {
-  --ppt-paper: #faf8f3;
-  --ppt-paper-muted: rgba(250, 248, 243, 0.86);
-  --ppt-grid-line: rgba(34, 62, 48, 0.06);
-  --ppt-linen: #f3f0e8;
-  --ppt-card: #ffffff;
-  --ppt-forest: #1f4435;
-  --ppt-forest-hover: #173529;
-  --ppt-forest-soft: rgba(31, 68, 53, 0.1);
-  --ppt-forest-mid: rgba(31, 68, 53, 0.22);
-  --ppt-sage: #2e6f52;
-  --ppt-sage-soft: rgba(46, 111, 82, 0.12);
-  --ppt-ochre: oklch(0.40 0.12 72);
-  --ppt-ochre-soft: oklch(0.40 0.12 72 / 0.12);
-  --ppt-slate: #2d5a7b;
-  --ppt-slate-soft: rgba(45, 90, 123, 0.12);
-  --ppt-ink: #1b2621;
-  --ppt-ink-2: #43524a;
-  --ppt-ink-3: #5d6d65;
-  --ppt-border: rgba(34, 62, 48, 0.14);
-  --ppt-border-strong: rgba(34, 62, 48, 0.24);
-  --ppt-shadow: 0 18px 44px rgba(27, 38, 33, 0.08);
+  --ppt-paper: var(--color-panel);
+  --ppt-paper-muted: color-mix(in oklab, var(--color-panel) 86%, transparent);
+  --ppt-grid-line: color-mix(in oklab, var(--color-line) 45%, transparent);
+  --ppt-linen: var(--color-raised);
+  --ppt-card: var(--color-card);
+  --ppt-forest: var(--color-accent);
+  --ppt-forest-hover: var(--color-accent-2);
+  --ppt-forest-soft: var(--color-accent-soft);
+  --ppt-forest-mid: color-mix(in oklab, var(--color-accent) 35%, var(--color-line));
+  --ppt-sage: var(--color-good);
+  --ppt-sage-soft: color-mix(in oklab, var(--color-good) 14%, transparent);
+  --ppt-ochre: var(--color-warn);
+  --ppt-ochre-soft: color-mix(in oklab, var(--color-warn) 14%, transparent);
+  --ppt-slate: var(--color-cool);
+  --ppt-slate-soft: color-mix(in oklab, var(--color-cool) 14%, transparent);
+  --ppt-ink: var(--color-fg);
+  --ppt-ink-2: var(--color-fg-2);
+  --ppt-ink-3: var(--color-fg-3);
+  --ppt-border: var(--color-line);
+  --ppt-border-strong: var(--color-line-strong);
+  --ppt-shadow: none;
+}
+
+@media print {
+  .tech-ppt-root {
+    --ppt-paper: #faf8f3;
+    --ppt-paper-muted: rgba(250, 248, 243, 0.86);
+    --ppt-grid-line: rgba(34, 62, 48, 0.06);
+    --ppt-linen: #f3f0e8;
+    --ppt-card: #ffffff;
+    --ppt-forest: #1f4435;
+    --ppt-forest-hover: #173529;
+    --ppt-forest-soft: rgba(31, 68, 53, 0.1);
+    --ppt-forest-mid: rgba(31, 68, 53, 0.22);
+    --ppt-sage: #2e6f52;
+    --ppt-sage-soft: rgba(46, 111, 82, 0.12);
+    --ppt-ochre: oklch(0.40 0.12 72);
+    --ppt-ochre-soft: oklch(0.40 0.12 72 / 0.12);
+    --ppt-slate: #2d5a7b;
+    --ppt-slate-soft: rgba(45, 90, 123, 0.12);
+    --ppt-ink: #1b2621;
+    --ppt-ink-2: #43524a;
+    --ppt-ink-3: #5d6d65;
+    --ppt-border: rgba(34, 62, 48, 0.14);
+    --ppt-border-strong: rgba(34, 62, 48, 0.24);
+    --ppt-shadow: 0 18px 44px rgba(27, 38, 33, 0.08);
+  }
 }
 
 .tech-ppt-stage {
@@ -71,7 +98,7 @@
 
 .tech-ppt-primary-btn {
   background: var(--ppt-forest);
-  color: #faf8f3;
+  color: var(--color-on-accent);
   border: 1px solid var(--ppt-forest);
 }
 
@@ -106,7 +133,7 @@
 
 .tech-ppt-filmstrip-active {
   background: var(--ppt-forest);
-  color: #faf8f3;
+  color: var(--color-on-accent);
   border-color: var(--ppt-forest);
 }
 
