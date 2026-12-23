@@ -29,6 +29,9 @@ type Kind = keyof typeof GRID;
 
 const POSES = new Map([...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS].map((pose) => [pose.id, pose]));
 const UP = new THREE.Vector3(0, 1, 0);
+const DOWN = new THREE.Vector3(0, -1, 0);
+/** 서 있는 자세의 허벅지는 모두 9° 안에 있고, 앉거나 뛰거나 누운 자세는 한쪽이라도 41° 넘게 들린다. */
+const LIFTED_THIGH = THREE.MathUtils.degToRad(25);
 
 function poseModel(vrm: VRM, id: string) {
   const pose = POSES.get(id);
@@ -44,6 +47,11 @@ function bone(vrm: VRM, name: VRMHumanBoneName): THREE.Vector3 {
   const node = vrm.humanoid.getRawBoneNode(name);
   if (!node) throw new Error(`필수 관절을 찾을 수 없어요 (${name}).`);
   return node.getWorldPosition(new THREE.Vector3());
+}
+
+function liftsThigh(vrm: VRM): boolean {
+  return (["left", "right"] as const).some((side) =>
+    bone(vrm, `${side}LowerLeg`).sub(bone(vrm, `${side}UpperLeg`)).angleTo(DOWN) > LIFTED_THIGH);
 }
 
 /** 정면에 가깝게 두되 카메라를 향해 뻗은 손과 발이 한 점으로 뭉치면 사선에서 본다. */
@@ -253,7 +261,7 @@ function finishCard(card: CanvasRenderingContext2D, kind: Kind, bottom: number) 
   card.restore();
 }
 
-function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: THREE.Scene) {
+function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: THREE.Scene, kept: HTMLImageElement | null) {
   const entries = listCharacterSlotEntries(kind === "hand-left" || kind === "hand-right" ? "hand-pose" : kind);
   const { columns, rows } = GRID[kind];
   if (entries.length !== columns * rows || new Set(entries.map((entry) => entry.id)).size !== entries.length) {
@@ -268,11 +276,17 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
   const fingers = side ? collectFingerSurface(vrm, side) : null;
   const cells = entries.map((entry, index) => {
     const missing: string[] = [];
+    const x = (index % columns) * WIDTH;
+    const y = Math.floor(index / columns) * HEIGHT;
     let camera = portrait;
     if (side && fingers && entry.apply.kind === "hand-pose") {
       camera = frameCharacterHand(vrm, side, entry.apply.poseType, WIDTH / HEIGHT, fingers);
     } else if (kind === "pose" && entry.apply.kind === "pose") {
       poseModel(vrm, entry.apply.presetId);
+      if (kept && liftsThigh(vrm)) {
+        sheet.drawImage(kept, x, y, WIDTH, HEIGHT, x, y, WIDTH, HEIGHT);
+        return { id: entry.id, margins: null, missing };
+      }
     } else if (kind === "expression" && entry.preview.kind === "expression") {
       const { weights } = entry.preview;
       const names = Object.keys(weights);
@@ -294,7 +308,7 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
       throw new Error(`카드를 촬영하지 못했어요 (${kind} · ${entry.id}). ${detail}`, { cause });
     }
     finishCard(card, kind, margins.bottom);
-    sheet.drawImage(card.canvas, (index % columns) * WIDTH, Math.floor(index / columns) * HEIGHT);
+    sheet.drawImage(card.canvas, x, y);
     return { id: entry.id, margins, missing };
   });
   const webp = sheet.canvas.toDataURL("image/webp", 0.94);
@@ -302,8 +316,20 @@ function drawSheet(kind: Kind, vrm: VRM, renderer: THREE.WebGLRenderer, scene: T
   return { kind, columns, rows, width: sheet.canvas.width, height: sheet.canvas.height, cells, webp };
 }
 
-export async function renderCharacterPerformanceGallery(url: string, hands = false) {
+/**
+ * `keepLifted`는 이 모델의 지금 포즈 시트 주소다. 치마를 입은 모델은 다리를 들거나 벌리는 자세를 앞에서 찍으면 속옷이 보이므로,
+ * 주소를 주면 그런 칸은 찍지 않고 지금 그림을 옮긴다.
+ */
+export async function renderCharacterPerformanceGallery(url: string, hands = false, keepLifted: string | null = null) {
   if (!/^\/vrm\/[\w/-]+\.vrm$/u.test(url)) throw new Error("승인한 번들 VRM의 로컬 경로만 사용할 수 있어요.");
+  const kept = keepLifted ? new Image() : null;
+  if (kept && keepLifted) {
+    kept.src = keepLifted;
+    await kept.decode();
+    if (kept.width !== GRID.pose.columns * WIDTH || kept.height !== GRID.pose.rows * HEIGHT) {
+      throw new Error("지금 포즈 시트의 크기가 달라 그림을 옮길 수 없어요.");
+    }
+  }
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setSize(WIDTH * SCALE, HEIGHT * SCALE, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -332,7 +358,7 @@ export async function renderCharacterPerformanceGallery(url: string, hands = fal
     vrm.scene.traverse((object) => { object.frustumCulled = false; });
     scene.add(vrm.scene);
     const selected: readonly Kind[] = hands ? ["hand-left", "hand-right"] : ["pose", "expression"];
-    return selected.map(kind => drawSheet(kind, vrm, renderer, scene));
+    return selected.map(kind => drawSheet(kind, vrm, renderer, scene, kept));
   } finally {
     VRMUtils.deepDispose(scene);
     renderer.dispose();

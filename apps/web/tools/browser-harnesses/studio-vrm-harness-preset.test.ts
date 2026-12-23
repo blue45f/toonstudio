@@ -2,8 +2,11 @@ import { VRMUtils } from "@pixiv/three-vrm";
 import { describe, expect, it } from "vitest";
 
 import { EXTRA_POSE_PRESETS } from "../../src/domains/creator/studio-pose-presets";
+import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../src/domains/creator/vrm/studio-vrm-asset-runtime";
+import { findStudioVrmBodySpotInPose } from "../../src/domains/creator/vrm/studio-vrm-body-spots";
 import { loadBundledCharacter, lowestShownHeight } from "../../src/domains/creator/vrm/studio-vrm-bundled-character.test-fixture";
 import { applyPoserVisualState, POSE_PRESETS } from "../../src/domains/creator/vrm/studio-vrm-poser-utils";
+import { handSkinDistance } from "../../src/domains/creator/vrm/studio-vrm-skin-distance.test-fixture";
 
 import { prepareStudioVrmHarnessPreset } from "./studio-vrm-harness-preset";
 
@@ -19,6 +22,19 @@ describe.each(["sample.vrm", "AliciaSolid.vrm"])("검수용 %s 모델의 프리�
         applyPoserVisualState(vrm, prepared);
         expect(lowestShownHeight(vrm), id).toBeCloseTo(preset.clearanceM ?? 0, 3);
       }
+    } finally {
+      VRMUtils.deepDispose(vrm.scene);
+    }
+  });
+
+  it("손을 몸에 대는 자세는 편집기에서 고를 때처럼 손을 그 자리에 댄다", async () => {
+    const vrm = await loadBundledCharacter(file);
+    // 도구는 앱과 달리 정면을 적어 두지 않고 캐릭터를 불러온다.
+    delete vrm.scene.userData[STUDIO_VRM_BASE_ROTATION_Y_KEY];
+    try {
+      applyPoserVisualState(vrm, prepareStudioVrmHarnessPreset(vrm, EXTRA_POSE_PRESETS.find(({ id }) => id === "xp_hold_heart")!));
+      vrm.scene.updateMatrixWorld(true);
+      expect(handSkinDistance(vrm, "leftHand", findStudioVrmBodySpotInPose(vrm, vrm, "chest", "leftHand")!)).toBeLessThan(3);
     } finally {
       VRMUtils.deepDispose(vrm.scene);
     }

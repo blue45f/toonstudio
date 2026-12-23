@@ -32,17 +32,27 @@ export function skinOwner(vrm: VRM, mesh: SkinnedMesh): (vertex: number) => stri
   };
 }
 
-/** 그 손의 살갗 정점이 화면에 놓인 자리. */
-export function handSkin(vrm: VRM, hand: "leftHand" | "rightHand"): Vector3[] {
-  const isHand = new RegExp(`^${hand === "leftHand" ? "left" : "right"}(?:Hand|Thumb|Index|Middle|Ring|Little)`, "u");
+/** 이름이 `part`에 맞는 사람 관절에 딸린 살갗 정점이 화면에 놓인 자리. */
+export function skinOf(vrm: VRM, part: RegExp): Vector3[] {
   return drawnSkin(vrm).flatMap((mesh) => {
     const owner = skinOwner(vrm, mesh);
     const points: Vector3[] = [];
     for (let vertex = 0; vertex < mesh.geometry.attributes.position!.count; vertex += 1) {
-      if (isHand.test(owner(vertex))) points.push(mesh.getVertexPosition(vertex, new Vector3()).applyMatrix4(mesh.matrixWorld));
+      if (part.test(owner(vertex))) points.push(mesh.getVertexPosition(vertex, new Vector3()).applyMatrix4(mesh.matrixWorld));
     }
     return points;
   });
+}
+
+/** 그 손의 살갗 정점이 화면에 놓인 자리. */
+export function handSkin(vrm: VRM, hand: "leftHand" | "rightHand"): Vector3[] {
+  return skinOf(vrm, new RegExp(`^${hand === "leftHand" ? "left" : "right"}(?:Hand|Thumb|Index|Middle|Ring|Little)`, "u"));
+}
+
+/** 그 손이 반대쪽 위팔(소매를 묶은 어깨까지)의 살갗에서 떨어진 거리(cm). */
+export function handToOtherArm(vrm: VRM, hand: "leftHand" | "rightHand"): number {
+  const arm = skinOf(vrm, hand === "leftHand" ? /^right(?:UpperArm|Shoulder)$/u : /^left(?:UpperArm|Shoulder)$/u);
+  return Math.sqrt(Math.min(...handSkin(vrm, hand).map((point) => arm.reduce((near, other) => Math.min(near, point.distanceToSquared(other)), Infinity)))) * 100;
 }
 
 /** `place`에서 그 손의 가장 가까운 살갗까지(cm). */
