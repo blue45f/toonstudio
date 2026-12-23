@@ -26,6 +26,7 @@ import { studioFrameClipCacheBounds, type StudioFrameClip } from "@toonstudio/st
 import { studioKonvaPanelClip } from "../canvas/studio-konva-panel-clip";
 
 import { beginStudioRasterCacheDiagnostics, type StudioRasterCacheDiagnosticReason } from "../render/studio-raster-cache-diagnostics";
+import { createStudioRasterCacheSettling } from "../render/studio-raster-cache-settling";
 import {
   refreshStudioRasterPresentationCaches,
   registerStudioRasterCapturePreparation,
@@ -57,6 +58,7 @@ export function BlendIsolationGroup({
     let cancelled = false; const currentClip = clipRef.current;
     // undefined는 기존 Konva.pixelRatio/DPR 기본값이며 출력 뒤에도 이 상태로 복원한다.
     let cachePixelRatio: number | undefined;
+    const settling = createStudioRasterCacheSettling(node);
     const recache = (reason: StudioRasterCacheDiagnosticReason = "raster") => {
       if (cancelled) return false;
       const diagnostics = beginStudioRasterCacheDiagnostics("blend", reason);
@@ -78,6 +80,7 @@ export function BlendIsolationGroup({
       }
       node.getLayer()?.batchDraw();
       const isCached = node.isCached();
+      settling.remember();
       diagnostics.finish(rect, isCached, failed);
       return isCached;
     };
@@ -121,12 +124,12 @@ export function BlendIsolationGroup({
       return restore;
     });
     refreshLocal("initial");
-    const timers = [120, 350, 700, 1200].map((ms) => globalThis.setTimeout(() => refreshLocal("timer"), ms));
+    const stopSettling = settling.start(() => { refreshLocal("timer"); });
     return () => {
       cancelled = true;
       unregisterCapture();
       unregister();
-      timers.forEach((t) => globalThis.clearTimeout(t));
+      stopSettling();
     };
   }, [cacheKey, clipKey]);
 

@@ -5,6 +5,7 @@ import { Fragment, Suspense, useLayoutEffect, type ReactNode } from "react";
 import { Group, Shape } from "react-konva/lib/ReactKonvaCore";
 
 import { studioFrameClip } from "@toonstudio/studio-project-model/frame-clip";
+import { studioBlendCacheKey } from "./studio-blend-cache-key";
 import { renderStudioDocumentTree } from "./studio-document-tree";
 import { StudioPanelClipGroup } from "./StudioPanelClipGroup";
 import { isStudioBrushEraserAliasId, studioBrushAliasEffectiveDiameter } from "../brush/studio-brush-alias-profile";
@@ -290,13 +291,11 @@ export function StudioCanvasViewportDocumentLayer({
                   const previewSequence =
                     studioLiveGesturePreviewRenderPlan.previewSequenceByElementId.get(el.id);
                   const blendCacheKey = isolatedComposite
-                    ? [
-                        el.id, studioLiveAdjustmentObjectRevision(el),
-                        nodeEditDraft && nodeEditDraft.elId === el.id
-                          ? studioLiveAdjustmentObjectRevision(nodeEditDraft) : "authoritative",
-                        composite, pagesHi,
-                        previewSequence ?? "authoritative", JSON.stringify(elBounds(el)),
-                      ].join("|")
+                    ? studioBlendCacheKey(el, {
+                        composite, previewSequence, nodeEditDraft: nodeEditDraft?.elId === el.id ? nodeEditDraft : null,
+                        pose: timelineTransforms?.get(el.id), elements: canvasRenderElements, paperSurface: paperSurfaceForPreview, theme: webtoonTheme,
+                        page: { width: studioPageCanvasWidth(activePage), height: activePage.canvasH },
+                      })
                     : "";
                   const clippedNode = <StudioPanelClipGroup key={el.id} isolated={isolatedComposite}
                     composite={composite} cacheKey={blendCacheKey} clip={clip}>{node}</StudioPanelClipGroup>;
