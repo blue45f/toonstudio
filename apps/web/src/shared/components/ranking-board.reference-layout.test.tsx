@@ -118,6 +118,18 @@ describe("시안 기반 랭킹 목록 우선 구조", () => {
     expect(toggle.textContent).toContain("6");
   });
 
+  it("조건 모두 초기화는 기간도 주간으로 되돌리고 주소를 한 번에 고친다", async () => {
+    boundary.fetch.mockImplementation(async () => new Response(JSON.stringify(payload([])), { status: 200 }));
+    const onQuerySync = vi.fn();
+    render(<MemoryRouter><RankingBoard initialPeriod="monthly" initialPlatform="naver-webtoon" onQuerySync={onQuerySync} /></MemoryRouter>);
+    const reset = await screen.findByRole("button", { name: "조건 모두 초기화" });
+    expect(screen.getByRole("button", { name: /^거르기/u }).textContent).toBe("거르기2");
+    fireEvent.click(reset);
+    await waitFor(() => expect(lastQuery().get("period")).toBe("weekly"));
+    expect(screen.getByRole("button", { name: /^거르기/u }).textContent).toBe("거르기");
+    expect(onQuerySync.mock.calls).toEqual([[{ platform: "all", period: "weekly" }]]);
+  });
+
   it("URL에서 바뀐 진입 기준은 반영하면서 기간·로컬 조건은 보존한다", async () => {
     const view = render(page()); await screen.findAllByTestId("rank-row");
     pickPeriod("monthly");

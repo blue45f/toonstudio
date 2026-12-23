@@ -5,13 +5,17 @@ use std::collections::HashSet;
 
 use serde_json::{json, Map, Value};
 
+use super::resources_catalog::{absolute_heads_map, is_package_active, is_publisher_active};
+use super::starter_catalog::{effective_resource, load_marketplace_profiles};
 use super::types::{
-    catalog_product_id, PackageModerationRecord, ResourceReleaseRecord,
+    catalog_product_id, package_key, PackageModerationRecord, ResourceReleaseRecord,
     DEFAULT_PAID_MARKET_PRICE_KRW, MAX_CATALOG_PRICE_KRW,
 };
 use crate::crypto::format_iso8601_utc;
+use crate::routes::domain_store::run_ledger;
 use crate::routes::domain_users::Profiles;
 use crate::routes::CoreState;
+use crate::security_middleware::ApiError;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogPricePolicy {
@@ -86,6 +90,27 @@ pub fn resolve_resource_price_krw(
     policy.default_market_price_krw
 }
 
+fn has_membership_marketplace_entitlement(
+    state: &CoreState,
+    user_id: &str,
+    candidate_keys: &[&str],
+) -> bool {
+    let Ok(val) = run_ledger(state, &state.membership_wallet, true, |d| {
+        let hit = d.entitlements.iter().any(|e| {
+            e.user_id == user_id
+                && e.product_type == "market-resource"
+                && e.revoked_at_ms.is_none()
+                && candidate_keys
+                    .iter()
+                    .any(|&key| e.product_id.eq_ignore_ascii_case(key))
+        });
+        Ok(json!(hit))
+    }) else {
+        return false;
+    };
+    val.as_bool().unwrap_or(false)
+}
+
 pub fn has_commerce_entitlement(
     state: &CoreState,
     user_id: &str,
@@ -102,6 +127,109 @@ pub fn has_commerce_entitlement(
         resource_id,
     ];
     state.commerce.has_entitlement_any(user_id, &candidate_keys)
+        || has_membership_marketplace_entitlement(state, user_id, &candidate_keys)
+}
+
+#[derive(Debug, Clone)]
+pub struct MarketplaceCheckoutInfo {
+    pub resource_id: String,
+    pub publisher_id: String,
+    pub product_id: String,
+    pub product_name: String,
+    pub price_krw: u64,
+    pub operation_mode: &'static str,
+    pub already_entitled: bool,
+}
+
+#[derive(Debug, Clone)]
+pub enum MarketplaceCheckoutTarget {
+    Available(MarketplaceCheckoutInfo),
+    NonHead { current_head_id: Option<String> },
+    Unavailable,
+    NotFound,
+}
+
+pub fn resolve_marketplace_checkout_target(
+    state: &CoreState,
+    id_or_key: &str,
+    viewer_id: Option<&str>,
+) -> Result<MarketplaceCheckoutTarget, ApiError> {
+    let val = run_ledger(state, &state.creator_marketplace, true, |d| {
+        let Some(anchor) = effective_resource(d, id_or_key) else {
+            return Ok(json!({ "kind": "not_found" }));
+        };
+        let profiles = load_marketplace_profiles(state, [anchor.publisher_id.as_str()], false)?;
+        if anchor.delisted_at_ms.is_some()
+            || !is_package_active(d, &anchor.publisher_id, &anchor.package_id)
+            || !is_publisher_active(&profiles, &anchor.publisher_id)
+        {
+            return Ok(json!({ "kind": "unavailable" }));
+        }
+        let heads = absolute_heads_map(d);
+        let Some(head) = heads
+            .get(&package_key(&anchor.publisher_id, &anchor.package_id))
+            .copied()
+        else {
+            return Ok(json!({ "kind": "unavailable" }));
+        };
+        if head.delisted_at_ms.is_some() {
+            return Ok(json!({ "kind": "unavailable" }));
+        }
+        if head.id != anchor.id {
+            return Ok(json!({
+                "kind": "non_head",
+                "currentHeadId": head.id,
+            }));
+        }
+        let policy = resolve_catalog_price_policy(state);
+        let price_krw = resolve_resource_price_krw(
+            state,
+            &policy,
+            &head.publisher_id,
+            &head.package_id,
+            &head.id,
+        );
+        let product_id = catalog_product_id(&head.publisher_id, &head.package_id);
+        let already_entitled = viewer_id.is_some_and(|uid| {
+            uid == head.publisher_id
+                || d.library_items.values().any(|item| {
+                    item.user_id == uid
+                        && item.publisher_id.as_deref() == Some(head.publisher_id.as_str())
+                        && item.package_id == head.package_id
+                })
+                || has_commerce_entitlement(state, uid, &head.publisher_id, &head.package_id, &head.id)
+        });
+        Ok(json!({
+            "kind": "available",
+            "resourceId": head.id,
+            "publisherId": head.publisher_id,
+            "productId": product_id,
+            "productName": head.name,
+            "priceKrw": price_krw,
+            "operationMode": policy.operation_mode,
+            "alreadyEntitled": already_entitled,
+        }))
+    })?;
+    match val.get("kind").and_then(Value::as_str) {
+        Some("available") => Ok(MarketplaceCheckoutTarget::Available(MarketplaceCheckoutInfo {
+            resource_id: val["resourceId"].as_str().unwrap_or_default().to_string(),
+            publisher_id: val["publisherId"].as_str().unwrap_or_default().to_string(),
+            product_id: val["productId"].as_str().unwrap_or_default().to_string(),
+            product_name: val["productName"].as_str().unwrap_or_default().to_string(),
+            price_krw: val["priceKrw"].as_u64().unwrap_or(0),
+            operation_mode: if val["operationMode"].as_str() == Some("paid") {
+                "paid"
+            } else {
+                "free"
+            },
+            already_entitled: val["alreadyEntitled"].as_bool().unwrap_or(false),
+        })),
+        Some("non_head") => Ok(MarketplaceCheckoutTarget::NonHead {
+            current_head_id: val["currentHeadId"].as_str().map(str::to_string),
+        }),
+        Some("unavailable") => Ok(MarketplaceCheckoutTarget::Unavailable),
+        _ => Ok(MarketplaceCheckoutTarget::NotFound),
+    }
 }
 
 pub fn load_verified_purchasers(

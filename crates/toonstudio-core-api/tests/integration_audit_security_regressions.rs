@@ -376,21 +376,32 @@ fn h4_h5_m1_m6_m9_cross_workspace_me_boundary_sse_cleanup_and_sealed_market() {
         );
         assert_eq!(set_price.status, 200, "{}", set_price.text());
 
-        let list_sorted = c.send(
-            "GET",
-            "/api/creator/marketplace/resources?sort=priceAsc",
-            &[],
-            &[],
-        );
-        assert_eq!(list_sorted.status, 200, "{}", list_sorted.text());
-        let items = list_sorted.json()["items"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
-        let found = items
-            .iter()
-            .find(|item| item["id"] == Value::String(resource_id.clone()))
-            .expect("published resource in priceAsc list");
+        let mut cursor: Option<String> = None;
+        let mut found: Option<Value> = None;
+        for _ in 0..25 {
+            let path = match cursor.as_deref() {
+                Some(cur) => format!(
+                    "/api/creator/marketplace/resources?sort=priceAsc&limit=20&cursor={cur}"
+                ),
+                None => "/api/creator/marketplace/resources?sort=priceAsc&limit=20".to_string(),
+            };
+            let list_sorted = c.send("GET", &path, &[], &[]);
+            assert_eq!(list_sorted.status, 200, "{}", list_sorted.text());
+            let body = list_sorted.json();
+            let items = body["items"].as_array().cloned().unwrap_or_default();
+            if let Some(hit) = items
+                .into_iter()
+                .find(|item| item["id"] == Value::String(resource_id.clone()))
+            {
+                found = Some(hit);
+                break;
+            }
+            cursor = body["nextCursor"].as_str().map(str::to_string);
+            if cursor.is_none() {
+                break;
+            }
+        }
+        let found = found.expect("published resource in priceAsc list");
         assert_eq!(found["catalog"]["priceKrw"], json!(12_000));
 
         drop(c);

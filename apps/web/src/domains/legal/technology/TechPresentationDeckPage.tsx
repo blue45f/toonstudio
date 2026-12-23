@@ -211,6 +211,8 @@ export function TechPresentationDeckPage() {
   const [fallbackFullscreen, setFallbackFullscreen] = useState(false);
   const [nativeFullscreen, setNativeFullscreen] = useState(false);
   const [remotionMode, setRemotionMode] = useState(false);
+  /** 초점을 받은 도구 단추는 꺼도 이 방문 동안 남긴다. 누른 단추가 사라지면 초점이 갈 곳을 잃는다. */
+  const [keptTools, setKeptTools] = useState({ auto: false, film: false, notes: false });
   const [statusNotice, setStatusNotice] = useState("");
 
   const stageWrapRef = useRef<HTMLDivElement>(null);
@@ -458,10 +460,11 @@ export function TechPresentationDeckPage() {
                                 <ChevronRight size={16} aria-hidden="true" />
               </button>
 
-              {isFullscreen || autoAdvance ? (
+              {isFullscreen || autoAdvance || keptTools.auto ? (
                 <button
                   type="button"
                   aria-pressed={autoAdvance}
+                  onFocus={() => setKeptTools((kept) => ({ ...kept, auto: true }))}
                   onClick={toggleAutoAdvance}
                   className={cx(
                     "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
@@ -481,10 +484,11 @@ export function TechPresentationDeckPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {isFullscreen || remotionMode ? (
+              {isFullscreen || remotionMode || keptTools.film ? (
                 <button
                   type="button"
                   aria-pressed={remotionMode}
+                  onFocus={() => setKeptTools((kept) => ({ ...kept, film: true }))}
                   onClick={() => setRemotionMode((value) => !value)}
                   className={cx(
                     "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",
@@ -498,10 +502,11 @@ export function TechPresentationDeckPage() {
                 </button>
               ) : null}
 
-              {isFullscreen || notesOpen ? (
+              {isFullscreen || notesOpen || keptTools.notes ? (
                 <button
                   type="button"
                   aria-pressed={notesOpen}
+                  onFocus={() => setKeptTools((kept) => ({ ...kept, notes: true }))}
                   onClick={() => setNotesOpen((open) => !open)}
                   className={cx(
                     "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors duration-150 enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none",

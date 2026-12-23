@@ -6,6 +6,13 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::RwLock;
 
+use super::commerce_market_contract::{
+    admin_cancel_order, admin_get_settings, admin_list_orders, admin_patch_settings,
+    admin_set_market_price, confirm_payment_json, market_order_created_json, market_quote_json,
+    project_order_public_entry, public_config_json, resolve_optional_market_info,
+    resolve_runtime_policy,
+};
+use super::CoreState;
 use crate::config::ServerConfig;
 use crate::crypto::{constant_time_eq, format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
@@ -26,6 +33,18 @@ pub struct CommerceOrderRecord {
     pub idempotency_key: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+    #[serde(default)]
+    pub product_id: Option<String>,
+    #[serde(default)]
+    pub resource_id: Option<String>,
+    #[serde(default)]
+    pub product_name: Option<String>,
+    #[serde(default)]
+    pub method: Option<String>,
+    #[serde(default)]
+    pub approved_at: Option<String>,
+    #[serde(default)]
+    pub canceled_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -46,18 +65,18 @@ pub struct MarketPriceRule {
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
-struct CommerceInner {
-    orders: HashMap<String, CommerceOrderRecord>,
+pub(super) struct CommerceInner {
+    pub(super) orders: HashMap<String, CommerceOrderRecord>,
     #[serde(with = "super::domain_store::pairs")]
-    idempotency_orders: HashMap<(String, String), String>,
+    pub(super) idempotency_orders: HashMap<(String, String), String>,
     #[serde(with = "super::domain_store::pairs")]
-    entitlements: HashMap<(String, String), CommerceEntitlementRecord>,
-    market_prices: HashMap<String, MarketPriceRule>,
+    pub(super) entitlements: HashMap<(String, String), CommerceEntitlementRecord>,
+    pub(super) market_prices: HashMap<String, MarketPriceRule>,
 }
 
 #[derive(Default)]
 pub struct CommerceState {
-    inner: RwLock<CommerceInner>,
+    pub(super) inner: RwLock<CommerceInner>,
 }
 
 impl CommerceState {
@@ -153,7 +172,33 @@ impl CommerceState {
     }
 }
 
+pub fn handle_with_core(
+    core: &CoreState,
+    req: &HttpRequest,
+    ctx: &RequestContext,
+) -> Result<Option<HttpResponse>, ApiError> {
+    handle_internal(
+        Some(core),
+        req,
+        ctx,
+        &core.config,
+        core.storage.as_ref(),
+        core.commerce.as_ref(),
+    )
+}
+
 pub fn handle(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    state: &CommerceState,
+) -> Result<Option<HttpResponse>, ApiError> {
+    handle_internal(None, req, ctx, config, storage, state)
+}
+
+fn handle_internal(
+    core: Option<&CoreState>,
     req: &HttpRequest,
     ctx: &RequestContext,
     _config: &ServerConfig,
@@ -162,7 +207,9 @@ pub fn handle(
 ) -> Result<Option<HttpResponse>, ApiError> {
     let path = req.normalized_lower_path.as_str();
     match (&req.method, path) {
-        (HttpMethod::Get, "/api/commerce/config") => Ok(Some(get_public_config(storage))),
+        (HttpMethod::Get, "/api/commerce/config") => {
+            Ok(Some(no_store_json(200, &public_config_json(storage))))
+        }
         (HttpMethod::Get, "/api/commerce/orders") => list_my_orders(ctx, state).map(Some),
         (HttpMethod::Post, "/api/commerce/confirm") => confirm_payment(req, ctx, state).map(Some),
         (HttpMethod::Post, "/api/commerce/webhooks/toss") => {
@@ -177,11 +224,12 @@ pub fn handle(
         (HttpMethod::Get, "/api/admin/commerce/orders") => {
             admin_list_orders(req, ctx, storage, state).map(Some)
         }
-        _ => dispatch_dynamic(req, ctx, storage, state),
+        _ => dispatch_dynamic(core, req, ctx, storage, state),
     }
 }
 
 fn dispatch_dynamic(
+    core: Option<&CoreState>,
     req: &HttpRequest,
     ctx: &RequestContext,
     storage: &dyn CoreStorage,
@@ -191,12 +239,12 @@ fn dispatch_dynamic(
     if let Some(rest) = path.strip_prefix("/api/commerce/market/") {
         if let Some(title_id) = rest.strip_suffix("/quote") {
             if req.method == HttpMethod::Get && !title_id.is_empty() && !title_id.contains('/') {
-                return get_market_quote(title_id, ctx, storage, state).map(Some);
+                return get_market_quote(core, title_id, ctx, storage, state).map(Some);
             }
         }
         if let Some(title_id) = rest.strip_suffix("/orders") {
             if req.method == HttpMethod::Post && !title_id.is_empty() && !title_id.contains('/') {
-                return create_market_order(title_id, req, ctx, storage, state).map(Some);
+                return create_market_order(core, title_id, req, ctx, storage, state).map(Some);
             }
         }
         return Ok(None);
@@ -218,29 +266,6 @@ fn dispatch_dynamic(
         return Ok(None);
     }
     Ok(None)
-}
-
-fn get_public_config(storage: &dyn CoreStorage) -> HttpResponse {
-    let app_cfg = storage.get_app_config();
-    let toss_client_key = std::env::var("TOSS_CLIENT_KEY")
-        .ok()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty());
-    let payment_provider = if toss_client_key.is_some() {
-        "toss"
-    } else {
-        "mock"
-    };
-    no_store_json(
-        200,
-        &json!({
-            "monetizationEnabled": app_cfg.monetization_enabled,
-            "billingMode": app_cfg.billing_mode,
-            "paymentProvider": payment_provider,
-            "tossClientKey": toss_client_key,
-            "currency": "KRW",
-        }),
-    )
 }
 
 fn resolve_quote_locked(
@@ -268,32 +293,43 @@ fn resolve_quote_locked(
 }
 
 fn get_market_quote(
+    core: Option<&CoreState>,
     title_id: &str,
     ctx: &RequestContext,
     storage: &dyn CoreStorage,
     state: &CommerceState,
 ) -> Result<HttpResponse, ApiError> {
-    let guard = state
-        .inner
-        .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
     let uid = ctx.auth_user.as_ref().map(|p| p.user_id.as_str());
-    let (purchasable, price_krw, owned, reason) =
-        resolve_quote_locked(title_id, uid, storage, &guard);
-    Ok(no_store_json(
-        200,
-        &json!({
-            "titleId": title_id,
-            "purchasable": purchasable,
-            "priceKrw": price_krw,
-            "currency": "KRW",
-            "owned": owned,
-            "reason": reason,
-        }),
-    ))
+    let market_info = resolve_optional_market_info(core, title_id, uid, state)?;
+    let (purchasable, price_krw, owned, reason) = if let Some(ref info) = market_info {
+        if info.operation_mode == "free" {
+            (false, 0, info.already_entitled, Some("FREE_MODE"))
+        } else if info.price_krw == 0 {
+            (false, 0, info.already_entitled, Some("NOT_FOR_SALE"))
+        } else {
+            (true, info.price_krw, info.already_entitled, None)
+        }
+    } else {
+        let guard = state
+            .inner
+            .read()
+            .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        resolve_quote_locked(title_id, uid, storage, &guard)
+    };
+    let payload = market_quote_json(
+        title_id,
+        market_info.as_ref(),
+        purchasable,
+        price_krw,
+        owned,
+        reason,
+        storage,
+    );
+    Ok(no_store_json(200, &payload))
 }
 
 fn create_market_order(
+    core: Option<&CoreState>,
     title_id: &str,
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -309,9 +345,11 @@ fn create_market_order(
     let idem_key = req
         .single_header("idempotency-key")
         .or_else(|| body.get("idempotencyKey").and_then(Value::as_str))
+        .or_else(|| body.get("requestId").and_then(Value::as_str))
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_string);
+    let market_info = resolve_optional_market_info(core, title_id, Some(uid), state)?;
 
     let mut guard = state
         .inner
@@ -330,19 +368,22 @@ fn create_market_order(
                         None,
                     ));
                 }
-                return Ok(no_store_json(
-                    201,
-                    &json!({
-                        "orderId": existing.id,
-                        "order": existing,
-                        "idempotentReplay": true,
-                    }),
-                ));
+                let replay = market_order_created_json(existing, storage, true);
+                return Ok(no_store_json(201, &replay));
             }
         }
     }
-    let (purchasable, price_krw, owned, reason) =
-        resolve_quote_locked(title_id, Some(uid), storage, &guard);
+    let (purchasable, price_krw, owned, reason) = if let Some(ref info) = market_info {
+        if info.operation_mode == "free" {
+            (false, 0, info.already_entitled, Some("FREE_MODE"))
+        } else if info.price_krw == 0 {
+            (false, 0, info.already_entitled, Some("NOT_FOR_SALE"))
+        } else {
+            (true, info.price_krw, info.already_entitled, None)
+        }
+    } else {
+        resolve_quote_locked(title_id, Some(uid), storage, &guard)
+    };
     if !purchasable || price_krw == 0 {
         return Err(ApiError::bad_request(
             reason.unwrap_or("현재 구매할 수 없는 작품이에요."),
@@ -357,42 +398,34 @@ fn create_market_order(
     }
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let order_id = format!("ord_{}", random_uuid_v4());
-    let provider = if std::env::var("TOSS_CLIENT_KEY")
-        .ok()
-        .is_some_and(|s| !s.trim().is_empty())
-    {
-        "toss"
-    } else {
-        "mock"
-    };
+    let pol = resolve_runtime_policy(storage);
     let order = CommerceOrderRecord {
         id: order_id.clone(),
         user_id: uid.to_string(),
         title_id: title_id.to_string(),
         amount: price_krw,
         currency: "KRW".to_string(),
-        provider: provider.to_string(),
+        provider: pol.provider.to_string(),
         status: "READY".to_string(),
         payment_key: None,
         idempotency_key: idem_key.clone(),
         created_at: now_iso.clone(),
         updated_at: now_iso,
+        product_id: market_info.as_ref().map(|m| m.product_id.clone()),
+        resource_id: market_info.as_ref().map(|m| m.resource_id.clone()),
+        product_name: market_info.as_ref().map(|m| m.product_name.clone()),
+        method: None,
+        approved_at: None,
+        canceled_at: None,
     };
     guard.orders.insert(order_id.clone(), order.clone());
     if let Some(key) = idem_key {
         guard
             .idempotency_orders
-            .insert((uid.to_string(), key), order_id.clone());
+            .insert((uid.to_string(), key), order_id);
     }
-    Ok(no_store_json(
-        201,
-        &json!({
-            "orderId": order_id,
-            "order": order,
-            "amount": price_krw,
-            "currency": "KRW",
-        }),
-    ))
+    let created = market_order_created_json(&order, storage, false);
+    Ok(no_store_json(201, &created))
 }
 
 fn list_my_orders(ctx: &RequestContext, state: &CommerceState) -> Result<HttpResponse, ApiError> {
@@ -404,6 +437,10 @@ fn list_my_orders(ctx: &RequestContext, state: &CommerceState) -> Result<HttpRes
     let mut orders: Vec<&CommerceOrderRecord> =
         guard.orders.values().filter(|o| o.user_id == uid).collect();
     orders.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    let items: Vec<Value> = orders
+        .iter()
+        .map(|o| project_order_public_entry(o))
+        .collect();
     let entitlements: Vec<&CommerceEntitlementRecord> = guard
         .entitlements
         .iter()
@@ -412,7 +449,7 @@ fn list_my_orders(ctx: &RequestContext, state: &CommerceState) -> Result<HttpRes
         .collect();
     Ok(no_store_json(
         200,
-        &json!({ "orders": orders, "entitlements": entitlements }),
+        &json!({ "items": items, "orders": orders, "entitlements": entitlements }),
     ))
 }
 
@@ -468,15 +505,14 @@ fn confirm_payment(
             }),
         ));
     }
+    let ent_key = existing
+        .product_id
+        .clone()
+        .unwrap_or_else(|| existing.title_id.clone());
     if existing.status == "DONE" {
-        let ent = guard
-            .entitlements
-            .get(&(uid.to_string(), existing.title_id.clone()))
-            .cloned();
-        return Ok(no_store_json(
-            200,
-            &json!({ "ok": true, "order": existing, "entitlement": ent, "idempotent": true }),
-        ));
+        let ent = guard.entitlements.get(&(uid.to_string(), ent_key)).cloned();
+        let payload = confirm_payment_json(&existing, ent.as_ref(), true);
+        return Ok(no_store_json(200, &payload));
     }
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let order_mut = guard
@@ -485,22 +521,23 @@ fn confirm_payment(
         .ok_or_else(|| ApiError::not_found("주문을 찾을 수 없어요."))?;
     order_mut.status = "DONE".to_string();
     order_mut.payment_key = Some(payment_key.to_string());
+    order_mut.method = Some(if order_mut.provider == "mock" {
+        "mock".to_string()
+    } else {
+        "card".to_string()
+    });
+    order_mut.approved_at = Some(now_iso.clone());
     order_mut.updated_at = now_iso.clone();
     let updated_order = order_mut.clone();
     let ent = CommerceEntitlementRecord {
         user_id: uid.to_string(),
-        title_id: updated_order.title_id.clone(),
+        title_id: ent_key.clone(),
         order_id: updated_order.id.clone(),
         granted_at: now_iso,
     };
-    guard.entitlements.insert(
-        (uid.to_string(), updated_order.title_id.clone()),
-        ent.clone(),
-    );
-    Ok(no_store_json(
-        200,
-        &json!({ "ok": true, "order": updated_order, "entitlement": ent }),
-    ))
+    guard.entitlements.insert((uid.to_string(), ent_key), ent.clone());
+    let payload = confirm_payment_json(&updated_order, Some(&ent), false);
+    Ok(no_store_json(200, &payload))
 }
 
 fn handle_toss_webhook(req: &HttpRequest, state: &CommerceState) -> Result<HttpResponse, ApiError> {
@@ -542,13 +579,18 @@ fn handle_toss_webhook(req: &HttpRequest, state: &CommerceState) -> Result<HttpR
     if status == "DONE" {
         if let Some(order_mut) = guard.orders.get_mut(order_id) {
             order_mut.status = "DONE".to_string();
+            order_mut.approved_at.get_or_insert_with(|| now_iso.clone());
             order_mut.updated_at = now_iso.clone();
         }
+        let ent_key = existing
+            .product_id
+            .clone()
+            .unwrap_or_else(|| existing.title_id.clone());
         guard.entitlements.insert(
-            (existing.user_id.clone(), existing.title_id.clone()),
+            (existing.user_id.clone(), ent_key.clone()),
             CommerceEntitlementRecord {
                 user_id: existing.user_id,
-                title_id: existing.title_id,
+                title_id: ent_key,
                 order_id: existing.id,
                 granted_at: now_iso,
             },
@@ -559,186 +601,49 @@ fn handle_toss_webhook(req: &HttpRequest, state: &CommerceState) -> Result<HttpR
     Ok(no_store_json(200, &json!({ "ok": true })))
 }
 
-fn admin_get_settings(
-    ctx: &RequestContext,
-    storage: &dyn CoreStorage,
-    state: &CommerceState,
-) -> Result<HttpResponse, ApiError> {
-    require_admin(ctx, storage)?;
-    let cfg = storage.get_app_config();
-    let guard = state
-        .inner
-        .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    let custom_prices: Vec<&MarketPriceRule> = guard.market_prices.values().collect();
-    Ok(no_store_json(
-        200,
-        &json!({
-            "monetizationEnabled": cfg.monetization_enabled,
-            "billingMode": cfg.billing_mode,
-            "customPrices": custom_prices,
-        }),
-    ))
-}
-
-fn admin_patch_settings(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    storage: &dyn CoreStorage,
-) -> Result<HttpResponse, ApiError> {
-    require_admin(ctx, storage)?;
-    let body = parse_json_body(req)?;
-    let mut cfg = storage.get_app_config();
-    if let Some(enabled) = body.get("monetizationEnabled").and_then(Value::as_bool) {
-        cfg.monetization_enabled = enabled;
-    }
-    if let Some(mode) = body.get("billingMode").and_then(Value::as_str) {
-        let trimmed = mode.trim();
-        if !matches!(trimmed, "free" | "paid" | "hybrid") {
-            return Err(ApiError::bad_request("지원하지 않는 billingMode 값이에요."));
-        }
-        cfg.billing_mode = trimmed.to_string();
-    }
-    storage
-        .set_app_config(cfg.clone())
-        .map_err(|e| ApiError::new(503, json!({ "error": e.to_string() })))?;
-    Ok(no_store_json(
-        200,
-        &json!({
-            "ok": true,
-            "monetizationEnabled": cfg.monetization_enabled,
-            "billingMode": cfg.billing_mode,
-        }),
-    ))
-}
-
-fn admin_list_orders(
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    storage: &dyn CoreStorage,
-    state: &CommerceState,
-) -> Result<HttpResponse, ApiError> {
-    require_admin(ctx, storage)?;
-    let status_filter = req.query_first("status").map(str::trim);
-    let guard = state
-        .inner
-        .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    let mut items: Vec<&CommerceOrderRecord> = guard
-        .orders
-        .values()
-        .filter(|o| status_filter.is_none_or(|s| s.is_empty() || o.status == s))
-        .collect();
-    items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
-    Ok(no_store_json(200, &json!({ "orders": items })))
-}
-
-fn admin_cancel_order(
-    order_id: &str,
-    ctx: &RequestContext,
-    storage: &dyn CoreStorage,
-    state: &CommerceState,
-) -> Result<HttpResponse, ApiError> {
-    require_admin(ctx, storage)?;
-    let mut guard = state
-        .inner
-        .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    let now_iso = format_iso8601_utc(unix_timestamp_ms());
-    let Some(updated) = cancel_order_and_reconcile_entitlement(&mut guard, order_id, &now_iso)
-    else {
-        return Err(ApiError::not_found("주문을 찾을 수 없어요."));
-    };
-    Ok(no_store_json(200, &json!({ "ok": true, "order": updated })))
-}
-
-fn admin_set_market_price(
-    title_id: &str,
-    req: &HttpRequest,
-    ctx: &RequestContext,
-    storage: &dyn CoreStorage,
-    state: &CommerceState,
-) -> Result<HttpResponse, ApiError> {
-    require_admin(ctx, storage)?;
-    let body = parse_json_body(req)?;
-    let price_krw = body
-        .get("priceKrw")
-        .and_then(Value::as_u64)
-        .ok_or_else(|| ApiError::bad_request("priceKrw 금액이 필요해요."))?;
-    if price_krw > 10_000_000 {
-        return Err(ApiError::bad_request(
-            "가격은 1천만원 이하만 설정할 수 있어요.",
-        ));
-    }
-    let purchasable = body
-        .get("purchasable")
-        .and_then(Value::as_bool)
-        .unwrap_or(price_krw > 0);
-    let rule = MarketPriceRule {
-        title_id: title_id.to_string(),
-        price_krw,
-        purchasable,
-    };
-    let mut guard = state
-        .inner
-        .write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    guard
-        .market_prices
-        .insert(title_id.to_string(), rule.clone());
-    Ok(no_store_json(200, &json!({ "ok": true, "rule": rule })))
-}
-
-fn cancel_order_and_reconcile_entitlement(
+pub(super) fn cancel_order_and_reconcile_entitlement(
     guard: &mut CommerceInner,
     order_id: &str,
     now_iso: &str,
 ) -> Option<CommerceOrderRecord> {
     let order = guard.orders.get_mut(order_id)?;
     order.status = "CANCELED".to_string();
+    order.canceled_at = Some(now_iso.to_string());
     order.updated_at = now_iso.to_string();
     let updated = order.clone();
+    let ent_key = updated
+        .product_id
+        .as_deref()
+        .unwrap_or(updated.title_id.as_str());
     let has_other_done = guard.orders.values().any(|o| {
         o.id != order_id
             && o.user_id == updated.user_id
-            && o.title_id == updated.title_id
             && o.status == "DONE"
+            && (o.title_id == updated.title_id
+                || o.product_id.as_deref().unwrap_or(o.title_id.as_str()) == ent_key)
     });
     if !has_other_done {
-        guard
-            .entitlements
-            .remove(&(updated.user_id.clone(), updated.title_id.clone()));
+        guard.entitlements.retain(|(owner, key), rec| {
+            !(owner == &updated.user_id
+                && (rec.order_id == order_id || key == &updated.title_id || key == ent_key))
+        });
     }
     Some(updated)
 }
 
-fn require_user(ctx: &RequestContext) -> Result<&str, ApiError> {
+pub(super) fn require_user(ctx: &RequestContext) -> Result<&str, ApiError> {
     ctx.auth_user
         .as_ref()
         .map(|p| p.user_id.as_str())
         .ok_or_else(|| ApiError::unauthorized(None, "로그인이 필요해요."))
 }
 
-fn require_admin(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<String, ApiError> {
-    let uid = require_user(ctx)?;
-    let user = storage
-        .find_user_by_id(uid)
-        .ok_or_else(|| ApiError::unauthorized(None, "다시 로그인해 주세요."))?;
-    if user.status != "active" {
-        return Err(ApiError::forbidden("정지되었거나 비활성화된 계정이에요."));
-    }
-    if user.role != "admin" {
-        return Err(ApiError::forbidden("관리자 권한이 필요해요."));
-    }
-    Ok(user.id)
-}
-
-fn parse_json_body(req: &HttpRequest) -> Result<Value, ApiError> {
+pub(super) fn parse_json_body(req: &HttpRequest) -> Result<Value, ApiError> {
     serde_json::from_slice(&req.body)
         .map_err(|_| ApiError::bad_request("요청 본문 JSON 형식이 올바르지 않아요."))
 }
 
-fn no_store_json(status: u16, value: &Value) -> HttpResponse {
+pub(super) fn no_store_json(status: u16, value: &Value) -> HttpResponse {
     let mut res = HttpResponse::json(status, value);
     res.set_header("Cache-Control", "no-store, max-age=0");
     res

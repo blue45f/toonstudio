@@ -11,3 +11,16 @@ export function focusTopStudioLayerRow(rows: ReadonlyMap<string, HTMLElement>): 
   }
   (top ?? document.querySelector<HTMLElement>('[data-studio-layer-quick-create="true"]'))?.focus();
 }
+
+/**
+ * 묶거나 지우면 초점이 있던 줄이나 단추가 사라지거나 꺼진다. 그때만 방금 묶은 줄로, 없으면 맨 윗줄로 초점을 옮긴다.
+ */
+export function keepStudioLayerRowFocus(rows: ReadonlyMap<string, HTMLElement>): void {
+  globalThis.requestAnimationFrame?.(() => {
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.matches(":disabled")) return;
+    const grouped = document.querySelector<HTMLElement>('[data-studio-layer-group-selection="all"] [role="treeitem"]');
+    if (grouped) grouped.focus();
+    else focusTopStudioLayerRow(rows);
+  });
+}

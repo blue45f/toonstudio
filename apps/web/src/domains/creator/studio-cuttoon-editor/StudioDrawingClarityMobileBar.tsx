@@ -34,7 +34,7 @@ export type StudioDrawingClarityMobileSession = Omit<StudioDrawingDocumentPopove
   "title" | "studioMenubarActivePageLabel" | "studioMainMenuGroups" | "setMobileSheet" | "setMenu" | "location" | "activePageIndex"
   | "mobileSheet" | "setHistoryPanelOpen" | "setExportMenuOpen" | "setTeamPanelOpen" | "setTutorialHubOpen" | "appSettings" | "saveSyncStore"
   | "mobileImmersive" | "mobileQuickActionsButton" | "workspaceControlSide">
-  & Partial<Pick<StudioCuttoonEditorViewSession, "studioLeftToolRailHandlers" | "zoom" | "effScale" | "zoomLocked" | "viewTransformSuppressed">>
+  & Partial<Pick<StudioCuttoonEditorViewSession, "advancedFillActive" | "studioLeftToolRailHandlers" | "zoom" | "effScale" | "zoomLocked" | "viewTransformSuppressed">>
   & Omit<StudioMobileOptionCommandSession, "studioOptionsBarsHandlers">
   & {
     readonly studioOptionsBarsHandlers?: StudioMobileOptionCommandSession["studioOptionsBarsHandlers"];
@@ -95,6 +95,7 @@ export function StudioDrawingClarityMobileBar({
   }, [s.studioMainMenuGroups, commandPresentation, optionBindings]);
   const searchReady = useSyncExternalStore(subscribeStudioCommandSearchHostReadiness, hasStudioCommandSearchHost, () => false);
   const [searchRequested, setSearchRequested] = useState(false);
+  const toggleFill = s.studioLeftToolRailHandlers?.toggleAdvancedFill;
   const openSearch = () => {
     s.setMobileSheet("props");
     setSearchRequested(true);
@@ -156,6 +157,7 @@ export function StudioDrawingClarityMobileBar({
         { id: "pages", label: bt("페이지 보기", "View pages"), run: () => s.setMobileSheet("pages") },
         { id: "layers", label: bt("레이어·속성 보기", "View layers and properties"), run: openInspector },
         { id: "history", label: bt("저장 기록", "Save history"), run: () => { s.setMobileSheet(null); s.setHistoryPanelOpen?.(true); } },
+        ...(toggleFill ? [{ id: "fill", label: s.advancedFillActive ? bt("채우기 끄기", "Turn off fill") : bt("채우기", "Fill"), run: () => { s.setMobileSheet(null); toggleFill(); } }] : []),
         { id: "cut", label: bt("컷 넣기·나누기", "Add and split cuts"), run: () => { s.setMobileSheet(null); preloadStudioCutToolPopoverBody(); s.setMenu("cut"); } },
         { id: "bubble", label: bt("말풍선·대사", "Speech bubbles and dialogue"), run: () => { s.setMobileSheet(null); s.setMenu("bubble"); } },
         { id: "assets", label: bt("소재 찾기", "Find assets"), run: () => { s.setMobileSheet(null); preloadStudioAssetToolPopoverBody(); s.setMenu("asset"); } },

@@ -217,7 +217,7 @@ export function SiteHeader({
               </span>
               <span id={`${menuId}-brand-description`} className="sr-only">{brandTagline}</span>
             </Link>
-            {/* 표시일 뿐이다. 안내는 전체 메뉴 → 내 공간의 '베타 안내'로 연다. */}
+            {/* 표시일 뿐이다. 안내는 전체 메뉴의 '베타 안내'로 연다. */}
             {isMobileNavigationViewport ? null : (
               <span data-site-brand-beta="true" className="site-header__beta">BETA</span>
             )}

@@ -13,6 +13,7 @@ import type { PlazaLanguageCode } from "../plaza-global-sourcing-bridge";
 import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
 import { normalizeSpeakerKey, resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
 import { usePlazaCopy } from "./plaza-copy";
+import { PLAZA_LANDMARK_ART_URLS } from "./plaza-room-art-catalog";
 import { usePlazaStore } from "./plaza-store";
 import type { PlazaActor, PlazaData, PlazaLiveness, PlazaPerson, PlazaPost, PlazaPrimaryId } from "./plaza-types";
 import { PlazaTalkComposer } from "./PlazaTalkComposer";
@@ -32,6 +33,12 @@ export interface PlazaTalkTabProps {
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
 const SMALL_BUTTON = `inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 text-sm ${FOCUS}`;
+const TALK_STARTER_PRESETS = [
+  { id: "ink", chipKey: "shout.chip1" as const, textKey: "shout.preset1" as const },
+  { id: "color", chipKey: "shout.chip2" as const, textKey: "shout.preset2" as const },
+  { id: "bg3d", chipKey: "shout.chip3" as const, textKey: "shout.preset3" as const },
+  { id: "ready", chipKey: "shout.chip4" as const, textKey: "shout.preset4" as const },
+] as const;
 
 function MessageRow({
   message,
@@ -120,6 +127,7 @@ export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEve
   const { pc, isKo } = usePlazaCopy();
   const exampleMode = usePlazaStore((state) => state.exampleMode);
   const requestWalkTo = usePlazaStore((state) => state.requestWalkTo);
+  const setTalkDraft = usePlazaStore((state) => state.setTalkDraft);
   const baseId = useId();
   const selectedPost = posts.find((post) => post.postId === selectedPostId);
   const postScopeOk = selectedPost !== undefined && selectedPost.provenance === "server" && selectedPost.sync === "synced";
@@ -218,7 +226,37 @@ export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEve
           </button>
         </p>
       ) : null}
-      {talk.status === "ready" && shellHealthy && talk.messages.length === 0 ? <p className="text-sm text-fg-2">{pc("talk.empty")}</p> : null}
+      {talk.status === "ready" && shellHealthy && talk.messages.length === 0 ? (
+        <div
+          data-testid="plaza-talk-empty-cafe"
+          className="flex flex-col gap-2.5 rounded-xl border border-line bg-canvas p-3 [word-break:keep-all]"
+        >
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="size-12 shrink-0 rounded-lg border border-line bg-card bg-cover bg-center [forced-colors:hidden]"
+              style={{ backgroundImage: `url('${PLAZA_LANDMARK_ART_URLS["campfire-coffee"]}')` }}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-fg">{pc("talk.empty")}</p>
+              <p className="mt-0.5 text-xs text-fg-2">{pc("shout.presetsLabel")}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {TALK_STARTER_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                data-testid={`plaza-talk-starter-${preset.id}`}
+                onClick={() => setTalkDraft({ text: pc(preset.textKey), targetId: null, targetProvenance: null })}
+                className={`inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-2.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-card hover:text-fg motion-reduce:transition-none ${FOCUS}`}
+              >
+                {pc(preset.chipKey)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {talk.messages.length > 0 ? (
         <ol aria-label={pc("tab.talk")} className="flex flex-col divide-y divide-line">
           {talk.messages.map((message) => (

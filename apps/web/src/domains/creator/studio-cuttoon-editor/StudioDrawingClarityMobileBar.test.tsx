@@ -446,6 +446,21 @@ describe("웹 모바일 기본 상단", () => {
     more("drawing"); fireEvent.click(screen.getByRole("button", { name: "컷 넣기·나누기" })); expect(value.setMenu).toHaveBeenLastCalledWith("cut");
     more("output"); fireEvent.click(screen.getByRole("button", { name: "원고 내보내기" })); expect(value.setExportMenuOpen).toHaveBeenCalledWith(true);
   });
+  it("채우기는 그림 단추로 바로 켜고, 켜진 동안에는 같은 자리에서 끈다", () => {
+    const toggleAdvancedFill = vi.fn();
+    const value = { ...session(), studioLeftToolRailHandlers: { toggleAdvancedFill } } as unknown as MobileFixture;
+    const view = show(value);
+    openMore();
+    const fill = screen.getByRole("button", { name: "채우기" });
+    expect(fill.dataset.studioDrawingShortcut).toBe("fill");
+    fireEvent.click(fill);
+    expect(toggleAdvancedFill).toHaveBeenCalledOnce();
+    expect(value.setMobileSheet).toHaveBeenLastCalledWith(null);
+    const active = { ...value, advancedFillActive: true } as unknown as MobileFixture;
+    view.rerender(<StudioDrawingClarityProvider session={active}><Surface value={active} /></StudioDrawingClarityProvider>);
+    openMore(); fireEvent.click(screen.getByRole("button", { name: "채우기 끄기" }));
+    expect(toggleAdvancedFill).toHaveBeenCalledTimes(2);
+  });
   it("첫 검색 탭을 실제 검색창이 준비될 때 한 번 전달하고 열린 인스펙터를 닫지 않는다", () => {
     const value = session(), received = vi.fn();
     const unsubscribe = subscribeStudioCommandSearchRequests(received);

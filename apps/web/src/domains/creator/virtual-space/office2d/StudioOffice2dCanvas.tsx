@@ -349,6 +349,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
       return {
         atmosphere: current.atmosphere,
         spaceTheme: current.spaceTheme,
+        environmentPreference: current.environmentPreference,
         decorations: current.decorations,
         placedFixtures: current.placedFixtures,
         tileEffects: current.tileEffects,

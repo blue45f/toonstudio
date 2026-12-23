@@ -234,8 +234,7 @@ export function StudioLayerNavigatorTree({
         const allChildrenSelected =
           target.itemIds.length > 0 && selectedChildCount === target.itemIds.length;
         const partiallySelected = selectedChildCount > 0 && !allChildrenSelected;
-        const isActiveDrawingTarget =
-          activeGroupId === node.group.id && node.group.locked !== true;
+        const isActiveDrawingTarget = activeGroupId === node.group.id;
         const drawStrokeCount = node.entries.filter((entry) => entry.item.type === "draw").length;
         const memberCountLabel = node.empty
           ? subStatusText("studio.subStatus.tree.emptyGroup", "비어 있음")
@@ -400,16 +399,16 @@ export function StudioLayerNavigatorTree({
                   <Minus size={12} strokeWidth={2.5} />
                 ) : null}
               </span>
-              {node.group.locked ? <Lock size={12} aria-hidden data-studio-layer-group-locked-mark="true" className="hidden shrink-0 text-accent @max-[20.25rem]/grouprow:block" /> : null}
+              {node.group.locked && !isActiveDrawingTarget ? <Lock size={12} aria-hidden data-studio-layer-group-locked-mark="true" className="hidden shrink-0 text-accent @max-[20.25rem]/grouprow:block" /> : null}
               {isActiveDrawingTarget ? (
-                // 폴더 자리를 펜이 대신해 이름 폭을 줄이지 않고, 좁은 행에서도 접히지 않는다.
+                // 폴더 자리를 펜이 대신해 이름 폭을 줄이지 않고, 좁은 행에서도 접히지 않는다. 잠겨서 못 그릴 때는 펜 대신 자물쇠를 보인다.
                 <span
-                  data-studio-layer-drawing-target-badge="true"
-                  title="그리기 대상"
-                  className="grid size-5 shrink-0 place-items-center rounded-md bg-accent text-on-accent"
+                  data-studio-layer-drawing-target-badge={node.group.locked ? "locked" : "true"}
+                  title={node.group.locked ? "잠긴 그리기 대상" : "그리기 대상"}
+                  className={cn("grid size-5 shrink-0 place-items-center rounded-md", node.group.locked ? "border border-accent text-accent" : "bg-accent text-on-accent")}
                 >
-                  <PenLine size={13} aria-hidden />
-                  <span className="sr-only">그리기 대상</span>
+                  {node.group.locked ? <Lock size={12} aria-hidden /> : <PenLine size={13} aria-hidden />}
+                  <span className="sr-only">{node.group.locked ? "잠긴 그리기 대상" : "그리기 대상"}</span>
                 </span>
               ) : (
                 <Folder size={14} className={cn("shrink-0 text-accent", (allChildrenSelected || partiallySelected) && "@max-[23rem]/grouprow:hidden")} aria-hidden />

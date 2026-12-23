@@ -53,7 +53,7 @@ import { StudioLayerQuickCreateBar } from "./StudioLayerQuickCreateBar";
 import { useCreatedStudioLayerReveal } from "./use-created-studio-layer-reveal";
 import { getStudioActiveDrawingGroupId, subscribeStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
 import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./studio-layer-reorder-edges";
-import { focusTopStudioLayerRow } from "./studio-layer-row-focus";
+import { focusTopStudioLayerRow, keepStudioLayerRowFocus } from "./studio-layer-row-focus";
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
@@ -727,7 +727,7 @@ export function StudioLayerNavigator({
       }
       onAction({
         type: event.shiftKey ? "ungroup-selection" : "group-selection",
-      });
+      }); keepStudioLayerRowFocus(rowRefs.current);
       return;
     }
     if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === "a") {
@@ -1242,7 +1242,7 @@ export function StudioLayerNavigator({
           </button>
           <button
             type="button"
-            onClick={() => onAction({ type: "create-group", seedIds: [...selectedIds] })}
+            onClick={() => { onAction({ type: "create-group", seedIds: [...selectedIds] }); keepStudioLayerRowFocus(rowRefs.current); }}
             disabled={createGroupUnavailableReason !== undefined}
             className={cn(compactControl, "min-w-11 shrink-0")}
             aria-label={`새 레이어 그룹${createGroupUnavailableReason ? `, 사용 불가: ${createGroupUnavailableReason}` : ""}`}
@@ -1678,7 +1678,7 @@ export function StudioLayerNavigator({
                   createGroupUnavailableReason !== undefined ||
                   batchSelectedIds.length === 0
                 }
-                onClick={() => onAction({ type: "create-group", seedIds: batchSelectedIds })}
+                onClick={() => { onAction({ type: "create-group", seedIds: batchSelectedIds }); keepStudioLayerRowFocus(rowRefs.current); }}
                 className={compactControl}
                 aria-label={`새 그룹으로 묶기${
                   createGroupUnavailableReason
@@ -1929,7 +1929,7 @@ export function StudioLayerNavigator({
               <button
                 type="button"
                 disabled={mutationDisabled}
-                onClick={() => handleDeleteWithTrash([activeItem.id])}
+                onClick={() => { handleDeleteWithTrash([activeItem.id]); keepStudioLayerRowFocus(rowRefs.current); }}
                 className={cn(compactControl, "col-span-2 text-bad")}
               >
                 <Trash2 size={13} /> 레이어 삭제
@@ -1989,7 +1989,7 @@ export function StudioLayerNavigator({
               <button
                 type="button"
                 disabled={mutationDisabled || groupingDisabled || filterActive}
-                onClick={() => onAction({ type: "ungroup", groupId: activeGroup.id })}
+                onClick={() => { onAction({ type: "ungroup", groupId: activeGroup.id }); keepStudioLayerRowFocus(rowRefs.current); }}
                 className={cn(compactControl, "col-span-2")}
                 title={groupingDisabled ? frozenStatus3Text("studio.frozenStatus3.layer.groupUnsupportedBare", "현재 작업면은 레이어 그룹을 지원하지 않아요") : filterActive ? frozenStatus3Text("studio.frozenStatus3.layer.ungroupTitleFilterFirst", "검색·필터를 지운 뒤 그룹을 해제할 수 있어요") : undefined}
               >

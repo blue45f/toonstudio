@@ -139,12 +139,17 @@ export function MarketDetailHead({
     { label: t("사양 CSV", "Spec CSV"), icon: Download, onSelect: onExport },
   ];
 
+  const backLabel = t("목록", "List");
+  const backAriaLabel = returnLabel.toLowerCase().includes(backLabel.toLowerCase())
+    ? returnLabel
+    : `${backLabel} · ${returnLabel}`;
+
   return (
     <header className="market-detail-head">
       <nav className="market-detail-head__bar" aria-label={t("마켓", "Market")}>
-        <Link href={returnTo} className="market-detail-head__back" aria-label={returnLabel} title={returnLabel}>
+        <Link href={returnTo} className="market-detail-head__back" aria-label={backAriaLabel} title={returnLabel}>
           <ArrowLeft size={20} aria-hidden="true" />
-          <span aria-hidden="true">{t("목록", "List")}</span>
+          <span aria-hidden="true">{backLabel}</span>
         </Link>
         {cartCount > 0 ? (
           <Link href="/market/cart" className="market-detail-head__cart">
@@ -172,18 +177,19 @@ export function MarketDetailHead({
         <Link
           {...{ href: termsHref, state: locationState }}
           className="market-detail-head__rights"
-          aria-label={t("이용 조건 확인", "Check usage terms")}
           title={record.license ? marketLicenseMeta(record.license).label : undefined}
         >
-          {marketRightsSummary(record).map((right) => {
+          {marketRightsSummary(record).map((right, index) => {
             const Icon = RIGHT_ICON[right.id];
             return (
               <span key={right.id} className="market-detail-head__right" data-clear={right.clear}>
+                {index > 0 ? " " : null}
                 <span className="market-detail-head__right-mark"><Icon size={20} aria-hidden="true" /></span>
                 <span>{t(right.ko, right.en)}</span>
               </span>
             );
           })}
+          <span className="sr-only">{t(" · 이용 조건 확인", " · Check usage terms")}</span>
         </Link>
         {requiresPurchase ? (
           <button

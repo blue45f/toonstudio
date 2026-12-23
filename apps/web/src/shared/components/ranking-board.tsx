@@ -338,7 +338,10 @@ export function RankingBoard({
     setPricing("all");
     setMinRating(0);
     setRisingOnly(false);
-    handlePlatformChange("all");
+    setPlatform("all");
+    setPeriod("weekly");
+    // 주소는 한 번에 고친다. 나눠 부르면 뒤의 것이 앞의 것을 되돌린다.
+    onQuerySync?.({ platform: "all", period: "weekly" });
     setClientFilters(EMPTY_TITLE_FILTERS);
   };
   const advancedFilterCount = clientFilterCount

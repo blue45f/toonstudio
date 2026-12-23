@@ -13,7 +13,8 @@ import Link from "@/shared/navigation/router-link";
 import { PlazaProgress } from "./PlazaProgress";
 import { usePlazaCopy } from "./plaza-copy";
 import { isSlotFull } from "./plaza-fit";
-import { iconForRole, zoneOfRole } from "./plaza-guild-icons";
+import { PLAZA_GUILD_ICONS, PLAZA_ZONE_PIGMENT, iconForRole, zoneOfRole } from "./plaza-guild-icons";
+import { PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import { usePlazaStore } from "./plaza-store";
 import type { PlazaActor, PlazaData, PlazaPerson, PlazaPost, PlazaPrimaryId, PlazaSelf, PlazaSlot, ProgressStep } from "./plaza-types";
 
@@ -70,7 +71,10 @@ function DetailSafeLink({
 
 export function PlazaPostDetail(props: PlazaPostDetailProps) {
   const { post } = props;
-  const { pc, roleLabel, krw } = usePlazaCopy();
+  const { pc, roleLabel, zoneLabel, krw } = usePlazaCopy();
+  const primaryZone = post.slots[0] ? zoneOfRole(post.slots[0].roleCode) : "production-ip";
+  const primaryRoomArt = PLAZA_ZONE_ROOM_ART[primaryZone];
+  const primaryPigment = PLAZA_ZONE_PIGMENT[primaryZone];
   const selectedSlotId = usePlazaStore((s) => (s.selectedPostId === post.postId ? s.selectedSlotId : null));
   const selectSlot = usePlazaStore((s) => s.selectSlot);
   const progressSlot = post.slots.find((slot) => showsProgress(post, slot, props.actor, props.assignedToMe));
@@ -87,6 +91,29 @@ export function PlazaPostDetail(props: PlazaPostDetailProps) {
         <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden="true" />
         {pc("posts.back")}
       </button>
+      <div
+        data-testid="plaza-detail-room-banner"
+        data-plaza-zone={primaryZone}
+        className="relative overflow-hidden rounded-xl border border-line bg-canvas"
+      >
+        <span
+          aria-hidden="true"
+          className="block h-16 w-full bg-card bg-cover bg-center [forced-colors:hidden]"
+          style={{ backgroundImage: `url('${primaryRoomArt.src}')` }}
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-1"
+          style={{ backgroundColor: primaryPigment }}
+        />
+        <div className="flex items-center gap-2 border-t border-line bg-panel px-2.5 py-2">
+          {createElement(PLAZA_GUILD_ICONS[primaryZone], { size: 14, strokeWidth: 1.6, "aria-hidden": true, className: "shrink-0 text-fg-2" })}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-fg">{zoneLabel(primaryZone)}</p>
+            <p className="truncate text-[11px] text-fg-2">{pc(primaryRoomArt.craftSummaryKey)}</p>
+          </div>
+        </div>
+      </div>
       <div className="flex flex-col gap-1">
         <p className="text-base font-medium text-fg" data-user-content>{post.title}</p>
         {post.studioName ? <p className="text-sm text-fg-2" data-user-content>{post.studioName}</p> : null}

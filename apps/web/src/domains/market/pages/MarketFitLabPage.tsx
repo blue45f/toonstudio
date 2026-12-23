@@ -614,10 +614,15 @@ export function MarketFitLabPage() {
                       <button
                         type="button"
                         aria-pressed={selected}
-                        aria-label={t(
-                          `${record.name} 장면에 올려보기`,
-                          `Preview ${record.name} on a scene`,
-                        )}
+                        aria-label={selected
+                          ? t(
+                            `${record.name} 장면에 올려보는 중`,
+                            `${record.name} on scene`,
+                          )
+                          : t(
+                            `${record.name} 장면에 올려보기`,
+                            `Preview ${record.name} on a scene`,
+                          )}
                         onClick={() => {
                           setPreviewId(record.id);
                           syncUrlParams({ slug: record.id });

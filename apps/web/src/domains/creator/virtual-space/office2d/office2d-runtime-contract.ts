@@ -11,7 +11,7 @@ export type Office2dRuntimeCallbacks = Pick<StudioVirtualSpacePhaserCanvasProps,
   | "onObjectStateChange" | "onTileEffectTrigger" | "onGuideTourChange">;
 
 export type Office2dStageProps = Pick<StudioVirtualSpacePhaserCanvasProps,
-  "atmosphere" | "spaceTheme" | "decorations" | "placedFixtures" | "tileEffects" | "waveActorIds" | "guideTourRequest">;
+  "atmosphere" | "spaceTheme" | "environmentPreference" | "decorations" | "placedFixtures" | "tileEffects" | "waveActorIds" | "guideTourRequest">;
 
 export interface Office2dRuntimeOptions {
   readonly manifest: StudioVirtualSpaceWorldManifest;

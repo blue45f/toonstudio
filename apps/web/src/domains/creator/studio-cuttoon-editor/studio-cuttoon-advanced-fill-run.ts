@@ -61,6 +61,8 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
     const referenceScope = studioFillBoundaryScope(advancedFillSettings.referenceScope, rasterTarget?.id ?? null);
     let vectorTarget = rasterTarget ? null : advancedFillVirtualTarget;
     if (!rasterTarget && !vectorTarget) return;
+    // 가상 채색 레이어는 그리기 대상에 들어간다. 그 레이어가 잠겼거나 숨겨져 있으면 경계 계산부터 하지 않는다.
+    if (vectorTarget && host.refuseBlockedFillTarget()) return;
     const targetFrame = vectorTarget?.frame ?? frame;
     const displayPoint = canvasPointToNormalized(pos.x, pos.y, targetFrame);
     if (displayPoint.x < 0 || displayPoint.x > 1 || displayPoint.y < 0 || displayPoint.y > 1) {
@@ -287,7 +289,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
       const diagnostics = result.diagnostics;
       const previewSummary = summarizeStudioAdvancedFillPreview(message, diagnostics, previousPreview);
       // 누적 미리보기는 요약 문구가 원본 문구를 대체하므로 제외 사유는 요약 뒤에 붙인다.
-      // 앞이 아니라 뒤인 것도 계약이다 — 패널이 "누적 미리보기" 접두사로 누적 여부를 읽는다.
+      // 앞이 아니라 뒤인 것도 계약이다 — 패널이 "누적 미리보기"(Combined preview) 접두사로 누적 여부를 읽는다.
       const previewMessage = withVectorExclusionNotice(previewSummary.message);
       setAdvancedFillPreview({
         targetId: rasterTarget?.id ?? vectorTarget!.id,
@@ -417,6 +419,8 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
     const referenceScope = studioFillBoundaryScope(advancedFillSettings.referenceScope, rasterTarget?.id ?? null);
     let vectorTarget = rasterTarget ? null : advancedFillVirtualTarget;
     if (!rasterTarget && !vectorTarget) return;
+    // 가상 채색 레이어는 그리기 대상에 들어간다. 그 레이어가 잠겼거나 숨겨져 있으면 경계 계산부터 하지 않는다.
+    if (vectorTarget && host.refuseBlockedFillTarget()) return;
     const targetFrame = vectorTarget?.frame ?? frame;
     const displayPath = path.map((pos) => canvasPointToNormalized(pos.x, pos.y, targetFrame));
     if (displayPath.some((point) => point.x < 0 || point.x > 1 || point.y < 0 || point.y > 1)) {

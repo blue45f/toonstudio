@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 
 pub use super::photo_reviews::handle_list_photo_reviews;
 use super::image_sanitizer::{parse_strict_multipart_file, validate_and_sanitize_image};
-use super::resources_catalog::find_public_visible_resource;
+use super::resources_catalog::resolve_public_visible_resource;
 use super::social_projection::assert_review_eligible;
 use super::types::{
     not_found_code, package_thread_id, service_unavailable_code, too_many_requests_code,
@@ -183,15 +183,9 @@ pub fn handle_create_intent(
     runtime.sweep_expired(now_ms);
 
     let val = run_ledger(state, ledger, false, |d| {
-        let pub_ids: Vec<&str> = d
-            .resources
-            .get(resource_id)
-            .map(|r| vec![r.publisher_id.as_str()])
-            .unwrap_or_default();
-        let profiles = state.domain_profiles(pub_ids, false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
-            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?
-            .clone();
+        let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
+            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
+        let res = res_ref.clone();
         assert_review_eligible(d, &res, &actor.id)?;
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
 
@@ -292,13 +286,7 @@ pub fn handle_upload_content(
     runtime.sweep_expired(now_ms);
 
     let _precheck = run_ledger(state, ledger, true, |d| {
-        let pub_ids: Vec<&str> = d
-            .resources
-            .get(resource_id)
-            .map(|r| vec![r.publisher_id.as_str()])
-            .unwrap_or_default();
-        let profiles = state.domain_profiles(pub_ids, false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
+        let (res, _) = resolve_public_visible_resource(state, d, resource_id)?
             .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
         assert_review_eligible(d, res, &actor.id)?;
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
@@ -341,15 +329,9 @@ pub fn handle_upload_content(
 
     let mut inserted_new_bytes = false;
     let result = run_ledger(state, ledger, false, |d| {
-        let pub_ids: Vec<&str> = d
-            .resources
-            .get(resource_id)
-            .map(|r| vec![r.publisher_id.as_str()])
-            .unwrap_or_default();
-        let profiles = state.domain_profiles(pub_ids, false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
-            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?
-            .clone();
+        let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
+            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
+        let res = res_ref.clone();
         assert_review_eligible(d, &res, &actor.id)?;
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
 
@@ -434,15 +416,9 @@ pub fn handle_delete_attachment(
     require_photos_enabled(runtime)?;
     let now_ms = unix_timestamp_ms();
     let val = run_ledger(state, ledger, false, |d| {
-        let pub_ids: Vec<&str> = d
-            .resources
-            .get(resource_id)
-            .map(|r| vec![r.publisher_id.as_str()])
-            .unwrap_or_default();
-        let profiles = state.domain_profiles(pub_ids, false)?;
-        let res = find_public_visible_resource(d, &profiles, resource_id)
-            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?
-            .clone();
+        let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
+            .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
+        let res = res_ref.clone();
         let tid = package_thread_id(&res.publisher_id, &res.package_id);
         let att = d
             .review_attachments
@@ -476,13 +452,7 @@ fn check_attachment_readable(
     viewer_id: Option<&str>,
     now_ms: u64,
 ) -> Result<(String, String), ApiError> {
-    let pub_ids: Vec<&str> = ledger
-        .resources
-        .get(resource_id)
-        .map(|r| vec![r.publisher_id.as_str()])
-        .unwrap_or_default();
-    let profiles = state.domain_profiles(pub_ids, false)?;
-    let res = find_public_visible_resource(ledger, &profiles, resource_id)
+    let (res, _) = resolve_public_visible_resource(state, ledger, resource_id)?
         .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
     let tid = package_thread_id(&res.publisher_id, &res.package_id);
     let att = ledger

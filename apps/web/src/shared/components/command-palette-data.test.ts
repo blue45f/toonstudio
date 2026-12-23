@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
+import { STUDIO_FEATURE_NODES } from "@/shared/architecture/studio-feature-graph";
+import { STUDIO_PIPELINE_HANDOFF_ACTIONS } from "@/shared/architecture/studio-production-pipeline-orchestrator";
+import { HANDOFF_EN, INTENT_EN, TRENDING_TAG_EN, localizePaletteCommands } from "./command-palette-copy-en";
 import { PALETTE_COMMANDS, PALETTE_PAGES, PALETTE_STUDIO_TOOLS, TRENDING_TAGS, palettePagesForLocale } from "./command-palette-data";
 import { matchesCommandSearch, rankPaletteStudioTools } from "./command-palette-search";
 import { SITE_NAVIGATION_ITEMS } from "./site-navigation";
@@ -10,7 +13,7 @@ import { searchSiteMenu } from "./site-menu-search";
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 
 vi.mock("@/shared/fx", () => ({
-  getAudioState: vi.fn(),
+  getAudioState: () => ({ sfxEnabled: true, bgmEnabled: false, muted: false }),
   setBgmEnabled: vi.fn(),
   setSfxEnabled: vi.fn(),
 }));
@@ -211,5 +214,24 @@ describe("4대 경쟁 앱 용어 → ToonStudio 기능 최상단 매칭 (AC-008)
       });
       expect(pushed.at(-1)).toBe(expectedHref);
     }
+  });
+
+  it("영어 화면의 명령·바로 실행·태그에는 한글이 없고, 한국어 이름으로도 찾는다", () => {
+    const hangul = /[가-힣]/u;
+    const showToast = vi.fn();
+    const english = localizePaletteCommands(PALETTE_COMMANDS, "en");
+    expect(localizePaletteCommands(PALETTE_COMMANDS, "ko")).toBe(PALETTE_COMMANDS);
+    english.forEach((command, index) => {
+      const source = PALETTE_COMMANDS[index]!;
+      expect(`${command.title} ${command.subtitle} ${command.description} ${command.getState?.().label ?? ""}`, command.id).not.toMatch(hangul);
+      expect(matchesCommandSearch(command.title, source.title, command.keywords, command.subtitle), command.id).toBe(true);
+    });
+    void english.find((command) => command.id === "cmd-clear-history")?.action({
+      router: { push: vi.fn() }, closePalette: vi.fn(), showToast, playSfx: vi.fn(), currentPath: "/",
+    });
+    expect(showToast).toHaveBeenCalledWith("Recent searches cleared.", { tone: "info" });
+    for (const tag of TRENDING_TAGS) expect(TRENDING_TAG_EN[tag.tag], tag.tag).toMatch(/^#[A-Z]/u);
+    for (const node of STUDIO_FEATURE_NODES) expect(JSON.stringify(INTENT_EN[node.id]), node.id).toMatch(/^\{[^가-힣]+$/u);
+    for (const handoff of STUDIO_PIPELINE_HANDOFF_ACTIONS) expect(HANDOFF_EN[handoff.id], handoff.id).toMatch(/^[A-Z][^가-힣]+$/u);
   });
 });
