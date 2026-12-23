@@ -38,7 +38,7 @@ function blendOver(data: Uint8Array, at: number, r: number, g: number, b: number
 }
 
 /** 새로 칠할 그림의 최대 화소 수(B4 600dpi가 들어간다). */
-const MAX_PAINTED_PIXELS = 1 << 26;
+export const MAX_CLIP_PAINTED_PIXELS = 1 << 26;
 /** 쉴지 확인하는 간격(줄). */
 const PACED_ROWS = 64;
 
@@ -48,7 +48,7 @@ const PACED_ROWS = 64;
  */
 export function hasClipPixels(layers: readonly ClipLayer[], layer: ClipLayer, { width, height }: ClipCanvas): boolean {
   if (PICTURE_KINDS.has(layer.kind)) return true;
-  return PAINTED_KINDS.has(layer.kind) && width * height <= MAX_PAINTED_PIXELS && [layer, ...clipEnclosingFolders(layers, layer)].every(({ transform }) => transform === null);
+  return PAINTED_KINDS.has(layer.kind) && width * height <= MAX_CLIP_PAINTED_PIXELS && [layer, ...clipEnclosingFolders(layers, layer)].every(({ transform }) => transform === null);
 }
 
 /** 가리는 모양에서 보이는 곳을 감싸는 캔버스의 칸. 가리는 것이 없으면 캔버스 전체이고, 보이는 곳이 없으면 null이다. */

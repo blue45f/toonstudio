@@ -226,6 +226,8 @@ export async function convertClipDocumentToStudioElements(
   };
   const vectorContext = (layer: ClipLayer): ClipVectorContext => ({
     scale,
+    canvas: document.canvas,
+    needsPicture: bakedOf(layer) !== null,
     offsetX: layer.placement.layerOffsetX,
     offsetY: layer.placement.layerOffsetY,
     brushStyles: document.brushStyles,
