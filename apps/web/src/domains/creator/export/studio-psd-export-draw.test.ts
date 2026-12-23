@@ -87,9 +87,11 @@ describe("PSD custom draw node capture", () => {
   }
 
   it("exports four visible custom-paint nodes as four distinct layers despite zero Konva bounds", async () => {
-    const strokes = ["dry-media", "pen-one", "pen-two", "pen-three"].map((id, index) =>
-      addDraw(id, 60 + index),
-    );
+    // 이름을 붙인 획은 한 장으로 합치지 않고 따로 옮긴다.
+    const strokes = ["dry-media", "pen-one", "pen-two", "pen-three"].map((id, index) => {
+      const draw = addDraw(id, 60 + index);
+      return { ...draw, element: { ...draw.element, name: id } };
+    });
     for (const { node } of strokes) {
       expect(node.getClientRect()).toEqual({ x: 0, y: 0, width: 0, height: 0 });
     }
@@ -257,7 +259,7 @@ describe("PSD custom draw node capture", () => {
     const second = addDraw("large-custom");
     const source = pixelCanvas(4096, 4096, 100);
     second.capture.mockReturnValue(source.canvas);
-    await expect(exportPagePsd(stage, [first.element, second.element], 4096, 4096, 1, {
+    await expect(exportPagePsd(stage, [{ ...first.element, name: "first" }, { ...second.element, name: "second" }], 4096, 4096, 1, {
       includeBackground: false,
     })).rejects.toThrow("layerPixelsOverBudget");
     expect(first.capture).toHaveBeenCalledTimes(1);
@@ -278,7 +280,7 @@ describe("PSD custom draw node capture", () => {
       draw.capture.mockReturnValue(source.canvas);
       return draw;
     });
-    const result = await exportPagePsd(stage, strokes.map(({ element }) => element), 720, 1080, 1, {
+    const result = await exportPagePsd(stage, strokes.map(({ element }) => ({ ...element, name: element.id })), 720, 1080, 1, {
       scale: 2, background: { color: "#ffffff" },
     });
     expect(result.layerCount).toBe(20);

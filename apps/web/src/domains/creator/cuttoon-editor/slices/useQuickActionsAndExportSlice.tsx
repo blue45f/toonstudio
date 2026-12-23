@@ -518,7 +518,7 @@ export function useQuickActionsAndExportSlice({
     return exportStudioPageToWillV1(snapshot);
   }
 
-  // 현재 페이지 → 요소별 레이어를 가진 PSD. exportPagePsd 는 숨김 요소를 스스로 거르지 않으므로
+  // 현재 페이지 → 레이어를 나눈 PSD. exportPagePsd 는 숨김 요소를 스스로 거르지 않으므로
   // (숨긴 요소는 렌더 시점에 Konva 노드 자체가 없어 캡처가 불가능 — 모듈 JSDoc 계약) 여기서
   // 숨긴 레이어·그룹과 숨긴 컷의 속을 미리 걸러 넘긴다.
   async function exportCurrentPageToPsd(): Promise<PsdExportResult> {

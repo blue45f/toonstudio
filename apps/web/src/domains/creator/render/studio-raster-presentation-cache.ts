@@ -59,8 +59,16 @@ function rasterCacheDepth(node: StudioNodeLike): number {
   return depth;
 }
 
-/** Rebuild children before parents; restore in the same order to avoid retaining scaled child pixels. */
-export function prepareStudioRasterCapture(stage: object, pixelRatio: number): () => void {
+const isInside = (node: StudioNodeLike, container: StudioNodeLike): boolean => {
+  for (let at: StudioNodeLike | null = node; at; at = at.getParent()) if (at === container) return true;
+  return false;
+};
+
+/**
+ * Rebuild children before parents; restore in the same order to avoid retaining scaled child pixels.
+ * `container`만 떼어 뜰 때는 그 안의 것만 다시 만든다.
+ */
+export function prepareStudioRasterCapture(stage: object, pixelRatio: number, container?: StudioNodeLike): () => void {
   const entries = rasterCapturePreparations.get(stage);
   if (!entries?.size) return () => undefined;
   if (!Number.isFinite(pixelRatio) || pixelRatio <= 0) throw new Error("출력 배율이 올바르지 않아요.");
@@ -73,7 +81,7 @@ export function prepareStudioRasterCapture(stage: object, pixelRatio: number): (
     if (failure) throw failure;
   };
   try {
-    const ordered = [...entries].filter(([node]) => node.isVisible())
+    const ordered = [...entries].filter(([node]) => node.isVisible() && (!container || isInside(node, container)))
       .sort(([left], [right]) => rasterCacheDepth(right) - rasterCacheDepth(left));
     for (const [, prepare] of ordered) restores.push(prepare(pixelRatio));
   } catch (error) {

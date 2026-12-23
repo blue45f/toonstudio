@@ -84,6 +84,17 @@ describe("stage-scoped output density", () => {
     prepareStudioRasterCapture(stage, 3)();
     expect(calls).toHaveLength(4);
   });
+  it("그룹 하나만 떼어 뜰 때는 그 안의 캐시만 다시 만든다", () => {
+    const stage = {}; const calls: string[] = [];
+    const add = (name: string, parent: Konva.Node | null) => {
+      const added = { ...node(parent), getStage: () => stage, isVisible: () => true } as unknown as Konva.Node;
+      registerStudioRasterCapturePreparation(added, () => { calls.push(name); return () => undefined; });
+      return added;
+    };
+    const page = add("보정", null); const sheet = add("폴더", page); add("폴더 안", sheet); add("폴더 밖", page);
+    prepareStudioRasterCapture(stage, 2, sheet)();
+    expect(calls).toEqual(["폴더 안", "폴더"]);
+  });
   it("rolls back prepared children before propagating a failed parent", () => {
     const stage = {}; const rollback = vi.fn();
     const parent = { ...node(), getStage: () => stage, isVisible: () => true } as unknown as Konva.Node;
