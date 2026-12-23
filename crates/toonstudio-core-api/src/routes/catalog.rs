@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! `catalog` 모듈 핸들러 (`/api/config`, `/api/titles`, `/api/search`, `/api/home`, `/api/explore`, `/api/tags`, `/api/authors`, `/api/random`, `/api/calendar`, `/api/insights`, `/api/ranking`).
 
 use serde_json::{json, Value};
@@ -70,16 +71,10 @@ pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpRe
             res.set_header("Cache-Control", "no-store");
             Ok(Some(res))
         }
-        (HttpMethod::Get, "/api/titles") => list_titles(req, file, catalog).map(Some),
+        (HttpMethod::Get | HttpMethod::Head, "/api/titles") => list_titles(req, file, catalog).map(Some),
         (HttpMethod::Get, p) if p.starts_with("/api/titles/") => {
-            if let Some(id) = p
-                .strip_prefix("/api/titles/")
-                .and_then(|s| s.strip_suffix("/reviews"))
-            {
-                if id.is_empty()
-                    || id.contains('/')
-                    || (pg_read.is_none() && !rust_db_authoritative)
-                {
+            if let Some(id) = p.strip_prefix("/api/titles/").and_then(|s| s.strip_suffix("/reviews")) {
+                if id.is_empty() || id.contains('/') || (pg_read.is_none() && !rust_db_authoritative) {
                     return Ok(None);
                 }
                 return get_title_reviews(id, viewer_id, pg_read).map(Some);
@@ -90,23 +85,23 @@ pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpRe
             }
             get_title_detail(req, id, viewer_id, file, catalog, episodes, pg_read).map(Some)
         }
-        (HttpMethod::Get, "/api/search") => search_get(req, file, catalog).map(Some),
+        (HttpMethod::Get | HttpMethod::Head, "/api/search") => search_get(req, file, catalog).map(Some),
         (HttpMethod::Post, "/api/search") => search_post(req, file, catalog).map(Some),
-        (HttpMethod::Get, "/api/home") => Ok(Some(get_home(req, file, catalog, pg_read))),
-        (HttpMethod::Get, "/api/explore") => Ok(Some(get_explore(req, file, catalog))),
-        (HttpMethod::Get, "/api/tags") => Ok(Some(get_tags(file, catalog))),
-        (HttpMethod::Get, "/api/authors") => Ok(Some(get_authors(file, catalog))),
-        (HttpMethod::Get, p) if p.starts_with("/api/authors/") => {
+        (HttpMethod::Get | HttpMethod::Head, "/api/home") => Ok(Some(get_home(req, file, catalog, pg_read))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/explore") => Ok(Some(get_explore(req, file, catalog))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/tags") => Ok(Some(get_tags(req, file, catalog))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/authors") => Ok(Some(get_authors(req, file, catalog))),
+        (HttpMethod::Get | HttpMethod::Head, p) if p.starts_with("/api/authors/") => {
             let raw = p.strip_prefix("/api/authors/").unwrap_or("");
             if raw.is_empty() {
                 return Ok(None);
             }
-            get_author_detail(raw, file, catalog).map(Some)
+            get_author_detail(req, raw, file, catalog).map(Some)
         }
         (HttpMethod::Get, "/api/random") => Ok(Some(get_random(req, file, catalog))),
-        (HttpMethod::Get, "/api/calendar") => Ok(Some(get_calendar(file, catalog))),
-        (HttpMethod::Get, "/api/insights") => Ok(Some(get_insights(file, catalog))),
-        (HttpMethod::Get, "/api/ranking") => Ok(Some(get_ranking(req, file, catalog))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/calendar") => Ok(Some(get_calendar(req, file, catalog))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/insights") => Ok(Some(get_insights(req, file, catalog))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/ranking") => Ok(Some(get_ranking(req, file, catalog))),
         _ => Ok(None),
     }
 }
@@ -176,7 +171,7 @@ fn list_titles(
         .map(str::to_string)
         .collect();
 
-    let body = catalog.snapshot_read(file, |snap| {
+    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
         let mut items: Vec<&CatalogTitle> = if !ids.is_empty() {
             let mut seen = BTreeSet::new();
             ids.iter()
@@ -208,19 +203,19 @@ fn list_titles(
         if !ids.is_empty() && items.len() > limit {
             items.truncate(limit);
         }
-        json!({
+        let body = json!({
             "items": items,
             "meta": {
-                "total": items.len(),
-                "query": q,
-                "ids": ids,
-                "sort": sort,
+                "total": items.len(), "query": q, "ids": ids, "sort": sort,
                 "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
                 "source": "server-catalog",
             }
-        })
+        });
+        (!snap.titles.is_empty(), body)
     });
-    Ok(no_store_res(&body))
+    let mut res = HttpResponse::json(200, &body);
+    apply_catalog_public_cache_headers(req, &mut res, has_titles);
+    Ok(res)
 }
 
 struct TitleDetailSnapshot {
@@ -499,7 +494,10 @@ fn search_get(
     catalog: &CatalogStore,
 ) -> Result<HttpResponse, ApiError> {
     let params = params_from_map(&|k| req.query_first(k).map(str::to_string))?;
-    Ok(execute_search(params, file, catalog))
+    let (has_titles, body) = execute_search(params, file, catalog);
+    let mut res = HttpResponse::json(200, &body);
+    apply_catalog_public_cache_headers(req, &mut res, has_titles);
+    Ok(res)
 }
 
 fn search_post(
@@ -521,15 +519,16 @@ fn search_post(
         ),
         _ => None,
     })?;
-    Ok(execute_search(params, file, catalog))
+    let (_, res_body) = execute_search(params, file, catalog);
+    Ok(no_store_res(&res_body))
 }
 
 fn execute_search(
     p: SearchFilterParams,
     file: Option<&str>,
     catalog: &CatalogStore,
-) -> HttpResponse {
-    let body = catalog.snapshot_read(file, |snap| {
+) -> (bool, Value) {
+    catalog.snapshot_read(file, |snap| {
         let matched = filter_catalog(snap, &p);
         let total = matched.len();
         let start = (p.page - 1).saturating_mul(p.page_size).min(total);
@@ -546,31 +545,26 @@ fn execute_search(
             .take(18)
             .map(|(t, _)| t.as_str())
             .collect();
-        json!({
+        let body = json!({
             "items": page_items,
             "total": total,
             "pagination": {
-                "page": p.page,
-                "pageSize": p.page_size,
-                "total": total,
-                "totalPages": total_pages,
-                "hasMore": has_more,
+                "page": p.page, "pageSize": p.page_size, "total": total,
+                "totalPages": total_pages, "hasMore": has_more,
                 "nextPage": if has_more { json!(p.page + 1) } else { Value::Null },
             },
             "typeCountScope": "all",
             "typeCount": { "all": total, "webtoon": webtoon_count, "webnovel": webnovel_count },
             "catalog": {
-                "source": snap.source,
-                "titleCount": snap.titles.len(),
-                "sourceVersion": snap.source_version,
+                "source": snap.source, "titleCount": snap.titles.len(), "sourceVersion": snap.source_version,
                 "platformCoverage": platform_coverage(&all_refs),
                 "filteredPlatformCoverage": platform_coverage(&matched),
             },
             "topTags": top_tags,
             "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-        })
-    });
-    no_store_res(&body)
+        });
+        (!snap.titles.is_empty(), body)
+    })
 }
 fn get_home(
     req: &HttpRequest,
@@ -767,7 +761,7 @@ fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) ->
             source: "server-catalog",
         };
         let mut response = HttpResponse::serializable_json(200, &body);
-        response.set_header("Cache-Control", "no-store, max-age=0");
+        apply_catalog_public_cache_headers(req, &mut response, !snap.titles.is_empty());
         response
     })
 }

@@ -45,11 +45,16 @@ pub fn handle_social(
         }
         (HttpMethod::Get, "/api/creator/series") => list_series(req, state).map(Some),
         (HttpMethod::Post, "/api/creator/series") => create_series(req, ctx, state).map(Some),
-        (HttpMethod::Get, "/api/creator/challenges") => Ok(Some(no_store_json(
-            200,
-            &json!({ "challenges": seeded_challenges() }),
-        ))),
-        (HttpMethod::Get, "/api/creator/users") => search_creator_directory(req, state).map(Some),
+        (HttpMethod::Get | HttpMethod::Head, "/api/creator/challenges") => {
+            Ok(Some(public_read_json(
+                req,
+                ctx,
+                &json!({ "challenges": seeded_challenges() }),
+            )))
+        }
+        (HttpMethod::Get | HttpMethod::Head, "/api/creator/users") => {
+            search_creator_directory(req, ctx, state).map(Some)
+        }
         (HttpMethod::Get, "/api/creator/feed/following") => {
             list_following_feed(ctx, state).map(Some)
         }
@@ -93,12 +98,15 @@ fn dispatch_tail_routes(
         };
     }
     if let Some(key) = path.strip_prefix("/api/creator/challenges/") {
-        if req.method == HttpMethod::Get && !key.is_empty() && !key.contains('/') {
+        if matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+            && !key.is_empty()
+            && !key.contains('/')
+        {
             let item = seeded_challenges()
                 .into_iter()
                 .find(|c| c["key"] == key)
                 .ok_or_else(|| ApiError::not_found("챌린지를 찾지 못했어요."))?;
-            return Ok(Some(no_store_json(200, &item)));
+            return Ok(Some(public_read_json(req, ctx, &item)));
         }
     }
     if let Some(rest) = path.strip_prefix("/api/creator/users/") {
@@ -509,8 +517,26 @@ fn get_series_stats(
     ))
 }
 
+fn public_read_json(req: &HttpRequest, ctx: &RequestContext, value: &Value) -> HttpResponse {
+    let mut res = HttpResponse::json(200, value);
+    if matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        && ctx.auth_user.is_none()
+        && !crate::routes::native_dispatch::has_sensitive_auth_headers(req)
+    {
+        res.set_header(
+            "Cache-Control",
+            "public, max-age=60, s-maxage=300, stale-while-revalidate=900, stale-if-error=86400",
+        );
+    } else {
+        res.set_header("Cache-Control", "private, no-store, max-age=0");
+    }
+    res.set_header("Vary", "Authorization, Cookie, X-User-Id");
+    res
+}
+
 fn search_creator_directory(
     req: &HttpRequest,
+    ctx: &RequestContext,
     state: &CreatorStudioState,
 ) -> Result<HttpResponse, ApiError> {
     let q = req
@@ -528,8 +554,9 @@ fn search_creator_directory(
             authors.insert(w.author_id.clone());
         }
     }
-    Ok(no_store_json(
-        200,
+    Ok(public_read_json(
+        req,
+        ctx,
         &json!({ "creators": authors.into_iter().map(|id| json!({ "id": id })).collect::<Vec<_>>() }),
     ))
 }

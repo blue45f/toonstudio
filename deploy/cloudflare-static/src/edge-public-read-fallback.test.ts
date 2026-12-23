@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  PUBLIC_READ_ROUTE_POLICIES,
   classifyApiLane,
   hasExplicitPublicSharedCacheOptIn,
   isEdgeCacheablePublicRead,
@@ -29,6 +30,9 @@ describe("edge-public-read-fallback", () => {
         "/api/legal/policies/privacy-policy",
         "/api/legal/policies/terms-of-service",
         "/api/legal/policies/ko/terms-of-service",
+        "/api/studio/ai/modes",
+        "/api/studio-ai/openai-assist/status",
+        "/api/studio/ai/free-quota-status",
         "/api/studio-ai/status",
         "/api/studio-music/status",
         "/api/research/status",
@@ -38,8 +42,24 @@ describe("edge-public-read-fallback", () => {
         "/api/commerce/config",
         "/api/community/boards",
         "/api/community/boards/",
+        "/api/community/posts",
+        "/api/community/cafes",
+        "/api/creator/challenges",
+        "/api/creator/challenges/weekly-1",
+        "/api/learning/youtube/search",
+        "/api/creator/marketplace/resources",
+        "/api/creator/marketplace/resources/550e8400-e29b-41d4-a716-446655440000",
+        "/api/creator/marketplace/resources/550E8400-E29B-41D4-A716-446655440000",
+        "/api/creator/marketplace/resources/identity/brush-pack-01",
+        "/api/creator/marketplace/resources/history/brush-pack-01",
         "/api/studio-ecosystem/rbac/roles",
         "/api/studio-ecosystem/rbac/roles/",
+        "/api/studio-ecosystem/cafes/posts",
+        "/api/studio-ecosystem/plaza/parties",
+        "/api/studio-ecosystem/plaza/trust-badges",
+        "/api/studio-ecosystem/plaza/messages",
+        "/api/studio-ecosystem/plaza/emotes",
+        "/api/education/lti/jwks",
       ];
 
       for (const pathname of allowedPaths) {
@@ -86,9 +106,28 @@ describe("edge-public-read-fallback", () => {
         "/api/fortune/calendar#section",
         "/api/catalog/ingest",
         "/api/ranking/personal",
-        "/api/community/posts",
+        "/api/community/posts/post-1",
+        "/api/community/cafes/cafe-1",
         "/api/community/boards/general",
         "/api/community/boards/../posts",
+        "/api/creator/challenges/weekly-1/entries",
+        "/api/creator/marketplace/resources/mine",
+        "/api/creator/marketplace/resources/mine/drafts",
+        "/api/creator/marketplace/resources/moderation",
+        "/api/creator/marketplace/resources/moderation/queue",
+        "/api/creator/marketplace/resources/res-1",
+        "/api/creator/marketplace/resources/550e8400-e29b-41d4-a716-446655440000/download",
+        "/api/creator/marketplace/resources/identity",
+        "/api/creator/marketplace/resources/identity/a/b",
+        "/api/creator/marketplace/resources/identity/..",
+        "/api/creator/marketplace/resources/history",
+        "/api/creator/marketplace/resources/history/a/b",
+        "/api/learning/youtube/search/extra",
+        "/api/studio-ecosystem/cafes/posts/post-1",
+        "/api/studio-ecosystem/plaza/messages/msg-1",
+        "/api/studio-ecosystem/plaza/emotes/emote-1",
+        "/api/studio/ai/modes/extra",
+        "/api/education/lti/jwks/extra",
         "/api/studio-ecosystem/rbac/assign",
         "/api/studio-ecosystem/rbac/roles/editor",
         "/api/studio-ecosystem/events/stream",
@@ -96,6 +135,71 @@ describe("edge-public-read-fallback", () => {
 
       for (const pathname of blockedPaths) {
         expect(isPublicReadPath(pathname), pathname).toBe(false);
+      }
+    });
+
+    it("blocks uppercase, percent-encoded, and malformed escape bypass vectors while preserving mixed-case public slugs", () => {
+      expect(isPublicReadPath("/api/titles/Webtoon-1")).toBe(true);
+      const validUrl = new URL(`${BASE}/api/titles/Webtoon-1`);
+      expect(
+        resolveStaticPublicReadSnapshotCandidates(new Request(validUrl), validUrl),
+      ).toEqual(["/data/api-read-model/titles/webtoon-1.json", "/data/titles/webtoon-1.json"]);
+
+      const bypassVectors = [
+        "/api/titles/Purchase",
+        "/api/titles/%70urchase",
+        "/api/titles/Entitlements",
+        "/api/catalog/Personal",
+        "/api/catalog/%70ersonal",
+        "/api/catalog/Bookmarks",
+        "/api/catalog/Admin",
+        "/api/ranking/Personal",
+        "/api/rankings/%70ersonal",
+        "/api/creator/marketplace/resources/MINE",
+        "/api/creator/marketplace/resources/%6dine",
+        "/api/titles/%ZZ",
+        "/api/titles/%E0%A4%A",
+        "/api/catalog/%252e%252e/admin",
+        "/api/titles/a%00b",
+        "/api/titles/a%5cb",
+        "/api/titles/a..b",
+      ];
+
+      for (const pathname of bypassVectors) {
+        expect(isPublicReadPath(pathname), `isPublicReadPath(${pathname})`).toBe(false);
+        const url = new URL(`${BASE}${pathname}`);
+        expect(
+          resolveStaticPublicReadSnapshotCandidates(new Request(url), url),
+          `resolveStaticPublicReadSnapshotCandidates(${pathname})`,
+        ).toEqual([]);
+      }
+    });
+
+    it("stays synchronized with every non-liveness PUBLIC_READ_ROUTE_POLICIES entry in edge-api-lane-router", () => {
+      const sampleForPolicy = (policy: { readonly matchType: string; readonly path: string }): string => {
+        if (policy.matchType === "exact") return policy.path;
+        if (policy.matchType === "prefix") return `${policy.path}/sample-item`;
+        if (policy.matchType === "single-segment") return `${policy.path}/sample-key`;
+        if (policy.path === "/api/ip-governance/titles/:slug/trust-seal") {
+          return "/api/ip-governance/titles/sample-title/trust-seal";
+        }
+        if (policy.path === "/api/creator/marketplace/resources/:uuid") {
+          return "/api/creator/marketplace/resources/550e8400-e29b-41d4-a716-446655440000";
+        }
+        if (policy.path === "/api/creator/marketplace/resources/identity/:id") {
+          return "/api/creator/marketplace/resources/identity/sample-id";
+        }
+        if (policy.path === "/api/creator/marketplace/resources/history/:id") {
+          return "/api/creator/marketplace/resources/history/sample-id";
+        }
+        throw new Error(`Unhandled public read route policy: ${policy.matchType} ${policy.path}`);
+      };
+
+      for (const policy of PUBLIC_READ_ROUTE_POLICIES) {
+        if (policy.routeKey === "health-live") continue;
+        const samplePath = sampleForPolicy(policy);
+        expect(isPublicReadPath(samplePath), `isPublicReadPath(${samplePath})`).toBe(true);
+        expect(classifyApiLane(new Request(`${BASE}${samplePath}`)).cacheable, samplePath).toBe(true);
       }
     });
   });

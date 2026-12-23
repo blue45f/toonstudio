@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! 지연 적재형 회차 데이터(`title-episodes.json`) 로더 및 공개 카탈로그 캐시 헤더 정책.
 
 use serde::{Deserialize, Serialize};
@@ -242,27 +243,7 @@ pub fn parse_episodes_json(bytes: &[u8]) -> Option<HashMap<String, TitleEpisodeE
     }
     Some(out)
 }
-fn has_credential_headers(req: &HttpRequest) -> bool {
-    req.headers.iter().any(|(k, v)| {
-        if v.trim().is_empty() {
-            return false;
-        }
-        matches!(
-            k.as_str(),
-            "cookie"
-                | "authorization"
-                | "proxy-authorization"
-                | "x-user-id"
-                | "x-session-token"
-                | "x-api-key"
-                | "range"
-        ) || k.starts_with("x-session-")
-            || k.starts_with("x-auth-")
-            || k.starts_with("x-user-")
-            || k.starts_with("x-admin-")
-            || k.starts_with("x-csrf-")
-    })
-}
+const CATALOG_PUBLIC_VARY: &str = "Accept-Encoding, Authorization, Cookie, X-User-Id";
 
 pub fn apply_catalog_public_cache_headers(
     req: &HttpRequest,
@@ -293,9 +274,12 @@ pub fn apply_catalog_public_cache_headers_with_env(
             .unwrap_or(30)
             .clamp(0, 300)
     };
-    if has_credential_headers(req) || !has_catalog_titles || ttl == 0 {
+    if crate::routes::native_dispatch::has_sensitive_auth_headers(req)
+        || !has_catalog_titles
+        || ttl == 0
+    {
         res.set_header("Cache-Control", "private, no-store, max-age=0");
-        res.set_header("Vary", "Cookie, Authorization, X-User-Id");
+        res.set_header("Vary", CATALOG_PUBLIC_VARY);
         return;
     }
     let s_max = (ttl * 4).min(300);
@@ -305,7 +289,7 @@ pub fn apply_catalog_public_cache_headers_with_env(
             "public, max-age={ttl}, s-maxage={s_max}, stale-while-revalidate=600, stale-if-error=86400"
         ),
     );
-    res.set_header("Vary", "Accept-Encoding");
+    res.set_header("Vary", CATALOG_PUBLIC_VARY);
 }
 #[cfg(test)]
 mod tests {
@@ -362,22 +346,37 @@ mod tests {
             &|_| None,
         );
         assert!(anon_res.headers.iter().any(|(k, v)| k == "Cache-Control" && v == "public, max-age=30, s-maxage=120, stale-while-revalidate=600, stale-if-error=86400"));
-        assert!(anon_res
-            .headers
-            .iter()
-            .any(|(k, v)| k == "Vary" && v == "Accept-Encoding"));
+        assert!(anon_res.headers.iter().any(|(k, v)| {
+            k == "Vary" && v == "Accept-Encoding, Authorization, Cookie, X-User-Id"
+        }));
 
-        let mut cred_res = HttpResponse::json(200, &json!({}));
-        apply_catalog_public_cache_headers_with_env(
-            &make_req(vec![("cookie".into(), "sid=abc".into())]),
-            &mut cred_res,
-            true,
-            &|_| None,
-        );
-        assert!(cred_res
-            .headers
-            .iter()
-            .any(|(k, v)| k == "Cache-Control" && v == "private, no-store, max-age=0"));
+        for (hk, hv) in [
+            ("cookie", "sid=abc"),
+            ("Authorization", "Bearer tok"),
+            ("CF-Access-Jwt-Assertion", "jwt"),
+            ("X-Id-Token", "idtok"),
+        ] {
+            let mut cred_res = HttpResponse::json(200, &json!({}));
+            apply_catalog_public_cache_headers_with_env(
+                &make_req(vec![(hk.into(), hv.into())]),
+                &mut cred_res,
+                true,
+                &|_| None,
+            );
+            assert!(
+                cred_res
+                    .headers
+                    .iter()
+                    .any(|(k, v)| k == "Cache-Control" && v == "private, no-store, max-age=0"),
+                "expected private no-store for {hk}"
+            );
+            assert!(
+                cred_res.headers.iter().any(|(k, v)| {
+                    k == "Vary" && v == "Accept-Encoding, Authorization, Cookie, X-User-Id"
+                }),
+                "expected full Vary header for {hk}"
+            );
+        }
     }
 
     #[test]

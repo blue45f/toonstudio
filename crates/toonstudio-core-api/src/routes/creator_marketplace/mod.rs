@@ -74,7 +74,6 @@ pub use types::{
 
 const CANONICAL_ROOT: &str = "/api/creator/marketplace";
 const ALIAS_ROOT: &str = "/api/creator-marketplace";
-const CACHE_NO_STORE: &str = "no-store, max-age=0";
 const CACHE_PRIVATE_NO_STORE: &str = "private, no-store, max-age=0";
 
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
@@ -521,7 +520,7 @@ pub(in crate::routes) fn handle(
     match (&req.method, low.as_slice()) {
         // ── Group A & F: /resources ──
         (HttpMethod::Get | HttpMethod::Head, ["resources"]) => {
-            resources_catalog::handle_list_public(state, ledger, req).map(Some)
+            resources_catalog::handle_list_public(state, ledger, req, ctx).map(Some)
         }
         (HttpMethod::Post, ["resources"]) => {
             publish_and_moderation::handle_publish(state, ledger, req, ctx).map(Some)
@@ -548,15 +547,15 @@ pub(in crate::routes) fn handle(
         }
         (HttpMethod::Get | HttpMethod::Head, ["resources", "identity", _]) => {
             let id = require_uuid_param(orig[2], "id")?;
-            resources_catalog::handle_get_identity(state, ledger, &id).map(Some)
+            resources_catalog::handle_get_identity(state, ledger, req, ctx, &id).map(Some)
         }
         (HttpMethod::Get | HttpMethod::Head, ["resources", "history", _]) => {
             let id = require_uuid_param(orig[2], "id")?;
-            resources_catalog::handle_public_history(state, ledger, req, &id).map(Some)
+            resources_catalog::handle_public_history(state, ledger, req, ctx, &id).map(Some)
         }
         (HttpMethod::Get | HttpMethod::Head, ["resources", _]) => {
             let id = require_uuid_param(orig[1], "id")?;
-            resources_catalog::handle_get_by_id(state, ledger, &id).map(Some)
+            resources_catalog::handle_get_by_id(state, ledger, req, ctx, &id).map(Some)
         }
         (HttpMethod::Delete, ["resources", _]) => {
             let id = require_uuid_param(orig[1], "id")?;
@@ -681,12 +680,6 @@ pub(in crate::routes) fn handle(
 
         _ => Ok(None),
     }
-}
-
-pub(crate) fn no_store_json(status: u16, value: &Value) -> HttpResponse {
-    let mut res = HttpResponse::json(status, value);
-    res.set_header("Cache-Control", CACHE_NO_STORE);
-    res
 }
 
 pub(crate) fn private_no_store_json(status: u16, value: &Value) -> HttpResponse {

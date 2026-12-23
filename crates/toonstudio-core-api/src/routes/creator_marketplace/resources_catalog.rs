@@ -341,13 +341,16 @@ pub fn handle_list_public(
     state: &CoreState,
     ledger: &Mutex<CreatorMarketplaceLedger>,
     req: &HttpRequest,
+    ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let query = parse_list_query(req)?;
     let val = run_ledger(state, ledger, true, |d| {
         let (_, page) = query_public_records(state, d, &query, None, None)?;
         Ok(page)
     })?;
-    if !crate::routes::native_dispatch::has_sensitive_auth_headers(req) {
+    if ctx.auth_user.is_none()
+        && !crate::routes::native_dispatch::has_sensitive_auth_headers(req)
+    {
         let mut res = HttpResponse::json(200, &val);
         res.set_header(
             "Cache-Control",
@@ -356,7 +359,9 @@ pub fn handle_list_public(
         res.set_header("Vary", "Authorization, Cookie, X-User-Id");
         return Ok(res);
     }
-    Ok(private_no_store_json(200, &val))
+    let mut res = private_no_store_json(200, &val);
+    res.set_header("Vary", "Authorization, Cookie, X-User-Id");
+    Ok(res)
 }
 
 pub fn handle_list_mine(
@@ -468,4 +473,54 @@ pub fn handle_list_owned_heads(
         }))
     })?;
     Ok(private_no_store_json(200, &val))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::http_types::HttpMethod;
+    use crate::routes::creator_marketplace::tests::{
+        anon_ctx, header_val, make_req, setup_env, user_ctx,
+    };
+
+    #[test]
+    fn l1_public_catalog_list_requires_no_auth_user_and_no_sensitive_headers() {
+        let (state, ledger, _rt) = setup_env();
+        let req_plain = make_req(HttpMethod::Get, "/api/creator/marketplace/resources", vec![], None);
+
+        let anon_res = handle_list_public(&state, &ledger, &req_plain, &anon_ctx()).unwrap();
+        assert!(header_val(&anon_res, "Cache-Control")
+            .unwrap_or("")
+            .starts_with("public,"));
+        assert_eq!(
+            header_val(&anon_res, "Vary"),
+            Some("Authorization, Cookie, X-User-Id")
+        );
+
+        // Authenticated ctx.auth_user with NO auth headers must never be publicly cached.
+        let authed_ctx_res = handle_list_public(
+            &state,
+            &ledger,
+            &req_plain,
+            &user_ctx("11111111-1111-4111-8111-111111111111"),
+        )
+        .unwrap();
+        assert_eq!(
+            header_val(&authed_ctx_res, "Cache-Control"),
+            Some("private, no-store, max-age=0")
+        );
+
+        // Anonymous ctx with sensitive auth header must never be publicly cached.
+        let req_hdr = make_req(
+            HttpMethod::Get,
+            "/api/creator/marketplace/resources",
+            vec![("Authorization", "Bearer tok")],
+            None,
+        );
+        let hdr_res = handle_list_public(&state, &ledger, &req_hdr, &anon_ctx()).unwrap();
+        assert_eq!(
+            header_val(&hdr_res, "Cache-Control"),
+            Some("private, no-store, max-age=0")
+        );
+    }
 }

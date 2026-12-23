@@ -87,7 +87,14 @@ const SENSITIVE_CORE_PREFIXES = Object.freeze([
   "/api/personal-cloud",
   "/api/membership/operations",
   "/api/studio-realtime",
+  "/api/creator/marketplace/resources/mine",
+  "/api/creator/marketplace/resources/moderation",
 ]);
+
+const MINE_QUERY_BYPASS_PATHS = Object.freeze(new Set([
+  "/api/community/posts",
+  "/api/community/cafes",
+]));
 
 const AI_ASSIST_PREFIXES = Object.freeze([
   "/api/studio-ai",
@@ -141,7 +148,8 @@ export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("discovery", "exact", "/api/cover", 3600, 604800, 86400, 604800),
   routePolicy("search", "exact", "/api/search", 30, 900, 180, 3600),
   routePolicy("creator-users", "exact", "/api/creator/users", 30, 300, 120, 3600),
-  routePolicy("creator-challenges", "exact", "/api/creator/challenges", 60, 600, 300, 86400),
+  routePolicy("creator-challenges", "single-segment", "/api/creator/challenges", 60, 600, 300, 86400),
+  routePolicy("learning-youtube-search", "exact", "/api/learning/youtube/search", 300, 1800, 600, 86400),
   routePolicy("integration-developer-manifest", "exact", "/api/integrations/developer-manifest", 300, 600, 300, 86400),
   routePolicy("ip-governance-trust-seal", "pattern", "/api/ip-governance/titles/:slug/trust-seal", 60, 600, 300, 86400),
   routePolicy("membership-catalog", "exact", "/api/membership/catalog", 300, 3600, 1800, 604800),
@@ -159,10 +167,18 @@ export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("studio-music-status", "exact", "/api/studio-music/status", 15, 120, 30, 3600),
   routePolicy("research-status", "exact", "/api/research/status", 15, 120, 30, 3600),
   routePolicy("community-boards", "exact", "/api/community/boards", 120, 1800, 600, 86400),
+  routePolicy("community-posts", "exact", "/api/community/posts", 30, 300, 120, 86400),
+  routePolicy("community-cafes", "exact", "/api/community/cafes", 30, 300, 120, 86400),
   routePolicy("studio-ecosystem-rbac-roles", "exact", "/api/studio-ecosystem/rbac/roles", 300, 3600, 1800, 86400),
   routePolicy("creator-marketplace-resources", "exact", "/api/creator/marketplace/resources", 30, 600, 180, 86400),
+  routePolicy("creator-marketplace-resource-detail", "pattern", "/api/creator/marketplace/resources/:uuid", 30, 600, 180, 86400),
+  routePolicy("creator-marketplace-resource-identity", "pattern", "/api/creator/marketplace/resources/identity/:id", 30, 600, 180, 86400),
+  routePolicy("creator-marketplace-resource-history", "pattern", "/api/creator/marketplace/resources/history/:id", 30, 600, 180, 86400),
+  routePolicy("studio-ecosystem-cafes-posts", "exact", "/api/studio-ecosystem/cafes/posts", 15, 180, 60, 86400),
   routePolicy("studio-ecosystem-plaza-parties", "exact", "/api/studio-ecosystem/plaza/parties", 15, 300, 60, 3600),
   routePolicy("studio-ecosystem-plaza-trust-badges", "exact", "/api/studio-ecosystem/plaza/trust-badges", 15, 300, 60, 3600),
+  routePolicy("studio-ecosystem-plaza-messages", "exact", "/api/studio-ecosystem/plaza/messages", 15, 180, 60, 86400),
+  routePolicy("studio-ecosystem-plaza-emotes", "exact", "/api/studio-ecosystem/plaza/emotes", 15, 180, 60, 86400),
   routePolicy("education-lti-jwks", "exact", "/api/education/lti/jwks", 300, 3600, 3600, 86400),
 ]);
 
@@ -179,6 +195,21 @@ const PREFIX_PUBLIC_READ_POLICIES = Object.freeze(
 const SINGLE_SEGMENT_PUBLIC_READ_POLICIES = Object.freeze(
   PUBLIC_READ_ROUTE_POLICIES.filter((policy) => policy.matchType === "single-segment"),
 );
+
+const MARKETPLACE_RESOURCE_UUID_PATTERN =
+  /^\/api\/creator\/marketplace\/resources\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+
+function hasSingleNonEmptySegmentAfter(pathname, prefix) {
+  if (
+    pathname.length <= prefix.length + 1
+    || pathname.charCodeAt(prefix.length) !== 47
+    || !pathname.startsWith(prefix)
+  ) {
+    return false;
+  }
+  const rest = pathname.slice(prefix.length + 1);
+  return rest.length > 0 && rest !== "." && rest !== ".." && !rest.includes("/");
+}
 
 const PATTERN_PUBLIC_READ_MATCHERS = new Map([
   [
@@ -197,6 +228,20 @@ const PATTERN_PUBLIC_READ_MATCHERS = new Map([
         && parts[5] === "trust-seal"
       );
     },
+  ],
+  [
+    "/api/creator/marketplace/resources/:uuid",
+    (pathname) => MARKETPLACE_RESOURCE_UUID_PATTERN.test(pathname),
+  ],
+  [
+    "/api/creator/marketplace/resources/identity/:id",
+    (pathname) =>
+      hasSingleNonEmptySegmentAfter(pathname, "/api/creator/marketplace/resources/identity"),
+  ],
+  [
+    "/api/creator/marketplace/resources/history/:id",
+    (pathname) =>
+      hasSingleNonEmptySegmentAfter(pathname, "/api/creator/marketplace/resources/history"),
   ],
 ]);
 
@@ -231,6 +276,39 @@ function normalizePathname(pathname) {
   let end = pathname.length;
   while (end > 1 && pathname.charCodeAt(end - 1) === 47) end -= 1;
   return end === pathname.length ? pathname : pathname.slice(0, end);
+}
+
+/**
+ * 경로 분류·제외·정책 매칭 전에 원시 pathname을 정규화한다.
+ * - 원시 인코딩 우회(`%2e`/`%2f`/`%5c`/`%00`), 역슬래시, 중복 슬래시, 제어문자를 먼저 차단한다.
+ * - 비정상 퍼센트 이스케이프(`URIError`) 또는 디코딩 결과의 `..`·`\`·`\0`·`//`·제어문자·`.` 세그먼트·`?`·`#`는
+ *   `null`(fail-closed)로 거부한다.
+ * - 모든 대소문자·퍼센트 인코딩 우회를 막기 위해 소문자 정규화 경로를 반환한다.
+ */
+function canonicalizeApiPathname(rawPathname) {
+  const normalized = normalizePathname(rawPathname);
+  if (hasSuspiciousPathSyntax(normalized)) return null;
+
+  let decoded;
+  try {
+    decoded = decodeURIComponent(normalized);
+  } catch {
+    return null;
+  }
+
+  const canonical = normalizePathname(decoded);
+  if (
+    hasSuspiciousPathSyntax(canonical)
+    || canonical.includes("..")
+    || canonical.includes("?")
+    || canonical.includes("#")
+  ) {
+    return null;
+  }
+  for (const segment of canonical.split("/")) {
+    if (segment === "." || segment === "..") return null;
+  }
+  return canonical.toLowerCase();
 }
 
 /** 템플릿 문자열 재할당(`${prefix}/`) 없이 O(1) 문자 경계 검사로 경로 하위 여부를 판별한다. */
@@ -272,6 +350,17 @@ function matchPublicReadPolicy(pathname) {
     if (pathWithin(pathname, policy.path)) return policy;
   }
   return null;
+}
+
+function hasTruthyMineQueryParam(searchParams) {
+  for (const [key, rawValue] of searchParams.entries()) {
+    if (key.toLowerCase() !== "mine") continue;
+    const normalized = rawValue.trim().toLowerCase();
+    if (normalized !== "" && normalized !== "0" && normalized !== "false") {
+      return true;
+    }
+  }
+  return false;
 }
 
 function isWebSocketUpgrade(request) {
@@ -377,9 +466,9 @@ export function classifyApiLane(request) {
   }
 
   const method = String(request.method ?? "").toUpperCase();
-  const pathname = normalizePathname(parsedUrl.pathname);
+  const pathname = canonicalizeApiPathname(parsedUrl.pathname);
 
-  if (hasSuspiciousPathSyntax(pathname)) {
+  if (pathname === null) {
     return coreBypassDescriptor("core-stateful", "suspicious-path-syntax");
   }
 
@@ -405,8 +494,10 @@ export function classifyApiLane(request) {
     const hasCredentials = hasAuthOrSessionHeaders(request);
     const wsUpgrade = isWebSocketUpgrade(request);
     const hasRange = request.headers.has("range");
+    const hasPersonalQuery =
+      MINE_QUERY_BYPASS_PATHS.has(pathname) && hasTruthyMineQueryParam(parsedUrl.searchParams);
 
-    if (safeMethod && !hasCredentials && !wsUpgrade && !hasRange) {
+    if (safeMethod && !hasCredentials && !wsUpgrade && !hasRange && !hasPersonalQuery) {
       return PRECOMPUTED_PUBLIC_DESCRIPTORS.get(publicPolicy);
     }
 
@@ -416,7 +507,9 @@ export function classifyApiLane(request) {
         ? "auth-header-present"
         : wsUpgrade
           ? "websocket-upgrade"
-          : "range-request";
+          : hasRange
+            ? "range-request"
+            : "personal-query-param";
     return coreBypassDescriptor(publicPolicy.routeKey, bypassReason);
   }
 
@@ -557,6 +650,7 @@ function hasSuspiciousPathSyntax(normalizedPathname) {
   return (
     SUSPICIOUS_ENCODED_PATH_PATTERN.test(normalizedPathname)
     || normalizedPathname.includes("\\")
+    || normalizedPathname.includes("\0")
     || normalizedPathname.includes("//")
     || containsControlChar(normalizedPathname)
   );
@@ -574,8 +668,9 @@ export function buildEdgeSingleflightKey(request) {
   }
   const method = String(request.method ?? "GET").toUpperCase();
   const canonicalUrl = buildCanonicalEdgeCacheKey(request);
+  const canonicalPathname = canonicalizeApiPathname(new URL(canonicalUrl).pathname);
   const acceptHeader =
-    classification.routeKey === "discovery" && new URL(canonicalUrl).pathname === "/api/cover"
+    classification.routeKey === "discovery" && canonicalPathname === "/api/cover"
       ? `|accept=${String(request.headers.get("accept") ?? "*/*").toLowerCase().trim()}`
       : "";
   return {

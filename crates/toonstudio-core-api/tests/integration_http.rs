@@ -247,10 +247,12 @@ fn catalog_endpoints_over_http() {
         &[],
     );
     assert_eq!(response.status, 200);
-    assert_eq!(
-        response.header("Cache-Control"),
-        Some("no-store, max-age=0")
-    );
+    let explore_cc = response.header("Cache-Control").unwrap_or("");
+    assert!(explore_cc.contains("public") && explore_cc.contains("s-maxage=120"), "{explore_cc}");
+    for (k, v) in [("Authorization", "Bearer t"), ("Cookie", "ts_session=d")] {
+        let cred = client.send("GET", "/api/explore?genre=%EB%A1%9C%EB%A7%A8%EC%8A%A4", &[(k, v)], &[]);
+        assert_eq!((cred.status, cred.header("Cache-Control")), (200, Some("private, no-store, max-age=0")));
+    }
     assert_eq!(
         response.header("Content-Type"),
         Some("application/json; charset=utf-8")
