@@ -18,7 +18,7 @@ CC0 원문: <https://creativecommons.org/publicdomain/zero/1.0/>
 ## ToonStudio 오리지널 스토리 소품 팩 v2
 
 아래 6개 GLB는 외부 모델·텍스처를 사용하지 않고 ToonStudio이 Blender 5.2와
-`scripts/blender/generate_story_props_pack_v2.py`로 직접 만든 절차형 3D 에셋입니다.
+`scripts/blender/generate_story_props_pack.py`로 직접 만든 절차형 3D 에셋입니다.
 기존 다섯 파일은 동일한 URL을 유지한 채 단일 프리미티브 초안을 다중 부품·PBR 재질·
 베벨 디테일을 갖춘 v2 모델로 교체했습니다. 전동 휠체어는 별도의 재사용 가능 소품입니다.
 모든 파일은 미터 단위이며 재질과 바이너리를 GLB 안에 포함해 외부 URI가 없습니다.

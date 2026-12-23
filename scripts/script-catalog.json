@@ -291,6 +291,12 @@
       "category": "typecheck-build-bundle",
       "status": "active",
       "purpose": "스크립트 전용 공용 TypeScript 선언(.d.ts)"
+    },
+    {
+      "path": "scripts/webtoon_environments/",
+      "category": "studio-3d-blender",
+      "status": "active",
+      "purpose": "웹툰 장소 3D 배경의 마감 재질 색과 기초 도형, 장소별 Blender 생성 모듈"
     }
   ]
 }

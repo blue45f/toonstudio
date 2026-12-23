@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { studioToolHint, studioToolHintFromLabel } from "../studio-tool-hints";
 
 function readStudioSource(fileName: string): string {
-  const relativePath = fileName === "StudioDrawOptionsBar.tsx" ? `./brush/${fileName}` : `./${fileName}`;
+  const relativePath = fileName === "StudioDrawOptionsBar.tsx" ? `../brush/${fileName}` : `../${fileName}`;
   return readFileSync(new URL(relativePath, import.meta.url), "utf8");
 }
 
