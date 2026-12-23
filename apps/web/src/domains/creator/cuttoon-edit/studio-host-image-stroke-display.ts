@@ -15,7 +15,7 @@ import type Konva from "konva";
 
 /** 이만큼 획이 없으면 펼쳐 둔 그림을 놓아준다. 다음 획은 다시 펼친 뒤에 보인다. */
 const IDLE_MS = 60_000;
-/** 계산이 답하지 않으면 이만큼 기다렸다가, 저장하면서 처음부터 그린다. 뒤에 줄 선 획이 막히지 않게 한다. */
+/** 계산의 답이 이만큼 끊기면, 저장하면서 처음부터 그린다. 뒤에 줄 선 획이 막히지 않게 한다. */
 const ANSWER_LIMIT_MS = 15_000;
 /** 획을 시작하고 이만큼은 보이기를 기다린다. 그 사이 지나간 자리를 따로 그리면 획마다 번쩍인다. */
 const SOON_MS = 150;
@@ -78,6 +78,8 @@ interface ShownImage<Surface> {
   painter: { readonly node: Konva.Image; readonly at: StudioImagePatchPainter } | null;
   /** 긋고 있거나 저장을 기다리는 획의 수. */
   strokes: number;
+  /** 계산한 조각이 마지막으로 온 때. */
+  heardAt: number;
   retired: boolean;
 }
 
@@ -94,9 +96,17 @@ function isImageNode(node: Konva.Node | null | undefined): node is Konva.Image {
   return node?.getClassName() === "Image";
 }
 
-function answerInTime(result: Promise<RetouchLiveResult>): Promise<RetouchLiveResult> {
+/** 답이 끊기면 failed. 큰 그림의 긴 획은 오래 걸리므로, 조각이 이어서 오는 동안에는 기다린다. */
+function answerInTime(result: Promise<RetouchLiveResult>, heardAt: () => number): Promise<RetouchLiveResult> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve({ status: "failed" }), ANSWER_LIMIT_MS);
+    const askedAt = performance.now();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const wait = (): void => {
+      const left = ANSWER_LIMIT_MS - (performance.now() - Math.max(askedAt, heardAt()));
+      if (left <= 0) resolve({ status: "failed" });
+      else timer = setTimeout(wait, left);
+    };
+    wait();
     void result.then((answer) => { clearTimeout(timer); resolve(answer); });
   });
 }
@@ -177,7 +187,7 @@ export function createStudioImageStrokeDisplay<Settings, Tool, Input, Surface ex
     const flipX = target.flipped ?? false;
     const flipY = target.flippedY ?? false;
     const image: ShownImage<Surface> = {
-      elementId: target.id, src: target.src, flipX, flipY, size: { width: 0, height: 0 }, painter: null, strokes: 0, retired: false,
+      elementId: target.id, src: target.src, flipX, flipY, size: { width: 0, height: 0 }, painter: null, strokes: 0, heardAt: 0, retired: false,
       surface: openSurface({
         flipX, flipY,
         async load() {
@@ -186,6 +196,7 @@ export function createStudioImageStrokeDisplay<Settings, Tool, Input, Surface ex
           return picture;
         },
         onPatch(patch) {
+          image.heardAt = performance.now();
           painterFor(image)?.paint(patch);
           if (active?.image !== image || active.visible || patch.undone) return;
           active.visible = true;
@@ -243,7 +254,7 @@ export function createStudioImageStrokeDisplay<Settings, Tool, Input, Surface ex
       const { image, stroke, tool } = active;
       active = null;
       touch();
-      const result = answerInTime(stroke.finish(points));
+      const result = answerInTime(stroke.finish(points), () => image.heardAt);
       let ended = false;
       return {
         tool,
