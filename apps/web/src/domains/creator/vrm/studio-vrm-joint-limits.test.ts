@@ -144,6 +144,31 @@ describe("VRM joint limits", () => {
       .toBeGreaterThan(limit.hardMin);
   });
 
+
+  it("끌기 전에 이미 저항 구간에 들어가 있던 쪽만 끝 한계까지 막힘없이 움직인다", () => {
+    const degrees = (value: number) => value * Math.PI / 180;
+    // 허벅지는 -110°부터 저항하고 -140°에서 멈춘다. 반대쪽은 65°부터 저항한다.
+    const thigh = (requested: number, from: number, dragging: boolean) => (
+      dampStudioVrmJointRotation("leftUpperLeg", [degrees(requested), 0, 0], undefined, { from: [degrees(from), 0, 0], dragging })[0] / degrees(1)
+    );
+    expect(thigh(-135, -123, true)).toBeCloseTo(-135, 6);
+    expect(thigh(-160, -123, true)).toBeCloseTo(-140, 6);
+    expect(thigh(80, -123, true)).toBeCloseTo(thigh(80, -123, false), 6);
+    expect(thigh(-135, -100, true)).toBeCloseTo(thigh(-135, -100, false), 6);
+    expect(thigh(-135, -100, true)).toBeGreaterThan(-125);
+    // 같은 목표를 되풀이해 푸는 고정점은 제자리에 머문다.
+    expect(thigh(-135, -123, false)).toBeCloseTo(-123, 6);
+    // 움직이는 범위가 좁은 체형도 같다.
+    const senior = dampStudioVrmJointRotationForProfile("leftUpperLeg", [degrees(-135), 0, 0], "senior", { from: [degrees(-123), 0, 0], dragging: true });
+    expect(senior![0]).toBeCloseTo(degrees(-135), 6);
+
+    const knee = (requested: number, from: number, dragging: boolean) => (
+      dampStudioVrmJointFold("foot", degrees(requested), degrees(from), undefined, 1, dragging) / degrees(1)
+    );
+    expect([knee(150, 135, true), knee(170, 135, true), knee(150, 135, false)].map(Math.round)).toEqual([150, 155, 141]);
+    expect(knee(150, 100, true)).toBeCloseTo(knee(150, 100, false), 6);
+  });
+
   it("produces mirrored soft damping and finite safe outputs for malformed parameters", () => {
     const leftInput = [0.4, 0.2, -2.5] as const;
     const rightInput = [leftInput[0], -leftInput[1], -leftInput[2]] as const;

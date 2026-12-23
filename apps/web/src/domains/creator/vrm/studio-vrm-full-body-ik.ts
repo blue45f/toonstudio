@@ -82,6 +82,8 @@ export interface StudioVrmFullBodyIkRequest {
   readonly footPlant?: StudioVrmFullBodyIkFootPlant;
   /** Other enabled locked pins solved from the same immutable baseline as the primary drag. */
   readonly lockedTargets?: readonly StudioVrmFullBodyIkLockedTarget[];
+  /** 지금 자세가 손·발을 끌기 시작한 자세인지. 함께 푸는 고정한 손·발에도 같이 쓴다. */
+  readonly dragging?: boolean;
   readonly iterations?: number;
   readonly tolerance?: number;
 }
@@ -655,6 +657,7 @@ export function solveStudioVrmFullBodyIk(
         jointProfile: profile,
         fullBodyIk: false,
         footPlant: false,
+        dragging: request.dragging,
       });
       if (!solved) return null;
       const chain = STUDIO_VRM_USER_IK_CHAINS[constraint.effector];

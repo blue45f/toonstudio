@@ -31,6 +31,11 @@ export interface StudioVrmJointFacing {
 export interface StudioVrmJointLimitContext extends StudioVrmJointFacing {
   /** 고치기 전 회전. 이미 이 각도에 서 있던 관절은 한계 밖이라도 여기까지는 되돌려 당기지 않는다. */
   readonly from?: StudioVrmJointRotation;
+  /**
+   * `from`이 손·발을 끌기 시작한 자세인지. 깊이 앉은 자세처럼 이미 저항 구간에 들어가 있던 쪽은 끝 한계까지 막힘없이
+   * 움직인다. 고정점처럼 같은 목표를 되풀이해 푸는 곳에서는 켜지 않는다. 풀 때마다 그 자리에서 다시 시작해 조금씩 밀린다.
+   */
+  readonly dragging?: boolean;
 }
 
 type JointLimitTable = Readonly<Partial<Record<VRMHumanBoneName, StudioVrmJointLimit>>>;
@@ -220,11 +225,20 @@ export function keepReachedStudioVrmJointAngle(limited: number, requested: numbe
     : Math.min(limited, Math.max(requested, from));
 }
 
+/** 이미 저항 구간에 들어가 있던 쪽의 저항을 없앤다. 끝 한계는 그대로다. */
+function withoutReachedResistance(limit: StudioVrmJointAxisLimit, from: number): StudioVrmJointAxisLimit {
+  return {
+    ...limit,
+    softMin: from < limit.softMin ? limit.hardMin : limit.softMin,
+    softMax: from > limit.softMax ? limit.hardMax : limit.softMax,
+  };
+}
+
 /** 축마다 한계를 거는 방법(`limitAxis`)만 다른 회전 제한들이 함께 쓴다. */
 export function limitStudioVrmJointRotation(
   rotation: unknown,
   limit: StudioVrmJointLimit,
-  from: StudioVrmJointRotation | undefined,
+  { from, dragging }: Pick<StudioVrmJointLimitContext, "from" | "dragging">,
   limitAxis: (value: number, limit: StudioVrmJointAxisLimit) => number,
   readAxis: StudioVrmJointAxisReading = readContinuedAxis,
 ): StudioVrmJointRotation {
@@ -234,7 +248,8 @@ export function limitStudioVrmJointRotation(
     const value = values[index];
     const outside = value < limit[axis].hardMin || value > limit[axis].hardMax;
     const requested = start && outside ? readAxis(value, limit[axis], start[index]) : value;
-    return keepReachedStudioVrmJointAngle(limitAxis(requested, limit[axis]), requested, start?.[index]);
+    const resisting = start && dragging ? withoutReachedResistance(limit[axis], start[index]) : limit[axis];
+    return keepReachedStudioVrmJointAngle(limitAxis(requested, resisting), requested, start?.[index]);
   };
   return [limited("x", 0), limited("y", 1), limited("z", 2)];
 }
@@ -245,7 +260,7 @@ export function clampStudioVrmJointRotation(
   rotation: unknown,
   { from, ...facing }: StudioVrmJointLimitContext = {},
 ): StudioVrmJointRotation {
-  return limitStudioVrmJointRotation(rotation, getStudioVrmJointLimit(boneName, facing), from, clampAxis);
+  return limitStudioVrmJointRotation(rotation, getStudioVrmJointLimit(boneName, facing), { from }, clampAxis);
 }
 
 function canonicalizeStrength(value: unknown): number {
@@ -311,12 +326,12 @@ export function dampStudioVrmJointRotation(
   boneName: unknown,
   rotation: unknown,
   strength: unknown = STUDIO_VRM_DEFAULT_SOFT_LIMIT_STRENGTH,
-  { from, ...facing }: StudioVrmJointLimitContext = {},
+  { from, dragging, ...facing }: StudioVrmJointLimitContext = {},
 ): StudioVrmJointRotation {
   return limitStudioVrmJointRotation(
     rotation,
     getStudioVrmJointLimit(boneName, facing),
-    from,
+    { from, dragging },
     (value, limit) => dampAxis(value, limit, strength),
     readNearestStudioVrmJointAxis,
   );
@@ -330,7 +345,8 @@ const FOLD_LIMITS = Object.freeze({
 
 /**
  * 손·발을 끌 때 팔꿈치·무릎을 접는 각도에 한계를 건다. 접히는 축은 위팔·허벅지가 비틀린 만큼 돌기 때문에
- * 축별 한계로 자르면 손·발이 목표에서 벗어난다. `from`은 끌기 전에 접혀 있던 각도다.
+ * 축별 한계로 자르면 손·발이 목표에서 벗어난다. `from`은 끌기 전에 접혀 있던 각도이고, `dragging`은
+ * {@link StudioVrmJointLimitContext}와 같다.
  */
 export function dampStudioVrmJointFold(
   kind: keyof typeof FOLD_LIMITS,
@@ -338,8 +354,10 @@ export function dampStudioVrmJointFold(
   from: number,
   strength: unknown = STUDIO_VRM_DEFAULT_SOFT_LIMIT_STRENGTH,
   softRangeScale = 1,
+  dragging = false,
 ): number {
   const { soft, hard } = FOLD_LIMITS[kind];
   const limit = { hardMin: 0, softMin: 0, softMax: soft * softRangeScale, hardMax: hard };
-  return keepReachedStudioVrmJointAngle(dampAxis(fold, limit, strength), fold, from);
+  const resisting = dragging ? withoutReachedResistance(limit, from) : limit;
+  return keepReachedStudioVrmJointAngle(dampAxis(fold, resisting, strength), fold, from);
 }
