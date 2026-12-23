@@ -9,16 +9,21 @@ import { MATERIAL_KINDS, MATERIAL_PROVIDERS } from "../material-atlas/model";
 import { prefersReducedMotion } from "./material-search-ux";
 import "./material-discovery.css";
 
+const KIND_MARK: Record<MaterialAsset["kind"], string> = { texture: "▧", model: "◇", hdri: "◐" };
+
 /**
  * 트렌딩 소재 캐러셀. 히어로 영역에 배치하는 시각적 하이라이트.
  * HorizontalScrollRail로 일반 마우스 휠 전환, 클릭-드래그 팬, 44×44px 스텝 버튼,
  * 모바일 터치 관성 스크롤을 함께 지원한다.
+ * 제공처 사진은 검색 결과와 똑같이 사용자가 미리보기를 켠 뒤에만 요청한다.
  */
 export function MaterialTrendingCarousel({
   assets,
+  previews,
   onSelect,
 }: {
   assets: readonly MaterialAsset[];
+  previews: boolean;
   onSelect: (asset: MaterialAsset) => void;
 }) {
   const controllerRef = useRef<HorizontalScrollController | null>(null);
@@ -89,7 +94,7 @@ export function MaterialTrendingCarousel({
               <span className="md-trending-rank" aria-hidden="true">
                 {index + 1}
               </span>
-              {assetItem.thumbnailUrl ? (
+              {previews && assetItem.thumbnailUrl ? (
                 <img
                   src={assetItem.thumbnailUrl}
                   alt=""
@@ -101,7 +106,7 @@ export function MaterialTrendingCarousel({
                 />
               ) : (
                 <span className="grid aspect-[4/3] place-items-center text-3xl" aria-hidden="true">
-                  ▧
+                  {KIND_MARK[assetItem.kind]}
                 </span>
               )}
               <span className="md-trending-label">

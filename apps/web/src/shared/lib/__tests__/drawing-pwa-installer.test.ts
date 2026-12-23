@@ -55,7 +55,7 @@ it("오프라인 실패 메시지를 보존하고 설치 취소 후 새 요청�
   const second = offer("accepted");
   expect(help.hidden).toBe(true);
   button.click();
-  await vi.waitFor(() => expect(button.textContent).toBe("작품 보관함 열기"));
+  await vi.waitFor(() => expect(button.textContent).toBe("캔버스 열기"));
   expect(second).toHaveBeenCalledOnce();
   expect(warning.hidden).toBe(false);
   window.dispatchEvent(new window.Event("appinstalled"));
