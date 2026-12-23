@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { captureStudioInkInputContractV2 } from "@/shared/lib/studio-ink-input-contract";
 import { studioCatalogStroke, studioStraightPoints } from "../__fixtures__/studio-catalog-stroke.test-support";
-import { encodeStudioBrushGrayTile } from "../brush/studio-brush-grain-tile";
+import { encodeStudioBrushGrainPicture } from "../brush/studio-brush-grain-tile-fit";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioCrdtStrokeToDrawElement } from "../live/studio-crdt-page-bridge";
 
@@ -76,7 +76,9 @@ describe("editable Smart Shape document workflow", () => {
   };
   it("짧게 그어도 원본을 함께 저장할 수 없는 브러시면, 획이 길어서가 아니라 설정이 커서라고 알린다", async () => {
     expect(studioSmartShapeEditReason(await penStroke(80))).toBeNull();
-    const textured = await penStroke(80, { tile: encodeStudioBrushGrayTile(96, new Uint8Array(96 * 96).fill(120)) });
+    const textured = await penStroke(80, {
+      tile: encodeStudioBrushGrainPicture(96, 96, Uint8Array.from({ length: 96 * 96 }, (_, index) => Math.imul(index + 1, 2_654_435_761) >>> 24)),
+    });
     expect(studioSmartShapeEditReason(textured)).toMatch(/^이 브러시는 설정이 커서 .*촉이나 질감 그림을 뺀/);
     expect(commitStudioSmartShapeEdit(textured, "line", [0, 0, 1, 1])).toBeNull();
     expect(studioSmartShapeEditReason(await penStroke(12_000))).toContain("더 짧은 스트로크");

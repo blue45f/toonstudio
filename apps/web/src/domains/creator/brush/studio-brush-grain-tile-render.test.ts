@@ -13,7 +13,8 @@ import { studioCrdtStrokeToDrawElement, studioDrawElementToCrdtStroke } from "..
 import { attachedRenderer } from "../live/studio-live-dynamic-brush-overlay.fixture";
 import { calculateStudioCrc32 } from "../studio-crc32";
 
-import { encodeStudioBrushGrayTile, type StudioBrushGrainTile } from "./studio-brush-grain-tile";
+import { encodeStudioBrushGrainPicture } from "./studio-brush-grain-tile-fit";
+import type { StudioBrushGrainTile } from "./studio-brush-grain-tile";
 import { resetStudioBrushR8GrainRegistry, studioBrushR8GrainRegistryStats } from "./studio-brush-r8-grain-runtime";
 import { clearStudioBrushTextureStampCache, rasterizeStudioBrushTextureMaskRgba } from "./studio-brush-textured-stamp";
 
@@ -101,8 +102,8 @@ describe.each(BRUSHES)("질감을 고른 %s", (brush) => {
 
 describe("질감을 고른 브러시의 공동 작업", () => {
   it("파일 참조 없이 건너가고, 받은 쪽이 같은 자국을 그린다", async () => {
-    const gray = encodeStudioBrushGrayTile(96, Uint8Array.from({ length: 96 * 96 }, (_, index) => (index * 37) % 256));
-    for (const tile of [WEAVE, gray]) {
+    const picture = encodeStudioBrushGrainPicture(96, 96, Uint8Array.from({ length: 96 * 96 }, (_, index) => (index * 37) % 256));
+    for (const tile of [WEAVE, picture]) {
       const element = await stroke("chalk", 12, { tile });
       const author = new StudioCrdtDocument();
       author.addStroke(studioDrawElementToCrdtStroke("page", element));

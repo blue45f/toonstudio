@@ -8,6 +8,7 @@ import { studioBrushDynamicsPresetSettings, type NormalizedStudioBrushDynamicsSe
 import { updateStudioBrushDynamicsGrain } from "./studio-brush-dynamics-editor";
 import { StudioBrushGrainImageError, readStudioBrushGrainImage, type StudioBrushGrainImage } from "./studio-brush-grain-image-tile";
 import { STUDIO_BRUSH_GRAIN_SOURCES } from "./studio-brush-grain-source-catalog";
+import { encodeStudioBrushGrainPicture } from "./studio-brush-grain-tile-fit";
 import { bakeStudioBrushPatternTileBytes, bakeStudioPaperMediaTileBytes } from "./studio-brush-grain-tile-fields";
 import { StudioBrushGrainSourcePicker } from "./StudioBrushGrainSourcePicker";
 
@@ -214,7 +215,7 @@ describe("내 그림으로 질감 만들기", () => {
     const { finish } = chooseFile();
     expect(screen.getByRole("button", { name: "질감 만드는 중…" }).getAttribute("aria-busy")).toBe("true");
     await finish(stripes);
-    expect(grainNow()).toMatchObject({ tile: { kind: "gray4", size: 96 } });
+    expect(grainNow()).toMatchObject({ tile: { kind: "picture", width: 192, height: 192 } });
     expect(grainNow()).not.toHaveProperty("source");
     // 꺼져 있던 질감도 켜져야 고른 그림이 보인다.
     expect(grainNow()!.amount).toBeGreaterThan(0);
@@ -230,7 +231,7 @@ describe("내 그림으로 질감 만들기", () => {
     expect(grainNow()?.amount).toBe(0.5);
     fireEvent.click(screen.getByRole("button", { name: "진하기 70%" }));
     fireEvent.change(screen.getByRole("slider", { name: "그림에서 쓸 넓이" }), { target: { value: "0.5" } });
-    expect(grainNow()).toMatchObject({ amount: 0.7, tile: { kind: "gray4" } });
+    expect(grainNow()).toMatchObject({ amount: 0.7, tile: { kind: "picture" } });
     pick("절차적 노이즈");
     expect(grainNow()).toEqual(brushWith({ amount: 0.18 }).grain);
   });
@@ -240,7 +241,7 @@ describe("내 그림으로 질감 만들기", () => {
     await chooseFile().finish(stripes);
     const whole = grainNow()?.tile;
     fireEvent.change(screen.getByRole("slider", { name: "그림에서 쓸 넓이" }), { target: { value: "0.5" } });
-    expect(grainNow()?.tile).toMatchObject({ kind: "gray4", size: 96 });
+    expect(grainNow()?.tile).toMatchObject({ kind: "picture", width: 96, height: 96 });
     expect(grainNow()?.tile).not.toEqual(whole);
     expect(read).toHaveBeenCalledTimes(1);
   });
@@ -298,7 +299,7 @@ describe("내 그림으로 질감 만들기", () => {
     const { finish } = chooseFile();
     fireEvent.click(screen.getByRole("button", { name: "대비 바꾸기" }));
     await finish(stripes);
-    expect(grainNow()).toMatchObject({ contrast: 0.9, tile: { kind: "gray4" } });
+    expect(grainNow()).toMatchObject({ contrast: 0.9, tile: { kind: "picture" } });
   });
 
   it("읽는 동안 다른 질감을 고르면 늦게 온 그림으로 바꾸지 않는다", async () => {
@@ -341,7 +342,7 @@ describe("내 그림으로 질감 만들기", () => {
   });
 
   it("저장해 둔 브러시의 그림도 눌려 보이고, 원본이 없으면 쓸 넓이는 묻지 않는다", () => {
-    setup({ tile: { kind: "gray4", size: 16, data: btoa("\u0000\u00ff".repeat(64)) } });
+    setup({ tile: encodeStudioBrushGrainPicture(16, 16, Uint8Array.from({ length: 256 }, (_, index) => (index % 2 ? 255 : 0))) });
     expect(checked()).toEqual(["내 그림"]);
     expect(screen.getByRole("img", { name: "이어 붙인 질감 미리보기" })).toBeTruthy();
     expect(screen.queryByRole("slider", { name: "그림에서 쓸 넓이" })).toBeNull();

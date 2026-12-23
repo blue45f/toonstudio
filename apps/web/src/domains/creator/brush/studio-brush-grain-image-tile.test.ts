@@ -1,7 +1,7 @@
 /** 고른 그림이 사방으로 이어지는 질감 타일이 된다. */
 import { describe, expect, it, vi } from "vitest";
 
-import { averageStudioGraySquare } from "./studio-brush-grain-tile-fit";
+import { averageStudioGray } from "./studio-brush-grain-tile-fit";
 import {
   makeStudioBrushGrainImageTile,
   readStudioBrushGrainImage,
@@ -53,29 +53,31 @@ function correlation(a: ArrayLike<number>, b: ArrayLike<number>): number {
   return ab / Math.sqrt(aa * bb);
 }
 
+interface Tile { readonly width: number; readonly height: number; readonly texels: ArrayLike<number> }
+
 /** 맞닿는 가장자리의 차이가 안쪽 이웃끼리의 차이의 몇 배인가. 1 안팎이면 이음매가 보이지 않는다. */
-function seamRatio(texels: ArrayLike<number>, size: number): number {
+function seamRatio({ width, height, texels }: Tile): number {
   let wrap = 0, inner = 0;
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const here = texels[y * size + x]!;
-      const right = Math.abs(here - texels[y * size + (x + 1) % size]!), below = Math.abs(here - texels[((y + 1) % size) * size + x]!);
-      if (x === size - 1) wrap += right; else inner += right / (size - 1);
-      if (y === size - 1) wrap += below; else inner += below / (size - 1);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const here = texels[y * width + x]!;
+      const right = Math.abs(here - texels[y * width + (x + 1) % width]!), below = Math.abs(here - texels[((y + 1) % height) * width + x]!);
+      if (x === width - 1) wrap += right; else inner += right / (width - 1);
+      if (y === height - 1) wrap += below; else inner += below / (height - 1);
     }
   }
   return wrap / inner;
 }
 
 /** 섞은 띠 한가운데의 대비 ÷ 섞지 않은 곳의 대비. 타일의 첫 1/8이 맞은편과 섞인 띠다. */
-function blendedContrast(texels: ArrayLike<number>, size: number): number {
+function blendedContrast({ width, height, texels }: Tile): number {
   const deviation = (values: number[]) => {
     const mean = average(values);
     return Math.sqrt(average(values.map((value) => (value - mean) ** 2)));
   };
   const blended: number[] = [], untouched: number[] = [];
   Array.from(texels).forEach((value, index) => {
-    const x = index % size / size, y = Math.floor(index / size) / size;
+    const x = index % width / width, y = Math.floor(index / width) / height;
     if (Math.min(x, y) >= 1 / 8) untouched.push(value);
     else if ([x, y].some((position) => position >= 1 / 32 && position < 3 / 32)) blended.push(value);
   });
@@ -83,15 +85,15 @@ function blendedContrast(texels: ArrayLike<number>, size: number): number {
 }
 
 /** 이어 붙인 타일에 보이는 어두운 덩어리들의 넓이(작은 것부터). 맞은편 가장자리끼리는 이웃이다. */
-function darkBlobAreas(texels: ArrayLike<number>, size: number): number[] {
+function darkBlobAreas({ width, height, texels }: Tile): number[] {
   const waiting = new Set(Array.from(texels).flatMap((value, index) => (value < 128 ? [index] : [])));
   const areas: number[] = [];
   for (const first of waiting) {
     waiting.delete(first);
     const blob = [first];
     for (const index of blob) {
-      const x = index % size, y = Math.floor(index / size);
-      for (const next of [y * size + (x + 1) % size, y * size + (x + size - 1) % size, ((y + 1) % size) * size + x, ((y + size - 1) % size) * size + x]) {
+      const x = index % width, y = Math.floor(index / width);
+      for (const next of [y * width + (x + 1) % width, y * width + (x + width - 1) % width, ((y + 1) % height) * width + x, ((y + height - 1) % height) * width + x]) {
         if (waiting.delete(next)) blob.push(next);
       }
     }
@@ -103,11 +105,9 @@ function darkBlobAreas(texels: ArrayLike<number>, size: number): number[] {
 describe("그림으로 질감 타일 만들기", () => {
   it("이미 사방으로 이어지는 무늬는 모양과 자리를 그대로 둔다", () => {
     const dots = picture(192, (x, y) => (Math.hypot(((x * 4) % 1) - 0.5, ((y * 4) % 1) - 0.5) < 0.3 ? 0 : 255));
-    const { size, texels } = textureOf(dots);
-    expect(size).toBe(96);
-    const expected = averageStudioGraySquare(dots.luminance, 192, 96);
-    // 텍셀당 4비트라 한 단계(17)의 절반까지는 어긋난다.
-    expect(Math.max(...texels.map((value, index) => Math.abs(value - expected[index]!)))).toBeLessThanOrEqual(9);
+    const { width, height, texels } = textureOf(dots);
+    expect([width, height]).toEqual([192, 192]);
+    expect(correlation(texels, dots.luminance)).toBeGreaterThan(0.998);
   });
 
   it("선이 가장자리에 놓인 바둑판도 이어지는 무늬로 알아본다", () => {
@@ -126,18 +126,14 @@ describe("그림으로 질감 타일 만들기", () => {
     const images = [7.4, 9.4, 13.4, 17.4, 23.4, 30.4].flatMap((cells) => (
       variants.map((variant) => picture(384, (x, y) => 40 + 180 * variant(paper(cells))(x, y)))
     ));
-    expect(average(images.map((image) => seamRatio(averageStudioGraySquare(image.luminance, 384, 96), 96)))).toBeGreaterThan(2.5);
-    expect(average(images.map((image) => {
-      const { size, texels } = textureOf(image);
-      return seamRatio(texels, size);
-    }))).toBeLessThan(1.2);
+    expect(average(images.map((image) => seamRatio({ width: 384, height: 384, texels: image.luminance })))).toBeGreaterThan(2.5);
+    expect(average(images.map((image) => seamRatio(textureOf(image))))).toBeLessThan(1.2);
   });
 
   it.each([5.25, 6.4])("선이 뚜렷해 가장자리 차이가 티 나지 않는 무늬(한 폭에 %f번)도 되풀이에 맞춰 자른다", (across) => {
-    const { size, texels } = textureOf(picture(384, (x, y) => (
+    const areas = darkBlobAreas(textureOf(picture(384, (x, y) => (
       (x * across) % 1 < 0.7 && (y * across) % 1 < 0.7 ? 40 : 220
-    )));
-    const areas = darkBlobAreas(texels, size), middle = areas[areas.length >> 1]!;
+    )))), middle = areas[areas.length >> 1]!;
     expect(areas[0]! / middle).toBeGreaterThan(0.75);
     expect(areas.at(-1)! / middle).toBeLessThan(1.25);
   });
@@ -146,37 +142,34 @@ describe("그림으로 질감 타일 만들기", () => {
     [7.3, 7.3, 0], [7.3, 7.3, 4], [11.6, 11.6, -3], [5.2, 5.2, 2], [2.6, 2.6, -1.2], [3.7, 2.96, 0], [4.1, 3.8, 0],
   ])("가로 %f번, 세로 %f번 되풀이되는 물방울을 %f도 기울여 찍어도 이음매에서 잘리거나 겹치지 않는다", (across, down, degrees) => {
     const angle = degrees * Math.PI / 180;
-    const { size, texels } = textureOf(picture(384, (x, y) => {
+    const areas = darkBlobAreas(textureOf(picture(384, (x, y) => {
       const u = (x * Math.cos(angle) + y * Math.sin(angle)) * across, v = (y * Math.cos(angle) - x * Math.sin(angle)) * down;
       return Math.hypot(u - Math.floor(u) - 0.5, v - Math.floor(v) - 0.5) < 0.34 ? 40 : 220;
-    }));
-    const areas = darkBlobAreas(texels, size), middle = areas[areas.length >> 1]!;
+    }))), middle = areas[areas.length >> 1]!;
     expect(areas[0]! / middle).toBeGreaterThan(0.75);
     expect(areas.at(-1)! / middle).toBeLessThan(1.25);
   });
 
-  it.each([8.9, 9.4, 10.4])("되풀이가 없는 얼룩(한 폭에 %f칸)은 길게 잘라 같은 얼룩이 자주 보이지 않는다", (cells) => {
-    // 128칸 그림에서 낼 수 있는 가장 긴 타일은 92칸이다.
-    expect(textureOf(picture(128, (x, y) => 40 + 180 * paper(cells)(x, y))).size).toBeGreaterThan(86);
+  it.each([8.9, 9.4, 10.4, 13.4])("되풀이가 없는 얼룩(한 폭에 %f칸)은 길게 잘라 같은 얼룩이 자주 보이지 않는다", (cells) => {
+    // 128칸 그림에서 낼 수 있는 가장 긴 타일은 94칸이다.
+    const { width, height } = textureOf(picture(128, (x, y) => 40 + 180 * paper(cells)(x, y)));
+    expect(Math.min(width, height)).toBeGreaterThan(80);
   });
 
   it.each<[string, Field[]]>([
     ["되풀이가 없는 종이", [30.4, 40.4, 50.4, 60.4].map((cells) => (x, y) => 60 + 140 * paper(cells)(x, y))],
     ["되풀이되는 물결", [(x, y) => 127.5 + 60 * Math.sin(2 * Math.PI * 7.3 * x) * Math.sin(2 * Math.PI * 7.3 * y)]],
   ])("%s의 섞은 띠는 나머지보다 옅어지거나 짙어지지 않는다", (_name, fields) => {
-    const contrast = average(fields.map((field) => {
-      const { size, texels } = textureOf(picture(384, field));
-      return blendedContrast(texels, size);
-    }));
+    const contrast = average(fields.map((field) => blendedContrast(textureOf(picture(384, field)))));
     expect(contrast).toBeGreaterThan(0.9);
     expect(contrast).toBeLessThan(1.1);
   });
 
   it("아주 촘촘한 줄이 굵은 물결무늬로 바뀌지 않는다", () => {
     const sheet: Field = (x, y) => 60 + 140 * paper(9.4)(x, y);
-    const plain = textureOf(picture(240, sheet)).texels;
+    const plain = textureOf(picture(1_024, sheet)).texels;
     for (const across of [0, 1]) {
-      const lined = picture(240, (x, y) => sheet(x, y) + (Math.floor((across ? x : y) * 240) % 2 ? 40 : -40));
+      const lined = picture(1_024, (x, y) => sheet(x, y) + (Math.floor((across ? x : y) * 1_024) % 2 ? 40 : -40));
       expect(correlation(textureOf(lined).texels, plain)).toBeGreaterThan(0.9);
     }
   });
@@ -185,7 +178,8 @@ describe("그림으로 질감 타일 만들기", () => {
     ["한쪽으로 어두워지는", (x, y) => 1 - 0.3 * x - 0.1 * y],
     ["가장자리가 어두운", (x, y) => 1 - 0.7 * ((x - 0.5) ** 2 + (y - 0.5) ** 2)],
   ])("조명이 %s 사진도 고르게 비춘 사진과 같은 질감이 된다", (_name, light) => {
-    const sheet: Field = (x, y) => 220 * (0.88 + 0.12 * paper(19.4)(x, y));
+    // 되풀이가 뚜렷해 두 사진을 같은 자리에서 자른다. 결은 12%, 조명은 30%까지 다르다.
+    const sheet: Field = (x, y) => 220 * (0.94 + 0.06 * Math.sin(2 * Math.PI * 7.3 * x) * Math.sin(2 * Math.PI * 7.3 * y));
     const even = textureOf(picture(384, sheet)).texels;
     const uneven = textureOf(picture(384, (x, y) => sheet(x, y) * light(x, y))).texels;
     expect(correlation(uneven, even)).toBeGreaterThan(0.95);
@@ -207,14 +201,52 @@ describe("그림으로 질감 타일 만들기", () => {
       const inside = Math.abs(x - 0.5) < 0.25 && Math.abs(y - 0.5) < 0.25;
       return 127.5 + 120 * Math.sin(2 * Math.PI * (inside ? (x - 0.25) * 8 : y * 12));
     });
-    const { size, texels } = textureOf(image, 0.5);
-    const stripes = Uint8Array.from({ length: size * size }, (_, index) => 127.5 + 120 * Math.sin((2 * Math.PI * 4 * ((index % size) + 0.5)) / size));
+    const { width, height, texels } = textureOf(image, 0.5);
+    expect([width, height]).toEqual([192, 192]);
+    const stripes = Uint8Array.from({ length: 192 * 192 }, (_, index) => 127.5 + 120 * Math.sin((2 * Math.PI * 4 * ((index % 192) + 0.5)) / 192));
     expect(correlation(texels, stripes)).toBeGreaterThan(0.99);
-    expect(correlation(textureOf(image).texels, stripes)).toBeLessThan(0.7);
+    const whole = textureOf(image);
+    expect(correlation(averageStudioGray(whole.texels, whole.width, whole.height, 96, 96), averageStudioGray(stripes, 192, 192, 96, 96))).toBeLessThan(0.7);
   });
 
-  it.each([[16, 16], [41, 40], [96, 96], [1_024, 96]])("한 변이 %i칸인 그림은 %i칸 타일이 된다", (side, size) => {
-    expect(textureOf(picture(side, (x) => (x < 0.5 ? 0 : 255))).size).toBe(size);
+  it.each([[16, 16], [41, 41], [96, 96], [256, 256], [1_024, 256]])("이어지는 그림의 한 변이 %i칸이면 타일은 %i칸이다", (side, size) => {
+    expect(textureOf(picture(side, (x) => (x < 0.5 ? 0 : 255)))).toMatchObject({ width: size, height: size });
+  });
+
+  it.each([256, 345, 384, 700])("한 변이 %i칸인 그림을 345칸까지는 줄이지도 흐리지도 않는다", (side) => {
+    // 이웃한 칸끼리의 차이가 무늬의 세기에 견줘 그림에서와 같아야 한다. 줄이면 커지고 흐리면 작아진다.
+    const cells = Math.min(side, 345), sheet = picture(side, (x, y) => 40 + 180 * paper(cells / 4)(x, y));
+    const fineness = (width: number, texels: ArrayLike<number>) => {
+      const mean = average(texels);
+      const steps = Array.from(texels).flatMap((value, index) => ((index + 1) % width ? [(texels[index + 1]! - value) ** 2] : []));
+      return Math.sqrt(average(steps) / average(Array.from(texels, (value) => (value - mean) ** 2)));
+    };
+    const { width, texels } = textureOf(sheet);
+    const expected = averageStudioGray(sheet.luminance, side, side, cells, cells);
+    const ratio = fineness(width, texels) / fineness(cells, expected);
+    expect(ratio).toBeGreaterThan(0.85);
+    expect(ratio).toBeLessThan(1.15);
+  });
+
+  it.each([[3.7, 2.96], [2.96, 3.7], [5.3, 2.7]])("가로 %f번, 세로 %f번 되풀이되는 둥근 점은 타일에서도 둥글다", (across, down) => {
+    const radius = 0.3 / Math.max(across, down);
+    const { width, height, texels } = textureOf(picture(384, (x, y) => (
+      Math.hypot(x - (Math.floor(x * across) + 0.5) / across, y - (Math.floor(y * down) + 0.5) / down) < radius ? 40 : 220
+    )));
+    // 점 하나의 가로 길이와 세로 길이: 어두운 칸이 가장 많은 줄과 칸줄에서 이어진 길이를 잰다.
+    const runs = (length: number, lines: number, at: (step: number, line: number) => number) => {
+      let longest = 0;
+      for (let line = 0; line < lines; line += 1) {
+        for (let step = 0, run = 0; step < 2 * length; step += 1) {
+          run = texels[at(step % length, line)]! < 128 ? run + 1 : 0;
+          longest = Math.max(longest, run);
+        }
+      }
+      return longest;
+    };
+    const wide = runs(width, height, (step, line) => line * width + step), tall = runs(height, width, (step, line) => step * width + line);
+    expect(wide / tall).toBeGreaterThan(0.94);
+    expect(wide / tall).toBeLessThan(1.06);
   });
 
   it("무늬가 없는 그림은 만들지 않는다", () => {

@@ -12,9 +12,15 @@
 
 import { probeImageBlob } from "../publishing/submission-archive/submission-image-probe";
 
-import { studioGrainPictureTiles, tileStudioGrainPicture } from "./studio-brush-grain-image-repeat";
-import { encodeStudioBrushGrayTile, type StudioBrushGrainTile } from "./studio-brush-grain-tile";
-import { STUDIO_BRUSH_GRAIN_IMAGE_TILE_SIZES, averageStudioGraySquare } from "./studio-brush-grain-tile-fit";
+import {
+  STUDIO_GRAIN_LARGEST_TILE,
+  STUDIO_GRAIN_PICTURE_SIZE,
+  studioGrainPictureTiles,
+  tileStudioGrainPicture,
+} from "./studio-brush-grain-image-repeat";
+import { averageStudioGray, encodeStudioBrushGrainPicture } from "./studio-brush-grain-tile-fit";
+
+import type { StudioBrushGrainPictureTile } from "./studio-brush-grain-tile";
 
 /** 고른 그림의 가운데 정사각형. 밝기만 남기며, 넓이를 바꿔 가며 타일을 다시 만드는 동안만 쥐고 있는다. */
 export interface StudioBrushGrainImage {
@@ -23,10 +29,8 @@ export interface StudioBrushGrainImage {
   readonly luminance: Uint8Array;
 }
 
-/** 넓이를 25%까지 줄여도 타일만큼의 칸이 남도록 한 변 768칸으로 푼다. 더 크면 넓이를 바꿀 때마다 느려진다. */
-const LIMITS = { bytes: 16 * 1_024 * 1_024, pixels: 50_000_000, side: 16, decodedSide: 768 } as const;
-/** 되풀이를 찾아 펼 때 쓰는 해상도. 타일 한 칸을 그림 한 칸 이상에서 읽는다. */
-const WORKING_SIZE = 240;
+/** 넓이를 25%까지 줄여도 타일을 자를 만큼의 칸이 남도록 푼다. 더 크면 넓이를 바꿀 때마다 느려진다. */
+const LIMITS = { bytes: 16 * 1_024 * 1_024, pixels: 50_000_000, side: 16, decodedSide: 4 * STUDIO_GRAIN_PICTURE_SIZE } as const;
 /** 무늬로 볼 수 있는 가장 작은 밝기 차이(0..255). 이보다 고르면 펴도 압축 잡음만 남는다. */
 const MINIMUM_CONTRAST = 4;
 
@@ -101,21 +105,21 @@ export async function readStudioBrushGrainImage(
 
 /** 그림 전체에 걸친 밝기의 기울기와 휨을 나눠 없앤다. 여섯 식이 서로 직교해 세기를 하나씩 따로 구한다. */
 function evenLighting(values: Float64Array, size: number): Float64Array {
-  const centre = (size - 1) / 2, spread = (size * size - 1) / 12;
-  const terms: readonly ((x: number, y: number) => number)[] = [
-    () => 1, (x) => x, (_x, y) => y, (x) => x * x - spread, (_x, y) => y * y - spread, (x, y) => x * y,
-  ];
+  const flat = new Float64Array(size).fill(1), slope = flat.map((_, index) => index - (size - 1) / 2);
+  const bend = slope.map((value) => value * value - (size * size - 1) / 12);
   const surface = new Float64Array(values.length);
   let mean = 0;
-  for (const [order, term] of terms.entries()) {
-    const shape = values.map((_, index) => term((index % size) - centre, Math.floor(index / size) - centre));
+  for (const [across, down] of [[flat, flat], [slope, flat], [flat, slope], [bend, flat], [flat, bend], [slope, slope]] as const) {
     let match = 0, power = 0;
-    for (const [index, value] of shape.entries()) {
-      match += value * values[index]!;
-      power += value * value;
+    for (let index = 0; index < values.length; index += 1) {
+      const shape = across[index % size]! * down[Math.floor(index / size)]!;
+      match += shape * values[index]!;
+      power += shape * shape;
     }
-    if (order === 0) mean = match / power;
-    for (const [index, value] of shape.entries()) surface[index] = surface[index]! + value * match / power;
+    if (across === flat && down === flat) mean = match / power;
+    for (let index = 0; index < values.length; index += 1) {
+      surface[index] = surface[index]! + across[index % size]! * down[Math.floor(index / size)]! * match / power;
+    }
   }
   return values.map((value, index) => value * mean / Math.max(surface[index]!, mean / 4, 1));
 }
@@ -130,18 +134,16 @@ function stretchContrast(values: Float64Array): Float64Array {
 }
 
 /** `coverage`는 그림의 가운데에서 쓸 폭의 비율(0..1]이다. 작을수록 무늬가 크게 들어온다. */
-export function makeStudioBrushGrainImageTile(image: StudioBrushGrainImage, coverage = 1): StudioBrushGrainTile & { kind: "gray4" } {
+export function makeStudioBrushGrainImageTile(image: StudioBrushGrainImage, coverage = 1): StudioBrushGrainPictureTile {
   const side = Math.max(LIMITS.side, Math.round(image.size * coverage)), start = Math.floor((image.size - side) / 2);
   const cropped = new Uint8Array(side * side);
   for (let row = 0; row < side; row += 1) {
     const from = (start + row) * image.size + start;
     cropped.set(image.luminance.subarray(from, from + side), row * side);
   }
-  const largest = STUDIO_BRUSH_GRAIN_IMAGE_TILE_SIZES[0], working = Math.min(side, WORKING_SIZE);
-  const picture = averageStudioGraySquare(cropped, side, working);
-  const size = Math.floor(Math.min(working, largest) / 2) * 2;
-  const whole = averageStudioGraySquare(picture, working, size);
-  if (studioGrainPictureTiles(whole, size)) return encodeStudioBrushGrayTile(size, stretchContrast(whole));
-  const tile = tileStudioGrainPicture(evenLighting(picture, working), working, largest);
-  return encodeStudioBrushGrayTile(tile.size, stretchContrast(tile.values));
+  const shrunk = (size: number) => averageStudioGray(cropped, side, side, size, size);
+  const size = Math.min(side, STUDIO_GRAIN_LARGEST_TILE), whole = shrunk(size);
+  if (studioGrainPictureTiles(whole, size)) return encodeStudioBrushGrainPicture(size, size, stretchContrast(whole));
+  const working = Math.min(side, STUDIO_GRAIN_PICTURE_SIZE), tile = tileStudioGrainPicture(evenLighting(shrunk(working), working), working);
+  return encodeStudioBrushGrainPicture(tile.width, tile.height, stretchContrast(tile.values));
 }

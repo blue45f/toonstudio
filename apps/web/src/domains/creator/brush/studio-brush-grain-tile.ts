@@ -6,7 +6,7 @@
  * `grain.tile`에 이름이나 작은 그림을 직접 적는다. 그래서 등록·내려받기·작품 저장과 상관없이 어디서나 같은 그림이 나온다.
  *
  * - `builtin`: 이름만 적는다. 바이트는 필요할 때 같은 식으로 굽는다.
- * - `gray4`: 정사각 회색 그림을 텍셀당 4비트로 적는다. 획 하나의 메타데이터 한도(16KiB)를 직접 만든 촉과 나눠 쓴다.
+ * - `picture`: 회색 그림 한 장을 작게 적는다. 획 하나의 메타데이터 한도(16KiB)를 직접 만든 촉과 나눠 쓴다.
  */
 
 import { sha256HexPortable } from "../studio-sha256";
@@ -18,6 +18,7 @@ import {
   bakeStudioPaperMediaTileBytes,
   type StudioBrushPatternStyleIdV1,
 } from "./studio-brush-grain-tile-fields";
+import { decodeStudioBrushPicture, type StudioBrushPicture } from "./studio-brush-picture-codec";
 import {
   normalizeStudioBrushR8TextureGrainSource,
   type StudioBrushR8TextureGrainSource,
@@ -26,21 +27,22 @@ import { STUDIO_PAPER_PRESET_IDS_V1, type StudioPaperPresetIdV1 } from "./studio
 
 export type StudioBrushBuiltinGrainTileId = `paper:${StudioPaperPresetIdV1}` | `pattern:${StudioBrushPatternStyleIdV1}`;
 
-export type StudioBrushGrainTile =
-  | Readonly<{ kind: "builtin"; id: StudioBrushBuiltinGrainTileId }>
-  | Readonly<{ kind: "gray4"; size: number; data: string }>;
+export type StudioBrushGrainPictureTile = Readonly<{ kind: "picture" }> & StudioBrushPicture;
+export type StudioBrushGrainTile = Readonly<{ kind: "builtin"; id: StudioBrushBuiltinGrainTileId }> | StudioBrushGrainPictureTile;
 
 export interface StudioBrushGrainTileTexels {
   /** 그림이 같으면 같고 다르면 다른 짧은 이름. 도장 캐시의 열쇠에 들어간다. */
   readonly key: string;
-  readonly size: number;
+  readonly width: number;
+  readonly height: number;
   readonly texels: Uint8Array;
 }
 
-/** `grain.scale`은 무늬 한 칸의 크기이고, 타일 한 장은 가로세로 32칸이다(직조 한 올·망점 하나가 한 칸). */
+/** `grain.scale`은 무늬 한 칸의 크기이고, 타일 한 장의 폭은 32칸이다(직조 한 올·망점 하나가 한 칸). 높이는 텍셀 비율을 따른다. */
 export const STUDIO_BRUSH_GRAIN_TILE_CELLS = 32;
 
-const GRAY_TILE_SIZE_RANGE = { min: 16, max: 128 } as const;
+/** 그림의 한 변·전체 텍셀·글자 수의 한도. 푸는 시간과 캐시 크기를 묶는다. */
+export const STUDIO_BRUSH_GRAIN_PICTURE_LIMITS = { side: 1_024, texels: 65_536, characters: 16_384 } as const;
 /** 한 번에 풀어 두는 타일 수. 내장 열 장과 작품에 섞인 사용자 그림 몇 장을 담는다. */
 const TEXEL_CACHE_LIMIT = 24;
 
@@ -59,8 +61,8 @@ function dataProperty(source: object, key: string): unknown {
   return descriptor && "value" in descriptor ? descriptor.value : undefined;
 }
 
-function grayTileDataLength(size: number): number {
-  return Math.ceil(size * size / 2 / 3) * 4;
+function isPictureSide(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 1 && value <= STUDIO_BRUSH_GRAIN_PICTURE_LIMITS.side;
 }
 
 /** 알 수 없는 타일은 null 이다. 다른 질감으로 바꾸지 않고 부르는 쪽이 질감을 끈다. */
@@ -71,13 +73,12 @@ export function normalizeStudioBrushGrainTile(value: unknown): StudioBrushGrainT
     const id = STUDIO_BRUSH_BUILTIN_GRAIN_TILE_IDS.find((candidate) => candidate === dataProperty(value, "id"));
     return id ? { kind, id } : null;
   }
-  const size = dataProperty(value, "size"), data = dataProperty(value, "data");
-  return kind === "gray4"
-    && typeof size === "number" && Number.isSafeInteger(size) && size % 2 === 0
-    && size >= GRAY_TILE_SIZE_RANGE.min && size <= GRAY_TILE_SIZE_RANGE.max
-    && typeof data === "string" && data.length === grayTileDataLength(size)
+  const width = dataProperty(value, "width"), height = dataProperty(value, "height"), data = dataProperty(value, "data");
+  return kind === "picture"
+    && isPictureSide(width) && isPictureSide(height) && width * height <= STUDIO_BRUSH_GRAIN_PICTURE_LIMITS.texels
+    && typeof data === "string" && data.length % 4 === 0 && data.length <= STUDIO_BRUSH_GRAIN_PICTURE_LIMITS.characters
     && /^[A-Za-z0-9+/]+={0,2}$/u.test(data)
-    ? { kind, size, data }
+    ? { kind, width, height, data }
     : null;
 }
 
@@ -123,34 +124,21 @@ export function withStudioBrushGrainPattern<T extends { readonly amount: number;
     : { ...procedural, source };
 }
 
-/** 0..255 회색 바이트를 텍셀당 4비트 타일로 적는다. */
-export function encodeStudioBrushGrayTile(size: number, gray: ArrayLike<number>): StudioBrushGrainTile & { kind: "gray4" } {
-  let packed = "";
-  for (let index = 0; index < size * size; index += 2) {
-    packed += String.fromCharCode(Math.round(gray[index]! / 17) << 4 | Math.round(gray[index + 1]! / 17));
-  }
-  return { kind: "gray4", size, data: btoa(packed) };
-}
-
 function texelsOf(tile: StudioBrushGrainTile): StudioBrushGrainTileTexels {
   if (tile.kind === "builtin") {
     const [family, id] = tile.id.split(":") as ["paper", StudioPaperPresetIdV1] | ["pattern", StudioBrushPatternStyleIdV1];
     const texels = family === "paper" ? bakeStudioPaperMediaTileBytes(id) : bakeStudioBrushPatternTileBytes(id);
-    return { key: tile.id, size: STUDIO_BRUSH_BUILTIN_GRAIN_TILE_SIZE, texels };
+    return { key: tile.id, width: STUDIO_BRUSH_BUILTIN_GRAIN_TILE_SIZE, height: STUDIO_BRUSH_BUILTIN_GRAIN_TILE_SIZE, texels };
   }
-  const packed = atob(tile.data);
-  const texels = new Uint8Array(tile.size * tile.size);
-  for (let index = 0; index < texels.length; index += 1) {
-    texels[index] = (index % 2 === 0 ? packed.charCodeAt(index >> 1) >> 4 : packed.charCodeAt(index >> 1) & 15) * 17;
-  }
-  return { key: `gray4:${tile.size}:${sha256HexPortable(texels).slice(0, 32)}`, size: tile.size, texels };
+  const { width, height } = tile, texels = decodeStudioBrushPicture(tile);
+  return { key: `picture:${width}x${height}:${sha256HexPortable(texels).slice(0, 32)}`, width, height, texels };
 }
 
 const texelCache = new Map<string, StudioBrushGrainTileTexels>();
 
 /** 정규화를 거친 타일의 텍셀. 같은 타일은 다시 굽지 않는다. */
 export function resolveStudioBrushGrainTileTexels(tile: StudioBrushGrainTile): StudioBrushGrainTileTexels {
-  const name = tile.kind === "builtin" ? tile.id : tile.data;
+  const name = tile.kind === "builtin" ? tile.id : `${tile.width}x${tile.height}:${tile.data}`;
   const resolved = texelCache.get(name) ?? Object.freeze(texelsOf(tile));
   texelCache.delete(name);
   texelCache.set(name, resolved);

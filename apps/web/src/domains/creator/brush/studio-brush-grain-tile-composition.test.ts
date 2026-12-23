@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { studioBrushDabMapSize, deferStudioBrushGrainTileAlphaMap } from "./studio-brush-grain-tile-composition";
 import {
   STUDIO_BRUSH_GRAIN_TILE_CELLS,
-  encodeStudioBrushGrayTile,
   resolveStudioBrushGrainTileTexels,
   type StudioBrushGrainTile,
 } from "./studio-brush-grain-tile";
+import { encodeStudioBrushGrainPicture } from "./studio-brush-grain-tile-fit";
 import { normalizeStudioBrushGrainSettings, type StudioBrushGrainSettings } from "./studio-brush-material-dynamics";
 import { applyStudioBrushTextureV1 } from "./studio-brush-texture-combine";
 import { rasterizeStudioBrushTextureMaskRgba, studioBrushTextureAlphaMapIsValid } from "./studio-brush-textured-stamp";
@@ -30,9 +30,9 @@ function mapOf(grain: StudioBrushGrainSettings, dab: Dab = {}) {
 
 /** 문서 좌표의 무늬 값 — 구현과 따로 적은 기준: 되풀이되는 타일을 네 점 보간으로 읽고 대비를 건다. */
 function patternAt(tile: StudioBrushGrainTile, scale: number, contrast: number, x: number, y: number): number {
-  const { size, texels } = resolveStudioBrushGrainTileTexels(tile);
-  const texel = (column: number, row: number) => texels[((row % size) + size) % size * size + ((column % size) + size) % size]! / 255;
-  const u = x / (scale * STUDIO_BRUSH_GRAIN_TILE_CELLS) * size - 0.5, v = y / (scale * STUDIO_BRUSH_GRAIN_TILE_CELLS) * size - 0.5;
+  const { width, height, texels } = resolveStudioBrushGrainTileTexels(tile);
+  const texel = (column: number, row: number) => texels[((row % height) + height) % height * width + ((column % width) + width) % width]! / 255;
+  const texelsPerPixel = width / (scale * STUDIO_BRUSH_GRAIN_TILE_CELLS), u = x * texelsPerPixel - 0.5, v = y * texelsPerPixel - 0.5;
   const left = Math.floor(u), top = Math.floor(v), tx = u - left, ty = v - top;
   const value = (texel(left, top) * (1 - tx) + texel(left + 1, top) * tx) * (1 - ty)
     + (texel(left, top + 1) * (1 - tx) + texel(left + 1, top + 1) * tx) * ty;
@@ -95,12 +95,27 @@ describe("질감 타일을 입힌 도장", () => {
     expect(mapOf({}, { centerX: 93 }).alphas).not.toEqual(mapOf({}).alphas);
   });
 
-  it("4비트로 적은 내 그림도 같은 길로 칠한다", () => {
-    const tile = encodeStudioBrushGrayTile(16, Uint8Array.from({ length: 256 }, (_, index) => (index % 16 < 8 ? 0 : 255)));
+  it.each([[24, 9], [9, 24], [16, 16]])("가로 %i칸, 세로 %i칸 그림은 칸의 가로세로를 같게 두고 제 폭과 높이로 되풀이한다", (width, height) => {
+    const tile = encodeStudioBrushGrainPicture(width, height, Uint8Array.from({ length: width * height }, (_, index) => (
+      (index % width) * 7 + Math.floor(index / width) * 11
+    )));
     const map = mapOf({ tile, amount: 1, contrast: 0, scale: 0.5 });
-    const { x, y } = documentPoint(map, 20, 4, { x: 40, y: 25, rx: 8, ry: 8, angle: 0 });
-    expect(map.alphas[4 * map.size + 20]).toBeCloseTo(patternAt(tile, 0.5, 0, x, y), 5);
-    expect(new Set(map.alphas).size).toBeGreaterThan(1);
+    for (let row = 0; row < map.size; row += 1) {
+      for (let column = 0; column < map.size; column += 1) {
+        const { x, y } = documentPoint(map, column, row, { x: 40, y: 25, rx: 8, ry: 8, angle: 0 });
+        expect(map.alphas[row * map.size + column]).toBeCloseTo(patternAt(tile, 0.5, 0, x, y), 5);
+      }
+    }
+    expect(new Set(map.alphas).size).toBeGreaterThan(100);
+  });
+
+  it("획에 고정한 그림은 가로와 세로 모두 제 크기 안에서 시작 자리를 고른다", () => {
+    const tile = encodeStudioBrushGrainPicture(64, 8, Uint8Array.from({ length: 512 }, (_, index) => Math.floor(index / 64) * 30));
+    // 가로 64칸 = 32px, 세로 8칸 = 4px. 세로로 한 바퀴 옮긴 획은 같은 무늬를 만난다.
+    const grain = { tile, space: "stroke-fixed", scale: 1, contrast: 0 } as const;
+    const here = mapOf(grain), lower = mapOf(grain, { centerY: 29 });
+    lower.alphas.forEach((alpha, index) => expect(alpha).toBeCloseTo(here.alphas[index]!, 4));
+    expect(mapOf(grain, { centerY: 27 }).alphas).not.toEqual(here.alphas);
   });
 });
 
@@ -121,7 +136,7 @@ describe("도장 크기에 맞춘 해상도", () => {
     const tip = tipOf(settings);
     const mean = (values: Float32Array) => values.reduce((sum, value) => sum + value, 0) / values.length;
     for (const radius of [3, 8, 20, 90]) {
-      const map = mapOf({ tile: encodeStudioBrushGrayTile(16, new Uint8Array(256).fill(255)) }, { tip, radiusX: radius, radiusY: radius });
+      const map = mapOf({ tile: encodeStudioBrushGrainPicture(16, 16, new Uint8Array(256).fill(255)) }, { tip, radiusX: radius, radiusY: radius });
       expect(map.size).toBe(studioBrushDabMapSize(radius, radius));
       expect(mean(map.alphas)).toBeCloseTo(mean(tip.alphas), 2);
       expect(Math.max(...map.alphas)).toBeLessThanOrEqual(1);
@@ -151,7 +166,7 @@ describe("그릴 때 만드는 자국", () => {
   });
 
   it("그림이 달라지는 입력마다 이름이 다르다", () => {
-    const other = encodeStudioBrushGrayTile(16, Uint8Array.from({ length: 256 }, (_, index) => index));
+    const other = encodeStudioBrushGrainPicture(16, 16, Uint8Array.from({ length: 256 }, (_, index) => index));
     const names = [
       mapOf({}), mapOf({}, { centerX: 41 }), mapOf({}, { centerY: 26 }), mapOf({}, { radiusX: 9 }), mapOf({}, { radiusY: 7 }),
       mapOf({}, { angleRadians: 0.1 }), mapOf({}, { tip: { ...SOLID, revision: "other" } }), mapOf({}, { erasing: true }),

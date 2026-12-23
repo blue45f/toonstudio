@@ -55,7 +55,7 @@ export function StudioBrushGrainSourcePicker({ settings, onSettingsChange }: {
   // 그림을 쓰는 동안만 맞다. 그림이 다르면 그사이 브러시가 바뀐 것이다.
   const [leftOwnTile, setLeftOwnTile] = useState<StudioBrushGrainTile | null>(null);
   const [leftNoise, setLeftNoise] = useState<{ strength: number; tile: string } | null>(null);
-  const ownActive = tile?.kind === "gray4", ownTile = ownActive ? tile : leftOwnTile;
+  const ownActive = tile?.kind === "picture", ownTile = ownActive ? tile : leftOwnTile;
   const ownLabel = t("studio.brushGrainTexture.ownImage", KO["studio.brushGrainTexture.ownImage"]);
   const selected = STUDIO_BRUSH_GRAIN_SOURCES.find((entry) => tile?.kind === "builtin" && entry.id === tile.id) ?? null;
   const activeLabel = ownActive ? ownLabel : selected?.label;

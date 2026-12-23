@@ -28,7 +28,7 @@ function strokeDocument(grain: Record<string, unknown>): Y.Doc {
 describe("질감 타일을 든 획 · 서버 입장", () => {
   it.each([
     ["내장 질감 이름", { tile: { kind: "builtin", id: "pattern:canvas-weave" } }],
-    ["내 그림(96칸, 4비트)", { tile: { kind: "gray4", size: 96, data: "A".repeat(6_144) } }],
+    ["그림(256칸)", { tile: { kind: "picture", width: 256, height: 256, data: "A".repeat(6_144) } }],
   ])("%s: 저장된 파일을 찾지 않고 받는다", (_name, grain) => {
     const doc = strokeDocument(grain);
     try {

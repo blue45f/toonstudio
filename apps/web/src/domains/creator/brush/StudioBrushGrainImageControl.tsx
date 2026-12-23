@@ -19,7 +19,11 @@ import {
 } from "./studio-brush-grain-image-tile";
 import { studioBrushGrainTextureView } from "./studio-brush-grain-texture-edit";
 import { STUDIO_BRUSH_GRAIN_TEXTURE_I18N_KO as KO } from "./studio-brush-grain-texture-i18n";
-import { resolveStudioBrushGrainTileTexels, type StudioBrushGrainTile } from "./studio-brush-grain-tile";
+import {
+  resolveStudioBrushGrainTileTexels,
+  type StudioBrushGrainPictureTile,
+  type StudioBrushGrainTile,
+} from "./studio-brush-grain-tile";
 import { CompactRange } from "./StudioBrushCompactRange";
 
 import type { NormalizedStudioBrushGrainSettings } from "./studio-brush-material-dynamics";
@@ -42,17 +46,18 @@ const COVERAGE_IMAGE_SIZE = 64;
 const PREVIEW_COPIES = { across: 3, down: 2 } as const;
 
 /** 타일을 이어 그린다. 이음매가 남았는지 획을 긋기 전에 눈으로 볼 수 있다. */
-function TilePreview({ tile, label }: { tile: StudioBrushGrainTile & { kind: "gray4" }; label: string }) {
+function TilePreview({ tile, label }: { tile: StudioBrushGrainPictureTile; label: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const width = tile.size * PREVIEW_COPIES.across, height = tile.size * PREVIEW_COPIES.down;
+  const width = tile.width * PREVIEW_COPIES.across, height = tile.height * PREVIEW_COPIES.down;
   useEffect(() => {
     const context = canvasRef.current?.getContext("2d");
     if (!context) return;
-    const { size, texels } = resolveStudioBrushGrainTileTexels(tile);
+    const { texels } = resolveStudioBrushGrainTileTexels(tile);
     const image = context.createImageData(width, height);
     for (let cell = 0; cell < width * height; cell += 1) {
-      const texel = texels[(Math.floor(cell / width) % size) * size + (cell % width) % size]!;
-      image.data.set([texel, texel, texel, 255], cell * 4);
+      const texel = texels[(Math.floor(cell / width) % tile.height) * tile.width + (cell % width) % tile.width]!;
+      image.data.fill(texel, cell * 4, cell * 4 + 3);
+      image.data[cell * 4 + 3] = 255;
     }
     context.putImageData(image, 0, 0);
   }, [tile, width, height]);
@@ -73,7 +78,7 @@ export function StudioBrushGrainImageControl({ grain, onTile }: {
   const [picture, setPicture] = useState<{ image: StudioBrushGrainImage; coverage: number; tileData: string } | null>(null);
   const [reading, setReading] = useState(false);
   const [error, setError] = useState<StudioBrushGrainImageErrorCode | null>(null);
-  const tile = grain.tile?.kind === "gray4" ? grain.tile : null;
+  const tile = grain.tile?.kind === "picture" ? grain.tile : null;
   const view = studioBrushGrainTextureView(grain);
 
   // 읽는 데 잠깐 걸린다. 그사이 고친 값 위에 타일만 얹고, 그사이 다른 질감을 골랐거나 편집기를 닫았으면 버린다.
@@ -89,7 +94,7 @@ export function StudioBrushGrainImageControl({ grain, onTile }: {
 
   function apply(image: StudioBrushGrainImage, coverage: number) {
     const written = latest.current.onTile(makeStudioBrushGrainImageTile(image, coverage));
-    setPicture({ image, coverage, tileData: written?.kind === "gray4" ? written.data : "" });
+    setPicture({ image, coverage, tileData: written?.kind === "picture" ? written.data : "" });
     setError(null);
   }
 

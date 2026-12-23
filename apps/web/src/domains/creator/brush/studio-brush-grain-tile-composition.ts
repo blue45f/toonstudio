@@ -98,16 +98,16 @@ function wrap(index: number, size: number): number {
 }
 
 function composeAlphas(dab: StudioBrushGrainTileDab, size: number): Float32Array {
-  const { grain, radiusX, radiusY, tile: { texels, size: tileSize } } = dab;
+  const { grain, radiusX, radiusY, tile: { texels, width, height } } = dab;
   const tip = tipAlphasAt(dab.tip, size);
   const anchor = resolveStudioBrushGrainMovementAnchor(grain, dab.centerX, dab.centerY, dab.strokeOriginX, dab.strokeOriginY);
   const anchorX = anchor.space === "stroke-fixed" ? anchor.strokeOriginX ?? 0 : 0;
   const anchorY = anchor.space === "stroke-fixed" ? anchor.strokeOriginY ?? 0 : 0;
   const phaseSeed = grain.space === "stroke-fixed" ? ((dab.strokeSeed >>> 0) ^ grain.seed) >>> 0 : null;
-  const phaseU = phaseSeed === null ? 0 : mixedUnit(phaseSeed, 0x9e37_79b9) * tileSize;
-  const phaseV = phaseSeed === null ? 0 : mixedUnit(phaseSeed, 0x243f_6a88) * tileSize;
+  const phaseU = phaseSeed === null ? 0 : mixedUnit(phaseSeed, 0x9e37_79b9) * width;
+  const phaseV = phaseSeed === null ? 0 : mixedUnit(phaseSeed, 0x243f_6a88) * height;
   // 자국의 칸 → 타일의 텍셀은 아핀 사상이라 칸마다 더하고 곱하기만 하면 된다.
-  const texelsPerPixel = tileSize / (grain.scale * STUDIO_BRUSH_GRAIN_TILE_CELLS);
+  const texelsPerPixel = width / (grain.scale * STUDIO_BRUSH_GRAIN_TILE_CELLS);
   const cosine = Math.cos(dab.angleRadians) * texelsPerPixel, sine = Math.sin(dab.angleRadians) * texelsPerPixel;
   const stepX = 2 * radiusX / size, stepY = 2 * radiusY / size;
   const firstX = stepX / 2 - radiusX, firstY = stepY / 2 - radiusY;
@@ -126,8 +126,8 @@ function composeAlphas(dab: StudioBrushGrainTileDab, size: number): Float32Array
       if (!(tipAlpha > 0)) continue;
       const u = rowU + column * stepX * cosine, v = rowV + column * stepX * sine;
       const left = Math.floor(u), top = Math.floor(v), tx = u - left, ty = v - top;
-      const x0 = wrap(left, tileSize), x1 = x0 + 1 === tileSize ? 0 : x0 + 1;
-      const y0 = wrap(top, tileSize) * tileSize, y1 = y0 + tileSize === texels.length ? 0 : y0 + tileSize;
+      const x0 = wrap(left, width), x1 = x0 + 1 === width ? 0 : x0 + 1;
+      const y0 = wrap(top, height) * width, y1 = y0 + width === texels.length ? 0 : y0 + width;
       const upper = texels[y0 + x0]! * (1 - tx) + texels[y0 + x1]! * tx;
       const lower = texels[y1 + x0]! * (1 - tx) + texels[y1 + x1]! * tx;
       const raw = ((upper * (1 - ty) + lower * ty) / 255 - 0.5) * contrastGain + 0.5;

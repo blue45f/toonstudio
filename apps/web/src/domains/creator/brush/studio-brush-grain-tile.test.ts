@@ -3,14 +3,15 @@ import { describe, expect, it } from "vitest";
 import { normalizeStudioBrushGrainSettings } from "./studio-brush-material-dynamics";
 import {
   STUDIO_BRUSH_BUILTIN_GRAIN_TILE_IDS,
-  encodeStudioBrushGrayTile,
   normalizeStudioBrushGrainTile,
   resolveStudioBrushGrainTileTexels,
-  type StudioBrushGrainTile,
 } from "./studio-brush-grain-tile";
+import { encodeStudioBrushGrainPicture } from "./studio-brush-grain-tile-fit";
+import { decodeStudioBrushPicture } from "./studio-brush-picture-codec";
 import { serializeStudioBrushR8TextureGrainSourceCanonical } from "./studio-brush-r8-grain-asset-contract";
 
-const GRAY = encodeStudioBrushGrayTile(16, Uint8Array.from({ length: 256 }, (_, index) => index));
+/** 가로 20칸, 세로 12칸 그림. 정사각이 아니어도 된다. */
+const PICTURE = encodeStudioBrushGrainPicture(20, 12, Uint8Array.from({ length: 240 }, (_, index) => index));
 
 /** 예전 편집기와 가져오기가 그레인에 적어 두던 파일 참조. */
 function fileSource(assetId: string) {
@@ -31,13 +32,14 @@ function fileSource(assetId: string) {
 }
 
 describe("그레인 정규화의 질감 타일", () => {
-  it("내장 질감은 이름만, 내 그림은 4비트 회색 타일로 남긴다", () => {
+  it("내장 질감은 이름만, 그림은 크기와 작게 적은 글자로 남긴다", () => {
     const builtin = normalizeStudioBrushGrainSettings({ amount: 0.6, tile: { kind: "builtin", id: "pattern:canvas-weave" } });
     expect(builtin).toEqual({ space: "canvas-fixed", amount: 0.6, scale: 8, contrast: 0.35, seed: 1, tile: { kind: "builtin", id: "pattern:canvas-weave" } });
-    const gray = normalizeStudioBrushGrainSettings({ amount: 0.6, tile: GRAY });
-    expect(gray.tile).toEqual(GRAY);
+    const drawn = normalizeStudioBrushGrainSettings({ amount: 0.6, tile: PICTURE });
+    expect(drawn.tile).toEqual(PICTURE);
+    expect(PICTURE).toMatchObject({ kind: "picture", width: 20, height: 12 });
     // 다시 정규화해도 저장 글자가 같다.
-    expect(JSON.stringify(normalizeStudioBrushGrainSettings(gray))).toBe(JSON.stringify(gray));
+    expect(JSON.stringify(normalizeStudioBrushGrainSettings(drawn))).toBe(JSON.stringify(drawn));
   });
 
   it("타일이 없는 예전 그레인은 저장 글자가 그대로다", () => {
@@ -49,9 +51,14 @@ describe("그레인 정규화의 질감 타일", () => {
   it.each([
     ["모르는 이름", { kind: "builtin", id: "pattern:unknown" }],
     ["모르는 종류", { kind: "file", id: "pattern:noise" }],
-    ["크기와 데이터가 어긋남", { ...GRAY, size: 32 }],
-    ["허용하지 않는 크기", { kind: "gray4", size: 7, data: "AAAA" }],
-    ["base64가 아님", { ...GRAY, data: "*".repeat(GRAY.data.length) }],
+    ["크기가 없음", { kind: "picture", data: PICTURE.data }],
+    ["정수가 아닌 크기", { ...PICTURE, width: 20.5 }],
+    ["0칸", { ...PICTURE, height: 0 }],
+    ["한 변이 너무 긺", { ...PICTURE, width: 1_025 }],
+    ["칸이 너무 많음", { ...PICTURE, width: 512, height: 129 }],
+    ["빈 글자", { ...PICTURE, data: "" }],
+    ["base64가 아님", { ...PICTURE, data: "*".repeat(PICTURE.data.length) }],
+    ["글자가 너무 긺", { ...PICTURE, data: "A".repeat(16_388) }],
     ["글자", "pattern:noise"],
   ])("알 수 없는 타일은 다른 질감으로 바꾸지 않고 끈다: %s", (_name, tile) => {
     expect(normalizeStudioBrushGrainTile(tile)).toBeNull();
@@ -63,7 +70,7 @@ describe("그레인 정규화의 질감 타일", () => {
   it("접근자로 숨긴 타일은 읽지 않고 끈다", () => {
     let reads = 0;
     const grain = { amount: 0.6 } as Record<string, unknown>;
-    Object.defineProperty(grain, "tile", { enumerable: true, get: () => { reads += 1; return GRAY; } });
+    Object.defineProperty(grain, "tile", { enumerable: true, get: () => { reads += 1; return PICTURE; } });
     expect(normalizeStudioBrushGrainSettings(grain).amount).toBe(0);
     expect(reads).toBe(0);
   });
@@ -102,22 +109,24 @@ describe("타일의 텍셀", () => {
     expect(resolveStudioBrushGrainTileTexels({ kind: "builtin", id: "paper:canvas-weave" }).key).not.toBe(weave.key);
   });
 
-  it("4비트 타일은 가장 가까운 열여섯 단계로 돌아온다", () => {
-    const { size, texels, key } = resolveStudioBrushGrainTileTexels(GRAY);
-    expect(size).toBe(16);
-    expect(texels).toHaveLength(256);
-    texels.forEach((texel, index) => {
-      expect(texel % 17).toBe(0);
-      expect(Math.abs(texel - index)).toBeLessThanOrEqual(8.5);
-    });
+  it("그림 타일은 적힌 그림 그대로 풀리고, 그림마다 이름이 다르다", () => {
+    const { width, height, texels, key } = resolveStudioBrushGrainTileTexels(PICTURE);
+    expect([width, height]).toEqual([20, 12]);
+    expect(texels).toEqual(decodeStudioBrushPicture(PICTURE));
     // 같은 그림은 같은 키, 다른 그림은 다른 키. 키는 그림 데이터를 통째로 들고 다니지 않는다.
-    expect(resolveStudioBrushGrainTileTexels({ ...GRAY } as StudioBrushGrainTile).key).toBe(key);
-    expect(resolveStudioBrushGrainTileTexels(encodeStudioBrushGrayTile(16, new Uint8Array(256))).key).not.toBe(key);
+    expect(resolveStudioBrushGrainTileTexels({ ...PICTURE }).key).toBe(key);
+    expect(resolveStudioBrushGrainTileTexels(encodeStudioBrushGrainPicture(20, 12, new Uint8Array(240))).key).not.toBe(key);
     expect(key.length).toBeLessThan(80);
   });
 
-  it("96칸 그림은 획 하나의 메타데이터 한도 16KiB 안에서 가장 큰 브러시와 함께 들어간다", () => {
-    const tile = encodeStudioBrushGrayTile(96, new Uint8Array(96 * 96));
-    expect(JSON.stringify(tile).length).toBeLessThan(6_250);
+  it("같은 글자라도 크기가 다르면 다른 그림이다", () => {
+    const turned = { ...PICTURE, width: 12, height: 20 };
+    expect(resolveStudioBrushGrainTileTexels(PICTURE)).toMatchObject({ width: 20, height: 12 });
+    expect(resolveStudioBrushGrainTileTexels(turned)).toMatchObject({ width: 12, height: 20 });
+  });
+
+  it("가장 큰 그림도 획 하나의 메타데이터 한도 16KiB의 절반을 넘지 않는다", () => {
+    const noise = Uint8Array.from({ length: 256 * 256 }, (_, index) => Math.imul(index + 1, 2_654_435_761) >>> 24);
+    expect(JSON.stringify(encodeStudioBrushGrainPicture(256, 256, noise)).length).toBeLessThan(6_250);
   });
 });
