@@ -17,6 +17,7 @@ import { initializeCreatorContinuity } from "../shared/lib/creator-continuity-st
 import { initializePwaInstallCapture } from "../shared/lib/pwa-install-store";
 import { watchPublicOpening } from "../shared/lib/public-opening-guard";
 import { ensureProgrammaticReloadHmr } from "../shared/lib/programmatic-reload-hmr";
+import { mirrorBodyScrollLock } from "../shared/lib/body-scroll-lock-mirror";
 
 import App from "./App";
 import { ensureSerifWebFontForRoute } from "./serif-webfont";
@@ -39,6 +40,7 @@ import "./styles/responsive-device-harmony.css";
 ensureBrowserPolyfills();
 ensureLegacyStorageMigrated();
 ensureProgrammaticReloadHmr();
+mirrorBodyScrollLock();
 
 // 401 문구의 게스트·세션 구분은 도메인 인증 상태를 읽는다. 플랫폼 오류 모듈은 도메인을 import하지 않으므로
 // 앱 진입점에서 판정 함수를 등록한다.
