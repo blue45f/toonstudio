@@ -5,6 +5,7 @@ import {
   clipVectorPolyline,
   clipVectorSegmentCount,
   clipVectorSegmentCurve,
+  clipVectorSegmentTangent,
   clipVectorShape,
   isClipVectorPathFinite,
   isInsideClipVectorShape,
@@ -205,6 +206,41 @@ describe("스플라인 구간", () => {
         near(clipVectorSegmentCurve(backward, 4 - segment)(1 - t), position.x, position.y);
       }
     }
+  });
+});
+
+describe("구간의 방향", () => {
+  const curved: readonly (readonly [string, Path, number])[] = [
+    ["2차 베지에", path("quadratic-bezier", [[0, 0], [100, 20]], { controls: [40, 90, 0, 0] }), 0],
+    ["3차 베지에", path("cubic-bezier", [[0, 0], [100, 20]], { controls: [10, 90, 70, -60, 0, 0, 0, 0] }), 0],
+    ["스플라인의 첫 구간", path("spline", [[0, 0], [40, 50], [90, 10], [120, 70]]), 0],
+    ["스플라인의 가운데 구간", path("spline", [[0, 0], [40, 50], [90, 10], [120, 70]]), 1],
+    ["닫힌 스플라인의 닫는 구간", path("spline", [[0, 0], [40, 50], [90, 10], [120, 70]], { closed: true }), 3],
+  ];
+
+  it.each(curved)("%s: 곡선을 따라 나아가는 방향이다", (_name, object, segment) => {
+    const curve = clipVectorSegmentCurve(object, segment);
+    const tangent = clipVectorSegmentTangent(object, segment);
+    for (const t of [0.05, 0.2, 0.45, 0.55, 0.8, 0.95]) {
+      const [before, after] = [curve(t - 1e-4), curve(t + 1e-4)];
+      const expected = Math.atan2(after.y - before.y, after.x - before.x);
+      const { x, y } = tangent(t);
+      expect(Math.cos(Math.atan2(y, x) - expected)).toBeGreaterThan(1 - 1e-10);
+    }
+  });
+
+  it("꺾은선과 조종점이 없는 곡선은 두 점을 잇는 방향이다", () => {
+    const points: PointSpec[] = [[0, 0], [30, 40]];
+    for (const curve of ["polyline", "quadratic-bezier", "cubic-bezier"] as const) expect(clipVectorSegmentTangent(path(curve, points), 0)(0.3)).toEqual({ x: 30, y: 40 });
+    expect(clipVectorSegmentTangent(path("polyline", [[0, 0], [30, 40]], { closed: true }), 1)(0.3)).toEqual({ x: -30, y: -40 });
+  });
+
+  it("접선이 없는 자리에서는 두 끝 점을 잇는 방향이다", () => {
+    // 조종점이 시작점과 겹치면 시작에서 접선의 길이가 0이다.
+    const held = path("quadratic-bezier", [[0, 0], [30, 40]], { controls: [0, 0, 0, 0] });
+    expect(clipVectorSegmentTangent(held, 0)(0)).toEqual({ x: 30, y: 40 });
+    const later = clipVectorSegmentTangent(held, 0)(0.5);
+    expect(later.y / later.x).toBeCloseTo(4 / 3, 12);
   });
 });
 

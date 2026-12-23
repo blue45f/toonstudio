@@ -99,11 +99,10 @@ describe("StudioPerspectiveOverlay drag transaction", () => {
     expect(onPreviewPoint).toHaveBeenLastCalledWith("vp-1", 75, -20);
     expect(onCommitPoint).not.toHaveBeenCalled();
     expect(latestHandle()).toMatchObject({ x: 75, y: -20 });
-    // 모든 fan ray는 소실점을 중심으로 양방향 대칭이므로 중점이 미리보기 좌표다.
+    // 캔버스 밖으로 나간 소실점의 안내선은 미리보기 좌표에서 시작해 캔버스로 뻗는다.
     const previewRay = konvaCapture.lines.at(-1)?.points;
-    expect(previewRay).toBeDefined();
-    expect(((previewRay?.[0] ?? 0) + (previewRay?.[2] ?? 0)) / 2).toBeCloseTo(75);
-    expect(((previewRay?.[1] ?? 0) + (previewRay?.[3] ?? 0)) / 2).toBeCloseTo(-20);
+    expect(previewRay?.slice(0, 2)).toEqual([75, -20]);
+    expect(previewRay?.[3]).toBeGreaterThan(0);
 
     handle = latestHandle();
     act(() => handle.onDragMove?.(dragEvent(90, -35)));

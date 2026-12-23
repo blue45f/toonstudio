@@ -31,8 +31,8 @@ import { clipToneNotes, type ClipTones } from "./clip-tone-convert";
 import { CLIP_WATER_EDGE_NOTE, clipShownWaterEdge, paintClipPictureWaterEdge } from "./clip-water-edge-convert";
 import { SKEW_MAX_DEG, serializeSkewValue } from "./skew";
 
-/** RGBA 버퍼를 데이터 URL PNG로 인코딩한다(주입 지점). */
-export type StudioClipRgbaEncoder = (rgba: Uint8Array, width: number, height: number) => Promise<string>;
+/** RGBA 버퍼를 데이터 URL PNG로 인코딩한다(주입 지점). 원본의 화소를 그대로 담은 그림은 화소 하나가 페이지에서 차지하는 크기(`pixel`, px)를 함께 넘긴다. */
+export type StudioClipRgbaEncoder = (rgba: Uint8Array, width: number, height: number, pixel?: number) => Promise<string>;
 
 export interface ClipImageContext {
   readonly layers: readonly ClipLayer[];
@@ -193,14 +193,15 @@ function maskedPixels(pixels: Uint8Array, mask: Uint8Array): Uint8Array {
   return masked;
 }
 
-/** 레이어 마스크를 레이어의 그림과 같은 크기로 그린 PNG. 마스크나 그림이 없으면 undefined다. */
+/** 레이어 마스크를 레이어의 그림과 같은 크기로 그린 PNG. `pixel`은 그림의 화소 하나가 페이지에서 차지하는 크기다. 마스크나 그림이 없으면 undefined다. */
 export async function clipLayerMaskSrc(
   layer: ClipLayer,
   picture: Pick<ClipLayerPicture, "extent" | "transforms">,
   context: Pick<ClipImageContext, "mediaByLayerIndex" | "encodeRgba">,
+  pixel?: number,
 ): Promise<string | undefined> {
   const alpha = layerMaskAlpha(layer, picture, context);
-  return alpha === undefined ? undefined : context.encodeRgba(whiteWithAlpha(alpha), picture.extent.width, picture.extent.height);
+  return alpha === undefined ? undefined : context.encodeRgba(whiteWithAlpha(alpha), picture.extent.width, picture.extent.height, pixel);
 }
 
 /** 그림의 칸을 가로 `width`, 세로 `height`개로 나눴을 때, 칸의 가운데가 놓이는 자리의 모양. 캔버스 밖은 가장 가까운 칸을 따른다. */
@@ -284,13 +285,15 @@ export async function clipLayerImage(
     const coverAt = ground === null ? undefined : coverSampler(extent, transforms, ground, extent);
     bakeClipAlpha(pixels, opacity, coverAt && ((pixel) => coverAt(pixel % extent.width, Math.floor(pixel / extent.width))));
   }
-  const src = await context.encodeRgba(pixels, extent.width, extent.height);
+  const box = clipImageBox(extent, transforms, context.scale, notes);
+  const pixel = box.width / extent.width;
+  const src = await context.encodeRgba(pixels, extent.width, extent.height, pixel);
   const effectNotes = [...(tone === null ? [] : clipToneNotes(tone)), ...(waterEdge === null ? [] : [CLIP_WATER_EDGE_NOTE]), ...(line === null ? [] : clipLineNotes(layer))];
-  const image = { src, box: clipImageBox(extent, transforms, context.scale, notes), blend, opacity: blend.isBaked ? 1 : opacity, isEdged: joined !== null, effectNotes };
+  const image = { src, box, blend, opacity: blend.isBaked ? 1 : opacity, isEdged: joined !== null, effectNotes };
   const isMaskOff = layer.mask !== null && !layer.mask.enabled;
   const cover = await coverOf();
   if (cover === null) {
-    const maskSrc = first === undefined ? await clipLayerMaskSrc(layer, { extent, transforms: picture.transforms }, context) : undefined;
+    const maskSrc = first === undefined ? await clipLayerMaskSrc(layer, { extent, transforms: picture.transforms }, context, pixel) : undefined;
     return { ...image, maskSrc, ...(isMaskOff ? { maskEnabled: false } : {}) };
   }
   if (isMaskOff) notes.add(NOTE_MASK_OFF);

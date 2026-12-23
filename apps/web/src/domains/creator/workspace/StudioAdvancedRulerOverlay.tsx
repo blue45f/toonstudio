@@ -12,6 +12,7 @@ import {
   sampleStudioFisheyeGuideCurve,
 } from "./fisheye-ruler";
 
+import type { StudioGuideCanvas } from "../ruler/studio-guide-rays";
 import type {
   StudioAdvancedRuler,
   StudioAdvancedRulerDocument,
@@ -29,6 +30,8 @@ function parallelAngleFromDrag(dx: number, dy: number): number {
 
 export interface StudioAdvancedRulerOverlayProps {
   document: StudioAdvancedRulerDocument;
+  /** 문서 px 크기. */
+  canvas: StudioGuideCanvas;
   effScale: number;
   disabled?: boolean;
   onPreviewRuler: (id: string, patch: Partial<StudioAdvancedRuler>) => void;
@@ -42,6 +45,7 @@ function flatPoints(points: readonly { x: number; y: number }[]): number[] {
 
 export function StudioAdvancedRulerOverlay({
   document,
+  canvas,
   effScale,
   disabled = false,
   onPreviewRuler,
@@ -200,7 +204,7 @@ export function StudioAdvancedRulerOverlay({
             ? createStudioConcentricGuideRadii(ruler)
             : [];
           const raySegments = ruler.type === "radial"
-            ? createStudioRadialGuideSegments(ruler)
+            ? createStudioRadialGuideSegments(ruler, { canvas })
             : [];
           return (
             <Group key={ruler.id}>

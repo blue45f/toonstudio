@@ -153,6 +153,15 @@ describe("localizeStudioMainMenuGroups", () => {
     expect(item(projected, "window", "reference-window").label).toBe("참고 이미지 창");
   });
 
+  it("언어 팩의 가져오기 이름에 빠진 형식을 덧붙인다", () => {
+    const imported = (translation: string): string =>
+      item(localizeStudioMainMenuGroups(groups(), BASE_STATE, translator({ "studio.mainMenu.item.file.import-ora-cbz": translation })), "file", "import-ora-cbz").label;
+    expect(imported("ORA/CBZ importieren…")).toBe("ORA/CBZ/WILL/CLIP importieren…");
+    expect(imported("Import ORA / CBZ / WILL…")).toBe("Import ORA / CBZ / WILL / CLIP…");
+    expect(imported("Import ORA / CBZ / WILL / CLIP…")).toBe("Import ORA / CBZ / WILL / CLIP…");
+    expect(imported("Import a document…")).toBe("Import a document… · WILL · CLIP");
+  });
+
   it("projects dynamic translation keys without mutating catalogue groups or callbacks", () => {
     const source = groups();
     const onSelect = source[0].items[0].onSelect;
@@ -187,7 +196,7 @@ describe("localizeStudioMainMenuGroups", () => {
     expect(item(projected, "file", "save-draft").label).toBe("Shared save");
     expect(item(projected, "file", "publish").label).toBe("Update publish");
     expect(item(projected, "file", "import-ora-cbz").label)
-      .toBe("Import ORA / CBZ / WILL…");
+      .toBe("Import ORA / CBZ / WILL / CLIP…");
     expect(item(projected, "view", "reset-rotation").label).toBe("Reset rotation (90°)");
     expect(item(projected, "view", "page-sequence").label).toBe("Close sequence");
     expect(item(projected, "view", "quick-access-palette").label).toBe("Opening quick access…");

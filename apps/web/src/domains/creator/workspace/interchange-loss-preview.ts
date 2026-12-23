@@ -77,6 +77,8 @@ export interface StudioInterchangeLossPreviewInput {
   readonly source: StudioInterchangeArtifactProfile;
   readonly result: StudioInterchangeArtifactProfile;
   readonly proxy?: StudioInterchangeProxyProfile;
+  /** CLIP may retain the layer structure while rasterizing individual strokes. */
+  readonly clipRasterizedStrokes?: boolean;
   /** Codec/policy findings can raise a category's severity or prevent confirmation. */
   readonly constraints?: readonly StudioInterchangeLossConstraint[];
 }
@@ -617,8 +619,17 @@ export function summarizeStudioInterchangeLoss(
     resolutionFinding(source, result),
     alphaFinding(source, result),
     colorSpaceFinding(source, result),
-    editabilityFinding(source, result),
-    proxyFinding(input.proxy),
+    input.format === "clip" && input.clipRasterizedStrokes === true
+      ? {
+        ...editabilityFinding(source, result),
+        severity: "warning",
+        summary: "레이어 구조로 가져오지만 일부 획은 이미지로 바뀌어 개별 편집할 수 없어요.",
+        detail: "이미지로 변환된 획은 한 장으로 움직일 수 있지만 획마다 굵기·색을 바꾸거나 지울 수 없어요.",
+      }
+      : editabilityFinding(source, result),
+    input.format === "clip" && input.proxy?.originalRetained === false && !input.proxy.enabled
+      ? { ...proxyFinding(input.proxy), detail: "표시용 프록시는 없지만 원본 .clip 파일은 프로젝트에 저장되지 않아요." }
+      : proxyFinding(input.proxy),
   ];
   const constraints = input.constraints ?? [];
   const findings = drafts.map((draft) => applyConstraints(

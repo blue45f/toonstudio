@@ -176,7 +176,7 @@ export function StudioImportHandoffHost(props: StudioImportHandoffHostProps): Re
         });
       };
       try {
-        const result = invokeHandoff(handoff.target, createStudioFileChangeEvent(handoff.file), liveProps);
+        const result = invokeHandoff(handoff.target, createStudioFileChangeEvent(handoff.file, ...handoff.companions), liveProps);
         void Promise.resolve(result).then((outcome) => {
           if (!isCurrentToken()) return;
           removeHandoffQuery(token);

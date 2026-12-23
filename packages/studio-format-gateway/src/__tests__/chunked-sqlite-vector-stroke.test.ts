@@ -426,6 +426,14 @@ describe("진하기", () => {
     expect(lineOf(across({ pressure: 0.5 }, { pressure: 1 }), style, 40, { grain: clipBrushGrain(style, new Map([[7, flat]])) }).density[0]).toBeCloseTo(0.75, 3);
   });
 
+  it("찍을 때마다 거는 질감의 한도는 찍기의 흐름이다", () => {
+    const flat: ClipBrushTexture = { id: 7, width: 1, height: 1, alpha: Uint8Array.of(204) };
+    // 높이로 거는 질감: 덮임 × 농도의 열 배 − (1 − 값) × 한도 = 0.5 − 0.2 × 0.5 = 0.4이고, 두 번 겹친다.
+    const style = dabs(0.5, 0.5, { TexturePattern: 7, TextureFlag: 0x111, TextureComposite: 9 });
+    const grain = clipBrushGrain({ ...style, values: { ...style.values, TextureDensityBase: 0.1 } }, new Map([[7, flat]]));
+    expect(lineOf(across(), { ...style, values: { ...style.values, TextureDensityBase: 0.1 } }, 40, { grain }).density[0]).toBeCloseTo(0.64, 9);
+  });
+
   it("질감이 획을 다 지운 자리는 폭이 없다", () => {
     const flat: ClipBrushTexture = { id: 7, width: 1, height: 1, alpha: Uint8Array.of(255) };
     const style = dabs(0.5, 0.5, { TexturePattern: 7, TextureFlag: 0x101, TextureComposite: 2 });

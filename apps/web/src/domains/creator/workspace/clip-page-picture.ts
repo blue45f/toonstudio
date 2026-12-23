@@ -90,7 +90,7 @@ export async function clipPictureElement(
   return {
     id: createId(),
     type: "image",
-    src: await encodeRgba(data, width, height),
+    src: await encodeRgba(data, width, height, pixel),
     x: toMilli(x),
     y: toMilli(y),
     width: toMilli(width * pixel),

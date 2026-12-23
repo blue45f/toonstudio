@@ -4,7 +4,7 @@ import type { StudioImportFormat } from "./import-compatibility";
 
 export const STUDIO_IMPORT_HANDOFF_QUERY_KEY = "importHandoff";
 export const STUDIO_IMPORT_HANDOFF_ACCEPT =
-  ".toonstudio,.toonproject.zip,.zip,.json,.psd,.ora,.cbz,.abr,.myb,.kpp,image/*,.tif,.tiff,application/vnd.toonstudio.project+zip";
+  ".toonstudio,.toonproject.zip,.zip,.json,.psd,.ora,.cbz,.clip,.cmc,.abr,.myb,.kpp,image/*,.tif,.tiff,application/vnd.toonstudio.project+zip";
 
 export type StudioImportHandoffTarget =
   | "brush-pack"
@@ -18,6 +18,8 @@ export interface StudioImportHandoff {
   readonly token: string;
   readonly target: StudioImportHandoffTarget;
   readonly file: File;
+  /** `file`과 한 작품으로 읽을 파일들(여러 쪽짜리 CLIP 작품의 페이지 파일). */
+  readonly companions: readonly File[];
   readonly createdAt: number;
   readonly expiresAt: number;
 }
@@ -49,7 +51,7 @@ export function studioImportHandoffTargetForFormat(
   if (format === "psd") return "psd";
   // .clip도 편집기의 교환 문서 가져오기(#3090)가 편집 가능한 요소로 바꾼다. 빠지면 가져오기 화면이
   // "변환 내용 확인 필요"라고 안내하면서도 [편집기에서 가져오기]를 막아 버린다.
-  if (format === "ora" || format === "cbz" || format === "clip") return "interchange";
+  if (format === "ora" || format === "cbz" || format === "clip" || format === "cmc") return "interchange";
   if (format === "abr" || format === "myb" || format === "kpp") return "brush-pack";
   if (
     format === "png"
@@ -71,6 +73,7 @@ export function registerStudioImportHandoff(
   file: File,
   format: StudioImportFormat,
   now = Date.now(),
+  companions: readonly File[] = [],
 ): StudioImportHandoff {
   if (!(file instanceof File) || file.size <= 0 || !file.name.trim()) {
     throw new Error("A non-empty browser File is required for Studio import handoff.");
@@ -89,6 +92,7 @@ export function registerStudioImportHandoff(
     token,
     target,
     file,
+    companions: Object.freeze([...companions]),
     createdAt: now,
     expiresAt: now + HANDOFF_TTL_MS,
   });

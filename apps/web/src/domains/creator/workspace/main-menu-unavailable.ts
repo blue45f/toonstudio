@@ -42,7 +42,7 @@ function unavailableReasonForDisabledMainMenuItem(
       return reason("PSD 문서를 검사하고 있어요.", "Checking the PSD file.");
     }
     if (itemId === "import-ora-cbz" && state.interchangeImportBusy) {
-      return reason("OpenRaster, CBZ, WILL v1 문서를 검사하고 있어요.", "Checking the OpenRaster, CBZ, or WILL v1 file.");
+      return reason("OpenRaster, CBZ, WILL v1, CLIP 문서를 읽고 있어요.", "Reading the OpenRaster, CBZ, WILL v1, or CLIP file.");
     }
   }
 

@@ -25,12 +25,14 @@ export interface ClipStrokeEraser {
 export interface ClipMadeEraser {
   /** 지우는 자리가 없으면 null이다. */
   readonly eraser: ClipStrokeEraser | null;
-  /** 연해서 지우지 않는 자리가 있는지. */
+  /** 눈에 띄게 지우는 양의 절반 넘게가 연해서 지우지 않는지. 가장자리와 가늘어진 끝은 늘 연하므로 있는 것만으로는 세지 않는다. */
   readonly isFaint: boolean;
 }
 
 /** 지우개의 진하기가 이보다 연한 자리는 지우지 않는다. */
 const ERASER_DENSITY = 0.5;
+/** 반지름 × 진하기가 이보다 작은 자리는 지우지 않아도 눈에 띄지 않는다(페이지 px). */
+const UNSEEN_ERASE = 0.05;
 /** 지운 자리를 재는 간격의 최소(페이지 px). */
 const ERASE_STEP = 0.1;
 
@@ -38,12 +40,21 @@ const movedInk = (ink: ClipInk, dx: number, dy: number): ClipInk => ({ ...ink, x
 
 /** 폭 있는 선으로 된 지우개. */
 export function clipLineEraser(line: ClipVectorStrokeLine, opacity: number, placement: ClipPagePlacement, budget: ClipEraseBudget): ClipMadeEraser {
-  let isFaint = false;
+  const { x, y } = line;
+  const lengthTo = (index: number): number => (index > 0 && index < x.length ? Math.hypot(x[index]! - x[index - 1]!, y[index]! - y[index - 1]!) : 0);
+  let [faint, solid] = [0, 0];
   const radius = Array.from(line.radius, (value, index) => {
-    if (line.density[index]! * opacity >= ERASER_DENSITY) return value * placement.scale;
-    if (value > 0) isFaint = true;
-    return 0;
+    const density = line.density[index]! * opacity;
+    // 꼭짓점마다 이웃까지의 절반과 둥근 끝이 지우는 양.
+    const amount = value * density * (value + (lengthTo(index) + lengthTo(index + 1)) / 2);
+    if (density < ERASER_DENSITY) {
+      if (value * density * placement.scale >= UNSEEN_ERASE) faint += amount;
+      return 0;
+    }
+    solid += amount;
+    return value * placement.scale;
   });
+  const isFaint = faint > solid;
   const ink = simplifyClipInk({ ...clipPagePath(line, placement), radius });
   const eraser = clipInkEraser(ink);
   if (eraser === null) return { eraser, isFaint };
@@ -77,7 +88,6 @@ export function clipPictureEraser(picture: ClipPagePicture, opacity: number, bud
     solid += alpha;
     plane[(Math.floor(index / width) + 1) * grid.width + (index % width) + 1] = 0;
   }
-  // 그림의 가장자리는 늘 연하다. 지우는 양의 절반 넘게가 연할 때만 연한 지우개로 본다.
   const isFaint = faint > solid;
   const cut = createClipInkCutter({ grid, plane }, budget);
   return {

@@ -16,10 +16,12 @@ import {
   type StudioSyncedPerspectiveRig,
 } from "./studio-perspective-3d-camera-sync";
 import { PerspectiveVanishingIcon } from "../components/StudioDrawingConceptIcons";
+import { vanishingPointAngle, vanishingPointToward } from "../ruler/studio-vanishing-direction";
 import { StudioCoordinateInput, StudioToggleChip } from "../studio-panel-ui";
 import {
   canAddVanishingPoint,
   defaultPerspectiveEyeLevelY,
+  isDistantVanishingPoint,
   MAX_VANISHING_POINTS,
   type VanishingPoint,
 } from "../studio-perspective-guide";
@@ -54,6 +56,41 @@ function VpCoordInput({
 }
 
 type MoveVanishingPoint = (id: string, x: number, y: number) => void;
+
+/** 아주 먼 소실점은 자리 대신 그쪽으로 가는 나란한 선의 각도로 보이고 고친다. */
+function VpDirectionInput({
+  point,
+  index,
+  canvas,
+  onPreview,
+  onCommit,
+  disabled,
+}: {
+  point: VanishingPoint;
+  index: number;
+  canvas: { readonly width: number; readonly height: number };
+  onPreview?: MoveVanishingPoint;
+  onCommit: MoveVanishingPoint;
+  disabled: boolean;
+}): ReactElement {
+  const turnTo = (move: MoveVanishingPoint) => (angle: number): void => {
+    const { x, y } = vanishingPointToward(angle, canvas);
+    move(point.id, x, y);
+  };
+  return (
+    <>
+      <VpCoordInput
+        label="각도"
+        ariaLabel={`소실점 ${index + 1} 각도`}
+        value={vanishingPointAngle(point, canvas)}
+        disabled={disabled}
+        onPreview={onPreview ? turnTo(onPreview) : undefined}
+        onCommit={turnTo(onCommit)}
+      />
+      <span className="shrink-0 text-xs text-fg-3">나란한 선</span>
+    </>
+  );
+}
 
 type StudioPerspectivePanelBaseProps = {
   active: boolean;
@@ -269,28 +306,41 @@ export function StudioPerspectivePanel({
                   <span className="w-14 shrink-0 text-xs font-semibold text-fg-3">
                     소실점 {index + 1}
                   </span>
-                  <VpCoordInput
-                    label="X"
-                    ariaLabel={`소실점 ${index + 1} X`}
-                    value={vp.x}
-                    disabled={disabled}
-                    onPreview={
-                      onPreviewPoint ? (next) => onPreviewPoint(vp.id, next, vp.y) : undefined
-                    }
-                    onCommit={(next) => commitPoint(vp.id, next, vp.y)}
-                  />
-                  <VpCoordInput
-                    label="Y"
-                    ariaLabel={`소실점 ${index + 1} Y`}
-                    value={vp.y}
-                    disabled={disabled || lockHorizon}
-                    onPreview={
-                      !lockHorizon && onPreviewPoint
-                        ? (next) => onPreviewPoint(vp.id, vp.x, next)
-                        : undefined
-                    }
-                    onCommit={(next) => commitPoint(vp.id, vp.x, next)}
-                  />
+                  {isDistantVanishingPoint(vp) ? (
+                    <VpDirectionInput
+                      point={vp}
+                      index={index}
+                      canvas={{ width: canvasWidth, height: canvasHeight }}
+                      disabled={disabled}
+                      onPreview={onPreviewPoint}
+                      onCommit={commitPoint}
+                    />
+                  ) : (
+                    <>
+                      <VpCoordInput
+                        label="X"
+                        ariaLabel={`소실점 ${index + 1} X`}
+                        value={vp.x}
+                        disabled={disabled}
+                        onPreview={
+                          onPreviewPoint ? (next) => onPreviewPoint(vp.id, next, vp.y) : undefined
+                        }
+                        onCommit={(next) => commitPoint(vp.id, next, vp.y)}
+                      />
+                      <VpCoordInput
+                        label="Y"
+                        ariaLabel={`소실점 ${index + 1} Y`}
+                        value={vp.y}
+                        disabled={disabled || lockHorizon}
+                        onPreview={
+                          !lockHorizon && onPreviewPoint
+                            ? (next) => onPreviewPoint(vp.id, vp.x, next)
+                            : undefined
+                        }
+                        onCommit={(next) => commitPoint(vp.id, vp.x, next)}
+                      />
+                    </>
+                  )}
                   <button
                     type="button"
                     aria-label={`소실점 ${index + 1} 삭제`}

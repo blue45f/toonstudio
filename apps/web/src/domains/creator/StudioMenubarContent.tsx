@@ -1787,16 +1787,16 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
               collaborationDocumentLocked
                 ? collaborationLockMessage()
                 : interchangeImportBusy
-                  ? "OpenRaster/CBZ/WILL v1 안전 검사를 취소해요."
+                  ? "문서 가져오기를 취소해요."
                   : psdImportBusy
                     ? "PSD 문서 검사가 끝나면 쓸 수 있어요."
-                  : "OpenRaster 레이어, CBZ 페이지, 크기 제한이 있는 WILL v1 선을 안전하게 검사하고, 빠지는 내용을 미리 보여 준 뒤 가져와요. WILL은 Wacom 공식 SDK나 인증 파일과의 호환을 보증하지 않아요."
+                  : "OpenRaster·CLIP 레이어, CBZ 페이지, 크기 제한이 있는 WILL v1 선을 안전하게 검사하고, 빠지는 내용을 미리 보여 준 뒤 가져와요. WILL은 Wacom 공식 SDK나 인증 파일과의 호환을 보증하지 않아요."
             }
           >
             {interchangeImportBusy
               ? <X size={14} aria-hidden />
               : <Files size={14} aria-hidden />}
-            {interchangeImportBusy ? "문서 검사 취소" : "ORA · CBZ · WILL"}
+            {interchangeImportBusy ? "문서 검사 취소" : "ORA · CBZ · WILL · CLIP"}
           </button>
           {interchangeImportStatus ? (
             <span

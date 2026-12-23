@@ -1,95 +1,82 @@
 /**
  * `.clip` 벡터 레이어의 획 목록을 Studio에 놓을 선과 그림으로 바꾼다.
  *
- * 획마다 CSP가 찍는 폭과 진하기를 구해(`clipVectorStrokeLine`) 페이지 좌표의 선으로 옮긴다. 끝 모양 그림을 이어 붙이는 리본 브러시의 획은 칠한 그림으로
- * 옮긴다(`clip-ribbon-convert.ts`). 지우개 획은 남기지 않고 앞선 획에서 그 자리를 지운다(`clip-stroke-eraser.ts`). 잘려 나뉜 획은 선이 여러 개가 된다.
- * 옮기지 못한 것은 레이어마다 한 번씩 이유를 남긴다.
+ * 획마다 CSP가 찍는 폭과 진하기를 구해 페이지 좌표의 선으로 옮긴다(`clip-stroke-line.ts`). 선으로 나타낼 수 없는 획은 찍는 대로 칠한 그림으로
+ * (`clip-stroke-paint.ts`), 끝 모양 그림을 이어 붙이는 리본 브러시의 획은 획마다 칠한 그림으로 옮긴다(`clip-ribbon-convert.ts`). 지우개 획은 남기지 않고
+ * 앞선 획에서 그 자리를 지운다(`clip-stroke-eraser.ts`). 잘려 나뉜 획은 선이 여러 개가 된다. 옮기지 못한 것은 레이어마다 한 번씩 이유를 남긴다.
  */
-import { CLIP_BRUSH_TEXTURE_FLAG, clipBrushGrain } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-texture";
-import { clipBrushTipRatio } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-tips";
-import type { ClipBrushStyle } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-brush-types";
 import type { ClipVectorObject } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-types";
-import { clipVectorPolyline, isClipVectorPathFinite } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-path";
-import { clipVectorStrokeLine, isClipEraserStyle } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-stroke";
+import { isClipVectorPathFinite } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-path";
+import { CLIP_STROKE_COMPOSITE } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-stroke-sheet";
+import { isClipEraserStyle } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-vector-stroke";
 import { CLIP_PAGE_TOLERANCE, clipInkBounds, clipInkStroke, isClipInkPieceVisible, simplifyClipInk, type ClipInk, type ClipInkBounds } from "./clip-ink";
 import type { ClipEraseBudget } from "./clip-ink-erase";
 import type { ClipPagePicture } from "./clip-page-picture";
-import { clipRibbonPicture, type ClipRibbonContext } from "./clip-ribbon-convert";
+import { clipRibbonPicture } from "./clip-ribbon-convert";
 import { clipLineEraser, clipPictureEraser, type ClipMadeEraser, type ClipStrokeEraser } from "./clip-stroke-eraser";
+import { clipStrokeLine } from "./clip-stroke-line";
+import { CLIP_STROKE_NOTE, clipStrokeNotes, paintClipStrokes, splitClipStrokes, type ClipStrokePaintContext } from "./clip-stroke-paint";
 
 /** 문서 하나에서 벡터를 옮길 때 쓸 수 있는 남은 양. */
 export interface ClipVectorBudget {
   /** 요소에 실을 꼭짓점 수. */
   vertices: number;
-  /** 그림으로 칠할 화소 수. */
+  /** 리본을 칠할 화소 수. */
   pixels: number;
+  /** 획을 찍어 얹을 그림의 화소 수와, 겹쳐 찍는 것까지 센 화소 수. */
+  readonly sheet: { pixels: number; stampedPixels: number };
   readonly erase: ClipEraseBudget;
 }
 
 export function createClipVectorBudget(): ClipVectorBudget {
-  return { vertices: 1_000_000, pixels: 1 << 26, erase: { checks: 50_000_000 } };
+  return { vertices: 1_000_000, pixels: 1 << 26, sheet: { pixels: 1 << 29, stampedPixels: 6_000_000_000 }, erase: { checks: 50_000_000 } };
 }
 
-export interface ClipStrokeContext extends ClipRibbonContext {
-  /** 문서에서 읽은 브러시 설정. 읽지 않았으면 null이고, 굵기만 맞춘다. */
-  readonly brushStyles: ReadonlyMap<number, ClipBrushStyle> | null;
-  readonly budget: ClipVectorBudget;
-  /** 오래 걸리는 변환이 화면을 멈추지 않게 이따금 쉬고, 취소됐으면 던진다. */
-  readonly pace: () => Promise<void>;
-}
+export type ClipStrokeContext = ClipStrokePaintContext;
 
-/** 객체 하나에서 나온 선 하나나, 객체 하나를 칠한 그림. 객체와 레이어의 불투명도는 들어 있지 않다. */
+/** 획에서 나온 선 하나나, 획을 칠한 그림. 레이어의 불투명도는 들어 있지 않다. */
 export type ClipConvertedStroke =
-  | { readonly object: ClipVectorObject; readonly ink: ClipInk; /** 선의 진하기(0~1). */ readonly density: number }
-  | { readonly object: ClipVectorObject; readonly picture: ClipPagePicture };
+  | { readonly object: ClipVectorObject; readonly ink: ClipInk; /** 선의 진하기(0~1). 획의 불투명도는 들어 있지 않다. */ readonly density: number }
+  | { readonly picture: ClipPagePicture; readonly opacity: number };
 
 export interface ClipConvertedStrokes {
   readonly strokes: readonly ClipConvertedStroke[];
-  /** 지우개 획이 있었는지. 획 말고 다른 것(채움)에는 지우개를 적용하지 않는다. */
-  readonly hasEraser: boolean;
+  /** 채움까지 그림에 함께 칠했는지. 참이면 채움을 따로 놓지 않는다. */
+  readonly paintsFills: boolean;
+  /** 채움을 지우지 못한 지우개 획이 있는지. */
+  readonly missesFills: boolean;
   /** 원본과 다르게 가져온 것(사용자가 읽을 문장). */
   readonly notes: readonly string[];
 }
 
 const NOTE = {
-  texture: "브러시 질감은 복원되지 않고 일반 선으로 가져왔어요.",
+  ...CLIP_STROKE_NOTE,
   ribbon: "그림을 이어 붙이는 리본 브러시의 획은 보이는 모양 그대로 이미지로 가져왔어요. Studio에서 굵기나 색을 바꿀 수는 없어요.",
-  missingStyle: "브러시 설정을 찾지 못한 획은 굵기만 맞춰 가져왔어요.",
-  composite: "브러시의 합성 모드는 Studio 획에 없어 일반 합성으로 가져왔어요.",
   erased: "지우개로 지운 자리는 앞선 획을 잘라서 가져왔어요.",
   faintEraser: "연한 지우개 획은 적용하지 못해 원본보다 진하게 보일 수 있어요.",
   eraseLimit: "지우개 획이 너무 많아 일부는 적용하지 못했어요.",
-  broken: "좌표가 잘못된 획은 가져오지 못했어요.",
-  tooMany: "획이 너무 많거나 복잡해 일부를 가져오지 못했어요.",
 } as const;
 
-/** 일반 합성으로 옮겨도 되는 브러시 합성 번호: 0은 일반, 31은 알파 바꾸기(불투명한 획에서는 일반과 같다). */
-const PLAIN_COMPOSITES: ReadonlySet<number> = new Set([0, 31]);
-/** 획 하나에서 나누는 꼭짓점의 최대. */
-const MAX_STROKE_VERTICES = 262_144;
 /** 요소에 실을 수 있는 좌표의 크기(페이지 px). 문서 검사와 같은 한도다. */
 const MAX_COORDINATE = 10_000_000;
 
-/** Studio의 펜으로는 무늬를 다시 그릴 수 없는 설정인지(끝 모양 그림, 리본, 종이 질감, 부드러운 끝, 이중 브러시, 분사). */
-function hasBrushTexture({ integers, values, dualStyle }: ClipBrushStyle): boolean {
-  const isTextured = (integers.TextureFlag & CLIP_BRUSH_TEXTURE_FLAG.enabled) !== 0 && integers.TexturePattern !== 0;
-  return (integers.StyleFlag & 0x30) !== 0 || isTextured || integers.SprayFlag !== 0 || dualStyle !== null || values.Hardness < 0.99;
-}
-
 /** 지금까지 그린 획 하나. 지우개가 지나가면 남은 것으로 바뀐다. */
-type DrawnStroke = { readonly object: ClipVectorObject } & (
-  | { readonly bounds: ClipInkBounds; readonly density: number; pieces: readonly ClipInk[] }
-  | { readonly bounds: Omit<ClipInkBounds, "widest">; picture: ClipPagePicture | null }
-);
+type DrawnStroke =
+  | { readonly object: ClipVectorObject; readonly bounds: ClipInkBounds; readonly density: number; pieces: readonly ClipInk[] }
+  | { readonly opacity: number; readonly bounds: Omit<ClipInkBounds, "widest">; picture: ClipPagePicture | null };
 
 const isWithinReach = ({ left, top, right, bottom }: Omit<ClipInkBounds, "widest">): boolean => Math.max(-left, -top, right, bottom) <= MAX_COORDINATE;
 
-export async function convertClipStrokes(objects: readonly ClipVectorObject[], context: ClipStrokeContext): Promise<ClipConvertedStrokes> {
+const pictureBounds = ({ x, y, width, height, pixel }: ClipPagePicture): Omit<ClipInkBounds, "widest"> => ({ left: x, top: y, right: x + width * pixel, bottom: y + height * pixel });
+
+/** 획들을 옮긴다. `fills`는 획 아래에 놓이는 채움이고, 지우개가 채움을 지우면 획과 함께 그림으로 칠한다. */
+export async function convertClipStrokes(objects: readonly ClipVectorObject[], context: ClipStrokeContext, fills: readonly ClipVectorObject[] = []): Promise<ClipConvertedStrokes> {
   const { scale, brushStyles, brushPictures, budget, pace } = context;
   const notes = new Set<string>();
   const drawn: DrawnStroke[] = [];
   let hasEraser = false;
   let eraseLimited = false;
+  let paintsFills = false;
 
   const erase = async (eraser: ClipStrokeEraser): Promise<void> => {
     for (const stroke of drawn) {
@@ -128,80 +115,79 @@ export async function convertClipStrokes(objects: readonly ClipVectorObject[], c
     if (eraser !== null && !eraseLimited) await erase(eraser);
   };
 
-  for (const object of objects) {
+  /** 획 하나를 선이나 리본 그림으로 놓는다. */
+  const draw = async (object: ClipVectorObject): Promise<void> => {
     await pace();
-    if (!(object.opacity > 0)) continue;
+    if (!(object.opacity > 0)) return;
     if (!isClipVectorPathFinite(object)) {
       notes.add(NOTE.broken);
-      continue;
+      return;
     }
     const style = (object.brushStyleId === null ? undefined : brushStyles?.get(object.brushStyleId)) ?? null;
     const isEraser = isClipEraserStyle(style);
     const picture = await clipRibbonPicture(object, style, context);
-    if (picture === "empty") continue;
+    if (picture === "empty") return;
     if (picture !== null) {
       if (isEraser) {
         await eraseWith(clipPictureEraser(picture, object.opacity, budget.erase));
-        continue;
+        return;
       }
-      const { x, y, width, height, pixel } = picture;
-      const bounds = { left: x, top: y, right: x + width * pixel, bottom: y + height * pixel };
+      const bounds = pictureBounds(picture);
       if (!isWithinReach(bounds)) {
         notes.add(NOTE.broken);
-        continue;
+        return;
       }
       notes.add(NOTE.ribbon);
-      if (style !== null && !PLAIN_COMPOSITES.has(style.integers.CompositeMode)) notes.add(NOTE.composite);
-      drawn.push({ object, bounds, picture });
-      continue;
+      for (const note of clipStrokeNotes(style, context, false)) notes.add(note);
+      if (style?.integers.CompositeMode === CLIP_STROKE_COMPOSITE.replaceAlpha) notes.add(NOTE.composite);
+      drawn.push({ opacity: object.opacity, bounds, picture });
+      return;
     }
-    const tolerance = CLIP_PAGE_TOLERANCE / scale;
-    const path = clipVectorPolyline(object, tolerance, MAX_STROKE_VERTICES);
-    const line =
-      path === null
-        ? null
-        : clipVectorStrokeLine(object, path, style, object.brushSize ?? 0, {
-            tolerance,
-            maxVertices: MAX_STROKE_VERTICES,
-            tipRatio: clipBrushTipRatio(style, brushPictures?.tips),
-            grain: clipBrushGrain(style, brushPictures?.textures, object.opacity),
-          });
+    const line = clipStrokeLine(object, style, brushPictures, CLIP_PAGE_TOLERANCE / scale);
     if (line === null) {
       notes.add(NOTE.tooMany);
-      continue;
+      return;
     }
     if (isEraser) {
       await eraseWith(clipLineEraser(line, object.opacity, context, budget.erase));
-      continue;
+      return;
     }
     const stroke = clipInkStroke(line, context);
-    if (stroke === null) continue;
+    if (stroke === null) return;
     const ink = simplifyClipInk(stroke.ink);
     const bounds = clipInkBounds(ink);
     if (!isWithinReach(bounds)) {
       notes.add(NOTE.broken);
-      continue;
+      return;
     }
     if (budget.vertices < ink.x.length) {
       notes.add(NOTE.tooMany);
-      continue;
+      return;
     }
     budget.vertices -= ink.x.length;
-    if (style === null) notes.add(brushStyles === null ? NOTE.texture : NOTE.missingStyle);
-    else {
-      if (hasBrushTexture(style)) notes.add(NOTE.texture);
-      if (!PLAIN_COMPOSITES.has(style.integers.CompositeMode)) notes.add(NOTE.composite);
-    }
+    for (const note of clipStrokeNotes(style, context, true)) notes.add(note);
     drawn.push({ object, density: stroke.density, bounds, pieces: [ink] });
+  };
+
+  for (const [index, { objects: part, isPainted }] of splitClipStrokes(objects, fills.length > 0, context).entries()) {
+    const beneath = index === 0 ? fills : [];
+    const painted = isPainted ? await paintClipStrokes(part, beneath, context) : null;
+    if (painted === null) {
+      for (const object of part) await draw(object);
+      continue;
+    }
+    if (beneath.length > 0) paintsFills = true;
+    for (const note of painted.notes) notes.add(note);
+    if (painted.picture !== null) drawn.push({ opacity: 1, bounds: pictureBounds(painted.picture), picture: painted.picture });
   }
 
   return {
     strokes: drawn.flatMap((stroke): readonly ClipConvertedStroke[] => {
-      const { object } = stroke;
-      if ("picture" in stroke) return stroke.picture === null ? [] : [{ object, picture: stroke.picture }];
-      return stroke.pieces.map((ink) => ({ object, density: stroke.density, ink }));
+      if ("picture" in stroke) return stroke.picture === null ? [] : [{ picture: stroke.picture, opacity: stroke.opacity }];
+      return stroke.pieces.map((ink) => ({ object: stroke.object, density: stroke.density, ink }));
     }),
-    hasEraser,
+    paintsFills,
+    missesFills: hasEraser && !paintsFills && fills.length > 0,
     notes: [...notes],
   };
 }

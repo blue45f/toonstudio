@@ -198,6 +198,23 @@ export function applyClipBrushRandomTerm(value: number, effector: ClipBrushEffec
   return value * ((1 - min) * draw + min);
 }
 
+type ReadableEffectors = Readonly<Record<ClipBrushEffectorColumn, ClipBrushEffector>>;
+
+const checkedEffectors = new WeakMap<ClipBrushStyle["effectors"], ReadableEffectors | string>();
+
+/**
+ * 설정의 효과 칸들. 풀지 못한 칸이 있으면 그 이유다. CSP는 효과 칸 하나라도 풀지 못하면 그 행에서 읽기를 끝내므로, 찍기 계산이 쓰지 않는 칸(색 효과
+ * 등)도 같이 본다. 찍을 때마다 부르므로 설정마다 한 번만 살핀다.
+ */
+function readableEffectors(effectors: ClipBrushStyle["effectors"]): ReadableEffectors | string {
+  const known = checkedEffectors.get(effectors);
+  if (known !== undefined) return known;
+  const unreadable = CLIP_BRUSH_EFFECTOR_COLUMNS.filter((name) => effectors[name] === null);
+  const checked = unreadable.length > 0 ? `풀지 못한 효과 칸이 있는 설정이다(${unreadable.join(", ")})` : (effectors as ReadableEffectors);
+  checkedEffectors.set(effectors, checked);
+  return checked;
+}
+
 /**
  * 한 번 찍는 값을 CSP처럼 계산한다(R1). `size`는 획의 브러시 크기(반지름, 벡터 객체의 `brushSize`)이고, 이중 브러시의 둘째 설정(`dualStyle`)은 그
  * 설정의 `PenRadius`를 크기로 써서 따로 계산한다. `random.state`는 획의 난수 상태이고 난수를 쓸 때마다 바뀐다(구간의 시작 값은 점 +80).
@@ -235,15 +252,8 @@ export function clipBrushStamp(
   const { integers, values } = style;
   const styleFlag = integers.StyleFlag;
   if ((styleFlag & 0x20) !== 0) return "리본 설정(StyleFlag 0x20)은 CSP가 다른 계산으로 그린다";
-  // CSP는 효과 칸 하나라도 풀지 못하면 그 행에서 읽기를 끝낸다. 이 계산이 쓰지 않는 칸(색 효과 등)도 같이 본다.
-  const effectors = {} as Record<ClipBrushEffectorColumn, ClipBrushEffector>;
-  const unreadable: string[] = [];
-  for (const name of CLIP_BRUSH_EFFECTOR_COLUMNS) {
-    const effector = style.effectors[name];
-    if (effector === null) unreadable.push(name);
-    else effectors[name] = effector;
-  }
-  if (unreadable.length > 0) return `풀지 못한 효과 칸이 있는 설정이다(${unreadable.join(", ")})`;
+  const effectors = readableEffectors(style.effectors);
+  if (typeof effectors === "string") return effectors;
   const { SizeEffector, SpraySizeEffector, ThicknessEffector, IntervalEffector, OpacityEffector, FlowEffector, TextureDensityEffector } = effectors;
   const spray = (integers.SprayFlag & 1) !== 0;
   const tipImage = (styleFlag & 0x10) !== 0;

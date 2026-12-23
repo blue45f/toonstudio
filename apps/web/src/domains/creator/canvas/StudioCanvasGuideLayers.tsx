@@ -812,7 +812,7 @@ export function StudioCanvasGuideOverlayLayers({
         <Layer>
           <Suspense fallback={null}>
             <StudioAdvancedRulerOverlay
-              document={advancedRulers}
+              document={advancedRulers} canvas={{ width: canvasWidth, height: canvasHeight }}
               effScale={effScale}
               disabled={drawingAssistDisabled}
               onPreviewRuler={onPreviewAdvancedRuler}

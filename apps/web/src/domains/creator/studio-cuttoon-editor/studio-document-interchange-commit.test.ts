@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import { prepareStudioDocumentInterchangeCommit, type PendingStudioInterchangeImport } from "../project/document-interchange-commit";
 import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import type { DrawEl } from "../studio-element-model";
@@ -182,9 +183,9 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
       kind: "clip", fileName: "artwork.clip", preview,
       result: {
         fileName: "artwork.clip", sourceWidth: 1_080, sourceHeight: 1_080,
-        canvasWidth: 1_080, canvasHeight: 1_080, paper, elements, groups: [], skipped: [],
+        canvasWidth: 1_080, canvasHeight: 1_080, paper, drawingAssist: null, elements, groups: [], skipped: [],
         summary: { layers: 2, converted: elements.length, skipped: 0, raster: 0, vector: 2, text: 0, adjustment: 0, fill: 0, frame: 0 },
-        codecWarnings: [], codecUnsupported: [], originalFile: new File([], "artwork.clip"), lossPreview: preview,
+        hasReducedPictures: false, codecNotices: [], originalFile: new File([], "artwork.clip"), lossPreview: preview,
       },
     };
   }
@@ -203,6 +204,7 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
     const draft = await prepareStudioDocumentInterchangeCommit(clipImport(elements), options(source, "new-page"));
     const reopened = parseStudioProjectFile(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: draft.pages })));
     expect(reopened.pagesList[1].elements).toEqual(elements);
+    expect(reopened.pagesList[1].name).toBe("artwork");
     expect(source).toEqual([page("anchor")]);
   });
 
@@ -226,6 +228,78 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
       const pending = clipImport(strokes(10_000), { color: "#faf0dc", element: ground });
       await expect(prepareStudioDocumentInterchangeCommit(pending, options([page("anchor")], "new-page"))).rejects.toThrow(/10,001개가 되어 저장 한도/u);
       await expect(prepareStudioDocumentInterchangeCommit(pending, options([page("anchor")], "current-page"))).resolves.toBeDefined();
+    });
+  });
+
+  describe("자", () => {
+    const drawingAssist = createDefaultStudioDrawingAssistDocument({ canvasWidth: 1_080, canvasHeight: 1_080 });
+    const withRulers = (): PendingStudioInterchangeImport => {
+      const pending = clipImport(strokes(1));
+      return pending.kind === "clip" ? { ...pending, result: { ...pending.result, drawingAssist } } : pending;
+    };
+
+    it("새 페이지만 자를 지니고, 저장하고 다시 읽어도 남는다", async () => {
+      const { pages } = await prepareStudioDocumentInterchangeCommit(withRulers(), options([page("anchor")], "new-page"));
+      expect(pages[1]).toMatchObject({ drawingAssist });
+      expect(parseStudioProjectFile(JSON.parse(serializeStudioProjectFile({ version: 2, pagesList: pages }))).pagesList[1].drawingAssist).toEqual(drawingAssist);
+      expect((await prepareStudioDocumentInterchangeCommit(clipImport(strokes(1)), options([page("anchor")], "new-page"))).pages[1]).not.toHaveProperty("drawingAssist");
+    });
+
+    it("지금 페이지에 얹을 때는 그 페이지의 자를 그대로 둔다", async () => {
+      const { pages } = await prepareStudioDocumentInterchangeCommit(withRulers(), options([page("anchor")], "current-page"));
+      expect(pages[0]).not.toHaveProperty("drawingAssist");
+    });
+  });
+
+  describe("여러 쪽짜리 작품", () => {
+    function work(pages: readonly { readonly name: string; readonly pageWidth: number | null; readonly pending: PendingStudioInterchangeImport }[], nextFileName: string | null = null): PendingStudioInterchangeImport {
+      const preview: StudioInterchangeLossPreviewInput = { format: "clip", source: {}, result: {} };
+      const results = pages.flatMap(({ name, pageWidth, pending }) => (pending.kind === "clip" ? [{ name, pageWidth, result: pending.result }] : []));
+      return { kind: "clip-work", fileName: "책.cmc", preview, result: { fileName: "책.cmc", pages: results, nextFileName, lossPreview: preview } };
+    }
+    const cover = { name: "앞표지", pageWidth: null, pending: clipImport(strokes(1, "cover"), { color: "#faf0dc", element: null }) };
+    const spread = { name: "2–3쪽", pageWidth: 2_160, pending: clipImport(strokes(2, "spread")) };
+
+    it("기준 페이지 뒤에 차례대로 넣고 첫 페이지를 연다", async () => {
+      const source = [page("anchor"), page("last")];
+      const draft = await prepareStudioDocumentInterchangeCommit(work([cover, spread]), options(source, "new-page"));
+      expect(draft.pages.map(({ id, name, elements }) => [name ?? id, elements.length])).toEqual([["anchor", 0], ["앞표지", 1], ["2–3쪽", 2], ["last", 0]]);
+      expect(draft.pages[1]).toMatchObject({ bg: "#faf0dc", canvasH: 1_080 });
+      expect(draft.pages[1]).not.toHaveProperty("canvasW");
+      expect(draft.pages[2]).toMatchObject({ bg: "#fff", canvasW: 2_160 });
+      expect(draft.selectedPageId).toBe(draft.pages[1]!.id);
+      expect(draft.status).toEqual({ tone: "good", text: "CLIP 원고 2페이지를 현재 페이지 뒤에 추가했어요." });
+      expect(source).toEqual([page("anchor"), page("last")]);
+    });
+
+    it("확인 이후 취소되거나 저장 한도를 넘긴 여러 페이지는 한 장도 생성하지 않는다", async () => {
+      const source = [page("anchor")];
+      const createBlankPage = vi.fn(blankPage);
+      const signal = AbortSignal.abort();
+      await expect(prepareStudioDocumentInterchangeCommit(work([cover, spread]), { ...options(source, "new-page"), createBlankPage, signal })).rejects.toThrow();
+      await expect(prepareStudioDocumentInterchangeCommit(work([cover, { ...spread, pending: clipImport(strokes(10_001)) }]), { ...options(source, "new-page"), createBlankPage })).rejects.toThrow(/저장 한도/u);
+      const pending = work([cover, spread]);
+      if (pending.kind !== "clip-work") throw new Error("작품 fixture 오류");
+      const withImages = { ...pending, result: { ...pending.result, pages: pending.result.pages.map((item, i) => ({
+        ...item, result: { ...item.result, elements: [{ id: `image-${i}`, type: "image" as const, src: "data:image/png;base64,AAAA", x: 0, y: 0, width: 1, height: 1, rotation: 0 }] },
+      })) } };
+      await expect(prepareStudioDocumentInterchangeCommit(withImages, { ...options(source, "new-page"), createBlankPage, maxEmbeddedBytes: 30 })).rejects.toThrow(/이미지 포함 한도/u);
+      const overPages = Array.from({ length: 199 }, (_, index) => page(index === 0 ? "anchor" : `page-${index}`));
+      await expect(prepareStudioDocumentInterchangeCommit(work([cover, spread]), { ...options(overPages, "new-page"), createBlankPage })).rejects.toThrow(/페이지 저장 한도/u);
+      expect(createBlankPage).not.toHaveBeenCalled();
+      expect(source).toEqual([page("anchor")]);
+    });
+
+    it("미리보기에서 누락 페이지를 경고했다면 저장 상태도 경고를 유지한다", async () => {
+      const pending = work([cover, spread]);
+      const draft = await prepareStudioDocumentInterchangeCommit({ ...pending, preview: { ...pending.preview, constraints: [{ category: "pages", severity: "warning", message: "누락 페이지" }] } }, options([page("anchor")], "new-page"));
+      expect(draft.status).toEqual({ tone: "warn", text: "CLIP 원고 2페이지를 현재 페이지 뒤에 추가했어요. 미리보기에서 안내한 제외 항목과 변환 손실을 확인해 주세요." });
+    });
+
+    it("남은 페이지가 있으면 이어서 가져올 수 있게 마지막 페이지를 열고 다음 파일을 알린다", async () => {
+      const draft = await prepareStudioDocumentInterchangeCommit(work([cover, spread], "page0004.clip"), options([page("anchor")], "new-page"));
+      expect(draft.selectedPageId).toBe(draft.pages[2]!.id);
+      expect(draft.status).toEqual({ tone: "warn", text: "CLIP 원고 2페이지를 현재 페이지 뒤에 추가했어요. 이어서 page0004.clip부터 다시 골라 주세요." });
     });
   });
 

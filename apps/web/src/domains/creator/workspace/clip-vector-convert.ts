@@ -1,7 +1,7 @@
 /**
  * `.clip` 벡터 레이어의 목록을 도형과 선으로 풀고, 그것을 Studio 선 요소로 만든다.
  *
- * CSP가 그리는 차례를 따른다: 채움 목록, 획 목록, 말풍선 목록(안쪽을 모두 칠한 다음 테두리). 획은 `clip-stroke-convert.ts`가, 채움과 말풍선은
+ * CSP가 그리는 차례를 따른다: 채움 목록, 획 목록(지우개는 채움도 지운다), 말풍선 목록(안쪽을 모두 칠한 다음 테두리). 획은 `clip-stroke-convert.ts`가, 채움과 말풍선은
  * `clip-fill-convert.ts`와 `clip-balloon-convert.ts`가 페이지 좌표로 옮긴다. 도형과 선은 요소로 만들기 전에 다른 레이어를 자르는 모양으로도
  * 쓰인다(`clip-coverage.ts`).
  */
@@ -53,20 +53,18 @@ export async function clipVectorArt(lists: readonly ClipVectorList[], context: C
   const notes = new Set<string>();
   const objectsOf = (role: ClipVectorList["role"]) => lists.filter((list) => list.role === role).map((list) => list.objects);
 
-  for (const object of objectsOf("fill").flat()) {
+  const filled = objectsOf("fill").flat();
+  const { strokes, paintsFills, missesFills, notes: strokeNotes } = await convertClipStrokes(objectsOf("stroke").flat(), context, filled);
+  for (const object of paintsFills ? [] : filled) {
     await context.pace();
     const shape = clipFillShape(object, object, context, notes);
     if (shape !== null) pieces.push({ kind: "shape", shape });
   }
-  const filled = pieces.length > 0;
-  for (const objects of objectsOf("stroke")) {
-    const converted = await convertClipStrokes(objects, context);
-    for (const note of converted.notes) notes.add(note);
-    if (filled && converted.hasEraser) notes.add(NOTE_ERASED_FILL);
-    for (const stroke of converted.strokes) {
-      const { mainColor, opacity } = stroke.object;
-      pieces.push("picture" in stroke ? { kind: "picture", picture: stroke.picture, opacity } : { kind: "ink", ink: stroke.ink, color: context.colorOf(mainColor), opacity: opacity * stroke.density });
-    }
+  for (const note of strokeNotes) notes.add(note);
+  if (missesFills && pieces.length > 0) notes.add(NOTE_ERASED_FILL);
+  for (const stroke of strokes) {
+    if ("picture" in stroke) pieces.push({ kind: "picture", ...stroke });
+    else pieces.push({ kind: "ink", ink: stroke.ink, color: context.colorOf(stroke.object.mainColor), opacity: stroke.object.opacity * stroke.density });
   }
   for (const objects of objectsOf("balloon")) {
     await context.pace();

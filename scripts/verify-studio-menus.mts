@@ -98,7 +98,7 @@ export const CATALOGUE_GROUPS: readonly CatalogueGroup[] = [
       "게시",
       "프로젝트 가져오기…",
       "PSD 가져오기…",
-      "ORA / CBZ / WILL 가져오기…",
+      "ORA / CBZ / WILL / CLIP 가져오기…",
       "프로젝트 센터…",
       "내보내기 / 다운로드",
       "백업 (.json)",
