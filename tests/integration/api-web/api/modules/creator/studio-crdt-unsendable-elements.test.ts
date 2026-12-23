@@ -57,6 +57,14 @@ describe("실시간 문서가 받지 않는 요소가 든 원고의 서버 왕�
     expect(deleted.stored).toMatchObject({ pagesList: [{ elements: [moved] }] });
   });
 
+  it("컷에 연결된 색조 보정이 있는 원고도 서버가 받는다", () => {
+    const correction: El = { ...box, id: "hue", type: "adjustment", adjustment: "hsl", parameters: {}, clipToBelow: false, frameClipId: "panel" };
+    const moved = [page("page-1", [correction, { ...NEIGHBOR, x: 7 } as El])];
+    const { received, stored } = deliver([page("page-1", [NEIGHBOR, correction])], moved);
+    expect(received[0]?.elements.map(({ id }) => id)).toEqual(["hue", "neighbor"]);
+    expect(stored).toMatchObject({ pagesList: [{ elements: [{ id: "hue" }, { id: "neighbor", x: 7 }] }] });
+  });
+
   it("받지 않는 폴더와 페이지 정보가 있어도 다른 편집이 전달되고, 지울 수도 있다", () => {
     const saved = [page("page-1", [NEIGHBOR], { note: "가".repeat(2_800), groups: [{ id: "folder", name: "폴더\u0007" }] }), page("page-2", [])];
     const moved = [page("page-1", [{ ...NEIGHBOR, x: 7 } as El], { note: saved[0]?.note, groups: saved[0]?.groups }), page("page-2", [])];

@@ -5,7 +5,7 @@ import { reconcileStudioCrdtSceneGraphPages } from "./studio-crdt-page-bridge";
 import { publishStudioCrdtSceneGraphDiff } from "./studio-crdt-scene-publisher";
 
 import type { PageState } from "../project/page-state";
-import type { BubbleEl, DrawEl, El, ImageEl, TextEl } from "../studio-element-model";
+import type { AdjustmentEl, BubbleEl, DrawEl, El, ImageEl, TextEl } from "../studio-element-model";
 
 type Text = TextEl & { groupId?: string };
 const text = (id: string, extra: Partial<Text> = {}): Text => ({ id, type: "text", text: id, x: 0, y: 0, width: 80, fontSize: 20, fill: "#111111", rotation: 0, ...extra });
@@ -101,6 +101,16 @@ describe("실시간 문서가 받지 않는 요소가 든 원고", () => {
       room.edit([page("page-1", [first, second, fixed]), saved[1] as PageState]);
       expect(room.peer()).toMatchObject(room.pages());
     });
+  });
+
+  it("컷에 연결된 색조 보정은 그대로 공유한다. 화면이 보정의 컷을 보지 않으므로 그 연결만 보내지 않는다", () => {
+    const correction: AdjustmentEl & { frameClipId: string } = { id: "hue", type: "adjustment", x: 0, y: 0, width: 90, height: 60, rotation: 0, adjustment: "hsl", parameters: {}, clipToBelow: false, frameClipId: "panel" };
+    const saved = [page("page-1", [text("first"), correction])];
+    const room = openTogether(saved);
+    room.edit([page("page-1", [correction, text("first")])]);
+    room.edit([page("page-1", [{ ...correction, clipToBelow: true, frameClipId: "other" } as El, text("first"), text("added")])]);
+    expect(room.peer()[0]?.elements.map(({ id }) => id)).toEqual(["hue", "first", "added"]);
+    expect(room.document.getSceneElement("hue")?.payload).toEqual({ version: 1, type: "reference", props: { elementType: "adjustment" } });
   });
 
   it("상대가 이미 고쳐 실시간 문서에 있는 요소는, 고친 값과 문서의 값을 견줘 달라진 것만 보낸다", () => {
