@@ -438,6 +438,7 @@ export interface ProductionIntegrationCapabilities {
   readonly payments: {
     readonly tossConfigured: boolean;
     readonly mode: "disabled" | "test" | "live-explicitly-enabled" | "live-blocked";
+    readonly disabledReason?: string | null;
   };
   readonly taxInvoice: {
     readonly csvExport: boolean;

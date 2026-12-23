@@ -584,6 +584,9 @@ pub(crate) fn handle(
     }
 }
 
+// Shared stable reason code for native production payment verification.
+pub(super) const NATIVE_TOSS_DISABLED_CODE: &str = "production_native_toss_unavailable";
+
 fn handle_capabilities(state: &CoreState, ledger: &Mutex<ProductionCollaborationLedger>, ctx: &RequestContext, project_id: &str) -> Result<HttpResponse, ApiError> {
     let (actor, _) = auth_project(state, ledger, ctx, project_id, "view")?;
     let (cfg, now) = (load_integration_config(state), now_ms());
@@ -595,7 +598,7 @@ fn handle_capabilities(state: &CoreState, ledger: &Mutex<ProductionCollaboration
     })?;
     let (conn, l) = (snap["connected"].as_bool().unwrap_or(false), cfg.daily_limits);
     let (uc, ug, ud, un, ue) = (snap["cal"].as_u64().unwrap_or(0), snap["gmail"].as_u64().unwrap_or(0), snap["drive"].as_u64().unwrap_or(0), snap["notif"].as_u64().unwrap_or(0), snap["doc"].as_u64().unwrap_or(0));
-    let toss_mode = if !cfg.toss_configured { "disabled" } else if cfg.toss_test_mode { "test" } else if cfg.toss_live_allowed { "live-explicitly-enabled" } else { "live-blocked" };
+    let toss_mode = if state.config.is_production() || !cfg.toss_configured { "disabled" } else if cfg.toss_test_mode { "test" } else if cfg.toss_live_allowed { "live-explicitly-enabled" } else { "live-blocked" };
     Ok(no_store_json(200, &json!({
         "version": 1, "zeroCostFirst": true, "costPolicy": cfg.cost_policy,
         "budget": { "resetsAt": format_iso8601_utc(next_utc_midnight_ms(now)),
@@ -608,7 +611,8 @@ fn handle_capabilities(state: &CoreState, ledger: &Mutex<ProductionCollaboration
         "notifications": { "webPush": cfg.vapid_subject.is_some() && cfg.vapid_public_key.is_some() && cfg.vapid_private_key.is_some(), "vapidPublicKey": cfg.vapid_public_key,
             "genericWebhook": cfg.generic_webhook_url.is_some() && cfg.generic_webhook_secret.is_some(), "discord": cfg.discord_webhook_url.is_some(), "ntfy": cfg.ntfy_base_url.is_some() && cfg.ntfy_topic.is_some() },
         "signatures": { "documensoConfigured": cfg.documenso_configured, "selfHosted": cfg.documenso_self_hosted, "hostedAllowed": cfg.documenso_hosted_allowed, "manualSigningPackage": true, "fallback": "download-pdf-and-sign-manually" },
-        "payments": { "tossConfigured": cfg.toss_configured, "mode": toss_mode },
+        "payments": { "tossConfigured": cfg.toss_configured && !state.config.is_production(), "mode": toss_mode,
+            "disabledReason": state.config.is_production().then_some(NATIVE_TOSS_DISABLED_CODE) },
         "taxInvoice": { "csvExport": true, "googleSheetExport": cfg.google_configured, "automaticIssuance": false },
         "provenance": { "hashManifest": true, "c2paDraft": true, "trustedCertificateSigning": false },
     })))

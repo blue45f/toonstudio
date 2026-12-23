@@ -21,6 +21,9 @@ pub mod web_push_crypto;
 pub mod workspaces;
 pub mod worldviews_and_library;
 
+#[cfg(test)]
+mod payment_authority_tests;
+
 pub use ledger::{PresenceRuntime, ProductionCollaborationLedger};
 
 use std::sync::Mutex;
