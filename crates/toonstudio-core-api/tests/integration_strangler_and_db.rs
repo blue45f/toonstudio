@@ -531,3 +531,126 @@ fn block_6_rust_db_isolates_write_errors_and_deletes_corrupt_chunks_across_resta
     handle2.shutdown();
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn mixed_lti_and_production_writes_preserve_legacy_authority() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
+    use std::time::Duration;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let addr = listener.local_addr().unwrap();
+    let stop = Arc::new(AtomicBool::new(false));
+    let captured = Arc::new(Mutex::new(Vec::new()));
+    let out = captured.clone();
+    let done = stop.clone();
+    let server = thread::spawn(move || {
+        while !done.load(Ordering::SeqCst) {
+            let (mut socket, _) = match listener.accept() {
+                Ok(pair) => pair,
+                Err(_) => {
+                    thread::sleep(Duration::from_millis(5));
+                    continue;
+                }
+            };
+            socket
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            let mut bytes = [0_u8; 8192];
+            let len = socket.read(&mut bytes).unwrap_or(0);
+            if len == 0 {
+                continue;
+            }
+            let head = String::from_utf8_lossy(&bytes[..len]).into_owned();
+            out.lock().unwrap().push(head);
+            // No provider or DB operation: actual proxy transport ends here.
+            socket.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 2\r\nConnection: close\r\nContent-Type: application/json\r\n\r\n{}").unwrap();
+        }
+    });
+    let mut cfg = base_config();
+    cfg.legacy_api_upstream_url = Some(format!("http://{addr}"));
+    let (app, handle) = spawn_server(cfg);
+    assert!(!app.state().rust_db_authoritative());
+    let mut client = KeepAliveClient::connect(handle.addr());
+    let cases = [
+        ("GET", "/api/production/operation-policy"),
+        ("GET", "/api/admin/production/operation-policy"),
+        ("POST", "/api/admin/production/operation-policy/preview"),
+        ("POST", "/api/admin/production/operation-policy/apply"),
+        ("GET", "/api/education/lti/jwks"),
+        ("GET", "/api/education/lti/platforms/fixture/login"),
+        ("POST", "/api/education/lti/launch"),
+        ("POST", "/api/education/institutions/fixture/lti-platforms"),
+        ("POST", "/api/education/submissions/fixture/lti-score"),
+        ("GET", "/api/production/projects"),
+        (
+            "POST",
+            "/api/production/projects/fixture/integrations/toss/confirm",
+        ),
+        (
+            "POST",
+            "/api/production/projects/fixture/integrations/documenso/envelopes",
+        ),
+    ];
+    // Standalone remains native, and no unauthenticated operation-policy write is allowed.
+    let (_native_app, native_handle) = spawn_server(base_config());
+    let mut native = KeepAliveClient::connect(native_handle.addr());
+    for (method, path) in &cases[..4] {
+        let res = native.send(
+            method,
+            path,
+            &[],
+            if *method == "POST" { b"{}" } else { b"" },
+        );
+        assert_eq!(res.status, 403, "native policy authorization {path}");
+        assert_eq!(res.header("x-toonstudio-proxy"), None);
+        assert_eq!(
+            toonstudio_core_api::routes::strangler_proxy::identify_remaining_module_with_mode(
+                path, true
+            ),
+            None
+        );
+    }
+    drop(native);
+    native_handle.shutdown();
+    let mut observed = Vec::new();
+    for (method, path) in cases {
+        let res = client.send(
+            method,
+            path,
+            &[
+                ("Authorization", "Bearer fixture-invalid"),
+                ("X-User-Id", "spoof"),
+            ],
+            if method == "POST" { b"{}" } else { b"" },
+        );
+        observed.push((
+            path,
+            res.status,
+            res.header("x-toonstudio-proxy").map(str::to_owned),
+        ));
+    }
+    drop(client);
+    handle.shutdown();
+    stop.store(true, Ordering::SeqCst);
+    server.join().unwrap();
+    for (path, status, proxy) in observed {
+        assert_eq!(status, 403, "{path} must preserve legacy refusal");
+        assert_eq!(
+            proxy.as_deref(),
+            Some("strangler-legacy"),
+            "{path} must preserve legacy authority"
+        );
+    }
+    let requests = captured.lock().unwrap();
+    assert_eq!(requests.len(), cases.len());
+    for request in requests.iter() {
+        // Existing Nest sessionAuth revalidates signed token, deletes forged raw IDs.
+        // Proxy must preserve caller credentials for that authority, never promote them.
+        assert!(request.to_ascii_lowercase().contains("x-user-id: spoof"));
+        assert!(request
+            .to_ascii_lowercase()
+            .contains("authorization: bearer fixture-invalid"));
+    }
+}
