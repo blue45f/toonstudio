@@ -105,7 +105,7 @@ describe("StudioAppSettingsPanel", () => {
   });
 
   it("공용 모달 계약으로 배경 격리·포커스 순환·Escape·복귀를 관리한다", () => {
-    expect(panelSource).toContain('import { activateStudioModalSheet } from "./useStudioModalSheet";');
+    expect(panelSource).toContain('import { activateStudioModalSheet } from "./workspace/useStudioModalSheet";');
     expect(panelSource).toContain("return activateStudioModalSheet({");
     expect(panelSource).toContain("root: dialog.ownerDocument.body");
     expect(panelSource).toContain("onDismiss: dismissModal");

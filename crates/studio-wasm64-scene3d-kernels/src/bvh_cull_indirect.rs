@@ -9,6 +9,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::scalar_clamp_sort::{clamp_isize, heapsort_by};
 use crate::simd_math::frustum_cull_and_dist_sq_4;
 use crate::{clamp01_f32, sqrt_f32, Scene3dKernelError};
 
@@ -264,7 +265,7 @@ pub fn cull_frustum_cutaway_and_pack_indirect(
     }
 
     // 재질 그룹 오름차순 → LOD 오름차순 → 원본 인덱스 순으로 안정 패킹
-    visible_entries.sort_unstable_by_key(|&(group_id, lod, idx)| (group_id, lod, idx));
+    heapsort_by(&mut visible_entries, |a, b| a.cmp(b));
 
     let mut group_count = 0usize;
     let mut prev_group: Option<u32> = None;
@@ -465,8 +466,11 @@ pub fn build_flat_bvh_3d(
             let scale = (BVH_SAH_BINS as f32) / extent;
             for &p_u32 in &out_prim_indices[start..end] {
                 let p = p_u32 as usize;
-                let b = (((centroids[p][axis] - c_min) * scale) as isize)
-                    .clamp(0, (BVH_SAH_BINS - 1) as isize) as usize;
+                let b = clamp_isize(
+                    ((centroids[p][axis] - c_min) * scale) as isize,
+                    0,
+                    (BVH_SAH_BINS - 1) as isize,
+                ) as usize;
                 bin_counts[b] += 1;
                 bin_bounds[b].grow_aabb(read_prim_aabb(prim_aabbs, p));
             }

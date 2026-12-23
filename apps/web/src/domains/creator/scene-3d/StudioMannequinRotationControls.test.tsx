@@ -45,6 +45,26 @@ describe("선택 관절 네이티브 회전 조작", () => {
     expect(props.onRotate).toHaveBeenCalledOnce();
   });
 
+  it("손 패드를 끄는 동안 닿은 둘째 손가락은 손 모양을 바꾸지도, 끌기를 끝내지도 않는다", () => {
+    const onApplyHandPad = vi.fn();
+    render(<StudioMannequinJointSection selectedJointId={null} rotation={[0, 0, 0]} onSelectJoint={vi.fn()} onRotate={vi.fn()} onResetJoint={vi.fn()} onApplyHandPad={onApplyHandPad} />);
+    const pad = screen.getByRole("slider", { name: /^2D 핸드 셋업 패드/u });
+    vi.spyOn(pad, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100));
+    Object.assign(pad, { setPointerCapture: vi.fn() });
+    const clench = () => pad.getAttribute("aria-valuenow");
+    fireEvent.pointerDown(pad, { pointerId: 1, buttons: 1, clientX: 50, clientY: 40 });
+    fireEvent.pointerDown(pad, { pointerId: 2, buttons: 1, clientX: 90, clientY: 95 });
+    fireEvent.pointerMove(pad, { pointerId: 2, buttons: 1, clientX: 80, clientY: 90 });
+    expect(clench()).toBe("40");
+    fireEvent.pointerUp(pad, { pointerId: 2 });
+    fireEvent.pointerMove(pad, { pointerId: 1, buttons: 1, clientX: 50, clientY: 60 });
+    expect(clench()).toBe("60");
+    fireEvent.pointerUp(pad, { pointerId: 1 });
+    fireEvent.pointerDown(pad, { pointerId: 2, buttons: 1, clientX: 50, clientY: 20 });
+    expect(clench()).toBe("20");
+    expect(onApplyHandPad).toHaveBeenCalledTimes(3);
+  });
+
   it.each(["관절 미선택", "관절 잠금"])("%s 상태에서는 클릭·방향키 모두 포즈를 바꾸지 않는다", () => {
     const onRotate = vi.fn();
     render(<StudioMannequinRotationControls disabled onRotate={onRotate} />);

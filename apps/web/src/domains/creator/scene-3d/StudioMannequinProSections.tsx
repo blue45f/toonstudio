@@ -363,6 +363,7 @@ function HandSetupPad2D({
   readonly onApplyHandPad: (side: "left" | "right" | "both", output: StudioMannequinHandPadOutput) => void;
 }): ReactElement {
   const padRef = useRef<HTMLDivElement | null>(null);
+  const dragPointerRef = useRef<number | null>(null); // 패드를 누른 손가락 · 펜 하나만 따라간다.
   const [side, setSide] = useState<"left" | "right" | "both">("both");
   const [fistStyle, setFistStyle] = useState<StudioMannequinFistStyleId>("standard");
   const [spread, setSpread] = useState(0.15);
@@ -392,6 +393,8 @@ function HandSetupPad2D({
     setClench(nextClench);
     emitFromCoords(nextSpread, nextClench, thumbOpposition, fistStyle);
   };
+
+  const releasePointer = (event: ReactPointerEvent) => { if (event.pointerId === dragPointerRef.current) dragPointerRef.current = null; };
 
   const handlePadKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const step = event.shiftKey ? 0.02 : 0.08;
@@ -444,13 +447,14 @@ function HandSetupPad2D({
         aria-valuetext={`벌림 ${Math.round(spread * 100)}%, 쥐기 ${Math.round(clench * 100)}%`}
         onKeyDown={handlePadKeyDown}
         onPointerDown={(e) => {
+          if (dragPointerRef.current !== null) return;
+          dragPointerRef.current = e.pointerId;
           e.currentTarget.focus();
           e.currentTarget.setPointerCapture(e.pointerId);
           updateFromPointer(e);
         }}
-        onPointerMove={(e) => {
-          if (e.buttons > 0) updateFromPointer(e);
-        }}
+        onPointerMove={(e) => { if (e.pointerId === dragPointerRef.current) updateFromPointer(e); }}
+        onPointerUp={releasePointer} onPointerCancel={releasePointer} onLostPointerCapture={releasePointer}
         className={cn(
           "relative h-28 w-full cursor-crosshair select-none rounded-lg border border-line bg-canvas/70 touch-none pointer-coarse:h-36",
           STUDIO_FOCUS_RING,

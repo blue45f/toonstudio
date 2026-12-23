@@ -94,7 +94,7 @@ export type StudioDrawingErgonomicsSession = Pick<
   readonly studioInspectorAsideHandlers?: Pick<StudioCuttoonEditorViewSession["studioInspectorAsideHandlers"], "handleLayerNavigatorAction">;
   readonly studioLeftToolRailHandlers: Pick<StudioCuttoonEditorViewSession["studioLeftToolRailHandlers"], "toggleBg3dEditor">
     & Partial<Pick<StudioCuttoonEditorViewSession["studioLeftToolRailHandlers"], "toggleStudioCommentPinPlacement">>;
-  readonly appSettings?: DrawingCommandSettings;
+  readonly appSettings?: DrawingCommandSettings & { readonly general?: { readonly confirmBeforeClearLayer?: boolean } };
   readonly brush?: string;
   readonly activeCatalogBrush?: {
     readonly id: string;

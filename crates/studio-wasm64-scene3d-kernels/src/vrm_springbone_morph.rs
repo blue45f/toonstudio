@@ -5,6 +5,7 @@
 
 #![forbid(unsafe_code)]
 
+use crate::scalar_clamp_sort::clamp_f64;
 use crate::simd_math::{add_scaled_f32_simd, vec3_len_4_f32};
 use crate::{floor_f64, sqrt_f64, Scene3dKernelError};
 
@@ -144,7 +145,7 @@ fn wind_at(config: &SpringBoneSettleConfig, step_index: u32, chain_idx: usize, j
         return [0.0; 3];
     }
     let dir = vec3_normalize(config.wind_dir, [1.0, 0.0, 0.0]);
-    let turb = config.wind_turbulence.clamp(0.0, 1.0);
+    let turb = clamp_f64(config.wind_turbulence, 0.0, 1.0);
     if turb == 0.0 {
         return [
             dir[0] * config.wind_strength,
@@ -391,7 +392,7 @@ pub fn settle_vrm_springbone_chains_f32(
                 );
                 let length = f64::from(joint_params[p_off + 3]).max(0.0);
                 let stiffness = f64::from(joint_params[p_off + 4]);
-                let drag = f64::from(joint_params[p_off + 5]).clamp(0.0, 1.0);
+                let drag = clamp_f64(f64::from(joint_params[p_off + 5]), 0.0, 1.0);
                 let grav_power = f64::from(joint_params[p_off + 6]);
                 let grav_dir = vec3_normalize(
                     [

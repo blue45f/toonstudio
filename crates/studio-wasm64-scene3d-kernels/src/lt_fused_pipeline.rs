@@ -14,6 +14,7 @@ use crate::lt_canonical_stages::{
     build_lt_outline_proximity, extract_lt_depth_edge_channels, extract_lt_normal_edges,
     round_unit_u8, stroke_lt_const_into, stroke_lt_variable_with_fn, LT_DEPTH_EDGE_MAX_PIXELS,
 };
+use crate::scalar_clamp_sort::{clamp_f64, clamp_isize};
 use crate::simd_math::{hypot_f64, sqrt_f64};
 use crate::{clamp01_f64, round_js_f64, Scene3dKernelError};
 
@@ -93,7 +94,7 @@ fn round_clamped_u8(v: f64) -> u8 {
 }
 
 fn clamp_coord(v: isize, max_index: isize) -> usize {
-    v.clamp(0, max_index) as usize
+    clamp_isize(v, 0, max_index) as usize
 }
 
 /// 분리 클램프 박스 블러 (`studio-bg3d-lt-raster-math.ts::boxBlur` 0-ULP 동등).
@@ -338,7 +339,7 @@ fn render_texture_line_stage(
 
     let mut separation = vec![0_u8; pixels];
     stroke_uniform_or_scaled(
-        main_thin, width, height, (p[0] + 2.0).clamp(3.0, 8.0), width_scale, true, true, &mut separation,
+        main_thin, width, height, clamp_f64(p[0] + 2.0, 3.0, 8.0), width_scale, true, true, &mut separation,
     )?;
 
     let tex_threshold = 0.012 + (p[7] / 180.0) * 0.2 + p[5] * 0.025 + (1.0 - p[2]) * 0.035;
@@ -416,7 +417,7 @@ pub fn render_lt_fused_line_responses(
     let edge_field = blurred_edge_field.as_deref().unwrap_or(luminance);
 
     let scale_factor = if cfg.has(LT_FUSED_FLAG_SCALE_AWARE_ACCURACY) {
-        sqrt_f64(640.0 / (cfg.full_width.max(cfg.full_height) as f64)).clamp(0.65, 1.35)
+        clamp_f64(sqrt_f64(640.0 / (cfg.full_width.max(cfg.full_height) as f64)), 0.65, 1.35)
     } else { 1.0 };
     let (threshold, softness) = ((0.16 - p[2] * 0.12) * scale_factor, 0.22 - p[2] * 0.1);
     let depth_threshold = threshold * 0.5;

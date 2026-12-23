@@ -217,7 +217,7 @@ const ELEMENT_PROPERTIES: readonly StudioInspectorControlGroup[] = [
     leaves: 1,
     // 2026-09-02 감사: 표는 SelectionSection 을 가리켰지만 실제 컨트롤은 위치·크기 패널의
     // 필수 행에 있다. 출처를 실제 렌더 위치로 바로잡았다.
-    source: "StudioFigmaDesignPanel.tsx:1",
+    source: "StudioAutolayoutDesignPanel.tsx:1",
     rationale:
       "프록시 3 — CSP 레이어 팔레트·PS 레이어 패널의 기본 행에 항상 있다.",
     searchEntryId: "property.opacity",
@@ -416,7 +416,7 @@ const ELEMENT_PROPERTIES: readonly StudioInspectorControlGroup[] = [
     label: label("geometry"),
     tier: "advanced",
     leaves: 8,
-    source: "StudioFigmaDesignPanel.tsx:1",
+    source: "StudioAutolayoutDesignPanel.tsx:1",
     rationale:
       "프록시 4 — X·Y·너비·높이·회전은 캔버스 핸들로 직접 조작 가능하고, 확대·좌우/상하 반전은 ⇧F·⇧H·⇧V 코드가 있다. 패널은 요약 한 줄만 보이고 숫자 그리드는 펼쳐서 연다.",
     searchEntryId: "property.transform-numeric",

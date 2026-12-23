@@ -1,7 +1,8 @@
-//! Offline candidate for the exact public developer manifest read.
+//! Standalone Rust cutover handler for the public developer manifest read.
 //!
-//! Keep production on the Nest fallback until the shared legacy read rate limit
-//! can be transferred without splitting a client's budget across the runtimes.
+//! Active in `route_request` when `LEGACY_API_UPSTREAM_URL` is unset (standalone Rust cutover
+//! with live `SharedRateLimiter`), while mixed Strangler mode keeps Nest fallback so a client's
+//! read rate-limit budget is never split across runtimes.
 
 use crate::http_types::{HttpRequest, HttpResponse};
 use bytes::Bytes;

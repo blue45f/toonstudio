@@ -1,13 +1,15 @@
 //! 결정적 12-bin Binned-SAH BVH 빌더 (`studio-pathtrace-bvh.ts` 바이트 동등).
 //!
-//! - `tri_bounds`·`tri_centroid`는 `f32`, 노드·중심 바운즈 및 SAH 비용은 `f64`로 평가한다.
+//! - `Vec<TriPrecomp>`를 `tri_id`와 함께 제자리 공분할해 순차 L1 스트리밍·바운드 체크 제거를 달성한다.
+//! - SIMD128 `f32x4.pmin`/`f32x4.pmax`(`Vec4f`)로 3축 융합 1패스 빈닝 및 분할 중 자식 바운즈를 누적한다.
 //! - 명시적 스택으로 재귀를 제거하고, 중앙값 폴백은 힙 정렬(`total_cmp` + 인덱스 타이브레이크).
 
 #![forbid(unsafe_code)]
 
-use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::scalar_clamp_sort::heapsort_by;
+use crate::simd_math::Vec4f;
 use crate::Scene3dKernelError;
 
 pub const PATHTRACE_BVH_BINS: usize = 12;
@@ -16,51 +18,103 @@ pub const PATHTRACE_BVH_MAX_LEAF: usize = 8;
 pub const PATHTRACE_BVH_MAX_DEPTH: u32 = 30;
 pub const PATHTRACE_BVH_TRAVERSAL_COST: f64 = 1.2;
 
-#[inline]
-fn set_min(dst: &mut f64, v: f64) { if v < *dst { *dst = v; } }
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct TriPrecomp {
+    bmin: Vec4f,
+    bmax: Vec4f,
+    cx: f32,
+    cy: f32,
+    cz: f32,
+    tri_id: u32,
+}
 
-#[inline]
-fn set_max(dst: &mut f64, v: f64) { if v > *dst { *dst = v; } }
+#[derive(Clone, Copy)]
+struct BinBox {
+    bmin: Vec4f,
+    bmax: Vec4f,
+}
 
-#[inline]
-fn surface_area(x0: f64, y0: f64, z0: f64, x1: f64, y1: f64, z1: f64) -> f64 {
-    let (dx, dy, dz) = (x1 - x0, y1 - y0, z1 - z0);
+impl BinBox {
+    #[inline(always)]
+    fn empty() -> Self {
+        Self { bmin: Vec4f::splat(f32::INFINITY), bmax: Vec4f::splat(f32::NEG_INFINITY) }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct NodeBounds4 {
+    bmin: Vec4f,
+    bmax: Vec4f,
+    cmin: Vec4f,
+    cmax: Vec4f,
+}
+
+impl NodeBounds4 {
+    #[inline(always)]
+    fn empty() -> Self {
+        let inf = Vec4f::splat(f32::INFINITY);
+        let ninf = Vec4f::splat(f32::NEG_INFINITY);
+        Self { bmin: inf, bmax: ninf, cmin: inf, cmax: ninf }
+    }
+
+    #[inline(always)]
+    fn add(&mut self, td: &TriPrecomp) {
+        let c = Vec4f::new(td.cx, td.cy, td.cz, 0.0);
+        self.bmin = self.bmin.pmin(td.bmin);
+        self.bmax = self.bmax.pmax(td.bmax);
+        self.cmin = self.cmin.pmin(c);
+        self.cmax = self.cmax.pmax(c);
+    }
+
+    /// 역순 누적 시 `-0.0`/`+0.0` 동점 가능성만 배제해 전방 순회와 100% 비트 동등을 보장한다.
+    #[inline(always)]
+    fn has_no_zero(self) -> bool {
+        let a = self.bmin.to_xyz();
+        let b = self.bmax.to_xyz();
+        let c = self.cmin.to_xyz();
+        let d = self.cmax.to_xyz();
+        a[0] != 0.0 && a[1] != 0.0 && a[2] != 0.0
+            && b[0] != 0.0 && b[1] != 0.0 && b[2] != 0.0
+            && c[0] != 0.0 && c[1] != 0.0 && c[2] != 0.0
+            && d[0] != 0.0 && d[1] != 0.0 && d[2] != 0.0
+    }
+}
+
+struct BuildTask {
+    node: usize,
+    start: usize,
+    end: usize,
+    depth: u32,
+    precomp: Option<NodeBounds4>,
+}
+
+#[inline(always)]
+fn surface_area(lo: [f32; 3], hi: [f32; 3]) -> f64 {
+    let dx = f64::from(hi[0]) - f64::from(lo[0]);
+    let dy = f64::from(hi[1]) - f64::from(lo[1]);
+    let dz = f64::from(hi[2]) - f64::from(lo[2]);
     if dx < 0.0 || dy < 0.0 || dz < 0.0 { 0.0 } else { 2.0 * (dx * dy + dy * dz + dz * dx) }
 }
 
 /// `(c - c_min) * scale >= 0`인 비음수 입력에서 `floor`와 `as usize` 절삭은 비트 동등하다.
-#[inline]
+#[inline(always)]
 fn bin_of(c: f64, c_min: f64, scale: f64) -> usize {
     let v = (c - c_min) * scale;
-    if v <= 0.0 || v.is_nan() { 0 } else if v >= 11.0 { 11 } else { v as usize }
+    if v <= 0.0 || v.is_nan() { 0 } else if v >= 11.0 { 11 } else { (v as usize).min(PATHTRACE_BVH_BINS - 1) }
 }
 
-#[inline]
-fn tri_gt(a: u32, b: u32, centroids: &[f32], axis: usize) -> bool {
-    centroids[(a as usize) * 3 + axis]
-        .total_cmp(&centroids[(b as usize) * 3 + axis])
-        .then_with(|| a.cmp(&b))
-        .is_gt()
+#[inline(always)]
+fn tri_centroid_axis(td: &TriPrecomp, axis: usize) -> f32 {
+    match axis { 0 => td.cx, 1 => td.cy, _ => td.cz }
 }
 
-fn sift_down(slice: &mut [u32], mut root: usize, end: usize, centroids: &[f32], axis: usize) {
-    loop {
-        let mut child = root * 2 + 1;
-        if child >= end { return; }
-        if child + 1 < end && tri_gt(slice[child + 1], slice[child], centroids, axis) { child += 1; }
-        if !tri_gt(slice[child], slice[root], centroids, axis) { return; }
-        slice.swap(root, child);
-        root = child;
-    }
-}
-
-fn heapsort_tris(slice: &mut [u32], centroids: &[f32], axis: usize) {
-    let n = slice.len();
-    if n < 2 { return; }
-    let mut start = n / 2;
-    while start > 0 { start -= 1; sift_down(slice, start, n, centroids, axis); }
-    let mut end = n;
-    while end > 1 { end -= 1; slice.swap(0, end); sift_down(slice, 0, end, centroids, axis); }
+fn heapsort_tris(slice: &mut [TriPrecomp], axis: usize) {
+    heapsort_by(slice, |a, b| {
+        tri_centroid_axis(a, axis)
+            .total_cmp(&tri_centroid_axis(b, axis))
+            .then_with(|| a.tri_id.cmp(&b.tri_id))
+    });
 }
 
 /// `buildStudioPathtraceBvh`와 바이트 단위로 동일한 평탄 SoA SAH BVH를 구축한다.
@@ -80,6 +134,9 @@ pub fn build_pathtrace_sah_bvh(
         out_node_meta[..2].fill(0);
         return Ok((1, 0));
     }
+    if tri_count > (i32::MAX as usize) / 2 {
+        return Err(Scene3dKernelError::InvalidDimensions);
+    }
     let max_nodes = tri_count.checked_mul(2).ok_or(Scene3dKernelError::InvalidDimensions)?;
     let req_bounds = max_nodes.checked_mul(6).ok_or(Scene3dKernelError::InvalidDimensions)?;
     let req_meta = max_nodes.checked_mul(2).ok_or(Scene3dKernelError::InvalidDimensions)?;
@@ -88,67 +145,65 @@ pub fn build_pathtrace_sah_bvh(
     }
 
     let pos_len = positions.len();
-    let mut tri_bounds = vec![0.0_f32; tri_count * 6];
-    let mut tri_centroid = vec![0.0_f32; tri_count * 3];
-    for t in 0..tri_count {
-        let i0 = (indices[t * 3] as usize).checked_mul(3).ok_or(Scene3dKernelError::OutOfBounds)?;
-        let i1 = (indices[t * 3 + 1] as usize).checked_mul(3).ok_or(Scene3dKernelError::OutOfBounds)?;
-        let i2 = (indices[t * 3 + 2] as usize).checked_mul(3).ok_or(Scene3dKernelError::OutOfBounds)?;
-        if i0 + 2 >= pos_len || i1 + 2 >= pos_len || i2 + 2 >= pos_len {
+    let max_pos_base = pos_len.checked_sub(3).ok_or(Scene3dKernelError::OutOfBounds)?;
+    let mut tri_data: Vec<TriPrecomp> = Vec::with_capacity(tri_count);
+    let mut root_bounds = NodeBounds4::empty();
+
+    for (t, tri) in indices[..tri_count * 3].as_chunks::<3>().0.iter().enumerate() {
+        let i0 = (tri[0] as usize).checked_mul(3).ok_or(Scene3dKernelError::OutOfBounds)?;
+        let i1 = (tri[1] as usize).checked_mul(3).ok_or(Scene3dKernelError::OutOfBounds)?;
+        let i2 = (tri[2] as usize).checked_mul(3).ok_or(Scene3dKernelError::OutOfBounds)?;
+        if i0 > max_pos_base || i1 > max_pos_base || i2 > max_pos_base {
             return Err(Scene3dKernelError::OutOfBounds);
         }
-        let tb = &mut tri_bounds[t * 6..t * 6 + 6];
-        let tc = &mut tri_centroid[t * 3..t * 3 + 3];
-        for a in 0..3 {
-            let (v0, v1, v2) = (positions[i0 + a], positions[i1 + a], positions[i2 + a]);
-            let lo = v0.min(v1.min(v2));
-            let hi = v0.max(v1.max(v2));
-            tb[a] = lo;
-            tb[a + 3] = hi;
-            tc[a] = ((f64::from(lo) + f64::from(hi)) * 0.5) as f32;
-        }
-        out_tri_index[t] = t as u32;
+        let (ax, ay, az) = (positions[i0], positions[i0 + 1], positions[i0 + 2]);
+        let (bx, by, bz) = (positions[i1], positions[i1 + 1], positions[i1 + 2]);
+        let (cx_v, cy_v, cz_v) = (positions[i2], positions[i2 + 1], positions[i2 + 2]);
+        let (bx0, by0, bz0) = (ax.min(bx.min(cx_v)), ay.min(by.min(cy_v)), az.min(bz.min(cz_v)));
+        let (bx1, by1, bz1) = (ax.max(bx.max(cx_v)), ay.max(by.max(cy_v)), az.max(bz.max(cz_v)));
+        let cx = ((f64::from(bx0) + f64::from(bx1)) * 0.5) as f32;
+        let cy = ((f64::from(by0) + f64::from(by1)) * 0.5) as f32;
+        let cz = ((f64::from(bz0) + f64::from(bz1)) * 0.5) as f32;
+        let td = TriPrecomp {
+            bmin: Vec4f::new(bx0, by0, bz0, 0.0),
+            bmax: Vec4f::new(bx1, by1, bz1, 0.0),
+            cx, cy, cz,
+            tri_id: t as u32,
+        };
+        root_bounds.add(&td);
+        tri_data.push(td);
     }
 
     let mut node_count = 1usize;
     let mut max_depth = 0u32;
-    let mut stack: Vec<(usize, usize, usize, u32)> = Vec::with_capacity(64);
-    stack.push((0, 0, tri_count, 0));
+    let mut stack: Vec<BuildTask> = Vec::with_capacity(64);
+    stack.push(BuildTask { node: 0, start: 0, end: tri_count, depth: 0, precomp: Some(root_bounds) });
 
-    let mut bin_count = [0i32; PATHTRACE_BVH_BINS];
-    let mut bin_x0 = [0.0_f64; PATHTRACE_BVH_BINS];
-    let mut bin_y0 = [0.0_f64; PATHTRACE_BVH_BINS];
-    let mut bin_z0 = [0.0_f64; PATHTRACE_BVH_BINS];
-    let mut bin_x1 = [0.0_f64; PATHTRACE_BVH_BINS];
-    let mut bin_y1 = [0.0_f64; PATHTRACE_BVH_BINS];
-    let mut bin_z1 = [0.0_f64; PATHTRACE_BVH_BINS];
+    let empty_bin = BinBox::empty();
+    let mut bin_box = [[empty_bin; PATHTRACE_BVH_BINS]; 3];
+    let mut bin_cnt = [[0i32; PATHTRACE_BVH_BINS]; 3];
     let mut prefix_area = [0.0_f64; PATHTRACE_BVH_BINS];
     let mut prefix_count = [0i32; PATHTRACE_BVH_BINS];
     let mut suffix_area = [0.0_f64; PATHTRACE_BVH_BINS];
     let mut suffix_count = [0i32; PATHTRACE_BVH_BINS];
 
-    while let Some((node, start, end, depth)) = stack.pop() {
+    while let Some(BuildTask { node, start, end, depth, precomp }) = stack.pop() {
         if depth > max_depth { max_depth = depth; }
         let count = end - start;
-        let (mut nx0, mut ny0, mut nz0) = (f64::INFINITY, f64::INFINITY, f64::INFINITY);
-        let (mut nx1, mut ny1, mut nz1) = (f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-        let (mut cx0, mut cy0, mut cz0) = (f64::INFINITY, f64::INFINITY, f64::INFINITY);
-        let (mut cx1, mut cy1, mut cz1) = (f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-        for &tri in &out_tri_index[start..end] {
-            let t = tri as usize;
-            let b = &tri_bounds[t * 6..t * 6 + 6];
-            let c = &tri_centroid[t * 3..t * 3 + 3];
-            let (bx0, by0, bz0) = (f64::from(b[0]), f64::from(b[1]), f64::from(b[2]));
-            let (bx1, by1, bz1) = (f64::from(b[3]), f64::from(b[4]), f64::from(b[5]));
-            let (tx, ty, tz) = (f64::from(c[0]), f64::from(c[1]), f64::from(c[2]));
-            set_min(&mut nx0, bx0); set_min(&mut ny0, by0); set_min(&mut nz0, bz0);
-            set_max(&mut nx1, bx1); set_max(&mut ny1, by1); set_max(&mut nz1, bz1);
-            set_min(&mut cx0, tx); set_min(&mut cy0, ty); set_min(&mut cz0, tz);
-            set_max(&mut cx1, tx); set_max(&mut cy1, ty); set_max(&mut cz1, tz);
-        }
+        let nb4 = match precomp {
+            Some(b) => b,
+            None => {
+                let mut b = NodeBounds4::empty();
+                for td in &tri_data[start..end] { b.add(td); }
+                b
+            }
+        };
+
+        let n_lo = nb4.bmin.to_xyz();
+        let n_hi = nb4.bmax.to_xyz();
         let nb = &mut out_node_bounds[node * 6..node * 6 + 6];
-        nb[0] = nx0 as f32; nb[1] = ny0 as f32; nb[2] = nz0 as f32;
-        nb[3] = nx1 as f32; nb[4] = ny1 as f32; nb[5] = nz1 as f32;
+        nb[0] = n_lo[0]; nb[1] = n_lo[1]; nb[2] = n_lo[2];
+        nb[3] = n_hi[0]; nb[4] = n_hi[1]; nb[5] = n_hi[2];
 
         if count <= PATHTRACE_BVH_MIN_LEAF || depth >= PATHTRACE_BVH_MAX_DEPTH {
             out_node_meta[node * 2] = start as u32;
@@ -156,65 +211,106 @@ pub fn build_pathtrace_sah_bvh(
             continue;
         }
 
-        let parent_area = surface_area(nx0, ny0, nz0, nx1, ny1, nz1);
+        let c_lo = nb4.cmin.to_xyz();
+        let c_hi = nb4.cmax.to_xyz();
+        let (cx0, cy0, cz0) = (f64::from(c_lo[0]), f64::from(c_lo[1]), f64::from(c_lo[2]));
+        let (cx1, cy1, cz1) = (f64::from(c_hi[0]), f64::from(c_hi[1]), f64::from(c_hi[2]));
+
+        let parent_area = surface_area(n_lo, n_hi);
         let inv_parent = if parent_area > 0.0 { 1.0 / parent_area } else { 0.0 };
         let leaf_cost = count as f64;
         let (mut best_axis, mut best_bin, mut best_cost) = (-1i32, 0usize, f64::INFINITY);
         let c_mins = [cx0, cy0, cz0];
-        let c_maxs = [cx1, cy1, cz1];
+        let (ext_x, ext_y, ext_z) = (cx1 - cx0, cy1 - cy0, cz1 - cz0);
+        let (act_x, act_y, act_z) = (
+            !ext_x.is_nan() && ext_x > 0.0,
+            !ext_y.is_nan() && ext_y > 0.0,
+            !ext_z.is_nan() && ext_z > 0.0,
+        );
+        let scale_x = if act_x { (PATHTRACE_BVH_BINS as f64) / ext_x } else { 0.0 };
+        let scale_y = if act_y { (PATHTRACE_BVH_BINS as f64) / ext_y } else { 0.0 };
+        let scale_z = if act_z { (PATHTRACE_BVH_BINS as f64) / ext_z } else { 0.0 };
 
-        for axis in 0..3 {
-            let cm = c_mins[axis];
-            let extent = c_maxs[axis] - cm;
-            if extent.is_nan() || extent <= 0.0 { continue; }
-            let scale = (PATHTRACE_BVH_BINS as f64) / extent;
-            bin_count.fill(0);
-            bin_x0.fill(f64::INFINITY); bin_y0.fill(f64::INFINITY); bin_z0.fill(f64::INFINITY);
-            bin_x1.fill(f64::NEG_INFINITY); bin_y1.fill(f64::NEG_INFINITY); bin_z1.fill(f64::NEG_INFINITY);
+        if act_x || act_y || act_z {
+            if act_x { bin_box[0] = [empty_bin; PATHTRACE_BVH_BINS]; bin_cnt[0] = [0; PATHTRACE_BVH_BINS]; }
+            if act_y { bin_box[1] = [empty_bin; PATHTRACE_BVH_BINS]; bin_cnt[1] = [0; PATHTRACE_BVH_BINS]; }
+            if act_z { bin_box[2] = [empty_bin; PATHTRACE_BVH_BINS]; bin_cnt[2] = [0; PATHTRACE_BVH_BINS]; }
 
-            for &tri in &out_tri_index[start..end] {
-                let t = tri as usize;
-                let bi = bin_of(f64::from(tri_centroid[t * 3 + axis]), cm, scale);
-                let b = &tri_bounds[t * 6..t * 6 + 6];
-                let (x0, y0, z0) = (f64::from(b[0]), f64::from(b[1]), f64::from(b[2]));
-                let (x1, y1, z1) = (f64::from(b[3]), f64::from(b[4]), f64::from(b[5]));
-                bin_count[bi] += 1;
-                set_min(&mut bin_x0[bi], x0); set_min(&mut bin_y0[bi], y0); set_min(&mut bin_z0[bi], z0);
-                set_max(&mut bin_x1[bi], x1); set_max(&mut bin_y1[bi], y1); set_max(&mut bin_z1[bi], z1);
-            }
-
-            let (mut ax0, mut ay0, mut az0) = (f64::INFINITY, f64::INFINITY, f64::INFINITY);
-            let (mut ax1, mut ay1, mut az1) = (f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-            let mut acc = 0i32;
-            for bi in 0..PATHTRACE_BVH_BINS {
-                if bin_count[bi] > 0 {
-                    set_min(&mut ax0, bin_x0[bi]); set_min(&mut ay0, bin_y0[bi]); set_min(&mut az0, bin_z0[bi]);
-                    set_max(&mut ax1, bin_x1[bi]); set_max(&mut ay1, bin_y1[bi]); set_max(&mut az1, bin_z1[bi]);
-                    acc += bin_count[bi];
+            if act_x && act_y && act_z {
+                for td in &tri_data[start..end] {
+                    let bx = bin_of(f64::from(td.cx), cx0, scale_x);
+                    let by = bin_of(f64::from(td.cy), cy0, scale_y);
+                    let bz = bin_of(f64::from(td.cz), cz0, scale_z);
+                    let (bmin, bmax) = (td.bmin, td.bmax);
+                    bin_cnt[0][bx] += 1;
+                    bin_box[0][bx].bmin = bin_box[0][bx].bmin.pmin(bmin);
+                    bin_box[0][bx].bmax = bin_box[0][bx].bmax.pmax(bmax);
+                    bin_cnt[1][by] += 1;
+                    bin_box[1][by].bmin = bin_box[1][by].bmin.pmin(bmin);
+                    bin_box[1][by].bmax = bin_box[1][by].bmax.pmax(bmax);
+                    bin_cnt[2][bz] += 1;
+                    bin_box[2][bz].bmin = bin_box[2][bz].bmin.pmin(bmin);
+                    bin_box[2][bz].bmax = bin_box[2][bz].bmax.pmax(bmax);
                 }
-                prefix_count[bi] = acc;
-                prefix_area[bi] = if acc > 0 { surface_area(ax0, ay0, az0, ax1, ay1, az1) } else { 0.0 };
-            }
-
-            let (mut ax0, mut ay0, mut az0) = (f64::INFINITY, f64::INFINITY, f64::INFINITY);
-            let (mut ax1, mut ay1, mut az1) = (f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
-            acc = 0;
-            for bi in (0..PATHTRACE_BVH_BINS).rev() {
-                if bin_count[bi] > 0 {
-                    set_min(&mut ax0, bin_x0[bi]); set_min(&mut ay0, bin_y0[bi]); set_min(&mut az0, bin_z0[bi]);
-                    set_max(&mut ax1, bin_x1[bi]); set_max(&mut ay1, bin_y1[bi]); set_max(&mut az1, bin_z1[bi]);
-                    acc += bin_count[bi];
+            } else {
+                for td in &tri_data[start..end] {
+                    let (bmin, bmax) = (td.bmin, td.bmax);
+                    if act_x {
+                        let bi = bin_of(f64::from(td.cx), cx0, scale_x);
+                        bin_cnt[0][bi] += 1;
+                        bin_box[0][bi].bmin = bin_box[0][bi].bmin.pmin(bmin);
+                        bin_box[0][bi].bmax = bin_box[0][bi].bmax.pmax(bmax);
+                    }
+                    if act_y {
+                        let bi = bin_of(f64::from(td.cy), cy0, scale_y);
+                        bin_cnt[1][bi] += 1;
+                        bin_box[1][bi].bmin = bin_box[1][bi].bmin.pmin(bmin);
+                        bin_box[1][bi].bmax = bin_box[1][bi].bmax.pmax(bmax);
+                    }
+                    if act_z {
+                        let bi = bin_of(f64::from(td.cz), cz0, scale_z);
+                        bin_cnt[2][bi] += 1;
+                        bin_box[2][bi].bmin = bin_box[2][bi].bmin.pmin(bmin);
+                        bin_box[2][bi].bmax = bin_box[2][bi].bmax.pmax(bmax);
+                    }
                 }
-                suffix_count[bi] = acc;
-                suffix_area[bi] = if acc > 0 { surface_area(ax0, ay0, az0, ax1, ay1, az1) } else { 0.0 };
             }
 
-            for bi in 0..(PATHTRACE_BVH_BINS - 1) {
-                let (lc, rc) = (prefix_count[bi], suffix_count[bi + 1]);
-                if lc == 0 || rc == 0 { continue; }
-                let cost = PATHTRACE_BVH_TRAVERSAL_COST
-                    + (prefix_area[bi] * f64::from(lc) + suffix_area[bi + 1] * f64::from(rc)) * inv_parent;
-                if cost < best_cost { best_cost = cost; best_axis = axis as i32; best_bin = bi; }
+            let active = [act_x, act_y, act_z];
+            for axis in 0..3 {
+                if !active[axis] { continue; }
+                let (boxes, cnts) = (&bin_box[axis], &bin_cnt[axis]);
+                let (mut amin, mut amax, mut acc) = (empty_bin.bmin, empty_bin.bmax, 0i32);
+                for bi in 0..PATHTRACE_BVH_BINS {
+                    let c = cnts[bi];
+                    if c > 0 {
+                        amin = amin.pmin(boxes[bi].bmin);
+                        amax = amax.pmax(boxes[bi].bmax);
+                        acc += c;
+                    }
+                    prefix_count[bi] = acc;
+                    prefix_area[bi] = if acc > 0 { surface_area(amin.to_xyz(), amax.to_xyz()) } else { 0.0 };
+                }
+
+                let (mut amin, mut amax, mut acc) = (empty_bin.bmin, empty_bin.bmax, 0i32);
+                for bi in (0..PATHTRACE_BVH_BINS).rev() {
+                    let c = cnts[bi];
+                    if c > 0 {
+                        amin = amin.pmin(boxes[bi].bmin);
+                        amax = amax.pmax(boxes[bi].bmax);
+                        acc += c;
+                    }
+                    suffix_count[bi] = acc;
+                    suffix_area[bi] = if acc > 0 { surface_area(amin.to_xyz(), amax.to_xyz()) } else { 0.0 };
+                }
+
+                for bi in 0..(PATHTRACE_BVH_BINS - 1) {
+                    let (lc, rc) = (prefix_count[bi], suffix_count[bi + 1]);
+                    if lc == 0 || rc == 0 { continue; }
+                    let cost = PATHTRACE_BVH_TRAVERSAL_COST
+                        + (prefix_area[bi] * f64::from(lc) + suffix_area[bi + 1] * f64::from(rc)) * inv_parent;
+                    if cost < best_cost { best_cost = cost; best_axis = axis as i32; best_bin = bi; }
+                }
             }
         }
 
@@ -225,30 +321,39 @@ pub fn build_pathtrace_sah_bvh(
         }
 
         let mut mid = start;
+        let (mut left_precomp, mut right_precomp) = (None, None);
         if best_axis >= 0 {
             let ax = best_axis as usize;
             let cm = c_mins[ax];
-            let scale = (PATHTRACE_BVH_BINS as f64) / (c_maxs[ax] - cm);
-            let (mut i, mut j) = (start, end - 1);
+            let scale = [scale_x, scale_y, scale_z][ax];
+            let mut lb = NodeBounds4::empty();
+            let mut rb = NodeBounds4::empty();
+            let slice = &mut tri_data[start..end];
+            let (mut i, mut j) = (0usize, slice.len() - 1);
             while i <= j {
-                let t = out_tri_index[i];
-                if bin_of(f64::from(tri_centroid[(t as usize) * 3 + ax]), cm, scale) <= best_bin {
+                let td = slice[i];
+                if bin_of(f64::from(tri_centroid_axis(&td, ax)), cm, scale) <= best_bin {
+                    lb.add(&td);
                     i += 1;
                 } else {
-                    out_tri_index[i] = out_tri_index[j];
-                    out_tri_index[j] = t;
+                    rb.add(&td);
+                    slice[i] = slice[j];
+                    slice[j] = td;
                     if j == 0 { break; }
                     j -= 1;
                 }
             }
-            mid = i;
+            mid = start + i;
+            if mid > start && mid < end {
+                left_precomp = Some(lb);
+                if rb.has_no_zero() { right_precomp = Some(rb); }
+            }
         }
 
         if mid <= start || mid >= end {
-            let (ex, ey, ez) = (cx1 - cx0, cy1 - cy0, cz1 - cz0);
-            let mut axis = usize::from(ey > ex);
-            if ez > if axis == 0 { ex } else { ey } { axis = 2; }
-            heapsort_tris(&mut out_tri_index[start..end], &tri_centroid, axis);
+            let mut axis = usize::from(ext_y > ext_x);
+            if ext_z > if axis == 0 { ext_x } else { ext_y } { axis = 2; }
+            heapsort_tris(&mut tri_data[start..end], axis);
             mid = start + (count >> 1);
         }
 
@@ -257,8 +362,30 @@ pub fn build_pathtrace_sah_bvh(
         node_count += 2;
         out_node_meta[node * 2] = left as u32;
         out_node_meta[node * 2 + 1] = 0;
-        stack.push((left + 1, mid, end, depth + 1));
-        stack.push((left, start, mid, depth + 1));
+        stack.push(BuildTask { node: left + 1, start: mid, end, depth: depth + 1, precomp: right_precomp });
+        stack.push(BuildTask { node: left, start, end: mid, depth: depth + 1, precomp: left_precomp });
+    }
+
+    for (dst, td) in out_tri_index[..tri_count].iter_mut().zip(tri_data.iter()) {
+        *dst = td.tri_id;
     }
     Ok((node_count, max_depth))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_wasm32_wrapping_vertex_index_without_panic() {
+        let positions = [0.0_f32; 9];
+        let indices = [0x5555_5555_u32, 0, 0];
+        let mut node_bounds = [0.0_f32; 12];
+        let mut node_meta = [0_u32; 4];
+        let mut tri_index = [0_u32; 1];
+        assert_eq!(
+            build_pathtrace_sah_bvh(&positions, &indices, &mut node_bounds, &mut node_meta, &mut tri_index),
+            Err(Scene3dKernelError::OutOfBounds)
+        );
+    }
 }

@@ -11,6 +11,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::scalar_clamp_sort::{clamp_f64, heapsort_by};
 use crate::simd_math::{hypot3_f64, sculpt_dist_sq_4, sqrt_f64};
 use crate::{round_js_f64, Scene3dKernelError};
 
@@ -108,7 +109,7 @@ fn hash_u64(mut h: u64) -> usize {
 #[inline]
 fn quant_grid(v: f64, scale: f64) -> i64 {
     let s = v * scale;
-    if !s.is_finite() { 0 } else { round_js_f64(s).clamp(i64::MIN as f64 / 2.0, i64::MAX as f64 / 2.0) as i64 }
+    if !s.is_finite() { 0 } else { clamp_f64(round_js_f64(s), i64::MIN as f64 / 2.0, i64::MAX as f64 / 2.0) as i64 }
 }
 
 #[inline]
@@ -463,7 +464,7 @@ pub fn build_sculpt_csr_adjacency(
     for v in 0..vertex_count {
         out_offsets[v] = write as u32;
         let slice = &mut raw[raw_offsets[v] as usize..raw_offsets[v + 1] as usize];
-        slice.sort_unstable();
+        heapsort_by(slice, |a, b| a.cmp(b));
         let mut prev = u32::MAX;
         for &nbr in slice.iter() {
             if nbr == v as u32 || nbr == prev { continue; }

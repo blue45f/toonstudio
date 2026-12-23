@@ -10,6 +10,33 @@ const COVER_MAX_BYTES: usize = 10 * 1024 * 1024;
 const COVER_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const COVER_STANDARD_WIDTHS: &[u32] = &[160, 320, 480, 640, 960];
 
+pub fn will_handle_natively(req: &HttpRequest, config: &ServerConfig) -> bool {
+    will_handle_natively_with_env(req, config, &|k| std::env::var(k).ok())
+}
+
+pub fn will_handle_natively_with_env(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> bool {
+    if !req.method.is_read_only() || req.path != "/api/cover" {
+        return false;
+    }
+    if env("COVER_IMAGE_POLICY").as_deref() == Some("off") {
+        return true;
+    }
+    let Some(raw_url) = req.query_first("u").filter(|s| !s.is_empty()) else {
+        return true;
+    };
+    if split_https_allowlisted(raw_url, COVER_ORIGINS).is_none() {
+        return true;
+    }
+    let width = parse_cover_width(req.query_first("w"));
+    let optimize = is_policy_on(env("COVER_SERVER_TRANSCODE_OPTIMIZE"));
+    let transcode = is_policy_on(env("COVER_SERVER_TRANSCODE"));
+    !(config.legacy_api_upstream_url.is_some() && (optimize || (transcode && width.is_some())))
+}
+
 pub fn handle(
     req: &HttpRequest,
     config: &ServerConfig,

@@ -15,7 +15,7 @@ describe("StudioInspectorCanvasControls percent guide boundary", () => {
     const wiring = aside.slice(start, start + 560);
     expect(wiring).toContain("(type, pos?: number)");
     expect(wiring).toContain(
-      "pos: pos ?? (type === \"v\" ? CANVAS_W / 2 : canvasH / 2)",
+      "pos: pos ?? (type === \"v\" ? canvasW / 2 : canvasH / 2)",
     );
   });
 });

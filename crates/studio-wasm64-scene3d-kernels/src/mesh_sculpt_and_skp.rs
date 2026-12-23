@@ -8,6 +8,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::scalar_clamp_sort::{clamp_f32, clamp_f64};
 use crate::simd_math::{sculpt_dist_sq_4, sculpt_falloff_from_dist_sq_4, vec3_len_4_f32};
 use crate::{sqrt_f32, Scene3dKernelError};
 
@@ -462,7 +463,7 @@ pub fn sculpt_deform_symmetric_f32(
                         positions[base + 2] = pz + dir[2] * weight;
                     }
                     SculptDeformMode::Flatten => {
-                        let factor = weight.clamp(0.0, 1.0);
+                        let factor = clamp_f32(weight, 0.0, 1.0);
                         let signed_dist =
                             dx * pass.normal[0] + dy * pass.normal[1] + dz * pass.normal[2];
                         positions[base] = px - pass.normal[0] * signed_dist * factor;
@@ -470,13 +471,13 @@ pub fn sculpt_deform_symmetric_f32(
                         positions[base + 2] = pz - pass.normal[2] * signed_dist * factor;
                     }
                     SculptDeformMode::Pinch => {
-                        let factor = weight.clamp(-1.0, 1.0);
+                        let factor = clamp_f32(weight, -1.0, 1.0);
                         positions[base] = px - dx * factor;
                         positions[base + 1] = py - dy * factor;
                         positions[base + 2] = pz - dz * factor;
                     }
                     SculptDeformMode::Smooth => {
-                        let factor = weight.clamp(0.0, 1.0);
+                        let factor = clamp_f32(weight, 0.0, 1.0);
                         let mut smoothed = false;
                         if let (Some(offsets), Some(neighbors)) = (csr_offsets, csr_neighbors) {
                             if offsets.len() == vertex_count + 1 {
@@ -611,7 +612,7 @@ fn quantize_coord(v: f32, inv_eps: f64) -> i64 {
     if !scaled.is_finite() {
         return 0;
     }
-    crate::round_js_f64(scaled).clamp(i64::MIN as f64 / 2.0, i64::MAX as f64 / 2.0) as i64
+    clamp_f64(crate::round_js_f64(scaled), i64::MIN as f64 / 2.0, i64::MAX as f64 / 2.0) as i64
 }
 
 #[inline]
