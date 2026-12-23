@@ -185,9 +185,9 @@ export const ENGINEERING_REFERENCE_PRODUCTS: readonly EngineeringReferenceProduc
 
 export const ENGINEERING_IMPLEMENTATION_INVENTORY: EngineeringImplementationInventory =
   FIELD_DATA?.implementationInventory ?? {
-    reviewedAt: "2026-12-17",
-    workerEntries: 85,
-    workerClients: 70,
+    reviewedAt: "2026-12-23",
+    workerEntries: 86,
+    workerClients: 71,
     serviceWorkerRuntimeFiles: 9,
     localInferenceRuntimes: Object.freeze(["ONNX Runtime Web", "MediaPipe Tasks Vision"]),
     blenderMcpCommands: 8,

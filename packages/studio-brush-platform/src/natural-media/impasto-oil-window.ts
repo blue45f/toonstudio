@@ -4,6 +4,9 @@ import { getStudioBrushNaturalMediaWasm64 } from "../wasm64-natural-media-accele
 
 import { evaluateDipPenRailroadingProfile } from "./dip-pen-railroading-and-impasto";
 
+// 딥펜·임파스토 도구는 이 파일 하나만 늦게 부른다. 첫 화면은 펜촉 계산만 따로 가져간다.
+export { evaluateDipPenRailroadingProfile };
+
 const f = Math.fround;
 
 const KM_R_MIN = 1e-4;

@@ -44,7 +44,7 @@ describe("확장 생태계 지연 레지스트리 대표 내보내기", () => {
       primaryExportName: "buildVoiceDirectorTimeline",
     });
     expect(getEcosystemLazyEntry("dip-pen-impasto-package")).toMatchObject({
-      modulePath: "@toonstudio/studio-brush-platform/natural-media",
+      modulePath: "@toonstudio/studio-brush-platform/impasto-oil-window",
       primaryExportName: "evaluateDipPenRailroadingProfile",
     });
     expect(getEcosystemLazyEntry("shaper-15-slot-package")).toMatchObject({
