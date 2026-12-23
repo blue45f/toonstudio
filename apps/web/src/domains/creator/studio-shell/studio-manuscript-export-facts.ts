@@ -15,10 +15,9 @@ function positiveIntOrFallback(value: unknown, fallback: number): number {
 
 function buildMetadataPages(doc: StudioProjectDocumentEntry): readonly StudioExportPageFact[] {
   const count = Math.max(1, doc.pageCount || 1);
-  const perPageWidth = positiveIntOrFallback(doc.width, STUDIO_CANVAS_WIDTH);
-  const totalOrSingleHeight = positiveIntOrFallback(doc.height, 1280 * count);
-  const perPageHeight =
-    count > 1 ? Math.max(1, Math.round(totalOrSingleHeight / count)) : totalOrSingleHeight;
+  // 작품을 만들 때 고른 크기는 한 쪽의 크기다.
+  const width = positiveIntOrFallback(doc.width, STUDIO_CANVAS_WIDTH);
+  const height = positiveIntOrFallback(doc.height, 1280);
 
   return Object.freeze(
     Array.from({ length: count }, (_, index) =>
@@ -26,11 +25,8 @@ function buildMetadataPages(doc: StudioProjectDocumentEntry): readonly StudioExp
         pageNumber: index + 1,
         id: `${doc.id}-page-${index + 1}`,
         label: `${index + 1}페이지`,
-        width: perPageWidth,
-        height:
-          index === count - 1 && count > 1
-            ? Math.max(1, totalOrSingleHeight - perPageHeight * (count - 1))
-            : perPageHeight,
+        width,
+        height,
       }),
     ),
   );
@@ -69,6 +65,7 @@ export function readSyncLocalManuscriptExportFacts(
       documentTitle: activeDoc.title,
       localEditorHref: resumeHref,
       pages: buildMetadataPages(activeDoc),
+      ...(activeDoc.width ? { workWidth: activeDoc.width } : {}),
     });
   } catch {
     return null;
@@ -149,6 +146,7 @@ export async function loadPersistedManuscriptExportFacts(
           : syncFallback.documentTitle,
       localEditorHref: syncFallback.localEditorHref,
       pages: Object.freeze(pages),
+      ...(syncFallback.workWidth ? { workWidth: syncFallback.workWidth } : {}),
     });
   } catch {
     return syncFallback;

@@ -735,4 +735,15 @@ describe("raster export dimensions across fractional viewport zoom", () => {
       expect(stage.currentLayout()).toEqual(previous);
     });
   }
+
+  it("소수 배율에서 7999.5px을 잘라 내지 않고 내보내기 창에 적은 크기로 만든다", () => {
+    const stage = createGeometryStage();
+    stage.applyLayout(planStudioCanvasStageLayout({
+      documentWidth: 720, documentHeight: 5333, scale: 0.7, canvasFlipH: false, canvasRotation: 0, captureDocumentView: true,
+    }));
+    const target = stage as unknown as Konva.Stage;
+    const capture = vi.spyOn(target, "toCanvas");
+    captureStudioRasterAtExportScale(target, 0.7, 1080 / 720);
+    expect(capture).toHaveBeenCalledWith({ pixelRatio: 1, width: 1080, height: 8000 });
+  });
 });

@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState, type ReactElement } from "react";
+import { StudioChosenSizeNote } from "../export/StudioChosenSizeNote";
 import { StudioCanvasDimensionsForm } from "./StudioCanvasDimensionsForm";
 
 import {
@@ -174,7 +175,8 @@ export function StudioCanvasResizer({
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold text-fg">지금 캔버스</p>
           <p className="truncate text-xs tabular-nums font-semibold text-fg-2">{summary}</p>
-          <p className="text-xs text-fg-3">페이지마다 실제 폭과 높이를 저장합니다.</p>
+          <p className="text-xs text-fg-3">페이지마다 폭과 높이를 따로 저장합니다.</p>
+          <StudioChosenSizeNote canvasWidth={canvasW} canvasHeight={canvasH} />
         </div>
         <Maximize2 size={14} className="shrink-0 text-fg-3" aria-hidden />
       </div>

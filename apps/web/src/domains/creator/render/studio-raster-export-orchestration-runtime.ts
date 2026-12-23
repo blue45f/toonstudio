@@ -33,13 +33,16 @@ export function captureStudioRasterAtExportScale(
   effectiveScale: number,
   exportScale: number,
 ): HTMLCanvasElement {
-  return readStudioStageInDocumentView(stage, {
-    // captureReadyStageForPage has already restored the full document. Authored page dimensions
-    // are integers; undo only the display scale here, including its floating-point roundoff.
-    documentWidth: Math.round(stage.width() / effectiveScale),
-    documentHeight: Math.round(stage.height() / effectiveScale),
-    effectiveScale: exportScale,
-  }, () => stage.toCanvas({ pixelRatio: 1 }));
+  // captureReadyStageForPage has already restored the full document. Authored page dimensions
+  // are integers; undo only the display scale here, including its floating-point roundoff.
+  const documentWidth = Math.round(stage.width() / effectiveScale);
+  const documentHeight = Math.round(stage.height() / effectiveScale);
+  return readStudioStageInDocumentView(stage, { documentWidth, documentHeight, effectiveScale: exportScale }, () => stage.toCanvas({
+    pixelRatio: 1,
+    // 소수 배율에서는 7999.5px이 7999px로 잘린다. 내보내기 창에 적은 크기와 같게 반올림한다.
+    width: Math.max(1, Math.round(documentWidth * exportScale)),
+    height: Math.max(1, Math.round(documentHeight * exportScale)),
+  }));
 }
 
 export interface StudioRasterExportOrchestrationInput {

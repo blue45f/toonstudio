@@ -31,6 +31,7 @@ import {
   STUDIO_DOCUMENT_DPI_MIN,
 } from "../project/project-document-reader";
 import type { StudioProjectKind } from "../project/project-library-store";
+import { studioWorkHeightRange } from "../workspace/local-canvas-seed";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type {
@@ -66,16 +67,48 @@ export const CREATE_SIZE_REASON_ID = "studio-create-size-reason";
 export const PROJECT_TITLE_INPUT_ID = "studio-mode-project-title";
 export const CANVAS_WIDTH_INPUT_ID = "studio-mode-canvas-width";
 export const CANVAS_HEIGHT_INPUT_ID = "studio-mode-canvas-height";
-/** 문서 저장소가 허용하는 캔버스 한 변의 범위(studio-project-document-store의 positiveDimension과 동일). */
-export const CANVAS_DIMENSION_MIN = 1;
-export const CANVAS_DIMENSION_MAX = 1_000_000;
+/** 이보다 넓은 그림은 브라우저가 한 장으로 만들지 못해 고른 크기로 내보낼 수 없다. */
+export const CANVAS_WIDTH_MAX = 16_384;
 
-export function parseCanvasDimension(raw: string): number | null {
+export interface StudioCreateSizeError {
+  readonly field: "width" | "height";
+  readonly ko: string;
+  readonly en: string;
+  readonly values: Readonly<Record<string, string>>;
+}
+
+function parseCanvasDimension(raw: string): number | null {
   const value = Number(raw.trim());
-  if (!Number.isSafeInteger(value) || value < CANVAS_DIMENSION_MIN || value > CANVAS_DIMENSION_MAX) {
-    return null;
+  return Number.isSafeInteger(value) && value >= 1 ? value : null;
+}
+
+/** 직접 입력한 크기. 편집기가 열 수 없는 크기면 만들기 전에 까닭을 알린다. */
+export function readStudioCreateSize(raw: { readonly width: string; readonly height: string }): {
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly error: StudioCreateSizeError | null;
+} {
+  const width = parseCanvasDimension(raw.width), height = parseCanvasDimension(raw.height);
+  if (width === null || width > CANVAS_WIDTH_MAX) {
+    return { width: null, height, error: {
+      field: "width", values: { max: CANVAS_WIDTH_MAX.toLocaleString("en-US") },
+      ko: "너비는 1~{max}px 사이의 정수로 입력해 주세요.",
+      en: "Enter the width as a whole number from 1 to {max}px.",
+    } };
   }
-  return value;
+  const range = studioWorkHeightRange(width);
+  if (height === null || height < range.min || height > range.max) {
+    return { width, height: null, error: {
+      field: "height", values: { width: width.toLocaleString("en-US"), min: range.min.toLocaleString("en-US"), max: range.max.toLocaleString("en-US") },
+      ko: "너비가 {width}px이면 높이는 {min}~{max}px까지 만들 수 있어요. 더 긴 원고는 페이지를 나눠 주세요.",
+      en: "At {width}px wide, the height can be {min}–{max}px. Split longer strips into pages.",
+    } };
+  }
+  return { width, height, error: null };
+}
+
+export function studioCreateSizeErrorText(error: StudioCreateSizeError, bt: (ko: string, en: string) => string): string {
+  return bt(error.ko, error.en).replace(/\{(\w+)\}/gu, (_, key: string) => error.values[key] ?? "");
 }
 
 /** ?dpi=의 인쇄 해상도를 읽는다. 없거나 범위 밖이면 표준 300 DPI를 쓴다. */

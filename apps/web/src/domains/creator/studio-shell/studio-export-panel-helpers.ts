@@ -1,3 +1,4 @@
+import { studioChosenSizeScale } from "../export/chosen-export-size";
 import { resolveStudioExportPageSelection } from "../export/studio-export-page-selection";
 import {
   type StudioExportPreflightResult,
@@ -29,7 +30,11 @@ export function computeManuscriptBasis(
   manuscript: StudioManuscriptExportFacts | null,
   selectionMode: "all" | "custom",
   selectionExpression: string,
-): StudioRecommendedManuscriptBasis | null {
+): (StudioRecommendedManuscriptBasis & {
+  /** 출력 크기를 정하지 않았을 때의 크기. 작품을 만들 때 고른 크기로 나간다. */
+  readonly defaultWidth: number;
+  readonly defaultHeight: number;
+}) | null {
   if (!manuscript || manuscript.pages.length === 0) return null;
   let selectedIndices = manuscript.pages.map((_, index) => index);
   if (selectionMode === "custom") {
@@ -45,10 +50,13 @@ export function computeManuscriptBasis(
     0,
   );
   if (sourceWidth <= 0 || sourceHeight <= 0) return null;
+  const scale = studioChosenSizeScale(manuscript.workWidth, sourceWidth) ?? 1;
   return {
     documentId: manuscript.documentId,
     sourceWidth,
     sourceHeight,
+    defaultWidth: Math.round(sourceWidth * scale),
+    defaultHeight: Math.round(sourceHeight * scale),
   };
 }
 
@@ -63,11 +71,11 @@ export function buildInitialDraft(
   return {
     ...recommended,
     documentId: manuscript.documentId,
-    width: basis.sourceWidth,
-    height: basis.sourceHeight,
+    width: basis.defaultWidth,
+    height: basis.defaultHeight,
     estimatedFileSizeBytes: estimateStudioExportBytes({
-      width: basis.sourceWidth,
-      height: basis.sourceHeight,
+      width: basis.defaultWidth,
+      height: basis.defaultHeight,
       format: recommended.format,
     }),
   };

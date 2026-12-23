@@ -34,11 +34,11 @@ import { createStudioProjectWithInitialDocument, reuseOrCreateStudioProjectWithI
 import { STUDIO_PROJECT_CREATE_TEMPLATES } from "../save-first/studio-project-create-options";
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
 import {
-  CANVAS_DIMENSION_MAX, CANVAS_DIMENSION_MIN, CANVAS_HEIGHT_INPUT_ID, CANVAS_WIDTH_INPUT_ID,
+  CANVAS_HEIGHT_INPUT_ID, CANVAS_WIDTH_INPUT_ID, CANVAS_WIDTH_MAX,
   PROJECT_TITLE_INPUT_ID, hrefWithFormat, normalizedRequestedTemplate,
-  onboardingStartPointFromProject, parseCanvasDimension, projectPurposeFromOnboarding,
+  onboardingStartPointFromProject, projectPurposeFromOnboarding, readStudioCreateSize,
   projectStartPointFromOnboarding, requestedAuxiliary, requestedCollaboration, requestedDpi,
-  requestedFormat, requestedSizeOverride, requestedStartPoint, standaloneDocumentTitle, studioCreateStepTitle,
+  requestedFormat, requestedSizeOverride, requestedStartPoint, standaloneDocumentTitle, studioCreateSizeErrorText, studioCreateStepTitle,
   type AuxiliaryKind,
 } from "./studio-mode-project-create-helpers";
 import {
@@ -220,11 +220,12 @@ export function StudioModeProjectCreatePage() {
     : mainTemplate.id;
   const selectedPageCount = auxiliary ? 1 : mainTemplate.pageCount;
   const modePlan = resolveStudioModeCreationPlan(activeKind, selectedTemplateId);
-  const customWidth = sizeOverride ? parseCanvasDimension(sizeOverride.width) : null;
-  const customHeight = sizeOverride ? parseCanvasDimension(sizeOverride.height) : null;
-  const sizeReady = !sizeOverride || (customWidth !== null && customHeight !== null);
-  const documentWidth = customWidth ?? modePlan.document.width;
-  const documentHeight = customHeight ?? modePlan.document.height;
+  const customSize = sizeOverride ? readStudioCreateSize(sizeOverride) : null;
+  const sizeError = customSize?.error ?? null;
+  const sizeReason = sizeError ? studioCreateSizeErrorText(sizeError, bt) : null;
+  const sizeReady = sizeError === null;
+  const documentWidth = customSize?.width ?? modePlan.document.width;
+  const documentHeight = customSize?.height ?? modePlan.document.height;
   const supportsProductionPlan = !auxiliary && format.projectKind === "webtoon";
   const structuredWebtoon = supportsProductionPlan && onboardingEnabled;
   const effectiveStartPoint = structuredWebtoon
@@ -250,7 +251,7 @@ export function StudioModeProjectCreatePage() {
             : bt("다음: 편집기", "Next: editor");
   function focusCanvasSize() {
     if (advancedSettingsRef.current) advancedSettingsRef.current.open = true;
-    stepFlow.goTo(2, customWidth === null ? CANVAS_WIDTH_INPUT_ID : CANVAS_HEIGHT_INPUT_ID);
+    stepFlow.goTo(2, sizeError?.field === "height" ? CANVAS_HEIGHT_INPUT_ID : CANVAS_WIDTH_INPUT_ID);
   }
 
   function syncStartPointSelection(next: StudioProjectStartPoint, supportsPlan = supportsProductionPlan, nextLane = studioCreateLaneForStartPoint(next)) {
@@ -601,7 +602,7 @@ export function StudioModeProjectCreatePage() {
                   : bt("기본값", "Default")}
               </span>
             </summary>
-            {!sizeReady ? <p id="studio-create-size-step-reason" role="alert" className="mt-3 text-sm text-danger">{bt("너비와 높이는 1부터 1,000,000 사이의 정수로 입력해 주세요.", "Enter width and height as whole numbers between 1 and 1,000,000.")}</p> : null}
+            {!sizeReady ? <p id="studio-create-size-step-reason" role="alert" className="mt-3 text-sm text-danger [word-break:keep-all]">{sizeReason}</p> : null}
             <fieldset className="mt-4" data-studio-create-custom-size="true">
               <legend className="text-xs font-semibold text-fg-2">
                 {bt("캔버스 크기 직접 입력", "Enter canvas size directly")}
@@ -614,12 +615,12 @@ export function StudioModeProjectCreatePage() {
                     onKeyDown={onInputKeyDown}
                     type="number"
                     inputMode="numeric"
-                    min={CANVAS_DIMENSION_MIN}
-                    max={CANVAS_DIMENSION_MAX}
+                    min={1}
+                    max={CANVAS_WIDTH_MAX}
                     step={1}
                     value={sizeOverride?.width ?? String(modePlan.document.width)}
-                    aria-invalid={sizeOverride !== null && customWidth === null ? true : undefined}
-                    aria-describedby={sizeOverride !== null && customWidth === null ? "studio-create-size-step-reason" : undefined}
+                    aria-invalid={sizeError?.field === "width" || undefined}
+                    aria-describedby={sizeError?.field === "width" ? "studio-create-size-step-reason" : undefined}
                     onChange={(event) => {
                       setActiveQuickPresetId(null);
                       setSizeOverride({
@@ -638,12 +639,11 @@ export function StudioModeProjectCreatePage() {
                     onKeyDown={onInputKeyDown}
                     type="number"
                     inputMode="numeric"
-                    min={CANVAS_DIMENSION_MIN}
-                    max={CANVAS_DIMENSION_MAX}
+                    min={1}
                     step={1}
                     value={sizeOverride?.height ?? String(modePlan.document.height)}
-                    aria-invalid={sizeOverride !== null && customHeight === null ? true : undefined}
-                    aria-describedby={sizeOverride !== null && customHeight === null ? "studio-create-size-step-reason" : undefined}
+                    aria-invalid={sizeError?.field === "height" || undefined}
+                    aria-describedby={sizeError?.field === "height" ? "studio-create-size-step-reason" : undefined}
                     onChange={(event) => {
                       setActiveQuickPresetId(null);
                       setSizeOverride({
@@ -667,8 +667,8 @@ export function StudioModeProjectCreatePage() {
               <p className="mt-1.5 text-xs leading-5 text-fg-2">
                 {sizeOverride
                   ? bt(
-                    "템플릿 기본 크기와 다르게 직접 지정한 크기로 첫 문서를 만들어요.",
-                    "The first document will use your custom size instead of the template default.",
+                    "직접 지정한 크기로 첫 문서를 만들고, 내보낼 때도 이 크기로 나가요.",
+                    "The first document uses your custom size, and exports at that size too.",
                   )
                   : bt(
                     "템플릿 기본 크기가 표시되어 있어요. 자체 규격(출판·해외 플랫폼 등)이 있을 때만 숫자를 바꾸세요.",
@@ -729,7 +729,7 @@ export function StudioModeProjectCreatePage() {
             ) : <StudioCreateStartStep selected={directEditor ? "editor" : effectiveStartPoint} editorEntry={editorEntry} allowEditor={!structuredWebtoon} onStartPoint={chooseStartPoint} />}
           <StudioCreateLaunchSummary
             projectTitle={title.trim()} targetTitle={targetTitle} width={documentWidth} height={documentHeight} dpi={dpi}
-            titleReady={titleReady} sizeReady={sizeReady} structuredWebtoon={structuredWebtoon}
+            titleReady={titleReady} sizeReason={sizeReason} structuredWebtoon={structuredWebtoon}
             creating={creating} startLabel={startLabel} nextStepLabel={nextStepLabel} error={error}
             onFixName={focusName} onFixSize={focusCanvasSize}
           />
