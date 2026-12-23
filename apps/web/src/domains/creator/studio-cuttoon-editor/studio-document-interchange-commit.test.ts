@@ -251,6 +251,30 @@ describe("CLIP 원고 적용과 프로젝트 저장 한도", () => {
       expect(source).toEqual([page("anchor"), page("last")]);
     });
 
+    it("확인 이후 취소되거나 저장 한도를 넘긴 여러 페이지는 한 장도 생성하지 않는다", async () => {
+      const source = [page("anchor")];
+      const createBlankPage = vi.fn(blankPage);
+      const signal = AbortSignal.abort();
+      await expect(prepareStudioDocumentInterchangeCommit(work([cover, spread]), { ...options(source, "new-page"), createBlankPage, signal })).rejects.toThrow();
+      await expect(prepareStudioDocumentInterchangeCommit(work([cover, { ...spread, pending: clipImport(strokes(10_001)) }]), { ...options(source, "new-page"), createBlankPage })).rejects.toThrow(/저장 한도/u);
+      const pending = work([cover, spread]);
+      if (pending.kind !== "clip-work") throw new Error("작품 fixture 오류");
+      const withImages = { ...pending, result: { ...pending.result, pages: pending.result.pages.map((item, i) => ({
+        ...item, result: { ...item.result, elements: [{ id: `image-${i}`, type: "image" as const, src: "data:image/png;base64,AAAA", x: 0, y: 0, width: 1, height: 1, rotation: 0 }] },
+      })) } };
+      await expect(prepareStudioDocumentInterchangeCommit(withImages, { ...options(source, "new-page"), createBlankPage, maxEmbeddedBytes: 30 })).rejects.toThrow(/이미지 포함 한도/u);
+      const overPages = Array.from({ length: 199 }, (_, index) => page(index === 0 ? "anchor" : `page-${index}`));
+      await expect(prepareStudioDocumentInterchangeCommit(work([cover, spread]), { ...options(overPages, "new-page"), createBlankPage })).rejects.toThrow(/페이지 저장 한도/u);
+      expect(createBlankPage).not.toHaveBeenCalled();
+      expect(source).toEqual([page("anchor")]);
+    });
+
+    it("미리보기에서 누락 페이지를 경고했다면 저장 상태도 경고를 유지한다", async () => {
+      const pending = work([cover, spread]);
+      const draft = await prepareStudioDocumentInterchangeCommit({ ...pending, preview: { ...pending.preview, constraints: [{ category: "pages", severity: "warning", message: "누락 페이지" }] } }, options([page("anchor")], "new-page"));
+      expect(draft.status).toEqual({ tone: "warn", text: "CLIP 원고 2페이지를 현재 페이지 뒤에 추가했어요. 미리보기에서 안내한 제외 항목과 변환 손실을 확인해 주세요." });
+    });
+
     it("남은 페이지가 있으면 이어서 가져올 수 있게 마지막 페이지를 열고 다음 파일을 알린다", async () => {
       const draft = await prepareStudioDocumentInterchangeCommit(work([cover, spread], "page0004.clip"), options([page("anchor")], "new-page"));
       expect(draft.selectedPageId).toBe(draft.pages[2]!.id);

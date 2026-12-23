@@ -439,6 +439,8 @@ export async function importStudioClip(
   options: StudioClipImportOptions,
 ): Promise<StudioClipImportResult> {
   throwIfAborted(options.signal);
+  const maxSourceBytes = options.limits?.maxSourceBytes ?? CLIP_DOCUMENT_LIMITS.maxSourceBytes;
+  if (file.size > maxSourceBytes) throw new StudioClipImportError(`.clip 파일이 가져오기 한도 ${Math.round(maxSourceBytes / 1024 / 1024)}MB를 넘어요.`, "limit");
   const bytes = new Uint8Array(await file.arrayBuffer());
   return importStudioClipBytes(bytes, file.name, { ...options, originalFile: file });
 }

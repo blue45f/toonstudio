@@ -12,7 +12,7 @@ import type { StudioClipWorkImportOptions, StudioClipWorkImportResult } from "..
 import type { ChangeEvent } from "react";
 
 const { importPsd, importClip, importClipWork } = vi.hoisted(() => ({ importPsd: vi.fn(), importClip: vi.fn(), importClipWork: vi.fn() }));
-vi.mock("../workspace/clip-interchange", () => ({ importStudioClipToFit: importClip }));
+vi.mock("../workspace/clip-interchange", async (importOriginal) => ({ ...await importOriginal<typeof import("../workspace/clip-interchange")>(), importStudioClipToFit: importClip }));
 vi.mock("../workspace/clip-work-import", () => ({ importStudioClipWork: importClipWork }));
 vi.mock("./studio-document-export-loaders", () => ({
   loadStudioPsdImportModule: async () => ({ importPsdFile: importPsd, psdImportResultMessage: () => "원본 레이어 1개" }),

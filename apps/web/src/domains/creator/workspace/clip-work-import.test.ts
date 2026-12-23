@@ -6,7 +6,7 @@ import { ClipDocumentError } from "../../../../../../packages/studio-format-gate
 import type { ClipWork, ClipWorkPage } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-work-pages";
 import { buildClipWork, fixtureWorkNodes } from "../../../../../../tests/corpus/formats/chunked-sqlite-work-fixtures";
 import { clipBrushStyle, clipDocument, clipLayer, clipStroke, clipVectorList } from "./clip-convert-test-kit";
-import { StudioClipImportError } from "./clip-interchange";
+import { importStudioClip, StudioClipImportError } from "./clip-interchange";
 import { studioClipWorkFiles } from "./clip-work-files";
 import { clipWorkPageName, importStudioClipWork, type StudioClipWorkImportOptions } from "./clip-work-import";
 
@@ -110,11 +110,33 @@ describe("importStudioClipWork", () => {
     expect(await failure(importStudioClipWork([new File([bytes.slice(0, 2000).buffer], "책.cmc"), file("a.clip")], rest))).toMatchObject({ code: "decode", message: expect.stringContaining("작품 파일(.cmc)을 읽지 못했어요") });
   });
 
-  it("대소문자와 유니코드 정규화가 달라도 같은 파일로 보고, 이름이 겹치면 먼저 고른 것을 쓴다", async () => {
+  it("대소문자와 유니코드 정규화가 달라도 유일한 이름만 연결한다", async () => {
     const readWork = async () => workOf([link("한글 Page.clip", 1), link("page0002.clip", 2)]);
-    const result = await importStudioClipWork([WORK, file("한글 page.CLIP".normalize("NFD")), file("PAGE0002.clip", { width: 60 }), file("page0002.clip", { width: 70 })], options({ readWork }));
+    const result = await importStudioClipWork([WORK, file("한글 page.CLIP".normalize("NFD")), file("PAGE0002.clip", { width: 60 })], options({ readWork }));
     expect(result.pages.map(({ result: { sourceWidth } }) => sourceWidth)).toEqual([200, 60]);
-    expect(notes(result)).toEqual(["작품에 들어 있지 않은 .clip 파일 1개는 가져오지 않아요."]);
+    const collision = await failure(importStudioClipWork([WORK, file("한글 page.CLIP".normalize("NFD")), file("PAGE0002.clip", { width: 60 }), file("page0002.clip", { width: 70 })], options({ readWork })));
+    expect(collision).toMatchObject({ code: "invalid-file", message: expect.stringContaining("같은 이름") });
+  });
+
+  it("서로 다른 작품 경로의 동일 파일 이름을 하나의 그림으로 복제하지 않는다", async () => {
+    const readWork = async () => workOf([link("page.clip", 1, { path: ["a", "page.clip"] }), link("page.clip", 2, { path: ["b", "page.clip"] })]);
+    expect(await failure(importStudioClipWork([WORK, file("page.clip")], options({ readWork })))).toMatchObject({ code: "invalid-file" });
+  });
+
+  it("한 쪽 파일을 가리키는 중복 작품 노드를 별도 그림으로 복제하지 않는다", async () => {
+    const readWork = async () => workOf([link("page.clip", 1), link("page.clip", 2)]);
+    expect(await failure(importStudioClipWork([WORK, file("page.clip")], options({ readWork })))).toMatchObject({ code: "invalid-file" });
+  });
+
+  it("작품과 쪽 파일은 크기 초과 시 arrayBuffer 할당 전에 차단한다", async () => {
+    const workFile = file("big.cmc", {}, 128);
+    const pageFile = file("big.clip", {}, 128);
+    const workRead = vi.spyOn(workFile, "arrayBuffer");
+    const pageRead = vi.spyOn(pageFile, "arrayBuffer");
+    expect(await failure(importStudioClipWork([workFile, pageFile], options({ limits: { maxSourceBytes: 64 } })))).toMatchObject({ code: "limit" });
+    expect(await failure(importStudioClip(pageFile, options({ limits: { maxSourceBytes: 64 } })))).toMatchObject({ code: "limit" });
+    expect(workRead).not.toHaveBeenCalled();
+    expect(pageRead).not.toHaveBeenCalled();
   });
 
   it("고르지 않은 페이지는 빼고 알린다", async () => {

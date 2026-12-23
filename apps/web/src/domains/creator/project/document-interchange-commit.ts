@@ -23,7 +23,7 @@ import type {
   StudioOpenRasterLimits,
 } from "../studio-openraster-interchange";
 import type { PageState } from "./page-state";
-import { STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER } from "./project-file";
+import { STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER, STUDIO_PROJECT_MAX_PAGES } from "./project-file";
 import type { PsdImportResult } from "../studio-psd-import";
 
 export type StudioInterchangeImportChoice = "new-page" | "current-page";
@@ -417,6 +417,20 @@ export async function prepareStudioDocumentInterchangeCommit(
 
   if (pending.kind === "clip-work") {
     const { pages: imported, nextFileName } = pending.result;
+    throwIfStudioPsdImportAborted(options.signal);
+    if (options.pages.length + imported.length > STUDIO_PROJECT_MAX_PAGES) {
+      throw new Error("프로젝트 페이지 저장 한도를 넘어요. 페이지를 나눠 다시 가져와 주세요.");
+    }
+    const { clipEmbeddedBytes } = await import("../workspace/clip-interchange");
+    throwIfStudioPsdImportAborted(options.signal);
+    let embeddedBytes = 0;
+    for (const { result } of imported) {
+      const elements = result.paper?.element ? [result.paper.element, ...result.elements] : result.elements;
+      if (elements.length > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER) throw new Error("페이지 요소 저장 한도를 넘어요. 원본을 나눠 다시 가져와 주세요.");
+      embeddedBytes += clipEmbeddedBytes(elements);
+      if (embeddedBytes > options.maxEmbeddedBytes) throw new Error("이미지 포함 한도를 넘어요. 페이지를 나눠 다시 가져와 주세요.");
+    }
+    const hasWarnings = pending.preview.constraints?.some(({ severity }) => severity === "warning") === true;
     const addedPages = imported.map(({ name, pageWidth, result }): PageState => ({
       ...clipPage(name, result, options),
       ...(pageWidth === null ? {} : studioNewPageWidth(pageWidth)),
@@ -428,8 +442,8 @@ export async function prepareStudioDocumentInterchangeCommit(
       // 남은 페이지가 있으면 마지막에 넣은 페이지를 연다. 이어서 가져오면 그 뒤에 놓인다.
       selectedPageId: (nextFileName === null ? addedPages[0] : addedPages.at(-1))?.id,
       status: {
-        tone: nextFileName === null ? "good" : "warn",
-        text: `CLIP 원고 ${addedPages.length.toLocaleString("ko-KR")}페이지를 현재 페이지 뒤에 추가했어요.${nextFileName === null ? "" : ` 이어서 ${nextFileName}부터 다시 골라 주세요.`}`,
+        tone: nextFileName === null && !hasWarnings ? "good" : "warn",
+        text: `CLIP 원고 ${addedPages.length.toLocaleString("ko-KR")}페이지를 현재 페이지 뒤에 추가했어요.${nextFileName === null ? hasWarnings ? " 미리보기에서 안내한 제외 항목과 변환 손실을 확인해 주세요." : "" : ` 이어서 ${nextFileName}부터 다시 골라 주세요.`}`,
       },
     };
   }

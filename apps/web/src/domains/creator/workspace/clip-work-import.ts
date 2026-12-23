@@ -9,7 +9,7 @@
  */
 import { STUDIO_CANVAS_MAX_WIDTH } from "@toonstudio/contracts/studio-authoring-geometry";
 
-import { ClipDocumentError } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document";
+import { CLIP_DOCUMENT_LIMITS, ClipDocumentError } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document";
 import { readClipWork, type ClipWork, type ClipWorkPageNumber } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-work-pages";
 import {
   CLIP_PICTURE_DENSITIES,
@@ -99,9 +99,13 @@ const count = (value: number): string => value.toLocaleString("ko-KR");
 const listed = (names: readonly string[]): string =>
   names.length > MAX_LISTED ? `${names.slice(0, MAX_LISTED).join(", ")} 등 ${count(names.length)}페이지` : names.join(", ");
 
-async function readWorkFile(file: File, { signal, loadSqlite, readWork }: StudioClipWorkImportOptions): Promise<ClipWork> {
+async function readWorkFile(file: File, { signal, loadSqlite, readWork, limits }: StudioClipWorkImportOptions): Promise<ClipWork> {
+  if (signal?.aborted) throw new StudioClipImportError(".clip 가져오기가 취소됐어요.", "cancelled");
+  const maxSourceBytes = limits?.maxSourceBytes ?? CLIP_DOCUMENT_LIMITS.maxSourceBytes;
+  if (file.size > maxSourceBytes) throw new StudioClipImportError("작품 파일(.cmc)이 가져오기 크기 한도를 넘어요.", "limit");
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
+    if (signal?.aborted) throw new StudioClipImportError(".clip 가져오기가 취소됐어요.", "cancelled");
     if (readWork !== undefined) return await readWork(bytes, signal);
     return await readClipWork(bytes, { openSqlite: createClipSqliteOpener(loadSqlite === undefined ? {} : { loadSqlite }), ...(signal === undefined ? {} : { signal }) });
   } catch (cause) {
@@ -124,13 +128,30 @@ async function planClipWork(files: readonly File[], options: StudioClipWorkImpor
   }
 
   const work = await readWorkFile(workFile, options);
-  const fileByName = new Map([...sources].reverse().map((file) => [fileKey(file.name), file]));
+  if (options.signal?.aborted) throw new StudioClipImportError(".clip 가져오기가 취소됐어요.", "cancelled");
+  const fileByName = new Map<string, File>();
+  const ambiguousNames = new Set<string>();
+  for (const file of sources) {
+    const key = fileKey(file.name);
+    if (fileByName.has(key)) ambiguousNames.add(key);
+    else fileByName.set(key, file);
+  }
+  const referencedNames = new Set<string>();
+  for (const { path } of work.pages) {
+    const key = fileKey(path.at(-1) ?? "");
+    if (referencedNames.has(key)) ambiguousNames.add(key);
+    referencedNames.add(key);
+  }
   const used = new Set<File>();
   const missing: string[] = [];
   const pages: PlannedPage[] = [];
   for (const { path, isDoublePage, numbers } of work.pages) {
     const name = clipWorkPageName(numbers);
-    const file = fileByName.get(fileKey(path.at(-1) ?? ""));
+    const key = fileKey(path.at(-1) ?? "");
+    if (ambiguousNames.has(key) && fileByName.has(key)) {
+      throw new StudioClipImportError(`같은 이름의 페이지 파일을 구분할 수 없어요: ${path.at(-1)}. 한 작품의 파일만 골라 다시 가져와 주세요.`, "invalid-file");
+    }
+    const file = fileByName.get(key);
     if (file === undefined) {
       missing.push(name);
       continue;
@@ -139,6 +160,7 @@ async function planClipWork(files: readonly File[], options: StudioClipWorkImpor
     pages.push({ name, file, isDoublePage });
   }
   if (work.pages.length === 0) throw new StudioClipImportError("작품 파일(.cmc)에서 페이지를 찾지 못했어요.", "invalid-file");
+  if (options.signal?.aborted) throw new StudioClipImportError(".clip 가져오기가 취소됐어요.", "cancelled");
   if (pages.length === 0) {
     throw new StudioClipImportError(
       `작품 파일(.cmc)에는 그림이 들어 있지 않아요. 같은 폴더의 페이지 파일 ${count(work.pages.length)}개(${work.pages[0]!.path.at(-1)}${work.pages.length > 1 ? " 등" : ""})를 작품 파일과 함께 골라 주세요.`,
@@ -290,6 +312,7 @@ async function chooseDensity(pages: readonly PlannedPage[], options: StudioClipW
 /** 작품 파일과 쪽 파일들을 쪽의 차례대로 편집 가능한 페이지로 바꾼다. */
 export async function importStudioClipWork(files: readonly File[], options: StudioClipWorkImportOptions): Promise<StudioClipWorkImportResult> {
   const { maxEmbeddedBytes, maxPages, onProgress } = options;
+  if (options.signal?.aborted) throw new StudioClipImportError(".clip 가져오기가 취소됐어요.", "cancelled");
   const plan = await planClipWork(files, options);
   const done = new Map<PlannedPage, StudioClipWorkPage | PageFailure>();
   const density = await chooseDensity(plan.pages.slice(0, maxPages), options, done);
@@ -303,6 +326,7 @@ export async function importStudioClipWork(files: readonly File[], options: Stud
       break;
     }
     onProgress?.({ page: index + 1, total: plan.pages.length });
+    if (options.signal?.aborted) throw new StudioClipImportError(".clip 가져오기가 취소됐어요.", "cancelled");
     const outcome = done.get(page) ?? await convertPage(page, density, options);
     if ("message" in outcome) {
       failures.push(outcome);
@@ -321,6 +345,7 @@ export async function importStudioClipWork(files: readonly File[], options: Stud
     }
     pages.push(outcome);
   }
+  if (options.signal?.aborted) throw new StudioClipImportError(".clip 가져오기가 취소됐어요.", "cancelled");
   if (pages.length === 0) {
     throw new StudioClipImportError(failures[0]?.message ?? "페이지를 더 넣을 수 없어요.", "decode");
   }
