@@ -1,3 +1,4 @@
+import { readStudioAbr, studioAbrPatternTiles } from "./brush/studio-abr-patterns";
 import {
   DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS,
   normalizeStudioBrushDynamicsSettings,
@@ -10,6 +11,7 @@ import {
   studioBrushWatercolorProgramSetFrom,
   type StudioBrushEngineProgramSet,
 } from "./brush/studio-brush-engine-program-set";
+import { fitStudioBrushGrainTile } from "./brush/studio-brush-grain-tile-fit";
 import {
   DEFAULT_STUDIO_BRUSH_SNAPSHOT,
   type StudioBrushSnapshot,
@@ -18,7 +20,7 @@ import {
   buildAbrProgramIr,
   buildStudioAbrR8MipChain,
   mapAbrTextureBlendMode,
-  normalizedAbrSignedUnit,
+  normalizedAbrId,
   normalizedAbrUnitFraction,
   resampleStudioAbrR8Alpha,
   type StudioAbrDescriptorSummary,
@@ -140,14 +142,10 @@ function stableSeed(value: string, index: number): number {
   return hash >>> 0;
 }
 
-function normalizedSampleId(value: string): string {
-  return value.replaceAll("\0", "").trim().toLowerCase();
-}
-
 function sampleLookup(samples: readonly SampleInfo[]): Map<string, SampleInfo> {
   const result = new Map<string, SampleInfo>();
   for (const sample of samples) {
-    const key = normalizedSampleId(sample.id);
+    const key = normalizedAbrId(sample.id);
     if (key && !result.has(key)) result.set(key, sample);
   }
   return result;
@@ -285,7 +283,7 @@ function resolveBrushShapeTip(
   readonly highResTip?: StudioAbrHighResTip;
 } | null {
   if (shape.type === "sampled") {
-    const sample = samples.get(normalizedSampleId(shape.sampledData));
+    const sample = samples.get(normalizedAbrId(shape.sampledData));
     if (!sample) return null;
     try {
       const tip = convertStudioAbrSampleToTip(sample);
@@ -336,6 +334,7 @@ function brushSnapshot(
   index: number,
   tip: NormalizedStudioBrushDynamicsSettings["tip"],
   samples: ReadonlyMap<string, SampleInfo>,
+  patternTileOf: ReturnType<typeof studioAbrPatternTiles>,
   approximated: string[],
 ): {
   snapshot: StudioBrushSnapshot;
@@ -388,23 +387,29 @@ function brushSnapshot(
       }
     : undefined;
 
+  const pattern = brush.texture ? patternTileOf(brush.texture.id, brush.texture.scale) : null;
+  if (brush.texture && !pattern) approximated.push("텍스처 무늬 그림");
   const grainSettings = brush.texture
     ? (() => {
         const depth = normalizedAbrUnitFraction(brush.texture.depth, 0.75);
         const depthSource = dynamicsSource(brush.texture.depthDynamics.control);
+        // 포토샵의 밝기는 -150~150, 대비는 -50~100이다.
+        const brightness = clamp(brush.texture.brightness / 150, -1, 1), contrast = clamp(brush.texture.contrast / 100, -1, 1);
         return {
           space: (brush.texture.textureEachTip ? "stroke-fixed" : "canvas-fixed") as "stroke-fixed" | "canvas-fixed",
           amount: depth,
-          scale: clamp(Math.max(0.05, brush.texture.scale) * 16, 0.25, 512),
-          contrast: clamp((normalizedAbrSignedUnit(brush.texture.contrast) + 1) / 2, 0, 1),
+          // 무늬 그림이 없으면 절차적 노이즈로 대신한다. 무늬는 원래 밝기로 만나야 해서 노이즈처럼 대비를 키우지 않는다.
+          ...(pattern
+            ? { scale: pattern.scale, contrast: 0, tile: pattern.tile }
+            : { scale: clamp(Math.max(0.05, brush.texture.scale) * 16, 0.25, 512), contrast: (contrast + 1) / 2 }),
           seed: stableSeed(brush.texture.id || brush.texture.name || name, index + 31),
           texture: {
             mode: mapAbrTextureBlendMode(brush.texture.blendMode),
             depth,
             depthJitter: clamp(brush.texture.depthDynamics.jitter, 0, 1),
             minimumDepth: normalizedAbrUnitFraction(brush.texture.depthMinimum, 0),
-            brightness: normalizedAbrSignedUnit(brush.texture.brightness),
-            contrast: normalizedAbrSignedUnit(brush.texture.contrast),
+            brightness,
+            contrast,
             invert: brush.texture.invert === true,
             ...(depthSource
               ? {
@@ -579,7 +584,8 @@ function brushSnapshot(
       tiltEnabled: Boolean(pose?.overrideTiltX || pose?.overrideTiltY || DEFAULT_STUDIO_BRUSH_SNAPSHOT.tiltEnabled),
       tipAngle: baseAngle,
       tipRoundness: roundness,
-      brushDynamics: dynamics,
+      // 촉 그림과 무늬가 획 하나의 저장 한도를 함께 쓴다.
+      brushDynamics: fitStudioBrushGrainTile(dynamics),
       enginePrograms,
     },
     descriptors,
@@ -611,7 +617,7 @@ export function convertStudioAbrDocument(document: Abr): StudioAbrImportResult {
       throw new StudioAbrImportError("limits");
     }
   }
-  const samples = sampleLookup(document.samples);
+  const samples = sampleLookup(document.samples), patternTileOf = studioAbrPatternTiles(document.patterns);
   const brushes: StudioAbrBrushCandidate[] = [];
   let skippedBrushCount = 0;
   let approximatedBrushCount = 0;
@@ -624,7 +630,7 @@ export function convertStudioAbrDocument(document: Abr): StudioAbrImportResult {
       continue;
     }
     const name = cleanName(brush.name, index);
-    const built = brushSnapshot(brush, name, index, shape.tip, samples, approximated);
+    const built = brushSnapshot(brush, name, index, shape.tip, samples, patternTileOf, approximated);
     const program = buildAbrProgramIr(
       brush,
       name,
@@ -673,7 +679,7 @@ export async function parseStudioAbrBuffer(bytes: ArrayBuffer): Promise<StudioAb
   assertStudioAbrEnvelope(view);
   try {
     const { readAbr } = await import("ag-psd");
-    return convertStudioAbrDocument(readAbr(view, { logMissingFeatures: false }));
+    return convertStudioAbrDocument(readStudioAbr(view, readAbr));
   } catch (error) {
     if (error instanceof StudioAbrImportError) throw error;
     throw new StudioAbrImportError("parse", { cause: error });

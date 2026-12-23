@@ -28,6 +28,7 @@ import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { initializeCanvas, writePsdBuffer } from "ag-psd";
 import { describe, expect, it } from "vitest";
 
+import { AbrByteWriter, studioAbrBytes } from "../__fixtures__/studio-abr-bytes.test-support";
 import {
   DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES,
   STUDIO_BG3D_GLB_MAX_BYTES,
@@ -876,175 +877,12 @@ describe("프로젝트 백업 가져오기", () => {
 
 // ── ABR(Photoshop 브러시 팩) — 스펙대로 손으로 만든 v10 바이트 ────────────────
 
-/** big-endian 바이트 라이터 — ABR 픽스처 전용. */
-class AbrByteWriter {
-  private readonly bytes: number[] = [];
-
-  u8(value: number): this {
-    this.bytes.push(value & 0xff);
-    return this;
-  }
-
-  u16(value: number): this {
-    return this.u8(value >>> 8).u8(value);
-  }
-
-  u32(value: number): this {
-    return this.u8(value >>> 24).u8(value >>> 16).u8(value >>> 8).u8(value);
-  }
-
-  f64(value: number): this {
-    const buffer = new Uint8Array(8);
-    new DataView(buffer.buffer).setFloat64(0, value, false);
-    for (const byte of buffer) this.u8(byte);
-    return this;
-  }
-
-  ascii(text: string): this {
-    for (let index = 0; index < text.length; index += 1) this.u8(text.charCodeAt(index));
-    return this;
-  }
-
-  raw(values: ArrayLike<number>): this {
-    for (let index = 0; index < values.length; index += 1) this.u8(values[index]!);
-    return this;
-  }
-
-  out(): Uint8Array {
-    return Uint8Array.from(this.bytes);
-  }
-}
-
-type AbrDescriptorValue =
-  | string
-  | boolean
-  | { untfUnits: string; untfValue: number }
-  | AbrDescriptorValue[]
-  | AbrDescriptorObject;
-
-interface AbrDescriptorObject {
-  classId?: string;
-  fields: ReadonlyArray<readonly [key: string, value: AbrDescriptorValue]>;
-}
-
-function writeAbrUnicode(writer: AbrByteWriter, text: string): void {
-  writer.u32(text.length + 1);
-  for (let index = 0; index < text.length; index += 1) writer.u16(text.charCodeAt(index));
-  writer.u16(0);
-}
-
-function writeAbrKey(writer: AbrByteWriter, key: string): void {
-  if (key.length === 4) writer.u32(0).ascii(key);
-  else writer.u32(key.length).ascii(key);
-}
-
-function writeAbrValue(writer: AbrByteWriter, value: AbrDescriptorValue): void {
-  if (typeof value === "string") {
-    writer.ascii("TEXT");
-    writeAbrUnicode(writer, value);
-  } else if (typeof value === "boolean") {
-    writer.ascii("bool").u8(value ? 1 : 0);
-  } else if (Array.isArray(value)) {
-    writer.ascii("VlLs").u32(value.length);
-    for (const item of value) writeAbrValue(writer, item);
-  } else if ("untfUnits" in value) {
-    writer.ascii("UntF").ascii(value.untfUnits).f64(value.untfValue);
-  } else {
-    writer.ascii("Objc");
-    writeAbrDescriptor(writer, value);
-  }
-}
-
-function writeAbrDescriptor(writer: AbrByteWriter, descriptor: AbrDescriptorObject): void {
-  writeAbrUnicode(writer, "");
-  writeAbrKey(writer, descriptor.classId ?? "null");
-  writer.u32(descriptor.fields.length);
-  for (const [key, value] of descriptor.fields) {
-    writeAbrKey(writer, key);
-    writeAbrValue(writer, value);
-  }
-}
-
-const abrPercent = (value: number): AbrDescriptorValue => ({ untfUnits: "#Prc", untfValue: value });
-const abrPixels = (value: number): AbrDescriptorValue => ({ untfUnits: "#Pxl", untfValue: value });
-const abrAngle = (value: number): AbrDescriptorValue => ({ untfUnits: "#Ang", untfValue: value });
-
-function abrSection(signature: string, body: Uint8Array): Uint8Array {
-  const writer = new AbrByteWriter();
-  writer.ascii("8BIM").ascii(signature).u32(body.length).raw(body);
-  const remainder = body.length % 4;
-  if (remainder) for (let index = 0; index < 4 - remainder; index += 1) writer.u8(0);
-  return writer.out();
-}
-
-function abrSampBody(id: string, width: number, height: number, alpha: Uint8Array): Uint8Array {
-  const brush = new AbrByteWriter();
-  brush.u8(id.length).ascii(id); // pascal string id
-  for (let index = 0; index < 264; index += 1) brush.u8(0); // minor version 2 예약 블록
-  brush.u32(0).u32(0).u32(height).u32(width); // top/left/bottom/right
-  brush.u16(8).u8(0); // 8-bit raw
-  brush.raw(alpha);
-  const body = brush.out();
-  const writer = new AbrByteWriter();
-  writer.u32(body.length).raw(body);
-  const remainder = body.length % 4;
-  if (remainder) for (let index = 0; index < 4 - remainder; index += 1) writer.u8(0);
-  return writer.out();
-}
-
-function abrDescBody(brushName: string, sampleId: string): Uint8Array {
-  const writer = new AbrByteWriter();
-  writer.u32(16); // descriptor version
-  writeAbrDescriptor(writer, {
-    fields: [
-      [
-        "Brsh",
-        [
-          {
-            fields: [
-              ["Nm  ", brushName],
-              [
-                "Brsh",
-                {
-                  classId: "sampledBrush",
-                  fields: [
-                    ["Dmtr", abrPixels(24)],
-                    ["Angl", abrAngle(0)],
-                    ["Rndn", abrPercent(100)],
-                    ["Spcn", abrPercent(25)],
-                    ["Intr", true],
-                    ["flipX", false],
-                    ["flipY", false],
-                    ["Nm  ", brushName],
-                    ["sampledData", sampleId],
-                  ],
-                },
-              ],
-              ["Spcn", abrPercent(25)],
-              ["Wtdg", false],
-              ["Nose", false],
-              ["useBrushSize", true],
-            ],
-          },
-        ],
-      ],
-    ],
-  });
-  return writer.out();
-}
-
 function integrationAbrBytes(): Uint8Array {
-  const width = 6;
-  const height = 4;
-  const alpha = Uint8Array.from({ length: width * height }, (_, index) => 40 + index * 8);
-  const head = new AbrByteWriter().u16(10).u16(2).out();
-  const samp = abrSection("samp", abrSampBody("integration-tip", width, height, alpha));
-  const desc = abrSection("desc", abrDescBody("Integration Brush", "integration-tip"));
-  const bytes = new Uint8Array(head.length + samp.length + desc.length);
-  bytes.set(head, 0);
-  bytes.set(samp, head.length);
-  bytes.set(desc, head.length + samp.length);
-  return bytes;
+  const alpha = Uint8Array.from({ length: 6 * 4 }, (_, index) => 40 + index * 8);
+  return studioAbrBytes({
+    samples: [{ id: "integration-tip", width: 6, height: 4, alpha }],
+    brushes: [{ name: "Integration Brush", sampleId: "integration-tip" }],
+  });
 }
 
 describe("ABR 브러시 팩 가져오기(실바이트)", () => {
@@ -1074,17 +912,7 @@ describe("ABR 브러시 팩 가져오기(실바이트)", () => {
     );
     expect(garbageFailure).toBeInstanceOf(StudioAbrImportError);
 
-    const sampOnly = (() => {
-      const head = new AbrByteWriter().u16(10).u16(2).out();
-      const samp = abrSection(
-        "samp",
-        abrSampBody("lonely", 4, 4, Uint8Array.from({ length: 16 }, () => 200))
-      );
-      const bytes = new Uint8Array(head.length + samp.length);
-      bytes.set(head, 0);
-      bytes.set(samp, head.length);
-      return bytes;
-    })();
+    const sampOnly = studioAbrBytes({ samples: [{ id: "lonely", width: 4, height: 4, alpha: new Uint8Array(16).fill(200) }] });
     await expect(parseStudioAbrBuffer(sampOnly.buffer.slice(0) as ArrayBuffer))
       .rejects.toMatchObject({ code: "no-brushes" });
   });

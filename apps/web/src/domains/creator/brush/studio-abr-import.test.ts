@@ -268,7 +268,10 @@ describe("Studio ABR document conversion", () => {
     const result = convertStudioAbrDocument({
       brushes: [fullBrush],
       samples: [primary, secondary],
-      patterns: [],
+      patterns: [{
+        id: "tex-paper", name: "Watercolor Paper", x: 24, y: 16, bounds: { x: 0, y: 0, w: 24, h: 16 },
+        data: new Uint8Array(24 * 16 * 4).fill(180),
+      }],
     });
     const candidate = result.brushes[0]!;
     expect(candidate.approximatedFeatures).toEqual([]);
@@ -280,6 +283,7 @@ describe("Studio ABR document conversion", () => {
     expect(candidate.snapshot.brushDynamics.grain).toMatchObject({
       space: "stroke-fixed",
       amount: 0.78,
+      tile: { kind: "picture", width: 24, height: 16 },
       texture: {
         mode: "height",
         depth: 0.78,
