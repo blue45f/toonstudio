@@ -461,7 +461,7 @@ function refineCreatorMarketplaceManifest(
     }
     if (
       manifest.provenance.origin === "permissive" &&
-      manifest.license === "toonspectrum-standard"
+      (manifest.license === "toonspectrum-standard" || manifest.license === "toonstudio-standard")
     ) {
       context.addIssue({
         code: "custom",

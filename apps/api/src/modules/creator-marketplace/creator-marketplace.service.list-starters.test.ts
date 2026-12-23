@@ -209,17 +209,21 @@ describe("CreatorMarketplaceService.list 공식 스타터 병합", () => {
     const { service } = makeService([]);
     const collected: string[] = [];
     let cursor: string | undefined;
-    for (let pageIndex = 0; pageIndex < 30; pageIndex += 1) {
+    const maxPages = Math.ceil(CREATOR_MARKETPLACE_STARTER_RECORDS.length / 10) + 5;
+    let terminated = false;
+    for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
       const page = await service.list(query({ limit: 10, cursor }));
       expect(page.items.length).toBeLessThanOrEqual(10);
       collected.push(...page.items.map((item) => item.id));
       if (!page.hasMore) {
         expect(page.nextCursor).toBeNull();
+        terminated = true;
         break;
       }
       expect(page.nextCursor).toBeTruthy();
       cursor = page.nextCursor!;
     }
+    expect(terminated).toBe(true);
     expect(new Set(collected).size).toBe(collected.length);
     expect([...collected].sort()).toEqual(
       CREATOR_MARKETPLACE_STARTER_RECORDS.map((record) => record.id).sort()

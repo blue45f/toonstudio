@@ -5,7 +5,7 @@ import { STUDIO_MARKETPLACE_CC0_ASSETS } from "../../apps/web/src/domains/creato
 import {
   canonicalizeCreatorMarketplaceJson,
   CreatorMarketplaceResourceManifestSchema,
-} from "../../apps/web/src/shared/lib/creator-marketplace-resource-contract";
+} from "../../packages/contracts/src/creator-marketplace-resource-contract";
 
 /** Pure release preparation. No account, production database, network or publication side effects. */
 export function buildMarketCc0ReleaseManifests() {

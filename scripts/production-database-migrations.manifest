@@ -167,3 +167,4 @@ apps/api/src/platform/database/migrations/0166_studio_team_comment_region_anchor
 apps/api/src/platform/database/migrations/0167_studio_project_member.sql
 apps/api/src/platform/database/migrations/0168_studio_pinned_review_decision.sql
 apps/api/src/platform/database/migrations/0169_studio_team_comment_visibility_target.sql
+apps/api/src/platform/database/migrations/0170_creator_marketplace_toonstudio_standard_license.sql

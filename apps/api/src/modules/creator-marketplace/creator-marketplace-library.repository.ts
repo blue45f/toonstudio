@@ -20,7 +20,9 @@ import {
   CreatorMarketplacePackageModerationStateSchema,
   CreatorMarketplaceResourceKindSchema,
 } from "@toonstudio/contracts/creator-marketplace-resource-contract";
+import { findStarterMarketplaceResourceById } from "@toonstudio/contracts/creator-marketplace-starter-catalog";
 import { db, users } from "../../platform/database";
+import { ensureStarterMarketplaceResourceInTransaction } from "./creator-marketplace-starter-db";
 import { creatorMarketplaceLibraryItems } from "../../platform/database/creator-marketplace-library.schema";
 import { creatorMarketplacePackageModeration } from "../../platform/database/creator-marketplace-package-moderation.schema";
 import { creatorMarketplaceResources } from "../../platform/database/creator-marketplace-resource.schema";
@@ -161,7 +163,23 @@ implements CreatorMarketplaceCloudLibraryRepository {
       .where(eq(creatorMarketplaceResources.id, releaseId))
       .limit(1);
     if (!anchor) {
-      throw new CreatorMarketplaceLibraryAcquisitionRejectedError("not-found");
+      const starter = findStarterMarketplaceResourceById(releaseId);
+      if (!starter) {
+        throw new CreatorMarketplaceLibraryAcquisitionRejectedError("not-found");
+      }
+      return {
+        requestReleaseId: starter.id,
+        publisherId: starter.publisher.id,
+        packageId: starter.packageId,
+        kind: starter.kind,
+        packageState: "active",
+        publisherStatus: "active",
+        requestReleaseDelistedAt: null,
+        currentHeadId: starter.id,
+        currentHeadKind: starter.kind,
+        currentHeadResourceVersion: starter.resourceVersion,
+        currentHeadDelistedAt: null,
+      };
     }
 
     // This is a read-only preflight. A publishing/quick-publish/delist/moderation race may invalidate it immediately;
@@ -206,7 +224,7 @@ implements CreatorMarketplaceCloudLibraryRepository {
   ): Promise<CreatorMarketplaceLibraryMutationResult> {
     try {
       return await db.transaction(async (transaction) => {
-        const [anchor] = await transaction
+        let [anchor] = await transaction
           .select({
             publisherId: creatorMarketplaceResources.publisherId,
             packageId: creatorMarketplaceResources.packageId,
@@ -215,7 +233,11 @@ implements CreatorMarketplaceCloudLibraryRepository {
           .where(eq(creatorMarketplaceResources.id, releaseId))
           .limit(1);
         if (!anchor) {
-          throw new CreatorMarketplaceLibraryAcquisitionRejectedError("not-found");
+          const starter = findStarterMarketplaceResourceById(releaseId);
+          if (!starter) {
+            throw new CreatorMarketplaceLibraryAcquisitionRejectedError("not-found");
+          }
+          anchor = await ensureStarterMarketplaceResourceInTransaction(transaction, starter);
         }
         // Global order: package advisory lock -> account row -> library row. Publication,
         // moderation, acquisition, and confirmation must never invert these locks.
@@ -355,7 +377,7 @@ implements CreatorMarketplaceCloudLibraryRepository {
       return await db.transaction(async (transaction) => {
         // An unavailable package preserves only an exact confirmation fact already recorded for
         // this account. New membership and confirmation advancement remain package-authoritative.
-        const [anchor] = await transaction
+        let [anchor] = await transaction
           .select({
             publisherId: creatorMarketplaceResources.publisherId,
             packageId: creatorMarketplaceResources.packageId,
@@ -363,7 +385,11 @@ implements CreatorMarketplaceCloudLibraryRepository {
           .from(creatorMarketplaceResources)
           .where(eq(creatorMarketplaceResources.id, releaseId))
           .limit(1);
-        if (!anchor) throw new CreatorMarketplaceLibraryReleaseNotFoundError();
+        if (!anchor) {
+          const starter = findStarterMarketplaceResourceById(releaseId);
+          if (!starter) throw new CreatorMarketplaceLibraryReleaseNotFoundError();
+          anchor = await ensureStarterMarketplaceResourceInTransaction(transaction, starter);
+        }
         await transaction.execute(sql`select pg_catalog.pg_advisory_xact_lock(
           pg_catalog.hashtextextended(${releaseLockKey(anchor)}, 0)
         )`);

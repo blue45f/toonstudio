@@ -72,6 +72,7 @@ export interface CommerceOrderPublicEntry {
   orderId: string;
   productType: CommerceProductType;
   productId: string;
+  resourceId?: string;
   productName: string;
   amount: number;
   balanceAmount: number;

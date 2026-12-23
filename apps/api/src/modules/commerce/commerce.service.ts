@@ -77,6 +77,7 @@ function projectOrder(row: CommerceOrderRow): CommerceOrderPublicEntry {
     orderId: row.orderId,
     productType: row.productType,
     productId: row.productId,
+    resourceId: row.resourceId,
     productName: row.productName,
     amount: row.amount,
     balanceAmount: row.balanceAmount,

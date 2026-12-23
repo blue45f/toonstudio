@@ -5,14 +5,14 @@ import { resolve } from "node:path";
 import {
   canonicalizeCreatorMarketplaceJson,
   creatorMarketplaceJsonByteSize,
-} from "../apps/web/src/shared/lib/creator-marketplace-resource-contract";
+} from "../packages/contracts/src/creator-marketplace-resource-contract";
 
 import { buildMarketCc0ReleaseManifests } from "./seed/market-cc0-release-manifests";
 
 const root = resolve(import.meta.dirname, "..");
 const output = resolve(
   root,
-  "apps/web/src/shared/lib/creator-marketplace-cc0-starter.generated.ts",
+  "packages/contracts/src/creator-marketplace-cc0-starter.generated.ts",
 );
 
 function sha256(value: string): string {
@@ -33,7 +33,9 @@ const publisher = Object.freeze({
 });
 const timestamp = "2026-09-18T00:00:00.000Z";
 
-const manifests = buildMarketCc0ReleaseManifests();
+const manifests = buildMarketCc0ReleaseManifests().filter(
+  (manifest) => !manifest.packageId.endsWith("/kenney-particles-trace-03"),
+);
 const buckets = [
   manifests.filter((manifest) => manifest.tags.includes("배경")),
   manifests.filter((manifest) => manifest.tags.includes("2D 소품")),
