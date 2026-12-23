@@ -34,6 +34,7 @@ import {
   runStudioClearPaintRetouchStrokePreview, runStudioReleasePendingPixelGestureCapture,
   runStudioReleasePendingRetouchGestureCapture
 } from "../../cuttoon-edit/studio-host-pixel-and-retouch-helpers";
+import type { StudioPixelBrushContact } from "../../studio-cuttoon-editor/studio-cuttoon-pixel-brush-contact";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
 import type { WorkspacePersistenceSlice } from "./useWorkspacePersistenceSlice";
 import type { FilterBrushStateSlice } from "./useFilterBrushStateSlice";
@@ -114,6 +115,8 @@ export function useRasterRetouchGestureSlice({
     points: SelPoint[];
     radiusNorm: number;
   } | null>(null);
+  /** 픽셀 붓의 획을 쥔 손가락이나 펜(studio-cuttoon-pixel-brush-contact). */
+  const pixelBrushContactRef = useRef<StudioPixelBrushContact | null>(null);
   useEffect(() => () => {
     releasedStrokes.cancelAll();
     retouchLiveRef.current?.close();
@@ -250,7 +253,7 @@ export function useRasterRetouchGestureSlice({
   }
   return {
     smudgeCursorRef, paintRetouchStrokeLineRef, schedulePaintRetouchStrokePreview,
-    hidePaintRetouchStrokeTrail, clearPaintRetouchStrokePreview,
+    hidePaintRetouchStrokeTrail, clearPaintRetouchStrokePreview, pixelBrushContactRef,
     dodgeBurnActive, setDodgeBurnActive, dodgeBurnMode, setDodgeBurnMode,
     dodgeBurnRange, setDodgeBurnRange, dodgeBurnSponge, setDodgeBurnSponge, dodgeBurnRadius,
     setDodgeBurnRadius, dodgeBurnHardness, setDodgeBurnHardness, dodgeBurnExposure, setDodgeBurnExposure,

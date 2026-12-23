@@ -728,9 +728,11 @@ export function bindStudioCuttoonStagePointersDownArmed(
         healCloneAligned && healCloneOffsetRef.current
           ? healCloneOffsetRef.current
           : computeHealCloneSourceOffset(healCloneSourceAnchor, p);
+      // 거둔 획은 정렬 간격을 정하지 않는다. 되돌릴 수 있게 앞의 간격을 들고 있는다.
+      const previousOffset = healCloneOffsetRef.current;
       healCloneOffsetRef.current = offset;
       const radiusNorm = healCloneRadius / Math.max(1, selected.width);
-      const session = { elId: selected.id, frame, offset, radiusNorm, points: [p] };
+      const session = { elId: selected.id, frame, offset, previousOffset, radiusNorm, points: [p] };
       healCloneDragRef.current = session;
       // 오버레이 마운트는 제스처당 한 번만 React에 알리고, 이후 move는 Line ref만 갱신한다.
       setHealCloneDragPreview({ points: [p], lineRef: healClonePreviewLineRef });

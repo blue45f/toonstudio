@@ -1,6 +1,7 @@
 import type { StudioCanvasEyedropperPick } from "../drawing/studio-canvas-eyedropper-context";
 import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 import type { StudioNodeEditPointerSession } from "../vector/studio-node-edit-pointer-session";
+import type { StudioPixelBrushContact } from "./studio-cuttoon-pixel-brush-contact";
 
 export type PixelSelectionActivationKind = string;
 export type StudioHokusaiPinnedLiveStroke = any;
@@ -171,6 +172,7 @@ export type StudioCuttoonStagePointersHost = {
   layerMaskCursorRef: any;
   layerMaskDragRef: any;
   layerMaskRadius: any;
+  cancelLiquifyPointerSession: () => void;
   liquifyCaptureTargetRef: any;
   liquifyDragRef: any;
   liquifyHandledNativeEndEventsRef: any;
@@ -245,6 +247,7 @@ export type StudioCuttoonStagePointersHost = {
   pixelMarqueeRasterPreparationActivationRef: any;
   pixelSelRef: any;
   pixelSelectionAutoTargetRef: any;
+  pixelBrushContactRef: { current: StudioPixelBrushContact | null };
   pixelSelectionCaptureTargetRef: any;
   pixelSelectionHandledNativeEndEventsRef: any;
   pixelTool: any;
