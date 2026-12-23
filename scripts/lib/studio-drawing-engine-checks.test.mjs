@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
 import { runDrawingEngineChecks } from "./studio-drawing-engine-checks.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 test("브라우저 하나의 실패가 다른 브라우저 검사를 막지 않는다", async () => {
   const order = [];
