@@ -1178,6 +1178,7 @@ apps/web/src/domains/creator/vrm/studio-vrm-body-on-floor.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-body-surface.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-export-hair-rest.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-garment-skinning-fixture.test.ts
+apps/web/src/domains/creator/vrm/studio-vrm-ground-balance-status-text.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-ik-constraints.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-limb-bend.test.ts
 apps/web/src/domains/creator/vrm/studio-vrm-limb-drag.integration.test.tsx

@@ -141,6 +141,16 @@ const SEGMENT_MASS: Readonly<Partial<Record<string, number>>> = {
   leftFoot: 0.9, rightFoot: 0.9, leftToes: 0.2, rightToes: 0.2,
 };
 
+/** 척추를 옮길 때 함께 움직이는 부위가 온몸 무게에서 차지하는 몫. 무게중심은 척추를 옮긴 거리의 이만큼만 따라온다. */
+export const STUDIO_VRM_UPPER_BODY_MASS_SHARE = (() => {
+  const mass = (moves: (bone: string) => boolean) => Object.entries(SEGMENT_MASS)
+    .reduce((sum, [bone, value]) => sum + (moves(bone) ? value! : 0), 0);
+  return mass((bone) => !/hips|Leg|Foot|Toes/u.test(bone)) / mass(() => true);
+})();
+
+/** 무게중심이 지지 범위 가장자리에서 이만큼 안쪽이면 안정된 자세로 본다(m). */
+export const STUDIO_VRM_STABLE_SUPPORT_MARGIN = 0.04;
+
 function finitePoint(value: CharacterVector3 | undefined): value is CharacterVector3 {
   return Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 }
@@ -215,7 +225,7 @@ export function evaluateStudioVrmPoseBalance(
   const groundY = Number.isFinite(options.groundY) ? options.groundY! : 0;
   const contactTolerance = Math.max(0, options.contactTolerance ?? 0.03);
   const penetrationTolerance = Math.max(0, options.penetrationTolerance ?? 0.015);
-  const marginalMargin = Math.max(0, options.marginalMargin ?? 0.04);
+  const marginalMargin = Math.max(0, options.marginalMargin ?? STUDIO_VRM_STABLE_SUPPORT_MARGIN);
 
   const segments = Object.entries(bones)
     .filter((entry): entry is [string, CharacterVector3] => finitePoint(entry[1]))

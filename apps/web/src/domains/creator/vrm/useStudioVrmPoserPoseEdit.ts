@@ -33,6 +33,7 @@ import {
   planStudioVrmGroundBalance,
   sampleStudioVrmGroundBalance,
 } from "./studio-vrm-ground-balance";
+import { groundBalanceStatusText } from "./studio-vrm-ground-balance-status-text";
 import {
   cloneStudioVrmIkConstraints,
   mirrorStudioVrmIkConstraints,
@@ -790,8 +791,11 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
       balanceTranslation.appliedWorld[0],
       balanceTranslation.appliedWorld[2],
     );
+    const status = groundBalanceStatusText({
+      floorM: floorAppliedM, balanceM: balanceAppliedM, limited: balanceTranslation.limited, balanced: balancePlan.balanced,
+    });
     if (Math.abs(floorAppliedM) <= 1e-5 && balanceAppliedM <= 1e-5) {
-      setJointHandleStatus("현재 자세는 이미 바닥에 접지되어 있고 무게중심도 양발 지지 영역 안에 있어요.");
+      setJointHandleStatus(status);
       return;
     }
 
@@ -812,18 +816,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
     setCustomYOffset(nextYOffset);
     setPoseTranslations(nextTranslations);
 
-    const floorSummary = Math.abs(floorAppliedM) > 1e-5
-      ? ` 발 높이를 ${Math.round(Math.abs(floorAppliedM) * 1000)}mm 맞췄어요.`
-      : "";
-    const balanceSummary = balanceAppliedM > 1e-5
-      ? ` 상체 무게중심을 ${Math.round(balanceAppliedM * 1000)}mm 지지 영역 쪽으로 옮겼어요.`
-      : "";
-    const limitedSummary = balanceTranslation.limited
-      ? " 관절 이동 안전 범위 안에서 가능한 만큼만 적용했어요."
-      : "";
-    setJointHandleStatus(
-      `발 접지와 무게중심 보정을 적용했어요.${floorSummary}${balanceSummary}${limitedSummary}`,
-    );
+    setJointHandleStatus(status);
   }
 
   function togglePoseBoneLock(boneName: VRMHumanBoneName) {

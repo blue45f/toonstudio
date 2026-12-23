@@ -13,13 +13,18 @@ import {
 } from "./studio-vrm-body-surface";
 import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
 import { solveStudioVrmFullBodyIk } from "./studio-vrm-full-body-ik";
-import { planStudioVrmGroundBalance, sampleStudioVrmGroundBalance } from "./studio-vrm-ground-balance";
+import {
+  applyStudioVrmGroundBalanceTranslation, planStudioVrmGroundBalance, sampleStudioVrmGroundBalance,
+} from "./studio-vrm-ground-balance";
 import { restoreStudioVrmBakedPose } from "./studio-vrm-pose-bake";
 import { measureStudioVrmPoseBalance } from "./studio-vrm-pose-balance-sample";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
+import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "./studio-vrm-pose-translations";
 import { applyBodyScale, applyPoserVisualState, POSE_PRESETS } from "./studio-vrm-poser-utils";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import { rebuildStudioVrmNormalizedHumanoid } from "./studio-vrm-proportion-vrm-adapter";
+
+import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 
 const SIDES = ["left", "right"] as const;
 const PRESETS = new Map([...POSE_PRESETS, ...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS].map((preset) => [preset.id, preset]));
@@ -64,6 +69,7 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"], ["머�
 
   const at = (bone: VRMHumanBoneName) => vrm.humanoid.getNormalizedBoneNode(bone)!.getWorldPosition(new Vector3());
   const turnOf = (bone: VRMHumanBoneName) => vrm.humanoid.getNormalizedBoneNode(bone)!.getWorldQuaternion(new Quaternion());
+  const lowestAt = (id: string) => { pose(vrm, id); return lowest(vrm); };
 
   it("골라 둔 점만으로 모든 정점을 스키닝했을 때와 같은 최저점을 찾는다", () => {
     const off = ["default", "run", "sit", "xp_kneel", "xp_sit_floor", "xp_lying_down", "xp_bow_deep"].flatMap((id) => {
@@ -144,6 +150,49 @@ describe.each([["VRM 1.0", "sample.vrm"], ["VRM 0.x", "AliciaSolid.vrm"], ["머�
       pose(vrm, id, lift + plan.floorDeltaM);
       expect(Math.abs(lowestOfAllVertices(vrm)), id).toBeLessThan(0.01);
     }
+  });
+
+  it("「발 접지·균형 맞춤」은 공중에 뜬 자세를 바닥에 내린 뒤의 균형으로 판정한다", () => {
+    const plans = ([0, 0.3, -0.2] as const).map((lift) => {
+      pose(vrm, "xp_fall_back", lift - lowestAt("xp_fall_back"));
+      return planStudioVrmGroundBalance(sampleStudioVrmGroundBalance(vrm)!, 0)!;
+    });
+    expect(plans.map(({ floorDeltaM }) => floorDeltaM)).toEqual([0, -0.3, 0.2].map((height) => expect.closeTo(height, 6)));
+    expect(plans[0]!.correctionDistanceM).toBeGreaterThan(0.01);
+    for (const { balanced, correctionWorld } of plans) {
+      expect([balanced, ...correctionWorld]).toEqual([true, ...plans[0]!.correctionWorld.map((axis) => expect.closeTo(axis, 6))]);
+    }
+  });
+
+  it("「발 접지·균형 맞춤」은 알림과 같은 기준으로, 상체를 옮겨 균형이 잡힐 때만 옮긴다", () => {
+    const wrong: string[] = [];
+    const outcomes = new Set<string>();
+    const press = (label: string, bones: PoseBoneMap) => {
+      applyPoserVisualState(vrm, { bones, yOffset: 0 });
+      const yOffset = -lowest(vrm);
+      applyPoserVisualState(vrm, { bones, yOffset });
+      const before = measureStudioVrmPoseBalance(vrm);
+      const plan = planStudioVrmGroundBalance(sampleStudioVrmGroundBalance(vrm)!, 0)!;
+      const { translations } = applyStudioVrmGroundBalanceTranslation(vrm.scene, EMPTY_STUDIO_VRM_POSE_TRANSLATIONS, plan.correctionWorld)!;
+      applyPoserVisualState(vrm, { bones, yOffset, poseTranslations: translations });
+      const after = measureStudioVrmPoseBalance(vrm);
+      const outcome = plan.correctionDistanceM > 0 ? "옮김" : plan.balanced ? "그대로" : "맞출 수 없음";
+      outcomes.add(outcome);
+      // 상체는 자세마다 4~8cm까지 옮길 수 있고, 무게중심은 그 절반 남짓 따라온다.
+      const right = {
+        그대로: before.supportMargin! >= 0.04,
+        옮김: before.supportMargin! < 0.04 && after.supportMargin! >= (plan.correctionDistanceM < 0.039 ? 0.04 : 0),
+        "맞출 수 없음": before.supportMargin! < -0.02,
+      }[outcome];
+      if (!right) wrong.push(`${label} ${outcome}: ${before.supportMargin} → ${after.supportMargin}`);
+    };
+    for (const { id, bones } of PRESETS.values()) press(id, retargetStudioVrmPresetPose(vrm, bones));
+    for (let lean = 10; lean <= 90; lean += 5) {
+      const bent = { ...PRESETS.get("default")!.bones, spine: { rotation: [MathUtils.degToRad(lean), 0, 0] as const } };
+      press(`허리 ${lean}°`, retargetStudioVrmPresetPose(vrm, bent));
+    }
+    expect(wrong).toEqual([]);
+    expect([...outcomes].sort()).toEqual(["그대로", "맞출 수 없음", "옮김"]);
   });
 
   it.each([

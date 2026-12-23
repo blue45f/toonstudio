@@ -171,6 +171,22 @@ describe.each(CHARACTERS)("%s 캐릭터의 팔다리", (_version, model) => {
     }
   });
 
+  it("「발 접지·균형 맞춤」은 이미 균형 잡힌 자세를 밀지 않고, 맞출 수 없는 자세는 그대로 둔 채 까닭을 말한다", async () => {
+    const studio = await openStudio({ withDocument: false, model });
+    for (const [id, says] of [
+      ["xp_sit_floor", "이미 바닥에 접지되어 있고"], ["xp_lying_down", "이미 바닥에 접지되어 있고"], ["xp_bow_deep", "이미 바닥에 접지되어 있고"],
+      ["run", "균형을 맞출 수 없어요"], ["xp_chair_sit", "균형을 맞출 수 없어요"],
+    ] as const) {
+      pose(studio, id);
+      await studio.settle();
+      const chosen = [studio.shown(), studio.h().poseTranslations, studio.h().customYOffset, studio.history()];
+      act(() => { studio.h().handleGroundAndBalancePose(); });
+      await studio.settle();
+      expect([studio.shown(), studio.h().poseTranslations, studio.h().customYOffset, studio.history()], id).toEqual(chosen);
+      expect(studio.h().jointHandleStatus, id).toContain(says);
+    }
+  });
+
   it("곧게 편 팔을 끌면 두 팔꿈치가 똑같이 뒤와 아래로 나간다", async () => {
     const studio = await openStudio({ withDocument: false, model });
     act(() => { studio.h().setCustomBones(straightArms); });
