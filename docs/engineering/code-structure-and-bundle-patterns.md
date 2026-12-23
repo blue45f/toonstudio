@@ -446,6 +446,7 @@ git add scripts/source-file-size-baseline.json scripts/studio-eager-graph-baseli
 
 - 규칙 정본: `scripts/check-source-file-size.mjs`, `scripts/check-studio-eager-graph.mjs`, 두 baseline JSON, `scripts/lib/studio-eager-graph-policy.mjs`
 - 배선 계약 테스트: `scripts/code-structure-gates-contract.test.mjs`
+- 그리는 동안의 프레임 비용(`:has()` 규칙, 자주 바뀌는 상태 전달): [`drawing-frame-cost.md`](drawing-frame-cost.md)
 - 빌드 후 게이트와 eager-dynamic 판정: [`../perf/bundle-gate.md`](../perf/bundle-gate.md)
 - 호스트 구조 래칫: `apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts`
 - 프런트엔드 계층 규칙: [`../architecture/frontend-layered-architecture.md`](../architecture/frontend-layered-architecture.md)
