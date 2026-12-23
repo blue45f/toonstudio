@@ -12,6 +12,13 @@
 
 import { mixKm7SpectralSrgb8Into } from "../render/studio-webgpu-km7-spectral-core";
 import { tryWasmSmudgeStrokeInPlace } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { createRetouchDabPath } from "./retouch-dab-path";
+import {
+  EMPTY_RETOUCH_STROKE_SESSION,
+  trackRetouchTouchedArea,
+  type RetouchStrokeSession,
+  type RetouchStrokeSessionOptions,
+} from "./retouch-stroke-session";
 
 // 픽셀 공간(원본 자연 해상도) 좌표 — SelPoint(정규화 0..1)와는 다른 개념이니 재사용 금지.
 export type SmudgePixelPoint = { x: number; y: number };
@@ -51,35 +58,10 @@ const SMUDGE_PREMULTIPLY_EPSILON = 1 / 1020;
  * 점을 만들지 않는다. 결과는 SMUDGE_MAX_RESAMPLED_POINTS 개로 상한(병적으로 길거나 루프도는 입력 방어).
  */
 export function resampleSmudgePath(points: readonly SmudgePixelPoint[], step: number): SmudgePixelPoint[] {
-  if (points.length < 2) return points.slice();
-  const safeStep = Number.isFinite(step) && step > 0 ? step : 1;
-
-  const out: SmudgePixelPoint[] = [points[0]!];
-  let prev = points[0]!;
-  let carried = 0;
-
-  for (let i = 1; i < points.length; i++) {
-    const curr = points[i]!;
-    const segLen = Math.hypot(curr.x - prev.x, curr.y - prev.y);
-    if (segLen === 0) continue; // 정지 구간 — 중복점 방지를 위해 그냥 건너뛴다(prev 유지).
-
-    let traveled = safeStep - carried;
-    while (traveled <= segLen) {
-      const t = traveled / segLen;
-      out.push({ x: prev.x + (curr.x - prev.x) * t, y: prev.y + (curr.y - prev.y) * t });
-      if (out.length >= SMUDGE_MAX_RESAMPLED_POINTS) return out;
-      traveled += safeStep;
-    }
-    carried = segLen - (traveled - safeStep);
-    prev = curr;
-  }
-
-  const last = out[out.length - 1]!;
-  const finalPt = points[points.length - 1]!;
-  if ((last.x !== finalPt.x || last.y !== finalPt.y) && out.length < SMUDGE_MAX_RESAMPLED_POINTS) {
-    out.push(finalPt);
-  }
-  return out;
+  const path = createRetouchDabPath(step, SMUDGE_MAX_RESAMPLED_POINTS);
+  path.extend(points);
+  path.end();
+  return [...path.dabs];
 }
 
 export interface SmudgeFingerPaintColor {
@@ -202,82 +184,41 @@ function mixSmudgePigment(
   return true;
 }
 
+/** 손끝에 처음 묻은 색과 그 세기·감쇠. 색을 주지 않으면 세기 0. */
+function resolveSmudgeFinger(options: SmudgeStrokeOptions | undefined) {
+  const color = options?.fingerPaintColor;
+  return {
+    amount: color ? clamp01(options?.fingerPaintAmount ?? 0) : 0,
+    decay: clamp01(options?.fingerPaintDecay ?? 0.18),
+    r: color ? clampByte(color.r) : 0,
+    g: color ? clampByte(color.g) : 0,
+    b: color ? clampByte(color.b) : 0,
+    a: color ? clampByte(color.a ?? 255) : 255,
+  };
+}
+
 /**
- * 문지르기 코어 — data(RGBA Uint8ClampedArray, w*h*4)를 제자리에서 변형하고 같은 참조를 반환한다
- * (scanFloodRegionMask 관례와 동일 — 호출부가 imageData.data 를 그대로 넘기고 그대로 쓴다).
- *
- * points 는 리샘플 전 원시 스트로크(자연 픽셀 좌표, 화면에서 반전이 이미 걷힌 상태로 넘어와야
- * 한다 — 반전 처리는 wrapper 책임). points.length < 2 또는 strength <= 0 또는 radiusPx <= 0 이면
- * 그냥 data 를 반환한다(무변화, No-op).
- *
- * 알고리즘: resampleSmudgePath 로 균등 간격 점을 얻은 뒤, 연속한 두 점(prev→curr)마다 curr 중심
- * 반경 radiusPx 원 내부의 각 픽셀에 대해:
- *   1) 같은 오프셋만큼 prev 쪽으로 당긴 "소스" 좌표를 계산(클램프-투-엣지).
- *   2) 이번 스텝이 읽을 소스 영역 전체를 쓰기 전에 먼저 스냅샷한다(**필수** — 안 그러면 같은
- *      스텝 안에서 방금 쓴 픽셀을 다시 읽어버려 스캔 방향으로 치우친 줄무늬 아티팩트가 생긴다).
- *   3) dest = lerp(현재 dest 색, 스냅샷된 소스 색, strength * smudgeBrushWeight(...)) — r/g/b/a 4채널 모두.
- * 다음 스텝은 이전 스텝이 써 놓은 값을 다시 소스로 읽을 수 있어(제자리 누적), 드래그가 길어질수록
- * 색이 꼬리에서 머리로 밀려나가는 핑거페인팅 효과가 만들어진다.
- *
- * options.mixModel 이 "pigment" 면 3)의 색(r/g/b)만 mixSmudgePigment 조건에 맞는 픽셀에서 물감 혼색으로
- * 바꾼다. 2)의 손끝 색 주입과 알파는 방식과 무관하게 기존 식 그대로다.
+ * 긋는 동안 이어서 문지른다. 도장마다 바로 앞 도장 자리의 색만 읽으므로, 점을 어떻게 나눠 넣어도 결과는 같다.
+ * WASM 커널은 획 전체를 한 번에 받으므로 여기서는 쓰지 않는다.
  */
-export function smudgeStroke(
+export function createSmudgeStrokeSession(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  points: readonly SmudgePixelPoint[],
   radiusPx: number,
   strength: number,
   options?: SmudgeStrokeOptions,
-): Uint8ClampedArray {
-  if (points.length < 2 || strength <= 0) return data;
+  { dabLimit = SMUDGE_MAX_RESAMPLED_POINTS, beforeDab }: RetouchStrokeSessionOptions = {},
+): RetouchStrokeSession {
+  if (strength <= 0 || w <= 0 || h <= 0) return EMPTY_RETOUCH_STROKE_SESSION;
   // sanitizePositive(studio-node-edit.ts) 와 동일한 정신 — 비양수/NaN 반경은 최소 1px 로.
   const safeRadius = Number.isFinite(radiusPx) ? Math.max(1, radiusPx) : 1;
-  if (w <= 0 || h <= 0) return data;
-
-  const step = safeRadius * SMUDGE_STEP_RATIO;
-  // resampleSmudgePath 자체가 SMUDGE_MAX_RESAMPLED_POINTS 에서 먼저 잘라 반환하므로
-  // 여기서 다시 slice 하면 스트로크마다 최대 2000점 짜리 배열을 한 번 더 복사하는 셈이다.
-  const resampled = resampleSmudgePath(points, step);
-  if (resampled.length < 2) return data; // 리샘플 후 점이 하나뿐(정지 탭 등)이면 문지를 방향이 없다.
-
   const hardness = options?.hardness;
-  // Rust 커널에는 물감 혼색이 없어 "pigment" 는 WASM 빠른 경로를 건너뛰고 JS 루프로 계산한다.
   const pigment = options?.mixModel === "pigment";
-  const fingerColor = options?.fingerPaintColor;
-  const fingerAmount0 = fingerColor ? clamp01(options?.fingerPaintAmount ?? 0) : 0;
-  const fingerDecay = clamp01(options?.fingerPaintDecay ?? 0.18);
-  const fingerR = fingerColor ? clampByte(fingerColor.r) : 0;
-  const fingerG = fingerColor ? clampByte(fingerColor.g) : 0;
-  const fingerB = fingerColor ? clampByte(fingerColor.b) : 0;
-  const fingerA = fingerColor ? clampByte(fingerColor.a ?? 255) : 255;
-
-  if (
-    !pigment &&
-    Number.isInteger(w) &&
-    Number.isInteger(h) &&
-    data.length >= w * h * 4 &&
-    points.every((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y))
-  ) {
-    const ptsXy = new Float32Array(points.length * 2);
-    for (let k = 0; k < points.length; k += 1) {
-      ptsXy[k * 2] = points[k]!.x;
-      ptsXy[k * 2 + 1] = points[k]!.y;
-    }
-    if (
-      tryWasmSmudgeStrokeInPlace(data.subarray(0, w * h * 4), w, h, ptsXy, {
-        radiusPx: safeRadius,
-        strength,
-        hardness,
-        fingerRgba: [fingerR, fingerG, fingerB, fingerA],
-        fingerAmount: fingerAmount0,
-        fingerDecay,
-      })
-    ) {
-      return data;
-    }
-  }
+  const {
+    amount: fingerAmount0, decay: fingerDecay, r: fingerR, g: fingerG, b: fingerB, a: fingerA,
+  } = resolveSmudgeFinger(options);
+  const path = createRetouchDabPath(safeRadius * SMUDGE_STEP_RATIO, dabLimit);
 
   const rCeil = Math.ceil(safeRadius);
   // 긴 획에서 dab마다 수천 개의 임시 TypedArray를 만들면 Worker에서도 GC 정지가 누적된다.
@@ -290,9 +231,9 @@ export function smudgeStroke(
     maximumSnapshotWidth * maximumSnapshotHeight * 4,
   );
 
-  for (let i = 1; i < resampled.length; i++) {
-    const prev = resampled[i - 1]!;
-    const curr = resampled[i]!;
+  const smearInto = (i: number): void => {
+    const prev = path.dabs[i - 1]!;
+    const curr = path.dabs[i]!;
     // 소스는 "같은 오프셋만큼 prev 쪽으로 당긴" 좌표 — dest(px,py) = curr + (dx,dy) 라면
     // src = prev + (dx,dy) = dest + (prev - curr).
     const offX = prev.x - curr.x;
@@ -302,7 +243,7 @@ export function smudgeStroke(
     const maxX = clampInt(Math.ceil(curr.x + rCeil), 0, w - 1);
     const minY = clampInt(Math.floor(curr.y - rCeil), 0, h - 1);
     const maxY = clampInt(Math.ceil(curr.y + rCeil), 0, h - 1);
-    if (minX > maxX || minY > maxY) continue;
+    if (minX > maxX || minY > maxY) return;
 
     const boxW = maxX - minX + 1;
     const boxH = maxY - minY + 1;
@@ -378,7 +319,98 @@ export function smudgeStroke(
         data[destIdx + 3] = lerpChannel(data[destIdx + 3]!, snapshot[srcIdx + 3]!, amount);
       }
     }
+  };
+
+  const area = trackRetouchTouchedArea(w, h, rCeil, beforeDab);
+  let smeared = 1; // 첫 자리는 문지를 방향이 없어 색만 떠 온다.
+  const smearNew = () => {
+    for (; smeared < path.dabs.length; smeared += 1) {
+      area.touch(path.dabs[smeared]!);
+      smearInto(smeared);
+    }
+    return area.take();
+  };
+  return {
+    extend(added) {
+      path.extend(added);
+      return smearNew();
+    },
+    finish() {
+      path.end();
+      return smearNew();
+    },
+  };
+}
+
+/**
+ * 문지르기 코어 — data(RGBA Uint8ClampedArray, w*h*4)를 제자리에서 변형하고 같은 참조를 반환한다
+ * (scanFloodRegionMask 관례와 동일 — 호출부가 imageData.data 를 그대로 넘기고 그대로 쓴다).
+ *
+ * points 는 리샘플 전 원시 스트로크(자연 픽셀 좌표, 화면에서 반전이 이미 걷힌 상태로 넘어와야
+ * 한다 — 반전 처리는 wrapper 책임). points.length < 2 또는 strength <= 0 또는 radiusPx <= 0 이면
+ * 그냥 data 를 반환한다(무변화, No-op).
+ *
+ * 알고리즘: resampleSmudgePath 로 균등 간격 점을 얻은 뒤, 연속한 두 점(prev→curr)마다 curr 중심
+ * 반경 radiusPx 원 내부의 각 픽셀에 대해:
+ *   1) 같은 오프셋만큼 prev 쪽으로 당긴 "소스" 좌표를 계산(클램프-투-엣지).
+ *   2) 이번 스텝이 읽을 소스 영역 전체를 쓰기 전에 먼저 스냅샷한다(**필수** — 안 그러면 같은
+ *      스텝 안에서 방금 쓴 픽셀을 다시 읽어버려 스캔 방향으로 치우친 줄무늬 아티팩트가 생긴다).
+ *   3) dest = lerp(현재 dest 색, 스냅샷된 소스 색, strength * smudgeBrushWeight(...)) — r/g/b/a 4채널 모두.
+ * 다음 스텝은 이전 스텝이 써 놓은 값을 다시 소스로 읽을 수 있어(제자리 누적), 드래그가 길어질수록
+ * 색이 꼬리에서 머리로 밀려나가는 핑거페인팅 효과가 만들어진다.
+ *
+ * options.mixModel 이 "pigment" 면 3)의 색(r/g/b)만 mixSmudgePigment 조건에 맞는 픽셀에서 물감 혼색으로
+ * 바꾼다. 2)의 손끝 색 주입과 알파는 방식과 무관하게 기존 식 그대로다.
+ */
+export function smudgeStroke(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  points: readonly SmudgePixelPoint[],
+  radiusPx: number,
+  strength: number,
+  options?: SmudgeStrokeOptions,
+): Uint8ClampedArray {
+  if (points.length < 2 || strength <= 0) return data;
+  // sanitizePositive(studio-node-edit.ts) 와 동일한 정신 — 비양수/NaN 반경은 최소 1px 로.
+  const safeRadius = Number.isFinite(radiusPx) ? Math.max(1, radiusPx) : 1;
+  if (w <= 0 || h <= 0) return data;
+
+  // 도장 자리가 하나뿐(정지 탭 등)이면 문지를 방향이 없다.
+  if (resampleSmudgePath(points, safeRadius * SMUDGE_STEP_RATIO).length < 2) return data;
+
+  // Rust 커널에는 물감 혼색이 없어 "pigment" 는 WASM 빠른 경로를 건너뛰고 JS 루프로 계산한다.
+  const pigment = options?.mixModel === "pigment";
+
+  if (
+    !pigment &&
+    Number.isInteger(w) &&
+    Number.isInteger(h) &&
+    data.length >= w * h * 4 &&
+    points.every((pt) => Number.isFinite(pt.x) && Number.isFinite(pt.y))
+  ) {
+    const ptsXy = new Float32Array(points.length * 2);
+    for (let k = 0; k < points.length; k += 1) {
+      ptsXy[k * 2] = points[k]!.x;
+      ptsXy[k * 2 + 1] = points[k]!.y;
+    }
+    const finger = resolveSmudgeFinger(options);
+    if (
+      tryWasmSmudgeStrokeInPlace(data.subarray(0, w * h * 4), w, h, ptsXy, {
+        radiusPx: safeRadius,
+        strength,
+        hardness: options?.hardness,
+        fingerRgba: [finger.r, finger.g, finger.b, finger.a],
+        fingerAmount: finger.amount,
+        fingerDecay: finger.decay,
+      })
+    ) {
+      return data;
+    }
   }
 
+  const session = createSmudgeStrokeSession(data, w, h, safeRadius, strength, options);
+  session.extend(points);
+  session.finish();
   return data;
 }

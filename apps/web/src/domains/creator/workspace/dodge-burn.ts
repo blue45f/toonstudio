@@ -6,7 +6,7 @@
  *
  * studio-smudge.ts 의 관례를 그대로 따른다:
  *   - 픽셀 공간(원본 자연 해상도) 좌표·in-place 변형·같은 참조 반환(smudgeStroke 계약).
- *   - 경로 리샘플은 resampleSmudgePath 재사용(중복 금지 — smudge 가 flood-fill/magic-wand
+ *   - 도장 자리는 retouch-dab-path 재사용(중복 금지 — smudge 가 flood-fill/magic-wand
  *     헬퍼를 재사용하는 것과 동일 정신). RGB↔HSL 도 studio-selective-hsl.ts 것을 재사용한다.
  *   - 하드니스 감쇠는 stampHealCloneDab(studio-heal-clone.ts)과 동일한 선형 엣지 페더
  *     (edgeStart = radius*hardness 부터 radius 까지 1→0).
@@ -16,7 +16,14 @@
  * (StudioPage 의 applyDodgeBurnStroke)가 담당한다 — applyLiquifyStroke 와 동일 분리.
  */
 import { hslToRgb, rgbToHsl } from "./selective-hsl";
-import { resampleSmudgePath, type SmudgePixelPoint } from "./smudge";
+import { createRetouchDabPath } from "./retouch-dab-path";
+import {
+  EMPTY_RETOUCH_STROKE_SESSION,
+  trackRetouchTouchedArea,
+  type RetouchStrokeSession,
+  type RetouchStrokeSessionOptions,
+} from "./retouch-stroke-session";
+import type { SmudgePixelPoint } from "./smudge";
 import { tryWasmDodgeBurnStrokeInPlace } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 // 픽셀 공간(원본 자연 해상도) 좌표 — smudge 와 같은 개념이라 타입을 공유한다.
@@ -225,6 +232,43 @@ export function applyDodgeBurnDab(
   }
 }
 
+/** 긋는 동안 이어서 보정한다. 도장끼리 서로 읽지 않으므로 점을 어떻게 나눠 넣어도 결과는 같다. */
+export function createDodgeBurnStrokeSession(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  settings: DodgeBurnSettings,
+  { dabLimit = DODGE_BURN_MAX_DABS, beforeDab }: RetouchStrokeSessionOptions = {},
+): RetouchStrokeSession {
+  const exposure = Number.isFinite(settings.exposure) ? settings.exposure : 0;
+  if (exposure <= 0 || w <= 0 || h <= 0) return EMPTY_RETOUCH_STROKE_SESSION;
+  // sanitizePositive(studio-node-edit.ts)와 동일한 정신 — 비양수/NaN 반경은 최소 1px 로.
+  const safeRadius = Number.isFinite(settings.radiusPx) ? Math.max(1, settings.radiusPx) : 1;
+  const dabSettings: DodgeBurnSettings =
+    settings.radiusPx === safeRadius ? settings : { ...settings, radiusPx: safeRadius };
+  const path = createRetouchDabPath(safeRadius * DODGE_BURN_STEP_RATIO, dabLimit);
+  const area = trackRetouchTouchedArea(w, h, safeRadius, beforeDab);
+  let applied = 0;
+  const applyNew = () => {
+    for (; applied < path.dabs.length; applied += 1) {
+      const dab = path.dabs[applied]!;
+      area.touch(dab);
+      applyDodgeBurnDab(data, w, h, dab, dabSettings);
+    }
+    return area.take();
+  };
+  return {
+    extend(added) {
+      path.extend(added);
+      return applyNew();
+    },
+    finish() {
+      path.end();
+      return applyNew();
+    },
+  };
+}
+
 /**
  * 스트로크 적용 — data 를 제자리에서 변형하고 같은 참조를 반환한다(smudgeStroke 계약과 동일 —
  * 호출부가 imageData.data 를 그대로 넘기고 그대로 쓴다).
@@ -234,7 +278,7 @@ export function applyDodgeBurnDab(
  * 닷지/번은 클릭 한 번으로도 도장 1개를 찍는다. points 가 비었거나 exposure <= 0 이면 무변화로
  * data 를 그대로 반환한다.
  *
- * 알고리즘: resampleSmudgePath 로 radius*0.35 간격 도장 위치를 얻은 뒤(상한
+ * 알고리즘: retouch-dab-path 로 radius*0.35 간격 도장 위치를 얻은 뒤(상한
  * DODGE_BURN_MAX_DABS) 각 위치에 applyDodgeBurnDab 를 적용한다. 도장이 겹치며 누적되는 것이
  * 의도된 동작이다(같은 자리를 천천히 지날수록 진해지는 에어브러시 감각).
  */
@@ -253,7 +297,6 @@ export function dodgeBurnStroke(
   const dabSettings: DodgeBurnSettings =
     settings.radiusPx === safeRadius ? settings : { ...settings, radiusPx: safeRadius };
 
-  const step = safeRadius * DODGE_BURN_STEP_RATIO;
   if (
     Number.isInteger(w) &&
     Number.isInteger(h) &&
@@ -287,7 +330,8 @@ export function dodgeBurnStroke(
       return data;
     }
   }
-  const resampled = resampleSmudgePath(points, step).slice(0, DODGE_BURN_MAX_DABS);
-  for (const p of resampled) applyDodgeBurnDab(data, w, h, p, dabSettings);
+  const session = createDodgeBurnStrokeSession(data, w, h, dabSettings);
+  session.extend(points);
+  session.finish();
   return data;
 }
