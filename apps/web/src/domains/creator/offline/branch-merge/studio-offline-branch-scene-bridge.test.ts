@@ -11,6 +11,7 @@ import {
 } from "./studio-offline-branch-scene-bridge";
 
 import type { PageState } from "../../project/page-state";
+import type { El } from "../../studio-element-model";
 import type { StudioOfflineBranchOperation } from "./studio-offline-branch-contract";
 
 const HASH_A = `sha256:${"a".repeat(64)}`;
@@ -124,5 +125,38 @@ describe("studio offline branch scene bridge", () => {
     const projected = projectStudioOfflineBranchOperation(previous, candidate, mutation.payload);
     expect(projected[0]?.groups?.[0]?.name).toBe("신규");
     expect(revertStudioOfflineBranchOperation(projected, candidate, null)).toEqual(previous);
+  });
+
+  describe("보낼 수 없는 것이 든 원고", () => {
+    const stuck: El = { id: "stuck", type: "draw", points: [0, 0, 9, 9], stroke: "#111111", strokeWidth: 3, brushDynamics: { minimumDiameterRatio: 9 } as never };
+    const caption: El = { id: "caption", type: "text", text: "대사", x: 0, y: 0, width: 80, fontSize: 20, fill: "#111111", rotation: 0 };
+    const base = { ...page(), elements: [stuck, caption] };
+    const targets = (previous: PageState, next: PageState) => {
+      const plan = planStudioOfflineSceneTransition([previous], [next]);
+      return { sent: plan.mutations.map(({ action, targetId }) => `${action} ${targetId}`), refused: plan.unsupported.map((reason) => reason.split(":")[0]) };
+    };
+
+    it("건드리지 않은 요소는 다른 요소를 고치거나 더하는 편집을 막지 않는다", () => {
+      expect(targets(base, { ...base, elements: [stuck, { ...caption, x: 5 }] })).toEqual({ sent: ["upsert caption"], refused: [] });
+      expect(targets(base, { ...base, elements: [structuredClone(stuck), caption, { ...caption, id: "added" }] })).toEqual({ sent: ["upsert added"], refused: [] });
+    });
+
+    it("다른 페이지에 있으면 손상된 참조도 막지 않는다", () => {
+      const damaged = { ...page(), id: "page-2", elements: [{ id: "art", type: "image", src: "data:,", x: 0, y: 0, width: 9, height: 9, rotation: 0, frameClipId: "bad\nclip" } satisfies El] };
+      const plan = planStudioOfflineSceneTransition([{ ...page(), elements: [caption] }, damaged], [{ ...page(), elements: [{ ...caption, x: 5 }] }, damaged]);
+      expect([plan.unsupported, plan.mutations.map(({ targetId }) => targetId)]).toEqual([[], ["caption"]]);
+    });
+
+    it("그 요소를 고치거나 옮기거나 지우면 까닭을 알린다", () => {
+      for (const elements of [[{ ...stuck, opacity: 0.5 }, caption], [caption, stuck], [caption]]) expect(targets(base, { ...base, elements }).refused).toContain("stuck");
+    });
+
+    it("이름을 보낼 수 없는 폴더도 건드리지 않으면 막지 않고, 접기만 한 것은 보내지 않는다", () => {
+      const folder = { id: "folder", name: "폴더\u0007" }, saved = { ...base, elements: [caption], groups: [folder] };
+      expect(targets(saved, { ...saved, elements: [{ ...caption, x: 5 }] })).toEqual({ sent: ["upsert caption"], refused: [] });
+      expect(targets(saved, { ...saved, groups: [{ ...folder, collapsed: true }] })).toEqual({ sent: [], refused: [] });
+      expect(targets(saved, { ...saved, groups: [{ ...folder, hidden: true }] })).toEqual({ sent: [], refused: ["folder"] });
+      expect(targets(saved, { ...saved, groups: [] })).toEqual({ sent: [], refused: ["folder"] });
+    });
   });
 });

@@ -5,6 +5,7 @@ import {
   studioElementToCrdtSceneElement,
   studioLayerGroupToCrdtGroup,
 } from "../../live/studio-crdt-page-bridge";
+import { isSameStudioCrdtJson } from "../../live/studio-crdt-json-value";
 import { isStudioCrdtPayloadSceneElementType } from "../../live/studio-crdt-scene-schema";
 import { studioDrawElementToCrdtStroke } from "../../live/studio-crdt-draw-bridge";
 import { resolveStudioCrdtPageBridgeErrorFromCause } from "../../status-i18n/studio-producer-error-i18n-live-crdt";
@@ -179,6 +180,11 @@ function retainedOrderUnchangedIds(previous: readonly El[], next: readonly El[])
   return unchanged;
 }
 
+// A4 D4 (R13) 집계자 예외: unsupported는 문자열 배열 경계라, 구조화 오류는 코드가 문자열로 굳기 전인 이 누적 지점에서 해석한다(설계 §3.2).
+function refusal(id: string, cause: unknown, fallback: string): string {
+  return `${id}: ${resolveStudioCrdtPageBridgeErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : fallback)}`;
+}
+
 function planElementMutations(
   previous: PageState,
   next: PageState,
@@ -229,10 +235,10 @@ function planElementMutations(
         workingElements = replaceOrInsert(workingElements, element, beforeId);
       }
     } catch (cause) {
-      unsupported.push(
-        // A4 D4 (R13) 집계자 예외: unsupported는 문자열 배열 경계라, 구조화 오류는 코드가 문자열로 굳기 전인 이 누적 지점에서 해석한다(설계 §3.2).
-        `${element.id}: ${resolveStudioCrdtPageBridgeErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : "오프라인 제안으로 변환하지 못했어요.")}`,
-      );
+      // 건드리지 않은 글자나 획은 보낼 것이 없으므로, 보낼 수 없는 것이 원고에 있어도 다른 요소의 편집은 받는다. 손상된 참조는 그대로 알린다.
+      const isReference = element.type !== "draw" && !isStudioCrdtPayloadSceneElementType(element.type);
+      if (!isReference && unchangedOrderIds.has(element.id) && isSameStudioCrdtJson(previousById.get(element.id), element)) continue;
+      unsupported.push(refusal(element.id, cause, "오프라인 제안으로 변환하지 못했어요."));
     }
   }
 
@@ -248,9 +254,7 @@ function planElementMutations(
       ));
       workingElements = workingElements.filter((candidate) => candidate.id !== element.id);
     } catch (cause) {
-      unsupported.push(
-        `${element.id}: ${resolveStudioCrdtPageBridgeErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : "오프라인 삭제 제안을 만들지 못했어요.")}`,
-      );
+      unsupported.push(refusal(element.id, cause, "오프라인 삭제 제안을 만들지 못했어요."));
     }
   }
   return mutations;
@@ -278,21 +282,31 @@ function planGroupMutations(
   }
 
   for (const group of nextGroups) {
-    const value = studioLayerGroupToCrdtGroup(next.id, group);
     const previousGroup = previousById.get(group.id);
-    const previousValue = previousGroup
-      ? studioLayerGroupToCrdtGroup(previous.id, previousGroup)
-      : null;
-    const mutation = preparedUpsert("layer-group", value, previousValue, null, null);
-    if (mutation) mutations.push(mutation);
+    // 접은 상태는 편집기마다 따로 두고 보내지 않는다.
+    if (previousGroup && isSameStudioCrdtJson({ ...previousGroup, collapsed: null }, { ...group, collapsed: null })) continue;
+    try {
+      const value = studioLayerGroupToCrdtGroup(next.id, group);
+      const previousValue = previousGroup
+        ? studioLayerGroupToCrdtGroup(previous.id, previousGroup)
+        : null;
+      const mutation = preparedUpsert("layer-group", value, previousValue, null, null);
+      if (mutation) mutations.push(mutation);
+    } catch (cause) {
+      unsupported.push(refusal(group.id, cause, "오프라인 제안으로 변환하지 못했어요."));
+    }
   }
   for (const group of previousGroups) {
     if (nextById.has(group.id)) continue;
-    mutations.push(preparedDelete(
-      "layer-group",
-      studioLayerGroupToCrdtGroup(previous.id, group),
-      null,
-    ));
+    try {
+      mutations.push(preparedDelete(
+        "layer-group",
+        studioLayerGroupToCrdtGroup(previous.id, group),
+        null,
+      ));
+    } catch (cause) {
+      unsupported.push(refusal(group.id, cause, "오프라인 삭제 제안을 만들지 못했어요."));
+    }
   }
   return mutations;
 }
@@ -343,6 +357,7 @@ export function planStudioOfflineSceneTransition(
       unsupported.push(`${page.id}: 새 페이지는 온라인 정본 연결 후 추가해 주세요.`);
       continue;
     }
+    if (previous === page) continue;
     if (
       stableStudioOfflineBranchJson({
         bg: previous.bg,
