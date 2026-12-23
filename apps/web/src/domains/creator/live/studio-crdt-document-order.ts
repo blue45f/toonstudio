@@ -43,13 +43,12 @@ function noteActiveOrderEntry(places: ActiveOrderPlaces, entry: unknown): void {
 }
 
 function activeOrderPlaces(host: StudioCrdtDocumentHost): ActiveOrderPlaces {
-  // 거래가 끝나기 전에는 바뀐 순서를 아직 알리지 않으므로 적어 둔 자리를 믿지 않는다.
-  const isSettled = host.doc._transaction === null;
   const known = ACTIVE_ORDER_PLACES.get(host.order);
-  if (isSettled && known?.length === host.order.length) return known;
+  // 바뀐 순서는 거래가 끝나고 차례가 되어야 알려 온다. 그전에는 적어 둔 자리를 믿지 않는다.
+  if (host.doc._transaction === null && known?.length === host.order.length) return known;
   const places: ActiveOrderPlaces = { strokeId: new Map(), elementId: new Map(), length: 0 };
   host.order.forEach((entry) => noteActiveOrderEntry(places, entry));
-  if (isSettled) ACTIVE_ORDER_PLACES.set(host.order, places);
+  ACTIVE_ORDER_PLACES.set(host.order, places);
   return places;
 }
 
@@ -60,8 +59,7 @@ export function trackActiveOrder(host: StudioCrdtDocumentHost, events: Parameter
   const [event] = events;
   const delta = events.length === 1 && event?.target === host.order ? event.changes.delta : [];
   const added = delta.at(-1)?.insert;
-  const isAppended = places.length === 0 ? delta.length === 1 : delta.length === 2 && delta[0]?.retain === places.length;
-  if (isAppended && Array.isArray(added)) for (const entry of added) noteActiveOrderEntry(places, entry);
+  if (delta[0]?.retain === places.length && Array.isArray(added)) for (const entry of added) noteActiveOrderEntry(places, entry);
   else ACTIVE_ORDER_PLACES.delete(host.order);
 }
 

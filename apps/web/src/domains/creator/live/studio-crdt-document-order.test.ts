@@ -91,8 +91,27 @@ describe("요소가 순서에서 놓인 자리", () => {
         expect(document.getStroke("ink-a")?.orderIndex).toBe(3);
         document.addSceneElement(text("text-d"));
         expect(document.getSceneElement("text-d")?.orderIndex).toBe(4);
+        host.order.get(1).set("active", false);
+        expect(document.getStroke("ink-b")?.orderIndex).toBe(Number.MAX_SAFE_INTEGER);
+        host.order.get(1).set("active", true);
       });
       expect(foundPlaces(document, ["ink-a", "ink-b", "ink-c", "text-d"])).toEqual({ "ink-a": 3, "ink-b": 1, "ink-c": 2, "text-d": 4 });
+    } finally { document.destroy(); }
+  });
+
+  it("변경을 알리는 동안 또 고쳐도, 그 변경을 알리기 전부터 지금 놓인 자리를 준다", () => {
+    const document = new StudioCrdtDocument(), seen: (number | undefined)[] = [];
+    try {
+      for (const id of ["ink-a", "ink-b"]) document.addStroke(stroke(id));
+      expect(document.getStroke("ink-a")?.orderIndex).toBe(0);
+      const stop = document.subscribeChanges(() => {
+        stop();
+        document.moveElement("ink-a", null);
+        seen.push(document.getStroke("ink-a")?.orderIndex);
+      });
+      document.addStroke(stroke("ink-c"));
+      expect(seen).toEqual([3]);
+      expect(foundPlaces(document, ["ink-a", "ink-b", "ink-c"])).toEqual(scannedPlaces(document));
     } finally { document.destroy(); }
   });
 
