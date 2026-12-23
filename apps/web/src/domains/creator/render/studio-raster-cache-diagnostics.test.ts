@@ -59,6 +59,8 @@ function cacheNode(events: string[], rect: Rect, cacheFails = false) {
     }),
     getLayer: vi.fn(() => { events.push("getLayer"); return { batchDraw }; }),
     isCached: vi.fn(() => { events.push("isCached"); return cached; }),
+    // 그림이 아닌 것이 든 묶음이라 정해진 때마다 다시 캐시한다.
+    find: vi.fn(() => [{ getClassName: () => "Shape", getAttr: () => undefined }]),
   };
 }
 

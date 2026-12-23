@@ -27,10 +27,8 @@ import {
   STUDIO_CRDT_LAYER_GROUP_KEYS,
   STUDIO_CRDT_PAGE_KEYS,
   canonicalReservedLayerGroupKey,
-  isValidStudioCrdtDrawingAssist,
-  isValidStudioCrdtLayerComps,
   isValidStudioCrdtLayerGroupProperty,
-  isValidStudioCrdtPaperSurface,
+  isValidStudioCrdtPageSetting,
   parseStudioCrdtLayerGroupKey,
   type StudioCrdtLayerGroupIdentity,
 } from "./studio-crdt-root-schema-page-metadata";
@@ -451,39 +449,9 @@ function validatePageRoot(id: string, record: Y.Map<unknown>): boolean {
     if (key in props && !boundedString(props[key], key === "note" ? 8_192 : 512)) return false;
   }
   if ("hideMaster" in props && typeof props.hideMaster !== "boolean") return false;
-  if ("paperGrainVisible" in props && typeof props.paperGrainVisible !== "boolean") return false;
-  if ("paperSurface" in props && !isValidStudioCrdtPaperSurface(props.paperSurface)) return false;
-  if ("layerComps" in props && !isValidStudioCrdtLayerComps(props.layerComps)) return false;
-  if ("drawingAssist" in props && !isValidStudioCrdtDrawingAssist(props.drawingAssist)) {
-    return false;
-  }
-  // A valid `prop:` winner can hide an invalid `base:` candidate until a later unset. Validate
-  // both candidates now so every future effective page payload remains safe to materialize.
+  // `prop:` 값에 가려진 `base:` 값도 나중에 다시 드러날 수 있으므로 적힌 값을 모두 검사한다.
   for (const [key, value] of record) {
-    if (
-      (key === "base:layerComps" || key === "prop:layerComps") &&
-      !isValidStudioCrdtLayerComps(value)
-    ) {
-      return false;
-    }
-    if (
-      (key === "base:drawingAssist" || key === "prop:drawingAssist") &&
-      !isValidStudioCrdtDrawingAssist(value)
-    ) {
-      return false;
-    }
-    if (
-      (key === "base:paperSurface" || key === "prop:paperSurface") &&
-      !isValidStudioCrdtPaperSurface(value)
-    ) {
-      return false;
-    }
-    if (
-      (key === "base:paperGrainVisible" || key === "prop:paperGrainVisible") &&
-      typeof value !== "boolean"
-    ) {
-      return false;
-    }
+    if (!key.startsWith("unset:") && !isValidStudioCrdtPageSetting(key.slice(key.indexOf(":") + 1), value)) return false;
   }
   const byteLength = encodedJsonByteLength({ version: 1, props });
   return byteLength !== null && byteLength <= STUDIO_CRDT_PAGE_PAYLOAD_MAX_BYTES;

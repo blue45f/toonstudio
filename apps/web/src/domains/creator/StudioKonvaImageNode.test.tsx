@@ -71,6 +71,7 @@ type TestCachedParent = {
   cache: ReturnType<typeof vi.fn>;
   cachedImage?: CanvasImageSource;
   clearCache: ReturnType<typeof vi.fn>;
+  find: () => readonly { getClassName: () => string; getAttr: () => unknown }[];
   getClientRect: () => { width: number; height: number };
   getLayer: () => { batchDraw: () => void };
   getParent: () => null;
@@ -154,6 +155,7 @@ vi.mock("react-konva/lib/ReactKonvaCore", async () => {
       const parent: TestCachedParent = {
         cache: vi.fn(() => { cached = true; parent.cachedImage = konvaCapture.appliedImage; }),
         clearCache: vi.fn(() => { cached = false; }),
+        find: () => [{ getClassName: () => "Image", getAttr: () => konvaCapture.appliedImage }],
         getClientRect: () => ({ width: 200, height: 200 }),
         getLayer: () => konvaCapture.layer,
         getParent: () => null,

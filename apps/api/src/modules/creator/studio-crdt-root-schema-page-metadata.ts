@@ -22,9 +22,14 @@ export const STUDIO_CRDT_PAGE_KEYS = new Set([
   "shotType",
   "cameraAngle",
   "drawingAssist",
+  "drawingPractice",
   "paperSurface",
   "paperGrainVisible",
+  "guideColor",
+  "guideLattice",
+  "guideAxis",
   "layerComps",
+  "colorProof",
 ]);
 
 const STUDIO_CRDT_LAYER_GROUP_VALIDATORS = new Map<string, (value: unknown) => boolean>([
@@ -86,7 +91,7 @@ const STUDIO_CRDT_PAPER_GRAIN_KINDS = new Set([
 const STUDIO_CRDT_PAPER_SURFACE_KEYS = new Set(["kind", "seed"]);
 const STUDIO_CRDT_PAPER_SURFACE_MAX_SEED = 0xffff_ffff;
 
-export function isValidStudioCrdtPaperSurface(value: unknown): boolean {
+function isValidStudioCrdtPaperSurface(value: unknown): boolean {
   if (!isExactJsonObject(value, STUDIO_CRDT_PAPER_SURFACE_KEYS)) return false;
   return typeof value.kind === "string" &&
     STUDIO_CRDT_PAPER_GRAIN_KINDS.has(value.kind) &&
@@ -131,36 +136,10 @@ const STUDIO_CRDT_ADVANCED_RULER_KEYS = new Set([
 ]);
 const STUDIO_CRDT_ADVANCED_RULER_SCOPE_KEYS = new Set(["kind", "groupId"]);
 const STUDIO_CRDT_ADVANCED_RULER_POINT_KEYS = new Set(["x", "y"]);
-const STUDIO_CRDT_ADVANCED_CURVE_RULER_KEYS = new Set([
-  "id",
-  "type",
-  "name",
-  "enabled",
-  "visible",
-  "scope",
-  "snapMode",
-  "fixedOffset",
-  "p0",
-  "p1",
-  "p2",
-  "p3",
-]);
-const STUDIO_CRDT_ADVANCED_FISHEYE_RULER_KEYS = new Set([
-  "id",
-  "type",
-  "name",
-  "enabled",
-  "visible",
-  "scope",
-  "guideFamily",
-  "centerX",
-  "centerY",
-  "radius",
-  "rotationDeg",
-  "fovDeg",
-  "strength",
-  "outsidePolicy",
-]);
+const STUDIO_CRDT_CONCENTRIC_ELLIPSE_KEYS = new Set(["ratio", "angleDeg"]);
+const STUDIO_CRDT_ADVANCED_RULER_BASE_KEYS = ["id", "type", "name", "enabled", "visible", "scope"];
+
+type StudioCrdtFieldValidators = Readonly<Record<string, (value: unknown) => boolean>>;
 
 function isValidStudioCrdtAdvancedRulerScope(value: unknown): boolean {
   if (!isExactJsonObject(value, STUDIO_CRDT_ADVANCED_RULER_SCOPE_KEYS)) return false;
@@ -168,68 +147,80 @@ function isValidStudioCrdtAdvancedRulerScope(value: unknown): boolean {
     (value.kind === "group" && isBoundedStudioCrdtId(value.groupId));
 }
 
-function isValidStudioCrdtAdvancedRulerPoint(value: unknown): value is {
-  x: number;
-  y: number;
-} {
+const isStudioCrdtCoordinate = (value: unknown): boolean =>
+  finiteNumberInRange(value, -STUDIO_CRDT_MAX_COORDINATE, STUDIO_CRDT_MAX_COORDINATE);
+/** 선의 방향. 180도는 0도와 같으므로 적지 않는다. */
+const isStudioCrdtLineAngle = (value: unknown): boolean => finiteNumberInRange(value, 0, 180) && value !== 180;
+const isStudioCrdtGuideSpacing = (value: unknown): boolean => finiteNumberInRange(value, 16, 512);
+const isOneOf = (...allowed: readonly string[]) => (value: unknown): boolean =>
+  typeof value === "string" && allowed.includes(value);
+
+function isStudioCrdtPoint(value: unknown): value is { x: number; y: number } {
   return isExactJsonObject(value, STUDIO_CRDT_ADVANCED_RULER_POINT_KEYS) &&
-    finiteNumberInRange(value.x, -STUDIO_CRDT_MAX_COORDINATE, STUDIO_CRDT_MAX_COORDINATE) &&
-    finiteNumberInRange(value.y, -STUDIO_CRDT_MAX_COORDINATE, STUDIO_CRDT_MAX_COORDINATE);
+    isStudioCrdtCoordinate(value.x) && isStudioCrdtCoordinate(value.y);
 }
 
-function hasValidStudioCrdtAdvancedRulerBase(value: Record<string, unknown>): boolean {
-  return isBoundedStudioCrdtId(value.id) &&
+/** 원은 이 값 없이 적으므로 비율 1은 받지 않는다. */
+function isStudioCrdtConcentricEllipse(value: unknown): boolean {
+  return isExactJsonObject(value, STUDIO_CRDT_CONCENTRIC_ELLIPSE_KEYS) &&
+    finiteNumberInRange(value.ratio, 0.01, 1) && value.ratio !== 1 && isStudioCrdtLineAngle(value.angleDeg);
+}
+
+/** 자의 종류마다 공통 칸 말고 더 적는 칸. 웹의 `advanced-ruler-document.ts`가 받는 것과 같다. */
+const STUDIO_CRDT_ADVANCED_RULER_FIELDS: ReadonlyMap<unknown, StudioCrdtFieldValidators> = new Map<unknown, StudioCrdtFieldValidators>([
+  ["curve", {
+    snapMode: isOneOf("through-start", "on-curve", "fixed", "arc"),
+    fixedOffset: (value: unknown) =>
+      finiteNumberInRange(value, -STUDIO_CRDT_ADVANCED_RULER_MAX_OFFSET, STUDIO_CRDT_ADVANCED_RULER_MAX_OFFSET),
+    p0: isStudioCrdtPoint, p1: isStudioCrdtPoint, p2: isStudioCrdtPoint, p3: isStudioCrdtPoint,
+  }],
+  ["fisheye", {
+    guideFamily: isOneOf("auto", "radial", "spherical"),
+    centerX: isStudioCrdtCoordinate,
+    centerY: isStudioCrdtCoordinate,
+    radius: (value: unknown) => finiteNumberInRange(value, 8, STUDIO_CRDT_MAX_COORDINATE),
+    rotationDeg: (value: unknown) => finiteNumberInRange(value, 0, 360) && value !== 360,
+    fovDeg: (value: unknown) => finiteNumberInRange(value, 30, 220),
+    strength: (value: unknown) => finiteNumberInRange(value, 0.25, 4),
+    outsidePolicy: isOneOf("reject", "clamp", "passthrough"),
+  }],
+  ["parallel", {
+    angleDeg: isStudioCrdtLineAngle,
+    originX: isStudioCrdtCoordinate,
+    originY: isStudioCrdtCoordinate,
+    guideSpacing: isStudioCrdtGuideSpacing,
+  }],
+  ["concentric", { centerX: isStudioCrdtCoordinate, centerY: isStudioCrdtCoordinate, guideSpacing: isStudioCrdtGuideSpacing }],
+  ["radial", { centerX: isStudioCrdtCoordinate, centerY: isStudioCrdtCoordinate }],
+]);
+
+/** 조종점이 모두 한자리에 모이면 방향이 없어 붙일 수 없다. */
+function hasStudioCrdtCurveLength({ p0, p1, p2, p3 }: Record<string, unknown>): boolean {
+  if (![p0, p1, p2, p3].every(isStudioCrdtPoint)) return false;
+  const points = [p0, p1, p2, p3].filter(isStudioCrdtPoint);
+  const length = points.slice(1).reduce((sum, point, index) => {
+    const before = points[index];
+    return before ? sum + Math.hypot(point.x - before.x, point.y - before.y) : sum;
+  }, 0);
+  return length >= STUDIO_CRDT_ADVANCED_RULER_MIN_CONTROL_POLYGON_LENGTH;
+}
+
+function isValidStudioCrdtAdvancedRuler(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const { type } = value as Record<string, unknown>;
+  const fields = STUDIO_CRDT_ADVANCED_RULER_FIELDS.get(type);
+  if (!fields) return false;
+  const isEllipse = type === "concentric" && Object.hasOwn(value, "ellipse");
+  const keys = new Set([...STUDIO_CRDT_ADVANCED_RULER_BASE_KEYS, ...Object.keys(fields), ...(isEllipse ? ["ellipse"] : [])]);
+  return isExactJsonObject(value, keys) &&
+    isBoundedStudioCrdtId(value.id) &&
     boundedExactText(value.name, STUDIO_CRDT_ADVANCED_RULER_MAX_NAME_LENGTH) &&
     typeof value.enabled === "boolean" &&
     typeof value.visible === "boolean" &&
-    isValidStudioCrdtAdvancedRulerScope(value.scope);
-}
-
-function isValidStudioCrdtAdvancedCurveRuler(value: unknown): value is Record<string, unknown> {
-  if (
-    !isExactJsonObject(value, STUDIO_CRDT_ADVANCED_CURVE_RULER_KEYS) ||
-    value.type !== "curve" ||
-    !hasValidStudioCrdtAdvancedRulerBase(value) ||
-    !["through-start", "on-curve", "fixed"].includes(value.snapMode as string) ||
-    !finiteNumberInRange(
-      value.fixedOffset,
-      -STUDIO_CRDT_ADVANCED_RULER_MAX_OFFSET,
-      STUDIO_CRDT_ADVANCED_RULER_MAX_OFFSET
-    ) ||
-    !isValidStudioCrdtAdvancedRulerPoint(value.p0) ||
-    !isValidStudioCrdtAdvancedRulerPoint(value.p1) ||
-    !isValidStudioCrdtAdvancedRulerPoint(value.p2) ||
-    !isValidStudioCrdtAdvancedRulerPoint(value.p3)
-  ) {
-    return false;
-  }
-  const controlPolygonLength = Math.hypot(value.p1.x - value.p0.x, value.p1.y - value.p0.y) +
-    Math.hypot(value.p2.x - value.p1.x, value.p2.y - value.p1.y) +
-    Math.hypot(value.p3.x - value.p2.x, value.p3.y - value.p2.y);
-  return controlPolygonLength >= STUDIO_CRDT_ADVANCED_RULER_MIN_CONTROL_POLYGON_LENGTH;
-}
-
-function isValidStudioCrdtAdvancedFisheyeRuler(value: unknown): value is Record<string, unknown> {
-  return isExactJsonObject(value, STUDIO_CRDT_ADVANCED_FISHEYE_RULER_KEYS) &&
-    value.type === "fisheye" &&
-    hasValidStudioCrdtAdvancedRulerBase(value) &&
-    ["auto", "radial", "spherical"].includes(value.guideFamily as string) &&
-    finiteNumberInRange(
-      value.centerX,
-      -STUDIO_CRDT_MAX_COORDINATE,
-      STUDIO_CRDT_MAX_COORDINATE
-    ) &&
-    finiteNumberInRange(
-      value.centerY,
-      -STUDIO_CRDT_MAX_COORDINATE,
-      STUDIO_CRDT_MAX_COORDINATE
-    ) &&
-    finiteNumberInRange(value.radius, 8, STUDIO_CRDT_MAX_COORDINATE) &&
-    finiteNumberInRange(value.rotationDeg, 0, 360) &&
-    value.rotationDeg !== 360 &&
-    finiteNumberInRange(value.fovDeg, 30, 220) &&
-    finiteNumberInRange(value.strength, 0.25, 4) &&
-    ["reject", "clamp", "passthrough"].includes(value.outsidePolicy as string);
+    isValidStudioCrdtAdvancedRulerScope(value.scope) &&
+    Object.entries(fields).every(([key, isValid]) => isValid(value[key])) &&
+    (!isEllipse || isStudioCrdtConcentricEllipse(value.ellipse)) &&
+    (type !== "curve" || hasStudioCrdtCurveLength(value));
 }
 
 function isValidStudioCrdtAdvancedRulerDocument(value: unknown): value is Record<string, unknown> {
@@ -244,13 +235,7 @@ function isValidStudioCrdtAdvancedRulerDocument(value: unknown): value is Record
   const ids = new Set<string>();
   const enabledIds = new Set<string>();
   for (const ruler of value.rulers) {
-    if (
-      (!isValidStudioCrdtAdvancedCurveRuler(ruler) &&
-        !isValidStudioCrdtAdvancedFisheyeRuler(ruler)) ||
-      ids.has(ruler.id as string)
-    ) {
-      return false;
-    }
+    if (!isValidStudioCrdtAdvancedRuler(ruler) || ids.has(ruler.id as string)) return false;
     ids.add(ruler.id as string);
     if (ruler.enabled === true) enabledIds.add(ruler.id as string);
   }
@@ -271,7 +256,7 @@ function isValidStudioCrdtAdvancedRulerDocument(value: unknown): value is Record
   return byteLength !== null && byteLength <= STUDIO_CRDT_ADVANCED_RULER_MAX_BYTES;
 }
 
-export function isValidStudioCrdtDrawingAssist(value: unknown): boolean {
+function isValidStudioCrdtDrawingAssist(value: unknown): boolean {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   const version = (value as Record<string, unknown>).version;
   const expectedKeys = version === STUDIO_CRDT_DRAWING_ASSIST_LEGACY_VERSION
@@ -355,7 +340,7 @@ export function isValidStudioCrdtDrawingAssist(value: unknown): boolean {
   return byteLength !== null && byteLength <= STUDIO_CRDT_PAGE_PAYLOAD_MAX_BYTES;
 }
 
-function isStudioCrdtLayerCompObject(value: unknown): value is Record<string, unknown> {
+function isJsonRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
@@ -364,12 +349,12 @@ function isStudioCrdtLayerCompText(value: unknown, maximum = 160): value is stri
 }
 
 function isValidStudioCrdtLayerCompStates(value: unknown, kind: "layer" | "group"): boolean {
-  if (!isStudioCrdtLayerCompObject(value) || Object.keys(value).length > 10_000) return false;
+  if (!isJsonRecord(value) || Object.keys(value).length > 10_000) return false;
   const allowed = new Set(kind === "layer"
     ? ["layerId", "visible", "opacity", "blendMode", "groupId"]
     : ["groupId", "visible"]);
   return Object.entries(value).every(([id, state]) => {
-    if (!isStudioCrdtLayerCompText(id) || !isStudioCrdtLayerCompObject(state)
+    if (!isStudioCrdtLayerCompText(id) || !isJsonRecord(state)
       || !hasOnlyJsonKeys(state, allowed) || state[`${kind}Id`] !== id
       || typeof state.visible !== "boolean") return false;
     return kind === "group" || (finiteNumberInRange(state.opacity, 0, 1)
@@ -379,12 +364,12 @@ function isValidStudioCrdtLayerCompStates(value: unknown, kind: "layer" | "group
 }
 
 /** Validate every wire candidate, including baselines hidden by a newer property winner. */
-export function isValidStudioCrdtLayerComps(value: unknown): boolean {
+function isValidStudioCrdtLayerComps(value: unknown): boolean {
   if (!Array.isArray(value) || value.length > 64) return false;
   const ids = new Set<string>();
   const allowed = new Set(["id", "name", "createdAt", "notes", "layerStates", "groupStates"]);
   for (const comp of value) {
-    if (!isStudioCrdtLayerCompObject(comp) || !hasOnlyJsonKeys(comp, allowed)
+    if (!isJsonRecord(comp) || !hasOnlyJsonKeys(comp, allowed)
       || !isStudioCrdtLayerCompText(comp.id) || ids.has(comp.id)
       || !isStudioCrdtLayerCompText(comp.name) || !Number.isInteger(comp.createdAt)
       || !finiteNumberInRange(comp.createdAt, 0, Number.MAX_SAFE_INTEGER)
@@ -397,6 +382,96 @@ export function isValidStudioCrdtLayerComps(value: unknown): boolean {
   }
   const byteLength = encodedJsonByteLength(value);
   return byteLength !== null && byteLength <= STUDIO_CRDT_PAGE_PAYLOAD_MAX_BYTES;
+}
+
+const STUDIO_CRDT_DRAWING_PRACTICE_MAX_BYTES = 4 * 1_024;
+const STUDIO_CRDT_DRAWING_PRACTICE_KEYS = new Set([
+  "version", "attemptId", "attemptIndex", "purpose", "status", "source", "view", "targetGroupId",
+]);
+const STUDIO_CRDT_DRAWING_PRACTICE_SOURCE_KEYS = new Set(["sha256", "assetId", "name", "mimeType", "width", "height"]);
+const STUDIO_CRDT_DRAWING_PRACTICE_VIEW: StudioCrdtFieldValidators = {
+  mode: isOneOf("overlay", "reference-window"),
+  centerX: isStudioCrdtCoordinate,
+  centerY: isStudioCrdtCoordinate,
+  width: (value) => finiteNumberInRange(value, 1, STUDIO_CRDT_MAX_COORDINATE),
+  height: (value) => finiteNumberInRange(value, 1, STUDIO_CRDT_MAX_COORDINATE),
+  rotationDeg: (value) => finiteNumberInRange(value, -180, 180) && value !== 180 && !Object.is(value, -0),
+  opacity: (value) => finiteNumberInRange(value, 0, 1),
+  grayscale: (value) => typeof value === "boolean",
+  flipX: (value) => typeof value === "boolean",
+  flipY: (value) => typeof value === "boolean",
+  visible: (value) => typeof value === "boolean",
+  locked: (value) => typeof value === "boolean",
+  placement: isOneOf("below-artwork", "above-artwork"),
+};
+const STUDIO_CRDT_DRAWING_PRACTICE_VIEW_KEYS = new Set(Object.keys(STUDIO_CRDT_DRAWING_PRACTICE_VIEW));
+
+/** 앞뒤에 빈칸이 없는 글. */
+const isTrimmedText = (value: unknown, maximum: number): value is string =>
+  boundedExactText(value, maximum) && value.trim() === value;
+const isStudioCrdtPracticeId = (value: unknown): boolean =>
+  isTrimmedText(value, 160) && !["__proto__", "constructor", "prototype"].includes(value);
+const isStudioCrdtPixelCount = (value: unknown): boolean =>
+  Number.isInteger(value) && finiteNumberInRange(value, 1, STUDIO_CRDT_MAX_COORDINATE);
+
+function isValidStudioCrdtDrawingPracticeSource(value: unknown): boolean {
+  if (!isJsonRecord(value) || !hasOnlyJsonKeys(value, STUDIO_CRDT_DRAWING_PRACTICE_SOURCE_KEYS)) return false;
+  return typeof value.sha256 === "string" && /^sha256:[0-9a-f]{64}$/u.test(value.sha256) &&
+    (!("assetId" in value) || isStudioCrdtPracticeId(value.assetId)) &&
+    (!("name" in value) || isTrimmedText(value.name, 512)) &&
+    (!("mimeType" in value) ||
+      (typeof value.mimeType === "string" && /^image\/[a-z0-9][a-z0-9!#$&^_.+-]{0,63}$/u.test(value.mimeType))) &&
+    "width" in value === "height" in value &&
+    (!("width" in value) || (isStudioCrdtPixelCount(value.width) && isStudioCrdtPixelCount(value.height)));
+}
+
+/** 따라 그리기의 원본과 놓인 자리. 웹의 `drawing-practice-document.ts`가 받는 것과 같다. */
+function isValidStudioCrdtDrawingPractice(value: unknown): boolean {
+  if (!isJsonRecord(value) || !hasOnlyJsonKeys(value, STUDIO_CRDT_DRAWING_PRACTICE_KEYS)) return false;
+  const { view } = value;
+  const byteLength = encodedJsonByteLength(value);
+  return value.version === 1 && isStudioCrdtPracticeId(value.attemptId) &&
+    Number.isInteger(value.attemptIndex) && finiteNumberInRange(value.attemptIndex, 1, 9_999) &&
+    isOneOf("practice", "production-assist")(value.purpose) &&
+    isOneOf("active", "completed")(value.status) &&
+    isValidStudioCrdtDrawingPracticeSource(value.source) &&
+    isExactJsonObject(view, STUDIO_CRDT_DRAWING_PRACTICE_VIEW_KEYS) &&
+    Object.entries(STUDIO_CRDT_DRAWING_PRACTICE_VIEW).every(([key, isValid]) => isValid(view[key])) &&
+    (!("targetGroupId" in value) || isStudioCrdtPracticeId(value.targetGroupId)) &&
+    byteLength !== null && byteLength <= STUDIO_CRDT_DRAWING_PRACTICE_MAX_BYTES;
+}
+
+const STUDIO_CRDT_COLOR_PROOF_KEYS = new Set(["version", "sourceSpace", "intent", "profile"]);
+const STUDIO_CRDT_COLOR_PROOF_PROFILE_KEYS = new Set(["name", "base64", "sha256", "embeddingAuthorized"]);
+
+/** 색 교정 설정의 모양만 본다. 프로파일의 내용은 쓰는 쪽이 다시 확인한다. */
+function isValidStudioCrdtColorProof(value: unknown): boolean {
+  if (!isExactJsonObject(value, STUDIO_CRDT_COLOR_PROOF_KEYS)) return false;
+  const { profile } = value;
+  return value.version === 1 && value.sourceSpace === "srgb" && value.intent === "media-relative" &&
+    isExactJsonObject(profile, STUDIO_CRDT_COLOR_PROOF_PROFILE_KEYS) &&
+    boundedString(profile.name, 128) && profile.name.length > 0 &&
+    typeof profile.base64 === "string" && profile.base64.length >= 176 && profile.base64.length <= 5_464 &&
+    /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/u.test(profile.base64) &&
+    typeof profile.sha256 === "string" && /^[a-f0-9]{64}$/u.test(profile.sha256) &&
+    profile.embeddingAuthorized === true;
+}
+
+const STUDIO_CRDT_PAGE_SETTING_VALIDATORS: ReadonlyMap<string, (value: unknown) => boolean> = new Map([
+  ["drawingAssist", isValidStudioCrdtDrawingAssist],
+  ["drawingPractice", isValidStudioCrdtDrawingPractice],
+  ["paperSurface", isValidStudioCrdtPaperSurface],
+  ["paperGrainVisible", (value: unknown) => typeof value === "boolean"],
+  ["guideColor", (value: unknown) => typeof value === "string" && /^#[0-9a-f]{6}$/u.test(value)],
+  ["guideLattice", isOneOf("isometric", "hex")],
+  ["guideAxis", isOneOf("both", "horizontal", "vertical")],
+  ["layerComps", isValidStudioCrdtLayerComps],
+  ["colorProof", isValidStudioCrdtColorProof],
+]);
+
+/** 페이지의 칸에 적을 수 있는 값인지. 여기 없는 칸은 부르는 쪽이 따로 검사한다. */
+export function isValidStudioCrdtPageSetting(property: string, value: unknown): boolean {
+  return STUDIO_CRDT_PAGE_SETTING_VALIDATORS.get(property)?.(value) ?? true;
 }
 
 export function parseStudioCrdtLayerGroupKey(key: string): StudioCrdtLayerGroupIdentity | null {
