@@ -3,11 +3,12 @@
 mod common;
 use common::{base_config, signup_and_login, KeepAliveClient};
 use serde_json::json;
+use std::collections::BTreeSet;
 use std::{fs, sync::Arc};
-use toonstudio_core_api::crypto::random_uuid_v4;
+use toonstudio_core_api::crypto::{hash_password, random_uuid_v4};
 use toonstudio_core_api::rust_db_adapter::RustDbStorage;
 use toonstudio_core_api::storage::CoreStorage;
-use toonstudio_core_api::storage_types::AppConfigRecord;
+use toonstudio_core_api::storage_types::{AppConfigRecord, UserRecord};
 use toonstudio_core_api::CoreApiApp;
 
 #[test]
@@ -37,6 +38,47 @@ fn extended_auth_order_and_creator_data_survive_wal_reopen() {
         let handle = app.spawn_ephemeral().unwrap();
         let mut client = KeepAliveClient::connect(handle.addr());
         let (cookie, _) = signup_and_login(&mut client, email);
+        db.create_user(UserRecord {
+            id: "journal-adm".into(),
+            email: "journal-admin@example.com".into(),
+            name: Some("Admin".into()),
+            image: None,
+            avatar: "#1f4435".into(),
+            role: "admin".into(),
+            password_hash: Some(hash_password("toonstudio-passphrase-12345").unwrap()),
+            email_verified_at: Some("2026-12-01T00:00:00Z".into()),
+            status: "active".into(),
+            session_version: 1,
+            linked_providers: BTreeSet::new(),
+            created_at: "2026-12-01T00:00:00Z".into(),
+            bio: None,
+            creator_role_profile: None,
+            region_settings: None,
+            deleted_at: None,
+        })
+        .unwrap();
+        let adm_login = client.send(
+            "POST",
+            "/api/auth/login",
+            &headers,
+            json!({"email":"journal-admin@example.com","password":"toonstudio-passphrase-12345"})
+                .to_string()
+                .as_bytes(),
+        );
+        assert_eq!(adm_login.status, 200);
+        let adm_cookie = adm_login.session_cookie_pair().unwrap();
+        let adm_hdr = [headers[0], headers[1], ("Cookie", adm_cookie.as_str())];
+        assert_eq!(
+            client
+                .send(
+                    "POST",
+                    "/api/admin/commerce/market/episode-1/price",
+                    &adm_hdr,
+                    br#"{"priceKrw":1000}"#,
+                )
+                .status,
+            200
+        );
         let hdr = [
             headers[0],
             headers[1],

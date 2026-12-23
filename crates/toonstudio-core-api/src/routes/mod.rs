@@ -13,6 +13,7 @@ pub mod catalog;
 pub mod catalog_cover;
 pub mod catalog_discovery;
 pub mod catalog_kmas;
+pub mod catalog_kmas_book;
 pub mod catalog_stateless;
 mod client_limits;
 mod collab_hiring;
@@ -61,7 +62,7 @@ mod membership_operations;
 mod membership_wallet;
 mod messaging;
 pub mod music_composition;
-mod native_dispatch;
+pub(crate) mod native_dispatch;
 mod oauth_unlink_webhooks;
 pub mod operation_policy;
 mod personal_cloud;
@@ -77,8 +78,10 @@ pub mod space_decoration;
 pub mod strangler_proxy;
 mod strangler_proxy_upstream;
 pub mod studio_ai;
+pub mod studio_ai_extended;
 pub mod studio_ecosystem;
 pub mod studio_music;
+pub mod studio_project_graph;
 pub mod studio_projects;
 mod studio_realtime_ticket;
 pub mod studio_strokes_tsh1;
@@ -152,6 +155,9 @@ pub struct CoreState {
     pub(crate) production_collaboration:
         std::sync::Mutex<production_collaboration::ProductionCollaborationLedger>,
     pub(crate) production_presence: production_collaboration::PresenceRuntime,
+    pub(crate) studio_ai_ledger: std::sync::Mutex<studio_ai_extended::StudioAiLedger>,
+    pub(crate) studio_project_graph: std::sync::Mutex<studio_project_graph::StudioProjectGraphLedger>,
+    pub(crate) kmas_merge: catalog_kmas_book::KmasMergeRuntime,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
@@ -266,6 +272,9 @@ impl CoreState {
             creator_marketplace_attachments: Default::default(),
             production_collaboration: Default::default(),
             production_presence: Default::default(),
+            studio_ai_ledger: Default::default(),
+            studio_project_graph: Default::default(),
+            kmas_merge: Default::default(),
             config,
             storage,
             catalog: CatalogStore::new(),

@@ -13,30 +13,31 @@ pub(super) fn get_market_quote(
 ) -> Result<HttpResponse, ApiError> {
     let uid = ctx.auth_user.as_ref().map(|p| p.user_id.as_str());
     let market_info = resolve_optional_market_info(core, title_id, uid, state)?;
-    let (purchasable, price_krw, owned, reason) = if let Some(ref info) = market_info {
-        if info.operation_mode == "free" {
-            (false, 0, info.already_entitled, Some("FREE_MODE"))
-        } else if info.price_krw == 0 {
-            (false, 0, info.already_entitled, Some("NOT_FOR_SALE"))
-        } else {
-            (true, info.price_krw, info.already_entitled, None)
-        }
-    } else {
+    let (quote, overrides) = {
         let guard = state
             .inner
             .read()
             .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-        resolve_quote_locked(title_id, uid, storage, &guard)
+        let quote = if let Some(ref info) = market_info {
+            if info.operation_mode == "free" {
+                (false, 0, info.already_entitled, Some("FREE_MODE"))
+            } else if info.price_krw == 0 {
+                (false, 0, info.already_entitled, Some("NOT_FOR_SALE"))
+            } else {
+                (true, info.price_krw, info.already_entitled, None)
+            }
+        } else {
+            resolve_quote_locked(title_id, uid, storage, config, &guard)
+        };
+        (quote, guard.settings.clone())
     };
     let payload = market_quote_json(
         title_id,
         market_info.as_ref(),
-        purchasable,
-        price_krw,
-        owned,
-        reason,
+        quote,
         storage,
         config,
+        overrides.as_ref(),
     );
     Ok(no_store_json(200, &payload))
 }
@@ -86,7 +87,13 @@ pub(super) fn create_market_order(
                         None,
                     ));
                 }
-                let replay = market_order_created_json(existing, storage, true, config);
+                let replay = market_order_created_json(
+                    existing,
+                    storage,
+                    true,
+                    config,
+                    guard.settings.as_ref(),
+                );
                 return Ok(no_store_json(201, &replay));
             }
         }
@@ -100,7 +107,7 @@ pub(super) fn create_market_order(
             (true, info.price_krw, info.already_entitled, None)
         }
     } else {
-        resolve_quote_locked(title_id, Some(uid), storage, &guard)
+        resolve_quote_locked(title_id, Some(uid), storage, config, &guard)
     };
     if !purchasable || price_krw == 0 {
         return Err(ApiError::bad_request(
@@ -135,7 +142,7 @@ pub(super) fn create_market_order(
     crate::routes::commerce_payment_provider::require_new_native_purchase(config.is_production())?;
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
     let order_id = format!("ord_{}", random_uuid_v4());
-    let pol = resolve_runtime_policy(storage, config);
+    let pol = resolve_runtime_policy_with_overrides(storage, config, guard.settings.as_ref());
     if !pol.checkout_enabled {
         return Err(crate::routes::commerce_payment_provider::unavailable());
     }
@@ -167,6 +174,309 @@ pub(super) fn create_market_order(
             .idempotency_orders
             .insert((uid.to_string(), key), order_id);
     }
-    let created = market_order_created_json(&order, storage, false, config);
+    let created =
+        market_order_created_json(&order, storage, false, config, guard.settings.as_ref());
     Ok(no_store_json(201, &created))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::aes_gcm::VerifiedSession;
+    use crate::http_types::ResponseBody;
+    use crate::routes::commerce_market_contract::{
+        COMMERCE_PRIVATE_NO_STORE, COMMERCE_PUBLIC_CACHE_CONTROL, COMMERCE_VARY_AUTH,
+    };
+    use crate::storage::InMemoryStorage;
+    use crate::storage_types::UserRecord;
+    use std::collections::{BTreeSet, HashMap};
+
+    fn make_req(
+        method: HttpMethod,
+        path: &str,
+        headers: Vec<(&str, &str)>,
+        body: Option<Value>,
+    ) -> HttpRequest {
+        HttpRequest {
+            method,
+            raw_target: path.into(),
+            path: path.into(),
+            normalized_lower_path: path.to_ascii_lowercase(),
+            raw_query: String::new(),
+            query: HashMap::new(),
+            headers: headers
+                .into_iter()
+                .map(|(k, v)| (k.into(), v.into()))
+                .collect(),
+            body: body
+                .map(|v| serde_json::to_vec(&v).unwrap().into())
+                .unwrap_or_default(),
+        }
+    }
+
+    fn hdr<'a>(res: &'a HttpResponse, name: &str) -> Option<&'a str> {
+        res.headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| v.as_str())
+    }
+
+    fn body_json(res: &HttpResponse) -> Value {
+        let ResponseBody::Bytes(ref b) = res.body else {
+            panic!("bytes");
+        };
+        serde_json::from_slice(b).unwrap()
+    }
+
+    fn seed_user(storage: &InMemoryStorage, id: &str, role: &str) {
+        storage
+            .create_user(UserRecord {
+                id: id.into(),
+                email: format!("{id}@test.local"),
+                name: Some(id.into()),
+                image: None,
+                avatar: "a".into(),
+                role: role.into(),
+                password_hash: None,
+                email_verified_at: None,
+                status: "active".into(),
+                session_version: 1,
+                linked_providers: BTreeSet::new(),
+                created_at: "2026-01-01T00:00:00Z".into(),
+                bio: None,
+                creator_role_profile: None,
+                region_settings: None,
+                deleted_at: None,
+            })
+            .unwrap();
+    }
+
+    fn ctx_for(uid: Option<&str>) -> RequestContext {
+        RequestContext {
+            request_id: "req-m3".into(),
+            auth_user: uid.map(|id| VerifiedSession {
+                user_id: id.into(),
+                session_version: 1,
+                expires_at_ms: u64::MAX,
+            }),
+            auth_source: None,
+        }
+    }
+
+    #[test]
+    fn commerce_admin_overrides_propagate_to_config_quote_order_and_admin_orders_shape() {
+        let cfg = ServerConfig::from_env_map(|k| match k {
+            "COMMERCE_MOCK_PAYMENTS_ENABLED" => Some("true".into()),
+            _ => None,
+        })
+        .expect("config");
+        let storage = InMemoryStorage::new();
+        let state = CommerceState::new();
+        seed_user(&storage, "adm-1", "admin");
+        seed_user(&storage, "buyer-1", "user");
+        let anon = ctx_for(None);
+        let admin = ctx_for(Some("adm-1"));
+        let buyer = ctx_for(Some("buyer-1"));
+
+        let pub_cfg = handle(
+            &make_req(HttpMethod::Get, "/api/commerce/config", vec![], None),
+            &anon,
+            &cfg,
+            &storage,
+            &state,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(hdr(&pub_cfg, "Cache-Control"), Some(COMMERCE_PUBLIC_CACHE_CONTROL));
+        assert_eq!(hdr(&pub_cfg, "Vary"), Some(COMMERCE_VARY_AUTH));
+        let auth_cfg = handle(
+            &make_req(
+                HttpMethod::Get,
+                "/api/commerce/config",
+                vec![("cookie", "sid=1")],
+                None,
+            ),
+            &anon,
+            &cfg,
+            &storage,
+            &state,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(hdr(&auth_cfg, "Cache-Control"), Some(COMMERCE_PRIVATE_NO_STORE));
+
+        let post_set = handle(
+            &make_req(
+                HttpMethod::Post,
+                "/api/admin/commerce/settings",
+                vec![],
+                Some(json!({
+                    "operationMode": "paid",
+                    "provider": "mock",
+                    "defaultMarketPriceKrw": 4900,
+                    "paymentMethods": ["card", "toss_pay"],
+                    "freePolicyNotice": "free notice",
+                    "paidPolicyNotice": "paid notice custom",
+                    "termsVersion": "commerce-2026-12-23"
+                })),
+            ),
+            &admin,
+            &cfg,
+            &storage,
+            &state,
+        )
+        .unwrap()
+        .unwrap();
+        let sj = body_json(&post_set);
+        assert_eq!(sj["operationMode"], json!("paid"));
+        assert_eq!(sj["defaultMarketPriceKrw"], json!(4900));
+        assert_eq!(sj["paymentMethods"], json!(["card", "toss_pay"]));
+        assert_eq!(sj["paidPolicyNotice"], json!("paid notice custom"));
+
+        let cfg_after = body_json(
+            &handle(
+                &make_req(HttpMethod::Get, "/api/commerce/config", vec![], None),
+                &anon,
+                &cfg,
+                &storage,
+                &state,
+            )
+            .unwrap()
+            .unwrap(),
+        );
+        assert_eq!(cfg_after["defaultMarketPriceKrw"], json!(4900));
+        assert_eq!(cfg_after["paymentMethods"], json!(["card", "toss_pay"]));
+        assert_eq!(cfg_after["policyNotice"], json!("paid notice custom"));
+        assert_eq!(cfg_after["termsVersion"], json!("commerce-2026-12-23"));
+
+        // Quote must use effective default_market_price_krw (4900), NOT hardcoded 300.
+        let quote = body_json(
+            &handle(
+                &make_req(HttpMethod::Get, "/api/commerce/market/res-default/quote", vec![], None),
+                &buyer,
+                &cfg,
+                &storage,
+                &state,
+            )
+            .unwrap()
+            .unwrap(),
+        );
+        assert_eq!(quote["priceKrw"], json!(4900));
+        assert_eq!(quote["amount"], json!(4900));
+        assert_eq!(quote["paymentMethods"], json!(["card", "toss_pay"]));
+        assert_eq!(quote["policyNotice"], json!("paid notice custom"));
+
+        // Order creation must inherit effective default_market_price_krw & overrides.
+        let created_res = handle(
+            &make_req(
+                HttpMethod::Post,
+                "/api/commerce/market/res-default/orders",
+                vec![("idempotency-key", "idem-m3-1")],
+                Some(json!({})),
+            ),
+            &buyer,
+            &cfg,
+            &storage,
+            &state,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(created_res.status, 201);
+        let cj = body_json(&created_res);
+        assert_eq!(cj["amount"], json!(4900));
+        assert_eq!(cj["paymentMethods"], json!(["card", "toss_pay"]));
+        assert_eq!(cj["policyNotice"], json!("paid notice custom"));
+        let order_id = cj["orderId"].as_str().unwrap().to_string();
+
+        // admin_list_orders must return projected items AND raw CommerceOrderRecord orders.
+        let orders = body_json(
+            &handle(
+                &make_req(HttpMethod::Get, "/api/admin/commerce/orders", vec![], None),
+                &admin,
+                &cfg,
+                &storage,
+                &state,
+            )
+            .unwrap()
+            .unwrap(),
+        );
+        assert_eq!(orders["items"][0]["orderId"], json!(order_id));
+        assert_eq!(orders["orders"][0]["id"], json!(order_id));
+        assert_eq!(orders["orders"][0]["userId"], json!("buyer-1"));
+        assert_eq!(orders["orders"][0]["titleId"], json!("res-default"));
+        assert!(orders["orders"][0]["createdAt"].is_string());
+        assert!(orders["orders"][0].get("paymentKey").is_some());
+
+        // admin_set_market_price accepts { "priceKrw": null, "amount": 2500 }.
+        let post_price = handle(
+            &make_req(
+                HttpMethod::Post,
+                "/api/admin/commerce/market/res-1/price",
+                vec![],
+                Some(json!({ "priceKrw": null, "amount": 2500 })),
+            ),
+            &admin,
+            &cfg,
+            &storage,
+            &state,
+        )
+        .unwrap()
+        .unwrap();
+        let pj = body_json(&post_price);
+        assert_eq!(pj["ok"], json!(true));
+        assert_eq!(pj["resourceId"], json!("res-1"));
+        assert_eq!(pj["productId"], json!("res-1"));
+        assert_eq!(pj["amount"], json!(2500));
+        assert_eq!(pj["currency"], json!("KRW"));
+        assert_eq!(pj["priceKrw"], json!(2500));
+    }
+
+    #[test]
+    fn admin_patch_settings_rejects_empty_or_unknown_methods_and_prod_mock() {
+        let dev_cfg = ServerConfig::from_env_map(|_| None).expect("dev cfg");
+        let prod_cfg = ServerConfig::from_env_map(|k| match k {
+            "NODE_ENV" => Some("production".into()),
+            "AUTH_SESSION_SECRET" => Some("0123456789abcdef0123456789abcdef".into()),
+            _ => None,
+        })
+        .expect("prod cfg");
+        let storage = InMemoryStorage::new();
+        let state = CommerceState::new();
+        seed_user(&storage, "adm-1", "admin");
+        let admin = ctx_for(Some("adm-1"));
+
+        for bad_methods in [json!([]), json!(["card", "crypto"]), json!(["bogus"]), json!([123])] {
+            let err = handle(
+                &make_req(
+                    HttpMethod::Patch,
+                    "/api/admin/commerce/settings",
+                    vec![],
+                    Some(json!({ "paymentMethods": bad_methods })),
+                ),
+                &admin,
+                &dev_cfg,
+                &storage,
+                &state,
+            )
+            .err()
+            .expect("invalid paymentMethods must fail");
+            assert_eq!(err.status, 400);
+        }
+
+        let prod_mock_err = handle(
+            &make_req(
+                HttpMethod::Patch,
+                "/api/admin/commerce/settings",
+                vec![],
+                Some(json!({ "provider": "mock" })),
+            ),
+            &admin,
+            &prod_cfg,
+            &storage,
+            &state,
+        )
+        .err()
+        .expect("production mock provider must fail");
+        assert_eq!(prod_mock_err.status, 400);
+    }
 }

@@ -9,8 +9,8 @@ use std::sync::{Mutex, MutexGuard, RwLock};
 use super::commerce_market_contract::{
     admin_cancel_order, admin_get_settings, admin_list_orders, admin_patch_settings,
     admin_set_market_price, confirm_payment_json, market_order_created_json, market_quote_json,
-    project_order_public_entry, public_config_json, resolve_optional_market_info,
-    resolve_runtime_policy,
+    project_order_public_entry, public_config_response, resolve_optional_market_info,
+    resolve_runtime_policy_with_overrides,
 };
 use super::CoreState;
 use crate::config::ServerConfig;
@@ -74,6 +74,23 @@ pub struct MarketPriceRule {
     pub purchasable: bool,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CommerceSettingsOverrides {
+    #[serde(default)]
+    pub provider: Option<String>,
+    #[serde(default)]
+    pub default_market_price_krw: Option<u64>,
+    #[serde(default)]
+    pub payment_methods: Option<Vec<String>>,
+    #[serde(default)]
+    pub free_policy_notice: Option<String>,
+    #[serde(default)]
+    pub paid_policy_notice: Option<String>,
+    #[serde(default)]
+    pub terms_version: Option<String>,
+}
+
 #[derive(Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct CommerceInner {
     pub(super) orders: HashMap<String, CommerceOrderRecord>,
@@ -82,6 +99,8 @@ pub(super) struct CommerceInner {
     #[serde(with = "super::domain_store::pairs")]
     pub(super) entitlements: HashMap<(String, String), CommerceEntitlementRecord>,
     pub(super) market_prices: HashMap<String, MarketPriceRule>,
+    #[serde(default)]
+    pub(super) settings: Option<CommerceSettingsOverrides>,
 }
 
 #[derive(Default)]
@@ -260,10 +279,9 @@ fn handle_internal(
 ) -> Result<Option<HttpResponse>, ApiError> {
     let path = req.normalized_lower_path.as_str();
     match (&req.method, path) {
-        (HttpMethod::Get, "/api/commerce/config") => Ok(Some(no_store_json(
-            200,
-            &public_config_json(storage, config),
-        ))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/commerce/config") => {
+            Ok(Some(public_config_response(req, ctx, storage, config, state)))
+        }
         (HttpMethod::Get, "/api/commerce/orders") => list_my_orders(ctx, state).map(Some),
         (HttpMethod::Post, "/api/commerce/confirm") => {
             confirm_payment(core, config, storage, req, ctx, state).map(Some)
@@ -272,10 +290,10 @@ fn handle_internal(
             handle_toss_webhook(core, config, req, state).map(Some)
         }
         (HttpMethod::Get, "/api/admin/commerce/settings") => {
-            admin_get_settings(ctx, storage, state).map(Some)
+            admin_get_settings(ctx, config, storage, state).map(Some)
         }
-        (HttpMethod::Patch, "/api/admin/commerce/settings") => {
-            admin_patch_settings(req, ctx, storage).map(Some)
+        (HttpMethod::Post | HttpMethod::Patch, "/api/admin/commerce/settings") => {
+            admin_patch_settings(req, ctx, config, storage, state).map(Some)
         }
         (HttpMethod::Get, "/api/admin/commerce/orders") => {
             admin_list_orders(req, ctx, storage, state).map(Some)
@@ -317,8 +335,11 @@ fn dispatch_dynamic(
     }
     if let Some(rest) = path.strip_prefix("/api/admin/commerce/market/") {
         if let Some(title_id) = rest.strip_suffix("/price") {
-            if req.method == HttpMethod::Patch && !title_id.is_empty() && !title_id.contains('/') {
-                return admin_set_market_price(title_id, req, ctx, storage, state).map(Some);
+            if matches!(req.method, HttpMethod::Post | HttpMethod::Patch)
+                && !title_id.is_empty()
+                && !title_id.contains('/')
+            {
+                return admin_set_market_price(core, title_id, req, ctx, storage, state).map(Some);
             }
         }
         return Ok(None);
@@ -330,15 +351,16 @@ fn resolve_quote_locked(
     title_id: &str,
     user_id: Option<&str>,
     storage: &dyn CoreStorage,
+    config: &ServerConfig,
     guard: &CommerceInner,
 ) -> (bool, u64, bool, Option<&'static str>) {
-    let app_cfg = storage.get_app_config();
+    let pol = resolve_runtime_policy_with_overrides(storage, config, guard.settings.as_ref());
     let owned = user_id.is_some_and(|uid| {
         guard
             .entitlements
             .contains_key(&(uid.to_string(), title_id.to_string()))
     });
-    if !app_cfg.monetization_enabled || app_cfg.billing_mode == "free" {
+    if !pol.monetization_enabled || pol.billing_mode == "free" {
         return (false, 0, owned, Some("FREE_MODE"));
     }
     if let Some(rule) = guard.market_prices.get(title_id) {
@@ -347,7 +369,10 @@ fn resolve_quote_locked(
         }
         return (true, rule.price_krw, owned, None);
     }
-    (true, 300, owned, None)
+    if pol.default_market_price_krw == 0 {
+        return (false, 0, owned, Some("NOT_FOR_SALE"));
+    }
+    (true, pol.default_market_price_krw, owned, None)
 }
 
 fn list_my_orders(ctx: &RequestContext, state: &CommerceState) -> Result<HttpResponse, ApiError> {
