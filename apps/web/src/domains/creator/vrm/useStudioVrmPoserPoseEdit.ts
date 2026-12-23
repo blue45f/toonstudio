@@ -54,6 +54,7 @@ import {
   countSpringBoneJoints,
 } from "./studio-vrm-physics";
 import { createStudioVrmPoseApplyPlan, type StudioVrmPoseApplyPlan } from "./studio-vrm-pose-apply";
+import { skippedPoseBonesText } from "./studio-vrm-pose-skip-status-text";
 import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 import {
   STUDIO_VRM_DIRECT_EDIT_BONES,
@@ -332,16 +333,8 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   }
 
   function reportSkippedPoseBones(plan: StudioVrmPoseApplyPlan): void {
-    const appliedCount = plan.appliedBodyBones.length + plan.appliedFingerBones.length;
-    if (plan.skippedLocked.length > 0) {
-      setJointHandleStatus(
-        appliedCount > 0
-          ? `잠긴 관절 ${plan.skippedLocked.length}개는 유지하고 포즈를 적용했어요.`
-          : `잠긴 관절 ${plan.skippedLocked.length}개는 유지하고, 적용할 관절이 없어 높이만 반영했어요.`,
-      );
-    } else if (appliedCount === 0 && plan.skippedMissing.length + plan.skippedInvalid.length > 0) {
-      setJointHandleStatus("적용할 수 있는 관절이 없어 높이만 반영했어요.");
-    }
+    const message = skippedPoseBonesText(plan);
+    if (message) setJointHandleStatus(message);
   }
 
   /** 데생 인형에서 옮긴 자세를 기존 프리셋과 같은 명령으로 VRM에 입힌다. 자세가 정하지 않는 관절은 기본 자세로 되돌린다. */
