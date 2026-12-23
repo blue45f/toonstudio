@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { STUDIO_BRUSH_GRAIN_TILE_CELLS } from "../studio-brush-grain-tile";
+
 import { createBrushStudioV6Program } from "./brush-studio-engine";
 import { brushStudioV6ProductBrushHref, createBrushStudioV6ProductBrush, saveBrushStudioV6ProductBrush } from "./brush-studio-product-bridge";
 
@@ -108,11 +110,10 @@ describe("Brush Editor product save", () => {
     expect(saved.brushDynamics?.grain).toMatchObject({
       space: "canvas-fixed",
       amount: 0.06,
-      scale: 96,
+      // 타일 한 장(32칸)이 전처럼 96px마다 되풀이된다.
+      scale: 96 / STUDIO_BRUSH_GRAIN_TILE_CELLS,
       contrast: 0.35,
-      source: {
-        kind: "r8-texture-v1",
-      },
+      tile: { kind: "builtin", id: "pattern:noise" },
       texture: {
         mode: "height",
         depth: 0.06,

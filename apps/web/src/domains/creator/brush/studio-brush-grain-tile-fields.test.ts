@@ -69,8 +69,8 @@ const BUILTIN_BYTES: readonly (readonly [StudioBrushBuiltinGrainTileId, string])
 
 describe("내장 질감의 바이트", () => {
   it.each(BUILTIN_BYTES)("%s 는 예전 편집기가 등록하던 그림과 같다", (id, sha256) => {
-    const { size, texels } = resolveStudioBrushGrainTileTexels({ kind: "builtin", id });
-    expect(size).toBe(SIZE);
+    const { width, height, texels } = resolveStudioBrushGrainTileTexels({ kind: "builtin", id });
+    expect([width, height]).toEqual([SIZE, SIZE]);
     expect(createHash("sha256").update(texels).digest("hex")).toBe(sha256);
   });
 });
