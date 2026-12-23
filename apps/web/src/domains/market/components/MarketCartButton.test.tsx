@@ -38,4 +38,30 @@ describe("상세 장바구니 버튼", () => {
     expect(screen.queryByRole("link")).toBeNull();
     expect(localStorage.getItem(marketCartStorageKey("guest"))).toBeNull();
   });
+  it("보조 버튼의 쓰기 오류도 그 자리에서 실시간 알린다", () => {
+    render(<MemoryRouter><MarketCartButton resourceId={RESOURCE_ID} resourceName="도시 배경" /><MarketCartButton resourceId={RESOURCE_ID} resourceName="도시 배경" announceStorageError={false} /></MemoryRouter>);
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
+    const buttons = screen.getAllByRole("button", { name: "도시 배경 장바구니 담기" });
+    fireEvent.click(buttons[1]!);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getAllByText(/저장하지 못했어요/u)).toHaveLength(1);
+    expect(buttons[0]!.getAttribute("aria-describedby")).toBeNull();
+    expect(document.getElementById(buttons[1]!.getAttribute("aria-describedby")!)?.getAttribute("role")).toBe("alert");
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("공유 읽기 거절은 한 번만 낭독하고 두 버튼에 오류를 연결한다", () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation((key) => { if (key === marketCartStorageKey("guest")) throw new Error("denied"); return null; });
+    render(<MemoryRouter><MarketCartButton resourceId={RESOURCE_ID} resourceName="도시 배경" /><MarketCartButton resourceId={RESOURCE_ID} resourceName="도시 배경" announceStorageError={false} /></MemoryRouter>);
+    const buttons = screen.getAllByRole("button", { name: "도시 배경 장바구니 담기" });
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getAllByText(/저장하지 못했어요/u)).toHaveLength(2);
+    for (const button of buttons) {
+      const describedBy = button.getAttribute("aria-describedby");
+      expect(describedBy).toBeTruthy();
+      expect(document.getElementById(describedBy!)?.textContent).toContain("저장하지 못했어요");
+    }
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
 });

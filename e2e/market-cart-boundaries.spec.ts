@@ -231,8 +231,10 @@ test("저장소 읽기 거절 중에는 원본 ID를 지키고 권한 복구 후
   await page.locator(".market-browse-results > li").filter({ hasText: second.name })
     .getByRole("link", { name: `${second.name} 상세 보기`, exact: true }).first().click();
   await openMarketGet(page);
-  await page.getByRole("button", { name: `${second.name} 장바구니 담기`, exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "장바구니를 저장하지 못했어요" })).toBeVisible();
+  await page.getByRole("article", { name: second.name, exact: true })
+    .getByRole("button", { name: `${second.name} 장바구니 담기`, exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "장바구니를 저장하지 못했어요" })).toHaveCount(1);
+  await expect(page.getByRole("article", { name: second.name, exact: true }).getByText("장바구니를 저장하지 못했어요", { exact: false })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event("market-browser-restore-cart-read")));
   expect(await storedCart(page, "guest")).toEqual([first.id]);
   await marketNavigation(page).getByRole("link", { name: "장바구니 1", exact: true }).click();
@@ -261,7 +263,8 @@ test("잘못된 저장 항목은 화면에서 격리하고 다음 담기에는 I
   expect(await page.evaluate((key) => localStorage.getItem(key), CART_KEY + "guest")).toBe(raw);
   await openMarket(page, `/market/resource/${second.id}`);
   await openMarketGet(page);
-  await page.getByRole("button", { name: `${second.name} 장바구니 담기`, exact: true }).click();
+  await page.getByRole("article", { name: second.name, exact: true })
+    .getByRole("button", { name: `${second.name} 장바구니 담기`, exact: true }).click();
   expect(await storedCart(page, "guest")).toEqual([first.id, second.id]);
   await openMarket(page, "/market/cart");
   await expect(cartRows(page)).toHaveCount(2);
