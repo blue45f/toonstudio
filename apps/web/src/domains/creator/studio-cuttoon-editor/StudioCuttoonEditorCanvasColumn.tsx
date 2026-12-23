@@ -49,12 +49,12 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     advancedFillBusy, advancedFillPreview, advancedRulers, aiNoticeOpen, animTimeline,
     appSettings, appSettingsInitialTab, appSettingsOpen, appSettingsPersistenceState,
     authorizedWorkAssetScopeId, autosaveRestoreBlockedReason, bgGrad, brush, brushCursorRef,
-    brushOpacity, bubbleShapeActiveHandleIndex, bubbleShapeArmed, bubbleShapeDraft,
+    brushOpacity, bubbleAnchorPickActive, bubbleShapeActiveHandleIndex, bubbleShapeArmed, bubbleShapeDraft,
     bubbleShapeHandles, cancelStudioPointCommentComposer, canvasFlipH, canvasGuides, canvasH,
     canvasInteractionBlocked, canvasOnlyMode, canvasRotation, changeStudioCommentThreadReplyDraft,
     changeStudioCommentThreadResolution, characterBible, closeStudioCommentThreadPopover,
     collaborationDocumentLocked, collaborationDocumentUnavailable, collaborationLockMessage,
-    joinedStudioLiveJam, color, colorBlindPreview, colorWheelOpen, commentPinArmed, cropArmed,
+    joinedStudioLiveJam, color, colorBlindPreview, colorRangePickActive, colorWheelOpen, commentPinArmed, cropArmed,
     cropRect, dialogueBatchOpen, dialogueTranslateOpen, dodgeBurnArmed, dodgeBurnRadius,
     draftPreviewDynamicLayerRef, draftPreviewNormalLayerRef, draftPreviewStore, drawMode,
     drawShape, drawingRef, drawingPracticeDocument, drawingPracticeSourceDataUrl,
@@ -222,6 +222,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           strokeGuideRef={strokeGuideRef}
           brushOpacity={brushOpacity}
           bubbleShapeArmed={bubbleShapeArmed}
+          canvasPickArmed={bubbleAnchorPickActive || colorRangePickActive}
           bubbleShapeDraft={bubbleShapeDraft}
           bubbleShapeHandles={bubbleShapeHandles}
           canvasFlipH={canvasFlipH}

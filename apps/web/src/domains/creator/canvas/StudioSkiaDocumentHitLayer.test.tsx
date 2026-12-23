@@ -39,6 +39,8 @@ const idleSelection = {
   activeSurfaceReviewLocked: false,
   canvasInteractionBlocked: false,
   commentPinArmed: false,
+  canvasPickArmed: false,
+  eyedropperActive: false,
   advancedFillArmed: false,
   pixelToolArmed: false,
   cropArmed: false,

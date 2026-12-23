@@ -654,6 +654,10 @@ describe("StudioMobileEditingDock", () => {
     expect(onSecondaryChange).toHaveBeenCalledWith("#112233");
     fireEvent.click(within(controls).getByRole("button", { name: "캔버스 스포이드" }));
     expect(onRequestSample).toHaveBeenCalledWith(expect.any(Function));
+    // 색 창이 남아 있으면 첫 누름은 창을 닫는 데 쓰이고 색은 두 번째 누름에야 뽑힌다.
+    const color = screen.getByRole("button", { name: "브러시 색상" });
+    expect(color.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(color);
   });
 
   it("updates the first-use gesture guide when the actual touch settings change", () => {

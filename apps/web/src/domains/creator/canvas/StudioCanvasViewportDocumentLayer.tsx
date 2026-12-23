@@ -35,7 +35,7 @@ import { StudioKonvaStickerNode, StudioKonvaTextNode } from "../StudioKonvaTextN
 import { textWithShapeFlow } from "../lettering/studio-text-shape-flow";
 
 import { studioCanonicalDryMediaOwnsDocumentElement } from "./studio-canonical-dry-media-authority";
-import { canSelectStudioCanvasElement } from "./studio-canvas-element-selection";
+import { canSelectStudioCanvasElement, isStudioCanvasToolArmed } from "./studio-canvas-element-selection";
 
 import type {
   StudioCanvasViewportDocumentLayerProps,
@@ -58,6 +58,8 @@ export function StudioCanvasViewportDocumentLayer({
   autoColorScribbleCanvasArmed,
   animTimeline,
   bubbleShapeArmed,
+  canvasPickArmed,
+  eyedropperActive,
   bubbleShapeDraft,
   canvasInteractionBlocked,
   commentPinArmed,
@@ -124,13 +126,16 @@ export function StudioCanvasViewportDocumentLayer({
 }: StudioCanvasViewportDocumentLayerProps) {
                 // 지우개를 든 동안에는 지울 레이어를 미리 따로 합성한다.
                 const groups = eraseScope?.groups ?? pageGroups;
+                const toolState = {
+                  commentPinArmed, eyedropperActive, canvasPickArmed, advancedFillArmed,
+                  autoColorScribbleCanvasArmed, pixelToolArmed, cropArmed, panelSplitArmed,
+                  nodeEditArmed, smudgeArmed, dodgeBurnArmed, wetMixArmed, liquifyArmed,
+                  healCloneArmed, layerMaskPaintArmed, filterMaskPaintArmed, quickMaskArmed,
+                  historyBrushArmed, bubbleShapeArmed, puppetWarpArmed,
+                };
+                const canvasToolArmed = isStudioCanvasToolArmed(toolState);
                 const selectionEnabled = canSelectStudioCanvasElement({
-                  activeSurfaceReviewLocked, canvasInteractionBlocked, commentPinArmed,
-                  tool, advancedFillArmed, autoColorScribbleCanvasArmed, pixelToolArmed,
-                  cropArmed, panelSplitArmed, nodeEditArmed, smudgeArmed, dodgeBurnArmed,
-                  wetMixArmed, liquifyArmed, healCloneArmed, layerMaskPaintArmed,
-                  filterMaskPaintArmed, quickMaskArmed, historyBrushArmed, bubbleShapeArmed,
-                  puppetWarpArmed,
+                  tool, activeSurfaceReviewLocked, canvasInteractionBlocked, ...toolState,
                 });
                 // Paint-time elements may hold ephemeral Blob URLs. Authored elements, history,
                 // autosave, revisions, and the CRDT publisher keep stable work-asset URIs.
@@ -222,7 +227,7 @@ export function StudioCanvasViewportDocumentLayer({
                   groupMovementBlockedIds.has(el.groupId);
                 const selectedUnitMovementBlocked =
                   isGroupDragMember && selectionLockState !== "unlocked";
-                // 픽셀 선택/크롭/패널 컷/노드 편집/문지르기/복구브러시 무장 중엔 요소 드래그를 잠근다 — 캔버스 드래그가 도구 조작으로 간다.
+                // 캔버스를 누르거나 끌어 쓰는 도구를 든 동안엔 요소 드래그를 잠근다 — 캔버스 드래그가 도구 조작으로 간다.
                 const draggable =
                   !isNonInteractiveRender &&
                   !activeSurfaceReviewLocked &&
@@ -230,21 +235,7 @@ export function StudioCanvasViewportDocumentLayer({
                   !locked &&
                   !topLevelGroupMovementBlocked &&
                   !selectedUnitMovementBlocked &&
-                  !advancedFillArmed && !autoColorScribbleCanvasArmed && !pixelToolArmed &&
-                  !cropArmed &&
-                  !panelSplitArmed &&
-                  !nodeEditArmed &&
-                  !smudgeArmed &&
-                  !dodgeBurnArmed &&
-                  !wetMixArmed &&
-                  !liquifyArmed &&
-                  !healCloneArmed &&
-                  !layerMaskPaintArmed &&
-                  !filterMaskPaintArmed &&
-                  !quickMaskArmed &&
-                  !historyBrushArmed &&
-                  !bubbleShapeArmed &&
-                  !puppetWarpArmed;
+                  !canvasToolArmed;
                 // 잠긴 요소(이메레스 밑그림 등)도 선택 모드에선 클릭 선택 허용 — 삭제/잠금해제 가능하게.
                 // 이동·변형은 여전히 막힘(draggable=false·트랜스포머 미부착). 드로잉 모드(tool!=="select")엔 무영향.
                 // 무장 중 클릭 선택 전환도 잠근다 — 제스처 도중 대상 이미지가 바뀌면 선택 좌표계가 깨진다.

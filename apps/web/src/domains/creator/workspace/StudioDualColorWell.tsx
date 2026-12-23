@@ -35,6 +35,7 @@ export function StudioDualColorWell({
   onTransparentToggle,
   brushEraseAvailable = false,
   onRequestCanvasEyedropper,
+  onCanvasSampleStart,
   compact = false,
 }: {
   primary: string;
@@ -49,6 +50,8 @@ export function StudioDualColorWell({
   /** 지금 브러시로 지울 수 있을 때(펜) 투명색으로 칠하기 단추를 보인다. */
   brushEraseAvailable?: boolean;
   onRequestCanvasEyedropper?: () => void;
+  /** 스포이드를 켰을 때. 캔버스를 가리던 창은 여기서 닫아야 첫 누름에 색이 뽑힌다. */
+  onCanvasSampleStart?: () => void;
   compact?: boolean;
 }) {
   const history = useStudioSharedColorHistory(recent);
@@ -143,6 +146,7 @@ export function StudioDualColorWell({
             workspace?.onBeforePopupOpen();
             if (workspace?.onRequestSample) workspace.sampleColor("primary");
             else onRequestCanvasEyedropper?.();
+            onCanvasSampleStart?.();
           }}
           className={cn(
             "grid size-10 shrink-0 place-items-center rounded-lg border border-line text-fg-2 pointer-coarse:size-11",

@@ -27,6 +27,7 @@ import {
 import { stepStudioViewZoom, toggleStudioCanvasWheelMode } from "../studio-view-controls";
 
 import { studioCanvasCursorClassName, studioCanvasViewportCursorClassName } from "./studio-canvas-cursor";
+import { isStudioCanvasToolArmed } from "./studio-canvas-element-selection";
 import { isStudioMarqueeRelease } from "./studio-marquee-press";
 import {
   recordStudioHotPathRender,
@@ -396,6 +397,9 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     || layerMaskPaintArmed
     || filterMaskPaintArmed
     || quickMaskArmed;
+  // 손잡이가 남아 있으면 작은 그림은 손잡이에 다 덮이고, 가장자리에서 시작한 자르기나 영역 선택이
+  // 크기 조절로 바뀐다. 그래서 도구를 든 동안에는 선택 손잡이를 내린다.
+  const canvasToolArmed = isStudioCanvasToolArmed(props);
   const canvasCursorInput = {
     tool,
     drawMode,
@@ -617,24 +621,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     if (
       canvasInteractionBlocked ||
       tool !== "select" ||
-      commentPinArmed ||
-      eyedropperActive ||
-      advancedFillArmed ||
-      pixelToolArmed ||
-      cropArmed ||
-      smudgeArmed ||
-      dodgeBurnArmed ||
-      wetMixArmed ||
-      liquifyArmed ||
-      panelSplitArmed ||
-      nodeEditArmed ||
-      healCloneArmed ||
-      layerMaskPaintArmed ||
-      filterMaskPaintArmed ||
-      quickMaskArmed ||
-      historyBrushArmed ||
-      bubbleShapeArmed ||
-      puppetWarpArmed
+      canvasToolArmed
     ) {
       return;
     }
@@ -660,24 +647,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
       isStudioMarqueeRelease(event) ||
       canvasInteractionBlocked ||
       tool !== "select" ||
-      commentPinArmed ||
-      eyedropperActive ||
-      advancedFillArmed ||
-      pixelToolArmed ||
-      cropArmed ||
-      smudgeArmed ||
-      dodgeBurnArmed ||
-      wetMixArmed ||
-      liquifyArmed ||
-      panelSplitArmed ||
-      nodeEditArmed ||
-      healCloneArmed ||
-      layerMaskPaintArmed ||
-      filterMaskPaintArmed ||
-      quickMaskArmed ||
-      historyBrushArmed ||
-      bubbleShapeArmed ||
-      puppetWarpArmed
+      canvasToolArmed
     ) {
       return;
     }
@@ -716,6 +686,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     cancelSingleObjectDragLayer,
     canvasCursorClassName,
     canvasSelectionEls,
+    canvasToolArmed,
     clearDialogueRuby,
     completeSelectionGroup,
     convertDialogueTextToBubble,
@@ -735,7 +706,6 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     narrowCanvasSelectionOnRelease,
     patchEl,
     patchElementAfterDragRestore,
-    precisionBrushArmed,
     selectionLockState,
     selectionMutationDisabledReason,
     selectionRotatable,
