@@ -11,6 +11,7 @@ export interface VirtualSpaceAmbientLoungeStripProps {
   readonly onChangeAtmosphere: (next: SpaceAtmosphere) => void;
   readonly onOpenAudioSettings?: () => void;
   readonly compact?: boolean;
+  readonly hideAtmosphereControls?: boolean;
 }
 
 const EMPTY_VTT_URI = "data:text/vtt;charset=utf-8,WEBVTT";
@@ -35,7 +36,7 @@ const ATMOSPHERE_OPTIONS: readonly {
   readonly ko: string;
   readonly en: string;
 }[] = [
-  { id: "balanced", ko: "균형", en: "Balanced" },
+  { id: "balanced", ko: "일상", en: "Balanced" },
   { id: "focus", ko: "집중", en: "Focus" },
   { id: "lively", ko: "활기", en: "Lively" },
 ];
@@ -50,6 +51,7 @@ export function VirtualSpaceAmbientLoungeStrip({
   onChangeAtmosphere,
   onOpenAudioSettings,
   compact = false,
+  hideAtmosphereControls = false,
 }: VirtualSpaceAmbientLoungeStripProps): ReactElement {
   const bt = useBilingual("VirtualSpaceAmbientLoungeStrip");
   const [activeRadioId, setActiveRadioId] = useState<string | null>(null);
@@ -115,43 +117,45 @@ export function VirtualSpaceAmbientLoungeStrip({
         </span>
       </div>
 
-      <div
-        role="group"
-        aria-label={bt("작업실 분위기 전환", "Room atmosphere preset")}
-        className="flex flex-wrap items-center gap-1.5"
-      >
-        {ATMOSPHERE_OPTIONS.map((option) => {
-          const selected = atmosphere === option.id;
-          return (
-            <button
-              key={option.id}
-              type="button"
-              data-testid={`space-lounge-atmosphere-${option.id}`}
-              aria-pressed={selected}
-              onClick={() => onChangeAtmosphere(option.id)}
-              className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-3 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                selected
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-line bg-panel text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"
-              }`}
-            >
-              {bt(option.ko, option.en)}
-            </button>
-          );
-        })}
+      {!hideAtmosphereControls ? (
+        <div
+          role="group"
+          aria-label={bt("작업실 분위기 전환", "Room atmosphere preset")}
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          {ATMOSPHERE_OPTIONS.map((option) => {
+            const selected = atmosphere === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                data-testid={`space-lounge-atmosphere-${option.id}`}
+                aria-pressed={selected}
+                onClick={() => onChangeAtmosphere(option.id)}
+                className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-3 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  selected
+                    ? "border-accent bg-accent-soft text-accent"
+                    : "border-line bg-panel text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg"
+                }`}
+              >
+                {bt(option.ko, option.en)}
+              </button>
+            );
+          })}
 
-        {onOpenAudioSettings ? (
-          <button
-            type="button"
-            data-testid="space-lounge-open-settings"
-            onClick={onOpenAudioSettings}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <SlidersHorizontal size={13} aria-hidden="true" />
-            <span>{bt("전체 오디오 설정", "Audio Settings")}</span>
-          </button>
-        ) : null}
-      </div>
+          {onOpenAudioSettings ? (
+            <button
+              type="button"
+              data-testid="space-lounge-open-settings"
+              onClick={onOpenAudioSettings}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors motion-reduce:transition-none hover:border-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <SlidersHorizontal size={13} aria-hidden="true" />
+              <span>{bt("전체 오디오 설정", "Audio Settings")}</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div
         role="group"

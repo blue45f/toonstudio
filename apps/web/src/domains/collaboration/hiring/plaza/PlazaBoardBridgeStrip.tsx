@@ -90,11 +90,11 @@ export function PlazaBoardBridgeStrip({ posts, status, onRetry }: PlazaBoardBrid
       ) : posts.length === 0 ? (
         <p className="text-xs text-fg-3">{pc("board.stripEmpty")}</p>
       ) : (
-        <ul className="grid border-t border-line sm:grid-cols-2 sm:gap-x-4 lg:grid-cols-3">
+        <ul className="grid gap-2 pt-1 sm:grid-cols-2 lg:grid-cols-3">
           {posts.map((item) => (
             <li
               key={item.id}
-              className="flex items-center justify-between gap-2 border-b border-line py-2"
+              className="flex items-center justify-between gap-2.5 rounded-lg border border-line border-l-[3px] border-l-accent bg-canvas px-3 py-2"
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-fg" data-user-content="true">

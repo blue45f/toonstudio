@@ -46,6 +46,7 @@ describe("PlazaPostsTab", () => {
   it("목록 머리에 서버 순서 안내, 내 모집 거르기 아래 기기 한정 안내", () => {
     renderTab();
     expect(screen.getByText("서버에 올라온 순서예요")).toBeTruthy();
+    expect(document.querySelectorAll("[data-plaza-post-room-thumb]").length).toBe(2);
     fireEvent.click(screen.getByRole("radio", { name: "내 모집" }));
     expect(screen.getByText(/이 기기에서 올린 모집만 보여요/)).toBeTruthy();
     expect(screen.queryByText("남의 모집")).toBeNull();

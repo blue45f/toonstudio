@@ -34,8 +34,8 @@ import { OFFICE2D_CATEGORY, Office2dPhysicsWorld } from "./office2d-physics";
 import {
   buildOffice2dRuntimeMetrics,
   emitOffice2dDestinationTapParticles,
-  findNearestKickableOffice2dPropId,
   isOffice2dDoubleTapSprint,
+  resolveOffice2dLocomotionRates,
   resolveOffice2dRuntimeHoverTarget,
   resolveOffice2dSpatialMenuTargetAtWorld,
   stepOffice2dAmbientParticles,
@@ -71,8 +71,6 @@ export type { Office2dRuntimeCallbacks, Office2dRuntimeOptions, Office2dStagePro
 
 const SELF_BODY = "actor:self";
 const SELF_RADIUS = 12;
-const ACCELERATION = 1900;
-const DECELERATION = 2600;
 const METRICS_INTERVAL_MS = 1000;
 
 function length(x: number, y: number): number {
@@ -216,7 +214,7 @@ export class Office2dRuntime {
   }
 
   private kickNearbyProp(): boolean {
-    return kickOffice2dNearbyProp(this.self, this.physics, this.scene, this.particles, this.options.getReducedMotion());
+    return kickOffice2dNearbyProp(this.self, this.physics, this.scene, this.particles, this.options.getReducedMotion(), this.options.getSoundMuted?.() === true);
   }
 
   keyUp(code: string): void {
@@ -484,8 +482,11 @@ export class Office2dRuntime {
     }
     if (this.path.length === 0 && this.pathSprintActive) this.pathSprintActive = false;
     if (directional && bridge.getFollowingPeer()) callbacks.onCancelFollow();
+    const surface = this.currentFootstepSurface();
+    const stageProps = this.options.getStageProps?.();
+    const loco = resolveOffice2dLocomotionRates(this.walkSpeed, stageProps?.spaceTheme, surface);
     const sprint = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight") || (!directional && this.pathSprintActive);
-    const speed = this.walkSpeed * (sprint ? this.sprintMultiplier : 1);
+    const speed = loco.walkSpeed * (sprint ? this.sprintMultiplier : 1);
     let desiredX = 0;
     let desiredY = 0;
     if (directional) {
@@ -518,7 +519,7 @@ export class Office2dRuntime {
         : { vx: desiredX, vy: desiredY };
       const dvx = slid.vx - body.vx, dvy = slid.vy - body.vy;
       const change = length(dvx, dvy);
-      const rate = (length(slid.vx, slid.vy) > 1 ? ACCELERATION : DECELERATION) * dt;
+      const rate = (length(slid.vx, slid.vy) > 1 ? loco.acceleration : loco.deceleration) * dt;
       const scale = change > rate ? rate / change : 1;
       this.physics.setVelocity(SELF_BODY, body.vx + dvx * scale, body.vy + dvy * scale);
       this.physics.setCollisionMask(SELF_BODY, bridge.isGhostMode() ? OFFICE2D_CATEGORY.world : OFFICE2D_CATEGORY.world | OFFICE2D_CATEGORY.prop | OFFICE2D_CATEGORY.actor);
@@ -536,7 +537,8 @@ export class Office2dRuntime {
       const other = this.physics.getBody(impact.a === SELF_BODY ? impact.b : impact.a);
       const point = other ?? this.physics.getBody(impact.a);
       if (point && impact.impactSpeed > 75) {
-        this.particles.emit(impact.impactSpeed > 230 ? "spark" : "dust", impact.contactX ?? point.x, impact.contactY ?? point.y,
+        const isPropImpact = other?.category === OFFICE2D_CATEGORY.prop;
+        this.particles.emit(!isPropImpact && impact.impactSpeed > 230 ? "spark" : "dust", impact.contactX ?? point.x, impact.contactY ?? point.y,
           Math.min(10, impact.impactSpeed / 36), Math.min(2, impact.impactSpeed / 190));
       }
       if (involvesSelf && other?.kind === "dynamic" && body) {
@@ -551,7 +553,6 @@ export class Office2dRuntime {
       advanceOffice2dActor(this.self, body.x, body.y, dt, { x: shown.x - this.presentedSelf.x, y: shown.y - this.presentedSelf.y });
       this.presentedSelf = shown;
     }
-    const surface = this.currentFootstepSurface();
     const muted = this.options.getSoundMuted?.() === true;
     const reduced = this.options.getReducedMotion();
     this.footstepFx.stepJump(this.self, dt, this.particles, surface, reduced, muted);
@@ -574,7 +575,6 @@ export class Office2dRuntime {
     this.self.mood = workStatus === "short-break" ? "coffee" : workStatus === "inking" || workStatus === "coloring-bg" ? "focus" : this.self.moving ? "sparkle" : "smile";
     this.self.status = studioUserStatusLabel(snapshot.self.userStatus, snapshot.self.activity, this.options.getLanguage(), workStatus);
 
-    const stageProps = this.options.getStageProps?.();
     this.extensions.syncWaveActors(stageProps?.waveActorIds, this.self, this.peers, nowMs, (actor, kind, at) => this.showEmote(actor, kind, at));
     this.extensions.stepGuideTour(this.self, this.options.manifest, stageProps?.guideTourRequest, callbacks.onGuideTourChange, directional, nowMs, (pt) => this.approach(pt, null));
     this.extensions.stepTileEffects(this.self, stageProps?.tileEffects, this.particles, callbacks.onTileEffectTrigger);
@@ -630,7 +630,7 @@ export class Office2dRuntime {
       this.ambientTimer += dt;
       if (this.ambientTimer >= 0.22) {
         this.ambientTimer = 0;
-        const weather = this.options.getStageProps?.()?.environmentPreference?.weather;
+        const weather = stageProps?.environmentPreference?.weather;
         stepOffice2dAmbientParticles({ scene: this.scene, camera: this.camera, particles: this.particles, self: this.self, daylight: this.daylight(), weather });
       }
     }
@@ -737,7 +737,6 @@ export class Office2dRuntime {
       };
     });
     const stageProps = this.options.getStageProps?.();
-    const nearbyPropId = findNearestKickableOffice2dPropId(this.self, this.physics, this.scene);
     this.renderer.render(ctx, {
       camera: this.camera, pixelRatio, time: this.elapsed, now: this.now(),
       actors: [{ ...this.self, ...this.presentedSelf }, ...this.npcs.map(({ actor }) => actor), ...this.peers.values(), ...this.coworkers.visibleActors()],
@@ -749,7 +748,7 @@ export class Office2dRuntime {
       activeObjectStates: this.extensions.activeObjectStates, extensions: this.extensions,
       hoveredTarget: this.hoveredTarget,
       pathSprintActive: this.pathSprintActive,
-      nearbyPropId,
+      nearbyPropId: null,
       viewVeil: this.teleportVeil.opacity(this.now(), this.options.getReducedMotion()),
     });
   }

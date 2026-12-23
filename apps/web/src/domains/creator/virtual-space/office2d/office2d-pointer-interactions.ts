@@ -1,7 +1,10 @@
 import type { StudioVirtualSpaceWalkResult } from "../studio-virtual-space-engine-bridge";
+import type { StudioExtendedFootstepSurface, StudioFootstepSurface } from "../studio-virtual-space-footsteps";
 import type { StudioVirtualSpacePoint } from "../studio-virtual-space-model";
 import { studioNpcLabel } from "../studio-virtual-space-npc-director";
 import type { StudioVirtualRuntimeMetrics } from "../studio-virtual-space-observability";
+import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
+import { resolveStudioThemeSurfacePhysics } from "../studio-virtual-space-theme-physics";
 import {
   studioWorldRoomAt,
   type StudioVirtualSpaceWorldManifest,
@@ -23,6 +26,31 @@ import {
 import type { Office2dSpatialMenuTarget } from "./office2d-spatial-context-menu-model";
 
 const KICKABLE_PROP_RADIUS_PX = 64;
+const BASE_ACCELERATION = 1900;
+const BASE_DECELERATION = 2600;
+
+export function resolveOffice2dLocomotionRates(
+  baseWalkSpeed: number,
+  spaceTheme: StudioSpaceThemeKey | null | undefined,
+  surface: StudioExtendedFootstepSurface,
+): { readonly walkSpeed: number; readonly acceleration: number; readonly deceleration: number } {
+  const baseSurface: StudioFootstepSurface =
+    surface === "carpet" || surface === "wood" || surface === "tile" ? surface : "tile";
+  const physics = resolveStudioThemeSurfacePhysics(spaceTheme, baseSurface);
+  return {
+    walkSpeed: Math.round(baseWalkSpeed * physics.maxSpeedScale),
+    acceleration: Math.round(BASE_ACCELERATION * physics.accelerationScale),
+    deceleration: Math.round(BASE_DECELERATION * physics.brakingScale),
+  };
+}
+
+export function resolveOffice2dPhysicsPropLabel(
+  sprite: string | null | undefined,
+): { readonly labelKo: string; readonly labelEn: string } {
+  if (sprite === "beanbag") return { labelKo: "라운지 빈백", labelEn: "Lounge beanbag" };
+  if (sprite === "supply-cart") return { labelKo: "화구 이동 카트", labelEn: "Art supply cart" };
+  return { labelKo: "스튜디오 소품", labelEn: "Studio prop" };
+}
 
 /**
  * 내 캐릭터가 지금 즉시 Space로 톡 칠 수 있는 가장 가까운 물리 소품 ID를 반환한다.
@@ -102,6 +130,7 @@ export function resolveOffice2dRuntimeHoverTarget(params: {
     const py = body?.y ?? prop.y;
     const radius = prop.shape.type === "circle" ? prop.shape.radius : Math.max(prop.shape.halfWidth, prop.shape.halfHeight);
     if (Math.hypot(world.x - px, world.y - py) <= radius + 10) {
+      const propLabel = resolveOffice2dPhysicsPropLabel(prop.sprite);
       return {
         kind: "prop",
         id: prop.id,
@@ -110,10 +139,10 @@ export function resolveOffice2dRuntimeHoverTarget(params: {
         radiusX: radius + 7,
         radiusY: Math.max(6, radius * 0.48),
         liftY: radius + 24,
-        labelKo: "스튜디오 소품",
-        labelEn: "Studio prop",
-        actionKo: "가까이서 Space로 톡 치기",
-        actionEn: "Press Space nearby",
+        labelKo: propLabel.labelKo,
+        labelEn: propLabel.labelEn,
+        actionKo: "스치면 부드럽게 비켜요",
+        actionEn: "Yields gently as you pass",
       };
     }
   }
