@@ -189,6 +189,19 @@ describe("compositeAdjustmentPixels — 비파괴·불투명도·블렌드", () 
     expect(resolveAdjustmentCompositeBlendMode("pass-through")).toBe("normal");
   });
 
+  it("캔버스에 없는 합성 모드도 조정 결과와 원본을 그 식대로 섞는다", () => {
+    const blended = (blendMode: string) => pixelAt(compositeAdjustmentPixels(
+      makeImg([[200, 90, 20, 255]]), adjustmentEl("a", "invert", {}, { blendMode, opacity: 0.2 })).imageData);
+    // 반전 결과는 (55, 165, 235). 식의 결과를 0.2만큼 섞는다.
+    expect(blended("subtract")).toEqual([189, 72, 16, 255]);
+    expect(blended("linear-dodge")).toEqual([211, 123, 67, 255]);
+    // 원본의 광도 115.3이 반전 결과의 139.7보다 어둡다.
+    expect(blended("darker-color")).toEqual([200, 90, 20, 255]);
+    expect(blended("lighter-color")).toEqual([171, 105, 63, 255]);
+    // 병합할 때만 쓰는 마커는 보통으로 둔다.
+    expect(resolveAdjustmentCompositeBlendMode("marker")).toBe("normal");
+  });
+
   it("비활성(hidden) 조정은 applied=false이고 픽셀은 원본 복제다", () => {
     const source = makeImg([[10, 20, 30, 255]]);
     const { imageData, applied } = compositeAdjustmentPixels(

@@ -671,6 +671,15 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
     expect(report.compatibilityItems.filter((item) => item.feature === "layer:audio").map((item) => [item.outcome, item.impact])).toEqual([["unsupported", "minor"]]);
   });
 
+  it("Studio가 그대로 그리는 합성 모드는 근사로 알리지 않는다", () => {
+    const modes = ["linear-burn", "vivid-light", "linear-light", "pin-light", "hard-mix", "darker-color", "lighter-color", "subtract", "divide", "dissolve"];
+    const report = scanFormatCompatibilityPreflight({
+      sourceFileName: "modes.psd", sourceFormat: "psd", sourceBytesLength: 1, canvasWidth: 10, canvasHeight: 10, bitDepth: 8, colorMode: "rgb",
+      layers: modes.map((blendMode) => ({ id: blendMode, name: blendMode, kind: "raster", blendMode, visible: true, opacity: 1, parentId: null, clipping: false })),
+    });
+    expect(report.rasterizedFallbackLayers.map(({ layerId }) => layerId)).toEqual(["dissolve"]);
+  });
+
   it("대량의 반복 하이픈 적대적 엔티티 ID 입력도 ReDoS 없이 50ms 이내 선형 시간에 정확히 정규화한다 (CodeQL #248)", () => {
     const onlyDashes = "-".repeat(100_000);
     const trailingBang = `a${"-".repeat(100_000)}!`;

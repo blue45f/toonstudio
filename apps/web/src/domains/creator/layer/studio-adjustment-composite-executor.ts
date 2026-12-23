@@ -45,6 +45,7 @@ import { applyChannelMixer, type ChannelMixer, type MixerChannel } from "../work
 import { applyColorBalance, type ColorBalance } from "../studio-color-balance";
 import { applyCurveChannels, DEFAULT_CURVE, type CurvePoint } from "../workspace/curves";
 import type { StudioImageDataLike } from "../filter/filters";
+import { blendExtendedRgb, isStudioExtendedLayerBlendModeId, type StudioExtendedLayerBlendModeId } from "../studio-extended-blend";
 import { applyGradientMap, type GradientMap, type GradientStop } from "../workspace/gradient-map";
 import { applyLevelsChannels, type LevelsParams } from "../workspace/levels";
 import { hslToRgb, rgbToHsl } from "../workspace/selective-hsl";
@@ -299,10 +300,12 @@ export function applyAdjustmentKindPixels(
 
 // ── 블렌드·불투명도 합성 (런타임 패스 합성과 같은 규칙) ───────────────────────
 
-export type AdjustmentCompositeBlendMode =
+type CanvasBlendMode =
   | "normal" | "multiply" | "screen" | "overlay" | "soft-light" | "hard-light"
   | "darken" | "lighten" | "color-dodge" | "color-burn" | "difference"
   | "exclusion" | "hue" | "saturation" | "color" | "luminosity";
+
+export type AdjustmentCompositeBlendMode = CanvasBlendMode | StudioExtendedLayerBlendModeId;
 
 const BLEND_MODES: ReadonlySet<string> = new Set([
   "multiply", "screen", "overlay", "soft-light", "hard-light", "darken",
@@ -315,6 +318,7 @@ export function resolveAdjustmentCompositeBlendMode(
   raw: string | undefined,
 ): AdjustmentCompositeBlendMode {
   if (!raw || raw === "source-over" || raw === "normal") return "normal";
+  if (isStudioExtendedLayerBlendModeId(raw)) return raw;
   return BLEND_MODES.has(raw) ? (raw as AdjustmentCompositeBlendMode) : "normal";
 }
 
@@ -377,7 +381,7 @@ function setSaturation(
 }
 
 function blendChannel(
-  mode: Exclude<AdjustmentCompositeBlendMode, "color" | "luminosity" | "hue" | "saturation">,
+  mode: Exclude<CanvasBlendMode, "color" | "luminosity" | "hue" | "saturation">,
   base: number,
   blend: number,
 ): number {
@@ -428,6 +432,7 @@ export function blendAdjustmentRgb(
   base: readonly [number, number, number],
   blend: readonly [number, number, number],
 ): [number, number, number] {
+  if (isStudioExtendedLayerBlendModeId(mode)) return blendExtendedRgb(mode, base, blend);
   if (mode === "hue") {
     return setLuminance(
       setSaturation(blend, saturationOf(base[0], base[1], base[2])),

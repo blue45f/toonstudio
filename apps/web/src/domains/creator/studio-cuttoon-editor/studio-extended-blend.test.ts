@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   blendExtended,
+  blendExtendedRgb,
   EXTENDED_BLEND_MODE_DEFAULT,
   EXTENDED_BLEND_MODES,
   EXTENDED_BLEND_OPACITY_RANGE,
   extendedBlendModeLabel,
   isStudioExtendedBlendModeId,
+  isStudioExtendedLayerBlendModeId,
   type StudioExtendedBlendModeId,
 } from "../studio-extended-blend";
 
@@ -54,6 +56,9 @@ describe("EXTENDED_BLEND_MODES 카탈로그", () => {
     expect(extendedBlendModeLabel("divide")).toBe("나누기");
     expect(extendedBlendModeLabel("unknown-mode")).toBe("unknown-mode");
     expect(isStudioExtendedBlendModeId(EXTENDED_BLEND_MODE_DEFAULT)).toBe(true);
+    // 마커는 병합할 때만 쓴다.
+    expect(EXTENDED_BLEND_MODES.map(({ id }) => id).filter((id) => !isStudioExtendedLayerBlendModeId(id))).toEqual(["marker"]);
+    expect(isStudioExtendedLayerBlendModeId("multiply")).toBe(false);
     expect(EXTENDED_BLEND_OPACITY_RANGE.max).toBe(1);
   });
 });
@@ -129,6 +134,17 @@ describe("blendExtended — 포토샵 레퍼런스 공식(불투명, opacity 1)"
     expect(blendOpaque("divide", [0, 0, 0], [30, 30, 30])).toEqual([0, 0, 0]);
     expect(blendOpaque("divide", [128, 128, 128], [64, 64, 64])).toEqual([255, 255, 255]);
     expect(blendOpaque("divide", [77, 77, 77], [77, 77, 77])).toEqual([255, 255, 255]);
+  });
+});
+
+describe("blendExtendedRgb", () => {
+  it("불투명한 두 색을 병합한 색과 같다", () => {
+    const colors: readonly (readonly [number, number, number])[] = [[0, 0, 0], [12, 200, 90], [128, 127, 129], [255, 40, 0], [255, 255, 255]];
+    for (const { id } of EXTENDED_BLEND_MODES) {
+      for (const base of colors) {
+        for (const top of colors) expect(blendExtendedRgb(id, base, top).map(Math.round)).toEqual(blendOpaque(id, [...base], [...top]));
+      }
+    }
   });
 });
 

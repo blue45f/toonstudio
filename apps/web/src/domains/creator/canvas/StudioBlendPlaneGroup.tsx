@@ -8,11 +8,12 @@
 import { useRef, type ReactNode } from "react";
 import { Group, Shape } from "react-konva/lib/ReactKonvaCore";
 
-import { paintStudioBlendPlanes, type StudioBlendPlaneMode } from "./studio-blend-planes";
+import { paintStudioBlendPlanes } from "./studio-blend-planes";
 
+import type { StudioExtendedLayerBlendModeId } from "../studio-extended-blend";
 import type { Canvas } from "konva/lib/Canvas";
 
-export function StudioBlendPlaneGroup({ mode, children }: { readonly mode: StudioBlendPlaneMode; readonly children: ReactNode }) {
+export function StudioBlendPlaneGroup({ mode, children }: { readonly mode: StudioExtendedLayerBlendModeId; readonly children: ReactNode }) {
   const backdrop = useRef<Canvas | null>(null);
   return (
     <Group>

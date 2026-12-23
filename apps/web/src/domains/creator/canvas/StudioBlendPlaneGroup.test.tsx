@@ -2,11 +2,11 @@ import { Rect, Shape } from "react-konva/lib/ReactKonvaCore";
 import { describe, expect, it } from "vitest";
 
 import { createStudioKonvaPixels, type StudioPixel } from "../__fixtures__/studio-konva-pixels.test-support";
-import { EXTENDED_BLEND_MODES, blendExtended } from "../studio-extended-blend";
-import { isStudioBlendPlaneMode, type StudioBlendPlaneMode } from "./studio-blend-planes";
+import { EXTENDED_BLEND_MODES, blendExtended, isStudioExtendedLayerBlendModeId, type StudioExtendedLayerBlendModeId } from "../studio-extended-blend";
+import { isStudioBlendPlaneMode } from "./studio-blend-planes";
 import { StudioBlendPlaneGroup } from "./StudioBlendPlaneGroup";
 
-const MODES = EXTENDED_BLEND_MODES.map(({ id }) => id).filter((id): id is StudioBlendPlaneMode => isStudioBlendPlaneMode(id));
+const MODES = EXTENDED_BLEND_MODES.map(({ id }) => id).filter(isStudioExtendedLayerBlendModeId);
 
 /** `size`×`size` 화소의 색. */
 type Picture = readonly StudioPixel[];
@@ -24,7 +24,7 @@ function Cells({ size, colors }: { readonly size: number; readonly colors: Pictu
 }
 
 /** 화면에 그린 색과 병합 엔진(`blendExtended`)이 섞은 색의 화소별 차이. 색은 알파를 곱해 견주고, 가장 크게 다른 채널을 적는다. */
-function differences(size: number, mode: StudioBlendPlaneMode, under: Picture, over: Picture): readonly number[] {
+function differences(size: number, mode: StudioExtendedLayerBlendModeId, under: Picture, over: Picture): readonly number[] {
   const pixels = createStudioKonvaPixels(size, size);
   pixels.render(<><Cells size={size} colors={under} /><StudioBlendPlaneGroup mode={mode}><Cells size={size} colors={over} /></StudioBlendPlaneGroup></>);
   pixels.layer.draw();
@@ -47,6 +47,7 @@ function randomBytes(seed: number): () => number {
 describe("StudioBlendPlaneGroup", () => {
   it("캔버스에 없는 합성 모드를 모두 그린다. 마커는 병합할 때만 쓴다", () => {
     expect(MODES).toEqual(["linear-dodge", "linear-burn", "vivid-light", "linear-light", "pin-light", "hard-mix", "darker-color", "lighter-color", "subtract", "divide"]);
+    expect(MODES.filter(isStudioBlendPlaneMode)).toEqual(MODES);
     expect(["marker", "source-over", "multiply", "lighter", "toString"].filter(isStudioBlendPlaneMode)).toEqual([]);
   });
 

@@ -48,6 +48,9 @@ export type StudioExtendedBlendModeId =
   | "divide"
   | "marker";
 
+/** 병합하지 않고 레이어에 걸어 둘 수 있는 모드. 마커는 두 레이어의 알파를 함께 봐야 해서 병합할 때만 쓴다. */
+export type StudioExtendedLayerBlendModeId = Exclude<StudioExtendedBlendModeId, "marker">;
+
 /** 모드 선택 칩 목록 — 패널에서 id/라벨/설명으로 사용(HEAL_CLONE_MODES 와 동일 관례). */
 export const EXTENDED_BLEND_MODES: {
   id: StudioExtendedBlendModeId;
@@ -123,6 +126,10 @@ export function isStudioExtendedBlendModeId(
   return EXTENDED_BLEND_MODES.some((mode) => mode.id === value);
 }
 
+export function isStudioExtendedLayerBlendModeId(value: string): value is StudioExtendedLayerBlendModeId {
+  return value !== "marker" && isStudioExtendedBlendModeId(value);
+}
+
 /** 히스토리 라벨·상태 문구용 한글 라벨 조회(모르는 id 는 그대로 반환). */
 export function extendedBlendModeLabel(id: string): string {
   return EXTENDED_BLEND_MODES.find((mode) => mode.id === id)?.label ?? id;
@@ -181,6 +188,30 @@ function lumByte(r: number, g: number, b: number): number {
   return Math.round((0.3 * r + 0.59 * g + 0.11 * b) * 255);
 }
 
+/** 어두운·밝은 색상에서 위 레이어의 색을 고르는지. `lumBase`와 `lumTop`은 `lumByte`의 값이다. */
+function isTopColorPicked(mode: "darker-color" | "lighter-color", lumBase: number, lumTop: number): boolean {
+  return mode === "darker-color" ? lumTop <= lumBase : lumTop >= lumBase;
+}
+
+/** 불투명한 두 색(0~255)을 섞은 색. */
+export function blendExtendedRgb(
+  mode: StudioExtendedBlendModeId,
+  base: readonly [number, number, number],
+  top: readonly [number, number, number]
+): [number, number, number] {
+  const [cbR, cbG, cbB] = [base[0] / 255, base[1] / 255, base[2] / 255];
+  const [csR, csG, csB] = [top[0] / 255, top[1] / 255, top[2] / 255];
+  if (mode === "darker-color" || mode === "lighter-color") {
+    const [red, green, blue] = isTopColorPicked(mode, lumByte(cbR, cbG, cbB), lumByte(csR, csG, csB)) ? top : base;
+    return [red, green, blue];
+  }
+  return [
+    blendChannelUnit(mode, cbR, csR) * 255,
+    blendChannelUnit(mode, cbG, csG) * 255,
+    blendChannelUnit(mode, cbB, csB) * 255,
+  ];
+}
+
 function assertBufferShape(image: StudioImageDataLike, label: string): void {
   const expected = image.width * image.height * 4;
   if (
@@ -218,8 +249,6 @@ export function blendExtended(
   }
 
   const layerOpacity = Number.isFinite(opacity) ? clampUnit(opacity) : 1;
-  const separableMode =
-    mode === "darker-color" || mode === "lighter-color" ? null : mode;
   const out = new Uint8ClampedArray(base.data.length);
   const baseData = base.data;
   const topData = top.data;
@@ -256,18 +285,15 @@ export function blendExtended(
     let blendR: number;
     let blendG: number;
     let blendB: number;
-    if (separableMode) {
-      blendR = blendChannelUnit(separableMode, cbR, csR);
-      blendG = blendChannelUnit(separableMode, cbG, csG);
-      blendB = blendChannelUnit(separableMode, cbB, csB);
-    } else {
-      const lumTop = lumByte(csR, csG, csB);
-      const lumBase = lumByte(cbR, cbG, cbB);
-      const pickTop =
-        mode === "darker-color" ? lumTop <= lumBase : lumTop >= lumBase;
+    if (mode === "darker-color" || mode === "lighter-color") {
+      const pickTop = isTopColorPicked(mode, lumByte(cbR, cbG, cbB), lumByte(csR, csG, csB));
       blendR = pickTop ? csR : cbR;
       blendG = pickTop ? csG : cbG;
       blendB = pickTop ? csB : cbB;
+    } else {
+      blendR = blendChannelUnit(mode, cbR, csR);
+      blendG = blendChannelUnit(mode, cbG, csG);
+      blendB = blendChannelUnit(mode, cbB, csB);
     }
 
     const alphaOut = alphaTop + alphaBase * (1 - alphaTop);

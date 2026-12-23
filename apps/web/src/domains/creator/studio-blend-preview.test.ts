@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { isStudioBlendPlaneMode } from "./canvas/studio-blend-planes";
 import {
   STUDIO_LAYER_BLEND_MODE_OPTIONS,
   applyStudioBlendPreview,
   studioLayerBlendModeLabel,
   type StudioBlendPreview,
 } from "./studio-blend-preview";
+import { EXTENDED_BLEND_MODES } from "./studio-extended-blend";
 
 import type { El } from "./studio-element-model";
 
@@ -14,7 +16,7 @@ function element(id: string, blendMode?: string): El {
 }
 
 describe("STUDIO_LAYER_BLEND_MODE_OPTIONS", () => {
-  it("기존 인스펙터 select와 같은 17개 모드를 같은 순서로 담는다", () => {
+  it("기존 인스펙터 select의 17개 모드를 같은 순서로 담고, 화면이 직접 섞는 10개를 뒤에 잇는다", () => {
     expect(STUDIO_LAYER_BLEND_MODE_OPTIONS.map((option) => option.id)).toEqual([
       "source-over",
       "multiply",
@@ -33,6 +35,16 @@ describe("STUDIO_LAYER_BLEND_MODE_OPTIONS", () => {
       "saturation",
       "color",
       "luminosity",
+      "linear-dodge",
+      "linear-burn",
+      "vivid-light",
+      "linear-light",
+      "pin-light",
+      "hard-mix",
+      "darker-color",
+      "lighter-color",
+      "subtract",
+      "divide",
     ]);
     const ids = STUDIO_LAYER_BLEND_MODE_OPTIONS.map((option) => option.id);
     expect(new Set(ids).size).toBe(ids.length);
@@ -47,6 +59,13 @@ describe("STUDIO_LAYER_BLEND_MODE_OPTIONS", () => {
     expect(studioLayerBlendModeLabel("lighter")).toBe("더하기(발광) (Add (Glow))");
     expect(studioLayerBlendModeLabel("luminosity")).toBe("광도 (Luminosity)");
     expect(studioLayerBlendModeLabel("unknown-mode")).toBe("unknown-mode");
+  });
+
+  it("확장 블렌드 병합 패널과 같은 모드는 이름과 설명도 같다. 병합 패널에만 있는 것은 마커다", () => {
+    const listed = STUDIO_LAYER_BLEND_MODE_OPTIONS.filter(({ id }) => isStudioBlendPlaneMode(id));
+    expect(listed.map(({ id, label, tip }) => ({ id, label: label.split(" (")[0], tip })))
+      .toEqual(EXTENDED_BLEND_MODES.filter(({ id }) => id !== "marker"));
+    expect(listed).toHaveLength(EXTENDED_BLEND_MODES.length - 1);
   });
 });
 

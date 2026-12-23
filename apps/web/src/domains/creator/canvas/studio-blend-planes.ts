@@ -9,11 +9,9 @@
  */
 import { flattenStudioPlane, layStudioPlane, studioPlaneAreaOf } from "./studio-canvas-planes";
 
-import type { StudioExtendedBlendModeId } from "../studio-extended-blend";
+import type { StudioExtendedLayerBlendModeId } from "../studio-extended-blend";
 import type { Canvas, SceneCanvas } from "konva/lib/Canvas";
 import type { Context } from "konva/lib/Context";
-
-export type StudioBlendPlaneMode = Exclude<StudioExtendedBlendModeId, "marker">;
 
 /** 색을 섞는 장. 모두 같은 크기이고, `spare` 말고는 불투명하다. */
 interface BlendPlanes {
@@ -82,7 +80,7 @@ const pickByLuminance = (planes: BlendPlanes, lighter: boolean): void => {
   lay(under, "lighten", over);
 };
 
-const BLEND: Readonly<Record<StudioBlendPlaneMode, (planes: BlendPlanes) => void>> = {
+const BLEND: Readonly<Record<StudioExtendedLayerBlendModeId, (planes: BlendPlanes) => void>> = {
   // min(1, B + C)
   "linear-dodge": ({ under, over, lay }) => lay(under, "lighter", over),
   // max(0, B + C − 1) = B − (1 − C)
@@ -131,12 +129,12 @@ const BLEND: Readonly<Record<StudioBlendPlaneMode, (planes: BlendPlanes) => void
 };
 
 /** 캔버스에 없어서 이 방법으로 그려야 하는 합성 모드인지. */
-export function isStudioBlendPlaneMode(mode: string): mode is StudioBlendPlaneMode {
+export function isStudioBlendPlaneMode(mode: string): mode is StudioExtendedLayerBlendModeId {
   return Object.hasOwn(BLEND, mode);
 }
 
 /** 지금 그리는 장(격리 그룹의 장)의 그림을 `backdrop`에 이미 그린 것과 섞은 색으로 바꾼다. 장은 보통으로 얹으면 된다. */
-export function paintStudioBlendPlanes(context: Context, backdrop: Canvas | null, mode: StudioBlendPlaneMode): void {
+export function paintStudioBlendPlanes(context: Context, backdrop: Canvas | null, mode: StudioExtendedLayerBlendModeId): void {
   const sheet = studioPlaneAreaOf(context.canvas);
   if (!backdrop || !sheet) return;
   const { plane: layer, area } = sheet;
