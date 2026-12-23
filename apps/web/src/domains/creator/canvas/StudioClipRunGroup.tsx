@@ -32,9 +32,15 @@ export function StudioClipRunGroup({ composite, base, isBlended, children }: {
   return (
     <Group isolated globalCompositeOperation={composite as GlobalCompositeOperation}>
       {base}
-      <Shape listening={false} sceneFunc={(context) => { baseCanvas.current = context.canvas; }} />
+      {isBlended ? <Shape listening={false} sceneFunc={(context) => { baseCanvas.current = context.canvas; }} /> : null}
       <Group isolated globalCompositeOperation="source-atop">
-        {isBlended ? <Shape listening={false} sceneFunc={(context) => paintStudioClipPlane(context, baseCanvas.current)} /> : null}
+        {isBlended ? (
+          <Shape listening={false} sceneFunc={(context) => {
+            paintStudioClipPlane(context, baseCanvas.current);
+            // 이번에 그린 장은 다시 쓰지 않는다. 쥐고 있으면 크게 내보낸 장이 남는다.
+            baseCanvas.current = null;
+          }} />
+        ) : null}
         {children}
       </Group>
     </Group>

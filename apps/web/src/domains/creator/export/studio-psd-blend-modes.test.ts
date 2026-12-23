@@ -28,6 +28,11 @@ describe("PSD 혼합 모드 대응표", () => {
     expect(Object.keys(PSD_TO_STUDIO_BLEND_MODE)).toHaveLength(entries.length);
   });
 
+  it("PSD 이름은 빈칸으로 띄어 쓴 같은 이름이다. 보통과 더하기(발광)만 다르다", () => {
+    const renamed = Object.entries(STUDIO_TO_PSD_BLEND_MODE).filter(([studio, psd]) => psd !== studio.replaceAll("-", " "));
+    expect(renamed).toEqual([["source-over", "normal"], ["lighter", "linear dodge"]]);
+  });
+
   it("표에 없는 PSD 모드는 가져올 때 source-over 로 방어한다", () => {
     expect(mapPsdBlendMode("dissolve")).toBe("source-over");
     expect(mapPsdBlendMode("pass through")).toBe("source-over");

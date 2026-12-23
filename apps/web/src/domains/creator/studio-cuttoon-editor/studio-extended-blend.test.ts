@@ -114,6 +114,9 @@ describe("blendExtended — 포토샵 레퍼런스 공식(불투명, opacity 1)"
     // 광도를 8비트로 반올림해 견준다: (5,204,93)은 132.09, (242,78,118)은 131.60이라 같은 132이고, 같으면 top 을 쓴다
     expect(blendOpaque("darker-color", [242, 78, 118], [5, 204, 93])).toEqual([5, 204, 93]);
     expect(blendOpaque("darker-color", [5, 204, 93], [242, 78, 118])).toEqual([242, 78, 118]);
+    // 가중치는 0.299·0.587·0.114가 아니다: 순수한 파랑의 광도는 28.05라서 29인 회색보다 어둡다
+    expect(blendOpaque("darker-color", [0, 0, 255], [29, 29, 29])).toEqual([0, 0, 255]);
+    expect(blendOpaque("darker-color", [0, 0, 255], [28, 28, 28])).toEqual([28, 28, 28]);
   });
 
   it("밝은 색상: 광도 비교로 더 밝은 픽셀 통째 선택", () => {

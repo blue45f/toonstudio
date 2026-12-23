@@ -20,7 +20,11 @@ export function StudioBlendPlaneGroup({ mode, children }: { readonly mode: Studi
       <Shape listening={false} sceneFunc={(context) => { backdrop.current = context.canvas; }} />
       <Group isolated>
         {children}
-        <Shape listening={false} sceneFunc={(context) => paintStudioBlendPlanes(context, backdrop.current, mode)} />
+        <Shape listening={false} sceneFunc={(context) => {
+          paintStudioBlendPlanes(context, backdrop.current, mode);
+          // 이번에 그린 장은 다시 쓰지 않는다. 쥐고 있으면 크게 내보낸 장이 남고, 이 그룹만 떼어 그릴 때 지난 화면과 섞인다.
+          backdrop.current = null;
+        }} />
       </Group>
     </Group>
   );

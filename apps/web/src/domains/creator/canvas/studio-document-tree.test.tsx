@@ -266,6 +266,17 @@ describe("캔버스에 없는 합성 모드", () => {
     near(page.exportedPixel(8, 2, 2), onPage(below!, burn!));
   });
 
+  it("직접 섞는 요소는 모드를 떼고 그리게 한다. 캔버스는 모르는 모드를 무시하므로 요소에 넘길 까닭이 없다", () => {
+    const calls: (readonly [string, string | undefined])[] = [];
+    drawPage([image("below", { ...below!, mode: "multiply" }, 1, 10), image("burn", burn!, 5, 12)], [], {
+      renderElement: (element, index, options) => {
+        calls.push([element.id, options.compositeOverride]);
+        return renderRect(element, index, options);
+      },
+    });
+    expect(calls).toEqual([["below", undefined], ["burn", "source-over"]]);
+  });
+
   it("모드를 바꾸면 다시 섞는다", () => {
     const page = drawPage([image("below", below!, 1, 10), image("burn", burn!, 5, 12)]);
     for (const mode of ["linear-dodge", "multiply", "subtract", "source-over"]) {

@@ -2,7 +2,7 @@ import { Rect, Shape } from "react-konva/lib/ReactKonvaCore";
 import { describe, expect, it } from "vitest";
 
 import { createStudioKonvaPixels, type StudioPixel } from "../__fixtures__/studio-konva-pixels.test-support";
-import { EXTENDED_BLEND_MODES, blendExtended, isStudioExtendedLayerBlendModeId, type StudioExtendedLayerBlendModeId } from "../studio-extended-blend";
+import { EXTENDED_BLEND_MODES, blendExtended, blendExtendedRgb, isStudioExtendedLayerBlendModeId, type StudioExtendedLayerBlendModeId } from "../studio-extended-blend";
 import { isStudioBlendPlaneMode } from "./studio-blend-planes";
 import { StudioBlendPlaneGroup } from "./StudioBlendPlaneGroup";
 
@@ -13,10 +13,10 @@ type Picture = readonly StudioPixel[];
 const picture = (size: number, color: (x: number, y: number) => StudioPixel): Picture =>
   Array.from({ length: size * size }, (_, index) => color(index % size, Math.floor(index / size)));
 
-/** 그림을 한 화소씩 칠한다. */
-function Cells({ size, colors }: { readonly size: number; readonly colors: Picture }) {
+/** 그림을 (x, y)부터 한 화소씩 칠한다. */
+function Cells({ size, colors, x = 0, y = 0 }: { readonly size: number; readonly colors: Picture; readonly x?: number; readonly y?: number }) {
   return (
-    <Shape width={size} height={size} sceneFunc={({ _context: paint }) => colors.forEach(([red, green, blue, alpha], index) => {
+    <Shape x={x} y={y} width={size} height={size} sceneFunc={({ _context: paint }) => colors.forEach(([red, green, blue, alpha], index) => {
       paint.fillStyle = `rgba(${red},${green},${blue},${alpha / 255})`;
       paint.fillRect(index % size, Math.floor(index / size), 1, 1);
     })} />
@@ -98,6 +98,33 @@ describe("StudioBlendPlaneGroup", () => {
     pixels.layer.setAttrs({ x: -10, scaleX: 1.5, scaleY: 1.5 });
     expect(pixels.pixel(14, 6)).toEqual([200, 0, 65, 255]);
     expect(pixels.pixel(32, 6)).toEqual([200, 150, 100, 255]);
+  });
+
+  it("레이어가 어디에 놓여 있든 바탕의 같은 자리와 섞는다", () => {
+    const byte = randomBytes(3);
+    const color = (): StudioPixel => [byte(), byte(), byte(), 255];
+    const [under, over] = [picture(16, color), picture(6, color)];
+    const pixels = createStudioKonvaPixels(16, 16);
+    pixels.render(<><Cells size={16} colors={under} /><StudioBlendPlaneGroup mode="linear-burn"><Cells size={6} colors={over} x={7} y={4} /></StudioBlendPlaneGroup></>);
+    const wanted = under.map(([red, green, blue], index) => {
+      const [column, row] = [(index % 16) - 7, Math.floor(index / 16) - 4];
+      const top = column >= 0 && column < 6 && row >= 0 && row < 6 ? over[row * 6 + column] : undefined;
+      return top === undefined ? [red, green, blue, 255] : [...blendExtendedRgb("linear-burn", [red, green, blue], [top[0], top[1], top[2]]).map(Math.round), 255];
+    });
+    expect(under.map((_, index) => pixels.pixel(index % 16, Math.floor(index / 16)))).toEqual(wanted);
+  });
+
+  it("그룹만 떼어 그리면 바탕이 없으므로 섞지 않은 레이어의 그림이다", () => {
+    const pixels = createStudioKonvaPixels(8, 8);
+    pixels.render(
+      <>
+        <Rect width={8} height={8} fill="rgb(180,180,180)" />
+        <StudioBlendPlaneGroup mode="linear-burn"><Rect id="paint" width={8} height={8} fill="rgb(200,150,100)" /></StudioBlendPlaneGroup>
+      </>,
+    );
+    expect(pixels.pixel(4, 4)).toEqual([125, 75, 25, 255]);
+    const alone = pixels.layer.findOne("#paint")?.getParent()?.toCanvas({ width: 8, height: 8 }).getContext("2d")?.getImageData(4, 4, 1, 1).data;
+    expect([...(alone ?? [])]).toEqual([200, 150, 100, 255]);
   });
 
   it("레이어의 불투명도와 모양 안에서만 섞는다", () => {

@@ -53,6 +53,14 @@ describe("STUDIO_LAYER_BLEND_MODE_OPTIONS", () => {
     }
   });
 
+  it("화면이 직접 섞는 모드도 결과가 어두워지는지, 밝아지는지, 대비가 세지는지에 따라 묶는다", () => {
+    const groupOf = new Map(STUDIO_LAYER_BLEND_MODE_OPTIONS.map(({ id, group }) => [id, group]));
+    const inGroup = (group: string) => [...groupOf].filter(([id, own]) => own === group && isStudioBlendPlaneMode(id)).map(([id]) => id);
+    expect(inGroup("darken")).toEqual(["linear-burn", "darker-color", "subtract"]);
+    expect(inGroup("lighten")).toEqual(["linear-dodge", "lighter-color", "divide"]);
+    expect(inGroup("contrast")).toEqual(["vivid-light", "linear-light", "pin-light", "hard-mix"]);
+  });
+
   it("라벨은 기존 select 문구와 같다", () => {
     expect(studioLayerBlendModeLabel("source-over")).toBe("보통 (Normal)");
     expect(studioLayerBlendModeLabel("multiply")).toBe("곱하기 (Multiply)");
