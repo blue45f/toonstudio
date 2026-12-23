@@ -56,6 +56,9 @@ test("verifyScene3dKernelsBinary + main(--check): memory64/wasm32 V8 스모크 �
   assert.equal(reports.wasm64.capabilities, EXPECTED_CAPABILITIES_MASK);
   assert.equal(reports.wasm64.extCapabilities, EXPECTED_EXT_CAPABILITIES_MASK);
   assert.equal(reports.wasm64.exportCount, REQUIRED_WASM_EXPORTS.length);
+  assert.ok(REQUIRED_WASM_EXPORTS.includes("wasm_scene3d_xpbd_solve_distance_constraints_f32"));
+  assert.ok(REQUIRED_WASM_EXPORTS.includes("wasm_scene3d_xpbd_solve_sampled_capsules_f32"));
+  assert.ok(REQUIRED_WASM_EXPORTS.includes("wasm_scene3d_xpbd_project_body_capsule_contacts_f32"));
 
   assert.equal(reports.wasm32.isMemory64, false);
   assert.equal(reports.wasm32.memoryFlags, 0x00);

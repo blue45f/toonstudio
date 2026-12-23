@@ -1,4 +1,5 @@
 import { sha256HexPortable } from "../studio-sha256";
+import { tryWasmSolveXpbdDistanceConstraints, tryWasmSolveXpbdSampledCapsules } from "../wasm64/scene3d-accelerator/scene3d-wasm64-xpbd-cloth-ops";
 
 /**
  * Deterministic, CPU reference cloth kernel.
@@ -1122,8 +1123,8 @@ function solveDistanceConstraints(
   compliance: number | Float32Array,
   lambdas: Float32Array,
 ): void {
-  const inverseStepSquared =
-    1 / (STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS * STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS);
+  if (tryWasmSolveXpbdDistanceConstraints(positions, inverseMasses, kinematicMask, pairs, restLengths, compliance, lambdas)) return;
+  const inverseStepSquared = 1 / (STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS * STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS);
   for (let constraint = 0; constraint < restLengths.length; constraint += 1) {
     const a = pairs[constraint * 2]!;
     const b = pairs[constraint * 2 + 1]!;
@@ -1142,9 +1143,7 @@ function solveDistanceConstraints(
     const complianceValue = typeof compliance === "number" ? compliance : compliance[constraint]!;
     const alphaTilde = complianceValue * inverseStepSquared;
     const constraintError = distance - restLengths[constraint]!;
-    const deltaLambda =
-      (-constraintError - alphaTilde * lambdas[constraint]!) /
-      (weightA + weightB + alphaTilde);
+    const deltaLambda = (-constraintError - alphaTilde * lambdas[constraint]!) / (weightA + weightB + alphaTilde);
     lambdas[constraint] = f32(lambdas[constraint]! + deltaLambda);
     if (weightA > 0) {
       positions[a3] = f32(positions[a3]! - weightA * normal[0] * deltaLambda);
@@ -1468,27 +1467,19 @@ function solveCapsules(
   contactMask: Uint8Array,
   selectedContacts: Array<SelectedCapsuleContact | undefined>,
 ): void {
-  const inverseStepSquared =
-    1 / (STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS * STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS);
+  if (tryWasmSolveXpbdSampledCapsules(positions, model.inverseMasses, model.particleRadii, kinematicMask, capsules, lambdas, contactMask, selectedContacts)) return;
+  const inverseStepSquared = 1 / (STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS * STUDIO_CLOTH_XPBD_FIXED_STEP_SECONDS);
   for (let particle = 0; particle < model.particleCount; particle += 1) {
     const weight = effectiveInverseMass(model, kinematicMask, particle);
     if (weight === 0) continue;
     for (let capsuleIndex = 0; capsuleIndex < capsules.length; capsuleIndex += 1) {
       const capsule = capsules[capsuleIndex]!;
       const lambdaIndex = particle * capsules.length + capsuleIndex;
-      const contact = capsuleContactAtParticle(
-        positions,
-        particle,
-        model.particleRadii[particle]!,
-        capsule,
-        capsuleIndex,
-      );
+      const contact = capsuleContactAtParticle(positions, particle, model.particleRadii[particle]!, capsule, capsuleIndex);
       if (contact.penetration <= 0 && lambdas[lambdaIndex] === 0) continue;
       const alphaTilde = (capsule.compliance ?? 0) * inverseStepSquared;
       const constraintError = -contact.penetration;
-      const unclamped =
-        (-constraintError - alphaTilde * lambdas[lambdaIndex]!) /
-        (weight + alphaTilde);
+      const unclamped = (-constraintError - alphaTilde * lambdas[lambdaIndex]!) / (weight + alphaTilde);
       const nextLambda = Math.max(0, lambdas[lambdaIndex]! + unclamped);
       const deltaLambda = nextLambda - lambdas[lambdaIndex]!;
       lambdas[lambdaIndex] = f32(nextLambda);
