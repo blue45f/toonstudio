@@ -2,6 +2,7 @@ import {
   applyStudioPagesHistoryRetention,
   type StudioPagesHistoryRetentionOptions,
 } from "../studio-history-retention-budget";
+import { isNewerStudioLayer } from "../layer/studio-layer-age";
 
 import type {
   StudioAutosavePayload,
@@ -146,6 +147,12 @@ export function mergeStudioPendingStrokeElements<
       }
       if (lastGroupIndex >= 0) {
         merged.splice(lastGroupIndex + 1, 0, stroke);
+        continue;
+      }
+      // 빈 레이어의 첫 획. 패널이 빈 레이어를 보여 준 자리(`withEmptyLayers`)에 그대로 넣는다.
+      const newerLayerIndex = merged.findIndex((element) => isNewerStudioLayer(element.groupId, targetGroupId));
+      if (newerLayerIndex >= 0) {
+        merged.splice(newerLayerIndex, 0, stroke);
         continue;
       }
     }

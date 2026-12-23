@@ -4,6 +4,7 @@ import {
   matchesStudioLayerSmartView,
   parseStudioLayerQuery,
 } from "./studio-layer-intelligence";
+import { isNewerStudioLayer } from "./studio-layer-age";
 
 import type { StudioLayerSmartView } from "./studio-layer-intelligence";
 import type { StudioLayerSemanticKind } from "./studio-layer-palette-visual";
@@ -385,6 +386,37 @@ export function summarizeStudioLayerNavigator(
 }
 
 /**
+ * 빈 레이어를 첫 획이 들어갈 자리에 끼운다. 나중에 만든 레이어의 내용 바로 아래, 그런 레이어가 없으면 맨 위다.
+ * `mergeStudioPendingStrokeElements`가 같은 규칙으로 획을 넣으므로, 그려도 레이어가 움직이지 않는다.
+ */
+function withEmptyLayers(
+  nodes: readonly StudioLayerNavigatorNode[],
+  emptyLayers: readonly LayerGroup[],
+): readonly StudioLayerNavigatorNode[] {
+  const slots = new Map<number, LayerGroup[]>();
+  // 나중에 만든 것이 위로 온다. 나이를 모르는 예전 레이어끼리는 받은 순서를 지킨다.
+  const newestFirst = [...emptyLayers].sort((left, right) =>
+    Number(isNewerStudioLayer(right.id, left.id)) - Number(isNewerStudioLayer(left.id, right.id)));
+  for (const group of newestFirst) {
+    let slot = 0;
+    nodes.forEach((node, index) => {
+      if (node.kind === "group" && isNewerStudioLayer(node.group.id, group.id)) slot = index + 1;
+    });
+    slots.set(slot, [...(slots.get(slot) ?? []), group]);
+  }
+  const emptyNodes = (slot: number): StudioLayerNavigatorNode[] => (slots.get(slot) ?? []).map((group) => ({
+    kind: "group",
+    key: `group:${group.id}:empty`,
+    group,
+    entries: [],
+    segmentIndex: 0,
+    empty: true,
+    expanded: group.collapsed !== true,
+  }));
+  return [...emptyNodes(0), ...nodes.flatMap((node, index) => [node, ...emptyNodes(index + 1)])];
+}
+
+/**
  * 필터된 FRONT→BACK 엔트리를 안전한 표시 노드로 묶는다. 손상된 비연속 그룹은 세그먼트를
  * 보존하되 고유 key를 부여하고, 필터 중에는 문서의 collapsed 값을 쓰지 않고 일시 펼친다.
  */
@@ -431,21 +463,8 @@ export function buildStudioLayerNavigatorNodes(
   flush();
 
   if (options.includeEmptyGroups !== false && !options.filterActive) {
-    const emitted = new Set<string>();
-    for (const group of groups) {
-      if (emitted.has(group.id)) continue;
-      emitted.add(group.id);
-      if (groupsWithMembers.has(group.id)) continue;
-      nodes.push({
-        kind: "group",
-        key: `group:${group.id}:empty`,
-        group,
-        entries: [],
-        segmentIndex: 0,
-        empty: true,
-        expanded: group.collapsed !== true,
-      });
-    }
+    return withEmptyLayers(nodes, groups.filter((group, index) =>
+      !groupsWithMembers.has(group.id) && groups.findIndex(({ id }) => id === group.id) === index));
   }
   return nodes;
 }
