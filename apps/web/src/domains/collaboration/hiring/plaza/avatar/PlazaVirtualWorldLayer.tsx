@@ -8,6 +8,7 @@
 import { memo, useId, useMemo } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
+import { PLAZA_ZONE_ROOM_ART } from "../plaza-room-art-catalog";
 import { PlazaFloorPatterns } from "../floor/PlazaFloorPatterns";
 import { PlazaZoneArchitectureSvg } from "../floor/PlazaZoneArchitectureSvg";
 import type { PlazaArchitectureSeatPoint } from "../floor/PlazaZoneArchitectureSvg";
@@ -45,7 +46,7 @@ export interface PlazaVirtualWorldLayerProps {
 const STAGE_THEME_BACKDROP_URLS: Readonly<Record<PlazaStageThemeId, string>> = Object.freeze({
   "creator-plaza": "/brand/atelier-plaza-stage/plaza-courtyard-day.webp",
   "seoul-editorial": "/assets/virtual-studio/studio-art-v11/themes/seoul-editorial-hq.webp",
-  "cyber-neon": "/assets/virtual-studio/studio-art-v13/themes/abyssal-bioluminescent-worldlab.webp",
+  "cyber-neon": "/brand/atelier-plaza-stage/hero-plaza-atelier-wide.webp",
   "hanok-atelier": "/brand/atelier-plaza-stage/plaza-hanok-garden.webp",
   "romance-conservatory": "/assets/virtual-studio/studio-art-v12/themes/romance-palace-conservatory.webp",
   "sunset-rooftop": "/brand/atelier-plaza-stage/plaza-sunset-terrace.webp",
@@ -164,9 +165,29 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
           className="pointer-events-none absolute inset-0 overflow-hidden"
         >
           <div
-            className="absolute inset-0 bg-cover bg-center opacity-25 [forced-colors:hidden]"
+            className="absolute inset-0 bg-cover bg-center opacity-[0.34] [forced-colors:hidden]"
             style={{ backgroundImage: `url('${backdropUrl}')` }}
           />
+          {world.zones.map((zone) => {
+            const roomArt = PLAZA_ZONE_ROOM_ART[zone.id];
+            const active = zone.id === activeZone;
+            return (
+              <div
+                key={`room-mural-${zone.id}`}
+                data-plaza-room-mural={zone.id}
+                className={`absolute overflow-hidden rounded-[10px] bg-cover bg-center [forced-colors:hidden] ${
+                  active ? "opacity-[0.54]" : "opacity-[0.42]"
+                }`}
+                style={{
+                  left: Math.round(zone.rect.x * scale),
+                  top: Math.round(zone.rect.y * scale),
+                  width: Math.round(zone.rect.w * scale),
+                  height: Math.round(zone.rect.h * scale),
+                  backgroundImage: `url('${roomArt.src}')`,
+                }}
+              />
+            );
+          })}
           <StageBackdrop pattern={theme.pattern} width={width} height={height} />
         </div>
       ) : null}

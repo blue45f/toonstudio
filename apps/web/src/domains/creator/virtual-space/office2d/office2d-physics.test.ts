@@ -425,20 +425,20 @@ describe("Office2dPhysicsWorld", () => {
     expect(physics.removeSpringJoint("spring-1")).toBe(true);
   });
 
-  it("요가 매트·체조 패드 바닥 존은 걸어 들어갈 수 있고(비충돌), 에스프레소 바·턴테이블·타블렛·리뷰 보드는 유효한 충돌체를 갖는다", () => {
+  it("바닥 러그 존은 걸어 들어갈 수 있고(비충돌), 에스프레소 바·티 테이블·타블렛·리뷰 보드는 유효한 충돌체를 갖는다", () => {
     const manifest = studioVirtualToonHqManifest(false);
-    const yogaMat = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-yoga-mat");
-    const gymPad = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-gym-pad");
+    const loungeRug = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-rug");
+    const inkRug = TOON_HQ_FURNITURE.find((item) => item.id === "hq-ink-rug");
     const espresso = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-espresso-bar");
-    const dj = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-dj-turntable");
+    const teaTable = TOON_HQ_FURNITURE.find((item) => item.id === "hq-lounge-tea-table");
     const tablet = TOON_HQ_FURNITURE.find((item) => item.id === "hq-story-tablet-desk");
     const board = TOON_HQ_FURNITURE.find((item) => item.id === "hq-bg3d-review-board");
-    expect(yogaMat && gymPad && espresso && dj && tablet && board).toBeTruthy();
+    expect(loungeRug && inkRug && espresso && teaTable && tablet && board).toBeTruthy();
 
-    expect(studioWorldCanOccupy(manifest, { x: yogaMat!.x, y: yogaMat!.y - 10 }, 10)).toBe(true);
-    expect(studioWorldCanOccupy(manifest, { x: gymPad!.x, y: gymPad!.y - 10 }, 10)).toBe(true);
+    expect(studioWorldCanOccupy(manifest, { x: loungeRug!.x, y: loungeRug!.y - 10 }, 10)).toBe(true);
+    expect(studioWorldCanOccupy(manifest, { x: inkRug!.x, y: inkRug!.y - 10 }, 10)).toBe(true);
     expect(studioWorldCanOccupy(manifest, { x: espresso!.x, y: espresso!.y - 8 }, 10)).toBe(false);
-    expect(studioWorldCanOccupy(manifest, { x: dj!.x, y: dj!.y - 8 }, 10)).toBe(false);
+    expect(studioWorldCanOccupy(manifest, { x: teaTable!.x, y: teaTable!.y - 8 }, 10)).toBe(false);
     expect(studioWorldCanOccupy(manifest, { x: tablet!.x, y: tablet!.y - 8 }, 10)).toBe(false);
     expect(studioWorldCanOccupy(manifest, { x: board!.x, y: board!.y - 8 }, 10)).toBe(false);
   });

@@ -54,8 +54,22 @@ function PatternDefs({ prefix, s }: { readonly prefix: string; readonly s: numbe
   );
 }
 
-function ZoneFill({ rect, kind, prefix, s, active }: { readonly rect: FloorRect; readonly kind: PlazaZonePattern; readonly prefix: string; readonly s: number; readonly active: boolean }) {
-  const opacity = active ? 0.7 : 0.45;
+function ZoneFill({
+  rect,
+  kind,
+  prefix,
+  s,
+  active,
+  translucent,
+}: {
+  readonly rect: FloorRect;
+  readonly kind: PlazaZonePattern;
+  readonly prefix: string;
+  readonly s: number;
+  readonly active: boolean;
+  readonly translucent: boolean;
+}) {
+  const opacity = translucent ? (active ? 0.24 : 0.13) : active ? 0.7 : 0.45;
   const fill = (id: string) => <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} style={{ fill: `url(#${prefix}-${id})` }} />;
   const stroke = { stroke: LINE, strokeWidth: 1, vectorEffect: "non-scaling-stroke" as const, fill: "none" };
   return (
@@ -157,7 +171,7 @@ export const PlazaFloorPatterns = memo(function PlazaFloorPatterns({ world, scal
         height={world.height}
         style={{
           fill: "var(--color-canvas)",
-          fillOpacity: translucent ? 0.52 : 1,
+          fillOpacity: translucent ? 0.16 : 1,
           stroke: LINE,
           strokeWidth: 1,
           vectorEffect: "non-scaling-stroke",
@@ -173,9 +187,9 @@ export const PlazaFloorPatterns = memo(function PlazaFloorPatterns({ world, scal
             width={zone.rect.w}
             height={zone.rect.h}
             rx={translucent ? 10 : 0}
-            style={{ fill: "var(--color-panel)", fillOpacity: translucent ? 0.72 : 1 }}
+            style={{ fill: "var(--color-panel)", fillOpacity: translucent ? 0.24 : 1 }}
           />
-          <ZoneFill rect={zone.rect} kind={PLAZA_ZONE_PATTERN[zone.id]} prefix={prefix} s={scale} active={zone.id === activeZone} />
+          <ZoneFill rect={zone.rect} kind={PLAZA_ZONE_PATTERN[zone.id]} prefix={prefix} s={scale} active={zone.id === activeZone} translucent={translucent} />
           <ZoneBorder rect={zone.rect} active={zone.id === activeZone} />
         </g>
       ))}

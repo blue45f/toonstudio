@@ -1,4 +1,4 @@
-import { Ellipsis, Hand, MessageCircle, UserPlus, UserRound } from "lucide-react";
+import { Ellipsis, Hand, Map as MapIcon, MessageCircle, Palette, UserPlus, UserRound } from "lucide-react";
 import { memo, type RefObject } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -11,28 +11,36 @@ import type { SpaceDockMenuItem, SpaceDockPopover } from "./space-dock-model";
 import "./space-calm-hud.css";
 
 /**
- * 첫 화면 아틀리에 플로팅 도크: 말하기 · 몸짓 · (캐릭터) · 초대 · ⋯
- * 공간 시야를 최우선으로 확보하면서 캐릭터·스프라이트 스튜디오에 1클릭으로 진입할 수 있다. 각 칸은 44px 이상.
+ * 첫 화면 아틀리에 플로팅 도크: 말하기 · 몸짓 · 캐릭터 · 테마 · 지도 · 초대 · ⋯
+ * 공간 시야를 최우선으로 확보하면서 5대 테마 전환·지도 이동·캐릭터 설정에 1클릭으로 진입할 수 있다. 각 칸은 44px 이상.
  */
 export const SpaceCalmDock = memo(function SpaceCalmDock({
   popover,
   moreItems,
   dockRef,
   characterOpen = false,
+  themeOpen = false,
+  mapOpen = false,
   onPopover,
   onEmote,
   onTalk,
   onCharacter,
+  onTheme,
+  onMap,
   onInvite,
 }: {
   readonly popover: SpaceDockPopover | null;
   readonly moreItems: readonly SpaceDockMenuItem[];
   readonly dockRef?: RefObject<HTMLElement | null>;
   readonly characterOpen?: boolean;
+  readonly themeOpen?: boolean;
+  readonly mapOpen?: boolean;
   readonly onPopover: (next: SpaceDockPopover | null) => void;
   readonly onEmote: (id: StudioSpaceEmoteId) => void;
   readonly onTalk: () => void;
   readonly onCharacter?: () => void;
+  readonly onTheme?: () => void;
+  readonly onMap?: () => void;
   readonly onInvite: () => void;
 }) {
   const bt = useBilingual("SpaceCalmDock");
@@ -80,6 +88,30 @@ export const SpaceCalmDock = memo(function SpaceCalmDock({
         >
           <UserRound size={20} aria-hidden />
           <span>{bt("캐릭터", "Avatar")}</span>
+        </button>
+      ) : null}
+      {onTheme ? (
+        <button
+          type="button"
+          className="space-calm-dock__slot"
+          data-calm-slot="theme"
+          aria-pressed={themeOpen}
+          onClick={onTheme}
+        >
+          <Palette size={20} aria-hidden />
+          <span>{bt("테마", "Theme")}</span>
+        </button>
+      ) : null}
+      {onMap ? (
+        <button
+          type="button"
+          className="space-calm-dock__slot"
+          data-calm-slot="map"
+          aria-pressed={mapOpen}
+          onClick={onMap}
+        >
+          <MapIcon size={20} aria-hidden />
+          <span>{bt("지도", "Map")}</span>
         </button>
       ) : null}
       <button type="button" className="space-calm-dock__slot" data-calm-slot="invite" onClick={onInvite}>

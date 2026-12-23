@@ -185,11 +185,31 @@ export function VirtualSpaceTopLeftHud({
             />
           ) : null}
         </>
-      ) : worldReady && overlays.tourOpen ? (
-        <SpaceTapHint
-          moved={overlays.tourProgress.moved}
-          onDone={() => overlays.finishMiniTour(true)}
-        />
+      ) : worldReady ? (
+        <>
+          <SpaceLocationChip
+            spaceName={spaceName}
+            zone={locationZone}
+            compact={touch}
+            connection={personal ? null : connection}
+            onExit={touch ? onExitSpace : undefined}
+            pulse={null}
+            onOpenSearch={
+              touch
+                ? () => {
+                    overlays.setDockPopover(null);
+                    overlays.setSearchOpen(true);
+                  }
+                : undefined
+            }
+          />
+          {overlays.tourOpen ? (
+            <SpaceTapHint
+              moved={overlays.tourProgress.moved}
+              onDone={() => overlays.finishMiniTour(true)}
+            />
+          ) : null}
+        </>
       ) : null}
       <StudioVirtualSpaceSilentZoneBadge
         zone={silentZone.zone}
