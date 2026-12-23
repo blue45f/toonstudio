@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioWebtoonPosePresetGrid } from "./StudioWebtoonPosePresetGrid";
 import { ADVANCED_WEBTOON_POSES } from "./studio-3d-advanced-poses-library";
+import { silhouetteRaisesHandToFace } from "./studio-webtoon-pose-silhouette.test-fixture";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -31,6 +32,14 @@ describe("StudioWebtoonPosePresetGrid (Shaper식 클릭 적용 UX)", () => {
     },
     15000,
   );
+
+  it("손을 얼굴 높이로 드는 포즈는 카드 그림에서도 손이 얼굴 높이에 있다", () => {
+    render(<StudioWebtoonPosePresetGrid onApplyPreset={() => {}} />);
+    for (const name of ["스마트폰 통화하며 걷기", "경악하며 뒷걸음질"]) {
+      expect(silhouetteRaisesHandToFace(screen.getByRole("img", { name: `${name} 포즈 실루엣` })), name).toBe(true);
+    }
+    expect(silhouetteRaisesHandToFace(screen.getByRole("img", { name: "주머니 손 넣고 대기 포즈 실루엣" }))).toBe(false);
+  });
 
   it("카드 클릭 한 번으로 포즈가 적용되고 최근 사용에 기록된다", () => {
     const onApplyPreset = vi.fn();
