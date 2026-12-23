@@ -79,6 +79,32 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
   && strip /build/target/release/toonstudio-core-api-server \
   && install -m 0755 /build/target/release/toonstudio-core-api-server /usr/local/bin/toonstudio-core-api-server
 
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS rust-standalone-runtime
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && rm -rf /var/lib/apt/lists/* \
+  && useradd --system --uid 1000 --create-home --home-dir /home/app app \
+  && mkdir -p /app/data \
+  && chown -R app:app /app/data
+WORKDIR /app
+ENV CORE_API_RUNTIME_MODE=rust-standalone \
+    CORE_API_SHUTDOWN_ON_STDIN_EOF=1 \
+    MALLOC_ARENA_MAX=2 \
+    SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    PORT=3000 \
+    CORE_API_HOST=0.0.0.0
+
+COPY --from=rust-builder --chmod=0755 \
+  /usr/local/bin/toonstudio-core-api-server \
+  /usr/local/bin/toonstudio-core-api-server
+COPY --chown=app:app deploy/trust /app/deploy/trust
+COPY --chown=app:app --chmod=0755 deploy/core-api/entrypoint.sh /app/deploy/core-api/entrypoint.sh
+COPY --chown=app:app RELEASE_SHA /app/RELEASE_SHA
+
+USER app
+EXPOSE 3000
+ENTRYPOINT ["/app/deploy/core-api/entrypoint.sh"]
+
 FROM node:24.16.0-bookworm-slim@sha256:2c87ef9bd3c6a3bd4b472b4bec2ce9d16354b0c574f736c476489d09f560a203 AS runtime
 RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates curl \
