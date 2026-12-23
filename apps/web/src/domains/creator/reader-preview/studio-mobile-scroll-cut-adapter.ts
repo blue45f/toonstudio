@@ -6,9 +6,9 @@
  */
 
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
+import { studioPageAtBaseWidth } from "../canvas/studio-page-base-width";
 import {
   isStudioScrollRhythmSfxElement,
-  studioScrollPageAtBaseWidth,
   type StudioScrollRhythmElementLike,
   type StudioScrollRhythmPageLike,
 } from "../studio-scroll-rhythm";
@@ -65,8 +65,8 @@ function verticalBounds(
 
 /**
  * Studio 페이지 배열(`StudioScrollRhythmPageLike[]`)에서 세로 컷 배열을 추출한다.
- * 추출된 컷은 `canvasWidthPx: STUDIO_CANVAS_WIDTH`(720px) 좌표계를 유지하므로
- * `analyzeMobileScrollCutRhythm(cuts, { canvasWidthPx: STUDIO_CANVAS_WIDTH })`에 바로 넣을 수 있다.
+ * 폭이 다른 페이지도 기본 폭(720px)의 길이로 맞춰 내보내므로, `analyzeMobileScrollCutRhythm`에
+ * 기본 폭을 주고 바로 넣을 수 있다.
  */
 export function extractMobileScrollCutsFromPages(
   pages: readonly StudioScrollRhythmPageLike[],
@@ -80,7 +80,7 @@ export function extractMobileScrollCutsFromPages(
   const positioned: PositionedCutDraft[] = [];
   let pageOffsetY = 0;
 
-  for (const page of pages.map(studioScrollPageAtBaseWidth)) {
+  for (const page of pages.map(studioPageAtBaseWidth)) {
     const canvasH =
       Number.isFinite(page.canvasH) && page.canvasH > 0 ? page.canvasH : 1_080;
     const visible = page.elements.filter(

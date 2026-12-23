@@ -48,6 +48,8 @@ import { useT } from "@/shared/lib/i18n";
 
 export type StudioInspectorAsideModel = StudioInspectorAsideProps &
   StudioInspectorAsideHandlers & {
+    /** 너비를 정하지 않은 페이지는 기본 너비다. 구역들은 늘 숫자를 받는다. */
+    canvasW: number;
     t: ReturnType<typeof useT>;
     selectedReadableImageSource: string | null;
     inspectorContentMode: ReturnType<typeof resolveStudioInspectorContentMode>;
@@ -558,6 +560,7 @@ export function useStudioInspectorAsideModel(
   return {
     ...props,
     ...stableHandlers,
+    canvasW,
     t,
     selectedReadableImageSource,
     inspectorContentMode,
