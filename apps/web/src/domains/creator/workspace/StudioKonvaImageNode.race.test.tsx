@@ -17,6 +17,7 @@ interface WorkerRun {
   sourceRevision?: string | number;
   resolve: (value: {
     execution: "worker";
+    skipped?: boolean;
     imageData: { data: Uint8ClampedArray; height: number; width: number };
   }) => void;
 }
@@ -394,6 +395,23 @@ describe("StudioKonvaImageNode async identity", () => {
       expect.stringContaining("retaining the last successful result"),
       error,
     );
+  });
+
+  it("retains the last complete canvas when a requested filter is skipped", async () => {
+    const view = render(node(imageEl({ brightness: 0.2 })));
+    await load(imageHarness.assigned[0]!);
+    await flushWorkerDebounce();
+    await act(async () => resolveRun(workerHarness.runs[0]!));
+    const previous = konvaCapture.current?.image;
+    expect(previous).toBeInstanceOf(HTMLCanvasElement);
+    view.rerender(node(imageEl({ brightness: 0.4 })));
+    await flushWorkerDebounce();
+    const run = workerHarness.runs[1]!;
+    const { width, height } = run.request.imageData;
+    await act(async () => run.resolve({ execution: "worker", skipped: true, imageData: { width, height, data: new Uint8ClampedArray(width * height * 4).fill(255) } }));
+    await flush();
+    expect(konvaCapture.current?.image).toBe(previous);
+    expect(konvaCapture.current?.filters).toBeUndefined();
   });
 
   it("reuses one source pixel snapshot across parameter-only slider ticks", async () => {

@@ -26,6 +26,14 @@ describe("필터와 픽셀 편집이 안 될 때 보여 주는 말", () => {
     expect(resolveStudioRasterEditErrorFromCause(new StudioRasterEditError("filterStale"))).toContain("페이지 내용이 바뀌었어요");
   });
 
+  it("폭도 worker 한도를 넘으면 양 언어에서 실제 너비와 한도를 표시한다", () => {
+    const reason = { code: "invalidDimensions.width", params: { width: "20,000", maxWidth: "16,384" } } as const;
+    for (const lang of ["ko", "en"]) {
+      useI18n.setState({ lang });
+      expect(resolveStudioRasterEditReason(reason)).toMatch(/20,000.*16,384/u);
+    }
+  });
+
   it("너무 긴 페이지에는 이 기기에서 되는 높이를 적는다", () => {
     const reason = { code: "invalidDimensions.source", params: { height: "20,000", maxHeight: "16,384" } } as const;
     useI18n.setState({ lang: "ko" });

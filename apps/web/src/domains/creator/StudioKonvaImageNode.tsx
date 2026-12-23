@@ -1465,8 +1465,7 @@ export function StudioKonvaImageNode({
             })
           : selectedWorkerClient!.runStudioImageFilterWorker({
               ...request,
-              // Same-provider one-shot execution for an older/lazily mismatched Worker client.
-              // It owns its transfer buffer and must not detach the cached immutable snapshot.
+              // One-shot Worker owns its transfer buffer; preserve the cached snapshot.
               imageData: {
                 ...request.imageData,
                 data: new Uint8ClampedArray(sourcePixels.data),
@@ -1474,8 +1473,9 @@ export function StudioKonvaImageNode({
             }, { executionMode: "worker", signal: controller.signal });
         pending
           .then((result) => {
-            dispatchSettled = true; if (result.skipped) announceStudioFilterSkipped();
-            commitFilteredPixels(result.imageData);
+            dispatchSettled = true;
+            if (!result.skipped) return commitFilteredPixels(result.imageData);
+            if (!cancelled) { announceStudioFilterSkipped(); setWorkerRequiredFailureKey(requestKey); }
           })
           .catch((error) => {
             dispatchSettled = true;
@@ -1501,9 +1501,7 @@ export function StudioKonvaImageNode({
             markSelectedFilterUnavailable(frozenStatus4Text("studio.frozenStatus4.konva.workerRunFailed", "필터 Worker 실행이 실패해 이전 화면을 유지해요."), error);
           });
       };
-      // The same in-flight preview promise is consumed by the immediate presentation and this
-      // settle path. This prevents the old duplicate invocation (preview compute + final compute)
-      // and makes readbackFinal the only canonical GPU→CPU transition.
+      // Share the in-flight preview; readbackFinal is the canonical GPU→CPU transition.
       if (useRetainedGpuPreview) {
         void runGpuPreview().then(async (frame) => {
           if (!frame || cancelled) {

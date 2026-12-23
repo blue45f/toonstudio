@@ -225,6 +225,7 @@ describe("editable raster copy planning", () => {
     // 휴대폰은 픽셀 한도가 절반이다.
     expect(plan(12_000, 8 * 1024 * 1024)).toMatchObject({ ok: false,
       reason: { params: { height: "12,000", maxHeight: "11,650" } } });
+    expect(planStudioEditableRasterCopy({ ...pageRasterContext().input, width: 20_000, height: 20 })).toMatchObject({ ok: false, code: "invalid-dimensions", reason: { code: "invalidDimensions.width", params: { width: "20,000", maxWidth: "16,384" } } });
     expect(plan(Number.NaN)).toMatchObject({ ok: false, reason: { code: "invalidDimensions.page" } });
   });
 

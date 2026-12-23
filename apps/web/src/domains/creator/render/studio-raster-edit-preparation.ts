@@ -991,7 +991,13 @@ function preflightStudioEditableRasterCopy(
     input.budgets?.maxPixelCount,
     EDITABLE_RASTER_COPY_MAX_PIXELS,
   );
-  // 그림으로 바꾸는 Worker는 한 변 16,384px까지 받는다. 시작하기 전에 이 기기에서 되는 높이를 알려 준다.
+  // Worker는 양쪽 변을 모두 제한한다. 픽셀 수가 적어도 초과 폭은 사전 거절한다.
+  if (Number.isSafeInteger(input.width) && input.width > STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION) {
+    return { ok: false, code: "invalid-dimensions", reason: { code: "invalidDimensions.width", params: {
+      width: input.width.toLocaleString("en-US"), maxWidth: STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION.toLocaleString("en-US"),
+    } } };
+  }
+  // 시작하기 전에 이 기기에서 되는 높이를 알려 준다.
   if (!validDimensions(input.width, input.height, maxPixelCount) || input.height > STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION) {
     const { width, height } = input;
     const maxHeight = Math.min(STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION, Math.floor(maxPixelCount / width));
