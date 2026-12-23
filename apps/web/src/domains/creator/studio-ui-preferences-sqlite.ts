@@ -6,10 +6,8 @@ import {
   normalizeStudioCharmBarState,
   type StudioCharmBarState,
 } from "./charm/studio-charm-model";
-import {
-  normalizeStudioAdvancedFillSettings,
-  type StudioAdvancedFillSettings,
-} from "./fill/advanced-fill-settings";
+import type { StudioAdvancedFillSettings } from "./fill/advanced-fill-settings";
+import { normalizeStudioAdvancedFillSettings } from "./fill/advanced-fill-setting-store";
 import {
   normalizeStudioAppSettings,
   type StudioAppSettings,

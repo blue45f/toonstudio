@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  closedShapeOutlinePoints,
-  joinClosedCutPieces,
-  polylineCutParameter,
-  polylineCutParameters,
-} from "./studio-stroke-knife";
+import { joinClosedCutPieces, polylineCutParameter, polylineCutParameters } from "./studio-stroke-knife";
+import { closedShapeOutlinePoints } from "./studio-closed-shape-outline";
 
 describe("polylineCutParameter", () => {
   it("returns the fraction where a cut crosses the stroke", () => {

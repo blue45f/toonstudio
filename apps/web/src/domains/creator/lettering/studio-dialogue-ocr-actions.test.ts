@@ -35,7 +35,7 @@ import {
   storeStudioDialogueOcrPaste,
   storeStudioDialogueOcrScan,
 } from "./studio-dialogue-ocr-store";
-import { SOURCE_LOCALE } from "./studio-dialogue-translate";
+import { SOURCE_LOCALE } from "./studio-dialogue-source-locale";
 
 type ImageLayer = Extract<El, { type: "image" }>;
 

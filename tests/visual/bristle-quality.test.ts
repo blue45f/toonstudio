@@ -6,24 +6,19 @@ import { performance } from "node:perf_hooks";
 
 import { afterAll, describe, expect, it } from "vitest";
 
+import { createBristleBrush, stepBristles } from "../../packages/studio-brush-platform/src/bristle-model";
 import {
   BRISTLE_PRESETS,
   bristleFootprint,
   bristleStrokeTracks,
-  createBristleBrush,
   createBristleBrushFromPreset,
   rasterizeBristleStamps,
   rasterizeBristleStroke,
   runBristleStroke,
-  stepBristles,
-} from "../../packages/studio-brush-platform/src/bristle-model";
+} from "../../packages/studio-brush-platform/src/bristle-strokes";
 
-import type {
-  BristleBrushConfig,
-  BristleFootprint,
-  BristlePresetId,
-  BristleSample,
-} from "../../packages/studio-brush-platform/src/bristle-model";
+import type { BristleBrushConfig, BristleSample } from "../../packages/studio-brush-platform/src/bristle-model";
+import type { BristleFootprint, BristlePresetId } from "../../packages/studio-brush-platform/src/bristle-strokes";
 
 /**
  * Bristle model quality gate (손맛·질감 최우선 웨이브).

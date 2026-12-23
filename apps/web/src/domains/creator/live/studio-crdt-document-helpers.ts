@@ -31,10 +31,8 @@ import type {
   StudioCrdtJsonValue,
 } from "./studio-crdt-scene-schema";
 
-import {
-  canonicalStudioRasterJson,
-  type StudioRasterAssetReference,
-} from "@/shared/lib/studio-crdt-raster-ops";
+import type { StudioRasterAssetReference } from "@/shared/lib/studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 
 export function defaultSetTimeout(handler: () => void, delay: number): unknown {
   return globalThis.setTimeout(handler, delay);

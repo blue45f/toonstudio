@@ -3,13 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_DISCOVERY_ROUTE_IDS,
   STUDIO_ROUTE_REGISTRY,
-  auditStudioRouteRegistry,
-  canonicalStudioRoutePath,
   resolveStudioRouteRegistration,
-  studioProjectSectionPath,
   studioRoutePath,
   studioRouteRegistration,
 } from "../workspace/route-registry";
+import { auditStudioRouteRegistry, canonicalStudioRoutePath, studioProjectSectionPath } from "../workspace/route-links";
 
 describe("Studio route registry", () => {
   it("keeps one valid canonical owner for every Studio route", () => {

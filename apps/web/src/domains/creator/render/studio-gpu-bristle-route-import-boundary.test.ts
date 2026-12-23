@@ -32,7 +32,7 @@ const ROUTE_ROOTS = [
 
 const HOST = "apps/web/src/domains/creator/render/studio-gpu-bristle-host.ts";
 const DRAW_NODE = "apps/web/src/domains/creator/brush/StudioDrawNode.tsx";
-const ADMISSION = "apps/web/src/domains/creator/render/studio-gpu-bristle-admission.ts";
+const SURFACE = "apps/web/src/domains/creator/render/studio-gpu-bristle-surface.ts";
 const WGSL = "apps/web/src/domains/creator/render/studio-gpu-bristle-wgsl.ts";
 const RUNTIME = "apps/web/src/domains/creator/render/studio-gpu-bristle-runtime.ts";
 const WORKER = "apps/web/src/domains/creator/render/studio-gpu-bristle.worker.ts";
@@ -97,10 +97,10 @@ function staticImportClosure(roots: readonly string[]): ReadonlySet<string> {
 describe("gpu-bristle route import boundary", () => {
   const closure = staticImportClosure(ROUTE_ROOTS);
 
-  it("walks from the host into the shader-free admission leaf (walker sanity)", () => {
+  it("walks from the host into the shader-free surface leaf (walker sanity)", () => {
     // Without this, every boundary assertion below could pass vacuously on an under-matching walker.
     expect(closure.has(HOST)).toBe(true);
-    expect(closure.has(ADMISSION)).toBe(true);
+    expect(closure.has(SURFACE)).toBe(true);
   });
 
   it("never reaches the WGSL library, the runtime, the worker or the GPU fabric", () => {

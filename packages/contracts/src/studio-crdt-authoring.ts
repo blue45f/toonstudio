@@ -1,6 +1,13 @@
-import { isAdmittedStudioCrdtProjectionAsset, isStudioCrdtProjectionTopologyReference, projectStudioCrdtSceneElement, projectStudioCrdtLayerGroup, projectValidatedStudioCrdtDrawStroke, studioCrdtProjectionGroupKey, type StudioCrdtProjectedElement } from "./studio-crdt-authoring/element-projection";
+import { isStudioCrdtProjectionTopologyReference, studioCrdtProjectionGroupKey } from "./studio-crdt-authoring/element-projection";
 import { createStudioCrdtPageReconciler, type StudioCrdtCompatibleElement, type StudioCrdtCompatibleOrderedPage, type StudioCrdtAuthoringSceneRecord, type StudioCrdtAuthoringPageRecord, type StudioCrdtAuthoringGroupRecord } from "./studio-crdt-authoring/page-reconcile";
 import { decodeValidatedStudioCrdtAuthoring, authoringId, authoringRecord, type StudioCrdtDecodedStroke } from "./studio-crdt-authoring/raw-reader";
+import {
+  isAdmittedStudioCrdtProjectionAsset,
+  projectStudioCrdtSceneElement,
+  projectStudioCrdtLayerGroup,
+  projectValidatedStudioCrdtDrawStroke,
+  type StudioCrdtProjectedElement,
+} from "./studio-crdt-authoring/scene-element-projection";
 import { readValidatedStudioCrdtSharedStagePages, validatedStudioSharedStageOverlay } from "./studio-crdt-authoring/shared-stage-projection";
 import { isStudioProceduralSvgReference } from "./studio-procedural-svg";
 import { STUDIO_WORK_ASSET_TYPES } from "./studio-work-asset-contract";
@@ -9,7 +16,8 @@ import type * as Y from "yjs";
 
 export { createStudioCrdtPageReconciler } from "./studio-crdt-authoring/page-reconcile";
 export type { StudioCrdtPageReconcileResult, StudioCrdtSceneGraphAuthority } from "./studio-crdt-authoring/page-reconcile";
-export { projectStudioCrdtDrawStroke, projectStudioCrdtSceneElement, projectStudioCrdtLayerGroup, studioCrdtProjectionGroupKey } from "./studio-crdt-authoring/element-projection";
+export { studioCrdtProjectionGroupKey } from "./studio-crdt-authoring/element-projection";
+export { projectStudioCrdtDrawStroke, projectStudioCrdtSceneElement, projectStudioCrdtLayerGroup } from "./studio-crdt-authoring/scene-element-projection";
 
 export interface StudioCrdtAuthoringMaterializeInput {
   /** 실제 저장된 전체 Authoring 원고. 원본 자산·VRM·3D 본문은 이 baseline이 소유한다. */

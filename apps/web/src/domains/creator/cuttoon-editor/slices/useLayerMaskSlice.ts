@@ -6,7 +6,7 @@ import type { StudioAdvancedFillSettings } from "../../fill/advanced-fill-settin
 import { studioPageCanvasWidth } from "../../canvas/studio-page-canvas-size";
 import { elementLabel } from "../../workspace/element-label";
 import { type FilterMaskPaintMode, canFilterMask } from "../../filter/studio-filter-mask";
-import { planHealCloneDabs } from "../../workspace/heal-clone";
+import { planHealCloneDabs } from "../../workspace/heal-clone-plan";
 import {
   type LayerMaskPaintMode, bakeLayerMaskStroke, canLayerMask, createLayerMaskCanvas
 } from "../../layer/studio-layer-mask";

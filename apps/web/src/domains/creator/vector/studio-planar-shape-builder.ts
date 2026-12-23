@@ -9,12 +9,8 @@
  *   4) Shape Builder 드래그 합집합(공유 내부 반변 용해) / `Alt` 차집합 & Live Paint 클릭·드래그·꼬리선 트림.
  */
 
-import {
-  studioPathSignedArea,
-  studioShapeToPolygon,
-  type StudioPathBooleanShapeSpec,
-  type StudioPathRing,
-} from "../studio-path-boolean";
+import { studioPathSignedArea, studioShapeToPolygon, type StudioPathBooleanShapeSpec } from "../studio-path-boolean";
+import type { StudioPathRing } from "./studio-polygon-union";
 
 import type { DrawEl } from "../studio-element-model";
 

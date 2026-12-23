@@ -8,10 +8,12 @@ import {
   STUDIO_HOKUSAI_LIVE_MIN_SAMPLE_INTERVAL_MS,
   STUDIO_HOKUSAI_LIVE_SAMPLE_STRIDE,
   packStudioHokusaiLiveSamples,
-  snapshotStudioHokusaiLiveInboundMessage,
   studioHokusaiLiveInboundTransfers,
-  type StudioHokusaiLiveBrushCapabilities,
 } from "./studio-hokusai-live-brush-protocol";
+import {
+  snapshotStudioHokusaiLiveInboundMessage,
+  type StudioHokusaiLiveBrushCapabilities,
+} from "./studio-hokusai-live-brush-messages";
 import {
   STUDIO_HOKUSAI_LIVE_AUTO_ROUTE_POLICY_VERSION,
   STUDIO_HOKUSAI_LIVE_AUTO_ROUTE_QUALITY_GATE,

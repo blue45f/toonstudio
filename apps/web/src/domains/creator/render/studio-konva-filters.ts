@@ -22,9 +22,7 @@ import {
   isIdentityStudioFilterUnionWave, normalizeStudioFilterUnionWave, studioFilterUnionWaveKonvaFilter, type StudioFilterUnionWave,
 } from "../filter/studio-filter-union-wave";
 import {
-  listEnabledStudioAdjustmentOperations,
-  normalizeStudioAdjustmentFilterOperations,
-  studioAdjustmentOperationToFilterFields,
+  listEnabledStudioAdjustmentOperations, normalizeStudioAdjustmentFilterOperations, studioAdjustmentOperationToFilterFields,
 } from "../filter/adjustment-stack";
 import {
   fieldIrisBlurKonvaFilter,
@@ -66,9 +64,11 @@ import { normalizeColorToAlpha, isIdentityColorToAlpha } from "../color/color-to
 import { curveKonvaFilter, normalizeCurve, normalizeCurveChannels, isIdentityCurve, isIdentityCurveChannels, curveToFlat } from "../workspace/curves";
 import { detailKonvaFilter, normalizeDetail, isIdentityDetail } from "../workspace/detail";
 import { distortKonvaFilter, normalizeDistort, isIdentityDistort } from "../workspace/distort";
-import { STUDIO_PIXEL_FILTERS, STUDIO_POSTERIZE_MAX_LEVELS, type StudioImageDataLike } from "../filter/filters";
+import { STUDIO_PIXEL_FILTERS, type StudioImageDataLike } from "../filter/filters";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "../filter/filter-primitives";
 import { glowKonvaFilter, normalizeGlow, isIdentityGlow } from "../workspace/glow";
-import { gradientMapKonvaFilter, normalizeGradientMap, gradientMapToFlat } from "../workspace/gradient-map";
+import { normalizeGradientMap } from "../workspace/gradient-map";
+import { gradientMapKonvaFilter, gradientMapToFlat } from "../workspace/gradient-map-filter";
 import { grainKonvaFilter, normalizeGrain, isIdentityGrain } from "../workspace/grain";
 import { halftoneKonvaFilter, normalizeHalftone, isIdentityHalftone } from "../studio-halftone";
 import { levelsKonvaFilter, normalizeLevels, normalizeLevelsChannels, isIdentityLevels, isIdentityLevelsChannels, levelsToFlat } from "../workspace/levels";

@@ -3,10 +3,8 @@ import { BRUSH_STUDIO_V7_ADVANCED_SURFACES, brushStudioV7AdvancedSurface } from 
 import { BRUSH_STUDIO_V6_TOPOLOGIES, brushStudioV6Topology } from "./brush-studio-topology-catalog";
 import { planBrushStudioV6ProviderRuntime } from "./brush-studio-provider-runtime";
 import { BRUSH_STUDIO_V6_RECIPE_SEEDS } from "./brush-studio-recipe-catalog-lab";
-import {
-  dedupeBrushStudioV6Recipes,
-  resolveCanonicalBrushStudioV6RecipeId,
-} from "./brush-studio-recipe-dedupe";
+import { resolveCanonicalBrushStudioV6RecipeId } from "./brush-studio-recipe-dedupe";
+import { dedupeBrushStudioV6Recipes } from "./brush-studio-recipe-duplicate-audit";
 import {
   BRUSH_STUDIO_V6_DEFAULT_LICENSE_PROFILE,
   brushStudioV6LicenseProfileAllows,

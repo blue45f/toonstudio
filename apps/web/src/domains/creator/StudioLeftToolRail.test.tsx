@@ -75,6 +75,9 @@ vi.mock("./workspace/chrome-ui", () => ({
   },
   STUDIO_ICON_STROKE: 2,
   studioChromeIconClass: () => "",
+}));
+
+vi.mock("./workspace/chrome-tool-rail", () => ({
   StudioRailDivider: (props: Record<string, string | undefined>) => (
     <hr
       data-studio-rail-group-divider={props["data-studio-rail-group-divider"]}

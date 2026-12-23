@@ -26,9 +26,9 @@ import {
   type StudioPathBooleanCombineResult,
   type StudioPathBooleanOp,
   type StudioPathBooleanShapeSpec,
-  type StudioPathPolygon,
   type StudioShapeToPolygonOptions,
 } from "../studio-path-boolean";
+import type { StudioPathPolygon } from "../vector/studio-polygon-union";
 import type {
   StudioPathBooleanReasonCode,
   StudioPathBooleanReasonParams,

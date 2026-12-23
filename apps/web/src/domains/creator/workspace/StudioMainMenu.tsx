@@ -25,12 +25,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import {
-  STUDIO_ICON_SIZE,
-  STUDIO_ICON_STROKE,
-  StudioKbdBadge,
-  studioChromeIconClass,
-} from "./chrome-ui";
+import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./chrome-ui";
+import { StudioKbdBadge } from "./chrome-tool-buttons";
 import { studioColorVisionHint } from "../color/color-vision-coach";
 import { STUDIO_MENU_GROUP_SPEC } from "../studio-main-menu-group-spec";
 import { preloadStudioMainMenuGroupRuntime } from "./main-menu-intent-preload";

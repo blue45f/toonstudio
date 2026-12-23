@@ -35,7 +35,7 @@ import {
 import type { Tool } from "../workspace/editor-tool-model";
 import type { DrawEl, El } from "../studio-element-model";
 import type { StudioLivingInkExecutionConfig } from "../studio-living-ink-execution-protocol";
-import type { StudioLivingInkSelectionMask } from "../studio-living-ink-field";
+import type { StudioLivingInkSelectionMask } from "../brush/studio-living-ink-stroke-operation";
 import {
   StudioLivingInkOverlayRenderer,
   type StudioLivingInkOverlayPresentationReceipt,

@@ -4,7 +4,7 @@
  * Section 2.3 (Rigid Deformations) 수식을 브라우저 로컬 클린룸 구현으로 내재화한다.
  */
 
-import { tryWasmWarpMeshRigidMls } from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
+import { tryWasmWarpMeshRigidMls } from "../wasm64/runtime-bridge/studio-wasm64-warp-mesh-accelerator";
 
 export interface PuppetWarpPin {
   readonly id: string;

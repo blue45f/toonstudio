@@ -222,10 +222,10 @@ describe("StudioPage optional UI registry", () => {
 
   it("keeps the mobile Inspector modal boundary active while its lazy chunk loads", () => {
     const page = readStudioCuttoonEditorSource();
-    const presets = moduleEdges("./studio-mobile-dock-presets.tsx").source;
-    const fallbackStart = presets.indexOf("export function StudioInspectorAsideFallback");
-    const fallbackEnd = presets.length;
-    const fallback = presets.slice(fallbackStart, fallbackEnd);
+    const fallbackModule = moduleEdges("./studio-cuttoon-editor/StudioInspectorAsideFallback.tsx").source;
+    const fallbackStart = fallbackModule.indexOf("export function StudioInspectorAsideFallback");
+    const fallbackEnd = fallbackModule.length;
+    const fallback = fallbackModule.slice(fallbackStart, fallbackEnd);
     const usageStart = page.indexOf("<StudioInspectorAsideFallback");
     const usageEnd = page.indexOf("/>", usageStart);
     const usage = page.slice(usageStart, usageEnd);

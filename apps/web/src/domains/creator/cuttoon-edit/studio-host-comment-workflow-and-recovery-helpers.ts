@@ -18,7 +18,7 @@ import type * as PublishPkgExport from "../export/studio-publish-package-export"
 import type { PageState } from "../project/page-state";
 import { readStudioProjectLibrary, type StudioProjectLibraryEntry } from "../project/project-library-reader";
 import { reduceStudioCommentThreadSession } from "../review/comment-thread-session";
-import { type StudioCommentActor, type StudioCommentAnchor, type StudioCommentsDocument } from "../review/comments";
+import type { StudioCommentActor, StudioCommentAnchor, StudioCommentsDocument } from "../review/comments";
 import { buildStudioPublishPreflightInput } from "../runtime-leaves/studio-publish-preflight-input";
 import type { El } from "../studio-element-model";
 import type { StudioPublishAiProvenance, StudioPublishAiUsage, StudioPublishPreflightInput } from "../studio-publish-preflight";

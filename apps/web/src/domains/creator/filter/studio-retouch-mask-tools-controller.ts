@@ -7,12 +7,12 @@ import {
   LAYER_MASK_BRUSH_STRENGTH_DEFAULT,
   type LayerMaskPaintMode,
 } from "../layer/studio-layer-mask";
+import type { HealCloneMode } from "../workspace/heal-clone";
 import {
   HEAL_CLONE_HARDNESS_DEFAULT,
   HEAL_CLONE_OPACITY_DEFAULT,
   HEAL_CLONE_RADIUS_DEFAULT,
-  type HealCloneMode,
-} from "../workspace/heal-clone";
+} from "../workspace/heal-clone-plan";
 import {
   HISTORY_BRUSH_HARDNESS_DEFAULT,
   HISTORY_BRUSH_OPACITY_DEFAULT,

@@ -3,28 +3,26 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import {
-  BRISTLE_PRESETS,
   BristleModelError,
+  createBristleBrush,
+  resolveBristleBrushConfig,
+  stepBristles,
+} from "../bristle-model";
+import {
+  BRISTLE_PRESETS,
   bristleFootprint,
   bristleSamplesFromModeled,
   bristleStrokeTracks,
-  createBristleBrush,
   createBristleBrushFromPreset,
   rasterizeBristleStamps,
   rasterizeBristleStroke,
   reloadBristleBrush,
   resetBristleStroke,
-  resolveBristleBrushConfig,
   runBristleStroke,
-  stepBristles,
-} from "../bristle-model";
+} from "../bristle-strokes";
 
-import type {
-  BristleBrushConfig,
-  BristleBrushState,
-  BristlePresetId,
-  BristleSample,
-} from "../bristle-model";
+import type { BristleBrushConfig, BristleBrushState, BristleSample } from "../bristle-model";
+import type { BristlePresetId } from "../bristle-strokes";
 import type { ModeledSampleIR } from "@toonstudio/studio-project-model";
 
 /**

@@ -23,7 +23,7 @@ import {
   type StudioMobileEditingDockProps,
 } from "./StudioMobileEditingDock";
 import { StudioMobileSheetHandle } from "./hardware/StudioMobileSheetHandle";
-import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
+import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-palm-rejection";
 import { DrawingClarityContext, type DrawingClarityState } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import { StudioDrawingClarityMore } from "./studio-cuttoon-editor/StudioDrawingClarityMore";
 import type { NormalizedStudioBrushDynamicsSettings } from "./brush/studio-brush-dynamics";
@@ -58,7 +58,7 @@ interface MockDockButtonProps {
 const mobileInspectorPreload = vi.hoisted(() => ({ drawingSurface: vi.fn(), assets: vi.fn() }));
 vi.mock("./inspector/inspector-aside-loader", () => ({ preloadStudioInspectorDrawingSurface: mobileInspectorPreload.drawingSurface }));
 vi.mock("./workspace/tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: mobileInspectorPreload.assets }));
-vi.mock("./workspace/chrome-ui", () => ({
+vi.mock("./workspace/chrome-tool-buttons", () => ({
   StudioContextActionButton: ({ label, disabled, onClick, title }: MockDockButtonProps) => (
     <button type="button" disabled={disabled} onClick={onClick} title={title}>{label}</button>
   ),

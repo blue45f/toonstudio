@@ -10,7 +10,7 @@ import {
   type StudioRailToolId,
 } from "../studio-app-settings";
 import { StudioAllToolsCatalog } from "../StudioAllToolsCatalog";
-import type { StudioRailToolButtonProps } from "../workspace/chrome-ui";
+import type { StudioRailToolButtonProps } from "../workspace/chrome-tool-rail";
 import {
   resolveStudioTerminology,
   searchStudio,

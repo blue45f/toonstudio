@@ -1,10 +1,3 @@
-import {
-  applySwipeLayerRow,
-  toggleLayerTrioFlag,
-  type LayerGestureResult,
-  type LayerTrioState,
-  type LayerTrioToggleKind,
-} from "../drawing/studio-layer-trio-gestures";
 import type { El } from "../studio-element-model";
 
 /**
@@ -24,22 +17,4 @@ export function isLayerMetadataPatch(patch: Partial<El>): boolean {
     key === "alphaLocked" ||
     key === "clippingMask"
   );
-}
-
-/** 레이어 트리오(Clipping Mask · Alpha Lock · 단일 소유 Reference) 상태를 전환한다 (AC-016 T9). */
-export function resolveStudioLayerTrioToggle(
-  layers: readonly LayerTrioState[],
-  layerId: string,
-  flag: LayerTrioToggleKind,
-): readonly LayerTrioState[] {
-  return toggleLayerTrioFlag(layers, layerId, flag);
-}
-
-/** 레이어 행 좌/우 스와이프(잠금 토글 · 다중 선택 토글)를 적용한다 (AC-016 T9). */
-export function resolveStudioLayerRowSwipe(
-  layers: readonly LayerTrioState[],
-  layerId: string,
-  direction: "left-lock" | "right-select",
-): LayerGestureResult {
-  return applySwipeLayerRow(layers, layerId, direction);
 }

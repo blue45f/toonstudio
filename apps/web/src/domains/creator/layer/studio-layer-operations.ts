@@ -33,7 +33,7 @@ import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-
 import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
-import { applyStudioLayerClipDrop } from "./studio-layer-drag";
+import { applyStudioLayerClipDrop } from "./studio-layer-clip-drop";
 import { newStudioLayerId } from "./studio-layer-age";
 import { changeStudioLayerGroup } from "./studio-layer-group-change";
 import { withStudioCompositePath } from "./studio-composite-folders";

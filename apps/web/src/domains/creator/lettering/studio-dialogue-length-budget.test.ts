@@ -12,7 +12,7 @@ import {
   previewDialogueLengthBudget,
   type LengthBudgetPageLike,
 } from "./studio-dialogue-length-budget";
-import { DIALOGUE_LOCALE_PRESETS } from "./studio-dialogue-translate";
+import { DIALOGUE_LOCALE_PRESETS } from "./studio-dialogue-locales";
 import type { BubbleTextMeasurer } from "./studio-bubble-text-fit";
 
 // 결정적 가짜 측정기 — text-fit/L-2 테스트와 같은 관례(글자당 fontPx*charFactor px).

@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  STUDIO_BRUSH_CREATE_ROUTE,
-  STUDIO_BRUSH_LABELS,
-  resolveStudioBrushEditorContext,
-  studioBrushEditorHref,
-} from "./studio-brush-product-model";
+import { STUDIO_BRUSH_CREATE_ROUTE, STUDIO_BRUSH_LABELS, studioBrushEditorHref } from "./studio-brush-product-model";
+import { resolveStudioBrushEditorContext } from "./studio-brush-editor-context";
 
 describe("single Brush Studio product model", () => {
   it("uses one canonical vocabulary for choose, edit, create and manage", () => {

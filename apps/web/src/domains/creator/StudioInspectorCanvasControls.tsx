@@ -8,7 +8,8 @@
 import { Droplets } from "lucide-react";
 import { Suspense, useId } from "react";
 
-import { BG_PRESETS, CANVAS_W, type BgPreset } from "./studio-assets";
+import { CANVAS_W } from "./studio-assets";
+import { BG_PRESETS, type BgPreset } from "./assets/studio-page-templates";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./workspace/gradients";
 import { normalizeSurfaceColor, surfaceGradientsMatch } from "./inspector/inspector-surface-selection";
 import { MAGIC_RESIZE_DEFAULT_STRATEGY, type MagicResizePreset, type MagicResizeStrategy } from "./workspace/magic-resize";

@@ -8,7 +8,8 @@ import {
   type ImageFilterFields,
   type KonvaLike,
 } from "../render/studio-konva-filters";
-import { hexToRgb, type StudioImageDataLike } from "./filters";
+import type { StudioImageDataLike } from "./filters";
+import { hexToRgb } from "./filter-primitives";
 import {
   denoiseStudioRgba,
   reduceStudioJpegArtifacts,

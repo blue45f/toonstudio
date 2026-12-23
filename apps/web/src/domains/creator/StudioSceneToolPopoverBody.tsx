@@ -11,7 +11,7 @@ import {
 import { Suspense } from "react";
 
 import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
-import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-ui";
+import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-tool-buttons";
 import {
   Studio2dSceneBrowser,
   StudioBackgroundPanel,

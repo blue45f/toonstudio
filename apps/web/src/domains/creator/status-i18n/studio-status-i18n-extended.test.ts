@@ -462,7 +462,7 @@ const CONSUMERS = [
   "StudioWorldWikiPanel.tsx",
   "StudioWrapAroundCanvas.tsx",
   "studio-creative-visuals.tsx",
-  "studio-mobile-dock-presets.tsx",
+  "studio-cuttoon-editor/StudioInspectorAsideFallback.tsx",
 ] as const;
 
 /**

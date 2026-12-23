@@ -1,29 +1,26 @@
 import { sceneIRSchema } from "@toonstudio/studio-project-model";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_PROVIDER_QUARANTINE_POLICY, ProviderQuarantineRegistry } from "../provider-quarantine";
+import { computeSceneFingerprint, quantizeFixedBucket, quantizeUnitRatioBucket } from "../scene-fingerprint";
 import {
-  computeSceneFingerprint,
   DEFAULT_HYSTERESIS_MIN_OBSERVED_FRAMES,
-  DEFAULT_PROVIDER_QUARANTINE_POLICY,
   deviceWorkloadPartitionKey,
   HysteresisPolicy,
   ProviderCostModel,
-  ProviderQuarantineRegistry,
-  quantizeFixedBucket,
-  quantizeUnitRatioBucket,
   RemoteKillSwitch,
+  WinnerCache,
+} from "../tournament";
+import {
   runTournament,
   SHADOW_SAMPLING_POLICIES,
   shadowSamplingUnitInterval,
   shouldSampleShadowRender,
-  WinnerCache,
-} from "../tournament";
+} from "../tournament-execution";
 
-import type {
-  DeviceWorkloadProfile,
-  SceneFingerprintV12Metrics,
-  TournamentCandidate,
-} from "../tournament";
+import type { SceneFingerprintV12Metrics } from "../scene-fingerprint";
+import type { DeviceWorkloadProfile } from "../tournament";
+import type { TournamentCandidate } from "../tournament-execution";
 import type { SceneIR } from "@toonstudio/studio-project-model";
 
 function scene(): SceneIR {

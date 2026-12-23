@@ -12,7 +12,7 @@ import {
   STUDIO_FILTER_UNION_WAVE_KINDS,
   type StudioFilterUnionWaveKind,
 } from "./studio-filter-pack-registry";
-import { STUDIO_POSTERIZE_MAX_LEVELS } from "./filters";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "./filter-primitives";
 
 import type { InkWash } from "../brush/studio-ink-wash";
 import type { StudioFilterUnionWave } from "./studio-filter-union-wave";

@@ -20,7 +20,6 @@ import {
 import {
   STUDIO_RASTER_CRDT_VERSION,
   STUDIO_RASTER_KERNEL,
-  canonicalStudioRasterJson,
   createStudioRasterOperationLog,
   type StudioRasterAssetReference,
   type StudioRasterAssetMediaType,
@@ -30,6 +29,7 @@ import {
   type StudioRasterUndoAcknowledgement,
   type StudioRasterUndoOperation,
 } from "./studio-crdt-raster-ops";
+import { canonicalStudioRasterJson } from "@toonstudio/contracts/studio-crdt-raster-json";
 
 const sha = (character: string) => character.repeat(64);
 const uuid = (value: number) => `20000000-0000-4000-8000-${String(value).padStart(12, "0")}`;

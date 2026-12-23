@@ -523,6 +523,7 @@ const GUARDED_FILES = [
   "studio-cuttoon-editor/StudioExpandedToolRunnerHost.tsx",
   "studio-cuttoon-editor/StudioExpandedEngineRealToolCard.tsx",
   "studio-mobile-dock-presets.tsx",
+  "studio-cuttoon-editor/StudioInspectorAsideFallback.tsx",
   "production-workflow/CreatorProjectRoleSwitcher.tsx",
   "production-workflow/CreatorRoleNotificationCenter.tsx",
   "production-workflow/CreatorRoleTaskInbox.tsx",

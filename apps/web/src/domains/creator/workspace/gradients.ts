@@ -133,11 +133,6 @@ export const GRADIENT_PRESETS: GradientPreset[] = [
   },
 ];
 
-/** #rgb / #rrggbb 헥스 색 여부(대소문자 허용). */
-export function isHexColor(v: string): boolean {
-  return typeof v === "string" && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v);
-}
-
 /**
  * 프리셋 → 기존 페이지 배경 bgGrad 포맷([시작색, 끝색]).
  * 페이지 배경은 이 두 색을 세로 그라데이션으로 그리므로 stops를 그대로 넘긴다.

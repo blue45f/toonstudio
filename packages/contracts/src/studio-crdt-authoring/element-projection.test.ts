@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { parseStudioCrdtBrushEraseExtension } from "@toonstudio/contracts/studio-crdt-authoring/element-projection";
 import {
-  parseStudioCrdtBrushEraseExtension,
   projectValidatedStudioCrdtDrawStroke,
-} from "@toonstudio/contracts/studio-crdt-authoring/element-projection";
+} from "@toonstudio/contracts/studio-crdt-authoring/scene-element-projection";
 
 /** 브러시로 지운 획은 지우개 획에 표시 하나를 더한 것이다. 표시를 모르는 쪽은 평범한 둥근 지우개로 본다. */
 

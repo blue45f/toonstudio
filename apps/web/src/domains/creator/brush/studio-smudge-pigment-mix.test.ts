@@ -17,9 +17,9 @@ import {
   smudgeBrushWeight,
   smudgeStroke,
   type SmudgeMixModel,
-  type SmudgePixelPoint,
   type SmudgeStrokeOptions,
 } from "../workspace/smudge";
+import type { SmudgePixelPoint } from "../workspace/smudge-path";
 
 const bridge = vi.hoisted(() => ({
   tryWasmSmudgeStrokeInPlace: vi.fn<(...args: unknown[]) => boolean>(() => false),

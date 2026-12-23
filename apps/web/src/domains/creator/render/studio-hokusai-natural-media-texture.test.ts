@@ -5,8 +5,8 @@ import {
   studioHokusaiDefaultMaterialProfileId,
   type StudioHokusaiMaterialProfileId,
   type StudioHokusaiNaturalMediaPresetId,
-  type StudioHokusaiNaturalMediaRenderPlan,
 } from "./studio-hokusai-natural-media-contract";
+import type { StudioHokusaiNaturalMediaRenderPlan } from "./studio-hokusai-natural-media-plan";
 import {
   applyStudioHokusaiNaturalMediaTextureV2,
   STUDIO_HOKUSAI_LOCAL_DIRECTION_INDEX_LIMITS,

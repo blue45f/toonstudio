@@ -11,11 +11,7 @@
  * 전부 순수·결정적 — DOM/Konva/Math.random 의존성 없음.
  */
 
-import {
-  unionStudioPolygons,
-  type StudioPathPolygon,
-  type StudioPathRing,
-} from "../studio-path-boolean";
+import { unionStudioPolygons, type StudioPathPolygon, type StudioPathRing } from "../vector/studio-polygon-union";
 import { BUBBLE_ANCHOR_BLAMBOT_LENGTH_RATIO, BUBBLE_ANCHOR_LENGTH_RANGE } from "./studio-bubble-anchor";
 import { clamp, clamp01, formatCoord, mulberry32 } from "./studio-bubble-math";
 

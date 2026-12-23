@@ -30,7 +30,7 @@ const autosaveRuntimeSource = readFileSync(
   "utf8",
 );
 const catalogSource = readFileSync(
-  new URL("./destructive-command-catalog.ts", import.meta.url),
+  new URL("./destructive-editor-requests.ts", import.meta.url),
   "utf8",
 );
 const statusRailSource = readFileSync(

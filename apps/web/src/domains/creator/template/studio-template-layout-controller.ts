@@ -6,12 +6,12 @@ import {
   studioApplyPanelLayoutRequest,
   studioApplyTemplateRequest,
   settleStudioDestructiveCommit,
-} from "../workspace/destructive-command-catalog";
+} from "../workspace/destructive-editor-requests";
 import { comipoSeedsToEls } from "../project/page-quick-comic-seeds";
 import { loadStudioComipoAssembly } from "../studio-page-lazy-ui";
 import { fitStudioRectToWidth, regenerateStudioTemplateFrames, studioTemplateHeightForWidth } from "../project/template-gutter-layout";
 
-import type { BgPreset, FrameSpec, TemplateSpec } from "../studio-assets";
+import type { BgPreset, FrameSpec, TemplateSpec } from "../assets/studio-page-templates";
 import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { StudioMenu } from "../workspace/editor-tool-model";
 import type { El } from "../studio-element-model";

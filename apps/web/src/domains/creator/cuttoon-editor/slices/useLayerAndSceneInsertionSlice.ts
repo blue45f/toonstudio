@@ -5,7 +5,8 @@ import { bindStudioSavedBg3dInsertion } from "../../studio-cuttoon-editor/studio
 import { bindStudioBg3dRenderedImage } from "../../studio-cuttoon-editor/runtime/loadStudioBg3dInsertRuntime";
 import { isLayerMetadataPatch } from "../../studio-cuttoon-editor/studio-layer-metadata-patch";
 import { useStudioPageManagement } from "../../page/studio-page-management-controller";
-import { BRAND_KIT_LOGO_MASTER_ID, type BrandKit, placeBrandKitLogo } from "../../workspace/brand-kit";
+import type { BrandKit } from "../../workspace/brand-kit";
+import { BRAND_KIT_LOGO_MASTER_ID, placeBrandKitLogo } from "../../workspace/brand-kit-logo-placement";
 import { clampWheelCenter } from "../../color/color-wheel";
 import { createStudioDrawingAssistHandlers } from "../../drawing/drawing-assist-handlers";
 import type { StudioDrawingAssistDocument } from "../../brush/studio-drawing-assist-document";

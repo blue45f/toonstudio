@@ -6,16 +6,18 @@
  * 말풍선 배제 여백(순백색 255) 및 보완 인물 실루엣 앵커를 단일 ControlNet 입력 PNG로 합성해 스테이징한다.
  */
 
+import type {
+  GuideLine,
+  GuidePoint,
+  PerspectiveAuxiliaryGuideKind,
+  PerspectiveGridDensity,
+  PerspectiveGuide,
+} from "../drawing/studio-perspective-guide";
 import {
   buildPerspectiveGuideSegments,
   createDefaultPerspectiveGuide,
-  type GuideLine,
-  type GuidePoint,
-  type PerspectiveAuxiliaryGuideKind,
-  type PerspectiveGridDensity,
-  type PerspectiveGuide,
   type PerspectiveGuideDisplayMode,
-} from "../drawing/studio-perspective-guide";
+} from "../drawing/studio-perspective-guide-authoring";
 import type { StudioPerspectiveGuideState } from "../drawing/studio-perspective-guide-state";
 
 import {

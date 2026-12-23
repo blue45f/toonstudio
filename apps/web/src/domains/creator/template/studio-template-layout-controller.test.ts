@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { TEMPLATES } from "../studio-assets";
+import { TEMPLATES } from "../assets/studio-page-templates";
 import { useStudioTemplateLayout, type StudioTemplateBackgroundControllerOptions } from "./studio-template-layout-controller";
 
 it.each([true, false])("페이지 템플릿의 컷·치수·배경을 한 번에 적용하며 저장 거절 시 화면 선택을 유지한다 (%s)", async accepted => {

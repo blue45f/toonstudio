@@ -1,11 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  STUDIO_STANDARD_BLEND_MODES,
-  blendStudioStandardRgb,
-  compositeStudioFilterResult,
-  isStudioStandardBlendMode,
-} from "../workspace/standard-blend";
+import { blendStudioStandardRgb, compositeStudioFilterResult } from "../workspace/standard-blend";
+import { STUDIO_STANDARD_BLEND_MODES, isStudioStandardBlendMode } from "../workspace/standard-blend-modes";
 import type { StudioImageDataLike } from "../filter/filters";
 
 function image(rgba: readonly number[], width = rgba.length / 4): StudioImageDataLike {

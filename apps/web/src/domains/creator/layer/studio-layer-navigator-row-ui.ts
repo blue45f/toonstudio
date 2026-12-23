@@ -17,11 +17,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type {
-  StudioLayerColor,
-  StudioLayerKind,
-  StudioLayerNavigatorResult,
-} from "./studio-layer-navigator";
+import type { StudioLayerKind, StudioLayerNavigatorResult } from "./studio-layer-navigator";
+import type { StudioLayerColor } from "./studio-layer-role-color";
 import type { StudioLayerPaletteStatusKind } from "./studio-layer-palette-visual";
 
 export const STUDIO_LAYER_NAVIGATOR_KIND_ICONS: Record<

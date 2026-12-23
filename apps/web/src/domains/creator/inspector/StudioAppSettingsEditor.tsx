@@ -28,7 +28,7 @@ import {
   type StudioAppSettingsTab,
   type StudioShortcutActionId,
 } from "../studio-app-settings";
-import { studioTouchGestureHint } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
+import { studioTouchGestureHint } from "../studio-cuttoon-editor/studio-palm-rejection";
 import { StudioErgonomicsSettingsSection } from "../ergonomics/StudioErgonomicsSettingsSection";
 import { StudioShortcutSettingsTabContent } from "../shortcuts/StudioShortcutContextAndConflictSection";
 import { readRecordedChord } from "../shortcuts/studio-shortcut-recorder";

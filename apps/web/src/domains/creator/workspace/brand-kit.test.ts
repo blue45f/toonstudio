@@ -8,12 +8,12 @@ import {
   deleteBrandKit,
   listBrandKits,
   MAX_BRAND_KITS,
-  placeBrandKitLogo,
   renameBrandKit,
   resolveBrandKitPalette,
   saveBrandKit,
   type BrandKit,
 } from "./brand-kit";
+import { placeBrandKitLogo } from "./brand-kit-logo-placement";
 
 import type { StudioNamedPalette } from "../color/palette-library";
 

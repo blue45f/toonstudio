@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  computeImpastoReliefNormals,
   createDipPenNibFlexState,
+  evaluateDipPenRailroadingProfile,
+  evaluateDipPenReservoirFlow,
+  MANGA_NIB_PERSONALITY_PROFILES,
+  stepDipPenNibFlex,
+} from "./dip-pen-railroading-and-impasto";
+import {
+  computeImpastoReliefNormals,
   createImpastoOilCarry,
   createImpastoOilWindow,
   depositImpastoOilWindow,
-  evaluateDipPenRailroadingProfile,
-  evaluateDipPenReservoirFlow,
   kmMixRgb,
-  MANGA_NIB_PERSONALITY_PROFILES,
   measureImpastoVolume,
   sampleDipPenStrokeCrossSection,
   scrapeImpastoPaletteKnife,
-  stepDipPenNibFlex,
   stepImpastoBinghamLeveling,
   updateImpastoOilCarry,
-} from "./dip-pen-railroading-and-impasto";
+} from "./impasto-oil-window";
 
 describe("dip-pen-railroading-and-impasto", () => {
   it("만화 딥펜 5종 프로파일이 고유 물리 계수를 유지하고 2차계 닙 벌어짐이 정상 상태에 수렴한다", () => {

@@ -8,7 +8,7 @@
  * remaining 100% bit-identical to `planGlitterBrushParticles`.
  */
 
-import { hash2 } from "../workspace/grain";
+import { hash2 } from "../workspace/lattice-hash";
 
 import { STUDIO_BRUSH_RETAINED_DRAFT_SYMMETRY_VARIATIONS } from "./studio-brush-symmetry";
 import {

@@ -11,7 +11,7 @@ import {
   normalizeStudioAdjustmentStack, serializeStudioAdjustmentStack,
   studioAdjustmentOperationToFilterFields, type StudioAdjustmentStack,
 } from "../filter/adjustment-stack";
-import { applyGradientMap } from "../workspace/gradient-map";
+import { applyGradientMap } from "../workspace/gradient-map-filter";
 
 afterEach(() => {
   cleanup();

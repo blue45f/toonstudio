@@ -13,10 +13,10 @@ import { DUOTONE_PRESETS } from "../color/color-palettes";
 import {
   IMAGE_ADJUSTMENT_RANGES,
   IMAGE_FILTER_PRESETS,
-  STUDIO_POSTERIZE_MAX_LEVELS,
   imageFilterResetPatch,
   type ImageFilterPatch,
 } from "../filter/filters";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "../filter/filter-primitives";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { lazyRetry } from "@/shared/lib/lazy-retry";

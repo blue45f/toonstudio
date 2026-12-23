@@ -6,7 +6,8 @@ import {
 } from "./heal-clone-worker-client";
 
 import type { StudioImageDataLike } from "../filter/filters";
-import type { HealCloneBrushSettings, HealCloneDab, HealCloneMode } from "./heal-clone";
+import type { HealCloneBrushSettings, HealCloneMode } from "./heal-clone";
+import type { HealCloneDab } from "./heal-clone-plan";
 import type { MaskCanvasLike, MaskCtx2DLike, MaskImageSource } from "../studio-selection-tools";
 
 /**

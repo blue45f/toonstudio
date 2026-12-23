@@ -7,7 +7,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioReviewProduction } from "../production/use-studio-review-production";
 import type { StudioReviewProductionRequest } from "../production/studio-review-production-model";
 import { studioVirtualSpaceReviewHref } from "../../virtual-space/studio-virtual-space-review-invitation";
-import { studioProjectSectionPath } from "../../workspace/route-registry";
+import { studioProjectSectionPath } from "../../workspace/route-links";
 import { useStudioReviewTaskCompletion } from "./use-studio-review-task-completion";
 import type { StudioReviewTaskCompletionRequest } from "./studio-review-task-completion-client";
 

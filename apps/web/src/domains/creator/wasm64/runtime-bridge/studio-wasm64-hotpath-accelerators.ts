@@ -186,13 +186,6 @@ export function tryWasmSubinkAntibleedDilateU8(
   try { const out = new Uint8Array(width * height); fast.subinkAntibleedDilateU8(inkAlpha, labelsIn, out, width, height, inkFloor, maxRadius); return out; } catch { return null; }
 }
 
-// 3) Puppet Warp: Rigid MLS
-export function tryWasmWarpMeshRigidMls(verticesXy: Float32Array, pins5: Float32Array, alpha = 2.0): Float32Array | null {
-  const suite = getReadySuite();
-  if (!suite) return null;
-  try { return suite.warpMeshRigidMls(verticesXy, pins5, alpha).verticesXy; } catch { return null; }
-}
-
 // 4) LT Convert & BG3D: Kuwahara, Gaussian Blur, G-Buffer Lineart, Hairline Ridge
 export function tryWasmKuwaharaInkSmoothRgba(srcRgba: Uint8Array | Uint8ClampedArray, width: number, height: number, radius: number): Uint8ClampedArray | null {
   const fast = getReadyFast();

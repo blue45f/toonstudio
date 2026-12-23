@@ -1,7 +1,7 @@
 import { expect, describe, it, vi } from "vitest";
 
 import { PANEL_LAYOUTS } from "../canvas/panel-layouts";
-import { TEMPLATES } from "../studio-assets";
+import { TEMPLATES } from "../assets/studio-page-templates";
 import {
   regenerateStudioTemplate,
   // 이름만 use로 시작할 뿐 React 훅을 쓰지 않는 함수라, 폭마다 되풀이해 부른다.

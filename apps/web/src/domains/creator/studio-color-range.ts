@@ -43,6 +43,7 @@ import {
   type PixelSelection,
   type SelectionCombineMode,
 } from "./studio-selection-tools";
+import { COLOR_RANGE_FUZZINESS_DEFAULT, COLOR_RANGE_MAX_SAMPLES } from "./selection/studio-color-range-limits";
 
 // ---------------------------------------------------------------------------
 // 타입·상수
@@ -50,10 +51,6 @@ import {
 
 /** fuzziness 슬라이더 범위 — 포토샵과 동일한 0..200. 정규화 redmean 거리(0..255 채널 스케일) 단위. */
 export const COLOR_RANGE_FUZZINESS_RANGE = { min: 0, max: 200, step: 1 } as const;
-/** fuzziness 기본값 — 포토샵 기본값과 동일(40). */
-export const COLOR_RANGE_FUZZINESS_DEFAULT = 40;
-/** 패널에 보관할 수 있는 최대 샘플 색 수 — UI 폭주 방지(초과 시 호출자가 가장 오래된 것을 버린다). */
-export const COLOR_RANGE_MAX_SAMPLES = 8;
 /** 소프트 마스크 → 이진 region 변환 문턱(0..255) — 커버리지 50%. */
 export const COLOR_RANGE_REGION_THRESHOLD = 128;
 /**

@@ -10,8 +10,8 @@ import {
   studioHokusaiMaterialProfileIsCompatible,
   type StudioHokusaiMaterialProfileId,
   type StudioHokusaiNaturalMediaPresetId,
-  type StudioHokusaiNaturalMediaRenderPlan,
 } from "./studio-hokusai-natural-media-contract";
+import type { StudioHokusaiNaturalMediaRenderPlan } from "./studio-hokusai-natural-media-plan";
 
 export const STUDIO_HOKUSAI_NATURAL_MEDIA_TEXTURE_VERSION =
   "studio-hokusai-material-texture-v2" as const;

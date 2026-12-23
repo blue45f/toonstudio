@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { circleThroughThreePoints } from "./studio-curvilinear-perspective";
 
-import {
-  createDefaultPerspectiveGuide,
-  warpPerspectivePointForFisheye,
-} from "./studio-perspective-guide";
+import { warpPerspectivePointForFisheye } from "./studio-perspective-guide";
+import { createDefaultPerspectiveGuide } from "./studio-perspective-guide-authoring";
 import {
   createPerspectivePenSnapSession,
   isPerspectivePenSnapActive,

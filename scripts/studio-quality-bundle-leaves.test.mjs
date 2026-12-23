@@ -71,7 +71,7 @@ for (const leaf of coLocatedLeaves) {
 const perspectiveGeometryEdges = new Map([
   ["drawing/studio-perspective-guide.ts", [
     "import:./studio-curvilinear-perspective", "import:./studio-perspective-auxiliary-guide",
-    "import:./studio-perspective-guide-normalization", "export:./studio-perspective-guide-normalization",
+    "export:./studio-perspective-guide-normalization",
   ]],
   ["drawing/studio-curvilinear-perspective.ts", ["import:./studio-perspective-guide"]],
   ["drawing/studio-perspective-auxiliary-guide.ts", ["import:./studio-perspective-guide"]],

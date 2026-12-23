@@ -1,4 +1,5 @@
-import type { StudioLayerColor, StudioLayerKind, StudioLayerRole } from "./studio-layer-navigator";
+import type { StudioLayerKind } from "./studio-layer-navigator";
+import type { StudioLayerColor, StudioLayerRole } from "./studio-layer-role-color";
 import type { StudioLayerSmartView } from "./studio-layer-smart-views";
 
 export type StudioLayerQueryState =

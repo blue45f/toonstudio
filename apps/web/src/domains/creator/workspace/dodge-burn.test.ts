@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyDodgeBurnDab,
-  dodgeBurnBrushFalloff,
   dodgeBurnStroke,
   dodgeBurnTonalWeight,
   shiftHueShortestArc,
   type DodgeBurnPixelPoint,
   type DodgeBurnSettings,
 } from "./dodge-burn";
+import { dodgeBurnBrushFalloff } from "./dodge-burn-brush";
 import { rgbToHsl } from "./selective-hsl";
 
 // ---------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import type {
   StudioLiveSyncPhase,
   StudioLiveSyncSnapshot,
 } from "./studio-live-sync-safety";
+import { studioLiveDisplaySyncSnapshotsEqual } from "./studio-live-display-sync-snapshot";
 
 /** Coalesce count/message churn while keeping the underlying durability state untouched. */
 export const STUDIO_LIVE_DISPLAY_SYNC_THROTTLE_MS = 250;
@@ -29,26 +30,6 @@ export function studioLiveDisplaySyncTransitionDelayMs(
   phase: StudioLiveSyncPhase
 ): number {
   return STUDIO_LIVE_DISPLAY_SYNC_TRANSITION_DELAY_MS[phase];
-}
-
-export function studioLiveDisplaySyncSnapshotsEqual(
-  left: StudioLiveSyncSnapshot | undefined,
-  right: StudioLiveSyncSnapshot | undefined
-): boolean {
-  if (left === right) return true;
-  if (!left || !right) return false;
-  return (
-    left.phase === right.phase
-    && left.pendingCount === right.pendingCount
-    && left.persistenceDurability === right.persistenceDurability
-    && left.transportReady === right.transportReady
-    && left.operationSyncReady === right.operationSyncReady
-    && left.lastAckAt === right.lastAckAt
-    && left.lastAckServerSequence === right.lastAckServerSequence
-    && left.editsDurablyProtected === right.editsDurablyProtected
-    && left.message === right.message
-    && left.mode === right.mode
-  );
 }
 
 /**

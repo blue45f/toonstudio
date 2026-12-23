@@ -86,7 +86,7 @@ test("stages workspace packages inside the emitted API boundary", async () => {
     await compiledPackage(root, "packages/contracts/src/creator-resource-workflow.js",
       'module.exports = { workflow: "compiled-contract" };');
 
-    for (const name of ["studio-crdt-raster-ops", "studio-crdt-raster-compaction", "studio-ink-input-contract"]) {
+    for (const name of ["studio-crdt-raster-json", "studio-crdt-raster-ops", "studio-crdt-raster-compaction", "studio-ink-input-contract"]) {
       const source = await readFile(new URL(`../packages/contracts/src/${name}.ts`, import.meta.url), "utf8");
       const { outputText } = ts.transpileModule(source, {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -203,8 +203,9 @@ test("stages workspace packages inside the emitted API boundary", async () => {
       csrf: "ready",
     });
     // 실제 이전 소스를 plain Node로 읽어 공개 subpath와 내부 상대 의존성을 함께 검증한다.
-    const raster = requireFromApi("@toonstudio/contracts/studio-crdt-raster-ops");
-    assert.equal(raster.canonicalStudioRasterJson({ z: 1, a: 2 }), '{"a":2,"z":1}');
+    const rasterJson = requireFromApi("@toonstudio/contracts/studio-crdt-raster-json");
+    assert.equal(rasterJson.canonicalStudioRasterJson({ z: 1, a: 2 }), '{"a":2,"z":1}');
+    assert.equal(typeof requireFromApi("@toonstudio/contracts/studio-crdt-raster-ops").createStudioRasterOperationLog, "function");
     assert.equal(typeof requireFromApi("@toonstudio/contracts/studio-crdt-raster-compaction").compactStudioRasterOperationLog, "function");
     assert.equal(requireFromApi("@toonstudio/contracts/studio-ink-input-contract").isStudioInkInputContractV1(null), false);
     assert.deepEqual(requireFromApi("@toonstudio/contracts/reference-query-language"), { query: "ready" });

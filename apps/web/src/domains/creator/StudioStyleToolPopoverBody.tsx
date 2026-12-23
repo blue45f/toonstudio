@@ -1,7 +1,7 @@
 import { Package, Palette } from "lucide-react";
 import { Suspense, useEffect } from "react";
 
-import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-ui";
+import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-tool-buttons";
 import {
   StudioBrandKitPanel,
   StudioPaletteLibraryPanel,

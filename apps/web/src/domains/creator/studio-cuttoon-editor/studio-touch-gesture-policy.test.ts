@@ -8,9 +8,9 @@ import {
   resolveStudioTouchTapAction,
   studioMultiTouchSpreadChangePx,
   studioMultiTouchTravelPx,
-  studioTouchGestureHint,
   STUDIO_MULTI_TOUCH_TAP_MAX_MS,
 } from "./studio-touch-gesture-policy";
+import { studioTouchGestureHint } from "./studio-palm-rejection";
 
 import type { StudioTouchTapPreferences } from "./studio-touch-gesture-policy";
 

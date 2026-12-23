@@ -14,21 +14,23 @@ import { DEFAULT_STUDIO_RASTER_FREEFORM_UI_STATE } from "./gradient/studio-raste
 
 import {
   DEFAULT_GRADIENT_SPEC,
-  GRADIENT_ANGLE_RANGE,
-  GRADIENT_ENGINE_PRESETS,
   GRADIENT_STOPS_MAX,
   GRADIENT_STOPS_MIN,
+  normalizeGradientSpec,
+  type StudioGradientSpec,
+} from "./workspace/gradient-engine";
+import {
+  GRADIENT_ANGLE_RANGE,
+  GRADIENT_ENGINE_PRESETS,
   GRADIENT_TYPES,
   addGradientStop,
   gradientSpecsEqual,
   gradientToCss,
-  normalizeGradientSpec,
   removeGradientStop,
   setGradientAngle,
   setGradientType,
   updateGradientStop,
-  type StudioGradientSpec,
-} from "./workspace/gradient-engine";
+} from "./workspace/gradient-editing";
 import {
   StudioRasterFreeformGradientSection,
   type StudioRasterFreeformGradientUiState,

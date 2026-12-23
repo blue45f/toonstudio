@@ -18,6 +18,7 @@ import { FillGapAndUnderpaintGlyph } from "./components/StudioVisualControlGlyph
 import { StudioLassoActionControl } from "./fill/StudioLassoActionControl";
 
 import { computeStudioFloodFillBleedPreview } from "./brush/studio-flood-fill-bleed-preview";
+import type { StudioAdvancedFillSettings } from "./fill/advanced-fill-settings";
 import {
   STUDIO_ADVANCED_FILL_LIMITS,
   STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_DESCRIPTIONS,
@@ -25,8 +26,7 @@ import {
   STUDIO_ADVANCED_FILL_REFERENCE_SCOPES,
   STUDIO_ADVANCED_FILL_SETTING_LABELS,
   type StudioAdvancedFillSettingKey,
-  type StudioAdvancedFillSettings,
-} from "./fill/advanced-fill-settings";
+} from "./fill/advanced-fill-setting-store";
 
 import {
   toleranceToPercent,

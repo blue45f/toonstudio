@@ -9,7 +9,7 @@ import { materializeStudioBrushCatalogSelection } from "../studio-brush-selectio
 import { STUDIO_V6_BRUSH_CATALOG_ITEMS } from "../studio-brush-catalog-brush";
 import { studioV6BrushCatalogSelectionBlock } from "../studio-brush-catalog-runtime";
 import { wetMixStroke } from "../studio-wet-mix";
-import { km7SrgbToOklch } from "../../render/studio-webgpu-km7-spectral-core";
+import { km7SrgbToOklch } from "../../render/studio-webgpu-km7-spectral-mirror";
 
 import {
   analyzeBrushStudioV6Program,

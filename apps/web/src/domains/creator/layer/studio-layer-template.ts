@@ -11,12 +11,12 @@
  */
 
 import { normalizeStudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
-import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "./studio-layer-navigator";
+import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "./studio-layer-role-color";
 
 import type { El } from "../studio-element-model";
 import type { LayerGroup } from "./layers";
 import type { StudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
-import type { StudioLayerColor, StudioLayerRole } from "./studio-layer-navigator";
+import type { StudioLayerColor, StudioLayerRole } from "./studio-layer-role-color";
 
 export const STUDIO_LAYER_TEMPLATE_STORAGE_KEY = "toonstudio:layer-templates:v1";
 export const MAX_SAVED_STUDIO_LAYER_TEMPLATES = 64;

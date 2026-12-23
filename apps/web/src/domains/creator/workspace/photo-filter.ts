@@ -7,7 +7,8 @@
  * 전부 순수·결정적(랜덤 없음).
  */
 
-import { hexToRgb, type StudioImageDataLike } from "../filter/filters";
+import type { StudioImageDataLike } from "../filter/filters";
+import { hexToRgb } from "../filter/filter-primitives";
 import { tryWasmRasterAdjustmentInPlace } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 // ---------------------------------------------------------------------------

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { createLayerGroup } from "./layers";
 
 import {
-  applyStudioLayerClipDrop,
   isStudioLayerClipToggleShortcut,
   resolveStudioLayerGroupDropIntent,
   resolveStudioLayerItemDropIntent,
@@ -15,6 +14,7 @@ import {
   studioLayerOrderShortcutDirection,
   type StudioLayerDragPayload,
 } from "./studio-layer-drag";
+import { applyStudioLayerClipDrop } from "./studio-layer-clip-drop";
 
 const rootPayload: StudioLayerDragPayload = {
   kind: "items",

@@ -8,12 +8,11 @@ import { useRef, useState, useSyncExternalStore, type ReactElement } from "react
 import { Circle as KCircle, Group, Line } from "react-konva/lib/ReactKonvaCore";
 
 import {
-  hexagonalGridLines,
-  isometricGridLines,
   readStudioGuideLattice,
   subscribeStudioGuideLattice,
   type IsometricGridConfig,
 } from "../studio-isometric-grid";
+import { hexagonalGridLines, isometricGridLines } from "../drawing/studio-isometric-grid-lines";
 
 import type Konva from "konva";
 

@@ -48,10 +48,8 @@ import type {
   StudioSearchResult,
 } from "./studio-command-search";
 import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
-import type {
-  StudioInspectorActionContext,
-  StudioInspectorRoute,
-} from "./studio-inspector-layout";
+import type { StudioInspectorRoute } from "./studio-inspector-layout";
+import type { StudioInspectorActionContext } from "./inspector/studio-inspector-actions";
 
 export type StudioCommandSearchCloseReason = "dismiss" | "action";
 

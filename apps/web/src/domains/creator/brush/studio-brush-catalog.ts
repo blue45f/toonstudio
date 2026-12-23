@@ -21,11 +21,8 @@ import {
   studioBrushCatalogKindLabel,
   type StudioBrushCatalogItem,
 } from "./studio-brush-catalog-core";
-import {
-  dedupeStudioBrushCatalogItems,
-  resolveCanonicalStudioBrushCatalogId,
-  studioBrushDistinctShortName,
-} from "./studio-brush-canonical-dedupe";
+import { dedupeStudioBrushCatalogItems, studioBrushDistinctShortName } from "./studio-brush-canonical-dedupe";
+import { resolveCanonicalStudioBrushCatalogId } from "./studio-brush-catalog-aliases";
 import { STUDIO_BRUSH_PACK_DESCRIPTORS } from "./studio-brush-pack-index";
 import {
   STUDIO_BRUSH_QUALITY_PORTFOLIO,

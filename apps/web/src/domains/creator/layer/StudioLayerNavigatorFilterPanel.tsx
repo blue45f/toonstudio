@@ -2,13 +2,11 @@ import { Layers3, X } from "lucide-react";
 
 import { StudioLayerFilterPresetShelf } from "./StudioLayerFilterPresetShelf";
 import {
-  STUDIO_LAYER_COLORS,
   STUDIO_LAYER_COLOR_LABELS,
   STUDIO_LAYER_FLAGS,
   STUDIO_LAYER_FLAG_LABELS,
   STUDIO_LAYER_KIND_LABELS,
   STUDIO_LAYER_KINDS,
-  STUDIO_LAYER_ROLES,
   STUDIO_LAYER_ROLE_LABELS,
   STUDIO_LAYER_SMART_VIEWS,
   STUDIO_LAYER_SMART_VIEW_DESCRIPTIONS,
@@ -16,6 +14,7 @@ import {
   type StudioLayerFlag,
   type StudioLayerNavigatorFilters,
 } from "./studio-layer-navigator";
+import { STUDIO_LAYER_COLORS, STUDIO_LAYER_ROLES } from "./studio-layer-role-color";
 import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,
   STUDIO_LAYER_NAVIGATOR_FOCUS_RING as focusRing,

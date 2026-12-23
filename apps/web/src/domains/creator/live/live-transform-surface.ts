@@ -1,5 +1,5 @@
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
-import { STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS } from "./live-transform-exact-draft-admission";
+import { STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS } from "./live-transform-exact-draft-limits";
 
 import type { StudioLayerLike } from "../canvas/studio-stage-handle-types";
 
