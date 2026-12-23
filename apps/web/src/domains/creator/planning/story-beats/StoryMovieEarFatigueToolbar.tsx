@@ -35,8 +35,8 @@ export function StoryMovieEarFatigueToolbar({
     "-",
   );
   const earSafety = useMemo(
-    () => analyzeAndLimitEarFatigueWav(timeline, 8_000).report,
-    [timeline],
+    () => (audioTooLong ? null : analyzeAndLimitEarFatigueWav(timeline, 8_000).report),
+    [audioTooLong, timeline],
   );
 
   return (
@@ -45,7 +45,7 @@ export function StoryMovieEarFatigueToolbar({
         data-testid="story-movie-ear-fatigue-badge"
         className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 tabular-nums"
       >
-        {earSafety.summaryKo}
+        {earSafety?.summaryKo ?? "영상이 길어 청취 안전을 재지 않았어요"}
       </span>
       <button
         type="button"
@@ -68,9 +68,9 @@ export function StoryMovieEarFatigueToolbar({
       <button
         type="button"
         data-testid="story-movie-export-earsafe-json-btn"
-        disabled={disabled || timeline.clips.length === 0}
+        disabled={disabled || audioTooLong || timeline.clips.length === 0}
         onClick={() => {
-          if (disabled || timeline.clips.length === 0) return;
+          if (disabled || audioTooLong || timeline.clips.length === 0) return;
           if (
             triggerStoryTextDownload(
               `${safeName}-ear-fatigue.ear-safety.json`,

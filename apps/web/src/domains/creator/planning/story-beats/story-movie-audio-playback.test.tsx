@@ -61,6 +61,18 @@ describe("무비 사운드트랙 재생", () => {
     expect(play).not.toHaveBeenCalled();
   });
 
+  it("최대 길이를 넘으면 청취 안전을 재지 않았다고 알리고 안전표를 내려받지 못하게 한다", () => {
+    const { rerender } = render(<StoryMovieLiveStage projectTitle="작품" timeline={timeline("clock")} />);
+    const badge = screen.getByTestId("story-movie-ear-fatigue-badge");
+    const report = screen.getByTestId<HTMLButtonElement>("story-movie-export-earsafe-json-btn");
+    expect(badge.textContent).toContain("이어폰 청취 안전");
+    expect(report.disabled).toBe(false);
+
+    rerender(<StoryMovieLiveStage projectTitle="작품" timeline={timeline("clock", 121)} />);
+    expect(badge.textContent).toBe("영상이 길어 청취 안전을 재지 않았어요");
+    expect(report.disabled).toBe(true);
+  });
+
   it("재생 또는 다운로드 요청 실패를 성공으로 표시하지 않는다", async () => {
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
     vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new Error("unavailable"));
