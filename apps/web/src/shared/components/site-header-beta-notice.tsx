@@ -32,12 +32,12 @@ const COPY = {
     showDetails: "베타 안내 자세히",
     hideDetails: "베타 안내 접기",
     action: "알겠어요",
-    // 다시 여는 곳은 셸마다 다르다: 공개 머리는 전체 메뉴, 작업공간은 더보기, 열려 있는 판은 그 안의 '베타 안내' 줄.
+    // 다시 여는 곳은 셸마다 다르다: 공개 머리는 전체 메뉴, 넓은 작업공간은 작업 화면 도구, 휴대폰은 아래 탭의 메뉴, 열려 있는 판은 그 안의 '베타 안내' 줄.
     reopen: {
-      menu: "전체 메뉴 → 내 공간에서 언제든 다시 볼 수 있어요.",
+      menu: "전체 메뉴 → 베타 안내에서 언제든 다시 볼 수 있어요.",
       workspace: "작업 화면 도구 → 베타 안내에서 언제든 다시 볼 수 있어요.",
       entry: "'베타 안내'를 누르면 언제든 다시 볼 수 있어요.",
-      more: "더보기 → 내 공간에서 언제든 다시 볼 수 있어요.",
+      more: "메뉴 → 베타 안내에서 언제든 다시 볼 수 있어요.",
     },
   },
   en: {
@@ -57,10 +57,10 @@ const COPY = {
     hideDetails: "Hide beta details",
     action: "Got it",
     reopen: {
-      menu: "Open All menu → My Space to read this again any time.",
+      menu: "Open All menu → Beta notice to read this again any time.",
       workspace: "Open Workspace tools → Beta notice to read this again any time.",
       entry: "Press “Beta notice” to read this again any time.",
-      more: "Open More → My Space to read this again any time.",
+      more: "Open Menu → Beta notice to read this again any time.",
     },
   },
 } as const;
@@ -95,7 +95,7 @@ function visibleBox(element: Element | null): DOMRect | null {
   return box.width > 0 && box.height > 0 ? box : null;
 }
 
-/** 작업공간에서 안내를 다시 여는 단추. 넓은 화면은 머리의 ⋯, 휴대폰은 아래 탭의 더보기. */
+/** 작업공간에서 안내를 다시 여는 단추. 넓은 화면은 머리의 ⋯, 휴대폰은 아래 탭의 메뉴. */
 const WORKSPACE_ENTRY_SELECTOR = ".workspace-more-trigger, [data-workspace-menu-trigger]";
 
 /** 닫은 뒤 초점이 돌아갈 곳. 안내를 다시 여는 단추, 없으면 로고. */
@@ -105,7 +105,7 @@ function reopenTarget(): HTMLElement | null {
 }
 
 function reopenPlace(): ReopenPlace | null {
-  if (visibleBox(document.querySelector(WORKSPACE_ENTRY_SELECTOR))) return "workspace";
+  if (visibleBox(document.querySelector(".workspace-more-trigger"))) return "workspace";
   if (visibleBox(document.querySelector('[data-site-beta-entry="true"]'))) return "entry";
   if (visibleBox(document.querySelector("nav.site-bottom-tabs, [data-workspace-mobile-tabs]"))) return "more";
   if (visibleBox(document.querySelector('[data-site-menu-entry="available"]'))) return "menu";

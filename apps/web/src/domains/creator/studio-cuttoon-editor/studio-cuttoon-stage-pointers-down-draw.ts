@@ -29,7 +29,7 @@ import { resolveStudioWetPaperStrokeEnvironment } from "../brush/wet-paper/studi
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { isEffectivelyLocked } from "../layer/layers";
-import { resolveStudioDrawingTarget } from "../layer/studio-active-layer-target-store";
+import { refuseBlockedDrawingTarget, resolveStudioDrawingTarget } from "../layer/studio-active-layer-target-store";
 import { resolveActiveStudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import {
   setStudioStrokeFocusActivity,
@@ -46,7 +46,6 @@ import { planStudioStageDownStrokeInterruption } from "./studio-cuttoon-stroke-i
 import {
   buildStudioDownDrawBackdropBoundaryInput,
   initializeStudioDownDrawStrokeFilters,
-  refuseHiddenDrawingTarget,
   snapStudioDownDrawInitialShapeOrigin,
 } from "./studio-cuttoon-stage-pointers-down-draw-helpers";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
@@ -166,10 +165,9 @@ export function bindStudioCuttoonStagePointersDownDraw(
 
       // 레이어 패널이 «그리기 대상»으로 보여 주는 레이어. `activeGroupIdRef`는 캔버스 선택이 그룹 안에 들어가
       // 있는지를 나타내고 원고 기록이 바뀔 때마다 풀리므로, 대상으로 읽으면 획이 레이어 밖에 저장된다.
-      const drawingTarget = drawingPracticeTargetGroupId || masterEditMode
-        ? null
-        : resolveStudioDrawingTarget(activePage?.groups);
-      if (refuseHiddenDrawingTarget(drawingTarget, setError)) return;
+      const targetLayers = drawingPracticeTargetGroupId || masterEditMode ? undefined : activePage?.groups;
+      if (refuseBlockedDrawingTarget(targetLayers, setError)) return;
+      const drawingTarget = resolveStudioDrawingTarget(targetLayers);
 
       if (flushScrollViewportCommitRef?.current) {
         flushScrollViewportCommitRef.current();

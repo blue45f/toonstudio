@@ -13,7 +13,9 @@ import {
   subscribeStudioCommandExecutionFromPalette,
 } from "@/shared/lib/studio-command-search-bridge";
 
+import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
+import { PALETTE_STUDIO_TOOLS } from "./command-palette-data";
 
 class ResizeObserverStub {
   observe() {}
@@ -74,6 +76,27 @@ describe("CommandPalette", () => {
     // 키보드 가이드 확인
     expect(screen.getByText("분류 전환")).toBeDefined();
     expect(screen.getByText("접두사 필터")).toBeDefined();
+  });
+
+  it.each(["", "webtoon", "#", "?"])("영어 화면의 고정 문구에 한글이 남지 않는다(검색어 '%s')", async (query) => {
+    useI18n.setState({ lang: "en" });
+    try {
+      render(<CommandPalette open={true} onOpenChange={vi.fn()} />);
+      await act(async () => { fireEvent.change(screen.getByRole("combobox"), { target: { value: query } }); });
+      const headings = [...document.querySelectorAll("[cmdk-group-heading]")].map((heading) => heading.textContent);
+      expect(headings.length).toBeGreaterThan(0);
+      expect(headings.join(" ")).not.toMatch(/[가-힣]/u);
+      // 도구의 이름과 설명은 아직 한국어 자료로만 온다. 그 자료를 뺀 나머지를 본다.
+      const toolCopy = PALETTE_STUDIO_TOOLS.flatMap((tool) => [tool.name, tool.tip, ...(tool.competitorAliases ?? []).map((alias) => alias.term)]);
+      const leftovers: string[] = [];
+      const walker = document.createTreeWalker(screen.getByRole("dialog"), NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent?.trim() ?? "";
+        const aiPrompt = walker.currentNode.parentElement?.textContent?.startsWith("Prepared AI prompt");
+        if (/[가-힣]/u.test(text) && !toolCopy.includes(text) && !aiPrompt) leftovers.push(text);
+      }
+      expect(leftovers).toEqual([]);
+    } finally { act(() => useI18n.setState({ lang: "ko" })); }
   });
 
   it("카테고리 탭 클릭 시 해당 모드로 필터링된다", async () => {

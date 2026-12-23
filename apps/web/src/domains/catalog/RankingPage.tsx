@@ -187,7 +187,7 @@ export function RankingTopThreeSpotlight({
             {/* 카드 하나는 누르는 곳 하나. 순위 근거는 머리의 더보기에서 세 편을 한꺼번에 편다. */}
             <Link
               href={`/title/${entry.title.slug}`}
-              aria-label={`${entry.title.title} ${bt("작품 상세", "title details")} · ${bt("종합 신호", "Signal index")} ${formatCount(Math.round(entry.score))}`}
+              aria-label={`${bt(`${entry.rank}위`, `Rank ${entry.rank}`)} ${entry.title.title} · ${entry.title.author} · ${bt("작품 상세", "Title details")} · ${bt("종합 신호", "Signal index")} ${formatCount(Math.round(entry.score))}`}
               viewTransition={canUseSafeCoverViewTransition()}
               onClick={(event) => armTitleCoverTransition(event.currentTarget.querySelector<HTMLElement>("[data-title-cover]"), entry.title.slug)}
               className="ranking-top3-main group"

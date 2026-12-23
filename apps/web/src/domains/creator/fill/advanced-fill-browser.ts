@@ -17,6 +17,7 @@ import {
 } from "./advanced-fill";
 import type { StudioAdvancedFillSettings } from "./advanced-fill-settings";
 import { formatNumber } from "@/shared/lib/format";
+import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 export { softenStudioAdvancedFillEdges } from "./advanced-fill";
 
@@ -477,19 +478,27 @@ export async function runStudioAdvancedFillInBrowser(
   }
 }
 
+const fillText = (ko: string, en: string) => translateBilingualPair("studio.advancedFill", ko, en);
+
 export function studioAdvancedFillResultMessage(result: StudioAdvancedFillBrowserResult): string {
   if (result.blockedReason === "area") {
     const ratio = Math.round(result.diagnostics.matched.areaRatio * 100);
-    return `누수 보호가 ${ratio}%를 넘는 영역의 채우기를 막았어요. 틈 닫기를 늘리거나 허용 오차를 낮춰 보세요.`;
+    return formatI18nTemplate(fillText(
+      "누수 보호가 {ratio}%를 넘는 영역의 채우기를 막았어요. 틈 닫기를 늘리거나 허용 오차를 낮춰 보세요.",
+      "Leak protection stopped a fill covering more than {ratio}%. Raise gap closing or lower the tolerance.",
+    ), { ratio });
   }
   if (result.blockedReason === "canvas-edge") {
-    return "채우기 영역이 캔버스 가장자리에 닿아서 누수 보호가 채우기를 막았어요.";
+    return fillText(
+      "채우기 영역이 캔버스 가장자리에 닿아서 누수 보호가 채우기를 막았어요.",
+      "The area reaches the canvas edge, so leak protection stopped the fill.",
+    );
   }
-  if (result.diagnostics.status === "empty") return "이 지점에서 채울 수 있는 영역을 찾지 못했어요.";
-  if (result.diagnostics.status === "aborted") return "채우기를 취소했어요.";
-  if (result.diagnostics.status === "noop") return "이미 같은 색으로 채워진 영역이에요.";
+  if (result.diagnostics.status === "empty") return fillText("이 지점에서 채울 수 있는 영역을 찾지 못했어요.", "There is no area to fill at this point.");
+  if (result.diagnostics.status === "aborted") return fillText("채우기를 취소했어요.", "Fill canceled.");
+  if (result.diagnostics.status === "noop") return fillText("이미 같은 색으로 채워진 영역이에요.", "This area already has that color.");
   const ratio = Math.max(0.1, result.diagnostics.final.areaRatio * 100).toFixed(1);
-  return `채우기 완료 · ${ratio}% · ${formatNumber(result.diagnostics.paintedPixelCount)}px`;
+  return `${fillText("채우기 완료", "Filled")} · ${ratio}% · ${formatNumber(result.diagnostics.paintedPixelCount)}px`;
 }
 
 /**
@@ -512,7 +521,10 @@ export function summarizeStudioAdvancedFillPreview(
   if (!previous || regionCount === 1) return { message: currentMessage, paintedPixelCount, regionCount };
   const ratio = totalPixelCount > 0 ? Math.max(0.1, (paintedPixelCount / totalPixelCount) * 100).toFixed(1) : "0.0";
   return {
-    message: `누적 미리보기 · ${regionCount}개 영역 · ${ratio}% · ${paintedPixelCount.toLocaleString("ko-KR")}px`,
+    message: `${formatI18nTemplate(
+      fillText("누적 미리보기 · {count}개 영역", "Combined preview · {count} areas"),
+      { count: regionCount },
+    )} · ${ratio}% · ${paintedPixelCount.toLocaleString("ko-KR")}px`,
     paintedPixelCount,
     regionCount,
   };

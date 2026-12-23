@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   countChangedStudioAdvancedFillPixels,
@@ -9,6 +9,10 @@ import {
   type StudioAdvancedFillBrowserResult,
 } from "../fill/advanced-fill-browser";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "../fill/advanced-fill-settings";
+
+import { useI18n } from "@/shared/lib/i18n";
+
+afterEach(() => useI18n.setState({ lang: "ko" }));
 
 function pixels(values: number[]): Uint8ClampedArray {
   return new Uint8ClampedArray(values);
@@ -117,6 +121,22 @@ describe("advanced fill preview messages", () => {
       paintedPixelCount: 55,
       regionCount: 2,
     });
+  });
+
+  it("영어 화면에서는 결과와 누적 문구가 영어로 나온다", () => {
+    useI18n.setState({ lang: "en" });
+    const applied = {
+      changed: true,
+      dataUrl: "",
+      blockedReason: null,
+      diagnostics: { status: "applied", final: { areaRatio: 0.3 }, paintedPixelCount: 30 },
+    } as StudioAdvancedFillBrowserResult;
+    const message = studioAdvancedFillResultMessage(applied);
+    expect(message).toBe("Filled · 30.0% · 30px");
+    const region = { width: 10, height: 10, paintedPixelCount: 30 };
+    const first = summarizeStudioAdvancedFillPreview(message, region);
+    expect(summarizeStudioAdvancedFillPreview(message, region, first).message).toBe("Combined preview · 2 areas · 60.0% · 60px");
+    expect(studioAdvancedFillResultMessage({ ...applied, blockedReason: "canvas-edge" })).not.toMatch(/[가-힣]/u);
   });
 });
 

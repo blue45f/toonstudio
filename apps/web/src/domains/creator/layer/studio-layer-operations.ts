@@ -40,7 +40,7 @@ import { withStudioCompositePath } from "./studio-composite-folders";
 import { studioUngroupedEraseNotice } from "./studio-erase-notice";
 import { createStudioLayerMergeSources } from "./studio-layer-merge-source";
 import { studioElementOpacityPatch } from "./studio-layer-opacity";
-import { refuseLockedDrawingLayer, resolveStudioDrawingTarget, setStudioActiveDrawingGroupId } from "./studio-active-layer-target-store";
+import { clearSettledDrawingTargetNotice, refuseLockedDrawingLayer, resolveStudioDrawingTarget, setStudioActiveDrawingGroupId, type StudioDrawingNoticeSetter } from "./studio-active-layer-target-store";
 import {
   applyStudioLayerMergePlan,
   planStudioLayerFlattenVisible,
@@ -103,7 +103,7 @@ export interface StudioLayerOperationsContext {
   ) => void;
   readonly moveLayer: (id: string, dir: "up" | "down") => void;
   readonly applyGroupSelectionState: (next: GroupSelectionState) => void;
-  readonly setError: (message: string | null) => void;
+  readonly setError: StudioDrawingNoticeSetter;
   readonly setLayerMergeBusy: (busy: boolean) => void;
   readonly setSelectedId: (id: string | null) => void;
   readonly setMarqueeIds: (action: SetStateAction<string[]>) => void;
@@ -607,12 +607,13 @@ export function createStudioLayerOperations(
         return;
       }
       case "activate-group": {
+        if (masterEditMode) return;
         const target = groups.find((g) => g.id === action.groupId);
-        if (masterEditMode || refuseLockedDrawingLayer(target, setError)) return;
-        const nextId = target?.id ?? null;
-        activeGroupIdRef.current = nextId;
-        setActiveGroupId(nextId);
-        setStudioActiveDrawingGroupId(nextId);
+        // 잠긴 레이어도 고른 대로 대상이 된다. 안으로 들어가지는 않고, 자물쇠를 풀면 바로 그린다.
+        const enteredId = refuseLockedDrawingLayer(target, setError) ? null : target?.id ?? null;
+        activeGroupIdRef.current = enteredId;
+        setActiveGroupId(enteredId);
+        setStudioActiveDrawingGroupId(target?.id ?? null);
         return;
       }
       case "create-frame-folder": {
@@ -656,6 +657,7 @@ export function createStudioLayerOperations(
         if (masterEditMode) return;
         const next = changeStudioLayerGroup(groups, action, uid);
         if (next !== groups) updateActivePage({ groups: next });
+        clearSettledDrawingTargetNotice(next, setError);
         return;
       }
       case "set-items-hidden":

@@ -18,43 +18,12 @@ import {
   createStudioThinLineInkInputState,
   shouldFilterStudioThinLineInkInput,
 } from "../workspace/thin-line-ink-input";
-import type { Dispatch, SetStateAction } from "react";
-import type { LayerGroup } from "../layer/layers";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 
-import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-
 type BackdropBoundaryInput = Parameters<typeof planStudioDraftPreviewBackdropBoundary>[0];
 type DrawStartPlanResult = ReturnType<typeof planStudioDrawPointerStart>;
-
-let hiddenTargetNotice: string | null = null;
-
-/**
- * 숨긴 레이어에 그리면 획이 저장돼도 보이지 않는다. 획을 시작하지 않는 대신 이유와 할 일을 알린다.
- * 그릴 수 있게 되면 그 안내만 거두고, 그사이 뜬 다른 안내는 그대로 둔다.
- */
-export function refuseHiddenDrawingTarget(
-  target: LayerGroup | null,
-  setError: Dispatch<SetStateAction<string | null>>,
-): boolean {
-  if (target?.hidden) {
-    hiddenTargetNotice = formatI18nTemplate(translateBilingualPair(
-      "studio.drawingTarget",
-      "«{name}» 레이어가 숨겨져 있어서 그려도 보이지 않아요. 다시 표시하거나 다른 레이어를 그리기 대상으로 고르세요.",
-      "The “{name}” layer is hidden, so anything you draw won't show. Show it again or choose another layer to draw on.",
-    ), { name: target.name });
-    setError(hiddenTargetNotice);
-    return true;
-  }
-  if (hiddenTargetNotice !== null) {
-    const stale = hiddenTargetNotice;
-    hiddenTargetNotice = null;
-    setError((current) => (current === stale ? null : current));
-  }
-  return false;
-}
 
 export function buildStudioDownDrawBackdropBoundaryInput(
   h: StudioCuttoonStagePointersHost,

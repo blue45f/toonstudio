@@ -759,6 +759,7 @@ export function StudioCanvasViewportStageHost({
               {renderStudioCanvasSelectionDecorations({
                 activeGroupId,
                 activeSurfaceReviewLocked,
+                advancedFillArmed: viewport.advancedFillArmed,
                 beginCanvasSelectionResize,
                 cancelCanvasSelectionResize: finalizeCanvasSelectionResize,
                 canvasSelectionResizeCancelSignal: viewport.canvasSelectionResizeCancelSignal,
@@ -779,7 +780,7 @@ export function StudioCanvasViewportStageHost({
                 selected,
                 selectionLockState,
                 selectionRotatable,
-                singleDrawFreeScale: singleDrawFreeScale && !viewport.nodeEditArmed,
+                singleDrawFreeScale: singleDrawFreeScale && !viewport.nodeEditArmed && !viewport.advancedFillArmed,
                 singleObjectDragLayerRef: interaction.singleObjectDragLayerRef as StudioCanvasSelectionDecorationsContext["singleObjectDragLayerRef"],
                 liveTransformDraftStore,
                 liveTransformDraftScope,

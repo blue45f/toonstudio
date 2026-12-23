@@ -16,6 +16,21 @@ export function StudioDrawingToolDiagram({ tool, compact = false }: {
       <path d="M37 50C54 33 68 65 85 49S109 40 121 47" stroke={accent} strokeWidth="7" pathLength="1" className="studio-drawing-diagram-ink" />
       <path d="m103 69 20-20 6 6-20 20-8 2z" fill={paper} />
     </>;
+  } else if (tool === "fill") {
+    drawing = <>
+      <rect x="22" y="10" width="116" height="68" rx="8" fill={paper} />
+      <path d="M35 61C28 42 43 24 60 28s29 13 27 27-17 14-29 13-20 1-23-7Z" fill={soft} stroke={accent} strokeWidth="2.5" className="studio-drawing-diagram-accent" />
+      <path d="m106 20 19 19-15 15a5 5 0 0 1-7 0L91 42a5 5 0 0 1 0-7z" fill={paper} strokeWidth="2" />
+      <path d="M90 40h34M106 20l-7-6" strokeWidth="2" />
+      <path d="M125 49c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 2-6 6-12Z" fill={soft} stroke={accent} strokeWidth="2" />
+    </>;
+  } else if (tool === "cut") {
+    drawing = <>
+      <rect x="45" y="7" width="70" height="74" rx="5" fill={paper} />
+      <path d="M53 15h54v24H53z" />
+      <path d="M53 47h23v26H53zM84 47h23v26H84z" fill={soft} stroke={accent} strokeWidth="2" className="studio-drawing-diagram-accent" />
+      <path d="M80 43v34" stroke={accent} strokeWidth="2" strokeDasharray="3 4" />
+    </>;
   } else if (tool === "layers") {
     drawing = <>
       <path d="m25 53 55-25 55 25-55 25z" fill={paper} />

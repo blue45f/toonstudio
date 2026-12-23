@@ -56,16 +56,44 @@ describe("긋자마자 레이어를 만지기", () => {
     act(() => { removed.hook.result.current.operations.deleteLayerElements(["a"]); });
     expect(removed.history).toEqual(["a n b", "b"]);
   });
-  it("그리기 대상만 고를 때는 확정을 앞당기지 않고, 잠긴 레이어는 이유를 알리고 대상을 그대로 둔다", () => {
+  it("그리기 대상만 고를 때는 확정을 앞당기지 않고, 잠긴 레이어도 대상이 되면서 이유를 알린다", () => {
     const { hook, history, pending, setError } = setup();
     setStudioActiveDrawingGroupId("1");
+    let shown: string | null = null;
+    setError.mockImplementation((next: string | null | ((current: string | null) => string | null)) => { shown = typeof next === "function" ? next(shown) : next; });
     act(() => hook.result.current.operations.handleLayerNavigatorAction({ type: "activate-group", groupId: "2" }));
     expect([history, pending.current?.strokes.length, getStudioActiveDrawingGroupId()]).toEqual([[], 1, "2"]);
     act(() => hook.result.current.operations.handleLayerNavigatorAction({ type: "set-group-flag", groupId: "1", flag: "locked", value: true }));
     act(() => hook.result.current.operations.handleLayerNavigatorAction({ type: "activate-group", groupId: "1" }));
-    expect(getStudioActiveDrawingGroupId()).toBe("2");
-    expect(setError).toHaveBeenLastCalledWith("잠긴 레이어예요. 자물쇠를 풀면 그릴 수 있어요.");
+    // 고른 레이어를 두고 다른 레이어에 그려지지 않도록, 잠겨 있어도 대상은 고른 레이어다.
+    expect(getStudioActiveDrawingGroupId()).toBe("1");
+    expect(shown).toBe("잠긴 레이어예요. 자물쇠를 풀면 그릴 수 있어요.");
     act(() => hook.result.current.operations.handleLayerNavigatorAction({ type: "activate-group", groupId: "2" }));
-    expect(setError).toHaveBeenLastCalledWith(null);
+    expect(shown).toBeNull();
+  });
+  it("자물쇠를 풀거나 다시 표시하면 그 안내를 바로 거둔다", () => {
+    const { hook, setError } = setup();
+    let shown: string | null = null;
+    setError.mockImplementation((next: string | null | ((current: string | null) => string | null)) => { shown = typeof next === "function" ? next(shown) : next; });
+    const act1 = (action: Parameters<typeof hook.result.current.operations.handleLayerNavigatorAction>[0]) => act(() => hook.result.current.operations.handleLayerNavigatorAction(action));
+    act1({ type: "set-group-flag", groupId: "1", flag: "locked", value: true });
+    act1({ type: "activate-group", groupId: "1" });
+    expect(shown).toContain("잠긴 레이어예요");
+    act1({ type: "set-group-flag", groupId: "2", flag: "hidden", value: true });
+    expect(shown).toContain("잠긴 레이어예요");
+    act1({ type: "set-group-flag", groupId: "1", flag: "locked", value: false });
+    expect([shown, getStudioActiveDrawingGroupId()]).toEqual([null, "1"]);
+  });
+  it("잠긴 레이어 안내를 거둘 때 그사이 뜬 다른 안내는 지우지 않는다", () => {
+    const { hook, setError } = setup();
+    let shown: string | null = null;
+    setError.mockImplementation((next: string | null | ((current: string | null) => string | null)) => { shown = typeof next === "function" ? next(shown) : next; });
+    const activate = (groupId: string) => act(() => hook.result.current.operations.handleLayerNavigatorAction({ type: "activate-group", groupId }));
+    act(() => hook.result.current.operations.handleLayerNavigatorAction({ type: "set-group-flag", groupId: "1", flag: "locked", value: true }));
+    activate("1");
+    expect(shown).toContain("잠긴 레이어예요");
+    shown = "파일을 읽지 못했어요.";
+    activate("2");
+    expect(shown).toBe("파일을 읽지 못했어요.");
   });
 });

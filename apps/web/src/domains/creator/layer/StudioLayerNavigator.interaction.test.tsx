@@ -719,6 +719,28 @@ describe("StudioLayerNavigator selection interaction", () => {
     });
   });
 
+  it("고른 레이어가 잠겨 있으면 펜 대신 자물쇠로 그리기 대상을 알린다", () => {
+    const locked = { ...createLayerGroup("g-ink", "선화"), locked: true };
+    render(
+      <StudioLayerNavigator
+        items={[{ id: "stroke-1", type: "draw", label: "펜 획 1", zIndex: 0, groupId: locked.id }]}
+        groups={[locked]}
+        selectedIds={[]}
+        activeGroupId={locked.id}
+        pageKey="artist-locked-target"
+        localHiddenIds={new Set()}
+        onToggleLocalHidden={() => {}}
+        onSelectionChange={() => {}}
+        onAction={vi.fn()}
+      />,
+    );
+    const badges = document.querySelectorAll("[data-studio-layer-drawing-target-badge]");
+    expect(badges).toHaveLength(1);
+    expect(badges[0]?.getAttribute("data-studio-layer-drawing-target-badge")).toBe("locked");
+    expect(badges[0]?.textContent).toBe("잠긴 그리기 대상");
+    expect(row(/선화, 그룹/).getAttribute("aria-label")).toMatch(/그리기 대상.*잠김/u);
+  });
+
   it("검색 입력과 이름 변경 입력 안에서 Backspace·Delete를 눌러도 delete-items가 실행되지 않는다", () => {
     const onAction = vi.fn();
     render(

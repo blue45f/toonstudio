@@ -198,10 +198,16 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await measure(page, choices, output, `create-${width}`, ".create-start-choice-select");
       await notice.locator("[data-site-beta-notice-acknowledge]").press("Enter");
       await expect(notice).toHaveCount(0);
-      // 확인한 뒤에도 작업공간 머리의 ⋯에서 백업 안내 전문을 다시 읽을 수 있다.
+      // 확인한 뒤에도 백업 안내 전문을 다시 읽을 수 있다. 넓은 화면은 머리의 '작업 화면 도구', 휴대폰은 아래 '메뉴' 탭이 연다.
       await open("/production", "main h1");
-      await page.locator(".workspace-more-trigger").press("Enter");
-      await page.locator(".more-menu__item").filter({ hasText: /^베타 안내$/u }).press("Enter");
+      if (width >= 768) {
+        await page.locator(".workspace-more-trigger").press("Enter");
+        await page.locator(".more-menu__item").filter({ hasText: /^베타 안내$/u }).press("Enter");
+      } else {
+        await page.locator("[data-workspace-menu-trigger]").press("Enter");
+        await page.getByRole("dialog", { name: "전체 메뉴", exact: true })
+          .getByRole("button", { name: "베타 안내", exact: true }).press("Enter");
+      }
       const details = page.locator('[data-site-beta-notice-reason="requested"]');
       await expect(details.getByText("중요한 작업은 별도 백업", { exact: true })).toBeVisible();
       await details.locator("[data-site-beta-notice-acknowledge]").press("Enter");
@@ -376,8 +382,11 @@ export async function assertFolioJourney({ browser, origin, output, check, width
       await expect(page).toHaveTitle(/연재 관리/u);
       const wall = page.getByRole("region", { name: "이번 주 원고 벽", exact: true });
       await measure(page, wall, output, `series-${width}`, "a, button");
+      // 로그인 전에는 '새 작품 시작'이 화면의 큰 단추이고, 예시 작품은 '더보기' 안에 있다.
+      await expect(page.locator("main").getByRole("link", { name: "새 작품 시작", exact: true })).toHaveAttribute("href", "/create");
       await page.locator(".production-home__head .more-menu__trigger").press("Enter");
-      await expect(page.locator(".more-menu__item").filter({ hasText: /^새 작품 시작$/u })).toHaveAttribute("href", "/create");
+      await expect(page.locator(".more-menu__item").filter({ hasText: /^예시 작품$/u }))
+        .toHaveAttribute("href", "/production/projects/sample-project/overview");
       await page.keyboard.press("Escape");
     });
     await check(`선택한 회차의 공개 기록과 대본, 뒤로 가기 ${width}`, () =>
