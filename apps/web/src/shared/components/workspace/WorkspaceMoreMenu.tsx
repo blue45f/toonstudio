@@ -16,7 +16,7 @@ export function WorkspaceMoreMenu({ withSearch, withMusic = false, defaultOpen }
   const { items, panels } = useWorkspaceMoreItems({ withSearch, withMusic, withHelp: true });
   return (
     <>
-      <MoreMenu label={bt("더보기", "More")} items={items} defaultOpen={defaultOpen} className="workspace-more-trigger" />
+      <MoreMenu label={bt("작업 화면 도구", "Workspace tools")} items={items} defaultOpen={defaultOpen} className="workspace-more-trigger" />
       {panels}
     </>
   );

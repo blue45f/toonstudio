@@ -9,33 +9,33 @@ import { formatCount } from "@/shared/lib/utils";
 // 단위 포맷 문자열(1.2만 등)·연도·소수점 평점은 카운트업이 어색하거나 포맷을 깨므로 제외.
 export function metricFor(
   axis: RankAxis
-): (t: Title) => { label: string; value: string; countTo?: number; countSuffix?: string } {
+): (t: Title) => { label: string; labelEn: string; value: string; countTo?: number; countSuffix?: string } {
   switch (axis) {
     case "trending":
       return (t) => {
         const n = Math.round(t.stats.trendingScore);
-        return { label: "트렌드", value: String(n), countTo: n };
+        return { label: "트렌드", labelEn: "Trend", value: String(n), countTo: n };
       };
     case "rating":
     case "hidden":
-      return (t) => ({ label: "평점", value: t.stats.ratingAvg.toFixed(1) });
+      return (t) => ({ label: "평점", labelEn: "Rating", value: t.stats.ratingAvg.toFixed(1) });
     case "favorites":
-      return (t) => ({ label: "관심", value: formatCount(t.stats.bookmarks) });
+      return (t) => ({ label: "관심", labelEn: "Bookmarks", value: formatCount(t.stats.bookmarks) });
     case "binge":
       return (t) => {
         const n = Math.round(t.stats.bingeIndex);
-        return { label: "몰입지수", value: String(n), countTo: n };
+        return { label: "몰입지수", labelEn: "Binge index", value: String(n), countTo: n };
       };
     case "completed":
       return (t) => {
         const n = Math.round(t.stats.completionRate);
-        return { label: "완독률", value: `${n}%`, countTo: n, countSuffix: "%" };
+        return { label: "완독률", labelEn: "Completion", value: `${n}%`, countTo: n, countSuffix: "%" };
       };
     case "rookie":
-      return (t) => ({ label: "데뷔", value: String(t.releaseYear) });
+      return (t) => ({ label: "데뷔", labelEn: "Debut", value: String(t.releaseYear) });
     case "popular":
     default:
-      return (t) => ({ label: "조회", value: formatCount(t.stats.views) });
+      return (t) => ({ label: "조회", labelEn: "Views", value: formatCount(t.stats.views) });
   }
 }
 

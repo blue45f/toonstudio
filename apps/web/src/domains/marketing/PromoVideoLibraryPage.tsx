@@ -11,8 +11,11 @@ import {
   LayoutGrid,
   Link2,
   List,
+  RectangleHorizontal,
+  RectangleVertical,
   RotateCcw,
   Search,
+  Square,
   X,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -22,6 +25,8 @@ import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAu
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { copyText } from "@/shared/lib/copy-text";
 import { toast } from "@/shared/lib/toast-store";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
@@ -129,7 +134,7 @@ const COPY = {
       "Press play on any item to preview it, and use Download original to take the MP4 with you. Clips already running somewhere on the site are marked with where they are used.",
     factsLabel: "Library at a glance",
     jumpLabel: "Jump to a category",
-    clipsUnit: "clips",
+    clipsUnit: " clips",
     specLabel: "Spec",
     usageLabel: "Used on",
     download: "Download original",
@@ -400,6 +405,13 @@ export function PromoVideoLibraryPage() {
     { id: "square-1-1", label: copy.aspectSquare },
   ];
 
+  // 폰은 분류 칸 하나만 두고 비율은 더보기에서 고른다. 고른 비율은 찾기 칸 아래 표식으로 보이고, 다시 고르면 풀린다.
+  const aspectInMenu = useMediaQuery(SCENE_NARROW);
+  const aspectItems: MoreItem[] = aspectInMenu ? aspectOptions.filter((option) => option.id !== "all").map((option) => ({
+    id: `aspect-${option.id}`, label: option.label, icon: option.id === "vertical-9-16" ? RectangleVertical : option.id === "square-1-1" ? Square : RectangleHorizontal,
+    active: filter.aspectFilter === option.id, onSelect: () => updateAspectFilter(filter.aspectFilter === option.id ? "all" : option.id),
+  })) : [];
+
   const activeCategoryObj = PROMO_VIDEO_CATEGORIES.find((entry) => entry.id === filter.categoryFilter);
   const activeAspectObj = aspectOptions.find((entry) => entry.id === filter.aspectFilter);
 
@@ -451,6 +463,7 @@ export function PromoVideoLibraryPage() {
           corner={<SiteContextualSubNav />}
           action={{ label: bi("재생", "Play"), icon: Film, onSelect: () => rootRef.current?.querySelector("[data-testid^='promo-copy-clip-']")?.closest("article, li")?.scrollIntoView({ block: "start" }) }}
           more={[
+            ...aspectItems,
             { label: copy.closingPromoStudio, to: "/showcase/promo", icon: ArrowRight },
             ...SERIES_LANDING_VIEW_MODES.map((mode) => ({
               id: `view-${mode.id}`, label: isKo ? mode.koLabel : mode.enLabel, icon: mode.id === "list" ? List : LayoutGrid,
@@ -486,13 +499,13 @@ export function PromoVideoLibraryPage() {
                 {PROMO_VIDEO_CATEGORIES.map((category) => <option key={category.id} value={category.id}>{`${bi(category.ko, category.en).title} · ${promoVideosByCategory(category.id).length}${copy.clipsUnit}`}</option>)}
               </select>
             </label>
-            <label className="promo-library__select">
+            {aspectInMenu ? null : <label className="promo-library__select">
               <span className="sr-only">{copy.aspectFilterLabel}</span>
               <select data-select-native="true" aria-label={copy.aspectFilterLabel} value={filter.aspectFilter} onChange={(event) => {
                 const aspect = aspectOptions.find((option) => option.id === event.currentTarget.value)?.id;
                 if (aspect) updateAspectFilter(aspect);
               }}>{aspectOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select>
-            </label>
+            </label>}
           </div>
           {hasActiveFilter ? (
             <div

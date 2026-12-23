@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp, Bookmark, Check, ChevronDown, Compass, FileText, Handshake, LayoutList, Megaphone, Paintbrush, PenLine, Plus, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, Table2, UsersRound } from "lucide-react";
+import { ArrowRight, ArrowUp, Bookmark, Check, ChevronDown, Compass, FileText, Handshake, LayoutList, Megaphone, Paintbrush, PenLine, Plus, RefreshCw, Search, Send, ShieldCheck, SlidersHorizontal, Table2, UsersRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import type { CSSProperties } from "react";
@@ -201,6 +201,8 @@ export function CollaborationBoardPage() {
   useEffect(() => {
     const sheet = filterSheetRef.current;
     if (!filtersOpen || !sheet) return;
+    // 열리면 판이 초점을 받는다. 화면이 판까지 따라가고 Escape도 바로 듣는다.
+    sheet.focus();
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
@@ -248,7 +250,7 @@ export function CollaborationBoardPage() {
     // 폰은 단추 하나로 모은다. 고른 조건은 검색 칸 아래 표식으로 따로 보인다.
     ...(filterInMenu ? [{
       id: "filter", label: activeFilterCount > 0 ? `${bt("필터", "Filters")} ${activeFilterCount}` : bt("필터", "Filters"),
-      icon: SlidersHorizontal, opensPanel: true, onSelect: () => setFiltersOpen(true),
+      icon: SlidersHorizontal, active: filtersOpen, opensPanel: true, onSelect: () => (filtersOpen ? closeFilters() : setFiltersOpen(true)),
     }] : []),
   ];
 
@@ -343,9 +345,12 @@ export function CollaborationBoardPage() {
             </button>}
           </form>
           {filtersOpen ? (
-            <div id={FILTER_SHEET_ID} role="region" aria-labelledby={filterSheetTitleId} data-testid="collab-filter-sheet" ref={filterSheetRef} className="mt-3 rounded-2xl border border-line bg-panel p-4">
-              <h2 id={filterSheetTitleId} className="sr-only">{bt("필터", "Filters")}</h2>
-              <PictureGrid min="6.5rem" label={bt("작업 분야로 거르기", "Filter by role")}>
+            <div id={FILTER_SHEET_ID} role="region" aria-labelledby={filterSheetTitleId} data-testid="collab-filter-sheet" ref={filterSheetRef} tabIndex={-1} className="mt-3 scroll-mt-20 rounded-2xl border border-line bg-panel px-4 pb-4 focus-visible:outline-2 focus-visible:outline-accent max-md:max-h-[65svh] max-md:overflow-y-auto max-md:overscroll-contain">
+              <div className="sticky top-0 z-10 -mx-4 mb-2 flex items-center justify-between gap-2 rounded-t-2xl bg-panel py-2 pl-4 pr-2">
+                <h2 id={filterSheetTitleId} className="m-0 text-base font-semibold">{bt("필터", "Filters")}</h2>
+                <button type="button" onClick={closeFilters} className="grid size-11 place-items-center rounded-xl text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent" aria-label={bt("닫기", "Close")}><X size={18} aria-hidden="true" /></button>
+              </div>
+              <PictureGrid min={narrow ? "5rem" : "6.5rem"} label={bt("작업 분야로 거르기", "Filter by role")}>
                 {ROLE_FILTER_CHIPS.map((chip) => (
                   <JobTile
                     key={chip.role}
@@ -361,7 +366,6 @@ export function CollaborationBoardPage() {
               ] as const).map(([key, label, options]) => <label key={key} className="text-xs font-medium text-fg-2">{bt(label, EN_LABELS[label] ?? label)}<select aria-label={bt(label, EN_LABELS[label] ?? label)} className={collabInput} value={params.get(key) || (key === "status" && view === "all" ? "open" : "all")} onChange={(event) => change(key, event.target.value)}><option value="all">{bt("전체", "All")}</option>{Object.entries(options).map(([value, text]) => <option key={value} value={value}>{bt(String(text), EN_LABELS[String(text)] ?? String(text))}</option>)}</select></label>)}</div>
               <div className="mt-3 flex justify-end gap-2">
                 <button type="button" onClick={() => setParams(clearCollaborationQuickMatchParams(params))} className="min-h-11 px-2 text-sm text-fg-2 underline underline-offset-4 hover:text-fg">{bt("필터 초기화", "Reset filters")}</button>
-                <button type="button" onClick={() => { closeFilters(); }} className={collabButton}>{bt("닫기", "Close")}</button>
               </div>
             </div>
           ) : null}

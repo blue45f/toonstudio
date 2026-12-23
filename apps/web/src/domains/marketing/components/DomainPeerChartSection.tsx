@@ -82,16 +82,16 @@ export function DomainPeerChartSection(props: DomainPeerChartSectionProps): Reac
   const focusedAxis = axes.find((axis) => axis.id === focusedAxisId) ?? null;
   /** 자주 안 쓰는 도구는 단추 하나에 모은다. 서비스 바꾸기 · 추천 묶음 · 그래프 모양 · 항목별 점수 차례다. */
   const tools: readonly MoreItem[] = [
-    { id: "pick", label: copy.pick, icon: Replace, opensPanel: true, onSelect: onPickServices },
+    { id: "pick", label: copy.pick, icon: Replace, group: "services", opensPanel: true, onSelect: onPickServices },
     ...presets.map((preset) => ({
-      id: `preset-${preset.id}`, label: pickDomainText(preset.label, locale), icon: ListChecks,
+      id: `preset-${preset.id}`, label: pickDomainText(preset.label, locale), icon: ListChecks, group: "presets",
       active: preset.id === activePresetId, onSelect: () => onSelectPreset(preset.id),
     })),
     ...VIEWS.map(({ id, icon }) => ({
-      id: `view-${id}`, label: copy.views[id], icon, active: view === id, onSelect: () => setView(id),
+      id: `view-${id}`, label: copy.views[id], icon, group: "views", active: view === id, onSelect: () => setView(id),
     })),
     ...axes.map((axis) => ({
-      id: `axis-${axis.id}`, label: copy.axis(pickDomainText(axis.label, locale)), icon: Crosshair,
+      id: `axis-${axis.id}`, label: copy.axis(pickDomainText(axis.label, locale)), icon: Crosshair, group: "axes",
       active: axis.id === focusedAxis?.id, onSelect: () => setFocusedAxisId(axis.id === focusedAxis?.id ? null : axis.id),
     })),
   ];

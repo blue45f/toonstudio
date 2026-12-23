@@ -278,6 +278,53 @@ describe("MoreMenu", () => {
     expect(press("ArrowUp")).toBe("가");
   });
 
+  it("폰 그림판에서도 화살표로 칸을 옮기고, 첫 화살표는 지금 고른 칸으로 들어간다", () => {
+    media(["max-width: 47.99rem"]);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function place(this: HTMLElement) {
+      const at = [...document.querySelectorAll(".more-menu__item")].indexOf(this);
+      return new DOMRect((at % 2) * 100, Math.floor(at / 2) * 80, 90, 70);
+    });
+    render(<MemoryRouter><MoreMenu label="갈 곳" items={[
+      { label: "가", to: "/a", scene: "draw" }, { label: "나", to: "/b", scene: "story", active: true },
+      { label: "다", scene: "desk", disabled: true, onSelect: vi.fn() }, { label: "라", to: "/d", scene: "shelf" },
+    ]} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button", { name: "갈 곳" }));
+    const sheet = screen.getByRole("dialog", { name: "갈 곳" });
+    act(() => sheet.focus());
+    const press = (key: string) => { fireEvent.keyDown(document.activeElement ?? document.body, { key }); return document.activeElement?.textContent; };
+    expect(press("ArrowDown")).toBe("나");
+    expect(press("ArrowDown")).toBe("라");
+    expect(press("ArrowLeft")).toBe("라");
+    expect(press("ArrowUp")).toBe("나");
+    expect(press("ArrowLeft")).toBe("가");
+  });
+
+  it("그림 없는 항목은 그림판 맨 아래로 모이고, 켜지면 체크와 눌림 상태를 함께 가진다", () => {
+    const items = [
+      { label: "자동 갱신", active: true, onSelect: vi.fn() }, { label: "그림", scene: "draw" as const, active: false, onSelect: vi.fn() },
+      { label: "글", scene: "story" as const, active: false, onSelect: vi.fn() }, { label: "내 글만", active: false, onSelect: vi.fn() },
+    ];
+    media(["max-width: 47.99rem"]);
+    render(<MoreMenu label="갈래" items={items} />);
+    fireEvent.click(screen.getByRole("button", { name: "갈래" }));
+    const rows = [...document.querySelectorAll(".more-menu__item")];
+    expect(rows.map((row) => row.textContent)).toEqual(["그림", "글", "자동 갱신", "내 글만"]);
+    expect(rows.map((row) => row.getAttribute("aria-pressed"))).toEqual(["false", "false", "true", "false"]);
+    expect(rows.map((row) => Boolean(row.querySelector(".more-menu__check")))).toEqual([false, false, true, false]);
+  });
+
+  it("한 줄 목록은 하는 일이 다른 묶음 사이에만 선을 긋는다", () => {
+    const items = ["가", "가", "나", "나", "다"].map((group, index) => ({ id: `${index}`, label: `${group}${index}`, group, onSelect: vi.fn() }));
+    const { unmount } = render(<MoreMenu label="도구" items={items} />);
+    fireEvent.pointerDown(screen.getByRole("button", { name: "도구" }), { button: 0, pointerType: "mouse" });
+    expect(screen.getAllByRole("separator")).toHaveLength(2);
+    unmount();
+    media(["max-width: 47.99rem"]);
+    render(<MoreMenu label="도구" items={items} />);
+    fireEvent.click(screen.getByRole("button", { name: "도구" }));
+    expect([...document.querySelectorAll("li")].map((row) => row.hasAttribute("data-divided"))).toEqual([false, false, true, false, true]);
+  });
+
   it("담을 것이 없으면 단추도 없다", () => {
     const { container } = render(<MoreMenu label="더보기" items={[]} />);
     expect(container.innerHTML).toBe("");

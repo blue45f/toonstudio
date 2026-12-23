@@ -43,6 +43,8 @@ describe("주소별 그림", () => {
   it("한 목록에 같은 그림을 두 번 걸지 않는다", () => {
     open([{ label: "작품 찾기", to: "/explore" }, { label: "새 작품", to: "/explore?sort=new" }, { label: "순위", to: "/ranking" }]);
     expect(new Set(pictures().filter(Boolean)).size).toBe(2);
-    expect(pictures()[1]).toBeNull();
+    // 그림이 빠진 항목은 줄 사이에 빈칸을 남기지 않게 맨 아래로 간다.
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["작품 찾기", "순위", "새 작품"]);
+    expect(pictures()[2]).toBeNull();
   });
 });

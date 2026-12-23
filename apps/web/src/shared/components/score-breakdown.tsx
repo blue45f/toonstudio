@@ -16,17 +16,6 @@ import Link from "@/shared/navigation/router-link";
 
 import { RANK_AXIS_EN } from "./ranking-axis-names";
 
-const AXIS_EN_LABEL: Readonly<Record<RankAxis, string>> = {
-  popular: "Popular",
-  trending: "Trending",
-  favorites: "Saved",
-  rating: "Top Rated",
-  hidden: "Hidden Gems",
-  binge: "Binge",
-  completed: "Completed",
-  rookie: "Rookies",
-};
-
 const FACTOR_TONE_CLASSES = [
   "bg-accent",
   "bg-cool",
@@ -81,7 +70,7 @@ export function ScoreBreakdown({
               <p className="text-xs font-bold text-fg sm:text-sm break-keep">
                 {bt(
                   `왜 이 순위? · ${meta.label} 산식 분해`,
-                  `Why this rank · ${AXIS_EN_LABEL[activeAxis]} breakdown`,
+                  `Why this rank · ${RANK_AXIS_EN[activeAxis].label} breakdown`,
                 )}
               </p>
               <p className="text-xs text-fg-3 break-keep">
@@ -124,7 +113,7 @@ export function ScoreBreakdown({
                       : "border-line bg-card/80 text-fg-2 hover:border-line-strong hover:text-fg",
                   )}
                 >
-                  {bt(entry.label, AXIS_EN_LABEL[entry.key])}
+                  {bt(entry.label, RANK_AXIS_EN[entry.key].label)}
                 </button>
               );
             })}
@@ -148,7 +137,7 @@ export function ScoreBreakdown({
           ))}
         </div>
 
-        <dl className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
           {factors.map((f, index) => (
             <div
               key={`${activeAxis}-${f.label}`}

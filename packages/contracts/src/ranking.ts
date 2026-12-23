@@ -316,7 +316,10 @@ export function explainScore(t: Title, axis: RankAxis, lang: ScoreFactorLang = "
 
   const platformCount = t.availability.length <= 1 ? t.availability.length : multiPlatformBonus(t);
   const platforms = Math.round((platformCount - 1) / 0.02) + 1;
-  const multiLabel = `${say(`${platforms}개 플랫폼`, `${platforms} ${platforms === 1 ? "platform" : "platforms"}`)} ×${multiPlatformBonus(t).toFixed(2)}`;
+  const platformName = platforms > 0
+    ? say(`${platforms}개 플랫폼`, `${platforms} ${platforms === 1 ? "platform" : "platforms"}`)
+    : say("플랫폼 정보 없음", "No platform listed");
+  const multiLabel = `${platformName} ×${multiPlatformBonus(t).toFixed(2)}`;
   const n = (v: number) => Math.round(v).toLocaleString("ko-KR");
   switch (axis) {
     case "popular":

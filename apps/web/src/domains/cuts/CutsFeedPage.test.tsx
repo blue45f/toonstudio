@@ -105,9 +105,10 @@ describe("CutsFeedPage 준비 상태", () => {
     expect(screen.queryByText("클립을 불러오는 중…")).toBeNull();
     expect(screen.queryByText("아직 공개된 클립이 없어요.")).toBeNull();
 
-    // 피드 필터 네 가지는 더보기 맨 위에 있고, 지금 고른 것을 체크로 알린다.
+    // 켜고 끄는 항목은 '하는 일' 다음에 피드 필터 네 가지가 오고, 지금 고른 것을 체크로 알린다.
     openMenu("더보기");
-    expect(screen.getAllByRole("menuitemcheckbox").slice(0, 4).map((item) => [item.textContent, item.getAttribute("aria-checked")])).toEqual([
+    expect(screen.getAllByRole("menuitemcheckbox").map((item) => [item.textContent, item.getAttribute("aria-checked")])).toEqual([
+      ["다음 연출 고르기", "false"], ["재생·음성 옵션", "false"],
       ["전체 클립", "true"], ["리워드 대상", "false"], ["리믹스 가능", "false"], ["인기순", "false"],
     ]);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
@@ -117,7 +118,7 @@ describe("CutsFeedPage 준비 상태", () => {
     expect(screen.getByRole("menuitem", { name: "리워드" }).getAttribute("href")).toBe("/cuts/rewards");
     expect(screen.getByRole("menuitem", { name: "예고편 스튜디오" }).getAttribute("href")).toBe("/showcase/promo");
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "재생·음성 옵션" }));
-    expect(screen.getByTestId("cuts-rea-interactive-motion-dub-bar")).toBeTruthy();
+    expect(await screen.findByTestId("cuts-rea-interactive-motion-dub-bar")).toBeTruthy();
     expect(screen.getByTestId("cuts-rea-motion-rive-statemachine").className).toContain("min-h-11");
     expect(screen.getByTestId("cuts-rea-motion-rive-statemachine").textContent).toBe("인터랙티브 모션");
     expect(screen.getByTestId("cuts-rea-dub-rask-heygen-130lang").className).toContain("min-h-11");
@@ -211,7 +212,7 @@ describe("CutsFeedPage 준비 상태", () => {
     });
   });
 
-  it("폰에서는 보고 있는 클립의 더보기 하나에 화면의 할 일까지 모인다", async () => {
+  it("폰에서도 클립의 더보기에는 클립의 일만, 머리의 더보기에는 화면의 일만 있다", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query.includes("max-width: 47.99rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined,
     }));
@@ -226,17 +227,49 @@ describe("CutsFeedPage 준비 상태", () => {
     try {
       render(<MemoryRouter initialEntries={["/cuts"]}><CutsFeedPage /></MemoryRouter>);
       await waitFor(() => expect(document.querySelector(".cuts-feed__item")).not.toBeNull());
-      await waitFor(() => expect(screen.queryByRole("button", { name: "더보기" })).toBeNull());
       fireEvent.click(screen.getAllByRole("button", { name: "이 클립 더보기" })[0]!);
-      const sheet = within(screen.getByRole("dialog", { name: "이 클립 더보기" }));
-      expect(sheet.getByRole("button", { name: "공유하기" })).toBeTruthy();
+      const clipSheet = screen.getByRole("dialog", { name: "이 클립 더보기" });
+      expect(within(clipSheet).getByRole("button", { name: "공유하기" })).toBeTruthy();
+      for (const name of ["전체 클립", "리워드 대상", "리믹스 가능", "인기순", "재생·음성 옵션"]) {
+        expect(within(clipSheet).queryByRole("button", { name })).toBeNull();
+      }
+      fireEvent.keyDown(clipSheet, { key: "Escape" });
+
+      const openHead = () => {
+        fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+        return within(screen.getByRole("dialog", { name: "더보기" }));
+      };
+      const sheet = openHead();
       expect(sheet.getByRole("link", { name: "리워드" }).getAttribute("href")).toBe("/cuts/rewards");
-      expect(sheet.getByRole("button", { name: "재생·음성 옵션" })).toBeTruthy();
+      // 이웃 화면 이름표 대신 여기서 모든 이웃 화면으로 간다. 같은 곳을 두 번 적지 않는다.
+      const targets = sheet.getAllByRole("link").map((link) => link.getAttribute("href"));
+      expect(targets).toEqual(expect.arrayContaining(["/promo-library", "/showcase/promo", "/community/promote", "/cuts/studio", "/brand-film", "/product-tour"]));
+      expect(new Set(targets).size).toBe(targets.length);
       fireEvent.click(sheet.getByRole("button", { name: "인기순" }));
       expect(screen.getByRole("button", { name: "필터 풀기" }).textContent).toBe("인기순");
+      expect(openHead().getByRole("button", { name: "재생·음성 옵션" })).toBeTruthy();
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("재생·음성 판은 열리면 초점을 받고, Escape와 닫기 단추 모두 연 단추로 초점을 돌려준다", async () => {
+    render(<MemoryRouter initialEntries={["/cuts"]}><CutsFeedPage /></MemoryRouter>);
+    await waitFor(() => expect(document.querySelector(".cuts-feed__item")).not.toBeNull());
+    const openPanel = async () => {
+      openMenu("더보기");
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "재생·음성 옵션" }));
+      return screen.findByRole("group", { name: "재생·음성 옵션" });
+    };
+    const panel = await openPanel();
+    expect(document.activeElement).toBe(panel);
+    fireEvent.keyDown(panel, { key: "Escape" });
+    expect(screen.queryByTestId("cuts-rea-interactive-motion-dub-bar")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "더보기" }));
+
+    fireEvent.click(within(await openPanel()).getByRole("button", { name: "닫기" }));
+    expect(screen.queryByTestId("cuts-rea-interactive-motion-dub-bar")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "더보기" }));
   });
 
   it("클립의 반응·공유·리믹스는 클립마다 하나씩 있는 더보기에 모여 있다", () => {

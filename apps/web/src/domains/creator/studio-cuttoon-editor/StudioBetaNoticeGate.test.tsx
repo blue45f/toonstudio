@@ -123,14 +123,14 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
   it("세 가지 주의사항은 띠에 늘어놓지 않고, 더보기로 연 안내에서 펼치고 접는다", () => {
     render(
       <Shell pathname="/studio">
-        <button type="button" className="workspace-more-trigger" aria-label="더보기">…</button>
+        <button type="button" className="workspace-more-trigger" aria-label="작업 화면 도구">…</button>
       </Shell>,
     );
 
     expect(notice()?.dataset.placement).toBe("floating-strip");
     expect(screen.queryByText("저장 데이터 초기화 가능")).toBeNull();
 
-    act(() => requestSiteBetaNotice(screen.getByRole("button", { name: "더보기" })));
+    act(() => requestSiteBetaNotice(screen.getByRole("button", { name: "작업 화면 도구" })));
     expect(screen.getByText(/저장 정책과 기능이 바뀔 수 있어요/u)).toBeTruthy();
     expect(screen.getByText("저장 데이터 초기화 가능")).toBeTruthy();
     expect(screen.getByText("기능·정책 수시 변경")).toBeTruthy();
@@ -168,12 +168,12 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     window.localStorage.setItem(STUDIO_BETA_NOTICE_STORAGE_KEY, STUDIO_BETA_NOTICE_REVISION);
     render(
       <Shell pathname="/discover">
-        <button type="button" className="workspace-more-trigger" aria-label="더보기">…</button>
+        <button type="button" className="workspace-more-trigger" aria-label="작업 화면 도구">…</button>
       </Shell>,
     );
     expect(notice()).toBeNull();
 
-    const more = screen.getByRole("button", { name: "더보기" });
+    const more = screen.getByRole("button", { name: "작업 화면 도구" });
     more.getBoundingClientRect = () => new DOMRect(120, 18, 44, 24);
     more.focus();
     act(() => requestSiteBetaNotice(more));
@@ -181,7 +181,7 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     expect(region).toBeTruthy();
     // 다시 연 안내는 주의사항까지 펼친 채로 보이고, 이 화면에서 다시 여는 곳(더보기)을 사실대로 적는다.
     expect(screen.getByText("저장 데이터 초기화 가능")).toBeTruthy();
-    expect(region?.textContent).toContain("더보기 → 베타 안내에서 언제든 다시 볼 수 있어요.");
+    expect(region?.textContent).toContain("작업 화면 도구 → 베타 안내에서 언제든 다시 볼 수 있어요.");
 
     await act(async () => { await new Promise((resolve) => window.requestAnimationFrame(() => resolve(null))); });
     expect(document.activeElement).toBe(region);
@@ -204,7 +204,7 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     act(() => requestSiteBetaNotice(entry));
     const text = notice()?.textContent ?? "";
     expect(text).toContain("'베타 안내'를 누르면 언제든 다시 볼 수 있어요.");
-    expect(text).not.toContain("더보기 →");
+    expect(text).not.toMatch(/(?:더보기|작업 화면 도구) →/u);
   });
 
   it.each(["/", "/features", "/pricing", "/discover", "/login"])(
@@ -242,7 +242,7 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
     // 다시 여는 단추가 없는 화면이라 그 길을 지어내지 않고, 머리를 가리키는 꼬리도 없다.
     expect(region.dataset.placement).toBe("floating-strip");
     expect(screen.getByRole("button", { name: "확인" })).toBeTruthy();
-    expect(region.textContent).not.toMatch(/언제든 다시 볼 수|더보기/u);
+    expect(region.textContent).not.toMatch(/언제든 다시 볼 수|더보기|작업 화면 도구/u);
     expect(region.querySelector(".site-beta-notice__tail")).toBeNull();
   });
 
@@ -262,12 +262,12 @@ describe("StudioBetaNoticeGate (첫 방문 베타 안내)", () => {
       window.localStorage.setItem(STUDIO_BETA_NOTICE_STORAGE_KEY, STUDIO_BETA_NOTICE_REVISION);
       render(
         <Shell pathname={pathname}>
-          <button type="button" className="workspace-more-trigger" aria-label="더보기">…</button>
+          <button type="button" className="workspace-more-trigger" aria-label="작업 화면 도구">…</button>
         </Shell>,
       );
       expect(notice()).toBeNull();
 
-      act(() => requestSiteBetaNotice(screen.getByRole("button", { name: "더보기" })));
+      act(() => requestSiteBetaNotice(screen.getByRole("button", { name: "작업 화면 도구" })));
       expect(notice()?.getAttribute("data-site-beta-notice-reason")).toBe("requested");
     },
   );

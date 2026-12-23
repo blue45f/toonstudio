@@ -308,9 +308,9 @@ export function DeveloperPlatformPage() {
       scene="build"
       title={ko ? "개발자" : "Developers"}
       screens={[
-        { id: "contract", label: ko ? "API 계약·다운로드" : "API contract" },
-        { id: "start", label: ko ? "시작 안내" : "Getting started" },
-        { id: "sandbox", label: ko ? "연결 미리보기" : "Connection preview" },
+        { id: "contract", label: ko ? "API 계약·다운로드" : "API contract", scene: "pact" },
+        { id: "start", label: ko ? "시작 안내" : "Getting started", scene: "lesson" },
+        { id: "sandbox", label: ko ? "연결 미리보기" : "Connection preview", scene: "lamproom" },
       ]}
       activeScreen={activeScreen}
       action={manifest ? { label: ko ? "Manifest 받기" : "Get manifest", icon: Download, onSelect: () => downloadIntegrationJson("toonstudio-developer-manifest.json", manifest) } : undefined}

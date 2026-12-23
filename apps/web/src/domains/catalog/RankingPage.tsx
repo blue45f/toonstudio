@@ -27,6 +27,7 @@ import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAu
 import { Container } from "@/shared/components/section";
 import { RatingInline } from "@/shared/components/ui/stars";
 import { useApiResource } from "@/platform/use-api-resource";
+import { genreEn } from "@/shared/lib/catalog-names-en";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { toast } from "@/shared/lib/toast-store";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";
@@ -209,7 +210,7 @@ export function RankingTopThreeSpotlight({
                 <div className="flex items-center justify-between gap-2">
                   <PodiumMedalCrest rank={entry.rank} idx={idx} />
                   <span className="truncate text-xs text-fg-3">
-                    {entry.title.genres.slice(0, 2).join(" · ")}
+                    {entry.title.genres.slice(0, 2).map((genre) => bt(genre, genreEn(genre))).join(" · ")}
                   </span>
                 </div>
                 <h3 className="mt-2 line-clamp-2 text-pretty text-base font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent [word-break:keep-all]">

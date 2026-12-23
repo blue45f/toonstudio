@@ -35,7 +35,7 @@ async function assertMusicFromMenu(page, width) {
     await page.getByRole("button", { name: "전체 메뉴", exact: true }).click();
     await page.getByRole("dialog", { name: "전체 메뉴", exact: true }).getByRole("button", { name: "배경 음악", exact: true }).click();
   } else {
-    await page.locator('[data-slot="workspace-topbar"]').getByRole("button", { name: "더보기", exact: true }).click();
+    await page.locator('[data-slot="workspace-topbar"]').getByRole("button", { name: "작업 화면 도구", exact: true }).click();
     await page.getByRole("menuitem", { name: "배경 음악", exact: true }).click();
   }
   const volume = page.getByLabel("OST 음량", { exact: true });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildRankingInsights, buildRankingReliability } from "@toonstudio/contracts/catalog/ranking-service";
@@ -8,12 +8,18 @@ import { useI18n } from "@/shared/lib/i18n";
 import { PLATFORM_LIST } from "@/shared/lib/platforms";
 import { explainScore, RANK_AXES, type RankedTitle } from "@/shared/lib/ranking";
 import { GENRES } from "@/shared/lib/taxonomy";
+import { EMPTY_TITLE_FILTERS } from "@/shared/lib/title-filters";
 import type { Title } from "@/shared/lib/types";
 
+import { RankRow } from "./rank-row";
+import { RANK_AXIS_EN } from "./ranking-axis-names";
 import { RankingBoard } from "./ranking-board";
 import { SignalWorkbench } from "./ranking-board-signal";
+import { metricFor } from "./ranking-board-utils";
 import { RankingMethod } from "./ranking-method";
 import { rankingSignalEn } from "./ranking-signal-copy";
+import { ScoreBreakdown } from "./score-breakdown";
+import { TitleFilterPanel } from "./title-filter-panel";
 
 const boundary = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("@/platform/api", async (original) => ({ ...await original<typeof import("@/platform/api")>(), apiFetch: boundary.fetch }));
@@ -44,6 +50,7 @@ function copyOf(root: HTMLElement) {
 beforeEach(() => {
   localStorage.clear();
   useI18n.setState({ lang: "en" });
+  document.documentElement.lang = "en";
   boundary.fetch.mockReset();
   boundary.fetch.mockImplementation(async () => new Response(JSON.stringify({
     items,
@@ -51,7 +58,7 @@ beforeEach(() => {
     insights: buildRankingInsights(items),
   }), { status: 200 }));
 });
-afterEach(() => { cleanup(); useI18n.setState({ lang: "ko" }); });
+afterEach(() => { cleanup(); useI18n.setState({ lang: "ko" }); document.documentElement.lang = ""; });
 
 describe("영어 랭킹의 접힌 내용", () => {
   it("신호·산식·출처와 '왜 이 순위?'를 모두 펼쳐도 한글이 남지 않는다", async () => {
@@ -82,10 +89,36 @@ describe("영어 랭킹의 접힌 내용", () => {
     fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     const panel = screen.getByRole("region", { name: "Additional ranking filters and display" });
     expect(screen.getByRole("combobox", { name: "Ranking period" })).toBeTruthy();
-    // 장르 칩은 여러 화면이 함께 쓰는 TitleFilterPanel의 것이라 여기서는 이 보드의 이름표만 본다.
-    const chips = new Set<string>(GENRES);
-    for (const chip of panel.querySelectorAll("button")) if (chips.has(chip.textContent ?? "")) chip.textContent = "";
+    expect(screen.getByRole("button", { name: "Romance fantasy" })).toBeTruthy();
     expect(copyOf(panel)).not.toMatch(HANGUL);
+  });
+
+  it("거르기의 모든 칸에 한글이 없고, 누르면 원래 값이 나간다", () => {
+    const onChange = vi.fn();
+    const { container } = render(<TitleFilterPanel value={EMPTY_TITLE_FILTERS} onChange={onChange} savedCount={2} remember={false} onToggleRemember={vi.fn()} />);
+    expect(copyOf(container)).not.toMatch(HANGUL);
+    fireEvent.click(screen.getByRole("button", { name: "Martial arts" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ genres: ["무협"] }));
+    fireEvent.click(screen.getByRole("button", { name: "KakaoPage" }));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ platforms: ["kakao-page"] }));
+  });
+
+  it("줄의 형식·상태·지표·플랫폼·장르 이름에 한글이 남지 않는다", () => {
+    for (const { key } of RANK_AXES) {
+      const { container, unmount } = render(<MemoryRouter>{items.map((ranked) => <RankRow key={ranked.rank} ranked={ranked} axis={key} metric={metricFor(key)} />)}</MemoryRouter>);
+      const copy = copyOf(container);
+      for (const name of ["Webtoon", "Ongoing", "Completed", "Naver Webtoon"]) expect(copy).toContain(name);
+      expect(copy.replaceAll("테스트", "")).not.toMatch(HANGUL);
+      unmount();
+    }
+  });
+
+  it("같은 기준은 분해와 산정 방식에서도 같은 이름이다", () => {
+    const method = render(<RankingMethod />);
+    for (const { key } of RANK_AXES) expect(within(method.container).getByText(RANK_AXIS_EN[key].label)).toBeTruthy();
+    method.unmount();
+    render(<MemoryRouter><ScoreBreakdown title={items[0]!.title} axis="favorites" allowAxisSwitch compact /></MemoryRouter>);
+    for (const { key } of RANK_AXES) expect(screen.getByTestId(`score-breakdown-axis-${key}`).textContent).toContain(RANK_AXIS_EN[key].label);
   });
 
   it("산정 방식의 산식도 영어다", () => {
@@ -117,6 +150,16 @@ describe("점수 항목의 두 언어", () => {
       expect(JSON.stringify(en)).not.toMatch(HANGUL);
       expect(en.map((factor) => digits(factor.value))).toEqual(ko.map((factor) => digits(factor.value)));
     }
+  });
+
+  it("플랫폼 정보가 없으면 개수를 적지 않는다", () => {
+    const platformOf = (count: number, lang: "ko" | "en") => {
+      const title = ranked(5, { availability: PLATFORM_LIST.slice(0, count).map((platform) => ({ platformId: platform.id, pricing: "free", url: "" })) }).title;
+      return explainScore(title, "popular", lang)[4]?.value;
+    };
+    expect([platformOf(0, "ko"), platformOf(0, "en")]).toEqual(["플랫폼 정보 없음 ×1.00", "No platform listed ×1.00"]);
+    expect([platformOf(1, "ko"), platformOf(1, "en")]).toEqual(["1개 플랫폼 ×1.00", "1 platform ×1.00"]);
+    expect(platformOf(2, "ko")).toMatch(/^2개 플랫폼 ×/u);
   });
 
   it("한국어 값은 그대로다", () => {

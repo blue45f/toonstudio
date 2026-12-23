@@ -2,7 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronDown, MoreHorizontal } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
@@ -22,6 +22,8 @@ export interface MoreItem {
   readonly icon?: LucideIcon;
   /** 장면 그림. 항목 절반 이상에 주면 목록이 그림판으로 열린다. */
   readonly scene?: SceneId;
+  /** 하는 일이 다른 묶음의 이름. 한 줄 목록에서 바로 앞 항목과 다르면 사이에 선을 긋는다. */
+  readonly group?: string;
   readonly to?: string;
   readonly href?: string;
   readonly onSelect?: () => void;
@@ -85,14 +87,42 @@ function showsPictures(items: readonly MoreItem[]) {
   return pictures > 1 && items.length <= MOST_PICTURES && pictures * 2 >= items.length;
 }
 
-/** 그림판에서는 화살표가 눈에 보이는 방향대로 움직인다. 한 줄 목록은 Radix가 맡는다. */
+/** 그림판에서는 그림 없는 항목을 맨 아래로 모은다. 그림 사이에 끼면 그 줄에 빈칸이 생긴다. */
+function arrange(items: readonly MoreItem[], pictured: boolean) {
+  return pictured ? [...items.filter((item) => item.scene), ...items.filter((item) => !item.scene)] : items;
+}
+
+/** 그림 없는 항목은 두 칸씩 놓는다. 홀수로 남은 마지막 항목인지. */
+function endsAlone(items: readonly MoreItem[], index: number, pictured: boolean) {
+  return pictured && index === items.length - 1 && items.filter((item) => !item.scene).length % 2 === 1;
+}
+
+/** 폰 그림판이 이보다 길면 세 칸으로 좁혀 한 화면에 더 담는다. */
+const ROOMY_PICTURES = 8;
+
+/** 한 줄 목록에서 여기부터 다른 묶음이 시작되는지. */
+function startsGroup(items: readonly MoreItem[], index: number, pictured: boolean) {
+  return !pictured && index > 0 && items[index]?.group !== items[index - 1]?.group;
+}
+
+const MOVABLE = ".more-menu__item:not([data-disabled], :disabled)";
+
+/** 화살표가 눈에 보이는 방향대로 움직인다. 넓은 화면의 한 줄 목록은 Radix가 맡는다. */
 function moveInPictures(event: ReactKeyboardEvent<HTMLElement>) {
   const axis = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
   const here = document.activeElement?.closest<HTMLElement>(".more-menu__item");
-  if (!axis || !here) return;
+  if (!axis) return;
+  if (!here) {
+    // 폰 시트는 열릴 때 판 자체에 초점이 있다. 첫 화살표는 지금 고른 칸으로 들어간다.
+    const items = event.currentTarget;
+    const first = items.querySelector<HTMLElement>(`${MOVABLE}[data-active="true"]`) ?? items.querySelector<HTMLElement>(MOVABLE);
+    if (first) event.preventDefault();
+    first?.focus();
+    return;
+  }
   const from = here.getBoundingClientRect();
   const [dx = 0, dy = 0] = axis;
-  const next = [...event.currentTarget.querySelectorAll<HTMLElement>(".more-menu__item:not([data-disabled])")]
+  const next = [...event.currentTarget.querySelectorAll<HTMLElement>(MOVABLE)]
     .map((item) => ({ item, box: item.getBoundingClientRect() }))
     .map(({ item, box }) => ({ item, x: box.left - from.left, y: box.top - from.top }))
     .filter(({ x, y }) => (dx ? x * dx > 1 && Math.abs(y) < from.height / 2 : y * dy > 1))
@@ -121,6 +151,7 @@ function ItemBody({ item, pictured }: { readonly item: MoreItem; readonly pictur
     <>
       {Icon ? <Icon size={20} aria-hidden="true" /> : pictured ? null : <span className="more-menu__blank" aria-hidden="true" />}
       <span>{item.label}</span>
+      {item.active ? <Check className="more-menu__check" size={20} strokeWidth={3} aria-hidden="true" /> : null}
     </>
   );
 }
@@ -145,6 +176,7 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
   const startY = useRef<number | null>(null);
   const handoff = usePanelHandoff();
   const pictured = showsPictures(items);
+  const arranged = arrange(items, pictured);
 
   const onDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     startY.current = event.clientY;
@@ -172,6 +204,7 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
           className="more-menu__sheet"
           aria-describedby={undefined}
           onCloseAutoFocus={handoff.onCloseAutoFocus}
+          onKeyDown={moveInPictures}
           data-dragging={drag > 0}
           style={drag > 0 ? { transform: `translateY(${drag}px)` } : undefined}
         >
@@ -179,14 +212,15 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
             <span aria-hidden="true" />
           </div>
           <Dialog.Title className="sr-only">{label}</Dialog.Title>
-          <ul className="more-menu__list" data-pictures={pictured || undefined}>
-            {items.map((item) => {
+          <ul className="more-menu__list" data-pictures={pictured || undefined} data-dense={(pictured && items.length > ROOMY_PICTURES) || undefined}>
+            {arranged.map((item, index) => {
               const shared = { className: "more-menu__item", "data-active": item.active, "data-danger": item.danger, "data-picture": (pictured && Boolean(item.scene)) || undefined } as const;
               const choose = () => { onOpenChange(false); handoff.choose(item); };
               return (
-                <li key={item.id ?? item.label}>
+                <li key={item.id ?? item.label} data-divided={startsGroup(arranged, index, pictured) || undefined}
+                  data-wide={endsAlone(arranged, index, pictured) || undefined}>
                   {item.to && !item.disabled ? <Link href={item.to} {...shared} aria-current={item.active ? "page" : undefined} onClick={choose}><ItemBody item={item} pictured={pictured} /></Link>
-                    : item.href && !item.disabled ? <a href={item.href} {...shared} onClick={choose}><ItemBody item={item} pictured={pictured} /></a>
+                    : item.href && !item.disabled ? <a href={item.href} {...shared} aria-current={item.active || undefined} onClick={choose}><ItemBody item={item} pictured={pictured} /></a>
                       : <button type="button" {...shared} disabled={item.disabled} onClick={choose}
                           {...(item.active === undefined ? {} : { "aria-pressed": item.active })}><ItemBody item={item} pictured={pictured} /></button>}
                 </li>
@@ -202,6 +236,8 @@ function MoreSheet({ label, items, icon, text, className, open, onOpenChange }: 
 function MorePopover({ label, items, icon, text, className, open, onOpenChange }: ControlledMoreMenuProps) {
   const handoff = usePanelHandoff();
   const pictured = showsPictures(items);
+  const arranged = arrange(items, pictured);
+  const line = (index: number) => (startsGroup(arranged, index, pictured) ? <DropdownMenu.Separator className="more-menu__line" /> : null);
   return (
     <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>
@@ -212,21 +248,27 @@ function MorePopover({ label, items, icon, text, className, open, onOpenChange }
       <DropdownMenu.Portal>
         <DropdownMenu.Content className="more-menu__popover" align={text ? "start" : "end"} sideOffset={8} collisionPadding={12} onCloseAutoFocus={handoff.onCloseAutoFocus}
           data-pictures={pictured || undefined} onKeyDownCapture={pictured ? moveInPictures : undefined}>
-          {items.map((item) => {
-            const shared = { className: "more-menu__item", "data-active": item.active, "data-danger": item.danger, "data-picture": (pictured && Boolean(item.scene)) || undefined } as const;
+          {arranged.map((item, index) => {
+            const shared = { className: "more-menu__item", "data-active": item.active, "data-danger": item.danger, "data-picture": (pictured && Boolean(item.scene)) || undefined, "data-wide": endsAlone(arranged, index, pictured) || undefined } as const;
             if (item.active !== undefined && !item.to && !item.href) {
               return (
-                <DropdownMenu.CheckboxItem key={item.id ?? item.label} asChild checked={item.active} disabled={item.disabled} onSelect={() => handoff.choose(item)}>
-                  <button type="button" {...shared}><ItemBody item={item} pictured={pictured} /></button>
-                </DropdownMenu.CheckboxItem>
+                <Fragment key={item.id ?? item.label}>
+                  {line(index)}
+                  <DropdownMenu.CheckboxItem asChild checked={item.active} disabled={item.disabled} onSelect={() => handoff.choose(item)}>
+                    <button type="button" {...shared}><ItemBody item={item} pictured={pictured} /></button>
+                  </DropdownMenu.CheckboxItem>
+                </Fragment>
               );
             }
             return (
-              <DropdownMenu.Item key={item.id ?? item.label} asChild disabled={item.disabled} onSelect={() => handoff.choose(item)}>
-                {item.to ? <Link href={item.to} {...shared} aria-current={item.active ? "page" : undefined}><ItemBody item={item} pictured={pictured} /></Link>
-                  : item.href ? <a href={item.href} {...shared}><ItemBody item={item} pictured={pictured} /></a>
-                    : <button type="button" {...shared}><ItemBody item={item} pictured={pictured} /></button>}
-              </DropdownMenu.Item>
+              <Fragment key={item.id ?? item.label}>
+                {line(index)}
+                <DropdownMenu.Item asChild disabled={item.disabled} onSelect={() => handoff.choose(item)}>
+                  {item.to ? <Link href={item.to} {...shared} aria-current={item.active ? "page" : undefined}><ItemBody item={item} pictured={pictured} /></Link>
+                    : item.href ? <a href={item.href} {...shared} aria-current={item.active || undefined}><ItemBody item={item} pictured={pictured} /></a>
+                      : <button type="button" {...shared}><ItemBody item={item} pictured={pictured} /></button>}
+                </DropdownMenu.Item>
+              </Fragment>
             );
           })}
         </DropdownMenu.Content>

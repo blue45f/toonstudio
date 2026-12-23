@@ -10,6 +10,7 @@ import { ScoreBreakdown } from "./score-breakdown";
 import { GenreChip } from "./ui/chip";
 import { RatingInline } from "./ui/stars";
 
+import { STATUS_EN, TYPE_EN } from "@/shared/lib/catalog-names-en";
 import { buildSafeCoverBackground } from "@/shared/lib/cover-fallback-palette";
 import { coverStandardSrcSet, isRenderableCoverUrl } from "@/shared/lib/cover-proxy";
 import { statsAreEstimated } from "@/shared/lib/estimate";
@@ -115,6 +116,7 @@ export const RankRow = memo(function RankRow({
   axis?: RankAxis;
   metric?: (t: RankedTitle["title"]) => {
     label: string;
+    labelEn: string;
     value: string;
     /** 정수 지표(트렌드·몰입·완독률)일 때 진입 카운트업용 원시값. 없으면 문자열 그대로 표시. */
     countTo?: number;
@@ -188,13 +190,13 @@ export const RankRow = memo(function RankRow({
               {title.title}
             </h3>
             <span className="hidden shrink-0 rounded-full border border-line bg-canvas/45 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-fg-3 sm:inline-flex">
-              {TYPE_LABEL[title.type]}
+              {bt(TYPE_LABEL[title.type], TYPE_EN[title.type])}
             </span>
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <RatingInline value={title.stats.ratingAvg} estimated={statsAreEstimated(title)} size="xs" />
             <span className="hidden text-xs text-fg-3 sm:inline">
-              {title.author} · {STATUS_LABEL[title.status]}
+              {title.author} · {bt(STATUS_LABEL[title.status], STATUS_EN[title.status])}
             </span>
             <PlatformTags availability={title.availability} max={2} />
             {live && (
@@ -224,7 +226,7 @@ export const RankRow = memo(function RankRow({
                 formatCount(title.stats.views)
               )}
             </div>
-            <div className="text-xs text-fg-3">{m ? m.label : t("ranking.metric.views")}</div>
+            <div className="text-xs text-fg-3">{m ? bt(m.label, m.labelEn) : t("ranking.metric.views")}</div>
           </div>
           {/* 줄에 포인터나 초점이 올 때만 나온다. 손가락 화면은 작품 자세히 화면의 산식 분해가 같은 일을 한다. */}
           <button

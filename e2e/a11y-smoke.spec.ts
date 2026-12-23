@@ -170,8 +170,8 @@ for (const route of DESKTOP_A11Y_ROUTES) {
 }
 
 test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포인터·키보드로 열린다", async ({ page }) => {
-  // 작업공간 머리는 한 줄이다(검색 · 더보기 · 계정). 예전 둘째 줄(역할 여정 바)은 없고, 소재 검색·공간 지도는 더보기 안에 있다.
-  // 767px 이하에서는 머리의 더보기 대신 아래 탭의 메뉴가 같은 일을 연다.
+  // 작업공간 머리는 한 줄이다(검색 · 작업 화면 도구 · 계정). 예전 둘째 줄(역할 여정 바)은 없고, 소재 검색·공간 지도는 작업 화면 도구 안에 있다.
+  // 767px 이하에서는 머리의 작업 화면 도구 대신 아래 탭의 메뉴가 같은 일을 연다.
   await page.goto("/production", { waitUntil: "domcontentloaded" });
   const topbar = page.locator('[data-slot="workspace-topbar"]');
   await expect(topbar).toBeVisible();
@@ -191,7 +191,7 @@ test("작업 바로가기와 소재 검색은 세 폭에서 겹치지 않고 포
     const moreTrigger = wide ? headMore : tabMore;
     await expect(moreTrigger).toBeVisible();
     await expect(headMore).toHaveCount(wide ? 1 : 0);
-    await expect(moreTrigger).toHaveAccessibleName(wide ? "더보기" : "전체 메뉴");
+    await expect(moreTrigger).toHaveAccessibleName(wide ? "작업 화면 도구" : "전체 메뉴");
     // 검색 단추는 768px 이상에서만 머리에 있고, 그보다 좁으면 전체 메뉴의 찾기 칸이 맡는다.
     await expect(searchTrigger).toHaveCount(viewport.width >= 768 ? 1 : 0);
 

@@ -89,6 +89,28 @@ const currentAddress = () => new URL(screen.getByTestId("current-address").textC
 const search = () => screen.getByRole<HTMLInputElement>("searchbox", { name: "영상 제목·설명·쓰는 곳으로 검색" });
 
 describe("홍보 영상 찾기·복귀와 필터 경계", () => {
+  it("폰에서는 비율을 더보기에서 고르고, 다시 고르면 풀린다", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width: 47.99rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined,
+    }));
+    try {
+      renderPromo();
+      expect(screen.queryByRole("combobox", { name: "화면 비율 필터" })).toBeNull();
+      expect(screen.getByRole("combobox", { name: "영상 분류" })).toBeTruthy();
+      const chooseVertical = () => {
+        fireEvent.click(screen.getByRole("button", { name: "더보기" }));
+        fireEvent.click(within(screen.getByRole("dialog", { name: "더보기" })).getByRole("button", { name: "세로 9:16 쇼츠" }));
+      };
+      chooseVertical();
+      expect(currentAddress().searchParams.get("promo-ratio")).toBe("vertical-9-16");
+      expect(screen.getByTestId("promo-clear-aspect")).toBeTruthy();
+      chooseVertical();
+      expect(currentAddress().searchParams.get("promo-ratio")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("검색·분류·비율은 목록보다 앞에 있고 개념영상 안내와 기존 원본은 유지한다", () => {
     const { container } = renderPromo();
     const form = screen.getByRole("form", { name: "홍보 영상 찾기" });

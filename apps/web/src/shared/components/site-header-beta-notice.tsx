@@ -35,7 +35,7 @@ const COPY = {
     // 다시 여는 곳은 셸마다 다르다: 공개 머리는 전체 메뉴, 작업공간은 더보기, 열려 있는 판은 그 안의 '베타 안내' 줄.
     reopen: {
       menu: "전체 메뉴 → 내 공간에서 언제든 다시 볼 수 있어요.",
-      workspace: "더보기 → 베타 안내에서 언제든 다시 볼 수 있어요.",
+      workspace: "작업 화면 도구 → 베타 안내에서 언제든 다시 볼 수 있어요.",
       entry: "'베타 안내'를 누르면 언제든 다시 볼 수 있어요.",
       more: "더보기 → 내 공간에서 언제든 다시 볼 수 있어요.",
     },
@@ -58,7 +58,7 @@ const COPY = {
     action: "Got it",
     reopen: {
       menu: "Open All menu → My Space to read this again any time.",
-      workspace: "Open More → Beta notice to read this again any time.",
+      workspace: "Open Workspace tools → Beta notice to read this again any time.",
       entry: "Press “Beta notice” to read this again any time.",
       more: "Open More → My Space to read this again any time.",
     },

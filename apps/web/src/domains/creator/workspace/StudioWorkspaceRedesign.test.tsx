@@ -30,7 +30,7 @@ describe("studio-first visual redesign retains real actions", () => {
     expect(dock).not.toBeNull();
     // 음표는 소리가 날 때만 보인다. 평소에는 머리의 ⋯에서 배경 음악을 연다.
     expect(dock?.getAttribute("data-idle")).toBe("hidden");
-    fireEvent.keyDown(await screen.findByRole("button", { name: "더보기", expanded: false }), { key: "Enter" });
+    fireEvent.keyDown(await screen.findByRole("button", { name: "작업 화면 도구", expanded: false }), { key: "Enter" });
     fireEvent.keyDown(screen.getByRole("menuitem", { name: "배경 음악" }), { key: "Escape" });
     expect(dock?.className).toContain("max-md:[&>aside>button]:hidden");
     expect(screen.getByRole("textbox", { name: "기존 원고" })).toHaveProperty("value", "보존할 입력");

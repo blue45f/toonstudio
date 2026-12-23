@@ -317,9 +317,29 @@ describe("구인·의뢰 게시판 상태", () => {
       expect(new Set(pictures).size).toBe(pictures.length);
       fireEvent.click(sheet.getByRole("button", { name: "필터" }));
       const filters = await screen.findByTestId("collab-filter-sheet");
-      fireEvent.click(within(filters).getByRole("button", { name: "닫기" }));
+      const viewButton = () => document.querySelector<HTMLElement>("#collab-view-switch button")!;
+      // 열린 판이 초점을 받아 Escape가 바로 듣고, [닫기]는 판에서 처음 만나는 단추다.
+      expect(document.activeElement).toBe(filters);
+      expect(within(filters).getAllByRole("button")[0]).toBe(within(filters).getByRole("button", { name: "닫기" }));
+      fireEvent.keyDown(filters, { key: "Escape" });
       expect(screen.queryByTestId("collab-filter-sheet")).toBeNull();
-      expect(document.activeElement).toBe(document.querySelector("#collab-view-switch button"));
+      expect(document.activeElement).toBe(viewButton());
+
+      const chooseFilter = () => {
+        fireEvent.click(viewButton());
+        fireEvent.click(within(screen.getByRole("dialog", { name: "공고 보기" })).getByRole("button", { name: "필터" }));
+      };
+      chooseFilter();
+      await screen.findByTestId("collab-filter-sheet");
+      // 메뉴에서 다시 고르면 닫힌다.
+      chooseFilter();
+      await waitFor(() => expect(screen.queryByTestId("collab-filter-sheet")).toBeNull());
+      expect(document.activeElement).toBe(viewButton());
+
+      chooseFilter();
+      fireEvent.click(within(await screen.findByTestId("collab-filter-sheet")).getByRole("button", { name: "닫기" }));
+      expect(screen.queryByTestId("collab-filter-sheet")).toBeNull();
+      expect(document.activeElement).toBe(viewButton());
     } finally {
       vi.unstubAllGlobals();
     }
