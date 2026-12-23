@@ -56,8 +56,10 @@ describe("개인정보 안내의 문서 우선 디자인", () => {
     const { container } = render(<PrivacyPage />);
     const ids = Array.from(container.querySelectorAll("[id]")).map((node) => node.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const section of container.querySelectorAll(".policy-page__article section[id]")) {
-      expect(section.querySelector(`a[href="#${section.id}"]`)).toBeTruthy();
+    const clauses = container.querySelectorAll(".policy-page__article [id]");
+    expect(clauses.length).toBeGreaterThan(5);
+    for (const clause of clauses) {
+      expect(clause.querySelector(`a[href="#${clause.id}"]`)).toBeTruthy();
     }
   });
 

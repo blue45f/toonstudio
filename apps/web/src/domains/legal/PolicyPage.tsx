@@ -10,7 +10,7 @@ import {
   Search,
   ShieldCheck,
 } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 
 import {
   formatPolicyDate,
@@ -131,6 +131,18 @@ export function PolicyArticle({
   const effective = formatPolicyDate(doc.effectiveAt);
   const normalizedQuery = filterQuery.trim().toLowerCase();
 
+  // 조항은 접힌 채로 그리므로 주소(#policy-section-N)나 목차로 찾아온 조항은 펼쳐 준다.
+  // popstate는 이미 가 있는 주소의 목차를 다시 눌러도 온다. hashchange는 오지 않는다.
+  useEffect(() => {
+    const openLinkedClause = () => {
+      const clause = document.getElementById(window.location.hash.slice(1));
+      if (clause instanceof HTMLDetailsElement) clause.open = true;
+    };
+    openLinkedClause();
+    window.addEventListener("popstate", openLinkedClause);
+    return () => window.removeEventListener("popstate", openLinkedClause);
+  }, []);
+
   return (
     <>
       <div className="policy-page__article space-y-3 text-sm leading-7 text-fg-2">
@@ -172,6 +184,14 @@ export function PolicyArticle({
               </summary>
               <div className="mt-3 space-y-3 border-t border-line/70 pt-3">
                 {section.blocks.map((block, blockIndex) => <PolicyBlockView key={blockIndex} block={block} />)}
+                <a
+                  href={`#${id}`}
+                  className="ml-auto grid size-11 place-items-center rounded-lg text-fg-3 opacity-70 transition hover:bg-panel hover:text-accent focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 print:hidden"
+                  aria-label={bi(`${section.heading} 조항 링크`, `Link to clause: ${section.heading}`)}
+                  title={bi("이 조항으로 연결", "Link to this clause")}
+                >
+                  <Link2 size={14} aria-hidden="true" />
+                </a>
               </div>
             </details>
           );
