@@ -250,6 +250,11 @@ export function StudioShortcutSettingsTabContent({
       <p className="text-xs leading-relaxed text-fg-3">
         {t("studio.settings.shortcuts.recordingHint")}
       </p>
+      <p className="text-xs leading-relaxed text-fg-3">
+        {isKo
+          ? "도구 키를 누르고 있으면 그동안만 그 도구를 쓰고, 떼면 쓰던 도구로 돌아와요. ‘기타’ 탭에서 끌 수 있어요."
+          : "Hold a tool key to use that tool only while the key is down, then return to the one you were using. You can turn this off in the Other tab."}
+      </p>
 
       <StudioShortcutConflictBanner
         shortcuts={settings.shortcuts}

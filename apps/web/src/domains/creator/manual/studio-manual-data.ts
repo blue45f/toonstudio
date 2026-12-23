@@ -279,11 +279,12 @@ export const MANUAL_ARTICLES: readonly ManualArticle[] = [
   {
     id: "shortcuts", category: "help", title: "기본 단축키 찾아보기",
     summary: "자주 쓰는 기본 단축키와, 입력 초점이나 사용자 설정에 따라 달라지는 점을 확인해요.",
-    keywords: ["키보드", "키맵", "실행 취소", "되돌리기", "shortcut", "keyboard", "undo", "F1"], workspace: "/studio",
+    keywords: ["키보드", "키맵", "실행 취소", "되돌리기", "누르는 동안", "도구 일시 전환", "shortcut", "keyboard", "undo", "hold", "F1"], workspace: "/studio",
     related: ["workspace", "brushes", "selection-fill"],
     sections: [
       { id: "platform", title: "키 표기를 읽는 방법", paragraphs: ["아래 표는 기본 단축키 가운데 일부예요. Ctrl/⌘는 Windows와 Linux에서는 Ctrl, macOS에서는 Command 키를 뜻해요.", "스튜디오의 단축키 도움말(?)에서 더 많은 조작과 사용자 설정을 볼 수 있어요. 이 매뉴얼은 다른 탭의 사용자 지정 키맵을 읽거나 변경하지 않아요."] },
       { id: "focus", title: "단축키가 동작하지 않을 때", paragraphs: [], steps: ["텍스트나 검색 입력란을 편집하고 있지 않은지 확인해요.", "입력을 마치고 캔버스로 초점을 옮겨요.", "사용자 지정 단축키가 브라우저 자체 단축키와 겹치지 않는지 확인해요.", "도움말의 단축키 화면이나 명령·속성 통합 검색에서 해당 기능을 찾아요."] },
+      { id: "hold-tool-key", title: "도구 키를 누르는 동안만 그 도구 쓰기", paragraphs: ["그리다가 지우개 키를 누른 채 지우고 키를 떼면 쓰던 붓으로 돌아와요. 선택, 스포이드, 채우기, 올가미 키도 같아요. 짧게 누르면 그 도구로 바뀌어요.", "획을 긋는 도중에 도구 키를 누르면 긋던 획을 마친 뒤에 도구가 바뀌어요.", "원하지 않으면 메뉴의 편집에 있는 애플리케이션 설정에서 ‘기타’ 탭을 열고 ‘도구 키를 누르는 동안만 쓰기’를 꺼요. Ctrl이나 ⌘를 넣어 지정한 도구 키는 누르고 있어도 도구만 바뀌어요."] },
       { id: "manual-search", title: "이 매뉴얼에서 검색", paragraphs: ["매뉴얼에서는 / 키를 누르면 검색창으로 이동해요. 검색창에서 Escape를 누르면 검색어가 지워져요.", "기능 이름이나 익숙한 용어로 검색하세요. 스머지, 버킷, backup 같은 다른 이름으로도 찾을 수 있어요."] },
     ],
   },
