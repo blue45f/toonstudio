@@ -127,6 +127,7 @@ describe("studio inspector layout", () => {
       id: "selection-layout", focusTarget: "selection.geometry",
     }));
     expect(filterStudioInspectorActions(pageActions, "스냅")).toEqual([
+      expect.objectContaining({ id: "canvas" }),
       expect.objectContaining({
         id: "canvas-guides", focusTarget: "canvas.guide-lines",
       }),

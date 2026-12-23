@@ -211,11 +211,11 @@ describe("P2-20 도구 발견 — 한국어 별칭·초보 안내·기본 메뉴
       ["원근 자", "property.perspective-ruler-snap"],
       ["퍼스 자", "property.perspective-ruler-snap"],
       ["칸 나누기", "property.comic-cut-frame"],
-      ["3D 배치", "property.bg3d-placement"],
-      ["바닥 맞춤", "property.bg3d-placement"],
-      ["협업 검수", "property.collab-cut-review"],
-      ["컷 댓글", "property.collab-cut-review"],
-      ["이력 복구", "property.collab-cut-review"],
+      ["3D 배치", "insert.background-3d"],
+      ["바닥 맞춤", "insert.background-3d"],
+      ["협업 검수", "collaboration.comments"],
+      ["컷 댓글", "collaboration.comments"],
+      ["이력 복구", "file.checkpoints"],
     ];
 
     for (const [query, expectedId] of corpusQueries) {

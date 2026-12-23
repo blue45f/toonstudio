@@ -3,6 +3,7 @@
  *
  * `studio-command-search.ts`가 색인을 만들 때 실제 카탈로그·코퍼스 항목에만 별칭을 병합해,
  * 어떤 앱에서 옮겨 온 작가라도 F1 / ⌘K 검색 한 번으로 대응 ToonStudio 기능에 즉시 도달한다.
+ * `toonstudio`로 적은 것은 작가가 그 명령을 부르는 우리말 이름이다.
  */
 
 import type { StudioSearchEntry } from "../studio-command-search";
@@ -34,6 +35,12 @@ export const EXTRA_COMPETITOR_ALIASES_BY_ENTRY_ID: Readonly<
     { vendor: "sketchup", term: "씬 카메라", locale: "ko" },
     { vendor: "sketchup", term: "Scenes", locale: "en" },
     { vendor: "sketchup", term: "Scene Camera", locale: "en" },
+    { vendor: "csp", term: "3D 소재 배치", locale: "ko" },
+    { vendor: "csp", term: "3D Object Placement", locale: "en" },
+    { vendor: "toonstudio", term: "3D 배치", locale: "ko" },
+    { vendor: "toonstudio", term: "축 고정", locale: "ko" },
+    { vendor: "toonstudio", term: "바닥 맞춤", locale: "ko" },
+    { vendor: "toonstudio", term: "GLB 단위", locale: "ko" },
   ],
   "vector.erase-to-intersection": [
     { vendor: "csp", term: "벡터 지우개", locale: "ko" },
@@ -61,6 +68,18 @@ export const EXTRA_COMPETITOR_ALIASES_BY_ENTRY_ID: Readonly<
     { vendor: "csp", term: "오토 액션", locale: "ko" },
     { vendor: "csp", term: "Auto Action", locale: "en" },
     { vendor: "photoshop", term: "Actions", locale: "en" },
+    { vendor: "photoshop", term: "액션", locale: "ko" },
+    { vendor: "krita", term: "Macro", locale: "en" },
+    { vendor: "toonstudio", term: "반복 작업 녹화", locale: "ko" },
+  ],
+  "collaboration.comments": [
+    { vendor: "toonstudio", term: "협업 검수", locale: "ko" },
+    { vendor: "toonstudio", term: "컷 댓글", locale: "ko" },
+    { vendor: "toonstudio", term: "좌표 댓글", locale: "ko" },
+  ],
+  "file.checkpoints": [
+    { vendor: "toonstudio", term: "이력 복구", locale: "ko" },
+    { vendor: "toonstudio", term: "버전 복구", locale: "ko" },
   ],
   "file.export": [
     { vendor: "photoshop", term: "PSD 내보내기", locale: "ko" },

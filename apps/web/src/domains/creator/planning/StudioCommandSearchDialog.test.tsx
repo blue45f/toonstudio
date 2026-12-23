@@ -360,15 +360,32 @@ describe("StudioCommandSearchDialog — 결과 활성화", () => {
     expect(kinds.size).toBeGreaterThan(1);
   });
 
-  it("소비자가 없는 타깃(`panel`)은 핸들러를 다 넘겨도 열린다고 하지 않는다", () => {
+  it("«자동 액션»은 그 명령 한 줄로 나오고 고르면 실행한다", () => {
+    const execute = vi.fn();
+    installStudioCommandExecutionBindings([{ commandId: "edit.auto-actions", label: "자동 액션 · 매크로", execute, disabled: false }]);
     openDialog(ALL_HANDLERS);
     type("자동 액션");
-    const autoActions = screen
-      .getAllByRole("option")
-      .find((node) => within(node).queryByText("자동 액션"));
-    expect(autoActions).toBeTruthy();
-    expect(autoActions?.getAttribute("data-action")).toBe("none");
-    expect(autoActions?.getAttribute("aria-disabled")).toBe("true");
+    const options = screen.getAllByRole("option");
+    expect(options.map((node) => node.getAttribute("data-action"))).toEqual(["execute"]);
+    fireEvent.click(options[0]!);
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
+  it("컷을 골라야 나오는 설정은 무엇을 먼저 고를지 알려 주고, 컷을 고르면 그 구역을 연다", () => {
+    const nothing = { hasSelection: false, selectedType: null, drawing: true, imageToolsAvailable: true } as const;
+    const onNavigateInspector = vi.fn();
+    openDialog({ ...ALL_HANDLERS, onNavigateInspector, inspectorContext: nothing });
+    type("칸 나누기");
+    const option = screen.getByRole("option");
+    expect(option.getAttribute("data-action")).toBe("none");
+    expect(option.textContent).toContain("이 설정은 컷을 골랐을 때만 나와요.");
+    expect(footerText()).toContain("컷을 먼저 선택하세요");
+    cleanup();
+
+    openDialog({ ...ALL_HANDLERS, onNavigateInspector, inspectorContext: { ...nothing, hasSelection: true, selectedType: "frame", drawing: false } });
+    type("칸 나누기");
+    fireEvent.click(screen.getByRole("option"));
+    expect(onNavigateInspector).toHaveBeenCalledWith({ primary: "properties" }, "element.cut-frame");
   });
 });
 

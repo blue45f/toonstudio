@@ -8,6 +8,8 @@ export const DRAWING_PALETTE_FOCUS_TARGETS = {
   "tool.brush-studio": "tool-properties",
   "tool.brush-engines": "tool-properties",
   "tool.line-correction": "tool-properties",
+  "tool.symmetry": "tool-properties",
+  "tool.rulers": "tool-properties",
   "brush.saved-library": "sub-tools",
 } as const satisfies Partial<
   Record<StudioInspectorFocusTarget, StudioDrawingPaletteId>
