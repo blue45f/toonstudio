@@ -517,7 +517,7 @@ export function StudioCanvasStatusRail({
               </span>
             ) : null}
           </span>
-          <span className="hidden min-w-0 flex-1 truncate text-fg-3 xl:inline">
+          <span data-studio-selection-hint="true" className="hidden min-w-0 flex-1 truncate text-fg-3 xl:inline">
             {selectionGroupName
               ? bt("드래그나 방향키로 이동, Alt/⌥ 드래그로 복제, 더블클릭으로 안쪽 편집", "Drag or use arrow keys to move, Alt/⌥-drag to duplicate, double-click to edit inside")
               : bt("드래그로 이동, Shift로 비율과 15° 고정, Alt/⌥로 중심 기준이나 드래그 복제", "Drag to move, Shift to keep ratio and snap to 15°, Alt/⌥ to scale from center or drag-duplicate")}

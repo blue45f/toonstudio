@@ -57,6 +57,50 @@ function createLeftToolRailHandlers(overrides: Partial<StudioLeftToolRailHandler
   };
 }
 
+/** 데스크톱 편집기 머리줄과 옵션 줄이 읽는 세션. 시험에서 보는 것만 덮어쓴다. */
+function createClaritySession(overrides: Readonly<Record<string, unknown>> = {}): StudioCuttoonEditorViewSession {
+  const state = createStudioWorkspaceDefaultState(null);
+  return {
+    currentWorkspaceOwnerScope: "guest",
+    isMobile: false,
+    mobileImmersive: false,
+    canvasOnlyMode: false,
+    workspaceState: state,
+    workMode: "draw",
+    uiDensityMode: "full",
+    appSettings: defaultStudioAppSettings(),
+    location: { pathname: "/studio/canvas", search: "", hash: "", state: null, key: "full-test" },
+    studioDrawingClarityBaseline: { ownerScope: "guest", source: "default" as const, state },
+    title: "통합 테스트",
+    activePageIndex: 0,
+    studioMenubarActivePageLabel: "1페이지",
+    studioMainMenuGroups: [],
+    saveSyncStore: createStudioSaveSyncSignalStore(),
+    saving: false,
+    exportMenuOpen: false,
+    collaborationDocumentLocked: false,
+    sharedDocument: null,
+    collaborationLockMessage: () => "잠김",
+    canUndo: false,
+    canRedo: false,
+    tool: "draw",
+    drawMode: "eraser",
+    workspaceControlSide: "left",
+    menuEditUndoDisabled: false,
+    mobileQuickActionsButton: <button type="button">빠른 메뉴</button>,
+    studioMenubarContentHandlers: { handleSave: vi.fn().mockResolvedValue(undefined) },
+    studioMobileEditingDockHandlers: { openInspectorRoute: vi.fn() },
+    setMobileSheet: vi.fn(),
+    setMenu: vi.fn(),
+    setExportMenuOpen: vi.fn(),
+    setTeamPanelOpen: vi.fn(),
+    setCanvasOnlyMode: vi.fn(),
+    setHistoryPanelOpen: vi.fn(),
+    setTutorialHubOpen: vi.fn(),
+    ...overrides,
+  } as unknown as StudioCuttoonEditorViewSession;
+}
+
 const chromeCss = readFileSync(path.resolve(__dirname, "studio-chrome-layout.css"), "utf8");
 
 afterEach(() => {
@@ -118,6 +162,31 @@ describe("Adaptive Chrome Layout & Canvas Area Budget (UX-02)", () => {
     queue.setStrokeActive(false);
     expect(fn).toHaveBeenCalledTimes(1);
     expect(queue.pendingCount()).toBe(0);
+  });
+
+  it.each([
+    ["focus", "머리줄", '[data-studio-header-zone="actions"]'],
+    ["simple", "옵션 줄", ".studio-drawing-clarity-context-row"],
+    ["full", "옵션 줄", ".studio-drawing-clarity-context-row"],
+  ] as const)("%s 화면의 일반·퀵 모드 단추 자리는 %s 하나뿐이다", (uiDensityMode, _place, container) => {
+    const session = createClaritySession({ uiDensityMode });
+    render(<StudioDrawingClarityProvider session={session}><StudioDrawingClarityBar session={session} /></StudioDrawingClarityProvider>);
+    const slots = document.querySelectorAll("#studio-document-quick-mode-slot");
+    expect(slots).toHaveLength(1);
+    expect(slots[0]?.closest(container)).not.toBeNull();
+    // 고른 그림의 작업 자리는 옵션 줄의 직계 자식이어야 접힌 줄에서도 CSS가 골라 띄운다.
+    expect(document.querySelectorAll(".studio-drawing-clarity-context-row > .studio-drawing-selection-slot")).toHaveLength(1);
+  });
+
+  it("옵션 줄을 접어도 고른 그림의 작업만 캔버스 위에 띄우고, 띄운 줄은 캔버스를 밀지 않는다", () => {
+    const row = '[data-studio-editor="true"][data-studio-chrome-compact="true"] .studio-drawing-clarity-context-row';
+    const filled = ".studio-drawing-selection-slot:not(:empty)";
+    expect(chromeCss).toContain(`${row}:not(:has(> ${filled})),\n${row} > :not(.studio-drawing-selection-slot) {\n  display: none;\n}`);
+    const floating = chromeCss.slice(chromeCss.indexOf(`${row}:has(> ${filled}) {`)).split("}")[0] ?? "";
+    // 위아래 여백의 합이 줄 높이(44px)를 지운다: 6px - 44px - 6px = -44px.
+    expect(floating).toContain("margin-block: 0.375rem calc(-44px - 0.375rem)");
+    expect(floating).toContain("pointer-events: none");
+    expect(chromeCss.slice(chromeCss.indexOf(`${row} > ${filled} {`)).split("}")[0]).toContain("pointer-events: auto");
   });
 
   it("uses pure OKLCH CSS tokens without hex/rgb/backdrop-filter/transition-all and enforces 44px hit targets", () => {
@@ -381,45 +450,7 @@ describe("Mobile Single Dock & Stylus Palm/Hover Guard (UX-05)", () => {
   });
 
   it("unifies 5-stage + SaveProof without duplicate switcher/save, keeps one mobile dock with handedness in the More row, and keeps offscreen canvas attached on resize", async () => {
-    const state = createStudioWorkspaceDefaultState(null);
-    const fullSession = {
-      currentWorkspaceOwnerScope: "guest",
-      isMobile: false,
-      mobileImmersive: false,
-      canvasOnlyMode: false,
-      workspaceState: state,
-      workMode: "draw",
-      uiDensityMode: "full",
-      appSettings: defaultStudioAppSettings(),
-      location: { pathname: "/studio/canvas", search: "", hash: "", state: null, key: "full-test" },
-      studioDrawingClarityBaseline: { ownerScope: "guest", source: "default" as const, state },
-      title: "통합 테스트",
-      activePageIndex: 0,
-      studioMenubarActivePageLabel: "1페이지",
-      studioMainMenuGroups: [],
-      saveSyncStore: createStudioSaveSyncSignalStore(),
-      saving: false,
-      exportMenuOpen: false,
-      collaborationDocumentLocked: false,
-      sharedDocument: null,
-      collaborationLockMessage: () => "잠김",
-      canUndo: false,
-      canRedo: false,
-      tool: "draw",
-      drawMode: "eraser",
-      workspaceControlSide: "left",
-      menuEditUndoDisabled: false,
-      mobileQuickActionsButton: <button type="button">빠른 메뉴</button>,
-      studioMenubarContentHandlers: { handleSave: vi.fn().mockResolvedValue(undefined) },
-      studioMobileEditingDockHandlers: { openInspectorRoute: vi.fn() },
-      setMobileSheet: vi.fn(),
-      setMenu: vi.fn(),
-      setExportMenuOpen: vi.fn(),
-      setTeamPanelOpen: vi.fn(),
-      setCanvasOnlyMode: vi.fn(),
-      setHistoryPanelOpen: vi.fn(),
-      setTutorialHubOpen: vi.fn(),
-    } as unknown as StudioCuttoonEditorViewSession;
+    const fullSession = createClaritySession({ uiDensityMode: "full" });
 
     const desktopView = render(
       <div data-studio-editor="true">
