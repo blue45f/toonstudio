@@ -417,6 +417,11 @@
       "import": "./src/studio-scoped-write.ts",
       "default": "./src/studio-scoped-write.ts"
     },
+    "./studio-crdt-lettering": {
+      "types": "./src/studio-crdt-lettering.ts",
+      "import": "./src/studio-crdt-lettering.ts",
+      "default": "./src/studio-crdt-lettering.ts"
+    },
     "./studio-crdt-authoring": {
       "types": "./src/studio-crdt-authoring.ts",
       "import": "./src/studio-crdt-authoring.ts",

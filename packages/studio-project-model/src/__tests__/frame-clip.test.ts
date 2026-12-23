@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { explicitStudioFrameClipTarget, isValidStudioFrameClip, studioFrameClip, studioFrameClipBounds, studioFrameClipCacheBounds, traceStudioFrameClip } from "../frame-clip";
+import { explicitStudioFrameClipTarget, isStudioFrameClipHidden, isValidStudioFrameClip, studioFrameClip, studioFrameClipBounds, studioFrameClipCacheBounds, traceStudioFrameClip } from "../frame-clip";
 
 describe("컷의 실제 자식 클립", () => {
   const frame = { x: 100, y: 200, width: 80, height: 90 };
@@ -11,6 +11,15 @@ describe("컷의 실제 자식 클립", () => {
     expect(explicitStudioFrameClipTarget("frame-1", [{ ...target, hidden: true }])).toBeNull();
     expect(explicitStudioFrameClipTarget("frame-1", [target, { ...target }])).toBeNull();
     expect(explicitStudioFrameClipTarget(undefined, [target])).toBeUndefined();
+  });
+  it("숨긴 컷에 연결된 요소만 함께 숨은 것으로 보고 끊긴 연결과 구별한다", () => {
+    const linked = { frameClipId: "frame-1" };
+    expect(isStudioFrameClipHidden(linked, [{ id: "frame-1", hidden: true }, { id: "frame-2" }])).toBe(true);
+    expect(isStudioFrameClipHidden(linked, [{ id: "frame-1" }, { id: "frame-2", hidden: true }])).toBe(false);
+    expect(isStudioFrameClipHidden(linked, [{ id: "frame-1", hidden: true }, { id: "frame-1" }])).toBe(false);
+    expect(isStudioFrameClipHidden(linked, [{ id: "frame-2", hidden: true }])).toBe(false);
+    expect(isStudioFrameClipHidden({ ...linked, noClip: true }, [{ id: "frame-1", hidden: true }])).toBe(false);
+    expect(isStudioFrameClipHidden({}, [{ id: "frame-1", hidden: true }])).toBe(false);
   });
   it("기존 사각형과 빈 다각형의 경로를 보존한다", () => {
     expect(studioFrameClip(frame)).toEqual(frame);

@@ -64,7 +64,7 @@ export async function readStudioPatternSelection(request: StudioPatternSelection
   if (element.type === "draw") {
     const { renderStudioVectorReference } = await import("../drawing/vector-fill-reference");
     const rendered = await renderStudioVectorReference({
-      width: CANVAS_W, height: canvasHeight, elements: [element], transparentBg: true,
+      width: CANVAS_W, height: canvasHeight, elements: [{ ...element, noClip: true }], transparentBg: true,
     }, { signal });
     src = rendered.dataUrl;
   }

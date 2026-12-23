@@ -343,6 +343,8 @@ export interface TextEl {
   stickyNotePresetId?: string;
   /** Sticky-card presentation colour; absent on ordinary text elements. */
   stickyNoteFill?: string;
+  /** 이 글자를 꾸민 효과음 프리셋. 이야기 편집기가 효과음 글자를 알아보고 다시 꾸밀 때 읽는다. */
+  sfxPresetId?: string;
   skewX?: number; // 가로 기울임(도, -60..60) — studio-skew 직렬화 규약. 미설정=0.
   skewY?: number; // 세로 기울임(도) — studio-skew 직렬화 규약. 미설정=0.
 }

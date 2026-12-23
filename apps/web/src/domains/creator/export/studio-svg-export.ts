@@ -61,6 +61,7 @@ import {
   verticalBlockAlign,
 } from "../studio-vertical-text";
 
+import { isStudioFrameClipHidden } from "@toonstudio/studio-project-model/frame-clip";
 import { resolveSvgExportResultMessage } from "../status-i18n/studio-producer-error-i18n-exports";
 
 import { addSkip, gradientDef, shadowFilterDef } from "./studio-svg-export-defs";
@@ -610,6 +611,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
     seq: 0, wetPaperBake: input.census ? "base-wash" : input.wetPaperBake, census: input.census,
   };
   const groups: LayerGroup[] = [...(input.groups ?? [])];
+  const clipPanels = (input.clipPanels ?? input.elements).filter((el) => el.type === "frame");
   const backgroundBody: string[] = [];
   const page = new StudioSvgSurface();
 
@@ -636,7 +638,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
 
   let elementCount = 0;
   const drawElement = (el: SvgExportEl, surface: StudioSvgSurface): void => {
-    if (isEffectivelyHidden(el, groups)) return; // 숨긴 레이어/그룹은 캔버스 내보내기와 동일하게 제외
+    if (isEffectivelyHidden(el, groups) || isStudioFrameClipHidden(el, clipPanels)) return; // 숨긴 레이어·그룹과 숨긴 컷의 속은 캔버스처럼 제외
     elementCount += 1;
 
     if (el.type === "draw" && el.mode === "eraser") {
@@ -649,7 +651,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
       if (el.clipBelow) {
         addSkip(ctx, el, "approximated", { code: "clipMaskUnsupported" });
       }
-      const panel = !el.noClip ? containingPanel(el, input.elements) : null;
+      const panel = !el.noClip ? containingPanel(el, clipPanels) : null;
       if (panel) {
         const clipId = nextId(ctx, "sec");
         ctx.defs.push(studioSvgPanelClip(clipId, panel));
@@ -719,7 +721,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
     }
 
     // 패널 클리핑 + 혼합 모드 — 캔버스 wrapClip 과 동일 조건.
-    const panel = el.type !== "frame" && !el.noClip ? containingPanel(el, input.elements) : null;
+    const panel = el.type !== "frame" && !el.noClip ? containingPanel(el, clipPanels) : null;
     const blend = studioSvgBlend(el.blendMode);
     const blendStyle = blend.css ? ` style="mix-blend-mode:${blend.css}"` : "";
     if (blend.notice) addSkip(ctx, el, "approximated", blend.notice);

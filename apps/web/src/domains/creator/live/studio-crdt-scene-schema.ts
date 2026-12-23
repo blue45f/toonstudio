@@ -1,6 +1,6 @@
 import { isStudioProceduralSvgReference } from "@toonstudio/contracts/studio-procedural-svg";
 import { isStudioFramePolygonPoints, parseStudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
-import { isValidStudioCrdtTextLayoutProperty, STUDIO_CRDT_TEXT_LAYOUT_KEYS } from "@toonstudio/contracts/studio-authoring-reader";
+import { isValidStudioCrdtLettering, STUDIO_CRDT_LETTERING_KEYS } from "@toonstudio/contracts/studio-crdt-lettering";
 import { STUDIO_CRDT_BG3D_IMAGE_KEYS, validateStudioCrdtBg3dImageReference } from "./studio-crdt-bg3d-image-reference";
 import { parseStudioPsdSource } from "../export/studio-psd-source";
 import { parseStudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
@@ -9,7 +9,6 @@ import {
   boundedString,
   cloneJsonObject,
   finiteRange,
-  MAX_JSON_STRING_LENGTH,
   type StudioCrdtJsonObject,
   type StudioCrdtJsonValue,
 } from "./studio-crdt-json-value";
@@ -125,10 +124,7 @@ export const STUDIO_CRDT_SCENE_ELEMENT_KEYS_BY_TYPE: Record<
     "shadowColor", "shadowBlur", "shadowOffsetX", "shadowOffsetY", "shadowOpacity",
     "fillType", "gradientColorStart", "gradientColorEnd", "gradientDirection", "gradient",
     "textPath", "skewX", "skewY", "stickyNotePresetId", "stickyNoteFill",
-    ...STUDIO_CRDT_TEXT_LAYOUT_KEYS,
-    // 의도적 변경(2026-08-08): 루비(후리가나) 구간은 대사 요소(text·bubble)의 렌더·내보내기가
-    // 이미 읽는 저작 상태다. 값 검증은 parseStudioCrdtRubySpans가 담당한다.
-    "rubySpans",
+    ...STUDIO_CRDT_LETTERING_KEYS.text,
   ]),
   bubble: new Set([
     ...COMMON_SCENE_ELEMENT_KEYS,
@@ -136,12 +132,9 @@ export const STUDIO_CRDT_SCENE_ELEMENT_KEYS_BY_TYPE: Record<
     "tail", "tailDirection", "extraTails", "font", "fontSize", "lineHeight", "vertical",
     "align", "fontStyle", "tailXRatio", "tailHeight", "tailBase", "tailBend",
     "tailAnchorId", "tailAnchorPoint", "stroke", "strokeWidth", "strokeStyle", "gradient",
-    "autoShrinkText", "autoShrinkMinFontSize", "starAmplitude", "starPoints", "shadowColor",
+    "autoShrinkText", "autoShrinkMinFontSize", "starAmplitude", "shadowColor",
     "shadowBlur", "shadowOffsetX", "shadowOffsetY", "shadowOpacity", "customShapePoints",
-    // 의도적 변경(2026-07-24): 말풍선 burst 스파이크 수(starPoints)·손그림 외곽선(outlineStyle) 동기화.
-    "outlineStyle",
-    // 의도적 변경(2026-08-08): 말풍선 루비(후리가나) — text 요소와 같은 검증 모양을 공유한다.
-    "rubySpans",
+    ...STUDIO_CRDT_LETTERING_KEYS.bubble,
   ]),
   sticker: new Set([
     ...COMMON_SCENE_ELEMENT_KEYS,
@@ -269,53 +262,6 @@ export function isStudioCrdtTopologyReferencePayload(
     isStudioCrdtImageAuxiliaryReferencePayload(payload);
 }
 
-/**
- * 루비(후리가나) 구간의 실시간 동기화 봉투. 저작 경로(`studio-dialogue-ruby.ts`)는 요소당 64구간·
- * 읽기 80자로 스스로를 좁히지만, 이 스키마는 그보다 넉넉한 바깥 울타리만 친다 — 스키마가 저작보다
- * 엄격해지는 순간 그것이 곧 동기화 차단 배너가 되기 때문이다(이 상수들이 고치는 결함이 정확히 그것).
- */
-export const STUDIO_CRDT_MAX_RUBY_SPANS = 256;
-export const STUDIO_CRDT_MAX_RUBY_READING_LENGTH = 256;
-
-const RUBY_SPAN_KEYS: ReadonlySet<string> = new Set(["start", "end", "ruby"]);
-
-/**
- * 허용 목록 통과만으로는 안전하지 않다 — 렌더·내보내기 계층은 `rubySpans`를 그대로 신뢰하므로
- * 구조/개수/오프셋/읽기를 모두 좁힌 정규 사본만 되돌린다.
- *
- * 오프셋을 현재 `text` 길이로 검사하지 않는 것은 의도적이다: 루비를 단 뒤 본문을 줄이는 흔한 편집이
- * 곧바로 동기화 거절이 되면 안 되고, 레이아웃(`planDialogueRubyRuns`)이 이미 범위 밖 구간을 버린다.
- */
-function rejectRubySpans(): never {
-  throw new Error("장면 요소의 루비 구간이 올바르지 않아요.");
-}
-
-function parseStudioCrdtRubySpans(value: StudioCrdtJsonValue): StudioCrdtJsonValue {
-  if (!Array.isArray(value) || value.length > STUDIO_CRDT_MAX_RUBY_SPANS) rejectRubySpans();
-  return value.map((entry) => {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) rejectRubySpans();
-    const keys = Object.keys(entry);
-    if (keys.length !== RUBY_SPAN_KEYS.size || keys.some((key) => !RUBY_SPAN_KEYS.has(key))) {
-      rejectRubySpans();
-    }
-    const { start, end, ruby } = entry as Record<string, StudioCrdtJsonValue>;
-    if (
-      !Number.isInteger(start) || !Number.isInteger(end) ||
-      (start as number) < 0 || (end as number) <= (start as number) ||
-      (end as number) > MAX_JSON_STRING_LENGTH
-    ) {
-      rejectRubySpans();
-    }
-    if (
-      !boundedString(ruby, STUDIO_CRDT_MAX_RUBY_READING_LENGTH) ||
-      ruby.length === 0 || hasControlCharacter(ruby)
-    ) {
-      rejectRubySpans();
-    }
-    return { start, end, ruby } satisfies StudioCrdtJsonObject;
-  });
-}
-
 export function validateStudioCrdtSceneElementPayload(
   payload: StudioCrdtSceneElementPayload
 ): StudioCrdtSceneElementPayload {
@@ -330,9 +276,7 @@ export function validateStudioCrdtSceneElementPayload(
   const allowedKeys = STUDIO_CRDT_SCENE_ELEMENT_KEYS_BY_TYPE[payload.type];
   for (const key of Object.keys(props)) {
     if (!allowedKeys.has(key)) throw new Error(`${payload.type} 요소의 ${key} 속성은 동기화할 수 없어요.`);
-    if (payload.type === "text" && !isValidStudioCrdtTextLayoutProperty(key, props[key])) {
-      throw new Error(`글자 조판의 ${key} 값이 올바르지 않아요.`);
-    }
+    if (!isValidStudioCrdtLettering(payload.type, key, props[key])) throw new Error(`${payload.type} 요소의 ${key} 값이 올바르지 않아요.`);
   }
   for (const key of STUDIO_CRDT_REQUIRED_SCENE_ELEMENT_KEYS[payload.type]) {
     if (!(key in props)) throw new Error(`${payload.type} 요소의 ${key} 속성이 필요해요.`);
@@ -382,7 +326,7 @@ export function validateStudioCrdtSceneElementPayload(
   for (const key of [
     "letterSpacing", "lineHeight", "shadowBlur", "shadowOffsetX", "shadowOffsetY",
     "shadowOpacity", "skewX", "skewY", "tailXRatio", "tailHeight", "tailBase", "tailBend",
-    "autoShrinkMinFontSize", "starAmplitude", "starPoints", "lineCount", "innerRadius",
+    "autoShrinkMinFontSize", "starAmplitude", "lineCount", "innerRadius",
     "outerRadius", "noise", "centerXRatio", "centerYRatio",
   ] as const) {
     if (key in props) finiteRange(props[key], -MAX_COORDINATE, MAX_COORDINATE, key);
@@ -437,7 +381,6 @@ export function validateStudioCrdtSceneElementPayload(
   if ("stickyNotePresetId" in props && !exactIdentifier(props.stickyNotePresetId)) {
     throw new Error("장면 요소의 스티키 노트 프리셋 ID가 올바르지 않아요.");
   }
-  if ("rubySpans" in props) props.rubySpans = parseStudioCrdtRubySpans(props.rubySpans);
   for (const key of [
     "fill", "textFill", "stroke", "variant", "direction", "stickyNoteFill",
   ] as const) {

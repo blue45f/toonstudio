@@ -60,7 +60,7 @@ export interface StudioVectorReferenceBudgets {
   readonly maxPngBytes?: number;
 }
 
-export interface StudioVectorReferenceInput {
+export interface StudioVectorReferenceInput extends Readonly<Pick<SvgExportPageInput, "clipPanels">> {
   readonly width: number;
   readonly height: number;
   readonly elements: readonly SvgExportEl[];
@@ -847,7 +847,7 @@ export async function prepareStudioVectorReferenceExport(
     elements: input.elements,
     groups: input.groups,
     theme: input.theme,
-    transparentBg: input.transparentBg ?? true,
+    transparentBg: input.transparentBg ?? true, clipPanels: input.clipPanels,
     bg: input.bg,
     bgGrad: input.bgGrad,
   };
@@ -1050,7 +1050,7 @@ function prepareAdvancedFillVectorInput(
     input.elements.filter(
       (element): element is Extract<El, { type: "draw" }> =>
         element.type === "draw" && !isEffectivelyHidden(element, groups),
-    ),
+    ).map((element) => element.frameClipId === undefined ? element : { ...element, noClip: true }), // 경계는 컷에 자르기 전의 획이다.
   );
   if (elements.length === 0 && !input.allowBlankPage) {
     return {

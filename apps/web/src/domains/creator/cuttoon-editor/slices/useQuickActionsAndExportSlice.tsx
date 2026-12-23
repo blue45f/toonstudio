@@ -11,6 +11,7 @@ import {
   loadStudioPsdExportModule, loadStudioWillExportModule
 } from "../../export/studio-document-export-loaders";
 import { requireStudioDrawingPointerTransport } from "../../brush/studio-drawing-pointer-transport";
+import { isStudioFrameClipHidden } from "@toonstudio/studio-project-model/frame-clip";
 import { isEffectivelyHidden } from "../../layer/layers";
 import { bindStudioMainMenuEditorActions } from "../../studio-main-menu-editor-bindings";
 import { withStudioMenuShortcuts } from "../../shortcuts/studio-command-shortcut";
@@ -519,7 +520,7 @@ export function useQuickActionsAndExportSlice({
 
   // 현재 페이지 → 요소별 레이어를 가진 PSD. exportPagePsd 는 숨김 요소를 스스로 거르지 않으므로
   // (숨긴 요소는 렌더 시점에 Konva 노드 자체가 없어 캡처가 불가능 — 모듈 JSDoc 계약) 여기서
-  // isEffectivelyHidden 기준으로 미리 걸러 넘긴다.
+  // 숨긴 레이어·그룹과 숨긴 컷의 속을 미리 걸러 넘긴다.
   async function exportCurrentPageToPsd(): Promise<PsdExportResult> {
     if (!ensureSharedDocumentAvailableForExport()) {
       throw new Error(hostErrorText("studio.hostError.sharedDocRequiredPsd", "공동 문서를 불러온 뒤 PSD로 내보낼 수 있어요."));
@@ -535,8 +536,9 @@ export function useQuickActionsAndExportSlice({
       let capturedPage = activePage;
       const stage = await captureReadyStageForPage(activePage, (page) => { capturedPage = page; });
       const pageGroups = capturedPage.groups ?? EMPTY_LAYER_GROUPS;
+      const panels = capturedPage.elements.filter((element) => element.type === "frame");
       const visible = capturedPage.elements.filter(
-        (element) => !isEffectivelyHidden(element, pageGroups)
+        (element) => !isEffectivelyHidden(element, pageGroups) && !isStudioFrameClipHidden(element, panels)
       );
       return await exportPagePsd(
         stage,
@@ -549,6 +551,7 @@ export function useQuickActionsAndExportSlice({
           background: { color: capturedPage.bg, gradient: capturedPage.bgGrad },
           pageGrade: capturedPage.grade,
           groups: pageGroups,
+          clipPanels: panels,
         }
       );
     } finally {

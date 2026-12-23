@@ -197,6 +197,19 @@ describe("PSD custom draw node capture", () => {
     expect(psd.children?.[1]?.imageData?.data.slice(-4)).toEqual(new Uint8ClampedArray([100, 50, 80, 102]));
   });
 
+  it("요소로 넘기지 않은 컷도 clipPanels로 받으면 그 컷에 맞춰 자른다", async () => {
+    const { element, capture } = addDraw("in-hidden-folder-panel");
+    capture.mockReturnValue(pixelCanvas(32, 48, 100, 102, [{ x: 0, y: 0 }, { x: 31, y: 47 }]).canvas);
+    const result = await exportPagePsd(stage, [{ ...element, points: [0, 0, 1000, 1000], frameClipId: "panel" }], 32, 48, 1, {
+      includeBackground: false, clipPanels: [{ id: "panel", type: "frame", x: 3, y: 5, width: 14, height: 17 }],
+    });
+    expect(result.layerCount).toBe(1);
+    const psd = readPsd(await result.blob.arrayBuffer(), { useImageData: true, skipCompositeImageData: true });
+    expect(psd.children?.map(({ name }) => name)).not.toContain("panel");
+    expect(psd.children?.[0]?.right ?? 0).toBeLessThanOrEqual(17);
+    expect(psd.children?.[0]?.bottom ?? 0).toBeLessThanOrEqual(22);
+  });
+
   it("누락된 명시 컷을 무클립 원본으로 내보내지 않는다", async () => {
     const { element } = addDraw("missing-panel");
     await expect(exportPagePsd(stage, [{ ...element, frameClipId: "missing" }], 32, 48, 1,

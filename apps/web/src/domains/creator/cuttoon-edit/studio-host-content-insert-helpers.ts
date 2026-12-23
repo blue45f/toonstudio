@@ -15,6 +15,7 @@ import type { StudioClip } from "../workspace/clips";
 import { studioBg3dSixPassCopyUnavailableReason } from "../studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-copy-guard";
 import type { StudioMenu } from "../workspace/editor-tool-model";
 import { elBounds } from "../workspace/element-geometry";
+import { followStudioElementLinks } from "../workspace/element-links";
 import type { El, FrameEl } from "../studio-element-model";
 import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
 import { uid } from "../workspace/studio-id";
@@ -155,15 +156,16 @@ export function runStudioInsertClip({
   const dy = cy - (clipBounds.y + clipBounds.h / 2);
   const groupMap = new Map<string, string>();
   const idMap = new Map<string, string>();
-  const newEls = clipElements.map((e) => {
+  const newIds = clipElements.map((e) => { const id = uid(); idMap.set(e.id, id); return id; });
+  const newEls = clipElements.map((e, index) => {
     let groupId = e.groupId;
     if (groupId) {
       if (!groupMap.has(groupId)) groupMap.set(groupId, uid());
       groupId = groupMap.get(groupId);
     }
     const shifted = shiftEl(e, dx, dy);
-    const id = uid(); idMap.set(e.id, id);
-    return copyStudioSmartShapeSnapshot(shifted, { ...shifted, id, groupId, hidden: false, locked: false });
+    const copied = { ...shifted, id: newIds[index] ?? e.id, groupId, hidden: false, locked: false };
+    return copyStudioSmartShapeSnapshot(shifted, followStudioElementLinks(copied, idMap, false));
   });
   const insertedElements = remapStudioBg3dLtCopiedBundles(remapStudioAutoColorLayerPairCopies(newEls, idMap), masterEditMode);
   const clipGroups = masterEditMode

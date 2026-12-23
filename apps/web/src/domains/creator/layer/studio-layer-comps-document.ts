@@ -279,16 +279,20 @@ export async function applyStudioLayerCompTransaction({
   });
 }
 
-/** A copied page must address its new layers, never the source page's element IDs. */
+/**
+ * A copied page must address its new layers, never the source page's element IDs. `keepsOthers` retains
+ * the states of layers that kept their IDs, for a page where only some layers were given new ones.
+ */
 export function remapStudioLayerComps(
   value: unknown,
   elementIds: ReadonlyMap<string, string>,
+  keepsOthers = false,
 ): StudioLayerComp[] | null {
   const comps = parseStudioLayerComps(value);
   return comps?.map((comp) => ({
     ...comp,
     layerStates: Object.fromEntries(Object.entries(comp.layerStates).flatMap(([id, state]) => {
-      const nextId = elementIds.get(id);
+      const nextId = elementIds.get(id) ?? (keepsOthers ? id : undefined);
       return nextId ? [[nextId, { ...state, layerId: nextId }]] : [];
     })),
   })) ?? null;

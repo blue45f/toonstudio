@@ -1,5 +1,5 @@
 import { isStudioProceduralSvgReference, parseStudioProceduralSvgSource, parseStudioProceduralSvgSourceUri } from "@toonstudio/contracts/studio-procedural-svg";
-import { isValidStudioCrdtTextLayoutProperty, STUDIO_CRDT_TEXT_LAYOUT_KEYS } from "@toonstudio/contracts/studio-authoring-reader";
+import { isValidStudioCrdtLettering, STUDIO_CRDT_LETTERING_KEYS } from "@toonstudio/contracts/studio-crdt-lettering";
 import * as Y from "yjs";
 
 import {
@@ -68,7 +68,7 @@ export const STUDIO_CRDT_SCENE_KEYS_BY_TYPE = {
     "shadowColor", "shadowBlur", "shadowOffsetX", "shadowOffsetY", "shadowOpacity",
     "fillType", "gradientColorStart", "gradientColorEnd", "gradientDirection", "gradient",
     "textPath", "skewX", "skewY", "stickyNotePresetId", "stickyNoteFill",
-    ...STUDIO_CRDT_TEXT_LAYOUT_KEYS,
+    ...STUDIO_CRDT_LETTERING_KEYS.text,
   ]),
   bubble: new Set([
     ...STUDIO_CRDT_COMMON_SCENE_KEYS,
@@ -78,6 +78,7 @@ export const STUDIO_CRDT_SCENE_KEYS_BY_TYPE = {
     "tailAnchorId", "tailAnchorPoint", "stroke", "strokeWidth", "strokeStyle", "gradient",
     "autoShrinkText", "autoShrinkMinFontSize", "starAmplitude", "shadowColor", "shadowBlur",
     "shadowOffsetX", "shadowOffsetY", "shadowOpacity", "customShapePoints",
+    ...STUDIO_CRDT_LETTERING_KEYS.bubble,
   ]),
   sticker: new Set([
     ...STUDIO_CRDT_COMMON_SCENE_KEYS,
@@ -112,12 +113,12 @@ export function readStudioCrdtSceneProperties(
   record: Y.Map<unknown>, type: StudioCrdtSceneType, metadataKeys: ReadonlySet<string>
 ): Record<string, unknown> | null {
   const props = readReservedProperties(record, STUDIO_CRDT_SCENE_KEYS_BY_TYPE[type], metadataKeys);
-  if (!props || type !== "text") return props;
+  if (!props || (type !== "text" && type !== "bubble")) return props;
   // 덮어쓴 base 값도 나중에 되살아날 수 있으므로 현재 표시 값만 검사하지 않는다.
-  for (const key of STUDIO_CRDT_TEXT_LAYOUT_KEYS) {
+  for (const key of STUDIO_CRDT_LETTERING_KEYS[type]) {
     for (const prefix of ["base:", "prop:"] as const) {
       const storedKey = prefix + key;
-      if (record.has(storedKey) && !isValidStudioCrdtTextLayoutProperty(key, record.get(storedKey))) return null;
+      if (record.has(storedKey) && !isValidStudioCrdtLettering(type, key, record.get(storedKey))) return null;
     }
   }
   return props;
@@ -179,7 +180,7 @@ function hasImageAuxiliaryStudioCrdtReferenceProps(
     keys.length <= 1 ||
     keys.some((key) => (
       key !== "elementType" &&
-      key !== "hidden" &&
+      key !== "hidden" && key !== "frameClipId" &&
       !(STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS as readonly string[]).includes(key)
     )) ||
     (Object.hasOwn(props, "hidden") && typeof props.hidden !== "boolean")

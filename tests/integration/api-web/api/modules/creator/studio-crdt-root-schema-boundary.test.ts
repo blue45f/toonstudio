@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 
-import { STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY } from "@toonstudio/contracts/studio-authoring-reader";
 import { materializeStudioAuthoringFromCrdt } from "@toonstudio/contracts/studio-crdt-authoring";
+import { STUDIO_CRDT_TEXT_LAYOUT_CAPABILITY } from "@toonstudio/contracts/studio-crdt-lettering";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";

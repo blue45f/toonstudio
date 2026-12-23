@@ -245,10 +245,9 @@ export interface PsdExportOptions {
   includeBackground?: boolean;
   /** 페이지 배경 — StudioPage 의 bg/bgGrad 를 그대로 전달(모듈 스스로는 페이지 상태를 모름). */
   background?: { color: string; gradient?: string[] | null };
-  /**
-   * 제품이 검증한 컨테이너는 PSD뿐이다. `"psb"`는 호출자가 지원 여부를 추측하지 않도록
-   * 런타임에서 명시적으로 fail-closed하는 사전검사 용도다.
-   */
+  /** 요소를 자를 페이지의 컷. 숨긴 그룹에 든 컷도 속을 자르므로, 걸러 넘긴 요소에서 찾지 않는다. 없으면 요소 가운데서 찾는다. */
+  clipPanels?: readonly PsdExportEl[];
+  /** 제품이 검증한 컨테이너는 PSD뿐이다. `"psb"`는 호출자가 지원 여부를 추측하지 않도록 fail-closed하는 사전검사 용도다. */
   container?: "psd" | "psb";
 }
 
@@ -1383,7 +1382,7 @@ export async function exportPagePsd(
 
     // 태그된 노드를 직접 캡처하면 wrapClip 의 "패널 안으로 클리핑"이 반영되지 않는다 —
     // 같은 조건으로 패널을 찾아 캡처 캔버스를 사후에 잘라 복원한다.
-    const panel = !el.noClip ? containingPanel(el, elements) : null;
+    const panel = !el.noClip ? containingPanel(el, opts.clipPanels ?? elements) : null;
     if (panel) applyStudioPsdPanelClip(canvas, documentCapture ? 0 : originDocX, documentCapture ? 0 : originDocY, scale, panel);
     let drawPixels: PixelData | undefined;
     if (documentCapture) {

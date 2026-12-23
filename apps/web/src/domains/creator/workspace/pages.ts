@@ -1,5 +1,4 @@
 import { remapStudioAutoColorLayerPairCopies } from "../contracts/studio-auto-color-layer-pair-copy";
-import { remapStudioLayerComps } from "../layer/studio-layer-comps-document";
 /**
  * Studio Pages — pure multi-page state operations for cuttoon editor.
  * 페이지 추가/복제/삭제/이동/재배치/일괄 적용 등 다중 페이지 조작의 순수 로직.
@@ -26,6 +25,9 @@ import {
   studioShared3dStageLinkedCharacterElementIds,
 } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { DEFAULT_BG } from "../page/studio-page-constants";
+import { mirrorAnimationTracks, type AnimationTimelineDoc } from "../timeline/anim-tracks";
+import { followStudioElementLinks } from "./element-links";
+import { followStudioPageRecords } from "./page-element-records";
 import { copyStudioSmartShapeSnapshot } from "./smart-shape-copy";
 
 export interface PageElementLike {
@@ -55,6 +57,7 @@ export interface PageLike {
   drawingAssist?: unknown;
   drawingPractice?: unknown;
   layerComps?: unknown;
+  animTimeline?: AnimationTimelineDoc;
   shared3dStage?: unknown;
   linked3dRender?: unknown;
 }
@@ -91,17 +94,12 @@ export function duplicatePageState<P extends PageLike>(page: P, makeId: () => st
         ? [[source.id, nextId] as const]
         : []),
   );
-  const duplicated = {
+  const duplicated = followStudioPageRecords({
     ...page,
     id: nextPageId,
     elements: remapStudioAutoColorLayerPairCopies(copiedElements.map(({ source, nextId }) =>
-      copyStudioSmartShapeSnapshot(source, { ...source, id: nextId })), elementIdMap),
-  } as P;
-  if (page.layerComps !== undefined) {
-    const comps = remapStudioLayerComps(page.layerComps, elementIdMap);
-    if (comps) duplicated.layerComps = comps;
-    else delete duplicated.layerComps;
-  }
+      copyStudioSmartShapeSnapshot(source, followStudioElementLinks({ ...source, id: nextId }, elementIdMap, false))), elementIdMap),
+  } as P, elementIdMap, false);
   if (page.shared3dStage !== undefined) {
     const linkedIds = studioShared3dStageLinkedCharacterElementIds(page.shared3dStage);
     for (const elementId of linkedIds ?? []) {
@@ -225,31 +223,29 @@ export function duplicateMirroredPage<P extends PageLike>(
   for (const element of page.elements) {
     sourceIdCounts.set(element.id, (sourceIdCounts.get(element.id) ?? 0) + 1);
   }
-  const mirroredEls = page.elements.map((el) => {
+  const nextIds = page.elements.map((el) => {
+    const nextId = makeId();
+    if (sourceIdCounts.get(el.id) === 1) elementIdMap.set(el.id, nextId);
+    return nextId;
+  });
+  const mirroredEls = page.elements.map((el, index) => {
     const w = typeof el.width === "number" ? el.width : 0;
     const x = typeof el.x === "number" ? el.x : 0;
     const newX = canvasW - x - w;
     const rot = typeof el.rotation === "number" ? el.rotation : 0;
-    const nextId = makeId();
-    if (sourceIdCounts.get(el.id) === 1) elementIdMap.set(el.id, nextId);
-    const newEl: PageElementLike = { ...el, id: nextId, x: newX, rotation: -rot };
+    const newEl: PageElementLike = followStudioElementLinks({ ...el, id: nextIds[index] ?? el.id, x: newX, rotation: -rot }, elementIdMap, false);
 
-    // draw freehand/shape points: x좌표만 반전
+    // points의 x만 뒤집는다. 획의 점은 캔버스 좌표이고 다각형 컷의 꼭짓점은 컷 안의 좌표다.
     if (Array.isArray(el.points) && el.points.length > 0) {
       const pts = el.points as number[];
+      const span = el.type === "frame" ? w : canvasW;
       const flipped: number[] = [];
       for (let i = 0; i < pts.length; i += 2) {
         const px = pts[i] ?? 0;
         const py = pts[i + 1] ?? 0;
-        flipped.push(canvasW - px, py);
+        flipped.push(span - px, py);
       }
       newEl.points = flipped;
-    }
-
-    // frame 비정형 polygon points 반전
-    if (Array.isArray(el.points) && el.type === "frame") {
-      // 이미 위에서 처리됨 (points는 x,y 연속). frame points는 로컬? 하지만 안전하게 캔버스 기준 반전.
-      // (기존 사용은 x,y 절대라 동일 로직 OK)
     }
 
     // Bubble tail 대칭: left <-> right, tailXRatio 1-x 로 반전 (상하 tailDirection은 시각적 유지)
@@ -268,7 +264,7 @@ export function duplicateMirroredPage<P extends PageLike>(
     return copyStudioSmartShapeSnapshot(el, newEl, { mapPoint: (px, py) => [canvasW - px, py] });
   });
 
-  const mirrored = {
+  const mirrored = followStudioPageRecords({
     ...page,
     id: makeId(),
     elements: remapStudioAutoColorLayerPairCopies(mirroredEls, elementIdMap),
@@ -278,12 +274,8 @@ export function duplicateMirroredPage<P extends PageLike>(
     ...(drawingPractice
       ? { drawingPractice: mirrorStudioDrawingPracticeDocument(drawingPractice, canvasW) }
       : {}),
-  } as P;
-  if (page.layerComps !== undefined) {
-    const comps = remapStudioLayerComps(page.layerComps, elementIdMap);
-    if (comps) mirrored.layerComps = comps;
-    else delete mirrored.layerComps;
-  }
+  } as P, elementIdMap, false);
+  if (mirrored.animTimeline) mirrored.animTimeline = mirrorAnimationTracks(mirrored.animTimeline);
   if (page.shared3dStage !== undefined) {
     const linkedIds = studioShared3dStageLinkedCharacterElementIds(page.shared3dStage);
     for (const elementId of linkedIds ?? []) {

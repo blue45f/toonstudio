@@ -267,6 +267,17 @@ describe("planStudioAdvancedFillVectorTarget", () => {
     expect(svgs).toHaveLength(1);
   });
 
+  it("컷에 연결된 획도 자르지 않은 채 채우기의 경계로 쓴다", async () => {
+    const svgs: string[] = [];
+    await expect(
+      renderStudioAdvancedFillVectorReference(
+        input([draw("ink", { frameClipId: "panel" }), draw("free")]),
+        { workerFactory: null, rasterExecutionBackend: "custom", rasterize: rasterizer((svg) => svgs.push(svg)) },
+      ),
+    ).resolves.toMatchObject({ elementCount: 2 });
+    expect(svgs[0]).not.toContain("clip-path");
+  });
+
   it("serializes an active eraser as an exact causal mask for the reference PNG", async () => {
     const svgs: string[] = [];
     await expect(

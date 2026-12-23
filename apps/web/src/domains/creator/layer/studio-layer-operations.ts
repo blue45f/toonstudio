@@ -6,6 +6,7 @@ import {
   selectionShapeForIds,
   type GroupSelectionState,
 } from "../workspace/group-selection";
+import { releaseStudioPanelLinks } from "../workspace/element-links";
 import { uid } from "../workspace/studio-id";
 import {
   createLayerGroup,
@@ -796,7 +797,7 @@ export function createStudioLayerOperations(
     );
     const nextItemsBeforeVisibilityRelease = preserveStudioBg3dLtSceneAnchorAfterRemoval<El, StudioBg3dSceneDocument>(
       elements,
-      removal.items
+      releaseStudioPanelLinks(removal.items, idSet)
     );
     const sharedStages = studioShared3dStageCollectionEntries(activePage.shared3dStage);
     const survivingBundleIds = new Set(nextItemsBeforeVisibilityRelease.flatMap((element) =>

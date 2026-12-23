@@ -3932,7 +3932,7 @@ describe("집중선·속도선", () => {
 // ---------------------------------------------------------------------------
 
 describe("레이어 규약(클립·혼합)", () => {
-  const frame: SvgExportEl = { id: "f1", type: "frame", x: 0, y: 0, width: 300, height: 300 };
+  const frame: Extract<SvgExportEl, { type: "frame" }> = { id: "f1", type: "frame", x: 0, y: 0, width: 300, height: 300 };
 
   it("패널 안 요소는 패널 rect로 클립된다(wrapClip 규약)", () => {
     const { svg } = exportPageToSvg(page([frame, textEl({ x: 50, y: 50, width: 100, align: "left" })]));
@@ -3943,6 +3943,26 @@ describe("레이어 규약(클립·혼합)", () => {
   it("noClip 요소는 패널 클립을 받지 않는다", () => {
     const { svg } = exportPageToSvg(page([frame, textEl({ x: 50, y: 50, width: 100, align: "left", noClip: true })]));
     expect((svg.match(/clip-path="url\(#/g) ?? []).length).toBe(1); // 프레임 자체만
+  });
+
+  it("일부 요소만 받으면 clipPanels의 컷으로 자르고 그 컷은 그리지 않는다", () => {
+    const inside = [rectEl({ frameClipId: "f1" }), rectEl({ id: "hole", kind: "freehand", points: [0, 0, 20, 20], mode: "eraser", frameClipId: "f1" })];
+    expect(() => exportPageToSvg(page(inside))).toThrow("원고에 연결된 컷을 찾을 수 없어요");
+    const result = exportPageToSvg({ ...page(inside), clipPanels: [{ ...frame, bgColor: "#abcdef" }] });
+    expect(result.svg.match(/<clipPath id="se?c\d+" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="300" height="300"\/><\/clipPath>/g)).toHaveLength(2);
+    expect(result.svg).not.toContain("#abcdef");
+    expect(result.elementCount).toBe(2);
+  });
+
+  it("숨긴 컷에 연결된 요소는 화면처럼 함께 빼고, 숨긴 그룹에 든 컷은 속을 계속 자른다", () => {
+    const linked = rectEl({ frameClipId: "f1" });
+    const hidden = exportPageToSvg(page([{ ...frame, hidden: true }, linked, rectEl({ id: "free", points: [310, 0, 330, 20], fill: "#00ff00" })]));
+    expect(hidden.elementCount).toBe(1);
+    expect(hidden.svg).not.toContain("#ff0000");
+    expect(hidden.svg).toContain("#00ff00");
+    const grouped = exportPageToSvg({ ...page([{ ...frame, groupId: "folder" }, linked]), groups: [{ id: "folder", name: "폴더", hidden: true }] });
+    expect(grouped.elementCount).toBe(1);
+    expect(grouped.svg).toContain("clip-path");
   });
 
   it("혼합 모드는 CSS mix-blend-mode로 매핑한다", () => {

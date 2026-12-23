@@ -17,6 +17,7 @@ import {
   type StudioEditableRasterCopyPlanResult,
   type StudioEditableRasterCopyRenderer,
 } from "../render/studio-raster-edit-preparation";
+import { releaseStudioPanelLinks } from "../workspace/element-links";
 
 import {
   applyStudioLayerMergePlan,
@@ -146,7 +147,7 @@ export function applyStudioDocumentMergeBake(
   plan: StudioDocumentMergeBakePlan,
   composite: ImageEl & El,
 ): El[] {
-  return applyStudioLayerMergePlan(elements, plan.merge, composite);
+  return applyStudioLayerMergePlan(releaseStudioPanelLinks(elements, new Set(plan.merge.removeIds)), plan.merge, composite);
 }
 
 export function isStudioDocumentMergeBakePlanCurrent(
