@@ -17,6 +17,7 @@ import { STUDIO_FEATURE_TUTORIALS } from "../workspace/feature-tutorials";
 import { buildStudioSearchIndex, searchStudio } from "../studio-command-search";
 
 import { studioSearchEnglish } from "./studio-command-search-copy";
+import { isStudioSelectionNeedMet, studioSelectionNeedCopy } from "./studio-settings-sections";
 
 import type { StudioCommandExecutionBinding } from "../hardware/command-execution-registry";
 import type { StudioSearchEntry, StudioSearchIndex } from "../studio-command-search";
@@ -374,21 +375,23 @@ export function resolveStudioSearchEntryUnavailability(
         }
       }
 
+      const needCopy = entry.needs && !isStudioSelectionNeedMet(entry.needs, inspectorContext)
+        ? studioSelectionNeedCopy(entry.needs) : null;
       const needsSelection =
         entry.requiresSelection
         || SELECTION_INSPECTOR_IDS.has(entry.id);
       const selectionMissing =
         !inspectorContext.hasSelection
         || (entry.id === "inspector.selection-order-align" && inspectorContext.selectedType === null);
-      if (needsSelection && selectionMissing) {
+      if (needCopy || (needsSelection && selectionMissing)) {
         const selectTool = findEnabledCommand(commandBindings, ["tool.select"]);
         const tutorialId = available.tutorial ? findTutorialIdByCategoryOrTry(["layers"], "composition") : null;
         return {
           entryId: entry.id,
           entryLabel: entry.label,
           badge: "선택 필요",
-          footerHint: "캔버스에서 요소를 먼저 선택하세요",
-          reason: "현재 캔버스에 선택된 요소가 없어 배치·혼합 속성을 바로 열 수 없어요.",
+          footerHint: needCopy?.hint[0] ?? "캔버스에서 요소를 먼저 선택하세요",
+          reason: needCopy?.reason[0] ?? "현재 캔버스에 선택된 요소가 없어 배치·혼합 속성을 바로 열 수 없어요.",
           requiredMode: "필요 모드: 캔버스 요소·레이어 선택 (선택 도구 V)",
           alternatives: buildAlternatives([
             available.inspector ? { type: "navigate-inspector", route: { primary: "layers" }, label: "레이어 목록에서 대상 선택" } : null,
@@ -449,70 +452,52 @@ export function resolveStudioSearchEntryUnavailability(
     };
   }
 
-  if (target.type === "command") {
-    const binding = commandBindings.get(target.commandId);
-    if (binding) {
-      if (!binding.disabled) return null;
-      const rawHint = binding.unavailableReason ?? "현재 상태에서는 이 명령을 사용할 수 없어요";
-      const lettering = target.commandId.startsWith("text.")
-        ? findEnabledCommand(commandBindings, ["tool.lettering"])
+  const binding = commandBindings.get(target.commandId);
+  if (binding) {
+    if (!binding.disabled) return null;
+    const rawHint = binding.unavailableReason ?? "현재 상태에서는 이 명령을 사용할 수 없어요";
+    const lettering = target.commandId.startsWith("text.")
+      ? findEnabledCommand(commandBindings, ["tool.lettering"])
+      : null;
+    const selectTool =
+      target.commandId.startsWith("edit.") || target.commandId.startsWith("transform.")
+        ? findEnabledCommand(commandBindings, ["tool.select"])
         : null;
-      const selectTool =
-        target.commandId.startsWith("edit.") || target.commandId.startsWith("transform.")
-          ? findEnabledCommand(commandBindings, ["tool.select"])
-          : null;
-      return {
-        entryId: entry.id,
-        entryLabel: entry.label,
-        badge: "사용 불가",
-        footerHint: rawHint,
-        reason: sanitizeOptionInlineCopy(rawHint),
-        requiredMode: sanitizeOptionInlineCopy(inferCommandRequiredMode(target.commandId)),
-        alternatives: buildAlternatives([
-          available.help
-            ? {
-                type: "open-help",
-                helpNodeId: entry.helpNodeId,
-                commandId: target.commandId,
-                label: "도움말·사용 조건 보기",
-              }
-            : null,
-          lettering ? { type: "execute-command", commandId: lettering.commandId, label: "문자·말풍선 도구 켜기" } : null,
-          available.inspector ? { type: "navigate-inspector", route: { primary: "layers" }, label: "레이어 목록 열기" } : null,
-          selectTool ? { type: "execute-command", commandId: selectTool.commandId, label: "선택 도구(V) 켜기" } : null,
-        ]),
-      };
-    }
-
-    if (available.help) return null;
-
     return {
       entryId: entry.id,
       entryLabel: entry.label,
-      badge: "열 수 없음",
-      footerHint: "이 항목은 아직 검색에서 열 수 없어요",
-      reason: "현재 화면에는 이 명령의 직접 동작이나 도움말 연결이 준비되지 않았어요.",
+      badge: "사용 불가",
+      footerHint: rawHint,
+      reason: sanitizeOptionInlineCopy(rawHint),
       requiredMode: sanitizeOptionInlineCopy(inferCommandRequiredMode(target.commandId)),
       alternatives: buildAlternatives([
+        available.help
+          ? {
+              type: "open-help",
+              helpNodeId: entry.helpNodeId,
+              commandId: target.commandId,
+              label: "도움말·사용 조건 보기",
+            }
+          : null,
+        lettering ? { type: "execute-command", commandId: lettering.commandId, label: "문자·말풍선 도구 켜기" } : null,
         available.inspector ? { type: "navigate-inspector", route: { primary: "layers" }, label: "레이어 목록 열기" } : null,
-        options.allowNavigationHrefFallback ? { type: "navigate-href", href: "/studio/manual", label: "스튜디오 매뉴얼 열기" } : null,
+        selectTool ? { type: "execute-command", commandId: selectTool.commandId, label: "선택 도구(V) 켜기" } : null,
       ]),
     };
   }
 
-  // 전용 패널 또는 도움말 타깃.
-  const fallbackTutorialId = available.tutorial ? findTutorialIdByCategoryOrTry(["layers"]) : null;
+  if (available.help) return null;
 
   return {
     entryId: entry.id,
     entryLabel: entry.label,
     badge: "열 수 없음",
     footerHint: "이 항목은 아직 검색에서 열 수 없어요",
-    reason: "이 전용 패널은 현재 검색창에서 바로 열리지 않고 전용 메뉴·인스펙터에서 진입해요.",
-    requiredMode: "필요 모드: 원고 편집기 상단 메뉴 · 인스펙터 전용 패널",
+    reason: "현재 화면에는 이 명령의 직접 동작이나 도움말 연결이 준비되지 않았어요.",
+    requiredMode: sanitizeOptionInlineCopy(inferCommandRequiredMode(target.commandId)),
     alternatives: buildAlternatives([
-      available.inspector ? { type: "navigate-inspector", route: { primary: "properties" }, label: "인스펙터 작업 패널 열기" } : null,
-      fallbackTutorialId ? { type: "open-tutorial", tutorialId: fallbackTutorialId, label: "관련 튜토리얼 보기" } : null,
+      available.inspector ? { type: "navigate-inspector", route: { primary: "layers" }, label: "레이어 목록 열기" } : null,
+      options.allowNavigationHrefFallback ? { type: "navigate-href", href: "/studio/manual", label: "스튜디오 매뉴얼 열기" } : null,
     ]),
   };
 }
@@ -603,7 +588,7 @@ function inferCanvasFeatureRequiredMode(entryId: string): string {
   }
   if (
     entryId === "insert.character-3d"
-    || entryId === "property.bg3d-placement"
+    || entryId === "insert.background-3d"
     || entryId.startsWith("3d.")
   ) {
     return "필요 모드: 스튜디오 3D 캐릭터·배경 작업 모드";

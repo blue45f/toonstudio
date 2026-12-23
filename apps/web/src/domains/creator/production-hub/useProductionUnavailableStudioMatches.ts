@@ -28,7 +28,7 @@ function inferRequiredMode(entryId: string): string {
   }
   if (
     entryId === "insert.character-3d"
-    || entryId === "property.bg3d-placement"
+    || entryId === "insert.background-3d"
     || entryId.startsWith("3d.")
   ) {
     return "필요 모드: 스튜디오 3D 캐릭터·배경 작업실";
