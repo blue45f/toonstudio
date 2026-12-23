@@ -59,6 +59,7 @@ import type {
   TouchEvent as ReactTouchEvent,
 } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 export interface LayerNavigatorRowHandlers {
@@ -273,6 +274,9 @@ export const StudioLayerNavigatorItemRow = memo(
     // never comes back as `item.opacity`, and the row must still track the pointer.
     const [opacityDraft, setOpacityDraft] = useState<number | null>(null);
     const [trioGuideOpen, setTrioGuideOpen] = useState(false);
+    const bt = useBilingual("studio.layerRow");
+    // 알파 잠금과 채우기 참조는 이미지 레이어의 픽셀만 읽는다. 다른 레이어에 적으면 저장이 거절되거나 아무 일도 하지 않는다.
+    const hasPixels = item.type === "image";
     const [gestureFeedback, setGestureFeedback] = useState<string | null>(null);
     const flashGesture = (msg: string) => { setGestureFeedback(msg); globalThis.setTimeout(() => setGestureFeedback((cur) => (cur === msg ? null : cur)), 1300); };
     const opacityPercent = opacityDraft ?? committedOpacityPercent;
@@ -342,16 +346,18 @@ export const StudioLayerNavigatorItemRow = memo(
               : "맨 아래 레이어는 아래 기준 레이어가 없어 클리핑할 수 없어요",
           },
           stableHandlers.onToggleItemAlphaLock && {
-            flag: "alphaLock" as const, active: item.alphaLocked === true, disabled: trioDisabled,
+            flag: "alphaLock" as const, active: item.alphaLocked === true, disabled: trioDisabled || (!hasPixels && !item.alphaLocked),
             label: "알파 잠금", icon: LayerAlphaLockIcon, iconActiveClass: "text-accent",
             ariaLabel: `${item.label} 칠한 안쪽만 잠금${item.alphaLocked ? " 해제" : ""} (알파 잠금)`,
-            title: "알파 잠금: 이미 칠한 선·면 안쪽에만 덧칠되고 투명 바깥은 보호돼요",
+            title: hasPixels ? "알파 잠금: 이미 칠한 선·면 안쪽에만 덧칠되고 투명 바깥은 보호돼요"
+              : bt("알파 잠금은 픽셀이 있는 이미지 레이어에서만 쓸 수 있어요", "Alpha lock works only on image layers, which have pixels"),
           },
           stableHandlers.onToggleItemReference && {
-            flag: "reference" as const, active: item.fillReference === true, disabled: trioDisabled,
+            flag: "reference" as const, active: item.fillReference === true, disabled: trioDisabled || !hasPixels,
             label: "참조", icon: LayerReferenceIcon, iconActiveClass: "text-cool",
             ariaLabel: `${item.label} 채우기 경계 기준${item.fillReference ? " 해제" : ""} (참조 레이어)`,
-            title: "참조: 다른 레이어에서 채우기·자동 명암 시 경계선 기준으로 삼아요",
+            title: hasPixels ? "참조: 다른 레이어에서 채우기·자동 명암 시 경계선 기준으로 삼아요"
+              : bt("참조로 쓸 수 있는 것은 이미지 레이어예요", "Only image layers can be a fill reference"),
           },
         ] as const).filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
       : [];

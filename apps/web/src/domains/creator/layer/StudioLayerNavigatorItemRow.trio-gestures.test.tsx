@@ -78,7 +78,7 @@ describe("StudioLayerNavigatorItemRow T9 Layer Trio & Touch Gestures", () => {
 
   it("toggles Clipping Mask, Alpha Lock, and Reference via trio controls and blocks clipping on bottom layer", () => {
     const handlers = makeHandlers();
-    const { rerender } = renderItemRow(handlers);
+    const { rerender } = renderItemRow(handlers, { ...BASE_ITEM, type: "image" });
 
     fireEvent.click(screen.getByRole("button", { name: /펜선 레이어.*클리핑 마스크/ }));
     expect(handlers.onToggleItemClipBelow).toHaveBeenCalledWith("ink-layer", true);
@@ -121,6 +121,27 @@ describe("StudioLayerNavigatorItemRow T9 Layer Trio & Touch Gestures", () => {
     expect(
       (screen.getByRole("button", { name: /펜선 레이어.*클리핑 마스크/ }) as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+
+  it.each(["draw", "text", "bubble", "sticker", "frame", "focusLines", "speedLines", "adjustment"] as const)(
+    "%s 레이어에는 칠한 픽셀이 없으므로 알파 잠금과 참조를 켤 수 없고 까닭을 알린다", (type) => {
+      const handlers = makeHandlers();
+      renderItemRow(handlers, { ...BASE_ITEM, type });
+      for (const name of [/펜선 레이어.*알파 잠금/, /펜선 레이어.*참조 레이어/]) {
+        const button = screen.getByRole<HTMLButtonElement>("button", { name });
+        expect(button.disabled).toBe(true);
+        expect(button.title).toContain("이미지 레이어");
+        fireEvent.click(button);
+      }
+      expect(handlers.onToggleItemAlphaLock).not.toHaveBeenCalled();
+      expect(handlers.onToggleItemReference).not.toHaveBeenCalled();
+    });
+
+  it("가져온 글자 레이어에 이미 걸린 알파 잠금은 풀 수 있다", () => {
+    const handlers = makeHandlers();
+    renderItemRow(handlers, { ...BASE_ITEM, type: "text", alphaLocked: true });
+    fireEvent.click(screen.getByRole("button", { name: /펜선 레이어.*알파 잠금/ }));
+    expect(handlers.onToggleItemAlphaLock).toHaveBeenCalledWith("ink-layer", false);
   });
 
   it("handles left-swipe lock, right-swipe multi-select, 2-finger opacity slide, and pinch merge gestures", () => {
