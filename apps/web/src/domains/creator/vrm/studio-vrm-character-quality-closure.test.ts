@@ -43,12 +43,12 @@ function measureCapHairline(style: "short" | "pixie") {
 describe("VRM character quality closure", () => {
   it("uses exact native morphs before adaptive mesh deformation", () => {
     expect(semantic).toContain("nativeSemanticIds");
-    expect(semantic).toContain("applyStudioVrmAdaptiveFaceMorphs(vrm, state, nativeSemanticIds)");
+    expect(semantic).toMatch(/applyStudioVrmAdaptiveFaceMorphs\(\s*vrm, state, nativeSemanticIds,/u);
     expect(semantic).toContain('provider: "native-morph"');
     expect(semantic).toContain('provider: "adaptive-mesh"');
     expect(adaptive).toContain("excludedSemanticIds");
-    expect(adaptive).toContain("binding.mesh.geometry = deformed");
-    expect(adaptive).toContain("binding.mesh.geometry = originalGeometry");
+    expect(adaptive).toContain("mesh.geometry = deformed");
+    expect(adaptive).toContain("mesh.geometry = source");
   });
 
   it("롱 헤어 다발이 하나의 채색 메시와 하나의 셀 외곽선으로 조립된다", () => {
