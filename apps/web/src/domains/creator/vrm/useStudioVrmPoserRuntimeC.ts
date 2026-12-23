@@ -701,6 +701,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     setWebcamActive(false);
   };
 
+  const documentLockedBonesRef = useRef<readonly string[]>([]);
   // 웹캠 트래킹 세션(getUserMedia + MediaPipe rVFC 루프 + 캘리브레이션) —
   // use-studio-vrm-webcam-session 이 소유한다. 동작은 동일하고 상태는 여기 남는다.
   const { bodyDetected, handDetected } = useStudioVrmWebcamSession({
@@ -721,6 +722,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     lastFingersRef,
     lastPoseBonesRef,
     lockedPoseBones: h.lockedPoseBones,
+    documentLockedBonesRef,
     poseLandmarkerRef,
     qualityRef,
     setBrowserPermissionState,
@@ -776,6 +778,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
     handleCapturePose,
     bodyDetected,
     handDetected,
+    documentLockedBonesRef,
     vrmCreativeReadOnly,
   });
 }

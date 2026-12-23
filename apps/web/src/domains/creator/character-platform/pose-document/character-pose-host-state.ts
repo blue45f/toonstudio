@@ -1,7 +1,7 @@
 import { Quaternion } from "three";
 
 import { isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
-import { isSameStudioVrmRotation, studioVrmControlQuaternion } from "../../vrm/studio-vrm-pose-bake";
+import { canAutoOrientStudioVrmWrist, isSameStudioVrmRotation, studioVrmControlQuaternion } from "../../vrm/studio-vrm-pose-bake";
 import { characterPoseEulerBones, isCharacterPoseBodyBone, type CharacterPoseRuntimeSource } from "./character-pose-runtime-adapter";
 
 import type { PoseBoneMap, Vec3 } from "../../vrm/studio-vrm-poser-utils";
@@ -45,6 +45,8 @@ export function planCharacterPoseScreenState(
   screen: CharacterPoseScreenState,
   next: Pick<CharacterPoseScreenState, "poseId" | "bodyRotation">,
 ): CharacterPoseScreenPlan {
+  // 조준한 팔의 손목은 입힐 때 저절로 돌아간다. 적힌 각도가 아니라 모델에 보이는 손과 견준다.
+  const turnedHands = (["left", "right"] as const).filter((side) => canAutoOrientStudioVrmWrist(screen.bones, side)).map((side) => `${side}Hand`);
   const rotations: Partial<Record<string, Vec3>> = {};
   let samePose = screen.poseId === next.poseId;
   for (const [name, rotation] of Object.entries(characterPoseEulerBones(pose))) {
@@ -52,7 +54,7 @@ export function planCharacterPoseScreenState(
     if (!target || !isStudioHumanoidBoneName(name) || !isCharacterPoseBodyBone(name)) continue;
     const goal = new Quaternion(...target);
     const entry = screen.bones[name];
-    const authored = entry?.direction ? undefined : entry?.rotation;
+    const authored = entry?.direction || turnedHands.includes(name) ? undefined : entry?.rotation;
     const shown = authored ? studioVrmControlQuaternion(name, authored) : runtime.humanoid.getNormalizedBoneNode(name)?.quaternion;
     const same = Boolean(shown && isSameStudioVrmRotation(shown, goal));
     rotations[name] = authored && same ? authored : rotation;

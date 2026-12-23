@@ -333,6 +333,21 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     expect(bones.leftUpperArm).toEqual(before.leftUpperArm);
     expect(bones.rightUpperArm).not.toEqual(before.rightUpperArm);
   });
+  it("원고가 회전을 고정한 관절을 웹캠에 알리고, 고정이 없는 원고로 바꾸면 거둔다", async () => {
+    const f = fixture(); await ready(f);
+    const documentLockedBonesRef = { current: [] };
+    const h = poserTestHost({ ...f.host, documentLockedBonesRef });
+    const fixedControllers = [
+      { id: "pin:arm", bone: "leftUpperArm", lockPosition: false, lockRotation: true },
+      { id: "pin:foot", bone: "leftFoot", lockPosition: true, lockRotation: false },
+    ];
+    f.hook.rerender({ h, document: { ...f.initial, documentId: "character:pinned", pose: { ...f.initial.pose, fixedControllers } } });
+    await ready(f);
+    expect(documentLockedBonesRef.current).toEqual(["leftUpperArm"]);
+    f.hook.rerender({ h, document: f.initial });
+    await ready(f);
+    expect(documentLockedBonesRef.current).toEqual([]);
+  });
   it("멀리 서서 얼굴이 인식되지 않아도 몸이 보이면 자세를 고정하고 표정은 그대로 둔다", async () => {
     const f = fixture(); await ready(f);
     const before = f.hook.result.current.authoring.snapshot.document;
