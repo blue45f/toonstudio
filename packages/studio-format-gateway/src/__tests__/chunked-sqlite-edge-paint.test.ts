@@ -179,6 +179,7 @@ describe("clipLayerEdge", () => {
       tone: null,
       textureMap: null,
       waterEdge: null,
+      line: null,
     },
     expressionColor: null,
     previewColor: null,

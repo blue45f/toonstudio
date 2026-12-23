@@ -99,14 +99,14 @@ export function isClipMaterialUpright({ transform, corners }: ClipMaterialLayout
 }
 
 /** 원본의 귀퉁이가 레이어에서 오는 자리. */
-function placedCorners({ transform, corners }: ClipMaterialLayout, width: number, height: number): ClipMaterialCorners {
+export function clipMaterialCorners({ transform, corners }: ClipMaterialLayout, width: number, height: number): ClipMaterialCorners {
   const put = (x: number, y: number): ClipTimelinePoint => applyClipTimelineTransform(transform, { x, y });
   return corners ?? [put(0, 0), put(width, 0), put(0, height), put(width, height)];
 }
 
 /** 놓인 그림이 차지하는 칸(되풀이는 빼고, 레이어 화소 좌표). 바로 놓이면 CSP가 반올림한 사각형이다. */
 export function clipMaterialBounds(layout: ClipMaterialLayout, width: number, height: number): ClipExtent {
-  const corners = placedCorners(layout, width, height);
+  const corners = clipMaterialCorners(layout, width, height);
   if (isClipMaterialUpright(layout)) {
     const [across, down] = [span(corners[0].x, corners[3].x), span(corners[0].y, corners[3].y)];
     return { x: across.start, y: down.start, width: across.size, height: down.size };
@@ -278,7 +278,7 @@ function repeatForward(data: Uint8Array, start: number, filled: number, length: 
 
 /** 바로 놓은 그림. 가로와 세로를 따로 뽑고, 되풀이하는 방향으로는 한 번 되풀이할 만큼만 계산한다. */
 async function paintUpright({ picture, layout, tile, qualityCode, area }: ClipMaterialPaintJob, source: ClipPicture, data: Uint8Array, pace: () => Promise<void>): Promise<void> {
-  const [from, , , to] = placedCorners(layout, picture.width, picture.height);
+  const [from, , , to] = clipMaterialCorners(layout, picture.width, picture.height);
   const [across, down] = [span(from.x, to.x), span(from.y, to.y)];
   if (across.size <= 0 || down.size <= 0) return;
   const isPlain = tile === null && !across.isFlipped && !down.isFlipped;
@@ -388,7 +388,7 @@ function backToSource([leftTop, rightTop, leftBottom, rightBottom]: ClipMaterial
 
 /** 돌리거나 원근으로 놓은 그림. 칸마다 원본의 자리를 되짚어 뽑는다. */
 async function paintTurned({ picture, layout, tile, qualityCode, area }: ClipMaterialPaintJob, source: ClipPicture, data: Uint8Array, pace: () => Promise<void>): Promise<void> {
-  const back = backToSource(placedCorners(layout, picture.width, picture.height));
+  const back = backToSource(clipMaterialCorners(layout, picture.width, picture.height));
   if (back === null) return;
   const [m0, m1, m2, m3, m4, m5, m6, m7, m8] = back as readonly [number, number, number, number, number, number, number, number, number];
   const kernel = copiesPixels(layout) ? "nearest" : turnedKernel(qualityCode);

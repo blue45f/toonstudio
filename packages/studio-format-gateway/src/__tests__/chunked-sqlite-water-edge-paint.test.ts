@@ -341,6 +341,7 @@ describe("clipLayerWaterEdge", () => {
       tone: null,
       textureMap: null,
       waterEdge: { ...settings, ...waterEdge },
+      line: null,
     } satisfies ClipLayerEffects,
     previewColor: null as ClipPreviewColor | null,
   });

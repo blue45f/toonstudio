@@ -171,7 +171,7 @@ describe("clipLayerTone", () => {
   type Tone = NonNullable<NonNullable<ClipLayer["effects"]>["tone"]>;
   const SETTINGS: Tone = { enabled: true, resolution: 600, dotShape: 1, densitySource: 0, fixedDensity: 30, frequency: 60, angle: 45, noise: { size: 40, stretch: 25 }, offset: { x: 0, y: 0 }, calculation: 200, reflectLayerOpacity: null, posterize: null };
   const layerOf = (tone: Partial<Tone> | null, partial: Partial<Pick<ClipLayer, "opacity" | "placement">> = {}): Parameters<typeof clipLayerTone>[0] => ({
-    effects: { version: 2, enabled: ["tone"], edge: null, tone: tone === null ? null : { ...SETTINGS, ...tone }, textureMap: null, waterEdge: null },
+    effects: { version: 2, enabled: ["tone"], edge: null, tone: tone === null ? null : { ...SETTINGS, ...tone }, textureMap: null, waterEdge: null, line: null },
     opacity: 0.5,
     placement: { layerOffsetX: 10, layerOffsetY: 20, renderOffsetX: 3, renderOffsetY: 4, maskOffsetX: 900, maskOffsetY: 900, maskRenderOffsetX: 900, maskRenderOffsetY: 900, drawToRenderOffscreenType: null },
     ...partial,
