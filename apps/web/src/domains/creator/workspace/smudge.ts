@@ -12,7 +12,7 @@
 
 import { mixKm7SpectralSrgb8Into } from "../render/studio-webgpu-km7-spectral-core";
 import { tryWasmSmudgeStrokeInPlace } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
-import { createRetouchDabPath } from "./retouch-dab-path";
+import { createRetouchDabPath, hasRetouchDabWeights } from "./retouch-dab-path";
 import {
   EMPTY_RETOUCH_STROKE_SESSION,
   trackRetouchTouchedArea,
@@ -213,18 +213,22 @@ export function createSmudgeStrokeSession(
     maximumSnapshotWidth * maximumSnapshotHeight * 4,
   );
 
+  const radiusOf = (i: number): number => Math.max(1, safeRadius * path.dabs[i]!.size);
   const smearInto = (i: number): void => {
     const prev = path.dabs[i - 1]!;
     const curr = path.dabs[i]!;
+    const radius = radiusOf(i);
+    const reach = Math.ceil(radius);
+    const dabStrength = strength * curr.strength;
     // 소스는 "같은 오프셋만큼 prev 쪽으로 당긴" 좌표 — dest(px,py) = curr + (dx,dy) 라면
     // src = prev + (dx,dy) = dest + (prev - curr).
     const offX = prev.x - curr.x;
     const offY = prev.y - curr.y;
 
-    const minX = clampInt(Math.floor(curr.x - rCeil), 0, w - 1);
-    const maxX = clampInt(Math.ceil(curr.x + rCeil), 0, w - 1);
-    const minY = clampInt(Math.floor(curr.y - rCeil), 0, h - 1);
-    const maxY = clampInt(Math.ceil(curr.y + rCeil), 0, h - 1);
+    const minX = clampInt(Math.floor(curr.x - reach), 0, w - 1);
+    const maxX = clampInt(Math.ceil(curr.x + reach), 0, w - 1);
+    const minY = clampInt(Math.floor(curr.y - reach), 0, h - 1);
+    const maxY = clampInt(Math.ceil(curr.y + reach), 0, h - 1);
     if (minX > maxX || minY > maxY) return;
 
     const boxW = maxX - minX + 1;
@@ -273,9 +277,9 @@ export function createSmudgeStrokeSession(
       const destY = minY + sy;
       for (let sx = 0; sx < boxW; sx++) {
         const destX = minX + sx;
-        const weight = smudgeBrushWeight(destX - curr.x, destY - curr.y, safeRadius, hardness);
+        const weight = smudgeBrushWeight(destX - curr.x, destY - curr.y, radius, hardness);
         if (weight <= 0) continue;
-        const amount = strength * weight;
+        const amount = dabStrength * weight;
         if (amount <= 0) continue;
         const destIdx = (destY * w + destX) * 4;
         const srcIdx = (sy * boxW + sx) * 4;
@@ -307,7 +311,7 @@ export function createSmudgeStrokeSession(
   let smeared = 1; // 첫 자리는 문지를 방향이 없어 색만 떠 온다.
   const smearNew = () => {
     for (; smeared < path.dabs.length; smeared += 1) {
-      area.touch(path.dabs[smeared]!);
+      area.touch(path.dabs[smeared]!, Math.ceil(radiusOf(smeared)));
       smearInto(smeared);
     }
     return area.take();
@@ -361,11 +365,12 @@ export function smudgeStroke(
   // 도장 자리가 하나뿐(정지 탭 등)이면 문지를 방향이 없다.
   if (resampleSmudgePath(points, safeRadius * SMUDGE_STEP_RATIO).length < 2) return data;
 
-  // Rust 커널에는 물감 혼색이 없어 "pigment" 는 WASM 빠른 경로를 건너뛰고 JS 루프로 계산한다.
+  // Rust 커널에는 물감 혼색과 도장마다 다른 크기·세기가 없다. 그런 획은 WASM 빠른 경로를 건너뛰고 JS 루프로 계산한다.
   const pigment = options?.mixModel === "pigment";
 
   if (
     !pigment &&
+    !hasRetouchDabWeights(points) &&
     Number.isInteger(w) &&
     Number.isInteger(h) &&
     data.length >= w * h * 4 &&

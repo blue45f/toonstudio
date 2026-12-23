@@ -31,8 +31,8 @@ export const EMPTY_RETOUCH_STROKE_SESSION: RetouchStrokeSession = {
 };
 
 export interface RetouchTouchedArea {
-  /** 도장을 찍기 전에 부른다. */
-  readonly touch: (center: RetouchDabPoint) => void;
+  /** 도장을 찍기 전에 부른다. 작은 도장은 닿는 거리를 따로 알려 준다. */
+  readonly touch: (center: RetouchDabPoint, reach?: number) => void;
   /** 지난번에 물은 뒤로 바뀐 네모. 없으면 null. */
   readonly take: () => RetouchDirtyRect | null;
 }
@@ -41,12 +41,12 @@ export interface RetouchTouchedArea {
 export function trackRetouchTouchedArea(
   imageWidth: number,
   imageHeight: number,
-  reach: number,
+  fullReach: number,
   beforeDab?: (rect: RetouchDirtyRect) => void,
 ): RetouchTouchedArea {
   let touched: RetouchDirtyRect | null = null;
   return {
-    touch(center) {
+    touch(center, reach = fullReach) {
       const x = Math.max(0, Math.floor(center.x - reach));
       const y = Math.max(0, Math.floor(center.y - reach));
       const width = Math.min(imageWidth, Math.ceil(center.x + reach) + 1) - x;

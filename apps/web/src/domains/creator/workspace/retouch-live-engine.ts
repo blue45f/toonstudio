@@ -91,9 +91,11 @@ function copyRect({ data, width }: OpenImage, rect: RetouchDirtyRect): Uint8Clam
   return copy;
 }
 
-function readPoints(xy: Float64Array): RetouchDabPoint[] {
+function readPoints(samples: Float64Array): RetouchDabPoint[] {
   const points: RetouchDabPoint[] = [];
-  for (let index = 0; index + 1 < xy.length; index += 2) points.push({ x: xy[index]!, y: xy[index + 1]! });
+  for (let at = 0; at + 3 < samples.length; at += 4) {
+    points.push({ x: samples[at]!, y: samples[at + 1]!, size: samples[at + 2]!, strength: samples[at + 3]! });
+  }
   return points;
 }
 
@@ -125,7 +127,7 @@ export function createRetouchLiveEngine(): (request: RetouchLiveRequest) => Reto
     }
     if (active?.stroke !== request.stroke) return null;
     if (request.type === "points") {
-      return frame(active, active.session.extend(readPoints(request.xy)), false);
+      return frame(active, active.session.extend(readPoints(request.samples)), false);
     }
     const ended = active;
     active = null;

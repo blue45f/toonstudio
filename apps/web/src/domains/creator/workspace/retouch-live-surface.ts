@@ -9,7 +9,8 @@
 import { flipNormalizedPoint } from "../studio-magic-wand";
 import { unionRetouchDirtyRect } from "./retouch-stroke-session";
 
-import type { SelPoint } from "../studio-selection-tools";
+import type { RetouchDabWeights } from "./retouch-dab-path";
+import type { StudioRasterRetouchNormalizedPoint as StrokePoint } from "./retouch-raster-gesture";
 import type { RetouchLiveTool, RetouchLiveWorkerRequest, RetouchLiveWorkerResponse } from "./retouch-live-protocol";
 import type { RetouchDirtyRect } from "./retouch-stroke-session";
 
@@ -46,8 +47,8 @@ export type RetouchLiveResult =
 
 export interface RetouchLiveStroke {
   /** 획의 처음부터 지금까지의 점(그림 안 0~1, 화면에 보이는 방향). 새로 온 점만 계산한다. */
-  readonly update: (points: readonly SelPoint[]) => void;
-  readonly finish: (points: readonly SelPoint[]) => Promise<RetouchLiveResult>;
+  readonly update: (points: readonly StrokePoint[]) => void;
+  readonly finish: (points: readonly StrokePoint[]) => Promise<RetouchLiveResult>;
   readonly cancel: () => void;
 }
 
@@ -56,6 +57,8 @@ export interface RetouchLiveStrokeInput {
   readonly tool: (width: number, height: number) => RetouchLiveTool;
   /** 바뀐 네모의 둘레에 더 붙여 받을 픽셀. */
   readonly margin: (width: number) => number;
+  /** 펜 필압이 도장의 크기와 세기에 하는 일. 없으면 필압을 읽지 않는다. */
+  readonly weigh?: (pressure: number | undefined) => RetouchDabWeights;
 }
 
 export interface RetouchLiveSurface {
@@ -75,9 +78,9 @@ interface StrokeState {
   readonly input: RetouchLiveStrokeInput;
   readonly result: Promise<RetouchLiveResult>;
   readonly settle: (result: RetouchLiveResult) => void;
-  points: readonly SelPoint[];
+  points: readonly StrokePoint[];
   sent: number;
-  lastSent: SelPoint | null;
+  lastSent: StrokePoint | null;
   margin: number;
   phase: "waiting" | "drawing" | "closed";
   answersDue: number;
@@ -129,13 +132,13 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
     if (fresh.length === 0 && last && last !== stroke.lastSent) fresh.push(last);
     stroke.sent = stroke.points.length;
     stroke.lastSent = last ?? null;
-    const xy = new Float64Array(fresh.length * 2);
+    const samples = new Float64Array(fresh.length * 4);
     fresh.forEach((point, index) => {
       const own = flipNormalizedPoint(point, flipX, flipY);
-      xy[index * 2] = own.x * width;
-      xy[index * 2 + 1] = own.y * height;
+      const { size = 1, strength = 1 } = stroke.input.weigh?.(point.pressure) ?? {};
+      samples.set([own.x * width, own.y * height, size, strength], index * 4);
     });
-    return xy;
+    return samples;
   };
 
   const pump = (): void => {
@@ -147,10 +150,10 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
       const tool = stroke.input.tool(image.width, image.height);
       worker.postMessage({ type: "begin", stroke: stroke.id, tool, margin: stroke.margin }, []);
     }
-    const xy = takeNewPoints(stroke, image);
-    if (xy.length > 0) {
+    const samples = takeNewPoints(stroke, image);
+    if (samples.length > 0) {
       stroke.answersDue += 1;
-      worker.postMessage({ type: "points", stroke: stroke.id, xy }, [xy.buffer]);
+      worker.postMessage({ type: "points", stroke: stroke.id, samples }, [samples.buffer]);
     }
     if (stroke.ending) {
       stroke.phase = "closed";

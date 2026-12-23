@@ -16,7 +16,7 @@
  * (StudioPage 의 applyDodgeBurnStroke)가 담당한다 — applyLiquifyStroke 와 동일 분리.
  */
 import { hslToRgb, rgbToHsl } from "./selective-hsl";
-import { createRetouchDabPath } from "./retouch-dab-path";
+import { createRetouchDabPath, hasRetouchDabWeights } from "./retouch-dab-path";
 import {
   EMPTY_RETOUCH_STROKE_SESSION,
   trackRetouchTouchedArea,
@@ -232,8 +232,9 @@ export function createDodgeBurnStrokeSession(
   const applyNew = () => {
     for (; applied < path.dabs.length; applied += 1) {
       const dab = path.dabs[applied]!;
-      area.touch(dab);
-      applyDodgeBurnDab(data, w, h, dab, dabSettings);
+      const radiusPx = Math.max(1, safeRadius * dab.size);
+      area.touch(dab, radiusPx);
+      applyDodgeBurnDab(data, w, h, dab, { ...dabSettings, radiusPx, exposure: exposure * dab.strength });
     }
     return area.take();
   };
@@ -277,7 +278,9 @@ export function dodgeBurnStroke(
   const dabSettings: DodgeBurnSettings =
     settings.radiusPx === safeRadius ? settings : { ...settings, radiusPx: safeRadius };
 
+  // Rust 커널은 도장마다 다른 크기·세기를 받지 않는다.
   if (
+    !hasRetouchDabWeights(points) &&
     Number.isInteger(w) &&
     Number.isInteger(h) &&
     data.length >= w * h * 4 &&

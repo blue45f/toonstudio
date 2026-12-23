@@ -1,7 +1,8 @@
 /** 문지르기 붓의 기본값과 획의 간격. 화소를 섞는 계산은 `smudge.ts`에 있다. */
 
 // 픽셀 공간(원본 자연 해상도) 좌표 — SelPoint(정규화 0..1)와는 다른 개념이니 재사용 금지.
-export type SmudgePixelPoint = { x: number; y: number };
+// size·strength 는 펜 필압이 정하는 배율이다(retouch-dab-path). 없으면 고른 크기와 세기 그대로다.
+export type SmudgePixelPoint = { x: number; y: number; size?: number; strength?: number };
 // SELECTION_BRUSH_RADIUS_DEFAULT 와 동일값(다른 픽셀 브러시류와 첫 느낌 통일).
 export const SMUDGE_RADIUS_DEFAULT = 28;
 export const SMUDGE_STRENGTH_DEFAULT = 45;
