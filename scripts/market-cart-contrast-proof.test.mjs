@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { assessOpaqueTextContrastEvidence } from "../e2e/fixtures/market-cart-contrast-proof.ts";
+import { assessOpaqueTextContrastEvidence, assessSelectArrowContrastEvidence } from "../e2e/fixtures/market-cart-contrast-proof.ts";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -192,5 +192,133 @@ for (const [name, alter] of [
 test("누락·손상된 최상위 증거는 예외 없이 거절한다", () => {
   for (const value of [undefined, null, {}, [], "evidence", { ...validEvidence(), nodes: null }, { ...validEvidence(), lines: null }]) {
     assert.equal(assessOpaqueTextContrastEvidence(value).passed, false);
+  }
+});
+
+const ARROW = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`;
+
+/** Chromium이 마켓 정렬 상자에 실제로 돌려준 계산값 모양이다. */
+function selectEvidence() {
+  const nodes = [[1, "select", 2], [2, "div", 3], [3, "body", 4], [4, "html", null]].map(([id, tag, parent]) => ({
+    id, tag, parent, svg: null, rect: { x: 20, y: 40, width: 162, height: 48 }, generated: false,
+    background: id === 1 ? paint(255) : paint(0, 0), effects: effects(), children: id === 1 ? [] : [id - 1], classes: [], ariaHidden: null,
+    role: null, href: null, tabIndex: id === 1 ? 0 : -1, editable: null, directText: "", pseudoContent: ["none", "none"] }));
+  Object.assign(nodes[0].effects, { "background-image": ARROW, "pointer-events": "auto",
+    ...Object.fromEntries(["top", "right", "bottom", "left"].map((side) => [`border-${side}-width`, "1px"])),
+    ...Object.fromEntries(["top-left", "top-right", "bottom-left", "bottom-right"].map((corner) => [`border-${corner}-radius`, "9px"])) });
+  return { selector: ".sort", matches: 1, target: 1, leafText: false, ancestors: [1, 2, 3, 4], nodes, lines: [],
+    viewport: { width: 375, height: 812 }, foreground: paint(0), textFill: paint(0),
+    select: { multiple: false, size: 0, selected: 1, above: [], textWidth: 90, css: {
+      appearance: "none", direction: "ltr", "writing-mode": "horizontal-tb", "text-align": "start", "text-indent": "0px", "text-transform": "none",
+      "word-spacing": "0px", "line-height": "21.6px", "padding-left": "12px", "padding-right": "32px", "background-repeat": "no-repeat",
+      "background-attachment": "scroll", "background-origin": "padding-box", "background-size": "14px",
+      "background-position": "calc(100% - 12px) 50%", "box-shadow": "oklch(0.969 0.006 86 / 0.05) 0px 1px 0px 0px inset",
+    } } };
+}
+
+test("끝쪽 여백 안에만 있는 선택 상자 화살표를 승인하고 원본을 보존한다", () => {
+  const evidence = selectEvidence(); const original = structuredClone(evidence);
+  const result = assessSelectArrowContrastEvidence(evidence);
+  assert.equal(result.passed, true, result.reason);
+  assert.equal(result.ratio, 21);
+  assert.equal(result.minimumRatio, 4.5);
+  assert.deepEqual(result.arrow, { x: 134, y: 16, width: 14, height: 14 });
+  assert.deepEqual(result.textArea, { left: 12, right: 128, textWidth: 90 });
+  assert.deepEqual(evidence, original);
+  assert.equal(assessOpaqueTextContrastEvidence(evidence).passed, false);
+});
+
+for (const [name, css, arrow] of [
+  ["높이가 auto인 크기", { "background-size": "14px auto" }, { x: 134, y: 16, width: 14, height: 14 }],
+  ["가로와 세로를 모두 적은 크기", { "background-size": "16px 12px", "background-position": "calc(100% - 10px) 50%" }, { x: 134, y: 17, width: 16, height: 12 }],
+  ["여백 끝에 딱 맞는 화살표", { "background-position": "128px 0px" }, { x: 128, y: 0, width: 14, height: 14 }],
+  ["그림자 없음", { "box-shadow": "none" }, { x: 134, y: 16, width: 14, height: 14 }],
+]) {
+  test(`선택 상자 화살표의 계산값을 읽는다: ${name}`, () => {
+    const evidence = selectEvidence(); Object.assign(evidence.select.css, css);
+    const result = assessSelectArrowContrastEvidence(evidence);
+    assert.equal(result.passed, true, result.reason);
+    assert.deepEqual(result.arrow, arrow);
+  });
+}
+
+test("선택 상자도 4.5:1 기준을 반올림 없이 판정한다", () => {
+  const adequate = selectEvidence(); adequate.foreground = adequate.textFill = paint(118);
+  assert.equal(assessSelectArrowContrastEvidence(adequate).passed, true);
+  const inadequate = selectEvidence(); inadequate.foreground = inadequate.textFill = paint(119);
+  const result = assessSelectArrowContrastEvidence(inadequate);
+  assert.equal(result.passed, false);
+  assert.match(result.reason, /4\.5:1 미만/u);
+});
+
+const PLACE = /화살표가 끝쪽 여백/u; const PICTURE = /화살표 한 장/u; const EFFECT = /합성 효과/u; const PAINT = /칠이 단순하지/u;
+const SINGLE = /단일 선택 상자가 아닙니다/u; const FLOW = /가로쓰기/u; const ROOM = /글자가 여백 안쪽/u; const SHADOW = /그림자/u;
+const css = (name, value) => (e) => { e.select.css[name] = value; };
+const own = (name, value) => (e) => { e.nodes[0].effects[name] = value; };
+const above = (name, value) => (e) => { e.nodes[1].effects[name] = value; };
+for (const [name, alter, reason] of [
+  ["글자 칸에 1px 걸친 화살표", css("background-position", "127px 50%"), PLACE],
+  ["왼쪽에 놓인 화살표", css("background-position", "0% 50%"), PLACE],
+  ["여백보다 큰 화살표", css("background-size", "40px"), PLACE],
+  ["오른쪽 밖으로 나간 화살표", css("background-position", "calc(100% + 1px) 50%"), PLACE],
+  ["위로 삐져나간 화살표", css("background-position", "calc(100% - 12px) -1px"), PLACE],
+  ["여백을 줄인 상자", css("padding-right", "20px"), PLACE],
+  ["둘째 그림", own("background-image", `${ARROW}, ${ARROW}`), PICTURE],
+  ["그러데이션", own("background-image", "linear-gradient(red, blue)"), PICTURE],
+  ["화살표와 그러데이션", own("background-image", `${ARROW}, linear-gradient(red, blue)`), PICTURE],
+  ["외부 그림", own("background-image", 'url("https://example.com/arrow.svg")'), PICTURE],
+  ["PNG 그림", own("background-image", 'url("data:image/png;base64,AAAA")'), PICTURE],
+  ["그림 없음", own("background-image", "none"), PICTURE],
+  ["반복", css("background-repeat", "repeat"), PICTURE],
+  ["가로 반복", css("background-repeat", "repeat-x"), PICTURE],
+  ["고정 배경", css("background-attachment", "fixed"), PICTURE],
+  ["다른 기준 상자", css("background-origin", "content-box"), PICTURE],
+  ["cover 크기", css("background-size", "cover"), PICTURE],
+  ["크기 없음", css("background-size", "auto"), PICTURE],
+  ["비율을 모르는 SVG", own("background-image", ARROW.replace("width='14' ", "")), PICTURE],
+  ["읽지 못하는 위치", css("background-position", "calc(100% - 1em) 50%"), PICTURE],
+  ["반투명 배경색", (e) => { e.nodes[0].background = paint(255, 0.9); }, /불투명하지/u],
+  ["불투명한 조상 위 투명 배경색", (e) => { e.nodes[0].background = paint(0, 0); e.nodes[1].background = paint(255); }, /불투명하지/u],
+  ["흐린 조상", above("opacity", "0.6"), EFFECT],
+  ["흐린 상자", own("opacity", "0.99"), EFFECT],
+  ["조상 filter", above("filter", "contrast(0.5)"), EFFECT],
+  ["조상 backdrop filter", above("backdrop-filter", "blur(2px)"), EFFECT],
+  ["조상 blend", above("mix-blend-mode", "multiply"), EFFECT],
+  ["조상 mask", above("mask-image", "linear-gradient(black, transparent)"), EFFECT],
+  ["배경 blend", own("background-blend-mode", "multiply"), PAINT],
+  ["글자 그림자", own("text-shadow", "0 0 4px white"), PAINT],
+  ["글자 칸까지 번지는 안쪽 그림자", css("box-shadow", "rgb(0, 0, 0) 0px 0px 0px 40px inset"), SHADOW],
+  ["읽지 못하는 그림자", css("box-shadow", "red"), SHADOW],
+  ["큰 모서리", own("border-top-left-radius", "24px"), /모서리/u],
+  ["반투명 글자", (e) => { e.foreground = e.textFill = paint(0, 0.9); }, /글자색/u],
+  ["다른 text fill", (e) => { e.textFill = paint(255); }, /글자색/u],
+  ["여러 개 고르는 상자", (e) => { e.select.multiple = true; }, SINGLE],
+  ["목록으로 펼친 상자", (e) => { e.select.size = 4; }, SINGLE],
+  ["고른 항목 없음", (e) => { e.select.selected = 0; }, SINGLE],
+  ["글자를 덮는 요소가 있는 상자", (e) => { e.select.above = ["i"]; }, SINGLE],
+  ["덮는 요소를 확인하지 않은 상자", (e) => { delete e.select.above; }, SINGLE],
+  ["오른쪽에서 왼쪽으로 쓰는 상자", css("direction", "rtl"), FLOW],
+  ["세로쓰기", css("writing-mode", "vertical-rl"), FLOW],
+  ["오른쪽 정렬", css("text-align", "right"), FLOW],
+  ["브라우저 기본 모양", css("appearance", "auto"), FLOW],
+  ["칸보다 긴 글자", (e) => { e.select.textWidth = 117; }, ROOM],
+  ["글자 폭 증거 손상", (e) => { e.select.textWidth = NaN; }, ROOM],
+  ["배경 그림이 있는 다른 요소", (e) => { e.nodes[0].tag = "div"; delete e.select; }, /선택 상자가 아닙니다/u],
+  ["선택 상자라고만 적은 다른 요소", (e) => { e.nodes[0].tag = "button"; }, /조상 경계/u],
+  ["여러 selector 대상", (e) => { e.matches = 2; }, /필수 수집 증거/u],
+  ["조상 일부 누락", (e) => { e.ancestors.splice(1, 1); }, /조상 경계/u],
+  ["수집 중 오류", (e) => { e.error = "수집 실패"; }, /필수 수집 증거/u],
+]) {
+  test(`선택 상자 화살표 증명을 거절한다: ${name}`, () => {
+    const evidence = selectEvidence(); alter(evidence);
+    const result = assessSelectArrowContrastEvidence(evidence);
+    assert.equal(result.passed, false);
+    assert.match(result.reason, reason);
+  });
+}
+
+test("누락·손상된 선택 상자 증거는 예외 없이 거절한다", () => {
+  for (const value of [undefined, null, {}, [], "evidence", { ...selectEvidence(), nodes: null }, { ...selectEvidence(), select: { css: null } }, validEvidence()]) {
+    assert.equal(assessSelectArrowContrastEvidence(value).passed, false);
   }
 });

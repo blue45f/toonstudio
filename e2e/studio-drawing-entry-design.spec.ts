@@ -19,16 +19,29 @@ function drawingTool(page: Page, id: "pen" | "eraser") {
   return page.locator(`[data-studio-rail-tool-id="${id}"]`).or(mobile).filter({ visible: true }).first();
 }
 
-test("설치 안내와 설치 앱 바로가기가 웹과 같은 작품 보관함을 연다", async ({ page }) => {
+/** 설치한 앱(`draw-app/manifest.webmanifest`의 `start_url`)이 여는 주소. */
+const INSTALLED_APP_START = "/studio?drawingShell=app&uiMode=focus&startTool=draw&source=pwa";
+
+/** 설치 앱 주소는 따로 만든 드로잉 홈이나 보관함을 거치지 않고, 펜을 든 웹 편집기를 집중 화면으로 바로 연다. */
+async function expectInstalledAppEditor(page: Page) {
+  await expectManuscriptChrome(page);
+  await expect(page).toHaveURL(/\/studio\/(?:canvas|p\/)[^?]*\?(?:[^#]*&)?uiMode=focus(?:&|$)/);
+  await expect(page.locator('[data-studio-editor="true"]')).toHaveAttribute("data-studio-ui-density", "focus");
+  await expect(drawingTool(page, "pen")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-workspace-surface="works"]')).toHaveCount(0);
+  await expect(page.locator("[data-studio-drawing-home-chrome]")).toHaveCount(0);
+}
+
+test("설치 안내는 작품 보관함을, 설치한 앱은 웹과 같은 편집기를 바로 연다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/draw-app/install.html", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "툰스튜디오 드로잉 설치" })).toBeVisible();
   await page.getByRole("link", { name: "브라우저에서 작품 보관함 열기" }).click();
   const library = page.locator('[data-workspace-surface="works"]').getByRole("region", { name: "작품 관리" });
   await expect(library).toBeVisible();
-  await page.goto("/studio?drawingShell=app&uiMode=focus&startTool=draw&source=pwa");
-  await expect(library).toBeVisible();
   await expect(page.locator("[data-studio-drawing-home-chrome]")).toHaveCount(0);
+  await page.goto(INSTALLED_APP_START);
+  await expectInstalledAppEditor(page);
 });
 
 for (const size of [{ width: 1440, height: 960 }, { width: 390, height: 844 }]) {
@@ -39,9 +52,11 @@ for (const size of [{ width: 1440, height: 960 }, { width: 390, height: 844 }]) 
     const editor = page.locator("[data-studio-editor=true]");
     const canvas = editor.locator("[data-studio-canvas-viewport]").first();
     const eraser = drawingTool(page, "eraser");
+    const optionRow = editor.locator(".studio-drawing-clarity-context-row").filter({ visible: true });
     let initialCanvas: Awaited<ReturnType<typeof canvas.boundingBox>> = null;
+    let foldedRowHeight = 0;
 
-    async function verifyEditor() {
+    async function verifyEditor(focusMode = false) {
       await expectManuscriptChrome(page);
       if (await eraser.getAttribute("aria-pressed") !== "true") await eraser.click();
       await drawingTool(page, "pen").click();
@@ -50,17 +65,24 @@ for (const size of [{ width: 1440, height: 960 }, { width: 390, height: 844 }]) 
       await expect(eraser).toHaveAttribute("aria-pressed", "true");
       const bounds = await canvas.boundingBox();
       expect(bounds).not.toBeNull();
-      if (initialCanvas) expect(bounds).toEqual(initialCanvas);
-      else initialCanvas = bounds;
+      if (!initialCanvas) {
+        initialCanvas = bounds;
+        // 집중 화면이 접는 줄은 넓은 화면의 옵션 줄뿐이다. 휴대폰에는 이 줄이 없다.
+        await expect(optionRow).toHaveCount(size.width === 1440 ? 1 : 0);
+        if (size.width === 1440) foldedRowHeight = (await optionRow.boundingBox())!.height;
+      } else if (focusMode) {
+        await expect(optionRow).toHaveCount(0);
+        expect(bounds).toEqual({ ...initialCanvas, y: initialCanvas.y - foldedRowHeight, height: initialCanvas.height + foldedRowHeight });
+      } else expect(bounds).toEqual(initialCanvas);
     }
 
     for (const query of ["", "?drawingShell=integrated", "?drawingShell=app&uiMode=focus&startTool=draw"]) {
       await page.goto(manuscript + query, { waitUntil: "domcontentloaded" });
-      await verifyEditor();
+      await verifyEditor(query.includes("uiMode=focus"));
     }
-    await page.goto("/studio?drawingShell=app&uiMode=focus&startTool=draw&source=pwa", { waitUntil: "domcontentloaded" });
-    await expect(page.locator('[data-workspace-surface="works"]').getByRole("region", { name: "작품 관리" })).toBeVisible();
-    await expect(page.locator("[data-studio-drawing-home-chrome]")).toHaveCount(0);
+    await page.goto(INSTALLED_APP_START, { waitUntil: "domcontentloaded" });
+    await expectInstalledAppEditor(page);
+    await verifyEditor(true);
     await page.goto(manuscript, { waitUntil: "domcontentloaded" });
     await verifyEditor();
 
@@ -165,9 +187,10 @@ test("같은 원고에서 간단한 그리기와 퀵·일반 모드를 전환하
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/create", { waitUntil: "domcontentloaded" });
-  // "바로 그리기"는 세로 웹툰 원고를 연다. 이 시험은 그림(draw) 작업공간 원고가 필요하므로 보조 선택인 가로 스케치로 연다.
-  await page.getByText("다른 규격과 도구 보기", { exact: true }).click();
-  await page.getByRole("link", { name: "가로 스케치 열기", exact: true }).click();
+  // "바로 그리기"는 세로 웹툰 원고를 연다. 이 시험은 그림(draw) 작업공간 원고가 필요하므로 다른 도구의 규격 카드에서 가로 스케치를 연다.
+  await page.getByText("다른 도구", { exact: true }).click();
+  await page.getByText("규격·제작 도구", { exact: true }).click();
+  await page.getByRole("region", { name: "규격 고르기" }).getByRole("link", { name: "가로 스케치 열기" }).click();
   await expect(page).toHaveURL(/\/studio\/p\/[^/]+\/d\/[^?]+\?.*\broom=/, { timeout: 60_000 });
   const ownerUrl = new URL(page.url());
   const manuscript = ownerUrl.pathname;
@@ -271,10 +294,8 @@ test("데스크톱 원고의 첫 도구 검색에서 찾은 채우기 속성을 
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/studio/canvas?uiMode=basic", { waitUntil: "domcontentloaded" });
   await expectManuscriptChrome(page);
-  await page.getByLabel("더보기 · 작업 설정과 도움말", { exact: true }).click();
-  const menu = page.getByRole("dialog", { name: "원고 도구" });
-  await menu.getByRole("button", { name: /그리기 도구/ }).click();
-  await menu.getByRole("button", { name: "도구·기능 검색" }).click();
+  await page.locator("[data-studio-clarity-menu-trigger]").filter({ visible: true }).click();
+  await page.getByRole("group", { name: "자주 쓰는 작업" }).getByRole("button", { name: /도구나 기능 찾기/ }).click();
   const search = page.getByRole("dialog").filter({ has: page.getByRole("combobox") });
   const query = search.getByRole("combobox");
   await expect(query).toBeVisible();
@@ -284,45 +305,85 @@ test("데스크톱 원고의 첫 도구 검색에서 찾은 채우기 속성을 
   await expect(page.locator("#studio-drawing-clarity-panel-layers")).toBeVisible();
 });
 
-test("원고 파일·편집 메뉴에서 실행한 작업과 레이어·출고 패널의 복귀 지점을 보존한다", async ({ page }) => {
+test("원고 메뉴의 파일·편집에서 실행한 작업과 레이어·출고 패널의 복귀 지점을 보존한다", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/studio/draft/drawing-file-edit-actions", { waitUntil: "domcontentloaded" });
-  const quick = page.getByRole("navigation", { name: "원고 빠른 메뉴" });
-  const file = quick.getByRole("menuitem", { name: "파일", exact: true });
-  const edit = quick.getByRole("menuitem", { name: "편집", exact: true });
-  await expect(file).toBeVisible({ timeout: 60_000 });
-  await file.focus();
-  await file.press("ArrowRight");
-  await expect(edit).toBeFocused();
-  await edit.press("ArrowDown");
+  await expectManuscriptChrome(page);
+  const menuButton = page.locator("[data-studio-clarity-menu-trigger]").filter({ visible: true });
+  const menu = page.locator("[data-studio-clarity-menu-popover]");
+  const file = menu.getByRole("menuitem", { name: "파일", exact: true });
+  const edit = menu.getByRole("menuitem", { name: "편집", exact: true });
+  const fileMenu = page.getByRole("menu", { name: "파일" });
   const editMenu = page.getByRole("menu", { name: "편집" });
+  const undo = page.getByRole("button", { name: "되돌리기 · 실행취소", exact: true }).filter({ visible: true });
+  const redo = page.getByRole("button", { name: "다시 · 다시실행", exact: true }).filter({ visible: true });
+  // 메뉴는 열린 다음 프레임에 첫 단추로 초점을 옮긴다. 그 뒤에 방향키를 눌러야 초점이 겹치지 않는다.
+  const openMenu = async () => {
+    await menuButton.click();
+    await expect(menu.getByRole("button", { name: /도구나 기능 찾기/ })).toBeFocused();
+  };
+
+  // 방향키로 파일·편집을 오가고, Escape는 하위 메뉴와 메뉴를 한 단계씩 닫으며 연 자리로 돌아온다.
+  await openMenu();
+  await file.focus();
+  await file.press("ArrowDown");
+  await expect(edit).toBeFocused();
+  await edit.press("ArrowRight");
   await expect(editMenu.locator('[data-studio-menu-item-id="undo"]')).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(editMenu).toBeHidden();
   await expect(edit).toBeFocused();
-  await file.click();
-  const fileMenu = page.getByRole("menu", { name: "파일" });
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(menuButton).toBeFocused();
+
+  await drawingTool(page, "pen").click();
+  const canvas = page.locator("[data-studio-canvas-viewport]").first();
+  await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready");
+  const rect = await canvas.boundingBox();
+  if (!rect) throw new Error("원고 캔버스가 표시되지 않았습니다.");
+  await expect(undo).toBeDisabled();
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + rect.width / 2 + 32, rect.y + rect.height / 2 + 12, { steps: 8 });
+  await page.mouse.up();
+  await expect(undo).toBeEnabled();
+
+  // 편집 메뉴의 실행취소·다시실행이 방금 그은 획에 실제로 적용된다.
+  await openMenu();
+  await edit.press("ArrowRight");
+  await editMenu.locator('[data-studio-menu-item-id="undo"]').click();
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeEnabled();
+  await expect(menu).toBeHidden();
+  await expect(menuButton).toBeFocused();
+  await openMenu();
+  await edit.press("ArrowRight");
+  await editMenu.locator('[data-studio-menu-item-id="redo"]').click();
+  await expect(undo).toBeEnabled();
+  await expect(redo).toBeDisabled();
+  await expect(menuButton).toBeFocused();
+
+  // 파일 메뉴로 연 출고 패널은 닫으면 메뉴 단추로, 내보내기 단추로 연 패널은 그 단추로 돌아온다.
+  await openMenu();
+  await file.press("ArrowRight");
   await expect(fileMenu.locator('[data-studio-menu-item-id="save-draft"]')).toBeVisible();
   await fileMenu.locator('[data-studio-menu-item-id="export"]').click();
   const output = page.locator("[data-studio-export-menu-panel]");
   await expect(output.getByRole("button", { name: "PNG로 내려받기" })).toBeVisible();
   await output.getByRole("button", { name: "닫기", exact: true }).click();
-  await expect(file).toBeFocused();
+  await expect(output).toBeHidden();
+  await expect(menuButton).toBeFocused();
 
-  const directExport = quick.locator("..").getByRole("button", { name: "내보내기", exact: true });
+  const directExport = page.locator("[data-studio-clarity-export-btn]").filter({ visible: true });
   await directExport.click();
   await expect(output).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(output).toBeHidden();
   await expect(directExport).toBeFocused();
 
-  await drawingTool(page, "pen").click();
-  const canvas = page.locator("[data-studio-canvas-viewport]").first();
-  const rect = await canvas.boundingBox();
-  if (!rect) throw new Error("원고 캔버스가 표시되지 않았습니다.");
-  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(rect.x + rect.width / 2 + 32, rect.y + rect.height / 2 + 12, { steps: 8 });
-  await page.mouse.up();
-  const layers = quick.getByRole("button", { name: "레이어", exact: true });
+  const layers = page.locator("[data-studio-clarity-layers-btn]").filter({ visible: true });
   await layers.click();
   const panel = page.locator("#studio-drawing-clarity-panel-layers");
   await expect(panel.getByRole("treeitem").first()).toBeVisible();

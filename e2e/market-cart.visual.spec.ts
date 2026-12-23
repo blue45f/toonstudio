@@ -1,5 +1,5 @@
 import {
-  MARKET_CART_SCOPE, MARKET_NAV_SELECTOR, captureMarket, cartRow, expect, marketNavigation, openMarket,
+  MARKET_CART_SCOPE, MARKET_NAV_SELECTOR, captureMarket, cartRow, expect, expectCoveredSelectRefused, marketNavigation, openMarket,
   openMarketGet, openMarketSort, seedCarts, test, waitForMarketSettled,
 } from "./fixtures/market-cart-browser";
 
@@ -50,6 +50,7 @@ test("원본 마켓의 장바구니·정렬·상세 화면과 키보드 동작�
     'select[aria-label="정렬 기준"]',
     "[data-market-helpful-count]",
   ]);
+  await expectCoveredSelectRefused(page, 'select[aria-label="정렬 기준"]');
 
   await cards.first().getByRole("link", { name: "인기 색감 팔레트 상세 보기", exact: true }).first().click();
   await expect(page.getByRole("heading", { name: "인기 색감 팔레트", exact: true }).first()).toBeVisible();

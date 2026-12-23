@@ -17,7 +17,7 @@ const PRESET_CASES: ReadonlyArray<{
   { id: "draw", label: "작화 집중" },
   { id: "navigate", label: "전체 탐색" },
   { id: "review", label: "검수" },
-  { id: "reference", label: "레퍼런스 집중" },
+  { id: "reference", label: "참고 자료 집중" },
 ];
 
 describe("StudioCompanionWorkspacePresets", () => {
@@ -42,7 +42,7 @@ describe("StudioCompanionWorkspacePresets", () => {
     }
 
     expect(screen.getByText("기본 화면은 캔버스만, 보조 화면은 도구 전용")).toBeTruthy();
-    expect(screen.getByText("캔버스는 넓게 두고 전체 원고를 Navigator로 확인")).toBeTruthy();
+    expect(screen.getByText("캔버스는 넓게 두고 전체 원고 보기로 확인")).toBeTruthy();
     expect(screen.getByText("기본 화면은 평소 배치, 보조 화면은 레이어·댓글 검수")).toBeTruthy();
     expect(screen.getByText("캔버스는 넓게 유지하고 참고 이미지와 색상 피커를 별도 창에 고정"))
       .toBeTruthy();
