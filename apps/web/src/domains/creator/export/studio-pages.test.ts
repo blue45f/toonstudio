@@ -370,6 +370,14 @@ describe("studio-pages (pure, real exports)", () => {
     expect(me.points[4]).toBe(720 - 140);
   });
 
+  it("다각형 컷의 꼭짓점은 컷 안의 좌표라 컷의 폭에서 뒤집는다", () => {
+    const corners = [0, 0, 200, 0, 180, 100, 20, 100];
+    const mirrored = duplicateMirroredPage(samplePage({
+      elements: [{ id: "panel", type: "frame", x: 100, y: 40, width: 200, height: 100, points: corners }],
+    }), makeId, CANVAS_W);
+    expect(mirrored.elements[0]).toMatchObject({ x: 420, y: 40, width: 200, points: [200, 0, 0, 0, 20, 100, 180, 100] });
+  });
+
   it("duplicateMirroredPage mirrors bubble tail left<->right and tailXRatio (and text)", () => {
     resetIds();
     const bubble = {

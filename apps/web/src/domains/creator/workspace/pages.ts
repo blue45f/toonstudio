@@ -238,22 +238,17 @@ export function duplicateMirroredPage<P extends PageLike>(
     const rot = typeof el.rotation === "number" ? el.rotation : 0;
     const newEl: PageElementLike = followStudioElementLinks({ ...el, id: nextIds[index] ?? el.id, x: newX, rotation: -rot }, elementIdMap, false);
 
-    // draw freehand/shape points: x좌표만 반전
+    // points의 x만 뒤집는다. 획의 점은 캔버스 좌표이고 다각형 컷의 꼭짓점은 컷 안의 좌표다.
     if (Array.isArray(el.points) && el.points.length > 0) {
       const pts = el.points as number[];
+      const span = el.type === "frame" ? w : canvasW;
       const flipped: number[] = [];
       for (let i = 0; i < pts.length; i += 2) {
         const px = pts[i] ?? 0;
         const py = pts[i + 1] ?? 0;
-        flipped.push(canvasW - px, py);
+        flipped.push(span - px, py);
       }
       newEl.points = flipped;
-    }
-
-    // frame 비정형 polygon points 반전
-    if (Array.isArray(el.points) && el.type === "frame") {
-      // 이미 위에서 처리됨 (points는 x,y 연속). frame points는 로컬? 하지만 안전하게 캔버스 기준 반전.
-      // (기존 사용은 x,y 절대라 동일 로직 OK)
     }
 
     // Bubble tail 대칭: left <-> right, tailXRatio 1-x 로 반전 (상하 tailDirection은 시각적 유지)
