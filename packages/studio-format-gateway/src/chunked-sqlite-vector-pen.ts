@@ -17,8 +17,8 @@ export const CLIP_SHARP_END_WIDTH = 0.2;
 /** 뾰족한 끝의 배율에 곱하는 수. 이웃한 점의 배율에 곱해 쓴다. */
 export interface ClipSharpEnd {
   readonly width: number;
-  /** 생략하면 불투명도 배율은 점의 값을 그대로 쓴다. */
-  readonly opacity?: number;
+  /** 생략하면 불투명도 배율은 점의 값을 그대로 쓴다. 함수면 이웃한 점의 값에서 구한다. */
+  readonly opacity?: number | ((neighbor: ClipBrushStampPoint) => number);
 }
 
 /** 구간의 두 끝에서 쓰는 배율과, 효과가 이미 곱해진 배율인지(R1). `direct`가 한 끝에만 있으면 없는 쪽의 배율을 구간 내내 쓴다. */
@@ -64,21 +64,23 @@ export function clipVectorSegmentPen(object: ClipPenPath, segment: number, sharp
   const endFlags = flags[end]!;
   const ends = (column: PointColumn): readonly [number, number] => [pointValue(object, segment, column), pointValue(object, end, column)];
   /** 뾰족한 끝은 다른 끝의 배율에서 정한다. */
-  const ratio = (column: "width" | "opacity", direct: number, factor: number | undefined): readonly [number, number, boolean] => {
+  const ratio = (column: "width" | "opacity", direct: number, sharpness: ClipSharpEnd["opacity"]): readonly [number, number, boolean] => {
     const [start, stop] = ends(column);
-    const startsSharp = factor !== undefined && (startFlags & CLIP_VECTOR_POINT_FLAG.sharpStart) !== 0;
-    const endsSharp = factor !== undefined && (endFlags & CLIP_VECTOR_POINT_FLAG.sharpEnd) !== 0;
-    return ratioEnds(startFlags, endFlags, direct, startsSharp ? factor * stop : start, endsSharp ? factor * start : stop);
+    const factor = typeof sharpness === "function" ? (neighbor: number) => sharpness(clipVectorPointPen(object, neighbor)) : () => sharpness ?? 1;
+    const startsSharp = sharpness !== undefined && (startFlags & CLIP_VECTOR_POINT_FLAG.sharpStart) !== 0;
+    const endsSharp = sharpness !== undefined && (endFlags & CLIP_VECTOR_POINT_FLAG.sharpEnd) !== 0;
+    return ratioEnds(startFlags, endFlags, direct, startsSharp ? factor(end) * stop : start, endsSharp ? factor(segment) * start : stop);
   };
   const width = ratio("width", CLIP_VECTOR_POINT_FLAG.directWidth, sharp.width);
   const opacity = ratio("opacity", CLIP_VECTOR_POINT_FLAG.directOpacity, sharp.opacity);
+  const press = [pressure[segment]!, pressure[end]!] as const;
   const tilt = ends("tilt");
   const velocity = ends("velocity");
   const fade = ends("fade");
   const angle = ends("angle");
   const mix = ([from, to]: readonly [number, number, ...unknown[]], t: number): number => (1 - t) * from + t * to;
   return (t) => ({
-    pressure: mix([pressure[segment]!, pressure[end]!], t),
+    pressure: mix(press, t),
     tilt: mix(tilt, t),
     velocity: mix(velocity, t),
     fade: mix(fade, t),

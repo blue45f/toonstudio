@@ -61,7 +61,7 @@ export type ClipBrushGrain =
     }
   | {
       readonly per: "stamp";
-      /** 농도 `density`와 불투명도의 한도 `limit`에서 찍기 하나의 덮임을 바꾸는 식들. 질감의 값을 같은 몫으로 나눈 묶음마다 하나다. */
+      /** 농도 `density`와 한도 `limit`(찍기의 흐름)에서 찍기 하나의 덮임을 바꾸는 식들. 질감의 값을 같은 몫으로 나눈 묶음마다 하나다. */
       readonly presses: (density: number, limit: number) => readonly ClipBrushTexturePress[];
     };
 
@@ -92,18 +92,25 @@ function halveTexture({ id, width, height, alpha }: ClipBrushTexture): ClipBrush
   return { id, width: columns, height: rows, alpha: half };
 }
 
-/** 배율 `scale`보다 작지 않은 가장 작은 단계. */
-function reducedTexture(texture: ClipBrushTexture, scale: number): ClipBrushTexture {
+const reducedTextures = new WeakMap<ClipBrushTexture, ClipBrushTexture>();
+
+/** 배율 `scale`보다 작지 않은 가장 작은 단계와 그 단계의 배율. 같은 그림의 단계는 한 번만 만든다. */
+export function reduceClipBrushTexture(texture: ClipBrushTexture, scale: number): { readonly level: ClipBrushTexture; readonly share: number } {
   let level = texture;
-  for (let share = 1; share > 0.5 ** MAX_REDUCTIONS && scale <= share / 2 && level.width > 1 && level.height > 1; share /= 2) level = halveTexture(level);
-  return level;
+  let share = 1;
+  for (; share > 0.5 ** MAX_REDUCTIONS && scale <= share / 2 && level.width > 1 && level.height > 1; share /= 2) {
+    const reduced = reducedTextures.get(level) ?? halveTexture(level);
+    reducedTextures.set(level, reduced);
+    level = reduced;
+  }
+  return { level, share };
 }
 
 /** 그림의 불투명도(0~255)마다, 배율 `scale`로 깐 캔버스에서 차지하는 몫. */
 function alphaShares(texture: ClipBrushTexture, scale: number): Float64Array {
   const counts = new Float64Array(256);
   if (!(scale > 1)) {
-    const { alpha } = reducedTexture(texture, scale);
+    const { alpha } = reduceClipBrushTexture(texture, scale).level;
     for (const value of alpha) counts[value] = counts[value]! + 1;
     return counts.map((count) => count / alpha.length);
   }
@@ -142,8 +149,8 @@ interface TextureRule {
 }
 
 /**
- * 질감의 값 `value`를 농도 `density`로 걸어 덮임을 바꾸는 식(R1). 농도만 0~1을 넘을 수 있다(강조하거나 높이로 거는 질감의 열 배). `limit`은 불투명도의
- * 한도다.
+ * 질감의 값 `value`를 농도 `density`로 걸어 덮임을 바꾸는 식(R1). 농도만 0~1을 넘을 수 있다(강조하거나 높이로 거는 질감의 열 배). `limit`은 덮임이 가질
+ * 수 있는 최대다: 찍을 때마다 걸면 찍기의 흐름, 다 쌓은 획에 걸면 획의 불투명도다.
  */
 function pressOf(value: number, density: number, limit: number, { mode, middle }: TextureRule): ClipBrushTexturePress {
   if (mode === CLIP_BRUSH_TEXTURE_MODE.height) return (cover) => clamp(Math.min(limit, cover * density - (1 - value) * limit));
@@ -218,7 +225,7 @@ function shadesOf(style: Pick<ClipBrushStyle, "integers" | "values">, texture: C
   const valueOf = (alpha: number): number => (isReversed ? alpha : 255 - alpha) / 255;
   let middle: number | null = null;
   if ((TextureFlag & CLIP_BRUSH_TEXTURE_FLAG.stressed) !== 0 && mode !== CLIP_BRUSH_TEXTURE_MODE.height) {
-    const { alpha } = reducedTexture(texture, 0);
+    const { alpha } = reduceClipBrushTexture(texture, 0).level;
     middle = valueOf(Math.floor(alpha.reduce((sum, value) => sum + value, 0) / alpha.length));
   }
   const brightness = isReversed ? TextureBrightness : -TextureBrightness;

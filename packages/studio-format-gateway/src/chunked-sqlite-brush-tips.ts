@@ -101,6 +101,46 @@ export function clipBrushTipRatio(style: Pick<ClipBrushStyle, "integers"> | null
   return ratio;
 }
 
+/** 속이 찬 끝으로 보는 기준: 칠한 화소 가운데 꽉 찬 것의 몫, 칠한 곳을 감싼 타원을 채운 몫, 짧은 변 ÷ 긴 변. */
+const SOLID_TIP = { opaque: 0.8, filled: 0.7, aspect: 0.6 } as const;
+
+/** 묶음마다 구한 `isClipSolidBrushTip`. */
+const solidTips = new WeakMap<ClipBrushTips, boolean>();
+
+function isSolidImage({ width, data, isColored }: ClipBrushTipImage): boolean {
+  if (isColored) return false;
+  let [left, top, right, bottom] = [Infinity, Infinity, 0, 0];
+  let [painted, opaque, ink] = [0, 0, 0];
+  for (let index = 0, at = 0; at < data.length; index += 1, at += 4) {
+    const alpha = data[at + 3]!;
+    if (alpha === 0) continue;
+    if (data[at] !== 0) return false;
+    const [x, y] = [index % width, Math.floor(index / width)];
+    left = Math.min(left, x);
+    right = Math.max(right, x + 1);
+    top = Math.min(top, y);
+    bottom = y + 1;
+    painted += 1;
+    if (alpha === 255) opaque += 1;
+    ink += alpha / 255;
+  }
+  const [across, down] = [right - left, bottom - top];
+  return opaque >= painted * SOLID_TIP.opaque && ink >= (Math.PI / 4) * across * down * SOLID_TIP.filled && Math.min(across, down) >= Math.max(across, down) * SOLID_TIP.aspect;
+}
+
+/**
+ * 묶음의 그림이 모두 속이 찬 검은 끝인지(이 저장소의 기준). 이런 끝을 촘촘히 찍은 획은 넓이가 같은 둥근 펜으로 그은 선과 거의 같다. 찾은 그림이 없으면
+ * 거짓이다.
+ */
+export function isClipSolidBrushTip(tips: ClipBrushTips): boolean {
+  const known = solidTips.get(tips);
+  if (known !== undefined) return known;
+  const images = tips.images.filter((image) => image !== null);
+  const isSolid = images.length > 0 && images.every(isSolidImage);
+  solidTips.set(tips, isSolid);
+  return isSolid;
+}
+
 const NO_TIP: ClipBrushTipPick = Object.freeze({ image: null, flip: false, mirror: false, end: true });
 
 function isFlipped(bits: number, isReturning: boolean, random: { state: number }): boolean {
@@ -126,14 +166,13 @@ function shuffledIndexes(count: number, random: { state: number }): readonly num
  *
  * 고를 때 난수를 쓰는 순서는 그림의 번호, 좌우 뒤집기, 상하 뒤집기다. 그림이 하나면 `random`이어도 번호의 난수를 쓰지 않는다. 상하로 뒤집는 그림은
  * 180도 돌린 것을 좌우로 뒤집어 그리므로 `mirror`는 두 뒤집기 가운데 하나만 켜졌을 때 참이다. 그림이 없는 묶음에서는 CSP가 0으로 나누게 되는데,
- * 여기서는 더 고를 그림이 없는 것으로 본다.
+ * 여기서는 더 고를 그림이 없는 것으로 본다. `turn`은 이미 고른 수다(획의 점에 저장된 차례에서 이을 때 준다).
  */
-export function createClipBrushTipPicker({ order, flips, images }: ClipBrushTips, random: { state: number }): ClipBrushTipPicker {
+export function createClipBrushTipPicker({ order, flips, images }: ClipBrushTips, random: { state: number }, turn = 0): ClipBrushTipPicker {
   const count = images.length;
   const { repeat, bounce, holdLast, random: byChance, once, shuffledOnce } = CLIP_BRUSH_TIP_ORDER;
   const isOnce = order === once || order === shuffledOnce;
   const shuffled = order === shuffledOnce ? shuffledIndexes(count, random) : [];
-  let turn = 0;
   const indexAt = (state: { state: number }): number => {
     if (count === 1) return 0;
     if (order === repeat) return turn % count;

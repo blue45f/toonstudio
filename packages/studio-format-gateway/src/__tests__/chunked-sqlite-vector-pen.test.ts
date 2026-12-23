@@ -79,6 +79,16 @@ describe("점 사이의 펜 값", () => {
     expect([swapped(0).width, swapped(1).width]).toEqual([0.625, 1.125]);
   });
 
+  it("뾰족한 끝의 불투명도 배율은 이웃한 점의 값에서 구할 수 있다", () => {
+    const path = pathOf([{ ...START, flags: FLAG.sharpStart }, { ...END, flags: FLAG.sharpEnd }]);
+    // 이웃한 점의 필압만큼으로 줄인다: 처음은 끝 점(0.625)을, 끝은 처음 점(0.125)을 본다.
+    const at = clipVectorSegmentPen(path, 0, { width: 1, opacity: ({ pressure }) => pressure });
+    expect([at(0).opacity, at(1).opacity]).toEqual([0.625 * 0.25, 0.125 * 0.75]);
+    // 뾰족한 끝이 없으면 부르지 않는다.
+    const plain = clipVectorSegmentPen(pathOf([START, END]), 0, { width: 1, opacity: () => Number.NaN });
+    expect([plain(0).opacity, plain(1).opacity]).toEqual([0.75, 0.25]);
+  });
+
   it("효과가 이미 곱해진 배율이 한 끝에만 있으면 없는 쪽의 배율을 구간 내내 쓴다", () => {
     const segment = (startFlags: number, endFlags: number) => {
       const at = clipVectorSegmentPen(pathOf([{ ...START, flags: startFlags }, { ...END, flags: endFlags }]), 0, { width: 1 });
