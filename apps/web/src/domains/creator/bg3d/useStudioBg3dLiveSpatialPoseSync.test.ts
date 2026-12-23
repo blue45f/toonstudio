@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dispatchRemoteStudioSpatialPose,
   registerSpatialPoseTscrPublisher,
+  registerSpatialPoseWebTransportSink,
   resetStudioSpatialPoseBridgeForTests,
   setStudioSpatialCameraFollowEnabled,
   type StudioSpatialPosePublishInput,
@@ -393,5 +394,102 @@ describe("useStudioBg3dLiveSpatialPoseSync", () => {
 
     unmount();
     controls.dispose();
+  });
+
+  it("localActorId 및 브리지 등록 로컬 액터의 셀프 에코를 차단하고, 시점 따라가기 해제 시 대기 rAF 보간을 즉시 취소한다", () => {
+    const { camera, controls } = createTestRig();
+    const invalidate = vi.fn();
+    const initialPosition = camera.position.clone();
+    setStudioSpatialCameraFollowEnabled(true);
+
+    const unregisterWt = registerSpatialPoseWebTransportSink({
+      actorId: 0x2222_3333,
+      sendBinaryPose: () => true,
+    });
+    const unregisterTscr = registerSpatialPoseTscrPublisher(() => true, 0x4444_5555);
+
+    const rafPending = new Map<number, FrameRequestCallback>();
+    let nextRafId = 1;
+    let nowMs = 5_000;
+    const nowSpy = vi.spyOn(performance, "now").mockImplementation(() => nowMs);
+    const rafSpy = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => {
+      const id = nextRafId++;
+      rafPending.set(id, cb);
+      return id;
+    });
+    const cafSpy = vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
+      rafPending.delete(id);
+    });
+
+    const { unmount } = renderHook(() =>
+      useStudioBg3dLiveSpatialPoseSync({
+        camera,
+        controls,
+        invalidate,
+        blocked: () => false,
+        localActorId: 777,
+      }),
+    );
+
+    const identity = { x: 0, y: 0, z: 0, w: 1 };
+    try {
+      // 1) localActorId, WebTransport 등록 로컬 액터, TSCR 등록 로컬 액터 셀프 에코 모두 무시
+      for (const [idx, actorId] of [777, 0x2222_3333, 0x4444_5555].entries()) {
+        act(() =>
+          dispatchRemoteStudioSpatialPose({
+            kind: "camera-orbit",
+            actorId,
+            sequence: idx + 1,
+            position: { x: 6, y: 4, z: 2 },
+            quaternion: identity,
+            scalarParam: 5_500,
+          }),
+        );
+      }
+      expect(camera.position.equals(initialPosition)).toBe(true);
+      expect(invalidate).not.toHaveBeenCalled();
+
+      // 2) 외부 액터 1차 샘플(스냅) + 2차 소폭 이동 샘플(rAF 보간 대기)
+      act(() =>
+        dispatchRemoteStudioSpatialPose({
+          kind: "camera-orbit",
+          actorId: 888,
+          sequence: 1,
+          position: { x: 1, y: 2, z: 5 },
+          quaternion: identity,
+          scalarParam: 5_000,
+        }),
+      );
+      expect(camera.position.x).toBeCloseTo(1, 5);
+      expect(rafPending.size).toBe(0);
+
+      nowMs += 300;
+      act(() =>
+        dispatchRemoteStudioSpatialPose({
+          kind: "camera-orbit",
+          actorId: 888,
+          sequence: 2,
+          position: { x: 2.5, y: 2, z: 5 },
+          quaternion: identity,
+          scalarParam: 5_000,
+        }),
+      );
+      expect(rafPending.size).toBe(1);
+
+      // 3) 시점 따라가기 true -> false 전환 시 대기 rAF를 즉시 취소하고 추가 이동하지 않는다
+      const invBeforeDisable = invalidate.mock.calls.length;
+      act(() => setStudioSpatialCameraFollowEnabled(false));
+      expect(cafSpy).toHaveBeenCalledTimes(1);
+      expect(rafPending.size).toBe(0);
+      expect(invalidate).toHaveBeenCalledTimes(invBeforeDisable);
+    } finally {
+      nowSpy.mockRestore();
+      rafSpy.mockRestore();
+      cafSpy.mockRestore();
+      unregisterWt();
+      unregisterTscr();
+      unmount();
+      controls.dispose();
+    }
   });
 });

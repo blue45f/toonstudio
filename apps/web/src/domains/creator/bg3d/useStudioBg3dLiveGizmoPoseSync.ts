@@ -3,6 +3,7 @@ import { Euler, Object3D, Quaternion, Vector3 } from "three";
 
 import {
   hasActiveStudioSpatialPoseTransport,
+  isLocalStudioSpatialPoseActor,
   publishLocalStudioSpatialPose,
   subscribeRemoteStudioSpatialPose,
 } from "../live/studio-live-spatial-pose-bridge";
@@ -106,6 +107,7 @@ function isSameActor(remoteActorId: number, localActorId: number | null | undefi
     typeof localActorId === "number" &&
     Number.isInteger(localActorId) &&
     localActorId >= 0 &&
+    localActorId <= 0xffff_ffff &&
     (remoteActorId >>> 0) === (localActorId >>> 0)
   );
 }
@@ -258,7 +260,9 @@ export function useStudioBg3dLiveGizmoPoseSync(
       ) {
         return;
       }
-      if (isSameActor(pose.actorId, current.localActorId)) return;
+      if (isSameActor(pose.actorId, current.localActorId) || isLocalStudioSpatialPoseActor(pose.actorId)) {
+        return;
+      }
       const { x: rx, y: ry, z: rz } = pose.position;
       if (!Number.isFinite(rx) || !Number.isFinite(ry) || !Number.isFinite(rz)) return;
       const yaw = projectHorizontalYaw(

@@ -3,11 +3,13 @@ import { Camera, PerspectiveCamera, Quaternion, Vector3 } from "three";
 
 import {
   hasActiveStudioSpatialPoseTransport,
+  isLocalStudioSpatialPoseActor,
   isStudioSpatialCameraFollowEnabled,
   publishLocalStudioSpatialPose,
   STUDIO_SPATIAL_POSE_POSITION_DEADBAND,
   STUDIO_SPATIAL_POSE_QUATERNION_DOT_DEADBAND,
   subscribeRemoteStudioSpatialPose,
+  subscribeStudioSpatialCameraFollow,
 } from "../live/studio-live-spatial-pose-bridge";
 import type { StudioSpatialPoseDatagram } from "../live/studio-live-spatial-pose-datagram";
 import { StudioSpatialPoseInterpolator } from "../live/studio-live-spatial-pose-interpolator";
@@ -72,6 +74,7 @@ export interface StudioBg3dLiveSpatialPoseSyncOptions {
   readonly isPanning?: () => boolean;
   readonly enabled?: boolean;
   readonly applyRemoteCamera?: boolean;
+  readonly localActorId?: number | null;
 }
 
 export interface StudioBg3dLiveSpatialPoseSyncHandle {
@@ -121,6 +124,16 @@ function isDocumentHidden(): boolean {
   return (
     typeof document !== "undefined" &&
     (document.hidden === true || document.visibilityState === "hidden")
+  );
+}
+
+function isSameActor(remoteActorId: number, localActorId: number | null | undefined): boolean {
+  return (
+    typeof localActorId === "number" &&
+    Number.isInteger(localActorId) &&
+    localActorId >= 0 &&
+    localActorId <= 0xffff_ffff &&
+    (remoteActorId >>> 0) === (localActorId >>> 0)
   );
 }
 
@@ -386,6 +399,9 @@ export function useStudioBg3dLiveSpatialPoseSync(
       if (pose.kind !== "camera-orbit") return;
       const current = liveRef.current;
       if (!canApplyRemoteCamera(current)) return;
+      if (isSameActor(pose.actorId, current.localActorId) || isLocalStudioSpatialPoseActor(pose.actorId)) {
+        return;
+      }
 
       const { x: px, y: py, z: pz } = pose.position;
       const { x: qx, y: qy, z: qz, w: qw } = pose.quaternion;
@@ -482,6 +498,12 @@ export function useStudioBg3dLiveSpatialPoseSync(
       scheduleRafIfNeeded();
     });
 
+    const unsubscribeFollow = subscribeStudioSpatialCameraFollow(() => {
+      if (!isStudioSpatialCameraFollowEnabled() && liveRef.current.applyRemoteCamera !== true) {
+        stopAndResetRemoteSmoothing();
+      }
+    });
+
     const onVisibilityChange = () => {
       if (isDocumentHidden()) stopAndResetRemoteSmoothing();
     };
@@ -493,6 +515,7 @@ export function useStudioBg3dLiveSpatialPoseSync(
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", onVisibilityChange);
       }
+      unsubscribeFollow();
       unsubscribe();
       stopAndResetRemoteSmoothing();
     };
