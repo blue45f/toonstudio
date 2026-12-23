@@ -64,6 +64,7 @@ import {
   StudioVrmWardrobeAttachment,
 } from "./StudioVrmWardrobePropsProjection";
 import { StudioVrmGarmentRegionPicker } from "./StudioVrmGarmentRegionPicker";
+import { StudioVrmWebcamGround } from "./StudioVrmWebcamGround";
 
 import { StudioVrmViewportPropAttachments } from "./StudioVrmViewportPropAttachments";
 import { useStudioVrmGripIntent } from "./use-studio-vrm-grip-intent";
@@ -535,6 +536,12 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                       physicsPreview={physicsPreview}
                       capturePaused={isCapturing}
                       webcamActive={webcamActive}
+                    />
+                  ) : null}
+                  {vrm ? (
+                    <StudioVrmWebcamGround
+                      vrm={vrm} webcamActive={webcamActive} trackingDataRef={trackingDataRef}
+                      yOffset={customYOffset} floorHeight={h.rigFloorHeight} capturePaused={isCapturing}
                     />
                   ) : null}
                   {vrm && wardrobeMetrics

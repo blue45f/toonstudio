@@ -363,6 +363,26 @@ async function startTrackedWebcam(detectBody: () => unknown, detectHands?: () =>
   };
 }
 
+/** 주인공이나 상대 자리에 가져온 모델이 바닥에서 12cm 떠 있는 장면을 연다. */
+async function openImportedModel(figure: "lead" | "partner"): Promise<StudioMannequinPose> {
+  const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, pose = normalizeStudioMannequinPose({ joints: {}, pelvisOffset: [0, 0.12, 0] });
+  const imported = parseStudioMannequinImportedState({ [figure]: {
+    version: 1, calibration: "canonical-rest-v1", joints: Object.fromEntries(STUDIO_MANNEQUIN_JOINT_IDS.map((id, index) => [id, `0/${index}`])),
+    model: { id: "model-1", name: "model.glb", mime: "model/gltf-binary", byteSize: 2000, hash: `sha256:${"a".repeat(64)}`,
+      rights: { status: "unknown", commercialUse: false, attributionRequired: false }, source: "upload" },
+  } });
+  if (!imported) throw new Error("가져온 모델의 저장 형식이 맞지 않습니다.");
+  let models: StudioMannequinImportedState | undefined;
+  createScene.mockReturnValueOnce({ ...sceneHandle, importedModels: {
+    getState: () => models, hasFigure: () => true, canEditJoint: () => true, loadContext: () => ({ host: document.createElement("div") }),
+    apply: vi.fn(), remove: vi.fn(), restore: () => { models = imported; },
+  } });
+  persistenceRuntimeMocks.load.mockResolvedValueOnce({ params, pose, imported, partner: { params, pose, offset: [0.76, 0, 0], yawRad: 0 } });
+  await act(async () => { renderPanel(); });
+  await waitForPersistenceReady();
+  return pose;
+}
+
 const shownPose = (): StudioMannequinPose => vi.mocked(sceneHandle.setPose).mock.lastCall![0];
 const framesOf = (pose: StudioMannequinPose) => computeStudioMannequinJointFrames(buildStudioMannequinSpec(STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS), pose);
 
@@ -705,21 +725,7 @@ describe("StudioMannequinPoserPanel", () => {
   });
 
   it.each(["lead", "partner"] as const)("가져온 모델(%s)은 인형의 체형으로 재지 않고, 무릎을 굽힌 사진을 입혀도 있던 높이에 둔다", async (figure) => {
-    const params = STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, pose = normalizeStudioMannequinPose({ joints: {}, pelvisOffset: [0, 0.12, 0] });
-    const imported = parseStudioMannequinImportedState({ [figure]: {
-      version: 1, calibration: "canonical-rest-v1", joints: Object.fromEntries(STUDIO_MANNEQUIN_JOINT_IDS.map((id, index) => [id, `0/${index}`])),
-      model: { id: "model-1", name: "model.glb", mime: "model/gltf-binary", byteSize: 2000, hash: `sha256:${"a".repeat(64)}`,
-        rights: { status: "unknown", commercialUse: false, attributionRequired: false }, source: "upload" },
-    } });
-    if (!imported) throw new Error("가져온 모델의 저장 형식이 맞지 않습니다.");
-    let models: StudioMannequinImportedState | undefined;
-    createScene.mockReturnValueOnce({ ...sceneHandle, importedModels: {
-      getState: () => models, hasFigure: () => true, canEditJoint: () => true, loadContext: () => ({ host: document.createElement("div") }),
-      apply: vi.fn(), remove: vi.fn(), restore: () => { models = imported; },
-    } });
-    persistenceRuntimeMocks.load.mockResolvedValueOnce({ params, pose, imported, partner: { params, pose, offset: [0.76, 0, 0], yawRad: 0 } });
-    await act(async () => { renderPanel(); });
-    await waitForPersistenceReady();
+    const pose = await openImportedModel(figure);
     const stage = document.querySelector<HTMLElement>('[data-studio-mannequin-stage="true"]');
     if (!stage) throw new Error("인형 선택 영역이 없습니다.");
     if (figure === "partner") fireEvent.click(within(stage).getByRole("button", { name: "상대" }));
@@ -979,6 +985,45 @@ describe("StudioMannequinPoserPanel", () => {
     await play(5);
     expect(shownPose().joints.rightUpperArm).toBeUndefined();
     expect(shownPose().joints.leftUpperArm).toBeDefined();
+  });
+
+  describe("웹캠 앞에서 무릎을 굽히면", () => {
+    /** 몸이 화면에서 이만큼 내려와 보인다. 0.5만큼 내려오면 발목이 화면 밖으로 나간다. */
+    const crouchingAt = (down: number) => {
+      const { worldLandmarks } = photoPoseScannerMocks.crouching;
+      return { landmarks: [worldLandmarks.map((point) => ({ ...point, y: point.y + down }))], worldLandmarks: [worldLandmarks] };
+    };
+
+    it("발이 화면 밖일 때는 높이를 그대로 두고, 두 다리가 다 보이면 부드럽게 바닥에 내려놓는다", async () => {
+      const small = { ...STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, heightCm: 120 };
+      const lowest = () => measureStudioMannequinBodyFloor(buildStudioMannequinSpec(small), shownPose()).lowestY;
+      let seen = crouchingAt(0.5);
+      persistenceRuntimeMocks.load.mockResolvedValueOnce({ params: small, pose: normalizeStudioMannequinPose({ joints: {} }) });
+      renderPanel();
+      await waitForPersistenceReady();
+      const play = await startTrackedWebcam(() => seen);
+      await play(40);
+      expect(shownPose().pelvisOffset).toEqual([0, 0, 0]);
+      const floating = lowest();
+      expect(floating).toBeGreaterThan(0.2);
+
+      seen = crouchingAt(0);
+      await play(1);
+      expect(lowest()).toBeGreaterThan(floating * 0.5);
+      expect(lowest()).toBeLessThan(floating * 0.9);
+      // 내려앉는 사이 한쪽 발목이 가려져도 이어서 내려놓는다.
+      seen.landmarks[0]![27]!.visibility = 0.1;
+      await play(40);
+      expect(lowest()).toBeCloseTo(0, 5);
+    });
+
+    it("가져온 모델은 인형의 체형으로 재지 않고 있던 높이에 둔다", async () => {
+      const pose = await openImportedModel("lead");
+      const play = await startTrackedWebcam(() => crouchingAt(0));
+      await play(5);
+      expect(shownPose().joints.leftUpperLeg).toBeDefined();
+      expect(shownPose().pelvisOffset).toEqual(pose.pelvisOffset);
+    });
   });
 
   it("손 트래킹은 손목이 붙은 팔의 손바닥을 비추고, 몸이 안 보이면 팔은 두고 손만 돌린다", async () => {
