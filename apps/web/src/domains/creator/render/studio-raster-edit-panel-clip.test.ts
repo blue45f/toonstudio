@@ -1,4 +1,4 @@
-/** 컷에 담긴 레이어만 골라 옮길 때: 컷은 원본에 없어도 속을 자르고, 끊긴 연결은 예외가 아니라 사유가 된다. */
+/** 컷에 담긴 레이어만 골라 옮길 때: 컷은 원본에 없어도 속을 자르고, 숨긴 컷은 속까지 숨기며, 끊긴 연결은 예외가 아니라 사유가 된다. */
 import { describe, expect, it } from "vitest";
 
 import {
@@ -54,13 +54,21 @@ describe("컷에 담긴 레이어의 집계", () => {
 
   it.each([
     { state: "없는", page: [inside("cut"), stroke("free")] },
-    { state: "숨긴", page: [panel({ hidden: true }), inside("cut"), stroke("free")] },
     { state: "둘인", page: [clearPanel(), clearPanel(), inside("cut"), stroke("free")] },
   ])("$state 컷에 연결된 레이어는 까닭을 달아 빼고 나머지는 센다", ({ page }) => {
     const summary = census(page);
     expect(summary.exactRenderableSourceIds).toEqual(["free"]);
     expect(summary.unsupportedVisibleCount).toBe(1);
     expect(summary.unsupportedReasons).toEqual(["연결된 컷을 찾을 수 없는 레이어는 그대로 옮길 수 없어요."]);
+  });
+
+  it("숨긴 컷에 연결된 레이어는 화면처럼 함께 숨은 것으로 세고, 컷이 숨긴 그룹에 들었으면 그대로 센다", () => {
+    const hidden = census([panel({ hidden: true }), inside("cut"), stroke("free")]);
+    expect(hidden).toMatchObject({ exactRenderableSourceIds: ["free"], unsupportedVisibleCount: 0, visibleContentCount: 1, hiddenContentCount: 2 });
+    const grouped = summarizeStudioRasterPreparationSources({
+      width: 200, height: 200, elements: [panel({ groupId: "folder" }), inside("cut")], groups: [{ id: "folder", name: "폴더", hidden: true }],
+    });
+    expect(grouped).toMatchObject({ exactRenderableSourceIds: ["cut"], unsupportedVisibleCount: 0, hiddenContentCount: 1 });
   });
 
   it("컷에 자르지 않는 레이어와 컷 자신은 연결을 따지지 않는다", () => {
@@ -102,6 +110,12 @@ describe("컷에 담긴 레이어의 복사와 병합", () => {
     const svgs: string[] = [];
     await renderStudioEditableRasterCopy(planned.plan, renderStudioVectorReference, capture(svgs));
     expect(svgs.map(clippedCount)).toEqual([0]);
+  });
+
+  it("숨긴 컷에 연결된 레이어는 보이지 않으므로 복사할 원본이 아니다", () => {
+    const page = [panel({ hidden: true }), inside("cut"), stroke("free")];
+    expect(planStudioEditableRasterCopy(copy(page))).toMatchObject({ ok: true, plan: { sourceIds: ["free"] } });
+    expect(planStudioEditableRasterCopy(copy(page, { sourceIds: ["cut"] }))).toMatchObject({ ok: false, code: "source-selection-mismatch" });
   });
 
   it("연결된 컷이 없으면 예외 대신 레이어 이름과 조치를 알린다", () => {

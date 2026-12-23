@@ -26,6 +26,16 @@ export function explicitStudioFrameClipTarget<T extends StudioFrameGeometry & { 
   return matches.length === 1 ? matches[0] ?? null : null;
 }
 
+/** 연결된 컷이 숨겨져 있으면 화면은 그 속도 그리지 않는다. 가리키는 컷이 아예 없는 끊긴 연결은 여기 들지 않는다. */
+export function isStudioFrameClipHidden(
+  element: { readonly frameClipId?: string; readonly noClip?: boolean },
+  frames: readonly { readonly id: string; readonly hidden?: boolean }[],
+): boolean {
+  if (element.noClip || element.frameClipId === undefined) return false;
+  const linked = frames.filter((frame) => frame.id === element.frameClipId);
+  return linked.length > 0 && linked.every((frame) => frame.hidden === true);
+}
+
 export function isValidStudioFrameClip(clip: StudioFrameClip): boolean {
   return [clip.x, clip.y, clip.width, clip.height, clip.x + clip.width, clip.y + clip.height].every(Number.isFinite)
     && clip.width > 0 && clip.height > 0

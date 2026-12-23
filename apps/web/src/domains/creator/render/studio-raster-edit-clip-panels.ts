@@ -1,6 +1,7 @@
 /** 래스터 준비가 페이지의 일부만 SVG로 넘길 때, 그 요소를 자를 컷을 고르고 끊긴 연결을 가려낸다. */
-import { explicitStudioFrameClipTarget } from "@toonstudio/studio-project-model/frame-clip";
+import { explicitStudioFrameClipTarget, isStudioFrameClipHidden } from "@toonstudio/studio-project-model/frame-clip";
 
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import { createStudioPanelResolver } from "../workspace/element-geometry";
 
 import type { SvgExportPageInput } from "../export/studio-svg-export-types";
@@ -17,7 +18,12 @@ export function studioRasterClipPanels(sources: readonly El[], page: readonly El
     .map(({ id, x, y, width, height, points }) => ({ id, type: "frame", x, y, width, height, points }));
 }
 
-/** 요소가 가리키는 컷이 없거나 숨겨져 있거나 둘 이상이면 어디를 잘라야 할지 모른다. SVG 내보내기는 이때 예외를 던진다. */
+/** 화면에 보이지 않는 요소: 자기나 그룹이 숨겨져 있거나, 연결된 컷이 숨겨져 있다. */
+export function isStudioElementHiddenOnCanvas(element: El, groups: LayerGroup[], panels: StudioRasterClipPanels): boolean {
+  return isEffectivelyHidden(element, groups) || isStudioFrameClipHidden(element, panels);
+}
+
+/** 보이는 요소가 가리키는 컷이 없거나 둘 이상이면 어디를 잘라야 할지 모른다. SVG 내보내기는 이때 예외를 던진다. */
 export function isStudioPanelLinkBroken(element: El, panels: StudioRasterClipPanels): boolean {
   return element.type !== "frame" && !element.noClip && explicitStudioFrameClipTarget(element.frameClipId, panels) === null;
 }

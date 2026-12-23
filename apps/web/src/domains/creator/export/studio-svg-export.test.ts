@@ -3954,6 +3954,17 @@ describe("레이어 규약(클립·혼합)", () => {
     expect(result.elementCount).toBe(2);
   });
 
+  it("숨긴 컷에 연결된 요소는 화면처럼 함께 빼고, 숨긴 그룹에 든 컷은 속을 계속 자른다", () => {
+    const linked = rectEl({ frameClipId: "f1" });
+    const hidden = exportPageToSvg(page([{ ...frame, hidden: true }, linked, rectEl({ id: "free", points: [310, 0, 330, 20], fill: "#00ff00" })]));
+    expect(hidden.elementCount).toBe(1);
+    expect(hidden.svg).not.toContain("#ff0000");
+    expect(hidden.svg).toContain("#00ff00");
+    const grouped = exportPageToSvg({ ...page([{ ...frame, groupId: "folder" }, linked]), groups: [{ id: "folder", name: "폴더", hidden: true }] });
+    expect(grouped.elementCount).toBe(1);
+    expect(grouped.svg).toContain("clip-path");
+  });
+
   it("혼합 모드는 CSS mix-blend-mode로 매핑한다", () => {
     const { svg } = exportPageToSvg(page([rectEl({ blendMode: "multiply" })]));
     expect(svg).toContain('<g style="mix-blend-mode:multiply">');

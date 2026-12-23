@@ -26,7 +26,7 @@ import type {
 } from "../drawing/vector-fill-reference";
 import type { StudioVectorReferenceSourceBudgetReceipt } from "../studio-vector-reference-source-budget-receipt";
 
-import { isStudioPanelLinkBroken, studioRasterClipPanels, type StudioRasterClipPanels } from "./studio-raster-edit-clip-panels";
+import { isStudioElementHiddenOnCanvas, isStudioPanelLinkBroken, studioRasterClipPanels, type StudioRasterClipPanels } from "./studio-raster-edit-clip-panels";
 import { StudioRasterEditError, type StudioRasterEditReason } from "./studio-raster-edit-error";
 import { fidelityActionCode } from "./studio-raster-edit-fidelity-actions";
 import { partitionStudioRasterMigrationSources } from "./studio-raster-migration-sources";
@@ -666,12 +666,13 @@ function invalidElementGeometryReason(element: El): string | null {
 
 function selectCopySources(input: StudioEditableRasterCopyInput): StudioRasterSourceSelection {
   const groups = [...(input.groups ?? [])];
+  const panels = input.elements.filter((element) => element.type === "frame");
   const requested = input.sourceIds ? new Set(input.sourceIds) : null;
   const excluded = new Set(input.excludedSourceIds ?? []);
   const visibleById = new Map(
     input.elements
       .filter((element) =>
-        !isEffectivelyHidden(element, groups) && elementContributesVisiblePixels(element)
+        !isStudioElementHiddenOnCanvas(element, groups, panels) && elementContributesVisiblePixels(element)
       )
       .map((element) => [element.id, element] as const),
   );
@@ -680,7 +681,7 @@ function selectCopySources(input: StudioEditableRasterCopyInput): StudioRasterSo
     : [];
   return {
     sourceElements: input.elements.filter((element) =>
-      !isEffectivelyHidden(element, groups)
+      !isStudioElementHiddenOnCanvas(element, groups, panels)
       && elementContributesVisiblePixels(element)
       && !excluded.has(element.id)
       && (!requested || requested.has(element.id))
@@ -782,7 +783,8 @@ function analyzeStudioRasterPreparationSources(
   preparedExport?: SvgExportResult, census = false,
 ): StudioRasterPreparationAnalysis {
   const groups = [...(input.groups ?? [])];
-  const visible = input.elements.filter((element) => !isEffectivelyHidden(element, groups));
+  const clipPanels = input.clipPanels ?? input.elements.filter((element) => element.type === "frame");
+  const visible = input.elements.filter((element) => !isStudioElementHiddenOnCanvas(element, groups, clipPanels));
   const hiddenContentCount = input.elements.length - visible.length;
   const visibleRaster = visible.filter((element): element is ImageEl & El => element.type === "image");
   const visibleContributing = visible.filter(elementContributesVisiblePixels);
@@ -831,7 +833,6 @@ function analyzeStudioRasterPreparationSources(
     };
   }
 
-  const clipPanels = input.clipPanels ?? input.elements.filter((element) => element.type === "frame");
   const knownGroupIds = new Set(groups.map((group) => group.id));
   const duplicateElementIds = new Set<string>();
   const seenElementIds = new Set<string>();
