@@ -300,9 +300,14 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
             "{path}"
         );
     }
+    assert_eq!(identify_remaining_module("/api/admin/audit-logs"), None);
     assert_eq!(
-        identify_remaining_module("/api/admin/audit-logs"),
+        identify_remaining_module_with_mode("/api/admin/audit-logs", false),
         Some("admin")
+    );
+    assert_eq!(
+        identify_remaining_module("/api/production/projects"),
+        Some("production-collaboration")
     );
     for empty_org_path in [
         "/api/organizations//quotations",

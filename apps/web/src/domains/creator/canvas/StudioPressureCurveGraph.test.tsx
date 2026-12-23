@@ -23,7 +23,7 @@ describe("StudioPressureCurveGraph", () => {
     expect(html).toContain('data-studio-pressure-test-pad="true"');
     expect(html).toContain("실시간 필압 테스트");
     expect(html).toContain("자동 보정");
-    expect(html).toContain("시험선은 실제 작품에 기록되지 않으며");
+    expect(html).toContain("시험선은 원고에 남지 않아요");
     expect(html).toContain('aria-label="필압 반응 강도"');
     expect(html).toContain('data-studio-pressure-curve="soft"');
     expect(html).toContain('data-studio-pressure-curve="linear"');

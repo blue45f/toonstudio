@@ -3,13 +3,14 @@
  *
  * 이미지 소재 레이어는 놓기 전의 원본과 놓는 법을 저장한다(`packages/studio-format-gateway/src/chunked-sqlite-material.ts`). 배율과 회전만 있는 소재는
  * 원본을 그대로 이미지 요소로 옮기고 변환을 요소의 칸으로 푼다. 그래서 키워도 원본의 화소가 살아 있다. 이미지 요소로 나타낼 수 없는 것은 CSP가 그리는
- * 식대로 캔버스에 그려 한 장으로 만든다: 되풀이한 무늬, 원근, 화소가 네모나게 보이게 키운 그림, 그리고 놓은 그림에 거는 표현색 미리보기와 톤과 수채
- * 경계다.
+ * 식대로 캔버스에 그려 한 장으로 만든다: 되풀이한 무늬, 원근, 화소가 네모나게 보이게 키운 그림, 그리고 놓은 그림의 화소마다 거는 표현색 미리보기와 레이어
+ * 효과다.
  */
 import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { invertClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import {
   clipMaterialBounds,
+  clipMaterialCorners,
   clipMaterialLayout,
   isClipMaterialPixelated,
   isClipMaterialUpright,
@@ -36,6 +37,15 @@ export interface ClipLayerPicture {
   readonly transforms: readonly ClipTimelineTransform[];
   /** 원본과 다르게 옮긴 것이 있으면 사용자에게 알릴 말. */
   readonly note: string | null;
+  /** 한 번만 놓아 그린 이미지 소재의 둘레. 다른 그림에는 없다. */
+  readonly frame?: ClipPictureFrame;
+}
+
+export interface ClipPictureFrame {
+  /** 변을 따라 도는 차례의 네 귀퉁이(그림의 왼쪽 위에서 잰 화소). */
+  readonly corners: readonly ClipTimelinePoint[];
+  /** 원본을 키운 배율. 가로와 세로 가운데 큰 쪽이다. */
+  readonly enlargement: number;
 }
 
 export interface ClipPictures {
@@ -58,7 +68,7 @@ const MAX_PAINTED_PIXELS = 1 << 26;
 
 const NOTE_WARPED = "이미지 소재의 메시·퍼펫 변형은 옮기지 못해, 변형하기 전 모습으로 놓았어요.";
 const NOTE_TOO_LARGE = "이미지 소재를 캔버스 크기로 그리기에 너무 커서, 되풀이나 원근 없이 원본을 한 번만 놓았어요.";
-const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색·톤·수채 경계는 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
+const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색·레이어 효과는 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
 const NOTE_RENDERED = "이미지 소재의 원본이나 놓는 법을 읽지 못해, 저장된 그림으로 가져왔어요.";
 
 /** 두 구간이 겹치는 곳. */
@@ -125,11 +135,17 @@ export function createClipPictures({ layers, canvas, mediaByLayerIndex, needsCan
     if (area.width <= 0 || area.height <= 0) return placed;
     if (width * height > MAX_PAINTED_PIXELS || area.width * area.height > MAX_PAINTED_PIXELS) return { ...placed, note: NOTE_TOO_LARGE };
     const picture = wholeOriginal(stored, original.origin, width, height);
+    const [leftTop, rightTop, leftBottom, rightBottom] = clipMaterialCorners(layout, material.width, material.height);
+    const frame = {
+      corners: [leftTop, rightTop, rightBottom, leftBottom].map(({ x, y }) => ({ x: x - area.x, y: y - area.y })),
+      enlargement: Math.max(Math.abs(layout.transform.scaleX), Math.abs(layout.transform.scaleY)),
+    };
     return {
       extent: { ...area, x: area.x + placement.layerOffsetX, y: area.y + placement.layerOffsetY },
       data: await paintClipMaterial({ picture, layout, tile, qualityCode, reducesPerspective, area }, pace),
       transforms: after,
       note: isWarped ? NOTE_WARPED : NOTE_PAINTED,
+      ...(tile === null && !isWarped ? { frame } : {}),
     };
   };
 

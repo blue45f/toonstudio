@@ -187,6 +187,11 @@
       "import": "./src/creator-marketplace-procedural-recipes.ts",
       "default": "./src/creator-marketplace-procedural-recipes.ts"
     },
+    "./creator-marketplace-official-3d-recipes": {
+      "types": "./src/creator-marketplace-official-3d-recipes.ts",
+      "import": "./src/creator-marketplace-official-3d-recipes.ts",
+      "default": "./src/creator-marketplace-official-3d-recipes.ts"
+    },
     "./creator-marketplace-ai-recommendation": {
       "types": "./src/creator-marketplace-ai-recommendation.ts",
       "import": "./src/creator-marketplace-ai-recommendation.ts",

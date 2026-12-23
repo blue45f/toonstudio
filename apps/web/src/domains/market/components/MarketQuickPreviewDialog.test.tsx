@@ -12,8 +12,27 @@ import { DELIVERY_LABELS, ENGINE_LABELS } from "../models/market-kind";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
+const acquiredIds = vi.hoisted(() => new Set<string>());
+
 vi.mock("../hooks/use-commerce-config", () => ({
   useCommerceConfig: () => ({ config: { defaultMarketPriceKrw: 4900 }, isPaidMode: true, loading: false }),
+}));
+
+vi.mock("../hooks/use-market-library", () => ({
+  useMarketLibrary: () => ({
+    items: [],
+    activeItems: [],
+    archivedItems: [],
+    totalCount: acquiredIds.size,
+    loading: false,
+    hydrated: true,
+    isAcquired: (resourceId: string) => acquiredIds.has(resourceId),
+    acquireResource: vi.fn(),
+    acquireResourceWithOutcome: vi.fn(),
+    verifyResourceAcquisition: vi.fn(),
+    archiveItem: vi.fn(),
+    removeItem: vi.fn(),
+  }),
 }));
 
 function ResultLocation() {
@@ -23,6 +42,7 @@ function ResultLocation() {
 
 beforeEach(() => {
   localStorage.clear();
+  acquiredIds.clear();
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
     this.setAttribute("open", "");
   });
@@ -34,6 +54,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  acquiredIds.clear();
   vi.restoreAllMocks();
 });
 
@@ -80,7 +101,10 @@ describe("MarketQuickPreviewDialog", () => {
 
   it("closedby='any' 표준 모달을 열고 Safari 좌표 경계 밖 backdrop 클릭 시 닫는다", () => {
     const onClose = vi.fn();
-    const sample = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    const sample: CreatorMarketplaceResourceRecord = {
+      ...CREATOR_MARKETPLACE_STARTER_RECORDS[0]!,
+      catalog: { priceKrw: 0 },
+    };
 
     render(
       <MemoryRouter>
@@ -98,6 +122,9 @@ describe("MarketQuickPreviewDialog", () => {
     expect(
       screen.getByRole("link", { name: /Studio에서 열기/ }).getAttribute("href"),
     ).toContain(`installMarketResource=${encodeURIComponent(sample.id)}`);
+    expect(
+      screen.getByRole("link", { name: /원고 위 시험/ }).getAttribute("href"),
+    ).toBe(`/market/fit-lab?slug=${encodeURIComponent(sample.id)}`);
 
     vi.spyOn(dialog, "getBoundingClientRect").mockReturnValue({
       top: 100,
@@ -172,7 +199,10 @@ describe("MarketQuickPreviewDialog", () => {
   });
 
   it("미리보기 모달 내부 모든 버튼·태그·액션 링크에 44px(min-h-11/size-11) 터치 타깃과 모바일 안전 간격을 적용한다 (GAP-R4-05)", () => {
-    const sample = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+    const sample: CreatorMarketplaceResourceRecord = {
+      ...CREATOR_MARKETPLACE_STARTER_RECORDS[0]!,
+      catalog: { priceKrw: 0 },
+    };
     render(
       <MemoryRouter>
         <MarketQuickPreviewDialog record={sample} onClose={vi.fn()} />
@@ -287,5 +317,43 @@ describe("MarketQuickPreviewDialog", () => {
       expect(dialog.textContent).toContain(DELIVERY_LABELS[entry.delivery.mode] ?? entry.delivery.mode);
       expect(dialog.textContent).not.toContain(entry.delivery.mode);
     }
+  });
+
+  it("유료 미보유 소재는 Studio 우회 링크 대신 구매·이용 조건 보기 링크를, 보유 유료 소재는 Studio 링크를 표시한다", () => {
+    const paidRecord: CreatorMarketplaceResourceRecord = {
+      ...CREATOR_MARKETPLACE_STARTER_RECORDS[0]!,
+      id: "11111111-1111-4111-8111-111111111111",
+      packageId: "studio/paid-pack-non-uuid",
+      catalog: { priceKrw: 3500 },
+    };
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <MarketQuickPreviewDialog record={paidRecord} onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole("link", { name: /Studio에서 열기/ })).toBeNull();
+    const purchaseLink = screen.getByRole("link", { name: "구매·이용 조건 보기" });
+    expect(purchaseLink.getAttribute("href")).toBe(`/market/resource/${encodeURIComponent(paidRecord.id)}`);
+    expect(purchaseLink.className).toContain("min-h-11");
+    expect(purchaseLink.className).toContain("min-w-11");
+
+    // Fit Lab 링크는 packageId가 아니라 항상 UUID(record.id)를 넘긴다.
+    expect(
+      screen.getByRole("link", { name: /원고 위 시험/ }).getAttribute("href"),
+    ).toBe(`/market/fit-lab?slug=${encodeURIComponent(paidRecord.id)}`);
+
+    // 이미 보유한 유료 소재는 기존 Studio 바로 열기 링크를 유지한다.
+    acquiredIds.add(paidRecord.id);
+    rerender(
+      <MemoryRouter>
+        <MarketQuickPreviewDialog record={{ ...paidRecord }} onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: "구매·이용 조건 보기" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: /Studio에서 열기/ }).getAttribute("href"),
+    ).toContain(`installMarketResource=${encodeURIComponent(paidRecord.id)}`);
   });
 });

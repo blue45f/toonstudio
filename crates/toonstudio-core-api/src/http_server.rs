@@ -42,7 +42,7 @@ pub struct ServerHandle {
     stop: Arc<AtomicBool>,
     active_ws: Arc<AtomicUsize>,
     pool: Arc<WorkerPool>,
-    storage: Arc<dyn crate::storage::CoreStorage>,
+    state: Arc<CoreState>,
     threads: Vec<JoinHandle<()>>,
 }
 
@@ -65,13 +65,14 @@ impl ServerHandle {
             let _ = handle.join();
         }
         drain_ws_tunnels(&self.active_ws);
-        self.storage.flush_durability();
+        self.state.storage.flush_durability();
     }
 
     fn signal_stop(&self) {
         if self.stop.swap(true, Ordering::SeqCst) {
             return;
         }
+        self.state.shutdown_background_streams();
         {
             if let Ok(mut guard) = self.pool.queue.lock() {
                 guard.shutdown = true;
@@ -133,7 +134,7 @@ pub fn start_with_listener(
         stop,
         active_ws,
         pool,
-        storage: Arc::clone(&state.storage),
+        state,
         threads,
     })
 }
@@ -151,6 +152,7 @@ pub fn serve_blocking(listener: TcpListener, state: Arc<CoreState>) -> std::io::
     let workers = spawn_workers(&pool, &state, &stop, &active_ws);
     accept_loop(listener, Arc::clone(&stop), Arc::clone(&pool));
     stop.store(true, Ordering::SeqCst);
+    state.shutdown_background_streams();
     if let Ok(mut q) = pool.queue.lock() {
         q.shutdown = true;
         pool.cond.notify_all();
@@ -765,16 +767,12 @@ fn write_http_response(
                 writer.flush()?;
             }
         }
-        ResponseBody::SseChannel(rx) => {
+        ResponseBody::SseChannel(rx, _guard) => {
             head.push_str("Transfer-Encoding: chunked\r\n\r\n");
             writer.write_all(head.as_bytes())?;
             writer.flush()?;
             if !is_head {
-                for frame in rx {
-                    write_chunk(writer, frame.as_bytes())?;
-                }
-                writer.write_all(b"0\r\n\r\n")?;
-                writer.flush()?;
+                crate::http_types::stream_sse_channel(writer, rx)?;
             }
         }
     }

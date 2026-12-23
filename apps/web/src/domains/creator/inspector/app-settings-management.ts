@@ -92,6 +92,7 @@ export const STUDIO_APP_SETTINGS_SEARCH_INDEX: readonly StudioAppSettingsSearchE
   { id: "isometric", tab: "grids", label: "아이소메트릭 가이드", description: "도형 그리기 보조", keywords: ["isometric", "perspective", "등각"] },
   { id: "pressure", tab: "other", label: "필압 곡선", description: "입력 압력 반응 조정", keywords: ["pressure", "curve", "tablet", "필압"] },
   { id: "motion", tab: "other", label: "동작 효과 줄이기", description: "전환과 애니메이션 최소화", keywords: ["motion", "animation", "accessibility", "reduce"] },
+  { id: "tool-key-hold", tab: "other", label: "도구 키를 누르는 동안만 쓰기", description: "떼면 쓰던 도구로 돌아오기", keywords: ["단축키", "키보드", "길게", "잠깐", "일시", "임시", "전환", "hold", "temporary", "spring", "shortcut", "tool"] },
 ]);
 
 export interface StudioAppSettingsExportEnvelope {

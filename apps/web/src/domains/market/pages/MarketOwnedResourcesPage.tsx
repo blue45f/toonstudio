@@ -32,12 +32,12 @@ import {
   toggleSelectedId,
 } from "../models/market-bulk-selection";
 import { formatMarketByteSize, marketKindMeta, marketLicenseMeta } from "../models/market-kind";
+import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import {
   buildOwnedReleasesCsv,
   resolveListingStateKey,
   type OwnedListingStateFilter,
 } from "../models/market-owned-releases-csv";
-import { marketStudioResourceHref } from "../models/market-studio-handoff";
 
 import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -94,16 +94,27 @@ function LoadingRows() {
   );
 }
 
+function OwnedStudioLink({ record }: { readonly record: CreatorMarketplaceResourceRecord }) {
+  const t = useBilingual("MarketOwnedResourcesPage");
+  const handoff = useMarketStudioHandoff(record);
+  return (
+    <Link href={handoff.href} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>
+      <Palette className="size-3.5" aria-hidden="true" />
+      {t("스튜디오", "Studio")}
+    </Link>
+  );
+}
+
 export function MarketOwnedResourcesPage() {
   const t = useBilingual("MarketOwnedResourcesPage");
   const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
-  useDocumentTitle(t("판매자 센터 · 툰스튜디오 마켓", "Seller center · ToonStudio Assets"));
-  useMetaDescription(t("서버에 게시한 immutable 소재 릴리스의 공개 상태와 버전 이력을 관리하세요.", "Manage the listing status and version history of your immutable asset releases published to the server."));
+  useDocumentTitle(t("내 배포 리소스 · 툰스튜디오 마켓", "My published assets · ToonStudio Assets"));
+  useMetaDescription(t("서버에 게시한 확정 소재 릴리스의 공개 상태와 버전 이력을 관리하세요.", "Manage the listing status and version history of your immutable asset releases published to the server."));
 
   function statusFor(item: CreatorMarketplaceOwnedRelease) {
     if (item.packageModeration.state === "hidden") return { label: t("관리자 숨김", "Hidden by admin"), className: "bg-bad/15 text-bad", detail: t("관리자 검수로 공개 카탈로그와 Studio 진입이 차단되었어요.", "Blocked from the public catalog and Studio entry by admin review.") };
     if (item.delistedAt) return { label: t("비공개", "Unlisted"), className: "bg-warn/15 text-warn", detail: t("제작자가 공개 목록에서 내린 상태예요.", "Delisted from the public list by the creator.") };
-    return { label: t("공개 중", "Listed"), className: "bg-good/15 text-good", detail: t("현재 패키지의 공개 head예요.", "The current package's public head.") };
+    return { label: t("공개 중", "Listed"), className: "bg-good/15 text-good", detail: t("현재 공개된 최신 버전이에요.", "The latest public version of this package.") };
   }
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -389,7 +400,7 @@ export function MarketOwnedResourcesPage() {
           ...(ready && !userId ? [{ label: t("새로 게시", "Publish new"), icon: Plus, to: "/market/publish?section=publish" }] : []),
           ...(userId ? [{ label: t("새로고침", "Refresh"), icon: RefreshCw, onSelect: () => void loadFirstPage(), disabled: visibleLoadState === "loading" || loadingMore }] : []),
           ...(visibleItems.length > 0 ? [{ id: "export-csv", label: t("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: exportOwnedCsv }] : []),
-          ...(validStorefrontId ? [{ label: t("내 스토어", "My storefront"), icon: Store, to: `/market/creator/${validStorefrontId}` }] : []),
+          ...(validStorefrontId ? [{ label: t("내 스토어", "My storefront"), icon: Store, to: `/market/creator/${encodeURIComponent(validStorefrontId)}` }] : []),
           ...marketSellerMoreItems(t, "packages"),
         ]}
       />
@@ -404,8 +415,8 @@ export function MarketOwnedResourcesPage() {
         <>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-fg-2">
-              {t("현재 패키지 head", "Current package heads")}{" "}
-              <strong className="numeral tnum text-fg">{filteredItems.length}</strong>{t("개 표시", " shown")}
+              {t("현재 공개 패키지", "Current published packages")}{" "}
+              <strong className="numeral tnum text-fg tabular-nums">{filteredItems.length}</strong>{t("개 표시", " shown")}
             </p>
           </div>
 
@@ -452,16 +463,16 @@ export function MarketOwnedResourcesPage() {
                     value={searchQuery}
                     onChange={(event) => syncFilterParams({ q: event.target.value })}
                     placeholder={t("소재명·패키지 ID 검색", "Search name or package ID")}
-                    className="min-h-11 w-full rounded-lg border border-line bg-card pl-8 pr-3 text-xs text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none"
+                    className="min-h-11 w-full rounded-lg border border-line bg-card pl-8 pr-3 text-base text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none sm:text-sm"
                   />
                 </div>
               </div>
 
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-panel px-4 py-3">
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-fg">
+                <label className="flex min-h-11 min-w-11 cursor-pointer items-center gap-2 text-sm font-bold text-fg">
                   <input
                     type="checkbox"
-                    className="size-4 shrink-0"
+                    className="size-4 shrink-0 accent-accent"
                     checked={selectionState === "all"}
                     ref={(element) => { if (element) element.indeterminate = selectionState === "some"; }}
                     onChange={toggleSelectAll}
@@ -483,7 +494,7 @@ export function MarketOwnedResourcesPage() {
                     onClick={() => void runBulk("relist")}
                     className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
                   >
-                    {bulkPending === "relist" ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <Eye className="size-3.5" aria-hidden="true" />}
+                    {bulkPending === "relist" ? <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Eye className="size-3.5" aria-hidden="true" />}
                     {t(`선택 항목 재공개 (${relistPlan.targets.length})`, `Relist selected (${relistPlan.targets.length})`)}
                   </button>
                   <button
@@ -492,7 +503,7 @@ export function MarketOwnedResourcesPage() {
                     onClick={() => { if (confirmBulkUnlist) void runBulk("unlist"); else setConfirmBulkUnlist(true); }}
                     className={buttonClass({ variant: confirmBulkUnlist ? "solid" : "outline", size: "sm", className: "min-h-11" })}
                   >
-                    {bulkPending === "unlist" ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : <EyeOff className="size-3.5" aria-hidden="true" />}
+                    {bulkPending === "unlist" ? <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <EyeOff className="size-3.5" aria-hidden="true" />}
                     {confirmBulkUnlist
                       ? t(`정말 ${unlistPlan.targets.length}개를 내릴까요?`, `Really unlist ${unlistPlan.targets.length}?`)
                       : t(`선택 항목 내리기 (${unlistPlan.targets.length})`, `Unlist selected (${unlistPlan.targets.length})`)}
@@ -568,16 +579,23 @@ export function MarketOwnedResourcesPage() {
                 return (
                   <li key={record.id} {...introItemProps(index)} className="flex flex-col gap-3 p-4">
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex min-w-0 flex-1 items-start gap-3.5">
-                        <input
-                          type="checkbox"
-                          className="mt-1 size-4 shrink-0"
-                          checked={selectedIds.includes(record.id)}
-                          disabled={moderated || bulkBusy}
-                          onChange={() => toggleSelected(record.id)}
-                          aria-label={t(`${record.name} 선택`, `Select ${record.name}`)}
-                          title={moderated ? t("관리자 숨김 상태는 제작자가 변경할 수 없어요.", "A hidden-by-admin state cannot be changed by the creator.") : undefined}
-                        />
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                        <label
+                          className={cn(
+                            "flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg",
+                            moderated || bulkBusy ? "cursor-not-allowed" : "cursor-pointer hover:bg-raised",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            className="size-4 shrink-0 accent-accent"
+                            checked={selectedIds.includes(record.id)}
+                            disabled={moderated || bulkBusy}
+                            onChange={() => toggleSelected(record.id)}
+                            aria-label={t(`${record.name} 선택`, `Select ${record.name}`)}
+                            title={moderated ? t("관리자 숨김 상태는 제작자가 변경할 수 없어요.", "A hidden-by-admin state cannot be changed by the creator.") : undefined}
+                          />
+                        </label>
                         <span className="relative size-11 shrink-0 overflow-hidden rounded-xl" aria-hidden="true">
                           <MarketResourceCover record={record} />
                         </span>
@@ -598,7 +616,7 @@ export function MarketOwnedResourcesPage() {
                             <span>{kind.label}</span>
                             <span>{license.label}</span>
                             <span>{t(`${record.entries.length}개 항목`, `${record.entries.length} entries`)}</span>
-                            <span>manifest {formatMarketByteSize(record.manifestByteSize)}</span>
+                            <span>{t(`명세 ${formatMarketByteSize(record.manifestByteSize)}`, `manifest ${formatMarketByteSize(record.manifestByteSize)}`)}</span>
                             <span>{state.detail}</span>
                           </div>
                         </div>
@@ -631,7 +649,7 @@ export function MarketOwnedResourcesPage() {
                           className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
                         >
                           {pendingId === record.id ? (
-                            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                            <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                           ) : item.delistedAt ? (
                             <Eye className="size-3.5" aria-hidden="true" />
                           ) : (
@@ -642,14 +660,11 @@ export function MarketOwnedResourcesPage() {
 
                         {publiclyAvailable ? (
                           <>
-                            <Link href={`/market/resource/${record.id}`} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>
+                            <Link href={`/market/resource/${encodeURIComponent(record.id)}`} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>
                               {t("상세", "Details")}
                               <ArrowUpRight className="size-3.5" aria-hidden="true" />
                             </Link>
-                            <Link href={marketStudioResourceHref(record.id)} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>
-                              <Palette className="size-3.5" aria-hidden="true" />
-                              Studio
-                            </Link>
+                            <OwnedStudioLink record={record} />
                           </>
                         ) : null}
                       </div>
@@ -691,7 +706,7 @@ export function MarketOwnedResourcesPage() {
                 disabled={loadingMore || visibleLoadState !== "ready"}
                 className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
               >
-                {loadingMore ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : null}
+                {loadingMore ? <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
                 {loadingMore ? t("불러오는 중", "Loading") : t("더 보기", "Load more")}
               </button>
             </div>
@@ -717,7 +732,7 @@ export function MarketOwnedResourcesPage() {
       )}
       <PageExtra>
         <p className="m-0 text-sm leading-relaxed text-fg-2">
-          {t("서버가 보유한 패키지 head와 릴리스 상태만 표시해요. 브라우저 임시 레코드로 공개 상태나 immutable 버전을 변경하지 않아요.", "Only the package heads and release states held by the server are shown. Browser temporary records cannot change listing status or immutable versions.")}
+          {t("서버가 보유한 최신 패키지 버전과 공개 상태만 표시해요. 브라우저 임시 레코드로 공개 상태나 immutable 버전을 변경하지 않아요.", "Only the latest package versions and release states held by the server are shown. Browser temporary records cannot change listing status or immutable versions.")}
         </p>
         <p className="m-0 text-sm leading-relaxed text-fg-2">
           {t("로그인하지 않은 브라우저 초안은 공개 소재 수에 포함되지 않아요. 포인트 판매·공동구매는 판매자 센터에서 다뤄요.", "Browser drafts made while logged out are not counted. Point sales and group buys live in the seller center.")}

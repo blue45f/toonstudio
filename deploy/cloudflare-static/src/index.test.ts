@@ -2698,6 +2698,11 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     expect(isPublicReadPath("/api/studio-ai/status")).toBe(true);
     expect(isPublicReadPath("/api/studio-music/status")).toBe(true);
     expect(isPublicReadPath("/api/research/status")).toBe(true);
+    expect(isPublicReadPath("/api/community/boards")).toBe(true);
+    expect(isPublicReadPath("/api/studio-ecosystem/rbac/roles")).toBe(true);
+    expect(isPublicReadPath("/api/community/posts")).toBe(false);
+    expect(isPublicReadPath("/api/studio-ecosystem/rbac/assign")).toBe(false);
+    expect(isPublicReadPath("/api/studio-ecosystem/events/stream")).toBe(false);
     expect(isPublicReadPath("/api/personal-cloud/status")).toBe(false);
     expect(isPublicReadPath("/api/admin/workspaces/toonstudio")).toBe(false);
     expect(isPublicReadPath("/api/membership/operations/status")).toBe(false);
@@ -3070,6 +3075,7 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       ["/api/studio-ai/status", "s-maxage=30", "stale-while-revalidate=120"],
       ["/api/studio-music/status", "s-maxage=30", "stale-while-revalidate=120"],
       ["/api/research/status", "s-maxage=30", "stale-while-revalidate=120"],
+      ["/api/studio-ecosystem/rbac/roles", "s-maxage=1800", "stale-while-revalidate=3600"],
     ] as const;
 
     for (const [path, expectedSMaxAge, expectedSwr] of publicEndpoints) {
@@ -3094,11 +3100,33 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       expect(attemptedOrigins.length, path).toBe(afterMissAttempts);
     }
 
+    // /api/community/boards는 social 오리진에서 서빙하되 익명 GET/HEAD는 엣지 공개 읽기 실드로 캐시한다.
+    const communityMiss = await gateway(new Request("https://www.toonstudio.cloud/api/community/boards"), env);
+    expect(communityMiss.status).toBe(200);
+    expect(communityMiss.headers.get("x-toonstudio-api-lane")).toBe("edge-public-read");
+    expect(communityMiss.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(communityMiss.headers.get("cache-control")).toContain("s-maxage=600");
+    expect(communityMiss.headers.get("cache-control")).toContain("stale-while-revalidate=1800");
+    const privateBeforeCommunityHit = privateOrigins.length;
+    const communityHit = await gateway(new Request("https://www.toonstudio.cloud/api/community/boards"), env);
+    expect(communityHit.status).toBe(200);
+    expect(communityHit.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(privateOrigins.length).toBe(privateBeforeCommunityHit);
+
     failFirstReplicaAttempt = false;
 
     // Authenticated requests on public-read paths and private sibling routes NEVER hit read replicas or cache
     const privateCases: Array<[string, RequestInit, string, string]> = [
       ["/api/fortune/capabilities", { headers: { cookie: "session=member-1" } }, "https://playground.example.test", "playground"],
+      ["/api/community/boards", { headers: { authorization: "Bearer secret" } }, "https://core.example.test", "social"],
+      ["/api/community/boards", { headers: { cookie: "session=member-1" } }, "https://core.example.test", "social"],
+      ["/api/community/boards", { headers: { "x-session-token": "tok-1" } }, "https://core.example.test", "social"],
+      ["/api/community/posts", {}, "https://core.example.test", "social"],
+      ["/api/studio-ecosystem/rbac/roles", { headers: { authorization: "Bearer secret" } }, "https://core.example.test", "core"],
+      ["/api/studio-ecosystem/rbac/roles", { headers: { cookie: "session=member-1" } }, "https://core.example.test", "core"],
+      ["/api/studio-ecosystem/rbac/roles", { headers: { "x-session-token": "tok-1" } }, "https://core.example.test", "core"],
+      ["/api/studio-ecosystem/rbac/assign", { method: "POST", body: "{}" }, "https://core.example.test", "core"],
+      ["/api/studio-ecosystem/events/stream", {}, "https://core.example.test", "core"],
       ["/api/collaborations/career/gallery", {}, "https://core.example.test", "core"],
       ["/api/collaborations/career/gallery", { headers: { cookie: "session=member-1" } }, "https://core.example.test", "core"],
       ["/api/studio-ai/status", { headers: { authorization: "Bearer token" } }, "https://core.example.test", "core"],
@@ -3131,5 +3159,62 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       }
     }
     expect(attemptedOrigins.length).toBe(replicaCallsBeforePrivate);
+  });
+
+  it("strips proxy-cookie, x-api-key, x-id-token, cf-access-jwt-assertion, x-auth-*, and forwarded auth headers symmetrically on public-read and public OG requests (L-8)", async () => {
+    const sensitiveHeaders: Record<string, string> = {
+      authorization: "Bearer top-secret",
+      "proxy-authorization": "Basic c2VjcmV0",
+      cookie: "session=secret",
+      "proxy-cookie": "proxy-session=secret",
+      "x-api-key": "sk-secret-key",
+      "x-id-token": "id-token-jwt",
+      "cf-access-jwt-assertion": "cf-access-jwt",
+      "x-auth-token": "auth-tok",
+      "x-auth-signature": "sig-123",
+      "x-session-token": "sess-123",
+      "x-user-id": "user-1",
+      "x-admin-role": "superadmin",
+      "x-csrf-token": "csrf-1",
+      "x-forwarded-user": "alice",
+      "x-authorization-bearer": "nested-bearer",
+      accept: "application/json",
+    };
+
+    const publicReadReq = createUpstreamApiRequest(
+      new Request("https://www.toonstudio.cloud/api/titles?genre=action", {
+        headers: sensitiveHeaders,
+      }),
+      new URL("https://read-1.example.test"),
+      "public-read",
+      0,
+    );
+    for (const key of Object.keys(sensitiveHeaders)) {
+      if (key === "accept") continue;
+      expect(publicReadReq.headers.get(key), key).toBeNull();
+    }
+    expect(publicReadReq.headers.get("accept")).toBe("application/json");
+
+    const captured: Request[] = [];
+    const upstream = vi.fn<typeof fetch>(async (req) => {
+      captured.push(req as Request);
+      return new Response("og-html", { status: 200 });
+    });
+    const gateway = createCloudflareStaticGateway({ fetch: upstream });
+    const ogRes = await gateway(
+      new Request("https://www.toonstudio.cloud/ranking", {
+        headers: {
+          ...sensitiveHeaders,
+          "user-agent": "Googlebot/2.1",
+        },
+      }),
+      environment(),
+    );
+    expect(ogRes.status).toBe(200);
+    expect(captured).toHaveLength(1);
+    for (const key of Object.keys(sensitiveHeaders)) {
+      if (key === "accept") continue;
+      expect(captured[0]!.headers.get(key), `og:${key}`).toBeNull();
+    }
   });
 });

@@ -104,13 +104,17 @@ describe("MarketComparePage ?diff & ?row deep-link sync + CSV export", () => {
 
     const rowSearch = screen.getByTestId("market-compare-row-search");
     expect(rowSearch.className).toContain("min-h-11");
-    fireEvent.change(rowSearch, { target: { value: "라이선스" } });
+    fireEvent.change(rowSearch, { target: { value: "내 작업" } });
+    expect((rowSearch as HTMLInputElement).value).toBe("내 작업");
+    fireEvent.change(rowSearch, { target: { value: "라이선스 " } });
+    expect((rowSearch as HTMLInputElement).value).toBe("라이선스 ");
     expect(screen.getByTestId("compare-loc").textContent).toContain("diff=1");
 
     openMore();
     fireEvent.click(screen.getByRole("menuitem", { name: "주소 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(String(writeText.mock.calls[0]?.[0])).toContain("/market/compare");
+    expect(String(writeText.mock.calls[0]?.[0])).toContain("ids=");
     await waitFor(() => expect(useToastStore.getState().toasts.at(-1)).toMatchObject({ message: "주소를 복사했어요", tone: "success" }));
 
     // 막힌 환경에서는 조용히 넘어가지 않고 실패를 알린다.

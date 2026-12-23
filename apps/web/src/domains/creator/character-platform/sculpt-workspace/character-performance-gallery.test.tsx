@@ -6,7 +6,7 @@ import { CharacterHairPreviewView } from "./character-hair-thumbnail-source";
 import { CHARACTER_HAIR_SHEETS, characterHairView } from "./character-hair-sheets";
 import { CharacterSlotCard } from "./CharacterSlotCard";
 import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
-import { CHARACTER_PERFORMANCE_SHEETS } from "./character-performance-sheets";
+import { CHARACTER_PERFORMANCE_SHEETS, PERFORMANCE_SHEETS_REVISION } from "./character-performance-sheets";
 import { listCharacterSlotEntries } from "./character-sculpt-catalog";
 
 import type { CharacterHandSide, CharacterSlotEntry } from "./character-sculpt-contract";
@@ -125,7 +125,7 @@ describe("작업실 기본 모델의 포즈·표정·손 미리보기", () => {
   it("모든 포즈를 한 번에 읽고 재정렬해도 양 끝 카드가 정확하다", () => {
     const { container, rerender } = render(cards("sample-vrm", poses));
     expect(requested).toHaveLength(1);
-    expect(requested[0].src).toMatch(/sample-vrm-pose\.webp$/u);
+    expect(requested[0].src).toContain("sample-vrm-pose.webp");
     expect(container.querySelector(tile)).toBeNull();
     act(() => requested[0].onload?.());
     expect(container.querySelectorAll(tile)).toHaveLength(72);
@@ -195,7 +195,9 @@ describe("모델별 헤어 비교 사진", () => {
   it("선택한 원본에 전신 사진을 씌우지 않고 같은 각도는 모든 카드가 한 장을 공유한다", () => {
     capture.url = "blob:full-body";
     const { container, rerender } = render(cards("fumi", entries, true));
-    expect(requested.map(image => image.src)).toEqual(["/assets/3d/characters/thumbnails/performance/fumi-hair-front.webp"]);
+    expect(requested.map(image => image.src)).toEqual([
+      `/assets/3d/characters/thumbnails/performance/fumi-hair-front.webp?v=${PERFORMANCE_SHEETS_REVISION}`,
+    ]);
     settle(requested[0]);
     const images = container.querySelectorAll<HTMLElement>(tile);
     expect(images).toHaveLength(entries.length);
@@ -217,7 +219,7 @@ describe("모델별 헤어 비교 사진", () => {
     </CharacterHairPreviewView.Provider>;
     const { container, rerender } = render(preview("hairProfile"));
     rerender(preview("hairBack"));
-    expect(requested.map(image => image.src.split("/").at(-1))).toEqual(["vita-hair-profile.webp", "vita-hair-back.webp"]);
+    expect(requested.map(image => image.src.match(/[^/]+\.webp/u)?.[0])).toEqual(["vita-hair-profile.webp", "vita-hair-back.webp"]);
     settle(requested[0]);
     expect(container.querySelector(tile)).toBeNull();
     settle(requested[1]);

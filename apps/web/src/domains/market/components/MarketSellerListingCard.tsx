@@ -1,3 +1,4 @@
+import { LogIn } from "lucide-react";
 import { useState } from "react";
 
 import { MARKET_FAMILY_ART } from "../models/market-family-art";
@@ -9,8 +10,10 @@ import {
 } from "../models/market-sales-ledger";
 import type { SellerListing } from "../models/market-seller-listings";
 
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import Link from "@/shared/navigation/router-link";
 
 type Translate = (ko: string, en: string) => string;
 
@@ -113,17 +116,41 @@ export function MarketSellerListingCard({
         </p>
         <div className="mt-3">
           {viewerId === null ? (
-            <p className="text-xs text-fg-3">
-              {bt("로그인하면 포인트로 구매할 수 있어요.", "Log in to buy with points.")}
-            </p>
+            <div className="space-y-2">
+              <p className="text-xs text-fg-3 [word-break:keep-all]">
+                {bt("로그인하면 포인트로 구매할 수 있어요.", "Log in to buy with points.")}
+              </p>
+              <button
+                type="button"
+                onClick={() =>
+                  requestAuthModalOpen({
+                    reason: "protected-action",
+                    source: "market-seller-listing",
+                    mode: "login",
+                  })
+                }
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+              >
+                <LogIn className="size-4" aria-hidden="true" />
+                {bt("로그인하고 구매하기", "Sign in to buy")}
+              </button>
+            </div>
           ) : isMine ? (
             <p className="text-sm font-semibold text-fg-2">
               {bt("내가 등록한 리스팅이에요.", "This is your listing.")}
             </p>
           ) : owned ? (
-            <p className="text-sm font-semibold text-fg">
-              {bt("소유 중", "Owned")}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-fg">
+                {bt("소유 중", "Owned")}
+              </p>
+              <Link
+                href="/studio"
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+              >
+                {bt("스튜디오 열기", "Open Studio")}
+              </Link>
+            </div>
           ) : (
             <button
               type="button"

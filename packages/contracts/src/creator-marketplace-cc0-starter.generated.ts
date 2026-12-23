@@ -4,2008 +4,6 @@ import type { CreatorMarketplaceResourceRecord } from "./creator-marketplace-res
 export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplaceResourceRecord[] = [
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-hansaplatz",
-    "name": "유럽풍 건물과 도시 광장 · Hansaplatz",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/hansaplatz",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/hansaplatz",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-hansaplatz",
-        "kind": "asset",
-        "name": "유럽풍 건물과 도시 광장 · Hansaplatz",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-hansaplatz",
-          "byteSize": 0,
-          "sha256": "8f52feaa944c88ff82aa37aadc817eaa7ea67d2ebea47605f583f826a36159b0"
-        }
-      }
-    ],
-    "id": "ff045a85-116e-5076-a6ec-c1a98fceac56",
-    "manifestHash": "77708b8ea4fe23429ba23277ce0dd743cca0bc1308bf5fed0d9a36bccf282b79",
-    "manifestByteSize": 1487,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-coffeecart-01-cutout",
-    "name": "카페 커피 카트 이동식 매대 · Coffee Cart 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/CoffeeCart_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/CoffeeCart_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-coffeecart-01-cutout",
-        "kind": "asset",
-        "name": "카페 커피 카트 이동식 매대 · Coffee Cart 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-coffeecart-01-cutout",
-          "byteSize": 0,
-          "sha256": "915f83d6186696df2074e84b8cc472b6ea73c25bbdf3d2cbcdd05ac504f36395"
-        }
-      }
-    ],
-    "id": "125734e1-b9ba-5731-904c-356a7d9cc4c3",
-    "manifestHash": "e06582d0abda1d7c88b037fb395ba5bc46bbdc963997d1bc599fdccbaa068a95",
-    "manifestByteSize": 1516,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-coffeecart-01",
-    "name": "카페 커피 카트 이동식 매대 · Coffee Cart 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/CoffeeCart_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/CoffeeCart_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-coffeecart-01",
-        "kind": "3d-asset",
-        "name": "카페 커피 카트 이동식 매대 · Coffee Cart 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-coffeecart-01",
-          "byteSize": 0,
-          "sha256": "4f6adf78d7120be4967002a5425352624f766302c6e247adf5cd0a10635bfed9"
-        }
-      }
-    ],
-    "id": "f48be6ef-9542-513c-b59e-7b319aecac5a",
-    "manifestHash": "f8fb3dc7218a67ad0540a47194d6946712385ac32783afe0467ee7b169d823cb",
-    "manifestByteSize": 1524,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-asphalt-pit-lane",
-    "name": "아스팔트 도로 · Asphalt Pit Lane",
-    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "재질"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/asphalt_pit_lane",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/asphalt_pit_lane",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-asphalt-pit-lane",
-        "kind": "asset",
-        "name": "아스팔트 도로 · Asphalt Pit Lane",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-asphalt-pit-lane",
-          "byteSize": 0,
-          "sha256": "37a3dfc406270296c6dfd4c6c528c94f50fd87919e627ec43143e21b1285d65e"
-        }
-      }
-    ],
-    "id": "11989f1c-8836-5fd4-b4c4-df385c5ae9c5",
-    "manifestHash": "de99797b44e05760730f819dbfb35e9e289e66847f08ca3d085183e1f06750ba",
-    "manifestByteSize": 1455,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-fire-01",
-    "name": "fire 01",
-    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Kenney",
-      "QA-20260913",
-      "2D",
-      "연출 효과"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Kenney",
-      "sourceUrl": "https://kenney.nl/assets/particle-pack",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "kenney-particles-fire-01",
-        "kind": "asset",
-        "name": "fire 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-fire-01",
-          "byteSize": 0,
-          "sha256": "bbe65f43bec9e4f6128f297648fcfbfed2753a786f3ed61128b410ded6d60e43"
-        }
-      }
-    ],
-    "id": "dd3f86c7-958d-5928-88e7-44f99090af4e",
-    "manifestHash": "ccb715efdcae705c1d2f16bfd55984caa72fe23b4a821af295cb351f5b48e7b9",
-    "manifestByteSize": 1395,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-urban-street-01",
-    "name": "주택가 골목 거리 · Urban Street 01",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/urban_street_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/urban_street_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-urban-street-01",
-        "kind": "asset",
-        "name": "주택가 골목 거리 · Urban Street 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-urban-street-01",
-          "byteSize": 0,
-          "sha256": "cc19411f4f7b7aec711403fbc06582c4c79c8afddf61c300a607506784790090"
-        }
-      }
-    ],
-    "id": "7c981a53-8ace-52ae-93be-3f6e913d7a0e",
-    "manifestHash": "8901f2f45013e5547eba368bc98c99809cabb0e24803a5e3d98ba4f3f0ee6163",
-    "manifestByteSize": 1502,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-cashregister-01-cutout",
-    "name": "상점 계산대 금전 등록기 · Cash Register 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/CashRegister_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/CashRegister_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-cashregister-01-cutout",
-        "kind": "asset",
-        "name": "상점 계산대 금전 등록기 · Cash Register 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-cashregister-01-cutout",
-          "byteSize": 0,
-          "sha256": "74f344ec0e5463fec7e1d577454cda15e83c2fb9418b7d8dd5314d742c2314e7"
-        }
-      }
-    ],
-    "id": "890afd6d-3052-54f1-8765-41a330060d1f",
-    "manifestHash": "8607d9227e86224863a8408e10bf0a6cdd5a490bcb994820e7487d955e795dbb",
-    "manifestByteSize": 1522,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-cashregister-01",
-    "name": "상점 계산대 금전 등록기 · Cash Register 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/CashRegister_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/CashRegister_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-cashregister-01",
-        "kind": "3d-asset",
-        "name": "상점 계산대 금전 등록기 · Cash Register 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-cashregister-01",
-          "byteSize": 0,
-          "sha256": "73c236b00aa8354516c57be86e526fa519a274ca5d7b77e7391e9df9d3cba4d3"
-        }
-      }
-    ],
-    "id": "28c248a5-65f5-5d64-af58-4c9ff7de54ef",
-    "manifestHash": "9047083c879ab2ee4b8819b4ec5f049fd8dc9252904899b612d7de00f90bc6b5",
-    "manifestByteSize": 1530,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-cobblestone-floor-04",
-    "name": "돌 포장 거리 · Cobblestone Floor 04",
-    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "재질"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/cobblestone_floor_04",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/cobblestone_floor_04",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-cobblestone-floor-04",
-        "kind": "asset",
-        "name": "돌 포장 거리 · Cobblestone Floor 04",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-cobblestone-floor-04",
-          "byteSize": 0,
-          "sha256": "43991062518fc88bd9692a80eb039bced70d5f1a9951f0daa7418a8828a13e5b"
-        }
-      }
-    ],
-    "id": "c97cf664-0763-57bd-a978-19f84a9c2cc7",
-    "manifestHash": "1a79af92919a9f80786400826dd15d1370e819ee72aec76e92decc48020822b8",
-    "manifestByteSize": 1479,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-flame-03",
-    "name": "flame 03",
-    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Kenney",
-      "QA-20260913",
-      "2D",
-      "연출 효과"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Kenney",
-      "sourceUrl": "https://kenney.nl/assets/particle-pack",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "kenney-particles-flame-03",
-        "kind": "asset",
-        "name": "flame 03",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-flame-03",
-          "byteSize": 0,
-          "sha256": "76712089894ad067a354ee4b2faf03b092963f0d79d4e759cbd39ee51baa3456"
-        }
-      }
-    ],
-    "id": "3619af14-c255-562e-9b55-3b0fe17af794",
-    "manifestHash": "a4d0d23777cf9a95ff3203e8059a8e4a9678de861e5641eefcc2e51241bb2341",
-    "manifestByteSize": 1400,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-urban-street-03",
-    "name": "도심 건물 사이 골목 · Urban Street 03",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/urban_street_03",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/urban_street_03",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-urban-street-03",
-        "kind": "asset",
-        "name": "도심 건물 사이 골목 · Urban Street 03",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-urban-street-03",
-          "byteSize": 0,
-          "sha256": "db74441c5258f822f2279b556ccc74942f659279e8cd7e837d9c03ea48699a93"
-        }
-      }
-    ],
-    "id": "0ced136b-5307-569e-a68e-209070cc1480",
-    "manifestHash": "6be0f1ed260d1c508bcf3479e983ebb19e27b98426daba217ede929341fc482b",
-    "manifestByteSize": 1510,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-schooldesk-01-cutout",
-    "name": "교실 학생 책상 · School Desk 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/SchoolDesk_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/SchoolDesk_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-schooldesk-01-cutout",
-        "kind": "asset",
-        "name": "교실 학생 책상 · School Desk 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-schooldesk-01-cutout",
-          "byteSize": 0,
-          "sha256": "a87c2e7fc750d75a20a48512686d8d808c5507ebe26d6342910d15afa913e577"
-        }
-      }
-    ],
-    "id": "68506904-e94f-5605-8add-af5b9559e660",
-    "manifestHash": "b8fe5f3d6981a664f50986e0f04bc3e2ce0f7f1f82023782dee150751a8a7497",
-    "manifestByteSize": 1482,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-schooldesk-01",
-    "name": "교실 학생 책상 · School Desk 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/SchoolDesk_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/SchoolDesk_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-schooldesk-01",
-        "kind": "3d-asset",
-        "name": "교실 학생 책상 · School Desk 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-schooldesk-01",
-          "byteSize": 0,
-          "sha256": "afee34223d99188ef79aa57b58eb34a3a4cee0cf35807d1f448081c8584d76c9"
-        }
-      }
-    ],
-    "id": "d12e8675-6813-5a9f-bb75-badb9606007a",
-    "manifestHash": "bede602c14b3f16684019b56cd3b564b27047596122b3d113d4573e60e71a408",
-    "manifestByteSize": 1490,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-brick-wall-001",
-    "name": "벽돌 · 벽돌 벽 · Brick Wall 001",
-    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "재질"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/brick_wall_001",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/brick_wall_001",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-brick-wall-001",
-        "kind": "asset",
-        "name": "벽돌 · 벽돌 벽 · Brick Wall 001",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-brick-wall-001",
-          "byteSize": 0,
-          "sha256": "747257dc3eba5077c0faeaaff585ae6bd84ab8f15f460cd75789b6b6893eb010"
-        }
-      }
-    ],
-    "id": "f55d3abd-bfaf-56fa-a1ea-121c9478be5f",
-    "manifestHash": "5d36d2df8310975057809ea8a4ec3076ac9d5854dfee3ce43f1a88c5b5ab4c24",
-    "manifestByteSize": 1443,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-magic-01",
-    "name": "magic 01",
-    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Kenney",
-      "QA-20260913",
-      "2D",
-      "연출 효과"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Kenney",
-      "sourceUrl": "https://kenney.nl/assets/particle-pack",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "kenney-particles-magic-01",
-        "kind": "asset",
-        "name": "magic 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-magic-01",
-          "byteSize": 0,
-          "sha256": "0281c2e629817197ec078b7d0b1506921ab84bddcbce6c180deedc8eb0871113"
-        }
-      }
-    ],
-    "id": "761c852f-9c9d-5463-bd33-04fad89471e8",
-    "manifestHash": "51fe37ffcd93062deb9a556b88183d092fe86a69885fd8e681fd90e56640a3e0",
-    "manifestByteSize": 1400,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-modern-buildings-night",
-    "name": "야간 유리 건물 아트리움 입구 · Modern Buildings Night",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/modern_buildings_night",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/modern_buildings_night",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-modern-buildings-night",
-        "kind": "asset",
-        "name": "야간 유리 건물 아트리움 입구 · Modern Buildings Night",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-modern-buildings-night",
-          "byteSize": 0,
-          "sha256": "74cfed215c54f519ac4c4bd0923c77d9b14af05870f3793d1edf966f1bf70f18"
-        }
-      }
-    ],
-    "id": "acdeff49-e9b5-526c-89b7-1765cef9b121",
-    "manifestHash": "81c3b34f24dae1b4ec5dfeab9c75893b83ad41f665dca6b939061fddc26235ba",
-    "manifestByteSize": 1585,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-schoolchair-01-cutout",
-    "name": "교실 학생 의자 · School Chair 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/SchoolChair_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/SchoolChair_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-schoolchair-01-cutout",
-        "kind": "asset",
-        "name": "교실 학생 의자 · School Chair 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-schoolchair-01-cutout",
-          "byteSize": 0,
-          "sha256": "83e02b5db75fac85eae9288e9af2d79eea13cebaf746430ec13090348e063866"
-        }
-      }
-    ],
-    "id": "4c7395a8-192f-5667-aa69-af16ab6ba3e6",
-    "manifestHash": "558aa3a7a00f2ebc1599b15ee87071394c2ff16d8078a8fd0aa4abf9f8a275e7",
-    "manifestByteSize": 1489,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-schoolchair-01",
-    "name": "교실 학생 의자 · School Chair 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/SchoolChair_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/SchoolChair_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-schoolchair-01",
-        "kind": "3d-asset",
-        "name": "교실 학생 의자 · School Chair 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-schoolchair-01",
-          "byteSize": 0,
-          "sha256": "d035f1069b2ff031910a0056c983083ed4750a6cdb2e47ebe60e34abac4ce676"
-        }
-      }
-    ],
-    "id": "c969bc62-6d7e-5b8b-94ad-f165b5147f24",
-    "manifestHash": "c467fce8b6c08774d7debca18e2e1638cf1a8c57973cd595263b625f665aef61",
-    "manifestByteSize": 1497,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-white-rough-plaster",
-    "name": "회벽 · 실내 회벽 · White Rough Plaster",
-    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "재질"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/white_rough_plaster",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/white_rough_plaster",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-white-rough-plaster",
-        "kind": "asset",
-        "name": "회벽 · 실내 회벽 · White Rough Plaster",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-white-rough-plaster",
-          "byteSize": 0,
-          "sha256": "bfb34fb20a2810c02858afae15cff998dc4559feaf92629bad4fedda54f9f357"
-        }
-      }
-    ],
-    "id": "d97ef26a-6372-5933-b454-04df72481109",
-    "manifestHash": "a88fd9174a905298177fedcb3a781863b01bc47b33238518b486577a05331fc4",
-    "manifestByteSize": 1484,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-magic-04",
-    "name": "magic 04",
-    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Kenney",
-      "QA-20260913",
-      "2D",
-      "연출 효과"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Kenney",
-      "sourceUrl": "https://kenney.nl/assets/particle-pack",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "kenney-particles-magic-04",
-        "kind": "asset",
-        "name": "magic 04",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-magic-04",
-          "byteSize": 0,
-          "sha256": "99c7811768d73ee4c14aa927d5d1b28e22241f4e2d9a78deec956679e3b1c415"
-        }
-      }
-    ],
-    "id": "f6087b89-0709-5e68-b68d-59f016d755ea",
-    "manifestHash": "22f53e71bcb9f55264efd5d63b5d58f62dd599cb7fd1d4fdf6b3f9d463da7bc0",
-    "manifestByteSize": 1400,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-venetian-crossroads",
-    "name": "수로 도시 골목 교차로 · Venetian Crossroads",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/venetian_crossroads",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/venetian_crossroads",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-venetian-crossroads",
-        "kind": "asset",
-        "name": "수로 도시 골목 교차로 · Venetian Crossroads",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-venetian-crossroads",
-          "byteSize": 0,
-          "sha256": "ce3a7c06b031fbac22f5613bf822ec486e46100c175563feb350d28ff8fb3576"
-        }
-      }
-    ],
-    "id": "545c9fd2-f834-5270-961d-b9bc3aff86dc",
-    "manifestHash": "12986783966cc82c7345c6b13449cd86c00a680cda4e2449441e9a48d148ae0e",
-    "manifestByteSize": 1544,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-barbershopchair-01-cutout",
-    "name": "이발소 바버샵 의자 · Barber Shop Chair 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/BarberShopChair_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/BarberShopChair_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-barbershopchair-01-cutout",
-        "kind": "asset",
-        "name": "이발소 바버샵 의자 · Barber Shop Chair 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-barbershopchair-01-cutout",
-          "byteSize": 0,
-          "sha256": "6b794777f45a16e527f6cdc1a111941eb3b7cc3c8187abb26d50cab1e9ceccf8"
-        }
-      }
-    ],
-    "id": "472460f5-992d-5a89-92c0-827eaaa81174",
-    "manifestHash": "d824b33f67f135bbe09bb943ade83705e3191aaea0eaffcf13a026c35b657e5f",
-    "manifestByteSize": 1531,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-barbershopchair-01",
-    "name": "이발소 바버샵 의자 · Barber Shop Chair 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/BarberShopChair_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/BarberShopChair_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-barbershopchair-01",
-        "kind": "3d-asset",
-        "name": "이발소 바버샵 의자 · Barber Shop Chair 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-barbershopchair-01",
-          "byteSize": 0,
-          "sha256": "cc19392a9e9a2f567306099f2fa993ee39453d71f6468abba4c2f6ca368c2df3"
-        }
-      }
-    ],
-    "id": "77587526-8b97-5e64-bd3f-e307c682ae36",
-    "manifestHash": "9015ebdf647c342f924ace60dde5fa853789564f42a44f02172eb74a7eda3fee",
-    "manifestByteSize": 1539,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-stone-tiles-02",
-    "name": "바닥 타일 · Stone Tiles 02",
-    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "재질"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/stone_tiles_02",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/stone_tiles_02",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-stone-tiles-02",
-        "kind": "asset",
-        "name": "바닥 타일 · Stone Tiles 02",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-stone-tiles-02",
-          "byteSize": 0,
-          "sha256": "f8b725ec1e1cb6d85104fd5a4f1d80cfd2ebc756f4e45f57ccbe30f986896a03"
-        }
-      }
-    ],
-    "id": "d9a89b4b-c07d-512a-be93-90c5eabb9985",
-    "manifestHash": "5df14a17d5a025fb852099c5be4f11db10a0366873bb78945d87ba7caf72c2a5",
-    "manifestByteSize": 1429,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-smoke-03",
-    "name": "smoke 03",
-    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Kenney",
-      "QA-20260913",
-      "2D",
-      "연출 효과"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Kenney",
-      "sourceUrl": "https://kenney.nl/assets/particle-pack",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "kenney-particles-smoke-03",
-        "kind": "asset",
-        "name": "smoke 03",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-03",
-          "byteSize": 0,
-          "sha256": "7a2a71a3158440a99ee33af711ac35b71b96dc8231b1e60f1dd36a02e254ea01"
-        }
-      }
-    ],
-    "id": "0a461269-caf2-5f85-b11e-3e1df80bccca",
-    "manifestHash": "fc9ca842df64201631500ed9de6b169997442cb2390006f06f9666128456e5a4",
-    "manifestByteSize": 1400,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-courtyard-night",
-    "name": "야간 주택 차고문과 중정 · Courtyard Night",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/courtyard_night",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/courtyard_night",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-courtyard-night",
-        "kind": "asset",
-        "name": "야간 주택 차고문과 중정 · Courtyard Night",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-courtyard-night",
-          "byteSize": 0,
-          "sha256": "e30b61227f24880fc3828040efb2053409f99984b405e1fbd86081304f986b22"
-        }
-      }
-    ],
-    "id": "4c9fe8eb-4674-5a24-8242-5f161f64f8e5",
-    "manifestHash": "da7de17eed7edfa3ee33ee29acafb680a6d79d2f4d3bd5fb87d8edb7e6ee50cd",
-    "manifestByteSize": 1522,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-television-01-cutout",
-    "name": "클래식 브라운관 텔레비전 TV · Television 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Television_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Television_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-television-01-cutout",
-        "kind": "asset",
-        "name": "클래식 브라운관 텔레비전 TV · Television 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-television-01-cutout",
-          "byteSize": 0,
-          "sha256": "f353df0b0abeed74ada878313ab8d14006478a7be9baf075a4f3c816912a943a"
-        }
-      }
-    ],
-    "id": "cc2561f3-6622-5c64-9d21-5342386a7874",
-    "manifestHash": "5bee3dabe683a3776c15405439b665d7df4cae800f789e4bca02d24bdfbbc813",
-    "manifestByteSize": 1516,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-television-01",
-    "name": "클래식 브라운관 텔레비전 TV · Television 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Television_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Television_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-television-01",
-        "kind": "3d-asset",
-        "name": "클래식 브라운관 텔레비전 TV · Television 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-television-01",
-          "byteSize": 0,
-          "sha256": "38120704b05bf7f26cc6efb079e6b62ac664029ed477ffd1c4bde504304c316c"
-        }
-      }
-    ],
-    "id": "21f6c730-e158-5ef3-8484-2747e98178c5",
-    "manifestHash": "c349d64aa40381e2f9c3f2621428f2ffb4bf6bb233297894522bc005ac7a9c3c",
-    "manifestByteSize": 1524,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-rough-wood",
-    "name": "나무 목재 · 원목 · Rough Wood",
-    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "재질"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/rough_wood",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/rough_wood",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-rough-wood",
-        "kind": "asset",
-        "name": "나무 목재 · 원목 · Rough Wood",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-rough-wood",
-          "byteSize": 0,
-          "sha256": "a4e98d612278490e3cfba7411e2220c265c65b2c21678e9a3c8ccb155caad184"
-        }
-      }
-    ],
-    "id": "f74f5dbf-7737-5547-8e20-66337258fb09",
-    "manifestHash": "255e0d1878c64f6e26ebcf80187142d93cb34467f0f45ac686104e3fbd7e3219",
-    "manifestByteSize": 1421,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-smoke-08",
-    "name": "smoke 08",
-    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Kenney",
-      "QA-20260913",
-      "2D",
-      "연출 효과"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Kenney",
-      "sourceUrl": "https://kenney.nl/assets/particle-pack",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "kenney-particles-smoke-08",
-        "kind": "asset",
-        "name": "smoke 08",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-08",
-          "byteSize": 0,
-          "sha256": "f6ab680374ff8fe3318db0985ac3b4f0bf456a201adabf55704ceb0eeb63d380"
-        }
-      }
-    ],
-    "id": "4031fbb6-7da1-51c9-a37f-87f898f0c9b1",
-    "manifestHash": "dc61f00282fa61f0a982888d1f0f9aa7c89a6a33f994cf8f739179f4f540ba36",
-    "manifestByteSize": 1400,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-decor-shop",
-    "name": "소품과 가구 인테리어 매장 · Decor Shop",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/decor_shop",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/decor_shop",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-decor-shop",
-        "kind": "asset",
-        "name": "소품과 가구 인테리어 매장 · Decor Shop",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-decor-shop",
-          "byteSize": 0,
-          "sha256": "9bb9bc7986f5ee15d702c304dfe2a4c10d2ddc0ddef000657719b2105717613b"
-        }
-      }
-    ],
-    "id": "d6c9e91f-8197-5cfb-bd1f-bc4c002646de",
-    "manifestHash": "f147dc14564b785e075dfbc76298b650bea521880049ed1c6d89a9b5bb9df908",
-    "manifestByteSize": 1493,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-lantern-01-cutout",
-    "name": "캠핑 랜턴 휴대용 조명 · Lantern 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Lantern_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Lantern_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-lantern-01-cutout",
-        "kind": "asset",
-        "name": "캠핑 랜턴 휴대용 조명 · Lantern 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-lantern-01-cutout",
-          "byteSize": 0,
-          "sha256": "ce3ecc01388348e68ab541d9388f179aec248115ac8ccd58297dd87feb97983a"
-        }
-      }
-    ],
-    "id": "dc2f966f-b387-54b2-8265-febb1498e751",
-    "manifestHash": "72038bca475a4623d624ec88800fd9735eac9304f3b97a077b7b5f9de1bd7712",
-    "manifestByteSize": 1479,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-lantern-01",
-    "name": "캠핑 랜턴 휴대용 조명 · Lantern 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Lantern_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Lantern_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-lantern-01",
-        "kind": "3d-asset",
-        "name": "캠핑 랜턴 휴대용 조명 · Lantern 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-lantern-01",
-          "byteSize": 0,
-          "sha256": "85e5d47b306079f0b028fef13e92b1ae8bbc96a9eb0320107d85dc427914fca1"
-        }
-      }
-    ],
-    "id": "f9cfc00e-9044-5e94-94c6-64dc385fd09a",
-    "manifestHash": "f0a6d1de2f06645615360d3cba5643b8d1231b5006c2a270e6d496b2d4498837",
-    "manifestByteSize": 1487,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-blue-metal-plate",
-    "name": "금속 · 금속 · Blue Metal Plate",
-    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "재질"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/blue_metal_plate",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/blue_metal_plate",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-blue-metal-plate",
-        "kind": "asset",
-        "name": "금속 · 금속 · Blue Metal Plate",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-blue-metal-plate",
-          "byteSize": 0,
-          "sha256": "da294084beca29c59ed9e4aa667a64233702465fcdf95c80c1a4b2508f716bb1"
-        }
-      }
-    ],
-    "id": "e4dd41db-8af1-564c-a156-806e9c195b8c",
-    "manifestHash": "28d2af11b5737df24e17b817cdffc689e40aad7469bb9812cef97aa85fbae072",
-    "manifestByteSize": 1449,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-spark-02",
-    "name": "spark 02",
-    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Kenney",
-      "QA-20260913",
-      "2D",
-      "연출 효과"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Kenney",
-      "sourceUrl": "https://kenney.nl/assets/particle-pack",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "kenney-particles-spark-02",
-        "kind": "asset",
-        "name": "spark 02",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-02",
-          "byteSize": 0,
-          "sha256": "64efc84d5b387cb71ea78dcdd094b348541c04d54d04446355f97b8d050c7f3a"
-        }
-      }
-    ],
-    "id": "b90563db-9536-5c27-8f13-dc81863a752f",
-    "manifestHash": "25cd5c8ad31a9cbf6fc9c368ee1c90ff7479bb96623ef801e8a78204579e323a",
-    "manifestByteSize": 1400,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
     "packageId": "cc0/20260913/polyhaven-background-machine-shop-02",
     "name": "기계 정비 작업장 · Machine Shop 02",
     "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
@@ -2063,8 +61,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-ukulele-01-cutout",
-    "name": "우쿨렐레 악기 · Ukulele 01 · 2D 소품",
+    "packageId": "cc0/20260913/polyhaven-wooden-crate-02-cutout",
+    "name": "가로형 원목 보관 상자 · Wooden Crate 02 · 2D 소품",
     "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2078,13 +76,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "2D 소품"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Ukulele_01",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_crate_02",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Ukulele_01",
+      "sourceUrl": "https://polyhaven.com/a/wooden_crate_02",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2094,20 +92,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-ukulele-01-cutout",
+        "id": "polyhaven-wooden-crate-02-cutout",
         "kind": "asset",
-        "name": "우쿨렐레 악기 · Ukulele 01 · 2D 소품",
+        "name": "가로형 원목 보관 상자 · Wooden Crate 02 · 2D 소품",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-ukulele-01-cutout",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wooden-crate-02-cutout",
           "byteSize": 0,
-          "sha256": "b19c868a9ffc004dfe768cefbb29ba8bb0ae7a57656821fc37155f1f82536ba4"
+          "sha256": "2774e5cc6e48a62cf4754b5bb4145cb32fc726efb902a92218f3bb7e42300286"
         }
       }
     ],
-    "id": "f91e1e95-42d3-5778-a626-25181a57d420",
-    "manifestHash": "c9183b43d9f98a75fc8fb290623a61346ff5a3609ce20d62863e4a787f006dd0",
-    "manifestByteSize": 1457,
+    "id": "0e9148bf-7754-5623-a06a-7635617e75c1",
+    "manifestHash": "c2c85e62b1f1a25732bf98342fd44f0ae33fb672b98907152a91733776b7e1f1",
+    "manifestByteSize": 1514,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2120,8 +118,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-ukulele-01",
-    "name": "우쿨렐레 악기 · Ukulele 01",
+    "packageId": "cc0/20260913/polyhaven-large-iron-gate",
+    "name": "양쪽으로 여는 철제 대문 · Large Iron Gate",
     "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "3d-asset",
@@ -2135,13 +133,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "3D PBR"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Ukulele_01",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/large_iron_gate",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Ukulele_01",
+      "sourceUrl": "https://polyhaven.com/a/large_iron_gate",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2152,20 +150,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-ukulele-01",
+        "id": "polyhaven-large-iron-gate",
         "kind": "3d-asset",
-        "name": "우쿨렐레 악기 · Ukulele 01",
+        "name": "양쪽으로 여는 철제 대문 · Large Iron Gate",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-ukulele-01",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-large-iron-gate",
           "byteSize": 0,
-          "sha256": "4844e6726d4b5b7d28c9b1dba02b2e5290450a2775c60eddc4a73cb2c5bc0db8"
+          "sha256": "0123735fc40c1af125cc5ad25ad500ac37f01550a7fa28e24121ab5060574992"
         }
       }
     ],
-    "id": "b0a23700-32c3-5150-9505-c15c2f66c821",
-    "manifestHash": "0e497b125e4f81079246b8ebd9a161a58ec899a1638d09bcb36fc6e34790b28a",
-    "manifestByteSize": 1465,
+    "id": "1bf635f4-e01f-55fb-869e-fc3896c169f0",
+    "manifestHash": "6aa34c21067052d46e5f30aa9efd2327dcce484cce563d63c62952698f36c57c",
+    "manifestByteSize": 1528,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2178,8 +176,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-snow-02",
-    "name": "눈 · Snow 02",
+    "packageId": "cc0/20260913/polyhaven-sandstone-cracks",
+    "name": "갈라진 사암 표면 · Sandstone Cracks",
     "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2193,13 +191,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "재질"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/snow_02",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/sandstone_cracks",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/snow_02",
+      "sourceUrl": "https://polyhaven.com/a/sandstone_cracks",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2209,20 +207,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-snow-02",
+        "id": "polyhaven-sandstone-cracks",
         "kind": "asset",
-        "name": "눈 · Snow 02",
+        "name": "갈라진 사암 표면 · Sandstone Cracks",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-snow-02",
+          "runtimeRef": "studio-asset:cc0/polyhaven-sandstone-cracks",
           "byteSize": 0,
-          "sha256": "fe9f1de195616265ce9e7081f1117359ef124803c882d9b33848df643b246502"
+          "sha256": "2d7f1f5267c9ae7296c34b64b33efbdffc077357552ef0d95c14d4f29433b3ce"
         }
       }
     ],
-    "id": "4d79ed00-b998-5b6c-8711-7e26f73cb85a",
-    "manifestHash": "15227adaa68d8ff6efbb69b771502dc85747b40ba6915da4755713c266f1fd5b",
-    "manifestByteSize": 1360,
+    "id": "6b101a1f-a479-51d6-a828-fe3f2d479562",
+    "manifestHash": "e869b879d9afed069889b10412a3c2ba06d855ae959e497cb887a7312f212605",
+    "manifestByteSize": 1463,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2235,8 +233,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-star-05",
-    "name": "star 05",
+    "packageId": "cc0/20260913/kenney-particles-circle-01",
+    "name": "circle 01",
     "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2266,20 +264,306 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "kenney-particles-star-05",
+        "id": "kenney-particles-circle-01",
         "kind": "asset",
-        "name": "star 05",
+        "name": "circle 01",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-star-05",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-circle-01",
           "byteSize": 0,
-          "sha256": "8f93ddbbc3f00f5b7f845acf1478a00aa3d88ab3b732a2d5bc412abd0e9e789c"
+          "sha256": "ba88d3415a514c808f47a9cb366fc9a807cdbe3666401bcb51d6a79c12401016"
         }
       }
     ],
-    "id": "bdff6bf0-d93d-570c-885c-63ad28c41603",
-    "manifestHash": "3def14d498237556e5d4287945e6c79df0ad7323c076b53e558a45e4e9520e08",
-    "manifestByteSize": 1395,
+    "id": "40ea9027-84f6-5f3a-8934-e7f4f00fb873",
+    "manifestHash": "118dfea655ff7c7904837db66ca5962dd4960044494d7036a4dfbf7c1ea6a425",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-empty-warehouse-01",
+    "name": "넓은 빈 창고 실내 · Empty Warehouse 01",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/empty_warehouse_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/empty_warehouse_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-empty-warehouse-01",
+        "kind": "asset",
+        "name": "넓은 빈 창고 실내 · Empty Warehouse 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-empty-warehouse-01",
+          "byteSize": 0,
+          "sha256": "b4b697ab626185ca4263dd9e07e6e8b5dee0172b78d26097c8ac8c990c74bbdc"
+        }
+      }
+    ],
+    "id": "abc26cf9-43f1-5759-a4ac-eec73b44750e",
+    "manifestHash": "0ce0cbfaf27f6d88c8e0714a6af136ee18597d87c873220d8bb795f64cf3a725",
+    "manifestByteSize": 1525,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-water-manhole-cover-cutout",
+    "name": "거리 수도 맨홀 뚜껑 · Water Manhole Cover · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/water_manhole_cover",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/water_manhole_cover",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-water-manhole-cover-cutout",
+        "kind": "asset",
+        "name": "거리 수도 맨홀 뚜껑 · Water Manhole Cover · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-water-manhole-cover-cutout",
+          "byteSize": 0,
+          "sha256": "33343d3103545259b7678c0a4d3b4afc559898610fe7ebbe4e341385a036462e"
+        }
+      }
+    ],
+    "id": "b89bee11-9fcf-5155-9e87-c799575994a4",
+    "manifestHash": "c474e453f145170c5ad54703c9f8234e072ba8ab5bd47fa4295c5e32c72c9d45",
+    "manifestByteSize": 1536,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-street-lamp-02",
+    "name": "클래식 벽부등 · Street Lamp 02",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/street_lamp_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/street_lamp_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-street-lamp-02",
+        "kind": "3d-asset",
+        "name": "클래식 벽부등 · Street Lamp 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-street-lamp-02",
+          "byteSize": 0,
+          "sha256": "22972818dfea9aceeb0effbe4d7fdbba6ef3e2dc7a41bfc73d83a120b33f4bed"
+        }
+      }
+    ],
+    "id": "70a0cd7a-a7fe-51ab-b49c-4e0315a4f7ad",
+    "manifestHash": "87048300cbc9a307c06c27115f91f99e7494aacf66f1ebc7c1a65b97960e68cf",
+    "manifestByteSize": 1493,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-cracked-concrete-wall",
+    "name": "갈라진 콘크리트 벽 · Cracked Concrete Wall",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/cracked_concrete_wall",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/cracked_concrete_wall",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-cracked-concrete-wall",
+        "kind": "asset",
+        "name": "갈라진 콘크리트 벽 · Cracked Concrete Wall",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-cracked-concrete-wall",
+          "byteSize": 0,
+          "sha256": "d85307f333457d6c77b2bc7d304e7042ebc78f853fabfa4a64556e7628214ba8"
+        }
+      }
+    ],
+    "id": "55396fde-b5ef-5740-96d1-9395d299b70f",
+    "manifestHash": "8aaf2b4f0a90242dccc88c3d011b3fba5818661f58d072bb1f28bc4f8abb5b87",
+    "manifestByteSize": 1504,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-circle-02",
+    "name": "circle 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-circle-02",
+        "kind": "asset",
+        "name": "circle 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-circle-02",
+          "byteSize": 0,
+          "sha256": "5e9e2886c389b1beb1b00a542918ea11e3bd002a76deff8f377a55d847f04071"
+        }
+      }
+    ],
+    "id": "5480062d-da63-5119-b93e-8142da4fd08b",
+    "manifestHash": "3d9b1c03e4bb3c01a45d7e40f068a8ac6a94439daa0798c3faa79dedbe32803c",
+    "manifestByteSize": 1405,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2349,6 +633,1722 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-power-box-01-cutout",
+    "name": "거리 전기 배전함 · Power Box 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/power_box_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/power_box_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-power-box-01-cutout",
+        "kind": "asset",
+        "name": "거리 전기 배전함 · Power Box 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-power-box-01-cutout",
+          "byteSize": 0,
+          "sha256": "2ac7a559def82a03809a30feff556813c093d82a61f4455e8964f58934510e0b"
+        }
+      }
+    ],
+    "id": "1c4025a7-3f1b-5ad7-acb9-2991c5113c9c",
+    "manifestHash": "8f942ddefa64d0c942b082993fa230b0749bf8cf467f7e3323517a9f23f561f7",
+    "manifestByteSize": 1479,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-food-apple-01",
+    "name": "붉은 사과 · Food Apple 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/food_apple_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/food_apple_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-food-apple-01",
+        "kind": "3d-asset",
+        "name": "붉은 사과 · Food Apple 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-food-apple-01",
+          "byteSize": 0,
+          "sha256": "ff8b25bcd332c51cecbf923e722ecfaf184f2bc3e3cf2092566cde9931857a6b"
+        }
+      }
+    ],
+    "id": "d4042e73-9960-5448-ae90-7274c1a00297",
+    "manifestHash": "9a5427767c341821cfb8919c0694826f36e0e69de09a705d13f89680d95e84e6",
+    "manifestByteSize": 1474,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-marble-cliff-03",
+    "name": "갈색 대리암 절벽 암석 표면 · Marble Cliff 03",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/marble_cliff_03",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/marble_cliff_03",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-marble-cliff-03",
+        "kind": "asset",
+        "name": "갈색 대리암 절벽 암석 표면 · Marble Cliff 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-marble-cliff-03",
+          "byteSize": 0,
+          "sha256": "7515a5e9bb2e44ffc6dd9173f07553ce2f9a079b6ed27555d1646c427bb1c186"
+        }
+      }
+    ],
+    "id": "af2f3c0c-6eb8-565b-8abc-f6b7572d4693",
+    "manifestHash": "6716f72a35afa99639095336f3b95276ac1130a18ce2e3606316aea8c7d1fc42",
+    "manifestByteSize": 1484,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-circle-03",
+    "name": "circle 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-circle-03",
+        "kind": "asset",
+        "name": "circle 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-circle-03",
+          "byteSize": 0,
+          "sha256": "61a013b08695397777d6dde769348f06aa0e668d79103f1418d4ae2e8cf7f2eb"
+        }
+      }
+    ],
+    "id": "3d782fb0-e1a3-54c1-a367-80114a65cf23",
+    "manifestHash": "ab736226e8091eb68416175ccc786fada09ac57090b923e1aae9511faaf5c2e0",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-cayley-interior",
+    "name": "발코니 창문이 있는 실내 · Cayley Interior",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/cayley_interior",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/cayley_interior",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-cayley-interior",
+        "kind": "asset",
+        "name": "발코니 창문이 있는 실내 · Cayley Interior",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-cayley-interior",
+          "byteSize": 0,
+          "sha256": "1f033de322aba52372a00c718b0286423ce5297219af14896674aa38fb366348"
+        }
+      }
+    ],
+    "id": "8a18d95a-454c-520f-8932-e79c7f3cfd37",
+    "manifestHash": "ff2817a62bfd3d875c0eff6119a6ab6de4e6836af84f17c683d69a4a06fd5e7b",
+    "manifestByteSize": 1522,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-coffee-table-round-01-cutout",
+    "name": "거실 원형 커피 테이블 · Coffee Table Round 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/coffee_table_round_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/coffee_table_round_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-coffee-table-round-01-cutout",
+        "kind": "asset",
+        "name": "거실 원형 커피 테이블 · Coffee Table Round 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-coffee-table-round-01-cutout",
+          "byteSize": 0,
+          "sha256": "896e3a6201ee7a17bc9cc284e781aaaf7d2936773dc87a771ca28c6a7a5d8bcb"
+        }
+      }
+    ],
+    "id": "144d1c82-4fef-54f2-80b6-e081a9c19042",
+    "manifestHash": "66369d510b69cbdee906f59652d9c25af10ce0f562a0195979724331d1c9480f",
+    "manifestByteSize": 1556,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-carved-wooden-plate",
+    "name": "조각 무늬 나무 접시 · Carved Wooden Plate",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/carved_wooden_plate",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/carved_wooden_plate",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-carved-wooden-plate",
+        "kind": "3d-asset",
+        "name": "조각 무늬 나무 접시 · Carved Wooden Plate",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-carved-wooden-plate",
+          "byteSize": 0,
+          "sha256": "6d14053bab4ec8811f3941c2b0770a311cbd6157a2a464029e7f95d5701d8be9"
+        }
+      }
+    ],
+    "id": "915d7b2d-18df-5aa7-8546-a241e689dcc7",
+    "manifestHash": "c998c3a9240e36c4903cb32a6cef1695d0acc905345ca42043d3db6194687bc5",
+    "manifestByteSize": 1544,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-castle-brick-02-red",
+    "name": "거친 적벽돌 벽 · Castle Brick 02 Red",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/castle_brick_02_red",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/castle_brick_02_red",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-castle-brick-02-red",
+        "kind": "asset",
+        "name": "거친 적벽돌 벽 · Castle Brick 02 Red",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-castle-brick-02-red",
+          "byteSize": 0,
+          "sha256": "3ef048467eaca2b6c201ba4f975187de239a39e15dfc71d9c42420a9563ffcc0"
+        }
+      }
+    ],
+    "id": "996776fb-0693-5665-bfa7-2be9da14894c",
+    "manifestHash": "bff8d0a556dd0d8580fcba007009e7aceaed70632d80d9fad1a55309c771fdda",
+    "manifestByteSize": 1478,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-circle-04",
+    "name": "circle 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-circle-04",
+        "kind": "asset",
+        "name": "circle 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-circle-04",
+          "byteSize": 0,
+          "sha256": "18884128db4b9302561948b326afd98f03792eeb436582c04f97ff9b2e69da66"
+        }
+      }
+    ],
+    "id": "1f5b28a7-c04f-5c50-86c6-f49060015fff",
+    "manifestHash": "f2c813ebab7bbe4dbb4581b01a8d83b72dd3ddc864b457bf9db78ef80a7f08ab",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-decor-shop",
+    "name": "소품과 가구 인테리어 매장 · Decor Shop",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/decor_shop",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/decor_shop",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-decor-shop",
+        "kind": "asset",
+        "name": "소품과 가구 인테리어 매장 · Decor Shop",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-decor-shop",
+          "byteSize": 0,
+          "sha256": "9bb9bc7986f5ee15d702c304dfe2a4c10d2ddc0ddef000657719b2105717613b"
+        }
+      }
+    ],
+    "id": "d6c9e91f-8197-5cfb-bd1f-bc4c002646de",
+    "manifestHash": "f147dc14564b785e075dfbc76298b650bea521880049ed1c6d89a9b5bb9df908",
+    "manifestByteSize": 1493,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-boulder-01-cutout",
+    "name": "거친 암석 바위 · Boulder 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/boulder_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/boulder_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-boulder-01-cutout",
+        "kind": "asset",
+        "name": "거친 암석 바위 · Boulder 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-boulder-01-cutout",
+          "byteSize": 0,
+          "sha256": "2727075bbad51e01973d3b7b7f99b6a93c8509ea1906705880cc9711513ab00f"
+        }
+      }
+    ],
+    "id": "73d60652-9f85-5d9f-a1f2-fdf1457ae81b",
+    "manifestHash": "9aa3b7bf847ecf9b0214000ba8d645de0ab427b36d615da624bc2624ef32250d",
+    "manifestByteSize": 1459,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-vintage-electric-kettle",
+    "name": "클래식 전기 주전자 · Vintage Electric Kettle",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/vintage_electric_kettle",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/vintage_electric_kettle",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-vintage-electric-kettle",
+        "kind": "3d-asset",
+        "name": "클래식 전기 주전자 · Vintage Electric Kettle",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-vintage-electric-kettle",
+          "byteSize": 0,
+          "sha256": "825114eb9c4e7e13acd0e73a1fb00c550a776ab501a6e0c257d92b4678fd6cdf"
+        }
+      }
+    ],
+    "id": "ce326f62-9ffc-5703-94da-3997edf66159",
+    "manifestHash": "170f23eed1c39eeb8c6af6ddc033cf31173eb85dd17657a56789979a21436236",
+    "manifestByteSize": 1570,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-plaster-grey-04",
+    "name": "거친 회색 회벽 · Plaster Grey 04",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/plaster_grey_04",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/plaster_grey_04",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-plaster-grey-04",
+        "kind": "asset",
+        "name": "거친 회색 회벽 · Plaster Grey 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-plaster-grey-04",
+          "byteSize": 0,
+          "sha256": "ac3ba086b5a90773af83e2ff6fc1e20d3c0a53436bf2b451c2d09073b2be6e37"
+        }
+      }
+    ],
+    "id": "21d4aeb7-1bb4-5b18-b78f-add2ef2ce1f9",
+    "manifestHash": "8de2e62dacb4a92d13a1be40f39fe6c00fead18cdee8e90a474ebb463debd07c",
+    "manifestByteSize": 1450,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-circle-05",
+    "name": "circle 05",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-circle-05",
+        "kind": "asset",
+        "name": "circle 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-circle-05",
+          "byteSize": 0,
+          "sha256": "17ab02217e4cf2e3e840692364b343e37cf1333fbdc6fb647114bf6fefb9dd81"
+        }
+      }
+    ],
+    "id": "ee8a1b54-fc19-5e18-ae5b-52fdc848b7b2",
+    "manifestHash": "118311bfa567716a2974b52a54c57f4a786b54eb6b88e6d1d17d2d9b5a666b13",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-large-corridor",
+    "name": "아치 창과 실내 발코니 문 · Large Corridor",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/large_corridor",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/large_corridor",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-large-corridor",
+        "kind": "asset",
+        "name": "아치 창과 실내 발코니 문 · Large Corridor",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-large-corridor",
+          "byteSize": 0,
+          "sha256": "4b1b18520044528adbc69cd3033891eb5cdd8a3a7701c0f478c37508ae1d00c0"
+        }
+      }
+    ],
+    "id": "85c01d4c-3593-50d7-a46b-2e6952c39b46",
+    "manifestHash": "885ebe4aba3991a634882dc96afa2ab3c9002a0e18e2ab12debe026390cd34cb",
+    "manifestByteSize": 1517,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-security-camera-02-cutout",
+    "name": "건물 거리 CCTV 보안 카메라 · Security Camera 02 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/security_camera_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/security_camera_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-security-camera-02-cutout",
+        "kind": "asset",
+        "name": "건물 거리 CCTV 보안 카메라 · Security Camera 02 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-security-camera-02-cutout",
+          "byteSize": 0,
+          "sha256": "97ca890b3e3468740a050a9bdfd264730f91f4becab6df7933a6be1b7d6a1c36"
+        }
+      }
+    ],
+    "id": "8666639a-adc5-5b0f-93fa-52334b66acf4",
+    "manifestHash": "15dfcf196af3db349533a9a11e6881d314756ce88a328a75ae0a0c14c4f6a997",
+    "manifestByteSize": 1545,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-russian-food-cans-01",
+    "name": "통조림과 식료품 세트 · Russian Food Cans 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/russian_food_cans_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/russian_food_cans_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-russian-food-cans-01",
+        "kind": "3d-asset",
+        "name": "통조림과 식료품 세트 · Russian Food Cans 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-russian-food-cans-01",
+          "byteSize": 0,
+          "sha256": "9ec1e27d4dd6eb3fca9fa9e3990a94b53de8992c9bab027dc1673ba2b5c629a4"
+        }
+      }
+    ],
+    "id": "2d6df853-7482-5bc4-99bf-82d4117f63ba",
+    "manifestHash": "0748030cae2dc8125ce60a8993a64df85504ae801f9cc1cc70cdc281c340ad3c",
+    "manifestByteSize": 1555,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-sand-01",
+    "name": "고운 모래 지면 · Sand 01",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/sand_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/sand_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-sand-01",
+        "kind": "asset",
+        "name": "고운 모래 지면 · Sand 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-sand-01",
+          "byteSize": 0,
+          "sha256": "a41ac8eac4024fabde6ec4880f9578e0aed7a0ef334e2458321779025f54b899"
+        }
+      }
+    ],
+    "id": "7421a5cc-0bc5-5af8-96d6-43956df8253e",
+    "manifestHash": "a2ae73e2b30b3bcc7dfa18e4e7f6d6df566ccd8c9423bc535626c15f69e26655",
+    "manifestByteSize": 1394,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-dirt-01",
+    "name": "dirt 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-dirt-01",
+        "kind": "asset",
+        "name": "dirt 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-dirt-01",
+          "byteSize": 0,
+          "sha256": "8a2ec81bf9b9c91ff7a31fd0bcec53048ad98436e0823fe8a829fd940b78662e"
+        }
+      }
+    ],
+    "id": "33cb61cc-4518-5cf3-9867-7b2210947368",
+    "manifestHash": "f0925b904f9ccdde0f563465d8709ff6455392f1bbcbeddf57f33a7c27915af0",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-wooden-lounge",
+    "name": "원목 가구 라운지 · Wooden Lounge",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_lounge",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wooden_lounge",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-wooden-lounge",
+        "kind": "asset",
+        "name": "원목 가구 라운지 · Wooden Lounge",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-wooden-lounge",
+          "byteSize": 0,
+          "sha256": "164eb6fa6555b31122f15052132b2f4d62dc5b2a96b43add0c4407f93f4df0c3"
+        }
+      }
+    ],
+    "id": "98ea4ef7-b327-56d7-85a3-0609e3670d77",
+    "manifestHash": "bb96102d9c1df720053d426d73fa4990ef5cb53fa30e5ee52bb87d71e9187023",
+    "manifestByteSize": 1488,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-utility-box-02-cutout",
+    "name": "건물 설비 전기함 · Utility Box 02 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/utility_box_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/utility_box_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-utility-box-02-cutout",
+        "kind": "asset",
+        "name": "건물 설비 전기함 · Utility Box 02 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-utility-box-02-cutout",
+          "byteSize": 0,
+          "sha256": "416aa286f07b78527f4fc31b5c21abb6141ba6d2abdc9db3b90cf487dfab1699"
+        }
+      }
+    ],
+    "id": "31767ac0-2016-54aa-a344-6268d7d86319",
+    "manifestHash": "d26406bf42eec3fd0da01ee39c1e9045a8cc2dced54f781ccdece14a176e69fb",
+    "manifestByteSize": 1493,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-hamburger-buns",
+    "name": "햄버거 번 빵 세트 · Hamburger Buns",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/hamburger_buns",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/hamburger_buns",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-hamburger-buns",
+        "kind": "3d-asset",
+        "name": "햄버거 번 빵 세트 · Hamburger Buns",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-hamburger-buns",
+          "byteSize": 0,
+          "sha256": "42acf28a09785f011570142f78356e15cb575f3e040a3dd00b1b588b4baa6a1e"
+        }
+      }
+    ],
+    "id": "f8707da9-72d6-54d3-a52c-7149c0278b79",
+    "manifestHash": "d3b19bb6aa88a821da32cfea576ea93102667c41324904afa0ab86a39efb91d8",
+    "manifestByteSize": 1503,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-plastered-wall",
+    "name": "고운 미장 회벽 · Plastered Wall",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/plastered_wall",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/plastered_wall",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-plastered-wall",
+        "kind": "asset",
+        "name": "고운 미장 회벽 · Plastered Wall",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-plastered-wall",
+          "byteSize": 0,
+          "sha256": "013b9df2fd0cfbd750dc8af39ba518350589e0592146ca7a3aa5f4b20dc6824d"
+        }
+      }
+    ],
+    "id": "1f41b13f-156a-5636-9158-f542e8ace10d",
+    "manifestHash": "7906ba0b8a4ca7a3f4da507ce374dd90b19f7baa91d272788ab25747d4c4965c",
+    "manifestByteSize": 1443,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-dirt-02",
+    "name": "dirt 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-dirt-02",
+        "kind": "asset",
+        "name": "dirt 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-dirt-02",
+          "byteSize": 0,
+          "sha256": "8938b5af06208b4b0eabd810754dc099064fa45afb85d9d8ef519b6e8c9ab584"
+        }
+      }
+    ],
+    "id": "f66e6e2c-172d-517d-bcb3-fab92c407c1b",
+    "manifestHash": "f69abb9631dfa92bad28abd2a72496564a08d108715c68ded367c5f3e297aec2",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-leadenhall-market",
+    "name": "지붕 있는 시장 아케이드 · Leadenhall Market",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/leadenhall_market",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/leadenhall_market",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-leadenhall-market",
+        "kind": "asset",
+        "name": "지붕 있는 시장 아케이드 · Leadenhall Market",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-leadenhall-market",
+          "byteSize": 0,
+          "sha256": "20fa7aac8cf6936c5351f840c8a1d9c92a12a0496fac6aed9c4402a467571e0e"
+        }
+      }
+    ],
+    "id": "a9d0f588-62cd-5869-b987-8782683a75b1",
+    "manifestHash": "bdc4bfa5c5d98505c6815188c30162e72a5bc9b301d67db8e9ac19c62acac139",
+    "manifestByteSize": 1536,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-gothicbed-01-cutout",
+    "name": "고딕 장식 침대 · Gothic Bed 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/GothicBed_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/GothicBed_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-gothicbed-01-cutout",
+        "kind": "asset",
+        "name": "고딕 장식 침대 · Gothic Bed 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-gothicbed-01-cutout",
+          "byteSize": 0,
+          "sha256": "da0d8c8236ffeabe01b46ecaa2c6121e3e6a517fa3fdb4596aa75dab1d54237f"
+        }
+      }
+    ],
+    "id": "6fec6747-9cf7-547f-99c7-6855646a9d34",
+    "manifestHash": "274df6073215be6ca838875314101e75c3e2e527ea718f3cbe0120f90fad7563",
+    "manifestByteSize": 1475,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brass-goblets",
+    "name": "황동 와인잔 식기 세트 · Brass Goblets",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brass_goblets",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brass_goblets",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brass-goblets",
+        "kind": "3d-asset",
+        "name": "황동 와인잔 식기 세트 · Brass Goblets",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-brass-goblets",
+          "byteSize": 0,
+          "sha256": "2806d3ead2363db466e61d1b6db67f223d2315e0b8cda6cab16a28e8798a4219"
+        }
+      }
+    ],
+    "id": "d082f019-9496-50d5-bd72-b11d53ed3b7c",
+    "manifestHash": "26abd02c2a02d9276b314d72544c92064a67e48651c02aac2fd389856e6c8e12",
+    "manifestByteSize": 1508,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-large-square-pattern-01",
+    "name": "광장 사각 포장 블록 · Large Square Pattern 01",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/large_square_pattern_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/large_square_pattern_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-large-square-pattern-01",
+        "kind": "asset",
+        "name": "광장 사각 포장 블록 · Large Square Pattern 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-large-square-pattern-01",
+          "byteSize": 0,
+          "sha256": "e75e33938a807484d0519bea239ac6f6d187808613fc757f8f3e27a74a755f40"
+        }
+      }
+    ],
+    "id": "0f358a0d-c5c0-5aa4-b15c-dad911068ddc",
+    "manifestHash": "d72998265b8943059b5c392876ec8678d89ef19732d4249227181417466a9741",
+    "manifestByteSize": 1520,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-dirt-03",
+    "name": "dirt 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-dirt-03",
+        "kind": "asset",
+        "name": "dirt 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-dirt-03",
+          "byteSize": 0,
+          "sha256": "e649ffa7571ce79678cbc7a8085f85aae36964ab13a5b98563882a1c1875ccbd"
+        }
+      }
+    ],
+    "id": "d1310041-adfe-54f7-96d7-cc132d80797c",
+    "manifestHash": "a117d078df496e33dc6a12b4edcae18af11499e342df360187bd76c6999cbf1b",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-ballroom",
+    "name": "클래식 연회장 무도회장 · Ballroom",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/ballroom",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/ballroom",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-ballroom",
+        "kind": "asset",
+        "name": "클래식 연회장 무도회장 · Ballroom",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-ballroom",
+          "byteSize": 0,
+          "sha256": "1dbd9985347a714c05c6e22ba05ea1c6afc21b62f8b354cafc6466617db1086f"
+        }
+      }
+    ],
+    "id": "6994fbc2-07b8-5001-9a30-66eca76ac6a9",
+    "manifestHash": "0110e3b9e5d8b533e1aaff7cce9a693ad6e9117f4b5a6b6da975f9f43f35bbcf",
+    "manifestByteSize": 1471,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
     "packageId": "cc0/20260913/polyhaven-drill-01-cutout",
     "name": "공구 전동 드릴 · Drill 01 · 2D 소품",
     "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
@@ -2406,8 +2406,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-drill-01",
-    "name": "공구 전동 드릴 · Drill 01",
+    "packageId": "cc0/20260913/polyhaven-painted-wooden-cabinet",
+    "name": "낡은 페인트 수납장 · Painted Wooden Cabinet",
     "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "3d-asset",
@@ -2421,13 +2421,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "3D PBR"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Drill_01",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/painted_wooden_cabinet",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Drill_01",
+      "sourceUrl": "https://polyhaven.com/a/painted_wooden_cabinet",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2438,20 +2438,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-drill-01",
+        "id": "polyhaven-painted-wooden-cabinet",
         "kind": "3d-asset",
-        "name": "공구 전동 드릴 · Drill 01",
+        "name": "낡은 페인트 수납장 · Painted Wooden Cabinet",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-drill-01",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-painted-wooden-cabinet",
           "byteSize": 0,
-          "sha256": "838d32e12d2759873dbae84ae31d0a068c4592aa3d5259ef233c8f8a1dcee6c1"
+          "sha256": "e468cae588a2e869898547cb16e557874e878afe1ea4d35069cdc39582d5bae3"
         }
       }
     ],
-    "id": "1e8728ff-00fb-5034-9110-a69ca233c809",
-    "manifestHash": "de4e6f50dea38015b53bc05e44f6cd1b4767e09457e4ad878ef61470a8bd6382",
-    "manifestByteSize": 1453,
+    "id": "b3564f02-ff7a-5dca-9dca-b8a29b1d4a90",
+    "manifestHash": "a297b84535ecb115d6eabbbe69340afb325bb809b33a1d5f6fe0d742ac481042",
+    "manifestByteSize": 1563,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2464,8 +2464,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-marble-tiles",
-    "name": "빈티지 무늬 대리석 타일 · Marble Tiles",
+    "packageId": "cc0/20260913/polyhaven-blue-metal-plate",
+    "name": "금속 · 금속 · Blue Metal Plate",
     "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2479,13 +2479,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "재질"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/marble_tiles",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/blue_metal_plate",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/marble_tiles",
+      "sourceUrl": "https://polyhaven.com/a/blue_metal_plate",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2495,20 +2495,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-marble-tiles",
+        "id": "polyhaven-blue-metal-plate",
         "kind": "asset",
-        "name": "빈티지 무늬 대리석 타일 · Marble Tiles",
+        "name": "금속 · 금속 · Blue Metal Plate",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-marble-tiles",
+          "runtimeRef": "studio-asset:cc0/polyhaven-blue-metal-plate",
           "byteSize": 0,
-          "sha256": "aace3dff5d4a7a67f4ee832efdeee7f20b2d4817b5f7318c1a1db284bc3f7bd7"
+          "sha256": "da294084beca29c59ed9e4aa667a64233702465fcdf95c80c1a4b2508f716bb1"
         }
       }
     ],
-    "id": "07df4206-a231-5fa9-a855-28e884474a9e",
-    "manifestHash": "8470a59e18e9409595047d0c5b07a529c7812f3b1e0c0207187acbce4c4533da",
-    "manifestByteSize": 1455,
+    "id": "e4dd41db-8af1-564c-a156-806e9c195b8c",
+    "manifestHash": "28d2af11b5737df24e17b817cdffc689e40aad7469bb9812cef97aa85fbae072",
+    "manifestByteSize": 1449,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2521,8 +2521,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-slash-02",
-    "name": "slash 02",
+    "packageId": "cc0/20260913/kenney-particles-fire-01",
+    "name": "fire 01",
     "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2552,20 +2552,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "kenney-particles-slash-02",
+        "id": "kenney-particles-fire-01",
         "kind": "asset",
-        "name": "slash 02",
+        "name": "fire 01",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-slash-02",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-fire-01",
           "byteSize": 0,
-          "sha256": "faef5bf8e0713ff3b150763785e01ceb6137bfe00ab4dd16657a04fe78f52f2b"
+          "sha256": "bbe65f43bec9e4f6128f297648fcfbfed2753a786f3ed61128b410ded6d60e43"
         }
       }
     ],
-    "id": "9bc0fd1c-8a20-5afa-b85b-e518f2d796e4",
-    "manifestHash": "e6fb6058bb2537f756bc6387f6cfbbe06c749ebe8cb1b4bd15ff002d5b7567ee",
-    "manifestByteSize": 1400,
+    "id": "dd3f86c7-958d-5928-88e7-44f99090af4e",
+    "manifestHash": "ccb715efdcae705c1d2f16bfd55984caa72fe23b4a821af295cb351f5b48e7b9",
+    "manifestByteSize": 1395,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2578,8 +2578,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-freight-station",
-    "name": "노을빛 옛 화물역 부지 · Freight Station",
+    "packageId": "cc0/20260913/polyhaven-background-royal-esplanade",
+    "name": "호텔 실내 로비 · Royal Esplanade",
     "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2593,13 +2593,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "배경"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/freight_station",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/royal_esplanade",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/freight_station",
+      "sourceUrl": "https://polyhaven.com/a/royal_esplanade",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2609,20 +2609,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-background-freight-station",
+        "id": "polyhaven-background-royal-esplanade",
         "kind": "asset",
-        "name": "노을빛 옛 화물역 부지 · Freight Station",
+        "name": "호텔 실내 로비 · Royal Esplanade",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-freight-station",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-royal-esplanade",
           "byteSize": 0,
-          "sha256": "4f7f66b2449050c64102a4ac38753735309258703cab4e1d6f985128af054266"
+          "sha256": "8a3cd58d0437cc9f0b38f347d78875a2924af98e17348c0221d353fce680c04a"
         }
       }
     ],
-    "id": "2ca9b321-66d2-5bd0-a1df-afc816a0cb8b",
-    "manifestHash": "e2808a4ec3146670897fc1467457e53dc0b461f0ee86bce51345243c667cecb1",
-    "manifestByteSize": 1516,
+    "id": "9ac5bd5e-4873-5c70-ab1f-d46696fe332b",
+    "manifestHash": "f893df2e50f74ad81c43ae95c265137a9984ce4410e7b5046ca7060be3ceb74c",
+    "manifestByteSize": 1496,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2635,8 +2635,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-megaphone-01-cutout",
-    "name": "행사 확성기 메가폰 · Megaphone 01 · 2D 소품",
+    "packageId": "cc0/20260913/polyhaven-wooden-picnic-table-cutout",
+    "name": "공원 피크닉 테이블 벤치 · Wooden Picnic Table · 2D 소품",
     "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2650,13 +2650,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "2D 소품"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Megaphone_01",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_picnic_table",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Megaphone_01",
+      "sourceUrl": "https://polyhaven.com/a/wooden_picnic_table",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2666,20 +2666,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-megaphone-01-cutout",
+        "id": "polyhaven-wooden-picnic-table-cutout",
         "kind": "asset",
-        "name": "행사 확성기 메가폰 · Megaphone 01 · 2D 소품",
+        "name": "공원 피크닉 테이블 벤치 · Wooden Picnic Table · 2D 소품",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-megaphone-01-cutout",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wooden-picnic-table-cutout",
           "byteSize": 0,
-          "sha256": "8aa4ab915142d649f24107692abbaf4bff9e95cc5b374d85361fabdfdf870ad2"
+          "sha256": "bc161e213c14319ae61dcf1e912d39aee0f2a12b3ff971c25db24fc2ea6dfdfb"
         }
       }
     ],
-    "id": "e320d01a-f41c-581d-976a-35f6ecc87936",
-    "manifestHash": "d27ba100b9c4f92f261abad7dda95633373dc1117080cab7f3f552110cdea7f5",
-    "manifestByteSize": 1485,
+    "id": "806bcb78-4b0a-5c0d-9f77-08ee89261683",
+    "manifestHash": "267f7923ff3456338636d7f4cbce1e9468d96571f97a64f0d961068fa79ddbbe",
+    "manifestByteSize": 1548,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2692,8 +2692,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-megaphone-01",
-    "name": "행사 확성기 메가폰 · Megaphone 01",
+    "packageId": "cc0/20260913/polyhaven-painted-wooden-bench",
+    "name": "등받이 목제 벤치 · Painted Wooden Bench",
     "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "3d-asset",
@@ -2707,13 +2707,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "3D PBR"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Megaphone_01",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/painted_wooden_bench",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Megaphone_01",
+      "sourceUrl": "https://polyhaven.com/a/painted_wooden_bench",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2724,20 +2724,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-megaphone-01",
+        "id": "polyhaven-painted-wooden-bench",
         "kind": "3d-asset",
-        "name": "행사 확성기 메가폰 · Megaphone 01",
+        "name": "등받이 목제 벤치 · Painted Wooden Bench",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-megaphone-01",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-painted-wooden-bench",
           "byteSize": 0,
-          "sha256": "e1ddcfe4e501cb70cfc5d68a810945a688d5c65cc8ff5e0026e3e3be3cbf5a59"
+          "sha256": "79e9a4ba62f56810fdad51e6c8cdc77ce222ae55171b041841d5557da6cd1ca6"
         }
       }
     ],
-    "id": "1d27ca18-c675-5465-ad5e-6a1418c5223a",
-    "manifestHash": "1f34c7bae66220c4a84eb1a223ec5510e37a473f537f45717a9e9c832fc4d01e",
-    "manifestByteSize": 1493,
+    "id": "c54459ec-a1f8-5af4-a277-765864bae71c",
+    "manifestHash": "ccdea5a2352d557abf715907e2bafa9b11566a708f3b067410975e7bda8a4c0a",
+    "manifestByteSize": 1543,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2750,8 +2750,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-wood-floor",
-    "name": "원목 마루 바닥 · Wood Floor",
+    "packageId": "cc0/20260913/polyhaven-rough-wood",
+    "name": "나무 목재 · 원목 · Rough Wood",
     "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2765,13 +2765,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "재질"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/wood_floor",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rough_wood",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/wood_floor",
+      "sourceUrl": "https://polyhaven.com/a/rough_wood",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2781,20 +2781,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-wood-floor",
+        "id": "polyhaven-rough-wood",
         "kind": "asset",
-        "name": "원목 마루 바닥 · Wood Floor",
+        "name": "나무 목재 · 원목 · Rough Wood",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-wood-floor",
+          "runtimeRef": "studio-asset:cc0/polyhaven-rough-wood",
           "byteSize": 0,
-          "sha256": "caf7bf42d6523ef5e6a05e316ad0e006ea1ae6ad81a872970a0475fff345e5ca"
+          "sha256": "a4e98d612278490e3cfba7411e2220c265c65b2c21678e9a3c8ccb155caad184"
         }
       }
     ],
-    "id": "fdd05efd-5d81-5f2f-90cf-3fb73b704b4b",
-    "manifestHash": "e853c55907b947811c27a57427f04d548c264e5762844ab753cfd4ad629e60e2",
-    "manifestByteSize": 1415,
+    "id": "f74f5dbf-7737-5547-8e20-66337258fb09",
+    "manifestHash": "255e0d1878c64f6e26ebcf80187142d93cb34467f0f45ac686104e3fbd7e3219",
+    "manifestByteSize": 1421,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2807,8 +2807,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-trace-03",
-    "name": "trace 03",
+    "packageId": "cc0/20260913/kenney-particles-fire-02",
+    "name": "fire 02",
     "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2838,19 +2838,3737 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "kenney-particles-trace-03",
+        "id": "kenney-particles-fire-02",
         "kind": "asset",
-        "name": "trace 03",
+        "name": "fire 02",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-03",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-fire-02",
           "byteSize": 0,
-          "sha256": "d62f0c7bbcdf02b118d864871883d2baf04dc570f6006ad6ed45872ad6d90d72"
+          "sha256": "631da6ac420a11a4f06e292d4379dbfb20e3a0c8b636bade016716a07735fba2"
         }
       }
     ],
-    "id": "60d53715-0794-56c8-91fc-6f78a7bbb858",
-    "manifestHash": "bdd5dbf715c6057386bd530a7d92a112de0c63ff2df2da084cc56a7355e8e60e",
+    "id": "ab01cae4-5c35-57ac-886c-48920479c197",
+    "manifestHash": "259cedd955300989c0b25e3ec9de42d238bf99a7120ff7ab6a302198ec39d785",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-tiergarten",
+    "name": "가로수와 녹음이 있는 공원 · Tiergarten",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/tiergarten",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/tiergarten",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-tiergarten",
+        "kind": "asset",
+        "name": "가로수와 녹음이 있는 공원 · Tiergarten",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-tiergarten",
+          "byteSize": 0,
+          "sha256": "b816a33eeab53bf080472dcaed59cb067551d0636c61cf645c8405215550ae37"
+        }
+      }
+    ],
+    "id": "5ae20454-08f8-5a04-b05d-400c17dc6835",
+    "manifestHash": "e771ca6a3c72ae608d9846ed9df224e292c6bfea7f4ed76cb05735be60831d30",
+    "manifestByteSize": 1493,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-schoolchair-01-cutout",
+    "name": "교실 학생 의자 · School Chair 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/SchoolChair_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/SchoolChair_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-schoolchair-01-cutout",
+        "kind": "asset",
+        "name": "교실 학생 의자 · School Chair 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-schoolchair-01-cutout",
+          "byteSize": 0,
+          "sha256": "83e02b5db75fac85eae9288e9af2d79eea13cebaf746430ec13090348e063866"
+        }
+      }
+    ],
+    "id": "4c7395a8-192f-5667-aa69-af16ab6ba3e6",
+    "manifestHash": "558aa3a7a00f2ebc1599b15ee87071394c2ff16d8078a8fd0aa4abf9f8a275e7",
+    "manifestByteSize": 1489,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-modern-wooden-cabinet",
+    "name": "모던 목제 거실 수납장 · Modern Wooden Cabinet",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/modern_wooden_cabinet",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/modern_wooden_cabinet",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-modern-wooden-cabinet",
+        "kind": "3d-asset",
+        "name": "모던 목제 거실 수납장 · Modern Wooden Cabinet",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-modern-wooden-cabinet",
+          "byteSize": 0,
+          "sha256": "1b7f07150043e03ee738682dab0c407768dd0d5b6f3d1f789915d2379811f23a"
+        }
+      }
+    ],
+    "id": "def98407-0d73-5f8f-9d25-66bc8879d241",
+    "manifestHash": "d6fc1a2d74887740e03b25b4d0a2452f6e8b84240ddfdb6148fdd3c727c85351",
+    "manifestByteSize": 1564,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-forest-ground-04",
+    "name": "낙엽이 쌓인 숲 바닥 · Forest Ground 04",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/forest_ground_04",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/forest_ground_04",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-forest-ground-04",
+        "kind": "asset",
+        "name": "낙엽이 쌓인 숲 바닥 · Forest Ground 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-forest-ground-04",
+          "byteSize": 0,
+          "sha256": "0e5782fe9fb3c7c243cef03d9f60db4028a0794d8d1f198270b94eac13155e9f"
+        }
+      }
+    ],
+    "id": "355dceca-ed87-563c-88b1-ddbe907f51dd",
+    "manifestHash": "fb4d97670f4cafd73eeef50fba9a4b37b7fbd3b247e9f40c093ce4da566768d8",
+    "manifestByteSize": 1471,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-flame-01",
+    "name": "flame 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-flame-01",
+        "kind": "asset",
+        "name": "flame 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-flame-01",
+          "byteSize": 0,
+          "sha256": "7cad26d7ae397f0167d49f3ded514f02cef62a629c10c2aa69d59ffebd7e5427"
+        }
+      }
+    ],
+    "id": "d5524f21-7267-551a-abc5-959ea4e18f6e",
+    "manifestHash": "7e1a52532d2d67dcc1f75868f8733a6bf806f41c0a27432394327ed4325fc31f",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-autumn-park",
+    "name": "가을 나무와 잔디 공터 · Autumn Park",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/autumn_park",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/autumn_park",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-autumn-park",
+        "kind": "asset",
+        "name": "가을 나무와 잔디 공터 · Autumn Park",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-autumn-park",
+          "byteSize": 0,
+          "sha256": "09fe62bc98a904a674eba44638c9062c7c538d54084836ba791b9c75e9fb444c"
+        }
+      }
+    ],
+    "id": "95d8cd9a-ffbb-562e-a289-f145a9250c2f",
+    "manifestHash": "9a0cefebd4ff870759c22e73d3d332ad722bab16b42ae4a640c72a2266bbb819",
+    "manifestByteSize": 1488,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-schooldesk-01-cutout",
+    "name": "교실 학생 책상 · School Desk 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/SchoolDesk_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/SchoolDesk_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-schooldesk-01-cutout",
+        "kind": "asset",
+        "name": "교실 학생 책상 · School Desk 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-schooldesk-01-cutout",
+          "byteSize": 0,
+          "sha256": "a87c2e7fc750d75a20a48512686d8d808c5507ebe26d6342910d15afa913e577"
+        }
+      }
+    ],
+    "id": "68506904-e94f-5605-8add-af5b9559e660",
+    "manifestHash": "b8fe5f3d6981a664f50986e0f04bc3e2ce0f7f1f82023782dee150751a8a7497",
+    "manifestByteSize": 1482,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-mid-century-lounge-chair",
+    "name": "미드센추리 라운지 의자 · Mid Century Lounge Chair",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/mid_century_lounge_chair",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/mid_century_lounge_chair",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-mid-century-lounge-chair",
+        "kind": "3d-asset",
+        "name": "미드센추리 라운지 의자 · Mid Century Lounge Chair",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-mid-century-lounge-chair",
+          "byteSize": 0,
+          "sha256": "57a63524a0f0852b8413c1b5e7c71a86a253a0f2c1d61a900adcebcb76944ee3"
+        }
+      }
+    ],
+    "id": "2f8af911-34bc-5f74-8a40-91857ed84153",
+    "manifestHash": "dca68a55f148fd5e874926a563bc7e25b4e974afcf78e39867e64e349da1b351",
+    "manifestByteSize": 1589,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-factory-wall",
+    "name": "녹색 산업용 철판 벽 · Factory Wall",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/factory_wall",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/factory_wall",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-factory-wall",
+        "kind": "asset",
+        "name": "녹색 산업용 철판 벽 · Factory Wall",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-factory-wall",
+          "byteSize": 0,
+          "sha256": "0c8e452cd5c9640fd22aaa0b9a517f3a29b09bfefbff8d725525773c17d53108"
+        }
+      }
+    ],
+    "id": "3ec8a806-77e9-5442-a37b-05b683b6261f",
+    "manifestHash": "0daa1c4ab3e5b18f0a6c73a40ad0bc0a954b4b38a6f3a02395e3eda07c877746",
+    "manifestByteSize": 1443,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-flame-02",
+    "name": "flame 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-flame-02",
+        "kind": "asset",
+        "name": "flame 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-flame-02",
+          "byteSize": 0,
+          "sha256": "86cb76f43523ddd195993dd24df90e41090dfce65f1c2acfe9b781a150643187"
+        }
+      }
+    ],
+    "id": "16baea66-8302-52dc-8df4-69366e49c68d",
+    "manifestHash": "97d7866367c54355cf42b4d6363289cb2949feaec63508f59267fa72365599ec",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-river-walk-1",
+    "name": "강변 숲속 산책길 · River Walk 1",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/river_walk_1",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/river_walk_1",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-river-walk-1",
+        "kind": "asset",
+        "name": "강변 숲속 산책길 · River Walk 1",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-river-walk-1",
+          "byteSize": 0,
+          "sha256": "dda265acd564fc58efd1f7e847c427f08380a81f81c6066e8b7bd58490c7f328"
+        }
+      }
+    ],
+    "id": "522a66c0-17dc-52d4-90b8-88acb4b9847f",
+    "manifestHash": "23ee16b231bb2a81c041a5a0e65f52cce42d65948daa9c36e070fbf2a86c150b",
+    "manifestByteSize": 1481,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wall-clock-cutout",
+    "name": "금속 테두리 아날로그 벽시계 · Wall Clock · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wall_clock",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wall_clock",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wall-clock-cutout",
+        "kind": "asset",
+        "name": "금속 테두리 아날로그 벽시계 · Wall Clock · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wall-clock-cutout",
+          "byteSize": 0,
+          "sha256": "ea9935fcde09c45b4224a26ee2b1feb39f2129a7d3881dbfa77fa319a83959ac"
+        }
+      }
+    ],
+    "id": "a2990697-46d5-5d1a-a9a0-7969315d36e2",
+    "manifestHash": "4b9e7b30132b38304f1f1a63d0c67742ea4b055ef50ccd8e3b4daec08dd38115",
+    "manifestByteSize": 1497,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wooden-stool-01",
+    "name": "빈티지 원형 스툴 · Wooden Stool 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_stool_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wooden_stool_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wooden-stool-01",
+        "kind": "3d-asset",
+        "name": "빈티지 원형 스툴 · Wooden Stool 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-wooden-stool-01",
+          "byteSize": 0,
+          "sha256": "a3355ead4e1bfb537bb943c459ad61fd4b5d76d85dd3950427da3738596b8e97"
+        }
+      }
+    ],
+    "id": "853df684-b816-5eb1-b81a-93e62fb22eba",
+    "manifestHash": "d24cc3deeb58e171b913ef3ae5412198a309dbc276640714f4c7750dab9605ba",
+    "manifestByteSize": 1508,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-snow-02",
+    "name": "눈 · Snow 02",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/snow_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/snow_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-snow-02",
+        "kind": "asset",
+        "name": "눈 · Snow 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-snow-02",
+          "byteSize": 0,
+          "sha256": "fe9f1de195616265ce9e7081f1117359ef124803c882d9b33848df643b246502"
+        }
+      }
+    ],
+    "id": "4d79ed00-b998-5b6c-8711-7e26f73cb85a",
+    "manifestHash": "15227adaa68d8ff6efbb69b771502dc85747b40ba6915da4755713c266f1fd5b",
+    "manifestByteSize": 1360,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-flame-03",
+    "name": "flame 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-flame-03",
+        "kind": "asset",
+        "name": "flame 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-flame-03",
+          "byteSize": 0,
+          "sha256": "76712089894ad067a354ee4b2faf03b092963f0d79d4e759cbd39ee51baa3456"
+        }
+      }
+    ],
+    "id": "3619af14-c255-562e-9b55-3b0fe17af794",
+    "manifestHash": "a4d0d23777cf9a95ff3203e8059a8e4a9678de861e5641eefcc2e51241bb2341",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-rural-winter-roadside",
+    "name": "겨울 시골 길가 · Rural Winter Roadside",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rural_winter_roadside",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rural_winter_roadside",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-rural-winter-roadside",
+        "kind": "asset",
+        "name": "겨울 시골 길가 · Rural Winter Roadside",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-rural-winter-roadside",
+          "byteSize": 0,
+          "sha256": "9074e75ddf81f5472e97bb5270f889e6f06817c2121d29ef1e0b04617561b0e4"
+        }
+      }
+    ],
+    "id": "4fc0f64f-f7f6-5e01-9ff1-044b5da8b741",
+    "manifestHash": "c89e807b9cc80e3dd4ae6036c12307feb2af0f0080d5566527a61862f7113ab4",
+    "manifestByteSize": 1538,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-tree-stump-01-cutout",
+    "name": "나무 그루터기와 뿌리 · Tree Stump 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/tree_stump_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/tree_stump_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-tree-stump-01-cutout",
+        "kind": "asset",
+        "name": "나무 그루터기와 뿌리 · Tree Stump 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-tree-stump-01-cutout",
+          "byteSize": 0,
+          "sha256": "d951f12da41a4253a600da8ff8d82b9d935df4067be92bcb51cf49812f1f16e8"
+        }
+      }
+    ],
+    "id": "f9450afb-1d84-5655-9c99-855f09c35177",
+    "manifestHash": "c68b4fbd7301b5d96b0f3dbc3c22db417cc160c5d868baef27ff5f7dc60d3c55",
+    "manifestByteSize": 1498,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-old-bed-frame",
+    "name": "빈티지 철제 침대 프레임 · Old Bed Frame",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/old_bed_frame",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/old_bed_frame",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-old-bed-frame",
+        "kind": "3d-asset",
+        "name": "빈티지 철제 침대 프레임 · Old Bed Frame",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-old-bed-frame",
+          "byteSize": 0,
+          "sha256": "47a5e6bda4f95c4f6645d16ea239e9c2585d4ab0c5cf4e665356051f881689ec"
+        }
+      }
+    ],
+    "id": "91517efa-4fc3-59f8-b2ac-3d012026a457",
+    "manifestHash": "6b2ae473c198098eb52a0e280af44918385f00b27d5047d85f5bea0dcb26c991",
+    "manifestByteSize": 1514,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-large-floor-tiles-02",
+    "name": "대형 석재 바닥 타일 · Large Floor Tiles 02",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/large_floor_tiles_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/large_floor_tiles_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-large-floor-tiles-02",
+        "kind": "asset",
+        "name": "대형 석재 바닥 타일 · Large Floor Tiles 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-large-floor-tiles-02",
+          "byteSize": 0,
+          "sha256": "53574c9224562682b06add35915e10ece347f6830a25b0b06a08241953879776"
+        }
+      }
+    ],
+    "id": "ae6e6a5f-7c35-5587-aced-38f0d4e75324",
+    "manifestHash": "ad34f16b8aed275ac7db90e8732128a7997987565b13af92b7546d1f8927af77",
+    "manifestByteSize": 1499,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-flame-04",
+    "name": "flame 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-flame-04",
+        "kind": "asset",
+        "name": "flame 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-flame-04",
+          "byteSize": 0,
+          "sha256": "230430f0180becddc8d7c65871ab2d18e07e34ed2a2e6debb7a12c52e87c9721"
+        }
+      }
+    ],
+    "id": "47e8add6-96b9-595a-813f-afd67d46c927",
+    "manifestHash": "25ed918e9f78ec77bb27ebe03dec769f42d0890e4e356eb16a4037de1a1f56ce",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-the-sky-is-on-fire",
+    "name": "노을 바다와 해안 산책로 · The Sky Is On Fire",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/the_sky_is_on_fire",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/the_sky_is_on_fire",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-the-sky-is-on-fire",
+        "kind": "asset",
+        "name": "노을 바다와 해안 산책로 · The Sky Is On Fire",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-the-sky-is-on-fire",
+          "byteSize": 0,
+          "sha256": "08d31d65b4f7eee8e3c235ddda769348590f380b2ab583315efb6cb4dc9af2e1"
+        }
+      }
+    ],
+    "id": "2be514e0-fcab-59a6-8b98-030bd40c5e6b",
+    "manifestHash": "b3b1c332da02c27275c165b997cbc894013f5c7ceb05f550a727c2edd79f8b4a",
+    "manifestByteSize": 1543,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wooden-bucket-02-cutout",
+    "name": "나무 양동이 물통 · Wooden Bucket 02 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_bucket_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wooden_bucket_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wooden-bucket-02-cutout",
+        "kind": "asset",
+        "name": "나무 양동이 물통 · Wooden Bucket 02 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wooden-bucket-02-cutout",
+          "byteSize": 0,
+          "sha256": "a743e0ef93c2d99d673889882bde3e9e6642d4ce2d0c6b69ef2d7058bea2e390"
+        }
+      }
+    ],
+    "id": "a46c8341-1029-574b-994f-85ec8f29023d",
+    "manifestHash": "447e22231533fec027831ce9e4d51c41063d9068e7352f357239f19b0e11b94e",
+    "manifestByteSize": 1507,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-painted-wooden-sofa",
+    "name": "빈티지 페인트 소파 · Painted Wooden Sofa",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/painted_wooden_sofa",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/painted_wooden_sofa",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-painted-wooden-sofa",
+        "kind": "3d-asset",
+        "name": "빈티지 페인트 소파 · Painted Wooden Sofa",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-painted-wooden-sofa",
+          "byteSize": 0,
+          "sha256": "d984b575e36ef7725a2ac6860ac08c1f3a247ee8b8f31fa830a914254c1aee40"
+        }
+      }
+    ],
+    "id": "ab852d2f-c205-5c7a-b2c8-1abe6e83cafc",
+    "manifestHash": "6c0f8e6ef4094c234636b5accc35ebc84e384e90156d1f18ceaf01dbdf843cab",
+    "manifestByteSize": 1542,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-cobblestone-floor-04",
+    "name": "돌 포장 거리 · Cobblestone Floor 04",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/cobblestone_floor_04",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/cobblestone_floor_04",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-cobblestone-floor-04",
+        "kind": "asset",
+        "name": "돌 포장 거리 · Cobblestone Floor 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-cobblestone-floor-04",
+          "byteSize": 0,
+          "sha256": "43991062518fc88bd9692a80eb039bced70d5f1a9951f0daa7418a8828a13e5b"
+        }
+      }
+    ],
+    "id": "c97cf664-0763-57bd-a978-19f84a9c2cc7",
+    "manifestHash": "1a79af92919a9f80786400826dd15d1370e819ee72aec76e92decc48020822b8",
+    "manifestByteSize": 1479,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-flame-05",
+    "name": "flame 05",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-flame-05",
+        "kind": "asset",
+        "name": "flame 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-flame-05",
+          "byteSize": 0,
+          "sha256": "497c41dc7b8d1e2b650ded15244dfc7a641bb152754b3b1c6bfa8a76306dd3f6"
+        }
+      }
+    ],
+    "id": "66f2e4c0-cb0c-5093-915e-c66d715df70c",
+    "manifestHash": "c8f4872d1109eea1ed4440bf29dcb78bd5651dedd3b4c7526b4dc07f34b01074",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-winter-lake-01",
+    "name": "눈 덮인 겨울 호수 · Winter Lake 01",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/winter_lake_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/winter_lake_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-winter-lake-01",
+        "kind": "asset",
+        "name": "눈 덮인 겨울 호수 · Winter Lake 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-winter-lake-01",
+          "byteSize": 0,
+          "sha256": "638927be67a8b8818c0a403e596a4132bdcefc530eb3aeab89b3e02f8afeeabc"
+        }
+      }
+    ],
+    "id": "94f13c8a-55a9-5f8a-bf47-bab79ec7c449",
+    "manifestHash": "61d3a14c37cb15e3b2746129baed990f8adc450f575561e0db27d7339cfda430",
+    "manifestByteSize": 1497,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-football-cutout",
+    "name": "낡은 축구공과 바람 빠진 공 세트 · Football · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/football",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/football",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-football-cutout",
+        "kind": "asset",
+        "name": "낡은 축구공과 바람 빠진 공 세트 · Football · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-football-cutout",
+          "byteSize": 0,
+          "sha256": "92c605550e6ff2cddf84f6f255231f4cb54781595142dfd96b42b18a90e19579"
+        }
+      }
+    ],
+    "id": "19898635-2111-5504-a04b-95ab56dc456c",
+    "manifestHash": "298a219935370713d12aa7c9de9ce40fe839dff9557af4f2fdc689e1c5479a90",
+    "manifestByteSize": 1493,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-drawer-cabinet",
+    "name": "선반과 서랍 수납장 · Drawer Cabinet",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/drawer_cabinet",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/drawer_cabinet",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-drawer-cabinet",
+        "kind": "3d-asset",
+        "name": "선반과 서랍 수납장 · Drawer Cabinet",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-drawer-cabinet",
+          "byteSize": 0,
+          "sha256": "8511c742dc8f96cb26f8fc0319ee051391b48751736f70976ec642efa9626186"
+        }
+      }
+    ],
+    "id": "e330da28-fdf2-5804-b472-e28d22ac2e90",
+    "manifestHash": "d18c78821fd2cc2a418f5505be0100386c92735a2ec66bb5c9d4b6f759fd9a0c",
+    "manifestByteSize": 1507,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-floor-tiles-04",
+    "name": "따뜻한 색감의 바닥 타일 · Floor Tiles 04",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/floor_tiles_04",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/floor_tiles_04",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-floor-tiles-04",
+        "kind": "asset",
+        "name": "따뜻한 색감의 바닥 타일 · Floor Tiles 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-floor-tiles-04",
+          "byteSize": 0,
+          "sha256": "96de3f46aadf876620cdb08e8a269201fdd4f95a3887fc0eeba59ed8d38cdced"
+        }
+      }
+    ],
+    "id": "20fd0850-c4a1-5f0d-ba3c-aff73d1728ac",
+    "manifestHash": "b20ee81fc51dad7dcd3f8abec34bb8cc61bd31dbb7adcb0bf845fc297ee2ed58",
+    "manifestByteSize": 1469,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-flame-05-rotated",
+    "name": "flame 05 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-flame-05-rotated",
+        "kind": "asset",
+        "name": "flame 05 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-flame-05-rotated",
+          "byteSize": 0,
+          "sha256": "28549053975dab86d731f56f7dacbc64e8083a74c6d4a0ac550a5ffc588cfd8c"
+        }
+      }
+    ],
+    "id": "b8f11fcd-192c-5ce6-b436-97760c943454",
+    "manifestHash": "694fcdbce0e903c6e9bff0a994da87faf2f0c55cfc704f9734a521f65dfbed1a",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-abandoned-slipway",
+    "name": "물가로 이어지는 낡은 선착장 · Abandoned Slipway",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/abandoned_slipway",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/abandoned_slipway",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-abandoned-slipway",
+        "kind": "asset",
+        "name": "물가로 이어지는 낡은 선착장 · Abandoned Slipway",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-abandoned-slipway",
+          "byteSize": 0,
+          "sha256": "2fa442cbc3c5ca08acdf0f2b6668d20a30059cb348f3b77a02802952988b385e"
+        }
+      }
+    ],
+    "id": "4bbaba13-76aa-59ba-b162-ffbd667c408d",
+    "manifestHash": "352d3945f5c9dc9bb3a76cee5eb50fac55a5f7b84325381da91f729d05594961",
+    "manifestByteSize": 1548,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-covered-car-cutout",
+    "name": "덮개를 씌운 주차 자동차 · Covered Car · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/covered_car",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/covered_car",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-covered-car-cutout",
+        "kind": "asset",
+        "name": "덮개를 씌운 주차 자동차 · Covered Car · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-covered-car-cutout",
+          "byteSize": 0,
+          "sha256": "a6389fd80a17a87516b0d5c42abb7c79219cf64d08b30ccda2945aabffb407ee"
+        }
+      }
+    ],
+    "id": "955ae2ee-7fbd-554d-a217-d7b1d8f08213",
+    "manifestHash": "b517bffda3bc109495b2ee1235ae8c7204da3414ebf29ae82b4e1b0069733631",
+    "manifestByteSize": 1492,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wooden-stool-02",
+    "name": "소박한 원목 스툴 · Wooden Stool 02",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_stool_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wooden_stool_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wooden-stool-02",
+        "kind": "3d-asset",
+        "name": "소박한 원목 스툴 · Wooden Stool 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-wooden-stool-02",
+          "byteSize": 0,
+          "sha256": "89df378d3cbe6e1bb4cf150efd99d3770475f6c89d6321d8b6a5f6e7f6eff8e9"
+        }
+      }
+    ],
+    "id": "9ebc630f-e540-5066-9cd5-84fe05dd6b97",
+    "manifestHash": "b90e90d1b3aa5e6abcab3aa193b6191091671a907ab6943e10ea26fe3d29de11",
+    "manifestByteSize": 1508,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wood-cabinet-worn-long",
+    "name": "마모된 긴 원목 판재 · Wood Cabinet Worn Long",
+    "description": "2048×1024px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wood_cabinet_worn_long",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wood_cabinet_worn_long",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wood-cabinet-worn-long",
+        "kind": "asset",
+        "name": "마모된 긴 원목 판재 · Wood Cabinet Worn Long",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wood-cabinet-worn-long",
+          "byteSize": 0,
+          "sha256": "271f57e755776ebfaad1724638373450cdd8357b0f0da6475bff15271d593801"
+        }
+      }
+    ],
+    "id": "b4759b2a-c4bd-51ce-8275-ee27fd123e73",
+    "manifestHash": "16ac1eeedcb58ca341e9579841d8954544e80905219d5008094befcfb358f6f9",
+    "manifestByteSize": 1513,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-flame-06",
+    "name": "flame 06",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-flame-06",
+        "kind": "asset",
+        "name": "flame 06",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-flame-06",
+          "byteSize": 0,
+          "sha256": "32131bb30b54c2ca95f880a2f3f2a2b0cc27d53e95d9bf005b4723228e6ef24a"
+        }
+      }
+    ],
+    "id": "eae069c7-da8c-5c67-bf29-ad53fc84b659",
+    "manifestHash": "a768f2114922a9b6915255440f987f37c0a3597e512cc065a609d56fc6f32f35",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-kiara-1-dawn",
+    "name": "새벽빛 바위 계곡 전망 · Kiara 1 Dawn",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/kiara_1_dawn",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/kiara_1_dawn",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-kiara-1-dawn",
+        "kind": "asset",
+        "name": "새벽빛 바위 계곡 전망 · Kiara 1 Dawn",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-kiara-1-dawn",
+          "byteSize": 0,
+          "sha256": "7d10a9df348cf13c6ac5c099c7c8d37d5cf2ae2454bca10ded8e81d46e87c62b"
+        }
+      }
+    ],
+    "id": "334d8c6d-ac65-5026-8eeb-4ff8d1b243aa",
+    "manifestHash": "5da82b06e8d444df49e5e3858cbec8e3da0f2a08c8852dd932690495b1d20364",
+    "manifestByteSize": 1495,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-concrete-road-barrier-cutout",
+    "name": "도로 콘크리트 방호벽 · Concrete Road Barrier · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/concrete_road_barrier",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/concrete_road_barrier",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-concrete-road-barrier-cutout",
+        "kind": "asset",
+        "name": "도로 콘크리트 방호벽 · Concrete Road Barrier · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-concrete-road-barrier-cutout",
+          "byteSize": 0,
+          "sha256": "607323a332103289803f8e037f120f11a638629397f12679471db2d84f727bd0"
+        }
+      }
+    ],
+    "id": "1a13ca0c-3676-5ec0-8156-07b7868c2345",
+    "manifestHash": "c1dee6aaba2ae085fe7e5486ceec4995cb9a95fad4ea8113b24db21484bf5dd0",
+    "manifestByteSize": 1554,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-chinese-sofa",
+    "name": "중국풍 목제 소파 · Chinese Sofa",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/chinese_sofa",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/chinese_sofa",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-chinese-sofa",
+        "kind": "3d-asset",
+        "name": "중국풍 목제 소파 · Chinese Sofa",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-chinese-sofa",
+          "byteSize": 0,
+          "sha256": "9f1dd382def03ba8d7ca94224d067f4bc80e71825607e3224ef470c5a81199d6"
+        }
+      }
+    ],
+    "id": "13077a5e-9d3a-5097-bdf5-9d78fde56e89",
+    "manifestHash": "10445c98951c341ddeb6179d1242d74434db7c0cb8ba781860b059d39b83816d",
+    "manifestByteSize": 1487,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-stone-tiles-02",
+    "name": "바닥 타일 · Stone Tiles 02",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/stone_tiles_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/stone_tiles_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-stone-tiles-02",
+        "kind": "asset",
+        "name": "바닥 타일 · Stone Tiles 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-stone-tiles-02",
+          "byteSize": 0,
+          "sha256": "f8b725ec1e1cb6d85104fd5a4f1d80cfd2ebc756f4e45f57ccbe30f986896a03"
+        }
+      }
+    ],
+    "id": "d9a89b4b-c07d-512a-be93-90c5eabb9985",
+    "manifestHash": "5df14a17d5a025fb852099c5be4f11db10a0366873bb78945d87ba7caf72c2a5",
+    "manifestByteSize": 1429,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-flame-06-rotated",
+    "name": "flame 06 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-flame-06-rotated",
+        "kind": "asset",
+        "name": "flame 06 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-flame-06-rotated",
+          "byteSize": 0,
+          "sha256": "ec60ae10851f020e8416becf5aa68df19947cb2fa803d06b11cec53984513efe"
+        }
+      }
+    ],
+    "id": "2e565552-8181-5aa3-9604-3ec93da991bf",
+    "manifestHash": "f4ae1a839ae34948499de3fef9d3e621cdaf1bdb7c6fc9a582993d3b2fac13a7",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-misty-pines",
+    "name": "안개 낀 소나무 숲 · Misty Pines",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/misty_pines",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/misty_pines",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-misty-pines",
+        "kind": "asset",
+        "name": "안개 낀 소나무 숲 · Misty Pines",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-misty-pines",
+          "byteSize": 0,
+          "sha256": "57417c73853005f04fb275aefbc8405720f507336141caee8f47b71778aac1fd"
+        }
+      }
+    ],
+    "id": "cfc47723-f57a-53dc-842f-605fcd1feb7a",
+    "manifestHash": "5134facde79ac4768cee228470bf6362c58b0d589002d5a621f0cde9a326821d",
+    "manifestByteSize": 1476,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-food-lime-01-cutout",
+    "name": "라임 과일 소품 · Food Lime 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/food_lime_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/food_lime_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-food-lime-01-cutout",
+        "kind": "asset",
+        "name": "라임 과일 소품 · Food Lime 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-food-lime-01-cutout",
+          "byteSize": 0,
+          "sha256": "7ee7d9c597c6499ca864001f699c205b8acb29b94895bfac30bb9f362532375c"
+        }
+      }
+    ],
+    "id": "781619b1-f452-5315-b540-28c347b51500",
+    "manifestHash": "bd480dfb39ab1014fd75e1420a5fbb988ebfd1a1dc10424c84a46078a2b66068",
+    "manifestByteSize": 1473,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-steel-frame-shelves-01",
+    "name": "철제 프레임 선반 · Steel Frame Shelves 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/steel_frame_shelves_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/steel_frame_shelves_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-steel-frame-shelves-01",
+        "kind": "3d-asset",
+        "name": "철제 프레임 선반 · Steel Frame Shelves 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-steel-frame-shelves-01",
+          "byteSize": 0,
+          "sha256": "ec450e181cb5c7add86994c2f03e9bfaa5ce1f2df3fa48ad160b4c2c309f953c"
+        }
+      }
+    ],
+    "id": "fdb3d074-720b-5ff6-a40a-9dd66845f585",
+    "manifestHash": "24fc85ec31dacea65c19121290bba071042abc7ad9f78fd3f331614f76f96c5c",
+    "manifestByteSize": 1557,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-floor-tiles-02",
+    "name": "밝은 석재 바닥 타일 · Floor Tiles 02",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/floor_tiles_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/floor_tiles_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-floor-tiles-02",
+        "kind": "asset",
+        "name": "밝은 석재 바닥 타일 · Floor Tiles 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-floor-tiles-02",
+          "byteSize": 0,
+          "sha256": "9ee0f80e4586a90245d2e67ed970c7237dcbe29bb7a1160d1d6c7d9d0bb14148"
+        }
+      }
+    ],
+    "id": "549fa9b9-0283-5119-9560-d6c0a5c7acca",
+    "manifestHash": "d573bca9223ffb7998b9593ada5ed970853fbf2ed126742d7c5a4b8483c35ff8",
+    "manifestByteSize": 1457,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-flare-01",
+    "name": "flare 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-flare-01",
+        "kind": "asset",
+        "name": "flare 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-flare-01",
+          "byteSize": 0,
+          "sha256": "eb5849b70e8cd83c4e79830c8905e2c9865bf5e16127db265d8f97dfe4be978a"
+        }
+      }
+    ],
+    "id": "fe622c06-5658-558c-9cdd-62b48c40f2bc",
+    "manifestHash": "4a27bc0502e3267ecfbd606a9501a3670f993f4c73dc05944190f03d069da06d",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-mossy-forest",
+    "name": "이끼가 있는 울창한 숲 · Mossy Forest",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/mossy_forest",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/mossy_forest",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-mossy-forest",
+        "kind": "asset",
+        "name": "이끼가 있는 울창한 숲 · Mossy Forest",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-mossy-forest",
+          "byteSize": 0,
+          "sha256": "ff80664c7572c9d4911dd885ef7d065005942d0c4a87eb3b5f6e92e4e0c5ac59"
+        }
+      }
+    ],
+    "id": "ad5ba32e-c1a4-5e63-94fb-18b14338840b",
+    "manifestHash": "83bfc2004d4396b8dd7c186f06494fc46b184da327e4de43383b0d32e772eef1",
+    "manifestByteSize": 1495,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wicker-basket-01-cutout",
+    "name": "라탄 직조 바구니 · Wicker Basket 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wicker_basket_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wicker_basket_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wicker-basket-01-cutout",
+        "kind": "asset",
+        "name": "라탄 직조 바구니 · Wicker Basket 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wicker-basket-01-cutout",
+          "byteSize": 0,
+          "sha256": "3a50ce9638db0563dfcf793df5ecaf93e33e816ff7d2aedb718dda75d7e7791b"
+        }
+      }
+    ],
+    "id": "67efa3ee-e0d0-53ed-8e09-758aa63113a8",
+    "manifestHash": "c3251587e6ca01bac1105c654ff1b82ff508cd0fe58b6412e7257561214f5157",
+    "manifestByteSize": 1507,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-vintage-day-bed",
+    "name": "쿠션이 놓인 데이베드 · Vintage Day Bed",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/vintage_day_bed",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/vintage_day_bed",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-vintage-day-bed",
+        "kind": "3d-asset",
+        "name": "쿠션이 놓인 데이베드 · Vintage Day Bed",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-vintage-day-bed",
+          "byteSize": 0,
+          "sha256": "dbab0ffcda1eaca7577db2c0e583d2d3213547693ade591db666f07567cbded3"
+        }
+      }
+    ],
+    "id": "8db29e40-d7d2-5b8c-9da8-7ef274aa352c",
+    "manifestHash": "5fbf9fefdeb70e313a760880a87d7c91f54fa7b942915e7650d0464325600829",
+    "manifestByteSize": 1520,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brown-planks-05",
+    "name": "밝은 페인트 나무 널판 · Brown Planks 05",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brown_planks_05",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brown_planks_05",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brown-planks-05",
+        "kind": "asset",
+        "name": "밝은 페인트 나무 널판 · Brown Planks 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-brown-planks-05",
+          "byteSize": 0,
+          "sha256": "9892c003388bc509fbc4f53afad32286ad39d8962079fafa903fa6e9f1e779f6"
+        }
+      }
+    ],
+    "id": "28b8c144-c0e9-5aa4-abb9-5fca1196e35d",
+    "manifestHash": "ba0eb760aeeb446930ec853b199464e76f9facd6c4c991f9f09434d63baf866c",
+    "manifestByteSize": 1470,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-light-01",
+    "name": "light 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-light-01",
+        "kind": "asset",
+        "name": "light 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-light-01",
+          "byteSize": 0,
+          "sha256": "0115825ad73264d1dee6f1de64a132161e72df1c2aab752a32e120e813860fd9"
+        }
+      }
+    ],
+    "id": "c15952fb-06de-5827-a46b-d393be21e7a0",
+    "manifestHash": "33ad4cf777d0915ca196d38ba0fb4812b593ea4c61b6b50ae7467938b0daa49c",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-rooitou-park",
+    "name": "햇살이 비치는 잔디 공원 · Rooitou Park",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rooitou_park",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rooitou_park",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-rooitou-park",
+        "kind": "asset",
+        "name": "햇살이 비치는 잔디 공원 · Rooitou Park",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-rooitou-park",
+          "byteSize": 0,
+          "sha256": "6a55fd87d399a5b1e4a478530f7735488b036717fe7171075d735057fe6877ec"
+        }
+      }
+    ],
+    "id": "05f5d36b-d50a-5139-983b-1f55fb99fd6f",
+    "manifestHash": "ca048873f67641acab03747348814ddd1993fe00c2db1321d8414158a0e99c56",
+    "manifestByteSize": 1501,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-lemon-cutout",
+    "name": "레몬 과일 · Lemon · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/lemon",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/lemon",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-lemon-cutout",
+        "kind": "asset",
+        "name": "레몬 과일 · Lemon · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-lemon-cutout",
+          "byteSize": 0,
+          "sha256": "89117eecdcac30578f8450b85e30cd2ddaa90890d1f3333cec2b6ca17121e3ac"
+        }
+      }
+    ],
+    "id": "acc03431-72c6-5ccf-97b7-b2fbf116bee7",
+    "manifestHash": "c1968c71ad12de23408765e3a7651dc330ce405f5c5a1a0a57e60bd3c18d9e70",
+    "manifestByteSize": 1410,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-round-wooden-table-01",
+    "name": "클래식 원목 원탁 · Round Wooden Table 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/round_wooden_table_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/round_wooden_table_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-round-wooden-table-01",
+        "kind": "3d-asset",
+        "name": "클래식 원목 원탁 · Round Wooden Table 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-round-wooden-table-01",
+          "byteSize": 0,
+          "sha256": "9f3b4d99b97e865952db82ecbb4aefd5b5acbb65972b98da73925493395d6c26"
+        }
+      }
+    ],
+    "id": "845da926-e002-568a-9357-f54103afe8f2",
+    "manifestHash": "6a2d61215715fa36260dcaefa31cb7a6191d16f481bce1736759a6a1eb6c998f",
+    "manifestByteSize": 1550,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brick-wall-001",
+    "name": "벽돌 · 벽돌 벽 · Brick Wall 001",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brick_wall_001",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brick_wall_001",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brick-wall-001",
+        "kind": "asset",
+        "name": "벽돌 · 벽돌 벽 · Brick Wall 001",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-brick-wall-001",
+          "byteSize": 0,
+          "sha256": "747257dc3eba5077c0faeaaff585ae6bd84ab8f15f460cd75789b6b6893eb010"
+        }
+      }
+    ],
+    "id": "f55d3abd-bfaf-56fa-a1ea-121c9478be5f",
+    "manifestHash": "5d36d2df8310975057809ea8a4ec3076ac9d5854dfee3ce43f1a88c5b5ab4c24",
+    "manifestByteSize": 1443,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-light-02",
+    "name": "light 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-light-02",
+        "kind": "asset",
+        "name": "light 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-light-02",
+          "byteSize": 0,
+          "sha256": "3363e313307b4b5fa31c86a9fdd7f6a2ac2ec3547fab9407d8ec10a947129c60"
+        }
+      }
+    ],
+    "id": "408350a4-fd9c-5b84-bf84-ede6e52b0462",
+    "manifestHash": "317cc49eed2fb096d55f653a530083cce94fe580add6da2c9f6b8ecb8be85e7c",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-wide-street-01",
+    "name": "가로수가 있는 넓은 도심 거리 · Wide Street 01",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wide_street_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wide_street_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-wide-street-01",
+        "kind": "asset",
+        "name": "가로수가 있는 넓은 도심 거리 · Wide Street 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-wide-street-01",
+          "byteSize": 0,
+          "sha256": "0704d4847167dbf107522593838f676d016686ae480a90a98df1da63fd90bdd1"
+        }
+      }
+    ],
+    "id": "273dc4ae-73f6-5259-8f57-2b61c2408b3a",
+    "manifestHash": "123e6595f7476c2b601ff341e97af1510358193e4418abd32f93a05c1a7e12d4",
+    "manifestByteSize": 1529,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-dead-tree-trunk-cutout",
+    "name": "마른 나무 쓰러진 줄기 · Dead Tree Trunk · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/dead_tree_trunk",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/dead_tree_trunk",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-dead-tree-trunk-cutout",
+        "kind": "asset",
+        "name": "마른 나무 쓰러진 줄기 · Dead Tree Trunk · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-dead-tree-trunk-cutout",
+          "byteSize": 0,
+          "sha256": "e782a33ec4bdd84bf4891345daa35a271d013ff503f0a6ece381d568051e3705"
+        }
+      }
+    ],
+    "id": "545484e1-f3ea-5160-a37f-eacfabf508d3",
+    "manifestHash": "c3636ea59dece195ead3e93e8701160711b44af3de4fcf7a8229f9cf9eacbe02",
+    "manifestByteSize": 1514,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-vintage-cabinet-01",
+    "name": "클래식 장식 수납장 · Vintage Cabinet 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/vintage_cabinet_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/vintage_cabinet_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-vintage-cabinet-01",
+        "kind": "3d-asset",
+        "name": "클래식 장식 수납장 · Vintage Cabinet 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-vintage-cabinet-01",
+          "byteSize": 0,
+          "sha256": "e1cc093e9e5d2914337680cce260249cea9ae6dab78a6dc76e6a017ad7e05bb3"
+        }
+      }
+    ],
+    "id": "8848f8bd-fdb8-5aa0-a77e-e884835df9d0",
+    "manifestHash": "515c675c13f441cb92934951e9520dae7e9241eb4fdf59284919d4bc70af92b9",
+    "manifestByteSize": 1535,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-pavement-02",
+    "name": "보도 포장 · Pavement 02",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/pavement_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/pavement_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-pavement-02",
+        "kind": "asset",
+        "name": "보도 포장 · Pavement 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-pavement-02",
+          "byteSize": 0,
+          "sha256": "ba1746ebab111a2d5bfe839ad27bab84c3547f65c51eaf017ad065153cab5ee5"
+        }
+      }
+    ],
+    "id": "837fadb6-1f03-5cdf-aeb6-0d951305a391",
+    "manifestHash": "f83b651d3cab98991de1bcaf021c72cc87034ff44a6dc7ef40e1e95bf56cddc1",
+    "manifestByteSize": 1408,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-light-03",
+    "name": "light 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-light-03",
+        "kind": "asset",
+        "name": "light 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-light-03",
+          "byteSize": 0,
+          "sha256": "9068398109082ebaead1190bcac68272b45da99256c4e778259cc68337312f23"
+        }
+      }
+    ],
+    "id": "9902b5cf-9045-576c-9ac8-cc95b901da1f",
+    "manifestHash": "bbc74208efd3b67d89024af2a38a0ae36d351638cd7fe389b8105414e3256b26",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-portland-landing-pad",
+    "name": "공사 중인 건물과 옥상 · Portland Landing Pad",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/portland_landing_pad",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/portland_landing_pad",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-portland-landing-pad",
+        "kind": "asset",
+        "name": "공사 중인 건물과 옥상 · Portland Landing Pad",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-portland-landing-pad",
+          "byteSize": 0,
+          "sha256": "fa287d64e0502c668a0a9527a482e3c049a32e3759686e14ec7503e034031990"
+        }
+      }
+    ],
+    "id": "cdf72e61-528a-5cb0-b737-596fb2019c99",
+    "manifestHash": "547a965970887a8254afc0ae09637dd917e00fc62692e6fe94e831bdad05818e",
+    "manifestByteSize": 1551,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-food-pears-asian-01-cutout",
+    "name": "배 과일 세트 · Pears Asian 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/food_pears_asian_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/food_pears_asian_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-food-pears-asian-01-cutout",
+        "kind": "asset",
+        "name": "배 과일 세트 · Pears Asian 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-food-pears-asian-01-cutout",
+          "byteSize": 0,
+          "sha256": "4a6401a890a0e0da8828b1a2cc317710f3db355ee7c08bb36a7abc8371d5c240"
+        }
+      }
+    ],
+    "id": "ef722c1d-9738-5fa2-8597-d2d0ab7f387b",
+    "manifestHash": "1e358e0d8148ec88727a8169968d013a4442580897a00c016a96e0515c3d23e9",
+    "manifestByteSize": 1506,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-plastic-monobloc-chair-01",
+    "name": "플라스틱 야외 의자 · Plastic Monobloc Chair 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/plastic_monobloc_chair_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-plastic-monobloc-chair-01",
+        "kind": "3d-asset",
+        "name": "플라스틱 야외 의자 · Plastic Monobloc Chair 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-plastic-monobloc-chair-01",
+          "byteSize": 0,
+          "sha256": "6c0ff26962a9798314b83db960752f49424699f02aa3baf6a6b8a0ab5d141200"
+        }
+      }
+    ],
+    "id": "e9b4c7ec-e018-56e0-96ad-2c9a9690b346",
+    "manifestHash": "ad517ea23338907dac29c3797ad178ed70c089c7dadc36a5143bedb54ae10cce",
+    "manifestByteSize": 1584,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brick-4",
+    "name": "붉은 줄눈 벽돌 · Brick 4",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brick_4",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brick_4",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brick-4",
+        "kind": "asset",
+        "name": "붉은 줄눈 벽돌 · Brick 4",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-brick-4",
+          "byteSize": 0,
+          "sha256": "b7ae1e6063c8366a15c05112e5be1d38ed027cdcaf2e9e2c0d61ea63017e2dab"
+        }
+      }
+    ],
+    "id": "20edf7a8-bf9d-525d-bcde-6e144a6a1821",
+    "manifestHash": "c597867fd8ee720907df9da5a4de62273eb35a5341ebd966be79d00befaa3974",
+    "manifestByteSize": 1394,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-magic-01",
+    "name": "magic 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-magic-01",
+        "kind": "asset",
+        "name": "magic 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-magic-01",
+          "byteSize": 0,
+          "sha256": "0281c2e629817197ec078b7d0b1506921ab84bddcbce6c180deedc8eb0871113"
+        }
+      }
+    ],
+    "id": "761c852f-9c9d-5463-bd33-04fad89471e8",
+    "manifestHash": "51fe37ffcd93062deb9a556b88183d092fe86a69885fd8e681fd90e56640a3e0",
     "manifestByteSize": 1400,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
@@ -2921,8 +6639,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-metal-trash-can-cutout",
-    "name": "원통 금속 쓰레기통 세트 · Metal Trash Can · 2D 소품",
+    "packageId": "cc0/20260913/polyhaven-fire-alarm-cutout",
+    "name": "벽 부착 화재 경보 발신기 · Fire Alarm · 2D 소품",
     "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -2936,13 +6654,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "2D 소품"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/metal_trash_can",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/fire_alarm",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/metal_trash_can",
+      "sourceUrl": "https://polyhaven.com/a/fire_alarm",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -2952,20 +6670,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-metal-trash-can-cutout",
+        "id": "polyhaven-fire-alarm-cutout",
         "kind": "asset",
-        "name": "원통 금속 쓰레기통 세트 · Metal Trash Can · 2D 소품",
+        "name": "벽 부착 화재 경보 발신기 · Fire Alarm · 2D 소품",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-metal-trash-can-cutout",
+          "runtimeRef": "studio-asset:cc0/polyhaven-fire-alarm-cutout",
           "byteSize": 0,
-          "sha256": "a9a345b33f53f573e58e6850e76343a9d7a8fa1a9504d5cd085ac58c83a04a6f"
+          "sha256": "1a1164a4d57091f0e17632a54feb43b2f0b6b5c033b29b2c5f3f6e23d8a2013c"
         }
       }
     ],
-    "id": "2842535b-246c-5f01-82cb-d8eb404d6dc2",
-    "manifestHash": "783731f0b503435624c26f8342ae43a0d1f17d7b5cd56acfc1ce061d1fb042aa",
-    "manifestByteSize": 1520,
+    "id": "c56c74f1-0e7b-557d-88f2-75e3558c170b",
+    "manifestHash": "ee2316fa6ef5c67e30ed553aa0c1cdb7b6362dfc147b6b953f0315caa19d07eb",
+    "manifestByteSize": 1487,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -2978,8 +6696,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-metal-trash-can",
-    "name": "원통 금속 쓰레기통 세트 · Metal Trash Can",
+    "packageId": "cc0/20260913/polyhaven-street-rat",
+    "name": "거리의 쥐 동물 모델 · Street Rat",
     "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "3d-asset",
@@ -2993,13 +6711,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "3D PBR"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/metal_trash_can",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/street_rat",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/metal_trash_can",
+      "sourceUrl": "https://polyhaven.com/a/street_rat",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -3010,20 +6728,1164 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-metal-trash-can",
+        "id": "polyhaven-street-rat",
         "kind": "3d-asset",
-        "name": "원통 금속 쓰레기통 세트 · Metal Trash Can",
+        "name": "거리의 쥐 동물 모델 · Street Rat",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-metal-trash-can",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-street-rat",
           "byteSize": 0,
-          "sha256": "a719373c8472ed9ef134c4294cd1cb6f137b9a69ecc6625cc9515b48d3ef9d5e"
+          "sha256": "df3049bd06818f41dc46016483a1386c28c531f65525974041813ffdefdbf8cc"
         }
       }
     ],
-    "id": "2b71b26e-d1b5-5e16-a1e9-9911267cce07",
-    "manifestHash": "528a5a4f59b54719f0f67484313c977a8a6309491fb8ef0ba1e1e27290f90a48",
-    "manifestByteSize": 1528,
+    "id": "a3e8c0b9-5423-5efd-a451-8c36ff37937b",
+    "manifestHash": "8f3c7abfd3ebb9f0dd4733040feb16c307b822dab4c9b00760dcaef2422eec1f",
+    "manifestByteSize": 1481,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-marble-tiles",
+    "name": "빈티지 무늬 대리석 타일 · Marble Tiles",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/marble_tiles",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/marble_tiles",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-marble-tiles",
+        "kind": "asset",
+        "name": "빈티지 무늬 대리석 타일 · Marble Tiles",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-marble-tiles",
+          "byteSize": 0,
+          "sha256": "aace3dff5d4a7a67f4ee832efdeee7f20b2d4817b5f7318c1a1db284bc3f7bd7"
+        }
+      }
+    ],
+    "id": "07df4206-a231-5fa9-a855-28e884474a9e",
+    "manifestHash": "8470a59e18e9409595047d0c5b07a529c7812f3b1e0c0207187acbce4c4533da",
+    "manifestByteSize": 1455,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-magic-02",
+    "name": "magic 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-magic-02",
+        "kind": "asset",
+        "name": "magic 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-magic-02",
+          "byteSize": 0,
+          "sha256": "ddc551b85cdec3558d6898c10c012d70151f642f58e98072197b0eb5581a2b0a"
+        }
+      }
+    ],
+    "id": "169ef185-82f1-5172-bd52-841788165fd5",
+    "manifestHash": "6081c673fef6dae52ee75f5e0e7961d6703bc4172365bdd0c9f0ea8a56957e0e",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-venice-sunset",
+    "name": "노을빛 바다와 수평선 · Venice Sunset",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/venice_sunset",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/venice_sunset",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-venice-sunset",
+        "kind": "asset",
+        "name": "노을빛 바다와 수평선 · Venice Sunset",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-venice-sunset",
+          "byteSize": 0,
+          "sha256": "5ad069e7f08ad523af63c96b40729d72256f2f80fd4c04e0fe9b7f08ab2a31fb"
+        }
+      }
+    ],
+    "id": "1cc6ab0e-89d4-583e-8e52-cc76c9057e2a",
+    "manifestHash": "96d7764cbc10261ee69458c10100251707c6406f2ef01f1f0f2e2825757d2143",
+    "manifestByteSize": 1500,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-dining-chair-02-cutout",
+    "name": "브라운 가죽 다이닝 의자 · Dining Chair 02 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/dining_chair_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/dining_chair_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-dining-chair-02-cutout",
+        "kind": "asset",
+        "name": "브라운 가죽 다이닝 의자 · Dining Chair 02 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-dining-chair-02-cutout",
+          "byteSize": 0,
+          "sha256": "eac1b65d232b04ea768c108d17ffa3fdaebd78ad0483cf3411fb82a6e6cdfabb"
+        }
+      }
+    ],
+    "id": "304973be-385b-5faf-b744-2171f01fded4",
+    "manifestHash": "e6574c2c5c4e430182f465c4cd444f5ea2f75d47bfb2392135342dfb42f11dc0",
+    "manifestByteSize": 1520,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-fern-02",
+    "name": "고사리 식물 세트 · Fern 02",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/fern_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/fern_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-fern-02",
+        "kind": "3d-asset",
+        "name": "고사리 식물 세트 · Fern 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-fern-02",
+          "byteSize": 0,
+          "sha256": "160b4edd6ba5f10ad1bee0673badf5eb4181cfd5de97d65f7abba35366291fee"
+        }
+      }
+    ],
+    "id": "4b8cc746-7a5f-5076-9148-2ffc871b0c49",
+    "manifestHash": "06c0dcb3e1ada71b1bbcfc26038242dc8343df8cce0415b370e82e94e14e6980",
+    "manifestByteSize": 1452,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-sandstone-blocks-05",
+    "name": "사암 블록 돌담 · Sandstone Blocks 05",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/sandstone_blocks_05",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/sandstone_blocks_05",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-sandstone-blocks-05",
+        "kind": "asset",
+        "name": "사암 블록 돌담 · Sandstone Blocks 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-sandstone-blocks-05",
+          "byteSize": 0,
+          "sha256": "2af16d851b6699e0e1b83cbc68c90d766efdb98b99967299ce5ca5bd5fd71b3b"
+        }
+      }
+    ],
+    "id": "768bf6c2-e3f9-5554-a4d3-caf290982c3f",
+    "manifestHash": "4807dbc5c81c4d52a978ca125b353b1fdfdee74c69f4086d8ffa2cec8c9c9aaa",
+    "manifestByteSize": 1478,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-magic-03",
+    "name": "magic 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-magic-03",
+        "kind": "asset",
+        "name": "magic 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-magic-03",
+          "byteSize": 0,
+          "sha256": "e50153e68c3bb0bca581dca71a626da7c0602dcabc3def59648a1a41cec78c15"
+        }
+      }
+    ],
+    "id": "c1c4224e-59de-5f88-81c7-34ac379f6555",
+    "manifestHash": "1c2a12c9acd3802f7a77aeda6ee3ca1ef9313425076e48ba428904a0f3d12cce",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-freight-station",
+    "name": "노을빛 옛 화물역 부지 · Freight Station",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/freight_station",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/freight_station",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-freight-station",
+        "kind": "asset",
+        "name": "노을빛 옛 화물역 부지 · Freight Station",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-freight-station",
+          "byteSize": 0,
+          "sha256": "4f7f66b2449050c64102a4ac38753735309258703cab4e1d6f985128af054266"
+        }
+      }
+    ],
+    "id": "2ca9b321-66d2-5bd0-a1df-afc816a0cb8b",
+    "manifestHash": "e2808a4ec3146670897fc1467457e53dc0b461f0ee86bce51345243c667cecb1",
+    "manifestByteSize": 1516,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-ottoman-01-cutout",
+    "name": "브라운 가죽 오토만 스툴 · Ottoman 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/Ottoman_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/Ottoman_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-ottoman-01-cutout",
+        "kind": "asset",
+        "name": "브라운 가죽 오토만 스툴 · Ottoman 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-ottoman-01-cutout",
+          "byteSize": 0,
+          "sha256": "bb8ef50917a141e8a353c25b97acdeeb917f8f24ed7ce465eb951a4d47393275"
+        }
+      }
+    ],
+    "id": "4136d001-b22b-592a-86de-98e581ac7dd7",
+    "manifestHash": "957896fc4ab538fd70e85afe4e8be985c430373cdae31662e01e7836422bec5d",
+    "manifestByteSize": 1485,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-dead-tree-trunk-02",
+    "name": "쓰러진 고목 줄기 · Dead Tree Trunk 02",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/dead_tree_trunk_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/dead_tree_trunk_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-dead-tree-trunk-02",
+        "kind": "3d-asset",
+        "name": "쓰러진 고목 줄기 · Dead Tree Trunk 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-dead-tree-trunk-02",
+          "byteSize": 0,
+          "sha256": "a2248f12eac5ec52183347b08e73426e594c4bfa92522aca26952452dc6ef58c"
+        }
+      }
+    ],
+    "id": "06536c71-fb0c-5f48-94a8-3b734c85528f",
+    "manifestHash": "65495139f3c89eb5f1039d8a783d5150acf021bee722b0d3394dd5ecfcbc504f",
+    "manifestByteSize": 1529,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wood-table-worn",
+    "name": "사용감 있는 목재 상판 · Wood Table Worn",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wood_table_worn",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wood_table_worn",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wood-table-worn",
+        "kind": "asset",
+        "name": "사용감 있는 목재 상판 · Wood Table Worn",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wood-table-worn",
+          "byteSize": 0,
+          "sha256": "7feae5b694b377e6c30c1f49d6f4a17e0501d541e42397dbda6c4012e13fb38b"
+        }
+      }
+    ],
+    "id": "c77df969-f217-56af-b7d7-cccdc4ce4ce6",
+    "manifestHash": "bbc974c0a42dfeaa1c63487dcc2287650718fec7c0944f6f66830aeb9170149b",
+    "manifestByteSize": 1470,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-magic-04",
+    "name": "magic 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-magic-04",
+        "kind": "asset",
+        "name": "magic 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-magic-04",
+          "byteSize": 0,
+          "sha256": "99c7811768d73ee4c14aa927d5d1b28e22241f4e2d9a78deec956679e3b1c415"
+        }
+      }
+    ],
+    "id": "f6087b89-0709-5e68-b68d-59f016d755ea",
+    "manifestHash": "22f53e71bcb9f55264efd5d63b5d58f62dd599cb7fd1d4fdf6b3f9d463da7bc0",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-urban-street-03",
+    "name": "도심 건물 사이 골목 · Urban Street 03",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/urban_street_03",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/urban_street_03",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-urban-street-03",
+        "kind": "asset",
+        "name": "도심 건물 사이 골목 · Urban Street 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-urban-street-03",
+          "byteSize": 0,
+          "sha256": "db74441c5258f822f2279b556ccc74942f659279e8cd7e837d9c03ea48699a93"
+        }
+      }
+    ],
+    "id": "0ced136b-5307-569e-a68e-209070cc1480",
+    "manifestHash": "6be0f1ed260d1c508bcf3479e983ebb19e27b98426daba217ede929341fc482b",
+    "manifestByteSize": 1510,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-painted-wooden-cabinet-02-cutout",
+    "name": "블루 빈티지 원목 수납장 · Painted Wooden Cabinet 02 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/painted_wooden_cabinet_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/painted_wooden_cabinet_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-painted-wooden-cabinet-02-cutout",
+        "kind": "asset",
+        "name": "블루 빈티지 원목 수납장 · Painted Wooden Cabinet 02 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-painted-wooden-cabinet-02-cutout",
+          "byteSize": 0,
+          "sha256": "21b766a9c86c56dddaab9b2b8a0683496393547debaa2d2002bac6f4efbedc4d"
+        }
+      }
+    ],
+    "id": "97fe7ebb-db99-5c83-be1e-f8c05d4d0be8",
+    "manifestHash": "5e2c200679d394b583a23dadbdfd0d8e2f4b29d3af9b5a1c988c0f93e86e6eb9",
+    "manifestByteSize": 1590,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-potted-plant-01",
+    "name": "테라코타 화분과 관엽식물 · Potted Plant 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/potted_plant_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/potted_plant_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-potted-plant-01",
+        "kind": "3d-asset",
+        "name": "테라코타 화분과 관엽식물 · Potted Plant 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-potted-plant-01",
+          "byteSize": 0,
+          "sha256": "38aa36b6553ca3f552a133c056b0dd53007401b0481af67fa03dcefec91f3a71"
+        }
+      }
+    ],
+    "id": "79ba2c6d-204e-5b89-b97f-b9c636752ba0",
+    "manifestHash": "eada807035bc9cf88e472eac5fad9883464d6063a912ebe83eb3be2bdd71b045",
+    "manifestByteSize": 1532,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-forest-leaves-04",
+    "name": "숲 낙엽과 잔가지 바닥 · Forest Leaves 04",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/forest_leaves_04",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/forest_leaves_04",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-forest-leaves-04",
+        "kind": "asset",
+        "name": "숲 낙엽과 잔가지 바닥 · Forest Leaves 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-forest-leaves-04",
+          "byteSize": 0,
+          "sha256": "2fc94e36f4317ee2a6258316f96e03940831083b63da6574b0c1348c1681e62c"
+        }
+      }
+    ],
+    "id": "78f89f4b-917d-5641-940c-4002e2915d57",
+    "manifestHash": "cd439e26c1dfe8e2f1bb783e11f8ae8dc848ee845bd0cb077e3fb5ee4ac3a904",
+    "manifestByteSize": 1477,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-magic-05",
+    "name": "magic 05",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-magic-05",
+        "kind": "asset",
+        "name": "magic 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-magic-05",
+          "byteSize": 0,
+          "sha256": "47ec410e25ad21fbd9fa593ca90dcea7e0810e064cf6712a45b41374fb9819e5"
+        }
+      }
+    ],
+    "id": "f32c5f3a-b79c-5638-beef-aa183d451d0a",
+    "manifestHash": "c760d5843179caaf4683cfa24a02311c253022293cf50c1cf4f030a708d78cfb",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-venetian-crossroads",
+    "name": "수로 도시 골목 교차로 · Venetian Crossroads",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/venetian_crossroads",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/venetian_crossroads",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-venetian-crossroads",
+        "kind": "asset",
+        "name": "수로 도시 골목 교차로 · Venetian Crossroads",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-venetian-crossroads",
+          "byteSize": 0,
+          "sha256": "ce3a7c06b031fbac22f5613bf822ec486e46100c175563feb350d28ff8fb3576"
+        }
+      }
+    ],
+    "id": "545c9fd2-f834-5270-961d-b9bc3aff86dc",
+    "manifestHash": "12986783966cc82c7345c6b13449cd86c00a680cda4e2449441e9a48d148ae0e",
+    "manifestByteSize": 1544,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-vintage-radio-transceiver-cutout",
+    "name": "빈티지 무전기 라디오 송수신기 · Vintage Radio Transceiver · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/vintage_radio_transceiver",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/vintage_radio_transceiver",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-vintage-radio-transceiver-cutout",
+        "kind": "asset",
+        "name": "빈티지 무전기 라디오 송수신기 · Vintage Radio Transceiver · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-vintage-radio-transceiver-cutout",
+          "byteSize": 0,
+          "sha256": "c4649488e51466e08c857c23fabb0c5bcd0db402cf0398534b4d889fcc804eeb"
+        }
+      }
+    ],
+    "id": "5d690dd4-b93d-5dd6-90ec-c892223a6924",
+    "manifestHash": "e611f21495313f80b20eb78f6a8ab958d4c9a91faad54b4d73f7a6d7847bc2f2",
+    "manifestByteSize": 1608,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-rock-moss-set-01",
+    "name": "황갈색 이끼 바위 세트 · Rock Moss Set 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rock_moss_set_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rock_moss_set_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-rock-moss-set-01",
+        "kind": "3d-asset",
+        "name": "황갈색 이끼 바위 세트 · Rock Moss Set 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-rock-moss-set-01",
+          "byteSize": 0,
+          "sha256": "25ebd4e60ef2306b35003021979bf979957a114f31ad1eaee23d34e3ec996d4e"
+        }
+      }
+    ],
+    "id": "90e8907a-eeac-5142-8e05-db1e76e04a1b",
+    "manifestHash": "cb51ca623b72cfafc40b89eaa7145c2b9a0d8f35ba69e6c41c046db867cca373",
+    "manifestByteSize": 1529,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -3093,6 +7955,1150 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-muzzle-01",
+    "name": "muzzle 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-muzzle-01",
+        "kind": "asset",
+        "name": "muzzle 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-muzzle-01",
+          "byteSize": 0,
+          "sha256": "a404ccc795274dc43a3248803399f0bc4aa8982ce1c14f3d7d3bcb985df183ce"
+        }
+      }
+    ],
+    "id": "3815e96b-a5f4-54c0-9c51-e1785a1ae593",
+    "manifestHash": "3ee9c9e91309c0e2ca83b81a539893966789d9ae58a71787515226789f9287db",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-crosswalk",
+    "name": "숲길 입구 도로와 횡단보도 · Crosswalk",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/crosswalk",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/crosswalk",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-crosswalk",
+        "kind": "asset",
+        "name": "숲길 입구 도로와 횡단보도 · Crosswalk",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-crosswalk",
+          "byteSize": 0,
+          "sha256": "7760db9c171e256a1ecb561cff66553377a7ac9d89e17f849972271e93f15738"
+        }
+      }
+    ],
+    "id": "0c202dc3-a148-5534-8f13-8f414eb0bfd2",
+    "manifestHash": "87954b4281176b448215f46da4693a26b62bd8b3b0cab5d3cf9a49e1e3653f66",
+    "manifestByteSize": 1486,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-binder-notebook-cutout",
+    "name": "빈티지 바인더 노트 세트 · Binder Notebook · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/binder_notebook",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/binder_notebook",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-binder-notebook-cutout",
+        "kind": "asset",
+        "name": "빈티지 바인더 노트 세트 · Binder Notebook · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-binder-notebook-cutout",
+          "byteSize": 0,
+          "sha256": "04cf922d033d982312802f99c22b4427b735e1aba942e0488c67d7cda1e49811"
+        }
+      }
+    ],
+    "id": "1e5d7960-5d6f-5973-bbb6-7ad136b781c7",
+    "manifestHash": "fb35fbeae32d1ab78d4af3220e39f62a78202369e67884ef9ad9f1357b5b3a2b",
+    "manifestByteSize": 1520,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-rock-moss-set-02",
+    "name": "회색 이끼 바위 세트 · Rock Moss Set 02",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rock_moss_set_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rock_moss_set_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-rock-moss-set-02",
+        "kind": "3d-asset",
+        "name": "회색 이끼 바위 세트 · Rock Moss Set 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-rock-moss-set-02",
+          "byteSize": 0,
+          "sha256": "527a7f9d596108377d541887aabc7ca53adf6e125421848599078a642ae8378c"
+        }
+      }
+    ],
+    "id": "faa16374-e170-56cd-bb0d-12955f89d241",
+    "manifestHash": "7b21004cc64ccbe4aa40178116dfd54342e1f4652159591cc7ed5d88ccbb46bc",
+    "manifestByteSize": 1523,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-asphalt-pit-lane",
+    "name": "아스팔트 도로 · Asphalt Pit Lane",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/asphalt_pit_lane",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/asphalt_pit_lane",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-asphalt-pit-lane",
+        "kind": "asset",
+        "name": "아스팔트 도로 · Asphalt Pit Lane",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-asphalt-pit-lane",
+          "byteSize": 0,
+          "sha256": "37a3dfc406270296c6dfd4c6c528c94f50fd87919e627ec43143e21b1285d65e"
+        }
+      }
+    ],
+    "id": "11989f1c-8836-5fd4-b4c4-df385c5ae9c5",
+    "manifestHash": "de99797b44e05760730f819dbfb35e9e289e66847f08ca3d085183e1f06750ba",
+    "manifestByteSize": 1455,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-muzzle-01-rotated",
+    "name": "muzzle 01 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-muzzle-01-rotated",
+        "kind": "asset",
+        "name": "muzzle 01 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-muzzle-01-rotated",
+          "byteSize": 0,
+          "sha256": "812a54fa2511bfe7bc0166a7128e012a9fb5f9d4deca5a76edd16ea9a0c5129a"
+        }
+      }
+    ],
+    "id": "8c86afde-3576-51cc-81c3-e6af72d57a96",
+    "manifestHash": "a8620a1cbec27bd5e74ed5d4d3d50ef070caf6b76d1aead20fe95bc87c9dfbb3",
+    "manifestByteSize": 1445,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-derelict-overpass",
+    "name": "시골 고가도로 난간과 들판 · Derelict Overpass",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/derelict_overpass",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/derelict_overpass",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-derelict-overpass",
+        "kind": "asset",
+        "name": "시골 고가도로 난간과 들판 · Derelict Overpass",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-derelict-overpass",
+          "byteSize": 0,
+          "sha256": "d97c4c2841a572c94d9a254a6c02ffa1cc7c3bec1620cdc905d04265499a6e74"
+        }
+      }
+    ],
+    "id": "e40305a0-c7c2-5a43-8f3c-71c66255bf75",
+    "manifestHash": "78914b0a585ed4059fe73b62203535280fd9ffb0a989fee19a3cb61e2fd225f8",
+    "manifestByteSize": 1542,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-painted-wooden-stool-cutout",
+    "name": "빈티지 사각 원목 스툴 · Painted Wooden Stool · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/painted_wooden_stool",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/painted_wooden_stool",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-painted-wooden-stool-cutout",
+        "kind": "asset",
+        "name": "빈티지 사각 원목 스툴 · Painted Wooden Stool · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-painted-wooden-stool-cutout",
+          "byteSize": 0,
+          "sha256": "d9224bac14fdfe1f036db412afd9048c0a6dfe5bd8debc9785f881c9f2b74de8"
+        }
+      }
+    ],
+    "id": "43908618-4025-571c-9e58-4e2bd1d2aea1",
+    "manifestHash": "ad2d90855cd6ad09adde970a5552533f932b9ef4411c5bb643cb7c35f9f579a6",
+    "manifestByteSize": 1549,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-fire-hydrant",
+    "name": "거리 소화전 세트 · Fire Hydrant",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/fire_hydrant",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/fire_hydrant",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-fire-hydrant",
+        "kind": "3d-asset",
+        "name": "거리 소화전 세트 · Fire Hydrant",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-fire-hydrant",
+          "byteSize": 0,
+          "sha256": "5e9f243d8865a71b47b7b326234e558985aa648507bf5a08fc1aa9013738f474"
+        }
+      }
+    ],
+    "id": "bdbaebcb-d7c4-5f9b-8f5c-f9131e081030",
+    "manifestHash": "4d6251057fa65c942e286304436a50d13009042ba18ff7d89730dfa741e4d02f",
+    "manifestByteSize": 1487,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-dirt-floor",
+    "name": "야외 흙 바닥 · Dirt Floor",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/dirt_floor",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/dirt_floor",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-dirt-floor",
+        "kind": "asset",
+        "name": "야외 흙 바닥 · Dirt Floor",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-dirt-floor",
+          "byteSize": 0,
+          "sha256": "515b0f67b997b10ace8f04927c0a6a75d191f209e3b7b914aa9dd6a6371905d1"
+        }
+      }
+    ],
+    "id": "67bfaf7e-a41f-5c91-9788-a96a930d42b0",
+    "manifestHash": "f84ea39f4df0cca08d2940e5f4d723a1c7d37c441fe04702c71b06956662b369",
+    "manifestByteSize": 1409,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-muzzle-02",
+    "name": "muzzle 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-muzzle-02",
+        "kind": "asset",
+        "name": "muzzle 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-muzzle-02",
+          "byteSize": 0,
+          "sha256": "ab241f78b1d821a3d018f32f5da81c84aed26808e419f099c5b1c7c1615f32df"
+        }
+      }
+    ],
+    "id": "8b886d5f-eb49-5279-b84f-4d5539ebe823",
+    "manifestHash": "acf4ac93a59a99487212525b0bcedc44373bc89f546a910d65d240ddcebae393",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-modern-buildings-night",
+    "name": "야간 유리 건물 아트리움 입구 · Modern Buildings Night",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/modern_buildings_night",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/modern_buildings_night",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-modern-buildings-night",
+        "kind": "asset",
+        "name": "야간 유리 건물 아트리움 입구 · Modern Buildings Night",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-modern-buildings-night",
+          "byteSize": 0,
+          "sha256": "74cfed215c54f519ac4c4bd0923c77d9b14af05870f3793d1edf966f1bf70f18"
+        }
+      }
+    ],
+    "id": "acdeff49-e9b5-526c-89b7-1765cef9b121",
+    "manifestHash": "81c3b34f24dae1b4ec5dfeab9c75893b83ad41f665dca6b939061fddc26235ba",
+    "manifestByteSize": 1585,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-industrial-wall-lamp-cutout",
+    "name": "빈티지 산업용 벽 조명 · Industrial Wall Lamp · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/industrial_wall_lamp",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/industrial_wall_lamp",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-industrial-wall-lamp-cutout",
+        "kind": "asset",
+        "name": "빈티지 산업용 벽 조명 · Industrial Wall Lamp · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-industrial-wall-lamp-cutout",
+          "byteSize": 0,
+          "sha256": "bb534a94a997793fbd99e546271a5396606d13c35d7000685ccaaecf6830ef60"
+        }
+      }
+    ],
+    "id": "d3978165-86e8-512c-8866-51650a6ea5fa",
+    "manifestHash": "2029cbbb237d1eeef954c1fc223b63718cccb7bedecc840bb6f43ff33205c92e",
+    "manifestByteSize": 1549,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-signal-flashlight",
+    "name": "빈티지 신호용 손전등 · Signal Flashlight",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/signal_flashlight",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/signal_flashlight",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-signal-flashlight",
+        "kind": "3d-asset",
+        "name": "빈티지 신호용 손전등 · Signal Flashlight",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-signal-flashlight",
+          "byteSize": 0,
+          "sha256": "42d8f07f85d35609a3500243dff887f8a3a8b3b911a72e9c827a99f7ab1fdd57"
+        }
+      }
+    ],
+    "id": "544730db-ee86-5031-b1f3-262567b7a813",
+    "manifestHash": "970ed13542899ddb46dbb06e7328cdbab588d11b09108d79819300fcb6a6fd75",
+    "manifestByteSize": 1534,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-rusty-metal-02",
+    "name": "옅은 녹이 슨 철판 · Rusty Metal 02",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rusty_metal_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rusty_metal_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-rusty-metal-02",
+        "kind": "asset",
+        "name": "옅은 녹이 슨 철판 · Rusty Metal 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-rusty-metal-02",
+          "byteSize": 0,
+          "sha256": "ae525b2e01d685c2bc7457832a7698f3de5b19f0dc73a95cddb5d89c9e11b1f4"
+        }
+      }
+    ],
+    "id": "bab2c977-de44-5e1f-8017-2cdfc89ce88b",
+    "manifestHash": "6b2d25b530c752c7a9633b15a52e078c48621d62a20a5f3d9bc319511f19ea01",
+    "manifestByteSize": 1451,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-muzzle-02-rotated",
+    "name": "muzzle 02 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-muzzle-02-rotated",
+        "kind": "asset",
+        "name": "muzzle 02 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-muzzle-02-rotated",
+          "byteSize": 0,
+          "sha256": "7b3997f3e721d436dfc09651fc949dce0379916dc6548f19023dbbc71a6c4db3"
+        }
+      }
+    ],
+    "id": "77fd4300-1662-5fff-8cd9-dbe35dac0f52",
+    "manifestHash": "31762959454b249d25a4274807dec710baaf2a92ae6c7fbd4f0c67f2e73ccd9a",
+    "manifestByteSize": 1445,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-courtyard-night",
+    "name": "야간 주택 차고문과 중정 · Courtyard Night",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/courtyard_night",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/courtyard_night",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-courtyard-night",
+        "kind": "asset",
+        "name": "야간 주택 차고문과 중정 · Courtyard Night",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-courtyard-night",
+          "byteSize": 0,
+          "sha256": "e30b61227f24880fc3828040efb2053409f99984b405e1fbd86081304f986b22"
+        }
+      }
+    ],
+    "id": "4c9fe8eb-4674-5a24-8242-5f161f64f8e5",
+    "manifestHash": "da7de17eed7edfa3ee33ee29acafb680a6d79d2f4d3bd5fb87d8edb7e6ee50cd",
+    "manifestByteSize": 1522,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-ceramic-vase-03-cutout",
+    "name": "사각 백색 도자기 화병 · Ceramic Vase 03 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/ceramic_vase_03",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/ceramic_vase_03",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-ceramic-vase-03-cutout",
+        "kind": "asset",
+        "name": "사각 백색 도자기 화병 · Ceramic Vase 03 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-ceramic-vase-03-cutout",
+          "byteSize": 0,
+          "sha256": "b6895a03f6c135f085bdbb590a1b3f0916b8c825de071aec31bb4f3c7b8f10bb"
+        }
+      }
+    ],
+    "id": "00970209-533b-594c-9526-e1fee898c9ce",
+    "manifestHash": "cf33123da9d83a1b071a45e2f5e9a6e8fbf8555b611755f711884ad1b0525b2b",
+    "manifestByteSize": 1514,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-ceramic-vase-01",
+    "name": "가느다란 백자 화병 · Ceramic Vase 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/ceramic_vase_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/ceramic_vase_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-ceramic-vase-01",
+        "kind": "3d-asset",
+        "name": "가느다란 백자 화병 · Ceramic Vase 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-ceramic-vase-01",
+          "byteSize": 0,
+          "sha256": "27fdbdb87c7c066936afa4e436c82f405e2c48c16fb348af47342f1755dd6da3"
+        }
+      }
+    ],
+    "id": "1d55580b-bc1a-59f0-9239-c4964750c054",
+    "manifestHash": "1bdfc9c0e6c357d3ae61098a77546aba13c765f0e98c7a7362473c78948894d1",
+    "manifestByteSize": 1514,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-oak-veneer-01",
+    "name": "오크 무늬목 재질 · Oak Veneer 01",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/oak_veneer_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/oak_veneer_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-oak-veneer-01",
+        "kind": "asset",
+        "name": "오크 무늬목 재질 · Oak Veneer 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-oak-veneer-01",
+          "byteSize": 0,
+          "sha256": "01ba49cb4142775b448fb89c3dc394615f738573b3d0bbf5cf93318913aa70b3"
+        }
+      }
+    ],
+    "id": "ff008756-f583-5b4b-8376-c3248ea09665",
+    "manifestHash": "4dc139595480570dcb2418a19a8d6ef8722a2534a7020e9899fa6b4ee5e2f492",
+    "manifestByteSize": 1442,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
     "packageId": "cc0/20260913/kenney-particles-muzzle-03",
     "name": "muzzle 03",
     "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
@@ -3137,6 +9143,1150 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     ],
     "id": "5adc497e-f342-5680-be47-28c5b7476625",
     "manifestHash": "4d4e40df72abfca3cc1e30ebe4165f1053ce4a8b2471af4e5c3fb9e3e233f14e",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-hansaplatz",
+    "name": "유럽풍 건물과 도시 광장 · Hansaplatz",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/hansaplatz",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/hansaplatz",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-hansaplatz",
+        "kind": "asset",
+        "name": "유럽풍 건물과 도시 광장 · Hansaplatz",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-hansaplatz",
+          "byteSize": 0,
+          "sha256": "8f52feaa944c88ff82aa37aadc817eaa7ea67d2ebea47605f583f826a36159b0"
+        }
+      }
+    ],
+    "id": "ff045a85-116e-5076-a6ec-c1a98fceac56",
+    "manifestHash": "77708b8ea4fe23429ba23277ce0dd743cca0bc1308bf5fed0d9a36bccf282b79",
+    "manifestByteSize": 1487,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wooden-crate-01-cutout",
+    "name": "사각 원목 보관 상자 · Wooden Crate 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_crate_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wooden_crate_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wooden-crate-01-cutout",
+        "kind": "asset",
+        "name": "사각 원목 보관 상자 · Wooden Crate 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wooden-crate-01-cutout",
+          "byteSize": 0,
+          "sha256": "9b4b24b79d1597975edc8c16a2bd28245049b6810781448703b3dc10d7f5f71d"
+        }
+      }
+    ],
+    "id": "a519ae38-0651-536a-ba21-ad567b2797f8",
+    "manifestHash": "e0f9472ad2ec8491aca316b25e5340eba70f98f90f360c59f64cd6b8baaceaab",
+    "manifestByteSize": 1508,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-desk-lamp-arm-01",
+    "name": "관절형 작업등 · Desk Lamp Arm 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/desk_lamp_arm_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/desk_lamp_arm_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-desk-lamp-arm-01",
+        "kind": "3d-asset",
+        "name": "관절형 작업등 · Desk Lamp Arm 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-desk-lamp-arm-01",
+          "byteSize": 0,
+          "sha256": "4e553a5f5a5b7c38d2831f571883b13e0d0d756d7dc67ba0a6d4468f83b13126"
+        }
+      }
+    ],
+    "id": "c39c0539-9537-52a8-981f-30d356d09a73",
+    "manifestHash": "ec902bb7d035b1e7a092b799280d1dba5b01c3258a16ec3a7f386953460b8eb1",
+    "manifestByteSize": 1507,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wood-floor",
+    "name": "원목 마루 바닥 · Wood Floor",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wood_floor",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wood_floor",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wood-floor",
+        "kind": "asset",
+        "name": "원목 마루 바닥 · Wood Floor",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wood-floor",
+          "byteSize": 0,
+          "sha256": "caf7bf42d6523ef5e6a05e316ad0e006ea1ae6ad81a872970a0475fff345e5ca"
+        }
+      }
+    ],
+    "id": "fdd05efd-5d81-5f2f-90cf-3fb73b704b4b",
+    "manifestHash": "e853c55907b947811c27a57427f04d548c264e5762844ab753cfd4ad629e60e2",
+    "manifestByteSize": 1415,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-muzzle-03-rotated",
+    "name": "muzzle 03 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-muzzle-03-rotated",
+        "kind": "asset",
+        "name": "muzzle 03 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-muzzle-03-rotated",
+          "byteSize": 0,
+          "sha256": "bbd5343bd6ec9ea601876843e19e8a145e1798cf605300ac8a16c81a6e16f62f"
+        }
+      }
+    ],
+    "id": "6a092271-da2b-543e-a385-7421406564de",
+    "manifestHash": "5981e0eb8918c9dddf2c49e335ffafab238f24cdb7afccb2fe579373d0975215",
+    "manifestByteSize": 1445,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-small-harbor-01",
+    "name": "작은 항구와 선착장 · Small Harbor 01",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/small_harbor_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/small_harbor_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-small-harbor-01",
+        "kind": "asset",
+        "name": "작은 항구와 선착장 · Small Harbor 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-small-harbor-01",
+          "byteSize": 0,
+          "sha256": "9c658b4cd9e978e9978710f1f46eca74696782fa9e82e25d0d746951c21e3ca6"
+        }
+      }
+    ],
+    "id": "04cc7be8-264d-5f55-bbfc-7c864a076a51",
+    "manifestHash": "ad25d97f4396f325a3dee37282d9374e66f158fe140201e2205902b1ccbed7fb",
+    "manifestByteSize": 1508,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-cashregister-01-cutout",
+    "name": "상점 계산대 금전 등록기 · Cash Register 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/CashRegister_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/CashRegister_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-cashregister-01-cutout",
+        "kind": "asset",
+        "name": "상점 계산대 금전 등록기 · Cash Register 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-cashregister-01-cutout",
+          "byteSize": 0,
+          "sha256": "74f344ec0e5463fec7e1d577454cda15e83c2fb9418b7d8dd5314d742c2314e7"
+        }
+      }
+    ],
+    "id": "890afd6d-3052-54f1-8765-41a330060d1f",
+    "manifestHash": "8607d9227e86224863a8408e10bf0a6cdd5a490bcb994820e7487d955e795dbb",
+    "manifestByteSize": 1522,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-treasure-chest",
+    "name": "금속 장식 보물상자 · Treasure Chest",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/treasure_chest",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/treasure_chest",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-treasure-chest",
+        "kind": "3d-asset",
+        "name": "금속 장식 보물상자 · Treasure Chest",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-treasure-chest",
+          "byteSize": 0,
+          "sha256": "7e55629b2527f1e308b635cde72ac15af4866cbcc032c41d9c8f2b67ce6fb53c"
+        }
+      }
+    ],
+    "id": "494d0a43-54a0-5592-96b8-1f25ed9aa37b",
+    "manifestHash": "a491c41d031378f856a93786aaff159e53b1bfcb0e243fd6f6deed4d0b36fe68",
+    "manifestByteSize": 1507,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-corrugated-iron",
+    "name": "은색 골판 철판 · Corrugated Iron",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/corrugated_iron",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/corrugated_iron",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-corrugated-iron",
+        "kind": "asset",
+        "name": "은색 골판 철판 · Corrugated Iron",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-corrugated-iron",
+          "byteSize": 0,
+          "sha256": "abb22bee50eceae49ea3fa216d48f52915a07fb7e0465bb02b65d216e3dbaa08"
+        }
+      }
+    ],
+    "id": "9e003c6d-b6b6-5cbc-a90c-27a7bd7383cf",
+    "manifestHash": "889edb1abc4a1cbe5fcfac4684093d0a735a2141c0bf1c39b19bbb0659b2bdf7",
+    "manifestByteSize": 1450,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-muzzle-04",
+    "name": "muzzle 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-muzzle-04",
+        "kind": "asset",
+        "name": "muzzle 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-muzzle-04",
+          "byteSize": 0,
+          "sha256": "c61b8c5339d7573797fa66ff0d14ccdda5e489c70a0c50efa45411edec046da1"
+        }
+      }
+    ],
+    "id": "af4dfa64-0b70-5b19-89f3-8a6afefc5c8a",
+    "manifestHash": "bb7dc96d47228f23e4c918b5e82117c6d10a347e96f538afd8254f8495dfd328",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-urban-courtyard-02",
+    "name": "주거 건물 중정과 정원 입구 · Urban Courtyard 02",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/urban_courtyard_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/urban_courtyard_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-urban-courtyard-02",
+        "kind": "asset",
+        "name": "주거 건물 중정과 정원 입구 · Urban Courtyard 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-urban-courtyard-02",
+          "byteSize": 0,
+          "sha256": "1d2ad2819cd52bf77c52727609b01465a9b5ed9e403daaf36401d9fcd0304372"
+        }
+      }
+    ],
+    "id": "98c9a48a-bf96-586a-bb82-65fbe3f5cbd8",
+    "manifestHash": "103264a2e71a7248dd0c0ca425d71923c99385132be26139c072f3f763b9f2a5",
+    "manifestByteSize": 1551,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-rollershutter-window-01-cutout",
+    "name": "상점 롤러 셔터 창문 세트 · Rollershutter Window 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rollershutter_window_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rollershutter_window_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-rollershutter-window-01-cutout",
+        "kind": "asset",
+        "name": "상점 롤러 셔터 창문 세트 · Rollershutter Window 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-rollershutter-window-01-cutout",
+          "byteSize": 0,
+          "sha256": "aa801f6a7d085f393bfbbe92054249e60486aa325b7e29a42baa78287fa2e8e5"
+        }
+      }
+    ],
+    "id": "896a6092-af3e-5e7d-ac07-6a698cf0638c",
+    "manifestHash": "7eaec7ef5d40cee764da9b7c30b9e85f3f14ee81fc1f37c75a63ea89d1bfa048",
+    "manifestByteSize": 1578,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-ceramic-vase-02",
+    "name": "넓은 입구 도자기 화병 · Ceramic Vase 02",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/ceramic_vase_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/ceramic_vase_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-ceramic-vase-02",
+        "kind": "3d-asset",
+        "name": "넓은 입구 도자기 화병 · Ceramic Vase 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-ceramic-vase-02",
+          "byteSize": 0,
+          "sha256": "f14ed1fea173411db3f318e3ce2696d7808a60a372795a32a44f85afe5fb257c"
+        }
+      }
+    ],
+    "id": "2484d6aa-598c-5654-a29d-a59d7c18fdc5",
+    "manifestHash": "e07eef821cb97d31326485b939aa30277334eabb13dc527265a13e3f15eed4a0",
+    "manifestByteSize": 1522,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-gravel-concrete-03",
+    "name": "자갈이 박힌 콘크리트 표면 · Gravel Concrete 03",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/gravel_concrete_03",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/gravel_concrete_03",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-gravel-concrete-03",
+        "kind": "asset",
+        "name": "자갈이 박힌 콘크리트 표면 · Gravel Concrete 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-gravel-concrete-03",
+          "byteSize": 0,
+          "sha256": "228a19b4a8420c3cfcdf93c615c2e4038de82a24a003239df7e68b56a64b94e7"
+        }
+      }
+    ],
+    "id": "66265d43-5a3c-571c-b068-20883b97b211",
+    "manifestHash": "128fb0c7212b1690598a2c40685bc0d94cab9727cc288cc1637d329b92e5ed05",
+    "manifestByteSize": 1503,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-muzzle-04-rotated",
+    "name": "muzzle 04 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-muzzle-04-rotated",
+        "kind": "asset",
+        "name": "muzzle 04 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-muzzle-04-rotated",
+          "byteSize": 0,
+          "sha256": "51517296158be39e606e286d5b5f271b7b752e084e415948205a1e16adf5ad0b"
+        }
+      }
+    ],
+    "id": "e5dfd199-64f4-552f-9422-6695fb5eb581",
+    "manifestHash": "6de80f9d6f85e8e902f6172e76d2ceb804da11fc22ceceee8f54ab8ca3450d90",
+    "manifestByteSize": 1445,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-urban-street-01",
+    "name": "주택가 골목 거리 · Urban Street 01",
+    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "배경"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/urban_street_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/urban_street_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-background-urban-street-01",
+        "kind": "asset",
+        "name": "주택가 골목 거리 · Urban Street 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-urban-street-01",
+          "byteSize": 0,
+          "sha256": "cc19411f4f7b7aec711403fbc06582c4c79c8afddf61c300a607506784790090"
+        }
+      }
+    ],
+    "id": "7c981a53-8ace-52ae-93be-3f6e913d7a0e",
+    "manifestHash": "8901f2f45013e5547eba368bc98c99809cabb0e24803a5e3d98ba4f3f0ee6163",
+    "manifestByteSize": 1502,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-food-pomegranate-01-cutout",
+    "name": "석류 과일 · Food Pomegranate 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/food_pomegranate_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/food_pomegranate_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-food-pomegranate-01-cutout",
+        "kind": "asset",
+        "name": "석류 과일 · Food Pomegranate 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-food-pomegranate-01-cutout",
+          "byteSize": 0,
+          "sha256": "1f5104056be0d712af4502c33183ec2631c68a80752261ffdffa6bda7bfc6b3b"
+        }
+      }
+    ],
+    "id": "e041658f-1a35-5b91-a438-7fab7a4f8ddc",
+    "manifestHash": "b03e71d8a8665fcc8a53f8d7096d3b458c60597a3c286110a36dcfbd11ccb35e",
+    "manifestByteSize": 1508,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-fancy-picture-frame-02",
+    "name": "도시 풍경과 장식 액자 · Fancy Picture Frame 02",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/fancy_picture_frame_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/fancy_picture_frame_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-fancy-picture-frame-02",
+        "kind": "3d-asset",
+        "name": "도시 풍경과 장식 액자 · Fancy Picture Frame 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-fancy-picture-frame-02",
+          "byteSize": 0,
+          "sha256": "c0b264a81423bb57d14ecdc4f8e0800f1ff3633475c5b6e44e56a3411146b98b"
+        }
+      }
+    ],
+    "id": "a84205b5-7e62-5cdd-a80a-20538b6ce007",
+    "manifestHash": "0e59e8a1df3e5e98c9abb8db93a2d7851810fdf0f51d0e668fb0c93612ac44f4",
+    "manifestByteSize": 1571,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-marble-cliff-05",
+    "name": "자연 대리석 절벽 표면 · Marble Cliff 05",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/marble_cliff_05",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/marble_cliff_05",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-marble-cliff-05",
+        "kind": "asset",
+        "name": "자연 대리석 절벽 표면 · Marble Cliff 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-marble-cliff-05",
+          "byteSize": 0,
+          "sha256": "91c3230733ea917e67b271b6e75011f0ca7e2243963ff5bcfa3297493b6be311"
+        }
+      }
+    ],
+    "id": "a45d2961-0c8d-5595-9a58-347b8218211a",
+    "manifestHash": "7afb449f3e88df300217a5decb33c02e12c786eb50d892998e3f3da020f8eb66",
+    "manifestByteSize": 1470,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-muzzle-05",
+    "name": "muzzle 05",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-muzzle-05",
+        "kind": "asset",
+        "name": "muzzle 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-muzzle-05",
+          "byteSize": 0,
+          "sha256": "a1b6dbf3f7cb96889bf1bdf426fc6ba6fd0163ed8b1d1f81b50d3ec14320dcdd"
+        }
+      }
+    ],
+    "id": "f45798de-baa9-5c6b-9965-79fa912081ef",
+    "manifestHash": "c5679d52e9321157b4f87a751bd83eb7188bd3449b288c41df9455f35f16768d",
     "manifestByteSize": 1405,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
@@ -3207,292 +10357,6 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-covered-car-cutout",
-    "name": "덮개를 씌운 주차 자동차 · Covered Car · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/covered_car",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/covered_car",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-covered-car-cutout",
-        "kind": "asset",
-        "name": "덮개를 씌운 주차 자동차 · Covered Car · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-covered-car-cutout",
-          "byteSize": 0,
-          "sha256": "a6389fd80a17a87516b0d5c42abb7c79219cf64d08b30ccda2945aabffb407ee"
-        }
-      }
-    ],
-    "id": "955ae2ee-7fbd-554d-a217-d7b1d8f08213",
-    "manifestHash": "b517bffda3bc109495b2ee1235ae8c7204da3414ebf29ae82b4e1b0069733631",
-    "manifestByteSize": 1492,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-covered-car",
-    "name": "덮개를 씌운 주차 자동차 · Covered Car",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/covered_car",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/covered_car",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-covered-car",
-        "kind": "3d-asset",
-        "name": "덮개를 씌운 주차 자동차 · Covered Car",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-covered-car",
-          "byteSize": 0,
-          "sha256": "a937e8581db03ba7b0f1899ccfcc835ccd23b05eed7b97cb3f775f318b513a85"
-        }
-      }
-    ],
-    "id": "9fa71520-5952-5b63-85c1-1146e673e024",
-    "manifestHash": "5c7aadc34e300088bfe3b9e97911b0fac87702b05cbbe4b4615a28308187e020",
-    "manifestByteSize": 1500,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-rusty-metal-04",
-    "name": "진한 녹이 슨 철판 · Rusty Metal 04",
-    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "재질"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/rusty_metal_04",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/rusty_metal_04",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-rusty-metal-04",
-        "kind": "asset",
-        "name": "진한 녹이 슨 철판 · Rusty Metal 04",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-rusty-metal-04",
-          "byteSize": 0,
-          "sha256": "d3ef97ac670a986f1bbf5cbdebe9dfb673dfb964f2a077fa25654cbd5959e14c"
-        }
-      }
-    ],
-    "id": "dc2b18af-5a8e-54cc-ac25-c16d3ffe0f48",
-    "manifestHash": "4cbe146f72f83c7d7710a82971b00a64c180ee396b152b0edb0b78d76cf63eef",
-    "manifestByteSize": 1451,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/kenney-particles-twirl-02",
-    "name": "twirl 02",
-    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Kenney",
-      "QA-20260913",
-      "2D",
-      "연출 효과"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Kenney",
-      "sourceUrl": "https://kenney.nl/assets/particle-pack",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "kenney-particles-twirl-02",
-        "kind": "asset",
-        "name": "twirl 02",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/kenney-particles-twirl-02",
-          "byteSize": 0,
-          "sha256": "85ab5eb660e07f582811d2e2e12b6a5863d624a889aa86f457fc950d9a022adf"
-        }
-      }
-    ],
-    "id": "4272305d-452f-50c9-813e-c544b8f75ed9",
-    "manifestHash": "a891726f355a32f192d7b8e55849a00f4ed800f10521d9ee062d5b49922547ec",
-    "manifestByteSize": 1400,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-wooden-lounge",
-    "name": "원목 가구 라운지 · Wooden Lounge",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_lounge",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/wooden_lounge",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-wooden-lounge",
-        "kind": "asset",
-        "name": "원목 가구 라운지 · Wooden Lounge",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-wooden-lounge",
-          "byteSize": 0,
-          "sha256": "164eb6fa6555b31122f15052132b2f4d62dc5b2a96b43add0c4407f93f4df0c3"
-        }
-      }
-    ],
-    "id": "98ea4ef7-b327-56d7-85a3-0609e3670d77",
-    "manifestHash": "bb96102d9c1df720053d426d73fa4990ef5cb53fa30e5ee52bb87d71e9187023",
-    "manifestByteSize": 1488,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
     "packageId": "cc0/20260913/polyhaven-throw-pillows-01-cutout",
     "name": "소파 장식 쿠션 세트 · Throw Pillows 01 · 2D 소품",
     "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
@@ -3550,8 +10414,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-throw-pillows-01",
-    "name": "소파 장식 쿠션 세트 · Throw Pillows 01",
+    "packageId": "cc0/20260913/polyhaven-alarm-clock-01",
+    "name": "민트색 아날로그 알람시계 · Alarm Clock 01",
     "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "3d-asset",
@@ -3565,13 +10429,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "3D PBR"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/throw_pillows_01",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/alarm_clock_01",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/throw_pillows_01",
+      "sourceUrl": "https://polyhaven.com/a/alarm_clock_01",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -3582,20 +10446,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-throw-pillows-01",
+        "id": "polyhaven-alarm-clock-01",
         "kind": "3d-asset",
-        "name": "소파 장식 쿠션 세트 · Throw Pillows 01",
+        "name": "민트색 아날로그 알람시계 · Alarm Clock 01",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-throw-pillows-01",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-alarm-clock-01",
           "byteSize": 0,
-          "sha256": "f95c15d7c547a248e73036e5ac5c105263f480722c9234464b6e11567209446b"
+          "sha256": "6d7e248578bbe45ae713fe880f5f7dd4eb76781ea549892dca86d4cd27be55cb"
         }
       }
     ],
-    "id": "6bca3a9b-edff-512c-98ae-e0c1c9afedb4",
-    "manifestHash": "90a4b13e88d4dcc63ff54f3afcdeeb2c9aed0b3a1b4d383084fb58b952ee7298",
-    "manifestByteSize": 1523,
+    "id": "7c9ce084-b548-599e-8fe3-be1ae410d602",
+    "manifestHash": "fc295b588970512e20c4dd42c0d37ba886052c7e8f1124e647f4fa1b94cd59ee",
+    "manifestByteSize": 1525,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -3608,9 +10472,9 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-ballroom",
-    "name": "클래식 연회장 무도회장 · Ballroom",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "packageId": "cc0/20260913/polyhaven-aerial-beach-01",
+    "name": "잔물결이 있는 모래 표면 · Aerial Beach 01",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
     "resourceVersion": "1.0.0",
@@ -3620,16 +10484,16 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "Poly Haven",
       "QA-20260913",
       "2D",
-      "배경"
+      "재질"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/ballroom",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/aerial_beach_01",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/ballroom",
+      "sourceUrl": "https://polyhaven.com/a/aerial_beach_01",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -3639,535 +10503,19 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-background-ballroom",
+        "id": "polyhaven-aerial-beach-01",
         "kind": "asset",
-        "name": "클래식 연회장 무도회장 · Ballroom",
+        "name": "잔물결이 있는 모래 표면 · Aerial Beach 01",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-ballroom",
+          "runtimeRef": "studio-asset:cc0/polyhaven-aerial-beach-01",
           "byteSize": 0,
-          "sha256": "1dbd9985347a714c05c6e22ba05ea1c6afc21b62f8b354cafc6466617db1086f"
+          "sha256": "082e850b0baca1092075cfb4675163ef8577e5788dd4bfe49f89d4213a324a52"
         }
       }
     ],
-    "id": "6994fbc2-07b8-5001-9a30-66eca76ac6a9",
-    "manifestHash": "0110e3b9e5d8b533e1aaff7cce9a693ad6e9117f4b5a6b6da975f9f43f35bbcf",
-    "manifestByteSize": 1471,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-coffee-table-round-01-cutout",
-    "name": "거실 원형 커피 테이블 · Coffee Table Round 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/coffee_table_round_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/coffee_table_round_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-coffee-table-round-01-cutout",
-        "kind": "asset",
-        "name": "거실 원형 커피 테이블 · Coffee Table Round 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-coffee-table-round-01-cutout",
-          "byteSize": 0,
-          "sha256": "896e3a6201ee7a17bc9cc284e781aaaf7d2936773dc87a771ca28c6a7a5d8bcb"
-        }
-      }
-    ],
-    "id": "144d1c82-4fef-54f2-80b6-e081a9c19042",
-    "manifestHash": "66369d510b69cbdee906f59652d9c25af10ce0f562a0195979724331d1c9480f",
-    "manifestByteSize": 1556,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-coffee-table-round-01",
-    "name": "거실 원형 커피 테이블 · Coffee Table Round 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/coffee_table_round_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/coffee_table_round_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-coffee-table-round-01",
-        "kind": "3d-asset",
-        "name": "거실 원형 커피 테이블 · Coffee Table Round 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-coffee-table-round-01",
-          "byteSize": 0,
-          "sha256": "1e4067ff78fa72aa6e0c79df3fe3f26defbaf0f8577965cbb187f37be8270846"
-        }
-      }
-    ],
-    "id": "a2ab869f-d15f-5bad-bf88-c2ccb1a52fee",
-    "manifestHash": "875bf004be57989ef4f2c881d8f7c057922d257c82e88f7f45aa39dd401ecc5e",
-    "manifestByteSize": 1564,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-large-corridor",
-    "name": "아치 창과 실내 발코니 문 · Large Corridor",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/large_corridor",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/large_corridor",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-large-corridor",
-        "kind": "asset",
-        "name": "아치 창과 실내 발코니 문 · Large Corridor",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-large-corridor",
-          "byteSize": 0,
-          "sha256": "4b1b18520044528adbc69cd3033891eb5cdd8a3a7701c0f478c37508ae1d00c0"
-        }
-      }
-    ],
-    "id": "85c01d4c-3593-50d7-a46b-2e6952c39b46",
-    "manifestHash": "885ebe4aba3991a634882dc96afa2ab3c9002a0e18e2ab12debe026390cd34cb",
-    "manifestByteSize": 1517,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-side-table-01-cutout",
-    "name": "침실 원목 사이드 테이블 · Side Table 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/side_table_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/side_table_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-side-table-01-cutout",
-        "kind": "asset",
-        "name": "침실 원목 사이드 테이블 · Side Table 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-side-table-01-cutout",
-          "byteSize": 0,
-          "sha256": "d9efa5b2f42405d67847fb2b2bed3b9756cb823fb8b80de187c0c0050ccca1c0"
-        }
-      }
-    ],
-    "id": "186e9f4a-83d4-5596-9812-3202d7536fe5",
-    "manifestHash": "94b5706c3cb9a8767181ea1b8af1f8b92ec1cdc3a5f937874b30dbc72cb580ea",
-    "manifestByteSize": 1506,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-side-table-01",
-    "name": "침실 원목 사이드 테이블 · Side Table 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/side_table_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/side_table_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-side-table-01",
-        "kind": "3d-asset",
-        "name": "침실 원목 사이드 테이블 · Side Table 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-side-table-01",
-          "byteSize": 0,
-          "sha256": "bb33e2849080f6d78e0fceb329bc6e3ef7f923fd049b25776facc0c3de7163d0"
-        }
-      }
-    ],
-    "id": "bbdaa529-af66-5b09-8b36-74cef9d1c00b",
-    "manifestHash": "b2815da22c7aefd7e89a96470653f4938784ba88a2c4976ba7041d7649c89c31",
-    "manifestByteSize": 1514,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-winter-lake-01",
-    "name": "눈 덮인 겨울 호수 · Winter Lake 01",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/winter_lake_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/winter_lake_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-winter-lake-01",
-        "kind": "asset",
-        "name": "눈 덮인 겨울 호수 · Winter Lake 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-winter-lake-01",
-          "byteSize": 0,
-          "sha256": "638927be67a8b8818c0a403e596a4132bdcefc530eb3aeab89b3e02f8afeeabc"
-        }
-      }
-    ],
-    "id": "94f13c8a-55a9-5f8a-bf47-bab79ec7c449",
-    "manifestHash": "61d3a14c37cb15e3b2746129baed990f8adc450f575561e0db27d7339cfda430",
-    "manifestByteSize": 1497,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-rockingchair-01-cutout",
-    "name": "원목 흔들의자 · Rockingchair 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Rockingchair_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Rockingchair_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-rockingchair-01-cutout",
-        "kind": "asset",
-        "name": "원목 흔들의자 · Rockingchair 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-rockingchair-01-cutout",
-          "byteSize": 0,
-          "sha256": "af973968473a6ba9f0769c51da8307c2990fa605c229b71e6d8d11970758f0fb"
-        }
-      }
-    ],
-    "id": "08d4c216-db66-5042-a1f9-2166754a8a21",
-    "manifestHash": "be264297090c7a2daf0171325d042c6af76cd0655487b25e921380c517cf3600",
-    "manifestByteSize": 1492,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-rockingchair-01",
-    "name": "원목 흔들의자 · Rockingchair 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Rockingchair_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Rockingchair_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-rockingchair-01",
-        "kind": "3d-asset",
-        "name": "원목 흔들의자 · Rockingchair 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-rockingchair-01",
-          "byteSize": 0,
-          "sha256": "534e75ad2bca9b5a3e4c4a0d3baf13991fce2973611dd36802168379c71be168"
-        }
-      }
-    ],
-    "id": "fb40f85d-1361-5aab-8abf-6d2b21c352fb",
-    "manifestHash": "d6b3f6d73f2434a07b752544a1ea6e38dbc75068fcd6a78cc426c5cc5f759680",
-    "manifestByteSize": 1500,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-misty-pines",
-    "name": "안개 낀 소나무 숲 · Misty Pines",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/misty_pines",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/misty_pines",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-misty-pines",
-        "kind": "asset",
-        "name": "안개 낀 소나무 숲 · Misty Pines",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-misty-pines",
-          "byteSize": 0,
-          "sha256": "57417c73853005f04fb275aefbc8405720f507336141caee8f47b71778aac1fd"
-        }
-      }
-    ],
-    "id": "cfc47723-f57a-53dc-842f-605fcd1feb7a",
-    "manifestHash": "5134facde79ac4768cee228470bf6362c58b0d589002d5a621f0cde9a326821d",
+    "id": "ebdcbf2a-846e-5408-99b1-befb58b1cdfd",
+    "manifestHash": "734441594d334fccdc8661fd192704591c50108f0486dbe3f40425495af1ebca",
     "manifestByteSize": 1476,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
@@ -4181,28 +10529,28 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-gothicbed-01-cutout",
-    "name": "고딕 장식 침대 · Gothic Bed 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "packageId": "cc0/20260913/kenney-particles-muzzle-05-rotated",
+    "name": "muzzle 05 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
     "resourceVersion": "1.0.0",
     "minimumStudioVersion": "1.0.0",
     "tags": [
       "CC0",
-      "Poly Haven",
+      "Kenney",
       "QA-20260913",
       "2D",
-      "2D 소품"
+      "연출 효과"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/GothicBed_01",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/GothicBed_01",
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -4212,20 +10560,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-gothicbed-01-cutout",
+        "id": "kenney-particles-muzzle-05-rotated",
         "kind": "asset",
-        "name": "고딕 장식 침대 · Gothic Bed 01 · 2D 소품",
+        "name": "muzzle 05 rotated",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-gothicbed-01-cutout",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-muzzle-05-rotated",
           "byteSize": 0,
-          "sha256": "da0d8c8236ffeabe01b46ecaa2c6121e3e6a517fa3fdb4596aa75dab1d54237f"
+          "sha256": "b9bebaf25895d76993028f2c29509a9c3eb224147a85df1722ab00d69d851502"
         }
       }
     ],
-    "id": "6fec6747-9cf7-547f-99c7-6855646a9d34",
-    "manifestHash": "274df6073215be6ca838875314101e75c3e2e527ea718f3cbe0120f90fad7563",
-    "manifestByteSize": 1475,
+    "id": "7500c4c0-fdf3-5c7e-9f50-e4cbd564d2e6",
+    "manifestHash": "6d15caf1b9cb9afd124e750b9db764f578c76509628422a010d4812ae9c20776",
+    "manifestByteSize": 1445,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -4238,66 +10586,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-gothicbed-01",
-    "name": "고딕 장식 침대 · Gothic Bed 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/GothicBed_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/GothicBed_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-gothicbed-01",
-        "kind": "3d-asset",
-        "name": "고딕 장식 침대 · Gothic Bed 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-gothicbed-01",
-          "byteSize": 0,
-          "sha256": "e3637c3edcd6a96286d2c0b8b438400d992f50d51579f762f989b7ba0ef3b971"
-        }
-      }
-    ],
-    "id": "cc475a9a-11d7-5b3c-947f-626317e78a41",
-    "manifestHash": "f6d128c2ae94ddf6f1baea87162b078299083ff5e08265adeb57cbc45b0d1677",
-    "manifestByteSize": 1483,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-mossy-forest",
-    "name": "이끼가 있는 울창한 숲 · Mossy Forest",
+    "packageId": "cc0/20260913/polyhaven-background-wide-street-02",
+    "name": "햇빛과 나무 그림자가 있는 거리 · Wide Street 02",
     "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -4311,13 +10601,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "배경"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/mossy_forest",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wide_street_02",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/mossy_forest",
+      "sourceUrl": "https://polyhaven.com/a/wide_street_02",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -4327,1052 +10617,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-background-mossy-forest",
+        "id": "polyhaven-background-wide-street-02",
         "kind": "asset",
-        "name": "이끼가 있는 울창한 숲 · Mossy Forest",
+        "name": "햇빛과 나무 그림자가 있는 거리 · Wide Street 02",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-mossy-forest",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-wide-street-02",
           "byteSize": 0,
-          "sha256": "ff80664c7572c9d4911dd885ef7d065005942d0c4a87eb3b5f6e92e4e0c5ac59"
+          "sha256": "f42b08d3f8d336589a0c101cd5d96cc6031b3597bb5a2b2ca2e020cf31675103"
         }
       }
     ],
-    "id": "ad5ba32e-c1a4-5e63-94fb-18b14338840b",
-    "manifestHash": "83bfc2004d4396b8dd7c186f06494fc46b184da327e4de43383b0d32e772eef1",
-    "manifestByteSize": 1495,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-chandelier-03-cutout",
-    "name": "실내 장식 샹들리에 · Chandelier 03 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Chandelier_03",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Chandelier_03",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-chandelier-03-cutout",
-        "kind": "asset",
-        "name": "실내 장식 샹들리에 · Chandelier 03 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-chandelier-03-cutout",
-          "byteSize": 0,
-          "sha256": "974392103fbfef98da10479bb2ea567075aa7b89c719ca8c45ac59a5595f60aa"
-        }
-      }
-    ],
-    "id": "87911c8e-41b4-5ded-b818-f973acd3ed38",
-    "manifestHash": "dbd44492d74ec2bd57adaeb6a32986b821536eb5bf8e0d4bffe009cb73ce1aae",
-    "manifestByteSize": 1492,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-chandelier-03",
-    "name": "실내 장식 샹들리에 · Chandelier 03",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/Chandelier_03",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/Chandelier_03",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-chandelier-03",
-        "kind": "3d-asset",
-        "name": "실내 장식 샹들리에 · Chandelier 03",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-chandelier-03",
-          "byteSize": 0,
-          "sha256": "8aafb336fd4ef8844ef90d0946478f1c562925c48e4911fcd11d13d524ed4c35"
-        }
-      }
-    ],
-    "id": "f06ea472-c186-5daf-87ed-faa3c4e575b0",
-    "manifestHash": "de117246fa65adc8b91b07bad9a5e6048fab4753011f168e02c8e026dc694aa5",
-    "manifestByteSize": 1500,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-river-walk-1",
-    "name": "강변 숲속 산책길 · River Walk 1",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/river_walk_1",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/river_walk_1",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-river-walk-1",
-        "kind": "asset",
-        "name": "강변 숲속 산책길 · River Walk 1",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-river-walk-1",
-          "byteSize": 0,
-          "sha256": "dda265acd564fc58efd1f7e847c427f08380a81f81c6066e8b7bd58490c7f328"
-        }
-      }
-    ],
-    "id": "522a66c0-17dc-52d4-90b8-88acb4b9847f",
-    "manifestHash": "23ee16b231bb2a81c041a5a0e65f52cce42d65948daa9c36e070fbf2a86c150b",
-    "manifestByteSize": 1481,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-rubber-duck-toy-cutout",
-    "name": "욕실 고무 오리 장난감 · Rubber Duck Toy · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/rubber_duck_toy",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/rubber_duck_toy",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-rubber-duck-toy-cutout",
-        "kind": "asset",
-        "name": "욕실 고무 오리 장난감 · Rubber Duck Toy · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-rubber-duck-toy-cutout",
-          "byteSize": 0,
-          "sha256": "28260867eeb0e9099e08ed5b1adb6a57be41e14408cdcd518f6f179e7b0cf74f"
-        }
-      }
-    ],
-    "id": "3228de9b-2c4a-5934-9a8a-7e64a90d4e3d",
-    "manifestHash": "4d148907031a20dfd832e88266bbb02f955c3362c24c0ac2a2542f3c3de85b15",
-    "manifestByteSize": 1514,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-rubber-duck-toy",
-    "name": "욕실 고무 오리 장난감 · Rubber Duck Toy",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/rubber_duck_toy",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/rubber_duck_toy",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-rubber-duck-toy",
-        "kind": "3d-asset",
-        "name": "욕실 고무 오리 장난감 · Rubber Duck Toy",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-rubber-duck-toy",
-          "byteSize": 0,
-          "sha256": "e73ab165f1a38a7fdd393fcec9ac5c01979277a9f3b2e73d33b13a40897cde8b"
-        }
-      }
-    ],
-    "id": "5a10ee22-f755-5816-8f56-d58d4917eeee",
-    "manifestHash": "f985978938f6cf90cf8b352340982913724eb0cc869019769d7380b7dcfb2947",
-    "manifestByteSize": 1522,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-small-harbor-01",
-    "name": "작은 항구와 선착장 · Small Harbor 01",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/small_harbor_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/small_harbor_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-small-harbor-01",
-        "kind": "asset",
-        "name": "작은 항구와 선착장 · Small Harbor 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-small-harbor-01",
-          "byteSize": 0,
-          "sha256": "9c658b4cd9e978e9978710f1f46eca74696782fa9e82e25d0d746951c21e3ca6"
-        }
-      }
-    ],
-    "id": "04cc7be8-264d-5f55-bbfc-7c864a076a51",
-    "manifestHash": "ad25d97f4396f325a3dee37282d9374e66f158fe140201e2205902b1ccbed7fb",
-    "manifestByteSize": 1508,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-croissant-cutout",
-    "name": "카페 크루아상 빵 · Croissant · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/croissant",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/croissant",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-croissant-cutout",
-        "kind": "asset",
-        "name": "카페 크루아상 빵 · Croissant · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-croissant-cutout",
-          "byteSize": 0,
-          "sha256": "c4be179c16cc5f0c084e14bb390490293b47fbe1b72bb1a977d4db49eeeb4dec"
-        }
-      }
-    ],
-    "id": "c1733452-4d29-5fa6-aa34-f0db4cb5ff9b",
-    "manifestHash": "c962187272a6338c5321b5d3b98be66d0f0ae139b4bdbca7539434b3b52be5c3",
-    "manifestByteSize": 1458,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-croissant",
-    "name": "카페 크루아상 빵 · Croissant",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/croissant",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/croissant",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-croissant",
-        "kind": "3d-asset",
-        "name": "카페 크루아상 빵 · Croissant",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-croissant",
-          "byteSize": 0,
-          "sha256": "7c7d0b1f14b9d291ae67b1e4bacd7964a9f4e0d30b4d8008fe29982adcda0934"
-        }
-      }
-    ],
-    "id": "a521a2c9-acb2-54be-9b7b-9432f324a6f1",
-    "manifestHash": "e291bac3322c229e216e52ba7ad144ae559649d3a564cfb5166c0a0e240649d6",
-    "manifestByteSize": 1466,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-venice-sunset",
-    "name": "노을빛 바다와 수평선 · Venice Sunset",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/venice_sunset",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/venice_sunset",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-venice-sunset",
-        "kind": "asset",
-        "name": "노을빛 바다와 수평선 · Venice Sunset",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-venice-sunset",
-          "byteSize": 0,
-          "sha256": "5ad069e7f08ad523af63c96b40729d72256f2f80fd4c04e0fe9b7f08ab2a31fb"
-        }
-      }
-    ],
-    "id": "1cc6ab0e-89d4-583e-8e52-cc76c9057e2a",
-    "manifestHash": "96d7764cbc10261ee69458c10100251707c6406f2ef01f1f0f2e2825757d2143",
-    "manifestByteSize": 1500,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-carrot-cake-cutout",
-    "name": "카페 당근 케이크 · Carrot Cake · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/carrot_cake",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/carrot_cake",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-carrot-cake-cutout",
-        "kind": "asset",
-        "name": "카페 당근 케이크 · Carrot Cake · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-carrot-cake-cutout",
-          "byteSize": 0,
-          "sha256": "f00de29a974683306e8d8055547abf3a84e8a98b396cfba98cc6a63148a32a07"
-        }
-      }
-    ],
-    "id": "cc9fa742-359d-5752-8f4a-936dc8c7e8f2",
-    "manifestHash": "2314310b3ddc9b9719f478ed7d4ec0682eca78a11a5991b539fde117b62c366c",
-    "manifestByteSize": 1472,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-carrot-cake",
-    "name": "카페 당근 케이크 · Carrot Cake",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/carrot_cake",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/carrot_cake",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-carrot-cake",
-        "kind": "3d-asset",
-        "name": "카페 당근 케이크 · Carrot Cake",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-carrot-cake",
-          "byteSize": 0,
-          "sha256": "04eb7d32d3199c2e857bbf632142f6f99dccff4fdf78f0cb8c0b1b37e62aff7c"
-        }
-      }
-    ],
-    "id": "d84fd061-d126-5b30-a7f2-4056789f9ba7",
-    "manifestHash": "ba9fc086277bc3b9c9c600cf7244c5efe9dd940e00da6785e46f6e679d123aec",
-    "manifestByteSize": 1480,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-leadenhall-market",
-    "name": "지붕 있는 시장 아케이드 · Leadenhall Market",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/leadenhall_market",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/leadenhall_market",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-leadenhall-market",
-        "kind": "asset",
-        "name": "지붕 있는 시장 아케이드 · Leadenhall Market",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-leadenhall-market",
-          "byteSize": 0,
-          "sha256": "20fa7aac8cf6936c5351f840c8a1d9c92a12a0496fac6aed9c4402a467571e0e"
-        }
-      }
-    ],
-    "id": "a9d0f588-62cd-5869-b987-8782683a75b1",
-    "manifestHash": "bdc4bfa5c5d98505c6815188c30162e72a5bc9b301d67db8e9ac19c62acac139",
-    "manifestByteSize": 1536,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-painted-wooden-chair-01-cutout",
-    "name": "화이트 페인트 원목 의자 · Painted Wooden Chair 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/painted_wooden_chair_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/painted_wooden_chair_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-painted-wooden-chair-01-cutout",
-        "kind": "asset",
-        "name": "화이트 페인트 원목 의자 · Painted Wooden Chair 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-painted-wooden-chair-01-cutout",
-          "byteSize": 0,
-          "sha256": "11b70ce8313f92c83df3fcd712b328b535820c8aab70bec4b194d4b1fa222942"
-        }
-      }
-    ],
-    "id": "8cd90922-b8a0-5af8-9d47-9701cc24e80a",
-    "manifestHash": "840b93071ec48a87a0d539df3336a7bc77d7d63b507c812ced23c66824a1de67",
-    "manifestByteSize": 1576,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-painted-wooden-chair-01",
-    "name": "화이트 페인트 원목 의자 · Painted Wooden Chair 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/painted_wooden_chair_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/painted_wooden_chair_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-painted-wooden-chair-01",
-        "kind": "3d-asset",
-        "name": "화이트 페인트 원목 의자 · Painted Wooden Chair 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-painted-wooden-chair-01",
-          "byteSize": 0,
-          "sha256": "9e9adce3511b74aa53ab1717587dec0779f79b286412280322b73ca7834d6b4b"
-        }
-      }
-    ],
-    "id": "b11e569c-7006-5ce1-a455-3742a88d66ff",
-    "manifestHash": "8458689cc08fb28c8ebcbdede74cf4b7e73c27966b06e6d16bd5ebcfa40fa5f7",
-    "manifestByteSize": 1584,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-wide-street-01",
-    "name": "가로수가 있는 넓은 도심 거리 · Wide Street 01",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/wide_street_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/wide_street_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-wide-street-01",
-        "kind": "asset",
-        "name": "가로수가 있는 넓은 도심 거리 · Wide Street 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-wide-street-01",
-          "byteSize": 0,
-          "sha256": "0704d4847167dbf107522593838f676d016686ae480a90a98df1da63fd90bdd1"
-        }
-      }
-    ],
-    "id": "273dc4ae-73f6-5259-8f57-2b61c2408b3a",
-    "manifestHash": "123e6595f7476c2b601ff341e97af1510358193e4418abd32f93a05c1a7e12d4",
-    "manifestByteSize": 1529,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-wooden-display-shelves-01-cutout",
-    "name": "원목 책장 진열 선반 · Wooden Display Shelves 01 · 2D 소품",
-    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "2D 소품"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_display_shelves_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/wooden_display_shelves_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-wooden-display-shelves-01-cutout",
-        "kind": "asset",
-        "name": "원목 책장 진열 선반 · Wooden Display Shelves 01 · 2D 소품",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-wooden-display-shelves-01-cutout",
-          "byteSize": 0,
-          "sha256": "5fb349365f0390a863fb31b5b2ae4101c28cd30df51abb81bcfb42b1c61fa13b"
-        }
-      }
-    ],
-    "id": "fc87608d-51c5-5b0e-87e2-9dc239669f2a",
-    "manifestHash": "8c434993234d55fb149abaf554c689a446807741dd7c99f9151602c36d0a801c",
-    "manifestByteSize": 1578,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-wooden-display-shelves-01",
-    "name": "원목 책장 진열 선반 · Wooden Display Shelves 01",
-    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "3d-asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "3D",
-      "3D PBR"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_display_shelves_01",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/wooden_display_shelves_01",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "webgl2",
-        "three"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-wooden-display-shelves-01",
-        "kind": "3d-asset",
-        "name": "원목 책장 진열 선반 · Wooden Display Shelves 01",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-wooden-display-shelves-01",
-          "byteSize": 0,
-          "sha256": "090f800b9a72628f4fbef76e6df78914e4fdf0ee5f40b64b40d6945f18b3679c"
-        }
-      }
-    ],
-    "id": "209a1183-beb8-58c7-a382-dcca8d6bdd2b",
-    "manifestHash": "c4221a61c65e92da6e1e6544a7b6bf5a3253c50fc1dbe0486a60fc7e197785ae",
-    "manifestByteSize": 1586,
-    "publisher": {
-      "id": "00000000-0000-4000-8000-0000000000c0",
-      "name": "ToonStudio 검수 CC0",
-      "avatar": "#3b82f6"
-    },
-    "createdAt": "2026-09-18T00:00:00.000Z",
-    "updatedAt": "2026-09-18T00:00:00.000Z",
-    "isOwner": false,
-    "access": "free"
-  },
-  {
-    "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-rooftop-night",
-    "name": "황혼 옥상 주차장과 조명 · Rooftop Night",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
-    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
-    "resourceVersion": "1.0.0",
-    "minimumStudioVersion": "1.0.0",
-    "tags": [
-      "CC0",
-      "Poly Haven",
-      "QA-20260913",
-      "2D",
-      "배경"
-    ],
-    "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/rooftop_night",
-    "containsAi": false,
-    "provenance": {
-      "origin": "permissive",
-      "authoredByPublisher": false,
-      "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/rooftop_night",
-      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
-    },
-    "compatibility": {
-      "engines": [
-        "canvas2d"
-      ]
-    },
-    "entries": [
-      {
-        "id": "polyhaven-background-rooftop-night",
-        "kind": "asset",
-        "name": "황혼 옥상 주차장과 조명 · Rooftop Night",
-        "delivery": {
-          "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-rooftop-night",
-          "byteSize": 0,
-          "sha256": "b51f16b57b337065e1e2c1d2b072b63c26f4717d6d69fb2737351a67a2743e81"
-        }
-      }
-    ],
-    "id": "2bc58189-6ff4-57ee-99db-18016c44969f",
-    "manifestHash": "e8fc8332b696cba6fb390f54ad77ad0815328c6d5fb4b0d701207577f401cafd",
-    "manifestByteSize": 1508,
+    "id": "e85a974d-61a3-5ca8-a593-8d5414310e08",
+    "manifestHash": "d80ec0bed48468213abee1900063dd93d08d0b74e86278da07fd815dff57f16f",
+    "manifestByteSize": 1535,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -5442,8 +10700,8 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-ceramic-vase-04",
-    "name": "손잡이 백색 도자기 화병 · Ceramic Vase 04",
+    "packageId": "cc0/20260913/polyhaven-korean-fire-extinguisher-01",
+    "name": "받침대가 있는 한국형 소화기 · Korean Fire Extinguisher 01",
     "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "3d-asset",
@@ -5457,13 +10715,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "3D PBR"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/ceramic_vase_04",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/korean_fire_extinguisher_01",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/ceramic_vase_04",
+      "sourceUrl": "https://polyhaven.com/a/korean_fire_extinguisher_01",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -5474,20 +10732,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-ceramic-vase-04",
+        "id": "polyhaven-korean-fire-extinguisher-01",
         "kind": "3d-asset",
-        "name": "손잡이 백색 도자기 화병 · Ceramic Vase 04",
+        "name": "받침대가 있는 한국형 소화기 · Korean Fire Extinguisher 01",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-3d-asset:cc0/polyhaven-ceramic-vase-04",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-korean-fire-extinguisher-01",
           "byteSize": 0,
-          "sha256": "345237c0e548fd5dde8d83fab2662941f12bd6d641f144a47f5523412004acb5"
+          "sha256": "08e14ba5de155c07c415cb90a243f4a4d7401842c83bb60950d23032d38b8844"
         }
       }
     ],
-    "id": "ce386951-bdaa-5f39-919a-db0566ac4907",
-    "manifestHash": "d73e1718fa11a14f7a4b56267d23945cb14b5eb3eab29756081f847cdd508d8c",
-    "manifestByteSize": 1528,
+    "id": "0d62da52-c522-513e-9313-dedd1fa3cdb4",
+    "manifestHash": "310b418556f9ddb48a85b4213db145db95f41c9671d0be8e1bcc2f40a4777db1",
+    "manifestByteSize": 1624,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -5500,8 +10758,122 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-rooitou-park",
-    "name": "햇살이 비치는 잔디 공원 · Rooitou Park",
+    "packageId": "cc0/20260913/polyhaven-roof-09",
+    "name": "지붕 · Roof 09",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/roof_09",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/roof_09",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-roof-09",
+        "kind": "asset",
+        "name": "지붕 · Roof 09",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-roof-09",
+          "byteSize": 0,
+          "sha256": "0c854aa15d1c9cbdd05fdfb0b376dd3a289fc6a250af91793b0554ec3f6327c0"
+        }
+      }
+    ],
+    "id": "31df8aa1-d539-50ae-8cea-8c5e3ac52bd7",
+    "manifestHash": "4ed84f11722a90500074477cc597584e1a25e5a85f8993906caa0e5c1bdefca3",
+    "manifestByteSize": 1366,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-scorch-01",
+    "name": "scorch 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-scorch-01",
+        "kind": "asset",
+        "name": "scorch 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-scorch-01",
+          "byteSize": 0,
+          "sha256": "45e7343d4c73e4e70481ec16656804ed4a6d50563bd8deeeaf2bfb12ad13d54c"
+        }
+      }
+    ],
+    "id": "6f701f0b-8ccb-50b7-9d00-1915963368da",
+    "manifestHash": "722999bf9448f7fb02bd49926be2422c3e4fdb1efc51e68a84b69945fa46095f",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-background-rooftop-night",
+    "name": "황혼 옥상 주차장과 조명 · Rooftop Night",
     "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
@@ -5515,13 +10887,13 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "배경"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/rooitou_park",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rooftop_night",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/rooitou_park",
+      "sourceUrl": "https://polyhaven.com/a/rooftop_night",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -5531,20 +10903,20 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-background-rooitou-park",
+        "id": "polyhaven-background-rooftop-night",
         "kind": "asset",
-        "name": "햇살이 비치는 잔디 공원 · Rooitou Park",
+        "name": "황혼 옥상 주차장과 조명 · Rooftop Night",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-rooitou-park",
+          "runtimeRef": "studio-asset:cc0/polyhaven-background-rooftop-night",
           "byteSize": 0,
-          "sha256": "6a55fd87d399a5b1e4a478530f7735488b036717fe7171075d735057fe6877ec"
+          "sha256": "b51f16b57b337065e1e2c1d2b072b63c26f4717d6d69fb2737351a67a2743e81"
         }
       }
     ],
-    "id": "05f5d36b-d50a-5139-983b-1f55fb99fd6f",
-    "manifestHash": "ca048873f67641acab03747348814ddd1993fe00c2db1321d8414158a0e99c56",
-    "manifestByteSize": 1501,
+    "id": "2bc58189-6ff4-57ee-99db-18016c44969f",
+    "manifestHash": "e8fc8332b696cba6fb390f54ad77ad0815328c6d5fb4b0d701207577f401cafd",
+    "manifestByteSize": 1508,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -5557,9 +10929,9 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-cayley-interior",
-    "name": "발코니 창문이 있는 실내 · Cayley Interior",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "packageId": "cc0/20260913/polyhaven-brass-vase-02-cutout",
+    "name": "슬림 황동 화병 · Brass Vase 02 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
     "resourceVersion": "1.0.0",
@@ -5569,16 +10941,16 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "Poly Haven",
       "QA-20260913",
       "2D",
-      "배경"
+      "2D 소품"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/cayley_interior",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brass_vase_02",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/cayley_interior",
+      "sourceUrl": "https://polyhaven.com/a/brass_vase_02",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -5588,19 +10960,2080 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-background-cayley-interior",
+        "id": "polyhaven-brass-vase-02-cutout",
         "kind": "asset",
-        "name": "발코니 창문이 있는 실내 · Cayley Interior",
+        "name": "슬림 황동 화병 · Brass Vase 02 · 2D 소품",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-cayley-interior",
+          "runtimeRef": "studio-asset:cc0/polyhaven-brass-vase-02-cutout",
           "byteSize": 0,
-          "sha256": "1f033de322aba52372a00c718b0286423ce5297219af14896674aa38fb366348"
+          "sha256": "aa187fdc1c52f484aec9fa548abfe3082fe27db6511a6b6dacb982fd1c5d583c"
         }
       }
     ],
-    "id": "8a18d95a-454c-520f-8932-e79c7f3cfd37",
-    "manifestHash": "ff2817a62bfd3d875c0eff6119a6ab6de4e6836af84f17c683d69a4a06fd5e7b",
+    "id": "1ae3c773-6e9f-5f4a-918a-f4da15c086e8",
+    "manifestHash": "e6c5d91575f5059f012ca8082dd802d16ae6250b056fc815d58252b3ee158e45",
+    "manifestByteSize": 1480,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-security-camera-01",
+    "name": "벽걸이 CCTV 카메라 · Security Camera 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/security_camera_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/security_camera_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-security-camera-01",
+        "kind": "3d-asset",
+        "name": "벽걸이 CCTV 카메라 · Security Camera 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-security-camera-01",
+          "byteSize": 0,
+          "sha256": "566ff8a24d3e394aba018c6fd8b28ca9896f9223e82368c88c0d9486c3e17fe8"
+        }
+      }
+    ],
+    "id": "58e4a460-f9ff-536c-b7f6-f433aaece5d9",
+    "manifestHash": "7b3487671fc8a81e1e7c03b27caeb4eafd0ca6d094c82bd9336f5c18f6a01b6e",
+    "manifestByteSize": 1531,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-rusty-metal-04",
+    "name": "진한 녹이 슨 철판 · Rusty Metal 04",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rusty_metal_04",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rusty_metal_04",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-rusty-metal-04",
+        "kind": "asset",
+        "name": "진한 녹이 슨 철판 · Rusty Metal 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-rusty-metal-04",
+          "byteSize": 0,
+          "sha256": "d3ef97ac670a986f1bbf5cbdebe9dfb673dfb964f2a077fa25654cbd5959e14c"
+        }
+      }
+    ],
+    "id": "dc2b18af-5a8e-54cc-ac25-c16d3ffe0f48",
+    "manifestHash": "4cbe146f72f83c7d7710a82971b00a64c180ee396b152b0edb0b78d76cf63eef",
+    "manifestByteSize": 1451,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-scorch-02",
+    "name": "scorch 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-scorch-02",
+        "kind": "asset",
+        "name": "scorch 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-scorch-02",
+          "byteSize": 0,
+          "sha256": "42fbd63054ad4a017ec02be58fa11bdbd629bbd172d474cbc1193ceaf7431664"
+        }
+      }
+    ],
+    "id": "1d7ac604-ce84-590f-9e83-20b7323602df",
+    "manifestHash": "baf6a51a64ba58d37271245af691bbc7074c12e07c5f8f5f88e79e59e475966b",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-chandelier-03-cutout",
+    "name": "실내 장식 샹들리에 · Chandelier 03 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/Chandelier_03",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/Chandelier_03",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-chandelier-03-cutout",
+        "kind": "asset",
+        "name": "실내 장식 샹들리에 · Chandelier 03 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-chandelier-03-cutout",
+          "byteSize": 0,
+          "sha256": "974392103fbfef98da10479bb2ea567075aa7b89c719ca8c45ac59a5595f60aa"
+        }
+      }
+    ],
+    "id": "87911c8e-41b4-5ded-b818-f973acd3ed38",
+    "manifestHash": "dbd44492d74ec2bd57adaeb6a32986b821536eb5bf8e0d4bffe009cb73ce1aae",
+    "manifestByteSize": 1492,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-television-02",
+    "name": "빈티지 브라운관 TV · Television 02",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/television_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/television_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-television-02",
+        "kind": "3d-asset",
+        "name": "빈티지 브라운관 TV · Television 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-television-02",
+          "byteSize": 0,
+          "sha256": "583cd30a9dd72a0e9b900b09df30a840f1b700365ffa09f996582a7b91fdd9e7"
+        }
+      }
+    ],
+    "id": "54644aaa-88d7-58b5-a03f-6464597070ad",
+    "manifestHash": "42a2b32ced4f4cd7261c0cda61ad9f317e3b8838ab775330b5293692b7f4f7c0",
+    "manifestByteSize": 1498,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-forest-leaves-02",
+    "name": "초록 낙엽과 이끼 숲 바닥 · Forest Leaves 02",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/forest_leaves_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/forest_leaves_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-forest-leaves-02",
+        "kind": "asset",
+        "name": "초록 낙엽과 이끼 숲 바닥 · Forest Leaves 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-forest-leaves-02",
+          "byteSize": 0,
+          "sha256": "7c7d609d140dceaaf66da2722dca4568f9c7aca28b2072db3402382919d4d158"
+        }
+      }
+    ],
+    "id": "aec14acb-2196-59bb-9bdf-092ce95df5ef",
+    "manifestHash": "a6959931d04b7ce89329071f6575234ceb8225c6221174b3dd2337431ef50c82",
+    "manifestByteSize": 1485,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-scorch-03",
+    "name": "scorch 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-scorch-03",
+        "kind": "asset",
+        "name": "scorch 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-scorch-03",
+          "byteSize": 0,
+          "sha256": "8c0bc0398e2c79db3e07a05613a163f3514df8117e7b348ed59ceab27436c3cd"
+        }
+      }
+    ],
+    "id": "b6b6e22e-afc7-5f55-b695-0f8414385737",
+    "manifestHash": "a04b905532465b101a53c171df7a2bddfc3d8256b5087303a18de2f7ce0b9373",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-chinese-commode-cutout",
+    "name": "앤티크 서랍 콘솔 테이블 · Chinese Commode · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/chinese_commode",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/chinese_commode",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-chinese-commode-cutout",
+        "kind": "asset",
+        "name": "앤티크 서랍 콘솔 테이블 · Chinese Commode · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-chinese-commode-cutout",
+          "byteSize": 0,
+          "sha256": "a752aa129e231d9cc28c6cefba657189e92848380ce08b3e090c336d05e687cd"
+        }
+      }
+    ],
+    "id": "885a382e-5554-551f-a99d-cba1e736f628",
+    "manifestHash": "6938c1008502bc67f93f42ee78aabb75c58ea8ebf4d4e7912b876f26fe6b0f72",
+    "manifestByteSize": 1520,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-vintage-suitcase",
+    "name": "빈티지 여행가방 세트 · Vintage Suitcase",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/vintage_suitcase",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/vintage_suitcase",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-vintage-suitcase",
+        "kind": "3d-asset",
+        "name": "빈티지 여행가방 세트 · Vintage Suitcase",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-vintage-suitcase",
+          "byteSize": 0,
+          "sha256": "0ae76a2d52eb48322caf5497d834b089ad80fcbea916fb80e6a8533f47ac17b0"
+        }
+      }
+    ],
+    "id": "8ae9b459-c956-5c39-8f65-ddf0ead4405d",
+    "manifestHash": "2995c64d0020bccb6743bbcadeb554875a637ac50ecc0fb98c0dcbaf258d2e12",
+    "manifestByteSize": 1527,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-gravel-embedded-concrete",
+    "name": "콘크리트 · Gravel Embedded Concrete",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/gravel_embedded_concrete",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/gravel_embedded_concrete",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-gravel-embedded-concrete",
+        "kind": "asset",
+        "name": "콘크리트 · Gravel Embedded Concrete",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-gravel-embedded-concrete",
+          "byteSize": 0,
+          "sha256": "dc290b0bde1a363bb59981e04a8c9efc042c05f011d539d1939057982056fc1f"
+        }
+      }
+    ],
+    "id": "927c2a7b-fd61-50a4-b6d4-677cc56a7013",
+    "manifestHash": "09fb0e468f7e3c5c100d5f315e2e894883f8d44e6af8c453ddfd38d5de364944",
+    "manifestByteSize": 1497,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-scratch-01",
+    "name": "scratch 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-scratch-01",
+        "kind": "asset",
+        "name": "scratch 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-scratch-01",
+          "byteSize": 0,
+          "sha256": "9c6fb0186e0bc7f32cf24cc0279ad41bdbe92a7362d1e2d4e10022c49fc2c8c6"
+        }
+      }
+    ],
+    "id": "7d3b9312-a726-538f-97b4-d64a768d27d7",
+    "manifestHash": "6451e4ae0d3ed4f103f5b970183c9d16252f3da55bddc726bb8cec65484e6f57",
+    "manifestByteSize": 1410,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-chinese-cabinet-cutout",
+    "name": "앤티크 원목 진열 수납장 · Chinese Cabinet · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/chinese_cabinet",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/chinese_cabinet",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-chinese-cabinet-cutout",
+        "kind": "asset",
+        "name": "앤티크 원목 진열 수납장 · Chinese Cabinet · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-chinese-cabinet-cutout",
+          "byteSize": 0,
+          "sha256": "32273d2587d97807e3eb8b78858426ef5ee19723c7c9dfce1f9ee05ee1201953"
+        }
+      }
+    ],
+    "id": "15f26bef-bc1b-5452-a6cd-ebe086ea4649",
+    "manifestHash": "45e9266a22ea1c10524b6fb4245fad3ae33d7438de4b7b6ed9af7e7bcbf3672d",
+    "manifestByteSize": 1520,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-cardboard-box-01",
+    "name": "사용감 있는 골판지 상자 · Cardboard Box 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/cardboard_box_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/cardboard_box_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-cardboard-box-01",
+        "kind": "3d-asset",
+        "name": "사용감 있는 골판지 상자 · Cardboard Box 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-cardboard-box-01",
+          "byteSize": 0,
+          "sha256": "a7c1e9ef74119967a6e5a4cfdddf257ae45a879582e76ec9575c6032f35e3e00"
+        }
+      }
+    ],
+    "id": "015197d9-a258-5e8d-8025-05df571bc3c4",
+    "manifestHash": "90e5ea05650042707760b37558407673ea662e63e95449dde99155f5e3c9d747",
+    "manifestByteSize": 1535,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wood-peeling-paint-weathered",
+    "name": "페인트가 벗겨진 목재 · Wood Peeling Paint Weathered",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wood_peeling_paint_weathered",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wood_peeling_paint_weathered",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wood-peeling-paint-weathered",
+        "kind": "asset",
+        "name": "페인트가 벗겨진 목재 · Wood Peeling Paint Weathered",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wood-peeling-paint-weathered",
+          "byteSize": 0,
+          "sha256": "2e873a8022b2fb09aa95a2a0bbe9ac9d85b26b2d939d887d7ebe3e29d579563f"
+        }
+      }
+    ],
+    "id": "4cbefdc2-71d6-5135-8f76-8fa09919d0f2",
+    "manifestHash": "be8fce19278d9dbeafae3039333b07a83df665506072551e3f476c01b2ddb45e",
+    "manifestByteSize": 1559,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-slash-01",
+    "name": "slash 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-slash-01",
+        "kind": "asset",
+        "name": "slash 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-slash-01",
+          "byteSize": 0,
+          "sha256": "13ca50a1228089dfaff787e672b60d1cad1f016a240dc51b00541f2bc37ce466"
+        }
+      }
+    ],
+    "id": "5b6710b5-8db1-59d1-b295-9312429f99bc",
+    "manifestHash": "1e462dd951e0fa1e3f2a9cce43519824b6cadb7d8d7ad2460d2edae5bd85b025",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-mantel-clock-01-cutout",
+    "name": "앤티크 원목 탁상시계 · Mantel Clock 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/mantel_clock_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/mantel_clock_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-mantel-clock-01-cutout",
+        "kind": "asset",
+        "name": "앤티크 원목 탁상시계 · Mantel Clock 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-mantel-clock-01-cutout",
+          "byteSize": 0,
+          "sha256": "791ee606aa6ebdb28812b66119f07b3dfa0784d9a4322108ad943ee9964cc16e"
+        }
+      }
+    ],
+    "id": "d7106b15-c868-5325-abb1-5b243f238762",
+    "manifestHash": "0cd640d86d7403b85e15992bbca37b6f6c16332a78a30f8675d1470947fba879",
+    "manifestByteSize": 1512,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-boombox",
+    "name": "안테나가 있는 붐박스 라디오 · Boombox",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/boombox",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/boombox",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-boombox",
+        "kind": "3d-asset",
+        "name": "안테나가 있는 붐박스 라디오 · Boombox",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-boombox",
+          "byteSize": 0,
+          "sha256": "4b363524ad78c6cf70c3f56204a394a0f0fdb295431d2564aae11b5a8fe2a973"
+        }
+      }
+    ],
+    "id": "60a4962e-8d23-50da-953e-953217930a33",
+    "manifestHash": "d331901648b66be4346de8954577cfd23579e8ded0786d1bd8d1d0803746bdb3",
+    "manifestByteSize": 1484,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-grassy-cobblestone",
+    "name": "풀이 자란 조약돌 보도 · Grassy Cobblestone",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/grassy_cobblestone",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/grassy_cobblestone",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-grassy-cobblestone",
+        "kind": "asset",
+        "name": "풀이 자란 조약돌 보도 · Grassy Cobblestone",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-grassy-cobblestone",
+          "byteSize": 0,
+          "sha256": "3ac9d10a67bf27c983fb3ef4dbc42516c0f51ff9e331956e7106b0ab2132a9f0"
+        }
+      }
+    ],
+    "id": "7258bffb-06b9-5309-b7bc-62fe440aae23",
+    "manifestHash": "bb8b66226895afe88e87388a10ee680448da01773d977aaff8230d0fa7b617e1",
+    "manifestByteSize": 1491,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-slash-02",
+    "name": "slash 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-slash-02",
+        "kind": "asset",
+        "name": "slash 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-slash-02",
+          "byteSize": 0,
+          "sha256": "faef5bf8e0713ff3b150763785e01ceb6137bfe00ab4dd16657a04fe78f52f2b"
+        }
+      }
+    ],
+    "id": "9bc0fd1c-8a20-5afa-b85b-e518f2d796e4",
+    "manifestHash": "e6fb6058bb2537f756bc6387f6cfbbe06c749ebe8cb1b4bd15ff002d5b7567ee",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brass-vase-01-cutout",
+    "name": "앤티크 황동 장식 화병 · Brass Vase 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brass_vase_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brass_vase_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brass-vase-01-cutout",
+        "kind": "asset",
+        "name": "앤티크 황동 장식 화병 · Brass Vase 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-brass-vase-01-cutout",
+          "byteSize": 0,
+          "sha256": "de9897334a16dda61b26bb3bfd147e8ab97122f318340c808bf944f9a4fdc6e3"
+        }
+      }
+    ],
+    "id": "67c19974-08d4-5a44-8d0d-428d781ba8a1",
+    "manifestHash": "a14df3d965ebc134fa00ba416796db93a5dd6dc843f525b8d24cb0f5ab2bcbaa",
+    "manifestByteSize": 1500,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-ornate-mirror-01",
+    "name": "장식 프레임 거울 · Ornate Mirror 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/ornate_mirror_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/ornate_mirror_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-ornate-mirror-01",
+        "kind": "3d-asset",
+        "name": "장식 프레임 거울 · Ornate Mirror 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-ornate-mirror-01",
+          "byteSize": 0,
+          "sha256": "603ad04f8160199eeb44f48dc0be34e332f093e8fb12fabf8f1aa1d74d8c8824"
+        }
+      }
+    ],
+    "id": "8a2307d2-9504-59c4-8710-672624044b87",
+    "manifestHash": "f04156a4af9d28b4202d466ad1c83e3b5c198e76f468365eab26764708103640",
+    "manifestByteSize": 1515,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-weathered-brown-planks",
+    "name": "풍화된 갈색 나무 널판 · Weathered Brown Planks",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/weathered_brown_planks",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/weathered_brown_planks",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-weathered-brown-planks",
+        "kind": "asset",
+        "name": "풍화된 갈색 나무 널판 · Weathered Brown Planks",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-weathered-brown-planks",
+          "byteSize": 0,
+          "sha256": "5ae2dc144a238080d88703a9a0dad9b437397b2e6d7cea497c44c00e60bf4e80"
+        }
+      }
+    ],
+    "id": "b154a83b-2801-51d6-9ccc-8f9f3b1c7bb0",
+    "manifestHash": "652e1d11498e5f55204dcddc441788733b15584e9d5ad9e27831b5ba81cbf399",
+    "manifestByteSize": 1519,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-slash-03",
+    "name": "slash 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-slash-03",
+        "kind": "asset",
+        "name": "slash 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-slash-03",
+          "byteSize": 0,
+          "sha256": "2519a95d3b7d302dd5cf6d3d46479d3dbbc709af9eef930cbf041a560856ead7"
+        }
+      }
+    ],
+    "id": "ae9fd741-aefe-5e57-8bf7-7a6c0feed35c",
+    "manifestHash": "16dddaecab84130e0412e7089039b5b3b5fa15bb0b4d344ee550c2f6d4c47c2e",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-baseball-01-cutout",
+    "name": "야구공 스포츠 소품 · Baseball 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/baseball_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/baseball_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-baseball-01-cutout",
+        "kind": "asset",
+        "name": "야구공 스포츠 소품 · Baseball 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-baseball-01-cutout",
+          "byteSize": 0,
+          "sha256": "d41548127444ed4c1b01a052836b8efb072471b7f85b0db774233c0e95a66703"
+        }
+      }
+    ],
+    "id": "758169f3-2376-5f4f-858f-23a5ee818484",
+    "manifestHash": "42528b195c1c8ffeec1ff6e7ce9bbeb6a39c0382094a1063bf84a6a37dfd044f",
+    "manifestByteSize": 1478,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-vintage-telephone-wall-clock",
+    "name": "전화기 모양 빈티지 벽시계 · Vintage Telephone Wall Clock",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/vintage_telephone_wall_clock",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/vintage_telephone_wall_clock",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-vintage-telephone-wall-clock",
+        "kind": "3d-asset",
+        "name": "전화기 모양 빈티지 벽시계 · Vintage Telephone Wall Clock",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-vintage-telephone-wall-clock",
+          "byteSize": 0,
+          "sha256": "49917aefae2b66fa52434c4dd48b18a797010f78df9adc85cfd0d7aeaf49020c"
+        }
+      }
+    ],
+    "id": "8a35d332-1161-595d-b375-18d833633500",
+    "manifestHash": "115f04997f04044dd65d4a9996d51fa0d69bbd6b04d38ea9bbc90dc03e0c2161",
+    "manifestByteSize": 1625,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-concrete-wall-003",
+    "name": "풍화된 콘크리트 벽 · Concrete Wall 003",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/concrete_wall_003",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/concrete_wall_003",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-concrete-wall-003",
+        "kind": "asset",
+        "name": "풍화된 콘크리트 벽 · Concrete Wall 003",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-concrete-wall-003",
+          "byteSize": 0,
+          "sha256": "d68b8cb987ce046274752d7732241f0af93e021a99102752476e1f82d20f87fb"
+        }
+      }
+    ],
+    "id": "ab4f24dd-5e29-5872-89fd-a45ed279ec36",
+    "manifestHash": "89116f096783ce655ab5368228e393aface14be6ace355ecef0c8b8cf9b5ff0b",
+    "manifestByteSize": 1476,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-slash-04",
+    "name": "slash 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-slash-04",
+        "kind": "asset",
+        "name": "slash 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-slash-04",
+          "byteSize": 0,
+          "sha256": "c0a53210f13e0421961760f6a222aeb1269cd111179e8daa7c5c74f0f9929aaf"
+        }
+      }
+    ],
+    "id": "101a13e2-ec3c-5181-8f1d-3f9ce61c8a33",
+    "manifestHash": "091615fe868400ceeebc259d956cd7cad89594d25ae770f68ad6d3d4ee06ca98",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-rubber-duck-toy-cutout",
+    "name": "욕실 고무 오리 장난감 · Rubber Duck Toy · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rubber_duck_toy",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rubber_duck_toy",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-rubber-duck-toy-cutout",
+        "kind": "asset",
+        "name": "욕실 고무 오리 장난감 · Rubber Duck Toy · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-rubber-duck-toy-cutout",
+          "byteSize": 0,
+          "sha256": "28260867eeb0e9099e08ed5b1adb6a57be41e14408cdcd518f6f179e7b0cf74f"
+        }
+      }
+    ],
+    "id": "3228de9b-2c4a-5934-9a8a-7e64a90d4e3d",
+    "manifestHash": "4d148907031a20dfd832e88266bbb02f955c3362c24c0ac2a2542f3c3de85b15",
+    "manifestByteSize": 1514,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brass-vase-03",
+    "name": "조각 장식 황동 화병 · Brass Vase 03",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brass_vase_03",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brass_vase_03",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brass-vase-03",
+        "kind": "3d-asset",
+        "name": "조각 장식 황동 화병 · Brass Vase 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-brass-vase-03",
+          "byteSize": 0,
+          "sha256": "be9728c58c3a87d5beb49767737a14b777955997fedac436ad7a7c9622c64f71"
+        }
+      }
+    ],
+    "id": "a4d13930-fa23-53f6-925f-296b081fb7e2",
+    "manifestHash": "fc73e1a772cedfa895c42912c6867123b4b2f989f3c48d521b644ab75984b8e8",
+    "manifestByteSize": 1502,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-fabric-leather-02",
+    "name": "황갈색 가죽 재질 · Fabric Leather 02",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/fabric_leather_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/fabric_leather_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-fabric-leather-02",
+        "kind": "asset",
+        "name": "황갈색 가죽 재질 · Fabric Leather 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-fabric-leather-02",
+          "byteSize": 0,
+          "sha256": "1a2834ee2aef4f12e6871f077051c12f46c7b4eedb1b57c94a5bdfdba3e8a2f3"
+        }
+      }
+    ],
+    "id": "ef294788-e5c7-5cf3-83b9-3b649a9f9f78",
+    "manifestHash": "e967e043372690dc2a6ab7c4fbe2ab85b2ffcc71ce6d121c2199526a6cc9e76d",
+    "manifestByteSize": 1470,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-01",
+    "name": "smoke 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-01",
+        "kind": "asset",
+        "name": "smoke 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-01",
+          "byteSize": 0,
+          "sha256": "3b92da72c6958844c47e57d8a23ed46b3dcab63cb2d7392a53b002d116996613"
+        }
+      }
+    ],
+    "id": "816e84e4-2491-5a21-aa9e-afc2f0ed8ab2",
+    "manifestHash": "370b9b44a5c062c89144d8968b9e732685549088f0ebe11c3f1e6208feece538",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-ukulele-01-cutout",
+    "name": "우쿨렐레 악기 · Ukulele 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/Ukulele_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/Ukulele_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-ukulele-01-cutout",
+        "kind": "asset",
+        "name": "우쿨렐레 악기 · Ukulele 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-ukulele-01-cutout",
+          "byteSize": 0,
+          "sha256": "b19c868a9ffc004dfe768cefbb29ba8bb0ae7a57656821fc37155f1f82536ba4"
+        }
+      }
+    ],
+    "id": "f91e1e95-42d3-5778-a626-25181a57d420",
+    "manifestHash": "c9183b43d9f98a75fc8fb290623a61346ff5a3609ce20d62863e4a787f006dd0",
+    "manifestByteSize": 1457,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-vintage-grandfather-clock-01",
+    "name": "클래식 괘종시계 · Vintage Grandfather Clock 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/vintage_grandfather_clock_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-vintage-grandfather-clock-01",
+        "kind": "3d-asset",
+        "name": "클래식 괘종시계 · Vintage Grandfather Clock 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-vintage-grandfather-clock-01",
+          "byteSize": 0,
+          "sha256": "aed4c157dff7a168c7ba7a68ea76db3fde61e0e5ae169b30f8a73f8d3be578ce"
+        }
+      }
+    ],
+    "id": "f80bdc14-a0a5-5340-bce9-513125e787a2",
+    "manifestHash": "6b9309e1dc47020d146a4a36d4d799ac07b83f514f056a0281cec0d8135fc049",
+    "manifestByteSize": 1597,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-white-rough-plaster",
+    "name": "회벽 · 실내 회벽 · White Rough Plaster",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/white_rough_plaster",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/white_rough_plaster",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-white-rough-plaster",
+        "kind": "asset",
+        "name": "회벽 · 실내 회벽 · White Rough Plaster",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-white-rough-plaster",
+          "byteSize": 0,
+          "sha256": "bfb34fb20a2810c02858afae15cff998dc4559feaf92629bad4fedda54f9f357"
+        }
+      }
+    ],
+    "id": "d97ef26a-6372-5933-b454-04df72481109",
+    "manifestHash": "a88fd9174a905298177fedcb3a781863b01bc47b33238518b486577a05331fc4",
+    "manifestByteSize": 1484,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-02",
+    "name": "smoke 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-02",
+        "kind": "asset",
+        "name": "smoke 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-02",
+          "byteSize": 0,
+          "sha256": "372c4ca21fa3951f572b72a1173a91216feac8999412cbbc63c8bb23284b984d"
+        }
+      }
+    ],
+    "id": "52fe67e3-1776-555c-8148-425eb57d0600",
+    "manifestHash": "eaeff4906368c7fdf254e648b369b31e7dbc6bbb7a2f1871fca5be771b00b349",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wooden-lantern-01-cutout",
+    "name": "원목 랜턴 장식 조명 · Wooden Lantern 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_lantern_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wooden_lantern_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wooden-lantern-01-cutout",
+        "kind": "asset",
+        "name": "원목 랜턴 장식 조명 · Wooden Lantern 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wooden-lantern-01-cutout",
+          "byteSize": 0,
+          "sha256": "ed652e368178d9d482233b172869efb3ca9a655ca99b3f57cccb70d0e61601cd"
+        }
+      }
+    ],
+    "id": "e1cd5fdd-2788-57ce-b9b2-a4eec537dde4",
+    "manifestHash": "fc4f7fbf58f61b07ea8211ad4f39cb3f47e7a78da44f9700b14acec04ea9f06b",
     "manifestByteSize": 1522,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
@@ -5614,51 +13047,52 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-autumn-park",
-    "name": "가을 나무와 잔디 공터 · Autumn Park",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "packageId": "cc0/20260913/polyhaven-antique-ceramic-vase-01",
+    "name": "푸른 꽃무늬 도자기 화병 · Antique Ceramic Vase 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
-    "kind": "asset",
+    "kind": "3d-asset",
     "resourceVersion": "1.0.0",
     "minimumStudioVersion": "1.0.0",
     "tags": [
       "CC0",
       "Poly Haven",
       "QA-20260913",
-      "2D",
-      "배경"
+      "3D",
+      "3D PBR"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/autumn_park",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/antique_ceramic_vase_01",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/autumn_park",
+      "sourceUrl": "https://polyhaven.com/a/antique_ceramic_vase_01",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
       "engines": [
-        "canvas2d"
+        "webgl2",
+        "three"
       ]
     },
     "entries": [
       {
-        "id": "polyhaven-background-autumn-park",
-        "kind": "asset",
-        "name": "가을 나무와 잔디 공터 · Autumn Park",
+        "id": "polyhaven-antique-ceramic-vase-01",
+        "kind": "3d-asset",
+        "name": "푸른 꽃무늬 도자기 화병 · Antique Ceramic Vase 01",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-autumn-park",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-antique-ceramic-vase-01",
           "byteSize": 0,
-          "sha256": "09fe62bc98a904a674eba44638c9062c7c538d54084836ba791b9c75e9fb444c"
+          "sha256": "e7e7366ac7bc1bb52d0b7a15c9f0c522c4f83c27327745d5895c4ebce76e7347"
         }
       }
     ],
-    "id": "95d8cd9a-ffbb-562e-a289-f145a9250c2f",
-    "manifestHash": "9a0cefebd4ff870759c22e73d3d332ad722bab16b42ae4a640c72a2266bbb819",
-    "manifestByteSize": 1488,
+    "id": "7783b8aa-438b-5845-99e6-6fe6ab0b4244",
+    "manifestHash": "e8a9c0c0051df936ac1ade71f61a834f97ffb2607fcf519ac99dcf1d384a1bbd",
+    "manifestByteSize": 1584,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",
@@ -5671,9 +13105,9 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
   },
   {
     "schemaVersion": 1,
-    "packageId": "cc0/20260913/polyhaven-background-empty-warehouse-01",
-    "name": "넓은 빈 창고 실내 · Empty Warehouse 01",
-    "description": "2048×1152px 고해상도 WebP 배경 레퍼런스. 사진 기반 배경 레퍼런스이며 웹툰 작화로 변환된 배경은 아닙니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "packageId": "cc0/20260913/polyhaven-grey-plaster",
+    "name": "회색 회벽 · Grey Plaster",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
     "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
     "kind": "asset",
     "resourceVersion": "1.0.0",
@@ -5683,16 +13117,16 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
       "Poly Haven",
       "QA-20260913",
       "2D",
-      "배경"
+      "재질"
     ],
     "license": "cc0-1.0",
-    "attributionText": "Poly Haven — https://polyhaven.com/a/empty_warehouse_01",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/grey_plaster",
     "containsAi": false,
     "provenance": {
       "origin": "permissive",
       "authoredByPublisher": false,
       "sourceName": "Poly Haven",
-      "sourceUrl": "https://polyhaven.com/a/empty_warehouse_01",
+      "sourceUrl": "https://polyhaven.com/a/grey_plaster",
       "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
     },
     "compatibility": {
@@ -5702,20 +13136,5950 @@ export const CREATOR_MARKETPLACE_CC0_STARTER_RECORDS: readonly CreatorMarketplac
     },
     "entries": [
       {
-        "id": "polyhaven-background-empty-warehouse-01",
+        "id": "polyhaven-grey-plaster",
         "kind": "asset",
-        "name": "넓은 빈 창고 실내 · Empty Warehouse 01",
+        "name": "회색 회벽 · Grey Plaster",
         "delivery": {
           "mode": "builtin-ref",
-          "runtimeRef": "studio-asset:cc0/polyhaven-background-empty-warehouse-01",
+          "runtimeRef": "studio-asset:cc0/polyhaven-grey-plaster",
           "byteSize": 0,
-          "sha256": "b4b697ab626185ca4263dd9e07e6e8b5dee0172b78d26097c8ac8c990c74bbdc"
+          "sha256": "2439e05e5b2aa47e7b3fc0b36601a24f144bdb5ec26dfb8a217c6594eca4b721"
         }
       }
     ],
-    "id": "abc26cf9-43f1-5759-a4ac-eec73b44750e",
-    "manifestHash": "0ce0cbfaf27f6d88c8e0714a6af136ee18597d87c873220d8bb795f64cf3a725",
-    "manifestByteSize": 1525,
+    "id": "1ab256a9-8e5c-5f7d-95bb-2b03eef7f4fa",
+    "manifestHash": "ee49abc3ba80d4a1b6ae2a99488229a101b1ee362dd0327f148bfc793105bbe8",
+    "manifestByteSize": 1415,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-03",
+    "name": "smoke 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-03",
+        "kind": "asset",
+        "name": "smoke 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-03",
+          "byteSize": 0,
+          "sha256": "7a2a71a3158440a99ee33af711ac35b71b96dc8231b1e60f1dd36a02e254ea01"
+        }
+      }
+    ],
+    "id": "0a461269-caf2-5f85-b11e-3e1df80bccca",
+    "manifestHash": "fc9ca842df64201631500ed9de6b169997442cb2390006f06f9666128456e5a4",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wooden-display-shelves-01-cutout",
+    "name": "원목 책장 진열 선반 · Wooden Display Shelves 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wooden_display_shelves_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wooden_display_shelves_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wooden-display-shelves-01-cutout",
+        "kind": "asset",
+        "name": "원목 책장 진열 선반 · Wooden Display Shelves 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wooden-display-shelves-01-cutout",
+          "byteSize": 0,
+          "sha256": "5fb349365f0390a863fb31b5b2ae4101c28cd30df51abb81bcfb42b1c61fa13b"
+        }
+      }
+    ],
+    "id": "fc87608d-51c5-5b0e-87e2-9dc239669f2a",
+    "manifestHash": "8c434993234d55fb149abaf554c689a446807741dd7c99f9151602c36d0a801c",
+    "manifestByteSize": 1578,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-fancy-picture-frame-01",
+    "name": "풍경화와 클래식 액자 · Fancy Picture Frame 01",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/fancy_picture_frame_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/fancy_picture_frame_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-fancy-picture-frame-01",
+        "kind": "3d-asset",
+        "name": "풍경화와 클래식 액자 · Fancy Picture Frame 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-fancy-picture-frame-01",
+          "byteSize": 0,
+          "sha256": "0385d47032ffa144f581a55664b0674a3d68c5fff916632031dc2823b48e8faf"
+        }
+      }
+    ],
+    "id": "49178d34-5e81-5941-9eaa-a2bcc7918a58",
+    "manifestHash": "b58fb714a566cf3ceb883cf2adb9bbc8ff10f2c269f52426c042108984214111",
+    "manifestByteSize": 1569,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-red-laterite-soil-stones",
+    "name": "흙 바닥 · Red Laterite Soil Stones",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/red_laterite_soil_stones",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/red_laterite_soil_stones",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-red-laterite-soil-stones",
+        "kind": "asset",
+        "name": "흙 바닥 · Red Laterite Soil Stones",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-red-laterite-soil-stones",
+          "byteSize": 0,
+          "sha256": "59113c9e4e39f05e23823d9fa8683c84a38c35806bd4e50ca22ccf36ec806dbf"
+        }
+      }
+    ],
+    "id": "70cb1d6d-6602-582b-bbb7-ff80d122574a",
+    "manifestHash": "51d24da208c38ba07616e2084eb2514fb377108c95beb0b8c4bbe2440326ba0f",
+    "manifestByteSize": 1493,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-04",
+    "name": "smoke 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-04",
+        "kind": "asset",
+        "name": "smoke 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-04",
+          "byteSize": 0,
+          "sha256": "3c5637f9434edaef8376211bb21cc87a598ade83e5a5336be45b6534a960ccce"
+        }
+      }
+    ],
+    "id": "a8484a32-04d0-506b-808e-ffd344977f68",
+    "manifestHash": "97a2c09da8afd5013a27c49330712d3813978c0f375b568768ca1d11349a2da8",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-rockingchair-01-cutout",
+    "name": "원목 흔들의자 · Rockingchair 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/Rockingchair_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/Rockingchair_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-rockingchair-01-cutout",
+        "kind": "asset",
+        "name": "원목 흔들의자 · Rockingchair 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-rockingchair-01-cutout",
+          "byteSize": 0,
+          "sha256": "af973968473a6ba9f0769c51da8307c2990fa605c229b71e6d8d11970758f0fb"
+        }
+      }
+    ],
+    "id": "08d4c216-db66-5042-a1f9-2166754a8a21",
+    "manifestHash": "be264297090c7a2daf0171325d042c6af76cd0655487b25e921380c517cf3600",
+    "manifestByteSize": 1492,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-cassette-player",
+    "name": "휴대용 카세트 플레이어 · Cassette Player",
+    "description": "PBR 재질을 포함한 GLB 2.0 모델. 선택한 모델을 검증 후 별도 3D 장면으로 엽니다. 회전·구도를 확인하고 현재 컷에 삽입하세요. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "3d-asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "3D",
+      "3D PBR"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/cassette_player",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/cassette_player",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "webgl2",
+        "three"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-cassette-player",
+        "kind": "3d-asset",
+        "name": "휴대용 카세트 플레이어 · Cassette Player",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-3d-asset:cc0/polyhaven-cassette-player",
+          "byteSize": 0,
+          "sha256": "587a4aa7ce249a6874fe3ec7db786f86adabe2c95727f6419eaccd54708275a7"
+        }
+      }
+    ],
+    "id": "8b10df54-2296-5100-b614-576e4f285d81",
+    "manifestHash": "4cf0a145df4c61a467b00dce33404b04d5978a7e39dafa27f00516722aed5181",
+    "manifestByteSize": 1526,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-grass-path-2",
+    "name": "흙이 섞인 잔디 길 · Grass Path 2",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/grass_path_2",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/grass_path_2",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-grass-path-2",
+        "kind": "asset",
+        "name": "흙이 섞인 잔디 길 · Grass Path 2",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-grass-path-2",
+          "byteSize": 0,
+          "sha256": "7cf099065bb0fc238e71d63acfb0cb330d346fd13ce7800b8d351a6360aa18c1"
+        }
+      }
+    ],
+    "id": "fcd46256-7b43-568a-9d7d-7b455d408d49",
+    "manifestHash": "94be2c14d830a3e573dac63df483e9ef919d5b3340b99eb90fa204ff33446d1a",
+    "manifestByteSize": 1437,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-05",
+    "name": "smoke 05",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-05",
+        "kind": "asset",
+        "name": "smoke 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-05",
+          "byteSize": 0,
+          "sha256": "fdfe4ffae8bc3aeabccc0cad8c808864f2874d7a85bb231c57a128599823fdd3"
+        }
+      }
+    ],
+    "id": "b2779d6b-7e7a-5dff-9d5e-a367e0891178",
+    "manifestHash": "05eb5b4a3af83858720bc133df899e97ea0dc4702a11f15c805ae17a33cc20ec",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-metal-trash-can-cutout",
+    "name": "원통 금속 쓰레기통 세트 · Metal Trash Can · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/metal_trash_can",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/metal_trash_can",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-metal-trash-can-cutout",
+        "kind": "asset",
+        "name": "원통 금속 쓰레기통 세트 · Metal Trash Can · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-metal-trash-can-cutout",
+          "byteSize": 0,
+          "sha256": "a9a345b33f53f573e58e6850e76343a9d7a8fa1a9504d5cd085ac58c83a04a6f"
+        }
+      }
+    ],
+    "id": "2842535b-246c-5f01-82cb-d8eb404d6dc2",
+    "manifestHash": "783731f0b503435624c26f8342ae43a0d1f17d7b5cd56acfc1ce061d1fb042aa",
+    "manifestByteSize": 1520,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-aerial-asphalt-01",
+    "name": "Aerial Asphalt 01 · 아스팔트",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/aerial_asphalt_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/aerial_asphalt_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-aerial-asphalt-01",
+        "kind": "asset",
+        "name": "Aerial Asphalt 01 · 아스팔트",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-aerial-asphalt-01",
+          "byteSize": 0,
+          "sha256": "7a2a76a6b79bb330133aab17265fd42228b78c773807173aa33cb1203ed61ac5"
+        }
+      }
+    ],
+    "id": "0ca6df9a-9a28-5661-83bd-47cacb6f4872",
+    "manifestHash": "0798cc99f98e5c6168bab185ad10a339f1d87765dec3cbfa4b8537f5dde09fea",
+    "manifestByteSize": 1448,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-06",
+    "name": "smoke 06",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-06",
+        "kind": "asset",
+        "name": "smoke 06",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-06",
+          "byteSize": 0,
+          "sha256": "94c4c2f9cf971f19126df2bb77f92167d2b0840a7807d75ff7509f17143f8967"
+        }
+      }
+    ],
+    "id": "52993c53-872d-5556-92b1-36e9daf41d4d",
+    "manifestHash": "2171a28207bb2891661575ab14c546be7a3f5e891ae3f043f71ecfb34eccb20e",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-barbershopchair-01-cutout",
+    "name": "이발소 바버샵 의자 · Barber Shop Chair 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/BarberShopChair_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/BarberShopChair_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-barbershopchair-01-cutout",
+        "kind": "asset",
+        "name": "이발소 바버샵 의자 · Barber Shop Chair 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-barbershopchair-01-cutout",
+          "byteSize": 0,
+          "sha256": "6b794777f45a16e527f6cdc1a111941eb3b7cc3c8187abb26d50cab1e9ceccf8"
+        }
+      }
+    ],
+    "id": "472460f5-992d-5a89-92c0-827eaaa81174",
+    "manifestHash": "d824b33f67f135bbe09bb943ade83705e3191aaea0eaffcf13a026c35b657e5f",
+    "manifestByteSize": 1531,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-aerial-grass-rock",
+    "name": "Aerial Grass Rock · 석재",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/aerial_grass_rock",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/aerial_grass_rock",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-aerial-grass-rock",
+        "kind": "asset",
+        "name": "Aerial Grass Rock · 석재",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-aerial-grass-rock",
+          "byteSize": 0,
+          "sha256": "19bbbd7dc7536ffdedd5e125752b324bd1756b8e5ea18d51527c3dbbfda90b79"
+        }
+      }
+    ],
+    "id": "d1bc16ef-bceb-5e1d-b217-6943ad0aa30a",
+    "manifestHash": "dd8614b61e0aa6539cc6a8f21bf72dd7b97df42c1cfecce1ef911183cdbe97f1",
+    "manifestByteSize": 1436,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-07",
+    "name": "smoke 07",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-07",
+        "kind": "asset",
+        "name": "smoke 07",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-07",
+          "byteSize": 0,
+          "sha256": "b0f9a17a1910b37fd1217780055d34a1eda4399cc1935cf3e2d1116a1cb135a4"
+        }
+      }
+    ],
+    "id": "e56c9716-8752-572b-9797-e453bf12b7f8",
+    "manifestHash": "136d1da1318941883a939fa1c9dc677cfe30022a95bc56e7d85404429faadb16",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-metal-tool-chest-cutout",
+    "name": "작업실 금속 공구함 · Metal Tool Chest · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/metal_tool_chest",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/metal_tool_chest",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-metal-tool-chest-cutout",
+        "kind": "asset",
+        "name": "작업실 금속 공구함 · Metal Tool Chest · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-metal-tool-chest-cutout",
+          "byteSize": 0,
+          "sha256": "1b2f7a2fb50b7f97b5ebcf87d1574579fed3d49a7aa18058ca08970c69543be1"
+        }
+      }
+    ],
+    "id": "9e8b6950-cbfe-51b7-8116-3de7ba5e3da2",
+    "manifestHash": "4bb002316e1b00eaf92894b38c5cc6eaf55783c9e179b6a7844126ccf925e76d",
+    "manifestByteSize": 1513,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-aerial-rocks-02",
+    "name": "Aerial Rocks 02 · 석재",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/aerial_rocks_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/aerial_rocks_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-aerial-rocks-02",
+        "kind": "asset",
+        "name": "Aerial Rocks 02 · 석재",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-aerial-rocks-02",
+          "byteSize": 0,
+          "sha256": "3238f011f2429287aa364cce3fce05f683cc7d1f6d1e6cdea0f817d0bdad0319"
+        }
+      }
+    ],
+    "id": "9507ec6a-600b-5278-af1f-74d6815c681a",
+    "manifestHash": "438285afc0dc34a366f16b892c37d5013a68c4514446da6aa73fe1d8ca0c0055",
+    "manifestByteSize": 1422,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-08",
+    "name": "smoke 08",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-08",
+        "kind": "asset",
+        "name": "smoke 08",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-08",
+          "byteSize": 0,
+          "sha256": "f6ab680374ff8fe3318db0985ac3b4f0bf456a201adabf55704ceb0eeb63d380"
+        }
+      }
+    ],
+    "id": "4031fbb6-7da1-51c9-a37f-87f898f0c9b1",
+    "manifestHash": "dc61f00282fa61f0a982888d1f0f9aa7c89a6a33f994cf8f739179f4f540ba36",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-jug-01-cutout",
+    "name": "장미 무늬 도자기 저그 · Jug 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/jug_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/jug_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-jug-01-cutout",
+        "kind": "asset",
+        "name": "장미 무늬 도자기 저그 · Jug 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-jug-01-cutout",
+          "byteSize": 0,
+          "sha256": "e567c30c25bf7348306c81920cb75932507bc2754f141ffddaa9013f0a1fe08c"
+        }
+      }
+    ],
+    "id": "09723c28-f7f0-5934-adbd-98428a4f8345",
+    "manifestHash": "088d134d3920b881e786d9e9b91215cd99a821606409a1ae5c1be11c435b6a1b",
+    "manifestByteSize": 1451,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-asphalt-01",
+    "name": "Asphalt 01 · 아스팔트",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/asphalt_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/asphalt_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-asphalt-01",
+        "kind": "asset",
+        "name": "Asphalt 01 · 아스팔트",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-asphalt-01",
+          "byteSize": 0,
+          "sha256": "1b1643f130512e36c15fc33152b08de0935c402845d981dbd7f657be2deed44a"
+        }
+      }
+    ],
+    "id": "85432389-b6c5-5b62-a2c4-636cebef64d0",
+    "manifestHash": "a2ea811efe28d11e7a3644c364bf3c151b4292965703ed8dfb724d9fe75c3c5f",
+    "manifestByteSize": 1399,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-09",
+    "name": "smoke 09",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-09",
+        "kind": "asset",
+        "name": "smoke 09",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-09",
+          "byteSize": 0,
+          "sha256": "831e2f21567e59910f76420fbd8685f9305e5064c55203332c8fd0b2bbbf4d03"
+        }
+      }
+    ],
+    "id": "fe77f213-427b-591f-a5b8-85f5a35eda14",
+    "manifestHash": "81a29f44a68e289b91338b058dd2d7eac457ff3ddb40045c766a499311b145b7",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-folding-wooden-stool-cutout",
+    "name": "접이식 원목 스툴 · Folding Wooden Stool · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/folding_wooden_stool",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/folding_wooden_stool",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-folding-wooden-stool-cutout",
+        "kind": "asset",
+        "name": "접이식 원목 스툴 · Folding Wooden Stool · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-folding-wooden-stool-cutout",
+          "byteSize": 0,
+          "sha256": "c2acac3f90da8735adf164a3edadf9712eba640ab01314a18a1d265fe927742e"
+        }
+      }
+    ],
+    "id": "1bfae9cc-1411-5a68-a574-a27ee58e3650",
+    "manifestHash": "5b39e666a0d9a65a0b2dfed1cf96d80f1e6b99b14700f63995b172d857af8ece",
+    "manifestByteSize": 1535,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-asphalt-02",
+    "name": "Asphalt 02 · 아스팔트",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/asphalt_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/asphalt_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-asphalt-02",
+        "kind": "asset",
+        "name": "Asphalt 02 · 아스팔트",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-asphalt-02",
+          "byteSize": 0,
+          "sha256": "69bd1813376097f34177662bbd8d6391fa9a7106b9ab49e47a548b5139a3e639"
+        }
+      }
+    ],
+    "id": "a23c3987-4391-529f-b683-c0918cfaddfc",
+    "manifestHash": "50e1c6cf342003d14ccc17ffdecd2cccca93bdb3547eb20a31cf6900cb22d1dc",
+    "manifestByteSize": 1399,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-smoke-10",
+    "name": "smoke 10",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-smoke-10",
+        "kind": "asset",
+        "name": "smoke 10",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-smoke-10",
+          "byteSize": 0,
+          "sha256": "05a1cf9f26e893f8eb59c14de1c066e327d8dc3bbb62e10543b4e0c6430fe4e7"
+        }
+      }
+    ],
+    "id": "ca3e3924-e174-5465-ab3b-978d558a8909",
+    "manifestHash": "4415fd24fa60848f238aa179a72666af87cd227a3a8214c120e6ee313808ef11",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-old-tyre-cutout",
+    "name": "정비소 자동차 타이어 · Old Tyre · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/old_tyre",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/old_tyre",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-old-tyre-cutout",
+        "kind": "asset",
+        "name": "정비소 자동차 타이어 · Old Tyre · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-old-tyre-cutout",
+          "byteSize": 0,
+          "sha256": "99a7fdbe98e10b35cc7bed3d25b747dba6d139127e399e454a596176a1d31bf4"
+        }
+      }
+    ],
+    "id": "e08a8dd8-59dd-5043-9fae-3d2d6cf186e5",
+    "manifestHash": "f97c2888906ac20927f1cd397d764486c8ab5c8234bb622f85ad632dabea16f2",
+    "manifestByteSize": 1463,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-beige-wall-001",
+    "name": "Beige Wall 001 · 회벽",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/beige_wall_001",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/beige_wall_001",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-beige-wall-001",
+        "kind": "asset",
+        "name": "Beige Wall 001 · 회벽",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-beige-wall-001",
+          "byteSize": 0,
+          "sha256": "bd799d246eb781d0ed817097fe9555eb6e42478d90a8285ac20b4c9be3d22186"
+        }
+      }
+    ],
+    "id": "67486fd5-8ce5-5465-a032-54a5f730b2d1",
+    "manifestHash": "493d4aae17f239e525dbfd50dbcb7ae0f873988998879c20436f03edf83daaa1",
+    "manifestByteSize": 1415,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-spark-01",
+    "name": "spark 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-spark-01",
+        "kind": "asset",
+        "name": "spark 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-01",
+          "byteSize": 0,
+          "sha256": "865709bb8f9d8c68bfc36ca360de2389f63a1664c52d5de53647614cd2892db1"
+        }
+      }
+    ],
+    "id": "76b5cc4e-2625-580f-9aa9-07a3405e00b4",
+    "manifestHash": "6e8ba737dda4129109deacde77d0187ed7bb4b338b293ff4a498342db60cf526",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-concrete-cat-statue-cutout",
+    "name": "정원 고양이 조각상 · Concrete Cat Statue · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/concrete_cat_statue",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/concrete_cat_statue",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-concrete-cat-statue-cutout",
+        "kind": "asset",
+        "name": "정원 고양이 조각상 · Concrete Cat Statue · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-concrete-cat-statue-cutout",
+          "byteSize": 0,
+          "sha256": "2c5a3243d896691aacebd1484eace3bc5e2904faf10be2baffa67fc56ed50366"
+        }
+      }
+    ],
+    "id": "ce0e37f0-18dc-56d5-9a2e-9b8dd0d7d5f9",
+    "manifestHash": "9887b91ecfd4e03a3ce9919b6e25b506e627bde626f1f77bf6b218aee541c830",
+    "manifestByteSize": 1534,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brown-leather",
+    "name": "Brown Leather · 가죽",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brown_leather",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brown_leather",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brown-leather",
+        "kind": "asset",
+        "name": "Brown Leather · 가죽",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-brown-leather",
+          "byteSize": 0,
+          "sha256": "b945252ffae52216dbd4de8d0a9585b511738295a806a01e3b94f106bfdfcfa7"
+        }
+      }
+    ],
+    "id": "6d25be49-c087-5511-b59b-845e93ebc6eb",
+    "manifestHash": "0e6db67fb2483526efb9ff4e3d444191a540d673fe9401cee5e106d11f1625de",
+    "manifestByteSize": 1408,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-spark-02",
+    "name": "spark 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-spark-02",
+        "kind": "asset",
+        "name": "spark 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-02",
+          "byteSize": 0,
+          "sha256": "64efc84d5b387cb71ea78dcdd094b348541c04d54d04446355f97b8d050c7f3a"
+        }
+      }
+    ],
+    "id": "b90563db-9536-5c27-8f13-dc81863a752f",
+    "manifestHash": "25cd5c8ad31a9cbf6fc9c368ee1c90ff7479bb96623ef801e8a78204579e323a",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wetfloorsign-01-cutout",
+    "name": "청소 중 미끄럼 주의 표지판 · Wet Floor Sign 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/WetFloorSign_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/WetFloorSign_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wetfloorsign-01-cutout",
+        "kind": "asset",
+        "name": "청소 중 미끄럼 주의 표지판 · Wet Floor Sign 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wetfloorsign-01-cutout",
+          "byteSize": 0,
+          "sha256": "fc43202dacd11bf22a84a55472c1021a05a2de3f04d6dcf9ff9cf564ba026f05"
+        }
+      }
+    ],
+    "id": "9a100892-0bfe-5762-adf4-d26f37323c13",
+    "manifestHash": "968476cb1b9e3b40c0972a4bb58147b4e687e8ae0875e1a044c5e05860dbcfd1",
+    "manifestByteSize": 1532,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brown-mud-leaves-01",
+    "name": "Brown Mud Leaves 01 · 지면",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brown_mud_leaves_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brown_mud_leaves_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brown-mud-leaves-01",
+        "kind": "asset",
+        "name": "Brown Mud Leaves 01 · 지면",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-brown-mud-leaves-01",
+          "byteSize": 0,
+          "sha256": "379d1e03fbe8709e3cf8b4f6aec5d06832ea0e0105b2daa527434f6a02322563"
+        }
+      }
+    ],
+    "id": "8359ca1a-f4c7-52fa-ab7a-d583841ec9cb",
+    "manifestHash": "46498700fcd4881ab383248bb225c3936d13c9a9b5f7905aa2317c3b3e13f6a5",
+    "manifestByteSize": 1450,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-spark-03",
+    "name": "spark 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-spark-03",
+        "kind": "asset",
+        "name": "spark 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-03",
+          "byteSize": 0,
+          "sha256": "7c730dd1195270b0558a7924e0c45fde00d75b8e6a5c28e629a5f1c2e1d23e7a"
+        }
+      }
+    ],
+    "id": "e33b1196-5813-5a43-9ec1-9d94d0d1edd7",
+    "manifestHash": "077d67ecb72bea091057f90cc7c03d8ff603f5f6608c61bbaa51be72974fc5e4",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brass-diya-lantern-cutout",
+    "name": "체인 황동 랜턴 조명 · Brass Diya Lantern · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brass_diya_lantern",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brass_diya_lantern",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brass-diya-lantern-cutout",
+        "kind": "asset",
+        "name": "체인 황동 랜턴 조명 · Brass Diya Lantern · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-brass-diya-lantern-cutout",
+          "byteSize": 0,
+          "sha256": "0f965b9c089b4a7b97f96827d99c90779407046963b41d9af0d38f560729554f"
+        }
+      }
+    ],
+    "id": "f0efb2f6-c32d-5d3a-af84-1077782d1404",
+    "manifestHash": "4d33579f764b79bbc9c6b93e0086075955a20e46bc2c44b17038ba10dc592d88",
+    "manifestByteSize": 1529,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-coast-sand-rocks-02",
+    "name": "Coast Sand Rocks 02 · 석재",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/coast_sand_rocks_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/coast_sand_rocks_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-coast-sand-rocks-02",
+        "kind": "asset",
+        "name": "Coast Sand Rocks 02 · 석재",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-coast-sand-rocks-02",
+          "byteSize": 0,
+          "sha256": "51e9b479edb43f5c8e038c42dec3c5c4f0908b83c93865f51b5d49e912cae001"
+        }
+      }
+    ],
+    "id": "b8d0f14c-89d9-5fa3-bd3a-fd9274034f08",
+    "manifestHash": "b4cf0c83f61996cf33f045d876ed8037c3788aa77b8ab9919644a2ce3c71fca7",
+    "manifestByteSize": 1450,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-spark-04",
+    "name": "spark 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-spark-04",
+        "kind": "asset",
+        "name": "spark 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-04",
+          "byteSize": 0,
+          "sha256": "8bc71398da87a2bd7f2baa3621e4ddf2515d908c517d1689917655cede35c7fa"
+        }
+      }
+    ],
+    "id": "21cbbd9c-9cf0-5abf-a822-8fd846df0f87",
+    "manifestHash": "665757f206e3e1d535f1343323f2bbc977195dbb2d5fac3227a5ba85f5d234f9",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-side-table-01-cutout",
+    "name": "침실 원목 사이드 테이블 · Side Table 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/side_table_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/side_table_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-side-table-01-cutout",
+        "kind": "asset",
+        "name": "침실 원목 사이드 테이블 · Side Table 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-side-table-01-cutout",
+          "byteSize": 0,
+          "sha256": "d9efa5b2f42405d67847fb2b2bed3b9756cb823fb8b80de187c0c0050ccca1c0"
+        }
+      }
+    ],
+    "id": "186e9f4a-83d4-5596-9812-3202d7536fe5",
+    "manifestHash": "94b5706c3cb9a8767181ea1b8af1f8b92ec1cdc3a5f937874b30dbc72cb580ea",
+    "manifestByteSize": 1506,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-concrete-floor-02",
+    "name": "Concrete Floor 02 · 콘크리트",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/concrete_floor_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/concrete_floor_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-concrete-floor-02",
+        "kind": "asset",
+        "name": "Concrete Floor 02 · 콘크리트",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-concrete-floor-02",
+          "byteSize": 0,
+          "sha256": "d501e93a12ed23907586aaeb5a25aeab8065fe38238e77c9a0acf583fa4f68d7"
+        }
+      }
+    ],
+    "id": "7ea3b25a-5a1e-5150-9a83-e5aff83b3b78",
+    "manifestHash": "e575cb7c55dd03f450418cbd373fe6e5d40f667743696ba51cd8f11e8234b28e",
+    "manifestByteSize": 1448,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-spark-05",
+    "name": "spark 05",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-spark-05",
+        "kind": "asset",
+        "name": "spark 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-05",
+          "byteSize": 0,
+          "sha256": "48801e1833aedf6067a684780439290eb0b181afb0c7d241f15c6786827a16fd"
+        }
+      }
+    ],
+    "id": "9319f4a7-8196-5227-b094-2b01f592fb9c",
+    "manifestHash": "fd892c1a2b0d69b13a7a4f77d95fc2a03d8dc2f5a0c9b19ad5d6029ee19575d3",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-carrot-cake-cutout",
+    "name": "카페 당근 케이크 · Carrot Cake · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/carrot_cake",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/carrot_cake",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-carrot-cake-cutout",
+        "kind": "asset",
+        "name": "카페 당근 케이크 · Carrot Cake · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-carrot-cake-cutout",
+          "byteSize": 0,
+          "sha256": "f00de29a974683306e8d8055547abf3a84e8a98b396cfba98cc6a63148a32a07"
+        }
+      }
+    ],
+    "id": "cc9fa742-359d-5752-8f4a-936dc8c7e8f2",
+    "manifestHash": "2314310b3ddc9b9719f478ed7d4ec0682eca78a11a5991b539fde117b62c366c",
+    "manifestByteSize": 1472,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-concrete-floor-worn-001",
+    "name": "Concrete Floor Worn 001 · 콘크리트",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/concrete_floor_worn_001",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/concrete_floor_worn_001",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-concrete-floor-worn-001",
+        "kind": "asset",
+        "name": "Concrete Floor Worn 001 · 콘크리트",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-concrete-floor-worn-001",
+          "byteSize": 0,
+          "sha256": "d271cd26d7ad40dcaae8de0bf28df3180016c9440ace7a0972f27e0c2ce0c3d5"
+        }
+      }
+    ],
+    "id": "ed728065-4eba-593b-95d6-ad1d3ba40d2b",
+    "manifestHash": "cb8f38e8ec7e8cc0a48a26e37c6e167fafb73565c29b2d1ac53dcfc10375b0b5",
+    "manifestByteSize": 1490,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-spark-05-rotated",
+    "name": "spark 05 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-spark-05-rotated",
+        "kind": "asset",
+        "name": "spark 05 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-05-rotated",
+          "byteSize": 0,
+          "sha256": "6aba7cc15bdfdfe012803433b19695230e5cdf91c72be7c6d4a98eae384a3579"
+        }
+      }
+    ],
+    "id": "6bbf5128-d837-5137-83c2-f3a2624362a6",
+    "manifestHash": "b3551592f1cad8ac460008ea4935d8b0818fe5d305ae75e0064e08716cb34e27",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-coffeecart-01-cutout",
+    "name": "카페 커피 카트 이동식 매대 · Coffee Cart 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/CoffeeCart_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/CoffeeCart_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-coffeecart-01-cutout",
+        "kind": "asset",
+        "name": "카페 커피 카트 이동식 매대 · Coffee Cart 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-coffeecart-01-cutout",
+          "byteSize": 0,
+          "sha256": "915f83d6186696df2074e84b8cc472b6ea73c25bbdf3d2cbcdd05ac504f36395"
+        }
+      }
+    ],
+    "id": "125734e1-b9ba-5731-904c-356a7d9cc4c3",
+    "manifestHash": "e06582d0abda1d7c88b037fb395ba5bc46bbdc963997d1bc599fdccbaa068a95",
+    "manifestByteSize": 1516,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-concrete-layers-02",
+    "name": "Concrete Layers 02 · 콘크리트",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/concrete_layers_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/concrete_layers_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-concrete-layers-02",
+        "kind": "asset",
+        "name": "Concrete Layers 02 · 콘크리트",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-concrete-layers-02",
+          "byteSize": 0,
+          "sha256": "1df04d6ec7262a0853b49acba450b8259c3c9dcc69ff09adddc3553db8b97e70"
+        }
+      }
+    ],
+    "id": "8776dc3e-2946-5a15-b620-0d5f6be07919",
+    "manifestHash": "ab16c26002836e7bd0ee5e55ae9910fe1a457100cca6bccc3ca0df1a8e6d4c58",
+    "manifestByteSize": 1455,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-spark-06",
+    "name": "spark 06",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-spark-06",
+        "kind": "asset",
+        "name": "spark 06",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-06",
+          "byteSize": 0,
+          "sha256": "9f2a0d1fd4edc56aae2a7005a6f2e12d5fbcf61851c4db3af8dd0c62339afad1"
+        }
+      }
+    ],
+    "id": "ee47092f-7ca2-5178-b41d-dd6084cfc2a6",
+    "manifestHash": "12677b6af1c27a4a3bb9d1d3fbce6066deb146d4d3ff9c52d141b11eed825884",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-croissant-cutout",
+    "name": "카페 크루아상 빵 · Croissant · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/croissant",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/croissant",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-croissant-cutout",
+        "kind": "asset",
+        "name": "카페 크루아상 빵 · Croissant · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-croissant-cutout",
+          "byteSize": 0,
+          "sha256": "c4be179c16cc5f0c084e14bb390490293b47fbe1b72bb1a977d4db49eeeb4dec"
+        }
+      }
+    ],
+    "id": "c1733452-4d29-5fa6-aa34-f0db4cb5ff9b",
+    "manifestHash": "c962187272a6338c5321b5d3b98be66d0f0ae139b4bdbca7539434b3b52be5c3",
+    "manifestByteSize": 1458,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-decrepit-wallpaper",
+    "name": "Decrepit Wallpaper · 벽지",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/decrepit_wallpaper",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/decrepit_wallpaper",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-decrepit-wallpaper",
+        "kind": "asset",
+        "name": "Decrepit Wallpaper · 벽지",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-decrepit-wallpaper",
+          "byteSize": 0,
+          "sha256": "af5c3eb0235cee21b59cb4066e33b070465545d24aeb71f33a5fcc3e3d240683"
+        }
+      }
+    ],
+    "id": "af56ae49-6241-5432-be85-9148bc96100d",
+    "manifestHash": "1135c7f80be8a6c84ab61436e76892d6a5ace08fcc2e121a8176c7a40e383f9e",
+    "manifestByteSize": 1443,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-spark-06-rotated",
+    "name": "spark 06 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-spark-06-rotated",
+        "kind": "asset",
+        "name": "spark 06 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-06-rotated",
+          "byteSize": 0,
+          "sha256": "26c34ecfbe927256af059723943d29151f71cb64cd097bd59a964ccafec463cc"
+        }
+      }
+    ],
+    "id": "25cd439f-5965-5bfd-90ff-ad864423fb5b",
+    "manifestHash": "d39d070802fed77fd328720e3e42287090b3b83565f5e0e54d4bce7b805e1416",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-lantern-01-cutout",
+    "name": "캠핑 랜턴 휴대용 조명 · Lantern 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/Lantern_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/Lantern_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-lantern-01-cutout",
+        "kind": "asset",
+        "name": "캠핑 랜턴 휴대용 조명 · Lantern 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-lantern-01-cutout",
+          "byteSize": 0,
+          "sha256": "ce3ecc01388348e68ab541d9388f179aec248115ac8ccd58297dd87feb97983a"
+        }
+      }
+    ],
+    "id": "dc2f966f-b387-54b2-8265-febb1498e751",
+    "manifestHash": "72038bca475a4623d624ec88800fd9735eac9304f3b97a077b7b5f9de1bd7712",
+    "manifestByteSize": 1479,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-denmin-fabric-02",
+    "name": "Denim Fabric 02 · 직물",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/denmin_fabric_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/denmin_fabric_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-denmin-fabric-02",
+        "kind": "asset",
+        "name": "Denim Fabric 02 · 직물",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-denmin-fabric-02",
+          "byteSize": 0,
+          "sha256": "a1e8aea95c8d5925414b1e31b31a7ea8f706b5f38af9e0f51e4588ec9b4ecf1b"
+        }
+      }
+    ],
+    "id": "564af848-4fbf-5132-ba0a-6477ae3fc835",
+    "manifestHash": "6f271e22a278bfaf03c3180c792f2b9fae23f755f0cdd844039ae2d3890d4537",
+    "manifestByteSize": 1427,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-spark-07",
+    "name": "spark 07",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-spark-07",
+        "kind": "asset",
+        "name": "spark 07",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-spark-07",
+          "byteSize": 0,
+          "sha256": "12a3eaa4d08f8a49c486e5ebd19d1ce54bffd3ed9e7da03cd2ab2f715c4046a0"
+        }
+      }
+    ],
+    "id": "e0d6200a-660e-543f-ae39-85829b62ae27",
+    "manifestHash": "788f0b1aa151d2c9c40aa8e3bbd0254d7a6d641b36317dbde0b22a57dbe4a5c8",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-television-01-cutout",
+    "name": "클래식 브라운관 텔레비전 TV · Television 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/Television_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/Television_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-television-01-cutout",
+        "kind": "asset",
+        "name": "클래식 브라운관 텔레비전 TV · Television 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-television-01-cutout",
+          "byteSize": 0,
+          "sha256": "f353df0b0abeed74ada878313ab8d14006478a7be9baf075a4f3c816912a943a"
+        }
+      }
+    ],
+    "id": "cc2561f3-6622-5c64-9d21-5342386a7874",
+    "manifestHash": "5bee3dabe683a3776c15405439b665d7df4cae800f789e4bca02d24bdfbbc813",
+    "manifestByteSize": 1516,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/ambientcg-fabric066-fabric066-2k-jpg-color",
+    "name": "Fabric066 2K-JPG Color",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: ambientCG. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "ambientCG",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "ambientCG — https://ambientcg.com/view?id=Fabric066",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "ambientCG",
+      "sourceUrl": "https://ambientcg.com/view?id=Fabric066",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "ambientcg-fabric066-fabric066-2k-jpg-color",
+        "kind": "asset",
+        "name": "Fabric066 2K-JPG Color",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/ambientcg-fabric066-fabric066-2k-jpg-color",
+          "byteSize": 0,
+          "sha256": "1521f8d27d4bb2623e4b7ccb21cb7fc584d207dd4fe3c3be9213886574b4d4be"
+        }
+      }
+    ],
+    "id": "d1f49066-8e19-55fb-ac7f-8188dc465338",
+    "manifestHash": "bb84f07d7109525d2ff0fd8abeb3fe8f66b09f6f0d539907e3c4ed691bd8241f",
+    "manifestByteSize": 1463,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-star-01",
+    "name": "star 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-star-01",
+        "kind": "asset",
+        "name": "star 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-star-01",
+          "byteSize": 0,
+          "sha256": "05fc3154d4b7fd5f58f10d3bc5da212e97a05e3b44b9964ab2d8baa9041ffea2"
+        }
+      }
+    ],
+    "id": "8cbd5069-09f8-5819-88b5-6c3310b5ed6f",
+    "manifestHash": "9b0cc52a9da04dc589518299a43aabe871ff05db20e5f0cf18e4fa42875b0cd4",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-classicnightstand-01-cutout",
+    "name": "클래식 침대 옆 협탁 · Classic Nightstand 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/ClassicNightstand_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/ClassicNightstand_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-classicnightstand-01-cutout",
+        "kind": "asset",
+        "name": "클래식 침대 옆 협탁 · Classic Nightstand 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-classicnightstand-01-cutout",
+          "byteSize": 0,
+          "sha256": "23a4f8143f5f616676621f3ea79b81766ff992593f956fbf13cf773dec879464"
+        }
+      }
+    ],
+    "id": "431e9a66-20f6-5083-a62e-708fe76114db",
+    "manifestHash": "f5f89d043852b2b08a79a944bfebaa49faba7bb460a8cf19651a1721fa8a8e7e",
+    "manifestByteSize": 1545,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-floor-tiles-06",
+    "name": "Floor Tiles 06 · 타일",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/floor_tiles_06",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/floor_tiles_06",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-floor-tiles-06",
+        "kind": "asset",
+        "name": "Floor Tiles 06 · 타일",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-floor-tiles-06",
+          "byteSize": 0,
+          "sha256": "704b24371079a2eb9977a6356e18a9f36da487cda6f3f4f93d8840a50097ccbe"
+        }
+      }
+    ],
+    "id": "a0eec5a7-b92c-5b41-b642-7bf146dcb8d8",
+    "manifestHash": "77e77fbe00ed39378cf716ab40d32fb955bb7be223404c546c5a66f270f0423b",
+    "manifestByteSize": 1415,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-star-03",
+    "name": "star 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-star-03",
+        "kind": "asset",
+        "name": "star 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-star-03",
+          "byteSize": 0,
+          "sha256": "fda46ca88e3ffc78c521cc35f500d19b20df71ffe9c950081aeb83911239bf8a"
+        }
+      }
+    ],
+    "id": "3d8309a8-59c8-5ecf-8157-0d2b3a16d628",
+    "manifestHash": "defc941ae33c48f4f3aed4a8293f9718f0d4f3c76cb9f315be811aa7a54f1734",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-namaqualand-boulder-02-cutout",
+    "name": "풍화된 바위 군집 · Namaqualand Boulder 02 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/namaqualand_boulder_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/namaqualand_boulder_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-namaqualand-boulder-02-cutout",
+        "kind": "asset",
+        "name": "풍화된 바위 군집 · Namaqualand Boulder 02 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-namaqualand-boulder-02-cutout",
+          "byteSize": 0,
+          "sha256": "2037993777e90de2f419517193b856cbc706e16031e5618f96d929f1de91917c"
+        }
+      }
+    ],
+    "id": "d9500bc3-6e32-51b1-84f3-fa188d6918d6",
+    "manifestHash": "4cf88349eb703e57b32ba6bcb497c161901d29448f9f33f9922640cbccbafd36",
+    "manifestByteSize": 1549,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-forrest-ground-01",
+    "name": "Forest Ground 01 · 지면",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/forrest_ground_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/forrest_ground_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-forrest-ground-01",
+        "kind": "asset",
+        "name": "Forest Ground 01 · 지면",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-forrest-ground-01",
+          "byteSize": 0,
+          "sha256": "7a1e16c830c0caff9dc32f59582ffa88b2b5f9e28bffc37d959d4a774bf342f3"
+        }
+      }
+    ],
+    "id": "af5f1450-08c6-5207-a3dc-878d3f2ecf8a",
+    "manifestHash": "7506425dc95777c2842e76391201c168b74e544ad0ce22a38973b8033017eaf1",
+    "manifestByteSize": 1434,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-star-04",
+    "name": "star 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-star-04",
+        "kind": "asset",
+        "name": "star 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-star-04",
+          "byteSize": 0,
+          "sha256": "0264e4fc91d661b8bcaa7f0d481d5df0846b3ad10384b8d79c31989a0e983896"
+        }
+      }
+    ],
+    "id": "60677188-75c1-548e-89b7-bd25c2e714f2",
+    "manifestHash": "a2cbe300fbac3c8e76d2a029a457aa40d89742e372c850ea0ecd4ade3f7eeb34",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-megaphone-01-cutout",
+    "name": "행사 확성기 메가폰 · Megaphone 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/Megaphone_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/Megaphone_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-megaphone-01-cutout",
+        "kind": "asset",
+        "name": "행사 확성기 메가폰 · Megaphone 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-megaphone-01-cutout",
+          "byteSize": 0,
+          "sha256": "8aa4ab915142d649f24107692abbaf4bff9e95cc5b374d85361fabdfdf870ad2"
+        }
+      }
+    ],
+    "id": "e320d01a-f41c-581d-976a-35f6ecc87936",
+    "manifestHash": "d27ba100b9c4f92f261abad7dda95633373dc1117080cab7f3f552110cdea7f5",
+    "manifestByteSize": 1485,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-green-metal-rust",
+    "name": "Green Metal Rust · 금속",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/green_metal_rust",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/green_metal_rust",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-green-metal-rust",
+        "kind": "asset",
+        "name": "Green Metal Rust · 금속",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-green-metal-rust",
+          "byteSize": 0,
+          "sha256": "7b51283e700d3d09199b518c455a3bddd26da83dfc6a8a9bd745dddd8de623d1"
+        }
+      }
+    ],
+    "id": "5db9f8c4-cd70-5a61-b370-54d546541db3",
+    "manifestHash": "8c40c39257bd9aabd08d778ddea4fd7bff0764449b73f8e4a3eeee4fc0a1e33d",
+    "manifestByteSize": 1429,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-star-05",
+    "name": "star 05",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-star-05",
+        "kind": "asset",
+        "name": "star 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-star-05",
+          "byteSize": 0,
+          "sha256": "8f93ddbbc3f00f5b7f845acf1478a00aa3d88ab3b732a2d5bc412abd0e9e789c"
+        }
+      }
+    ],
+    "id": "bdff6bf0-d93d-570c-885c-63ad28c41603",
+    "manifestHash": "3def14d498237556e5d4287945e6c79df0ad7323c076b53e558a45e4e9520e08",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-hanging-picture-frame-02-cutout",
+    "name": "화이트 벽걸이 빈 액자 · Hanging Picture Frame 02 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/hanging_picture_frame_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/hanging_picture_frame_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-hanging-picture-frame-02-cutout",
+        "kind": "asset",
+        "name": "화이트 벽걸이 빈 액자 · Hanging Picture Frame 02 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-hanging-picture-frame-02-cutout",
+          "byteSize": 0,
+          "sha256": "6359d9130d3f8c85238dde96a445b5b7a3adf586463ff7bfde55622c06c9c3ca"
+        }
+      }
+    ],
+    "id": "1e96cae8-06b8-5c4b-8334-d45f045aa3a8",
+    "manifestHash": "d4fdad5a23ccc7da548f224a60ffabc0daba5b31441b5349dee7fed9561bff87",
+    "manifestByteSize": 1577,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-laminate-floor-02",
+    "name": "Laminate Floor 02 · 목재",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/laminate_floor_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/laminate_floor_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-laminate-floor-02",
+        "kind": "asset",
+        "name": "Laminate Floor 02 · 목재",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-laminate-floor-02",
+          "byteSize": 0,
+          "sha256": "ca17f7f94093fcde72ae513070869ac7a389847fa740c57d807cf4bd5efb2c46"
+        }
+      }
+    ],
+    "id": "9695503c-196b-51c6-ab98-3b36300ea486",
+    "manifestHash": "5e94b96c9e09f5299ad68571514e12593711ce8c694f60f7dd4b57454836a52b",
+    "manifestByteSize": 1436,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-star-06",
+    "name": "star 06",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-star-06",
+        "kind": "asset",
+        "name": "star 06",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-star-06",
+          "byteSize": 0,
+          "sha256": "5f89f7630d4504d9dcf2b70b41a4a70ff12c1d813fc0a41eef6c41967b09bae8"
+        }
+      }
+    ],
+    "id": "3d11d431-0489-52b9-ba7f-c86ccaa4ea24",
+    "manifestHash": "189ef914e04edb383598896e1d3535381457006b0f0d007f9350ebad9a684664",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-painted-wooden-chair-01-cutout",
+    "name": "화이트 페인트 원목 의자 · Painted Wooden Chair 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/painted_wooden_chair_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/painted_wooden_chair_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-painted-wooden-chair-01-cutout",
+        "kind": "asset",
+        "name": "화이트 페인트 원목 의자 · Painted Wooden Chair 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-painted-wooden-chair-01-cutout",
+          "byteSize": 0,
+          "sha256": "11b70ce8313f92c83df3fcd712b328b535820c8aab70bec4b194d4b1fa222942"
+        }
+      }
+    ],
+    "id": "8cd90922-b8a0-5af8-9d47-9701cc24e80a",
+    "manifestHash": "840b93071ec48a87a0d539df3336a7bc77d7d63b507c812ced23c66824a1de67",
+    "manifestByteSize": 1576,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-leather-white",
+    "name": "Leather White · 가죽",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/leather_white",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/leather_white",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-leather-white",
+        "kind": "asset",
+        "name": "Leather White · 가죽",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-leather-white",
+          "byteSize": 0,
+          "sha256": "da83114d5bad5c328180f522ab7c92557eb88f64f58fe2563dd78396f5b407cd"
+        }
+      }
+    ],
+    "id": "74b054a7-69e3-533a-9466-b4b6dc1018c7",
+    "manifestHash": "519cbdc6f4e413db661e0aa4272fd48c3c15f0c424a82b5a64bab713b254a5f2",
+    "manifestByteSize": 1408,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-star-07",
+    "name": "star 07",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-star-07",
+        "kind": "asset",
+        "name": "star 07",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-star-07",
+          "byteSize": 0,
+          "sha256": "f55f83ebfd861738222cfa1f35bcd59df9a46ae0fba32812c2af6ccdfd89cbfe"
+        }
+      }
+    ],
+    "id": "1e05e52a-2858-5b2b-b2e7-7655f54047d7",
+    "manifestHash": "3e8418da630e5f3cdfe1e26477439f31d91e59dbc3ef50cc42da6b726cf52a0b",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-brass-pan-01-cutout",
+    "name": "황동 조리 프라이팬 · Brass Pan 01 · 2D 소품",
+    "description": "1536×1536px 투명 WebP 2D 소품. 검수된 원본을 캔버스에 바로 배치할 수 있는 투명 2D 소품입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "2D 소품"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/brass_pan_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/brass_pan_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-brass-pan-01-cutout",
+        "kind": "asset",
+        "name": "황동 조리 프라이팬 · Brass Pan 01 · 2D 소품",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-brass-pan-01-cutout",
+          "byteSize": 0,
+          "sha256": "45aebe23044139c77138d9f7160cbbf8c7a54dd2ca5cc670ba23d7f49edea2a5"
+        }
+      }
+    ],
+    "id": "fa22e1d0-a0de-5385-ad89-753ecf3467cb",
+    "manifestHash": "9d8effff2ee652d4bbe3c30db1671d3851a15b2f133eeb81745eaa6ec79865d7",
+    "manifestByteSize": 1485,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-marble-01",
+    "name": "Marble 01 · 타일",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/marble_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/marble_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-marble-01",
+        "kind": "asset",
+        "name": "Marble 01 · 타일",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-marble-01",
+          "byteSize": 0,
+          "sha256": "31ad454353814d1dcdb546b756bc299e3d9f6f48199b599cba02e7f44a803b80"
+        }
+      }
+    ],
+    "id": "c259624b-493c-5e9e-bda7-2d4c6f16026f",
+    "manifestHash": "8dbf24741e3b3fe276dfb655a17ae9b03574252e38f13958498acbe03d7a8631",
+    "manifestByteSize": 1380,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-star-08",
+    "name": "star 08",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-star-08",
+        "kind": "asset",
+        "name": "star 08",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-star-08",
+          "byteSize": 0,
+          "sha256": "0094283ac6847e1e84d46f3b62160b4d14c43a64642d29977442812cb71a9e68"
+        }
+      }
+    ],
+    "id": "b376b667-8db6-53b4-ad23-d8f4e5f863f5",
+    "manifestHash": "68a204ed0fe3580719cac71318d3b6d5c09e213af18bda3a032872c5613df91e",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-medieval-blocks-03",
+    "name": "Medieval Blocks 03 · 벽돌",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/medieval_blocks_03",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/medieval_blocks_03",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-medieval-blocks-03",
+        "kind": "asset",
+        "name": "Medieval Blocks 03 · 벽돌",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-medieval-blocks-03",
+          "byteSize": 0,
+          "sha256": "b96362b935f1ff8f5c3364f849d1d86901e54da54c93ecb2d8c2945412b4080a"
+        }
+      }
+    ],
+    "id": "a6419d35-36ae-5255-82ab-427944f0cd90",
+    "manifestHash": "53d0249f66840032ddbf8100c9fc2b2037a578f6ec38a2818801da52c6bf4e8e",
+    "manifestByteSize": 1443,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-star-09",
+    "name": "star 09",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-star-09",
+        "kind": "asset",
+        "name": "star 09",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-star-09",
+          "byteSize": 0,
+          "sha256": "de27725fa4b31deeb6ae87550fd18d476bf3e8737729044b9cfb14655f69cbde"
+        }
+      }
+    ],
+    "id": "2231432b-ba14-570e-8350-49482e6ff2a9",
+    "manifestHash": "1fd2c8d59423badc97cf64799caaade7771df0df1e015304dff8fae2ab52e0d9",
+    "manifestByteSize": 1395,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-metal-plate",
+    "name": "Metal Plate · 금속",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/metal_plate",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/metal_plate",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-metal-plate",
+        "kind": "asset",
+        "name": "Metal Plate · 금속",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-metal-plate",
+          "byteSize": 0,
+          "sha256": "7e23c846174fee8718edf7d96318a647f1eef6ede3e89d2c625b0823108a0bb0"
+        }
+      }
+    ],
+    "id": "c15fea54-779f-5557-b09c-5fd576b4d604",
+    "manifestHash": "57f561eb3c2f9e441d4a00ae665e65968769e302c0d1049a580c5b556b13d4ee",
+    "manifestByteSize": 1394,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-symbol-01",
+    "name": "symbol 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-symbol-01",
+        "kind": "asset",
+        "name": "symbol 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-symbol-01",
+          "byteSize": 0,
+          "sha256": "8d4adda665f6d96785534f541737a85a51a5bf1dec8ea509c6fdb28ed911f3f4"
+        }
+      }
+    ],
+    "id": "527fb87a-bbb9-5643-b0c7-6f8c782599d6",
+    "manifestHash": "30f6253c6dbfea13c00ed8c0f89764001908d9aeedf32baffc251b0b704d3f37",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-painted-plaster-wall",
+    "name": "Painted Plaster Wall · 회벽",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/painted_plaster_wall",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/painted_plaster_wall",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-painted-plaster-wall",
+        "kind": "asset",
+        "name": "Painted Plaster Wall · 회벽",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-painted-plaster-wall",
+          "byteSize": 0,
+          "sha256": "d0426c2ecfddc6b330077ffe7d224e5f91f5b5fec6c92343cd604af602a74b1d"
+        }
+      }
+    ],
+    "id": "cd15f836-2d1a-5c37-96f7-6b171313172a",
+    "manifestHash": "8ed272eda3b505582d14b8328c4da12587c49dec38a3f258ed23f6fb47ef97ef",
+    "manifestByteSize": 1457,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-symbol-02",
+    "name": "symbol 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-symbol-02",
+        "kind": "asset",
+        "name": "symbol 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-symbol-02",
+          "byteSize": 0,
+          "sha256": "eb06ca4df17953c2b382259c181f48915aba84fcfcf9f8579a7abb80f3c1c178"
+        }
+      }
+    ],
+    "id": "1fc39996-843b-5e36-b925-892c3628cda8",
+    "manifestHash": "8b42a93c865d342459fe7ae5dbafa99837936902a91704f100d767376f1578dc",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-plywood",
+    "name": "Plywood · 목재",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/plywood",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/plywood",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-plywood",
+        "kind": "asset",
+        "name": "Plywood · 목재",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-plywood",
+          "byteSize": 0,
+          "sha256": "5e4e2b6aca81a195a25cc8950630604b14f284db4480fabd1fc66ecbc0279d1e"
+        }
+      }
+    ],
+    "id": "8b60a781-b1ae-594e-9c4d-4a549794158b",
+    "manifestHash": "f9d967ea41b7fcdcceeea24260e98da7503ffb7a925bb11212462eedc5b49312",
+    "manifestByteSize": 1366,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-01",
+    "name": "trace 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-01",
+        "kind": "asset",
+        "name": "trace 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-01",
+          "byteSize": 0,
+          "sha256": "6cee2728312dee98e631e4f14d9aa1393bf54952d1b096995766222c0db6bb1f"
+        }
+      }
+    ],
+    "id": "db750a09-bbd7-55d1-96dc-06cf21c8e19f",
+    "manifestHash": "09234752566915d686a2c8c5d020d3986affb882567467afda0f8a3e58754852",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-red-brick",
+    "name": "Red Brick · 벽돌",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/red_brick",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/red_brick",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-red-brick",
+        "kind": "asset",
+        "name": "Red Brick · 벽돌",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-red-brick",
+          "byteSize": 0,
+          "sha256": "51fd03bf0673a31740bc63f97e2586029f0b63e95b52fee417417854a7e7d7e8"
+        }
+      }
+    ],
+    "id": "0821519d-fe61-5098-b625-be355fa74ab1",
+    "manifestHash": "025825034ed079df9a69b4ab8a88b0e9b85a87413732d49bde72846b58e31cc4",
+    "manifestByteSize": 1380,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-01-rotated",
+    "name": "trace 01 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-01-rotated",
+        "kind": "asset",
+        "name": "trace 01 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-01-rotated",
+          "byteSize": 0,
+          "sha256": "156ecfb642068de69316290def138a9a424b4645609f1c3057bd57fe46773939"
+        }
+      }
+    ],
+    "id": "9af2498e-13ff-5a98-8e09-888aeb09078a",
+    "manifestHash": "d4c18fa16a9f29b8d0ead2e34fb3b0ae0b4a97fff74f2f6e6bef8755ae04c35f",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-red-brick-03",
+    "name": "Red Brick 03 · 벽돌",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/red_brick_03",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/red_brick_03",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-red-brick-03",
+        "kind": "asset",
+        "name": "Red Brick 03 · 벽돌",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-red-brick-03",
+          "byteSize": 0,
+          "sha256": "58e442d1948d9c1002316493345e297e3a8dda0195ea7abf99ab4955bf82330b"
+        }
+      }
+    ],
+    "id": "6176d5ee-ed15-5b0e-8631-27c5605d2a4e",
+    "manifestHash": "c71344a6e96ae5285578fbca51667f11ea5f35d63a6ed8206a7437e71cd33a62",
+    "manifestByteSize": 1401,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-03-rotated",
+    "name": "trace 03 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-03-rotated",
+        "kind": "asset",
+        "name": "trace 03 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-03-rotated",
+          "byteSize": 0,
+          "sha256": "4d5c62f20c27c3b2e9eb0468cd6b237f07c68760fce083f020741f079ccbb071"
+        }
+      }
+    ],
+    "id": "3491f75a-a753-514d-904b-2bd6ae501cb5",
+    "manifestHash": "6843464125457549cc961e4a1320b3c0dc45e519b36f6f7ccb75697b45b3918c",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-rocky-terrain-02",
+    "name": "Rocky Terrain 02 · 지면",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rocky_terrain_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rocky_terrain_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-rocky-terrain-02",
+        "kind": "asset",
+        "name": "Rocky Terrain 02 · 지면",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-rocky-terrain-02",
+          "byteSize": 0,
+          "sha256": "0751a1e73b1f91f4c969992390c90f8c156df88d06edab6d94def756bca31944"
+        }
+      }
+    ],
+    "id": "f878cb17-7499-5887-a014-d44fb886cb5f",
+    "manifestHash": "a546d4eec166a736d2c08c1dded47d2c95802a7278249a0a33bd68c5d6cf05af",
+    "manifestByteSize": 1429,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-04",
+    "name": "trace 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-04",
+        "kind": "asset",
+        "name": "trace 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-04",
+          "byteSize": 0,
+          "sha256": "4aeeff702e0d4e8a54d03de6e0bd3ae4f991e46123b2f1dfef8f15c372a03284"
+        }
+      }
+    ],
+    "id": "801400c4-8a43-560f-9bca-bebe1cb2744c",
+    "manifestHash": "2f9af07448bb386534d8ff5bfc8738fddae8ecb8828bcd4d4771001e553905c4",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-rust-coarse-01",
+    "name": "Rust Coarse 01 · 금속",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/rust_coarse_01",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/rust_coarse_01",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-rust-coarse-01",
+        "kind": "asset",
+        "name": "Rust Coarse 01 · 금속",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-rust-coarse-01",
+          "byteSize": 0,
+          "sha256": "2effda9945a8fc3f627aadce83562ae3e5e96faeefd8e05e56f6d0a524ea0903"
+        }
+      }
+    ],
+    "id": "395a24c9-b2d7-522c-9bcf-6065e0ed6fa2",
+    "manifestHash": "aee963596738237385c600f872ea2564d19a74a651bc90744f8ebcb19897cfa4",
+    "manifestByteSize": 1415,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-04-rotated",
+    "name": "trace 04 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-04-rotated",
+        "kind": "asset",
+        "name": "trace 04 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-04-rotated",
+          "byteSize": 0,
+          "sha256": "47656e10bca931984f67a0fa8819c4201a9a8d9a1e0e6bb37022c0ccac1fe861"
+        }
+      }
+    ],
+    "id": "9be1ce63-8dd0-515c-a7fa-319a1a1c8c71",
+    "manifestHash": "fdcf910854df91100f14e9b84c91e60b32d737b4b45c34193688048f9bb20e38",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-white-plaster-02",
+    "name": "White Plaster 02 · 회벽",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/white_plaster_02",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/white_plaster_02",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-white-plaster-02",
+        "kind": "asset",
+        "name": "White Plaster 02 · 회벽",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-white-plaster-02",
+          "byteSize": 0,
+          "sha256": "0edc2378f17731994c9df2db7279c3f9491d87bd97754961c3c399b32f99e20e"
+        }
+      }
+    ],
+    "id": "01f3264b-a135-512a-bf92-b33fd6394538",
+    "manifestHash": "766198626fe615d7ad47c6d0a422d7c66110077e3bb532124c31063d37495414",
+    "manifestByteSize": 1429,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-05",
+    "name": "trace 05",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-05",
+        "kind": "asset",
+        "name": "trace 05",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-05",
+          "byteSize": 0,
+          "sha256": "4c89eaf863e9683a05a32c0c229ddcb65aa2a9ef9a8613e183935208beac3d29"
+        }
+      }
+    ],
+    "id": "474c5fd9-703b-5d29-a54d-5ae8410bc329",
+    "manifestHash": "dad677fe0bb139a241aaf5ddd13839ad3355de9813eb6c1acecf2628edf1f610",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/polyhaven-wood-table-001",
+    "name": "Wood Table 001 · 목재",
+    "description": "2048×2048px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: Poly Haven. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Poly Haven",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Poly Haven — https://polyhaven.com/a/wood_table_001",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Poly Haven",
+      "sourceUrl": "https://polyhaven.com/a/wood_table_001",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "polyhaven-wood-table-001",
+        "kind": "asset",
+        "name": "Wood Table 001 · 목재",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/polyhaven-wood-table-001",
+          "byteSize": 0,
+          "sha256": "407df185800a6fba157e865c4a11bab9b4ce8d3c6c5ef901a1734d00b99cc7c1"
+        }
+      }
+    ],
+    "id": "87c53a6f-1fca-5de6-8842-4b1dc2666e03",
+    "manifestHash": "f04b3956ee1271398e98afd2db9cd031892919112e9701bb1514adc10733bbe9",
+    "manifestByteSize": 1415,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-05-rotated",
+    "name": "trace 05 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-05-rotated",
+        "kind": "asset",
+        "name": "trace 05 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-05-rotated",
+          "byteSize": 0,
+          "sha256": "eecbac072a8901fe3a61dd9b6630d5cc3e049467c9daefa9e85d2b8468219c73"
+        }
+      }
+    ],
+    "id": "b1620b80-6780-5603-8551-1377eb558a00",
+    "manifestHash": "869159b295034f167ced82ff3d7668cec19b5025ac470d4b3a9bc683b233fe36",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/ambientcg-wood095-wood095-2k-jpg-color",
+    "name": "Wood095 2K-JPG Color",
+    "description": "2048×1024px PBR 표면 재질. 바닥·벽·소품 재질 제작에 사용할 수 있는 고해상도 표면 텍스처입니다. 원본 제공: ambientCG. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "ambientCG",
+      "QA-20260913",
+      "2D",
+      "재질"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "ambientCG — https://ambientcg.com/view?id=Wood095",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "ambientCG",
+      "sourceUrl": "https://ambientcg.com/view?id=Wood095",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "ambientcg-wood095-wood095-2k-jpg-color",
+        "kind": "asset",
+        "name": "Wood095 2K-JPG Color",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/ambientcg-wood095-wood095-2k-jpg-color",
+          "byteSize": 0,
+          "sha256": "9929351a9a0c571d8f93afbf746b16aef8eb68b58e44c1a14cb2fb7a2b964b28"
+        }
+      }
+    ],
+    "id": "5d2ae507-e04b-541c-b045-9b695a4309b5",
+    "manifestHash": "291150089450d7de403e3b0f0db880fa907f1d11051d012c3646b2d943154ec8",
+    "manifestByteSize": 1443,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-06",
+    "name": "trace 06",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-06",
+        "kind": "asset",
+        "name": "trace 06",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-06",
+          "byteSize": 0,
+          "sha256": "8fdee63cc30075523330c15cb983c5e6ddb2feee7ad70bd172db50f3f69ca504"
+        }
+      }
+    ],
+    "id": "a8f7e6f6-d329-570b-b68e-5ba0f740dfcf",
+    "manifestHash": "6fa0e61c806947810af2f1ea0fa119ef530547ea1622ee79641a516434060dc1",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-06-rotated",
+    "name": "trace 06 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-06-rotated",
+        "kind": "asset",
+        "name": "trace 06 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-06-rotated",
+          "byteSize": 0,
+          "sha256": "e35f90fe07fc952ec675c3d05ee3601693d6bef611fc4cd43f2df0e53420573e"
+        }
+      }
+    ],
+    "id": "6fa543d3-d085-5c7c-9e8e-cab57ef66e0e",
+    "manifestHash": "81f84d12f7d921faf4a9e645bf19f4b885c8d469d9dad76c10207463ea84a1a6",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-07",
+    "name": "trace 07",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-07",
+        "kind": "asset",
+        "name": "trace 07",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-07",
+          "byteSize": 0,
+          "sha256": "ad3b864d8d3c49543685b8eb56d497985e5e3fe4517b8bc22a64ce986fe587b7"
+        }
+      }
+    ],
+    "id": "84a06679-1977-57af-ba1f-fcdff0be9845",
+    "manifestHash": "f5aaebf763807e0a7b6e76aaf98343a3fdbe7520724f9f832f6b40e66a1124a0",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-trace-07-rotated",
+    "name": "trace 07 rotated",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-trace-07-rotated",
+        "kind": "asset",
+        "name": "trace 07 rotated",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-trace-07-rotated",
+          "byteSize": 0,
+          "sha256": "cb456d3d84f8499bd33c68a373d4507b1982b77687f9effdb479a0bcda4a10b1"
+        }
+      }
+    ],
+    "id": "37904af2-090e-5059-8212-b9a09fe252b9",
+    "manifestHash": "97abeabcc253c2a5afd9e6761ddf6db074561f843f250ab317866c3851287889",
+    "manifestByteSize": 1440,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-twirl-01",
+    "name": "twirl 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-twirl-01",
+        "kind": "asset",
+        "name": "twirl 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-twirl-01",
+          "byteSize": 0,
+          "sha256": "2af8c76046342b1755d2adb950d4bca30da15202bccdf31e85bb82aee5bbaae3"
+        }
+      }
+    ],
+    "id": "d17e7f9c-9322-5f7c-aa94-cc5b13f3a30c",
+    "manifestHash": "79be3b769e1e90cc430187187190bcd58df6309273120edb3957c9b2537e8cea",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-twirl-02",
+    "name": "twirl 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-twirl-02",
+        "kind": "asset",
+        "name": "twirl 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-twirl-02",
+          "byteSize": 0,
+          "sha256": "85ab5eb660e07f582811d2e2e12b6a5863d624a889aa86f457fc950d9a022adf"
+        }
+      }
+    ],
+    "id": "4272305d-452f-50c9-813e-c544b8f75ed9",
+    "manifestHash": "a891726f355a32f192d7b8e55849a00f4ed800f10521d9ee062d5b49922547ec",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-twirl-03",
+    "name": "twirl 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-twirl-03",
+        "kind": "asset",
+        "name": "twirl 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-twirl-03",
+          "byteSize": 0,
+          "sha256": "cc9aaf3e17f90b8dbb095ec13d2d1a97dbbca37b3b7be7106ada33b8f20989ae"
+        }
+      }
+    ],
+    "id": "81693fec-1c5d-5b10-9d99-db3890ddb0d1",
+    "manifestHash": "3511e350fe92706635f48415d5651ae031e8de7ef8ce9d25b65a5ee6223595bb",
+    "manifestByteSize": 1400,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-window-01",
+    "name": "window 01",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-window-01",
+        "kind": "asset",
+        "name": "window 01",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-window-01",
+          "byteSize": 0,
+          "sha256": "399eedb40f259e3560407e6b889e28a5d08df3fc1c637d5ecaa9ccaf1710e051"
+        }
+      }
+    ],
+    "id": "4f5d56e2-f100-51b0-bcd4-3fdb77073c10",
+    "manifestHash": "0b0bb9f1fb9bd452b73061b21644759a47ef9ba6c18f6c6b4c8dee0593a3630f",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-window-02",
+    "name": "window 02",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-window-02",
+        "kind": "asset",
+        "name": "window 02",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-window-02",
+          "byteSize": 0,
+          "sha256": "3ea6afad1a4554b3387c641c512c6654f4f45f1d91a5e7ea15993fbf3dd4cf74"
+        }
+      }
+    ],
+    "id": "f41a3607-fcd5-557d-881d-674d99e261a1",
+    "manifestHash": "1d9ed88dfbd79ccd74c5c3a452afac1b5488282b6a9085bfb03b4ed20cb10d67",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-window-03",
+    "name": "window 03",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-window-03",
+        "kind": "asset",
+        "name": "window 03",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-window-03",
+          "byteSize": 0,
+          "sha256": "ae91b2e585a595226b3ba5a2030d276129ab9cf4e03814e78168172a3ba4d021"
+        }
+      }
+    ],
+    "id": "4c86d2ef-964b-5191-bdba-dd9d2f94b40a",
+    "manifestHash": "82f2a4b50f51e5c874a393eacadba94a8d0aedac193ea520417b48c753082d40",
+    "manifestByteSize": 1405,
+    "publisher": {
+      "id": "00000000-0000-4000-8000-0000000000c0",
+      "name": "ToonStudio 검수 CC0",
+      "avatar": "#3b82f6"
+    },
+    "createdAt": "2026-09-18T00:00:00.000Z",
+    "updatedAt": "2026-09-18T00:00:00.000Z",
+    "isOwner": false,
+    "access": "free"
+  },
+  {
+    "schemaVersion": 1,
+    "packageId": "cc0/20260913/kenney-particles-window-04",
+    "name": "window 04",
+    "description": "512×512px 투명 연출 효과 마스크. 불꽃·연기·마법·스파크 등 연출 레이어에 사용할 수 있는 투명 효과 소스입니다. 원본 제공: Kenney. CC0 원본의 무료 마켓 연결·게시 검증용 릴리스이며 게시자가 새로 만든 원본은 아닙니다.",
+    "releaseNotes": "검증된 운영 원본 파일을 마켓과 연결한 최초 릴리스. 표시한 원본·라이선스를 유지합니다. 미리보기는 모든 각도의 미적 품질 보증을 뜻하지 않습니다.",
+    "kind": "asset",
+    "resourceVersion": "1.0.0",
+    "minimumStudioVersion": "1.0.0",
+    "tags": [
+      "CC0",
+      "Kenney",
+      "QA-20260913",
+      "2D",
+      "연출 효과"
+    ],
+    "license": "cc0-1.0",
+    "attributionText": "Kenney — https://kenney.nl/assets/particle-pack",
+    "containsAi": false,
+    "provenance": {
+      "origin": "permissive",
+      "authoredByPublisher": false,
+      "sourceName": "Kenney",
+      "sourceUrl": "https://kenney.nl/assets/particle-pack",
+      "sourceLicenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    },
+    "compatibility": {
+      "engines": [
+        "canvas2d"
+      ]
+    },
+    "entries": [
+      {
+        "id": "kenney-particles-window-04",
+        "kind": "asset",
+        "name": "window 04",
+        "delivery": {
+          "mode": "builtin-ref",
+          "runtimeRef": "studio-asset:cc0/kenney-particles-window-04",
+          "byteSize": 0,
+          "sha256": "3ae701ea1fe9a606eba29a716c81a203aa96024ed60cb3c25e03bf212e6fcc1c"
+        }
+      }
+    ],
+    "id": "82606510-ee73-55e2-8d3b-9abda799e583",
+    "manifestHash": "6d6e10f99cac33f0f73e162f6ef2a1520e853c95f63027697067e235fc6cac38",
+    "manifestByteSize": 1405,
     "publisher": {
       "id": "00000000-0000-4000-8000-0000000000c0",
       "name": "ToonStudio 검수 CC0",

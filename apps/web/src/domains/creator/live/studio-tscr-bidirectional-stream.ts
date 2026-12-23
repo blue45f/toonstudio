@@ -395,8 +395,9 @@ export class StudioTscrBidirectionalStream {
   attachSharedSpatialPoseBridge(): void {
     if (this.closed || this.unregisterSpatialPoseBridge) return;
     this.forwardSpatialPoseToBridge = true;
-    this.unregisterSpatialPoseBridge = registerSpatialPoseTscrPublisher((input) =>
-      this.publishSpatialPoseDatagram(input),
+    this.unregisterSpatialPoseBridge = registerSpatialPoseTscrPublisher(
+      (input) => this.publishSpatialPoseDatagram(input),
+      this.localActorId,
     );
   }
 

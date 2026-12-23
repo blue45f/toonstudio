@@ -1,15 +1,18 @@
 import { QueryInput } from "@/shared/components/QueryInput";
 import { FileSpreadsheet, FlaskConical, GitCompareArrows, Search } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import "../components/market-library-experience.css";
 
+import { MarketGuestStorageImportBanner } from "../components/MarketGuestStorageImportBanner";
 import { MarketNavHeader } from "../components/MarketNavHeader";
+import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
 
 import { MarketWishlistMoodboardPanel } from "../components/MarketWishlistMoodboardPanel";
 import { MarketWishlistResource } from "../components/MarketWishlistResource";
 import { useMarketCollections } from "../hooks/use-market-collections";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
+import { getCreatorMarketplaceResource } from "../remotes/market-resource-remote";
 
 import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -44,7 +47,16 @@ export function MarketWishlistPage() {
     ),
   );
 
-  const { wishlistIds, wishlistCount, removeFromWishlist, storageError } = useMarketWishlist();
+  const {
+    ownerKey,
+    wishlistIds,
+    wishlistCount,
+    guestWishlistCount,
+    removeFromWishlist,
+    importGuestWishlist,
+    discardGuestWishlist,
+    storageError,
+  } = useMarketWishlist();
   const {
     collections,
     memos,
@@ -62,6 +74,18 @@ export function MarketWishlistPage() {
   const [resolvedMap, setResolvedMap] = useState<
     Readonly<Record<string, CreatorMarketplaceResourceRecord>>
   >({});
+  const [resolvingRemaining, setResolvingRemaining] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const [quickPreviewRecord, setQuickPreviewRecord] =
+    useState<CreatorMarketplaceResourceRecord | null>(null);
+  const mountedRef = useRef(true);
+  const attemptedFetchRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const syncWishlistParams = (patch: { collection?: string | null; q?: string }) => {
     const next = new URLSearchParams(searchParams);
@@ -107,6 +131,43 @@ export function MarketWishlistPage() {
     return wishlistIds.filter((id) => allowed.has(id));
   }, [activeCollection, wishlistIds]);
 
+  // 검색어가 입력되면 첫 12개 밖의 찜 소재도 서버에서 확인해 이름·태그까지 전체 검색한다.
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setResolvingRemaining(false);
+      return;
+    }
+    const missing = collectionFilteredIds.filter(
+      (id) => !(id in resolvedMap) && !attemptedFetchRef.current.has(id),
+    );
+    if (missing.length === 0) return;
+    const controller = new AbortController();
+    for (const id of missing) attemptedFetchRef.current.add(id);
+    setResolvingRemaining(true);
+    void Promise.allSettled(
+      missing.map(async (id) => ({
+        id,
+        record: await getCreatorMarketplaceResource(id, controller.signal),
+      })),
+    ).then((results) => {
+      if (controller.signal.aborted || !mountedRef.current) return;
+      const additions: Record<string, CreatorMarketplaceResourceRecord> = {};
+      for (const result of results) {
+        if (result.status === "fulfilled" && result.value.record) {
+          additions[result.value.id] = result.value.record;
+        }
+      }
+      if (Object.keys(additions).length > 0) {
+        setResolvedMap((prev) => ({ ...prev, ...additions }));
+      }
+      setResolvingRemaining(false);
+    });
+    return () => {
+      controller.abort();
+      setResolvingRemaining(false);
+    };
+  }, [collectionFilteredIds, resolvedMap, searchQuery]);
+
   const filteredIds = useMemo(() => {
     const needle = searchQuery.trim().toLowerCase();
     if (!needle) return collectionFilteredIds;
@@ -133,9 +194,11 @@ export function MarketWishlistPage() {
     return records;
   }, [filteredIds, resolvedMap]);
 
-  const handleExportCsv = () => {
-    if (filteredIds.length === 0) return;
-    const csv = buildMarketWishlistCsv(filteredIds, resolvedMap, collections, memos, isKo);
+  const downloadWishlistCsv = (
+    ids: readonly string[],
+    recordsById: Readonly<Record<string, CreatorMarketplaceResourceRecord>>,
+  ) => {
+    const csv = buildMarketWishlistCsv(ids, recordsById, collections, memos, isKo);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -145,6 +208,34 @@ export function MarketWishlistPage() {
     anchor.click();
     anchor.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 500);
+  };
+
+  const handleExportCsv = () => {
+    if (filteredIds.length === 0 || exportingCsv) return;
+    const missing = filteredIds.filter((id) => !(id in resolvedMap));
+    if (missing.length === 0) {
+      downloadWishlistCsv(filteredIds, resolvedMap);
+      return;
+    }
+    setExportingCsv(true);
+    void Promise.allSettled(
+      missing.map(async (id) => ({
+        id,
+        record: await getCreatorMarketplaceResource(id),
+      })),
+    ).then((results) => {
+      const merged: Record<string, CreatorMarketplaceResourceRecord> = { ...resolvedMap };
+      for (const result of results) {
+        if (result.status === "fulfilled" && result.value.record) {
+          merged[result.value.id] = result.value.record;
+        }
+      }
+      if (mountedRef.current) {
+        setResolvedMap(merged);
+        setExportingCsv(false);
+      }
+      downloadWishlistCsv(filteredIds, merged);
+    });
   };
 
   return (
@@ -159,7 +250,7 @@ export function MarketWishlistPage() {
         more={wishlistIds.length === 0 ? [] : [
           { label: bt("원고에 올려 보기", "Try on a page"), icon: FlaskConical, to: "/market/fit-lab" },
           { label: bt("나란히 비교", "Compare"), icon: GitCompareArrows, to: "/market/compare" },
-          { id: "export-csv", label: bt("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredIds.length === 0 },
+          { id: "export-csv", label: exportingCsv ? bt("CSV 준비 중…", "Preparing CSV…") : bt("CSV 받기", "Download CSV"), icon: FileSpreadsheet, onSelect: handleExportCsv, disabled: filteredIds.length === 0 || exportingCsv },
         ]}
       />
 
@@ -182,6 +273,15 @@ export function MarketWishlistPage() {
           </p>
         </AtelierPageVisualHero>
       </div>
+
+      {ownerKey !== "guest" && guestWishlistCount > 0 ? (
+        <MarketGuestStorageImportBanner
+          kind="wishlist"
+          guestCount={guestWishlistCount}
+          onImport={importGuestWishlist}
+          onDiscard={discardGuestWishlist}
+        />
+      ) : null}
 
       {storageError ? (
         <p role="alert" className="mt-4 rounded-xl border border-bad/30 bg-panel p-3 text-sm text-fg">
@@ -218,9 +318,14 @@ export function MarketWishlistPage() {
                   }}
                   placeholder={bt("이름·태그·제작 메모 검색", "Search name, tag, or memo")}
                   aria-label={bt("이름·태그·제작 메모 검색", "Search name, tag, or memo")}
-                  className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-xs text-fg outline-none focus:border-accent"
+                  className="min-h-11 w-full rounded-xl border border-line bg-card pl-8 pr-3 text-base text-fg outline-none focus:border-accent sm:text-sm"
                 />
               </label>
+              {resolvingRemaining ? (
+                <p role="status" className="mt-2 text-xs text-fg-2 [word-break:keep-all]">
+                  {bt("전체 찜 목록의 나머지 소재 이름을 확인하는 중이에요…", "Checking remaining saved materials for search…")}
+                </p>
+              ) : null}
           </div>
 
           <SurfaceTelemetryAudioHud
@@ -243,7 +348,7 @@ export function MarketWishlistPage() {
             activeCollectionId={activeCollection?.id ?? null}
             onSelectCollection={selectCollection}
             onCreateCollection={(name, desc) => {
-              const created = createCollection(name, desc, visibleIds);
+              const created = createCollection(name, desc, []);
               if (created) selectCollection(created.id);
             }}
             onRenameCollection={(id, name, desc) => {
@@ -312,6 +417,7 @@ export function MarketWishlistPage() {
                     onToggleInCollection={toggleResourceInCollection}
                     memo={memos[id] ?? ""}
                     onSaveMemo={setResourceMemo}
+                    onQuickPreview={setQuickPreviewRecord}
                   />
                 </li>
               ))}
@@ -331,6 +437,12 @@ export function MarketWishlistPage() {
           ) : null}
         </section>
       )}
+      <MarketQuickPreviewDialog
+        record={quickPreviewRecord}
+        items={activeResolvedRecords}
+        onPreview={setQuickPreviewRecord}
+        onClose={() => setQuickPreviewRecord(null)}
+      />
     </Container>
   );
 }

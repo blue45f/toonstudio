@@ -23,6 +23,7 @@ interface MarketWishlistResourceProps {
   readonly onToggleInCollection?: (collectionId: string, resourceId: string) => void;
   readonly memo?: string;
   readonly onSaveMemo?: (resourceId: string, memo: string) => void;
+  readonly onQuickPreview?: (record: CreatorMarketplaceResourceRecord) => void;
 }
 
 /** 찜한 ID를 실제 서버 상세로 확인한다. 로컬 초안을 공개 소재로 대체하지 않는다. */
@@ -34,6 +35,7 @@ export function MarketWishlistResource({
   onToggleInCollection,
   memo = "",
   onSaveMemo,
+  onQuickPreview,
 }: MarketWishlistResourceProps) {
   const { record, loading, notFound, staleSavedAt, reload } =
     useMarketResourceDetail(resourceId);
@@ -90,7 +92,7 @@ export function MarketWishlistResource({
           </div>
         ) : null}
 
-        <MarketResourceCard record={record} />
+        <MarketResourceCard record={record} onQuickPreview={onQuickPreview} />
 
         {collections.length > 0 || onSaveMemo ? (
           <div className="space-y-2 rounded-xl border border-line bg-panel/70 p-2.5 text-xs">

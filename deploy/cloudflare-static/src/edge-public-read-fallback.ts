@@ -49,6 +49,8 @@ const PUBLIC_READ_EXACT_PATHS = new Set([
   "/api/studio-ai/status",
   "/api/studio-music/status",
   "/api/research/status",
+  "/api/community/boards",
+  "/api/studio-ecosystem/rbac/roles",
   "/api/cover",
 ]);
 

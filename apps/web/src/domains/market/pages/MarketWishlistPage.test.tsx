@@ -5,17 +5,47 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketWishlistPage } from "./MarketWishlistPage";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
+import { persistSession } from "@/domains/auth/public/session/auth-session-state";
+import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
 vi.mock("../hooks/use-market-resource-detail", () => ({ useMarketResourceDetail: vi.fn() }));
-vi.mock("../components/MarketResourceCard", () => ({ MarketResourceCard: ({ record }: { record: { name: string } }) => <h2>{record.name}</h2> }));
+vi.mock("../components/MarketResourceCard", () => ({
+  MarketResourceCard: ({
+    record,
+    onQuickPreview,
+  }: {
+    record: CreatorMarketplaceResourceRecord;
+    onQuickPreview?: (record: CreatorMarketplaceResourceRecord) => void;
+  }) => (
+    <div>
+      <h2>{record.name}</h2>
+      {onQuickPreview ? (
+        <button type="button" onClick={() => onQuickPreview(record)}>
+          미리보기
+        </button>
+      ) : null}
+    </div>
+  ),
+}));
 const detail = vi.mocked(useMarketResourceDetail);
 // 비로그인(게스트) 상태에서는 찜이 게스트 파티션 키에 저장된다(소유자 스코프).
 const key = "toonspectrum:market:wishlist:guest";
 const reload = vi.fn();
 const absent = { record: null, loading: false, notFound: true, error: null, staleSavedAt: null, reload };
-beforeEach(() => { localStorage.clear(); vi.clearAllMocks(); detail.mockReturnValue(absent); });
-afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
+beforeEach(() => {
+  persistSession(null);
+  localStorage.clear();
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  });
+  vi.clearAllMocks();
+  detail.mockReturnValue(absent);
+});
+afterEach(() => { cleanup(); persistSession(null); localStorage.clear(); vi.restoreAllMocks(); });
 function mount(ids: string[]) {
   localStorage.setItem(key, JSON.stringify(ids));
   return render(<MemoryRouter initialEntries={["/market/wishlist"]}><MarketWishlistPage /></MemoryRouter>);
@@ -102,12 +132,49 @@ it("프로젝트 무드보드 컬렉션을 만들고 공정 준비도·제작 �
   fireEvent.click(screen.getByRole("button", { name: "생성" }));
 
   expect(within(screen.getByRole("group", { name: "무드보드 컬렉션 탭" })).getByRole("button", { name: /로판 1화 연회장/ }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText(/배정된 찜 소재가 아직 없어요/)).toBeTruthy();
 
+  fireEvent.click(screen.getByRole("button", { name: "전체 찜 보기" }));
+  fireEvent.click(screen.getByRole("button", { name: "+ 로판 1화 연회장" }));
   fireEvent.click(screen.getByRole("button", { name: "제작 메모 추가" }));
   fireEvent.change(screen.getByRole("textbox", { name: "황궁 3D 연회장 제작 메모" }), {
     target: { value: "1화 12컷 샹들리에 역광" },
   });
   fireEvent.click(screen.getByRole("button", { name: "메모 저장" }));
   expect(screen.getByText(/1화 12컷 샹들리에 역광/)).toBeTruthy();
+});
+
+it("로그인 상태에서 게스트 찜이 남아 있으면 가져오기·버리기 배너를 표시한다", () => {
+  const source = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+  detail.mockReturnValue({ ...absent, notFound: false, record: source });
+  localStorage.setItem(key, JSON.stringify([source.id]));
+  persistSession({
+    user: { id: "user-wishlist-banner", name: "작가", email: "a@example.com", image: null, role: "user" },
+    token: null,
+  });
+
+  render(<MemoryRouter initialEntries={["/market/wishlist"]}><MarketWishlistPage /></MemoryRouter>);
+  const banner = screen.getByTestId("market-guest-wishlist-import-banner");
+  expect(banner.textContent).toContain("1개");
+
+  fireEvent.click(screen.getByRole("button", { name: "내 찜 목록으로 가져오기" }));
+  expect(screen.queryByTestId("market-guest-wishlist-import-banner")).toBeNull();
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(screen.getByRole("heading", { name: source.name })).toBeTruthy();
+});
+
+it("찜한 소재 카드에서 미리보기를 누르면 빠른 미리보기 모달이 열린다", () => {
+  const source = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+  detail.mockReturnValue({ ...absent, notFound: false, record: source });
+
+  mount([source.id]);
+  fireEvent.click(screen.getByRole("button", { name: "미리보기" }));
+
+  const dialog = screen.getByTestId("market-quick-preview-dialog");
+  expect(dialog.hasAttribute("open")).toBe(true);
+  expect(within(dialog).getByRole("heading", { name: source.name })).toBeTruthy();
+
+  fireEvent.click(screen.getByTestId("market-quick-preview-footer-close"));
+  expect(dialog.hasAttribute("open")).toBe(false);
 });
 

@@ -332,12 +332,20 @@ function removePublicReadCredentials(headers: Headers): void {
   headers.delete("authorization");
   headers.delete("proxy-authorization");
   headers.delete("cookie");
+  headers.delete("proxy-cookie");
+  headers.delete("x-api-key");
+  headers.delete("x-id-token");
+  headers.delete("cf-access-jwt-assertion");
   for (const name of [...headers.keys()]) {
+    const lower = name.toLowerCase();
     if (
-      name.startsWith("x-user-")
-      || name.startsWith("x-admin-")
-      || name.startsWith("x-csrf-")
-      || name.startsWith("x-session-")
+      lower.startsWith("x-user-")
+      || lower.startsWith("x-admin-")
+      || lower.startsWith("x-csrf-")
+      || lower.startsWith("x-session-")
+      || lower.startsWith("x-auth-")
+      || lower.startsWith("x-forwarded-user")
+      || lower.startsWith("x-authorization")
     ) {
       headers.delete(name);
     }

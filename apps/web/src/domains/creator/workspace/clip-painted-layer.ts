@@ -1,7 +1,7 @@
 /**
  * `.clip` 레이어를 원본 해상도로 새로 칠한다.
  *
- * 화소마다 거는 레이어 효과(톤과 수채 경계)는 그림이 있어야 걸 수 있다. 채움과 벡터 레이어에는 저장된 그림이 없으므로, 효과를 걸 그림을 여기서 칠한다.
+ * 화소마다 거는 레이어 효과(톤, 수채 경계, 선 추출)는 그림이 있어야 걸 수 있다. 채움과 벡터 레이어에는 저장된 그림이 없으므로, 효과를 걸 그림을 여기서 칠한다.
  */
 import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import type { ClipFillPainter } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-gradient-paint";
@@ -26,6 +26,17 @@ export interface ClipCanvas {
 const PICTURE_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["raster", "keyframe", "model3d", "image-material", "other"]);
 /** 효과를 걸려고 새로 칠하는 종류. */
 const PAINTED_KINDS: ReadonlySet<ClipLayer["kind"]> = new Set(["fill", "vector"]);
+/** 자리 `at`의 화소에 색을 `alpha`(0~255)만큼 겹친다. */
+function blendOver(data: Uint8Array, at: number, r: number, g: number, b: number, alpha: number): void {
+  if (alpha === 0) return;
+  const under = (data[at + 3]! * (255 - alpha)) / 255;
+  const whole = alpha + under;
+  data[at] = Math.round((r * alpha + data[at]! * under) / whole);
+  data[at + 1] = Math.round((g * alpha + data[at + 1]! * under) / whole);
+  data[at + 2] = Math.round((b * alpha + data[at + 2]! * under) / whole);
+  data[at + 3] = Math.round(whole);
+}
+
 /** 새로 칠할 그림의 최대 화소 수(B4 600dpi가 들어간다). */
 const MAX_PAINTED_PIXELS = 1 << 26;
 /** 쉴지 확인하는 간격(줄). */
@@ -66,6 +77,17 @@ export async function paintClipFill({ colors, indexAt }: ClipFillPainter, extent
     }
   }
   return { extent, data };
+}
+
+/** 그림 위에 다른 그림을 겹친다. 위의 그림은 아래 그림의 칸 안에 있어야 한다. */
+export function layClipPainted(top: ClipPaintedLayer, under: ClipPaintedLayer): Uint8Array {
+  const data = under.data.slice();
+  const { x, y, width, height } = top.extent;
+  for (let row = 0, from = 0; row < height; row += 1) {
+    let to = ((y - under.extent.y + row) * under.extent.width + x - under.extent.x) * 4;
+    for (let column = 0; column < width; column += 1, from += 4, to += 4) blendOver(data, to, top.data[from]!, top.data[from + 1]!, top.data[from + 2]!, top.data[from + 3]!);
+  }
+  return data;
 }
 
 /** 네 변(페이지 px). */
@@ -113,16 +135,6 @@ export async function paintClipArt(pieces: readonly ClipArtPiece[], { scale, can
   const data = new Uint8Array(width * height * 4);
   const plane = new Uint8Array(width * height);
 
-  /** 자리 `at`의 화소에 색을 `alpha`(0~255)만큼 겹친다. */
-  const lay = (at: number, r: number, g: number, b: number, alpha: number): void => {
-    const under = (data[at + 3]! * (255 - alpha)) / 255;
-    const whole = alpha + under;
-    data[at] = Math.round((r * alpha + data[at]! * under) / whole);
-    data[at + 1] = Math.round((g * alpha + data[at + 1]! * under) / whole);
-    data[at + 2] = Math.round((b * alpha + data[at + 2]! * under) / whole);
-    data[at + 3] = Math.round(whole);
-  };
-
   for (const { piece, cells } of shown) {
     await pace();
     if (piece.kind === "shape") paintClipRings(plane, grid, [piece.shape.points.map((value, index) => value - (index % 2 === 0 ? left : top))], "evenodd", piece.shape.opacity);
@@ -136,13 +148,12 @@ export async function paintClipArt(pieces: readonly ClipArtPiece[], { scale, can
           const [u, v] = [Math.floor(((x + column + 0.5) * scale - picture.x) / picture.pixel), Math.floor(((y + row + 0.5) * scale - picture.y) / picture.pixel)];
           if (u < 0 || v < 0 || u >= picture.width || v >= picture.height) continue;
           const from = (v * picture.width + u) * 4;
-          const alpha = Math.round(picture.data[from + 3]! * opacity);
-          if (alpha > 0) lay(at * 4, picture.data[from]!, picture.data[from + 1]!, picture.data[from + 2]!, alpha);
+          blendOver(data, at * 4, picture.data[from]!, picture.data[from + 1]!, picture.data[from + 2]!, Math.round(picture.data[from + 3]! * opacity));
           continue;
         }
         const alpha = plane[at]!;
         if (alpha === 0) continue;
-        lay(at * 4, color >> 16, (color >> 8) & 255, color & 255, alpha);
+        blendOver(data, at * 4, color >> 16, (color >> 8) & 255, color & 255, alpha);
         plane[at] = 0;
       }
     }

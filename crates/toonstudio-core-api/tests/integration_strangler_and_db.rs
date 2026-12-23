@@ -151,7 +151,11 @@ fn developer_manifest_serves_natively_in_standalone_and_keeps_unmigrated_routes_
         let res = client.send("GET", path, &[], &[]);
         assert_eq!(res.status, 401, "expected native auth gate for {path}");
     }
-    for path in ["/api/education/lti-platforms", "/api/community/posts"] {
+    for path in ["/api/community/posts", "/api/studio-ecosystem/rbac/roles"] {
+        let res = client.send("GET", path, &[], &[]);
+        assert_eq!(res.status, 200, "expected native response for {path}");
+    }
+    for path in ["/api/education/lti-platforms", "/api/production/projects"] {
         let res = client.send("GET", path, &[], &[]);
         assert_eq!(res.status, 501, "unexpected native ownership for {path}");
         assert_eq!(res.json()["code"], "NOT_MIGRATED_YET");

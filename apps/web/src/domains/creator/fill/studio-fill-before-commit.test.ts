@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+
+import { settleStudioFillBeforeCommits } from "./studio-fill-before-commit";
+
+type Element = { readonly id: string; readonly x?: number };
+type Page = { readonly id: string; readonly elements: Element[]; readonly name?: string };
+
+/** 원고와 되돌리기 기록. 첫 페이지에 선 두 개가 있고, 색 하나가 적용을 기다린다. */
+function book() {
+  const history: Page[][] = [[{ id: "p1", elements: [{ id: "line" }] }, { id: "p2", elements: [] }]];
+  let waiting = true;
+  const pages = () => history.at(-1)!;
+  const push = (next: Page[]) => { history.push(next); return true; };
+  const inPage = (pageId: string, elements: Element[]) => pages().map((page) => (page.id === pageId ? { ...page, elements } : page));
+  const commits = settleStudioFillBeforeCommits(
+    {
+      commit: (next: Element[], _patch?: object, pageId = "p1") => push(inPage(pageId, next)),
+      commitCoalesced: (next: Element[]) => { push(inPage("p1", next)); },
+      commitPages: (next: Page[], _options?: object) => push(next),
+    },
+    {
+      pending: () => waiting,
+      settle: () => { waiting = false; push(inPage("p1", [{ id: "color" }, ...pages()[0]!.elements])); },
+      pages,
+      pageId: "p1",
+    },
+  );
+  const shown = () => pages().map(({ elements }) => elements.map(({ id, x }) => (x === undefined ? id : `${id}@${x}`)).join(","));
+  return { commits, history, shown };
+}
+
+describe("적용하지 않은 채우기가 있을 때 들어온 편집", () => {
+  it("채운 색을 먼저 넣고 편집을 얹어, 되돌리기가 하나씩 된다", () => {
+    const { commits, history, shown } = book();
+    expect(commits.commit([{ id: "line", x: 5 }])).toBe(true);
+    expect(shown()).toEqual(["color,line@5", ""]);
+    expect(history).toHaveLength(3);
+    // 이미 넣었으면 다시 넣지 않는다.
+    commits.commit([{ id: "color" }, { id: "line", x: 9 }]);
+    expect(shown()).toEqual(["color,line@9", ""]);
+    expect(history).toHaveLength(4);
+  });
+
+  it("이어서 끄는 편집과 페이지 편집에도 색이 남는다", () => {
+    const dragged = book();
+    dragged.commits.commitCoalesced([{ id: "line", x: 1 }], "nudge");
+    expect(dragged.shown()).toEqual(["color,line@1", ""]);
+    const paged = book();
+    paged.commits.commitPages([{ id: "p1", elements: [{ id: "line" }], name: "1화" }, { id: "p2", elements: [] }, { id: "p3", elements: [] }]);
+    expect(paged.shown()).toEqual(["color,line", "", ""]);
+    expect(paged.history.at(-1)![0]!.name).toBe("1화");
+  });
+
+  it("다른 페이지에 넣는 편집은 그 페이지만 바꾼다", () => {
+    const { commits, shown } = book();
+    commits.commit([{ id: "bubble" }], undefined, "p2");
+    expect(shown()).toEqual(["color,line", "bubble"]);
+  });
+});

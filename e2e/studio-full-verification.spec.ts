@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 import {
@@ -7,7 +10,9 @@ import {
   creatorMarketplaceStudioPackId,
 } from "../apps/web/src/shared/lib/creator-marketplace-package-identity";
 import {
+  canonicalizeCreatorMarketplaceJson,
   creatorMarketplaceJsonByteSize,
+  CreatorMarketplaceStoredResourceManifestSchema,
 } from "../apps/web/src/shared/lib/creator-marketplace-resource-contract";
 
 const canonicalUnmappedBrushProperty = (base: number, min: number, max: number) => ({
@@ -218,9 +223,9 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     };
     const byteSize = creatorMarketplaceJsonByteSize(payload);
 
-    const mockResource = {
+    const storedManifest = CreatorMarketplaceStoredResourceManifestSchema.parse({
       schemaVersion: 1,
-      id: mockResourceId,
+      rightsConfirmed: true,
       packageId: "master-ink-brush",
       name: "마스터 잉크 펜",
       description: "웹툰 콘티 및 메인 펜선 작업을 위한 프로급 잉크 브러시",
@@ -243,12 +248,17 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
             mediaType: "application/vnd.toonstudio.brush+json",
             payload,
             byteSize,
-            sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            sha256: createHash("sha256").update(canonicalizeCreatorMarketplaceJson(payload)).digest("hex"),
           },
         },
       ],
-      manifestHash: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
-      manifestByteSize: 620,
+    });
+    const { rightsConfirmed: _rightsConfirmed, ...publicManifest } = storedManifest;
+    const mockResource = {
+      ...publicManifest,
+      id: mockResourceId,
+      manifestHash: createHash("sha256").update(canonicalizeCreatorMarketplaceJson(storedManifest)).digest("hex"),
+      manifestByteSize: creatorMarketplaceJsonByteSize(storedManifest),
       publisher: { id: "publisher-master", name: "펜선장인", avatar: null },
       createdAt: "2026-08-25T00:00:00.000Z",
       updatedAt: "2026-08-25T00:00:00.000Z",
@@ -263,11 +273,10 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     // 2) 현재 소재 중심 탐색 언어로 마켓 찾기 화면 이동
     await page.locator("main .market-home-head .more-menu__trigger, main .scene-head__more").last().click();
     await page.locator(".more-menu__item").filter({ hasText: /^둘러보기$/u }).click();
-    await expect(page).toHaveURL(/market\/browse/);
+    await expect(page).toHaveURL(/\/market\?section=explore(?:&|$)/u);
 
-    // 3) 브러시 작업군 선택
-    await page.getByRole("button", { name: "소재 종류: 전체", exact: true }).click();
-    await page.locator(".more-menu__item").filter({ hasText: /^브러시$/u }).click();
+    // 3) 탐색 허브의 실제 브러시 카테고리 링크를 따라 작업군으로 이동한다.
+    await page.getByRole("navigation", { name: "소재 카테고리" }).getByRole("link", { name: /브러시/u }).click();
     await expect(page).toHaveURL(/market\/browse\?kind=brush/);
     await expect(page.getByRole("heading", { name: "브러시 찾기" })).toBeVisible();
 
@@ -308,16 +317,28 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     // 캔버스 초기화 버튼 클릭
     await page.getByRole("button", { name: "초기화" }).click();
 
-    // 메타데이터 스냅샷 다운로드 버튼 확인
-    await expect(page.getByRole("button", { name: "메타데이터 스냅샷 다운로드" })).toBeVisible();
+    // 기술 정보 접기 안의 실제 다운로드를 실행하고 같은 패키지·버전·해시인지 검증한다.
+    await page.locator("details[data-market-technical-details] > summary").click();
+    const downloadButton = page.getByRole("button", { name: "메타데이터 스냅샷 다운로드" });
+    await expect(downloadButton).toBeVisible();
+    const [download] = await Promise.all([page.waitForEvent("download"), downloadButton.click()]);
+    expect(download.suggestedFilename()).toBe("master-ink-brush-1.0.0-metadata-snapshot.json");
+    const downloaded = JSON.parse(await readFile(await download.path(), "utf8"));
+    expect(downloaded).toMatchObject({
+      id: mockResourceId,
+      packageId: mockResource.packageId,
+      resourceVersion: mockResource.resourceVersion,
+      manifestHash: mockResource.manifestHash,
+    });
 
     // 5) 스튜디오 딥링크 확인 및 클릭
     const installLink = page.getByRole("link", { name: "스튜디오에 브러시 팩 설치", exact: true }).first();
     await expect(installLink).toBeVisible();
-    await expect(installLink).toHaveAttribute(
-      "href",
-      `/studio?installMarketResource=${mockResourceId}&assetMarket=community`
-    );
+    const installHref = (await installLink.getAttribute("href")) ?? "";
+    const installUrl = new URL(installHref, "http://localhost");
+    expect(installUrl.pathname).toBe("/studio");
+    expect(installUrl.searchParams.get("installMarketResource")).toBe(mockResourceId);
+    expect(installUrl.searchParams.get("assetMarket")).toBe("community");
 
     // 6) 딥링크가 Studio에서 실제 리소스 요청과 가시적 설치 상태로 소비되는지 검증
     await installLink.click();
@@ -328,7 +349,7 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     await expect(
       page.locator("[data-studio-global-status-rail]").getByRole("status")
         .filter({ hasText: "마스터 잉크 펜" }),
-    ).toContainText(/설치|내장/u);
+    ).toContainText(/설치|내장|적용/u);
     await expect.poll(() => {
       const url = new URL(page.url());
       return {
@@ -365,11 +386,16 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     await fold("받기·보관").locator(":scope > summary").click();
     await expect(page.locator('[data-market-device-install-state="installed-current"]'))
       .toContainText("이 기기·브라우저에 v1.0.0 설치 확인됨");
-    await expect(page.getByRole("link", { name: "Studio에서 설치 관리" }))
-      .toHaveAttribute(
-        "href",
-        `/studio?installMarketResource=${mockResourceId}&assetMarket=community`,
-      );
+    const manageLinks = page.getByRole("link", { name: "Studio에서 설치 관리", exact: true });
+    await expect(page.getByTestId("market-detail-primary-studio-cta")).toHaveText("Studio에서 설치 관리");
+    const manageHrefs = await manageLinks.evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+    expect(manageHrefs.length).toBeGreaterThan(0);
+    for (const manageHref of manageHrefs) {
+      const manageUrl = new URL(manageHref, "http://localhost");
+      expect(manageUrl.pathname).toBe("/studio");
+      expect(manageUrl.searchParams.get("installMarketResource")).toBe(mockResourceId);
+      expect(manageUrl.searchParams.get("assetMarket")).toBe("community");
+    }
   });
 
   test("5. 마켓 팔레트·필터 mock 상세 프리뷰 렌더링 검증", async ({ page }) => {

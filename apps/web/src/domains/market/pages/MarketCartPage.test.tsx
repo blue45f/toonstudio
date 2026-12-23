@@ -1,25 +1,59 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { useEffect } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketCartButton } from "../components/MarketCartButton";
 import { MarketNavHeader } from "../components/MarketNavHeader";
 import { marketCartStorageKey } from "../hooks/use-market-cart";
+import { MARKET_LIBRARY_EVENT, MARKET_LIBRARY_STORAGE_KEY } from "../hooks/use-market-library";
 import { MarketCartPage } from "./MarketCartPage";
 
+import type { MarketCartRowQuote } from "../components/MarketCartResource";
+import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useI18n } from "@/shared/lib/i18n";
 
 const auth = vi.hoisted((): { userId: string | null; listeners: Set<() => void> } => ({ userId: null, listeners: new Set() }));
 const renderedRow = vi.hoisted(() => vi.fn());
+const batchMocks = vi.hoisted(() => ({
+  rowQuote: null as MarketCartRowQuote | null,
+  resolveCurrent: vi.fn(),
+  getQuote: vi.fn(),
+  acquire: vi.fn(),
+}));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => auth.userId, listeners: auth.listeners }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useDocumentTitle: vi.fn() }));
 vi.mock("../hooks/use-market-wishlist", () => ({ useMarketWishlist: () => ({ wishlistCount: 0 }) }));
 vi.mock("../hooks/use-market-compare", () => ({ useMarketCompare: () => ({ compareCount: 0 }) }));
+vi.mock("../models/market-acquisition-target", () => ({
+  resolveCurrentMarketAcquisitionRecord: batchMocks.resolveCurrent,
+}));
+vi.mock("../commerce-api", () => ({
+  getMarketplaceCommerceQuote: batchMocks.getQuote,
+}));
+vi.mock("@/platform/creator-marketplace-client", () => ({
+  acquireCreatorMarketplaceCloudLibraryRelease: batchMocks.acquire,
+}));
 vi.mock("../components/MarketCartResource", () => ({
-  MarketCartResource: ({ resourceId, ownerKey, onRemove }: { resourceId: string; ownerKey: string; onRemove: (id: string) => void }) => {
+  MarketCartResource: ({
+    resourceId,
+    ownerKey,
+    onRemove,
+    onQuoteChange,
+  }: {
+    resourceId: string;
+    ownerKey: string;
+    onRemove: (id: string) => void;
+    onQuoteChange?: (id: string, state: MarketCartRowQuote | null) => void;
+  }) => {
     renderedRow(resourceId, ownerKey);
+    useEffect(() => {
+      if (batchMocks.rowQuote && batchMocks.rowQuote.resourceId === resourceId) {
+        onQuoteChange?.(resourceId, batchMocks.rowQuote);
+      }
+    }, [onQuoteChange, resourceId]);
     return <article data-testid="cart-resource" data-owner={ownerKey}><h2>{resourceId}</h2><button onClick={() => onRemove(resourceId)} type="button">{resourceId} 제거</button></article>;
   },
 }));
@@ -31,6 +65,10 @@ beforeEach(() => {
   useI18n.getState().setLang("ko");
   auth.userId = null;
   renderedRow.mockClear();
+  batchMocks.rowQuote = null;
+  batchMocks.resolveCurrent.mockReset();
+  batchMocks.getQuote.mockReset();
+  batchMocks.acquire.mockReset();
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); auth.listeners.clear(); });
 
@@ -96,5 +134,79 @@ describe("상품별 장바구니 화면", () => {
     expect(screen.getByRole("heading", { name: "담아 둔 소재가 없어요" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "소재 찾기" }).getAttribute("href")).toBe("/market/browse");
     expect(renderedRow).not.toHaveBeenCalled();
+  });
+
+  it("로그인 후 게스트 장바구니 가져오기 배너와 장바구니 비우기 확인이 동작한다", () => {
+    auth.userId = "alice";
+    localStorage.setItem(marketCartStorageKey("guest"), JSON.stringify([id(7)]));
+    mount();
+    expect(screen.getByRole("region", { name: "게스트 장바구니 가져오기" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "내 장바구니로 가져오기" }));
+    expect(screen.getByRole("heading", { name: id(7) })).toBeTruthy();
+    expect(localStorage.getItem(marketCartStorageKey("guest"))).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "장바구니 비우기" }));
+    fireEvent.click(screen.getByRole("button", { name: "비우기 확인" }));
+    expect(screen.getByRole("heading", { name: "담아 둔 소재가 없어요" })).toBeTruthy();
+  });
+
+  it("무료 소재 일괄 받기 완료 시 로컬 보관함 캐시를 갱신하고 MARKET_LIBRARY_EVENT를 발행한다", async () => {
+    const freeId = id(9);
+    const record = {
+      id: freeId,
+      packageId: "community/brush/free-ink",
+      name: "무료 잉크",
+      kind: "brush",
+      resourceVersion: "1.0.0",
+      publisher: { id: "pub-1", name: "작가", avatar: null },
+    } as unknown as CreatorMarketplaceResourceRecord;
+    auth.userId = "alice";
+    localStorage.setItem(marketCartStorageKey("account:alice"), JSON.stringify([freeId]));
+    batchMocks.rowQuote = {
+      resourceId: freeId,
+      record,
+      amount: 0,
+      checkoutRequired: false,
+      alreadyEntitled: false,
+    };
+    batchMocks.resolveCurrent.mockResolvedValue({
+      record,
+      redirectedToCurrentHead: false,
+      target: { logicalPackId: "community:pack-free" },
+    });
+    batchMocks.getQuote.mockResolvedValue({
+      resourceId: freeId,
+      productId: "pub-1/community/brush/free-ink",
+      productType: "market-resource",
+      productName: record.name,
+      operationMode: "free",
+      amount: 0,
+      currency: "KRW",
+      checkoutRequired: false,
+      alreadyEntitled: false,
+      checkoutEnabled: false,
+      policyNotice: "무료 운영",
+      paymentMethods: [],
+    });
+    batchMocks.acquire.mockResolvedValue({
+      libraryItemId: "lib-item-9",
+      membership: "active",
+      logicalPackId: "community:pack-free",
+      updatedAt: "2026-12-23T00:00:00.000Z",
+    });
+
+    const events: unknown[] = [];
+    const onEvent = (event: Event) => events.push((event as CustomEvent).detail);
+    window.addEventListener(MARKET_LIBRARY_EVENT, onEvent);
+    try {
+      mount();
+      fireEvent.click(screen.getByRole("checkbox"));
+      fireEvent.click(screen.getByRole("button", { name: /무료 소재 1개 한 번에 받기/ }));
+      await waitFor(() => expect(batchMocks.acquire).toHaveBeenCalledWith(freeId));
+      await waitFor(() => expect(events).toHaveLength(1));
+      expect(events[0]).toEqual({ userId: "alice" });
+      expect(localStorage.getItem(`${MARKET_LIBRARY_STORAGE_KEY}alice`)).toContain(freeId);
+    } finally {
+      window.removeEventListener(MARKET_LIBRARY_EVENT, onEvent);
+    }
   });
 });

@@ -415,17 +415,22 @@ export function useCanvasInsertionSlice({
     globalThis.addEventListener("keydown", onKey);
     return () => globalThis.removeEventListener("keydown", onKey);
   }, []);
-  // 발판 페달·게임패드·MIDI 기기. 단추는 위의 단축키 처리기를 그대로 거친다.
+  // 발판 페달·게임패드·MIDI 기기와 누르는 동안만 쓰는 도구 키. 위의 단축키 처리기를 그대로 거친다.
   useStudioDeviceInput({
     pressShortcut: (press, shortcuts) => shortcutRef.current(press, shortcuts),
     currentTool: () => drawingShortcutStateRef.current,
     armed: { advancedFillActive, smudgeActive, wetMixActive, dodgeBurnActive, liquifyActive, pixelTool, pixelForceCircle },
+    otherToolActive: healCloneTool !== null || historyBrushActive || layerMaskPaintActive || filterMaskPaintActive
+      || quickMaskActive || puppetWarpActive || panelSplitActive || bubbleShapeEditActive || nodeEditTool !== null || commentPinArmed,
     activate: activatePrimaryCanvasTool,
     activateHand: () => { disarmAllPixelTools(); setTool("hand"); },
     eyedropperActive, setEyedropperActive,
     setHandHeld: (held) => { setIsSpacePressed(held); if (!held) setIsPanning(false); },
     scrollBy: (x, y) => wrapRef.current?.scrollBy(x, y),
     strokeActive: () => drawingRef.current !== null || Boolean(drawingPointerTransportRef.current?.getSession()),
+    calculating: () => advancedFillAbortRef.current !== null || pixelBusy,
+    settings: () => appSettingsRef.current,
+    onCanvas: (target) => wrapRef.current?.contains(target) === true,
   });
 
   function studioInsertState(): StudioPageInsertState {

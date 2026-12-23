@@ -26,7 +26,6 @@ import { STUDIO_VIRTUAL_ART_STYLES, studioVirtualArtStyleScopeNote, type StudioV
 import { STUDIO_VIRTUAL_CAMPUS_COMMONS_ID } from "../studio-virtual-space-campus-world";
 import { StudioVirtualExperienceArtPreview } from "../StudioVirtualExperienceArtPreview";
 import { StudioVirtualSpaceGuide } from "../StudioVirtualSpaceGuide";
-import { StudioVirtualSpaceLightingPanel } from "../StudioVirtualSpaceLightingPanel";
 import { StudioVirtualSpaceMegaphonePanel } from "../StudioVirtualSpaceMegaphonePanel";
 import { StudioVirtualSpaceCutHandoffBoard } from "../StudioVirtualSpaceCutHandoffBoard";
 import { promoteStickyNoteToCutHandoffDraft } from "../space-chat-pipeline-bridge";
@@ -48,6 +47,7 @@ import { SpaceAtmosphereSettings, type SpaceAtmosphere } from "./SpaceAtmosphere
 import { SpaceAvatar } from "./SpaceAvatar";
 import { SpaceAvatarDetailSection } from "./SpaceAvatarDetailSection";
 import { SpaceSelfCard } from "./SpaceSelfCard";
+import { VirtualSpaceSettingsAdvancedDisclosures } from "./VirtualSpaceSettingsAdvancedDisclosures";
 import { distanceBetween, TALK_DISTANCE } from "../studio-virtual-space-page-helpers";
 import type { StudioSpaceEmoteId } from "../studio-virtual-space-emote-catalog";
 import {
@@ -55,7 +55,6 @@ import {
   StudioVirtualDynamicSpriteStudioDisclosure,
   StudioVirtualSpaceConversationPanel,
   StudioVirtualSpaceEnvironmentPanel,
-  StudioVirtualSpaceExperiencePanel,
   StudioVirtualSpaceGalleryViewer,
   StudioVirtualSpaceInviteSheet,
   StudioVirtualSpaceLiveAnnotationPanel,
@@ -75,7 +74,6 @@ import {
   StudioVirtualSpaceWhiteboard,
   StudioWorkspaceInbox,
   StudioWorldPublicationPanel,
-  VirtualAtelierInteractiveStationsPanel,
   WorkSessionWorkspace,
 } from "./space-lazy-panels";
 import type { useVirtualSpaceYjsDoc } from "../crdt/studio-virtual-space-yjs-doc";
@@ -549,40 +547,14 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
             onSpaceThemeChange={preferences.selectSpaceTheme}
           />
           <SpaceAtmosphereSettings value={atmosphere} localOnly={connectivityLocalOnly} onChange={changeAtmosphere} />
-          {/* 0~24시 시간대 태양 고도·실내등 디머 패널 */}
-          <StudioVirtualSpaceLightingPanel
-            fixtures={lighting.lightFixtures}
-            ambient={lighting.lightAmbient}
-            hour={lighting.lightHour}
-            hourOverride={lighting.lightHourOverride}
-            onToggleFixture={lighting.toggleLightFixture}
-            onDimmerChange={lighting.changeLightDimmer}
-            onHourOverride={lighting.setLightHourOverride}
-            onClearHourOverride={() => lighting.setLightHourOverride(null)}
-            onApplyPreset={lighting.applyLightPreset}
-            cycleEnabled={lighting.dayNightEnabled}
-            cycleAutoLighting={lighting.lightAutoMode}
-            onCycleAutoLightingChange={lighting.setLightAutoMode}
-            cycleTimeOfDay={lighting.cycleTimeOfDay}
-            cycleSpeedMs={lighting.dayNightSpeedMs}
-            onToggleCycle={lighting.toggleDayNight}
-            onCycleScrub={lighting.scrubDayNight}
-            onCycleSpeedChange={lighting.changeDayNightSpeed}
+          <VirtualSpaceSettingsAdvancedDisclosures
+            lighting={lighting}
+            experiencePreference={preferences.experiencePreference}
+            onSelectExperiencePreference={preferences.selectExperiencePreference}
+            runtimeMetrics={runtimeMetrics}
+            captureVirtualPhoto={captureVirtualPhoto}
+            currentZoneId={locationZone.roomId}
           />
-          <StudioVirtualSpaceExperiencePanel
-            value={preferences.experiencePreference}
-            metrics={runtimeMetrics}
-            onChange={preferences.selectExperiencePreference}
-            onCapture={captureVirtualPhoto}
-          />
-          <details className="my-2 rounded-xl border border-line bg-card/70 p-2.5 [word-break:keep-all]" data-studio-atelier-stations="true">
-            <summary className="cursor-pointer select-none text-xs font-semibold text-fg">
-              {bt("아틀리에 6종 스테이션 · 바닥 발걸음 음향", "6 Atelier Stations · Floor Footstep Audio")}
-            </summary>
-            <div className="mt-2.5">
-              <VirtualAtelierInteractiveStationsPanel currentZoneId={locationZone.roomId} />
-            </div>
-          </details>
           <button type="button" className="space-link-row" onClick={() => setHelpOpen(true)}><CircleHelp size={17} aria-hidden />{bt("단축키 도움말 · 처음 안내 다시 보기", "Shortcuts · replay guide")}</button>
           <button type="button" className="space-link-row" onClick={returnToStartPosition}><LifeBuoy size={17} aria-hidden />{bt("시작 위치로 돌아가기", "Back to start position")}</button>
           {!personal ? (

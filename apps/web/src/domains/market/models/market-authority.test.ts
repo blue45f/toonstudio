@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
+import { buildCanonicalBrushSnapshotFromMarketInput } from "./market-canonical-payload";
 import {
   authoritativeMarketCacheKey,
   authoringUpdateResourceId,
@@ -211,11 +212,168 @@ describe("market authority", () => {
     })).state).toBe("invalid");
   });
 
-  it.each(["free", "commercial", "toonspectrum-standard"])("preserves the explicit workshop standard rights for %s", (license) => {
+  it.each([
+    ["free", "toonstudio-standard"],
+    ["commercial", "toonstudio-standard"],
+    ["toonspectrum-standard", "toonspectrum-standard"],
+  ] as const)("preserves the explicit workshop standard rights for %s", (license, expected) => {
     expect(parseAuthoritativeMarketManifest(JSON.stringify({
       ...BRUSH_AUTHORING_ENVELOPE,
       rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license },
-    }))).toMatchObject({ state: "valid", manifest: { license: "toonspectrum-standard" } });
+    }))).toMatchObject({ state: "valid", manifest: { license: expected } });
+  });
+
+  it("preserves toonstudio-standard license and still blocks commercial broadening", () => {
+    expect(parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "toonstudio-standard" },
+    }))).toMatchObject({ state: "valid", manifest: { license: "toonstudio-standard" } });
+
+    expect(parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      rights: { ...BRUSH_AUTHORING_ENVELOPE.rights, license: "toonstudio-standard", commercialUse: false },
+    })).state).toBe("invalid");
+  });
+
+  it("preserves full 17-key Studio brush snapshots from brush.studioSnapshot, brush.originalSnapshot, or source.studioSnapshot", () => {
+    const fullSnapshot = {
+      ...buildCanonicalBrushSnapshotFromMarketInput({
+        presetFamily: "pencil",
+        strokeWidth: 19,
+        stabilizer: 6,
+        color: "#223344",
+      }),
+      tipAngle: -42,
+      tipRoundness: 0.45,
+    };
+
+    for (const patch of [
+      {
+        brush: { ...BRUSH_AUTHORING_ENVELOPE.brush, studioSnapshot: fullSnapshot },
+        source: { ...BRUSH_AUTHORING_ENVELOPE.source, studioSnapshot: undefined },
+      },
+      {
+        brush: { ...BRUSH_AUTHORING_ENVELOPE.brush, studioSnapshot: undefined, originalSnapshot: fullSnapshot },
+        source: { ...BRUSH_AUTHORING_ENVELOPE.source, studioSnapshot: undefined },
+      },
+      {
+        brush: { ...BRUSH_AUTHORING_ENVELOPE.brush, studioSnapshot: undefined },
+        source: { ...BRUSH_AUTHORING_ENVELOPE.source, studioSnapshot: fullSnapshot },
+      },
+    ]) {
+      const parsed = parseAuthoritativeMarketManifest(JSON.stringify({
+        ...BRUSH_AUTHORING_ENVELOPE,
+        ...patch,
+      }));
+      expect(parsed.state).toBe("valid");
+      if (parsed.state !== "valid") return;
+      const entry = parsed.manifest.entries[0];
+      expect(entry?.delivery.mode).toBe("portable-json");
+      if (!entry || entry.delivery.mode === "builtin-ref") return;
+      const snapshot = entry.delivery.payload.definition.snapshot as Record<string, unknown>;
+      expect(Object.keys(snapshot).length).toBeGreaterThanOrEqual(17);
+      expect(snapshot.brushId).toBe("pencil-2b");
+      expect(snapshot.strokeWidth).toBe(19);
+      expect(snapshot.stabilizer).toBe(6);
+      expect(snapshot.tipAngle).toBe(-42);
+      expect(snapshot.tipRoundness).toBe(0.45);
+    }
+  });
+
+  it("sanitizes colons in sourcePresetId so V6/catalog brush snapshots pass portable payload inspection", () => {
+    const colonSnapshot = {
+      ...buildCanonicalBrushSnapshotFromMarketInput({
+        presetFamily: "gpen",
+        strokeWidth: 8,
+        stabilizer: 4,
+      }),
+      sourcePresetId: "v6:catalog:gpen-pro",
+    };
+    const parsed = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      brush: { ...BRUSH_AUTHORING_ENVELOPE.brush, studioSnapshot: colonSnapshot },
+      source: { ...BRUSH_AUTHORING_ENVELOPE.source, studioSnapshot: undefined },
+    }));
+    expect(parsed.state).toBe("valid");
+    if (parsed.state !== "valid") return;
+    const entry = parsed.manifest.entries[0];
+    expect(entry?.delivery.mode).toBe("portable-json");
+    if (!entry || entry.delivery.mode === "builtin-ref") return;
+    const snapshot = entry.delivery.payload.definition.snapshot as Record<string, unknown>;
+    expect(snapshot.sourcePresetId).toBe("v6--catalog--gpen-pro");
+  });
+
+  it("converts workshop v2 palette envelopes with valid hex colors or canonical 5-color fallback", () => {
+    const withColors = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-pal-1", kind: "palette", title: "노을 팔레트" },
+      technical: { ...BRUSH_AUTHORING_ENVELOPE.technical, colors: ["#AA11BB", "#aa11bb", "invalid", "#123456"] },
+    }));
+    expect(withColors.state).toBe("valid");
+    if (withColors.state === "valid") {
+      expect(withColors.manifest.kind).toBe("palette");
+      expect(withColors.manifest.packageId).toMatch(/^community\/palette\/[0-9a-f]{32}$/u);
+      const entry = withColors.manifest.entries[0];
+      expect(entry?.delivery.mode).toBe("portable-json");
+      if (entry && entry.delivery.mode !== "builtin-ref") {
+        expect(entry.delivery.mediaType).toBe("application/vnd.toonstudio.palette+json");
+        expect(entry.delivery.payload.definition).toEqual({ colors: ["#aa11bb", "#123456"] });
+      }
+    }
+
+    const fallback = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-pal-2", kind: "palette", title: "기본 팔레트" },
+    }));
+    expect(fallback.state).toBe("valid");
+    if (fallback.state === "valid") {
+      const entry = fallback.manifest.entries[0];
+      if (entry && entry.delivery.mode !== "builtin-ref") {
+        expect(entry.delivery.payload.definition).toEqual({
+          colors: ["#1e2433", "#4c6ef5", "#f59f00", "#f8f9fa", "#e8590c"],
+        });
+      }
+    }
+  });
+
+  it("converts workshop v2 tone and filter envelopes into canonical filter manifests", () => {
+    const parsed = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-tone-1", kind: "tone", title: "빛줄기 톤" },
+      technical: { ...BRUSH_AUTHORING_ENVELOPE.technical, filterEngine: "god-rays", filterStrength: 80, filterWarmth: 25 },
+    }));
+    expect(parsed.state).toBe("valid");
+    if (parsed.state !== "valid") return;
+    expect(parsed.manifest.kind).toBe("filter");
+    expect(parsed.manifest.packageId).toMatch(/^community\/filter\/[0-9a-f]{32}$/u);
+    const entry = parsed.manifest.entries[0];
+    expect(entry?.kind).toBe("filter");
+    expect(entry?.delivery.mode).toBe("portable-json");
+    if (!entry || entry.delivery.mode === "builtin-ref") return;
+    expect(entry.delivery.mediaType).toBe("application/vnd.toonstudio.filter+json");
+    expect(entry.delivery.payload.definition).toEqual({
+      engine: "god-rays",
+      values: { amount: 80, scale: 7, detail: 140, centerX: 50, centerY: 22 },
+    });
+  });
+
+  it("converts workshop v2 template envelopes into builtin-ref studio-scene-template manifests", () => {
+    const parsed = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      resource: { ...BRUSH_AUTHORING_ENVELOPE.resource, draftId: "draft-tpl-1", kind: "template", title: "고백 컷 템플릿" },
+      technical: { ...BRUSH_AUTHORING_ENVELOPE.technical, canvasPreset: "confession" },
+    }));
+    expect(parsed.state).toBe("valid");
+    if (parsed.state !== "valid") return;
+    expect(parsed.manifest.kind).toBe("template");
+    expect(parsed.manifest.packageId).toMatch(/^community\/template\/[0-9a-f]{32}$/u);
+    const entry = parsed.manifest.entries[0];
+    expect(entry?.kind).toBe("template");
+    expect(entry?.delivery.mode).toBe("builtin-ref");
+    if (!entry || entry.delivery.mode !== "builtin-ref") return;
+    expect(entry.delivery.runtimeRef).toBe("studio-scene-template:confession");
+    expect(entry.delivery.byteSize).toBe(0);
+    expect(entry.delivery.sha256).toMatch(/^[0-9a-f]{64}$/u);
   });
 
   it("preserves explicit non-commercial rights and required attribution", () => {

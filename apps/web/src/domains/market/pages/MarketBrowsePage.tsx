@@ -1,19 +1,6 @@
 import {
-  AlertTriangle,
-  ArrowRight,
-  Box,
-  Brush,
-  Check,
-  ChevronDown,
-  Download,
-  GraduationCap,
-  Layers,
-  Link2,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  SlidersHorizontal,
-  X,
+  AlertTriangle, ArrowRight, Box, Brush, Check, ChevronDown, Download, GraduationCap,
+  Layers, Link2, RefreshCw, RotateCcw, Search, SlidersHorizontal, X,
 } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigationType, useSearchParams } from "react-router-dom";
@@ -42,31 +29,24 @@ import { useMarketSearchHistory } from "../hooks/use-market-search-history";
 import { MarketResourceCard } from "../components/MarketResourceCard";
 import { StaleNoticeBar } from "../components/StaleNoticeBar";
 import { MarketBrowseGuideSection } from "../components/MarketBrowseGuideSection";
-import { useMarketResources } from "../hooks/use-market-resources";
+import { useMarketResources, type MarketResourceQuery, type MarketResourcesPage } from "../hooks/use-market-resources";
 import { copyWithNotice } from "../models/market-copy-notice";
 import { marketBrowseJsonLd } from "../models/market-jsonld";
 import { MARKET_LICENSE_GUIDE, marketKindMeta } from "../models/market-kind";
-import { marketResourceFamilyForKind, type MarketResourceFamily } from "../models/market-resource-taxonomy";
-import { parseMarketBrowseQuery, resolveMarketBrowseSort } from "../models/market-query";
 import {
-  buildMarketEmptyRecoveryActions,
-  extractMarketInlineOperators,
-  filterVisibleMarketResources,
-} from "../models/market-search-operators";
+  MARKET_RESOURCE_FAMILY_BY_ID, marketResourceFamilyForKind,
+  type MarketResourceFamily, type MarketResourceFamilyId,
+} from "../models/market-resource-taxonomy";
+import { parseMarketBrowseQuery, resolveMarketBrowseSort } from "../models/market-query";
+import { buildMarketEmptyRecoveryActions, extractMarketInlineOperators, filterVisibleMarketResources } from "../models/market-search-operators";
 import { sortMarketResourcesForDisplay } from "../models/market-similar-resources";
 import { marketResultHref } from "../models/market-result-navigation";
-import {
-  buildMarketBrowseResultsCsv,
-  buildMarketBrowseShareSearch,
-  downloadMarketBrowseCsv,
-  parseMarketBrowseDisplaySortParam,
-} from "./market-browse-csv";
+import { buildMarketBrowseResultsCsv, buildMarketBrowseShareSearch, downloadMarketBrowseCsv, parseMarketBrowseDisplaySortParam } from "./market-browse-csv";
 
 import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
-import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { InfiniteScrollFooter } from "@/shared/components/infinite-scroll-footer";
 import { ListTemplate } from "@/shared/components/layout/ListTemplate";
@@ -91,6 +71,44 @@ import "../components/market-sheets.css";
 
 const PAGE_SIZE = 12;
 const MARKET_BROWSE_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["market-browse"];
+
+interface SecondarySnapshot {
+  readonly key: string;
+  readonly items: MarketResourcesPage["items"];
+  readonly loading: boolean;
+  readonly loadingMore: boolean;
+  readonly error: string | null;
+  readonly loadMoreError: string | null;
+  readonly hasMore: boolean;
+  readonly stale: boolean;
+  readonly staleSavedAt: string | null;
+}
+
+function MarketBrowseSecondaryKindLoader({ queryKey, query, actionsRef, onSnapshot }: {
+  readonly queryKey: string;
+  readonly query: MarketResourceQuery;
+  readonly actionsRef: React.MutableRefObject<{ loadMore: () => void; reload: () => void } | null>;
+  readonly onSnapshot: (snapshot: SecondarySnapshot) => void;
+}) {
+  const result = useMarketResources(query);
+  actionsRef.current = { loadMore: result.loadMore, reload: result.reload };
+  useEffect(() => {
+    onSnapshot({ key: queryKey, items: result.items, loading: result.loading, loadingMore: result.loadingMore, error: result.error, loadMoreError: result.loadMoreError, hasMore: result.hasMore, stale: result.stale, staleSavedAt: result.staleSavedAt });
+  }, [onSnapshot, queryKey, result.error, result.hasMore, result.items, result.loadMoreError, result.loading, result.loadingMore, result.stale, result.staleSavedAt]);
+  useEffect(() => () => { actionsRef.current = null; }, [actionsRef]);
+  return null;
+}
+
+function sortMergedItems(items: readonly CreatorMarketplaceResourceRecord[], sort: MarketResourceQuery["sort"]): CreatorMarketplaceResourceRecord[] {
+  const copy = [...items];
+  if (sort === "nameAsc") return copy.sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  if (sort === "nameDesc") return copy.sort((a, b) => b.name.localeCompare(a.name, "ko"));
+  if (sort === "priceAsc") return copy.sort((a, b) => (a.catalog?.priceKrw ?? 0) - (b.catalog?.priceKrw ?? 0));
+  if (sort === "priceDesc") return copy.sort((a, b) => (b.catalog?.priceKrw ?? 0) - (a.catalog?.priceKrw ?? 0));
+  if (sort === "reviewCount") return copy.sort((a, b) => (b.catalog?.reviewCount ?? 0) - (a.catalog?.reviewCount ?? 0));
+  if (sort === "helpfulCount") return copy.sort((a, b) => (b.catalog?.helpfulCount ?? 0) - (a.catalog?.helpfulCount ?? 0));
+  return copy.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.createdAt.localeCompare(a.createdAt));
+}
 
 export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const t = useBilingual("MarketBrowsePage");
@@ -151,14 +169,23 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     searchParamsRef.current = new URLSearchParams(searchParams);
   }
   const parsedUrlQuery = parseMarketBrowseQuery(searchParams);
+  const rawFamilyParam = searchParams.get("family");
+  const selectedFamily = rawFamilyParam && !parsedUrlQuery.values.kind
+    ? MARKET_RESOURCE_FAMILY_BY_ID.get(rawFamilyParam as MarketResourceFamilyId) ?? null
+    : null;
+  const familyKinds = useMemo(
+    () => (selectedFamily ? [...new Set(selectedFamily.subcategories.map((sub) => sub.kind))] : []),
+    [selectedFamily],
+  );
+  const primaryFamilyKind = familyKinds[0];
+  const secondaryFamilyKind = familyKinds.length > 1 ? familyKinds[1] : undefined;
   const [draftSearch, setDraftSearch] = useState(() => parsedUrlQuery.searchDraft);
   const pendingSearchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const serverQuery = {
+  const baseServerQuery = {
     limit: PAGE_SIZE,
     search: parsedUrlQuery.values.search,
     tag: parsedUrlQuery.values.tag,
-    kind: parsedUrlQuery.values.kind,
     license: parsedUrlQuery.values.license,
     publisher: parsedUrlQuery.values.publisher,
     ...(parsedUrlQuery.values.containsAi !== undefined ? { containsAi: parsedUrlQuery.values.containsAi } : {}),
@@ -167,14 +194,49 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     ...(parsedUrlQuery.values.origin !== undefined ? { origin: parsedUrlQuery.values.origin } : {}),
     sort: resolveMarketBrowseSort(parsedUrlQuery.values),
   };
+  const serverQuery = {
+    ...baseServerQuery,
+    kind: parsedUrlQuery.values.kind ?? primaryFamilyKind,
+  };
   const query = {
     ...serverQuery,
     ...(parsedUrlQuery.values.excludeTerms ? { excludeTerms: parsedUrlQuery.values.excludeTerms } : {}),
     ...(parsedUrlQuery.values.hideAcquired !== undefined ? { hideAcquired: parsedUrlQuery.values.hideAcquired } : {}),
   };
   const hasInvalidQuery = parsedUrlQuery.issues.length > 0;
-  const page = useMarketResources(hasInvalidQuery ? null : serverQuery);
-  const activeFamily = marketResourceFamilyForKind(query.kind);
+  const primaryPage = useMarketResources(hasInvalidQuery ? null : serverQuery);
+  const secondaryQuery = useMemo<MarketResourceQuery | null>(
+    () => (!hasInvalidQuery && secondaryFamilyKind ? { ...baseServerQuery, kind: secondaryFamilyKind } : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hasInvalidQuery, secondaryFamilyKind, serializedSearchParams],
+  );
+  const secondaryKey = secondaryQuery ? JSON.stringify(secondaryQuery) : "";
+  const secondaryActionsRef = useRef<{ loadMore: () => void; reload: () => void } | null>(null);
+  const [secondarySnap, setSecondarySnap] = useState<SecondarySnapshot | null>(null);
+  const activeSecondary = secondaryQuery && secondarySnap?.key === secondaryKey ? secondarySnap : null;
+  const page = useMemo<MarketResourcesPage>(() => {
+    if (!secondaryQuery) return primaryPage;
+    if (!activeSecondary) return { ...primaryPage, loading: true };
+    const seen = new Set<string>();
+    const merged: CreatorMarketplaceResourceRecord[] = [];
+    for (const item of [...primaryPage.items, ...activeSecondary.items]) {
+      if (!seen.has(item.id)) { seen.add(item.id); merged.push(item); }
+    }
+    const items = merged.length > 0 ? sortMergedItems(merged, query.sort) : merged;
+    return {
+      items,
+      loading: primaryPage.loading || activeSecondary.loading,
+      loadingMore: primaryPage.loadingMore || activeSecondary.loadingMore,
+      error: items.length === 0 ? (primaryPage.error ?? activeSecondary.error) : null,
+      loadMoreError: primaryPage.loadMoreError ?? activeSecondary.loadMoreError,
+      hasMore: primaryPage.hasMore || activeSecondary.hasMore,
+      stale: primaryPage.stale || activeSecondary.stale,
+      staleSavedAt: primaryPage.staleSavedAt ?? activeSecondary.staleSavedAt,
+      loadMore: () => { if (primaryPage.hasMore) primaryPage.loadMore(); if (activeSecondary.hasMore) secondaryActionsRef.current?.loadMore(); },
+      reload: () => { primaryPage.reload(); secondaryActionsRef.current?.reload(); },
+    };
+  }, [activeSecondary, primaryPage, query.sort, secondaryQuery]);
+  const activeFamily = selectedFamily ?? marketResourceFamilyForKind(parsedUrlQuery.values.kind);
   const pageTitle = activeFamily
     ? t(`${activeFamily.label} 찾기`, `Find ${activeFamily.labelEn}`)
     : query.kind
@@ -204,7 +266,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   );
 
   const activeSearch = query.search;
-  const activeKind = query.kind;
+  const activeKind = parsedUrlQuery.values.kind;
   const activeLicense = query.license;
   const activePublisherLabel = query.publisher
     ? page.items.find((record) => record.publisher.id === query.publisher)?.publisher.name ?? t("선택한 배급자", "Selected publisher")
@@ -251,10 +313,10 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
 
   const resetFilters = useCallback(() => {
     cancelPendingSearchCommit(); setDraftSearch("");
-    patchParams({ q: null, tag: null, publisher: null, kind: null, license: null, sort: null, containsAi: null, engine: null, commercial: null, origin: null, exclude: null, hideAcquired: null, displaySort: null });
+    patchParams({ q: null, tag: null, publisher: null, family: null, kind: null, license: null, sort: null, containsAi: null, engine: null, commercial: null, origin: null, exclude: null, hideAcquired: null, displaySort: null });
   }, [cancelPendingSearchCommit, patchParams, setDraftSearch]);
 
-  const applySentenceFilters = useCallback((patch: Readonly<Record<string, string | null>>) => { cancelPendingSearchCommit(); patchParams({ ...patch }); }, [cancelPendingSearchCommit, patchParams]);
+  const applySentenceFilters = useCallback((patch: Readonly<Record<string, string | null>>) => { cancelPendingSearchCommit(); patchParams({ family: null, ...patch }); }, [cancelPendingSearchCommit, patchParams]);
 
   const applyPresetSearch = useCallback((rawSearch: string) => {
     cancelPendingSearchCommit();
@@ -265,8 +327,8 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     setSearchParams(next, { replace: true, preventScrollReset: true });
   }, [cancelPendingSearchCommit, setSearchParams, setDraftSearch]);
 
-  const hasActiveFilters = Boolean(query.search || query.tag || query.publisher || activeKind || activeLicense || query.containsAi !== undefined || query.engine || query.commercial !== undefined || query.origin || (query.excludeTerms && query.excludeTerms.length > 0) || query.hideAcquired);
-  const activeFilterCount = [activeKind, activeLicense, query.tag, query.publisher, query.containsAi !== undefined, query.engine, query.commercial !== undefined, query.origin, Boolean(query.excludeTerms && query.excludeTerms.length > 0), query.hideAcquired === true].filter(Boolean).length;
+  const hasActiveFilters = Boolean(query.search || query.tag || query.publisher || selectedFamily || activeKind || activeLicense || query.containsAi !== undefined || query.engine || query.commercial !== undefined || query.origin || (query.excludeTerms && query.excludeTerms.length > 0) || query.hideAcquired);
+  const activeFilterCount = [selectedFamily || activeKind, activeLicense, query.tag, query.publisher, query.containsAi !== undefined, query.engine, query.commercial !== undefined, query.origin, Boolean(query.excludeTerms && query.excludeTerms.length > 0), query.hideAcquired === true].filter(Boolean).length;
 
   const filteredItems = filterVisibleMarketResources(page.items, {
     excludeTerms: query.excludeTerms,
@@ -316,7 +378,9 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   });
 
   const selectFamily = (family: MarketResourceFamily | null) => {
-    patchParams({ kind: family ? family.subcategories[0].kind : null, tag: null });
+    if (!family) { patchParams({ family: null, kind: null, tag: null }); return; }
+    const kinds = [...new Set(family.subcategories.map((sub) => sub.kind))];
+    patchParams(kinds.length > 1 ? { family: family.id, kind: null, tag: null } : { family: null, kind: kinds[0] ?? null, tag: null });
   };
 
   const searchForm = (
@@ -334,7 +398,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                   const nextQ = cp.success ? cp.data || null : null;
                   if (nextQ) recordRecentSearch(nextQ);
                   setDraftSearch(nextQ ?? "");
-                  patchParams({ ...inline.patch, q: nextQ, ...(nextQ ? {} : query.sort === "relevance" ? { sort: null } : {}) });
+                  patchParams({ ...inline.patch, ...(inline.patch.kind ? { family: null } : {}), q: nextQ, ...(nextQ ? {} : query.sort === "relevance" ? { sort: null } : {}) });
                   return;
                 }
                 const parsed = CreatorMarketplaceResourceSearchQuerySchema.safeParse(draftSearch);
@@ -349,42 +413,20 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
               </label>
               <div className="flex min-w-0 items-center gap-2">
                 <div className="relative min-w-0 flex-1">
-                  <Search
-                    className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-3"
-                    aria-hidden="true"
-                  />
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden="true" />
                   <input
                     ref={searchInput}
                     id={searchInputId}
                     type="search"
                     value={draftSearch}
-                    onCompositionStart={() => {
-                      composingRef.current = true;
-                      cancelPendingSearchCommit();
-                    }}
-                    onCompositionEnd={(event) => {
-                      composingRef.current = false;
-                      updateDraftSearch(event.currentTarget.value);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" && event.nativeEvent.isComposing) {
-                        event.preventDefault();
-                      }
-                    }}
+                    onCompositionStart={() => { composingRef.current = true; cancelPendingSearchCommit(); }}
+                    onCompositionEnd={(event) => { composingRef.current = false; updateDraftSearch(event.currentTarget.value); }}
+                    onKeyDown={(event) => { if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault(); }}
                     onChange={(event) => updateDraftSearch(event.target.value)}
                     maxLength={CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS}
-                    aria-invalid={
-                      parsedUrlQuery.issues.some((issue) => issue.param === "q") || undefined
-                    }
-                    aria-describedby={
-                      parsedUrlQuery.issues.some((issue) => issue.param === "q")
-                        ? "market-invalid-query"
-                        : undefined
-                    }
-                    placeholder={t(
-                      "예: 학교 배경, 고백 장면, G펜 선화",
-                      "e.g. school background, confession scene, G-pen ink",
-                    )}
+                    aria-invalid={parsedUrlQuery.issues.some((issue) => issue.param === "q") || undefined}
+                    aria-describedby={parsedUrlQuery.issues.some((issue) => issue.param === "q") ? "market-invalid-query" : undefined}
+                    placeholder={t("예: 학교 배경, 고백 장면, G펜 선화", "e.g. school background, confession scene, G-pen ink")}
                     className="h-12 w-full appearance-none rounded-[9px] border border-line bg-card pl-10 pr-3 [&:not(:placeholder-shown)]:pr-24 text-base text-fg placeholder:text-fg-3 outline-none transition-colors duration-150 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/50 sm:text-sm [&::-webkit-search-cancel-button]:hidden"
                   />
                   {draftSearch ? (
@@ -394,17 +436,13 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                       aria-label={t("검색어 지우기", "Clear search")}
                       onClick={() => { clearSearch(); searchInput.current?.focus({ preventScroll: true }); }}
                       className="absolute right-12 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-fg-3 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                    </button>
+                    ><X className="size-4" aria-hidden="true" /></button>
                     <button
                       type="submit"
                       aria-label={t("검색", "Search")}
                       title={t("검색", "Search")}
                       className="absolute right-0 top-1/2 grid size-12 -translate-y-1/2 place-items-center rounded-[8px] text-fg-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
-                    >
-                      <ArrowRight className="size-5" aria-hidden="true" />
-                    </button>
+                    ><ArrowRight className="size-5" aria-hidden="true" /></button>
                     </>
                   ) : null}
                 </div>
@@ -414,6 +452,14 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
 
   return (
     <div ref={supplementaryMenus} className="market-browse-page market-browse-search [--site-control-size:48px]">
+      {secondaryQuery ? (
+        <MarketBrowseSecondaryKindLoader
+          queryKey={secondaryKey}
+          query={secondaryQuery}
+          actionsRef={secondaryActionsRef}
+          onSnapshot={setSecondarySnap}
+        />
+      ) : null}
       <CampusObjectSource objects={hasInvalidQuery ? [] : visibleItems.map((record) => ({
         id: record.id, title: record.name, href: `/market/resource/${encodeURIComponent(record.id)}`,
       }))} />
@@ -465,43 +511,16 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             </AtelierPageVisualHero>
           </div>
         ) : null}
-        {!embedded && !hasInvalidQuery ? (
-          <SurfaceTelemetryAudioHud
-            testId="market-browse-telemetry-hud"
-            locale={isKo ? "ko" : "en"}
-            title={t("탐색 소재 무료·상업·보유 분포", "Browse materials free, commercial & acquired mix")}
-            summaryBadge={t(`표시 ${visibleItems.length}건 · 필터 ${activeFilterCount}개`, `${visibleItems.length} shown · ${activeFilterCount} filters`)}
-            className="mb-4"
-            segments={[
-              { id: "free", label: t("무료·CC", "Free / CC"), value: visibleItems.filter((r) => (r.catalog?.priceKrw ?? 0) === 0).length, tone: "good" },
-              { id: "paid", label: t("유료 라이선스", "Paid license"), value: visibleItems.filter((r) => (r.catalog?.priceKrw ?? 0) > 0).length, tone: "accent" },
-              { id: "owned", label: t("보유 소재", "Acquired"), value: visibleItems.filter((r) => isAcquired(r.id)).length, tone: "cool" },
-            ]}
-          />
-        ) : null}
         {compareCount > 0 ? (
-          <div
-            data-market-compare-tray-banner="true"
-            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line-strong bg-panel px-4 py-3"
-          >
+          <div data-market-compare-tray-banner="true" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line-strong bg-panel px-4 py-3">
             <p className="text-sm font-medium text-fg tabular-nums">
-              {t(
-                `선택한 소재 ${compareCount}/${MARKET_COMPARE_MAX_ITEMS}개`,
-                `Selected assets ${compareCount}/${MARKET_COMPARE_MAX_ITEMS}`,
-              )}
+              {t(`선택한 소재 ${compareCount}/${MARKET_COMPARE_MAX_ITEMS}개`, `Selected assets ${compareCount}/${MARKET_COMPARE_MAX_ITEMS}`)}
             </p>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={clearCompare}
-                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-12 rounded-[8px]" })}
-              >
+              <button type="button" onClick={clearCompare} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-12 rounded-[8px]" })}>
                 {t("비교함 비우기", "Clear comparison tray")}
               </button>
-              <Link
-                href="/market/compare"
-                className={buttonClass({ variant: "solid", size: "sm", className: "min-h-12 rounded-[8px]" })}
-              >
+              <Link href="/market/compare" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-12 rounded-[8px]" })}>
                 {t("나란히 비교하기", "Compare side by side")}
               </Link>
             </div>
@@ -613,7 +632,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                     activeFamily={activeFamily}
                     activeKind={activeKind}
                     activeTag={query.tag}
-                    onPatchParams={patchParams}
+                    onPatchParams={(patch) => patchParams({ ...patch, ...(patch.kind !== undefined ? { family: null } : {}) })}
                   />
                 ) : null}
 
@@ -622,7 +641,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                     activeKind={activeKind}
                     activeTag={query.tag}
                     activeLicense={activeLicense}
-                    onPatchParams={patchParams}
+                    onPatchParams={(patch) => patchParams({ ...patch, family: null })}
                   />
 
                   <details className="market-browse-extra-menu" data-market-advanced-filters="">
@@ -647,15 +666,28 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
               </section>
 
               {hasActiveFilters ? (
-                <MarketBrowseAppliedFilterChips
-                  activeKind={activeKind}
-                  activeLicense={activeLicense}
-                  activePublisherLabel={activePublisherLabel}
-                  query={parsedUrlQuery.values}
-                  onPatchParams={patchParams}
-                  onClearSearch={clearSearch}
-                  onResetFilters={resetFilters}
-                />
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {selectedFamily ? (
+                    <button
+                      type="button"
+                      aria-label={t(`종류: ${selectedFamily.label} 필터 제거`, `Remove family filter: ${selectedFamily.labelEn}`)}
+                      onClick={() => patchParams({ family: null })}
+                      className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised px-2.5 text-xs text-fg-2 hover:text-fg [word-break:keep-all]"
+                    >
+                      {t(selectedFamily.label, selectedFamily.labelEn)}
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  <MarketBrowseAppliedFilterChips
+                    activeKind={activeKind}
+                    activeLicense={activeLicense}
+                    activePublisherLabel={activePublisherLabel}
+                    query={parsedUrlQuery.values}
+                    onPatchParams={patchParams}
+                    onClearSearch={clearSearch}
+                    onResetFilters={resetFilters}
+                  />
+                </div>
               ) : null}
             </>
           }
@@ -688,7 +720,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
             <h2 className="sr-only">{t("탐색 결과", "Browse results")}</h2>
             {page.loading ? <p role="status" className="sr-only">{t("마켓 탐색 결과를 불러오는 중이에요.", "Loading market browse results.")}</p> : null}
             <ul
-              key={`${activeKind ?? "all"}-${activeLicense ?? "all"}-${query.tag ?? ""}-${displaySort}-${layout}`}
+              key={`${selectedFamily?.id ?? "none"}-${activeKind ?? "all"}-${activeLicense ?? "all"}-${query.tag ?? ""}-${displaySort}-${layout}`}
               aria-busy={page.loading || undefined}
               data-ink-stagger={layout === "grid" ? "panel" : ""}
               className={`market-browse-results market-browse-results--${layout} ink-cascade`}
@@ -709,15 +741,9 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                 filterCount={activeFilterCount}
                 recoveryActions={recoveryActions}
                 onApplyRecovery={(patch) => patchParams({ ...patch })}
-                onEditKeyword={() => {
-                  searchInput.current?.focus();
-                  searchInput.current?.select();
-                }}
+                onEditKeyword={() => { searchInput.current?.focus(); searchInput.current?.select(); }}
                 onClearKeyword={() => { clearSearch(); searchInput.current?.focus(); }}
-                onShowFilters={() => {
-                  setFiltersOpen(true);
-                  filterTrigger.current?.focus();
-                }}
+                onShowFilters={() => { setFiltersOpen(true); filterTrigger.current?.focus(); }}
               />
             ) : null}
 

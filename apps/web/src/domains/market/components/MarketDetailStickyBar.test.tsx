@@ -116,4 +116,26 @@ describe("MarketDetailStickyBar 게스트 사전 고지", () => {
     const acquireButton = screen.getByRole("button", { name: /내 소재에 추가/ });
     expect(acquireButton.getAttribute("aria-describedby")).toBeNull();
   });
+
+  it("유료 미보유 소재에서는 스튜디오 직행 링크 대신 구매하고 열기 버튼으로 획득 흐름을 연다", async () => {
+    const onOpenAcquisition = vi.fn();
+    const paidRecord = { ...record, catalog: { priceKrw: 4900 } } as CreatorMarketplaceResourceRecord;
+    Object.defineProperty(window, "scrollY", { value: 300, configurable: true });
+    render(
+      <MemoryRouter>
+        <SessionContext.Provider value={SIGNED_IN}>
+          <MarketDetailStickyBar
+            record={paidRecord}
+            studioHandoff={studioHandoff}
+            onOpenAcquisition={onOpenAcquisition}
+          />
+        </SessionContext.Provider>
+      </MemoryRouter>,
+    );
+    fireEvent.scroll(window);
+    const buyButton = await screen.findByRole("button", { name: "구매하고 열기" });
+    expect(screen.queryByRole("link", { name: studioHandoff.actionLabel })).toBeNull();
+    fireEvent.click(buyButton);
+    expect(onOpenAcquisition).toHaveBeenCalledTimes(1);
+  });
 });

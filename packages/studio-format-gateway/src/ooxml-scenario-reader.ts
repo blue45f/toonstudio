@@ -110,8 +110,15 @@ function readStartTag(raw: string): {
   return { name, attributes, selfClosing };
 }
 
-/** 네임스페이스를 해석하며 입력을 한 번만 순회한다. 외부 엔티티·DTD는 허용하지 않는다. */
+/** 내용이 있는 문단만 돌려준다. */
 export function extractParagraphsFromOoxmlDocumentXml(
+  xml: string
+): readonly string[] {
+  return extractLinesFromOoxmlDocumentXml(xml).filter(Boolean);
+}
+
+/** 빈 문단까지 한 줄씩 돌려준다. 네임스페이스를 해석하며 입력을 한 번만 순회한다. 외부 엔티티·DTD는 허용하지 않는다. */
+export function extractLinesFromOoxmlDocumentXml(
   xml: string
 ): readonly string[] {
   if (
@@ -140,7 +147,7 @@ export function extractParagraphsFromOoxmlDocumentXml(
           ?.join("")
           .replace(/[ \t]+/gu, " ")
           .trim() ?? "";
-      if (paragraph) paragraphs.push(paragraph);
+      paragraphs.push(paragraph);
       if (paragraphs.length > SCENARIO_DOCUMENT_LIMITS.paragraphs)
         invalid("문단 수 제한을 넘었어요.");
       pieces = null;

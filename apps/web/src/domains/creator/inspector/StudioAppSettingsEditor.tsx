@@ -254,7 +254,8 @@ export function StudioAppSettingsPanel({
             ))}
           </nav>
 
-          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          {/* 탭마다 새로 만든다. 그대로 두면 앞 탭에서 내려 둔 자리부터 보인다. */}
+          <div key={tab} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
             {tab === "general" ? (
               <>
                 <SectionLabel>{t("studio.settings.section.layout")}</SectionLabel>
@@ -656,6 +657,17 @@ export function StudioAppSettingsPanel({
                     }
                   >
                     {settings.other.reduceMotion ? t("studio.settings.state.on") : t("studio.settings.state.off")}
+                  </StudioToggleChip>
+                </Row>
+                <Row
+                  label={bt("도구 키를 누르는 동안만 쓰기", "Use a tool while its key is held")}
+                  hint={bt("도구 단축키를 누른 채 그리다가 떼면 쓰던 도구로 돌아와요. 짧게 누르면 그 도구로 바뀌어요.", "Hold a tool shortcut while you draw and let go to return to the tool you were using. A quick press still switches tools.")}
+                >
+                  <StudioToggleChip
+                    active={settings.other.holdToolKeys}
+                    onClick={() => patch({ other: { ...settings.other, holdToolKeys: !settings.other.holdToolKeys } })}
+                  >
+                    {settings.other.holdToolKeys ? t("studio.settings.state.on") : t("studio.settings.state.off")}
                   </StudioToggleChip>
                 </Row>
                 <div className="rounded-xl border border-bad/30 bg-bad/5 p-3">

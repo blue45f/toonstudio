@@ -12,7 +12,13 @@ import type { CreatorMarketplaceResourceManifest, CreatorMarketplaceResourceReco
 import { createCreatorMarketplacePortableDelivery } from "@/platform/creator-marketplace-client";
 
 const wishlist = vi.hoisted(() => ({ toggle: vi.fn(), error: "" }));
+const library = vi.hoisted(() => ({ acquired: false }));
 const commerce = vi.hoisted((): { isPaidMode: boolean; defaultPriceKrw: number | null; loading?: boolean } => ({ isPaidMode: false, defaultPriceKrw: null }));
+vi.mock("../hooks/use-market-library", () => ({
+  useMarketLibrary: () => ({
+    isAcquired: () => library.acquired,
+  }),
+}));
 vi.mock("../hooks/use-market-wishlist", () => ({
   useMarketWishlist: () => ({
     isWishlisted: () => false,
@@ -29,7 +35,7 @@ vi.mock("../hooks/use-commerce-config", () => ({
 }));
 
 afterEach(() => {
-  cleanup(); wishlist.toggle.mockClear(); wishlist.error = "";
+  cleanup(); wishlist.toggle.mockClear(); wishlist.error = ""; library.acquired = false;
   commerce.isPaidMode = false; commerce.defaultPriceKrw = null; commerce.loading = false;
 });
 
@@ -278,5 +284,17 @@ describe("MarketResourceCard", () => {
 
     rerender(<MemoryRouter><MarketResourceCard record={{ ...record, catalog: {} }} presentation={presentation} /></MemoryRouter>);
     expect(container.querySelector("[data-market-helpful-count]")).toBeNull();
+  });
+
+  it.each(["card", "row"] as const)("%s에서 이미 보유한 소재에는 보관됨 배지를 표시한다", async (presentation) => {
+    const record = await resourceRecord();
+    library.acquired = false;
+    const { container, rerender } = render(<MemoryRouter><MarketResourceCard record={record} presentation={presentation} /></MemoryRouter>);
+    expect(container.querySelector('[data-market-acquired-badge="true"]')).toBeNull();
+
+    library.acquired = true;
+    rerender(<MemoryRouter><MarketResourceCard record={record} presentation={presentation} /></MemoryRouter>);
+    const badge = container.querySelector('[data-market-acquired-badge="true"]');
+    expect(badge?.textContent).toBe("보관됨");
   });
 });

@@ -1,14 +1,14 @@
 //! 네이티브 도메인 라우트 디스패치 및 Strangler Fig 혼합 모드 분기 모듈.
 
 use super::{
-    admin_boards, admin_production_changes, admin_workspace, auth, auth_extended, business_inquiry,
-    catalog, catalog_cover, collab_hiring, community_participation, corporate_b2b,
-    creator_analytics, creator_ecosystem, creator_intelligence, creator_resources, creator_studio,
-    creator_support, customer_support, education, feedback, fortune, health, incidents,
-    integration_platform, ip_governance, learning, legal, me, membership_operations,
-    membership_wallet, messaging, oauth_unlink_webhooks,
-    operation_policy, personal_cloud, promotion, research, settlement, shared_rate_limit,
-    space_access, space_booking, space_decoration, strangler_proxy, studio_ai, studio_music,
+    admin_boards, admin_console, admin_production_changes, admin_workspace, auth, auth_extended,
+    business_inquiry, catalog, catalog_cover, collab_hiring, community, community_participation,
+    corporate_b2b, creator_analytics, creator_ecosystem, creator_intelligence, creator_marketplace,
+    creator_resources, creator_studio, creator_support, customer_support, education, feedback,
+    fortune, health, incidents, integration_platform, ip_governance, learning, legal, me,
+    membership_operations, membership_wallet, messaging, oauth_unlink_webhooks, operation_policy,
+    personal_cloud, promotion, research, settlement, shared_rate_limit, space_access,
+    space_booking, space_decoration, strangler_proxy, studio_ai, studio_ecosystem, studio_music,
     studio_projects, studio_realtime_ticket, studio_strokes_tsh1, studio_team_trash,
     studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
 };
@@ -49,6 +49,27 @@ fn resolve_live_auth_ctx<'a>(
     cleared.auth_user = None;
     *owned = Some(cleared);
     owned.as_ref().unwrap_or(ctx)
+}
+
+pub(crate) fn has_sensitive_auth_headers(req: &HttpRequest) -> bool {
+    req.headers.iter().any(|(k, _)| {
+        let lower = k.to_ascii_lowercase();
+        matches!(
+            lower.as_str(),
+            "authorization"
+                | "proxy-authorization"
+                | "cookie"
+                | "proxy-cookie"
+                | "x-user-id"
+                | "x-api-key"
+                | "x-id-token"
+                | "cf-access-jwt-assertion"
+        ) || lower.starts_with("x-user-")
+            || lower.starts_with("x-admin-")
+            || lower.starts_with("x-csrf-")
+            || lower.starts_with("x-session-")
+            || lower.starts_with("x-auth-")
+    })
 }
 
 pub(super) fn matches_domain(path: &str, root: &str) -> bool {
@@ -96,13 +117,14 @@ fn will_definitely_handle_natively_in_mixed_mode(
     }
     if !rust_db_auth
         && matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        && !has_sensitive_auth_headers(req)
         && matches!(
             path.trim_end_matches('/'),
             "/api/membership/decorations/catalog"
                 | "/api/membership/growth-milestones"
                 | "/api/membership/catalog"
+                | "/api/studio-ecosystem/rbac/roles"
         )
-        && !membership_wallet::has_auth_headers(req)
     {
         return true;
     }
@@ -135,7 +157,11 @@ fn will_definitely_handle_natively_in_mixed_mode(
             || education::matches_path(path)
             || membership_wallet::matches_path(path)
             || integration_platform::matches_path(path)
-            || creator_intelligence::matches_path(path);
+            || creator_intelligence::matches_path(path)
+            || studio_ecosystem::matches_path(path)
+            || community::matches_path(path)
+            || creator_marketplace::matches_path(path)
+            || admin_console::matches_path(path);
     }
     false
 }
@@ -245,8 +271,11 @@ fn route_native_request(
             return Ok(Some(res));
         }
     }
-    if !rust_db_auth {
+    if !rust_db_auth && !has_sensitive_auth_headers(req) {
         if let Some(res) = membership_wallet::handle_public_stateless_catalog(req, ctx) {
+            return Ok(Some(res));
+        }
+        if let Some(res) = studio_ecosystem::handle_public_stateless_catalog(req) {
             return Ok(Some(res));
         }
     }
@@ -448,6 +477,28 @@ fn route_native_request(
                 return Ok(Some(res));
             }
         }
+        if studio_ecosystem::matches_path(path) {
+            if let Some(res) = studio_ecosystem::handle(
+                state,
+                &state.studio_ecosystem,
+                &state.studio_ecosystem_runtime,
+                req,
+                ctx,
+            )? {
+                return Ok(Some(res));
+            }
+        }
+        if creator_marketplace::matches_path(path) {
+            if let Some(res) = creator_marketplace::handle(
+                state,
+                &state.creator_marketplace,
+                &state.creator_marketplace_attachments,
+                req,
+                ctx,
+            )? {
+                return Ok(Some(res));
+            }
+        }
         if let Some(res) = studio_projects::handle(req, ctx, db)? {
             return Ok(Some(res));
         }
@@ -472,6 +523,18 @@ fn route_native_request(
         }
         if let Some(res) = community_participation::handle(req, ctx, db)? {
             return Ok(Some(res));
+        }
+        if community::matches_path(path) {
+            if let Some(res) = community::handle(
+                state,
+                &state.community,
+                &state.community_attachments,
+                req,
+                ctx,
+                peer,
+            )? {
+                return Ok(Some(res));
+            }
         }
         if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
             return Ok(Some(res));
@@ -512,6 +575,11 @@ fn route_native_request(
         }
         if let Some(res) = business_inquiry::handle(req, ctx, db)? {
             return Ok(Some(res));
+        }
+        if admin_console::matches_path(path) {
+            if let Some(res) = admin_console::handle(state, &state.admin_console, req, ctx)? {
+                return Ok(Some(res));
+            }
         }
     }
 

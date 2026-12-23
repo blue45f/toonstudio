@@ -173,7 +173,7 @@ export const LICENSE_OPTIONS: readonly {
   labelKey: string;
   labelFallback: string;
 }[] = [
-  { value: "toonspectrum-standard", labelKey: "studio.community.license.toonstudioStandard", labelFallback: "표준 · 파일 재배포 금지" },
+  { value: "toonstudio-standard", labelKey: "studio.community.license.toonstudioStandard", labelFallback: "표준 · 파일 재배포 금지" },
   { value: "cc0-1.0", labelKey: "studio.community.license.cc0", labelFallback: "CC0 · 제한 없이 허용" },
   { value: "cc-by-4.0", labelKey: "studio.community.license.ccBy4", labelFallback: "CC BY · 출처 표시" },
   { value: "cc-by-nc-4.0", labelKey: "studio.community.license.ccByNc4", labelFallback: "CC BY-NC · 비상업" },

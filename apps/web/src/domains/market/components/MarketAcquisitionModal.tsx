@@ -15,6 +15,8 @@ import type { MarketplaceCommerceQuote } from "@toonstudio/contracts/commerce";
 
 import { getMarketplaceCommerceQuote } from "../commerce-api";
 import { MarketPointPurchaseOption } from "./MarketPointPurchaseOption";
+import { useMarketCardPrice } from "./use-market-card-price";
+import { useMarketCart } from "../hooks/use-market-cart";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import {
   resolveCurrentMarketAcquisitionRecord,
@@ -57,6 +59,20 @@ function isAbortError(error: unknown): boolean {
   );
 }
 
+function isLikelyNetworkError(message: string): boolean {
+  return /failed to fetch|networkerror|load failed|network request failed|fetch failed|http 5\d\d|econn/iu.test(message);
+}
+
+function formatAcquisitionFailureMessage(caught: unknown, isFreeAccess: boolean): string {
+  const raw = caught instanceof Error ? caught.message.trim() : "";
+  if (!raw || isLikelyNetworkError(raw)) {
+    return isFreeAccess
+      ? "지금은 서버에 연결할 수 없어 계정에 보관하지 못했어요. 네트워크를 확인한 뒤 다시 시도하거나 아래 버튼으로 Studio에서 먼저 열어 보세요."
+      : "지금은 서버에 연결할 수 없어 계정에 보관하지 못했어요. 네트워크를 확인한 뒤 다시 시도해 주세요.";
+  }
+  return raw;
+}
+
 export function MarketAcquisitionModal(props: MarketAcquisitionModalProps) {
   const session = useSession();
   const ownerId = session.ready && session.status === "authenticated"
@@ -89,6 +105,7 @@ function MarketAcquisitionSessionModal({
   const t = useT();
   const navigate = useNavigate();
   const { acquireResource, acquireResourceWithOutcome, verifyResourceAcquisition } = useMarketLibrary();
+  const { removeFromCart } = useMarketCart();
   const pointEvents = useCurrentOwnerAssetPointEvents();
   const dialogRef = useRef<HTMLDivElement>(null);
   const acquisitionAbortRef = useRef<AbortController | null>(null);
@@ -100,6 +117,7 @@ function MarketAcquisitionSessionModal({
   const [quote, setQuote] = useState<MarketplaceCommerceQuote | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [quoteRetryNonce, setQuoteRetryNonce] = useState(0);
   const [acquisition, setAcquisition] =
     useState<ResolvedMarketAcquisitionRecord | null>(null);
   const sessionCurrent = useCallback(() =>
@@ -139,9 +157,14 @@ function MarketAcquisitionSessionModal({
         if (!controller.signal.aborted && active()) setQuoteLoading(false);
       });
     return () => controller.abort();
-  }, [acquisition?.record.id, active, record.id, t]);
+  }, [acquisition?.record.id, active, quoteRetryNonce, record.id, t]);
 
   const activeRecord = acquisition?.record ?? record;
+  const cardPrice = useMarketCardPrice(activeRecord);
+  const canOpenWithoutSaving =
+    activeRecord.access === "free"
+    && cardPrice.kind !== "paid"
+    && cardPrice.kind !== "paid-unknown";
   const pointSpendRecorded = ownedResourceIds(pointEvents).has(activeRecord.id);
   const activeHandoff = marketStudioHandoff(activeRecord);
   const kind = marketKindMeta(activeRecord.kind);
@@ -216,6 +239,8 @@ function MarketAcquisitionSessionModal({
 
       setAcquisition(retainedResolution);
       setVersionNotice(null);
+      removeFromCart(record.id);
+      if (resolved.record.id !== record.id) removeFromCart(resolved.record.id);
       onAcquiredSuccess?.();
       continueToStudio(resolved.record, controller);
     } catch (caught) {
@@ -223,9 +248,11 @@ function MarketAcquisitionSessionModal({
         !active(controller)
         || isAbortError(caught)
       ) return;
-      setError(caught instanceof Error && caught.message.trim()
-        ? caught.message
-        : marketStatusText("market.status.acquisition.addFailed", "내 소재에 추가하지 못했어요. 현재 소재는 계정에 보관되지 않았어요."));
+      setError(
+        caught instanceof Error && caught.message.trim()
+          ? formatAcquisitionFailureMessage(caught, canOpenWithoutSaving && !quote?.checkoutRequired)
+          : marketStatusText("market.status.acquisition.addFailed", "내 소재에 추가하지 못했어요. 현재 소재는 계정에 보관되지 않았어요."),
+      );
     } finally {
       if (active(controller)) {
         acquisitionAbortRef.current = null;
@@ -333,6 +360,8 @@ function MarketAcquisitionSessionModal({
       if (!outcome.current) return;
       setAcquisition(retainedResolution);
       setVersionNotice(null);
+      removeFromCart(record.id);
+      if (resolved.record.id !== record.id) removeFromCart(resolved.record.id);
       onAcquiredSuccess?.();
       continueToStudio(resolved.record, controller);
     } catch (caught) {
@@ -371,6 +400,8 @@ function MarketAcquisitionSessionModal({
       const outcome = await verifyResourceAcquisition(activeRecord);
       if (!active(controller)) return;
       if (outcome.state === "confirmed" && outcome.current) {
+        removeFromCart(record.id);
+        if (activeRecord.id !== record.id) removeFromCart(activeRecord.id);
         onAcquiredSuccess?.();
         continueToStudio(activeRecord, controller);
       } else {
@@ -416,7 +447,7 @@ function MarketAcquisitionSessionModal({
       aria-labelledby="market-acquire-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/65 p-4"
     >
-      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card shadow-2xl animate-hud-in duration-200">
+      <div className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-line bg-card shadow-2xl animate-hud-in duration-200 motion-reduce:animate-none [word-break:keep-all]">
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <h2 id="market-acquire-title" className="flex items-center gap-2 text-base font-bold text-fg">
             <Compass className="size-4 text-accent" aria-hidden="true" />
@@ -426,7 +457,7 @@ function MarketAcquisitionSessionModal({
             type="button"
             onClick={closeModal}
             aria-label="닫기"
-            className="rounded-lg p-2 text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -500,9 +531,29 @@ function MarketAcquisitionSessionModal({
           ) : null}
 
           {quoteError && !quoteLoading ? (
-            <div role="alert" className="flex items-start gap-2 rounded-xl border border-bad/40 bg-bad/10 p-3 text-xs leading-relaxed text-fg">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" />
-              <span>{quoteError}</span>
+            <div role="alert" className="flex flex-col gap-2 rounded-xl border border-bad/40 bg-bad/10 p-3 text-xs leading-relaxed text-fg">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" />
+                <span>{quoteError}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pl-6">
+                <button
+                  type="button"
+                  onClick={() => setQuoteRetryNonce((count) => count + 1)}
+                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 text-xs" })}
+                >
+                  다시 확인
+                </button>
+                {canOpenWithoutSaving ? (
+                  <a
+                    href={activeHandoff.href}
+                    onClick={closeModal}
+                    className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 text-xs underline" })}
+                  >
+                    보관 없이 Studio에서 열어 보기
+                  </a>
+                ) : null}
+              </div>
             </div>
           ) : null}
 
@@ -526,9 +577,22 @@ function MarketAcquisitionSessionModal({
           </label>
 
           {error ? (
-            <div role="alert" className="flex items-start gap-2 rounded-xl border border-bad/40 bg-bad/10 p-3 text-xs leading-relaxed text-fg">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" />
-              <span>{error}</span>
+            <div role="alert" className="flex flex-col gap-2 rounded-xl border border-bad/40 bg-bad/10 p-3 text-xs leading-relaxed text-fg">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+              {canOpenWithoutSaving && !quote?.checkoutRequired ? (
+                <div className="pl-6">
+                  <a
+                    href={activeHandoff.href}
+                    onClick={closeModal}
+                    className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 text-xs underline" })}
+                  >
+                    보관 없이 Studio에서 열어 보기
+                  </a>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -536,7 +600,7 @@ function MarketAcquisitionSessionModal({
             <button
               type="button"
               onClick={closeModal}
-              className={buttonClass({ variant: "ghost", size: "sm" })}
+              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}
             >
               취소
             </button>
@@ -555,7 +619,7 @@ function MarketAcquisitionSessionModal({
               className={buttonClass({
                 variant: "solid",
                 size: "md",
-                className: "min-w-36 gap-2 disabled:opacity-40",
+                className: "min-h-11 min-w-36 gap-2 disabled:opacity-40",
               })}
             >
               <Download className="size-4" aria-hidden="true" />

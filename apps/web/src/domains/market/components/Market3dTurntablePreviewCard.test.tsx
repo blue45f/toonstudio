@@ -113,11 +113,13 @@ describe("Market3dTurntablePreviewCard (T-046)", () => {
     await waitFor(() => expect(stage.setView).toHaveBeenCalledWith(expect.objectContaining({ yaw: 95 })));
   });
 
-  it("3D를 그릴 수 없으면 소재 그림을 보이고 쓸 수 없는 조절은 감춘다", async () => {
+  it("3D를 그릴 수 없으면 소재 그림과 재시도 버튼을 보이고 쓸 수 없는 조절은 감춘다", async () => {
     createStage.mockRejectedValueOnce(new Error("WebGL 없음"));
     const { container } = renderStage();
     await waitFor(() => expect(screen.getByTestId("market-3d-turntable-card").getAttribute("data-stage")).toBe("failed"));
     expect(container.querySelector('img[src="/chair.png"]')).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "각도·빛·선 조절" })).toBeNull();
+    fireEvent.click(screen.getByTestId("market-3d-retry-btn"));
+    await waitFor(() => expect(screen.getByTestId("market-3d-turntable-card").getAttribute("data-stage")).toBe("ready"));
   });
 });

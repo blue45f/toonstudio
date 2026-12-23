@@ -41,6 +41,7 @@ impl RustDbStorage {
         let mut handle = DbHandle::InMemory(ToonDb::open_in_memory()?);
         let cache = InMemoryStorage::new();
         init_and_hydrate(&mut handle, &cache)?;
+        Self::hydrate_session_floor_from_db(&mut handle, &cache)?;
         Ok(Self {
             db: Arc::new(Mutex::new(handle)),
             cache,
@@ -59,6 +60,7 @@ impl RustDbStorage {
         let mut handle = DbHandle::File(ToonDb::open_with_config(path, cfg)?);
         let cache = InMemoryStorage::new();
         init_and_hydrate(&mut handle, &cache)?;
+        Self::hydrate_session_floor_from_db(&mut handle, &cache)?;
         Ok(Self {
             db: Arc::new(Mutex::new(handle)),
             cache,
@@ -70,7 +72,15 @@ impl RustDbStorage {
     }
 
     pub fn open_from_env() -> Result<Self, ToonDbError> {
-        Self::open_from_env_impl()
+        let storage = Self::open_from_env_impl()?;
+        {
+            let mut db = storage.db.lock().map_err(|_| {
+                storage.poisoned.store(true, Ordering::SeqCst);
+                ToonDbError::Io("db lock poisoned".into())
+            })?;
+            Self::hydrate_session_floor_from_db(&mut db, &storage.cache)?;
+        }
+        Ok(storage)
     }
 
     pub fn flush_r2_durability(&self) -> Result<Option<r2_durability::R2FlushStats>, String> {
@@ -150,6 +160,20 @@ impl CoreStorage for RustDbStorage {
     }
     fn revoke_user_sessions(&self, user_id: &str) -> Result<u64, StorageError> {
         self.db_revoke_user_sessions(user_id)
+    }
+    fn revoke_all_user_sessions(&self, min_session_version: u64) -> Result<usize, StorageError> {
+        self.db_revoke_all_user_sessions(min_session_version)
+    }
+    fn admin_set_user_role(&self, user_id: &str, role: &str) -> Result<bool, StorageError> {
+        self.db_admin_set_user_role(user_id, role)
+    }
+    fn admin_set_user_status(
+        &self,
+        user_id: &str,
+        status: &str,
+        now_iso: &str,
+    ) -> Result<bool, StorageError> {
+        self.db_admin_set_user_status(user_id, status, now_iso)
     }
     fn unlink_provider(&self, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError> {
         self.db_unlink_provider(user_id, provider)

@@ -11,7 +11,7 @@ import {
   Compass,
   Trash2,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -23,7 +23,7 @@ import {
   type BundleItemCategory,
   type BundleItemEntry,
 } from "../models/market-asset-bundle-planner";
-import { formatMarketByteSize, marketLicenseMeta } from "../models/market-kind";
+import { formatMarketByteSize, marketKindMeta, marketLicenseMeta } from "../models/market-kind";
 
 import type { MarketWishlistCollection } from "../hooks/use-market-collections";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
@@ -130,6 +130,9 @@ export function MarketWishlistMoodboardPanel({
   const [editDesc, setEditDesc] = useState("");
 
   const [copiedAction, setCopiedAction] = useState<"credits" | "markdown" | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
 
   const activeCollection = useMemo(
     () => collections.find((item) => item.id === activeCollectionId) ?? null,
@@ -179,15 +182,31 @@ export function MarketWishlistMoodboardPanel({
   }, [resolvedRecords]);
 
   const copyText = async (text: string, kind: "credits" | "markdown") => {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        // Clipboard permission restricted
-      }
+    window.clearTimeout(copyTimerRef.current);
+    setCopyError(null);
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      setCopiedAction(null);
+      setCopyError(
+        t(
+          "클립보드 복사를 지원하지 않는 환경이에요. 직접 선택해서 복사해 주세요.",
+          "Clipboard copy is unavailable here. Please copy the text manually.",
+        ),
+      );
+      return;
     }
-    setCopiedAction(kind);
-    window.setTimeout(() => setCopiedAction(null), 2000);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedAction(kind);
+      copyTimerRef.current = window.setTimeout(() => setCopiedAction(null), 2000);
+    } catch {
+      setCopiedAction(null);
+      setCopyError(
+        t(
+          "클립보드 권한이 제한되어 복사하지 못했어요. 브라우저 권한을 확인해 주세요.",
+          "Could not copy due to clipboard permissions. Check your browser settings.",
+        ),
+      );
+    }
   };
 
   const handleCopyEpisodeCredits = () => {
@@ -205,8 +224,9 @@ export function MarketWishlistMoodboardPanel({
     const title = activeCollection?.name ?? "찜한 소재 제작 무드보드";
     const lines = resolvedRecords.map((record) => {
       const license = marketLicenseMeta(record.license);
+      const kindLabel = marketKindMeta(record.kind).label;
       const memo = memos[record.id];
-      return `- [ ] **${record.name}** (${record.kind}, v${record.resourceVersion}, ${license.label}, ${record.containsAi ? "AI 포함" : "No-AI"})${memo ? ` — 메모: ${memo}` : ""}`;
+      return `- [ ] **${record.name}** (${kindLabel}, v${record.resourceVersion}, ${license.label}, ${record.containsAi ? "AI 포함" : "No-AI"})${memo ? ` — 메모: ${memo}` : ""}`;
     });
     const md = `# ${title}\n\n- 장면 공정 준비도: ${bundlePlan.sceneReadinessScore}%\n- 상업 연재 허용: ${rightsAudit.commercialOk}/${rightsAudit.total}\n\n${lines.join("\n")}`;
     void copyText(md, "markdown");
@@ -238,7 +258,7 @@ export function MarketWishlistMoodboardPanel({
             aria-pressed={activeCollectionId === null}
             onClick={() => onSelectCollection(null)}
             className={cn(
-              "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors motion-reduce:transition-none",
               activeCollectionId === null
                 ? "border-accent bg-accent text-on-accent"
                 : "border-line bg-panel text-fg-2 hover:text-fg",
@@ -259,7 +279,7 @@ export function MarketWishlistMoodboardPanel({
                 aria-pressed={selected}
                 onClick={() => onSelectCollection(collection.id)}
                 className={cn(
-                  "inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors",
+                  "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition-colors motion-reduce:transition-none",
                   selected
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-panel text-fg-2 hover:text-fg",
@@ -281,7 +301,7 @@ export function MarketWishlistMoodboardPanel({
           className={buttonClass({
             variant: "outline",
             size: "sm",
-            className: "min-h-9 pointer-coarse:min-h-11 gap-1.5",
+            className: "min-h-11 gap-1.5",
           })}
         >
           <FolderPlus className="size-3.5 text-accent" aria-hidden="true" />
@@ -309,7 +329,7 @@ export function MarketWishlistMoodboardPanel({
             required
             aria-label={t("새 무드보드 이름", "New moodboard name")}
             placeholder={t("예: 신작 로판 1화 황궁 연회장", "e.g. Ep.1 Palace Ballroom")}
-            className="h-9 pointer-coarse:h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg focus:border-accent focus:outline-none"
+            className="min-h-11 rounded-lg border border-line bg-card px-3 text-base text-fg focus:border-accent focus:outline-none sm:text-sm"
           />
           <input
             type="text"
@@ -318,19 +338,19 @@ export function MarketWishlistMoodboardPanel({
             maxLength={140}
             aria-label={t("무드보드 메모", "Moodboard note")}
             placeholder={t("연출 톤·시간대·담당 어시스턴트 메모 (선택)", "Scene mood, lighting, or assistant note (optional)")}
-            className="h-9 pointer-coarse:h-11 rounded-lg border border-line bg-card px-3 text-xs text-fg focus:border-accent focus:outline-none"
+            className="min-h-11 rounded-lg border border-line bg-card px-3 text-base text-fg focus:border-accent focus:outline-none sm:text-sm"
           />
           <div className="flex items-center gap-1.5">
             <button
               type="submit"
-              className={buttonClass({ variant: "solid", size: "sm", className: "min-h-9 pointer-coarse:min-h-11" })}
+              className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
             >
               {t("생성", "Create")}
             </button>
             <button
               type="button"
               onClick={() => setCreating(false)}
-              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-9 pointer-coarse:min-h-11" })}
+              className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}
             >
               {t("취소", "Cancel")}
             </button>
@@ -356,7 +376,7 @@ export function MarketWishlistMoodboardPanel({
                 onChange={(event) => setEditName(event.target.value)}
                 maxLength={48}
                 aria-label={t("무드보드 이름 수정", "Edit moodboard name")}
-                className="h-8 pointer-coarse:h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-base text-fg sm:text-sm"
               />
               <input
                 type="text"
@@ -364,11 +384,11 @@ export function MarketWishlistMoodboardPanel({
                 onChange={(event) => setEditDesc(event.target.value)}
                 maxLength={140}
                 aria-label={t("무드보드 설명 수정", "Edit moodboard description")}
-                className="h-8 pointer-coarse:h-11 min-w-48 flex-1 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                className="min-h-11 min-w-48 flex-1 rounded-lg border border-line bg-card px-2.5 text-base text-fg sm:text-sm"
               />
               <button
                 type="submit"
-                className={buttonClass({ variant: "solid", size: "sm", className: "min-h-8 pointer-coarse:min-h-11" })}
+                className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
               >
                 {t("저장", "Save")}
               </button>
@@ -427,7 +447,7 @@ export function MarketWishlistMoodboardPanel({
               className="mt-2 h-2 w-full overflow-hidden rounded-full bg-raised"
             >
               <div
-                className="h-full rounded-full bg-accent transition-[background-color,border-color,color,transform,opacity]"
+                className="h-full rounded-full bg-accent transition-[background-color,border-color,color,transform,opacity] motion-reduce:transition-none"
                 style={{ width: `${bundlePlan.sceneReadinessScore}%` }}
               />
             </div>
@@ -485,7 +505,7 @@ export function MarketWishlistMoodboardPanel({
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className: "min-h-8 pointer-coarse:min-h-11 gap-1 text-xs",
+                  className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
                 })}
               >
                 {copiedAction === "credits" ? (
@@ -504,7 +524,7 @@ export function MarketWishlistMoodboardPanel({
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className: "min-h-8 pointer-coarse:min-h-11 gap-1 text-xs",
+                  className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
                 })}
               >
                 {copiedAction === "markdown" ? (
@@ -523,13 +543,18 @@ export function MarketWishlistMoodboardPanel({
                 className={buttonClass({
                   variant: "solid",
                   size: "sm",
-                  className: "min-h-8 pointer-coarse:min-h-11 gap-1 text-xs",
+                  className: "min-h-11 gap-1 text-xs [word-break:keep-all]",
                 })}
               >
                 <GitCompareArrows className="size-3.5" aria-hidden="true" />
                 {t("비교함으로 일괄 전송", "Send to compare")}
               </button>
             </div>
+            {copyError ? (
+              <p role="alert" className="rounded-lg border border-bad/30 bg-bad/10 px-2.5 py-2 text-xs text-bad [word-break:keep-all]">
+                {copyError}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}

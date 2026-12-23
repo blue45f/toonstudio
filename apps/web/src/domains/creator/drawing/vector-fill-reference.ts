@@ -12,14 +12,14 @@
  * plus the Advanced Fill canvas pixel cap.
  */
 import { loadStudioSvgExportWorkerClientModule } from "../export/studio-document-export-loaders";
-import { StudioVectorReferenceError } from "./vector-fill-reference-error";
-import type { StudioVectorFillDetailCode } from "./vector-fill-reference-error";
+import { StudioVectorReferenceError, type StudioVectorFillDetailCode } from "./vector-fill-reference-error";
 import {
   currentStudioAdvancedFillBrowserMaxPixels,
   formatStudioAdvancedFillRasterSizeError,
   STUDIO_ADVANCED_FILL_BROWSER_MAX_PIXELS,
   validateStudioAdvancedFillRasterDimensions,
 } from "../fill/advanced-fill-raster-safety";
+import { STUDIO_FILL_LAYER_ID_PREFIX } from "../fill/studio-fill-layer";
 import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
   createStudioOffscreenRasterSession,
@@ -1115,7 +1115,7 @@ export function planStudioAdvancedFillVectorTarget(
   return {
     ok: true,
     target: {
-      id: `advanced-fill-vector-${stableIdHash(prepared.pageId)}-${sourceFingerprint.slice(-16)}`,
+      id: `${STUDIO_FILL_LAYER_ID_PREFIX}${stableIdHash(prepared.pageId)}-${sourceFingerprint.slice(-16)}`,
       pageId: prepared.pageId,
       width: prepared.width,
       height: prepared.height,

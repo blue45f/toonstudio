@@ -1,7 +1,7 @@
 /**
  * 멀티모달 원고/참조 이미지 첨부 및 브라우저 기본 음성 입력·낭독 컴포저 바.
  *
- * - `.txt` / `.md` / PDF(스캔 쪽은 기기 인식·검토 후 적용): 기존 원고 백업·교체가 성공한 뒤 적용 결과를 알린다.
+ * - `.txt` / `.md` / `.docx` / PDF(스캔 쪽은 기기 인식·검토 후 적용): 기존 원고 백업·교체가 성공한 뒤 적용 결과를 알린다.
  * - `.png` / `.jpg` / `.webp` 파일: DataURL을 읽고 오프스크린 캔버스(또는 결정론 폴백)로
  *   대표 OKLCH 스와치를 추출해 인물·배경·소품 일관성 소재로 즉시 등록한다.
  * - 브라우저 내장 SpeechRecognition(ko-KR / en-US) 받아쓰기 + speechSynthesis 대사 읽어주기(₩0).
@@ -18,6 +18,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useGeneratedVideoWorkAuthority } from "../../generative/use-generated-video-work-authority";
 import type { GeneratedVideoProjectScope } from "../../generative/generated-video-project";
+import { isWordDocument, WRITTEN_TEXT_ACCEPT } from "../../text-import/read-written-text";
 import { manuscriptImportErrorText, readStoryManuscript } from "./story-manuscript-import";
 import { StoryPdfScanPanel } from "./StoryPdfScanPanel";
 import { useStoryPdfScans } from "./use-story-pdf-scans";
@@ -162,7 +163,7 @@ export function StoryMultimodalComposerBar({
     setFeedbackKo(t("파일을 읽는 중이에요.", "Reading the file."));
     let applying = false;
     try {
-      if (lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".pdf") || file.type.startsWith("text/") || file.type === "application/pdf") {
+      if (lower.endsWith(".txt") || lower.endsWith(".md") || isWordDocument(lower) || lower.endsWith(".pdf") || file.type.startsWith("text/") || file.type === "application/pdf") {
         const text = await readStoryManuscript(file, pending.signal, scans.controls(pending.signal));
         if (!current()) return;
         applying = true;
@@ -194,7 +195,7 @@ export function StoryMultimodalComposerBar({
           : t("참조 이미지를 적용하지 않았어요. 현재 원고를 확인해 주세요.", "The reference image was not applied. Check the current document."));
         return;
       }
-      setFeedbackKo(t("원고(.txt, .md, .pdf) 또는 참조 이미지(.png, .jpg, .webp)를 선택해 주세요.", "Choose a manuscript (.txt, .md, .pdf) or reference image (.png, .jpg, .webp)."));
+      setFeedbackKo(t("원고(.txt, .md, .docx, .pdf) 또는 참조 이미지(.png, .jpg, .webp)를 선택해 주세요.", "Choose a manuscript (.txt, .md, .docx, .pdf) or reference image (.png, .jpg, .webp)."));
     } catch (cause) {
       if (current()) setFeedbackKo(applying
         ? t("파일을 적용하지 못했어요. 현재 원고와 저장 상태를 확인해 주세요.", "The file could not be applied. Check the current document and save status.")
@@ -276,7 +277,7 @@ export function StoryMultimodalComposerBar({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.webp,text/plain,text/markdown,application/pdf,image/png,image/jpeg,image/webp"
+          accept={`${WRITTEN_TEXT_ACCEPT},.pdf,.png,.jpg,.jpeg,.webp,application/pdf,image/png,image/jpeg,image/webp`}
           aria-label="원고 또는 참조 이미지 파일 붙이기"
           data-testid="story-multimodal-file-input"
           onChange={(e) => void handleFileChange(e)}
@@ -303,7 +304,7 @@ export function StoryMultimodalComposerBar({
           className={`${BTN} border-line bg-panel text-fg hover:bg-raised`}
         >
           <Paperclip className="size-3.5 text-accent" aria-hidden="true" />
-          <span>{t("파일 붙이기 (.txt·.md·PDF·이미지)", "Attach file (.txt·.md·PDF·image)")}</span>
+          <span>{t("파일 붙이기 (.txt·.md·.docx·PDF·이미지)", "Attach file (.txt·.md·.docx·PDF·image)")}</span>
         </button>
         {importing ? <button type="button" onClick={cancelImport} className={`${BTN} border-line bg-panel text-fg`}>
           {t("가져오기 취소", "Cancel import")}

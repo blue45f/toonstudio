@@ -118,10 +118,26 @@ describe("market Studio handoff", () => {
     });
 
     expect(marketProjectAssetShelfHref(RESOURCE_ID, "proj-99")).toBe(
-      `/studio/assets?project=proj-99&view=market&resource=${RESOURCE_ID}`,
+      `/studio/assets?project=proj-99&view=library&resource=${RESOURCE_ID}`,
     );
     expect(marketProjectAssetShelfHref(RESOURCE_ID, null)).toBe(
       `/market/library?resource=${RESOURCE_ID}`,
     );
+  });
+
+  it.each([
+    ["/studio/work/work-1/review", "/studio/work/work-1/canvas"],
+    ["/studio/work/work-1/storyworld", "/studio/work/work-1/canvas"],
+    ["/studio/work/work-1/bg3d/", "/studio/work/work-1/canvas"],
+    ["/studio/work/work-1/canvas", "/studio/work/work-1/canvas"],
+    ["/studio/work/work-1/comic", "/studio/work/work-1/comic"],
+  ])("rewrites non-editor work route %s to %s while preserving safe query parameters", (target, expectedPath) => {
+    const resolved = new URL(
+      marketStudioResourceHref(RESOURCE_ID, `${target}?pageId=page-9`),
+      "https://example.test",
+    );
+    expect(resolved.pathname).toBe(expectedPath);
+    expect(resolved.searchParams.get("pageId")).toBe("page-9");
+    expect(resolved.searchParams.get("installMarketResource")).toBe(RESOURCE_ID);
   });
 });

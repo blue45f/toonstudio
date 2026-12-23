@@ -54,6 +54,7 @@ import {
   type NovelSpeakerSource,
 } from "./workspace/novel-convert";
 import type { StudioWriterRoomDocument } from "./studio-writer-room";
+import { readWrittenText, WRITTEN_TEXT_ACCEPT } from "./text-import/read-written-text";
 
 export interface StudioNovelConvertCharacterRef {
   id: string;
@@ -297,8 +298,7 @@ export function StudioNovelConvertPanel({
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
-    file
-      .text()
+    readWrittenText(file)
       .then((text) => {
         setSourceText(text);
         setError(null);
@@ -396,10 +396,10 @@ export function StudioNovelConvertPanel({
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <label className={`${BUTTON_CLASS} cursor-pointer`}>
             <Upload size={14} aria-hidden />
-            .txt 파일 선택
+            파일 선택 (.txt·.md·.docx)
             <input
               type="file"
-              accept=".txt,text/plain"
+              accept={WRITTEN_TEXT_ACCEPT}
               className="sr-only"
               aria-label="소설 텍스트 파일 선택"
               onChange={onFileChange}

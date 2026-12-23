@@ -212,8 +212,8 @@ fn four_migrated_domains_and_lti_have_single_authority_in_inventory() {
         .expect("controller inventory");
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let routes: Vec<Value> = serde_json::from_slice(&out.stdout).expect("inventory json");
-    assert_eq!(MIGRATED_RUST_MODULES.len(), 56);
-    assert_eq!(REMAINING_NEST_MODULES.len(), 6);
+    assert_eq!(MIGRATED_RUST_MODULES.len(), 60);
+    assert_eq!(REMAINING_NEST_MODULES.len(), 2);
 
     for name in ["education", "membership-wallet", "integration-platform", "creator-intelligence"] {
         assert_eq!(MIGRATED_RUST_MODULES.iter().filter(|(m, _)| *m == name).count(), 1);

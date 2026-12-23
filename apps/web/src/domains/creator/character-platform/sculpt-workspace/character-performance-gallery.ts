@@ -2,7 +2,7 @@ import { createContext, useContext, useSyncExternalStore, type CSSProperties } f
 
 import { CHARACTER_HAIR_SHEETS } from "./character-hair-sheets";
 import { useCharacterHairExample } from "./character-hair-thumbnail-source";
-import { CHARACTER_PERFORMANCE_SHEETS, characterPerformanceStem } from "./character-performance-sheets";
+import { CHARACTER_PERFORMANCE_SHEETS, characterPerformanceStem, PERFORMANCE_SHEETS_REVISION } from "./character-performance-sheets";
 
 import type { CharacterHandSide, CharacterSlotEntry } from "./character-sculpt-contract";
 import type { VrmLibraryEntry } from "../../vrm/vrm-library";
@@ -39,7 +39,7 @@ const noSubscription = () => () => undefined;
 
 // 포즈·표정·손이나 한 방향의 헤어를 처음 펼쳤을 때 한 번만 읽고, 카드마다 3D 렌더러를 깨우지 않는다.
 function gallerySheet(stem: string, kind: GalleryKind): Sheet {
-  const url = "/assets/3d/characters/thumbnails/performance/" + stem + "-" + kind + ".webp";
+  const url = "/assets/3d/characters/thumbnails/performance/" + stem + "-" + kind + ".webp?v=" + PERFORMANCE_SHEETS_REVISION;
   const loaded = sheets.get(url);
   if (loaded) return loaded;
   const listeners = new Set<() => void>();

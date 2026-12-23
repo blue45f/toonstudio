@@ -123,20 +123,31 @@ pub fn hypot_f64(a: f64, b: f64) -> f64 {
     hi * sqrt_f64(1.0 + r * r)
 }
 
-/// 3D 유클리드 노름 `hypot(x, y, z)` (`f64`).
+/// 3D 유클리드 노름 `hypot(x, y, z)` (`f64`) — V8 `Math.hypot` Kahan 보정 합산 0-ULP 동등.
 #[inline]
 pub fn hypot3_f64(x: f64, y: f64, z: f64) -> f64 {
     let ax = x.abs();
     let ay = y.abs();
     let az = z.abs();
-    let hi = ax.max(ay).max(az);
-    if hi == 0.0 || !hi.is_finite() {
-        return hi;
+    if ax.is_infinite() || ay.is_infinite() || az.is_infinite() {
+        return f64::INFINITY;
     }
-    let rx = ax / hi;
-    let ry = ay / hi;
-    let rz = az / hi;
-    hi * sqrt_f64(rx * rx + ry * ry + rz * rz)
+    if ax.is_nan() || ay.is_nan() || az.is_nan() {
+        return f64::NAN;
+    }
+    let hi = ax.max(ay).max(az);
+    if hi == 0.0 {
+        return 0.0;
+    }
+    let n0 = ax / hi;
+    let sum0 = n0 * n0;
+    let n1 = ay / hi;
+    let s1 = n1 * n1;
+    let sum1 = sum0 + s1;
+    let comp = (sum1 - sum0) - s1;
+    let n2 = az / hi;
+    let sum2 = sum1 + (n2 * n2 - comp);
+    sqrt_f64(sum2) * hi
 }
 
 /// `#![no_std]` 고정밀 `atan(x)` (범위 축소 + 17차 다항식, 오차 `< 1e-14`).
@@ -725,5 +736,38 @@ impl Vec4f {
         }
         #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
         { [self.0[0], self.0[1], self.0[2]] }
+    }
+}
+
+#[cfg(test)]
+mod hypot3_tests {
+    use super::hypot3_f64;
+
+    #[test]
+    fn hypot3_matches_v8_kahan_bits_and_edge_cases() {
+        assert_eq!(hypot3_f64(0.0, -0.0, 0.0).to_bits(), 0.0_f64.to_bits());
+        assert!(hypot3_f64(f64::INFINITY, f64::NAN, 0.0).is_infinite());
+        assert!(hypot3_f64(f64::NAN, 1.0, 2.0).is_nan());
+        // Naive rx*rx + ry*ry + rz*rz diverges by 1 ULP on these V8 Math.hypot vectors.
+        assert_eq!(
+            hypot3_f64(1.0, 0.707_106_781_186_547_5, 0.707_106_781_186_547_5).to_bits(),
+            core::f64::consts::SQRT_2.to_bits() - 1,
+        );
+        assert_eq!(
+            hypot3_f64(3.516_792_459_068_073, 1.325_309_310_649_827, 2.838_537_743_743_169).to_bits(),
+            4.709_731_467_048_599_f64.to_bits(),
+        );
+        assert_eq!(
+            hypot3_f64(2.838_537_743_743_169, 3.516_792_459_068_073, 1.325_309_310_649_827).to_bits(),
+            4.709_731_467_048_598_f64.to_bits(),
+        );
+        assert_eq!(
+            hypot3_f64(1e200, 1e200, 1e200).to_bits(),
+            1.732_050_807_568_877_3e200_f64.to_bits(),
+        );
+        assert_eq!(
+            hypot3_f64(1e-200, 1e-200, 1e-200).to_bits(),
+            1.732_050_807_568_877_2e-200_f64.to_bits(),
+        );
     }
 }

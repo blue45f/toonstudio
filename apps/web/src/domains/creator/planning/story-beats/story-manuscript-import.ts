@@ -1,4 +1,6 @@
-/** 텍스트 원고와 PDF를 기존 대본 교체 경로에 전달한다. */
+/** 텍스트 원고와 워드, PDF를 기존 대본 교체 경로에 전달한다. */
+import { decodeWrittenText } from "../../text-import/read-written-text";
+
 export const MAX_MANUSCRIPT_BYTES = 20 * 1024 * 1024;
 // story-document-validation의 rawScript 한도와 같다. 초과분을 잘라 저장하지 않는다.
 export const MAX_MANUSCRIPT_CHARACTERS = 200_000;
@@ -69,9 +71,11 @@ export async function readStoryManuscript(file: File, signal: AbortSignal, scans
     return extractStoryPdfText(bytes, signal, scans);
   }
   try {
-    return validateManuscriptText(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    const text = await decodeWrittenText(bytes, file.name);
+    assertManuscriptImportActive(signal);
+    return validateManuscriptText(text);
   } catch (cause) {
-    if (cause instanceof ManuscriptImportError) throw cause;
+    if (cause instanceof ManuscriptImportError || signal.aborted) throw cause;
     throw new ManuscriptImportError("read");
   }
 }
@@ -90,6 +94,6 @@ export function manuscriptImportErrorText(cause: unknown, t: (ko: string, en: st
     case "ocr-limit": return t("한 쪽에 글자가 너무 많거나 이미지가 너무 커요. 쪽을 나누어 다시 시도해 주세요.", "A page is too large or has too many lines. Split the page and try again.");
     case "password": return t("암호가 설정된 PDF예요. 암호를 해제한 사본을 가져와 주세요.", "This PDF is password protected. Import an unlocked copy.");
     case "invalid-pdf": return t("PDF를 읽지 못했어요. 파일이 손상되지 않았는지 확인해 주세요.", "The PDF could not be read. Check that the file is not damaged.");
-    default: return t("원고를 읽지 못했어요. UTF-8 텍스트 또는 텍스트가 포함된 PDF를 선택해 주세요.", "The manuscript could not be read. Choose UTF-8 text or a PDF containing text.");
+    default: return t("원고를 읽지 못했어요. 텍스트, 워드(.docx) 또는 텍스트가 포함된 PDF를 선택해 주세요.", "The manuscript could not be read. Choose a text file, a Word document (.docx), or a PDF containing text.");
   }
 }

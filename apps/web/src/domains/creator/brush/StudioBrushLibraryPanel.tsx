@@ -58,8 +58,8 @@ import {
   BrushLibraryRepositoryError,
   type BrushLibraryPage,
 } from "./studio-brush-library-repository";
+import { useStudioBrushLibraryChangedEvent } from "./studio-brush-library-events";
 import {
-  STUDIO_BRUSH_LIBRARY_CHANGED_EVENT,
   openProductBrushLibraryRepository,
   type ProductBrushLibraryAuthority,
   type ProductBrushLibraryRepository,
@@ -304,18 +304,9 @@ export function StudioBrushLibraryPanel({
     };
   }, [onBrushesChange, pageRequest, repositoryFactory]);
 
-  useEffect(() => {
-    const handleLibraryChange = () => {
-      setRepositoryBusy(true);
-      void productRepository()
-        .then((product) => refreshFromRepository(product))
-        .catch(setRepositoryError)
-        .finally(() => setRepositoryBusy(false));
-    };
-    globalThis.addEventListener?.(STUDIO_BRUSH_LIBRARY_CHANGED_EVENT, handleLibraryChange);
-    return () => {
-      globalThis.removeEventListener?.(STUDIO_BRUSH_LIBRARY_CHANGED_EVENT, handleLibraryChange);
-    };
+  useStudioBrushLibraryChangedEvent(() => {
+    setRepositoryBusy(true);
+    void productRepository().then(refreshFromRepository).catch(setRepositoryError).finally(() => setRepositoryBusy(false));
   });
 
   // 수명주기 거버넌스는 마운트 뒤 한 번 지연 로드한다. 실패는 조용히 삼키지 않고

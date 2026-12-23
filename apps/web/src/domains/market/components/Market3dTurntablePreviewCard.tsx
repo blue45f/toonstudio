@@ -79,17 +79,29 @@ export function Market3dTurntablePreviewCard({ name, source, fallback }: Market3
   const [autoSpin, setAutoSpin] = useState(false);
   const [open, setOpen] = useState(false);
   const [touched, setTouched] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   // 큰 모델 파일은 돌려 보려 할 때 받는다. 도형 세트는 바로 그린다.
   const [status, setStatus] = useState<StageStatus>(source.kind === "glb" ? "poster" : "loading");
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<MarketTurntable | null>(null);
   const viewRef = useRef(view);
   const drag = useRef<{ readonly x: number; readonly y: number; readonly yaw: number; readonly pitch: number } | null>(null);
   const adjustRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const wanted = status !== "poster";
+  const wanted = status !== "poster" && status !== "failed";
 
   const change = (patch: Partial<MarketTurntableView>) => setView((previous) => ({ ...previous, ...patch }));
+  const clampZoom = (zoom: number) => Math.max(75, Math.min(180, Math.round(zoom)));
+  const resetView = () => {
+    setAutoSpin(false);
+    setBackdrop("studio");
+    setView(MARKET_TURNTABLE_START);
+  };
+  const retryLoad = () => {
+    setStatus("loading");
+    setRetryNonce((count) => count + 1);
+  };
 
   useEffect(() => {
     viewRef.current = view;
@@ -121,7 +133,11 @@ export function Market3dTurntablePreviewCard({ name, source, fallback }: Market3
       stageRef.current?.dispose();
       stageRef.current = null;
     };
-  }, [source, wanted]);
+  }, [source, wanted, retryNonce]);
+
+  useEffect(() => {
+    if (reducedMotion && autoSpin) setAutoSpin(false);
+  }, [autoSpin, reducedMotion]);
 
   useEffect(() => {
     if (!autoSpin || reducedMotion) return undefined;
@@ -130,6 +146,23 @@ export function Market3dTurntablePreviewCard({ name, source, fallback }: Market3
     }, 50);
     return () => window.clearInterval(timer);
   }, [autoSpin, reducedMotion]);
+
+  // 페이지 스크롤을 가로채지 않도록 핀치·보조키 조합 또는 뷰포트 포커스 상태에서만 휠 확대를 처리한다.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport || status === "failed") return undefined;
+    const onWheel = (event: WheelEvent) => {
+      const intentional = event.ctrlKey || event.metaKey || document.activeElement === viewport;
+      if (!intentional || !Number.isFinite(event.deltaY) || event.deltaY === 0) return;
+      event.preventDefault();
+      if (status === "poster") setStatus("loading");
+      setTouched(true);
+      const delta = event.deltaY > 0 ? -5 : 5;
+      setView((previous) => ({ ...previous, zoom: clampZoom(previous.zoom + delta) }));
+    };
+    viewport.addEventListener("wheel", onWheel, { passive: false });
+    return () => viewport.removeEventListener("wheel", onWheel);
+  }, [status]);
 
   const wake = () => {
     if (status === "poster") setStatus("loading");
@@ -192,22 +225,40 @@ export function Market3dTurntablePreviewCard({ name, source, fallback }: Market3
         <canvas ref={canvasRef} className="market-turntable__canvas" aria-hidden="true" />
         {status !== "failed" ? (
           <div
+            ref={viewportRef}
             role="slider"
             tabIndex={0}
             aria-valuemin={0}
             aria-valuemax={359}
             aria-valuenow={view.yaw}
-            aria-valuetext={bt(`가로 ${view.yaw}도, 위아래 ${view.pitch}도`, `Yaw ${view.yaw}, pitch ${view.pitch} degrees`)}
-            aria-label={bt(`${name} 돌려 보기. 끌거나 화살표 키로 돌려요`, `Turn ${name}. Drag or use arrow keys`)}
+            aria-valuetext={bt(`가로 ${view.yaw}도, 위아래 ${view.pitch}도, 확대 ${view.zoom}%`, `Yaw ${view.yaw}, pitch ${view.pitch} degrees, zoom ${view.zoom}%`)}
+            aria-label={bt(`${name} 돌려 보기. 끌거나 화살표 키로 돌리고, 두 번 누르거나 R 키로 초기화해요`, `Turn ${name}. Drag or use arrow keys; double-click or press R to reset`)}
             data-testid="market-3d-turntable-viewport"
             className="market-turntable__grab"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerEnd}
             onPointerCancel={onPointerEnd}
+            onDoubleClick={() => { wake(); resetView(); }}
             onKeyDown={onKeyDown}
           />
-        ) : null}
+        ) : (
+          <div
+            role="alert"
+            className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card/95 px-3 py-2 text-xs text-fg shadow-sm [word-break:keep-all]"
+          >
+            <span>{bt("3D 미리보기를 불러오지 못했어요.", "Could not load the 3D preview.")}</span>
+            <button
+              type="button"
+              data-testid="market-3d-retry-btn"
+              onClick={retryLoad}
+              className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border border-line-strong bg-raised px-3 font-semibold text-fg hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <RotateCcw size={14} aria-hidden="true" />
+              {bt("다시 시도", "Retry")}
+            </button>
+          </div>
+        )}
         {status === "loading" ? <span role="status" className="market-turntable__busy"><span className="sr-only">{bt("3D를 불러오는 중", "Loading 3D")}</span></span> : null}
         {status === "poster" || (status === "ready" && !touched) ? (
           <span className="market-turntable__hint" aria-hidden="true"><Rotate3d size={26} /></span>
@@ -267,7 +318,7 @@ export function Market3dTurntablePreviewCard({ name, source, fallback }: Market3
                 {autoSpin ? <Pause size={20} aria-hidden="true" /> : <Play size={20} aria-hidden="true" />}
               </button>
               <button type="button" data-testid="market-3d-reset-btn" aria-label={bt("각도 초기화", "Reset view")}
-                onClick={() => { setAutoSpin(false); setBackdrop("studio"); setView(MARKET_TURNTABLE_START); }}>
+                onClick={resetView}>
                 <RotateCcw size={20} aria-hidden="true" />
               </button>
             </div>

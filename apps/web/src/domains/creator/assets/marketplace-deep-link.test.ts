@@ -160,7 +160,7 @@ describe("Studio marketplace deep link", () => {
     const captureIndex = handler.indexOf("const mutationTicket = captureStudioMutationTicket();");
     const executeIndex = handler.indexOf("await executeStudioMarketplaceDeepLinkOperation(");
     const guardIndex = handler.indexOf("const isInsertCurrent = () => isCurrentOperation() && isStudioPasteScopeCurrent({", executeIndex);
-    const insertIndex = handler.indexOf("return addRenderedImage(asset.dataUrl", guardIndex);
+    const insertIndex = handler.indexOf("insertStudioAssetWithBundleCredit(asset, addRenderedImage)", guardIndex);
 
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);

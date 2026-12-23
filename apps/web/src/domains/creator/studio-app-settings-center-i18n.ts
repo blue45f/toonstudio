@@ -142,6 +142,8 @@ registerI18nLocaleEntries("ko", {
   "studio.settings.center.search.pressure.description": "입력 압력 반응 조정",
   "studio.settings.center.search.motion.label": "동작 효과 줄이기",
   "studio.settings.center.search.motion.description": "전환과 애니메이션 최소화",
+  "studio.settings.center.search.tool-key-hold.label": "도구 키를 누르는 동안만 쓰기",
+  "studio.settings.center.search.tool-key-hold.description": "떼면 쓰던 도구로 돌아오기",
 });
 
 registerI18nLocaleEntries("en", {
@@ -257,4 +259,6 @@ registerI18nLocaleEntries("en", {
   "studio.settings.center.search.pressure.description": "Tune pressure response",
   "studio.settings.center.search.motion.label": "Reduce motion",
   "studio.settings.center.search.motion.description": "Minimize transitions and animation",
+  "studio.settings.center.search.tool-key-hold.label": "Use a tool while its key is held",
+  "studio.settings.center.search.tool-key-hold.description": "Return to the previous tool on release",
 });

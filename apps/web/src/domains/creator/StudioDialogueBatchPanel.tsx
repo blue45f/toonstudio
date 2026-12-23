@@ -23,7 +23,6 @@ import {
 } from "./lettering/studio-dialogue-batch";
 import { filterDialogueItems } from "./lettering/studio-dialogue-batch-search";
 import {
-  parseStudioDialogueInterchange,
   serializeStudioDialogueInterchange,
   StudioDialogueInterchangeError,
   studioDialogueItemsToInterchange,
@@ -33,6 +32,7 @@ import {
   type StudioDialogueInterchangeFormat,
   type StudioDialogueInterchangeResult,
 } from "./lettering/studio-dialogue-interchange";
+import { parseStudioDialogueInterchangeFile } from "./lettering/studio-dialogue-interchange-file";
 import {
   buildDialogueReadAloudQueue,
   choosePreferredDialogueVoice,
@@ -687,7 +687,7 @@ export function StudioDialogueBatchPanel({
     setPendingFdxImport(null);
     setInterchangeStatus(null);
     try {
-      const parsed = parseStudioDialogueInterchange(format, await file.arrayBuffer());
+      const parsed = await parseStudioDialogueInterchangeFile(format, file);
       if (format === "fdx") {
         if (!parsed.lossPreview) throw new Error(frozenStatus2Text("studio.frozenStatus2.dialogue.fdxPreviewFailed", "FDX 손실 미리보기를 만들지 못해 적용을 중단했어요."));
         setPendingFdxImport({ fileName: file.name, parsed });

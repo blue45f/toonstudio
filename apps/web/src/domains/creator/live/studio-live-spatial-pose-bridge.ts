@@ -79,9 +79,26 @@ const publishStateByKind: Readonly<Record<StudioSpatialPoseKind, PerKindPublishS
   "light-rig": createEmptyPublishState(),
 };
 
+interface RegisteredTscrPublisher {
+  readonly publish: StudioSpatialPoseTscrPublisher;
+  readonly localActorId: number | null;
+}
+
 const webTransportSinks: StudioSpatialPoseWebTransportSink[] = [];
-const tscrPublishers: StudioSpatialPoseTscrPublisher[] = [];
+const tscrPublishers: RegisteredTscrPublisher[] = [];
 const remoteListeners = new Set<StudioRemoteSpatialPoseListener>();
+
+function normalizeOptionalActorId(actorId: number | undefined): number | null {
+  if (
+    typeof actorId !== "number"
+    || !Number.isInteger(actorId)
+    || actorId < 0
+    || actorId > 0xffff_ffff
+  ) {
+    return null;
+  }
+  return actorId >>> 0;
+}
 
 const scratchDatagramBytes = new Uint8Array(STUDIO_SPATIAL_POSE_DATAGRAM_BYTES);
 const scratchPosition = { x: 0, y: 0, z: 0 };
@@ -135,18 +152,54 @@ export function registerSpatialPoseWebTransportSink(
 
 export function registerSpatialPoseTscrPublisher(
   publish: StudioSpatialPoseTscrPublisher,
+  localActorId?: number,
 ): () => void {
-  tscrPublishers.push(publish);
+  const entry: RegisteredTscrPublisher = {
+    publish,
+    localActorId: normalizeOptionalActorId(localActorId),
+  };
+  tscrPublishers.push(entry);
   let active = true;
   return () => {
     if (!active) return;
     active = false;
-    const index = tscrPublishers.lastIndexOf(publish);
+    const index = tscrPublishers.lastIndexOf(entry);
     if (index !== -1) tscrPublishers.splice(index, 1);
     if (webTransportSinks.length === 0 && tscrPublishers.length === 0) {
       resetAllPublishStates();
     }
   };
+}
+
+export function isLocalStudioSpatialPoseActor(actorId: number): boolean {
+  if (
+    typeof actorId !== "number"
+    || !Number.isInteger(actorId)
+    || actorId < 0
+    || actorId > 0xffff_ffff
+  ) {
+    return false;
+  }
+  const normalized = actorId >>> 0;
+  for (let i = 0; i < webTransportSinks.length; i += 1) {
+    const sinkActor = webTransportSinks[i]!.actorId;
+    if (
+      typeof sinkActor === "number"
+      && Number.isInteger(sinkActor)
+      && sinkActor >= 0
+      && sinkActor <= 0xffff_ffff
+      && (sinkActor >>> 0) === normalized
+    ) {
+      return true;
+    }
+  }
+  for (let i = 0; i < tscrPublishers.length; i += 1) {
+    const pubActor = tscrPublishers[i]!.localActorId;
+    if (pubActor !== null && pubActor === normalized) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export function hasActiveStudioSpatialPoseTransport(): boolean {
@@ -235,7 +288,7 @@ export function publishLocalStudioSpatialPose(
   if (!delivered) {
     for (let i = tscrPublishers.length - 1; i >= 0; i -= 1) {
       try {
-        if (tscrPublishers[i]!(input)) {
+        if (tscrPublishers[i]!.publish(input)) {
           delivered = true;
           break;
         }
