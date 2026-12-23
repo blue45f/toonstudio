@@ -30,11 +30,11 @@ export const CLIP_EDGE_NOTE = {
   blended: "합성 모드가 걸린 레이어여서, 테두리와 그림이 겹친 곳의 색이 원본과 다를 수 있어요.",
 } as const;
 
-/** 레이어 효과 가운데 옮기지 못한 것을 알릴 말. 없으면 null이다. */
-export function clipMissingEffectNote(layer: Pick<ClipLayer, "effectsAttached" | "effects" | "expressionColor" | "previewColor">): string | null {
+/** 레이어 효과 가운데 옮기지 못한 것을 알릴 말. 없으면 null이다. `isToned`는 톤을 옮기는지다(`clip-tone-convert.ts`). */
+export function clipMissingEffectNote(layer: Pick<ClipLayer, "effectsAttached" | "effects" | "expressionColor" | "previewColor">, isToned: boolean): string | null {
   if (!layer.effectsAttached) return null;
   if (layer.effects === null) return "레이어 효과의 설정을 읽지 못해 효과 없이 가져왔어요.";
-  const missing = layer.effects.enabled.filter((kind) => kind !== "edge" || clipLayerEdge(layer) === null);
+  const missing = layer.effects.enabled.filter((kind) => (kind === "edge" ? clipLayerEdge(layer) === null : kind !== "tone" || !isToned));
   return missing.length === 0 ? null : `${missing.map(clipLayerEffectKindName).join("·")} 효과는 적용하지 않고 원본 그대로 가져왔어요.`;
 }
 
@@ -44,9 +44,9 @@ export function clipShownEdge(layers: readonly ClipLayer[], layer: ClipLayer): C
   return edge === null ? null : { ...edge, color: mapClipColor(edge.color, clipOuterColors(layers, layer)) };
 }
 
-/** 마스크로 자른 모양에 테두리를 두르는지. 그러면 마스크는 테두리를 가리지 않는다. */
-export function isClipMaskedBeforeEdge(layer: ClipLayer): boolean {
-  return layer.masksBeforeEffects && layer.mask?.enabled === true && clipLayerEdge(layer) !== null;
+/** 마스크로 자른 그림에 테두리를 두르거나 톤을 거는지. 그러면 마스크는 테두리와 망점을 자르지 않는다. */
+export function isClipMaskedBeforeEffects(layer: ClipLayer, isToned: boolean): boolean {
+  return layer.masksBeforeEffects && layer.mask?.enabled === true && (isToned || clipLayerEdge(layer) !== null);
 }
 
 /** 테두리의 바깥이 그림의 둘레에서 떨어진 거리(캔버스 px). */
@@ -123,12 +123,14 @@ export interface ClipEdgeJoin {
   readonly shown: Uint8Array;
   /** 테두리를 두르기 전에 그림을 자를 마스크(같은 칸, 화소마다 하나). */
   readonly mask: Uint8Array | undefined;
+  /** `shown`에 톤을 건 그림. 테두리는 톤을 걸기 전의 그림에 두르고, 그 위에는 이것을 얹는다. 마스크는 이미 걸려 있다. */
+  readonly toned?: Uint8Array | undefined;
   /** 테두리와 그림에 미리 걸 불투명도. */
   readonly opacity: number;
 }
 
 /** 그림에 테두리를 합친다. 보이는 테두리가 없으면 null이다. */
-export async function joinClipEdge(edge: ClipEdge, { picture, shown, mask, opacity }: ClipEdgeJoin, pace: () => Promise<void>): Promise<ClipEdgedPicture | null> {
+export async function joinClipEdge(edge: ClipEdge, { picture, shown, mask, toned, opacity }: ClipEdgeJoin, pace: () => Promise<void>): Promise<ClipEdgedPicture | null> {
   const { extent, transforms } = picture;
   const scale = pixelsPerCanvas(transforms);
   if (scale === null) return null;
@@ -142,6 +144,6 @@ export async function joinClipEdge(edge: ClipEdge, { picture, shown, mask, opaci
   if (around === null) return null;
   return {
     extent: { x: extent.x + around.x, y: extent.y + around.y, width: around.width, height: around.height },
-    data: layOverEdge({ extent, data: shown }, mask, around, edge.color, opacity),
+    data: layOverEdge({ extent, data: toned ?? shown }, toned === undefined ? mask : undefined, around, edge.color, opacity),
   };
 }

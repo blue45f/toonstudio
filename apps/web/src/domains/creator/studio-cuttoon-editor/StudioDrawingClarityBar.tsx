@@ -39,7 +39,7 @@ import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 import { runStudioStageTransition as runStageViewTransition } from "./StudioDrawingClarityBarStageTransition";
 import { useStudioManualSaveConfirm } from "./StudioDrawingClarityBarSaveConfirm";
 import { StudioDrawingClarityPaneMenu } from "./StudioDrawingClarityBarPaneMenu";
-import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
+import { useStudioLivePresence } from "../live/studio-live-collaboration-context";
 import {
   StudioDrawingPreviewContext,
   useStudioDrawingPreviewContext,
@@ -229,7 +229,7 @@ function StudioDrawingClarityDesktopBar({
   const tabletShell = useStudioClarityTabletShell();
   const tabletRoute = parseStudioWorkspaceRoute(s.location), tabletGuideSurface = tabletShell && tabletRoute.valid ? tabletRoute.surface : undefined;
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
-  const peerCount = useStudioLiveCollaboration().peers.length;
+  const peerCount = useStudioLivePresence().peers.length;
   // `캔버스만 보기`(기본 `) — 메뉴의 같은 항목을 불러 페이지 단축키·메뉴와 같은 길로 들어간다.
   const canvasOnlyItem = s.studioMainMenuGroups.flatMap((group) => group.items).find((menuItem) => menuItem.id === "canvas-only" && !menuItem.disabled);
   useStudioCanvasOnlyKey(s.appSettings?.shortcuts?.["toggle-chrome"], canvasOnlyItem ? () => canvasOnlyItem.onSelect() : () => s.setCanvasOnlyMode(true));

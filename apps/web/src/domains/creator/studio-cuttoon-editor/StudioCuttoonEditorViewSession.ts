@@ -14,8 +14,5 @@ export type StudioCuttoonEditorViewSession =
     onScopedWriteLayer?: (layerId: string | null, frameId: string | null) => void;
     poserCutInsertReady: boolean;
     insertPoserCut: (cut: import("./studio-poser-cut-handoff").PoserCutRaster, id: string) => boolean;
-    toggleCanvasFlipX?: () => void;
-    zoomReset?: () => void;
-    clearPolyLassoDraft?: () => void;
     applyStudioArtboardSize?: (size: { width: number; height: number }) => boolean;
   };

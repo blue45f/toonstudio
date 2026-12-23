@@ -60,7 +60,7 @@ function createErgonomicsSession(
     proDrawPrefs: { sizeLocked: false },
     studioOptionsBarsHandlers: {
       toggleSizeLock: vi.fn(),
-      flipCanvasHorizontal: vi.fn(),
+      toggleCanvasFlip: vi.fn(),
       openBrushStudio: vi.fn(),
     },
     studioToolBeltContentHandlers: {
@@ -259,7 +259,7 @@ describe("Wave 13 Track 5 — Jewel Canvas-Max CSS · 멀티입력 · 방사형 
     expect(
       countActiveAuxiliaryTools({
         stabilizer: 2,
-        pressurePreset: "soft-ink",
+        pressurePreset: "soft",
         quickShapeEnabled: true,
         sizeLocked: false,
         canvasFlipH: true,

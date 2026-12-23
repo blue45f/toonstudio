@@ -17,6 +17,8 @@ export interface PlazaFloorPatternsProps {
   readonly world: FloorWorld;
   readonly scale: number;
   readonly activeZone: PlazaZoneId | null;
+  /** 캐릭터 보기(studio)에서는 뒤의 2.5D 원화 바탕이 은은히 비치도록 칸 면을 반투명 처리한다. */
+  readonly translucent?: boolean;
 }
 
 const LINE = "var(--color-line)";
@@ -135,7 +137,7 @@ function RoadLines({ world }: { readonly world: FloorWorld }) {
   );
 }
 
-export const PlazaFloorPatterns = memo(function PlazaFloorPatterns({ world, scale, activeZone }: PlazaFloorPatternsProps) {
+export const PlazaFloorPatterns = memo(function PlazaFloorPatterns({ world, scale, activeZone, translucent = false }: PlazaFloorPatternsProps) {
   const prefix = `plaza-floor-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg
@@ -148,12 +150,31 @@ export const PlazaFloorPatterns = memo(function PlazaFloorPatterns({ world, scal
       data-plaza-floor-art="true"
     >
       <PatternDefs prefix={prefix} s={scale} />
-      <rect x={0} y={0} width={world.width} height={world.height} style={{ fill: "var(--color-canvas)", stroke: LINE, strokeWidth: 1, vectorEffect: "non-scaling-stroke" }} />
+      <rect
+        x={0}
+        y={0}
+        width={world.width}
+        height={world.height}
+        style={{
+          fill: "var(--color-canvas)",
+          fillOpacity: translucent ? 0.52 : 1,
+          stroke: LINE,
+          strokeWidth: 1,
+          vectorEffect: "non-scaling-stroke",
+        }}
+      />
       <CropMarks world={world} />
       <RoadLines world={world} />
       {world.zones.map((zone) => (
         <g key={zone.id} data-plaza-zone-art={zone.id} data-active={zone.id === activeZone ? "true" : undefined}>
-          <rect x={zone.rect.x} y={zone.rect.y} width={zone.rect.w} height={zone.rect.h} style={{ fill: "var(--color-panel)" }} />
+          <rect
+            x={zone.rect.x}
+            y={zone.rect.y}
+            width={zone.rect.w}
+            height={zone.rect.h}
+            rx={translucent ? 10 : 0}
+            style={{ fill: "var(--color-panel)", fillOpacity: translucent ? 0.72 : 1 }}
+          />
           <ZoneFill rect={zone.rect} kind={PLAZA_ZONE_PATTERN[zone.id]} prefix={prefix} s={scale} active={zone.id === activeZone} />
           <ZoneBorder rect={zone.rect} active={zone.id === activeZone} />
         </g>

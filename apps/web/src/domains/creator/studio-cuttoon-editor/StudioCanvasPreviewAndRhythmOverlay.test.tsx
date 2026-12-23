@@ -43,8 +43,7 @@ function createPreviewSession(): StudioCanvasPreviewOverlaySession {
     tool: "draw",
     drawMode: "pen",
     setZoom: vi.fn(),
-    toggleCanvasFlipX: vi.fn(),
-    studioOptionsBarsHandlers: { flipCanvasHorizontal: vi.fn() },
+    studioOptionsBarsHandlers: { toggleCanvasFlip: vi.fn() },
     studioToolBeltContentHandlers: { setActualPixelView: vi.fn(), fitCanvasToWidth: vi.fn() },
     studioMenubarContentHandlers: {
       openScrollPreview: vi.fn(),
@@ -88,7 +87,7 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
     fireEvent.click(screen.getByTestId("studio-preview-zoom-100"));
     expect(session.studioToolBeltContentHandlers?.setActualPixelView).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByTestId("studio-preview-flip-x"));
-    expect(session.studioOptionsBarsHandlers?.flipCanvasHorizontal).toHaveBeenCalledOnce();
+    expect(session.studioOptionsBarsHandlers?.toggleCanvasFlip).toHaveBeenCalledOnce();
 
     // 비파괴 조명 DNA 프리셋 적용 -> workspace data-studio-lighting-dna 설정
     fireEvent.click(dialog.querySelector('[data-studio-lighting-preset="seoul-sunset-alley"]')!);
@@ -260,6 +259,7 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
           auxCollapsed={false}
           onToggleAuxCollapsed={vi.fn()}
           zenFocus={false}
+          zenShortcut="`"
           onToggleZenFocus={vi.fn()}
           handedness="right"
           onToggleHandedness={vi.fn()}

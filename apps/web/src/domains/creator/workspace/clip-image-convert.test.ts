@@ -135,7 +135,8 @@ describe("clipLayerImage", () => {
   const context = (layers: readonly ClipLayer[], mediaByLayerIndex: ClipImageContext["mediaByLayerIndex"] = new Map()): ClipImageContext => ({
     layers,
     scale: 0.5,
-    pictures: createClipPictures({ layers, canvas: { width: 100, height: 100 }, mediaByLayerIndex, pace: async () => {} }),
+    pictures: createClipPictures({ layers, canvas: { width: 100, height: 100 }, mediaByLayerIndex, needsCanvas: () => false, pace: async () => {} }),
+    toneOf: () => null,
     mediaByLayerIndex,
     encodeRgba: async (rgba, width, height) => {
       encoded.push({ rgba, width, height });
@@ -210,6 +211,16 @@ describe("clipLayerImage", () => {
       await drawnWith(wide, glow(asked));
       expect(asked).toEqual(["바탕"]);
     });
+  });
+
+  it("저장된 그림에는 표현색이 이미 걸려 있어 다시 걸지 않는다. 새로 칠한 그림에는 건다", async () => {
+    const pixels = Uint8Array.from({ length: extent.width * extent.height * 4 }, (_value, at) => [200, 100, 50, 255][at % 4]!);
+    const layer = clipLayer({ index: 0, kind: "raster", extent, pixels, expressionColor: { mode: "gray", index: 1, black: true, white: true } });
+    const encoded: Uint8Array[] = [];
+    const encodeRgba = async (rgba: Uint8Array): Promise<string> => `#${encoded.push(rgba.slice())}`;
+    await clipLayerImage(layer, { ...context([layer]), encodeRgba }, new Set(), PLAIN);
+    await clipLayerImage(layer, { ...context([layer]), encodeRgba }, new Set(), { ...PLAIN, painted: { extent, data: pixels } });
+    expect(encoded.map((rgba) => [...rgba.subarray(0, 4)])).toEqual([[200, 100, 50, 255], [124, 124, 124, 255]]);
   });
 
   it("그림이나 마스크를 읽지 못했으면 만들지 않는다", async () => {

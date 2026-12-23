@@ -51,3 +51,102 @@ export function office2dThemeFloorColor(theme: StudioSpaceThemeKey | null | unde
   if (!theme || theme === "modern-office" || !isStudioSpaceThemeKey(theme)) return null;
   return hex(studioSpaceTheme(theme).floors[FLOOR_TONE[floor]].base);
 }
+
+/** 공간 테마가 이 재질 바닥의 결·줄눈·점묘에 쓸 보조색. */
+export function office2dThemeFloorAccentColor(theme: StudioSpaceThemeKey | null | undefined, floor: Office2dFloorKind): string | null {
+  if (!theme || theme === "modern-office" || !isStudioSpaceThemeKey(theme)) return null;
+  return hex(studioSpaceTheme(theme).floors[FLOOR_TONE[floor]].accent);
+}
+
+function mixHex(baseColor: string, targetColor: string, ratio: number): string {
+  const base = parseHex(baseColor);
+  const target = parseHex(targetColor);
+  if (!base || !target) return baseColor;
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const mixed = base.map((channel, index) => Math.round(channel + ((target[index] ?? channel) - channel) * clamped));
+  return `#${mixed.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
+}
+
+export interface Office2dWallCapPalette {
+  readonly cap: string;
+  readonly capLight: string;
+}
+
+const DEFAULT_WALL_CAP_PALETTE: Office2dWallCapPalette = Object.freeze({
+  cap: "#5f4c3d",
+  capLight: "#7a6352",
+});
+
+/** 동·서·남 낮은 벽과 북쪽 벽 상단 몰딩 캡 색상을 공간 테마 벽 톤과 조화시킨다. */
+export function office2dThemeLowWallPalette(theme: StudioSpaceThemeKey | null | undefined): Office2dWallCapPalette {
+  if (!theme || theme === "modern-office" || !isStudioSpaceThemeKey(theme)) return DEFAULT_WALL_CAP_PALETTE;
+  const spec = studioSpaceTheme(theme);
+  const woodTone = hex(spec.wallTints.wood);
+  const oakTone = hex(spec.wallTints.oak);
+  return Object.freeze({
+    cap: mixHex(DEFAULT_WALL_CAP_PALETTE.cap, woodTone, 0.72),
+    capLight: mixHex(DEFAULT_WALL_CAP_PALETTE.capLight, oakTone, 0.68),
+  });
+}
+
+/** 방 존 매트·창문 채광·액자 테두리의 악센트 색을 선택된 공간 테마와 맞춘다. */
+export function office2dThemeRoomAccent(theme: StudioSpaceThemeKey | null | undefined, baseAccent: string): string {
+  if (!theme || theme === "modern-office" || !isStudioSpaceThemeKey(theme)) return baseAccent;
+  return mixHex(baseAccent, hex(studioSpaceTheme(theme).decorAccent), 0.58);
+}
+
+export interface Office2dThemeLightingProfile {
+  readonly nightTintRgb: string;
+  readonly minNightFactor: number;
+  readonly windowRgb: string;
+  readonly lampBoost: number;
+}
+
+const DEFAULT_LIGHTING_PROFILE: Office2dThemeLightingProfile = Object.freeze({
+  nightTintRgb: "22, 28, 64",
+  minNightFactor: 0,
+  windowRgb: "255, 244, 214",
+  lampBoost: 1,
+});
+
+const DARK_STUDIO_THEMES = new Set<StudioSpaceThemeKey>([
+  "celestial-observatory",
+  "orbital-observatory",
+  "cinema-screening",
+  "neon-night",
+]);
+
+/** 테마 성격에 맞는 창문 채광색·스탠드 광량·심야 조도 프로필을 돌려준다(화면 흐림 없음). */
+export function office2dThemeLightingProfile(theme: StudioSpaceThemeKey | null | undefined): Office2dThemeLightingProfile {
+  if (!theme || theme === "modern-office" || !isStudioSpaceThemeKey(theme)) return DEFAULT_LIGHTING_PROFILE;
+  if (DARK_STUDIO_THEMES.has(theme)) {
+    return Object.freeze({
+      nightTintRgb: theme === "cinema-screening" ? "26, 20, 34" : "18, 26, 56",
+      minNightFactor: 0.34,
+      windowRgb: theme === "cinema-screening" ? "255, 218, 178" : "212, 224, 255",
+      lampBoost: 1.38,
+    });
+  }
+  if (theme === "garden-terrace" || theme === "forest-atelier" || theme === "sakura-campus") {
+    return Object.freeze({
+      nightTintRgb: "20, 38, 34",
+      minNightFactor: 0,
+      windowRgb: "242, 250, 228",
+      lampBoost: 1.05,
+    });
+  }
+  if (theme === "cozy-wood" || theme === "library" || theme === "sunset-harbor") {
+    return Object.freeze({
+      nightTintRgb: "36, 24, 20",
+      minNightFactor: 0.08,
+      windowRgb: "255, 232, 190",
+      lampBoost: 1.22,
+    });
+  }
+  return Object.freeze({
+    nightTintRgb: "24, 30, 52",
+    minNightFactor: 0,
+    windowRgb: "252, 248, 236",
+    lampBoost: 1.08,
+  });
+}

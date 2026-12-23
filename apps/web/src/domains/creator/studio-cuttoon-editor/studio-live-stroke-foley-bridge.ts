@@ -4,6 +4,7 @@
  * - `studio-procedural-foley-audio`는 첫 포인터 제스처 시점 동적 `import()`로 지연 로드하며 브라우저 영속 저장소를 쓰지 않는다.
  * - 필기음은 처음엔 꺼져 있고(무음), 사용자가 고른 프리셋만 `input-settings/studio-stroke-sound-preference`로 기억한다.
  */
+import { readStudioPenFeel, writeStudioPenFeel } from "../input-settings/studio-pen-feel-preference";
 import { readStudioStrokeSoundPreset, writeStudioStrokeSoundPreset } from "../input-settings/studio-stroke-sound-preference";
 import type { StudioWritingSubstrateId } from "../audio/foley-friction-profiles/studio-live-friction-voice";
 import type { StudioPaperTextureId } from "../audio/foley-friction-profiles/studio-paper-and-pigment-physics";
@@ -127,7 +128,7 @@ export function resolveStudioFoleySoundForBrush(
   return pick("gpen-ink", "manga-kent");
 }
 
-let activePressureCurvePreset: StudioPressureCurvePreset = "standard";
+let activePressureCurvePreset: StudioPressureCurvePreset = readStudioPenFeel("pressure", STUDIO_PRESSURE_CURVE_ORDER) ?? "standard";
 const pressureCurveListeners = new Set<(preset: StudioPressureCurvePreset) => void>();
 
 /** 필압 감도 감마 커브(`soft` 0.68 / `standard` 1.0 / `firm` 1.48)를 단조 적용한다. */
@@ -145,6 +146,7 @@ export function setStudioPressureCurvePreset(preset: StudioPressureCurvePreset):
   const next: StudioPressureCurvePreset = preset === "soft" || preset === "firm" || preset === "standard" ? preset : "standard";
   if (activePressureCurvePreset === next) return next;
   activePressureCurvePreset = next;
+  writeStudioPenFeel("pressure", next);
   for (const listener of [...pressureCurveListeners]) listener(next);
   return next;
 }

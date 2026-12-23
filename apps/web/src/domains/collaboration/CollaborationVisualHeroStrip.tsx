@@ -10,7 +10,7 @@ import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
 export interface CollaborationVisualHeroStripProps {
-  readonly variant?: "board" | "recruiting";
+  readonly variant?: "board" | "recruiting" | "plaza";
   readonly activeFilterCount?: number;
 }
 
@@ -72,6 +72,7 @@ export function CollaborationVisualHeroStrip({
   const [activeAudioId, setActiveAudioId] = useState<CollabAudioId | null>(null);
 
   const isRecruiting = variant === "recruiting";
+  const isPlaza = variant === "plaza";
   const activeGuide = COLLAB_AUDIO_GUIDES.find((guide) => guide.id === activeAudioId) ?? null;
 
   const chips = isRecruiting
@@ -80,19 +81,25 @@ export function CollaborationVisualHeroStrip({
         { label: pick("이동 취소", "Undo"), value: pick("6초 복구", "6s undo") },
         { label: pick("오디오 가이드", "Audio guides"), value: pick("2편 · -16 LUFS", "2 · -16 LUFS") },
       ]
-    : [
-        {
-          label: pick("적용 필터", "Active filters"),
-          value:
-            typeof activeFilterCount === "number" && activeFilterCount > 0
-              ? ko
-                ? `${activeFilterCount}개`
-                : `${activeFilterCount}`
-              : pick("전체 공고", "All open"),
-        },
-        { label: pick("연락처 보호", "Privacy"), value: pick("지원자 비공개", "Private contact") },
-        { label: pick("오디오 가이드", "Audio guides"), value: pick("2편 · -16 LUFS", "2 · -16 LUFS") },
-      ];
+    : isPlaza
+      ? [
+          { label: pick("광장 공간", "Plaza areas"), value: pick("6개 공정 구역", "6 craft areas") },
+          { label: pick("공개 대화", "Public chat"), value: pick("광장 · 모집별", "Plaza & openings") },
+          { label: pick("오디오 가이드", "Audio guides"), value: pick("2편 · -16 LUFS", "2 · -16 LUFS") },
+        ]
+      : [
+          {
+            label: pick("적용 필터", "Active filters"),
+            value:
+              typeof activeFilterCount === "number" && activeFilterCount > 0
+                ? ko
+                  ? `${activeFilterCount}개`
+                  : `${activeFilterCount}`
+                : pick("전체 공고", "All open"),
+          },
+          { label: pick("연락처 보호", "Privacy"), value: pick("지원자 비공개", "Private contact") },
+          { label: pick("오디오 가이드", "Audio guides"), value: pick("2편 · -16 LUFS", "2 · -16 LUFS") },
+        ];
 
   return (
     <div
@@ -102,28 +109,41 @@ export function CollaborationVisualHeroStrip({
       className="my-4 grid gap-3 [word-break:keep-all]"
     >
       <AtelierPageVisualHero
-        testId={isRecruiting ? "hero-collab-recruiting" : "hero-collab-board"}
-        imageSrc="/brand/atelier-page-heroes/hero-collab-recruiting.webp"
+        testId={isRecruiting ? "hero-collab-recruiting" : isPlaza ? "hero-collab-plaza" : "hero-collab-board"}
+        imageSrc={
+          isPlaza
+            ? "/brand/atelier-plaza-stage/hero-plaza-atelier-wide.webp"
+            : "/brand/atelier-page-heroes/hero-collab-recruiting.webp"
+        }
         imageAlt={
           isRecruiting
             ? pick(
                 "지원자 상태 보드와 팀 합류 일정을 조율하는 구인 관리 작업실 일러스트",
                 "Illustration of a recruiting board coordinating applicant stages and team onboarding",
               )
-            : pick(
-                "선화·채색·배경 웹툰 제작 팀이 공정 역할을 나누는 협업 작업실 일러스트",
-                "Illustration of a webtoon team coordinating inking, coloring, and background roles",
-              )
+            : isPlaza
+              ? pick(
+                  "햇살이 드는 웹툰 창작자 구인 광장에서 작가들이 콘티와 펜 디스플레이로 협업하는 일러스트",
+                  "Illustration of webtoon creators collaborating around storyboards and pen displays in a sunlit plaza",
+                )
+              : pick(
+                  "선화·채색·배경 웹툰 제작 팀이 공정 역할을 나누는 협업 작업실 일러스트",
+                  "Illustration of a webtoon team coordinating inking, coloring, and background roles",
+                )
         }
         eyebrow={
           isRecruiting
             ? pick("구인 관리 · 팀 인계", "Recruiting & Handoff")
-            : pick("팀 분업 · 구인 브리핑", "Team Division & Recruiting")
+            : isPlaza
+              ? pick("구인 광장 · 2.5D 작업 공간", "Recruiting Plaza · 2.5D Atelier")
+              : pick("팀 분업 · 구인 브리핑", "Team Division & Recruiting")
         }
         title={
           isRecruiting
             ? pick("지원 현황을 5단계로 정리하고 팀에 연결해요", "Organize applications across 5 stages")
-            : pick("공정별 파트너를 찾고 작업 조건을 맞춰요", "Match role partners and align work terms")
+            : isPlaza
+              ? pick("6개 공정 구역을 걸어 다니며 작업 파트너를 만나요", "Walk across 6 craft areas to meet collaborators")
+              : pick("공정별 파트너를 찾고 작업 조건을 맞춰요", "Match role partners and align work terms")
         }
         subtitle={
           isRecruiting
@@ -131,10 +151,15 @@ export function CollaborationVisualHeroStrip({
                 "드래그나 키보드로 지원 카드를 옮기고, 합류 확정 시 팀 작업실로 바로 이어져요.",
                 "Move applicant cards by pointer or keyboard and hand off confirmed hires to your team.",
               )
-            : pick(
-                "선화·채색·3D 배경·식자 공고를 조건별로 비교하고 팀 분업 브리핑을 들어 보세요.",
-                "Compare inking, coloring, 3D background, and lettering posts alongside team briefings.",
-              )
+            : isPlaza
+              ? pick(
+                  "글·선화·채색·배경·식자·제작 구역과 작업실 집중 라디오, 분업 브리핑을 한 화면에서 써 보세요.",
+                  "Explore story, ink, color, 3D, lettering, and production areas with focus radio and team briefings.",
+                )
+              : pick(
+                  "선화·채색·3D 배경·식자 공고를 조건별로 비교하고 팀 분업 브리핑을 들어 보세요.",
+                  "Compare inking, coloring, 3D background, and lettering posts alongside team briefings.",
+                )
         }
         chips={chips}
         actions={

@@ -504,7 +504,7 @@ export class StudioIllustrated2dCampusRuntime {
       target.setInteractive({ useHandCursor: true });
       target.on("pointerdown", () => {
         requestOpenIllustratedWorkstationModal(spec.id);
-        triggerIllustrated2dVfxBurst(`${spec.titleKo} 협업 오픈! ✨`, spec.accentColor, undefined, spec.x, spec.y - 44);
+        triggerIllustrated2dVfxBurst(`${spec.titleKo} 협업 오픈`, spec.accentColor, undefined, spec.x, spec.y - 44);
       });
     } catch {
       // Ignore interactive registration in headless unit tests

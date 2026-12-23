@@ -506,6 +506,45 @@ export const STUDIO_SPACE_THEMES: readonly StudioSpaceTheme[] = Object.freeze([
   ...STANDARD_STUDIO_SPACE_THEMES, ...studioOfficeEnvironmentThemes(STANDARD_STUDIO_SPACE_THEMES),
 ]);
 
+/** 가상 스튜디오 UI에 노출하는 핵심 작업실 테마 5종(유사 중복 테마를 통합). */
+export const STUDIO_CURATED_SPACE_THEME_KEYS = [
+  "modern-office",
+  "webtoon-atelier",
+  "cozy-wood",
+  "garden-terrace",
+  "celestial-observatory",
+] as const satisfies readonly StudioSpaceThemeKey[];
+
+export type StudioCuratedSpaceThemeKey = (typeof STUDIO_CURATED_SPACE_THEME_KEYS)[number];
+
+export const STUDIO_CURATED_SPACE_THEMES: readonly StudioSpaceTheme[] = Object.freeze(
+  STUDIO_CURATED_SPACE_THEME_KEYS.map((key) =>
+    STUDIO_SPACE_THEMES.find((theme) => theme.key === key) ?? STUDIO_SPACE_THEMES[0]!,
+  ),
+);
+
+const LEGACY_TO_CURATED_THEME: Readonly<Partial<Record<StudioSpaceThemeKey, StudioCuratedSpaceThemeKey>>> = Object.freeze({
+  "neon-night": "celestial-observatory",
+  "cinema-screening": "celestial-observatory",
+  "orbital-observatory": "celestial-observatory",
+  "forest-atelier": "garden-terrace",
+  "sakura-campus": "garden-terrace",
+  library: "cozy-wood",
+  "sunset-harbor": "cozy-wood",
+  "tidal-atelier": "cozy-wood",
+});
+
+/** 저장된 레거시 테마 키를 UI 핵심 5종 중 가장 가까운 작업실 테마로 안전하게 매핑한다. */
+export function resolveCuratedStudioSpaceTheme(
+  key: StudioSpaceThemeKey | null | undefined,
+): StudioCuratedSpaceThemeKey {
+  if (!key || !isStudioSpaceThemeKey(key)) return "modern-office";
+  if ((STUDIO_CURATED_SPACE_THEME_KEYS as readonly string[]).includes(key)) {
+    return key as StudioCuratedSpaceThemeKey;
+  }
+  return LEGACY_TO_CURATED_THEME[key] ?? "modern-office";
+}
+
 export function isStudioSpaceThemeKey(value: unknown): value is StudioSpaceThemeKey {
   return typeof value === "string" && (STUDIO_SPACE_THEME_KEYS as readonly string[]).includes(value);
 }

@@ -24,7 +24,6 @@ import {
 import {
   BUILTIN_SHORTCUT_AND_DIAL_PROFILES,
   autoResolveShortcutProfileConflicts,
-  createDefaultShortcutAndDialProfile,
   detectShortcutProfileConflicts,
   diffShortcutProfiles,
   dispatchShortcutProfileApplied,
@@ -32,6 +31,7 @@ import {
   importShortcutProfileFromJson,
   type StudioShortcutAndDialProfile,
 } from "./studio-shortcut-profile-engine";
+import { readStudioQuickDialProfile, writeStudioQuickDialProfile } from "./studio-quick-dial-settings";
 import { StudioQuickDialTriggerField } from "./StudioQuickDialTriggerField";
 import { StudioRadialQuickDialOverlay } from "./StudioRadialQuickDialOverlay";
 import { cn } from "@/shared/lib/utils";
@@ -75,7 +75,7 @@ export function StudioShortcutProfileManagerSection({
   onRecordStart,
 }: StudioShortcutProfileManagerSectionProps): ReactElement {
   const [profile, setProfile] = useState<StudioShortcutAndDialProfile>(
-    () => initialProfile ?? createDefaultShortcutAndDialProfile(),
+    () => initialProfile ?? readStudioQuickDialProfile(),
   );
   const [previewContext, setPreviewContext] = useState<RadialDialContextId>("drawing");
   const [previewDialOpen, setPreviewDialOpen] = useState(false);
@@ -101,6 +101,7 @@ export function StudioShortcutProfileManagerSection({
     setStatusMessage(message);
     onApplyProfile?.(next);
     onApplyShortcuts?.({ ...next.shortcuts });
+    writeStudioQuickDialProfile(next);
     dispatchShortcutProfileApplied(next);
   };
 
@@ -126,9 +127,8 @@ export function StudioShortcutProfileManagerSection({
     setJsonBuffer(serialized);
     setJsonEditorOpen(true);
     try {
-      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(serialized);
-      }
+      // 클립보드가 없으면 여기서 실패해, 아래의 직접 복사 안내로 넘어간다.
+      await navigator.clipboard.writeText(serialized);
       setCopiedJson(true);
       setStatusMessage("프로필 JSON을 클립보드에 복사했어요.");
       globalThis.setTimeout(() => setCopiedJson(false), 1800);

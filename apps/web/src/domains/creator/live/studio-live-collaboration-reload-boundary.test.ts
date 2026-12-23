@@ -14,7 +14,7 @@ describe("studio live collaboration reload boundary", () => {
     const reloadCallIndex = providerSource.indexOf("globalThis.location.reload()");
     expect(reloadCallIndex).toBeGreaterThan(-1);
     expect(providerSource.slice(0, reloadCallIndex)).toContain(
-      "const reloadAuthoritative = () => {",
+      "const reloadAuthoritative = useCallback(() => {",
     );
     expect(providerSource.slice(reloadCallIndex)).toContain(
       "globalThis.location.reload();",

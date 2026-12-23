@@ -34,6 +34,7 @@ import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-sh
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
 import { applyStudioLayerClipDrop } from "./studio-layer-drag";
+import { newStudioLayerId } from "./studio-layer-age";
 import { changeStudioLayerGroup } from "./studio-layer-group-change";
 import { withStudioCompositePath } from "./studio-composite-folders";
 import { createStudioLayerMergeSources } from "./studio-layer-merge-source";
@@ -585,7 +586,8 @@ export function createStudioLayerOperations(
         }
         const customName = typeof action.name === "string" ? action.name.trim().slice(0, 160) : "";
         if (action.activateForDrawing && !markStudioDocumentChanged()) return;
-        const group = createLayerGroup(uid(), customName || `그룹 ${groups.length + 1}`);
+        // 빈 레이어는 만든 순서로 자리를 정하므로, 순서가 남는 ID를 쓴다.
+        const group = createLayerGroup(seedIds.length > 0 ? uid() : newStudioLayerId(), customName || `그룹 ${groups.length + 1}`);
         updateActivePage({
           groups: [...groups, group],
           elements: seedIds.length > 0 ? (groupItems(elements, seedIds, group.id) as El[]) : elements,

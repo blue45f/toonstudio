@@ -311,7 +311,7 @@ export function StudioAiSuperSuiteModal({
           <div className="flex min-w-0 items-start gap-2">
             <Layers
               aria-hidden
-              className="mt-0.5 size-5 shrink-0 animate-pulse text-accent motion-reduce:animate-none"
+              className="mt-0.5 size-5 shrink-0 text-accent"
             />
             <div className="min-w-0">
               <h2 id={titleId} className="text-sm font-bold tracking-tight text-fg">

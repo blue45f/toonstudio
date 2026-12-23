@@ -43,6 +43,7 @@ function LiveStageProbe({ actor = { userId: "u-test", displayName: "하린" }, o
       <PlazaStageHud
         visualMode={stage.visualMode}
         themeId={stage.themeId}
+        lightingId={stage.lightingId}
         archetypeId={stage.archetypeId}
         headline={stage.headline}
         soundEnabled={stage.soundEnabled}
@@ -51,6 +52,7 @@ function LiveStageProbe({ actor = { userId: "u-test", displayName: "하린" }, o
         stageToast={stage.stageToast}
         onChangeVisualMode={stage.setVisualMode}
         onChangeTheme={stage.setThemeId}
+        onChangeLighting={stage.setLightingId}
         onChangeArchetype={stage.setArchetypeId}
         onApplyHeadline={stage.setHeadline}
         onToggleSound={stage.toggleSound}
@@ -62,6 +64,7 @@ function LiveStageProbe({ actor = { userId: "u-test", displayName: "하린" }, o
         capsule
       </button>
       <output data-testid="probe-mode">{stage.visualMode}</output>
+      <output data-testid="probe-lighting">{stage.lightingId}</output>
       <output data-testid="probe-emote">{stage.emotesBySpeaker.get(SELF_SPEAKER_KEY)?.emoteId ?? ""}</output>
       <output data-testid="probe-bubble">{stage.speechBySpeaker.get(SELF_SPEAKER_KEY)?.text ?? ""}</output>
     </div>
@@ -271,5 +274,16 @@ describe("캐릭터 발밑 고리는 표지 모양으로 상태를 가른다(L9)
     expect(screen.getByRole("alert").textContent).toContain("반응을 광장에 보내지 못했어요");
     fireEvent.click(screen.getByRole("button", { name: "알림 닫기" }));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("3단 무대 조명 설정(daylight/golden/night)은 닫힌 HUD 2버튼 계약을 유지하며 대화상자 안에서 전환된다", () => {
+    render(<LiveStageProbe />);
+    const hud = screen.getByTestId("plaza-stage-hud");
+    expect(within(hud).getAllByRole("button")).toHaveLength(2);
+    expect(screen.getByTestId("probe-lighting").textContent).toBe("daylight");
+    fireEvent.click(screen.getByRole("button", { name: "무대 설정" }));
+    const panel = screen.getByRole("dialog", { name: "무대 설정" });
+    fireEvent.click(within(panel).getByRole("button", { name: "노을 빛" }));
+    expect(screen.getByTestId("probe-lighting").textContent).toBe("golden");
   });
 });

@@ -159,13 +159,14 @@ export interface NoteTokenProps {
   readonly provenance: Provenance;
   readonly selected: boolean;
   readonly linkedFormal?: boolean;
+  readonly visualMode?: PlazaVisualMode;
   readonly ariaLabel: string;
   readonly onPick: () => void;
   readonly noteRef?: Ref<HTMLButtonElement>;
   readonly noteKey: string;
 }
 
-/** 20×24 종이(오른쪽 위 접힌 모서리 4px) + 숫자. 급함 = 위쪽 굵은 선 · 보내는 중 = 시계 · 실패·빈 자리 표시 = 점선. */
+/** 24×28 압정 원고 메모(오른쪽 위 접힌 모서리 + 황동 압정) + 숫자. 급함 = 상단 주홍 띠 · 보내는 중 = 시계 · 실패·빈 자리 표시 = 점선. */
 export function NoteToken({
   kind,
   x,
@@ -176,6 +177,7 @@ export function NoteToken({
   provenance,
   selected,
   linkedFormal = false,
+  visualMode = "blueprint",
   ariaLabel,
   onPick,
   noteRef,
@@ -183,6 +185,7 @@ export function NoteToken({
 }: NoteTokenProps) {
   const dashed = kind === "placeholder" || sync === "failed" || provenance === "example";
   const pending = kind === "note" && (sync === "pending" || sync === "slow");
+  const isStudio = visualMode === "studio";
   return (
     <button
       type="button"
@@ -195,24 +198,41 @@ export function NoteToken({
       data-sync={kind === "note" ? sync : undefined}
       data-selected={selected ? "true" : undefined}
       onClick={onPick}
-      className="absolute left-0 top-0 flex size-11 origin-center items-center justify-center"
+      className="group absolute left-0 top-0 flex size-11 origin-center items-center justify-center transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
       style={{ transform: `translate(${x - 22}px, ${y - 22}px)` }}
     >
-      <svg aria-hidden="true" focusable="false" width={22} height={26} viewBox="-1 -1 22 26" className="absolute">
+      <svg aria-hidden="true" focusable="false" width={isStudio ? 26 : 22} height={isStudio ? 30 : 26} viewBox="-2 -3 24 29" className="absolute">
+        {isStudio && kind !== "placeholder" ? (
+          <path d="M 2 3 H 17 L 21 7 V 25 H 2 Z" style={{ fill: "var(--color-fg)", opacity: 0.12 }} />
+        ) : null}
         <path
-          d="M 0 0 H 16 L 20 4 V 24 H 0 Z M 16 0 V 4 H 20"
-          strokeWidth={selected ? 2 : 1}
+          d="M 0 1 H 16 L 20 5 V 24 H 0 Z M 16 1 V 5 H 20"
+          strokeWidth={selected ? 2 : 1.15}
           strokeDasharray={dashed ? "3 2" : undefined}
           strokeLinejoin="round"
-          style={{ fill: kind === "placeholder" ? "none" : "var(--color-canvas)", stroke: selected ? "var(--color-accent)" : "var(--color-line-strong)" }}
+          style={{
+            fill: kind === "placeholder" ? "none" : isStudio ? "var(--color-card)" : "var(--color-canvas)",
+            stroke: selected ? "var(--color-accent)" : urgent && kind === "note" ? "var(--color-accent)" : "var(--color-line-strong)",
+          }}
         />
-        {urgent && kind === "note" ? <line x1={2} y1={3} x2={13} y2={3} strokeWidth={2.5} style={{ stroke: "var(--color-fg)" }} /> : null}
-        {linkedFormal && kind === "note" ? <circle cx={15} cy={19} r={2.4} style={{ fill: "var(--color-accent)" }} /> : null}
+        {isStudio && kind !== "placeholder" ? (
+          <circle
+            cx={9}
+            cy={1}
+            r={2.5}
+            strokeWidth={0.9}
+            style={{ fill: urgent ? "var(--color-accent)" : "var(--color-warn)", stroke: "var(--color-fg)" }}
+          />
+        ) : null}
+        {urgent && kind === "note" ? (
+          <line x1={2} y1={4.5} x2={13} y2={4.5} strokeWidth={2.5} style={{ stroke: isStudio ? "var(--color-accent)" : "var(--color-fg)" }} />
+        ) : null}
+        {linkedFormal && kind === "note" ? <circle cx={15.5} cy={19.5} r={2.5} style={{ fill: "var(--color-accent)" }} /> : null}
       </svg>
       {pending ? (
-        <Clock aria-hidden="true" size={12} strokeWidth={1.5} className="relative mt-1 text-fg-2" />
+        <Clock aria-hidden="true" size={12} strokeWidth={1.5} className="relative mt-1.5 text-fg-2" />
       ) : kind === "placeholder" ? null : (
-        <span aria-hidden="true" className="relative mt-1 text-xs font-medium leading-none tabular-nums text-fg">
+        <span aria-hidden="true" className="relative mt-1.5 text-xs font-semibold leading-none tabular-nums text-fg">
           {figure}
         </span>
       )}

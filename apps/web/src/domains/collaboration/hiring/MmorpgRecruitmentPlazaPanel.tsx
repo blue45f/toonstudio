@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import type { PlazaAssistantAvatar, PlazaRecruitmentParty } from "./mmorpg-plaza-matching";
+import { PlazaAtelierMediaStrip } from "./plaza/PlazaAtelierMediaStrip";
 import { PlazaBoardBridgeStrip } from "./plaza/PlazaBoardBridgeStrip";
 import { PlazaClassBoardSheet } from "./plaza/PlazaClassBoardSheet";
 import { PlazaContextPane } from "./plaza/PlazaContextPane";
@@ -283,12 +284,14 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
                 <PlazaStageHud
                   visualMode={liveStage.visualMode}
                   themeId={liveStage.themeId}
+                  lightingId={liveStage.lightingId}
                   archetypeId={liveStage.archetypeId}
                   headline={liveStage.headline}
                   soundEnabled={liveStage.soundEnabled}
                   stageToast={liveStage.stageToast}
                   onChangeVisualMode={liveStage.setVisualMode}
                   onChangeTheme={liveStage.setThemeId}
+                  onChangeLighting={liveStage.setLightingId}
                   onToggleSound={liveStage.toggleSound}
                   onTriggerEmote={liveStage.triggerEmote}
                   onSendQuickBubble={liveStage.sendQuickBubble}
@@ -307,6 +310,11 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
           )}
         </PlazaContextPane>
       </div>
+      <PlazaAtelierMediaStrip
+        onJumpZone={(zoneId) => {
+          usePlazaStore.getState().requestWalkTo({ zoneId });
+        }}
+      />
       <PlazaBoardBridgeStrip posts={boardBridge.posts} status={boardBridge.status} onRetry={boardBridge.reload} />
       <PlazaPresenceSheet
         open={ui.sheet === "presence"}

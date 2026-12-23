@@ -3,7 +3,7 @@
  *
  * 이미지 소재 레이어는 놓기 전의 원본과 놓는 법을 저장한다(`packages/studio-format-gateway/src/chunked-sqlite-material.ts`). 배율과 회전만 있는 소재는
  * 원본을 그대로 이미지 요소로 옮기고 변환을 요소의 칸으로 푼다. 그래서 키워도 원본의 화소가 살아 있다. 이미지 요소로 나타낼 수 없는 것은 CSP가 그리는
- * 식대로 캔버스에 그려 한 장으로 만든다: 되풀이한 무늬, 원근, 화소가 네모나게 보이게 키운 그림, 그리고 놓은 그림에 거는 표현색 미리보기다.
+ * 식대로 캔버스에 그려 한 장으로 만든다: 되풀이한 무늬, 원근, 화소가 네모나게 보이게 키운 그림, 그리고 놓은 그림에 거는 표현색 미리보기와 톤이다.
  */
 import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { invertClipTimelineTransform, type ClipTimelinePoint, type ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
@@ -47,6 +47,8 @@ export interface ClipPictureSource {
   readonly layers: readonly ClipLayer[];
   readonly canvas: { readonly width: number; readonly height: number };
   readonly mediaByLayerIndex: ReadonlyMap<number, StudioClipLayerMedia>;
+  /** 놓은 그림의 화소마다 거는 것이 있어 캔버스에 그려야 하는 레이어인지. */
+  readonly needsCanvas: (layer: ClipLayer) => boolean;
   readonly pace: () => Promise<void>;
 }
 
@@ -55,7 +57,7 @@ const MAX_PAINTED_PIXELS = 1 << 26;
 
 const NOTE_WARPED = "이미지 소재의 메시·퍼펫 변형은 옮기지 못해, 변형하기 전 모습으로 놓았어요.";
 const NOTE_TOO_LARGE = "이미지 소재를 캔버스 크기로 그리기에 너무 커서, 되풀이나 원근 없이 원본을 한 번만 놓았어요.";
-const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색은 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
+const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색·톤은 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
 const NOTE_RENDERED = "이미지 소재의 원본이나 놓는 법을 읽지 못해, 저장된 그림으로 가져왔어요.";
 
 /** 두 구간이 겹치는 곳. */
@@ -75,7 +77,7 @@ function wholeOriginal({ extent, data }: { readonly extent: ClipExtent; readonly
   return { width, height, data: whole };
 }
 
-export function createClipPictures({ layers, canvas, mediaByLayerIndex, pace }: ClipPictureSource): ClipPictures {
+export function createClipPictures({ layers, canvas, mediaByLayerIndex, needsCanvas, pace }: ClipPictureSource): ClipPictures {
   const storedOf = (layer: ClipLayer) =>
     mediaByLayerIndex.get(layer.index)?.pixels ?? (layer.pixels === null || layer.extent === null ? undefined : { extent: layer.extent, data: layer.pixels });
 
@@ -109,7 +111,7 @@ export function createClipPictures({ layers, canvas, mediaByLayerIndex, pace }: 
     const { original, tile, qualityCode, reducesPerspective } = material;
     const isWarped = material.shape !== "place" && layout.corners === null;
     const placed: ClipLayerPicture = { ...stored, transforms: original.placement === null ? own : [original.placement, ...own], note: isWarped ? NOTE_WARPED : null };
-    if (tile === null && layer.previewColor === null && layout.corners === null && !isClipMaterialPixelated(layout, qualityCode)) return placed;
+    if (tile === null && layer.previewColor === null && layout.corners === null && !isClipMaterialPixelated(layout, qualityCode) && !needsCanvas(layer)) return placed;
 
     // 자기 키프레임은 놓는 법에 이미 들어 있다. 애니메이션 폴더의 변환만 놓은 그림에 더 걸린다.
     const after = original.placement === null ? [] : own;

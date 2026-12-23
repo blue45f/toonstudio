@@ -13,6 +13,7 @@ import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
 import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
 import { PlazaRolePicker } from "./PlazaRolePicker";
 import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
+import { PlazaCastPortrait } from "./avatar/PlazaCastPortrait";
 import { PLAZA_AVATAR_ARCHETYPES, resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
 import { TOOL_ORDER, availabilityCopyKey, legendCopyKey, usePlazaCopy } from "./plaza-copy";
 import type {
@@ -204,12 +205,15 @@ function PresenceDialog({
           <div className="flex flex-col gap-5 px-4 py-4">
             <div className="flex items-center gap-3 rounded-lg border border-line bg-canvas p-3" data-plaza-self-preview="">
               {hasStudioCustomizer ? (
-                <PlazaAvatarFigure
-                  archetypeId={selectedArchetype}
-                  availability={availability}
-                  kind="me"
-                  size={48}
-                />
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <PlazaAvatarFigure
+                    archetypeId={selectedArchetype}
+                    availability={availability}
+                    kind="me"
+                    size={48}
+                  />
+                  <PlazaCastPortrait archetypeId={selectedArchetype} size={44} />
+                </div>
               ) : (
                 <PlazaPersonGlyph roleCode={roleCode} availability={availability} size={28} />
               )}

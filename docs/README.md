@@ -89,7 +89,7 @@ Studio는 다음 문서를 추가로 본다.
 
 1. [`architecture/studio-current-boundaries.md`](architecture/studio-current-boundaries.md)
 2. [`engines/renderer-roles.md`](engines/renderer-roles.md) — 기계 생성 파일
-3. [`engineering/code-structure-and-bundle-patterns.md`](engineering/code-structure-and-bundle-patterns.md) — 파일 크기·진입 그래프 가드레일과 분해·지연 로딩 패턴
+3. [`engineering/code-structure-and-bundle-patterns.md`](engineering/code-structure-and-bundle-patterns.md) — 파일 크기·진입 그래프 가드레일과 분해·지연 로딩 패턴. 그리는 동안의 프레임 비용은 [`engineering/drawing-frame-cost.md`](engineering/drawing-frame-cost.md)
 4. 관련 `docs/adr/` 결정
 
 실험 앱(`apps/brush-lab`, 구 `apps/character-lab`은 2026-11-27 `/studio/character`로 흡수·보관)은 다음 문서를 추가로 본다.

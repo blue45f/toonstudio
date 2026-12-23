@@ -661,13 +661,17 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
     avatarProfileSourceRef.current?.refresh?.();
   }, [props.snapshot.self.appearance]);
 
+  useEffect(() => {
+    runtimeRef.current?.renderer.invalidateFloor();
+  }, [props.spaceTheme]);
+
   const activeWorkstation =
     (selectedWorkstationId
       ? ILLUSTRATED_2D_WORKSTATIONS.find((s) => s.id === selectedWorkstationId)
       : null) ?? resolveOffice2dWorkstation(roomId);
 
   return (
-    <div ref={containerRef} className="studio-office2d" data-office2d-stage={status} data-office2d-world={hq ? "toon-hq" : "generic"} data-office2d-schematic={schematicMode || undefined}>
+    <div ref={containerRef} className="studio-office2d" data-office2d-stage={status} data-office2d-world={hq ? "toon-hq" : "generic"} data-space-theme={props.spaceTheme ?? "modern-office"} data-office2d-schematic={schematicMode || undefined}>
       <canvas
         ref={canvasRef}
         className="studio-office2d__canvas"

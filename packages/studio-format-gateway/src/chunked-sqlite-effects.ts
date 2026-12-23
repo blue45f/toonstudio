@@ -9,7 +9,8 @@
  * - `EffectEdge`(테두리, 길이 없음): `u32 켜짐`, `f64 굵기`, 색 `u32` 셋(R·G·B, 0xFFFFFFFF가 최대).
  * - `EffectTone`(톤, 길이 없음): `u32 켜짐` 뒤에 판 0은 48바이트, 판 1은 56바이트, 판 2는 72바이트가 더 온다. 이 절이 없으면 뒤의 절은
  *   읽지 않는다(CSP의 읽기 함수도 그렇다). 켜짐 칸에서 센 자리: +4 `f64` 기준 해상도, +12 `u32` 망점 모양, +16 `u32` 농도 방식,
- *   +20 `u32` 고정 농도, +24 `f64` 선 수, +40 각도(12차 개정. 뜻은 제3자 명세 S1의 검증 기록 V6 6장, 자리와 형은 R1과 같다).
+ *   +20 `u32` 고정 농도, +24 `f64` 선 수, +40 각도(12차 개정. 뜻은 제3자 명세 S1의 검증 기록 V6 6장, 자리와 형은 R1과 같다), +44와 +48
+ *   노이즈의 크기와 늘이는 정도, +52(판 1부터 `i32` 둘)와 +60(판 2부터 `f64` 둘) 격자의 이동(32차 개정, R1).
  * - 그 뒤 길이 있는 절(`u32 길이`가 그 필드부터 센 절 길이): `EffectTextureMap`(`u32 켜짐`…), `EffectApplyOpacity`, `EffectToneAreaColor`,
  *   `EffectTonePosterize`, `EffectWaterEdge`(`u32` 테두리 종류…), `EffectLine`(`u32 켜짐`…). 길이를 따라 건너뛰므로 새 판이 늘린 칸도 읽을 수 있다.
  * - 16차 개정: 텍스처, 톤의 불투명도 반영과 포스터화 쌍, 수채 경계의 값을 읽는다. 배치는 R1의 쓰기 함수와 같고 R0의 BLOB 33개와
@@ -102,7 +103,7 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
   };
   const enabled: ClipLayerEffectKind[] = [];
   let edge: Pick<NonNullable<ClipLayerEffects["edge"]>, "enabled" | "width" | "color"> | null = null;
-  let tone: ClipLayerEffects["tone"] = null;
+  let tone: Omit<NonNullable<ClipLayerEffects["tone"]>, "calculation"> | null = null;
   let textureMap: ClipLayerEffects["textureMap"] = null;
   let waterEdge: ClipLayerEffects["waterEdge"] = null;
   /** 테두리 효과의 종류(`EffectWaterEdge`의 첫 칸). 절이 없으면 CSP처럼 0(테두리)이다. */
@@ -155,16 +156,36 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
       fixedDensity: view.getUint32(toneAt + 20, false),
       frequency: view.getFloat64(toneAt + 24, false),
       angle: view.getInt32(toneAt + 40, false),
+      noise: { size: view.getInt32(toneAt + 44, false), stretch: view.getInt32(toneAt + 48, false) },
+      offset: readToneOffset(view, toneAt, version),
       reflectLayerOpacity,
       posterize,
     };
   }
-  /** 절 뒤의 칸이 0이 아닌지. 칸이 없으면 `missing`이다. */
-  const isTailOn = (index: number, missing: boolean): boolean => (at + (index + 1) * 4 <= end ? view.getUint32(at + index * 4, false) !== 0 : missing);
+  /** 절 뒤의 칸. 없으면 null이다. */
+  const tailWord = (index: number): number | null => (at + (index + 1) * 4 <= end ? view.getUint32(at + index * 4, false) : null);
+  const isTailOn = (index: number, missing: boolean): boolean => (tailWord(index) ?? Number(missing)) !== 0;
   const painting = { followsPreviewColor: isTailOn(0, false), antiAlias: isTailOn(1, true), followsOpacity: isTailOn(3, false) };
   // 테두리 효과는 켜짐과 종류로 하나만 정하고 절 순서대로 맨 앞에 둔다(R1: 효과 그리기 함수는 켜져 있을 때 종류가 1이면 수채 경계를 그린다).
   const kinds: ClipLayerEffectKind[] = edge?.enabled === true ? [edgeType === 1 ? "water-edge" : "edge", ...enabled] : enabled;
-  return { effects: { version, enabled: kinds, edge: edge === null ? null : { ...edge, ...painting }, tone, textureMap, waterEdge }, issue: null };
+  const calculation = tailWord(2) ?? 0;
+  const screened = tone === null ? null : { ...tone, calculation: TONE_CALCULATIONS.has(calculation) ? calculation : LINE_AND_NOISE.has(tone.dotShape) ? 100 : 200 };
+  return { effects: { version, enabled: kinds, edge: edge === null ? null : { ...edge, ...painting }, tone: screened, textureMap, waterEdge }, issue: null };
+}
+
+/** CSP가 아는 톤 계산 번호(R1). */
+const TONE_CALCULATIONS: ReadonlySet<number> = new Set([100, 200, 300]);
+/** 계산 번호가 없는 파일에서 옛 방법(100)으로 찍는 망점 모양(R1). */
+const LINE_AND_NOISE: ReadonlySet<number> = new Set([4, 7]);
+
+/** 톤 절의 끝에 있는 격자의 이동: 판 1부터 `i32` 둘(+52), 판 2는 `f64` 둘(+60)을 더한다. 유한하지 않은 값은 0으로 본다. */
+function readToneOffset(view: DataView, toneAt: number, version: number): { readonly x: number; readonly y: number } {
+  const [x, y] = [0, 1].map((axis) => {
+    const stored = version >= 1 ? view.getInt32(toneAt + 52 + axis * 4, false) : 0;
+    const chosen = version >= 2 ? view.getFloat64(toneAt + 60 + axis * 8, false) : 0;
+    return Number.isFinite(chosen) ? Math.trunc(stored + chosen) + 0 : stored;
+  }) as [number, number];
+  return { x, y };
 }
 
 /**

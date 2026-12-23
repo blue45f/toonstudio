@@ -89,19 +89,24 @@ const NAMEPLATE_LABELS = {
   gold: ["로열 골드", "Gold"],
   obsidian: ["옵시디언", "Obsidian"],
 } as const;
+const CORE_STUDIO_ACCESSORY_KEYS = [
+  "none",
+  "headset",
+  "beret",
+  "glasses",
+  "coffee-cup",
+  "pen-wing",
+  "sprout",
+] as const;
 const WELLNESS_MOTION_ACTIONS: ReadonlyArray<{
   readonly id: StudioSpaceEmoteId;
   readonly icon: string;
   readonly labelKo: string;
   readonly labelEn: string;
 }> = [
+  { id: "neck-stretch", icon: "💆", labelKo: "목·어깨 풀기", labelEn: "Neck stretch" },
   { id: "calisthenics", icon: "🤸", labelKo: "아침 체조", labelEn: "Morning stretch" },
   { id: "yoga", icon: "🧘", labelKo: "요가 명상", labelEn: "Yoga flow" },
-  { id: "neck-stretch", icon: "💆", labelKo: "목·어깨 풀기", labelEn: "Neck stretch" },
-  { id: "tai-chi", icon: "☯️", labelKo: "타이치 기공", labelEn: "Tai chi flow" },
-  { id: "kpop-dance", icon: "🕺", labelKo: "아이돌 군무", labelEn: "Idol dance" },
-  { id: "shuffle", icon: "🪩", labelKo: "셔플 그루브", labelEn: "Shuffle groove" },
-  { id: "moonwalk", icon: "🕴️", labelKo: "문워크 슬라이드", labelEn: "Moonwalk slide" },
   { id: "cheers", icon: "🥂", labelKo: "마감 건배", labelEn: "Deadline cheers" },
 ];
 const PRESET_LABELS: Readonly<Record<StudioVirtualDecorPresetKey, readonly [string, string]>> = {
@@ -305,7 +310,7 @@ export function StudioVirtualSpaceCustomizationPanel({
     </div> : null}
     {onTriggerEmote ? (
       <fieldset data-office-wellness-stage="true">
-        <legend>{bt("오피스 웰니스 · 스트레칭 & 댄스 모션", "Office wellness · stretch & dance")}</legend>
+        <legend>{bt("작업 중 스트레칭 · 짧은 휴식", "Studio stretch & quick break")}</legend>
         <div className="studio-vspace-customization-options">
           {WELLNESS_MOTION_ACTIONS.map((item) => (
             <button
@@ -321,31 +326,16 @@ export function StudioVirtualSpaceCustomizationPanel({
       </fieldset>
     ) : null}
     <fieldset>
-      <legend>{bt("액세서리", "Accessory")}</legend>
+      <legend>{bt("작업실 소품", "Studio accessory")}</legend>
       <div className="studio-vspace-customization-options">
-        {STUDIO_VIRTUAL_ACCESSORY_KEYS.map((key) => <button key={key} type="button"
+        {CORE_STUDIO_ACCESSORY_KEYS.map((key) => <button key={key} type="button"
           aria-pressed={character.accessoryKey === key} onClick={() => patchCharacter({ accessoryKey: key })}>
           {bt(ACCESSORY_LABELS[key][0], ACCESSORY_LABELS[key][1])}
         </button>)}
       </div>
     </fieldset>
     <fieldset>
-      <legend>{bt("오라·이동 이펙트", "Aura & movement effect")}</legend>
-      <div className="studio-vspace-customization-options">
-        {STUDIO_VIRTUAL_AURA_KEYS.map((key) => <button key={key} type="button"
-          aria-pressed={character.auraKey === key} onClick={() => patchCharacter({ auraKey: key })}>
-          {bt(AURA_LABELS[key][0], AURA_LABELS[key][1])}
-        </button>)}
-      </div>
-      <div className="studio-vspace-customization-options">
-        {STUDIO_VIRTUAL_TRAIL_KEYS.map((key) => <button key={key} type="button"
-          aria-pressed={character.trailKey === key} onClick={() => patchCharacter({ trailKey: key })}>
-          {bt(TRAIL_LABELS[key][0], TRAIL_LABELS[key][1])}
-        </button>)}
-      </div>
-    </fieldset>
-    <fieldset>
-      <legend>{bt("이름표", "Nameplate")}</legend>
+      <legend>{bt("이름표 색상", "Nameplate color")}</legend>
       <div className="studio-vspace-customization-options">
         {STUDIO_VIRTUAL_NAMEPLATE_KEYS.map((key) => <button key={key} type="button" data-nameplate={key}
           aria-pressed={character.nameplateKey === key} onClick={() => patchCharacter({ nameplateKey: key })}>
@@ -353,54 +343,86 @@ export function StudioVirtualSpaceCustomizationPanel({
         </button>)}
       </div>
     </fieldset>
-    <fieldset>
-      <legend>{bt("배경 장소", "Background district")}</legend>
-      <p>{bt("장소마다 식생, 조명, 환경음, 랜드마크 연출이 달라져요.", "Each district changes foliage, lighting, ambience and landmark presentation.")}</p>
-      <p>{decorationSyncEnabled
-        ? bt("이 장소의 배경과 가구 배치는 내 계정에 저장해요. 시간대와 날씨는 이 브라우저의 모든 장소에 적용돼요.", "Your account saves this district and furniture layout. Time and weather apply to every place in this browser.")
-        : bt("이 브라우저에 장소별 배경과 가구 배치를 저장해요. 시간대와 날씨는 모든 장소에 적용돼요.", "This browser saves the district and furniture for each place. Time and weather apply to all places.")}</p>
-      {decorationSyncStatus === "conflict" && <div>
-        <p role="status">{bt("다른 기기에서 배치를 바꿨어요. 현재 보이는 배치는 이 기기의 편집본이에요.", "Another device changed the layout. You are viewing this device’s draft.")}</p>
-        <button type="button" onClick={() => onRecoverDecorations?.("server")}>{bt("서버 배치 사용", "Use server layout")}</button>
-        <button type="button" onClick={() => onRecoverDecorations?.("device")}>{bt("이 기기 배치로 저장", "Save this device’s layout")}</button>
-      </div>}
-      {decorationSyncStatus === "device-error" && <div role="status">
-        <p>{bt("현재 배치를 이 기기에 저장하지 못했어요.", "The current layout could not be saved on this device.")}</p>
-        <button type="button" className="min-h-11" onClick={() => onRecoverDecorations?.("retry")}>{bt("기기 저장 다시 시도", "Retry device save")}</button>
-      </div>}
-      {decorationSyncStatus === "local" && <div>
-        <p role="status">{bt("서버 저장 대기 중이에요. 연결이 돌아오면 다시 저장해요.", "Waiting to save. The layout will sync when the connection returns.")}</p>
-        <button type="button" onClick={() => onRecoverDecorations?.("retry")}>{bt("서버 저장 다시 시도", "Retry server save")}</button>
-      </div>}
-      <div className="studio-vspace-customization-districts">
-        {STUDIO_TOWN_DISTRICT_IDS.map((district, index) => {
-          const presentation = studioTownDistrictPresentation(district);
-          return <button key={district} type="button" aria-pressed={decorations.districtKey === district}
-            onClick={() => {
-              applyPresentationMeta({ districtKey: district });
-              onSelectDistrict?.(district);
-            }}>
-            <span className="studio-vspace-customization-district-preview" aria-hidden style={{
-              backgroundImage: `url(${DISTRICT_PREVIEW_URL})`,
-              backgroundSize: `${STUDIO_TOWN_DISTRICT_IDS.length * 100}% 100%`,
-              backgroundPosition: `${index / Math.max(1, STUDIO_TOWN_DISTRICT_IDS.length - 1) * 100}% 50%`,
-            }} />
-            <strong>{bt(DISTRICT_LABELS[district][0], DISTRICT_LABELS[district][1])}</strong>
-            <small>{bt(presentation.noteKo, presentation.noteEn)}</small>
-          </button>;
-        })}
+    <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]">
+      <summary className="cursor-pointer select-none text-xs font-semibold text-fg">
+        {bt("추가 액세서리 · 오라 · 배경 구역", "More accessories, aura & background district")}
+      </summary>
+      <div className="mt-2.5 space-y-2.5">
+        <fieldset>
+          <legend>{bt("추가 액세서리", "More accessories")}</legend>
+          <div className="studio-vspace-customization-options">
+            {STUDIO_VIRTUAL_ACCESSORY_KEYS.filter((key) => !(CORE_STUDIO_ACCESSORY_KEYS as readonly string[]).includes(key)).map((key) => (
+              <button key={key} type="button" aria-pressed={character.accessoryKey === key} onClick={() => patchCharacter({ accessoryKey: key })}>
+                {bt(ACCESSORY_LABELS[key][0], ACCESSORY_LABELS[key][1])}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{bt("오라·이동 이펙트", "Aura & movement effect")}</legend>
+          <div className="studio-vspace-customization-options">
+            {STUDIO_VIRTUAL_AURA_KEYS.map((key) => <button key={key} type="button"
+              aria-pressed={character.auraKey === key} onClick={() => patchCharacter({ auraKey: key })}>
+              {bt(AURA_LABELS[key][0], AURA_LABELS[key][1])}
+            </button>)}
+          </div>
+          <div className="studio-vspace-customization-options">
+            {STUDIO_VIRTUAL_TRAIL_KEYS.map((key) => <button key={key} type="button"
+              aria-pressed={character.trailKey === key} onClick={() => patchCharacter({ trailKey: key })}>
+              {bt(TRAIL_LABELS[key][0], TRAIL_LABELS[key][1])}
+            </button>)}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{bt("배경 장소", "Background district")}</legend>
+          <p>{bt("장소마다 식생, 조명, 환경음, 랜드마크 연출이 달라져요.", "Each district changes foliage, lighting, ambience and landmark presentation.")}</p>
+          <p>{decorationSyncEnabled
+            ? bt("이 장소의 배경과 가구 배치는 내 계정에 저장해요. 시간대와 날씨는 이 브라우저의 모든 장소에 적용돼요.", "Your account saves this district and furniture layout. Time and weather apply to every place in this browser.")
+            : bt("이 브라우저에 장소별 배경과 가구 배치를 저장해요. 시간대와 날씨는 모든 장소에 적용돼요.", "This browser saves the district and furniture for each place. Time and weather apply to all places.")}</p>
+          {decorationSyncStatus === "conflict" && <div>
+            <p role="status">{bt("다른 기기에서 배치를 바꿨어요. 현재 보이는 배치는 이 기기의 편집본이에요.", "Another device changed the layout. You are viewing this device’s draft.")}</p>
+            <button type="button" onClick={() => onRecoverDecorations?.("server")}>{bt("서버 배치 사용", "Use server layout")}</button>
+            <button type="button" onClick={() => onRecoverDecorations?.("device")}>{bt("이 기기 배치로 저장", "Save this device’s layout")}</button>
+          </div>}
+          {decorationSyncStatus === "device-error" && <div role="status">
+            <p>{bt("현재 배치를 이 기기에 저장하지 못했어요.", "The current layout could not be saved on this device.")}</p>
+            <button type="button" className="min-h-11" onClick={() => onRecoverDecorations?.("retry")}>{bt("기기 저장 다시 시도", "Retry device save")}</button>
+          </div>}
+          {decorationSyncStatus === "local" && <div>
+            <p role="status">{bt("서버 저장 대기 중이에요. 연결이 돌아오면 다시 저장해요.", "Waiting to save. The layout will sync when the connection returns.")}</p>
+            <button type="button" onClick={() => onRecoverDecorations?.("retry")}>{bt("서버 저장 다시 시도", "Retry server save")}</button>
+          </div>}
+          <div className="studio-vspace-customization-districts">
+            {STUDIO_TOWN_DISTRICT_IDS.map((district, index) => {
+              const presentation = studioTownDistrictPresentation(district);
+              return <button key={district} type="button" aria-pressed={decorations.districtKey === district}
+                onClick={() => {
+                  applyPresentationMeta({ districtKey: district });
+                  onSelectDistrict?.(district);
+                }}>
+                <span className="studio-vspace-customization-district-preview" aria-hidden style={{
+                  backgroundImage: `url(${DISTRICT_PREVIEW_URL})`,
+                  backgroundSize: `${STUDIO_TOWN_DISTRICT_IDS.length * 100}% 100%`,
+                  backgroundPosition: `${index / Math.max(1, STUDIO_TOWN_DISTRICT_IDS.length - 1) * 100}% 50%`,
+                }} />
+                <strong>{bt(DISTRICT_LABELS[district][0], DISTRICT_LABELS[district][1])}</strong>
+                <small>{bt(presentation.noteKo, presentation.noteEn)}</small>
+              </button>;
+            })}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>{bt("배경 밀도", "Background density")}</legend>
+          <div className="studio-vspace-customization-options">
+            {(["minimal", "decorated", "festival"] as const).map((mode) => <button key={mode} type="button"
+              aria-pressed={decorations.presentationMode === mode}
+              onClick={() => applyPresentationMeta({ presentationMode: mode })}>
+              {bt(PRESENTATION_LABELS[mode][0], PRESENTATION_LABELS[mode][1])}
+            </button>)}
+          </div>
+        </fieldset>
       </div>
-    </fieldset>
-    <fieldset>
-      <legend>{bt("배경 밀도", "Background density")}</legend>
-      <div className="studio-vspace-customization-options">
-        {(["minimal", "decorated", "festival"] as const).map((mode) => <button key={mode} type="button"
-          aria-pressed={decorations.presentationMode === mode}
-          onClick={() => applyPresentationMeta({ presentationMode: mode })}>
-          {bt(PRESENTATION_LABELS[mode][0], PRESENTATION_LABELS[mode][1])}
-        </button>)}
-      </div>
-    </fieldset>
+    </details>
     <fieldset>
       <legend>{bt("공간 프리셋", "Space preset")}</legend>
       <p>{bt("기능과 충돌 영역은 유지하고 안전한 내장 오브젝트만 배치해요.", "Keep tools and collision rules while placing safe bundled objects only.")}</p>

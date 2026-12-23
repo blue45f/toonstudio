@@ -156,7 +156,7 @@ function createErgonomicsSession(
     proDrawPrefs: { sizeLocked: false },
     studioOptionsBarsHandlers: {
       toggleSizeLock: vi.fn(),
-      flipCanvasHorizontal: vi.fn(),
+      toggleCanvasFlip: vi.fn(),
       openBrushStudio: vi.fn(),
     },
     studioToolBeltContentHandlers: {
@@ -613,28 +613,23 @@ describe("Studio live stroke Foley & feel bridge", () => {
     const quickBarPressureButtons = document.querySelectorAll<HTMLButtonElement>("[data-studio-pressure-curve]");
     expect(quickBarPressureButtons).toHaveLength(1);
     const unifiedPressureBtn = quickBarPressureButtons[0]!;
-    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-preset")).toBe("linear");
+    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-preset")).toBe("standard");
     expect(unifiedPressureBtn.getAttribute("data-studio-pressure-curve")).toBe("standard");
     expect(getStudioPressureCurvePreset()).toBe("standard");
 
-    // 단일 필압 버튼 순환 시 Foley 브리지 필압 프리셋(linear→standard, soft-ink→soft, firm-gpen/expressive-brush→firm)도 동시 동기화
+    // 단일 필압 버튼은 획과 소리가 함께 읽는 필압 값을 그대로 바꾼다.
     fireEvent.click(unifiedPressureBtn);
-    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-preset")).toBe("soft-ink");
+    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-preset")).toBe("soft");
     expect(unifiedPressureBtn.getAttribute("data-studio-pressure-curve")).toBe("soft");
     expect(getStudioPressureCurvePreset()).toBe("soft");
 
     fireEvent.click(unifiedPressureBtn);
-    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-preset")).toBe("firm-gpen");
+    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-preset")).toBe("firm");
     expect(unifiedPressureBtn.getAttribute("data-studio-pressure-curve")).toBe("firm");
     expect(getStudioPressureCurvePreset()).toBe("firm");
 
     fireEvent.click(unifiedPressureBtn);
-    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-preset")).toBe("expressive-brush");
-    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-curve")).toBe("firm");
-    expect(getStudioPressureCurvePreset()).toBe("firm");
-
-    fireEvent.click(unifiedPressureBtn);
-    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-preset")).toBe("linear");
+    expect(unifiedPressureBtn.getAttribute("data-studio-pressure-preset")).toBe("standard");
     expect(unifiedPressureBtn.getAttribute("data-studio-pressure-curve")).toBe("standard");
     expect(getStudioPressureCurvePreset()).toBe("standard");
 

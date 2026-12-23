@@ -58,7 +58,7 @@ html[data-studio-stage-transition="true"]::view-transition-new(studio-drawing-st
 .studio-drawing-clarity-pane--inspector [data-testid="studio-expanded-tools-launcher"]>span{display:none}
 .studio-drawing-clarity-pane--inspector [data-inspector-control-id="shell.detach"]{width:44px;padding:0;gap:0;justify-content:center;font-size:0}
 /* 레이어가 하나도 없을 때(검색어 없음·필터 없음): '새 레이어' 하나와 빈 상태 안내만 남긴다. 레이어가 생기면 목록 도구가 돌아온다. */
-#studio-app-shell[data-studio-drawing-clarity=true] [data-studio-layer-available-count="0"]:has(input[type="search"]:placeholder-shown):not(:has([data-studio-layer-help="active"])) :is([data-studio-layer-list-header="true"]>:first-child,[data-testid="layer-quick-presets-details"],[data-studio-layer-list-header="true"]>.mt-2:has(>label input[type="search"]),[data-testid="layer-navigator-help-details"],[data-testid="layer-navigator-maintenance-details"]){display:none}
+#studio-app-shell[data-studio-drawing-clarity=true] [data-studio-layer-available-count="0"]:has(input[type="search"]:placeholder-shown):not(:has([data-studio-layer-help="active"])) :is([data-studio-layer-list-header="true"]>[data-studio-layer-list-summary],[data-testid="layer-quick-presets-details"],[data-studio-layer-list-header="true"]>.mt-2:has(>label input[type="search"]),[data-testid="layer-navigator-help-details"],[data-testid="layer-navigator-maintenance-details"]){display:none}
 :root .studio-drawing-row-popover[data-studio-clarity-pane-menu="true"]{width:240px;transform-origin:top right}
 .studio-drawing-clarity-pane--inspector [data-testid="studio-expanded-tools-launcher"]{min-width:44px;justify-content:center;padding-inline:0}
 /* 좁은 패널에서는 찾기 칸 글자를 살리고 단축키 표시는 접는다(단축키는 단추 설명에 남는다). */

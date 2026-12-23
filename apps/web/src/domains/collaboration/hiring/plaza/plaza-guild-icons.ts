@@ -45,6 +45,15 @@ export const PLAZA_ZONE_PATTERN: Readonly<Record<PlazaZoneId, PlazaZonePattern>>
   "production-ip": "desk",
 });
 
+export const PLAZA_ZONE_PIGMENT: Readonly<Record<PlazaZoneId, string>> = Object.freeze({
+  "story-directing": "var(--color-pigment-character)",
+  "character-art": "var(--color-pigment-draw)",
+  "coloring-vfx": "var(--color-accent)",
+  "bg3d-rigging": "var(--color-pigment-3d)",
+  "lettering-global": "var(--color-pigment-collab)",
+  "production-ip": "var(--color-pigment-market)",
+});
+
 export function zoneOfRole(code: ExtendedWebtoonRoleCode): PlazaZoneId {
   return getDetailedWebtoonRole(code).guild;
 }

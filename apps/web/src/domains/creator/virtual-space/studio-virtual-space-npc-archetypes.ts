@@ -135,7 +135,7 @@ const DIALOGUES: Readonly<Record<StudioNpcArchetypeKey, {
       line("이건 인기 상품이에요.", "This one's popular")],
   },
   cleaner: {
-    greet: [line("안녕하세요! 청소 중이에요 ✨", "Hello! Tidying up ✨"),
+    greet: [line("안녕하세요! 청소 중이에요.", "Hello! Tidying up."),
       line("조금만 비켜 주세요~", "Excuse me, coming through~"),
       line("깨끗하죠?", "Sparkling, right?")],
     idle: [line("먼지 하나 없이!", "Not a speck of dust!"),

@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { PlazaFitMeter } from "../PlazaFitMeter";
 import { PlazaPersonGlyph } from "../PlazaPersonGlyph";
 import { PlazaAvatarFigure } from "../avatar/PlazaAvatarFigure";
+import { PlazaCastPortrait } from "../avatar/PlazaCastPortrait";
 import { resolveArchetypeForRole } from "../avatar/plaza-avatar-catalog";
 import { availabilityCopyKey, gateReasonCopyKey, usePlazaCopy, writeErrorCopyKey } from "../plaza-copy";
 import type {
@@ -181,6 +182,7 @@ export function PlazaPersonCard(props: PersonCardProps) {
             </p>
           ) : null}
         </div>
+        {isStudio ? <PlazaCastPortrait archetypeId={archetypeId} size={36} /> : null}
       </div>
       {bubbleText ? (
         <p className="w-full truncate rounded-lg border border-accent/50 bg-accent-soft px-2 py-1 text-xs font-medium text-fg" data-user-content="true">

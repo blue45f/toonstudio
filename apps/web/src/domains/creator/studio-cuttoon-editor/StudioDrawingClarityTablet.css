@@ -63,7 +63,7 @@ html[data-studio-canvas-only=true] :is(
   [data-studio-endurance-guard][data-endurance-status="healthy"],
   [data-studio-shell-view-options="true"]:not(:has([aria-expanded="true"])),
   [data-studio-mobile-full-edit-notice][data-studio-mobile-notice-compact="true"],
-  [data-studio-reliability-chip][aria-expanded="false"]:not(:has([class*="animate-pulse"])),
+  [data-studio-reliability-tone]:is([data-studio-reliability-tone="quiet"], [data-studio-reliability-tone="ok"]) [data-studio-reliability-chip][aria-expanded="false"],
   [data-studio-draft-save-placement="floating"]:is(
     [data-studio-draft-save-phase="local-only"],
     [data-studio-draft-save-phase="saved"],

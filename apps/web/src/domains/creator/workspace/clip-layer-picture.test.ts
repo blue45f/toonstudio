@@ -3,7 +3,7 @@ import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-fo
 import type { ClipTimelineTransform } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-keyframe";
 import type { ClipLayerMaterial } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-material";
 import { convertClipDocumentToStudioElements } from "./clip-convert";
-import { clipDocument, clipIds, clipLayer } from "./clip-convert-test-kit";
+import { clipDocument, clipIds, clipLayer, clipMaterial } from "./clip-convert-test-kit";
 import { createClipPictures, type ClipLayerPicture, type ClipPictureSource } from "./clip-layer-picture";
 
 const still: ClipTimelineTransform = { center: { x: 0, y: 0 }, position: { x: 0, y: 0 }, scaleX: 1, scaleY: 1, rotationDegrees: 0 };
@@ -14,25 +14,8 @@ const MONOCHROME = { mode: "monochrome", black: true, white: true, colorToAlpha:
 const numbered = (width: number, height: number): Uint8Array => Uint8Array.from({ length: width * height * 4 }, (_value, at) => (at % 4 === 0 ? ((at >> 2) % width) + 10 * Math.floor((at >> 2) / width) + 1 : at % 4 === 3 ? 255 : 0));
 
 /** 레이어 화소 좌표의 (0, 0)에 제 크기로 놓인 3×2 소재. */
-const material = (partial: Partial<ClipLayerMaterial> = {}): ClipLayerMaterial => ({
-  shape: "place",
-  shapeCode: 1,
-  tile: null,
-  width: 3,
-  height: 2,
-  scaleX: 1,
-  scaleY: 1,
-  rotationDegrees: 0,
-  center: { x: 0, y: 0 },
-  position: { x: 0, y: 0 },
-  qualityCode: 3,
-  reducesPerspective: true,
-  columns: 2,
-  rows: 2,
-  vertices: [],
-  original: { origin: { x: 1, y: 1 }, placement: { ...still, center: { x: 1, y: 1 }, position: { x: 1, y: 1 } } },
-  ...partial,
-});
+const material = (partial: Partial<ClipLayerMaterial> = {}): ClipLayerMaterial =>
+  clipMaterial({ width: 3, height: 2, original: { origin: { x: 1, y: 1 }, placement: { ...still, center: { x: 1, y: 1 }, position: { x: 1, y: 1 } } }, ...partial });
 /** 레이어 오프셋이 (1, 1)인 소재 레이어. */
 const materialLayer = (own: Partial<ClipLayerMaterial> = {}, partial: Partial<ClipLayer> = {}): ClipLayer => {
   const layer = clipLayer({ index: 0, kind: "image-material", extent: { x: 1, y: 1, width: 3, height: 2 }, pixels: numbered(3, 2), storedBlocks: 1, material: material(own), ...partial });
@@ -40,12 +23,12 @@ const materialLayer = (own: Partial<ClipLayerMaterial> = {}, partial: Partial<Cl
 };
 
 const pictureOf = (layer: ClipLayer, source: Partial<ClipPictureSource> = {}): Promise<ClipLayerPicture | null> =>
-  createClipPictures({ layers: [layer], canvas: { width: 6, height: 4 }, mediaByLayerIndex: new Map(), pace: async () => {}, ...source }).pictureOf(layer);
+  createClipPictures({ layers: [layer], canvas: { width: 6, height: 4 }, mediaByLayerIndex: new Map(), needsCanvas: () => false, pace: async () => {}, ...source }).pictureOf(layer);
 /** 그림의 줄마다 빨강 값. 투명한 칸은 "."이다. */
 const reds = ({ extent, data }: ClipLayerPicture): string[] =>
   Array.from({ length: extent.height }, (_row, y) => Array.from({ length: extent.width }, (_cell, x) => (data[(y * extent.width + x) * 4 + 3] === 0 ? "." : `${data[(y * extent.width + x) * 4]}`)).join(" "));
 
-const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색은 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
+const NOTE_PAINTED = "이미지 소재의 되풀이·원근·표현색·톤은 요소로 나타낼 수 없어, 캔버스에 보이는 만큼 그린 이미지로 가져왔어요.";
 const NOTE_WARPED = "이미지 소재의 메시·퍼펫 변형은 옮기지 못해, 변형하기 전 모습으로 놓았어요.";
 const NOTE_TOO_LARGE = "이미지 소재를 캔버스 크기로 그리기에 너무 커서, 되풀이나 원근 없이 원본을 한 번만 놓았어요.";
 const NOTE_RENDERED = "이미지 소재의 원본이나 놓는 법을 읽지 못해, 저장된 그림으로 가져왔어요.";
@@ -59,7 +42,7 @@ describe("저장된 그림", () => {
     expect(await pictureOf(layer, { mediaByLayerIndex: new Map([[0, { pixels: streamed }]]) })).toMatchObject(streamed);
     const empty = clipLayer({ index: 0, kind: "raster" });
     expect(await pictureOf(empty)).toBeNull();
-    const pictures = createClipPictures({ layers: [], canvas: { width: 1, height: 1 }, mediaByLayerIndex: new Map([[1, { pixels: streamed }]]), pace: async () => {} });
+    const pictures = createClipPictures({ layers: [], canvas: { width: 1, height: 1 }, mediaByLayerIndex: new Map([[1, { pixels: streamed }]]), needsCanvas: () => false, pace: async () => {} });
     expect([layer, empty, clipLayer({ index: 1, kind: "raster" })].map(pictures.hasPicture)).toEqual([true, false, true]);
   });
 
@@ -120,6 +103,13 @@ describe("캔버스에 그려 옮기는 소재", () => {
     const picture = (await pictureOf(materialLayer({ qualityCode: 1, original: { origin: { x: 1, y: 1 }, placement } }, { previewColor: MONOCHROME })))!;
     // 캔버스 밖으로 나간 오른쪽은 그리지 않는다.
     expect([picture.extent, reds(picture)]).toEqual([{ x: 1, y: 1, width: 5, height: 2 }, ["1 1 1 2 2", "11 11 11 12 12"]]);
+  });
+
+  it("톤처럼 캔버스의 화소마다 거는 것이 있으면, 원본으로 옮길 수 있는 소재도 놓은 크기로 그린다", async () => {
+    const placement = { ...still, center: { x: 1, y: 1 }, position: { x: 1, y: 1 }, scaleX: 3, scaleY: 1 };
+    const layer = materialLayer({ original: { origin: { x: 1, y: 1 }, placement } });
+    expect(await pictureOf(layer)).toMatchObject({ extent: layer.extent, transforms: [placement], note: null });
+    expect(await pictureOf(layer, { needsCanvas: (asked) => asked === layer })).toMatchObject({ extent: { x: 1, y: 1, width: 5, height: 2 }, transforms: [], note: NOTE_PAINTED });
   });
 
   it("원근과, 화소가 네모나게 보이게 키운 그림도 그려서 옮긴다", async () => {

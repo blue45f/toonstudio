@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { useStudioLiveCollaboration } from "../../live/studio-live-collaboration-context";
+import { useStudioLivePresence } from "../../live/studio-live-collaboration-context";
 import {
   getStudioConnectivityServerSnapshot,
   getStudioConnectivitySnapshot,
@@ -19,7 +19,7 @@ export interface SpaceConnectionStatus {
 /** 프로젝트 공간의 실시간 연결 상태를 색과 글자로 함께 표현한다(색만으로 전달하지 않는다). */
 export function useSpaceConnectionStatus(preparing: boolean): SpaceConnectionStatus {
   const bt = useBilingual("StudioVirtualSpaceConnectionBadge");
-  const live = useStudioLiveCollaboration();
+  const live = useStudioLivePresence();
   const connectivity = useSyncExternalStore(subscribeStudioConnectivity, getStudioConnectivitySnapshot, getStudioConnectivityServerSnapshot);
   const direct = Boolean(live.room?.direct && live.availability === "ready");
   const localShared = live.mode === "local" && connectivity.mode !== "offline";

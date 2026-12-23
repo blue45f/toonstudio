@@ -514,18 +514,20 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
               notify(payload.summaryKo, "success");
             }}
           />
-          <fieldset className="space-panel-section studio-vspace-art-style-picker">
-            <legend>{bt("공간 아트 스타일", "World art direction")}</legend>
-            <p className="space-panel-note">{bt(studioVirtualArtStyleScopeNote(stageKind).ko, studioVirtualArtStyleScopeNote(stageKind).en)}</p>
-            <div className="studio-vspace-art-style-grid">
-              {STUDIO_VIRTUAL_ART_STYLES.map((style) => (
-                <button key={style.key} type="button" data-art-style={style.key} aria-pressed={artStyle === style.key} title={bt(style.descriptionKo, style.descriptionEn)} onClick={() => preferences.selectArtStyle(style.key)}>
-                  <StudioVirtualExperienceArtPreview kind="landmarks" artStyle={style.key} frame={0} preserveAspectRatio="xMidYMid slice" />
-                  <small>{bt(style.labelKo, style.labelEn)}</small>
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          {stageKind !== "office2d" ? (
+            <fieldset className="space-panel-section studio-vspace-art-style-picker">
+              <legend>{bt("공간 아트 스타일", "World art direction")}</legend>
+              <p className="space-panel-note">{bt(studioVirtualArtStyleScopeNote(stageKind).ko, studioVirtualArtStyleScopeNote(stageKind).en)}</p>
+              <div className="studio-vspace-art-style-grid">
+                {STUDIO_VIRTUAL_ART_STYLES.map((style) => (
+                  <button key={style.key} type="button" data-art-style={style.key} aria-pressed={artStyle === style.key} title={bt(style.descriptionKo, style.descriptionEn)} onClick={() => preferences.selectArtStyle(style.key)}>
+                    <StudioVirtualExperienceArtPreview kind="landmarks" artStyle={style.key} frame={0} preserveAspectRatio="xMidYMid slice" />
+                    <small>{bt(style.labelKo, style.labelEn)}</small>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
           <button type="button" className="space-link-row" onClick={() => setHelpOpen(true)}><CircleHelp size={17} aria-hidden />{bt("단축키와 조작법", "Shortcuts & controls")}</button>
           {!personal && permissions.canEditSpace ? (
             <button type="button" className="space-link-row" onClick={openWorldEditor}>
@@ -702,7 +704,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
               onStart: () => {
                 if (socialAndMedia.proximity.phase === "live") socialAndMedia.proximity.toggleScreen();
                 else if (socialAndMedia.theaterFeed.startLocalCanvasStream()) {
-                  notify(bt("2D 캔버스 라이브를 3D 시어터 스크린에 연결했어요.", "Connected 2D canvas live feed to 3D theater screen."), "success");
+                  notify(bt("현재 스튜디오 화면 미리보기를 시작했어요.", "Started live studio screen preview."), "success");
                 }
               },
               onStop: () => {
