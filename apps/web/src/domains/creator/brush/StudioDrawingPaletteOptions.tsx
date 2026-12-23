@@ -252,6 +252,24 @@ function PaletteOptions({
   );
 }
 
+/** Preserve pending focus on initial mount; only real presentation changes dismiss a popup. */
+export function useStudioDrawingPalettePresentationSync(
+  controlledPresentation: StudioDrawingPalettePresentation | undefined,
+  defaultPresentation: StudioDrawingPalettePresentation,
+  setUncontrolledPresentation: (presentation: StudioDrawingPalettePresentation) => void,
+  dismissPaletteOverlay: () => void,
+): void {
+  // StrictMode can replay mount effects after a pending focus request has opened the popup.
+  const previousPresentationInputs = useRef({ controlledPresentation, defaultPresentation });
+  useEffect(() => {
+    const previous = previousPresentationInputs.current;
+    if (previous.controlledPresentation === controlledPresentation && previous.defaultPresentation === defaultPresentation) return;
+    previousPresentationInputs.current = { controlledPresentation, defaultPresentation };
+    if (controlledPresentation === undefined) setUncontrolledPresentation(defaultPresentation);
+    dismissPaletteOverlay();
+  }, [controlledPresentation, defaultPresentation, setUncontrolledPresentation, dismissPaletteOverlay]);
+}
+
 export function useStudioDrawingPaletteOverlay(): StudioDrawingPaletteOverlayController {
   const overlayRef = useRef<HTMLDivElement>(null);
   const descendantPortalEventsRef = useRef(new WeakSet<Event>());
