@@ -66,7 +66,7 @@ describe("PlazaAtelierMediaStrip & PlazaInteractiveMinimap", () => {
     render(<PlazaInteractiveMinimap portrait activeZone="story-directing" people={[]} posts={[]} onWalkToZone={onWalkToZone} />);
     const minimap = screen.getByTestId("plaza-interactive-minimap");
     fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
-    expect(minimap.className).toContain("inset-x-2");
+    expect(minimap.className).toContain("left-2 right-14");
     expect(minimap.className).toContain("z-[7]");
     expect(screen.getByRole("group").className).toContain("w-full max-w-[312px]");
     fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));

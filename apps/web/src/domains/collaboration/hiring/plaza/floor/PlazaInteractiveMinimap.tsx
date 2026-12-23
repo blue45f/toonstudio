@@ -1,6 +1,6 @@
 /**
  * 구인 광장 인터랙티브 6구역 공간 미니맵.
- * - 세로형(모바일)은 실제 무대 폭 안에 펼치며 전체 보기 버튼보다 위에 두어 지도 닫기와 구역 터치가 가려지지 않게 한다.
+ * - 세로형(모바일)은 실제 무대 폭 안에 펼치고 오른쪽 [전체 보기] 44px 단추와 여백을 남겨 닫기 조작이 겹치지 않게 한다.
  * - 구역 칸을 누르면 해당 직군 분야 중심으로 바로 걸어간다. 모든 인터랙션 버튼은 44×44px 이상이다.
  */
 
@@ -55,7 +55,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
       className={
         portrait
           ? open
-            ? "absolute inset-x-2 top-2 z-[7] flex flex-col items-start gap-1.5"
+            ? "absolute left-2 right-14 top-2 z-[7] flex flex-col items-start gap-1.5"
             : "absolute left-2 top-2 z-[6] flex flex-col items-start gap-1.5"
           : "absolute bottom-2.5 right-2.5 z-[6] flex flex-col-reverse items-end gap-1.5"
       }
