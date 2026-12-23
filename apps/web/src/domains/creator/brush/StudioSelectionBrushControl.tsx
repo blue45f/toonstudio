@@ -19,7 +19,7 @@ export function StudioSelectionBrushControl(props: Props) {
   const request = useRef<AbortController | null>(null);
   useEffect(() => {
     return () => request.current?.abort();
-  }, [props.element, props.selection, props.readableSrc, props.canvasHeight]);
+  }, [props.element, props.selection, props.readableSrc, props.canvasWidth, props.canvasHeight]);
 
   async function register() {
     if (request.current || !name.trim()) return;

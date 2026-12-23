@@ -16,7 +16,6 @@ import {
   advanceFixedRateStrokeSampleClockFloor,
 } from "../workspace/fixed-rate-stroke-frame-pump";
 import type { StudioLowLatencyPredictor as StudioLowLatencyPredictorInstance } from "../workspace/lowlatency-predictor";
-import { CANVAS_W } from "../studio-assets";
 import { STUDIO_POINTER_PREDICTION_ENABLED } from "../project/page-shell-runtime";
 import { isStudioStrokePointerEvent } from "../canvas/studio-pointer-input";
 import { canCollectStudioPointerPredictionsForActiveTail } from "../canvas/studio-pointer-prediction-capability";
@@ -37,6 +36,7 @@ export function bindStudioCuttoonStagePointersPublish(
     appendStudioHokusaiAuthoritativeSuffix,
     appendStudioLivingInkAuthoritativeSuffix,
     brushCursorRef,
+    canvasW,
     causalPostCorrectionStateRef,
     colorWheelTimerRef,
     currentRawPenInkPreviewEligibility,
@@ -245,7 +245,7 @@ export function bindStudioCuttoonStagePointersPublish(
           timestampMs: pointerEvent.timeStamp,
           brushId: drawing.brushCatalogId ?? drawing.brush,
           drawMode: drawing.mode,
-          canvasWidthPx: CANVAS_W,
+          canvasWidthPx: canvasW,
         });
       }
     },

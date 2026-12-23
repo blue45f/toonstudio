@@ -2,6 +2,7 @@ import { planStudioDeferredStrokeHistoryPrefixes } from "./studio-deferred-strok
 import { normalizeStudioProceduralSourceTransition, normalizeStudioProceduralDocumentTransition, studioAuthoringDocumentError } from "./studio-procedural-source-transition";
 import { registerStudioPendingStrokeCommitFlusher } from "./studio-pending-stroke-commit-flusher";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { admitStudioScopedPagesCommit } from "../team-collab/studio-scoped-write-mutation";
 import { studioPageSetCommitAdmissionError, studioPageContentCommitAdmissionError } from "../page/studio-page-set-commit-admission";
 import {
@@ -377,7 +378,7 @@ export function createStudioDeferredStrokeCommitEngine(
       return false;
     }
     setSharedDocumentNotice(null);
-    let resolved = applyBubbleAnchors(nextElements);
+    let resolved = applyBubbleAnchors(nextElements, studioPageCanvasWidth({ ...commitTargetPage, ...extraPatch }));
     if (masterEditMode) {
       if (bg3dDccSourceRef.current) {
         setError(frozenStatus6Text("studio.frozenStatus6.deferred.dccShotMasterOnly", "DCC Shot 연결은 일반 페이지에서만 만들 수 있어요. 문서 마스터를 닫고 다시 추가해 주세요."));
@@ -584,7 +585,7 @@ export function createStudioDeferredStrokeCommitEngine(
       return;
     }
     setSharedDocumentNotice(null);
-    const resolved = applyBubbleAnchors(nextElements);
+    const resolved = applyBubbleAnchors(nextElements, studioPageCanvasWidth(commitTargetPage));
     if (masterEditMode) {
       // 마스터 편집은 히스토리 밖이라 합치기(coalesce) 개념이 없다 — 마스터로 바로 커밋.
       setMaster((m) => withMasterElements(m, resolved));

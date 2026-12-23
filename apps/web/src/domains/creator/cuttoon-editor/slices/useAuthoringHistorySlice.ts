@@ -300,14 +300,14 @@ export function useAuthoringHistorySlice({
     pasteStudioElementsFromClipboard, duplicateSelected,
   } = useStudioPageClipboard({
     activePage, pages, masterEditMode, activeSurfaceReviewLocked, activeSurfaceReviewLockedRef, collaborationDocumentLocked,
-    collaborationLockMessage, elements, selectedId, marqueeIds, groups, animTimeline, canvasH, editing, timelapseCapturing, studioAuthUserId,
+    collaborationLockMessage, elements, selectedId, marqueeIds, groups, animTimeline, canvasW, canvasH, editing, timelapseCapturing, studioAuthUserId,
     workId, currentPageIdRef, masterEditModeRef, captureStudioMutationTicket, canApplyStudioMutation, deleteLayerElements, commit, commitPages,
     nextAssetInsertionPlacement, addRenderedImage, setMarqueeIds, setSelectedId, setTool, announceDrawingShortcut, setError,
   });
   const {
     nudgeSelected, alignSelected, flipSelected, rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, reorder,
   } = useStudioSelectionTransform({
-    elements, selectedId, selected, marqueeIds, groups, activeGroupIdRef, canvasH, completeSelectedGroupId, commit, commitCoalesced, patchEl,
+    elements, selectedId, selected, marqueeIds, groups, activeGroupIdRef, canvasW, canvasH, completeSelectedGroupId, commit, commitCoalesced, patchEl,
     reorderSelectedElements, setError, announceDrawingShortcut,
   });
   // 마스터 편집 모드에서는 페이지 히스토리 이동을 잠근다 — 마스터 편집은 히스토리 미포함이라 화면과 어긋난다.

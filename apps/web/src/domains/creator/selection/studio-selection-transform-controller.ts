@@ -28,6 +28,7 @@ export interface StudioSelectionTransformOptions {
   marqueeIds: string[];
   groups: LayerGroup[];
   activeGroupIdRef: React.MutableRefObject<string | null>;
+  canvasW: number;
   canvasH: number;
   completeSelectedGroupId: () => string | null;
   commit: (els: El[]) => boolean;
@@ -46,6 +47,7 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
     marqueeIds,
     groups,
     activeGroupIdRef,
+    canvasW,
     canvasH,
     completeSelectedGroupId,
     commit,
@@ -100,6 +102,7 @@ export function useStudioSelectionTransform(options: StudioSelectionTransformOpt
       selected,
       groups,
       activeGroupIdRef,
+      canvasW,
       canvasH,
       completeSelectedGroupId,
       commit,

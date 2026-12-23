@@ -8,7 +8,6 @@ import {
   type StudioAdvancedRuler,
   type StudioAdvancedRulerDocument,
 } from "../workspace/advanced-ruler-document";
-import { CANVAS_W } from "../studio-assets";
 import { uid } from "../workspace/studio-id";
 import {
   clampIsometricAngleDeg,
@@ -32,6 +31,7 @@ type StudioDrawingAssistDocumentUpdate = (
 ) => StudioDrawingAssistDocument;
 
 export interface StudioDrawingAssistHandlerDeps {
+  canvasW: number;
   canvasH: number;
   /** 페이지 문서에 커밋(저장/undo/협업 반영). 게이트에 걸리면 false. */
   commitStudioDrawingAssistDocument: (update: StudioDrawingAssistDocumentUpdate) => boolean;
@@ -42,6 +42,7 @@ export interface StudioDrawingAssistHandlerDeps {
 }
 
 export function createStudioDrawingAssistHandlers({
+  canvasW,
   canvasH,
   commitStudioDrawingAssistDocument,
   previewStudioDrawingAssistDocument,
@@ -54,7 +55,7 @@ export function createStudioDrawingAssistHandlers({
       const active = typeof action === "function" ? action(current.perspective.active) : action;
       let points = current.perspective.points;
       if (active && points.length === 0) {
-        const position = defaultVanishingPointPosition(points, CANVAS_W, canvasH);
+        const position = defaultVanishingPointPosition(points, canvasW, canvasH);
         const y = current.perspective.lockHorizon
           && (current.perspective.eyeLevelY ?? defaultPerspectiveEyeLevelY(canvasH)) !== null
           ? (current.perspective.eyeLevelY ?? defaultPerspectiveEyeLevelY(canvasH))
@@ -90,7 +91,7 @@ export function createStudioDrawingAssistHandlers({
 
   function addVanishingPointHandler() {
     commitStudioDrawingAssistDocument((current) => {
-      const pos = defaultVanishingPointPosition(current.perspective.points, CANVAS_W, canvasH);
+      const pos = defaultVanishingPointPosition(current.perspective.points, canvasW, canvasH);
       const eyeLevelY = current.perspective.eyeLevelY
         ?? (current.perspective.lockHorizon ? defaultPerspectiveEyeLevelY(canvasH) : null);
       const y = current.perspective.lockHorizon && eyeLevelY !== null ? eyeLevelY : pos.y;
@@ -250,7 +251,7 @@ export function createStudioDrawingAssistHandlers({
     clearDrawingAssistPreview();
   }
   function resetIsometricOrigin() {
-    const origin = defaultIsometricOrigin(CANVAS_W, canvasH);
+    const origin = defaultIsometricOrigin(canvasW, canvasH);
     commitStudioDrawingAssistDocument((current) => ({
       ...current,
       isometric: { ...current.isometric, originX: origin.x, originY: origin.y },
@@ -276,7 +277,7 @@ export function createStudioDrawingAssistHandlers({
       const ruler: StudioAdvancedRuler = createStudioAdvancedRulerOfType(type, {
         id,
         name: `${STUDIO_ADVANCED_RULER_NAME_PREFIXES[type]} ${rulerNumber}`,
-        canvasWidth: CANVAS_W,
+        canvasWidth: canvasW,
         canvasHeight: canvasH,
       });
       return {

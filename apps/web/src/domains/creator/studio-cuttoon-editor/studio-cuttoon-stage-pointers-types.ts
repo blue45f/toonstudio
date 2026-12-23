@@ -370,6 +370,7 @@ export type StudioCuttoonStagePointersHost = {
   applySmartGuides: any;
   authorizedWorkAssetScopeId: any;
   canvasH: any;
+  canvasW: number;
   canvasInteractionBlocked: any;
   clearDraftPreview: any;
   clearFilterMaskDragPreview: any;

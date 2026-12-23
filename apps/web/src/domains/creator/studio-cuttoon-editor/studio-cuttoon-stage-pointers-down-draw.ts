@@ -35,7 +35,6 @@ import {
   shouldActivateStudioStrokeFocusForPointer,
 } from "../studio-stroke-focus-activity";
 import { routeStudioDrawingPracticeStroke } from "../drawing/drawing-practice-runtime";
-import { CANVAS_W } from "../studio-assets";
 import { uid } from "../workspace/studio-id";
 import { studioInkGestureTimeOrigin } from "../studio-legacy-editor-runtime-helpers";
 import { createStudioLinked3dCorrectionProvenance } from "../workspace/linked-3d-render-document";
@@ -59,7 +58,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
 ) {
   const {
     activeCatalogBrush, activeGroupIdRef, activePage, advancedRulerSnapRef, appSettingsRef,
-    beginLiveResourceEdit, beginStudioDrawLiveSurfaces, brush, brushDynamics, brushEnginePrograms,
+    beginLiveResourceEdit, beginStudioDrawLiveSurfaces, brush, brushDynamics, brushEnginePrograms, canvasW,
     brushOpacity, clearMarqueePreview, collaborationAccessRef, color, discardDrawingPointerSession,
     drawMode, drawShape, drawingAssistDocument, drawingCrdtPublishErrorRef, drawingCrdtPublisherRef,
     drawingCrdtStrokeActiveRef, drawingGesturePreviewPublisherRef, drawingImmediateCausalInputRef,
@@ -412,7 +411,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
         timestampMs: pointerSample.timeStamp,
         brushId: activeCatalogBrush.id || brush,
         drawMode: strokeDrawMode,
-        canvasWidthPx: CANVAS_W,
+        canvasWidthPx: canvasW,
       };
       if (liveFoleyBridge) {
         liveFoleyBridge.studioLiveStrokeFoley.onStrokeStart(foleyStart);

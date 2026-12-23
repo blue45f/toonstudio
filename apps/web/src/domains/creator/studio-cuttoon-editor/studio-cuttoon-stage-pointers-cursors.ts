@@ -32,7 +32,6 @@ import { bubbleShapeCanvasPointToLocal, hasCustomBubbleShape, moveBubbleShapePoi
 import { beginStudioAdvancedFillTap, endStudioAdvancedFillTap, moveStudioAdvancedFillTap } from "../studio-advanced-fill-tap";
 import { resolveActiveStudioAdvancedRuler, type StudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import { snapStudioAdvancedRulerStrokePoint } from "../workspace/advanced-ruler-snap";
-import { CANVAS_W } from "../studio-assets";
 import {
   mapStudioDocumentPointToAutoColorSeed,
   sampleStudioAutoColorStrokeSeeds,
@@ -267,6 +266,7 @@ export function bindStudioCuttoonStagePointersCursors(
     applyGuides,
     applySmartGuides,
     canvasH,
+    canvasW,
     effScale,
   } = h;
 
@@ -338,7 +338,7 @@ export function bindStudioCuttoonStagePointersCursors(
       || !Number.isFinite(pointerX)
       || !Number.isFinite(pointerY)
       || pointerX < 0
-      || pointerX > CANVAS_W
+      || pointerX > canvasW
       || pointerY < 0
       || pointerY > canvasH
       || tool !== "draw"
@@ -446,7 +446,7 @@ export function bindStudioCuttoonStagePointersCursors(
     if (
       !cursorPos
       || cursorPos.x < 0
-      || cursorPos.x > CANVAS_W
+      || cursorPos.x > canvasW
       || cursorPos.y < 0
       || cursorPos.y > canvasH
     ) {

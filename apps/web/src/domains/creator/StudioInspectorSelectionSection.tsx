@@ -81,6 +81,7 @@ export function StudioInspectorSelectionSection({
     bubbleShapeSelectedPointIndex,
     cancelPaperVectorRefinement,
     canvasH,
+    canvasW,
     collaborationDocumentLocked,
     color,
     currentPageId,
@@ -184,7 +185,7 @@ export function StudioInspectorSelectionSection({
               {(selected.type === "draw" || (selected.type === "image" && model.selectedReadableImageSource)) && (
                 <StudioSelectionBrushControl key={JSON.stringify([currentPageId, selected.id])}
                   element={selected} readableSrc={model.selectedReadableImageSource} selection={model.pixelSel}
-                  canvasHeight={canvasH} color={color} onApply={model.applySavedBrush} onAnnounce={announceDrawingShortcut}
+                  canvasWidth={canvasW} canvasHeight={canvasH} color={color} onApply={model.applySavedBrush} onAnnounce={announceDrawingShortcut}
                 />
               )}
               {paperVectorRefinementBusy && inspectorInteractionPolicy.selection.disabled ? (

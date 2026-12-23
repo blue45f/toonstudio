@@ -222,6 +222,7 @@ export function useLayerAndSceneInsertionSlice({
     cancelStudioDrawingAssistPreview, resetIsometricOrigin, addAdvancedRuler, duplicateAdvancedRuler, patchAdvancedRuler,
     previewAdvancedRuler, removeAdvancedRuler, selectAdvancedRuler, setActiveAdvancedRuler,
   } = createStudioDrawingAssistHandlers({
+    canvasW,
     canvasH,
     commitStudioDrawingAssistDocument,
     previewStudioDrawingAssistDocument,

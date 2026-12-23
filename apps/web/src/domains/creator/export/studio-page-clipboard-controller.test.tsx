@@ -52,6 +52,7 @@ function renderClipboard(
     marqueeIds,
     groups: [],
     animTimeline: createEmptyAnimationTimelineDoc(),
+    canvasW: 720,
     canvasH: 1080,
     editing: null,
     timelapseCapturing: false,

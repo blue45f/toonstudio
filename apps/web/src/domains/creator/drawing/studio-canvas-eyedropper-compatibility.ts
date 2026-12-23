@@ -1,7 +1,6 @@
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
 import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR } from "../studio-selection-chrome-mirror";
-import { CANVAS_W } from "../studio-assets";
 import type { StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../color/eyedropper-capture";
 import type { StudioCanvasEyedropperCaptureResult } from "./studio-canvas-eyedropper-source";
 import type { StudioCanvasEyedropperSurface, StudioEyedropperSurfaceNode } from "./studio-canvas-eyedropper-surface";
@@ -48,12 +47,12 @@ export function captureStudioCanvasEyedropperCompatibility(
       node.visible(false);
     }
     canvas = readStudioStageInDocumentView(stage, {
-      documentWidth: CANVAS_W, documentHeight: surface.canvasH,
+      documentWidth: surface.canvasW, documentHeight: surface.canvasH,
       effectiveScale: 1, capturePixelRatio: 1,
       captureRegion: { x: plan.x, y: plan.y, width: plan.width, height: plan.height },
     }, () => stage.toCanvas({ pixelRatio: 1 }));
     if (signal.aborted || !isCurrent()) return { status: "unavailable", reason: "aborted" };
-    return readStudioCanvasEyedropperPixels(canvas, plan, surface.canvasH, surface.grade, { readPixels });
+    return readStudioCanvasEyedropperPixels(canvas, plan, { width: surface.canvasW, height: surface.canvasH }, surface.grade, { readPixels });
   } catch {
     return { status: "unavailable", reason: signal.aborted ? "aborted" : "compatibility-read-failed" };
   } finally {

@@ -25,7 +25,7 @@ describe("선택 영역 브러시", () => {
     };
     const read = await readStudioPatternSelection({
       element: { type: "image", id: "layer", src: "local", rotation: 0, width: 4, height: 2, x: 0, y: 0, flipped: true },
-      selection, readableSrc: "local", canvasHeight: 2,
+      selection, readableSrc: "local", canvasWidth: 4, canvasHeight: 2,
     }, new AbortController().signal);
     expect(read.rgba[4 * 3 + 3]).toBe(0);
     expect(Array.from(read.selectionMask ?? [])).toEqual([255, 255, 0, 0, 255, 255, 0, 0]);
@@ -38,8 +38,10 @@ describe("선택 영역 브러시", () => {
     const source = ink(4, 2);
     vi.mocked(loadStudioHistogramImageData).mockResolvedValue({ data: source.rgba, width: 4, height: 2 });
     const element: DrawEl = { id: "ink", type: "draw", kind: "freehand", points: [0, 0, 9, 9], stroke: "#111111", strokeWidth: 4, frameClipId: "panel" };
-    await readStudioPatternSelection({ element, selection: null, readableSrc: null, canvasHeight: 20 }, new AbortController().signal);
+    await readStudioPatternSelection({ element, selection: null, readableSrc: null, canvasWidth: 1200, canvasHeight: 20 }, new AbortController().signal);
     expect(render.mock.calls[0]?.[0].elements).toEqual([{ ...element, noClip: true }]);
+    // 페이지 너비가 720이 아니어도 획이 잘리지 않게 그 너비로 그린다.
+    expect(render.mock.calls[0]?.[0].width).toBe(1200);
     render.mockRestore();
   });
 

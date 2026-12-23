@@ -5,6 +5,7 @@ import {
   studioSceneSnapshotReplaceRequest,
   studioStartFromExampleRequest,
 } from "../workspace/destructive-command-catalog";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { comipoSeedsToEls } from "../project/page-quick-comic-seeds";
 import {
   loadStudioComipoAssembly,
@@ -233,7 +234,7 @@ export function useStudioQuickComic(options: StudioQuickComicOptions) {
       setSelectedId(null);
       settleStudioDestructiveCommit(
         exampleRequest,
-        commit([...createQuickSampleFrames()]),
+        commit(createQuickSampleFrames(studioPageCanvasWidth(activePage))),
         undo
       );
       dismissQuickStart();

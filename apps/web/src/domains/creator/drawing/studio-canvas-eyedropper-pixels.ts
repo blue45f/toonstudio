@@ -1,7 +1,7 @@
 import type { StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../color/eyedropper-capture";
 import { isDefaultPageGrade, pageGradeToCssFilter, type PageGrade } from "../project/page-grade";
 import { bakeStudioPageGradeIntoCanvas } from "../render/studio-page-grade-bake";
-import { CANVAS_W } from "../studio-assets";
+import type { StudioPageCanvasSize } from "../canvas/studio-page-canvas-size";
 import type { StudioCanvasEyedropperCaptureResult } from "./studio-canvas-eyedropper-source";
 
 interface Dependencies {
@@ -13,7 +13,7 @@ interface Dependencies {
 export function readStudioCanvasEyedropperPixels(
   source: HTMLCanvasElement,
   plan: StudioEyedropperCapturePlan,
-  canvasH: number,
+  page: StudioPageCanvasSize,
   grade?: PageGrade,
   dependencies: Dependencies = {},
 ): StudioCanvasEyedropperCaptureResult {
@@ -30,7 +30,7 @@ export function readStudioCanvasEyedropperPixels(
         return { status: "unsupported", reason: "canvas-filter-unavailable" };
       }
       canvas = (dependencies.bakeGrade ?? bakeStudioPageGradeIntoCanvas)(source, grade, {
-        x: plan.x, y: plan.y, width: plan.width, height: plan.height, pageWidth: CANVAS_W, pageHeight: canvasH,
+        x: plan.x, y: plan.y, width: plan.width, height: plan.height, pageWidth: page.width, pageHeight: page.height,
       });
     }
     const imageData = dependencies.readPixels ? dependencies.readPixels(canvas)

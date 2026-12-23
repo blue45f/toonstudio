@@ -34,7 +34,6 @@ import { beginColorDropSession } from "../studio-colordrop-gesture";
 import { beginStudioLassoFillDrag } from "../selection/lasso-fill-gesture";
 import { resolveActiveStudioAdvancedRuler, type StudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import { snapStudioAdvancedRulerStrokePoint } from "../workspace/advanced-ruler-snap";
-import { CANVAS_W } from "../studio-assets";
 import {
   mapStudioDocumentPointToAutoColorSeed,
   sampleStudioAutoColorStrokeSeeds,

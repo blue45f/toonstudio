@@ -94,7 +94,7 @@ describe("studio-bubble-viewport-tail-snap & applyBubbleAnchors Konva 2D parity"
       },
     ];
 
-    const resolved = applyBubbleAnchors(elements);
+    const resolved = applyBubbleAnchors(elements, 720);
     const updatedBubble = resolved.find((el) => el.id === "bubble-right");
     expect(updatedBubble?.type).toBe("bubble");
     if (updatedBubble?.type === "bubble") {
