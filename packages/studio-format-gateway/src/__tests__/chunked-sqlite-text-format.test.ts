@@ -245,6 +245,8 @@ describe("구간 레코드의 구조", () => {
 
   it.each([
     { id: 11, name: "글꼴 크기", value: encodeFontSpan({ flags: 0, size: Number.NaN }) },
+    { id: 11, name: "잘린 글꼴 구간", value: encodeFontSpan({ flags: 0 }).subarray(0, 17) },
+    { id: 16, name: "잘린 밑줄 표지", value: Uint8Array.of(1) },
     { id: 11, name: "글꼴 이름의 길이", value: encodeFontSpan({ flags: 0, name: "가나" }).subarray(0, 20) },
     { id: 13, name: "줄 간격", value: concatBytes(u16le(0), f64le(Number.POSITIVE_INFINITY, 100)) },
     { id: 13, name: "줄 간격의 퍼센트", value: concatBytes(u16le(0), f64le(1, Number.NaN)) },

@@ -101,6 +101,9 @@ describe("clipPictureEraser", () => {
     const eraser = made(clipPictureEraser(half, 1, budget()));
     expect(alphasOf(eraser.erasePicture(pictureOf(4, 1, {}, () => 200)))).toEqual([200, 100, 0, 200]);
     expect(alphasOf(made(clipPictureEraser(half, 0.5, budget())).erasePicture(pictureOf(4, 1, {}, () => 200)))).toEqual([200, 150, 100, 200]);
+    // 두 그림이 놓인 자리의 차이만큼 옮겨 지운다.
+    const spot = made(clipPictureEraser(pictureOf(1, 1, { x: 6, y: 8 }), 1, budget()));
+    expect(alphasOf(spot.erasePicture(pictureOf(3, 2, { x: 5, y: 7 }, () => 200)))).toEqual([200, 200, 200, 200, 0, 200]);
   });
 
   it("지우는 양의 절반 넘게가 연할 때만 연한 지우개로 알린다", () => {
@@ -109,5 +112,7 @@ describe("clipPictureEraser", () => {
     expect(isFaint((x) => (x < 4 ? 100 : 255))).toBe(false);
     expect(isFaint((x) => (x < 8 ? 100 : 255))).toBe(true);
     expect(isFaint(() => 255, 0.4)).toBe(true);
+    // 연한 화소 일곱의 합(3.49)이 진한 화소 셋보다 조금 많다.
+    expect(isFaint((x) => (x < 7 ? 127 : 255))).toBe(true);
   });
 });

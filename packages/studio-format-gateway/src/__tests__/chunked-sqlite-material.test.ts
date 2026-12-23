@@ -123,6 +123,9 @@ describe("parseClipMaterialInfo", () => {
     expect([old.qualityCode, old.reducesPerspective, old.vertices[3]]).toEqual([3, true, { x: 31, y: 42 }]);
     const middle = settingOf({ headerLength: 116, quality: 1 });
     expect([middle.qualityCode, middle.reducesPerspective]).toEqual([1, true]);
+    // 점이 없어 BLOB이 머리의 마지막 칸에서 끝나도 그 칸까지 읽는다.
+    expect(settingOf({ headerLength: 96, length: 96, points: [], pointLength: 0 }).qualityCode).toBe(3);
+    expect(settingOf({ headerLength: 100, length: 100, points: [], pointLength: 0, quality: 1 }).qualityCode).toBe(1);
     expect(settingOf({ reducesPerspective: 7 }).reducesPerspective).toBe(true);
   });
 

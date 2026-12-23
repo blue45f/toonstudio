@@ -154,6 +154,9 @@ describe("clipTextArt: 글자", () => {
     const lost = labelOf(clipTextGroup("글자", { imageOrigin: null, bounds: null, size: null }));
     expect(lost.fields).toMatchObject({ x: 0, y: 0 });
     expect(lost.ring).toEqual([]);
+    // 크기만 알면 페이지 배율을 곱한 폭(200)에 줄바꿈을 막는 여유(4% + 1px)를 둔 상자를 쓴다.
+    const sized = labelOf(clipTextGroup("글자", { imageOrigin: null, bounds: null, size: { width: 400, height: 40 } }), { scale: 0.5 });
+    expect(sized.fields.width).toBe(209);
   });
 
   it("그려 둔 글자의 가운데에 맞춘다", () => {

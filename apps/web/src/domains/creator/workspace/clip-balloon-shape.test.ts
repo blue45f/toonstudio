@@ -83,6 +83,13 @@ describe("clipBalloonShapes", () => {
     expect(shapes.map(({ members, points }) => [members, clipRingBounds(points)])).toEqual([[[0, 1], { left: 0, top: 0, right: 100, bottom: 60 }]]);
   });
 
+  it("안에 든 말풍선의 첫 점이 바깥 꼭짓점과 같은 높이여도 안에 든 것으로 본다", () => {
+    const diamond = [{ x: 100, y: 0 }, { x: 200, y: 100 }, { x: 100, y: 200 }, { x: 0, y: 100 }];
+    const shapes = shapesOf([clipBalloon(diamond, JOINED), clipBalloon(clipBox(90, 100, 110, 120), JOINED)]);
+    expect(shapes.map(({ members }) => members)).toEqual([[0, 1]]);
+    expect(corners(shapes[0]!)).toEqual(["0,100", "100,0", "100,200", "200,100"]);
+  });
+
   it("겹쳤는데 테두리가 모두 보이면 한 둘레가 아니다", () => {
     expect(shapesOf([clipBalloon(clipBox(0, 0, 100, 60), OUTLINED), clipBalloon(clipBox(50, 30, 150, 90), OUTLINED)])).toEqual([]);
     // 안쪽에 든 것과, 겹친 넓이 없이 변만 가로지르는 것도 닿은 것이다.

@@ -165,6 +165,9 @@ describe("clipLettering: 줄과 글자 사이", () => {
     expect(three(2 * 28 + 25.2, { lineSpace: [{ start: 0, end: 5, value: gap(4) }] })).toBe(1.4);
     expect(three(2 * 36 + 25.2, { lineSpace: [{ start: 0, end: 5, value: percent(150) }] })).toBe(1.8);
     expect(three(2 * 24 + 25.2, {})).toBe(1.2);
+    // 144dpi에서는 1pt가 2px이다. 글자 40px, 줄 높이 48px, 더하는 간격 8px이다.
+    const dense = read("가\n나\n다", { fontSizePt: 20, size: { width: 60, height: 2 * 56 + 50.4 }, ...formatted({ lineSpace: [{ start: 0, end: 5, value: gap(4) }] }) }, { resolution: 144 });
+    expect(dense.lettering.lineHeight).toBe(1.4);
   });
 
   it("첫 줄의 값은 쓰지 않고, 더하는지 곱하는지는 첫 글자의 구간이 정한다", () => {

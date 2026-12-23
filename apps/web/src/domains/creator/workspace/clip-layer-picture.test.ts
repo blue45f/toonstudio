@@ -150,12 +150,24 @@ describe("캔버스에 그려 옮기는 소재", () => {
     const layers = [clipLayer({ index: 0, kind: "folder", transform: half }), materialLayer({ tile: TILE }, { index: 1, parentIndex: 0 })];
     const inKeyframeFolder = (await pictureOf(layers[1]!, { layers }))!;
     expect([inKeyframeFolder.extent, inKeyframeFolder.transforms]).toEqual([{ x: -2, y: 0, width: 12, height: 4 }, []]);
+    // 반 화소 옮기면 양쪽에 걸친 줄까지 그린다.
+    const lowered = await pictureOf(materialLayer({ tile: TILE }, { transform: { ...still, position: { x: 0, y: 0.5 } } }));
+    expect(lowered?.extent).toEqual({ x: 0, y: -1, width: 6, height: 5 });
   });
 
   it("저장된 블록만큼 잘려 온 원본은 원래 크기로 펴서 그린다", async () => {
     const cropped = { extent: { x: 2, y: 2, width: 1, height: 1 }, data: new Uint8Array([7, 0, 0, 255]) };
     const picture = (await pictureOf(materialLayer({ tile: TILE }, { pixels: null }), { mediaByLayerIndex: new Map([[0, { pixels: cropped }]]) }))!;
     expect(reds(picture)).toEqual([". . 7 . . 7", ". . . . . .", ". . 7 . . 7", ". . . . . ."]);
+    // 여러 줄이면 줄마다 제자리에 놓는다. 원본은 [". 1 2", ". 11 12"]가 된다.
+    const wide = { extent: { x: 2, y: 1, width: 2, height: 2 }, data: numbered(2, 2) };
+    const rows = (await pictureOf(materialLayer({ tile: TILE }, { pixels: null }), { mediaByLayerIndex: new Map([[0, { pixels: wide }]]) }))!;
+    expect(reds(rows).slice(0, 2)).toEqual(["12 . 11 12 . 11", "2 . 1 2 . 1"]);
+  });
+
+  it("저장된 그림이 놓기 정보의 크기보다 크면 그만큼 다 그린다", async () => {
+    const tall = materialLayer({ tile: { ...TILE, down: false } }, { extent: { x: 1, y: 1, width: 3, height: 3 }, pixels: numbered(3, 3) });
+    expect(reds((await pictureOf(tall))!)).toEqual(["3 1 2 3 1 2", "13 11 12 13 11 12", "23 21 22 23 21 22"]);
   });
 
   it("캔버스에 오지 않거나 되돌릴 수 없는 변환 안이면 원본만 둔다", async () => {

@@ -87,7 +87,11 @@ describe("용지의 색을 바꾸는 보정", () => {
     expect(recolors(levels({}), CREAM)).toBe(false);
     // 한 단계까지는 옮기며 생기는 차이로 본다.
     expect(recolors(levels({ outputWhite: FULL - 257 }))).toBe(false);
-    expect(recolors(levels({ outputWhite: FULL - 257 * 3 }))).toBe(true);
+    expect(recolors(levels({ outputWhite: FULL - 257 * 2 }))).toBe(true);
+    // 빨강만 낮추는 레벨은 빨강이 든 용지만 바꾼다.
+    const redOnly: ClipAdjustmentParameters = { kind: "levels", channels: [PLAIN, { ...PLAIN, outputWhite: 50_000 }, PLAIN, PLAIN] };
+    expect(recolors(redOnly, { r: 100, g: 0, b: 0 })).toBe(true);
+    expect(recolors(redOnly, { r: 0, g: 0, b: 100 })).toBe(false);
   });
 
   it("보정에 합성 모드가 있거나 값을 읽지 못했을 때", () => {
@@ -110,7 +114,7 @@ describe("용지와 섞이는 레이어", () => {
   );
 
   it("색이 있는 용지에는 곱하기도 섞인다", () => {
-    expect(isMixed([picture(0, { compositeMode: "multiply" }), paper(1, { drawColor: CREAM })])).toBe(true);
+    for (const drawColor of [CREAM, { ...WHITE, r: 240 }, { ...WHITE, g: 240 }, { ...WHITE, b: 240 }]) expect(isMixed([picture(0, { compositeMode: "multiply" }), paper(1, { drawColor })])).toBe(true);
     expect(isMixed([picture(0), paper(1, { drawColor: CREAM })])).toBe(false);
   });
 
@@ -139,8 +143,8 @@ describe("용지가 든 원고의 변환", () => {
     expect(plain.paper).toEqual({ color: "#faf0dc", element: null });
     expect(plain.elements).toHaveLength(1);
     expect(plain.skipped).toEqual([]);
-    const mixed = await convert([picture(0, { compositeMode: "screen" }), paper(1, { drawColor: CREAM })]);
-    expect(mixed.paper).toEqual({ color: "#faf0dc", element: { id: expect.any(String), type: "draw", kind: "rect", points: [0, 0, 500, 400], fill: "#faf0dc", stroke: "transparent", strokeWidth: 1, name: "용지", locked: true } });
+    const mixed = await convert([picture(0, { compositeMode: "screen" }), paper(1, { drawColor: CREAM, name: "크림색 종이" })]);
+    expect(mixed.paper).toEqual({ color: "#faf0dc", element: { id: expect.any(String), type: "draw", kind: "rect", points: [0, 0, 500, 400], fill: "#faf0dc", stroke: "transparent", strokeWidth: 1, name: "크림색 종이", locked: true } });
     expect(mixed.elements.map(({ id }) => id)).not.toContain(mixed.paper?.element?.id);
     expect((await convert([picture(0)])).paper).toBeNull();
   });
