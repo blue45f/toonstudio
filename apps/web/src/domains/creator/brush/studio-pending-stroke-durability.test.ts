@@ -92,6 +92,26 @@ describe("아직 확정하지 않은 획의 자리", () => {
     expect(projected.appliedStrokeIds).toEqual(["color-2", "loose", "color-3"]);
   });
 
+  it("첫 레이어 지우개를 비상 저장하면 합성 경로도 직렬화되어 다시 열 때 보존된다", () => {
+    const groups = [{ id: "color", name: "채색" }, { id: "line", name: "선화" }];
+    const elements = [
+      { id: "blue", type: "draw", groupId: "color", kind: "rect", points: [0, 0, 32, 32], fill: "#0000ff", stroke: "#0000ff", strokeWidth: 0 },
+      { id: "black", type: "draw", groupId: "line", kind: "rect", points: [0, 0, 32, 32], fill: "#000000", stroke: "#000000", strokeWidth: 0 },
+    ];
+    const page = { id: "page-1", elements, groups };
+    const stroke = { id: "erase", type: "draw", groupId: "line", kind: "freehand", mode: "eraser", points: [0, 16, 32, 16], stroke: "#000000", strokeWidth: 12 };
+    const pending = { pageId: page.id, strokes: [stroke] };
+    const payload = basePayload([page]);
+    const result = createStudioLifecycleEmergencyAutosave({ payload, pending, reason: "pagehide", savedAt: "2026-07-24T00:00:00.000Z", documentScope: { kind: "local" } });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const expected = [groups[0], { ...groups[1], compositePath: [{ id: "erase:line" }] }];
+    const parsed = parseStudioAutosave(serializeStudioAutosave(result.payload));
+    expect(parsed?.pagesList[0]).toMatchObject({ groups: expected, elements: [...elements, stroke] });
+    expect(page.groups).toEqual(groups);
+    expect(projectStudioPendingStrokes(result.projection.pagesList, pending).pagesList).toEqual(result.projection.pagesList);
+  });
+
   it("탭을 닫을 때의 비상 저장본에도 같은 자리로 남는다", () => {
     const stroke = { id: "color-2", groupId: "layer-color" };
     const result = createStudioLifecycleEmergencyAutosave({
