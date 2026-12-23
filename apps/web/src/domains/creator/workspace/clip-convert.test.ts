@@ -237,7 +237,10 @@ describe("convertClipDocumentToStudioElements", () => {
     const drawn = await convert(clipDocument([clipLayer({ index: 0, kind: "vector", vector: empty, extent: { x: 0, y: 0, width: 1, height: 1 }, pixels: new Uint8Array(4) })]));
     expect(drawn.elements).toMatchObject([{ type: "image" }]);
     expect(drawn.summary).toMatchObject({ raster: 1, vector: 0, skipped: 1 });
-    expect((await convert(clipDocument([clipLayer({ index: 0, kind: "vector", vector: empty })]))).skipped.map(({ reason }) => reason)).toEqual(["벡터 내용을 읽지 못해 가져오지 않았어요."]);
+    const reasons = async (vector: ClipLayer["vector"]): Promise<readonly string[]> => (await convert(clipDocument([clipLayer({ index: 0, kind: "vector", vector })]))).skipped.map(({ reason }) => reason);
+    expect(await reasons(empty)).toEqual(["빈 레이어라 가져올 획이 없어요."]);
+    expect(await reasons({ ...empty, listsTruncated: true })).toEqual(["벡터 내용을 읽지 못해 가져오지 않았어요."]);
+    expect(await reasons(null)).toEqual(["벡터 내용을 읽지 못해 가져오지 않았어요."]);
   });
 
   it("벡터 목록이 잘렸으면 알린다", async () => {

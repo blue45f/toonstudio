@@ -738,7 +738,7 @@ export async function convertClipDocumentToStudioElements(
     if (layer.kind === "vector") {
       const lists = layer.vector?.lists ?? [];
       if (lists.length === 0) {
-        skip(layer, "벡터", (await placeImage(layer)) ? "벡터 내용을 읽지 못해 그린 이미지로 가져왔어요." : "벡터 내용을 읽지 못해 가져오지 않았어요.");
+        skip(layer, "벡터", (await placeImage(layer)) ? "벡터 내용을 읽지 못해 그린 이미지로 가져왔어요." : layer.vector?.listsTruncated === false ? "빈 레이어라 가져올 획이 없어요." : "벡터 내용을 읽지 못해 가져오지 않았어요.");
         continue;
       }
       if (layer.vector?.listsTruncated === true) skip(layer, "벡터", "벡터 목록이 한도를 넘어 일부가 빠졌을 수 있어요.");

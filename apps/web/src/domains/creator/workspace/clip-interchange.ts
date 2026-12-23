@@ -161,6 +161,17 @@ function unexpectedUnsupported(document: ClipDocumentImportResult): ClipDocument
   return document.unsupported.filter(({ code }) => !CLIP_BY_DESIGN_UNSUPPORTED_CODES.has(code));
 }
 
+/** 까닭별로 적는 레이어 이름의 최대 수. */
+const MAX_NAMED_LAYERS = 3;
+
+/** 까닭이 같은 손실을 한 줄로 묶는다. 레이어마다 한 줄씩 적으면 흔한 까닭이 다른 손실을 가린다. */
+function groupSkippedLayers(skipped: readonly StudioClipConvertSkipEntry[]): readonly string[] {
+  const names = new Map<string, string[]>();
+  for (const { layerName, reason } of skipped) names.set(reason, [...(names.get(reason) ?? []), layerName]);
+  return [...names].map(([reason, layers]) =>
+    `${reason} · ${layers.slice(0, MAX_NAMED_LAYERS).join(", ")}${layers.length > MAX_NAMED_LAYERS ? ` 등 ${layers.length.toLocaleString("ko-KR")}개` : ""}`);
+}
+
 /**
  * `.clip` 문서 1건의 손실 미리보기를 만든다. PSD·ORA 미리보기와 같은
  * `StudioInterchangeLossPreviewInput` 형태라 기존 확인 대화상자를 그대로 쓴다.
@@ -194,19 +205,8 @@ export function createStudioClipImportLossPreview(
     });
   }
 
-  const skippedMessages = converted.skipped.map(
-    (entry) => `${entry.layerName}: ${entry.reason}`,
-  );
-  const visibleSkipped = skippedMessages.slice(0, 12);
-  for (const message of visibleSkipped) {
+  for (const message of groupSkippedLayers(converted.skipped)) {
     constraints.push({ category: "editability", severity: "warning", message });
-  }
-  if (skippedMessages.length > visibleSkipped.length) {
-    constraints.push({
-      category: "editability",
-      severity: "warning",
-      message: `같은 유형의 추가 알림 ${skippedMessages.length - visibleSkipped.length}건은 가져오기 결과에서 확인할 수 있어요.`,
-    });
   }
 
   if (converted.paper !== null && (converted.paper.element !== null || converted.paper.color !== "#ffffff")) {

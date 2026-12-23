@@ -109,10 +109,22 @@ describe("createStudioClipImportLossPreview", () => {
     expect(messages).toEqual(expect.arrayContaining([
       expect.stringContaining("해상도가 없어 72dpi로 읽었어요"),
       expect.stringContaining("종류를 알 수 없는 레이어예요"),
-      expect.stringContaining("효과 레이어: 테두리 효과는 적용하지 않았어요"),
+      "테두리 효과는 적용하지 않았어요. · 효과 레이어",
       expect.stringContaining("원본 .clip 파일은 프로젝트에 보관되지 않아요"),
     ]));
     expect(messages.join("\n")).not.toContain("레이어 효과를 적용하지 않았어요");
+  });
+
+  it("까닭이 같은 손실은 한 줄로 묶고 레이어 이름을 셋까지 적는다", () => {
+    const entry = (layerName: string, reason: string) => ({ layerName, kind: "벡터", reason });
+    const skipped = [...["선 1", "선 2", "선 3", "선 4"].map((name) => entry(name, "획을 잘랐어요.")), entry("바탕", "마스크를 나눴어요."), ...["가", "나", "다"].map((name) => entry(name, "묶었어요."))];
+    const converted = { paper: null, elements: [], skipped, summary: { layers: 1, converted: 0, skipped: 8, raster: 0, vector: 0, text: 0, adjustment: 0, fill: 0, frame: 0 } };
+    const { constraints } = createStudioClipImportLossPreview("작업.clip", { ...stubDocument([]), warnings: [], unsupported: [] }, converted, { canvasWidth: 100, maxEmbeddedBytes: 1024 });
+    expect(constraints!.slice(0, 3).map(({ category, severity, message }) => [category, severity, message])).toEqual([
+      ["editability", "warning", "획을 잘랐어요. · 선 1, 선 2, 선 3 등 4개"],
+      ["editability", "warning", "마스크를 나눴어요. · 바탕"],
+      ["editability", "warning", "묶었어요. · 가, 나, 다"],
+    ]);
   });
 
   it("포함 예산을 넘으면 blocking 제약을 넣는다", () => {
@@ -179,7 +191,7 @@ it("래스터화한 CLIP 획의 편집 제한과 원본 미보관을 접힌 미�
   const summary = summarizeStudioInterchangeLoss(input);
   const editability = summary.findings.find(({ category }) => category === "editability");
   expect(editability).toMatchObject({ severity: "warning", summary: "레이어 구조로 가져오지만 일부 획은 이미지로 바뀌어 개별 편집할 수 없어요." });
-  expect(editability?.notes).toContain(`pen: ${CLIP_STROKE_NOTE.painted}`);
+  expect(editability?.notes).toContain(`${CLIP_STROKE_NOTE.painted} · pen`);
   expect(summary.findings.find(({ category }) => category === "proxy")?.detail).toContain("원본 .clip 파일은 프로젝트에 저장되지 않아요.");
   const plain = summarizeStudioInterchangeLoss(createStudioClipImportLossPreview("plain.clip", doc, { ...converted, skipped: [] }, { canvasWidth: 100, maxEmbeddedBytes: 1000 }));
   expect(plain.findings.find(({ category }) => category === "editability")?.summary).toBe("레이어 구조 편집 범위를 유지해요.");
