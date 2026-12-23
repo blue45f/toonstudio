@@ -31,15 +31,15 @@ export interface ClipLayerEffects {
   } | null;
   /**
    * 톤 효과의 설정(12차 개정). 절이 없으면 null. 칸의 뜻은 제3자 명세 S1의 검증 기록 V6 6장이고 자리와 형은 R1의 읽기 함수와 같다. 싣지 않는 칸의
-   * CSP 이름(19차 개정): +32 `ToneLineAdjust`, +36 늘 0, +44 `ToneNoiseSize`, +48 `ToneNoiseDW`, 판 1의 `ToneOffset`, 판 2의 `ToneUserOffset`.
+   * CSP 이름(19차 개정): +32 `ToneLineAdjust`(줄여서 회색으로 보일 때만 쓴다), +36 늘 0. 거는 법은 `chunked-sqlite-tone-paint.ts`에 있다.
    */
   readonly tone: {
     readonly enabled: boolean;
     /** 선 수의 기준 해상도(dpi). S1이 본 작품 87개에서는 모두 캔버스 해상도와 같았다. */
     readonly resolution: number;
-    /** 망점 모양: 1 원, 2 사각, 4 선(S1. 그 밖의 번호는 뜻을 모른다). */
+    /** 망점 모양: 1 원, 2 사각, 3 마름모, 4 선, 5 십자, 6 타원, 7 노이즈, 8부터 24까지는 꽃·하트 같은 그림(32차 개정, R1. 1·2·4는 S1도 쟀다). */
     readonly dotShape: number;
-    /** 농도 방식: 0 이미지에서, 2 고정(S1). */
+    /** 농도 방식: 0 그림의 색, 1 그림의 밝기(검정만 찍는다. 32차 개정, R1), 2 고정(S1). */
     readonly densitySource: number;
     /** 고정 농도(%). */
     readonly fixedDensity: number;
@@ -47,6 +47,15 @@ export interface ClipLayerEffects {
     readonly frequency: number;
     /** 각도(도). */
     readonly angle: number;
+    /** 노이즈 망점의 알갱이 크기(`ToneNoiseSize`)와 각도를 따라 늘이는 정도(`ToneNoiseDW`, 32차 개정, R1). 다른 모양에서는 쓰지 않는다. */
+    readonly noise: { readonly size: number; readonly stretch: number };
+    /**
+     * 망점의 격자를 옮긴 거리(px, 32차 개정). CSP가 레이어의 그림 칸을 바꿀 때 망점이 제자리에 남도록 고치는 값(`ToneOffset`)과 사용자가 정한
+     * 값(`ToneUserOffset`)을 더해 소수를 버린 것이다. 격자는 레이어의 그림 칸에서 시작한다.
+     */
+    readonly offset: { readonly x: number; readonly y: number };
+    /** 망점을 계산하는 방법의 번호(32차 개정, R1: 100·200·300). 칸이 없는 파일은 선과 노이즈가 100, 나머지가 200이다. */
+    readonly calculation: number;
     /** 레이어 불투명도를 톤 농도에 반영하는지(`EffectApplyOpacity`, 16차 개정). 절이 없으면 null. */
     readonly reflectLayerOpacity: boolean | null;
     /**

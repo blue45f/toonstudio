@@ -8,7 +8,8 @@
  * - 클리핑된 레이어는 기준이 덮은 곳에만, 기준의 불투명도만큼 보인다. 기준이 폴더면 안에 든 레이어를 모두 합친 모양이다. 빈 기준은 아무것도 덮지
  *   않으므로 레이어가 보이지 않는다.
  * - 클리핑된 레이어는 기준 안에만 그려지므로, 폴더가 덮는 모양에는 넣지 않는다.
- * - 레이어 효과의 테두리도 레이어가 덮는 모양에 든다(`clip-edge-convert.ts`).
+ * - 레이어 효과의 테두리도 레이어가 덮는 모양에 든다(`clip-edge-convert.ts`). 톤을 건 레이어는 점이 차지하는 넓이만큼 옅게 덮는 것으로 본다. 칸이 점보다
+ *   커서 점 하나하나를 가릴 수 없기 때문이다.
  */
 import type { ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { clipLayerEdge } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-edge-paint";
@@ -53,6 +54,8 @@ export interface ClipCoverageSource {
   readonly artOf: (index: number) => readonly ClipArtPiece[] | undefined;
   /** 컷으로 옮긴 폴더의 틀. */
   readonly frameOf: (index: number) => ClipFrameShape | undefined;
+  /** 레이어의 모양에서 톤의 점이 차지하는 비율(0~1). 톤을 걸지 않은 레이어는 1이다. */
+  readonly inkShareOf: (layer: ClipLayer) => number;
   /** 레이어를 Studio의 클리핑으로 기준에 잇는지. 폴더를 통째로 이었으면 안에 든 것을 기준의 모양으로 다시 자르지 않는다. */
   readonly isJoined: (layer: ClipLayer) => boolean;
   /** 레이어를 담은 가장 안쪽의 합성 폴더. */
@@ -227,6 +230,12 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     return paintArt(plane, art ?? []);
   };
 
+  /** 톤을 건 모양. 테두리는 톤을 걸기 전의 모양에 두르므로 따로 옅게 한다. */
+  const inked = (layer: ClipLayer, shape: ClipPlane | null): ClipPlane | null => {
+    const share = source.inkShareOf(layer);
+    return share >= 1 ? shape : fadeClipPlane(shape ?? new Uint8Array(grid.width * grid.height).fill(255), share);
+  };
+
   /** 레이어가 그리는 모양 `shape`에 두른 테두리. 마스크로 자른 것이고, 두를 것이 없으면 null이다. */
   const edgeAround = async (layer: ClipLayer, shape: ClipPlane | null, mask: ClipPlane | null): Promise<ClipPlane | null> => {
     const edge = clipLayerEdge(layer);
@@ -238,7 +247,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
   /** 레이어가 덮는 모양. 레이어의 불투명도와 클리핑은 넣지 않는다. 모든 곳을 덮으면 null이다. */
   const coverage = async (layer: ClipLayer): Promise<ClipPlane | null> => {
     const [shape, mask] = [await drawn(layer), await maskOf(layer)];
-    const inside = multiplyClipPlanes(shape, mask);
+    const inside = multiplyClipPlanes(inked(layer, shape), mask);
     const plane = await edgeAround(layer, shape, mask);
     if (plane !== null && inside !== null) layClipPlane(plane, inside, 1);
     const covered = plane ?? inside;
@@ -254,7 +263,7 @@ export function createClipCoverage(source: ClipCoverageSource): ClipCoverage {
     const around = await edgeAround(layer, shape, mask);
     if (around === null) return null;
     const outer = await surroundings(layer, clipped);
-    return { edge: multiplyClipPlanes(around, outer), content: multiplyClipPlanes(multiplyClipPlanes(shape, mask), outer) };
+    return { edge: multiplyClipPlanes(around, outer), content: multiplyClipPlanes(multiplyClipPlanes(inked(layer, shape), mask), outer) };
   };
 
   /** 클리핑의 기준이 덮는 모양. 기준을 찾지 못했거나 모양을 모르면 자르지 않는다. */

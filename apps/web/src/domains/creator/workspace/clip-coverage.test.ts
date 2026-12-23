@@ -22,8 +22,8 @@ const maskOf = (from: number, to: number): NonNullable<ClipLayer["mask"]> =>
 const still: ClipTimelineTransform = { center: { x: 0, y: 0 }, position: { x: 0, y: 0 }, scaleX: 1, scaleY: 1, rotationDegrees: 0 };
 
 const coverageOf = (layers: readonly ClipLayer[], source: Partial<ClipCoverageSource> = {}): ClipCoverage => {
-  const shared = { layers, canvas: { width: WIDTH, height: 1 }, mediaByLayerIndex: new Map(), pace: async () => {}, ...source };
-  return createClipCoverage({ scale: 1, artOf: () => undefined, frameOf: () => undefined, isJoined: () => false, homeOf: () => undefined, hasPaper: true, pictures: createClipPictures(shared), ...shared });
+  const shared = { layers, canvas: { width: WIDTH, height: 1 }, mediaByLayerIndex: new Map(), needsCanvas: () => false, pace: async () => {}, ...source };
+  return createClipCoverage({ scale: 1, artOf: () => undefined, frameOf: () => undefined, inkShareOf: () => 1, isJoined: () => false, homeOf: () => undefined, hasPaper: true, pictures: createClipPictures(shared), ...shared });
 };
 
 /** 칸마다의 값을 0~9로 줄인 글자(9가 255). 가리는 것이 없으면 "없음". */
@@ -107,6 +107,27 @@ describe("클리핑의 기준이 덮는 모양", () => {
     for (const known of [clipLayer({ index: 1, kind: "folder" }), clipLayer({ index: 1, kind: "raster", storedBlocks: 0 }), bar(1, 0, 1), clipLayer({ index: 1, kind: "adjustment" })]) {
       expect(coverage.isShapeUnknown(known)).toBe(false);
     }
+  });
+});
+
+describe("톤을 건 기준", () => {
+  /** 순번이 1인 레이어의 점이 넓이의 절반을 차지한다. */
+  const half: Partial<ClipCoverageSource> = { inkShareOf: ({ index }) => (index === 1 ? 0.5 : 1) };
+
+  it("점이 차지하는 넓이만큼 옅게 덮는 것으로 본다", async () => {
+    expect(await around([clipped(), bar(1, 2, 6)], half)).toBe("00555500");
+    // 모든 곳을 덮던 기준도 옅어지고, 마스크 밖은 비어 있다.
+    const solid = clipLayer({ index: 1, kind: "paper" });
+    expect(await around([clipped(), solid], half)).toBe("55555555");
+    expect(await around([clipped(), { ...solid, mask: maskOf(0, 3) }], half)).toBe("55500000");
+  });
+
+  it("테두리는 톤을 걸기 전의 모양에 두르고 옅게 하지 않는다", async () => {
+    const edged = bar(1, 3, 5, clipEdgeEffects({ width: 1 }));
+    expect(await around([clipped(), edged], half)).toBe(await around([clipped(), edged]));
+    const layers = [bar(0, 3, 5, clipEdgeEffects({ width: 1 }))];
+    const [plain, toned] = [await coverageOf(layers).edgeBeneath(layers[0]!, false), await coverageOf(layers, { inkShareOf: () => 0.5 }).edgeBeneath(layers[0]!, false)];
+    expect([drawn(toned!.edge), drawn(toned!.content)]).toEqual([drawn(plain!.edge), "00055000"]);
   });
 });
 

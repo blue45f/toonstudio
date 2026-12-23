@@ -52,12 +52,12 @@ const concat = (...parts: Uint8Array[]): Uint8Array => {
 const edge = (on: number, width: number, rgb: readonly [number, number, number]): Uint8Array => bytesOf("EffectEdge", on, `f64:${width}`, ...rgb);
 /**
  * 판 2의 톤 절: 켜짐 + 72바이트(f64, u32 셋, f64, u32 다섯, u32 둘, f64 둘). 칸마다 다른 값을 넣어 자리를 확인한다: 기준 해상도 600, 망점 모양 2,
- * 농도 방식 2, 고정 농도 51, 선 수 60, 뜻 모를 칸 7·8, 각도 45, 뜻 모를 칸 30·9.
+ * 농도 방식 2, 고정 농도 51, 선 수 60, 싣지 않는 칸 7·8, 각도 45, 노이즈의 크기 30과 늘이는 정도 9, 격자의 이동 (5, −7)과 (2.75, −1.5).
  */
-const tone2 = (on: number): Uint8Array => bytesOf("EffectTone", on, "f64:600", 2, 2, 51, "f64:60", 7, 8, 45, 30, 9, 0, 0, "f64:0", "f64:1");
+const tone2 = (on: number): Uint8Array => bytesOf("EffectTone", on, "f64:600", 2, 2, 51, "f64:60", 7, 8, 45, 30, 9, 5, -7, "f64:2.75", "f64:-1.5");
 type ToneExtras = { reflectLayerOpacity?: boolean | null; posterize?: { enabled: boolean; levels: { threshold: number; density: number }[] } | null };
 const tone2Parsed = (on: number, extras: ToneExtras = {}) => ({
-  enabled: on !== 0, resolution: 600, dotShape: 2, densitySource: 2, fixedDensity: 51, frequency: 60, angle: 45, reflectLayerOpacity: null, posterize: null, ...extras,
+  enabled: on !== 0, resolution: 600, dotShape: 2, densitySource: 2, fixedDensity: 51, frequency: 60, angle: 45, noise: { size: 30, stretch: 9 }, offset: { x: 7, y: -8 }, calculation: 200, reflectLayerOpacity: null, posterize: null, ...extras,
 });
 /** 텍스처·수채 경계 절이 없는 효과의 나머지 칸. */
 const noExtras = { textureMap: null, waterEdge: null } as const;
@@ -105,12 +105,31 @@ describe("parseClipLayerEffectInfo", () => {
 
   it("톤 절의 길이는 판마다 다르다(판 0은 켜짐 뒤 48바이트, 판 1은 56바이트). 각도는 부호 있는 값이다", () => {
     const tone0 = bytesOf("EffectTone", 1, "f64:350", 1, 0, 20, "f64:85", 0, 0, -30, 10, 0);
-    const tone1 = concat(tone0, bytesOf(0, 0));
-    const tone = { enabled: true, resolution: 350, dotShape: 1, densitySource: 0, fixedDensity: 20, frequency: 85, angle: -30, reflectLayerOpacity: null, posterize: null };
+    const tone1 = concat(tone0, bytesOf(3, -4));
+    const tone = { enabled: true, resolution: 350, dotShape: 1, densitySource: 0, fixedDensity: 20, frequency: 85, angle: -30, noise: { size: 10, stretch: 0 }, calculation: 200, reflectLayerOpacity: null, posterize: null };
     for (const [version, toneBytes] of [[0, tone0], [1, tone1]] as const) {
       const parsed = parseClipLayerEffectInfo(withHead(version, concat(edge(0, 2, [0, 0, 0]), toneBytes, sized("EffectLine", 1))));
-      expect(parsed.effects).toEqual({ version, enabled: ["tone", "line"], edge: { enabled: false, width: 2, color: { r: 0, g: 0, b: 0 }, antiAlias: true, followsOpacity: false, followsPreviewColor: false }, tone, ...noExtras });
+      expect(parsed.effects).toEqual({ version, enabled: ["tone", "line"], edge: { enabled: false, width: 2, color: { r: 0, g: 0, b: 0 }, antiAlias: true, followsOpacity: false, followsPreviewColor: false }, tone: { ...tone, offset: version === 0 ? { x: 0, y: 0 } : { x: 3, y: -4 } }, ...noExtras });
     }
+  });
+
+  it("톤의 격자를 옮긴 거리는 두 칸을 더해 소수를 버린 것이다. 유한하지 않은 값은 더하지 않는다(32차 개정)", () => {
+    const offsetOf = (x: number, y: number, userX: number, userY: number) =>
+      parseClipLayerEffectInfo(withHead(2, bytesOf("EffectTone", 1, "f64:600", 1, 0, 20, "f64:60", 0, 0, 45, 30, 0, x, y, `f64:${userX}`, `f64:${userY}`))).effects!.tone!.offset;
+    expect(offsetOf(1, 2, 0, 0)).toEqual({ x: 1, y: 2 });
+    expect(offsetOf(1, 2, 10.9, 20.1)).toEqual({ x: 11, y: 22 });
+    expect(offsetOf(0, 0, -0.5, -1.9)).toEqual({ x: 0, y: -1 });
+    expect(offsetOf(4, 5, Number.NaN, Infinity)).toEqual({ x: 4, y: 5 });
+  });
+
+  it("톤 계산의 번호를 읽고, 칸이 없거나 모르는 번호면 CSP의 기본값(선과 노이즈는 100, 나머지는 200)을 쓴다(32차 개정)", () => {
+    const calculationOf = (dotShape: number, ...tail: number[]) =>
+      parseClipLayerEffectInfo(withHead(2, concat(bytesOf("EffectTone", 1, "f64:600", dotShape, 0, 20, "f64:60", 0, 0, 45, 30, 0, 0, 0, "f64:0", "f64:0"), bytesOf(...tail)))).effects!.tone!.calculation;
+    expect([1, 2, 4, 6, 7].map((dotShape) => calculationOf(dotShape))).toEqual([200, 200, 100, 200, 100]);
+    expect([100, 200, 300].map((number) => calculationOf(1, 0, 1, number))).toEqual([100, 200, 300]);
+    expect([100, 200, 300].map((number) => calculationOf(4, 0, 1, number))).toEqual([100, 200, 300]);
+    expect([calculationOf(1, 0, 1, 150), calculationOf(4, 0, 1, 0)]).toEqual([200, 100]);
+    expect(calculationOf(4, 0, 200)).toBe(100);
   });
 
   it("테두리 절이 없으면 톤부터 읽고, 톤 절이 없으면 뒤의 절은 읽지 않는다(CSP의 읽기 함수와 같다)", () => {
