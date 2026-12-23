@@ -4,7 +4,11 @@ import type { El } from "../studio-element-model";
 import { planStudioCausalInk } from "../workspace/causal-ink";
 import { resolveStudioCausalInkDrawContract } from "../brush/studio-draw-rendering";
 import { EXTENDED_BLEND_MODES } from "../studio-extended-blend";
-import { compileStudioSkiaDocumentItem, createStudioSkiaDocumentProjector } from "./studio-skia-document-plan";
+import { areStudioSkiaFoldersSupported, compileStudioSkiaDocumentItem, createStudioSkiaDocumentProjector } from "./studio-skia-document-plan";
+
+import type { LayerGroup } from "../layer/layers";
+import type { StudioCompositeFolder } from "@toonstudio/contracts/studio-composite-folder";
+import type { SkiaDocumentItem } from "@toonstudio/studio-engine-skia";
 
 const pen = (id = "ink"): El => ({ id, type: "draw", mode: "pen", kind: "freehand", brush: "pen",
   points: [10, 10, 30, 20, 60, 40], pressures: [0.3, 0.6, 1], stroke: "#234567", strokeWidth: 12,
@@ -60,6 +64,60 @@ describe("GPU document projection", () => {
     expect(projector.project([element, element]).supported).toBe(false);
     const first = projector.project([element]); projector.clear();
     expect(projector.project([element]).items[0]).not.toBe(first.items[0]);
+  });
+});
+
+describe("합성 폴더", () => {
+  const sheet = (id: string, ...compositePath: StudioCompositeFolder[]): LayerGroup => ({ id, name: id, ...(compositePath.length > 0 ? { compositePath } : {}) });
+  const inLayer = (id: string, groupId: string, patch: Partial<El> = {}): El => ({ ...pen(id), groupId, ...patch }) as El;
+  /** 항목의 이름. 폴더는 안에 든 것을 배열로 보인다. */
+  const shape = (items: readonly SkiaDocumentItem[]): unknown[] => items.map((item) => (item.folder ? shape(item.folder.items) : item.id));
+  const project = (elements: El[], groups: LayerGroup[], order?: El[]) =>
+    createStudioSkiaDocumentProjector().project(elements, "classic", new Map(), undefined, { groups, ...(order ? { order } : {}) });
+
+  it("한 장으로 합치는 레이어만 폴더로 묶고, 가진 요소는 모두 자기 것으로 알린다", () => {
+    const plan = project([inLayer("a", "color"), inLayer("b", "line"), inLayer("c", "line"), pen("d")], [sheet("color"), sheet("line", { id: "folder" })]);
+    expect(shape(plan.items)).toEqual(["a", ["b", "c"], "d"]);
+    expect(plan.ownedDocumentIds).toEqual(["a", "b", "c", "d"]);
+    expect(plan.items[1]?.folder).toMatchObject({ blendMode: "source-over", opacity: 1 });
+  });
+
+  it("겹친 폴더와 폴더의 설정을 그대로 옮긴다", () => {
+    const outer = { id: "outer", blendMode: "multiply", opacity: 0.4 };
+    const plan = project([inLayer("a", "one"), inLayer("b", "two")], [sheet("one", outer), sheet("two", outer, { id: "inner" })]);
+    expect(shape(plan.items)).toEqual([["a", ["b"]]]);
+    expect(plan.items[0]?.folder).toMatchObject({ blendMode: "multiply", opacity: 0.4 });
+  });
+
+  it("그대로인 폴더는 같은 항목을 돌려주고, 안의 획이 바뀐 폴더만 새로 만든다", () => {
+    const projector = createStudioSkiaDocumentProjector();
+    const groups = [sheet("color", { id: "one" }), sheet("line", { id: "two" })];
+    const [a, b] = [inLayer("a", "color"), inLayer("b", "line")];
+    const show = (elements: El[], folders = groups) => projector.project(elements, "classic", new Map(), undefined, { groups: folders }).items;
+    const first = show([a, b]);
+    const next = show([a, b, inLayer("c", "line")]);
+    expect(next[0]).toBe(first[0]);
+    expect(next[1]?.revision).not.toBe(first[1]?.revision);
+    expect(show([a, b, inLayer("c", "line")], [groups[0]!, sheet("line", { id: "two", opacity: 0.5 })])[1]?.folder?.opacity).toBe(0.5);
+  });
+
+  it("사이에 숨긴 것이 끼어 있으면 화면과 같이 토막을 나눈다", () => {
+    const [below, hidden, above] = [inLayer("a", "line"), inLayer("b", "color", { hidden: true }), inLayer("c", "line")];
+    const groups = [sheet("color"), sheet("line", { id: "folder" })];
+    expect(shape(project([below, hidden, above], groups).items)).toEqual([["a"], ["c"]]);
+    expect(shape(project([below, above], groups, [below, hidden, above]).items)).toEqual([["a"], ["c"]]);
+  });
+
+  it("아래에 클리핑한 폴더와 캔버스에 없는 혼합 모드는 맡지 않는다", () => {
+    for (const settings of [{ clipBelow: true }, { blendMode: "linear-burn" }]) {
+      const groups = [sheet("color"), sheet("line", { id: "folder", ...settings })];
+      const elements = [inLayer("a", "color"), inLayer("b", "line")];
+      expect(areStudioSkiaFoldersSupported(elements, groups)).toBe(false);
+      expect(project(elements, groups)).toMatchObject({ supported: false, reason: "unsupported-composite-folder" });
+      // 그 레이어에 그림이 없으면 상관없다.
+      expect(areStudioSkiaFoldersSupported([inLayer("a", "color")], groups)).toBe(true);
+    }
+    expect(areStudioSkiaFoldersSupported([inLayer("b", "line")], [sheet("line", { id: "folder", blendMode: "multiply", opacity: 0.3 })])).toBe(true);
   });
 });
 

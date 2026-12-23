@@ -51,6 +51,7 @@ export interface StudioCanvasViewportDomOverlaysProps {
   velloDocumentSurfaceEnabled: StudioCanvasViewportLiveSurfaces["velloDocumentSurfaceEnabled"];
   effScale: StudioCanvasViewportProps["effScale"];
   elements: StudioCanvasViewportProps["elements"];
+  groups: StudioCanvasViewportProps["groups"];
   hokusaiLiveCanvasRef: StudioCanvasViewportLiveSurfaces["hokusaiLiveCanvasRef"];
   inkMeshLivePreviewRuntime: StudioCanvasViewportProps["inkMeshLivePreviewRuntime"];
   isExporting: StudioCanvasViewportProps["isExporting"];
@@ -108,6 +109,7 @@ export function StudioCanvasViewportDomOverlays({
   velloDocumentSurfaceEnabled,
   effScale,
   elements,
+  groups,
   hokusaiLiveCanvasRef,
   inkMeshLivePreviewRuntime,
   isExporting,
@@ -261,6 +263,7 @@ export function StudioCanvasViewportDomOverlays({
             documentWidth={canvasW}
             documentHeight={canvasH}
             elements={elements}
+            groups={groups}
             sceneRevision={velloSceneRevision}
             isPenDown={readVelloHubPenDown}
             canPublishOverSettledInk={canSkiaDocumentPublishOverSettledInk}

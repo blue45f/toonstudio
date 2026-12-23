@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { SkiaDocumentRenderer } from "@toonstudio/studio-engine-skia";
 import type { StudioSkiaDocumentPresentationCandidate } from "./skia-committed-ink-bridge";
 import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
+import type { LayerGroup } from "../layer/layers";
 import { createStudioSkiaDocumentProjector } from "./studio-skia-document-plan";
 import { projectStudioSkiaLiveTransformElements } from "./studio-skia-live-transform-projection";
 import type { StudioSkiaSpecialistDocumentProjection } from "./studio-skia-specialist-document-projection";
@@ -49,11 +50,13 @@ function applyRetainedCameraTranslation(
 }
 /** Receipt-gated direct GPU display. Existing document, input, Undo and storage stay authoritative. */
 export function StudioSkiaDocumentSurface({ enabled, mountParent, width, height, documentWidth,
-  documentHeight, dpr = 1, elements, sceneRevision, documentTransform, onAuthorityChange,
+  documentHeight, dpr = 1, elements, groups, sceneRevision, documentTransform, onAuthorityChange,
   visible, beforePublish, cameraSource, isPenDown, frameTheme = "classic",
   canPublishOverSettledInk, onVisiblePresentation,
   liveTransformDraftStore, liveTransformDraftScope,
 }: StudioRenderSurfaceProps & {
+  /** 합성 폴더를 적은 레이어 그룹. `sceneRevision`도 이 목록이 바뀌면 함께 바뀌어야 한다. */
+  readonly groups?: readonly LayerGroup[];
   readonly visible: boolean;
   readonly liveTransformDraftStore?: StudioLiveTransformDraftStore;
   readonly liveTransformDraftScope?: string;
@@ -70,11 +73,11 @@ export function StudioSkiaDocumentSurface({ enabled, mountParent, width, height,
   const sink = useRef(onAuthorityChange);
   sink.current = onAuthorityChange;
   const [liveFrameRevision, setLiveFrameRevision] = useState(0);
-  const latest = useRef({ width, height, documentWidth, documentHeight, dpr, elements,
+  const latest = useRef({ width, height, documentWidth, documentHeight, dpr, elements, groups,
     sceneRevision, documentTransform, beforePublish, cameraSource, isPenDown, visible, frameTheme,
     canPublishOverSettledInk, onVisiblePresentation, liveTransformDraftStore,
     liveTransformDraftScope, liveFrameRevision });
-  latest.current = { width, height, documentWidth, documentHeight, dpr, elements,
+  latest.current = { width, height, documentWidth, documentHeight, dpr, elements, groups,
     sceneRevision, documentTransform, beforePublish, cameraSource, isPenDown, visible, frameTheme,
     canPublishOverSettledInk, onVisiblePresentation, liveTransformDraftStore,
     liveTransformDraftScope, liveFrameRevision };
@@ -347,6 +350,8 @@ export function StudioSkiaDocumentSurface({ enabled, mountParent, width, height,
           transformProjection.elements,
           state.frameTheme,
           specialistState.projection?.sources,
+          undefined,
+          state.groups && { groups: state.groups },
         );
       } catch (cause) {
         report("unavailable", state.sceneRevision, [], cause instanceof Error ? cause.message : String(cause));

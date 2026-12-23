@@ -35,8 +35,11 @@ describe("GPU document /studio product wiring and retained Vello comparison boun
     expect(viewportSource).toContain("frameTheme: webtoonTheme");
     expect(viewportSource).toContain("enabled={velloDocumentSurfaceEnabled}");
     expect(viewportSource).toContain('((element.opacity ?? 1) <= 0 && element.type !== "frame")');
-    // 요소를 하나씩 얹는 표면은 폴더를 한 장으로 합쳐야 하는 페이지를 맡지 않는다.
-    expect(viewportSource).toContain("&& !hasStudioCompositeFolder(velloDocumentElements.filter((element) => !element.hidden), groups)");
+    // 합성 폴더는 그릴 수 있는 것만 맡는다. 레이어 그룹이 바뀌면 다시 그려야 하므로 장면의 판에도 들어 있다.
+    expect(viewportSource).toContain("&& areStudioSkiaFoldersSupported(velloDocumentElements.filter((element) => !element.hidden), groups)");
+    expect(viewportSource).toContain("elements: velloDocumentElements, groups,");
+    expect(viewportSource).toContain("groups={groups}");
+    // 고른 마른 재료 하나만 따로 그리는 표면은 폴더에 든 획을 맡지 않는다.
     expect(viewportSource).toContain("&& canonicalDryMediaPanelClip === null && !hasStudioCompositeFolder([canonicalDryMediaSelectedElement], groups)");
     expect(viewportSource).toContain("width={stageViewLayout.width}");
     expect(viewportSource).toContain("height={stageViewLayout.height}");

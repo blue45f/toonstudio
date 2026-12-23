@@ -47,7 +47,7 @@ export function createLayerGroup(id: string, name: string): LayerGroup {
 // ---------------------------------------------------------------------------
 
 /** id로 그룹 찾기. groupId가 null/undefined거나 없으면 null. */
-export function findGroup(groups: LayerGroup[], groupId: string | undefined | null): LayerGroup | null {
+export function findGroup(groups: readonly LayerGroup[], groupId: string | undefined | null): LayerGroup | null {
   if (groupId === undefined || groupId === null) return null;
   for (const group of groups) {
     if (group.id === groupId) return group;
@@ -56,19 +56,19 @@ export function findGroup(groups: LayerGroup[], groupId: string | undefined | nu
 }
 
 /** 요소가 속한 그룹(없으면 null). */
-export function groupOfItem(item: LayerItemLike, groups: LayerGroup[]): LayerGroup | null {
+export function groupOfItem(item: LayerItemLike, groups: readonly LayerGroup[]): LayerGroup | null {
   return findGroup(groups, item.groupId);
 }
 
 /** 유효 표시 숨김 — 요소 자체가 hidden 이거나 소속 그룹이 hidden. */
-export function isEffectivelyHidden(item: LayerItemLike, groups: LayerGroup[]): boolean {
+export function isEffectivelyHidden(item: LayerItemLike, groups: readonly LayerGroup[]): boolean {
   if (item.hidden) return true;
   const group = groupOfItem(item, groups);
   return group?.hidden === true;
 }
 
 /** 그룹·요소 잠금과 보관 원본의 UI 편집 보호다. 서버 권한·무결성 검증을 대체하지 않는다. */
-export function isEffectivelyLocked(item: LayerItemLike, groups: LayerGroup[]): boolean {
+export function isEffectivelyLocked(item: LayerItemLike, groups: readonly LayerGroup[]): boolean {
   if (item.locked || isStudioLegacyPigmentArchivedElement(item)) return true;
   const group = groupOfItem(item, groups);
   return group?.locked === true;

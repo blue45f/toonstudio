@@ -471,7 +471,7 @@ export function StudioCanvasViewportStageHost({
     velloHubAuthority: live.velloHubAuthority,
     velloDocumentSurfaceEnabled: live.velloDocumentSurfaceEnabled,
     effScale: viewport.effScale,
-    elements: live.velloDocumentElements,
+    elements: live.velloDocumentElements, groups: viewport.groups,
     hokusaiLiveCanvasRef: live.hokusaiLiveCanvasRef,
     inkMeshLivePreviewRuntime: viewport.inkMeshLivePreviewRuntime,
     isExporting: viewport.isExporting,

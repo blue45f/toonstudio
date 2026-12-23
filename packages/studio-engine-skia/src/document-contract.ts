@@ -103,14 +103,22 @@ export interface SkiaDocumentClip {
   readonly height: number;
   readonly points?: readonly number[];
 }
+/** 항목을 빈 장에 먼저 합친 뒤, 완성한 한 장으로 얹는다. 안에서 지우거나 섞는 것은 폴더 밖의 그림에 닿지 않는다. */
+export interface SkiaDocumentFolder {
+  readonly items: readonly SkiaDocumentItem[];
+  readonly blendMode: SkiaDocumentBlendMode;
+  readonly opacity: number;
+}
 export interface SkiaDocumentItem {
   readonly id: string;
+  /** 폴더는 안의 항목이 하나라도 바뀌면 새 것을 준다. */
   readonly revision: object;
   readonly nodes?: readonly SceneNodeIR[];
   readonly ink?: SkiaDocumentInk;
   readonly text?: SkiaDocumentText;
   readonly image?: SkiaDocumentImage;
   readonly panel?: SkiaDocumentPanel;
+  readonly folder?: SkiaDocumentFolder;
   /** 컷의 실제 자식 클립: 문서 좌표의 사각형 또는 닫힌 다각형이다. */
   readonly clip?: SkiaDocumentClip;
 }

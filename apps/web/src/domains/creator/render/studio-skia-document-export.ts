@@ -7,7 +7,6 @@ import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-vi
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { El } from "../studio-element-model";
 import { isEffectivelyHidden } from "../layer/layers";
-import { hasStudioCompositeFolder } from "../layer/studio-clip-base";
 import { composeMasterRenderElements } from "../workspace/master-page";
 import type { PageState } from "../project/page-state";
 import { parseSupportedCssColorToIR } from "./studio-document-scene-lower";
@@ -62,17 +61,15 @@ function aborted(signal: AbortSignal | undefined): boolean {
   return signal?.aborted === true;
 }
 
-function visibleExportElements(
+/** 숨긴 것까지 담은 그리는 차례. */
+function exportOrder(
   page: PageState,
   masterElements: readonly El[],
-): El[] {
-  const pageElements = page.elements.filter(
-    (element) => !isEffectivelyHidden(element, page.groups ?? []),
-  );
-  if (page.hideMaster || masterElements.length === 0) return pageElements;
+): readonly El[] {
+  if (page.hideMaster || masterElements.length === 0) return page.elements;
   return [
     ...composeMasterRenderElements({ elements: [...masterElements] }),
-    ...pageElements,
+    ...page.elements,
   ];
 }
 
@@ -197,8 +194,9 @@ export async function captureStudioSkiaDocumentForExport(
     return { status: "unsupported", reason: "document-export-backing-budget" };
   }
 
-  const elements = visibleExportElements(page, input.masterElements ?? []);
-  if (hasStudioCompositeFolder(elements, page.groups ?? [])) return { status: "unsupported", reason: "composite-folder" };
+  const groups = page.groups ?? [];
+  const order = exportOrder(page, input.masterElements ?? []);
+  const elements = order.filter((element) => !isEffectivelyHidden(element, groups));
   const projector = createStudioSkiaDocumentProjector();
   let projection: StudioSkiaSpecialistDocumentProjection | null = null;
   let renderer: SkiaDocumentRenderer | null = null;
@@ -211,14 +209,16 @@ export async function captureStudioSkiaDocumentForExport(
       input.frameTheme ?? "classic",
       projection.sources,
       input.frameClipElements,
+      { groups, order },
     );
     if (!plan.supported) {
       return { status: "unsupported", reason: plan.reason ?? "unsupported-document" };
     }
 
     const items = [...plan.items];
-    // 지우개는 원고의 획만 걷어낸다. 분리된 종이 레이어를 그리는 뷰포트와 같은 순서로 합성한다.
-    const compositePaperAfterErasing = !transparent && elements.some(element => element.type === "draw" && element.mode === "eraser");
+    // 지우개는 원고의 획만 걷어내고, 폴더의 혼합 모드는 종이에 닿지 않는다. 분리된 종이 레이어를 그리는 뷰포트와 같은 순서로 합성한다.
+    const compositePaperAfterErasing = !transparent && (elements.some(element => element.type === "draw" && element.mode === "eraser")
+      || plan.items.some(({ folder }) => folder !== undefined && folder.blendMode !== "source-over"));
     if (!transparent) {
       const background = backgroundItem(page, new Set(plan.ownedDocumentIds), documentWidth);
       if ("status" in background) return background;
@@ -265,7 +265,6 @@ export async function captureStudioSkiaDocumentForExport(
         context.globalCompositeOperation = "destination-over";
         const scale = input.exportScale;
         if (rect.x || rect.y) context.translate(-rect.x * scale, -rect.y * scale);
-        const groups = page.groups ?? [];
         for (let index = elements.length - 1; index >= 0; index -= 1) {
           const el = elements[index];
           if (!el || el.type !== "frame" || isEffectivelyHidden(el, groups) || (el.opacity ?? 1) < 0.999) continue;

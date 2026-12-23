@@ -2,6 +2,7 @@ import { isValidStudioFrameClip } from "@toonstudio/studio-project-model/frame-c
 
 import { clipSkiaDocumentItem } from "./document-clip";
 import { SKIA_DOCUMENT_MAX_BACKING_DIMENSION, SKIA_DOCUMENT_MAX_BACKING_PIXELS } from "./document-contract";
+import { addedSkiaDocumentItems, everySkiaDocumentItem } from "./document-folder";
 import {
   createSkiaDocumentFontCache,
   SkiaDocumentFontAdmissionError,
@@ -9,13 +10,14 @@ import {
 } from "./document-fonts";
 import {
   createSkiaDocumentImageCache,
+  resolveSkiaDocumentBlendMode,
   SkiaDocumentImageAdmissionError,
   type SkiaDocumentImageBitmapLoader,
 } from "./document-images";
 import { drawSkiaDocumentPanel } from "./document-panel";
 import { renderSceneNodesToCanvas } from "./render";
 
-import type { SkiaDocumentInk, SkiaDocumentItem, SkiaDocumentFrame, SkiaDocumentReceipt, SkiaDocumentRenderer } from "./document-contract";
+import type { SkiaDocumentFolder, SkiaDocumentInk, SkiaDocumentItem, SkiaDocumentFrame, SkiaDocumentReceipt, SkiaDocumentRenderer } from "./document-contract";
 import type { Canvas, CanvasKit, GrDirectContext, Image, Paint, SkPicture, Surface, WebGLContextHandle } from "canvaskit-wasm";
 
 export const SKIA_DOCUMENT_PICTURE_BATCH_SIZE = 128;
@@ -142,18 +144,33 @@ function drawInk(ck: CanvasKit, canvas: Canvas, ink: SkiaDocumentInk): void {
   } finally { footprint.delete(); builder.delete(); paint.delete(); }
 }
 
+/** 항목을 빈 장에 차례로 합친 뒤 한 장으로 얹는다. */
+function drawFolder(ck: CanvasKit, canvas: Canvas, folder: SkiaDocumentFolder, pictureOf: (item: SkiaDocumentItem) => SkPicture): void {
+  const paint = new ck.Paint();
+  try {
+    paint.setAlphaf(folder.opacity);
+    paint.setBlendMode(resolveSkiaDocumentBlendMode(ck, folder.blendMode));
+    canvas.saveLayer(paint);
+    try { for (const item of folder.items) canvas.drawPicture(pictureOf(item)); } finally { canvas.restore(); }
+  } finally { paint.delete(); }
+}
+
 function validateFrame(frame: SkiaDocumentFrame): void {
+  const all = everySkiaDocumentItem(frame.items);
   const dimensions = [frame.width, frame.height, frame.documentWidth, frame.documentHeight, frame.dpr];
   if (dimensions.some((value) => !Number.isFinite(value) || value <= 0)
     || frame.width * frame.dpr > SKIA_DOCUMENT_MAX_BACKING_DIMENSION || frame.height * frame.dpr > SKIA_DOCUMENT_MAX_BACKING_DIMENSION
     || Math.ceil(frame.width * frame.dpr) * Math.ceil(frame.height * frame.dpr) > SKIA_DOCUMENT_MAX_BACKING_PIXELS
-    || frame.items.length > 50_000 || Object.values(frame.camera).some((value) => !Number.isFinite(value))
+    || all.length > 50_000 || Object.values(frame.camera).some((value) => !Number.isFinite(value))
     || frame.camera.scaleX === 0 || frame.camera.scaleY === 0) throw new Error("Invalid or over-budget GPU document frame");
   const ids = new Set<string>();
-  for (const item of frame.items) {
+  for (const item of all) {
     if (!item.id || ids.has(item.id) || !item.revision
-      || [item.nodes, item.ink, item.text, item.image, item.panel].filter(Boolean).length !== 1) throw new Error("Invalid GPU document item");
+      || [item.nodes, item.ink, item.text, item.image, item.panel, item.folder].filter(Boolean).length !== 1) throw new Error("Invalid GPU document item");
     ids.add(item.id);
+    if (item.folder && (!(item.folder.opacity >= 0 && item.folder.opacity <= 1) || !SKIA_DOCUMENT_BLEND_MODES.has(item.folder.blendMode))) {
+      throw new Error("Invalid GPU document folder");
+    }
     if (item.clip && !isValidStudioFrameClip(item.clip)) throw new Error("Invalid GPU panel clip");
     if (item.panel) {
       const panel = item.panel;
@@ -270,15 +287,19 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
   let presentedItems: readonly SkiaDocumentItem[] = [];
   let presentedLayout: string | null = null;
   let presentedRevision: object | null = null;
-  type SnapshotKey = { readonly id: string; readonly token: number };
+  type SnapshotKey = { readonly id: string; readonly token: number | string };
   const itemTokens = new WeakMap<object, number>(); let nextToken = 0;
-  const keysFor = (items: readonly SkiaDocumentItem[]): SnapshotKey[] => items.map((item) => {
+  const keysFor = (items: readonly SkiaDocumentItem[]): SnapshotKey[] => everySkiaDocumentItem(items).map((item) => {
+    // 폴더는 되돌릴 때마다 새로 묶이므로, 안의 항목과 설정이 같으면 같은 폴더로 본다.
+    if (item.folder) return { id: item.id, token: `${item.folder.blendMode}:${item.folder.opacity}:${item.folder.items.length}` };
     let token = itemTokens.get(item.revision);
     if (token === undefined) { token = ++nextToken; itemTokens.set(item.revision, token); }
     return { id: item.id, token };
   });
-  const snapshotMatches = (keys: readonly SnapshotKey[], items: readonly SkiaDocumentItem[]) => keys.length === items.length
-    && keys.every((key, index) => key.id === items[index]?.id && key.token === itemTokens.get(items[index]!.revision));
+  const snapshotMatches = (keys: readonly SnapshotKey[], items: readonly SkiaDocumentItem[]) => {
+    const wanted = keysFor(items);
+    return keys.length === wanted.length && keys.every((key, index) => key.id === wanted[index]!.id && key.token === wanted[index]!.token);
+  };
   // Snapshot descriptors must not retain previous raw point arrays or compiled dab buffers.
   const snapshots: Array<{ layout: string; keys: readonly SnapshotKey[]; image: Image; bytes: number }> = [];
   const startsWithItems = (items: readonly SkiaDocumentItem[], prefix: readonly SkiaDocumentItem[]) =>
@@ -352,52 +373,61 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
     let compiled = 0;
     let itemBytes = prefixMatches ? itemPictureBytes : 0;
     const bounds = [0, 0, frame.documentWidth, frame.documentHeight];
-    try {
-      for (let index = itemStart; index < frame.items.length; index++) {
-        const item = frame.items[index]!;
-        let entry = cache.get(item.id);
-        if (!entry || entry.revision !== item.revision) {
-          const recorder = new ck!.PictureRecorder();
-          try {
-            const target = recorder.beginRecording(bounds, true);
-            const renderItem = () => {
-              if (item.ink) {
-                for (let i = 0; i < item.ink.dabs.length; i++) {
-                  if (!Number.isFinite(item.ink.dabs[i]) || (i % 3 === 2 && item.ink.dabs[i]! < 0)) {
-                    throw new Error("Invalid GPU dab geometry");
-                  }
+    const pictureOf = (item: SkiaDocumentItem) => {
+      const entry = next.get(item.id) ?? cache.get(item.id);
+      if (!entry) throw new Error("GPU document picture is missing");
+      return entry.picture;
+    };
+    const compileItem = (item: SkiaDocumentItem) => {
+      // 폴더가 그대로여도 안의 항목을 함께 적어 둔다. 적지 않으면 아래에서 쓰지 않는 그림으로 지운다.
+      item.folder?.items.forEach(compileItem);
+      let entry = cache.get(item.id);
+      if (!entry || entry.revision !== item.revision) {
+        const recorder = new ck!.PictureRecorder();
+        try {
+          const target = recorder.beginRecording(bounds, true);
+          const renderItem = () => {
+            if (item.ink) {
+              for (let i = 0; i < item.ink.dabs.length; i++) {
+                if (!Number.isFinite(item.ink.dabs[i]) || (i % 3 === 2 && item.ink.dabs[i]! < 0)) {
+                  throw new Error("Invalid GPU dab geometry");
                 }
-                drawInk(ck!, target, item.ink);
-              } else if (item.text) {
-                if (!fontCache) throw new Error("GPU text font cache is not ready");
-                fontCache.draw(target, item.text);
-              } else if (item.image) {
-                imageCache.draw(ck!, target, item.image);
-              } else if (item.panel) {
-                drawSkiaDocumentPanel(ck!, target, item.panel);
-              } else {
-                renderSceneNodesToCanvas(ck!, target, item.nodes!, {});
               }
-            };
-            if (item.clip) {
-              target.save();
-              try {
-                clipSkiaDocumentItem(ck!, target, item.clip);
-                renderItem();
-              } finally {
-                target.restore();
-              }
+              drawInk(ck!, target, item.ink);
+            } else if (item.text) {
+              if (!fontCache) throw new Error("GPU text font cache is not ready");
+              fontCache.draw(target, item.text);
+            } else if (item.image) {
+              imageCache.draw(ck!, target, item.image);
+            } else if (item.panel) {
+              drawSkiaDocumentPanel(ck!, target, item.panel);
+            } else if (item.folder) {
+              drawFolder(ck!, target, item.folder, pictureOf);
             } else {
-              renderItem();
+              renderSceneNodesToCanvas(ck!, target, item.nodes!, {});
             }
-            const picture = recorder.finishRecordingAsPicture(); allocated.push(picture);
-            entry = { revision: item.revision, picture, bytes: picture.approximateBytesUsed() }; compiled++;
-          } finally { recorder.delete(); }
-        }
-        itemBytes += entry.bytes;
-        if (itemBytes > budget) throw new Error("GPU document picture budget exceeded; original document preserved");
-        next.set(item.id, entry);
+          };
+          if (item.clip) {
+            target.save();
+            try {
+              clipSkiaDocumentItem(ck!, target, item.clip);
+              renderItem();
+            } finally {
+              target.restore();
+            }
+          } else {
+            renderItem();
+          }
+          const picture = recorder.finishRecordingAsPicture(); allocated.push(picture);
+          entry = { revision: item.revision, picture, bytes: picture.approximateBytesUsed() }; compiled++;
+        } finally { recorder.delete(); }
       }
+      itemBytes += entry.bytes;
+      if (itemBytes > budget) throw new Error("GPU document picture budget exceeded; original document preserved");
+      next.set(item.id, entry);
+    };
+    try {
+      for (let index = itemStart; index < frame.items.length; index++) compileItem(frame.items[index]!);
       // Append changes only its bounded composite batch, not one document-wide picture.
       const batches: PictureBatch[] = frameBatches.slice(0, batchStart);
       let batchBytes = prefixMatches
@@ -412,11 +442,7 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
           const recorder = new ck!.PictureRecorder();
           try {
             const target = recorder.beginRecording(bounds, true);
-            for (const item of items) {
-              const entry = next.get(item.id) ?? cache.get(item.id);
-              if (!entry) throw new Error("GPU document picture is missing");
-              target.drawPicture(entry.picture);
-            }
+            for (const item of items) target.drawPicture(pictureOf(item));
             const picture = recorder.finishRecordingAsPicture(); allocated.push(picture);
             batch = { items, picture, bytes: picture.approximateBytesUsed() }; compiledBatches++;
           } finally { recorder.delete(); }
@@ -448,8 +474,7 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
     const backingValid = !preconfiguredBackingInvalid
       && surface !== null && canvas.width === surfaceWidth && canvas.height === surfaceHeight;
     const unchanged = backingValid && presentedLayout === layout && sameItems(presentedItems, frame.items);
-    const appended = backingValid && presentedLayout === layout && frame.items.length > presentedItems.length
-      && startsWithItems(frame.items, presentedItems);
+    const added = !unchanged && backingValid && presentedLayout === layout ? addedSkiaDocumentItems(frame.items, presentedItems) : null;
     const canRestoreSnapshot = backingValid && surfaceWidth === Math.ceil(frame.width * frame.dpr)
       && surfaceHeight === Math.ceil(frame.height * frame.dpr);
     const restoreIndex = canRestoreSnapshot ? snapshots.findIndex((snapshot) => snapshot.layout === layout && snapshotMatches(snapshot.keys, frame.items)) : -1;
@@ -473,17 +498,16 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
         target.clear(ck!.TRANSPARENT); target.drawImage(restore.image, 0, 0);
         presentation = "restored";
       } else {
-        if (!appended) target.clear(ck!.TRANSPARENT);
-        presentation = appended ? "append" : "full";
+        if (!added) target.clear(ck!.TRANSPARENT);
+        presentation = added ? "append" : "full";
         target.save();
         try {
           target.scale(frame.dpr, frame.dpr); target.translate(frame.camera.offsetX, frame.camera.offsetY);
           target.rotate(frame.camera.rotation, 0, 0); target.scale(frame.camera.scaleX, frame.camera.scaleY);
           target.clipRect([0, 0, frame.documentWidth, frame.documentHeight], ck!.ClipOp.Intersect, false);
-          if (appended) {
-            for (let i = presentedItems.length; i < frame.items.length; i++) target.drawPicture(cache.get(frame.items[i]!.id)!.picture);
-            paintedItems = frame.items.length - presentedItems.length;
-          } else { for (const batch of frameBatches) target.drawPicture(batch.picture); paintedItems = frame.items.length; }
+          if (added) for (const item of added) target.drawPicture(cache.get(item.id)!.picture);
+          else for (const batch of frameBatches) target.drawPicture(batch.picture);
+          paintedItems = everySkiaDocumentItem(added ?? frame.items).filter((item) => !item.folder).length;
         } finally { target.restore(); }
       }
       surface!.flush();
@@ -517,7 +541,8 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
         try {
           if (failure) throw new Error(failure);
           validateFrame(work.frame);
-          const hasText = work.frame.items.some((item) => item.text);
+          const items = everySkiaDocumentItem(work.frame.items);
+          const hasText = items.some((item) => item.text);
           if (hasText) {
             if (!options.loadFontData) {
               throw new SkiaDocumentFontAdmissionError(
@@ -525,7 +550,7 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
               );
             }
             fontCache ??= createSkiaDocumentFontCache(ck!, options.loadFontData);
-            await fontCache.prepare(work.frame.items, preparation.signal);
+            await fontCache.prepare(items, preparation.signal);
           }
           // WASM과 글꼴 준비 사이에 새 획이 시작될 수 있어 실제 첫 WebGL 생성 직전에 확인한다.
           const idle = options.initialContextIdle;
@@ -535,13 +560,13 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
           if (failure) throw new Error(failure);
           preparation.signal.throwIfAborted();
           let preconfiguredBackingInvalid = false;
-          if (work.frame.items.some((item) => item.image)) {
+          if (items.some((item) => item.image)) {
             const width = Math.ceil(work.frame.width * work.frame.dpr);
             const height = Math.ceil(work.frame.height * work.frame.dpr);
             preconfiguredBackingInvalid = surface !== null
               && (canvas.width !== width || canvas.height !== height || surfaceWidth !== width || surfaceHeight !== height);
             configure(work.frame);
-            await imageCache.prepare(work.frame.items, surface!, preparation.signal);
+            await imageCache.prepare(items, surface!, preparation.signal);
           }
           if (disposed) { work.resolve({ status: "disposed", revision: work.frame.revision }); continue; }
           if (preparation.signal.aborted || pending) {
@@ -549,8 +574,8 @@ export function createSkiaDocumentRenderer(canvas: HTMLCanvasElement,
             continue;
           }
           const result = draw(work.frame, preconfiguredBackingInvalid);
-          fontCache?.retain(work.frame.items);
-          imageCache.retain(work.frame.items);
+          fontCache?.retain(items);
+          imageCache.retain(items);
           work.resolve(result);
         } catch (cause) {
           if (disposed) {
