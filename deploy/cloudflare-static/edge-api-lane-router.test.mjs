@@ -1033,3 +1033,181 @@ describe("엣지 Singleflight·경로 우회 차단·stale-if-error 경계 검�
     assert.equal(on403.reason, "non-transient-upstream-status");
   });
 });
+
+describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공개 형제 경로 fail-closed 검증", () => {
+  const expandedPublicReadCases = [
+    ["/api/fortune/capabilities", 60, 1800, 300, 86400, "fortune-capabilities"],
+    ["/api/fortune/calendar?month=2026-12", 60, 1800, 300, 86400, "fortune-calendar"],
+    ["/api/fortune/special-days?month=2026-12&category=holidays", 60, 1800, 300, 86400, "fortune-special-days"],
+    ["/api/fortune/horoscope?sign=aries&period=daily", 60, 1800, 300, 86400, "fortune-horoscope"],
+    ["/api/legal/policies", 300, 1800, 300, 86400, "legal-policies"],
+    ["/api/legal/policies/privacy-policy", 300, 1800, 300, 86400, "legal-policies"],
+    ["/api/legal/policies/terms-of-service", 300, 1800, 300, 86400, "legal-policies"],
+    ["/api/studio-ai/status", 15, 120, 30, 3600, "studio-ai-status"],
+    ["/api/studio-music/status", 15, 120, 30, 3600, "studio-music-status"],
+    ["/api/research/status", 15, 120, 30, 3600, "research-status"],
+  ];
+
+  it("확장된 공개 읽기 GET/HEAD 경로는 명시적 s-maxage·SWR·stale-if-error 정책으로 edge-public-read에 분류된다", () => {
+    for (const [path, ttlSeconds, swrSeconds, sMaxAgeSeconds, staleIfErrorSeconds, routeKey] of expandedPublicReadCases) {
+      for (const method of ["GET", "HEAD"]) {
+        const result = classifyApiLane(new Request(`${BASE}${path}`, { method }));
+        assert.equal(result.lane, API_LANES.EDGE_PUBLIC_READ, `${method} ${path}`);
+        assert.equal(result.cacheable, true, `${method} ${path}`);
+        assert.equal(result.ttlSeconds, ttlSeconds, `${method} ${path}`);
+        assert.equal(result.swrSeconds, swrSeconds, `${method} ${path}`);
+        assert.equal(result.sMaxAgeSeconds, sMaxAgeSeconds, `${method} ${path}`);
+        assert.equal(result.staleIfErrorSeconds, staleIfErrorSeconds, `${method} ${path}`);
+        assert.equal(result.routeKey, routeKey, `${method} ${path}`);
+        assert.equal(
+          result.cacheControl,
+          buildPublicCacheControl(ttlSeconds, swrSeconds, sMaxAgeSeconds, staleIfErrorSeconds),
+          `${method} ${path}`,
+        );
+      }
+
+      const key = buildEdgeSingleflightKey(new Request(`${BASE}${path}`));
+      assert.ok(key, `singleflight key required for ${path}`);
+      assert.equal(key.routeKey, routeKey, path);
+    }
+
+    // 쿼리 순서 정규화 검증
+    assert.equal(
+      buildCanonicalEdgeCacheKey(new Request(`${BASE}/api/fortune/horoscope?sign=aries&period=daily`)),
+      buildCanonicalEdgeCacheKey(new Request(`${BASE}/api/fortune/horoscope?period=daily&sign=aries`)),
+    );
+    assert.equal(
+      buildCanonicalEdgeCacheKey(new Request(`${BASE}/api/legal/policies///`)),
+      `${BASE}/api/legal/policies`,
+    );
+  });
+
+  it("확장된 공개 읽기 경로가 다중 읽기 복제본 장애 전환·Singleflight·캐시 적중·stale-if-error까지 완주한다", async () => {
+    const cache = createMemoryEdgeCache();
+    let currentTime = 1_760_000_000_000;
+    const coalescer = createEdgeApiCacheCoalescer({ cache, now: () => currentTime });
+    const replicas = [
+      "https://read-1.example.test",
+      "https://read-2.example.test",
+      "https://read-3.example.test",
+    ];
+
+    for (const [path, , swrSeconds, sMaxAgeSeconds] of expandedPublicReadCases) {
+      let attemptLog = [];
+      let allReplicasDown = false;
+      const multiOriginFetch = async () => {
+        for (const [index, origin] of replicas.entries()) {
+          attemptLog.push(origin);
+          if (allReplicasDown || index === 0) {
+            if (index + 1 < replicas.length) continue;
+            return new Response("replicas busy", { status: 503 });
+          }
+          return new Response(JSON.stringify({ path, origin }), {
+            status: 200,
+            headers: {
+              "content-type": "application/json",
+              "cache-control": "public, max-age=30, s-maxage=60",
+            },
+          });
+        }
+        return new Response("exhausted", { status: 503 });
+      };
+
+      // 1. 첫 번째 복제본 503 -> 두 번째 복제본으로 정상 전환 후 캐시 저장
+      const miss = await coalescer.handle(new Request(`${BASE}${path}`), multiOriginFetch);
+      assert.equal(miss.status, 200, path);
+      assert.equal(miss.headers.get(API_LANE_HEADER), API_LANES.EDGE_PUBLIC_READ, path);
+      assert.equal(miss.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.MISS, path);
+      assert.deepEqual(attemptLog, [replicas[0], replicas[1]], path);
+      assert.deepEqual(await miss.json(), { path, origin: replicas[1] }, path);
+
+      // 2. s-maxage 이내 재요청은 원점 호출 0회 HIT
+      attemptLog = [];
+      const hit = await coalescer.handle(new Request(`${BASE}${path}`), multiOriginFetch);
+      assert.equal(hit.status, 200, path);
+      assert.equal(hit.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.HIT, path);
+      assert.equal(attemptLog.length, 0, `${path}: cache HIT must not call origin`);
+
+      // 3. s-maxage + SWR 경과 후 전 복제본 503 -> stale-if-error 생존
+      currentTime += (sMaxAgeSeconds + swrSeconds + 5) * 1000;
+      allReplicasDown = true;
+      const survived = await coalescer.handle(new Request(`${BASE}${path}`), multiOriginFetch);
+      assert.equal(survived.status, 200, path);
+      assert.equal(survived.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.STALE, path);
+      assert.equal(survived.headers.get(EDGE_FALLBACK_HEADER), "stale-if-error", path);
+      assert.deepEqual(await survived.json(), { path, origin: replicas[1] }, path);
+    }
+  });
+
+  it("인증 헤더·비-GET/HEAD 메서드·비공개 형제 경로는 절대 edge-public-read 캐시 레인에 진입하지 않는다", () => {
+    // 1. 확장된 공개 경로라도 인증 헤더·세션 쿠키·비-GET/HEAD 메서드가 있으면 즉시 fail-closed 우회
+    for (const [path] of expandedPublicReadCases) {
+      const blockedVariants = [
+        new Request(`${BASE}${path}`, { headers: { Authorization: "Bearer secret" } }),
+        new Request(`${BASE}${path}`, { headers: { Cookie: "sid=member-1" } }),
+        new Request(`${BASE}${path}`, { headers: { Cookie: "" } }),
+        new Request(`${BASE}${path}`, { headers: { "X-Session-Token": "tok-1" } }),
+        new Request(`${BASE}${path}`, { method: "POST", body: "{}" }),
+        new Request(`${BASE}${path}`, { method: "PUT", body: "{}" }),
+        new Request(`${BASE}${path}`, { method: "DELETE" }),
+        new Request(`${BASE}${path}`, { method: "OPTIONS" }),
+      ];
+
+      for (const req of blockedVariants) {
+        const result = classifyApiLane(req);
+        assert.equal(result.lane, API_LANES.CORE_STATEFUL_ONPOD, `${req.method} ${path}`);
+        assert.equal(result.cacheable, false, `${req.method} ${path}`);
+        assert.equal(result.cacheControl, CORE_BYPASS_CACHE_CONTROL, `${req.method} ${path}`);
+        assert.equal(buildEdgeSingleflightKey(req), null, `${req.method} ${path}`);
+      }
+    }
+
+    // 2. 비공개 운세·협업·경력·개인 클라우드·관리자·멤버십 운영·실시간 티켓·비공개 상태 형제 경로
+    const nonPublicSiblingRequests = [
+      new Request(`${BASE}/api/fortune/used`, { method: "POST" }),
+      new Request(`${BASE}/api/fortune/used`),
+      new Request(`${BASE}/api/fortune/tarot`, { method: "POST" }),
+      new Request(`${BASE}/api/fortune/tarot`),
+      new Request(`${BASE}/api/fortune/prescription`, { method: "POST" }),
+      new Request(`${BASE}/api/fortune/prescription`),
+      new Request(`${BASE}/api/fortune/source/zodiac`, { method: "POST" }),
+      new Request(`${BASE}/api/fortune/source/zodiac`),
+      new Request(`${BASE}/api/fortune/today`),
+      new Request(`${BASE}/api/collaborations/career`),
+      new Request(`${BASE}/api/collaborations/career`, { method: "POST" }),
+      new Request(`${BASE}/api/collaborations/career/me`),
+      new Request(`${BASE}/api/collaborations/career/activity/me`),
+      new Request(`${BASE}/api/collaborations/career/gallery`),
+      new Request(`${BASE}/api/collaborations/career/gallery/`),
+      new Request(`${BASE}/api/collaborations/career/gallery/private`),
+      new Request(`${BASE}/api/collaborations/career-confirmations`),
+      new Request(`${BASE}/api/collaborations/teams`),
+      new Request(`${BASE}/api/collaborations/rooms`),
+      new Request(`${BASE}/api/admin/workspaces/toonstudio`),
+      new Request(`${BASE}/api/personal-cloud/status`),
+      new Request(`${BASE}/api/personal-cloud/sync`, { method: "POST" }),
+      new Request(`${BASE}/api/membership/operations/status`),
+      new Request(`${BASE}/api/membership/operations/reconcile`, { method: "POST" }),
+      new Request(`${BASE}/api/studio-realtime/tickets`),
+      new Request(`${BASE}/api/studio-realtime/tickets`, { method: "POST" }),
+      new Request(`${BASE}/api/legal/policies-internal`),
+      new Request(`${BASE}/api/legal/policies/%2e%2e/admin`),
+      new Request(`${BASE}/api/studio-music/generate`, { method: "POST" }),
+      new Request(`${BASE}/api/research/brief`, { method: "POST" }),
+    ];
+
+    for (const req of nonPublicSiblingRequests) {
+      const result = classifyApiLane(req);
+      assert.equal(result.lane, API_LANES.CORE_STATEFUL_ONPOD, `${req.method} ${req.url}`);
+      assert.equal(result.cacheable, false, `${req.method} ${req.url}`);
+      assert.equal(result.cacheControl, CORE_BYPASS_CACHE_CONTROL, `${req.method} ${req.url}`);
+      assert.equal(buildEdgeSingleflightKey(req), null, `${req.method} ${req.url}`);
+    }
+
+    // AI 추론 형제 경로는 edge-ai-assist로 격리되며 절대 캐시되지 않는다.
+    const aiChat = classifyApiLane(new Request(`${BASE}/api/studio-ai/chat`, { method: "POST" }));
+    assert.equal(aiChat.lane, API_LANES.EDGE_AI_ASSIST);
+    assert.equal(aiChat.cacheable, false);
+    assert.equal(aiChat.cacheControl, CORE_BYPASS_CACHE_CONTROL);
+  });
+});

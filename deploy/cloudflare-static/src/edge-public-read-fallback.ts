@@ -36,11 +36,27 @@ const PUBLIC_READ_EXACT_PATHS = new Set([
   "/api/creator/users",
   "/api/creator/challenges",
   "/api/integrations/developer-manifest",
+  "/api/membership/catalog",
+  "/api/membership/growth-milestones",
+  "/api/membership/decorations/catalog",
+  "/api/commerce/config",
   "/api/creator-resources/providers",
+  "/api/fortune/characters",
+  "/api/fortune/capabilities",
+  "/api/fortune/calendar",
+  "/api/fortune/special-days",
+  "/api/fortune/horoscope",
+  "/api/studio-ai/status",
+  "/api/studio-music/status",
+  "/api/research/status",
   "/api/cover",
 ]);
 
 const SENSITIVE_PUBLIC_READ_EXCLUSIONS = [
+  "/api/admin",
+  "/api/personal-cloud",
+  "/api/membership/operations",
+  "/api/studio-realtime",
   "/api/catalog/ingest",
   "/api/catalog/admin",
   "/api/catalog/sync",
@@ -51,6 +67,28 @@ const SENSITIVE_PUBLIC_READ_EXCLUSIONS = [
   "/api/ranking/personal",
   "/api/rankings/personal",
 ] as const;
+
+const SUSPICIOUS_ENCODED_PATH_PATTERN = /%(?:2e|2f|5c|00)/iu;
+
+function hasSuspiciousPathSyntax(normalizedPathname: string): boolean {
+  if (
+    SUSPICIOUS_ENCODED_PATH_PATTERN.test(normalizedPathname)
+    || normalizedPathname.includes("\\")
+    || normalizedPathname.includes("//")
+    || normalizedPathname.includes("?")
+    || normalizedPathname.includes("#")
+  ) {
+    return true;
+  }
+  for (let index = 0; index < normalizedPathname.length; index += 1) {
+    const code = normalizedPathname.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  for (const segment of normalizedPathname.split("/")) {
+    if (segment === "." || segment === "..") return true;
+  }
+  return false;
+}
 
 function pathWithin(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
@@ -86,12 +124,14 @@ function stripTrailingSlashes(pathname: string): string {
 
 export function isPublicReadPath(pathname: string): boolean {
   const normalized = stripTrailingSlashes(pathname);
+  if (hasSuspiciousPathSyntax(normalized)) return false;
   for (const excluded of SENSITIVE_PUBLIC_READ_EXCLUSIONS) {
     if (pathWithin(normalized, excluded)) return false;
   }
   return PUBLIC_READ_EXACT_PATHS.has(normalized)
     || pathWithin(normalized, "/api/public")
     || pathWithin(normalized, "/api/catalog")
+    || pathWithin(normalized, "/api/legal/policies")
     || isSingleSegmentSubpath(normalized, "/api/titles")
     || isSingleSegmentSubpath(normalized, "/api/authors")
     || isIpGovernanceTrustSealPath(normalized)

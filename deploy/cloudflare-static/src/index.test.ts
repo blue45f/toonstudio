@@ -2680,6 +2680,28 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     expect(isPublicReadPath("/api/kmas/references")).toBe(true);
     expect(isPublicReadPath("/api/creator-resources/providers")).toBe(true);
     expect(isPublicReadPath("/api/creator-resources/search")).toBe(false);
+    expect(isPublicReadPath("/api/collaborations/career/gallery")).toBe(false);
+    expect(isPublicReadPath("/api/collaborations/career")).toBe(false);
+    expect(isPublicReadPath("/api/collaborations/rooms")).toBe(false);
+    expect(isPublicReadPath("/api/fortune/capabilities")).toBe(true);
+    expect(isPublicReadPath("/api/fortune/calendar")).toBe(true);
+    expect(isPublicReadPath("/api/fortune/special-days")).toBe(true);
+    expect(isPublicReadPath("/api/fortune/horoscope")).toBe(true);
+    expect(isPublicReadPath("/api/fortune/characters")).toBe(true);
+    expect(isPublicReadPath("/api/fortune/tarot")).toBe(false);
+    expect(isPublicReadPath("/api/fortune/used")).toBe(false);
+    expect(isPublicReadPath("/api/fortune/prescription")).toBe(false);
+    expect(isPublicReadPath("/api/fortune/source/zodiac")).toBe(false);
+    expect(isPublicReadPath("/api/legal/policies")).toBe(true);
+    expect(isPublicReadPath("/api/legal/policies/privacy-policy")).toBe(true);
+    expect(isPublicReadPath("/api/legal/policies-admin")).toBe(false);
+    expect(isPublicReadPath("/api/studio-ai/status")).toBe(true);
+    expect(isPublicReadPath("/api/studio-music/status")).toBe(true);
+    expect(isPublicReadPath("/api/research/status")).toBe(true);
+    expect(isPublicReadPath("/api/personal-cloud/status")).toBe(false);
+    expect(isPublicReadPath("/api/admin/workspaces/toonstudio")).toBe(false);
+    expect(isPublicReadPath("/api/membership/operations/status")).toBe(false);
+    expect(isPublicReadPath("/api/studio-realtime/tickets")).toBe(false);
     expect(isPublicReadPath("/api/production/operation-policy")).toBe(false);
     expect(isPublicReadPath("/api/ranking/personal")).toBe(false);
 
@@ -2989,5 +3011,125 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
     expect(prefetchAnalyticsRes.status).toBe(204);
     expect(prefetchAnalyticsRes.headers.get("x-toonstudio-analytics-skipped")).toBe("prefetch");
     expect(prefetchAnalyticsRes.headers.get("cache-control")).toBe("no-store, max-age=0");
+  });
+
+  it("fans out newly Rust-native public reads across 8 PUBLIC_READ_API_ORIGINS replicas with edge caching and keeps private routes fail-closed", async () => {
+    const replicas = Array.from({ length: 8 }, (_, index) => `https://read-${index + 1}.example.test`);
+    const attemptedOrigins: string[] = [];
+    const privateOrigins: Array<{ pathname: string; origin: string; route: string | null; cookie: string | null }> = [];
+    let failFirstReplicaAttempt = true;
+
+    const upstream = vi.fn<typeof fetch>(async (input) => {
+      const proxied = input as Request;
+      const parsed = new URL(proxied.url);
+      const route = proxied.headers.get("x-toonstudio-edge-route");
+
+      if (route !== "public-read") {
+        privateOrigins.push({
+          pathname: parsed.pathname,
+          origin: parsed.origin,
+          route,
+          cookie: proxied.headers.get("cookie"),
+        });
+        return new Response(JSON.stringify({ ok: true, private: true }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+
+      attemptedOrigins.push(parsed.origin);
+      if (failFirstReplicaAttempt && proxied.headers.get("x-toonstudio-edge-attempt") === "0") {
+        return new Response("replica busy", { status: 503 });
+      }
+      return new Response(JSON.stringify({ pathname: parsed.pathname, origin: parsed.origin }), {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "public, max-age=30, s-maxage=60",
+        },
+      });
+    });
+
+    const gateway = createCloudflareStaticGateway({
+      fetch: upstream,
+      cache: createMemoryEdgeCache(),
+    });
+    const env = environment({
+      PUBLIC_READ_API_ORIGINS: replicas.join(","),
+      PLAYGROUND_API_ORIGIN: "https://playground.example.test",
+      ADMIN_API_ORIGIN: "https://admin.example.test",
+      PUBLIC_READ_CIRCUIT_BREAKER_THRESHOLD: "3",
+    });
+
+    const publicEndpoints = [
+      ["/api/fortune/capabilities", "s-maxage=300", "stale-while-revalidate=1800"],
+      ["/api/fortune/calendar?month=2026-12", "s-maxage=300", "stale-while-revalidate=1800"],
+      ["/api/fortune/special-days?month=2026-12", "s-maxage=300", "stale-while-revalidate=1800"],
+      ["/api/fortune/horoscope?sign=aries&period=daily", "s-maxage=300", "stale-while-revalidate=1800"],
+      ["/api/legal/policies", "s-maxage=300", "stale-while-revalidate=1800"],
+      ["/api/studio-ai/status", "s-maxage=30", "stale-while-revalidate=120"],
+      ["/api/studio-music/status", "s-maxage=30", "stale-while-revalidate=120"],
+      ["/api/research/status", "s-maxage=30", "stale-while-revalidate=120"],
+    ] as const;
+
+    for (const [path, expectedSMaxAge, expectedSwr] of publicEndpoints) {
+      const beforeAttempts = attemptedOrigins.length;
+      const miss = await gateway(new Request(`https://www.toonstudio.cloud${path}`), env);
+      expect(miss.status, path).toBe(200);
+      expect(miss.headers.get("x-toonstudio-api-lane"), path).toBe("edge-public-read");
+      expect(miss.headers.get(EDGE_CACHE_HEADER), path).toBe("MISS");
+      expect(miss.headers.get("cache-control"), path).toContain(expectedSMaxAge);
+      expect(miss.headers.get("cache-control"), path).toContain(expectedSwr);
+      // attempt 0 -> 503 failover -> attempt 1 succeeded on a second distinct read replica
+      expect(attemptedOrigins.length - beforeAttempts, path).toBe(2);
+      expect(replicas).toContain(attemptedOrigins[beforeAttempts]);
+      expect(replicas).toContain(attemptedOrigins[beforeAttempts + 1]);
+      expect(attemptedOrigins[beforeAttempts]).not.toBe(attemptedOrigins[beforeAttempts + 1]);
+
+      // Subsequent anonymous request hits edge cache with zero upstream calls
+      const afterMissAttempts = attemptedOrigins.length;
+      const hit = await gateway(new Request(`https://www.toonstudio.cloud${path}`), env);
+      expect(hit.status, path).toBe(200);
+      expect(hit.headers.get(EDGE_CACHE_HEADER), path).toBe("HIT");
+      expect(attemptedOrigins.length, path).toBe(afterMissAttempts);
+    }
+
+    failFirstReplicaAttempt = false;
+
+    // Authenticated requests on public-read paths and private sibling routes NEVER hit read replicas or cache
+    const privateCases: Array<[string, RequestInit, string, string]> = [
+      ["/api/fortune/capabilities", { headers: { cookie: "session=member-1" } }, "https://playground.example.test", "playground"],
+      ["/api/collaborations/career/gallery", {}, "https://core.example.test", "core"],
+      ["/api/collaborations/career/gallery", { headers: { cookie: "session=member-1" } }, "https://core.example.test", "core"],
+      ["/api/studio-ai/status", { headers: { authorization: "Bearer token" } }, "https://core.example.test", "core"],
+      ["/api/collaborations/career", { headers: { cookie: "session=member-1" } }, "https://core.example.test", "core"],
+      ["/api/collaborations/career-confirmations", {}, "https://core.example.test", "core"],
+      ["/api/collaborations/teams", {}, "https://core.example.test", "core"],
+      ["/api/collaborations/rooms", {}, "https://core.example.test", "core"],
+      ["/api/fortune/used", { method: "POST", body: "{}" }, "https://playground.example.test", "playground"],
+      ["/api/fortune/tarot", { method: "POST", body: "{}" }, "https://playground.example.test", "playground"],
+      ["/api/fortune/prescription", { method: "POST", body: "{}" }, "https://playground.example.test", "playground"],
+      ["/api/fortune/source/zodiac", { method: "POST", body: "{}" }, "https://playground.example.test", "playground"],
+      ["/api/personal-cloud/status", {}, "https://core.example.test", "core"],
+      ["/api/admin/workspaces/toonstudio", {}, "https://admin.example.test", "admin"],
+      ["/api/membership/operations/status", {}, "https://core.example.test", "core"],
+      ["/api/studio-realtime/tickets", { method: "POST", body: "{}" }, "https://core.example.test", "core"],
+    ];
+
+    const replicaCallsBeforePrivate = attemptedOrigins.length;
+    for (const [path, init, expectedOrigin, expectedRoute] of privateCases) {
+      privateOrigins.length = 0;
+      const res = await gateway(new Request(`https://www.toonstudio.cloud${path}`, init), env);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get(EDGE_CACHE_HEADER), path).toBe("BYPASS");
+      expect(res.headers.get("cache-control"), path).toBe("private, no-store");
+      expect(privateOrigins, path).toHaveLength(1);
+      expect(privateOrigins[0]?.origin, path).toBe(expectedOrigin);
+      expect(privateOrigins[0]?.route, path).toBe(expectedRoute);
+      if (init.headers && "cookie" in init.headers) {
+        expect(privateOrigins[0]?.cookie, path).toBe("session=member-1");
+      }
+    }
+    expect(attemptedOrigins.length).toBe(replicaCallsBeforePrivate);
   });
 });

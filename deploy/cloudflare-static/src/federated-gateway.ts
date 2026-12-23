@@ -69,14 +69,14 @@ export function classifyFederatedRoute(request: Request): FederatedRoute {
     || pathWithin(requestUrl.pathname, "/api/reviews")
   ) return "social";
   if (
-    pathWithin(requestUrl.pathname, "/api/fortune")
-    || pathWithin(requestUrl.pathname, "/api/play")
-  ) return "playground";
-  if (
     SAFE_PUBLIC_READ_METHODS.has(request.method.toUpperCase())
     && !hasAuthOrSessionHeaders(request)
     && isPublicReadPath(requestUrl.pathname)
   ) return "public-read";
+  if (
+    pathWithin(requestUrl.pathname, "/api/fortune")
+    || pathWithin(requestUrl.pathname, "/api/play")
+  ) return "playground";
   return "core";
 }
 

@@ -13,8 +13,10 @@ import {
 } from "../apps/web/src/shared/lib/speculation-rules.ts";
 
 import {
+  ALLOWED_SPECULATION_RULES_JSONS,
   renderCloudflareHeaders,
   renderCloudflareWorkerSecurityPolicy,
+  STUDIO_PREFETCH_ONLY_SPECULATION_RULES_JSON,
   STUDIO_SPECULATION_RULES_JSON,
   verifyCloudflareStaticRules,
   withInlineScriptHashes,
@@ -94,10 +96,13 @@ describe("Cloudflare static response rules", () => {
     const scriptSrc = csp.split(";")
       .map((part) => part.trim())
       .find((part) => part.startsWith("script-src "));
-    const prerender = buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS);
-    const prerenderHash = scriptHash(prerender);
+    const expectedHashes = [
+      jsonLdHash(),
+      scriptHash(buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS)),
+      scriptHash(buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, [])),
+    ].sort();
     expect(scriptSrc.split(/\s+/u).filter((token) => token.startsWith("'sha")).sort())
-      .toEqual([jsonLdHash(), prerenderHash].sort());
+      .toEqual(expectedHashes);
     expect(scriptSrc).not.toContain("'unsafe-inline'");
     // 낡은 해시를 제거해도 새 해시를 자동으로 승인하지 않는다.
     const stale = withInlineScriptHashes({
@@ -116,10 +121,10 @@ describe("Cloudflare static response rules", () => {
   });
 
   it.each([
-    ["이전 JSON-LD", (ld, rule) => [ld, rule], true],
-    ["프리렌더 누락", (ld) => [ld], false],
-    ["해시 중복", (ld, rule) => [ld, rule, ld], false],
-    ["미승인 해시 추가", (ld, rule) => [ld, rule, "'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='"], false],
+    ["이전 JSON-LD", (ld, rules) => [ld, ...rules], true],
+    ["프리렌더 누락", (ld, rules) => [ld, ...rules.slice(1)], false],
+    ["해시 중복", (ld, rules) => [ld, ...rules, ld], false],
+    ["미승인 해시 추가", (ld, rules) => [ld, ...rules, "'sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='"], false],
   ])("두 출력이 일치해도 원본 오류를 감지한다 (%s)", (_name, tokens, changedHtml) => {
     const root = mkdtempSync(join(tmpdir(), "toonstudio-csp-"));
     try {
@@ -129,8 +134,8 @@ describe("Cloudflare static response rules", () => {
       const html = readFileSync("apps/web/index.html", "utf8");
       const tag = '<script type="application/ld+json">';
       writeFileSync(join(root, "apps/web/index.html"), changedHtml ? html.replace(tag, tag + " ") : html);
-      const rule = scriptHash(STUDIO_SPECULATION_RULES_JSON);
-      const value = `default-src 'self'; script-src 'self' ${tokens(jsonLdHash(), rule).join(" ")}`;
+      const rules = ALLOWED_SPECULATION_RULES_JSONS.map((json) => scriptHash(json));
+      const value = `default-src 'self'; script-src 'self' ${tokens(jsonLdHash(), rules).join(" ")}`;
       const header = { key: "Content-Security-Policy", value };
       const policy = { version: 1, headers: [{ source: "/(.*)", headers: [header] }] };
       writeFileSync(join(root, "config/http-response-headers.json"), JSON.stringify(policy));
@@ -186,14 +191,21 @@ describe("Cloudflare static response rules", () => {
     expect(STUDIO_SPECULATION_RULES_JSON).toBe(
       buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS),
     );
+    expect(STUDIO_PREFETCH_ONLY_SPECULATION_RULES_JSON).toBe(
+      buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, []),
+    );
     const parsedRule = JSON.parse(STUDIO_SPECULATION_RULES_JSON);
     expect(JSON.stringify(parsedRule.prerender ?? [])).not.toContain("/studio");
-    const hash = scriptHash(STUDIO_SPECULATION_RULES_JSON);
     const policy = withInlineScriptHashes(JSON.parse(readFileSync("config/http-response-headers.json", "utf8")));
     const rendered = renderCloudflareHeaders(policy);
-    expect(rendered).toContain(hash);
-    expect(readFileSync("apps/web/public/_headers", "utf8")).toContain(hash);
-    expect(readFileSync("deploy/cloudflare-static/src/index.ts", "utf8")).toContain(hash);
+    const headersFile = readFileSync("apps/web/public/_headers", "utf8");
+    const workerFile = readFileSync("deploy/cloudflare-static/src/index.ts", "utf8");
+    for (const json of ALLOWED_SPECULATION_RULES_JSONS) {
+      const hash = scriptHash(json);
+      expect(rendered).toContain(hash);
+      expect(headersFile).toContain(hash);
+      expect(workerFile).toContain(hash);
+    }
     // 해시가 있으면 'inline-speculation-rules' 키워드는 무시되므로 키워드에 기대지 않는다.
     expect(rendered).not.toContain("'inline-speculation-rules'");
   });

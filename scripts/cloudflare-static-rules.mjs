@@ -106,6 +106,26 @@ export const STUDIO_SPECULATION_RULES_JSON = JSON.stringify({
   ],
 });
 
+export const STUDIO_PREFETCH_ONLY_SPECULATION_RULES_JSON = JSON.stringify({
+  prefetch: [
+    {
+      source: "document",
+      where: {
+        and: [
+          { href_matches: ["/studio", "/studio/*"] },
+          { not: { selector_matches: "[data-no-speculate]" } },
+        ],
+      },
+      eagerness: "moderate",
+    },
+  ],
+});
+
+export const ALLOWED_SPECULATION_RULES_JSONS = Object.freeze([
+  STUDIO_SPECULATION_RULES_JSON,
+  STUDIO_PREFETCH_ONLY_SPECULATION_RULES_JSON,
+]);
+
 // 낡은 해시를 제거하기 전에 원본을 검사한다. 필수 해시가 빠져도 두 출력은 서로 일치할 수 있다.
 function inspectInlineScriptHashes(responsePolicy, root) {
   const ldJson = readFileSync(resolve(root, "apps/web/index.html"), "utf8")
@@ -113,7 +133,10 @@ function inspectInlineScriptHashes(responsePolicy, root) {
   if (!ldJson) {
     throw new Error("apps/web/index.html JSON-LD data block is missing");
   }
-  const keep = new Set([sha256Token(ldJson[1]), sha256Token(STUDIO_SPECULATION_RULES_JSON)]);
+  const keep = new Set([
+    sha256Token(ldJson[1]),
+    ...ALLOWED_SPECULATION_RULES_JSONS.map((json) => sha256Token(json)),
+  ]);
   const policy = JSON.parse(JSON.stringify(responsePolicy));
   const rootRule = policy.headers?.find((rule) => rule?.source === "/(.*)");
   const csp = rootRule?.headers?.find((header) => header?.key === CONTENT_SECURITY_POLICY_KEY);
