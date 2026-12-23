@@ -3,7 +3,7 @@
  * 공정별 5단계 스냅샷(콘티→선화→밑색→명암→식자)과 컷 배열로 변환하는 어댑터.
  */
 
-import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 
 import {
   WEBTOON_PROCESS_STAGES,
@@ -173,7 +173,7 @@ export function buildShortformInputFromHistory(
     }
   }
 
-  const manuscriptWidth = STUDIO_CANVAS_WIDTH;
+  const manuscriptWidth = studioPageCanvasWidth(latestPage);
   const manuscriptHeight = Math.max(
     400,
     Math.round(finiteNumber(latestPage?.canvasH, 1600)),

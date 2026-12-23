@@ -24,7 +24,7 @@ import {
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
+import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { STUDIO_FLOATING_SURFACE_LAYOUT_VERSION } from "../inspector/floating-surface";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioWorkspaceRegion } from "../StudioWorkspaceRegion";
@@ -87,7 +87,7 @@ export function StudioCharmBarSlot({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const sessionRef = useRef(session);
-  const contextReader = useMemo(() => createStudioCharmContextReader(STUDIO_CANVAS_WIDTH), []);
+  const contextReader = useMemo(() => createStudioCharmContextReader(), []);
 
   useLayoutEffect(() => {
     sessionRef.current = session;
@@ -121,7 +121,8 @@ export function StudioCharmBarSlot({
     () => ({ assets: assets ?? EMPTY_LIBRARY, loaded: assetsLoaded === true, loading: assetsLoading === true }),
     [assets, assetsLoaded, assetsLoading],
   );
-  const canvas = useMemo(() => ({ width: STUDIO_CANVAS_WIDTH, height: canvasH }), [canvasH]);
+  const canvasW = studioPageCanvasWidth(session.activePage);
+  const canvas = useMemo(() => ({ width: canvasW, height: canvasH }), [canvasH, canvasW]);
   const currentLock = studioCharmLock(session);
   const lockKind = currentLock?.kind ?? null;
   const lockMessage = currentLock?.message ?? null;

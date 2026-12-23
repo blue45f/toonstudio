@@ -1,4 +1,3 @@
-import { CANVAS_W } from "../studio-assets";
 import { projectStudioPointCommentToScreen } from "../review/comment-screen-projection";
 import {
   applyStudioTeamCommentReanchorReceipt,
@@ -287,6 +286,7 @@ export interface StudioPointCommentScreenProjectionContext {
     readonly current: { readonly anchor: Extract<StudioCommentAnchor, { type: "point" | "region" }> } | null;
   };
   readonly zoomHostRef: { readonly current: HTMLElement | null };
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: StudioViewRotation;
@@ -299,14 +299,14 @@ export interface StudioPointCommentScreenProjectionContext {
 export function buildStudioPointCommentScreenProjection(
   ctx: StudioPointCommentScreenProjectionContext
 ): () => ReturnType<typeof projectStudioPointCommentToScreen> | null {
-  const { pointCommentComposerRef, zoomHostRef, canvasH, canvasFlipH, canvasRotation } = ctx;
+  const { pointCommentComposerRef, zoomHostRef, canvasW, canvasH, canvasFlipH, canvasRotation } = ctx;
   return () => {
     const current = pointCommentComposerRef.current;
     const host = zoomHostRef.current;
     if (!current || !host?.isConnected || canvasH <= 0) return null;
     return projectStudioPointCommentToScreen({
       anchor: current.anchor,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
       canvasFlipH,
       canvasRotation,
@@ -321,6 +321,7 @@ export interface StudioCommentThreadPopoverScreenProjectionContext {
     readonly selectedThread: { readonly anchor: StudioCommentAnchor } | null;
   };
   readonly zoomHostRef: { readonly current: HTMLElement | null };
+  readonly canvasW: number;
   readonly canvasH: number;
   readonly canvasFlipH: boolean;
   readonly canvasRotation: StudioViewRotation;
@@ -330,7 +331,7 @@ export interface StudioCommentThreadPopoverScreenProjectionContext {
 export function buildStudioCommentThreadPopoverScreenProjection(
   ctx: StudioCommentThreadPopoverScreenProjectionContext
 ): () => ReturnType<typeof projectStudioPointCommentToScreen> | null {
-  const { studioCommentThreadSessionView, zoomHostRef, canvasH, canvasFlipH, canvasRotation } = ctx;
+  const { studioCommentThreadSessionView, zoomHostRef, canvasW, canvasH, canvasFlipH, canvasRotation } = ctx;
   return () => {
     const selectedThread = studioCommentThreadSessionView.selectedThread;
     const host = zoomHostRef.current;
@@ -342,7 +343,7 @@ export function buildStudioCommentThreadPopoverScreenProjection(
     ) return null;
     return projectStudioPointCommentToScreen({
       anchor: selectedThread.anchor,
-      canvasWidth: CANVAS_W,
+      canvasWidth: canvasW,
       canvasHeight: canvasH,
       canvasFlipH,
       canvasRotation,

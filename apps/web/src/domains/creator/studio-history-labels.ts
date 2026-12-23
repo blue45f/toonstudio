@@ -12,7 +12,7 @@ import {
   areStudioDrawingAssistDocumentsEqual,
   normalizeStudioDrawingAssistDocument,
 } from "./brush/studio-drawing-assist-document";
-import { STUDIO_CANVAS_WIDTH } from "./canvas/studio-canvas-constants";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import {
   areStudioDrawingPracticeDocumentsEqual,
   parseStudioDrawingPracticeDocument,
@@ -46,6 +46,7 @@ export interface HistoryPageLike {
   elements: readonly HistoryElementLike[];
   bg?: unknown;
   bgGrad?: unknown;
+  canvasW?: unknown;
   canvasH?: unknown;
   grade?: unknown;
   groups?: unknown;
@@ -224,13 +225,13 @@ interface PageDiff {
 function drawingAssistDocumentsDiffer(
   previous: unknown,
   next: unknown,
-  canvasHeight: unknown
+  page: HistoryPageLike
 ): boolean {
   if (Object.is(previous, next)) return false;
   const viewport = {
-    canvasWidth: STUDIO_CANVAS_WIDTH,
-    canvasHeight: typeof canvasHeight === "number" && Number.isFinite(canvasHeight)
-      ? canvasHeight
+    canvasWidth: studioPageCanvasWidth(page),
+    canvasHeight: typeof page.canvasH === "number" && Number.isFinite(page.canvasH)
+      ? page.canvasH
       : 1_080,
   };
   return !areStudioDrawingAssistDocumentsEqual(
@@ -258,7 +259,7 @@ function diffPage(prev: HistoryPageLike, next: HistoryPageLike): PageDiff {
     drawingAssist: drawingAssistDocumentsDiffer(
       prev.drawingAssist,
       next.drawingAssist,
-      next.canvasH
+      next
     ),
     drawingPractice: drawingPracticeDocumentsDiffer(
       prev.drawingPractice,

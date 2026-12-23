@@ -2,13 +2,12 @@ import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { CANVAS_W } from "../../studio-assets";
 import { studioEditorTargetForComment, type StudioEditorCommentTarget } from "../comment-editor-selection";
 import type { StudioCommentAnchor } from "../comments";
 import { projectStudioDocumentPointToView, type StudioViewRotation } from "../../studio-view-controls";
 
 export function useStudioCommentEditorFocus({
-  select, open, documentEpoch, currentPageId, wrapRef, hostRef, canvasHeight, canvasFlipH, canvasRotation,
+  select, open, documentEpoch, currentPageId, wrapRef, hostRef, canvasWidth, canvasHeight, canvasFlipH, canvasRotation,
 }: {
   select: (target: StudioEditorCommentTarget, current?: () => boolean) => boolean;
   open: boolean;
@@ -16,6 +15,7 @@ export function useStudioCommentEditorFocus({
   currentPageId: string;
   wrapRef: RefObject<HTMLDivElement | null>;
   hostRef: RefObject<HTMLDivElement | null>;
+  canvasWidth: number;
   canvasHeight: number;
   canvasFlipH: boolean;
   canvasRotation: StudioViewRotation;
@@ -41,8 +41,8 @@ export function useStudioCommentEditorFocus({
     if (!wrap || !hostNode || !host || !host.width || !host.height) return;
     const viewport = wrap.getBoundingClientRect();
     const point = projectStudioDocumentPointToView({
-      documentWidth: CANVAS_W, documentHeight: canvasHeight, canvasFlipH, canvasRotation,
-      x: target.point.x * CANVAS_W, y: target.point.y * canvasHeight,
+      documentWidth: canvasWidth, documentHeight: canvasHeight, canvasFlipH, canvasRotation,
+      x: target.point.x * canvasWidth, y: target.point.y * canvasHeight,
     });
     // 캔버스 DOM 위에만 놓아 원고 데이터·내보내기 렌더의 요소가 되지 않는다.
     const marker = hostNode.ownerDocument.createElement("span");
@@ -60,7 +60,7 @@ export function useStudioCommentEditorFocus({
     });
     handled.current = request;
     return () => marker.remove();
-  }, [request, label, open, documentEpoch, currentPageId, wrapRef, hostRef, canvasHeight, canvasFlipH, canvasRotation]);
+  }, [request, label, open, documentEpoch, currentPageId, wrapRef, hostRef, canvasWidth, canvasHeight, canvasFlipH, canvasRotation]);
 
   const selectCommentEditorTarget = useCallback((target: StudioEditorCommentTarget, current?: () => boolean) => {
     if (!select(target, current)) return false;

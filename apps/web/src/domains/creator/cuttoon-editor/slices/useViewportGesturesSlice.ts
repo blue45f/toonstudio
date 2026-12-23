@@ -226,6 +226,7 @@ export function useViewportGesturesSlice({
     getScreenPoint: buildStudioPointCommentScreenProjection({
       pointCommentComposerRef,
       zoomHostRef,
+      canvasW,
       canvasH,
       canvasFlipH,
       canvasRotation,

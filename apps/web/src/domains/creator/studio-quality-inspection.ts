@@ -7,7 +7,7 @@
  * `review` rather than silently upgraded to a pass.
  */
 
-import { STUDIO_CANVAS_WIDTH } from "./canvas/studio-canvas-constants";
+import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { auditBubbleTextLegibility } from "./lettering/studio-bubble-legibility-contrast";
 import {
   BUBBLE_AUTO_SHRINK_MIN_FONT_DEFAULT,
@@ -146,6 +146,7 @@ export interface StudioQualityInspectionInput {
 }
 
 export interface StudioQualityInspectionOptions {
+  /** 모든 페이지에 같은 너비를 쓸 때만 준다. 없으면 페이지마다 제 너비를 쓴다. */
   readonly canvasWidth?: number;
   readonly minReadableFontSize?: number;
   readonly clipTolerancePx?: number;
@@ -1051,7 +1052,6 @@ export function inspectStudioQuality(
   input: StudioQualityInspectionInput,
   options: StudioQualityInspectionOptions = {}
 ): StudioQualityInspectionResult {
-  const canvasWidth = positive(options.canvasWidth) ? options.canvasWidth : STUDIO_CANVAS_WIDTH;
   const minReadableFontSize = positive(options.minReadableFontSize)
     ? options.minReadableFontSize
     : DEFAULT_MIN_READABLE_FONT_SIZE;
@@ -1294,6 +1294,7 @@ export function inspectStudioQuality(
           elementId: el.id,
         });
       } else if (!hidden && positive(page.canvasH)) {
+        const canvasWidth = positive(options.canvasWidth) ? options.canvasWidth : studioPageCanvasWidth(page);
         const outside =
           bounds.right <= 0 ||
           bounds.left >= canvasWidth ||

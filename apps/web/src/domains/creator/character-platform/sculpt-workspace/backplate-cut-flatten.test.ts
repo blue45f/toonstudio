@@ -111,6 +111,7 @@ function fakeStage(roots: FakeNode[], selection: Record<string, FakeNode[]>) {
 function cutPort(stage: object) {
   return createStudioCutBackplateStagePort(() => ({
     stageRef: { current: stage },
+    activePage: {},
     canvasH: 1280,
     effScale: 0.5,
     poserInitialElementId: "cut-1",
@@ -143,7 +144,7 @@ describe("컷 백플레이트 평탄화", () => {
 
   it("원고에서 연 컷이 아니거나 회전한 컷이면 이유를 돌려준다", () => {
     const { stage } = fakeStage([], {});
-    const base = { stageRef: { current: stage }, canvasH: 1280, effScale: 1 };
+    const base = { stageRef: { current: stage }, activePage: {}, canvasH: 1280, effScale: 1 };
     expect(flattenCutBackplate(createStudioCutBackplateStagePort(() => ({ ...base, elementById: new Map() }))))
       .toMatchObject({ ok: false });
     const rotated = createStudioCutBackplateStagePort(() => ({
@@ -161,7 +162,7 @@ describe("컷 백플레이트 평탄화", () => {
     const { stage } = fakeStage([character], {});
     const broken = { ...stage, toCanvas: () => { throw new Error("canvas lost"); } };
     const port = createStudioCutBackplateStagePort(() => ({
-      stageRef: { current: broken }, canvasH: 800, effScale: 1, poserInitialElementId: "cut-1",
+      activePage: {}, stageRef: { current: broken }, canvasH: 800, effScale: 1, poserInitialElementId: "cut-1",
       elementById: new Map([["cut-1", { type: "image", x: 0, y: 0, width: 100, height: 50 }]]),
     }));
     expect(flattenCutBackplate(port)).toMatchObject({ ok: false, message: expect.stringContaining("canvas lost") });

@@ -417,6 +417,7 @@ describe("studio-host Wave 2 extracted helpers & eager-graph contract leaves", (
 
       const insertState = buildStudioInsertState({
         elements: [frame],
+        canvasW: 720,
         canvasH: 1200,
         selected: frame,
         viewCenter: { x: 400, y: 600 },
