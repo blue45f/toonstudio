@@ -53,8 +53,10 @@ function bodyPartOf(bone: string): VRMHumanBoneName {
   return /Eye|jaw/u.test(bone) ? "head" : bone as VRMHumanBoneName;
 }
 
+/** 몸통. 가슴에 댄 손은 여기에만 묻힌다. */
+export const STUDIO_VRM_TORSO: ReadonlySet<VRMHumanBoneName> = new Set<VRMHumanBoneName>(["hips", "spine", "chest", "upperChest"]);
 /** 팔다리를 뺀 몸. 앞에 모은 손을 가릴 수 있는 부위다. */
-const TRUNK: ReadonlySet<VRMHumanBoneName | null> = new Set<VRMHumanBoneName>(["hips", "spine", "chest", "upperChest", "neck", "head"]);
+export const STUDIO_VRM_TRUNK: ReadonlySet<VRMHumanBoneName> = new Set<VRMHumanBoneName>([...STUDIO_VRM_TORSO, "neck", "head"]);
 
 /** 정점을 가장 많이 끌고 가는 뼈가 적힌 자리(0~3). */
 function heaviestSlot(weights: BufferGeometry["attributes"][string], vertex: number): number {
@@ -288,44 +290,114 @@ export function lowestStudioVrmBodyPointsInPose(vrm: VRM, posed: VRM): ReadonlyM
 }
 
 /**
- * +Z를 보고 선 `posed`의 자세를 앞(1)이나 뒤(-1)에서 볼 때 두 손이 머리 · 몸통에 가려지는 정도.
- * `share`는 손의 겉면 점 가운데 가려진 비율이고, 손을 그쪽으로 `depth`(m)만큼 내밀면 모두 드러난다.
- *
- * 투구 장식이나 모자 챙은 얼굴 앞에 빈자리를 두고 튀어나온다. 튀어나온 점만 견주면 그 빈자리에 있는 손까지 가려졌다고 보므로
- * 손의 점마다 그 앞을 실제로 지나가는 면이 있는지 본다.
+ * `posed`의 자세에서 `parts`의 살갗을 이루는 삼각형을 하나씩 돌려 본다. 꼭짓점은 장면 좌표이고, `space`를 주면 그 좌표로 옮긴다.
+ * 이웃 삼각형이 꼭짓점을 함께 쓰므로 받은 점을 고치지 않는다.
  */
-export function studioVrmHandCoverInPose(vrm: VRM, posed: VRM, side: 1 | -1): { readonly share: number; readonly depth: number } {
+export function visitStudioVrmTrianglesInPose(
+  vrm: VRM,
+  posed: VRM,
+  parts: ReadonlySet<VRMHumanBoneName>,
+  visit: (a: Vector3, b: Vector3, c: Vector3) => void,
+  space?: Matrix4,
+): void {
   const place = createPosedVertices(vrm, posed);
-  const { drawn, vertices } = surfaceOf(vrm);
-  const hands = vertices.filter(({ part }) => part === "leftHand" || part === "rightHand")
-    .map(({ mesh, index }) => ({ point: place(mesh, index, new Vector3()), cover: 0 }));
-  const around = new Box3().setFromPoints(hands.map(({ point }) => point));
   const { resolve } = createPartResolver(vrm);
-  for (const [mesh, { index, attributes: { position, skinIndex, skinWeight } }] of drawn) {
+  for (const [mesh, { index, attributes: { position, skinIndex, skinWeight } }] of surfaceOf(vrm).drawn) {
     if (!(mesh instanceof SkinnedMesh) || !position || !skinIndex || !skinWeight) continue;
-    const isTrunk = mesh.skeleton.bones.map((bone) => TRUNK.has(resolve(bone)));
+    const isWanted = mesh.skeleton.bones.map((bone) => {
+      const part = resolve(bone);
+      return part !== null && parts.has(part);
+    });
     const corners: (Vector3 | undefined)[] = [];
     visitStudioBg3dDrawnVertices(mesh, (vertex) => {
-      if (isTrunk[skinIndex.getComponent(vertex, heaviestSlot(skinWeight, vertex))]) corners[vertex] = place(mesh, vertex, new Vector3());
+      if (!isWanted[skinIndex.getComponent(vertex, heaviestSlot(skinWeight, vertex))]) return;
+      const corner = corners[vertex] = place(mesh, vertex, new Vector3());
+      if (space) corner.applyMatrix4(space);
     });
     for (let offset = 0; offset + 2 < (index?.count ?? position.count); offset += 3) {
       const a = corners[index ? index.getX(offset) : offset];
       const b = corners[index ? index.getX(offset + 1) : offset + 1];
       const c = corners[index ? index.getX(offset + 2) : offset + 2];
-      if (!a || !b || !c || Math.max(a.x, b.x, c.x) < around.min.x || Math.min(a.x, b.x, c.x) > around.max.x
-        || Math.max(a.y, b.y, c.y) < around.min.y || Math.min(a.y, b.y, c.y) > around.max.y) continue;
-      const area = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
-      for (const hand of hands) {
-        // 앞에서 본 삼각형 안에 손의 점이 들어오면, 그 자리에서 면이 손보다 얼마나 앞에 있는지 잰다.
-        const { x, y, z } = hand.point;
-        const u = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / area;
-        const v = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / area;
-        if (u >= 0 && v >= 0 && u + v <= 1) hand.cover = Math.max(hand.cover, side * (u * a.z + v * b.z + (1 - u - v) * c.z - z));
-      }
+      if (a && b && c) visit(a, b, c);
     }
   }
-  const covered = hands.filter(({ cover }) => cover > 0);
-  return { share: covered.length / Math.max(1, hands.length), depth: Math.max(0, ...covered.map(({ cover }) => cover)) };
+}
+
+/** 앞(+Z)에서 볼 때 (x, y) 자리에 놓인 삼각형 면의 z. 그 자리가 삼각형 밖이면 null이다. */
+export function depthOnStudioVrmTriangle(a: Vector3, b: Vector3, c: Vector3, x: number, y: number): number | null {
+  const area = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+  const u = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / area;
+  const v = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / area;
+  return u >= 0 && v >= 0 && u + v <= 1 ? u * a.z + v * b.z + (1 - u - v) * c.z : null;
+}
+
+/** 손이 머리 · 몸통에 가려지거나 묻힌 정도. `share`는 손의 겉면 점 가운데 그런 점의 비율이고, `depth`(m)만큼 내밀면 모두 드러난다. */
+export interface StudioVrmHandCover {
+  readonly share: number;
+  readonly depth: number;
+}
+
+/** 손의 겉면 점마다, 그 점의 앞뒤(±Z)를 지나는 `body`의 면을 `visit`으로 돌려보고 점마다 구한 깊이로 정도를 낸다. */
+function measureHandCover(
+  vrm: VRM,
+  posed: VRM,
+  hands: readonly VRMHumanBoneName[],
+  body: ReadonlySet<VRMHumanBoneName>,
+  visit: (point: number, ahead: number, facesFront: boolean) => void,
+  depthOf: (point: number) => number,
+): StudioVrmHandCover {
+  const place = createPosedVertices(vrm, posed);
+  const points = surfaceOf(vrm).vertices.filter(({ part }) => hands.includes(part)).map(({ mesh, index }) => place(mesh, index, new Vector3()));
+  const around = new Box3().setFromPoints(points);
+  visitStudioVrmTrianglesInPose(vrm, posed, body, (a, b, c) => {
+    if (Math.max(a.x, b.x, c.x) < around.min.x || Math.min(a.x, b.x, c.x) > around.max.x
+      || Math.max(a.y, b.y, c.y) < around.min.y || Math.min(a.y, b.y, c.y) > around.max.y) return;
+    const facesFront = (b.x - a.x) * (c.y - a.y) > (c.x - a.x) * (b.y - a.y);
+    points.forEach(({ x, y, z }, point) => {
+      const depth = depthOnStudioVrmTriangle(a, b, c, x, y);
+      if (depth !== null) visit(point, depth - z, facesFront);
+    });
+  });
+  const depths = points.map((_, point) => depthOf(point)).filter((depth) => depth > 0);
+  return { share: depths.length / Math.max(1, points.length), depth: Math.max(0, ...depths) };
+}
+
+/**
+ * +Z를 보고 선 `posed`의 자세를 앞(1)이나 뒤(-1)에서 볼 때 두 손이 머리 · 몸통에 가려지는 정도.
+ *
+ * 투구 장식이나 모자 챙은 얼굴 앞에 빈자리를 두고 튀어나온다. 튀어나온 점만 견주면 그 빈자리에 있는 손까지 가려졌다고 보므로,
+ * 손의 점마다 그 앞을 실제로 지나가는 면이 있는지 본다.
+ */
+export function studioVrmHandCoverInPose(vrm: VRM, posed: VRM, side: 1 | -1): StudioVrmHandCover {
+  const cover: number[] = [];
+  return measureHandCover(vrm, posed, ["leftHand", "rightHand"], STUDIO_VRM_TRUNK, (point, ahead) => {
+    cover[point] = Math.max(cover[point] ?? 0, side * ahead);
+  }, (point) => cover[point] ?? 0);
+}
+
+/**
+ * +Z를 보고 선 `posed`의 자세에서 `hand`가 `body` 속에 묻힌 정도.
+ *
+ * 턱 밑이나 두건 아래에 있는 손은 앞에서 볼 때 가려져도 묻힌 것이 아니다. 손에서 앞으로 나아가며 처음 만나는 면이 앞을 보면 그 면의
+ * 안쪽, 곧 살 속이다. 살과 셔츠와 겉옷처럼 앞을 보는 면이 이어지면 모두 빠져나올 때까지를 깊이로 본다.
+ */
+export function studioVrmHandBuriedInPose(
+  vrm: VRM,
+  posed: VRM,
+  hand: "leftHand" | "rightHand",
+  body: ReadonlySet<VRMHumanBoneName>,
+): StudioVrmHandCover {
+  const surfaces: { readonly ahead: number; readonly facesFront: boolean }[][] = [];
+  return measureHandCover(vrm, posed, [hand], body, (point, ahead, facesFront) => {
+    if (ahead > 0) (surfaces[point] ??= []).push({ ahead, facesFront });
+  }, (point) => {
+    let depth = 0;
+    for (const { ahead, facesFront } of (surfaces[point] ?? []).sort((near, far) => near.ahead - far.ahead)) {
+      if (!facesFront) break;
+      depth = ahead;
+    }
+    return depth;
+  });
 }
 
 /** `posed`의 자세에서 몸의 가장 낮은 높이(m). 잴 겉면이 없으면 null이다. */
