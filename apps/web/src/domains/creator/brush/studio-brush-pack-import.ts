@@ -52,6 +52,7 @@ import {
 } from "./studio-brush-pack-import-types";
 import {
   studioBrushSnapshotFromProgram,
+  studioProcreateGrainTiler,
 } from "./studio-brush-pack-snapshot-lower";
 // 집계자 예외 (A4 D4 R14): 이 파일의 생산자 방출은 전부 코드지만,
 // studioBrushPackImportNotes는 표시 문구를 조립하는 요약 함수라 이 경계에서만
@@ -224,11 +225,16 @@ export async function importStudioProcreateBrushsetBytes(
     }
     throw cause;
   }
+  // 같은 그림을 쓰는 브러시들은 타일도 함께 쓴다.
+  const grainTilers = new Map(
+    parsed.assets.filter(({ role }) => role === "grain").map((asset) => [asset.id, studioProcreateGrainTiler(asset)]),
+  );
   const mapped = parsed.brushes.map((entry) => ({
     entry,
     mapped: studioBrushSnapshotFromProgram(entry.program, {
       procreateFeatures: entry.features,
       tipPyramid: entry.features.tipPyramid,
+      grainTileOf: entry.grainAssetId ? grainTilers.get(entry.grainAssetId) : undefined,
     }),
   }));
   return {
