@@ -60,10 +60,21 @@ const tone2Parsed = (on: number, extras: ToneExtras = {}) => ({
   enabled: on !== 0, resolution: 600, dotShape: 2, densitySource: 2, fixedDensity: 51, frequency: 60, angle: 45, noise: { size: 30, stretch: 9 }, offset: { x: 7, y: -8 }, calculation: 200, reflectLayerOpacity: null, posterize: null, ...extras,
 });
 /** 텍스처·수채 경계 절이 없는 효과의 나머지 칸. */
-const noExtras = { textureMap: null, waterEdge: null } as const;
+const noExtras = { textureMap: null, waterEdge: null, line: null } as const;
 /** `sampleLikeInfo()`의 톤·텍스처·수채 경계(16차 개정에서 읽는 칸). */
 const sampleTone = tone2Parsed(0, { reflectLayerOpacity: true, posterize: { enabled: false, levels: [{ threshold: 60, density: 50 }] } });
 const sampleTexture = { enabled: false, effectRate: 30, averageDensity: 128 };
+const sampleLine = {
+  enabled: false,
+  black: { enabled: true, threshold: 240 },
+  posterize: { enabled: false, levels: [{ threshold: 64, density: 75 }, { threshold: 128, density: 50 }, { threshold: 192, density: 25 }] },
+  smooths: false,
+  widthTune: 0,
+  algorithm: 0,
+  threshold: 15,
+  canny: { high: 5, low: 5 },
+  directions: [true, true, true, true],
+};
 const sampleWaterEdge = { edgeType: 0, radius: 5, opacity: 50, darkness: 20, blurWidth: 10, style: null, strength: null, vividness: null };
 /** 길이 있는 절. `fields`는 길이 칸 뒤의 u32 값들이다. */
 const sized = (name: string, ...fields: number[]): Uint8Array => bytesOf(name, 4 + fields.length * 4, ...fields);
@@ -81,7 +92,7 @@ function sampleLikeInfo(): Uint8Array {
       sized("EffectToneAreaColor", 0x6f, 0xd7, 0xf1),
       sized("EffectTonePosterize", 0, 1, 60, 50),
       bytesOf("EffectWaterEdge", 40, 0, "f64:5", "f64:50", "f64:20", "f64:10"),
-      sized("EffectLine", 0, 1, 0xf0f0_f0f0, 0, 0, 0, 0, 15),
+      bytesOf("EffectLine", 116, 0, 1, 0xf0f0_f0f0, 0, 0, 0, 0, 15, "f64:5", "f64:5", 4, 0, 1, 1, 1, 2, 1, 3, 1, 3, 64, 75, 128, 50, 192, 25),
       // 절 뒤의 칸: 표현색을 따르는지와 안티에일리어싱.
       bytesOf(0, 1),
     ),
@@ -98,6 +109,7 @@ describe("parseClipLayerEffectInfo", () => {
         tone: sampleTone,
         textureMap: sampleTexture,
         waterEdge: sampleWaterEdge,
+        line: sampleLine,
       },
       issue: null,
     });
@@ -182,6 +194,7 @@ describe("parseClipLayerEffectInfo", () => {
       tone: tone2Parsed(1, { reflectLayerOpacity: false, posterize: { enabled: true, levels: [{ threshold: 30, density: 80 }, { threshold: 90, density: 40 }, { threshold: 200, density: 10 }] } }),
       textureMap: { enabled: true, effectRate: 12, averageDensity: 0xc0 },
       waterEdge: null,
+      line: null,
     });
   });
 
@@ -206,6 +219,38 @@ describe("parseClipLayerEffectInfo", () => {
     const partial = water(bytesOf("EffectWaterEdge", 44, 0, "f64:3", "f64:50", "f64:20", "f64:10", 1));
     expect(partial.waterEdge).toEqual({ edgeType: 0, radius: 3, opacity: 50, darkness: 20, blurWidth: 10, style: null, strength: null, vividness: null });
     expect(partial.enabled).toEqual(["edge"]);
+  });
+
+  it("선 추출 절은 값 아홉과 방향 표와 포스터화 쌍을 읽는다. 표에 없는 방향은 켜진 것이다(35차 개정)", () => {
+    const parse = (section: Uint8Array) => parseClipLayerEffectInfo(withHead(2, concat(tone2(0), section))).effects!;
+    const values = [1, 0, 0x1234_5678, 1, 1, -2, 1, 40, "f64:7.5", "f64:2"] as const;
+    const read = parse(bytesOf("EffectLine", 92, ...values, 3, 2, 0, 0, 1, 7, 0, 1, 64, 75));
+    expect(read.enabled).toEqual(["line"]);
+    expect(read.line).toEqual({
+      enabled: true, black: { enabled: false, threshold: 0x12 }, posterize: { enabled: true, levels: [{ threshold: 64, density: 75 }] }, smooths: true, widthTune: -2,
+      algorithm: 1, threshold: 40, canny: { high: 7.5, low: 2 }, directions: [true, true, false, true],
+    });
+    // 켜짐은 0이 아니면 된다. 칸을 다 읽는지 보려고 맨 위 바이트만 채운 값을 하나씩 켠다.
+    const high = 0x0100_0000;
+    for (const flags of [[high, 0, 0, 0], [0, high, 0, 0], [0, 0, high, 0], [0, 0, 0, high]] as const) {
+      const [enabled, black, posterize, smooths] = flags;
+      const line = parse(bytesOf("EffectLine", 60, enabled, black, 0, posterize, smooths, 0, 0, 0, "f64:0", "f64:0", 0, 0)).line!;
+      expect([line.enabled, line.black.enabled, line.posterize.enabled, line.smooths]).toEqual(flags.map((flag) => flag !== 0));
+    }
+    expect(parse(bytesOf("EffectLine", 92, ...values, 4, 0, 0, 1, 0, 2, 0, 3, 0, 0)).line?.directions).toEqual([false, false, false, false]);
+    // 이름이 다른 절은 읽지 않는다.
+    expect(parse(bytesOf("EffectLineX", 60, ...values, 0, 0)).line).toBeNull();
+    // 표가 둘 다 비어 있어도 된다. 같은 방향이 거듭 나오면 마지막 것을 쓴다.
+    expect(parse(bytesOf("EffectLine", 60, ...values, 0, 0)).line).toMatchObject({ directions: [true, true, true, true], posterize: { levels: [] } });
+    expect(parse(bytesOf("EffectLine", 76, ...values, 2, 0, 1, 0, 0, 0)).line?.directions).toEqual([false, true, true, true]);
+  });
+
+  it("선 추출 절이 값이나 표를 다 담지 못하면 설정은 null이고 켜짐만 남는다", () => {
+    const parse = (section: Uint8Array) => parseClipLayerEffectInfo(withHead(2, concat(tone2(0), section))).effects!;
+    const values = [1, 0, 0, 0, 0, 0, 0, 15, "f64:5", "f64:5"] as const;
+    for (const section of [sized("EffectLine", 1), bytesOf("EffectLine", 52, ...values), bytesOf("EffectLine", 56, ...values, 0), bytesOf("EffectLine", 60, ...values, 1, 0), bytesOf("EffectLine", 60, ...values, -1, 0), bytesOf("EffectLine", 60, ...values, 0, 1), bytesOf("EffectLine", 60, ...values, 0, -1)]) {
+      expect(parse(section)).toMatchObject({ enabled: ["line"], line: null });
+    }
   });
 
   it("테두리 효과는 켜짐과 종류로 하나만 정한다: 종류 1이면 수채 경계, 그 밖은 테두리, 꺼져 있으면 종류와 상관없이 켜진 효과가 아니다(19차 개정)", () => {

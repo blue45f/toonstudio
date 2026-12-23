@@ -11,6 +11,7 @@
  *
  * CSP는 톤을 화면에 줄여 보일 때 점 대신 회색을 쓴다. 이 모듈은 100%로 볼 때와 내보낼 때의 그림만 만든다.
  */
+import { clipDarkness, clipPosterizeTable } from "./chunked-sqlite-posterize";
 import { CLIP_TONE_NOISE_SHAPE, createClipToneNoise } from "./chunked-sqlite-tone-noise";
 import { CLIP_TONE_LEVELS, createClipToneLattice, type ClipToneScreen } from "./chunked-sqlite-tone-screen";
 
@@ -46,21 +47,6 @@ const [BLACK, WHITE, EMPTY] = [0, 255, -1];
 
 const clamp = (value: number, highest: number): number => Math.min(highest, Math.max(0, value));
 
-type ToneSettings = NonNullable<NonNullable<ClipLayer["effects"]>["tone"]>;
-
-/** 밝기 문턱보다 어두운 곳에 그 농도를 쓰고, 여럿이 맞으면 가장 진한 것을 쓴다. 가장 밝은 곳은 늘 비고, 가장 어두운 곳은 늘 가득 찬다. */
-function posterizeTable({ posterize }: ToneSettings): Uint8Array | null {
-  if (posterize?.enabled !== true) return null;
-  const table = new Uint8Array(256);
-  for (const { threshold, density } of posterize.levels) {
-    const depth = Math.floor((clamp(density, 100) * 0xffff_ffff) / 100 / 0x100_0000);
-    for (let dark = Math.max(0, 256 - threshold); dark < 256; dark += 1) table[dark] = Math.max(table[dark]!, depth);
-  }
-  table[0] = 0;
-  table[OPAQUE] = OPAQUE;
-  return table;
-}
-
 /** 레이어에 걸 톤. 톤이 꺼져 있거나 망점의 간격을 정할 수 없으면 null이다. */
 export function clipLayerTone({ effects, placement, opacity }: Pick<ClipLayer, "effects" | "placement" | "opacity">): ClipTone | null {
   const tone = effects?.tone ?? null;
@@ -71,7 +57,7 @@ export function clipLayerTone({ effects, placement, opacity }: Pick<ClipLayer, "
     screen,
     density: tone.densitySource === 2 ? { percent: clamp(tone.fixedDensity, 100) } : tone.densitySource === 1 ? "brightness" : "color",
     origin: { x: placement.layerOffsetX + placement.renderOffsetX + tone.offset.x, y: placement.layerOffsetY + placement.renderOffsetY + tone.offset.y },
-    posterize: posterizeTable(tone),
+    posterize: clipPosterizeTable(tone.posterize),
     opacity: tone.reflectLayerOpacity === true ? opacity : 1,
   };
 }
@@ -83,8 +69,6 @@ export function clipToneShare({ density, opacity }: ClipTone): number {
 
 /** 색의 농도(0~4096). CSP는 밝기의 무게를 파랑부터 거꾸로 건다. S1도 CSP의 출력에서 같은 무게를 쟀다. */
 const densityOf = (r: number, g: number, b: number): number => CLIP_TONE_LEVELS - Math.floor(((28 * r + 77 * g + 151 * b) * 16) / OPAQUE);
-/** 포스터화할 때 보는 어두운 정도(0~255). */
-const darknessOf = (r: number, g: number, b: number): number => OPAQUE - Math.min(OPAQUE, Math.trunc(0.298912 * r + 0.586611 * g + 0.114478 * b));
 
 /** 그림에 톤을 건 새 그림. */
 export async function paintClipTone({ screen, density, origin, posterize, opacity }: ClipTone, { extent, data, mask }: ClipToneSource, pace: () => Promise<void>): Promise<Uint8Array> {
@@ -107,7 +91,7 @@ export async function paintClipTone({ screen, density, origin, posterize, opacit
     let alpha = mask === undefined ? stored : Math.round(((even ?? stored) * mask[at / 4]!) / OPAQUE);
     let amount = even === null ? densityOf(r, g, b) : CLIP_TONE_LEVELS;
     if (posterize !== null) {
-      const dark = even === null ? darknessOf(r, g, b) : OPAQUE;
+      const dark = even === null ? clipDarkness(r, g, b) : OPAQUE;
       if (density === "color") {
         const gray = OPAQUE - posterize[dark]!;
         alpha = posterize[alpha]!;
