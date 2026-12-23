@@ -4,6 +4,7 @@
 //  - direction: 사지(팔다리) 월드 방향 타깃. sideX는 좌우 대칭 자동 처리(양수 = 몸 바깥쪽).
 // 외부 에셋 없음 — 순수 데이터 모듈.
 
+import type { StudioVrmHandsTogether } from "./vrm/studio-vrm-hands-together";
 import type { VRMHumanBoneName } from "@pixiv/three-vrm";
 
 export type PoseVec3 = readonly [number, number, number];
@@ -22,6 +23,8 @@ export interface StudioPosePreset {
   clearanceM?: number;
   /** 엉덩이 · 무릎 · 등을 바닥에 대는 자세. 고를 때 두 발과 손 · 머리를 캐릭터의 몸이 놓인 높이에 맞춘다. */
   bodyOnFloor?: boolean;
+  /** 두 손이 서로 만나는 자세. 고를 때 캐릭터의 어깨너비와 손 크기에 맞춰 모은다. */
+  handsTogether?: StudioVrmHandsTogether;
   gazeIntent?: PoseGazeIntent; bones: PoseBoneMapSpec;
 }
 export interface StudioExpressionPreset {
@@ -278,9 +281,9 @@ function xp(
   gazeIntent: PoseGazeIntent,
   core: PoseBoneMapSpec,
   hands: readonly [HandStyle, HandStyle] = ["relaxed", "relaxed"],
-  floor: Pick<StudioPosePreset, "clearanceM" | "bodyOnFloor"> = {},
+  contact: Pick<StudioPosePreset, "clearanceM" | "bodyOnFloor" | "handsTogether"> = {},
 ): StudioPosePreset {
-  return { id, label, tone, gazeIntent, bones: basePose(core, hands[0], hands[1]), ...floor };
+  return { id, label, tone, gazeIntent, bones: basePose(core, hands[0], hands[1]), ...contact };
 }
 
 // ── 자연 아이들(스폰 기본) 포즈 4종 ───────────────────────────────────────
@@ -501,7 +504,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     leftUpperArm: aim(0.26, -0.8, -0.44), leftLowerArm: aim(-0.53, -0.52, -0.53),
     rightUpperArm: aim(0.22, -0.84, -0.4), rightLowerArm: aim(-0.57, -0.48, -0.57),
     leftUpperLeg: aim(0.05, -1, 0), rightUpperLeg: aim(0.11, -0.99, 0.03),
-  }),
+  }, ["relaxed", "relaxed"], { handsTogether: { apart: [1.07, -0.1, -0.05], clear: "back" } }),
   xp("xp_propose_kneel", "한쪽 무릎(프로포즈)", "극적인 고백 컷", gaze("camera", 5, 2, 0.3), {
     ...spineChain([2, -2, 1], [4, 2, -1], [-2, 2, -0.5], [-2, -1, 0.5], [-5, -2, 1.5]),
     leftShoulder: r(0, 0, -3), leftUpperArm: aim(0.2, -0.75, 0.62), leftLowerArm: aim(0.02, -0.55, 0.83),
@@ -548,7 +551,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     leftUpperLeg: aim(0.2, 0.25, 0.95), rightUpperLeg: aim(0.17, 0.27, 0.95),
     leftLowerLeg: aim(0.04, -0.85, -0.52), rightLowerLeg: aim(0.04, -0.85, -0.52),
     leftFoot: r(-31, 0, 0), rightFoot: r(-31, 0, 0),
-  }, ["cradle", "cradle"]),
+  }, ["cradle", "cradle"], { handsTogether: { apart: [0.42, -0.08, -0.04], clear: "front" } }),
   xp("xp_fist_up", "주먹 들기", "결의", gaze("camera", 3, 2, 0.24), {
     ...spineChain([1, -3, 2.5], [-3, 2, -2], [-4, 2, -1], [-1, -1, 1], [-4, -3, 2]),
     rightUpperArm: aim(0.24, 0.88, 0.14), rightLowerArm: aim(-0.08, 0.96, 0.08), rightHand: r(10, 0, -15),
@@ -578,7 +581,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     leftUpperLeg: aim(0.05, -0.99, 0.12), rightUpperLeg: aim(0.05, -0.99, 0.12),
     leftLowerLeg: aim(0, 0.12, -0.99), rightLowerLeg: aim(0, 0.12, -0.99),
     leftFoot: r(50, 0, 0), rightFoot: r(50, 0, 0),
-  }, ["open", "open"], { bodyOnFloor: true }),
+  }, ["open", "open"], { bodyOnFloor: true, handsTogether: { apart: [0.52, -0.01, -0.01], clear: "front" } }),
   xp("xp_jump_pose", "점프 포즈", "공중", gaze("camera", 2, -2, 0.22), {
     ...spineChain([-4, 3, -2], [-3, -2, 2], [2, -1, 1], [1, 0, -1], [-4, 2, 3]),
     leftUpperArm: aim(0.72, 0.45, 0.2), rightUpperArm: aim(0.68, 0.4, 0.22),
@@ -613,7 +616,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     leftFoot: r(18, 0, 0), rightFoot: r(17, 0, 0),
     leftUpperArm: aim(0.31, -0.63, 0.72), rightUpperArm: aim(0.31, -0.6, 0.74),
     leftLowerArm: aim(-0.83, -0.37, 0.41), rightLowerArm: aim(-0.83, -0.33, 0.45),
-  }, ["relaxed", "relaxed"], { bodyOnFloor: true }),
+  }, ["relaxed", "relaxed"], { bodyOnFloor: true, handsTogether: { apart: [-0.04, -0.3, -0.25], clear: "front" } }),
   xp("xp_laugh", "웃음", "박장대소", gaze("camera", 4, -5, 0.22), {
     ...spineChain([2, -2, 2], [-6, 3, -1.5], [-5, 2, -0.8], [-3, -2, 1], [-10, 8, 6]),
     leftUpperArm: aim(0.68, 0.38, 0.4), leftLowerArm: aim(0.1, 0.72, 0.55),

@@ -1,7 +1,7 @@
 import { Euler, Quaternion, Vector3 } from "three";
 
 import { lowestStudioVrmBodyPointsInPose } from "./studio-vrm-body-surface";
-import { moveStudioVrmLimbEnd } from "./studio-vrm-limb-end";
+import { isStudioVrmLimbFree, moveStudioVrmLimbEnd } from "./studio-vrm-limb-end";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
 import { applyPoserVisualState } from "./studio-vrm-poser-utils";
 import { STUDIO_VRM_USER_IK_CHAINS } from "./studio-vrm-user-ik";
@@ -70,10 +70,6 @@ export function restStudioVrmBodyOnFloor(
 ): PoseBoneMap {
   if (!vrm?.scene) return bones;
   const rig = createStudioVrmPoseEvaluationRig(vrm);
-  const isFree = (effector: StudioVrmUserIkEffector) => {
-    const { upper, lower, end } = STUDIO_VRM_USER_IK_CHAINS[effector];
-    return ![upper, lower, end].some((bone) => lockedBones.includes(bone));
-  };
   const freeNeck = lockedBones.includes("neck") ? null : rig.humanoid.getNormalizedBoneNode("neck");
   const neckBefore = new Quaternion();
   let rested = bones;
@@ -83,7 +79,7 @@ export function restStudioVrmBodyOnFloor(
     const lowest = lowestStudioVrmBodyPointsInPose(vrm, rig);
     const heightOf = (parts: readonly VRMHumanBoneName[]) => Math.min(...parts.flatMap((part) => lowest.get(part)?.y ?? []));
     const ends = END_EFFECTORS.map((effector) => [effector, partsOfEnd(rig, lowest, effector)] as const);
-    const freeEnds = ends.filter(([effector]) => isFree(effector));
+    const freeEnds = ends.filter(([effector]) => isStudioVrmLimbFree(effector, lockedBones));
     const fitted = new Set<VRMHumanBoneName>([...freeEnds.flatMap(([, parts]) => parts), ...(freeNeck ? ["head"] as const : [])]);
     const floor = heightOf(standing
       ? ends.flatMap(([effector, parts]) => (standsOn.includes(effector) ? parts : []))
