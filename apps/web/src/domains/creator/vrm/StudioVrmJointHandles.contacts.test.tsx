@@ -89,7 +89,7 @@ async function fixture() {
   teardown.push(async () => { await act(async () => { root.unmount(); }); viewport.remove(); });
 
   const handle = (bone: StudioVrmJointHandleBone) => {
-    const button = viewport.querySelector(`button[data-bone="${bone}"]`);
+    const button = viewport.querySelector<HTMLButtonElement>(`button[data-bone="${bone}"]`);
     if (!button) throw new Error(`핸들 없음: ${bone}`);
     return button;
   };
@@ -257,6 +257,107 @@ describe("관절 핸들: 두 손가락 확대", () => {
     await spread(f, [1, 240, 179], [2, 240, 220]);
     expect(f.distance()).toBeLessThan(before * 0.6);
     expect(f.edits).toHaveLength(3);
+  });
+});
+
+describe("관절 핸들: 서로 겹칠 때", () => {
+  /** 무릎 꿇은 자세처럼 무릎을 돌리는 원이 발을 옮기는 마름모 위에 얹힌 자리. 먼저 적은 것이 위에 놓이고, 누르는 범위는 52px이다. */
+  const SPOTS = [["leftLowerLeg", [206, 214]], ["leftFoot", [200, 200]], ["spine", [320, 100]]] as const;
+  const [ON_KNEE, ON_FOOT, ON_SPINE] = [[206, 216], [200, 198], [320, 100]] as const satisfies readonly Point[];
+
+  async function overlapped() {
+    const f = await fixture();
+    for (const [bone, [x, y]] of SPOTS) f.handle(bone).getBoundingClientRect = () => new DOMRect(x - 26, y - 26, 52, 52);
+    /** 브라우저처럼 그 자리에서 맨 위에 놓인 요소. 단추가 비키면 단추를 감싼 상자가 그 밑에 있다. */
+    const under = ([x, y]: Point): Element => SPOTS.flatMap(([bone]) => {
+      const button = f.handle(bone);
+      const { left, top, right, bottom } = button.getBoundingClientRect();
+      return x > left && x < right && y > top && y < bottom ? [button, button.parentElement!] : [];
+    }).find((element) => element.style.pointerEvents !== "none") ?? f.canvas;
+    const press = async (pointer: "mouse" | "pen" | "touch", at: Point, end = true) => {
+      const send = (type: PointerPhase, target: Element, where: Point) => (
+        pointer === "touch" ? f.touch(type, 1, target, where) : f[pointer](type, target, where)
+      );
+      const target = under(at);
+      await send("pointerdown", target, at);
+      for (let step = 1; step <= 4; step += 1) await send("pointermove", target, [at[0] + step * 8, at[1]]);
+      if (end) await send("pointerup", target, [at[0] + 32, at[1]]);
+    };
+    return { ...f, under, press };
+  }
+
+  it.each(["touch", "pen", "mouse"] as const)("보이는 점이 가장 가까운 핸들을 잡는다(%s)", async (pointer) => {
+    const f = await overlapped();
+    expect(f.under(ON_FOOT)).toBe(f.handle("leftLowerLeg"));
+    await f.press(pointer, ON_FOOT);
+    expect(f.edits).toEqual(["leftFoot move", "leftFoot end"]);
+    await f.press(pointer, ON_KNEE);
+    expect(f.edits.slice(2)).toEqual(["leftLowerLeg start", "leftLowerLeg move", "leftLowerLeg end"]);
+    // 끄는 핸들이 다른 핸들에 다가가도 비키지 않는다.
+    await f.press(pointer, [ON_KNEE[0] - 32, ON_KNEE[1]], false);
+    expect(f.handle("leftFoot").style.pointerEvents).toBe("auto");
+  });
+
+  it("길게 누르면 가까운 관절을 잠근다", async () => {
+    const f = await overlapped();
+    await f.touch("pointerdown", 1, f.under(ON_FOOT), ON_FOOT);
+    await f.wait(700);
+    await f.touch("pointerup", 1, f.under(ON_FOOT), ON_FOOT);
+    expect(f.locked()).toEqual(["leftFoot"]);
+  });
+
+  it("겹친 자리에서도 두 손가락이면 확대하고, 펜이 손가락보다 앞선다", async () => {
+    const f = await overlapped();
+    const before = f.distance();
+    await f.press("touch", ON_FOOT, false);
+    await f.touch("pointerdown", 2, f.canvas, [232, 240]);
+    await spread(f, [1, 232, 198], [2, 232, 240]);
+    for (const id of [1, 2]) await f.touch("pointerup", id, f.canvas, [232, 200]);
+    expect(f.distance()).toBeLessThan(before * 0.6);
+    expect(f.edits).toEqual(["leftFoot move", "leftFoot cancel"]);
+
+    await f.press("pen", ON_SPINE, false);
+    await f.touch("pointerdown", 7, f.under(ON_FOOT), ON_FOOT);
+    await f.wait(700);
+    await f.touch("pointerup", 7, f.under(ON_FOOT), ON_FOOT);
+    await f.pen("pointerup", f.handle("spine"), ON_SPINE);
+    expect(f.edits.slice(2)).toEqual(["spine start", "spine move", "spine end"]);
+    expect(f.locked()).toEqual([]);
+
+    // 손가락으로 끄던 것을 펜이 이어받을 때도 펜 끝에서 가까운 핸들이다.
+    await f.press("touch", ON_SPINE, false);
+    await f.press("pen", ON_FOOT);
+    expect(f.edits.slice(5)).toEqual(["spine start", "spine move", "spine cancel", "leftFoot move", "leftFoot end"]);
+  });
+
+  it("핸들 위에 뜬 화면 단추를 누르면 밑의 핸들을 잡지 않는다", async () => {
+    const f = await overlapped();
+    const undo = document.createElement("button");
+    const pressed = vi.fn();
+    undo.addEventListener("pointerdown", pressed);
+    f.canvas.parentElement?.append(undo);
+    await f.touch("pointerdown", 1, undo, ON_FOOT);
+    await f.touch("pointermove", 1, undo, [240, 198]);
+    await f.touch("pointerup", 1, undo, [240, 198]);
+    expect(pressed).toHaveBeenCalledTimes(1);
+    expect(f.edits).toEqual([]);
+  });
+
+  it("마우스가 지나가면 가장 가까운 핸들만 누름을 받아, 강조되는 핸들과 잡히는 핸들이 같다", async () => {
+    const f = await overlapped();
+    const hover = async (at: Point) => {
+      await act(async () => { f.under(at).dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, pointerType: "mouse", clientX: at[0], clientY: at[1], bubbles: true })); });
+      return f.under(at);
+    };
+    expect(await hover(ON_FOOT)).toBe(f.handle("leftFoot"));
+    expect(await hover(ON_KNEE)).toBe(f.handle("leftLowerLeg"));
+    // 마우스를 거기 둔 채 손가락으로 무릎에 덮이지 않은 발 쪽을 눌러도 발이 잡힌다.
+    expect(f.under([190, 182])).toBe(f.canvas);
+    await f.press("touch", [190, 182]);
+    expect(f.edits).toEqual(["leftFoot move", "leftFoot end"]);
+    await hover([320, 320]);
+    expect(f.under(ON_FOOT)).toBe(f.handle("leftLowerLeg"));
+    expect(f.under([190, 182])).toBe(f.handle("leftFoot"));
   });
 });
 

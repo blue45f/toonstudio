@@ -4,6 +4,9 @@
  * 핸들은 캔버스 위에 뜬 단추라 저마다 따로 끌기를 시작하고, 자기가 받은 누름을 카메라까지 올려 보내지 않는다. 핸들끼리 서로를
  * 모르면 펜으로 한 관절을 돌리는 동안 다른 핸들에 놓인 손바닥이 그 편집을 취소하고 엉뚱한 관절을 잠그며, 확대하려고 벌린 두
  * 손가락은 관절을 돌린다. 그래서 뷰포트에 닿는 누름을 핸들보다 먼저 듣고, 한 번에 한 접촉만 핸들을 끌게 한다.
+ *
+ * 누르는 범위는 보이는 점보다 넓어서, 휴대폰처럼 그림이 작으면 한 자리를 여러 핸들이 덮는다. 브라우저는 그중 카메라에 가까운 것을
+ * 고르므로 발의 마름모 한가운데를 눌러도 앞에 있는 발끝이 돌아간다. 겹친 자리에서는 보이는 점이 가장 가까운 핸들을 잡게 한다.
  */
 import { useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useRef } from "react";
@@ -18,6 +21,18 @@ import { admitCharacterViewportContact, consumeCharacterViewportContact } from "
  */
 export type BeginStudioVrmJointHandleContact = (contact: PointerEvent, finish: (cancelled: boolean) => void) => () => void;
 
+/** 지금 누를 수 있는 핸들 단추. */
+const HANDLES = "[data-joint-control]:enabled, [data-ik-control]:enabled";
+
+/** 그 자리를 덮은 핸들을 보이는 점이 가까운 것부터 늘어놓는다. */
+function handlesUnder(viewport: HTMLElement, { clientX, clientY }: PointerEvent): HTMLElement[] {
+  return [...viewport.querySelectorAll<HTMLElement>(HANDLES)].flatMap((handle) => {
+    const { left, top, width, height } = handle.getBoundingClientRect();
+    const [x, y] = [Math.abs(clientX - left - width / 2), Math.abs(clientY - top - height / 2)];
+    return x < width / 2 && y < height / 2 ? [{ handle, distance: Math.hypot(x, y) }] : [];
+  }).sort((a, b) => a.distance - b.distance).map(({ handle }) => handle);
+}
+
 /** @param active 핸들이 화면에 나와 있는지. */
 export function useStudioVrmJointHandleContacts(active: boolean): BeginStudioVrmJointHandleContact {
   const canvas = useThree((state) => state.gl.domElement);
@@ -27,7 +42,19 @@ export function useStudioVrmJointHandleContacts(active: boolean): BeginStudioVrm
 
   useEffect(() => {
     if (!active) return undefined;
+    /** 브라우저가 고른 것보다 가까운 핸들이 있으면 누름을 그리로 다시 보낸다. */
+    const handToNearest = (event: PointerEvent): boolean => {
+      const target = event.target as Element;
+      // 실행 취소처럼 핸들 위에 뜬 화면 단추를 누른 것은 그대로 둔다.
+      if (target !== canvas && !target.closest(HANDLES)) return false;
+      const [nearest] = handlesUnder(viewport, event);
+      if (!nearest || nearest.contains(target)) return false;
+      consumeCharacterViewportContact(event);
+      nearest.dispatchEvent(new PointerEvent(event.type, event));
+      return true;
+    };
     const press = (event: PointerEvent) => {
+      if (handToNearest(event)) return;
       const drag = dragRef.current;
       const plan = admitCharacterViewportContact(canvas, drag?.contact ?? null, event);
       if (plan === "hand-over" || plan === "take-over") drag?.finish(true);
@@ -39,6 +66,10 @@ export function useStudioVrmJointHandleContacts(active: boolean): BeginStudioVrm
     };
     const move = (event: PointerEvent) => {
       if (dragRef.current?.contact.pointerId === event.pointerId) dragRef.current.contact = event;
+      if (event.buttons !== 0) return;
+      // 누르지 않고 지나가는 마우스 · 펜에는 가장 가까운 핸들만 남긴다. 그래야 강조되는 핸들과 눌러서 잡히는 핸들이 같다.
+      const [, ...farther] = handlesUnder(viewport, event);
+      for (const handle of viewport.querySelectorAll<HTMLElement>(HANDLES)) handle.style.pointerEvents = farther.includes(handle) ? "none" : "auto";
     };
     viewport.addEventListener("pointerdown", press, true);
     viewport.addEventListener("pointermove", move, true);
