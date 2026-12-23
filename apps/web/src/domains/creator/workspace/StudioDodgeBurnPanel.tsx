@@ -29,6 +29,7 @@ import {
 import { useStudioInspectorRevealWhenActive } from "../inspector/inspector-focus-effect";
 import { StudioSliderRow, StudioToggleChip } from "../studio-panel-ui";
 import { studioRetouchToolHelp } from "./retouch-help";
+import { StudioRetouchPressureControls } from "./StudioRetouchPressureControls";
 import { StudioRetouchQuickGuide } from "../StudioRetouchQuickGuide";
 
 import type { ReactElement } from "react";
@@ -199,6 +200,8 @@ export function StudioDodgeBurnPanel({
         onChange={onExposureChange}
         readout={`${exposure}%`}
       />
+
+      <StudioRetouchPressureControls tool="dodge-burn" disabled={disabled} />
 
       <StudioRetouchQuickGuide
         toolId="dodge-burn"

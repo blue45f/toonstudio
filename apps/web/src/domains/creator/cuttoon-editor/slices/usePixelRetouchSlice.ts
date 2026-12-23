@@ -90,7 +90,7 @@ export function usePixelRetouchSlice({
   const { setTool, setSelectedId } = workspacePersistenceSlice;
   const {
     pendingPixelSelectionRasterGestureRef, pendingRasterRetouchGestureRef, pendingRasterRetouchTargetRef,
-    applyQueuedRasterRetouchReplayRef, announceDrawingShortcut, color, setPixelBusy
+    applyQueuedRasterRetouchReplayRef, announceDrawingShortcut, color, setPixelBusy, pressureCurve
   } = filterBrushStateSlice;
   const { stageRef, nodeRefsRef } = documentDropSlice;
   const {
@@ -501,15 +501,15 @@ export function usePixelRetouchSlice({
 
   // ── 문지르기·닷지/번·혼색 획 ── 긋는 동안 문서에 보이고(retouchLiveRef), 떼면 보이던 그대로 차례대로 저장한다(획 1회 = 실행 취소 1단계).
   function retouchStrokeSettings(tool: RetouchStrokeToolId): RetouchStrokeSettings {
-    if (tool === "smudge") return { tool, radius: smudgeRadius, strength: smudgeStrength };
+    if (tool === "smudge") return { tool, pressureCurve, radius: smudgeRadius, strength: smudgeStrength };
     if (tool === "dodge-burn") {
       return {
-        tool, radius: dodgeBurnRadius, hardness: dodgeBurnHardness, exposure: dodgeBurnExposure,
+        tool, pressureCurve, radius: dodgeBurnRadius, hardness: dodgeBurnHardness, exposure: dodgeBurnExposure,
         mode: dodgeBurnMode, range: dodgeBurnRange, sponge: dodgeBurnSponge,
       };
     }
     return {
-      tool, radius: wetMixRadius, hardness: wetMixHardness, strength: wetMixStrength,
+      tool, pressureCurve, radius: wetMixRadius, hardness: wetMixHardness, strength: wetMixStrength,
       wetness: wetMixWetness, pickup: wetMixPickup, color,
     };
   }

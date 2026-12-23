@@ -3,6 +3,7 @@ import {
   normalizeStudioLiquifyMode,
   type StudioLiquifyMode,
 } from "./liquify-contract";
+import { releasedPenPointer, withPenPressure } from "../workspace/retouch-raster-gesture";
 
 import type { SelectionFrame, SelPoint } from "../studio-selection-tools";
 
@@ -34,16 +35,6 @@ function pointerId(pointer: StudioLiquifyPointerLike): number {
   return Number.isFinite(pointer.pointerId) ? Number(pointer.pointerId) : 1;
 }
 
-function pointWithPointerPressure(
-  point: SelPoint,
-  pointer: StudioLiquifyPointerLike
-): StudioLiquifyPointerPoint {
-  const pressure = pointer.pointerType === "pen" && Number.isFinite(pointer.pressure)
-    ? Math.min(1, Math.max(0, Number(pointer.pressure)))
-    : undefined;
-  return pressure === undefined ? point : { ...point, pressure };
-}
-
 export function beginStudioLiquifyPointerSession(input: {
   elId: string;
   frame: SelectionFrame;
@@ -56,7 +47,7 @@ export function beginStudioLiquifyPointerSession(input: {
   return {
     elId: input.elId,
     frame: input.frame,
-    points: [pointWithPointerPressure(input.point, input.pointer)],
+    points: [withPenPressure(input.point, input.pointer)],
     pointerId: pointerId(input.pointer),
     pointerType: input.pointer.pointerType || "mouse",
     mode: normalizeStudioLiquifyMode(input.mode),
@@ -86,12 +77,12 @@ export function appendStudioLiquifyPointerPoint(
   // Cap pathological long strokes so pointerup bake cannot explode dab×cell visits.
   const maxPoints = 4_096;
   if (session.points.length >= maxPoints) {
-    session.points[maxPoints - 1] = pointWithPointerPressure(point, pointer);
+    session.points[maxPoints - 1] = withPenPressure(point, pointer);
     return session;
   }
   // 세션은 StudioPage의 ref가 단독 소유하고 points도 공개 타입부터 mutable이다. 매 move마다 누적
   // 배열 전체를 복사하면 n개 점에 O(n²) 복사가 발생하므로 다른 raster brush와 동일하게 제자리 append한다.
-  session.points.push(pointWithPointerPressure(point, pointer));
+  session.points.push(withPenPressure(point, pointer));
   return session;
 }
 
@@ -108,7 +99,7 @@ export function endStudioLiquifyPointerSession(
   const release = options.releasePoint;
   if (release && (!last || Math.hypot(release.x - last.x, release.y - last.y) > 1e-6)) {
     // The lift sample bypasses move throttling: a quick down→up drag still has a direction vector.
-    points = [...points, pointWithPointerPressure(release, pointer)];
+    points = [...points, withPenPressure(release, releasedPenPointer(pointer, last))];
   }
   // 밀기(왼쪽·오른쪽 포함)는 이동 방향이 필요하지만, 중심 기반 Twirl/Pinch/Bloat는 포인터다운 한 점 자체가 dab이다.
   if (points.length < (isDirectionalStudioLiquifyMode(session.mode) ? 2 : 1)) {

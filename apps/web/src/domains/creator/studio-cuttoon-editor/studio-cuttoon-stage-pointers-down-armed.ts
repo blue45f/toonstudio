@@ -161,7 +161,7 @@ import {
 } from "../render/studio-raster-retouch-stroke-sampling";
 import { QUICKSHAPE_KIND_LABELS } from "../workspace/quickshape-labels";
 import { replaceStudioRawPenInkPreview, syncStudioRawPenInkPreviewAuthority } from "../workspace/raw-pen-ink-preview";
-import { appendStudioPendingRasterRetouchGesturePoint } from "../workspace/retouch-raster-gesture";
+import { appendStudioPendingRasterRetouchGesturePoint, withPenPressure } from "../workspace/retouch-raster-gesture";
 import { normalizeMarqueeRect, selectIdsByMarquee } from "../selection/selection";
 import {
   appendBrushPointInPlace,
@@ -578,7 +578,7 @@ export function bindStudioCuttoonStagePointersDownArmed(
       retouch.dragRef.current = {
         elId: selected.id,
         frame,
-        points: [canvasPointToNormalized(pos.x, pos.y, frame)],
+        points: [withPenPressure(canvasPointToNormalized(pos.x, pos.y, frame), stagePointerEvent)],
         radiusNorm: retouch.radius / Math.max(1, frame.width),
       };
       beginRetouchStroke(retouch.tool, retouch.dragRef.current);

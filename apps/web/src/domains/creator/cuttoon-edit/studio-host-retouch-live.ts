@@ -26,7 +26,7 @@ import { acquireRetouchLiveWorker } from "../workspace/retouch-live-worker-clien
 import { holdRetouchTool, type HeldRetouchTool, type RetouchStrokeSettings } from "../workspace/retouch-stroke-tools";
 
 import type { ImageEl } from "../studio-element-model";
-import type { SelPoint } from "../studio-selection-tools";
+import type { StudioRasterRetouchNormalizedPoint } from "../workspace/retouch-raster-gesture";
 import type Konva from "konva";
 
 /** 이만큼 획이 없으면 펼쳐 둔 그림을 놓아준다. 다음 획은 다시 펼친 뒤에 보인다. */
@@ -38,7 +38,7 @@ const MARGIN_WITHOUT_NODE = 8;
 
 /** 펜을 댄 때부터 뗄 때까지의 획. points 는 그은 차례대로 뒤에 쌓인다. */
 export interface StudioRetouchDrag {
-  readonly points: readonly SelPoint[];
+  readonly points: readonly StudioRasterRetouchNormalizedPoint[];
 }
 
 /** 뗀 획. 저장이 끝나거나 저장하지 않게 되면 `done` 이나 `dropped` 를 한 번 부른다. */
@@ -226,6 +226,7 @@ export function createStudioRetouchLive({ nodeOf, onShown, loadImage = loadStudi
       const image = matching(target) ?? open(target);
       const tool = holdRetouchTool(settings);
       const stroke = image.surface.beginStroke({
+        weigh: tool.weigh,
         tool: (naturalWidth) => tool.live(target.width, naturalWidth),
         margin(naturalWidth) {
           const node = nodeFor(target.id);
