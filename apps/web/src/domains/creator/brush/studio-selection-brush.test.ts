@@ -63,6 +63,21 @@ describe("선택 영역 브러시", () => {
     expect(restored.brushDynamics.angle.mappings.some((mapping) => mapping.source === "direction")).toBe(mode === "ribbon");
   });
 
+  it("큰 선택은 256칸까지 살리고, 작은 선택은 늘려 흐리지 않는다", () => {
+    const cellsOf = (width: number, height: number, mode: "stamp" | "ribbon") => (
+      buildStudioBrushTipAlphaMap(createStudioSelectionBrush(ink(width, height), "무늬", mode, "#111111").brushDynamics.tip).size
+    );
+    expect([cellsOf(400, 300, "stamp"), cellsOf(100, 90, "stamp"), cellsOf(40, 40, "stamp")]).toEqual([256, 128, 64]);
+    expect([cellsOf(100, 400, "ribbon"), cellsOf(400, 100, "ribbon")]).toEqual([256, 256]);
+  });
+
+  it.each([[400, 100], [100, 400], [300, 200]])("리본의 가로세로 비율(%d×%d)을 지킨다", (width, height) => {
+    const { tip, spacingRatio } = createStudioSelectionBrush(ink(width, height), "리본", "ribbon", "#111111").brushDynamics;
+    const { size, alphas } = buildStudioBrushTipAlphaMap(tip), inked = (from: number, step: number) => Array.from({ length: size }, (_, index) => alphas[from + index * step]!).filter((alpha) => alpha > 0.5).length;
+    expect(inked(size / 2 * size, 1) / inked(size / 2, size)).toBeCloseTo(width / height, 1);
+    expect(spacingRatio).toBeCloseTo(Math.min(1, width / height), 1);
+  });
+
   it("투명 레이어에 그린 흰색 잉크도 획의 모양으로 남긴다", () => {
     const rgba = new Uint8ClampedArray([0, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0]);
     const brush = createStudioSelectionBrush({ width: 3, height: 1, rgba }, "화이트", "stamp", "#111111");

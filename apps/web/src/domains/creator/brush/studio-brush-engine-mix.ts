@@ -705,7 +705,7 @@ export function describeStudioBrushEngineStack(
   entries.push({
     id: "primary-tip",
     label: settings.tip.alphaMapBase64
-      ? `사용자 알파 팁 · ${settings.tip.alphaMapSize}px`
+      ? `사용자 알파 팁 · ${settings.tip.alphaPicture?.size ?? settings.tip.alphaMapSize}px`
       : `주 펜촉 · ${settings.tip.shape}`,
     active: true,
   });

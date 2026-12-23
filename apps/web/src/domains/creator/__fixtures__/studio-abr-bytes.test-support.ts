@@ -116,7 +116,10 @@ export interface AbrBytesSample {
 
 export interface AbrBytesBrush {
   readonly name: string;
-  readonly sampleId: string;
+  /** 없으면 `hardness`로 정한 둥근 붓이다. */
+  readonly sampleId?: string;
+  /** 백분율. */
+  readonly hardness?: number;
   readonly size?: number;
   readonly texture?: {
     readonly patternId: string;
@@ -178,21 +181,22 @@ function patternRecord({ id, width, height, gray, colorMode = 1, depth = 8, runL
   return new AbrByteWriter().u32(record.length).raw(record).zeros(paddingOf(record.length)).out();
 }
 
-function tipDescriptor(name: string, sampleId: string, size: number): AbrDescriptorObject {
+function tipDescriptor(name: string, sampleId: string | undefined, size: number, hardness = 100): AbrDescriptorObject {
   return {
-    classId: "sampledBrush",
+    classId: sampleId === undefined ? "computedBrush" : "sampledBrush",
     fields: [
       ["Dmtr", pixels(size)], ["Angl", angle(0)], ["Rndn", percent(100)], ["Spcn", percent(25)], ["Intr", true],
-      ["flipX", false], ["flipY", false], ["Nm  ", name], ["sampledData", sampleId],
+      ["flipX", false], ["flipY", false],
+      ...(sampleId === undefined ? [["Hrdn", percent(hardness)]] as const : [["Nm  ", name], ["sampledData", sampleId]] as const),
     ],
   };
 }
 
-function brushDescriptor({ name, sampleId, size = 24, texture, dual }: AbrBytesBrush): AbrDescriptorObject {
+function brushDescriptor({ name, sampleId, hardness, size = 24, texture, dual }: AbrBytesBrush): AbrDescriptorObject {
   const off: AbrDescriptorObject = { classId: "brVr", fields: [["bVTy", 0], ["fStp", 25], ["jitter", percent(0)], ["Mnm ", percent(0)]] };
   return {
     fields: [
-      ["Nm  ", name], ["Brsh", tipDescriptor(name, sampleId, size)], ["Spcn", percent(25)], ["Wtdg", false], ["Nose", false], ["useBrushSize", true],
+      ["Nm  ", name], ["Brsh", tipDescriptor(name, sampleId, size, hardness)], ["Spcn", percent(25)], ["Wtdg", false], ["Nose", false], ["useBrushSize", true],
       ...(texture ? [
         ["useTexture", true],
         ["Txtr", { classId: "Ptrn", fields: [["Nm  ", texture.patternId], ["Idnt", texture.patternId]] }],

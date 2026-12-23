@@ -16,6 +16,8 @@ import {
   type StudioBrushColorDynamicsSettings,
   type StudioBrushGrainSettings,
 } from "./studio-brush-material-dynamics";
+import { normalizeStudioBrushDualBrushSettings, type StudioBrushDualBrushSettings } from "./studio-brush-tip-composition";
+import { fitStudioBrushTipPair } from "./studio-brush-tip-picture-encoder";
 import {
   normalizeStudioBrushTipSettings,
   type StudioBrushTipSettings,
@@ -209,10 +211,25 @@ export function updateStudioBrushDynamicsTip(
   settings: unknown,
   patch: Partial<StudioBrushTipSettings>
 ): NormalizedStudioBrushDynamicsSettings {
-  const normalized = normalizeStudioBrushDynamicsSettings(settings);
+  const normalized = normalizeStudioBrushDynamicsSettings(settings), { dualBrush } = normalized;
+  const [tip, secondTip] = fitStudioBrushTipPair(
+    normalizeStudioBrushTipSettings({ ...normalized.tip, ...patch }), dualBrush?.tip ?? normalizeStudioBrushTipSettings(),
+  );
   return fitStudioBrushGrainTile(normalizeStudioBrushDynamicsSettings({
-    ...normalized,
-    tip: normalizeStudioBrushTipSettings({ ...normalized.tip, ...patch }),
+    ...normalized, tip, ...(dualBrush ? { dualBrush: { ...dualBrush, tip: secondTip } } : {}),
+  }));
+}
+
+/** 듀얼 브러시의 둘째 촉·섞는 방식·크기를 바꾼다. */
+export function updateStudioBrushDynamicsDualBrush(
+  settings: unknown,
+  patch: Partial<StudioBrushDualBrushSettings>
+): NormalizedStudioBrushDynamicsSettings {
+  const normalized = normalizeStudioBrushDynamicsSettings(settings);
+  const dualBrush = { ...normalizeStudioBrushDualBrushSettings(normalized.dualBrush, normalized.tip), ...patch };
+  const [tip, secondTip] = fitStudioBrushTipPair(normalized.tip, normalizeStudioBrushTipSettings(dualBrush.tip));
+  return fitStudioBrushGrainTile(normalizeStudioBrushDynamicsSettings({
+    ...normalized, tip, dualBrush: { ...dualBrush, tip: secondTip },
   }));
 }
 

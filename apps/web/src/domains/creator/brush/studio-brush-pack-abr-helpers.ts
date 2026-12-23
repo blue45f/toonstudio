@@ -1,5 +1,5 @@
 /**
- * Pure R8 MIP pyramid resampling & Photopea ABR descriptor → BrushProgramIR helpers.
+ * Pure R8 tip resampling & Photopea ABR descriptor → BrushProgramIR helpers.
  *
  * Kept under `brush/` (not `creator/` root) so `studio-abr-import.ts` stays well
  * under the 800-line source-size ratchet while sharing zero eager-graph edges.
@@ -9,26 +9,9 @@ import {
   STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1,
   type StudioBrushTextureCombineModeV1,
 } from "./studio-brush-texture-combine";
-import {
-  STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE,
-  encodeStudioBrushTipAlphaMapBase64,
-} from "./studio-brush-tip-stamp";
 
 import type { BrushProgramIR, DynamicMappingIR } from "@toonstudio/studio-project-model";
 import type { Brush } from "ag-psd";
-
-export interface StudioAbrR8MipLevel {
-  readonly size: number;
-  readonly alphaMapBase64: string;
-}
-
-export interface StudioAbrHighResTip {
-  readonly alphaMapBase64: string;
-  readonly alphaMapSize: number;
-  readonly documentAlphaMapBase64: string;
-  readonly documentAlphaMapSize: number;
-  readonly mipLevels: readonly StudioAbrR8MipLevel[];
-}
 
 export interface StudioAbrDescriptorSummary {
   readonly hasDualBrush: boolean;
@@ -139,27 +122,6 @@ export function resampleStudioAbrR8Alpha(
     }
   }
   return output;
-}
-
-/** Build a halved R8 MIP chain down to `documentMaxSize` (64px). */
-export function buildStudioAbrR8MipChain(
-  alpha: Uint8Array,
-  size: number,
-  documentMaxSize = STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE,
-): readonly StudioAbrR8MipLevel[] {
-  const levels: StudioAbrR8MipLevel[] = [
-    { size, alphaMapBase64: encodeStudioBrushTipAlphaMapBase64(alpha) },
-  ];
-  let currentSize = size;
-  let current: Uint8Array = alpha;
-  while (currentSize > documentMaxSize) {
-    const nextSize = Math.max(documentMaxSize, Math.floor(currentSize / 2));
-    const next = resampleStudioAbrR8Alpha(current, currentSize, currentSize, nextSize, nextSize);
-    levels.push({ size: nextSize, alphaMapBase64: encodeStudioBrushTipAlphaMapBase64(next) });
-    currentSize = nextSize;
-    current = next;
-  }
-  return levels;
 }
 
 export function buildAbrProgramIr(

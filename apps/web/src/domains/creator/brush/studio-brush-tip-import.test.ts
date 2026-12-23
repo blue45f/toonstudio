@@ -170,17 +170,17 @@ describe("studio brush tip alpha extraction", () => {
 });
 
 describe("studio brush tip import pipeline", () => {
-  it("resamples to at most 64 square pixels and uses the existing base64 payload", async () => {
-    const file = new File([asBlobPart(pngHeader(200, 100))], "charcoal-tip.png", { type: "image/png" });
+  it("resamples to at most 256 square pixels and keeps a small copy for older editors", async () => {
+    const file = new File([asBlobPart(pngHeader(800, 400))], "charcoal-tip.png", { type: "image/png" });
     const imported = await importStudioBrushTipPng(file, {
       decode: async (_file, header, outputSize) => {
-        expect(header).toEqual({ width: 200, height: 100 });
-        expect(outputSize).toBe(64);
+        expect(header).toEqual({ width: 800, height: 400 });
+        expect(outputSize).toBe(256);
         const data = new Uint8ClampedArray(outputSize * outputSize * 4);
-        for (let y = 16; y < 48; y++) {
+        for (let y = 64; y < 192; y++) {
           for (let x = 0; x < outputSize; x++) {
             const offset = (y * outputSize + x) * 4;
-            const centre = Math.hypot(x - 31.5, y - 31.5) < 18;
+            const centre = Math.hypot(x - 127.5, y - 127.5) < 60;
             data[offset] = centre ? 0 : 255;
             data[offset + 1] = centre ? 0 : 255;
             data[offset + 2] = centre ? 0 : 255;
@@ -191,16 +191,17 @@ describe("studio brush tip import pipeline", () => {
           width: outputSize,
           height: outputSize,
           data,
-          contentRect: { x: 0, y: 16, width: 64, height: 32 },
+          contentRect: { x: 0, y: 64, width: 256, height: 128 },
         };
       },
     });
     expect(imported).toMatchObject({
-      alphaMapSize: 64,
-      sourceWidth: 200,
-      sourceHeight: 100,
+      alphaMapSize: 32,
+      alphaPicture: { size: 256 },
+      sourceWidth: 800,
+      sourceHeight: 400,
       source: "grayscale-dark",
     });
-    expect(decodeStudioBrushTipAlphaMapBase64(imported.alphaMapBase64)?.length).toBe(64 * 64);
+    expect(decodeStudioBrushTipAlphaMapBase64(imported.alphaMapBase64)?.length).toBe(32 * 32);
   });
 });
