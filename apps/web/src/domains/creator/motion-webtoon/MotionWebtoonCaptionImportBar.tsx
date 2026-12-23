@@ -11,6 +11,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { applyCaptionSidecarToEpisode } from "./motion-webtoon-caption-import";
 import type { CaptionStyle } from "./motion-webtoon-captions";
 import type { MotionEpisode } from "./motion-webtoon-model";
+import { readWrittenText } from "../text-import/read-written-text";
 
 export interface CaptionSidecarAppliedPayload {
   readonly episode: MotionEpisode;
@@ -96,13 +97,13 @@ export function MotionWebtoonCaptionImportBar(
     event.target.value = "";
     if (!file) return;
     try {
-      const text = await file.text();
+      const text = await readWrittenText(file);
       runSidecarImport(text);
     } catch {
       setStatusMessage({
         kind: "error",
-        ko: "자막 파일을 읽지 못했어요. UTF-8 인코딩된 SRT 또는 WebVTT 파일인지 확인해 주세요.",
-        en: "Couldn't read the subtitle file. Check that it is UTF-8 encoded SRT or WebVTT.",
+        ko: "자막 파일을 읽지 못했어요. SRT 또는 WebVTT 파일인지 확인해 주세요.",
+        en: "Couldn't read the subtitle file. Check that it is SRT or WebVTT.",
       });
     }
   };

@@ -102,4 +102,22 @@ export const STUDIO_AUTHORED_SCENE_TEMPLATES_V2: readonly SceneTemplate[] = [
     frame(30, 0, 660, 340, "#16151a"), bubble("드디어 찾았다.", 242, 86, 236, 92, "whisper", "none"), text("TO BE CONTINUED", 116, 236, 488, 34, "#d8bc68"),
     frame(30, 392, 660, 240, "#faf7f1"), bubble("다음 화: 숨겨진 방", 102, 430, 516, 82, "box", "none"), bubble("읽어주셔서 감사합니다!", 142, 536, 436, 70, "speech", "none"),
   ]),
+  composition("webtoon-vertical-standard-4cut", "웹툰 표준 세로 4단 연출", "narrative", "모바일 세로 스크롤 호흡에 맞춰 상황·접근·반응·여운 4단을 바로 배치하는 표준 연출 템플릿이에요.", [
+    frame(30, 0, 660, 210, "#faf8f4"),
+    bubble("평소와 다를 것 없는 아침이었다.", 66, 38, 420, 92, "box", "none"),
+    frame(30, 260, 660, 240, "#f2f5f9"),
+    bubble("잠깐, 거기 멈춰.", 330, 304, 316, 94, "speech", "right"),
+    frame(30, 552, 660, 200, "#fff4ef"),
+    text("두근", 270, 618, 180, 52, "#c65a2d"),
+    frame(30, 810, 660, 310, "#f5f6f8"),
+    bubble("설마… 들킨 건가?", 102, 892, 420, 110, "thought", "left"),
+  ]),
+  composition("rofan-climax-splash-cut", "로판 전면 컷 & 대화 클라이맥스", "romance", "화려한 전면 일러스트 컷과 긴장감 있는 대사 컷을 조합한 로맨스 판타지 클라이맥스 템플릿이에요.", [
+    frame(30, 0, 660, 560, "#fff6f2"),
+    { type: "focusLines", x: 48, y: 24, width: 624, height: 512, lineCount: 44, innerRadius: 150, outerRadius: 340, stroke: "#d99b88", strokeWidth: 2, noise: 0.25, rotation: 0 },
+    bubble("이 손을 놓지 않겠다고 약속했잖아요.", 120, 66, 480, 118, "double", "none"),
+    text("화르륵", 430, 444, 196, 42, "#c65a2d"),
+    frame(30, 612, 660, 220, "#faf6f0"),
+    bubble("그래… 끝까지 함께 가자.", 172, 666, 384, 104, "whisper", "right"),
+  ]),
 ];

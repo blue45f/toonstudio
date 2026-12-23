@@ -34,6 +34,11 @@
       "types": "./src/docx-scenario-extractor.ts",
       "import": "./src/docx-scenario-extractor.ts",
       "default": "./src/docx-scenario-extractor.ts"
+    },
+    "./legacy-layer-name-decoder": {
+      "types": "./src/legacy-layer-name-decoder.ts",
+      "import": "./src/legacy-layer-name-decoder.ts",
+      "default": "./src/legacy-layer-name-decoder.ts"
     }
   },
   "scripts": {

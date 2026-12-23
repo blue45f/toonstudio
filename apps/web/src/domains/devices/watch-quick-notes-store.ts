@@ -1,25 +1,15 @@
 /**
- * 스마트워치 컴패니언 빠른 장면 메모 · 컷 진행률 · 포모도로 타이머 순수 저장소 유틸리티.
+ * 아주 작은 화면(`/watch`)에서 쓰는 장면 메모, 컷 수, 25분 타이머의 저장소.
  *
- * - 키: `toonstudio:watch-quick-notes` (워치에서 기록한 장면 메모를 PC/태블릿 스튜디오에서 즉시 이어 본다)
- * - 키: `toonstudio:watch-cut-progress` (오늘의 마감 컷 진행 상태)
- * - 사생활 보호 모드·할당량 초과·SSR 환경에서도 예외 없이 안전하게 폴백한다.
+ * 모두 이 기기의 브라우저에만 저장한다. 편집기나 다른 기기는 이 값을 읽지 않는다.
  */
 
 export const WATCH_QUICK_NOTES_STORAGE_KEY = "toonstudio:watch-quick-notes";
 export const WATCH_CUT_PROGRESS_STORAGE_KEY = "toonstudio:watch-cut-progress";
-export const WATCH_REMOTE_COMMAND_STORAGE_KEY = "toonstudio:watch-remote-command";
-export const WATCH_REMOTE_CHANNEL_NAME = "toonstudio:watch-remote:v1";
+export const WATCH_TIMER_STORAGE_KEY = "toonstudio:watch-timer";
 export const WATCH_POMODORO_SECONDS = 25 * 60;
-export const WATCH_MAX_SAVED_NOTES = 24;
-
-export type WatchRemoteActionId = "undo" | "save" | "quick-palette";
-
-export interface WatchRemoteCommand {
-  readonly action: WatchRemoteActionId;
-  readonly labelKo: string;
-  readonly issuedAt: string;
-}
+export const WATCH_MAX_SAVED_NOTES = 200;
+export const WATCH_MAX_TARGET_CUTS = 200;
 
 export type WatchNoteTag = "대사" | "구도" | "배경" | "수정";
 
@@ -29,13 +19,6 @@ export const WATCH_NOTE_TAGS: readonly WatchNoteTag[] = [
   "배경",
   "수정",
 ] as const;
-
-export const WATCH_TAG_PRESET_PROMPTS: Readonly<Record<WatchNoteTag, string>> = {
-  대사: "핵심 대사 호흡 줄이고 여백 확보",
-  구도: "하이 앵글 컷 전환으로 긴장감 강조",
-  배경: "역광 그림자 톤 추가 메모",
-  수정: "표정·손동작 디테일 마감 전 재검수",
-};
 
 export interface WatchQuickNote {
   readonly id: string;
@@ -48,14 +31,17 @@ export interface WatchQuickNote {
 export interface WatchCutProgress {
   readonly completedCuts: number;
   readonly targetCuts: number;
-  readonly deadlineLabel: string;
 }
 
-export const DEFAULT_WATCH_CUT_PROGRESS: WatchCutProgress = {
-  completedCuts: 6,
-  targetCuts: 10,
-  deadlineLabel: "목요일 22:00 연재 마감",
-};
+export const DEFAULT_WATCH_CUT_PROGRESS: WatchCutProgress = { completedCuts: 0, targetCuts: 10 };
+
+/** 켜져 있으면 끝나는 시각을, 멈춰 있으면 남은 초를 기준으로 센다. */
+export interface WatchTimer {
+  readonly endsAt: number | null;
+  readonly remaining: number;
+}
+
+export const DEFAULT_WATCH_TIMER: WatchTimer = { endsAt: null, remaining: WATCH_POMODORO_SECONDS };
 
 export interface WatchStorageLike {
   getItem(key: string): string | null;
@@ -69,6 +55,23 @@ function defaultStorage(): WatchStorageLike | null {
   } catch {
     return null;
   }
+}
+
+/** 브라우저가 저장을 막거나 공간이 없으면 false. */
+function writeWatchValue(storage: WatchStorageLike | null, key: string, value: unknown): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function boundedCount(value: unknown, minimum: number, maximum: number, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(maximum, Math.max(minimum, Math.round(value)))
+    : fallback;
 }
 
 function isValidTag(value: unknown): value is WatchNoteTag {
@@ -112,29 +115,20 @@ export function readWatchQuickNotes(
 }
 
 export function saveWatchQuickNote(
-  input: { readonly tag: WatchNoteTag; readonly text?: string },
+  input: { readonly tag: WatchNoteTag; readonly text: string },
   storage: WatchStorageLike | null = defaultStorage(),
   now = new Date(),
-): readonly WatchQuickNote[] {
+): { readonly notes: readonly WatchQuickNote[]; readonly saved: boolean } {
   const existing = readWatchQuickNotes(storage);
-  const cleaned = sanitizeWatchNoteText(input.text ?? "");
-  const finalText = cleaned || WATCH_TAG_PRESET_PROMPTS[input.tag];
   const note: WatchQuickNote = {
     id: `watch-${now.getTime()}-${existing.length + 1}`,
     tag: input.tag,
-    text: finalText,
+    text: sanitizeWatchNoteText(input.text),
     createdAt: now.toISOString(),
     source: "watch",
   };
-  const next = [note, ...existing].slice(0, WATCH_MAX_SAVED_NOTES);
-  if (storage) {
-    try {
-      storage.setItem(WATCH_QUICK_NOTES_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // 저장소 할당량 초과·사생활 보호 모드에서도 메모리 상태는 유지한다.
-    }
-  }
-  return next;
+  const notes = [note, ...existing].slice(0, WATCH_MAX_SAVED_NOTES);
+  return { notes, saved: writeWatchValue(storage, WATCH_QUICK_NOTES_STORAGE_KEY, notes) };
 }
 
 export function removeWatchQuickNote(
@@ -142,37 +136,17 @@ export function removeWatchQuickNote(
   storage: WatchStorageLike | null = defaultStorage(),
 ): readonly WatchQuickNote[] {
   const next = readWatchQuickNotes(storage).filter((item) => item.id !== noteId);
-  if (storage) {
-    try {
-      storage.setItem(WATCH_QUICK_NOTES_STORAGE_KEY, JSON.stringify(next));
-    } catch {
-      // 저장 실패는 화면 동작을 막지 않는다.
-    }
-  }
+  writeWatchValue(storage, WATCH_QUICK_NOTES_STORAGE_KEY, next);
   return next;
 }
 
 export function readWatchCutProgress(
   storage: WatchStorageLike | null = defaultStorage(),
 ): WatchCutProgress {
-  if (!storage) return DEFAULT_WATCH_CUT_PROGRESS;
   try {
-    const raw = storage.getItem(WATCH_CUT_PROGRESS_STORAGE_KEY);
-    if (!raw) return DEFAULT_WATCH_CUT_PROGRESS;
-    const parsed = JSON.parse(raw) as Partial<WatchCutProgress>;
-    const targetCuts =
-      typeof parsed.targetCuts === "number" && Number.isFinite(parsed.targetCuts)
-        ? Math.min(200, Math.max(1, Math.round(parsed.targetCuts)))
-        : DEFAULT_WATCH_CUT_PROGRESS.targetCuts;
-    const completedCuts =
-      typeof parsed.completedCuts === "number" && Number.isFinite(parsed.completedCuts)
-        ? Math.min(targetCuts, Math.max(0, Math.round(parsed.completedCuts)))
-        : DEFAULT_WATCH_CUT_PROGRESS.completedCuts;
-    const deadlineLabel =
-      typeof parsed.deadlineLabel === "string" && parsed.deadlineLabel.trim().length > 0
-        ? parsed.deadlineLabel.trim().slice(0, 48)
-        : DEFAULT_WATCH_CUT_PROGRESS.deadlineLabel;
-    return { completedCuts, targetCuts, deadlineLabel };
+    const parsed = JSON.parse(storage?.getItem(WATCH_CUT_PROGRESS_STORAGE_KEY) ?? "null") as Partial<WatchCutProgress> | null;
+    const targetCuts = boundedCount(parsed?.targetCuts, 1, WATCH_MAX_TARGET_CUTS, DEFAULT_WATCH_CUT_PROGRESS.targetCuts);
+    return { completedCuts: boundedCount(parsed?.completedCuts, 0, targetCuts, DEFAULT_WATCH_CUT_PROGRESS.completedCuts), targetCuts };
   } catch {
     return DEFAULT_WATCH_CUT_PROGRESS;
   }
@@ -182,20 +156,38 @@ export function persistWatchCutProgress(
   progress: WatchCutProgress,
   storage: WatchStorageLike | null = defaultStorage(),
 ): WatchCutProgress {
-  const safeTarget = Math.min(200, Math.max(1, Math.round(progress.targetCuts)));
-  const normalized: WatchCutProgress = {
-    completedCuts: Math.min(safeTarget, Math.max(0, Math.round(progress.completedCuts))),
-    targetCuts: safeTarget,
-    deadlineLabel: progress.deadlineLabel.trim() || DEFAULT_WATCH_CUT_PROGRESS.deadlineLabel,
-  };
-  if (storage) {
-    try {
-      storage.setItem(WATCH_CUT_PROGRESS_STORAGE_KEY, JSON.stringify(normalized));
-    } catch {
-      // 저장 실패는 무시하고 정규화 값을 돌려준다.
-    }
+  const targetCuts = boundedCount(progress.targetCuts, 1, WATCH_MAX_TARGET_CUTS, DEFAULT_WATCH_CUT_PROGRESS.targetCuts);
+  const next = { completedCuts: boundedCount(progress.completedCuts, 0, targetCuts, 0), targetCuts };
+  writeWatchValue(storage, WATCH_CUT_PROGRESS_STORAGE_KEY, next);
+  return next;
+}
+
+export function watchTimerSeconds(timer: WatchTimer, now: number): number {
+  return timer.endsAt === null ? timer.remaining : Math.max(0, Math.ceil((timer.endsAt - now) / 1_000));
+}
+
+export function readWatchTimer(
+  storage: WatchStorageLike | null = defaultStorage(),
+  now = Date.now(),
+): WatchTimer {
+  try {
+    const parsed = JSON.parse(storage?.getItem(WATCH_TIMER_STORAGE_KEY) ?? "null") as Partial<WatchTimer> | null;
+    // 기기 시계가 뒤로 바뀌어도 25분보다 길게 남지 않는다.
+    const endsAt = typeof parsed?.endsAt === "number" && Number.isFinite(parsed.endsAt)
+      ? Math.min(parsed.endsAt, now + WATCH_POMODORO_SECONDS * 1_000)
+      : null;
+    return { endsAt, remaining: boundedCount(parsed?.remaining, 0, WATCH_POMODORO_SECONDS, WATCH_POMODORO_SECONDS) };
+  } catch {
+    return DEFAULT_WATCH_TIMER;
   }
-  return normalized;
+}
+
+export function persistWatchTimer(
+  timer: WatchTimer,
+  storage: WatchStorageLike | null = defaultStorage(),
+): WatchTimer {
+  writeWatchValue(storage, WATCH_TIMER_STORAGE_KEY, timer);
+  return timer;
 }
 
 export function formatWatchTimer(totalSeconds: number): string {
@@ -208,38 +200,4 @@ export function formatWatchTimer(totalSeconds: number): string {
 export function computeRingStrokeOffset(ratio: number, circumference: number): number {
   const safeRatio = Math.min(1, Math.max(0, Number.isFinite(ratio) ? ratio : 0));
   return circumference * (1 - safeRatio);
-}
-
-const WATCH_REMOTE_LABELS: Readonly<Record<WatchRemoteActionId, string>> = {
-  undo: "원고 되돌리기",
-  save: "작업 저장",
-  "quick-palette": "대표 팔레트 호출",
-};
-
-export function dispatchWatchRemoteCommand(
-  action: WatchRemoteActionId,
-  storage: WatchStorageLike | null = defaultStorage(),
-): WatchRemoteCommand {
-  const command: WatchRemoteCommand = {
-    action,
-    labelKo: WATCH_REMOTE_LABELS[action],
-    issuedAt: new Date().toISOString(),
-  };
-  if (storage) {
-    try {
-      storage.setItem(WATCH_REMOTE_COMMAND_STORAGE_KEY, JSON.stringify(command));
-    } catch {
-      // ignore storage restrictions
-    }
-  }
-  if (typeof window !== "undefined" && typeof window.BroadcastChannel === "function") {
-    try {
-      const channel = new window.BroadcastChannel(WATCH_REMOTE_CHANNEL_NAME);
-      channel.postMessage(command);
-      channel.close();
-    } catch {
-      // ignore channel failures in restricted contexts
-    }
-  }
-  return command;
 }

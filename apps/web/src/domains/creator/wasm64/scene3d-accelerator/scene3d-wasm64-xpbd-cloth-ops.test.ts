@@ -1,0 +1,756 @@
+/// <reference types="node" />
+
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+
+import {
+  bakeStudioVrmXpbdGarmentPose,
+  createStudioVrmXpbdGarmentTopology,
+  type StudioVrmXpbdGarmentAnchorFrame,
+  type StudioVrmXpbdGarmentBodyProxies,
+  type StudioVrmXpbdGarmentCapsuleProxy,
+  type StudioVrmXpbdGarmentKind,
+  type StudioVrmXpbdGarmentMetrics,
+  type StudioVrmXpbdGarmentVec3,
+} from "../../vrm/studio-vrm-xpbd-garment-bake";
+import {
+  compileStudioClothXpbdModelV2,
+  createStudioClothXpbdRuntimeV2,
+  stepStudioClothXpbdV2,
+  type StudioClothXpbdCapsuleFrameV2,
+  type StudioClothXpbdCompiledModelV2,
+} from "../../workspace/cloth-xpbd-kernel";
+import {
+  loadScene3dWasmKernelFromBytes,
+  resetScene3dWasmKernelCache,
+  SCENE3D_WASM32_URL,
+  SCENE3D_WASM64_URL,
+  type Scene3dWasmKernel,
+} from "./scene3d-wasm64-loader";
+import {
+  SCENE3D_XPBD_PROJECT_BODY_CAPSULES_EXPORT_NAME,
+  SCENE3D_XPBD_SOLVE_CAPSULES_EXPORT_NAME,
+  SCENE3D_XPBD_SOLVE_DISTANCE_EXPORT_NAME,
+  tryWasmProjectVrmGarmentBodyCapsuleContacts,
+  tryWasmSolveXpbdDistanceConstraints,
+  tryWasmSolveXpbdSampledCapsules,
+  type WasmXpbdNamedBodyCapsule,
+  type WasmXpbdSelectedCapsuleContact,
+} from "./scene3d-wasm64-xpbd-cloth-ops";
+
+const PUBLIC_WASM_DIR = path.join(path.resolve(process.cwd()), "apps/web/public/wasm");
+
+function readWasmBinary(fileName: string): Uint8Array {
+  const fullPath = path.join(PUBLIC_WASM_DIR, fileName);
+  expect(existsSync(fullPath)).toBe(true);
+  const raw = readFileSync(fullPath);
+  return new Uint8Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+}
+
+function buildClothGridModel(cols: number, rows: number): StudioClothXpbdCompiledModelV2 {
+  const count = cols * rows;
+  const restPositions = new Float32Array(count * 3);
+  const spacing = 0.05;
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const idx = (r * cols + c) * 3;
+      restPositions[idx] = (c - (cols - 1) * 0.5) * spacing;
+      restPositions[idx + 1] = 1.4 - r * spacing;
+      restPositions[idx + 2] = 0.16 + Math.sin(c * 0.3) * 0.01;
+    }
+  }
+  const triList: number[] = [];
+  for (let r = 0; r < rows - 1; r += 1) {
+    for (let c = 0; c < cols - 1; c += 1) {
+      const i0 = r * cols + c;
+      const i1 = i0 + 1;
+      const i2 = i0 + cols;
+      const i3 = i2 + 1;
+      triList.push(i0, i2, i1, i1, i2, i3);
+    }
+  }
+  const seamPairs = new Uint32Array([0, cols - 1, cols, 2 * cols - 1]);
+  const res = compileStudioClothXpbdModelV2({
+    restPositions,
+    triangleIndices: Uint32Array.from(triList),
+    fixedParticleIndices: new Uint32Array([0, cols - 1]),
+    seams: [{ id: "top-hem", pairs: seamPairs, restLengths: new Float32Array([0.35, 0.35]), compliance: 0.0005 }],
+    structuralCompliance: 0.000_002,
+    bendCompliance: 0.000_06,
+    selfCollisionEnabled: false,
+    gravity: [0.4, -9.81, -0.3],
+    solverIterations: 8,
+  });
+  if (!res.ok) throw new Error(`${res.code}: ${res.detail}`);
+  return res.model;
+}
+
+const METRICS: StudioVrmXpbdGarmentMetrics = {
+  totalHeight: 1.6,
+  headUnits: 8,
+  hipsHeight: 0.95,
+  legLength: 0.86,
+  shoulderSpan: 0.18,
+};
+
+const REST_CHEST: StudioVrmXpbdGarmentAnchorFrame = {
+  center: [0, 1.42, 0], right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, 1],
+};
+const CURRENT_CHEST: StudioVrmXpbdGarmentAnchorFrame = {
+  center: [0.03, 1.45, 0.02], right: [0.98, 0, -0.2], up: [0, 1, 0], forward: [0.2, 0, 0.98],
+};
+const REST_WAIST: StudioVrmXpbdGarmentAnchorFrame = {
+  center: [0, 0.95, 0], right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, 1],
+};
+const CURRENT_WAIST: StudioVrmXpbdGarmentAnchorFrame = {
+  center: [0.03, 0.98, 0.02], right: [0.98, 0, -0.2], up: [0, 1, 0], forward: [0.2, 0, 0.98],
+};
+
+function makeCapsule(
+  restHead: StudioVrmXpbdGarmentVec3,
+  restTail: StudioVrmXpbdGarmentVec3,
+  currentHead: StudioVrmXpbdGarmentVec3,
+  currentTail: StudioVrmXpbdGarmentVec3,
+  radius: number,
+): StudioVrmXpbdGarmentCapsuleProxy {
+  return { restHead, restTail, currentHead, currentTail, radius, friction: 0.4 };
+}
+
+function makeTorsoBody(): StudioVrmXpbdGarmentBodyProxies {
+  return {
+    torso: makeCapsule([0, 1.02, 0], [0, 1.46, 0], [0.03, 1.05, 0.02], [0.03, 1.49, 0.02], 0.125),
+    hips: makeCapsule([-0.1, 0.92, 0], [0.1, 0.92, 0], [-0.07, 0.95, 0.02], [0.13, 0.95, 0.02], 0.11),
+    leftThigh: makeCapsule([-0.08, 0.88, 0], [-0.08, 0.5, 0], [-0.05, 0.91, 0.02], [-0.22, 0.56, 0.1], 0.075),
+    rightThigh: makeCapsule([0.08, 0.88, 0], [0.08, 0.5, 0], [0.11, 0.91, 0.02], [0.22, 0.56, -0.08], 0.075),
+    leftCalf: makeCapsule([-0.08, 0.5, 0], [-0.08, 0.14, 0], [-0.22, 0.56, 0.1], [-0.18, 0.17, 0.18], 0.065),
+    rightCalf: makeCapsule([0.08, 0.5, 0], [0.08, 0.14, 0], [0.22, 0.56, -0.08], [0.2, 0.17, -0.16], 0.065),
+    leftUpperArm: makeCapsule([-0.19, 1.42, 0], [-0.21, 1.16, 0], [-0.16, 1.45, 0.02], [-0.26, 1.2, 0.06], 0.05),
+    rightUpperArm: makeCapsule([0.19, 1.42, 0], [0.21, 1.16, 0], [0.22, 1.45, 0.02], [0.3, 1.2, -0.04], 0.05),
+  };
+}
+
+describe("XPBD 의상 거리 제약·스웹 캡슐 충돌·인체 캡슐 접촉 투영 WASM64/WASM32 정밀 동등성", () => {
+  let kernel64: Scene3dWasmKernel;
+  let kernel32: Scene3dWasmKernel;
+
+  beforeAll(async () => {
+    kernel64 = await loadScene3dWasmKernelFromBytes(
+      readWasmBinary("studio-wasm64-scene3d-kernels-memory64.wasm"),
+      { expectMemory64: true, resolvedUrl: SCENE3D_WASM64_URL },
+    );
+    kernel32 = await loadScene3dWasmKernelFromBytes(
+      readWasmBinary("studio-wasm64-scene3d-kernels.wasm"),
+      { expectMemory64: false, resolvedUrl: SCENE3D_WASM32_URL },
+    );
+  });
+
+  afterEach(() => {
+    resetScene3dWasmKernelCache(null);
+  });
+
+  afterAll(() => {
+    kernel64.dispose();
+    kernel32.dispose();
+  });
+
+  it("실물 wasm64/wasm32 바이너리가 신규 XPBD 3종 심볼을 모두 export한다", () => {
+    for (const kernel of [kernel64, kernel32]) {
+      const ex = kernel.getRawAccess().exports;
+      expect(typeof ex[SCENE3D_XPBD_SOLVE_DISTANCE_EXPORT_NAME]).toBe("function");
+      expect(typeof ex[SCENE3D_XPBD_SOLVE_CAPSULES_EXPORT_NAME]).toBe("function");
+      expect(typeof ex[SCENE3D_XPBD_PROJECT_BODY_CAPSULES_EXPORT_NAME]).toBe("function");
+    }
+  });
+
+  it("stepStudioClothXpbdV2가 JS 기준 구현과 WASM64/WASM32 사이에서 0-ULP 및 receiptSha256 완전 일치한다", () => {
+    const model = buildClothGridModel(10, 10);
+    const capsules: StudioClothXpbdCapsuleFrameV2[] = [
+      {
+        id: "torso",
+        previousHead: [0, 0.9, 0.08],
+        previousTail: [0, 1.45, 0.08],
+        currentHead: [0.02, 0.92, 0.14],
+        currentTail: [0.02, 1.47, 0.14],
+        radius: 0.12,
+        friction: 0.45,
+        compliance: 0.000_01,
+      },
+      {
+        id: "arm",
+        previousHead: [-0.18, 1.35, 0.1],
+        previousTail: [-0.25, 1.05, 0.12],
+        currentHead: [-0.14, 1.36, 0.16],
+        currentTail: [-0.2, 1.08, 0.18],
+        radius: 0.06,
+        friction: 0.3,
+        compliance: 0,
+      },
+    ];
+    const runSteps = (kernel: Scene3dWasmKernel | null) => {
+      resetScene3dWasmKernelCache(kernel);
+      const rt = createStudioClothXpbdRuntimeV2(model);
+      if (!rt.ok) throw new Error(rt.detail);
+      const receipts: string[] = [];
+      for (let step = 0; step < 6; step += 1) {
+        const res = stepStudioClothXpbdV2(rt.runtime, {
+          expectedStepIndex: step,
+          expectedTopologySha256: model.topologySha256,
+          kinematicPins: [{
+            particle: 4,
+            previous: [model.restPositions[12]!, model.restPositions[13]! + step * 0.002, model.restPositions[14]!],
+            current: [model.restPositions[12]!, model.restPositions[13]! + (step + 1) * 0.002, model.restPositions[14]!],
+          }],
+          capsules,
+        });
+        if (!res.ok) throw new Error(`${res.code}: ${res.detail}`);
+        receipts.push(res.receipt.receiptSha256);
+      }
+      return { positions: rt.runtime.positions, velocities: rt.runtime.velocities, receipts };
+    };
+
+    const jsRes = runSteps(null);
+    for (const kernel of [kernel64, kernel32]) {
+      const wasmRes = runSteps(kernel);
+      expect(wasmRes.receipts).toEqual(jsRes.receipts);
+      expect(Array.from(wasmRes.positions)).toEqual(Array.from(jsRes.positions));
+      expect(Array.from(wasmRes.velocities)).toEqual(Array.from(jsRes.velocities));
+      expect(kernel.getSlabUsedBytes()).toBe(0);
+    }
+  });
+
+  it("5종 의상(bakeStudioVrmXpbdGarmentPose)의 JS vs WASM64/WASM32 receiptSha256과 좌표가 완전 일치한다", () => {
+    const body = makeTorsoBody();
+    const legBody: StudioVrmXpbdGarmentBodyProxies = {
+      hips: body.hips,
+      leftThigh: body.leftThigh,
+      rightThigh: body.rightThigh,
+      leftCalf: body.leftCalf,
+      rightCalf: body.rightCalf,
+    };
+    const cases: Array<{
+      kind: StudioVrmXpbdGarmentKind;
+      rest: StudioVrmXpbdGarmentAnchorFrame;
+      cur: StudioVrmXpbdGarmentAnchorFrame;
+      b: StudioVrmXpbdGarmentBodyProxies;
+    }> = [
+      { kind: "top", rest: REST_CHEST, cur: CURRENT_CHEST, b: body },
+      { kind: "outer-short", rest: REST_CHEST, cur: CURRENT_CHEST, b: body },
+      { kind: "outer-long", rest: REST_CHEST, cur: CURRENT_CHEST, b: body },
+      { kind: "bottom-pants", rest: REST_WAIST, cur: CURRENT_WAIST, b: legBody },
+      { kind: "bottom-shorts", rest: REST_WAIST, cur: CURRENT_WAIST, b: legBody },
+    ];
+
+    for (const tc of cases) {
+      const topoRes = createStudioVrmXpbdGarmentTopology({
+        kind: tc.kind,
+        metrics: METRICS,
+        restAnchor: tc.rest,
+        restBody: tc.b,
+      });
+      if (!topoRes.ok) throw new Error(topoRes.detail);
+      const input = {
+        expectedPoseGeneration: 11,
+        poseGeneration: 11,
+        expectedTopologySha256: topoRes.topology.topologySha256,
+        currentAnchor: tc.cur,
+        body: tc.b,
+      };
+
+      resetScene3dWasmKernelCache(null);
+      const jsBake = bakeStudioVrmXpbdGarmentPose(topoRes.topology, input);
+      if (!jsBake.ok) throw new Error(jsBake.detail);
+
+      for (const kernel of [kernel64, kernel32]) {
+        resetScene3dWasmKernelCache(kernel);
+        const wasmBake = bakeStudioVrmXpbdGarmentPose(topoRes.topology, input);
+        if (!wasmBake.ok) throw new Error(wasmBake.detail);
+        expect(wasmBake.mesh.receipt.receiptSha256).toBe(jsBake.mesh.receipt.receiptSha256);
+        expect(wasmBake.mesh.receipt.outputPositionsSha256).toBe(jsBake.mesh.receipt.outputPositionsSha256);
+        expect(wasmBake.mesh.receipt.diagnostics).toEqual(jsBake.mesh.receipt.diagnostics);
+        expect(Array.from(wasmBake.mesh.positions)).toEqual(Array.from(jsBake.mesh.positions));
+        expect(kernel.getSlabUsedBytes()).toBe(0);
+      }
+    }
+  });
+
+  it("미로딩·해제·NaN·범위초과·길이 불일치 입력에서 호출자 버퍼를 손상시키지 않고 null(Fail-Closed)을 반환한다", async () => {
+    const pos = new Float32Array([0, 0, 0, 2, 0, 0]);
+    const invM = new Float32Array([0, 1]);
+    const radii = new Float32Array([0.05, 0.05]);
+    const kin = new Uint8Array([0, 0]);
+    const pairs = new Uint32Array([0, 1]);
+    const rest = new Float32Array([1]);
+    const lam = new Float32Array([0]);
+    const cLam = new Float32Array([0, 0]);
+    const cMask = new Uint8Array([0, 0]);
+    const sel: Array<WasmXpbdSelectedCapsuleContact | undefined> = [undefined, undefined];
+    const sampledCaps: StudioClothXpbdCapsuleFrameV2[] = [{
+      id: "c", previousHead: [0, -1, 0], previousTail: [0, 1, 0],
+      currentHead: [0, -1, 0], currentTail: [0, 1, 0], radius: 0.2, friction: 0.3, compliance: 0,
+    }];
+    const bodyCaps: WasmXpbdNamedBodyCapsule[] = [{
+      id: "torso", proxy: { currentHead: [0, -1, 0], currentTail: [0, 1, 0], radius: 0.2 },
+    }];
+
+    // 미로딩 상태 Fail-Closed
+    resetScene3dWasmKernelCache(null);
+    expect(tryWasmSolveXpbdDistanceConstraints(pos, invM, kin, pairs, rest, 0, lam)).toBeNull();
+    expect(tryWasmSolveXpbdSampledCapsules(pos, invM, radii, kin, sampledCaps, cLam, cMask, sel)).toBeNull();
+    expect(tryWasmProjectVrmGarmentBodyCapsuleContacts(pos, new Uint32Array([0]), radii, bodyCaps, [1, 0, 0], 8)).toBeNull();
+
+    // NaN / OOB / 음수 / 길이 불일치 / 초과 예산 Fail-Closed + 버퍼 무손상 확인
+    const posBefore = Array.from(pos);
+    expect(tryWasmSolveXpbdDistanceConstraints(pos, invM, kin, pairs, rest, Number.NaN, lam, 1, kernel64)).toBeNull();
+    expect(tryWasmSolveXpbdDistanceConstraints(pos, invM, kin, new Uint32Array([0, 99]), rest, 0, lam, 1, kernel64)).toBeNull();
+    expect(tryWasmSolveXpbdDistanceConstraints(new Float32Array([1, 2]), invM, kin, pairs, rest, 0, lam, 1, kernel64)).toBeNull();
+    expect(tryWasmSolveXpbdSampledCapsules(
+      pos, invM, radii, kin,
+      [{ ...sampledCaps[0]!, radius: Number.NaN }],
+      cLam, cMask, sel, kernel64,
+    )).toBeNull();
+    expect(tryWasmProjectVrmGarmentBodyCapsuleContacts(pos, new Uint32Array([9]), radii, bodyCaps, [1, 0, 0], 8, kernel64)).toBeNull();
+    expect(tryWasmProjectVrmGarmentBodyCapsuleContacts(pos, new Uint8Array([1, 0]), radii, bodyCaps, [Number.NaN, 0, 0], 8, kernel64)).toBeNull();
+    expect(Array.from(pos)).toEqual(posBefore);
+
+    const fakeHuge = Object.create(Float32Array.prototype, { length: { value: 40_000_000 * 3 } }) as Float32Array;
+    expect(tryWasmSolveXpbdDistanceConstraints(fakeHuge, invM, kin, pairs, rest, 0, lam, 1, kernel64)).toBeNull();
+    expect(tryWasmProjectVrmGarmentBodyCapsuleContacts(fakeHuge, kin, radii, bodyCaps, [1, 0, 0], 8, kernel64)).toBeNull();
+
+    // 해제된 커널 Fail-Closed
+    const ephemeral = await loadScene3dWasmKernelFromBytes(
+      readWasmBinary("studio-wasm64-scene3d-kernels.wasm"),
+      { expectMemory64: false },
+    );
+    ephemeral.dispose();
+    expect(tryWasmSolveXpbdDistanceConstraints(pos, invM, kin, pairs, rest, 0, lam, 1, ephemeral)).toBeNull();
+    expect(tryWasmSolveXpbdSampledCapsules(pos, invM, radii, kin, sampledCaps, cLam, cMask, sel, ephemeral)).toBeNull();
+    expect(tryWasmProjectVrmGarmentBodyCapsuleContacts(pos, kin, radii, bodyCaps, [1, 0, 0], 8, ephemeral)).toBeNull();
+  });
+
+  it("M-10/L-7 회귀: pen_f64 > prevF32가 동일 prevF32로 반올림될 때도 법선·속도를 누락하지 않고 hypot3 Kahan과 0-ULP 일치한다", () => {
+    // M-10 PoC: prevF32 = Math.fround(0.15)에서 pen_f64 > prevF32이나 Math.fround(pen_f64) === prevF32인
+    // 동일 capsuleIndex 업데이트가 법선 [1,0,0] -> [0,1,0]과 변경된 colliderVelocity를 정확히 기록해야 한다.
+    const prevF32 = Math.fround(0.15);
+    const py = Math.fround(0.1);
+    const pRadius = Math.fround(0.05);
+    const penF64 = prevF32 + 1e-10;
+    expect(penF64 > prevF32).toBe(true);
+    expect(Math.fround(penF64)).toBe(prevF32);
+
+    const capsuleRadius = penF64 + py - pRadius;
+    const capsules: StudioClothXpbdCapsuleFrameV2[] = [
+      {
+        id: "cap-0",
+        previousHead: [0, 0, -1],
+        previousTail: [0, 0, 1],
+        currentHead: [0.01, 0, -1],
+        currentTail: [0.01, 0, 1],
+        radius: capsuleRadius,
+        friction: 0.65,
+        compliance: 0,
+      },
+    ];
+    const initialContact: WasmXpbdSelectedCapsuleContact = {
+      capsuleIndex: 0,
+      penetration: prevF32,
+      nx: 1,
+      ny: 0,
+      nz: 0,
+      friction: 0.2,
+      colliderVx: 0,
+      colliderVy: 0,
+      colliderVz: 0,
+    };
+
+    // JS 정본 solveCapsules 로직 참조 계산
+    const jsPos = new Float32Array([0, py, 0]);
+    const invM = new Float32Array([1]);
+    const radii = new Float32Array([pRadius]);
+    const kin = new Uint8Array([0]);
+    const jsLam = new Float32Array([0]);
+    const jsMask = new Uint8Array([0]);
+    const jsSel: Array<WasmXpbdSelectedCapsuleContact | undefined> = [{ ...initialContact }];
+    {
+      const cap = capsules[0]!;
+      let bestDist = Number.POSITIVE_INFINITY;
+      let bestDx = 0;
+      let bestDy = 0;
+      let bestDz = 0;
+      let bestProj = 0;
+      for (const alpha of [0, 0.5, 1] as const) {
+        const hx = cap.previousHead[0] + (cap.currentHead[0] - cap.previousHead[0]) * alpha;
+        const hy = cap.previousHead[1] + (cap.currentHead[1] - cap.previousHead[1]) * alpha;
+        const hz = cap.previousHead[2] + (cap.currentHead[2] - cap.previousHead[2]) * alpha;
+        const tx = cap.previousTail[0] + (cap.currentTail[0] - cap.previousTail[0]) * alpha;
+        const ty = cap.previousTail[1] + (cap.currentTail[1] - cap.previousTail[1]) * alpha;
+        const tz = cap.previousTail[2] + (cap.currentTail[2] - cap.previousTail[2]) * alpha;
+        const sx = tx - hx;
+        const sy = ty - hy;
+        const sz = tz - hz;
+        const l2 = sx * sx + sy * sy + sz * sz;
+        const pr = Math.max(0, Math.min(1, ((jsPos[0]! - hx) * sx + (jsPos[1]! - hy) * sy + (jsPos[2]! - hz) * sz) / l2));
+        const dx = jsPos[0]! - (hx + sx * pr);
+        const dy = jsPos[1]! - (hy + sy * pr);
+        const dz = jsPos[2]! - (hz + sz * pr);
+        const d = Math.hypot(dx, dy, dz);
+        if (d < bestDist) {
+          bestDist = d;
+          bestDx = dx;
+          bestDy = dy;
+          bestDz = dz;
+          bestProj = pr;
+        }
+      }
+      const pen = cap.radius + pRadius - bestDist;
+      const nx = bestDx / bestDist;
+      const ny = bestDy / bestDist;
+      const nz = bestDz / bestDist;
+      const dt = 1 / 120;
+      const prevCx = cap.previousHead[0] + (cap.previousTail[0] - cap.previousHead[0]) * bestProj;
+      const curCx = cap.currentHead[0] + (cap.currentTail[0] - cap.currentHead[0]) * bestProj;
+      const vx = (curCx - prevCx) / dt;
+      jsLam[0] = Math.fround(pen);
+      jsPos[0] = Math.fround(jsPos[0]! + nx * pen);
+      jsPos[1] = Math.fround(jsPos[1]! + ny * pen);
+      jsPos[2] = Math.fround(jsPos[2]! + nz * pen);
+      jsMask[0] = 1;
+      if (pen > jsSel[0]!.penetration) {
+        jsSel[0] = {
+          capsuleIndex: 0,
+          penetration: Math.fround(pen),
+          nx: Math.fround(nx),
+          ny: Math.fround(ny),
+          nz: Math.fround(nz),
+          friction: Math.fround(cap.friction ?? 0),
+          colliderVx: Math.fround(vx),
+          colliderVy: 0,
+          colliderVz: 0,
+        };
+      }
+    }
+
+    expect(jsSel[0]!.penetration).toBe(prevF32);
+    expect(jsSel[0]!.nx).toBe(0);
+    expect(jsSel[0]!.ny).toBe(1);
+    expect(jsSel[0]!.colliderVx).toBeCloseTo(1.2, 5);
+
+    for (const kernel of [kernel64, kernel32]) {
+      const wPos = new Float32Array([0, py, 0]);
+      const wLam = new Float32Array([0]);
+      const wMask = new Uint8Array([0]);
+      const wSel: Array<WasmXpbdSelectedCapsuleContact | undefined> = [{ ...initialContact }];
+      expect(
+        tryWasmSolveXpbdSampledCapsules(wPos, invM, radii, kin, capsules, wLam, wMask, wSel, kernel),
+      ).toBe(true);
+      expect(Array.from(wPos)).toEqual(Array.from(jsPos));
+      expect(Array.from(wLam)).toEqual(Array.from(jsLam));
+      expect(Array.from(wMask)).toEqual(Array.from(jsMask));
+      expect(wSel[0]).toEqual(jsSel[0]);
+
+      // 8개 필드 + capsuleIndex가 모두 Object.is-동일하면 기존 객체 참조를 유지한다
+      const stableRef = wSel[0]!;
+      const unchangedPos = new Float32Array([0, 2.0, 0]);
+      const unchangedLam = new Float32Array([0]);
+      const unchangedMask = new Uint8Array([0]);
+      const unchangedSel: Array<WasmXpbdSelectedCapsuleContact | undefined> = [stableRef];
+      expect(
+        tryWasmSolveXpbdSampledCapsules(
+          unchangedPos, invM, radii, kin, capsules, unchangedLam, unchangedMask, unchangedSel, kernel,
+        ),
+      ).toBe(true);
+      expect(unchangedSel[0]).toBe(stableRef);
+    }
+
+    // L-7: V8 Math.hypot Kahan 보정 합산이 필요한 대각 벡터에서 거리 제약 0-ULP 일치 확인
+    const diagDeltas: Array<[number, number, number]> = [
+      [1, Math.fround(0.707_106_78), Math.fround(0.707_106_78)],
+      [Math.fround(3.516_792_5), Math.fround(1.325_309_3), Math.fround(2.838_537_7)],
+      [Math.fround(2.838_537_7), Math.fround(3.516_792_5), Math.fround(1.325_309_3)],
+    ];
+    for (const [dx, dy, dz] of diagDeltas) {
+      const pRef = new Float32Array([0, 0, 0, dx, dy, dz]);
+      const inv2 = new Float32Array([0, 1]);
+      const kin2 = new Uint8Array([0, 0]);
+      const pair2 = new Uint32Array([0, 1]);
+      const rest2 = new Float32Array([Math.fround(1.0)]);
+      const lamRef = new Float32Array([0]);
+      const dJs = Math.hypot(pRef[3]! - pRef[0]!, pRef[4]! - pRef[1]!, pRef[5]! - pRef[2]!);
+      const dlJs = -(dJs - rest2[0]!);
+      lamRef[0] = Math.fround(dlJs);
+      pRef[3] = Math.fround(pRef[3]! + (dx / dJs) * dlJs);
+      pRef[4] = Math.fround(pRef[4]! + (dy / dJs) * dlJs);
+      pRef[5] = Math.fround(pRef[5]! + (dz / dJs) * dlJs);
+
+      for (const kernel of [kernel64, kernel32]) {
+        const pWasm = new Float32Array([0, 0, 0, dx, dy, dz]);
+        const lamWasm = new Float32Array([0]);
+        expect(
+          tryWasmSolveXpbdDistanceConstraints(pWasm, inv2, kin2, pair2, rest2, 0, lamWasm, 1, kernel),
+        ).toBe(true);
+        expect(Array.from(pWasm)).toEqual(Array.from(pRef));
+        expect(Array.from(lamWasm)).toEqual(Array.from(lamRef));
+      }
+    }
+  });
+
+  it("V8 성능 실측: 거리 제약 · 스웹 캡슐 · 인체 접촉 투영 및 의상 베이크 가속 배수를 측정한다", () => {
+    const body = makeTorsoBody();
+    const topoRes = createStudioVrmXpbdGarmentTopology({
+      kind: "outer-long",
+      metrics: METRICS,
+      restAnchor: REST_CHEST,
+      restBody: body,
+    });
+    if (!topoRes.ok) throw new Error(topoRes.detail);
+    const topo = topoRes.topology;
+    const bakeInput = {
+      expectedPoseGeneration: 3,
+      poseGeneration: 3,
+      expectedTopologySha256: topo.topologySha256,
+      currentAnchor: CURRENT_CHEST,
+      body,
+    };
+
+    // 1) 대규모 거리 제약 단독 커널 벤치 (2,048 particles, 8,000 constraints, 8 iterations)
+    const pCnt = 2_048;
+    const cCnt = 8_000;
+    const basePos = new Float32Array(pCnt * 3);
+    const invM = new Float32Array(pCnt).fill(1);
+    const kin = new Uint8Array(pCnt);
+    invM[0] = 0;
+    for (let i = 0; i < pCnt; i += 1) {
+      basePos[i * 3] = (i % 64) * 0.03;
+      basePos[i * 3 + 1] = Math.floor(i / 64) * 0.03;
+      basePos[i * 3 + 2] = ((i * 7) % 11) * 0.002;
+    }
+    const pairs = new Uint32Array(cCnt * 2);
+    const rest = new Float32Array(cCnt);
+    for (let c = 0; c < cCnt; c += 1) {
+      const a = c % (pCnt - 1);
+      const b = (a + 1 + (c % 5)) % pCnt;
+      pairs[c * 2] = a;
+      pairs[c * 2 + 1] = b === a ? (a + 1) % pCnt : b;
+      rest[c] = 0.03;
+    }
+    const invDtSq = 1 / ((1 / 120) * (1 / 120));
+    const runDistJs = (pos: Float32Array, lam: Float32Array, iters: number) => {
+      for (let it = 0; it < iters; it += 1) {
+        for (let c = 0; c < cCnt; c += 1) {
+          const a = pairs[c * 2]!;
+          const b = pairs[c * 2 + 1]!;
+          const a3 = a * 3;
+          const b3 = b * 3;
+          const dx = pos[b3]! - pos[a3]!;
+          const dy = pos[b3 + 1]! - pos[a3 + 1]!;
+          const dz = pos[b3 + 2]! - pos[a3 + 2]!;
+          const d = Math.hypot(dx, dy, dz);
+          const nx = d > 1e-8 ? dx / d : 1;
+          const ny = d > 1e-8 ? dy / d : 0;
+          const nz = d > 1e-8 ? dz / d : 0;
+          const wa = kin[a] === 0 ? invM[a]! : 0;
+          const wb = kin[b] === 0 ? invM[b]! : 0;
+          if (wa + wb === 0) continue;
+          const at = 0.000_01 * invDtSq;
+          const dl = (-(d - rest[c]!) - at * lam[c]!) / (wa + wb + at);
+          lam[c] = Math.fround(lam[c]! + dl);
+          if (wa > 0) {
+            pos[a3] = Math.fround(pos[a3]! - wa * nx * dl);
+            pos[a3 + 1] = Math.fround(pos[a3 + 1]! - wa * ny * dl);
+            pos[a3 + 2] = Math.fround(pos[a3 + 2]! - wa * nz * dl);
+          }
+          if (wb > 0) {
+            pos[b3] = Math.fround(pos[b3]! + wb * nx * dl);
+            pos[b3 + 1] = Math.fround(pos[b3 + 1]! + wb * ny * dl);
+            pos[b3 + 2] = Math.fround(pos[b3 + 2]! + wb * nz * dl);
+          }
+        }
+      }
+    };
+
+    const rounds = 6;
+    const t0 = performance.now();
+    for (let r = 0; r < rounds; r += 1) {
+      runDistJs(new Float32Array(basePos), new Float32Array(cCnt), 8);
+    }
+    const distJsMs = (performance.now() - t0) / rounds;
+
+    const t1 = performance.now();
+    for (let r = 0; r < rounds; r += 1) {
+      expect(
+        tryWasmSolveXpbdDistanceConstraints(new Float32Array(basePos), invM, kin, pairs, rest, 0.000_01, new Float32Array(cCnt), 8, kernel64),
+      ).toBe(true);
+    }
+    const distWasm64Ms = (performance.now() - t1) / rounds;
+
+    // 2) 스웹 캡슐 충돌 단독 커널 벤치 (2,048 particles × 12 capsules)
+    const capCnt = 12;
+    const capRadii = new Float32Array(pCnt).fill(0.015);
+    const benchCaps: StudioClothXpbdCapsuleFrameV2[] = Array.from({ length: capCnt }, (_, i) => ({
+      id: `cap-${i}`,
+      previousHead: [(i - 6) * 0.15, 0.1, 0],
+      previousTail: [(i - 6) * 0.15, 0.9, 0],
+      currentHead: [(i - 6) * 0.15 + 0.01, 0.12, 0.01],
+      currentTail: [(i - 6) * 0.15 + 0.01, 0.92, 0.01],
+      radius: 0.09,
+      friction: 0.4,
+      compliance: 0.000_01,
+    }));
+    const runCapsJs = (pos: Float32Array, lam: Float32Array, mask: Uint8Array) => {
+      const dt = 1 / 120;
+      for (let p = 0; p < pCnt; p += 1) {
+        const w = kin[p] === 0 ? invM[p]! : 0;
+        if (w === 0) continue;
+        const o = p * 3;
+        for (let ci = 0; ci < capCnt; ci += 1) {
+          const cap = benchCaps[ci]!;
+          let bestD = Infinity;
+          let bdx = 0;
+          let bdy = 0;
+          let bdz = 0;
+          for (const a of [0, 0.5, 1]) {
+            const hx = cap.previousHead[0] + (cap.currentHead[0] - cap.previousHead[0]) * a;
+            const hy = cap.previousHead[1] + (cap.currentHead[1] - cap.previousHead[1]) * a;
+            const hz = cap.previousHead[2] + (cap.currentHead[2] - cap.previousHead[2]) * a;
+            const tx = cap.previousTail[0] + (cap.currentTail[0] - cap.previousTail[0]) * a;
+            const ty = cap.previousTail[1] + (cap.currentTail[1] - cap.previousTail[1]) * a;
+            const tz = cap.previousTail[2] + (cap.currentTail[2] - cap.previousTail[2]) * a;
+            const sx = tx - hx;
+            const sy = ty - hy;
+            const sz = tz - hz;
+            const l2 = sx * sx + sy * sy + sz * sz;
+            const pr = l2 > 1e-8 ? Math.max(0, Math.min(1, ((pos[o]! - hx) * sx + (pos[o + 1]! - hy) * sy + (pos[o + 2]! - hz) * sz) / l2)) : 0;
+            const dx = pos[o]! - (hx + sx * pr);
+            const dy = pos[o + 1]! - (hy + sy * pr);
+            const dz = pos[o + 2]! - (hz + sz * pr);
+            const d = Math.hypot(dx, dy, dz);
+            if (d < bestD) { bestD = d; bdx = dx; bdy = dy; bdz = dz; }
+          }
+          const pen = cap.radius + capRadii[p]! - bestD;
+          const li = p * capCnt + ci;
+          if (pen <= 0 && lam[li] === 0) continue;
+          const at = (cap.compliance ?? 0) * (1 / (dt * dt));
+          const nxt = Math.max(0, lam[li]! + (pen - at * lam[li]!) / (w + at));
+          const dl = nxt - lam[li]!;
+          lam[li] = Math.fround(nxt);
+          const nx = bestD > 1e-8 ? bdx / bestD : 1;
+          const ny = bestD > 1e-8 ? bdy / bestD : 0;
+          const nz = bestD > 1e-8 ? bdz / bestD : 0;
+          pos[o] = Math.fround(pos[o]! + w * nx * dl);
+          pos[o + 1] = Math.fround(pos[o + 1]! + w * ny * dl);
+          pos[o + 2] = Math.fround(pos[o + 2]! + w * nz * dl);
+          if (pen > 0) mask[li] = 1;
+        }
+      }
+    };
+    const tc0 = performance.now();
+    for (let r = 0; r < rounds; r += 1) {
+      runCapsJs(new Float32Array(basePos), new Float32Array(pCnt * capCnt), new Uint8Array(pCnt * capCnt));
+    }
+    const capJsMs = (performance.now() - tc0) / rounds;
+    const tc1 = performance.now();
+    for (let r = 0; r < rounds; r += 1) {
+      expect(
+        tryWasmSolveXpbdSampledCapsules(
+          new Float32Array(basePos), invM, capRadii, kin, benchCaps,
+          new Float32Array(pCnt * capCnt), new Uint8Array(pCnt * capCnt),
+          new Array<WasmXpbdSelectedCapsuleContact | undefined>(pCnt), kernel64,
+        ),
+      ).toBe(true);
+    }
+    const capWasm64Ms = (performance.now() - tc1) / rounds;
+
+    // 3) 인체 캡슐 접촉 투영 단독 커널 벤치 (768 particles × 6 capsules × 8 passes)
+    const projCnt = 768;
+    const projBase = basePos.subarray(0, projCnt * 3);
+    const projRad = capRadii.subarray(0, projCnt);
+    const projPin = new Uint8Array(projCnt);
+    projPin.fill(1, 0, 32);
+    const projCaps: WasmXpbdNamedBodyCapsule[] = benchCaps.slice(0, 6).map((c) => ({
+      id: c.id,
+      proxy: { currentHead: c.currentHead, currentTail: c.currentTail, radius: c.radius },
+    }));
+    const runProjJs = (pos: Float32Array) => {
+      for (let pass = 0; pass < 8; pass += 1) {
+        for (let p = 0; p < projCnt; p += 1) {
+          if (projPin[p] !== 0) continue;
+          const o = p * 3;
+          for (const named of projCaps) {
+            const h = named.proxy.currentHead;
+            const t = named.proxy.currentTail;
+            const sx = t[0] - h[0];
+            const sy = t[1] - h[1];
+            const sz = t[2] - h[2];
+            const l2 = sx * sx + sy * sy + sz * sz;
+            const pr = l2 > 1e-12 ? Math.max(0, Math.min(1, ((pos[o]! - h[0]) * sx + (pos[o + 1]! - h[1]) * sy + (pos[o + 2]! - h[2]) * sz) / l2)) : 0;
+            const cx = h[0] + sx * pr;
+            const cy = h[1] + sy * pr;
+            const cz = h[2] + sz * pr;
+            const dx = pos[o]! - cx;
+            const dy = pos[o + 1]! - cy;
+            const dz = pos[o + 2]! - cz;
+            const d = Math.hypot(dx, dy, dz);
+            const target = named.proxy.radius + projRad[p]!;
+            if (d >= target) continue;
+            const nx = d > 1e-6 ? dx / d : 1;
+            const ny = d > 1e-6 ? dy / d : 0;
+            const nz = d > 1e-6 ? dz / d : 0;
+            pos[o] = Math.fround(cx + nx * target);
+            pos[o + 1] = Math.fround(cy + ny * target);
+            pos[o + 2] = Math.fround(cz + nz * target);
+          }
+        }
+      }
+    };
+    const tp0 = performance.now();
+    for (let r = 0; r < rounds; r += 1) runProjJs(new Float32Array(projBase));
+    const projJsMs = (performance.now() - tp0) / rounds;
+    const tp1 = performance.now();
+    for (let r = 0; r < rounds; r += 1) {
+      expect(
+        tryWasmProjectVrmGarmentBodyCapsuleContacts(new Float32Array(projBase), projPin, projRad, projCaps, [1, 0, 0], 8, kernel64),
+      ).not.toBeNull();
+    }
+    const projWasm64Ms = (performance.now() - tp1) / rounds;
+
+    // 4) 전체 의상 베이크(outer-long, 480 particles × 18 steps × 8 iters) JS vs WASM64/WASM32
+    resetScene3dWasmKernelCache(null);
+    const bakeJsStart = performance.now();
+    let jsHash = "";
+    for (let r = 0; r < 3; r += 1) {
+      const b = bakeStudioVrmXpbdGarmentPose(topo, bakeInput);
+      if (!b.ok) throw new Error(b.detail);
+      jsHash = b.mesh.receipt.receiptSha256;
+    }
+    const bakeJsMs = (performance.now() - bakeJsStart) / 3;
+
+    resetScene3dWasmKernelCache(kernel64);
+    const bakeW64Start = performance.now();
+    let w64Hash = "";
+    for (let r = 0; r < 3; r += 1) {
+      const b = bakeStudioVrmXpbdGarmentPose(topo, bakeInput);
+      if (!b.ok) throw new Error(b.detail);
+      w64Hash = b.mesh.receipt.receiptSha256;
+    }
+    const bakeW64Ms = (performance.now() - bakeW64Start) / 3;
+
+    resetScene3dWasmKernelCache(kernel32);
+    const bakeW32Start = performance.now();
+    let w32Hash = "";
+    for (let r = 0; r < 3; r += 1) {
+      const b = bakeStudioVrmXpbdGarmentPose(topo, bakeInput);
+      if (!b.ok) throw new Error(b.detail);
+      w32Hash = b.mesh.receipt.receiptSha256;
+    }
+    const bakeW32Ms = (performance.now() - bakeW32Start) / 3;
+
+    expect(w64Hash).toBe(jsHash);
+    expect(w32Hash).toBe(jsHash);
+    console.info(
+      `[xpbd-cloth-wasm-bench] dist(8000x8): JS=${distJsMs.toFixed(2)}ms WASM64=${distWasm64Ms.toFixed(2)}ms (${(distJsMs / Math.max(0.01, distWasm64Ms)).toFixed(2)}x) | `
+      + `capsules(2048x12): JS=${capJsMs.toFixed(2)}ms WASM64=${capWasm64Ms.toFixed(2)}ms (${(capJsMs / Math.max(0.01, capWasm64Ms)).toFixed(2)}x) | `
+      + `project(768x6x8): JS=${projJsMs.toFixed(2)}ms WASM64=${projWasm64Ms.toFixed(2)}ms (${(projJsMs / Math.max(0.01, projWasm64Ms)).toFixed(2)}x) | `
+      + `outer-long bake: JS=${bakeJsMs.toFixed(2)}ms WASM64=${bakeW64Ms.toFixed(2)}ms (${(bakeJsMs / Math.max(0.01, bakeW64Ms)).toFixed(2)}x) WASM32=${bakeW32Ms.toFixed(2)}ms`,
+    );
+  });
+});

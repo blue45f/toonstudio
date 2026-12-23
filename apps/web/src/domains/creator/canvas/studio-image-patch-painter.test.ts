@@ -212,6 +212,21 @@ describe("그림에서 바뀐 네모만 문서 레이어에 다시 그리기", (
     expect(live.read()).toEqual(whole.read());
   });
 
+  // 문지른 획을 저장하는 사이에 리퀴파이로 바꾸면, 같은 그림에 앞 붓의 표시와 새 붓의 표시가 함께 있다.
+  it("뒤에 연 표시가 그리는 동안 앞의 것을 돌려주어도 뒤의 그림이 남는다", () => {
+    const before = pixels(1), first = change(before, 20, 20, 20, 20), second = change(first.data, 60, 40, 20, 20);
+    const live = scene({}, canvasOf(before)), whole = scene({}, canvasOf(second.data));
+    const old = openStudioImagePatchPainter(live.node, plain), fresh = openStudioImagePatchPainter(live.node, plain);
+    old.paint(first.patch);
+    fresh.paint(second.patch);
+    old.release();
+    live.layer.draw();
+    expect(live.read()).toEqual(whole.read());
+    fresh.release();
+    live.layer.draw();
+    expect(live.read()).toEqual(scene({}, canvasOf(before)).read());
+  });
+
   it("돌려주면 문서가 고른 그림을 다시 보여 준다: 긋는 사이 바뀐 그림도 그대로", () => {
     const live = scene({}, canvasOf(pixels(1))), whole = scene({}, canvasOf(pixels(77)));
     const painter = openStudioImagePatchPainter(live.node, plain);

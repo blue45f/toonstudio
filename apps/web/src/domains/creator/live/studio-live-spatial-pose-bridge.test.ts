@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dispatchRemoteStudioSpatialPose,
   hasActiveStudioSpatialPoseTransport,
+  isLocalStudioSpatialPoseActor,
   isStudioSpatialCameraFollowEnabled,
   publishLocalStudioSpatialPose,
   registerSpatialPoseTscrPublisher,
@@ -242,5 +243,33 @@ describe("3D 공간 포즈 리프 중재자 (studio-live-spatial-pose-bridge)", 
     dispatchRemoteStudioSpatialPose({ ...sample, sequence: 8 });
     expect(received).toHaveLength(1);
     unsubscribeBroken();
+  });
+
+  it("WebTransport와 TSCR 이중 전송의 로컬 actorId를 동시 판별하고 등록 해제 시 정확히 정리한다", () => {
+    expect(isLocalStudioSpatialPoseActor(0x1111_2222)).toBe(false);
+    expect(isLocalStudioSpatialPoseActor(Number.NaN)).toBe(false);
+    expect(isLocalStudioSpatialPoseActor(-1)).toBe(false);
+    expect(isLocalStudioSpatialPoseActor(1.5)).toBe(false);
+    expect(isLocalStudioSpatialPoseActor(0x1_0000_0000)).toBe(false);
+
+    const unregisterWt = registerSpatialPoseWebTransportSink({
+      actorId: 0x1111_2222,
+      sendBinaryPose: () => true,
+    });
+    const unregisterTscr = registerSpatialPoseTscrPublisher(() => true, 0x3333_4444);
+    // 하위 호환: 2번째 인자 생략 등록도 허용되며 다른 액터를 오판하지 않는다
+    const unregisterLegacyTscr = registerSpatialPoseTscrPublisher(() => true);
+
+    expect(isLocalStudioSpatialPoseActor(0x1111_2222)).toBe(true);
+    expect(isLocalStudioSpatialPoseActor(0x3333_4444)).toBe(true);
+    expect(isLocalStudioSpatialPoseActor(0x5555_6666)).toBe(false);
+
+    unregisterWt();
+    expect(isLocalStudioSpatialPoseActor(0x1111_2222)).toBe(false);
+    expect(isLocalStudioSpatialPoseActor(0x3333_4444)).toBe(true);
+
+    unregisterTscr();
+    expect(isLocalStudioSpatialPoseActor(0x3333_4444)).toBe(false);
+    unregisterLegacyTscr();
   });
 });

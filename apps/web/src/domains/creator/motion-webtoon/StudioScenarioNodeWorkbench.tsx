@@ -71,6 +71,7 @@ import {
   ScenarioNodeCanvasView,
   type LastChatMutationSummary,
 } from "./ScenarioNodeCanvasView";
+import { isWordDocument, readWrittenText } from "../text-import/read-written-text";
 
 interface StudioScenarioNodeWorkbenchProps {
   readonly onOpenDraft: (episode: MotionEpisode) => void;
@@ -313,7 +314,7 @@ function ScenarioWorkspace({
     setFileBusy(true);
     setErrorMessage("");
     try {
-      const extracted = await extractScenarioDocumentFromInput(file, file.name);
+      const extracted = await extractScenarioDocumentFromInput(isWordDocument(file.name) ? file : await readWrittenText(file), file.name);
       if (!alive.current || sequence !== fileSequence.current) return;
       if (!extracted.normalizedText) {
         setErrorMessage("업로드한 파일에서 시나리오 문단을 찾지 못했어요.");

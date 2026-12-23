@@ -67,17 +67,28 @@ describe("market interactive preview accessibility", () => {
     fireEvent.keyDown(canvas, { key: "ArrowRight" });
     expect(canvasContext.stroke).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("포인터 또는 키보드로 직접 그려보세요")).toBeNull();
+
+    // 크기·색상을 바꿔도 그린 획(캔버스)을 초기화하지 않는다.
+    canvasContext.clearRect.mockClear();
+    fireEvent.change(screen.getByRole("slider", { name: /크기/u }), { target: { value: "28" } });
+    fireEvent.change(screen.getByLabelText("브러시 색상"), { target: { value: "#1f4435" } });
+    expect(canvasContext.clearRect).not.toHaveBeenCalled();
   });
 
   it("exposes pressed sample tabs and a visible, focusable filter comparison slider", () => {
     const { container } = render(
-      <MarketFilterPreview
-        filter={{ name: "따뜻한 대비", engine: "canvas2d", values: { contrast: 1.15 } }}
-      />,
+      <>
+        <MarketFilterPreview
+          filter={{ name: "따뜻한 대비", engine: "duotone", values: { shadow: "#1f3028", highlight: "#ffd9b0" } }}
+        />
+        <MarketFilterPreview
+          filter={{ name: "비네트", engine: "vignette", values: { darkness: 50 } }}
+        />
+      </>,
     );
 
-    const scene = screen.getByRole("button", { name: "배경 씬" });
-    const character = screen.getByRole("button", { name: "캐릭터 컷" });
+    const scene = screen.getAllByRole("button", { name: "배경 씬" })[0]!;
+    const character = screen.getAllByRole("button", { name: "캐릭터 컷" })[0]!;
     expect(scene.getAttribute("aria-pressed")).toBe("true");
     expect(character.getAttribute("aria-pressed")).toBe("false");
     expect(scene.className).toContain("pointer-coarse:min-h-11");
@@ -85,15 +96,28 @@ describe("market interactive preview accessibility", () => {
     expect(scene.getAttribute("aria-pressed")).toBe("false");
     expect(character.getAttribute("aria-pressed")).toBe("true");
 
-    const slider = screen.getByRole("slider", { name: "필터 전후 비교 슬라이더" });
+    const slider = screen.getAllByRole("slider", { name: "필터 전후 비교 슬라이더" })[0]!;
     expect(slider.className).not.toContain("opacity-0");
     expect(slider.className).toContain("focus-visible:ring-2");
     expect(slider.className).toContain("pointer-coarse:h-11");
     fireEvent.change(slider, { target: { value: "70" } });
     expect(slider.getAttribute("aria-valuetext")).toBe("왼쪽 효과 예시 70%, 오른쪽 원본 30%");
-    expect(screen.getByText(/실제 Studio 렌더가 아닌/u)).toBeTruthy();
+    expect(screen.getAllByText(/실제 Studio 렌더가 아닌/u).length).toBeGreaterThanOrEqual(1);
+    expect(container.querySelector('[data-filter-overlay="duotone"]')).toBeTruthy();
+    expect(container.querySelector('[data-filter-overlay="vignette"]')).toBeTruthy();
+    const ids = [...container.querySelectorAll("[id]")].map((node) => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(container.innerHTML).not.toContain("#1e1b4b");
+    expect(container.innerHTML).not.toContain("#4338ca");
     expect(container.innerHTML).not.toContain("bg-black");
     expect(container.innerHTML).not.toContain("text-white");
+  });
+
+  it("renders a single-color palette cleanly without an invalid CSS linear-gradient", () => {
+    const { container } = render(
+      <MarketPalettePreview colors={["#1f4435"]} paletteName="단색 포레스트" />,
+    );
+    expect(container.innerHTML).not.toContain("linear-gradient");
   });
 
   it("announces palette clipboard failures instead of silently ignoring them", async () => {

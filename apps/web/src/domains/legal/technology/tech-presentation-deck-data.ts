@@ -519,32 +519,32 @@ export const TECH_PRESENTATION_DECK_SLIDES: readonly TechDeckSlide[] = [
     kicker: t("10 · CONTINUITY & OPEN ECOSYSTEM", "10 · CONTINUITY & OPEN ECOSYSTEM"),
     title: t(
       "멀티디바이스 연속성 & 개방형 생태계(MCP · CLI · 스킬)",
-      "Five-Device Continuity & Open Ecosystem (MCP, CLI & Skills)",
+      "Multi-Device Continuity & Open Ecosystem (MCP, CLI & Skills)",
     ),
     subtitle: t(
-      "데스크톱·태블릿·폰·워치·E-Ink를 잇는 작업 흐름과 AI 에이전트·CLI·표준 파일 왕복 개방",
-      "Seamless handoffs across desktop, tablet, phone, watch, and E-Ink paired with open MCP, CLI, and file standards",
+      "데스크톱·태블릿·폰에서 여는 하나의 웹 작업실과 AI 에이전트·CLI·표준 파일 왕복 개방",
+      "One web studio on desktop, tablet, and phone, paired with open MCP, CLI, and file standards",
     ),
     visualKind: "five-device-ecosystem",
     implementationScope: {
       current: t(
-        "데스크톱·태블릿·모바일·스마트워치 컴패니언(`/devices` · `/watch`), 로컬 STDIO MCP · CLI · `toonstudio-creator` 스킬·PSD/GLB/VRM 입출력 구현",
-        "Desktop/tablet/mobile/watch companions (/devices, /watch), local STDIO MCP, CLI, toonstudio-creator skill, and PSD/GLB/VRM I/O live",
+        "데스크톱·태블릿·모바일 웹, 발판 페달·게임패드·MIDI 입력(`/devices`), 로컬 STDIO MCP · CLI · `toonstudio-creator` 스킬·PSD/GLB/VRM 입출력 구현",
+        "Desktop/tablet/mobile web, pedal, gamepad and MIDI input (/devices), local STDIO MCP, CLI, toonstudio-creator skill, and PSD/GLB/VRM I/O live",
       ),
       target: t(
-        "E-Ink 전용 고대비 저전력 콘티·대본 검토 모드 최적화 및 원격 OAuth MCP 커넥터 정식 제공",
-        "Dedicated high-contrast E-Ink storyboard review optimization and hosted OAuth MCP connector rollout",
+        "휴대폰·스마트워치 리모컨, E-Ink 전용 대본 검토 모드, 원격 OAuth MCP 커넥터 정식 제공",
+        "Phone and watch remotes, a dedicated E-Ink script review mode, and a hosted OAuth MCP connector",
       ),
     },
     keyMetrics: [
-      { value: "5 디바이스", label: t("PC·태블릿·폰·워치·E-Ink 스펙트럼", "5-device continuity spectrum"), status: "current" },
+      { value: "웹 하나로", label: t("PC·태블릿·폰에서 같은 작업실", "One studio on PC, tablet & phone"), status: "current" },
       { value: "MCP · CLI", label: t("에이전트 스킬·STDIO 연동", "Agent skills & STDIO MCP"), status: "current" },
       { value: "표준 왕복", label: t("PSD · CLIP · GLB · VRM 호환", "PSD · CLIP · GLB · VRM I/O"), status: "current" },
     ],
     takeaways: [
       t(
-        "데스크톱에서 3D·선화를 잡고, 태블릿에서 채색하며, 폰·워치로 마감 알림과 단축 리모컨을, E-Ink로 대본·콘티를 검토합니다.",
-        "Stage 3D and ink on desktop, color on tablet, trigger shortcuts on phone/watch, and review scripts cleanly on E-Ink.",
+        "데스크톱에서 3D·선화를 잡고, 태블릿에서 채색하고, 폰에서 검수합니다. 발판 페달과 게임패드로 펜을 쥔 채 도구를 바꿉니다.",
+        "Stage 3D and ink on desktop, color on tablet, and review on your phone. Pedals and gamepads switch tools while you hold the pen.",
       ),
       t(
         "Claude Desktop·Cursor·Antigravity와 로컬 STDIO MCP·공식 스킬로 연결해 자동화 스크립트와 Rights BOM 검수를 위임합니다.",
@@ -556,8 +556,8 @@ export const TECH_PRESENTATION_DECK_SLIDES: readonly TechDeckSlide[] = [
       ),
     ],
     speakerNotes: t(
-      "마지막 장은 확장성입니다. 창작은 책상 앞에서만 일어나지 않으므로 5종 기기 연속성을 설계했고, 외부 AI 에이전트와 기존 툴 자산을 존중하기 위해 MCP·CLI·공식 스킬·표준 파일 왕복을 모두 열었습니다. 지금 바로 /integrations와 기술 허브에서 직접 체험해 보실 수 있습니다.",
-      "Close with openness and continuity: five form factors for every moment of production, plus open MCP, CLI, agent skills, and standard PSD/CLIP/GLB/VRM interoperability.",
+      "마지막 장은 확장성입니다. 창작은 책상 앞에서만 일어나지 않으므로 PC·태블릿·폰에서 같은 작업실을 열게 했고, 외부 AI 에이전트와 기존 툴 자산을 존중하기 위해 MCP·CLI·공식 스킬·표준 파일 왕복을 모두 열었습니다. 지금 바로 /integrations와 기술 허브에서 직접 체험해 보실 수 있습니다.",
+      "Close with openness and continuity: one studio on desktop, tablet, and phone, plus open MCP, CLI, agent skills, and standard PSD/CLIP/GLB/VRM interoperability.",
     ),
     deepLink: {
       href: "/integrations",

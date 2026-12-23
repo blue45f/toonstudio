@@ -22,8 +22,10 @@ export interface RetouchLivePatch {
   readonly image: CanvasImageSource;
   readonly rect: RetouchDirtyRect;
   readonly margin: number;
-  /** 네모 안의 픽셀. 획을 취소해 앞의 그림으로 돌아갈 때는 없다. */
+  /** 네모 안의 픽셀. 없으면 image 에서 읽는다. */
   readonly pixels?: Uint8ClampedArray<ArrayBuffer>;
+  /** 획을 취소해 앞의 그림으로 돌아가는 조각. */
+  readonly undone?: true;
 }
 
 export interface RetouchLiveWorker {
@@ -233,7 +235,7 @@ export function openRetouchLiveSurface({ load, flipX, flipY, onPatch, onFailure,
         cancel() {
           if (!strokes.includes(stroke)) return;
           if (stroke.phase !== "waiting") worker?.postMessage({ type: "cancel", stroke: stroke.id }, []);
-          if (stroke.touched && image) onPatch({ image: image.newest, rect: stroke.touched, margin: stroke.margin });
+          if (stroke.touched && image) onPatch({ image: image.newest, rect: stroke.touched, margin: stroke.margin, undone: true });
           leave(stroke, { status: "unchanged" });
         },
       };

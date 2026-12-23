@@ -13,6 +13,7 @@ import {
   type StudioAdvancedFillVectorTargetPlan,
   type StudioAdvancedFillVirtualTarget,
 } from "../drawing/vector-fill-reference";
+import { isStudioFillLayer } from "./studio-fill-layer";
 
 export interface StudioAdvancedFillRasterCandidate {
   readonly id: string;
@@ -63,8 +64,9 @@ export type StudioAdvancedFillEntryDecision<Raster> =
  * Resolve Advanced Fill entry without mutating selection, history, or tool state.
  *
  * Precedence is intentionally strict: a selected eligible raster wins; otherwise a unique
- * eligible raster may be auto-selected; multiple eligible rasters require an explicit user
- * choice; only zero eligible rasters may fall back to a planned virtual vector target.
+ * eligible raster may be auto-selected; among several, the one color layer the bucket itself made
+ * is continued; other cases with multiple eligible rasters require an explicit user choice; only
+ * zero eligible rasters may fall back to a planned virtual vector target.
  */
 export function resolveStudioAdvancedFillEntry<
   Raster extends StudioAdvancedFillRasterCandidate,
@@ -89,10 +91,12 @@ export function resolveStudioAdvancedFillEntry<
     };
   }
 
-  if (eligibleRasters.length === 1) {
+  const fillLayers = eligibleRasters.filter(({ id }) => isStudioFillLayer(id));
+  const continued = eligibleRasters.length === 1 ? eligibleRasters[0] : fillLayers.length === 1 ? fillLayers[0] : null;
+  if (continued) {
     return {
       mode: "auto-select-raster",
-      target: eligibleRasters[0]!,
+      target: continued,
       ineligibleRasters,
     };
   }

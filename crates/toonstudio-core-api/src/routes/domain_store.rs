@@ -2,14 +2,17 @@
 //! PostgreSQL is opt-in, with its own table and credentials (not NestJS tables).
 use super::{
     admin_boards::{Plan, Quality, Submissions},
+    admin_console::AdminConsoleLedger,
     admin_production_changes::ProductionChanges,
     admin_workspace::AdminWorkspaceLedger,
     auth_extended::AuthExtendedState,
     collab_hiring::HiringWorkspace,
     commerce::CommerceState,
+    community::CommunityLedger,
     corporate_b2b::CorporateB2bLedger,
     creator_ecosystem::Ecosystem,
     creator_intelligence::CreatorIntelligenceLedger,
+    creator_marketplace::CreatorMarketplaceLedger,
     creator_studio_store::CreatorStudioState,
     creator_support::Support,
     customer_support::CustomerSupportLedger,
@@ -26,6 +29,7 @@ use super::{
     settlement::Settlements,
     space_access::Access,
     space_decoration::Decoration,
+    studio_ecosystem::StudioEcosystemLedger,
     supporter_payment::Payments,
     team_billing::Subscriptions,
     CoreState,
@@ -164,6 +168,10 @@ pub(super) struct Journal {
     membership_wallet: Mutex<i64>,
     integration_platform: Mutex<i64>,
     creator_intelligence: Mutex<i64>,
+    studio_ecosystem: Mutex<i64>,
+    community: Mutex<i64>,
+    admin_console: Mutex<i64>,
+    creator_marketplace: Mutex<i64>,
 }
 impl Journal {
     pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
@@ -211,6 +219,10 @@ impl Journal {
             membership_wallet: Mutex::new(0),
             integration_platform: Mutex::new(0),
             creator_intelligence: Mutex::new(0),
+            studio_ecosystem: Mutex::new(0),
+            community: Mutex::new(0),
+            admin_console: Mutex::new(0),
+            creator_marketplace: Mutex::new(0),
         })
     }
     fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
@@ -389,6 +401,26 @@ impl Journal {
             store,
             &state.creator_intelligence,
             &mut *self.creator_intelligence.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.studio_ecosystem,
+            &mut *self.studio_ecosystem.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.community,
+            &mut *self.community.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.admin_console,
+            &mut *self.admin_console.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.creator_marketplace,
+            &mut *self.creator_marketplace.lock().map_err(|_| StoreError)?,
         )
     }
     fn refresh<T: DomainState>(
@@ -416,6 +448,10 @@ impl Journal {
                     | Mutex::<CorporateB2bLedger>::NAME
                     | Mutex::<EducationLedger>::NAME
                     | Mutex::<CreatorIntelligenceLedger>::NAME
+                    | Mutex::<StudioEcosystemLedger>::NAME
+                    | Mutex::<CommunityLedger>::NAME
+                    | Mutex::<AdminConsoleLedger>::NAME
+                    | Mutex::<CreatorMarketplaceLedger>::NAME
             ) {
                 unseal(T::NAME, &s.payload, &self.key)?
             } else {
@@ -469,6 +505,10 @@ impl Journal {
             Mutex::<MembershipWalletLedger>::NAME => &self.membership_wallet,
             Mutex::<IntegrationPlatformLedger>::NAME => &self.integration_platform,
             Mutex::<CreatorIntelligenceLedger>::NAME => &self.creator_intelligence,
+            Mutex::<StudioEcosystemLedger>::NAME => &self.studio_ecosystem,
+            Mutex::<CommunityLedger>::NAME => &self.community,
+            Mutex::<AdminConsoleLedger>::NAME => &self.admin_console,
+            Mutex::<CreatorMarketplaceLedger>::NAME => &self.creator_marketplace,
             _ => return Err(unavailable(StoreError)),
         };
         let mut revision = lock.lock().map_err(|_| unavailable(StoreError))?;
@@ -495,6 +535,10 @@ impl Journal {
                     | Mutex::<CorporateB2bLedger>::NAME
                     | Mutex::<EducationLedger>::NAME
                     | Mutex::<CreatorIntelligenceLedger>::NAME
+                    | Mutex::<StudioEcosystemLedger>::NAME
+                    | Mutex::<CommunityLedger>::NAME
+                    | Mutex::<AdminConsoleLedger>::NAME
+                    | Mutex::<CreatorMarketplaceLedger>::NAME
             ) {
                 seal(T::NAME, &after, &self.key)?
             } else {

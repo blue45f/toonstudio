@@ -1,5 +1,6 @@
 import { findCreatorMarketplaceProceduralRecipe } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
+import { resolveOfficialStarter3dRecipeFromPack } from "../bg3d/studio-marketplace-official-3d-reference";
 import { resolveStudioCreatorBundledCatalogTarget } from "../studio-creator-pack-runtime";
 import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
 import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
@@ -24,6 +25,19 @@ export async function openStudioMarketplaceCatalog(
     return { status: "opened", message: "장면 템플릿 카탈로그를 열었어요. 원하는 장면 카드를 눌러 현재 컷에 적용하세요." };
   }
   if (resolution.target.kind === "3d-asset-catalog") {
+    const official3d = resolveOfficialStarter3dRecipeFromPack(pack, resolution.target.runtimeRef);
+    if (official3d) {
+      const { prepareStudioMarketplaceProceduralScene } = await import("../bg3d/studio-marketplace-procedural-scene");
+      const scene = prepareStudioMarketplaceProceduralScene(official3d.runtimeRef, {
+        isCurrent: () => actions.isCurrent() && actions.canMutate(),
+      });
+      if (!actions.isCurrent() || !actions.canMutate()) {
+        return { status: "unsupported", message: "작업 대상이 바뀌어 3D 소재 열기를 취소했어요." };
+      }
+      actions.openBackground3d();
+      actions.setInitialScene(scene);
+      return { status: "opened", message: `${official3d.name} 모델을 3D 편집기에 준비했어요. 구도를 확인하고 컷에 삽입하세요.` };
+    }
     const { prepareStudioMarketplaceCc0ModelScene } = await import("./marketplace-cc0-model");
     const scene = await prepareStudioMarketplaceCc0ModelScene(
       resolution.target.runtimeRef,
@@ -37,12 +51,16 @@ export async function openStudioMarketplaceCatalog(
     const modelName = scene.nodes.find((node) => node.kind === "model")?.name ?? "선택한";
     return { status: "opened", message: `${modelName} 모델을 3D 편집기에 불러왔어요. 렌더링을 확인하고 컷에 삽입하세요.` };
   }
-  const recipe = findCreatorMarketplaceProceduralRecipe(resolution.target.runtimeRef);
+  const recipe = findCreatorMarketplaceProceduralRecipe(resolution.target.runtimeRef)
+    ?? resolveOfficialStarter3dRecipeFromPack(pack, resolution.target.runtimeRef);
   if (recipe) {
     const { prepareStudioMarketplaceProceduralScene } = await import("../bg3d/studio-marketplace-procedural-scene");
-    const scene = prepareStudioMarketplaceProceduralScene(recipe.recipeId, {
-      isCurrent: () => actions.isCurrent() && actions.canMutate(),
-    });
+    const scene = prepareStudioMarketplaceProceduralScene(
+      "recipeId" in recipe ? recipe.recipeId : recipe.runtimeRef,
+      {
+        isCurrent: () => actions.isCurrent() && actions.canMutate(),
+      },
+    );
     if (!actions.isCurrent() || !actions.canMutate()) {
       return { status: "unsupported", message: "작업 대상이 바뀌어 3D 장면 열기를 취소했어요." };
     }

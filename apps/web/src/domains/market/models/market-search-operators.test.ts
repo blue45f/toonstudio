@@ -34,6 +34,13 @@ describe("market-search-operators & market-query & market-comparison", () => {
     expect(parsed.addedExcludeTerms).toEqual(["공포", "폐허"]);
   });
 
+  it("extracts standalone commercial token", () => {
+    const parsed = extractMarketInlineOperators("배경 commercial");
+    expect(parsed.cleanSearch).toBe("배경");
+    expect(parsed.hasInlineOperators).toBe(true);
+    expect(parsed.patch).toEqual({ commercial: "true" });
+  });
+
   it("handles Korean Choseong extraction and bidirectional webtoon synonyms", () => {
     expect(extractMarketChoseong("로판 황실 드레스")).toBe("ㄹㅍ ㅎㅅ ㄷㄹㅅ");
     expect(isMarketChoseongToken("ㄹㅍ")).toBe(true);

@@ -29,13 +29,10 @@ import type { StudioAdvancedFillPreview } from "../../fill/advanced-fill-preview
 import type { El, ImageEl } from "../../studio-element-model";
 import { useStudioLiquifySessionStore } from "../../cuttoon-edit/studio-host-liquify-session-store";
 import type { StudioReleasedStrokeTool } from "../../cuttoon-edit/studio-host-released-retouch-stroke";
+import type { StudioLiquifyLive } from "../../cuttoon-edit/studio-host-liquify-live";
 import type { StudioRetouchLive } from "../../cuttoon-edit/studio-host-retouch-live";
 import type { StudioLivingInkExecutionConfig } from "../../studio-living-ink-execution-protocol";
 import type { StudioLivingInkSelectionMask } from "../../brush/studio-living-ink-stroke-operation";
-import type Konva from "konva";
-import type {
-  StudioLiquifyPreviewSource
-} from "../../cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers";
 import { deriveStudioLivingInkSelectionSnapshot } from "../../cuttoon-edit/studio-host-live-ink-helpers";
 import { runStudioLiquifyGlobalEndEffect } from "../../cuttoon-edit/studio-host-pixel-and-retouch-helpers";
 import type { EditorNavigationCrdtSlice } from "./useEditorNavigationCrdtSlice";
@@ -73,7 +70,7 @@ export function useFillSelectionStateSlice({
 }: FillSelectionStateSliceDeps) {
   const {
     setError, setAppSettingsPersistenceState, captureStudioMutationTicket, canApplyStudioMutation,
-    currentPageId, currentPageIdRef, masterEditMode, activePage
+    currentPageId, currentPageIdRef, masterEditMode, activePage, settleAdvancedFillRef
   } = editorNavigationCrdtSlice;
   const { activeElementsRef, isLatestLayerContentMutationLocked } = artboardMacroSlice;
   const { tool, selectedId, selectedIdRef } = workspacePersistenceSlice;
@@ -162,6 +159,7 @@ export function useFillSelectionStateSlice({
       cancelled = true;
     };
   }, [setAppSettingsPersistenceState]);
+  const settleAdvancedFill = useCallback((keepFilling: boolean) => settleAdvancedFillRef.current(keepFilling), [settleAdvancedFillRef]);
   // 고급 채우기 무효화/정리 effect — studio-page-advanced-fill 훅으로 추출.
   // 상태·setter·ref 는 위에서 페이지가 소유하고(핫패스 제스처 소유권 검사와 명령 경로가 안정
   // 참조를 요구한다), 훅은 그 안정 참조로 동일한 effect 계약만 수행한다.
@@ -178,6 +176,7 @@ export function useFillSelectionStateSlice({
     setAdvancedFillPreview,
     setAdvancedFillVirtualTarget,
     setAdvancedFillStatus,
+    settleAdvancedFill,
     advancedFillRunIdRef,
     advancedFillAbortRef,
     advancedFillTapGestureRef,
@@ -208,12 +207,8 @@ export function useFillSelectionStateSlice({
   const [liquifyBusy, setLiquifyBusy] = useState(false);
   const liquifySessionStore = useStudioLiquifySessionStore();
   const liquifyDragRef = useRef<StudioLiquifyPointerSession | null>(null);
-  /** Live warp overlay (Konva.Image); updated outside React during drag. */
-  const liquifyPreviewImageRef = useRef<Konva.Image>(null);
-  const liquifyPreviewBusyRef = useRef(false);
-  const liquifyPreviewPendingRef = useRef(false);
-  const liquifyPreviewTokenRef = useRef(0);
-  const liquifyPreviewSourceRef = useRef<StudioLiquifyPreviewSource | null>(null);
+  /** 긋는 동안 문서에 보이는 리퀴파이 획. 리퀴파이를 켤 때 불러온다. */
+  const liquifyLiveRef = useRef<StudioLiquifyLive | null>(null);
   const liquifyCaptureTargetRef = useRef<Element | null>(null);
   const liquifyHandledNativeEndEventsRef = useRef(new WeakSet<Event>());
   const liquifyPointerGlobalEndRef = useRef<(event: PointerEvent, cancelled: boolean) => boolean>(
@@ -233,14 +228,7 @@ export function useFillSelectionStateSlice({
     const session = liquifyDragRef.current;
     liquifyDragRef.current = null;
     releaseLiquifyPointerCapture(session);
-    liquifyPreviewTokenRef.current += 1;
-    liquifyPreviewPendingRef.current = false;
-    const preview = liquifyPreviewImageRef.current;
-    if (preview) {
-      preview.visible(false);
-      preview.image(undefined);
-      preview.getLayer()?.batchDraw();
-    }
+    liquifyLiveRef.current?.cancel();
   }, [releaseLiquifyPointerCapture]);
   useEffect(() => runStudioLiquifyGlobalEndEffect({
     liquifyPointerGlobalEndRef, liquifyHandledNativeEndEventsRef, cancelLiquifyPointerSession,
@@ -303,8 +291,7 @@ export function useFillSelectionStateSlice({
     pixelSelectionDocumentHistoryOwnsLatestEditRef, pixelTool, setPixelTool, setPixelForceCircle,
     pixelForceCircle, liquifyActive, setLiquifyActive, liquifyRadius, setLiquifyRadius, liquifyStrength,
     setLiquifyStrength, liquifyMode, setLiquifyMode, liquifyBusy,
-    liquifySessionStore, liquifyDragRef, liquifyPreviewImageRef, liquifyPreviewBusyRef,
-    liquifyPreviewPendingRef, liquifyPreviewTokenRef, liquifyPreviewSourceRef, liquifyCaptureTargetRef,
+    liquifySessionStore, liquifyDragRef, liquifyLiveRef, liquifyCaptureTargetRef,
     liquifyHandledNativeEndEventsRef, liquifyPointerGlobalEndRef, releaseLiquifyPointerCapture,
     cancelLiquifyPointerSession, pixelCombine, setPixelCombine, gapPen, pixelBusy, pixelBrushRadius,
     setPixelBrushRadius, wandTolerance, setWandTolerance, pixelWandRunIdRef, pixelWandActiveRunIdRef,

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   estimateStudioLiquifyStrokeRoiPixels,
-  mapLiquifyRoiToDocumentFrame,
   planStudioLiquifyLivePreview,
   STUDIO_LIQUIFY_LIVE_PREVIEW_MAX_ROI_PIXELS,
   studioLiquifyLivePreviewScale,
@@ -70,32 +69,6 @@ describe("studio liquify live preview plan", () => {
         radiusCanvasPx: 20,
       }),
     ).toBeNull();
-  });
-
-  it("maps ROI rects into document frames with optional flips", () => {
-    const mapped = mapLiquifyRoiToDocumentFrame(
-      { x: 100, y: 50, width: 200, height: 100 },
-      1000,
-      500,
-      { x: 10, y: 20, width: 400, height: 200, rotation: 0 },
-      false,
-      false,
-    );
-    expect(mapped.x).toBeCloseTo(10 + 40, 5);
-    expect(mapped.y).toBeCloseTo(20 + 20, 5);
-    expect(mapped.width).toBeCloseTo(80, 5);
-    expect(mapped.height).toBeCloseTo(40, 5);
-
-    const flipped = mapLiquifyRoiToDocumentFrame(
-      { x: 100, y: 50, width: 200, height: 100 },
-      1000,
-      500,
-      { x: 10, y: 20, width: 400, height: 200, rotation: 0 },
-      true,
-      false,
-    );
-    expect(flipped.scaleX).toBe(-1);
-    expect(flipped.x).toBeCloseTo(10 + 400 - 40, 5);
   });
 
   it("estimates compact ROI for short strokes", () => {

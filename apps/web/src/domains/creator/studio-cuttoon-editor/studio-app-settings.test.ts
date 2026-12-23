@@ -91,6 +91,11 @@ describe("studio-app-settings", () => {
     }
   });
 
+  it("도구 키를 누르는 동안만 쓰기는 예전에 저장한 설정에서도 켜져 있고, 끈 것은 그대로 둔다", () => {
+    expect(normalizeStudioAppSettings({ other: { pressureCurve: 1 } }).other.holdToolKeys).toBe(true);
+    expect(normalizeStudioAppSettings({ other: { holdToolKeys: false } }).other.holdToolKeys).toBe(false);
+  });
+
   it("현재 지원하는 휠·터치 설정을 유지하고 잘못된 값만 기본값으로 정규화한다", () => {
     for (const fresh of [normalizeStudioAppSettings(undefined), normalizeStudioAppSettings(null), defaultStudioAppSettings()]) {
       expect(fresh.mouse.wheel).toBe("pan");

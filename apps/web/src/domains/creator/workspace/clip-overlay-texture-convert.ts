@@ -13,6 +13,7 @@
 import type { ClipExtent, ClipLayer } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 import { clipDrawnLimits } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-layer-color";
 import { clipLayerOverlayTexture, clipTextureDensity, type ClipOverlayTexture } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-overlay-texture";
+import { paintClipTone } from "../../../../../../packages/studio-format-gateway/src/chunked-sqlite-tone-paint";
 import { hasClipOwnMode } from "./clip-composite";
 import { clipEnclosingFolders } from "./clip-folder-groups";
 import { clipLayerImage, type ClipImageContext, type ClipLayerImage } from "./clip-image-convert";
@@ -110,7 +111,7 @@ export async function paintClipTextureSheet(
   return isBlank ? null : sheet;
 }
 
-/** 레이어의 그림을 결로 바꾼 이미지들. 얹는 차례대로 온다. `cover`는 결이 닿는 곳이고, 모든 곳이면 null이다. 캔버스에 그리지 못한 그림이면 비어 있다. */
+/** 레이어의 그림을 결로 바꾼 이미지들. 톤을 켠 레이어는 톤을 건 그림이 결이 된다. 얹는 차례대로 온다. `cover`는 결이 닿는 곳이고, 모든 곳이면 null이다. 캔버스에 그리지 못한 그림이면 비어 있다. */
 export async function clipTextureImages(
   texture: ClipOverlayTexture,
   layer: ClipLayer,
@@ -120,13 +121,17 @@ export async function clipTextureImages(
 ): Promise<readonly ClipTextureImage[]> {
   const area = clipShownArea(cover, context.canvas, context.scale);
   if (area === null || picture.transforms.length > 0) return [];
-  // 결에는 레이어의 색도 효과도 다시 걸지 않는다.
+  // 결에는 레이어의 색도 효과도 다시 걸지 않는다. 톤은 레이어의 설정이 아니라 `context`에서 온다.
   const bare: ClipLayer = { ...layer, effects: null, drawColorEnabled: false, previewColor: null, expressionColor: null };
-  const { isCoverageOnly } = clipDrawnLimits(layer);
+  const plain: ClipImageContext = { ...context, toneOf: () => null };
+  const tone = context.toneOf(layer);
+  const grain = tone === null ? picture : { ...picture, data: await paintClipTone(tone, picture, context.pace) };
+  // 그림의 색을 쓰지 않는 톤은 검은 점만 찍는다.
+  const isCoverageOnly = clipDrawnLimits(layer).isCoverageOnly || (tone !== null && tone.density !== "color");
   const images: ClipTextureImage[] = [];
   for (const { side, mode, label } of SIDES) {
-    const sheet = await paintClipTextureSheet(texture, side, picture, area, isCoverageOnly, context.pace);
-    const image = sheet === null ? null : await clipLayerImage(bare, context, new Set(), {
+    const sheet = await paintClipTextureSheet(texture, side, grain, area, isCoverageOnly, context.pace);
+    const image = sheet === null ? null : await clipLayerImage(bare, plain, new Set(), {
       painted: { extent: area, data: sheet },
       coverOf: async () => cover,
       blend: { mode, isBaked: false, note: null },

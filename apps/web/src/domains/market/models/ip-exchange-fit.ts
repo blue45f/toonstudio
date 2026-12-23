@@ -65,7 +65,7 @@ export function evaluateB2bIpDealReadiness(spec: B2bIpListingSpec): B2bIpDealAss
 
   if (!spec.rightsBomCleared) {
     score -= 45;
-    checklistKo.push("상업 권리 BOM 클리어런스 미완료");
+    checklistKo.push("상업 권리 명세 확인 미완료");
   }
   if (!spec.hasPilotCutPack) {
     score -= 20;
@@ -91,10 +91,10 @@ export function evaluateB2bIpDealReadiness(spec: B2bIpListingSpec): B2bIpDealAss
       ? "B2B 딜 즉시 검토 가능"
       : status === "needs-pack"
         ? "피치 자료 보강 필요"
-        : "권리 BOM 확인 대기";
+        : "권리 명세 확인 대기";
 
   if (checklistKo.length === 0) {
-    checklistKo.push("권리 BOM·파일럿 컷·세계관 바이블 검증 완료");
+    checklistKo.push("권리 명세·파일럿 컷·세계관 바이블 검증 완료");
   }
 
   return {
@@ -112,7 +112,7 @@ export function evaluate3dSellerAssetFit(spec: Seller3dAssetSpec): Seller3dAsset
 
   if (!spec.commercialBomCleared) {
     score -= 50;
-    notesKo.push("상업 이용 Rights BOM 확인 필요");
+    notesKo.push("상업 이용 권리 명세 확인 필요");
   }
   if (!spec.manifoldClean) {
     score -= 25;

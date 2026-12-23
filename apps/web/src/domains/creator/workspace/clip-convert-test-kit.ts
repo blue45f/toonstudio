@@ -385,6 +385,7 @@ export const clipEdgeEffects = (edge: Partial<NonNullable<ClipLayerEffects["edge
     tone: null,
     textureMap: null,
     waterEdge: null,
+    line: null,
   },
 });
 
@@ -402,6 +403,19 @@ export const clipWaterEdgeEffects = (waterEdge: Partial<NonNullable<ClipLayerEff
 export const clipTextureEffects = (textureMap: Partial<NonNullable<ClipLayerEffects["textureMap"]>> = {}): { readonly effectsAttached: true; readonly effects: ClipLayerEffects } => ({
   effectsAttached: true,
   effects: { ...clipEdgeEffects({ enabled: false }).effects, enabled: ["texture-map"], textureMap: { enabled: true, effectRate: 50, averageDensity: 128, ...textureMap } },
+});
+
+/** 켜진 선 추출 하나. CSP가 새 레이어에 적는 값에서 바꿀 값만 적는다. */
+export const clipLineEffects = (line: Partial<NonNullable<ClipLayerEffects["line"]>> = {}): { readonly effectsAttached: true; readonly effects: ClipLayerEffects } => ({
+  effectsAttached: true,
+  effects: {
+    ...clipEdgeEffects({ enabled: false }).effects,
+    enabled: line.enabled === false ? [] : ["line"],
+    line: {
+      enabled: true, black: { enabled: true, threshold: 240 }, posterize: { enabled: false, levels: [] }, smooths: false, widthTune: 0,
+      algorithm: 0, threshold: 15, canny: { high: 5, low: 5 }, directions: [true, true, true, true], ...line,
+    },
+  },
 });
 
 /** 레이어 화소 좌표의 (0, 0)에 제 크기로 놓인 소재. `original`에는 원본을 캔버스에 놓는 법을 넣는다. */
@@ -432,5 +446,6 @@ export const clipToneEffects = (tone: Partial<NonNullable<ClipLayerEffects["tone
     tone: { enabled: true, resolution: 300, dotShape: 1, densitySource: 0, fixedDensity: 50, frequency: 60, angle: 0, noise: { size: 100, stretch: 0 }, offset: { x: 0, y: 0 }, calculation: 200, reflectLayerOpacity: null, posterize: null, ...tone },
     textureMap: null,
     waterEdge: null,
+    line: null,
   },
 });

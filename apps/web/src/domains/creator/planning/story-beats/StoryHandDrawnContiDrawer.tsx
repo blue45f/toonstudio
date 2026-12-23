@@ -27,6 +27,7 @@ import { adjustContiPageCutRect } from "./story-hand-drawn-conti-geometry";
 import { decodeContiPageToDraft, prepareContiPanelImages } from "./story-hand-drawn-conti-raster";
 import { storyImageText as t } from "./story-image-copy";
 import { readStoryImageFileDetails } from "./story-image-raster";
+import { isWordDocument, readWrittenText, WRITTEN_TEXT_ACCEPT } from "../../text-import/read-written-text";
 
 export interface StoryHandDrawnContiDrawerProps {
   readonly document: PlotrDocumentState;
@@ -230,8 +231,8 @@ export function StoryHandDrawnContiDrawer({
     if (!file || busy || disabled || applyControllerRef.current) return;
     setBusy(true);
     try {
-      if (file.size > 3 * MAX_COMPANION_SCRIPT_CHARS + 3) throw new Error(SCRIPT_LIMIT_MESSAGE);
-      const script = await file.text();
+      if (!isWordDocument(file.name) && file.size > 3 * MAX_COMPANION_SCRIPT_CHARS + 3) throw new Error(SCRIPT_LIMIT_MESSAGE);
+      const script = await readWrittenText(file);
       if (script.length > MAX_COMPANION_SCRIPT_CHARS) throw new Error(SCRIPT_LIMIT_MESSAGE);
       setCompanionScript(script);
       setStatusMessage(`동반 대본 '${file.name}'을 불러왔어요.`);
@@ -320,9 +321,9 @@ export function StoryHandDrawnContiDrawer({
             <span>캐릭터 시트 첨부 ({characterSheets.length}장)</span>
           </button>
 
-          <input ref={scriptFileInputRef} type="file" accept=".txt,.md,text/plain,text/markdown" aria-label="동반 대본 텍스트 파일 업로드" className="sr-only" onChange={(e) => { void handleUploadScriptText(e); }} />
+          <input ref={scriptFileInputRef} type="file" accept={WRITTEN_TEXT_ACCEPT} aria-label="동반 대본 텍스트 파일 업로드" className="sr-only" onChange={(e) => { void handleUploadScriptText(e); }} />
           <button type="button" disabled={disabled || busy} onClick={() => scriptFileInputRef.current?.click()} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
-            <span>대본 파일(.txt/.md) 불러오기</span>
+            <span>대본 파일(.txt/.md/.docx) 불러오기</span>
           </button>
         </div>
 

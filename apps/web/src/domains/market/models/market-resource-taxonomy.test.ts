@@ -40,4 +40,10 @@ describe("market-resource-taxonomy", () => {
     expect(twoDTags).not.toContain("오버레이");
     expect(threeDTags).not.toContain("인체");
   });
+
+  it("uses warm/neutral non-violet accent hues across all market families", () => {
+    for (const family of MARKET_RESOURCE_FAMILIES) {
+      expect(family.accentHue < 265 || family.accentHue > 335).toBe(true);
+    }
+  });
 });

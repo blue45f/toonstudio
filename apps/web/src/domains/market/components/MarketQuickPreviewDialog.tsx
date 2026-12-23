@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketRecentlyViewed } from "../hooks/use-market-recently-viewed";
+import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
 import {
   DELIVERY_LABELS,
@@ -22,12 +24,12 @@ import {
   marketKindMeta,
   marketLicenseMeta,
 } from "../models/market-kind";
-import { marketStudioResourceHref } from "../models/market-studio-handoff";
 import { marketDetailLink } from "../models/market-result-navigation";
 import { useMarketCardPrice } from "./use-market-card-price";
 import "./market-sheets.css";
 
 import { MarketCompareToggle } from "./MarketCompareToggle";
+import { MarketInteractivePreviewStage } from "./MarketInteractivePreviewStage";
 import { MarketProductionFitBadge } from "./MarketProductionFitBadge";
 import { MarketResourceCover } from "./MarketResourceCover";
 
@@ -52,6 +54,58 @@ function PreviewPrice({ record }: { readonly record: CreatorMarketplaceResourceR
     <strong>{price.label}</strong>
     {price.caption && <small>{price.caption}</small>}
   </div>;
+}
+
+function QuickPreviewStudioLink({
+  record,
+  returnTo,
+  label,
+  paidLabel,
+  onClick,
+}: {
+  readonly record: CreatorMarketplaceResourceRecord;
+  readonly returnTo?: string;
+  readonly label: string;
+  readonly paidLabel: string;
+  readonly onClick: () => void;
+}) {
+  const price = useMarketCardPrice(record);
+  const { isAcquired } = useMarketLibrary();
+  const handoff = useMarketStudioHandoff(record, "no-verified-receipt", { returnTo });
+  const needsPurchase =
+    (price.kind === "paid" || price.kind === "paid-unknown") && !isAcquired(record.id);
+
+  if (needsPurchase) {
+    return (
+      <Link
+        href={`/market/resource/${encodeURIComponent(record.id)}`}
+        onClick={onClick}
+        className={buttonClass({
+          variant: "outline",
+          size: "sm",
+          className: "min-h-11 min-w-11 gap-1.5 px-3.5 [word-break:keep-all]",
+        })}
+      >
+        {paidLabel}
+        <ArrowUpRight className="size-3.5" aria-hidden="true" />
+      </Link>
+    );
+  }
+
+  return (
+    <Link
+      href={handoff.href}
+      onClick={onClick}
+      className={buttonClass({
+        variant: "outline",
+        size: "sm",
+        className: "min-h-11 min-w-11 gap-1.5 px-3.5 [word-break:keep-all]",
+      })}
+    >
+      {label}
+      <ExternalLink className="size-3.5" aria-hidden="true" />
+    </Link>
+  );
 }
 
 function applyBodyScrollState(overflow: string, targetScrollY: number | null) {
@@ -218,7 +272,7 @@ export function MarketQuickPreviewDialog({
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
       if (canStep && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
         (event.key === "ArrowLeft" || event.key === "ArrowRight") &&
-        !(event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"], [role="slider"]'))) {
+        !(event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"], [role="slider"], [role="application"], [role="tab"]'))) {
         event.preventDefault();
         if (!event.repeat) step(event.key === "ArrowLeft" ? -1 : 1);
         return;
@@ -284,9 +338,57 @@ export function MarketQuickPreviewDialog({
   const license = record ? marketLicenseMeta(record.license) : null;
   const wishlisted = record ? isWishlisted(record.id) : false;
   const coverImageFailed = Boolean(record && failedCoverRecordId === record.id);
-  const fitLabSlug = record
-    ? (record as { readonly slug?: string }).slug ?? record.packageId ?? record.id
-    : "";
+  const fitLabSlug = record?.id ?? "";
+
+  const coverBlock = record && kind && license ? (
+    <div
+      key={record.id}
+      data-testid="market-quick-preview-cover"
+      onErrorCapture={(event) => {
+        if (event.target instanceof HTMLImageElement) {
+          event.target.style.display = "none";
+          setFailedCoverRecordId(record.id);
+        }
+      }}
+      className="ink-sheen relative aspect-[16/9] max-h-[28dvh] w-full overflow-hidden border-b border-line bg-card sm:max-h-56"
+    >
+      <MarketResourceCover record={record} />
+      {coverImageFailed ? (
+        <div
+          data-testid="market-cover-fallback"
+          className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-1 bg-card/90 px-4 pt-8 text-center text-xs font-medium text-fg-2"
+        >
+          <Layers className="size-5 text-accent" aria-hidden="true" />
+          <span>
+            {t(
+              "미리보기 이미지를 불러오지 못해 기본 표지로 표시해요.",
+              "Preview image unavailable; showing default cover.",
+            )}
+          </span>
+        </div>
+      ) : null}
+      <div className="absolute left-3 right-16 top-3 z-10 flex flex-wrap items-center gap-1.5">
+        <span className="rounded-[6px] border border-line/70 bg-canvas/95 px-2 py-0.5 text-xs font-medium text-fg">
+          {kind.label}
+        </span>
+        <span className="rounded-[6px] border border-line/70 bg-canvas/95 px-2 py-0.5 text-xs font-medium text-fg">
+          {license.label}
+        </span>
+        <span
+          className={cn(
+            "rounded-[6px] border px-2 py-0.5 text-xs font-medium",
+            record.containsAi
+              ? "border-warn/35 bg-warn/15 text-fg"
+              : "border-good/35 bg-good/15 text-fg",
+          )}
+        >
+          {record.containsAi
+            ? t("AI 사용 포함 공개", "AI usage disclosed")
+            : t("AI 사용 미포함으로 공개", "Disclosed as No-AI")}
+        </span>
+      </div>
+    </div>
+  ) : null;
 
   return (
     <dialog
@@ -333,53 +435,7 @@ export function MarketQuickPreviewDialog({
             data-testid="market-quick-preview-scroll"
             className="max-h-[min(86dvh,48rem)] overflow-y-auto overscroll-contain"
           >
-            <div
-              key={record.id}
-              data-testid="market-quick-preview-cover"
-              onErrorCapture={(event) => {
-                if (event.target instanceof HTMLImageElement) {
-                  event.target.style.display = "none";
-                  setFailedCoverRecordId(record.id);
-                }
-              }}
-              className="ink-sheen relative aspect-[16/9] max-h-[28dvh] w-full overflow-hidden border-b border-line bg-card sm:max-h-56"
-            >
-              <MarketResourceCover record={record} />
-              {coverImageFailed ? (
-                <div
-                  data-testid="market-cover-fallback"
-                  className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-1 bg-card/90 px-4 pt-8 text-center text-xs font-medium text-fg-2"
-                >
-                  <Layers className="size-5 text-accent" aria-hidden="true" />
-                  <span>
-                    {t(
-                      "미리보기 이미지를 불러오지 못해 기본 표지로 표시해요.",
-                      "Preview image unavailable; showing default cover.",
-                    )}
-                  </span>
-                </div>
-              ) : null}
-              <div className="absolute left-3 right-16 top-3 z-10 flex flex-wrap items-center gap-1.5">
-                <span className="rounded-[6px] border border-line/70 bg-canvas/95 px-2 py-0.5 text-xs font-medium text-fg">
-                  {kind.label}
-                </span>
-                <span className="rounded-[6px] border border-line/70 bg-canvas/95 px-2 py-0.5 text-xs font-medium text-fg">
-                  {license.label}
-                </span>
-                <span
-                  className={cn(
-                    "rounded-[6px] border px-2 py-0.5 text-xs font-medium",
-                    record.containsAi
-                      ? "border-warn/35 bg-warn/15 text-fg"
-                      : "border-good/35 bg-good/15 text-fg",
-                  )}
-                >
-                  {record.containsAi
-                    ? t("AI 사용 포함 공개", "AI usage disclosed")
-                    : t("AI 사용 미포함으로 공개", "Disclosed as No-AI")}
-                </span>
-              </div>
-            </div>
+            <MarketInteractivePreviewStage record={record} cover={coverBlock} compact />
 
             <div className="space-y-4 p-4 sm:p-6 [overflow-wrap:anywhere]">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -541,18 +597,13 @@ export function MarketQuickPreviewDialog({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    href={marketStudioResourceHref(record.id)}
+                  <QuickPreviewStudioLink
+                    record={record}
+                    returnTo={returnTo}
+                    label={t("Studio에서 열기", "Open in Studio")}
+                    paidLabel={t("구매·이용 조건 보기", "View purchase & terms")}
                     onClick={closeSafely}
-                    className={buttonClass({
-                      variant: "outline",
-                      size: "sm",
-                      className: "min-h-11 min-w-11 gap-1.5 px-3.5",
-                    })}
-                  >
-                    {t("Studio에서 열기", "Open in Studio")}
-                    <ExternalLink className="size-3.5" aria-hidden="true" />
-                  </Link>
+                  />
                   <Link
                     {...marketDetailLink(record.id, returnTo)}
                     onClick={closeSafely}

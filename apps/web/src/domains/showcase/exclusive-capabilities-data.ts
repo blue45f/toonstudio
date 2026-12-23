@@ -77,7 +77,7 @@ export const EXCLUSIVE_ARCHITECTURE_LAYERS: readonly ExclusiveArchitectureLayer[
     id: "layer-rights-qa",
     name: bi("권리 · 기기", "Rights · devices"),
     title: bi("3층 · 비학습 로컬 보조 + Rights BOM + /devices 보조기기 버스", "Layer 3 · Zero-Training Assist + Rights BOM + /devices Bus"),
-    detail: bi("Watershed · PatchMatch · 출고 전 라이선스 감사 · WebHID/QR", "Watershed · PatchMatch · pre-export license audit · WebHID/QR"),
+    detail: bi("Watershed · PatchMatch · 출고 전 라이선스 감사 · 페달/MIDI", "Watershed · PatchMatch · pre-export license audit · pedals/MIDI"),
     status: "current",
   },
   {
@@ -226,26 +226,27 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     domainId: "collab-p2p",
     status: "current",
     badge: bi("/devices 보조기기 버스", "/devices Peripheral Bus"),
-    name: bi("다이얼·MIDI·페달·QR 리모컨", "Dials, MIDI, pedals, QR remote"),
-    title: bi("웹 보조기기 통합 커맨드 버스 (WebHID 다이얼 · MIDI · 풋 페달 · QR 리모컨)", "Web Peripheral Command Bus (WebHID Dials, MIDI, Foot Pedals & QR Remote)"),
+    name: bi("페달·게임패드·MIDI", "Pedals, gamepads, MIDI"),
+    title: bi("발판 페달·게임패드·MIDI로 편집기 조작", "Run the Editor from Pedals, Gamepads & MIDI"),
     whyUnique: bi(
-      "별도 드라이버 설치 없이 브라우저 `/devices` 허브 한 곳에서 왼손 다이얼·MIDI 노브·풋 페달·스마트폰 QR 리모컨을 감지하고 캔버스 단축키 버스에 즉시 바인딩합니다.",
-      "Detects left-hand WebHID dials, MIDI knobs, foot pedals and QR phone remotes in one `/devices` browser hub and maps them straight onto the canvas command bus without native drivers.",
+      "브라우저의 `/devices`에서 기기의 단추를 눌러 보며 지우개·되돌리기·확대 같은 편집기 동작을 잇습니다. 누르는 동안만 도구를 바꿀 수 있고, 바꾼 설정은 열려 있는 편집기에 바로 적용됩니다.",
+      "Press a button on the device at `/devices` and map it to eraser, undo, zoom and more. Tools can switch only while held, and changes apply to open editors at once.",
     ),
     legacyFragmentation: bi(
-      "기존에는 장치 제조사별 OS 드라이버와 매핑 유틸리티를 PC마다 따로 설치하고 앱 전환 시 프로필이 자주 꼬입니다.",
-      "Creators normally install vendor-specific desktop drivers per machine and juggle brittle app-switching shortcut profiles.",
+      "단축키를 기기에 직접 넣으면 편집기 단축키를 바꿀 때마다 제조사 앱의 설정도 다시 맞춰야 합니다.",
+      "When shortcuts live in the device, every change to the editor's shortcuts means redoing the setup in the maker's app.",
     ),
     technicalCore: bi(
-      "패시브 브라우저 하드웨어 프로브, 통합 하드웨어 커맨드 버스, WebHID 왼손 다이얼 파서와 스마트폰 QR 페어링을 구현했습니다.",
-      "Implements passive browser hardware probing, a unified hardware command bus, WebHID left-hand device handlers and QR phone pairing.",
+      "키보드 이벤트(F13~F24), Gamepad API, Web MIDI의 신호를 편집기 동작에 잇고, 획을 긋는 중에는 실행을 미룹니다. 왼손 다이얼(WebHID)은 실험 패널에서만 연결됩니다.",
+      "Maps keyboard events (F13–F24), Gamepad API and Web MIDI signals to editor actions and waits until the stroke ends. Left-hand dials (WebHID) connect only in a lab panel.",
     ),
     honestLimit: bi(
-      "WebHID/WebMIDI는 Chromium 계열 브라우저에서 우선 동작하며, Safari·iPadOS 환경에서는 포인터 입력과 스마트폰 QR 리모컨 중심으로 안내합니다.",
-      "WebHID and WebMIDI target Chromium browsers first; Safari and iPadOS guide creators through pointer input and QR phone remotes.",
+      "MIDI는 브라우저가 지원하고 사용자가 허용해야 쓸 수 있습니다. 휴대폰이나 스마트워치를 리모컨으로 쓰는 기능은 아직 없습니다.",
+      "MIDI needs browser support and your permission. Phones and smartwatches cannot act as a remote yet.",
     ),
     evidencePaths: [
-      "apps/web/src/domains/creator/multi-device-peripherals/StudioMultiDeviceGuidePage.tsx",
+      "apps/web/src/domains/creator/device-input/StudioDeviceInputPanel.tsx",
+      "apps/web/src/domains/creator/device-input/studio-device-input-source.ts",
       "apps/web/src/domains/creator/drawing/studio-webhid-left-hand-device.ts",
     ],
     relatedRoute: "/devices",
@@ -299,8 +300,8 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
       "Remote desktop streams send raw pixel video only, while central cloud GPU farms expose source files and spike metered bills before deadlines.",
     ),
     technicalCore: bi(
-      "현재 구현된 OPFS 로컬 정본과 `/devices` 기기 페어링 토대 위에 WebRTC STUN 직접 연결, MLS/SFrame 종단간 암호화, FastCDC 차분 타일 전송과 월 기본 크레딧 상한을 단계적으로 구축할 계획입니다.",
-      "Builds atop the live OPFS local authority and `/devices` pairing layer to roll out WebRTC STUN, MLS/SFrame E2EE, FastCDC diff tiles and a monthly base-credit ceiling.",
+      "현재 구현된 OPFS 로컬 정본 위에 WebRTC STUN 직접 연결, MLS/SFrame 종단간 암호화, FastCDC 차분 타일 전송과 월 기본 크레딧 상한을 단계적으로 구축할 계획입니다.",
+      "Builds atop the live OPFS local authority to roll out WebRTC STUN, MLS/SFrame E2EE, FastCDC diff tiles and a monthly base-credit ceiling.",
     ),
     honestLimit: bi(
       "이 항목은 현재 로드맵(향후 목표) 단계이며, 실제 브라우저-데스크톱 간 P2P 홈 GPU 분산 렌더와 정식 크레딧 안전핀 정산은 아직 운영 배포되지 않았습니다.",

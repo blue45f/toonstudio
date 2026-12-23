@@ -130,7 +130,7 @@ export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<strin
     "first-panel": { href: "/studio/new", label: { ko: "새 작품 만들기", en: "Start a new work" } },
   },
   workspace: {
-    "smartwatch-companion": { href: "/watch", label: { ko: "스마트워치 컴패니언 열기", en: "Open smartwatch companion" } },
+    "smartwatch-companion": { href: "/watch", label: { ko: "손목 타이머와 메모 열기", en: "Open the wrist timer and notes" } },
     "device-gpu-hub": { href: "/devices", label: { ko: "보조 기기 연결 열기", en: "Open device setup" } },
   },
   brushes: {

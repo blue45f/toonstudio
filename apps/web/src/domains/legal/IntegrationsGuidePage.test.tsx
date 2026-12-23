@@ -72,14 +72,13 @@ describe("IntegrationsGuidePage (/integrations)", () => {
     expect(screen.getByTestId("copy-snippet-toonstudio-agent-skill")).toBeTruthy();
     expect(screen.getByTestId("copy-snippet-cli-quickstart")).toBeTruthy();
 
-    // Tab 3: 내 PC 유휴 GPU · Ollama 로컬 AI · /devices · /watch
+    // Tab 3: 내 PC 유휴 GPU · Ollama 로컬 AI · /devices
     chooseType("내 PC GPU · 로컬 AI");
     expect(within(typeGroup()).getByRole("button").textContent).toBe("내 PC GPU · 로컬 AI");
     expect(screen.getByRole("region", { name: "내 PC GPU · 로컬 AI" })).toBeTruthy();
     expect(screen.getByTestId("copy-snippet-ollama-local-ai")).toBeTruthy();
-    const watchLinks = screen.getAllByRole("link", { name: /스마트워치/u });
-    expect(watchLinks.length).toBeGreaterThanOrEqual(1);
-    expect(watchLinks.every((link) => link.getAttribute("href") === "/watch")).toBe(true);
+    expect(document.body.textContent).toContain("휴대폰이나 스마트워치를 리모컨으로 쓰는 기능은 아직 없습니다");
+    expect(document.body.textContent).not.toMatch(/워치 크라운|QR 팔레트|E-Ink/u);
 
     // Tab 4: 플러그인 · 파일 왕복
     chooseType("플러그인 · 파일 왕복");

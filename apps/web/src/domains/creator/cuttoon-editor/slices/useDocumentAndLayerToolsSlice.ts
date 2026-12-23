@@ -118,7 +118,7 @@ export function useDocumentAndLayerToolsSlice({
     setCurrentPageId, master, masterEditMode, setMasterEditMode, characterBible, writerRoom, aiProvenance,
     releaseSchedule, publicationAnalytics, referenceBoard, studioComments, activePageIndex, activePage,
     endLiveResourceEdit, activeSurfaceReviewLocked, collaborationLockMessage, pendingStrokeCommitsRef,
-    drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef
+    drawingRef, drawingPointerTransportRef, flushPendingStrokeCommitsRef, settleAdvancedFillRef
   } = editorNavigationCrdtSlice;
   const {
     ensureSharedDocumentAvailableForExport, elements, groups, elementById, webtoonTheme, loadedWork,
@@ -197,6 +197,7 @@ export function useDocumentAndLayerToolsSlice({
     if (!ensureSharedDocumentAvailableForExport()) {
       throw new Error(hostErrorText("studio.hostError.sharedDocRequiredCapture", "공동 문서를 불러온 뒤 캡처할 수 있어요."));
     }
+    flushSync(() => settleAdvancedFillRef.current(false));
     const { waitForStudioCaptureReady } = await loadStudioCaptureReadinessRuntime();
     return waitForStudioCaptureReady({
       pageId: page.id, workAssetHydrator: studioWorkAssetHydrator, getMaster: () => captureCommitRef.current.master, getDocumentGeneration: () => studioRevisionProjectGenerationRef.current, expectedDocumentGeneration: captureGeneration,
@@ -261,6 +262,8 @@ export function useDocumentAndLayerToolsSlice({
   // 이관됐고, 이 선언은 호출 시점 렌더 바인딩을 deps 로 흘리는 얇은 지점만 유지한다
   // (함수 선언 hoisting 으로 상단 handleSaveRef 배선이 그대로 동작한다).
   async function handleSave(status: "published" | "draft", options?: { preserveEditor?: boolean }) {
+    // 화면에 보이는 색이 빠진 채 저장되지 않게, 적용하지 않은 채우기를 먼저 넣는다.
+    flushSync(() => settleAdvancedFillRef.current(false));
     const localProjectContext = localStudioProjectForSave();
     const explicitSaveAction = resolveStudioEditorExplicitSaveAction({
       status,

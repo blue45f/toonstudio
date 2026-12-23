@@ -19,10 +19,19 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
+export interface MarketCartRowQuote {
+  readonly resourceId: string;
+  readonly record: CreatorMarketplaceResourceRecord;
+  readonly amount: number;
+  readonly checkoutRequired: boolean;
+  readonly alreadyEntitled: boolean;
+}
+
 interface MarketCartResourceProps {
   readonly resourceId: string;
   readonly ownerKey: string;
   readonly onRemove: (resourceId: string) => void;
+  readonly onQuoteChange?: (resourceId: string, state: MarketCartRowQuote | null) => void;
 }
 
 interface PreparationIdentity {
@@ -41,16 +50,17 @@ type Preparation = PreparationIdentity & (
   }
 );
 
-function CartAcquisition({ record, onClose }: {
+function CartAcquisition({ record, onClose, onAcquired }: {
   readonly record: CreatorMarketplaceResourceRecord;
   readonly onClose: () => void;
+  readonly onAcquired: () => void;
 }) {
   const studioHandoff = useMarketStudioHandoff(record);
-  return <MarketAcquisitionModal open record={record} studioHandoff={studioHandoff} onClose={onClose} />;
+  return <MarketAcquisitionModal open record={record} studioHandoff={studioHandoff} onClose={onClose} onAcquiredSuccess={onAcquired} />;
 }
 
 /** 각 행은 조회만 수행한다. 획득과 결제는 기존 단일 소재 흐름에서 다시 검증한다. */
-export function MarketCartResource({ resourceId, ownerKey, onRemove }: MarketCartResourceProps) {
+export function MarketCartResource({ resourceId, ownerKey, onRemove, onQuoteChange }: MarketCartResourceProps) {
   const bt = useBilingual("MarketCartResource");
   const detail = useMarketResourceDetail(resourceId);
   const [attempt, setAttempt] = useState(0);
@@ -83,6 +93,26 @@ export function MarketCartResource({ resourceId, ownerKey, onRemove }: MarketCar
       });
     return () => { controller.abort(); };
   }, [attempt, detail.error, detail.loading, detail.notFound, detail.staleSavedAt, ownerKey, source]);
+
+  useEffect(() => {
+    if (!onQuoteChange) return;
+    if (!ready || !availableOwner) {
+      onQuoteChange(resourceId, null);
+      return;
+    }
+    onQuoteChange(resourceId, {
+      resourceId,
+      record: ready.record,
+      amount: ready.quote.amount,
+      checkoutRequired: ready.quote.checkoutRequired,
+      alreadyEntitled: ready.quote.alreadyEntitled,
+    });
+  }, [availableOwner, onQuoteChange, ready, resourceId]);
+
+  useEffect(() => {
+    if (!onQuoteChange) return undefined;
+    return () => { onQuoteChange(resourceId, null); };
+  }, [onQuoteChange, resourceId]);
 
   if (!availableOwner) return null;
 
@@ -130,7 +160,7 @@ export function MarketCartResource({ resourceId, ownerKey, onRemove }: MarketCar
       {ready ? (
         <div className="mt-4 space-y-3">
           {ready.updated ? <p className="text-xs leading-5 text-fg-2">{bt(`현재 공개 버전 v${ready.record.resourceVersion}으로 진행합니다. 받기 전에 최신 이용 조건을 확인해 주세요.`, `Continue with the current release, v${ready.record.resourceVersion}. Review its current terms before acquiring it.`)}</p> : null}
-          <p className="text-base font-bold text-fg">
+          <p className="text-base font-bold text-fg tabular-nums">
             {ready.quote.alreadyEntitled
               ? bt("추가 결제 없음", "No additional payment")
               : ready.quote.amount === 0
@@ -149,7 +179,13 @@ export function MarketCartResource({ resourceId, ownerKey, onRemove }: MarketCar
           <p className="text-xs leading-5 text-fg-3">{bt("이 소재만 개별 진행합니다. 최종 가격과 이용 조건은 다음 화면에서 확인하세요.", "Continue with this material individually. Review the final price and terms on the next screen.")}</p>
         </div>
       ) : null}
-      {acquisitionOpen && ready && ownerKey !== "guest" ? <CartAcquisition record={ready.record} onClose={() => setAcquisitionOpen(false)} /> : null}
+      {acquisitionOpen && ready && ownerKey !== "guest" ? (
+        <CartAcquisition
+          record={ready.record}
+          onClose={() => setAcquisitionOpen(false)}
+          onAcquired={() => { if (getMarketCartOwnerKey() === ownerKey) onRemove(resourceId); }}
+        />
+      ) : null}
     </article>
   );
 }

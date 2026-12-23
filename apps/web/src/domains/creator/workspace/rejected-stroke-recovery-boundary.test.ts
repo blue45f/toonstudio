@@ -43,7 +43,7 @@ function expectInOrder(source: string, needles: readonly string[]): void {
  */
 describe("rejected stroke recovery integration boundary", () => {
   it("provider 준비 획과 미완료 체크포인트 저장을 기존 이탈 경고 경계에 포함한다", () => {
-    expect(host).toContain("(pendingStrokeAdmissionRef.current?.size ?? 0) > 0\n      || hasUnpersistedStudioPendingStrokeCheckpoints()");
+    expect(host).toContain("(pendingStrokeAdmissionRef.current?.size ?? 0) > 0\n      || forwardSlots.hasPendingReleasedRetouch?.() === true\n      || hasUnpersistedStudioPendingStrokeCheckpoints()");
     expect(liveSurfaceStart).toContain("checkpoint: (stroke: DrawEl) => checkpointPendingStroke(stroke, capturedScope.pageId, capturedScope.generation)");
     expect(liveSurfaceStart).toContain("setUnloadGuardArmed(true)");
     const deferred = sourceBetween(liveSurfaceStart, "const deferSelectedSurface =", "// 다이렉트 라이브 초안 무장");

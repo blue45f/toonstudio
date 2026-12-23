@@ -30,6 +30,7 @@ import { StudioBg3dCharacterLightSyncCard } from "./StudioBg3dCharacterLightSync
 import { StudioBg3dLocalLightsPanel } from "./StudioBg3dLocalLightsPanel";
 import { StudioBg3dPathtraceInspectSection } from "./StudioBg3dPathtraceInspectSection";
 import { StudioBg3dWebtoonAtmosphereStrip } from "./StudioBg3dWebtoonAtmosphereStrip";
+import { publishLocalStudioBg3dLightRigPose } from "./useStudioBg3dLiveLightRigPoseSync";
 import { scheduleStudioScene3dIdlePrewarm } from "../scene-3d/studio-scene3d-idle-prewarm";
 import {
   STUDIO_BG3D_ENVIRONMENT_INTENSITY_MAX,
@@ -395,6 +396,7 @@ export function StudioBg3dLightingStudio({
     patch: Partial<StudioBg3dDirectionalLightSettings>,
   ) => {
     const light = { ...lighting[channel], ...patch };
+    if (patch.direction !== undefined || patch.intensity !== undefined) publishLocalStudioBg3dLightRigPose(channel, light);
     if (channel === "key") onUpdateLighting({ key: light });
     else onUpdateLighting({ fill: light });
   };

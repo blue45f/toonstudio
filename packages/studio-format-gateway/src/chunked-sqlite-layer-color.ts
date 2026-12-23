@@ -89,7 +89,7 @@ export function clipDrawnColorMap(source: ClipColorSource): ClipColorMap | null 
 }
 
 /** 색의 밝기(0~255, 소수). */
-function brightness(r: number, g: number, b: number): number {
+export function clipBrightness(r: number, g: number, b: number): number {
   return Math.min(255, 0.298912 * r + 0.586611 * g + 0.114478 * b);
 }
 
@@ -105,7 +105,7 @@ function mapBrightness(value: number, { main, sub, monochrome }: ClipColorMap): 
 
 /** 색 하나를 차례로 바꾼다. 안쪽(레이어 자신) 것부터 건다. */
 export function mapClipColor(color: ClipRgb, maps: readonly ClipColorMap[]): ClipRgb {
-  return maps.reduce((current, map) => mapBrightness(brightness(current.r, current.g, current.b), map), color);
+  return maps.reduce((current, map) => mapBrightness(clipBrightness(current.r, current.g, current.b), map), color);
 }
 
 /** RGBA8 버퍼의 색을 그 자리에서 바꾼다. 알파는 그대로 두고, 투명한 화소는 건드리지 않는다. */
@@ -121,7 +121,7 @@ export function recolorClipPixels(rgba: Uint8Array, maps: readonly ClipColorMap[
   }
   for (let at = 0; at + 3 < rgba.length; at += 4) {
     if (rgba[at + 3] === 0) continue;
-    const from = Math.trunc(brightness(rgba[at] ?? 0, rgba[at + 1] ?? 0, rgba[at + 2] ?? 0)) * 3;
+    const from = Math.trunc(clipBrightness(rgba[at] ?? 0, rgba[at + 1] ?? 0, rgba[at + 2] ?? 0)) * 3;
     rgba[at] = table[from] ?? 0;
     rgba[at + 1] = table[from + 1] ?? 0;
     rgba[at + 2] = table[from + 2] ?? 0;
@@ -143,7 +143,7 @@ export function convertClipPreviewPixels(rgba: Uint8Array, preview: ClipPreviewC
   for (let at = 0; at + 3 < rgba.length; at += 4) {
     const alpha = rgba[at + 3] ?? 0;
     if (alpha === 0) continue;
-    const level = Math.trunc(brightness(rgba[at] ?? 0, rgba[at + 1] ?? 0, rgba[at + 2] ?? 0));
+    const level = Math.trunc(clipBrightness(rgba[at] ?? 0, rgba[at + 1] ?? 0, rgba[at + 2] ?? 0));
     if (preview.mode === "gray") {
       if (isSplit) {
         paint(at, white ? 255 : 0);

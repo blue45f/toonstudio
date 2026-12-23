@@ -4,7 +4,6 @@ import { resolveStudioShortcutAnnouncement } from "../../status-i18n/studio-prod
 import {
   createStudio2dCanvasImage, studioBundleFrameBackgroundPatch
 } from "../../workspace/studio-2d-source-size";
-import { useWatchRemoteCanvasBridge } from "../../studio-cuttoon-editor/use-watch-remote-canvas-bridge";
 import { useEffect, useRef } from "react";
 import { triggerStudioUiMicroFoleyIfLoaded } from "../../studio-cuttoon-editor/studio-foley-tool-gesture";
 import { useStudioPageViewControls } from "../../canvas/studio-page-view-controller";
@@ -159,7 +158,7 @@ export function useCanvasInsertionSlice({
     clearHistoryBrushDragPreview, clearLayerMaskDragPreview, filterMaskDragRef, filterMaskPaintActive,
     healCloneAbortRef, healCloneDragRef, healCloneTool, historyBrushActive, historyBrushDragRef,
     layerMaskDragRef, layerMaskPaintActive, quickMaskActive, setFilterMaskPaintActive, setHealCloneBusy,
-    setHealCloneTool, setHistoryBrushActive, setLayerMaskPaintActive, setColorWheelOpen,
+    setHealCloneTool, setHistoryBrushActive, setLayerMaskPaintActive,
     viewTransformSuppressed, canvasPointerGestureIsOwned
   } = canvasToolsAndExportSlice;
   const {
@@ -319,7 +318,6 @@ export function useCanvasInsertionSlice({
       else enterCanvasOnlyMode();
     },
   };
-  useWatchRemoteCanvasBridge({ undo, save: () => { void handleSave("draft", { preserveEditor: true }); }, togglePalette: () => setColorWheelOpen((value) => !value), announce: announceDrawingShortcut });
   // 두/세 손가락 탭 제스처는 studio-mobile-history-touch-gesture-host.ts 로 추출됐다.
   // 호스트는 래퍼 노드와 위 동작 ref 만 넘긴다.
   useStudioMobileHistoryTouchGestures({
@@ -417,17 +415,22 @@ export function useCanvasInsertionSlice({
     globalThis.addEventListener("keydown", onKey);
     return () => globalThis.removeEventListener("keydown", onKey);
   }, []);
-  // 발판 페달·게임패드·MIDI 기기. 단추는 위의 단축키 처리기를 그대로 거친다.
+  // 발판 페달·게임패드·MIDI 기기와 누르는 동안만 쓰는 도구 키. 위의 단축키 처리기를 그대로 거친다.
   useStudioDeviceInput({
     pressShortcut: (press, shortcuts) => shortcutRef.current(press, shortcuts),
     currentTool: () => drawingShortcutStateRef.current,
     armed: { advancedFillActive, smudgeActive, wetMixActive, dodgeBurnActive, liquifyActive, pixelTool, pixelForceCircle },
+    otherToolActive: healCloneTool !== null || historyBrushActive || layerMaskPaintActive || filterMaskPaintActive
+      || quickMaskActive || puppetWarpActive || panelSplitActive || bubbleShapeEditActive || nodeEditTool !== null || commentPinArmed,
     activate: activatePrimaryCanvasTool,
     activateHand: () => { disarmAllPixelTools(); setTool("hand"); },
     eyedropperActive, setEyedropperActive,
     setHandHeld: (held) => { setIsSpacePressed(held); if (!held) setIsPanning(false); },
     scrollBy: (x, y) => wrapRef.current?.scrollBy(x, y),
     strokeActive: () => drawingRef.current !== null || Boolean(drawingPointerTransportRef.current?.getSession()),
+    calculating: () => advancedFillAbortRef.current !== null || pixelBusy,
+    settings: () => appSettingsRef.current,
+    onCanvas: (target) => wrapRef.current?.contains(target) === true,
   });
 
   function studioInsertState(): StudioPageInsertState {
@@ -466,7 +469,7 @@ export function useCanvasInsertionSlice({
     window.addEventListener("studio-companion-add-text", onCompanionAddText);
     return () => window.removeEventListener("studio-companion-add-text", onCompanionAddText);
   });
-  // 워치 BLE · WebHID 왼손 리모컨 · QR 모바일 리모컨 실캔버스 커맨드 버스 직결.
+  // 기기 패널의 왼손 다이얼(WebHID)과 워치 예제가 보내는 명령을 받는다.
   useStudioEditorHardwareCommandBridge({
     setStrokeWidth, setZoom, rotateCanvasView, setBrushOpacity, selected, activeElementsRef, patchEl,
     companionHistoryHandlerRef, setEyedropperActive, disarmAllPixelTools, announceShortcut: announceDrawingShortcut,

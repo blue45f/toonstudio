@@ -111,17 +111,13 @@ export function VirtualSpaceTopLeftHud({
             zone={locationZone}
             compact={touch}
             connection={personal ? null : connection}
-            onExit={touch ? onExitSpace : undefined}
+            onExit={onExitSpace}
             pulse={worldReady && !authoringMode ? atelierPulse : null}
             onQuickAction={touch ? onPulseAction : undefined}
-            onOpenSearch={
-              touch
-                ? () => {
-                    overlays.setDockPopover(null);
-                    overlays.setSearchOpen(true);
-                  }
-                : undefined
-            }
+            onOpenSearch={() => {
+              overlays.setDockPopover(null);
+              overlays.setSearchOpen(true);
+            }}
           />
           <SpaceTopLeftWorkDrawer
             leadingTools={touch ? profilePopover : null}
@@ -192,16 +188,12 @@ export function VirtualSpaceTopLeftHud({
             zone={locationZone}
             compact={touch}
             connection={personal ? null : connection}
-            onExit={touch ? onExitSpace : undefined}
+            onExit={onExitSpace}
             pulse={null}
-            onOpenSearch={
-              touch
-                ? () => {
-                    overlays.setDockPopover(null);
-                    overlays.setSearchOpen(true);
-                  }
-                : undefined
-            }
+            onOpenSearch={() => {
+              overlays.setDockPopover(null);
+              overlays.setSearchOpen(true);
+            }}
           />
           {overlays.tourOpen ? (
             <SpaceTapHint

@@ -3,7 +3,7 @@
  *
  * 현재 저장소에 구현된 도구(`tools/toonstudio-mcp/server.mjs`, `tools/toonstudio-mcp/cli.mjs`,
  * `tools/toonstudio-mcp/skills/toonstudio-creator/SKILL.md`, `tools/toonstudio-mcp/plugin.json`,
- * `/studio/mcp`, `/devices`, `/watch`, `/studio/ai-runtime`, `/developers`, Rights BOM)와
+ * `/studio/mcp`, `/devices`, `/studio/ai-runtime`, `/developers`, Rights BOM)와
  * 향후 베타 확장 예정(글로벌 `npx toonstudio` 배포, 원격 Streamable HTTP MCP,
  * WebRTC E2EE P2P 홈 GPU 분산 렌더)을 엄격히 구분한다.
  * 실제 키·비밀값은 절대 넣지 않고 환경변수 자리표시자만 쓴다.
@@ -76,7 +76,7 @@ export const INTEGRATION_GUIDE_TABS: readonly IntegrationGuideTab[] = [
     id: "local-gpu",
     domain: "character",
     label: { ko: "내 PC GPU · 로컬 AI", en: "Home GPU & local AI" },
-    caption: { ko: "Ollama ₩0 로컬 AI · 유휴 GPU · /devices · /watch", en: "Zero-cost Ollama, idle GPU, /devices & /watch" },
+    caption: { ko: "Ollama ₩0 로컬 AI · 유휴 GPU · /devices", en: "Zero-cost Ollama, idle GPU & /devices" },
   },
   {
     id: "plugins",
@@ -114,8 +114,8 @@ export const INTEGRATION_HERO_KPIS: readonly {
     id: "local-ai",
     value: { ko: "₩0", en: "$0" },
     domain: "character",
-    label: { ko: "로컬 Ollama · 기기 페어링", en: "Local Ollama & device pairing" },
-    hint: { ko: "외부 전송 0B · /devices · /watch", en: "Zero-egress · /devices & /watch" },
+    label: { ko: "로컬 Ollama · 보조 기기", en: "Local Ollama & input devices" },
+    hint: { ko: "외부 전송 0B · /devices", en: "Zero-egress · /devices" },
     maturity: "current",
   },
   {
@@ -357,13 +357,13 @@ export const HOME_GPU_OFFLOAD_STEPS: readonly IntegrationBridgeStep[] = [
   },
   {
     step: "03",
-    title: { ko: "보조 기기 · 스마트워치 크라운 페어링", en: "Companion devices & smartwatch crown" },
+    title: { ko: "발판 페달 · 게임패드 · MIDI 연결", en: "Foot pedals, gamepads & MIDI" },
     body: {
-      ko: "터미널 없이 `/devices`와 `/watch`에서 스마트폰 QR 팔레트, 풋 페달, MIDI 다이얼, 워치 크라운·3초 콘티 패드를 연결합니다.",
-      en: "Pair phone QR palettes, foot pedals, MIDI dials and the smartwatch crown/3s thumbnail pad via `/devices` and `/watch`.",
+      ko: "터미널 없이 `/devices`에서 기기의 단추를 눌러 보며 지우개, 되돌리기, 확대 같은 편집기 동작을 잇습니다. 휴대폰이나 스마트워치를 리모컨으로 쓰는 기능은 아직 없습니다.",
+      en: "Press a button on the device at `/devices` and map it to an editor action such as eraser, undo or zoom. No terminal needed. Phones and smartwatches cannot act as a remote yet.",
     },
     maturity: "current",
-    detail: { ko: "/devices · /watch 원클릭 체험", en: "One-click in /devices & /watch" },
+    detail: { ko: "/devices에서 바로 설정", en: "Set up in /devices" },
   },
   {
     step: "04",
@@ -480,14 +480,14 @@ export const INTEGRATION_RELATED_LINKS: readonly IntegrationQuickLink[] = [
   },
   {
     href: "/devices",
-    label: { ko: "보조 기기 · 유휴 GPU 허브", en: "Multi-device & GPU hub" },
-    caption: { ko: "태블릿·QR 팔레트·풋 페달·E-Ink 및 로컬 환경 점검", en: "Pair tablets, QR palettes, foot pedals and inspect local readiness" },
+    label: { ko: "보조 기기 연결", en: "Companion devices" },
+    caption: { ko: "발판 페달·게임패드·MIDI 연결과 내 PC 브리지 상태 확인", en: "Connect pedals, gamepads and MIDI, and check your local bridge" },
     maturity: "current",
   },
   {
     href: "/watch",
-    label: { ko: "스마트워치 컴패니언", en: "Smartwatch companion" },
-    caption: { ko: "크라운 브러시 굵기·줌 다이얼과 3초 콘티 패드 체험", en: "Try digital crown brush/zoom dial and 3-second thumbnail pad" },
+    label: { ko: "손목 타이머와 메모", en: "Wrist timer and notes" },
+    caption: { ko: "작은 화면에서 쓰는 25분 타이머, 컷 세기, 장면 메모", en: "A 25-minute timer, cut counter and scene notes for tiny screens" },
     maturity: "current",
   },
   {

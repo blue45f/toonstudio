@@ -730,11 +730,11 @@ export function StudioCanvasStatusRail({
           className={cn(
             "mb-2 flex min-h-12 flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-xs shadow-sm",
             hasAdvancedFillPreview
-              ? "border-good/35 bg-good-soft/20 text-fg"
-              : "border-accent/35 bg-accent-soft/25 text-fg"
+              ? "border-good/35 bg-panel text-fg"
+              : "border-accent/35 bg-panel text-fg"
           )}
         >
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-panel/80 text-accent">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-raised text-accent">
             {advancedFillBusy ? (
               <span
                 aria-hidden="true"
@@ -751,7 +751,7 @@ export function StudioCanvasStatusRail({
             <span className="text-fg-3">
               {advancedFillBusy
                 ? bt("참조 경계와 누수 가능성을 확인하고 있어요.", "Checking reference edges and possible leaks.")
-                : `${advancedFillPreviewMessage ?? ""}${advancedFillActive ? bt(" · 다른 영역을 탭해 한 번의 적용으로 누적할 수 있어요.", " · Tap other areas to add them to the same apply.") : ""}`}
+                : `${advancedFillPreviewMessage ?? ""} · ${advancedFillActive ? bt("다른 영역을 탭해 한 번의 적용으로 누적할 수 있어요. ", "Tap other areas to add them to the same apply. ") : ""}${bt("붓을 들거나 다음 색을 고르면 저절로 적용돼요.", "It applies by itself when you pick a brush or the next color.")}`}
             </span>
           </span>
           {hasAdvancedFillPreview && !advancedFillBusy && (

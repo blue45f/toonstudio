@@ -67,6 +67,20 @@ impl CoreStorage for InMemoryStorage {
     fn revoke_user_sessions(&self, user_id: &str) -> Result<u64, StorageError> {
         crate::storage_inner::revoke_user_sessions(&self.inner, user_id)
     }
+    fn revoke_all_user_sessions(&self, min_session_version: u64) -> Result<usize, StorageError> {
+        crate::storage_inner::revoke_all_user_sessions(&self.inner, min_session_version)
+    }
+    fn admin_set_user_role(&self, user_id: &str, role: &str) -> Result<bool, StorageError> {
+        crate::storage_inner::admin_set_user_role(&self.inner, user_id, role)
+    }
+    fn admin_set_user_status(
+        &self,
+        user_id: &str,
+        status: &str,
+        now_iso: &str,
+    ) -> Result<bool, StorageError> {
+        crate::storage_inner::admin_set_user_status(&self.inner, user_id, status, now_iso)
+    }
     fn unlink_provider(&self, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError> {
         crate::storage_inner::unlink_provider(&self.inner, user_id, provider)
     }

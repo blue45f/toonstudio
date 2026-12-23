@@ -129,7 +129,7 @@ export type StudioLiquifyPanelProps = {
   strength: number;
   /** 생략하면 기존 호환 동작인 Push. */
   mode?: StudioLiquifyMode;
-  /** 스트로크 커밋(변위 필드 렌더) 진행 중. */
+  /** 뗀 획을 저장하는 중. */
   busy?: boolean;
   /** 문서 잠금 등 상위 게이트 — 제공되면 패널 전체를 잠그고 복구 안내를 표시한다. */
   disabled?: boolean;
@@ -187,7 +187,8 @@ export function StudioLiquifyPanel({
   useStudioInspectorRevealWhenActive(active, panelRef);
   const t = useT();
   const help = studioRetouchToolHelp("liquify");
-  const locked = busy || disabled;
+  // 획은 줄을 서서 저장된다. 그동안에도 다음 획을 고를 수 있고, 저장된 변형을 고치는 것만 기다린다.
+  const refineLocked = busy || disabled;
   const safeMode = normalizeStudioLiquifyMode(mode);
   const current =
     LIQUIFY_MODE_PRESENTATIONS.find((presentation) => presentation.mode === safeMode) ??
@@ -221,7 +222,7 @@ export function StudioLiquifyPanel({
       </div>
 
       {onModeChange ? (
-        <fieldset disabled={locked} className="min-w-0">
+        <fieldset disabled={disabled} className="min-w-0">
           <legend className="mb-1.5 text-xs font-medium text-fg-3">왜곡 방식</legend>
           <div className="flex flex-wrap gap-1.5">
             {LIQUIFY_MODE_PRESENTATIONS.map((presentation) => {
@@ -230,7 +231,7 @@ export function StudioLiquifyPanel({
                 <StudioPanelChip
                   key={presentation.mode}
                   active={safeMode === presentation.mode}
-                  disabled={locked}
+                  disabled={disabled}
                   onClick={() => onModeChange(presentation.mode)}
                   title={presentation.description}
                 >
@@ -247,7 +248,7 @@ export function StudioLiquifyPanel({
 
       <StudioToggleChip
         active={active}
-        disabled={locked}
+        disabled={disabled}
         onClick={onToggleActive}
         aria-label={`${current.action} ${active ? "끄기" : "켜기"}`}
         title={`${current.description} 결과는 손을 뗄 때 한 번에 반영돼요.`}
@@ -265,7 +266,7 @@ export function StudioLiquifyPanel({
         step={LIQUIFY_RADIUS_RANGE.step}
         value={radius}
         onChange={onRadiusChange}
-        disabled={locked}
+        disabled={disabled}
         readout={`${radius}px`}
       />
 
@@ -276,11 +277,11 @@ export function StudioLiquifyPanel({
         step={LIQUIFY_STRENGTH_RANGE.step}
         value={strength}
         onChange={onStrengthChange}
-        disabled={locked}
+        disabled={disabled}
         readout={`${strength}%`}
       />
 
-      <StudioRetouchPressureControls tool="liquify" disabled={locked} />
+      <StudioRetouchPressureControls tool="liquify" disabled={disabled} />
 
       {onDistortionChange ? (
         <StudioSliderRow
@@ -290,7 +291,7 @@ export function StudioLiquifyPanel({
           step={LIQUIFY_DISTORTION_RANGE.step}
           value={distortion}
           onChange={onDistortionChange}
-          disabled={locked}
+          disabled={disabled}
           readout={`${distortion}%`}
         />
       ) : null}
@@ -303,7 +304,7 @@ export function StudioLiquifyPanel({
           step={LIQUIFY_MOMENTUM_RANGE.step}
           value={momentum}
           onChange={onMomentumChange}
-          disabled={locked}
+          disabled={disabled}
           readout={`${momentum}%`}
         />
       ) : null}
@@ -322,7 +323,7 @@ export function StudioLiquifyPanel({
           <div className="flex flex-wrap gap-1.5">
             {onReconstruct ? (
               <StudioPanelChip
-                disabled={locked}
+                disabled={refineLocked}
                 onClick={onReconstruct}
                 title={t(
                   "studio.liquifyRefine.reconstructHint",
@@ -335,7 +336,7 @@ export function StudioLiquifyPanel({
             ) : null}
             {onSmooth ? (
               <StudioPanelChip
-                disabled={locked}
+                disabled={refineLocked}
                 onClick={onSmooth}
                 title={t(
                   "studio.liquifyRefine.smoothHint",
@@ -357,7 +358,7 @@ export function StudioLiquifyPanel({
                 value={adjustPercent}
                 onChange={() => undefined}
                 onCommit={onAdjust}
-                disabled={locked}
+                disabled={refineLocked}
                 formatReadout={(draft) => `${draft}%`}
               />
               <p className="mt-1 text-xs leading-relaxed text-fg-3 text-pretty">
@@ -379,7 +380,7 @@ export function StudioLiquifyPanel({
             <span className="hidden text-xs font-normal text-fg-3 group-open:inline">접기</span>
           </summary>
 
-          <fieldset disabled={locked} className="mt-1.5 space-y-2.5 px-1 pb-0.5">
+          <fieldset disabled={disabled} className="mt-1.5 space-y-2.5 px-1 pb-0.5">
             <legend className="sr-only">리퀴파이 세부 조절</legend>
             {onHardnessChange ? (
               <StudioSliderRow
@@ -389,7 +390,7 @@ export function StudioLiquifyPanel({
                 step={LIQUIFY_HARDNESS_RANGE.step}
                 value={hardness}
                 onChange={onHardnessChange}
-                disabled={locked}
+                disabled={disabled}
                 readout={`${hardness}%`}
               />
             ) : null}
@@ -402,7 +403,7 @@ export function StudioLiquifyPanel({
                 step={LIQUIFY_STABILIZER_RANGE.step}
                 value={stabilizer}
                 onChange={onStabilizerChange}
-                disabled={locked}
+                disabled={disabled}
                 readout={`${stabilizer}%`}
               />
             ) : null}

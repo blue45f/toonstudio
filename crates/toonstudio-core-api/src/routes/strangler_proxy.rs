@@ -29,18 +29,12 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/studio/ai", "studio-ai"),
     ("/api/studio-project-graph", "studio-project-graph"),
     ("/api/admin/commerce", "commerce"),
-    ("/api/admin", "admin"),
-    ("/api/community", "community"),
     ("/api/organizations", "organizations"),
-    ("/api/creator-marketplace", "creator-marketplace"),
-    ("/api/creator/marketplace", "creator-marketplace"),
     ("/api/creator/dashboard", "creator"),
     ("/api/creator/keepalive-check", "creator"),
     ("/api/education/lti", "education-lti"),
     ("/api/education/lti-platforms", "education-lti"),
     ("/api/production", "production-collaboration"),
-    ("/api/reviews", "community"),
-    ("/api/studio-ecosystem", "studio-ecosystem"),
 ];
 
 // These native domains are still upstream-owned in hybrid Postgres mode.
@@ -114,6 +108,9 @@ const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/api/creator/trash", "studio-team-trash"),
     ("/api/creator-support", "creator-support"),
     ("/api/promotions", "promotion"),
+    ("/api/studio-ecosystem", "studio-ecosystem"),
+    ("/api/creator/marketplace", "creator-marketplace"),
+    ("/api/creator-marketplace", "creator-marketplace"),
 ];
 
 const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
@@ -184,6 +181,12 @@ pub fn identify_remaining_module_with_mode(
         .find(|(prefix, _)| matches_prefix(path, prefix))
     {
         return (!rust_db_authoritative).then_some(*module);
+    }
+    if super::community::matches_path(path) {
+        return (!rust_db_authoritative).then_some("community");
+    }
+    if super::admin_console::matches_path(path) {
+        return (!rust_db_authoritative).then_some("admin");
     }
     if let Some((id, action)) = path
         .strip_prefix("/api/creator/works/")
@@ -619,7 +622,7 @@ fn write_ws_http_response(stream: &mut TcpStream, res: HttpResponse) {
     let reason = reason_phrase(res.status);
     let bytes = match res.body {
         ResponseBody::Bytes(b) => b,
-        ResponseBody::SseFrames(_) | ResponseBody::SseChannel(_) => Bytes::new(),
+        ResponseBody::SseFrames(_) | ResponseBody::SseChannel(_, _) => Bytes::new(),
     };
     let mut wire = BytesMut::with_capacity(256);
     wire.extend_from_slice(format!("HTTP/1.1 {} {reason}\r\n", res.status).as_bytes());

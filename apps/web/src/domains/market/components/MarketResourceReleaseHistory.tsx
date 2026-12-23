@@ -172,7 +172,7 @@ export function MarketResourceReleaseHistory({ resourceId }: MarketResourceRelea
       ) : null}
 
       {state.status === "error" ? (
-        <div role="alert" className="mt-4 rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm text-fg">
+        <div role="alert" className="mt-4 rounded-lg border border-bad/40 bg-bad/10 p-3 text-sm text-fg">
           <p>{state.message}</p>
           <button
             type="button"
@@ -235,7 +235,7 @@ export function MarketResourceReleaseHistory({ resourceId }: MarketResourceRelea
           )}
 
           {loadMoreError ? (
-            <p role="alert" className="mt-3 text-xs text-danger">{loadMoreError}</p>
+            <p role="alert" className="mt-3 text-xs text-bad">{loadMoreError}</p>
           ) : null}
           {state.page.hasMore ? (
             <button

@@ -3,6 +3,7 @@ import {
   Box,
   Brush,
   Cloud,
+  Cuboid,
   Filter,
   LayoutTemplate,
   LoaderCircle,
@@ -11,7 +12,10 @@ import {
 } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 
-import type { CreatorMarketplaceCloudLibraryItem } from "@/shared/lib/creator-marketplace-cloud-library-contract";
+import {
+  CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS,
+  type CreatorMarketplaceCloudLibraryItem,
+} from "@/shared/lib/creator-marketplace-cloud-library-contract";
 import type {
   CreatorMarketplaceOwnedRelease,
   CreatorMarketplaceResourceRecord,
@@ -88,6 +92,7 @@ export interface CommunityRecordCardViewProps {
   readonly cloudConfirmationNeeded: boolean;
   readonly cloudSyncButtonRef: RefObject<HTMLButtonElement | null>;
   readonly onRetryCloudConfirmation: () => void;
+  readonly applyAction?: ReactNode;
 }
 
 export function CommunityRecordCardView({
@@ -127,7 +132,11 @@ export function CommunityRecordCardView({
   cloudConfirmationNeeded,
   cloudSyncButtonRef,
   onRetryCloudConfirmation,
+  applyAction,
 }: CommunityRecordCardViewProps) {
+  const isConfirmableKind = CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS.some(
+    (kind) => kind === record.kind,
+  );
   return (
     <article
       data-studio-community-resource={record.id}
@@ -142,6 +151,7 @@ export function CommunityRecordCardView({
           {record.kind === "palette" ? <Palette size={16} aria-hidden /> : null}
           {record.kind === "template" ? <LayoutTemplate size={16} aria-hidden /> : null}
           {record.kind === "3d-preset" ? <Box size={16} aria-hidden /> : null}
+          {record.kind === "3d-asset" ? <Cuboid size={16} aria-hidden /> : null}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1">
@@ -192,7 +202,9 @@ export function CommunityRecordCardView({
                 : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "보관")}
               {cloudLibraryItem.confirmation.state === "confirmed"
                 ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", " · Studio v{v0} 설치 확인 이력"), { v0: String(cloudLibraryItem.confirmation.resourceVersion) })
-                : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", " · 확인된 Studio 설치 없음")}
+                : isConfirmableKind
+                  ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", " · 확인된 Studio 설치 없음")
+                  : " · Studio에서 바로 열기 가능"}
               {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", ". 이 기기의 설치 상태는 아래 로컬 버튼으로 따로 확인해요.")}
             </span>
           </p>
@@ -277,6 +289,7 @@ export function CommunityRecordCardView({
           {record.kind === "asset" ? assetProjection.reason : projectionReason}
         </p>
       )}
+      {applyAction}
       {projectionStatus === "installable" && installed && cloudAuthenticated && (cloudSyncIssue || cloudConfirmationNeeded) ? (
         <button
           ref={cloudSyncButtonRef}

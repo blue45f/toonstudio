@@ -72,7 +72,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
     isExporting, isMobile, isPanning, isSpacePressed, isometricAngleDeg, isometricCellSize,
     isometricGridActive, isometricOriginX, isometricOriginY, layerMaskCursorRef,
     layerMaskDragPreview, layerMaskPaintArmed, layerMaskPaintMode, layerMaskRadius,
-    liquifyArmed, liquifyPreviewImageRef, liquifyRadius, liveDraftDirectRef, liveDraftLayerRef,
+    liquifyArmed, liquifyRadius, liveDraftDirectRef, liveDraftLayerRef,
     liveDraftVisualRef, liveDrawPressureStore, liveDynamicBrushOverlayRenderer,
     liveInkOverlayRenderer, liveInkOverlayRendererRef, liveInkPredictionRenderer,
     liveRetainedMediaOverlayRenderer, liveStampOverlayRenderer, liveWetInkOverlayRenderer,
@@ -434,7 +434,6 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
           liquifyRadius={liquifyRadius}
           smudgeCursorRef={smudgeCursorRef}
           paintRetouchStrokeLineRef={paintRetouchStrokeLineRef}
-          liquifyPreviewImageRef={liquifyPreviewImageRef}
           smudgeRadius={smudgeRadius}
           sourceHydrationPending={sourceHydrationPending}
           stabilizer={stabilizer}

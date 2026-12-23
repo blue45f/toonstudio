@@ -1,6 +1,6 @@
 /**
  * 구인 광장 인터랙티브 6구역 공간 미니맵.
- * - 가로형 무대에서는 좌상단에 바로 펼쳐 보이고, 세로형(모바일)에서는 44×44px 지도 단추로 접어 두어 간판·[전체 보기]와 겹치지 않게 한다.
+ * - 세로형(모바일)은 실제 무대 폭 안에 펼치고 오른쪽 [전체 보기] 44px 단추와 여백을 남겨 닫기 조작이 겹치지 않게 한다.
  * - 구역 칸을 누르면 해당 직군 분야 중심으로 바로 걸어간다. 모든 인터랙션 버튼은 44×44px 이상이다.
  */
 
@@ -9,6 +9,7 @@ import { memo, useState } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
 import { PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT, zoneOfRole } from "../plaza-guild-icons";
+import { PLAZA_ZONE_ROOM_ART } from "../plaza-room-art-catalog";
 import type { PlazaPerson, PlazaPost, PlazaZoneId } from "../plaza-types";
 
 export interface PlazaInteractiveMinimapProps {
@@ -53,7 +54,9 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
       data-plaza-minimap-open={open ? "true" : "false"}
       className={
         portrait
-          ? "absolute left-2 top-2 z-[6] flex flex-col items-start gap-1.5"
+          ? open
+            ? "absolute left-2 right-14 top-2 z-[7] flex flex-col items-start gap-1.5"
+            : "absolute left-2 top-2 z-[6] flex flex-col items-start gap-1.5"
           : "absolute bottom-2.5 right-2.5 z-[6] flex flex-col-reverse items-end gap-1.5"
       }
     >
@@ -73,7 +76,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
         <div
           role="group"
           aria-label={pc("minimap.title")}
-          className="flex flex-col gap-1.5 rounded-xl border border-line-strong bg-panel p-2 shadow-[var(--elevation-1)] [word-break:keep-all]"
+          className={`flex ${portrait ? "w-full max-w-[312px]" : "w-[min(312px,calc(100vw-24px))]"} flex-col gap-1.5 rounded-xl border border-line-strong bg-panel p-2 shadow-[var(--elevation-1)] [word-break:keep-all]`}
         >
           <div className="flex items-center justify-between gap-2 pl-1">
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-fg">
@@ -91,13 +94,14 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
               <X aria-hidden="true" size={15} strokeWidth={1.6} />
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-1">
+          <div className="grid grid-cols-3 gap-1.5">
             {PLAZA_ZONE_ORDER.map((zoneId, index) => {
               const isCurrent = activeZone === zoneId;
               const pCount = peopleByZone.get(zoneId) ?? 0;
               const oCount = postsByZone.get(zoneId) ?? 0;
               const label = zoneLabel(zoneId);
               const pigment = PLAZA_ZONE_PIGMENT[zoneId];
+              const roomArt = PLAZA_ZONE_ROOM_ART[zoneId];
               return (
                 <button
                   key={zoneId}
@@ -110,7 +114,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
                     onWalkToZone(zoneId);
                     if (portrait) setOpen(false);
                   }}
-                  className={`relative flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg border px-1 text-xs font-semibold tabular-nums transition-colors duration-150 motion-reduce:transition-none ${FOCUS} ${
+                  className={`relative flex min-h-11 min-w-11 flex-col items-stretch gap-1 overflow-hidden rounded-lg border p-1 text-left transition-colors duration-150 motion-reduce:transition-none ${FOCUS} ${
                     isCurrent
                       ? "border-accent bg-accent-soft text-fg"
                       : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
@@ -118,21 +122,29 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
                 >
                   <span
                     aria-hidden="true"
-                    className="h-1 w-5 rounded-full"
-                    style={{ backgroundColor: pigment }}
-                  />
-                  <span aria-hidden="true" className="text-[11px] leading-none">
-                    {index + 1}
+                    data-plaza-minimap-art={zoneId}
+                    className="relative block h-8 w-full overflow-hidden rounded border border-line bg-card bg-cover bg-center [forced-colors:hidden]"
+                    style={{ backgroundImage: `url('${roomArt.src}')` }}
+                  >
+                    <span
+                      className="absolute inset-x-0 top-0 h-1"
+                      style={{ backgroundColor: pigment }}
+                    />
                   </span>
-                  <span aria-hidden="true" className="flex items-center gap-0.5">
-                    {isCurrent ? (
-                      <span
-                        title={pc("minimap.you")}
-                        className="size-1.5 rounded-full bg-accent"
-                      />
-                    ) : null}
-                    {pCount > 0 ? <span className="size-1.5 rounded-full bg-good" /> : null}
-                    {oCount > 0 ? <span className="size-1.5 rounded-full bg-warn" /> : null}
+                  <span aria-hidden="true" className="flex items-center justify-between gap-1 px-0.5">
+                    <span className="truncate text-[11px] font-semibold leading-tight text-fg">
+                      {index + 1}. {label}
+                    </span>
+                    <span className="flex shrink-0 items-center gap-0.5 tabular-nums">
+                      {isCurrent ? (
+                        <span
+                          title={pc("minimap.you")}
+                          className="size-1.5 rounded-full bg-accent"
+                        />
+                      ) : null}
+                      {pCount > 0 ? <span className="size-1.5 rounded-full bg-good" /> : null}
+                      {oCount > 0 ? <span className="size-1.5 rounded-full bg-warn" /> : null}
+                    </span>
                   </span>
                 </button>
               );

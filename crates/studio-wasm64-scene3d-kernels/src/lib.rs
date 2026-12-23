@@ -30,6 +30,7 @@ pub mod skp_topology_and_hybrid_sculpt;
 pub mod tile_vram_budget;
 pub mod vrm_garment_conform;
 pub mod vrm_springbone_morph;
+pub mod xpbd_cloth_capsules;
 
 /// FFI 경계 모듈 (선형 메모리 포인터 검증·슬라이스 변환 전용 최소 `unsafe` 격리).
 #[allow(unsafe_code)]
@@ -46,6 +47,10 @@ pub mod wasm_ffi_bvh_lift3d_lt;
 /// VRM 의상 버텍스 컨폼·피부 관통 밀어내기·언더메시 트리밍 FFI 경계 모듈.
 #[allow(unsafe_code)]
 pub mod wasm_ffi_vrm_garment;
+
+/// XPBD 의상 거리 제약·스웹 캡슐 충돌·인체 캡슐 접촉 투영 FFI 경계 모듈.
+#[allow(unsafe_code)]
+pub mod wasm_ffi_xpbd_cloth;
 
 #[cfg(test)]
 mod tests;

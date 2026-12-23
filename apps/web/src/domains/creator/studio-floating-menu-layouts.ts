@@ -26,7 +26,7 @@ function floatingMenuLayout(
 /** Content-aware first-open geometry for Studio's long-lived, non-modal floating menus. */
 export const STUDIO_FLOATING_MENU_LAYOUTS = Object.freeze({
   viewOptions: floatingMenuLayout(0, 0.16, 560, 720, "left"),
-  asset: floatingMenuLayout(0.02, 0.08, 1080, 760),
+  asset: floatingMenuLayout(0.04, 0.12, 620, 720),
   bubble: floatingMenuLayout(0.08, 0.12, 460, 620),
   cut: floatingMenuLayout(0.08, 0.12, 440, 640),
   scene: floatingMenuLayout(0.06, 0.1, 480, 680),

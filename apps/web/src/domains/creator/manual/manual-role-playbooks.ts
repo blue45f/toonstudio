@@ -74,10 +74,10 @@ export const MANUAL_COMPANION_LINKS: readonly ManualCompanionLink[] = Object.fre
   {
     id: "watch",
     href: "/watch",
-    titleKo: "스마트워치 컴패니언",
-    titleEn: "Smartwatch companion",
-    detailKo: "손목 크라운으로 브러시·줌 조절과 마감 알림",
-    detailEn: "Crown brush/zoom control & deadline buzz",
+    titleKo: "손목 타이머와 메모",
+    titleEn: "Wrist timer and notes",
+    detailKo: "작은 화면에서 타이머, 컷 세기, 메모",
+    detailEn: "Timer, cut count and notes on a tiny screen",
   },
 ]);
 
@@ -127,7 +127,7 @@ export const MANUAL_ROLE_PLAYBOOKS: readonly ManualRolePlaybook[] = Object.freez
     steps: [
       { stepNumber: "01", labelKo: "3D 선화·참조 수신", labelEn: "3D line extract", detailKo: "배경 선 굵기를 인물 주선에 맞추기", detailEn: "Balance BG lines with character ink", articleId: "background-3d" },
       { stepNumber: "02", labelKo: "선화·밑색 레이어 분리", labelEn: "Layer discipline", detailKo: "선화 잠금 후 틈 닫기 채우기 적용", detailEn: "Lock inks & close-gap bucket fill", articleId: "selection-fill" },
-      { stepNumber: "03", labelKo: "팔레트·참 바 고정", labelEn: "Pin materials", detailKo: "자주 쓰는 스탬프와 스마트폰·워치 연결", detailEn: "Pin charms & phone/watch remotes", articleId: "assets" },
+      { stepNumber: "03", labelKo: "팔레트·참 바 고정", labelEn: "Pin materials", detailKo: "자주 쓰는 스탬프를 가까이 고정하기", detailEn: "Keep favourite charms at hand", articleId: "assets" },
       { stepNumber: "04", labelKo: "빛 보정·원본 보존", labelEn: "Light & finish", detailKo: "원본을 지키며 약한 필터로 색감 통일", detailEn: "Apply gentle non-destructive FX", articleId: "filters" },
     ],
   },
@@ -161,7 +161,7 @@ export const MANUAL_ROLE_PLAYBOOKS: readonly ManualRolePlaybook[] = Object.freez
     steps: [
       { stepNumber: "01", labelKo: "회차 흐름·컷 검수", labelEn: "Cut review", detailKo: "휴대폰 화면 크기로 오타·잘림 먼저 확인", detailEn: "Check crops and typos at phone size", articleId: "episode-flow" },
       { stepNumber: "02", labelKo: "상업 출고 권리 확인", labelEn: "Commercial check", detailKo: "비상업·출처 미확인 소재 출고 전 차단", detailEn: "Block non-commercial assets pre-publish", articleId: "export" },
-      { stepNumber: "03", labelKo: "워치·보조 기기 마감 알림", labelEn: "Deadline pacing", detailKo: "스마트워치 마감 타이머로 진행률 챙기기", detailEn: "Track deadlines with smartwatch timer", articleId: "workspace" },
+      { stepNumber: "03", labelKo: "작업 시간 챙기기", labelEn: "Pace the work", detailKo: "25분씩 끊어 그리고 완성한 컷 세기", detailEn: "Work in 25-minute blocks and count cuts", articleId: "workspace" },
       { stepNumber: "04", labelKo: "원본 백업·문제 점검", labelEn: "Backup & triage", detailKo: "편집 원본 보관과 환경 진단 자료 확보", detailEn: "Verify master backups & diagnostics", articleId: "troubleshooting" },
     ],
   },

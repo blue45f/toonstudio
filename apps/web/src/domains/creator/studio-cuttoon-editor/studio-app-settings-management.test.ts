@@ -83,6 +83,9 @@ describe("Studio application settings management", () => {
   it("한국어·영문 키워드로 설정 카테고리를 검색한다", () => {
     expect(searchStudioAppSettings("필압")[0]).toMatchObject({ tab: "other", id: "pressure" });
     expect(searchStudioAppSettings("gesture").some((entry) => entry.tab === "touch")).toBe(true);
+    for (const query of ["누르는 동안", "일시 전환", "hold"]) {
+      expect(searchStudioAppSettings(query).map(({ id }) => id)).toContain("tool-key-hold");
+    }
     expect(searchStudioAppSettings("없는설정")).toEqual([]);
   });
 

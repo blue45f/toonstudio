@@ -179,6 +179,22 @@ describe("긋는 동안 문서에 보이는 리터치 획", () => {
     expect(result.status).toBe("drawn");
   });
 
+  // 표시는 보통 0.1초 안에 나온다. 그 전에 지나간 자리를 색 띠로 그리면 획을 시작할 때마다 번쩍인다.
+  it("획이 곧 보일 동안은 지나간 자리를 따로 그리지 않게 하고, 늦어지면 그리게 한다", async () => {
+    vi.useFakeTimers();
+    const h = editor(), session = { points: line(0.4).slice(0, 1) };
+    h.live.begin(session, h.element(), settings);
+    vi.advanceTimersByTime(140);
+    expect(h.live.update(session)).toBe(true);
+    vi.advanceTimersByTime(20);
+    expect(h.live.update(session)).toBe(false);
+    session.points.push(...line(0.4).slice(1));
+    await h.flush();
+    h.live.update(session);
+    await h.flush();
+    expect(h.live.update(session)).toBe(true);
+  });
+
   it("도구를 켜면 미리 펼쳐 두고, 되돌리기 등으로 그림이 바뀌면 새 그림을 다시 펼친다", async () => {
     const h = editor();
     h.live.prepare(h.element());

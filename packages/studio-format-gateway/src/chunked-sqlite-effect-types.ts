@@ -11,6 +11,12 @@ import type { ClipRgb } from "./chunked-sqlite-layer-color";
  */
 export type ClipLayerEffectKind = "edge" | "tone" | "texture-map" | "water-edge" | "line";
 
+/** 그림을 몇 단계의 농도로 나누는 설정: 켜짐과 (밝기 문턱 0~255, 농도 %) 쌍. CSP는 이 쌍으로 256칸 농도 조회표를 만든다(R1). */
+export interface ClipPosterize {
+  readonly enabled: boolean;
+  readonly levels: readonly { readonly threshold: number; readonly density: number }[];
+}
+
 /** `Layer.LayerEffectInfo`를 푼 결과(설계 문서 3.11절). 효과는 적용하지 않는다. */
 export interface ClipLayerEffects {
   /** 머리의 판(0~2). */
@@ -58,11 +64,8 @@ export interface ClipLayerEffects {
     readonly calculation: number;
     /** 레이어 불투명도를 톤 농도에 반영하는지(`EffectApplyOpacity`, 16차 개정). 절이 없으면 null. */
     readonly reflectLayerOpacity: boolean | null;
-    /**
-     * 톤의 포스터화(`EffectTonePosterize`, 16차 개정): 켜짐과 (밝기 문턱 0~255, 농도 %) 쌍. CSP는 이 쌍으로 256칸 농도 조회표를 만든다(R1). 절이
-     * 없거나 쌍의 수가 절 길이와 맞지 않으면(CSP는 이때 기본값을 쓴다) null.
-     */
-    readonly posterize: { readonly enabled: boolean; readonly levels: readonly { readonly threshold: number; readonly density: number }[] } | null;
+    /** 톤의 포스터화(`EffectTonePosterize`, 16차 개정). 절이 없거나 쌍의 수가 절 길이와 맞지 않으면(CSP는 이때 기본값을 쓴다) null. */
+    readonly posterize: ClipPosterize | null;
   } | null;
   /** 텍스처 효과(`EffectTextureMap`, UI의 "Overlay texture", 16차 개정. 19차 개정에서 칸 이름을 바로잡았다). 절이 없으면 null. */
   readonly textureMap: {
@@ -87,5 +90,25 @@ export interface ClipLayerEffects {
     readonly style: number | null;
     readonly strength: number | null;
     readonly vividness: number | null;
+  } | null;
+  /** 선 추출의 설정(`EffectLine`, 35차 개정). 절이 없거나 짧으면 null. 선을 찾는 법은 `chunked-sqlite-line-paint.ts`에 있다. */
+  readonly line: {
+    readonly enabled: boolean;
+    /** 진한 곳을 검게 칠하는지와, 칠하기 시작하는 진한 정도(0~255. 파일은 32비트로 펼친 값을 저장한다. R0: 켜짐, 240). */
+    readonly black: { readonly enabled: boolean; readonly threshold: number };
+    /** 선을 찾기 전에 그림에 거는 포스터화. */
+    readonly posterize: ClipPosterize;
+    /** 캐니로 찾은 선을 다듬는지. */
+    readonly smooths: boolean;
+    /** 선을 늘리는 단계 수. 음수면 줄인다. */
+    readonly widthTune: number;
+    /** 선을 찾는 법: 0은 방향마다 진한 정도의 차이를 보고, 나머지는 캐니다. */
+    readonly algorithm: number;
+    /** 이보다 크게 진해지는 곳만 선으로 본다(0~255. R0: 15). */
+    readonly threshold: number;
+    /** 캐니의 두 문턱(0~10. R0: 5와 5). */
+    readonly canny: { readonly high: number; readonly low: number };
+    /** 아래, 위, 오른쪽, 왼쪽이 더 진한 곳에서 선을 찾는지. */
+    readonly directions: readonly [down: boolean, up: boolean, right: boolean, left: boolean];
   } | null;
 }

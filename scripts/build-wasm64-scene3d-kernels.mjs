@@ -93,6 +93,9 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_conform_vrm_garment_to_body_f32",
   "wasm_scene3d_resolve_vrm_garment_skin_pushout_f32",
   "wasm_scene3d_build_vrm_undermesh_trim_mask_u8",
+  "wasm_scene3d_xpbd_solve_distance_constraints_f32",
+  "wasm_scene3d_xpbd_solve_sampled_capsules_f32",
+  "wasm_scene3d_xpbd_project_body_capsule_contacts_f32",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -303,12 +306,8 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
   assert.equal(Number(exportsObj.wasm_slab_arena_used_bytes()), 0);
 
   // 1. SKP 동일 방향 삼각형 중복 제거 + 대칭 조형 + 법선 + 용접
-  const posPtr = h.alloc(6 * 3 * 4);
-  const nrmPtr = h.alloc(6 * 3 * 4);
-  const uvPtr = h.alloc(6 * 2 * 4);
-  const idxPtr = h.alloc(9 * 4);
-  const outIdxPtr = h.alloc(9 * 4);
-  const metaPtr = h.alloc(16);
+  const posPtr = h.alloc(6 * 3 * 4), nrmPtr = h.alloc(6 * 3 * 4), uvPtr = h.alloc(6 * 2 * 4);
+  const idxPtr = h.alloc(9 * 4), outIdxPtr = h.alloc(9 * 4), metaPtr = h.alloc(16);
   try {
     new Float32Array(exportsObj.memory.buffer, h.off(posPtr), 18).set([
       0, 0, 0, 1, 0, 0, 0, 1, 0,
@@ -330,12 +329,8 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     const meta = Array.from(new Uint32Array(exportsObj.memory.buffer, h.off(metaPtr), 3));
     assert.deepEqual(meta, [6, 1, 0]);
   } finally {
-    h.free(posPtr, 6 * 3 * 4);
-    h.free(nrmPtr, 6 * 3 * 4);
-    h.free(uvPtr, 6 * 2 * 4);
-    h.free(idxPtr, 9 * 4);
-    h.free(outIdxPtr, 9 * 4);
-    h.free(metaPtr, 16);
+    h.free(posPtr, 6 * 3 * 4); h.free(nrmPtr, 6 * 3 * 4); h.free(uvPtr, 6 * 2 * 4);
+    h.free(idxPtr, 9 * 4); h.free(outIdxPtr, 9 * 4); h.free(metaPtr, 16);
   }
 
   // 2. Three RGBA Depth + Luma 단일 패스 디코드
@@ -364,13 +359,8 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
   }
 
   // 3. BVH 구축 + 레이캐스트 스모크
-  const aabbPtr = h.alloc(4 * 6 * 4);
-  const rayPtr = h.alloc(8 * 4);
-  const nbPtr = h.alloc(7 * 6 * 4);
-  const nmPtr = h.alloc(7 * 2 * 4);
-  const piPtr = h.alloc(4 * 4);
-  const hitPtr = h.alloc(4 * 4);
-  const ncPtr = h.alloc(16);
+  const aabbPtr = h.alloc(4 * 6 * 4), rayPtr = h.alloc(8 * 4), nbPtr = h.alloc(7 * 6 * 4);
+  const nmPtr = h.alloc(7 * 2 * 4), piPtr = h.alloc(4 * 4), hitPtr = h.alloc(4 * 4), ncPtr = h.alloc(16);
   try {
     new Float32Array(exportsObj.memory.buffer, h.off(aabbPtr), 24).set([
       0, 0, 0, 1, 1, 1,
@@ -388,13 +378,8 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     const hitList = Array.from(new Uint32Array(exportsObj.memory.buffer, h.off(hitPtr), hits));
     assert.ok(hitList.includes(1));
   } finally {
-    h.free(aabbPtr, 4 * 6 * 4);
-    h.free(rayPtr, 8 * 4);
-    h.free(nbPtr, 7 * 6 * 4);
-    h.free(nmPtr, 7 * 2 * 4);
-    h.free(piPtr, 4 * 4);
-    h.free(hitPtr, 4 * 4);
-    h.free(ncPtr, 16);
+    h.free(aabbPtr, 4 * 6 * 4); h.free(rayPtr, 8 * 4); h.free(nbPtr, 7 * 6 * 4);
+    h.free(nmPtr, 7 * 2 * 4); h.free(piPtr, 4 * 4); h.free(hitPtr, 4 * 4); h.free(ncPtr, 16);
   }
 
   // 4. VRM 희소 모프 타깃 SIMD128 누적 스모크
@@ -423,14 +408,8 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
   }
 
   // 5. VRAM 레지던시 플래너 스모크
-  const tbPtr = h.alloc(16);
-  const dmPtr = h.alloc(16);
-  const vfPtr = h.alloc(16);
-  const ltPtr = h.alloc(16);
-  const pfPtr = h.alloc(16);
-  const actPtr = h.alloc(16);
-  const savPtr = h.alloc(16);
-  const totPtr = h.alloc(32);
+  const tbPtr = h.alloc(16), dmPtr = h.alloc(16), vfPtr = h.alloc(16), ltPtr = h.alloc(16);
+  const pfPtr = h.alloc(16), actPtr = h.alloc(16), savPtr = h.alloc(16), totPtr = h.alloc(32);
   try {
     new Uint32Array(exportsObj.memory.buffer, h.off(tbPtr), 2).set([4_000_000, 4_000_000]);
     new Float32Array(exportsObj.memory.buffer, h.off(dmPtr), 2).set([2.0, 30.0]);
@@ -447,14 +426,8 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     assert.equal(totals[1], 4_000_000n);
     assert.equal(totals[2], 4_000_000n);
   } finally {
-    h.free(tbPtr, 16);
-    h.free(dmPtr, 16);
-    h.free(vfPtr, 16);
-    h.free(ltPtr, 16);
-    h.free(pfPtr, 16);
-    h.free(actPtr, 16);
-    h.free(savPtr, 16);
-    h.free(totPtr, 32);
+    h.free(tbPtr, 16); h.free(dmPtr, 16); h.free(vfPtr, 16); h.free(ltPtr, 16);
+    h.free(pfPtr, 16); h.free(actPtr, 16); h.free(savPtr, 16); h.free(totPtr, 32);
   }
 
   // 6. 확장 커널 스모크: 정본 LT(윤곽 근접도/리드백) + SKP 토폴로지 + 배치 Two-Bone IK
@@ -616,13 +589,8 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
   }
 
   // 9. VRM 의상 버텍스 체형 컨폼 · 피부 관통 밀어내기 · 언더메시 트리밍 마스크 스모크
-  const gPosPtr = h.alloc(6 * 4);
-  const gOutPtr = h.alloc(6 * 4);
-  const gProfPtr = h.alloc(6 * 8);
-  const bP2Ptr = h.alloc(6 * 4);
-  const bN2Ptr = h.alloc(6 * 4);
-  const gSumPtr = h.alloc(3 * 8);
-  const gMaskPtr = h.alloc(16);
+  const gPosPtr = h.alloc(6 * 4), gOutPtr = h.alloc(6 * 4), gProfPtr = h.alloc(6 * 8);
+  const bP2Ptr = h.alloc(6 * 4), bN2Ptr = h.alloc(6 * 4), gSumPtr = h.alloc(3 * 8), gMaskPtr = h.alloc(16);
   try {
     new Float32Array(exportsObj.memory.buffer, h.off(gPosPtr), 6).set([-0.1, 1.3, -0.008, 0.1, 1.3, 0.015]);
     new Float64Array(exportsObj.memory.buffer, h.off(gProfPtr), 6).set([1.0, 1.2, 1.0, 1.0, 1.0, 1.7]);
@@ -633,8 +601,7 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
     assert.ok(Number(exportsObj.wasm_scene3d_conform_vrm_garment_to_body_f32(gPosPtr, 2, gProfPtr, gPosPtr)) < 0);
     assert.equal(Number(exportsObj.wasm_scene3d_resolve_vrm_garment_skin_pushout_f32(gPosPtr, 2, bP2Ptr, bN2Ptr, 2, 3.5, 2, 0.12, gOutPtr, gSumPtr)), 2);
     const gSum = new Float64Array(exportsObj.memory.buffer, h.off(gSumPtr), 3);
-    assert.equal(gSum[0], 1);
-    assert.equal(gSum[1], 0);
+    assert.equal(gSum[0], 1); assert.equal(gSum[1], 0);
     assert.ok(gSum[2] > 10 && new Float32Array(exportsObj.memory.buffer, h.off(gOutPtr), 6)[2] >= 0.0034);
     assert.ok(Number(exportsObj.wasm_scene3d_resolve_vrm_garment_skin_pushout_f32(gPosPtr, 2, bP2Ptr, bN2Ptr, 2, Number.NaN, 2, 0.12, gOutPtr, gSumPtr)) < 0);
     assert.equal(Number(exportsObj.wasm_scene3d_build_vrm_undermesh_trim_mask_u8(bP2Ptr, bN2Ptr, 2, gPosPtr, 2, 0.08, gMaskPtr)), 1);
@@ -642,6 +609,49 @@ function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
   } finally {
     h.free(gPosPtr, 6 * 4); h.free(gOutPtr, 6 * 4); h.free(gProfPtr, 6 * 8);
     h.free(bP2Ptr, 6 * 4); h.free(bN2Ptr, 6 * 4); h.free(gSumPtr, 3 * 8); h.free(gMaskPtr, 16);
+  }
+
+  // 10. XPBD 의상 거리 제약 · 스웹 캡슐 충돌 · 인체 캡슐 접촉 투영 스모크
+  const xPosPtr = h.alloc(6 * 4), xInvPtr = h.alloc(2 * 4), xRadPtr = h.alloc(2 * 4), xKinPtr = h.alloc(16);
+  const xPairPtr = h.alloc(2 * 4), xRestPtr = h.alloc(16), xLamPtr = h.alloc(16), xMaskPtr = h.alloc(16);
+  const xCapPtr = h.alloc(15 * 8), xSelIdxPtr = h.alloc(2 * 4), xSelF32Ptr = h.alloc(16 * 4);
+  const xFbPtr = h.alloc(3 * 8), xSumPtr = h.alloc(2 * 8), xPerCapPtr = h.alloc(16);
+  try {
+    new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6).set([0, 0, 0, 2, 0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xInvPtr), 2).set([0, 1]);
+    new Uint8Array(exportsObj.memory.buffer, h.off(xKinPtr), 2).set([0, 0]);
+    new Uint32Array(exportsObj.memory.buffer, h.off(xPairPtr), 2).set([0, 1]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xRestPtr), 1).set([1]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xLamPtr), 2).set([0, 0]);
+    assert.equal(Number(exportsObj.wasm_scene3d_xpbd_solve_distance_constraints_f32(xPosPtr, 2, xInvPtr, xKinPtr, xPairPtr, xRestPtr, h.nullPtr, 0, 1, xLamPtr, 4)), 1);
+    assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6)[3] - 1) < 1e-5);
+    assert.ok(Number(exportsObj.wasm_scene3d_xpbd_solve_distance_constraints_f32(xPosPtr, 2, xInvPtr, xKinPtr, xPairPtr, xRestPtr, h.nullPtr, Number.NaN, 1, xLamPtr, 1)) < 0);
+
+    new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6).set([0.05, 0, 0, 0.5, 0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xInvPtr), 2).set([1, 1]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xRadPtr), 2).set([0.05, 0.05]);
+    new Float64Array(exportsObj.memory.buffer, h.off(xCapPtr), 15).set([0, -0.5, 0, 0, 0.5, 0, 0.02, -0.5, 0, 0.02, 0.5, 0, 0.2, 0.5, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xLamPtr), 2).set([0, 0]);
+    new Uint8Array(exportsObj.memory.buffer, h.off(xMaskPtr), 2).set([0, 0]);
+    new Int32Array(exportsObj.memory.buffer, h.off(xSelIdxPtr), 2).set([-1, -1]);
+    assert.equal(Number(exportsObj.wasm_scene3d_xpbd_solve_sampled_capsules_f32(xPosPtr, 2, xInvPtr, xRadPtr, xKinPtr, xCapPtr, 1, xLamPtr, xMaskPtr, xSelIdxPtr, xSelF32Ptr)), 2);
+    assert.ok(new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6)[0] >= 0.249);
+    assert.deepEqual(Array.from(new Int32Array(exportsObj.memory.buffer, h.off(xSelIdxPtr), 2)), [0, -1]);
+
+    new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6).set([0, 0, 0, 0.02, 0, 0]);
+    new Uint8Array(exportsObj.memory.buffer, h.off(xKinPtr), 2).set([1, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(xRadPtr), 2).set([0.01, 0.01]);
+    new Float64Array(exportsObj.memory.buffer, h.off(xCapPtr), 7).set([0, -0.5, 0, 0, 0.5, 0, 0.1]);
+    new Float64Array(exportsObj.memory.buffer, h.off(xFbPtr), 3).set([1, 0, 0]);
+    assert.equal(Number(exportsObj.wasm_scene3d_xpbd_project_body_capsule_contacts_f32(xPosPtr, 2, xKinPtr, xRadPtr, xCapPtr, 1, xFbPtr, 8, xSumPtr, xPerCapPtr)), 2);
+    assert.ok(Math.abs(new Float32Array(exportsObj.memory.buffer, h.off(xPosPtr), 6)[3] - 0.11) < 1e-5);
+    assert.ok(new Float64Array(exportsObj.memory.buffer, h.off(xSumPtr), 2)[1] <= 1e-6);
+    assert.ok(Number(exportsObj.wasm_scene3d_xpbd_project_body_capsule_contacts_f32(xPosPtr, 2, xKinPtr, xRadPtr, xCapPtr, 1, xFbPtr, 8, h.nullPtr, xPerCapPtr)) < 0);
+  } finally {
+    h.free(xPosPtr, 6 * 4); h.free(xInvPtr, 2 * 4); h.free(xRadPtr, 2 * 4); h.free(xKinPtr, 16);
+    h.free(xPairPtr, 2 * 4); h.free(xRestPtr, 16); h.free(xLamPtr, 16); h.free(xMaskPtr, 16);
+    h.free(xCapPtr, 15 * 8); h.free(xSelIdxPtr, 2 * 4); h.free(xSelF32Ptr, 16 * 4);
+    h.free(xFbPtr, 3 * 8); h.free(xSumPtr, 2 * 8); h.free(xPerCapPtr, 16);
   }
 }
 

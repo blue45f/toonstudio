@@ -25,7 +25,7 @@ const TOPOLOGY_NODES: readonly {
     id: "local-gpu",
     y: 154,
     title: { ko: "내 PC AI · 보조 기기", en: "Local GPU & Companion" },
-    routeLabel: { ko: "로컬 AI · 보조 기기 · 스마트워치", en: "Ollama · /devices · /watch" },
+    routeLabel: { ko: "로컬 AI · 보조 기기", en: "Ollama · /devices" },
     protocol: { ko: "외부 전송 없음 · 기기 내 처리", en: "Zero egress · local inference" },
   },
   {

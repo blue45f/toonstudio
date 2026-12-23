@@ -8,6 +8,7 @@ import {
   type StudioClothXpbdKinematicPinV2,
 } from "../workspace/cloth-xpbd-kernel";
 import { sha256HexPortable } from "../studio-sha256";
+import { tryWasmProjectVrmGarmentBodyCapsuleContacts } from "../wasm64/scene3d-accelerator/scene3d-wasm64-xpbd-cloth-ops";
 
 import type {
   StudioVrmXpbdSkirtCapsuleProxy,
@@ -1443,44 +1444,31 @@ function bakeUnchecked(
   }
 
   const positions = new Float32Array(runtime.positions);
-  const projection = projectParticleContacts(
-    positions,
-    topology,
-    normalizedBody.capsules,
-    normalizedCurrentAnchor.frame.right,
+  const wasmProjection = tryWasmProjectVrmGarmentBodyCapsuleContacts(
+    positions, topology.pinnedParticleIndices, topology.compiledModel.particleRadii,
+    normalizedBody.capsules, normalizedCurrentAnchor.frame.right, CONTACT_PROJECTION_PASSES,
+  );
+  const projection = wasmProjection ?? projectParticleContacts(
+    positions, topology, normalizedBody.capsules, normalizedCurrentAnchor.frame.right,
   );
   if (!Number.isFinite(projection.maxDisplacementM) || !Number.isFinite(projection.maxPenetrationM)) {
     return unavailable("numerical-failure", "The baked garment produced non-finite contact results.");
   }
   if (projection.maxPenetrationM > MAX_FINAL_PENETRATION_M) {
-    return unavailable(
-      "collision-unresolved",
-      `The baked garment still intersects a body capsule by ${projection.maxPenetrationM}m.`,
-    );
+    return unavailable("collision-unresolved", `The baked garment still intersects a body capsule by ${projection.maxPenetrationM}m.`);
   }
-  const maxCapsuleDiameter = Math.max(
-    ...normalizedBody.capsules.map((capsule) => capsule.proxy.radius * 2),
-  );
+  const maxCapsuleDiameter = Math.max(...normalizedBody.capsules.map((capsule) => capsule.proxy.radius * 2));
   if (projection.maxDisplacementM > maxCapsuleDiameter) {
-    return unavailable(
-      "collision-unresolved",
-      "The contact repair would distort the garment by more than one body-capsule diameter.",
-    );
+    return unavailable("collision-unresolved", "The contact repair would distort the garment by more than one body-capsule diameter.");
   }
   const outputPositionsSha256 = hashTypedArray(positions);
-  const outputSha256 = hashText(
-    `${topology.topologySha256}|${outputPositionsSha256}|pose=${input.poseGeneration}`,
-  );
+  const outputSha256 = hashText(`${topology.topologySha256}|${outputPositionsSha256}|pose=${input.poseGeneration}`);
   const capsuleIds = Object.freeze(normalizedBody.capsules.map(({ id }) => id));
   const diagnostics: StudioVrmXpbdGarmentBakeDiagnostics = Object.freeze({
     contactProjectionPasses: CONTACT_PROJECTION_PASSES,
     contactProjectionMaxDisplacementM: f32(projection.maxDisplacementM),
     maxCapsulePenetration: f32(maxCapsulePenetration),
-    finalCapsulePenetrationById: finalPenetrationByCapsule(
-      topology,
-      positions,
-      normalizedBody.capsules,
-    ),
+    finalCapsulePenetrationById: wasmProjection?.finalCapsulePenetrationById ?? finalPenetrationByCapsule(topology, positions, normalizedBody.capsules),
     totalCapsuleContactCount,
     bakeWorkUnits,
     nonFiniteCount: 0,

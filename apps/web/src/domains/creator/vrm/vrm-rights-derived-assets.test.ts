@@ -1,9 +1,12 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { basename, dirname } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { characterPerformanceStem, PERFORMANCE_GALLERY_MODELS } from "../character-platform/sculpt-workspace/character-performance-sheets";
+import {
+  characterPerformanceStem, PERFORMANCE_GALLERY_MODELS, PERFORMANCE_SHEETS_REVISION,
+} from "../character-platform/sculpt-workspace/character-performance-sheets";
 
 import { BUNDLED_VRM_RIGHTS_BLOCKS, SAMPLE_VRM_ENTRIES, SAMPLE_VRMS } from "./vrm-library";
 
@@ -53,6 +56,11 @@ describe("권리 차단 모델의 파생 자산", () => {
     });
     expect(new Set(expected).size).toBe(expected.length);
     expect(trackedFiles(root).sort()).toEqual(expected.sort());
+  });
+
+  it("격자 그림이 바뀌면 주소에 붙는 판도 바뀐다 (브라우저가 전에 받아 둔 그림을 다시 쓰지 않는다)", () => {
+    const index = execFileSync("git", ["ls-files", "--stage", "--", THUMBNAIL_ROOT + "/performance"], { cwd: process.cwd(), encoding: "utf8" });
+    expect(PERFORMANCE_SHEETS_REVISION).toBe(createHash("sha256").update(index).digest("hex").slice(0, 12));
   });
 
   it("썸네일 폴더 직속 PNG 는 모두 카탈로그 모델의 것이다 (고아 썸네일 금지)", () => {

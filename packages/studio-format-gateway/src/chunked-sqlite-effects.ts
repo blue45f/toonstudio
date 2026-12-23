@@ -106,6 +106,7 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
   let tone: Omit<NonNullable<ClipLayerEffects["tone"]>, "calculation"> | null = null;
   let textureMap: ClipLayerEffects["textureMap"] = null;
   let waterEdge: ClipLayerEffects["waterEdge"] = null;
+  let line: ClipLayerEffects["line"] = null;
   /** 테두리 효과의 종류(`EffectWaterEdge`의 첫 칸). 절이 없으면 CSP처럼 0(테두리)이다. */
   let edgeType = 0;
 
@@ -145,7 +146,7 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
       else if (name === "EffectWaterEdge") {
         if (size >= 8) edgeType = view.getUint32(at + 4, false);
         waterEdge = readWaterEdge(view, at, size);
-      }
+      } else if (name === "EffectLine") line = readLine(view, at, size);
       at += size;
     }
     tone = {
@@ -170,7 +171,7 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
   const kinds: ClipLayerEffectKind[] = edge?.enabled === true ? [edgeType === 1 ? "water-edge" : "edge", ...enabled] : enabled;
   const calculation = tailWord(2) ?? 0;
   const screened = tone === null ? null : { ...tone, calculation: TONE_CALCULATIONS.has(calculation) ? calculation : LINE_AND_NOISE.has(tone.dotShape) ? 100 : 200 };
-  return { effects: { version, enabled: kinds, edge: edge === null ? null : { ...edge, ...painting }, tone: screened, textureMap, waterEdge }, issue: null };
+  return { effects: { version, enabled: kinds, edge: edge === null ? null : { ...edge, ...painting }, tone: screened, textureMap, waterEdge, line }, issue: null };
 }
 
 /** CSP가 아는 톤 계산 번호(R1). */
@@ -222,6 +223,40 @@ function readWaterEdge(view: DataView, at: number, size: number): ClipLayerEffec
     style: extra ? view.getInt32(at + 40, false) : null,
     strength: extra ? f64(44) : null,
     vividness: extra ? f64(52) : null,
+  };
+}
+
+/** `EffectLine`의 값이 끝나고 방향 표가 시작하는 자리(길이 칸부터). */
+const LINE_TABLE_AT = 52;
+
+/**
+ * `EffectLine`(R1): 길이 칸 뒤에 `u32` 켜짐, 검정 채우기, 검정 문턱(32비트로 펼친 값), 포스터화, 다듬기와 `i32` 굵기 조정, 알고리즘, 문턱, `f64` 캐니의 높은
+ * 문턱과 낮은 문턱이 있다. 그 뒤로 수를 앞에 단 쌍의 표가 둘 온다: (`i32` 방향, `u32` 켜짐)과 (`i32` 문턱, `i32` 농도). 표에 없는 방향은 켜진 것이다.
+ */
+function readLine(view: DataView, at: number, size: number): ClipLayerEffects["line"] {
+  /** `offset`에서 시작하는 표의 쌍들. 절 밖으로 나가면 null이다. */
+  const pairsAt = (offset: number): readonly (readonly [number, number])[] | null => {
+    if (offset + 4 > size) return null;
+    const count = view.getInt32(at + offset, false);
+    if (count < 0 || offset + 4 + count * 8 > size) return null;
+    return Array.from({ length: count }, (_value, index) => [view.getInt32(at + offset + 4 + index * 8, false), view.getInt32(at + offset + 8 + index * 8, false)] as const);
+  };
+  const directions = pairsAt(LINE_TABLE_AT);
+  const levels = directions === null ? null : pairsAt(LINE_TABLE_AT + 4 + directions.length * 8);
+  if (directions === null || levels === null) return null;
+  const isOn = (offset: number): boolean => view.getUint32(at + offset, false) !== 0;
+  const table = new Map(directions);
+  const isSearched = (direction: number): boolean => table.get(direction) !== 0;
+  return {
+    enabled: isOn(4),
+    black: { enabled: isOn(8), threshold: view.getUint8(at + 12) },
+    posterize: { enabled: isOn(16), levels: levels.map(([threshold, density]) => ({ threshold, density })) },
+    smooths: isOn(20),
+    widthTune: view.getInt32(at + 24, false),
+    algorithm: view.getInt32(at + 28, false),
+    threshold: view.getInt32(at + 32, false),
+    canny: { high: view.getFloat64(at + 36, false), low: view.getFloat64(at + 44, false) },
+    directions: [isSearched(0), isSearched(1), isSearched(2), isSearched(3)],
   };
 }
 

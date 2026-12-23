@@ -127,7 +127,7 @@ export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle =
             </fieldset>
           </div>
           <fieldset className="studio-environment-panel__backdrops">
-            <legend>{bt("원경 배경 (호환 모드)", "Horizon backdrop (legacy mode)")}</legend>
+            <legend>{bt("창밖 원경 풍경", "Window horizon view")}</legend>
             <div>
               {STUDIO_VIRTUAL_BACKDROPS.map((backdrop) => {
                 const [ko, en, detailKo, detailEn] = BACKDROP_COPY[backdrop];

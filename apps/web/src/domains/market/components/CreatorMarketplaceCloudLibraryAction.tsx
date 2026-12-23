@@ -1,7 +1,9 @@
 import { marketStatusText } from "../market-status-i18n";
 import { Archive, ArchiveRestore, Cloud, LoaderCircle, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { useMarketCart } from "../hooks/use-market-cart";
+import { MARKET_LIBRARY_EVENT } from "../hooks/use-market-library";
 import { MarketAccountEntryActions } from "./MarketAccountEntryActions";
 
 import type {
@@ -73,9 +75,11 @@ export function CreatorMarketplaceCloudLibraryAction({
   readonly onChanged?: () => void;
 }) {
   const t = useT();
+  const { removeFromCart } = useMarketCart();
   const { data: session, ready, status: sessionStatus } = useSession();
   const authenticated = ready && sessionStatus === "authenticated";
   const userId = authenticated ? session.user.id : null;
+  const instanceId = useId();
   const logicalPackId = creatorMarketplaceStudioPackId(record);
   const [loadState, setLoadState] = useState<LibraryLoadState>("idle");
   const [item, setItem] = useState<CreatorMarketplaceCloudLibraryItem | null>(null);
@@ -192,6 +196,19 @@ export function CreatorMarketplaceCloudLibraryAction({
     userId,
   ]);
 
+  useEffect(() => {
+    if (!authenticated || !userId || typeof window === "undefined") return undefined;
+    const onLibraryChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ userId?: unknown; source?: unknown }>).detail;
+      if (detail?.userId !== userId || detail?.source === instanceId) return;
+      setReloadToken((value) => value + 1);
+    };
+    window.addEventListener(MARKET_LIBRARY_EVENT, onLibraryChanged);
+    return () => {
+      window.removeEventListener(MARKET_LIBRARY_EVENT, onLibraryChanged);
+    };
+  }, [authenticated, instanceId, userId]);
+
   const effective = item
     ? { libraryItemId: item.id, membership: item.membership }
     : receipt;
@@ -263,6 +280,10 @@ export function CreatorMarketplaceCloudLibraryAction({
           libraryItemId: next.libraryItemId,
           membership: next.membership,
         });
+        removeFromCart(record.id);
+        if (acquisitionTarget.currentHead.id !== record.id) {
+          removeFromCart(acquisitionTarget.currentHead.id);
+        }
         const historical = acquisitionTarget.currentHead.id !== record.id;
         setMessage(next.changed
           ? historical
@@ -295,6 +316,11 @@ export function CreatorMarketplaceCloudLibraryAction({
             : "이미 계정 라이브러리의 활성 목록에 있어요.");
       }
       setLoadState("ready");
+      if (typeof window !== "undefined" && userId) {
+        window.dispatchEvent(new CustomEvent(MARKET_LIBRARY_EVENT, {
+          detail: { userId, source: instanceId },
+        }));
+      }
       onChanged?.();
     } catch (caught: unknown) {
       if (controller.signal.aborted || generationRef.current !== generation) return;
@@ -325,7 +351,7 @@ export function CreatorMarketplaceCloudLibraryAction({
   if (!ready) {
     return (
       <div role="status" className="rounded-lg border border-line bg-panel px-3 py-2.5 text-xs text-fg-2">
-        <LoaderCircle className="mr-1.5 inline h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+        <LoaderCircle className="mr-1.5 inline h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
         {marketStatusText("market.status.cloudLibrary.sessionChecking", "계정 라이브러리 세션 확인 중")}
       </div>
     );
@@ -404,7 +430,7 @@ export function CreatorMarketplaceCloudLibraryAction({
             ref={retryButtonRef}
             type="button"
             onClick={refresh}
-            className="ml-1 inline-flex min-h-8 pointer-coarse:min-h-11 items-center gap-1 rounded px-1.5 font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
+            className="ml-1 inline-flex min-h-11 items-center gap-1 rounded px-2 font-semibold underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
           >
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
             다시 확인
@@ -429,11 +455,11 @@ export function CreatorMarketplaceCloudLibraryAction({
         className={buttonClass({
           variant: effective?.membership === "active" ? "ghost" : "outline",
           size: "sm",
-          className: "mt-2 w-full",
+          className: "mt-2 min-h-11 w-full",
         })}
       >
         {pending || loadState === "loading" ? (
-          <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          <LoaderCircle className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
         ) : (
           <ActionIcon className="h-3.5 w-3.5" aria-hidden="true" />
         )}

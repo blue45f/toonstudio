@@ -288,7 +288,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
       "apps/web/src/domains/showcase/web-platform-enhancer.ts",
     ],
     cells: {
-      toonstudio: cell("current", "설치 0초 · 크로스 OS 웹", "0-sec cross-OS web", "브라우저 즉시 진입 · 게스트 비차단 · 워치/TV 컴패니언 확장 중", "Instant browser entry, guest-first flow; watch/TV companion expanding"),
+      toonstudio: cell("current", "설치 0초 · 크로스 OS 웹", "0-sec cross-OS web", "브라우저 즉시 진입 · 게스트 비차단", "Instant browser entry, guest-first flow"),
       csp: cell("native-strength", "4대 OS 네이티브", "4-OS native apps", "설치 필요 · 기기 수별 플랜 구분(단일/듀얼/프리미엄)", "Installer required; multi-device plans vary by seat tier"),
       procreate: cell("limited", "iPadOS 전용", "iPadOS only", "iPad에서는 쾌적하나 PC·안드로이드 연동 불가", "Superb on iPad, unavailable on desktop or Android"),
       photoshop: cell("partial", "설치형 + 제한 웹", "Desktop + Web subset", "데스크톱 설치형 주력 · 웹 버전은 고급 기능 일부 축소", "Desktop install primary; web app covers a subset of features"),
@@ -688,10 +688,10 @@ export const BENCHMARK_DEVICE_CARDS: readonly BenchmarkDeviceCard[] = [
   {
     id: "watch",
     spritePath: "/assets/studio/vibrant-sprites/device-watch.webp",
-    name: bi("스마트워치 컴패니언", "Smartwatch Companion"),
+    name: bi("손목 타이머와 메모", "Wrist Timer & Notes"),
     maturity: "partial",
-    webApi: "BroadcastChannel · Compact Viewport",
-    role: bi("소형 원형/사각 화면용 1탭 Undo·4색 팔레트·빠른 메모 보조 컨트롤러", "Compact 1-tap undo, 4-color swatch & quick voice cue companion"),
+    webApi: "Compact Viewport · Web Storage",
+    role: bi("작은 화면용 25분 타이머·컷 세기·장면 메모. 편집기 조작은 아직 못 함", "25-minute timer, cut counter & scene notes for tiny screens; cannot control the editor yet"),
   },
   {
     id: "smart-tv",

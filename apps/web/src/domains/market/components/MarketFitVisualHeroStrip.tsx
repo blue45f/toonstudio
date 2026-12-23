@@ -100,7 +100,7 @@ export function MarketFitVisualHeroStrip({
         },
         {
           label: pick("권리 표기", "Rights"),
-          value: "Rights BOM",
+          value: pick("사용권 점검", "License check"),
         },
       ];
 

@@ -1,5 +1,5 @@
 import { ArrowRight, Brush, Layers3, Palette, type LucideIcon } from "lucide-react";
-import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -11,6 +11,11 @@ interface SwatchSpecimen {
   readonly labelKo: string;
   readonly labelEn: string;
   readonly previewStyle?: string;
+  readonly imageFilter?: string;
+  readonly tintGradient?: string;
+  readonly objectPosition?: string;
+  readonly captionKo: string;
+  readonly captionEn: string;
 }
 
 interface MaterialLens {
@@ -62,9 +67,9 @@ const MATERIALS: readonly MaterialLens[] = [
     actionKo: "브러시 탐색",
     actionEn: "Browse brushes",
     swatches: [
-      { id: "gpen", labelKo: "본선 G펜 1.4mm", labelEn: "Main G-Pen 1.4mm" },
-      { id: "razor", labelKo: "세필 칼선 0.6mm", labelEn: "Fine Razor 0.6mm" },
-      { id: "dry-ink", labelKo: "갈필 먹선 3.2mm", labelEn: "Dry Sumi 3.2mm" },
+      { id: "gpen", labelKo: "본선 G펜 1.4mm", labelEn: "Main G-Pen 1.4mm", captionKo: "본선 G펜 1.4mm · 또렷한 필압", captionEn: "Main G-Pen 1.4mm · crisp pressure", imageFilter: "contrast(1.04) saturate(1.02)" },
+      { id: "razor", labelKo: "세필 칼선 0.6mm", labelEn: "Fine Razor 0.6mm", captionKo: "세필 칼선 0.6mm · 섬세한 윤곽", captionEn: "Fine Razor 0.6mm · razor edge", imageFilter: "contrast(1.1) brightness(1.03)" },
+      { id: "dry-ink", labelKo: "갈필 먹선 3.2mm", labelEn: "Dry Sumi 3.2mm", captionKo: "갈필 먹선 3.2mm · 거친 수묵 질감", captionEn: "Dry Sumi 3.2mm · dry brush grain", imageFilter: "contrast(1.16) sepia(0.14)" },
     ],
   },
   {
@@ -90,9 +95,9 @@ const MATERIALS: readonly MaterialLens[] = [
     actionKo: "팔레트 탐색",
     actionEn: "Browse palettes",
     swatches: [
-      { id: "sunset", labelKo: "옥상 노을 온도", labelEn: "Rooftop dusk", previewStyle: "oklch(0.66 0.14 32)" },
-      { id: "midnight", labelKo: "심야 골목 네온", labelEn: "Midnight alley", previewStyle: "oklch(0.46 0.09 248)" },
-      { id: "morning", labelKo: "교실 아침 채광", labelEn: "Morning classroom", previewStyle: "oklch(0.84 0.09 78)" },
+      { id: "sunset", labelKo: "옥상 노을 온도", labelEn: "Rooftop dusk", previewStyle: "oklch(0.66 0.14 32)", captionKo: "옥상 노을 · 따뜻한 주광", captionEn: "Rooftop dusk · warm key", imageFilter: "sepia(0.22) saturate(1.16) brightness(0.97)", tintGradient: "linear-gradient(155deg, rgba(217, 119, 87, 0.34) 0%, rgba(244, 194, 134, 0.14) 100%)" },
+      { id: "midnight", labelKo: "심야 골목 네온", labelEn: "Midnight alley", previewStyle: "oklch(0.46 0.09 220)", captionKo: "심야 골목 · 차분한 한색", captionEn: "Midnight alley · cool slate", imageFilter: "brightness(0.76) contrast(1.14) saturate(0.92)", tintGradient: "linear-gradient(160deg, rgba(31, 58, 72, 0.42) 0%, rgba(74, 124, 138, 0.24) 100%)" },
+      { id: "morning", labelKo: "교실 아침 채광", labelEn: "Morning classroom", previewStyle: "oklch(0.84 0.09 78)", captionKo: "교실 아침 · 맑은 확산광", captionEn: "Morning classroom · airy light", imageFilter: "brightness(1.08) contrast(0.98) saturate(1.06)", tintGradient: "linear-gradient(160deg, rgba(245, 224, 178, 0.3) 0%, rgba(250, 248, 243, 0.18) 100%)" },
     ],
   },
   {
@@ -118,9 +123,9 @@ const MATERIALS: readonly MaterialLens[] = [
     actionKo: "장면 소재 탐색",
     actionEn: "Browse scene assets",
     swatches: [
-      { id: "room", labelKo: "실내 배경 세트", labelEn: "Interior stage" },
-      { id: "balloon", labelKo: "감정선 말풍선", labelEn: "Dialogue balloons" },
-      { id: "tone", labelKo: "마감 스크린톤", labelEn: "Finish screentone" },
+      { id: "room", labelKo: "실내 배경 세트", labelEn: "Interior stage", captionKo: "실내 배경 · 공간 원근 가이드", captionEn: "Interior stage · perspective frame", objectPosition: "50% 50%" },
+      { id: "balloon", labelKo: "감정선 말풍선", labelEn: "Dialogue balloons", captionKo: "말풍선 · 대사 집중 레이어", captionEn: "Dialogue balloons · vector layer", objectPosition: "54% 40%" },
+      { id: "tone", labelKo: "마감 스크린톤", labelEn: "Finish screentone", captionKo: "스크린톤 · 하프톤 마감 망점", captionEn: "Finish screentone · halftone mesh", objectPosition: "46% 58%" },
     ],
   },
 ] as const;
@@ -135,6 +140,7 @@ function prefersReducedMotion(): boolean {
 
 export function MarketMaterialPreview() {
   const t = useBilingual("MarketMaterialPreview");
+  const tonePatternId = `market-material-tone-${useId().replace(/[^a-zA-Z0-9_-]/gu, "")}`;
   const [selected, setSelected] = useState(0);
   const [previous, setPrevious] = useState<number | null>(null);
   const [wipeTick, setWipeTick] = useState(0);
@@ -142,6 +148,7 @@ export function MarketMaterialPreview() {
   const deskRef = useRef<HTMLElement | null>(null);
 
   const material = MATERIALS[selected] ?? MATERIALS[0];
+  const activeSwatch = material.swatches[activeSwatchIndex] ?? material.swatches[0];
   const prevMaterial = previous !== null ? MATERIALS[previous] ?? null : null;
 
   const selectLens = (index: number) => {
@@ -238,33 +245,92 @@ export function MarketMaterialPreview() {
           alt=""
           width={640}
           height={400}
+          data-active-swatch={activeSwatch.id}
           className={
             wipeTick > 0
               ? "market-material-layer market-material-layer--wipe"
               : "market-material-layer"
           }
-          style={{ objectPosition: material.imagePosition }}
+          style={{
+            objectPosition: activeSwatch.objectPosition ?? material.imagePosition,
+            filter: activeSwatch.imageFilter,
+          }}
         />
+
+        {activeSwatch.tintGradient ? (
+          <span
+            aria-hidden="true"
+            data-material-swatch-tint={activeSwatch.id}
+            className="pointer-events-none absolute inset-0 z-[1] mix-blend-soft-light transition-opacity duration-200 motion-reduce:transition-none"
+            style={{ background: activeSwatch.tintGradient }}
+          />
+        ) : null}
 
         {material.id === "brush" ? (
           <svg
             aria-hidden="true"
             viewBox="0 0 240 68"
+            data-material-swatch-specimen={activeSwatch.id}
             className="market-material-specimen"
           >
             <path
-              d="M16 48 C 62 14, 114 58, 168 26 S 212 34, 226 20"
+              d={activeSwatch.id === "razor"
+                ? "M14 42 C 74 22, 134 52, 226 16"
+                : activeSwatch.id === "dry-ink"
+                  ? "M14 50 C 58 10, 118 60, 166 24 S 206 38, 228 18"
+                  : "M16 48 C 62 14, 114 58, 168 26 S 212 34, 226 20"}
               fill="none"
               stroke="currentColor"
-              strokeWidth={activeSwatchIndex === 0 ? "3.5" : activeSwatchIndex === 1 ? "1.8" : "5.2"}
+              strokeWidth={activeSwatch.id === "razor" ? "1.8" : activeSwatch.id === "dry-ink" ? "5.2" : "3.5"}
+              strokeDasharray={activeSwatch.id === "dry-ink" ? "12 3 6 2" : undefined}
+              strokeOpacity={activeSwatch.id === "dry-ink" ? 0.85 : 1}
               strokeLinecap="round"
             />
           </svg>
         ) : null}
 
+        {material.id === "asset" && activeSwatch.id === "room" ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 320 200"
+            data-material-swatch-specimen="room"
+            className="pointer-events-none absolute inset-0 z-[1] size-full opacity-55"
+          >
+            <path d="M0 155 L160 100 L320 155 M160 0 L160 100 M0 40 L160 100 L320 40" fill="none" stroke="var(--color-on-scrim)" strokeWidth="1.2" strokeDasharray="5 4" />
+          </svg>
+        ) : null}
+
+        {material.id === "asset" && activeSwatch.id === "balloon" ? (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 240 120"
+            data-material-swatch-specimen="balloon"
+            className="pointer-events-none absolute right-3 top-3 z-[2] h-16 w-32 opacity-95"
+          >
+            <path d="M24 18 H206 Q220 18 220 32 V72 Q220 86 206 86 H96 L72 108 L76 86 H24 Q10 86 10 72 V32 Q10 18 24 18 Z" fill="var(--color-card)" stroke="var(--color-fg)" strokeWidth="2.5" />
+            <line x1="42" y1="44" x2="188" y2="44" stroke="var(--color-fg)" strokeWidth="3" strokeLinecap="round" opacity="0.65" />
+            <line x1="62" y1="62" x2="168" y2="62" stroke="var(--color-fg)" strokeWidth="3" strokeLinecap="round" opacity="0.45" />
+          </svg>
+        ) : null}
+
+        {material.id === "asset" && activeSwatch.id === "tone" ? (
+          <svg
+            aria-hidden="true"
+            data-material-swatch-specimen="tone"
+            className="pointer-events-none absolute inset-0 z-[1] size-full opacity-35"
+          >
+            <defs>
+              <pattern id={tonePatternId} width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <circle cx="5" cy="5" r="2" fill="var(--color-fg)" />
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill={`url(#${tonePatternId})`} />
+          </svg>
+        ) : null}
+
         <span className="market-material-caption">
           <span className="market-material-dot" aria-hidden="true" />
-          {t(material.captionKo, material.captionEn)}
+          {t(activeSwatch.captionKo, activeSwatch.captionEn)}
         </span>
       </div>
 

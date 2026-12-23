@@ -3,7 +3,7 @@ import {
   type FormatZipReaderSource,
 } from "./bounded-zip";
 import {
-  extractParagraphsFromOoxmlDocumentXml,
+  extractLinesFromOoxmlDocumentXml,
   SCENARIO_DOCUMENT_LIMITS,
 } from "./ooxml-scenario-reader";
 import { inflateZlib } from "./zlib-inflate";
@@ -124,10 +124,11 @@ export async function extractScenarioDocumentFromInput(
       ? "utf-16be"
       : "utf-8";
   const xml = new TextDecoder(encoding, { fatal: true }).decode(xmlBytes);
-  const paragraphs = extractParagraphsFromOoxmlDocumentXml(xml);
+  // 텍스트 파일과 같이, 이어 붙인 글에는 장면을 나누는 빈 줄을 남긴다.
+  const lines = extractLinesFromOoxmlDocumentXml(xml);
   return {
     sourceFormat: "docx",
-    paragraphs,
-    normalizedText: paragraphs.join("\n"),
+    paragraphs: lines.filter(Boolean),
+    normalizedText: lines.join("\n").trim(),
   };
 }

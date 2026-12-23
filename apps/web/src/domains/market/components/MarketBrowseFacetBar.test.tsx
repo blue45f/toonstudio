@@ -61,4 +61,26 @@ describe("MarketBrowseFacetBar", () => {
       commercial: null,
     });
   });
+
+  it("maps kind, license, and engine to Korean labels when saving a filter preset", () => {
+    localStorage.clear();
+    render(
+      <MemoryRouter>
+        <MarketBrowseFacetBar
+          query={{ kind: "brush", license: "toonstudio-standard", engine: "canvas2d" }}
+          hasActiveFilters
+          displaySort="server"
+          onChangeDisplaySort={vi.fn()}
+          onPatchParams={vi.fn()}
+          onApplyPresetSearch={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "필터 프리셋 저장" }));
+    expect(
+      screen.getByRole("button", { name: "브러시 · 2D 캔버스 · ToonStudio 표준 사용권" }),
+    ).toBeTruthy();
+    localStorage.clear();
+  });
 });

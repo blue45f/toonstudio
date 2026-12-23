@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-viewport-stack";
 import {
   readStudioCuttoonEditorHostSource,
   readStudioCuttoonEditorSource,
@@ -57,14 +56,13 @@ describe("studio liquify performance boundaries", () => {
     const page = readStudioCuttoonEditorSource();
     const preview = source("./liquify-live-preview.ts");
     const browser = source("./liquify-browser.ts");
-    const viewport = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
+    const live = source("../cuttoon-edit/studio-host-liquify-live.ts");
 
     expect(preview).toContain("planStudioLiquifyLivePreview");
     expect(preview).toContain("roi-full-res");
     expect(browser).toContain("bakeLiquifyStrokeRoiPreview");
-    expect(page).toContain("scheduleLiquifyLivePreview");
-    expect(page).toContain("bakeLiquifyStrokeRoiPreview");
-    expect(page).toContain("pumpLiquifyLivePreview");
-    expect(viewport).toContain("liquifyPreviewImageRef");
+    expect(live).toContain("bakeLiquifyStrokeRoiPreview");
+    expect(page).toContain("showLiquifyStroke(liquifyDragRef.current)");
+    expect(page).toContain("createStudioLiquifyLive({");
   });
 });
