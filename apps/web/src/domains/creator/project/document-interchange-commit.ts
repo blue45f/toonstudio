@@ -1,5 +1,6 @@
 import { throwIfStudioPsdImportAborted } from "../export/psd-import-progress";
 import type { StudioPsdSource } from "../export/studio-psd-source";
+import { studioNewPageWidth } from "../canvas/studio-page-canvas-size";
 import { studioGroupsFromPsdElements } from "../export/studio-psd-folder-structure";
 import {
   mergePsdElementsWithAdjustments,
@@ -14,6 +15,7 @@ import type {
   StudioCbzLimits,
 } from "../workspace/cbz-interchange";
 import type { StudioClipImportResult } from "../workspace/clip-interchange";
+import type { StudioClipWorkImportResult } from "../workspace/clip-work-import";
 import type { El } from "../studio-element-model";
 import type { StudioInterchangeLossPreviewInput } from "../workspace/interchange-loss-preview";
 import type {
@@ -49,6 +51,12 @@ export type PendingStudioInterchangeImport =
       readonly kind: "clip";
       readonly fileName: string;
       readonly result: StudioClipImportResult;
+      readonly preview: StudioInterchangeLossPreviewInput;
+    }
+  | {
+      readonly kind: "clip-work";
+      readonly fileName: string;
+      readonly result: StudioClipWorkImportResult;
       readonly preview: StudioInterchangeLossPreviewInput;
     };
 
@@ -144,6 +152,32 @@ export async function inspectStudioDocumentInterchangeArchive(
   };
 }
 
+export interface StudioClipWorkInspectionOptions extends Pick<
+  StudioDocumentInterchangeInspectionOptions,
+  "signal" | "canvasWidth" | "createId" | "maxEmbeddedBytes"
+> {
+  /** 더 넣을 수 있는 페이지 수. */
+  readonly maxPages: number;
+  readonly onProgress: (progress: { readonly page: number; readonly total: number }) => void;
+}
+
+/** 여러 쪽짜리 작품(`.cmc`와 `.clip`들)을 바꾼다. 언제나 새 페이지로 넣는다. */
+export async function inspectStudioClipWork(
+  files: readonly File[],
+  options: StudioClipWorkInspectionOptions,
+): Promise<StudioDocumentInterchangeInspection> {
+  const { importStudioClipWork } = await import("../workspace/clip-work-import");
+  const result = await importStudioClipWork(files, options);
+  return {
+    pending: { kind: "clip-work", fileName: result.fileName, result, preview: result.lossPreview },
+    choice: "new-page",
+    status: {
+      tone: result.lossPreview.constraints?.some(({ severity }) => severity === "warning") ? "warn" : "good",
+      text: `CLIP 원고 ${result.pages.length.toLocaleString("ko-KR")}페이지를 검증했어요. 적용 전 손실을 확인해 주세요.`,
+    },
+  };
+}
+
 interface ArchiveApplyRuntime {
   prepareStudioOpenRasterImportPage(
     source: StudioOpenRasterImportResult,
@@ -197,6 +231,21 @@ function importedPage(
     name: draft.name,
     elements: [...draft.elements] as El[],
     ...(draft.groups ? { groups: [...draft.groups] } : {}),
+  };
+}
+
+/** 바꾼 `.clip` 하나로 새 페이지를 만든다. 용지의 색이 페이지의 배경이 된다. */
+function clipPage(
+  name: string,
+  { canvasHeight, paper, elements, groups }: Pick<StudioClipImportResult, "canvasHeight" | "paper" | "elements" | "groups">,
+  options: StudioDocumentInterchangeCommitOptions,
+): PageState {
+  return {
+    ...options.createBlankPage(options.createId, canvasHeight),
+    name,
+    ...(paper === null ? {} : { bg: paper.color }),
+    elements: [...(paper?.element ? [paper.element] : []), ...elements],
+    groups: [...groups],
   };
 }
 
@@ -350,13 +399,7 @@ export async function prepareStudioDocumentInterchangeCommit(
           }
         : page);
     } else {
-      const page: PageState = {
-        ...options.createBlankPage(options.createId, importedHeight),
-        name: pending.fileName.replace(/\.clip$/iu, "") || "CLIP 가져오기",
-        ...(paper === null ? {} : { bg: paper.color }),
-        elements: imported,
-        groups: [...pending.result.groups],
-      };
+      const page = clipPage(pending.fileName.replace(/\.clip$/iu, "") || "CLIP 가져오기", pending.result, options);
       pages = [...options.pages];
       pages.splice(index + 1, 0, page);
       selectedPageId = page.id;
@@ -368,6 +411,25 @@ export async function prepareStudioDocumentInterchangeCommit(
       status: {
         tone: skipped > 0 ? "warn" : "good",
         text: `CLIP 레이어 ${pending.result.summary.layers}개를 적용했어요.${skipped > 0 ? ` 재현하지 못한 항목 ${skipped}건을 확인해 주세요.` : ""}`,
+      },
+    };
+  }
+
+  if (pending.kind === "clip-work") {
+    const { pages: imported, nextFileName } = pending.result;
+    const addedPages = imported.map(({ name, pageWidth, result }): PageState => ({
+      ...clipPage(name, result, options),
+      ...(pageWidth === null ? {} : studioNewPageWidth(pageWidth)),
+    }));
+    const pages = [...options.pages];
+    pages.splice(index + 1, 0, ...addedPages);
+    return {
+      pages,
+      // 남은 페이지가 있으면 마지막에 넣은 페이지를 연다. 이어서 가져오면 그 뒤에 놓인다.
+      selectedPageId: (nextFileName === null ? addedPages[0] : addedPages.at(-1))?.id,
+      status: {
+        tone: nextFileName === null ? "good" : "warn",
+        text: `CLIP 원고 ${addedPages.length.toLocaleString("ko-KR")}페이지를 현재 페이지 뒤에 추가했어요.${nextFileName === null ? "" : ` 이어서 ${nextFileName}부터 다시 골라 주세요.`}`,
       },
     };
   }

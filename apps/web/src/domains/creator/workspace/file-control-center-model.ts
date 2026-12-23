@@ -200,7 +200,7 @@ function importActionForExtension(extension: string): StudioFileControlActionId 
   if (extension === ".toonproject.zip") return "archive-recovery";
   if (extension === ".json") return "project-json-import";
   if (extension === ".psd") return "psd-import";
-  if (extension === ".ora" || extension === ".cbz" || extension === ".will" || extension === ".clip") {
+  if (extension === ".ora" || extension === ".cbz" || extension === ".will" || extension === ".clip" || extension === ".cmc") {
     return "interchange-import";
   }
   return null;

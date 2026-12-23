@@ -215,7 +215,8 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
       <input
         ref={interchangeImportInputRef}
         type="file"
-        accept=".ora,.cbz,.will,.clip,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip,application/octet-stream"
+        multiple
+        accept=".ora,.cbz,.will,.clip,.cmc,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip,application/octet-stream"
         className="hidden"
         disabled={interchangeImportBusy || psdImportBusy || collaborationDocumentLocked}
         onChange={(event) => void handleImportInterchangeArchive(event)}

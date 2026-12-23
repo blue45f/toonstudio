@@ -82,8 +82,10 @@ describe("Studio document interchange UI boundary", () => {
     expect(menuItem).toContain("ui.requestInterchangeImport()");
     expect(studioPage).toContain("interchangeImportInputRef.current.click()");
     expect(input).toContain(
-      'accept=".ora,.cbz,.will,.clip,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip,application/octet-stream"',
+      'accept=".ora,.cbz,.will,.clip,.cmc,image/openraster,application/vnd.comicbook+zip,application/vnd.toonstudio.will-v1-bounded+zip,application/octet-stream"',
     );
+    // 여러 쪽짜리 CLIP 작품은 작품 파일과 페이지 파일을 함께 고른다.
+    expect(input).toMatch(/ref=\{interchangeImportInputRef\}\s+type="file"\s+multiple\s/u);
     expect(input).toContain("handleImportInterchangeArchive(event)");
     expect(input).toContain('aria-label="OpenRaster, CBZ, WILL v1 또는 CLIP 가져오기"');
   });

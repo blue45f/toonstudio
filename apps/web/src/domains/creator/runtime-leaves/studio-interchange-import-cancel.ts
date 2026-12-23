@@ -135,11 +135,12 @@ export function dismissStudioInterchangeImport(
 function captureFileChangeEvent(
   event: ChangeEvent<HTMLInputElement>,
 ): ChangeEvent<HTMLInputElement> | null {
-  const file = event.target.files?.[0];
+  // 값을 비우면 목록도 비므로 먼저 옮겨 담는다.
+  const files = Array.from(event.target.files ?? []);
   event.target.value = "";
-  if (!file) return null;
+  if (files.length === 0) return null;
   return {
-    target: { files: [file], value: "" },
+    target: { files, value: "" },
   } as unknown as ChangeEvent<HTMLInputElement>;
 }
 
