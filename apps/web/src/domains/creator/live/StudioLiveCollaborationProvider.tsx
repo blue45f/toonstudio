@@ -64,6 +64,7 @@ export interface StudioCrdtSceneGraphRuntime {
   admitNativePageMutation: typeof import("./studio-crdt-frontier-reconciliation-binding").admitNativePageMutation;
   bindFrontierReconciliation: typeof import("./studio-crdt-frontier-reconciliation-binding").bindStudioCrdtFrontierReconciliation;
   publish: typeof import("./studio-crdt-scene-publisher").publishStudioCrdtSceneGraphDiff;
+  assertRestorableRemovals?: typeof import("./studio-crdt-scene-publisher").assertStudioCrdtRestorableRemovals;
   reconcileHistory: typeof import( "./studio-crdt-history").reconcileStudioCrdtSceneGraphHistory;
   reconcilePages: typeof import("./studio-crdt-page-bridge").reconcileStudioCrdtSceneGraphPages;
   nextRasterLogicalClock: typeof import( "./studio-crdt-raster-ui-bridge").nextStudioRasterLogicalClock;
@@ -789,6 +790,7 @@ export function StudioLiveCollaborationProvider({
               admitNativePageMutation: frontierBindingModule.admitNativePageMutation,
               bindFrontierReconciliation: frontierBindingModule.bindStudioCrdtFrontierReconciliation,
               publish: scenePublisherModule.publishStudioCrdtSceneGraphDiff,
+              assertRestorableRemovals: scenePublisherModule.assertStudioCrdtRestorableRemovals,
               reconcileHistory: sceneHistoryModule.reconcileStudioCrdtSceneGraphHistory,
               reconcilePages: scenePageBridgeModule.reconcileStudioCrdtSceneGraphPages,
               nextRasterLogicalClock: rasterUiBridgeModule.nextStudioRasterLogicalClock,

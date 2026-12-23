@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { StudioCrdtDocument } from "./studio-crdt-document";
 import { reconcileStudioCrdtSceneGraphPages } from "./studio-crdt-page-bridge";
-import { publishStudioCrdtSceneGraphDiff } from "./studio-crdt-scene-publisher";
+import { assertStudioCrdtRestorableRemovals, publishStudioCrdtSceneGraphDiff } from "./studio-crdt-scene-publisher";
 
 import type { PageState } from "../project/page-state";
 import type { AdjustmentEl, BubbleEl, DrawEl, El, ImageEl, TextEl } from "../studio-element-model";
@@ -33,6 +33,7 @@ function openTogether(saved: PageState[]) {
     document,
     pages: () => pages,
     edit(next: PageState[]) {
+      assertStudioCrdtRestorableRemovals(pages, next);
       publishStudioCrdtSceneGraphDiff(document, pages, next);
       pages = next;
     },
@@ -93,13 +94,19 @@ describe("실시간 문서가 받지 않는 요소가 든 원고", () => {
       expect(room.peer()[0]?.elements[0]).toMatchObject(stuck.type === "image" ? { id: "stuck" } : { id: "stuck", opacity: 0.5 });
     });
 
-    it("지우면 상대에게서도 지워진다. 되돌리기는 다시 보낼 수 없어 까닭을 알린다", () => {
+    it("복구 불가 삭제를 원자적으로 거절하고, 고친 뒤 삭제·되돌리기는 상대에게 전달된다", () => {
       const room = openTogether(saved);
+      const destructive = [page("page-1", [{ ...first, x: 5 }, second]), page("page-2", [])];
+      expect(room.refuse(destructive)).toContain("irreversible-deletion");
+      expect(room.peer()).toMatchObject(saved);
+      expect(room.refuse([saved[1] as PageState])).toContain("irreversible-deletion");
+      expect(room.peer()).toMatchObject(saved);
+      const repaired = [page("page-1", [fixed, first, second]), saved[1] as PageState];
+      room.edit(repaired);
       room.edit([page("page-1", [first, second]), saved[1] as PageState]);
       expect(room.peer()).toMatchObject(room.pages());
-      expect(room.refuse(saved)).toContain(reason);
-      room.edit([page("page-1", [first, second, fixed]), saved[1] as PageState]);
-      expect(room.peer()).toMatchObject(room.pages());
+      room.edit(repaired);
+      expect(room.peer()).toMatchObject(repaired);
     });
   });
 
@@ -138,11 +145,19 @@ describe("실시간 문서가 받지 않는 폴더나 페이지 정보가 든 �
     expect(room.peer()[0]?.groups).toEqual([{ id: "folder", name: "폴더" }]);
   });
 
-  it("폴더를 지우면 상대에게서도 지워진다", () => {
-    const room = openTogether([page("page-1", [inside], { groups: [folder] })]);
-    room.edit([page("page-1", [text("inside")], { groups: [] })]);
+  it("복구 불가 폴더는 삭제하지 않고, 정상 이름으로 고친 뒤 삭제·되돌리기를 한다", () => {
+    const saved = [page("page-1", [inside], { groups: [folder] })];
+    const room = openTogether(saved);
+    const removed = [page("page-1", [text("inside")], { groups: [] })];
+    expect(room.refuse(removed)).toContain("irreversible-deletion");
+    expect(room.peer()).toMatchObject(saved);
+    const repaired = [page("page-1", [inside], { groups: [{ id: "folder", name: "폴더" }] })];
+    room.edit(repaired);
+    room.edit(removed);
     expect(room.document.getLayerGroup("page-1", "folder", true)).toMatchObject({ deleted: true });
     expect(room.peer()[0]?.groups ?? []).toEqual([]);
+    room.edit(repaired);
+    expect(room.peer()).toMatchObject(repaired);
   });
 
   // 한글 메모는 2,700자를 조금 넘으면 페이지 정보의 8KiB를 넘는다.
@@ -158,10 +173,17 @@ describe("실시간 문서가 받지 않는 폴더나 페이지 정보가 든 �
     expect(room.peer()).toMatchObject(room.pages());
   });
 
-  it("그런 페이지를 지우면 상대에게서도 지워진다", () => {
-    const room = openTogether([page("page-1", [text("first")], { note }), page("page-2", [])]);
+  it("복구 불가 페이지의 삭제도 차단하고 메모를 고친 뒤 삭제·되돌리기를 한다", () => {
+    const saved = [page("page-1", [text("first")], { note }), page("page-2", [])];
+    const room = openTogether(saved);
+    expect(room.refuse([page("page-2", [])])).toContain("irreversible-deletion");
+    expect(room.peer()).toMatchObject(saved);
+    const repaired = [page("page-1", [text("first")], { note: "짧게" }), page("page-2", [])];
+    room.edit(repaired);
     room.edit([page("page-2", [])]);
     expect(room.peer()).toMatchObject(room.pages());
+    room.edit(repaired);
+    expect(room.peer()).toMatchObject(repaired);
   });
 });
 

@@ -6,7 +6,7 @@ import { captureLayerComp } from "../layer/studio-layer-comps";
 import { StudioCrdtDocument } from "../live/studio-crdt-document";
 import { reconcileStudioCrdtSceneGraphPages } from "../live/studio-crdt-page-bridge";
 import * as pagePayload from "../live/studio-crdt-page-payload";
-import { publishStudioCrdtSceneGraphDiff } from "../live/studio-crdt-scene-publisher";
+import { assertStudioCrdtRestorableRemovals, publishStudioCrdtSceneGraphDiff } from "../live/studio-crdt-scene-publisher";
 import { STUDIO_CRDT_PAGE_MAX_BYTES } from "../live/studio-crdt-scene-schema";
 import { computeMagicResize, presetCanvasSize } from "../workspace/magic-resize";
 import { withPageMeta } from "../studio-page-meta";
@@ -67,6 +67,30 @@ function createEditor(page: PageState = {
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("플랫폼 규격의 정본 커밋과 실행 취소 발행", () => {
+  it.each([false, true])("공유 삭제에서 복구할 수 없는 원본은 로컬 기록·래스터·오프라인 발행 전에 막는다 (offline=%s)", (offline) => {
+    const unsupported = { id: "stuck", type: "text", text: "원본", x: 0, y: 0, width: 80, fontSize: 20, fill: "#111111", rotation: 0, name: "가".repeat(6_000) } satisfies El;
+    const neighbor = { ...element, id: "neighbor" };
+    const page = { id: "A", elements: [unsupported, neighbor], bg: "#ffffff", bgGrad: null, canvasH: 1080 } satisfies PageState;
+    const editor = createEditor(page), document = new StudioCrdtDocument();
+    const publish = vi.fn(publishStudioCrdtSceneGraphDiff), raster = vi.fn(), stage = vi.fn(() => ({ staged: true, operations: 1, unsupported: [] }));
+    const runtime = { publish, assertRestorableRemovals: assertStudioCrdtRestorableRemovals, publishRasterHistoryTransition: raster,
+      offlineBranch: { shouldStageSceneTransition: () => offline, stageSceneTransition: stage } } as unknown as StudioCrdtSceneGraphRuntime;
+    const publisher = createStudioCrdtTransitionPublisher({actorId: "author", automaticRasterPublicationEnabled: true,
+      getDocument: () => document, getRuntime: () => runtime, reportError: editor.state.setError, reportNotice: editor.state.setSharedDocumentNotice});
+    editor.state.studioCrdtDocumentRef.current = document;
+    editor.state.studioCrdtSceneRuntimeRef.current = runtime;
+    editor.state.publishStudioCrdtSceneTransition.mockImplementation(publisher.publishSceneTransition);
+    try {
+      const before = document.encodeStateAsUpdate();
+      expect(editor.engine().commit([{ ...neighbor, x: 5 }])).toBe(false);
+      expect(editor.state.pagesHistoryRef.current).toEqual([[page]]);
+      expect(editor.state.pagesHiRef.current).toBe(0);
+      expect(editor.state.setError).toHaveBeenCalledWith(expect.stringContaining("삭제하지 않았어요"));
+      expect(publish).not.toHaveBeenCalled(); expect(raster).not.toHaveBeenCalled(); expect(stage).not.toHaveBeenCalled();
+      expect(document.encodeStateAsUpdate()).toEqual(before);
+    } finally { document.destroy(); }
+  });
+
   it("네이버와 카카오 규격을 각각 한 단계로 확정하고 직전 규격을 정본과 피어에 복원한다", () => {
     const editor = createEditor({ id: "A", elements: [], bg: "#ffffff", bgGrad: null, canvasH: 1080 });
     const document = new StudioCrdtDocument();

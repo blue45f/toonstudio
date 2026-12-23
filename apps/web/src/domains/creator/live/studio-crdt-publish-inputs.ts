@@ -20,14 +20,6 @@ import {
   type StudioCrdtCompatibleOrderedPage,
 } from "./studio-crdt-page-bridge";
 import { hasSameStudioCrdtPageMetadata, type StudioCrdtPageMetadata } from "./studio-crdt-page-payload";
-import {
-  STUDIO_CRDT_LAYER_GROUP_PAYLOAD_VERSION,
-  STUDIO_CRDT_PAGE_PAYLOAD_VERSION,
-  STUDIO_CRDT_SCENE_ELEMENT_PAYLOAD_VERSION,
-  isStudioCrdtPayloadSceneElementType,
-  type StudioCrdtJsonObject,
-  type StudioCrdtPayloadSceneElementType,
-} from "./studio-crdt-scene-schema";
 import { StudioCrdtScenePublishError } from "./studio-crdt-scene-publisher-error";
 
 import type {
@@ -53,8 +45,6 @@ interface TouchedInput<TInput> {
 interface PublishInputRules<TSource, TInput> {
   /** 보낼 값을 만들고, 실시간 문서가 받을 때 하는 검사까지 마친다. 문서를 고치던 중에 거절되면 편집의 일부만 상대에게 간다. */
   readonly make: (source: TSource) => TInput;
-  /** 보낼 수 없던 것을 지웠다고 적을 때 쓰는 빈 값. */
-  readonly empty: (source: TSource) => TInput;
   readonly isSame: (left: TSource, right: TSource, isEqual: Equality) => boolean;
 }
 
@@ -93,9 +83,14 @@ class PublishInputs<TSource, TInput> {
     }
   }
 
-  /** 이 원고에 있다가 지운 것을 적을 값. 보낼 수 없던 것도 지울 수는 있어야 하므로 그때는 빈 값으로 적는다. */
+  /** 복구할 수 있는 원본만 삭제한다. 빈 tombstone을 만들면 Undo가 원본을 다시 발행할 수 없다. */
   getForDeletion(id: string): TInput {
-    return this.find(id) ?? this.rules.empty(this.source(id));
+    try { return this.get(id); }
+    catch (cause) { throw new StudioCrdtScenePublishError("irreversible-deletion", undefined, cause); }
+  }
+
+  preflightRemovals(next: PublishInputs<TSource, TInput>): void {
+    for (const id of this.ids()) if (!next.has(id)) this.getForDeletion(id);
   }
 
   /** `previous`에서 이 원고로 오며 건드린 것. `always`에 있으면 건드리지 않았어도 넣는다. 보낼 수 없는 값으로 바꾼 것이 있으면 까닭을 던진다. */
@@ -133,6 +128,7 @@ interface PublishTransition<TSource, TInput> {
 function transition<TSource, TInput>(
   previous: PublishInputs<TSource, TInput>, next: PublishInputs<TSource, TInput>, always: ReadonlySet<string> = new Set(),
 ): PublishTransition<TSource, TInput> {
+  previous.preflightRemovals(next);
   return { previous, next, touched: next.touchedSince(previous, always) };
 }
 
@@ -170,9 +166,6 @@ function drawInputs(pages: readonly Page[]): StudioCrdtDrawTransition["next"] {
       validatePayload(input.payload, true);
       return input;
     },
-    empty: ({ pageId, element: { id } }) => ({
-      id, pageId, layerId: "page-root", payload: { version: 1, type: "draw", kind: "freehand", mode: "pen", stroke: "#000000", strokeWidth: 1, points: [0, 0] },
-    }),
     isSame: isSamePlace,
   });
 }
@@ -181,15 +174,6 @@ function drawInputs(pages: readonly Page[]): StudioCrdtDrawTransition["next"] {
 export function studioCrdtDrawTransition(previousPages: readonly Page[], nextPages: readonly Page[]): StudioCrdtDrawTransition {
   return transition(drawInputs(previousPages), drawInputs(nextPages));
 }
-
-const EMPTY_SCENE_PROPS: Readonly<Record<StudioCrdtPayloadSceneElementType, StudioCrdtJsonObject>> = {
-  text: { text: "", x: 0, y: 0, width: 1, fontSize: 1, fill: "#000000", rotation: 0 },
-  bubble: { variant: "speech", text: "", x: 0, y: 0, width: 1, height: 1, fill: "#ffffff", textFill: "#000000", rotation: 0 },
-  sticker: { text: "", x: 0, y: 0, fontSize: 1, rotation: 0 },
-  frame: { x: 0, y: 0, width: 1, height: 1 },
-  focusLines: { x: 0, y: 0, width: 1, height: 1, lineCount: 1, innerRadius: 0, outerRadius: 1, stroke: "#000000", strokeWidth: 1, noise: 0, rotation: 0 },
-  speedLines: { x: 0, y: 0, width: 1, height: 1, lineCount: 1, direction: "horizontal", stroke: "#000000", strokeWidth: 1, rotation: 0 },
-};
 
 export interface StudioCrdtSceneTransition extends PublishTransition<ElementPlace<StudioCrdtCompatibleElement>, StudioCrdtSceneElementInput> {
   /** 공유 3D 무대가 보이고 숨기는 요소. 건드리지 않았어도 무대가 바뀌면 보낼 값이 달라진다. */
@@ -220,12 +204,6 @@ function sceneInputs(pages: readonly Page[], stageOwnedIds: Set<string>): Studio
       assertPlace(input, "장면 요소");
       return input;
     },
-    empty: ({ pageId, element: { id, type } }) => ({
-      id, pageId, layerId: "page-root",
-      payload: isStudioCrdtPayloadSceneElementType(type)
-        ? { version: STUDIO_CRDT_SCENE_ELEMENT_PAYLOAD_VERSION, type, props: EMPTY_SCENE_PROPS[type] }
-        : { version: STUDIO_CRDT_SCENE_ELEMENT_PAYLOAD_VERSION, type: "reference", props: { elementType: type } },
-    }),
     isSame: isSamePlace,
   });
 }
@@ -261,7 +239,6 @@ function layerGroupInputs(pages: readonly Page[]): StudioCrdtLayerGroupTransitio
       assertId(pageId, "페이지");
       return studioLayerGroupToCrdtGroup(pageId, group);
     },
-    empty: ({ pageId, group: { id } }) => ({ id, pageId, payload: { version: STUDIO_CRDT_LAYER_GROUP_PAYLOAD_VERSION, props: { name: "그룹" } } }),
     // 접은 상태는 편집기마다 따로 두고 보내지 않는다.
     isSame: (left, right, isEqual) => isEqual(left.group, right.group) || isEqual({ ...left.group, collapsed: null }, { ...right.group, collapsed: null }),
   });
@@ -282,7 +259,6 @@ function pageInputs(pages: readonly Page[]): PublishInputs<StudioCrdtPageMetadat
       assertId(page.id, "페이지");
       return studioPageToCrdtPage(page);
     },
-    empty: ({ id }) => ({ id, payload: { version: STUDIO_CRDT_PAGE_PAYLOAD_VERSION, props: { bg: "#ffffff", bgGrad: null, canvasH: 1 } } }),
     isSame: (left, right, isEqual) => left === right || hasSameStudioCrdtPageMetadata(left, right, isEqual),
   });
 }
@@ -290,4 +266,19 @@ function pageInputs(pages: readonly Page[]): PublishInputs<StudioCrdtPageMetadat
 /** 페이지의 배경·크기·이름 같은 정보. 요소와 폴더는 따로 보내므로 견주지 않는다. */
 export function studioCrdtPageTransition(previousPages: readonly Page[], nextPages: readonly Page[]): PublishTransition<StudioCrdtPageMetadata, StudioCrdtPageInput> {
   return transition(pageInputs(previousPages), pageInputs(nextPages));
+}
+
+/** 오프라인 대기열·래스터 부수효과보다 먼저 검사한다. 흔한 동일 ID 편집에는 페이로드 검사를 추가하지 않는다. */
+export function assertStudioCrdtRestorableRemovals(previousPages: readonly Page[], nextPages: readonly Page[]): void {
+  const keepsIds = (previous: readonly { readonly id: string; readonly type?: string }[], next: readonly { readonly id: string; readonly type?: string }[]) =>
+    previous === next || (previous.length <= next.length && previous.every(({ id, type }, index) => id === next[index]?.id && type === next[index]?.type));
+  if (previousPages.length <= nextPages.length && previousPages.every((page, index) => {
+    const next = nextPages[index];
+    return page === next || (next !== undefined && page.id === next.id && keepsIds(page.elements, next.elements)
+      && keepsIds(page.groups ?? [], next.groups ?? []));
+  })) return;
+  drawInputs(previousPages).preflightRemovals(drawInputs(nextPages));
+  sceneInputs(previousPages, new Set()).preflightRemovals(sceneInputs(nextPages, new Set()));
+  layerGroupInputs(previousPages).preflightRemovals(layerGroupInputs(nextPages));
+  pageInputs(previousPages).preflightRemovals(pageInputs(nextPages));
 }

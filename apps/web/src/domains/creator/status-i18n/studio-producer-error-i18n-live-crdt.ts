@@ -89,6 +89,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.liveScene.duplicateDrawId": "페이지 간에 중복된 드로우 식별자가 있어요.",
   "studio.producerError.liveScene.elementTypeChangeNotAllowed": "같은 장면 요소 식별자의 타입을 변경할 수 없어요.",
   "studio.producerError.liveScene.sharedStageCorrupted": "페이지 공유 3D 장면 연결 정보가 손상됐어요.",
+  "studio.producerError.liveScene.irreversibleDeletion": "실시간으로 복구할 수 없는 항목은 삭제하지 않았어요. 먼저 해당 항목을 동기화 가능한 상태로 고친 뒤 삭제해 주세요.",
   "studio.producerError.liveScene.publishPrefix": "실시간 장면 동기화: ",
   "studio.producerError.liveScene.publishFallback": "장면 요소와 페이지 순서를 팀 문서에 반영하지 못했어요.",
 });
@@ -140,6 +141,7 @@ registerI18nLocaleEntries("en", {
   "studio.producerError.liveScene.duplicateDrawId": "There are duplicate draw identifiers across pages.",
   "studio.producerError.liveScene.elementTypeChangeNotAllowed": "The type of the same scene element identifier cannot be changed.",
   "studio.producerError.liveScene.sharedStageCorrupted": "The page shared 3D scene connection information is corrupted.",
+  "studio.producerError.liveScene.irreversibleDeletion": "An item that cannot be restored in live collaboration was not deleted. Repair it so it can sync before deleting it.",
   "studio.producerError.liveScene.publishPrefix": "Realtime scene sync: ",
   "studio.producerError.liveScene.publishFallback": "Could not apply the scene elements and page order to the team document.",
 });
@@ -297,6 +299,7 @@ const SCENE_ERROR_KEYS: Readonly<Record<StudioCrdtScenePublishErrorCode, string>
   "duplicate-draw-id": "studio.producerError.liveScene.duplicateDrawId",
   "element-type-change-not-allowed": "studio.producerError.liveScene.elementTypeChangeNotAllowed",
   "shared-stage-corrupted": "studio.producerError.liveScene.sharedStageCorrupted",
+  "irreversible-deletion": "studio.producerError.liveScene.irreversibleDeletion",
 };
 
 /** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
@@ -306,6 +309,7 @@ const SCENE_ERROR_KO: Readonly<Record<StudioCrdtScenePublishErrorCode, string>> 
   "duplicate-draw-id": "페이지 간에 중복된 드로우 식별자가 있어요.",
   "element-type-change-not-allowed": "같은 장면 요소 식별자의 타입을 변경할 수 없어요.",
   "shared-stage-corrupted": "페이지 공유 3D 장면 연결 정보가 손상됐어요.",
+  "irreversible-deletion": "실시간으로 복구할 수 없는 항목은 삭제하지 않았어요. 먼저 해당 항목을 동기화 가능한 상태로 고친 뒤 삭제해 주세요.",
 };
 
 /** 표시 지점 전용 해석 (live scene): 구조화 오류를 직접 받는 표시 지점이 부른다. */
