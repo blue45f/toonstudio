@@ -6,14 +6,16 @@
  * 남기고 런타임만 별도 형제로 마운트해 캔버스 DOM·입력 리스너를 교체하지 않는다.
  * 한 번 활성화한 런타임 인스턴스는 유지하여 기존 복구·철회 래치를 보존한다.
  */
-import { memo, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useState, type ContextType } from "react";
+import { memo, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ContextType } from "react";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import {
+  createStudioLiveSyncChannel,
   EMPTY_STUDIO_LIVE_CONTEXT,
   StudioLiveCollaborationContext,
+  StudioLiveSyncChannelContext,
   type StudioLiveCollaborationContextValue,
 } from "./studio-live-collaboration-context";
 import {
@@ -59,6 +61,11 @@ interface RuntimeSnapshot {
 }
 
 type PublishRuntimeSnapshot = (snapshot: RuntimeSnapshot) => void;
+
+function sameApartFromSync(left: StudioLiveCollaborationContextValue, right: StudioLiveCollaborationContextValue): boolean {
+  const keys = Object.keys(right) as (keyof StudioLiveCollaborationContextValue)[];
+  return keys.length === Object.keys(left).length && keys.every((key) => key === "sync" || Object.is(left[key], right[key]));
+}
 
 function IdleStudioLiveNotifications({
   value,
@@ -198,9 +205,17 @@ export function StudioLiveCollaborationProviderLazy({
     connectionRecovery: "idle",
   }), [props.transportFactory, props.serverRequired, scopedWriteActive]);
   const [snapshot, setSnapshot] = useState<RuntimeSnapshot | null>(null);
+  const [syncChannel] = useState(createStudioLiveSyncChannel);
+  const publishedRef = useRef<RuntimeSnapshot | null>(null);
   const publish = useCallback<PublishRuntimeSnapshot>((next) => {
-    setSnapshot((current) => current?.scope === next.scope && current.value === next.value ? current : next);
-  }, []);
+    // 동기화 상태만 바뀌었으면 context는 그대로 두고, 그 상태를 읽는 곳에만 알린다.
+    const published = publishedRef.current;
+    const shown = published?.scope === next.scope && sameApartFromSync(published.value, next.value) ? published : next;
+    syncChannel.set({ value: shown.value, sync: next.value.sync });
+    if (shown === published) return;
+    publishedRef.current = next;
+    setSnapshot(next);
+  }, [syncChannel]);
   const [explicitActivation, setExplicitActivation] = useState(false);
   const hasParticipantSession = Boolean(
     props.workId && props.participant?.displayName && props.participant?.role,
@@ -271,13 +286,15 @@ export function StudioLiveCollaborationProviderLazy({
   // runtime의 props에서 editor children을 제외한다. context 전달로 바깥이 렌더되어도
   // memo 형제는 다시 실행되지 않아 매 render 새 value를 만드는 본체와 피드백 루프가 없다.
   return (
-    <StudioLiveCollaborationContext.Provider value={snapshot?.scope === scope ? snapshot.value : idleValue}>
-      {children}
-      {activated || shouldActivate ? (
-        <StudioP2pHuddleOwnerContext.Provider value={sessionOwnerId}>
-          <StudioLiveRuntime {...props} scope={scope} publish={publish} idleValue={idleValue} />
-        </StudioP2pHuddleOwnerContext.Provider>
-      ) : <IdleStudioLiveNotifications {...props} value={idleValue} />}
-    </StudioLiveCollaborationContext.Provider>
+    <StudioLiveSyncChannelContext.Provider value={syncChannel}>
+      <StudioLiveCollaborationContext.Provider value={snapshot?.scope === scope ? snapshot.value : idleValue}>
+        {children}
+        {activated || shouldActivate ? (
+          <StudioP2pHuddleOwnerContext.Provider value={sessionOwnerId}>
+            <StudioLiveRuntime {...props} scope={scope} publish={publish} idleValue={idleValue} />
+          </StudioP2pHuddleOwnerContext.Provider>
+        ) : <IdleStudioLiveNotifications {...props} value={idleValue} />}
+      </StudioLiveCollaborationContext.Provider>
+    </StudioLiveSyncChannelContext.Provider>
   );
 }

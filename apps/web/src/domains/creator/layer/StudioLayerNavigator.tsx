@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, Crosshair, Eye, EyeOff, FolderMinus, FolderPlus, Ghost, Grid2X2, GripVertical, Layers3, ListChecks, Lock, LockOpen, Palette, ScanLine, Search, SlidersHorizontal, Tags, Trash2, Type as TypeIcon, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent as ReactDragEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 
-import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
+import { useStudioLivePresence } from "../live/studio-live-collaboration-context";
 import {
   reuseOrBuildStudioLiveLayerOwnershipByItemId,
   studioLiveSelectionEditGate,
@@ -244,7 +244,7 @@ export function StudioLayerNavigator({
   onSelectionChange,
   onAction,
 }: StudioLayerNavigatorProps) {
-  const live = useStudioLiveCollaboration();
+  const live = useStudioLivePresence();
   const liveOwnershipCacheRef = useRef<LiveOwnershipCache | null>(null);
   let liveOwnershipByItemId = EMPTY_LIVE_LAYER_OWNERSHIP_BY_ITEM_ID;
   if (live.room && livePageId) {
@@ -1219,7 +1219,7 @@ export function StudioLayerNavigator({
       ) : null}
       {/* 패널 폭(도킹·분리·모바일 시트)에 맞춰 버튼 라벨을 접는다. 뷰포트 폭으로는 좁은 도킹 패널을 알 수 없다. */}
       <div data-studio-layer-list-header="true" className="@container border-b border-line/70 bg-panel/70 p-2.5">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" data-studio-layer-list-summary>
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent ring-1 ring-accent/15" aria-hidden>
             <Layers3 size={16} />
           </span>

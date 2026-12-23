@@ -165,6 +165,19 @@ describe("exclusive panel mutex and responsive layout rules", () => {
     expect(tabletCss).toContain('html:has(#studio-app-shell[data-studio-drawing-clarity-tablet=true]) [data-studio-mobile-full-edit-notice][data-studio-mobile-notice-compact="true"]{display:none}');
   });
 
+  it.each([["quiet", true], ["ok", true], ["degraded", false], ["failed", false]] as const)("캔버스만 보기에서 저장·GPU 상태 점은 이상이 있으면 남긴다(%s)", (tone, hidden) => {
+    const start = tabletCss.indexOf("html[data-studio-canvas-only=true] :is(");
+    const selector = tabletCss.slice(start, tabletCss.indexOf("{display:none}", start));
+    document.documentElement.setAttribute("data-studio-canvas-only", "true");
+    document.body.innerHTML = `<div data-studio-reliability-status-rail="true" data-studio-reliability-tone="${tone}"><button data-studio-reliability-chip aria-expanded="false"><span></span></button></div>`;
+    try {
+      expect(document.querySelector("[data-studio-reliability-chip]")?.matches(selector)).toBe(hidden);
+    } finally {
+      document.body.replaceChildren();
+      document.documentElement.removeAttribute("data-studio-canvas-only");
+    }
+  });
+
   it("태블릿에서 캔버스만 보기로 시작해도 펜 질문을 붙인다(셸 속성이 아니라 태블릿 셸 판정으로 마운트)", () => {
     // 캔버스만 보기에서는 clarity.active가 꺼져 data-studio-drawing-clarity-tablet이 빠진다. 펜 질문이 그 값에 묶이면 묻지 못했다.
     expect(viewSrc).toContain("const clarityPenPromptMounted = Boolean(clarity?.available && tabletShell);");

@@ -4,7 +4,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { studioLivePresenceAlwaysVisible } from "../studio-commercial-residuals";
 
-import { useStudioLiveCollaboration } from "./studio-live-collaboration-context";
+import { useStudioLivePresence } from "./studio-live-collaboration-context";
 import { setStudioLiveCursorFocus } from "./studio-live-viewport-preferences";
 
 import type { StudioLiveCollaborationQuickControlsProps } from "./StudioLiveCollaborationQuickControls";
@@ -22,7 +22,7 @@ const StudioLiveCollaborationQuickControls = lazyRetry(
  * 따라가는 동료와 커서 집중을 맞추는 동기화는 청크와 상관없이 지금처럼 마운트·변경마다 돈다.
  */
 export function StudioLiveCollaborationQuickControlsGate(props: StudioLiveCollaborationQuickControlsProps) {
-  const live = useStudioLiveCollaboration();
+  const live = useStudioLivePresence();
   const { followingSessionId } = props;
 
   useEffect(() => {
