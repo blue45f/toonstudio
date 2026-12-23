@@ -17,24 +17,29 @@ interface LinkedElement {
 }
 
 /**
- * 복사한 요소의 연결을 함께 복사한 요소의 새 ID로 바꾼다. 함께 복사하지 않은 요소를 가리키는 연결은
- * 그 요소가 있는 페이지에 놓을 때(`keepsOthers`)만 남기고, 아니면 푼다.
+ * 요소의 연결을 대상의 새 ID로 바꾼다. 새 ID가 없는 요소를 가리키는 연결은 그 요소가 있는 페이지에 놓을 때(`keepsOthers`)만
+ * 남기고, 아니면 푼다. 바뀐 연결이 없으면 받은 요소를 그대로 준다.
  */
 export function followStudioElementLinks<T extends LinkedElement>(
-  copied: T, idMap: ReadonlyMap<string, string>, keepsOthers: boolean,
+  element: T, idMap: ReadonlyMap<string, string>, keepsOthers: boolean,
 ): T {
-  const next = { ...copied };
+  const follow = (target: string): string | undefined => idMap.get(target) ?? (keepsOthers ? target : undefined);
+  const changes = new Map<string, string | readonly string[] | undefined>();
   for (const key of LINK_KEYS) {
-    const target = copied[key];
-    if (typeof target !== "string") continue;
-    const id = idMap.get(target) ?? (keepsOthers ? target : undefined);
-    if (id === undefined) Reflect.deleteProperty(next, key);
-    else Reflect.set(next, key, id);
+    const target = element[key];
+    if (typeof target === "string" && follow(target) !== target) changes.set(key, follow(target));
   }
-  if (Array.isArray(copied.extraTailAnchorIds)) {
-    const ids = copied.extraTailAnchorIds.flatMap((target) => idMap.get(target) ?? (keepsOthers ? target : []));
-    if (ids.length === 0) Reflect.deleteProperty(next, "extraTailAnchorIds");
-    else Reflect.set(next, "extraTailAnchorIds", ids);
+  if (Array.isArray(element.extraTailAnchorIds)) {
+    const targets: readonly string[] = element.extraTailAnchorIds;
+    const ids = targets.flatMap((target) => follow(target) ?? []);
+    if (ids.length === 0) changes.set("extraTailAnchorIds", undefined);
+    else if (ids.length < targets.length || ids.some((id, index) => id !== targets[index])) changes.set("extraTailAnchorIds", ids);
+  }
+  if (changes.size === 0) return element;
+  const next = { ...element };
+  for (const [key, value] of changes) {
+    if (value === undefined) Reflect.deleteProperty(next, key);
+    else Reflect.set(next, key, value);
   }
   return next;
 }

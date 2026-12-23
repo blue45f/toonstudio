@@ -106,6 +106,7 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     setSelectedId,
     smudgeArmed,
     stableHandlers,
+    studioCrdtDocument,
     tool,
     trRef,
     viewTransformSuppressed,
@@ -293,29 +294,21 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
   }
 
   function convertDialogueTextToBubble(pageId: string, elementId: string) {
-    const next = convertTextElementsToBubbles(pages, {
-      elementIds: [elementId],
-      variant: "speech",
-    });
-    if (next === pages || !commitPages(next as PageState[])) return;
-    setCurrentPageId(pageId);
-    setSelectedId(elementId);
+    convertDialogueTextsToBubbles([{ pageId, elementId }]);
   }
 
   /** One undo step for many free-text → bubble conversions (story panel bulk action). */
   function convertDialogueTextsToBubbles(requests: readonly { pageId: string; elementId: string }[]) {
-    if (requests.length === 0) return;
+    const last = requests.at(-1);
+    if (!last) return;
     const elementIds = requests.map((request) => request.elementId);
-    const next = convertTextElementsToBubbles(pages, {
-      elementIds,
-      variant: "speech",
-    });
+    // 실시간 문서는 한 ID의 종류를 바꾸지 못하므로 함께 편집하는 원고에서만 새 ID를 준다. 댓글은 ID에 붙어 있어 되도록 그대로 둔다.
+    const idMap = new Map(studioCrdtDocument ? elementIds.map((id) => [id, uid()] as const) : []);
+    const next = convertTextElementsToBubbles(pages, { elementIds, variant: "speech", idMap });
     if (next === pages || !commitPages(next as PageState[])) return;
-    const last = requests[requests.length - 1];
-    if (last) {
-      setCurrentPageId(last.pageId);
-      setSelectedId(last.elementId);
-    }
+    const nextId = idMap.get(last.elementId);
+    setCurrentPageId(last.pageId);
+    setSelectedId(nextId !== undefined && next.some((page) => page.elements.some(({ id }) => id === nextId)) ? nextId : last.elementId);
   }
 
   function applyDialogueMultiFormat(

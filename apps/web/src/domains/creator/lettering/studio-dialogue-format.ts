@@ -6,6 +6,8 @@
  * (fail-closed for that id) and no-op inputs return the original pages reference.
  */
 import { isEffectivelyLocked } from "../layer/layers";
+import { followStudioElementLinks } from "../workspace/element-links";
+import { followStudioPageRecords } from "../workspace/page-element-records";
 
 import {
   isDialogueElement,
@@ -14,6 +16,7 @@ import {
 } from "./studio-dialogue-batch";
 
 import type { BubbleVariant } from "../studio-assets";
+import type { BubbleEl, TextEl } from "../studio-element-model";
 
 export type DialogueFormatAlign = "left" | "center" | "right";
 export type DialogueFormatFontStyle = "normal" | "bold" | "italic" | "bold italic";
@@ -33,11 +36,6 @@ type DialogueFormatElement = DialogueElementLike & {
   rotation?: number;
   stroke?: string;
   strokeWidth?: number;
-  textPath?: unknown;
-  fillType?: unknown;
-  gradientColorStart?: unknown;
-  gradientColorEnd?: unknown;
-  gradientDirection?: unknown;
 };
 
 /** Shared typography patch applied to selected bubble and free text dialogue. */
@@ -67,8 +65,9 @@ export type ConvertTextToBubbleRequest = {
   variant?: BubbleVariant | string;
   includeLocked?: boolean;
   /**
-   * Optional explicit id map for deterministic tests. Missing entries keep the source id
-   * (in-place type conversion) so undo/history and selection stay stable.
+   * New ids for converted elements. A shared document cannot change the type of an existing id, so
+   * its converted elements need one; everything that referred to the old id follows. Missing entries
+   * keep the source id, which also keeps the comments attached to that element.
    */
   idMap?: ReadonlyMap<string, string> | Record<string, string>;
 };
@@ -193,6 +192,15 @@ function estimatedBubbleHeight(element: DialogueFormatElement): number {
   return Math.max(64, Math.round(fontSize * 1.35 * wrapped + 36));
 }
 
+/** 글자에만 있는 속성. 말풍선에 남기면 실시간 문서가 그 말풍선을 받지 않는다. */
+const TEXT_ONLY = {
+  letterSpacing: undefined, textPath: undefined, fillType: undefined, gradientColorStart: undefined, gradientColorEnd: undefined,
+  gradientDirection: undefined, paintOrder: undefined, wrapInBox: undefined, flowInsideCircle: undefined, flowInsideTriangle: undefined,
+  flowEllipseHeight: undefined, flowShapeId: undefined, flowShiftX: undefined, flowShiftY: undefined, baselineShift: undefined,
+  dominantBaseline: undefined, alignmentBaseline: undefined, glyphOffsets: undefined, dynamicText: undefined, sfxPresetId: undefined,
+  stickyNotePresetId: undefined, stickyNoteFill: undefined, skewX: undefined, skewY: undefined,
+} satisfies Record<Exclude<keyof TextEl, keyof BubbleEl>, undefined>;
+
 function textToBubble(
   element: DialogueFormatElement,
   variant: BubbleVariant,
@@ -202,8 +210,11 @@ function textToBubble(
   const width = finitePositive(element.width, 48, 10_000) ?? Math.max(160, fontSize * 8);
   const height = finitePositive(element.height, 48, 10_000) ?? estimatedBubbleHeight(element);
   const fill = typeof element.fill === "string" && element.fill.trim() ? element.fill : "#111111";
+  const shared = { ...element };
+  // 글자의 그라데이션은 글자를 칠하고 말풍선의 그라데이션은 바탕을 칠하므로 함께 옮기지 않는다.
+  for (const key of [...Object.keys(TEXT_ONLY), "gradient"]) Reflect.deleteProperty(shared, key);
   return {
-    ...element,
+    ...shared,
     id: nextId,
     type: "bubble",
     variant,
@@ -232,13 +243,6 @@ function textToBubble(
         : undefined,
     stroke: typeof element.stroke === "string" ? element.stroke : undefined,
     strokeWidth: typeof element.strokeWidth === "number" ? element.strokeWidth : undefined,
-    // Drop free-text-only path/letter-spacing fields that bubbles do not share.
-    letterSpacing: undefined,
-    textPath: undefined,
-    fillType: undefined,
-    gradientColorStart: undefined,
-    gradientColorEnd: undefined,
-    gradientDirection: undefined,
   };
 }
 
@@ -297,6 +301,7 @@ export function convertTextElementsToBubbles(
   const next = pages.map((page) => {
     const groups = page.groups ?? [];
     let pageChanged = false;
+    const renamed = new Map<string, string>();
     const elements = page.elements.map((element) => {
       if (!targets.has(element.id) || element.type !== "text" || !isDialogueElement(element)) {
         return element;
@@ -305,11 +310,13 @@ export function convertTextElementsToBubbles(
       const nextId = lookupIdMap(request.idMap, element.id);
       if (nextId !== element.id && hasElementId(pages, nextId)) return element;
       pageChanged = true;
+      if (nextId !== element.id) renamed.set(element.id, nextId);
       return textToBubble(element as DialogueFormatElement, variant, nextId);
     });
     if (!pageChanged) return page;
     changed = true;
-    return { ...page, elements };
+    if (renamed.size === 0) return { ...page, elements };
+    return followStudioPageRecords({ ...page, elements: elements.map((element) => followStudioElementLinks(element, renamed, true)) }, renamed, true);
   });
   return changed ? next : pages;
 }
