@@ -160,6 +160,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
     const persistStudioWorkspaceState = vi.fn();
     const setCommentsOpen = vi.fn();
     const setTeamPanelOpen = vi.fn();
+    const setTimelapseOpen = vi.fn();
     const announceDrawingShortcut = vi.fn();
     const changeStudioSymmetryType = vi.fn();
     const setSilkGenerativeSpec = vi.fn();
@@ -181,6 +182,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       setTeamPanelOpen,
       setPageReviewOpen: vi.fn(),
       setCheckpointPanelOpen: vi.fn(),
+      setTimelapseOpen,
       setWriterRoomOpen: vi.fn(),
       setStoryboardGridOpen: vi.fn(),
       setScrollPreviewOpen: vi.fn(),
@@ -217,6 +219,9 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
     surfaceActions.openTeamPanel();
     expect(setCommentsOpen).toHaveBeenCalledWith(false);
     expect(setTeamPanelOpen).toHaveBeenCalledWith(true);
+
+    surfaceActions.openTimelapse();
+    expect(setTimelapseOpen).toHaveBeenCalledWith(true);
 
     surfaceActions.enableSilkSymmetry();
     expect(changeStudioSymmetryType).toHaveBeenCalledWith("silk");
