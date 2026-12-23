@@ -212,7 +212,7 @@ describe("간단한 그리기의 실제 핵심 도구 연결", () => {
     const glyphs = (host: HTMLElement) => host.querySelectorAll(".studio-tool-art > svg").length;
     const imgs = (host: HTMLElement) => host.querySelectorAll(".studio-tool-art img").length;
     // 예전에 '그림'을 저장한 설정이 남아 있어도 선 글리프다.
-    const illustrated = { ...session(), appSettings: { shortcuts: {}, general: { toolIconStyle: "illustrated" } } };
+    const illustrated = { ...session(), appSettings: { shortcuts: {}, general: { confirmBeforeClearLayer: false, toolIconStyle: "illustrated" } } };
     const { container, rerender } = render(<div data-studio-editor="true"><StudioDrawingClarityCoreTools session={illustrated} /></div>);
     expect(glyphs(container)).toBeGreaterThan(0);
     expect(imgs(container)).toBe(0);

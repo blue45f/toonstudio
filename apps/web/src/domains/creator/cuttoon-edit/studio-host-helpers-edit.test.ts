@@ -174,6 +174,7 @@ describe("studio-host-wave5 helpers & lightweight contracts", () => {
       enterQuickMask: vi.fn(),
       commitQuickMask: vi.fn(),
       setTimelineOpen: vi.fn(),
+      setTimelapseOpen: vi.fn(),
       openFrameAnimationForSelected: vi.fn(),
       setOnionSkin: vi.fn(),
       setAnimaticTimelineOpen: vi.fn(),
