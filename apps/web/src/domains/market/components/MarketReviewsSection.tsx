@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMarketSocial } from "../hooks/use-market-social";
 import { useMarketPhotoReviews } from "../hooks/use-market-photo-reviews";
 import { useMarketReviewPhotoDraft } from "../hooks/use-market-review-photo-draft";
-import { marketStudioResourceHref } from "../models/market-studio-handoff";
+import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { MarketReviewPhotoFields } from "./MarketReviewPhotoFields";
 import { MarketReviewPhotos } from "./MarketReviewPhotos";
 import { MarketReviewCurationBadge, MarketReviewCurationControl } from "./MarketReviewCurationControl";
@@ -218,6 +218,11 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
     distribution: { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 },
   };
   const viewer = social.data?.viewer;
+  const studioHandoff = useMarketStudioHandoff({
+    id: resourceId,
+    kind: "brush",
+    resourceVersion: social.data?.resourceVersion ?? "1.0.0",
+  });
   const curationSupported = viewer?.canCurateReviews !== undefined;
   const pending = social.pendingAction !== null;
 
@@ -310,7 +315,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
             aria-label="리뷰 새로고침"
             className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 min-w-11" })}
           >
-            <RefreshCw className={cn("size-3.5", social.status === "loading" && "animate-spin")} aria-hidden="true" />
+            <RefreshCw className={cn("size-3.5", social.status === "loading" && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -390,7 +395,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
             <>
               <Cloud className="size-4 text-cool" aria-hidden="true" />
               <span>먼저 계정 라이브러리에 이 패키지를 추가해 주세요.</span>
-              <button type="button" onClick={() => void social.refresh()} className="ml-auto font-semibold text-accent hover:underline">
+              <button type="button" onClick={() => void social.refresh()} className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
                 자격 다시 확인
               </button>
             </>
@@ -398,7 +403,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
             <>
               <Palette className="size-4 text-accent" aria-hidden="true" />
               <span>Studio에서 실제 설치를 완료하면 리뷰가 열려요.</span>
-              <Link href={marketStudioResourceHref(resourceId)} className="ml-auto font-semibold text-accent hover:underline">
+              <Link href={studioHandoff.href} className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
                 Studio에서 설치
               </Link>
             </>
@@ -421,17 +426,17 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
           </fieldset>
           <label className="block text-xs font-semibold text-fg">
             작업 역할
-            <select value={roleTag} disabled={pending} onChange={(event) => setRoleTag(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs sm:max-w-xs">
+            <select value={roleTag} disabled={pending} onChange={(event) => setRoleTag(event.target.value)} className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-base sm:max-w-xs sm:text-sm">
               {ROLE_TAGS.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
             </select>
           </label>
           <label className="block text-xs font-semibold text-fg">
             리뷰 제목
-            <input value={title} disabled={pending} onChange={(event) => setTitle(event.target.value)} maxLength={80} required placeholder="예: 선화 작업 시간이 확실히 줄었어요" className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-3 text-xs" />
+            <input value={title} disabled={pending} onChange={(event) => setTitle(event.target.value)} maxLength={80} required placeholder="예: 선화 작업 시간이 확실히 줄었어요" className="mt-1 block min-h-11 w-full rounded-lg border border-line bg-card px-3 text-base sm:text-sm" />
           </label>
           <label className="block text-xs font-semibold text-fg">
             실제 적용 경험
-            <textarea value={content} disabled={pending} onChange={(event) => setContent(event.target.value)} rows={4} maxLength={1_000} required placeholder="어떤 컷과 설정에서 사용했는지, 품질·성능·호환성의 장단점을 구체적으로 남겨 주세요." className="mt-1 block w-full rounded-xl border border-line bg-card p-3 text-xs leading-relaxed" />
+            <textarea value={content} disabled={pending} onChange={(event) => setContent(event.target.value)} rows={4} maxLength={1_000} required placeholder="어떤 컷과 설정에서 사용했는지, 품질·성능·호환성의 장단점을 구체적으로 남겨 주세요." className="mt-1 block w-full rounded-xl border border-line bg-card p-3 text-base leading-relaxed sm:text-sm" />
           </label>
           <fieldset>
             <legend className="text-xs font-semibold text-fg">핵심 키워드</legend>
@@ -448,7 +453,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
           <div className="flex justify-end gap-2 border-t border-line/60 pt-3">
             <button type="button" onClick={closeEditor} disabled={pending} className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>취소</button>
             <button type="submit" disabled={!title.trim() || !content.trim() || pending || !photoDraft.ready || (photoDraft.changed && !photoSupported)} className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 disabled:opacity-40" })}>
-              {social.pendingAction === "review:save" ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : null}
+              {social.pendingAction === "review:save" ? <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : null}
               {mine ? "리뷰 수정" : "리뷰 등록"}
             </button>
           </div>
@@ -461,7 +466,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
           <button
             type="button"
             onClick={refreshReviews}
-            className="ml-auto font-semibold text-accent hover:underline"
+            className="ml-auto inline-flex min-h-11 items-center font-semibold text-accent hover:underline"
           >
             {t("market.state.retry", "다시 시도")}
           </button>
@@ -481,7 +486,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
                 setStarFilter(null);
                 setRoleFilter("");
               }}
-              className="rounded-md border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent hover:bg-accent/20"
+              className="min-h-11 rounded-md border border-accent/40 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent hover:bg-accent/20"
             >
               리뷰 필터 초기화
             </button>
@@ -493,14 +498,14 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
             onChange={(event) => setRoleFilter(event.target.value)}
             aria-label="작업 역할 필터"
             disabled={photoOnly}
-            className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg disabled:opacity-50"
+            className="min-h-11 rounded-lg border border-line bg-panel px-2 text-base text-fg disabled:opacity-50 sm:text-xs"
           >
             <option value="">전체 역할</option>
             {ROLE_TAGS.map((tag) => (
               <option key={tag} value={tag}>{tag}</option>
             ))}
           </select>
-          <select value={photoOnly ? "newest" : sort} disabled={photoOnly} onChange={(event) => setSort(event.target.value as ReviewSort)} aria-label="리뷰 정렬" className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs text-fg disabled:opacity-50">
+          <select value={photoOnly ? "newest" : sort} disabled={photoOnly} onChange={(event) => setSort(event.target.value as ReviewSort)} aria-label="리뷰 정렬" className="min-h-11 rounded-lg border border-line bg-panel px-2 text-base text-fg disabled:opacity-50 sm:text-xs">
             <option value="helpful">도움순</option>
             <option value="newest">최신순</option>
             <option value="rating">평점 높은순</option>

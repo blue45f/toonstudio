@@ -1,4 +1,9 @@
 import { sha256Hex } from "./market-authority";
+import {
+  buildCanonicalBrushSnapshotFromMarketInput,
+  buildCanonicalFilterDefinitionFromMarketInput,
+  normalizeCanonicalTemplateId,
+} from "./market-canonical-payload";
 
 import type { CreatorMarketplaceAuthoringKind } from "@/shared/lib/creator-marketplace-authoring-workshop";
 import {
@@ -131,7 +136,7 @@ export function buildMarketMultiKindManifest(
   ].slice(0, 8);
 
   const effectiveLicense: CreatorMarketplaceResourceLicense =
-    origin === "permissive" && license === "toonspectrum-standard"
+    origin === "permissive" && (license === "toonspectrum-standard" || license === "toonstudio-standard")
       ? "cc0-1.0"
       : license;
   const effectiveAttribution =
@@ -182,26 +187,24 @@ export function buildMarketMultiKindManifest(
           colors: validColors.length > 0 ? validColors : ["#1e2433", "#4c6ef5"],
         };
       } else if (kind === "filter") {
-        definition = {
-          engine: sanitizeManifestBuilderSlug(input.filterEngine, "color-grade"),
-          values: {
-            strength: Number((input.filterStrength / 100).toFixed(2)),
-            warmth: input.filterWarmth,
-          },
-        };
+        definition = buildCanonicalFilterDefinitionFromMarketInput({
+          filterEngine: input.filterEngine,
+          filterStrength: input.filterStrength,
+          filterWarmth: input.filterWarmth,
+        });
       } else if (kind === "template") {
         definition = {
-          templateId: sanitizeManifestBuilderSlug(input.templateId, "vertical-webtoon-4cut"),
+          templateId: normalizeCanonicalTemplateId(input.templateId),
         };
       } else if (kind === "brush") {
         definition = {
-          snapshot: {
-            schemaVersion: 2,
-            presetFamily: input.brushPresetFamily || "webtoon-ink",
-            baseSizePx: Math.max(1, Math.min(200, input.brushSize)),
-            stabilization: Math.max(0, Math.min(100, input.brushSmoothing)),
-            engineCount: input.brushEngineCount,
-          },
+          snapshot: buildCanonicalBrushSnapshotFromMarketInput({
+            presetFamily: input.brushPresetFamily,
+            name: entryName,
+            slug: safeSlug,
+            strokeWidth: input.brushSize,
+            stabilizer: input.brushSmoothing,
+          }),
         };
       } else {
         definition = {

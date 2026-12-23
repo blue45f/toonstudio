@@ -119,8 +119,8 @@ export function MarketplaceSellerSettlementPanel({
       aria-labelledby="seller-settlement-title"
       className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6"
     >
-      <p className="text-xs font-bold uppercase tracking-wide text-accent">
-        SETTLEMENT
+      <p className="text-xs font-bold text-accent">
+        {bt("정산 요약", "Settlement")}
       </p>
       <h2 id="seller-settlement-title" className="mt-2 text-2xl font-bold tracking-tight text-fg">
         {bt("판매자 정산", "Seller settlement")}
@@ -138,7 +138,7 @@ export function MarketplaceSellerSettlementPanel({
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-4 rounded-xl border border-danger/35 bg-danger-soft/15 px-3 py-2 text-xs font-bold text-danger">
+        <p role="alert" className="mt-4 rounded-xl border border-bad/35 bg-bad-soft/15 px-3 py-2 text-xs font-bold text-bad">
           {error}
         </p>
       ) : null}
@@ -236,7 +236,7 @@ export function MarketplaceSellerSettlementPanel({
                   )}
                 </p>
                 {row.status === "on_hold" && row.holdReason ? (
-                  <p className="mt-1 text-xs font-bold text-danger">
+                  <p className="mt-1 text-xs font-bold text-bad">
                     {bt(`보류 사유: ${row.holdReason}`, `On hold: ${row.holdReason}`)}
                   </p>
                 ) : null}

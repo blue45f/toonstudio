@@ -5,12 +5,15 @@ import {
   Bot,
   Boxes,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   Eye,
+  FlaskConical,
   GitCompare,
   Heart,
   Library,
+  LogIn,
   PackagePlus,
   Receipt,
   Share2,
@@ -22,14 +25,22 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useMarketCart } from "../hooks/use-market-cart";
+import { useMarketGuestLoginNoticeState } from "../hooks/use-market-guest-login-notice";
+import { useMarketLibrary } from "../hooks/use-market-library";
+import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
+import { shouldInterceptMarketAcquireAsLogin } from "../models/market-guest-login-notice";
 import { marketLicenseMeta } from "../models/market-kind";
-import { formatMarketPriceKrw } from "../models/market-price";
 import { marketRightsSummary, type MarketRightId } from "../models/market-rights-summary";
+import type { MarketStudioHandoff } from "../models/market-studio-handoff";
 import type { MarketDetailFocusTab } from "../pages/market-resource-detail-csv";
+import { MarketCartButton } from "./MarketCartButton";
+import { useMarketCardPrice } from "./use-market-card-price";
 import "./market-detail-head.css";
 
+import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
+import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -46,6 +57,9 @@ export interface MarketDetailHeadProps {
   readonly copied: boolean;
   readonly onCopy: () => void;
   readonly onExport: () => void;
+  readonly studioHandoff?: MarketStudioHandoff;
+  readonly acquired?: boolean;
+  readonly onOpenAcquisition?: () => void;
   /** 첫 화면의 주인공이 될 소재 그림. */
   readonly children: ReactNode;
 }
@@ -55,20 +69,54 @@ const RIGHT_ICON: Readonly<Record<MarketRightId, LucideIcon>> = {
 };
 
 /**
- * 상세 첫 화면: 소재 그림 하나, 이름, 값, 이용 조건 그림 넷, 행동 하나.
- * 비교·보관함·보기 전환·주소 복사·CSV·만든 곳은 더보기에 있다.
+ * 상세 첫 화면: 소재 그림, 이름, 값, 이용 조건 넷, Studio 바로 적용(주 행동)과
+ * 담기·장바구니·원고 위 시험(보조 행동).
  */
 export function MarketDetailHead({
-  record, returnTo, returnLabel, termsHref, locationState, focusTab, focusOptions, onFocus, copied, onCopy, onExport, children,
+  record,
+  returnTo,
+  returnLabel,
+  termsHref,
+  locationState,
+  focusTab,
+  focusOptions,
+  onFocus,
+  copied,
+  onCopy,
+  onExport,
+  studioHandoff: studioHandoffProp,
+  acquired: acquiredProp,
+  onOpenAcquisition,
+  children,
 }: MarketDetailHeadProps) {
   const t = useBilingual("MarketDetailHead");
   const { cartCount } = useMarketCart();
   const { isWishlisted, toggleWishlist } = useMarketWishlist();
+  const { isAcquired } = useMarketLibrary();
+  const defaultStudioHandoff = useMarketStudioHandoff(record);
+  const studioHandoff = studioHandoffProp ?? defaultStudioHandoff;
+  const acquired = acquiredProp ?? isAcquired(record.id);
+  const guestLoginState = useMarketGuestLoginNoticeState();
+  const guestMustLogin = shouldInterceptMarketAcquireAsLogin(guestLoginState);
   const wished = isWishlisted(record.id);
   const cartLabel = t("장바구니", "Cart");
-  const listedPrice = record.catalog?.priceKrw ?? (record.access === "free" ? 0 : undefined);
-  const hasPrice = typeof listedPrice === "number" && Number.isSafeInteger(listedPrice) && listedPrice >= 0;
+  const price = useMarketCardPrice(record);
+  const requiresPurchase = (price.kind === "paid" || price.kind === "paid-unknown") && !acquired;
   const publisherName = record.publisher?.name;
+
+  const handlePrimaryAcquire = () => {
+    if (onOpenAcquisition) {
+      onOpenAcquisition();
+      return;
+    }
+    if (guestMustLogin) {
+      requestAuthModalOpen({
+        reason: "protected-action",
+        source: "market-resource-library",
+        mode: "login",
+      });
+    }
+  };
 
   const more: MoreItem[] = [
     ...(publisherName ? [{ label: publisherName, icon: Store, to: `/market/creator/${encodeURIComponent(record.publisher.id)}` }] : []),
@@ -114,20 +162,18 @@ export function MarketDetailHead({
         className="market-detail-head__facts"
       >
         <h1 id="market-detail-name" className="market-detail-head__title">{record.name}</h1>
-        {hasPrice ? (
-          <strong className="market-detail-head__price">
-            <span className="sr-only">{t("표시 가격", "Listed price")}</span>
-            <span>
-              {listedPrice === 0 ? t("무료", "Free")
-                : t(formatMarketPriceKrw(listedPrice), `KRW ${listedPrice.toLocaleString("en-US")}`)}
-            </span>
-          </strong>
-        ) : null}
+        <strong className="market-detail-head__price" data-market-price={price.kind}>
+          <span className="sr-only">{t("표시 가격", "Listed price")}</span>
+          <span>{price.label}</span>
+          {price.caption ? (
+            <span className="ml-1.5 block text-xs font-normal text-fg-2 sm:inline">{price.caption}</span>
+          ) : null}
+        </strong>
         <Link
           {...{ href: termsHref, state: locationState }}
           className="market-detail-head__rights"
           aria-label={t("이용 조건 확인", "Check usage terms")}
-          title={marketLicenseMeta(record.license).label}
+          title={record.license ? marketLicenseMeta(record.license).label : undefined}
         >
           {marketRightsSummary(record).map((right) => {
             const Icon = RIGHT_ICON[right.id];
@@ -139,13 +185,73 @@ export function MarketDetailHead({
             );
           })}
         </Link>
-        <Link
-          href={`/market/fit-lab?slug=${encodeURIComponent(record.id)}`}
-          className="market-detail-head__primary"
-          aria-label={t("원고 위 시험 (Fit Lab)", "Test in Fit Lab")}
-        >
-          {t("원고 위 시험", "Test in Fit Lab")}
-        </Link>
+        {requiresPurchase ? (
+          <button
+            type="button"
+            onClick={handlePrimaryAcquire}
+            className="market-detail-head__primary cursor-pointer border-0"
+            data-testid="market-detail-primary-studio-cta"
+          >
+            {guestMustLogin
+              ? t("로그인하고 구매하기", "Sign in to buy")
+              : t("구매하고 스튜디오에서 열기", "Buy & open in Studio")}
+          </button>
+        ) : (
+          <Link
+            href={studioHandoff.href}
+            className="market-detail-head__primary"
+            data-testid="market-detail-primary-studio-cta"
+          >
+            {studioHandoff.actionLabel}
+          </Link>
+        )}
+        <div className="col-span-full grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          {acquired ? (
+            <Link
+              href={`/market/library?resource=${encodeURIComponent(record.id)}`}
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "min-h-11 w-full gap-1.5 border-good/40 text-good hover:bg-good/10 whitespace-normal [word-break:keep-all]",
+              })}
+            >
+              <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+              <span>{t("내 소재에 보관됨", "Saved in my materials")}</span>
+            </Link>
+          ) : onOpenAcquisition || guestMustLogin ? (
+            <button
+              type="button"
+              onClick={handlePrimaryAcquire}
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "min-h-11 w-full gap-1.5 border-accent/60 text-accent hover:bg-accent/10 whitespace-normal [word-break:keep-all]",
+              })}
+            >
+              {guestMustLogin ? (
+                <LogIn className="size-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <Download className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              <span>{guestMustLogin ? t("로그인하고 담기", "Sign in to save") : t("내 소재에 추가", "Save to library")}</span>
+            </button>
+          ) : null}
+          {!acquired ? (
+            <MarketCartButton resourceId={record.id} resourceName={record.name} className="w-full" />
+          ) : null}
+          <Link
+            href={`/market/fit-lab?slug=${encodeURIComponent(record.id)}`}
+            aria-label={t("원고 위 시험 (Fit Lab)", "Test in Fit Lab")}
+            className={buttonClass({
+              variant: "ghost",
+              size: "sm",
+              className: "min-h-11 w-full gap-1.5 text-fg-2 hover:text-accent whitespace-normal [word-break:keep-all] sm:col-span-2 lg:col-span-1",
+            })}
+          >
+            <FlaskConical className="size-4 shrink-0" aria-hidden="true" />
+            <span>{t("원고 위 시험", "Test in Fit Lab")}</span>
+          </Link>
+        </div>
       </div>
     </header>
   );

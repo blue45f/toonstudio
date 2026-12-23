@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { subscribeAuthModalRequests } from "@/domains/auth/public/session/auth-modal-intent";
+import {
+  SessionContext,
+  type SessionContextValue,
+} from "@/domains/auth/public/session/auth-session-store";
+
+import { useMarketLibrary } from "../hooks/use-market-library";
 import {
   DEFAULT_MARKET_PRODUCTION_PROFILE,
   evaluateMarketProductionFit,
@@ -12,6 +19,15 @@ import {
 import { MarketFitScenePreview } from "./MarketFitScenePreview";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+
+vi.mock("../hooks/use-market-library", () => ({
+  useMarketLibrary: vi.fn(() => ({
+    isAcquired: () => false,
+    acquireResourceWithOutcome: vi.fn(async () => ({ state: "confirmed", current: true })),
+  })),
+}));
+
+const mockedUseMarketLibrary = vi.mocked(useMarketLibrary);
 
 const completeProfile = mergeMarketProductionProfile(DEFAULT_MARKET_PRODUCTION_PROFILE, {
   studioVersion: "1.4.0",
@@ -177,8 +193,107 @@ describe("MarketFitScenePreview", () => {
     expect(applyHref).toContain("/studio/p/proj-fit-1/d/doc-3");
     expect(applyHref).toContain(`installMarketResource=${record.id}`);
     expect(applyHref).toContain("intent=apply-market-resource");
+    expect(applyHref).toContain(encodeURIComponent(`/market/fit-lab?slug=${record.id}`));
 
-    const shelfHref = screen.getByTestId("fit-scene-save-library-cta").getAttribute("href") ?? "";
-    expect(shelfHref).toBe(`/studio/assets?project=proj-fit-1&view=market&resource=${record.id}`);
+    const shelfHref = screen.getByTestId("fit-scene-open-shelf-link").getAttribute("href") ?? "";
+    expect(shelfHref).toBe(`/studio/assets?project=proj-fit-1&view=library&resource=${record.id}`);
+    expect(screen.getByTestId("fit-scene-save-library-cta").tagName).toBe("BUTTON");
+  });
+
+  it("gates paid unacquired resources to detail/acquisition instead of direct Studio install", () => {
+    const paidRecord = { ...paletteRecord(), catalog: { priceKrw: 3900 } };
+    const evaluation = evaluateMarketProductionFit(paidRecord, completeProfile);
+    render(<MarketFitScenePreview record={paidRecord} evaluation={evaluation} />);
+    const cta = screen.getByTestId("fit-scene-apply-studio-cta");
+    expect(cta.getAttribute("href")).toBe(`/market/resource/${paidRecord.id}`);
+    expect(cta.textContent).toContain("상세에서 구매·적용");
+  });
+
+  it("routes guests to sign-in instead of pretending to save to library", () => {
+    const record = paletteRecord();
+    const evaluation = evaluateMarketProductionFit(record, completeProfile);
+    const guestSession: SessionContextValue = {
+      data: null,
+      ready: true,
+      status: "unauthenticated",
+      update: async () => null,
+    };
+    const receive = vi.fn();
+    const stop = subscribeAuthModalRequests(receive);
+    try {
+      render(
+        <SessionContext.Provider value={guestSession}>
+          <MarketFitScenePreview record={record} evaluation={evaluation} />
+        </SessionContext.Provider>,
+      );
+      fireEvent.click(screen.getByTestId("fit-scene-save-library-cta"));
+      expect(receive).toHaveBeenCalledWith({
+        reason: "protected-action",
+        source: "market-resource-library",
+        mode: "login",
+      });
+    } finally {
+      stop();
+    }
+  });
+
+  it("saves the resource for signed-in users and shows confirmed or error feedback honestly", async () => {
+    const record = paletteRecord();
+    const evaluation = evaluateMarketProductionFit(record, completeProfile);
+    const signedInSession: SessionContextValue = {
+      data: { user: { id: "user-1", name: "작가" }, token: null },
+      ready: true,
+      status: "authenticated",
+      update: async () => null,
+    };
+    const acquireMock = vi.fn(async () => ({ state: "confirmed" as const, current: true }));
+    mockedUseMarketLibrary.mockReturnValue({
+      isAcquired: () => false,
+      acquireResourceWithOutcome: acquireMock,
+    } as unknown as ReturnType<typeof useMarketLibrary>);
+
+    render(
+      <SessionContext.Provider value={signedInSession}>
+        <MarketFitScenePreview record={record} evaluation={evaluation} />
+      </SessionContext.Provider>,
+    );
+    fireEvent.click(screen.getByTestId("fit-scene-save-library-cta"));
+    await waitFor(() => expect(acquireMock).toHaveBeenCalledWith(record));
+    expect(await screen.findByText(/내 소재함에 담았어요/)).toBeTruthy();
+
+    cleanup();
+    const rejectMock = vi.fn(async () => ({ state: "rejected" as const }));
+    mockedUseMarketLibrary.mockReturnValue({
+      isAcquired: () => false,
+      acquireResourceWithOutcome: rejectMock,
+    } as unknown as ReturnType<typeof useMarketLibrary>);
+    render(
+      <SessionContext.Provider value={signedInSession}>
+        <MarketFitScenePreview record={record} evaluation={evaluation} />
+      </SessionContext.Provider>,
+    );
+    fireEvent.click(screen.getByTestId("fit-scene-save-library-cta"));
+    expect((await screen.findByRole("alert")).textContent).toContain("지금 바로 담지 못했어요");
+  });
+
+  it("mounts the interactive preview stage right above the handoff bar for palette and filter resources", () => {
+    const palette = paletteRecord();
+    const paletteEval = evaluateMarketProductionFit(palette, completeProfile);
+    const { rerender } = render(
+      <MarketFitScenePreview record={palette} evaluation={paletteEval} />,
+    );
+
+    const stage = screen.getByTestId("market-interactive-preview-stage");
+    const handoffBar = screen.getByTestId("market-fit-scene-handoff-bar");
+    expect(stage.compareDocumentPosition(handoffBar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "색상 체험" }));
+    expect(screen.getAllByRole("button", { name: /색상 복사/u }).length).toBeGreaterThan(0);
+
+    const filter = filterRecord();
+    const filterEval = evaluateMarketProductionFit(filter, completeProfile);
+    rerender(<MarketFitScenePreview record={filter} evaluation={filterEval} />);
+    fireEvent.click(screen.getByRole("button", { name: "전후 비교" }));
+    expect(screen.getByRole("slider", { name: "필터 전후 비교 슬라이더" })).toBeTruthy();
   });
 });

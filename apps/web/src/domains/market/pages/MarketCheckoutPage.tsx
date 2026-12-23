@@ -24,8 +24,10 @@ import {
   type MarketCommerceOrder,
 } from "../commerce-api";
 import { MarketResourceCover } from "../components/MarketResourceCover";
+import { useMarketCart } from "../hooks/use-market-cart";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketResourceDetail } from "../hooks/use-market-resource-detail";
+import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 import { marketLicenseMeta } from "../models/market-kind";
 import { isMarketQuoteForRecord } from "../models/market-quote";
 
@@ -82,6 +84,8 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   const { record: detail, loading: resourceLoading, notFound, error: resourceError, staleSavedAt, reload: reloadResource } = useMarketResourceDetail(id);
   const record = !resourceLoading && !resourceError && !staleSavedAt && !notFound && detail?.id === id ? detail : null;
   const { acquireResource } = useMarketLibrary();
+  const { removeFromCart } = useMarketCart();
+  const [completedRecord, setCompletedRecord] = useState<typeof record>(null);
 
   const quoteGeneration = useRef(0);
   const [candidate, setQuote] = useState<MarketplaceCommerceQuote | null>(null);
@@ -227,9 +231,12 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
     if (!acquired) {
       throw new Error(t("결제는 확인됐지만 내 소재 보관을 완료하지 못했어요. 주문 내역은 유지돼요.", "Payment is confirmed, but adding to your assets did not complete. Your order history is kept."));
     }
+    removeFromCart(id);
+    if (currentId !== id) removeFromCart(currentId);
+    setCompletedRecord(targetRecord);
     setCompleted(true);
     return currentId;
-  }, [acquireResource, active, id, record, t]);
+  }, [acquireResource, active, id, record, removeFromCart, t]);
 
   useEffect(() => {
     if (!authenticated || !id || !active()) return;
@@ -399,6 +406,9 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
 
   const license = record ? marketLicenseMeta(record.license) : null;
   const loading = quoteLoading || resourceLoading;
+  const studioHandoff = useMarketStudioHandoff(
+    completedRecord ?? record ?? { id, kind: "asset", resourceVersion: "1.0.0" },
+  );
 
   const more: MoreItem[] = [
     ...(record && quote ? [
@@ -437,7 +447,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
 
           {loading ? (
             <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-fg-3">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
               {t("결제 정보를 확인하는 중…", "Checking payment information…")}
             </div>
           ) : notFound ? (
@@ -485,7 +495,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
               </button>
             </div>
           ) : completed ? (
-            <div className="space-y-4 py-8 text-center">
+            <div className="space-y-4 py-8 text-center [word-break:keep-all]">
               <StatePicture art="stamp" />
               <div>
                 <h2 className="text-lg font-bold text-fg">{t("구매 및 내 소재 추가가 완료됐어요", "Purchase complete — added to your assets")}</h2>
@@ -494,7 +504,10 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
-                <Link href="/market/library" className={buttonClass({ variant: "solid", size: "md", className: "min-h-11" })}>
+                <Link href={studioHandoff.href} className={buttonClass({ variant: "solid", size: "md", className: "min-h-11 [word-break:keep-all]" })}>
+                  {t("Studio에서 바로 쓰기", "Use in Studio now")}
+                </Link>
+                <Link href="/market/library" className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 [word-break:keep-all]" })}>
                   {t("내 소재 보기", "View my assets")}
                 </Link>
                 {receiptUrl ? (
@@ -502,7 +515,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                     href={receiptUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11" })}
+                    className={buttonClass({ variant: "outline", size: "md", className: "min-h-11 [word-break:keep-all]" })}
                   >
                     {t("영수증 보기", "View receipt")}
                   </a>
@@ -514,7 +527,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
               <div aria-hidden="true" className="market-pay__cover"><MarketResourceCover record={record} /></div>
               <div className="market-pay__line">
                 <h1>{record.name}</h1>
-                <strong><span className="sr-only">{t("이용 비용", "Price")} </span><span>{quote.checkoutRequired ? formatKrw(quote.amount) : t("무료", "Free")}</span></strong>
+                <strong className="tabular-nums"><span className="sr-only">{t("이용 비용", "Price")} </span><span>{quote.checkoutRequired ? formatKrw(quote.amount) : t("무료", "Free")}</span></strong>
               </div>
               <div className="grid gap-3">
               {quote.checkoutRequired ? (
@@ -531,17 +544,17 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                       </button>
                     </div>
                   ) : !quote.checkoutEnabled ? (
-                    <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg">
-                      {t("운영 모드는 유료지만 PG 키 또는 계약 설정이 아직 준비되지 않아 결제를 시작할 수 없어요.", "Operation mode is paid, but the PG key or contract setup is not ready yet, so payment cannot start.")}
+                    <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg [word-break:keep-all]">
+                      {t("결제 서비스 준비 중이에요. 잠시 후 다시 시도해 주세요.", "Payment checkout is being set up. Please try again later.")}
                     </div>
                   ) : (
                     <>
-                      <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm text-fg">
+                      <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm text-fg [word-break:keep-all]">
                         <input
                           type="checkbox"
                           checked={accepted}
                           onChange={(event) => setAccepted(event.target.checked)}
-                          className="mt-0.5 rounded border-line text-accent focus:ring-accent"
+                          className="mt-0.5 size-4 shrink-0 rounded border-line text-accent focus:ring-accent"
                         />
                         <span className="leading-relaxed">
                           {t("표시된 가격, 환불·이용 정책과 리소스 라이선스를 확인했으며 구매에 동의해요.", "I have reviewed the displayed price, refund/usage policy, and resource license, and I agree to purchase.")}
@@ -628,7 +641,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
 
               {working && new URLSearchParams(location.search).get("payment") === "success" ? (
                 <div role="status" className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/5 p-3 text-xs text-fg-2">
-                  <Loader2 className="size-4 animate-spin text-accent" aria-hidden="true" />
+                  <Loader2 className="size-4 animate-spin motion-reduce:animate-none text-accent" aria-hidden="true" />
                   {t("결제 승인과 계정 권한을 확인하고 있어요.", "Confirming the payment approval and account rights.")}
                 </div>
               ) : null}

@@ -236,9 +236,35 @@ describe("MarketSellerPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "포인트로 구매" }));
     expect(screen.getByText(/구매했어요/)).toBeTruthy();
     expect(screen.getByText("소유 중")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "스튜디오 열기" }).getAttribute("href")).toBe("/studio");
     const sales = getMarketSaleRecords();
     expect(sales).toHaveLength(1);
     expect(sales[0]).toMatchObject({ sellerId: SELLER, buyerId: BUYER, settlementPoints: 90 });
+  });
+
+  it("게스트에게 리스팅 구매와 공동구매 참여 로그인 버튼을 제공하고 달성 완료 공동구매에 다음 이동 경로를 연결한다", () => {
+    const listing = seedListing(100);
+    const opened = createGroupBuyCampaign({
+      listingId: listing.id,
+      sellerId: SELLER,
+      targetCount: 2,
+      deadlineAt: new Date(Date.now() + 3 * 3_600_000),
+    });
+    if (!opened.ok) throw new Error(`캠페인 개설 실패: ${opened.reason}`);
+    mount();
+    const buyLogin = screen.getByRole("button", { name: "로그인하고 구매하기" });
+    expect(buyLogin.className).toContain("min-h-11");
+    fireEvent.click(buyLogin);
+    expect(requestAuthModalOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ source: "market-seller-listing", mode: "login" }),
+    );
+    selectSellerScreen("group-buys");
+    const joinLogin = screen.getByRole("button", { name: "로그인하고 참여하기" });
+    expect(joinLogin.className).toContain("min-h-11");
+    fireEvent.click(joinLogin);
+    expect(requestAuthModalOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ source: "market-group-buy", mode: "login" }),
+    );
   });
 
   it("공동구매 카드에서 참여하면 예약 차감되고 참여 중으로 표시된다", () => {

@@ -22,7 +22,23 @@ vi.mock("@/platform/creator-marketplace-client", () => ({
   getCreatorMarketplaceResourceIdentity: mocks.identity,
   publishCreatorMarketplaceResource: mocks.publish,
 }));
-vi.mock("../components/MarketplaceAuthoringWorkshop", () => ({ MarketplaceAuthoringWorkshop: () => <input aria-label="테스트 워크숍 초안" /> }));
+vi.mock("../components/MarketplaceAuthoringWorkshop", () => ({
+  MarketplaceAuthoringWorkshop: ({
+    onApplyToServerPublish,
+  }: {
+    onApplyToServerPublish?: (manifestJson: string, fileName: string) => void;
+  }) => (
+    <div>
+      <input aria-label="테스트 워크숍 초안" />
+      <button
+        type="button"
+        onClick={() => onApplyToServerPublish?.(source(null), "workshop-roundtrip.toonmarket.json")}
+      >
+        테스트 서버 게시 전달
+      </button>
+    </div>
+  ),
+}));
 
 const FIRST_ID = "10000000-0000-4000-8000-000000000001";
 const SECOND_ID = "20000000-0000-4000-8000-000000000002";
@@ -64,7 +80,7 @@ describe("MarketPublishAuthorityPage authoring release identity", () => {
     fireEvent.click(submit());
     await screen.findByRole("heading", { name: "서버 게시가 완료되었어요" });
     expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({
-      packageId: parent().packageId, name: "이름을 바꾼 브러시", license: "toonspectrum-standard",
+      packageId: parent().packageId, name: "이름을 바꾼 브러시", license: "toonstudio-standard",
     }), expect.any(AbortSignal));
   });
 
@@ -289,7 +305,11 @@ it("목적 URL과 Back/Forward가 미저장 워크숍·manifest와 query·hash·
   expect(mocks.publish).not.toHaveBeenCalled();
 });
 
-it.each(["/market/publish?source=brush-studio&resume=resume-1", "/market/publish?resume=resume-1"])("기존 저작 handoff 주소 %s는 워크숍으로 이어진다", (entry) => {
+it.each([
+  "/market/publish?source=brush-studio&resume=resume-1",
+  "/market/publish?source=owned-release",
+  "/market/publish?resume=resume-1",
+])("기존 저작 handoff 주소 %s는 워크숍으로 이어진다", (entry) => {
   const { container } = render(<MemoryRouter initialEntries={[entry]}><MarketPublishAuthorityPage /></MemoryRouter>);
   expect(container.querySelector("#market-workshop-task")?.hasAttribute("hidden")).toBe(false);
   expect(container.querySelector("#market-publish-task")?.hasAttribute("hidden")).toBe(true);
@@ -302,4 +322,33 @@ it("판매자 센터의 명세서 만들기 링크는 게시 준비 도구를 �
   expect(container.querySelector("#market-publish-task")?.hasAttribute("hidden")).toBe(false);
   expect(submit().disabled).toBe(true);
   expect(mocks.publish).not.toHaveBeenCalled();
+});
+
+it("워크숍에서 서버 게시 화면으로 넘기면 section=publish로 전환되고 manifest가 바로 검증된다", () => {
+  const { container } = render(
+    <MemoryRouter initialEntries={["/market/publish?section=workshop"]}>
+      <MarketPublishAuthorityPage />
+      <PublishRouteProbe />
+    </MemoryRouter>,
+  );
+  expect(container.querySelector("#market-workshop-task")?.hasAttribute("hidden")).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "테스트 서버 게시 전달" }));
+  expect(screen.getByTestId("publish-route").textContent).toBe("/market/publish?section=publish");
+  expect(container.querySelector("#market-publish-task")?.hasAttribute("hidden")).toBe(false);
+  expect(screen.getByText("workshop-roundtrip.toonmarket.json")).toBeTruthy();
+  expect(submit().disabled).toBe(false);
+});
+
+it("서버 게시 폼을 게시 준비 도구(7종 빌더)보다 위에 두고 비로그인 배너에 로그인 버튼을 제공한다", () => {
+  mocks.session.mockReturnValue({ ready: true, status: "unauthenticated", data: null });
+  const { container } = render(view());
+  const publishSection = container.querySelector("#market-server-publish");
+  const preparation = container.querySelector("#market-publish-preparation");
+  const builder = screen.getByTestId("market-multikind-manifest-builder");
+  expect(publishSection).toBeTruthy();
+  expect(preparation).toBeTruthy();
+  expect(preparation?.contains(builder)).toBe(true);
+  expect(publishSection!.compareDocumentPosition(preparation!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "검증된 공개 명세서 게시" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "로그인하기" }).className).toContain("min-h-11");
 });

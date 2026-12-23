@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { evaluate3dSellerAssetFit, evaluateB2bIpDealReadiness } from "./ip-exchange-fit";
 
 describe("ip-exchange-fit", () => {
-  it("B2B IP 딜 준비도와 권리 BOM 차단 상태를 판정한다", () => {
+  it("B2B IP 딜 준비도와 권리 명세 차단 상태를 판정한다", () => {
     const ready = evaluateB2bIpDealReadiness({
       id: "ip-1",
       title: "서울 옥상 연대기",
@@ -32,9 +32,11 @@ describe("ip-exchange-fit", () => {
       targetMgKrw: 20_000_000,
     });
     expect(blocked.status).toBe("blocked");
+    expect(blocked.statusLabelKo).toBe("권리 명세 확인 대기");
+    expect(blocked.checklistKo.join(" ")).not.toContain("BOM");
   });
 
-  it("3D 셀러 배경 리소스의 1m 스냅·토폴로지·Rights BOM 적합도를 계산한다", () => {
+  it("3D 셀러 배경 리소스의 1m 스냅·토폴로지·권리 명세 적합도를 계산한다", () => {
     const fit = evaluate3dSellerAssetFit({
       assetId: "asset-skp-1",
       title: "모던 한옥 골목 모듈 세트",
@@ -47,5 +49,17 @@ describe("ip-exchange-fit", () => {
     expect(fit.fitScore).toBe(100);
     expect(fit.tone).toBe("good");
     expect(fit.notesKo[0]).toContain("OpenSKP");
+
+    const uncleared = evaluate3dSellerAssetFit({
+      assetId: "asset-glb-2",
+      title: "미검증 3D 세트",
+      format: "glb",
+      modularSnap1m: true,
+      manifoldClean: true,
+      commercialBomCleared: false,
+      autoRoyaltyPercent: 12,
+    });
+    expect(uncleared.tone).toBe("bad");
+    expect(uncleared.notesKo[0]).toBe("상업 이용 권리 명세 확인 필요");
   });
 });

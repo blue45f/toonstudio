@@ -29,6 +29,7 @@ import { MarketSellerListingWizard } from "./MarketSellerListingWizard";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
+import Link from "@/shared/navigation/router-link";
 
 const inputClass =
   "min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -319,7 +320,7 @@ export function MarketSellerDashboard({
               return (
                 <li key={listing.id} className="rounded-xl border border-line bg-card p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                    <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2">
                       <input
                         type="checkbox"
                         className="size-4 shrink-0"
@@ -459,12 +460,13 @@ export function MarketSellerDashboard({
           </svg>
           {!activeCampaign && (
             <div className="flex flex-wrap items-center gap-3 text-xs text-fg-2">
-              <label className="inline-flex items-center gap-2">
+              <label className="inline-flex min-h-11 items-center gap-2">
                 <span>{bt("예상 참여", "Preview joined")}</span>
                 <input
                   type="range" min={0} max={previewTargetCount} value={Math.min(previewJoinedCount, previewTargetCount)}
                   aria-label={bt("공동구매 예상 참여 인원", "Preview group buy participants")}
                   onChange={(event) => setPreviewJoinedCount(Number(event.currentTarget.value))}
+                  className="min-h-11 cursor-pointer accent-accent"
                 />
               </label>
               <label className="inline-flex items-center gap-2">
@@ -562,12 +564,12 @@ export function MarketSellerDashboard({
           )}
         </p>
         <p className="mt-3">
-          <a href="/creator/revenue" className={buttonClass({ variant: "ghost", size: "sm" })}>
+          <Link href="/creator/revenue" className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}>
             {bt(
               "수익 대시보드에서 멤버십·후원 수익과 함께 보기",
               "View with membership and tip revenue in the revenue dashboard",
             )}
-          </a>
+          </Link>
         </p>
         {mySales.length === 0 ? (
           <p className="mt-3 text-sm text-fg-2">{bt("아직 판매 기록이 없어요.", "No sales yet.")}</p>

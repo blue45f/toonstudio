@@ -196,6 +196,7 @@ describe("MarketOrdersPage", () => {
       expect(screen.getByText("로판 성당 3D 배경 세트")).toBeTruthy();
     });
     expect(screen.getByText("액션 이펙트 브러시 팩")).toBeTruthy();
+    expect(screen.getAllByText("모의 결제").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /영수증/ }).getAttribute("href")).toBe(
       "https://receipt.example.com/ord_1001",
     );
@@ -272,5 +273,32 @@ describe("MarketOrdersPage", () => {
     // 로그인 단추는 사이트 머리에 늘 있다. 본문에 하나 더 두지 않는다.
     expect(screen.queryByRole("button", { name: "로그인" })).toBeNull();
     expect(mocks.listMyCommerceOrders).not.toHaveBeenCalled();
+  });
+
+  it("order.resourceId를 우선 사용해 상세·Studio 적용 링크를 만들고 publisherId/packageId는 상세 라우트로 넘기지 않는다", async () => {
+    const resourceUuid = "123e4567-e89b-42d3-a456-426614174999";
+    mocks.useSession.mockReturnValue(buyerSession("buyer-resource-id"));
+    mocks.listMyCommerceOrders.mockResolvedValue({
+      items: [
+        {
+          ...buyerOrder("with-uuid", "UUID 연결 주문"),
+          productId: "pub-1/pkg-1",
+          resourceId: resourceUuid,
+        },
+        {
+          ...buyerOrder("missing-uuid", "레거시 패키지 주문"),
+          productId: "pub-2/pkg-2",
+        },
+      ],
+    });
+
+    render(ordersPage());
+    const withUuidCard = within((await screen.findByRole("heading", { name: "UUID 연결 주문" })).closest("li")!);
+    expect(withUuidCard.getByRole("link", { name: "소재 상세" }).getAttribute("href")).toBe(`/market/resource/${resourceUuid}`);
+    expect(withUuidCard.getByRole("link", { name: "스튜디오에서 적용" }).getAttribute("href")).toContain(`installMarketResource=${resourceUuid}`);
+
+    const missingUuidCard = within(screen.getByRole("heading", { name: "레거시 패키지 주문" }).closest("li")!);
+    expect(missingUuidCard.queryByRole("link", { name: "소재 상세" })).toBeNull();
+    expect(missingUuidCard.queryByRole("link", { name: "스튜디오에서 적용" })).toBeNull();
   });
 });

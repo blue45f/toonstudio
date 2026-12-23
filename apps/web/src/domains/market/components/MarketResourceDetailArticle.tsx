@@ -75,6 +75,7 @@ import { MarketTemplatePreview } from "./MarketTemplatePreview";
 import { MarketWebtoon3dViewerModal } from "./MarketWebtoon3dViewerModal";
 import { MarketWebtoonSpecBadge } from "./MarketWebtoonSpecBadge";
 import { StaleNoticeBar } from "./StaleNoticeBar";
+import { useMarketCardPrice } from "./use-market-card-price";
 
 import {
   MARKET_GUEST_LOGIN_NOTICE_ID,
@@ -130,6 +131,8 @@ export interface MarketResourceDetailArticleProps {
   about?: ReactNode;
   /** 같은 줄 목록에 이어질 쪽 단위 접기. */
   children?: ReactNode;
+  /** 상위 화면에서 획득 모달을 공유할 때 전달한다. */
+  onOpenAcquisition?: () => void;
 }
 
 /** 로딩이 끝난 단건 리소스 본문 — 상태 분기는 페이지가, 렌더는 이 컴포넌트가 맡는다. */
@@ -142,6 +145,7 @@ export function MarketResourceDetailArticle({
   onRetry,
   about,
   children,
+  onOpenAcquisition,
 }: MarketResourceDetailArticleProps) {
   const bt = useBilingual("MarketResourceDetailArticle");
   const kind = marketKindMeta(record.kind);
@@ -180,6 +184,8 @@ export function MarketResourceDetailArticle({
   const { recordRecentlyViewed } = useMarketRecentlyViewed();
   const { isFollowingCreator, toggleFollowCreator } = useMarketFollowedCreators();
   const acquired = isAcquired(currentRecord.id);
+  const price = useMarketCardPrice(currentRecord);
+  const requiresPurchase = (price.kind === "paid" || price.kind === "paid-unknown") && !acquired;
   const wishlisted = isWishlisted(currentRecord.id);
   const followingPublisher = isFollowingCreator(record.publisher.id);
   // 게스트 획득 사전 고지(P-3): 획득 버튼 근처 고지와 같은 판정을 공유한다.
@@ -187,6 +193,10 @@ export function MarketResourceDetailArticle({
   const guestLoginState = useMarketGuestLoginNoticeState();
   const guestMustLogin = shouldInterceptMarketAcquireAsLogin(guestLoginState);
   const handleAcquireClick = () => {
+    if (onOpenAcquisition) {
+      onOpenAcquisition();
+      return;
+    }
     if (guestMustLogin) {
       requestAuthModalOpen({
         reason: "protected-action",
@@ -239,14 +249,14 @@ export function MarketResourceDetailArticle({
                       href={license.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
                     >
                       {license.label}
                     </a>
                   ) : (
                     <Link
                       href="/terms"
-                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center underline decoration-line-strong underline-offset-2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
                     >
                       {license.label}
                     </Link>
@@ -274,7 +284,7 @@ export function MarketResourceDetailArticle({
                 href={record.provenance.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center break-all text-cool underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center break-all text-cool underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
               >
                 {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "원본 소스 ↗")}</a>
             </div>
@@ -291,26 +301,51 @@ export function MarketResourceDetailArticle({
         <MarketDetailFold title={bt("받기·보관", "Get and keep")} icon={Download} id="market-get"
           value={acquired ? bt("보관됨", "Saved") : undefined}>
           <div className="grid gap-2 sm:grid-cols-2 sm:items-start">
-            <Link
-              href={studioHandoff.href}
-              className={buttonClass({ variant: "outline", size: "md", className: "w-full min-h-12 [--site-control-size:48px]" })}
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              {studioActionLabel}
-            </Link>
+            {requiresPurchase ? (
+              <button
+                type="button"
+                onClick={handleAcquireClick}
+                aria-describedby={marketGuestLoginNoticeDescribedBy(
+                  guestLoginState,
+                  MARKET_GUEST_LOGIN_NOTICE_ID,
+                )}
+                className={buttonClass({
+                  variant: "outline",
+                  size: "md",
+                  className: "w-full min-h-12 [--site-control-size:48px] whitespace-normal [word-break:keep-all]",
+                })}
+              >
+                {guestMustLogin ? (
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+                {guestMustLogin
+                  ? bt("로그인하고 구매하기", "Sign in to buy")
+                  : bt("구매하고 스튜디오에서 열기", "Buy & open in Studio")}
+              </button>
+            ) : (
+              <Link
+                href={studioHandoff.href}
+                className={buttonClass({ variant: "outline", size: "md", className: "w-full min-h-12 [--site-control-size:48px]" })}
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {studioActionLabel}
+              </Link>
+            )}
             {!acquired ? (
               <MarketGuestLoginNotice id={MARKET_GUEST_LOGIN_NOTICE_ID} />
             ) : null}
             {acquired ? (
               <Link
-                href="/market/library"
+                href={`/market/library?resource=${encodeURIComponent(currentRecord.id)}`}
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className: "w-full gap-1.5 border-good/40 text-good hover:bg-good/10",
+                  className: "min-h-11 w-full gap-1.5 border-good/40 text-good hover:bg-good/10 whitespace-normal [word-break:keep-all]",
                 })}
               >
-                <CheckCircle2 className="size-3.5" />
+                <CheckCircle2 className="size-3.5" aria-hidden="true" />
                 <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "내 소재에 보관됨 (내 소재로 이동)")}</span>
               </Link>
             ) : (
@@ -324,13 +359,13 @@ export function MarketResourceDetailArticle({
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className: "w-full gap-1.5 border-accent text-accent hover:bg-accent/10",
+                  className: "min-h-11 w-full gap-1.5 border-accent text-accent hover:bg-accent/10 whitespace-normal [word-break:keep-all]",
                 })}
               >
                 {guestMustLogin ? (
                   <LogIn className="size-3.5" aria-hidden="true" />
                 ) : (
-                  <Download className="size-3.5" />
+                  <Download className="size-3.5" aria-hidden="true" />
                 )}
                 <span>내 소재에 추가하기</span>
               </button>
@@ -342,7 +377,7 @@ export function MarketResourceDetailArticle({
                 variant: "outline",
                 size: "sm",
                 className: cn(
-                  "w-full gap-1.5",
+                  "min-h-11 w-full gap-1.5 whitespace-normal [word-break:keep-all]",
                   wishlisted && "border-warn/40 bg-warn/10 text-warn hover:bg-warn/20",
                 ),
               })}
@@ -354,9 +389,11 @@ export function MarketResourceDetailArticle({
               <span>{wishlisted ? translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜 해제") : translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜하기")}</span>
             </button>
             <MarketCompareToggle record={currentRecord} className="w-full" />
-            <MarketCartButton resourceId={currentRecord.id} resourceName={currentRecord.name} />
-            {/* 로그인 전에는 위의 로그인 안내 하나면 충분하다. 같은 단추를 두 번 두지 않는다. */}
-            {guestMustLogin ? null : <CreatorMarketplaceCloudLibraryAction record={record} />}
+            {!acquired ? (
+              <MarketCartButton resourceId={currentRecord.id} resourceName={currentRecord.name} />
+            ) : null}
+            {/* 추가 버튼 중복을 피하고, 이미 소장한 로그인 계정에서만 보관·복원 관리를 보여준다. */}
+            {!guestMustLogin && acquired ? <CreatorMarketplaceCloudLibraryAction record={record} /> : null}
             <MarketSellerMessageButton record={currentRecord.id === record.id ? currentRecord : record} />
             <Link
               href="/support#support-chat"
@@ -381,10 +418,10 @@ export function MarketResourceDetailArticle({
                 className={buttonClass({
                   variant: "outline",
                   size: "sm",
-                  className: "w-full gap-1.5 border-accent/60 text-accent hover:bg-accent/10",
+                  className: "min-h-11 w-full gap-1.5 border-accent/60 text-accent hover:bg-accent/10",
                 })}
               >
-                <Sliders className="size-3.5" />
+                <Sliders className="size-3.5" aria-hidden="true" />
                 <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "소재 정보 수정 / 판올림")}</span>
               </button>
             ) : null}
@@ -456,7 +493,7 @@ export function MarketResourceDetailArticle({
                           tabs?.[nextIndex]?.focus();
                         }}
                         className={cn(
-                          "min-h-9 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11",
+                          "min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transition-none",
                           safePreviewIndex === index
                             ? "border-accent bg-accent text-on-accent"
                             : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
@@ -522,9 +559,9 @@ export function MarketResourceDetailArticle({
             <button
               type="button"
               onClick={() => setViewer3dOpen(true)}
-              className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center gap-1 rounded-md bg-accent/20 border border-accent/40 px-2 text-xs font-bold text-accent hover:bg-accent/30 transition-colors"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent/20 border border-accent/40 px-3 text-xs font-bold text-accent hover:bg-accent/30 transition-colors motion-reduce:transition-none"
             >
-              <Box className="size-3" />
+              <Box className="size-3.5" aria-hidden="true" />
               <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "3D 렌더 모드 예시 보기")}</span>
             </button>
           ) : null}
@@ -550,7 +587,7 @@ export function MarketResourceDetailArticle({
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자")}>
               <span className="flex max-w-full flex-col items-end gap-1">
                 <span className="inline-flex max-w-full items-center">
-                  {record.publisher.avatar && !avatarFailed ? (
+                  {record.publisher.avatar && /^(?:https?:\/\/|\/|data:image\/)/iu.test(record.publisher.avatar) && !avatarFailed ? (
                     <img
                       src={record.publisher.avatar}
                       alt=""
@@ -558,10 +595,16 @@ export function MarketResourceDetailArticle({
                       className="mr-1.5 inline-block h-4 w-4 rounded-full object-cover"
                       loading="lazy"
                     />
+                  ) : record.publisher.avatar && /^#[0-9a-f]{3,8}$/iu.test(record.publisher.avatar) ? (
+                    <span
+                      aria-hidden="true"
+                      className="mr-1.5 inline-block h-4 w-4 shrink-0 rounded-full border border-line"
+                      style={{ backgroundColor: record.publisher.avatar }}
+                    />
                   ) : null}
                   <Link
                     href={`/u/${encodeURIComponent(record.publisher.id)}`}
-                    className="inline-flex min-h-6 pointer-coarse:min-h-11 max-w-full items-center break-all underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                    className="inline-flex min-h-11 max-w-full items-center break-all underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transition-none"
                   >
                     {record.publisher.name}
                   </Link>
@@ -569,7 +612,7 @@ export function MarketResourceDetailArticle({
                 <span className="flex flex-wrap items-center justify-end gap-1.5">
                   <Link
                     href={`/market/creator/${encodeURIComponent(record.publisher.id)}`}
-                    className="inline-flex min-h-9 items-center gap-1 rounded border border-line bg-panel px-2.5 py-1 text-xs font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent pointer-coarse:min-h-11"
+                    className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-3 py-1 text-xs font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent motion-reduce:transition-none"
                   >
                     <Store className="size-3 text-accent" aria-hidden="true" />
                     {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자 스토어 열기")}
@@ -579,7 +622,7 @@ export function MarketResourceDetailArticle({
                     aria-pressed={followingPublisher}
                     onClick={() => toggleFollowCreator(record.publisher)}
                     className={cn(
-                      "inline-flex min-h-9 items-center gap-1 rounded border px-2.5 py-1 text-xs font-semibold transition-colors pointer-coarse:min-h-11",
+                      "inline-flex min-h-11 items-center gap-1 rounded border px-3 py-1 text-xs font-semibold transition-colors motion-reduce:transition-none",
                       followingPublisher
                         ? "border-accent/50 bg-accent/15 text-accent"
                         : "border-line bg-panel text-fg-2 hover:border-accent/40 hover:text-fg",
@@ -597,7 +640,7 @@ export function MarketResourceDetailArticle({
                 </span>
                 <Link
                   href={`/market/browse?publisher=${encodeURIComponent(record.publisher.id)}`}
-                  className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center text-xs font-normal text-fg-3 underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11"
+                  className="inline-flex min-h-11 items-center text-xs font-normal text-fg-3 underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transition-none"
                 >
                   {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "이 배급자의 마켓 리소스")}</Link>
               </span>
@@ -649,7 +692,7 @@ export function MarketResourceDetailArticle({
                   <li key={tag}>
                     <Link
                       href={`/market/browse?tag=${encodeURIComponent(tag)}`}
-                      className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded bg-raised px-2.5 text-xs text-fg-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 pointer-coarse:min-h-11 pointer-coarse:px-3"
+                      className="inline-flex min-h-11 items-center rounded bg-raised px-3 text-xs text-fg-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transition-none"
                     >
                       #{tag}
                     </Link>
@@ -678,12 +721,14 @@ export function MarketResourceDetailArticle({
         onOpenAcquisition={handleAcquireClick}
       />
 
-      <MarketAcquisitionModal
-        open={acquisitionModalOpen}
-        onClose={() => setAcquisitionModalOpen(false)}
-        record={currentRecord}
-        studioHandoff={studioHandoff}
-      />
+      {!onOpenAcquisition ? (
+        <MarketAcquisitionModal
+          open={acquisitionModalOpen}
+          onClose={() => setAcquisitionModalOpen(false)}
+          record={currentRecord}
+          studioHandoff={studioHandoff}
+        />
+      ) : null}
 
       <MarketEditResourceModal
         open={editModalOpen}

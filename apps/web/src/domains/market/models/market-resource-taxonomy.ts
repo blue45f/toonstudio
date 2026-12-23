@@ -110,7 +110,7 @@ export const MARKET_RESOURCE_FAMILIES: readonly MarketResourceFamily[] = Object.
     description: "팔레트와 필터를 묶어 작품의 장르 톤과 장면 분위기를 빠르게 맞춰요.",
     descriptionEn: "Palettes and filters that quickly match your genre tone and scene mood.",
     icon: Palette,
-    accentHue: 318,
+    accentHue: 34,
     subcategories: [
       { id: "palettes", label: "팔레트", labelEn: "Palettes", description: "공개된 색 팔레트", descriptionEn: "Public color palettes", kind: "palette" },
       { id: "filters", label: "필터·보정", labelEn: "Filters & grading", description: "공개된 색보정·분위기 필터", descriptionEn: "Public color-grading and mood filters", kind: "filter" },
