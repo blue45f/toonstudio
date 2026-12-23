@@ -8,7 +8,7 @@ export const PSD_EXTENSIONS: ReadonlySet<string> = new Set(["psd"]);
 export const SCENE_3D_EXTENSIONS: ReadonlySet<string> = new Set(["glb", "gltf", "obj", "skp"]);
 export const CHARACTER_VRM_EXTENSIONS: ReadonlySet<string> = new Set(["vrm"]);
 export const MOTION_VRMA_EXTENSIONS: ReadonlySet<string> = new Set(["vrma"]);
-export const INTERCHANGE_EXTENSIONS: ReadonlySet<string> = new Set(["ora", "cbz", "will", "clip"]);
+export const INTERCHANGE_EXTENSIONS: ReadonlySet<string> = new Set(["ora", "cbz", "will", "clip", "cmc"]);
 
 const upperList = (extensions: ReadonlySet<string>): string => [...extensions].map((ext) => ext.toUpperCase()).join("·");
 
@@ -38,6 +38,14 @@ const DOCUMENT_TRANSFER_TYPES: ReadonlySet<string> = new Set([
 interface StudioCanvasTransferItemLike {
   readonly kind?: string;
   readonly type?: string;
+}
+
+/** 놓은 것 가운데 폴더. 브라우저는 놓는 순간에만 알려 주므로 다른 일을 기다리기 전에 부른다. */
+export function studioDroppedFolders(items: ArrayLike<DataTransferItem> | null | undefined): readonly FileSystemDirectoryEntry[] {
+  return Array.from(items ?? []).flatMap((item) => {
+    const entry = typeof item.webkitGetAsEntry === "function" ? item.webkitGetAsEntry() : null;
+    return entry?.isDirectory === true ? [entry as FileSystemDirectoryEntry] : [];
+  });
 }
 
 export function studioTransferMayCarryCanvasDocument(

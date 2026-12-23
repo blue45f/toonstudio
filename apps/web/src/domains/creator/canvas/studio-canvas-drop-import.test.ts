@@ -16,6 +16,7 @@ import {
   peekStudioCanvasPending3dDrop,
   planStudioCanvasFileDrop,
   planStudioCanvasMultiFileDrop,
+  readStudioDroppedClipWork,
   runStudioCanvasDropImport,
   studioCanvasDropEmptyFileMessage,
   studioCanvasDropImportBusyMessage,
@@ -30,6 +31,7 @@ import {
   type StudioCanvasDropImportContext,
   type StudioCanvasDropImportHandlers,
 } from "./studio-canvas-drop-import";
+import { studioDroppedFolders } from "./studio-canvas-drop-feedback";
 
 const file = (name: string, extra: { size?: number; type?: string } = {}) => ({ name, ...extra });
 
@@ -400,6 +402,54 @@ describe("runStudioCanvasDropImport", () => {
     });
     runStudioCanvasDropImport({ kind: "import", target: "psd", file: psdFile }, thrown.handlers, thrown.context);
     expect(thrown.setError).toHaveBeenLastCalledWith(studioCanvasDropImportStartFailure());
+  });
+});
+
+describe("여러 쪽짜리 CLIP 작품", () => {
+  it("작품 파일과 페이지 파일을 수를 세지 않고 함께 넘긴다", () => {
+    const pages = Array.from({ length: 30 }, (_value, index) => file(`page${index + 1}.clip`));
+    const plan = planStudioCanvasMultiFileDrop([file("cover.png"), ...pages, file("책.cmc")]);
+    expect(plan).toMatchObject({ images: [], rejected: [], errorMessage: null, notice: studioCanvasDropTargetNotice("interchange") });
+    expect(plan.primaryImport).toMatchObject({ target: "interchange", file: { name: "page1.clip" } });
+    expect(plan.primaryImport?.files).toHaveLength(31);
+    // 하나뿐인 .clip은 앞선 방식대로 하나만 넘긴다.
+    expect(planStudioCanvasMultiFileDrop([file("a.clip")]).primaryImport).toEqual({ target: "interchange", file: expect.objectContaining({ name: "a.clip" }) });
+  });
+
+  it("읽을 수 없는 파일은 빼고 까닭을 남긴다", () => {
+    const plan = planStudioCanvasMultiFileDrop([file("책.cmc"), file("page1.clip", { size: 0 }), file("page2.clip")]);
+    expect(plan.primaryImport?.files?.map(({ name }) => name)).toEqual(["책.cmc", "page2.clip"]);
+    expect(plan.rejected.map(({ file: { name }, reason }) => [name, reason])).toEqual([["page1.clip", "empty-file"]]);
+    expect(planStudioCanvasMultiFileDrop([file("page1.clip", { size: 0 }), file("page2.clip", { size: 0 })])).toMatchObject({ primaryImport: null, errorMessage: studioCanvasDropEmptyFileMessage() });
+  });
+
+  it("가져오기 핸들러에 모든 파일을 한 번에 넘긴다", () => {
+    const interchange = vi.fn();
+    const files = [new File(["x"], "책.cmc"), new File(["x"], "page1.clip")];
+    runStudioCanvasDropImport({ kind: "import", target: "interchange", file: files[0]!, files }, { psd: vi.fn(), interchange, brushPack: vi.fn() }, {
+      documentLocked: false, lockMessage: () => "", documentImportBusy: false, brushPackBusy: false, setError: vi.fn(),
+    });
+    expect(interchange.mock.calls[0]![0].target.files).toEqual(files);
+  });
+
+  it("놓은 폴더에 바로 든 작품의 파일만 읽는다", async () => {
+    const entry = (name: string, isFile = true) => ({ name, isFile, isDirectory: !isFile, file: (resolve: (found: File) => void) => resolve(new File(["x"], name)) });
+    const batches = [[entry("책.cmc"), entry("page1.clip")], [entry("page2.CLIP"), entry("메모.txt"), entry("backup.clip", false)], [entry("page3.clip")]];
+    const folder = () => {
+      const rest = [...batches];
+      return { isDirectory: true, createReader: () => ({ readEntries: (resolve: (entries: unknown[]) => void) => resolve(rest.shift() ?? []) }) } as unknown as FileSystemDirectoryEntry;
+    };
+    expect((await readStudioDroppedClipWork([folder()])).map(({ name }) => name)).toEqual(["책.cmc", "page1.clip", "page2.CLIP", "page3.clip"]);
+    expect(await readStudioDroppedClipWork([])).toEqual([]);
+    const broken = { createReader: () => ({ readEntries: (_resolve: unknown, reject: (cause: Error) => void) => reject(new Error("권한 없음")) }) } as unknown as FileSystemDirectoryEntry;
+    await expect(readStudioDroppedClipWork([broken])).rejects.toThrow("권한 없음");
+  });
+
+  it("놓은 것 가운데 폴더만 고른다", () => {
+    const item = (entry: unknown) => ({ webkitGetAsEntry: () => entry }) as unknown as DataTransferItem;
+    const directory = { isDirectory: true };
+    expect(studioDroppedFolders([item(directory), item({ isDirectory: false }), item(null), {} as DataTransferItem])).toEqual([directory]);
+    expect(studioDroppedFolders(null)).toEqual([]);
   });
 });
 

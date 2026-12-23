@@ -13,6 +13,7 @@ import type { ChangeEvent } from "react";
 
 import { PSD_EXTENSIONS, SCENE_3D_EXTENSIONS, CHARACTER_VRM_EXTENSIONS, MOTION_VRMA_EXTENSIONS, INTERCHANGE_EXTENSIONS } from "./studio-canvas-drop-feedback";
 import { createStudioFileChangeEvent } from "../studio-cuttoon-editor/studio-synthetic-file-change-event";
+import { studioClipWorkFiles } from "../workspace/clip-work-files";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -56,8 +57,8 @@ export interface StudioCanvasDropFileClassification {
 }
 
 export type StudioCanvasFileDropPlan<TFile extends StudioCanvasFileLike = File> =
-  /** 해당 가져오기 흐름에 이 파일을 넘긴다. */
-  | { readonly kind: "import"; readonly target: StudioCanvasDropImportTarget; readonly file: TFile }
+  /** 해당 가져오기 흐름에 이 파일을 넘긴다. `files`는 한 작품으로 함께 읽을 파일들이다(`.cmc`와 `.clip`들). */
+  | { readonly kind: "import"; readonly target: StudioCanvasDropImportTarget; readonly file: TFile; readonly files?: readonly TFile[] }
   /** 알아본 파일이지만 끌어 놓기로는 열지 않는다 — 안내 문구만 보여 준다. */
   | { readonly kind: "guide"; readonly message: string }
   /** 크기 초과·빈 파일·위조 MIME 등으로 거절된 파일이다 — 사유를 바로 알린다. */
@@ -73,7 +74,7 @@ export interface StudioCanvasDropRejectedFile<TFile extends StudioCanvasFileLike
 }
 
 export interface StudioCanvasMultiFileDropPlan<TFile extends StudioCanvasFileLike = File> {
-  readonly primaryImport: { readonly target: StudioCanvasDropImportTarget; readonly file: TFile } | null;
+  readonly primaryImport: { readonly target: StudioCanvasDropImportTarget; readonly file: TFile; readonly files?: readonly TFile[] } | null;
   readonly images: readonly TFile[];
   readonly projectBackupGuide: string | null;
   readonly rejected: readonly StudioCanvasDropRejectedFile<TFile>[];
@@ -111,6 +112,9 @@ const PSD_ALLOWED_MIME_TYPES: ReadonlySet<string> = new Set([
   "image/vnd.adobe.photoshop", "application/x-photoshop", "application/photoshop", "image/x-photoshop", "image/psd",
 ]);
 const GENERIC_BINARY_MIME_TYPES: ReadonlySet<string> = new Set(["", "application/octet-stream", "binary/octet-stream"]);
+
+/** CLIP 작품 파일과 페이지 파일의 이름. */
+const INTERCHANGE_CLIP_NAME = /\.(?:clip|cmc)$/iu;
 
 const COPY_SCOPE = "StudioCanvasDropImport";
 
@@ -322,13 +326,29 @@ export function planStudioCanvasFileDrop<TFile extends StudioCanvasFileLike>(
   return { kind: "none" };
 }
 
+/** 여러 쪽짜리 CLIP 작품으로 함께 읽을 파일들. 읽을 수 없는 파일은 거절한다. 작품이 아니면 null이다. */
+function planClipWorkDrop<TFile extends StudioCanvasFileLike>(files: readonly TFile[]): StudioCanvasMultiFileDropPlan<TFile> | null {
+  const checked = (studioClipWorkFiles(files) ?? []).map((file) => ({ file, info: classifyStudioCanvasDropFile(file) }));
+  const accepted = checked.filter(({ info }) => info.valid).map(({ file }) => file);
+  if (accepted[0] === undefined) return null;
+  const rejected = checked.flatMap(({ file, info: { category, rejectionReason, errorMessage } }): StudioCanvasDropRejectedFile<TFile>[] => (
+    rejectionReason && errorMessage ? [{ file, category, reason: rejectionReason, message: errorMessage }] : []
+  ));
+  return {
+    primaryImport: { target: "interchange", file: accepted[0], files: accepted },
+    images: [], projectBackupGuide: null, rejected, notice: studioCanvasDropTargetNotice("interchange"), errorMessage: null,
+  };
+}
+
 /**
- * 다중 로컬 파일 드롭 전체를 안전하게 분류·검증한다.
+ * 다중 로컬 파일 드롭 전체를 안전하게 분류·검증한다. 여러 쪽짜리 CLIP 작품은 파일 수를 세지 않는다.
  * 파일 수 상한(`STUDIO_CANVAS_DROP_MAX_MULTI_FILES`)과 다중 이미지 총량(`48MB`)을 초과한 파일은 건너뛴다.
  */
 export function planStudioCanvasMultiFileDrop<TFile extends StudioCanvasFileLike>(
   files: readonly TFile[],
 ): StudioCanvasMultiFileDropPlan<TFile> {
+  const clipWork = planClipWorkDrop(files);
+  if (clipWork !== null) return clipWork;
   let primaryImport: { readonly target: StudioCanvasDropImportTarget; readonly file: TFile } | null = null;
   const images: TFile[] = [];
   const rejected: StudioCanvasDropRejectedFile<TFile>[] = [];
@@ -482,10 +502,27 @@ export function runStudioCanvasDropImport(
       return;
     }
     const handler = plan.target === "psd" ? handlers.psd : plan.target === "interchange" ? handlers.interchange : handlers.brushPack;
-    void Promise.resolve(handler(createStudioFileChangeEvent(plan.file))).catch(fail);
+    void Promise.resolve(handler(createStudioFileChangeEvent(...(plan.files ?? [plan.file])))).catch(fail);
   } catch (cause) {
     fail(cause);
   }
+}
+
+const readEntries = (reader: FileSystemDirectoryReader): Promise<FileSystemEntry[]> => new Promise((resolve, reject) => reader.readEntries(resolve, reject));
+const readFile = (entry: FileSystemFileEntry): Promise<File> => new Promise((resolve, reject) => entry.file(resolve, reject));
+
+/** 놓은 폴더에 바로 든 파일 가운데 CLIP 작품의 파일들. 폴더 안의 폴더는 보지 않는다. */
+export async function readStudioDroppedClipWork(folders: readonly FileSystemDirectoryEntry[]): Promise<readonly File[]> {
+  const files: File[] = [];
+  for (const folder of folders) {
+    const reader = folder.createReader();
+    // 브라우저는 목록을 나눠서 주고, 다 주면 빈 목록을 준다.
+    for (let entries = await readEntries(reader); entries.length > 0; entries = await readEntries(reader)) {
+      const named = entries.filter((entry) => entry.isFile && INTERCHANGE_CLIP_NAME.test(entry.name));
+      files.push(...await Promise.all(named.map((entry) => readFile(entry as FileSystemFileEntry))));
+    }
+  }
+  return files;
 }
 
 export function dispatchStudioCanvasFileDrop(
