@@ -1,21 +1,16 @@
 // @vitest-environment jsdom
 /** 웹캠이 관절을 놓쳤을 때 실제 캐릭터 액터가 그 관절을 어디로 돌려보내는지 프레임을 넘겨 가며 잰다. */
-import { act, advance, createRoot } from "@react-three/fiber";
 import { Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures__/character-authoring-vrm";
 
-import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "./studio-vrm-pose-translations";
-import { applyPoserVisualState, DEFAULT_VRM_MATERIAL_FX, type PoseBoneMap } from "./studio-vrm-poser-utils";
-import { VrmActor } from "./StudioVrmActor";
-import { DEFAULT_STUDIO_VRM_TEXTURE_PAINT_SETTINGS } from "./StudioVrmPoserTypes";
+import { applyPoserVisualState, type PoseBoneMap } from "./studio-vrm-poser-utils";
+import { openWebcamView, WEBCAM_VIEW_BODY } from "./studio-vrm-webcam-view.test-fixture";
 
-import type { VrmTrackingData } from "./studio-vrm-webcam-tracking";
+import type { VrmTrackingData } from "./studio-vrm-webcam-frame";
 import type { VRMHumanBoneName } from "@pixiv/three-vrm";
 
-const noop = () => undefined;
-const BODY = { yOffset: 0, poseTranslations: EMPTY_STUDIO_VRM_POSE_TRANSLATIONS, fingerEdits: {}, bodyScale: { height: 1, width: 1 } };
 const teardown: (() => Promise<void>)[] = [];
 beforeEach(() => { vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true); });
 afterEach(async () => {
@@ -26,36 +21,13 @@ afterEach(async () => {
 /** 포즈를 입힌 캐릭터에 웹캠을 켠 상태. */
 async function openWebcam(pose: PoseBoneMap, version: "0" | "1" = "1") {
   const [vrm, still] = [createAuthoringPoseVrm(version), createAuthoringPoseVrm(version)];
-  applyPoserVisualState(still, { bones: pose, ...BODY });
-  const tracking: { current: VrmTrackingData } = { current: { bones: {}, expressions: {} } };
-  const canvas = document.createElement("canvas");
-  const root = createRoot(canvas);
-  await root.configure({
-    gl: {
-      domElement: canvas, render: noop, setSize: noop, setPixelRatio: noop, getPixelRatio: () => 1,
-      xr: { enabled: false, isPresenting: false, addEventListener: noop, removeEventListener: noop, setAnimationLoop: noop },
-    } as never,
-    frameloop: "never", dpr: 1, size: { width: 10, height: 10, top: 0, left: 0 },
-  });
-  await act(async () => {
-    root.render(<VrmActor
-      vrm={vrm} bodyRotation={0} customBones={pose} customYOffset={0} poseTranslations={BODY.poseTranslations}
-      expressionWeights={{}} customColors={{}} materialFx={DEFAULT_VRM_MATERIAL_FX} webcamActive trackingDataRef={tracking}
-      idleAnimation={false} fingerEdits={BODY.fingerEdits} bodyScale={BODY.bodyScale} rigRevision={0}
-      texturePaintEnabled={false} texturePaintMutationBlockedRef={{ current: false }} texturePaintRuntime={null}
-      texturePaintSettings={DEFAULT_STUDIO_VRM_TEXTURE_PAINT_SETTINGS} texturePaintEyedropperActive={false}
-      onTexturePaintColorSampled={noop} onTexturePaintEyedropperComplete={noop} onTexturePaintSurfaceStateChange={noop}
-    />);
-  });
-  teardown.push(async () => { await act(async () => { root.unmount(); }); });
-  let seconds = 0;
+  applyPoserVisualState(still, { bones: pose, yOffset: 0, ...WEBCAM_VIEW_BODY });
+  const view = await openWebcamView({ vrm, pose });
+  teardown.push(view.close);
   const node = (name: string, source = vrm) => source.humanoid.getNormalizedBoneNode(name as VRMHumanBoneName)!;
   return {
     /** 웹캠이 이 관절만 본 채로 시간이 흐른다. */
-    see: (bones: VrmTrackingData["bones"], during: number) => act(async () => {
-      tracking.current = { bones, expressions: {} };
-      for (let frame = 0; frame < Math.round(during * 30); frame += 1) advance(seconds += 1 / 30);
-    }),
+    see: (bones: VrmTrackingData["bones"], during: number) => view.see({ bones }, during),
     /** 웹캠을 켜기 전 자세에서 벗어난 각도(도). */
     away: (name: string) => node(name).quaternion.angleTo(node(name, still).quaternion) * 180 / Math.PI,
     /** 화면에 보이는 관절 자리(m). */

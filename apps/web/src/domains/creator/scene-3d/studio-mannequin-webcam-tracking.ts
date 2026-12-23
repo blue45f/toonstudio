@@ -17,6 +17,9 @@ import {
 } from "../workspace/mediapipe-vision-init-arbiter";
 import { solvePoseToVrmBones, type PoseLandmark } from "../vrm/studio-vrm-pose-solver";
 
+import { applyStudioMannequinJointLocks, type StudioMannequinJointLockMap } from "./studio-mannequin-kinematics";
+import { buildStudioMannequinSpec, type StudioMannequinBodyParams, type StudioMannequinJointId } from "./studio-mannequin-model";
+import { measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
 import {
   blendMannequinJoints,
   mannequinJointsFromTracking,
@@ -24,7 +27,12 @@ import {
   type MannequinJointRotations,
 } from "./studio-mannequin-tracked-pose";
 
+import type { StudioMannequinPose } from "./studio-mannequin-poses";
+
 export type { PoseLandmark };
+
+/** 한 프레임에 새로 읽은 자세 쪽으로 옮기는 몫. */
+const WEBCAM_SMOOTHING = 0.35;
 
 export interface StudioMannequinTrackingOptions {
   /** 좌우 반전(거울 모드). 기본값 true. */
@@ -463,7 +471,27 @@ export function solvePoseToMannequinJoints(
 export function smoothMannequinJointRotations(
   previous: Readonly<Partial<MannequinJointRotations>>,
   current: Readonly<Partial<MannequinJointRotations>>,
-  smoothing: number = 0.35,
+  smoothing: number = WEBCAM_SMOOTHING,
 ): Partial<MannequinJointRotations> {
   return blendMannequinJoints(previous, current, Math.max(0.05, Math.min(1.0, smoothing)));
+}
+
+/**
+ * 웹캠이 읽은 관절 쪽으로 인형을 한 프레임 옮긴다. 잠근 관절은 움직이지 않는다.
+ * `standingBody` 는 두 다리가 다 보일 때만 준다. 몸이 얼마나 내려왔는지는 웹캠 좌표에 없어서, 떠 있거나
+ * 묻힌 만큼을 관절과 같은 빠르기로 없앤다. 웹캠이 다리를 움직이지 않으면 높이도 그대로 둔다.
+ */
+export function followStudioMannequinWebcam(
+  current: StudioMannequinPose,
+  seen: Readonly<Partial<MannequinJointRotations>>,
+  locks: StudioMannequinJointLockMap,
+  standingBody?: StudioMannequinBodyParams,
+): StudioMannequinPose {
+  const moved = applyStudioMannequinJointLocks(current, { ...current, joints: smoothMannequinJointRotations(current.joints, seen) }, locks);
+  const legsMove = (Object.keys(seen) as StudioMannequinJointId[]).some((joint) => /Leg$|Foot$/u.test(joint) && !locks[joint]);
+  if (!standingBody || !legsMove || locks.pelvis) return moved;
+  const spec = buildStudioMannequinSpec(standingBody);
+  const lowest = (pose: StudioMannequinPose) => measureStudioMannequinBodyFloor(spec, pose).lowestY;
+  const [x, y, z] = moved.pelvisOffset;
+  return { ...moved, pelvisOffset: [x, y - lowest(moved) + lowest(current) * (1 - WEBCAM_SMOOTHING), z] };
 }
