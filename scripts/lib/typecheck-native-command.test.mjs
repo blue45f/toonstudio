@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
 
 import { resolveFullWebNativeCommand } from "./typecheck-native-command.mjs";
 import { runTsgoTypecheck } from "./typecheck-tsgo-engine.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const pinnedCi = { CI: "true", GITHUB_ACTIONS: "true", TOONSTUDIO_TSGO_PINNED_STABLE: "1" };
 
@@ -34,7 +35,7 @@ test("기본 CI, 변경 범위, 별도 프로젝트와 명시적 도구 지정�
 
 test("고정 버전 누락·불일치는 차단하고 새 버전은 보고서에서 구분한다", (context) => {
   const repositoryRoot = mkdtempSync(join(tmpdir(), "toon-native-command-"));
-  context.after(() => rmSync(repositoryRoot, { recursive: true, force: true }));
+  (context.onTestFinished ?? context.after).call(context, () => rmSync(repositoryRoot, { recursive: true, force: true }));
   const workspace = join(repositoryRoot, "tools/typescript-native");
   const packageRoot = join(workspace, "node_modules/typescript");
   const entrypoint = join(packageRoot, "bin/tsc");

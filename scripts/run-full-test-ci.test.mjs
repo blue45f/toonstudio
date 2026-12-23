@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it, vi } from "vitest";
 import { POSTGRES_INTEGRATION_SUITES, createVitestArguments } from "./run-postgres-integration-tests.mjs";
-import { fullTestRemainderArguments, runFullTestChild, runFullTestCi } from "./run-full-test-ci.mjs";
+import { fullTestRemainderArguments, parseFullTestShard, runFullTestChild, runFullTestCi } from "./run-full-test-ci.mjs";
 
 const environment = {
   TEST_DATABASE_URL: "postgresql://studio_ci@127.0.0.1:5432/studio_full_integration",
@@ -96,6 +96,42 @@ describe("complete CI root and performance execution", () => {
     await expect(runFullTestCi({ environment, runDatabase, runChild })).rejects.toBe(failed);
     expect(runChild).toHaveBeenCalledTimes(childCalls);
     expect(runDatabase).toHaveBeenCalledTimes(databaseCalls);
+  });
+
+  it("네 묶음이 DB·엣지·성능 검사를 한 번씩만 맡고 루트 Vitest는 묶음 번호로 나눈다", async () => {
+    const shards = await Promise.all([1, 2, 3, 4].map(async (index) => {
+      const phases = [];
+      const runDatabase = vi.fn(async () => { phases.push("database"); });
+      const runChild = vi.fn(async (command, args) => { phases.push(command === "pnpm" ? args[1] : args); });
+      await runFullTestCi({ environment: { ...environment, TOONSTUDIO_FULL_TEST_SHARD: `${index}/4` }, runDatabase, runChild });
+      return phases;
+    }));
+    const links = ["scripts/verify-workspace-package-links.mjs"];
+    const root = (index) => [...fullTestRemainderArguments(), `--shard=${index}/4`];
+    expect(shards).toEqual([
+      [links, "database", "test:cloudflare-static-edge", root(1)],
+      [links, root(2)],
+      [links, root(3)],
+      [links, root(4), "test:perf"],
+    ]);
+  });
+
+  it("묶음 안에서는 앞 단계가 실패해도 끝까지 돌리고 실패를 모두 전달한다", async () => {
+    const runDatabase = vi.fn(async () => { throw new Error("database failed"); });
+    const runChild = vi.fn(async (command, args) => {
+      if (args.includes("--shard=1/1")) throw new Error("vitest failed");
+    });
+    await expect(runFullTestCi({ environment: { ...environment, TOONSTUDIO_FULL_TEST_SHARD: "1/1" }, runDatabase, runChild }))
+      .rejects.toThrow("database failed / vitest failed");
+    expect(runDatabase).toHaveBeenCalledTimes(1);
+    expect(runChild).toHaveBeenCalledTimes(4);
+  });
+
+  it.each(["0/4", "5/4", "1", "1/0", "a/b", "1/4 --bail"])("잘못된 묶음 번호 %s는 실행 전에 거부한다", async (value) => {
+    expect(() => parseFullTestShard(value)).toThrow(/must look like 1\/4/u);
+    const runDatabase = vi.fn(), runChild = vi.fn();
+    await expect(runFullTestCi({ environment: { ...environment, TOONSTUDIO_FULL_TEST_SHARD: value }, runDatabase, runChild })).rejects.toThrow(/must look like 1\/4/u);
+    expect(runDatabase).not.toHaveBeenCalled(); expect(runChild).not.toHaveBeenCalled();
   });
 
   it("refuses missing database prerequisites before any phase", async () => {
