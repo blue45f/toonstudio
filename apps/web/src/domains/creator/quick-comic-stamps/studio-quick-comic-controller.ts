@@ -4,7 +4,7 @@ import {
   studioQuickComicReplaceRequest,
   studioSceneSnapshotReplaceRequest,
   studioStartFromExampleRequest,
-} from "../workspace/destructive-command-catalog";
+} from "../workspace/destructive-editor-requests";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { comipoSeedsToPage } from "../project/page-quick-comic-seeds";
 import {

@@ -13,7 +13,7 @@
 import {
   planCausalWatercolorBrush,
 } from "../workspace/causal-watercolor-brush";
-import { hash2 } from "../workspace/grain";
+import { hash2 } from "../workspace/lattice-hash";
 import {
   resolveStudioHandFeelMediaLoadV1,
   studioHandFeelTravelSpeedV1,

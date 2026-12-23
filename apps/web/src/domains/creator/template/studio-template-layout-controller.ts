@@ -6,7 +6,7 @@ import {
   studioApplyPanelLayoutRequest,
   studioApplyTemplateRequest,
   settleStudioDestructiveCommit,
-} from "../workspace/destructive-command-catalog";
+} from "../workspace/destructive-editor-requests";
 import { comipoSeedsToEls } from "../project/page-quick-comic-seeds";
 import { loadStudioComipoAssembly } from "../studio-page-lazy-ui";
 import { fitStudioRectToWidth, regenerateStudioTemplateFrames, studioTemplateHeightForWidth } from "../project/template-gutter-layout";

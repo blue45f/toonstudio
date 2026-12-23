@@ -20,7 +20,7 @@ import {
   type PixelSelection, SELECTION_BRUSH_RADIUS_DEFAULT, type SelPoint, type SelectionFrame,
   type SelectionOperationMode, type SelectionToolKind
 } from "../../studio-selection-tools";
-import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "../../workspace/smudge";
+import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "../../workspace/smudge-path";
 import { useStudioGapRepairPen } from "../../selection/use-studio-gap-repair-pen";
 import type { StudioAdvancedFillVirtualTarget } from "../../drawing/vector-fill-reference";
 import type { StudioAdvancedFillPreview } from "../../fill/advanced-fill-preview";

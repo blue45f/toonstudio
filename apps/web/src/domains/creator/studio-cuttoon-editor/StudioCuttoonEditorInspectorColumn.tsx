@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility";
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { reopenStudioVrmCut } from "./studio-reopen-vrm-cut";
-import { StudioEdgeRailButton } from "../workspace/chrome-ui";
+import { StudioEdgeRailButton } from "../workspace/chrome-tool-rail";
 import { LazyStudioInspectorAside } from "../inspector/inspector-aside-loader";
 import { StudioInspectorAsideFallback } from "../studio-mobile-dock-presets";
 import { STUDIO_MOBILE_EDITING_DOCK_UI } from "../hardware/mobile-dock-presets-config";

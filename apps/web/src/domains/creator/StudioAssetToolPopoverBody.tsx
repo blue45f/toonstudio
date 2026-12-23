@@ -26,7 +26,7 @@ import { insertStudioAssetWithBundleCredit } from "./catalog/studio-bundle-sourc
 import { TEMPLATES, groupTemplates } from "./studio-assets";
 import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
 import { svgToDataUrl } from "./contracts/character-model";
-import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-ui";
+import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-tool-buttons";
 import { writeStudioInsertDragPayload } from "./workspace/insert-drag-writer";
 import {
   StudioAssetMenuPanel,

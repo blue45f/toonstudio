@@ -16,20 +16,22 @@ import {
   summarizeStudioDestructiveLosses,
 } from "../workspace/destructive-action-preview";
 import {
-  settleStudioDestructiveCommit,
-  studioApplyPanelLayoutRequest,
-  studioApplyTemplateRequest,
   studioDeleteCharacterBibleEntryRequest,
-  studioDeleteCheckpointRequest,
   studioDeletePageRequest,
   studioDeleteProductionBibleEntryRequest,
   studioDeletePromisePayoffEntryRequest,
   studioDeleteWriterRoomItemRequest,
   studioExportSplitChoiceRequest,
-  studioRemoveEmeresUnderlaysRequest,
   studioResetApplicationSettingsRequest,
-  studioRestoreCheckpointRequest,
 } from "../workspace/destructive-command-catalog";
+import {
+  settleStudioDestructiveCommit,
+  studioApplyPanelLayoutRequest,
+  studioApplyTemplateRequest,
+  studioDeleteCheckpointRequest,
+  studioRemoveEmeresUnderlaysRequest,
+  studioRestoreCheckpointRequest,
+} from "../workspace/destructive-editor-requests";
 
 afterEach(() => {
   setStudioDestructiveConfirmPresenter(null);

@@ -44,11 +44,11 @@ import {
   STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR,
   findStudioDrawWrapperNode,
 } from "../studio-selection-chrome-mirror";
+import { restoreStudioSingleObjectDragLayer } from "../workspace/single-object-drag-layer";
 import {
   beginStudioSingleDrawTransformChromeLayer,
   beginStudioSingleDrawTransformSourceLayer,
-  restoreStudioSingleObjectDragLayer,
-} from "../workspace/single-object-drag-layer";
+} from "../workspace/single-draw-transform-layer";
 
 import type { DrawEl, El } from "../studio-element-model";
 import type { StudioGroupUniformResizeBounds } from "../studio-group-uniform-resize";

@@ -8,29 +8,7 @@
  */
 
 import type { StudioImageDataLike } from "../filter/filters";
-
-export const STUDIO_STANDARD_BLEND_MODES = [
-  "normal",
-  "multiply",
-  "screen",
-  "overlay",
-  "soft-light",
-  "hard-light",
-  "darken",
-  "lighten",
-  "color-dodge",
-  "color-burn",
-  "difference",
-  "exclusion",
-  "hue",
-  "saturation",
-  "color",
-  "luminosity",
-] as const;
-
-export type StudioStandardBlendMode = (typeof STUDIO_STANDARD_BLEND_MODES)[number];
-
-const STUDIO_STANDARD_BLEND_MODE_SET = new Set<string>(STUDIO_STANDARD_BLEND_MODES);
+import type { StudioStandardBlendMode } from "./standard-blend-modes";
 
 const BLEND_MODE_LABELS: Readonly<Record<StudioStandardBlendMode, string>> = Object.freeze({
   normal: "표준",
@@ -50,10 +28,6 @@ const BLEND_MODE_LABELS: Readonly<Record<StudioStandardBlendMode, string>> = Obj
   color: "색상",
   luminosity: "광도",
 });
-
-export function isStudioStandardBlendMode(value: unknown): value is StudioStandardBlendMode {
-  return typeof value === "string" && STUDIO_STANDARD_BLEND_MODE_SET.has(value);
-}
 
 export function studioStandardBlendModeLabel(mode: StudioStandardBlendMode): string {
   return BLEND_MODE_LABELS[mode];

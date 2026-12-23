@@ -2,11 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import {
-  STUDIO_ROUTE_REGISTRY,
-  auditStudioRouteRegistry,
-  studioRoutePath,
-} from "../../../domains/creator/workspace/route-registry";
+import { STUDIO_ROUTE_REGISTRY, studioRoutePath } from "../../../domains/creator/workspace/route-registry";
+import { auditStudioRouteRegistry } from "../../../domains/creator/workspace/route-links";
 
 const SOURCE = readFileSync(new URL("./creator.routes.tsx", import.meta.url), "utf8");
 const PAGE_SOURCE = readFileSync(

@@ -54,11 +54,7 @@ import { STUDIO_DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
 import { StudioMobileQuickSwatches } from "./color/StudioMobileQuickSwatches";
 import { StudioMobileBrushTuning } from "./studio-cuttoon-editor/StudioMobileBrushTuning";
 import { resolveStudioBrushPresetOperation } from "./brush/brush";
-import {
-  StudioContextActionButton,
-  StudioDockButton,
-  StudioDockNavButton,
-} from "./workspace/chrome-ui";
+import { StudioContextActionButton, StudioDockButton, StudioDockNavButton } from "./workspace/chrome-tool-buttons";
 import { elementLabel } from "./workspace/element-label";
 import { requestStudioCommandSearch } from "./studio-help-center-channel";
 import { preloadStudioInspectorDrawingSurface } from "./inspector/inspector-aside-loader";

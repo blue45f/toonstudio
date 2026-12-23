@@ -22,6 +22,7 @@ describe("Studio UX convergence boundary", () => {
 
   it("gives every major workspace region a stable focus landmark", () => {
     const chrome = source("apps/web/src/domains/creator/workspace/chrome-ui.tsx");
+    const toolRail = source("apps/web/src/domains/creator/workspace/chrome-tool-rail.tsx");
     // 상태 바는 2026-10-02 c984f3de6에서 전용 모듈로 옮겨졌고 chrome 모듈이 재수출한다.
     const statusBar = source("apps/web/src/domains/creator/workspace/chrome-status-ui.tsx");
     const workspace = source(
@@ -36,7 +37,7 @@ describe("Studio UX convergence boundary", () => {
 
     expect(chrome).toContain('id = "studio-menubar"');
     expect(chrome).toContain('id = "studio-tool-belt"');
-    expect(chrome).toContain('id = "studio-tool-rail"');
+    expect(toolRail).toContain('id = "studio-tool-rail"');
     expect(chrome).toMatch(
       /export \{[^}]*\bStudioStatusBar\b[^}]*\} from "\.\/chrome-status-ui";/u,
     );

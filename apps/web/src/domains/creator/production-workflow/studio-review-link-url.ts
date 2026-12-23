@@ -1,4 +1,4 @@
-import { studioExternalReviewHref } from "@/domains/creator/workspace/route-registry";
+import { studioExternalReviewHref } from "@/domains/creator/workspace/route-links";
 
 export function studioReviewLinkHref(token: string): string {
   const relative = studioExternalReviewHref(token);

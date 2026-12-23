@@ -80,7 +80,7 @@ import {
   planAtomicSelectionTranslation,
   selectionShapeForIds,
 } from "../workspace/group-selection";
-import { computeHealCloneSourceOffset, healCloneSourcePoint } from "../workspace/heal-clone";
+import { computeHealCloneSourceOffset, healCloneSourcePoint } from "../workspace/heal-clone-plan";
 import type { StudioHokusaiLiveCanonicalResult } from "../render/studio-hokusai-live-brush-runtime";
 import {
   createStudioHokusaiLiveCanonicalTransaction,

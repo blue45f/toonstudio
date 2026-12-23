@@ -12,7 +12,7 @@ import {
 } from "./planning/StudioAllToolsUnavailableGuidance";
 import { useAllToolsCrossSurfaceMatches } from "./planning/studio-command-search-unavailability";
 import { STUDIO_CHROME_RAIL_TOOL_GROUPS } from "./workspace/chrome-ia-map";
-import type { StudioRailToolButtonProps } from "./workspace/chrome-ui";
+import type { StudioRailToolButtonProps } from "./workspace/chrome-tool-rail";
 import { matchesStudioRailToolQuery } from "./inspector/rail-tool-search";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

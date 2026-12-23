@@ -58,7 +58,7 @@ interface MockDockButtonProps {
 const mobileInspectorPreload = vi.hoisted(() => ({ drawingSurface: vi.fn(), assets: vi.fn() }));
 vi.mock("./inspector/inspector-aside-loader", () => ({ preloadStudioInspectorDrawingSurface: mobileInspectorPreload.drawingSurface }));
 vi.mock("./workspace/tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: mobileInspectorPreload.assets }));
-vi.mock("./workspace/chrome-ui", () => ({
+vi.mock("./workspace/chrome-tool-buttons", () => ({
   StudioContextActionButton: ({ label, disabled, onClick, title }: MockDockButtonProps) => (
     <button type="button" disabled={disabled} onClick={onClick} title={title}>{label}</button>
   ),

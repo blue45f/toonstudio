@@ -11,7 +11,7 @@ import type { LayerGroup } from "../layer/layers";
 import { studioCompositePathOf } from "../layer/studio-clip-base";
 import { createStudioPanelResolver } from "../workspace/element-geometry";
 import { skewDegToKonva } from "../workspace/skew";
-import { isStudioStandardBlendMode } from "../workspace/standard-blend";
+import { isStudioStandardBlendMode } from "../workspace/standard-blend-modes";
 import { hasActiveImageFilters } from "./studio-konva-filter-fields";
 import { resolveStudioSkiaDocumentFontSource } from "./studio-skia-document-font-contract";
 import { isStudioSkiaProceduralSvgImage, requiresStudioSkiaSpecialistRaster } from "./studio-skia-specialist-raster-contract";

@@ -48,7 +48,7 @@ vi.mock("../studio-page-lazy-ui", () => {
     preloadStudioStockImagePanel: vi.fn(),
   };
 });
-vi.mock("../workspace/chrome-ui", () => ({
+vi.mock("../workspace/chrome-tool-buttons", () => ({
   StudioMenuPopoverHeader: () => null,
   StudioMenuSubtabs: () => null,
 }));

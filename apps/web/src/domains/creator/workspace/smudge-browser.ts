@@ -12,7 +12,8 @@ import {
 import { runStudioSmudgeWorker } from "./smudge-worker-client";
 
 import type { SelPoint } from "../studio-selection-tools";
-import type { SmudgeMixModel, SmudgePixelPoint } from "./smudge";
+import type { SmudgeMixModel } from "./smudge";
+import type { SmudgePixelPoint } from "./smudge-path";
 
 // 문지르기 패널이 고른 "색 섞기"·"가장자리 단단함"(탭 단위 선택). 호스트는 획을 보낼 때 이 값을 opts 에 펼쳐 담는다.
 export { getStudioSmudgeStrokeMixOptions } from "../brush/studio-smudge-mix-settings";

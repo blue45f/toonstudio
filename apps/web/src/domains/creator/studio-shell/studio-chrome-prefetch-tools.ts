@@ -1,6 +1,6 @@
 import { Box, Boxes, PersonStanding, UsersRound } from "lucide-react";
 
-import type { StudioRailToolButtonProps } from "../workspace/chrome-ui";
+import type { StudioRailToolButtonProps } from "../workspace/chrome-tool-rail";
 
 type Prefetch3dToolId = "bg3d" | "mannequin3d" | "vrm3d" | "hybrid-dcc";
 

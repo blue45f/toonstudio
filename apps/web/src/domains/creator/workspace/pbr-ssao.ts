@@ -35,7 +35,7 @@
  *  낮은 intensity) 잡았고, 밴드 수와의 상호작용은 브라우저 육안 검증이 필요하다.
  */
 
-import { hash2 } from "./grain";
+import { hash2 } from "./lattice-hash";
 
 /** CPU 참조 경로 픽셀 상한 — 넘으면 던진다(UI 멈춤 방지). GPU 경로에는 적용되지 않는다. */
 export const STUDIO_PBR_SSAO_MAX_CPU_PIXELS = 1_048_576; // 1024×1024

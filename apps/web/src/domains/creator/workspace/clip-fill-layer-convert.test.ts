@@ -5,7 +5,8 @@ import { convertClipDocumentToStudioElements, type StudioClipConvertResult } fro
 import { clipCompositePathOf, clipDocument, clipIds, clipLayer, clipWithinDeepFolders } from "./clip-convert-test-kit";
 import { clipFillArt, clipFillPainter, clipFillPlane, type ClipFillSite } from "./clip-fill-layer-convert";
 import { clipPlaneGrid } from "./clip-plane";
-import { canvasGradientParams, type StudioGradientSpec } from "./gradient-engine";
+import type { StudioGradientSpec } from "./gradient-engine";
+import { canvasGradientParams } from "./gradient-editing";
 
 type Shape = NonNullable<ClipLayerGradient["shape"]>;
 type Rgba = readonly [number, number, number, number?];

@@ -14,12 +14,12 @@
  */
 import {
   linearGradientPoints,
-  mixHexColors,
   normalizeHexColor,
   radialGradientGeometry,
   type GradientStop,
   type StudioGradientSpec,
 } from "../workspace/gradient-engine";
+import { mixHexColors } from "../workspace/gradient-editing";
 import { isEffectivelyLocked } from "../layer/layers";
 import {
   DEFAULT_KONVA_CANVAS_WIDTH_PX,

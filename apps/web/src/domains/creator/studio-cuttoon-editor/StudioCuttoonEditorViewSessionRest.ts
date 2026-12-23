@@ -304,7 +304,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   setShowAlignmentGuides: (value: import("react").SetStateAction<boolean>) => void;
   setShowGrid: (value: import("react").SetStateAction<boolean>) => void;
   setShowWebtoonGuides: (value: import("react").SetStateAction<boolean>) => void;
-  setSilkGenerativeSpec: (value: import("react").SetStateAction<import("../workspace/silk-generative").StudioSilkGenerativeSpec>) => void;
+  setSilkGenerativeSpec: (value: import("react").SetStateAction<import("../workspace/silk-generative-spec").StudioSilkGenerativeSpec>) => void;
   setSmudgeRadius: (value: import("react").SetStateAction<number>) => void;
   setSmudgeStrength: (value: import("react").SetStateAction<number>) => void;
   setSnapEnabled: (value: import("react").SetStateAction<boolean>) => void;
@@ -375,7 +375,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   showQuickStart: "requested" | "automatic" | false;
   showRulers: boolean;
   showWebtoonGuides: boolean;
-  silkGenerativeSpec: import("../workspace/silk-generative").StudioSilkGenerativeSpec;
+  silkGenerativeSpec: import("../workspace/silk-generative-spec").StudioSilkGenerativeSpec;
   smartGuides: import("../workspace/smart-guides").SmartGuideOverlay;
   smudgeActive: boolean;
   smudgeArmed: boolean;

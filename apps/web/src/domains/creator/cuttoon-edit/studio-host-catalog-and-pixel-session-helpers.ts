@@ -16,7 +16,7 @@ import { confirmStudioDestructiveAction } from "../workspace/destructive-action-
 import {
   settleStudioDestructiveCommit,
   studioRemoveEmeresUnderlaysRequest,
-} from "../workspace/destructive-command-catalog";
+} from "../workspace/destructive-editor-requests";
 import {
   createPixelSelectionHistory,
   redoPixelSelectionHistory,

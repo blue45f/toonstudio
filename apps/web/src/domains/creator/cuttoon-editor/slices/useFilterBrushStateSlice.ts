@@ -30,8 +30,9 @@ import type {
 } from "../../workspace/retouch-raster-gesture";
 import type { PixelSelection, SelectionFrame, SelectionToolKind } from "../../studio-selection-tools";
 import {
-  DEFAULT_STUDIO_SILK_GENERATIVE_SPEC, type StudioSilkGenerativeSpec
-} from "../../workspace/silk-generative";
+  DEFAULT_STUDIO_SILK_GENERATIVE_SPEC,
+  type StudioSilkGenerativeSpec,
+} from "../../workspace/silk-generative-spec";
 import { createStudioStickyNoteElement } from "../../workspace/sticky-note";
 import { resolveRestoredToolOperationSnapshot } from "../../workspace/tool-operation-memory";
 import {
