@@ -60,4 +60,25 @@ describe("StudioHandPoseTrianglePad", () => {
     fireEvent.click(screen.getByRole("button", { name: /검지 잠금/u }));
     expect(onToggleFingerLock).toHaveBeenCalledWith("index");
   });
+
+  it("패드를 끄는 동안 닿은 둘째 손가락은 듣지 않고, 손가락으로 끌어도 화면이 밀리지 않는다", () => {
+    const onChangePoint = vi.fn();
+    render(<StudioHandPoseTrianglePad side="right" point={{ x: 0.5, y: 0.06 }} lockedFingers={DEFAULT_HAND_FINGER_LOCKS}
+      onChangePoint={onChangePoint} onToggleFingerLock={vi.fn()} />);
+    const pad = screen.getByRole("slider", { name: "손 포즈 4영역 보간 패드" });
+    vi.spyOn(pad, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 100));
+    expect(pad.className).toContain("touch-none");
+    const at = (pointerId: number, clientX: number, clientY: number) => ({ pointerId, button: 0, buttons: 1, clientX, clientY });
+    fireEvent.pointerMove(pad, at(1, 50, 60));
+    expect(onChangePoint, "누르지 않고 지나가기만 하면 듣지 않는다").not.toHaveBeenCalled();
+    fireEvent.pointerDown(pad, at(1, 50, 60));
+    fireEvent.pointerDown(pad, at(2, 20, 90));
+    fireEvent.pointerMove(pad, at(2, 25, 90));
+    fireEvent.pointerUp(pad, at(2, 25, 90));
+    fireEvent.pointerMove(pad, at(1, 50, 70));
+    fireEvent.pointerUp(pad, at(1, 50, 70));
+    expect(onChangePoint.mock.calls.map(([point]) => point.y)).toEqual([0.6, 0.7]);
+    fireEvent.pointerDown(pad, at(2, 50, 50));
+    expect(onChangePoint).toHaveBeenCalledTimes(3);
+  });
 });
