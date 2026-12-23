@@ -85,6 +85,8 @@ import {
   renderStudioDynamicBrushCoverageMark,
   resolveStudioDynamicBrushCoverageBudgetContract,
   type StudioDynamicBrushCoverageMark,
+  type StudioDynamicBrushCoverageMarkPlan,
+  type StudioDynamicBrushCoverageMarkPlanInput,
   type StudioDynamicBrushSegmentedDabVariation,
 } from "../studio-dynamic-brush-coverage-renderer";
 import {
@@ -296,12 +298,10 @@ interface SettledDynamicStroke {
 
 interface ExactDynamicPlan {
   readonly dabCount: number;
-  readonly firstDab?: StudioDynamicBrushDab;
   readonly lastDab?: StudioDynamicBrushDab;
   readonly lastSpacing: number;
   readonly marks: readonly StudioDynamicBrushCoverageMark[];
   readonly stampGrid: StudioDynamicBrushRenderStampGrid;
-  readonly dabCapped: boolean;
   readonly r8AlphaMapBytes: number;
   readonly acceptedPrefixReceipt?: StudioDynamicBrushAcceptedPrefixReceipt;
 }
@@ -730,15 +730,6 @@ function segmentedDabCount(
   return segments.reduce((count, segment) => count + segment.length, 0);
 }
 
-function firstSegmentedDab(
-  segments: readonly (readonly StudioDynamicBrushDab[])[],
-): StudioDynamicBrushDab | undefined {
-  for (const segment of segments) {
-    if (segment[0]) return segment[0];
-  }
-  return undefined;
-}
-
 function lastSegmentedDab(
   segments: readonly (readonly StudioDynamicBrushDab[])[],
 ): StudioDynamicBrushDab | undefined {
@@ -856,6 +847,19 @@ function initialStampGrid(style: DetachedDynamicStrokeStyle): StudioDynamicBrush
     materialMarkMultiplier: coverageBudget.materialMarkMultiplier,
     markBudget: STUDIO_DYNAMIC_BRUSH_LIVE_MARK_BUDGET,
   }).stampGrid;
+}
+
+/** 획이 시작될 때 정한 색·재질·종이로 도장을 자국으로 바꾼다. */
+function planMarks(
+  style: DetachedDynamicStrokeStyle,
+  dabVariations: StudioDynamicBrushCoverageMarkPlanInput["dabVariations"],
+  limits: Pick<StudioDynamicBrushCoverageMarkPlanInput, "stampGrid" | "markBudget" | "r8AlphaMapByteBudget" | "dryMediaUnionLeadingSourceDabsToSkip">,
+): StudioDynamicBrushCoverageMarkPlan {
+  const { strokeOrigins, dynamics, materialIdentity, erasing, paper } = style;
+  return planStudioDynamicBrushCoverageMarks({
+    dabVariations, strokeOrigins, dynamics, materialIdentity, erasing, ...(paper ? { paper } : {}),
+    dynamicSeed: style.seed, stroke: style.color, ...limits,
+  });
 }
 
 function causalMarkBudget(
@@ -1516,15 +1520,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       planningDabPrefix,
       active.style.transforms,
     );
-    const plan = planStudioDynamicBrushCoverageMarks({
-      dabVariations: variations,
-      strokeOrigins: active.style.strokeOrigins,
-      dynamics: active.style.dynamics,
-      erasing: active.style.erasing,
-      materialIdentity: active.style.materialIdentity,
-      ...(active.style.paper ? { paper: active.style.paper } : {}),
-      dynamicSeed: active.style.seed,
-      stroke: active.style.color,
+    const plan = planMarks(active.style, variations, {
       stampGrid: active.stampGrid,
       markBudget: remainingMarks,
       ...(dryMediaPredecessor
@@ -1796,11 +1792,8 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         ...(active.acceptedPrefixReceipt ? { acceptedPrefixReceipt: active.acceptedPrefixReceipt } : {}),
       };
     }
-    const plan = planStudioDynamicBrushCoverageMarks({
-      dabVariations: studioDynamicBrushDabVariationsFromTransforms(suffixDabs, active.style.transforms),
-      strokeOrigins: active.style.strokeOrigins, dynamics: active.style.dynamics, erasing: active.style.erasing,
-      materialIdentity: active.style.materialIdentity, ...(active.style.paper ? { paper: active.style.paper } : {}),
-      dynamicSeed: active.style.seed, stroke: active.style.color, stampGrid: active.stampGrid, markBudget,
+    const plan = planMarks(active.style, studioDynamicBrushDabVariationsFromTransforms(suffixDabs, active.style.transforms), {
+      stampGrid: active.stampGrid, markBudget,
       r8AlphaMapByteBudget: Math.max(0, STUDIO_DYNAMIC_COVERAGE_R8_ALPHA_MAP_BYTE_BUDGET - active.r8AlphaMapBytes),
     });
     if (!plan.ok || plan.marks.length === 0) return this.failActive("material-plan");
@@ -1903,11 +1896,8 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       const tailRaw = prevConsumed > 1 && suffixRaw.length > 1 ? suffixRaw.slice(1) : suffixRaw;
       if (tailRaw.length === 0) return { status: "noop", consumedSourcePoints: active.consumedSourcePoints, appendedDabs: 0, appendedMarks: 0 };
       const reindexed = tailRaw.map((dab, offset) => ({ ...dab, index: active.nextDabIndex + offset, distanceFromStrokeStart: prevTotalDistance + (dab.distanceFromStrokeStart ?? 0) }));
-      const marks = planStudioDynamicBrushCoverageMarks({
-        dabVariations: studioDynamicBrushDabVariationsFromTransforms(reindexed, active.style.transforms),
-        strokeOrigins: active.style.strokeOrigins, dynamics: active.style.dynamics, materialIdentity: active.style.materialIdentity,
-        erasing: active.style.erasing, ...(active.style.paper ? { paper: active.style.paper } : {}),
-        dynamicSeed: active.style.seed, stroke: active.style.color, stampGrid: active.stampGrid, markBudget: remainingMarkBudget,
+      const marks = planMarks(active.style, studioDynamicBrushDabVariationsFromTransforms(reindexed, active.style.transforms), {
+        stampGrid: active.stampGrid, markBudget: remainingMarkBudget,
       });
       if (!marks.ok) return this.failActive(marks.reason === "mark-budget" ? "mark-budget" : "material-plan");
       if (marks.marks.length > 0 && !this.drawMarksToActive(marks.marks, active.style.opacity)) return this.failActive("surface-render");
@@ -1991,39 +1981,19 @@ export class StudioLiveDynamicBrushOverlayRenderer {
             acceptedDabs!,
             style.transforms,
           );
-      const marks = planStudioDynamicBrushCoverageMarks({
-        dabVariations,
-        strokeOrigins: style.strokeOrigins,
-        dynamics: style.dynamics,
-        materialIdentity: style.materialIdentity,
-        erasing: style.erasing,
-        dynamicSeed: style.seed,
-        stroke: style.color,
-        stampGrid,
-        markBudget: causalMarkBudget(style.dynamics),
-        ...(style.paper ? { paper: style.paper } : {}),
-      });
+      const marks = planMarks(style, dabVariations, { stampGrid, markBudget: causalMarkBudget(style.dynamics) });
       if (!marks.ok) return null;
-      const firstDab = acceptedSegments
-        ? firstSegmentedDab(acceptedSegments)
-        : acceptedDabs?.[0];
       const lastDab = acceptedSegments
         ? lastSegmentedDab(acceptedSegments)
         : acceptedDabs?.at(-1);
       return {
         dabCount: acceptedDabCount,
-        ...(firstDab ? { firstDab } : {}),
         ...(lastDab ? { lastDab } : {}),
         lastSpacing: Math.max(0.25, lastDab?.spacing ?? 0.25),
         marks: marks.marks,
         stampGrid,
         r8AlphaMapBytes:
           marks.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0,
-        dabCapped: (
-          "continuationCapped" in causal
-            ? causal.continuationCapped
-            : causal.dabCapped
-        ) || renderBudget.dabCapped,
         ...(renderBudget.acceptedPrefixReceipt
           ? { acceptedPrefixReceipt: renderBudget.acceptedPrefixReceipt }
           : {}),
@@ -2099,40 +2069,20 @@ export class StudioLiveDynamicBrushOverlayRenderer {
         );
     }
     // Final hard slice if planner still overshoots (defensive; avoids multi-frame freezes).
-    const liveSlice = sliceStudioDynamicDabsForLiveFrame(
-      dabs,
-      renderBudget.maxDabsPerVariation,
-    );
-    dabs = liveSlice.dabs as StudioDynamicBrushDab[];
-    const marks = planStudioDynamicBrushCoverageMarks({
-      dabVariations: studioDynamicBrushDabVariationsFromTransforms(
-        dabs,
-        style.transforms,
-      ),
-      strokeOrigins: style.strokeOrigins,
-      dynamics: style.dynamics,
-      materialIdentity: style.materialIdentity,
-      erasing: style.erasing,
-      ...(style.paper ? { paper: style.paper } : {}),
-      dynamicSeed: style.seed,
-      stroke: style.color,
+    dabs = sliceStudioDynamicDabsForLiveFrame(dabs, renderBudget.maxDabsPerVariation).dabs as StudioDynamicBrushDab[];
+    const marks = planMarks(style, studioDynamicBrushDabVariationsFromTransforms(dabs, style.transforms), {
       stampGrid: renderBudget.stampGrid,
       markBudget: STUDIO_DYNAMIC_BRUSH_LIVE_MARK_BUDGET,
     });
     if (!marks.ok) return null;
     return {
       dabCount: dabs.length,
-      ...(dabs[0] ? { firstDab: dabs[0] } : {}),
       ...(dabs.at(-1) ? { lastDab: dabs.at(-1) } : {}),
       lastSpacing: Math.max(0.25, dabs.at(-1)?.spacing ?? 0.25),
       marks: marks.marks,
       stampGrid: renderBudget.stampGrid,
       r8AlphaMapBytes:
         marks.r8TextureAlphaMapReceipt?.alphaMapBytes ?? 0,
-      dabCapped:
-        renderBudget.dabCapped
-        || liveSlice.sliced
-        || dabs.length >= initialLiveMaxDabs,
     };
   }
 
